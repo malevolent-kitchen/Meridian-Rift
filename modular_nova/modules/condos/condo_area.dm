@@ -12,6 +12,13 @@
 	var/datum/condo_room/condo_room
 	var/obj/machinery/cafe_condo_teleporter/parent_object
 	var/datum/turf_reservation/reservation
+	/// Set only for apartments prepared by SSapartments - null for ordinary shared-room-number condos, which is
+	/// how burn_the_sheets() tells the two flows apart.
+	var/owner_ckey
+	var/owner_slot_index
+	/// Set instead of `reservation` for an apartment living in a district block slot - null otherwise.
+	/// reset_owned_apartment() branches on this to decide whether leaving means save-and-release or save-only.
+	var/datum/district_slot/owning_slot
 
 /area/misc/condo/Exited(atom/movable/gone, direction)
 	. = ..()
@@ -24,16 +31,22 @@
 				break
 
 		if(condo_still_rockin)
-			dont_come_knockin()
+			dont_come_knockin(gone)
 		else
-			burn_the_sheets()
+			burn_the_sheets(gone)
 
 /// Still somebody in the condo; just leave peacibly.
 /area/misc/condo/proc/dont_come_knockin(atom/movable/gone)
 	log_game("[gone] has left condo [condo_room?.id]")
 
-/// Nobody left inside! Remove this condo from the active list and unload it.
+/// Nobody left inside! For an owned apartment, hand off to SSapartments to save-then-release instead. Otherwise
+/// (ordinary shared-room-number condo), remove this condo from the active list and unload it destructively.
 /area/misc/condo/proc/burn_the_sheets(atom/movable/gone)
+	if(!isnull(owner_ckey))
+		// force_unload = FALSE - an ordinary exit only saves, it doesn't unload; a district apartment stays
+		// loaded/furnished until sold or its whole district empty-times-out.
+		SSapartments.reset_owned_apartment(src, gone, force_unload = FALSE)
+		return
 	log_game("[gone] has left condo [condo_room?.id]")
 	var/list/all_atoms = get_all_contents()
 	for(var/atom/movable/potential_blacklisted_atom in all_atoms)
@@ -52,3 +65,23 @@
 		qdel(room_to_delete)
 	parent_object = null
 	qdel(reservation_to_delete)
+
+/// Force-moves any blacklisted/contraband atoms out of the condo to the given destination, rescuing them from
+/// deletion. Shared between the ordinary and owned-apartment reset paths. `destination` can arrive null (e.g.
+/// `gone` already mid-Destroy()) - falls back to somewhere within the apartment itself, and skips ejection
+/// entirely only if truly nothing resolves.
+/area/misc/condo/proc/eject_blacklisted_items(destination)
+	if(!destination)
+		destination = owning_slot?.bottom_left
+	if(!destination && reservation)
+		destination = reservation.bottom_left_turfs[1]
+	if(!destination)
+		return
+	var/list/all_atoms = get_all_contents()
+	for(var/atom/movable/potential_blacklisted_atom in all_atoms)
+		// /obj/effect/abstract specifically (not a blanket iseffect()) - a mirror's own reflection_holder, engine
+		// rendering bookkeeping that must never be force-moved out from under its component.
+		if(istype(potential_blacklisted_atom, /obj/effect/abstract))
+			continue
+		if(is_type_in_list(potential_blacklisted_atom, SScondos.item_blacklist) || HAS_TRAIT(potential_blacklisted_atom, TRAIT_CONTRABAND))
+			potential_blacklisted_atom.forceMove(destination)

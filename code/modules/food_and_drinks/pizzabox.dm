@@ -319,6 +319,18 @@
 	pizza = null
 	update_appearance()
 
+/// Keeps `pizza`/`bomb` in sync with contents added by something other than item_interaction() (e.g. a save/restore
+/// system reconstructing the box's contents directly) - mirrors Exited() below, which does the same going the
+/// other way.
+/obj/item/pizzabox/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
+	. = ..()
+	if(!pizza && istype(arrived, /obj/item/food/pizza))
+		pizza = arrived
+		update_appearance()
+	else if(!bomb && istype(arrived, /obj/item/bombcore/miniature/pizza))
+		register_bomb(arrived)
+		update_appearance()
+
 /obj/item/pizzabox/proc/unprocess()
 	STOP_PROCESSING(SSobj, src)
 	qdel(wires)

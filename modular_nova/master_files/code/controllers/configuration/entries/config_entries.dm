@@ -158,3 +158,38 @@
 /// Whether the techweb uses its default (vanilla) set of starting nodes (FALSE) or forces every node to start unlocked (TRUE).
 /datum/config_entry/flag/enable_nova_techweb_starting_nodes
 	default = FALSE
+
+/// CONDO_APARTMENTS - defensive ceiling on simultaneously active/loaded apartment reservations server-wide.
+/datum/config_entry/number/max_concurrent_apartment_reservations
+	default = 40
+	min_val = 1
+
+/// CONDO_APARTMENTS - how many minutes an owned apartment's sole remaining occupant can be AFK before being saved and ejected.
+/datum/config_entry/number/apartment_idle_kick_minutes
+	default = 15
+	min_val = 1
+
+/// CONDO_APARTMENTS - boot-time sanity ceiling (width * height) for any condo template flagged purchasable = TRUE.
+/datum/config_entry/number/max_purchasable_apartment_tiles
+	default = 625
+	min_val = 1
+
+/// CONDO_APARTMENTS - how many queued post-spawn apartment relocations get processed per fire() (~5s), so a roundstart join burst never spikes cost onto character creation.
+/datum/config_entry/number/apartment_relocations_per_drain
+	default = 3
+	min_val = 1
+
+/// DISTRICTS - defensive ceiling on simultaneously active on-demand district block instances, shared across every district.
+/datum/config_entry/number/max_concurrent_district_overflow_blocks
+	default = 20
+	min_val = 1
+
+/// DISTRICTS - minimum vacant units a district keeps on hand for browsing/purchase, topped up after a claim drops below it.
+/datum/config_entry/number/district_vacancy_floor
+	default = 2
+	min_val = 0
+
+/// DISTRICTS - seconds a district must stay fully empty before it's unloaded.
+/datum/config_entry/number/district_empty_unload_delay_seconds
+	default = 20
+	min_val = 5

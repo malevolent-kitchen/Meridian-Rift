@@ -96,6 +96,14 @@
 	///any turf in this list is skipped inside of build_coordinate. Lazy assoc list
 	var/list/turf_blacklist
 
+	// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
+	/// Extra ChangeTurf()/load_on_top() flags OR'd into every turf placement in build_coordinate() - e.g.
+	/// CHANGETURF_INHERIT_MOUNTS so a reload onto an already-populated footprint doesn't drop wallmounted fixtures.
+	/// Reset by /datum/map_template/proc/load() on every call, so a cached/shared template can't leak this into an
+	/// unrelated later load.
+	var/extra_changeturf_flags = NONE
+	// APHELION EDIT ADDITION END
+
 	// raw strings used to represent regexes more accurately
 	// '' used to avoid confusing syntax highlighting
 	var/static/regex/dmm_regex = new(@'"([a-zA-Z]+)" = (?:\(\n|\()((?:.|\n)*?)\)\n(?!\t)|\((\d+),(\d+),(\d+)\) = \{"([a-zA-Z\n]*)"\}', "g")
@@ -951,11 +959,15 @@ GLOBAL_LIST_EMPTY(map_model_default)
 
 		// Note: we make the assertion that the last path WILL be a turf. if it isn't, this will fail.
 		if(placeOnTop)
-			instance = crds.load_on_top(members[index], CHANGETURF_DEFER_CHANGE | (no_changeturf ? CHANGETURF_SKIP : NONE))
+			// APHELION EDIT CHANGE START - ORIGINAL: instance = crds.load_on_top(members[index], CHANGETURF_DEFER_CHANGE | (no_changeturf ? CHANGETURF_SKIP : NONE))
+			instance = crds.load_on_top(members[index], CHANGETURF_DEFER_CHANGE | extra_changeturf_flags | (no_changeturf ? CHANGETURF_SKIP : NONE))
+			// APHELION EDIT CHANGE END
 		else if(no_changeturf)
 			instance = create_atom(members[index], crds)//first preloader pass
 		else
-			instance = crds.ChangeTurf(members[index], null, CHANGETURF_DEFER_CHANGE)
+			// APHELION EDIT CHANGE START - ORIGINAL: instance = crds.ChangeTurf(members[index], null, CHANGETURF_DEFER_CHANGE)
+			instance = crds.ChangeTurf(members[index], null, CHANGETURF_DEFER_CHANGE | extra_changeturf_flags)
+			// APHELION EDIT CHANGE END
 
 		if(GLOB.use_preloader && instance)//second preloader pass, for those atoms that don't ..() in New()
 			world.preloader_load(instance)

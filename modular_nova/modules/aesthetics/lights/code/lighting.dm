@@ -80,6 +80,11 @@
 	if(roundstart_flicker)
 		start_flickering()
 
+	// A condo-mapped light gets forceMove()'d around as ordinary system repositioning (district rotation), not a
+	// player yanking it off its mount.
+	if(istype(get_area(src), /area/misc/condo))
+		break_if_moved = FALSE
+
 /obj/machinery/light/multitool_act(mob/living/user, obj/item/multitool)
 	if(!constant_flickering)
 		balloon_alert(user, "ballast is already working!")

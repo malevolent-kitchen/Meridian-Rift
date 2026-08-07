@@ -1,0 +1,78 @@
+/// A named district (e.g. "Lower District") - a display/grouping wrapper around however many block instances
+/// currently make it up. Districts have no shell/hallway map of their own - just a dedicated, reservation-enabled
+/// z-level that block instances get placed onto as separate, spaced-apart buildings.
+/datum/district
+	var/district_id
+	var/display_name
+	var/list/block_instance_ids = list()
+	/// Set once, when this district's own dedicated z-level is created - every block instance is reserved
+	/// directly on this z-level, never the shared "Transit/Reserved" pool.
+	var/z_value
+	/// Running counters, maintained incrementally rather than derived by scanning slots, so ui_data() can read a
+	/// district's vacancy summary without an O(units) scan on every poll.
+	var/vacant_count = 0
+	var/total_units = 0
+	/// Whether this district's blocks are currently physically instantiated. Slot bookkeeping (ownership,
+	/// unit_number, room_type) is entirely independent of this and stays valid regardless of its value.
+	var/is_loaded = FALSE
+	/// Reentrancy guard for ensure_district_loaded().
+	var/is_loading = FALSE
+	/// Reentrancy guard for unload_district_blocks() - lets a concurrent load request wait out an in-flight
+	/// unload instead of returning early against a half-torn-down block.
+	var/is_unloading = FALSE
+	/// world.time this district was first observed empty since it was last occupied - null while occupied or
+	/// already unloaded. Informational; pending_unload_timer_id drives the actual unload.
+	var/empty_since
+	/// TIMER_STOPPABLE handle for the scheduled unload, or null if none is currently pending.
+	var/pending_unload_timer_id
+
+/// One physical copy of a /datum/map_template/district_block, reserved directly on its district's own dedicated
+/// z-level.
+/datum/district_block_instance
+	var/block_instance_id
+	var/district_id
+	var/datum/map_template/district_block/block_template
+	var/datum/turf_reservation/district_block/reservation
+	/// slot_index (local to this block instance) -> /datum/district_slot
+	var/list/slots = list()
+	/// Whether register_condo_cap_signals() has already been called for this block instance's footprint - gates
+	/// that call to the very first registration only, since turf signal registrations survive a reload.
+	var/cap_signals_registered = FALSE
+
+/// One physical apartment unit inside a district_block_instance, permanently numbered within its district
+/// regardless of which block it physically lives in. Created once and reused load after load, owner after owner.
+/datum/district_slot
+	/// Local to block_instance - internal lookup only, never shown to players.
+	var/slot_index
+	/// District-wide, permanent, player-facing.
+	var/unit_number
+	var/datum/district_block_instance/block_instance
+	/// This slot's front door - live reference, re-wired every time register_block_instance() runs, null while
+	/// the district is unloaded. Everything else (placement, rotation, numbering) is solved relative to it.
+	var/obj/machinery/door/airlock/district_slot/front_door
+	/// Captured from the front door's own dir - which way this slot's entrance faces.
+	var/entrance_dir = SOUTH
+	/// Refreshed from the bounds map_template/load() returns on every load.
+	var/turf/bottom_left
+	var/owner_ckey
+	var/owner_slot_index
+	/// Denormalized, kept in sync with this slot's entry in its district's own registry file, so the Real Estate
+	/// app can list occupied units by owner without opening every owner's own save.
+	var/owner_display_name
+	/// Which interior template this slot uses - captured from the front door's own room_type at registration time.
+	var/room_type = "normal"
+	/// Whether this slot's interior loads horizontally mirrored - captured from the front door's own `mirrored` var.
+	var/mirrored = FALSE
+	/// TRUE once a real (non-vacant) interior is loaded on this slot's footprint.
+	var/is_loaded = FALSE
+	/// TRUE for the duration of an in-flight ensure_slot_loaded() call only - guards against a second concurrent
+	/// call duplicating everything the first load already placed.
+	var/is_loading = FALSE
+	var/datum/map_template/condo/loaded_template
+	var/obj/structure/apartment_mailbox/mailbox
+
+/// Mirrors /datum/turf_reservation/condo for district block instances, reserved on a district's own dedicated
+/// z-level. turf_type is the district sky look, so a released turf reverts to open sky, not vacuum.
+/datum/turf_reservation/district_block
+	turf_type = /turf/open/district_sky
+	var/datum/map_template/district_block/block_template

@@ -1,0 +1,294 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/open/floor/plating/rust,
+/area/misc/condo)
+"b" = (
+/obj/structure/curtain,
+/obj/effect/turf_decal/siding/dark/end,
+/turf/open/floor/carpet/black,
+/area/misc/condo)
+"c" = (
+/obj/effect/mapping_helpers/broken_floor,
+/obj/structure/table/reinforced,
+/obj/machinery/microwave{
+	pixel_x = 1;
+	pixel_y = 10
+	},
+/obj/structure/closet/secure_closet/wall{
+	pixel_y = 32
+	},
+/turf/open/floor/plating/rust,
+/area/misc/condo)
+"d" = (
+/obj/structure/sink/kitchen/directional/west,
+/obj/effect/turf_decal/trimline/yellow/warning,
+/turf/open/floor/mineral/plastitanium/pod,
+/area/misc/condo)
+"e" = (
+/obj/item/bedsheet/blue/double,
+/obj/structure/bed/double,
+/turf/open/floor/carpet/black,
+/area/misc/condo)
+"g" = (
+/obj/effect/landmark/apartment_entrance,
+/turf/open/floor/plating/rust,
+/area/misc/condo)
+"h" = (
+/obj/structure/chair/sofa/right/brown{
+	dir = 4;
+	pixel_y = 9;
+	pixel_x = -8
+	},
+/obj/item/kirbyplants/synthetic/plant28,
+/turf/open/floor/plating,
+/area/misc/condo)
+"i" = (
+/obj/item/reagent_containers/cup/glass/drinkingglass,
+/obj/item/reagent_containers/cup/glass/drinkingglass,
+/obj/item/kitchen/fork,
+/obj/item/kitchen/fork,
+/obj/item/kitchen/spoon,
+/obj/item/kitchen/spoon,
+/obj/item/reagent_containers/cup/bowl,
+/obj/effect/spawner/random/food_or_drink/donkpockets,
+/turf/closed/wall/rust,
+/area/misc/condo)
+"m" = (
+/obj/effect/turf_decal/trimline/brown/filled/shrink_cw,
+/obj/machinery/light/very_dim/directional/south,
+/turf/open/floor/iron/textured_large,
+/area/misc/condo)
+"o" = (
+/obj/structure/chair/greyscale{
+	dir = 8
+	},
+/turf/open/floor/iron/small,
+/area/misc/condo)
+"p" = (
+/obj/structure/window/reinforced/fulltile/indestructible,
+/obj/structure/curtain/cloth/fancy/mechanical/start_closed{
+	icon_state = "bounty-closed";
+	icon_type = "bounty"
+	},
+/turf/open/floor/plating/rust,
+/area/misc/condo)
+"t" = (
+/obj/structure/toilet{
+	dir = 8;
+	pixel_x = 6
+	},
+/obj/structure/sink/directional/east,
+/obj/structure/mirror/directional/west,
+/obj/machinery/light/small/dim/directional/south,
+/turf/open/floor/iron/freezer,
+/area/misc/condo)
+"w" = (
+/turf/closed/wall/rust,
+/area/misc/condo)
+"z" = (
+/obj/item/soap/deluxe,
+/turf/closed/wall/rust,
+/area/misc/condo)
+"A" = (
+/obj/effect/turf_decal/siding/dark/end{
+	dir = 1
+	},
+/turf/open/floor/carpet/black,
+/area/misc/condo)
+"B" = (
+/obj/machinery/light_switch/directional/south,
+/obj/effect/turf_decal/trimline/brown/filled/shrink_cw,
+/turf/open/floor/iron/textured,
+/area/misc/condo)
+"F" = (
+/obj/structure/closet/secure_closet/freezer/fridge/open,
+/obj/item/storage/fancy/pickles_jar,
+/turf/open/floor/mineral/plastitanium/pod,
+/area/misc/condo)
+"G" = (
+/obj/effect/mapping_helpers/broken_floor,
+/obj/structure/chair/greyscale{
+	dir = 1
+	},
+/obj/machinery/light/small/dim/directional/west,
+/turf/open/floor/iron/small,
+/area/misc/condo)
+"J" = (
+/obj/structure/extinguisher_cabinet/directional/north,
+/obj/structure/chair/sofa/corner/brown{
+	dir = 4;
+	pixel_y = 9;
+	pixel_x = -8
+	},
+/turf/open/floor/plating,
+/area/misc/condo)
+"M" = (
+/obj/structure/window/reinforced/fulltile/indestructible,
+/obj/structure/curtain/cloth/fancy/mechanical{
+	icon = 'modular_nova/master_files/icons/obj/skyscraper/curtains_apartments.dmi';
+	icon_state = "curtain_apartments_right-open";
+	icon_type = "curtain_apartments_right";
+	id = "apartments_curtain_livingroom"
+	},
+/turf/open/floor/plating/rust,
+/area/misc/condo)
+"P" = (
+/obj/effect/turf_decal/trimline/yellow/warning,
+/turf/open/floor/mineral/plastitanium/pod,
+/area/misc/condo)
+"R" = (
+/turf/open/floor/iron/textured,
+/area/misc/condo)
+"U" = (
+/obj/structure/curtain,
+/obj/effect/turf_decal/siding/dark/end,
+/obj/effect/turf_decal/siding/dark/end{
+	dir = 1
+	},
+/turf/open/floor/carpet/black,
+/area/misc/condo)
+"V" = (
+/turf/open/floor/iron/small,
+/area/misc/condo)
+"W" = (
+/obj/structure/sign/painting/large/library{
+	dir = 1
+	},
+/obj/structure/table/reinforced,
+/obj/item/knife,
+/obj/item/kitchen/rollingpin,
+/turf/open/floor/iron/textured_corner,
+/area/misc/condo)
+"X" = (
+/obj/structure/closet/secure_closet/wall{
+	pixel_y = 32
+	},
+/obj/machinery/shower/infinite/directional/west,
+/obj/structure/drain,
+/turf/open/floor/iron/freezer,
+/area/misc/condo)
+"Y" = (
+/obj/structure/table,
+/obj/item/reagent_containers/condiment/peppermill{
+	pixel_x = -8;
+	pixel_y = 12
+	},
+/obj/item/reagent_containers/cup/bowl{
+	pixel_y = 2;
+	pixel_x = 6
+	},
+/obj/item/reagent_containers/condiment/saltshaker{
+	pixel_x = -2;
+	pixel_y = 11
+	},
+/turf/open/floor/iron/small,
+/area/misc/condo)
+
+(1,1,1) = {"
+w
+w
+w
+w
+w
+w
+w
+"}
+(2,1,1) = {"
+w
+a
+a
+a
+a
+a
+w
+"}
+(3,1,1) = {"
+w
+a
+a
+a
+a
+a
+w
+"}
+(4,1,1) = {"
+w
+a
+a
+a
+a
+a
+w
+"}
+(5,1,1) = {"
+w
+a
+a
+a
+a
+a
+w
+"}
+(6,1,1) = {"
+w
+w
+w
+w
+w
+w
+w
+"}
+(7,1,1) = {"
+M
+Y
+G
+w
+J
+h
+w
+"}
+(8,1,1) = {"
+p
+o
+A
+b
+R
+B
+w
+"}
+(9,1,1) = {"
+a
+V
+e
+w
+W
+m
+w
+"}
+(10,1,1) = {"
+w
+U
+w
+w
+F
+P
+g
+"}
+(11,1,1) = {"
+z
+X
+t
+i
+c
+d
+w
+"}
+(12,1,1) = {"
+w
+w
+w
+w
+w
+w
+w
+"}

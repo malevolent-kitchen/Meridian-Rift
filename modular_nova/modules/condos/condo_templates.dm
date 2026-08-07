@@ -4,9 +4,17 @@ Due to some fuckery with how these templates work; the bottom left turf of your 
 */
 
 /datum/map_template/condo
+	// load_on_top() stacks the turf being replaced onto baseturfs every load - fine for a one-time placement, but
+	// these templates reload onto the same physical turfs repeatedly and would eventually trip the engine's
+	// baseturfs-length safety net. Plain ChangeTurf() doesn't have this problem.
+	should_place_on_top = FALSE
 	/// Offset from the bottom-left turf of your condo. Said turf MUST touch the rest of your condo due to how these templates are loaded; including in /area/.
 	var/landing_zone_x_offset
 	var/landing_zone_y_offset
+	/// Where the apartment's lost & found mailbox spawns, same offset convention as landing_zone_x/y_offset -
+	/// unset templates fall back to the landing zone offsets.
+	var/mailbox_x_offset
+	var/mailbox_y_offset
 
 /// Keep these alphabetical.
 
@@ -21,6 +29,17 @@ Due to some fuckery with how these templates work; the bottom left turf of your 
 	mappath = "modular_nova/modules/condos/_maps/apartment.dmm"
 	landing_zone_x_offset = 2
 	landing_zone_y_offset = 8
+
+/// District-flagged copy of the legacy apartment above - the default "normal" room_type interior for the Lower
+/// district. A separate subtype so the original stays untouched for legacy purchases. apartment_base.dmm is its
+/// own 14x13 layout with its wall gap on the WEST edge, not south, hence default_entrance_dir = WEST here.
+/datum/map_template/condo/apartment/district
+	name = "Condo - Apartment (District)"
+	mappath = "modular_nova/modules/condos/_maps/apartment_base.dmm"
+	landing_zone_x_offset = null
+	landing_zone_y_offset = null
+	default_entrance_dir = WEST
+	district_interior = TRUE
 
 /datum/map_template/condo/blueshift_dorms_four
 	name = "Condo - \"Blueshift\" Style Dormitory"

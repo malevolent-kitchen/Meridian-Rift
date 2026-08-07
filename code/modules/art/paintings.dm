@@ -865,8 +865,24 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 		if(NORTH)
 			pixel_y += 29
 
+// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
+/// Inverse of set_painting_offsets() - shared by Exited() and setDir() so the two undo paths can't drift apart.
+/// Pass the dir the offsets were applied under, not the new/current one.
+/obj/structure/sign/painting/large/proc/undo_painting_offsets(applied_dir)
+	switch(applied_dir)
+		if(EAST)
+			transform = transform.Turn(-90)
+			pixel_x -= 29
+			pixel_y -= 29
+		if(WEST)
+			transform = transform.Turn(90)
+		if(NORTH)
+			pixel_y -= 29
+
+// APHELION EDIT ADDITION END
 /obj/structure/sign/painting/large/Exited(atom/movable/movable, atom/newloc)
 	if(movable == current_canvas)
+		/* // APHELION EDIT REMOVAL START - ORIGINAL: inlined below into undo_painting_offsets()
 		switch(dir)
 			if(EAST)
 				transform = transform.Turn(-90)
@@ -876,7 +892,32 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 				transform = transform.Turn(90)
 			if(NORTH)
 				pixel_y -= 29
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
+		undo_painting_offsets(dir)
+		// APHELION EDIT ADDITION END
 	return ..()
+
+// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
+/// finalize_size()/set_painting_offsets() are dir-dependent but never revisited on a plain dir write, so a bare
+/// setDir() call needs to redo them here. Skipped while TRAIT_LIGHTING_DEBUGGED is set - a district apartment
+/// rotation (rotate_loaded_interior()) already computes the correct pixel offsets itself and would double-apply
+/// this override's own recompute otherwise.
+/obj/structure/sign/painting/large/setDir(newdir)
+	var/old_dir = dir
+	. = ..()
+	if(dir == old_dir || HAS_TRAIT(src, TRAIT_LIGHTING_DEBUGGED))
+		return
+	if(current_canvas)
+		undo_painting_offsets(old_dir)
+	pixel_x = 0
+	pixel_y = 0
+	bound_width = 32
+	bound_height = 32
+	finalize_size()
+	if(current_canvas)
+		set_painting_offsets()
+// APHELION EDIT ADDITION END
 
 //Presets for art gallery mapping, for paintings to be shared across stations
 /obj/structure/sign/painting/library

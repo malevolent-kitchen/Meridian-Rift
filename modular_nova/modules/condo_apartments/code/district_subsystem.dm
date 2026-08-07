@@ -1,0 +1,675 @@
+/// Owns physical/registry concerns for district apartment blocks - which districts, block instances, and units
+/// exist, and who owns what. Never touches apartment contents/save-load logic (that's SSapartments' job).
+///
+/// A district has no shell/hallway map of its own - it's just a dedicated, reservation-enabled z-level
+/// (setup_district_zlevel()) that block instances get placed onto as separate, spaced-apart "island" buildings.
+SUBSYSTEM_DEF(districts)
+	name = "Districts"
+	init_stage = INITSTAGE_LAST
+	// Polls every 5s purely to drive the empty-district unload timer - everything else here is event-driven.
+	wait = 5 SECONDS
+	dependencies = list(
+		/datum/controller/subsystem/mapping,
+		/datum/controller/subsystem/apartments,
+	)
+
+	/// district_id -> the one /datum/district_definition instance discovered for it at boot.
+	var/list/district_definitions = list()
+	/// district_id -> /datum/district
+	var/list/districts = list()
+	/// block_instance_id -> /datum/district_block_instance
+	var/list/block_instances = list()
+	/// "[ckey]::[slot_index]" -> /datum/district_slot
+	var/list/slots_by_owner = list()
+	/// district_id -> (unit_number -> /datum/district_slot)
+	var/list/slots_by_unit_number = list()
+	/// district_id -> /datum/json_database backing data/apartment_districts/[district_id].json.
+	var/list/district_registries = list()
+	/// district_id -> next unit_number to hand out. Reset to 1 at the start of each district's Initialize() pass -
+	/// never persisted. Reproducible from block creation order plus in-block front-door reading order alone.
+	var/list/next_unit_number = list()
+	/// district_id -> count of block instances spawned so far, for deterministic block_instance_id naming.
+	var/list/next_overflow_index = list()
+
+/datum/controller/subsystem/districts/Initialize()
+	for(var/definition_type in subtypesof(/datum/district_definition))
+		var/datum/district_definition/definition = new definition_type()
+		if(!definition.district_id)
+			continue
+
+		district_definitions[definition.district_id] = definition
+
+		var/datum/district/new_district = new
+		new_district.district_id = definition.district_id
+		new_district.display_name = definition.display_name
+		districts[definition.district_id] = new_district
+
+		district_registries[definition.district_id] = new /datum/json_database("data/apartment_districts/[definition.district_id].json")
+		next_unit_number[definition.district_id] = 1
+		// Seeded from the ledger's own block count, not 0 - block IDs are append-only, so this is always the true
+		// high-water mark regardless of whether every recorded block actually replays successfully this boot.
+		next_overflow_index[definition.district_id] = length(district_registries[definition.district_id].get_key("blocks") || list())
+
+		if(!setup_district_zlevel(definition))
+			continue
+
+		// Replay must run before seeding, or seeding would spawn extra blocks to cover a shortfall replay is
+		// about to fill anyway. Ledger reconciliation needs every slot to already exist.
+		replay_blocks(definition.district_id)
+		seed_district(definition.district_id)
+		reconcile_district_ledger(definition.district_id)
+
+		// Every district starts genuinely unloaded - reverting here means boot uses the same primitives as everything else.
+		unload_district_blocks(definition.district_id)
+	return SS_INIT_SUCCESS
+
+/// Creates a district's own dedicated, reservation-enabled z-level - no shell/hallway map, no sky-painting (scoped
+/// to each block's own footprint via paint_block_sky()). Sky turf/parallax layer come from `definition`.
+/datum/controller/subsystem/districts/proc/setup_district_zlevel(datum/district_definition/definition)
+	// contain_turfs = TRUE is what makes manage_z_level() populate /area/space's turfs_by_zlevel[z] for this z -
+	// without it, a block's later change_area() queues into a list that was never grown to reach this index.
+	var/datum/space_level/level = SSmapping.add_new_zlevel(
+		definition.display_name,
+		list(
+			ZTRAIT_RESERVED = TRUE,
+			ZTRAIT_BASETURF = definition.sky_turf_type,
+			ZTRAIT_NOPARALLAX = TRUE,
+			ZTRAIT_DISTRICT_SKY = definition.parallax_layer_type,
+			ZTRAIT_GRAVITY = TRUE,
+		),
+		contain_turfs = TRUE,
+	)
+	if(!level)
+		log_game("District '[definition.district_id]' failed to allocate a z-level.")
+		return FALSE
+
+	SSmapping.initialize_reserved_level(level.z_value)
+
+	// Move the whole reservable region off /area/space (NO_GRAVITY) onto one shared /area/misc/condo instance -
+	// each block's own template load still overwrites its own footprint with its own area on top.
+	var/area/misc/condo/district_field = new
+	var/x1 = SHUTTLE_TRANSIT_BORDER
+	var/y1 = SHUTTLE_TRANSIT_BORDER
+	var/x2 = world.maxx - SHUTTLE_TRANSIT_BORDER
+	var/y2 = world.maxy - SHUTTLE_TRANSIT_BORDER
+	for(var/turf/current_turf as anything in block(locate(x1, y1, level.z_value), locate(x2, y2, level.z_value)))
+		var/area/current_area = get_area(current_turf)
+		if(current_area != district_field)
+			current_turf.change_area(current_area, district_field)
+
+	districts[definition.district_id].z_value = level.z_value
+	log_game("District '[definition.district_id]' z-level [level.z_value] ready.")
+	return TRUE
+
+/// Paints one block instance's reservation footprint to the district's sky turf, right after the reservation
+/// succeeds and before its template loads.
+/datum/controller/subsystem/districts/proc/paint_block_sky(district_id, datum/turf_reservation/reservation)
+	var/datum/district_definition/definition = district_definitions[district_id]
+	if(!definition || !reservation)
+		return
+
+	var/list/fill_region = reservation.reserved_turfs
+	condo_atmos_prepass(fill_region)
+
+	for(var/turf/current_turf as anything in fill_region)
+		current_turf.ChangeTurf(definition.sky_turf_type, flags = CHANGETURF_IGNORE_AIR)
+		CHECK_TICK
+
+/// Physically (re)loads one block instance onto its already-reserved footprint - paints to sky, loads the block
+/// template, (re)registers its slots. Shared by spawn_block_instance()/replay_blocks() and ensure_district_loaded().
+/datum/controller/subsystem/districts/proc/load_block_instance(datum/district_block_instance/instance)
+	var/turf/bottom_left = instance.reservation.bottom_left_turfs[1]
+	if(!bottom_left)
+		return FALSE
+	paint_block_sky(instance.district_id, instance.reservation)
+	// Defensive, not the primary fix - unload_block_instance() already force-clears every turf before a reload
+	// reaches this point, so nothing should actually be mounted.
+	instance.block_template.extra_changeturf_flags = CHANGETURF_INHERIT_MOUNTS
+	var/list/bounds = load_condo_template(instance.block_template, locate(
+		bottom_left.x + DISTRICT_BLOCK_MARGIN,
+		bottom_left.y + DISTRICT_BLOCK_MARGIN,
+		bottom_left.z,
+	))
+	if(!bounds)
+		return FALSE
+	register_block_instance(instance, bounds)
+	return TRUE
+
+/// Tears down one block instance's physical content and reverts its reservation to bare district sky. Saves and
+/// clears every slot first, then force-clears every turf's contents and repaints to sky. Never releases the
+/// reservation or touches slot ownership/numbering.
+/datum/controller/subsystem/districts/proc/unload_block_instance(datum/district_block_instance/instance)
+	for(var/local_index in instance.slots)
+		var/datum/district_slot/slot = instance.slots[local_index]
+		SSapartments.save_and_clear_slot_for_district_unload(slot)
+		slot.front_door = null
+
+	for(var/turf/current_turf as anything in instance.reservation.reserved_turfs)
+		for(var/mob/living/occupant in current_turf)
+			// Shouldn't normally happen (this only runs once confirmed empty, or during boot) - defends against a
+			// last-instant race rather than letting turf.empty() below force-qdel() a living mob.
+			occupant.forceMove(SSapartments.get_return_location(occupant) || find_safe_turf())
+			to_chat(occupant, span_warning("The space around you shifts violently, shoving you out of the way!"))
+		current_turf.empty(null) // turf conversion is left to paint_block_sky() below
+		CHECK_TICK
+
+	paint_block_sky(instance.district_id, instance.reservation)
+
+/// Unloads every block instance in a district, reverting it to bare, un-instantiated sky.
+/datum/controller/subsystem/districts/proc/unload_district_blocks(district_id)
+	var/datum/district/district = districts[district_id]
+	if(!district)
+		return
+	district.is_unloading = TRUE
+	var/block_count = 0
+	var/slot_count = 0
+	for(var/block_instance_id in district.block_instance_ids)
+		var/datum/district_block_instance/instance = block_instances[block_instance_id]
+		if(!instance)
+			continue
+		slot_count += length(instance.slots)
+		unload_block_instance(instance)
+		block_count++
+	district.is_loaded = FALSE
+	district.is_unloading = FALSE
+	log_game("District '[district_id]' unloaded ([block_count] block(s), [slot_count] slot(s)).")
+
+/// Ensures every block in a district is physically loaded - idempotent. A slot's door only physically exists once
+/// its district is loaded; a door-open trigger can only reach an already-loaded district in the first place, so
+/// genuine first-loads only arrive via the PDA/relocation queue. Individual block load failures aren't fatal.
+/datum/controller/subsystem/districts/proc/ensure_district_loaded(district_id)
+	var/datum/district/district = districts[district_id]
+	if(!district)
+		return FALSE
+	if(district.is_unloading)
+		UNTIL(!district.is_unloading)
+	if(district.is_loading)
+		UNTIL(!district.is_loading)
+	if(district.is_loaded)
+		return TRUE
+	district.is_loading = TRUE
+
+	cancel_pending_district_unload(district_id, "district loading")
+
+	for(var/block_instance_id in district.block_instance_ids)
+		var/datum/district_block_instance/instance = block_instances[block_instance_id]
+		if(!instance)
+			continue
+		if(!load_block_instance(instance))
+			log_game("District '[district_id]' failed to reload block '[block_instance_id]'.")
+
+	district.is_loaded = TRUE
+	district.is_loading = FALSE
+	return TRUE
+
+/// Whether any minded living mob is currently anywhere on district_id's own z-level - deliberately whole-z-level,
+/// so hallways/common areas count as presence too.
+/datum/controller/subsystem/districts/proc/is_district_occupied(district_id)
+	var/datum/district/district = districts[district_id]
+	if(!district)
+		return FALSE
+	for(var/mob/living/living_mob as anything in GLOB.mob_living_list)
+		if(living_mob.mind && living_mob.z == district.z_value)
+			return TRUE
+	return FALSE
+
+/// Marks a district as newly-empty and schedules a full unload district_empty_unload_delay_seconds from now.
+/datum/controller/subsystem/districts/proc/schedule_district_unload(district_id, reason)
+	var/datum/district/district = districts[district_id]
+	if(!district || district.pending_unload_timer_id)
+		return
+	district.empty_since = world.time
+	district.pending_unload_timer_id = addtimer(CALLBACK(src, PROC_REF(perform_scheduled_district_unload), district_id), CONFIG_GET(number/district_empty_unload_delay_seconds) SECONDS, TIMER_STOPPABLE)
+	log_game("District '[district_id]' is empty - unload scheduled in [CONFIG_GET(number/district_empty_unload_delay_seconds)]s ([reason]).")
+
+/// Cancels a pending scheduled unload, if any. No-ops silently if nothing's pending.
+/datum/controller/subsystem/districts/proc/cancel_pending_district_unload(district_id, reason)
+	var/datum/district/district = districts[district_id]
+	if(!district || !district.pending_unload_timer_id)
+		return
+	deltimer(district.pending_unload_timer_id)
+	district.pending_unload_timer_id = null
+	district.empty_since = null
+	log_game("District '[district_id]' unload cancelled ([reason]).")
+
+/// The actual unload, once district_empty_unload_delay_seconds has passed since first observed empty. Re-verifies
+/// the district is genuinely still empty - defends against a last-instant arrival landing in the same window.
+/datum/controller/subsystem/districts/proc/perform_scheduled_district_unload(district_id)
+	var/datum/district/district = districts[district_id]
+	if(!district)
+		return
+	district.pending_unload_timer_id = null
+	if(district.is_loading || is_district_occupied(district_id))
+		log_game("District '[district_id]' unload aborted - no longer empty.")
+		district.empty_since = null
+		return
+	log_game("District '[district_id]' unload beginning ([world.time - district.empty_since] ticks empty).")
+	unload_district_blocks(district_id)
+
+/datum/controller/subsystem/districts/fire(resumed)
+	for(var/district_id in districts)
+		var/datum/district/district = districts[district_id]
+		if(!district.is_loaded)
+			continue
+		if(is_district_occupied(district_id))
+			cancel_pending_district_unload(district_id, "re-occupied")
+		else if(!district.pending_unload_timer_id)
+			schedule_district_unload(district_id, "empty")
+
+/// Boot-time inventory seeding - reuses maybe_top_up_district()'s vacancy-floor check in a bounded loop, so a
+/// brand new district has enough vacant units to browse from round start.
+/datum/controller/subsystem/districts/proc/seed_district(district_id)
+	var/attempts = 0
+	while(attempts < CONFIG_GET(number/max_concurrent_district_overflow_blocks))
+		var/list/by_unit_number = slots_by_unit_number[district_id]
+		var/vacant_count = 0
+		for(var/unit_number_key in by_unit_number)
+			if(!by_unit_number[unit_number_key].owner_ckey)
+				vacant_count++
+		if(vacant_count >= CONFIG_GET(number/district_vacancy_floor))
+			return
+		if(!spawn_block_instance(district_id))
+			return
+		attempts++
+
+/// Replays a district's previously-spawned block instances in recorded order, recreating identical
+/// block_instance_ids and unit numbering across a restart. Resolves each entry's recorded block_template by type
+/// rather than picking a fresh random one, falling back to a random pick only if that template no longer exists.
+/datum/controller/subsystem/districts/proc/replay_blocks(district_id)
+	var/datum/json_database/registry = district_registries[district_id]
+	var/datum/district_definition/definition = district_definitions[district_id]
+	if(!registry || !definition || !length(definition.block_templates))
+		return
+
+	for(var/list/entry as anything in registry.get_key("blocks"))
+		var/datum/map_template/district_block/chosen_template
+		var/recorded_type = text2path(entry["block_template"])
+		for(var/datum/map_template/district_block/candidate as anything in definition.block_templates)
+			if(candidate.type == recorded_type)
+				chosen_template = candidate
+				break
+		if(!chosen_template)
+			chosen_template = pick(definition.block_templates)
+
+		var/datum/turf_reservation/district_block/reservation = SSmapping.request_turf_block_reservation(
+			chosen_template.width + DISTRICT_BLOCK_MARGIN * 2,
+			chosen_template.height + DISTRICT_BLOCK_MARGIN * 2,
+			1,
+			z_reservation = districts[district_id].z_value,
+			reservation_type = /datum/turf_reservation/district_block,
+		)
+		if(!reservation)
+			log_game("District '[district_id]' failed to replay block '[entry["block_instance_id"]]' - reservation failed.")
+			continue
+		reservation.block_template = chosen_template
+
+		var/datum/district_block_instance/instance = new
+		instance.block_instance_id = entry["block_instance_id"]
+		instance.district_id = district_id
+		instance.block_template = chosen_template
+		instance.reservation = reservation
+		block_instances[instance.block_instance_id] = instance
+		districts[district_id].block_instance_ids += instance.block_instance_id
+
+		if(!load_block_instance(instance))
+			log_game("District '[district_id]' failed to replay block '[entry["block_instance_id"]]' - load failed.")
+			block_instances -= instance.block_instance_id
+			districts[district_id].block_instance_ids -= instance.block_instance_id
+			qdel(reservation)
+			continue
+
+/// Walks a district's registry for previously-claimed units and restores slots_by_owner/each slot's ownership
+/// fields to match. Run last, after replay_blocks()/seed_district() have (re)created every slot this boot will
+/// have. A unit whose recorded block/slot no longer resolves is logged and skipped, not silently dropped or reissued.
+/datum/controller/subsystem/districts/proc/reconcile_district_ledger(district_id)
+	var/datum/json_database/registry = district_registries[district_id]
+	if(!registry)
+		return
+	var/list/all_data = registry.get()
+	for(var/raw_key in all_data)
+		var/unit_number = text2num(raw_key)
+		if(isnull(unit_number)) // "schema_version"/"blocks" are the only non-numeric keys
+			continue
+		var/list/entry = all_data[raw_key]
+		var/datum/district_block_instance/instance = block_instances[entry["block_instance_id"]]
+		var/datum/district_slot/slot = instance?.slots?["[entry["slot_index"]]"]
+		if(!slot)
+			log_game("District '[district_id]' unit [unit_number] no longer resolves to a valid slot (block '[entry["block_instance_id"]]', slot [entry["slot_index"]]) - ownership record kept on file but not reactivated this boot.")
+			continue
+		slot.owner_ckey = entry["owner_ckey"]
+		slot.owner_slot_index = entry["owner_slot_index"]
+		slot.owner_display_name = entry["owner_display_name"]
+		slots_by_owner[owner_key(slot.owner_ckey, slot.owner_slot_index)] = slot
+		// Bypasses claim_specific_unit() - needs the same vacant_count decrement, since register_block_instance()
+		// already counted this slot as vacant earlier this boot.
+		districts[district_id].vacant_count--
+
+/// Force-saves every district registry - the normal debounced write isn't guaranteed to fire before a clean reboot exits.
+/datum/controller/subsystem/districts/Shutdown()
+	for(var/district_id in district_registries)
+		var/datum/json_database/registry = district_registries[district_id]
+		registry.save_now()
+
+/// Returns the physical unit assigned to (ckey, slot_index), or null if they're still on the legacy
+/// floating-reservation system.
+/datum/controller/subsystem/districts/proc/get_slot_for_owner(ckey, slot_index)
+	return slots_by_owner[owner_key(ckey, slot_index)]
+
+/// Looks up a specific unit by district-wide unit_number without claiming it.
+/datum/controller/subsystem/districts/proc/get_slot_by_unit_number(district_id, unit_number)
+	var/list/by_unit_number = slots_by_unit_number[district_id]
+	return by_unit_number?["[unit_number]"]
+
+/// Ordered listing of every unit in a district - number, vacancy, current owner's display name if occupied, and
+/// which interior template that unit's room_type resolves to, for the Real Estate app's browser. A slot whose
+/// room_type doesn't resolve logs a warning and shows null template fields rather than crashing the listing.
+/datum/controller/subsystem/districts/proc/get_district_listing(district_id)
+	var/list/by_unit_number = slots_by_unit_number[district_id]
+	if(!by_unit_number)
+		return list()
+	var/datum/district_definition/definition = district_definitions[district_id]
+	var/list/listing = list()
+	for(var/unit_number_key in by_unit_number)
+		var/datum/district_slot/slot = by_unit_number[unit_number_key]
+		var/datum/map_template/condo/interior_template = definition?.interior_templates_by_room_type?[slot.room_type]
+		if(!interior_template)
+			log_game("District '[district_id]' Unit [slot.unit_number] has room_type '[slot.room_type]' with no matching interior template - listing will show it without template info.")
+		listing += list(list(
+			"unit_number" = slot.unit_number,
+			"vacant" = isnull(slot.owner_ckey),
+			"owner_display_name" = slot.owner_display_name,
+			"room_type" = slot.room_type,
+			"template_display_name" = interior_template?.name,
+			"width" = interior_template?.width,
+			"height" = interior_template?.height,
+			"base_price" = interior_template?.base_price,
+		))
+	return listing
+
+/// Claims a specific, already-listed unit for an owner - re-validates it's still vacant server-side (never trusts
+/// a possibly-stale client listing). Non-yielding throughout, so two simultaneous claims can't interleave.
+/datum/controller/subsystem/districts/proc/claim_specific_unit(district_id, unit_number, ckey, owner_slot_index, display_name)
+	var/list/by_unit_number = slots_by_unit_number[district_id]
+	var/datum/district_slot/slot = by_unit_number?["[unit_number]"]
+	if(!slot || slot.owner_ckey)
+		return null
+
+	slot.owner_ckey = ckey
+	slot.owner_slot_index = owner_slot_index
+	slot.owner_display_name = display_name
+	if(slot.mailbox)
+		slot.mailbox.owner_ckey = ckey
+		slot.mailbox.owner_slot_index = owner_slot_index
+	slots_by_owner[owner_key(ckey, owner_slot_index)] = slot
+	write_unit_to_registry(slot)
+	districts[district_id].vacant_count--
+
+	maybe_top_up_district(district_id)
+	return slot
+
+/// Releases an owner's unit back to vacant - ownership only, never loadedness.
+/datum/controller/subsystem/districts/proc/release_slot(ckey, owner_slot_index)
+	var/key = owner_key(ckey, owner_slot_index)
+	var/datum/district_slot/slot = slots_by_owner[key]
+	if(!slot)
+		return
+	slots_by_owner -= key
+	slot.owner_ckey = null
+	slot.owner_slot_index = null
+	slot.owner_display_name = null
+	if(slot.mailbox)
+		slot.mailbox.owner_ckey = null
+		slot.mailbox.owner_slot_index = null
+	write_unit_to_registry(slot)
+	districts[slot.block_instance.district_id].vacant_count++
+
+/// Builds the slots_by_owner/registry lookup key for a given ckey + character slot index.
+/datum/controller/subsystem/districts/proc/owner_key(ckey, slot_index)
+	if(!ckey || isnull(slot_index))
+		return null
+	return "[ckey]::[slot_index]"
+
+/// Writes (or, if now vacant, removes) a unit's current ownership state into its district's registry file.
+/datum/controller/subsystem/districts/proc/write_unit_to_registry(datum/district_slot/slot)
+	var/datum/json_database/registry = district_registries[slot.block_instance.district_id]
+	if(!registry)
+		return
+	if(slot.owner_ckey)
+		registry.set_key("[slot.unit_number]", list(
+			"block_instance_id" = slot.block_instance.block_instance_id,
+			"slot_index" = slot.slot_index,
+			"owner_ckey" = slot.owner_ckey,
+			"owner_slot_index" = slot.owner_slot_index,
+			"owner_display_name" = slot.owner_display_name,
+		))
+	else
+		registry.remove("[slot.unit_number]")
+
+/// Post-claim top-up (not a pre-claim gate, which would let a claim yield mid-transaction) - if a district's
+/// vacancy just dropped below the configured floor, spawn one more block so browsing never runs dry.
+/datum/controller/subsystem/districts/proc/maybe_top_up_district(district_id)
+	var/list/by_unit_number = slots_by_unit_number[district_id]
+	var/vacant_count = 0
+	for(var/unit_number in by_unit_number)
+		var/datum/district_slot/slot = by_unit_number[unit_number]
+		if(!slot.owner_ckey)
+			vacant_count++
+	if(vacant_count >= CONFIG_GET(number/district_vacancy_floor))
+		return
+	var/datum/district_block_instance/instance = spawn_block_instance(district_id)
+	// A block spawned while the district is currently unloaded should stay consistent - built once, then torn back down.
+	if(instance && !districts[district_id].is_loaded)
+		unload_block_instance(instance)
+
+/// Deterministic "reading order" for /front_door instances within one block - north (higher y) first, then west
+/// (lower x) first for two on the same row. This assigns each unit its local position, not any per-door variable.
+/proc/cmp_district_front_door_reading_order(obj/machinery/door/airlock/district_slot/front_door/a, obj/machinery/door/airlock/district_slot/front_door/b)
+	if(a.y != b.y)
+		return b.y - a.y
+	return a.x - b.x
+
+/// Whichever entry in `front_doors` is topologically nearest to `searcher`, walking only through open floor - null
+/// if none is reachable. A breadth-first flood-fill through non-dense turfs, so a door on the other side of a wall
+/// from a closer front door (raw distance failed on real layouts) can never match to it. `allowed_turfs` bounds
+/// the fill to the block's own footprint.
+/proc/find_nearest_front_door(atom/searcher, list/front_doors, list/allowed_turfs)
+	var/turf/start = get_turf(searcher)
+	if(!start || !length(front_doors))
+		return null
+
+	var/list/front_door_turfs = list()
+	for(var/obj/machinery/door/airlock/district_slot/front_door/candidate as anything in front_doors)
+		front_door_turfs[get_turf(candidate)] = candidate
+
+	var/list/visited = list(start = TRUE)
+	var/list/queue = list(start)
+	var/queue_index = 1
+	while(queue_index <= length(queue))
+		var/turf/current = queue[queue_index]
+		queue_index++
+		if(front_door_turfs[current])
+			return front_door_turfs[current]
+		for(var/direction in GLOB.cardinals)
+			var/turf/neighbor = get_step(current, direction)
+			if(!neighbor || visited[neighbor] || neighbor.density)
+				continue
+			if(allowed_turfs && !allowed_turfs[neighbor])
+				continue
+			visited[neighbor] = TRUE
+			queue += neighbor
+	return null
+
+/// Scans `bounds` for every district_slot door, builds (on first sight) or re-attaches to (on a district reload)
+/// one /datum/district_slot per front_door found. Purely positional - front doors sort into reading order and get
+/// sequential local positions; every secondary/balcony door and mailbox matches to whichever front door in the
+/// same block is physically nearest by walkable path.
+///
+/// Each genuinely-new slot mints a permanent unit_number once and never again - reproducible across restarts since
+/// replay_blocks() always processes blocks in the same append-only order and doors always sort the same way.
+/// Editing an *earlier* block's front-door count between restarts shifts every later block's displayed numbers -
+/// accepted tradeoff for zero persisted numbering state, since ownership itself keys off block_instance_id + slot_index.
+///
+/// Also registers the block's footprint for live placement-cap enforcement, once ever.
+/datum/controller/subsystem/districts/proc/register_block_instance(datum/district_block_instance/instance, list/bounds)
+	var/list/scan_turfs = block(bounds[MAP_MINX], bounds[MAP_MINY], bounds[MAP_MINZ], bounds[MAP_MAXX], bounds[MAP_MAXY], bounds[MAP_MAXZ])
+
+	// Extends the block's own area across the entire reservation (margin included) - a purchased interior can be
+	// wider/taller than the block's own pre-drawn room. Without this an overflowing edge lands on still-/area/space
+	// turf with no owner_ckey/owning_slot, crashing link_owned_apartment_turfs().
+	var/area/misc/condo/block_area = get_area(scan_turfs[1])
+	if(istype(block_area) && instance.reservation)
+		for(var/turf/reserved_turf as anything in instance.reservation.reserved_turfs)
+			var/area/current_area = get_area(reserved_turf)
+			if(current_area != block_area)
+				reserved_turf.change_area(current_area, block_area)
+
+	// Turf-scanned rather than pulled from a global list - machinery has no self-registering list the way
+	// landmarks do.
+	var/list/front_doors = list()
+	var/list/secondary_doors = list()
+	var/list/mailboxes = list()
+	var/list/rotation_dir_by_turf = list()
+	var/list/mirrored_turfs = list()
+	for(var/turf/current_turf as anything in scan_turfs)
+		for(var/obj/machinery/door/airlock/district_slot/door in current_turf)
+			if(istype(door, /obj/machinery/door/airlock/district_slot/front_door))
+				front_doors += door
+			else
+				secondary_doors += door
+		for(var/obj/structure/apartment_mailbox/mailbox_instance in current_turf)
+			mailboxes += mailbox_instance
+		for(var/obj/effect/landmark/district_unit_rotation/rotation_marker in current_turf)
+			rotation_dir_by_turf[current_turf] = rotation_marker.dir
+			qdel(rotation_marker)
+		for(var/obj/effect/landmark/district_unit_mirror/mirror_marker in current_turf)
+			mirrored_turfs[current_turf] = TRUE
+			qdel(mirror_marker)
+	sortTim(front_doors, GLOBAL_PROC_REF(cmp_district_front_door_reading_order))
+	if(!length(front_doors))
+		log_game("District block '[instance.block_instance_id]' has no district_slot/front_door placed - registered 0 units.")
+
+	// Bounds find_nearest_front_door()'s flood-fill to this block's own footprint.
+	var/list/scan_turf_lookup = list()
+	for(var/turf/scan_turf as anything in scan_turfs)
+		scan_turf_lookup[scan_turf] = TRUE
+
+	// front_door -> list of every secondary door matched to it.
+	var/list/secondary_doors_by_front_door = list()
+	for(var/obj/machinery/door/airlock/district_slot/secondary as anything in secondary_doors)
+		var/obj/machinery/door/airlock/district_slot/front_door/nearest = find_nearest_front_door(secondary, front_doors, scan_turf_lookup)
+		if(!nearest)
+			log_game("District block '[instance.block_instance_id]' has a secondary door with no front_door anywhere in the same block to match to - left unresolved (won't load anything when opened).")
+			continue
+		LAZYADD(secondary_doors_by_front_door[nearest], secondary)
+
+	// front_door -> its one matched mailbox.
+	var/list/mailbox_by_front_door = list()
+	for(var/obj/structure/apartment_mailbox/mailbox_instance as anything in mailboxes)
+		var/obj/machinery/door/airlock/district_slot/front_door/nearest = find_nearest_front_door(mailbox_instance, front_doors, scan_turf_lookup)
+		if(!nearest)
+			log_game("District block '[instance.block_instance_id]' has a mailbox with no front_door anywhere in the same block to match to - left unresolved.")
+			continue
+		if(mailbox_by_front_door[nearest])
+			log_game("District block '[instance.block_instance_id]' has more than one mailbox matched to the same front door - keeping the first, ignoring the rest.")
+			continue
+		mailbox_by_front_door[nearest] = mailbox_instance
+
+	var/district_id = instance.district_id
+	var/list/by_unit_number = slots_by_unit_number[district_id]
+	if(!by_unit_number)
+		by_unit_number = list()
+		slots_by_unit_number[district_id] = by_unit_number
+
+	var/local_index = 0
+	for(var/obj/machinery/door/airlock/district_slot/front_door/chosen_door as anything in front_doors)
+		local_index++
+		var/datum/district_slot/slot = instance.slots["[local_index]"]
+		if(!slot)
+			slot = new
+			slot.slot_index = local_index
+			slot.block_instance = instance
+			instance.slots["[local_index]"] = slot
+
+			slot.unit_number = next_unit_number[district_id]
+			next_unit_number[district_id]++
+			by_unit_number["[slot.unit_number]"] = slot
+
+			districts[district_id].total_units++
+			districts[district_id].vacant_count++ // every new slot starts vacant
+
+		slot.front_door = chosen_door
+		// entrance_dir/mirrored come from the rotation/mirror markers co-located on this door's own turf, not from
+		// the door itself - no marker means SOUTH/unmirrored.
+		var/turf/door_turf = get_turf(chosen_door)
+		slot.entrance_dir = rotation_dir_by_turf[door_turf] || SOUTH
+		slot.mirrored = !!mirrored_turfs[door_turf]
+		slot.room_type = chosen_door.room_type
+		chosen_door.resolved_slot = slot
+		chosen_door.name = "unit [slot.unit_number] front door"
+		for(var/obj/machinery/door/airlock/district_slot/secondary as anything in secondary_doors_by_front_door[chosen_door])
+			secondary.resolved_slot = slot
+			secondary.name = "unit [slot.unit_number] airlock"
+
+		// The mailbox is permanent block architecture, not respawned per-load - re-wired here on every
+		// registration, stamped with whatever ownership this slot already has.
+		slot.mailbox = mailbox_by_front_door[chosen_door]
+		if(slot.mailbox)
+			slot.mailbox.name = "unit [slot.unit_number] mailbox"
+			slot.mailbox.owner_ckey = slot.owner_ckey
+			slot.mailbox.owner_slot_index = slot.owner_slot_index
+
+	if(!instance.cap_signals_registered)
+		// Whole block, not per-slot - handle_condo_cap_arrival() resolves the specific area/slot itself.
+		SSapartments.register_condo_cap_signals(scan_turfs)
+		instance.cap_signals_registered = TRUE
+
+/// The only way a block instance is created - reserves a footprint padded DISTRICT_BLOCK_MARGIN tiles on every
+/// side, then loads a template picked at random from the district's block_templates onto it. Called by both
+/// seed_district() (boot) and maybe_top_up_district() (ongoing growth).
+/datum/controller/subsystem/districts/proc/spawn_block_instance(district_id)
+	var/datum/district_definition/definition = district_definitions[district_id]
+	if(!definition || !length(definition.block_templates))
+		return null
+	if(length(block_instances) >= CONFIG_GET(number/max_concurrent_district_overflow_blocks))
+		return null
+
+	var/datum/map_template/district_block/chosen_template = pick(definition.block_templates)
+	var/datum/turf_reservation/district_block/reservation = SSmapping.request_turf_block_reservation(
+		chosen_template.width + DISTRICT_BLOCK_MARGIN * 2,
+		chosen_template.height + DISTRICT_BLOCK_MARGIN * 2,
+		1,
+		z_reservation = districts[district_id].z_value,
+		reservation_type = /datum/turf_reservation/district_block,
+	)
+	if(!reservation)
+		return null
+	reservation.block_template = chosen_template
+
+	next_overflow_index[district_id]++
+	var/block_instance_id = "[district_id]_[next_overflow_index[district_id]]"
+
+	var/datum/district_block_instance/instance = new
+	instance.block_instance_id = block_instance_id
+	instance.district_id = district_id
+	instance.block_template = chosen_template
+	instance.reservation = reservation
+	block_instances[block_instance_id] = instance
+	districts[district_id].block_instance_ids += block_instance_id
+
+	// Recorded purely so replay_blocks() can recreate this block on the next boot.
+	var/datum/json_database/registry = district_registries[district_id]
+	if(registry)
+		var/list/blocks = registry.get_key("blocks") || list()
+		blocks += list(list(
+			"block_instance_id" = block_instance_id,
+			"block_template" = "[chosen_template.type]",
+		))
+		registry.set_key("blocks", blocks)
+
+	if(!load_block_instance(instance))
+		block_instances -= block_instance_id
+		districts[district_id].block_instance_ids -= block_instance_id
+		qdel(reservation)
+		return null
+
+	return instance

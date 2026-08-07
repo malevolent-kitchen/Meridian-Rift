@@ -14,6 +14,13 @@
 	///if true, turfs loaded from this template are placed on top of the turfs already there, defaults to TRUE
 	var/should_place_on_top = TRUE
 
+	// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
+	/// Extra ChangeTurf()/load_on_top() flags for the *next* load() call only - set by the caller right before
+	/// calling load(), consumed and reset to NONE there. Not a load() parameter since shuttle/map_module templates
+	/// already use that proc's 3rd positional slot for their own purpose.
+	var/extra_changeturf_flags = NONE
+	// APHELION EDIT ADDITION END
+
 	///if true, creates a list of all atoms created by this template loading, defaults to FALSE
 	var/returns_created_atoms = FALSE
 
@@ -163,6 +170,11 @@
 
 	UNSETEMPTY(turf_blacklist)
 	parsed.turf_blacklist = turf_blacklist
+	// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
+	// Consume and clear extra_changeturf_flags so it can't leak into a later, unrelated load() of this template.
+	parsed.extra_changeturf_flags = extra_changeturf_flags
+	extra_changeturf_flags = NONE
+	// APHELION EDIT ADDITION END
 	if(!parsed.load(
 		T.x,
 		T.y,

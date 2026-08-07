@@ -10,6 +10,7 @@ SUBSYSTEM_DEF(condos)
 	var/next_condo_id = 0
 	/// Items we delibrately prevent being deleted. Malleable. Try to keep this to only items that cannot be re-obtained without admin interference; with some exceptions.
 	var/list/item_blacklist = list(
+		/obj/effect, \
 		/obj/item/blackbox, \
 		/obj/item/gun/energy/laser/captain, \
 		/obj/item/gun/energy/e_gun/hos, \

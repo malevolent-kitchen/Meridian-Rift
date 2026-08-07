@@ -185,6 +185,11 @@
 		break
 	if(!passing || !istype(BL) || !istype(TR))
 		return FALSE
+	// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
+	// T.empty() below force-qdel()s anything standing on `final` except dead mobs/landmarks/docking ports - evacuate
+	// living mobs first so a reservation landing on ordinary walkable space can't silently delete someone.
+	evacuate_reservation_occupants(final)
+	// APHELION EDIT ADDITION END
 	for(var/i in final)
 		var/turf/T = i
 		reserved_turfs |= T
@@ -196,6 +201,23 @@
 	bottom_left_turfs += BL
 	top_right_turfs += TR
 	return TRUE
+
+// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
+/// Moves any living mob off `turfs` before something force-clears them. Global rather than scoped to
+/// /datum/turf_reservation so it also covers footprints that aren't a reservation in their own right (e.g. one
+/// slot within an already-reserved block).
+/proc/evacuate_reservation_occupants(list/turf/turfs)
+	for(var/turf/current_turf as anything in turfs)
+		for(var/mob/living/occupant in current_turf)
+			var/turf/safe_turf
+			for(var/turf/nearby in view(3, current_turf))
+				if((nearby in turfs) || nearby.density)
+					continue
+				safe_turf = nearby
+				break
+			occupant.forceMove(safe_turf || find_safe_turf())
+			to_chat(occupant, span_userdanger("Space violently warps around you as it's claimed for construction, shoving you out of the way!"))
+// APHELION EDIT ADDITION END
 
 /datum/turf_reservation/proc/reserve(width, height, z_size, z_reservation)
 	src.z_size = z_size

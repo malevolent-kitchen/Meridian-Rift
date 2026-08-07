@@ -1,0 +1,78 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/open/floor/iron/large,
+/area/misc/condo)
+"b" = (
+/turf/closed/wall/rust,
+/area/misc/condo)
+"c" = (
+/obj/effect/landmark/apartment_entrance,
+/turf/open/floor/plating/rust,
+/area/misc/condo)
+"u" = (
+/turf/open/floor/plating/rust,
+/area/misc/condo)
+
+(1,1,1) = {"
+b
+b
+b
+b
+b
+b
+b
+"}
+(2,1,1) = {"
+b
+a
+a
+a
+a
+a
+b
+"}
+(3,1,1) = {"
+b
+a
+a
+a
+a
+a
+b
+"}
+(4,1,1) = {"
+u
+a
+a
+a
+a
+a
+c
+"}
+(5,1,1) = {"
+b
+a
+a
+a
+a
+a
+b
+"}
+(6,1,1) = {"
+b
+a
+a
+a
+a
+a
+b
+"}
+(7,1,1) = {"
+b
+b
+b
+b
+b
+b
+b
+"}

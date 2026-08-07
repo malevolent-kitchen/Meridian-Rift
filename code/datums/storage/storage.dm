@@ -192,7 +192,9 @@
 
 	arrived.item_flags |= IN_STORAGE
 	arrived.on_enter_storage(src)
-	RegisterSignal(arrived, COMSIG_MOUSEDROPPED_ONTO, PROC_REF(mousedrop_receive))
+	// override = TRUE: item_init() already registers this for constructed-in-place items, so a caller that also
+	// manually replays Entered() for one hits this a second time - a legitimate no-op, not a bug.
+	RegisterSignal(arrived, COMSIG_MOUSEDROPPED_ONTO, PROC_REF(mousedrop_receive), override = TRUE)
 	SEND_SIGNAL(arrived, COMSIG_ITEM_STORED, src)
 	if(!block_insert_remove_updates)
 		refresh_views()
