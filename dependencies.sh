@@ -30,6 +30,12 @@ export DREAMLUAU_VERSION=0.1.2
 export RUST_VERSION=1.99.1
 
 # APHELION EDIT ADDITION END
+#dogmos repo - our fork of Putnam3145/auxmos
+export DOGMOS_REPO="AphelionDevelopment/aphelion-dogmos"
+
+#dogmos git ref. Branch for now; cut a tag once the fork stabilises.
+export DOGMOS_VERSION=dogmos
+
 #hypnagogic repo
 export CUTTER_REPO=spacestation13/hypnagogic
 
