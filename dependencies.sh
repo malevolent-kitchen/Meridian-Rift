@@ -28,6 +28,13 @@ export DREAMLUAU_VERSION=0.1.2
 #byond-runtime git tag, for the native datum refscanner
 export BYOND_RUNTIME_VERSION=v2
 
+# @mod ADDITION END
+#dogmos repo - our fork of Putnam3145/auxmos
+export DOGMOS_REPO="AphelionDevelopment/aphelion-dogmos"
+
+#dogmos git ref. Branch for now; cut a tag once the fork stabilises.
+export DOGMOS_VERSION=dogmos
+
 #hypnagogic repo
 export CUTTER_REPO=spacestation13/hypnagogic
 
