@@ -1,68 +1,38 @@
 //"immutable" gas mixture used for immutable calculations
 //it can be changed, but any changes will ultimately be undone before they can have any effect
+//
+//mark_immutable() makes Dogmos itself refuse every mutation (merge, adjust_moles, set_temperature,
+//temperature_share, ...) as a no-op, which is strictly stronger than the old DM overrides that only
+//blocked the specific procs someone remembered to override. remove()/remove_ratio() are the one
+//exception Dogmos doesn't guard - gas_mixture.dm's wrappers check is_immutable() themselves and
+//return an inexhaustible copy instead of draining an immutable mixture.
+//
+//Do NOT mark_immutable() in the base New(): both parse_string_immutable() below and
+//SSair.parse_gas_string() populate gas content in a separate step AFTER construction, and Dogmos
+//silently no-ops writes to an already-immutable mixture. Each concrete leaf marks immutable itself,
+//once its content is actually final.
 
 /datum/gas_mixture/immutable
 	var/initial_temperature
-	gc_share = TRUE
 
-/datum/gas_mixture/immutable/New()
-	..()
-	garbage_collect()
-
-/datum/gas_mixture/immutable/garbage_collect()
-	temperature = temperature_archived = initial_temperature
-	moles.Cut()
-	moles_archive.Cut()
-
-/datum/gas_mixture/immutable/archive()
-	return // nothing changes, so we do nothing
-
-/datum/gas_mixture/immutable/merge()
-	return FALSE //we're immutable.
-
-/datum/gas_mixture/immutable/share(datum/gas_mixture/sharer, our_coeff, sharer_coeff)
+/datum/gas_mixture/immutable/New(volume)
 	. = ..()
-	sharer.temperature = initial_temperature
-	garbage_collect()
+	set_temperature(initial_temperature)
 
-/datum/gas_mixture/immutable/react()
-	return FALSE //we're immutable.
-
-/datum/gas_mixture/immutable/copy()
-	return new type //we're immutable, so we can just return a new instance.
-
-/datum/gas_mixture/immutable/copy_from()
-	return FALSE //we're immutable.
-
-/datum/gas_mixture/immutable/copy_from_ratio()
-	return FALSE //we're immutable.
-
-/datum/gas_mixture/immutable/temperature_share(datum/gas_mixture/sharer, conduction_coefficient, sharer_temperature, sharer_heat_capacity)
-	. = ..()
-	temperature = initial_temperature
-
-//used by space tiles
+//used by space tiles. Never gets content set after construction, so it's safe to finalize immediately.
 /datum/gas_mixture/immutable/space
 	initial_temperature = TCMB
+
+/datum/gas_mixture/immutable/space/New(volume)
+	. = ..()
+	mark_immutable()
 
 /datum/gas_mixture/immutable/space/heat_capacity()
 	return HEAT_CAPACITY_VACUUM
 
-/datum/gas_mixture/immutable/space/remove()
-	return copy() //we're always empty, so we can just return a copy.
-
-/datum/gas_mixture/immutable/space/remove_ratio()
-	return copy() //we're always empty, so we can just return a copy.
-
 //planet side stuff
 /datum/gas_mixture/immutable/planetary
 	var/list/initial_gas = list()
-
-// Intentionally duplicate code to save microseconds on a call to parent
-/datum/gas_mixture/immutable/planetary/garbage_collect()
-	temperature = temperature_archived = initial_temperature
-	moles = initial_gas.Copy()
-	moles_archive = initial_gas.Copy()
 
 /datum/gas_mixture/immutable/planetary/proc/parse_string_immutable(gas_string) //I know I know, I need this tho
 	gas_string = SSair.preprocess_gas_string(gas_string)
@@ -71,8 +41,6 @@
 	var/list/gas = params2list(gas_string)
 	if(gas["TEMP"])
 		initial_temperature = text2num(gas["TEMP"])
-		temperature_archived = initial_temperature
-		temperature = initial_temperature
 		gas -= "TEMP"
 	mix.Cut()
 	for(var/id, value in gas)
@@ -81,9 +49,7 @@
 			path = gas_id2path(path) //a lot of these strings can't have embedded expressions (especially for mappers), so support for IDs needs to stick around
 		mix[path] = text2num(value)
 
-	var/list/cached_moles = moles
-	var/list/cached_moles_archive = moles_archive
+	set_temperature(initial_temperature)
 	for(var/gas_id, value in mix)
-		cached_moles[gas_id] = cached_moles_archive[gas_id] = value
-
-
+		set_moles(gas_id, value)
+	mark_immutable()
