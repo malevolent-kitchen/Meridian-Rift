@@ -90,13 +90,12 @@
 	if(!istype(current_turf))
 		return
 
-	var/available_co2 = current_turf.air?.moles[/datum/gas/carbon_dioxide]
-	if(!available_co2)
+	var/datum/gas_mixture/gas_mix = current_turf.air
+	if(!gas_mix.get_moles(/datum/gas/carbon_dioxide))
 		return
 
-	var/moles_to_replace = min(available_co2, GAS_MUTATION_REMOVAL_MULTIPLIER * vine_object.growth_stage)
-	if(moles_to_replace <= 0)
-		return
+	var/moles_to_replace = GAS_MUTATION_REMOVAL_MULTIPLIER * vine_object.growth_stage
+	gas_mix.set_moles(/datum/gas/carbon_dioxide, max(gas_mix.get_moles(/datum/gas/carbon_dioxide) - moles_to_replace, 0))
 
 	current_turf.air.set_gas(/datum/gas/carbon_dioxide, available_co2 - moles_to_replace)
 	// Merge oxygen at 296 K without caching a gas string for every fractional amount.
