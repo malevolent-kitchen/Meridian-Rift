@@ -33,6 +33,9 @@
 	var/datum/gas_mixture/external = location.return_air()
 	var/datum/gas_mixture/internal = airs[1]
 
+	if(!internal.return_volume() || !external.return_volume())
+		return
+
 	if(internal.equalize(external))
 		air_update_turf(FALSE, FALSE)
 		update_parents()
