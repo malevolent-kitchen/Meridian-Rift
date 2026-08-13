@@ -282,11 +282,11 @@
 		CRASH("We tried to check a gas_mixture that doesn't exist for its firetype, what are you DOING")
 
 	var/pressure = environment?.return_pressure() // @mod ADDITION - Micro optimisation
-	if(environment.temperature >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST || pressure > WARNING_HIGH_PRESSURE) // @mod WAS: if(environment.temperature >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
+	if(environment.return_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST || pressure > WARNING_HIGH_PRESSURE) // @mod WAS: if(environment.temperature >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
 		return FIRELOCK_ALARM_TYPE_HOT
-	if(environment.moles[/datum/gas/antinoblium] > MINIMUM_MOLE_COUNT)
+	if(environment.get_moles(/datum/gas/antinoblium) > MINIMUM_MOLE_COUNT)
 		return FIRELOCK_ALARM_TYPE_HOT
-	if(environment.temperature <= BODYTEMP_COLD_DAMAGE_LIMIT || pressure < WARNING_LOW_PRESSURE) // @mod WAS: if(environment.temperature <= BODYTEMP_COLD_DAMAGE_LIMIT)
+	if(environment.return_temperature() <= BODYTEMP_COLD_DAMAGE_LIMIT || pressure < WARNING_LOW_PRESSURE) // @mod WAS: if(environment.temperature <= BODYTEMP_COLD_DAMAGE_LIMIT)
 		return FIRELOCK_ALARM_TYPE_COLD
 	return
 
