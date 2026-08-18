@@ -47,7 +47,7 @@
 			var/turf/open/open_local = local_turf
 			environment_temperature = open_local.GetTemperature()
 	else
-		environment_temperature = local_turf.temperature
+		return // APHELION EDIT ADDITION - Ignore non-turf locations.
 	if(abs(environment_temperature-pipe_air.return_temperature()) > minimum_temperature_difference)
 		parent.temperature_interact(local_turf, volume, thermal_conductivity)
 

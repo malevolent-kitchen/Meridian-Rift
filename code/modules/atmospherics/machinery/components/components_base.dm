@@ -290,7 +290,7 @@
 		var/datum/gas_mixture/inside_air = airs[i]
 		if(inside_air.total_moles() > 0 || internal_pressure)
 			filled_pipe = TRUE
-		if(!nodes[i] || (istype(nodes[i], /obj/machinery/atmospherics/components/unary/portables_connector) && !portable_device_connected(i)))
+		if(!nodes[i] || !parents[i] || (istype(nodes[i], /obj/machinery/atmospherics/components/unary/portables_connector) && !portable_device_connected(i))) // APHELION EDIT CHANGE - ORIGINAL: if(!nodes[i] || (istype(nodes[i], /obj/machinery/atmospherics/components/unary/portables_connector) && !portable_device_connected(i)))
 			internal_pressure = internal_pressure > airs[i].return_pressure() ? internal_pressure : airs[i].return_pressure()
 
 	if(!filled_pipe)

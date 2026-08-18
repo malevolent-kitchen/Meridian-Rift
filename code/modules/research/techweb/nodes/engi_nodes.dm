@@ -155,24 +155,24 @@
 /datum/techweb_node/energy_manipulation
 	display_name = "Energy Manipulation"
 	description = "Harnessing the raw power of lightning arcs through sophisticated energy control methods."
-	prerequisite_nodes = list(/datum/techweb_node/construction)
-	unlocked_designs = list(
-		/datum/design/board/apc_control,
-		/datum/design/board/powermonitor,
-		/datum/design/board/plankman,
-		/datum/design/board/smes,
-		/datum/design/board/smesbank,
-		/datum/design/board/power_connector,
-		/datum/design/board/emitter,
-		/datum/design/board/grounding_rod,
-		/datum/design/board/tesla_coil,
-		/datum/design/board/cell_charger,
-		/datum/design/board/recharger,
-		/datum/design/inducer,
-		/datum/design/inducerengi,
-		/datum/design/welding_goggles,
-		/datum/design/tray_goggles,
-		/datum/design/geiger,
+	prereq_ids = list(TECHWEB_NODE_CONSTRUCTION)
+	design_ids = list(
+		"apc_control",
+		"powermonitor",
+		"smes",
+		"portable_smes",
+		"power_connector",
+		"emitter",
+		"grounding_rod",
+		"tesla_coil",
+		"cell_charger",
+		"recharger",
+		"inducer",
+		"inducerengi",
+		"welding_goggles",
+		"tray_goggles",
+		"dogmos_goggles", // APHELION EDIT ADDITION - DOGMOS
+		"geigercounter",
 	)
 	research_costs = list(TECHWEB_POINT_TYPE_GENERIC = TECHWEB_TIER_1_POINTS)
 	announce_channels = list(RADIO_CHANNEL_ENGINEERING)
