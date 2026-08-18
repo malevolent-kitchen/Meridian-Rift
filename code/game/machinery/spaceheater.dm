@@ -266,10 +266,16 @@
 	var/turf/local_turf = get_turf(loc)
 	var/current_temperature
 	if(istype(local_turf))
+		/* // @mod REMOVAL START - DOGMOS
 		var/datum/gas_mixture/enviroment = local_turf.return_air()
-		current_temperature = enviroment.return_temperature()
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - DOGMOS
+		current_temperature = local_turf.GetTemperature()
+		// @mod ADDITION END
+	/* // @mod REMOVAL START - DOGMOS
 	else if(isturf(local_turf))
 		current_temperature = local_turf.temperature
+	*/ // @mod REMOVAL END
 	if(isnull(current_temperature))
 		data["currentTemp"] = "N/A"
 	else
