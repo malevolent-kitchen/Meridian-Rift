@@ -64,16 +64,6 @@
 	mappath = "modular_nova/modules/condo_apartments/_maps/district_block_standard.dmm"
 	keep_cached_map = TRUE
 
-/datum/map_template/condo/district_interior/standard
-	name = "Standard District Interior"
-	mappath = "modular_nova/modules/condo_apartments/_maps/district_interior_standard.dmm"
-	district_interior = TRUE
-	keep_cached_map = TRUE
-	landing_zone_x_offset = 2
-	landing_zone_y_offset = 5
-	mailbox_x_offset = 2
-	mailbox_y_offset = 4
-
 /// A real, fully-furnished 1-bedroom interior. 7x7, square - eligible for rotation. Its landing offsets come from
 /// its own apartment_entrance marker, resolved at boot, not hand-authored here.
 /datum/map_template/condo/district_interior/onebed_lower

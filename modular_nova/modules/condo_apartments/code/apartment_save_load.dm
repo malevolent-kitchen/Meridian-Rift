@@ -107,10 +107,7 @@
 			"width" = slot.loaded_template.width,
 			"height" = slot.loaded_template.height,
 			"template" = slot.loaded_template,
-			"turfs" = block(
-				slot.bottom_left,
-				locate(slot.bottom_left.x + slot.loaded_template.width - 1, slot.bottom_left.y + slot.loaded_template.height - 1, slot.bottom_left.z),
-			),
+			"turfs" = slot.footprint_turfs,
 		)
 	var/datum/turf_reservation/condo/reservation = container
 	var/turf/bottom_left = reservation?.bottom_left_turfs?[1]
@@ -122,6 +119,17 @@
 		"height" = reservation.height,
 		"template" = reservation.condo_template,
 		"turfs" = reservation.reserved_turfs,
+	)
+
+/// Recomputes a district slot's cached footprint_turfs from its current bottom_left/loaded_template - called
+/// wherever either of those changes, so resolve_apartment_bounds() never has to reallocate the list itself.
+/datum/controller/subsystem/apartments/proc/refresh_slot_footprint_turfs(datum/district_slot/slot)
+	if(!slot.bottom_left || !slot.loaded_template)
+		slot.footprint_turfs = null
+		return
+	slot.footprint_turfs = block(
+		slot.bottom_left,
+		locate(slot.bottom_left.x + slot.loaded_template.width - 1, slot.bottom_left.y + slot.loaded_template.height - 1, slot.bottom_left.z),
 	)
 
 /// Scans a reservation's contents for every persistable object and condo_constructible turf (row-major order),
@@ -158,15 +166,17 @@
 				if(is_multi_tile_object(placed) && placed.loc != current_turf)
 					continue
 
+				// Cap check before the (potentially recursive) entry build, not after - an object past the cap
+				// shouldn't pay for its own contents to be walked just to be thrown away.
+				if(length(saved_objects) >= CONDO_APARTMENT_OBJECT_CAP)
+					truncated = TRUE
+					continue
+
 				// Every object that passes condo_safe_to_persist() is captured unconditionally - no baseline diff.
 				var/list/current_entry = build_condo_atom_entry(placed, x_offset, y_offset)
 				if(current_entry["contents_truncated"])
 					truncated = TRUE
 				current_entry -= "contents_truncated"
-
-				if(length(saved_objects) >= CONDO_APARTMENT_OBJECT_CAP)
-					truncated = TRUE
-					continue
 				saved_objects += list(current_entry)
 
 	if(truncated && notify_mob)
@@ -503,6 +513,7 @@
 		return null
 	slot.bottom_left = locate(load_bounds[MAP_MINX], load_bounds[MAP_MINY], load_bounds[MAP_MINZ])
 	slot.loaded_template = our_template
+	refresh_slot_footprint_turfs(slot)
 	consume_entrance_marker(load_bounds)
 
 	// Rotate the template's own baseline content before any saved content is restored on top - see
@@ -560,6 +571,7 @@
 			slot.loaded_template = null
 	else
 		slot.loaded_template = null
+	refresh_slot_footprint_turfs(slot)
 
 	active_owned_apartments -= owner_key(slot.owner_ckey, slot.owner_slot_index)
 	slot.is_loaded = FALSE
@@ -576,6 +588,7 @@
 	slot.is_loaded = FALSE
 	slot.loaded_template = null
 	slot.bottom_left = null
+	slot.footprint_turfs = null
 
 /// The turf footprint `template` will occupy if loaded at `bottom_left` right now (centered = FALSE), computed
 /// ahead of calling load() so evacuate_reservation_occupants() can identify the danger zone first.

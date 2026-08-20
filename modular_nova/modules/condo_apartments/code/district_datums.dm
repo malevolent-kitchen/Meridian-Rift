@@ -54,6 +54,10 @@
 	var/entrance_dir = SOUTH
 	/// Refreshed from the bounds map_template/load() returns on every load.
 	var/turf/bottom_left
+	/// Cached turf list for the current bottom_left/loaded_template footprint - kept in sync by
+	/// refresh_slot_footprint_turfs() instead of resolve_apartment_bounds() reallocating it via block() on every
+	/// call, since that proc sits in the hot path of every item arrival while the apartment is occupied.
+	var/list/footprint_turfs
 	var/owner_ckey
 	var/owner_slot_index
 	/// Denormalized, kept in sync with this slot's entry in its district's own registry file, so the Real Estate
