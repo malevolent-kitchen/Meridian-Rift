@@ -959,15 +959,13 @@ GLOBAL_LIST_EMPTY(map_model_default)
 
 		// Note: we make the assertion that the last path WILL be a turf. if it isn't, this will fail.
 		if(placeOnTop)
-			// APHELION EDIT CHANGE START - ORIGINAL: instance = crds.load_on_top(members[index], CHANGETURF_DEFER_CHANGE | (no_changeturf ? CHANGETURF_SKIP : NONE))
+			// APHELION EDIT CHANGE - CONDO_APARTMENTS - ORIGINAL: instance = crds.load_on_top(members[index], CHANGETURF_DEFER_CHANGE | (no_changeturf ? CHANGETURF_SKIP : NONE))
 			instance = crds.load_on_top(members[index], CHANGETURF_DEFER_CHANGE | extra_changeturf_flags | (no_changeturf ? CHANGETURF_SKIP : NONE))
-			// APHELION EDIT CHANGE END
 		else if(no_changeturf)
 			instance = create_atom(members[index], crds)//first preloader pass
 		else
-			// APHELION EDIT CHANGE START - ORIGINAL: instance = crds.ChangeTurf(members[index], null, CHANGETURF_DEFER_CHANGE)
+			// APHELION EDIT CHANGE - CONDO_APARTMENTS - ORIGINAL: instance = crds.ChangeTurf(members[index], null, CHANGETURF_DEFER_CHANGE)
 			instance = crds.ChangeTurf(members[index], null, CHANGETURF_DEFER_CHANGE | extra_changeturf_flags)
-			// APHELION EDIT CHANGE END
 
 		if(GLOB.use_preloader && instance)//second preloader pass, for those atoms that don't ..() in New()
 			world.preloader_load(instance)

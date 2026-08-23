@@ -18,7 +18,7 @@
 
 /datum/computer_file/program/real_estate/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	var/mob/user = usr
+	var/mob/user = ui.user
 	current_user = computer.stored_id?.registered_account
 
 	switch(action)

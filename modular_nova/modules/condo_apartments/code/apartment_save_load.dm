@@ -4,6 +4,8 @@
 /proc/load_condo_template(datum/map_template/template, turf/T, centered = FALSE)
 	if(template.cached_map)
 		template.cached_map.loaded_areas = list()
+	// Every condo-system load rewrites turfs that may already carry wallmounted fixtures in place.
+	template.extra_changeturf_flags = CHANGETURF_INHERIT_MOUNTS
 	return template.load(T, centered = centered)
 
 /// Thin wrapper around get_save_vars(), minus integrity/damage-state fields - placed decor and constructed turfs
@@ -61,15 +63,17 @@
 				entry["contents_truncated"] = TRUE // transient - stripped at every enclosing level
 	return entry
 
+/// Whether `thing` is a district block's own permanent architecture (a unit door or mailbox) - it shares tiles
+/// with interior footprints by design but is never interior content: never saved, never rotated, never cleared.
+/proc/is_district_block_architecture(obj/thing)
+	return istype(thing, /obj/machinery/door/airlock/district_slot) || istype(thing, /obj/structure/apartment_mailbox)
+
 /// Whether `thing` is safe to persist inside an apartment save - excludes command-unique items, contraband,
-/// holograms, the mailbox (recreated fresh on every load), and a district slot's own door(s) (block-owned
-/// permanent architecture that shares a tile with the interior footprint).
+/// holograms, and block-owned permanent architecture.
 /proc/condo_safe_to_persist(obj/thing)
 	if(thing.flags_1 & HOLOGRAM_1)
 		return FALSE
-	if(istype(thing, /obj/structure/apartment_mailbox))
-		return FALSE
-	if(istype(thing, /obj/machinery/door/airlock/district_slot))
+	if(is_district_block_architecture(thing))
 		return FALSE
 	if(is_type_in_list(thing, SScondos.item_blacklist))
 		return FALSE
@@ -271,7 +275,6 @@
 		reservations_loading -= key
 		return null
 
-	our_template.extra_changeturf_flags = CHANGETURF_INHERIT_MOUNTS
 	load_condo_template(our_template, bottom_left)
 	reservation.condo_template = our_template
 
@@ -337,18 +340,21 @@
 		return 0
 	return rotation
 
-/// Shared atmos-adjacency pre-pass before a batch of ChangeTurf() calls - severs each turf's adjacency links and
-/// pulls it out of active processing first, so a later individual ChangeTurf() doesn't leave a stale reference on
-/// a neighbor about to be qdel()'d too (a process_cell() crash on a later SSair tick otherwise).
+/// Atmos-adjacency pre-pass severing each turf's links and pulling it out of active processing, so a batch of
+/// ChangeTurf() calls can't leave a stale reference on a neighbor (a process_cell() crash on a later SSair tick).
+/// Pass exactly the turfs about to be replaced and nothing more: each replacement's own re-initialization
+/// mutually re-links it with every neighbor, but a severed turf that never gets replaced has nothing to restore
+/// its adjacency and stays an atmos orphan.
 /proc/condo_atmos_prepass(list/turf/turfs)
 	var/list/to_rebuild = SSair.adjacent_rebuild
+	// Deliberately no CHECK_TICK - rotate_loaded_interior() relies on staying synchronous between evacuating the
+	// footprint and finishing the transform, and this loop is cheap list bookkeeping even at block scale.
 	for(var/turf/pending_turf as anything in turfs)
 		SSair.remove_from_active(pending_turf)
 		to_rebuild -= pending_turf
 		for(var/turf/neighbor_turf as anything in pending_turf.atmos_adjacent_turfs)
 			neighbor_turf.atmos_adjacent_turfs?.Remove(pending_turf)
 		pending_turf.atmos_adjacent_turfs?.Cut()
-		CHECK_TICK
 
 /// Rotates the freshly-template-loaded baseline furniture/turfs to match slot.entrance_dir - called immediately
 /// after our_template.load() returns, strictly before any saved content is restored on top, so saved offsets are
@@ -378,33 +384,40 @@
 		var/ly = source_turf.y - bottom_left.y
 		turf_snapshot["[lx],[ly]"] = list(source_turf.type, source_turf.dir)
 		for(var/atom/movable/placed as anything in source_turf)
-			if(ismob(placed))
-				continue
-			// A district slot's own door(s)/mailbox are block-owned permanent architecture, not interior content,
-			// even though their tiles sit inside this footprint by design.
-			if(istype(placed, /obj/machinery/door/airlock/district_slot) || istype(placed, /obj/structure/apartment_mailbox))
+			if(ismob(placed) || is_district_block_architecture(placed))
 				continue
 			movable_snapshot += list(list(placed, lx, ly, placed.dir))
 
-	var/turf/pre_pass_min = locate(bottom_left.x - 1, bottom_left.y - 1, bottom_left.z)
-	var/turf/pre_pass_max = locate(top_right.x + 1, top_right.y + 1, top_right.z)
-	condo_atmos_prepass(block(pre_pass_min || bottom_left, pre_pass_max || top_right))
-
+	// Resolve every destination's post-rotation type/dir first, so the atmos prepass severs exactly the turfs
+	// that will actually be replaced - one already showing its post-rotation type keeps its air, adjacency, and
+	// mounts untouched (a large win for mirrored/180 layouts with symmetric geometry).
+	var/list/pending_turf_changes = list() // destination turf -> list(type, dir)
 	for(var/lx in 0 to width - 1)
 		for(var/ly in 0 to height - 1)
 			var/list/source = turf_snapshot["[lx],[ly]"]
 			if(!source)
 				continue
 			var/list/rotated_offset = rotate_local_offset(lx, ly, width, height, rotation, mirrored)
-			var/turf/destination_turf = locate(bottom_left.x + rotated_offset[1], bottom_left.y + rotated_offset[2], bottom_left.z)
+			pending_turf_changes[locate(bottom_left.x + rotated_offset[1], bottom_left.y + rotated_offset[2], bottom_left.z)] = source
+
+	var/list/turfs_to_replace = list()
+	for(var/turf/destination_turf as anything in pending_turf_changes)
+		if(destination_turf.type != pending_turf_changes[destination_turf][1])
+			turfs_to_replace += destination_turf
+	condo_atmos_prepass(turfs_to_replace)
+
+	for(var/turf/destination_turf as anything in pending_turf_changes)
+		var/list/source = pending_turf_changes[destination_turf]
+		var/turf/new_turf = destination_turf
+		if(destination_turf.type != source[1])
 			// CHANGETURF_INHERIT_MOUNTS: atom_mounted's on_turf_changing() drops anything mounted to a turf the
 			// instant it ChangeTurf()s, independent of the TRAIT_LIGHTING_DEBUGGED suppression below (which only
 			// covers on_move() for the movables this proc forceMove()s).
-			var/turf/new_turf = destination_turf.ChangeTurf(source[1], flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS)
-			var/source_angle = (rotation + dir2angle(source[2])) % 360
-			if(mirrored)
-				source_angle = mirror_dir_angle(source_angle)
-			new_turf.setDir(angle2dir(source_angle))
+			new_turf = destination_turf.ChangeTurf(source[1], flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS)
+		var/source_angle = (rotation + dir2angle(source[2])) % 360
+		if(mirrored)
+			source_angle = mirror_dir_angle(source_angle)
+		new_turf.setDir(angle2dir(source_angle))
 
 	for(var/list/entry as anything in movable_snapshot)
 		var/atom/movable/placed = entry[1]
@@ -506,7 +519,6 @@
 	// evacuate before loading, or a living mob wandering onto this footprint would be permanently deleted.
 	evacuate_reservation_occupants(predicted_footprint_at(bottom_left_turf, our_template))
 
-	our_template.extra_changeturf_flags = CHANGETURF_INHERIT_MOUNTS
 	var/list/load_bounds = load_condo_template(our_template, bottom_left_turf, centered = FALSE)
 	if(!load_bounds)
 		slot.is_loading = FALSE
@@ -560,7 +572,6 @@
 		var/turf/bottom_left_turf = solve_interior_bottom_left(slot, vacant_template)
 		if(bottom_left_turf)
 			evacuate_reservation_occupants(predicted_footprint_at(bottom_left_turf, vacant_template))
-			vacant_template.extra_changeturf_flags = CHANGETURF_INHERIT_MOUNTS
 			var/list/vacant_bounds = load_condo_template(vacant_template, bottom_left_turf, centered = FALSE)
 			if(vacant_bounds)
 				slot.bottom_left = locate(vacant_bounds[MAP_MINX], vacant_bounds[MAP_MINY], vacant_bounds[MAP_MINZ])
@@ -646,6 +657,9 @@
 	if(!bounds)
 		return
 	var/area/misc/condo/current_area = get_area(bounds["bottom_left"])
+	if(!istype(current_area)) // a template whose .dmm declares the wrong area - a mapping mistake, not a crash
+		log_game("Apartment ([record["owner_ckey"]]::[record["owner_slot_index"]]) loaded into [current_area?.type || "null"] instead of /area/misc/condo - ownership not linked; fix the template's area.")
+		return
 	current_area.name = "[record["owner_display_name"] || "Someone"]'s Apartment"
 	current_area.owner_ckey = record["owner_ckey"]
 	current_area.owner_slot_index = record["owner_slot_index"]
@@ -682,7 +696,9 @@
 	var/restored = 0
 	for(var/list/entry as anything in record["objects"])
 		var/obj/entry_type = text2path(entry["type"])
-		if(!entry_type || !ispath(entry_type, /obj))
+		// Same blacklist re-check the container-contents restore already does - the save side excludes these too,
+		// so this only ever matters for a stale or hand-edited file.
+		if(!entry_type || !ispath(entry_type, /obj) || is_path_in_list(entry_type, SScondos.item_blacklist))
 			skipped++
 			continue
 
@@ -694,9 +710,6 @@
 		// Unconditional instantiate - clear_template_placed_objects() already guaranteed a clean slate.
 		var/obj/placed = new entry_type(spawn_turf)
 		restored++
-		// Entered() never fires for something constructed directly into a loc via new(loc) - only a genuine
-		// subsequent move does.
-		spawn_turf.Entered(placed, null)
 
 		if(entry["dir"])
 			placed.setDir(entry["dir"])
@@ -718,6 +731,8 @@
 		if(!contained_type || !ispath(contained_type, /obj) || is_path_in_list(contained_type, SScondos.item_blacklist))
 			continue
 		var/obj/contained = new contained_type(container)
+		// /datum/storage tracks its contents by listening for COMSIG_ATOM_ENTERED on its parent, which new(loc)
+		// never fires - unlike restored turf placements, which need no Entered() at all.
 		container.Entered(contained, null)
 		apply_condo_atom_vars(contained, contained_entry["vars"])
 		if(contained_entry["contents"])
@@ -731,29 +746,38 @@
 		return
 	var/turf/bottom_left = bounds["bottom_left"]
 
-	var/turf/pre_pass_min = locate(bottom_left.x - 1, bottom_left.y - 1, bottom_left.z)
-	var/turf/pre_pass_max = locate(bottom_left.x + bounds["width"], bottom_left.y + bounds["height"], bottom_left.z)
-	condo_atmos_prepass(block(pre_pass_min || bottom_left, pre_pass_max || bottom_left))
-
+	// Resolved fully before any ChangeTurf(), so the atmos prepass severs exactly the turfs being replaced -
+	// usually a handful of player-built walls, not the whole footprint.
 	var/skipped = 0
+	var/list/pending_turf_changes = list() // target turf -> list(resolved type, saved entry)
 	for(var/list/entry as anything in record["turfs"])
 		var/turf/entry_type = text2path(entry["type"])
 		if(!entry_type || !ispath(entry_type, /turf) || !entry_type::condo_constructible)
 			skipped++
 			continue
-
 		var/turf/target_turf = locate(bottom_left.x + entry["offset_x"], bottom_left.y + entry["offset_y"], bottom_left.z)
 		if(!target_turf)
 			skipped++
 			continue
+		pending_turf_changes[target_turf] = list(entry_type, entry)
 
-		// Same construction flag every wall/floor build already uses - keeps a rebuilt tile from randomly
-		// depressurizing. ChangeTurf() qdel()s the old turf, so target_turf is reassigned.
+	var/list/turfs_to_replace = list()
+	for(var/turf/target_turf as anything in pending_turf_changes)
+		if(target_turf.type != pending_turf_changes[target_turf][1])
+			turfs_to_replace += target_turf
+	condo_atmos_prepass(turfs_to_replace)
+
+	for(var/turf/target_turf as anything in pending_turf_changes)
+		var/turf/entry_type = pending_turf_changes[target_turf][1]
+		var/list/entry = pending_turf_changes[target_turf][2]
+		var/turf/final_turf = target_turf
 		if(target_turf.type != entry_type)
-			target_turf = target_turf.ChangeTurf(entry_type, flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS)
+			// Same construction flag every wall/floor build already uses - keeps a rebuilt tile from randomly
+			// depressurizing. ChangeTurf() replaces the turf instance, hence final_turf.
+			final_turf = target_turf.ChangeTurf(entry_type, flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS)
 		if(entry["dir"])
-			target_turf.setDir(entry["dir"])
-		apply_condo_atom_vars(target_turf, entry["vars"])
+			final_turf.setDir(entry["dir"])
+		apply_condo_atom_vars(final_turf, entry["vars"])
 
 	if(skipped)
 		log_game("Apartment ([record["owner_ckey"]]::[record["owner_slot_index"]]) restore skipped [skipped] saved turf(s) that no longer resolve to a valid condo_constructible type.")
@@ -805,7 +829,10 @@
 		return FALSE
 	if(!user.forceMove(landing_turf))
 		return FALSE
-	remember_return_location(user, origin)
+	// "Go home" while already standing in a condo would overwrite the remembered station location with an
+	// in-apartment turf, leaving the exit door nowhere real to send them back to.
+	if(!istype(get_area(origin), /area/misc/condo))
+		remember_return_location(user, origin)
 	do_sparks(3, FALSE, landing_turf)
 	return TRUE
 

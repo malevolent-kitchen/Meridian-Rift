@@ -48,7 +48,7 @@
 		/datum/computer_file/program/crew_manifest,
 		/datum/computer_file/program/crew_self_serve, // NOVA EDIT ADDITION - Adds punch clock app to all base tablets
 		/datum/computer_file/program/maintenance/camera, // NOVA EDIT ADDITION - Adds camera to all base tablets
-		/datum/computer_file/program/real_estate, // NOVA EDIT ADDITION - Adds Real Estate app to all base tablets - CONDO_APARTMENTS
+		/datum/computer_file/program/real_estate, // APHELION EDIT ADDITION - CONDO_APARTMENTS - Adds Real Estate app to all base tablets
 	)
 	///List of items that can be stored in a PDA
 	var/static/list/contained_item = list(

@@ -5,11 +5,9 @@
 	name = "unit airlock"
 	/// Set once by SSdistricts.register_block_instance() - pushed, never lazily resolved.
 	var/datum/district_slot/resolved_slot
-	/// Whether this door currently requires the owner's own identity to open - independent per door.
-	var/owner_locked = FALSE
 
-/// The slot's front door - the one whose position/dir the interior template aligns/rotates against, and whose
-/// room_type picks which interior template the slot uses at all.
+/// The slot's front door - the one the interior template aligns to (and rotates/mirrors against, via the
+/// orientation markers on its tile), and whose room_type picks which interior template the slot uses at all.
 /obj/machinery/door/airlock/district_slot/front_door
 	name = "unit front door"
 	/// Which interior template this slot uses, resolved against its district's interior_template_keys_by_room_type.
@@ -19,27 +17,28 @@
 /obj/machinery/door/airlock/district_slot/front_door/corner
 	room_type = "corner"
 
-/// Refuses to open (rather than onto an unpopulated footprint) if ensure_slot_loaded() actually fails.
+/// A vacant slot needs no load - the door just opens onto the block's own shell, so prospective buyers can look
+/// around. Only an owned slot's load failure keeps the door shut (better than opening onto a missing interior).
 /obj/machinery/door/airlock/district_slot/open(forced = DEFAULT_DOOR_CHECKS)
-	if(resolved_slot && !SSapartments.ensure_slot_loaded(resolved_slot))
+	if(resolved_slot?.owner_ckey && !SSapartments.ensure_slot_loaded(resolved_slot))
 		return FALSE
 	return ..()
 
-/// Whether `accessor` may open this door right now, beyond the base airlock's own power/bolt/emag checks.
+/// Beyond the base airlock's own power/bolt/emag checks: a vacant unit opens for anyone (so it can be viewed
+/// before buying), an unlocked owned unit opens for anyone, a locked one only for its owner.
 /obj/machinery/door/airlock/district_slot/allowed(mob/accessor)
 	. = ..()
-	if(!. || !resolved_slot)
-		return .
-	if(!resolved_slot.owner_ckey)
-		return FALSE
-	if(!owner_locked)
+	if(!. || !resolved_slot?.owner_ckey || !resolved_slot.owner_locked)
 		return .
 	return accessor?.ckey == resolved_slot.owner_ckey
 
-/// Owner-only quick toggle, alt-click.
+/// Owner-only quick toggle, alt-click. The lock lives on the slot, not this door - every door of the unit
+/// (front and balcony alike) locks and unlocks together, and the state survives the doors themselves being
+/// destroyed and recreated by a district unload/reload.
 /obj/machinery/door/airlock/district_slot/click_alt(mob/user)
-	if(!resolved_slot || user.ckey != resolved_slot.owner_ckey)
+	if(!resolved_slot?.owner_ckey || user.ckey != resolved_slot.owner_ckey)
 		return NONE
-	owner_locked = !owner_locked
-	to_chat(user, span_notice("You [owner_locked ? "lock" : "unlock"] the door."))
+	resolved_slot.owner_locked = !resolved_slot.owner_locked
+	SSdistricts.write_unit_to_registry(resolved_slot) // survives a restart too
+	balloon_alert(user, resolved_slot.owner_locked ? "unit locked" : "unit unlocked")
 	return CLICK_ACTION_SUCCESS

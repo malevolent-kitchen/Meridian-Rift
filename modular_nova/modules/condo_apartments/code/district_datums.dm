@@ -50,7 +50,8 @@
 	/// This slot's front door - live reference, re-wired every time register_block_instance() runs, null while
 	/// the district is unloaded. Everything else (placement, rotation, numbering) is solved relative to it.
 	var/obj/machinery/door/airlock/district_slot/front_door
-	/// Captured from the front door's own dir - which way this slot's entrance faces.
+	/// Which way this slot's entrance faces - from the district_unit_rotation marker on the front door's tile
+	/// (SOUTH when no marker is placed).
 	var/entrance_dir = SOUTH
 	/// Refreshed from the bounds map_template/load() returns on every load.
 	var/turf/bottom_left
@@ -65,8 +66,13 @@
 	var/owner_display_name
 	/// Which interior template this slot uses - captured from the front door's own room_type at registration time.
 	var/room_type = "normal"
-	/// Whether this slot's interior loads horizontally mirrored - captured from the front door's own `mirrored` var.
+	/// Whether this slot's interior loads horizontally mirrored - from the presence of a district_unit_mirror
+	/// marker on the front door's tile.
 	var/mirrored = FALSE
+	/// Whether the unit's doors currently require the owner's own identity to open. On the slot rather than the
+	/// doors so it covers every door of the unit together and survives the doors being destroyed/recreated by a
+	/// district unload/reload; persisted through the district ledger, cleared on sale.
+	var/owner_locked = FALSE
 	/// TRUE once a real (non-vacant) interior is loaded on this slot's footprint.
 	var/is_loaded = FALSE
 	/// TRUE for the duration of an in-flight ensure_slot_loaded() call only - guards against a second concurrent

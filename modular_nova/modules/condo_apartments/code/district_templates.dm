@@ -51,7 +51,7 @@
 	mappath = "modular_nova/modules/condo_apartments/_maps/district_vacant_unit.dmm"
 	district_interior = TRUE
 	keep_cached_map = TRUE
-	// 15x16, not square - its wall gap is on the WEST edge, not south, so the class default of SOUTH is wrong here.
+	// Its wall-gap entrance is authored on the WEST edge, not south, so the class default of SOUTH is wrong here.
 	default_entrance_dir = WEST
 
 // ---------------------------------------------------------------------------------------------------------------

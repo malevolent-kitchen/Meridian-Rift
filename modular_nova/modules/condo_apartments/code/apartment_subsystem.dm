@@ -37,6 +37,11 @@ SUBSYSTEM_DEF(apartments)
 	/// In-memory only, never written to the JSON registry.
 	var/list/lost_and_found = list()
 
+	/// TRUE only while handle_condo_cap_arrival() is itself moving a rejected item - its own forceMove() lands
+	/// somewhere with the same signals registered (another full apartment, in the worst case), and letting that
+	/// arrival process would recurse until the stack blew.
+	var/cap_bounce_in_progress = FALSE
+
 /datum/controller/subsystem/apartments/Initialize()
 	validate_purchasable_template_footprints()
 	validate_district_interior_footprints()

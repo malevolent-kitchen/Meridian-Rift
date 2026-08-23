@@ -47,11 +47,20 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/apartment_mailbox, 30)
 	if(!can_access_mailbox(user))
 		data["items"] = stored
 		return data
-	for(var/obj/thing as anything in SSapartments.lost_and_found[SSapartments.owner_key(owner_ckey, owner_slot_index)])
+	var/key = SSapartments.owner_key(owner_ckey, owner_slot_index)
+	var/list/lost_items = SSapartments.lost_and_found[key]
+	for(var/obj/thing as anything in lost_items?.Copy()) // copy - pruning mutates the source mid-iteration
+		// The list holds hard refs to nullspace items - something deleted from under it (decay, admin cleanup)
+		// would otherwise linger as a listed-but-unretrievable husk forever.
+		if(QDELETED(thing))
+			lost_items -= thing
+			continue
 		stored += list(list(
 			"name" = thing.name,
 			"ref" = REF(thing),
 		))
+	if(lost_items && !length(lost_items))
+		SSapartments.lost_and_found -= key
 	data["items"] = stored
 	return data
 
@@ -59,16 +68,17 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/apartment_mailbox, 30)
 	. = ..()
 	if(.)
 		return
+	var/mob/user = ui.user
 	switch(action)
 		if("retrieve")
-			if(!can_access_mailbox(usr))
+			if(!can_access_mailbox(user))
 				return
 			var/key = SSapartments.owner_key(owner_ckey, owner_slot_index)
 			var/obj/thing = key ? (locate(params["ref"]) in SSapartments.lost_and_found[key]) : null
-			if(!istype(thing))
+			if(!istype(thing) || QDELETED(thing))
 				return
 			SSapartments.lost_and_found[key] -= thing
 			if(!length(SSapartments.lost_and_found[key]))
 				SSapartments.lost_and_found -= key
-			usr.put_in_hands(thing)
+			user.put_in_hands(thing)
 			. = TRUE

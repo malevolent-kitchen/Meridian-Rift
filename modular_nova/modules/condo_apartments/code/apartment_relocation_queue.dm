@@ -1,3 +1,7 @@
+/// How many times one queued relocation may fail (reservation ceiling saturated, etc.) before being dropped with
+/// a pointer at the PDA app instead of retrying forever.
+#define APARTMENT_RELOCATION_MAX_ATTEMPTS 3
+
 /// Solid black loading overlay shown only for the brief span one relocation is actively being processed, never for
 /// the whole time a player is merely waiting in the queue.
 /atom/movable/screen/fullscreen/blind/apartment_loading
@@ -56,7 +60,9 @@
 
 		spawning.clear_fullscreen("apartment_relocation") // never leave a player's screen blacked out, success or failure
 		entry["attempts"]++
-		if(entry["attempts"] < 3)
+		if(entry["attempts"] < APARTMENT_RELOCATION_MAX_ATTEMPTS)
 			relocation_queue += list(entry)
 		else
 			to_chat(spawning, span_warning("Your apartment couldn't be prepared right now. Use the Real Estate app on your PDA to try again later."))
+
+#undef APARTMENT_RELOCATION_MAX_ATTEMPTS

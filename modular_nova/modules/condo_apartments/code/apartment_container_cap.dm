@@ -69,28 +69,43 @@
 /// back to its source, then to a nearby mob, then to the owner's lost & found, in that order, if accepting it
 /// would exceed CONDO_APARTMENT_OBJECT_CAP.
 /datum/controller/subsystem/apartments/proc/handle_condo_cap_arrival(turf/source, atom/movable/arrived, atom/old_loc)
-	if(QDELETED(arrived) || !isobj(arrived))
+	if(cap_bounce_in_progress || QDELETED(arrived) || !isobj(arrived))
 		return
 	var/obj/placed = arrived
 	var/area/misc/condo/current_area = get_area(source)
 	if(!istype(current_area) || isnull(current_area.owner_ckey))
 		return
+	// A turf-to-turf move within the same apartment can't change the top-level count - skip it. This also breaks
+	// the recursion a bounce-back would otherwise cause (the bounced item re-arriving fires this handler again).
+	// A drop from hands or a removal from a container still counts: old_loc isn't a turf for those.
+	if(isturf(old_loc) && get_area(old_loc) == current_area)
+		return
 	var/container = current_area.owning_slot || current_area.reservation
 	if(!container)
 		return
+	// A restore instantiates up to the cap's worth of objects back-to-back - never over it, so counting each one
+	// (a full footprint scan per object) is pure waste.
+	if(istype(container, /datum/district_slot))
+		var/datum/district_slot/slot = container
+		if(slot.is_loading)
+			return
 	if(!counts_against_condo_cap(placed))
 		return
 	if(count_condo_persistable_objects(container) <= CONDO_APARTMENT_OBJECT_CAP)
 		return
+
+	cap_bounce_in_progress = TRUE
 
 	// Tier 1 - return to source.
 	var/mob/living/origin_mob = isliving(old_loc) ? old_loc : null
 	if(origin_mob)
 		if(isitem(placed) && condo_try_stash_in_mob(placed, origin_mob))
 			to_chat(origin_mob, (span_notice("[placed] is returned - this apartment can't hold any more items!")))
+			cap_bounce_in_progress = FALSE
 			return
 	else if(old_loc && !QDELETED(old_loc) && placed.forceMove(old_loc))
 		placed.visible_message(span_warning("[placed] is sent back - this apartment can't hold any more!"))
+		cap_bounce_in_progress = FALSE
 		return
 
 	// Tier 2 - stash on any other mob standing nearby.
@@ -99,15 +114,18 @@
 			if(!condo_try_stash_in_mob(placed, candidate))
 				continue
 			to_chat(candidate, (span_warning("[placed] is returned - this apartment can't hold any more items!")))
+			cap_bounce_in_progress = FALSE
 			return
 
 	// Tier 3 - the owner's lost & found.
 	if(SSapartments.stash_lost_item(current_area.owner_ckey, current_area.owner_slot_index, placed))
 		placed.visible_message(span_warning("[placed] can't fit - it's been sent to the apartment's mailbox for later retrieval!"))
+		cap_bounce_in_progress = FALSE
 		return
 
 	// Absolute last resort - the lost & found is also full.
 	placed.visible_message(span_warning("This apartment can't hold any more and [placed] won't be saved."))
+	cap_bounce_in_progress = FALSE
 
 /// Whether `placed` should count against CONDO_APARTMENT_OBJECT_CAP right now - same predicate as what a save
 /// would actually capture, so the live cap and the save-time cap can't drift apart.
@@ -122,6 +140,9 @@
 	var/count = 0
 	for(var/turf/current_turf as anything in bounds["turfs"])
 		for(var/obj/placed as anything in current_turf)
+			// Same multi-tile dedupe as the save-time scan, or one big object counts once per overlapped turf.
+			if(is_multi_tile_object(placed) && placed.loc != current_turf)
+				continue
 			if(counts_against_condo_cap(placed))
 				count++
 	return count
