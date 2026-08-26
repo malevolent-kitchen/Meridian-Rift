@@ -59,8 +59,9 @@ SUBSYSTEM_DEF(districts)
 		reconcile_district_ledger(definition.district_id)
 		seed_district(definition.district_id)
 
-		// Every district starts genuinely unloaded - reverting here means boot uses the same primitives as everything else.
-		unload_district_blocks(definition.district_id)
+		// Blocks have to be built once regardless - registration is a physical scan. Keep the first
+		// preload_block_count of them standing as this district's pinned founding blocks; revert the rest.
+		pin_founding_blocks(definition)
 	return SS_INIT_SUCCESS
 
 /// Creates a district's own dedicated, reservation-enabled z-level - no shell/hallway map, no sky-painting (scoped
@@ -102,46 +103,53 @@ SUBSYSTEM_DEF(districts)
 	log_game("District '[definition.district_id]' z-level [level.z_value] ready.")
 	return TRUE
 
-/// Paints one block instance's reservation footprint to the district's sky turf. Only turfs not already showing
-/// this district's sky pay for a conversion - the reservation is born sky-typed (turf_type_override) and the
-/// margin never gets built over, so after the first full paint a reload's pre-load repaint is a near-no-op and an
-/// unload only repaints the block footprint itself.
+/// Paints one block instance's reservation footprint to the district's sky turf. Delta-only, so once the pool
+/// pre-paint has reached this region it converts nothing at all.
 /datum/controller/subsystem/districts/proc/paint_block_sky(district_id, datum/turf_reservation/reservation)
 	var/datum/district_definition/definition = district_definitions[district_id]
 	if(!definition || !reservation)
 		return
 
-	var/list/to_paint = list()
-	for(var/turf/current_turf as anything in reservation.reserved_turfs)
-		if(current_turf.type != definition.sky_turf_type)
-			to_paint += current_turf
-	if(!length(to_paint))
-		return
+	condo_bulk_convert_turfs(reservation.reserved_turfs, definition.sky_turf_type)
 
-	condo_atmos_prepass(to_paint)
-	for(var/turf/current_turf as anything in to_paint)
-		current_turf.ChangeTurf(definition.sky_turf_type, flags = CHANGETURF_IGNORE_AIR)
-		CHECK_TICK
-
-/// Physically (re)loads one block instance onto its already-reserved footprint - paints to sky, loads the block
-/// template, (re)registers its slots. Shared by spawn_block_instance()/replay_blocks() and ensure_district_loaded().
+/// Physically (re)loads one block instance onto its already-reserved footprint and (re)registers its slots.
+/// Idempotent. Shared by spawn_block_instance()/replay_blocks() and ensure_district_loaded().
 /datum/controller/subsystem/districts/proc/load_block_instance(datum/district_block_instance/instance)
+	if(instance.is_loaded)
+		return TRUE
 	var/turf/bottom_left = instance.reservation.bottom_left_turfs[1]
 	if(!bottom_left)
 		return FALSE
 	paint_block_sky(instance.district_id, instance.reservation)
+	activate_reservation_atmos(instance.reservation)
+	// skip_same_type is safe here because unload_block_instance() cleared every turf's contents and left the shell
+	// standing - an unchanged tile has nothing to reconstruct, and reconstructing it is most of what a reload costs.
 	var/list/bounds = load_condo_template(instance.block_template, locate(
 		bottom_left.x + DISTRICT_BLOCK_MARGIN,
 		bottom_left.y + DISTRICT_BLOCK_MARGIN,
 		bottom_left.z,
-	))
+	), skip_same_type = TRUE)
 	if(!bounds)
 		return FALSE
+	condo_rederive_baseturfs(block(bounds[MAP_MINX], bounds[MAP_MINY], bounds[MAP_MINZ], bounds[MAP_MAXX], bounds[MAP_MAXY], bounds[MAP_MAXZ]))
 	register_block_instance(instance, bounds)
+	instance.is_loaded = TRUE
 	return TRUE
 
+/// Reservation turfs are born atmos-isolated (initialize_reserved_level() sets blocks_air), and until the pool
+/// pre-paint landed it was the full ChangeTurf inside turf.empty() that happened to clear it. Now that those hit
+/// the same-type fast path, clearing it is this pass's job - plain var writes instead of a region-wide conversion.
+/datum/controller/subsystem/districts/proc/activate_reservation_atmos(datum/turf_reservation/reservation)
+	for(var/turf/reserved_turf as anything in reservation.reserved_turfs)
+		if(!reserved_turf.blocks_air)
+			continue
+		reserved_turf.blocks_air = FALSE
+		CALCULATE_ADJACENT_TURFS(reserved_turf, NORMAL_TURF)
+
 /// Tears down one block instance's physical content and reverts its reservation to bare district sky. Saves and
-/// clears every slot first, then force-clears every turf's contents and repaints to sky. Never releases the
+/// clears every slot first, then force-clears every turf's contents. The turf shell is deliberately left standing:
+/// repainting it to sky only to have the next load stamp the identical types back is the single largest source of
+/// churn in this system, and leaving it means that reload skips those turfs entirely. Never releases the
 /// reservation or touches slot ownership/numbering.
 /datum/controller/subsystem/districts/proc/unload_block_instance(datum/district_block_instance/instance)
 	for(var/local_index in instance.slots)
@@ -155,12 +163,14 @@ SUBSYSTEM_DEF(districts)
 			// last-instant race rather than letting turf.empty() below force-qdel() a living mob.
 			occupant.forceMove(SSapartments.get_return_location(occupant) || find_safe_turf())
 			to_chat(occupant, span_warning("The space around you shifts violently, shoving you out of the way!"))
-		current_turf.empty(null) // turf conversion is left to paint_block_sky() below
+		// empty() allocates two filtered contents lists even for a bare turf, and most of a reservation is bare.
+		if(length(current_turf.contents))
+			current_turf.empty(null)
 		CHECK_TICK
 
-	paint_block_sky(instance.district_id, instance.reservation)
+	instance.is_loaded = FALSE
 
-/// Unloads every block instance in a district, reverting it to bare, un-instantiated sky.
+/// Clears every unpinned block instance in a district. Pinned (preloaded) blocks stay built for the whole round.
 /datum/controller/subsystem/districts/proc/unload_district_blocks(district_id)
 	var/datum/district/district = districts[district_id]
 	if(!district)
@@ -168,16 +178,114 @@ SUBSYSTEM_DEF(districts)
 	district.is_unloading = TRUE
 	var/block_count = 0
 	var/slot_count = 0
+	var/pinned_count = 0
 	for(var/block_instance_id in district.block_instance_ids)
 		var/datum/district_block_instance/instance = block_instances[block_instance_id]
 		if(!instance)
+			continue
+		if(instance.is_pinned)
+			pinned_count++
 			continue
 		slot_count += length(instance.slots)
 		unload_block_instance(instance)
 		block_count++
 	district.is_loaded = FALSE
 	district.is_unloading = FALSE
-	log_game("District '[district_id]' unloaded ([block_count] block(s), [slot_count] slot(s)).")
+	log_game("District '[district_id]' unloaded ([block_count] block(s), [slot_count] slot(s)), [pinned_count] pinned block(s) kept.")
+
+/// Keeps this district's first preload_block_count blocks standing as pinned founding blocks and reverts the rest.
+/// Runs once, at the end of the district's own boot pass.
+/datum/controller/subsystem/districts/proc/pin_founding_blocks(datum/district_definition/definition)
+	var/datum/district/district = districts[definition.district_id]
+	var/pinned = 0
+	district.is_unloading = TRUE
+	for(var/block_instance_id in district.block_instance_ids)
+		var/datum/district_block_instance/instance = block_instances[block_instance_id]
+		if(!instance)
+			continue
+		if(pinned < definition.preload_block_count)
+			instance.is_pinned = TRUE
+			pinned++
+			continue
+		unload_block_instance(instance)
+	district.is_loaded = FALSE
+	district.is_unloading = FALSE
+	log_game("District '[definition.district_id]' pinned [pinned]/[definition.preload_block_count] founding block(s) at boot.")
+
+/// Whether an empty-district unload has anything left to reclaim here.
+/datum/controller/subsystem/districts/proc/has_unpinned_loaded_blocks(datum/district/district)
+	for(var/block_instance_id in district.block_instance_ids)
+		var/datum/district_block_instance/instance = block_instances[block_instance_id]
+		if(instance && instance.is_loaded && !instance.is_pinned)
+			return TRUE
+	return FALSE
+
+/// Background, one chunk per tick: converts still-unused pool turfs on a district z to that district's sky. This
+/// is the one conversion nothing can avoid (the turfs really are /turf/open/space/basic), so it's done here, off
+/// the interactive path, rather than 2500 at a time inside whichever reservation happens to need them. Once a
+/// region is painted, _reserve_area()'s turf.empty() hits ChangeTurf()'s same-type fast path forever after.
+/// Returns TRUE if it did work this tick.
+/datum/controller/subsystem/districts/proc/run_pool_prepaint()
+	for(var/district_id in districts)
+		var/datum/district/district = districts[district_id]
+		if(district.pool_paint_done || !district.z_value)
+			continue
+		var/datum/district_definition/definition = district_definitions[district_id]
+		var/region_width = world.maxx - SHUTTLE_TRANSIT_BORDER * 2 + 1
+		var/region_height = world.maxy - SHUTTLE_TRANSIT_BORDER * 2 + 1
+		var/region_size = region_width * region_height
+
+		var/list/chunk = list()
+		var/scanned = 0
+		while(district.pool_paint_cursor < region_size && scanned < DISTRICT_POOL_PAINT_CHUNK)
+			var/cursor = district.pool_paint_cursor
+			district.pool_paint_cursor++
+			scanned++
+			var/turf/candidate = locate(
+				SHUTTLE_TRANSIT_BORDER + (cursor % region_width),
+				SHUTTLE_TRANSIT_BORDER + round(cursor / region_width),
+				district.z_value,
+			)
+			// Only ever touch turfs nothing has reserved - a reserved footprint may have a loaded block standing on it.
+			if(candidate && (candidate.turf_flags & UNUSED_RESERVATION_TURF))
+				chunk += candidate
+
+		if(length(chunk))
+			// Synchronous on purpose: yielding mid-chunk would let a reservation claim these turfs underneath us.
+			condo_bulk_convert_turfs(chunk, definition.sky_turf_type, KILL_EXCITED, allow_yield = FALSE)
+			// The replacement turf took its type's default, but an unclaimed pool turf must stay atmos-isolated.
+			for(var/turf/pool_turf as anything in chunk)
+				if(pool_turf.turf_flags & UNUSED_RESERVATION_TURF)
+					pool_turf.blocks_air = TRUE
+
+		if(district.pool_paint_cursor >= region_size)
+			district.pool_paint_done = TRUE
+			log_game("District '[district_id]' finished pre-painting its reservation pool to sky.")
+		return TRUE
+	return FALSE
+
+/// Background, one block per tick: builds this district up to preload_block_count pinned founding blocks. A
+/// "go home" arriving before this finishes just takes the ordinary on-demand path.
+/datum/controller/subsystem/districts/proc/run_block_preload()
+	for(var/district_id in districts)
+		var/datum/district_definition/definition = district_definitions[district_id]
+		var/datum/district/district = districts[district_id]
+		if(!definition.preload_block_count || !district.z_value)
+			continue
+		var/pinned = 0
+		for(var/block_instance_id in district.block_instance_ids)
+			var/datum/district_block_instance/instance = block_instances[block_instance_id]
+			if(instance?.is_pinned)
+				pinned++
+		if(pinned >= definition.preload_block_count)
+			continue
+		var/datum/district_block_instance/fresh = spawn_block_instance(district_id)
+		if(!fresh)
+			continue
+		fresh.is_pinned = TRUE
+		log_game("District '[district_id]' preloaded pinned block '[fresh.block_instance_id]' ([pinned + 1]/[definition.preload_block_count]).")
+		return TRUE
+	return FALSE
 
 /// Ensures every block in a district is physically loaded - idempotent. A slot's door only physically exists once
 /// its district is loaded; a door-open trigger can only reach an already-loaded district in the first place, so
@@ -208,7 +316,8 @@ SUBSYSTEM_DEF(districts)
 	return TRUE
 
 /// Whether any minded living mob is currently anywhere on district_id's own z-level - deliberately whole-z-level,
-/// so hallways/common areas count as presence too.
+/// so hallways/common areas count as presence too. Used for the single-district re-verify right before an unload
+/// actually fires; fire() does its own batched equivalent rather than calling this once per district.
 /datum/controller/subsystem/districts/proc/is_district_occupied(district_id)
 	var/datum/district/district = districts[district_id]
 	if(!district)
@@ -252,13 +361,30 @@ SUBSYSTEM_DEF(districts)
 	unload_district_blocks(district_id)
 
 /datum/controller/subsystem/districts/fire(resumed)
+	// Both are no-ops once each district's pool is uniform and its preload quota is met.
+	run_pool_prepaint()
+	run_block_preload()
+
+	var/list/loaded_districts = list()
 	for(var/district_id in districts)
 		var/datum/district/district = districts[district_id]
-		if(!district.is_loaded)
-			continue
-		if(is_district_occupied(district_id))
+		if(district.is_loaded)
+			loaded_districts += district_id
+	// Nothing loaded is the common case (every district empty) - don't walk the mob list at all for it.
+	if(!length(loaded_districts))
+		return
+
+	// Otherwise one pass covers every district, rather than is_district_occupied()'s full walk per district.
+	var/list/occupied_zs = list()
+	for(var/mob/living/living_mob as anything in GLOB.mob_living_list)
+		if(living_mob.mind)
+			occupied_zs["[living_mob.z]"] = TRUE
+
+	for(var/district_id in loaded_districts)
+		var/datum/district/district = districts[district_id]
+		if(occupied_zs["[district.z_value]"])
 			cancel_pending_district_unload(district_id, "re-occupied")
-		else if(!district.pending_unload_timer_id)
+		else if(!district.pending_unload_timer_id && has_unpinned_loaded_blocks(district))
 			schedule_district_unload(district_id, "empty")
 
 /// Boot-time inventory seeding - spawns blocks until the vacancy floor is met, so a brand new district has enough

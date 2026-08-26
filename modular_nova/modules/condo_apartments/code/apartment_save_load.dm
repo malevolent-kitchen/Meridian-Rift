@@ -1,11 +1,14 @@
 /// Every condo template load in this module goes through here instead of calling template.load() directly - resets
 /// template.cached_map's own loaded_areas so a second placement of the same cached template can't reuse (or reuse
 /// an already-qdel'd) area instance from wherever it was placed last. A no-op for a template without keep_cached_map.
-/proc/load_condo_template(datum/map_template/template, turf/T, centered = FALSE)
+/// skip_same_type leaves a turf untouched when the template already matches it - only safe where the caller has
+/// already cleared the footprint's contents, since it also preserves that turf's runtime state.
+/proc/load_condo_template(datum/map_template/template, turf/T, centered = FALSE, skip_same_type = FALSE)
 	if(template.cached_map)
 		template.cached_map.loaded_areas = list()
 	// Every condo-system load rewrites turfs that may already carry wallmounted fixtures in place.
 	template.extra_changeturf_flags = CHANGETURF_INHERIT_MOUNTS
+	template.skip_same_type_turfs = skip_same_type
 	return template.load(T, centered = centered)
 
 /// Thin wrapper around get_save_vars(), minus integrity/damage-state fields - placed decor and constructed turfs
@@ -107,23 +110,41 @@
 		if(!slot.bottom_left || !slot.loaded_template)
 			return null
 		return list(
-			"bottom_left" = slot.bottom_left,
-			"width" = slot.loaded_template.width,
-			"height" = slot.loaded_template.height,
-			"template" = slot.loaded_template,
-			"turfs" = slot.footprint_turfs,
+			APARTMENT_BOUNDS_BOTTOM_LEFT = slot.bottom_left,
+			APARTMENT_BOUNDS_WIDTH = slot.loaded_template.width,
+			APARTMENT_BOUNDS_HEIGHT = slot.loaded_template.height,
+			APARTMENT_BOUNDS_TEMPLATE = slot.loaded_template,
+			APARTMENT_BOUNDS_TURFS = slot.footprint_turfs,
 		)
 	var/datum/turf_reservation/condo/reservation = container
 	var/turf/bottom_left = reservation?.bottom_left_turfs?[1]
 	if(!bottom_left)
 		return null
 	return list(
-		"bottom_left" = bottom_left,
-		"width" = reservation.width,
-		"height" = reservation.height,
-		"template" = reservation.condo_template,
-		"turfs" = reservation.reserved_turfs,
+		APARTMENT_BOUNDS_BOTTOM_LEFT = bottom_left,
+		APARTMENT_BOUNDS_WIDTH = reservation.width,
+		APARTMENT_BOUNDS_HEIGHT = reservation.height,
+		APARTMENT_BOUNDS_TEMPLATE = reservation.condo_template,
+		APARTMENT_BOUNDS_TURFS = reservation.reserved_turfs,
 	)
+
+/// This container's footprint turfs, without building a full bounds list - both container kinds already keep this
+/// list cached, so callers that only walk turfs (the live object cap, which runs on every arrival in an apartment)
+/// shouldn't pay to allocate the other four fields.
+/datum/controller/subsystem/apartments/proc/get_apartment_turfs(container)
+	if(istype(container, /datum/district_slot))
+		var/datum/district_slot/slot = container
+		return (slot.bottom_left && slot.loaded_template) ? slot.footprint_turfs : null
+	var/datum/turf_reservation/condo/reservation = container
+	return reservation?.bottom_left_turfs?[1] ? reservation.reserved_turfs : null
+
+/// This container's bottom-left origin turf, without building a full bounds list. Null if it isn't loaded.
+/datum/controller/subsystem/apartments/proc/get_apartment_bottom_left(container)
+	if(istype(container, /datum/district_slot))
+		var/datum/district_slot/slot = container
+		return (slot.bottom_left && slot.loaded_template) ? slot.bottom_left : null
+	var/datum/turf_reservation/condo/reservation = container
+	return reservation?.bottom_left_turfs?[1]
 
 /// Recomputes a district slot's cached footprint_turfs from its current bottom_left/loaded_template - called
 /// wherever either of those changes, so resolve_apartment_bounds() never has to reallocate the list itself.
@@ -146,14 +167,14 @@
 	var/list/bounds = resolve_apartment_bounds(container)
 	if(!bounds)
 		return
-	var/turf/bottom_left = bounds["bottom_left"]
+	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
 
 	var/list/saved_objects = list()
 	var/list/saved_turfs = list()
 	var/truncated = FALSE
 
-	for(var/y_offset in 0 to bounds["height"] - 1)
-		for(var/x_offset in 0 to bounds["width"] - 1)
+	for(var/y_offset in 0 to bounds[APARTMENT_BOUNDS_HEIGHT] - 1)
+		for(var/x_offset in 0 to bounds[APARTMENT_BOUNDS_WIDTH] - 1)
 			var/turf/current_turf = locate(bottom_left.x + x_offset, bottom_left.y + y_offset, bottom_left.z)
 			if(!current_turf)
 				continue
@@ -356,6 +377,75 @@
 			neighbor_turf.atmos_adjacent_turfs?.Remove(pending_turf)
 		pending_turf.atmos_adjacent_turfs?.Cut()
 
+/// Converts a region to one uniform turf type, doing once what ChangeTurf() would otherwise repeat per turf: a
+/// single atmos pre-pass, a single perimeter smooth requeue, and no per-turf AfterChange() tail. Only turfs whose
+/// type actually differs are touched. Returns how many were converted.
+/proc/condo_bulk_convert_turfs(list/turf/turfs, turf/path, adjacency_state = NORMAL_TURF, allow_yield = TRUE)
+	var/list/to_convert = list()
+	for(var/turf/current_turf as anything in turfs)
+		if(CONDO_TURF_NEEDS_CONVERT(current_turf, path))
+			to_convert += current_turf
+	if(!length(to_convert))
+		return 0
+
+	condo_atmos_prepass(to_convert)
+
+	var/turf/first_turf = to_convert[1]
+	var/min_x = first_turf.x
+	var/min_y = first_turf.y
+	var/max_x = first_turf.x
+	var/max_y = first_turf.y
+	var/z_level = first_turf.z
+
+	for(var/turf/current_turf as anything in to_convert)
+		min_x = min(min_x, current_turf.x)
+		min_y = min(min_y, current_turf.y)
+		max_x = max(max_x, current_turf.x)
+		max_y = max(max_y, current_turf.y)
+		// Dropped before the replacement inherits it - see CONDO_TURF_SELF_REGISTERED_SIGNALS.
+		if(current_turf._listen_lookup)
+			current_turf.UnregisterSignal(current_turf, CONDO_TURF_SELF_REGISTERED_SIGNALS)
+		var/turf/converted = current_turf.ChangeTurf(path, path, CHANGETURF_IGNORE_AIR | CHANGETURF_DEFER_CHANGE | CHANGETURF_DEFER_SMOOTH)
+		// CHANGETURF_DEFER_CHANGE skipped AfterChange(), so queue the adjacency rebuild it would have done.
+		CALCULATE_ADJACENT_TURFS(converted, adjacency_state)
+		if(allow_yield)
+			CHECK_TICK
+
+	condo_requeue_perimeter_smoothing(min_x, min_y, max_x, max_y, z_level)
+	return length(to_convert)
+
+/// Replaces the per-turf orange(1) sweep CHANGETURF_DEFER_SMOOTH suppresses. The converted region is uniform, so
+/// only its own edge and the ring just outside it can have a smoothing state that just went stale.
+/proc/condo_requeue_perimeter_smoothing(min_x, min_y, max_x, max_y, z_level)
+	var/turf/ring_min = locate(max(1, min_x - 1), max(1, min_y - 1), z_level)
+	var/turf/ring_max = locate(min(world.maxx, max_x + 1), min(world.maxy, max_y + 1), z_level)
+	if(!ring_min || !ring_max)
+		return
+	for(var/turf/edge_turf as anything in block(ring_min, ring_max))
+		if(edge_turf.x > min_x && edge_turf.x < max_x && edge_turf.y > min_y && edge_turf.y < max_y)
+			continue
+		if(edge_turf.smoothing_flags & USES_SMOOTHING)
+			QUEUE_SMOOTH(edge_turf)
+		for(var/atom/movable/movable_to_smooth as anything in edge_turf)
+			if(movable_to_smooth.smoothing_flags & USES_SMOOTHING)
+				QUEUE_SMOOTH(movable_to_smooth)
+
+/// Re-derives each turf's baseturf stack from its own type. A template load passes null for new_baseturfs, so the
+/// replacement inherits the *previous* turf's stack - a floor placed onto district sky ends up with sky as its
+/// baseturf, and one crowbar drops straight through to open air instead of plating.
+/proc/condo_rederive_baseturfs(list/turf/turfs)
+	for(var/turf/current_turf as anything in turfs)
+		var/own_baseturf = initial(current_turf.baseturfs)
+		// initial() is unreliable for list-typed vars in DM, and a self-referential stack is already correct.
+		if(!own_baseturf || islist(own_baseturf) || current_turf.baseturfs == own_baseturf)
+			continue
+		if(islist(current_turf.baseturfs))
+			// Already an assembled stack topped by what this type wants - a reload that skipped this turf.
+			var/list/existing_stack = current_turf.baseturfs
+			if(existing_stack[length(existing_stack)] == own_baseturf)
+				continue
+		current_turf.assemble_baseturfs(own_baseturf)
+
 /// Rotates the freshly-template-loaded baseline furniture/turfs to match slot.entrance_dir - called immediately
 /// after our_template.load() returns, strictly before any saved content is restored on top, so saved offsets are
 /// always expressed in the post-rotation coordinate space and never get rotated twice.
@@ -539,6 +629,9 @@
 		restore_apartment_turfs(slot, record)
 		restore_apartment_objects(slot, record)
 
+	// Last, so it covers whatever rotation and the restore passes left behind.
+	condo_rederive_baseturfs(slot.footprint_turfs)
+
 	var/turf/landing_turf = get_apartment_landing_turf(slot)
 	// No mailbox spawn or register_condo_cap_signals() call here, unlike the floating-reservation path above - a
 	// district slot's mailbox and cap signals are permanent block architecture, wired once at registration time.
@@ -560,7 +653,7 @@
 	// first would let that reentrant save capture an already-emptied room.
 	var/list/current_bounds = resolve_apartment_bounds(slot)
 	if(current_bounds)
-		evacuate_reservation_occupants(current_bounds["turfs"])
+		evacuate_reservation_occupants(current_bounds[APARTMENT_BOUNDS_TURFS])
 
 	clear_template_placed_objects(slot)
 	// The mailbox is untouched here - permanent block architecture; its ownership fields are cleared separately
@@ -570,26 +663,31 @@
 	var/datum/map_template/condo/vacant_template = definition?.resolve_vacant_template_for_room_type(slot.room_type)
 	if(vacant_template)
 		var/turf/bottom_left_turf = solve_interior_bottom_left(slot, vacant_template)
+		var/list/vacant_bounds
 		if(bottom_left_turf)
+			// Evacuate strictly before the load - turf.empty() inside it force-qdel()s anything still standing here.
 			evacuate_reservation_occupants(predicted_footprint_at(bottom_left_turf, vacant_template))
-			var/list/vacant_bounds = load_condo_template(vacant_template, bottom_left_turf, centered = FALSE)
-			if(vacant_bounds)
-				slot.bottom_left = locate(vacant_bounds[MAP_MINX], vacant_bounds[MAP_MINY], vacant_bounds[MAP_MINZ])
-				consume_entrance_marker(vacant_bounds)
-				rotate_loaded_interior(slot, vacant_bounds, vacant_template)
+			vacant_bounds = load_condo_template(vacant_template, bottom_left_turf, centered = FALSE)
+		if(vacant_bounds)
+			slot.bottom_left = locate(vacant_bounds[MAP_MINX], vacant_bounds[MAP_MINY], vacant_bounds[MAP_MINZ])
+			consume_entrance_marker(vacant_bounds)
+			rotate_loaded_interior(slot, vacant_bounds, vacant_template)
 			slot.loaded_template = vacant_template
 		else
+			// Only adopt the vacant template if it actually loaded - otherwise bottom_left still points at the old
+			// interior's origin, and pairing it with the new template's dimensions yields a bogus footprint.
 			slot.loaded_template = null
 	else
 		slot.loaded_template = null
 	refresh_slot_footprint_turfs(slot)
+	condo_rederive_baseturfs(slot.footprint_turfs)
 
 	active_owned_apartments -= owner_key(slot.owner_ckey, slot.owner_slot_index)
 	slot.is_loaded = FALSE
 
 /// Saves (if loaded and owned) and clears a district slot's own physical/loadedness state, for a whole-district
 /// unload - never called for the routine "owner just walked out" case. Deliberately does not load the vacant
-/// shell - the caller is about to force-clear this block's turfs and repaint to sky regardless.
+/// shell - the caller is about to force-clear every turf's contents across the whole block regardless.
 /datum/controller/subsystem/apartments/proc/save_and_clear_slot_for_district_unload(datum/district_slot/slot)
 	if(slot.is_loaded && slot.owner_ckey)
 		snapshot_and_save_apartment(slot.owner_ckey, slot.owner_slot_index, slot)
@@ -618,8 +716,8 @@
 /// Shared by get_apartment_landing_turf()/get_apartment_mailbox_turf() - takes a template's own authored local
 /// offset, rotates/mirrors it to match this container's actual entrance_dir, then locate()s it off bottom_left.
 /datum/controller/subsystem/apartments/proc/resolve_apartment_offset_turf(container, list/bounds, x_offset, y_offset)
-	var/turf/bottom_left = bounds["bottom_left"]
-	var/datum/map_template/condo/loaded_template = bounds["template"]
+	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
+	var/datum/map_template/condo/loaded_template = bounds[APARTMENT_BOUNDS_TEMPLATE]
 	var/rotation = get_slot_rotation(container, loaded_template)
 	var/mirrored = get_slot_mirrored(container)
 	if(rotation || mirrored)
@@ -634,18 +732,18 @@
 
 /datum/controller/subsystem/apartments/proc/get_apartment_landing_turf(container)
 	var/list/bounds = resolve_apartment_bounds(container)
-	if(!bounds || !bounds["template"])
+	if(!bounds || !bounds[APARTMENT_BOUNDS_TEMPLATE])
 		return null
-	var/datum/map_template/condo/loaded_template = bounds["template"]
+	var/datum/map_template/condo/loaded_template = bounds[APARTMENT_BOUNDS_TEMPLATE]
 	return resolve_apartment_offset_turf(container, bounds, loaded_template.landing_zone_x_offset, loaded_template.landing_zone_y_offset)
 
 /// Where this apartment's lost & found mailbox spawns - reads a template's mailbox_x/y_offset, falling back to
 /// the landing zone offsets when unset.
 /datum/controller/subsystem/apartments/proc/get_apartment_mailbox_turf(container)
 	var/list/bounds = resolve_apartment_bounds(container)
-	if(!bounds || !bounds["template"])
+	if(!bounds || !bounds[APARTMENT_BOUNDS_TEMPLATE])
 		return null
-	var/datum/map_template/condo/loaded_template = bounds["template"]
+	var/datum/map_template/condo/loaded_template = bounds[APARTMENT_BOUNDS_TEMPLATE]
 	var/x_offset = !isnull(loaded_template.mailbox_x_offset) ? loaded_template.mailbox_x_offset : loaded_template.landing_zone_x_offset
 	var/y_offset = !isnull(loaded_template.mailbox_y_offset) ? loaded_template.mailbox_y_offset : loaded_template.landing_zone_y_offset
 	return resolve_apartment_offset_turf(container, bounds, x_offset, y_offset)
@@ -653,10 +751,10 @@
 /// Stamps ownership metadata onto the /area/misc/condo instance the template just loaded into - what distinguishes
 /// an owned apartment from an ordinary shared-room-number condo.
 /datum/controller/subsystem/apartments/proc/link_owned_apartment_turfs(container, list/record)
-	var/list/bounds = resolve_apartment_bounds(container)
-	if(!bounds)
+	var/turf/bottom_left = get_apartment_bottom_left(container)
+	if(!bottom_left)
 		return
-	var/area/misc/condo/current_area = get_area(bounds["bottom_left"])
+	var/area/misc/condo/current_area = get_area(bottom_left)
 	if(!istype(current_area)) // a template whose .dmm declares the wrong area - a mapping mistake, not a crash
 		log_game("Apartment ([record["owner_ckey"]]::[record["owner_slot_index"]]) loaded into [current_area?.type || "null"] instead of /area/misc/condo - ownership not linked; fix the template's area.")
 		return
@@ -675,14 +773,14 @@
 	if(!bounds)
 		return
 	var/cleared = 0
-	for(var/turf/current_turf as anything in bounds["turfs"])
+	for(var/turf/current_turf as anything in bounds[APARTMENT_BOUNDS_TURFS])
 		// Iterate a snapshot - qdel()ing the current element while iterating its own list can skip the next one.
 		for(var/obj/placed as anything in current_turf.contents.Copy())
 			if(!condo_safe_to_persist(placed))
 				continue
 			qdel(placed)
 			cleared++
-	log_game("Apartment reservation at [bounds["bottom_left"]]: cleared [cleared] template-placed object(s) before restore.")
+	log_game("Apartment reservation at [bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]]: cleared [cleared] template-placed object(s) before restore.")
 
 /// Recreates every saved object at its saved offset. Re-validates saved vars against the type's current
 /// condo_get_save_vars() as defense in depth against a stale or tampered save file.
@@ -690,7 +788,7 @@
 	var/list/bounds = resolve_apartment_bounds(container)
 	if(!bounds)
 		return
-	var/turf/bottom_left = bounds["bottom_left"]
+	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
 
 	var/skipped = 0
 	var/restored = 0
@@ -744,7 +842,7 @@
 	var/list/bounds = resolve_apartment_bounds(container)
 	if(!bounds)
 		return
-	var/turf/bottom_left = bounds["bottom_left"]
+	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
 
 	// Resolved fully before any ChangeTurf(), so the atmos prepass severs exactly the turfs being replaced -
 	// usually a handful of player-built walls, not the whole footprint.
@@ -787,7 +885,14 @@
 /datum/controller/subsystem/apartments/proc/apply_condo_atom_vars(atom/target, list/saved_vars)
 	if(!target || QDELETED(target) || !saved_vars)
 		return
+	// /turf/open/get_save_vars() rewrites initial_gas_mix to whatever air is present as a side effect of being
+	// called (map_export.dm). That's the map exporter's intent, but here the call only builds a validation
+	// allowlist, so the write is preserved around it rather than left to bake ambient air into a restored turf.
+	var/is_open_turf = isopenturf(target)
+	var/preserved_initial_gas_mix = is_open_turf ? target.vars["initial_gas_mix"] : null
 	var/list/current_save_vars = condo_get_save_vars(target)
+	if(is_open_turf)
+		target.vars["initial_gas_mix"] = preserved_initial_gas_mix
 	for(var/var_name in saved_vars)
 		if(!(var_name in current_save_vars))
 			continue
@@ -870,8 +975,7 @@
 		var/container = active_owned_apartments[key]
 		if(istype(container, /datum/district_slot))
 			continue
-		var/list/bounds = resolve_apartment_bounds(container)
-		var/turf/bottom_left = bounds?["bottom_left"]
+		var/turf/bottom_left = get_apartment_bottom_left(container)
 		if(!bottom_left)
 			continue
 		var/area/misc/condo/current_area = get_area(bottom_left)
@@ -889,34 +993,44 @@
 
 		if(multiple_occupants || !sole_occupant)
 			continue
-		// A null client (fully disconnected) is immediately eligible - nobody could still be "using" it.
-		var/should_evict = !sole_occupant.client || sole_occupant.client.is_afk(idle_threshold)
-		if(!should_evict)
+		if(!is_idle_past_threshold(sole_occupant, idle_threshold))
 			continue
 
-		to_chat(sole_occupant, span_warning("You've been idle too long - your apartment has been saved and you've been moved along."))
-		var/turf/fallback = get_return_location(sole_occupant) || find_safe_turf()
+		// Saved and released before the move, unlike the district sweep - this reservation exists only while occupied.
 		reset_owned_apartment(current_area, sole_occupant, force_unload = TRUE)
-		if(fallback && sole_occupant.forceMove(fallback))
-			clear_return_location(sole_occupant)
+		evict_idle_occupant(sole_occupant, "You've been idle too long - your apartment has been saved and you've been moved along.")
+
+/// Whether this mob has been idle past the configured threshold. A null client (fully disconnected) is
+/// immediately eligible - nobody could still be "using" the space.
+/datum/controller/subsystem/apartments/proc/is_idle_past_threshold(mob/living/occupant, idle_threshold)
+	return !occupant.client || occupant.client.is_afk(idle_threshold)
+
+/// Sends an idled-out occupant back where they came from (falling back to find_safe_turf()) and tells them why.
+/// Shared by both idle sweeps, which differ in what they scan and what they save - not in how they evict.
+/datum/controller/subsystem/apartments/proc/evict_idle_occupant(mob/living/occupant, message)
+	to_chat(occupant, span_warning(message))
+	var/turf/fallback = get_return_location(occupant) || find_safe_turf()
+	if(fallback && occupant.forceMove(fallback))
+		clear_return_location(occupant)
 
 /// Kicks disconnected/AFK bodies out of any currently-loaded district - not a per-slot save+unload, since a
 /// motionless body sitting anywhere in a district (hallway or apartment) would otherwise count as "presence"
 /// forever, blocking the empty-district timer from starting. forceMove() alone is enough - if they were inside a
 /// loaded apartment, that move naturally triggers a normal, non-unloading save via Exited().
 /datum/controller/subsystem/apartments/proc/run_district_afk_sweep()
-	var/idle_threshold = CONFIG_GET(number/apartment_idle_kick_minutes) MINUTES
+	var/list/loaded_district_zs = list()
 	for(var/district_id in SSdistricts.districts)
 		var/datum/district/district = SSdistricts.districts[district_id]
-		if(!district.is_loaded)
+		if(district.is_loaded && district.z_value)
+			loaded_district_zs["[district.z_value]"] = TRUE
+	if(!length(loaded_district_zs))
+		return
+
+	// One pass over the mob list rather than one per district - the z lookup above already says which are in scope.
+	var/idle_threshold = CONFIG_GET(number/apartment_idle_kick_minutes) MINUTES
+	for(var/mob/living/living_mob as anything in GLOB.mob_living_list)
+		if(!living_mob.mind || !loaded_district_zs["[living_mob.z]"])
 			continue
-		for(var/mob/living/living_mob as anything in GLOB.mob_living_list)
-			if(!living_mob.mind || living_mob.z != district.z_value)
-				continue
-			var/should_evict = !living_mob.client || living_mob.client.is_afk(idle_threshold)
-			if(!should_evict)
-				continue
-			to_chat(living_mob, span_warning("You've been idle too long - you've been moved along."))
-			var/turf/fallback = get_return_location(living_mob) || find_safe_turf()
-			if(fallback && living_mob.forceMove(fallback))
-				clear_return_location(living_mob)
+		if(!is_idle_past_threshold(living_mob, idle_threshold))
+			continue
+		evict_idle_occupant(living_mob, "You've been idle too long - you've been moved along.")

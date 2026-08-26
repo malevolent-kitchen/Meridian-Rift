@@ -117,8 +117,7 @@ SUBSYSTEM_DEF(apartments)
 /datum/controller/subsystem/apartments/Shutdown()
 	for(var/key in active_owned_apartments)
 		var/container = active_owned_apartments[key]
-		var/list/bounds = resolve_apartment_bounds(container)
-		var/turf/bottom_left = bounds?["bottom_left"]
+		var/turf/bottom_left = get_apartment_bottom_left(container)
 		var/area/misc/condo/current_area = bottom_left ? get_area(bottom_left) : null
 		if(!istype(current_area) || isnull(current_area.owner_ckey))
 			continue

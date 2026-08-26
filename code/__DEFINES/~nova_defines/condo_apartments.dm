@@ -15,3 +15,19 @@
 /// ADD_TRAIT/REMOVE_TRAIT source for the TRAIT_LIGHTING_DEBUGGED suppression rotate_loaded_interior() applies
 /// around its own forceMove() calls, so a wall-mounted object doesn't deconstruct itself when repositioned.
 #define CONDO_ROTATION_TRAIT_SOURCE "condo_rotation"
+
+/// Delta test for condo_bulk_convert_turfs() - a macro because it runs once per candidate turf over regions of
+/// tens of thousands, where a proc frame per turf would dominate the check itself.
+#define CONDO_TURF_NEEDS_CONVERT(checked_turf, target_path) (checked_turf.type != target_path)
+
+/// Signals a turf type registers on *itself* during Initialize(). Turfs keep their signal registrations across
+/// ChangeTurf() by design, so without clearing these first a converted turf carries a dangling self-registration
+/// onto its replacement, and the next type to re-register warns about overriding it.
+#define CONDO_TURF_SELF_REGISTERED_SIGNALS list(COMSIG_ATOM_REQUESTING_CONTEXT_FROM_ITEM)
+
+// Keys of the list resolve_apartment_bounds() returns, shared by every proc that reads one.
+#define APARTMENT_BOUNDS_BOTTOM_LEFT "bottom_left"
+#define APARTMENT_BOUNDS_WIDTH "width"
+#define APARTMENT_BOUNDS_HEIGHT "height"
+#define APARTMENT_BOUNDS_TEMPLATE "template"
+#define APARTMENT_BOUNDS_TURFS "turfs"

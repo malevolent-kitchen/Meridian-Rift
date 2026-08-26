@@ -102,6 +102,11 @@
 	/// Reset by /datum/map_template/proc/load() on every call, so a cached/shared template can't leak this into an
 	/// unrelated later load.
 	var/extra_changeturf_flags = NONE
+	/// When set, build_coordinate() leaves a turf alone entirely if the model already matches its current type and
+	/// the tile carries no varedits. ChangeTurf()'s own same-type fast path can never fire from here (it also
+	/// requires baseturfs == new_baseturfs, and the loader always passes null), so without this an identical turf is
+	/// still destroyed and reconstructed. Reset by /datum/map_template/proc/load() alongside extra_changeturf_flags.
+	var/skip_same_type = FALSE
 	// APHELION EDIT ADDITION END
 
 	// raw strings used to represent regexes more accurately
@@ -963,6 +968,13 @@ GLOBAL_LIST_EMPTY(map_model_default)
 			instance = crds.load_on_top(members[index], CHANGETURF_DEFER_CHANGE | extra_changeturf_flags | (no_changeturf ? CHANGETURF_SKIP : NONE))
 		else if(no_changeturf)
 			instance = create_atom(members[index], crds)//first preloader pass
+		// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+		// GLOB.use_preloader reflects this exact tile - preloader_setup() ran for it just above, so a turf with
+		// varedits still takes the full path below. CreateAtoms() skips already-INITIALIZED_1 atoms, so the turf
+		// left standing here is not re-initialized by initTemplateBounds().
+		else if(skip_same_type && !GLOB.use_preloader && crds.type == members[index])
+			instance = crds
+		// APHELION EDIT ADDITION END
 		else
 			// APHELION EDIT CHANGE - CONDO_APARTMENTS - ORIGINAL: instance = crds.ChangeTurf(members[index], null, CHANGETURF_DEFER_CHANGE)
 			instance = crds.ChangeTurf(members[index], null, CHANGETURF_DEFER_CHANGE | extra_changeturf_flags)

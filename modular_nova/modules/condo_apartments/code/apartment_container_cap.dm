@@ -132,13 +132,14 @@
 /proc/counts_against_condo_cap(obj/placed)
 	return condo_safe_to_persist(placed)
 
-/// Live count of everything currently counting against the outer object cap.
+/// Live count of everything currently counting against the outer object cap. Runs on every qualifying arrival in
+/// an owned apartment, so it takes the turf list directly rather than building a full bounds list to read one field.
 /datum/controller/subsystem/apartments/proc/count_condo_persistable_objects(container)
-	var/list/bounds = resolve_apartment_bounds(container)
-	if(!bounds)
+	var/list/footprint = get_apartment_turfs(container)
+	if(!footprint)
 		return 0
 	var/count = 0
-	for(var/turf/current_turf as anything in bounds["turfs"])
+	for(var/turf/current_turf as anything in footprint)
 		for(var/obj/placed as anything in current_turf)
 			// Same multi-tile dedupe as the save-time scan, or one big object counts once per overlapped turf.
 			if(is_multi_tile_object(placed) && placed.loc != current_turf)

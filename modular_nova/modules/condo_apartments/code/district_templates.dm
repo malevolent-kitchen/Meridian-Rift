@@ -17,6 +17,8 @@
 	var/list/vacant_template_keys_by_room_type = list()
 	/// Resolved from vacant_template_keys_by_room_type above, same shape as interior_templates_by_room_type.
 	var/list/datum/map_template/condo/vacant_templates_by_room_type
+	/// How many block instances this district builds and pins at round start. Pinned blocks never unload.
+	var/preload_block_count = 0
 	/// This district's own sky tint - defaults to the plain, untinted abstract base.
 	var/turf/open/district_sky/sky_turf_type = /turf/open/district_sky
 	/// This district's own parallax backdrop.
@@ -114,6 +116,7 @@
 	// See /datum/district_definition/lower's own comment - district_id/display_name are swapped the same way.
 	district_id = "lower"
 	display_name = "Lower District"
+	preload_block_count = 4
 	sky_turf_type = /turf/open/district_sky/center
 	parallax_layer_type = /atom/movable/screen/parallax_layer/district_sky/center
 	interior_template_keys_by_room_type = list(

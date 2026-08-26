@@ -25,6 +25,11 @@
 	var/empty_since
 	/// TIMER_STOPPABLE handle for the scheduled unload, or null if none is currently pending.
 	var/pending_unload_timer_id
+	/// Linear cursor into this z-level's reservable region for the background sky pre-paint, and whether it finished.
+	/// Painting the pool up front means every later reservation's own turf.empty() hits ChangeTurf()'s same-type
+	/// fast path instead of converting 2500-odd turfs on the interactive path.
+	var/pool_paint_cursor = 0
+	var/pool_paint_done = FALSE
 
 /// One physical copy of a /datum/map_template/district_block, reserved directly on its district's own dedicated
 /// z-level.
@@ -38,6 +43,12 @@
 	/// Whether register_condo_cap_signals() has already been called for this block instance's footprint - gates
 	/// that call to the very first registration only, since turf signal registrations survive a reload.
 	var/cap_signals_registered = FALSE
+	/// Whether this block's template is currently stamped onto its reservation. Gates load/unload so a partially
+	/// loaded district (pinned blocks up, the rest down) can't re-stamp a block that's already standing.
+	var/is_loaded = FALSE
+	/// Preloaded founding blocks are exempt from the empty-district unload - they stay built for the whole round,
+	/// so entering them never pays a block rebuild.
+	var/is_pinned = FALSE
 
 /// One physical apartment unit inside a district_block_instance, permanently numbered within its district
 /// regardless of which block it physically lives in. Created once and reused load after load, owner after owner.

@@ -8,6 +8,11 @@
 #define CHANGETURF_GENERATE_SHUTTLE_CEILING (1<<7) // Generate a shuttle ceiling on the above turf
 #define CHANGETURF_NO_AREA_CHANGE (1<<8) // Prevents turfs like space from autoadjusting their area
 #define CHANGETURF_INHERIT_MOUNTS (1<<9) //All objects attached to the turf don't fall off after transform
+// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+/// Skips the per-turf smoothing requeue, whose orange(1) call allocates a neighbour list on every conversion even
+/// when nothing smooths. Only condo_bulk_convert_turfs() sets this, and it does one batched requeue afterwards.
+#define CHANGETURF_DEFER_SMOOTH (1<<10)
+// APHELION EDIT ADDITION END
 
 #define IS_OPAQUE_TURF(turf) (turf.directional_opacity == ALL_CARDINALS)
 

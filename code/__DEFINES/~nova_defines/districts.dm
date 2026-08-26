@@ -34,3 +34,7 @@
 /// alone keeps two reservations from literally touching, but reads as cramped for stand-alone "building" blocks
 /// meant to look like separate structures rather than adjacent rooms.
 #define DISTRICT_BLOCK_MARGIN 6
+
+/// How many pool turfs SSdistricts converts to district sky per fire() tick. The pool pre-paint is monotone
+/// background work with no deadline, so this is tuned for invisibility rather than throughput.
+#define DISTRICT_POOL_PAINT_CHUNK 250

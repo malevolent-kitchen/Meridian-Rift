@@ -19,6 +19,8 @@
 	/// calling load(), consumed and reset to NONE there. Not a load() parameter since shuttle/map_module templates
 	/// already use that proc's 3rd positional slot for their own purpose.
 	var/extra_changeturf_flags = NONE
+	/// Same one-shot lifecycle as extra_changeturf_flags - see /datum/parsed_map/var/skip_same_type.
+	var/skip_same_type_turfs = FALSE
 	// APHELION EDIT ADDITION END
 
 	///if true, creates a list of all atoms created by this template loading, defaults to FALSE
@@ -171,9 +173,11 @@
 	UNSETEMPTY(turf_blacklist)
 	parsed.turf_blacklist = turf_blacklist
 	// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
-	// Consume and clear extra_changeturf_flags so it can't leak into a later, unrelated load() of this template.
+	// Consumed and cleared so they can't leak into a later, unrelated load() of this template.
 	parsed.extra_changeturf_flags = extra_changeturf_flags
 	extra_changeturf_flags = NONE
+	parsed.skip_same_type = skip_same_type_turfs
+	skip_same_type_turfs = FALSE
 	// APHELION EDIT ADDITION END
 	if(!parsed.load(
 		T.x,
