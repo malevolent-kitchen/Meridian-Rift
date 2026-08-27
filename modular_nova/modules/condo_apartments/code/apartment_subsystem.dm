@@ -44,7 +44,6 @@ SUBSYSTEM_DEF(apartments)
 
 /datum/controller/subsystem/apartments/Initialize()
 	validate_purchasable_template_footprints()
-	validate_district_interior_footprints()
 	resolve_district_interior_entrance_offsets()
 	return SS_INIT_SUCCESS
 
@@ -57,16 +56,6 @@ SUBSYSTEM_DEF(apartments)
 			continue
 		if((current_template.width * current_template.height) > max_tiles)
 			stack_trace("Purchasable condo template '[template_name]' is [current_template.width]x[current_template.height] ([current_template.width * current_template.height] tiles), exceeding the configured max_purchasable_apartment_tiles ([max_tiles]).")
-
-/// Sibling of validate_purchasable_template_footprints() for district_interior templates - has to fit the fixed
-/// 15x15 slot it'll be centered into.
-/datum/controller/subsystem/apartments/proc/validate_district_interior_footprints()
-	for(var/template_name in SScondos.condo_templates)
-		var/datum/map_template/condo/current_template = SScondos.condo_templates[template_name]
-		if(!current_template.district_interior)
-			continue
-		if(current_template.width > DISTRICT_INTERIOR_MAX_WIDTH || current_template.height > DISTRICT_INTERIOR_MAX_HEIGHT)
-			stack_trace("District interior template '[template_name]' is [current_template.width]x[current_template.height], exceeding DISTRICT_INTERIOR_MAX_WIDTH/HEIGHT ([DISTRICT_INTERIOR_MAX_WIDTH]x[DISTRICT_INTERIOR_MAX_HEIGHT]).")
 
 /// Resolves each district_interior template's landing_zone_x/y_offset from its own apartment_entrance marker, if
 /// it has one - overwrites any hand-authored value. A template with no marker keeps its hand-authored offsets.

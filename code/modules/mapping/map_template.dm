@@ -21,6 +21,8 @@
 	var/extra_changeturf_flags = NONE
 	/// Same one-shot lifecycle as extra_changeturf_flags - see /datum/parsed_map/var/skip_same_type.
 	var/skip_same_type_turfs = FALSE
+	/// How many z levels this template spans, from preload_size(). width/height alone can't describe a multi-z .dmm.
+	var/depth = 1
 	// APHELION EDIT ADDITION END
 
 	///if true, creates a list of all atoms created by this template loading, defaults to FALSE
@@ -54,6 +56,10 @@
 	if(bounds)
 		width = bounds[MAP_MAXX] // Assumes all templates are rectangular, have a single Z level, and begin at 1,1,1
 		height = bounds[MAP_MAXY]
+		// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
+		// The two above are a single-z assumption; this is what a multi-z template's depth actually comes from.
+		depth = bounds[MAP_MAXZ]
+		// APHELION EDIT ADDITION END
 		if(cache)
 			cached_map = parsed
 	return bounds

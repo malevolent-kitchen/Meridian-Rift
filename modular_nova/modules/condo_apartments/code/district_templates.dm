@@ -19,8 +19,18 @@
 	var/list/datum/map_template/condo/vacant_templates_by_room_type
 	/// How many block instances this district builds and pins at round start. Pinned blocks never unload.
 	var/preload_block_count = 0
+	/// How many storeys tall this district's buildings are - one dedicated z-level per floor, stacked and linked.
+	/// 4 is the ceiling: a 5th trips MAX_EXPECTED_Z_DEPTH and outruns the multi-z performance preference's range.
+	var/floor_count = 1
+	/// Player-facing building label, formatted "[prefix] 01".
+	var/building_display_prefix = "Megabuilding"
+	/// Per-room_type interior footprint ceiling, as list(width, height). Anything unlisted falls back to
+	/// DISTRICT_INTERIOR_MAX_WIDTH/HEIGHT. Penthouses need this - they're far larger than an ordinary unit.
+	var/list/interior_max_size_by_room_type = list()
 	/// This district's own sky tint - defaults to the plain, untinted abstract base.
 	var/turf/open/district_sky/sky_turf_type = /turf/open/district_sky
+	/// ZTRAIT_BASETURF for every floor above the ground one - openspace, so an upper floor drops through.
+	var/turf/open/openspace/district_sky/open_sky_turf_type = /turf/open/openspace/district_sky
 	/// This district's own parallax backdrop.
 	var/atom/movable/screen/parallax_layer/district_sky/parallax_layer_type = /atom/movable/screen/parallax_layer/district_sky
 
@@ -39,6 +49,14 @@
 /datum/district_definition/proc/resolve_vacant_template_for_room_type(room_type)
 	var/datum/map_template/condo/specific = vacant_templates_by_room_type[room_type]
 	return specific || SScondos.condo_templates[DISTRICT_VACANT_UNIT_TEMPLATE_KEY]
+
+/// The footprint ceiling for a room_type, as list(width, height).
+/datum/district_definition/proc/resolve_interior_max_size(room_type)
+	return interior_max_size_by_room_type[room_type] || list(DISTRICT_INTERIOR_MAX_WIDTH, DISTRICT_INTERIOR_MAX_HEIGHT)
+
+/// This district's label for one of its buildings.
+/datum/district_definition/proc/building_display_name(building_number)
+	return "[building_display_prefix] [add_leading("[building_number]", 2, "0")]"
 
 /// Reusable single-building module - self-contained (exterior walls, one front door per unit plus any secondary/
 /// balcony doors), placed as an independent "island" directly onto its district's own z-level.
@@ -131,3 +149,49 @@
 /datum/district_definition/middle/New()
 	. = ..()
 	block_templates = list(new /datum/map_template/district_block/lower())
+
+// ---------------------------------------------------------------------------------------------------------------
+// Multi-storey scaffolding. Same status as the block above: proves the four-floor pipeline end to end, meant to be
+// replaced with real mapping rather than iterated on.
+// ---------------------------------------------------------------------------------------------------------------
+
+/// 45x15 and four storeys tall. Five 7x7 units per floor on the lower three, two penthouses on the top, one ladder
+/// in the hallway linking them all.
+/datum/map_template/district_block/megabuilding
+	name = "Megabuilding Block"
+	mappath = "modular_nova/modules/condo_apartments/_maps/megabuilding_block.dmm"
+	keep_cached_map = TRUE
+
+/// 21x11 - wider than DISTRICT_INTERIOR_MAX_WIDTH, which is what interior_max_size_by_room_type is for.
+/datum/map_template/condo/district_interior/penthouse
+	name = "Penthouse"
+	mappath = "modular_nova/modules/condo_apartments/_maps/megabuilding_penthouse.dmm"
+	district_interior = TRUE
+	keep_cached_map = TRUE
+	default_entrance_dir = SOUTH
+
+/datum/map_template/condo/district_vacant_unit/penthouse
+	name = "Vacant Penthouse"
+	mappath = "modular_nova/modules/condo_apartments/_maps/megabuilding_vacant_penthouse.dmm"
+	default_entrance_dir = SOUTH
+
+/datum/district_definition/megabuilding
+	district_id = "megabuilding"
+	display_name = "Megabuilding District"
+	floor_count = 4
+	preload_block_count = 2
+	sky_turf_type = /turf/open/district_sky/upper
+	parallax_layer_type = /atom/movable/screen/parallax_layer/district_sky/upper
+	interior_template_keys_by_room_type = list(
+		"normal" = "1BR Apartment",
+		"penthouse" = "Penthouse",
+	)
+	vacant_template_keys_by_room_type = list(
+		"normal" = "Lower Vacant Unit (Normal)",
+		"penthouse" = "Vacant Penthouse",
+	)
+	interior_max_size_by_room_type = list("penthouse" = list(21, 11))
+
+/datum/district_definition/megabuilding/New()
+	. = ..()
+	block_templates = list(new /datum/map_template/district_block/megabuilding())

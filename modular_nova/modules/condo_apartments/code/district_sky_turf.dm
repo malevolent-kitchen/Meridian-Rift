@@ -30,3 +30,13 @@
 /turf/open/district_sky/center
 	color = "#E8B87A"
 	baseturfs = /turf/open/district_sky/center
+
+/// Upper-floor counterpart to district_sky. Openspace rather than solid ground, so stepping off a balcony or
+/// crowbarring through an upper floor drops you to the storey below instead of leaving you standing on air. Used as
+/// ZTRAIT_BASETURF for every floor above the ground one; districts wanting their own look subtype this.
+/turf/open/openspace/district_sky
+	name = "open sky"
+	desc = "A wide, unbroken sky stretches out below."
+	baseturfs = /turf/open/openspace/district_sky
+	planetary_atmos = TRUE
+	initial_gas_mix = OPENTURF_DEFAULT_ATMOS

@@ -401,25 +401,29 @@
 	condo_atmos_prepass(to_convert)
 	condo_clear_turf_self_registrations(to_convert)
 
-	var/turf/first_turf = to_convert[1]
-	var/min_x = first_turf.x
-	var/min_y = first_turf.y
-	var/max_x = first_turf.x
-	var/max_y = first_turf.y
-	var/z_level = first_turf.z
+	// Bounds are tracked per z: one batch can span several floors of a district block, and each floor needs its own
+	// perimeter pass. Values are list(min_x, min_y, max_x, max_y).
+	var/list/bounds_by_z = list()
 
 	for(var/turf/current_turf as anything in to_convert)
-		min_x = min(min_x, current_turf.x)
-		min_y = min(min_y, current_turf.y)
-		max_x = max(max_x, current_turf.x)
-		max_y = max(max_y, current_turf.y)
+		var/z_key = "[current_turf.z]"
+		var/list/z_bounds = bounds_by_z[z_key]
+		if(z_bounds)
+			z_bounds[1] = min(z_bounds[1], current_turf.x)
+			z_bounds[2] = min(z_bounds[2], current_turf.y)
+			z_bounds[3] = max(z_bounds[3], current_turf.x)
+			z_bounds[4] = max(z_bounds[4], current_turf.y)
+		else
+			bounds_by_z[z_key] = list(current_turf.x, current_turf.y, current_turf.x, current_turf.y)
 		var/turf/converted = current_turf.ChangeTurf(path, path, CHANGETURF_IGNORE_AIR | CHANGETURF_DEFER_CHANGE | CHANGETURF_DEFER_SMOOTH)
 		// CHANGETURF_DEFER_CHANGE skipped AfterChange(), so queue the adjacency rebuild it would have done.
 		CALCULATE_ADJACENT_TURFS(converted, adjacency_state)
 		if(allow_yield)
 			CHECK_TICK
 
-	condo_requeue_perimeter_smoothing(min_x, min_y, max_x, max_y, z_level)
+	for(var/z_key in bounds_by_z)
+		var/list/z_bounds = bounds_by_z[z_key]
+		condo_requeue_perimeter_smoothing(z_bounds[1], z_bounds[2], z_bounds[3], z_bounds[4], text2num(z_key))
 	return length(to_convert)
 
 /// Replaces the per-turf orange(1) sweep CHANGETURF_DEFER_SMOOTH suppresses. The converted region is uniform, so

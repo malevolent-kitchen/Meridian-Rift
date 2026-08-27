@@ -21,7 +21,7 @@ type Data = {
   fresh_listings: FreshListing[];
   districts: DistrictSummary[];
   selected_district_id: string | null;
-  district_listing: DistrictUnit[] | null;
+  district_listing: DistrictBuilding[] | null;
   can_return_to_station: boolean;
 };
 
@@ -47,12 +47,20 @@ type DistrictSummary = {
   total_units: number;
 };
 
+// Unit numbers restart at 1 inside each building, so a unit is only addressable as (district, building, unit).
+type DistrictBuilding = {
+  building_number: number;
+  display_name: string;
+  units: DistrictUnit[];
+};
+
 // A unit's interior is standardized per room_type, not a player choice (see buy_specific_unit() in
 // real_estate_program.dm) - template_display_name/width/height/base_price describe whichever template that
-// unit's own room_type resolves to (a district can offer more than one room_type, e.g. "normal" vs "corner"),
-// same fields FreshListing shows for the legacy cross-template picker below.
+// unit's own room_type resolves to (a district can offer more than one room_type, e.g. "normal", "corner" or
+// "penthouse"), same fields FreshListing shows for the legacy cross-template picker below.
 type DistrictUnit = {
   unit_number: number;
+  floor: number;
   vacant: boolean;
   owner_display_name: string | null;
   room_type: string;
@@ -253,40 +261,47 @@ const DistrictHousingSection = (props) => {
         selected={selected_district_id}
         onSelected={(value) => act('select_district', { district_id: value })}
       />
-      {!!selected_district_id && (
-        <Table mt={1}>
-          {(district_listing || []).map((unit) => (
-            <Table.Row key={unit.unit_number} className="candystripe">
-              <Table.Cell>Unit {unit.unit_number}</Table.Cell>
-              <Table.Cell>{unit.template_display_name || '???'}</Table.Cell>
-              <Table.Cell>
-                {unit.width && unit.height ? `${unit.width}x${unit.height}` : '???'}
-              </Table.Cell>
-              <Table.Cell>
-                {unit.base_price !== null ? `${unit.base_price} cr` : '???'}
-              </Table.Cell>
-              <Table.Cell color={unit.vacant ? 'good' : 'label'}>
-                {unit.vacant
-                  ? 'Vacant'
-                  : `Occupied - ${unit.owner_display_name}`}
-              </Table.Cell>
-              <Table.Cell collapsing>
-                <Button
-                  disabled={!unit.vacant || !!my_apartment}
-                  onClick={() =>
-                    act('buy_specific_unit', {
-                      district_id: selected_district_id,
-                      unit_number: unit.unit_number,
-                    })
-                  }
-                >
-                  Buy
-                </Button>
-              </Table.Cell>
-            </Table.Row>
-          ))}
-        </Table>
-      )}
+      {!!selected_district_id &&
+        (district_listing || []).map((building) => (
+          <Section key={building.building_number} title={building.display_name} mt={1}>
+            <Table>
+              {building.units.map((unit) => (
+                <Table.Row key={unit.unit_number} className="candystripe">
+                  <Table.Cell>Unit {unit.unit_number}</Table.Cell>
+                  <Table.Cell color="label">Floor {unit.floor}</Table.Cell>
+                  <Table.Cell>{unit.template_display_name || '???'}</Table.Cell>
+                  <Table.Cell>
+                    {unit.width && unit.height
+                      ? `${unit.width}x${unit.height}`
+                      : '???'}
+                  </Table.Cell>
+                  <Table.Cell>
+                    {unit.base_price !== null ? `${unit.base_price} cr` : '???'}
+                  </Table.Cell>
+                  <Table.Cell color={unit.vacant ? 'good' : 'label'}>
+                    {unit.vacant
+                      ? 'Vacant'
+                      : `Occupied - ${unit.owner_display_name}`}
+                  </Table.Cell>
+                  <Table.Cell collapsing>
+                    <Button
+                      disabled={!unit.vacant || !!my_apartment}
+                      onClick={() =>
+                        act('buy_specific_unit', {
+                          district_id: selected_district_id,
+                          building_number: building.building_number,
+                          unit_number: unit.unit_number,
+                        })
+                      }
+                    >
+                      Buy
+                    </Button>
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table>
+          </Section>
+        ))}
     </>
   );
 };

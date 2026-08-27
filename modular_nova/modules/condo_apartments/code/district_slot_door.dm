@@ -17,6 +17,11 @@
 /obj/machinery/door/airlock/district_slot/front_door/corner
 	room_type = "corner"
 
+/// A front door for a top-floor penthouse. Nothing enforces the floor or the count per building - that's the
+/// mapper's call, same as which units are corners.
+/obj/machinery/door/airlock/district_slot/front_door/penthouse
+	room_type = "penthouse"
+
 /// A vacant slot needs no load - the door just opens onto the block's own shell, so prospective buyers can look
 /// around. Only an owned slot's load failure keeps the door shut (better than opening onto a missing interior).
 /obj/machinery/door/airlock/district_slot/open(forced = DEFAULT_DOOR_CHECKS)

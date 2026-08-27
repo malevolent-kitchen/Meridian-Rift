@@ -5,9 +5,14 @@
 	var/district_id
 	var/display_name
 	var/list/block_instance_ids = list()
-	/// Set once, when this district's own dedicated z-level is created - every block instance is reserved
-	/// directly on this z-level, never the shared "Transit/Reserved" pool.
+	/// The district's ground floor - z_values[1]. Every block instance is reserved directly on this z-level,
+	/// never the shared "Transit/Reserved" pool.
 	var/z_value
+	/// Every z-level this district owns, ground floor first. One entry for a single-storey district; floor_count
+	/// entries for a multi-storey one, contiguous and linked by ZTRAIT_UP/ZTRAIT_DOWN.
+	var/list/z_values = list()
+	/// The shared area covering this district's reservable region outside any block, created in setup_district_zlevels().
+	var/area/misc/condo/field_area
 	/// Running counters, maintained incrementally rather than derived by scanning slots, so ui_data() can read a
 	/// district's vacancy summary without an O(units) scan on every poll.
 	var/vacant_count = 0
@@ -36,8 +41,14 @@
 /datum/district_block_instance
 	var/block_instance_id
 	var/district_id
+	/// Player-facing building number, unique and permanent within its district. Unit numbers restart at 1 inside
+	/// each building, so this is half of a unit's identity.
+	var/building_number
 	var/datum/map_template/district_block/block_template
 	var/datum/turf_reservation/district_block/reservation
+	/// The reservation's footprint extended across every floor of the district's z-stack. reservation.reserved_turfs
+	/// only ever covers the ground floor, since only that floor is reserved.
+	var/list/footprint_turfs
 	/// slot_index (local to this block instance) -> /datum/district_slot
 	var/list/slots = list()
 	/// Whether register_condo_cap_signals() has already been called for this block instance's footprint - gates
@@ -56,10 +67,13 @@
 /// One physical apartment unit inside a district_block_instance, permanently numbered within its district
 /// regardless of which block it physically lives in. Created once and reused load after load, owner after owner.
 /datum/district_slot
-	/// Local to block_instance - internal lookup only, never shown to players.
+	/// This slot's position in its own block's front-door reading order. Always equal to unit_number.
 	var/slot_index
-	/// District-wide, permanent, player-facing.
+	/// Player-facing, permanent, and local to this slot's own building - Unit 1 exists in every building.
 	var/unit_number
+	/// Which storey of its building this unit sits on, 1 being the ground floor. Captured at registration so the
+	/// listing can show it while the district is unloaded and front_door is null.
+	var/floor_number = 1
 	var/datum/district_block_instance/block_instance
 	/// This slot's front door - live reference, re-wired every time register_block_instance() runs, null while
 	/// the district is unloaded. Everything else (placement, rotation, numbering) is solved relative to it.
@@ -100,3 +114,13 @@
 /datum/turf_reservation/district_block
 	turf_type = /turf/open/district_sky
 	var/datum/map_template/district_block/block_template
+
+/// GET_TURF_ABOVE/GET_TURF_BELOW route through the reservation for any RESERVATION_TURF, and the base
+/// implementation answers from the reservation's own virtual z-stack - which is empty here, since only the ground
+/// floor is reserved and the floors above it are real, linked z-levels. Answer from that real linkage instead, so a
+/// ground-floor turf reports the floor above it and stairs/falling/openspace behave as they do anywhere else.
+/datum/turf_reservation/district_block/get_turf_above(turf/target)
+	return SSmapping.multiz_levels[target.z]?[Z_LEVEL_UP] ? get_step(target, UP) : null
+
+/datum/turf_reservation/district_block/get_turf_below(turf/target)
+	return SSmapping.multiz_levels[target.z]?[Z_LEVEL_DOWN] ? get_step(target, DOWN) : null

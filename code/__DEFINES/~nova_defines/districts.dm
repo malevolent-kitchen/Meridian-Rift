@@ -1,14 +1,6 @@
-/// Outer footprint reserved for a single apartment unit inside a district block. An interior template is placed
-/// via solve_interior_bottom_left() (apartment_save_load.dm), which aligns it exactly to the slot's own front
-/// door - not centered in this footprint the way an earlier anchor-based design worked. Height (20) stays wider
-/// than DISTRICT_INTERIOR_MAX_HEIGHT to fit the legacy 15x16 "Condo - Apartment" template, the current district
-/// default.
-#define DISTRICT_SLOT_WIDTH 15
-#define DISTRICT_SLOT_HEIGHT 20
-
-/// Largest footprint a district interior template is allowed to have - boot-time-validated
-/// (validate_district_interior_footprints(), apartment_subsystem.dm) and re-checked at purchase time. Width has
-/// zero slack against DISTRICT_SLOT_WIDTH, since a slot's own front door aligns exactly to the interior's entrance.
+/// Default footprint ceiling for a district interior template, boot-time-validated per district and per room_type
+/// by SSdistricts.validate_district_interior_footprints(). A room_type that needs more (a penthouse) overrides it
+/// via /datum/district_definition/var/interior_max_size_by_room_type rather than raising this.
 #define DISTRICT_INTERIOR_MAX_WIDTH 15
 #define DISTRICT_INTERIOR_MAX_HEIGHT 16
 

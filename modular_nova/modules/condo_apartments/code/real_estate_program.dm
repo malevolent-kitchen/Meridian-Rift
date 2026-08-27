@@ -27,7 +27,7 @@
 		if("select_district")
 			selected_district_id = params["district_id"]
 		if("buy_specific_unit")
-			buy_specific_unit(params["district_id"], text2num(params["unit_number"]), user)
+			buy_specific_unit(params["district_id"], text2num(params["building_number"]), text2num(params["unit_number"]), user)
 		if("sell_apartment")
 			sell_apartment(user)
 		if("go_home")
@@ -114,7 +114,7 @@
 /// District-based purchase - the player picks a specific district + unit number, not a template; the interior is
 /// standardized per room_type. Claims the physical unit first (server-revalidated) and only charges/writes a
 /// record if that succeeds, so losing a race to another buyer never costs anything.
-/datum/computer_file/program/real_estate/proc/buy_specific_unit(district_id, unit_number, mob/user)
+/datum/computer_file/program/real_estate/proc/buy_specific_unit(district_id, building_number, unit_number, mob/user)
 	if(!user?.mind)
 		return
 	if(get_operator_apartment_record(user))
@@ -122,7 +122,7 @@
 		return
 
 	var/datum/district_definition/definition = SSdistricts.district_definitions[district_id]
-	var/datum/district_slot/target_slot = SSdistricts.get_slot_by_unit_number(district_id, unit_number)
+	var/datum/district_slot/target_slot = SSdistricts.get_slot_by_unit_number(district_id, building_number, unit_number)
 	var/datum/map_template/condo/interior_template = definition?.interior_templates_by_room_type?[target_slot?.room_type]
 	if(!target_slot || !interior_template || !interior_template.district_interior)
 		to_chat(user, span_warning("That unit isn't available."))
@@ -134,7 +134,7 @@
 		to_chat(user, span_warning("You can't afford that."))
 		return
 
-	var/datum/district_slot/slot = SSdistricts.claim_specific_unit(district_id, unit_number, user.ckey, user.mind.original_character_slot_index, user.real_name)
+	var/datum/district_slot/slot = SSdistricts.claim_specific_unit(district_id, building_number, unit_number, user.ckey, user.mind.original_character_slot_index, user.real_name)
 	if(!slot)
 		to_chat(user, span_warning("That unit's already taken - pick another."))
 		return
@@ -144,7 +144,7 @@
 		"block_instance_id" = slot.block_instance.block_instance_id,
 		"slot_index" = slot.slot_index,
 	))
-	to_chat(user, span_notice("You've purchased [definition.display_name] Unit [unit_number]!"))
+	to_chat(user, span_notice("You've purchased [definition.display_name], [definition.building_display_name(building_number)], Unit [unit_number]!"))
 
 /// Shared by buy_fresh_apartment() and buy_specific_unit() - identical payment + record write either way, only
 /// how the template/unit was resolved differs. extra_record_fields lets the district path fold in its own
