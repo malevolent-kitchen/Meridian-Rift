@@ -47,11 +47,13 @@
 		// loaded/furnished until sold or its whole district empty-times-out.
 		SSapartments.reset_owned_apartment(src, gone, force_unload = FALSE)
 		return
+	// District block hallways and vacant unit shells are plain /area/misc/condo instances too, but they're permanent
+	// architecture with nothing to tear down - and running the teardown below on one walks the whole block's contents
+	// and force-moves to a null parent_object every time somebody steps out of a hallway.
+	if(isnull(condo_room) && isnull(parent_object) && isnull(reservation))
+		return
 	log_game("[gone] has left condo [condo_room?.id]")
-	var/list/all_atoms = get_all_contents()
-	for(var/atom/movable/potential_blacklisted_atom in all_atoms)
-		if(is_type_in_list(potential_blacklisted_atom, SScondos.item_blacklist) || HAS_TRAIT(potential_blacklisted_atom, TRAIT_CONTRABAND))
-			potential_blacklisted_atom.forceMove(get_turf(parent_object))
+	eject_blacklisted_items(get_turf(parent_object))
 	if(isnull(reservation))
 		return
 	var/datum/condo_room/room_to_delete = condo_room

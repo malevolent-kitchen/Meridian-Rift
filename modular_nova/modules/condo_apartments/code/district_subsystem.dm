@@ -115,11 +115,16 @@ SUBSYSTEM_DEF(districts)
 /// Physically (re)loads one block instance onto its already-reserved footprint and (re)registers its slots.
 /// Idempotent. Shared by spawn_block_instance()/replay_blocks() and ensure_district_loaded().
 /datum/controller/subsystem/districts/proc/load_block_instance(datum/district_block_instance/instance)
+	if(instance.is_loading)
+		UNTIL(!instance.is_loading)
+		return instance.is_loaded
 	if(instance.is_loaded)
 		return TRUE
 	var/turf/bottom_left = instance.reservation.bottom_left_turfs[1]
 	if(!bottom_left)
 		return FALSE
+
+	instance.is_loading = TRUE
 	paint_block_sky(instance.district_id, instance.reservation)
 	activate_reservation_atmos(instance.reservation)
 	// skip_same_type is safe here because unload_block_instance() cleared every turf's contents and left the shell
@@ -130,10 +135,12 @@ SUBSYSTEM_DEF(districts)
 		bottom_left.z,
 	), skip_same_type = TRUE)
 	if(!bounds)
+		instance.is_loading = FALSE
 		return FALSE
 	condo_rederive_baseturfs(block(bounds[MAP_MINX], bounds[MAP_MINY], bounds[MAP_MINZ], bounds[MAP_MAXX], bounds[MAP_MAXY], bounds[MAP_MAXZ]))
 	register_block_instance(instance, bounds)
 	instance.is_loaded = TRUE
+	instance.is_loading = FALSE
 	return TRUE
 
 /// Reservation turfs are born atmos-isolated (initialize_reserved_level() sets blocks_air), and until the pool
@@ -152,6 +159,8 @@ SUBSYSTEM_DEF(districts)
 /// churn in this system, and leaving it means that reload skips those turfs entirely. Never releases the
 /// reservation or touches slot ownership/numbering.
 /datum/controller/subsystem/districts/proc/unload_block_instance(datum/district_block_instance/instance)
+	if(instance.is_loading)
+		UNTIL(!instance.is_loading)
 	for(var/local_index in instance.slots)
 		var/datum/district_slot/slot = instance.slots[local_index]
 		SSapartments.save_and_clear_slot_for_district_unload(slot)
@@ -230,6 +239,9 @@ SUBSYSTEM_DEF(districts)
 		var/datum/district/district = districts[district_id]
 		if(district.pool_paint_done || !district.z_value)
 			continue
+		// Never mutate turfs out from under an in-flight block load/unload.
+		if(district.is_loading || district.is_unloading)
+			continue
 		var/datum/district_definition/definition = district_definitions[district_id]
 		var/region_width = world.maxx - SHUTTLE_TRANSIT_BORDER * 2 + 1
 		var/region_height = world.maxy - SHUTTLE_TRANSIT_BORDER * 2 + 1
@@ -271,6 +283,10 @@ SUBSYSTEM_DEF(districts)
 		var/datum/district_definition/definition = district_definitions[district_id]
 		var/datum/district/district = districts[district_id]
 		if(!definition.preload_block_count || !district.z_value)
+			continue
+		// A block build is ~12s of background work - it must never compete with a player-triggered load, which is
+		// exactly what "go home" does. Yield the district back to them and resume once they've left.
+		if(district.is_loading || district.is_unloading || is_district_occupied(district_id))
 			continue
 		var/pinned = 0
 		for(var/block_instance_id in district.block_instance_ids)

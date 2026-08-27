@@ -46,6 +46,9 @@
 	/// Whether this block's template is currently stamped onto its reservation. Gates load/unload so a partially
 	/// loaded district (pinned blocks up, the rest down) can't re-stamp a block that's already standing.
 	var/is_loaded = FALSE
+	/// TRUE for the duration of an in-flight load_block_instance(). Its template load yields, and a block is
+	/// registered before it's stamped, so without this a player-triggered load can stamp a half-built block again.
+	var/is_loading = FALSE
 	/// Preloaded founding blocks are exempt from the empty-district unload - they stay built for the whole round,
 	/// so entering them never pays a block rebuild.
 	var/is_pinned = FALSE

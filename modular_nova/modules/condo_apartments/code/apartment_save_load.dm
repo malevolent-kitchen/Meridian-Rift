@@ -366,6 +366,16 @@
 /// Pass exactly the turfs about to be replaced and nothing more: each replacement's own re-initialization
 /// mutually re-links it with every neighbor, but a severed turf that never gets replaced has nothing to restore
 /// its adjacency and stays an atmos orphan.
+/// Drops the signals a turf type registers on *itself* in Initialize(). Turfs keep their registrations across
+/// ChangeTurf() by design, so a turf about to be replaced hands a dangling self-registration to its successor and
+/// the next type to re-register warns about overriding it. Only ever pass turfs that are genuinely being replaced -
+/// one that survives (a skip_same_type reload) still needs its own registration.
+/proc/condo_clear_turf_self_registrations(list/turf/turfs)
+	for(var/turf/current_turf as anything in turfs)
+		if(!current_turf._listen_lookup)
+			continue
+		current_turf.UnregisterSignal(current_turf, CONDO_TURF_SELF_REGISTERED_SIGNALS)
+
 /proc/condo_atmos_prepass(list/turf/turfs)
 	var/list/to_rebuild = SSair.adjacent_rebuild
 	// Deliberately no CHECK_TICK - rotate_loaded_interior() relies on staying synchronous between evacuating the
@@ -389,6 +399,7 @@
 		return 0
 
 	condo_atmos_prepass(to_convert)
+	condo_clear_turf_self_registrations(to_convert)
 
 	var/turf/first_turf = to_convert[1]
 	var/min_x = first_turf.x
@@ -402,9 +413,6 @@
 		min_y = min(min_y, current_turf.y)
 		max_x = max(max_x, current_turf.x)
 		max_y = max(max_y, current_turf.y)
-		// Dropped before the replacement inherits it - see CONDO_TURF_SELF_REGISTERED_SIGNALS.
-		if(current_turf._listen_lookup)
-			current_turf.UnregisterSignal(current_turf, CONDO_TURF_SELF_REGISTERED_SIGNALS)
 		var/turf/converted = current_turf.ChangeTurf(path, path, CHANGETURF_IGNORE_AIR | CHANGETURF_DEFER_CHANGE | CHANGETURF_DEFER_SMOOTH)
 		// CHANGETURF_DEFER_CHANGE skipped AfterChange(), so queue the adjacency rebuild it would have done.
 		CALCULATE_ADJACENT_TURFS(converted, adjacency_state)
@@ -495,6 +503,7 @@
 		if(destination_turf.type != pending_turf_changes[destination_turf][1])
 			turfs_to_replace += destination_turf
 	condo_atmos_prepass(turfs_to_replace)
+	condo_clear_turf_self_registrations(turfs_to_replace)
 
 	for(var/turf/destination_turf as anything in pending_turf_changes)
 		var/list/source = pending_turf_changes[destination_turf]
@@ -607,7 +616,9 @@
 
 	// /turf/proc/empty() force-qdel()s anything standing on a turf except dead observers/landmarks/docking ports -
 	// evacuate before loading, or a living mob wandering onto this footprint would be permanently deleted.
-	evacuate_reservation_occupants(predicted_footprint_at(bottom_left_turf, our_template))
+	var/list/incoming_footprint = predicted_footprint_at(bottom_left_turf, our_template)
+	evacuate_reservation_occupants(incoming_footprint)
+	condo_clear_turf_self_registrations(incoming_footprint)
 
 	var/list/load_bounds = load_condo_template(our_template, bottom_left_turf, centered = FALSE)
 	if(!load_bounds)
@@ -666,7 +677,9 @@
 		var/list/vacant_bounds
 		if(bottom_left_turf)
 			// Evacuate strictly before the load - turf.empty() inside it force-qdel()s anything still standing here.
-			evacuate_reservation_occupants(predicted_footprint_at(bottom_left_turf, vacant_template))
+			var/list/vacant_footprint = predicted_footprint_at(bottom_left_turf, vacant_template)
+			evacuate_reservation_occupants(vacant_footprint)
+			condo_clear_turf_self_registrations(vacant_footprint)
 			vacant_bounds = load_condo_template(vacant_template, bottom_left_turf, centered = FALSE)
 		if(vacant_bounds)
 			slot.bottom_left = locate(vacant_bounds[MAP_MINX], vacant_bounds[MAP_MINY], vacant_bounds[MAP_MINZ])
@@ -864,6 +877,7 @@
 		if(target_turf.type != pending_turf_changes[target_turf][1])
 			turfs_to_replace += target_turf
 	condo_atmos_prepass(turfs_to_replace)
+	condo_clear_turf_self_registrations(turfs_to_replace)
 
 	for(var/turf/target_turf as anything in pending_turf_changes)
 		var/turf/entry_type = pending_turf_changes[target_turf][1]
