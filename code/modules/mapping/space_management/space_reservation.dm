@@ -83,6 +83,39 @@
 
 	return TRUE
 
+// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+/// Drops every turf in `claiming` out of SSmapping.unused_turfs, in one filtered pass per z instead of one linear
+/// `-=` scan per turf.
+///
+/// That inner list is the whole reservable region of its z-level - 50,176 turfs on a district z - so removing a
+/// 2,499-turf reservation one element at a time was on the order of 10^8 comparisons, seven times over at boot.
+/// The rebuild preserves order, which matters beyond speed: _reserve_area() picks its bottom-left candidate by
+/// scanning this list, so reservations have to keep landing in the same place for block positions to stay
+/// reproducible across restarts. Mutates each list in place rather than replacing it, so any caller holding a
+/// reference still sees the right one.
+/proc/drop_from_unused_turfs(list/turf/claiming)
+	var/list/claimed_by_z = list()
+	for(var/turf/claimed_turf as anything in claiming)
+		var/z_key = "[claimed_turf.z]"
+		var/list/for_z = claimed_by_z[z_key]
+		if(!for_z)
+			for_z = list()
+			claimed_by_z[z_key] = for_z
+		for_z[claimed_turf] = TRUE
+
+	for(var/z_key in claimed_by_z)
+		var/list/still_unused = SSmapping.unused_turfs[z_key]
+		if(!length(still_unused))
+			continue
+		var/list/claimed = claimed_by_z[z_key]
+		var/list/kept = list()
+		for(var/turf/unused_turf as anything in still_unused)
+			if(!claimed[unused_turf])
+				kept += unused_turf
+		still_unused.Cut()
+		still_unused += kept
+// APHELION EDIT ADDITION END
+
 /// Actually generates the cordon around the reservation, and marking the cordon turfs as reserved
 /datum/turf_reservation/proc/generate_cordon()
 	for(var/turf/cordon_turf as anything in cordon_turfs)
@@ -98,9 +131,14 @@
 		// Its no longer unused, but its also not "used"
 		cordon_turf.turf_flags &= ~UNUSED_RESERVATION_TURF
 		cordon_turf.empty(/turf/cordon, /turf/cordon)
-		SSmapping.unused_turfs["[cordon_turf.z]"] -= cordon_turf
+		// APHELION EDIT CHANGE - CONDO_APARTMENTS - ORIGINAL: SSmapping.unused_turfs["[cordon_turf.z]"] -= cordon_turf
+		// Batched below instead - see drop_from_unused_turfs().
 		// still gets linked to us though
 		SSmapping.used_turfs[cordon_turf] = src
+
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+	drop_from_unused_turfs(cordon_turfs)
+	// APHELION EDIT ADDITION END
 
 	//swap the area with the pre-cordoning area
 	for(var/turf/pre_cordon_turf as anything in pre_cordon_turfs)
@@ -190,10 +228,16 @@
 	// living mobs first so a reservation landing on ordinary walkable space can't silently delete someone.
 	evacuate_reservation_occupants(final)
 	// APHELION EDIT ADDITION END
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+	// `final` is a fresh block() and every turf in it was UNUSED_RESERVATION_TURF, so it can hold no duplicates and
+	// neither list can already contain any of them - a bulk append and a single filtered pass are equivalent to the
+	// per-turf `|=` and `-=` these replace, without their linear scans.
+	reserved_turfs += final
+	drop_from_unused_turfs(final)
+	// APHELION EDIT ADDITION END
 	for(var/i in final)
 		var/turf/T = i
-		reserved_turfs |= T
-		SSmapping.unused_turfs["[T.z]"] -= T
+		// APHELION EDIT REMOVAL - CONDO_APARTMENTS - ORIGINAL: reserved_turfs |= T and SSmapping.unused_turfs["[T.z]"] -= T were here
 		SSmapping.used_turfs[T] = src
 		T.turf_flags = (T.turf_flags | RESERVATION_TURF) & ~UNUSED_RESERVATION_TURF
 		T.empty(turf_type, turf_type_is_baseturf ? turf_type : null)
