@@ -5,7 +5,7 @@
 
 # byond version. Also must be updated in .tgs.yml
 export BYOND_MAJOR=516
-export BYOND_MINOR=1692
+export BYOND_MINOR=1687
 
 #rust_g git tag
 export RUST_G_VERSION=7.0.0
@@ -40,4 +40,3 @@ export CUTTER_REPO=spacestation13/hypnagogic
 
 #hypnagogic git tag
 export CUTTER_VERSION=v5.0.1
-
