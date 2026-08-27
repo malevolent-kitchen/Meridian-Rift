@@ -282,6 +282,18 @@ GLOBAL_LIST_INIT(available_erp_ui_styles, list(
 	for(var/i in old_max_offset + 1 to new_max_offset)
 		register_reuse(GLOB.starlight_objects[i + 1])
 	build_plane_groups(old_max_offset + 1, new_max_offset)
+	// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
+	// build_plane_masters() only instantiates the new planes; every per-offset transform and relay is wired by
+	// build_planes_offset(), which sizes itself from SSmapping.max_plane_offset. Without this a HUD that existed
+	// before the offset grew keeps a relay set built for the OLD max, inconsistent with the new one, and nothing
+	// ever repairs it: the only other caller is eye_z_changed(), which early-returns unless the eye's own plane
+	// offset changes - so a mob standing on a z-level whose offset did not move stays broken until it gets a new
+	// HUD (which is why ghosting "fixes" it). SSdistricts is the only thing that grows max_plane_offset after
+	// players can exist, so this is the path that exposes it.
+	for(var/group_key in master_groups)
+		var/datum/plane_master_group/group = master_groups[group_key]
+		group.build_planes_offset(src, current_plane_offset)
+	// APHELION EDIT ADDITION END
 
 /// Creates the required plane masters to fill out new z layers (because each "level" of multiz gets its own plane master set)
 /datum/hud/proc/build_plane_groups(starting_offset, ending_offset)
