@@ -26,6 +26,8 @@ SUBSYSTEM_DEF(districts)
 	var/list/blocks_by_building_number = list()
 	/// district_id -> /datum/json_database backing data/apartment_districts/[district_id].json.
 	var/list/district_registries = list()
+	/// block_instance_ids whose margin ring still needs painting to district sky, drained by run_block_sky_paint().
+	var/list/pending_sky_paint = list()
 	/// district_id -> count of block instances spawned so far, for deterministic block_instance_id naming. Doubles
 	/// as the building-number counter, since block ids are minted append-only from it.
 	var/list/next_overflow_index = list()
@@ -54,13 +56,14 @@ SUBSYSTEM_DEF(districts)
 		if(!setup_district_zlevels(definition))
 			continue
 
-		// Replay first (reconciliation needs every recorded slot to exist), then reconcile ownership, then seed -
-		// seeding before reconciliation would see every replayed unit as vacant and never top up after a restart.
+		// Replay first, then reconcile ownership - reconciliation needs every recorded slot to already exist.
+		// Nothing is *seeded* here: building a district's first block costs 3-12s each, and run_block_preload()
+		// already does that work a block per tick in the background. A district that boots with an empty ledger
+		// therefore comes up with no inventory and fills in over the first few fires.
 		replay_blocks(definition.district_id)
 		reconcile_district_ledger(definition.district_id)
-		seed_district(definition.district_id)
 
-		// Blocks have to be built once regardless - registration is a physical scan. Keep the first
+		// Replayed blocks had to be built to be registered - registration is a physical scan. Keep the first
 		// preload_block_count of them standing as this district's pinned founding blocks; revert the rest.
 		pin_founding_blocks(definition)
 	return SS_INIT_SUCCESS
@@ -103,24 +106,36 @@ SUBSYSTEM_DEF(districts)
 		district.z_values += level.z_value
 
 	district.z_value = district.z_values[1]
-	SSmapping.initialize_reserved_level(district.z_value)
 
-	// Move the ground floor's reservable region off /area/space (NO_GRAVITY) onto one shared /area/misc/condo
-	// instance - each block's own template load still overwrites its own footprint with its own area on top. Upper
-	// floors are covered per block by register_block_instance(); nothing outside a building is reachable up there.
+	// Move the ground floor off /area/space (NO_GRAVITY) onto one shared /area/misc/condo instance - each block's own
+	// template load still overwrites its own footprint with its own area on top. Upper floors are covered per block
+	// by register_block_instance(); nothing outside a building is reachable up there. Ordered before
+	// initialize_reserved_level() deliberately: that runs SSatoms.InitializeAtoms() over the whole level, and with
+	// the area already switched /turf/open/space/Initialize() paints each turf's own starlight overlay itself -
+	// which is precisely the work transfer_area_lighting() would otherwise redo one turf at a time afterwards.
 	district.field_area = new /area/misc/condo
-	var/x1 = SHUTTLE_TRANSIT_BORDER
-	var/y1 = SHUTTLE_TRANSIT_BORDER
-	var/x2 = world.maxx - SHUTTLE_TRANSIT_BORDER
-	var/y2 = world.maxy - SHUTTLE_TRANSIT_BORDER
-	for(var/turf/current_turf as anything in block(locate(x1, y1, district.z_value), locate(x2, y2, district.z_value)))
-		var/area/current_area = get_area(current_turf)
-		if(current_area != district.field_area)
-			current_turf.change_area(current_area, district.field_area)
-		CHECK_TICK
+	claim_zlevel_for_area(district.z_value, district.field_area)
+	SSmapping.initialize_reserved_level(district.z_value)
 
 	log_game("District '[definition.district_id]' ready on z-level(s) [jointext(district.z_values, ", ")].")
 	return TRUE
+
+/// Moves every turf on `z_value` off the world's default area and onto `target_area` in one pass - the map loader's
+/// own bulk idiom (reader.dm), not one change_area() per turf across the ~50k turfs a district z-level holds.
+/// Only valid on a freshly created z-level whose turfs are all still in the default area: it hands that area's whole
+/// per-z list over rather than filtering it, which is also what keeps anything from landing in
+/// turfs_to_uncontain_by_zlevel for SSarea_contents to grind back down one `-=` at a time.
+/datum/controller/subsystem/districts/proc/claim_zlevel_for_area(z_value, area/target_area)
+	var/area/global_area = GLOB.areas_by_type[world.area]
+	LISTASSERTLEN(global_area.turfs_by_zlevel, z_value, list())
+	var/list/level_turfs = global_area.turfs_by_zlevel[z_value]
+	if(!length(level_turfs))
+		level_turfs = Z_TURFS(z_value)
+	LISTASSERTLEN(target_area.turfs_by_zlevel, z_value, list())
+	target_area.turfs_by_zlevel[z_value] = level_turfs
+	global_area.turfs_by_zlevel[z_value] = list()
+	target_area.contents += level_turfs
+	target_area.reg_in_areas_in_z()
 
 /// Boot-time warning if a district's interior template is bigger than the room its front doors open onto. Lives
 /// here rather than in SSapartments because the ceiling is per-room_type and therefore a district property, and
@@ -156,15 +171,102 @@ SUBSYSTEM_DEF(districts)
 	var/list/z_values = districts[district_id]?.z_values
 	return length(z_values) ? z_values[length(z_values)] : null
 
-/// Paints a block instance's footprint - every floor of it - to the district's solid sky turf, filling the
-/// DISTRICT_BLOCK_MARGIN ring around the building on each storey so an upper-floor window looks out onto sky rather
-/// than black. Delta-only, so once painted it converts nothing on a reload.
+/// The part of a block's footprint paint_block_sky() actually has to convert: everything except the region the block
+/// template is about to stamp over regardless. That leaves the DISTRICT_BLOCK_MARGIN ring on every storey, which is
+/// the whole point of the paint - an upper-floor window looking out onto sky rather than black. Painting the interior
+/// first and then immediately stamping the template on top of it is the largest piece of dead work in a block load:
+/// 5,772 turfs on a four-storey block, of which 4,329 are raw space taking a real ChangeTurf before being overwritten.
+/// Safe because no block template uses template_noop, so a first load stamps every tile inside its own bounds.
+/// Cached alongside footprint_turfs - a block's geometry is fixed for the life of the round.
+/datum/controller/subsystem/districts/proc/get_block_sky_paint_turfs(datum/district_block_instance/instance)
+	if(instance.sky_paint_turfs)
+		return instance.sky_paint_turfs
+	var/turf/bottom_left = instance.reservation?.bottom_left_turfs?[1]
+	if(!bottom_left)
+		return list()
+	var/stamp_min_x = bottom_left.x + DISTRICT_BLOCK_MARGIN
+	var/stamp_min_y = bottom_left.y + DISTRICT_BLOCK_MARGIN
+	var/stamp_max_x = stamp_min_x + instance.block_template.width - 1
+	var/stamp_max_y = stamp_min_y + instance.block_template.height - 1
+	var/stamp_max_z = bottom_left.z + instance.block_template.depth - 1
+	var/list/ring = list()
+	for(var/turf/candidate as anything in get_block_footprint_turfs(instance))
+		if(candidate.z <= stamp_max_z && ISINRANGE(candidate.x, stamp_min_x, stamp_max_x) && ISINRANGE(candidate.y, stamp_min_y, stamp_max_y))
+			continue
+		ring += candidate
+	instance.sky_paint_turfs = ring
+	return ring
+
+/// Paints the margin ring around a block instance - every floor of it - to the district's solid sky turf, so an
+/// upper-floor window looks out onto sky rather than black. Delta-only, so once painted it converts nothing on a
+/// reload. Returns how many turfs it actually converted.
 /datum/controller/subsystem/districts/proc/paint_block_sky(district_id, datum/district_block_instance/instance)
 	var/datum/district_definition/definition = district_definitions[district_id]
 	if(!definition || !instance?.reservation)
-		return
+		return 0
 
-	condo_bulk_convert_turfs(get_block_footprint_turfs(instance), definition.sky_turf_type)
+	return condo_bulk_convert_turfs(get_block_sky_paint_turfs(instance), definition.sky_turf_type)
+
+/// Initializes the turfs this block reaches on the floors above the ground.
+///
+/// add_new_zlevel() initializes nothing and only the ground floor gets initialize_reserved_level(), so the storeys
+/// above it are raw /turf/open/space/basic - whose New() returns early, so they never reach Initialize() and never
+/// get an air mixture. A block perimeter that ends up atmos-adjacent to one drives process_cell() straight into
+/// "Cannot execute null.archive()", every tick, for the rest of the round.
+///
+/// Scoped to this block rather than the whole z-level: adjacency only ever forms with a neighbour, so the footprint
+/// plus one tile is the entire reach of a loaded block. That is ~8,100 turfs against ~195,000 for initializing every
+/// floor of a four-storey district outright. The void beyond stays uninitialized and so renders black rather than as
+/// lit space - nothing can reach it, and run_pool_prepaint() only ever paints the ground floor anyway.
+/datum/controller/subsystem/districts/proc/initialize_block_upper_floors(datum/district_block_instance/instance)
+	var/turf/bottom_left = instance.reservation?.bottom_left_turfs?[1]
+	var/turf/top_right = instance.reservation?.top_right_turfs?[1]
+	if(!bottom_left || !top_right)
+		return
+	var/top_z = get_district_top_z(instance.district_id) || bottom_left.z
+	if(top_z <= bottom_left.z)
+		return
+	// InitializeAtoms() paces itself and skips anything already INITIALIZED_1, so overlapping block rings are free.
+	SSatoms.InitializeAtoms(block(
+		max(1, bottom_left.x - 1), max(1, bottom_left.y - 1), bottom_left.z + 1,
+		min(world.maxx, top_right.x + 1), min(world.maxy, top_right.y + 1), top_z,
+	))
+
+/// Background, one chunk per tick: paints queued block margin rings to their district's sky.
+///
+/// Purely cosmetic, so it has no business on the boot path where it was 6s of a 45s init. It is also where that cost
+/// came from: ChangeTurf() runs an enable_starlight() sweep over the neighbours of every turf converted away from
+/// space, which over a contiguous 3,168-turf ring is almost entirely redundant. Deferring sidesteps that rather than
+/// touching core lighting. Returns TRUE if it did work this tick.
+/datum/controller/subsystem/districts/proc/run_block_sky_paint()
+	while(length(pending_sky_paint))
+		var/block_instance_id = pending_sky_paint[1]
+		var/datum/district_block_instance/instance = block_instances[block_instance_id]
+		if(!instance)
+			pending_sky_paint.Cut(1, 2)
+			continue
+		var/datum/district/district = districts[instance.district_id]
+		// Never mutate turfs out from under an in-flight load or unload - try again next tick.
+		if(instance.is_loading || district?.is_loading || district?.is_unloading)
+			return FALSE
+
+		var/datum/district_definition/definition = district_definitions[instance.district_id]
+		var/list/ring = get_block_sky_paint_turfs(instance)
+		var/list/chunk = list()
+		while(instance.sky_paint_cursor < length(ring) && length(chunk) < DISTRICT_POOL_PAINT_CHUNK)
+			instance.sky_paint_cursor++
+			var/turf/candidate = ring[instance.sky_paint_cursor]
+			if(candidate && CONDO_TURF_NEEDS_CONVERT(candidate, definition.sky_turf_type))
+				chunk += candidate
+
+		if(length(chunk))
+			// Synchronous on purpose, same as the pool pre-paint: yielding mid-chunk would let a load mutate these.
+			condo_bulk_convert_turfs(chunk, definition.sky_turf_type, NORMAL_TURF, allow_yield = FALSE)
+
+		if(instance.sky_paint_cursor >= length(ring))
+			pending_sky_paint.Cut(1, 2)
+		return TRUE
+	return FALSE
 
 /// Physically (re)loads one block instance onto its already-reserved footprint and (re)registers its slots.
 /// Idempotent. Shared by spawn_block_instance()/replay_blocks() and ensure_district_loaded().
@@ -178,17 +280,29 @@ SUBSYSTEM_DEF(districts)
 	if(!bottom_left)
 		return FALSE
 
-	instance.is_loading = TRUE
-	paint_block_sky(instance.district_id, instance)
-	activate_reservation_atmos(instance.reservation)
 	var/turf/anchor = locate(
 		bottom_left.x + DISTRICT_BLOCK_MARGIN,
 		bottom_left.y + DISTRICT_BLOCK_MARGIN,
 		bottom_left.z,
 	)
 	if(!validate_block_depth(instance, anchor))
-		instance.is_loading = FALSE
 		return FALSE
+
+	instance.is_loading = TRUE
+	var/start_time = REALTIMEOFDAY
+
+	if(!instance.upper_floors_initialized)
+		initialize_block_upper_floors(instance)
+		instance.upper_floors_initialized = TRUE
+	// The margin ring is cosmetic - it's what an upper-floor window looks out onto - so it goes on the background
+	// queue rather than the boot path. See run_block_sky_paint().
+	var/queued_sky = length(get_block_sky_paint_turfs(instance))
+	if(queued_sky)
+		instance.sky_paint_cursor = 0
+		pending_sky_paint |= instance.block_instance_id
+	activate_reservation_atmos(instance.reservation)
+	var/paint_time = REALTIMEOFDAY
+
 	// map_template.load()'s own atmos border prepass only covers the anchor's own z. Without this the storeys above
 	// it reach ChangeTurf() with live adjacency and flood the log with process_cell() runtimes.
 	condo_atmos_prepass(block(
@@ -197,16 +311,37 @@ SUBSYSTEM_DEF(districts)
 		min(world.maxy, anchor.y + instance.block_template.height),
 		anchor.z + instance.block_template.depth - 1,
 	))
+	var/atmos_time = REALTIMEOFDAY
+
 	// skip_same_type is safe here because unload_block_instance() cleared every turf's contents and left the shell
 	// standing - an unchanged tile has nothing to reconstruct, and reconstructing it is most of what a reload costs.
-	var/list/bounds = load_condo_template(instance.block_template, anchor, skip_same_type = TRUE)
+	var/list/created_atoms = list()
+	var/list/bounds = load_condo_template(instance.block_template, anchor, skip_same_type = TRUE, created_atoms = created_atoms)
 	if(!bounds)
 		instance.is_loading = FALSE
 		return FALSE
-	condo_rederive_baseturfs(block(bounds[MAP_MINX], bounds[MAP_MINY], bounds[MAP_MINZ], bounds[MAP_MAXX], bounds[MAP_MAXY], bounds[MAP_MAXZ]))
-	register_block_instance(instance, bounds)
+	var/template_time = REALTIMEOFDAY
+
+	// One region for all three consumers below - block() over the same 5,772 turfs was being allocated three separate
+	// times per load (here, inside register_block_instance(), and again by initTemplateBounds() upstream).
+	var/list/block_turfs = block(bounds[MAP_MINX], bounds[MAP_MINY], bounds[MAP_MINZ], bounds[MAP_MAXX], bounds[MAP_MAXY], bounds[MAP_MAXZ])
+	condo_rederive_baseturfs(block_turfs)
+	// Belt and braces on lighting: the template's own ChangeTurf and initTemplateBounds() both build these, but a
+	// block coming up flat-bright means something in that chain missed, and the count tells us where.
+	condo_repair_missing_lighting(block_turfs, "block '[instance.block_instance_id]'")
+	var/baseturf_time = REALTIMEOFDAY
+
+	register_block_instance(instance, bounds, block_turfs, created_atoms)
 	instance.is_loaded = TRUE
 	instance.is_loading = FALSE
+
+	// One line per block, deliberately kept: nothing else in the game profiles this window (SSinit_profiler runs
+	// before SSdistricts and clears the profiler on its way out), and without it a regression here is only visible
+	// as arithmetic on log timestamps.
+	log_game("District block '[instance.block_instance_id]' loaded in [(REALTIMEOFDAY - start_time) / 10]s \
+		(sky [(paint_time - start_time) / 10]s/[queued_sky] queued, atmos [(atmos_time - paint_time) / 10]s, \
+		template [(template_time - atmos_time) / 10]s, baseturfs [(baseturf_time - template_time) / 10]s, \
+		register [(REALTIMEOFDAY - baseturf_time) / 10]s).")
 	return TRUE
 
 /// Whether the district's z-stack is tall enough for this block's template. Without this check, parsed_map's
@@ -308,8 +443,15 @@ SUBSYSTEM_DEF(districts)
 /// is the one conversion nothing can avoid (the turfs really are /turf/open/space/basic), so it's done here, off
 /// the interactive path, rather than 2500 at a time inside whichever reservation happens to need them. Once a
 /// region is painted, _reserve_area()'s turf.empty() hits ChangeTurf()'s same-type fast path forever after.
+///
+/// Every district advances each tick rather than one district running to completion before the next one starts, and
+/// the chunk budget counts turfs actually *converted* - a probe that lands on an already-sky or currently-reserved
+/// turf costs a locate() and a flag read, not a ChangeTurf(), so spending the tick's whole budget on those just made
+/// the walk take hundreds of extra ticks to reach real work. DISTRICT_POOL_PAINT_CHUNK stays the knob for the
+/// per-tick conversion spend; the probe cap only bounds the scan itself.
 /// Returns TRUE if it did work this tick.
 /datum/controller/subsystem/districts/proc/run_pool_prepaint()
+	var/did_work = FALSE
 	for(var/district_id in districts)
 		var/datum/district/district = districts[district_id]
 		if(district.pool_paint_done || !district.z_value)
@@ -323,21 +465,22 @@ SUBSYSTEM_DEF(districts)
 		var/region_size = region_width * region_height
 
 		var/list/chunk = list()
-		var/scanned = 0
-		while(district.pool_paint_cursor < region_size && scanned < DISTRICT_POOL_PAINT_CHUNK)
+		var/probed = 0
+		while(district.pool_paint_cursor < region_size && length(chunk) < DISTRICT_POOL_PAINT_CHUNK && probed < DISTRICT_POOL_PAINT_PROBE_CAP)
 			var/cursor = district.pool_paint_cursor
 			district.pool_paint_cursor++
-			scanned++
+			probed++
 			var/turf/candidate = locate(
 				SHUTTLE_TRANSIT_BORDER + (cursor % region_width),
 				SHUTTLE_TRANSIT_BORDER + round(cursor / region_width),
 				district.z_value,
 			)
 			// Only ever touch turfs nothing has reserved - a reserved footprint may have a loaded block standing on it.
-			if(candidate && (candidate.turf_flags & UNUSED_RESERVATION_TURF))
+			if(candidate && (candidate.turf_flags & UNUSED_RESERVATION_TURF) && CONDO_TURF_NEEDS_CONVERT(candidate, definition.sky_turf_type))
 				chunk += candidate
 
 		if(length(chunk))
+			did_work = TRUE
 			// Synchronous on purpose: yielding mid-chunk would let a reservation claim these turfs underneath us.
 			condo_bulk_convert_turfs(chunk, definition.sky_turf_type, KILL_EXCITED, allow_yield = FALSE)
 			// The replacement turf took its type's default, but an unclaimed pool turf must stay atmos-isolated.
@@ -348,8 +491,7 @@ SUBSYSTEM_DEF(districts)
 		if(district.pool_paint_cursor >= region_size)
 			district.pool_paint_done = TRUE
 			log_game("District '[district_id]' finished pre-painting its reservation pool to sky.")
-		return TRUE
-	return FALSE
+	return did_work
 
 /// Background, one block per tick: builds this district up to preload_block_count pinned founding blocks. A
 /// "go home" arriving before this finishes just takes the ordinary on-demand path.
@@ -357,7 +499,7 @@ SUBSYSTEM_DEF(districts)
 	for(var/district_id in districts)
 		var/datum/district_definition/definition = district_definitions[district_id]
 		var/datum/district/district = districts[district_id]
-		if(!definition.preload_block_count || !district.z_value)
+		if(!district.z_value)
 			continue
 		// A block build is ~12s of background work - it must never compete with a player-triggered load, which is
 		// exactly what "go home" does. Yield the district back to them and resume once they've left.
@@ -368,13 +510,24 @@ SUBSYSTEM_DEF(districts)
 			var/datum/district_block_instance/instance = block_instances[block_instance_id]
 			if(instance?.is_pinned)
 				pinned++
-		if(pinned >= definition.preload_block_count)
+		var/needs_pinned = pinned < definition.preload_block_count
+		// Inventory seeding, which used to run synchronously inside Initialize() - a district with no
+		// preload_block_count at all still has to reach the vacancy floor so browsing never starts dry.
+		var/at_block_cap = length(block_instances) >= CONFIG_GET(number/max_concurrent_district_overflow_blocks)
+		var/needs_vacancy = !at_block_cap && district.vacant_count < CONFIG_GET(number/district_vacancy_floor)
+		if(!needs_pinned && !needs_vacancy)
 			continue
 		var/datum/district_block_instance/fresh = spawn_block_instance(district_id)
 		if(!fresh)
 			continue
-		fresh.is_pinned = TRUE
-		log_game("District '[district_id]' preloaded pinned block '[fresh.block_instance_id]' ([pinned + 1]/[definition.preload_block_count]).")
+		if(needs_pinned)
+			fresh.is_pinned = TRUE
+			log_game("District '[district_id]' preloaded pinned block '[fresh.block_instance_id]' ([pinned + 1]/[definition.preload_block_count]).")
+		else
+			log_game("District '[district_id]' seeded block '[fresh.block_instance_id]' to meet the vacancy floor.")
+			// Same as maybe_top_up_district(): a block spawned into an unloaded district is built once, then reverted.
+			if(!district.is_loaded)
+				unload_block_instance(fresh)
 		return TRUE
 	return FALSE
 
@@ -452,8 +605,9 @@ SUBSYSTEM_DEF(districts)
 	unload_district_blocks(district_id)
 
 /datum/controller/subsystem/districts/fire(resumed)
-	// Both are no-ops once each district's pool is uniform and its preload quota is met.
+	// All three are no-ops once each district's pool is uniform, its rings are painted and its preload quota is met.
 	run_pool_prepaint()
+	run_block_sky_paint()
 	run_block_preload()
 
 	var/list/loaded_districts = list()
@@ -482,17 +636,6 @@ SUBSYSTEM_DEF(districts)
 			cancel_pending_district_unload(district_id, "re-occupied")
 		else if(!district.pending_unload_timer_id && has_unpinned_loaded_blocks(district))
 			schedule_district_unload(district_id, "empty")
-
-/// Boot-time inventory seeding - spawns blocks until the vacancy floor is met, so a brand new district has enough
-/// vacant units to browse from round start. Runs after ledger reconciliation, so replayed-but-owned units don't
-/// read as vacant inventory. The spawn counter bounds the loop against a block template that registers zero units.
-/datum/controller/subsystem/districts/proc/seed_district(district_id)
-	var/datum/district/district = districts[district_id]
-	var/spawned = 0
-	while(district.vacant_count < CONFIG_GET(number/district_vacancy_floor) && spawned < CONFIG_GET(number/max_concurrent_district_overflow_blocks))
-		if(!spawn_block_instance(district_id))
-			return
-		spawned++
 
 /// Replays a district's previously-spawned block instances in recorded order, recreating identical
 /// block_instance_ids and unit numbering across a restart. Resolves each entry's recorded block_template by type
@@ -548,9 +691,9 @@ SUBSYSTEM_DEF(districts)
 			continue
 
 /// Walks a district's registry for previously-claimed units and restores slots_by_owner/each slot's ownership
-/// fields to match. Runs after replay_blocks() (every recorded slot must exist) and before seed_district() (which
-/// reads the vacancy this restores). A unit whose recorded block/slot no longer resolves is logged and skipped,
-/// not silently dropped or reissued.
+/// fields to match. Runs after replay_blocks() (every recorded slot must exist) and before run_block_preload() tops
+/// the district up (it reads the vacancy this restores). A unit whose recorded block/slot no longer resolves is
+/// logged and skipped, not silently dropped or reissued.
 /datum/controller/subsystem/districts/proc/reconcile_district_ledger(district_id)
 	var/datum/json_database/registry = district_registries[district_id]
 	if(!registry)
@@ -758,48 +901,80 @@ SUBSYSTEM_DEF(districts)
 /// Editing an *earlier* block's front-door count between restarts shifts every later block's displayed numbers -
 /// accepted tradeoff for zero persisted numbering state, since ownership itself keys off block_instance_id + slot_index.
 ///
-/// Also registers the block's footprint for live placement-cap enforcement, once ever.
-/datum/controller/subsystem/districts/proc/register_block_instance(datum/district_block_instance/instance, list/bounds)
-	var/list/scan_turfs = block(bounds[MAP_MINX], bounds[MAP_MINY], bounds[MAP_MINZ], bounds[MAP_MAXX], bounds[MAP_MAXY], bounds[MAP_MAXZ])
+///
+/// `scan_turfs` is the block's own region, built once by the caller. `created_atoms` is what the template load just
+/// instantiated - preferred over walking every turf's contents, since initTemplateBounds() already did exactly that
+/// walk upstream to build the list it hands SSatoms.
+/datum/controller/subsystem/districts/proc/register_block_instance(datum/district_block_instance/instance, list/bounds, list/scan_turfs, list/created_atoms)
+	if(!scan_turfs)
+		scan_turfs = block(bounds[MAP_MINX], bounds[MAP_MINY], bounds[MAP_MINZ], bounds[MAP_MAXX], bounds[MAP_MAXY], bounds[MAP_MAXZ])
 
 	// Extends the block's own area across the entire reservation (margin included) - a purchased interior can be
 	// wider/taller than the block's own pre-drawn room. Without this an overflowing edge lands on still-/area/space
 	// turf with no owner_ckey/owning_slot, crashing link_owned_apartment_turfs().
+	//
+	// Once only: nothing ever moves these turfs back out (unload_block_instance() leaves the shell standing and
+	// never touches areas), and re-walking the padded footprint - ~10k turfs for a four-storey block - on every
+	// reload was pure repeat work. A turf's loc *is* its area, so read that rather than paying get_area() per turf.
 	var/area/misc/condo/block_area = get_area(scan_turfs[1])
-	if(istype(block_area) && instance.reservation)
+	if(!instance.area_extended && istype(block_area) && instance.reservation)
 		for(var/turf/reserved_turf as anything in get_block_footprint_turfs(instance))
-			var/area/current_area = get_area(reserved_turf)
+			var/area/current_area = reserved_turf.loc
 			if(current_area != block_area)
 				reserved_turf.change_area(current_area, block_area)
+		instance.area_extended = TRUE
 
-	// One pass over the block's contents, collecting everything registration cares about - machinery has no
-	// self-registering global list the way landmarks do. Marker qdels are deferred past the loop so removing one
-	// can't shift a turf's contents list under the iteration and skip the door sharing its tile.
+	var/list/scan_turf_lookup = list() // bounds the flood-fill below to this block's own footprint
+	for(var/turf/current_turf as anything in scan_turfs)
+		scan_turf_lookup[current_turf] = TRUE
+
+	// Everything registration cares about, collected in one pass - machinery has no self-registering global list the
+	// way landmarks do, so it has to be gathered. Prefer what the template load handed back: SSatoms populates that
+	// with movables only (get_all_contents(), so nested items too), which is the same set walking every turf's
+	// contents would find, without repeating the walk initTemplateBounds() already did upstream. Falls back to that
+	// walk if the load returned nothing.
 	var/list/front_doors = list()
 	var/list/secondary_doors = list()
 	var/list/mailboxes = list()
 	var/list/rotation_dir_by_turf = list()
 	var/list/mirrored_turfs = list()
 	var/list/consumed_markers = list()
-	var/list/scan_turf_lookup = list() // bounds the flood-fill below to this block's own footprint
-	for(var/turf/current_turf as anything in scan_turfs)
-		scan_turf_lookup[current_turf] = TRUE
-		for(var/atom/movable/found as anything in current_turf)
-			if(istype(found, /obj/machinery/door/airlock/district_slot))
-				if(istype(found, /obj/machinery/door/airlock/district_slot/front_door))
-					front_doors += found
-				else
-					secondary_doors += found
-			else if(istype(found, /obj/structure/apartment_mailbox))
-				mailboxes += found
-			else if(istype(found, /obj/effect/landmark/district_unit_rotation))
-				rotation_dir_by_turf[current_turf] = found.dir
-				consumed_markers += found
-			else if(istype(found, /obj/effect/landmark/district_unit_mirror))
-				mirrored_turfs[current_turf] = TRUE
-				consumed_markers += found
+	var/list/transport_modules = list()
+	var/list/elevator_panels = list()
+	var/list/elevator_music_zones = list()
+
+	var/list/candidates = created_atoms
+	if(!length(candidates))
+		candidates = list()
+		for(var/turf/current_turf as anything in scan_turfs)
+			candidates += current_turf.contents
+
+	// Marker qdels are deferred past the loop so removing one can't shift a contents list under the iteration and
+	// skip the door sharing its tile.
+	for(var/atom/movable/found as anything in candidates)
+		if(istype(found, /obj/machinery/door/airlock/district_slot))
+			if(istype(found, /obj/machinery/door/airlock/district_slot/front_door))
+				front_doors += found
+			else
+				secondary_doors += found
+		else if(istype(found, /obj/structure/apartment_mailbox))
+			mailboxes += found
+		else if(istype(found, /obj/effect/landmark/district_unit_rotation))
+			rotation_dir_by_turf[get_turf(found)] = found.dir
+			consumed_markers += found
+		else if(istype(found, /obj/effect/landmark/district_unit_mirror))
+			mirrored_turfs[get_turf(found)] = TRUE
+			consumed_markers += found
+		else if(istype(found, /obj/structure/transport/linear))
+			transport_modules += found
+		else if(istype(found, /obj/machinery/elevator_control_panel))
+			elevator_panels += found
+		else if(istype(found, /obj/effect/abstract/elevator_music_zone))
+			elevator_music_zones += found
 	for(var/obj/effect/landmark/marker as anything in consumed_markers)
 		qdel(marker)
+
+	reid_block_transports(instance, transport_modules, elevator_panels, elevator_music_zones)
 
 	sortTim(front_doors, GLOBAL_PROC_REF(cmp_district_front_door_reading_order))
 	if(!length(front_doors))
@@ -875,14 +1050,62 @@ SUBSYSTEM_DEF(districts)
 			slot.mailbox.owner_ckey = slot.owner_ckey
 			slot.mailbox.owner_slot_index = slot.owner_slot_index
 
-	if(!instance.cap_signals_registered)
-		// Whole block, not per-slot - handle_condo_cap_arrival() resolves the specific area/slot itself.
-		SSapartments.register_condo_cap_signals(scan_turfs)
-		instance.cap_signals_registered = TRUE
+/// Gives this block instance's elevator a transport id of its own.
+///
+/// A district block is one template stamped N times, so any id the map hardcodes is shared by every copy - and a
+/// transport id is meant to identify exactly one lift. megabuilding preloads two blocks, both coming up claiming the
+/// map's "tram_upper_center_lift", so a panel's get_associated_lift() (which just takes the first elevator controller
+/// whose id matches) can bind to the *other* building's lift, and GLOB.elevator_music keeps only whichever zone
+/// registered last. Re-id here rather than in the map: no literal can be unique across instances of one template.
+///
+/// Runs after the load, by which point the controller already exists (a lift platform builds it in its own
+/// Initialize) and has consumed and qdel'd the id landmark, so this rewrites the controller directly and re-links
+/// every panel that was pointing at the shared id.
+/datum/controller/subsystem/districts/proc/reid_block_transports(datum/district_block_instance/instance, list/transport_modules, list/elevator_panels, list/elevator_music_zones)
+	var/list/controllers = list()
+	for(var/obj/structure/transport/linear/module as anything in transport_modules)
+		if(module.transport_controller_datum)
+			controllers |= module.transport_controller_datum
+	if(!length(controllers))
+		return
+
+	if(length(controllers) > 1)
+		log_game("District block '[instance.block_instance_id]' has [length(controllers)] transport controllers - only the first is re-id'd, the rest keep the template's shared id and will collide across blocks.")
+
+	var/datum/transport_controller/linear/controller = controllers[1]
+	var/old_id = controller.specific_transport_id
+	var/new_id = "[instance.block_instance_id]_lift"
+	if(old_id == new_id)
+		return
+	controller.specific_transport_id = new_id
+
+	for(var/obj/effect/abstract/elevator_music_zone/zone as anything in elevator_music_zones)
+		if(zone.linked_elevator_id != old_id)
+			continue
+		if(GLOB.elevator_music[old_id] == zone)
+			GLOB.elevator_music -= old_id
+		zone.linked_elevator_id = new_id
+		GLOB.elevator_music[new_id] = zone
+
+	for(var/obj/machinery/elevator_control_panel/panel as anything in elevator_panels)
+		if(panel.linked_elevator_id != old_id)
+			continue
+		panel.linked_elevator_id = new_id
+		// It already linked during the template's own init, to whichever controller matched the shared id first, so
+		// re-resolve against the id it should have had. Deliberately not link_with_lift(): that also re-runs
+		// elevator_music_zone.link_to_panel(), whose three RegisterSignal calls pass no override and so warn once
+		// each about overriding the registrations the first link already made. The panel/music signal wiring is
+		// keyed on the objects, not the id, so it survives the rename untouched - only the lift needs re-resolving.
+		var/datum/transport_controller/linear/relinked = panel.get_associated_lift()
+		if(!relinked)
+			log_game("District block '[instance.block_instance_id]' panel at [AREACOORD(panel)] found no lift for '[new_id]' after re-id.")
+			continue
+		panel.lift_weakref = WEAKREF(relinked)
+		panel.populate_destinations_list(relinked)
 
 /// The only way a block instance is created - reserves a footprint padded DISTRICT_BLOCK_MARGIN tiles on every
 /// side, then loads a template picked at random from the district's block_templates onto it. Called by both
-/// seed_district() (boot) and maybe_top_up_district() (ongoing growth).
+/// run_block_preload() (background seeding/preloading) and maybe_top_up_district() (ongoing growth).
 /datum/controller/subsystem/districts/proc/spawn_block_instance(district_id)
 	var/datum/district_definition/definition = district_definitions[district_id]
 	if(!definition || !length(definition.block_templates))

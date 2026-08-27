@@ -10,8 +10,34 @@
 		RegisterSignal(reserved_turf, COMSIG_ATOM_ABSTRACT_ENTERED, PROC_REF(on_condo_turf_entered))
 		RegisterSignal(reserved_turf, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, PROC_REF(on_condo_turf_initialized))
 
+/// Points the cap hooks at one district slot's own footprint, replacing whatever set they were on before.
+///
+/// These used to be registered across a whole block's ~5,772 turfs, once, at block registration time - roughly 11,544
+/// RegisterSignal calls to answer a question that only ever comes back true inside a loaded, *owned* unit, since
+/// handle_condo_cap_arrival() returns immediately unless the turf's area carries an owner_ckey. Scoping them to the
+/// unit is both far cheaper and the point in the lifecycle where the answer can actually change.
+///
+/// Both signals stay turf-level. COMSIG_AREA_ENTERED looks like it would cover the movement half for a single
+/// registration, but /area/Entered() only fires on an actual area change, so it would miss a drop from hands or a
+/// removal from a container inside the apartment - cases this cap deliberately counts.
+/datum/controller/subsystem/apartments/proc/register_slot_cap_signals(datum/district_slot/slot)
+	unregister_slot_cap_signals(slot)
+	if(!length(slot.footprint_turfs))
+		return
+	register_condo_cap_signals(slot.footprint_turfs)
+	// Snapshot rather than re-deriving on the way out: a slot's footprint changes when its template does (owned ->
+	// vacant shell), and unregistering the *new* footprint would leak hooks on turfs the old one covered.
+	slot.cap_signal_turfs = slot.footprint_turfs.Copy()
+
+/// Drops the cap hooks a slot currently holds. Safe to call when it holds none.
+/datum/controller/subsystem/apartments/proc/unregister_slot_cap_signals(datum/district_slot/slot)
+	if(!length(slot.cap_signal_turfs))
+		return
+	unregister_condo_cap_signals(slot.cap_signal_turfs)
+	slot.cap_signal_turfs = null
+
 /// Reverses register_condo_cap_signals() before a floating reservation is released, since its turfs get reused by
-/// later reservations. Never called for a district slot.
+/// later reservations. Also used by unregister_slot_cap_signals() above.
 /datum/controller/subsystem/apartments/proc/unregister_condo_cap_signals(list/turfs)
 	for(var/turf/reserved_turf as anything in turfs)
 		UnregisterSignal(reserved_turf, list(COMSIG_ATOM_ABSTRACT_ENTERED, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON))

@@ -226,7 +226,11 @@ GLOBAL_LIST_EMPTY(lighting_sheets)
 /// otherwise it's just two, x then y
 /datum/light_source/proc/get_sheet(multiz = FALSE)
 	var/range = max(1, light_range);
-	var/key = "[range]-[visual_offset]-[offset_x]-[offset_y]-[light_dir]-[light_angle]-[light_height]-[multiz]"
+	// APHELION EDIT CHANGE - CONDO_APARTMENTS - ORIGINAL: var/key = "[range]-[visual_offset]-[offset_x]-[offset_y]-[light_dir]-[light_angle]-[light_height]-[multiz]"
+	// generate_sheet_multiz() sizes its z dimension from max_plane_offset, but SETUP_CORNERS_CACHE reads that
+	// same value at *use* time. Without it in the key, a sheet cached before a z-stack was added mid-round gets
+	// indexed with the larger offset and APPLY_CORNER() runs off its end.
+	var/key = "[range]-[visual_offset]-[offset_x]-[offset_y]-[light_dir]-[light_angle]-[light_height]-[multiz]-[multiz ? SSmapping.max_plane_offset : 0]"
 	var/list/hand_back = GLOB.lighting_sheets[key]
 	if(!hand_back)
 		if(multiz)

@@ -836,6 +836,13 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 		if(initial(gas_type.moles_visible) != null)
 			GLOB.meta_gas_info[META_GAS_OVERLAY][gas_type] += generate_gas_overlays(gen_from, new_offset, gas_type)
 
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+	// Every area sized its lighting_effects to whatever max_plane_offset was when it first gained base lighting.
+	// Nothing regrew them, so a z-stack added later left every read of lighting_effects[offset + 1] out of bounds.
+	for(var/area/offset_area as anything in GLOB.areas)
+		offset_area.grow_base_lighting_effects(gen_from - 1, new_offset)
+	// APHELION EDIT ADDITION END
+
 /datum/controller/subsystem/mapping/proc/create_plane_offsets(gen_from, new_offset)
 	for(var/plane_offset in gen_from to new_offset)
 		for(var/atom/movable/screen/plane_master/master_type as anything in subtypesof(/atom/movable/screen/plane_master) - /atom/movable/screen/plane_master/rendering_plate)

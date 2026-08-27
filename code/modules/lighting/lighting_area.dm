@@ -59,21 +59,39 @@
 	lighting_effects = null
 	area_has_base_lighting = FALSE
 
+// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+/// One plane offset's worth of base lighting appearance. Split out of add_base_lighting() so
+/// grow_base_lighting_effects() below can build the same thing for offsets that only start existing later.
+/area/proc/build_base_lighting_effect(offset)
+	var/mutable_appearance/light
+	if(base_lighting_color == COLOR_STARLIGHT)
+		light = new(GLOB.starlight_overlays[offset + 1])
+	else
+		light = mutable_appearance('icons/effects/alphacolors.dmi', "white")
+		light.color = base_lighting_color
+	light.layer = LIGHTING_PRIMARY_LAYER
+	light.blend_mode = BLEND_ADD
+	light.appearance_flags = RESET_TRANSFORM | RESET_ALPHA | RESET_COLOR
+	light.alpha = base_lighting_alpha
+	SET_PLANE_W_SCALAR(light, LIGHTING_PLANE, offset)
+	return light
+
+/// lighting_effects is indexed by z_level_to_plane_offset[z] + 1, but it's only ever sized once - at the moment the
+/// area first gained base lighting. A z-stack created after that (SSdistricts builds a four-storey one at
+/// INITSTAGE_LAST) pushes max_plane_offset past that size, and every read of it - transfer_area_lighting(),
+/// ChangeTurf() - then indexes off the end. Called from SSmapping.generate_offset_lists().
+/area/proc/grow_base_lighting_effects(old_max, new_max)
+	if(!area_has_base_lighting || !length(lighting_effects))
+		return
+	for(var/offset in old_max + 1 to new_max)
+		lighting_effects += build_base_lighting_effect(offset)
+// APHELION EDIT ADDITION END
+
 /area/proc/add_base_lighting()
 	lighting_effects = list()
 	for(var/offset in 0 to SSmapping.max_plane_offset)
-		var/mutable_appearance/light
-		if(base_lighting_color == COLOR_STARLIGHT)
-			light = new(GLOB.starlight_overlays[offset + 1])
-		else
-			light = mutable_appearance('icons/effects/alphacolors.dmi', "white")
-			light.color = base_lighting_color
-		light.layer = LIGHTING_PRIMARY_LAYER
-		light.blend_mode = BLEND_ADD
-		light.appearance_flags = RESET_TRANSFORM | RESET_ALPHA | RESET_COLOR
-		light.alpha = base_lighting_alpha
-		SET_PLANE_W_SCALAR(light, LIGHTING_PLANE, offset)
-		lighting_effects += light
+		// APHELION EDIT CHANGE - CONDO_APARTMENTS - ORIGINAL: the appearance was built inline here
+		lighting_effects += build_base_lighting_effect(offset)
 
 	if(base_lighting_color == COLOR_STARLIGHT)
 		// Ok this is gonna be dumb

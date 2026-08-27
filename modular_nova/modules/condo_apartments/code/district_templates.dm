@@ -63,6 +63,9 @@
 /datum/map_template/district_block
 	// A block reloads onto the same physical turfs every time its district empties out and gets reloaded.
 	should_place_on_top = FALSE
+	// register_block_instance() needs every door, mailbox and placement marker the load just created. initTemplateBounds()
+	// already walks the whole footprint's contents to build that list, so take its answer instead of walking it again.
+	returns_created_atoms = TRUE
 
 /// The shared, system-only interior every district slot shows when nobody's saved content is loaded there - a
 /// trivial bare room, never player-purchasable.
@@ -162,7 +165,10 @@
 	mappath = "modular_nova/modules/condo_apartments/_maps/megabuilding_block.dmm"
 	keep_cached_map = TRUE
 
-/// 21x11 - wider than DISTRICT_INTERIOR_MAX_WIDTH, which is what interior_max_size_by_room_type is for.
+/// WIP - this and its vacant counterpart below are still block-shell placeholders (they hold front_door
+/// airlocks, district_hallway_floor and district_sky turfs), not finished unit interiors, and are the same
+/// 37x39-ish footprint as a lower-district block. Wider than DISTRICT_INTERIOR_MAX_WIDTH either way, which is
+/// what interior_max_size_by_room_type is for.
 /datum/map_template/condo/district_interior/penthouse
 	name = "Penthouse"
 	mappath = "modular_nova/modules/condo_apartments/_maps/megabuilding_penthouse.dmm"
@@ -181,16 +187,25 @@
 	floor_count = 4
 	preload_block_count = 2
 	sky_turf_type = /turf/open/district_sky/upper
-	parallax_layer_type = /atom/movable/screen/parallax_layer/district_sky/upper
+	// Deliberately the lower district's backdrop rather than a matching /upper one - the megabuilding's own maps were
+	// authored against that look. Its sky_turf_type stays /upper, so the block map's hardcoded district_sky/lower
+	// turfs still disagree with it; that's a mapping fix, not a code one.
+	parallax_layer_type = /atom/movable/screen/parallax_layer/district_sky/lower
 	interior_template_keys_by_room_type = list(
 		"normal" = "1BR Apartment",
+		// The block places front_door/corner doors on 16 of its units - without an entry here they register but
+		// can never be purchased, and log a line each on every registration.
+		"corner" = "2BR Apartment",
 		"penthouse" = "Penthouse",
 	)
 	vacant_template_keys_by_room_type = list(
 		"normal" = "Lower Vacant Unit (Normal)",
+		"corner" = "Lower Vacant Unit (Corner)",
 		"penthouse" = "Vacant Penthouse",
 	)
-	interior_max_size_by_room_type = list("penthouse" = list(21, 11))
+	// Matches the lower-district block footprint the WIP penthouse maps were authored on. Tighten this once
+	// they are remapped as real unit interiors.
+	interior_max_size_by_room_type = list("penthouse" = list(37, 39))
 
 /datum/district_definition/megabuilding/New()
 	. = ..()

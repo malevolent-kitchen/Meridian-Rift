@@ -51,9 +51,18 @@
 	var/list/footprint_turfs
 	/// slot_index (local to this block instance) -> /datum/district_slot
 	var/list/slots = list()
-	/// Whether register_condo_cap_signals() has already been called for this block instance's footprint - gates
-	/// that call to the very first registration only, since turf signal registrations survive a reload.
-	var/cap_signals_registered = FALSE
+	/// The footprint minus the region the block template stamps over anyway - what paint_block_sky() actually has to
+	/// convert. Cached for the same reason footprint_turfs is: a block's geometry is fixed for the round.
+	var/list/sky_paint_turfs
+	/// How far run_block_sky_paint() has walked sky_paint_turfs for this block. Reset whenever the block is queued.
+	var/sky_paint_cursor = 0
+	/// Whether this block has initialized the turfs it reaches on the floors above the ground. One-shot: turfs stay
+	/// initialized, and a block's footprint never moves.
+	var/upper_floors_initialized = FALSE
+	/// Whether register_block_instance() has already spread this block's own area across its whole padded
+	/// reservation. One-shot: nothing ever moves those turfs back out (unload_block_instance() leaves the shell
+	/// standing and never touches areas), so re-walking the footprint on every reload only repeats work already done.
+	var/area_extended = FALSE
 	/// Whether this block's template is currently stamped onto its reservation. Gates load/unload so a partially
 	/// loaded district (pinned blocks up, the rest down) can't re-stamp a block that's already standing.
 	var/is_loaded = FALSE
@@ -87,6 +96,10 @@
 	/// refresh_slot_footprint_turfs() instead of resolve_apartment_bounds() reallocating it via block() on every
 	/// call, since that proc sits in the hot path of every item arrival while the apartment is occupied.
 	var/list/footprint_turfs
+	/// The exact turf list the container-cap hooks are currently registered on, or null while this slot holds none.
+	/// Snapshotted rather than re-derived, since a slot's footprint changes when its template does (owned unit ->
+	/// vacant shell) and unregistering the new footprint would leak hooks on turfs the old one covered.
+	var/list/cap_signal_turfs
 	var/owner_ckey
 	var/owner_slot_index
 	/// Denormalized, kept in sync with this slot's entry in its district's own registry file, so the Real Estate

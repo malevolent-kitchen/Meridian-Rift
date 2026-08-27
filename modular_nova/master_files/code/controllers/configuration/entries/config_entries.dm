@@ -171,7 +171,8 @@
 
 /// CONDO_APARTMENTS - boot-time sanity ceiling (width * height) for any condo template flagged purchasable = TRUE.
 /datum/config_entry/number/max_purchasable_apartment_tiles
-	default = 625
+	// Sized to fit the largest shipped purchasable condo, 'Condo - Snowy Cabin' at 30x24 = 720 tiles.
+	default = 750
 	min_val = 1
 
 /// CONDO_APARTMENTS - how many queued post-spawn apartment relocations get processed per fire() (~5s), so a roundstart join burst never spikes cost onto character creation.

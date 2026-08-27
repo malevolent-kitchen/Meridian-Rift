@@ -470,12 +470,15 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 	if(tgs_prime)
 		world.TgsInitializationComplete()
 
-	if(sleep_offline_after_initializations)
+	// APHELION EDIT CHANGE - ORIGINAL: world.sleep_offline was set TRUE unconditionally here, then set back to FALSE
+	// after the sleep() below when resume_after_initializations was configured.
+	// That ordering cannot work with nobody connected: sleep_offline = TRUE halts the world at the very next sleep(),
+	// so the line that would clear it never runs. RESUME_AFTER_INITIALIZATIONS - documented as "prevent the world
+	// from sleeping while no players are connected after initializations" - therefore only took effect when a client
+	// already happened to be connected, which is exactly the case it is not needed in. Decide before yielding.
+	if(sleep_offline_after_initializations && !CONFIG_GET(flag/resume_after_initializations))
 		world.sleep_offline = TRUE
 	sleep(1 TICKS)
-
-	if(sleep_offline_after_initializations && CONFIG_GET(flag/resume_after_initializations))
-		world.sleep_offline = FALSE
 
 /**
  * Initialize a given subsystem and handle the results.

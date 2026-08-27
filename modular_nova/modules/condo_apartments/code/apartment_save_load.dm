@@ -3,13 +3,22 @@
 /// an already-qdel'd) area instance from wherever it was placed last. A no-op for a template without keep_cached_map.
 /// skip_same_type leaves a turf untouched when the template already matches it - only safe where the caller has
 /// already cleared the footprint's contents, since it also preserves that turf's runtime state.
-/proc/load_condo_template(datum/map_template/template, turf/T, centered = FALSE, skip_same_type = FALSE)
+/// Pass created_atoms to have a returns_created_atoms template hand back everything this load instantiated - saves
+/// the caller re-walking the whole footprint's contents to find what the map loader already enumerated.
+/proc/load_condo_template(datum/map_template/template, turf/T, centered = FALSE, skip_same_type = FALSE, list/created_atoms)
 	if(template.cached_map)
 		template.cached_map.loaded_areas = list()
 	// Every condo-system load rewrites turfs that may already carry wallmounted fixtures in place.
 	template.extra_changeturf_flags = CHANGETURF_INHERIT_MOUNTS
 	template.skip_same_type_turfs = skip_same_type
-	return template.load(T, centered = centered)
+	// SSatoms appends into this list rather than replacing it, and a keep_cached_map template outlives its loads, so
+	// it has to start empty or every load inherits the last one's atoms.
+	if(template.returns_created_atoms)
+		template.created_atoms = list()
+	. = template.load(T, centered = centered)
+	if(created_atoms && template.returns_created_atoms)
+		created_atoms += template.created_atoms
+		template.created_atoms = list()
 
 /// Thin wrapper around get_save_vars(), minus integrity/damage-state fields - placed decor and constructed turfs
 /// should always reload pristine, never mid-damaged.
@@ -377,12 +386,20 @@
 		current_turf.UnregisterSignal(current_turf, CONDO_TURF_SELF_REGISTERED_SIGNALS)
 
 /proc/condo_atmos_prepass(list/turf/turfs)
-	var/list/to_rebuild = SSair.adjacent_rebuild
 	// Deliberately no CHECK_TICK - rotate_loaded_interior() relies on staying synchronous between evacuating the
 	// footprint and finishing the transform, and this loop is cheap list bookkeeping even at block scale.
 	for(var/turf/pending_turf as anything in turfs)
-		SSair.remove_from_active(pending_turf)
-		to_rebuild -= pending_turf
+		// remove_from_active() opens with active_turfs -= T, a linear scan of a list that peaks in the thousands
+		// during a district boot, and the overwhelming majority of a block's footprint is neither excited nor
+		// grouped - nor even open. Same guard /turf/open/ChangeTurf() already applies before calling this.
+		if(isopenturf(pending_turf))
+			var/turf/open/open_turf = pending_turf
+			if(open_turf.excited || open_turf.excited_group)
+				SSair.remove_from_active(open_turf)
+		// Deliberately NOT removing from SSair.adjacent_rebuild. That's another linear scan, and it's redundant:
+		// CALCULATE_ADJACENT_TURFS() is a plain assoc write, so every caller reaching here - condo_bulk_convert_turfs()
+		// directly, a template load via AfterChange() - overwrites the entry moments later anyway. An entry that does
+		// survive costs one extra immediate_calculate_adjacent_turfs(), which recomputes from current state.
 		for(var/turf/neighbor_turf as anything in pending_turf.atmos_adjacent_turfs)
 			neighbor_turf.atmos_adjacent_turfs?.Remove(pending_turf)
 		pending_turf.atmos_adjacent_turfs?.Cut()
@@ -416,6 +433,10 @@
 		else
 			bounds_by_z[z_key] = list(current_turf.x, current_turf.y, current_turf.x, current_turf.y)
 		var/turf/converted = current_turf.ChangeTurf(path, path, CHANGETURF_IGNORE_AIR | CHANGETURF_DEFER_CHANGE | CHANGETURF_DEFER_SMOOTH)
+		// ChangeTurf() hands back null when it bails, and a null key in SSair.adjacent_rebuild takes
+		// process_adjacent_rebuild() down with it.
+		if(!converted)
+			continue
 		// CHANGETURF_DEFER_CHANGE skipped AfterChange(), so queue the adjacency rebuild it would have done.
 		CALCULATE_ADJACENT_TURFS(converted, adjacency_state)
 		if(allow_yield)
@@ -457,6 +478,39 @@
 			if(existing_stack[length(existing_stack)] == own_baseturf)
 				continue
 		current_turf.assemble_baseturfs(own_baseturf)
+
+/// Gives a lighting object to any turf in `turfs` that should have one and doesn't, and reports what it found.
+///
+/// A turf with no lighting object reports get_lumcount() == 1 - fully lit - so a room missing them renders flat and
+/// bright and its own wall fixtures look like they do nothing at all. Both ChangeTurf() and initTemplateBounds()'s
+/// setup_static_lighting_if_needed() are supposed to cover this already, so anything repaired here is a real bug
+/// rather than routine upkeep; the log line is the diagnosis. Deliberately not lighting_build_overlay(), which qdels
+/// and rebuilds unconditionally - this only touches turfs that have nothing.
+/proc/condo_repair_missing_lighting(list/turf/turfs, description)
+	if(!SSlighting.initialized)
+		return 0
+	var/repaired = 0
+	var/already_lit = 0
+	var/space_lit_turfs = 0
+	var/unlit_area_turfs = 0
+	for(var/turf/current_turf as anything in turfs)
+		if(current_turf.space_lit)
+			space_lit_turfs++
+			continue
+		if(current_turf.lighting_object)
+			already_lit++
+			continue
+		var/area/current_area = current_turf.loc
+		if(!current_area?.static_lighting)
+			unlit_area_turfs++
+			continue
+		new /atom/movable/lighting_object(null, current_turf)
+		repaired++
+	// Logged every time, not just on a repair: a zero here rules the lighting *objects* out and points at light
+	// sources or plane offsets instead, which is worth as much as a non-zero.
+	var/turf/sample = length(turfs) ? turfs[1] : null
+	log_game("Condo lighting: [description] - built [repaired], had [already_lit], space-lit [space_lit_turfs], non-static area [unlit_area_turfs]; plane offset [sample ? GET_Z_PLANE_OFFSET(sample.z) : "?"]/[SSmapping.max_plane_offset].")
+	return repaired
 
 /// Rotates the freshly-template-loaded baseline furniture/turfs to match slot.entrance_dir - called immediately
 /// after our_template.load() returns, strictly before any saved content is restored on top, so saved offsets are
@@ -646,10 +700,13 @@
 
 	// Last, so it covers whatever rotation and the restore passes left behind.
 	condo_rederive_baseturfs(slot.footprint_turfs)
+	condo_repair_missing_lighting(slot.footprint_turfs, "unit [slot.block_instance.district_id] #[slot.unit_number]")
 
 	var/turf/landing_turf = get_apartment_landing_turf(slot)
-	// No mailbox spawn or register_condo_cap_signals() call here, unlike the floating-reservation path above - a
-	// district slot's mailbox and cap signals are permanent block architecture, wired once at registration time.
+	// No mailbox spawn here, unlike the floating-reservation path above - a district slot's mailbox is permanent
+	// block architecture, wired once at registration time. The cap hooks are not: they only do anything inside a
+	// loaded, owned unit, so they follow ownership rather than the block.
+	register_slot_cap_signals(slot)
 
 	slot.is_loaded = TRUE
 	slot.is_loading = FALSE
@@ -662,6 +719,10 @@
 	if(!slot.is_loaded)
 		return
 	log_game("District unit ([slot.block_instance.district_id] Unit [slot.unit_number]) unloading to vacant shell - was showing '[slot.loaded_template?.name]'.")
+
+	// Before anything touches the footprint - the vacant shell that replaces this one gets its own footprint, and
+	// leaving the hooks behind would keep enforcing a cap on a unit nobody owns.
+	unregister_slot_cap_signals(slot)
 
 	// Evacuate before clearing objects, not after - force-moving a living mob (possibly the owner, since selling
 	// isn't gated on occupancy) fires their own Exited() -> burn_the_sheets() -> save chain reentrantly; clearing
@@ -708,6 +769,10 @@
 /datum/controller/subsystem/apartments/proc/save_and_clear_slot_for_district_unload(datum/district_slot/slot)
 	if(slot.is_loaded && slot.owner_ckey)
 		snapshot_and_save_apartment(slot.owner_ckey, slot.owner_slot_index, slot)
+	// This path bypasses unload_slot_apartment() entirely, so the cap hooks have to come off here or they outlive the
+	// unit - turfs keep their signal registrations across ChangeTurf, so they'd still be armed under whatever the next
+	// load puts there.
+	unregister_slot_cap_signals(slot)
 	// Not qdel()'d - the mailbox is part of the block's own turfs, about to be wiped wholesale by the caller.
 	slot.mailbox = null
 	active_owned_apartments -= owner_key(slot.owner_ckey, slot.owner_slot_index)
