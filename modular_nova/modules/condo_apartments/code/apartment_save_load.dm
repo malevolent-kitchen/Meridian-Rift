@@ -36,7 +36,15 @@
 /// The non-default-valued subset of target's condo_get_save_vars(), keyed by var name.
 /proc/build_condo_vars_diff(atom/target)
 	var/list/vars_out = list()
-	for(var/var_name in condo_get_save_vars(target))
+	// Same side effect apply_condo_atom_vars() guards against: /turf/open/get_save_vars() rewrites the live
+	// initial_gas_mix to whatever air is present (map_export.dm). Here the call only builds the var allowlist,
+	// so the write is preserved rather than left to bake the room's current air into the turf and into the save.
+	var/is_open_turf = isopenturf(target)
+	var/preserved_initial_gas_mix = is_open_turf ? target.vars["initial_gas_mix"] : null
+	var/list/save_vars = condo_get_save_vars(target)
+	if(is_open_turf)
+		target.vars["initial_gas_mix"] = preserved_initial_gas_mix
+	for(var/var_name in save_vars)
 		var/current_value = target.vars[var_name]
 		// initial() is unreliable for list-typed vars in DM - skip them; not meaningfully player-customizable anyway.
 		if(islist(current_value))
@@ -78,7 +86,7 @@
 /// Whether `thing` is a district block's own permanent architecture (a unit door or mailbox) - it shares tiles
 /// with interior footprints by design but is never interior content: never saved, never rotated, never cleared.
 /proc/is_district_block_architecture(obj/thing)
-	return istype(thing, /obj/machinery/door/airlock/district_slot) || istype(thing, /obj/structure/apartment_mailbox)
+	return istype(thing, /obj/machinery/door/airlock/district_slot) 		|| istype(thing, /obj/structure/apartment_mailbox) 		|| istype(thing, /obj/structure/fans/tiny/invisible)
 
 /// Whether `thing` is safe to persist inside an apartment save - excludes command-unique items, contraband,
 /// holograms, and block-owned permanent architecture.
@@ -86,6 +94,10 @@
 	if(thing.flags_1 & HOLOGRAM_1)
 		return FALSE
 	if(is_district_block_architecture(thing))
+		return FALSE
+	// Template-placed, so it can neither be lost nor duplicated by a reload - but unlike block architecture it
+	// is interior content, and still rotates with the unit.
+	if(istype(thing, /obj/structure/apartment_panel))
 		return FALSE
 	if(is_type_in_list(thing, SScondos.item_blacklist))
 		return FALSE
@@ -218,6 +230,13 @@
 
 	record["objects"] = saved_objects
 	record["turfs"] = saved_turfs
+
+	var/area/misc/condo/unit_area = get_area(bottom_left)
+	var/list/environment_data = istype(unit_area) ? unit_area.environment?.serialize() : null
+	if(environment_data)
+		record[APARTMENT_RECORD_ENVIRONMENT] = environment_data
+	else
+		record -= APARTMENT_RECORD_ENVIRONMENT
 	record["contents_version"] = (record["contents_version"] || 0) + 1
 	record["last_saved_at"] = time2text(world.realtime, "YYYY-MM-DD hh:mm:ss")
 	record["last_saved_round_id"] = GLOB.round_id
@@ -325,6 +344,7 @@
 		reservation.mailbox.owner_slot_index = record["owner_slot_index"]
 
 	register_condo_cap_signals(reservation.reserved_turfs)
+	apply_apartment_environment(reservation, record)
 
 	active_owned_apartments[key] = reservation
 	reservations_loading -= key
@@ -512,6 +532,23 @@
 	log_game("Condo lighting: [description] - built [repaired], had [already_lit], space-lit [space_lit_turfs], non-static area [unlit_area_turfs]; plane offset [sample ? GET_Z_PLANE_OFFSET(sample.z) : "?"]/[SSmapping.max_plane_offset].")
 	return repaired
 
+/// Hands a freshly loaded apartment its saved lighting/breaker/climate state and puts the unit into it.
+/// Everything downstream short-circuits at its own default, so an owner who has never touched their panel
+/// pays for one get_area() and a datum allocation.
+/datum/controller/subsystem/apartments/proc/apply_apartment_environment(container, list/record)
+	var/turf/bottom_left = get_apartment_bottom_left(container)
+	if(!bottom_left)
+		return
+	var/area/misc/condo/unit_area = get_area(bottom_left)
+	if(!istype(unit_area))
+		return
+	if(!unit_area.environment)
+		unit_area.environment = new /datum/apartment_environment(container, unit_area)
+	var/datum/apartment_environment/environment = unit_area.environment
+	environment.container = container
+	environment.deserialize(record[APARTMENT_RECORD_ENVIRONMENT])
+	environment.apply_all()
+
 /// Rotates the freshly-template-loaded baseline furniture/turfs to match slot.entrance_dir - called immediately
 /// after our_template.load() returns, strictly before any saved content is restored on top, so saved offsets are
 /// always expressed in the post-rotation coordinate space and never get rotated twice.
@@ -583,9 +620,9 @@
 		var/list/rotated_offset = rotate_local_offset(entry[2], entry[3], width, height, rotation, mirrored)
 		var/turf/destination_turf = locate(bottom_left.x + rotated_offset[1], bottom_left.y + rotated_offset[2], bottom_left.z)
 		// atom_mounted deconstructs its parent on any move/dir change unless TRAIT_LIGHTING_DEBUGGED is set -
-		// otherwise indistinguishable from a player yanking a fixture off the wall. Also covers setDir() below: a
-		// handful of types (e.g. large paintings) recompute their own appearance on a real dir change, which would
-		// double-apply on top of this proc's own pixel rotation.
+		// otherwise indistinguishable from a player yanking a fixture off the wall. Suppresses only that: types
+		// that recompute their own dir-dependent offsets (large paintings) must still do so, and their setDir()
+		// runs after the pixel write below and overwrites it.
 		ADD_TRAIT(placed, TRAIT_LIGHTING_DEBUGGED, CONDO_ROTATION_TRAIT_SOURCE)
 		placed.forceMove(destination_turf)
 		// A wallmounted object's pixel_x/pixel_y pushes its sprite flush against the wall it's mounted on -
@@ -701,6 +738,7 @@
 	// Last, so it covers whatever rotation and the restore passes left behind.
 	condo_rederive_baseturfs(slot.footprint_turfs)
 	condo_repair_missing_lighting(slot.footprint_turfs, "unit [slot.block_instance.district_id] #[slot.unit_number]")
+	apply_apartment_environment(slot, record)
 
 	var/turf/landing_turf = get_apartment_landing_turf(slot)
 	// No mailbox spawn here, unlike the floating-reservation path above - a district slot's mailbox is permanent
@@ -894,6 +932,9 @@
 		if(entry["dir"])
 			placed.setDir(entry["dir"])
 		apply_condo_atom_vars(placed, entry["vars"])
+		// Same thing SSminor_mapping does after spawning satchels: COMSIG_OBJ_HIDE only fires from levelupdate(), so
+		// anything placed onto an already-restored floor has to be told its tile state or it renders on top of it.
+		SEND_SIGNAL(placed, COMSIG_OBJ_HIDE, spawn_turf.underfloor_accessibility)
 		if(entry["contents"])
 			restore_condo_container_contents(placed, entry["contents"])
 

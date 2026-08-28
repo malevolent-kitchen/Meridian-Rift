@@ -35,6 +35,12 @@
 
 	reagents = parent_movable.reagents
 
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS - TODO - fix on TG
+	// COMSIG_OBJ_HIDE only ever fires from /turf/levelupdate(), so anything created after its tile was built has to check
+	var/turf/parent_turf = get_turf(parent_movable)
+	if(parent_turf && parent_movable.anchored)
+		tile_covered = !parent_turf.underfloor_accessibility
+	// APHELION EDIT ADDITION END
 	on_parent_dir_change(parent_movable, NONE, parent_movable.dir)
 	if(parent_movable.anchored)
 		if(PERFORM_ALL_TESTS(maptest_log_mapping))

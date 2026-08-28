@@ -37,6 +37,12 @@
 		return .
 	return accessor?.ckey == resolved_slot.owner_ckey
 
+/// A unit door runs on the block's own supply from outside, so the unit's circuit breaker - which works by
+/// cutting its area's power channels - never reaches it.
+/obj/machinery/door/airlock/district_slot/power_change()
+	SHOULD_CALL_PARENT(FALSE)
+	return
+
 /// Owner-only quick toggle, alt-click. The lock lives on the slot, not this door - every door of the unit
 /// (front and balcony alike) locks and unlocks together, and the state survives the doors themselves being
 /// destroyed and recreated by a district unload/reload.

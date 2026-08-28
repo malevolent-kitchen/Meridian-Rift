@@ -900,13 +900,12 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 
 // APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
 /// finalize_size()/set_painting_offsets() are dir-dependent but never revisited on a plain dir write, so a bare
-/// setDir() call needs to redo them here. Skipped while TRAIT_LIGHTING_DEBUGGED is set - a district apartment
-/// rotation (rotate_loaded_interior()) already computes the correct pixel offsets itself and would double-apply
-/// this override's own recompute otherwise.
+/// setDir() call needs to redo them here. This has to run even under a condo rotation: pixel offsets, bounds and
+/// transform are all a non-linear function of dir here, so the generic pixel rotation cannot produce them.
 /obj/structure/sign/painting/large/setDir(newdir)
 	var/old_dir = dir
 	. = ..()
-	if(dir == old_dir || HAS_TRAIT(src, TRAIT_LIGHTING_DEBUGGED))
+	if(dir == old_dir)
 		return
 	if(current_canvas)
 		undo_painting_offsets(old_dir)

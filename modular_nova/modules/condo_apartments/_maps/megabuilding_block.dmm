@@ -16,6 +16,7 @@
 /obj/effect/landmark/district_unit_rotation{
 	dir = 8
 	},
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "jA" = (
@@ -66,6 +67,7 @@
 /area/misc/condo)
 "Aa" = (
 /obj/machinery/door/airlock/district_slot/front_door,
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "Ab" = (
@@ -74,6 +76,7 @@
 	dir = 1
 	},
 /obj/machinery/door/airlock/district_slot/front_door/corner,
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "Ad" = (
@@ -88,6 +91,7 @@
 	dir = 1
 	},
 /obj/machinery/door/airlock/district_slot/front_door/corner,
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "Ag" = (
@@ -105,6 +109,7 @@
 /obj/machinery/door/airlock/district_slot{
 	dir = 1
 	},
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "Aj" = (
@@ -114,12 +119,14 @@
 /obj/effect/landmark/district_unit_rotation{
 	dir = 4
 	},
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "Ak" = (
 /obj/machinery/door/airlock/district_slot{
 	dir = 8
 	},
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "Am" = (
@@ -233,12 +240,14 @@
 /obj/effect/landmark/district_unit_rotation{
 	dir = 1
 	},
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "AS" = (
 /obj/machinery/door/airlock/district_slot{
 	dir = 2
 	},
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "AV" = (
@@ -270,6 +279,7 @@
 /obj/effect/landmark/district_unit_rotation{
 	dir = 8
 	},
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large{
 	dir = 8
 	},
@@ -278,6 +288,7 @@
 /obj/machinery/door/airlock/district_slot{
 	dir = 4
 	},
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "CJ" = (
@@ -293,6 +304,7 @@
 "Gj" = (
 /obj/effect/landmark/district_unit_mirror,
 /obj/machinery/door/airlock/district_slot/front_door/corner,
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "GZ" = (
@@ -304,6 +316,7 @@
 /area/misc/condo)
 "Oa" = (
 /obj/machinery/door/airlock/district_slot/front_door/corner,
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron/large,
 /area/misc/condo)
 "Yb" = (

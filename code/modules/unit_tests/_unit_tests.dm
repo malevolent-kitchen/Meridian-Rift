@@ -375,6 +375,9 @@
 #include "washing.dm"
 #include "weird_food.dm"
 #include "wizard_loadout.dm"
+// APHELION EDIT ADDITION START - CONDO_APARTMENTS
+#include "~aphelion\plumbing_connector_hiding.dm"
+// APHELION EDIT ADDITION END
 // NOVA EDIT START
 #include "~nova\accessory_layers.dm"
 #include "~nova\augment_items.dm"

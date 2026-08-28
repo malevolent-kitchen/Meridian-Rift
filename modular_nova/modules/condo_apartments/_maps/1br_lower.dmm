@@ -85,6 +85,7 @@
 	pixel_x = -8
 	},
 /obj/item/kirbyplants/synthetic/plant28,
+/obj/structure/apartment_panel/directional/west,
 /turf/open/floor/plating,
 /area/misc/condo)
 "z" = (

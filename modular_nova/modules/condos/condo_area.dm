@@ -19,6 +19,13 @@
 	/// Set instead of `reservation` for an apartment living in a district block slot - null otherwise.
 	/// reset_owned_apartment() branches on this to decide whether leaving means save-and-release or save-only.
 	var/datum/district_slot/owning_slot
+	/// This unit's lighting/breaker/climate state, driven by the wall panels inside it. Lives here because an
+	/// interior template load stamps a fresh area instance over exactly one unit's footprint.
+	var/datum/apartment_environment/environment
+
+/area/misc/condo/Destroy()
+	QDEL_NULL(environment)
+	return ..()
 
 /area/misc/condo/Exited(atom/movable/gone, direction)
 	. = ..()

@@ -1,0 +1,418 @@
+// THIS IS AN APHELION UI FILE
+:root {
+  --apartment-panel-plate: hsl(210, 6%, 27%);
+  --apartment-panel-plate-dark: hsl(210, 8%, 17%);
+  --apartment-panel-plate-light: hsl(210, 5%, 38%);
+  --apartment-panel-engrave: hsl(210, 8%, 66%);
+  --apartment-panel-lcd-bg: hsl(150, 40%, 4%);
+  --apartment-panel-lcd-text: hsl(132, 72%, 62%);
+  --apartment-panel-lcd-dim: hsl(132, 30%, 40%);
+  --apartment-panel-alarm: hsl(4, 82%, 58%);
+}
+
+.ApartmentPanel__faceplate {
+  position: relative;
+  height: 100%;
+  padding: 0.75rem;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      rgba(0, 0, 0, 0.03) 2px,
+      rgba(0, 0, 0, 0.03) 3px
+    ),
+    linear-gradient(
+      160deg,
+      var(--apartment-panel-plate-light),
+      var(--apartment-panel-plate) 45%,
+      var(--apartment-panel-plate-dark)
+    );
+  border: 2px outset var(--apartment-panel-plate-light);
+}
+
+.ApartmentPanel__screw {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--apartment-panel-plate-light),
+    var(--apartment-panel-plate-dark)
+  );
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 1px;
+    width: 7px;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  &--tl {
+    top: 4px;
+    left: 4px;
+  }
+  &--tr {
+    top: 4px;
+    right: 4px;
+  }
+  &--bl {
+    bottom: 4px;
+    left: 4px;
+  }
+  &--br {
+    bottom: 4px;
+    right: 4px;
+  }
+}
+
+.ApartmentPanel__module {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0.4rem 0.4rem;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06),
+    rgba(0, 0, 0, 0.12)
+  );
+  border: 1px outset var(--apartment-panel-plate-light);
+
+  &--fill {
+    height: 100%;
+  }
+}
+
+.ApartmentPanel__moduleHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.ApartmentPanel__engraved {
+  color: var(--apartment-panel-engrave);
+  font-size: 0.75rem;
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.ApartmentPanel__lcd {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.35rem;
+  background: var(--apartment-panel-lcd-bg);
+  border: 3px inset var(--apartment-panel-plate-dark);
+  color: var(--apartment-panel-lcd-text);
+  font-family: var(--font-family-mono);
+  font-size: 0.85rem;
+  // The scanline wash that sells it as a screen rather than a list.
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.28) 0px,
+    rgba(0, 0, 0, 0.28) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.ApartmentPanel__scroll {
+  min-height: 3rem;
+  // Capped rather than filling the module - a unit with a dozen fixtures shouldn't
+  // stretch the whole panel; past this it scrolls.
+  max-height: 10rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.ApartmentPanel__empty,
+.ApartmentPanel__coords,
+.ApartmentPanel__detailLabel {
+  color: var(--apartment-panel-lcd-dim);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.ApartmentPanel__coords {
+  margin-left: 0.4rem;
+}
+
+.ApartmentPanel__row {
+  padding: 0.15rem 0.2rem;
+  border-bottom: 1px solid rgba(60, 240, 70, 0.12);
+
+  &--ticked {
+    background: rgba(60, 240, 70, 0.08);
+  }
+}
+
+.ApartmentPanel__rowDetail {
+  padding: 0.25rem 0.2rem 0.35rem 1.6rem;
+}
+
+.ApartmentPanel__bulk {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(60, 240, 70, 0.25);
+}
+
+// Flat, screen-native controls - the standard Button chrome reads as a web page
+// sitting on top of the LCD rather than part of it.
+.ApartmentPanel__chip,
+.ApartmentPanel__disclosure,
+.ApartmentPanel__tick {
+  background-color: transparent !important;
+  color: var(--apartment-panel-lcd-text) !important;
+  font-family: var(--font-family-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+}
+
+.ApartmentPanel__chip,
+.ApartmentPanel__tick {
+  border: 1px solid rgba(60, 240, 70, 0.45) !important;
+  padding: 0 0.3rem !important;
+
+  &:hover {
+    background-color: rgba(60, 240, 70, 0.18) !important;
+  }
+
+  &.Button--selected {
+    background-color: rgba(60, 240, 70, 0.35) !important;
+    color: hsl(132, 100%, 88%) !important;
+  }
+}
+
+.ApartmentPanel__disclosure {
+  padding: 0 !important;
+  text-align: left;
+}
+
+.ApartmentPanel__swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.7);
+  vertical-align: middle;
+
+  &--button {
+    margin-right: 2px;
+    padding: 0 !important;
+    cursor: pointer;
+  }
+
+  &--active {
+    outline: 2px solid var(--apartment-panel-lcd-text);
+  }
+}
+
+.ApartmentPanel__dimmer {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+// The notches step up in height so the control reads as a dimmer at a glance
+// rather than as a row of numbered buttons.
+.ApartmentPanel__notch {
+  width: 1.15rem;
+  min-height: 1.4rem;
+  padding: 0 !important;
+  background-color: transparent !important;
+  border: 1px solid rgba(60, 240, 70, 0.4) !important;
+  color: var(--apartment-panel-lcd-dim) !important;
+  font-family: var(--font-family-mono);
+  font-size: 0.7rem;
+  text-align: center;
+
+  &:nth-child(2) {
+    align-self: flex-end;
+    min-height: 0.75rem;
+  }
+  &:nth-child(3) {
+    align-self: flex-end;
+    min-height: 0.95rem;
+  }
+  &:nth-child(4) {
+    align-self: flex-end;
+    min-height: 1.15rem;
+  }
+  &:nth-child(5) {
+    align-self: flex-end;
+    min-height: 1.35rem;
+  }
+  &:nth-child(6) {
+    align-self: flex-end;
+    min-height: 1.55rem;
+  }
+
+  &:hover {
+    background-color: rgba(60, 240, 70, 0.18) !important;
+    color: var(--apartment-panel-lcd-text) !important;
+  }
+
+  &--auto {
+    margin-right: 0.25rem;
+    border-style: dashed !important;
+  }
+
+  &--active {
+    background-color: rgba(60, 240, 70, 0.4) !important;
+    color: hsl(132, 100%, 90%) !important;
+    box-shadow: 0 0 6px rgba(60, 240, 70, 0.5);
+  }
+}
+
+.ApartmentPanel__reading {
+  color: var(--apartment-panel-lcd-dim);
+  font-family: var(--font-family-mono);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.ApartmentPanel__swatchRow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.ApartmentPanel__fault {
+  color: var(--apartment-panel-alarm);
+  font-size: 0.8rem;
+  font-weight: bold;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+// Breaker
+
+.ApartmentPanel__breaker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 6.5rem;
+  padding: 0.5rem 0.35rem;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06),
+    rgba(0, 0, 0, 0.15)
+  );
+  border: 1px outset var(--apartment-panel-plate-light);
+}
+
+.ApartmentPanel__lamp {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  background: hsl(4, 40%, 22%);
+
+  &--live {
+    background: hsl(120, 90%, 52%);
+    box-shadow: 0 0 8px hsl(120, 90%, 52%);
+  }
+}
+
+.ApartmentPanel__lever {
+  position: relative;
+  width: 2.6rem !important;
+  height: 5.5rem;
+  padding: 0 !important;
+  background: linear-gradient(
+    180deg,
+    var(--apartment-panel-plate-dark),
+    hsl(210, 8%, 12%)
+  ) !important;
+  border: 3px inset var(--apartment-panel-plate-light) !important;
+}
+
+.ApartmentPanel__leverHandle {
+  position: absolute;
+  left: 50%;
+  width: 1.5rem;
+  height: 1.9rem;
+  margin-left: -0.75rem;
+  border-radius: 3px;
+  background: linear-gradient(180deg, hsl(4, 70%, 52%), hsl(4, 70%, 32%));
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+  transition: top 0.12s ease-in-out;
+  top: 3.3rem;
+
+  .ApartmentPanel__lever--closed & {
+    top: 0.3rem;
+    background: linear-gradient(180deg, hsl(120, 55%, 48%), hsl(120, 55%, 28%));
+  }
+}
+
+.ApartmentPanel__breakerState {
+  color: var(--apartment-panel-engrave);
+  font-family: var(--font-family-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+}
+
+// Climate
+
+.ApartmentPanel__mixRow {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.25rem 0;
+}
+
+.ApartmentPanel__mixButton,
+.ApartmentPanel__commit {
+  flex: 1;
+  background-color: transparent !important;
+  border: 1px solid rgba(60, 240, 70, 0.45) !important;
+  color: var(--apartment-panel-lcd-text) !important;
+  font-family: var(--font-family-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+
+  &:hover {
+    background-color: rgba(60, 240, 70, 0.18) !important;
+  }
+
+  &.Button--selected {
+    background-color: rgba(60, 240, 70, 0.35) !important;
+    color: hsl(132, 100%, 88%) !important;
+  }
+}
+
+.ApartmentPanel__commit {
+  width: 100%;
+  margin-top: 0.15rem;
+}
+
+.ApartmentPanel__cycle {
+  margin-top: 0.15rem;
+  font-family: var(--font-family-mono);
+  font-size: 0.75rem;
+}
+
+.ApartmentPanel__limitLamp {
+  margin-left: 0.5rem;
+  color: hsl(4, 25%, 34%);
+  font-size: 0.7rem;
+  font-weight: bold;
+  letter-spacing: 0.12em;
+
+  &--lit {
+    color: var(--apartment-panel-alarm);
+    text-shadow: 0 0 6px var(--apartment-panel-alarm);
+  }
+}

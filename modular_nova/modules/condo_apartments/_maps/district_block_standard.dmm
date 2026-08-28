@@ -13,6 +13,7 @@
 	dir = 4
 	},
 /obj/structure/apartment_mailbox/directional/east,
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron,
 /area/misc/condo)
 "d" = (
@@ -26,6 +27,7 @@
 	dir = 8
 	},
 /obj/structure/apartment_mailbox/directional/west,
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron,
 /area/misc/condo)
 "g" = (
@@ -36,6 +38,7 @@
 	dir = 4
 	},
 /obj/structure/apartment_mailbox/directional/east,
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron,
 /area/misc/condo)
 "i" = (
@@ -46,6 +49,7 @@
 	dir = 8
 	},
 /obj/structure/apartment_mailbox/directional/west,
+/obj/structure/fans/tiny/invisible,
 /turf/open/floor/iron,
 /area/misc/condo)
 

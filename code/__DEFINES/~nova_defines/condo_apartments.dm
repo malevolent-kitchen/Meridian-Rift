@@ -31,3 +31,22 @@
 #define APARTMENT_BOUNDS_HEIGHT "height"
 #define APARTMENT_BOUNDS_TEMPLATE "template"
 #define APARTMENT_BOUNDS_TURFS "turfs"
+
+/// Where an apartment record keeps its environment panel's state - written by snapshot_and_save_apartment(),
+/// read by /datum/apartment_environment.
+#define APARTMENT_RECORD_ENVIRONMENT "environment"
+
+/// Thermostat rails, in kelvin - roughly a fridge at the bottom and a very hot day at the top.
+#define APARTMENT_CLIMATE_MIN_TEMP 275.15
+#define APARTMENT_CLIMATE_MAX_TEMP 325.15
+/// How far one thermostat button press moves the target.
+#define APARTMENT_CLIMATE_TEMP_STEP 0.5
+
+/// Shape of the purge-and-fill a player-committed climate change runs through. A load applies its target
+/// instantly instead, so these never affect apartment loading.
+#define APARTMENT_CLIMATE_STEPS 10
+#define APARTMENT_CLIMATE_STEP_TIME (2 SECONDS)
+
+/// Dimmer positions a fixture can be set to, indexing GLOB.apartment_light_levels. Level 0 is not a position:
+/// it means no override at all, leaving a fixture at whatever the mapper gave it.
+#define APARTMENT_LIGHT_LEVELS 5
