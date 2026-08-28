@@ -126,6 +126,10 @@
 /// z-level. turf_type is the district sky look, so a released turf reverts to open sky, not vacuum.
 /datum/turf_reservation/district_block
 	turf_type = /turf/open/district_sky
+	/// The reservation is exactly the template plus DISTRICT_BLOCK_MARGIN on every side, and load_block_instance()
+	/// stamps the template over that interior immediately. Skipping the fill there leaves only the margin ring -
+	/// the part that stays sky and is actually looked at - for _reserve_area() to convert.
+	fill_inset = DISTRICT_BLOCK_MARGIN
 	var/datum/map_template/district_block/block_template
 
 /// GET_TURF_ABOVE/GET_TURF_BELOW route through the reservation for any RESERVATION_TURF, and the base

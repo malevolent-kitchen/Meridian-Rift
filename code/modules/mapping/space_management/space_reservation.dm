@@ -34,6 +34,17 @@
 	///Distance away from the cordon where we can put a "sort-cordon" and run some extra code (see make_repel). 0 makes nothing happen
 	var/pre_cordon_distance = 0
 
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+	/// Inset, in tiles, of an interior region whose turf_type fill _reserve_area() skips because the caller is about
+	/// to stamp a map template over it anyway. 0 fills the whole reservation, which is the upstream behaviour.
+	///
+	/// Turfs inside the inset keep the type and the blocks_air they had as pool turfs (RESERVED_TURF_TYPE, isolated)
+	/// until the template replaces them. Only ever set this when the caller genuinely overwrites that whole region -
+	/// RESERVED_TURF_TYPE is /turf/open/space/basic, which deliberately never runs Initialize() and so has no air
+	/// mixture, and anything left behind atmos-adjacent to a live turf drives process_cell() into a null archive.
+	var/fill_inset = 0
+	// APHELION EDIT ADDITION END
+
 /datum/turf_reservation/transit
 	turf_type = /turf/open/space/transit
 	pre_cordon_distance = 7
@@ -235,11 +246,26 @@
 	reserved_turfs += final
 	drop_from_unused_turfs(final)
 	// APHELION EDIT ADDITION END
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+	// Interior bounds of the region fill_inset excludes. Computed once rather than per turf; when fill_inset is 0
+	// these collapse so that no turf can satisfy the test and every turf is filled, as upstream.
+	var/skip_min_x = BL.x + fill_inset
+	var/skip_min_y = BL.y + fill_inset
+	var/skip_max_x = TR.x - fill_inset
+	var/skip_max_y = TR.y - fill_inset
+	// APHELION EDIT ADDITION END
 	for(var/i in final)
 		var/turf/T = i
 		// APHELION EDIT REMOVAL - CONDO_APARTMENTS - ORIGINAL: reserved_turfs |= T and SSmapping.unused_turfs["[T.z]"] -= T were here
 		SSmapping.used_turfs[T] = src
 		T.turf_flags = (T.turf_flags | RESERVATION_TURF) & ~UNUSED_RESERVATION_TURF
+		// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+		// Filling here and then having the caller's template stamp the same turfs microseconds later is the single
+		// largest cost in a district block load: turf.empty() is a full ChangeTurf plus a KILL_EXCITED adjacency
+		// rebuild per turf, and the interior is ~58% of the footprint.
+		if(fill_inset && ISINRANGE(T.x, skip_min_x, skip_max_x) && ISINRANGE(T.y, skip_min_y, skip_max_y))
+			continue
+		// APHELION EDIT ADDITION END
 		T.empty(turf_type, turf_type_is_baseturf ? turf_type : null)
 
 	bottom_left_turfs += BL

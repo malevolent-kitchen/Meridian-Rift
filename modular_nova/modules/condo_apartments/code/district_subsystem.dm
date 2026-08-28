@@ -360,6 +360,12 @@ SUBSYSTEM_DEF(districts)
 	for(var/turf/reserved_turf as anything in reservation.reserved_turfs)
 		if(!reserved_turf.blocks_air)
 			continue
+		// fill_inset left the interior as RESERVED_TURF_TYPE for the template to overwrite. Those turfs never ran
+		// Initialize() and have no air mixture, so un-isolating one here - before the template has replaced it -
+		// is what process_cell()'s "Cannot execute null.archive()" looks like. The template's own turfs come up
+		// air-connected by type, so the interior needs nothing from this pass.
+		if(istype(reserved_turf, /turf/open/space/basic))
+			continue
 		reserved_turf.blocks_air = FALSE
 		CALCULATE_ADJACENT_TURFS(reserved_turf, NORMAL_TURF)
 
