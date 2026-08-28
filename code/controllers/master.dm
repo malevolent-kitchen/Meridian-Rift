@@ -787,7 +787,12 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 #endif
 
 		if (init_stage != INITSTAGE_MAX)
-			current_ticklimit = TICK_LIMIT_RUNNING * 2
+			// APHELION EDIT CHANGE - CONDO_APARTMENTS - ORIGINAL: TICK_LIMIT_RUNNING * 2
+			// During init stoplag() takes its early-return path and sleeps a flat world.tick_lag, so a yield costs
+			// one whole tick no matter how little of it was needed - every CHECK_TICK avoided is 50ms of wall time
+			// back, one for one. SSdistricts spent 6.89s of an 18.58s init asleep across 132 such yields; doubling
+			// the budget halves the yields and gave 18.58s -> 15.22s with every other subsystem flat.
+			current_ticklimit = TICK_LIMIT_RUNNING * 4
 		else
 			current_ticklimit = TICK_LIMIT_RUNNING
 			if (processing * sleep_delta <= world.tick_lag)
