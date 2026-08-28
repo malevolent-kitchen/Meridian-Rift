@@ -30,3 +30,8 @@
 /// How many pool turfs SSdistricts converts to district sky per fire() tick. The pool pre-paint is monotone
 /// background work with no deadline, so this is tuned for invisibility rather than throughput.
 #define DISTRICT_POOL_PAINT_CHUNK 250
+
+/// How many pool coordinates a single fire() may *look at* while filling that chunk. A probe that lands on an
+/// already-painted or currently-reserved turf is a locate() and a flag read, nothing more, so the scan is allowed to
+/// run well ahead of the conversion budget rather than burning whole ticks walking regions with no work left in them.
+#define DISTRICT_POOL_PAINT_PROBE_CAP 5000
