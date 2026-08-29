@@ -321,10 +321,16 @@
 	var/plane_offset = 0
 
 /obj/effect/overlay/gas/New(state, alph, offset)
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+	// Before ..(), not after: /atom/New() runs Initialize() inline unless SSatoms is mid-sweep, and Initialize()
+	// is what applies the offset plane from this var. Assigned afterwards it was still 0 by then, so any overlay
+	// built outside a map load stayed on the unoffset plane.
+	plane_offset = offset
+	// APHELION EDIT ADDITION END - TODO: BRING UPSTREAM TO TG
 	. = ..()
 	icon_state = state
 	alpha = alph
-	plane_offset = offset
+	//plane_offset = offset // APHELION EDIT REMOVAL
 
 /obj/effect/overlay/gas/Initialize(mapload)
 	. = ..()
