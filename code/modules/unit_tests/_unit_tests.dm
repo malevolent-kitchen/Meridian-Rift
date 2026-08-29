@@ -217,6 +217,7 @@
 #include "dogmos_kennel_overlays.dm"
 // @mod ADDITION START - DOGMOS
 #include "dogmos_goggle_modes.dm"
+#include "dogmos_kennel_process_metrics.dm"
 // @mod ADDITION END
 #include "dogmos_kennel_slow_mode_payload.dm"
 // @mod ADDITION START - DOGMOS
