@@ -580,7 +580,7 @@ SUBSYSTEM_DEF(air)
 			return
 
 
-/** Requests the asynchronous Rust heat-graph worker; it does not consume SSair's tick budget. */
+/** Runs the synchronous Dogmos heat stage within SSair's remaining tick budget. */ // @mod WAS: /** Requests the asynchronous Rust heat-graph worker; it does not consume SSair's tick budget. */
 /datum/controller/subsystem/air/proc/process_super_conductivity(resumed = FALSE)
 	// @mod ADDITION START - DOGMOS
 	if(process_turf_heat())
