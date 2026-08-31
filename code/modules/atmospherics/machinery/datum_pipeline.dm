@@ -301,6 +301,7 @@
 			pipeline_list |= atmos_machine.return_pipenets_for_reconcilation(src)
 			gas_mixture_list += atmos_machine.return_airs_for_reconcilation(src)
 
+	/* // @mod REMOVAL START - DOGMOS
 	var/total_thermal_energy = 0
 	var/total_heat_capacity = 0
 
@@ -345,6 +346,10 @@
 	//Update individual gas_mixtures by volume ratio
 	for(var/datum/gas_mixture/gas_mixture as anything in gas_mixture_list)
 		gas_mixture.copy_from_ratio(total_gas_mixture, gas_mixture.return_volume() / volume_sum)
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - DOGMOS
+	dogmos_reconcile_pipeline_mixtures(gas_mixture_list)
+	// @mod ADDITION END
 
 //--------------------
 // GAS VISUALS STUFF
