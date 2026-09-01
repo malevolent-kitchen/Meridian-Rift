@@ -151,6 +151,18 @@ if $grep '^/*var/' "${code_files[@]}"; then
 	st=1
 fi;
 
+part "deletion and protected datum policy"
+if ! python3 -m unittest tools.ci.tests.test_check_raw_del; then
+	echo
+	echo -e "${RED}ERROR: Raw del policy fixture tests failed.${NC}"
+	st=1
+fi;
+if ! python3 tools/ci/check_raw_del.py .; then
+	echo
+	echo -e "${RED}ERROR: Deletion or protected datum use is outside the audited source policy.${NC}"
+	st=1
+fi;
+
 part "proc args with var/"
 if $grep '^/[\w/]\S+\(.*(var/|, ?var/.*).*\)' "${code_files[@]}"; then
 	echo

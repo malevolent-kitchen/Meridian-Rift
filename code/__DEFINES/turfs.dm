@@ -12,6 +12,8 @@
 /// Skips the per-turf smoothing requeue, whose orange(1) call allocates a neighbour list on every conversion even
 /// when nothing smooths. Only condo_bulk_convert_turfs() sets this, and it does one batched requeue afterwards.
 #define CHANGETURF_DEFER_SMOOTH (1<<10)
+/// Trusted apartment template/normalization/teardown operation. Never expose to gameplay tools.
+#define CHANGETURF_IGNORE_APARTMENT_SHELL (1<<11)
 // APHELION EDIT ADDITION END
 
 #define IS_OPAQUE_TURF(turf) (turf.directional_opacity == ALL_CARDINALS)

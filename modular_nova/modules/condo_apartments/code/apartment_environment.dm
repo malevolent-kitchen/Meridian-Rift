@@ -327,12 +327,17 @@ GLOBAL_LIST_INIT(apartment_light_levels, list(
 /// The interactive path: a visible purge-and-fill toward the same target. The ten intermediate mixes are
 /// lerped once here, so each step is a flat copy across the footprint with no per-turf maths.
 /datum/apartment_environment/proc/begin_climate_cycle()
+	if(SSapartments.is_apartment_unload_in_progress(container))
+		return FALSE
+	if(!climate_pending())
+		return FALSE
 	cancel_climate_cycle()
 	gas_preset = pending_gas_preset
 	temperature = pending_temperature
+	SSapartments.mark_apartment_dirty(container, "environment_climate_committed")
 	var/list/turf/open/open_turfs = open_footprint_turfs()
 	if(!length(open_turfs))
-		return
+		return TRUE
 	var/datum/gas_mixture/start = open_turfs[1].air.copy()
 	var/datum/gas_mixture/target = build_target_mix()
 	climate_steps = list()
@@ -340,6 +345,7 @@ GLOBAL_LIST_INIT(apartment_light_levels, list(
 		climate_steps += blend_mixes(start, target, step / APARTMENT_CLIMATE_STEPS)
 	climate_step_index = 0
 	schedule_climate_step()
+	return TRUE
 
 /// Each step books the next one rather than looping a single timer - cancelling is then just dropping a
 /// pending timer, with none of TIMER_LOOP's re-entry rules to hold to.
@@ -410,6 +416,8 @@ GLOBAL_LIST_INIT(apartment_light_levels, list(
 // ---------------------------------------------------------------------------------------------------------
 
 /datum/apartment_environment/proc/set_breaker(new_state)
+	if(SSapartments.is_apartment_unload_in_progress(container))
+		return FALSE
 	new_state = !!new_state
 	if(breaker_on == new_state)
 		return FALSE
@@ -417,11 +425,14 @@ GLOBAL_LIST_INIT(apartment_light_levels, list(
 	if(!breaker_on)
 		cancel_climate_cycle()
 	apply_breaker()
+	SSapartments.mark_apartment_dirty(container, "environment_breaker")
 	return TRUE
 
 /// The master lighting toggle, doing the same job a mapped light switch does - including refreshing any that
 /// share this unit, so panel and switch never disagree about which way they are pointing.
 /datum/apartment_environment/proc/set_lights_master(state)
+	if(SSapartments.is_apartment_unload_in_progress(container))
+		return FALSE
 	state = !!state
 	if(!unit_area || unit_area.lightswitch == state)
 		return FALSE
@@ -438,6 +449,8 @@ GLOBAL_LIST_INIT(apartment_light_levels, list(
 /// Merges a partial change into one fixture's entry and applies it. Passing null for a field clears it back
 /// to that fixture type's own default, which drops the entry entirely once nothing is left in it.
 /datum/apartment_environment/proc/update_fixture(fixture_key, list/changes)
+	if(SSapartments.is_apartment_unload_in_progress(container))
+		return FALSE
 	var/obj/machinery/light/fixture = resolve_fixture(fixture_key)
 	if(!fixture)
 		return FALSE
@@ -446,20 +459,27 @@ GLOBAL_LIST_INIT(apartment_light_levels, list(
 	for(var/field in changes)
 		merged[field] = changes[field]
 	var/list/sanitized = sanitize_light_entry(merged)
+	if(deep_compare_list(existing, sanitized))
+		return FALSE
 	if(sanitized)
 		light_settings[fixture_key] = sanitized
 	else
 		light_settings -= fixture_key
 	apply_fixture(fixture, sanitized, breaker_on && unit_area?.lightswitch)
+	SSapartments.mark_apartment_dirty(container, "environment_fixture")
 	return TRUE
 
 /datum/apartment_environment/proc/set_gas_preset(new_preset)
+	if(SSapartments.is_apartment_unload_in_progress(container))
+		return FALSE
 	if(!GLOB.apartment_gas_presets[new_preset] || pending_gas_preset == new_preset)
 		return FALSE
 	pending_gas_preset = new_preset
 	return TRUE
 
 /datum/apartment_environment/proc/set_temperature(new_temperature)
+	if(SSapartments.is_apartment_unload_in_progress(container))
+		return FALSE
 	if(!isnum(new_temperature))
 		return FALSE
 	new_temperature = clamp(round(new_temperature, APARTMENT_CLIMATE_TEMP_STEP), APARTMENT_CLIMATE_MIN_TEMP, APARTMENT_CLIMATE_MAX_TEMP)

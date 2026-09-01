@@ -287,6 +287,7 @@
 #include "preferences.dm"
 #include "projectiles.dm"
 #include "punpun.dm"
+#include "qdel_post_destroy_guard.dm"
 #include "quirks.dm"
 #include "range_return.dm"
 #include "rcd.dm"
@@ -380,6 +381,8 @@
 // APHELION EDIT ADDITION END
 // NOVA EDIT START
 #include "~nova\accessory_layers.dm"
+#include "~nova\apartment_anti_grief.dm"
+#include "~nova\apartment_task8_identity.dm"
 #include "~nova\augment_items.dm"
 #include "~nova\automapper.dm"
 #include "~nova\digi_underclothes.dm"

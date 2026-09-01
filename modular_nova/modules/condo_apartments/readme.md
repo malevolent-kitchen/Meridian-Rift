@@ -47,6 +47,12 @@ District block/interior `.dmm` content and the final sky/parallax art are mapper
 - `tgui/packages/tgui/interfaces/ApartmentPanel.tsx` / `tgui/packages/tgui/styles/interfaces/ApartmentPanel.scss` - the environment panel's frontend: a diegetic faceplate carrying a breaker lever plus separate lighting and climate LCD readouts. The stylesheet is imported by the interface file directly (as `AntagInfoHeretic.tsx` does) rather than registered in `styles/main.scss`, so it stays self-contained.
 - `modular_nova/modules/condos/condo_area.dm` - a real (not purely additive) edit to the sibling `condos` module, not core code: adds `var/owner_ckey`/`var/owner_slot_index`/`var/datum/apartment_environment/environment` to the existing `/area/misc/condo` (plus a `Destroy()` that `QDEL_NULL`s the last of those), and `burn_the_sheets()` branches on `owner_ckey` (`SSapartments.reset_owned_apartment()` for owned apartments, else the original destructive shared-condo logic unchanged) - necessary because condo `.dmm` templates hardcode `/area/misc/condo` as their area, so a distinct owned-apartment area subtype would never actually get instantiated by the map loader. Also extracts the blacklist/`TRAIT_CONTRABAND` ejection loop into a shared `eject_blacklisted_items()` used by both branches.
 
+### Destructive lifecycle boundary
+
+Every operation that can retire or replace a loaded apartment footprint must use the shared authenticated save-and-unload transaction. That includes owner-exit release, sale, legacy reservation release, district slot/block teardown, whole-district teardown, replay/pinning cleanup, and any future template-change feature. A template-change action must checkpoint and retain the authenticated object graph, preflight and evacuate the complete doomed footprint, perform the protected physical handoff, and publish metadata last; it must not add a second direct `empty()`, `ChangeTurf()`, reservation-release, or ad-hoc deload route.
+
+The `Unload Apartment (Debug)` panel action and button are `TESTING`-only temporary regression tooling. Remove both after Task 9's live legacy and district save/deload/reload evidence has been accepted; compile-only or unit-test evidence is not that removal condition.
+
 ### Credits:
 
 - Design and implementation: Claude (Anthropic), working with vinylspiders.

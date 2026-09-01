@@ -113,6 +113,8 @@
 	return FALSE
 
 /obj/structure/window/narsie_act()
+	if(is_apartment_shell_protected(src))
+		return
 	var/atom/place = loc
 	add_atom_colour(NARSIE_WINDOW_COLOUR, FIXED_COLOUR_PRIORITY)
 	if(src.fulltile)

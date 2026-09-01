@@ -20,14 +20,17 @@
 	if(!player_client.prefs?.read_preference(/datum/preference/toggle/spawn_in_apartment))
 		return
 
-	var/slot_index = spawning.mind.original_character_slot_index
-	if(!get_apartment_record(player_client.ckey, slot_index))
+	var/datum/apartment_mob_identity/identity = capture_apartment_mob_identity(spawning, player_client)
+	if(!identity || !identity.matches_owner(player_client.ckey, identity.owner_slot_index) \
+		|| !get_apartment_record(identity.owner_ckey, identity.owner_slot_index))
+		qdel(identity)
 		return
 
 	relocation_queue += list(list(
 		"mob" = WEAKREF(spawning),
-		"owner_ckey" = player_client.ckey,
-		"owner_slot_index" = slot_index,
+		"identity" = identity,
+		"owner_ckey" = identity.owner_ckey,
+		"owner_slot_index" = identity.owner_slot_index,
 		"attempts" = 0,
 	))
 	to_chat(spawning, span_notice("Your apartment is being prepared - you'll be relocated there shortly."))
@@ -43,26 +46,41 @@
 
 		var/datum/weakref/mob_ref = entry["mob"]
 		var/mob/living/spawning = mob_ref?.resolve()
-		if(QDELETED(spawning) || !spawning?.client)
+		if(QDELETED(spawning) || !GET_CLIENT(spawning))
+			qdel(entry["identity"])
 			continue // stale entry (mob gone / client disconnected) - doesn't count against the batch budget
+
+		var/datum/apartment_mob_identity/identity = entry["identity"]
+		if(!identity)
+			// Compatibility for already-queued/focused-test entries created before immutable captures were added. The
+			// legacy scalar tuple is accepted only when it exactly matches a fresh capture of the current controller.
+			identity = capture_apartment_mob_identity(spawning, GET_CLIENT(spawning))
+			if(!identity?.matches_owner(entry["owner_ckey"], entry["owner_slot_index"]))
+				qdel(identity)
+				continue
+			entry["identity"] = identity
+		if(!identity.matches_owner(entry["owner_ckey"], entry["owner_slot_index"]) || !identity.is_current(spawning))
+			qdel(identity)
+			continue
 
 		processed++
 
-		var/turf/origin = get_turf(spawning)
 		spawning.overlay_fullscreen("apartment_relocation", /atom/movable/screen/fullscreen/blind/apartment_loading)
-		var/turf/landing_turf = prepare_apartment_reservation(entry["owner_ckey"], entry["owner_slot_index"])
-		if(landing_turf && spawning.forceMove(landing_turf))
-			remember_return_location(spawning, origin)
-			do_sparks(3, FALSE, landing_turf)
+		if(enter_owned_apartment(identity.owner_ckey, identity.owner_slot_index, spawning, identity))
 			spawning.clear_fullscreen("apartment_relocation")
 			to_chat(spawning, span_notice("Welcome home."))
+			qdel(identity)
 			continue
 
 		spawning.clear_fullscreen("apartment_relocation") // never leave a player's screen blacked out, success or failure
+		if(!identity.is_current(spawning))
+			qdel(identity)
+			continue // authority drift is permanent for this capture; never retry it under the obsolete tuple
 		entry["attempts"]++
 		if(entry["attempts"] < APARTMENT_RELOCATION_MAX_ATTEMPTS)
 			relocation_queue += list(entry)
 		else
 			to_chat(spawning, span_warning("Your apartment couldn't be prepared right now. Use the Real Estate app on your PDA to try again later."))
+			qdel(identity)
 
 #undef APARTMENT_RELOCATION_MAX_ATTEMPTS

@@ -25,6 +25,8 @@
 /// A vacant slot needs no load - the door just opens onto the block's own shell, so prospective buyers can look
 /// around. Only an owned slot's load failure keeps the door shut (better than opening onto a missing interior).
 /obj/machinery/door/airlock/district_slot/open(forced = DEFAULT_DOOR_CHECKS)
+	if(SSapartments.is_district_slot_entry_blocked(resolved_slot))
+		return FALSE
 	if(resolved_slot?.owner_ckey && !SSapartments.ensure_slot_loaded(resolved_slot))
 		return FALSE
 	return ..()
@@ -35,7 +37,7 @@
 	. = ..()
 	if(!. || !resolved_slot?.owner_ckey || !resolved_slot.owner_locked)
 		return .
-	return accessor?.ckey == resolved_slot.owner_ckey
+	return is_apartment_owner_identity(accessor, resolved_slot.owner_ckey, resolved_slot.owner_slot_index)
 
 /// A unit door runs on the block's own supply from outside, so the unit's circuit breaker - which works by
 /// cutting its area's power channels - never reaches it.
@@ -47,7 +49,9 @@
 /// (front and balcony alike) locks and unlocks together, and the state survives the doors themselves being
 /// destroyed and recreated by a district unload/reload.
 /obj/machinery/door/airlock/district_slot/click_alt(mob/user)
-	if(!resolved_slot?.owner_ckey || user.ckey != resolved_slot.owner_ckey)
+	if(!resolved_slot?.owner_ckey || SSapartments.is_district_slot_entry_blocked(resolved_slot))
+		return NONE
+	if(!is_apartment_owner_identity(user, resolved_slot.owner_ckey, resolved_slot.owner_slot_index))
 		return NONE
 	resolved_slot.owner_locked = !resolved_slot.owner_locked
 	SSdistricts.write_unit_to_registry(resolved_slot) // survives a restart too

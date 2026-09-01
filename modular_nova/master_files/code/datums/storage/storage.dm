@@ -7,7 +7,7 @@
 	var/obj/container = real_location
 	if(!istype(container))
 		return
-	if(!condo_container_insertion_allowed(container))
+	if(!condo_container_insertion_allowed(container, to_insert))
 		if(messages && user)
 			user.balloon_alert(user, "apartment full!")
 		return FALSE

@@ -37,7 +37,32 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/apartment_panel, 30)
 /// somebody else's breaker.
 /obj/structure/apartment_panel/proc/can_access_panel(mob/user)
 	var/area/misc/condo/unit_area = get_area(src)
-	return istype(unit_area) && unit_area.owner_ckey && user?.ckey == unit_area.owner_ckey
+	return is_apartment_owner(user, unit_area)
+
+#ifdef TESTING
+/// Server-derived debug context. Browser parameters never participate in owner, slot, container, or generation.
+/obj/structure/apartment_panel/proc/resolve_debug_unload_context(mob/user)
+	var/area/misc/condo/unit_area = get_area(src)
+	if(!is_apartment_owner(user, unit_area))
+		return null
+	var/key = SSapartments.owner_key(unit_area.owner_ckey, unit_area.owner_slot_index)
+	var/container = key ? SSapartments.active_owned_apartments[key] : null
+	if(!container || container != (unit_area.owning_slot || unit_area.reservation))
+		return null
+	if(!(get_turf(src) in SSapartments.get_apartment_turfs(container)))
+		return null
+	var/datum/apartment_save_state/save_state = SSapartments.resolve_current_apartment_save_state(key)
+	if(!save_state || save_state.container_ref?.resolve() != container)
+		return null
+	if(!SSapartments.validate_apartment_unload_authority(unit_area.owner_ckey, unit_area.owner_slot_index, container))
+		return null
+	return list(
+		"owner_ckey" = unit_area.owner_ckey,
+		"owner_slot_index" = unit_area.owner_slot_index,
+		"container" = container,
+		"generation" = save_state.load_generation,
+	)
+#endif
 
 /obj/structure/apartment_panel/attack_hand(mob/user, list/modifiers)
 	. = ..()
@@ -70,6 +95,9 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/apartment_panel, 30)
 	// Re-checked on every poll, not just at the gates above - ownership can change while the UI stays open.
 	data["authorized"] = can_access_panel(user)
 	data["linked"] = !isnull(environment)
+#ifdef TESTING
+	data["debug_unload_available"] = !isnull(resolve_debug_unload_context(user))
+#endif
 	if(!environment || !data["authorized"])
 		return data
 
@@ -91,6 +119,19 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/apartment_panel, 30)
 	var/mob/user = ui.user
 	if(!can_access_panel(user))
 		return
+#ifdef TESTING
+	if(action == "debug_unload")
+		var/list/context = resolve_debug_unload_context(user)
+		if(!context)
+			return
+		return SSapartments.save_and_unload_loaded_apartment(
+			context["owner_ckey"],
+			context["owner_slot_index"],
+			"testing_panel_debug_unload",
+			context["container"],
+			context["generation"],
+		)
+#endif
 	var/datum/apartment_environment/environment = get_environment()
 	if(!environment)
 		return

@@ -1,0 +1,3 @@
+#define PROTECT GENERAL_PROTECT_DATUM
+
+PROTECT(/obj/item)

@@ -25,6 +25,12 @@
 	/// Reentrancy guard for unload_district_blocks() - lets a concurrent load request wait out an in-flight
 	/// unload instead of returning early against a half-torn-down block.
 	var/is_unloading = FALSE
+	/// An unexpected failure after physical commit begins keeps every load/door route closed pending recovery.
+	var/quarantined = FALSE
+	var/quarantine_reason
+	/// Exact server-owned ownership transaction currently topping up or publishing one claim in this district.
+	/// Held through entitlement success/failure so no public ownership path can interleave with yielded top-up.
+	var/datum/district_claim_transition/claim_in_progress
 	/// world.time this district was first observed empty since it was last occupied - null while occupied or
 	/// already unloaded. Informational; pending_unload_timer_id drives the actual unload.
 	var/empty_since
@@ -72,6 +78,8 @@
 	/// Preloaded founding blocks are exempt from the empty-district unload - they stay built for the whole round,
 	/// so entering them never pays a block rebuild.
 	var/is_pinned = FALSE
+	/// Protection components for this block template's own permanent doors/windows/atmos barriers.
+	var/list/apartment_shell_components
 
 /// One physical apartment unit inside a district_block_instance, permanently numbered within its district
 /// regardless of which block it physically lives in. Created once and reused load after load, owner after owner.
@@ -100,6 +108,12 @@
 	/// Snapshotted rather than re-derived, since a slot's footprint changes when its template does (owned unit ->
 	/// vacant shell) and unregistering the new footprint would leak hooks on turfs the old one covered.
 	var/list/cap_signal_turfs
+	/// Coordinate-owned structural policy while this slot holds an owned interior.
+	var/datum/apartment_layout_policy/apartment_layout
+	/// Protection components for this slot template's own doors/windows/atmos barriers.
+	var/list/apartment_shell_components
+	/// Mutation/fingerprint scheduler for this exact loaded generation.
+	var/datum/apartment_save_state/apartment_save_state
 	var/owner_ckey
 	var/owner_slot_index
 	/// Denormalized, kept in sync with this slot's entry in its district's own registry file, so the Real Estate
@@ -119,8 +133,62 @@
 	/// TRUE for the duration of an in-flight ensure_slot_loaded() call only - guards against a second concurrent
 	/// call duplicating everything the first load already placed.
 	var/is_loading = FALSE
+	/// Container-owned destructive lifecycle gate. Unlike the save-state flag, this survives until the end of a
+	/// possibly-yielding owned-interior -> vacant-shell transition.
+	var/unload_in_progress = FALSE
+	/// Exact transaction capability owning unload_in_progress; stale releases may not clear a replacement owner.
+	var/datum/weakref/unload_guard_owner_ref
+	/// Fail-closed lifecycle state after an authenticated shell cannot be restored.
+	var/quarantined = FALSE
+	var/quarantine_reason
 	var/datum/map_template/condo/loaded_template
 	var/obj/structure/apartment_mailbox/mailbox
+
+/// Server-owned authority for one district claim/top-up transaction. Ownership is deliberately not published until
+/// the yielding top-up succeeds; after publication this exact token alone may complete entitlement or roll it back.
+/datum/district_claim_transition
+	var/datum/controller/subsystem/districts/owner_subsystem
+	var/datum/district/district
+	var/datum/district_block_instance/block_instance
+	/// The exact freshly-spawned block this transition may tear back down while topping up an unloaded district.
+	/// Null outside that narrow internal cleanup window; validated as an identity capability, never as a boolean.
+	var/datum/district_block_instance/top_up_block_instance
+	var/datum/district_slot/slot
+	var/obj/structure/apartment_mailbox/mailbox
+	var/owner_key
+	var/owner_ckey
+	var/owner_slot_index
+	var/owner_display_name
+	var/phase = APARTMENT_CLAIM_PHASE_TOP_UP
+	var/published_vacant_count
+
+/datum/district_claim_transition/New(
+	datum/controller/subsystem/districts/owner_subsystem,
+	datum/district/district,
+	datum/district_slot/slot,
+	owner_key,
+	owner_ckey,
+	owner_slot_index,
+	owner_display_name,
+)
+	src.owner_subsystem = owner_subsystem
+	src.district = district
+	src.block_instance = slot?.block_instance
+	src.slot = slot
+	src.mailbox = slot?.mailbox
+	src.owner_key = owner_key
+	src.owner_ckey = owner_ckey
+	src.owner_slot_index = owner_slot_index
+	src.owner_display_name = owner_display_name
+
+/datum/district_claim_transition/Destroy()
+	owner_subsystem = null
+	district = null
+	block_instance = null
+	top_up_block_instance = null
+	slot = null
+	mailbox = null
+	return ..()
 
 /// Mirrors /datum/turf_reservation/condo for district block instances, reserved on a district's own dedicated
 /// z-level. turf_type is the district sky look, so a released turf reverts to open sky, not vacuum.

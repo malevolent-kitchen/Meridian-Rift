@@ -63,6 +63,10 @@
 #define COMSIG_ATOM_ENTERED "atom_entered"
 ///from base of atom/movable/Moved(): (atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 #define COMSIG_ATOM_ABSTRACT_ENTERED "atom_abstract_entered"
+///from base of atom/movable movement funnels before destination callbacks and again immediately before loc changes: (atom/movable/arriving, atom/old_loc, movement_kind, final_check)
+#define COMSIG_ATOM_PRE_MOVABLE_ARRIVAL "atom_pre_movable_arrival"
+	/// Block the prospective arrival before the moving atom's loc changes.
+	#define COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL (1<<0)
 /// Sent from the atom that just Entered src. From base of atom/Entered(): (/atom/destination, atom/old_loc, list/atom/old_locs)
 #define COMSIG_ATOM_ENTERING "atom_entering"
 ///from base of atom/Exit(): (/atom/movable/leaving, direction)

@@ -98,6 +98,8 @@
 	take_damage(amt, BRUTE, attack_dir = REVERSE_DIR(direction))
 
 /obj/singularity_act()
+	if(is_apartment_shell_protected(src))
+		return 0
 	SSexplosions.high_mov_atom += src
 	if(src && !QDELETED(src))
 		qdel(src)
@@ -196,6 +198,8 @@
  */
 /obj/proc/deconstruct(disassembled = TRUE)
 	SHOULD_NOT_OVERRIDE(TRUE)
+	if(SEND_SIGNAL(src, COMSIG_OBJ_PRE_DECONSTRUCT, disassembled) & COMPONENT_BLOCK_OBJ_DECONSTRUCT)
+		return FALSE
 
 	//allow objects to deconstruct themselves
 	handle_deconstruct(disassembled)

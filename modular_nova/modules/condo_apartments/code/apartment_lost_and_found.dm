@@ -23,7 +23,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/apartment_mailbox, 30)
 
 /// Whether `user` is this mailbox's own owner - an unlocked unit's door doesn't imply access to its mailbox too.
 /obj/structure/apartment_mailbox/proc/can_access_mailbox(mob/user)
-	return owner_ckey && user.ckey == owner_ckey
+	return is_apartment_owner_identity(user, owner_ckey, owner_slot_index)
 
 /obj/structure/apartment_mailbox/attack_hand(mob/user, list/modifiers)
 	. = ..()

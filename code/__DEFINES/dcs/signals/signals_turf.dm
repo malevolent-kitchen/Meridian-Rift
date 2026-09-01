@@ -6,6 +6,12 @@
 /// `post_change_callbacks` is a list that signal handlers can mutate to append `/datum/callback` objects.
 /// They will be called with the new turf after the turf has changed.
 #define COMSIG_TURF_CHANGE "turf_change"
+/// Before base /turf/ChangeTurf() creates or deletes anything: (path, list/new_baseturfs, flags).
+#define COMSIG_TURF_PRE_CHANGE "turf_pre_change"
+	#define COMPONENT_BLOCK_TURF_CHANGE (1<<0)
+/// Before a tile stack is consumed for placement: (turf/placed_turf_path, mob/user).
+#define COMSIG_TURF_PRE_TILE_PLACEMENT "turf_pre_tile_placement"
+	#define COMPONENT_BLOCK_TILE_PLACEMENT (1<<0)
 ///from base of atom/has_gravity(): (atom/asker, list/forced_gravities)
 #define COMSIG_TURF_HAS_GRAVITY "turf_has_gravity"
 ///from base of turf/multiz_turf_del(): (turf/source, direction)

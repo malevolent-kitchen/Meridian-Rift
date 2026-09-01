@@ -3,6 +3,9 @@
 // All signals send the source datum of the signal as the first argument
 
 // /obj signals
+///from base of obj/deconstruct(), before debris or state changes: (disassembled)
+#define COMSIG_OBJ_PRE_DECONSTRUCT "obj_pre_deconstruct"
+	#define COMPONENT_BLOCK_OBJ_DECONSTRUCT (1<<0)
 ///from base of obj/deconstruct(): (disassembled)
 #define COMSIG_OBJ_DECONSTRUCT "obj_deconstruct"
 ///from base of /turf/proc/levelupdate(). (intact) true to hide and false to unhide

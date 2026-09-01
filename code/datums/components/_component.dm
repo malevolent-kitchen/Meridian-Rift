@@ -48,11 +48,11 @@
 
 	if(result == COMPONENT_INCOMPATIBLE)
 		stack_trace("Incompatible [type] assigned to a [parent.type]! args: [json_encode(arguments)]")
-		qdel(src, TRUE, TRUE)
+		qdel(src, TRUE)
 		return
 
 	if(result == COMPONENT_REDUNDANT)
-		qdel(src, TRUE, TRUE)
+		qdel(src, TRUE)
 		return
 
 	if(QDELETED(src) || QDELETED(parent))

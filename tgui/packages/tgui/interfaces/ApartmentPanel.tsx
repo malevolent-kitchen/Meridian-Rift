@@ -56,13 +56,14 @@ type Data = {
   max_temperature: number;
   temperature_step: number;
   light_levels: number;
+  debug_unload_available?: BooleanLike;
 };
 
 const SCREW_CORNERS = ['tl', 'tr', 'bl', 'br'];
 
 export const ApartmentPanel = (props) => {
-  const { data } = useBackend<Data>();
-  const { authorized, linked } = data;
+  const { act, data } = useBackend<Data>();
+  const { authorized, debug_unload_available, linked } = data;
 
   return (
     <Window width={540} height={540}>
@@ -91,6 +92,21 @@ export const ApartmentPanel = (props) => {
               <Stack.Item>
                 <ClimateReadout />
               </Stack.Item>
+              {!!debug_unload_available && (
+                <Stack.Item>
+                  {/* Temporary regression control: remove after Task 9's legacy
+                      and district lifecycle evidence is accepted. */}
+                  <Button.Confirm
+                    color="danger"
+                    icon="person-through-window"
+                    width="100%"
+                    confirmContent="Save and deload this apartment now?"
+                    onClick={() => act('debug_unload')}
+                  >
+                    Unload Apartment (Debug)
+                  </Button.Confirm>
+                </Stack.Item>
+              )}
             </Stack>
           )}
         </div>

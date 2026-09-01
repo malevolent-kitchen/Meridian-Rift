@@ -1,0 +1,14 @@
+[mcp_servers.meridian-mcp]
+command = 'C:\Users\Pol\.codex\tools\meridian-mcp\target\release\meridian-mcp.exe'
+startup_timeout_sec = 30
+tool_timeout_sec = 1900
+
+[mcp_servers.meridian-mcp.env]
+MERIDIAN_MCP_MODE = 'development'
+MERIDIAN_MCP_ROOTS = 'C:\Users\Pol\Documents\Meridian-Rift'
+MERIDIAN_MCP_REPOSITORIES = 'C:\Users\Pol\Documents\Meridian-Rift'
+MERIDIAN_MCP_COMPILERS = 'C:\Program Files (x86)\BYOND\bin\dm.exe'
+MERIDIAN_MCP_STATE_DIR = 'C:\Users\Pol\.codex\state\meridian-mcp'
+MERIDIAN_MCP_RIFT_BUILD = 'disabled'
+MERIDIAN_MCP_DEBUGGER = 'disabled'
+MERIDIAN_MCP_TRACY = 'disabled'

@@ -1612,6 +1612,9 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 /// Ignores demolition modifiers
 #define TRAIT_IGNORE_DEMOLITION "ignore_demolition"
 
+/// Template-provenance marker applied only to a live perimeter object owned by an apartment/district shell.
+#define TRAIT_APARTMENT_SHELL "apartment_shell"
+
 /// Makes the mob immune to carpotoxin
 #define TRAIT_CARPOTOXIN_IMMUNE "carpotoxin_immune"
 

@@ -294,6 +294,8 @@
 	update_appearance()
 
 /obj/machinery/door/airlock/narsie_act()
+	if(is_apartment_shell_protected(src))
+		return
 	var/turf/T = get_turf(src)
 	var/obj/machinery/door/airlock/cult/A
 	if(GLOB.cult_narsie)

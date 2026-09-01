@@ -682,15 +682,35 @@
 	for(var/mob/buckled_mob as anything in buckled_mobs)
 		buckled_mob.set_glide_size(target)
 
+/// Gives only the prospective destination containment chain authority over an arrival. Source-side movement
+/// signals cannot protect a turf or container from forceMove()/abstract_move(), while Enter() is ordinary-Move
+/// only. Ordinary/forced movement calls this before callback-capable permission work and again at the final loc
+/// boundary. The walk stops at the ultimate turf; nullspace removal has no destination and sends no signal.
+/atom/movable/proc/preflight_destination_arrival(atom/destination, movement_kind, final_check = TRUE)
+	if(!destination)
+		return TRUE
+	var/atom/current_destination = destination
+	while(current_destination)
+		if(SEND_SIGNAL(current_destination, COMSIG_ATOM_PRE_MOVABLE_ARRIVAL, src, loc, movement_kind, final_check) & COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL)
+			return FALSE
+		if(isturf(current_destination))
+			break
+		current_destination = current_destination.loc
+	return TRUE
+
 /**
  * meant for movement with zero side effects. only use for objects that are supposed to move "invisibly" (like eye mobs or ghosts)
  * if you want something to move onto a tile with a beartrap or recycler or tripmine or mouse without that object knowing about it at all, use this
  * most of the time you want forceMove()
  */
 /atom/movable/proc/abstract_move(atom/new_loc)
+	if(SEND_SIGNAL(src, COMSIG_MOVABLE_PRE_UNCONDITIONAL_MOVE, new_loc, MOVEMENT_KIND_ABSTRACT) & COMPONENT_MOVABLE_BLOCK_UNCONDITIONAL_MOVE)
+		return FALSE
 	RESOLVE_ACTIVE_MOVEMENT // This should NEVER happen, but, just in case...
 	var/atom/old_loc = loc
 	var/direction = get_dir(old_loc, new_loc)
+	if(!preflight_destination_arrival(new_loc, MOVEMENT_KIND_ABSTRACT))
+		return FALSE
 	loc = new_loc
 	Moved(old_loc, direction, TRUE, momentum_change = FALSE)
 
@@ -715,15 +735,6 @@
 	var/is_multi_tile_object = is_multi_tile_object(src)
 
 	var/list/old_locs
-	if(is_multi_tile_object && isturf(loc))
-		old_locs = locs // locs is a special list, this is effectively the same as .Copy() but with less steps
-		for(var/atom/exiting_loc as anything in old_locs)
-			if(!exiting_loc.Exit(src, direction))
-				return
-	else
-		if(!loc.Exit(src, direction))
-			return
-
 	var/list/new_locs
 	if(is_multi_tile_object && isturf(newloc))
 		var/dx = newloc.x
@@ -732,7 +743,30 @@
 		new_locs = block(
 			dx, dy, dz,
 			dx + ceil(bound_width / 32), dy + ceil(bound_height / 32), dz
-		) // If this is a multi-tile object then we need to predict the new locs and check if they allow our entrance.
+		)
+	if(is_multi_tile_object && isturf(loc))
+		old_locs = locs // locs is a special list, this is effectively the same as .Copy() but with less steps
+		if(new_locs)
+			for(var/atom/arrival_loc as anything in (new_locs - old_locs))
+				if(!preflight_destination_arrival(arrival_loc, MOVEMENT_KIND_NORMAL, FALSE))
+					return
+		else if(!preflight_destination_arrival(newloc, MOVEMENT_KIND_NORMAL, FALSE))
+			return
+		for(var/atom/exiting_loc as anything in old_locs)
+			if(!exiting_loc.Exit(src, direction))
+				return
+	else
+		if(new_locs)
+			for(var/atom/arrival_loc as anything in new_locs)
+				if(!preflight_destination_arrival(arrival_loc, MOVEMENT_KIND_NORMAL, FALSE))
+					return
+		else if(!preflight_destination_arrival(newloc, MOVEMENT_KIND_NORMAL, FALSE))
+			return
+		if(!loc.Exit(src, direction))
+			return
+
+	if(new_locs)
+		// If this is a multi-tile object then we need to predict the new locs and check if they allow our entrance.
 		for(var/atom/entering_loc as anything in new_locs)
 			if(!entering_loc.Enter(src))
 				return
@@ -743,6 +777,14 @@
 			return
 		if(SEND_SIGNAL(src, COMSIG_MOVABLE_PRE_MOVE, newloc) & COMPONENT_MOVABLE_BLOCK_PRE_MOVE)
 			return
+
+	// Recheck after Exit()/Enter(): those ordinary permission callbacks can yield authority or acquire a barrier.
+	if(new_locs)
+		for(var/atom/arrival_loc as anything in (new_locs - old_locs))
+			if(!preflight_destination_arrival(arrival_loc, MOVEMENT_KIND_NORMAL, TRUE))
+				return
+	else if(!preflight_destination_arrival(newloc, MOVEMENT_KIND_NORMAL, TRUE))
+		return
 
 	// Past this is the point of no return
 	var/atom/oldloc = loc
@@ -1162,6 +1204,8 @@
 	SHOULD_CALL_PARENT(TRUE)
 	if(anchored == anchorvalue)
 		return
+	if(SEND_SIGNAL(src, COMSIG_MOVABLE_PRE_SET_ANCHORED, anchored, anchorvalue) & COMPONENT_MOVABLE_BLOCK_SET_ANCHORED)
+		return
 	. = anchored
 	anchored = anchorvalue
 	if(anchored && pulledby)
@@ -1189,14 +1233,30 @@
 
 /atom/movable/proc/doMove(atom/destination)
 	. = FALSE
+	var/movement_kind = destination ? MOVEMENT_KIND_FORCE : MOVEMENT_KIND_NULLSPACE
+	if(SEND_SIGNAL(src, COMSIG_MOVABLE_PRE_UNCONDITIONAL_MOVE, destination, movement_kind) & COMPONENT_MOVABLE_BLOCK_UNCONDITIONAL_MOVE)
+		return
 	RESOLVE_ACTIVE_MOVEMENT
 
 	var/atom/oldloc = loc
 	var/is_multi_tile = bound_width > ICON_SIZE_X || bound_height > ICON_SIZE_Y
 
-	SET_ACTIVE_MOVEMENT(oldloc, NONE, TRUE, null)
-
 	if(destination)
+		var/list/prospective_locs
+		if(is_multi_tile && isturf(destination))
+			var/dx = destination.x
+			var/dy = destination.y
+			var/dz = destination.z
+			prospective_locs = block(
+				dx, dy, dz,
+				dx + ROUND_UP(bound_width / ICON_SIZE_X), dy + ROUND_UP(bound_height / ICON_SIZE_Y), dz
+			)
+			for(var/atom/arrival_loc as anything in prospective_locs)
+				if(!preflight_destination_arrival(arrival_loc, MOVEMENT_KIND_FORCE, FALSE))
+					return FALSE
+		else if(!preflight_destination_arrival(destination, MOVEMENT_KIND_FORCE, FALSE))
+			return FALSE
+
 		///zMove already handles whether a pull from another movable should be broken.
 		if(pulledby && !currently_z_moving)
 			pulledby.stop_pulling()
@@ -1208,6 +1268,14 @@
 
 		moving_diagonally = 0
 
+		if(prospective_locs)
+			for(var/atom/arrival_loc as anything in prospective_locs)
+				if(!preflight_destination_arrival(arrival_loc, MOVEMENT_KIND_FORCE, TRUE))
+					return FALSE
+		else if(!preflight_destination_arrival(destination, MOVEMENT_KIND_FORCE, TRUE))
+			return FALSE
+
+		SET_ACTIVE_MOVEMENT(oldloc, NONE, TRUE, null)
 		loc = destination
 
 		if(!same_loc)
@@ -1251,6 +1319,7 @@
 		. = TRUE
 
 		if (oldloc)
+			SET_ACTIVE_MOVEMENT(oldloc, NONE, TRUE, null)
 			loc = null
 			var/area/old_area = get_area(oldloc)
 			if(is_multi_tile && isturf(oldloc))

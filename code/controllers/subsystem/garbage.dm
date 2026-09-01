@@ -343,7 +343,13 @@ SUBSYSTEM_DEF(garbage)
 /// Should be treated as a replacement for the 'del' keyword.
 ///
 /// Datums passed to this will be given a chance to clean up references to allow the GC to collect them.
-/proc/qdel(datum/to_delete, force = FALSE)
+/// An optional pre-Destroy guard may mint one opaque token immediately before global PRE-qdel listeners run.
+/// The token is forwarded unchanged so a caller can distinguish its outer entry from listener-triggered recursion.
+/// An optional post-Destroy guard may inspect the exact Destroy result and retain the torn-down datum for
+/// caller-owned recovery by returning [QDEL_POST_DESTROY_CANCEL].
+/// This API cannot intercept the raw `del` keyword; security-sensitive callers must retain an audited-source
+/// boundary for direct deletion rather than treating this guard as engine-level memory protection.
+/proc/qdel(datum/to_delete, force = FALSE, datum/callback/post_destroy_guard, datum/callback/pre_destroy_guard)
 	if(!istype(to_delete))
 		if(isnull(to_delete))
 			return
@@ -364,7 +370,15 @@ SUBSYSTEM_DEF(garbage)
 
 	if(!isnull(to_delete.gc_destroyed))
 		if(to_delete.gc_destroyed == GC_CURRENTLY_BEING_QDELETED)
+			if(SSdcs && ismovable(to_delete) \
+				&& (SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MOVABLE_PRE_QDEL, to_delete, force) & COMPONENT_GLOB_BLOCK_MOVABLE_QDEL))
+				return
 			CRASH("[to_delete.type] destroy proc was called multiple times, likely due to a qdel loop in the Destroy logic")
+		return
+
+	var/pre_destroy_token = pre_destroy_guard?.Invoke(to_delete, force)
+	if(SSdcs && ismovable(to_delete) \
+		&& (SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MOVABLE_PRE_QDEL, to_delete, force, pre_destroy_token) & COMPONENT_GLOB_BLOCK_MOVABLE_QDEL))
 		return
 
 	if (SEND_SIGNAL(to_delete, COMSIG_PREQDELETED, force)) // Give the components a chance to prevent their parent from being deleted
@@ -376,10 +390,16 @@ SUBSYSTEM_DEF(garbage)
 	SEND_SIGNAL(to_delete, COMSIG_QDELETING, force) // Let the (remaining) components know about the result of Destroy
 	var/hint = UNLINT(to_delete.Destroy(force)) // Let our friend know they're about to get fucked up.
 
-	if(world.time != start_time)
+	var/destroy_crossed_world_time = world.time != start_time
+	if(destroy_crossed_world_time)
 		trash.slept_destroy++
 	else
 		trash.destroy_time += TICK_USAGE_TO_MS(start_tick)
+
+	if(post_destroy_guard?.Invoke(to_delete, force, hint, destroy_crossed_world_time) & QDEL_POST_DESTROY_CANCEL)
+		if(!isnull(to_delete))
+			to_delete.gc_destroyed = null
+		return
 
 	if(isnull(to_delete))
 		return

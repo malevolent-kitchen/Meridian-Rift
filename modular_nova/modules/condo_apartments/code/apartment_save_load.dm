@@ -5,83 +5,66 @@
 /// already cleared the footprint's contents, since it also preserves that turf's runtime state.
 /// Pass created_atoms to have a returns_created_atoms template hand back everything this load instantiated - saves
 /// the caller re-walking the whole footprint's contents to find what the map loader already enumerated.
-/proc/load_condo_template(datum/map_template/template, turf/T, centered = FALSE, skip_same_type = FALSE, list/created_atoms)
+/proc/load_condo_template(datum/map_template/template, turf/T, centered = FALSE, skip_same_type = FALSE, list/created_atoms, trusted_apartment_turf_change = FALSE)
+	var/old_extra_changeturf_flags = template.extra_changeturf_flags
+	var/old_returns_created_atoms = template.returns_created_atoms
 	if(template.cached_map)
 		template.cached_map.loaded_areas = list()
 	// Every condo-system load rewrites turfs that may already carry wallmounted fixtures in place.
-	template.extra_changeturf_flags = CHANGETURF_INHERIT_MOUNTS
+	template.extra_changeturf_flags = CHANGETURF_INHERIT_MOUNTS | (trusted_apartment_turf_change ? CHANGETURF_IGNORE_APARTMENT_SHELL : NONE)
 	template.skip_same_type_turfs = skip_same_type
 	// SSatoms appends into this list rather than replacing it, and a keep_cached_map template outlives its loads, so
 	// it has to start empty or every load inherits the last one's atoms.
+	if(!isnull(created_atoms))
+		template.returns_created_atoms = TRUE
 	if(template.returns_created_atoms)
 		template.created_atoms = list()
 	. = template.load(T, centered = centered)
-	if(created_atoms && template.returns_created_atoms)
+	template.extra_changeturf_flags = old_extra_changeturf_flags
+	if(!isnull(created_atoms) && template.returns_created_atoms)
 		created_atoms += template.created_atoms
 		template.created_atoms = list()
+	template.returns_created_atoms = old_returns_created_atoms
 
-/// Thin wrapper around get_save_vars(), minus integrity/damage-state fields - placed decor and constructed turfs
-/// should always reload pristine, never mid-damaged.
-/proc/condo_get_save_vars(atom/target)
-	var/list/save_vars = target.get_save_vars()
-	save_vars -= list(
-		NAMEOF(target, atom_integrity),
-		NAMEOF(target, max_integrity),
-		NAMEOF(target, integrity_failure),
-		NAMEOF(target, damage_deflection),
-		NAMEOF(target, resistance_flags),
-	)
-	return save_vars
+/// Installs one complete coordinate table only after every template turf has classified successfully.
+/datum/controller/subsystem/apartments/proc/capture_apartment_layout(container)
+	var/list/turfs = get_apartment_turfs(container)
+	if(!length(turfs))
+		return FALSE
+	var/datum/apartment_layout_policy/old_layout = get_apartment_layout(container)
+	var/datum/apartment_layout_policy/layout = new(container, ++next_layout_generation)
+	if(!layout.capture(turfs))
+		qdel(layout)
+		// The candidate temporarily owns the subsystem's fast lookup while both policies remain signal-bound.
+		// Restore the authenticated old generation when candidate capture fails.
+		for(var/turf/governed as anything in old_layout?.governed_turfs)
+			layout_policy_by_turf[governed] = old_layout
+		return FALSE
+	if(istype(container, /datum/district_slot))
+		var/datum/district_slot/slot = container
+		slot.apartment_layout = layout
+	else
+		var/datum/turf_reservation/condo/reservation = container
+		reservation.apartment_layout = layout
+	if(old_layout && old_layout != layout)
+		qdel(old_layout)
+	return TRUE
 
-/// The non-default-valued subset of target's condo_get_save_vars(), keyed by var name.
-/proc/build_condo_vars_diff(atom/target)
-	var/list/vars_out = list()
-	// Same side effect apply_condo_atom_vars() guards against: /turf/open/get_save_vars() rewrites the live
-	// initial_gas_mix to whatever air is present (map_export.dm). Here the call only builds the var allowlist,
-	// so the write is preserved rather than left to bake the room's current air into the turf and into the save.
-	var/is_open_turf = isopenturf(target)
-	var/preserved_initial_gas_mix = is_open_turf ? target.vars["initial_gas_mix"] : null
-	var/list/save_vars = condo_get_save_vars(target)
-	if(is_open_turf)
-		target.vars["initial_gas_mix"] = preserved_initial_gas_mix
-	for(var/var_name in save_vars)
-		var/current_value = target.vars[var_name]
-		// initial() is unreliable for list-typed vars in DM - skip them; not meaningfully player-customizable anyway.
-		if(islist(current_value))
-			continue
-		// Same guard the admin map-exporter applies - a smoothing object's icon_state legitimately differs from
-		// initial() to reflect its neighbors.
-		if(var_name == "icon_state" && target.smoothing_flags)
-			continue
-		if(current_value == initial(target.vars[var_name]) || !issaved(target.vars[var_name]))
-			continue
-		vars_out[var_name] = current_value
-	return vars_out
+/datum/controller/subsystem/apartments/proc/get_apartment_layout(container)
+	if(istype(container, /datum/district_slot))
+		var/datum/district_slot/slot = container
+		return slot.apartment_layout
+	var/datum/turf_reservation/condo/reservation = container
+	return reservation?.apartment_layout
 
-/// Builds one entry of an apartment's "objects"/"turfs" array. offset_x/offset_y are omitted for an item captured
-/// from inside a container. Recurses into the target's own contents if it's holding anything, up to
-/// CONDO_CONTAINER_MAX_NESTING_DEPTH.
-/datum/controller/subsystem/apartments/proc/build_condo_atom_entry(atom/target, offset_x, offset_y, depth = 0)
-	var/list/entry = list(
-		"type" = "[target.type]",
-		"dir" = target.dir,
-	)
-	if(!isnull(offset_x))
-		entry["offset_x"] = offset_x
-		entry["offset_y"] = offset_y
-	var/list/vars_out = build_condo_vars_diff(target)
-	if(length(vars_out))
-		entry["vars"] = vars_out
-
-	if(isobj(target) && depth < CONDO_CONTAINER_MAX_NESTING_DEPTH)
-		var/obj/target_obj = target
-		if(length(target_obj.contents))
-			var/list/contents_result = build_condo_container_contents(target_obj, depth + 1)
-			if(length(contents_result[1]))
-				entry["contents"] = contents_result[1]
-			if(contents_result[2])
-				entry["contents_truncated"] = TRUE // transient - stripped at every enclosing level
-	return entry
+/datum/controller/subsystem/apartments/proc/detach_apartment_layout(container)
+	if(istype(container, /datum/district_slot))
+		var/datum/district_slot/slot = container
+		QDEL_NULL(slot.apartment_layout)
+		return
+	var/datum/turf_reservation/condo/reservation = container
+	if(istype(reservation))
+		QDEL_NULL(reservation.apartment_layout)
 
 /// Whether `thing` is a district block's own permanent architecture (a unit door or mailbox) - it shares tiles
 /// with interior footprints by design but is never interior content: never saved, never rotated, never cleared.
@@ -91,37 +74,8 @@
 /// Whether `thing` is safe to persist inside an apartment save - excludes command-unique items, contraband,
 /// holograms, and block-owned permanent architecture.
 /proc/condo_safe_to_persist(obj/thing)
-	if(thing.flags_1 & HOLOGRAM_1)
-		return FALSE
-	if(is_district_block_architecture(thing))
-		return FALSE
-	// Template-placed, so it can neither be lost nor duplicated by a reload - but unlike block architecture it
-	// is interior content, and still rotates with the unit.
-	if(istype(thing, /obj/structure/apartment_panel))
-		return FALSE
-	if(is_type_in_list(thing, SScondos.item_blacklist))
-		return FALSE
-	if(HAS_TRAIT(thing, TRAIT_CONTRABAND))
-		return FALSE
-	return TRUE
-
-/// Content capture for any object currently holding something, recursing via build_condo_atom_entry() bounded by
-/// CONDO_CONTAINER_MAX_NESTING_DEPTH. Returns list(entries, was_truncated).
-/datum/controller/subsystem/apartments/proc/build_condo_container_contents(obj/container, depth)
-	var/list/contents_out = list()
-	var/truncated = FALSE
-	for(var/obj/contained as anything in container.contents)
-		if(!condo_safe_to_persist(contained))
-			continue
-		if(length(contents_out) >= CONDO_CONTAINER_CONTENTS_CAP)
-			truncated = TRUE
-			break
-		var/list/contained_entry = build_condo_atom_entry(contained, null, null, depth)
-		if(contained_entry["contents_truncated"])
-			truncated = TRUE
-			contained_entry -= "contents_truncated"
-		contents_out += list(contained_entry)
-	return list(contents_out, truncated)
+	var/datum/apartment_persistence_result/result = SSapartments?.persistence_policy?.classify_live_atom(thing)
+	return result?.classification == APARTMENT_PERSIST_ALLOWED
 
 /// Resolves bottom_left, width, height, loaded template, and a flat turf list for either container kind - a
 /// legacy /datum/turf_reservation/condo or a district /datum/district_slot. Null if not currently loaded.
@@ -178,21 +132,304 @@
 		locate(slot.bottom_left.x + slot.loaded_template.width - 1, slot.bottom_left.y + slot.loaded_template.height - 1, slot.bottom_left.z),
 	)
 
-/// Scans a reservation's contents for every persistable object and condo_constructible turf (row-major order),
-/// saves up to CONDO_APARTMENT_OBJECT_CAP objects, and notifies notify_mob if anything was dropped for exceeding it.
-/datum/controller/subsystem/apartments/proc/snapshot_and_save_apartment(ckey, slot_index, container, mob/notify_mob)
-	var/list/record = get_apartment_record(ckey, slot_index)
-	if(!record || !container)
-		return
+/// One stable, canonical view of the live apartment. `fingerprint` covers only persistable content; mobs, atmos
+/// processing, damage, smoothing refreshes, and protected runtime architecture never enter this datum.
+/datum/apartment_snapshot
+	var/list/objects = list()
+	var/list/turfs = list()
+	var/list/environment = list()
+	var/fingerprint
+	/// Runtime-only strong references used to prove that a later handoff still owns the exact graph captured here.
+	/// `live_roots` is index-aligned with `objects`; `live_atoms` is the complete canonical pre-order traversal.
+	/// The keyed maps preserve each atom, its strong original loc, parent identity, and persistent sibling ordinal.
+	/// None of these fields enter as_record().
+	var/list/live_roots = list()
+	var/list/live_atoms = list()
+	var/list/live_atoms_by_ref = list()
+	var/list/live_original_locs_by_ref = list()
+	var/list/live_parent_refs_by_ref = list()
+	var/list/live_sibling_ordinals_by_ref = list()
+	var/manifest_complete = FALSE
+	/// Authenticated content generation whose independently decoded serialized sections replaced this snapshot's.
+	var/authenticated_generation
+	/// Exact normalized transaction owner key independently supplied by the checkpoint boundary.
+	var/authenticated_owner_key
+	/// Independent runtime copy of the exact authority publication paired with authenticated_generation.
+	var/list/authenticated_authority
+
+/datum/apartment_snapshot/Destroy()
+	objects = null
+	turfs = null
+	environment = null
+	fingerprint = null
+	live_roots = null
+	live_atoms = null
+	live_atoms_by_ref = null
+	live_original_locs_by_ref = null
+	live_parent_refs_by_ref = null
+	live_sibling_ordinals_by_ref = null
+	manifest_complete = FALSE
+	authenticated_generation = null
+	authenticated_owner_key = null
+	authenticated_authority = null
+	return ..()
+
+/// Adds one allowed object at the same point it enters the canonical pre-order traversal.
+/datum/apartment_snapshot/proc/record_live_atom(atom/target, atom/captured_parent, persistent_sibling_ordinal)
+	if(manifest_complete || !target || QDELETED(target) || !captured_parent || QDELETED(captured_parent))
+		return FALSE
+	if(target.loc != captured_parent || !isnum(persistent_sibling_ordinal) || persistent_sibling_ordinal < 1 || persistent_sibling_ordinal != round(persistent_sibling_ordinal))
+		return FALSE
+	var/reference_key = REF(target)
+	if(!isnull(live_atoms_by_ref[reference_key]))
+		return FALSE
+	live_atoms += target
+	live_atoms_by_ref[reference_key] = target
+	live_original_locs_by_ref[reference_key] = target.loc
+	live_parent_refs_by_ref[reference_key] = REF(captured_parent)
+	live_sibling_ordinals_by_ref[reference_key] = persistent_sibling_ordinal
+	return TRUE
+
+/// Seals the runtime identity manifest only after its complete graph is still at the locations and relative order
+/// observed by the canonical traversal. This validates identity only; serialized bytes remain owned by as_record().
+/datum/apartment_snapshot/proc/finalize_live_manifest(
+	list/visited,
+	datum/apartment_persistence_budget/budget,
+	list/footprint_turfs,
+	datum/apartment_persistence_policy/policy,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(manifest_complete || !islist(visited) || !budget || !length(footprint_turfs) || !policy)
+		return FALSE
+	var/root_count = length(live_roots)
+	var/atom_count = length(live_atoms)
+	if(root_count != length(objects) || root_count != budget.top_level_count)
+		return FALSE
+	if(atom_count != length(visited) || atom_count != budget.total_count || atom_count != length(live_atoms_by_ref))
+		return FALSE
+	if(atom_count != length(live_original_locs_by_ref) || atom_count != length(live_parent_refs_by_ref) || atom_count != length(live_sibling_ordinals_by_ref))
+		return FALSE
+
+	var/observed_root_count = 0
+	for(var/index = 1; index <= atom_count; index++)
+		var/atom/target = live_atoms[index]
+		if(!target || QDELETED(target))
+			return FALSE
+		var/reference_key = REF(target)
+		if(live_atoms_by_ref[reference_key] != target || visited[reference_key] != target)
+			return FALSE
+		var/atom/original_loc = live_original_locs_by_ref[reference_key]
+		var/parent_reference_key = live_parent_refs_by_ref[reference_key]
+		if(!original_loc || QDELETED(original_loc) || target.loc != original_loc || REF(original_loc) != parent_reference_key)
+			return FALSE
+		if(isturf(original_loc))
+			observed_root_count++
+			if(live_roots[observed_root_count] != target)
+				return FALSE
+		else if(live_atoms_by_ref[parent_reference_key] != original_loc)
+			return FALSE
+
+		var/current_persistent_ordinal = 0
+		var/matched_captured_ordinal = FALSE
+		for(var/atom/sibling as anything in original_loc.contents)
+			var/sibling_reference_key = REF(sibling)
+			if(live_parent_refs_by_ref[sibling_reference_key] != parent_reference_key)
+				continue
+			current_persistent_ordinal++
+			if(sibling == target)
+				matched_captured_ordinal = current_persistent_ordinal == live_sibling_ordinals_by_ref[reference_key]
+				break
+		if(!matched_captured_ordinal)
+			return FALSE
+	if(observed_root_count != root_count)
+		return FALSE
+
+	// A get_save_vars() implementation runs inside the traversal. Seal against any implementation-owned side
+	// effect that inserted another persistent root/child after its parent was already enumerated: rescan the whole
+	// bounded footprint and require exact membership and persistent-relative order, not merely the captured subset.
+	var/list/expected_roots_by_turf = list()
+	var/list/expected_children_by_parent = list()
+	for(var/atom/target as anything in live_atoms)
+		var/reference_key = REF(target)
+		var/atom/original_loc = live_original_locs_by_ref[reference_key]
+		var/parent_reference_key = live_parent_refs_by_ref[reference_key]
+		var/list/expected_siblings
+		if(isturf(original_loc))
+			expected_siblings = expected_roots_by_turf[parent_reference_key]
+			if(!islist(expected_siblings))
+				expected_siblings = list()
+				expected_roots_by_turf[parent_reference_key] = expected_siblings
+		else
+			expected_siblings = expected_children_by_parent[parent_reference_key]
+			if(!islist(expected_siblings))
+				expected_siblings = list()
+				expected_children_by_parent[parent_reference_key] = expected_siblings
+		expected_siblings += target
+
+	var/verified_root_count = 0
+	for(var/turf/current_turf as anything in footprint_turfs)
+		if(!current_turf || QDELETED(current_turf))
+			return FALSE
+		var/list/expected_roots = expected_roots_by_turf[REF(current_turf)]
+		var/observed_ordinal = 0
+		for(var/obj/candidate as anything in current_turf)
+			if((is_multi_tile_object(candidate) && candidate.loc != current_turf) || is_apartment_runtime_architecture(candidate))
+				continue
+			var/datum/apartment_persistence_result/classification = policy.classify_live_atom(candidate)
+			if(classification.classification == APARTMENT_PERSIST_TRANSIENT)
+				continue
+			if(classification.classification != APARTMENT_PERSIST_ALLOWED)
+				return FALSE
+			observed_ordinal++
+			verified_root_count++
+			if(!islist(expected_roots) || expected_roots[observed_ordinal] != candidate \
+				|| live_sibling_ordinals_by_ref[REF(candidate)] != observed_ordinal)
+				return FALSE
+		if(observed_ordinal != length(expected_roots))
+			return FALSE
+	if(verified_root_count != root_count)
+		return FALSE
+
+	var/verified_child_count = 0
+	for(var/atom/parent as anything in live_atoms)
+		var/list/expected_children = expected_children_by_parent[REF(parent)]
+		var/observed_ordinal = 0
+		for(var/atom/child as anything in parent.contents)
+			var/datum/apartment_persistence_result/classification = policy.classify_live_atom(child)
+			if(classification.classification == APARTMENT_PERSIST_TRANSIENT)
+				continue
+			if(classification.classification != APARTMENT_PERSIST_ALLOWED)
+				return FALSE
+			observed_ordinal++
+			verified_child_count++
+			if(!islist(expected_children) || expected_children[observed_ordinal] != child \
+				|| live_sibling_ordinals_by_ref[REF(child)] != observed_ordinal)
+				return FALSE
+		if(observed_ordinal != length(expected_children))
+			return FALSE
+	if(verified_root_count + verified_child_count != atom_count)
+		return FALSE
+	manifest_complete = TRUE
+	return TRUE
+
+/// Replaces only the serialized sections with a separately decoded, owner-bound authenticated store result.
+/// The runtime manifest remains sealed and keeps its original strong identities for the physical handoff.
+/datum/apartment_snapshot/proc/retain_authenticated_content_result(
+	datum/apartment_content_store_result/result,
+	datum/apartment_content_store/store,
+	expected_owner_key,
+	list/expected_authority,
+)
+	if(!manifest_complete || !isnull(authenticated_generation) || !isnull(authenticated_owner_key) \
+		|| !store || !istext(expected_owner_key) || !length(expected_owner_key) || !islist(expected_authority) || !result?.success \
+		|| result.reason != APARTMENT_CONTENT_STORE_SUCCESS || result.recovered_previous)
+		return FALSE
+	var/list/authority = result.authority
+	var/list/owner = store.normalized_owner(expected_authority?["owner_ckey"], expected_authority?["owner_slot_index"])
+	var/generation = authority?["current_generation"]
+	if(!owner || owner["key"] != expected_owner_key \
+		|| !store.is_valid_authority(expected_authority, owner) \
+		|| !store.is_valid_authority(authority, owner) \
+		|| !deep_compare_list(authority, expected_authority) \
+		|| authority["has_saved_contents"] != TRUE \
+		|| !store.is_valid_content(result.content, generation, owner["key"]))
+		return FALSE
+	if(!islist(result.content?["objects"]) || !islist(result.content?["turfs"]) || !islist(result.content?["environment"]) \
+		|| length(result.content["objects"]) != length(live_roots))
+		return FALSE
+	if(!deep_compare_list(result.content["objects"], objects) \
+		|| !deep_compare_list(result.content["turfs"], turfs) \
+		|| !deep_compare_list(result.content["environment"], environment))
+		return FALSE
+
+	// Break every nested alias to the typed result before the transaction can retain this snapshot past result qdel.
+	var/list/frozen_authority = safe_json_decode(json_encode(authority, JSON_PRETTY_PRINT))
+	var/list/frozen_content = safe_json_decode(json_encode(result.content, JSON_PRETTY_PRINT))
+	if(!store.is_valid_authority(frozen_authority, owner) \
+		|| !deep_compare_list(frozen_authority, authority) \
+		|| !store.is_valid_content(frozen_content, generation, owner["key"]) \
+		|| length(frozen_content["objects"]) != length(live_roots) \
+		|| !deep_compare_list(frozen_content, result.content))
+		return FALSE
+	var/list/frozen_record = list(
+		"objects" = frozen_content["objects"],
+		"turfs" = frozen_content["turfs"],
+		APARTMENT_RECORD_ENVIRONMENT = frozen_content["environment"],
+	)
+	var/frozen_fingerprint = rustg_hash_string(RUSTG_HASH_SHA256, json_encode(frozen_record, JSON_PRETTY_PRINT))
+	if(!istext(fingerprint) || frozen_fingerprint != fingerprint)
+		return FALSE
+	objects = frozen_content["objects"]
+	turfs = frozen_content["turfs"]
+	environment = frozen_content["environment"]
+	authenticated_generation = generation
+	authenticated_owner_key = expected_owner_key
+	authenticated_authority = frozen_authority
+	return TRUE
+
+/// Builds a fresh legacy compatibility record from the exact bound authority and retained authenticated bytes.
+/// This is an in-memory rollback artifact; it never rereads or promotes a content generation on disk.
+/datum/apartment_snapshot/proc/build_authenticated_rollback_record(
+	list/bound_authority,
+	datum/apartment_content_store/store,
+)
+	if(!manifest_complete || !store || !isnum(authenticated_generation) || !istext(authenticated_owner_key) \
+		|| !length(authenticated_owner_key) || !islist(authenticated_authority) \
+		|| !islist(objects) || !islist(turfs) || !islist(environment) \
+		|| length(objects) != length(live_roots))
+		return null
+	var/current_fingerprint = rustg_hash_string(RUSTG_HASH_SHA256, json_encode(as_record(), JSON_PRETTY_PRINT))
+	if(!istext(fingerprint) || current_fingerprint != fingerprint)
+		return null
+	var/list/owner = store.normalized_owner(bound_authority?["owner_ckey"], bound_authority?["owner_slot_index"])
+	if(!owner || owner["key"] != authenticated_owner_key || !store.is_valid_authority(bound_authority, owner) \
+		|| bound_authority["has_saved_contents"] != TRUE \
+		|| bound_authority["current_generation"] != authenticated_generation \
+		|| !deep_compare_list(bound_authority, authenticated_authority))
+		return null
+	var/list/frozen_authority = safe_json_decode(json_encode(bound_authority, JSON_PRETTY_PRINT))
+	if(!store.is_valid_authority(frozen_authority, owner) || !deep_compare_list(frozen_authority, bound_authority))
+		return null
+	var/list/record = frozen_authority
+	record["contents_version"] = authenticated_generation
+	record["last_saved_at"] = frozen_authority["last_verified_save_at"]
+	record["last_saved_round_id"] = frozen_authority["last_verified_save_round_id"]
+	record["content_available"] = TRUE
+	record["content_recovered_previous"] = FALSE
+	record["objects"] = objects
+	record["turfs"] = turfs
+	record[APARTMENT_RECORD_ENVIRONMENT] = environment
+	var/list/frozen_record = safe_json_decode(json_encode(record, JSON_PRETTY_PRINT))
+	if(!islist(frozen_record) || !deep_compare_list(frozen_record, record) \
+		|| frozen_record["content_available"] != TRUE \
+		|| frozen_record["contents_version"] != authenticated_generation \
+		|| !islist(frozen_record["objects"]) || !islist(frozen_record["turfs"]) \
+		|| !islist(frozen_record[APARTMENT_RECORD_ENVIRONMENT]))
+		return null
+	return frozen_record
+
+/datum/apartment_snapshot/proc/as_record()
+	return list(
+		"objects" = objects,
+		"turfs" = turfs,
+		APARTMENT_RECORD_ENVIRONMENT = environment,
+	)
+
+/// Scans one complete live apartment in canonical row-major order and returns a bounded fingerprinted snapshot.
+/// Invalid live state fails the whole snapshot; it is never truncated into a new authenticated generation.
+/datum/controller/subsystem/apartments/proc/capture_apartment_snapshot(ckey, slot_index, container, mob/notify_mob)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(!container)
+		return null
 
 	var/list/bounds = resolve_apartment_bounds(container)
 	if(!bounds)
-		return
+		return null
 	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
 
-	var/list/saved_objects = list()
-	var/list/saved_turfs = list()
-	var/truncated = FALSE
+	var/datum/apartment_snapshot/snapshot = new
+	var/datum/apartment_persistence_budget/budget = new
+	var/list/visited = list()
 
 	for(var/y_offset in 0 to bounds[APARTMENT_BOUNDS_HEIGHT] - 1)
 		for(var/x_offset in 0 to bounds[APARTMENT_BOUNDS_WIDTH] - 1)
@@ -200,74 +437,962 @@
 			if(!current_turf)
 				continue
 
-			if(current_turf.condo_constructible)
-				saved_turfs += list(build_condo_atom_entry(current_turf, x_offset, y_offset))
+			if(SSapartments.persistence_policy.get_finish_adapter(current_turf.type))
+				var/datum/apartment_persistence_result/finish_result = persistence_policy.build_live_finish_entry(current_turf, x_offset, y_offset)
+				if(finish_result.classification != APARTMENT_PERSIST_ALLOWED)
+					log_runtime("Apartment ([ckey]::[slot_index]) snapshot rejected finish [current_turf.type] at [x_offset],[y_offset]: [finish_result.reason].")
+					qdel(snapshot)
+					return null
+				snapshot.turfs += list(finish_result.canonical_entry)
 
+			var/persistent_root_ordinal = 0
 			// /obj-typed, not /atom/movable - mobs are a sibling branch, structurally never considered here.
 			for(var/obj/placed as anything in current_turf)
-				if(!condo_safe_to_persist(placed))
-					continue
 				// A multi-tile object enumerates in the .contents of every turf its bounds overlap - only capture
 				// it once, from its actual .loc turf.
 				if(is_multi_tile_object(placed) && placed.loc != current_turf)
 					continue
-
-				// Cap check before the (potentially recursive) entry build, not after - an object past the cap
-				// shouldn't pay for its own contents to be walked just to be thrown away.
-				if(length(saved_objects) >= CONDO_APARTMENT_OBJECT_CAP)
-					truncated = TRUE
+				if(is_apartment_runtime_architecture(placed))
 					continue
-
-				// Every object that passes condo_safe_to_persist() is captured unconditionally - no baseline diff.
-				var/list/current_entry = build_condo_atom_entry(placed, x_offset, y_offset)
-				if(current_entry["contents_truncated"])
-					truncated = TRUE
-				current_entry -= "contents_truncated"
-				saved_objects += list(current_entry)
-
-	if(truncated && notify_mob)
-		to_chat(notify_mob, span_warning("Your apartment has more than [CONDO_APARTMENT_OBJECT_CAP] placeable items in it - some were not saved."))
-
-	record["objects"] = saved_objects
-	record["turfs"] = saved_turfs
+				var/datum/apartment_persistence_result/classification = persistence_policy.classify_live_atom(placed)
+				if(classification.classification == APARTMENT_PERSIST_TRANSIENT)
+					continue
+				if(classification.classification != APARTMENT_PERSIST_ALLOWED)
+					if(notify_mob)
+						to_chat(notify_mob, span_warning("Your apartment could not be saved because [placed] is not safe to persist ([classification.reason])."))
+					log_runtime("Apartment ([ckey]::[slot_index]) snapshot rejected unsafe root [placed.type] at [x_offset],[y_offset]: [classification.reason].")
+					qdel(snapshot)
+					return null
+				persistent_root_ordinal++
+				var/datum/apartment_persistence_result/object_result = persistence_policy.measure_live_subtree(
+					placed,
+					0,
+					TRUE,
+					budget,
+					visited,
+					manifest = snapshot,
+					manifest_parent = current_turf,
+					persistent_sibling_ordinal = persistent_root_ordinal,
+				)
+				if(object_result.classification != APARTMENT_PERSIST_ALLOWED)
+					if(notify_mob)
+						to_chat(notify_mob, span_warning("Your apartment could not be saved because its persistent contents exceed a safety limit ([object_result.reason])."))
+					log_runtime("Apartment ([ckey]::[slot_index]) snapshot rejected [placed.type] at [x_offset],[y_offset]: [object_result.reason], roots [budget.top_level_count], total [budget.total_count], depth [budget.max_depth_seen].")
+					qdel(snapshot)
+					return null
+				object_result.canonical_entry["offset_x"] = x_offset
+				object_result.canonical_entry["offset_y"] = y_offset
+				snapshot.objects += list(object_result.canonical_entry)
+				snapshot.live_roots += placed
 
 	var/area/misc/condo/unit_area = get_area(bottom_left)
 	var/list/environment_data = istype(unit_area) ? unit_area.environment?.serialize() : null
-	if(environment_data)
-		record[APARTMENT_RECORD_ENVIRONMENT] = environment_data
-	else
-		record -= APARTMENT_RECORD_ENVIRONMENT
-	record["contents_version"] = (record["contents_version"] || 0) + 1
-	record["last_saved_at"] = time2text(world.realtime, "YYYY-MM-DD hh:mm:ss")
-	record["last_saved_round_id"] = GLOB.round_id
-	save_apartment_record(ckey, slot_index, record)
-	log_game("Apartment ([ckey]::[slot_index]) saved: [length(saved_objects)] object(s), [length(saved_turfs)] turf(s).")
+	snapshot.environment = environment_data || list()
+	var/encoded = json_encode(snapshot.as_record(), JSON_PRETTY_PRINT)
+	if(length(encoded) > CONDO_APARTMENT_CONTENT_BYTE_CAP)
+		if(notify_mob)
+			to_chat(notify_mob, span_warning("Your apartment could not be saved because its persistent state is too large."))
+		qdel(snapshot)
+		return null
+	snapshot.fingerprint = rustg_hash_string(RUSTG_HASH_SHA256, encoded)
+	if(!snapshot.finalize_live_manifest(visited, budget, bounds[APARTMENT_BOUNDS_TURFS], persistence_policy))
+		log_runtime("Apartment ([ckey]::[slot_index]) snapshot rejected a persistent graph mutation during capture: roots [length(snapshot.live_roots)]/[length(snapshot.objects)]/[budget.top_level_count], total [length(snapshot.live_atoms)]/[length(visited)]/[budget.total_count].")
+		qdel(snapshot)
+		return null
+	return snapshot
 
-/// Called when an owned apartment's area empties out. A legacy floating reservation is always saved *and*
-/// released regardless of force_unload. A district slot is always saved, but only reverted to the vacant shell if
-/// force_unload is explicitly TRUE - an ordinary exit leaves it loaded/furnished indefinitely.
+/// Commits one snapshot through the owner-bound authenticated store.
+/datum/controller/subsystem/apartments/proc/commit_apartment_snapshot(ckey, slot_index, datum/apartment_snapshot/snapshot)
+	if(!snapshot)
+		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_MALFORMED)
+	var/datum/apartment_content_store_result/result = commit_apartment_content_result(ckey, slot_index, snapshot.as_record())
+	if(result.success)
+		log_game("Apartment ([ckey]::[slot_index]) saved: [length(snapshot.objects)] object(s), [length(snapshot.turfs)] turf(s).")
+	return result
+
+/// Requires the footprint's direct persistent roots to be exactly this ordered subset of the retained roots.
+/datum/controller/subsystem/apartments/proc/verify_retained_snapshot_footprint_roots(list/bounds, list/expected_roots)
+	if(!islist(bounds) || !islist(expected_roots))
+		return FALSE
+	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
+	var/observed_root_index = 0
+	for(var/y_offset in 0 to bounds[APARTMENT_BOUNDS_HEIGHT] - 1)
+		for(var/x_offset in 0 to bounds[APARTMENT_BOUNDS_WIDTH] - 1)
+			var/turf/current_turf = locate(bottom_left.x + x_offset, bottom_left.y + y_offset, bottom_left.z)
+			if(!current_turf)
+				return FALSE
+			for(var/obj/placed as anything in current_turf)
+				if(is_multi_tile_object(placed) && placed.loc != current_turf)
+					continue
+				if(is_apartment_runtime_architecture(placed))
+					continue
+				var/datum/apartment_persistence_result/classification = persistence_policy.classify_live_atom(placed)
+				if(classification.classification == APARTMENT_PERSIST_TRANSIENT)
+					continue
+				if(classification.classification != APARTMENT_PERSIST_ALLOWED)
+					return FALSE
+				observed_root_index++
+				if(expected_roots[observed_root_index] != placed)
+					return FALSE
+	return observed_root_index == length(expected_roots)
+
+/// Rebuilds only the serialized finish/environment view while the caller still owns an unmutated footprint.
+/datum/controller/subsystem/apartments/proc/verify_retained_snapshot_finishes_and_environment(
+	list/bounds,
+	datum/apartment_snapshot/retained_snapshot,
+)
+	if(!islist(bounds) || !retained_snapshot || QDELETED(retained_snapshot))
+		return FALSE
+	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
+	var/list/current_finishes = list()
+	for(var/y_offset in 0 to bounds[APARTMENT_BOUNDS_HEIGHT] - 1)
+		for(var/x_offset in 0 to bounds[APARTMENT_BOUNDS_WIDTH] - 1)
+			var/turf/current_turf = locate(bottom_left.x + x_offset, bottom_left.y + y_offset, bottom_left.z)
+			if(!current_turf)
+				return FALSE
+			if(!persistence_policy.get_finish_adapter(current_turf.type))
+				continue
+			var/datum/apartment_persistence_result/finish_result = persistence_policy.build_live_finish_entry(current_turf, x_offset, y_offset)
+			if(finish_result.classification != APARTMENT_PERSIST_ALLOWED)
+				return FALSE
+			current_finishes += list(finish_result.canonical_entry)
+	if(!deep_compare_list(current_finishes, retained_snapshot.turfs))
+		return FALSE
+	var/area/misc/condo/unit_area = get_area(bottom_left)
+	var/environment_data = istype(unit_area) ? unit_area.environment?.serialize() : null
+	if(!isnull(environment_data) && !islist(environment_data))
+		return FALSE
+	var/list/current_environment = environment_data || list()
+	return deep_compare_list(current_environment, retained_snapshot.environment)
+
+/// Recanonicalizes a still-reachable retained graph without mutating the retained snapshot. Seized roots live in
+/// per-root isolation cells and may legitimately expose different save vars off-turf, so their exact structural
+/// verification belongs to /datum/apartment_content_escrow; this helper intentionally accepts no seized roots.
+/datum/controller/subsystem/apartments/proc/verify_retained_snapshot_for_escrow(
+	datum/container,
+	datum/apartment_snapshot/retained_snapshot,
+	obj/effect/abstract/apartment_content_escrow_holder/holder,
+	list/seized_roots_by_ref,
+	require_no_living_mobs_under_seized_roots = FALSE,
+	physical_footprint_unmutated = TRUE,
+	require_authenticated = TRUE,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(!container || QDELETED(container) || !retained_snapshot || QDELETED(retained_snapshot) \
+		|| !retained_snapshot.manifest_complete \
+		|| !islist(retained_snapshot.objects) || !islist(retained_snapshot.turfs) || !islist(retained_snapshot.environment) \
+		|| !islist(retained_snapshot.live_roots) || !islist(retained_snapshot.live_atoms))
+		return FALSE
+	var/current_retained_fingerprint = rustg_hash_string(RUSTG_HASH_SHA256, json_encode(retained_snapshot.as_record(), JSON_PRETTY_PRINT))
+	if(!istext(retained_snapshot.fingerprint) || current_retained_fingerprint != retained_snapshot.fingerprint)
+		return FALSE
+	if(require_authenticated)
+		if(!isnum(retained_snapshot.authenticated_generation) || !istext(retained_snapshot.authenticated_owner_key) \
+			|| !length(retained_snapshot.authenticated_owner_key) || !islist(retained_snapshot.authenticated_authority) \
+			|| retained_snapshot.authenticated_authority["current_generation"] != retained_snapshot.authenticated_generation)
+			return FALSE
+		var/list/authenticated_owner = content_store.normalized_owner(
+			retained_snapshot.authenticated_authority["owner_ckey"],
+			retained_snapshot.authenticated_authority["owner_slot_index"],
+		)
+		if(!authenticated_owner || authenticated_owner["key"] != retained_snapshot.authenticated_owner_key \
+			|| !content_store.is_valid_authority(retained_snapshot.authenticated_authority, authenticated_owner))
+			return FALSE
+	else if(!isnull(retained_snapshot.authenticated_generation) || !isnull(retained_snapshot.authenticated_owner_key) \
+		|| !isnull(retained_snapshot.authenticated_authority))
+		// An administrator no-checkpoint snapshot is wholly unauthenticated, never a half-bound hybrid.
+		return FALSE
+	if(isnull(seized_roots_by_ref))
+		seized_roots_by_ref = list()
+	else if(!islist(seized_roots_by_ref))
+		return FALSE
+	if(length(seized_roots_by_ref))
+		return FALSE
+	if(holder && (QDELETED(holder) || !isnull(holder.loc)))
+		return FALSE
+	if(length(seized_roots_by_ref) && !holder)
+		return FALSE
+
+	var/list/bounds = resolve_apartment_bounds(container)
+	var/list/current_footprint = bounds?[APARTMENT_BOUNDS_TURFS]
+	if(!bounds || !length(current_footprint) \
+		|| length(current_footprint) != bounds[APARTMENT_BOUNDS_WIDTH] * bounds[APARTMENT_BOUNDS_HEIGHT])
+		return FALSE
+	var/list/footprint_lookup = list()
+	for(var/turf/current_turf as anything in current_footprint)
+		if(!current_turf || QDELETED(current_turf) || footprint_lookup[current_turf])
+			return FALSE
+		footprint_lookup[current_turf] = TRUE
+
+	var/root_count = length(retained_snapshot.live_roots)
+	if(root_count != length(retained_snapshot.objects) \
+		|| length(retained_snapshot.live_atoms) != length(retained_snapshot.live_atoms_by_ref) \
+		|| length(retained_snapshot.live_atoms) != length(retained_snapshot.live_original_locs_by_ref) \
+		|| length(retained_snapshot.live_atoms) != length(retained_snapshot.live_parent_refs_by_ref) \
+		|| length(retained_snapshot.live_atoms) != length(retained_snapshot.live_sibling_ordinals_by_ref))
+		return FALSE
+	var/list/root_lookup = list()
+	var/list/expected_unseized_roots = list()
+	var/seized_root_count = 0
+	var/seizure_suffix_started = FALSE
+	for(var/root_index = 1; root_index <= root_count; root_index++)
+		var/obj/root = retained_snapshot.live_roots[root_index]
+		if(!root || QDELETED(root))
+			return FALSE
+		var/reference_key = REF(root)
+		var/turf/original_turf = retained_snapshot.live_original_locs_by_ref[reference_key]
+		if(root_lookup[reference_key] || retained_snapshot.live_atoms_by_ref[reference_key] != root \
+			|| !original_turf || QDELETED(original_turf) || !footprint_lookup[original_turf] \
+			|| retained_snapshot.live_parent_refs_by_ref[reference_key] != REF(original_turf))
+			return FALSE
+		root_lookup[reference_key] = root
+		var/seized_value = seized_roots_by_ref[reference_key]
+		if(!isnull(seized_value))
+			if(seized_value != root || !holder || root.loc != holder)
+				return FALSE
+			seizure_suffix_started = TRUE
+			seized_root_count++
+			if(require_no_living_mobs_under_seized_roots && length(root.get_all_contents_type(/mob/living)))
+				return FALSE
+		else
+			if(seizure_suffix_started)
+				return FALSE
+			if(root.loc != original_turf)
+				return FALSE
+			expected_unseized_roots += root
+	if(seized_root_count != length(seized_roots_by_ref))
+		return FALSE
+	for(var/reference_key in seized_roots_by_ref)
+		if(!istext(reference_key) || root_lookup[reference_key] != seized_roots_by_ref[reference_key])
+			return FALSE
+
+	var/list/expected_holder_roots = list()
+	for(var/root_index = root_count; root_index >= 1; root_index--)
+		var/obj/root = retained_snapshot.live_roots[root_index]
+		if(seized_roots_by_ref[REF(root)] == root)
+			expected_holder_roots += root
+	if(holder)
+		if(length(holder.contents) != length(expected_holder_roots))
+			return FALSE
+		for(var/holder_index = 1; holder_index <= length(expected_holder_roots); holder_index++)
+			if(holder.contents[holder_index] != expected_holder_roots[holder_index])
+				return FALSE
+
+	var/datum/apartment_snapshot/current_snapshot = new
+	var/datum/apartment_persistence_budget/budget = new
+	var/list/visited = list()
+	for(var/root_index = 1; root_index <= root_count; root_index++)
+		var/obj/root = retained_snapshot.live_roots[root_index]
+		var/reference_key = REF(root)
+		var/list/saved_entry = retained_snapshot.objects[root_index]
+		if(!islist(saved_entry) \
+			|| !isnum(saved_entry["offset_x"]) || saved_entry["offset_x"] != round(saved_entry["offset_x"]) \
+			|| saved_entry["offset_x"] < 0 || saved_entry["offset_x"] >= bounds[APARTMENT_BOUNDS_WIDTH] \
+			|| !isnum(saved_entry["offset_y"]) || saved_entry["offset_y"] != round(saved_entry["offset_y"]) \
+			|| saved_entry["offset_y"] < 0 || saved_entry["offset_y"] >= bounds[APARTMENT_BOUNDS_HEIGHT])
+			qdel(current_snapshot)
+			return FALSE
+		var/root_is_seized = seized_roots_by_ref[reference_key] == root
+		var/atom/current_parent = root_is_seized ? holder : retained_snapshot.live_original_locs_by_ref[reference_key]
+		var/current_sibling_ordinal = root_is_seized \
+			? holder.contents.Find(root) \
+			: retained_snapshot.live_sibling_ordinals_by_ref[reference_key]
+		var/datum/apartment_persistence_result/object_result = persistence_policy.measure_live_subtree(
+			root,
+			0,
+			TRUE,
+			budget,
+			visited,
+			manifest = current_snapshot,
+			manifest_parent = current_parent,
+			persistent_sibling_ordinal = current_sibling_ordinal,
+		)
+		if(object_result.classification != APARTMENT_PERSIST_ALLOWED)
+			qdel(current_snapshot)
+			return FALSE
+		object_result.canonical_entry["offset_x"] = saved_entry["offset_x"]
+		object_result.canonical_entry["offset_y"] = saved_entry["offset_y"]
+		current_snapshot.objects += list(object_result.canonical_entry)
+		current_snapshot.live_roots += root
+
+	var/atom_count = length(retained_snapshot.live_atoms)
+	if(!deep_compare_list(current_snapshot.objects, retained_snapshot.objects) \
+		|| length(current_snapshot.live_roots) != root_count \
+		|| length(current_snapshot.live_atoms) != atom_count \
+		|| length(visited) != atom_count \
+		|| budget.top_level_count != root_count \
+		|| budget.total_count != atom_count)
+		qdel(current_snapshot)
+		return FALSE
+	for(var/atom_index = 1; atom_index <= atom_count; atom_index++)
+		var/atom/expected_atom = retained_snapshot.live_atoms[atom_index]
+		if(!expected_atom || QDELETED(expected_atom) || current_snapshot.live_atoms[atom_index] != expected_atom)
+			qdel(current_snapshot)
+			return FALSE
+		var/reference_key = REF(expected_atom)
+		if(retained_snapshot.live_atoms_by_ref[reference_key] != expected_atom \
+			|| current_snapshot.live_atoms_by_ref[reference_key] != expected_atom \
+			|| visited[reference_key] != expected_atom)
+			qdel(current_snapshot)
+			return FALSE
+		var/obj/root = root_lookup[reference_key]
+		var/root_is_seized = root && seized_roots_by_ref[reference_key] == root
+		if(root_is_seized)
+			if(expected_atom.loc != holder \
+				|| current_snapshot.live_original_locs_by_ref[reference_key] != holder \
+				|| current_snapshot.live_parent_refs_by_ref[reference_key] != REF(holder) \
+				|| current_snapshot.live_sibling_ordinals_by_ref[reference_key] != holder.contents.Find(root))
+				qdel(current_snapshot)
+				return FALSE
+		else if(expected_atom.loc != retained_snapshot.live_original_locs_by_ref[reference_key] \
+			|| current_snapshot.live_original_locs_by_ref[reference_key] != retained_snapshot.live_original_locs_by_ref[reference_key] \
+			|| current_snapshot.live_parent_refs_by_ref[reference_key] != retained_snapshot.live_parent_refs_by_ref[reference_key] \
+			|| current_snapshot.live_sibling_ordinals_by_ref[reference_key] != retained_snapshot.live_sibling_ordinals_by_ref[reference_key])
+			qdel(current_snapshot)
+			return FALSE
+
+	var/valid = verify_retained_snapshot_footprint_roots(bounds, expected_unseized_roots)
+	if(valid && physical_footprint_unmutated)
+		valid = verify_retained_snapshot_finishes_and_environment(bounds, retained_snapshot)
+	// Recheck every exact location and the holder's direct reverse order after the final potentially yielding reads.
+	if(valid)
+		for(var/atom_index = 1; atom_index <= atom_count; atom_index++)
+			var/atom/expected_atom = retained_snapshot.live_atoms[atom_index]
+			if(!expected_atom || QDELETED(expected_atom))
+				valid = FALSE
+				break
+			var/reference_key = REF(expected_atom)
+			var/obj/root = root_lookup[reference_key]
+			var/atom/expected_loc = root && seized_roots_by_ref[reference_key] == root \
+				? holder \
+				: retained_snapshot.live_original_locs_by_ref[reference_key]
+			if(expected_atom.loc != expected_loc)
+				valid = FALSE
+				break
+	if(valid && holder)
+		if(QDELETED(holder) || !isnull(holder.loc) || length(holder.contents) != length(expected_holder_roots))
+			valid = FALSE
+		else
+			for(var/holder_index = 1; holder_index <= length(expected_holder_roots); holder_index++)
+				if(holder.contents[holder_index] != expected_holder_roots[holder_index])
+					valid = FALSE
+					break
+	if(valid && require_no_living_mobs_under_seized_roots)
+		for(var/obj/root as anything in expected_holder_roots)
+			if(length(root.get_all_contents_type(/mob/living)))
+				valid = FALSE
+				break
+	qdel(current_snapshot)
+	return valid
+
+/// Called when an owned apartment's area empties out. District apartments normally remain physically loaded;
+/// legacy reservations and explicit district unloads cross the shared guarded save-before-deload boundary.
 /datum/controller/subsystem/apartments/proc/reset_owned_apartment(area/misc/condo/current_area, atom/movable/gone, force_unload = FALSE)
 	var/ckey = current_area.owner_ckey
 	var/slot_index = current_area.owner_slot_index
-	log_game("[gone] has left owned apartment ([ckey]::[slot_index])")
-	current_area.eject_blacklisted_items(get_turf(gone) || get_turf(current_area))
-	if(current_area.owning_slot)
-		snapshot_and_save_apartment(ckey, slot_index, current_area.owning_slot, gone)
-		if(force_unload)
-			unload_slot_apartment(current_area.owning_slot)
-		return
-	snapshot_and_save_apartment(ckey, slot_index, current_area.reservation, gone)
-	release_apartment_reservation(ckey, slot_index)
-
-/// Releases a loaded apartment's turf reservation and removes its bookkeeping entry. Assumes it's already saved.
-/datum/controller/subsystem/apartments/proc/release_apartment_reservation(ckey, slot_index)
 	var/key = owner_key(ckey, slot_index)
-	var/datum/turf_reservation/condo/reservation = key ? active_owned_apartments[key] : null
-	if(!reservation)
-		return
-	active_owned_apartments -= key
-	unregister_condo_cap_signals(reservation.reserved_turfs) // before the reservation's turf list is gone
-	QDEL_NULL(reservation)
+	log_game("[gone] has left owned apartment ([ckey]::[slot_index])")
+	if(current_area.owning_slot && !force_unload)
+		if(flush_apartment_checkpoint(key, "empty_owned_apartment", TRUE, TRUE))
+			current_area.eject_blacklisted_items(get_turf(gone) || get_turf(current_area))
+			return TRUE
+	var/success = save_and_unload_loaded_apartment(ckey, slot_index, "empty_owned_apartment")
+	if(!success)
+		log_runtime("Apartment ([key]) remained loaded because its empty-area checkpoint failed.")
+	return success
+
+/// Immutable preflight result for one unload transaction. No physical or metadata mutation occurs while this is
+/// built, so every controllable failure is known before occupants move or the protected shell changes.
+/datum/apartment_physical_unload_plan
+	var/datum/weakref/container_ref
+	var/mode
+	var/list/footprint_turfs
+	var/datum/map_template/condo/old_template
+	var/turf/old_bottom_left
+	var/list/authenticated_rollback_record
+	var/datum/map_template/condo/vacant_template
+	var/turf/vacant_bottom_left
+	var/list/vacant_footprint
+	var/retire_layout_after = FALSE
+
+/datum/apartment_physical_unload_plan/Destroy()
+	container_ref = null
+	footprint_turfs = null
+	old_template = null
+	old_bottom_left = null
+	authenticated_rollback_record = null
+	vacant_template = null
+	vacant_bottom_left = null
+	vacant_footprint = null
+	return ..()
+
+/// Exact set equality for two bounded turf footprints.
+/proc/apartment_same_turf_footprint(list/first, list/second)
+	if(length(first) != length(second))
+		return FALSE
+	var/list/lookup = list()
+	for(var/turf/current as anything in first)
+		if(!current)
+			return FALSE
+		lookup[current] = TRUE
+	for(var/turf/current as anything in second)
+		if(!lookup[current])
+			return FALSE
+	return TRUE
+
+/// Fail-closed recursive living check used immediately before every apartment-owned destructive turf clear.
+/// The destination barrier covers supported movement funnels; this remains the last defense against raw loc
+/// assignment and initialization paths that cannot be cancelled before the atom exists.
+/proc/apartment_footprint_contains_living(list/turf/turfs)
+	if(!islist(turfs))
+		return TRUE
+	for(var/turf/current as anything in turfs)
+		if(!current || length(current.get_all_contents_type(/mob/living)))
+			return TRUE
+	return FALSE
+
+/// District vacant-shell rollback consumes only the transaction-retained authenticated snapshot; it never accepts
+/// a free-standing record or rereads a later content-store view. The plan freezes another independent copy before
+/// any physical preflight can yield.
+/datum/controller/subsystem/apartments/proc/build_apartment_physical_unload_plan(
+	datum/container,
+	district_clear_only = FALSE,
+	datum/apartment_snapshot/retained_snapshot,
+)
+	if(!container || QDELETED(container))
+		return null
+	var/list/bounds = resolve_apartment_bounds(container)
+	var/list/current_footprint = bounds?[APARTMENT_BOUNDS_TURFS]
+	if(!length(current_footprint))
+		return null
+	var/datum/apartment_physical_unload_plan/plan = new
+	plan.container_ref = WEAKREF(container)
+	plan.footprint_turfs = current_footprint.Copy()
+	var/datum/apartment_layout_policy/current_layout = get_apartment_layout(container)
+	if(!current_layout?.validate_structural_floors() || !validate_apartment_shell_objects(container, current_footprint))
+		qdel(plan)
+		return null
+	if(district_clear_only)
+		if(!istype(container, /datum/district_slot))
+			qdel(plan)
+			return null
+		plan.mode = "district_external_clear"
+		plan.retire_layout_after = TRUE
+		return plan
+	if(!istype(container, /datum/district_slot))
+		plan.mode = "legacy_release"
+		plan.retire_layout_after = TRUE
+		return plan
+
+	var/datum/district_slot/slot = container
+	plan.old_template = slot.loaded_template
+	plan.old_bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
+	var/list/retained_rollback_record = retained_snapshot?.build_authenticated_rollback_record(
+		retained_snapshot.authenticated_authority,
+		content_store,
+	)
+	var/list/frozen_rollback_record = islist(retained_rollback_record) \
+		? safe_json_decode(json_encode(retained_rollback_record, JSON_PRETTY_PRINT)) \
+		: null
+	if(!plan.old_template || !plan.old_bottom_left || !islist(frozen_rollback_record) \
+		|| !deep_compare_list(frozen_rollback_record, retained_rollback_record) \
+		|| frozen_rollback_record["content_available"] != TRUE \
+		|| !("content_recovered_previous" in frozen_rollback_record) \
+		|| frozen_rollback_record["content_recovered_previous"] != FALSE \
+		|| frozen_rollback_record["has_saved_contents"] != TRUE \
+		|| !isnum(frozen_rollback_record["current_generation"]) \
+		|| frozen_rollback_record["current_generation"] != round(frozen_rollback_record["current_generation"]) \
+		|| frozen_rollback_record["current_generation"] < 1 \
+		|| frozen_rollback_record["contents_version"] != frozen_rollback_record["current_generation"] \
+		|| frozen_rollback_record["owner_ckey"] != ckey(slot.owner_ckey) \
+		|| frozen_rollback_record["owner_slot_index"] != slot.owner_slot_index \
+		|| frozen_rollback_record["district_id"] != slot.block_instance?.district_id \
+		|| frozen_rollback_record["block_instance_id"] != slot.block_instance?.block_instance_id \
+		|| frozen_rollback_record["district_slot_index"] != slot.slot_index \
+		|| frozen_rollback_record["template_key"] != plan.old_template.name \
+		|| !islist(frozen_rollback_record["objects"]) \
+		|| !islist(frozen_rollback_record["turfs"]) \
+		|| !islist(frozen_rollback_record[APARTMENT_RECORD_ENVIRONMENT]))
+		qdel(plan)
+		return null
+	plan.authenticated_rollback_record = frozen_rollback_record
+	var/datum/district_definition/definition = SSdistricts.district_definitions[slot.block_instance?.district_id]
+	var/datum/map_template/condo/vacant_template = definition?.resolve_vacant_template_for_room_type(slot.room_type)
+	var/turf/vacant_bottom_left = vacant_template ? solve_interior_bottom_left(slot, vacant_template) : null
+	var/list/vacant_footprint = vacant_bottom_left ? predicted_footprint_at(vacant_bottom_left, vacant_template) : null
+	if(!vacant_template || !vacant_bottom_left || !apartment_same_turf_footprint(current_footprint, vacant_footprint))
+		qdel(plan)
+		return null
+	plan.mode = "district_vacant_shell"
+	plan.vacant_template = vacant_template
+	plan.vacant_bottom_left = vacant_bottom_left
+	plan.vacant_footprint = vacant_footprint
+	return plan
+
+/// Removes runtime persistence/admission tracking only after the physical phase has succeeded. A vacant district
+/// shell keeps its newly captured layout and shell-object protection; released/whole-district footprints do not.
+/datum/controller/subsystem/apartments/proc/detach_apartment_runtime_tracking(datum/container, datum/apartment_physical_unload_plan/plan)
+	if(!container || QDELETED(container) || plan?.container_ref?.resolve() != container)
+		return FALSE
+	detach_apartment_persistence_trackers(container)
+	if(istype(container, /datum/district_slot))
+		unregister_slot_cap_signals(container)
+	else
+		var/datum/turf_reservation/condo/reservation = container
+		unregister_condo_cap_signals(reservation.reserved_turfs)
+	if(plan.retire_layout_after)
+		detach_apartment_layout(container)
+		detach_apartment_shell_objects(container)
+	return TRUE
+
+/// Synchronously empties a footprint one coordinate at a time. Protection is retired only for the coordinate
+/// immediately being cleared; there is no CHECK_TICK window containing a still-live unprotected shell object.
+/datum/controller/subsystem/apartments/proc/clear_apartment_footprint_contents(datum/container, list/footprint_turfs)
+	if(apartment_footprint_contains_living(footprint_turfs))
+		return FALSE
+	for(var/turf/current_turf as anything in footprint_turfs)
+		if(!current_turf || length(current_turf.get_all_contents_type(/mob/living)))
+			return FALSE
+		retire_apartment_shell_components_at_turf(container, current_turf)
+		if(length(current_turf.contents))
+			current_turf.empty(null)
+		if(length(current_turf.get_all_contents_type(/mob/living)))
+			return FALSE
+		for(var/obj/remaining as anything in current_turf)
+			if(!QDELETED(remaining) && (is_supported_apartment_shell_object(remaining) || condo_safe_to_persist(remaining)))
+				return FALSE
+	return TRUE
+
+/// Legacy reservations must be physically reduced to their release turf while the old layout is still live.
+/// qdel(reservation) may schedule Release()'s reserve_turfs handoff only after this synchronous postcondition holds.
+/datum/controller/subsystem/apartments/proc/replace_legacy_footprint_for_unload(datum/turf_reservation/condo/reservation, list/footprint_turfs)
+	if(!istype(reservation) || !length(footprint_turfs) || !ispath(reservation.turf_type, /turf) \
+		|| apartment_footprint_contains_living(footprint_turfs))
+		return FALSE
+	condo_atmos_prepass(footprint_turfs)
+	condo_clear_turf_self_registrations(footprint_turfs)
+	var/mutated = FALSE
+	for(var/turf/current_turf as anything in footprint_turfs)
+		if(!current_turf || length(current_turf.get_all_contents_type(/mob/living)))
+			if(mutated)
+				reservation.quarantined = TRUE
+				reservation.quarantine_reason = APARTMENT_UNLOAD_FAILURE_PHYSICAL
+			return FALSE
+		var/x = current_turf.x
+		var/y = current_turf.y
+		var/z = current_turf.z
+		var/list/retired_shell_parents = get_apartment_shell_objects_at_turf(reservation, current_turf)
+		retire_apartment_shell_components_at_turf(reservation, current_turf)
+		current_turf.empty(
+			reservation.turf_type,
+			reservation.turf_type_is_baseturf ? reservation.turf_type : null,
+			flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS | CHANGETURF_IGNORE_APARTMENT_SHELL,
+		)
+		mutated = TRUE
+		var/turf/replaced = locate(x, y, z)
+		var/coordinate_cleared = replaced && replaced.type == reservation.turf_type && !length(replaced.get_all_contents_type(/mob/living))
+		if(coordinate_cleared)
+			for(var/obj/remaining as anything in replaced)
+				if(!QDELETED(remaining))
+					coordinate_cleared = FALSE
+					break
+		if(!coordinate_cleared)
+			var/recaptured = recapture_apartment_shell_objects_at_turf(reservation, replaced || current_turf, retired_shell_parents)
+			reservation.quarantined = TRUE
+			reservation.quarantine_reason = recaptured ? APARTMENT_UNLOAD_FAILURE_PHYSICAL : APARTMENT_UNLOAD_FAILURE_PROTECTION
+			if(!recaptured)
+				log_runtime("Legacy apartment reservation failed to recapture a surviving shell object after coordinate replacement failed; landing remains quarantined.")
+			return FALSE
+	return TRUE
+
+/datum/apartment_protected_template_load
+	var/list/bounds
+	var/list/created_atoms = list()
+	var/list/shell_components
+	var/mutated = FALSE
+	var/phase
+
+/datum/apartment_protected_template_load/Destroy()
+	bounds = null
+	created_atoms = null
+	shell_components = null
+	return ..()
+
+/// Server-owned authority for one district-slot template footprint. A first owner has no slot-level physical
+/// metadata yet: its mapped vacant shell still belongs to the containing block. That ownership is transferred only
+/// after every configured-template and live-block geometry check succeeds, and can be restored until load mutates.
+/datum/apartment_slot_load_footprint_authority
+	var/list/footprint_turfs
+	var/turf/bottom_left
+	var/initial_handoff = FALSE
+	var/datum/weakref/block_instance_ref
+	var/list/original_block_shell_components
+
+/datum/apartment_slot_load_footprint_authority/Destroy()
+	footprint_turfs = null
+	bottom_left = null
+	block_instance_ref = null
+	original_block_shell_components = null
+	return ..()
+
+/// Immutable owner/authority tuple captured immediately before a yielding apartment template load. Every field is
+/// a scalar copy except weak runtime identities; no backing authority list is retained across the yield.
+/datum/apartment_load_authority_token
+	var/owner_key
+	var/owner_ckey
+	var/owner_slot_index
+	var/authority_load_status
+	/// Immutable complete copy of the structurally validated private authority at acquisition time.
+	var/list/authority_snapshot
+	var/authority_schema_version
+	var/generation_counter
+	var/current_generation
+	var/current_sha256
+	var/has_saved_contents
+	var/template_key
+	var/district_id
+	var/block_instance_id
+	var/district_slot_index
+	var/datum/weakref/database_ref
+	var/datum/weakref/container_ref
+	var/datum/weakref/save_state_ref
+	var/save_state_generation
+	var/expected_active = FALSE
+
+/datum/apartment_load_authority_token/Destroy()
+	authority_snapshot = null
+	database_ref = null
+	container_ref = null
+	save_state_ref = null
+	return ..()
+
+/// Removes every object attributable to one failed template attempt. The capture window is rolled back first so
+/// its protection cannot make cleanup skip a newly-created shell dependency omitted from created_atoms.
+/datum/controller/subsystem/apartments/proc/cleanup_failed_protected_template_load(datum/apartment_shell_capture_window/window, list/created_atoms)
+	var/list/to_delete = islist(created_atoms) ? created_atoms.Copy() : list()
+	for(var/obj/observed as anything in window?.observed_shell_objects)
+		to_delete |= observed
+	window?.rollback()
+	for(var/obj/created as anything in to_delete)
+		if(!QDELETED(created) && !is_district_block_architecture(created))
+			qdel(created)
+
+/// Retires a completed capture that has not transferred ownership to a slot. Once install begins, this proc must
+/// not run: the slot-owned rollback/quarantine path is the only owner allowed to retire those components/roots.
+/datum/controller/subsystem/apartments/proc/discard_uninstalled_protected_template_load(datum/apartment_protected_template_load/result)
+	if(!result || result.phase != APARTMENT_PROTECTED_LOAD_LOADED_NOT_INSTALLED)
+		return FALSE
+	detach_apartment_shell_component_list(result.shell_components)
+	result.shell_components = null
+	cleanup_failed_protected_template_load(null, result.created_atoms)
+	result.phase = null
+	return TRUE
+
+/// Legacy reservations remain isolated until publication, so after install this helper is their sole cleanup
+/// owner: detach protection first, then delete the exact staged roots and reservation exactly once.
+/datum/controller/subsystem/apartments/proc/discard_installed_legacy_template_load(
+	datum/turf_reservation/condo/reservation,
+	datum/apartment_protected_template_load/result,
+)
+	if(!reservation || !result || result.phase != APARTMENT_PROTECTED_LOAD_INSTALLED_SLOT_OWNED)
+		return FALSE
+	detach_apartment_layout(reservation)
+	detach_apartment_shell_objects(reservation)
+	QDEL_NULL(reservation.mailbox)
+	cleanup_failed_protected_template_load(null, result.created_atoms)
+	result.phase = null
+	qdel(reservation)
+	return TRUE
+
+/// Loads a slot template while a turf-local capture window protects shell objects as Initialize() creates them.
+/// The only protection suspension is the explicitly synchronous rotate_loaded_interior() call and its rebase.
+/datum/controller/subsystem/apartments/proc/load_protected_slot_template(
+	datum/district_slot/slot,
+	datum/map_template/condo/template,
+	turf/bottom_left,
+	list/footprint,
+	datum/apartment_protected_template_load/result,
+)
+	if(!slot || !template || !bottom_left || !length(footprint) || !result)
+		return FALSE
+	// A loaded owned slot already has its live-cap initialization listener on these turfs. The capture listener must
+	// run first: otherwise the cap sees a just-initialized vacant-shell object while unload_in_progress is TRUE and
+	// ejects it before protection can attach. Re-registering the cap after the capture window preserves rejection of
+	// every ordinary arrival while giving authenticated runtime architecture the established first-listener order.
+	var/reorder_cap_signals = length(slot.cap_signal_turfs)
+	if(reorder_cap_signals)
+		unregister_slot_cap_signals(slot)
+	var/datum/apartment_shell_capture_window/window = begin_apartment_shell_capture_window(footprint)
+	if(reorder_cap_signals)
+		register_slot_cap_signals(slot)
+	if(!window)
+		return FALSE
+	result.phase = APARTMENT_PROTECTED_LOAD_CAPTURE_OPEN
+	result.created_atoms = list()
+	result.mutated = TRUE
+	result.bounds = load_condo_template(
+		template,
+		bottom_left,
+		centered = FALSE,
+		created_atoms = result.created_atoms,
+		trusted_apartment_turf_change = TRUE,
+	)
+	if(!result.bounds)
+		cleanup_failed_protected_template_load(window, result.created_atoms)
+		result.phase = null
+		qdel(window)
+		return FALSE
+	consume_entrance_marker(result.bounds)
+	if(!window.begin_synchronous_rebase())
+		cleanup_failed_protected_template_load(window, result.created_atoms)
+		result.phase = null
+		qdel(window)
+		return FALSE
+	// No CHECK_TICK and no sleeping calls are permitted between these two capture-window methods.
+	rotate_loaded_interior(slot, result.bounds, template, trusted_apartment_turf_change = TRUE)
+	if(!window.end_synchronous_rebase())
+		cleanup_failed_protected_template_load(window, result.created_atoms)
+		result.phase = null
+		qdel(window)
+		return FALSE
+	result.shell_components = window.finish(result.created_atoms)
+	if(isnull(result.shell_components))
+		cleanup_failed_protected_template_load(window, result.created_atoms)
+		result.phase = null
+		qdel(window)
+		return FALSE
+	result.phase = APARTMENT_PROTECTED_LOAD_LOADED_NOT_INSTALLED
+	qdel(window)
+	return TRUE
+
+/datum/controller/subsystem/apartments/proc/install_loaded_slot_template_layout(
+	datum/district_slot/slot,
+	datum/map_template/condo/template,
+	datum/apartment_protected_template_load/result,
+	list/old_shell_components,
+)
+	if(!slot || !template || !result?.bounds || isnull(result.shell_components))
+		return FALSE
+	slot.bottom_left = locate(result.bounds[MAP_MINX], result.bounds[MAP_MINY], result.bounds[MAP_MINZ])
+	slot.loaded_template = template
+	refresh_slot_footprint_turfs(slot)
+	condo_rederive_baseturfs(slot.footprint_turfs)
+	if(!capture_apartment_layout(slot))
+		detach_apartment_shell_component_list(result.shell_components)
+		result.shell_components = null
+		return FALSE
+	slot.apartment_shell_components = result.shell_components
+	result.shell_components = null
+	result.phase = APARTMENT_PROTECTED_LOAD_INSTALLED_SLOT_OWNED
+	// turf.empty(force=TRUE) still honors COMSIG_PREQDELETED, so protected old doors/windows survive the template
+	// overlay. Retire and delete exactly those old parents only after the replacement shell and layout validate.
+	var/list/replacement_parents = list()
+	for(var/datum/component/apartment_shell_protection/replacement as anything in slot.apartment_shell_components)
+		if(replacement?.parent)
+			replacement_parents[replacement.parent] = TRUE
+	var/list/retired_parents = list()
+	for(var/datum/component/apartment_shell_protection/old_protection as anything in old_shell_components)
+		if(old_protection in slot.apartment_shell_components)
+			continue
+		var/obj/old_parent = old_protection?.parent
+		if(old_parent && !replacement_parents[old_parent] && !is_district_block_architecture(old_parent))
+			retired_parents |= old_parent
+		qdel(old_protection)
+	for(var/obj/old_parent as anything in retired_parents)
+		if(!QDELETED(old_parent))
+			qdel(old_parent)
+	var/list/surviving_old_parents = list()
+	for(var/obj/old_parent as anything in retired_parents)
+		if(!QDELETED(old_parent))
+			surviving_old_parents += old_parent
+	if(length(surviving_old_parents))
+		// A second pre-qdel blocker kept an old parent alive. Do not accept an ordinary duplicate handoff: remove
+		// replacement ownership so the caller can clean it, then protect the exact survivors for rollback/quarantine.
+		detach_apartment_shell_component_list(slot.apartment_shell_components)
+		slot.apartment_shell_components = build_apartment_shell_components(surviving_old_parents, slot.footprint_turfs)
+		if(isnull(slot.apartment_shell_components))
+			slot.quarantined = TRUE
+			slot.quarantine_reason = APARTMENT_UNLOAD_FAILURE_PROTECTION
+			log_runtime("District unit ([slot.block_instance?.district_id] Unit [slot.unit_number]) could not recapture an old shell parent that survived protected handoff retirement.")
+		return FALSE
+	return TRUE
+
+/// Best-effort reconstruction of the just-checkpointed owned interior after a vacant-template handoff fails.
+/datum/controller/subsystem/apartments/proc/rollback_owned_slot_after_vacant_failure(datum/district_slot/slot, datum/apartment_physical_unload_plan/plan)
+	if(!slot || !plan?.old_template || !plan.old_bottom_left || !plan.authenticated_rollback_record?["content_available"])
+		return FALSE
+	var/list/old_shell_components = slot.apartment_shell_components
+	var/datum/apartment_protected_template_load/rollback_load = new
+	if(!load_protected_slot_template(slot, plan.old_template, plan.old_bottom_left, plan.footprint_turfs, rollback_load))
+		qdel(rollback_load)
+		return FALSE
+	if(!install_loaded_slot_template_layout(slot, plan.old_template, rollback_load, old_shell_components))
+		cleanup_failed_protected_template_load(null, rollback_load.created_atoms)
+		qdel(rollback_load)
+		return FALSE
+	link_owned_apartment_turfs(slot, plan.authenticated_rollback_record)
+	if(plan.authenticated_rollback_record["contents_version"] && !restore_apartment_content(slot, plan.authenticated_rollback_record))
+		qdel(rollback_load)
+		return FALSE
+	var/datum/apartment_layout_policy/layout = get_apartment_layout(slot)
+	if(!layout?.validate_structural_floors())
+		qdel(rollback_load)
+		return FALSE
+	register_slot_cap_signals(slot)
+	apply_apartment_environment(slot, plan.authenticated_rollback_record)
+	var/datum/apartment_save_state/state = get_apartment_save_state(slot)
+	attach_apartment_container_trackers(slot, state)
+	slot.is_loaded = TRUE
+	qdel(rollback_load)
+	return TRUE
+
+/datum/controller/subsystem/apartments/proc/get_district_slot_sky_type(datum/district_slot/slot)
+	var/datum/district_definition/definition = SSdistricts.district_definitions[slot?.block_instance?.district_id]
+	return definition?.sky_turf_type || slot?.block_instance?.reservation?.turf_type || /turf/open/district_sky
+
+/// A slot whose authenticated owned shell cannot be reconstructed stays server-blocked until administrator repair.
+/datum/controller/subsystem/apartments/proc/quarantine_failed_apartment_slot(datum/district_slot/slot, list/footprint, reason)
+	if(!slot)
+		return FALSE
+	slot.quarantined = TRUE
+	slot.quarantine_reason = APARTMENT_UNLOAD_FAILURE_PHYSICAL
+	// Quarantine closes every entry route immediately, but it is not permission to clear through a living mob.
+	// Destination planning and the complete verified evacuation transaction run before atmos/shell/turf mutation.
+	if(!evacuate_apartment_for_unload(slot))
+		log_runtime("District unit ([slot.block_instance?.district_id] Unit [slot.unit_number]) quarantine could not safely evacuate every living occupant; the loaded protected footprint was retained intact.")
+		return FALSE
+	if(apartment_footprint_contains_living(footprint))
+		log_runtime("District unit ([slot.block_instance?.district_id] Unit [slot.unit_number]) quarantine detected a living arrival after evacuation; the loaded protected footprint was retained intact.")
+		return FALSE
+	var/sky_type = get_district_slot_sky_type(slot)
+	condo_atmos_prepass(footprint)
+	condo_clear_turf_self_registrations(footprint)
+	var/all_coordinates_cleared = TRUE
+	var/all_survivors_recaptured = TRUE
+	for(var/turf/current as anything in footprint)
+		if(!current || length(current.get_all_contents_type(/mob/living)))
+			all_coordinates_cleared = FALSE
+			continue
+		var/x = current.x
+		var/y = current.y
+		var/z = current.z
+		var/list/retired_shell_parents = get_apartment_shell_objects_at_turf(slot, current)
+		retire_apartment_shell_components_at_turf(slot, current)
+		current.empty(
+			sky_type,
+			list(sky_type),
+			flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS | CHANGETURF_IGNORE_APARTMENT_SHELL,
+		)
+		var/turf/replaced = locate(x, y, z)
+		if(!replaced || replaced.type != sky_type || length(replaced.get_all_contents_type(/mob/living)))
+			if(!recapture_apartment_shell_objects_at_turf(slot, replaced || current, retired_shell_parents))
+				all_survivors_recaptured = FALSE
+			all_coordinates_cleared = FALSE
+			continue
+		for(var/obj/remaining as anything in replaced)
+			if(!is_district_block_architecture(remaining))
+				if(!recapture_apartment_shell_objects_at_turf(slot, replaced, retired_shell_parents))
+					all_survivors_recaptured = FALSE
+				all_coordinates_cleared = FALSE
+				break
+	if(!all_coordinates_cleared)
+		if(!all_survivors_recaptured)
+			slot.quarantine_reason = APARTMENT_UNLOAD_FAILURE_PROTECTION
+		log_runtime("District unit ([slot.block_instance?.district_id] Unit [slot.unit_number]) quarantine cleanup could not clear every coordinate; remaining old protection stays attached.")
+		return FALSE
+	detach_apartment_persistence_trackers(slot)
+	unregister_slot_cap_signals(slot)
+	detach_apartment_layout(slot)
+	detach_apartment_shell_objects(slot)
+	slot.is_loaded = FALSE
+	slot.loaded_template = null
+	slot.bottom_left = null
+	slot.footprint_turfs = null
+	log_runtime("District unit ([slot.block_instance?.district_id] Unit [slot.unit_number]) quarantined after apartment shell handoff failure: [reason].")
+	return TRUE
+
+/datum/controller/subsystem/apartments/proc/install_vacant_shell_for_unload(datum/district_slot/slot, datum/apartment_physical_unload_plan/plan)
+	if(!slot || plan?.container_ref?.resolve() != slot || !apartment_same_turf_footprint(plan.footprint_turfs, plan.vacant_footprint))
+		return FALSE
+	var/turf/current_bottom_left = get_apartment_bottom_left(slot)
+	var/area/misc/condo/current_area = current_bottom_left ? get_area(current_bottom_left) : null
+	if(istype(current_area))
+		current_area.eject_blacklisted_items(resolve_apartment_exterior_turf(slot) || find_safe_turf())
+	log_game("District unit ([slot.block_instance?.district_id] Unit [slot.unit_number]) unloading to protected vacant shell - was showing '[slot.loaded_template?.name]'.")
+	var/list/old_shell_components = slot.apartment_shell_components
+	var/datum/apartment_protected_template_load/vacant_load = new
+	if(load_protected_slot_template(slot, plan.vacant_template, plan.vacant_bottom_left, plan.vacant_footprint, vacant_load) \
+		&& install_loaded_slot_template_layout(slot, plan.vacant_template, vacant_load, old_shell_components))
+		qdel(vacant_load)
+		return TRUE
+	cleanup_failed_protected_template_load(null, vacant_load.created_atoms)
+	qdel(vacant_load)
+	if(rollback_owned_slot_after_vacant_failure(slot, plan))
+		return FALSE
+	quarantine_failed_apartment_slot(slot, plan.footprint_turfs, "vacant replacement and authenticated rollback both failed")
+	return FALSE
+
+/datum/controller/subsystem/apartments/proc/apply_apartment_physical_unload(datum/apartment_physical_unload_plan/plan)
+	var/datum/container = plan?.container_ref?.resolve()
+	if(!container || QDELETED(container))
+		return FALSE
+	switch(plan.mode)
+		if("district_external_clear")
+			// The district coordinator owns the already-preflighted all-block physical commit.
+			return TRUE
+		if("legacy_release")
+			var/datum/turf_reservation/condo/reservation = container
+			var/turf/bottom_left = get_apartment_bottom_left(reservation)
+			var/area/misc/condo/current_area = bottom_left ? get_area(bottom_left) : null
+			if(istype(current_area))
+				current_area.eject_blacklisted_items(resolve_apartment_exterior_turf(reservation) || find_safe_turf())
+			return replace_legacy_footprint_for_unload(reservation, plan.footprint_turfs)
+		if("district_vacant_shell")
+			return install_vacant_shell_for_unload(container, plan)
+	return FALSE
+
+/// Commits only bookkeeping after the physical postconditions and protection handoff have succeeded.
+/datum/controller/subsystem/apartments/proc/commit_apartment_unloaded_metadata(datum/container, district_clear_only = FALSE)
+	if(!container || QDELETED(container))
+		return FALSE
+	var/datum/apartment_save_state/state = get_apartment_save_state(container)
+	var/key = state?.owner_key
+	if(!istype(container, /datum/district_slot))
+		clear_apartment_save_state(container)
+		if(key)
+			active_owned_apartments -= key
+		qdel(container)
+		return TRUE
+
+	var/datum/district_slot/slot = container
+	if(district_clear_only)
+		slot.mailbox = null
+	clear_apartment_save_state(slot)
+	if(key)
+		active_owned_apartments -= key
+	slot.is_loaded = FALSE
+	if(district_clear_only)
+		slot.loaded_template = null
+		slot.bottom_left = null
+		slot.footprint_turfs = null
+	return TRUE
+
+/// First physical phase: use the same preplanned, rollback-verified recursive evacuation transaction as whole-block
+/// reservation teardown. Failure leaves the apartment loaded and protected.
+/datum/controller/subsystem/apartments/proc/evacuate_apartment_for_unload(datum/container, list/content_escrows)
+	if(!container || QDELETED(container))
+		return FALSE
+	var/list/current_bounds = resolve_apartment_bounds(container)
+	var/list/footprint_turfs = current_bounds?[APARTMENT_BOUNDS_TURFS]
+	if(!length(footprint_turfs))
+		return FALSE
+	var/turf/exterior = resolve_apartment_exterior_turf(container)
+	return evacuate_reservation_occupants(
+		footprint_turfs,
+		exterior,
+		"Space shifts around you as your apartment is safely unloaded.",
+		content_escrows,
+	)
 
 /// Ensures an apartment is reserved and loaded (reusing an already-active reservation if there is one), and
 /// returns its landing turf. Null on any failure - callers must treat that as expected and fall back gracefully.
@@ -283,6 +1408,10 @@
 
 	var/datum/turf_reservation/condo/existing = active_owned_apartments[key]
 	if(existing)
+		if(existing.quarantined || !validate_loaded_legacy_reservation_authority(ckey, slot_index, existing))
+			existing.quarantined = TRUE
+			existing.quarantine_reason = APARTMENT_UNLOAD_FAILURE_AUTHORITY
+			return null
 		return get_apartment_landing_turf(existing)
 
 	// our_template.load() below yields, so a second concurrent call for the same owner waits here instead of
@@ -290,22 +1419,60 @@
 	if(reservations_loading[key])
 		UNTIL(!reservations_loading[key])
 		existing = active_owned_apartments[key]
-		return existing ? get_apartment_landing_turf(existing) : null
+		if(!existing || existing.quarantined || !validate_loaded_legacy_reservation_authority(ckey, slot_index, existing))
+			if(existing)
+				existing.quarantined = TRUE
+				existing.quarantine_reason = APARTMENT_UNLOAD_FAILURE_AUTHORITY
+			return null
+		return get_apartment_landing_turf(existing)
 	reservations_loading[key] = TRUE
+	var/turf/landing_turf = load_legacy_reservation_under_transition(ckey, slot_index, key)
+	reservations_loading -= key
+	return landing_turf
 
-	var/list/record = get_apartment_record(ckey, slot_index)
-	if(!record)
-		reservations_loading -= key
+/// Cached floating reservations are publications, not an authority source. Reauthenticate the complete current
+/// private document, exact active container/save-state tuple, template, structural policy, and shell before every
+/// landing return (including a waiter draining behind a yielding first load).
+/datum/controller/subsystem/apartments/proc/validate_loaded_legacy_reservation_authority(
+	ckey_value,
+	slot_index,
+	datum/turf_reservation/condo/reservation,
+)
+	if(!reservation || QDELETED(reservation) || reservation.quarantined || !reservation.condo_template)
+		return FALSE
+	var/list/record = get_apartment_record(ckey_value, slot_index)
+	if(!record || !record["content_available"] || SScondos.condo_templates[record["template_key"]] != reservation.condo_template)
+		return FALSE
+	var/datum/apartment_load_authority_token/token = capture_apartment_load_authority_token(record, reservation, TRUE)
+	var/list/footprint = get_apartment_turfs(reservation)
+	var/datum/apartment_layout_policy/layout = get_apartment_layout(reservation)
+	var/datum/apartment_save_state/state = get_apartment_save_state(reservation)
+	var/valid = token \
+		&& revalidate_apartment_load_authority_token(token) \
+		&& apartment_save_state_authority_matches(state) \
+		&& length(footprint) \
+		&& layout?.validate_structural_floors() \
+		&& validate_apartment_shell_objects(reservation, footprint)
+	qdel(token)
+	return valid
+
+/// Runs while reservations_loading[key] is held. The caller is the single release tail; this proc owns every
+/// staged reservation/result until the immutable authority tuple is revalidated and publication succeeds.
+/datum/controller/subsystem/apartments/proc/load_legacy_reservation_under_transition(ckey_value, slot_index, key)
+	var/list/record = get_apartment_record(ckey_value, slot_index)
+	if(!record || !record["content_available"])
 		return null
 
 	var/datum/map_template/condo/our_template = SScondos.condo_templates[record["template_key"]]
 	if(!our_template)
 		log_game("Apartment ([key]) references missing template '[record["template_key"]]'.")
-		reservations_loading -= key
+		return null
+	var/datum/apartment_load_authority_token/authority_token = capture_apartment_load_authority_token(record, null)
+	if(!authority_token)
 		return null
 
 	if(length(active_owned_apartments) >= CONFIG_GET(number/max_concurrent_apartment_reservations))
-		reservations_loading -= key
+		qdel(authority_token)
 		return null
 
 	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(
@@ -315,26 +1482,90 @@
 		reservation_type = /datum/turf_reservation/condo,
 	)
 	if(!reservation)
-		reservations_loading -= key
+		qdel(authority_token)
 		return null
 
 	var/turf/bottom_left = reservation.bottom_left_turfs[1]
 	if(!bottom_left)
 		qdel(reservation)
-		reservations_loading -= key
+		qdel(authority_token)
 		return null
 
-	load_condo_template(our_template, bottom_left)
+	var/list/incoming_footprint = reservation.reserved_turfs.Copy()
+	var/datum/apartment_protected_template_load/legacy_load = new
+	var/datum/apartment_shell_capture_window/capture_window = begin_apartment_shell_capture_window(incoming_footprint)
+	if(!capture_window)
+		qdel(reservation)
+		qdel(legacy_load)
+		qdel(authority_token)
+		return null
+	legacy_load.phase = APARTMENT_PROTECTED_LOAD_CAPTURE_OPEN
+	legacy_load.created_atoms = list()
+	legacy_load.mutated = TRUE
+	legacy_load.bounds = load_condo_template(our_template, bottom_left, created_atoms = legacy_load.created_atoms)
+	if(!legacy_load.bounds)
+		cleanup_failed_protected_template_load(capture_window, legacy_load.created_atoms)
+		legacy_load.phase = null
+		qdel(capture_window)
+		qdel(reservation)
+		qdel(legacy_load)
+		qdel(authority_token)
+		return null
+	// First instruction after the yielding loader returns: direct database mutation is a post-mutation failure,
+	// even though ordinary sale/deletion paths are synchronously excluded by reservations_loading.
+	if(!revalidate_apartment_load_authority_token(authority_token))
+		cleanup_failed_protected_template_load(capture_window, legacy_load.created_atoms)
+		legacy_load.phase = null
+		qdel(capture_window)
+		qdel(reservation)
+		qdel(legacy_load)
+		qdel(authority_token)
+		return null
+	legacy_load.shell_components = capture_window.finish(legacy_load.created_atoms)
+	if(isnull(legacy_load.shell_components))
+		cleanup_failed_protected_template_load(capture_window, legacy_load.created_atoms)
+		legacy_load.phase = null
+		qdel(capture_window)
+		qdel(reservation)
+		qdel(legacy_load)
+		qdel(authority_token)
+		return null
+	legacy_load.phase = APARTMENT_PROTECTED_LOAD_LOADED_NOT_INSTALLED
+	qdel(capture_window)
 	reservation.condo_template = our_template
 
+	if(!revalidate_apartment_load_authority_token(authority_token))
+		discard_uninstalled_protected_template_load(legacy_load)
+		qdel(reservation)
+		qdel(legacy_load)
+		qdel(authority_token)
+		return null
 	link_owned_apartment_turfs(reservation, record)
+	if(!capture_apartment_layout(reservation))
+		log_runtime("Apartment ([key]) template '[our_template.name]' contains an unclassified structural coordinate; load aborted.")
+		discard_uninstalled_protected_template_load(legacy_load)
+		qdel(reservation)
+		qdel(legacy_load)
+		qdel(authority_token)
+		return null
+	reservation.apartment_shell_components = legacy_load.shell_components
+	legacy_load.shell_components = null
+	legacy_load.phase = APARTMENT_PROTECTED_LOAD_INSTALLED_SLOT_OWNED
 
 	// On the very first load (contents_version still 0), leave the template's own furniture/turfs as loaded -
 	// there's nothing in the save to reconcile against yet.
 	if(record["contents_version"])
-		clear_template_placed_objects(reservation)
-		restore_apartment_turfs(reservation, record)
-		restore_apartment_objects(reservation, record)
+		if(!restore_apartment_content(reservation, record))
+			discard_installed_legacy_template_load(reservation, legacy_load)
+			qdel(legacy_load)
+			qdel(authority_token)
+			return null
+	var/datum/apartment_layout_policy/reservation_layout = get_apartment_layout(reservation)
+	if(!reservation_layout?.validate_structural_floors())
+		discard_installed_legacy_template_load(reservation, legacy_load)
+		qdel(legacy_load)
+		qdel(authority_token)
+		return null
 
 	// Spawned once, after clear/restore have run - clear_template_placed_objects() would delete this too otherwise.
 	var/turf/mailbox_turf = get_apartment_mailbox_turf(reservation)
@@ -345,10 +1576,25 @@
 
 	register_condo_cap_signals(reservation.reserved_turfs)
 	apply_apartment_environment(reservation, record)
+	if(!revalidate_apartment_load_authority_token(authority_token))
+		unregister_condo_cap_signals(reservation.reserved_turfs)
+		discard_installed_legacy_template_load(reservation, legacy_load)
+		qdel(legacy_load)
+		qdel(authority_token)
+		return null
 
-	active_owned_apartments[key] = reservation
-	reservations_loading -= key
-	return get_apartment_landing_turf(reservation)
+	if(!initialize_apartment_save_state(reservation, authority_token.owner_ckey, authority_token.owner_slot_index, authority_token))
+		unregister_condo_cap_signals(reservation.reserved_turfs)
+		discard_installed_legacy_template_load(reservation, legacy_load)
+		qdel(legacy_load)
+		qdel(authority_token)
+		return null
+	active_owned_apartments[authority_token.owner_key] = reservation
+	legacy_load.phase = APARTMENT_PROTECTED_LOAD_PUBLISHED
+	var/turf/landing_turf = get_apartment_landing_turf(reservation)
+	qdel(legacy_load)
+	qdel(authority_token)
+	return landing_turf
 
 /// Rotates a local (lx, ly) offset within a width x height footprint by `rotation` degrees clockwise, then (if
 /// mirrored) flips the result horizontally - rotate first, mirror after, since the two don't commute. 90/270 are
@@ -552,7 +1798,7 @@
 /// Rotates the freshly-template-loaded baseline furniture/turfs to match slot.entrance_dir - called immediately
 /// after our_template.load() returns, strictly before any saved content is restored on top, so saved offsets are
 /// always expressed in the post-rotation coordinate space and never get rotated twice.
-/datum/controller/subsystem/apartments/proc/rotate_loaded_interior(datum/district_slot/slot, list/bounds, datum/map_template/condo/loaded_template)
+/datum/controller/subsystem/apartments/proc/rotate_loaded_interior(datum/district_slot/slot, list/bounds, datum/map_template/condo/loaded_template, trusted_apartment_turf_change = FALSE)
 	var/rotation = get_slot_rotation(slot, loaded_template)
 	var/mirrored = get_slot_mirrored(slot)
 	if(!rotation && !mirrored)
@@ -607,7 +1853,10 @@
 			// CHANGETURF_INHERIT_MOUNTS: atom_mounted's on_turf_changing() drops anything mounted to a turf the
 			// instant it ChangeTurf()s, independent of the TRAIT_LIGHTING_DEBUGGED suppression below (which only
 			// covers on_move() for the movables this proc forceMove()s).
-			new_turf = destination_turf.ChangeTurf(source[1], flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS)
+			new_turf = destination_turf.ChangeTurf(
+				source[1],
+				flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS | (trusted_apartment_turf_change ? CHANGETURF_IGNORE_APARTMENT_SHELL : NONE),
+			)
 		var/source_angle = (rotation + dir2angle(source[2])) % 360
 		if(mirrored)
 			source_angle = mirror_dir_angle(source_angle)
@@ -676,148 +1925,400 @@
 /// District-based counterpart to prepare_apartment_reservation()'s floating-reservation body - every entry point
 /// for a district apartment converges here. Idempotent, and null if the slot has no owner, no front door right
 /// now, or its saved template no longer resolves.
+/datum/controller/subsystem/apartments/proc/is_district_slot_entry_blocked(datum/district_slot/slot)
+	if(!slot || slot.unload_in_progress || slot.quarantined)
+		return TRUE
+	var/datum/district/district = SSdistricts.districts[slot.block_instance?.district_id]
+	return !!district && (district.is_unloading || district.quarantined)
+
+/datum/controller/subsystem/apartments/proc/capture_apartment_load_authority_token(list/record, expected_container, expected_active = FALSE)
+	if(!islist(record))
+		return null
+	var/normalized_ckey = ckey(record["owner_ckey"])
+	var/slot_index = record["owner_slot_index"]
+	var/key = owner_key(normalized_ckey, slot_index)
+	var/datum/json_database/apartment_authority/database = authority_registries[key]
+	var/list/current_authority = get_apartment_authority(normalized_ckey, slot_index)
+	if(!key || !database || !current_authority || !authority_matches_district_assignment(current_authority))
+		return null
+	for(var/field in current_authority)
+		if(current_authority[field] != record[field])
+			return null
+	var/active_container = active_owned_apartments[key]
+	if(expected_active ? active_container != expected_container : !isnull(active_container))
+		return null
+	var/datum/apartment_save_state/state = expected_active ? get_apartment_save_state(expected_container) : null
+	if(expected_active && (!state || state.owner_key != key || state.owner_ckey != normalized_ckey || state.owner_slot_index != slot_index))
+		return null
+
+	var/datum/apartment_load_authority_token/token = new
+	token.owner_key = key
+	token.owner_ckey = normalized_ckey
+	token.owner_slot_index = slot_index
+	token.authority_load_status = database.get_load_status()
+	token.authority_snapshot = current_authority.Copy()
+	token.authority_schema_version = current_authority["authority_schema_version"]
+	token.generation_counter = current_authority["generation_counter"]
+	token.current_generation = current_authority["current_generation"]
+	token.current_sha256 = current_authority["current_sha256"]
+	token.has_saved_contents = current_authority["has_saved_contents"]
+	token.template_key = current_authority["template_key"]
+	token.district_id = current_authority["district_id"]
+	token.block_instance_id = current_authority["block_instance_id"]
+	token.district_slot_index = current_authority["district_slot_index"]
+	token.database_ref = WEAKREF(database)
+	token.container_ref = expected_container ? WEAKREF(expected_container) : null
+	token.expected_active = expected_active
+	if(state)
+		token.save_state_ref = WEAKREF(state)
+		token.save_state_generation = state.load_generation
+	return token
+
+/datum/controller/subsystem/apartments/proc/revalidate_apartment_load_authority_token(datum/apartment_load_authority_token/token)
+	var/datum/json_database/apartment_authority/database = token?.database_ref?.resolve()
+	if(!token || database != authority_registries[token.owner_key] || database.get_load_status() != token.authority_load_status)
+		return FALSE
+	var/list/current_authority = get_apartment_authority(token.owner_ckey, token.owner_slot_index)
+	if(!current_authority || !authority_matches_district_assignment(current_authority))
+		return FALSE
+	if(!islist(token.authority_snapshot) || !deep_compare_list(current_authority, token.authority_snapshot))
+		return FALSE
+	var/expected_container = token.container_ref?.resolve()
+	if(token.district_id)
+		var/datum/district_slot/slot = expected_container
+		if(!istype(slot) \
+			|| SSdistricts.get_slot_for_owner(token.owner_ckey, token.owner_slot_index) != slot \
+			|| ckey(slot.owner_ckey) != token.owner_ckey \
+			|| slot.owner_slot_index != token.owner_slot_index \
+			|| slot.block_instance?.district_id != token.district_id \
+			|| slot.block_instance?.block_instance_id != token.block_instance_id \
+			|| slot.slot_index != token.district_slot_index)
+			return FALSE
+	else if(SSdistricts.get_slot_for_owner(token.owner_ckey, token.owner_slot_index))
+		return FALSE
+	var/active_container = active_owned_apartments[token.owner_key]
+	if(token.expected_active)
+		if(active_container != expected_container)
+			return FALSE
+		var/datum/apartment_save_state/state = token.save_state_ref?.resolve()
+		if(!state || get_apartment_save_state(expected_container) != state \
+			|| state.load_generation != token.save_state_generation \
+			|| state.owner_key != token.owner_key \
+			|| state.owner_ckey != token.owner_ckey \
+			|| state.owner_slot_index != token.owner_slot_index)
+			return FALSE
+	else if(!isnull(active_container))
+		return FALSE
+	return TRUE
+
+/datum/controller/subsystem/apartments/proc/validate_loaded_district_slot_authority(datum/district_slot/slot)
+	if(!slot?.owner_ckey || !slot.is_loaded || !slot.bottom_left || !slot.loaded_template || !length(slot.footprint_turfs))
+		return FALSE
+	var/list/record = get_apartment_record(slot.owner_ckey, slot.owner_slot_index)
+	if(!record || !record["content_available"] || SScondos.condo_templates[record["template_key"]] != slot.loaded_template)
+		return FALSE
+	var/datum/apartment_load_authority_token/token = capture_apartment_load_authority_token(record, slot, TRUE)
+	var/valid = token \
+		&& revalidate_apartment_load_authority_token(token) \
+		&& apartment_save_state_authority_matches(get_apartment_save_state(slot))
+	qdel(token)
+	return valid
+
+/// Authenticates the only coordinate set an owned district template may replace. Once a slot already owns a live
+/// vacant/owned footprint, equality with that set is the whole authority. A genuinely-new slot instead derives its
+/// first set from the configured room template and registered block geometry; no mutable caller-supplied bounds can
+/// enlarge it or select another template.
+/datum/controller/subsystem/apartments/proc/authorize_district_slot_load_footprint(
+	datum/district_slot/slot,
+	datum/map_template/condo/template,
+	list/record,
+)
+	if(!slot || !template || !islist(record))
+		return null
+	var/datum/district_block_instance/instance = slot.block_instance
+	var/district_id = instance?.district_id
+	var/datum/district/district = SSdistricts.districts[district_id]
+	var/datum/district_definition/definition = SSdistricts.district_definitions[district_id]
+	if(!instance || !district || !definition || !district.is_loaded || !instance.is_loaded)
+		return null
+	if(SSdistricts.block_instances[instance.block_instance_id] != instance \
+		|| !(instance.block_instance_id in district.block_instance_ids) \
+		|| instance.slots?["[slot.slot_index]"] != slot)
+		return null
+	if(!slot.front_door || QDELETED(slot.front_door) || slot.front_door.resolved_slot != slot)
+		return null
+	if(ckey(slot.owner_ckey) != record["owner_ckey"] \
+		|| slot.owner_slot_index != record["owner_slot_index"] \
+		|| SSdistricts.get_slot_for_owner(record["owner_ckey"], record["owner_slot_index"]) != slot)
+		return null
+	if(record["district_id"] != district_id \
+		|| record["block_instance_id"] != instance.block_instance_id \
+		|| record["district_slot_index"] != slot.slot_index)
+		return null
+	if(definition.interior_templates_by_room_type?[slot.room_type] != template)
+		return null
+
+	var/turf/expected_bottom_left = solve_interior_bottom_left(slot, template)
+	var/list/expected_footprint = predicted_footprint_at(expected_bottom_left, template)
+	if(!expected_bottom_left || template.width < 1 || template.height < 1 \
+		|| length(expected_footprint) != template.width * template.height)
+		return null
+	var/datum/apartment_slot_load_footprint_authority/authority = new
+	authority.bottom_left = expected_bottom_left
+	authority.footprint_turfs = expected_footprint.Copy()
+	if(length(slot.footprint_turfs))
+		if(!slot.bottom_left || !slot.loaded_template \
+			|| !apartment_same_turf_footprint(expected_footprint, slot.footprint_turfs))
+			qdel(authority)
+			return null
+		return authority
+
+	// Null is the one legitimate first-load state. Any mixture of pre-existing slot metadata or protection is an
+	// unauthenticated partial handoff, never permission to infer a replacement region.
+	if(slot.bottom_left || slot.loaded_template || slot.apartment_layout || length(slot.apartment_shell_components))
+		qdel(authority)
+		return null
+	var/list/block_footprint = SSdistricts.get_block_footprint_turfs(instance)
+	if(!length(block_footprint) || !validate_apartment_shell_objects(instance, block_footprint))
+		qdel(authority)
+		return null
+	var/list/block_lookup = list()
+	for(var/turf/block_turf as anything in block_footprint)
+		block_lookup[block_turf] = TRUE
+	for(var/turf/expected_turf as anything in expected_footprint)
+		if(!block_lookup[expected_turf])
+			qdel(authority)
+			return null
+	if(!block_lookup[get_turf(slot.front_door)])
+		qdel(authority)
+		return null
+	authority.initial_handoff = TRUE
+	authority.block_instance_ref = WEAKREF(instance)
+	authority.original_block_shell_components = islist(instance.apartment_shell_components) \
+		? instance.apartment_shell_components.Copy() \
+		: list()
+	return authority
+
+/// Carves only non-permanent shell parents inside the authenticated first footprint out of block ownership. The
+/// permanent district doors/mailbox remain block-protected; the embedded vacant shell becomes slot-protected so the
+/// ordinary protected template handoff can retire it after the replacement validates.
+/datum/controller/subsystem/apartments/proc/establish_initial_district_slot_handoff(
+	datum/district_slot/slot,
+	datum/map_template/condo/template,
+	datum/apartment_slot_load_footprint_authority/authority,
+)
+	if(!authority?.initial_handoff || authority.block_instance_ref?.resolve() != slot?.block_instance)
+		return FALSE
+	var/datum/district_block_instance/instance = slot.block_instance
+	var/list/footprint_lookup = list()
+	for(var/turf/current as anything in authority.footprint_turfs)
+		footprint_lookup[current] = TRUE
+	var/list/transferred_components = list()
+	var/list/retained_components = list()
+	for(var/datum/component/apartment_shell_protection/protection as anything in authority.original_block_shell_components)
+		var/obj/protected_parent = protection?.parent
+		if(protected_parent && footprint_lookup[get_turf(protected_parent)] && !is_district_block_architecture(protected_parent))
+			transferred_components += protection
+		else
+			retained_components += protection
+
+	instance.apartment_shell_components = retained_components
+	slot.apartment_shell_components = transferred_components
+	slot.bottom_left = authority.bottom_left
+	slot.loaded_template = template
+	slot.footprint_turfs = authority.footprint_turfs.Copy()
+	if(!capture_apartment_layout(slot) \
+		|| !validate_apartment_shell_objects(slot, slot.footprint_turfs) \
+		|| !validate_apartment_shell_objects(instance, SSdistricts.get_block_footprint_turfs(instance)))
+		rollback_initial_district_slot_handoff(slot, authority)
+		return FALSE
+	return TRUE
+
+/// Valid only before load_protected_slot_template() reports physical mutation.
+/datum/controller/subsystem/apartments/proc/rollback_initial_district_slot_handoff(
+	datum/district_slot/slot,
+	datum/apartment_slot_load_footprint_authority/authority,
+)
+	if(!authority?.initial_handoff || authority.block_instance_ref?.resolve() != slot?.block_instance)
+		return FALSE
+	detach_apartment_layout(slot)
+	slot.block_instance.apartment_shell_components = authority.original_block_shell_components.Copy()
+	slot.apartment_shell_components = null
+	slot.bottom_left = null
+	slot.loaded_template = null
+	slot.footprint_turfs = null
+	return validate_apartment_shell_objects(slot.block_instance, SSdistricts.get_block_footprint_turfs(slot.block_instance))
+
 /datum/controller/subsystem/apartments/proc/ensure_slot_loaded(datum/district_slot/slot)
+	if(is_district_slot_entry_blocked(slot))
+		return null
 	// A second trigger landing while a first load is mid-flight is a real race - our_template.load() yields, and
 	// the base airlock's own re-entrancy guard doesn't cover this proc.
 	if(slot.is_loading)
 		UNTIL(!slot.is_loading)
+	if(is_district_slot_entry_blocked(slot))
+		return null
 	if(slot.is_loaded)
-		return get_apartment_landing_turf(slot)
+		if(validate_loaded_district_slot_authority(slot))
+			return get_apartment_landing_turf(slot)
+		quarantine_failed_apartment_slot(slot, slot.footprint_turfs?.Copy(), "cached loaded slot no longer matches its authenticated owner/save-state tuple")
+		return null
 	if(!slot.owner_ckey)
 		return null
 	slot.is_loading = TRUE
+	var/turf/landing_turf = load_district_slot_under_transition(slot)
+	slot.is_loading = FALSE
+	return landing_turf
 
-	// A district slot's own door(s) only physically exist once its district is loaded.
-	if(!SSdistricts.ensure_district_loaded(slot.block_instance.district_id))
-		slot.is_loading = FALSE
+/// Runs under slot.is_loading. Keeping that lock release in ensure_slot_loaded() gives every success/failure a
+/// single tail even though the yielding template handoff has multiple phase-specific cleanup branches.
+/datum/controller/subsystem/apartments/proc/load_district_slot_under_transition(datum/district_slot/slot)
+	// Capture the requester's complete authority and exact slot assignment before district loading can yield. A
+	// sale/reassignment that bypasses the public transition gate while the district is rebuilding must not let this
+	// stale request continue under the replacement owner's now-current mutable slot fields.
+	var/list/record = get_apartment_record(slot.owner_ckey, slot.owner_slot_index)
+	if(!record || !record["content_available"])
+		return null
+	var/datum/apartment_load_authority_token/authority_token = capture_apartment_load_authority_token(record, slot)
+	if(!authority_token)
 		return null
 
-	var/list/record = get_apartment_record(slot.owner_ckey, slot.owner_slot_index)
-	if(!record)
-		slot.is_loading = FALSE
+	// A district slot's own door(s) only physically exist once its district is loaded.
+	if(!SSdistricts.ensure_district_loaded(slot.block_instance.district_id) \
+		|| !revalidate_apartment_load_authority_token(authority_token))
+		qdel(authority_token)
+		return null
+	if(is_district_slot_entry_blocked(slot))
+		qdel(authority_token)
 		return null
 
 	var/datum/map_template/condo/our_template = SScondos.condo_templates[record["template_key"]]
 	if(!our_template)
 		log_game("District unit ([slot.block_instance.district_id] Unit [slot.unit_number]) references missing template '[record["template_key"]]'.")
-		slot.is_loading = FALSE
+		qdel(authority_token)
 		return null
 	log_game("District unit ([slot.block_instance.district_id] Unit [slot.unit_number]) loading owned template '[our_template.name]' (record template_key '[record["template_key"]]', contents_version [record["contents_version"]]).")
 
-	var/turf/bottom_left_turf = solve_interior_bottom_left(slot, our_template)
-	if(!bottom_left_turf)
-		slot.is_loading = FALSE
-		return null
-
 	// /turf/proc/empty() force-qdel()s anything standing on a turf except dead observers/landmarks/docking ports -
 	// evacuate before loading, or a living mob wandering onto this footprint would be permanently deleted.
-	var/list/incoming_footprint = predicted_footprint_at(bottom_left_turf, our_template)
-	evacuate_reservation_occupants(incoming_footprint)
+	var/datum/apartment_slot_load_footprint_authority/footprint_authority = authorize_district_slot_load_footprint(slot, our_template, record)
+	if(!footprint_authority)
+		log_runtime("District unit ([slot.block_instance.district_id] Unit [slot.unit_number]) owned template footprint is not authorized by its configured room and live protected block geometry; load refused before mutation.")
+		qdel(authority_token)
+		return null
+	var/turf/bottom_left_turf = footprint_authority.bottom_left
+	var/list/incoming_footprint = footprint_authority.footprint_turfs
+	if(footprint_authority.initial_handoff && !establish_initial_district_slot_handoff(slot, our_template, footprint_authority))
+		log_runtime("District unit ([slot.block_instance.district_id] Unit [slot.unit_number]) could not transfer its authenticated embedded vacant shell into slot ownership; load refused before template mutation.")
+		qdel(footprint_authority)
+		qdel(authority_token)
+		return null
+	if(!evacuate_reservation_occupants(incoming_footprint))
+		if(footprint_authority.initial_handoff)
+			rollback_initial_district_slot_handoff(slot, footprint_authority)
+		qdel(footprint_authority)
+		qdel(authority_token)
+		return null
 	condo_clear_turf_self_registrations(incoming_footprint)
 
-	var/list/load_bounds = load_condo_template(our_template, bottom_left_turf, centered = FALSE)
-	if(!load_bounds)
-		slot.is_loading = FALSE
+	// Keep the vacant shell/layout protection live across the yielding template load. New shell dependencies receive
+	// capture-window protection during Initialize(), and only the synchronous rotation is temporarily rebased.
+	var/list/old_shell_components = slot.apartment_shell_components
+	var/datum/apartment_protected_template_load/owned_load = new
+	if(!load_protected_slot_template(slot, our_template, bottom_left_turf, incoming_footprint, owned_load))
+		if(footprint_authority.initial_handoff && !owned_load.mutated)
+			if(!rollback_initial_district_slot_handoff(slot, footprint_authority))
+				quarantine_failed_apartment_slot(slot, incoming_footprint, "initial shell ownership rollback could not restore block protection")
+		else
+			quarantine_failed_apartment_slot(slot, incoming_footprint, "owned template load could not establish a protected shell")
+		qdel(owned_load)
+		qdel(authority_token)
+		qdel(footprint_authority)
 		return null
-	slot.bottom_left = locate(load_bounds[MAP_MINX], load_bounds[MAP_MINY], load_bounds[MAP_MINZ])
-	slot.loaded_template = our_template
-	refresh_slot_footprint_turfs(slot)
-	consume_entrance_marker(load_bounds)
-
-	// Rotate the template's own baseline content before any saved content is restored on top - see
-	// rotate_loaded_interior()'s own doc comment.
-	rotate_loaded_interior(slot, load_bounds, our_template)
+	// This is the first instruction after the yielding template load. A direct authority mutation that bypassed the
+	// transition gate is post-mutation and must destroy the staged result while retaining the slot quarantine gate.
+	if(!revalidate_apartment_load_authority_token(authority_token))
+		discard_uninstalled_protected_template_load(owned_load)
+		quarantine_failed_apartment_slot(slot, incoming_footprint, "owner authority changed during protected template load")
+		qdel(owned_load)
+		qdel(authority_token)
+		qdel(footprint_authority)
+		return null
+	if(!install_loaded_slot_template_layout(slot, our_template, owned_load, old_shell_components))
+		if(owned_load.phase == APARTMENT_PROTECTED_LOAD_LOADED_NOT_INSTALLED)
+			discard_uninstalled_protected_template_load(owned_load)
+		quarantine_failed_apartment_slot(slot, incoming_footprint, "owned template load could not establish a protected shell")
+		qdel(owned_load)
+		qdel(authority_token)
+		qdel(footprint_authority)
+		return null
+	if(!revalidate_apartment_load_authority_token(authority_token))
+		quarantine_failed_apartment_slot(slot, incoming_footprint, "owner authority changed before owned layout linkage")
+		qdel(owned_load)
+		qdel(authority_token)
+		qdel(footprint_authority)
+		return null
 
 	link_owned_apartment_turfs(slot, record)
 
 	if(record["contents_version"])
-		clear_template_placed_objects(slot)
-		restore_apartment_turfs(slot, record)
-		restore_apartment_objects(slot, record)
+		if(!restore_apartment_content(slot, record))
+			quarantine_failed_apartment_slot(slot, incoming_footprint, "authenticated content restore failed after owned shell replacement")
+			qdel(owned_load)
+			qdel(authority_token)
+			qdel(footprint_authority)
+			return null
 
-	// Last, so it covers whatever rotation and the restore passes left behind.
-	condo_rederive_baseturfs(slot.footprint_turfs)
+	var/datum/apartment_layout_policy/slot_layout = get_apartment_layout(slot)
+	if(!slot_layout?.validate_structural_floors())
+		quarantine_failed_apartment_slot(slot, incoming_footprint, "owned layout failed post-restore validation")
+		qdel(owned_load)
+		qdel(authority_token)
+		qdel(footprint_authority)
+		return null
 	condo_repair_missing_lighting(slot.footprint_turfs, "unit [slot.block_instance.district_id] #[slot.unit_number]")
 	apply_apartment_environment(slot, record)
 
 	var/turf/landing_turf = get_apartment_landing_turf(slot)
+	if(!landing_turf || !revalidate_apartment_load_authority_token(authority_token))
+		quarantine_failed_apartment_slot(slot, incoming_footprint, "owner authority changed before active apartment publication")
+		qdel(owned_load)
+		qdel(authority_token)
+		qdel(footprint_authority)
+		return null
 	// No mailbox spawn here, unlike the floating-reservation path above - a district slot's mailbox is permanent
 	// block architecture, wired once at registration time. The cap hooks are not: they only do anything inside a
 	// loaded, owned unit, so they follow ownership rather than the block.
 	register_slot_cap_signals(slot)
 
+	if(!initialize_apartment_save_state(slot, authority_token.owner_ckey, authority_token.owner_slot_index, authority_token))
+		quarantine_failed_apartment_slot(slot, incoming_footprint, "owned publication could not bind its exact authority token")
+		qdel(owned_load)
+		qdel(authority_token)
+		qdel(footprint_authority)
+		return null
 	slot.is_loaded = TRUE
-	slot.is_loading = FALSE
-	active_owned_apartments[owner_key(slot.owner_ckey, slot.owner_slot_index)] = slot
+	active_owned_apartments[authority_token.owner_key] = slot
+	owned_load.phase = APARTMENT_PROTECTED_LOAD_PUBLISHED
+	qdel(owned_load)
+	qdel(authority_token)
+	qdel(footprint_authority)
 	return landing_turf
-
-/// Reverts a loaded district slot back to vacant - the district counterpart to release_apartment_reservation().
-/// Assumes the slot has already been saved. Ownership is untouched here, only loadedness.
-/datum/controller/subsystem/apartments/proc/unload_slot_apartment(datum/district_slot/slot)
-	if(!slot.is_loaded)
-		return
-	log_game("District unit ([slot.block_instance.district_id] Unit [slot.unit_number]) unloading to vacant shell - was showing '[slot.loaded_template?.name]'.")
-
-	// Before anything touches the footprint - the vacant shell that replaces this one gets its own footprint, and
-	// leaving the hooks behind would keep enforcing a cap on a unit nobody owns.
-	unregister_slot_cap_signals(slot)
-
-	// Evacuate before clearing objects, not after - force-moving a living mob (possibly the owner, since selling
-	// isn't gated on occupancy) fires their own Exited() -> burn_the_sheets() -> save chain reentrantly; clearing
-	// first would let that reentrant save capture an already-emptied room.
-	var/list/current_bounds = resolve_apartment_bounds(slot)
-	if(current_bounds)
-		evacuate_reservation_occupants(current_bounds[APARTMENT_BOUNDS_TURFS])
-
-	clear_template_placed_objects(slot)
-	// The mailbox is untouched here - permanent block architecture; its ownership fields are cleared separately
-	// by release_slot().
-
-	var/datum/district_definition/definition = SSdistricts.district_definitions[slot.block_instance.district_id]
-	var/datum/map_template/condo/vacant_template = definition?.resolve_vacant_template_for_room_type(slot.room_type)
-	if(vacant_template)
-		var/turf/bottom_left_turf = solve_interior_bottom_left(slot, vacant_template)
-		var/list/vacant_bounds
-		if(bottom_left_turf)
-			// Evacuate strictly before the load - turf.empty() inside it force-qdel()s anything still standing here.
-			var/list/vacant_footprint = predicted_footprint_at(bottom_left_turf, vacant_template)
-			evacuate_reservation_occupants(vacant_footprint)
-			condo_clear_turf_self_registrations(vacant_footprint)
-			vacant_bounds = load_condo_template(vacant_template, bottom_left_turf, centered = FALSE)
-		if(vacant_bounds)
-			slot.bottom_left = locate(vacant_bounds[MAP_MINX], vacant_bounds[MAP_MINY], vacant_bounds[MAP_MINZ])
-			consume_entrance_marker(vacant_bounds)
-			rotate_loaded_interior(slot, vacant_bounds, vacant_template)
-			slot.loaded_template = vacant_template
-		else
-			// Only adopt the vacant template if it actually loaded - otherwise bottom_left still points at the old
-			// interior's origin, and pairing it with the new template's dimensions yields a bogus footprint.
-			slot.loaded_template = null
-	else
-		slot.loaded_template = null
-	refresh_slot_footprint_turfs(slot)
-	condo_rederive_baseturfs(slot.footprint_turfs)
-
-	active_owned_apartments -= owner_key(slot.owner_ckey, slot.owner_slot_index)
-	slot.is_loaded = FALSE
 
 /// Saves (if loaded and owned) and clears a district slot's own physical/loadedness state, for a whole-district
 /// unload - never called for the routine "owner just walked out" case. Deliberately does not load the vacant
 /// shell - the caller is about to force-clear every turf's contents across the whole block regardless.
 /datum/controller/subsystem/apartments/proc/save_and_clear_slot_for_district_unload(datum/district_slot/slot)
-	if(slot.is_loaded && slot.owner_ckey)
-		snapshot_and_save_apartment(slot.owner_ckey, slot.owner_slot_index, slot)
-	// This path bypasses unload_slot_apartment() entirely, so the cap hooks have to come off here or they outlive the
-	// unit - turfs keep their signal registrations across ChangeTurf, so they'd still be armed under whatever the next
-	// load puts there.
-	unregister_slot_cap_signals(slot)
-	// Not qdel()'d - the mailbox is part of the block's own turfs, about to be wiped wholesale by the caller.
-	slot.mailbox = null
-	active_owned_apartments -= owner_key(slot.owner_ckey, slot.owner_slot_index)
-	slot.is_loaded = FALSE
-	slot.loaded_template = null
-	slot.bottom_left = null
-	slot.footprint_turfs = null
+	if(!slot?.is_loaded)
+		return TRUE
+	if(!slot.owner_ckey)
+		// Vacant physical shells are cleared only by the all-block coordinator, which owns their block protection.
+		return FALSE
+	var/datum/apartment_save_state/state = get_apartment_save_state(slot)
+	var/datum/apartment_unload_transaction/transaction = new(src, slot.owner_ckey, slot.owner_slot_index, "district_slot_unload", slot, state?.load_generation)
+	var/success = transaction.execute(TRUE)
+	qdel(transaction)
+	return success
 
 /// The turf footprint `template` will occupy if loaded at `bottom_left` right now (centered = FALSE), computed
 /// ahead of calling load() so evacuate_reservation_occupants() can identify the danger zone first.
@@ -896,167 +2397,290 @@
 	for(var/turf/current_turf as anything in bounds[APARTMENT_BOUNDS_TURFS])
 		// Iterate a snapshot - qdel()ing the current element while iterating its own list can skip the next one.
 		for(var/obj/placed as anything in current_turf.contents.Copy())
+			if(is_apartment_shell_protected(placed))
+				continue
 			if(!condo_safe_to_persist(placed))
 				continue
 			qdel(placed)
 			cleared++
 	log_game("Apartment reservation at [bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]]: cleared [cleared] template-placed object(s) before restore.")
 
-/// Recreates every saved object at its saved offset. Re-validates saved vars against the type's current
-/// condo_get_save_vars() as defense in depth against a stale or tampered save file.
-/datum/controller/subsystem/apartments/proc/restore_apartment_objects(container, list/record)
+/// Fully sanitized restore plan. It contains resolved runtime references and type paths, so it never crosses the
+/// authenticated JSON boundary and is discarded after this one load attempt.
+/datum/apartment_restore_plan
+	var/list/object_entries = list()
+	var/list/turf_entries = list()
+
+/// Resolves and validates the complete turf/object graph before the first template object is cleared, turf is
+/// changed, or object is instantiated. A hostile authenticated fixture therefore has no partial-application path.
+/datum/controller/subsystem/apartments/proc/build_apartment_restore_plan(container, list/record)
 	var/list/bounds = resolve_apartment_bounds(container)
-	if(!bounds)
-		return
+	var/datum/apartment_layout_policy/layout = get_apartment_layout(container)
+	if(!bounds || !layout)
+		return null
+	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
+	var/raw_objects = record["objects"]
+	if(isnull(raw_objects))
+		raw_objects = list()
+	if(!islist(raw_objects))
+		return null
+	var/raw_turfs = record["turfs"]
+	if(isnull(raw_turfs))
+		raw_turfs = list()
+	if(!islist(raw_turfs))
+		return null
+
+	var/datum/apartment_restore_plan/plan = new
+	var/datum/apartment_persistence_budget/budget = new
+	var/list/visited = list()
+	for(var/list/raw_entry as anything in raw_objects)
+		var/datum/apartment_persistence_result/result = persistence_policy.sanitize_saved_entry(raw_entry, 0, TRUE, budget, visited)
+		if(result.classification != APARTMENT_PERSIST_ALLOWED)
+			log_runtime("Apartment ([record["owner_ckey"]]::[record["owner_slot_index"]]) object restore rejected before instantiation: [result.reason].")
+			qdel(plan)
+			return null
+		var/list/entry = result.canonical_entry
+		if(!isnum(entry["offset_x"]) || !isnum(entry["offset_y"]) || entry["offset_x"] < 0 || entry["offset_x"] >= bounds[APARTMENT_BOUNDS_WIDTH] || entry["offset_y"] < 0 || entry["offset_y"] >= bounds[APARTMENT_BOUNDS_HEIGHT])
+			qdel(plan)
+			return null
+		var/turf/spawn_turf = locate(bottom_left.x + entry["offset_x"], bottom_left.y + entry["offset_y"], bottom_left.z)
+		if(!spawn_turf || layout.classification_by_turf[spawn_turf] != APARTMENT_OFFSET_FINISHABLE_FLOOR)
+			qdel(plan)
+			return null
+		plan.object_entries += list(entry)
+
+	var/list/claimed_turfs = list()
+	for(var/list/raw_entry as anything in raw_turfs)
+		var/datum/apartment_persistence_result/result = persistence_policy.sanitize_saved_finish_entry(raw_entry)
+		if(result.classification != APARTMENT_PERSIST_ALLOWED)
+			log_runtime("Apartment ([record["owner_ckey"]]::[record["owner_slot_index"]]) finish restore rejected before turf change: [result.reason].")
+			qdel(plan)
+			return null
+		var/list/entry = result.canonical_entry
+		if(entry["offset_x"] < 0 || entry["offset_x"] >= bounds[APARTMENT_BOUNDS_WIDTH] || entry["offset_y"] < 0 || entry["offset_y"] >= bounds[APARTMENT_BOUNDS_HEIGHT])
+			qdel(plan)
+			return null
+		var/turf/target_turf = locate(bottom_left.x + entry["offset_x"], bottom_left.y + entry["offset_y"], bottom_left.z)
+		if(!target_turf || claimed_turfs[target_turf] || layout.classification_by_turf[target_turf] != APARTMENT_OFFSET_FINISHABLE_FLOOR)
+			qdel(plan)
+			return null
+		var/turf/entry_type = text2path(entry["type"])
+		if(!entry_type)
+			qdel(plan)
+			return null
+		claimed_turfs[target_turf] = TRUE
+		plan.turf_entries += list(list(
+			"target" = target_turf,
+			"type" = entry_type,
+			"entry" = entry,
+		))
+	return plan
+
+/// Applies one already-preflighted plan. Any unexpected Initialize()/state-application failure removes everything
+/// created by this attempt and reduces every attempted finish coordinate back to permanent structural plating.
+/datum/controller/subsystem/apartments/proc/restore_apartment_content(container, list/record)
+	var/datum/apartment_restore_plan/plan = build_apartment_restore_plan(container, record)
+	if(!plan)
+		return FALSE
+	clear_template_placed_objects(container)
+	var/list/created_objects = list()
+	if(restore_apartment_turfs(container, plan) && restore_apartment_objects(container, plan, created_objects))
+		qdel(plan)
+		return TRUE
+	QDEL_LIST(created_objects)
+	rollback_apartment_restore_turfs(container, plan)
+	qdel(plan)
+	return FALSE
+
+/// Recreates every saved object at its saved offset. The complete graph has already passed build_apartment_restore_plan().
+/datum/controller/subsystem/apartments/proc/restore_apartment_objects(container, datum/apartment_restore_plan/plan, list/created_objects)
+	var/list/bounds = resolve_apartment_bounds(container)
+	if(!bounds || !plan)
+		return FALSE
 	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
 
-	var/skipped = 0
-	var/restored = 0
-	for(var/list/entry as anything in record["objects"])
-		var/obj/entry_type = text2path(entry["type"])
-		// Same blacklist re-check the container-contents restore already does - the save side excludes these too,
-		// so this only ever matters for a stale or hand-edited file.
-		if(!entry_type || !ispath(entry_type, /obj) || is_path_in_list(entry_type, SScondos.item_blacklist))
-			skipped++
-			continue
-
+	for(var/list/entry as anything in plan.object_entries)
 		var/turf/spawn_turf = locate(bottom_left.x + entry["offset_x"], bottom_left.y + entry["offset_y"], bottom_left.z)
 		if(!spawn_turf)
-			skipped++
-			continue
-
-		// Unconditional instantiate - clear_template_placed_objects() already guaranteed a clean slate.
-		var/obj/placed = new entry_type(spawn_turf)
-		restored++
-
-		if(entry["dir"])
-			placed.setDir(entry["dir"])
-		apply_condo_atom_vars(placed, entry["vars"])
+			return FALSE
+		var/type_path = text2path(entry["type"])
+		var/obj/placed = new type_path(spawn_turf)
+		if(!placed || QDELETED(placed) || !persistence_policy.apply_canonical_entry(placed, entry))
+			qdel(placed)
+			return FALSE
+		created_objects += placed
 		// Same thing SSminor_mapping does after spawning satchels: COMSIG_OBJ_HIDE only fires from levelupdate(), so
 		// anything placed onto an already-restored floor has to be told its tile state or it renders on top of it.
 		SEND_SIGNAL(placed, COMSIG_OBJ_HIDE, spawn_turf.underfloor_accessibility)
-		if(entry["contents"])
-			restore_condo_container_contents(placed, entry["contents"])
+		if(!restore_canonical_container_contents(placed, entry["contents"] || list(), created_objects))
+			return FALSE
 
-	log_game("Apartment ([record["owner_ckey"]]::[record["owner_slot_index"]]) restore: [restored] object(s) instantiated from [length(record["objects"])] saved entr[length(record["objects"]) == 1 ? "y" : "ies"][skipped ? ", [skipped] skipped (no longer valid)" : ""].")
+	log_game("Apartment restore: [length(plan.object_entries)] object entr[length(plan.object_entries) == 1 ? "y" : "ies"] instantiated.")
+	return TRUE
 
-/// Recreates a saved container's contents (recursively, up to CONDO_CONTAINER_MAX_NESTING_DEPTH) inside the
-/// already-restored container. Qdels whatever's already inside first so nothing doubles up.
-/datum/controller/subsystem/apartments/proc/restore_condo_container_contents(obj/container, list/contents_entries, depth = 0)
+/// Applies an already-sanitized child graph. Type eligibility was checked for the complete graph before this runs;
+/// every created child still revalidates its own get_save_vars() contract before state application.
+/datum/controller/subsystem/apartments/proc/restore_canonical_container_contents(obj/container, list/contents_entries, list/created_objects)
 	for(var/obj/existing as anything in container.contents.Copy())
 		qdel(existing)
-	if(depth >= CONDO_CONTAINER_MAX_NESTING_DEPTH)
-		return
 	for(var/list/contained_entry as anything in contents_entries)
-		var/obj/contained_type = text2path(contained_entry["type"])
-		if(!contained_type || !ispath(contained_type, /obj) || is_path_in_list(contained_type, SScondos.item_blacklist))
-			continue
-		var/obj/contained = new contained_type(container)
+		var/type_path = text2path(contained_entry["type"])
+		var/obj/contained = new type_path(container)
+		if(!contained || QDELETED(contained) || !persistence_policy.apply_canonical_entry(contained, contained_entry))
+			qdel(contained)
+			return FALSE
+		created_objects += contained
 		// /datum/storage tracks its contents by listening for COMSIG_ATOM_ENTERED on its parent, which new(loc)
 		// never fires - unlike restored turf placements, which need no Entered() at all.
 		container.Entered(contained, null)
-		apply_condo_atom_vars(contained, contained_entry["vars"])
-		if(contained_entry["contents"])
-			restore_condo_container_contents(contained, contained_entry["contents"], depth + 1)
+		if(!restore_canonical_container_contents(contained, contained_entry["contents"] || list(), created_objects))
+			return FALSE
+	return TRUE
 
-/// Rebuilds every saved constructed wall/floor at its saved offset, on top of whatever the template just loaded
-/// there. Runs before restore_apartment_objects() so furniture lands on the final floor, not a mid-transition one.
-/datum/controller/subsystem/apartments/proc/restore_apartment_turfs(container, list/record)
-	var/list/bounds = resolve_apartment_bounds(container)
-	if(!bounds)
-		return
-	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
-
-	// Resolved fully before any ChangeTurf(), so the atmos prepass severs exactly the turfs being replaced -
-	// usually a handful of player-built walls, not the whole footprint.
-	var/skipped = 0
-	var/list/pending_turf_changes = list() // target turf -> list(resolved type, saved entry)
-	for(var/list/entry as anything in record["turfs"])
-		var/turf/entry_type = text2path(entry["type"])
-		if(!entry_type || !ispath(entry_type, /turf) || !entry_type::condo_constructible)
-			skipped++
-			continue
-		var/turf/target_turf = locate(bottom_left.x + entry["offset_x"], bottom_left.y + entry["offset_y"], bottom_left.z)
-		if(!target_turf)
-			skipped++
-			continue
-		pending_turf_changes[target_turf] = list(entry_type, entry)
+/// Rebuilds every already-sanitized visible finish before furniture is instantiated.
+/datum/controller/subsystem/apartments/proc/restore_apartment_turfs(container, datum/apartment_restore_plan/plan)
+	var/datum/apartment_layout_policy/layout = get_apartment_layout(container)
+	if(!plan || !layout)
+		return FALSE
 
 	var/list/turfs_to_replace = list()
-	for(var/turf/target_turf as anything in pending_turf_changes)
-		if(target_turf.type != pending_turf_changes[target_turf][1])
+	for(var/list/turf_entry as anything in plan.turf_entries)
+		var/turf/target_turf = turf_entry["target"]
+		if(target_turf.type != turf_entry["type"])
 			turfs_to_replace += target_turf
 	condo_atmos_prepass(turfs_to_replace)
 	condo_clear_turf_self_registrations(turfs_to_replace)
 
-	for(var/turf/target_turf as anything in pending_turf_changes)
-		var/turf/entry_type = pending_turf_changes[target_turf][1]
-		var/list/entry = pending_turf_changes[target_turf][2]
+	for(var/list/turf_entry as anything in plan.turf_entries)
+		var/turf/target_turf = turf_entry["target"]
+		var/turf/entry_type = turf_entry["type"]
+		var/list/entry = turf_entry["entry"]
 		var/turf/final_turf = target_turf
 		if(target_turf.type != entry_type)
 			// Same construction flag every wall/floor build already uses - keeps a rebuilt tile from randomly
 			// depressurizing. ChangeTurf() replaces the turf instance, hence final_turf.
-			final_turf = target_turf.ChangeTurf(entry_type, flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS)
-		if(entry["dir"])
-			final_turf.setDir(entry["dir"])
-		apply_condo_atom_vars(final_turf, entry["vars"])
+			final_turf = target_turf.ChangeTurf(
+				entry_type,
+				flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS | CHANGETURF_IGNORE_APARTMENT_SHELL,
+			)
+		if(!final_turf || !persistence_policy.apply_canonical_entry(final_turf, entry))
+			return FALSE
+	return layout.validate_structural_floors()
 
-	if(skipped)
-		log_game("Apartment ([record["owner_ckey"]]::[record["owner_slot_index"]]) restore skipped [skipped] saved turf(s) that no longer resolve to a valid condo_constructible type.")
+/// Trusted failure cleanup for only the finish coordinates this restore attempt was allowed to touch.
+/datum/controller/subsystem/apartments/proc/rollback_apartment_restore_turfs(container, datum/apartment_restore_plan/plan)
+	var/list/bounds = resolve_apartment_bounds(container)
+	if(!bounds || !plan)
+		return FALSE
+	var/turf/bottom_left = bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]
+	var/list/to_replace = list()
+	for(var/list/turf_entry as anything in plan.turf_entries)
+		var/list/entry = turf_entry["entry"]
+		var/turf/current = locate(bottom_left.x + entry["offset_x"], bottom_left.y + entry["offset_y"], bottom_left.z)
+		if(current && current.type != /turf/open/floor/plating/apartment_structural)
+			to_replace += current
+	condo_atmos_prepass(to_replace)
+	condo_clear_turf_self_registrations(to_replace)
+	for(var/turf/current as anything in to_replace)
+		current.ChangeTurf(
+			/turf/open/floor/plating/apartment_structural,
+			list(/turf/open/floor/plating/apartment_structural),
+			CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS | CHANGETURF_IGNORE_APARTMENT_SHELL,
+		)
+	var/datum/apartment_layout_policy/layout = get_apartment_layout(container)
+	return layout?.validate_structural_floors()
 
-/// Applies saved cosmetic vars to a freshly-restored atom, validating both that the var is still save-relevant for
-/// its current type and that the value itself is sane - never trusts the JSON blob as executable intent.
-/datum/controller/subsystem/apartments/proc/apply_condo_atom_vars(atom/target, list/saved_vars)
-	if(!target || QDELETED(target) || !saved_vars)
+/// Private authority captured immediately before an apartment entry prepare. A previously active container must
+/// remain the exact same datum; an unloaded owner may publish one new container, but only beneath the same private
+/// database/authority bytes captured here.
+/datum/apartment_entry_authority
+	VAR_FINAL/owner_key
+	VAR_FINAL/owner_ckey
+	VAR_FINAL/owner_slot_index
+	VAR_FINAL/datum/weakref/database_ref
+	VAR_FINAL/list/authority_snapshot
+	VAR_FINAL/had_active_container = FALSE
+	VAR_FINAL/datum/weakref/active_container_ref
+
+/datum/apartment_entry_authority/New(
+	datum/apartment_mob_identity/identity,
+	datum/json_database/apartment_authority/database,
+	list/authority,
+	active_container,
+)
+	if(!identity || !database || !islist(authority))
 		return
-	// /turf/open/get_save_vars() rewrites initial_gas_mix to whatever air is present as a side effect of being
-	// called (map_export.dm). That's the map exporter's intent, but here the call only builds a validation
-	// allowlist, so the write is preserved around it rather than left to bake ambient air into a restored turf.
-	var/is_open_turf = isopenturf(target)
-	var/preserved_initial_gas_mix = is_open_turf ? target.vars["initial_gas_mix"] : null
-	var/list/current_save_vars = condo_get_save_vars(target)
-	if(is_open_turf)
-		target.vars["initial_gas_mix"] = preserved_initial_gas_mix
-	for(var/var_name in saved_vars)
-		if(!(var_name in current_save_vars))
-			continue
-		var/value = saved_vars[var_name]
-		if(islist(value))
-			continue
-		switch(var_name)
-			if("color")
-				if(!istext(value))
-					continue
-				target.color = value
-			if("name")
-				if(!istext(value))
-					continue
-				target.name = copytext(value, 1, MAX_NAME_LEN)
-			if("pixel_x")
-				if(!isnum(value))
-					continue
-				// A generous multiple of one tile, not a single tile - large-sprite wall fixtures can legitimately
-				// carry an offset like -64 as their correctly-mounted position.
-				target.pixel_x = clamp(value, -4 * ICON_SIZE_X, 4 * ICON_SIZE_X)
-			if("pixel_y")
-				if(!isnum(value))
-					continue
-				target.pixel_y = clamp(value, -4 * ICON_SIZE_Y, 4 * ICON_SIZE_Y)
-			if("amount")
-				if(!isnum(value) || value <= 0)
-					continue
-				target.vars[var_name] = isstack(target) ? min(value, target.vars["max_amount"]) : value
-			else
-				target.vars[var_name] = value
+	owner_key = "[identity.owner_ckey]::[identity.owner_slot_index]"
+	owner_ckey = identity.owner_ckey
+	owner_slot_index = identity.owner_slot_index
+	database_ref = WEAKREF(database)
+	authority_snapshot = authority.Copy()
+	had_active_container = !isnull(active_container)
+	active_container_ref = active_container ? WEAKREF(active_container) : null
+
+/datum/apartment_entry_authority/Destroy()
+	database_ref = null
+	authority_snapshot = null
+	active_container_ref = null
+	return ..()
+
+/// Captures the private publication before prepare_apartment_reservation() can sleep. Returning an unconfigured
+/// token is never valid; the empty construction exists only so focused tests can replace the external store seam.
+/datum/controller/subsystem/apartments/proc/capture_apartment_entry_authority(datum/apartment_mob_identity/identity)
+	if(!identity)
+		return null
+	var/key = owner_key(identity.owner_ckey, identity.owner_slot_index)
+	var/list/authority = get_apartment_authority(identity.owner_ckey, identity.owner_slot_index)
+	// get_apartment_authority() may lazily instantiate this owner's private registry. Resolve the exact registry
+	// only after that lookup so a valid, not-yet-cached entitlement is not rejected at the admission boundary.
+	var/datum/json_database/apartment_authority/database = key ? authority_registries[key] : null
+	if(!key || !database || !authority || !authority_matches_district_assignment(authority))
+		return null
+	return new /datum/apartment_entry_authority(identity, database, authority, active_owned_apartments[key])
+
+/// Reauthenticates both the captured private publication and the exact container that now owns landing_turf. No
+/// yielding operation occurs between this returning TRUE and forceMove(), so a stale publication gets no move gap.
+/datum/controller/subsystem/apartments/proc/revalidate_apartment_entry_authority(
+	datum/apartment_entry_authority/entry_authority,
+	turf/landing_turf,
+)
+	if(!entry_authority?.owner_key || !landing_turf || !islist(entry_authority.authority_snapshot))
+		return FALSE
+	var/datum/json_database/apartment_authority/database = entry_authority.database_ref?.resolve()
+	if(!database || authority_registries[entry_authority.owner_key] != database)
+		return FALSE
+	var/list/current_authority = get_apartment_authority(entry_authority.owner_ckey, entry_authority.owner_slot_index)
+	if(!current_authority || !deep_compare_list(current_authority, entry_authority.authority_snapshot) \
+		|| !authority_matches_district_assignment(current_authority))
+		return FALSE
+	var/active_container = active_owned_apartments[entry_authority.owner_key]
+	if(!active_container || QDELETED(active_container))
+		return FALSE
+	if(entry_authority.had_active_container && entry_authority.active_container_ref?.resolve() != active_container)
+		return FALSE
+	if(get_apartment_landing_turf(active_container) != landing_turf)
+		return FALSE
+	var/datum/apartment_save_state/state = get_apartment_save_state(active_container)
+	return apartment_save_state_authority_matches(state) \
+		&& validate_apartment_unload_authority(entry_authority.owner_ckey, entry_authority.owner_slot_index, active_container)
 
 /// Reserves/loads the apartment if needed and moves user into it. Used by the PDA's "go home" action and the
-/// relocation queue drain. Remembers where the user was standing first, so the door can send them back later.
-/datum/controller/subsystem/apartments/proc/enter_owned_apartment(ckey, slot_index, mob/user)
-	var/turf/origin = get_turf(user)
-	var/turf/landing_turf = prepare_apartment_reservation(ckey, slot_index)
-	if(!landing_turf)
+/// relocation queue drain. Identity plus private/container authority are checked on both sides of the yielding
+/// prepare, then the move and return-location publication run without another yield.
+/datum/controller/subsystem/apartments/proc/enter_owned_apartment(ckey_value, slot_index, mob/user, datum/apartment_mob_identity/identity)
+	identity ||= capture_apartment_mob_identity(user)
+	if(!identity?.matches_owner(ckey_value, slot_index) || !identity.is_current(user))
 		return FALSE
-	if(!user.forceMove(landing_turf))
+	var/datum/apartment_entry_authority/entry_authority = capture_apartment_entry_authority(identity)
+	if(!entry_authority)
+		return FALSE
+	var/turf/origin = get_turf(user)
+	var/turf/landing_turf = prepare_apartment_reservation(identity.owner_ckey, identity.owner_slot_index)
+	var/admission_is_current = landing_turf \
+		&& identity.is_current(user) \
+		&& revalidate_apartment_entry_authority(entry_authority, landing_turf)
+	qdel(entry_authority)
+	if(!admission_is_current || !user.forceMove(landing_turf))
 		return FALSE
 	// "Go home" while already standing in a condo would overwrite the remembered station location with an
 	// in-apartment turf, leaving the exit door nowhere real to send them back to.
@@ -1115,14 +2739,20 @@
 				break
 			sole_occupant = living_mob
 
-		if(multiple_occupants || !sole_occupant)
+		if(multiple_occupants)
+			continue
+		if(!sole_occupant)
+			// A failed Exited() checkpoint can leave a now-empty reservation active. Retry on this already-throttled
+			// sweep so one transient disk failure cannot pin a globally capped reservation for the rest of the round.
+			reset_owned_apartment(current_area, bottom_left, force_unload = TRUE)
 			continue
 		if(!is_idle_past_threshold(sole_occupant, idle_threshold))
 			continue
 
-		// Saved and released before the move, unlike the district sweep - this reservation exists only while occupied.
-		reset_owned_apartment(current_area, sole_occupant, force_unload = TRUE)
-		evict_idle_occupant(sole_occupant, "You've been idle too long - your apartment has been saved and you've been moved along.")
+		// The successful transaction evacuates the occupant itself. On failure, leave both body and reservation in
+		// place; a second unconditional forceMove would bypass the authenticated no-teardown guarantee.
+		if(reset_owned_apartment(current_area, sole_occupant, force_unload = TRUE))
+			to_chat(sole_occupant, span_warning("You've been idle too long - your apartment was saved and unloaded."))
 
 /// Whether this mob has been idle past the configured threshold. A null client (fully disconnected) is
 /// immediately eligible - nobody could still be "using" the space.
@@ -1145,8 +2775,12 @@
 	var/list/loaded_district_zs = list()
 	for(var/district_id in SSdistricts.districts)
 		var/datum/district/district = SSdistricts.districts[district_id]
-		if(district.is_loaded && district.z_value)
-			loaded_district_zs["[district.z_value]"] = TRUE
+		if(!district.is_loaded)
+			continue
+		var/list/owned_z_values = length(district.z_values) ? district.z_values : list(district.z_value)
+		for(var/z_value in owned_z_values)
+			if(z_value)
+				loaded_district_zs["[z_value]"] = TRUE
 	if(!length(loaded_district_zs))
 		return
 

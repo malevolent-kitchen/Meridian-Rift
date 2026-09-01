@@ -13,6 +13,10 @@
 // Qdel should assume this object won't gc, and hard delete it posthaste.
 #define QDEL_HINT_HARDDEL_NOW 4
 
+/// Returned by an explicit post-Destroy qdel guard to retain the already torn-down datum for caller-owned recovery.
+/// This veto applies even to forced deletion and hard-delete hints; ordinary code must not reuse the retained datum.
+#define QDEL_POST_DESTROY_CANCEL (1<<0)
+
 
 #ifdef REFERENCE_TRACKING
 /** If REFERENCE_TRACKING is enabled, qdel will call this object's find_references() verb.

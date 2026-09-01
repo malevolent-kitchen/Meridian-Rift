@@ -9,6 +9,127 @@
 /// pathologically deep object graph, not a design opinion about normal play.
 #define CONDO_CONTAINER_MAX_NESTING_DEPTH 10
 
+/// Recursive persistent-object ceiling shared by live admission, snapshot, and restore sanitization.
+#define CONDO_APARTMENT_TOTAL_OBJECT_CAP 1000
+
+/// Maximum canonical content-file size. Authority shards use the same bound but enforce it before file2text().
+#define CONDO_APARTMENT_CONTENT_BYTE_CAP (2 * 1024 * 1024)
+
+#define CONDO_APARTMENT_CONTENT_SCHEMA_VERSION 2
+
+#define APARTMENT_PERSIST_TRANSIENT 1
+#define APARTMENT_PERSIST_ALLOWED 2
+#define APARTMENT_PERSIST_DENIED 3
+
+#define APARTMENT_OFFSET_IMMUTABLE_SHELL 1
+#define APARTMENT_OFFSET_FINISHABLE_FLOOR 2
+
+#define APARTMENT_PERSIST_REASON_ALLOWED "allowed"
+#define APARTMENT_PERSIST_REASON_TRANSIENT "transient"
+#define APARTMENT_PERSIST_REASON_UNKNOWN_TYPE "unknown_type"
+#define APARTMENT_PERSIST_REASON_UNSAFE "unsafe"
+#define APARTMENT_PERSIST_REASON_MALFORMED "malformed"
+#define APARTMENT_PERSIST_REASON_UNKNOWN_FIELD "unknown_field"
+#define APARTMENT_PERSIST_REASON_FIELD_BOUNDS "field_bounds"
+#define APARTMENT_PERSIST_REASON_CHILDREN_DENIED "children_denied"
+#define APARTMENT_PERSIST_REASON_TOP_LEVEL_CAP "top_level_cap"
+#define APARTMENT_PERSIST_REASON_CHILD_CAP "child_cap"
+#define APARTMENT_PERSIST_REASON_DEPTH_CAP "depth_cap"
+#define APARTMENT_PERSIST_REASON_TOTAL_CAP "total_cap"
+#define APARTMENT_PERSIST_REASON_DUPLICATE "duplicate"
+#define APARTMENT_PERSIST_REASON_UNLOADING "unloading"
+
+#define APARTMENT_UNLOAD_FAILURE_STALE "stale"
+#define APARTMENT_UNLOAD_FAILURE_BUSY "busy"
+#define APARTMENT_UNLOAD_FAILURE_CHECKPOINT "checkpoint_failed"
+#define APARTMENT_UNLOAD_FAILURE_AUTHORITY "authority_failed"
+#define APARTMENT_UNLOAD_FAILURE_PREFLIGHT "physical_preflight_failed"
+#define APARTMENT_UNLOAD_FAILURE_EVACUATION "evacuation_failed"
+#define APARTMENT_UNLOAD_FAILURE_PHYSICAL "physical_apply_failed"
+#define APARTMENT_UNLOAD_FAILURE_QUARANTINED "quarantined"
+#define APARTMENT_UNLOAD_FAILURE_PROTECTION "protection_recapture_failed"
+#define APARTMENT_UNLOAD_FAILURE_RUNTIME_DETACH "runtime_detach_failed"
+#define APARTMENT_UNLOAD_FAILURE_METADATA "metadata_commit_failed"
+#define APARTMENT_UNLOAD_FAILURE_ESCROW "content_escrow_failed"
+
+/// Runtime-only phases for the exact snapshot-to-physical-handoff capability. Every tracked object is bound to the
+/// same escrow datum, nonce, and phase; only the coordinator may advance the complete tracker set.
+#define APARTMENT_ESCROW_PHASE_BOUND "bound"
+#define APARTMENT_ESCROW_PHASE_PREFLIGHTED "preflighted"
+#define APARTMENT_ESCROW_PHASE_EVACUATING "evacuating"
+#define APARTMENT_ESCROW_PHASE_SEIZING "seizing"
+#define APARTMENT_ESCROW_PHASE_SEIZED "seized"
+#define APARTMENT_ESCROW_PHASE_PHYSICAL "physical"
+#define APARTMENT_ESCROW_PHASE_METADATA "metadata"
+#define APARTMENT_ESCROW_PHASE_CLEANUP "cleanup"
+#define APARTMENT_ESCROW_PHASE_RESTORING "restoring"
+#define APARTMENT_ESCROW_PHASE_RESOLVED "resolved"
+
+#define APARTMENT_ESCROW_ACTION_SEIZE "seize"
+#define APARTMENT_ESCROW_ACTION_RESTORE "restore"
+#define APARTMENT_ESCROW_ACTION_EVACUATION_ABORT_RESTORE "evacuation_abort_restore"
+#define APARTMENT_ESCROW_ACTION_POSTPHYSICAL_CONTAIN "postphysical_contain"
+
+/// Global qdel capability states used only while one or more immutable apartment escrow graphs are staged.
+#define APARTMENT_TERMINAL_QDEL_NONE 0
+#define APARTMENT_TERMINAL_QDEL_STAGED 1
+#define APARTMENT_TERMINAL_QDEL_ACTIVE 2
+#define APARTMENT_TERMINAL_QDEL_EXPIRED 3
+
+#define APARTMENT_CLAIM_PHASE_TOP_UP "top_up"
+#define APARTMENT_CLAIM_PHASE_PUBLISHED "published"
+#define APARTMENT_CLAIM_FAILURE_STALE "claim_transition_stale"
+#define APARTMENT_CLAIM_FAILURE_ROLLBACK "claim_rollback_mismatch"
+#define APARTMENT_CLAIM_FAILURE_COMPLETION "claim_completion_failed"
+#define APARTMENT_CLAIM_FAILURE_REGISTRY "claim_spawn_registry_rollback_failed"
+
+/// Ownership states for a yielding protected template load. Before install the result owns its staged roots and
+/// shell components; after install the slot owns them and only slot rollback/quarantine may retire them.
+#define APARTMENT_PROTECTED_LOAD_CAPTURE_OPEN "capture_open"
+#define APARTMENT_PROTECTED_LOAD_LOADED_NOT_INSTALLED "loaded_not_installed"
+#define APARTMENT_PROTECTED_LOAD_INSTALLED_SLOT_OWNED "installed_slot_owned"
+#define APARTMENT_PROTECTED_LOAD_PUBLISHED "published"
+
+#define APARTMENT_PERSIST_FIELD_TEXT 1
+#define APARTMENT_PERSIST_FIELD_COLOR 2
+#define APARTMENT_PERSIST_FIELD_NUMBER 3
+#define APARTMENT_PERSIST_FIELD_ENUM 4
+
+/// Per-object state bounds for get_save_vars()-owned canonical data.
+#define CONDO_PERSISTED_VAR_CAP 64
+#define CONDO_PERSISTED_FIELD_NAME_LENGTH_CAP 128
+#define CONDO_PERSISTED_TEXT_LENGTH_CAP 16384
+#define CONDO_PERSISTED_ICON_STATE_LENGTH_CAP 256
+#define CONDO_PERSISTED_COLOR_LENGTH_CAP 128
+#define CONDO_PERSISTED_TYPEPATH_LENGTH_CAP 512
+#define CONDO_PERSISTED_COLLECTION_CAP 128
+#define CONDO_PERSISTED_VALUE_DEPTH_CAP 4
+#define CONDO_PERSISTED_VALUE_NODE_CAP 256
+
+#define APARTMENT_AUTOSAVE_QUIET_PERIOD (10 SECONDS)
+#define APARTMENT_AUTOSAVE_MAX_DELAY (60 SECONDS)
+#define APARTMENT_AUTOSAVE_RETRY_DELAY (30 SECONDS)
+/// Canonical in-memory backstop for get_save_vars() implementations that expose no mutation signal.
+#define APARTMENT_FINGERPRINT_AUDIT_INTERVAL (10 SECONDS)
+
+/// Maximum raw size of one private apartment authority shard. Checked with length(file(path)) before reading.
+#define APARTMENT_AUTHORITY_MAX_INPUT_BYTES (2 * 1024 * 1024)
+
+#define APARTMENT_AUTHORITY_SCHEMA_VERSION 1
+
+#define APARTMENT_CONTENT_STORE_SUCCESS 0
+#define APARTMENT_CONTENT_STORE_INVALID_AUTHORITY 1
+#define APARTMENT_CONTENT_STORE_PROVISION_FAILED 2
+#define APARTMENT_CONTENT_STORE_OVERSIZED 3
+#define APARTMENT_CONTENT_STORE_STAGE_FAILED 4
+#define APARTMENT_CONTENT_STORE_CURRENT_INVALID 5
+#define APARTMENT_CONTENT_STORE_BACKUP_FAILED 6
+#define APARTMENT_CONTENT_STORE_MAIN_FAILED 7
+#define APARTMENT_CONTENT_STORE_AUTHORITY_FAILED 8
+#define APARTMENT_CONTENT_STORE_NO_AUTHENTICATED_GENERATION 9
+#define APARTMENT_CONTENT_STORE_MALFORMED 10
+#define APARTMENT_CONTENT_STORE_RECOVERY_FAILED 11
+
 /// Cap on how many overflow items a single owner's lost & found can hold - an in-memory-only safety net, never saved.
 #define CONDO_LOST_AND_FOUND_CAP 30
 
@@ -32,7 +153,7 @@
 #define APARTMENT_BOUNDS_TEMPLATE "template"
 #define APARTMENT_BOUNDS_TURFS "turfs"
 
-/// Where an apartment record keeps its environment panel's state - written by snapshot_and_save_apartment(),
+/// Where an apartment record keeps its environment panel's state - written by the bound snapshot checkpoint,
 /// read by /datum/apartment_environment.
 #define APARTMENT_RECORD_ENVIRONMENT "environment"
 

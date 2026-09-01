@@ -7,6 +7,13 @@
 ///from base of atom/movable/Moved(): (/atom)
 #define COMSIG_MOVABLE_PRE_MOVE "movable_pre_move"
 	#define COMPONENT_MOVABLE_BLOCK_PRE_MOVE (1<<0)
+///from base of atom/movable/abstract_move() and doMove(): (atom/destination, movement_kind)
+#define COMSIG_MOVABLE_PRE_UNCONDITIONAL_MOVE "movable_pre_unconditional_move"
+	#define COMPONENT_MOVABLE_BLOCK_UNCONDITIONAL_MOVE (1<<0)
+	#define MOVEMENT_KIND_NORMAL 0
+	#define MOVEMENT_KIND_FORCE 1
+	#define MOVEMENT_KIND_NULLSPACE 2
+	#define MOVEMENT_KIND_ABSTRACT 3
 ///from base of atom/movable/Moved(): (atom/old_loc, dir, forced, list/old_locs)
 #define COMSIG_MOVABLE_MOVED "movable_moved"
 ///from base of atom/movable/Cross(): (/atom/movable)
@@ -84,6 +91,9 @@
 #define COMSIG_MOVABLE_PIPE_EJECTING "movable_pipe_ejecting"
 ///called when the movable successfully has its anchored var changed, from base atom/movable/set_anchored(): (value)
 #define COMSIG_MOVABLE_SET_ANCHORED "movable_set_anchored"
+///called before atom/movable/set_anchored() changes anchored: (old_value, new_value)
+#define COMSIG_MOVABLE_PRE_SET_ANCHORED "movable_pre_set_anchored"
+	#define COMPONENT_MOVABLE_BLOCK_SET_ANCHORED (1<<0)
 ///from base of atom/movable/setGrabState(): (newstate)
 #define COMSIG_MOVABLE_SET_GRAB_STATE "living_set_grab_state"
 /// from base of mob/living/resist_grab(), to the grabber: (mob/living/grabbed, list/grab_stats)

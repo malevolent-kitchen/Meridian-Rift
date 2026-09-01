@@ -237,7 +237,8 @@
 	// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
 	// T.empty() below force-qdel()s anything standing on `final` except dead mobs/landmarks/docking ports - evacuate
 	// living mobs first so a reservation landing on ordinary walkable space can't silently delete someone.
-	evacuate_reservation_occupants(final)
+	if(!evacuate_reservation_occupants(final))
+		return FALSE
 	// APHELION EDIT ADDITION END
 	// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
 	// `final` is a fresh block() and every turf in it was UNUSED_RESERVATION_TURF, so it can hold no duplicates and
@@ -273,20 +274,220 @@
 	return TRUE
 
 // APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
-/// Moves any living mob off `turfs` before something force-clears them. Global rather than scoped to
-/// /datum/turf_reservation so it also covers footprints that aren't a reservation in their own right (e.g. one
-/// slot within an already-reserved block).
-/proc/evacuate_reservation_occupants(list/turf/turfs)
+/// Moves every recursively contained living mob off `turfs` as one transaction before physical clear. Every
+/// destination passes the full teleport safety predicate before the first move; return keys/messages commit only
+/// after all moves verify. An unexpected later failure rolls earlier live occupants back to their exact old loc.
+/// Global rather than reservation-scoped so district slots/whole block unions use the identical boundary.
+/proc/is_verified_reservation_evacuation_destination(turf/candidate, list/danger_lookup)
+	if(!candidate || danger_lookup[candidate] || !is_safe_turf(candidate, extended_safety_checks = TRUE, dense_atoms = TRUE, no_teleport = TRUE))
+		return FALSE
+	// is_safe_turf()'s historical dense_atoms branch is inverted relative to its argument documentation. Keep the
+	// requested strongest call above, then enforce the actual dense-movable postcondition explicitly.
+	for(var/atom/movable/obstacle as anything in candidate)
+		if(obstacle.density)
+			return FALSE
+	return TRUE
+
+/// Every supplied apartment content escrow must remain at the exact authenticated EVACUATING boundary. The caller
+/// owns phase transitions; this helper only verifies the identities it was given and never mutates an escrow.
+/proc/verify_reservation_evacuation_content_escrows(list/content_escrows)
+	if(isnull(content_escrows))
+		return TRUE
+	if(!islist(content_escrows))
+		return FALSE
+	if(!length(content_escrows))
+		return TRUE
+	var/list/seen_escrows = list()
+	for(var/entry as anything in content_escrows)
+		var/datum/apartment_content_escrow/escrow = entry
+		if(!istype(escrow) || QDELETED(escrow))
+			return FALSE
+		var/reference_key = REF(escrow)
+		if(seen_escrows[reference_key])
+			return FALSE
+		seen_escrows[reference_key] = TRUE
+		if(escrow.verify_integrity(
+			APARTMENT_ESCROW_PHASE_EVACUATING,
+			require_no_living_mobs_under_roots = FALSE,
+			physical_footprint_unmutated = TRUE,
+		) != TRUE)
+			return FALSE
+	return TRUE
+
+/proc/evacuate_reservation_occupants(list/turf/turfs, turf/preferred_destination, success_message, list/content_escrows)
+	if(!length(turfs))
+		return FALSE
+	// Keep the exact caller-supplied identities even if an unrelated callback mutates its source list later.
+	if(!islist(content_escrows) && !isnull(content_escrows))
+		return FALSE
+	var/list/verified_content_escrows = isnull(content_escrows) ? list() : content_escrows.Copy()
+	if(!verify_reservation_evacuation_content_escrows(verified_content_escrows))
+		return FALSE
+	var/list/danger_lookup = list()
+	var/list/occupants = list()
 	for(var/turf/current_turf as anything in turfs)
-		for(var/mob/living/occupant in current_turf)
-			var/turf/safe_turf
-			for(var/turf/nearby in view(3, current_turf))
-				if((nearby in turfs) || nearby.density)
+		if(!current_turf)
+			return FALSE
+		danger_lookup[current_turf] = TRUE
+		for(var/mob/living/occupant as anything in current_turf.get_all_contents_type(/mob/living))
+			occupants |= occupant
+
+	var/list/move_plans = list()
+	var/list/reserved_destinations = list()
+	for(var/mob/living/occupant as anything in occupants)
+		if(QDELETED(occupant))
+			return FALSE
+		if(!danger_lookup[get_turf(occupant)])
+			continue
+		var/list/candidates = list()
+		var/turf/remembered = SSapartments?.get_return_location(occupant)
+		if(remembered && !reserved_destinations[remembered] && is_verified_reservation_evacuation_destination(remembered, danger_lookup))
+			candidates |= remembered
+		if(remembered)
+			for(var/turf/nearby_remembered in view(3, remembered))
+				if(!reserved_destinations[nearby_remembered] && is_verified_reservation_evacuation_destination(nearby_remembered, danger_lookup))
+					candidates |= nearby_remembered
+		if(preferred_destination && !reserved_destinations[preferred_destination] && is_verified_reservation_evacuation_destination(preferred_destination, danger_lookup))
+			candidates |= preferred_destination
+		if(preferred_destination)
+			for(var/turf/nearby_preferred in view(3, preferred_destination))
+				if(!reserved_destinations[nearby_preferred] && is_verified_reservation_evacuation_destination(nearby_preferred, danger_lookup))
+					candidates |= nearby_preferred
+		var/turf/origin = get_turf(occupant)
+		for(var/turf/nearby in view(3, origin))
+			if(!reserved_destinations[nearby] && is_verified_reservation_evacuation_destination(nearby, danger_lookup))
+				candidates |= nearby
+		// The upstream parameter branch is inverted relative to its documentation, so request FALSE to make the
+		// helper itself reject density, retry a bounded set, and still independently revalidate every result here.
+		for(var/fallback_attempt in 1 to 5)
+			var/turf/global_fallback = find_safe_turf(extended_safety_checks = TRUE, dense_atoms = FALSE)
+			if(global_fallback && !reserved_destinations[global_fallback] && is_verified_reservation_evacuation_destination(global_fallback, danger_lookup))
+				candidates |= global_fallback
+			if(global_fallback)
+				for(var/turf/nearby_fallback in view(3, global_fallback))
+					if(!reserved_destinations[nearby_fallback] && is_verified_reservation_evacuation_destination(nearby_fallback, danger_lookup))
+						candidates |= nearby_fallback
+		if(!length(candidates))
+			return FALSE
+		var/turf/destination = candidates[1]
+		reserved_destinations[destination] = occupant
+		var/list/movable_chain = list()
+		var/list/original_locs = list()
+		var/atom/movable/chain_member = occupant
+		while(ismovable(chain_member))
+			movable_chain += chain_member
+			original_locs[chain_member] = chain_member.loc
+			chain_member = ismovable(chain_member.loc) ? chain_member.loc : null
+		move_plans += list(list(
+			"occupant" = occupant,
+			"origin_turf" = origin,
+			"destination" = destination,
+			"movable_chain" = movable_chain,
+			"original_locs" = original_locs,
+		))
+
+	var/list/moved_plans = list()
+	// Planning above is non-mutating. Reverify every escrow at the last boundary before the first occupant move.
+	if(!verify_reservation_evacuation_content_escrows(verified_content_escrows))
+		return FALSE
+	for(var/list/move_plan as anything in move_plans)
+		var/mob/living/occupant = move_plan["occupant"]
+		var/turf/destination = move_plan["destination"]
+		if(!is_verified_reservation_evacuation_destination(destination, danger_lookup))
+			return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows)
+		occupant.forceMove(destination)
+		var/escrows_verified_after_move = verify_reservation_evacuation_content_escrows(verified_content_escrows)
+		var/list/observed_moves = list()
+		var/list/original_locs = move_plan["original_locs"]
+		for(var/atom/movable/chain_member as anything in move_plan["movable_chain"])
+			if(QDELETED(chain_member) || chain_member.loc != original_locs[chain_member])
+				observed_moves += list(list(
+					"root" = chain_member,
+					"observed_source" = chain_member.loc,
+					"captured_destination" = original_locs[chain_member],
+				))
+		if(length(observed_moves))
+			// Record every changed identity before evaluating failure. A callback may have moved both a nested
+			// container and its outer root, and abort recovery needs their exact outer-to-inner reverse order.
+			move_plan["observed_moves"] = observed_moves
+			moved_plans += list(move_plan)
+		if(QDELETED(occupant) \
+			|| length(observed_moves) != 1 \
+			|| get_turf(occupant) != destination \
+			|| !escrows_verified_after_move)
+			return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows)
+
+	for(var/list/move_plan as anything in move_plans)
+		var/mob/living/occupant = move_plan["occupant"]
+		if(QDELETED(occupant) || danger_lookup[get_turf(occupant)])
+			return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows)
+	if(!verify_reservation_evacuation_content_escrows(verified_content_escrows))
+		return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows)
+	for(var/list/move_plan as anything in move_plans)
+		var/mob/living/occupant = move_plan["occupant"]
+		SSapartments?.clear_return_location(occupant)
+		to_chat(occupant, span_userdanger(success_message || "Space violently warps around you as it's claimed for construction, shoving you out of the way!"))
+	return TRUE
+
+/// Restores every ancestor identity each occupant's forceMove() actually changed. The post-move chain is recorded
+/// before any failure branch, then replayed outermost-first so nested parents exist at their captured location before
+/// their children return. Ordinary identities use exact source/destination forceMove; a retained apartment identity
+/// can move only through its owning escrow's EVACUATING abort capability.
+/proc/rollback_reservation_evacuation_moves(list/moved_plans, list/danger_lookup, list/content_escrows)
+	var/rollback_verified = TRUE
+	for(var/list/moved_plan as anything in reverseList(moved_plans))
+		var/mob/living/occupant = moved_plan["occupant"]
+		var/list/observed_moves = moved_plan["observed_moves"]
+		if(!islist(observed_moves) || !length(observed_moves))
+			rollback_verified = FALSE
+			continue
+		for(var/list/observed_move as anything in reverseList(observed_moves))
+			var/atom/movable/moved_root = observed_move["root"]
+			var/atom/observed_source = observed_move["observed_source"]
+			var/atom/captured_destination = observed_move["captured_destination"]
+			var/datum/apartment_content_escrow/owning_content_escrow
+			var/multiple_content_escrow_claims = FALSE
+			for(var/datum/apartment_content_escrow/candidate_escrow as anything in content_escrows)
+				if(!candidate_escrow || QDELETED(candidate_escrow) || !candidate_escrow.claims_retained_atom_for_unload(moved_root))
 					continue
-				safe_turf = nearby
-				break
-			occupant.forceMove(safe_turf || find_safe_turf())
-			to_chat(occupant, span_userdanger("Space violently warps around you as it's claimed for construction, shoving you out of the way!"))
+				if(owning_content_escrow)
+					multiple_content_escrow_claims = TRUE
+					break
+				owning_content_escrow = candidate_escrow
+
+			var/datum/component/apartment_persistence_tracker/moved_root_tracker = \
+				moved_root?.GetComponent(/datum/component/apartment_persistence_tracker)
+			if(multiple_content_escrow_claims)
+				rollback_verified = FALSE
+				continue
+			if(owning_content_escrow)
+				if(!owning_content_escrow.restore_escaped_atom_for_evacuation_abort(
+					moved_root,
+					observed_source,
+					captured_destination,
+				))
+					rollback_verified = FALSE
+				continue
+			// An unmatched lease is still apartment-owned evidence. Never downgrade it to an ordinary move merely
+			// because the supplied escrow set or one of its identity maps was damaged.
+			if(moved_root_tracker?.has_unload_lease_state())
+				rollback_verified = FALSE
+				continue
+			if(!moved_root || QDELETED(moved_root) || !observed_source || QDELETED(observed_source) \
+				|| !captured_destination || QDELETED(captured_destination) \
+				|| moved_root.loc != observed_source || observed_source == captured_destination)
+				rollback_verified = FALSE
+				continue
+			moved_root.forceMove(captured_destination)
+			if(QDELETED(moved_root) || moved_root.loc != captured_destination)
+				rollback_verified = FALSE
+		if(QDELETED(occupant) || get_turf(occupant) != moved_plan["origin_turf"] || !danger_lookup[get_turf(occupant)])
+			rollback_verified = FALSE
+	if(!verify_reservation_evacuation_content_escrows(content_escrows))
+		rollback_verified = FALSE
+	if(!rollback_verified)
+		log_runtime("Reservation occupant evacuation failed and could not restore every previously moved root/occupant to its exact protected origin.")
+	return FALSE
 // APHELION EDIT ADDITION END
 
 /datum/turf_reservation/proc/reserve(width, height, z_size, z_reservation)

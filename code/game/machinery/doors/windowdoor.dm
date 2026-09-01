@@ -350,9 +350,13 @@
 	transfer_fingerprints_to(debris)
 
 /obj/machinery/door/window/narsie_act()
+	if(is_apartment_shell_protected(src))
+		return
 	add_atom_colour(NARSIE_WINDOW_COLOUR, FIXED_COLOUR_PRIORITY)
 
 /obj/machinery/door/window/rust_heretic_act()
+	if(is_apartment_shell_protected(src))
+		return FALSE
 	if(HAS_TRAIT(src, TRAIT_RUSTY))
 		return FALSE
 
