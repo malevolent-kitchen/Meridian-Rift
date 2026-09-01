@@ -396,10 +396,7 @@
 /obj/machinery/atmospherics/components/proc/relocate_airs(datum/gas_mixture/to_release)
 	for(var/i in 1 to device_type)
 		var/datum/gas_mixture/air = airs[i]
-		var/obj/machinery/atmospherics/node = nodes[i]
-		// A surviving node may be waiting for its pipeline to rebuild after nearby pipe destruction.
-		var/datum/pipeline/parent = node ? parents[i] : null
-		if(!parent || (istype(node, /obj/machinery/atmospherics/components/unary/portables_connector) && !portable_device_connected(i)))
+		if(!nodes[i] || (istype(nodes[i], /obj/machinery/atmospherics/components/unary/portables_connector) && !portable_device_connected(i)) || !parents[i]) // NOVA EDIT CHANGE - DOGMOS - ORIGINAL: if(!nodes[i] || (istype(nodes[i], /obj/machinery/atmospherics/components/unary/portables_connector) && !portable_device_connected(i)))
 			if(!to_release)
 				to_release = air
 				continue
