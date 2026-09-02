@@ -54,15 +54,18 @@
 	var/on_state = on && nodes[1] && nodes[2] && nodes[3] && is_operational
 	icon_state = "filter_[on_state ? "on" : "off"]-[set_overlay_offset(piping_layer)][flipped ? "_f" : ""]"
 
+/** Transfers filtered gas, sleeping when no transfer can occur until a known wake event. */
 /obj/machinery/atmospherics/components/trinary/filter/process_atmos()
 	..()
-	if(!on || !(nodes[1] && nodes[2] && nodes[3]) || !is_operational)
+	if(!on || !is_operational)
+		return PROCESS_KILL // NOVA EDIT ADDITION - DOGMOS
+	if(!(nodes[1] && nodes[2] && nodes[3]))
 		return
 
 	//Early return
 	var/datum/gas_mixture/air1 = airs[1]
 	if(!air1 || air1.return_temperature() <= 0)
-		return
+		return PROCESS_KILL // NOVA EDIT ADDITION - DOGMOS
 
 	var/datum/gas_mixture/air2 = airs[2]
 	var/datum/gas_mixture/air3 = airs[3]
@@ -83,12 +86,13 @@
 
 	// If both output ports are full, there's nothing we can do. Don't bother removing anything from the input.
 	if (side_output_full && main_output_full)
-		return
+		return PROCESS_KILL // NOVA EDIT ADDITION - DOGMOS
 
 	var/datum/gas_mixture/removed = air1.remove_ratio(transfer_ratio)
 
 	if(!removed || !removed.total_moles())
-		return
+		qdel(removed)
+		return PROCESS_KILL // NOVA EDIT ADDITION - DOGMOS
 
 	var/filtering = TRUE
 	if(!filter_type.len)
