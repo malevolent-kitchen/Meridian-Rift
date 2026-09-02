@@ -161,17 +161,17 @@ GLOBAL_LIST_INIT(wire_node_generating_types, typecacheof(list(
 	if(!powernet || damage_flag != BOMB)
 		return ..()
 
-	/* // @mod REMOVAL START
+	/* // @mod REMOVAL START - RUNTIME_CORRECTNESS
 	powernet.propagate_light_flicker(src)
 	return ..()
 	*/ // @mod REMOVAL END
-	// @mod ADDITION START
-	// Delete the cable before the light loop can yield.
+	// @mod ADDITION START - RUNTIME_CORRECTNESS
 	var/datum/powernet/affected_powernet = powernet
 	var/turf/flicker_source = get_turf(src)
 	. = ..()
 	if(!QDELETED(affected_powernet))
 		affected_powernet.propagate_light_flicker(flicker_source)
+	return .
 	// @mod ADDITION END
 
 /obj/structure/cable/run_atom_armor(damage_amount, damage_type, damage_flag, attack_dir, armour_penetration)
