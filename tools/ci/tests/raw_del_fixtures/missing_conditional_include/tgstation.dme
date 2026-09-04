@@ -1,0 +1,5 @@
+#ifdef GENERATED_SOURCES
+#ifndef DISABLE_GENERATED_SOURCES
+#include "generated.dm"
+#endif
+#endif

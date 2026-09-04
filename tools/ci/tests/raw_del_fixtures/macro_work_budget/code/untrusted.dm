@@ -1,0 +1,70 @@
+#define STEP_ONE(value) harmless_##value##0
+#define STEP_ONE(value) harmless_##value##1
+#define STEP_ONE(value) harmless_##value##2
+#define STEP_ONE(value) harmless_##value##3
+#define STEP_ONE(value) harmless_##value##4
+#define STEP_ONE(value) harmless_##value##5
+#define STEP_ONE(value) harmless_##value##6
+#define STEP_ONE(value) harmless_##value##7
+#define STEP_ONE(value) harmless_##value##8
+#define STEP_ONE(value) harmless_##value##9
+#define STEP_ONE(value) harmless_##value##10
+#define STEP_ONE(value) harmless_##value##11
+#define STEP_ONE(value) harmless_##value##12
+#define STEP_ONE(value) harmless_##value##13
+#define STEP_ONE(value) harmless_##value##14
+#define STEP_ONE(value) harmless_##value##15
+
+#define STEP_TWO(value) STEP_ONE(value##0)
+#define STEP_TWO(value) STEP_ONE(value##1)
+#define STEP_TWO(value) STEP_ONE(value##2)
+#define STEP_TWO(value) STEP_ONE(value##3)
+#define STEP_TWO(value) STEP_ONE(value##4)
+#define STEP_TWO(value) STEP_ONE(value##5)
+#define STEP_TWO(value) STEP_ONE(value##6)
+#define STEP_TWO(value) STEP_ONE(value##7)
+#define STEP_TWO(value) STEP_ONE(value##8)
+#define STEP_TWO(value) STEP_ONE(value##9)
+#define STEP_TWO(value) STEP_ONE(value##10)
+#define STEP_TWO(value) STEP_ONE(value##11)
+#define STEP_TWO(value) STEP_ONE(value##12)
+#define STEP_TWO(value) STEP_ONE(value##13)
+#define STEP_TWO(value) STEP_ONE(value##14)
+#define STEP_TWO(value) STEP_ONE(value##15)
+
+#define STEP_THREE(value) STEP_TWO(value##0)
+#define STEP_THREE(value) STEP_TWO(value##1)
+#define STEP_THREE(value) STEP_TWO(value##2)
+#define STEP_THREE(value) STEP_TWO(value##3)
+#define STEP_THREE(value) STEP_TWO(value##4)
+#define STEP_THREE(value) STEP_TWO(value##5)
+#define STEP_THREE(value) STEP_TWO(value##6)
+#define STEP_THREE(value) STEP_TWO(value##7)
+#define STEP_THREE(value) STEP_TWO(value##8)
+#define STEP_THREE(value) STEP_TWO(value##9)
+#define STEP_THREE(value) STEP_TWO(value##10)
+#define STEP_THREE(value) STEP_TWO(value##11)
+#define STEP_THREE(value) STEP_TWO(value##12)
+#define STEP_THREE(value) STEP_TWO(value##13)
+#define STEP_THREE(value) STEP_TWO(value##14)
+#define STEP_THREE(value) STEP_TWO(value##15)
+
+#define STEP_FOUR(value) STEP_THREE(value##0)
+#define STEP_FOUR(value) STEP_THREE(value##1)
+#define STEP_FOUR(value) STEP_THREE(value##2)
+#define STEP_FOUR(value) STEP_THREE(value##3)
+#define STEP_FOUR(value) STEP_THREE(value##4)
+#define STEP_FOUR(value) STEP_THREE(value##5)
+#define STEP_FOUR(value) STEP_THREE(value##6)
+#define STEP_FOUR(value) STEP_THREE(value##7)
+#define STEP_FOUR(value) STEP_THREE(value##8)
+#define STEP_FOUR(value) STEP_THREE(value##9)
+#define STEP_FOUR(value) STEP_THREE(value##10)
+#define STEP_FOUR(value) STEP_THREE(value##11)
+#define STEP_FOUR(value) STEP_THREE(value##12)
+#define STEP_FOUR(value) STEP_THREE(value##13)
+#define STEP_FOUR(value) STEP_THREE(value##14)
+#define STEP_FOUR(value) STEP_THREE(value##15)
+
+/datum/raw_del_policy_fixture/proc/safe()
+	STEP_FOUR(seed)

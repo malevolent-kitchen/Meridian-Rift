@@ -4,6 +4,9 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from tools.ci import check_raw_del
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
@@ -11,7 +14,12 @@ CHECKER = REPOSITORY_ROOT / "tools" / "ci" / "check_raw_del.py"
 FIXTURES = Path(__file__).resolve().parent / "raw_del_fixtures"
 
 
-def run_checker(root: Path, *, enforce_inventory: bool = False) -> subprocess.CompletedProcess[str]:
+def run_checker(
+	root: Path,
+	*,
+	enforce_inventory: bool = False,
+	timeout: float | None = None,
+) -> subprocess.CompletedProcess[str]:
 	command = [sys.executable, str(CHECKER)]
 	if not enforce_inventory:
 		command.append("--allow-partial-inventory")
@@ -22,6 +30,7 @@ def run_checker(root: Path, *, enforce_inventory: bool = False) -> subprocess.Co
 		capture_output=True,
 		text=True,
 		check=False,
+		timeout=timeout,
 	)
 
 
@@ -134,8 +143,26 @@ class RawDelPolicyTest(unittest.TestCase):
 	def test_one_level_concat_wrapper_constructing_raw_del_is_rejected(self) -> None:
 		self.assert_rejected("generic_concat_wrapper", "aliases or wraps raw del")
 
+	def test_deep_concat_wrapper_chain_constructing_raw_del_is_rejected(self) -> None:
+		self.assert_rejected("deep_concat_wrapper", "macro expansion constructs raw del")
+
 	def test_macro_argument_backslashes_are_treated_as_literal_source(self) -> None:
 		self.assert_accepted("macro_backslash_argument")
+
+	def test_nested_harmless_macro_fanout_finishes_with_bounded_work(self) -> None:
+		result = run_checker(FIXTURES / "macro_fanout", timeout=5)
+		self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+	def test_macro_expansion_budget_exhaustion_fails_closed(self) -> None:
+		with mock.patch.object(check_raw_del, "MACRO_EXPANSION_WORK_BUDGET", 100_000):
+			errors = check_raw_del.audit(
+				FIXTURES / "macro_work_budget",
+				enforce_exact_inventory=False,
+			)
+		self.assertTrue(
+			any("macro expansion analysis exceeded its work budget" in error for error in errors),
+			errors,
+		)
 
 	def test_raw_del_line_continuation_is_rejected(self) -> None:
 		self.assert_rejected("raw_del_line_continuation", "raw del token is not a direct allowlisted del() call")
@@ -149,8 +176,242 @@ class RawDelPolicyTest(unittest.TestCase):
 	def test_recursive_include_outside_fixed_roots_is_scanned(self) -> None:
 		self.assert_rejected("included_outside_root", "outside/unsafe.dm:2: del(src) is not allowlisted")
 
+	def test_missing_conditional_generated_include_is_left_to_the_compiler(self) -> None:
+		self.assert_accepted("missing_conditional_include")
+
+	def test_missing_unconditional_include_is_rejected(self) -> None:
+		self.assert_rejected(
+			"missing_unconditional_include",
+			"tgstation.dme:4: compiled source include 'missing.dm' does not exist",
+		)
+
 	def test_included_macro_definition_applies_to_another_included_file(self) -> None:
 		self.assert_rejected("included_macro_alias", "macro expansion constructs raw del")
+
+	def test_same_file_macro_redefinition_cannot_hide_earlier_raw_del_construction(self) -> None:
+		self.assert_rejected("macro_redefinition_same_file", "macro expansion constructs raw del")
+
+	def test_cross_include_macro_redefinition_cannot_hide_earlier_raw_del_construction(self) -> None:
+		self.assert_rejected("macro_redefinition_cross_include", "macro expansion constructs raw del")
+
+	def test_macro_definitions_do_not_bleed_between_entry_points(self) -> None:
+		self.assert_accepted("macro_entrypoint_isolation")
+
+	def test_named_variadic_parameter_is_normalized_and_substituted(self) -> None:
+		self.assert_rejected("variadic_concat_raw_del", "macro expansion constructs raw del")
+
+	def test_anonymous_variadic_macro_accepts_and_packs_arguments(self) -> None:
+		self.assert_rejected("anonymous_variadic_raw_del", "dynamic Del dispatch is forbidden")
+
+	def test_two_stage_concat_prescans_arguments_before_token_paste(self) -> None:
+		self.assert_rejected("two_stage_concat_raw_del", "macro expansion constructs raw del")
+
+	def test_compile_time_string_macro_cannot_hide_dynamic_del(self) -> None:
+		self.assert_rejected("dynamic_string_macro", "dynamic Del dispatch is forbidden")
+
+	def test_two_stage_cat_and_stringify_cannot_hide_dynamic_hard_delete(self) -> None:
+		self.assert_rejected(
+			"dynamic_cat_stringify_hard_delete",
+			"dynamic HardDelete dispatch is forbidden",
+		)
+
+	def test_direct_stringification_uses_the_prescanned_replacement(self) -> None:
+		self.assert_rejected(
+			"direct_stringify_prescans",
+			"dynamic HardDelete dispatch is forbidden",
+		)
+
+	def test_repeat_operator_is_not_misread_as_token_pasting(self) -> None:
+		self.assert_accepted("repeat_operator_safe")
+
+	def test_dangerous_string_macro_definition_is_not_itself_an_executable_call(self) -> None:
+		self.assert_accepted("string_macro_definition_safe")
+
+	def test_constructed_general_protection_macro_rejects_atom_roots(self) -> None:
+		self.assert_rejected(
+			"constructed_general_protect_atom",
+			"GENERAL_PROTECT_DATUM(/atom) must not protect atom or movable roots",
+		)
+
+	def test_constructed_tgs_protection_macro_rejects_unknown_uses(self) -> None:
+		self.assert_rejected(
+			"constructed_tgs_protect_unknown",
+			"TGS_PROTECT_DATUM(/datum/unreviewed) is not allowlisted",
+		)
+
+	def test_constructed_protection_nested_in_harmless_wrapper_is_rejected(self) -> None:
+		self.assert_rejected(
+			"wrapped_constructed_protection",
+			"GENERAL_PROTECT_DATUM(/atom) must not protect atom or movable roots",
+		)
+
+	def test_generic_concat_can_construct_dynamic_call_syntax(self) -> None:
+		self.assert_rejected("constructed_dynamic_call", "dynamic Del dispatch is forbidden")
+
+	def test_split_general_protection_name_is_fully_expanded(self) -> None:
+		self.assert_rejected(
+			"split_general_protection",
+			"GENERAL_PROTECT_DATUM(/atom) must not protect atom or movable roots",
+		)
+
+	def test_split_tgs_protection_name_is_fully_expanded(self) -> None:
+		self.assert_rejected(
+			"split_tgs_protection",
+			"TGS_PROTECT_DATUM(/datum/unreviewed) is not allowlisted",
+		)
+
+	def test_unknown_outer_call_does_not_hide_known_inner_macro(self) -> None:
+		self.assert_rejected("unknown_outer_known_inner", "macro expansion constructs Del")
+
+	def test_nested_stringification_is_not_a_false_positive(self) -> None:
+		self.assert_accepted("nested_stringification_safe")
+
+	def test_sibling_macro_expansions_form_one_dynamic_del_call(self) -> None:
+		self.assert_rejected("composed_sibling_dynamic_del", "dynamic Del dispatch is forbidden")
+
+	def test_concat_and_sibling_name_form_one_dynamic_hard_delete_call(self) -> None:
+		self.assert_rejected(
+			"composed_concat_name_hard_delete",
+			"dynamic HardDelete dispatch is forbidden",
+		)
+
+	def test_repeated_sibling_macro_expansions_form_one_dynamic_del_call(self) -> None:
+		self.assert_rejected("composed_repeated_macro_dynamic_del", "dynamic Del dispatch is forbidden")
+
+	def test_fake_defines_inside_strings_are_not_macro_definitions(self) -> None:
+		fixture_root = (FIXTURES / "literal_fake_define_safe").resolve()
+		source_unit = check_raw_del.load_source_unit(
+			fixture_root,
+			fixture_root / "code" / "safe.dm",
+		)
+		self.assertEqual(source_unit.directives, ())
+		self.assert_accepted("literal_fake_define_safe")
+
+	def test_inactive_stringifier_does_not_hide_nested_del_proc_reference(self) -> None:
+		self.assert_rejected(
+			"inactive_stringifier_nested_dynamic",
+			"macro expansion constructs Del",
+		)
+
+	def test_undefined_stringifier_does_not_hide_nested_del_proc_reference(self) -> None:
+		self.assert_rejected(
+			"undefined_stringifier_nested_dynamic",
+			"macro expansion constructs Del",
+		)
+
+	def test_chained_token_paste_handles_an_empty_middle_argument(self) -> None:
+		self.assert_rejected("chained_paste_empty", "macro expansion constructs raw del")
+
+	def test_chained_token_paste_handles_a_prescanned_empty_macro(self) -> None:
+		self.assert_rejected("chained_paste_empty_macro", "macro expansion constructs raw del")
+
+	def test_escaped_newline_inside_macro_name_is_spliced_before_use(self) -> None:
+		self.assert_rejected("spliced_macro_name", "macro expansion constructs raw del")
+
+	def test_escaped_newline_inside_macro_arguments_is_spliced_before_use(self) -> None:
+		self.assert_rejected("spliced_macro_arguments", "macro expansion constructs raw del")
+
+	def test_spliced_direct_raw_del_uses_original_source_line(self) -> None:
+		self.assert_rejected("spliced_direct_raw_del", "code/untrusted.dm:2: del(src) is not allowlisted")
+
+	def test_spliced_direct_hard_delete_uses_original_source_line(self) -> None:
+		self.assert_rejected(
+			"spliced_direct_hard_delete",
+			"code/untrusted.dm:2: SSgarbage.HardDelete(target) is not allowlisted",
+		)
+
+	def test_spliced_dangerous_proc_path_uses_original_source_line(self) -> None:
+		self.assert_rejected(
+			"spliced_dangerous_proc_path",
+			"code/untrusted.dm:2: Del proc path reference is forbidden",
+		)
+
+	def test_spliced_protection_call_uses_original_source_line(self) -> None:
+		self.assert_rejected(
+			"spliced_protection_call",
+			"code/untrusted.dm:2: GENERAL_PROTECT_DATUM(/atom) must not protect atom or movable roots",
+		)
+
+	def test_line_splicing_keeps_continued_comments_and_literals_masked(self) -> None:
+		self.assert_accepted("spliced_comment_and_literal_safe")
+
+	def test_conditional_text_inside_continued_define_does_not_hide_missing_include(self) -> None:
+		self.assert_rejected(
+			"define_conditional_text",
+			"tgstation.dme:3: compiled source include 'missing.dm' does not exist",
+		)
+
+	def test_macro_output_limit_fails_before_oversized_substitution(self) -> None:
+		result = run_checker(FIXTURES / "macro_output_budget", timeout=5)
+		self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+		self.assertIn("macro expansion output exceeds its size budget", result.stdout + result.stderr)
+
+	def test_spaced_chained_token_paste_cannot_replenish_output_budget(self) -> None:
+		analysis = check_raw_del.MacroExpansionAnalysis(
+			remaining_work=100,
+			remaining_output=100,
+		)
+		result = check_raw_del.paste_macro_tokens("d ##          ## el", analysis)
+		self.assertEqual(result, "del")
+		self.assertLessEqual(analysis.remaining_output, 100 - len(result))
+
+	def test_quoted_include_prefers_unsafe_including_file_local_shadow(self) -> None:
+		self.assert_rejected("include_local_shadow", "sub/shadow.dm:2: del(src) is not allowlisted")
+
+	def test_fixture_entry_points_are_both_discovered(self) -> None:
+		fixture = (FIXTURES / "macro_entrypoint_isolation").resolve()
+		groups, errors = check_raw_del.production_source_groups(fixture)
+		self.assertEqual(errors, [])
+		self.assertEqual(
+			{group[0].path.name for group in groups},
+			{"tgstation.dme", "test_entry.dme"},
+		)
+
+	def test_one_macro_analysis_budget_is_shared_by_a_source_closure(self) -> None:
+		fixture = (FIXTURES / "shared_analysis_context").resolve()
+		with mock.patch.object(
+			check_raw_del,
+			"MacroExpansionAnalysis",
+			wraps=check_raw_del.MacroExpansionAnalysis,
+		) as analysis_factory:
+			errors = check_raw_del.audit(fixture, enforce_exact_inventory=False)
+		self.assertEqual(errors, [])
+		self.assertEqual(analysis_factory.call_count, 1)
+
+	def test_deep_macro_chain_never_leaks_python_recursion_errors(self) -> None:
+		chain_length = 1_200
+		definitions = {
+			f"STEP_{index}": (
+				check_raw_del.DefineDirective(
+					name=f"STEP_{index}",
+					parameters=None,
+					variadic_parameter=None,
+					body=f"STEP_{index + 1}",
+					start=0,
+					end=0,
+				),
+			)
+			for index in range(chain_length)
+		}
+		definitions[f"STEP_{chain_length}"] = (
+			check_raw_del.DefineDirective(
+				name=f"STEP_{chain_length}",
+				parameters=None,
+				variadic_parameter=None,
+				body="del",
+				start=0,
+				end=0,
+			),
+		)
+		try:
+			result = check_raw_del.dangerous_macro_expansion(
+				"STEP_0(src)",
+				definitions,
+				check_raw_del.MacroExpansionAnalysis(),
+			)
+		except RecursionError as error:
+			self.fail(f"macro analysis leaked RecursionError: {error}")
+		self.assertEqual(result, "raw del")
 
 	def test_raw_del_allowance_cannot_move_to_another_proc(self) -> None:
 		self.assert_rejected("raw_del_anchor_substitution", "source anchor /datum/controller/subsystem/garbage/proc/Queue")

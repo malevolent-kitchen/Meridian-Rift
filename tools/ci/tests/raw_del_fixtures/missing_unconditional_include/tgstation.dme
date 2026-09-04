@@ -1,0 +1,4 @@
+#ifdef OPTIONAL_GENERATED_SOURCES
+#include "generated.dm"
+#endif
+#include "missing.dm"

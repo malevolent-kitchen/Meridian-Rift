@@ -1,0 +1,1 @@
+#define IDENTITY(value) value

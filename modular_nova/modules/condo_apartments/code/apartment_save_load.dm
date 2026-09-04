@@ -2653,7 +2653,7 @@
 	if(!current_authority || !deep_compare_list(current_authority, entry_authority.authority_snapshot) \
 		|| !authority_matches_district_assignment(current_authority))
 		return FALSE
-	var/active_container = active_owned_apartments[entry_authority.owner_key]
+	var/datum/active_container = active_owned_apartments[entry_authority.owner_key]
 	if(!active_container || QDELETED(active_container))
 		return FALSE
 	if(entry_authority.had_active_container && entry_authority.active_container_ref?.resolve() != active_container)

@@ -366,6 +366,7 @@
 #include "traitor_mail_content_check.dm"
 #include "trash_food.dm"
 #include "trauma_granting.dm"
+#include "turf_empty_guard.dm"
 #include "turf_icons.dm"
 #include "tutorial_sanity.dm"
 #include "unequip_defib.dm"
@@ -382,6 +383,7 @@
 // NOVA EDIT START
 #include "~nova\accessory_layers.dm"
 #include "~nova\apartment_anti_grief.dm"
+#include "~nova\apartment_task8_physical.dm"
 #include "~nova\apartment_task8_identity.dm"
 #include "~nova\augment_items.dm"
 #include "~nova\automapper.dm"

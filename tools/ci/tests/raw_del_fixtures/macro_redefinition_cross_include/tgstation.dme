@@ -1,0 +1,2 @@
+#include "outside\dangerous.dm"
+#include "outside\harmless.dm"

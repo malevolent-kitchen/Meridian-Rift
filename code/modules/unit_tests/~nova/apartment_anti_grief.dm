@@ -984,10 +984,14 @@
 /// Exercises the otherwise-crashing qdel(src) recursion after the authorized entry has already been consumed.
 /obj/apartment_policy_test_node/terminal_recursive_self_qdeler
 	var/destroy_call_count = 0
+	/// Armed only around the exact cleanup call so ordinary unit-test teardown cannot recurse into qdel(src).
+	var/recursive_qdel_armed = FALSE
 
 /obj/apartment_policy_test_node/terminal_recursive_self_qdeler/Destroy(force)
 	destroy_call_count++
-	qdel(src, force)
+	if(recursive_qdel_armed)
+		recursive_qdel_armed = FALSE
+		qdel(src, force)
 	return ..()
 
 /// Owns a target-local PREQDELETED or QDELETING callback which attempts an unrelated nested qdel. The global
@@ -7818,13 +7822,19 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_rejects_unproven_null_ide
 	definition.vacant_templates_by_room_type[slot.room_type] = vacant_template
 	install_tracked_registry_entry(tracked_district_definition_registry_entries, SSdistricts.district_definitions, definition.district_id, definition)
 	var/obj/apartment_policy_test_node/terminal_recursive_self_qdeler/root = track_atom(new(slot.bottom_left))
+	SSapartments.attach_apartment_container_trackers(slot, state)
+	var/datum/component/apartment_persistence_tracker/root_tracker = root.GetComponent(/datum/component/apartment_persistence_tracker)
+	TEST_ASSERT_EQUAL(root_tracker?.resolve_state(), state, "The wrapper fixture's hostile root must carry the exact current state and generation before terminal cleanup.")
 	var/owner_key = state.owner_key
 	var/owner_ckey = state.owner_ckey
 	var/owner_slot_index = state.owner_slot_index
 	var/expected_generation = state.load_generation
 	var/active_count_before = length(SSapartments.active_content_escrows_by_transaction)
 
-	TEST_ASSERT(!SSapartments.save_and_unload_loaded_apartment(owner_ckey, owner_slot_index, "unit_test_wrapper_retained", slot, expected_generation), "The real single-slot wrapper must report terminal failure from the recursive Destroy fixture.")
+	root.recursive_qdel_armed = TRUE
+	var/unload_succeeded = SSapartments.save_and_unload_loaded_apartment(owner_ckey, owner_slot_index, "unit_test_wrapper_retained", slot, expected_generation)
+	root?.recursive_qdel_armed = FALSE
+	TEST_ASSERT(!unload_succeeded, "The real single-slot wrapper must report terminal failure from the recursive Destroy fixture.")
 	var/datum/apartment_content_escrow/escrow = find_retained_content_escrow(null, owner_key)
 	TEST_ASSERT(escrow?.retained_as_unresolved, "The wrapper must leave the exact failed escrow in the unresolved registry.")
 	if(!escrow)
@@ -7974,7 +7984,10 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_late_staged_descen
 		return
 	var/datum/apartment_content_escrow/escrow = transaction.content_escrow
 
-	TEST_ASSERT(!transaction.cleanup_content_escrow_success(), "qdel(src) from Destroy must be denied before the generic recursive-qdel crash path.")
+	root.recursive_qdel_armed = TRUE
+	var/cleanup_succeeded = transaction.cleanup_content_escrow_success()
+	root?.recursive_qdel_armed = FALSE
+	TEST_ASSERT(!cleanup_succeeded, "qdel(src) from Destroy must be denied before the generic recursive-qdel crash path.")
 	TEST_ASSERT(!QDELETED(root), "The poisoned outer target must be cancelled into recovery instead of crashing or being queued.")
 	TEST_ASSERT_EQUAL(root.destroy_call_count, 1, "Recursive self-qdel denial must never re-enter Destroy.")
 	TEST_ASSERT(root in escrow.terminal_cleanup_recovery_only_atoms, "A torn-down outer target must be explicitly classified as recovery-only.")

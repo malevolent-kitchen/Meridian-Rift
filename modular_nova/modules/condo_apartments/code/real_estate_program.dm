@@ -189,47 +189,65 @@
 /// standardized per room_type. Claims the physical unit first (server-revalidated) and only charges/writes a
 /// record if that succeeds, so losing a race to another buyer never costs anything.
 /datum/computer_file/program/real_estate/proc/buy_specific_unit(district_id, building_number, unit_number, mob/user)
-	if(!user?.mind)
+	var/datum/apartment_mob_identity/identity = capture_apartment_mob_identity(user)
+	if(!identity)
 		return
 	// Everything below the claim can cross a yielding district top-up. Capture every player/account identity once;
 	// UI polling, ID swaps, disconnects, and mind transfer must not redirect payment, entitlement, or rollback.
-	var/owner_ckey = ckey(user.ckey)
-	var/owner_slot_index = user.mind.original_character_slot_index
-	var/owner_display_name = user.real_name
-	var/datum/bank_account/payment_account = current_user
-	if(get_operator_apartment_record(user))
+	var/datum/apartment_payment_authority/payment_authority = capture_payment_authority()
+	var/datum/bank_account/payment_account = payment_authority?.resolve_account()
+	if(get_operator_apartment_record(user, identity))
 		to_chat(user, span_warning("You already own an apartment."))
 		return
 
-	var/datum/district_definition/definition = SSdistricts.district_definitions[district_id]
-	var/datum/district_slot/target_slot = SSdistricts.get_slot_by_unit_number(district_id, building_number, unit_number)
+	var/datum/controller/subsystem/districts/district_controller = get_district_controller()
+	if(!district_controller)
+		to_chat(user, span_warning("That unit isn't available."))
+		return
+	var/datum/district_definition/definition = district_controller.district_definitions[district_id]
+	var/datum/district_slot/target_slot = district_controller.get_slot_by_unit_number(district_id, building_number, unit_number)
 	var/datum/map_template/condo/interior_template = definition?.interior_templates_by_room_type?[target_slot?.room_type]
 	if(!target_slot || !interior_template || !interior_template.district_interior)
 		to_chat(user, span_warning("That unit isn't available."))
 		return
-	if(!payment_account || QDELETED(payment_account))
+	if(!payment_authority?.is_current(src) || !identity.is_current(user))
 		to_chat(user, span_warning("No account found. Insert an ID card."))
 		return
 	if(!payment_account.has_money(interior_template.base_price))
 		to_chat(user, span_warning("You can't afford that."))
 		return
 
-	var/datum/district_slot/slot = SSdistricts.claim_specific_unit(district_id, building_number, unit_number, owner_ckey, owner_slot_index, owner_display_name)
+	var/datum/district_slot/slot = district_controller.claim_specific_unit(
+		district_id,
+		building_number,
+		unit_number,
+		identity.owner_ckey,
+		identity.owner_slot_index,
+		identity.owner_display_name,
+	)
 	if(!slot)
 		to_chat(user, span_warning("That unit's already taken - pick another."))
 		return
+	if(!identity.is_current(user) \
+		|| !payment_authority.is_current(src) \
+		|| !claimed_slot_authority_is_current(district_controller, slot, target_slot, identity))
+		if(district_controller.rollback_claim_transition(slot, identity.owner_ckey, identity.owner_slot_index))
+			to_chat(user, span_warning("Your apartment purchase authorization changed. You were not charged, and the unit was released."))
+		else
+			to_chat(user, span_warning("Your apartment purchase authorization changed. You were not charged, and the unit was quarantined for administrator recovery."))
+		return
 
-	if(!finalize_apartment_purchase(owner_ckey, owner_slot_index, owner_display_name, payment_account, interior_template.name, interior_template.base_price, list(
+	if(!finalize_apartment_purchase(identity.owner_ckey, identity.owner_slot_index, identity.owner_display_name, payment_account, interior_template.name, interior_template.base_price, list(
 		"district_id" = district_id,
 		"block_instance_id" = slot.block_instance.block_instance_id,
 		"slot_index" = slot.slot_index,
 	)))
-		if(SSdistricts.rollback_claim_transition(slot, owner_ckey, owner_slot_index))
+		if(district_controller.rollback_claim_transition(slot, identity.owner_ckey, identity.owner_slot_index))
 			to_chat(user, span_warning("The apartment records could not be committed. You were not charged, and the unit was released."))
 		else
 			to_chat(user, span_warning("The apartment records could not be committed. You were not charged, and the unit was quarantined for administrator recovery."))
 		return
-	if(!SSdistricts.complete_claim_transition(slot, owner_ckey, owner_slot_index))
+	if(!district_controller.complete_claim_transition(slot, identity.owner_ckey, identity.owner_slot_index))
 		to_chat(user, span_warning("Your apartment record was committed, but the unit failed its final ownership check and was quarantined. Contact an administrator."))
 		return
 	to_chat(user, span_notice("You've purchased [definition.display_name], [definition.building_display_name(building_number)], Unit [unit_number]!"))
