@@ -106,9 +106,9 @@
 			icon_state = "light_off"
 	return ..()
 
-/turf/open/floor/light/ChangeTurf(path, new_baseturfs, flags)
+/turf/open/floor/light/ChangeTurf(path, new_baseturfs, flags, list/deferred_post_change_callbacks)
 	set_light(0)
-	return ..()
+	return ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
 
 /turf/open/floor/light/screwdriver_act(mob/living/user, obj/item/I)
 	. = ..()

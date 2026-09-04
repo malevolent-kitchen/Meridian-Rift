@@ -1,0 +1,2 @@
+#include "definitions\bad.dm"
+#include "code\untrusted.dm"

@@ -106,13 +106,16 @@
 		return null
 	var/turf/bottom_left = room.bottom_left_turfs[1]
 	if(!bottom_left)
-		qdel(room)
+		if(!release_and_qdel_turf_reservation(room))
+			log_runtime("Condo preview retained a reservation for template '[chosen.name]' after guarded release failed; its claim remains withheld for recovery.")
 		return null
-	chosen.load(bottom_left)
+	load_condo_template(chosen, bottom_left, apply_apartment_turf_change_options = FALSE)
 	if(chosen.force_condo_area)
 		condo_force_areas(room)
 	var/icon/photo = condo_flat_render(room)
-	qdel(room)
+	if(!release_and_qdel_turf_reservation(room))
+		log_runtime("Condo preview retained a reservation for template '[chosen.name]' after guarded release failed; its claim remains withheld for recovery.")
+		return null
 	return photo
 
 #undef CONDO_PREVIEW_MAX_PX

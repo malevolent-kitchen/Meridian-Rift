@@ -2351,6 +2351,50 @@
 		else
 			registry -= key
 
+/// Secure reservation Destroy() deliberately refuses to erase a live claim. Unit-test teardown must therefore use
+/// the same explicit release-before-qdel path, while retaining a narrow last-resort normalizer so an intentional
+/// fail-closed fixture cannot consume the shared reservation pool for every test that follows it.
+/datum/unit_test/apartment_lifecycle/proc/dispose_tracked_reservation(datum/turf_reservation/condo/reservation)
+	if(!reservation || QDELETED(reservation))
+		return TRUE
+	SSapartments.detach_apartment_layout(reservation)
+	SSapartments.detach_apartment_shell_objects(reservation)
+	var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.server_release_clear_guard
+	if(retained_barrier)
+		retained_barrier.release()
+		retained_barrier.recovery_only_delete_target = null
+		qdel(retained_barrier)
+		reservation.server_release_clear_guard = null
+	reservation.quarantined = FALSE
+	reservation.quarantine_reason = null
+	if(release_and_qdel_turf_reservation(reservation))
+		return TRUE
+
+	// Assertions already captured the production failure. Restore only this test-owned claim so later datums start
+	// from the same allocator state; this path is never available to game code.
+	retained_barrier = reservation.server_release_clear_guard
+	if(retained_barrier && !QDELETED(retained_barrier))
+		retained_barrier.release()
+		retained_barrier.recovery_only_delete_target = null
+		qdel(retained_barrier)
+	reservation.server_release_clear_guard = null
+	var/list/turf/frozen_union = list()
+	frozen_union += reservation.reserved_turfs
+	frozen_union += reservation.cordon_turfs
+	for(var/turf/claimed_turf as anything in frozen_union)
+		if(SSmapping.used_turfs[claimed_turf] == reservation)
+			SSmapping.used_turfs -= claimed_turf
+		SSmapping.normalize_reservation_turf(claimed_turf)
+	reservation.reserved_turfs.Cut()
+	reservation.cordon_turfs.Cut()
+	reservation.pre_cordon_turfs.Cut()
+	reservation.bottom_left_turfs.Cut()
+	reservation.top_right_turfs.Cut()
+	reservation.quarantined = FALSE
+	reservation.quarantine_reason = null
+	qdel(reservation)
+	return QDELETED(reservation)
+
 /datum/unit_test/apartment_lifecycle/Destroy()
 	// TEST_ASSERT returns from Run(). A red escrow fixture therefore needs owner-level cleanup independent of its
 	// local success tail or the subsystem's strong transaction registry would contaminate every following test.
@@ -2411,7 +2455,6 @@
 	for(var/mob/living/tracked_mob as anything in tracked_atoms)
 		SSapartments.clear_return_location(tracked_mob)
 	for(var/datum/turf_reservation/condo/reservation as anything in tracked_reservations)
-		SSapartments.detach_apartment_layout(reservation)
 		var/datum/apartment_save_state/state = reservation.apartment_save_state
 		if(state)
 			tracked_states -= state
@@ -2419,7 +2462,8 @@
 		var/key = state?.owner_key
 		if(key && SSapartments.active_owned_apartments[key] == reservation)
 			SSapartments.active_owned_apartments -= key
-	QDEL_LIST(tracked_reservations)
+		dispose_tracked_reservation(reservation)
+	tracked_reservations = null
 	return ..()
 
 /datum/unit_test/apartment_lifecycle/proc/make_lifecycle_state(container, suffix, fingerprint = "baseline", state_type = /datum/apartment_save_state/apartment_autosave_test)
@@ -3038,15 +3082,27 @@
 	state.unload_in_progress = TRUE
 	var/datum/apartment_physical_unload_plan/plan = SSapartments.build_apartment_physical_unload_plan(reservation)
 	TEST_ASSERT(plan, "A loaded legacy reservation must pass physical unload preflight.")
-	TEST_ASSERT(SSapartments.apply_apartment_physical_unload(plan), "Legacy physical apply must synchronously replace the protected reservation footprint.")
+	var/datum/apartment_living_arrival_barrier/barrier = new(plan.footprint_turfs)
+	var/barrier_sealed = barrier.seal_after_evacuation(plan.footprint_turfs)
+	var/physical_applied = barrier_sealed && SSapartments.apply_apartment_physical_unload(plan, barrier)
 	var/turf/replaced_turf = locate(apartment_turf.x, apartment_turf.y, apartment_turf.z)
-	TEST_ASSERT_EQUAL(replaced_turf.type, reservation.turf_type, "Legacy physical apply must install the reservation's release turf before qdel/Release can schedule its async handoff.")
-	TEST_ASSERT(QDELETED(shell), "Legacy physical apply must clear template shell objects synchronously.")
-	TEST_ASSERT_EQUAL(reservation.apartment_layout, old_layout, "Old layout authority must remain attached until runtime detach after physical replacement.")
-	TEST_ASSERT(reservation.reserved_turfs.Find(replaced_turf), "The physical replacement assertion must occur while the reservation still owns its turf.")
+	var/replaced_type = replaced_turf?.type
+	var/shell_deleted = QDELETED(shell)
+	var/layout_retained = reservation.apartment_layout == old_layout
+	var/reservation_still_owned_turf = reservation.reserved_turfs.Find(replaced_turf)
 	state.unload_in_progress = FALSE
+	barrier.release()
+	barrier.recovery_only_delete_target = null
+	qdel(barrier)
 	qdel(plan)
 	qdel(template)
+
+	TEST_ASSERT(barrier_sealed, "Legacy physical apply must begin under a sealed exact-footprint living-arrival barrier.")
+	TEST_ASSERT(physical_applied, "Legacy physical apply must synchronously replace the protected reservation footprint.")
+	TEST_ASSERT_EQUAL(replaced_type, reservation.turf_type, "Legacy physical apply must install the reservation's release turf before guarded synchronous Release().")
+	TEST_ASSERT(shell_deleted, "Legacy physical apply must clear template shell objects synchronously.")
+	TEST_ASSERT(layout_retained, "Old layout authority must remain attached until runtime detach after physical replacement.")
+	TEST_ASSERT(reservation_still_owned_turf, "The physical replacement assertion must occur while the reservation still owns its turf.")
 
 /datum/unit_test/apartment_legacy_partial_replacement_recaptures_shell
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -3068,18 +3124,32 @@
 	var/datum/apartment_save_state/state = make_lifecycle_state(reservation, "legacy_partial")
 	state.unload_in_progress = TRUE
 	var/datum/apartment_physical_unload_plan/plan = SSapartments.build_apartment_physical_unload_plan(reservation)
-	TEST_ASSERT(!SSapartments.apply_apartment_physical_unload(plan), "A second pre-qdel blocker must make the physical replacement fail its empty-coordinate postcondition.")
-	TEST_ASSERT(reservation.quarantined, "A legacy failure after coordinate mutation must quarantine the reservation.")
-	TEST_ASSERT(!QDELETED(surviving_shell) && is_apartment_shell_protected(surviving_shell), "A shell object surviving failed coordinate replacement must be immediately recaptured and protected.")
-	TEST_ASSERT_EQUAL(reservation.quarantine_reason, APARTMENT_UNLOAD_FAILURE_PHYSICAL, "Successful survivor recapture must retain the typed physical-failure quarantine reason.")
-	TEST_ASSERT_NULL(SSapartments.prepare_apartment_reservation(state.owner_ckey, state.owner_slot_index), "A quarantined legacy reservation must block its landing route.")
-	qdel(surviving_shell.GetComponent(/datum/component/apartment_lifecycle_second_qdel_block))
+	TEST_ASSERT(plan, "A loaded legacy reservation must pass partial-replacement preflight.")
+	var/datum/apartment_living_arrival_barrier/barrier = new(plan.footprint_turfs)
+	var/barrier_sealed = barrier.seal_after_evacuation(plan.footprint_turfs)
+	var/physical_applied = barrier_sealed && SSapartments.apply_apartment_physical_unload(plan, barrier)
+	var/reservation_quarantined = reservation.quarantined
+	var/shell_survived_protected = !QDELETED(surviving_shell) && is_apartment_shell_protected(surviving_shell)
+	var/quarantine_reason = reservation.quarantine_reason
 	state.unload_in_progress = FALSE
+	var/datum/turf_reservation/landing_result = SSapartments.prepare_apartment_reservation(state.owner_ckey, state.owner_slot_index)
+	// Remove callback-capable fixture state and protection registrations while the exact footprint is still guarded.
+	qdel(surviving_shell.GetComponent(/datum/component/apartment_lifecycle_second_qdel_block))
 	SSapartments.detach_apartment_layout(reservation)
 	SSapartments.detach_apartment_shell_objects(reservation)
+	barrier.release()
+	barrier.recovery_only_delete_target = null
+	qdel(barrier)
 	qdel(surviving_shell)
 	qdel(plan)
 	qdel(template)
+
+	TEST_ASSERT(barrier_sealed, "The partial-replacement fixture must begin under a sealed exact-footprint living-arrival barrier.")
+	TEST_ASSERT(!physical_applied, "A second pre-qdel blocker must make the physical replacement fail its empty-coordinate postcondition.")
+	TEST_ASSERT(reservation_quarantined, "A legacy failure after coordinate mutation must quarantine the reservation.")
+	TEST_ASSERT(shell_survived_protected, "A shell object surviving failed coordinate replacement must be immediately recaptured and protected.")
+	TEST_ASSERT_EQUAL(quarantine_reason, APARTMENT_UNLOAD_FAILURE_PHYSICAL, "Successful survivor recapture must retain the typed physical-failure quarantine reason.")
+	TEST_ASSERT_NULL(landing_result, "A quarantined legacy reservation must block its landing route.")
 
 /datum/unit_test/apartment_vacant_replacement_failure_quarantine
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -3117,6 +3187,7 @@
 	plan.vacant_template = failing_vacant
 	plan.vacant_bottom_left = apartment_turf
 	plan.vacant_footprint = list(apartment_turf)
+	var/list/barrier_baseline = SSapartments.unresolved_living_arrival_barriers.Copy()
 	// Deliberately omit rollback authority: the post-mutation capture failure must fail closed into quarantine.
 	TEST_ASSERT(!SSapartments.install_vacant_shell_for_unload(slot, plan), "A vacant template whose returned shell escapes its footprint must fail replacement.")
 	TEST_ASSERT(slot.quarantined, "A post-mutation vacant replacement failure without an authenticated rollback must quarantine the slot.")
@@ -3125,9 +3196,21 @@
 	var/obj/machinery/door/airlock/district_slot/door = track_atom(new /obj/machinery/door/airlock/district_slot(get_step(apartment_turf, NORTH)))
 	door.resolved_slot = slot
 	TEST_ASSERT(!door.open(), "A district slot door must remain shut for a quarantined vacant slot.")
+	var/datum/apartment_failed_load_cleanup_barrier/retained_barrier
+	for(var/datum/apartment_failed_load_cleanup_barrier/candidate as anything in SSapartments.unresolved_living_arrival_barriers)
+		if(!(candidate in barrier_baseline))
+			retained_barrier = candidate
+			break
 	for(var/obj/created as anything in failing_vacant.test_created_atoms)
-		TEST_ASSERT(QDELETED(created), "A failed capture must clean every object from the just-loaded vacant template.")
+		TEST_ASSERT(!QDELETED(created) && retained_barrier && (created in retained_barrier.cleanup_roots), "An escaped failed-load root must retain every exact created identity as guarded recovery evidence.")
+	TEST_ASSERT(retained_barrier?.active, "A failed vacant-shell handoff must retain one exact arrival barrier instead of overlaying an unguarded rollback template.")
+	TEST_ASSERT(!QDELETED(old_shell) && is_apartment_shell_protected(old_shell), "Containment refusal must preserve the exact old shell rather than attempting a competing rollback overlay.")
 	state.unload_in_progress = FALSE
+	if(retained_barrier)
+		SSapartments.unresolved_living_arrival_barriers -= retained_barrier
+		retained_barrier.release()
+		retained_barrier.recovery_only_delete_target = null
+		qdel(retained_barrier)
 	qdel(plan)
 	qdel(failing_vacant)
 	qdel(old_template)
@@ -3564,6 +3647,18 @@
 	var/fail_evacuation = FALSE
 	var/unload_coordinator_attempts = 0
 	var/list/observed_unload_phases = list()
+	var/list/test_owned_living_arrival_barriers = list()
+
+/datum/controller/subsystem/districts/apartment_lifecycle_test/Destroy()
+	for(var/datum/apartment_living_arrival_barrier/barrier as anything in test_owned_living_arrival_barriers)
+		if(!barrier || QDELETED(barrier))
+			continue
+		SSapartments.unresolved_living_arrival_barriers -= barrier
+		barrier.release()
+		barrier.recovery_only_delete_target = null
+		qdel(barrier)
+	test_owned_living_arrival_barriers = null
+	return ..()
 
 /datum/controller/subsystem/districts/apartment_lifecycle_test/unload_district_block_set(
 	datum/district/district,
@@ -3581,19 +3676,58 @@
 	observed_unload_phases += "preflight:[instance.block_instance_id]"
 	if(instance.block_instance_id == failing_preflight_block_id)
 		return null
+	var/turf/fixture_turf = instance.footprint_turfs?[1]
+	if(!fixture_turf)
+		fixture_turf = run_loc_floor_bottom_left
+	if(!fixture_turf)
+		return null
 	var/datum/district_block_physical_unload_plan/plan = new
 	plan.instance_ref = WEAKREF(instance)
-	plan.footprint_turfs = list()
+	plan.footprint_turfs = list(fixture_turf)
 	plan.slots = list()
 	plan.sky_turf_type = /turf/open/district_sky
 	return plan
 
-/datum/controller/subsystem/districts/apartment_lifecycle_test/evacuate_district_physical_unload(list/block_plans, list/content_escrows)
+/datum/controller/subsystem/districts/apartment_lifecycle_test/evacuate_district_physical_unload(
+	list/block_plans,
+	list/content_escrows,
+	datum/district_unload_slot_manifest/slot_manifest,
+)
 	observed_unload_phases += "evacuation"
-	return !fail_evacuation
+	if(!slot_manifest || slot_manifest.living_arrival_barrier || slot_manifest.living_arrival_barrier_footprint)
+		return FALSE
+	var/list/union_footprint = list()
+	for(var/datum/district_block_physical_unload_plan/plan as anything in block_plans)
+		if(!plan || !length(plan.footprint_turfs))
+			return FALSE
+		union_footprint |= plan.footprint_turfs
+	if(!length(union_footprint))
+		return FALSE
+	var/datum/apartment_living_arrival_barrier/union_barrier = new(union_footprint)
+	test_owned_living_arrival_barriers |= union_barrier
+	slot_manifest.living_arrival_barrier = union_barrier
+	slot_manifest.living_arrival_barrier_footprint = union_footprint.Copy()
+	if(fail_evacuation || !union_barrier.is_intact(slot_manifest.living_arrival_barrier_footprint))
+		return FALSE
+	if(!union_barrier.seal_after_evacuation(slot_manifest.living_arrival_barrier_footprint))
+		return FALSE
+	slot_manifest.living_arrival_barrier_sealed = TRUE
+	for(var/datum/apartment_content_escrow/content_escrow as anything in content_escrows)
+		if(!content_escrow?.seal_living_arrival_barrier())
+			return FALSE
+	return union_barrier.is_intact(slot_manifest.living_arrival_barrier_footprint, TRUE)
 
-/datum/controller/subsystem/districts/apartment_lifecycle_test/apply_district_block_physical_unload(datum/district_block_physical_unload_plan/plan)
+/datum/controller/subsystem/districts/apartment_lifecycle_test/apply_district_block_physical_unload(
+	datum/district_block_physical_unload_plan/plan,
+	datum/apartment_living_arrival_barrier/living_arrival_barrier,
+	list/living_arrival_barrier_footprint,
+)
 	var/datum/district_block_instance/instance = plan.instance_ref.resolve()
+	if(!instance || !length(plan.footprint_turfs) || !living_arrival_barrier \
+		|| !living_arrival_barrier.is_intact(living_arrival_barrier_footprint, TRUE) \
+		|| !living_arrival_barrier.covers_footprint(plan.footprint_turfs))
+		plan.failure_reason = APARTMENT_UNLOAD_FAILURE_PHYSICAL
+		return FALSE
 	observed_unload_phases += "physical:[instance.block_instance_id]"
 	if(instance.block_instance_id == failing_physical_block_id)
 		plan.failure_reason = APARTMENT_UNLOAD_FAILURE_PHYSICAL
@@ -3873,6 +4007,67 @@
 	district.quarantined = TRUE
 	district.quarantine_reason = "unit_test_top_up_failure"
 	return FALSE
+
+/// Owns the exceptional cleanup needed by tests which deliberately leave a secure district reservation quarantined.
+/// Production must retain that evidence; test teardown may release or, as a last resort, reset only claims it created.
+/datum/unit_test/apartment_district_failed_load_cleanup
+	abstract_type = /datum/unit_test/apartment_district_failed_load_cleanup
+	parent_type = /datum/unit_test/apartment_lifecycle
+	var/list/test_owned_district_reservations
+
+/datum/unit_test/apartment_district_failed_load_cleanup/New()
+	test_owned_district_reservations = list()
+	return ..()
+
+/datum/unit_test/apartment_district_failed_load_cleanup/proc/track_test_district_reservation(datum/turf_reservation/district_block/reservation)
+	if(reservation && !QDELETED(reservation))
+		test_owned_district_reservations |= reservation
+	return reservation
+
+/datum/unit_test/apartment_district_failed_load_cleanup/proc/dispose_test_district_reservation(datum/turf_reservation/district_block/reservation)
+	if(!reservation || QDELETED(reservation))
+		return TRUE
+	var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.server_release_clear_guard
+	if(retained_barrier)
+		retained_barrier.release()
+		retained_barrier.recovery_only_delete_target = null
+		qdel(retained_barrier)
+		reservation.server_release_clear_guard = null
+	reservation.quarantined = FALSE
+	reservation.quarantine_reason = null
+	if(release_and_qdel_turf_reservation(reservation))
+		return TRUE
+
+	// The production failure has already been asserted. Reset only this test-owned claim so it cannot poison the
+	// shared allocator; qdel occurs only after every live claim list and exact used-turf entry have been removed.
+	retained_barrier = reservation.server_release_clear_guard
+	if(retained_barrier && !QDELETED(retained_barrier))
+		retained_barrier.release()
+		retained_barrier.recovery_only_delete_target = null
+		qdel(retained_barrier)
+	reservation.server_release_clear_guard = null
+	var/list/turf/frozen_union = list()
+	frozen_union += reservation.reserved_turfs
+	frozen_union += reservation.cordon_turfs
+	for(var/turf/claimed_turf as anything in frozen_union)
+		if(SSmapping.used_turfs[claimed_turf] == reservation)
+			SSmapping.used_turfs -= claimed_turf
+		SSmapping.normalize_reservation_turf(claimed_turf)
+	reservation.reserved_turfs.Cut()
+	reservation.cordon_turfs.Cut()
+	reservation.pre_cordon_turfs.Cut()
+	reservation.bottom_left_turfs.Cut()
+	reservation.top_right_turfs.Cut()
+	reservation.quarantined = FALSE
+	reservation.quarantine_reason = null
+	qdel(reservation)
+	return QDELETED(reservation)
+
+/datum/unit_test/apartment_district_failed_load_cleanup/Destroy()
+	for(var/datum/turf_reservation/district_block/reservation as anything in test_owned_district_reservations)
+		dispose_test_district_reservation(reservation)
+	test_owned_district_reservations = null
+	return ..()
 
 /datum/map_template/district_block/apartment_claim_topup_test
 	name = "Apartment claim top-up test block"
@@ -4764,7 +4959,7 @@
 // TEST_FOCUS(/datum/unit_test/apartment_claim_topup_yield_serializes_ownership)
 
 /datum/unit_test/apartment_claim_topup_failure_restores_real_spawn_state
-	parent_type = /datum/unit_test/apartment_lifecycle
+	parent_type = /datum/unit_test/apartment_district_failed_load_cleanup
 	var/datum/controller/subsystem/districts/apartment_claim_yield_test/test_districts
 	var/datum/district/test_district
 
@@ -4839,8 +5034,13 @@
 		claim_owner_slot_index,
 		"Failed Top-up Owner",
 	), "A real yielding top-up load failure must not return a chargeable slot.")
+	var/retained_block_id = "[test_district.district_id]_2"
+	var/datum/district_block_instance/retained_spawn = test_districts.block_instances[retained_block_id]
+	if(!retained_spawn)
+		retained_spawn = test_districts.blocks_by_building_number[test_district.district_id]?["2"]
+	var/datum/turf_reservation/district_block/retained_reservation = track_test_district_reservation(retained_spawn?.reservation)
 	TEST_ASSERT_EQUAL(test_districts.topup_load_count, 1, "The failed production top-up fixture must reach exactly one controlled yielding block load.")
-	TEST_ASSERT(deep_compare_list(registry.get_key("blocks"), initial_registry_blocks), "Failed spawn_block_instance must remove its provisional block ledger entry and restore the exact pre-top-up registry.")
+	TEST_ASSERT(deep_compare_list(registry.get_key("blocks"), initial_registry_blocks), "A retained failed spawn must leave the persistent block ledger byte-for-byte equivalent to its pre-top-up state.")
 	TEST_ASSERT(test_district.quarantined && test_district.is_unloading, "A real top-up physical load failure must leave the district quarantined and admission-gated.")
 	TEST_ASSERT_NULL(test_district.claim_in_progress, "The failed claim must release its own transition token while quarantine remains the district gate.")
 	TEST_ASSERT_NULL(test_districts.slots_by_owner[claim_key], "A failed top-up must publish no original claimant lookup.")
@@ -4850,16 +5050,31 @@
 	TEST_ASSERT_NULL(competing_mailbox.owner_ckey, "A failed real top-up must leave the competing mailbox vacant.")
 	TEST_ASSERT_EQUAL(test_district.vacant_count, initial_vacancy, "A failed real top-up and blocked competitor must preserve exact vacancy accounting.")
 	TEST_ASSERT_EQUAL(test_districts.registry_write_count, 0, "No owner registry write may expose either failed in-flight claim.")
-	TEST_ASSERT_EQUAL(length(test_districts.block_instances), 1, "Failed real top-up cleanup must leave only the original block runtime entry.")
-	TEST_ASSERT_EQUAL(length(test_district.block_instance_ids), 1, "Failed real top-up cleanup must remove every provisional block ID from district runtime metadata.")
+	TEST_ASSERT_EQUAL(length(test_districts.block_instances), 2, "A quarantined failed top-up must retain both the original block and the exact failed spawned block as runtime evidence.")
+	TEST_ASSERT_EQUAL(test_districts.block_instances[retained_block_id], retained_spawn, "The failed spawned block must retain its exact block-ID registry entry.")
+	TEST_ASSERT_EQUAL(test_districts.blocks_by_building_number[test_district.district_id]?["2"], retained_spawn, "The failed spawned block must retain its exact building-number registry entry.")
+	TEST_ASSERT(retained_block_id in test_district.block_instance_ids, "The quarantined district must retain the failed spawned block ID in its runtime metadata.")
+	TEST_ASSERT_EQUAL(length(test_district.block_instance_ids), 2, "A quarantined failed top-up must retain the complete two-block runtime ID set.")
+	TEST_ASSERT(retained_spawn && !retained_spawn.is_loaded, "The retained failed spawned block must preserve its truthful partially-loaded state.")
+	TEST_ASSERT(retained_reservation && !QDELETED(retained_reservation), "The failed spawned block must retain its live reservation evidence.")
+	TEST_ASSERT_EQUAL(retained_spawn?.reservation, retained_reservation, "The retained block must still own the exact reservation which backed its failed load.")
+	TEST_ASSERT(retained_reservation?.quarantined, "The retained failed-load reservation must remain quarantined against reuse.")
+	TEST_ASSERT_EQUAL(retained_reservation?.block_template, topup_template, "The retained reservation must preserve the exact failed block-template evidence.")
+	TEST_ASSERT_EQUAL(test_districts.next_overflow_index[test_district.district_id], 2, "A retained failed spawn must keep its permanent building number reserved.")
+	var/list/turf/retained_claim = list()
+	retained_claim += retained_reservation?.reserved_turfs
+	retained_claim += retained_reservation?.cordon_turfs
+	TEST_ASSERT(length(retained_claim), "The retained failed-load reservation must still own a non-empty physical claim.")
+	for(var/turf/claimed_turf as anything in retained_claim)
+		TEST_ASSERT_EQUAL(SSmapping.used_turfs[claimed_turf], retained_reservation, "Every retained failed-load coordinate must still name the exact reservation as allocator owner.")
 
 	test_districts.slots_by_owner -= claim_key
-	for(var/block_id in test_districts.block_instances.Copy())
-		if(block_id == main_instance.block_instance_id)
-			continue
-		var/datum/district_block_instance/spawned = test_districts.block_instances[block_id]
-		qdel(spawned?.reservation)
-		qdel(spawned)
+	if(retained_spawn && dispose_test_district_reservation(retained_reservation))
+		retained_spawn.reservation = null
+		test_districts.block_instances -= retained_block_id
+		test_districts.blocks_by_building_number[test_district.district_id] -= "2"
+		test_district.block_instance_ids -= retained_block_id
+		qdel(retained_spawn)
 	qdel(registry)
 	fdel(registry_path)
 	fdel("[registry_path].savebac")
@@ -4869,7 +5084,99 @@
 	qdel(test_district)
 	qdel(test_districts)
 
-// TEST_FOCUS(/datum/unit_test/apartment_claim_topup_failure_restores_real_spawn_state)
+TEST_FOCUS(/datum/unit_test/apartment_claim_topup_failure_restores_real_spawn_state)
+
+/datum/unit_test/apartment_district_failed_load_cleanup_contract
+	parent_type = /datum/unit_test/apartment_district_failed_load_cleanup
+
+/datum/unit_test/apartment_district_failed_load_cleanup_contract/Run()
+	var/datum/controller/subsystem/districts/apartment_unit_test_base/test_districts = new
+	var/datum/district/district = new
+	district.district_id = "failed_load_cleanup_contract"
+	test_districts.districts[district.district_id] = district
+	test_districts.blocks_by_building_number[district.district_id] = list()
+
+	var/datum/turf_reservation/district_block/clean_reservation = track_test_district_reservation(SSmapping.request_turf_block_reservation(
+		1,
+		1,
+		1,
+		reservation_type = /datum/turf_reservation/district_block,
+	))
+	TEST_ASSERT(clean_reservation, "The clean failed-load cleanup fixture must allocate a real secure reservation.")
+	if(!clean_reservation)
+		qdel(district)
+		qdel(test_districts)
+		return
+	var/datum/district_block_instance/clean_instance = new
+	clean_instance.block_instance_id = "failed_load_cleanup_contract_1"
+	clean_instance.district_id = district.district_id
+	clean_instance.building_number = 1
+	clean_instance.reservation = clean_reservation
+	test_districts.block_instances[clean_instance.block_instance_id] = clean_instance
+	test_districts.blocks_by_building_number[district.district_id]["1"] = clean_instance
+	district.block_instance_ids += clean_instance.block_instance_id
+	test_districts.pending_sky_paint += clean_instance.block_instance_id
+
+	TEST_ASSERT(test_districts.cleanup_failed_new_block_instance(district, clean_instance, "unit-test clean failure"), "A clean failed load must complete guarded reservation release.")
+	TEST_ASSERT(QDELETED(clean_reservation), "A clean failed load must delete its reservation through the explicit release path.")
+	TEST_ASSERT(QDELETED(clean_instance), "A clean failed load may delete its instance only after reservation release succeeds.")
+	TEST_ASSERT_NULL(test_districts.block_instances["failed_load_cleanup_contract_1"], "Verified clean release must unpublish the block-ID entry.")
+	TEST_ASSERT_NULL(test_districts.blocks_by_building_number[district.district_id]["1"], "Verified clean release must unpublish the building-number entry.")
+	TEST_ASSERT(!("failed_load_cleanup_contract_1" in district.block_instance_ids), "Verified clean release must unpublish district runtime metadata.")
+	TEST_ASSERT(!("failed_load_cleanup_contract_1" in test_districts.pending_sky_paint), "Verified clean release must remove the stale deferred-paint entry.")
+
+	var/datum/turf_reservation/district_block/refused_reservation = track_test_district_reservation(SSmapping.request_turf_block_reservation(
+		1,
+		1,
+		1,
+		reservation_type = /datum/turf_reservation/district_block,
+	))
+	TEST_ASSERT(refused_reservation, "The refused failed-load cleanup fixture must allocate a real secure reservation.")
+	if(!refused_reservation)
+		qdel(district)
+		qdel(test_districts)
+		return
+	var/datum/district_block_instance/refused_instance = new
+	refused_instance.block_instance_id = "failed_load_cleanup_contract_2"
+	refused_instance.district_id = district.district_id
+	refused_instance.building_number = 2
+	refused_instance.reservation = refused_reservation
+	test_districts.block_instances[refused_instance.block_instance_id] = refused_instance
+	test_districts.blocks_by_building_number[district.district_id]["2"] = refused_instance
+	district.block_instance_ids += refused_instance.block_instance_id
+	test_districts.pending_sky_paint += refused_instance.block_instance_id
+	var/list/frozen_reserved_turfs = refused_reservation.reserved_turfs
+	var/list/frozen_cordon_turfs = refused_reservation.cordon_turfs
+	var/turf/refused_claim_turf = refused_reservation.reserved_turfs[1]
+	if(!refused_claim_turf)
+		refused_claim_turf = refused_reservation.cordon_turfs[1]
+	TEST_ASSERT_EQUAL(SSmapping.used_turfs[refused_claim_turf], refused_reservation, "The refusal fixture must begin with an exact allocator claim.")
+	SSmapping.used_turfs -= refused_claim_turf
+	var/released = test_districts.cleanup_failed_new_block_instance(district, refused_instance, "unit-test refused failure")
+	if(!QDELETED(refused_reservation))
+		SSmapping.used_turfs[refused_claim_turf] = refused_reservation
+
+	TEST_ASSERT(!released, "A guarded release whose allocator claim is no longer intact must refuse cleanup.")
+	TEST_ASSERT(!QDELETED(refused_reservation) && refused_reservation.quarantined, "Refused guarded release must retain and quarantine the exact reservation.")
+	TEST_ASSERT_EQUAL(refused_reservation.reserved_turfs, frozen_reserved_turfs, "Refused guarded release must retain the exact reserved-turf evidence list.")
+	TEST_ASSERT_EQUAL(refused_reservation.cordon_turfs, frozen_cordon_turfs, "Refused guarded release must retain the exact cordon evidence list.")
+	TEST_ASSERT_EQUAL(refused_instance.reservation, refused_reservation, "Refused guarded release must retain the instance-to-reservation evidence edge.")
+	TEST_ASSERT_EQUAL(test_districts.block_instances[refused_instance.block_instance_id], refused_instance, "Refused guarded release must retain the block-ID registry entry.")
+	TEST_ASSERT_EQUAL(test_districts.blocks_by_building_number[district.district_id]["2"], refused_instance, "Refused guarded release must retain the building-number registry entry.")
+	TEST_ASSERT(refused_instance.block_instance_id in district.block_instance_ids, "Refused guarded release must retain district runtime metadata.")
+	TEST_ASSERT(refused_instance.block_instance_id in test_districts.pending_sky_paint, "Refused guarded release must retain deferred physical-work evidence.")
+
+	if(dispose_test_district_reservation(refused_reservation))
+		refused_instance.reservation = null
+		test_districts.block_instances -= refused_instance.block_instance_id
+		test_districts.blocks_by_building_number[district.district_id] -= "2"
+		district.block_instance_ids -= refused_instance.block_instance_id
+		test_districts.pending_sky_paint -= refused_instance.block_instance_id
+		qdel(refused_instance)
+	qdel(district)
+	qdel(test_districts)
+
+TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 
 /datum/unit_test/apartment_claim_private_rollback_is_cas_guarded
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -5054,11 +5361,14 @@
 	var/datum/map_template/condo/apartment_lifecycle_test/capture_template = new
 	capture_template.fail_after_create = TRUE
 	var/datum/apartment_protected_template_load/capture_result = new
-	TEST_ASSERT(!SSapartments.load_protected_slot_template(capture_slot, capture_template, capture_turf, capture_slot.footprint_turfs, capture_result), "A capture-open injection must fail before ownership transfers out of the capture window.")
+	var/datum/apartment_living_arrival_barrier/living_only/capture_load_window = new(capture_slot.footprint_turfs)
+	TEST_ASSERT(capture_load_window.load_window_is_safe(capture_slot.footprint_turfs), "The capture-open fixture must establish its exact living-arrival load window.")
+	TEST_ASSERT(!SSapartments.load_protected_slot_template(capture_slot, capture_template, capture_turf, capture_slot.footprint_turfs, capture_result, capture_load_window), "A capture-open injection must fail before ownership transfers out of the capture window.")
 	TEST_ASSERT_NULL(capture_result.phase, "Capture-open cleanup must close the phase after its sole cleanup owner runs.")
 	for(var/obj/capture_root as anything in capture_template.test_created_atoms)
-		TEST_ASSERT(QDELETED(capture_root), "Capture-open cleanup must delete every exact staged root.")
+		TEST_ASSERT(!QDELETED(capture_root) && (capture_root in capture_result.created_atoms), "Capture-open rollback must carry every exact staged root alive until a full-footprint guard owns cleanup.")
 		TEST_ASSERT(!is_apartment_shell_protected(capture_root), "Capture-open cleanup must not leave provisional protection attached to a staged root.")
+	TEST_ASSERT(SSapartments.retire_successful_apartment_load_window(capture_load_window, capture_slot.footprint_turfs, "capture-open unit-test cleanup"), "The capture-open fixture must retire its still-safe load window explicitly.")
 	qdel(capture_result)
 	qdel(capture_template)
 
@@ -5075,13 +5385,17 @@
 	uninstalled_slot.footprint_turfs = list(uninstalled_turf)
 	var/datum/map_template/condo/apartment_lifecycle_test/uninstalled_template = new
 	var/datum/apartment_protected_template_load/uninstalled_result = new
-	TEST_ASSERT(SSapartments.load_protected_slot_template(uninstalled_slot, uninstalled_template, uninstalled_turf, uninstalled_slot.footprint_turfs, uninstalled_result), "The loaded-not-installed fixture must complete a protected staged load.")
+	var/datum/apartment_living_arrival_barrier/living_only/uninstalled_load_window = new(uninstalled_slot.footprint_turfs)
+	TEST_ASSERT(uninstalled_load_window.load_window_is_safe(uninstalled_slot.footprint_turfs), "The loaded-not-installed fixture must establish its exact living-arrival load window.")
+	TEST_ASSERT(SSapartments.load_protected_slot_template(uninstalled_slot, uninstalled_template, uninstalled_turf, uninstalled_slot.footprint_turfs, uninstalled_result, uninstalled_load_window), "The loaded-not-installed fixture must complete a protected staged load.")
 	TEST_ASSERT_EQUAL(uninstalled_result.phase, APARTMENT_PROTECTED_LOAD_LOADED_NOT_INSTALLED, "A completed protected load must explicitly transfer to loaded-not-installed ownership.")
 	var/obj/uninstalled_root = uninstalled_template.test_created_atoms[1]
 	var/datum/component/apartment_shell_protection/uninstalled_component = uninstalled_result.shell_components?[1]
 	TEST_ASSERT(SSapartments.discard_uninstalled_protected_template_load(uninstalled_result), "The loaded-not-installed owner must retire its exact staged result once.")
 	TEST_ASSERT(!SSapartments.discard_uninstalled_protected_template_load(uninstalled_result), "A loaded-not-installed result must reject a second cleanup owner.")
-	TEST_ASSERT(QDELETED(uninstalled_root) && QDELETED(uninstalled_component), "Loaded-not-installed cleanup must delete both its exact root and exact protection component.")
+	TEST_ASSERT(!QDELETED(uninstalled_root) && (uninstalled_root in uninstalled_result.created_atoms), "Loaded-not-installed rollback must carry its exact root alive for guarded outer cleanup.")
+	TEST_ASSERT(QDELETED(uninstalled_component), "Loaded-not-installed rollback must retire only its exact provisional protection component.")
+	TEST_ASSERT(SSapartments.retire_successful_apartment_load_window(uninstalled_load_window, uninstalled_slot.footprint_turfs, "loaded-not-installed unit-test cleanup"), "The loaded-not-installed fixture must retire its still-safe load window explicitly.")
 	qdel(uninstalled_result)
 	qdel(uninstalled_template)
 
@@ -5098,7 +5412,10 @@
 	installed_staging_slot.footprint_turfs = list(installed_turf)
 	var/datum/map_template/condo/apartment_lifecycle_test/installed_template = new
 	var/datum/apartment_protected_template_load/installed_result = new
-	TEST_ASSERT(SSapartments.load_protected_slot_template(installed_staging_slot, installed_template, installed_turf, installed_staging_slot.footprint_turfs, installed_result), "The installed-slot-owned fixture must complete a protected staged load.")
+	var/list/installed_footprint = installed_staging_slot.footprint_turfs.Copy()
+	var/datum/apartment_living_arrival_barrier/living_only/installed_load_window = new(installed_footprint)
+	TEST_ASSERT(installed_load_window.load_window_is_safe(installed_footprint), "The installed-slot-owned fixture must establish its exact living-arrival load window.")
+	TEST_ASSERT(SSapartments.load_protected_slot_template(installed_staging_slot, installed_template, installed_turf, installed_footprint, installed_result, installed_load_window), "The installed-slot-owned fixture must complete a protected staged load.")
 	installed_reservation.condo_template = installed_template
 	TEST_ASSERT(SSapartments.capture_apartment_layout(installed_reservation), "The installed-slot-owned fixture must establish its container-owned structural layout.")
 	installed_reservation.apartment_shell_components = installed_result.shell_components
@@ -5108,7 +5425,9 @@
 	var/datum/component/apartment_shell_protection/installed_component = installed_reservation.apartment_shell_components?[1]
 	var/obj/structure/apartment_mailbox/installed_mailbox = new(installed_turf)
 	installed_reservation.mailbox = installed_mailbox
-	TEST_ASSERT(SSapartments.discard_installed_legacy_template_load(installed_reservation, installed_result), "The installed-slot-owned container must retire its exact shell, roots, mailbox, and reservation once.")
+	var/installed_cleanup_succeeded = SSapartments.discard_installed_legacy_template_load(installed_reservation, installed_result)
+	TEST_ASSERT(installed_cleanup_succeeded, "The installed-slot-owned container must retire its exact shell, roots, mailbox, and reservation once.")
+	TEST_ASSERT(SSapartments.resolve_failed_apartment_load_window(installed_load_window, installed_footprint, installed_cleanup_succeeded, "installed-slot-owned unit-test cleanup"), "Verified installed cleanup must release the overlapping living-arrival window.")
 	TEST_ASSERT(!SSapartments.discard_installed_legacy_template_load(installed_reservation, installed_result), "An installed-slot-owned result must reject a second cleanup owner.")
 	TEST_ASSERT(QDELETED(installed_root) && QDELETED(installed_component) && QDELETED(installed_mailbox) && QDELETED(installed_reservation), "Installed-slot-owned cleanup must delete every resource owned by that phase exactly once.")
 	qdel(installed_result)
@@ -5127,7 +5446,9 @@
 	published_slot.footprint_turfs = list(published_turf)
 	var/datum/map_template/condo/apartment_lifecycle_test/published_template = new
 	var/datum/apartment_protected_template_load/published_result = new
-	TEST_ASSERT(SSapartments.load_protected_slot_template(published_slot, published_template, published_turf, published_slot.footprint_turfs, published_result), "The published ownership fixture must complete a protected staged load.")
+	var/datum/apartment_living_arrival_barrier/living_only/published_load_window = new(published_slot.footprint_turfs)
+	TEST_ASSERT(published_load_window.load_window_is_safe(published_slot.footprint_turfs), "The published fixture must establish its exact living-arrival load window.")
+	TEST_ASSERT(SSapartments.load_protected_slot_template(published_slot, published_template, published_turf, published_slot.footprint_turfs, published_result, published_load_window), "The published ownership fixture must complete a protected staged load.")
 	var/obj/published_root = published_template.test_created_atoms[1]
 	var/list/published_components = published_result.shell_components.Copy()
 	published_result.phase = APARTMENT_PROTECTED_LOAD_PUBLISHED
@@ -5136,6 +5457,7 @@
 	TEST_ASSERT(!QDELETED(published_root) && is_apartment_shell_protected(published_root), "Rejected cleanup owners must leave a published root and its protection intact.")
 	qdel(published_result)
 	TEST_ASSERT(!QDELETED(published_root) && is_apartment_shell_protected(published_root), "Destroying published transition bookkeeping must not detach or delete resources now owned by the live container.")
+	TEST_ASSERT(SSapartments.retire_successful_apartment_load_window(published_load_window, published_slot.footprint_turfs, "published unit-test cleanup"), "The published fixture must retire its still-safe load window explicitly.")
 	SSapartments.detach_apartment_shell_component_list(published_components)
 	qdel(published_root)
 	qdel(published_template)
@@ -5194,10 +5516,24 @@
 		blocked_occupant.mind.set_current(blocked_occupant)
 		blocked_occupant.mind.original_character_slot_index = 15
 		SSapartments.remember_return_location(blocked_occupant, allocate_safe_evacuation_turf())
+		var/list/barrier_baseline = SSapartments.unresolved_living_arrival_barriers.Copy()
 		TEST_ASSERT(!SSapartments.quarantine_failed_apartment_slot(quarantine_blocked_slot, list(quarantine_blocked_turf), "phase blocked fixture"), "District quarantine must retain the loaded footprint when any occupant cannot be safely evacuated.")
 		TEST_ASSERT(!QDELETED(blocked_occupant) && get_turf(blocked_occupant) == quarantine_blocked_turf, "Blocked quarantine must leave the living occupant intact at its origin.")
 		TEST_ASSERT(quarantine_blocked_slot.is_loaded && quarantine_blocked_slot.bottom_left == quarantine_blocked_turf, "Blocked quarantine must preserve loaded physical metadata.")
 		TEST_ASSERT(!QDELETED(quarantine_blocked_shell) && is_apartment_shell_protected(quarantine_blocked_shell), "Blocked quarantine must preserve the exact old shell protection without atmos/preclear mutation.")
+		var/datum/apartment_failed_load_cleanup_barrier/retained_barrier
+		for(var/datum/apartment_failed_load_cleanup_barrier/candidate as anything in SSapartments.unresolved_living_arrival_barriers)
+			if(!(candidate in barrier_baseline))
+				retained_barrier = candidate
+				break
+		TEST_ASSERT(retained_barrier?.active && retained_barrier.matches_footprint(list(quarantine_blocked_turf)), "Blocked evacuation must retain its exact live barrier as recovery evidence.")
+		blocked_occupant.block_apartment_evacuation = FALSE
+		blocked_occupant.forceMove(allocate_safe_evacuation_turf())
+		if(retained_barrier)
+			SSapartments.unresolved_living_arrival_barriers -= retained_barrier
+			retained_barrier.release()
+			retained_barrier.recovery_only_delete_target = null
+			qdel(retained_barrier)
 		SSapartments.detach_apartment_layout(quarantine_blocked_slot)
 		SSapartments.detach_apartment_shell_objects(quarantine_blocked_slot)
 		qdel(quarantine_blocked_template)
@@ -5231,16 +5567,34 @@
 	// INITIALIZE_IMMEDIATE landmarks are already initialized before map-template atom collection. Reproduce the
 	// real loader contract: created_atoms is nonempty but omits the marker still present on the scan turf.
 	var/list/template_created_atoms = list(test_front_door)
-	var/list/original_created_atoms = template_created_atoms.Copy()
-	test_districts.register_block_instance(instance, null, list(door_turf), template_created_atoms)
+	var/list/turf/registration_footprint = list(door_turf)
+	var/datum/apartment_living_arrival_barrier/living_only/load_window = new(registration_footprint)
+	var/registration_succeeded = test_districts.register_block_instance(
+		instance,
+		null,
+		registration_footprint,
+		template_created_atoms,
+		load_window,
+		registration_footprint,
+	)
+	var/load_window_retired = registration_succeeded \
+		&& SSapartments.retire_successful_apartment_load_window(load_window, registration_footprint, "registration marker unit test")
 	var/datum/district_slot/slot = instance.slots["1"]
+	TEST_ASSERT(registration_succeeded && load_window_retired, "Block registration must consume trusted markers beneath one exact LIVING_ONLY window and retire it explicitly.")
 	TEST_ASSERT(slot, "Registration must still discover the front door from the template-created atom list.")
 	TEST_ASSERT_EQUAL(slot?.entrance_dir, EAST, "Registration must discover an immediate rotation marker from the authenticated block turf even when created_atoms omits it.")
 	TEST_ASSERT(slot?.mirrored, "Registration must discover an immediate mirror marker from the authenticated block turf even when created_atoms omits it.")
 	TEST_ASSERT(QDELETED(rotation_marker), "Registration must consume the immediate rotation marker so physical unload has no live landmark survivor.")
 	TEST_ASSERT(QDELETED(mirror_marker), "Registration must consume the immediate mirror marker so physical unload has no live landmark survivor.")
 	TEST_ASSERT(!QDELETED(outside_marker), "Registration must not consume an immediate marker outside the authenticated block scan turfs.")
-	TEST_ASSERT(deep_compare_list(template_created_atoms, original_created_atoms), "Marker discovery must not mutate the caller-owned map-template created_atoms list.")
+	TEST_ASSERT(test_front_door in template_created_atoms \
+		&& rotation_marker in template_created_atoms \
+		&& mirror_marker in template_created_atoms \
+		&& !(outside_marker in template_created_atoms), "Registration must add only its exact consumed markers to caller-owned cleanup evidence before their guarded qdel begins.")
+	if(!load_window_retired && load_window && !QDELETED(load_window))
+		load_window.release()
+		load_window.recovery_only_delete_target = null
+		qdel(load_window)
 
 	qdel(slot)
 	qdel(instance)
@@ -5520,10 +5874,6 @@
 	var/list/io_fixture = seed_unload_io_state(slot, "cached_reentry")
 	var/datum/apartment_save_state/state = io_fixture["state"]
 	var/owner_key = state.owner_key
-	var/turf/verified_destination = allocate_safe_evacuation_turf()
-	TEST_ASSERT(is_verified_reservation_evacuation_destination(verified_destination, list()), "The cached quarantine fixture must resolve an actually safe evacuation destination.")
-	if(!is_verified_reservation_evacuation_destination(verified_destination, list()))
-		return
 	var/datum/map_template/condo/apartment_lifecycle_test/template = new
 	template.name = "Cached reentry authority fixture"
 	var/had_old_template = ("trusted-template" in SScondos.condo_templates)
@@ -5537,18 +5887,21 @@
 	TEST_ASSERT(SSapartments.capture_apartment_shell_objects(slot, list(shell)), "The cached reentry fixture must begin with a protected live shell.")
 	var/obj/structure/closet/carrier = track_atom(new /obj/structure/closet(apartment_turf))
 	var/mob/living/carbon/human/consistent/occupant = make_minded_human("CachedReentryOccupant", 4, carrier)
-	SSapartments.remember_return_location(occupant, verified_destination)
+	var/turf/original_return_location = allocate_safe_evacuation_turf()
+	SSapartments.remember_return_location(occupant, original_return_location)
 	SSapartments.active_owned_apartments -= owner_key
 
 	TEST_ASSERT_NULL(SSapartments.ensure_slot_loaded(slot), "Cached loaded reentry must reject a slot whose active container/save-state tuple is stale.")
 	TEST_ASSERT(slot.quarantined, "A cached loaded slot whose authenticated publication tuple disappeared must fail closed.")
 	TEST_ASSERT_NULL(SSapartments.active_owned_apartments[owner_key], "Cached stale reentry must never republish from mutable slot owner fields.")
-	TEST_ASSERT(!QDELETED(occupant), "Cached authority quarantine must recursively evacuate a living occupant before clearing any loaded coordinate.")
-	TEST_ASSERT_EQUAL(occupant.loc, verified_destination, "A nested occupant must reach its prevalidated destination before stale cached shell cleanup starts.")
-	TEST_ASSERT_NULL(SSapartments.get_return_location(occupant), "Verified quarantine evacuation may clear the occupant's return key only after every move succeeds.")
+	TEST_ASSERT(slot.is_loaded && slot.bottom_left == apartment_turf && apartment_turf in slot.footprint_turfs, "Cached authority quarantine must retain the loaded physical publication until a fresh checkpoint and controlled unload can succeed.")
+	TEST_ASSERT(!QDELETED(occupant) && occupant.loc == carrier, "Cached authority quarantine must not move a nested occupant or destructively clear its live apartment in the admission path.")
+	TEST_ASSERT_EQUAL(SSapartments.get_return_location(occupant), original_return_location, "Cached in-place quarantine must preserve the occupant's return key.")
+	TEST_ASSERT(!QDELETED(shell) && is_apartment_shell_protected(shell), "Cached in-place quarantine must preserve the exact authenticated shell protection.")
+	TEST_ASSERT(SSapartments.get_apartment_layout(slot)?.validate_structural_floors(), "Cached in-place quarantine must preserve the authenticated structural layout.")
 	var/obj/machinery/door/airlock/district_slot/door = track_atom(new /obj/machinery/door/airlock/district_slot(run_loc_floor_bottom_left))
 	door.resolved_slot = slot
-	TEST_ASSERT(!door.open(), "The public slot door must remain shut after cached authority quarantine without endangering the evacuated occupant.")
+	TEST_ASSERT(!door.open(), "The public slot door must remain shut while the cached apartment is quarantined in place.")
 
 	SSapartments.detach_apartment_layout(slot)
 	SSapartments.detach_apartment_shell_objects(slot)
@@ -5559,7 +5912,7 @@
 			SScondos.condo_templates -= "trusted-template"
 	qdel(template)
 
-// TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
+TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 
 /datum/unit_test/apartment_cached_legacy_reentry_revalidates_authority
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -6062,12 +6415,15 @@
 	var/datum/map_template/condo/apartment_lifecycle_test/template = new
 	template.during_load_callback = CALLBACK(src, PROC_REF(spawn_unrelated_supported_shell))
 	var/datum/apartment_protected_template_load/result = new
-	TEST_ASSERT(SSapartments.load_protected_slot_template(slot, template, spawn_turf, slot.footprint_turfs, result), "The trusted template root must still complete its protected capture when an unrelated supported object initializes during the yield.")
+	var/datum/apartment_living_arrival_barrier/living_only/load_window = new(slot.footprint_turfs)
+	TEST_ASSERT(load_window.load_window_is_safe(slot.footprint_turfs), "The unrelated-shell fixture must establish its exact living-arrival load window.")
+	TEST_ASSERT(SSapartments.load_protected_slot_template(slot, template, spawn_turf, slot.footprint_turfs, result, load_window), "The trusted template root must still complete its protected capture when an unrelated supported object initializes during the yield.")
 	TEST_ASSERT(QDELETED(unrelated_shell), "A supported object absent from the loader's exact created roots/dependencies must be removed instead of inheriting provisional shell protection.")
 	TEST_ASSERT_EQUAL(length(result.shell_components), 1, "Only the trusted template-created shell family may leave the capture window protected.")
 	var/obj/trusted_shell = template.test_created_atoms[1]
 	TEST_ASSERT(!QDELETED(trusted_shell) && is_apartment_shell_protected(trusted_shell), "The exact trusted template-created shell must retain committed protection.")
 	TEST_ASSERT(SSapartments.discard_uninstalled_protected_template_load(result), "The uninstalled trusted result must retain sole cleanup ownership after provenance filtering.")
+	TEST_ASSERT(SSapartments.retire_successful_apartment_load_window(load_window, slot.footprint_turfs, "unrelated-shell unit-test cleanup"), "The unrelated-shell fixture must retire its still-safe load window explicitly.")
 	qdel(result)
 	qdel(template)
 
@@ -7319,38 +7675,66 @@ TEST_FOCUS(/datum/unit_test/apartment_escrow_lease_blocks_living_container_arriv
 	TEST_ASSERT(legacy_reservation, "The legacy pre-clear fixture must allocate governed reservation geometry.")
 	if(!legacy_reservation)
 		return
+	var/turf/source_turf = allocate_safe_evacuation_turf()
+	var/turf/district_turf = allocate_safe_evacuation_turf()
+	TEST_ASSERT(source_turf && district_turf, "The living pre-clear fixtures must allocate safe exterior and district coordinates.")
+	if(!source_turf || !district_turf)
+		return
 	legacy_reservation.turf_type = /turf/open/space
 	var/turf/legacy_turf = legacy_reservation.reserved_turfs[1]
 	var/legacy_type_before = legacy_turf.type
-	var/mob/living/carbon/human/consistent/legacy_occupant = track_atom(allocate(/mob/living/carbon/human/consistent, legacy_turf))
-	var/legacy_result = SSapartments.replace_legacy_footprint_for_unload(legacy_reservation, list(legacy_turf))
+	var/list/legacy_footprint = list(legacy_turf)
+	var/mob/living/carbon/human/consistent/legacy_occupant = track_atom(allocate(/mob/living/carbon/human/consistent, source_turf))
+	var/datum/apartment_living_arrival_barrier/legacy_barrier = new(legacy_footprint)
+	var/legacy_barrier_sealed = legacy_barrier.seal_after_evacuation(legacy_footprint)
+	// Raw loc deliberately models a living race after the empty footprint has sealed.
+	legacy_occupant.loc = legacy_turf
+	var/legacy_result = SSapartments.replace_legacy_footprint_for_unload(legacy_reservation, legacy_footprint, legacy_barrier)
 	var/legacy_survived = !QDELETED(legacy_occupant)
 	var/turf/legacy_after = locate(legacy_turf.x, legacy_turf.y, legacy_turf.z)
+	var/legacy_type_after = legacy_after?.type
+	legacy_barrier.release()
+	if(!QDELETED(legacy_occupant) && SSspatial_grid && legacy_occupant.spatial_grid_key)
+		SSspatial_grid.find_hanging_cell_refs_for_movable(legacy_occupant, remove_from_cells = TRUE)
+	if(!QDELETED(legacy_occupant))
+		legacy_occupant.forceMove(source_turf)
+	legacy_barrier.recovery_only_delete_target = null
+	qdel(legacy_barrier)
 
-	var/turf/district_turf = allocate_safe_evacuation_turf()
-	TEST_ASSERT(district_turf, "The district pre-clear fixture must allocate governed block geometry.")
-	if(!district_turf)
-		return
 	var/district_type_before = district_turf.type
-	var/mob/living/carbon/human/consistent/district_occupant = track_atom(allocate(/mob/living/carbon/human/consistent, district_turf))
+	var/list/district_footprint = list(district_turf)
+	var/mob/living/carbon/human/consistent/district_occupant = track_atom(allocate(/mob/living/carbon/human/consistent, source_turf))
 	var/datum/district_block_instance/instance = new
 	var/datum/district_block_physical_unload_plan/plan = new
 	plan.instance_ref = WEAKREF(instance)
-	plan.footprint_turfs = list(district_turf)
+	plan.footprint_turfs = district_footprint
 	plan.slots = list()
 	plan.sky_turf_type = /turf/open/space
-	var/district_result = SSdistricts.apply_district_block_physical_unload(plan)
+	var/datum/apartment_living_arrival_barrier/district_barrier = new(district_footprint)
+	var/district_barrier_sealed = district_barrier.seal_after_evacuation(district_footprint)
+	district_occupant.loc = district_turf
+	var/district_result = SSdistricts.apply_district_block_physical_unload(plan, district_barrier, district_footprint)
 	var/district_survived = !QDELETED(district_occupant)
 	var/turf/district_after = locate(district_turf.x, district_turf.y, district_turf.z)
+	var/district_type_after = district_after?.type
+	district_barrier.release()
+	if(!QDELETED(district_occupant) && SSspatial_grid && district_occupant.spatial_grid_key)
+		SSspatial_grid.find_hanging_cell_refs_for_movable(district_occupant, remove_from_cells = TRUE)
+	if(!QDELETED(district_occupant))
+		district_occupant.forceMove(source_turf)
+	district_barrier.recovery_only_delete_target = null
+	qdel(district_barrier)
 	qdel(plan)
 	qdel(instance)
 
+	TEST_ASSERT(legacy_barrier_sealed, "Legacy physical clear must receive a real sealed exact-footprint authority.")
 	TEST_ASSERT(!legacy_result, "Legacy physical clear must refuse a footprint containing a living mob instead of invoking turf.empty().")
 	TEST_ASSERT(legacy_survived, "A refused legacy clear must never qdelete the living occupant.")
-	TEST_ASSERT_EQUAL(legacy_after?.type, legacy_type_before, "A refused legacy clear must leave the protected turf type unchanged.")
+	TEST_ASSERT_EQUAL(legacy_type_after, legacy_type_before, "A refused legacy clear must leave the protected turf type unchanged.")
+	TEST_ASSERT(district_barrier_sealed, "District physical clear must receive a real sealed union-footprint authority.")
 	TEST_ASSERT(!district_result, "District physical clear must refuse a footprint containing a living mob instead of invoking turf.empty().")
 	TEST_ASSERT(district_survived, "A refused district clear must never qdelete the living occupant.")
-	TEST_ASSERT_EQUAL(district_after?.type, district_type_before, "A refused district clear must leave the protected turf type unchanged.")
+	TEST_ASSERT_EQUAL(district_type_after, district_type_before, "A refused district clear must leave the protected turf type unchanged.")
 
 TEST_FOCUS(/datum/unit_test/apartment_physical_clear_refuses_living_occupants)
 
@@ -7373,16 +7757,24 @@ TEST_FOCUS(/datum/unit_test/apartment_physical_clear_refuses_living_occupants)
 	plan.slots = list()
 	plan.sky_turf_type = /turf/open/space
 	var/datum/apartment_living_arrival_barrier/apartment_physical_unload_test/barrier = new(footprint)
-	var/sealed = barrier.seal_after_evacuation(footprint)
+	var/datum/apartment_living_arrival_barrier/passive_overlapping_barrier = new(footprint)
+	var/obj/effect/apartment_physical_qdel_race_sibling/cleared_object = track_atom(new(footprint[1]))
+	var/sealed = barrier.seal_after_evacuation(footprint) \
+		&& passive_overlapping_barrier.seal_after_evacuation(footprint)
 	barrier.full_integrity_check_count = 0
 	var/unload_succeeded = sealed && SSdistricts.apply_district_block_physical_unload(plan, barrier, footprint)
 	var/full_integrity_check_count = barrier.full_integrity_check_count
 	var/continuation_integrity_check_count = barrier.continuation_integrity_check_count
+	var/passive_barrier_remained_intact = isnull(passive_overlapping_barrier.violation_reason)
+	var/nonliving_object_was_cleared = QDELETED(cleared_object)
+	qdel(passive_overlapping_barrier)
 	qdel(barrier)
 	qdel(plan)
 	qdel(instance)
 
 	TEST_ASSERT(sealed && unload_succeeded, "A sealed living-free district footprint must complete its physical clear.")
+	TEST_ASSERT(passive_barrier_remained_intact, "An overlapping sealed barrier must accept only the exact nonliving deletion token owned by the active union clear guard.")
+	TEST_ASSERT(nonliving_object_was_cleared, "The active district clear guard must delete a nonliving target even while an overlapping arrival barrier remains sealed.")
 	TEST_ASSERT_EQUAL(full_integrity_check_count, 2, "District physical clear must perform exactly one full barrier validation before mutation and one terminal validation, independent of coordinate count.")
 	TEST_ASSERT_EQUAL(continuation_integrity_check_count, length(footprint), "Every reentrant coordinate boundary must use the constant-time continuation validation.")
 
@@ -8304,3 +8696,780 @@ TEST_FOCUS(/datum/unit_test/apartment_unload_guard_release_is_cas_owned)
 	TEST_ASSERT_EQUAL(count_beauty_registrations(occupant_mood), 0, "Parent cleanup must remove the owned beauty registration even when raw loc reports another area.")
 
 TEST_FOCUS(/datum/unit_test/apartment_mood_area_registration_reconciles_raw_loc)
+
+/// A deliberately permissive generic guard. Secure reservation types must reject this caller-selected authority
+/// before invoking any of its lifecycle methods, even though every method would otherwise accept mutation.
+/datum/turf_empty_guard/apartment_untrusted_release_guard
+	var/footprint_ready_call_count = 0
+	var/prepare_call_count = 0
+	var/delete_call_count = 0
+	var/finish_call_count = 0
+	var/retire_call_count = 0
+
+/datum/turf_empty_guard/apartment_untrusted_release_guard/footprint_is_ready(list/turf/expected_footprint)
+	footprint_ready_call_count++
+	return TRUE
+
+/datum/turf_empty_guard/apartment_untrusted_release_guard/prepare_turf(turf/target_turf, list/deletion_targets)
+	prepare_call_count++
+	return TRUE
+
+/datum/turf_empty_guard/apartment_untrusted_release_guard/delete_target(turf/target_turf, atom/movable/target)
+	delete_call_count++
+	return ..()
+
+/datum/turf_empty_guard/apartment_untrusted_release_guard/finish_turf(turf/target_turf, list/deletion_targets)
+	finish_call_count++
+	return TRUE
+
+/datum/turf_empty_guard/apartment_untrusted_release_guard/retire_after_success(list/turf/expected_footprint)
+	retire_call_count++
+	return TRUE
+
+/datum/unit_test/apartment_secure_reservation_rejects_caller_guard
+	abstract_type = /datum/unit_test/apartment_secure_reservation_rejects_caller_guard
+	parent_type = /datum/unit_test/apartment_physical_atomicity
+	var/reservation_type
+
+/datum/unit_test/apartment_secure_reservation_rejects_caller_guard/Run()
+	var/datum/turf_reservation/reservation = SSmapping.request_turf_block_reservation(
+		2,
+		2,
+		1,
+		reservation_type = reservation_type,
+	)
+	TEST_ASSERT(reservation, "[reservation_type] must allocate a real claim for caller-guard rejection.")
+	if(!reservation)
+		return
+	var/list/turf/frozen_union = reservation_union(reservation)
+	var/list/obj/effect/apartment_physical_release_sentinel/sentinels = seed_release_sentinels(frozen_union)
+	var/list/queue_snapshot = capture_release_queue_snapshot()
+	var/datum/turf_empty_guard/apartment_untrusted_release_guard/caller_guard = new
+	var/list/results = list()
+
+	results["release_result"] = reservation.Release(TRUE, caller_guard)
+	results["caller_guard_was_never_used"] = caller_guard.footprint_ready_call_count == 0 \
+		&& caller_guard.prepare_call_count == 0 \
+		&& caller_guard.delete_call_count == 0 \
+		&& caller_guard.finish_call_count == 0 \
+		&& caller_guard.retire_call_count == 0
+	results["all_contents_survived"] = TRUE
+	for(var/obj/effect/apartment_physical_release_sentinel/sentinel as anything in sentinels)
+		if(QDELETED(sentinel))
+			results["all_contents_survived"] = FALSE
+			break
+	results["claim_retained"] = union_is_claimed_by(reservation, frozen_union)
+	results["claim_withheld"] = union_is_withheld(frozen_union)
+	results["was_quarantined"] = !!reservation.vars["quarantined"]
+	results["caller_guard_was_not_retained"] = reservation.vars["server_release_clear_guard"] != caller_guard
+	results["no_packet_was_queued"] = release_queue_matches_snapshot(queue_snapshot)
+	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, sentinels)
+	if(!QDELETED(caller_guard))
+		qdel(caller_guard)
+
+	TEST_ASSERT(isnum(results["release_result"]) && results["release_result"] == FALSE, "[reservation_type] Release(TRUE, caller_guard) must reject caller-selected generic authority exactly.")
+	TEST_ASSERT(results["caller_guard_was_never_used"] && results["all_contents_survived"], "[reservation_type] must reject the generic guard before any guard callback or coordinate mutation.")
+	TEST_ASSERT(results["claim_retained"] && results["claim_withheld"] && results["was_quarantined"], "[reservation_type] caller-guard rejection must retain and quarantine the complete exact claim.")
+	TEST_ASSERT(results["caller_guard_was_not_retained"], "[reservation_type] must never promote caller-selected generic authority into its retained server barrier slot.")
+	TEST_ASSERT(results["no_packet_was_queued"] && results["queue_restored"], "[reservation_type] caller-guard rejection must not publish or enqueue any claimed coordinate.")
+
+/datum/unit_test/apartment_secure_condo_rejects_caller_guard
+	parent_type = /datum/unit_test/apartment_secure_reservation_rejects_caller_guard
+	reservation_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test
+
+/datum/unit_test/apartment_secure_district_rejects_caller_guard
+	parent_type = /datum/unit_test/apartment_secure_reservation_rejects_caller_guard
+	reservation_type = /datum/turf_reservation/district_block/apartment_physical_production_guard_test
+
+/// Injects one raw-loc identity from the public release notification and records whether every listener observed
+/// physically normalized coordinates that were still owned and withheld by the exact reservation transaction.
+/datum/apartment_release_signal_injector
+	var/datum/turf_reservation/expected_reservation
+	var/list/turf/expected_union
+	var/atom/movable/injected_identity
+	var/injected = FALSE
+	var/signal_count = 0
+	var/observed_only_staged_state = TRUE
+
+/datum/apartment_release_signal_injector/New(
+	datum/turf_reservation/reservation,
+	list/turf/frozen_union,
+	atom/movable/injected_identity,
+)
+	. = ..()
+	expected_reservation = reservation
+	expected_union = frozen_union.Copy()
+	src.injected_identity = injected_identity
+	for(var/turf/target as anything in expected_union)
+		RegisterSignal(target, COMSIG_TURF_RESERVATION_RELEASED, PROC_REF(on_released))
+
+/datum/apartment_release_signal_injector/Destroy()
+	for(var/turf/target as anything in expected_union)
+		UnregisterSignal(target, COMSIG_TURF_RESERVATION_RELEASED)
+	expected_reservation = null
+	expected_union = null
+	injected_identity = null
+	return ..()
+
+/datum/apartment_release_signal_injector/proc/on_released(turf/source, datum/turf_reservation/released_reservation)
+	SIGNAL_HANDLER
+	signal_count++
+	var/list/current_union = list()
+	current_union += expected_reservation?.reserved_turfs
+	current_union += expected_reservation?.cordon_turfs
+	var/list/unused_on_z = SSmapping.unused_turfs["[source.z]"]
+	if(released_reservation != expected_reservation || !(source in expected_union) \
+		|| !expected_reservation.release_in_progress \
+		|| !apartment_same_turf_footprint(current_union, expected_union) \
+		|| SSmapping.used_turfs[source] != expected_reservation \
+		|| source.turf_flags != RESERVATION_TURF || (source in unused_on_z))
+		observed_only_staged_state = FALSE
+	if(!injected && injected_identity)
+		injected = TRUE
+		injected_identity.loc = source
+
+/datum/unit_test/apartment_release_signal_residue_is_withheld
+	abstract_type = /datum/unit_test/apartment_release_signal_residue_is_withheld
+	parent_type = /datum/unit_test/apartment_physical_atomicity
+	var/inject_living = FALSE
+
+/datum/unit_test/apartment_release_signal_residue_is_withheld/Run()
+	var/datum/turf_reservation/condo/apartment_physical_atomicity_test/reservation = SSmapping.request_turf_block_reservation(
+		2,
+		2,
+		1,
+		reservation_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test,
+	)
+	TEST_ASSERT(reservation, "The release-signal residue fixture must allocate a real secure condo claim.")
+	if(!reservation)
+		return
+	var/list/turf/frozen_union = reservation_union(reservation)
+	var/turf/safe_turf = allocate_safe_evacuation_turf()
+	var/atom/movable/injected_identity
+	if(inject_living)
+		injected_identity = allocate(/mob/living/carbon/human/consistent, safe_turf)
+	else
+		injected_identity = new /obj/effect/apartment_physical_release_sentinel(safe_turf)
+	var/datum/apartment_release_signal_injector/injector = new(reservation, frozen_union, injected_identity)
+	var/list/queue_snapshot = capture_release_queue_snapshot()
+	var/list/results = list()
+
+	results["release_result"] = reservation.Release(TRUE)
+	var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.server_release_clear_guard
+	results["all_signals_saw_staged_state"] = injector.injected \
+		&& injector.signal_count == length(frozen_union) \
+		&& injector.observed_only_staged_state
+	results["residue_survived_in_claim"] = injected_identity && !QDELETED(injected_identity) \
+		&& (get_turf(injected_identity) in frozen_union)
+	results["claim_retained"] = union_is_claimed_by(reservation, frozen_union)
+	results["claim_withheld"] = union_is_withheld(frozen_union)
+	results["was_quarantined"] = reservation.quarantined
+	results["server_barrier_retained"] = retained_barrier \
+		&& !QDELETED(retained_barrier) \
+		&& retained_barrier.matches_footprint(frozen_union) \
+		&& reservation.server_release_clear_guard == retained_barrier
+	results["no_packet_was_queued"] = release_queue_matches_snapshot(queue_snapshot)
+	qdel(injector)
+	if(retained_barrier && !QDELETED(retained_barrier))
+		retained_barrier.release()
+		retained_barrier.recovery_only_delete_target = null
+		qdel(retained_barrier)
+	reservation.server_release_clear_guard = null
+	if(isliving(injected_identity) && SSspatial_grid && injected_identity.spatial_grid_key)
+		SSspatial_grid.find_hanging_cell_refs_for_movable(injected_identity, remove_from_cells = TRUE)
+	if(injected_identity && !QDELETED(injected_identity))
+		injected_identity.forceMove(safe_turf)
+		qdel(injected_identity, force = TRUE)
+	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
+
+	var/residue_kind = inject_living ? "living" : "nonliving"
+	TEST_ASSERT(safe_turf && injected_identity, "The [residue_kind] release-signal fixture must create one exterior injection identity.")
+	TEST_ASSERT(results["all_signals_saw_staged_state"], "Every release listener must observe normalized coordinates while the exact claim remains owned and withheld.")
+	TEST_ASSERT(isnum(results["release_result"]) && results["release_result"] == FALSE, "Raw-loc [residue_kind] residue from COMSIG_TURF_RESERVATION_RELEASED must prevent release success.")
+	TEST_ASSERT(results["residue_survived_in_claim"], "Release failure must preserve the callback-injected [residue_kind] identity for explicit recovery.")
+	TEST_ASSERT(results["claim_retained"] && results["claim_withheld"] && results["was_quarantined"], "A [residue_kind] release callback race must retain and quarantine the complete withheld claim.")
+	TEST_ASSERT(results["server_barrier_retained"], "A [residue_kind] release callback race must retain the exact server-created barrier as recovery evidence.")
+	TEST_ASSERT(results["no_packet_was_queued"] && results["queue_restored"], "A [residue_kind] release callback race must never expose the claim to queued or reusable pool work.")
+
+/datum/unit_test/apartment_release_signal_living_residue_is_withheld
+	parent_type = /datum/unit_test/apartment_release_signal_residue_is_withheld
+	inject_living = TRUE
+
+/datum/unit_test/apartment_release_signal_nonliving_residue_is_withheld
+	parent_type = /datum/unit_test/apartment_release_signal_residue_is_withheld
+
+/// A later coordinate's guarded qdel creates residue on a coordinate already cleared by the same allocation. The
+/// final whole-union postcondition must detect the earlier-coordinate mutation before allocation reports success.
+/obj/effect/apartment_allocation_late_mutator
+	var/datum/turf_reservation/condo/apartment_allocation_late_mutation_test/owner_reservation
+	var/armed = TRUE
+
+/obj/effect/apartment_allocation_late_mutator/Destroy(force)
+	if(armed && owner_reservation?.earlier_cleared_turf)
+		owner_reservation.mutation_fired = TRUE
+		owner_reservation.injected_residue = new /obj/effect/apartment_physical_release_sentinel(owner_reservation.earlier_cleared_turf)
+	return ..()
+
+/datum/turf_reservation/condo/apartment_allocation_late_mutation_test
+	parent_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test
+	var/list/turf/candidate_union
+	var/turf/earlier_cleared_turf
+	var/turf/later_callback_turf
+	var/obj/effect/apartment_allocation_late_mutator/mutation_target
+	var/obj/effect/apartment_physical_release_sentinel/injected_residue
+	var/mutation_fired = FALSE
+
+/datum/turf_reservation/condo/apartment_allocation_late_mutation_test/publish_secure_reservation_plan(
+	list/plan_bundle,
+	candidate_width,
+	candidate_height,
+	candidate_z_size,
+)
+	. = ..()
+	if(. != TRUE)
+		return
+	var/list/turf/full_union = plan_bundle?["union"]
+	candidate_union = full_union?.Copy()
+	var/list/layer_plans = plan_bundle?["layers"]
+	var/list/first_layer = layer_plans?[1]
+	var/list/turf/planned_reserved = first_layer?["reserved_turfs"]
+	earlier_cleared_turf = planned_reserved?[1]
+	later_callback_turf = planned_reserved?[2]
+	if(earlier_cleared_turf && later_callback_turf)
+		mutation_target = new(later_callback_turf)
+		mutation_target.owner_reservation = src
+
+/datum/unit_test/apartment_allocation_revalidates_earlier_coordinates
+	parent_type = /datum/unit_test/apartment_physical_atomicity
+
+/datum/unit_test/apartment_allocation_revalidates_earlier_coordinates/Run()
+	var/zlevel
+	for(var/z_key in SSmapping.unused_turfs)
+		if(length(SSmapping.unused_turfs[z_key]))
+			zlevel = text2num("[z_key]")
+			break
+	TEST_ASSERT(zlevel, "The late allocation mutation fixture requires an initialized reservation z-level.")
+	if(!zlevel)
+		return
+	var/datum/turf_reservation/condo/apartment_allocation_late_mutation_test/reservation = new
+	var/list/queue_snapshot = capture_release_queue_snapshot()
+	var/list/results = list()
+
+	results["reserve_result"] = reservation.reserve(2, 1, 1, zlevel)
+	var/list/turf/frozen_union = islist(reservation.candidate_union) ? reservation.candidate_union.Copy() : list()
+	var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.server_release_clear_guard
+	results["fixture_reached_later_callback"] = reservation.earlier_cleared_turf \
+		&& reservation.later_callback_turf \
+		&& reservation.mutation_fired \
+		&& QDELETED(reservation.mutation_target)
+	results["earlier_coordinate_contains_residue"] = reservation.injected_residue \
+		&& !QDELETED(reservation.injected_residue) \
+		&& get_turf(reservation.injected_residue) == reservation.earlier_cleared_turf
+	results["claim_retained"] = union_is_claimed_by(reservation, frozen_union)
+	results["claim_withheld"] = union_is_withheld(frozen_union)
+	results["was_quarantined"] = reservation.quarantined
+	results["server_barrier_retained"] = retained_barrier \
+		&& !QDELETED(retained_barrier) \
+		&& retained_barrier.matches_footprint(frozen_union)
+	results["failure_was_diagnostic"] = !!reservation.secure_allocation_failure_reason
+	results["no_packet_was_queued"] = release_queue_matches_snapshot(queue_snapshot)
+	if(retained_barrier && !QDELETED(retained_barrier))
+		retained_barrier.release()
+		retained_barrier.recovery_only_delete_target = null
+		qdel(retained_barrier)
+	reservation.server_release_clear_guard = null
+	if(reservation.mutation_target && !QDELETED(reservation.mutation_target))
+		reservation.mutation_target.armed = FALSE
+		qdel(reservation.mutation_target, force = TRUE)
+	if(reservation.injected_residue && !QDELETED(reservation.injected_residue))
+		qdel(reservation.injected_residue, force = TRUE)
+	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
+
+	TEST_ASSERT(results["fixture_reached_later_callback"], "The allocation fixture must mutate the first cleared coordinate from a later coordinate's real guarded qdel callback.")
+	TEST_ASSERT(results["earlier_coordinate_contains_residue"], "The later callback must leave observable nonliving residue on the already-cleared coordinate until recovery.")
+	TEST_ASSERT(isnum(results["reserve_result"]) && results["reserve_result"] == FALSE, "Secure allocation must not return TRUE after an earlier cleared coordinate is mutated by a later callback.")
+	TEST_ASSERT(results["claim_retained"] && results["claim_withheld"] && results["was_quarantined"], "Late cross-coordinate mutation must retain and quarantine the full published allocation claim.")
+	TEST_ASSERT(results["server_barrier_retained"] && results["failure_was_diagnostic"], "Late cross-coordinate mutation must retain its exact barrier and typed allocation failure evidence.")
+	TEST_ASSERT(results["no_packet_was_queued"] && results["queue_restored"], "Failed late-mutation allocation must never enqueue or expose any candidate coordinate.")
+
+/// Invokes an actual callback while reserve_secure() owns its allocation lease. The callback's forced qdel must be
+/// denied and make cancellation sticky so the outer allocation cannot later report success.
+/datum/turf_reservation/condo/apartment_allocation_disposal_test
+	parent_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test
+	var/list/turf/candidate_union
+	var/list/candidate_initial_states
+	var/disposal_callback_invoked = FALSE
+	var/disposal_was_blocked = FALSE
+
+/datum/turf_reservation/condo/apartment_allocation_disposal_test/create_allocation_clear_guard(
+	list/layer_plans,
+	list/turf/frozen_union,
+)
+	candidate_union = frozen_union?.Copy()
+	candidate_initial_states = list()
+	for(var/turf/candidate as anything in candidate_union)
+		var/list/unused_on_z = SSmapping.unused_turfs["[candidate.z]"]
+		var/unused_membership_count = 0
+		for(var/turf/unused_turf as anything in unused_on_z)
+			if(unused_turf == candidate)
+				unused_membership_count++
+		candidate_initial_states += list(list(
+			"turf" = candidate,
+			"type" = candidate.type,
+			"baseturfs" = islist(candidate.baseturfs) ? candidate.baseturfs.Copy() : candidate.baseturfs,
+			"area" = candidate.loc,
+			"turf_flags" = candidate.turf_flags,
+			"blocks_air" = candidate.blocks_air,
+			"unused_membership_count" = unused_membership_count,
+			"used_owner" = SSmapping.used_turfs[candidate],
+		))
+	var/datum/turf_empty_guard/clear_guard = ..()
+	var/datum/callback/disposal_callback = CALLBACK(src, PROC_REF(attempt_disposal_during_allocation))
+	disposal_callback.Invoke()
+	qdel(disposal_callback)
+	return clear_guard
+
+/datum/turf_reservation/condo/apartment_allocation_disposal_test/proc/attempt_disposal_during_allocation()
+	disposal_callback_invoked = TRUE
+	qdel(src, force = TRUE)
+	disposal_was_blocked = !QDELETED(src) && isnull(gc_destroyed)
+
+/datum/unit_test/apartment_allocation_disposal_callback_cancels_success
+	parent_type = /datum/unit_test/apartment_physical_atomicity
+
+/datum/unit_test/apartment_allocation_disposal_callback_cancels_success/Run()
+	var/zlevel
+	for(var/z_key in SSmapping.unused_turfs)
+		if(length(SSmapping.unused_turfs[z_key]))
+			zlevel = text2num("[z_key]")
+			break
+	TEST_ASSERT(zlevel, "The allocation-disposal fixture requires an initialized reservation z-level.")
+	if(!zlevel)
+		return
+	var/datum/turf_reservation/condo/apartment_allocation_disposal_test/reservation = new
+	var/list/queue_snapshot = capture_release_queue_snapshot()
+	var/list/results = list()
+
+	results["reserve_result"] = reservation.reserve(2, 1, 1, zlevel)
+	var/list/turf/frozen_union = islist(reservation.candidate_union) ? reservation.candidate_union.Copy() : list()
+	results["callback_attempt_was_blocked"] = reservation.disposal_callback_invoked \
+		&& reservation.disposal_was_blocked \
+		&& !QDELETED(reservation)
+	results["cancellation_was_sticky"] = reservation.secure_allocation_cancelled
+	results["no_claim_was_published"] = !length(reservation.reserved_turfs) \
+		&& !length(reservation.cordon_turfs) \
+		&& !length(reservation.bottom_left_turfs) \
+		&& !length(reservation.top_right_turfs)
+	results["candidate_state_was_unchanged"] = length(frozen_union) > 0 \
+		&& length(reservation.candidate_initial_states) == length(frozen_union)
+	for(var/list/initial_state as anything in reservation.candidate_initial_states)
+		var/turf/candidate = initial_state["turf"]
+		var/list/unused_on_z = SSmapping.unused_turfs["[candidate.z]"]
+		var/current_unused_membership_count = 0
+		for(var/turf/unused_turf as anything in unused_on_z)
+			if(unused_turf == candidate)
+				current_unused_membership_count++
+		if(candidate.type != initial_state["type"] \
+			|| !baseturfs_match(candidate.baseturfs, initial_state["baseturfs"]) \
+			|| candidate.loc != initial_state["area"] \
+			|| candidate.turf_flags != initial_state["turf_flags"] \
+			|| candidate.blocks_air != initial_state["blocks_air"] \
+			|| current_unused_membership_count != initial_state["unused_membership_count"] \
+			|| SSmapping.used_turfs[candidate] != initial_state["used_owner"])
+			results["candidate_state_was_unchanged"] = FALSE
+			break
+	results["was_quarantined"] = reservation.quarantined
+	results["no_server_barrier_was_retained"] = isnull(reservation.server_release_clear_guard)
+	results["queue_was_unchanged"] = release_queue_matches_snapshot(queue_snapshot)
+	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
+
+	TEST_ASSERT(results["callback_attempt_was_blocked"], "A forced-qdel callback during secure allocation must not destroy its live reservation datum.")
+	TEST_ASSERT(results["cancellation_was_sticky"], "The rejected disposal attempt must make allocation cancellation sticky through the outer return boundary.")
+	TEST_ASSERT(isnum(results["reserve_result"]) && results["reserve_result"] == FALSE, "The outer secure allocation must return exact FALSE after its reservation was targeted for disposal.")
+	TEST_ASSERT(results["no_claim_was_published"] && results["candidate_state_was_unchanged"], "Prepublication disposal cancellation must leave every candidate exactly as found and publish no partial claim.")
+	TEST_ASSERT(results["was_quarantined"] && results["no_server_barrier_was_retained"], "A blocked prepublication disposal must quarantine the reservation without retaining a barrier for an unpublished claim.")
+	TEST_ASSERT(results["queue_was_unchanged"] && results["queue_restored"], "Allocation-disposal cancellation must not enqueue or disturb candidate pool work.")
+
+/// Removes the exact reservation from the mapping registry during the staged public release notification. Used to
+/// prove that turf ownership alone is not enough to authenticate a live claim.
+/datum/apartment_release_registry_remover
+	var/datum/turf_reservation/expected_reservation
+	var/turf/signal_turf
+	var/removal_fired = FALSE
+
+/datum/apartment_release_registry_remover/New(datum/turf_reservation/reservation, turf/target)
+	. = ..()
+	expected_reservation = reservation
+	signal_turf = target
+	RegisterSignal(signal_turf, COMSIG_TURF_RESERVATION_RELEASED, PROC_REF(on_released))
+
+/datum/apartment_release_registry_remover/Destroy()
+	UnregisterSignal(signal_turf, COMSIG_TURF_RESERVATION_RELEASED)
+	expected_reservation = null
+	signal_turf = null
+	return ..()
+
+/datum/apartment_release_registry_remover/proc/on_released(turf/source, datum/turf_reservation/released_reservation)
+	SIGNAL_HANDLER
+	if(removal_fired || source != signal_turf || released_reservation != expected_reservation)
+		return
+	removal_fired = TRUE
+	SSmapping.turf_reservations -= expected_reservation
+
+/datum/unit_test/apartment_release_registry_removal_is_withheld
+	parent_type = /datum/unit_test/apartment_physical_atomicity
+
+/datum/unit_test/apartment_release_registry_removal_is_withheld/Run()
+	var/datum/turf_reservation/condo/apartment_physical_atomicity_test/reservation = SSmapping.request_turf_block_reservation(
+		2,
+		2,
+		1,
+		reservation_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test,
+	)
+	TEST_ASSERT(reservation, "The release-registry fixture must allocate a real secure condo claim.")
+	if(!reservation)
+		return
+	var/list/turf/frozen_union = reservation_union(reservation)
+	var/datum/apartment_release_registry_remover/remover = new(reservation, frozen_union[1])
+	var/list/queue_snapshot = capture_release_queue_snapshot()
+	var/list/results = list()
+
+	results["release_result"] = reservation.Release(TRUE)
+	var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.server_release_clear_guard
+	results["registry_removal_fired"] = remover.removal_fired
+	results["registry_restored"] = reservation in SSmapping.turf_reservations
+	results["claim_retained"] = union_is_claimed_by(reservation, frozen_union)
+	results["claim_withheld"] = union_is_withheld(frozen_union)
+	results["was_quarantined"] = reservation.quarantined
+	results["server_barrier_retained"] = retained_barrier && !QDELETED(retained_barrier) \
+		&& retained_barrier.matches_footprint(frozen_union)
+	results["no_packet_was_queued"] = release_queue_matches_snapshot(queue_snapshot)
+	qdel(remover)
+	SSmapping.turf_reservations |= reservation
+	if(retained_barrier && !QDELETED(retained_barrier))
+		retained_barrier.release()
+		retained_barrier.recovery_only_delete_target = null
+		qdel(retained_barrier)
+	reservation.server_release_clear_guard = null
+	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
+
+	TEST_ASSERT(results["registry_removal_fired"], "The hostile release listener must remove the exact reservation registry entry.")
+	TEST_ASSERT(isnum(results["release_result"]) && results["release_result"] == FALSE, "Guarded Release() must not report success after its reservation registry identity is removed.")
+	TEST_ASSERT(results["registry_restored"] && results["claim_retained"] && results["claim_withheld"] && results["was_quarantined"], "Registry removal must restore, retain, and quarantine the complete physical claim.")
+	TEST_ASSERT(results["server_barrier_retained"], "Registry removal must retain the still-active server barrier as recovery authority.")
+	TEST_ASSERT(results["no_packet_was_queued"] && results["queue_restored"], "Registry removal must not publish or enqueue any claimed coordinate.")
+
+/// Mutates every published allocation metadata family from a later real deletion callback. The secure allocator
+/// must use its pre-callback snapshot for all remaining work and restore that exact metadata before quarantine.
+/obj/effect/apartment_allocation_metadata_mutator
+	var/datum/turf_reservation/condo/apartment_allocation_metadata_mutation_test/owner_reservation
+	var/mutation_fired = FALSE
+
+/obj/effect/apartment_allocation_metadata_mutator/Destroy(force)
+	if(owner_reservation)
+		mutation_fired = TRUE
+		owner_reservation.mutation_fired = TRUE
+		owner_reservation.width++
+		owner_reservation.height++
+		owner_reservation.z_size++
+		owner_reservation.reserved_turfs = owner_reservation.reserved_turfs.Copy()
+		if(length(owner_reservation.reserved_turfs) > 1)
+			owner_reservation.reserved_turfs.Swap(1, length(owner_reservation.reserved_turfs))
+		owner_reservation.cordon_turfs = owner_reservation.cordon_turfs.Copy()
+		owner_reservation.pre_cordon_turfs = list()
+		owner_reservation.bottom_left_turfs = list()
+		owner_reservation.top_right_turfs = list()
+		owner_reservation.turf_type = /turf/cordon
+		owner_reservation.turf_type_is_baseturf = !owner_reservation.turf_type_is_baseturf
+		owner_reservation.fill_inset++
+		owner_reservation.pre_cordon_distance++
+	return ..()
+
+/datum/turf_reservation/condo/apartment_allocation_metadata_mutation_test
+	parent_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test
+	var/list/turf/candidate_union
+	var/obj/effect/apartment_allocation_metadata_mutator/mutation_target
+	var/mutation_fired = FALSE
+	var/expected_width
+	var/expected_height
+	var/expected_z_size
+	var/list/expected_reserved_identity
+	var/list/expected_reserved_order
+	var/list/expected_cordon_identity
+	var/list/expected_cordon_order
+	var/list/expected_pre_cordon_identity
+	var/list/expected_pre_cordon_order
+	var/list/expected_bottom_left_identity
+	var/list/expected_bottom_left_order
+	var/list/expected_top_right_identity
+	var/list/expected_top_right_order
+	var/expected_turf_type
+	var/expected_turf_type_is_baseturf
+	var/expected_fill_inset
+	var/expected_pre_cordon_distance
+
+/datum/turf_reservation/condo/apartment_allocation_metadata_mutation_test/publish_secure_reservation_plan(
+	list/plan_bundle,
+	candidate_width,
+	candidate_height,
+	candidate_z_size,
+)
+	. = ..()
+	if(. != TRUE)
+		return
+	var/list/turf/full_union = plan_bundle?["union"]
+	candidate_union = full_union?.Copy()
+	expected_width = width
+	expected_height = height
+	expected_z_size = z_size
+	expected_reserved_identity = reserved_turfs
+	expected_reserved_order = reserved_turfs.Copy()
+	expected_cordon_identity = cordon_turfs
+	expected_cordon_order = cordon_turfs.Copy()
+	expected_pre_cordon_identity = pre_cordon_turfs
+	expected_pre_cordon_order = pre_cordon_turfs.Copy()
+	expected_bottom_left_identity = bottom_left_turfs
+	expected_bottom_left_order = bottom_left_turfs.Copy()
+	expected_top_right_identity = top_right_turfs
+	expected_top_right_order = top_right_turfs.Copy()
+	expected_turf_type = turf_type
+	expected_turf_type_is_baseturf = turf_type_is_baseturf
+	expected_fill_inset = fill_inset
+	expected_pre_cordon_distance = pre_cordon_distance
+	var/list/layer_plans = plan_bundle?["layers"]
+	var/list/first_layer = layer_plans?[1]
+	var/list/turf/planned_reserved = first_layer?["reserved_turfs"]
+	var/turf/callback_turf = planned_reserved?[2]
+	if(callback_turf)
+		mutation_target = new(callback_turf)
+		mutation_target.owner_reservation = src
+
+/datum/unit_test/apartment_allocation_metadata_mutation_is_withheld
+	parent_type = /datum/unit_test/apartment_physical_atomicity
+
+/datum/unit_test/apartment_allocation_metadata_mutation_is_withheld/Run()
+	var/zlevel
+	for(var/z_key in SSmapping.unused_turfs)
+		if(length(SSmapping.unused_turfs[z_key]))
+			zlevel = text2num("[z_key]")
+			break
+	TEST_ASSERT(zlevel, "The allocation-metadata fixture requires an initialized reservation z-level.")
+	if(!zlevel)
+		return
+	var/datum/turf_reservation/condo/apartment_allocation_metadata_mutation_test/reservation = new
+	var/list/queue_snapshot = capture_release_queue_snapshot()
+	var/list/results = list()
+
+	results["reserve_result"] = reservation.reserve(2, 1, 1, zlevel)
+	var/list/turf/frozen_union = islist(reservation.candidate_union) ? reservation.candidate_union.Copy() : list()
+	var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.server_release_clear_guard
+	results["mutation_fired"] = reservation.mutation_fired
+	results["metadata_restored"] = reservation.width == reservation.expected_width \
+		&& reservation.height == reservation.expected_height \
+		&& reservation.z_size == reservation.expected_z_size \
+		&& reservation.reserved_turfs == reservation.expected_reserved_identity \
+		&& ordered_lists_match(reservation.reserved_turfs, reservation.expected_reserved_order) \
+		&& reservation.cordon_turfs == reservation.expected_cordon_identity \
+		&& ordered_lists_match(reservation.cordon_turfs, reservation.expected_cordon_order) \
+		&& reservation.pre_cordon_turfs == reservation.expected_pre_cordon_identity \
+		&& ordered_lists_match(reservation.pre_cordon_turfs, reservation.expected_pre_cordon_order) \
+		&& reservation.bottom_left_turfs == reservation.expected_bottom_left_identity \
+		&& ordered_lists_match(reservation.bottom_left_turfs, reservation.expected_bottom_left_order) \
+		&& reservation.top_right_turfs == reservation.expected_top_right_identity \
+		&& ordered_lists_match(reservation.top_right_turfs, reservation.expected_top_right_order) \
+		&& reservation.turf_type == reservation.expected_turf_type \
+		&& reservation.turf_type_is_baseturf == reservation.expected_turf_type_is_baseturf \
+		&& reservation.fill_inset == reservation.expected_fill_inset \
+		&& reservation.pre_cordon_distance == reservation.expected_pre_cordon_distance
+	results["claim_retained"] = union_is_claimed_by(reservation, frozen_union)
+	results["claim_withheld"] = union_is_withheld(frozen_union)
+	results["was_quarantined"] = reservation.quarantined
+	results["server_barrier_retained"] = retained_barrier && !QDELETED(retained_barrier) \
+		&& retained_barrier.matches_footprint(frozen_union)
+	results["no_packet_was_queued"] = release_queue_matches_snapshot(queue_snapshot)
+	if(retained_barrier && !QDELETED(retained_barrier))
+		retained_barrier.release()
+		retained_barrier.recovery_only_delete_target = null
+		qdel(retained_barrier)
+	reservation.server_release_clear_guard = null
+	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
+
+	TEST_ASSERT(results["mutation_fired"], "A real later target Destroy() must mutate the live allocation metadata and behavioral configuration.")
+	TEST_ASSERT(isnum(results["reserve_result"]) && results["reserve_result"] == FALSE, "Secure allocation must not report success after callback-time metadata/config mutation.")
+	TEST_ASSERT(results["metadata_restored"], "Failed secure allocation must restore the exact published scalar values, list identities, list ordering, and behavioral configuration.")
+	TEST_ASSERT(results["claim_retained"] && results["claim_withheld"] && results["was_quarantined"], "Metadata mutation must retain and quarantine the complete published claim.")
+	TEST_ASSERT(results["server_barrier_retained"], "Metadata mutation must retain exact recovery authority for the frozen allocation footprint.")
+	TEST_ASSERT(results["no_packet_was_queued"] && results["queue_restored"], "Metadata mutation must not enqueue or expose any candidate coordinate.")
+
+/datum/unit_test/apartment_ignored_nested_identity_substitution_is_rejected
+	parent_type = /datum/unit_test/apartment_physical_atomicity
+
+/datum/unit_test/apartment_ignored_nested_identity_substitution_is_rejected/Run()
+	var/datum/turf_reservation/condo/apartment_physical_atomicity_test/reservation = SSmapping.request_turf_block_reservation(
+		1,
+		1,
+		1,
+		reservation_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test,
+	)
+	TEST_ASSERT(reservation, "The nested ignored-identity fixture must allocate a real secure condo claim.")
+	if(!reservation)
+		return
+	var/list/turf/frozen_union = reservation_union(reservation)
+	var/turf/target = reservation.reserved_turfs[1]
+	var/turf/safe_turf = allocate_safe_evacuation_turf()
+	var/obj/effect/landmark/root = track_atom(new /obj/effect/landmark(target))
+	var/obj/effect/landmark/original_nested = track_atom(new /obj/effect/landmark(root))
+	var/obj/effect/landmark/substitute = track_atom(new /obj/effect/landmark(safe_turf))
+	var/list/captured_by_turf = capture_reservation_ignored_roots(list(target))
+	var/list/captured_graph = captured_by_turf?[target]
+	var/fixture_was_ready = target && safe_turf && root && original_nested && substitute
+	var/captured_exact_graph = islist(captured_graph) \
+		&& captured_graph[root] == target \
+		&& captured_graph[original_nested] == root \
+		&& reservation_ignored_roots_are_exact(target, captured_graph)
+
+	original_nested.loc = safe_turf
+	substitute.loc = root
+	var/substitution_rejected = !reservation_ignored_roots_are_exact(target, captured_graph)
+	original_nested.loc = root
+	substitute.loc = safe_turf
+	qdel(substitute, force = TRUE)
+	qdel(original_nested, force = TRUE)
+	qdel(root, force = TRUE)
+	var/list/queue_snapshot = capture_release_queue_snapshot()
+	var/queue_restored = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
+
+	TEST_ASSERT(fixture_was_ready, "The nested ignored-identity fixture must create exact original and substitute identities.")
+	TEST_ASSERT(captured_exact_graph, "Ignored-content capture must freeze every recursive ignored identity and its exact parent, not only direct roots.")
+	TEST_ASSERT(substitution_rejected, "A same-type nested ignored identity must not substitute for the captured original graph.")
+	TEST_ASSERT(queue_restored, "Nested ignored-identity teardown must preserve the reservation queue baseline.")
+
+/// First factory authority deliberately becomes inactive while returning FALSE from retirement. The second factory
+/// result is the fresh barrier which a failed post-publication commit must retain after rolling the claim back.
+/datum/turf_empty_guard/apartment_release_atomicity_test/secure/false_retirement
+	var/authority_active = TRUE
+
+/datum/turf_empty_guard/apartment_release_atomicity_test/secure/false_retirement/is_secure_transaction_authority(list/turf/expected_footprint)
+	return authority_active && ..()
+
+/datum/turf_empty_guard/apartment_release_atomicity_test/secure/false_retirement/retire_after_success(list/turf/expected_footprint)
+	authority_active = FALSE
+	if(expected_reservation && "retirement_failure_fired" in expected_reservation.vars)
+		expected_reservation.vars["retirement_failure_fired"] = TRUE
+	return FALSE
+
+/datum/turf_reservation/condo/apartment_release_false_retirement_test
+	parent_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test/factory
+	var/datum/turf_empty_guard/apartment_release_atomicity_test/secure/false_retirement/failed_retirement_guard
+	var/retirement_failure_fired = FALSE
+
+/datum/turf_reservation/condo/apartment_release_false_retirement_test/create_release_clear_guard(list/turf/frozen_union)
+	factory_call_count++
+	factory_union = frozen_union?.Copy()
+	if(factory_call_count == 1)
+		failed_retirement_guard = new(src, frozen_union)
+		factory_guard = failed_retirement_guard
+	else
+		factory_guard = new /datum/turf_empty_guard/apartment_release_atomicity_test/secure(src, frozen_union)
+	return factory_guard
+
+/// Removes the owner registry entry only when the successfully retired first guard is disposed. The release must
+/// detect that post-disposal callback, reclaim the unused publication, and retain fresh recovery authority.
+/datum/turf_empty_guard/apartment_release_atomicity_test/secure/disposal_registry_remover
+	var/removal_fired = FALSE
+
+/datum/turf_empty_guard/apartment_release_atomicity_test/secure/disposal_registry_remover/Destroy()
+	if(expected_reservation)
+		removal_fired = TRUE
+		if("disposal_mutation_fired" in expected_reservation.vars)
+			expected_reservation.vars["disposal_mutation_fired"] = TRUE
+		SSmapping.turf_reservations -= expected_reservation
+	return ..()
+
+/datum/turf_reservation/condo/apartment_release_disposal_registry_test
+	parent_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test/factory
+	var/datum/turf_empty_guard/apartment_release_atomicity_test/secure/disposal_registry_remover/disposed_guard
+	var/disposal_mutation_fired = FALSE
+
+/datum/turf_reservation/condo/apartment_release_disposal_registry_test/create_release_clear_guard(list/turf/frozen_union)
+	factory_call_count++
+	factory_union = frozen_union?.Copy()
+	if(factory_call_count == 1)
+		disposed_guard = new(src, frozen_union)
+		factory_guard = disposed_guard
+	else
+		factory_guard = new /datum/turf_empty_guard/apartment_release_atomicity_test/secure(src, frozen_union)
+	return factory_guard
+
+/datum/unit_test/apartment_release_authority_loss_is_withheld
+	abstract_type = /datum/unit_test/apartment_release_authority_loss_is_withheld
+	parent_type = /datum/unit_test/apartment_physical_atomicity
+	var/reservation_type
+	var/disposal_case = FALSE
+
+/datum/unit_test/apartment_release_authority_loss_is_withheld/Run()
+	var/datum/turf_reservation/condo/apartment_physical_atomicity_test/factory/reservation = SSmapping.request_turf_block_reservation(
+		2,
+		2,
+		1,
+		reservation_type = reservation_type,
+	)
+	TEST_ASSERT(reservation, "The release-authority-loss fixture must allocate a real secure condo claim.")
+	if(!reservation)
+		return
+	var/list/turf/frozen_union = reservation_union(reservation)
+	var/list/expected_reserved = reservation.reserved_turfs.Copy()
+	var/list/expected_cordon = reservation.cordon_turfs.Copy()
+	var/list/queue_snapshot = capture_release_queue_snapshot()
+	var/list/results = list()
+
+	results["release_result"] = reservation.Release(TRUE)
+	var/datum/turf_empty_guard/retained_guard = reservation.server_release_clear_guard
+	if(disposal_case)
+		results["trigger_fired"] = reservation.vars["disposal_mutation_fired"]
+	else
+		results["trigger_fired"] = reservation.vars["retirement_failure_fired"]
+	results["replacement_created"] = reservation.factory_call_count == 2 \
+		&& retained_guard == reservation.factory_guard \
+		&& retained_guard != reservation.vars[disposal_case ? "disposed_guard" : "failed_retirement_guard"] \
+		&& !QDELETED(retained_guard)
+	results["registry_restored"] = reservation in SSmapping.turf_reservations
+	results["metadata_restored"] = ordered_lists_match(reservation.reserved_turfs, expected_reserved) \
+		&& ordered_lists_match(reservation.cordon_turfs, expected_cordon)
+	results["claim_retained"] = union_is_claimed_by(reservation, frozen_union)
+	results["claim_withheld"] = union_is_withheld(frozen_union)
+	results["was_quarantined"] = reservation.quarantined
+	results["no_packet_was_queued"] = release_queue_matches_snapshot(queue_snapshot)
+	if(retained_guard && !QDELETED(retained_guard))
+		qdel(retained_guard)
+	reservation.server_release_clear_guard = null
+	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
+
+	var/failure_kind = disposal_case ? "guard-disposal registry mutation" : "failed authority retirement"
+	TEST_ASSERT(results["trigger_fired"], "The [failure_kind] fixture must reach its intended post-publication failure boundary.")
+	TEST_ASSERT(isnum(results["release_result"]) && results["release_result"] == FALSE, "Release() must report exact FALSE after [failure_kind].")
+	TEST_ASSERT(results["replacement_created"], "Release() must replace lost server authority with a fresh exact-footprint recovery guard.")
+	TEST_ASSERT(results["registry_restored"] && results["metadata_restored"], "Post-publication recovery must restore the exact registry and reservation metadata claim.")
+	TEST_ASSERT(results["claim_retained"] && results["claim_withheld"] && results["was_quarantined"], "Post-publication authority loss must reclaim and quarantine the complete used claim.")
+	TEST_ASSERT(results["no_packet_was_queued"] && results["queue_restored"], "Post-publication authority loss must leave no reusable or queued coordinate behind.")
+
+/datum/unit_test/apartment_release_false_retirement_is_withheld
+	parent_type = /datum/unit_test/apartment_release_authority_loss_is_withheld
+	reservation_type = /datum/turf_reservation/condo/apartment_release_false_retirement_test
+
+/datum/unit_test/apartment_release_disposal_registry_mutation_is_withheld
+	parent_type = /datum/unit_test/apartment_release_authority_loss_is_withheld
+	reservation_type = /datum/turf_reservation/condo/apartment_release_disposal_registry_test
+	disposal_case = TRUE
+
+TEST_FOCUS(/datum/unit_test/apartment_secure_condo_rejects_caller_guard)
+TEST_FOCUS(/datum/unit_test/apartment_secure_district_rejects_caller_guard)
+TEST_FOCUS(/datum/unit_test/apartment_release_signal_living_residue_is_withheld)
+TEST_FOCUS(/datum/unit_test/apartment_release_signal_nonliving_residue_is_withheld)
+TEST_FOCUS(/datum/unit_test/apartment_allocation_revalidates_earlier_coordinates)
+TEST_FOCUS(/datum/unit_test/apartment_allocation_disposal_callback_cancels_success)
+TEST_FOCUS(/datum/unit_test/apartment_release_registry_removal_is_withheld)
+TEST_FOCUS(/datum/unit_test/apartment_allocation_metadata_mutation_is_withheld)
+TEST_FOCUS(/datum/unit_test/apartment_ignored_nested_identity_substitution_is_rejected)
+TEST_FOCUS(/datum/unit_test/apartment_release_false_retirement_is_withheld)
+TEST_FOCUS(/datum/unit_test/apartment_release_disposal_registry_mutation_is_withheld)

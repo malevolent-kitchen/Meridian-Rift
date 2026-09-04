@@ -148,15 +148,16 @@
 	datum/district_slot/expected_slot,
 	datum/apartment_mob_identity/identity,
 )
-	if(!district_controller || !slot || slot != expected_slot || !identity)
+	if(QDELETED(district_controller) || QDELETED(slot) || QDELETED(expected_slot) || slot != expected_slot || QDELETED(identity))
 		return FALSE
 	var/key = district_controller.owner_key(identity.owner_ckey, identity.owner_slot_index)
 	var/datum/district_claim_transition/transition = key ? district_controller.claim_transitions_by_owner[key] : null
-	return key && district_controller.slots_by_owner[key] == slot \
+	return key && !QDELETED(transition) \
+		&& district_controller.slots_by_owner[key] == slot \
 		&& slot.owner_ckey == identity.owner_ckey \
 		&& slot.owner_slot_index == identity.owner_slot_index \
 		&& slot.owner_display_name == identity.owner_display_name \
-		&& transition?.slot == slot \
+		&& transition.slot == slot \
 		&& district_controller.claim_transition_matches_publication(transition)
 
 /datum/computer_file/program/real_estate/proc/buy_fresh_apartment(template_key, mob/user)
@@ -201,19 +202,35 @@
 		return
 
 	var/datum/controller/subsystem/districts/district_controller = get_district_controller()
-	if(!district_controller)
+	if(QDELETED(district_controller))
 		to_chat(user, span_warning("That unit isn't available."))
 		return
 	var/datum/district_definition/definition = district_controller.district_definitions[district_id]
+	var/datum/district/district = district_controller.districts[district_id]
 	var/datum/district_slot/target_slot = district_controller.get_slot_by_unit_number(district_id, building_number, unit_number)
-	var/datum/map_template/condo/interior_template = definition?.interior_templates_by_room_type?[target_slot?.room_type]
-	if(!target_slot || !interior_template || !interior_template.district_interior)
+	var/target_room_type = target_slot?.room_type
+	var/datum/district_block_instance/target_block = target_slot?.block_instance
+	var/target_block_instance_id = target_block?.block_instance_id
+	var/target_slot_index = target_slot?.slot_index
+	var/template_key = definition?.interior_template_keys_by_room_type?[target_room_type]
+	var/datum/map_template/condo/interior_template = definition?.interior_templates_by_room_type?[target_room_type]
+	var/base_price = interior_template?.base_price
+	var/template_purchasable = interior_template?.purchasable
+	var/template_district_interior = interior_template?.district_interior
+	if(QDELETED(definition) || QDELETED(district) || QDELETED(target_slot) || QDELETED(target_block) \
+		|| QDELETED(interior_template) || !target_room_type || !template_key || !template_purchasable || !template_district_interior \
+		|| !isnum(base_price) || base_price < 0 \
+		|| definition.district_id != district_id || district.district_id != district_id \
+		|| target_block.district_id != district_id || target_block.building_number != building_number \
+		|| target_slot.unit_number != unit_number || target_block.slots["[target_slot_index]"] != target_slot \
+		|| district_controller.block_instances[target_block_instance_id] != target_block \
+		|| SScondos.condo_templates[template_key] != interior_template)
 		to_chat(user, span_warning("That unit isn't available."))
 		return
 	if(!payment_authority?.is_current(src) || !identity.is_current(user))
 		to_chat(user, span_warning("No account found. Insert an ID card."))
 		return
-	if(!payment_account.has_money(interior_template.base_price))
+	if(!payment_account.has_money(base_price))
 		to_chat(user, span_warning("You can't afford that."))
 		return
 
@@ -230,24 +247,42 @@
 		return
 	if(!identity.is_current(user) \
 		|| !payment_authority.is_current(src) \
+		|| get_district_controller() != district_controller \
+		|| QDELETED(definition) || QDELETED(district) || QDELETED(target_block) || QDELETED(interior_template) \
+		|| district_controller.district_definitions[district_id] != definition \
+		|| district_controller.districts[district_id] != district \
+		|| district_controller.get_slot_by_unit_number(district_id, building_number, unit_number) != target_slot \
+		|| target_slot.room_type != target_room_type || target_slot.block_instance != target_block \
+		|| target_slot.slot_index != target_slot_index || target_slot.unit_number != unit_number \
+		|| target_block.block_instance_id != target_block_instance_id || target_block.district_id != district_id \
+		|| target_block.building_number != building_number || target_block.slots["[target_slot_index]"] != target_slot \
+		|| district_controller.block_instances[target_block_instance_id] != target_block \
+		|| definition.interior_template_keys_by_room_type?[target_room_type] != template_key \
+		|| definition.interior_templates_by_room_type?[target_room_type] != interior_template \
+		|| SScondos.condo_templates[template_key] != interior_template \
+		|| interior_template.base_price != base_price \
+		|| interior_template.purchasable != template_purchasable \
+		|| interior_template.district_interior != template_district_interior \
 		|| !claimed_slot_authority_is_current(district_controller, slot, target_slot, identity))
-		if(district_controller.rollback_claim_transition(slot, identity.owner_ckey, identity.owner_slot_index))
+		if(district_controller.rollback_claim_transition(target_slot, identity.owner_ckey, identity.owner_slot_index))
 			to_chat(user, span_warning("Your apartment purchase authorization changed. You were not charged, and the unit was released."))
 		else
 			to_chat(user, span_warning("Your apartment purchase authorization changed. You were not charged, and the unit was quarantined for administrator recovery."))
 		return
 
-	if(!finalize_apartment_purchase(identity.owner_ckey, identity.owner_slot_index, identity.owner_display_name, payment_account, interior_template.name, interior_template.base_price, list(
+	// Template names are mutable display text. The registry key and quote captured and revalidated above are the
+	// entitlement authority, while the identity's bounded display name deliberately remains historical metadata.
+	if(!finalize_apartment_purchase(identity.owner_ckey, identity.owner_slot_index, identity.owner_display_name, payment_account, template_key, base_price, list(
 		"district_id" = district_id,
-		"block_instance_id" = slot.block_instance.block_instance_id,
-		"slot_index" = slot.slot_index,
+		"block_instance_id" = target_block_instance_id,
+		"slot_index" = target_slot_index,
 	)))
-		if(district_controller.rollback_claim_transition(slot, identity.owner_ckey, identity.owner_slot_index))
+		if(district_controller.rollback_claim_transition(target_slot, identity.owner_ckey, identity.owner_slot_index))
 			to_chat(user, span_warning("The apartment records could not be committed. You were not charged, and the unit was released."))
 		else
 			to_chat(user, span_warning("The apartment records could not be committed. You were not charged, and the unit was quarantined for administrator recovery."))
 		return
-	if(!district_controller.complete_claim_transition(slot, identity.owner_ckey, identity.owner_slot_index))
+	if(!district_controller.complete_claim_transition(target_slot, identity.owner_ckey, identity.owner_slot_index))
 		to_chat(user, span_warning("Your apartment record was committed, but the unit failed its final ownership check and was quarantined. Contact an administrator."))
 		return
 	to_chat(user, span_notice("You've purchased [definition.display_name], [definition.building_display_name(building_number)], Unit [unit_number]!"))
@@ -258,7 +293,7 @@
 /datum/computer_file/program/real_estate/proc/finalize_apartment_purchase(owner_ckey, owner_slot_index, owner_display_name, datum/bank_account/payment_account, template_key, base_price, list/extra_record_fields)
 	if(!payment_account || QDELETED(payment_account) || !payment_account.adjust_money(-base_price, "Real Estate: purchased [template_key]"))
 		return FALSE
-	if(SSapartments.create_apartment_entitlement(owner_ckey, owner_slot_index, owner_display_name, template_key, extra_record_fields))
+	if(SSapartments.create_apartment_entitlement(owner_ckey, owner_slot_index, owner_display_name, template_key, extra_record_fields, base_price))
 		return TRUE
 	if(!QDELETED(payment_account))
 		payment_account.adjust_money(base_price, "Real Estate: apartment record commit failed")
@@ -267,12 +302,15 @@
 /// Sells the apartment back to Nanotrasen for a fraction of what the owner paid - no player-to-player resale.
 /// Checkpoints and unloads before deleting the entitlement. Payment is last, after every destructive step succeeds.
 /datum/computer_file/program/real_estate/proc/sell_apartment(mob/user)
-	if(!user?.mind)
+	var/datum/apartment_mob_identity/identity = capture_apartment_mob_identity(user)
+	if(!identity)
 		return
-	var/owner_ckey = ckey(user.ckey)
-	var/owner_slot_index = user.mind.original_character_slot_index
+	var/datum/controller/subsystem/apartments/apartment_controller = SSapartments
+	var/datum/controller/subsystem/districts/district_controller = SSdistricts
+	if(QDELETED(apartment_controller) || QDELETED(district_controller))
+		return
 	var/datum/bank_account/payment_account = current_user
-	var/list/record = get_operator_apartment_record(user)
+	var/list/record = get_operator_apartment_record(user, identity)
 	if(!record)
 		to_chat(user, span_warning("You don't own an apartment."))
 		return
@@ -280,18 +318,46 @@
 		to_chat(user, span_warning("No account found. Insert an ID card."))
 		return
 
-	if(!SSapartments.save_loaded_apartment_for_sale(owner_ckey, owner_slot_index))
+	if(!apartment_controller.save_loaded_apartment_for_sale(identity.owner_ckey, identity.owner_slot_index))
 		to_chat(user, span_warning("Your apartment could not be verified and saved, so the sale was cancelled."))
 		return
-	if(QDELETED(payment_account))
-		to_chat(user, span_warning("The selected payment account disappeared, so the saved apartment sale was cancelled."))
+	if(SSapartments != apartment_controller || SSdistricts != district_controller \
+		|| QDELETED(apartment_controller) || QDELETED(district_controller) \
+		|| !identity.is_current(user) || QDELETED(payment_account))
+		to_chat(user, span_warning("Your sale authorization changed, so the saved apartment sale was cancelled."))
 		return
-	if(!SSapartments.delete_apartment_record(owner_ckey, owner_slot_index))
+	// The checkpoint above can yield and advance authority. Authenticate one fresh record before acquiring the
+	// non-yielding ownership token; its immutable purchase price and district tuple are the sale authority below.
+	record = get_operator_apartment_record(user, identity)
+	if(!record || !identity.is_current(user))
+		to_chat(user, span_warning("Your apartment authority changed, so the saved apartment sale was cancelled."))
+		return
+	var/has_district_identity = !isnull(record["district_id"]) \
+		|| !isnull(record["block_instance_id"]) \
+		|| !isnull(record["district_slot_index"])
+	var/datum/district_sale_transition/sale_transition
+	if(has_district_identity)
+		sale_transition = district_controller.begin_sale_transition(
+			identity.owner_ckey,
+			identity.owner_slot_index,
+			record["district_id"],
+			record["block_instance_id"],
+			record["district_slot_index"],
+		)
+		if(!sale_transition)
+			to_chat(user, span_warning("Your district unit could not enter a safe sale transaction, so the sale was cancelled."))
+			return
+	if(!apartment_controller.delete_apartment_record(identity.owner_ckey, identity.owner_slot_index, sale_transition))
+		if(sale_transition && !district_controller.abort_sale_transition(sale_transition))
+			to_chat(user, span_warning("The apartment records could not be removed and the district recovery lock could not be released. Contact an administrator."))
+			return
 		to_chat(user, span_warning("The apartment records could not be removed safely, so the sale was cancelled. Contact an administrator."))
 		return
+	if(sale_transition && !district_controller.commit_sale_transition(sale_transition))
+		to_chat(user, span_warning("Your apartment entitlement was removed, but the district unit could not be released and was quarantined. Contact an administrator."))
+		return
 
-	SSdistricts.release_slot(owner_ckey, owner_slot_index) // no-op for a legacy owner
-	SSapartments.clear_lost_and_found(owner_ckey, owner_slot_index)
+	apartment_controller.clear_lost_and_found(identity.owner_ckey, identity.owner_slot_index)
 	var/payout = round(record["purchase_price_paid"] * APARTMENT_SELL_BACK_FRACTION)
 	payment_account.adjust_money(payout, "Real Estate: sold back [record["template_key"]]")
 
@@ -300,10 +366,11 @@
 /// Mid-round "return to my apartment" action - the primary re-entry point, since the only physical condo
 /// teleporter lives in the Centcom ghost-role lobby and is unreachable by living crew.
 /datum/computer_file/program/real_estate/proc/go_home(mob/user)
-	if(!get_operator_apartment_record(user))
+	var/datum/apartment_mob_identity/identity = capture_apartment_mob_identity(user)
+	if(!identity || !get_operator_apartment_record(user, identity))
 		to_chat(user, span_warning("You don't own an apartment."))
 		return
-	if(!SSapartments.enter_owned_apartment(user.ckey, user.mind.original_character_slot_index, user))
+	if(!SSapartments.enter_owned_apartment(identity.owner_ckey, identity.owner_slot_index, user, identity))
 		to_chat(user, span_warning("Your apartment couldn't be prepared right now. Try again in a moment."))
 
 /// A way to leave a district and get back to the station without walking to a specific door's own exit prompt -

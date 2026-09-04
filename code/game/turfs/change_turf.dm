@@ -13,11 +13,31 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 /// Owns one exact deletion attempt. Returning anything except TRUE aborts before the turf itself is replaced.
 /datum/turf_empty_guard/proc/delete_target(turf/target_turf, atom/movable/target)
 	qdel(target, force = TRUE)
-	return QDELETED(target)
+	return QDELETED(target) ? TRUE : FALSE
 
 /// Runs after every target was accepted and deleted, but before ChangeTurf().
 /datum/turf_empty_guard/proc/finish_turf(turf/target_turf, list/deletion_targets)
 	return TRUE
+
+/// Restores any engine-owned carryover state after ChangeTurf() has completed, but before its deferred callbacks
+/// can observe or mutate the replacement. Returning anything except exact TRUE aborts the guarded clear.
+/datum/turf_empty_guard/proc/canonicalize_replacement_before_callbacks(turf/replacement)
+	return TRUE
+
+/// Verifies one complete, immutable footprint before a caller publishes ownership or starts clearing it. Ordinary
+/// guards have no cross-coordinate state; apartment guards override this with their sealed living-arrival barrier.
+/datum/turf_empty_guard/proc/footprint_is_ready(list/turf/expected_footprint)
+	return TRUE
+
+/// Opt-in provenance boundary for guarded apartment/district allocation and release. The generic guard deliberately
+/// cannot authorize those transactions even though it remains source-compatible for ordinary guarded turf work.
+/datum/turf_empty_guard/proc/is_secure_transaction_authority(list/turf/expected_footprint)
+	return FALSE
+
+/// Ends a successful guarded transaction without invoking qdel callbacks. Security-sensitive callers dispose the
+/// now-inactive guard only after their final owner/claim compare. Generic guards are not safe retirement authority.
+/datum/turf_empty_guard/proc/retire_after_success(list/turf/expected_footprint)
+	return FALSE
 
 /// Adds one guarded empty() target after every recursively contained target. A loc cycle is invalid rather than
 /// permitting a partial or ambiguously ordered clear.
@@ -65,9 +85,27 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 			return FALSE
 
 	if(turf_type)
-		var/turf/new_turf = ChangeTurf(turf_type, baseturf_type, flags)
+		// Guarded reservation work must not let COMSIG_TURF_CHANGE's nominally post-change work outlive the
+		// transaction which validates this coordinate. The ordinary path supplies no list and retains ChangeTurf's
+		// historical InvokeAsync behavior.
+		var/list/deferred_post_change_callbacks = clear_guard ? list() : null
+		var/turf/new_turf = ChangeTurf(turf_type, baseturf_type, flags, deferred_post_change_callbacks)
 		if(clear_guard && !new_turf)
 			return FALSE
+		if(clear_guard)
+			if(clear_guard.canonicalize_replacement_before_callbacks(new_turf) != TRUE)
+				return FALSE
+			var/guarded_blocks_air = new_turf.blocks_air
+			// Do not return to the reservation's exact postcondition checks until every callback has settled.
+			for(var/datum/callback/callback as anything in deferred_post_change_callbacks)
+				callback.Invoke(new_turf)
+			if(new_turf.blocks_air != guarded_blocks_air)
+				// Reject the callback mutation, but first restore the pre-callback isolation contract so the failed,
+				// still-withheld coordinate cannot join atmos while its owner moves it into recovery.
+				new_turf.blocks_air = guarded_blocks_air
+				SSair.remove_from_active(new_turf)
+				CALCULATE_ADJACENT_TURFS(new_turf, KILL_EXCITED)
+				return FALSE
 		SSair.remove_from_active(new_turf)
 		CALCULATE_ADJACENT_TURFS(new_turf, KILL_EXCITED)
 		if(clear_guard)
@@ -110,7 +148,9 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 
 // Creates a new turf
 // new_baseturfs can be either a single type or list of types, formated the same as baseturfs. see turf.dm
-/turf/proc/ChangeTurf(path, list/new_baseturfs, flags)
+// deferred_post_change_callbacks is an opt-in completion fence for a guarded caller. When present, callbacks are
+// returned in-order for that caller to invoke only after the complete dynamic ChangeTurf override chain returns.
+/turf/proc/ChangeTurf(path, list/new_baseturfs, flags, list/deferred_post_change_callbacks)
 	switch(path)
 		if(null)
 			return
@@ -186,8 +226,11 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	if(old_signal_procs)
 		LAZYOR(new_turf._signal_procs, old_signal_procs)
 
-	for(var/datum/callback/callback as anything in post_change_callbacks)
-		callback.InvokeAsync(new_turf)
+	if(islist(deferred_post_change_callbacks))
+		deferred_post_change_callbacks += post_change_callbacks
+	else
+		for(var/datum/callback/callback as anything in post_change_callbacks)
+			callback.InvokeAsync(new_turf)
 
 	if(new_baseturfs)
 		new_turf.baseturfs = baseturfs_string_list(new_baseturfs, new_turf)
@@ -307,14 +350,14 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 
 	return new_turf
 
-/turf/open/ChangeTurf(path, list/new_baseturfs, flags) //Resist the temptation to make this default to keeping air.
+/turf/open/ChangeTurf(path, list/new_baseturfs, flags, list/deferred_post_change_callbacks) //Resist the temptation to make this default to keeping air.
 	if ((flags & CHANGETURF_INHERIT_AIR) && ispath(path, /turf/open))
 		var/datum/gas_mixture/stashed_air = new()
 		stashed_air.copy_from(air)
 		var/stashed_state = excited
 		var/datum/pollution/stashed_pollution = pollution //NOVA EDIT ADDITION
 		var/datum/excited_group/stashed_group = excited_group
-		. = ..() //If path == type this will return us, don't bank on making a new type
+		. = ..(path, new_baseturfs, flags, deferred_post_change_callbacks) //If path == type this will return us, don't bank on making a new type
 		if (!.) // changeturf failed or didn't do anything
 			return
 		var/turf/open/new_turf = .
@@ -342,7 +385,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 			SSair.remove_from_active(src) //Clean up wall excitement, and refresh excited groups
 		if(ispath(path, /turf/closed) || ispath(path, /turf/cordon))
 			flags |= CHANGETURF_RECALC_ADJACENT
-		return ..()
+		return ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
 
 //If you modify this function, ensure it works correctly with lateloaded map templates.
 /turf/proc/AfterChange(flags, oldType) //called after a turf has been replaced in ChangeTurf()

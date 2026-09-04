@@ -214,6 +214,10 @@
 	var/obj/effect/abstract/apartment_content_escrow_holder/holder
 	/// Exact destination-side gate held from pre-evacuation until clean resolution or unresolved quarantine.
 	var/datum/apartment_living_arrival_barrier/living_arrival_barrier
+	/// Duplicate immutable identity edge: replacing the public barrier field during a callback must fail closed.
+	var/datum/weakref/expected_living_arrival_barrier_ref
+	/// Monotonic mode transition used only by a committed district-vacant-shell replacement.
+	var/living_arrival_barrier_is_load_window = FALSE
 
 /datum/apartment_content_escrow/New(initial_phase = APARTMENT_ESCROW_PHASE_BOUND)
 	lease_id = GUID()
@@ -231,6 +235,8 @@
 		qdel(holder)
 		holder = null
 	QDEL_NULL(living_arrival_barrier)
+	expected_living_arrival_barrier_ref = null
+	living_arrival_barrier_is_load_window = FALSE
 	QDEL_NULL(retained_snapshot)
 	subsystem = null
 	transaction_ref = null
@@ -450,6 +456,8 @@
 	root_cells = list()
 	root_cells_by_ref = list()
 	seized_roots_by_ref = list()
+	expected_living_arrival_barrier_ref = null
+	living_arrival_barrier_is_load_window = FALSE
 	terminal_cleanup_ephemeral_atoms = list()
 	terminal_cleanup_ephemeral_graph_captured = FALSE
 	terminal_cleanup_registered_atoms = list()
@@ -549,7 +557,8 @@
 	return expected_phase in barrier_phases
 
 /datum/apartment_content_escrow/proc/acquire_living_arrival_barrier()
-	if(living_arrival_barrier || phase != APARTMENT_ESCROW_PHASE_PREFLIGHTED)
+	if(living_arrival_barrier || expected_living_arrival_barrier_ref \
+		|| living_arrival_barrier_is_load_window || phase != APARTMENT_ESCROW_PHASE_PREFLIGHTED)
 		return FALSE
 	var/datum/apartment_unload_transaction/transaction = transaction_ref?.resolve()
 	if(!transaction_capability_matches(TRUE) || !physical_plan_capability_matches(transaction))
@@ -561,18 +570,87 @@
 		qdel(candidate)
 		return FALSE
 	living_arrival_barrier = candidate
-	return TRUE
+	expected_living_arrival_barrier_ref = WEAKREF(candidate)
+	return expected_living_arrival_barrier_ref.resolve() == living_arrival_barrier
 
 /datum/apartment_content_escrow/proc/living_arrival_barrier_matches(expected_phase, require_sealed = FALSE)
+	if(living_arrival_barrier)
+		if(expected_living_arrival_barrier_ref?.resolve() != living_arrival_barrier)
+			return FALSE
+	else if(expected_living_arrival_barrier_ref)
+		return FALSE
 	if(!phase_requires_living_arrival_barrier(expected_phase))
 		return isnull(living_arrival_barrier) \
 			|| (expected_phase == APARTMENT_ESCROW_PHASE_PREFLIGHTED \
+				&& !living_arrival_barrier_is_load_window \
+				&& !istype(living_arrival_barrier, /datum/apartment_living_arrival_barrier/living_only) \
 				&& living_arrival_barrier.is_intact(expected_physical_plan_footprint) == TRUE)
+	if(living_arrival_barrier_is_load_window)
+		var/datum/apartment_living_arrival_barrier/living_only/load_window = living_arrival_barrier
+		return expected_physical_plan_mode == "district_vacant_shell" \
+			&& expected_phase in list(APARTMENT_ESCROW_PHASE_PHYSICAL, APARTMENT_ESCROW_PHASE_METADATA, APARTMENT_ESCROW_PHASE_CLEANUP) \
+			&& load_window?.load_window_is_safe(expected_physical_plan_footprint) == TRUE
+	if(istype(living_arrival_barrier, /datum/apartment_living_arrival_barrier/living_only))
+		return FALSE
 	return living_arrival_barrier?.is_intact(expected_physical_plan_footprint, require_sealed) == TRUE
 
 /datum/apartment_content_escrow/proc/seal_living_arrival_barrier()
-	return phase == APARTMENT_ESCROW_PHASE_EVACUATING \
+	return !living_arrival_barrier_is_load_window \
+		&& phase == APARTMENT_ESCROW_PHASE_EVACUATING \
 		&& living_arrival_barrier?.seal_after_evacuation(expected_physical_plan_footprint) == TRUE
+
+/// The generic map loader must be able to delete ordinary nonliving atoms, so the sealed exclusive clear guard
+/// cannot remain registered during a vacant-shell overlay. Construct and publish the immutable LIVING_ONLY
+/// successor first, then synchronously retire the old authority. There is never an unguarded arrival interval.
+/datum/apartment_content_escrow/proc/handoff_living_arrival_barrier_to_load_window()
+	SHOULD_NOT_SLEEP(TRUE)
+	var/datum/apartment_unload_transaction/transaction = transaction_ref?.resolve()
+	var/datum/apartment_physical_unload_plan/plan = physical_plan_ref?.resolve()
+	var/datum/container = container_ref?.resolve()
+	var/datum/apartment_living_arrival_barrier/exclusive = living_arrival_barrier
+	if(living_arrival_barrier_is_load_window || phase != APARTMENT_ESCROW_PHASE_PHYSICAL \
+		|| !physical_commit_started || expected_physical_plan_mode != "district_vacant_shell" \
+		|| plan?.mode != expected_physical_plan_mode || !container || QDELETED(container) \
+		|| expected_living_arrival_barrier_ref?.resolve() != exclusive \
+		|| !exclusive || istype(exclusive, /datum/apartment_living_arrival_barrier/living_only) \
+		|| exclusive.is_secure_transaction_authority(expected_physical_plan_footprint) != TRUE \
+		|| !transaction_capability_matches(TRUE) || !physical_plan_capability_matches(transaction))
+		return FALSE
+
+	var/turf/preferred_destination = subsystem.resolve_apartment_exterior_turf(container)
+	var/datum/apartment_living_arrival_barrier/living_only/successor = new(
+		expected_physical_plan_footprint,
+		preferred_destination,
+	)
+	if(successor.load_window_is_safe(expected_physical_plan_footprint) != TRUE \
+		|| expected_living_arrival_barrier_ref?.resolve() != exclusive \
+		|| living_arrival_barrier != exclusive \
+		|| exclusive.is_secure_transaction_authority(expected_physical_plan_footprint) != TRUE \
+		|| !transaction_capability_matches(TRUE) || !physical_plan_capability_matches(transaction))
+		qdel(successor)
+		return FALSE
+
+	// Publish the already-active successor before the old signal registrations are removed. These assignments and
+	// retirement are all synchronous; a failure retains the successor and quarantines instead of reopening entry.
+	living_arrival_barrier = successor
+	expected_living_arrival_barrier_ref = WEAKREF(successor)
+	living_arrival_barrier_is_load_window = TRUE
+	if(exclusive.retire_after_success(expected_physical_plan_footprint) != TRUE)
+		subsystem.retain_unresolved_living_arrival_barrier(exclusive, expected_physical_plan_footprint, "vacant shell load-window handoff")
+		subsystem.retain_unresolved_living_arrival_barrier(successor, expected_physical_plan_footprint, "vacant shell load-window handoff successor")
+		subsystem.quarantine_apartment_container(container, APARTMENT_UNLOAD_FAILURE_PROTECTION)
+		return FALSE
+	qdel(exclusive)
+	if(!QDELETED(exclusive) || successor.load_window_is_safe(expected_physical_plan_footprint) != TRUE \
+		|| expected_living_arrival_barrier_ref?.resolve() != successor \
+		|| living_arrival_barrier != successor || !living_arrival_barrier_is_load_window \
+		|| !transaction_capability_matches(TRUE) || !physical_plan_capability_matches(transaction))
+		if(!QDELETED(exclusive))
+			subsystem.retain_unresolved_living_arrival_barrier(exclusive, expected_physical_plan_footprint, "vacant shell load-window retirement")
+		subsystem.retain_unresolved_living_arrival_barrier(successor, expected_physical_plan_footprint, "vacant shell load-window retirement successor")
+		subsystem.quarantine_apartment_container(container, APARTMENT_UNLOAD_FAILURE_PROTECTION)
+		return FALSE
+	return TRUE
 
 /datum/apartment_content_escrow/proc/physical_plan_capability_matches(datum/apartment_unload_transaction/transaction)
 	var/datum/apartment_physical_unload_plan/plan = physical_plan_ref?.resolve()
@@ -1466,6 +1544,7 @@
 		&& !captured_cleanup_graph_contains_living() \
 		&& subsystem.terminal_cleanup_ephemeral_graph_registered(src) \
 		&& rollback_record_is_intact() \
+		&& living_arrival_barrier_matches(APARTMENT_ESCROW_PHASE_CLEANUP, TRUE) \
 		&& transaction_capability_matches(FALSE)
 
 /// Stage 3 is callback-free publication after every escrow cleanup and enclosing district teardown has succeeded.
@@ -1474,11 +1553,24 @@
 	if(!can_finalize_success_resolution())
 		return FALSE
 	var/datum/apartment_unload_transaction/transaction = transaction_ref?.resolve()
+	var/datum/apartment_living_arrival_barrier/completed_barrier = living_arrival_barrier
+	var/barrier_retired = FALSE
+	if(living_arrival_barrier_is_load_window)
+		var/datum/apartment_living_arrival_barrier/living_only/load_window = completed_barrier
+		barrier_retired = load_window?.retire_load_window_after_success(expected_physical_plan_footprint) == TRUE
+	else
+		barrier_retired = completed_barrier?.retire_after_success(expected_physical_plan_footprint) == TRUE
+	if(!barrier_retired)
+		return FALSE
+	qdel(completed_barrier)
+	if(!QDELETED(completed_barrier))
+		return FALSE
+	living_arrival_barrier = null
+	expected_living_arrival_barrier_ref = null
 	if(!subsystem.unregister_terminal_cleanup_escrow(src))
 		return FALSE
 	if(!subsystem.unregister_active_apartment_content_escrow(transaction, src))
 		return FALSE
-	QDEL_NULL(living_arrival_barrier)
 	phase = APARTMENT_ESCROW_PHASE_RESOLVED
 	configured = FALSE
 	resolved = TRUE
@@ -2457,7 +2549,11 @@
 		|| !escrow.verify_integrity(APARTMENT_ESCROW_PHASE_PHYSICAL, TRUE, TRUE))
 		return FALSE
 	var/datum/apartment_physical_unload_plan/plan = escrow.physical_plan_ref?.resolve()
-	var/applied = subsystem.apply_apartment_physical_unload(plan)
+	if(plan?.mode == "district_vacant_shell")
+		if(!escrow.handoff_living_arrival_barrier_to_load_window() \
+			|| !escrow.verify_integrity(APARTMENT_ESCROW_PHASE_PHYSICAL, TRUE, TRUE))
+			return FALSE
+	var/applied = subsystem.apply_apartment_physical_unload(plan, escrow.living_arrival_barrier)
 	return applied && escrow.verify_integrity(APARTMENT_ESCROW_PHASE_PHYSICAL, TRUE, FALSE)
 
 /datum/apartment_unload_transaction/proc/detach_runtime_tracking()

@@ -28,8 +28,8 @@
 	/// An unexpected failure after physical commit begins keeps every load/door route closed pending recovery.
 	var/quarantined = FALSE
 	var/quarantine_reason
-	/// Exact server-owned ownership transaction currently topping up or publishing one claim in this district.
-	/// Held through entitlement success/failure so no public ownership path can interleave with yielded top-up.
+	/// Exact server-owned ownership transaction currently operating in this district. Purchase claims hold it through
+	/// entitlement success/failure; sales reuse the same mutex so load/unload/release cannot observe a half-sale.
 	var/datum/district_claim_transition/claim_in_progress
 	/// world.time this district was first observed empty since it was last occupied - null while occupied or
 	/// already unloaded. Informational; pending_unload_timer_id drives the actual unload.
@@ -190,6 +190,41 @@
 	mailbox = null
 	return ..()
 
+/// Prepared sale capability for one exact, already-owned district slot. It deliberately subclasses the purchase
+/// transition so the existing district-wide and per-owner mutexes gate every ownership/load/unload path. Its distinct
+/// phase prevents purchase completion or rollback from ever consuming it.
+/datum/district_sale_transition
+	parent_type = /datum/district_claim_transition
+	phase = "sale_prepared"
+	var/expected_district_id
+	var/expected_block_instance_id
+	var/expected_slot_index
+	var/expected_owner_locked
+
+/datum/district_sale_transition/New(
+	datum/controller/subsystem/districts/owner_subsystem,
+	datum/district/district,
+	datum/district_slot/slot,
+	owner_key,
+	owner_ckey,
+	owner_slot_index,
+	owner_display_name,
+)
+	. = ..(owner_subsystem, district, slot, owner_key, owner_ckey, owner_slot_index, owner_display_name)
+	expected_district_id = district?.district_id
+	expected_block_instance_id = slot?.block_instance?.block_instance_id
+	expected_slot_index = slot?.slot_index
+	expected_owner_locked = slot?.owner_locked
+	published_vacant_count = district?.vacant_count
+
+/datum/district_sale_transition/Destroy()
+	// Normal abort/commit clears both publications before qdel(). Losing a still-published capability is therefore an
+	// exceptional fail-closed event: preserve the district/slot as quarantined recovery evidence before parent cleanup.
+	if(owner_subsystem && !QDELETED(owner_subsystem) && district && !QDELETED(district) \
+		&& (district.claim_in_progress == src || owner_subsystem.claim_transitions_by_owner[owner_key] == src))
+		owner_subsystem.quarantine_district_sale_transition(src, APARTMENT_UNLOAD_FAILURE_AUTHORITY)
+	return ..()
+
 /// Mirrors /datum/turf_reservation/condo for district block instances, reserved on a district's own dedicated
 /// z-level. turf_type is the district sky look, so a released turf reverts to open sky, not vacuum.
 /datum/turf_reservation/district_block
@@ -199,6 +234,67 @@
 	/// the part that stays sky and is actually looked at - for _reserve_area() to convert.
 	fill_inset = DISTRICT_BLOCK_MARGIN
 	var/datum/map_template/district_block/block_template
+	/// Fail-closed lifecycle state after an unexpected partial physical replacement.
+	var/quarantined = FALSE
+	var/quarantine_reason
+	/// Server-created release authority retained only when an atomic physical clear fails.
+	var/datum/turf_empty_guard/server_release_clear_guard
+
+/datum/turf_reservation/district_block/New()
+	. = ..()
+	RegisterSignal(src, COMSIG_PREQDELETED, PROC_REF(block_unsafe_direct_qdel))
+
+/// Forced qdel does not honor QDEL_HINT_LETMELIVE. Refuse it before Destroy() while this datum still owns either
+/// a physical claim or retained failure evidence; release_and_qdel_turf_reservation() reaches this only when empty.
+/datum/turf_reservation/district_block/proc/block_unsafe_direct_qdel(datum/source, force)
+	SIGNAL_HANDLER
+	if(!quarantined && !server_release_clear_guard && !release_in_progress && !secure_allocation_in_progress \
+		&& !length(reserved_turfs) && !length(cordon_turfs))
+		return
+	if(release_in_progress)
+		release_cancelled = TRUE
+	secure_allocation_cancelled = TRUE
+	quarantined = TRUE
+	quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_PHYSICAL
+	return TRUE
+
+/datum/turf_reservation/district_block/requires_server_release_clear_guard()
+	return TRUE
+
+/datum/turf_reservation/district_block/create_release_clear_guard(list/turf/frozen_union)
+	if(quarantined || server_release_clear_guard)
+		return null
+	var/datum/apartment_living_arrival_barrier/barrier = create_apartment_reservation_release_guard(frozen_union)
+	if(!barrier?.is_intact(frozen_union, TRUE, TRUE))
+		server_release_clear_guard = barrier
+		return null
+	return barrier
+
+/datum/turf_reservation/district_block/on_release_clear_failure(datum/turf_empty_guard/clear_guard, server_owned_guard)
+	quarantined = TRUE
+	quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_PHYSICAL
+	if(server_owned_guard && clear_guard)
+		server_release_clear_guard = clear_guard
+
+/datum/turf_reservation/district_block/create_allocation_clear_guard(list/layer_plans, list/turf/frozen_union)
+	return create_apartment_reservation_release_guard(frozen_union)
+
+/datum/turf_reservation/district_block/on_allocation_clear_failure(datum/turf_empty_guard/clear_guard)
+	quarantined = TRUE
+	quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_PHYSICAL
+	server_release_clear_guard = clear_guard
+
+/datum/turf_reservation/district_block/Destroy(force)
+	// Physical release is an explicit pre-qdel transaction. Destroy itself is non-yielding so reentrant qdel from
+	// turf callbacks cannot observe GC_CURRENTLY_BEING_QDELETED and recurse through Release().
+	// An empty-but-quarantined claim can still own the only barrier/evidence for a post-publication failure.
+	if(quarantined || server_release_clear_guard || release_in_progress || secure_allocation_in_progress \
+		|| length(reserved_turfs) || length(cordon_turfs))
+		quarantined = TRUE
+		quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_PHYSICAL
+		return QDEL_HINT_LETMELIVE
+	QDEL_NULL(server_release_clear_guard)
+	return ..()
 
 /// GET_TURF_ABOVE/GET_TURF_BELOW route through the reservation for any RESERVATION_TURF, and the base
 /// implementation answers from the reservation's own virtual z-stack - which is empty here, since only the ground

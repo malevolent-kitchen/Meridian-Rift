@@ -24,6 +24,7 @@ SOURCE_SUFFIXES = frozenset((".dm", ".dme"))
 MACRO_EXPANSION_WORK_BUDGET = 10_000_000
 MACRO_EXPANSION_OUTPUT_BUDGET = 256_000_000
 MACRO_EXPANSION_MAX_OUTPUT_LENGTH = 262_144
+MACRO_LITERAL_CONTEXT_MAX_LENGTH = MACRO_EXPANSION_MAX_OUTPUT_LENGTH
 
 RAW_DEL_ALLOWANCES = {
 	("code/__DEFINES/_protect.dm", "#define GENERAL_PROTECT_DATUM", "src"): 1,
@@ -104,6 +105,10 @@ DEL_TOKEN_PASTE_PATTERN = re.compile(
 )
 PROTECTION_MACROS = ("GENERAL_PROTECT_DATUM", "TGS_PROTECT_DATUM")
 DANGEROUS_PROC_NAMES = ("Del", "HardDelete")
+DANGEROUS_PROC_TOKEN_PATTERNS = tuple(
+	re.compile(rf"(?<![A-Za-z0-9_]){proc_name}(?![A-Za-z0-9_])")
+	for proc_name in DANGEROUS_PROC_NAMES
+)
 PREPROCESSOR_CONDITIONAL_PATTERN = re.compile(
 	r"^[ \t]*#[ \t]*(?P<directive>ifdef|ifndef|if|endif)(?![A-Za-z0-9_])",
 	re.IGNORECASE | re.MULTILINE,
@@ -173,6 +178,17 @@ class MacroExpansionAnalysis:
 	remaining_output: int = MACRO_EXPANSION_OUTPUT_BUDGET
 	variant_memo: dict[tuple[str, frozenset[str]], tuple[str, ...]] = field(default_factory=dict)
 	finding_memo: dict[tuple[str, frozenset[str]], MacroExpansionFinding | None] = field(default_factory=dict)
+	_source_work_budget: int = field(init=False, repr=False)
+	_source_output_budget: int = field(init=False, repr=False)
+
+	def __post_init__(self) -> None:
+		self._source_work_budget = self.remaining_work
+		self._source_output_budget = self.remaining_output
+
+	def begin_source(self) -> None:
+		"""Renew per-source limits while retaining closure-wide expansion memos."""
+		self.remaining_work = self._source_work_budget
+		self.remaining_output = self._source_output_budget
 
 	def consume_work(self, amount: int = 1) -> None:
 		if amount > self.remaining_work:
@@ -211,6 +227,7 @@ class SourceUnit:
 	lexed_source: LexedSource
 	spliced_code: SplicedSource
 	preprocessor_source: SplicedSource
+	includes: tuple[IncludeDirective, ...]
 	directives: tuple[DefineDirective, ...]
 	macro_state_events: tuple[MacroStateEvent, ...]
 
@@ -1071,18 +1088,6 @@ def macro_expansion_finding(
 			consumed_until = macro_call_chain_end(masked_source, match.end())
 			invocations.append((match.start(), consumed_until, candidates))
 
-		known_macro_count = sum(
-			1
-			for match in re.finditer(r"[A-Za-z_][A-Za-z0-9_]*", masked_source)
-			if match.group(0) in definitions and match.group(0) not in current_blocked
-		)
-		if known_macro_count >= 2 and any(character in masked_source for character in "()/#."):
-			for expansion in macro_expansion_variants(pasted_source, definitions, analysis):
-				finding = expanded_source_finding(expansion)
-				if finding is not None:
-					analysis.finding_memo[root_key] = finding
-					return finding
-
 		classification_characters = list(pasted_source)
 		for invocation_start, invocation_end, _ in invocations:
 			for index in range(invocation_start, invocation_end):
@@ -1094,6 +1099,28 @@ def macro_expansion_finding(
 				for index in range(match.start(), match.end()):
 					classification_characters[index] = " "
 		classification_source = "".join(classification_characters)
+
+		known_macro_names = [
+			match.group(0)
+			for match in re.finditer(r"[A-Za-z_][A-Za-z0-9_]*", masked_source)
+			if match.group(0) in definitions and match.group(0) not in current_blocked
+		]
+		if invocations and (
+			bool(classification_source.strip())
+			or (
+				len(known_macro_names) >= 2
+				and (
+					len(set(known_macro_names)) >= 2
+					or any(character in masked_source for character in "()/#.")
+				)
+			)
+		):
+			for expansion in macro_expansion_variants(pasted_source, definitions, analysis):
+				finding = expanded_source_finding(expansion)
+				if finding is not None:
+					analysis.finding_memo[root_key] = finding
+					return finding
+
 		finding = expanded_source_finding(classification_source)
 		if finding is not None:
 			analysis.finding_memo[root_key] = finding
@@ -1268,6 +1295,7 @@ def load_source_unit(root: Path, path: Path) -> SourceUnit:
 		lexed_source=spliced_lexed_source,
 		spliced_code=spliced_code,
 		preprocessor_source=preprocessor_source,
+		includes=tuple(include_directives(spliced_code, preprocessor_source)),
 		directives=tuple(define_directives(preprocessor_source, spliced_code)),
 		macro_state_events=tuple(preprocessor_macro_state_events(spliced_code)),
 	)
@@ -1301,7 +1329,7 @@ def source_unit_closure(
 			unit = unit_cache[path] = load_source_unit(root, path)
 		units.append(unit)
 		resolved_includes: list[Path] = []
-		for include in include_directives(unit.spliced_code, unit.preprocessor_source):
+		for include in unit.includes:
 			include_path = include.path
 			normalized_include = include_path.replace("\\", "/")
 			if Path(normalized_include).suffix.lower() not in SOURCE_SUFFIXES:
@@ -1383,24 +1411,112 @@ def macros_unsafe_for_nested_suppression(
 	source_units: list[SourceUnit],
 	definitions: dict[str, tuple[DefineDirective, ...]],
 ) -> frozenset[str]:
-	"""Find overapproximated names that cannot safely hide nested evidence."""
-	unconditional_definitions: set[str] = set()
-	undefined_names: set[str] = set()
+	"""Find names not definitely active before every source-order use."""
+	definition_names = frozenset(definitions)
+	definitely_active: set[str] = set()
+	unsafe_names: set[str] = set()
 	for source_unit in source_units:
-		for event in source_unit.macro_state_events:
-			if event.action == "define" and not event.conditional_depth:
-				unconditional_definitions.add(event.name)
-			elif event.action == "undef":
-				undefined_names.add(event.name)
-	return frozenset(
-		name
-		for name in definitions
-		if name not in unconditional_definitions or name in undefined_names
-	)
+		earliest_include = min((include.start for include in source_unit.includes), default=None)
+		masked_source = mask_define_directives(source_unit.spliced_code.text)
+		uses = iter(
+			match
+			for match in re.finditer(r"[A-Za-z_][A-Za-z0-9_]*", masked_source)
+			if match.group(0) in definition_names
+		)
+		events = iter(source_unit.macro_state_events)
+		use = next(uses, None)
+		event = next(events, None)
+		while use is not None or event is not None:
+			if event is not None and (use is None or event.start <= use.start()):
+				if event.action == "define":
+					if (
+						earliest_include is not None
+						and earliest_include < source_unit.spliced_code.original_offset(event.start)
+					):
+						unsafe_names.add(event.name)
+					if event.conditional_depth:
+						unsafe_names.add(event.name)
+					else:
+						definitely_active.add(event.name)
+				else:
+					unsafe_names.add(event.name)
+					definitely_active.discard(event.name)
+				event = next(events, None)
+				continue
+			if use.group(0) not in definitely_active:
+				unsafe_names.add(use.group(0))
+			use = next(uses, None)
+	return frozenset(unsafe_names)
 
 
 def line_start_at(source: str, index: int) -> int:
 	return source.rfind("\n", 0, index) + 1
+
+
+def line_end_after(source: str, index: int) -> int:
+	line_end = source.find("\n", max(0, index))
+	return len(source) if line_end < 0 else line_end + 1
+
+
+def bounded_macro_context_span(source: str, start: int, end: int) -> tuple[int, int]:
+	"""Include nearby literal syntax without admitting an unbounded source region."""
+	context_start = line_start_at(source, start)
+	context_end = line_end_after(source, max(start, end - 1))
+	if context_end - context_start > MACRO_LITERAL_CONTEXT_MAX_LENGTH:
+		raise MacroExpansionOutputExceeded
+
+	while context_start > 0:
+		previous_end = context_start
+		previous_start = line_start_at(source, previous_end - 1)
+		previous_line = source[previous_start:previous_end].rstrip()
+		while not previous_line and previous_start > 0:
+			previous_end = previous_start
+			previous_start = line_start_at(source, previous_end - 1)
+			previous_line = source[previous_start:previous_end].rstrip()
+		if not previous_line:
+			break
+		current_line = source[context_start:line_end_after(source, context_start)].lstrip()
+		if not (
+			previous_line.endswith(("(", "[", "{", ",", "."))
+			or current_line.startswith((")", "]", "}", ",", "."))
+		):
+			break
+		if context_end - previous_start > MACRO_LITERAL_CONTEXT_MAX_LENGTH:
+			raise MacroExpansionOutputExceeded
+		context_start = previous_start
+
+	base_line_end = line_end_after(source, context_start)
+	base_indent = indentation_width(source[context_start:base_line_end])
+	used_indented_continuation = False
+	while context_end < len(source):
+		next_start = context_end
+		next_end = line_end_after(source, next_start)
+		next_line = source[next_start:next_end]
+		stripped_next = next_line.lstrip()
+		while not stripped_next and next_end < len(source):
+			next_start = next_end
+			next_end = line_end_after(source, next_start)
+			next_line = source[next_start:next_end]
+			stripped_next = next_line.lstrip()
+		if not stripped_next:
+			break
+		current_line = source[line_start_at(source, context_end - 1):context_end].rstrip()
+		indented_continuation = (
+			not used_indented_continuation
+			and indentation_width(next_line) > base_indent
+		)
+		if not (
+			indented_continuation
+			or current_line.endswith(("(", "[", "{", ",", "."))
+			or stripped_next.startswith((")", "]", "}", ",", "."))
+		):
+			break
+		if next_end - context_start > MACRO_LITERAL_CONTEXT_MAX_LENGTH:
+			raise MacroExpansionOutputExceeded
+		context_end = next_end
+		used_indented_continuation = used_indented_continuation or indented_continuation
+
+	return context_start, context_end
 
 
 def indentation_width(line: str) -> int:
@@ -1749,12 +1865,44 @@ def protection_call_diagnostic(
 	return None
 
 
+def masked_protection_directive_body(path: str, directive: DefineDirective) -> str:
+	"""Blank only direct protection calls and exact raw-del allowances in a protection body."""
+	body = directive.body
+	masked_body = lex_source(body).code
+	ranges: list[tuple[int, int]] = []
+	for match in PROTECTION_PATTERN.finditer(masked_body):
+		_, closing_paren = call_expression(masked_body, match.end() - 1)
+		if closing_paren < len(masked_body):
+			ranges.append((match.start(), closing_paren + 1))
+
+	anchor = f"#define {directive.name}"
+	for match in RAW_DEL_TOKEN_PATTERN.finditer(masked_body):
+		opening_paren = match.end()
+		while opening_paren < len(masked_body) and masked_body[opening_paren].isspace():
+			opening_paren += 1
+		if opening_paren >= len(masked_body) or masked_body[opening_paren] != "(":
+			continue
+		expression, closing_paren = call_expression(masked_body, opening_paren)
+		if expression is None or (path, anchor, expression) not in RAW_DEL_ALLOWANCES:
+			continue
+		ranges.append((match.start(), closing_paren + 1))
+
+	if not ranges:
+		return body
+	characters = list(body)
+	for start, end in ranges:
+		for index in range(start, end):
+			characters[index] = "\n" if body[index] == "\n" else " "
+	return "".join(characters)
+
+
 def audit_preprocessor_obfuscation(
 	source_unit: SourceUnit,
 	definitions: dict[str, tuple[DefineDirective, ...]],
 	analysis: MacroExpansionAnalysis,
 	non_suppressing_names: frozenset[str],
 ) -> list[str]:
+	analysis.begin_source()
 	path = source_unit.relative_path
 	source = source_unit.source
 	masked_source = source_unit.spliced_code.text
@@ -1824,33 +1972,110 @@ def audit_preprocessor_obfuscation(
 				direct_raw_alias = True
 				break
 
-		if upper_name not in PROTECTION_MACROS:
-			try:
-				dangerous_name = dangerous_macro_expansion(
-					directive.body,
-					definitions,
-					analysis,
-					blocked_identifiers=frozenset(directive.parameters or ()),
-				)
-			except (MacroExpansionBudgetExceeded, MacroExpansionOutputExceeded, RecursionError) as error:
-				return budget_error(directive_line, error)
-			if dangerous_name is not None and not (dangerous_name == "raw del" and direct_raw_alias):
-				add_error(
-					f"{path}:{directive_line}: macro {directive.name} aliases or wraps {dangerous_name}",
-				)
+		try:
+			expansion_source = directive.body
+			if upper_name in PROTECTION_MACROS:
+				analysis.consume_work(max(1, len(expansion_source) // 64))
+				expansion_source = masked_protection_directive_body(path, directive)
+			dangerous_name = dangerous_macro_expansion(
+				expansion_source,
+				definitions,
+				analysis,
+				blocked_identifiers=frozenset(
+					(directive.parameters or ()) + (directive.name,),
+				),
+			)
+		except (MacroExpansionBudgetExceeded, MacroExpansionOutputExceeded, RecursionError) as error:
+			return budget_error(directive_line, error)
+		if dangerous_name is not None and not (dangerous_name == "raw del" and direct_raw_alias):
+			add_error(
+				f"{path}:{directive_line}: macro {directive.name} aliases or wraps {dangerous_name}",
+			)
 
 	# Both streams are globally line-spliced and remain position-aligned. The
 	# code stream locates executable macro tokens; the preprocessor stream keeps
 	# literal arguments available for stringification and output-size accounting.
 	macro_code = mask_define_directives(source_unit.spliced_code.text)
 	macro_source = mask_define_directives(source_unit.preprocessor_source.text)
-	macro_invocations = outermost_macro_invocations(
-		macro_source,
-		macro_code,
-		definitions,
-		analysis,
-		non_suppressing_names,
-	)
+	try:
+		macro_invocations = outermost_macro_invocations(
+			macro_source,
+			macro_code,
+			definitions,
+			analysis,
+			non_suppressing_names,
+		)
+	except (MacroExpansionBudgetExceeded, MacroExpansionOutputExceeded, RecursionError) as error:
+		return budget_error(source_unit.original_line(0), error)
+	context_seeds: set[tuple[int, int]] = set()
+	for invocation in macro_invocations:
+		line_start = macro_code.rfind("\n", 0, invocation[0]) + 1
+		line_end = macro_code.find("\n", invocation[1])
+		if line_end < 0:
+			line_end = len(macro_code)
+		context_seeds.add((line_start, line_end))
+	whitespace_run: list[tuple[int, int, str]] = []
+	for invocation in macro_invocations:
+		if (
+			whitespace_run
+			and whitespace_run[-1][1] <= invocation[0]
+			and not macro_code[whitespace_run[-1][1] : invocation[0]].strip()
+		):
+			whitespace_run.append(invocation)
+			continue
+		if len(whitespace_run) >= 2:
+			context_seeds.add((whitespace_run[0][0], whitespace_run[-1][1]))
+		whitespace_run = [invocation]
+	if len(whitespace_run) >= 2:
+		context_seeds.add((whitespace_run[0][0], whitespace_run[-1][1]))
+	context_spans: set[tuple[int, int]] = set()
+	for seed_start, seed_end in context_seeds:
+		try:
+			context_spans.add(bounded_macro_context_span(macro_code, seed_start, seed_end))
+		except (MacroExpansionBudgetExceeded, MacroExpansionOutputExceeded, RecursionError) as error:
+			return budget_error(source_unit.original_line(seed_start), error)
+	for span_start, span_end in sorted(context_spans):
+		line = source_unit.original_line(span_start)
+		try:
+			analysis.consume_work(max(1, (span_end - span_start) // 64))
+			context_characters = list(macro_source[span_start:span_end])
+			for invocation_start, invocation_end, macro_name in macro_invocations:
+				if (
+					macro_name.upper() not in PROTECTION_MACROS
+					or invocation_start < span_start
+					or invocation_end > span_end
+				):
+					continue
+				for index in range(invocation_start - span_start, invocation_end - span_start):
+					context_characters[index] = (
+						"\n" if macro_source[span_start + index] == "\n" else " "
+					)
+			context_source = "".join(context_characters)
+			if not any(
+				identifier.group(0) in definitions
+				for identifier in re.finditer(
+					r"[A-Za-z_][A-Za-z0-9_]*",
+					lex_source(context_source).code,
+				)
+			):
+				continue
+			context_code = lex_source(context_source).code
+			for pattern in (
+				RAW_DEL_TOKEN_PATTERN,
+				*DANGEROUS_PROC_TOKEN_PATTERNS,
+			):
+				for match in pattern.finditer(context_code):
+					for index in range(match.start(), match.end()):
+						context_characters[index] = " "
+			context_source = "".join(context_characters)
+			finding = macro_expansion_finding(
+				context_source,
+				definitions,
+				analysis,
+			)
+		except (MacroExpansionBudgetExceeded, MacroExpansionOutputExceeded, RecursionError) as error:
+			return budget_error(line, error)
+		record_finding(line, finding)
 	for invocation_start, invocation_end, macro_name in macro_invocations:
 		if macro_name.upper() in PROTECTION_MACROS:
 			continue

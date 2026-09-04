@@ -102,9 +102,10 @@ ADMIN_VERB(condo_upload_map, R_ADMIN, "Condo - Upload Custom Map", "Upload a cus
 		return FALSE
 	var/turf/bottom_left = check.bottom_left_turfs[1]
 	if(!bottom_left)
-		qdel(check)
+		if(!release_and_qdel_turf_reservation(check))
+			log_runtime("Custom condo validation retained a reservation for template '[template.name]' after guarded release failed; its claim remains withheld for recovery.")
 		return FALSE
-	template.load(bottom_left)
+	load_condo_template(template, bottom_left, apply_apartment_turf_change_options = FALSE)
 	if(template.force_condo_area)
 		condo_force_areas(check)
 	var/turf/landing = locate(bottom_left.x + template.landing_zone_x_offset, bottom_left.y + template.landing_zone_y_offset, bottom_left.z)
@@ -113,7 +114,9 @@ ADMIN_VERB(condo_upload_map, R_ADMIN, "Condo - Upload Custom Map", "Upload a cus
 	for(var/turf/closed/indestructible/hoteldoor/door in check.reserved_turfs)
 		has_door = TRUE
 		break
-	qdel(check)
+	if(!release_and_qdel_turf_reservation(check))
+		log_runtime("Custom condo validation retained a reservation for template '[template.name]' after guarded release failed; its claim remains withheld for recovery.")
+		return FALSE
 	if(!has_door)
 		to_chat(user, span_warning("That map has no condo door (/turf/closed/indestructible/hoteldoor) - add one and re-upload."), confidential = TRUE)
 		return FALSE

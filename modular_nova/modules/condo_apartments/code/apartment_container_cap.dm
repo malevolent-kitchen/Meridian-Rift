@@ -1,6 +1,28 @@
 // Live enforcement for the outer per-apartment object cap (reject at placement, not just at save) and the
 // separate live per-container insertion cap.
 
+/// Short-lived scalar capability -> exact physical-clear guard. The signal payload never exposes the guard datum,
+/// so an earlier PRE-qdel listener cannot destroy the authority it is being asked to validate.
+GLOBAL_LIST_EMPTY(apartment_living_arrival_delete_guards)
+GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
+
+/// A district may allocate only its server-configured sky subtype. Its dedicated pool is pre-painted lazily, so the
+/// untouched canonical base-space representation remains admissible until that coordinate reaches the paint pass.
+/datum/turf_reservation/district_block/secure_allocation_target_type_is_admissible(candidate_type)
+	return ispath(candidate_type, /turf/open/district_sky)
+
+/datum/turf_reservation/district_block/secure_pool_turf_expected_type(turf/candidate)
+	if(candidate?.type == /turf/open/space)
+		return /turf/open/space
+	if(ispath(turf_type, /turf/open/district_sky) && candidate?.type == turf_type)
+		return turf_type
+	return null
+
+/datum/turf_reservation/district_block/secure_pool_turf_expected_baseturfs(turf/candidate, expected_type)
+	if(expected_type == /turf/open/space)
+		return RESERVED_TURF_TYPE
+	return ispath(turf_type, /turf/open/district_sky) && expected_type == turf_type ? turf_type : null
+
 /// Registers SSapartments as a listener on every given turf for both move-arrivals and new()-arrivals - Entered()
 /// alone never fires for new()-instantiated atoms in this engine. A district slot's footprint never changes
 /// identity for the round, so it registers exactly once and is never unregistered; a legacy floating apartment
@@ -55,6 +77,7 @@
 /// observes raw-loc moves that still call Moved(), and centrally catches new() inside nested containers. The
 /// barrier remains registered across ChangeTurf because turf signal tables follow the coordinate replacement.
 /datum/apartment_living_arrival_barrier
+	parent_type = /datum/turf_empty_guard
 	var/list/guarded_turfs = list()
 	var/list/guarded_turf_lookup = list()
 	/// Frozen cardinality for constant-time structural validation between full phase-boundary scans.
@@ -64,6 +87,25 @@
 	var/sealed = FALSE
 	var/violation_reason
 	var/handling_violation = FALSE
+	/// A target whose completed Destroy() had to be cancelled is retained as recovery-only evidence.
+	var/atom/movable/recovery_only_delete_target
+	/// Exact per-turf phase state. The ordered list is frozen once, then consumed only by matching delete_target calls.
+	var/turf/prepared_turf
+	var/list/prepared_delete_targets
+	var/list/prepared_delete_target_lookup
+	var/next_delete_target_index = 0
+	/// One opaque capability for the exact outer qdel currently owned by delete_target().
+	var/atom/movable/active_delete_target
+	var/active_delete_token
+	var/active_delete_entry_authorized = FALSE
+	/// The physical authority is exclusive only until its call chain yields into a later world.time. EXPIRED authority
+	/// may stop unrelated nonliving deletion from deadlocking the server, but never permits living/protected deletion.
+	var/active_delete_started_at
+	var/active_delete_expired = FALSE
+	/// Every identity ever admitted to this physical clear stays strongly held until the whole footprint retires. A
+	/// later Destroy can raw-loc living beneath an already-QDELETED identity whose turf ancestry is otherwise null.
+	var/list/atom/movable/retained_delete_targets = list()
+	var/list/retained_delete_target_lookup = list()
 
 /datum/apartment_living_arrival_barrier/New(list/turf/turfs, turf/preferred_destination)
 	. = ..()
@@ -84,11 +126,25 @@
 	active = TRUE
 
 /datum/apartment_living_arrival_barrier/Destroy()
+	if(recovery_only_delete_target && !QDELETED(recovery_only_delete_target))
+		return QDEL_HINT_LETMELIVE
 	release()
 	guarded_turfs = null
 	guarded_turf_lookup = null
 	guarded_turf_count = 0
 	preferred_ejection_turf = null
+	recovery_only_delete_target = null
+	prepared_turf = null
+	prepared_delete_targets = null
+	prepared_delete_target_lookup = null
+	next_delete_target_index = 0
+	active_delete_target = null
+	active_delete_token = null
+	active_delete_entry_authorized = FALSE
+	active_delete_started_at = null
+	active_delete_expired = FALSE
+	retained_delete_targets = null
+	retained_delete_target_lookup = null
 	return ..()
 
 /datum/apartment_living_arrival_barrier/proc/release()
@@ -98,6 +154,87 @@
 		UnregisterSignal(target, list(COMSIG_ATOM_PRE_MOVABLE_ARRIVAL, COMSIG_ATOM_ABSTRACT_ENTERED))
 	UnregisterSignal(SSdcs, list(COMSIG_GLOB_ATOM_AFTER_POST_INIT, COMSIG_GLOB_MOVABLE_PRE_QDEL))
 	active = FALSE
+	reset_turf_phase()
+
+/datum/apartment_living_arrival_barrier/proc/reset_turf_phase()
+	if(active_delete_token && GLOB.apartment_living_arrival_delete_guards[active_delete_token] == src)
+		GLOB.apartment_living_arrival_delete_guards -= active_delete_token
+	prepared_turf = null
+	prepared_delete_targets = null
+	prepared_delete_target_lookup = null
+	next_delete_target_index = 0
+	active_delete_target = null
+	active_delete_token = null
+	active_delete_entry_authorized = FALSE
+	active_delete_started_at = null
+	active_delete_expired = FALSE
+
+/// Full identity validation belongs at phase boundaries; the default cardinality-only form is safe for the
+/// constant-time checks between two callbacks in one already-validated phase.
+/datum/apartment_living_arrival_barrier/proc/retained_delete_state_is_intact(scan_identities = FALSE)
+	if(!islist(retained_delete_targets) || !islist(retained_delete_target_lookup) \
+		|| length(retained_delete_targets) != length(retained_delete_target_lookup))
+		return FALSE
+	if(!scan_identities)
+		return TRUE
+	for(var/atom/movable/retained_target as anything in retained_delete_targets)
+		if(!ismovable(retained_target) || retained_delete_target_lookup[retained_target] != TRUE)
+			return FALSE
+	return TRUE
+
+/// Tests living ancestry against the retained identity set instead of get_turf(). QDELETED movables have already
+/// lost their turf ancestry, but remain valid strong references until the physical transaction retires.
+/datum/apartment_living_arrival_barrier/proc/retained_delete_graph_contains_living()
+	if(!length(retained_delete_targets))
+		return FALSE
+	if(!retained_delete_state_is_intact(TRUE))
+		return TRUE
+	for(var/mob/living/occupant as anything in GLOB.mob_living_list)
+		var/atom/movable/ancestor = occupant
+		var/list/visited_ancestors = list()
+		while(ismovable(ancestor) && !visited_ancestors[ancestor])
+			if(retained_delete_target_lookup[ancestor])
+				return TRUE
+			visited_ancestors[ancestor] = TRUE
+			ancestor = ismovable(ancestor.loc) ? ancestor.loc : null
+	return FALSE
+
+/// Whether deleting `target` could directly or transitively erase one of the identities retained by this operation.
+/datum/apartment_living_arrival_barrier/proc/delete_target_intersects_retained_graph(atom/movable/target)
+	if(!target || !retained_delete_state_is_intact(TRUE))
+		return TRUE
+	var/atom/movable/ancestor = target
+	var/list/visited_ancestors = list()
+	while(ismovable(ancestor) && !visited_ancestors[ancestor])
+		if(retained_delete_target_lookup[ancestor])
+			return TRUE
+		visited_ancestors[ancestor] = TRUE
+		ancestor = ismovable(ancestor.loc) ? ancestor.loc : null
+	for(var/atom/movable/retained_target as anything in retained_delete_targets)
+		ancestor = retained_target
+		visited_ancestors = list()
+		while(ismovable(ancestor) && !visited_ancestors[ancestor])
+			if(ancestor == target)
+				return TRUE
+			visited_ancestors[ancestor] = TRUE
+			ancestor = ismovable(ancestor.loc) ? ancestor.loc : null
+	return FALSE
+
+/datum/apartment_living_arrival_barrier/proc/active_delete_authority_is_expired()
+	if(!active_delete_target || isnull(active_delete_started_at))
+		return FALSE
+	if(!active_delete_expired && world.time != active_delete_started_at)
+		active_delete_expired = TRUE
+	return active_delete_expired
+
+/// A clean HARDDEL_NOW cannot remain strongly held: remove its exact identity only after every post-Destroy
+/// security check has passed and immediately before qdel performs the raw hard delete.
+/datum/apartment_living_arrival_barrier/proc/forget_retained_delete_target(atom/movable/target)
+	if(!target || retained_delete_target_lookup[target] != TRUE)
+		return FALSE
+	retained_delete_targets -= target
+	retained_delete_target_lookup -= target
+	return retained_delete_state_is_intact(TRUE)
 
 /datum/apartment_living_arrival_barrier/proc/matches_footprint(list/turf/expected_footprint)
 	if(!active || !islist(guarded_turfs) || !islist(guarded_turf_lookup) \
@@ -115,9 +252,35 @@
 	require_sealed = FALSE,
 	scan_for_living = require_sealed,
 )
-	if(violation_reason || !matches_footprint(expected_footprint) || (require_sealed && !sealed))
+	if(violation_reason || !matches_footprint(expected_footprint) || (require_sealed && !sealed) \
+		|| !retained_delete_state_is_intact(TRUE))
 		return FALSE
-	return !scan_for_living || !apartment_footprint_contains_living(guarded_turfs)
+	return !scan_for_living \
+		|| (!apartment_footprint_contains_living(guarded_turfs) && !retained_delete_graph_contains_living())
+
+/datum/apartment_living_arrival_barrier/footprint_is_ready(list/turf/expected_footprint)
+	return is_intact(expected_footprint, require_sealed = TRUE, scan_for_living = TRUE)
+
+/datum/apartment_living_arrival_barrier/is_secure_transaction_authority(list/turf/expected_footprint)
+	return footprint_is_ready(expected_footprint) == TRUE
+
+/datum/apartment_living_arrival_barrier/retire_after_success(list/turf/expected_footprint)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(prepared_turf || !isnull(prepared_delete_targets) || !isnull(prepared_delete_target_lookup) \
+		|| next_delete_target_index != 0 \
+		|| active_delete_target || active_delete_token || active_delete_entry_authorized \
+		|| !isnull(active_delete_started_at) || active_delete_expired \
+		|| footprint_is_ready(expected_footprint) != TRUE)
+		return FALSE
+	release()
+	if(active || prepared_turf || !isnull(prepared_delete_targets) || !isnull(prepared_delete_target_lookup) \
+		|| next_delete_target_index != 0 \
+		|| active_delete_target || active_delete_token || active_delete_entry_authorized \
+		|| !isnull(active_delete_started_at) || active_delete_expired)
+		return FALSE
+	retained_delete_targets = list()
+	retained_delete_target_lookup = list()
+	return TRUE
 
 /// Constant-time integrity check for a synchronous commit already enclosed by exact phase-boundary scans.
 /datum/apartment_living_arrival_barrier/proc/is_continuation_intact(require_sealed = FALSE)
@@ -125,6 +288,7 @@
 		|| guarded_turf_count <= 0 \
 		|| length(guarded_turfs) != guarded_turf_count \
 		|| length(guarded_turf_lookup) != guarded_turf_count \
+		|| !retained_delete_state_is_intact() \
 		|| (require_sealed && !sealed))
 		return FALSE
 	return TRUE
@@ -142,6 +306,97 @@
 		|| apartment_footprint_contains_living(guarded_turfs))
 		return FALSE
 	sealed = TRUE
+	return TRUE
+
+/// Arrival-only guard for yielding template loads. The subtype is the immutable mode boundary: unlike the default
+/// exclusive barrier, it may never seal, authorize turf.empty(), or enter the guarded deletion protocol.
+/datum/apartment_living_arrival_barrier/living_only
+	/// Caller-scoped proof for the one non-forced qdel presently admitted during restore cleanup.
+	var/active_delete_expected_ref
+	var/active_delete_completed_token
+	var/active_delete_completed_hint
+
+/datum/apartment_living_arrival_barrier/living_only/reset_turf_phase()
+	. = ..()
+	active_delete_expected_ref = null
+	active_delete_completed_token = null
+	active_delete_completed_hint = null
+
+/datum/apartment_living_arrival_barrier/living_only/is_secure_transaction_authority(list/turf/expected_footprint)
+	return FALSE
+
+/datum/apartment_living_arrival_barrier/living_only/prepare_turf(turf/target_turf, list/deletion_targets)
+	violation_reason ||= "load_window_turf_empty_forbidden"
+	return FALSE
+
+/datum/apartment_living_arrival_barrier/living_only/seal_after_evacuation(list/turf/expected_footprint)
+	violation_reason ||= "load_window_seal_forbidden"
+	return FALSE
+
+/datum/apartment_living_arrival_barrier/living_only/retire_after_success(list/turf/expected_footprint)
+	violation_reason ||= "load_window_exclusive_retirement_forbidden"
+	return FALSE
+
+/// A completed queued deletion remains strongly held until the complete load retires. Only exact QDELETED identities
+/// are admissible here; a live recovery husk or a damaged list/lookup pair permanently withholds publication.
+/datum/apartment_living_arrival_barrier/living_only/proc/retained_exact_delete_state_is_safe()
+	if(!retained_delete_state_is_intact(TRUE) || retained_delete_graph_contains_living())
+		return FALSE
+	for(var/atom/movable/retained_target as anything in retained_delete_targets)
+		if(!QDELETED(retained_target))
+			return FALSE
+	return TRUE
+
+/// Exact ordered comparison against a callback-private copy. HARDDEL_NOW may remove only the just-appended final
+/// identity after post-Destroy validation and before qdel performs its raw delete.
+/datum/apartment_living_arrival_barrier/living_only/proc/retained_delete_targets_match_snapshot(
+	list/identity_snapshot,
+	allow_final_identity_removed = FALSE,
+)
+	if(!islist(identity_snapshot))
+		return FALSE
+	var/expected_count = length(identity_snapshot) - !!allow_final_identity_removed
+	if(expected_count < 0 || length(retained_delete_targets) != expected_count)
+		return FALSE
+	if(!expected_count)
+		return TRUE
+	for(var/index in 1 to expected_count)
+		if(retained_delete_targets[index] != identity_snapshot[index])
+			return FALSE
+	return TRUE
+
+/// Full recursive scan for every yielding/destructive/publication boundary in a template load. A raw loc write can
+/// bypass the arrival signals, so callers must not substitute a cached or constant-time continuation check here.
+/datum/apartment_living_arrival_barrier/living_only/proc/load_window_is_safe(list/turf/expected_footprint)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(sealed || prepared_turf || !isnull(prepared_delete_targets) || !isnull(prepared_delete_target_lookup) \
+		|| next_delete_target_index != 0 \
+		|| active_delete_target || active_delete_token || active_delete_entry_authorized \
+		|| !isnull(active_delete_started_at) || active_delete_expired \
+		|| active_delete_expected_ref || active_delete_completed_token || !isnull(active_delete_completed_hint) \
+		|| !retained_exact_delete_state_is_safe() \
+		|| is_intact(expected_footprint, require_sealed = FALSE, scan_for_living = TRUE) != TRUE)
+		violation_reason ||= "load_window_phase_invalid"
+		return FALSE
+	return TRUE
+
+/// Successful retirement is deliberately distinct from release(), which remains the failure-cleanup escape hatch.
+/// Once this returns TRUE, all arrival/qdel hooks have been synchronously removed and the datum may be qdel'd.
+/datum/apartment_living_arrival_barrier/living_only/proc/retire_load_window_after_success(list/turf/expected_footprint)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(load_window_is_safe(expected_footprint) != TRUE)
+		return FALSE
+	release()
+	if(active || sealed || violation_reason \
+		|| prepared_turf || !isnull(prepared_delete_targets) || !isnull(prepared_delete_target_lookup) \
+		|| next_delete_target_index != 0 \
+		|| active_delete_target || active_delete_token || active_delete_entry_authorized \
+		|| !isnull(active_delete_started_at) || active_delete_expired \
+		|| active_delete_expected_ref || active_delete_completed_token || !isnull(active_delete_completed_hint) \
+		|| !retained_exact_delete_state_is_safe())
+		return FALSE
+	retained_delete_targets = list()
+	retained_delete_target_lookup = list()
 	return TRUE
 
 /datum/apartment_living_arrival_barrier/proc/on_pre_arrival(
@@ -174,18 +429,533 @@
 	if(apartment_arrival_contains_living(initialized_movable))
 		handle_uncancellable_arrival(initialized_movable, "initialized_in_guarded_footprint")
 
-/// Raw loc writes can bypass every movement signal. If destructive cleanup subsequently reaches the injected
-/// living identity, veto qdel before Destroy() and leave evacuation to the outer barrier owner.
+/// Resolves only a currently registered scalar capability. Missing/stale values never disclose a guard.
+/proc/apartment_living_arrival_delete_guard_for_token(delete_token)
+	if(!istext(delete_token))
+		return null
+	var/datum/apartment_living_arrival_barrier/guard = GLOB.apartment_living_arrival_delete_guards[delete_token]
+	return istype(guard) ? guard : null
+
+/// Whether one exact outer qdel entry is presently owned by this guard. Other overlapping apartment barriers may
+/// inspect this state through the opaque scalar token, so all barriers remain deny-all without vetoing the one
+/// union-guard deletion which covers their shared coordinate.
+/datum/apartment_living_arrival_barrier/proc/authorizes_delete_entry(atom/movable/target, force, pre_destroy_token)
+	return force && active && sealed && !violation_reason && target && !QDESTROYING(target) \
+		&& istext(pre_destroy_token) && pre_destroy_token == active_delete_token \
+		&& GLOB.apartment_living_arrival_delete_guards[pre_destroy_token] == src \
+		&& active_delete_target == target && active_delete_entry_authorized \
+		&& !active_delete_authority_is_expired() \
+		&& prepared_turf && guarded_turf_lookup[prepared_turf] == TRUE \
+		&& get_turf(target) == prepared_turf \
+		&& islist(prepared_delete_targets) && islist(prepared_delete_target_lookup) \
+		&& next_delete_target_index > 0 && next_delete_target_index <= length(prepared_delete_targets) \
+		&& prepared_delete_targets[next_delete_target_index] == target \
+		&& prepared_delete_target_lookup[target] == next_delete_target_index
+
+/// LIVING_ONLY never acquires turf-empty authority. This narrower override recognizes only the one non-forced
+/// caller-scoped cleanup entry whose opaque token was consumed by its bound pre-Destroy callback.
+/datum/apartment_living_arrival_barrier/living_only/authorizes_delete_entry(atom/movable/target, force, pre_destroy_token)
+	return !force && active && !sealed && !violation_reason && target && !QDESTROYING(target) \
+		&& istext(pre_destroy_token) && pre_destroy_token == active_delete_token \
+		&& GLOB.apartment_living_arrival_delete_guards[pre_destroy_token] == src \
+		&& active_delete_target == target && active_delete_entry_authorized \
+		&& active_delete_expected_ref == REF(target) && !active_delete_authority_is_expired() \
+		&& guarded_turf_lookup[get_turf(target)] == TRUE \
+		&& retained_delete_target_lookup[target] == TRUE
+
+/// Raw loc writes can bypass every movement signal. Every movable graph at a guarded coordinate is therefore
+/// non-deletable throughout the active window unless the exact guard currently clearing that coordinate minted the
+/// pre-Destroy token. An overlapping per-slot barrier accepts that same proven token from the district union guard.
 /datum/apartment_living_arrival_barrier/proc/on_living_pre_qdel(
 	datum/source,
 	atom/movable/target,
 	force,
+	pre_destroy_token,
 )
 	SIGNAL_HANDLER
-	if(!active || !isliving(target) || !guarded_turf_lookup[get_turf(target)])
+	if(!active || !target)
 		return
-	violation_reason ||= "living_qdel_in_guarded_footprint"
-	return COMPONENT_GLOB_BLOCK_MOVABLE_QDEL
+	var/is_active_target = target == active_delete_target
+	var/in_guarded_footprint = guarded_turf_lookup[get_turf(target)] == TRUE
+	if(istype(src, /datum/apartment_living_arrival_barrier/living_only))
+		var/load_delete_authority_expired = active_delete_authority_is_expired()
+		var/datum/apartment_living_arrival_barrier/load_authorizing_guard = apartment_living_arrival_delete_guard_for_token(pre_destroy_token)
+		if(load_authorizing_guard == src && authorizes_delete_entry(target, force, pre_destroy_token))
+			return
+		// One synchronous cleanup capability admits exactly its outer target. Before a yield, even an exterior sibling
+		// is denied so hostile Destroy code cannot widen the caller's authority. After expiry, only an unrelated exterior
+		// nonliving qdel may proceed; the original operation still cancels when its post guard resumes.
+		if(active_delete_target && !load_delete_authority_expired)
+			violation_reason ||= is_active_target \
+				? "recursive_load_window_exact_target_qdel" \
+				: "unauthorized_qdel_while_load_window_exact_delete_active"
+			return COMPONENT_GLOB_BLOCK_MOVABLE_QDEL
+		var/load_intersects_retained_graph = delete_target_intersects_retained_graph(target)
+		if((load_delete_authority_expired || in_guarded_footprint || load_intersects_retained_graph) \
+			&& apartment_arrival_contains_living(target))
+			violation_reason ||= load_delete_authority_expired \
+				? "living_qdel_after_load_window_exact_delete_expiry" \
+				: "living_qdel_in_load_window"
+			return COMPONENT_GLOB_BLOCK_MOVABLE_QDEL
+		if((active_delete_target && (in_guarded_footprint || load_intersects_retained_graph || is_active_target)) \
+			|| (!active_delete_target && load_intersects_retained_graph))
+			violation_reason ||= load_delete_authority_expired && is_active_target \
+				? "load_window_exact_delete_slept" \
+				: "unauthorized_qdel_in_load_window_retained_graph"
+			return COMPONENT_GLOB_BLOCK_MOVABLE_QDEL
+		return
+	var/delete_authority_expired = active_delete_authority_is_expired()
+	var/datum/apartment_living_arrival_barrier/authorizing_guard = apartment_living_arrival_delete_guard_for_token(pre_destroy_token)
+	if(istype(authorizing_guard) && authorizing_guard.authorizes_delete_entry(target, force, pre_destroy_token))
+		// Only an idle, independently sealed overlapping barrier may accept another guard's exact deletion. A barrier
+		// with its own prepared phase or violation must remain deny-all so re-entrant clears cannot interleave.
+		if(authorizing_guard == src \
+			|| (in_guarded_footprint && sealed && !violation_reason && !prepared_turf && !active_delete_target))
+			return
+	// Before any yield, physical authority is exclusive: a Destroy callback may not delete even an unrelated exterior
+	// nonliving object. Once EXPIRED, permit only an unrelated nonliving target so an unexpected sleeper cannot hold a
+	// global qdel embargo indefinitely; living and every protected identity/ancestry remain blocked.
+	if(active_delete_target && !delete_authority_expired)
+		violation_reason ||= is_active_target ? "recursive_release_target_qdel" : "unauthorized_qdel_while_active"
+		return COMPONENT_GLOB_BLOCK_MOVABLE_QDEL
+	var/intersects_retained_graph = delete_target_intersects_retained_graph(target)
+	if((delete_authority_expired || in_guarded_footprint || intersects_retained_graph) \
+		&& apartment_arrival_contains_living(target))
+		violation_reason ||= delete_authority_expired ? "living_qdel_after_delete_expiry" : "living_qdel_in_guarded_footprint"
+		return COMPONENT_GLOB_BLOCK_MOVABLE_QDEL
+	if(in_guarded_footprint || intersects_retained_graph || is_active_target)
+		violation_reason ||= is_active_target && delete_authority_expired \
+			? "release_delete_slept" \
+			: "unauthorized_qdel_in_protected_graph"
+		return COMPONENT_GLOB_BLOCK_MOVABLE_QDEL
+	return
+
+/// The owner performs full-footprint scans at the boundaries of the synchronous physical phase. Inner turf work
+/// uses only the sealed token and the current coordinate so a large district claim does not become quadratic.
+/datum/apartment_living_arrival_barrier/prepare_turf(turf/target_turf, list/deletion_targets)
+	if(prepared_turf || active_delete_target || !guarded_turf_lookup[target_turf] \
+		|| !islist(deletion_targets) || !is_continuation_intact(TRUE) \
+		|| length(target_turf.get_all_contents_type(/mob/living)) \
+		|| retained_delete_graph_contains_living())
+		violation_reason ||= "release_prepare_invalid"
+		return FALSE
+	var/list/target_lookup = list()
+	for(var/index in 1 to length(deletion_targets))
+		var/atom/movable/target = deletion_targets[index]
+		if(!target || QDELETED(target) || target_lookup[target] || retained_delete_target_lookup[target] \
+			|| get_turf(target) != target_turf)
+			violation_reason ||= "release_prepare_target_invalid"
+			return FALSE
+		target_lookup[target] = index
+	for(var/atom/movable/target as anything in deletion_targets)
+		retained_delete_targets += target
+		retained_delete_target_lookup[target] = TRUE
+	if(!retained_delete_state_is_intact(TRUE))
+		violation_reason ||= "release_prepare_retention_invalid"
+		return FALSE
+	prepared_turf = target_turf
+	prepared_delete_targets = deletion_targets.Copy()
+	prepared_delete_target_lookup = target_lookup
+	next_delete_target_index = 1
+	return TRUE
+
+/// A target can create or raw-loc living during PREQDELETED, QDELETING, or Destroy(). Cancel after the complete
+/// Destroy chain rather than allowing a successfully deleted nonliving root to carry that living into nullspace.
+/datum/apartment_living_arrival_barrier/delete_target(turf/target_turf, atom/movable/target)
+	if(!target || prepared_turf != target_turf || active_delete_target \
+		|| next_delete_target_index <= 0 || next_delete_target_index > length(prepared_delete_targets) \
+		|| prepared_delete_targets[next_delete_target_index] != target \
+		|| prepared_delete_target_lookup[target] != next_delete_target_index \
+		|| get_turf(target) != target_turf || !is_continuation_intact(TRUE) \
+		|| apartment_arrival_contains_living(target) || retained_delete_graph_contains_living())
+		violation_reason ||= "release_delete_invalid"
+		return FALSE
+	active_delete_target = target
+	active_delete_started_at = world.time
+	active_delete_expired = FALSE
+	GLOB.apartment_living_arrival_delete_nonce++
+	var/delete_token = "apartment-clear:[REF(src)]:[GLOB.apartment_living_arrival_delete_nonce]"
+	active_delete_token = delete_token
+	if(GLOB.apartment_living_arrival_delete_guards[delete_token])
+		violation_reason ||= "release_delete_token_collision"
+		active_delete_target = null
+		active_delete_token = null
+		active_delete_started_at = null
+		return FALSE
+	GLOB.apartment_living_arrival_delete_guards[delete_token] = src
+	active_delete_entry_authorized = FALSE
+	var/datum/callback/pre_destroy_guard = CALLBACK(
+		src,
+		PROC_REF(authorize_delete_target),
+		target_turf,
+		target,
+	)
+	var/datum/callback/post_destroy_guard = CALLBACK(
+		src,
+		PROC_REF(on_delete_target_destroyed),
+		target_turf,
+		target,
+	)
+	qdel(
+		target,
+		force = TRUE,
+		post_destroy_guard = post_destroy_guard,
+		pre_destroy_guard = pre_destroy_guard,
+	)
+	var/delete_authority_intact = active_delete_token == delete_token \
+		&& GLOB.apartment_living_arrival_delete_guards[delete_token] == src
+	if(delete_authority_intact)
+		GLOB.apartment_living_arrival_delete_guards -= delete_token
+	else
+		violation_reason ||= "release_delete_token_registry_changed"
+	var/delete_succeeded = delete_authority_intact && QDELETED(target) && is_continuation_intact(TRUE)
+	active_delete_target = null
+	active_delete_token = null
+	active_delete_entry_authorized = FALSE
+	active_delete_started_at = null
+	active_delete_expired = FALSE
+	if(delete_succeeded)
+		next_delete_target_index++
+		return TRUE
+	if(target && !QDELETED(target))
+		recovery_only_delete_target ||= target
+		handle_uncancellable_arrival(target, "release_delete_cancelled")
+	violation_reason ||= "release_delete_failed"
+	return FALSE
+
+/// Mints the only token which may pass the global PRE-qdel listener during one prepared deletion attempt.
+/datum/apartment_living_arrival_barrier/proc/authorize_delete_target(
+	turf/expected_turf,
+	atom/movable/expected_target,
+	atom/movable/observed_target,
+	force,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(!force || expected_turf != prepared_turf || observed_target != expected_target \
+		|| observed_target != active_delete_target || active_delete_entry_authorized \
+		|| !active_delete_token \
+		|| GLOB.apartment_living_arrival_delete_guards[active_delete_token] != src \
+		|| QDESTROYING(observed_target) \
+		|| get_turf(observed_target) != expected_turf || !is_continuation_intact(TRUE) \
+		|| active_delete_authority_is_expired())
+		violation_reason ||= "release_delete_authorization_invalid"
+		return null
+	active_delete_entry_authorized = TRUE
+	return active_delete_token
+
+/datum/apartment_living_arrival_barrier/proc/on_delete_target_destroyed(
+	turf/expected_turf,
+	atom/movable/expected_target,
+	atom/movable/observed_target,
+	force,
+	destroy_hint,
+	destroy_crossed_world_time,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/delete_crossed_world_time = destroy_crossed_world_time || active_delete_authority_is_expired()
+	var/delete_graph_contains_living = retained_delete_graph_contains_living()
+	if(force && expected_turf == prepared_turf \
+		&& observed_target == expected_target \
+		&& observed_target == active_delete_target \
+		&& active_delete_token \
+		&& GLOB.apartment_living_arrival_delete_guards[active_delete_token] == src \
+		&& active_delete_entry_authorized \
+		&& !delete_crossed_world_time \
+		&& is_continuation_intact(TRUE) \
+		&& !delete_graph_contains_living \
+		&& !apartment_arrival_contains_living(observed_target))
+		if(destroy_hint != QDEL_HINT_HARDDEL_NOW || forget_retained_delete_target(observed_target))
+			return NONE
+	violation_reason ||= delete_crossed_world_time ? "release_delete_slept" : "release_delete_post_destroy_invalid"
+	if(expected_target)
+		recovery_only_delete_target ||= expected_target
+	return QDEL_POST_DESTROY_CANCEL
+
+/// The ordinary qdel fallback accepts missing hints and force-queues LETMELIVE. Apartment restore cleanup instead
+/// needs an affirmative Destroy result before it can publish a load which no longer contains this exact identity.
+/datum/apartment_living_arrival_barrier/living_only/proc/exact_delete_hint_is_valid(destroy_hint)
+	var/hint_is_valid = !isnull(destroy_hint) && (destroy_hint == QDEL_HINT_QUEUE \
+		|| destroy_hint == QDEL_HINT_IWILLGC \
+		|| destroy_hint == QDEL_HINT_HARDDEL \
+		|| destroy_hint == QDEL_HINT_HARDDEL_NOW)
+#ifdef REFERENCE_TRACKING
+	hint_is_valid = hint_is_valid \
+		|| destroy_hint == QDEL_HINT_FINDREFERENCE \
+		|| destroy_hint == QDEL_HINT_IFFAIL_FINDREFERENCE
+#endif
+	return hint_is_valid
+
+/// Consumes the exact outer qdel entry before the global PRE listeners run. Every mutable identity channel is
+/// compared with the caller-captured target, REF, list identities, cardinality, turf, and scalar token.
+/datum/apartment_living_arrival_barrier/living_only/proc/authorize_exact_nonliving_target(
+	turf/expected_turf,
+	atom/movable/expected_target,
+	expected_target_ref,
+	expected_token,
+	list/expected_retained_targets,
+	list/expected_retained_lookup,
+	list/retained_identity_snapshot,
+	expected_retained_count,
+	atom/movable/observed_target,
+	force,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(force || !active || sealed || violation_reason \
+		|| observed_target != expected_target || observed_target != active_delete_target \
+		|| expected_target_ref != active_delete_expected_ref || expected_target_ref != REF(observed_target) \
+		|| expected_token != active_delete_token \
+		|| GLOB.apartment_living_arrival_delete_guards[expected_token] != src \
+		|| active_delete_entry_authorized || active_delete_completed_token \
+		|| !isnull(active_delete_completed_hint) || QDESTROYING(observed_target) \
+		|| active_delete_authority_is_expired() || get_turf(observed_target) != expected_turf \
+		|| guarded_turf_lookup[expected_turf] != TRUE \
+		|| retained_delete_targets != expected_retained_targets \
+		|| retained_delete_target_lookup != expected_retained_lookup \
+		|| length(retained_delete_targets) != expected_retained_count \
+		|| !retained_delete_targets_match_snapshot(retained_identity_snapshot) \
+		|| retained_delete_target_lookup[observed_target] != TRUE \
+		|| !retained_delete_state_is_intact(TRUE) \
+		|| apartment_arrival_contains_living(observed_target))
+		violation_reason ||= "load_window_exact_delete_authorization_invalid"
+		return null
+	active_delete_entry_authorized = TRUE
+	return expected_token
+
+/// Bound only to delete_exact_nonliving_target(). It validates the complete Destroy result before qdel can queue or
+/// raw-delete anything. A failed result leaves gc_destroyed clear and the torn-down target strongly recoverable.
+/datum/apartment_living_arrival_barrier/living_only/proc/on_exact_nonliving_target_destroyed(
+	list/turf/expected_footprint,
+	turf/expected_turf,
+	atom/movable/expected_target,
+	expected_target_ref,
+	expected_token,
+	list/expected_retained_targets,
+	list/expected_retained_lookup,
+	list/retained_identity_snapshot,
+	expected_retained_count,
+	atom/movable/observed_target,
+	force,
+	destroy_hint,
+	destroy_crossed_world_time,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/delete_crossed_world_time = destroy_crossed_world_time || active_delete_authority_is_expired()
+	var/hint_is_valid = exact_delete_hint_is_valid(destroy_hint)
+	var/capability_is_valid = !force && active && !sealed && !violation_reason \
+		&& observed_target && observed_target == expected_target \
+		&& observed_target == active_delete_target \
+		&& expected_target_ref == active_delete_expected_ref \
+		&& expected_target_ref == REF(observed_target) \
+		&& expected_token == active_delete_token \
+		&& GLOB.apartment_living_arrival_delete_guards[expected_token] == src \
+		&& active_delete_entry_authorized && !active_delete_completed_token \
+		&& isnull(active_delete_completed_hint) && !delete_crossed_world_time \
+		&& world.time == active_delete_started_at && hint_is_valid \
+		&& matches_footprint(expected_footprint) \
+		&& guarded_turf_lookup[expected_turf] == TRUE \
+		&& retained_delete_targets == expected_retained_targets \
+		&& retained_delete_target_lookup == expected_retained_lookup \
+		&& length(retained_delete_targets) == expected_retained_count \
+		&& retained_delete_targets_match_snapshot(retained_identity_snapshot) \
+		&& retained_delete_target_lookup[observed_target] == TRUE \
+		&& retained_delete_state_is_intact(TRUE)
+	var/living_reached_guarded_state = apartment_footprint_contains_living(guarded_turfs) \
+		|| retained_delete_graph_contains_living() \
+		|| apartment_arrival_contains_living(observed_target)
+	if(!capability_is_valid || living_reached_guarded_state)
+		if(delete_crossed_world_time)
+			violation_reason ||= "load_window_exact_delete_slept"
+		else if(!hint_is_valid)
+			violation_reason ||= "load_window_exact_delete_hint_invalid"
+		else if(living_reached_guarded_state)
+			violation_reason ||= "load_window_exact_delete_living_arrival"
+		else
+			violation_reason ||= "load_window_exact_delete_post_destroy_invalid"
+		recovery_only_delete_target ||= expected_target
+		return QDEL_POST_DESTROY_CANCEL
+	if(destroy_hint == QDEL_HINT_HARDDEL_NOW \
+		&& !forget_retained_delete_target(observed_target))
+		violation_reason ||= "load_window_exact_delete_harddel_retention_invalid"
+		recovery_only_delete_target ||= expected_target
+		return QDEL_POST_DESTROY_CANCEL
+	active_delete_completed_token = expected_token
+	active_delete_completed_hint = destroy_hint
+	return NONE
+
+/// Ejects every living identity which still resolves through the frozen footprint or any exact retained ancestry.
+/// Walking loc manually avoids trusting get_turf() when an adversarial raw loc write has created a cycle.
+/datum/apartment_living_arrival_barrier/living_only/proc/evacuate_exact_delete_failure_living(list/retained_identity_snapshot)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/list/living_to_eject = list()
+	for(var/mob/living/occupant as anything in GLOB.mob_living_list)
+		if(!occupant || QDELETED(occupant))
+			continue
+		var/atom/current_ancestor = occupant
+		var/list/visited_ancestors = list()
+		while(current_ancestor && !visited_ancestors[current_ancestor])
+			if((isturf(current_ancestor) && guarded_turf_lookup[current_ancestor] == TRUE) \
+				|| (ismovable(current_ancestor) \
+					&& (retained_delete_target_lookup[current_ancestor] == TRUE \
+						|| current_ancestor in retained_identity_snapshot \
+						|| current_ancestor == recovery_only_delete_target)))
+				living_to_eject |= occupant
+				break
+			visited_ancestors[current_ancestor] = TRUE
+			current_ancestor = isatom(current_ancestor.loc) ? current_ancestor.loc : null
+	var/all_evacuated = TRUE
+	for(var/mob/living/occupant as anything in living_to_eject)
+		if(!handle_uncancellable_arrival(occupant, "load_window_exact_delete_cancelled"))
+			all_evacuated = FALSE
+	return all_evacuated \
+		&& !apartment_footprint_contains_living(guarded_turfs) \
+		&& !retained_delete_graph_contains_living()
+
+/// Deletes one exact, presently nonliving movable during a yielding template-load window. It is deliberately not
+/// turf-empty authority: callers must enumerate a complete graph deepest-first and invoke this once per identity.
+/datum/apartment_living_arrival_barrier/living_only/proc/delete_exact_nonliving_target(
+	atom/movable/target,
+	list/turf/expected_footprint,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(load_window_is_safe(expected_footprint) != TRUE)
+		return FALSE
+	var/turf/expected_turf = get_turf(target)
+	if(!target || QDELETED(target) || isliving(target) \
+		|| apartment_arrival_contains_living(target) \
+		|| guarded_turf_lookup[expected_turf] != TRUE \
+		|| retained_delete_target_lookup[target])
+		violation_reason ||= "load_window_exact_delete_target_invalid"
+		return FALSE
+
+	var/list/expected_retained_targets = retained_delete_targets
+	var/list/expected_retained_lookup = retained_delete_target_lookup
+	retained_delete_targets += target
+	retained_delete_target_lookup[target] = TRUE
+	var/expected_retained_count = length(retained_delete_targets)
+	var/list/retained_identity_snapshot = retained_delete_targets.Copy()
+	if(retained_delete_targets != expected_retained_targets \
+		|| retained_delete_target_lookup != expected_retained_lookup \
+		|| !retained_delete_targets_match_snapshot(retained_identity_snapshot) \
+		|| retained_delete_target_lookup[target] != TRUE \
+		|| !retained_delete_state_is_intact(TRUE))
+		violation_reason ||= "load_window_exact_delete_retention_invalid"
+		recovery_only_delete_target ||= target
+		return FALSE
+
+	GLOB.apartment_living_arrival_delete_nonce++
+	var/delete_token = "apartment-load-cleanup:[REF(src)]:[GLOB.apartment_living_arrival_delete_nonce]"
+	if(GLOB.apartment_living_arrival_delete_guards[delete_token])
+		violation_reason ||= "load_window_exact_delete_token_collision"
+		recovery_only_delete_target ||= target
+		return FALSE
+	var/expected_target_ref = REF(target)
+	active_delete_target = target
+	active_delete_token = delete_token
+	active_delete_entry_authorized = FALSE
+	active_delete_started_at = world.time
+	active_delete_expired = FALSE
+	active_delete_expected_ref = expected_target_ref
+	active_delete_completed_token = null
+	active_delete_completed_hint = null
+	GLOB.apartment_living_arrival_delete_guards[delete_token] = src
+
+	var/datum/callback/pre_destroy_guard = CALLBACK(
+		src,
+		PROC_REF(authorize_exact_nonliving_target),
+		expected_turf,
+		target,
+		expected_target_ref,
+		delete_token,
+		expected_retained_targets,
+		expected_retained_lookup,
+		retained_identity_snapshot,
+		expected_retained_count,
+	)
+	var/datum/callback/post_destroy_guard = CALLBACK(
+		src,
+		PROC_REF(on_exact_nonliving_target_destroyed),
+		expected_footprint,
+		expected_turf,
+		target,
+		expected_target_ref,
+		delete_token,
+		expected_retained_targets,
+		expected_retained_lookup,
+		retained_identity_snapshot,
+		expected_retained_count,
+	)
+	qdel(target, post_destroy_guard = post_destroy_guard, pre_destroy_guard = pre_destroy_guard)
+
+	var/registry_is_intact = GLOB.apartment_living_arrival_delete_guards[delete_token] == src
+	if(registry_is_intact)
+		GLOB.apartment_living_arrival_delete_guards -= delete_token
+	else
+		violation_reason ||= "load_window_exact_delete_token_registry_changed"
+	var/completed_hint = active_delete_completed_hint
+	var/operation_is_intact = registry_is_intact && !violation_reason \
+		&& active_delete_token == delete_token \
+		&& active_delete_expected_ref == expected_target_ref \
+		&& active_delete_completed_token == delete_token \
+		&& active_delete_entry_authorized && !active_delete_expired \
+		&& world.time == active_delete_started_at \
+		&& exact_delete_hint_is_valid(completed_hint) \
+		&& matches_footprint(expected_footprint) \
+		&& retained_delete_targets == expected_retained_targets \
+		&& retained_delete_target_lookup == expected_retained_lookup \
+		&& retained_delete_targets_match_snapshot(retained_identity_snapshot, completed_hint == QDEL_HINT_HARDDEL_NOW) \
+		&& retained_delete_state_is_intact(TRUE) \
+		&& !apartment_footprint_contains_living(guarded_turfs) \
+		&& !retained_delete_graph_contains_living()
+	var/delete_succeeded = FALSE
+	if(operation_is_intact)
+		if(completed_hint == QDEL_HINT_HARDDEL_NOW)
+			delete_succeeded = isnull(target) \
+				&& length(retained_delete_targets) == expected_retained_count - 1
+		else
+			delete_succeeded = target && QDELETED(target) \
+				&& length(retained_delete_targets) == expected_retained_count \
+				&& retained_delete_target_lookup[target] == TRUE
+	if(!delete_succeeded)
+		violation_reason ||= "load_window_exact_delete_failed"
+		if(target && !QDELETED(target))
+			recovery_only_delete_target ||= target
+
+	// Clear only this caller's scalar capability. Exact retained identities survive until successful window retirement.
+	reset_turf_phase()
+	if(delete_succeeded)
+		return TRUE
+	evacuate_exact_delete_failure_living(retained_identity_snapshot)
+	return FALSE
+
+/datum/apartment_living_arrival_barrier/finish_turf(turf/target_turf, list/deletion_targets)
+	if(prepared_turf != target_turf || active_delete_target || !islist(deletion_targets) \
+		|| length(deletion_targets) != length(prepared_delete_targets) \
+		|| next_delete_target_index != length(prepared_delete_targets) + 1 \
+		|| !is_continuation_intact(TRUE))
+		violation_reason ||= "release_finish_invalid"
+		return FALSE
+	for(var/index in 1 to length(prepared_delete_targets))
+		var/atom/movable/expected_target = prepared_delete_targets[index]
+		if(deletion_targets[index] != expected_target || !QDELETED(expected_target))
+			violation_reason ||= "release_finish_target_invalid"
+			return FALSE
+	if(length(target_turf.get_all_contents_type(/mob/living)) \
+		|| !retained_delete_state_is_intact(TRUE) || retained_delete_graph_contains_living())
+		violation_reason ||= "release_finish_living_present"
+		return FALSE
+	reset_turf_phase()
+	return TRUE
+
+/// ChangeTurf deliberately carries several fields across the coordinate replacement. Normalize those fields while
+/// the coordinate is still withheld, then let deferred callbacks run against the canonical reservation state.
+/datum/apartment_living_arrival_barrier/canonicalize_replacement_before_callbacks(turf/replacement)
+	if(!replacement || guarded_turf_lookup[replacement] != TRUE || !is_continuation_intact(TRUE))
+		violation_reason ||= "replacement_canonicalization_invalid"
+		return FALSE
+	if(canonicalize_reservation_turf_before_callbacks(replacement) != TRUE)
+		violation_reason ||= "replacement_physics_invalid"
+		return FALSE
+	return TRUE
 
 /datum/apartment_living_arrival_barrier/proc/resolve_ejection_turf()
 	if(is_verified_reservation_evacuation_destination(preferred_ejection_turf, guarded_turf_lookup))
@@ -216,6 +986,17 @@
 			all_evacuated = FALSE
 	handling_violation = FALSE
 	return all_evacuated
+
+/// Creates the short-lived server authority used by secure reservation Release(). An unsealed return is deliberate:
+/// the first guarded phase then fails closed while its owner retains both the barrier and the physical claim.
+/proc/create_apartment_reservation_release_guard(list/turf/frozen_union)
+	var/datum/apartment_living_arrival_barrier/barrier = new(frozen_union)
+	if(!barrier.matches_footprint(frozen_union))
+		return barrier
+	if(!evacuate_reservation_occupants(frozen_union))
+		return barrier
+	barrier.seal_after_evacuation(frozen_union)
+	return barrier
 
 /// Keeps a quarantined teardown barrier alive until explicit administrator recovery or round teardown. Retention
 /// must not depend on its integrity result: a damaged token is exactly the case where releasing its remaining hooks

@@ -142,21 +142,84 @@
 	// and force-moves to a null parent_object every time somebody steps out of a hallway.
 	if(isnull(condo_room) && isnull(parent_object) && isnull(reservation))
 		return
-	log_game("[gone] has left condo [condo_room?.id]")
-	eject_blacklisted_items(get_turf(parent_object))
-	if(isnull(reservation))
-		return
 	var/datum/condo_room/room_to_delete = condo_room
-	var/datum/turf_reservation/reservation_to_delete = reservation
-	for(var/turf/turf_to_empty as anything in reservation_to_delete.reserved_turfs) //remove this once clearing turf reservations is actually reliable
-		turf_to_empty.empty()
+	var/datum/turf_reservation/condo/reservation_to_delete = reservation
+	var/obj/machinery/cafe_condo_teleporter/parent_to_clear = parent_object
+	var/room_id = room_to_delete?.id
+	var/turf/claim_anchor = reservation_to_delete?.bottom_left_turfs?[1]
+	var/turf/ejection_destination = get_turf(parent_to_clear)
+	if(!reservation_to_delete || QDELETED(reservation_to_delete))
+		log_runtime("Condo room teardown found a deleted reservation publication and refused to mutate any remaining room metadata.")
+		return
+	if(!room_to_delete || QDELETED(room_to_delete) || !room_id \
+		|| room_to_delete.reservation != reservation_to_delete \
+		|| SScondos.active_condos[room_id] != room_to_delete \
+		|| !claim_anchor || !(claim_anchor in reservation_to_delete.reserved_turfs) || get_area(claim_anchor) != src \
+		|| QDELETED(parent_to_clear) || !ejection_destination \
+		|| (ejection_destination in reservation_to_delete.reserved_turfs) \
+		|| (ejection_destination in reservation_to_delete.cordon_turfs))
+		reservation_to_delete.quarantined = TRUE
+		reservation_to_delete.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_AUTHORITY
+		log_runtime("Condo room teardown refused stale room/reservation publication; the physical claim remains withheld for recovery.")
+		return
+	log_game("[gone] has left condo [room_id]")
+	var/ejection_succeeded = eject_blacklisted_items(ejection_destination)
+	// Ejection is callback-capable. Reauthenticate every published edge before giving the reservation its release
+	// capability, including the area's coordinate-level relationship to the claimed footprint.
+	if(QDELETED(reservation_to_delete))
+		log_runtime("Condo room '[room_id]' lost its reservation capability during denied-item ejection.")
+		return
+	if(QDELETED(room_to_delete))
+		reservation_to_delete.quarantined = TRUE
+		reservation_to_delete.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_AUTHORITY
+		log_runtime("Condo room '[room_id]' lost its room capability during denied-item ejection; the physical claim remains withheld for recovery.")
+		return
+	if(reservation != reservation_to_delete || condo_room != room_to_delete || parent_object != parent_to_clear \
+		|| room_to_delete.id != room_id || room_to_delete.reservation != reservation_to_delete \
+		|| SScondos.active_condos[room_id] != room_to_delete \
+		|| reservation_to_delete.bottom_left_turfs?[1] != claim_anchor \
+		|| !(claim_anchor in reservation_to_delete.reserved_turfs) || get_area(claim_anchor) != src \
+		|| QDELETED(parent_to_clear) || get_turf(parent_to_clear) != ejection_destination \
+		|| (ejection_destination in reservation_to_delete.reserved_turfs) \
+		|| (ejection_destination in reservation_to_delete.cordon_turfs))
+		reservation_to_delete.quarantined = TRUE
+		reservation_to_delete.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_AUTHORITY
+		log_runtime("Condo room '[room_id]' changed publication during denied-item ejection; its physical claim remains withheld for recovery.")
+		return
+	if(ejection_succeeded != TRUE)
+		reservation_to_delete.quarantined = TRUE
+		reservation_to_delete.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_PROTECTION
+		log_runtime("Condo room '[room_id]' could not evacuate every denied object; its physical claim remains published and withheld for recovery.")
+		return
+	// Keep every room/area authority edge published until the guarded synchronous release has either committed the
+	// complete claim to the mapping pool or retained its own quarantine evidence.
+	if(reservation_to_delete.Release(TRUE) != TRUE)
+		log_runtime("Condo room '[room_id]' remained published after guarded reservation release refused; administrator recovery is required.")
+		return
+	if(QDELETED(reservation_to_delete))
+		log_runtime("Condo room '[room_id]' lost its reservation capability during guarded release; room publication was left untouched.")
+		return
+	if(reservation_to_delete.quarantined || reservation_to_delete.server_release_clear_guard \
+		|| length(reservation_to_delete.reserved_turfs) \
+		|| length(reservation_to_delete.cordon_turfs) || reservation_to_delete.release_in_progress \
+		|| reservation != reservation_to_delete || condo_room != room_to_delete || parent_object != parent_to_clear \
+		|| QDELETED(room_to_delete) || room_to_delete.id != room_id \
+		|| room_to_delete.reservation != reservation_to_delete || SScondos.active_condos[room_id] != room_to_delete)
+		reservation_to_delete.quarantined = TRUE
+		reservation_to_delete.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_AUTHORITY
+		log_runtime("Condo room '[room_id]' changed publication during guarded release; its empty reservation datum remains quarantined.")
+		return
 	condo_room = null
 	reservation = null
 	if(room_to_delete)
-		SScondos.active_condos -= room_to_delete.id
-		qdel(room_to_delete)
+		SScondos.active_condos -= room_id
 	parent_object = null
-	qdel(reservation_to_delete)
+	if(!release_and_qdel_turf_reservation(reservation_to_delete))
+		reservation_to_delete.quarantined = TRUE
+		reservation_to_delete.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_PHYSICAL
+		log_runtime("Condo room '[room_id]' released its physical claim but retained its reservation datum after final deletion refused.")
+		return
+	qdel(room_to_delete)
 
 /// Force-moves any object the shared persistence policy denies out of the condo, rescuing it from deletion and
 /// preventing a force-inserted unsafe object from permanently blocking a guarded unload. Runtime architecture is

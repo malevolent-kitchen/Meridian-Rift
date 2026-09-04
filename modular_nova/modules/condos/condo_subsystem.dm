@@ -67,10 +67,10 @@ SUBSYSTEM_DEF(condos)
 	var/turf/bottom_left = reservation?.bottom_left_turfs[1]
 	if(!bottom_left)
 		to_chat(owner, span_warning("Failed to reserve a room for you! Contact the technical concierge."))
-		if(reservation)
-			qdel(reservation)
+		if(reservation && !release_and_qdel_turf_reservation(reservation))
+			log_runtime("Condo room creation retained a reservation for template '[template.name]' after guarded release failed; its claim remains withheld for recovery.")
 		return null
-	template.load(bottom_left)
+	load_condo_template(template, bottom_left, apply_apartment_turf_change_options = FALSE)
 	if(template.force_condo_area)
 		condo_force_areas(reservation)
 	reservation.condo_template = template

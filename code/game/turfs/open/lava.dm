@@ -129,8 +129,8 @@
 
 	set_light(l_on = TRUE)
 
-/turf/open/lava/ChangeTurf(path, list/new_baseturfs, flags)
-	var/turf/result = ..()
+/turf/open/lava/ChangeTurf(path, list/new_baseturfs, flags, list/deferred_post_change_callbacks)
+	var/turf/result = ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
 
 	if(result && !islava(result))
 		// We have gone from a lava turf to a non lava turf, time to let them know

@@ -197,8 +197,8 @@ GLOBAL_LIST_EMPTY(starlight)
 
 	return FALSE
 
-/turf/open/space/ChangeTurf(path, list/new_baseturfs, flags)
-	. = ..()
+/turf/open/space/ChangeTurf(path, list/new_baseturfs, flags, list/deferred_post_change_callbacks)
+	. = ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
 	if (!. || isspaceturf(.))
 		return
 

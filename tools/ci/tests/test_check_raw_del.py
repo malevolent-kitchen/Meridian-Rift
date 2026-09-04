@@ -278,6 +278,75 @@ class RawDelPolicyTest(unittest.TestCase):
 	def test_repeated_sibling_macro_expansions_form_one_dynamic_del_call(self) -> None:
 		self.assert_rejected("composed_repeated_macro_dynamic_del", "dynamic Del dispatch is forbidden")
 
+	def test_punctuation_free_sibling_expansions_form_one_dynamic_del_call(self) -> None:
+		self.assert_rejected("composed_split_dynamic_del", "dynamic Del dispatch is forbidden")
+
+	def test_multiline_sibling_expansions_form_one_dynamic_del_call(self) -> None:
+		self.assert_rejected("composed_multiline_dynamic_del", "dynamic Del dispatch is forbidden")
+
+	def test_multiline_sibling_expansion_includes_trailing_literal_syntax(self) -> None:
+		self.assert_rejected(
+			"composed_multiline_trailing_dynamic_del",
+			"dynamic Del dispatch is forbidden",
+		)
+
+	def test_single_macro_expansion_includes_trailing_literal_syntax(self) -> None:
+		self.assert_rejected("single_macro_trailing_dynamic_del", "dynamic Del dispatch is forbidden")
+
+	def test_single_macro_expansion_includes_leading_literal_syntax(self) -> None:
+		self.assert_rejected("single_macro_leading_dynamic_del", "dynamic Del dispatch is forbidden")
+
+	def test_single_macro_expansion_crosses_blank_literal_context_lines(self) -> None:
+		self.assert_rejected(
+			"single_macro_blank_line_trailing_dynamic_del",
+			"dynamic Del dispatch is forbidden",
+		)
+
+	def test_long_blank_literal_context_is_still_audited(self) -> None:
+		self.assert_rejected(
+			"macro_literal_context_budget",
+			"dynamic Del dispatch is forbidden",
+		)
+
+	def test_literal_context_size_limit_fails_closed(self) -> None:
+		fixture = (FIXTURES / "macro_literal_context_budget").resolve()
+		with mock.patch.object(check_raw_del, "MACRO_LITERAL_CONTEXT_MAX_LENGTH", 20):
+			errors = check_raw_del.audit(fixture, enforce_exact_inventory=False)
+		self.assertTrue(
+			any("macro expansion output exceeds its size budget" in error for error in errors),
+			errors,
+		)
+
+	def test_distant_unrelated_statement_does_not_exhaust_literal_context(self) -> None:
+		self.assert_accepted("distant_unrelated_macro_context_safe")
+
+	def test_self_referential_diagnostic_macro_does_not_expand_itself(self) -> None:
+		fixture = (FIXTURES / "distant_unrelated_macro_context_safe").resolve()
+		source_unit = check_raw_del.load_source_unit(
+			fixture,
+			fixture / "self_reference.dm",
+		)
+		definitions = check_raw_del.macro_definition_candidates([source_unit])
+		errors = check_raw_del.audit_preprocessor_obfuscation(
+			source_unit,
+			definitions,
+			check_raw_del.MacroExpansionAnalysis(
+				remaining_work=1_000,
+				remaining_output=100,
+			),
+			check_raw_del.macros_unsafe_for_nested_suppression([source_unit], definitions),
+		)
+		self.assertEqual(errors, [])
+
+	def test_protection_invocation_does_not_suppress_sibling_composition(self) -> None:
+		self.assert_rejected("protection_sibling_composition", "dynamic Del dispatch is forbidden")
+
+	def test_protection_macro_body_cannot_hide_composed_dynamic_dispatch(self) -> None:
+		self.assert_rejected(
+			"protection_body_composition",
+			"macro GENERAL_PROTECT_DATUM aliases or wraps dynamic Del dispatch",
+		)
+
 	def test_fake_defines_inside_strings_are_not_macro_definitions(self) -> None:
 		fixture_root = (FIXTURES / "literal_fake_define_safe").resolve()
 		source_unit = check_raw_del.load_source_unit(
@@ -298,6 +367,15 @@ class RawDelPolicyTest(unittest.TestCase):
 			"undefined_stringifier_nested_dynamic",
 			"macro expansion constructs Del",
 		)
+
+	def test_future_stringifier_does_not_hide_earlier_nested_del_same_file(self) -> None:
+		self.assert_rejected("future_stringifier_same_file", "macro expansion constructs Del")
+
+	def test_future_stringifier_does_not_hide_earlier_nested_del_cross_include(self) -> None:
+		self.assert_rejected("future_stringifier_cross_include", "macro expansion constructs Del")
+
+	def test_parent_definition_after_include_does_not_hide_nested_del(self) -> None:
+		self.assert_rejected("future_stringifier_parent_after_include", "macro expansion constructs Del")
 
 	def test_chained_token_paste_handles_an_empty_middle_argument(self) -> None:
 		self.assert_rejected("chained_paste_empty", "macro expansion constructs raw del")
@@ -355,6 +433,34 @@ class RawDelPolicyTest(unittest.TestCase):
 		self.assertEqual(result, "del")
 		self.assertLessEqual(analysis.remaining_output, 100 - len(result))
 
+	def test_outermost_invocation_budget_exhaustion_fails_closed(self) -> None:
+		fixture_root = (FIXTURES / "outermost_budget_diagnostic").resolve()
+		source_group = check_raw_del.production_source_groups(fixture_root)[0][0]
+		definitions = check_raw_del.macro_definition_candidates(source_group)
+		non_suppressing_names = check_raw_del.macros_unsafe_for_nested_suppression(
+			source_group,
+			definitions,
+		)
+		source_unit = next(
+			unit for unit in source_group if unit.relative_path == "code/untrusted.dm"
+		)
+		try:
+			errors = check_raw_del.audit_preprocessor_obfuscation(
+				source_unit,
+				definitions,
+				check_raw_del.MacroExpansionAnalysis(
+					remaining_work=1_000,
+					remaining_output=1,
+				),
+				non_suppressing_names,
+			)
+		except check_raw_del.MacroExpansionOutputExceeded as error:
+			self.fail(f"outermost invocation leaked output exhaustion: {error}")
+		self.assertTrue(
+			any("macro expansion output exceeds its size budget" in error for error in errors),
+			errors,
+		)
+
 	def test_quoted_include_prefers_unsafe_including_file_local_shadow(self) -> None:
 		self.assert_rejected("include_local_shadow", "sub/shadow.dm:2: del(src) is not allowlisted")
 
@@ -367,7 +473,54 @@ class RawDelPolicyTest(unittest.TestCase):
 			{"tgstation.dme", "test_entry.dme"},
 		)
 
-	def test_one_macro_analysis_budget_is_shared_by_a_source_closure(self) -> None:
+	def test_shared_source_is_parsed_once_but_audited_in_each_macro_context(self) -> None:
+		fixture = (FIXTURES / "shared_source_cache_contexts").resolve()
+		shared_path = (fixture / "code" / "shared.dm").resolve()
+		with (
+			mock.patch.object(
+				check_raw_del,
+				"load_source_unit",
+				wraps=check_raw_del.load_source_unit,
+			) as source_loader,
+			mock.patch.object(
+				check_raw_del,
+				"include_directives",
+				wraps=check_raw_del.include_directives,
+			) as include_parser,
+		):
+			groups, errors = check_raw_del.production_source_groups(fixture)
+
+		self.assertEqual(errors, [])
+		self.assertEqual(
+			sum(call.args[1] == shared_path for call in source_loader.call_args_list),
+			1,
+		)
+		unique_units = {unit.path for group in groups for unit in group}
+		self.assertEqual(include_parser.call_count, len(unique_units))
+
+		context_errors: list[list[str]] = []
+		for group in groups:
+			definitions = check_raw_del.macro_definition_candidates(group)
+			shared_unit = next(unit for unit in group if unit.path == shared_path)
+			context_errors.append(
+				check_raw_del.audit_preprocessor_obfuscation(
+					shared_unit,
+					definitions,
+					check_raw_del.MacroExpansionAnalysis(),
+					check_raw_del.macros_unsafe_for_nested_suppression(group, definitions),
+				),
+			)
+		self.assertEqual(sum(not errors for errors in context_errors), 1, context_errors)
+		self.assertEqual(
+			sum(
+				any("dynamic Del dispatch is forbidden" in error for error in errors)
+				for errors in context_errors
+			),
+			1,
+			context_errors,
+		)
+
+	def test_one_macro_analysis_is_shared_by_a_source_closure(self) -> None:
 		fixture = (FIXTURES / "shared_analysis_context").resolve()
 		with mock.patch.object(
 			check_raw_del,
@@ -377,6 +530,15 @@ class RawDelPolicyTest(unittest.TestCase):
 			errors = check_raw_del.audit(fixture, enforce_exact_inventory=False)
 		self.assertEqual(errors, [])
 		self.assertEqual(analysis_factory.call_count, 1)
+
+	def test_macro_budgets_are_scoped_per_source_in_one_shared_closure(self) -> None:
+		fixture = (FIXTURES / "shared_analysis_context").resolve()
+		with (
+			mock.patch.object(check_raw_del, "MACRO_EXPANSION_WORK_BUDGET", 30),
+			mock.patch.object(check_raw_del, "MACRO_EXPANSION_OUTPUT_BUDGET", 30),
+		):
+			errors = check_raw_del.audit(fixture, enforce_exact_inventory=False)
+		self.assertEqual(errors, [])
 
 	def test_deep_macro_chain_never_leaks_python_recursion_errors(self) -> None:
 		chain_length = 1_200

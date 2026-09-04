@@ -53,6 +53,10 @@
 
 // Defines for the [gc_destroyed][/datum/var/gc_destroyed] var.
 #define GC_CURRENTLY_BEING_QDELETED -2
+/// Transient outer-qdel entry while pre-Destroy authority and signals run. Zero is intentionally falsey so existing
+/// QDELING/QDELETED/QDESTROYING observations retain their pre-Destroy semantics, while qdel's isnull check can still
+/// reject same-target reentry before an opaque authorization token is replayed.
+#define GC_CURRENTLY_BEING_PREQDELETED 0
 
 #define QDELING(X) (X.gc_destroyed)
 #define QDELETED(X) (isnull(X) || QDELING(X))

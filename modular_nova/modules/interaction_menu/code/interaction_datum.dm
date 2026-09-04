@@ -247,16 +247,23 @@ GLOBAL_LIST_EMPTY_TYPED(interaction_instances, /datum/interaction)
 
 /proc/populate_interaction_jsons(directory)
 	for(var/file in flist(directory))
-		if(flist(directory + file) && !findlasttext(directory + file, ".json"))
-			populate_interaction_instances(directory + file)
+		// Configuration checkouts can contain hidden metadata directories. They are never interaction input, and
+		// following them can recurse through repository internals or filesystem links before normal startup logging.
+		if(copytext(file, 1, 2) == ".")
 			continue
-		if(findlasttext(directory + file, ".master.json")) // This is a master json which has special handling
-			populate_interaction_jsons_master(directory + file)
+		var/path = directory + file
+		if(islist(flist(path)))
+			populate_interaction_jsons(path)
+			continue
+		if(!endswith(lowertext(path), ".json"))
+			continue
+		if(endswith(lowertext(path), ".master.json")) // This is a master json which has special handling
+			populate_interaction_jsons_master(path)
 			continue
 		var/datum/interaction/interaction = new()
-		if(interaction.load_from_json(directory + file))
+		if(interaction.load_from_json(path))
 			GLOB.interaction_instances[interaction.name] = interaction
-		else message_admins("Error loading interaction from file: '[html_encode(directory + file)]'. Inform coders.")
+		else message_admins("Error loading interaction from file: '[html_encode(path)]'. Inform coders.")
 
 /proc/populate_interaction_jsons_master(path)
 	if(!fexists(path))

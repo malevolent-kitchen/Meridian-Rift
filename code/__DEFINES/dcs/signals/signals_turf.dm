@@ -4,7 +4,8 @@
 
 /// from base of turf/ChangeTurf(): (path, list/new_baseturfs, flags, list/post_change_callbacks).
 /// `post_change_callbacks` is a list that signal handlers can mutate to append `/datum/callback` objects.
-/// They will be called with the new turf after the turf has changed.
+/// They are normally invoked asynchronously with the new turf. A guarded caller may instead collect them and invoke
+/// them synchronously after the complete dynamic ChangeTurf override chain has returned.
 #define COMSIG_TURF_CHANGE "turf_change"
 /// Before base /turf/ChangeTurf() creates or deletes anything: (path, list/new_baseturfs, flags).
 #define COMSIG_TURF_PRE_CHANGE "turf_pre_change"

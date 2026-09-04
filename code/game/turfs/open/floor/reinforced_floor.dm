@@ -210,10 +210,10 @@
 	be_removed()
 	return ..()
 
-/turf/open/floor/engine/cult/ChangeTurf(path, new_baseturfs, flags)
+/turf/open/floor/engine/cult/ChangeTurf(path, new_baseturfs, flags, list/deferred_post_change_callbacks)
 	if(path != type)
 		be_removed()
-	return ..()
+	return ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
 
 /turf/open/floor/engine/cult/proc/be_removed()
 	QDEL_NULL(realappearance)

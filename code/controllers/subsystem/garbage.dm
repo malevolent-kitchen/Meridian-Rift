@@ -369,21 +369,35 @@ SUBSYSTEM_DEF(garbage)
 	trash.qdels++
 
 	if(!isnull(to_delete.gc_destroyed))
-		if(to_delete.gc_destroyed == GC_CURRENTLY_BEING_QDELETED)
+		if(to_delete.gc_destroyed == GC_CURRENTLY_BEING_PREQDELETED \
+			|| to_delete.gc_destroyed == GC_CURRENTLY_BEING_QDELETED)
 			if(SSdcs && ismovable(to_delete) \
 				&& (SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MOVABLE_PRE_QDEL, to_delete, force) & COMPONENT_GLOB_BLOCK_MOVABLE_QDEL))
 				return
-			CRASH("[to_delete.type] destroy proc was called multiple times, likely due to a qdel loop in the Destroy logic")
+			CRASH("[to_delete.type] qdel was re-entered during its pre-Destroy or Destroy logic")
 		return
 
+	// Publish a falsey pre-entry sentinel before invoking or broadcasting caller-owned authority. An earlier listener
+	// which captures and replays the opaque token can therefore reach only the tokenless recursive path above.
+	to_delete.gc_destroyed = GC_CURRENTLY_BEING_PREQDELETED
 	var/pre_destroy_token = pre_destroy_guard?.Invoke(to_delete, force)
+	if(to_delete.gc_destroyed != GC_CURRENTLY_BEING_PREQDELETED)
+		return
 	if(SSdcs && ismovable(to_delete) \
 		&& (SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MOVABLE_PRE_QDEL, to_delete, force, pre_destroy_token) & COMPONENT_GLOB_BLOCK_MOVABLE_QDEL))
+		if(to_delete.gc_destroyed == GC_CURRENTLY_BEING_PREQDELETED)
+			to_delete.gc_destroyed = null
+		return
+	if(to_delete.gc_destroyed != GC_CURRENTLY_BEING_PREQDELETED)
 		return
 
 	if (SEND_SIGNAL(to_delete, COMSIG_PREQDELETED, force)) // Give the components a chance to prevent their parent from being deleted
+		if(to_delete.gc_destroyed == GC_CURRENTLY_BEING_PREQDELETED)
+			to_delete.gc_destroyed = null
 		return
 
+	if(to_delete.gc_destroyed != GC_CURRENTLY_BEING_PREQDELETED)
+		return
 	to_delete.gc_destroyed = GC_CURRENTLY_BEING_QDELETED
 	var/start_time = world.time
 	var/start_tick = world.tick_usage

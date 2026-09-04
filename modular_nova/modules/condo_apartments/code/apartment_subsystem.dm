@@ -210,6 +210,10 @@ SUBSYSTEM_DEF(apartments)
 
 /// Fresh read-only view of server-owned entitlement and authentication state.
 /datum/controller/subsystem/apartments/proc/get_apartment_authority(ckey_value, slot_index)
+	// A prepared district sale keeps its entitlement physically present until the exact delete capability is used,
+	// but no ordinary read/load/save path may treat that in-flight authority as available.
+	if(SSdistricts?.get_owner_sale_transition(ckey_value, slot_index))
+		return null
 	var/datum/json_database/apartment_authority/database = get_authority_database(ckey_value, slot_index)
 	if(!database || database.get_load_status() == JSON_DB_LOAD_INVALID)
 		return null
@@ -222,10 +226,12 @@ SUBSYSTEM_DEF(apartments)
 	return content_store.is_valid_authority(authority, owner) ? authority : null
 
 /// Only entitlement creation path. Every trusted value is re-derived or checked against server-side state.
-/datum/controller/subsystem/apartments/proc/create_apartment_entitlement(ckey_value, slot_index, owner_display_name, template_key, list/district_identity)
+/datum/controller/subsystem/apartments/proc/create_apartment_entitlement(ckey_value, slot_index, owner_display_name, template_key, list/district_identity, captured_base_price)
 	var/list/owner = content_store.normalized_owner(ckey_value, slot_index)
 	var/datum/map_template/condo/chosen_template = SScondos.condo_templates[template_key]
-	if(!owner || !chosen_template || !chosen_template.purchasable)
+	var/base_price = isnull(captured_base_price) ? chosen_template?.base_price : captured_base_price
+	if(!owner || QDELETED(chosen_template) || !chosen_template.purchasable \
+		|| !isnum(base_price) || base_price < 0 || chosen_template.base_price != base_price)
 		return FALSE
 	var/finalizing_exact_district_claim = district_identity \
 		&& SSdistricts.can_finalize_claim_transition(owner["ckey"], owner["slot"], district_identity)
@@ -238,9 +244,9 @@ SUBSYSTEM_DEF(apartments)
 		"owner_ckey" = owner["ckey"],
 		"owner_slot_index" = owner["slot"],
 		"owner_display_name" = copytext_char("[owner_display_name]", 1, MAX_NAME_LEN + 1),
-		"template_key" = chosen_template.name,
-		"base_price" = chosen_template.base_price,
-		"purchase_price_paid" = chosen_template.base_price,
+		"template_key" = template_key,
+		"base_price" = base_price,
+		"purchase_price_paid" = base_price,
 		"acquired_at" = time2text(world.realtime, "YYYY-MM-DD hh:mm:ss"),
 		"acquired_round_id" = GLOB.round_id,
 		"has_saved_contents" = FALSE,
@@ -487,16 +493,51 @@ SUBSYSTEM_DEF(apartments)
 		log_runtime("Apartment ([owner_key(ckey_value, slot_index)]) has entitlement but no authenticated content generation; entry and overwrite are blocked.")
 	return record
 
-/// Deletes a sold slot's content remnants before deleting its private authority last.
-/datum/controller/subsystem/apartments/proc/delete_apartment_record(ckey_value, slot_index)
+/// Deletes a sold slot's content remnants before deleting its private authority last. District records require the
+/// exact prepared sale capability; a legacy record must have no district tuple and accepts no district token.
+/datum/controller/subsystem/apartments/proc/delete_apartment_record(ckey_value, slot_index, datum/district_sale_transition/sale_transition)
+	SHOULD_NOT_SLEEP(TRUE)
 	var/key = owner_key(ckey_value, slot_index)
-	if(!key || is_apartment_ownership_transition_active(ckey_value, slot_index))
+	var/datum/controller/subsystem/districts/district_controller = sale_transition?.owner_subsystem
+	var/sale_transition_is_current = sale_transition \
+		&& !QDELETED(district_controller) \
+		&& SSdistricts == district_controller \
+		&& district_controller.sale_transition_matches_publication(sale_transition) \
+		&& sale_transition.owner_key == key
+	// The sale capability exempts only its own district ownership mutex. It cannot bypass an apartment load,
+	// unresolved escrow, or a still-published live interior left behind by a false checkpoint success.
+	if(!key || has_unresolved_apartment_content_escrow(key) || reservations_loading[key] || active_owned_apartments[key])
 		return FALSE
-	var/datum/json_database/apartment_authority/database = authority_registries[key]
-	if(database)
-		authority_registries -= key
-		qdel(database)
-	return content_store.delete_slot_files(ckey_value, slot_index)
+	if(!sale_transition_is_current && is_apartment_ownership_transition_active(ckey_value, slot_index))
+		return FALSE
+	var/datum/json_database/apartment_authority/database = get_authority_database(ckey_value, slot_index)
+	var/list/authority_backing = database?.get()
+	var/list/authority = authority_backing?.Copy()
+	var/list/owner = content_store.normalized_owner(ckey_value, slot_index)
+	if(!database || database.get_load_status() == JSON_DB_LOAD_INVALID \
+		|| !content_store.is_valid_authority(authority, owner) \
+		|| !authority_matches_district_assignment(authority))
+		return FALSE
+	var/has_district_identity = !isnull(authority["district_id"]) \
+		|| !isnull(authority["block_instance_id"]) \
+		|| !isnull(authority["district_slot_index"])
+	if(has_district_identity)
+		if(!sale_transition_is_current \
+			|| authority["district_id"] != sale_transition.expected_district_id \
+			|| authority["block_instance_id"] != sale_transition.expected_block_instance_id \
+			|| authority["district_slot_index"] != sale_transition.expected_slot_index)
+			return FALSE
+	else if(sale_transition)
+		return FALSE
+	if(!content_store.delete_slot_files(ckey_value, slot_index))
+		return FALSE
+	// Keep the exact live authority datum published on every failure. Retirement is the final no-yield in-memory tail
+	// after its files are confirmed absent; authority writes use replace_and_save(), so no queued save can recreate it.
+	if(authority_registries[key] != database || QDELETED(database))
+		return FALSE
+	authority_registries -= key
+	qdel(database)
+	return TRUE
 
 /// Records where a mob was standing right before being moved into an apartment. Always overwrites.
 /datum/controller/subsystem/apartments/proc/remember_return_location(mob/user, turf/from)

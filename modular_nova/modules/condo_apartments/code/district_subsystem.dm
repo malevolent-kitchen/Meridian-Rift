@@ -21,7 +21,8 @@ SUBSYSTEM_DEF(districts)
 	var/list/block_instances = list()
 	/// "[ckey]::[slot_index]" -> /datum/district_slot
 	var/list/slots_by_owner = list()
-	/// "[ckey]::[slot_index]" -> the exact in-flight district claim token, including the pre-publication top-up.
+	/// "[ckey]::[slot_index]" -> the exact in-flight district ownership token. Purchase claims and prepared sales
+	/// share this map so no owner can cross either transaction boundary concurrently.
 	var/list/claim_transitions_by_owner = list()
 	/// district_id -> (building_number -> /datum/district_block_instance). Unit numbers restart at 1 inside each
 	/// building, so a unit is only addressable as (district, building, unit).
@@ -278,42 +279,77 @@ SUBSYSTEM_DEF(districts)
 	datum/apartment_shell_capture_window/capture_window,
 	list/created_atoms,
 	reason,
+	datum/apartment_living_arrival_barrier/living_only/load_window,
 )
-	var/list/to_delete = islist(created_atoms) ? created_atoms.Copy() : list()
+	var/list/cleanup_roots = islist(created_atoms) ? created_atoms : list()
+	if(load_window?.recovery_only_delete_target)
+		cleanup_roots |= load_window.recovery_only_delete_target
 	for(var/obj/observed as anything in capture_window?.observed_shell_objects)
-		to_delete |= observed
-	capture_window?.rollback()
-	for(var/obj/created as anything in to_delete)
-		if(!QDELETED(created))
-			qdel(created)
+		cleanup_roots |= observed
+	// Acquire the exact stamp-wide authority before rolling capture ownership back or evacuating anything. From this
+	// point onward, no created/observed root reaches qdel except through guarded turf.empty().
+	var/datum/apartment_failed_load_cleanup_barrier/barrier = new(stamp_turfs, cleanup_roots)
+	cleanup_roots = SSapartments.cleanup_failed_protected_template_load(capture_window, cleanup_roots)
+	qdel(capture_window)
 	var/datum/district_definition/definition = district_definitions[instance?.district_id]
 	var/sky_type = definition?.sky_turf_type || instance?.reservation?.turf_type
-	var/cleared = ispath(sky_type, /turf) && length(stamp_turfs)
+	var/cleared = ispath(sky_type, /turf) && length(stamp_turfs) \
+		&& barrier.matches_footprint(stamp_turfs) \
+		&& barrier.cleanup_roots_are_contained(stamp_turfs) \
+		&& barrier.cleanup_roots_are_guard_clearable() \
+		&& evacuate_reservation_occupants(stamp_turfs) \
+		&& barrier.cleanup_roots_are_contained(stamp_turfs) \
+		&& barrier.seal_after_evacuation(stamp_turfs) \
+		&& barrier.footprint_is_ready(stamp_turfs)
 	if(cleared)
 		condo_atmos_prepass(stamp_turfs)
 		condo_clear_turf_self_registrations(stamp_turfs)
 		for(var/turf/current as anything in stamp_turfs)
+			if(!current || !barrier.is_continuation_intact(TRUE) \
+				|| length(current.get_all_contents_type(/mob/living)))
+				cleared = FALSE
+				break
 			var/x = current.x
 			var/y = current.y
 			var/z = current.z
-			current.empty(
+			var/clear_succeeded = !!current.empty(
 				sky_type,
 				list(sky_type),
 				flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS | CHANGETURF_IGNORE_APARTMENT_SHELL,
+				clear_guard = barrier,
 			)
 			var/turf/replaced = locate(x, y, z)
-			if(!replaced || replaced.type != sky_type || length(replaced.get_all_contents_type(/mob/living)))
+			if(!clear_succeeded || !replaced || replaced.type != sky_type \
+				|| !reservation_baseturfs_equal(replaced.baseturfs, list(sky_type)) \
+				|| replaced.turf_flags != RESERVATION_TURF || replaced.blocks_air != TRUE \
+				|| !reservation_turf_type_physics_is_canonical(replaced, sky_type) \
+				|| !barrier.coordinate_has_only_expected_survivors(replaced) \
+				|| !barrier.is_intact(stamp_turfs, TRUE))
 				cleared = FALSE
-				continue
-			for(var/obj/remaining as anything in replaced)
-				if(!QDELETED(remaining))
-					cleared = FALSE
-					break
-	qdel(capture_window)
+				break
+	if(cleared)
+		cleared = barrier.cleanup_roots_are_deleted() \
+			&& barrier.is_intact(stamp_turfs, TRUE) \
+			&& barrier.retire_after_success(stamp_turfs) == TRUE
 	if(!cleared)
+		barrier.violation_reason ||= "failed_district_block_cleanup"
+		SSapartments.retain_unresolved_living_arrival_barrier(barrier, stamp_turfs, reason)
+		if(load_window)
+			SSapartments.resolve_failed_apartment_load_window(load_window, stamp_turfs, FALSE, reason)
 		quarantine_district_unload(districts[instance?.district_id], list(instance), APARTMENT_UNLOAD_FAILURE_PROTECTION)
 		log_runtime("District block '[instance?.block_instance_id]' failed closed while cleaning a protected template load: [reason].")
-	return cleared
+		return FALSE
+	qdel(barrier)
+	if(!QDELETED(barrier))
+		SSapartments.retain_unresolved_living_arrival_barrier(barrier, stamp_turfs, reason)
+		if(load_window)
+			SSapartments.resolve_failed_apartment_load_window(load_window, stamp_turfs, FALSE, reason)
+		quarantine_district_unload(districts[instance?.district_id], list(instance), APARTMENT_UNLOAD_FAILURE_PROTECTION)
+		return FALSE
+	if(load_window && SSapartments.resolve_failed_apartment_load_window(load_window, stamp_turfs, TRUE, reason) != TRUE)
+		quarantine_district_unload(districts[instance?.district_id], list(instance), APARTMENT_UNLOAD_FAILURE_PROTECTION)
+		return FALSE
+	return TRUE
 
 /// Physically (re)loads one block instance onto its already-reserved footprint and (re)registers its slots.
 /// Idempotent. Shared by spawn_block_instance()/replay_blocks() and ensure_district_loaded().
@@ -337,9 +373,27 @@ SUBSYSTEM_DEF(districts)
 
 	instance.is_loading = TRUE
 	var/start_time = REALTIMEOFDAY
+	var/list/stamp_turfs = block(
+		anchor.x, anchor.y, anchor.z,
+		anchor.x + instance.block_template.width - 1,
+		anchor.y + instance.block_template.height - 1,
+		anchor.z + instance.block_template.depth - 1,
+	)
+	// This arrival-only window is registered before the first load-side mutation and remains active through every
+	// yielding/callback-capable phase. Failure cleanup acquires its own EXCLUSIVE clear authority without releasing it.
+	var/datum/apartment_living_arrival_barrier/living_only/load_window = new(stamp_turfs)
+	if(load_window.load_window_is_safe(stamp_turfs) != TRUE)
+		cleanup_failed_district_block_load(instance, stamp_turfs, null, list(), "initial stamp load window was not exact and empty", load_window)
+		instance.is_loading = FALSE
+		return FALSE
 
 	if(!instance.upper_floors_initialized)
 		initialize_block_upper_floors(instance)
+		// First instruction after InitializeAtoms(), which may pace itself across ticks.
+		if(load_window.load_window_is_safe(stamp_turfs) != TRUE)
+			cleanup_failed_district_block_load(instance, stamp_turfs, null, list(), "living arrival detected while initializing the block stamp", load_window)
+			instance.is_loading = FALSE
+			return FALSE
 		instance.upper_floors_initialized = TRUE
 	// The margin ring is cosmetic - it's what an upper-floor window looks out onto - so it goes on the background
 	// queue rather than the boot path. See run_block_sky_paint().
@@ -360,18 +414,14 @@ SUBSYSTEM_DEF(districts)
 	))
 	var/atmos_time = REALTIMEOFDAY
 
-	var/list/stamp_turfs = block(
-		anchor.x, anchor.y, anchor.z,
-		anchor.x + instance.block_template.width - 1,
-		anchor.y + instance.block_template.height - 1,
-		anchor.z + instance.block_template.depth - 1,
-	)
 	if(length(instance.apartment_shell_components))
+		cleanup_failed_district_block_load(instance, stamp_turfs, null, list(), "stale block shell ownership existed before template capture", load_window)
 		quarantine_district_unload(districts[instance.district_id], list(instance), APARTMENT_UNLOAD_FAILURE_PROTECTION)
 		instance.is_loading = FALSE
 		return FALSE
 	var/datum/apartment_shell_capture_window/capture_window = SSapartments.begin_apartment_shell_capture_window(stamp_turfs)
 	if(!capture_window)
+		cleanup_failed_district_block_load(instance, stamp_turfs, null, list(), "block shell capture window could not be established", load_window)
 		instance.is_loading = FALSE
 		return FALSE
 	// Unload now restores the whole block stamp to district sky. skip_same_type remains an initialization optimization
@@ -384,8 +434,14 @@ SUBSYSTEM_DEF(districts)
 		created_atoms = created_atoms,
 		trusted_apartment_turf_change = TRUE,
 	)
+	// First instruction after the yielding loader. Raw loc writes bypass every movement hook, so do not inspect or
+	// consume bounds/capture output before this complete recursive scan.
+	if(load_window.load_window_is_safe(stamp_turfs) != TRUE)
+		cleanup_failed_district_block_load(instance, stamp_turfs, capture_window, created_atoms, "living arrival detected during yielding template load", load_window)
+		instance.is_loading = FALSE
+		return FALSE
 	if(!bounds)
-		cleanup_failed_district_block_load(instance, stamp_turfs, capture_window, created_atoms, "template load returned no bounds")
+		cleanup_failed_district_block_load(instance, stamp_turfs, capture_window, created_atoms, "template load returned no bounds", load_window)
 		instance.is_loading = FALSE
 		return FALSE
 	var/template_time = REALTIMEOFDAY
@@ -394,19 +450,36 @@ SUBSYSTEM_DEF(districts)
 	// times per load (here, inside register_block_instance(), and again by initTemplateBounds() upstream).
 	var/list/block_turfs = block(bounds[MAP_MINX], bounds[MAP_MINY], bounds[MAP_MINZ], bounds[MAP_MAXX], bounds[MAP_MAXY], bounds[MAP_MAXZ])
 	if(!apartment_same_turf_footprint(stamp_turfs, block_turfs))
-		cleanup_failed_district_block_load(instance, stamp_turfs, capture_window, created_atoms, "template bounds escaped the authenticated stamp footprint")
+		cleanup_failed_district_block_load(instance, stamp_turfs, capture_window, created_atoms, "template bounds escaped the authenticated stamp footprint", load_window)
 		instance.is_loading = FALSE
 		return FALSE
 	var/list/captured_shell_components = capture_window.finish(created_atoms)
+	// First instruction after the capture transaction: do not inspect or publish its output until raw-loc arrivals
+	// have been ruled out across the complete stamp. On a committed capture, explicitly drop transferred protection
+	// before the same EXCLUSIVE failure owner clears the physical roots.
+	if(load_window.load_window_is_safe(stamp_turfs) != TRUE)
+		if(!isnull(captured_shell_components))
+			SSapartments.detach_apartment_shell_component_list(captured_shell_components)
+			qdel(capture_window)
+		cleanup_failed_district_block_load(
+			instance,
+			stamp_turfs,
+			isnull(captured_shell_components) ? capture_window : null,
+			created_atoms,
+			"living arrival detected while finalizing block shell capture",
+			load_window,
+		)
+		instance.is_loading = FALSE
+		return FALSE
 	if(isnull(captured_shell_components))
-		cleanup_failed_district_block_load(instance, stamp_turfs, capture_window, created_atoms, "capture window could not authenticate every initialized shell object")
+		cleanup_failed_district_block_load(instance, stamp_turfs, capture_window, created_atoms, "capture window could not authenticate every initialized shell object", load_window)
 		instance.is_loading = FALSE
 		return FALSE
 	qdel(capture_window)
 	instance.apartment_shell_components = captured_shell_components
 	if(!SSapartments.validate_apartment_shell_objects(instance, block_turfs))
 		SSapartments.detach_district_block_shell(instance)
-		cleanup_failed_district_block_load(instance, stamp_turfs, null, created_atoms, "captured shell postcondition failed")
+		cleanup_failed_district_block_load(instance, stamp_turfs, null, created_atoms, "captured shell postcondition failed", load_window)
 		instance.is_loading = FALSE
 		return FALSE
 	condo_rederive_baseturfs(block_turfs)
@@ -415,7 +488,17 @@ SUBSYSTEM_DEF(districts)
 	condo_repair_missing_lighting(block_turfs, "block '[instance.block_instance_id]'")
 	var/baseturf_time = REALTIMEOFDAY
 
-	register_block_instance(instance, bounds, block_turfs, created_atoms)
+	if(register_block_instance(instance, bounds, block_turfs, created_atoms, load_window, stamp_turfs) != TRUE \
+		|| load_window.load_window_is_safe(stamp_turfs) != TRUE)
+		SSapartments.detach_district_block_shell(instance)
+		cleanup_failed_district_block_load(instance, stamp_turfs, null, created_atoms, "block registration violated its exact living-arrival window", load_window)
+		instance.is_loading = FALSE
+		return FALSE
+	if(SSapartments.retire_successful_apartment_load_window(load_window, stamp_turfs, "district block load publication") != TRUE)
+		SSapartments.detach_district_block_shell(instance)
+		cleanup_failed_district_block_load(instance, stamp_turfs, null, created_atoms, "block load window could not retire before publication", load_window)
+		instance.is_loading = FALSE
+		return FALSE
 	instance.is_loaded = TRUE
 	instance.is_loading = FALSE
 
@@ -426,6 +509,81 @@ SUBSYSTEM_DEF(districts)
 		(sky [(paint_time - start_time) / 10]s/[queued_sky] queued, atmos [(atmos_time - paint_time) / 10]s, \
 		template [(template_time - atmos_time) / 10]s, baseturfs [(baseturf_time - template_time) / 10]s, \
 		register [(REALTIMEOFDAY - baseturf_time) / 10]s).")
+	return TRUE
+
+/// Finalizes a failed replay/spawn load without ever dropping the only references to partial physical evidence.
+/// A clean failure releases the still-complete reservation first; only verified release permits runtime unpublish.
+/datum/controller/subsystem/districts/proc/cleanup_failed_new_block_instance(
+	datum/district/district,
+	datum/district_block_instance/instance,
+	context,
+)
+	var/datum/turf_reservation/district_block/reservation = instance?.reservation
+	if(QDELETED(district) || QDELETED(instance) || !reservation || QDELETED(reservation))
+		if(reservation && !QDELETED(reservation))
+			reservation.quarantined = TRUE
+			reservation.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_PHYSICAL
+		if(!QDELETED(district) && !QDELETED(instance))
+			quarantine_district_unload(district, list(instance), APARTMENT_UNLOAD_FAILURE_PHYSICAL)
+		log_runtime("District block '[instance?.block_instance_id || "unknown"]' lost its reservation authority after a failed [context || "load"]; retaining every reachable runtime record.")
+		return FALSE
+
+	var/registry_intact = districts[district.district_id] == district \
+		&& instance.district_id == district.district_id \
+		&& block_instances[instance.block_instance_id] == instance \
+		&& blocks_by_building_number[district.district_id]?["[instance.building_number]"] == instance \
+		&& (instance.block_instance_id in district.block_instance_ids)
+	// footprint_turfs/sky_paint_turfs are immutable geometry caches populated before template load; they are not
+	// evidence that any runtime shell was installed and therefore do not prevent a clean guarded release.
+	var/has_partial_runtime = instance.is_loaded || instance.is_loading \
+		|| length(instance.apartment_shell_components) || length(instance.slots)
+	if(!registry_intact || district.quarantined || reservation.quarantined || reservation.server_release_clear_guard || has_partial_runtime)
+		reservation.quarantined = TRUE
+		reservation.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_PHYSICAL
+		quarantine_district_unload(district, list(instance), reservation.quarantine_reason)
+		log_runtime("District block '[instance.block_instance_id]' retained after a failed [context || "load"] because quarantined, partially-installed, or inconsistent registry state remains.")
+		return FALSE
+
+	if(reservation.Release(TRUE) != TRUE)
+		reservation.quarantined = TRUE
+		reservation.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_PHYSICAL
+		quarantine_district_unload(district, list(instance), reservation.quarantine_reason)
+		log_runtime("District block '[instance.block_instance_id]' guarded reservation release refused after a failed [context || "load"]; retaining its reservation, instance, and runtime registry evidence.")
+		return FALSE
+	registry_intact = districts[district.district_id] == district \
+		&& instance.reservation == reservation \
+		&& block_instances[instance.block_instance_id] == instance \
+		&& blocks_by_building_number[district.district_id]?["[instance.building_number]"] == instance \
+		&& (instance.block_instance_id in district.block_instance_ids)
+	if(!registry_intact || QDELETED(reservation) || length(reservation.reserved_turfs) \
+		|| length(reservation.cordon_turfs) || reservation.release_in_progress)
+		if(!QDELETED(reservation))
+			reservation.quarantined = TRUE
+			reservation.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_AUTHORITY
+		quarantine_district_unload(district, list(instance), APARTMENT_UNLOAD_FAILURE_AUTHORITY)
+		log_runtime("District block '[instance.block_instance_id]' changed publication during failed-[context || "load"] release; retaining its empty reservation and runtime registry evidence.")
+		return FALSE
+	if(!release_and_qdel_turf_reservation(reservation))
+		reservation.quarantined = TRUE
+		reservation.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_PHYSICAL
+		quarantine_district_unload(district, list(instance), reservation.quarantine_reason)
+		log_runtime("District block '[instance.block_instance_id]' released its physical claim but final reservation deletion refused after a failed [context || "load"]; retaining runtime registry evidence.")
+		return FALSE
+	if(districts[district.district_id] != district \
+		|| instance.reservation != reservation \
+		|| block_instances[instance.block_instance_id] != instance \
+		|| blocks_by_building_number[district.district_id]?["[instance.building_number]"] != instance \
+		|| !(instance.block_instance_id in district.block_instance_ids))
+		quarantine_district_unload(district, list(instance), APARTMENT_UNLOAD_FAILURE_AUTHORITY)
+		log_runtime("District block '[instance.block_instance_id]' changed publication during final failed-[context || "load"] reservation disposal; retaining its runtime registry evidence.")
+		return FALSE
+
+	instance.reservation = null
+	block_instances -= instance.block_instance_id
+	blocks_by_building_number[district.district_id] -= "[instance.building_number]"
+	district.block_instance_ids -= instance.block_instance_id
+	pending_sky_paint -= instance.block_instance_id
+	qdel(instance)
 	return TRUE
 
 /// Whether the district's z-stack is tall enough for this block's template. Without this check, parsed_map's
@@ -783,15 +941,15 @@ SUBSYSTEM_DEF(districts)
 	var/datum/district_block_instance/instance = plan?.instance_ref?.resolve()
 	if(!instance || !length(plan.footprint_turfs) || apartment_footprint_contains_living(plan.footprint_turfs))
 		return FALSE
-	if(living_arrival_barrier && (!living_arrival_barrier.is_intact(living_arrival_barrier_footprint, TRUE) \
-		|| !living_arrival_barrier.covers_footprint(plan.footprint_turfs)))
+	if(!living_arrival_barrier \
+		|| !living_arrival_barrier.is_intact(living_arrival_barrier_footprint, TRUE) \
+		|| !living_arrival_barrier.covers_footprint(plan.footprint_turfs))
 		return FALSE
 	condo_atmos_prepass(plan.footprint_turfs)
 	condo_clear_turf_self_registrations(plan.footprint_turfs)
 	for(var/turf/current as anything in plan.footprint_turfs)
 		if(!current || length(current.get_all_contents_type(/mob/living)) \
-			|| (living_arrival_barrier \
-				&& !living_arrival_barrier.is_continuation_intact(TRUE)))
+			|| !living_arrival_barrier.is_continuation_intact(TRUE))
 			return FALSE
 		var/x = current.x
 		var/y = current.y
@@ -803,13 +961,16 @@ SUBSYSTEM_DEF(districts)
 				SSapartments.retire_apartment_shell_components_at_turf(slot, current)
 		var/list/block_retired_parents = SSapartments.get_apartment_shell_objects_at_turf(instance, current)
 		SSapartments.retire_apartment_shell_components_at_turf(instance, current)
-		current.empty(
+		var/clear_succeeded = !!current.empty(
 			plan.sky_turf_type,
 			list(plan.sky_turf_type),
 			flags = CHANGETURF_INHERIT_AIR | CHANGETURF_INHERIT_MOUNTS | CHANGETURF_IGNORE_APARTMENT_SHELL,
+			clear_guard = living_arrival_barrier,
 		)
 		var/turf/replaced = locate(x, y, z)
-		var/coordinate_cleared = replaced && replaced.type == plan.sky_turf_type && !length(replaced.get_all_contents_type(/mob/living))
+		var/coordinate_cleared = clear_succeeded && replaced \
+			&& replaced.type == plan.sky_turf_type \
+			&& !length(replaced.get_all_contents_type(/mob/living))
 		if(coordinate_cleared)
 			for(var/obj/remaining as anything in replaced)
 				if(!QDELETED(remaining))
@@ -827,8 +988,7 @@ SUBSYSTEM_DEF(districts)
 			if(!recaptured)
 				log_runtime("District block '[instance.block_instance_id]' failed to recapture a surviving shell object at [AREACOORD(surviving_turf)].")
 			return FALSE
-	return !living_arrival_barrier \
-		|| living_arrival_barrier.is_intact(living_arrival_barrier_footprint, TRUE)
+	return living_arrival_barrier.is_intact(living_arrival_barrier_footprint, TRUE)
 
 /datum/controller/subsystem/districts/proc/quarantine_district_unload(
 	datum/district/district,
@@ -867,7 +1027,7 @@ SUBSYSTEM_DEF(districts)
 	datum/district/district,
 	datum/district_block_instance/instance,
 )
-	if(!transition || QDELETED(transition) || !district || !instance \
+	if(!transition || QDELETED(transition) || istype(transition, /datum/district_sale_transition) || !district || !instance \
 		|| transition.owner_subsystem != src \
 		|| transition.phase != APARTMENT_CLAIM_PHASE_TOP_UP \
 		|| transition.district != district \
@@ -1944,10 +2104,8 @@ SUBSYSTEM_DEF(districts)
 
 		if(!load_block_instance(instance))
 			log_game("District '[district_id]' failed to replay block '[entry["block_instance_id"]]' - load failed.")
-			block_instances -= instance.block_instance_id
-			blocks_by_building_number[district_id] -= "[building_number]"
-			districts[district_id].block_instance_ids -= instance.block_instance_id
-			qdel(reservation)
+			if(!cleanup_failed_new_block_instance(districts[district_id], instance, "replay load"))
+				return
 			continue
 
 /// Walks a district's registry for previously-claimed units and restores slots_by_owner/each slot's ownership
@@ -2035,30 +2193,176 @@ SUBSYSTEM_DEF(districts)
 	var/key = owner_key(ckey_value, owner_slot_index)
 	return key && claim_transitions_by_owner[key]
 
-/// Exact structural predicate shared by entitlement finalization, completion, and private rollback.
-/datum/controller/subsystem/districts/proc/claim_transition_matches_publication(datum/district_claim_transition/transition)
-	if(!transition || QDELETED(transition) || transition.phase != APARTMENT_CLAIM_PHASE_PUBLISHED)
+/// Returns the exact prepared sale token for this owner, or null for no sale/another ownership-transition subtype.
+/datum/controller/subsystem/districts/proc/get_owner_sale_transition(ckey_value, owner_slot_index)
+	var/key = owner_key(ckey_value, owner_slot_index)
+	var/datum/district_sale_transition/transition = key ? claim_transitions_by_owner[key] : null
+	return istype(transition) ? transition : null
+
+/// Complete CAS predicate for a prepared sale. It authenticates both ownership mutexes and every field commit will
+/// clear; a mismatched datum is recovery evidence, never authority to release a newly changed slot.
+/datum/controller/subsystem/districts/proc/sale_transition_matches_publication(datum/district_sale_transition/transition)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(QDELETED(src) || QDELETED(transition) || !istype(transition, /datum/district_sale_transition) \
+		|| transition.owner_subsystem != src || transition.phase != "sale_prepared" \
+		|| transition.owner_key != owner_key(transition.owner_ckey, transition.owner_slot_index))
 		return FALSE
-	var/datum/controller/subsystem/districts/owning_subsystem = transition.owner_subsystem
+	var/datum/district/district = transition.district
+	var/datum/district_block_instance/block_instance = transition.block_instance
+	var/datum/district_slot/slot = transition.slot
+	var/obj/structure/apartment_mailbox/mailbox = transition.mailbox
+	if(QDELETED(district) || QDELETED(block_instance) || QDELETED(slot) \
+		|| (mailbox && QDELETED(mailbox)) || !transition.owner_key)
+		return FALSE
+	if(claim_transitions_by_owner[transition.owner_key] != transition \
+		|| district.claim_in_progress != transition \
+		|| districts[transition.expected_district_id] != district \
+		|| district.district_id != transition.expected_district_id \
+		|| block_instances[transition.expected_block_instance_id] != block_instance \
+		|| block_instance.block_instance_id != transition.expected_block_instance_id \
+		|| block_instance.district_id != transition.expected_district_id \
+		|| blocks_by_building_number[transition.expected_district_id]?["[block_instance.building_number]"] != block_instance \
+		|| !(transition.expected_block_instance_id in district.block_instance_ids) \
+		|| block_instance.slots["[transition.expected_slot_index]"] != slot \
+		|| slot.block_instance != block_instance || slot.slot_index != transition.expected_slot_index \
+		|| get_slot_by_unit_number(transition.expected_district_id, block_instance.building_number, slot.unit_number) != slot \
+		|| slot.mailbox != mailbox || slots_by_owner[transition.owner_key] != slot \
+		|| ckey(slot.owner_ckey) != transition.owner_ckey \
+		|| slot.owner_slot_index != transition.owner_slot_index \
+		|| slot.owner_display_name != transition.owner_display_name \
+		|| slot.owner_locked != transition.expected_owner_locked \
+		|| district.vacant_count != transition.published_vacant_count \
+		|| slot.is_loading || slot.unload_in_progress || slot.quarantined \
+		|| block_instance.is_loading || district.is_loading || district.is_unloading || district.quarantined)
+		return FALSE
+	if(mailbox && (mailbox.owner_ckey != transition.owner_ckey || mailbox.owner_slot_index != transition.owner_slot_index))
+		return FALSE
+	return TRUE
+
+/// Acquires the existing district and owner ownership mutexes without changing public ownership or vacancy.
+/// The returned token is the only capability accepted by the later entitlement-delete and district-commit tail.
+/datum/controller/subsystem/districts/proc/begin_sale_transition(
+	ckey_value,
+	owner_slot_index,
+	expected_district_id,
+	expected_block_instance_id,
+	expected_slot_index,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/normalized_ckey = ckey(ckey_value)
+	var/key = owner_key(normalized_ckey, owner_slot_index)
+	var/datum/district_slot/slot = key ? slots_by_owner[key] : null
+	var/datum/district_block_instance/block_instance = slot?.block_instance
+	var/datum/district/district = districts[expected_district_id]
+	var/obj/structure/apartment_mailbox/mailbox = slot?.mailbox
+	if(QDELETED(src) || !key || !expected_district_id || !expected_block_instance_id || isnull(expected_slot_index) \
+		|| QDELETED(slot) || QDELETED(block_instance) || QDELETED(district) || (mailbox && QDELETED(mailbox)) \
+		|| claim_transitions_by_owner[key] || district.claim_in_progress \
+		|| district.district_id != expected_district_id \
+		|| block_instance.block_instance_id != expected_block_instance_id \
+		|| block_instance.district_id != expected_district_id \
+		|| block_instances[expected_block_instance_id] != block_instance \
+		|| blocks_by_building_number[expected_district_id]?["[block_instance.building_number]"] != block_instance \
+		|| !(expected_block_instance_id in district.block_instance_ids) \
+		|| slot.block_instance != block_instance || slot.slot_index != expected_slot_index \
+		|| block_instance.slots["[expected_slot_index]"] != slot \
+		|| get_slot_by_unit_number(expected_district_id, block_instance.building_number, slot.unit_number) != slot \
+		|| ckey(slot.owner_ckey) != normalized_ckey || slot.owner_slot_index != owner_slot_index \
+		|| (mailbox && (mailbox.owner_ckey != normalized_ckey || mailbox.owner_slot_index != owner_slot_index)) \
+		|| slot.is_loading || slot.unload_in_progress || slot.quarantined \
+		|| block_instance.is_loading || district.is_loading || district.is_unloading || district.quarantined)
+		return null
+	var/datum/district_sale_transition/transition = new(
+		src,
+		district,
+		slot,
+		key,
+		normalized_ckey,
+		owner_slot_index,
+		slot.owner_display_name,
+	)
+	district.claim_in_progress = transition
+	claim_transitions_by_owner[key] = transition
+	if(!sale_transition_matches_publication(transition))
+		quarantine_district_sale_transition(transition, APARTMENT_UNLOAD_FAILURE_AUTHORITY)
+		return null
+	return transition
+
+/// Retains a mismatched token and closes both the physical slot and district until administrator recovery.
+/datum/controller/subsystem/districts/proc/quarantine_district_sale_transition(datum/district_sale_transition/transition, reason)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/datum/district/district = transition?.district
+	var/datum/district_slot/slot = transition?.slot
+	if(slot && !QDELETED(slot))
+		slot.quarantined = TRUE
+		slot.quarantine_reason ||= reason || APARTMENT_UNLOAD_FAILURE_AUTHORITY
+	if(district && !QDELETED(district))
+		quarantine_district_claim_transition(district, reason || APARTMENT_UNLOAD_FAILURE_AUTHORITY)
+
+/// Releases an unchanged prepared token after entitlement deletion refused. No owner/vacancy state was changed.
+/datum/controller/subsystem/districts/proc/abort_sale_transition(datum/district_sale_transition/transition)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(!sale_transition_matches_publication(transition))
+		quarantine_district_sale_transition(transition, APARTMENT_UNLOAD_FAILURE_AUTHORITY)
+		return FALSE
+	if(!release_claim_transition_token(transition))
+		quarantine_district_sale_transition(transition, APARTMENT_UNLOAD_FAILURE_AUTHORITY)
+		return FALSE
+	return TRUE
+
+/// Non-yielding district half of sale commit. The exact token remains installed through the registry publication;
+/// after the entry predicate succeeds there is no callback or fallible operation before both mutexes are retired.
+/datum/controller/subsystem/districts/proc/commit_sale_transition(datum/district_sale_transition/transition)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(!sale_transition_matches_publication(transition))
+		quarantine_district_sale_transition(transition, APARTMENT_UNLOAD_FAILURE_AUTHORITY)
+		return FALSE
+	var/key = transition.owner_key
 	var/datum/district/district = transition.district
 	var/datum/district_slot/slot = transition.slot
-	if(!owning_subsystem || !district || !slot || !transition.owner_key)
+	slots_by_owner -= key
+	slot.owner_ckey = null
+	slot.owner_slot_index = null
+	slot.owner_display_name = null
+	slot.owner_locked = FALSE
+	if(slot.mailbox)
+		slot.mailbox.owner_ckey = null
+		slot.mailbox.owner_slot_index = null
+	district.vacant_count = transition.published_vacant_count + 1
+	write_unit_to_registry(slot)
+	if(!release_claim_transition_token(transition))
+		quarantine_district_sale_transition(transition, APARTMENT_UNLOAD_FAILURE_AUTHORITY)
 		return FALSE
-	if(owning_subsystem.claim_transitions_by_owner[transition.owner_key] != transition \
+	return TRUE
+
+/// Exact structural predicate shared by entitlement finalization, completion, and private rollback.
+/datum/controller/subsystem/districts/proc/claim_transition_matches_publication(datum/district_claim_transition/transition)
+	if(QDELETED(src) || QDELETED(transition) || transition.owner_subsystem != src \
+		|| istype(transition, /datum/district_sale_transition) \
+		|| transition.phase != APARTMENT_CLAIM_PHASE_PUBLISHED)
+		return FALSE
+	var/datum/district/district = transition.district
+	var/datum/district_block_instance/block_instance = transition.block_instance
+	var/datum/district_slot/slot = transition.slot
+	var/obj/structure/apartment_mailbox/mailbox = transition.mailbox
+	if(QDELETED(district) || QDELETED(block_instance) || QDELETED(slot) \
+		|| (mailbox && QDELETED(mailbox)) || !transition.owner_key)
+		return FALSE
+	if(claim_transitions_by_owner[transition.owner_key] != transition \
 		|| district.claim_in_progress != transition \
-		|| owning_subsystem.districts[district.district_id] != district \
-		|| owning_subsystem.get_slot_by_unit_number(district.district_id, transition.block_instance?.building_number, slot.unit_number) != slot \
-		|| slot.block_instance != transition.block_instance \
-		|| slot.mailbox != transition.mailbox \
-		|| owning_subsystem.slots_by_owner[transition.owner_key] != slot \
+		|| districts[district.district_id] != district \
+		|| get_slot_by_unit_number(district.district_id, block_instance.building_number, slot.unit_number) != slot \
+		|| slot.block_instance != block_instance \
+		|| slot.mailbox != mailbox \
+		|| slots_by_owner[transition.owner_key] != slot \
 		|| slot.owner_ckey != transition.owner_ckey \
 		|| slot.owner_slot_index != transition.owner_slot_index \
 		|| slot.owner_display_name != transition.owner_display_name \
 		|| district.vacant_count != transition.published_vacant_count)
 		return FALSE
-	if(transition.mailbox \
-		&& (transition.mailbox.owner_ckey != transition.owner_ckey \
-			|| transition.mailbox.owner_slot_index != transition.owner_slot_index))
+	if(mailbox \
+		&& (mailbox.owner_ckey != transition.owner_ckey \
+			|| mailbox.owner_slot_index != transition.owner_slot_index))
 		return FALSE
 	return TRUE
 
@@ -2103,7 +2407,8 @@ SUBSYSTEM_DEF(districts)
 	var/datum/district/district = districts[district_id]
 	var/normalized_ckey = ckey(ckey_value)
 	var/key = owner_key(normalized_ckey, owner_slot_index)
-	if(!slot || !district || !key || slots_by_owner[key] \
+	if(QDELETED(src) || QDELETED(slot) || QDELETED(district) || QDELETED(slot.block_instance) \
+		|| (slot.mailbox && QDELETED(slot.mailbox)) || !key || slots_by_owner[key] \
 		|| !isnull(slot.owner_ckey) || !isnull(slot.owner_slot_index) || !isnull(slot.owner_display_name) || slot.owner_locked \
 		|| (slot.mailbox && (!isnull(slot.mailbox.owner_ckey) || !isnull(slot.mailbox.owner_slot_index))) \
 		|| claim_transitions_by_owner[key] || district.claim_in_progress \
@@ -2124,7 +2429,9 @@ SUBSYSTEM_DEF(districts)
 		return null
 
 	// Reauthenticate every mutable lookup after the yielding top-up before publishing a single ownership field.
-	if(transition.phase != APARTMENT_CLAIM_PHASE_TOP_UP \
+	if(QDELETED(src) || QDELETED(transition) || QDELETED(district) || QDELETED(slot) \
+		|| QDELETED(transition.block_instance) || (transition.mailbox && QDELETED(transition.mailbox)) \
+		|| transition.phase != APARTMENT_CLAIM_PHASE_TOP_UP \
 		|| transition.owner_subsystem != src \
 		|| district.claim_in_progress != transition \
 		|| claim_transitions_by_owner[key] != transition \
@@ -2170,7 +2477,11 @@ SUBSYSTEM_DEF(districts)
 		|| !SSapartments.validate_apartment_unload_authority(transition.owner_ckey, transition.owner_slot_index, transition.slot))
 		quarantine_district_claim_transition(transition.district, APARTMENT_CLAIM_FAILURE_COMPLETION)
 		return FALSE
-	return release_claim_transition_token(transition)
+	var/datum/district/district = transition.district
+	if(!release_claim_transition_token(transition))
+		quarantine_district_claim_transition(district, APARTMENT_CLAIM_FAILURE_COMPLETION)
+		return FALSE
+	return TRUE
 
 /// Entitlement-failure compensation owned by the exact claim token. It remains legal after a top-up quarantine,
 /// unlike public release_slot(), but refuses to overwrite even one mismatched owner/mailbox/lookup/vacancy field.
@@ -2259,7 +2570,7 @@ SUBSYSTEM_DEF(districts)
 	if(effective_vacant_count >= CONFIG_GET(number/district_vacancy_floor))
 		return TRUE
 	var/datum/district_claim_transition/transition = district.claim_in_progress
-	if(!transition || QDELETED(transition) \
+	if(!transition || QDELETED(transition) || istype(transition, /datum/district_sale_transition) \
 		|| transition.owner_subsystem != src \
 		|| transition.district != district \
 		|| transition.phase != APARTMENT_CLAIM_PHASE_TOP_UP \
@@ -2272,6 +2583,7 @@ SUBSYSTEM_DEF(districts)
 	// still current, then allow that one block through the otherwise-closed unload gate.
 	if(district.claim_in_progress != transition \
 		|| claim_transitions_by_owner[transition.owner_key] != transition \
+		|| istype(transition, /datum/district_sale_transition) \
 		|| transition.phase != APARTMENT_CLAIM_PHASE_TOP_UP \
 		|| districts[district_id] != district \
 		|| block_instances[instance.block_instance_id] != instance \
@@ -2346,9 +2658,21 @@ SUBSYSTEM_DEF(districts)
 /// `scan_turfs` is the block's own region, built once by the caller. `created_atoms` is what the template load just
 /// instantiated - preferred over walking every turf's contents, since initTemplateBounds() already did exactly that
 /// walk upstream to build the list it hands SSatoms.
-/datum/controller/subsystem/districts/proc/register_block_instance(datum/district_block_instance/instance, list/bounds, list/scan_turfs, list/created_atoms)
+/datum/controller/subsystem/districts/proc/register_block_instance(
+	datum/district_block_instance/instance,
+	list/bounds,
+	list/scan_turfs,
+	list/created_atoms,
+	datum/apartment_living_arrival_barrier/living_only/load_window,
+	list/turf/load_window_footprint,
+)
+	if(!islist(created_atoms))
+		return FALSE
 	if(!scan_turfs)
 		scan_turfs = block(bounds[MAP_MINX], bounds[MAP_MINY], bounds[MAP_MINZ], bounds[MAP_MAXX], bounds[MAP_MAXY], bounds[MAP_MAXZ])
+	if(!apartment_same_turf_footprint(scan_turfs, load_window_footprint) \
+		|| load_window?.load_window_is_safe(load_window_footprint) != TRUE)
+		return FALSE
 
 	// Extends the block's own area across the entire reservation (margin included) - a purchased interior can be
 	// wider/taller than the block's own pre-drawn room. Without this an overflowing edge lands on still-/area/space
@@ -2420,7 +2744,14 @@ SUBSYSTEM_DEF(districts)
 		else if(istype(found, /obj/effect/abstract/elevator_music_zone))
 			elevator_music_zones += found
 	for(var/obj/effect/landmark/marker as anything in consumed_markers)
-		qdel(marker)
+		// Landmarks initialize before SSatoms snapshots returns_created_atoms, so a marker discovered by the exact
+		// turf scan may not yet be caller-owned cleanup evidence. Carry its identity before invoking Destroy(): if the
+		// post-Destroy guard cancels deletion, failure cleanup must retain this precise torn-down root.
+		created_atoms |= marker
+		if(load_window.delete_exact_nonliving_target(marker, load_window_footprint) != TRUE)
+			return FALSE
+	if(load_window.load_window_is_safe(load_window_footprint) != TRUE)
+		return FALSE
 
 	reid_block_transports(instance, transport_modules, elevator_panels, elevator_music_zones)
 
@@ -2497,6 +2828,7 @@ SUBSYSTEM_DEF(districts)
 			slot.mailbox.name = "unit [slot.unit_number] mailbox"
 			slot.mailbox.owner_ckey = slot.owner_ckey
 			slot.mailbox.owner_slot_index = slot.owner_slot_index
+	return load_window.load_window_is_safe(load_window_footprint) == TRUE
 
 /// Gives this block instance's elevator a transport id of its own.
 ///
@@ -2591,13 +2923,9 @@ SUBSYSTEM_DEF(districts)
 	district.block_instance_ids += block_instance_id
 
 	if(!load_block_instance(instance))
-		block_instances -= block_instance_id
-		blocks_by_building_number[district_id] -= "[building_number]"
-		district.block_instance_ids -= block_instance_id
-		if(next_overflow_index[district_id] == building_number)
+		var/cleaned = cleanup_failed_new_block_instance(district, instance, "spawn load")
+		if(cleaned && next_overflow_index[district_id] == building_number)
 			next_overflow_index[district_id] = previous_overflow_index
-		qdel(reservation)
-		qdel(instance)
 		return null
 
 	// Publish replay metadata only after the physical block and all runtime registrations have succeeded. This keeps
