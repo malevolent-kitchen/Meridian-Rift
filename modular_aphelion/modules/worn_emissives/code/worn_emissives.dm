@@ -9,7 +9,9 @@
 /// apply_overlay stores the result in overlays_standing; normal human rendering/resting reuses it.
 /// This is not a memoization lookup: explicitly preparing a cached tree still checks its visible branches.
 /mob/living/carbon/proc/prepare_worn_emissive_overlays(cache_index, worn_overlays)
-	var/static/list/worn_layers = list(HANDS_LAYER, LEGCUFF_LAYER, HANDCUFF_LAYER, HEAD_LAYER, FACEMASK_LAYER, BACK_LAYER, NECK_LAYER, SUIT_STORE_LAYER, BELT_LAYER, GLASSES_LAYER, SUIT_LAYER, EARS_LAYER, SHOES_LAYER, GLOVES_LAYER, ID_LAYER, UNIFORM_LAYER)
+	if(cache_index == BODYPARTS_LAYER)
+		return prepare_bodypart_emissive_overlays(worn_overlays)
+	var/static/list/worn_layers = list(HANDS_LAYER, LEGCUFF_LAYER, HANDCUFF_LAYER, HEAD_LAYER, FACEMASK_LAYER, BACK_LAYER, NECK_LAYER, SUIT_STORE_LAYER, BELT_LAYER, GLASSES_LAYER, SUIT_LAYER, EARS_LAYER, SHOES_LAYER, GLOVES_LAYER, ID_LAYER, UNIFORM_LAYER, BODY_LAYER)
 	if(!(cache_index in worn_layers))
 		return worn_overlays
 
@@ -34,6 +36,32 @@
 		else if(!isnull(result))
 			result += worn
 	return isnull(result) ? worn_overlays : result
+
+/// Bodypart masks are already siblings, with final centering and height adjustments applied.
+/// Keep those adjustments inside a neutral plane boundary so rotation does not depend on icon size.
+/// Copy shared limb-cache appearances; iconless prepared roots make this pass idempotent.
+/proc/prepare_bodypart_emissive_overlays(bodypart_overlays)
+	var/list/appearances = islist(bodypart_overlays) ? bodypart_overlays : null
+	var/list/result
+	for(var/index in 1 to (isnull(appearances) ? 1 : length(appearances)))
+		var/mutable_appearance/source = isnull(appearances) ? bodypart_overlays : appearances[index]
+		// Inset husk blood and other composite effects retain their existing plane boundaries.
+		if(!source.icon || PLANE_TO_TRUE(source.plane) != EMISSIVE_PLANE || source.layer >= 0 \
+			|| source.appearance_flags != EMISSIVE_APPEARANCE_FLAGS || source.blend_mode != BLEND_DEFAULT \
+			|| length(source.overlays) || length(source.underlays) || source.maptext || source.render_source || source.render_target)
+			if(!isnull(result))
+				result += source
+			continue
+		if(isnull(result))
+			result = isnull(appearances) ? list() : appearances.Copy(1, index)
+		var/mutable_appearance/mask = new(source)
+		mask.plane = FLOAT_PLANE
+		mask.appearance_flags &= ~KEEP_APART
+		var/mutable_appearance/group = mutable_appearance(layer = source.layer, appearance_flags = EMISSIVE_APPEARANCE_FLAGS)
+		group.plane = source.plane // The source plane already includes its multiz offset.
+		group.overlays += mask
+		result += group
+	return isnull(result) ? bodypart_overlays : result
 
 /**
  * Return the emissive-only tree, or null if nothing changed.
