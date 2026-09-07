@@ -100,11 +100,10 @@
 /// Helper to allocate a new object with the implied type (the type of the variable it's assigned to) in the corner of the test room
 #define EASY_ALLOCATE(arguments...) allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left, ##arguments)
 
-// APHELION EDIT ADDITION START - BUG_REPORTING
-// This module owns these includes in the generated block below.
-// Keep ownership comments outside it for Dream Maker and ticked-file enforcement.
-// ~nova\tgui_say_cut.dm
-// APHELION EDIT ADDITION END - BUG_REPORTING
+// APHELION EDIT ADDITION START - DOGMOS
+// The sorted dogmos_*.dm includes below are Dogmos-owned tests.
+// Keep ownership comments outside the machine-managed include block.
+// APHELION EDIT ADDITION END
 // BEGIN_INCLUDE
 #include "aas_configs.dm"
 #include "abductor_baton_spell.dm"
@@ -178,48 +177,42 @@
 #include "designs.dm"
 #include "dismemberment.dm"
 #include "dna_infusion.dm"
+#include "dogmos_active_turfs_bloat.dm"
+#include "dogmos_aphelion_reactions.dm"
+#include "dogmos_assimilate_air_temperature_sync.dm"
+#include "dogmos_breach_radiative_cooling.dm"
+#include "dogmos_callback_delivery.dm"
+#include "dogmos_decompression_feedback.dm"
+#include "dogmos_decompression_floor_rip.dm"
 #include "dogmos_del_cost.dm"
+#include "dogmos_excited_groups.dm"
+#include "dogmos_flamethrower_projection.dm"
 #include "dogmos_gas_fdm_golden.dm"
 #include "dogmos_gas_overlays.dm"
-#include "dogmos_excited_groups.dm"
-#include "dogmos_highpressure_equalize.dm"
-#include "dogmos_superconduction_golden.dm"
-#include "dogmos_active_turfs_bloat.dm"
-#include "dogmos_space_boundary_registration.dm"
-// APHELION EDIT ADDITION START - DOGMOS
-#include "dogmos_ssair_recovery.dm"
-// APHELION EDIT ADDITION END
-#include "dogmos_aphelion_reactions.dm"
-#include "dogmos_internals_breath.dm"
-#include "dogmos_breach_radiative_cooling.dm"
-#include "dogmos_decompression_floor_rip.dm"
-#include "dogmos_decompression_feedback.dm"
-#include "dogmos_callback_delivery.dm"
-#include "dogmos_flamethrower_projection.dm"
-#include "dogmos_infinite_heat_capacity_conduction.dm"
-#include "dogmos_immutable_mixture_contract.dm"
-#include "dogmos_assimilate_air_temperature_sync.dm"
-#include "dogmos_ignore_air_temperature_reset.dm"
-#include "dogmos_temperature_authority.dm"
-#include "dogmos_kennel_record_event.dm"
-#include "dogmos_kennel_reactions_of_interest.dm"
-#include "dogmos_kennel_structures.dm"
-#include "dogmos_kennel_fire_groups.dm"
-#include "dogmos_kennel_reaction_profiling.dm"
-#include "dogmos_kennel_overlays.dm"
-// APHELION EDIT ADDITION START - DOGMOS
 #include "dogmos_goggle_modes.dm"
-#include "dogmos_kennel_process_metrics.dm"
-// APHELION EDIT ADDITION END
-#include "dogmos_kennel_slow_mode_payload.dm"
-// APHELION EDIT ADDITION START - DOGMOS
-#include "dogmos_kennel_thresholds.dm"
-// APHELION EDIT ADDITION END
+#include "dogmos_highpressure_equalize.dm"
+#include "dogmos_ignore_air_temperature_reset.dm"
+#include "dogmos_immutable_mixture_contract.dm"
+#include "dogmos_infinite_heat_capacity_conduction.dm"
 #include "dogmos_init_health.dm"
+#include "dogmos_internals_breath.dm"
+#include "dogmos_kennel_fire_groups.dm"
+#include "dogmos_kennel_overlays.dm"
+#include "dogmos_kennel_process_metrics.dm"
+#include "dogmos_kennel_reaction_profiling.dm"
+#include "dogmos_kennel_reactions_of_interest.dm"
+#include "dogmos_kennel_record_event.dm"
+#include "dogmos_kennel_slow_mode_payload.dm"
+#include "dogmos_kennel_structures.dm"
+#include "dogmos_kennel_thresholds.dm"
 #include "dogmos_registration.dm"
+#include "dogmos_space_boundary_registration.dm"
+#include "dogmos_ssair_recovery.dm"
+#include "dogmos_superconduction_golden.dm"
+#include "dogmos_temperature_authority.dm"
 #include "dogmos_turf_adjacency_sync.dm"
-#include "dogmos_turf_registration.dm"
 #include "dogmos_turf_lifecycle.dm"
+#include "dogmos_turf_registration.dm"
 #include "dogmos_turf_temperature_setter.dm"
 #include "dogmos_volume_sites.dm"
 #include "door_access.dm"
