@@ -383,6 +383,9 @@
 #include "~nova\digi_underclothes.dm"
 #include "~nova\liver_nova.dm"
 #include "~nova\meridian_preferences.dm"
+// APHELION EDIT ADDITION START - MOD accessory regression tests
+#include "~nova\mod_accessories.dm"
+// APHELION EDIT ADDITION END
 #include "~nova\neuroware_chips.dm"
 #include "~nova\opposing_force.dm"
 #include "~nova\portal_device.dm"
