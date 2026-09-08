@@ -25,12 +25,18 @@
 	energy = 100
 	fire = 40
 
+// @mod ADDITION START - DOGMOS
+/** Stops processing and releases target references for both pipe and turf meters. */
+// @mod ADDITION END
 /obj/machinery/meter/Destroy()
 	SSair.stop_processing_machine(src)
 	if(!isnull(target))
 		UnregisterSignal(target, COMSIG_QDELETING)
-		// @mod ADDITION START - DOGMOS
-		target.dogmos_pipeline_meters -= src
+		// @mod ADDITION START - DOGMOS - Turf meters do not register pipeline wakeups.
+		if(istype(target, /obj/machinery/atmospherics/pipe))
+			// @mod ADDITION START - DOGMOS
+			target.dogmos_pipeline_meters -= src
+			// @mod ADDITION END
 		// @mod ADDITION END
 		target = null
 	return ..()
