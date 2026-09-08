@@ -7393,6 +7393,7 @@
 #include "interface\fonts\tiny_unicode.dm"
 #include "interface\fonts\vcr_osd_mono.dm"
 #include "modular_aphelion\master_files\code\game\turfs\open\_open.dm"
+#include "modular_aphelion\master_files\code\game\turfs\open\lava.dm"
 #include "modular_aphelion\master_files\code\game\turfs\open\space\space.dm"
 #include "modular_aphelion\modules\dogmos\code\dogmos.dm"
 #include "modular_aphelion\modules\dogmos\code\legacy_mixture_transcript.dm"
