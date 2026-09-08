@@ -53,6 +53,9 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 
 // Creates a new turf
 // new_baseturfs can be either a single type or list of types, formated the same as baseturfs. see turf.dm
+// @mod ADDITION START - TURF_CONTEXT
+/** Replaces a turf while carrying surviving subscriptions and persistent tile state forward. */
+// @mod ADDITION END
 /turf/proc/ChangeTurf(path, list/new_baseturfs, flags)
 	switch(path)
 		if(null)
@@ -133,6 +136,19 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	// @mod ADDITION START - Pass reservation flags before the new turf initializes.
 	var/turf/new_turf = new path(src, old_listen_lookup, old_signal_procs, carryover_turf_flags)
 	// @mod ADDITION END
+
+	// WARNING WARNING
+	// Turfs DO NOT lose their signals when they get replaced, REMEMBER THIS
+	// It's possible because turfs are fucked, and if you have one in a list and it's replaced with another one, the list ref points to the new turf
+	if(old_listen_lookup)
+		/* // @mod REMOVAL START - TURF_CONTEXT
+		LAZYOR(new_turf._listen_lookup, old_listen_lookup)
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - TURF_CONTEXT
+		new_turf.restore_surviving_turf_listeners(old_listen_lookup)
+		// @mod ADDITION END
+	if(old_signal_procs)
+		LAZYOR(new_turf._signal_procs, old_signal_procs)
 
 	for(var/datum/callback/callback as anything in post_change_callbacks)
 		callback.InvokeAsync(new_turf)

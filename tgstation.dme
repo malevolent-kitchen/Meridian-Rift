@@ -9924,6 +9924,7 @@
 #include "modular\modules\tums\code\belly_prefs.dm"
 #include "modular\modules\tums\code\belly_quirk.dm"
 #include "modular\modules\tums\code\belly_ui.dm"
+#include "modular\modules\turf_context\code\turf_context.dm"
 #include "modular\modules\turf_context\code\turf_context_test.dm"
 #include "modular\modules\turretid\code\turret_id_system.dm"
 #include "modular\modules\underworld_connections\code\black_market_uplink.dm"
