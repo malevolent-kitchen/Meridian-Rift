@@ -218,12 +218,19 @@ GLOBAL_LIST_EMPTY(station_turfs)
 /turf/proc/Initalize_Atmos(time)
 	CALCULATE_ADJACENT_TURFS(src, NORMAL_TURF)
 
+// @mod ADDITION START - TURF_CONTEXT
+/** Releases type-owned turf state while preserving external listeners across replacement. */
+// @mod ADDITION END
 /turf/Destroy(force)
 	. = QDEL_HINT_IWILLGC
 	if(!changing_turf)
 		stack_trace("Incorrect turf deletion")
 
 	changing_turf = FALSE
+	// @mod ADDITION START - TURF_CONTEXT
+	// This type's screentip callback must not be copied into the replacement turf.
+	UnregisterSignal(src, COMSIG_ATOM_REQUESTING_CONTEXT_FROM_ITEM)
+	// @mod ADDITION END
 	if(GET_LOWEST_STACK_OFFSET(z))
 		var/turf/T = GET_TURF_ABOVE(src)
 		if(T)
