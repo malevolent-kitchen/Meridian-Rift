@@ -1769,6 +1769,7 @@ export const DEPLOY_TREES = [
 ] as const;
 
 const DEPLOY_GLOBS = [
+  'modular/**/*.dmm',
   'modular/**/*.dmi',
   'modular/modules/GAGS/json_configs/**/*.json',
   'modular/modules/GAGS/nsfw/json_configs/**/*.json',
