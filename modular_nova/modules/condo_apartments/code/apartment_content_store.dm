@@ -51,6 +51,58 @@
 
 /// Two-generation, owner-bound apartment content store. Entitlement fields live only in the authority database.
 /datum/apartment_content_store
+	/// Successfully verified exact derived parent trees. A failed probe never populates this cache.
+	var/list/provisioned_paths = list()
+
+/// One detached canonical payload and the exact authority publication against which its generation was prepared.
+/// This is runtime-owned, never decoded from player content or accepted as authority by itself.
+/datum/apartment_prepared_envelope
+	var/success = FALSE
+	var/reason = APARTMENT_CONTENT_STORE_MALFORMED
+	var/list/canonical_record
+	var/list/authority_basis
+	var/owner_key
+	var/generation
+	var/encoded_bytes
+	var/byte_count = 0
+	var/content_fingerprint
+	var/bound_digest
+
+/datum/apartment_prepared_envelope/Destroy()
+	canonical_record = null
+	authority_basis = null
+	encoded_bytes = null
+	return ..()
+
+/// Pure preparation: no directories, probes, reads, or writes. The full envelope owns the byte budget.
+/datum/apartment_content_store/proc/prepare_canonical_envelope(ckey_value, slot_index, list/authority_basis, list/record)
+	var/datum/apartment_prepared_envelope/prepared = new
+	var/list/owner = normalized_owner(ckey_value, slot_index)
+	if(!owner || !islist(authority_basis) || !islist(record))
+		return prepared
+	prepared.owner_key = owner["key"]
+	prepared.authority_basis = authority_basis.Copy()
+	prepared.generation = max(authority_basis["generation_counter"] || 0, authority_basis["current_generation"] || 0) + 1
+	var/list/canonical = build_canonical_content(record, prepared.generation, owner["key"])
+	if(!is_valid_content(canonical, prepared.generation, owner["key"]))
+		return prepared
+	prepared.encoded_bytes = json_encode(canonical, JSON_PRETTY_PRINT)
+	prepared.byte_count = length(prepared.encoded_bytes)
+	if(prepared.byte_count > CONDO_APARTMENT_CONTENT_BYTE_CAP)
+		prepared.reason = APARTMENT_CONTENT_STORE_OVERSIZED
+		return prepared
+	prepared.canonical_record = safe_json_decode(prepared.encoded_bytes)
+	if(!is_valid_content(prepared.canonical_record, prepared.generation, owner["key"]))
+		return prepared
+	prepared.content_fingerprint = rustg_hash_string(RUSTG_HASH_SHA256, json_encode(list(
+		"objects" = prepared.canonical_record["objects"],
+		"turfs" = prepared.canonical_record["turfs"],
+		APARTMENT_RECORD_ENVIRONMENT = prepared.canonical_record["environment"],
+	), JSON_PRETTY_PRINT))
+	prepared.bound_digest = hash_bound_bytes(owner["key"], prepared.encoded_bytes)
+	prepared.success = TRUE
+	prepared.reason = APARTMENT_CONTENT_STORE_SUCCESS
+	return prepared
 
 /datum/apartment_content_store/proc/normalized_owner(ckey_value, slot_index)
 	var/normalized_ckey = ckey("[ckey_value]")
@@ -105,6 +157,8 @@
 /datum/apartment_content_store/proc/ensure_store_parent(base_path)
 	if(!base_path)
 		return FALSE
+	if(provisioned_paths[base_path])
+		return TRUE
 	var/probe_path = "[base_path].probe-[world.timeofday]-[rand(1, 1e9)]"
 	var/probe_contents = "apartment-store-probe"
 	if(!verified_write(probe_contents, probe_path))
@@ -113,6 +167,7 @@
 		return FALSE
 	if(!delete_file(probe_path) || fexists(probe_path))
 		return FALSE
+	provisioned_paths[base_path] = TRUE
 	return TRUE
 
 /datum/apartment_content_store/proc/build_canonical_content(list/record, generation, owner_key)
@@ -223,13 +278,13 @@
 		return FALSE
 	if(!isnull(authority["last_verified_save_round_id"]) && !istext(authority["last_verified_save_round_id"]) && !isnum(authority["last_verified_save_round_id"]))
 		return FALSE
-	var/has_recovery_time = !isnull(authority["last_recovered_at"])
-	var/has_recovery_round = !isnull(authority["last_recovered_round_id"])
+	var/has_recovery_time = ("last_recovered_at" in authority)
+	var/has_recovery_round = ("last_recovered_round_id" in authority)
 	if(has_recovery_time != has_recovery_round)
 		return FALSE
 	if(has_recovery_time && (!istext(authority["last_recovered_at"]) || !length(authority["last_recovered_at"]) || length(authority["last_recovered_at"]) > 64))
 		return FALSE
-	if(has_recovery_round && !istext(authority["last_recovered_round_id"]) && !isnum(authority["last_recovered_round_id"]))
+	if(has_recovery_round && !isnull(authority["last_recovered_round_id"]) && !istext(authority["last_recovered_round_id"]) && !isnum(authority["last_recovered_round_id"]))
 		return FALSE
 	var/has_district_id = !isnull(authority["district_id"])
 	var/has_block_id = !isnull(authority["block_instance_id"])
@@ -342,6 +397,14 @@
 
 /// Synchronously commits content and then the private authority pointer. On failure, old authority remains valid.
 /datum/apartment_content_store/proc/commit(ckey_value, slot_index, datum/json_database/apartment_authority/authority_database, list/trusted_authority, list/record)
+	var/list/basis = authority_database?.get()
+	var/datum/apartment_prepared_envelope/prepared = prepare_canonical_envelope(ckey_value, slot_index, basis || list(), record)
+	var/datum/apartment_content_store_result/result = commit_prepared(ckey_value, slot_index, authority_database, trusted_authority, prepared)
+	qdel(prepared)
+	return result
+
+/// Consumes the prepared bytes verbatim. In particular, it cannot silently advance a stale payload's generation.
+/datum/apartment_content_store/proc/commit_prepared(ckey_value, slot_index, datum/json_database/apartment_authority/authority_database, list/trusted_authority, datum/apartment_prepared_envelope/prepared)
 	var/list/owner = normalized_owner(ckey_value, slot_index)
 	if(!owner || !authority_database || authority_database.get_load_status() == JSON_DB_LOAD_INVALID)
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_INVALID_AUTHORITY)
@@ -351,18 +414,24 @@
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_INVALID_AUTHORITY)
 	if(!islist(trusted_authority) || trusted_authority["owner_ckey"] != owner["ckey"] || trusted_authority["owner_slot_index"] != owner["slot"])
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_INVALID_AUTHORITY)
+	if(!prepared?.success)
+		return new /datum/apartment_content_store_result(FALSE, prepared?.reason || APARTMENT_CONTENT_STORE_MALFORMED)
+	var/new_generation = max(old_authority["generation_counter"] || 0, old_authority["current_generation"] || 0) + 1
+	if(prepared.owner_key != owner["key"] || prepared.generation != new_generation \
+		|| !deep_compare_list(prepared.authority_basis, old_authority))
+		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_INVALID_AUTHORITY)
+	var/encoded_content = prepared.encoded_bytes
+	if(!istext(encoded_content) || prepared.byte_count != length(encoded_content) \
+		|| prepared.byte_count > CONDO_APARTMENT_CONTENT_BYTE_CAP \
+		|| prepared.bound_digest != hash_bound_bytes(owner["key"], encoded_content) \
+		|| !is_valid_content(prepared.canonical_record, new_generation, owner["key"]) \
+		|| encoded_content != json_encode(prepared.canonical_record, JSON_PRETTY_PRINT))
+		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_MALFORMED)
 
 	var/main_path = content_path(owner["ckey"], owner["slot"])
 	var/authority_file = authority_path(owner["ckey"], owner["slot"])
 	if(!ensure_store_parent(main_path) || !ensure_store_parent(authority_file))
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_PROVISION_FAILED)
-	var/new_generation = max(old_authority["generation_counter"] || 0, old_authority["current_generation"] || 0) + 1
-	var/list/canonical_content = build_canonical_content(record, new_generation, owner["key"])
-	if(!is_valid_content(canonical_content, new_generation, owner["key"]))
-		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_MALFORMED)
-	var/encoded_content = json_encode(canonical_content, JSON_PRETTY_PRINT)
-	if(length(encoded_content) > CONDO_APARTMENT_CONTENT_BYTE_CAP)
-		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_OVERSIZED)
 	var/staging_path = "[main_path].new"
 	if(!verified_write(encoded_content, staging_path))
 		if(fexists(staging_path))
@@ -372,7 +441,7 @@
 	if(!is_valid_content(staged_decoded, new_generation, owner["key"]))
 		delete_file(staging_path)
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_STAGE_FAILED)
-	var/new_digest = hash_bound_bytes(owner["key"], encoded_content)
+	var/new_digest = prepared.bound_digest
 
 	var/old_main_contents
 	if(old_authority["current_generation"])

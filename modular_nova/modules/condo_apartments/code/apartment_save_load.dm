@@ -81,6 +81,7 @@
 		var/datum/turf_reservation/condo/reservation = container
 		reservation.apartment_layout = layout
 	if(old_layout && old_layout != layout)
+		layout.inherit_resistance_ownership(old_layout)
 		qdel(old_layout)
 	return TRUE
 
@@ -173,6 +174,7 @@
 	var/list/turfs = list()
 	var/list/environment = list()
 	var/fingerprint
+	var/datum/apartment_prepared_envelope/prepared_envelope
 	/// Runtime-only strong references used to prove that a later handoff still owns the exact graph captured here.
 	/// `live_roots` is index-aligned with `objects`; `live_atoms` is the complete canonical pre-order traversal.
 	/// The keyed maps preserve each atom, its strong original loc, parent identity, and persistent sibling ordinal.
@@ -192,6 +194,7 @@
 	var/list/authenticated_authority
 
 /datum/apartment_snapshot/Destroy()
+	QDEL_NULL(prepared_envelope)
 	objects = null
 	turfs = null
 	environment = null
@@ -451,7 +454,7 @@
 
 /// Scans one complete live apartment in canonical row-major order and returns a bounded fingerprinted snapshot.
 /// Invalid live state fails the whole snapshot; it is never truncated into a new authenticated generation.
-/datum/controller/subsystem/apartments/proc/capture_apartment_snapshot(ckey, slot_index, container, mob/notify_mob)
+/datum/controller/subsystem/apartments/proc/capture_apartment_snapshot(ckey, slot_index, container, mob/notify_mob, obj/prospective_root, atom/prospective_destination, turf/prospective_finish, finish_type, finish_dir)
 	SHOULD_NOT_SLEEP(TRUE)
 	if(!container)
 		return null
@@ -464,6 +467,7 @@
 	var/datum/apartment_snapshot/snapshot = new
 	var/datum/apartment_persistence_budget/budget = new
 	var/list/visited = list()
+	var/is_projection = prospective_root || prospective_finish
 
 	for(var/y_offset in 0 to bounds[APARTMENT_BOUNDS_HEIGHT] - 1)
 		for(var/x_offset in 0 to bounds[APARTMENT_BOUNDS_WIDTH] - 1)
@@ -471,20 +475,34 @@
 			if(!current_turf)
 				continue
 
-			if(SSapartments.persistence_policy.get_finish_adapter(current_turf.type))
+			if(current_turf == prospective_finish)
+				var/datum/apartment_persistence_result/finish_result = persistence_policy.sanitize_saved_finish_entry(list(
+					"type" = "[finish_type]", "dir" = finish_dir, "offset_x" = x_offset, "offset_y" = y_offset,
+				))
+				if(finish_result.classification != APARTMENT_PERSIST_ALLOWED)
+					qdel(snapshot)
+					return null
+				snapshot.turfs += list(finish_result.canonical_entry)
+			else if(SSapartments.persistence_policy.get_finish_adapter(current_turf.type))
 				var/datum/apartment_persistence_result/finish_result = persistence_policy.build_live_finish_entry(current_turf, x_offset, y_offset)
 				if(finish_result.classification != APARTMENT_PERSIST_ALLOWED)
-					log_runtime("Apartment ([ckey]::[slot_index]) snapshot rejected finish [current_turf.type] at [x_offset],[y_offset]: [finish_result.reason].")
+					report_security_rejection(ckey, slot_index, 0, "snapshot", finish_result.reason, list("type" = current_turf.type, "offset_x" = x_offset, "offset_y" = y_offset))
 					qdel(snapshot)
 					return null
 				snapshot.turfs += list(finish_result.canonical_entry)
 
 			var/persistent_root_ordinal = 0
 			// /obj-typed, not /atom/movable - mobs are a sibling branch, structurally never considered here.
-			for(var/obj/placed as anything in current_turf)
+			var/list/candidates = current_turf.contents
+			if(prospective_root)
+				candidates = candidates.Copy()
+				candidates -= prospective_root
+				if(current_turf == prospective_destination)
+					candidates += prospective_root
+			for(var/obj/placed in candidates)
 				// A multi-tile object enumerates in the .contents of every turf its bounds overlap - only capture
 				// it once, from its actual .loc turf.
-				if(is_multi_tile_object(placed) && placed.loc != current_turf)
+				if(placed != prospective_root && is_multi_tile_object(placed) && placed.loc != current_turf)
 					continue
 				if(is_apartment_runtime_architecture(placed))
 					continue
@@ -494,7 +512,7 @@
 				if(classification.classification != APARTMENT_PERSIST_ALLOWED)
 					if(notify_mob)
 						to_chat(notify_mob, span_warning("Your apartment could not be saved because [placed] is not safe to persist ([classification.reason])."))
-					log_runtime("Apartment ([ckey]::[slot_index]) snapshot rejected unsafe root [placed.type] at [x_offset],[y_offset]: [classification.reason].")
+					report_security_rejection(ckey, slot_index, 0, "snapshot", classification.reason, list("type" = placed.type, "offset_x" = x_offset, "offset_y" = y_offset))
 					qdel(snapshot)
 					return null
 				persistent_root_ordinal++
@@ -504,14 +522,16 @@
 					TRUE,
 					budget,
 					visited,
-					manifest = snapshot,
+					manifest = is_projection ? null : snapshot,
 					manifest_parent = current_turf,
 					persistent_sibling_ordinal = persistent_root_ordinal,
+					prospective_root = prospective_root,
+					prospective_destination = prospective_destination,
 				)
 				if(object_result.classification != APARTMENT_PERSIST_ALLOWED)
 					if(notify_mob)
 						to_chat(notify_mob, span_warning("Your apartment could not be saved because its persistent contents exceed a safety limit ([object_result.reason])."))
-					log_runtime("Apartment ([ckey]::[slot_index]) snapshot rejected [placed.type] at [x_offset],[y_offset]: [object_result.reason], roots [budget.top_level_count], total [budget.total_count], depth [budget.max_depth_seen].")
+					report_security_rejection(ckey, slot_index, 0, "snapshot", object_result.reason, list("type" = placed.type, "offset_x" = x_offset, "offset_y" = y_offset, "root_count" = budget.top_level_count, "total_count" = budget.total_count, "depth" = budget.max_depth_seen))
 					qdel(snapshot)
 					return null
 				object_result.canonical_entry["offset_x"] = x_offset
@@ -522,15 +542,23 @@
 	var/area/misc/condo/unit_area = get_area(bottom_left)
 	var/list/environment_data = istype(unit_area) ? unit_area.environment?.serialize() : null
 	snapshot.environment = environment_data || list()
-	var/encoded = json_encode(snapshot.as_record(), JSON_PRETTY_PRINT)
-	if(length(encoded) > CONDO_APARTMENT_CONTENT_BYTE_CAP)
+	var/key = owner_key(ckey, slot_index)
+	var/datum/apartment_save_state/state = get_apartment_save_state(container)
+	var/datum/json_database/apartment_authority/database = authority_registries[key]
+	var/list/basis = state?.authority_snapshot || database?.get() || list()
+	snapshot.prepared_envelope = content_store.prepare_canonical_envelope(ckey, slot_index, basis, snapshot.as_record())
+	if(!snapshot.prepared_envelope.success)
+		report_security_rejection(ckey, slot_index, snapshot.prepared_envelope.generation, is_projection ? "placement" : "snapshot", snapshot.prepared_envelope.reason == APARTMENT_CONTENT_STORE_OVERSIZED ? "byte_cap" : "malformed", list("byte_count" = snapshot.prepared_envelope.byte_count))
 		if(notify_mob)
 			to_chat(notify_mob, span_warning("Your apartment could not be saved because its persistent state is too large."))
 		qdel(snapshot)
 		return null
-	snapshot.fingerprint = rustg_hash_string(RUSTG_HASH_SHA256, encoded)
-	if(!snapshot.finalize_live_manifest(visited, budget, bounds[APARTMENT_BOUNDS_TURFS], persistence_policy))
-		log_runtime("Apartment ([ckey]::[slot_index]) snapshot rejected a persistent graph mutation during capture: roots [length(snapshot.live_roots)]/[length(snapshot.objects)]/[budget.top_level_count], total [length(snapshot.live_atoms)]/[length(visited)]/[budget.total_count].")
+	snapshot.fingerprint = snapshot.prepared_envelope.content_fingerprint
+	if(prospective_root && !visited[REF(prospective_root)])
+		qdel(snapshot)
+		return null
+	if(!is_projection && !snapshot.finalize_live_manifest(visited, budget, bounds[APARTMENT_BOUNDS_TURFS], persistence_policy))
+		report_security_rejection(ckey, slot_index, snapshot.prepared_envelope.generation, "snapshot", "malformed", list("root_count" = budget.top_level_count, "total_count" = budget.total_count))
 		qdel(snapshot)
 		return null
 	return snapshot
@@ -539,7 +567,7 @@
 /datum/controller/subsystem/apartments/proc/commit_apartment_snapshot(ckey, slot_index, datum/apartment_snapshot/snapshot)
 	if(!snapshot)
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_MALFORMED)
-	var/datum/apartment_content_store_result/result = commit_apartment_content_result(ckey, slot_index, snapshot.as_record())
+	var/datum/apartment_content_store_result/result = commit_apartment_content_result(ckey, slot_index, snapshot.as_record(), snapshot.prepared_envelope)
 	if(result.success)
 		log_game("Apartment ([ckey]::[slot_index]) saved: [length(snapshot.objects)] object(s), [length(snapshot.turfs)] turf(s).")
 	return result
@@ -3120,6 +3148,13 @@
 /datum/apartment_restore_plan
 	var/list/object_entries = list()
 	var/list/turf_entries = list()
+	var/datum/apartment_prepared_envelope/prepared_envelope
+
+/datum/apartment_restore_plan/Destroy()
+	QDEL_NULL(prepared_envelope)
+	object_entries = null
+	turf_entries = null
+	return ..()
 
 /// Resolves and validates the complete turf/object graph before the first template object is cleared, turf is
 /// changed, or object is instantiated. A hostile authenticated fixture therefore has no partial-application path.
@@ -3141,12 +3176,25 @@
 		return null
 
 	var/datum/apartment_restore_plan/plan = new
+	var/datum/apartment_save_state/state = get_apartment_save_state(container)
+	var/expected_ckey = record["owner_ckey"] || state?.owner_ckey
+	var/expected_slot = isnull(record["owner_slot_index"]) ? state?.owner_slot_index : record["owner_slot_index"]
+	var/datum/json_database/apartment_authority/database = authority_registries[owner_key(expected_ckey, expected_slot)]
+	var/list/basis = state?.authority_snapshot || database?.get() || list()
+	plan.prepared_envelope = content_store.prepare_canonical_envelope(expected_ckey, expected_slot, basis, record)
+	if(!plan.prepared_envelope.success)
+		report_security_rejection(expected_ckey, expected_slot, plan.prepared_envelope.generation, "restore", plan.prepared_envelope.reason == APARTMENT_CONTENT_STORE_OVERSIZED ? "byte_cap" : "malformed", list("byte_count" = plan.prepared_envelope.byte_count))
+		qdel(plan)
+		return null
+	// Sanitize the same detached canonical graph that passed the complete envelope bound.
+	raw_objects = plan.prepared_envelope.canonical_record["objects"]
+	raw_turfs = plan.prepared_envelope.canonical_record["turfs"]
 	var/datum/apartment_persistence_budget/budget = new
 	var/list/visited = list()
 	for(var/list/raw_entry as anything in raw_objects)
 		var/datum/apartment_persistence_result/result = persistence_policy.sanitize_saved_entry(raw_entry, 0, TRUE, budget, visited)
 		if(result.classification != APARTMENT_PERSIST_ALLOWED)
-			log_runtime("Apartment ([record["owner_ckey"]]::[record["owner_slot_index"]]) object restore rejected before instantiation: [result.reason].")
+			report_security_rejection(expected_ckey, expected_slot, plan.prepared_envelope.generation, "restore", result.reason, list())
 			qdel(plan)
 			return null
 		var/list/entry = result.canonical_entry
@@ -3163,7 +3211,7 @@
 	for(var/list/raw_entry as anything in raw_turfs)
 		var/datum/apartment_persistence_result/result = persistence_policy.sanitize_saved_finish_entry(raw_entry)
 		if(result.classification != APARTMENT_PERSIST_ALLOWED)
-			log_runtime("Apartment ([record["owner_ckey"]]::[record["owner_slot_index"]]) finish restore rejected before turf change: [result.reason].")
+			report_security_rejection(expected_ckey, expected_slot, plan.prepared_envelope.generation, "restore", result.reason, list())
 			qdel(plan)
 			return null
 		var/list/entry = result.canonical_entry

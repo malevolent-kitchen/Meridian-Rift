@@ -80,7 +80,7 @@
 	if(!istype(target_plating))
 		return
 	// APHELION EDIT ADDITION - CONDO_APARTMENTS
-	if(SEND_SIGNAL(target_plating, COMSIG_TURF_PRE_TILE_PLACEMENT, placed_turf_path, user) & COMPONENT_BLOCK_TILE_PLACEMENT)
+	if(SEND_SIGNAL(target_plating, COMSIG_TURF_PRE_TILE_PLACEMENT, placed_turf_path, user, turf_dir) & COMPONENT_BLOCK_TILE_PLACEMENT)
 		return
 
 	if(!use(1))

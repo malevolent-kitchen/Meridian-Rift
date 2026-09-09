@@ -107,7 +107,6 @@
 	TEST_ASSERT(target.destroy_completed, "The complete Destroy chain must return before the guard is invoked.")
 	TEST_ASSERT(QDELETED(target), "A noncancelling guard must preserve the selected qdel hint behavior.")
 
-TEST_FOCUS(/datum/unit_test/qdel_post_destroy_guard_observes_exact_destroy_result)
 
 /datum/unit_test/qdel_post_destroy_guard_cancel_beats_forced_harddel_now
 	parent_type = /datum/unit_test/qdel_post_destroy_guard
@@ -130,7 +129,6 @@ TEST_FOCUS(/datum/unit_test/qdel_post_destroy_guard_observes_exact_destroy_resul
 	target.destroy_hint = QDEL_HINT_IWILLGC
 	qdel(target, force = TRUE)
 
-TEST_FOCUS(/datum/unit_test/qdel_post_destroy_guard_cancel_beats_forced_harddel_now)
 
 /datum/unit_test/qdel_without_post_destroy_guard_preserves_legacy_hint
 	parent_type = /datum/unit_test/qdel_post_destroy_guard
@@ -144,7 +142,6 @@ TEST_FOCUS(/datum/unit_test/qdel_post_destroy_guard_cancel_beats_forced_harddel_
 	TEST_ASSERT_EQUAL(target.destroy_call_count, 1, "An unguarded qdel must retain the legacy single-Destroy behavior.")
 	TEST_ASSERT_EQUAL(callback_call_count, 0, "Omitting the guard must not synthesize a callback invocation.")
 
-TEST_FOCUS(/datum/unit_test/qdel_without_post_destroy_guard_preserves_legacy_hint)
 
 /datum/unit_test/qdel_pre_destroy_guard_forwards_exact_token
 	parent_type = /datum/unit_test/qdel_post_destroy_guard
@@ -167,7 +164,6 @@ TEST_FOCUS(/datum/unit_test/qdel_without_post_destroy_guard_preserves_legacy_hin
 	TEST_ASSERT_EQUAL(pre_destroy_signal_token, src, "qdel must forward the callback's exact opaque return token to global PRE listeners.")
 	TEST_ASSERT(QDELETED(target), "An observing pre-Destroy callback must not change ordinary qdel behavior.")
 
-TEST_FOCUS(/datum/unit_test/qdel_pre_destroy_guard_forwards_exact_token)
 
 /datum/unit_test/qdel_recursive_target_can_be_blocked_before_crash
 	parent_type = /datum/unit_test/qdel_post_destroy_guard
@@ -187,5 +183,3 @@ TEST_FOCUS(/datum/unit_test/qdel_pre_destroy_guard_forwards_exact_token)
 	TEST_ASSERT_EQUAL(recursive_pre_qdel_count, 2, "The global pre-delete guard must see both the outer qdel and the recursive currently-destroying attempt.")
 	TEST_ASSERT(QDELETED(recursive_target), "Blocking only the recursive attempt must allow the authorized outer qdel to finish.")
 	recursive_target = null
-
-TEST_FOCUS(/datum/unit_test/qdel_recursive_target_can_be_blocked_before_crash)

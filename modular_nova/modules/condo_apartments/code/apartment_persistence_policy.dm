@@ -484,6 +484,8 @@
 	datum/apartment_snapshot/manifest,
 	atom/manifest_parent,
 	persistent_sibling_ordinal,
+	obj/prospective_root,
+	atom/prospective_destination,
 )
 	SHOULD_NOT_SLEEP(TRUE)
 	budget ||= new
@@ -513,7 +515,13 @@
 			canonical_entry["vars"] = canonical_vars
 	var/list/canonical_contents = list()
 	var/persistent_children = 0
-	for(var/atom/child as anything in root.contents)
+	var/list/children = root.contents
+	if(prospective_root)
+		children = children.Copy()
+		children -= prospective_root
+		if(root == prospective_destination)
+			children += prospective_root
+	for(var/atom/child as anything in children)
 		if(child == excluded_root)
 			continue
 		var/datum/apartment_persistence_result/child_classification = classify_live_atom(child)
@@ -524,7 +532,7 @@
 		persistent_children++
 		if(persistent_children > CONDO_CONTAINER_CONTENTS_CAP)
 			return new /datum/apartment_persistence_result(APARTMENT_PERSIST_DENIED, APARTMENT_PERSIST_REASON_CHILD_CAP)
-		var/datum/apartment_persistence_result/child_result = measure_live_subtree(child, depth + 1, FALSE, budget, visited, build_canonical, excluded_root, manifest, root, persistent_children)
+		var/datum/apartment_persistence_result/child_result = measure_live_subtree(child, depth + 1, FALSE, budget, visited, build_canonical, excluded_root, manifest, root, persistent_children, prospective_root, prospective_destination)
 		if(child_result.classification != APARTMENT_PERSIST_ALLOWED)
 			return child_result
 		if(build_canonical)

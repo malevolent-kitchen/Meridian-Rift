@@ -85,7 +85,6 @@
 	qdel(observed_shell, force = TRUE)
 	qdel(window)
 
-TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_capture_carries_observed_roots)
 
 /datum/unit_test/apartment_failed_cleanup_legacy_has_guard_before_mailbox_qdel
 	parent_type = /datum/unit_test/apartment_failed_cleanup
@@ -136,7 +135,6 @@ TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_capture_carries_observed_ro
 	qdel(result)
 	qdel(witness)
 
-TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_legacy_has_guard_before_mailbox_qdel)
 
 /datum/unit_test/apartment_failed_cleanup_legacy_rejects_escaped_root
 	parent_type = /datum/unit_test/apartment_failed_cleanup
@@ -174,7 +172,6 @@ TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_legacy_has_guard_before_mai
 	qdel(escaped_root, force = TRUE)
 	TEST_ASSERT(cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list()), "Escaped-root test disposal must restore the mapping-worker queue baseline.")
 
-TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_legacy_rejects_escaped_root)
 
 /datum/unit_test/apartment_failed_cleanup_slot_preserves_architecture_and_retires
 	parent_type = /datum/unit_test/apartment_failed_cleanup
@@ -236,7 +233,6 @@ TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_legacy_rejects_escaped_root
 	TEST_ASSERT(barrier_retired, "Successful cleanup must retire every arrival hook; a later ordinary arrival must be admitted.")
 	qdel(witness)
 
-TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_slot_preserves_architecture_and_retires)
 
 /datum/unit_test/apartment_failed_cleanup_slot_retains_raw_nested_living
 	parent_type = /datum/unit_test/apartment_failed_cleanup
@@ -298,7 +294,6 @@ TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_slot_preserves_architecture
 	SSapartments.detach_apartment_layout(slot)
 	qdel(witness)
 
-TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_slot_retains_raw_nested_living)
 
 /datum/unit_test/apartment_failed_cleanup_district_blocks_destroy_arrival_and_retires
 	parent_type = /datum/unit_test/apartment_failed_cleanup
@@ -360,7 +355,6 @@ TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_slot_retains_raw_nested_liv
 	qdel(definition)
 	qdel(test_districts)
 
-TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_district_blocks_destroy_arrival_and_retires)
 
 /datum/unit_test/apartment_failed_cleanup_district_rejects_escaped_root
 	parent_type = /datum/unit_test/apartment_failed_cleanup
@@ -408,7 +402,6 @@ TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_district_blocks_destroy_arr
 	qdel(definition)
 	qdel(test_districts)
 
-TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_district_rejects_escaped_root)
 
 /// A deterministic stand-in for the yielding map loader. It proves the stamp-wide arrival window is already active
 /// after a real sleep, can leave one raw-loc arrival for the caller's first post-load scan, and can hand registration
@@ -442,12 +435,12 @@ TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_district_rejects_escaped_ro
 	else if(spawn_registration_marker)
 		created_marker = new /obj/effect/landmark/district_unit_rotation(target)
 	return list(
-		MAP_MINX = target.x,
-		MAP_MINY = target.y,
-		MAP_MINZ = target.z,
-		MAP_MAXX = target.x,
-		MAP_MAXY = target.y,
-		MAP_MAXZ = target.z,
+		target.x,
+		target.y,
+		target.z,
+		target.x,
+		target.y,
+		target.z,
 	)
 
 /// Registration markers are trusted map types, but their Destroy chain is still callback-capable. A hard-delete
@@ -621,7 +614,6 @@ TEST_FOCUS(/datum/unit_test/apartment_failed_cleanup_district_rejects_escaped_ro
 	dispose_load_window_fixture(fixture, test_districts, template)
 	qdel(witness)
 
-TEST_FOCUS(/datum/unit_test/apartment_district_load_window_spans_yield_registration_and_retires)
 
 /datum/unit_test/apartment_district_load_window_rejects_post_yield_raw_arrival
 	parent_type = /datum/unit_test/apartment_district_load_window
@@ -664,7 +656,6 @@ TEST_FOCUS(/datum/unit_test/apartment_district_load_window_spans_yield_registrat
 	dispose_load_window_fixture(fixture, test_districts, template)
 	qdel(witness)
 
-TEST_FOCUS(/datum/unit_test/apartment_district_load_window_rejects_post_yield_raw_arrival)
 
 /datum/unit_test/apartment_district_load_window_rejects_post_registration_raw_arrival
 	parent_type = /datum/unit_test/apartment_district_load_window
@@ -707,7 +698,6 @@ TEST_FOCUS(/datum/unit_test/apartment_district_load_window_rejects_post_yield_ra
 	dispose_load_window_fixture(fixture, test_districts, template)
 	qdel(witness)
 
-TEST_FOCUS(/datum/unit_test/apartment_district_load_window_rejects_post_registration_raw_arrival)
 
 /datum/unit_test/apartment_district_load_window_guards_registration_marker_destroy
 	parent_type = /datum/unit_test/apartment_district_load_window
@@ -771,5 +761,3 @@ TEST_FOCUS(/datum/unit_test/apartment_district_load_window_rejects_post_registra
 	repair_raw_loc_test_living(injected_living)
 	dispose_load_window_fixture(fixture, test_districts, template)
 	qdel(witness)
-
-TEST_FOCUS(/datum/unit_test/apartment_district_load_window_guards_registration_marker_destroy)

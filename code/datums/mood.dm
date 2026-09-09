@@ -11,8 +11,6 @@
 /datum/mood
 	/// The parent (living) mob
 	var/mob/living/mob_parent
-	/// The area whose beauty signal this mood datum currently owns.
-	var/area/current_area
 
 	/// The total combined value of all moodlets for the mob
 	var/mood
@@ -75,9 +73,9 @@
 	unmodify_hud()
 	mob_parent.lose_area_sensitivity(MOOD_DATUM_TRAIT)
 	UnregisterSignal(mob_parent, list(COMSIG_MOB_HUD_CREATED, COMSIG_ENTER_AREA, COMSIG_EXIT_AREA, COMSIG_LIVING_REVIVE, COMSIG_MOB_STATCHANGE, COMSIG_QDELETING))
-	if(current_area)
-		UnregisterSignal(current_area, COMSIG_AREA_BEAUTY_UPDATED)
-		current_area = null
+	var/area/our_area = get_area(mob_parent)
+	if(our_area)
+		UnregisterSignal(our_area, COMSIG_AREA_BEAUTY_UPDATED)
 
 	mob_parent = null
 
@@ -522,15 +520,7 @@
 /datum/mood/proc/check_area_mood(datum/source, area/new_area)
 	SIGNAL_HANDLER
 
-	// Entered() is asynchronous, so its signal may arrive after the parent has already moved again.
-	if(new_area != get_area(mob_parent))
-		return
-
-	if(new_area != current_area)
-		if(current_area)
-			UnregisterSignal(current_area, COMSIG_AREA_BEAUTY_UPDATED)
-		current_area = new_area
-		RegisterSignal(current_area, COMSIG_AREA_BEAUTY_UPDATED, PROC_REF(update_beauty))
+	RegisterSignal(new_area, COMSIG_AREA_BEAUTY_UPDATED, PROC_REF(update_beauty))
 
 	update_beauty(new_area)
 	if (new_area.mood_bonus && (!new_area.mood_trait || HAS_TRAIT(source, new_area.mood_trait)))
@@ -586,10 +576,7 @@
 
 /datum/mood/proc/exit_area(datum/source, area/old_area)
 	SIGNAL_HANDLER
-	if(old_area != current_area)
-		return
-	UnregisterSignal(current_area, COMSIG_AREA_BEAUTY_UPDATED)
-	current_area = null
+	UnregisterSignal(old_area, COMSIG_AREA_BEAUTY_UPDATED)
 
 /// Called when parent is ahealed.
 /datum/mood/proc/on_revive(datum/source, full_heal)

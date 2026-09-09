@@ -22,6 +22,7 @@
 	var/list/classification_by_turf = list()
 	var/list/governed_turfs = list()
 	var/list/added_resistance_by_turf = list()
+	var/list/resistance_type_by_turf = list()
 	var/list/finish_dirty_signals_by_turf = list()
 
 /datum/apartment_layout_policy/New(container, load_generation)
@@ -33,15 +34,16 @@
 		var/list/finish_dirty_signals = finish_dirty_signals_by_turf[governed]
 		if(length(finish_dirty_signals))
 			UnregisterSignal(governed, finish_dirty_signals)
-		UnregisterSignal(governed, list(COMSIG_TURF_PRE_CHANGE, COMSIG_TURF_PRE_TILE_PLACEMENT, COMSIG_TURF_CHANGE))
+		UnregisterSignal(governed, list(COMSIG_PREQDELETED, COMSIG_TURF_PRE_CHANGE, COMSIG_TURF_PRE_TILE_PLACEMENT, COMSIG_TURF_CHANGE))
 		var/added_resistance = added_resistance_by_turf[governed]
-		if(added_resistance)
+		if(added_resistance && governed.type == resistance_type_by_turf[governed])
 			governed.resistance_flags &= ~added_resistance
 		if(SSapartments?.layout_policy_by_turf?[governed] == src)
 			SSapartments.layout_policy_by_turf -= governed
 	classification_by_turf = null
 	governed_turfs = null
 	added_resistance_by_turf = null
+	resistance_type_by_turf = null
 	finish_dirty_signals_by_turf = null
 	return ..()
 
@@ -64,6 +66,7 @@
 		classification_by_turf[target] = classification
 		governed_turfs += target
 		SSapartments.layout_policy_by_turf[target] = src
+		RegisterSignal(target, COMSIG_PREQDELETED, PROC_REF(on_pre_delete))
 		RegisterSignal(target, COMSIG_TURF_PRE_CHANGE, PROC_REF(on_pre_change))
 		RegisterSignal(target, COMSIG_TURF_PRE_TILE_PLACEMENT, PROC_REF(on_pre_tile_placement))
 		RegisterSignal(target, COMSIG_TURF_CHANGE, PROC_REF(on_turf_change))
@@ -72,8 +75,25 @@
 			var/required_resistance = INDESTRUCTIBLE | FIRE_PROOF | ACID_PROOF | LAVA_PROOF
 			var/added_resistance = required_resistance & ~target.resistance_flags
 			added_resistance_by_turf[target] = added_resistance
+			resistance_type_by_turf[target] = target.type
 			target.resistance_flags |= required_resistance
 	return validate_structural_floors()
+
+/// Transfer only the resistance contribution still owned by the outgoing policy at surviving coordinates.
+/datum/apartment_layout_policy/proc/inherit_resistance_ownership(datum/apartment_layout_policy/old_policy)
+	for(var/turf/target as anything in governed_turfs)
+		if(classification_by_turf[target] != APARTMENT_OFFSET_IMMUTABLE_SHELL \
+			|| target.type != old_policy.resistance_type_by_turf[target])
+			continue
+		added_resistance_by_turf[target] |= old_policy.added_resistance_by_turf[target]
+		old_policy.added_resistance_by_turf -= target
+		old_policy.resistance_type_by_turf -= target
+
+/// ChangeTurf owns ordinary turf disposal while changing_turf is set. Direct player qdel is never that handoff.
+/datum/apartment_layout_policy/proc/on_pre_delete(turf/source, force)
+	SIGNAL_HANDLER
+	if(force || !source.changing_turf)
+		return TRUE
 
 /datum/apartment_layout_policy/proc/normalize_structural_floor(turf/target)
 	if(target.type == /turf/open/floor/plating)
@@ -115,13 +135,21 @@
 	if(!validate_turf_change(source, path, new_baseturfs, flags))
 		return COMPONENT_BLOCK_TURF_CHANGE
 
-/datum/apartment_layout_policy/proc/on_pre_tile_placement(turf/source, turf/placed_turf_path, mob/user)
+/datum/apartment_layout_policy/proc/on_pre_tile_placement(turf/source, turf/placed_turf_path, mob/user, finish_dir = SOUTH)
 	SIGNAL_HANDLER
 	var/container = container_ref?.resolve()
 	if(container && SSapartments.is_apartment_unload_in_progress(container))
 		if(user)
 			user.balloon_alert(user, "the apartment is unloading")
 		return COMPONENT_BLOCK_TILE_PLACEMENT
+	var/area/misc/condo/unit_area = get_area(source)
+	if(istype(unit_area) && !isnull(unit_area.owner_ckey))
+		var/datum/apartment_snapshot/projected = SSapartments.capture_apartment_snapshot(unit_area.owner_ckey, unit_area.owner_slot_index, container, prospective_finish = source, finish_type = placed_turf_path, finish_dir = finish_dir)
+		if(!projected)
+			if(user)
+				user.balloon_alert(user, "the apartment cannot persist that finish")
+			return COMPONENT_BLOCK_TILE_PLACEMENT
+		qdel(projected)
 	if(classification_by_turf[source] != APARTMENT_OFFSET_FINISHABLE_FLOOR || !SSapartments.persistence_policy.get_finish_adapter(placed_turf_path))
 		if(user)
 			user.balloon_alert(user, "that flooring is not approved here")
@@ -132,6 +160,9 @@
 /datum/apartment_layout_policy/proc/on_turf_change(turf/source, path, list/new_baseturfs, flags, list/post_change_callbacks)
 	SIGNAL_HANDLER
 	if(classification_by_turf[source] != APARTMENT_OFFSET_FINISHABLE_FLOOR)
+		// Even a same-type replacement owns its intrinsic flags; the outgoing coordinate contribution is gone.
+		added_resistance_by_turf -= source
+		resistance_type_by_turf -= source
 		return
 	if(flags & CHANGETURF_IGNORE_APARTMENT_SHELL)
 		clear_finish_dirty_signals(source)

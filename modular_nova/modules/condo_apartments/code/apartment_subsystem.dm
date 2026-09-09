@@ -279,13 +279,15 @@ SUBSYSTEM_DEF(apartments)
 
 /// Synchronous content-only update with the exact verified authority publication required to rebind a live save
 /// state. Authority values are copied from the private database, never from `record`.
-/datum/controller/subsystem/apartments/proc/commit_apartment_content_result(ckey_value, slot_index, list/record)
+/datum/controller/subsystem/apartments/proc/commit_apartment_content_result(ckey_value, slot_index, list/record, datum/apartment_prepared_envelope/prepared)
 	var/datum/json_database/apartment_authority/database = get_authority_database(ckey_value, slot_index)
 	var/list/trusted_authority = get_apartment_authority(ckey_value, slot_index)
 	if(!database || !trusted_authority || !authority_matches_district_assignment(trusted_authority))
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_INVALID_AUTHORITY)
 	trusted_authority["has_saved_contents"] = TRUE
-	var/datum/apartment_content_store_result/result = content_store.commit(ckey_value, slot_index, database, trusted_authority, record)
+	var/datum/apartment_content_store_result/result = prepared \
+		? content_store.commit_prepared(ckey_value, slot_index, database, trusted_authority, prepared) \
+		: content_store.commit(ckey_value, slot_index, database, trusted_authority, record)
 	if(!result.success)
 		log_runtime("Apartment ([owner_key(ckey_value, slot_index)]) authenticated content commit failed: [result.reason].")
 	return result

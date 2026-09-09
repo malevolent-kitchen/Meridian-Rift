@@ -866,7 +866,6 @@
 	TEST_ASSERT(results["queued_exact_union"], "Ordinary Release() must enqueue one exact, duplicate-free reserved-plus-cordon packet with no extras.")
 	TEST_ASSERT(results["queue_restored"], "Ordinary Release() teardown must reconcile only fixture-owned queued work back to the exact baseline.")
 
-TEST_FOCUS(/datum/unit_test/turf_reservation_unguarded_release_remains_async)
 
 /datum/unit_test/turf_reservation_empty_unguarded_release_enqueues_nothing
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -884,7 +883,6 @@ TEST_FOCUS(/datum/unit_test/turf_reservation_unguarded_release_remains_async)
 	TEST_ASSERT_EQUAL(results["added_packet_count"], 0, "Release() with no owned coordinates must not enqueue an empty mapping-worker packet.")
 	TEST_ASSERT(results["queue_restored"], "Empty Release() teardown must restore the exact pre-test queue.")
 
-TEST_FOCUS(/datum/unit_test/turf_reservation_empty_unguarded_release_enqueues_nothing)
 
 /datum/unit_test/apartment_guarded_release_retains_claim_until_later_clear_failure
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -937,7 +935,6 @@ TEST_FOCUS(/datum/unit_test/turf_reservation_empty_unguarded_release_enqueues_no
 	TEST_ASSERT(results["no_packet_was_queued"], "A failed guarded release must enqueue no mapping-worker packet.")
 	TEST_ASSERT(results["queue_restored"], "Failed guarded-release teardown must restore the exact pre-test queue.")
 
-TEST_FOCUS(/datum/unit_test/apartment_guarded_release_retains_claim_until_later_clear_failure)
 
 /datum/unit_test/apartment_guarded_release_rejects_blocked_turf_replacement
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -984,7 +981,6 @@ TEST_FOCUS(/datum/unit_test/apartment_guarded_release_retains_claim_until_later_
 	TEST_ASSERT(results["full_claim_withheld"] && results["was_quarantined"], "A blocked turf replacement must quarantine without publishing any coordinate unused.")
 	TEST_ASSERT(results["no_packet_was_queued"] && results["queue_restored"], "A blocked guarded release must not enqueue deferred destructive work or disturb the queue baseline.")
 
-TEST_FOCUS(/datum/unit_test/apartment_guarded_release_rejects_blocked_turf_replacement)
 
 /datum/unit_test/apartment_guarded_release_success_is_synchronous_and_single_shot
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1042,7 +1038,6 @@ TEST_FOCUS(/datum/unit_test/apartment_guarded_release_rejects_blocked_turf_repla
 	TEST_ASSERT(results["destroy_did_not_queue_again"], "Destroy after a completed guarded release must not queue a second or empty release packet.")
 	TEST_ASSERT(results["queue_restored"], "Successful guarded-release teardown must preserve the exact pre-test queue.")
 
-TEST_FOCUS(/datum/unit_test/apartment_guarded_release_success_is_synchronous_and_single_shot)
 
 /datum/unit_test/apartment_secure_reservation_release_selects_server_guard
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1097,7 +1092,6 @@ TEST_FOCUS(/datum/unit_test/apartment_guarded_release_success_is_synchronous_and
 		TEST_ASSERT(results["was_quarantined"], "[reservation_type] must quarantine after a partial physical clear.")
 		TEST_ASSERT(results["queue_restored"], "[reservation_type] direct-release teardown must restore the exact pre-test queue.")
 
-TEST_FOCUS(/datum/unit_test/apartment_secure_reservation_release_selects_server_guard)
 
 /datum/unit_test/apartment_secure_reservation_production_guard
 	abstract_type = /datum/unit_test/apartment_secure_reservation_production_guard
@@ -1162,13 +1156,11 @@ TEST_FOCUS(/datum/unit_test/apartment_secure_reservation_release_selects_server_
 	parent_type = /datum/unit_test/apartment_secure_reservation_production_guard
 	reservation_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test
 
-TEST_FOCUS(/datum/unit_test/apartment_secure_condo_release_uses_production_guard)
 
 /datum/unit_test/apartment_secure_district_release_uses_production_guard
 	parent_type = /datum/unit_test/apartment_secure_reservation_production_guard
 	reservation_type = /datum/turf_reservation/district_block/apartment_physical_production_guard_test
 
-TEST_FOCUS(/datum/unit_test/apartment_secure_district_release_uses_production_guard)
 
 /datum/unit_test/apartment_secure_reservation_direct_qdel
 	abstract_type = /datum/unit_test/apartment_secure_reservation_direct_qdel
@@ -1223,13 +1215,11 @@ TEST_FOCUS(/datum/unit_test/apartment_secure_district_release_uses_production_gu
 	parent_type = /datum/unit_test/apartment_secure_reservation_direct_qdel
 	reservation_type = /datum/turf_reservation/condo/apartment_physical_atomicity_test/factory
 
-TEST_FOCUS(/datum/unit_test/apartment_secure_condo_direct_qdel_is_nonmutating)
 
 /datum/unit_test/apartment_secure_district_direct_qdel_is_nonmutating
 	parent_type = /datum/unit_test/apartment_secure_reservation_direct_qdel
 	reservation_type = /datum/turf_reservation/district_block/apartment_physical_atomicity_test
 
-TEST_FOCUS(/datum/unit_test/apartment_secure_district_direct_qdel_is_nonmutating)
 
 /datum/unit_test/apartment_secure_reservation_forced_qdel_retains_empty_failure_evidence
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1263,7 +1253,6 @@ TEST_FOCUS(/datum/unit_test/apartment_secure_district_direct_qdel_is_nonmutating
 		TEST_ASSERT(barrier_was_retained, "[reservation_type] forced qdel must not release the retained physical barrier for an empty quarantined claim.")
 		TEST_ASSERT(QDELETED(reservation), "[reservation_type] must become deletable only after explicit test recovery clears its barrier and quarantine evidence.")
 
-TEST_FOCUS(/datum/unit_test/apartment_secure_reservation_forced_qdel_retains_empty_failure_evidence)
 
 /datum/unit_test/apartment_physical_cleanup_preserves_unrelated_mixed_packet_members
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1313,7 +1302,6 @@ TEST_FOCUS(/datum/unit_test/apartment_secure_reservation_forced_qdel_retains_emp
 	TEST_ASSERT(results["unrelated_claim_was_preserved"], "Fixture cleanup must not disturb an unrelated reservation represented in the same queued packet.")
 	TEST_ASSERT(results["final_queue_restored"], "Mixed-packet cleanup must reconcile all fixture work back to the exact original queue baseline.")
 
-TEST_FOCUS(/datum/unit_test/apartment_physical_cleanup_preserves_unrelated_mixed_packet_members)
 
 /datum/unit_test/apartment_allocation_cordon_refusal_rolls_back_candidate_union
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1383,7 +1371,6 @@ TEST_FOCUS(/datum/unit_test/apartment_physical_cleanup_preserves_unrelated_mixed
 	TEST_ASSERT(!results["was_quarantined"], "A refusal before the first evacuation or qdel mutation must roll back cleanly without quarantine.")
 	TEST_ASSERT(results["queue_restored"], "Allocation-refusal teardown must restore the exact pre-test queue.")
 
-TEST_FOCUS(/datum/unit_test/apartment_allocation_cordon_refusal_rolls_back_candidate_union)
 
 /datum/unit_test/apartment_physical_guard_blocks_nonliving_root_with_recursive_living
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1413,7 +1400,6 @@ TEST_FOCUS(/datum/unit_test/apartment_allocation_cordon_refusal_rolls_back_candi
 	TEST_ASSERT(results["living_survived_in_place"], "Blocking the nonliving root must preserve its nested living identity in place.")
 	TEST_ASSERT(results["violation_was_recorded"], "A blocked recursive-living qdel must poison the physical guard for fail-closed recovery.")
 
-TEST_FOCUS(/datum/unit_test/apartment_physical_guard_blocks_nonliving_root_with_recursive_living)
 
 /datum/unit_test/apartment_release_guard_blocks_unauthorized_qdel
 	abstract_type = /datum/unit_test/apartment_release_guard_blocks_unauthorized_qdel
@@ -1486,13 +1472,11 @@ TEST_FOCUS(/datum/unit_test/apartment_physical_guard_blocks_nonliving_root_with_
 	parent_type = /datum/unit_test/apartment_release_guard_blocks_unauthorized_qdel
 	race_mode = "recursive_self"
 
-TEST_FOCUS(/datum/unit_test/apartment_release_guard_blocks_recursive_self_qdel)
 
 /datum/unit_test/apartment_release_guard_blocks_tokenless_sibling_qdel
 	parent_type = /datum/unit_test/apartment_release_guard_blocks_unauthorized_qdel
 	race_mode = "tokenless_sibling"
 
-TEST_FOCUS(/datum/unit_test/apartment_release_guard_blocks_tokenless_sibling_qdel)
 
 /datum/unit_test/apartment_physical_guard_blocks_active_exterior_qdel
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1538,7 +1522,6 @@ TEST_FOCUS(/datum/unit_test/apartment_release_guard_blocks_tokenless_sibling_qde
 	TEST_ASSERT(results["exterior_living_was_blocked"], "ACTIVE physical authority must block every exterior living qdel before Destroy.")
 	TEST_ASSERT(results["guard_was_poisoned"], "Either unauthorized ACTIVE qdel attempt must poison the physical operation.")
 
-TEST_FOCUS(/datum/unit_test/apartment_physical_guard_blocks_active_exterior_qdel)
 
 /datum/unit_test/apartment_physical_guard_expires_after_pre_qdel_sleep
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1589,7 +1572,6 @@ TEST_FOCUS(/datum/unit_test/apartment_physical_guard_blocks_active_exterior_qdel
 	TEST_ASSERT(isnum(results["delete_result"]) && results["delete_result"] == FALSE && results["outer_was_retained"], "A PRE phase which crosses world.time must refuse and retain its authorized outer target.")
 	TEST_ASSERT(results["guard_was_poisoned"], "PRE time drift or an EXPIRED living-qdel attempt must poison the physical operation.")
 
-TEST_FOCUS(/datum/unit_test/apartment_physical_guard_expires_after_pre_qdel_sleep)
 
 /datum/unit_test/apartment_physical_guard_retains_qdeleted_ancestry_across_turfs
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1640,7 +1622,6 @@ TEST_FOCUS(/datum/unit_test/apartment_physical_guard_expires_after_pre_qdel_slee
 	TEST_ASSERT(results["living_was_hidden_under_earlier_identity"], "The hidden living identity must survive beneath the exact earlier QDELETED parent for recovery.")
 	TEST_ASSERT(results["later_target_was_retained"] && results["guard_was_poisoned"], "The later target and poisoned operation must remain available as recovery evidence.")
 
-TEST_FOCUS(/datum/unit_test/apartment_physical_guard_retains_qdeleted_ancestry_across_turfs)
 
 /datum/unit_test/apartment_guarded_changeturf_callbacks_finish_before_retirement
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1710,7 +1691,6 @@ TEST_FOCUS(/datum/unit_test/apartment_physical_guard_retains_qdeleted_ancestry_a
 	TEST_ASSERT(results["claim_retained"] && results["claim_withheld"] && results["was_quarantined"], "Callback-created living residue must quarantine and retain the complete unpublished claim.")
 	TEST_ASSERT(results["no_packet_was_queued"] && results["queue_restored"], "The callback-fence failure must not enqueue destructive worker work or disturb the queue baseline.")
 
-TEST_FOCUS(/datum/unit_test/apartment_guarded_changeturf_callbacks_finish_before_retirement)
 
 /datum/unit_test/ordinary_changeturf_callbacks_remain_async
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1741,7 +1721,6 @@ TEST_FOCUS(/datum/unit_test/apartment_guarded_changeturf_callbacks_finish_before
 	TEST_ASSERT(callback_was_detached_at_return, "ChangeTurf without a deferred-callback output list must preserve its historical InvokeAsync return boundary.")
 	TEST_ASSERT(callback_eventually_finished, "The preserved ordinary InvokeAsync callback must still resume and complete after its sleep.")
 
-TEST_FOCUS(/datum/unit_test/ordinary_changeturf_callbacks_remain_async)
 
 /datum/unit_test/apartment_canonical_turf_helper_rejects_every_security_drift
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1854,7 +1833,6 @@ TEST_FOCUS(/datum/unit_test/ordinary_changeturf_callbacks_remain_async)
 	TEST_ASSERT(canonical_after_scrub, "The pre-callback canonicalizer must restore every type-owned security field and remove every queued explosion reference without allocating a prototype turf.")
 	TEST_ASSERT(!explosion_queues_contain(target), "Canonicalization must remove the coordinate from every pending turf-explosion queue.")
 
-TEST_FOCUS(/datum/unit_test/apartment_canonical_turf_helper_rejects_every_security_drift)
 
 /datum/unit_test/apartment_secure_plan_rejects_prepoisoned_fill_inset_candidate
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1906,7 +1884,6 @@ TEST_FOCUS(/datum/unit_test/apartment_canonical_turf_helper_rejects_every_securi
 	TEST_ASSERT(poison_was_rejected, "Secure planning must reject a poisoned UNUSED coordinate before any snapshot can authenticate it, including a member later skipped by fill_inset.")
 	TEST_ASSERT(duplicate_world_index_was_rejected, "Secure planning must reject a duplicate raw world-area index entry before snapshotting even when the poisoned member would be skipped by fill_inset.")
 
-TEST_FOCUS(/datum/unit_test/apartment_secure_plan_rejects_prepoisoned_fill_inset_candidate)
 
 /datum/unit_test/apartment_secure_publication_rechecks_fill_inset_candidate_under_lock
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1947,7 +1924,6 @@ TEST_FOCUS(/datum/unit_test/apartment_secure_plan_rejects_prepoisoned_fill_inset
 	TEST_ASSERT(not_quarantined, "A fully prepublication refusal must not create a quarantined used claim or recovery barrier.")
 	TEST_ASSERT(queue_restored, "Under-lock candidate rejection must preserve the exact mapping-worker queue baseline.")
 
-TEST_FOCUS(/datum/unit_test/apartment_secure_publication_rechecks_fill_inset_candidate_under_lock)
 
 /datum/unit_test/apartment_secure_allocation_rejects_callback_area_index_mutation
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -1993,7 +1969,6 @@ TEST_FOCUS(/datum/unit_test/apartment_secure_publication_rechecks_fill_inset_can
 	TEST_ASSERT(failure_was_withheld, "Allocation callback index drift must retain the complete used claim and active recovery barrier.")
 	TEST_ASSERT(queue_restored, "The allocation callback/index fixture must preserve the mapping-worker queue baseline.")
 
-TEST_FOCUS(/datum/unit_test/apartment_secure_allocation_rejects_callback_area_index_mutation)
 
 /datum/unit_test/apartment_guarded_release_scrubs_carryovers_before_callbacks
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -2042,7 +2017,6 @@ TEST_FOCUS(/datum/unit_test/apartment_secure_allocation_rejects_callback_area_in
 	TEST_ASSERT(all_pool_turfs_are_canonical, "A successful release must publish only complete canonical turf physics, not merely matching type and baseturfs.")
 	TEST_ASSERT(queue_restored, "The carryover canonicalization fixture must preserve the mapping-worker queue baseline.")
 
-TEST_FOCUS(/datum/unit_test/apartment_guarded_release_scrubs_carryovers_before_callbacks)
 
 /datum/unit_test/apartment_guarded_release_rejects_callback_physics_mutation
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -2082,7 +2056,6 @@ TEST_FOCUS(/datum/unit_test/apartment_guarded_release_scrubs_carryovers_before_c
 	TEST_ASSERT(failure_was_withheld, "Callback-created physical drift must retain the complete used claim and its active recovery barrier.")
 	TEST_ASSERT(queue_restored, "The callback-physics refusal fixture must preserve the mapping-worker queue baseline.")
 
-TEST_FOCUS(/datum/unit_test/apartment_guarded_release_rejects_callback_physics_mutation)
 
 /datum/unit_test/apartment_guarded_release_rejects_callback_area_index_mutation
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -2124,7 +2097,6 @@ TEST_FOCUS(/datum/unit_test/apartment_guarded_release_rejects_callback_physics_m
 	TEST_ASSERT(failure_was_withheld, "Callback-created area-index drift must retain the complete used claim and active recovery barrier.")
 	TEST_ASSERT(queue_restored, "The callback area-index refusal fixture must preserve the mapping-worker queue baseline.")
 
-TEST_FOCUS(/datum/unit_test/apartment_guarded_release_rejects_callback_area_index_mutation)
 
 /datum/unit_test/apartment_guarded_release_reisolates_callback_blocks_air_mutation
 	parent_type = /datum/unit_test/apartment_physical_atomicity
@@ -2163,5 +2135,3 @@ TEST_FOCUS(/datum/unit_test/apartment_guarded_release_rejects_callback_area_inde
 	TEST_ASSERT(failed_coordinate_was_reisolated, "Before returning failure, guarded empty must restore blocks_air and recompute adjacency for the withheld coordinate.")
 	TEST_ASSERT(failure_was_withheld, "A callback-time atmos mutation must retain the complete claim and active recovery barrier.")
 	TEST_ASSERT(queue_restored, "The callback atmos-isolation fixture must preserve the mapping-worker queue baseline.")
-
-TEST_FOCUS(/datum/unit_test/apartment_guarded_release_reisolates_callback_blocks_air_mutation)

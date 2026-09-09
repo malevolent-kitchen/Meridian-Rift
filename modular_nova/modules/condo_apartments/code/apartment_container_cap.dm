@@ -1,6 +1,22 @@
 // Live enforcement for the outer per-apartment object cap (reject at placement, not just at save) and the
 // separate live per-container insertion cap.
 
+/// Gives only the prospective destination containment chain authority over an arrival. Source-side movement
+/// signals cannot protect a turf or container from forceMove()/abstract_move(), while Enter() is ordinary-Move
+/// only. Ordinary/forced movement calls this before callback-capable permission work and again at the final loc
+/// boundary. The walk stops at the ultimate turf; nullspace removal has no destination and sends no signal.
+/atom/movable/proc/preflight_destination_arrival(atom/destination, movement_kind, final_check = TRUE)
+	if(!destination)
+		return TRUE
+	var/atom/current_destination = destination
+	while(current_destination)
+		if(SEND_SIGNAL(current_destination, COMSIG_ATOM_PRE_MOVABLE_ARRIVAL, src, loc, movement_kind, final_check) & COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL)
+			return FALSE
+		if(isturf(current_destination))
+			break
+		current_destination = current_destination.loc
+	return TRUE
+
 /// Short-lived scalar capability -> exact physical-clear guard. The signal payload never exposes the guard datum,
 /// so an earlier PRE-qdel listener cannot destroy the authority it is being asked to validate.
 GLOBAL_LIST_EMPTY(apartment_living_arrival_delete_guards)
@@ -12,16 +28,29 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 	return ispath(candidate_type, /turf/open/district_sky)
 
 /datum/turf_reservation/district_block/secure_pool_turf_expected_type(turf/candidate)
-	if(candidate?.type == /turf/open/space)
-		return /turf/open/space
+	var/base_type = ..()
+	if(base_type)
+		return base_type
 	if(ispath(turf_type, /turf/open/district_sky) && candidate?.type == turf_type)
 		return turf_type
 	return null
 
 /datum/turf_reservation/district_block/secure_pool_turf_expected_baseturfs(turf/candidate, expected_type)
-	if(expected_type == /turf/open/space)
-		return RESERVED_TURF_TYPE
+	var/base_baseturfs = ..()
+	if(base_baseturfs)
+		return base_baseturfs
 	return ispath(turf_type, /turf/open/district_sky) && expected_type == turf_type ? turf_type : null
+
+/// Fresh dedicated ground-floor pools are published into the registered district's exact field area. Released
+/// canonical base-space coordinates instead belong to world area. Never derive authority from candidate.loc.
+/datum/turf_reservation/district_block/secure_pool_turf_expected_area(turf/candidate)
+	if(candidate?.type == /turf/open/space/basic || candidate?.type == turf_type)
+		for(var/district_id in SSdistricts.districts)
+			var/datum/district/district = SSdistricts.districts[district_id]
+			var/datum/district_definition/definition = SSdistricts.district_definitions[district_id]
+			if(district?.z_value == candidate.z && definition?.sky_turf_type == turf_type)
+				return district.field_area
+	return ..()
 
 /// Registers SSapartments as a listener on every given turf for both move-arrivals and new()-arrivals - Entered()
 /// alone never fires for new()-instantiated atoms in this engine. A district slot's footprint never changes
@@ -1249,7 +1278,15 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 			var/datum/apartment_persistence_result/existing_result = persistence_policy.measure_live_subtree(existing_root, 0, TRUE, budget, visited, FALSE, root)
 			if(existing_result.classification != APARTMENT_PERSIST_ALLOWED)
 				return existing_result
-	return persistence_policy.measure_live_subtree(root, destination_depth, top_level, budget, visited)
+	var/datum/apartment_persistence_result/incoming = persistence_policy.measure_live_subtree(root, destination_depth, top_level, budget, visited)
+	if(incoming.classification != APARTMENT_PERSIST_ALLOWED)
+		return incoming
+	var/area/misc/condo/unit_area = get_area(destination_turf)
+	var/datum/apartment_snapshot/projected = capture_apartment_snapshot(unit_area.owner_ckey, unit_area.owner_slot_index, container, prospective_root = root, prospective_destination = new_loc)
+	if(!projected)
+		return new /datum/apartment_persistence_result(APARTMENT_PERSIST_DENIED, APARTMENT_PERSIST_REASON_MALFORMED)
+	qdel(projected)
+	return incoming
 
 /datum/controller/subsystem/apartments/proc/validate_apartment_container_insertion(obj/container, obj/inserted)
 	if(!container || !inserted)

@@ -574,11 +574,13 @@
 	var/owner_ckey = "retainedowner"
 	var/owner_slot_index = 6
 	var/datum/json_database/apartment_authority/database = make_database(owner_ckey, owner_slot_index)
+	var/list/retained_authority = trusted_authority(owner_ckey, owner_slot_index)
+	retained_authority["has_saved_contents"] = TRUE
 	var/datum/apartment_content_store_result/committed = store.commit(
 		owner_ckey,
 		owner_slot_index,
 		database,
-		trusted_authority(owner_ckey, owner_slot_index),
+		retained_authority,
 		content_fixture("retained-owner"),
 	)
 	TEST_ASSERT(committed.success, "The retained-owner fixture must establish a real authenticated content result.")
@@ -631,6 +633,12 @@
 	TEST_ASSERT_EQUAL(layout.classification_by_turf[floor_coordinate], APARTMENT_OFFSET_FINISHABLE_FLOOR, "The structural floor coordinate must remain finishable.")
 	TEST_ASSERT_EQUAL(layout.classification_by_turf[wall_coordinate], APARTMENT_OFFSET_IMMUTABLE_SHELL, "The template wall coordinate must be immutable.")
 	TEST_ASSERT(wall_coordinate.resistance_flags & INDESTRUCTIBLE, "An immutable wall must gain indestructible resistance while captured.")
+	qdel(wall_coordinate)
+	TEST_ASSERT(!QDELETED(wall_coordinate) && wall_coordinate.type == /turf/closed/wall, "Direct qdel cannot dispose a captured wall.")
+	qdel(wall_coordinate, force = TRUE)
+	TEST_ASSERT(!QDELETED(wall_coordinate) && wall_coordinate.type == /turf/closed/wall, "Forced qdel cannot bypass the captured coordinate policy.")
+	qdel(floor_coordinate)
+	TEST_ASSERT(!QDELETED(floor_coordinate), "Direct qdel cannot dispose the structural floor.")
 
 	wall_coordinate.ChangeTurf(/turf/open/space)
 	TEST_ASSERT_EQUAL(wall_coordinate.type, /turf/closed/wall, "An untrusted direct ChangeTurf must not replace an immutable apartment wall.")
@@ -669,6 +677,27 @@
 	TEST_ASSERT_EQUAL(wall_coordinate.type, /turf/open/space, "Detaching the layout must restore ordinary turf replacement behavior.")
 	floor_coordinate.ChangeTurf(original_floor_type, original_floor_baseturfs)
 	wall_coordinate.ChangeTurf(original_wall_type, original_wall_baseturfs)
+
+/obj/apartment_restore_failure_test
+
+/// Build-before-retire must transfer only the outgoing policy's contributed resistance bits.
+/datum/unit_test/apartment_layout_recapture_preserves_resistance
+
+/datum/unit_test/apartment_layout_recapture_preserves_resistance/Run()
+	var/turf/target = run_loc_floor_bottom_left
+	var/original_type = target.type
+	var/original_baseturfs = islist(target.baseturfs) ? target.baseturfs.Copy() : target.baseturfs
+	target = target.ChangeTurf(/turf/closed/wall)
+	var/original_resistance = target.resistance_flags
+	var/datum/apartment_layout_policy/old_policy = new(null, 1)
+	var/datum/apartment_layout_policy/new_policy = new(null, 2)
+	TEST_ASSERT(old_policy.capture(list(target)) && new_policy.capture(list(target)), "Both complete policies must capture the same live wall.")
+	new_policy.inherit_resistance_ownership(old_policy)
+	qdel(old_policy)
+	TEST_ASSERT(target.resistance_flags & INDESTRUCTIBLE, "Retiring the predecessor must not strip successor protection.")
+	qdel(new_policy)
+	TEST_ASSERT_EQUAL(target.resistance_flags, original_resistance, "Final detach removes only policy-owned contributions.")
+	target.ChangeTurf(original_type, original_baseturfs)
 
 /obj/apartment_restore_failure_test
 
@@ -2122,7 +2151,7 @@
 	var/datum/apartment_physical_unload_plan/candidate_plan = new
 	candidate_plan.container_ref = escrow.container_ref
 	candidate_plan.mode = "unit_test"
-	candidate_plan.footprint_turfs = list()
+	candidate_plan.footprint_turfs = subsystem.get_apartment_turfs(escrow.container_ref?.resolve()).Copy()
 	physical_plan = candidate_plan
 	if(!escrow.bind_physical_plan(src, candidate_plan) \
 		|| !escrow.transition_phase(APARTMENT_ESCROW_PHASE_BOUND, APARTMENT_ESCROW_PHASE_PREFLIGHTED) \
@@ -2135,7 +2164,8 @@
 
 /datum/apartment_unload_transaction/apartment_lifecycle_test/evacuate_living_occupants()
 	observed_phases += "evacuation"
-	return TRUE
+	// Keep the real evacuation-and-seal boundary: the next escrow phase requires its exact sealed capability.
+	return ..()
 
 /datum/apartment_unload_transaction/apartment_lifecycle_test/apply_physical_unload()
 	observed_phases += "physical apply"
@@ -3059,7 +3089,6 @@
 	qdel(missing_bounds)
 	qdel(template)
 
-// TEST_FOCUS(/datum/unit_test/apartment_recursive_verified_evacuation)
 
 /datum/unit_test/apartment_legacy_unload_physical_replacement
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -3189,7 +3218,11 @@
 	plan.vacant_footprint = list(apartment_turf)
 	var/list/barrier_baseline = SSapartments.unresolved_living_arrival_barriers.Copy()
 	// Deliberately omit rollback authority: the post-mutation capture failure must fail closed into quarantine.
-	TEST_ASSERT(!SSapartments.install_vacant_shell_for_unload(slot, plan), "A vacant template whose returned shell escapes its footprint must fail replacement.")
+	var/datum/apartment_living_arrival_barrier/living_only/load_window = new(plan.vacant_footprint, allocate_safe_evacuation_turf())
+	TEST_ASSERT(load_window.load_window_is_safe(plan.vacant_footprint), "The failed handoff must enter through a valid exact load-window guard.")
+	var/replacement_succeeded = SSapartments.install_vacant_shell_for_unload(slot, plan, load_window)
+	qdel(load_window)
+	TEST_ASSERT(!replacement_succeeded, "A vacant template whose returned shell escapes its footprint must fail replacement.")
 	TEST_ASSERT(slot.quarantined, "A post-mutation vacant replacement failure without an authenticated rollback must quarantine the slot.")
 	TEST_ASSERT(SSapartments.is_district_slot_entry_blocked(slot), "A quarantined slot must reject every load/door entry route, including while vacant.")
 	TEST_ASSERT_NULL(SSapartments.ensure_slot_loaded(slot), "ensure_slot_loaded must reject a quarantined slot before considering loadedness or ownership.")
@@ -3250,7 +3283,11 @@
 	plan.vacant_template = vacant_template
 	plan.vacant_bottom_left = apartment_turf
 	plan.vacant_footprint = list(apartment_turf)
-	TEST_ASSERT(SSapartments.install_vacant_shell_for_unload(slot, plan), "A valid vacant template must complete its protected handoff.")
+	var/datum/apartment_living_arrival_barrier/living_only/load_window = new(plan.vacant_footprint, allocate_safe_evacuation_turf())
+	TEST_ASSERT(load_window.load_window_is_safe(plan.vacant_footprint), "The successful handoff must enter through a valid exact load-window guard.")
+	var/replacement_succeeded = SSapartments.install_vacant_shell_for_unload(slot, plan, load_window)
+	qdel(load_window)
+	TEST_ASSERT(replacement_succeeded, "A valid vacant template must complete its protected handoff.")
 	TEST_ASSERT(QDELETED(old_shell), "The old protected shell object must be retired and deleted only after the replacement validates.")
 	TEST_ASSERT_EQUAL(length(vacant_template.test_created_atoms), 1, "The valid one-coordinate template must leave exactly one replacement shell object.")
 	var/obj/replacement_shell = vacant_template.test_created_atoms[1]
@@ -3281,7 +3318,6 @@
 	unit_area.reservation = reservation
 	unit_area.owner_ckey = state.owner_ckey
 	unit_area.owner_slot_index = state.owner_slot_index
-	state.fake_fingerprint = "idle_failure_dirty"
 	state.revision++
 	var/mob/living/carbon/human/consistent/occupant = make_minded_human(state.owner_ckey, state.owner_slot_index, apartment_turf)
 	unload_test_store.failure_mode = "content_main"
@@ -3642,6 +3678,7 @@
 
 /datum/controller/subsystem/districts/apartment_lifecycle_test
 	parent_type = /datum/controller/subsystem/districts/apartment_unit_test_base
+	var/turf/fallback_fixture_turf
 	var/failing_preflight_block_id
 	var/failing_physical_block_id
 	var/fail_evacuation = FALSE
@@ -3678,7 +3715,7 @@
 		return null
 	var/turf/fixture_turf = instance.footprint_turfs?[1]
 	if(!fixture_turf)
-		fixture_turf = run_loc_floor_bottom_left
+		fixture_turf = fallback_fixture_turf
 	if(!fixture_turf)
 		return null
 	var/datum/district_block_physical_unload_plan/plan = new
@@ -3985,7 +4022,6 @@
 			tracked_unload_databases |= purchase_database
 		TEST_ASSERT(!fexists(authority_path) && !fexists(content_path), "A rejected stale-assignment purchase must write neither private authority nor content.")
 
-// TEST_FOCUS(/datum/unit_test/apartment_authority_district_write_gates)
 
 /datum/controller/subsystem/districts/apartment_claim_test
 	parent_type = /datum/controller/subsystem/districts/apartment_unit_test_base
@@ -4289,7 +4325,6 @@
 	TEST_ASSERT_EQUAL(file2text(delete_content_path), delete_content_bytes, "A transition-rejected delete must preserve content bytes exactly.")
 	SSapartments.reservations_loading -= delete_key
 
-// TEST_FOCUS(/datum/unit_test/apartment_public_ownership_transition_gates)
 
 /datum/unit_test/apartment_claim_admission_gates
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -4413,7 +4448,6 @@
 	TEST_ASSERT_EQUAL(clear_district.vacant_count, 1, "A rejected completion plus exact compensation must restore vacancy exactly.")
 	qdel(clear_districts)
 
-// TEST_FOCUS(/datum/unit_test/apartment_claim_admission_gates)
 
 /datum/unit_test/apartment_claim_top_up_failure_rolls_back_provisional_owner
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -4456,7 +4490,6 @@
 	qdel(district)
 	qdel(test_districts)
 
-// TEST_FOCUS(/datum/unit_test/apartment_claim_top_up_failure_rolls_back_provisional_owner)
 
 /datum/unit_test/apartment_claim_top_up_capability
 	abstract_type = /datum/unit_test/apartment_claim_top_up_capability
@@ -4956,7 +4989,6 @@
 	qdel(test_district)
 	qdel(test_districts)
 
-// TEST_FOCUS(/datum/unit_test/apartment_claim_topup_yield_serializes_ownership)
 
 /datum/unit_test/apartment_claim_topup_failure_restores_real_spawn_state
 	parent_type = /datum/unit_test/apartment_district_failed_load_cleanup
@@ -5084,7 +5116,6 @@
 	qdel(test_district)
 	qdel(test_districts)
 
-TEST_FOCUS(/datum/unit_test/apartment_claim_topup_failure_restores_real_spawn_state)
 
 /datum/unit_test/apartment_district_failed_load_cleanup_contract
 	parent_type = /datum/unit_test/apartment_district_failed_load_cleanup
@@ -5176,7 +5207,6 @@ TEST_FOCUS(/datum/unit_test/apartment_claim_topup_failure_restores_real_spawn_st
 	qdel(district)
 	qdel(test_districts)
 
-TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 
 /datum/unit_test/apartment_claim_private_rollback_is_cas_guarded
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -5257,7 +5287,6 @@ TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 	TEST_ASSERT_EQUAL(mismatch_districts.registry_write_count, 1, "CAS mismatch must perform no compensating registry write for state it cannot authenticate.")
 	destroy_claim_fixture(mismatch_fixture)
 
-// TEST_FOCUS(/datum/unit_test/apartment_claim_private_rollback_is_cas_guarded)
 
 /datum/unit_test/apartment_purchase_uses_captured_payment_and_owner_identity
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -5341,7 +5370,6 @@ TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 	qdel(captured_account)
 	qdel(swapped_account)
 
-// TEST_FOCUS(/datum/unit_test/apartment_purchase_uses_captured_payment_and_owner_identity)
 
 /datum/unit_test/apartment_protected_load_phase_cleanup_ownership
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -5538,13 +5566,13 @@ TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 		SSapartments.detach_apartment_shell_objects(quarantine_blocked_slot)
 		qdel(quarantine_blocked_template)
 
-// TEST_FOCUS(/datum/unit_test/apartment_protected_load_phase_cleanup_ownership)
 
 /datum/unit_test/apartment_district_registration_consumes_immediate_markers
 	parent_type = /datum/unit_test/apartment_lifecycle
 
 /datum/unit_test/apartment_district_registration_consumes_immediate_markers/Run()
 	var/datum/controller/subsystem/districts/apartment_lifecycle_test/test_districts = new
+	test_districts.fallback_fixture_turf = run_loc_floor_bottom_left
 	var/datum/district_definition/definition = new
 	definition.district_id = "marker_discovery"
 	var/datum/district/district = new
@@ -5588,8 +5616,8 @@ TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 	TEST_ASSERT(QDELETED(mirror_marker), "Registration must consume the immediate mirror marker so physical unload has no live landmark survivor.")
 	TEST_ASSERT(!QDELETED(outside_marker), "Registration must not consume an immediate marker outside the authenticated block scan turfs.")
 	TEST_ASSERT(test_front_door in template_created_atoms \
-		&& rotation_marker in template_created_atoms \
-		&& mirror_marker in template_created_atoms \
+		&& (rotation_marker in template_created_atoms) \
+		&& (mirror_marker in template_created_atoms) \
 		&& !(outside_marker in template_created_atoms), "Registration must add only its exact consumed markers to caller-owned cleanup evidence before their guarded qdel begins.")
 	if(!load_window_retired && load_window && !QDELETED(load_window))
 		load_window.release()
@@ -5637,7 +5665,8 @@ TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 
 /datum/unit_test/apartment_district_first_owner_load_establishes_footprint/Run()
 	install_unload_test_store()
-	var/turf/fixture_turf = run_loc_floor_bottom_left
+	var/turf/fixture_turf = allocate_safe_evacuation_turf()
+	TEST_ASSERT(fixture_turf, "The first-owner fixture must own an isolated reservation even when a later assertion returns early.")
 	var/turf/original_turf = fixture_turf
 	var/original_turf_type = fixture_turf.type
 	var/original_baseturfs = islist(fixture_turf.baseturfs) ? fixture_turf.baseturfs.Copy() : fixture_turf.baseturfs
@@ -5794,7 +5823,6 @@ TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 	fixture_turf.change_area(apartment_area, original_area)
 	qdel(apartment_area)
 
-// TEST_FOCUS(/datum/unit_test/apartment_district_first_owner_load_establishes_footprint)
 
 /datum/unit_test/apartment_legacy_load_authority_race
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -5855,7 +5883,6 @@ TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 		SScondos.condo_templates -= "trusted-template"
 	qdel(template)
 
-// TEST_FOCUS(/datum/unit_test/apartment_legacy_load_authority_race)
 
 /datum/unit_test/apartment_cached_slot_reentry_revalidates_authority
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -5894,7 +5921,7 @@ TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 	TEST_ASSERT_NULL(SSapartments.ensure_slot_loaded(slot), "Cached loaded reentry must reject a slot whose active container/save-state tuple is stale.")
 	TEST_ASSERT(slot.quarantined, "A cached loaded slot whose authenticated publication tuple disappeared must fail closed.")
 	TEST_ASSERT_NULL(SSapartments.active_owned_apartments[owner_key], "Cached stale reentry must never republish from mutable slot owner fields.")
-	TEST_ASSERT(slot.is_loaded && slot.bottom_left == apartment_turf && apartment_turf in slot.footprint_turfs, "Cached authority quarantine must retain the loaded physical publication until a fresh checkpoint and controlled unload can succeed.")
+	TEST_ASSERT(slot.is_loaded && slot.bottom_left == apartment_turf && (apartment_turf in slot.footprint_turfs), "Cached authority quarantine must retain the loaded physical publication until a fresh checkpoint and controlled unload can succeed.")
 	TEST_ASSERT(!QDELETED(occupant) && occupant.loc == carrier, "Cached authority quarantine must not move a nested occupant or destructively clear its live apartment in the admission path.")
 	TEST_ASSERT_EQUAL(SSapartments.get_return_location(occupant), original_return_location, "Cached in-place quarantine must preserve the occupant's return key.")
 	TEST_ASSERT(!QDELETED(shell) && is_apartment_shell_protected(shell), "Cached in-place quarantine must preserve the exact authenticated shell protection.")
@@ -5912,7 +5939,6 @@ TEST_FOCUS(/datum/unit_test/apartment_district_failed_load_cleanup_contract)
 			SScondos.condo_templates -= "trusted-template"
 	qdel(template)
 
-TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 
 /datum/unit_test/apartment_cached_legacy_reentry_revalidates_authority
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -6027,7 +6053,6 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 			SScondos.condo_templates -= "trusted-template"
 	qdel(template)
 
-// TEST_FOCUS(/datum/unit_test/apartment_cached_legacy_reentry_revalidates_authority)
 
 /datum/unit_test/apartment_load_authority_token_compares_full_document
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -6203,7 +6228,6 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 	qdel(reassigned_district)
 	qdel(district_token)
 
-// TEST_FOCUS(/datum/unit_test/apartment_load_authority_token_compares_full_document)
 
 /datum/unit_test/apartment_district_wait_revalidates_initial_authority
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -6390,7 +6414,6 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 	qdel(district)
 	qdel(definition)
 
-// TEST_FOCUS(/datum/unit_test/apartment_district_wait_revalidates_initial_authority)
 
 /datum/unit_test/apartment_shell_capture_rejects_unrelated_yield_spawn
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -6427,7 +6450,6 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 	qdel(result)
 	qdel(template)
 
-// TEST_FOCUS(/datum/unit_test/apartment_shell_capture_rejects_unrelated_yield_spawn)
 
 /datum/unit_test/apartment_checkpoint_rejects_authority_replacement
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -6498,7 +6520,6 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 	TEST_ASSERT(deep_compare_list(unload_state.authority_snapshot, unload_bound_authority), "Rejected unload authority must preserve the old bound state publication.")
 	qdel(transaction)
 
-// TEST_FOCUS(/datum/unit_test/apartment_checkpoint_rejects_authority_replacement)
 
 /datum/unit_test/apartment_checkpoint_rebinds_committed_authority
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -6611,7 +6632,6 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 		SScondos.condo_templates -= "trusted-template"
 	qdel(template)
 
-// TEST_FOCUS(/datum/unit_test/apartment_checkpoint_rebinds_committed_authority)
 
 /datum/unit_test/apartment_checkpoint_rejects_unverifiable_commit_result
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -6769,13 +6789,13 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 	TEST_ASSERT_EQUAL(unload_test_store.content_main_write_attempts, 0, "A clean district mismatch must fail before any content write.")
 	SSdistricts.slots_by_owner[clean_mismatch_state.owner_key] = clean_mismatch_slot
 
-// TEST_FOCUS(/datum/unit_test/apartment_checkpoint_rejects_unverifiable_commit_result)
 
 /datum/unit_test/apartment_district_boot_pin_failure_state
 	parent_type = /datum/unit_test/apartment_lifecycle
 
 /datum/unit_test/apartment_district_boot_pin_failure_state/Run()
 	var/datum/controller/subsystem/districts/apartment_lifecycle_test/test_districts = new
+	test_districts.fallback_fixture_turf = run_loc_floor_bottom_left
 	var/datum/district_definition/definition = new
 	definition.district_id = "boot_pin_failure"
 	definition.preload_block_count = 0
@@ -6807,6 +6827,7 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 
 /datum/unit_test/apartment_district_boot_pin_batches_excess_blocks/Run()
 	var/datum/controller/subsystem/districts/apartment_lifecycle_test/test_districts = new
+	test_districts.fallback_fixture_turf = run_loc_floor_bottom_left
 	var/datum/district_definition/definition = new
 	definition.district_id = "boot_pin_batch_failure"
 	definition.preload_block_count = 1
@@ -6853,7 +6874,6 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 	qdel(definition)
 	qdel(test_districts)
 
-// TEST_FOCUS(/datum/unit_test/apartment_district_boot_pin_batches_excess_blocks)
 
 /datum/unit_test/apartment_block_unload_rejects_active_transition
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -6861,6 +6881,7 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 /datum/unit_test/apartment_block_unload_rejects_active_transition/Run()
 	for(var/transition_case in list("district_unloading", "instance_loading"))
 		var/datum/controller/subsystem/districts/apartment_lifecycle_test/test_districts = new
+		test_districts.fallback_fixture_turf = run_loc_floor_bottom_left
 		var/datum/district/district = new
 		district.district_id = "block_unload_guard_[transition_case]"
 		var/datum/district_block_instance/instance = new
@@ -6883,7 +6904,6 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 		qdel(district)
 		qdel(test_districts)
 
-// TEST_FOCUS(/datum/unit_test/apartment_block_unload_rejects_active_transition)
 
 /datum/unit_test/apartment_district_reload_failure_stays_gated
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -6919,7 +6939,6 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 	qdel(district)
 	qdel(test_districts)
 
-// TEST_FOCUS(/datum/unit_test/apartment_district_reload_failure_stays_gated)
 
 /datum/unit_test/apartment_district_preload_propagates_unload_failure
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -7039,6 +7058,7 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 
 /datum/unit_test/apartment_district_unload_route_failure/Run()
 	var/datum/controller/subsystem/districts/apartment_lifecycle_test/test_districts = new
+	test_districts.fallback_fixture_turf = run_loc_floor_bottom_left
 	var/datum/district/district = new
 	district.district_id = "lifecycle_route"
 	district.is_loaded = TRUE
@@ -7637,7 +7657,6 @@ TEST_FOCUS(/datum/unit_test/apartment_cached_slot_reentry_revalidates_authority)
 	for(var/movement_kind in arrival_results)
 		TEST_ASSERT_EQUAL(arrival_results[movement_kind], source_turf, "A [movement_kind] living arrival must be rejected before loc changes while the destination apartment is unloading.")
 
-TEST_FOCUS(/datum/unit_test/apartment_unload_blocks_living_arrival_before_loc_change)
 
 /datum/unit_test/apartment_escrow_lease_blocks_living_container_arrival
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -7665,7 +7684,6 @@ TEST_FOCUS(/datum/unit_test/apartment_unload_blocks_living_arrival_before_loc_ch
 	TEST_ASSERT(!move_result, "A forced living arrival into an escrow-leased persistent container must be rejected.")
 	TEST_ASSERT_EQUAL(final_location, source_turf, "A rejected living arrival must never enter the root that terminal cleanup will qdel.")
 
-TEST_FOCUS(/datum/unit_test/apartment_escrow_lease_blocks_living_container_arrival)
 
 /datum/unit_test/apartment_physical_clear_refuses_living_occupants
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -7736,7 +7754,6 @@ TEST_FOCUS(/datum/unit_test/apartment_escrow_lease_blocks_living_container_arriv
 	TEST_ASSERT(district_survived, "A refused district clear must never qdelete the living occupant.")
 	TEST_ASSERT_EQUAL(district_type_after, district_type_before, "A refused district clear must leave the protected turf type unchanged.")
 
-TEST_FOCUS(/datum/unit_test/apartment_physical_clear_refuses_living_occupants)
 
 /datum/unit_test/apartment_district_physical_unload_bounds_barrier_validation
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -7778,7 +7795,6 @@ TEST_FOCUS(/datum/unit_test/apartment_physical_clear_refuses_living_occupants)
 	TEST_ASSERT_EQUAL(full_integrity_check_count, 2, "District physical clear must perform exactly one full barrier validation before mutation and one terminal validation, independent of coordinate count.")
 	TEST_ASSERT_EQUAL(continuation_integrity_check_count, length(footprint), "Every reentrant coordinate boundary must use the constant-time continuation validation.")
 
-TEST_FOCUS(/datum/unit_test/apartment_district_physical_unload_bounds_barrier_validation)
 
 /datum/unit_test/apartment_district_physical_unload_stops_for_reentrant_living
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -7831,7 +7847,6 @@ TEST_FOCUS(/datum/unit_test/apartment_district_physical_unload_bounds_barrier_va
 	TEST_ASSERT_EQUAL(third_type_after, third_type_before, "The living arrival's future coordinate must remain uncleared and recoverable.")
 	TEST_ASSERT_EQUAL(continuation_integrity_check_count, 2, "The current-coordinate living scan must stop mutation before another continuation validation runs.")
 
-TEST_FOCUS(/datum/unit_test/apartment_district_physical_unload_stops_for_reentrant_living)
 
 /datum/unit_test/apartment_terminal_cleanup_never_qdels_late_living
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -7872,7 +7887,6 @@ TEST_FOCUS(/datum/unit_test/apartment_district_physical_unload_stops_for_reentra
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_never_qdels_late_living)
 
 /datum/unit_test/apartment_terminal_cleanup_pre_token_beats_earlier_listener
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -7907,7 +7921,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_never_qdels_late_living)
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_pre_token_beats_earlier_listener)
 
 /datum/unit_test/apartment_terminal_cleanup_blocks_external_living_qdel
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -7940,7 +7953,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_pre_token_beats_earlier_l
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_external_living_qdel)
 
 /datum/unit_test/apartment_terminal_cleanup_finds_living_in_qdeleted_child
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -7976,7 +7988,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_external_living_qd
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_finds_living_in_qdeleted_child)
 
 /datum/unit_test/apartment_terminal_finalize_rechecks_qdeleted_identities
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8009,7 +8020,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_finds_living_in_qdeleted_
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_finalize_rechecks_qdeleted_identities)
 
 /datum/unit_test/apartment_terminal_cleanup_deletes_registered_transients
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8040,7 +8050,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_finalize_rechecks_qdeleted_identi
 	transaction.release_guard()
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_deletes_registered_transients)
 
 /datum/unit_test/apartment_terminal_cleanup_supports_reflection_component
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8074,7 +8083,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_deletes_registered_transi
 	transaction.release_guard()
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_supports_reflection_component)
 
 /datum/unit_test/apartment_terminal_cleanup_harddel_identity_is_cas_owned
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8113,7 +8121,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_supports_reflection_compo
 	transaction.release_guard()
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_harddel_identity_is_cas_owned)
 
 /datum/unit_test/apartment_terminal_cleanup_harddel_evidence_survives_later_failure
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8149,7 +8156,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_harddel_identity_is_cas_o
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_harddel_evidence_survives_later_failure)
 
 /datum/unit_test/apartment_terminal_cleanup_rejects_unproven_null_identity
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8184,7 +8190,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_harddel_evidence_survives
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_rejects_unproven_null_identity)
 
 /datum/unit_test/apartment_single_slot_wrapper_disposes_finalized_retained_transaction
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8240,7 +8245,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_rejects_unproven_null_ide
 	TEST_ASSERT(root in escrow.terminal_cleanup_recovery_only_atoms, "The wrapper must preserve its torn-down root only as recovery evidence.")
 	TEST_ASSERT(dispose_retained_content_escrow(finalized_transaction, escrow), "Fixture teardown must clean the unresolved escrow without requiring its former active transaction key.")
 
-TEST_FOCUS(/datum/unit_test/apartment_single_slot_wrapper_disposes_finalized_retained_transaction)
 
 /datum/unit_test/apartment_terminal_cleanup_blocks_sibling_qdel
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8275,7 +8279,6 @@ TEST_FOCUS(/datum/unit_test/apartment_single_slot_wrapper_disposes_finalized_ret
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_sibling_qdel)
 
 /datum/unit_test/apartment_terminal_cleanup_blocks_cross_escrow_qdel
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8321,7 +8324,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_sibling_qdel)
 	qdel(first_transaction)
 	qdel(second_transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_cross_escrow_qdel)
 
 /datum/unit_test/apartment_terminal_cleanup_blocks_late_staged_descendant
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8355,7 +8357,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_cross_escrow_qdel)
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_late_staged_descendant)
 
 /datum/unit_test/apartment_terminal_cleanup_blocks_recursive_self_qdel
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8389,7 +8390,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_late_staged_descen
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_recursive_self_qdel)
 
 /datum/unit_test/apartment_terminal_cleanup_blocks_target_signal_qdels
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8424,7 +8424,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_recursive_self_qde
 		transaction.release_guard(FALSE)
 		qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_target_signal_qdels)
 
 /datum/unit_test/apartment_terminal_cleanup_blocks_forced_unrelated_qdel
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8456,7 +8455,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_target_signal_qdel
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_forced_unrelated_qdel)
 
 /datum/unit_test/apartment_terminal_cleanup_expires_sleeping_destroy
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8501,7 +8499,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_blocks_forced_unrelated_q
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_expires_sleeping_destroy)
 
 /datum/unit_test/apartment_terminal_cleanup_rejects_stale_auth_token
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8547,7 +8544,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_expires_sleeping_destroy)
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_rejects_stale_auth_token)
 
 /datum/unit_test/apartment_terminal_cleanup_cancels_harddel_with_living
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8585,7 +8581,6 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_rejects_stale_auth_token)
 	transaction.release_guard(FALSE)
 	qdel(transaction)
 
-TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_cancels_harddel_with_living)
 
 /datum/unit_test/apartment_unload_guard_release_is_cas_owned
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -8632,70 +8627,8 @@ TEST_FOCUS(/datum/unit_test/apartment_terminal_cleanup_cancels_harddel_with_livi
 	slot.unload_in_progress = FALSE
 	slot.unload_guard_owner_ref = null
 
-TEST_FOCUS(/datum/unit_test/apartment_unload_guard_release_is_cas_owned)
 
-/datum/unit_test/apartment_mood_area_registration_reconciles_raw_loc
-	parent_type = /datum/unit_test/apartment_lifecycle
 
-/datum/unit_test/apartment_mood_area_registration_reconciles_raw_loc/proc/count_beauty_registrations(datum/mood/target_mood)
-	var/registration_count = 0
-	for(var/datum/registered_target as anything in target_mood._signal_procs)
-		var/list/registered_procs = target_mood._signal_procs[registered_target]
-		if(registered_procs?[COMSIG_AREA_BEAUTY_UPDATED])
-			registration_count++
-	return registration_count
-
-/datum/unit_test/apartment_mood_area_registration_reconciles_raw_loc/Run()
-	var/turf/source_turf = allocate_safe_evacuation_turf()
-	var/turf/destination_turf = run_loc_floor_bottom_left
-	var/area/source_area = get_area(source_turf)
-	var/area/destination_area = get_area(destination_turf)
-	TEST_ASSERT(source_turf && destination_turf && source_area && destination_area && source_area != destination_area, "The raw-loc mood fixture must provide two real turfs in distinct areas.")
-	if(!source_turf || !destination_turf || !source_area || !destination_area || source_area == destination_area)
-		return
-
-	var/mob/living/carbon/human/consistent/occupant = track_atom(allocate(/mob/living/carbon/human/consistent, source_turf))
-	var/datum/mood/occupant_mood = occupant.mob_mood
-	TEST_ASSERT(occupant_mood, "A consistent human must own a real mood datum for area-registration recovery.")
-	if(!occupant_mood)
-		return
-	TEST_ASSERT_EQUAL(occupant_mood.current_area, source_area, "Mood initialization must bind the occupant's actual area.")
-	TEST_ASSERT_EQUAL(count_beauty_registrations(occupant_mood), 1, "Mood initialization must own exactly one beauty registration.")
-
-	// A recovery move can re-enter the same area after raw loc bypassed the matching exit. This must refresh mood
-	// without attempting to register the same signal twice.
-	occupant_mood.check_area_mood(occupant, source_area)
-	TEST_ASSERT_EQUAL(occupant_mood.current_area, source_area, "Same-area re-entry must preserve the current area binding.")
-	TEST_ASSERT_EQUAL(count_beauty_registrations(occupant_mood), 1, "Same-area re-entry must retain exactly one beauty registration.")
-
-	// Raw loc deliberately reproduces hostile/recovery state which bypassed area exit bookkeeping.
-	occupant.loc = destination_turf
-	occupant_mood.check_area_mood(occupant, destination_area)
-	var/list/source_registrations = occupant_mood._signal_procs?[source_area]
-	var/list/destination_registrations = occupant_mood._signal_procs?[destination_area]
-	TEST_ASSERT_EQUAL(occupant_mood.current_area, destination_area, "A valid different-area entry must rebind mood to the occupant's actual area.")
-	TEST_ASSERT(!source_registrations?[COMSIG_AREA_BEAUTY_UPDATED], "Different-area recovery must remove the stale beauty registration.")
-	TEST_ASSERT(destination_registrations?[COMSIG_AREA_BEAUTY_UPDATED], "Different-area recovery must install the current beauty registration.")
-	TEST_ASSERT_EQUAL(count_beauty_registrations(occupant_mood), 1, "Different-area recovery must leave exactly one beauty registration.")
-
-	occupant_mood.exit_area(occupant, source_area)
-	TEST_ASSERT_EQUAL(occupant_mood.current_area, destination_area, "A delayed stale exit must not clear the current area binding.")
-	TEST_ASSERT_EQUAL(count_beauty_registrations(occupant_mood), 1, "A delayed stale exit must not remove the current beauty registration.")
-
-	// area/Entered() is asynchronous. A queued callback for an area the occupant already left must be ignored.
-	occupant_mood.check_area_mood(occupant, source_area)
-	source_registrations = occupant_mood._signal_procs?[source_area]
-	TEST_ASSERT_EQUAL(occupant_mood.current_area, destination_area, "A stale asynchronous enter must not replace the current area binding.")
-	TEST_ASSERT(!source_registrations?[COMSIG_AREA_BEAUTY_UPDATED], "A stale asynchronous enter must not restore an old beauty registration.")
-	TEST_ASSERT_EQUAL(count_beauty_registrations(occupant_mood), 1, "A stale asynchronous enter must leave exactly one current beauty registration.")
-
-	// Parent cleanup must use the owned registration, not the mob's potentially divergent raw location.
-	occupant.loc = source_turf
-	occupant_mood.clear_parent_ref()
-	TEST_ASSERT_NULL(occupant_mood.current_area, "Parent cleanup must clear the mood datum's owned area binding.")
-	TEST_ASSERT_EQUAL(count_beauty_registrations(occupant_mood), 0, "Parent cleanup must remove the owned beauty registration even when raw loc reports another area.")
-
-TEST_FOCUS(/datum/unit_test/apartment_mood_area_registration_reconciles_raw_loc)
 
 /// A deliberately permissive generic guard. Secure reservation types must reject this caller-selected authority
 /// before invoking any of its lifecycle methods, even though every method would otherwise accept mutation.
@@ -9461,15 +9394,3 @@ TEST_FOCUS(/datum/unit_test/apartment_mood_area_registration_reconciles_raw_loc)
 	parent_type = /datum/unit_test/apartment_release_authority_loss_is_withheld
 	reservation_type = /datum/turf_reservation/condo/apartment_release_disposal_registry_test
 	disposal_case = TRUE
-
-TEST_FOCUS(/datum/unit_test/apartment_secure_condo_rejects_caller_guard)
-TEST_FOCUS(/datum/unit_test/apartment_secure_district_rejects_caller_guard)
-TEST_FOCUS(/datum/unit_test/apartment_release_signal_living_residue_is_withheld)
-TEST_FOCUS(/datum/unit_test/apartment_release_signal_nonliving_residue_is_withheld)
-TEST_FOCUS(/datum/unit_test/apartment_allocation_revalidates_earlier_coordinates)
-TEST_FOCUS(/datum/unit_test/apartment_allocation_disposal_callback_cancels_success)
-TEST_FOCUS(/datum/unit_test/apartment_release_registry_removal_is_withheld)
-TEST_FOCUS(/datum/unit_test/apartment_allocation_metadata_mutation_is_withheld)
-TEST_FOCUS(/datum/unit_test/apartment_ignored_nested_identity_substitution_is_rejected)
-TEST_FOCUS(/datum/unit_test/apartment_release_false_retirement_is_withheld)
-TEST_FOCUS(/datum/unit_test/apartment_release_disposal_registry_mutation_is_withheld)

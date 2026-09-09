@@ -682,21 +682,6 @@
 	for(var/mob/buckled_mob as anything in buckled_mobs)
 		buckled_mob.set_glide_size(target)
 
-/// Gives only the prospective destination containment chain authority over an arrival. Source-side movement
-/// signals cannot protect a turf or container from forceMove()/abstract_move(), while Enter() is ordinary-Move
-/// only. Ordinary/forced movement calls this before callback-capable permission work and again at the final loc
-/// boundary. The walk stops at the ultimate turf; nullspace removal has no destination and sends no signal.
-/atom/movable/proc/preflight_destination_arrival(atom/destination, movement_kind, final_check = TRUE)
-	if(!destination)
-		return TRUE
-	var/atom/current_destination = destination
-	while(current_destination)
-		if(SEND_SIGNAL(current_destination, COMSIG_ATOM_PRE_MOVABLE_ARRIVAL, src, loc, movement_kind, final_check) & COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL)
-			return FALSE
-		if(isturf(current_destination))
-			break
-		current_destination = current_destination.loc
-	return TRUE
 
 /**
  * meant for movement with zero side effects. only use for objects that are supposed to move "invisibly" (like eye mobs or ghosts)

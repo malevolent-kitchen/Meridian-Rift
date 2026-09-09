@@ -114,7 +114,7 @@
 	template.cached_map.loaded_areas = original_loaded_areas
 
 	var/list/first_call_created_atoms = list()
-	INVOKE_ASYNC(src, PROC_REF(run_second_load), template, run_loc_floor_top_right, TRUE, TRUE)
+	INVOKE_ASYNC(src, TYPE_PROC_REF(/datum/unit_test/apartment_template_load_serialization, run_second_load), template, run_loc_floor_top_right, TRUE, TRUE)
 	var/list/first_call_bounds = load_condo_template(
 		template,
 		run_loc_floor_bottom_left,
@@ -166,7 +166,7 @@
 	second_template.delays_by_call = list(1)
 
 	var/list/first_created_atoms = list()
-	INVOKE_ASYNC(src, PROC_REF(run_second_load), second_template, run_loc_floor_top_right, TRUE, TRUE)
+	INVOKE_ASYNC(src, TYPE_PROC_REF(/datum/unit_test/apartment_template_load_serialization, run_second_load), second_template, run_loc_floor_top_right, TRUE, TRUE)
 	var/list/first_bounds = load_condo_template(first_template, run_loc_floor_bottom_left, created_atoms = first_created_atoms)
 	var/second_finished = wait_for_second_load()
 
@@ -214,7 +214,7 @@
 	template.delete_after_first_load = TRUE
 
 	var/list/first_created_atoms = list()
-	INVOKE_ASYNC(src, PROC_REF(run_second_load), template, run_loc_floor_top_right, TRUE, TRUE)
+	INVOKE_ASYNC(src, TYPE_PROC_REF(/datum/unit_test/apartment_template_load_serialization, run_second_load), template, run_loc_floor_top_right, TRUE, TRUE)
 	var/list/first_bounds = load_condo_template(template, run_loc_floor_bottom_left, created_atoms = first_created_atoms)
 	var/second_finished = wait_for_second_load()
 
@@ -222,8 +222,3 @@
 	TEST_ASSERT(QDELETED(template), "The fixture's first load must delete the shared template before releasing its queued caller.")
 	TEST_ASSERT_NULL(second_call_bounds, "A queued call must reject a template which was deleted while it waited for the lock.")
 	TEST_ASSERT_EQUAL(template.call_count, 1, "Post-wait template rejection must happen before invoking the deleted template again.")
-
-TEST_FOCUS(/datum/unit_test/apartment_same_template_loads_are_serialized)
-TEST_FOCUS(/datum/unit_test/apartment_different_template_loads_can_overlap)
-TEST_FOCUS(/datum/unit_test/apartment_serialized_condo_load_can_preserve_existing_turf_options)
-TEST_FOCUS(/datum/unit_test/apartment_queued_template_load_revalidates_template)

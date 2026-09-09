@@ -82,7 +82,6 @@
 	TEST_ASSERT(load_window_seal_result == FALSE && load_window_stayed_unsealed, "A LIVING_ONLY load window must reject every attempt to seal or upgrade it into turf-empty authority.")
 	TEST_ASSERT(load_window_is_not_authority && load_window_was_poisoned, "A rejected LIVING_ONLY authority escalation must fail closed and remain unusable as a secure reservation guard.")
 
-TEST_FOCUS(/datum/unit_test/apartment_load_window_mode_is_immutable)
 
 /// A normal template cleanup may qdel nonliving atoms after the map loader yields. LIVING_ONLY must not turn that
 /// legitimate load work into a global deletion embargo.
@@ -113,7 +112,6 @@ TEST_FOCUS(/datum/unit_test/apartment_load_window_mode_is_immutable)
 	TEST_ASSERT(nonliving_qdel_completed, "LIVING_ONLY must allow a legitimate nonliving template qdel inside its frozen footprint after the loader yields.")
 	TEST_ASSERT(post_qdel_scan_passed && retired_cleanly && hooks_were_released, "Allowed nonliving cleanup must neither poison the load window nor prevent its explicit successful retirement.")
 
-TEST_FOCUS(/datum/unit_test/apartment_load_window_allows_nonliving_qdel_after_yield)
 
 /// Destination preflight walks the complete containment chain. Both a living root and a nonliving root recursively
 /// carrying living must therefore be stopped before either enters the frozen footprint.
@@ -144,7 +142,6 @@ TEST_FOCUS(/datum/unit_test/apartment_load_window_allows_nonliving_qdel_after_yi
 	TEST_ASSERT(recursive_was_blocked, "LIVING_ONLY destination preflight must block a nonliving arrival root which recursively carries living.")
 	TEST_ASSERT(window_remained_safe && retired_cleanly, "Fully blocked arrivals leave no living residue and must not force an otherwise clean load to quarantine.")
 
-TEST_FOCUS(/datum/unit_test/apartment_load_window_blocks_direct_and_recursive_living_arrivals)
 
 /// Initialization cannot be cancelled before the atom exists. The existing global post-init hook must eject both a
 /// direct new living and one initialized inside a nonliving root, then poison the load so publication cannot proceed.
@@ -172,7 +169,6 @@ TEST_FOCUS(/datum/unit_test/apartment_load_window_blocks_direct_and_recursive_li
 	TEST_ASSERT(nested_was_ejected, "A living identity initialized inside a nonliving root in the footprint must survive and be ejected without deleting that root.")
 	TEST_ASSERT(window_failed, "An uncancellable initialized arrival must poison the load window so the caller cannot publish a mixed-time apartment load.")
 
-TEST_FOCUS(/datum/unit_test/apartment_load_window_ejects_initialized_direct_and_nested_living)
 
 /// Raw loc writes emit neither destination preflight nor Moved(). Explicit phase scans are therefore mandatory and
 /// must recurse through nonliving roots rather than inspecting only direct turf contents.
@@ -199,7 +195,6 @@ TEST_FOCUS(/datum/unit_test/apartment_load_window_ejects_initialized_direct_and_
 	TEST_ASSERT(scan_failed_closed, "A LIVING_ONLY phase scan must reject living hidden recursively beneath a nonliving footprint root.")
 	TEST_ASSERT(living_survived, "Phase validation must preserve the raw-loc living identity for evacuation and recovery rather than deleting it.")
 
-TEST_FOCUS(/datum/unit_test/apartment_load_window_phase_scan_detects_raw_nested_living)
 
 /// PRE-qdel can prove that a graph already contains living. It must veto the nonliving root before Destroy(), retain
 /// the complete graph in place, and poison the load window.
@@ -228,7 +223,6 @@ TEST_FOCUS(/datum/unit_test/apartment_load_window_phase_scan_detects_raw_nested_
 	TEST_ASSERT(living_survived, "Vetoing the recursive root qdel must preserve the exact nested living identity in place.")
 	TEST_ASSERT(window_failed, "An attempted qdel of a recursively living footprint graph must poison the load window and prevent successful retirement.")
 
-TEST_FOCUS(/datum/unit_test/apartment_load_window_blocks_qdel_of_recursive_living_graph)
 
 /// PRE-qdel cannot know that an otherwise nonliving target will raw-loc external living during its own Destroy(). The
 /// target is deliberately allowed to enter Destroy(); because this fixture remains alive, the next required phase
@@ -266,5 +260,3 @@ TEST_FOCUS(/datum/unit_test/apartment_load_window_blocks_qdel_of_recursive_livin
 
 	TEST_ASSERT(guarded_turf && safe_turf && pre_qdel_correctly_did_not_predict_future_mutation, "LIVING_ONLY must allow an initially nonliving target into Destroy() instead of imposing a speculative nonliving qdel embargo.")
 	TEST_ASSERT(injected_graph_is_observable && phase_scan_failed, "When late raw-loc living remains observable, the mandatory post-yield/destructive-boundary scan must preserve it and fail the load window.")
-
-TEST_FOCUS(/datum/unit_test/apartment_load_window_late_destroy_injection_requires_phase_scan)

@@ -228,8 +228,3 @@
 	TEST_ASSERT_EQUAL(completed_delete_targets[2], root, "Final validation must run only after the exact root completed deletion last.")
 	TEST_ASSERT_EQUAL(delete_calls, 2, "A non-TRUE final-validation result must observe the complete deepest-first deletion graph.")
 	TEST_ASSERT_EQUAL(finish_calls, 1, "The guarded path must evaluate a non-TRUE final-validation result exactly once.")
-
-TEST_FOCUS(/datum/unit_test/turf_empty_unguarded_path_preserves_legacy_behavior)
-TEST_FOCUS(/datum/unit_test/turf_empty_guard_requires_exact_true)
-TEST_FOCUS(/datum/unit_test/turf_empty_guard_delete_requires_exact_true)
-TEST_FOCUS(/datum/unit_test/turf_empty_guard_finish_requires_exact_true)

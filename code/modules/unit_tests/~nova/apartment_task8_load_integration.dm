@@ -80,7 +80,7 @@
 	var/datum/apartment_living_arrival_barrier/living_only/load_window = fixture["load_window"]
 	var/mob/living/carbon/human/consistent/occupant = track_atom(allocate(/mob/living/carbon/human/consistent, safe_turf))
 	var/datum/apartment_protected_template_load/result = new
-	template.during_load_callback = CALLBACK(src, PROC_REF(raw_loc_living_during_load), occupant, target)
+	template.during_load_callback = CALLBACK(src, TYPE_PROC_REF(/datum/unit_test/apartment_task8_load_integration, raw_loc_living_during_load), occupant, target)
 
 	var/load_succeeded = SSapartments.load_protected_slot_template(
 		slot,
@@ -101,7 +101,6 @@
 	TEST_ASSERT(load_window.violation_reason, "The rejected load must retain explicit load-window violation evidence.")
 	cleanup_protected_load_fixture(fixture, result)
 
-TEST_FOCUS(/datum/unit_test/apartment_protected_load_rechecks_window_after_yield)
 
 /// Supported movement is rejected before loc changes and does not poison an otherwise valid load. This proves the
 /// guard stays registered across the real sleep while still allowing ordinary nonliving template replacement.
@@ -120,7 +119,7 @@ TEST_FOCUS(/datum/unit_test/apartment_protected_load_rechecks_window_after_yield
 	var/datum/apartment_living_arrival_barrier/living_only/load_window = fixture["load_window"]
 	var/mob/living/carbon/human/consistent/occupant = track_atom(allocate(/mob/living/carbon/human/consistent, safe_turf))
 	var/datum/apartment_protected_template_load/result = new
-	template.during_load_callback = CALLBACK(src, PROC_REF(attempt_supported_living_move_during_load), occupant, target)
+	template.during_load_callback = CALLBACK(src, TYPE_PROC_REF(/datum/unit_test/apartment_task8_load_integration, attempt_supported_living_move_during_load), occupant, target)
 
 	var/load_succeeded = SSapartments.load_protected_slot_template(
 		slot,
@@ -137,5 +136,3 @@ TEST_FOCUS(/datum/unit_test/apartment_protected_load_rechecks_window_after_yield
 	TEST_ASSERT(load_callback_move_result == FALSE && occupant.loc == safe_turf, "The active load window must block a supported living arrival before its loc changes.")
 	TEST_ASSERT(load_succeeded && window_stayed_safe, "A blocked supported arrival must not poison or prevent a legitimate nonliving protected load.")
 	cleanup_protected_load_fixture(fixture, result)
-
-TEST_FOCUS(/datum/unit_test/apartment_protected_load_blocks_supported_arrival_across_yield)

@@ -1,3 +1,36 @@
+/// A fresh server-authored pool and a fully released pool must both satisfy the same allocation policy.
+/datum/unit_test/apartment_pool_repeated_real_allocation
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_pool_repeated_real_allocation/Run()
+	for(var/iteration in 1 to 3)
+		var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+		TEST_ASSERT(reservation, "Real allocation [iteration] must succeed after the preceding complete release.")
+		tracked_reservations |= reservation
+		TEST_ASSERT(reservation.Release(TRUE), "Real release [iteration] must succeed before allocating again.")
+		TEST_ASSERT(release_and_qdel_turf_reservation(reservation), "An empty released reservation must delete cleanly.")
+
+/datum/unit_test/apartment_pool_populated_real_release
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_pool_populated_real_release/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "A populated reservation must allocate normally.")
+	tracked_reservations |= reservation
+	var/turf/interior = reservation.bottom_left_turfs[1]
+	interior = interior.ChangeTurf(/turf/open/floor/plating)
+	allocate(/obj/item/pen, interior)
+	TEST_ASSERT(reservation.Release(TRUE), "A real ordinary item and floor must release through the exact guard.")
+	TEST_ASSERT(release_and_qdel_turf_reservation(reservation), "The completed populated release must delete cleanly.")
+
+/datum/unit_test/apartment_district_real_allocation_area_identity
+	parent_type = /datum/unit_test/apartment_district_failed_load_cleanup
+
+/datum/unit_test/apartment_district_real_allocation_area_identity/Run()
+	var/datum/turf_reservation/district_block/reservation = track_test_district_reservation(SSmapping.request_turf_block_reservation(13, 13, 1, reservation_type = /datum/turf_reservation/district_block))
+	TEST_ASSERT(reservation, "A real padded district footprint must retain its frozen area identity during space-turf conversion.")
+	TEST_ASSERT(dispose_test_district_reservation(reservation), "The district allocation must release its entire exact claim.")
+
 /// Adds one deliberately sleeping post-ChangeTurf callback which raw-locs living onto the replacement coordinate.
 /// Pool normalization must finish this callback before deciding whether the coordinate is reusable.
 /datum/apartment_pool_late_living_injector
@@ -106,6 +139,14 @@
 /datum/apartment_pool_registry_remover/proc/remove_registry_entry(turf/new_turf)
 	SSmapping.reservation_turfs_normalizing -= new_turf
 
+/// A callback may compact the worker's current sequence while the yielded normalization still holds its head.
+/datum/apartment_pool_pending_compactor
+	parent_type = /datum/apartment_pool_registry_remover
+
+/datum/apartment_pool_pending_compactor/remove_registry_entry(turf/new_turf)
+	var/datum/reservation_pool_packet/packet = SSmapping.reservation_turfs_normalizing[new_turf]
+	packet.pending_turfs.Cut()
+
 /datum/apartment_pool_change_counter
 	var/turf/registered_turf
 	var/change_count = 0
@@ -127,6 +168,7 @@
 /// Does not run SUBSYSTEM_DEF(mapping)'s global replacement New(); used only to exercise the extracted recovery
 /// state transfer against isolated lists.
 /datum/controller/subsystem/mapping/apartment_pool_recovery_fixture
+	ss_flags = SS_NO_INIT | SS_NO_FIRE
 
 /datum/controller/subsystem/mapping/apartment_pool_recovery_fixture/New()
 	return
@@ -293,7 +335,6 @@
 	TEST_ASSERT(healthy_turf in healthy_pool, "A failed packet member must not prevent an independently valid sibling from returning to the pool.")
 	TEST_ASSERT(reservation_turf_matches_canonical_physics(healthy_turf, /turf/open/space, RESERVED_TURF_TYPE, GLOB.areas_by_type[world.area], UNUSED_RESERVATION_TURF, TRUE), "The healthy packet member must publish only in canonical reusable state.")
 
-TEST_FOCUS(/datum/unit_test/apartment_pool_worker_quarantines_failed_coordinate)
 
 /datum/unit_test/apartment_pool_waits_for_late_change_callback
 	parent_type = /datum/unit_test/apartment_reservation_pool
@@ -321,7 +362,6 @@ TEST_FOCUS(/datum/unit_test/apartment_pool_worker_quarantines_failed_coordinate)
 	TEST_ASSERT(target in SSmapping.quarantined_reservation_turfs, "A callback-poisoned coordinate must retain quarantine evidence.")
 	TEST_ASSERT(!(target.turf_flags & (RESERVATION_TURF | UNUSED_RESERVATION_TURF)) && target.blocks_air == TRUE, "A callback-poisoned coordinate must be unallocatable and atmos-isolated.")
 
-TEST_FOCUS(/datum/unit_test/apartment_pool_waits_for_late_change_callback)
 
 /datum/unit_test/apartment_pool_revalidates_earlier_staged_member
 	parent_type = /datum/unit_test/apartment_reservation_pool
@@ -346,7 +386,6 @@ TEST_FOCUS(/datum/unit_test/apartment_pool_waits_for_late_change_callback)
 	TEST_ASSERT(!(earlier_turf.turf_flags & (RESERVATION_TURF | UNUSED_RESERVATION_TURF)), "The poisoned earlier member must have both allocator flags cleared.")
 	TEST_ASSERT(later_turf in SSmapping.unused_turfs["[later_turf.z]"], "The independently valid later member must still publish.")
 
-TEST_FOCUS(/datum/unit_test/apartment_pool_revalidates_earlier_staged_member)
 
 /datum/unit_test/apartment_pool_canonicalizes_duplicate_input_and_area_index
 	parent_type = /datum/unit_test/apartment_reservation_pool
@@ -379,7 +418,6 @@ TEST_FOCUS(/datum/unit_test/apartment_pool_revalidates_earlier_staged_member)
 	TEST_ASSERT_EQUAL(count_identity_occurrences(unused_on_z, target), 1, "A deduplicated successful packet must publish exactly one allocator entry.")
 	TEST_ASSERT(!(target in SSmapping.quarantined_reservation_turfs), "Successful current normalization must clear historical quarantine evidence for that coordinate.")
 
-TEST_FOCUS(/datum/unit_test/apartment_pool_canonicalizes_duplicate_input_and_area_index)
 
 /datum/unit_test/apartment_pool_queue_removes_exact_completed_head
 	parent_type = /datum/unit_test/apartment_reservation_pool
@@ -411,7 +449,6 @@ TEST_FOCUS(/datum/unit_test/apartment_pool_canonicalizes_duplicate_input_and_are
 	TEST_ASSERT(!SSmapping.lists_to_reserve.Find(first_packet) && !SSmapping.lists_to_reserve.Find(second_packet), "Cut(1, 2) must remove each exact completed queue head without leaving a spin entry.")
 	TEST_ASSERT(!length(first_source) && !length(second_source), "Each completed packet must consume only its own compatibility input list.")
 
-TEST_FOCUS(/datum/unit_test/apartment_pool_queue_removes_exact_completed_head)
 
 /datum/unit_test/apartment_pool_missing_registry_fails_closed
 	parent_type = /datum/unit_test/apartment_reservation_pool
@@ -434,7 +471,23 @@ TEST_FOCUS(/datum/unit_test/apartment_pool_queue_removes_exact_completed_head)
 	TEST_ASSERT(target in SSmapping.quarantined_reservation_turfs, "An unowned frozen coordinate with missing authority must retain quarantine evidence.")
 	TEST_ASSERT(!(target.turf_flags & (RESERVATION_TURF | UNUSED_RESERVATION_TURF)) && target.blocks_air == TRUE, "Registry-loss quarantine must clear both allocator flags while preserving atmos isolation.")
 
-TEST_FOCUS(/datum/unit_test/apartment_pool_missing_registry_fails_closed)
+/datum/unit_test/apartment_pool_compacted_pending_fails_closed
+	parent_type = /datum/unit_test/apartment_reservation_pool
+
+/datum/unit_test/apartment_pool_compacted_pending_fails_closed/Run()
+	var/list/turf/fixtures = claim_pool_turfs(1)
+	TEST_ASSERT_EQUAL(length(fixtures), 1, "The compaction test requires a canonical pool coordinate.")
+	var/turf/target = fixtures[1]
+	var/datum/apartment_pool_pending_compactor/compactor = new(target)
+	test_signal_handlers += compactor
+	var/list/source_packet = list(target)
+	var/datum/reservation_pool_packet/packet = new(SSmapping, source_packet, TRUE)
+	test_packets += packet
+	SSmapping.lists_to_reserve += packet
+	TEST_ASSERT(wait_for_packets(list(packet)), "A compacted pending list must complete fail-closed rather than runtime and strand its waiter.")
+	TEST_ASSERT(packet.result != TRUE && !length(source_packet), "The failed packet must wake its compatibility waiter exactly once.")
+	TEST_ASSERT(target in SSmapping.quarantined_reservation_turfs, "The exact failed coordinate must remain quarantined.")
+
 
 /datum/unit_test/apartment_pool_recovery_preserves_or_aborts_exact_state
 	parent_type = /datum/unit_test/apartment_reservation_pool
@@ -489,7 +542,6 @@ TEST_FOCUS(/datum/unit_test/apartment_pool_missing_registry_fails_closed)
 	TEST_ASSERT(pending_turf in active_recovery_mapping.quarantined_reservation_turfs, "The exact unowned in-flight coordinate must retain recovery quarantine evidence.")
 	TEST_ASSERT(!(pending_turf.turf_flags & (RESERVATION_TURF | UNUSED_RESERVATION_TURF)) && pending_turf.blocks_air == TRUE, "Recovery quarantine must remain unallocatable and atmos-isolated.")
 
-TEST_FOCUS(/datum/unit_test/apartment_pool_recovery_preserves_or_aborts_exact_state)
 
 /datum/unit_test/apartment_pool_packet_destroy_fails_closed_without_deleting_living
 	parent_type = /datum/unit_test/apartment_reservation_pool
@@ -516,5 +568,3 @@ TEST_FOCUS(/datum/unit_test/apartment_pool_recovery_preserves_or_aborts_exact_st
 	TEST_ASSERT(!SSmapping.reservation_turfs_normalizing[target], "Packet destruction must remove its exact pending registry entry.")
 	TEST_ASSERT(target in SSmapping.quarantined_reservation_turfs, "Packet destruction must retain explicit evidence for its unowned pending coordinate.")
 	TEST_ASSERT(!(target.turf_flags & (RESERVATION_TURF | UNUSED_RESERVATION_TURF)) && target.blocks_air == TRUE, "Destroyed packet state must remain unallocatable and atmos-isolated.")
-
-TEST_FOCUS(/datum/unit_test/apartment_pool_packet_destroy_fails_closed_without_deleting_living)
