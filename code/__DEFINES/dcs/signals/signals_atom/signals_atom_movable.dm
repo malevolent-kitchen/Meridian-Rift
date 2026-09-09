@@ -9,6 +9,11 @@
 	#define COMPONENT_MOVABLE_BLOCK_PRE_MOVE (1<<0)
 ///from base of atom/movable/Moved(): (atom/old_loc, dir, forced, list/old_locs)
 #define COMSIG_MOVABLE_MOVED "movable_moved"
+// APHELION EDIT ADDITION START - Turf occupant initialization
+/// Sent to an existing occupant during base turf Initialize(), before subtype effects: (turf/initializing_turf)
+/// The turf has not finished Initialize(); this does not indicate movement.
+#define COMSIG_MOVABLE_TURF_INITIALIZING "movable_turf_initializing"
+// APHELION EDIT ADDITION END - Turf occupant initialization
 ///from base of atom/movable/Cross(): (/atom/movable)
 #define COMSIG_MOVABLE_CROSS "movable_cross"
 	#define COMPONENT_BLOCK_CROSS (1<<0)

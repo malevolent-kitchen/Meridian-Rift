@@ -231,7 +231,22 @@
 	if(old_loc && leave_footprints && !broken && !burnt && ishuman(arrived))
 		add_footprint(arrived, get_dir(old_loc, src))
 
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	if(!destination_z || !destination_x || !destination_y || arrived.pulledby || arrived.currently_z_moving)
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+// APHELION EDIT ADDITION START - Turf occupant initialization
+	transfer_occupant(arrived)
+
+/turf/open/initialize_occupant(atom/movable/occupant)
+	. = ..()
+	transfer_occupant(occupant)
+
+/// Moves an occupant through a configured connection to another z-level.
+/turf/open/proc/transfer_occupant(atom/movable/occupant)
+	if(!occupant || occupant.loc != src)
+		return
+	if(!destination_z || !destination_x || !destination_y || occupant.pulledby || occupant.currently_z_moving)
+// APHELION EDIT ADDITION END - Turf occupant initialization
 		return
 	// NOVA EDIT ADDITION START
 
@@ -248,7 +263,12 @@
 	var/itercount = 0
 	while(DT.density || istype(DT.loc,/area/shuttle)) // Extend towards the center of the map, trying to look for a better place to arrive
 		if (itercount++ >= 100)
+			/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 			log_game("SPACE Z-TRANSIT ERROR: Could not find a safe place to land [arrived] within 100 iterations.")
+			*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+			// APHELION EDIT ADDITION START - Turf occupant initialization
+			log_game("SPACE Z-TRANSIT ERROR: Could not find a safe place to land [occupant] within 100 iterations.")
+			// APHELION EDIT ADDITION END - Turf occupant initialization
 			break
 		if (tx < 128)
 			tx++
@@ -260,9 +280,19 @@
 			ty--
 		DT = locate(tx, ty, destination_z)
 
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	arrived.zMove(null, DT, ZMOVE_ALLOW_BUCKLED)
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+	// APHELION EDIT ADDITION START - Turf occupant initialization
+	occupant.zMove(null, DT, ZMOVE_ALLOW_BUCKLED)
+	// APHELION EDIT ADDITION END - Turf occupant initialization
 
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	var/atom/movable/current_pull = arrived.pulling
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+	// APHELION EDIT ADDITION START - Turf occupant initialization
+	var/atom/movable/current_pull = occupant.pulling
+	// APHELION EDIT ADDITION END - Turf occupant initialization
 	while (current_pull)
 		var/turf/target_turf = get_step(current_pull.pulledby.loc, REVERSE_DIR(current_pull.pulledby.dir)) || current_pull.pulledby.loc
 		current_pull.zMove(null, target_turf, ZMOVE_ALLOW_BUCKLED)
@@ -358,6 +388,13 @@
 /turf/open/indestructible/honk/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	. = ..()
 	if(ismob(arrived))
+// APHELION EDIT ADDITION START - Turf occupant initialization
+		playsound(src, sound, 50, TRUE)
+
+/turf/open/indestructible/honk/initialize_occupant(atom/movable/occupant)
+	. = ..()
+	if(ismob(occupant))
+// APHELION EDIT ADDITION END - Turf occupant initialization
 		playsound(src, sound, 50, TRUE)
 
 /turf/open/indestructible/necropolis

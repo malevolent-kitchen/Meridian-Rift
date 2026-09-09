@@ -303,6 +303,15 @@
 	if(isliving(arrived))
 		squeak()
 
+// APHELION EDIT ADDITION START - Turf occupant initialization
+/turf/open/floor/mineral/bananium/initialize_occupant(atom/movable/occupant)
+	. = ..()
+	if(.)
+		return
+	if(isliving(occupant))
+		squeak()
+
+// APHELION EDIT ADDITION END - Turf occupant initialization
 /turf/open/floor/mineral/bananium/attackby(obj/item/W, mob/user, list/modifiers)
 	.=..()
 	if(!.)
@@ -375,6 +384,15 @@
 	if(.)
 		return
 	if(isliving(arrived))
+// APHELION EDIT ADDITION START - Turf occupant initialization
+		radiate()
+
+/turf/open/floor/mineral/uranium/initialize_occupant(atom/movable/occupant)
+	. = ..()
+	if(.)
+		return
+	if(isliving(occupant))
+// APHELION EDIT ADDITION END - Turf occupant initialization
 		radiate()
 
 /turf/open/floor/mineral/uranium/attackby(obj/item/W, mob/user, list/modifiers)

@@ -114,6 +114,15 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	var/skip_minimap_rendering = FALSE
 
 
+// APHELION EDIT ADDITION START - Turf occupant initialization
+/// ChangeTurf passes the old signal tables here so initialization can update them directly.
+/// In particular, occupant initialization can move or delete existing contents before New() returns.
+/turf/New(loc, list/inherited_listen_lookup, list/inherited_signal_procs)
+	_listen_lookup = inherited_listen_lookup
+	_signal_procs = inherited_signal_procs
+	. = ..(loc)
+
+// APHELION EDIT ADDITION END - Turf occupant initialization
 /turf/vv_edit_var(var_name, new_value)
 	var/static/list/banned_edits = list(NAMEOF_STATIC(src, x), NAMEOF_STATIC(src, y), NAMEOF_STATIC(src, z))
 	if(var_name in banned_edits)
@@ -162,7 +171,12 @@ GLOBAL_LIST_EMPTY(station_turfs)
 		QUEUE_SMOOTH(src)
 
 	for(var/atom/movable/content as anything in src)
+		/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 		Entered(content, null)
+		*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+		// APHELION EDIT ADDITION START - Turf occupant initialization
+		initialize_occupant(content)
+		// APHELION EDIT ADDITION END - Turf occupant initialization
 
 	var/area/our_area = loc
 	if(!our_area.area_has_base_lighting && space_lit) //Only provide your own lighting if the area doesn't for you
@@ -185,6 +199,14 @@ GLOBAL_LIST_EMPTY(station_turfs)
 		set_custom_materials(custom_materials)
 
 	return INITIALIZE_HINT_NORMAL
+// APHELION EDIT ADDITION START - Turf occupant initialization
+
+/// Applies this turf to an existing occupant during Initialize(), without announcing movement.
+/// Call the parent first so the occupant can update turf-dependent state before subtype effects run.
+/turf/proc/initialize_occupant(atom/movable/occupant)
+	SHOULD_CALL_PARENT(TRUE)
+	SEND_SIGNAL(occupant, COMSIG_MOVABLE_TURF_INITIALIZING, src)
+// APHELION EDIT ADDITION END - Turf occupant initialization
 
 /// Initializes our adjacent turfs. If you want to avoid this, do not override it, instead set init_air to FALSE
 /turf/proc/Initalize_Atmos(time)
@@ -219,12 +241,23 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	if(length(vis_contents))
 		vis_contents.Cut()
 
+/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 /// WARNING WARNING
 /// Turfs DO NOT lose their signals when they get replaced, REMEMBER THIS
 /// It's possible because turfs are fucked, and if you have one in a list and it's replaced with another one, the list ref points to the new turf
 /// We do it because moving signals over was needlessly expensive, and bloated a very commonly used bit of code
+*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+// APHELION EDIT ADDITION START - Turf occupant initialization
+/// Turf references in lists survive replacement, so external signal connections survive too.
+/// Self-handlers belong to the old turf's behavior and must be registered by the new type instead.
+// APHELION EDIT ADDITION END - Turf occupant initialization
 /turf/_clear_signal_refs()
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	return
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+	// APHELION EDIT ADDITION START - Turf occupant initialization
+	UnregisterSignal(src, _signal_procs?[src])
+	// APHELION EDIT ADDITION END - Turf occupant initialization
 
 /turf/attack_hand(mob/user, list/modifiers)
 	. = ..()

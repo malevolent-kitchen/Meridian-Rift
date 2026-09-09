@@ -57,6 +57,13 @@
 	. = ..()
 	if(movable.set_currently_z_moving(CURRENTLY_Z_FALLING))
 		zFall(movable, falling_from_move = TRUE)
+// APHELION EDIT ADDITION START - Turf occupant initialization
+
+/turf/open/openspace/initialize_occupant(atom/movable/occupant)
+	. = ..()
+	zfall_if_on_turf(occupant)
+
+// APHELION EDIT ADDITION END - Turf occupant initialization
 /**
  * Drops movables spawned on this turf after they are successfully initialized.
  * so that spawned movables that should fall to gravity, will fall.

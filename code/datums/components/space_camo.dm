@@ -30,7 +30,12 @@
 	src.alpha_to_self = alpha_to_self
 
 /datum/component/space_camo/RegisterWithParent()
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	RegisterSignal(parent, COMSIG_ATOM_ENTERING, PROC_REF(on_atom_entering))
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+	// APHELION EDIT ADDITION START - Turf occupant initialization
+	RegisterSignals(parent, list(COMSIG_ATOM_ENTERING, COMSIG_MOVABLE_TURF_INITIALIZING), PROC_REF(on_atom_entering))
+	// APHELION EDIT ADDITION END - Turf occupant initialization
 	if(!isliving(parent))
 		return
 
@@ -54,6 +59,9 @@
 /datum/component/space_camo/UnregisterFromParent()
 	UnregisterSignal(parent, list(
 		COMSIG_ATOM_ENTERING,
+		// APHELION EDIT ADDITION START - Turf occupant initialization
+		COMSIG_MOVABLE_TURF_INITIALIZING,
+		// APHELION EDIT ADDITION END - Turf occupant initialization
 		COMSIG_ATOM_WAS_ATTACKED,
 		COMSIG_MOB_ITEM_ATTACK,
 		COMSIG_LIVING_UNARMED_ATTACK,

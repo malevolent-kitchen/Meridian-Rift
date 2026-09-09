@@ -51,6 +51,13 @@
 	wash_atom(arrived)
 	wash_atom(loc)
 
+// APHELION EDIT ADDITION START - Turf occupant initialization
+/turf/open/water/overlay/initialize_occupant(atom/movable/occupant)
+	..()
+	wash_atom(occupant)
+	wash_atom(loc)
+
+// APHELION EDIT ADDITION END - Turf occupant initialization
 /turf/open/water/overlay/proc/wash_atom(atom/nasty)
 	nasty.wash(CLEAN_RAD) // Clean radiation non-instantly
 	nasty.wash(CLEAN_WASH)
@@ -59,6 +66,13 @@
 	..()
 	if(istype(arrived, /mob/living))
 		hotspring_mood(arrived)
+// APHELION EDIT ADDITION START - Turf occupant initialization
+
+/turf/open/water/overlay/hotspring/initialize_occupant(atom/movable/occupant)
+	..()
+	if(istype(occupant, /mob/living))
+		hotspring_mood(occupant)
+// APHELION EDIT ADDITION END - Turf occupant initialization
 
 /turf/open/water/overlay/hotspring/proc/hotspring_mood(mob/living/swimmer)
 	swimmer.add_mood_event("hotspring", /datum/mood_event/hotspring)

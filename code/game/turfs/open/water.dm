@@ -58,14 +58,22 @@
 	UnregisterSignal(src, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON)
 	make_immersed(movable)
 
+/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 /**
  * turf/Initialize() calls Entered on its contents too, however
  * we need to wait for movables that still need to be initialized
  * before we add the immerse element.
  */
+*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
 /turf/open/water/Entered(atom/movable/arrived)
 	. = ..()
 	make_immersed(arrived)
+// APHELION EDIT ADDITION START - Turf occupant initialization
+
+/turf/open/water/initialize_occupant(atom/movable/occupant)
+	. = ..()
+	make_immersed(occupant)
+// APHELION EDIT ADDITION END - Turf occupant initialization
 
 ///Makes this turf immersable, return true if we actually did anything so child procs don't have to repeat our checks
 /turf/open/water/proc/make_immersed(atom/movable/triggering_atom)
@@ -257,6 +265,15 @@
 		return
 	enter_hot_spring(arrived)
 
+// APHELION EDIT ADDITION START - Turf occupant initialization
+/turf/open/water/hot_spring/initialize_occupant(atom/movable/occupant)
+	. = ..()
+	// Uninitialized occupants use on_atom_inited() once their own initialization finishes.
+	if(!(occupant.flags_1 & INITIALIZED_1))
+		return
+	enter_hot_spring(occupant)
+
+// APHELION EDIT ADDITION END - Turf occupant initialization
 /turf/open/water/hot_spring/on_atom_inited(datum/source, atom/movable/movable)
 	enter_hot_spring(movable)
 

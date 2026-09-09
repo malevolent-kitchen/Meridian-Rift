@@ -77,17 +77,37 @@
 	AddElement(/datum/element/immerse, "immerse", 215)
 	immerse_added = TRUE
 
+/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 /**
  * turf/Initialize() calls Entered on its contents too, however
  * we need to wait for movables that still need to be initialized
  * before we add the immerse element.
  */
+*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
 /turf/open/lava/Entered(atom/movable/arrived)
 	. = ..()
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	if(!immerse_added && !is_type_in_typecache(arrived, GLOB.immerse_ignored_movable))
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+// APHELION EDIT ADDITION START - Turf occupant initialization
+	apply_lava_effects(arrived)
+
+/turf/open/lava/initialize_occupant(atom/movable/occupant)
+	. = ..()
+	apply_lava_effects(occupant)
+
+/// Entering lava and having the floor turn into lava apply the same effects.
+/turf/open/lava/proc/apply_lava_effects(atom/movable/occupant)
+	if(!immerse_added && !is_type_in_typecache(occupant, GLOB.immerse_ignored_movable))
+// APHELION EDIT ADDITION END - Turf occupant initialization
 		AddElement(/datum/element/immerse, "immerse", 215)
 		immerse_added = TRUE
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	if(burn_stuff(arrived))
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+	// APHELION EDIT ADDITION START - Turf occupant initialization
+	if(burn_stuff(occupant))
+	// APHELION EDIT ADDITION END - Turf occupant initialization
 		START_PROCESSING(SSobj, src)
 
 /turf/open/lava/update_overlays()

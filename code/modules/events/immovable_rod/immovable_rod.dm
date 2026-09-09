@@ -45,7 +45,12 @@
 
 	SSpoints_of_interest.make_point_of_interest(src)
 
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	RegisterSignal(src, COMSIG_ATOM_ENTERING, PROC_REF(on_entering_atom))
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+	// APHELION EDIT ADDITION START - Turf occupant initialization
+	RegisterSignals(src, list(COMSIG_ATOM_ENTERING, COMSIG_MOVABLE_TURF_INITIALIZING), PROC_REF(on_entering_atom))
+	// APHELION EDIT ADDITION END - Turf occupant initialization
 
 	if(special_target)
 		GLOB.move_manager.home_onto(src, special_target)
@@ -53,7 +58,12 @@
 		GLOB.move_manager.move_towards(src, real_destination)
 
 /obj/effect/immovablerod/Destroy(force)
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	UnregisterSignal(src, COMSIG_ATOM_ENTERING)
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+	// APHELION EDIT ADDITION START - Turf occupant initialization
+	UnregisterSignal(src, list(COMSIG_ATOM_ENTERING, COMSIG_MOVABLE_TURF_INITIALIZING))
+	// APHELION EDIT ADDITION END - Turf occupant initialization
 	SSaugury.unregister_doom(src)
 	destination_turf = null
 	special_target = null

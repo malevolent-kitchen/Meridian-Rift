@@ -17,14 +17,24 @@
 
 	src.pixel_shift = pixel_shift
 
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	RegisterSignal(target, COMSIG_ATOM_ENTERING, PROC_REF(on_source_entering))
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+	// APHELION EDIT ADDITION START - Turf occupant initialization
+	RegisterSignals(target, list(COMSIG_ATOM_ENTERING, COMSIG_MOVABLE_TURF_INITIALIZING), PROC_REF(on_source_entering))
+	// APHELION EDIT ADDITION END - Turf occupant initialization
 	RegisterSignal(target, COMSIG_ATOM_EXITING, PROC_REF(on_source_exiting))
 
 	var/atom/atom_target = target
 	register_turf(atom_target, atom_target.loc)
 
 /datum/element/elevation/Detach(atom/movable/source)
+	/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 	UnregisterSignal(source, list(COMSIG_ATOM_ENTERING, COMSIG_ATOM_EXITING))
+	*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+	// APHELION EDIT ADDITION START - Turf occupant initialization
+	UnregisterSignal(source, list(COMSIG_ATOM_ENTERING, COMSIG_MOVABLE_TURF_INITIALIZING, COMSIG_ATOM_EXITING))
+	// APHELION EDIT ADDITION END - Turf occupant initialization
 	unregister_turf(source, source.loc)
 	REMOVE_TRAIT(source, TRAIT_ELEVATING_OBJECT, ref(src))
 	return ..()
@@ -70,10 +80,17 @@
 		UnregisterSignal(location, list(COMSIG_TURF_RESET_ELEVATION, COMSIG_TURF_CHANGE))
 		reset_elevation(location)
 
+/* // APHELION EDIT REMOVAL START - Turf occupant initialization
 /// When a turf with elevated objects changes, we need to unregister all the elevating objects on it. When a turf Initializes(),
 /// it calls Entered() on all of its moveable contents, which will invoke on_source_entering(), which will register each elevating
 /// object with the new turf. We need to do this because turfs do not keep their traits when changed, and so the check for
 /// TRAIT_TURF_HAS_ELEVATED_OBJ above will fail and cause override runtimes when we attempt to register the signals again.
+*/ // APHELION EDIT REMOVAL END - Turf occupant initialization
+// APHELION EDIT ADDITION START - Turf occupant initialization
+/// Unregister elevating objects before replacement, because the new turf does not retain the old turf's traits.
+/// Its occupant initialization signal calls on_source_entering() to register them again before turf effects run.
+/// Without this cleanup, the missing TRAIT_TURF_HAS_ELEVATED_OBJ would cause duplicate signal registrations.
+// APHELION EDIT ADDITION END - Turf occupant initialization
 /datum/element/elevation/proc/pre_change_turf(turf/changed, path, list/new_baseturfs, flags, list/post_change_callbacks)
 	SIGNAL_HANDLER
 	for (var/atom/movable/content as anything in changed)
