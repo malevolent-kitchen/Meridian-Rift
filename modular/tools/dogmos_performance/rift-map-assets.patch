@@ -1,0 +1,10 @@
+diff --git a/tools/rift/rift.ts b/tools/rift/rift.ts
+--- a/tools/rift/rift.ts
++++ b/tools/rift/rift.ts
+@@ -1771,4 +1771,6 @@ export const DEPLOY_TREES = [
+ const DEPLOY_GLOBS = [
++  'modular/**/*.dmm',
++  'modular/**/*.dmm',
+   'modular/**/*.dmi',
+   'modular/modules/GAGS/json_configs/**/*.json',
+   'modular/modules/GAGS/nsfw/json_configs/**/*.json',
