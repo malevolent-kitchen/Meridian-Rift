@@ -1,0 +1,29 @@
+{"elapsed":0.7,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784}]}
+{"elapsed":5.8,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":11.1,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":11.1,"event":"windows","windows":[{"Handle":1117792,"ProcessId":40232,"Visible":true,"Title":"Meridian-Rift: Meridian Rift (Round: 165)","Width":2576,"Height":1408}]}
+{"elapsed":16.3,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":16.3,"event":"windows","windows":[{"Handle":19210930,"ProcessId":40232,"Visible":true,"Title":"","Width":120,"Height":1},{"Handle":1117792,"ProcessId":40232,"Visible":true,"Title":"Meridian-Rift: Meridian Rift (Round: 165)","Width":2576,"Height":1408}]}
+{"elapsed":21.5,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":21.5,"event":"windows","windows":[{"Handle":1117792,"ProcessId":40232,"Visible":true,"Title":"Meridian-Rift: Meridian Rift (Round: 165)","Width":2576,"Height":1408}]}
+{"elapsed":21.5,"event":"clicked_observe"}
+{"elapsed":26.9,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":26.9,"event":"windows","windows":[{"Handle":2493056,"ProcessId":40232,"Visible":true,"Title":"Observe","Width":212,"Height":105},{"Handle":1117792,"ProcessId":40232,"Visible":true,"Title":"Meridian-Rift: Meridian Rift (Round: 165)","Width":2576,"Height":1408}]}
+{"event":"confirmed_observe","at":"2026-09-14T06:16:17.5264652-04:00"}
+{"elapsed":32.0,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":32.0,"event":"windows","windows":[{"Handle":1117792,"ProcessId":40232,"Visible":true,"Title":"Meridian-Rift: Meridian Rift (Round: 165)","Width":2576,"Height":1408}]}
+{"elapsed":37.0,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":42.1,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":47.3,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":52.3,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":57.4,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":62.5,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":67.7,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":72.7,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":77.8,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":82.9,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":88.1,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":93.1,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":98.2,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":103.2,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"event":"observe_test_complete_no_reconnect","at":"2026-09-14T06:18:03.6587218-04:00","nextAction":"Targeted log review"}

@@ -1,0 +1,13 @@
+{"At":"2026-09-14T06:48:52.3326428-04:00","Event":"clicked_character_setup","Delay":8}
+{"Elapsed":0.1,"State":{"time":910,"window_status":0,"locked":0,"initialized":null,"opened_at":null,"closing":null,"queued":0}}
+{"Elapsed":2.1,"State":{"time":930,"window_status":1,"locked":1,"initialized":0,"opened_at":911,"closing":0,"queued":14}}
+{"Elapsed":4.1,"State":{"time":950,"window_status":1,"locked":1,"initialized":0,"opened_at":911,"closing":0,"queued":14}}
+{"Elapsed":6.2,"State":{"time":970,"window_status":1,"locked":1,"initialized":0,"opened_at":911,"closing":0,"queued":14}}
+{"Elapsed":8.4,"State":{"time":990,"window_status":1,"locked":1,"initialized":0,"opened_at":911,"closing":0,"queued":14}}
+{"Elapsed":10.5,"State":{"time":1010,"window_status":2,"locked":1,"initialized":1,"opened_at":911,"closing":0,"queued":0}}
+{"Elapsed":12.5,"State":{"time":1030,"window_status":2,"locked":1,"initialized":1,"opened_at":911,"closing":0,"queued":0}}
+{"Elapsed":14.5,"State":{"time":1050,"window_status":2,"locked":1,"initialized":1,"opened_at":911,"closing":0,"queued":0}}
+{"Elapsed":16.5,"State":{"time":1070,"window_status":2,"locked":1,"initialized":1,"opened_at":911,"closing":0,"queued":0}}
+{"Elapsed":18.9,"State":{"time":1090,"window_status":2,"locked":1,"initialized":1,"opened_at":911,"closing":0,"queued":0}}
+{"Elapsed":20.9,"State":{"time":1110,"window_status":2,"locked":1,"initialized":1,"opened_at":911,"closing":0,"queued":0}}
+{"Elapsed":22.9,"State":{"time":1130,"window_status":2,"locked":1,"initialized":1,"opened_at":911,"closing":0,"queued":0}}

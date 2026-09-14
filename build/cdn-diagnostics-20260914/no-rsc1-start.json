@@ -1,0 +1,11 @@
+{
+  "Trial": "no-rsc1",
+  "Started": "2026-09-14T06:07:00.9908684-04:00",
+  "ProcessId": 43612,
+  "PagerId": 21908,
+  "ResourceCachesBeforeLaunch": 0,
+  "GameHtmlBeforeLaunch": 0,
+  "FreshWebViewProfile": true,
+  "PreservedOrphan": "7E308F4F",
+  "PreviousCache": "C:\\Users\\Pol\\Documents\\Meridian-Rift\\build\\cdn-diagnostics-20260914\\no-rsc1-previous-cache"
+}

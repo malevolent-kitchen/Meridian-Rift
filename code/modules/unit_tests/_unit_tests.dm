@@ -358,6 +358,7 @@
 #include "teleporters.dm"
 #include "text.dm"
 #include "tgui_create_message.dm"
+#include "tgui_startup.dm"
 #include "tile_replacement.dm"
 #include "timer_sanity.dm"
 #include "trait_addition_and_removal.dm"

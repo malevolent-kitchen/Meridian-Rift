@@ -1,0 +1,994 @@
+[
+  {
+    "id": 702,
+    "url": "https://assets.a13.info/18/asset.1822bb33d19978365815d77d9a909c09.js",
+    "start": 776040929,
+    "ms": 163,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: application/javascript",
+        "content-length: 165406",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "content-encoding: gzip",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776041091
+    ],
+    "bytes": 613414
+  },
+  {
+    "id": 703,
+    "url": "https://assets.a13.info/f0/asset.f034ca123df3390a164ab74058c86433.css",
+    "start": 776040934,
+    "ms": 111,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "content-length: 19194",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "content-encoding: gzip",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776041045
+    ],
+    "bytes": 120268
+  },
+  {
+    "id": 726,
+    "url": "https://assets.a13.info/7f/asset.7fa18dbb58d9056d8528cead3a040036.html",
+    "start": 776041101,
+    "ms": 33,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/html",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-encoding: zstd"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776041133
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 751,
+    "url": "https://assets.a13.info/7f/asset.7fa18dbb58d9056d8528cead3a040036.html",
+    "start": 776041142,
+    "ms": 137,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/html",
+        "content-encoding: zstd",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776041279
+    ],
+    "bytes": 4549
+  },
+  {
+    "id": 782,
+    "url": "https://assets.a13.info/cdn-cgi/challenge-platform/scripts/jsd/main.js",
+    "start": 776041474,
+    "ms": 51,
+    "headers": [
+      [
+        "HTTP/1.1 302",
+        "location: /cdn-cgi/challenge-platform/h/g/scripts/jsd/330e41bb475c/main.js?",
+        "cache-control: max-age=300, stale-if-error=10800, stale-while-revalidate=10800, public",
+        "access-control-allow-origin: *",
+        "content-length: 0"
+      ],
+      [
+        "HTTP/1.1 200",
+        "content-type: application/javascript; charset=UTF-8",
+        "cache-control: max-age=14400, stale-if-error=10800, stale-while-revalidate=10800, public",
+        "content-encoding: zstd"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776041525
+    ],
+    "bytes": 22189
+  },
+  {
+    "id": 783,
+    "url": "https://assets.a13.info/cdn-cgi/rum",
+    "start": 776041475,
+    "ms": 37,
+    "headers": [
+      [
+        "HTTP/1.1 204",
+        "access-control-allow-origin: https://assets.a13.info",
+        "access-control-allow-methods: POST,OPTIONS",
+        "access-control-max-age: 86400",
+        "access-control-allow-credentials: true",
+        "content-type: text/plain"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776041512
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 798,
+    "url": "https://assets.a13.info/cdn-cgi/challenge-platform/h/g/jsd/oneshot/330e41bb475c/0.1794797095293893:1789373111:2ZLVXS6RA1KzxoISFR2O9SjxkDGpU89m9wQ7db6ADLY/a3ae3e33ad4bf281",
+    "start": 776041581,
+    "ms": 29,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/plain; charset=UTF-8",
+        "content-length: 0"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776041609
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 822,
+    "url": "https://assets.a13.info/7f/asset.7fa18dbb58d9056d8528cead3a040036.html",
+    "start": 776041860,
+    "ms": 37,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/html",
+        "content-encoding: zstd",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776041897
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 827,
+    "url": "https://assets.a13.info/7f/asset.7fa18dbb58d9056d8528cead3a040036.html",
+    "start": 776041861,
+    "ms": 1,
+    "headers": [],
+    "errors": [],
+    "end": [
+      776041862
+    ],
+    "bytes": 4549
+  },
+  {
+    "id": 831,
+    "url": "https://assets.a13.info/cdn-cgi/challenge-platform/h/g/jsd/oneshot/330e41bb475c/0.1794797095293893:1789373111:2ZLVXS6RA1KzxoISFR2O9SjxkDGpU89m9wQ7db6ADLY/a3ae3e33ad4bf281",
+    "start": 776041971,
+    "ms": 39,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/plain; charset=UTF-8",
+        "content-length: 0"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776042009
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 832,
+    "url": "https://assets.a13.info/cdn-cgi/rum",
+    "start": 776041972,
+    "ms": 39,
+    "headers": [
+      [
+        "HTTP/1.1 204",
+        "access-control-allow-origin: https://assets.a13.info",
+        "access-control-allow-methods: POST,OPTIONS",
+        "access-control-max-age: 86400",
+        "access-control-allow-credentials: true",
+        "content-type: text/plain"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776042011
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 850,
+    "url": "https://assets.a13.info/namespaces/56/56eafb9c43081f6728129083636c3137/asset.2ec116e0bc3649cf5241a03e43616702.css",
+    "start": 776044059,
+    "ms": 61,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "content-encoding: zstd",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776044119
+    ],
+    "bytes": 78091
+  },
+  {
+    "id": 851,
+    "url": "https://assets.a13.info/namespaces/e8/e8077d7c197a4dc41e1ba771bf093d88/asset.45c7ef97df7f0db17371e379a1d5599f.css",
+    "start": 776044060,
+    "ms": 53,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "content-encoding: zstd",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776044113
+    ],
+    "bytes": 2114
+  },
+  {
+    "id": 858,
+    "url": "https://assets.a13.info/cb/asset.cbfc2eba283099d0940b7fcb2703d75c.css",
+    "start": 776044061,
+    "ms": 60,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "content-encoding: gzip",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 2893"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776044121
+    ],
+    "bytes": 20359
+  },
+  {
+    "id": 859,
+    "url": "https://assets.a13.info/namespaces/5f/5fae61b91aa269cefd8dd5b2c29b1e28/asset.df61bc8d3b1cc18ea06621fcddf7122c.css",
+    "start": 776044061,
+    "ms": 60,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "content-encoding: zstd",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776044121
+    ],
+    "bytes": 449
+  },
+  {
+    "id": 874,
+    "url": "https://assets.a13.info/namespaces/56/56eafb9c43081f6728129083636c3137/fa-solid-900.ttf",
+    "start": 776044124,
+    "ms": 1,
+    "headers": [],
+    "errors": [
+      {
+        "type": "URL_REQUEST_START_JOB",
+        "code": -400
+      },
+      {
+        "type": "REQUEST_ALIVE",
+        "code": -400
+      }
+    ],
+    "end": [
+      776044125
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 875,
+    "url": "https://assets.a13.info/namespaces/56/56eafb9c43081f6728129083636c3137/fa-solid-900.ttf",
+    "start": 776044128,
+    "ms": 168,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: application/octet-stream",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 426112"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776044296
+    ],
+    "bytes": 426112
+  },
+  {
+    "id": 881,
+    "url": "https://assets.a13.info/namespaces/56/56eafb9c43081f6728129083636c3137/asset.2ec116e0bc3649cf5241a03e43616702.css",
+    "start": 776044157,
+    "ms": 1,
+    "headers": [],
+    "errors": [],
+    "end": [
+      776044158
+    ],
+    "bytes": 78091
+  },
+  {
+    "id": 883,
+    "url": "https://assets.a13.info/ad/asset.ad4517a88e92440d09c37c5f29e22542.png",
+    "start": 776044164,
+    "ms": 210,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: image/png",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 220746"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776044374
+    ],
+    "bytes": 220746
+  },
+  {
+    "id": 895,
+    "url": "https://assets.a13.info/namespaces/fe/fe5e4742c72fdc97044b8a495d048862/meridian_rift_scanlines_classic.png",
+    "start": 776044214,
+    "ms": 72,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: image/png",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 3380"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776044286
+    ],
+    "bytes": 3380
+  },
+  {
+    "id": 896,
+    "url": "https://assets.a13.info/namespaces/56/56eafb9c43081f6728129083636c3137/fa-solid-900.ttf",
+    "start": 776044214,
+    "ms": 82,
+    "headers": [],
+    "errors": [],
+    "end": [
+      776044296
+    ],
+    "bytes": 426112
+  },
+  {
+    "id": 906,
+    "url": "https://assets.a13.info/namespaces/1f/1f6bb38a786a10a32ad265064534d846/asset.aedda12a23f6585a11919847bb20c017.css",
+    "start": 776045227,
+    "ms": 34,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "content-encoding: zstd",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776045260
+    ],
+    "bytes": 187
+  },
+  {
+    "id": 907,
+    "url": "https://assets.a13.info/fd/asset.fdcfbfd0e37655642a806039c908fb45.css",
+    "start": 776045228,
+    "ms": 39,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "content-encoding: zstd",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776045266
+    ],
+    "bytes": 1236
+  },
+  {
+    "id": 918,
+    "url": "https://assets.a13.info/namespaces/1f/1f6bb38a786a10a32ad265064534d846/Pixellari.ttf",
+    "start": 776045264,
+    "ms": 0,
+    "headers": [],
+    "errors": [
+      {
+        "type": "URL_REQUEST_START_JOB",
+        "code": -400
+      },
+      {
+        "type": "REQUEST_ALIVE",
+        "code": -400
+      }
+    ],
+    "end": [
+      776045264
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 919,
+    "url": "https://assets.a13.info/namespaces/1f/1f6bb38a786a10a32ad265064534d846/Grand9K_Pixel.ttf",
+    "start": 776045267,
+    "ms": 0,
+    "headers": [],
+    "errors": [
+      {
+        "type": "URL_REQUEST_START_JOB",
+        "code": -400
+      },
+      {
+        "type": "REQUEST_ALIVE",
+        "code": -400
+      }
+    ],
+    "end": [
+      776045267
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 920,
+    "url": "https://assets.a13.info/namespaces/1f/1f6bb38a786a10a32ad265064534d846/Pixellari.ttf",
+    "start": 776045267,
+    "ms": 51,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: application/octet-stream",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 39908"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776045318
+    ],
+    "bytes": 39908
+  },
+  {
+    "id": 926,
+    "url": "https://assets.a13.info/namespaces/1f/1f6bb38a786a10a32ad265064534d846/Grand9K_Pixel.ttf",
+    "start": 776045268,
+    "ms": 48,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: application/octet-stream",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 22108"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776045315
+    ],
+    "bytes": 22108
+  },
+  {
+    "id": 932,
+    "url": "https://assets.a13.info/81/asset.81cf2417f7b5079202c3fe2ac1eb2355.png",
+    "start": 776045320,
+    "ms": 52,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: image/png",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 3772"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776045372
+    ],
+    "bytes": 3772
+  },
+  {
+    "id": 1050,
+    "url": "https://assets.a13.info/54/asset.54bb3c5ab68ff733350fc1b121a2ebde.js",
+    "start": 776182425,
+    "ms": 219,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: application/javascript",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "content-encoding: gzip",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 806244"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776182644
+    ],
+    "bytes": 3418666
+  },
+  {
+    "id": 1051,
+    "url": "https://assets.a13.info/16/asset.16ebbaeb1c2288efe83e5504cb0412c4.css",
+    "start": 776182425,
+    "ms": 210,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "content-encoding: gzip",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 663522"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776182635
+    ],
+    "bytes": 1558314
+  },
+  {
+    "id": 1067,
+    "url": "https://assets.a13.info/7f/asset.7fa18dbb58d9056d8528cead3a040036.html",
+    "start": 776182659,
+    "ms": 40,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/html",
+        "content-encoding: zstd",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776182699
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 1084,
+    "url": "https://assets.a13.info/7f/asset.7fa18dbb58d9056d8528cead3a040036.html",
+    "start": 776182759,
+    "ms": 1,
+    "headers": [],
+    "errors": [],
+    "end": [
+      776182760
+    ],
+    "bytes": 4549
+  },
+  {
+    "id": 1086,
+    "url": "https://assets.a13.info/namespaces/56/56eafb9c43081f6728129083636c3137/asset.2ec116e0bc3649cf5241a03e43616702.css",
+    "start": 776182775,
+    "ms": 7,
+    "headers": [],
+    "errors": [],
+    "end": [
+      776182776
+    ],
+    "bytes": 78091
+  },
+  {
+    "id": 1087,
+    "url": "https://assets.a13.info/namespaces/e8/e8077d7c197a4dc41e1ba771bf093d88/asset.45c7ef97df7f0db17371e379a1d5599f.css",
+    "start": 776182780,
+    "ms": 3,
+    "headers": [],
+    "errors": [],
+    "end": [
+      776182781
+    ],
+    "bytes": 2114
+  },
+  {
+    "id": 1088,
+    "url": "https://assets.a13.info/e0/asset.e0774b6f058021f5c16969035e711da9.json",
+    "start": 776182780,
+    "ms": 33,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: application/json",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "content-encoding: gzip",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 31670"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776182812
+    ],
+    "bytes": 203942
+  },
+  {
+    "id": 1089,
+    "url": "https://assets.a13.info/31/asset.31399ddab53d3046ac1f50e59ef89441.css",
+    "start": 776182780,
+    "ms": 41,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "content-encoding: gzip",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 17154"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776182821
+    ],
+    "bytes": 119830
+  },
+  {
+    "id": 1090,
+    "url": "https://assets.a13.info/44/asset.444d18fa6d0fec62922e30b845e2fb09.css",
+    "start": 776182781,
+    "ms": 38,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "content-encoding: gzip",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 619"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776182819
+    ],
+    "bytes": 2793
+  },
+  {
+    "id": 1091,
+    "url": "https://assets.a13.info/26/asset.2664d218da44001e2e524e6fc643ab97.css",
+    "start": 776182782,
+    "ms": 34,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "content-encoding: zstd",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776182815
+    ],
+    "bytes": 2359
+  },
+  {
+    "id": 1092,
+    "url": "https://assets.a13.info/9f/asset.9f02632554eda194b854160f39cedbd6.css",
+    "start": 776182782,
+    "ms": 30,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/css",
+        "content-encoding: zstd",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776182812
+    ],
+    "bytes": 2737
+  },
+  {
+    "id": 1122,
+    "url": "https://assets.a13.info/cdn-cgi/challenge-platform/h/g/jsd/oneshot/330e41bb475c/0.1794797095293893:1789373111:2ZLVXS6RA1KzxoISFR2O9SjxkDGpU89m9wQ7db6ADLY/a3ae3e33ad4bf281",
+    "start": 776182832,
+    "ms": 35,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: text/plain; charset=UTF-8",
+        "content-length: 0"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776182867
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 1123,
+    "url": "https://assets.a13.info/cdn-cgi/rum",
+    "start": 776182833,
+    "ms": 42,
+    "headers": [
+      [
+        "HTTP/1.1 204",
+        "access-control-allow-origin: https://assets.a13.info",
+        "access-control-allow-methods: POST,OPTIONS",
+        "access-control-max-age: 86400",
+        "access-control-allow-credentials: true",
+        "content-type: text/plain"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776182875
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 1132,
+    "url": "https://assets.a13.info/1b/asset.1b166ca96c2357a73fd1668e429a7617.json",
+    "start": 776183409,
+    "ms": 52,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: application/json",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "content-encoding: gzip",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 151432"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776183461
+    ],
+    "bytes": 1638190
+  },
+  {
+    "id": 1133,
+    "url": "https://assets.a13.info/namespaces/56/56eafb9c43081f6728129083636c3137/fa-solid-900.ttf",
+    "start": 776183411,
+    "ms": 2,
+    "headers": [],
+    "errors": [],
+    "end": [
+      776183412
+    ],
+    "bytes": 426112
+  },
+  {
+    "id": 1134,
+    "url": "https://assets.a13.info/namespaces/56/56eafb9c43081f6728129083636c3137/fa-regular-400.ttf",
+    "start": 776183411,
+    "ms": 2,
+    "headers": [],
+    "errors": [
+      {
+        "type": "URL_REQUEST_START_JOB",
+        "code": -400
+      },
+      {
+        "type": "REQUEST_ALIVE",
+        "code": -400
+      }
+    ],
+    "end": [
+      776183411
+    ],
+    "bytes": 0
+  },
+  {
+    "id": 1141,
+    "url": "https://assets.a13.info/namespaces/56/56eafb9c43081f6728129083636c3137/fa-regular-400.ttf",
+    "start": 776183424,
+    "ms": 36,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: application/octet-stream",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 68064"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776183459
+    ],
+    "bytes": 68064
+  },
+  {
+    "id": 1147,
+    "url": "https://assets.a13.info/16/asset.16c57b3fde752b32a3ab3e70cd21c6de.png",
+    "start": 776183535,
+    "ms": 181,
+    "headers": [
+      [
+        "HTTP/1.1 200",
+        "content-type: image/png",
+        "cf-cache-status: HIT",
+        "access-control-allow-origin: *",
+        "cache-control: public, max-age=31536000, immutable",
+        "access-control-allow-methods: GET, HEAD, OPTIONS",
+        "access-control-max-age: 86400",
+        "x-meridian-asset-normalizer: v1",
+        "content-length: 664296"
+      ]
+    ],
+    "errors": [],
+    "end": [
+      776183716
+    ],
+    "bytes": 664296
+  }
+]

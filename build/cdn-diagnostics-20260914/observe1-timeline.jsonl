@@ -1,0 +1,45 @@
+{"elapsed":73.0,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":73.0,"event":"windows","windows":[{"Handle":31994158,"ProcessId":20052,"Visible":true,"Title":"Meridian-Rift: span> Planet-Cracker Delta (Round: 164)","Width":2576,"Height":1408}]}
+{"elapsed":73.0,"event":"clicked_observe"}
+{"elapsed":78.6,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":78.6,"event":"windows","windows":[{"Handle":1838028,"ProcessId":20052,"Visible":true,"Title":"Observe","Width":212,"Height":105},{"Handle":31994158,"ProcessId":20052,"Visible":true,"Title":"Meridian-Rift: span> Planet-Cracker Delta (Round: 164)","Width":2576,"Height":1408}]}
+{"elapsed":83.7,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":88.8,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":93.8,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":99.0,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":104.1,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"event":"confirmed_observe","at":"2026-09-14T05:39:50.8081286-04:00"}
+{"elapsed":109.1,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":109.1,"event":"windows","windows":[{"Handle":31994158,"ProcessId":20052,"Visible":true,"Title":"Meridian-Rift: span> Planet-Cracker Delta (Round: 164)","Width":2576,"Height":1408}]}
+{"elapsed":114.2,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":119.3,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":124.4,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":129.5,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":134.6,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":139.8,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":144.8,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":149.9,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":154.9,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":160.1,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":165.2,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":170.3,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":175.3,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":180.5,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":185.5,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":190.6,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":195.7,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":200.8,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"event":"reconnect_1","at":"2026-09-14T05:41:31.9216628-04:00","cacheCleared":false}
+{"elapsed":205.9,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":211.0,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":9276698}]}
+{"elapsed":216.0,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":9276698}]}
+{"elapsed":221.2,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":9276698}]}
+{"elapsed":226.3,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":9276698}]}
+{"elapsed":231.4,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":9276698}]}
+{"elapsed":236.4,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":9276698}]}
+{"elapsed":241.6,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":9276698}]}
+{"elapsed":246.7,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":9276698}]}
+{"elapsed":251.8,"event":"sample","files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":9276698}]}
+{"event":"map_visible_after_reconnect_1","at":"2026-09-14T05:42:59.2187446-04:00","httpCachePresent":false,"files":[{"Name":"4FD763E1","Length":0},{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":9276698}]}
+{"event":"moved_observer_north_8_keys","at":"2026-09-14T05:43:22.8431226-04:00"}
+{"event":"end_observe_trial","at":"2026-09-14T05:43:59.9886697-04:00","httpCachePresent":true}

@@ -17,6 +17,10 @@
 		/obj/structure/sign/poster/contraband/lizard,
 		/obj/structure/sign/poster/contraband/lusty_xenomorph,
 		/obj/structure/sign/poster/contraband/double_rainbow,
+		// APHELION EDIT ADDITION START - Additional pinup posters
+		/obj/structure/sign/poster/contraband/rabbit_hole,
+		/obj/structure/sign/poster/contraband/bridge_bunny,
+		// APHELION EDIT ADDITION END
 	)
 
 /obj/item/poster/random_contraband/pinup/Initialize(mapload, obj/structure/sign/poster/new_poster_structure)

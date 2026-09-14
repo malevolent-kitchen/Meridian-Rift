@@ -1,0 +1,11 @@
+{
+  "Trial": "observe1",
+  "Started": "2026-09-14T05:38:06.4895641-04:00",
+  "ProcessId": 20052,
+  "PagerId": 41708,
+  "ResourceCachesBeforeLaunch": 0,
+  "GameHtmlBeforeLaunch": 0,
+  "FreshWebViewProfile": true,
+  "PreservedOrphan": "7E308F4F",
+  "PreviousCache": "C:\\Users\\Pol\\Documents\\Meridian-Rift\\build\\cdn-diagnostics-20260914\\observe1-previous-cache"
+}

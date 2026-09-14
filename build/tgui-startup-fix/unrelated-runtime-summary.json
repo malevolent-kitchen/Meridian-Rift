@@ -1,0 +1,30 @@
+[
+  {
+    "Trial": "red",
+    "Runtimes": 9,
+    "Kinds": [
+      {
+        "Count": 1,
+        "Name": "atom_requesting_context_from_item overridden. Use override = TRUE to suppress this warning."
+      },
+      {
+        "Count": 8,
+        "Name": "Cannot read null.moles_archive"
+      }
+    ]
+  },
+  {
+    "Trial": "green",
+    "Runtimes": 24,
+    "Kinds": [
+      {
+        "Count": 12,
+        "Name": "Incompatible /datum/component/burning assigned to a /obj/structure/decorative! args: [\"\",\"/particles/smoke/burning\"]"
+      },
+      {
+        "Count": 12,
+        "Name": "Tried to add /datum/component/burning to an atom (/obj/structure/decorative) that does not use atom_integrity!"
+      }
+    ]
+  }
+]

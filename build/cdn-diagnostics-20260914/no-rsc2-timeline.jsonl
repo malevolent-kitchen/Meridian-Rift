@@ -1,0 +1,25 @@
+{"elapsed":1.0,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784}]}
+{"elapsed":6.2,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":6.2,"event":"windows","windows":[{"Handle":8790574,"ProcessId":37248,"Visible":true,"Title":"BYOND: Your Game Is Starting","Width":716,"Height":589}]}
+{"elapsed":11.2,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":16.3,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":21.4,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":26.5,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":31.5,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":36.6,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":41.7,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":41.7,"event":"windows","windows":[{"Handle":723436,"ProcessId":37248,"Visible":true,"Title":"Meridian-Rift: Meridian Rift (Round: 165)","Width":2576,"Height":1408}]}
+{"elapsed":46.9,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":46.9,"event":"clicked_character_setup"}
+{"elapsed":52.1,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":57.1,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":62.2,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":67.4,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":72.5,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":77.6,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":82.7,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":87.9,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":92.9,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"elapsed":98.0,"event":"sample","files":[{"Name":"7E308F4F","Length":107126784},{"Name":"byond.rsc","Length":0}]}
+{"event":"setup_not_rendered_within_capture_window","at":"2026-09-14T06:14:58.8227261-04:00"}
+{"event":"retry_character_setup","at":"2026-09-14T06:15:13.9619074-04:00","reconnected":false}

@@ -1,0 +1,35 @@
+{
+  "rsc": {
+    "source": "Native DreamSeeker cold2 temporary download",
+    "zipBytes": 216360461,
+    "zipSha256": "4834c90bd297c21b67de656ea6be05351a6c94fcb26e7c53e60c2ec29e548022",
+    "entryCount": 1,
+    "entryName": "tgstation.rsc",
+    "compressionMethod": 8,
+    "compressedBytes": 216360301,
+    "uncompressedBytes": 232515381,
+    "inflatedBytes": 232515381,
+    "crcExpected": "96ce8155",
+    "crcActual": "96ce8155",
+    "rscSha256": "ed6e00eaa130dd6b3f49ed3bdee6dd85e6f05f7328199bf3e0dd0e45513a0ad5",
+    "crcPass": true
+  },
+  "bundles": [
+    {
+      "file": "tgui-panel.js",
+      "decodedBytes": 613414,
+      "md5": "1822bb33d19978365815d77d9a909c09"
+    },
+    {
+      "file": "tgui.js",
+      "decodedBytes": 3418666,
+      "md5": "54bb3c5ab68ff733350fc1b121a2ebde"
+    },
+    {
+      "file": "tgui.css",
+      "decodedBytes": 1558314,
+      "md5": "16ebbaeb1c2288efe83e5504cb0412c4"
+    }
+  ],
+  "deployedBundleContainsPr180IconErrorText": true
+}

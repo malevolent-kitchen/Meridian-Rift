@@ -1,0 +1,20 @@
+{
+  "cold2": {
+    "timeTickOffset": 1788600821492,
+    "windowNavigationStarts": [
+      {
+        "time": "776182412",
+        "sourceId": 1046,
+        "url": "http://127.0.0.1:64638/tgui-window-1.html"
+      }
+    ]
+  },
+  "cold3": {
+    "timeTickOffset": 1788600821492,
+    "windowNavigationStarts": []
+  },
+  "cold4": {
+    "timeTickOffset": 1788600821492,
+    "windowNavigationStarts": []
+  }
+}

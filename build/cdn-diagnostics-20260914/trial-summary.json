@@ -1,0 +1,40 @@
+[
+  {
+    "trial": "cold2",
+    "start": "2026-09-14T05:07:00.2879339-04:00",
+    "setupClick": 49.2,
+    "firstWindow": 43.7,
+    "maxSample": 192,
+    "panelMs": 163,
+    "requests": 46,
+    "tguiBundleRequests": 1,
+    "serverConfirmedZombieTimeoutSeconds": 4.717,
+    "initialMainTguiBundleRequests": 0,
+    "mainTguiBundleRequestPhase": "successful later retry on same connection"
+  },
+  {
+    "trial": "cold3",
+    "start": "2026-09-14T05:10:46.7165954-04:00",
+    "setupClick": 47.2,
+    "firstWindow": 36.8,
+    "maxSample": 164.3,
+    "panelMs": 155,
+    "requests": 30,
+    "tguiBundleRequests": 0,
+    "serverConfirmedZombieTimeoutSeconds": 4.559,
+    "initialMainTguiBundleRequests": 0
+  },
+  {
+    "trial": "cold4",
+    "start": "2026-09-14T05:16:05.4665761-04:00",
+    "setupClick": 46.5,
+    "firstWindow": 36.1,
+    "maxSample": 148.5,
+    "panelMs": 154,
+    "requests": 28,
+    "tguiBundleRequests": 0,
+    "serverConfirmedZombieTimeoutSeconds": 4.681,
+    "initialMainTguiBundleRequests": 0,
+    "lateRetryTimeoutSeconds": 4.299
+  }
+]

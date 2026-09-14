@@ -1,0 +1,24 @@
+[
+  {
+    "Trial": "cold8",
+    "ClickedAt": "2026-09-14T06:48:52.3326428-04:00",
+    "ArtificialHtmlDelaySeconds": 8,
+    "LastLoadingSampleSeconds": 8.4,
+    "FirstReadySampleSeconds": 10.5,
+    "QueuedBeforeReady": 14,
+    "QueuedAfterReady": 0,
+    "Reconnects": 0,
+    "ClicksToOpen": 1
+  },
+  {
+    "Trial": "cold32",
+    "ClickedAt": "2026-09-14T06:53:16.8868501-04:00",
+    "ArtificialHtmlDelaySeconds": 32,
+    "LastLoadingSampleSeconds": 32.9,
+    "FirstReadySampleSeconds": 34.9,
+    "QueuedBeforeReady": 14,
+    "QueuedAfterReady": 0,
+    "Reconnects": 0,
+    "ClicksToOpen": 1
+  }
+]

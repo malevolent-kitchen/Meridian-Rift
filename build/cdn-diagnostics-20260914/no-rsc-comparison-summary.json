@@ -1,0 +1,162 @@
+{
+  "no-rsc1": {
+    "start": {
+      "Trial": "no-rsc1",
+      "Started": "2026-09-14T06:07:00.9908684-04:00",
+      "ProcessId": 43612,
+      "PagerId": 21908,
+      "ResourceCachesBeforeLaunch": 0,
+      "GameHtmlBeforeLaunch": 0,
+      "FreshWebViewProfile": true,
+      "PreservedOrphan": "7E308F4F",
+      "PreviousCache": "C:\\Users\\Pol\\Documents\\Meridian-Rift\\build\\cdn-diagnostics-20260914\\no-rsc1-previous-cache"
+    },
+    "events": [
+      {
+        "elapsed": 47.7,
+        "event": "clicked_observe"
+      },
+      {
+        "event": "confirmed_observe",
+        "at": "2026-09-14T06:07:50.2374419-04:00"
+      }
+    ],
+    "newExternalDownloadFiles": [],
+    "browserCdnRequests": 51,
+    "mainTguiRequests": [
+      {
+        "url": "https://assets.a13.info/54/asset.54bb3c5ab68ff733350fc1b121a2ebde.js",
+        "start": 779686156,
+        "ms": 227,
+        "bytes": 3418666,
+        "errors": []
+      },
+      {
+        "url": "https://assets.a13.info/16/asset.16ebbaeb1c2288efe83e5504cb0412c4.css",
+        "start": 779686156,
+        "ms": 224,
+        "bytes": 1558314,
+        "errors": []
+      }
+    ],
+    "timeTickOffset": 1788600821492,
+    "windowNavigations": [
+      {
+        "time": "779686143",
+        "url": "http://127.0.0.1:51066/tgui-window-1.html"
+      }
+    ],
+    "classification": "Preliminary; user confirmed concurrent interaction; excluded from controlled results"
+  },
+  "no-rsc2": {
+    "start": {
+      "Trial": "no-rsc2",
+      "Started": "2026-09-14T06:13:08.9099755-04:00",
+      "ProcessId": 37248,
+      "PagerId": 28164,
+      "ResourceCachesBeforeLaunch": 0,
+      "GameHtmlBeforeLaunch": 0,
+      "FreshWebViewProfile": true,
+      "PreservedOrphan": "7E308F4F",
+      "PreviousCache": "C:\\Users\\Pol\\Documents\\Meridian-Rift\\build\\cdn-diagnostics-20260914\\no-rsc2-previous-cache"
+    },
+    "events": [
+      {
+        "elapsed": 46.9,
+        "event": "clicked_character_setup"
+      },
+      {
+        "event": "setup_not_rendered_within_capture_window",
+        "at": "2026-09-14T06:14:58.8227261-04:00"
+      },
+      {
+        "event": "retry_character_setup",
+        "at": "2026-09-14T06:15:13.9619074-04:00",
+        "reconnected": false
+      }
+    ],
+    "newExternalDownloadFiles": [],
+    "browserCdnRequests": 49,
+    "mainTguiRequests": [
+      {
+        "url": "https://assets.a13.info/54/asset.54bb3c5ab68ff733350fc1b121a2ebde.js",
+        "start": 780092838,
+        "ms": 222,
+        "bytes": 3418666,
+        "errors": []
+      },
+      {
+        "url": "https://assets.a13.info/16/asset.16ebbaeb1c2288efe83e5504cb0412c4.css",
+        "start": 780092839,
+        "ms": 213,
+        "bytes": 1558314,
+        "errors": []
+      }
+    ],
+    "timeTickOffset": 1788600821492,
+    "windowNavigations": [
+      {
+        "time": "780092825",
+        "url": "http://127.0.0.1:61821/tgui-window-1.html"
+      }
+    ],
+    "serverZombieTimeoutSeconds": 4.779,
+    "initialMainBundleRequests": 0
+  },
+  "no-rsc3": {
+    "start": {
+      "Trial": "no-rsc3",
+      "Started": "2026-09-14T06:15:46.4853764-04:00",
+      "ProcessId": 40232,
+      "PagerId": 57616,
+      "ResourceCachesBeforeLaunch": 0,
+      "GameHtmlBeforeLaunch": 0,
+      "FreshWebViewProfile": true,
+      "PreservedOrphan": "7E308F4F",
+      "PreviousCache": "C:\\Users\\Pol\\Documents\\Meridian-Rift\\build\\cdn-diagnostics-20260914\\no-rsc3-previous-cache"
+    },
+    "events": [
+      {
+        "elapsed": 21.5,
+        "event": "clicked_observe"
+      },
+      {
+        "event": "confirmed_observe",
+        "at": "2026-09-14T06:16:17.5264652-04:00"
+      },
+      {
+        "event": "observe_test_complete_no_reconnect",
+        "at": "2026-09-14T06:18:03.6587218-04:00",
+        "nextAction": "Targeted log review"
+      }
+    ],
+    "newExternalDownloadFiles": [],
+    "browserCdnRequests": 43,
+    "mainTguiRequests": [
+      {
+        "url": "https://assets.a13.info/54/asset.54bb3c5ab68ff733350fc1b121a2ebde.js",
+        "start": 780282095,
+        "ms": 223,
+        "bytes": 3418666,
+        "errors": []
+      },
+      {
+        "url": "https://assets.a13.info/16/asset.16ebbaeb1c2288efe83e5504cb0412c4.css",
+        "start": 780282096,
+        "ms": 209,
+        "bytes": 1558314,
+        "errors": []
+      }
+    ],
+    "timeTickOffset": 1788600821492,
+    "windowNavigations": [
+      {
+        "time": "780282080",
+        "url": "http://127.0.0.1:49449/tgui-window-1.html"
+      }
+    ],
+    "mapBlackAtSecondsAfterObserve": 5,
+    "mapRenderedBySecondsAfterObserve": 15,
+    "reconnects": 0
+  }
+}
