@@ -9627,6 +9627,7 @@
 #include "modular\modules\roundstart_implants\code\loadout_implants.dm"
 #include "modular\modules\roundstart_implants\code\loadout_subtypes.dm"
 #include "modular\modules\roundstart_implants\code\tool_subtypes.dm"
+#include "modular\modules\runtime_ownership\code\runtime_ownership_test.dm"
 #include "modular\modules\salon\code\barber.dm"
 #include "modular\modules\salon\code\barber_chair.dm"
 #include "modular\modules\salon\code\barbervend.dm"
