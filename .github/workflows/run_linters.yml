@@ -85,6 +85,8 @@ jobs:
         if: ${{ !cancelled() }}
         background: true
         run: |
+          tools/bootstrap/python -B -m unittest discover -s tools/ci/tests -p test_dogmos_frontier_writers.py -v
+          tools/bootstrap/python tools/ci/check_dogmos_frontier_writers.py
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/tgstation_dme.json
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_nova.json # NOVA EDIT ADDITION - modular tick enforcement
