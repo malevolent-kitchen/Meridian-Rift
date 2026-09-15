@@ -66,6 +66,11 @@
 	/// Scheduled world.time for next fire()
 	var/next_fire = 0
 
+	// @mod ADDITION START - DOGMOS
+	/// Earliest world.time to resume a paused run waiting for external work; zero permits ordinary budget reuse.
+	var/resume_after = 0
+	// @mod ADDITION END
+
 	/// Running average of the amount of milliseconds it takes the subsystem to complete a run (including all resumes but not the time spent paused)
 	var/cost = 0
 
@@ -279,6 +284,13 @@
 			state = SS_PAUSED
 		if(SS_SLEEPING)
 			state = SS_PAUSING
+
+// @mod ADDITION START - DOGMOS
+/// Keep this run queued without spending another MC allocation until the next game tick.
+/datum/controller/subsystem/proc/pause_until_next_tick()
+	resume_after = world.time + world.tick_lag
+	return pause()
+// @mod ADDITION END
 
 /// Called after the config has been loaded or reloaded.
 /datum/controller/subsystem/proc/OnConfigLoad()
