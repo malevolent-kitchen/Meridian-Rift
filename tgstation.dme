@@ -8399,6 +8399,10 @@
 #include "modular\modules\dogfashion\code\head.dm"
 #include "modular\modules\dogmos\code\dogmos.dm"
 #include "modular\modules\dogmos\code\dogmos_goggles.dm"
+#ifdef DOGMOS_IN_PROCESS
+#include "modular\modules\dogmos\code\in_process_backend.dm"
+#include "modular\modules\dogmos\code\legacy_mixture_transcript.dm"
+#else
 #include "modular\modules\dogmos\code\dogmos_service_state.dm"
 #include "modular\modules\dogmos\code\legacy_mixture_transcript.dm"
 #include "modular\modules\dogmos\code\service_backend\_defines.dm"
@@ -8435,6 +8439,7 @@
 #include "modular\modules\dogmos\code\tests\topology_runtime_test.dm"
 #include "modular\modules\dogmos\code\tests\topology_scopes_test.dm"
 #include "modular\modules\dogmos\code\tests\topology_startup_test.dm"
+#endif
 #include "modular\modules\drones\_drone.dm"
 #include "modular\modules\drones\drone_interaction.dm"
 #include "modular\modules\drones\drone_naming.dm"
