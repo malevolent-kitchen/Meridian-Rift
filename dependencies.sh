@@ -25,16 +25,6 @@ export DREAMLUAU_REPO="tgstation/dreamluau"
 #dreamluau git tag
 export DREAMLUAU_VERSION=0.1.2
 
-# APHELION EDIT ADDITION START - Fresh TGS installs got the newest Rust, and 1.100 can't build dreamluau 0.1.2
-#rust toolchain for the TGS rust-g and dreamluau builds
-export RUST_VERSION=1.99.1
-
-# APHELION EDIT ADDITION END
-#dogmos repo - our fork of Putnam3145/auxmos
-export DOGMOS_REPO="AphelionDevelopment/aphelion-dogmos"
-
-#dogmos git ref. Branch for now; cut a tag once the fork stabilises.
-export DOGMOS_VERSION=dogmos
 
 #hypnagogic repo
 export CUTTER_REPO=spacestation13/hypnagogic

@@ -237,16 +237,6 @@
 	var/static/loaded = load_ext(DOGMOS, "byond:mark_immutable_hook_ffi")
 	return call_ext(loaded)(src)
 
-/// On-demand, bounded generic eligibility only; never executes a reaction body.
-/datum/gas_mixture/proc/dogmos_explain_reactions()
-	var/static/loaded = load_ext(DOGMOS, "byond:dogmos_explain_reactions_ffi")
-	return call_ext(loaded)(src)
-
-/// Read-only loaded-build report. A loaded identity does not assert runtime qualification.
-/proc/dogmos_in_process_capabilities()
-	var/static/loaded = load_ext(DOGMOS, "byond:dogmos_in_process_capabilities_ffi")
-	return call_ext(loaded)()
-
 /// Read-only, per-turf batch. Returns source immutability followed by neighbor states:
 /// 0 = matching, 1 = differing immutable, 2 = differing mutable. No state is cached.
 /datum/gas_mixture/proc/__settlement_batch(neighbors)
@@ -386,6 +376,11 @@
 	var/static/loaded = load_ext(DOGMOS, "byond:compare_hook_ffi")
 	return call_ext(loaded)(src, other)
 
+/// Returns: true. Parses gas strings like "o2=2500;plasma=5000;TEMP=370" and turns src mixes into the parsed gas mixture, invalid patterns will be ignored
+/datum/gas_mixture/proc/__auxtools_parse_gas_string(string)
+	var/static/loaded = load_ext(DOGMOS, "byond:parse_gas_string_ffi")
+	return call_ext(loaded)(src, string)
+
 /// Samples the host directly without scanning the gas arena.
 /proc/dogmos_in_process_metrics()
 	var/static/loaded = load_ext(DOGMOS, "byond:dogmos_in_process_metrics_ffi")
@@ -454,4 +449,4 @@
 #define DOGMOS_FUSION_NATIVE_AVAILABLE 1
 
 // Local in-process build identity; generated with the matching DLL.
-#define DOGMOS_IN_PROCESS_IDENTITY "in-process:a71f45f1ba88f09700353a0921835706669a655fc79b21cd616bb65d7f5cd92f"
+#define DOGMOS_IN_PROCESS_IDENTITY "in-process:202ab0172031706aacd00e0ffe73691a969cac8a4096fa98fa79a5a93d847972"

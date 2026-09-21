@@ -300,12 +300,12 @@
 		var/thermal_energy = air.thermal_energy()
 
 		if(total_moles > 0)
-			message += span_notice("Moles: [round(total_moles, 0.01)] mol")
+			message += span_notice("Moles: [round(total_moles, DOGMOS_MOLE_DISPLAY_PRECISION)] mol") // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: message += span_notice("Moles: [round(total_moles, 0.01)] mol")
 
 			var/list/cached_gas_name = GAS_META[META_GAS_NAME]
 			for(var/id, amount in air.get_moles_list())
 				var/gas_concentration = amount / total_moles
-				message += span_notice("[cached_gas_name[id]]: [round(amount, 0.01)] mol ([round(gas_concentration*100, 0.01)] %)")
+				message += span_notice("[cached_gas_name[id]]: [round(amount, DOGMOS_MOLE_DISPLAY_PRECISION)] mol ([round(gas_concentration*100, 0.01)] %)") // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: message += span_notice("[cached_gas_name[id]]: [round(amount, 0.01)] mol ([round(gas_concentration*100, 0.01)] %)")
 			message += span_notice("Temperature: [round(temperature - T0C,0.01)] &deg;C ([round(temperature, 0.01)] K)")
 			message += span_notice("Volume: [volume] L")
 			message += span_notice("Pressure: [round(pressure, 0.01)] kPa")
