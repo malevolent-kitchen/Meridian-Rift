@@ -1,19 +1,16 @@
 
+/** Applies thrown damage only while the target still has an intact damage lifecycle. */
 /obj/hitby(atom/movable/hit_by, skipcatch, hitpush, blocked, datum/thrownthing/throwingdatum)
-	. = ..()
-	if(QDELETED(src) || blocked)
+	..()
+	// @mod ADDITION START - DOGMOS - liquid release can move debris during destruction.
+	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
 		return
-	hit_by_damage(hit_by, throwingdatum)
-
-/// Handles taking damage when hit by a thrown movable
-/obj/proc/hit_by_damage(atom/movable/hitting_us, datum/thrownthing/throwingdatum)
-	/* // @mod REMOVAL START
-	take_damage(hitting_us.throwforce, BRUTE, MELEE, TRUE, get_dir(src, hitting_us), 0)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - Thrown items still use their demolition modifier
-	var/obj/item/thrown_item = hitting_us
-	take_damage(hitting_us.throwforce * (isitem(hitting_us) ? thrown_item.get_demolition_modifier(src) : 1), BRUTE, MELEE, TRUE, get_dir(src, hitting_us), 0)
 	// @mod ADDITION END
+	var/damage_taken = hit_by.throwforce
+	if(isitem(hit_by))
+		var/obj/item/as_item = hit_by
+		damage_taken *= as_item.get_demolition_modifier(src)
+	take_damage(damage_taken, BRUTE, MELEE, 1, get_dir(src, hit_by))
 
 /obj/ex_act(severity, target)
 	if(resistance_flags & (INDESTRUCTIBLE|BOMB_PROOF))

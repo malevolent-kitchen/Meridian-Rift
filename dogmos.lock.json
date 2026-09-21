@@ -1,9 +1,9 @@
 {
   "artifacts": {
-    "dogmos-source-snapshot.json": "202ab0172031706aacd00e0ffe73691a969cac8a4096fa98fa79a5a93d847972",
-    "dogmos.dll": "1d5fafb7a3644fe3e61fce10b16bc79e606acd704d90e22928957f395c484c5e",
-    "dogmos.pdb": "40c8b728de670d98d64fc335637945292cd6090a33649b83dcf077dfea2c7c0f",
-    "dogmos_bindings.dm": "cbd46a72f7ba2c6464ca257119e70ae1ce9cb58f749ee3de7fc5696e8ac6e810"
+    "dogmos-source-snapshot.json": "ffb7ce25fb5fa903e07d60009423f0d9b8d363c053b9cfbdbab1481c5e97a287",
+    "dogmos.dll": "581b1b52dcc3d24c2dd71529d392d445aa95e83c2a570085b91b7567bb351c35",
+    "dogmos.pdb": "b8b545a18a645bd3c2a957fa8ddb8b2a838407c1699519fa31a003cfcfb3651e",
+    "dogmos_bindings.dm": "4b6ba8bd8f88070b41bcd61f7dedd2f7ed2703b58518b58f11780aa12e3b1efb"
   },
   "backend": "in-process",
   "build_provenance": {
@@ -46,7 +46,7 @@
   "runtime_qualified": false,
   "schema_version": 1,
   "source_revision": "722b9b9ef844fd13d835fa468963183168773e67",
-  "source_sha256": "202ab0172031706aacd00e0ffe73691a969cac8a4096fa98fa79a5a93d847972",
+  "source_sha256": "ffb7ce25fb5fa903e07d60009423f0d9b8d363c053b9cfbdbab1481c5e97a287",
   "target": "i686-pc-windows-msvc",
   "tests_run": false,
   "toolchain": "1.98.0"
