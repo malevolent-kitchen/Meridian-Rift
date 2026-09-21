@@ -185,11 +185,6 @@
 	var/static/loaded = load_ext(DOGMOS, "byond:set_volume_hook_ffi")
 	return call_ext(loaded)(src, vol_arg)
 
-/// Atomically loads a complete gas string. Invalid input leaves the mixture unchanged.
-/datum/gas_mixture/proc/__auxtools_parse_gas_string(string)
-	var/static/loaded = load_ext(DOGMOS, "byond:parse_gas_string_ffi")
-	return call_ext(loaded)(src, string)
-
 /// Classifies the live adjacency without constructing three temporary DM lists per visit.
 /// Numerical locks are released before invoking DM's ordinary neighbor/machinery wake path.
 /datum/controller/subsystem/air/proc/__turf_settled(turf)
@@ -225,11 +220,6 @@
 /// Identifies the in-process backend and the local source snapshot used to build it.
 /proc/dogmos_in_process_identity()
 	var/static/loaded = load_ext(DOGMOS, "byond:dogmos_in_process_identity_ffi")
-	return call_ext(loaded)()
-
-/// Includes accepted heat work that has not yet acquired its task guard.
-/datum/controller/subsystem/air/proc/thread_running()
-	var/static/loaded = load_ext(DOGMOS, "byond:thread_running_hook_ffi")
 	return call_ext(loaded)()
 
 /// Marks the mix as immutable, meaning it will never change. This cannot be undone.
@@ -308,6 +298,11 @@
 /datum/gas_mixture/proc/heat_capacity()
 	var/static/loaded = load_ext(DOGMOS, "byond:heat_cap_hook_ffi")
 	return call_ext(loaded)(src)
+
+/// Returns: If a processing thread is running or not.
+/datum/controller/subsystem/air/proc/thread_running()
+	var/static/loaded = load_ext(DOGMOS, "byond:thread_running_hook_ffi")
+	return call_ext(loaded)()
 
 /// Returns: If this cycle is interrupted by overtiming or not. Calls all outstanding callbacks created by other processes, usually ones that can't run on other threads and only the main thread.
 /datum/controller/subsystem/air/proc/finish_turf_processing_auxtools(time_remaining)
@@ -428,25 +423,6 @@
 	return call_ext(loaded)(src)
 
 #define DOGMOS_IN_PROCESS
-#define DOGMOS_FUSION_PROFILE_VERSION 1
-#define DOGMOS_FUSION_MIN_MOLES 250
-#define DOGMOS_FUSION_MIN_TEMPERATURE 10000
-#define DOGMOS_FUSION_MAX_TEMPERATURE 100000000
-#define DOGMOS_FUSION_MAX_VOLUME 1000000
-#define DOGMOS_FUSION_MAX_MOLES 1000000000
-#define DOGMOS_FUSION_STEP_DECISECONDS 20
-#define DOGMOS_FUSION_FUEL_PER_STEP 1
-#define DOGMOS_FUSION_TOROID_THRESHOLD 5.96
-#define DOGMOS_FUSION_GAS_POWER_FACTOR 3
-#define DOGMOS_FUSION_BINDING_ENERGY 20000000
-#define DOGMOS_FUSION_ENDOTHERMAL_THRESHOLD 2
-#define DOGMOS_FUSION_WASTE_COEFFICIENT 0.002
-#define DOGMOS_FUSION_SCALE_DIVISOR 10
-#define DOGMOS_FUSION_MIN_SCALE 50
-#define DOGMOS_FUSION_BASE_TEMP_SCALE 6
-#define DOGMOS_FUSION_SLOPE_DIVISOR 1250
-#define DOGMOS_FUSION_MAX_ENERGY_FRACTION 0.25
-#define DOGMOS_FUSION_NATIVE_AVAILABLE 1
 
 // Local in-process build identity; generated with the matching DLL.
-#define DOGMOS_IN_PROCESS_IDENTITY "in-process:202ab0172031706aacd00e0ffe73691a969cac8a4096fa98fa79a5a93d847972"
+#define DOGMOS_IN_PROCESS_IDENTITY "in-process:ffb7ce25fb5fa903e07d60009423f0d9b8d363c053b9cfbdbab1481c5e97a287"
