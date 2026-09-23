@@ -187,6 +187,9 @@
 #include "dna_infusion.dm"
 #include "dogmos_active_turfs_bloat.dm"
 #include "dogmos_aphelion_reactions.dm"
+// @mod ADDITION START - DOGMOS
+#include "../../../modular/modules/dogmos/code/mixture_fusion_tests.dm"
+// @mod ADDITION END
 #include "dogmos_assimilate_air_temperature_sync.dm"
 #include "dogmos_callback_delivery.dm"
 #include "dogmos_decompression_feedback.dm"

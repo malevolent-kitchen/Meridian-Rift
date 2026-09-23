@@ -8398,6 +8398,7 @@
 #include "modular\modules\disable_worn_fov\code\worn_items.dm"
 #include "modular\modules\dogfashion\code\head.dm"
 #include "modular\modules\dogmos\code\dogmos.dm"
+#include "modular\modules\dogmos\code\mixture_fusion.dm"
 #include "modular\modules\dogmos\code\dogmos_goggles.dm"
 #include "modular\modules\dogmos\code\in_process_backend.dm"
 #include "modular\modules\dogmos\code\legacy_mixture_transcript.dm"

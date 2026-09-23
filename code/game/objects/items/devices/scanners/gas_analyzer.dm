@@ -257,7 +257,15 @@
 		var/mix_name = capitalize(LOWER_TEXT(target.name))
 		if(airs.len != 1) //not a unary gas mixture
 			mix_name += " - Node [airs.Find(air)]"
+		/* // @mod REMOVAL START - DOGMOS
 		new_gasmix_data += list(gas_mixture_parser(air, mix_name))
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - DOGMOS
+		var/list/parsed_mix = gas_mixture_parser(air, mix_name)
+		parsed_mix["fusion_status"] = air.dogmos_fusion_display_status(target)
+		parsed_mix["fusion_instability"] = parsed_mix["fusion_status"] == "active" ? air.dogmos_fusion_instability : null
+		new_gasmix_data += list(parsed_mix)
+		// @mod ADDITION END
 	last_gasmix_data = new_gasmix_data
 	last_scanned = WEAKREF(target)
 

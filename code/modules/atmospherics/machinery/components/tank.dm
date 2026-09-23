@@ -161,7 +161,7 @@
 			playsound(src, pick(breaking_sounds), 30, vary = TRUE)
 
 	refresh_window()
-	if(!reaction_occurred && !overpressure)
+	if(!reaction_occurred && !overpressure && !air_contents.dogmos_fusion_waiting(src)) // @mod WAS - DOGMOS: if(!reaction_occurred && !overpressure)
 		return PROCESS_KILL // @mod ADDITION - DOGMOS
 
 ///////////////////////////////////////////////////////////////////
