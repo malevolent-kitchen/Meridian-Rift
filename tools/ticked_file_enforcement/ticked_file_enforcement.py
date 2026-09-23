@@ -109,13 +109,30 @@ for excluded_file in excluded_files:
 
 file_extensions = ("dm", "dmf")
 
-# Keep coverage checks across all branches; ordering checks run per configuration below.
-try:
-    records, defines, offset = read_include_records(file_reference)
-except ValueError as error:
-    post_error(str(error))
-    sys.exit(1)
-lines = [line for _, kind, line in records if kind == "include"]
+reading = False
+lines = []
+total = 0
+
+with open(file_reference, 'r') as file:
+    for line in file:
+        total += 1
+        line = line.strip()
+
+        if line == "// BEGIN_INCLUDE":
+            reading = True
+            continue
+        elif line == "// END_INCLUDE":
+            break
+        elif not reading:
+            continue
+        # APHELION EDIT START - Modular unit tests. NOVA spellings kept so upstream ports don't break.
+        elif re.fullmatch(r"// (?:APHELION|NOVA) EDIT ADDITION (?:START(?: - [A-Z][A-Z0-9_]*)?|END)", line):
+            continue
+        # APHELION EDIT END
+
+        lines.append(line)
+
+offset = total - len(lines)
 print(blue(f"Ticked File Enforcement: {offset} lines were ignored in output for [{file_reference}]."))
 fail_no_include = False
 
@@ -134,19 +151,11 @@ for code_file in scannable_files:
     if subdirectories is True:
         dm_path = code_file.replace('/', '\\')
     else:
-        # APHELION EDIT REMOVAL START - Modular unit tests in nested folders
-        # dm_path = os.path.basename(code_file)
-        # # NOVA EDIT START - Modular unit tests - have to append this again after it gets removed; this was not designed upstream with subfolders for unit tests in mind so we must cope.
-        # if("~nova/" in code_file):
-        #     dm_path = "~nova\\" + dm_path
-        # # NOVA EDIT END
-        # APHELION EDIT REMOVAL END
-        # APHELION EDIT ADDITION START - Modular unit tests in nested folders
-        # Keep the path under the scannable directory (not just the basename) so nested folders such
-        # as ~nova/custom_sprites/ match their #include lines; upstream assumes a flat directory.
-        # Flat files are unaffected (relpath == basename).
-        dm_path = os.path.relpath(code_file, scannable_directory).replace(os.sep, '\\')
-        # APHELION EDIT ADDITION END
+        dm_path = os.path.basename(code_file)
+        # NOVA EDIT START - Modular unit tests - have to append this again after it gets removed; this was not designed upstream with subfolders for unit tests in mind so we must cope.
+        if("~nova/" in code_file.replace("\\", "/")):
+            dm_path = "~nova\\" + dm_path
+        # NOVA EDIT END
 
     included = f"#include \"{dm_path}\"" in lines
 

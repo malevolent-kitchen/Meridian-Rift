@@ -52,9 +52,7 @@
 			cached_map = parsed
 	return bounds
 
-// APHELION EDIT ADDITION START - DOGMOS
-/// Initializes loaded atoms and refreshes atmosphere and underfloor state across the template border.
-// APHELION EDIT ADDITION END
+/// Initializes loaded atoms and refreshes atmosphere and underfloor state across the template border. // APHELION EDIT ADDITION - DOGMOS
 /datum/map_template/proc/initTemplateBounds(list/bounds)
 	if (!bounds) //something went wrong
 		stack_trace("[name] template failed to initialize correctly!")
@@ -115,9 +113,7 @@
 		affected_turf.air_update_turf(TRUE, TRUE)
 		affected_turf.levelupdate()
 	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - DOGMOS
-	SSdogmos.update_template_border(template_and_bordering_turfs)
-	// APHELION EDIT ADDITION END
+	SSdogmos.update_template_border(template_and_bordering_turfs) // APHELION EDIT ADDITION - DOGMOS
 
 /datum/map_template/proc/load_new_z(secret = FALSE)
 	var/x = round((world.maxx - width) * 0.5) + 1

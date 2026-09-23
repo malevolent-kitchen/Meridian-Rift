@@ -92,8 +92,14 @@
 	RegisterSignal(src, COMSIG_ATOM_SMOOTHED_ICON, PROC_REF(smoothed))
 
 	air_contents = new
+	/* // APHELION EDIT REMOVAL START - DOGMOS
+	air_contents.temperature = T20C
+	air_contents.volume = volume
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - DOGMOS
 	air_contents.set_temperature(T20C)
 	air_contents.set_volume(volume)
+	// APHELION EDIT ADDITION END
 
 	if(gas_type && starting_pressure_percent > 0)
 		fill_to_pressure(gas_type, starting_pressure_percent)
@@ -143,26 +149,38 @@
 /obj/machinery/atmospherics/components/tank/proc/fill_to_pressure(gastype, safety_margin = 0.5)
 	var/pressure_limit = max_pressure * safety_margin
 
-	var/moles_to_add = (pressure_limit * air_contents.return_volume()) / (R_IDEAL_GAS_EQUATION * air_contents.return_temperature())
+	var/moles_to_add = (pressure_limit * air_contents.return_volume()) / (R_IDEAL_GAS_EQUATION * air_contents.return_temperature()) // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: var/moles_to_add = (pressure_limit * air_contents.volume) / (R_IDEAL_GAS_EQUATION * air_contents.temperature)
 
 	air_contents.adjust_gas(gastype, moles_to_add)
 	air_contents.archive()
 
-/** Processes gas reactions and pressure damage, sleeping while the tank is stable. */
+/** Processes gas reactions and pressure damage, sleeping while the tank is stable. */ // APHELION EDIT ADDITION - DOGMOS
 /obj/machinery/atmospherics/components/tank/process_atmos()
+	/* // APHELION EDIT REMOVAL START - DOGMOS
+	if(air_contents.react(src))
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - DOGMOS
 	var/reaction_occurred = air_contents.react(src)
 	if(reaction_occurred)
+		// APHELION EDIT ADDITION END
 		update_parents()
 
+	/* // APHELION EDIT REMOVAL START - DOGMOS
+	if(air_contents.return_pressure() > max_pressure)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - DOGMOS
 	var/overpressure = air_contents.return_pressure() > max_pressure
 	if(overpressure)
+		// APHELION EDIT ADDITION END
 		take_damage(0.1, BRUTE, sound_effect = FALSE)
 		if(prob(40))
 			playsound(src, pick(breaking_sounds), 30, vary = TRUE)
 
 	refresh_window()
-	if(!reaction_occurred && !overpressure && !air_contents.dogmos_fusion_waiting(src)) // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: if(!reaction_occurred && !overpressure)
-		return PROCESS_KILL // NOVA EDIT ADDITION - DOGMOS
+	// APHELION EDIT ADDITION START - DOGMOS
+	if(!reaction_occurred && !overpressure && !air_contents.dogmos_fusion_waiting(src))
+		return PROCESS_KILL
+// APHELION EDIT ADDITION END
 
 ///////////////////////////////////////////////////////////////////
 // Port stuff
@@ -282,7 +300,7 @@
 	var/shares = length(merger.members) + length(leaving_members) - length(joining_members)
 	for(var/obj/machinery/atmospherics/components/tank/leaver as anything in leaving_members)
 		var/datum/gas_mixture/gas_share = air_contents.remove_ratio(1 / shares--)
-		air_contents.set_volume(air_contents.return_volume() - leaver.volume)
+		air_contents.set_volume(air_contents.return_volume() - leaver.volume) // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: air_contents.volume -= leaver.volume
 		leaver.air_contents = gas_share
 		leaver.update_appearance(UPDATE_ICON)
 
@@ -294,7 +312,7 @@
 		if(joiner_share)
 			joining_shares |= joiner_share
 		joiner.air_contents = air_contents
-		air_contents.set_volume(air_contents.return_volume() + joiner.volume)
+		air_contents.set_volume(air_contents.return_volume() + joiner.volume) // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: air_contents.volume += joiner.volume
 		joiner.update_appearance(UPDATE_ICON)
 	joining_shares -= air_contents
 	for(var/datum/gas_mixture/joining_share as anything in joining_shares)
