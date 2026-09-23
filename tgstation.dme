@@ -7396,6 +7396,7 @@
 #include "modular_aphelion\master_files\code\game\turfs\open\lava.dm"
 #include "modular_aphelion\master_files\code\game\turfs\open\space\space.dm"
 #include "modular_aphelion\modules\dogmos\code\dogmos.dm"
+#include "modular_aphelion\modules\dogmos\code\mixture_fusion.dm"
 #include "modular_aphelion\modules\dogmos\code\dogmos_goggles.dm"
 #include "modular_aphelion\modules\dogmos\code\in_process_backend.dm"
 #include "modular_aphelion\modules\dogmos\code\legacy_mixture_transcript.dm"
