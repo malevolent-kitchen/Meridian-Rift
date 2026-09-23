@@ -21,7 +21,7 @@
 	var/datum/gas_mixture/environment = loc?.return_air() // @mod WAS - DOGMOS_PLAYTEST_REGRESSIONS: var/datum/gas_mixture/environment = loc.return_air()
 
 	/* // @mod REMOVAL START - DOGMOS_PLAYTEST_REGRESSIONS
-	var/bz_percentage = environment.get_moles(/datum/gas/bz) / environment.total_moles()
+	var/bz_percentage = environment.moles[/datum/gas/bz] / environment.total_moles()
 	*/ // @mod REMOVAL END
 	// @mod ADDITION START - DOGMOS_PLAYTEST_REGRESSIONS
 	// Vacuum and missing air contain no BZ; continue so existing stasis can end.

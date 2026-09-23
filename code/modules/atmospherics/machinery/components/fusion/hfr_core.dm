@@ -162,15 +162,21 @@
 /obj/machinery/atmospherics/components/unary/hypertorus/core/Initialize(mapload)
 	. = ..()
 	internal_fusion = new
+	/* // @mod REMOVAL START - DOGMOS
+	internal_fusion.volume = 5000
+	*/ // @mod REMOVAL END
 	// @mod ADDITION START - DOGMOS
 	internal_fusion.dogmos_fusion_excluded = TRUE
-	// @mod ADDITION END
 	internal_fusion.set_volume(5000)
+	// @mod ADDITION END
 	moderator_internal = new
+	/* // @mod REMOVAL START - DOGMOS
+	moderator_internal.volume = 10000
+	*/ // @mod REMOVAL END
 	// @mod ADDITION START - DOGMOS
 	moderator_internal.dogmos_fusion_excluded = TRUE
-	// @mod ADDITION END
 	moderator_internal.set_volume(10000)
+	// @mod ADDITION END
 
 	radio = new(src)
 	radio.keyslot = new radio_key

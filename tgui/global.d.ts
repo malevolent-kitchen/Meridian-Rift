@@ -17,11 +17,13 @@ declare module '*.jpg' {
 }
 
 declare module '*.svg' {
+// @mod ADDITION START - DOGMOS
   const content: string;
   export default content;
 }
 
 declare module '*.md' {
+// @mod ADDITION END
   const content: string;
   export default content;
 }

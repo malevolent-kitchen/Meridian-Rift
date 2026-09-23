@@ -91,11 +91,15 @@
 		return
 
 	var/datum/gas_mixture/gas_mix = current_turf.air
-	if(!gas_mix.get_moles(/datum/gas/carbon_dioxide))
+	if(!gas_mix.get_moles(/datum/gas/carbon_dioxide)) // @mod WAS - DOGMOS: if(!gas_mix.moles[/datum/gas/carbon_dioxide])
 		return
 
 	var/moles_to_replace = GAS_MUTATION_REMOVAL_MULTIPLIER * vine_object.growth_stage
-	gas_mix.set_moles(/datum/gas/carbon_dioxide, max(gas_mix.get_moles(/datum/gas/carbon_dioxide) - moles_to_replace, 0))
+	/* // @mod REMOVAL START - DOGMOS
+	gas_mix.moles[/datum/gas/carbon_dioxide] = max(gas_mix.moles[/datum/gas/carbon_dioxide] - moles_to_replace, 0)
+	gas_mix.garbage_collect()
+	*/ // @mod REMOVAL END
+	gas_mix.set_moles(/datum/gas/carbon_dioxide, max(gas_mix.get_moles(/datum/gas/carbon_dioxide) - moles_to_replace, 0)) // @mod ADDITION - DOGMOS
 
 	current_turf.air.set_gas(/datum/gas/carbon_dioxide, available_co2 - moles_to_replace)
 	// Merge oxygen at 296 K without caching a gas string for every fractional amount.

@@ -92,14 +92,12 @@ SUBSYSTEM_DEF(time_track)
 			"air_heat_lock_contention",
 			"air_heat_registration_changes",
 			"air_heat_registration_total",
-			// @mod ADDITION END
 			// Use Rust's per-cycle counters; the legacy DM lists are stale between samples.
 			"air_low_pressure_count",
 			"air_high_pressure_count",
 			"air_group_processed",
 			"air_equalize_processed",
 			"air_space_boundary_count",
-			// @mod ADDITION START - DOGMOS
 			"air_equalize_enabled",
 			"air_equalize_performance_profile",
 			"air_realistic_space_radiation",
@@ -193,20 +191,21 @@ SUBSYSTEM_DEF(time_track)
 			length(SSair.hotspots),
 			length(SSair.networks),
 			length(SSair.high_pressure_delta),
-			dogmos_heat_graph_count(),
+			/* // @mod REMOVAL START - DOGMOS
+			length(SSair.active_super_conductivity),
+			*/ // @mod REMOVAL END
 			// @mod ADDITION START - DOGMOS
+			dogmos_heat_graph_count(),
 			SSair.dogmos_heat_edge_attempts,
 			SSair.dogmos_heat_edges_applied,
 			SSair.dogmos_heat_lock_contention,
 			SSair.dogmos_heat_registration_changes,
 			dogmos_heat_registration_total(),
-			// @mod ADDITION END
 			SSair.low_pressure_turfs,
 			SSair.high_pressure_turfs,
 			SSair.num_group_turfs_processed,
 			SSair.num_equalize_processed,
 			dogmos_space_boundary_count(),
-			// @mod ADDITION START - DOGMOS
 			SSair.equalize_enabled,
 			SSair.dogmos_equalize_performance_profile,
 			SSair.realistic_space_radiation,

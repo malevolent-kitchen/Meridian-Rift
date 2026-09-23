@@ -55,13 +55,16 @@
 /obj/machinery/atmospherics/components/binary/pump/update_icon_nopipes()
 	icon_state = (on && is_operational) ? "pump_on-[set_overlay_offset(piping_layer)]" : "pump_off-[set_overlay_offset(piping_layer)]"
 
-/** Transfers gas toward the configured output pressure while work remains. */
+/** Transfers gas toward the configured output pressure while work remains. */ // @mod ADDITION - DOGMOS
 /obj/machinery/atmospherics/components/binary/pump/process_atmos()
+	/* // @mod REMOVAL START - DOGMOS
+	if(!on || !is_operational)
+	*/ // @mod REMOVAL END
 	// @mod ADDITION START - DOGMOS
 	if(!on)
 		return PROCESS_KILL
-	// @mod ADDITION END
-	if(!is_operational) // @mod WAS - DOGMOS: if(!on || !is_operational)
+	if(!is_operational)
+		// @mod ADDITION END
 		return
 
 	var/datum/gas_mixture/input_air = airs[1]
@@ -70,8 +73,10 @@
 
 	if(input_air.pump_gas_to(output_air, target_pressure, output_pipenet_air = output_pipenet_air))
 		update_parents()
+		// @mod ADDITION START - DOGMOS
 		return
-	return PROCESS_KILL // @mod ADDITION - DOGMOS
+	return PROCESS_KILL
+// @mod ADDITION END
 
 /obj/machinery/atmospherics/components/binary/pump/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)

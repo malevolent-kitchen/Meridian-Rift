@@ -37,7 +37,7 @@
 		return
 	var/datum/gas_mixture/gasmix = parent?.air
 	if(gasmix)
-		gasmix.set_volume(gasmix.return_volume() + new_volume - volume)
+		gasmix.set_volume(gasmix.return_volume() + new_volume - volume) // @mod WAS - DOGMOS: gasmix.volume = gasmix.volume + new_volume - volume
 	volume = new_volume
 
 /obj/machinery/atmospherics/pipe/setup_hiding()

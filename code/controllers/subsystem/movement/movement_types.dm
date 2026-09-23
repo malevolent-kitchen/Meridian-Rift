@@ -426,8 +426,10 @@
 
 ///Tries to calculate a new path for this moveloop.
 /datum/move_loop/has_target/jps/proc/recalculate_path()
+	// @mod ADDITION START - RUNTIME_OWNERSHIP
 	if(QDELETED(src))
 		return
+	// @mod ADDITION END
 	if(!COOLDOWN_FINISHED(src, repath_cooldown))
 		return
 	COOLDOWN_START(src, repath_cooldown, repath_delay)

@@ -18,9 +18,9 @@ GLOBAL_LIST_INIT(meta_gas_info, meta_gas_list()) //see ATMOSPHERICS/gas_types.dm
 	// @mod ADDITION START - DOGMOS
 	/// Whether Dogmos has accepted this mixture's monotonic immutable finalization.
 	var/dogmos_immutable = FALSE
-	// @mod ADDITION END
+// @mod ADDITION END
 
-/datum/gas_mixture/New(volume, datum/gas_mixture/copy_source) // @mod WAS - DOGMOS_COPY_CREATION: /datum/gas_mixture/New(volume)
+/datum/gas_mixture/New(volume, datum/gas_mixture/copy_source)
 	if(!isnull(volume))
 		initial_volume = volume
 	if(initial_volume <= 0)

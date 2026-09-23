@@ -114,10 +114,12 @@ export default defineConfig({
           filename: '[name][ext]',
         },
       },
+// @mod ADDITION START - DOGMOS
       {
         test: /\.md$/,
         type: 'asset/source',
       },
+// @mod ADDITION END
     ],
   },
   optimization: {

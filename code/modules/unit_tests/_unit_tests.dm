@@ -185,11 +185,9 @@
 #include "designs.dm"
 #include "dismemberment.dm"
 #include "dna_infusion.dm"
+// @mod ADDITION START - DOGMOS
 #include "dogmos_active_turfs_bloat.dm"
 #include "dogmos_aphelion_reactions.dm"
-// @mod ADDITION START - DOGMOS
-#include "../../../modular/modules/dogmos/code/mixture_fusion_tests.dm"
-// @mod ADDITION END
 #include "dogmos_assimilate_air_temperature_sync.dm"
 #include "dogmos_callback_delivery.dm"
 #include "dogmos_decompression_feedback.dm"
@@ -219,6 +217,7 @@
 #include "dogmos_turf_registration.dm"
 #include "dogmos_turf_temperature_setter.dm"
 #include "dogmos_volume_sites.dm"
+// @mod ADDITION END
 #include "door_access.dm"
 #include "door_control_assembly.dm"
 #include "dragon_expiration.dm"
@@ -241,7 +240,9 @@
 #include "food_edibility_check.dm"
 #include "food_processor.dm"
 #include "full_heal.dm"
+// @mod ADDITION START - DOGMOS
 #include "gas_mixture_golden.dm"
+// @mod ADDITION END
 #include "gas_transfer.dm"
 #include "get_turf_pixel.dm"
 #include "geyser.dm"
@@ -440,7 +441,9 @@
 #include "~nova\assassination_objectives.dm"
 #include "~nova\augment_items.dm"
 #include "~nova\automapper.dm"
+// @mod ADDITION START - DOGMOS
 #include "~nova\cigarettes.dm"
+// @mod ADDITION END
 #include "~nova\clothing_variation_icons.dm"
 #include "~nova\container_tracking.dm"
 #include "~nova\crafting_icons.dm"
@@ -541,23 +544,8 @@
 #include "~nova\graffiti\workspace.dm"
 // @mod ADDITION END
 // END_INCLUDE
-// @mod ADDITION START - Temporarily disabled: the unit test build hits the var cap. Also listed in forbidden_includes in tools/ticked_file_enforcement/schemas/unit_tests.json
-//#include "~nova\body_marking_content.dm"
-//#include "~nova\body_marking_features.dm"
-//#include "~nova\body_marking_fixes.dm"
-//#include "~nova\body_marking_merge.dm"
-//#include "~nova\liver_nova.dm"
-//#include "~nova\meridian_preferences.dm"
-//#include "~nova\neuroware_chips.dm"
-//#include "~nova\painting_gallery.dm"
-//#include "~nova\portal_device.dm"
-//#include "~nova\portal_lifecycle.dm"
-//#include "~nova\portal_routes.dm"
-//#include "~nova\symphony_moderation.dm"
-//#include "~nova\title_screen_settings.dm"
-//#include "~nova\custom_sprites\appendages.dm"
-//#include "~nova\custom_sprites\hardening.dm"
-//#include "~nova\custom_sprites\salon.dm"
+// @mod ADDITION START - DOGMOS
+#include "../../../modular/modules/dogmos/code/mixture_fusion_tests.dm"
 // @mod ADDITION END
 #ifdef REFERENCE_TRACKING_DEBUG //Don't try and parse this file if ref tracking isn't turned on. IE: don't parse ref tracking please mr linter
 #include "find_reference_sanity.dm"
@@ -565,8 +553,8 @@
 
 // @mod ADDITION START - CUSTOMIZATION_CI_FIXES
 #include "../../../modular/modules/customization_fixes/code/regressions.dm"
-// @mod ADDITION END
 
+// @mod ADDITION END
 #undef TEST_ASSERT
 #undef TEST_ASSERT_EQUAL
 #undef TEST_ASSERT_NOTEQUAL

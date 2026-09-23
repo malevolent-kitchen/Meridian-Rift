@@ -1,8 +1,8 @@
 
-/** Applies thrown damage only while the target still has an intact damage lifecycle. */
+/** Applies thrown damage only while the target still has an intact damage lifecycle. */ // @mod ADDITION - DOGMOS
 /obj/hitby(atom/movable/hit_by, skipcatch, hitpush, blocked, datum/thrownthing/throwingdatum)
 	..()
-	// @mod ADDITION START - DOGMOS - liquid release can move debris during destruction.
+	// @mod ADDITION START - DOGMOS
 	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
 		return
 	// @mod ADDITION END
@@ -17,7 +17,13 @@
 		return FALSE
 
 	. = ..() //contents explosion
-	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0)) // @mod WAS - pellet clouds can defer deletion of destroyed grenades: if(QDELETED(src))
+	/* // @mod REMOVAL START - DOGMOS
+	if(QDELETED(src))
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - DOGMOS
+
+	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
+		// @mod ADDITION END
 		return TRUE
 	if(target == src)
 		take_damage(INFINITY, BRUTE, BOMB, 0)
@@ -131,21 +137,21 @@
 
 ///Called when the obj is exposed to fire.
 /obj/fire_act(exposed_temperature, exposed_volume)
-	// @mod ADDITION START - destroyed objects may still be retained by callbacks.
+	// @mod ADDITION START - DOGMOS
 	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
 		return
 	// @mod ADDITION END
 	if(HAS_TRAIT(src, TRAIT_UNDERFLOOR))
 		return
 	SEND_SIGNAL(src, COMSIG_ATOM_PRE_FIRE_ACT, exposed_temperature, exposed_volume) // @mod ADDITION
-	// @mod ADDITION START - a pre-fire handler may consume or delete the object.
+	// @mod ADDITION START - DOGMOS
 	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
 		return
 	// @mod ADDITION END
 	var/potential_damage = 0.02 * exposed_temperature
 	if(exposed_temperature && !(resistance_flags & FIRE_PROOF) && (potential_damage > damage_deflection))
 		take_damage(clamp(potential_damage, 0, 20), BURN, FIRE, 0)
-	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0)) // @mod WAS - also stop when deletion is deferred: if(QDELETED(src)) // take_damage() can send our obj to an early grave, let's stop here if that happens
+	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0)) // @mod WAS - DOGMOS: if(QDELETED(src)) // take_damage() can send our obj to an early grave, let's stop here if that happens
 		return
 	if(!(resistance_flags & ON_FIRE) && (resistance_flags & FLAMMABLE) && !(resistance_flags & FIRE_PROOF))
 		AddComponent(/datum/component/burning, custom_fire_overlay() || GLOB.fire_overlay, burning_particles)

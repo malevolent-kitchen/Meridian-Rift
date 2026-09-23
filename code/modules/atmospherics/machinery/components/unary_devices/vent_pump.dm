@@ -247,16 +247,21 @@
 
 	update_appearance(UPDATE_ICON)
 
-/** Transfers gas while a pressure bound permits work, then sleeps until an input changes. */
+/** Transfers gas while a pressure bound permits work, then sleeps until an input changes. */ // @mod ADDITION - DOGMOS
 /obj/machinery/atmospherics/components/unary/vent_pump/process_atmos()
 	if(!is_operational)
 		return
 	if(!nodes[1])
 		set_on(FALSE)
-		return PROCESS_KILL // @mod ADDITION - DOGMOS
-	if(!on) // @mod WAS - DOGMOS: if(!on || welded)
-		return PROCESS_KILL // @mod ADDITION - DOGMOS
-	if(welded) // @mod ADDITION - DOGMOS
+		/* // @mod REMOVAL START - DOGMOS
+	if(!on || welded)
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - DOGMOS
+		return PROCESS_KILL
+	if(!on)
+		return PROCESS_KILL
+	if(welded)
+		// @mod ADDITION END
 		return
 	var/turf/open/us = loc
 	if(!istype(us))
@@ -278,11 +283,11 @@
 			pressure_delta = min(pressure_delta, (air_contents.return_pressure() - internal_pressure_bound))
 
 		if(pressure_delta > 0)
-			if(air_contents.return_temperature() > 0)
+			if(air_contents.return_temperature() > 0) // @mod WAS - DOGMOS: if(air_contents.temperature > 0)
 				if(!fan_overclocked && (environment_pressure >= 50 * ONE_ATMOSPHERE))
 					return PROCESS_KILL // @mod WAS - DOGMOS: return FALSE
 
-				var/transfer_moles = (pressure_delta * environment.return_volume()) / (air_contents.return_temperature() * R_IDEAL_GAS_EQUATION)
+				var/transfer_moles = (pressure_delta * environment.return_volume()) / (air_contents.return_temperature() * R_IDEAL_GAS_EQUATION) // @mod WAS - DOGMOS: var/transfer_moles = (pressure_delta * environment.volume) / (air_contents.temperature * R_IDEAL_GAS_EQUATION)
 				if(!fan_overclocked && (percent_integrity < 1))
 					transfer_moles *= percent_integrity
 
@@ -302,11 +307,11 @@
 		if(pressure_checks&ATMOS_INTERNAL_BOUND)
 			pressure_delta = min(pressure_delta, (internal_pressure_bound - air_contents.return_pressure()))
 
-		if(pressure_delta > 0 && environment.return_temperature() > 0)
+		if(pressure_delta > 0 && environment.return_temperature() > 0) // @mod WAS - DOGMOS: if(pressure_delta > 0 && environment.temperature > 0)
 			if(!fan_overclocked && (air_contents.return_pressure() >= 50 * ONE_ATMOSPHERE))
 				return PROCESS_KILL // @mod WAS - DOGMOS: return FALSE
 
-			var/transfer_moles = (pressure_delta * air_contents.return_volume()) / (environment.return_temperature() * R_IDEAL_GAS_EQUATION)
+			var/transfer_moles = (pressure_delta * air_contents.return_volume()) / (environment.return_temperature() * R_IDEAL_GAS_EQUATION) // @mod WAS - DOGMOS: var/transfer_moles = (pressure_delta * air_contents.volume) / (environment.temperature * R_IDEAL_GAS_EQUATION)
 			if(!fan_overclocked && (percent_integrity < 1))
 				transfer_moles *= percent_integrity
 
@@ -317,10 +322,12 @@
 
 			air_contents.merge(removed)
 			update_parents()
-			return // @mod ADDITION - DOGMOS
+			// @mod ADDITION START - DOGMOS
+			return
 
-	if(!fan_overclocked) // @mod ADDITION - DOGMOS
-		return PROCESS_KILL // @mod ADDITION - DOGMOS
+	if(!fan_overclocked)
+		return PROCESS_KILL
+// @mod ADDITION END
 
 /obj/machinery/atmospherics/components/unary/vent_pump/update_name()
 	. = ..()
@@ -379,7 +386,7 @@
 /obj/machinery/atmospherics/components/unary/vent_pump/high_volume/Initialize(mapload)
 	. = ..()
 	var/datum/gas_mixture/air_contents = airs[1]
-	air_contents.set_volume(1000)
+	air_contents.set_volume(1000) // @mod WAS - DOGMOS: air_contents.volume = 1000
 
 // mapping
 

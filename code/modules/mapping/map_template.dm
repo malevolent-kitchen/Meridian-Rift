@@ -52,9 +52,7 @@
 			cached_map = parsed
 	return bounds
 
-// @mod ADDITION START - DOGMOS
-/// Initializes loaded atoms and refreshes atmosphere and underfloor state across the template border.
-// @mod ADDITION END
+/// Initializes loaded atoms and refreshes atmosphere and underfloor state across the template border. // @mod ADDITION - DOGMOS
 /datum/map_template/proc/initTemplateBounds(list/bounds)
 	if (!bounds) //something went wrong
 		stack_trace("[name] template failed to initialize correctly!")
@@ -115,9 +113,7 @@
 		affected_turf.air_update_turf(TRUE, TRUE)
 		affected_turf.levelupdate()
 	*/ // @mod REMOVAL END
-	// @mod ADDITION START - DOGMOS
-	SSdogmos.update_template_border(template_and_bordering_turfs)
-	// @mod ADDITION END
+	SSdogmos.update_template_border(template_and_bordering_turfs) // @mod ADDITION - DOGMOS
 
 /datum/map_template/proc/load_new_z(secret = FALSE)
 	var/x = round((world.maxx - width) * 0.5) + 1

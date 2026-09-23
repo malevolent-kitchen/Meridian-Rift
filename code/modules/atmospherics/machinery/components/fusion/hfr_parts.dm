@@ -218,20 +218,56 @@
 
 	//Internal Fusion gases
 	var/list/fusion_gasdata = list()
+	/* // @mod REMOVAL START - DOGMOS
+	if(connected_core.internal_fusion.total_moles())
+		for(var/gas_type in connected_core.internal_fusion.moles)
+			var/datum/gas/gas = gas_type
+			fusion_gasdata.Add(list(list(
+			"id"= initial(gas.id),
+			"amount" = round(connected_core.internal_fusion.moles[gas], 0.01),
+			)))
+	else
+		for(var/gas_type in connected_core.internal_fusion.moles)
+			var/datum/gas/gas = gas_type
+			fusion_gasdata.Add(list(list(
+				"id"= initial(gas.id),
+				"amount" = 0,
+				)))
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - DOGMOS
 	for(var/gas_type in connected_core.internal_fusion.get_gases())
 		var/datum/gas/gas = gas_type
 		fusion_gasdata.Add(list(list(
 		"id"= initial(gas.id),
-		"amount" = round(connected_core.internal_fusion.get_moles(gas), DOGMOS_MOLE_DISPLAY_PRECISION), // @mod WAS - DOGMOS: "amount" = round(connected_core.internal_fusion.get_moles(gas), 0.01),
+		"amount" = round(connected_core.internal_fusion.get_moles(gas), DOGMOS_MOLE_DISPLAY_PRECISION),
 		)))
+	// @mod ADDITION END
 	//Moderator gases
 	var/list/moderator_gasdata = list()
+	/* // @mod REMOVAL START - DOGMOS
+	if(connected_core.moderator_internal.total_moles())
+		for(var/gas_type in connected_core.moderator_internal.moles)
+			var/datum/gas/gas = gas_type
+			moderator_gasdata.Add(list(list(
+			"id"= initial(gas.id),
+			"amount" = round(connected_core.moderator_internal.moles[gas], 0.01),
+			)))
+	else
+		for(var/gas_type in connected_core.moderator_internal.moles)
+			var/datum/gas/gas = gas_type
+			moderator_gasdata.Add(list(list(
+				"id"= initial(gas.id),
+				"amount" = 0,
+				)))
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - DOGMOS
 	for(var/gas_type in connected_core.moderator_internal.get_gases())
 		var/datum/gas/gas = gas_type
 		moderator_gasdata.Add(list(list(
 		"id"= initial(gas.id),
-		"amount" = round(connected_core.moderator_internal.get_moles(gas), DOGMOS_MOLE_DISPLAY_PRECISION), // @mod WAS - DOGMOS: "amount" = round(connected_core.moderator_internal.get_moles(gas), 0.01),
+		"amount" = round(connected_core.moderator_internal.get_moles(gas), DOGMOS_MOLE_DISPLAY_PRECISION),
 		)))
+	// @mod ADDITION END
 
 	data["fusion_gases"] = fusion_gasdata
 	data["moderator_gases"] = moderator_gasdata
@@ -280,8 +316,13 @@
 			"enabled" = (path in connected_core.moderator_scrubbing)
 		))
 
+	/* // @mod REMOVAL START - DOGMOS
+	data["cooling_volume"] = connected_core.airs[1].volume
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - DOGMOS
 	var/datum/gas_mixture/core_coolant = connected_core.airs[1]
 	data["cooling_volume"] = core_coolant.return_volume()
+	// @mod ADDITION END
 	data["mod_filtering_rate"] = connected_core.moderator_filtering_rate
 
 	return data
@@ -360,8 +401,13 @@
 		if("cooling_volume")
 			var/cooling_volume = text2num(params["cooling_volume"])
 			if(cooling_volume != null)
+				/* // @mod REMOVAL START - DOGMOS
+				connected_core.airs[1].volume = clamp(cooling_volume, 50, 2000)
+				*/ // @mod REMOVAL END
+				// @mod ADDITION START - DOGMOS
 				var/datum/gas_mixture/core_coolant = connected_core.airs[1]
 				core_coolant.set_volume(clamp(cooling_volume, 50, 2000))
+				// @mod ADDITION END
 				. = TRUE
 
 /obj/machinery/hypertorus/corner

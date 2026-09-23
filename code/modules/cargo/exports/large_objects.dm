@@ -129,12 +129,24 @@
 	var/datum/gas_mixture/canister_mix = canister.return_air()
 	if(!canister_mix.total_moles())
 		return 0
+	/* // @mod REMOVAL START - DOGMOS
+	var/cached_moles = canister_mix.moles
+	*/ // @mod REMOVAL END
 
 	var/worth = cost
-	for(var/gas_id in gases_to_check)
-		var/moles = canister_mix.get_moles(gas_id)
+	for(var/datum/gas/gas as anything in GLOB.meta_gas_info[META_GAS_ID])
+		if(!(initial(gas.cargo_flags) & GAS_EXPORTABLE))
+			continue
+		/* // @mod REMOVAL START - DOGMOS
+		canister_mix.assert_gas(gas)
+		if(cached_moles[gas] > 0)
+			worth += get_gas_value(gas, cached_moles[gas])
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - DOGMOS
+		var/moles = canister_mix.get_moles(gas)
 		if(moles > 0)
-			worth += get_gas_value(gas_id, moles)
+			worth += get_gas_value(gas, moles)
+			// @mod ADDITION END
 			if(worth > MAX_GAS_CREDITS)
 				worth = MAX_GAS_CREDITS
 				break
