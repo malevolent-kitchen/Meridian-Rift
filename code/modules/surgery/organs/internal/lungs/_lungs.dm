@@ -684,7 +684,7 @@
 			*/ // @mod REMOVAL END
 			// @mod ADDITION START - DOGMOS
 			for(var/gas_id in breath.get_gases())
-				breath.set_moles(gas_id, 0) //cant filter gas out of the air unless wet
+				breath.set_gas(gas_id, 0) //cant filter gas out of the air unless wet
 	// @mod ADDITION END
 	// @mod ADDITION END
 	// Indicates if there are moles of gas in the breath.
