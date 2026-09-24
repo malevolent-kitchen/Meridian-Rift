@@ -10,7 +10,7 @@
 /// This is not a memoization lookup: explicitly preparing a cached tree still checks its visible branches.
 /mob/living/carbon/proc/prepare_worn_emissive_overlays(cache_index, worn_overlays)
 	if(cache_index == BODYPARTS_LAYER)
-		return prepare_bodypart_overlays(worn_overlays)
+		return prepare_bodypart_emissive_overlays(worn_overlays)
 	var/static/list/worn_layers = list(HANDS_LAYER, LEGCUFF_LAYER, HANDCUFF_LAYER, HEAD_LAYER, FACEMASK_LAYER, BACK_LAYER, NECK_LAYER, SUIT_STORE_LAYER, BELT_LAYER, GLASSES_LAYER, SUIT_LAYER, EARS_LAYER, SHOES_LAYER, GLOVES_LAYER, ID_LAYER, UNIFORM_LAYER, BODY_LAYER)
 	if(!(cache_index in worn_layers))
 		return worn_overlays
@@ -18,11 +18,8 @@
 	var/list/appearances = islist(worn_overlays) ? worn_overlays : null
 	var/list/result
 	var/list/visible_result
-	// Layer key -> this slot's open group, so items sharing a slot and layer share one top-level root.
-	var/list/open_groups
 	for(var/index in 1 to (isnull(appearances) ? 1 : length(appearances)))
 		var/mutable_appearance/worn = isnull(appearances) ? worn_overlays : appearances[index]
-		var/layer_key = num2text(worn.layer, 12)
 		var/mutable_appearance/mask
 		// Leaves and already-split emissive roots require neither traversal nor temporary lists.
 		if(worn.plane == FLOAT_PLANE && (length(worn.overlays) || length(worn.underlays)))
@@ -32,104 +29,39 @@
 			if(isnull(result))
 				result = isnull(appearances) ? list() : appearances.Copy(1, index)
 			result += visible_result[WORN_EMISSIVE_VISIBLE_RESULT]
-			var/mutable_appearance/group = LAZYACCESS(open_groups, layer_key)
-			if(isnull(group))
-				group = mutable_appearance(layer = worn.layer, offset_spokesman = src, plane = EMISSIVE_PLANE, appearance_flags = EMISSIVE_APPEARANCE_FLAGS)
-				LAZYSET(open_groups, layer_key, group)
-				result += group
+			var/mutable_appearance/group = mutable_appearance(layer = worn.layer, offset_spokesman = src, plane = EMISSIVE_PLANE, appearance_flags = EMISSIVE_APPEARANCE_FLAGS)
 			// Offsets stay INSIDE this group so the mob rotates them with the worn silhouette.
 			group.overlays += mask
-			continue
-		if(!isnull(result))
+			result += group
+		else if(!isnull(result))
 			result += worn
-		// An emissive root already in the slot keeps its draw order: later masks at its layer start a new group.
-		if(PLANE_TO_TRUE(worn.plane) == EMISSIVE_PLANE)
-			LAZYREMOVE(open_groups, layer_key)
 	return isnull(result) ? worn_overlays : result
 
-/**
- * Prepares the final bodypart slot, where direct glow/blocker masks already have their centering and
- * height adjustments. Each mask moves inside a neutral emissive boundary so rotation does not depend
- * on icon size; masks sharing a plane and layer share one boundary. Plain visible sprites sharing a
- * layer share one holder. Only the mob's top-level overlays count toward MAX_ATOM_OVERLAYS, and a
- * matrixed accessory otherwise spends a sprite and a mask per colour slot on every layer it draws.
- *
- * Draw order is kept: an entry that cannot join stays in place, and later entries at its layer start
- * a new boundary or holder. Shared limb-cache appearances are copied or nested, never modified.
- * Prepared roots cannot join again and single sprites are not wrapped, so repeating the pass adds nothing.
- *
- * Arguments:
- * * bodypart_overlays - the BODYPARTS_LAYER cache entry, a list or a single appearance
- *
- * Returns a new list for the cache.
- */
-/proc/prepare_bodypart_overlays(list/bodypart_overlays)
-	if(!islist(bodypart_overlays))
-		bodypart_overlays = list(bodypart_overlays)
-	var/list/result = list()
-	// Layer key -> sprites collected for one holder; the list sits in result as a placeholder until the end.
-	var/list/open_holders = list()
-	// Plane and layer key -> the open emissive boundary for masks there.
-	var/list/open_groups = list()
-	for(var/mutable_appearance/source as anything in bodypart_overlays)
-		var/layer_key = num2text(source.layer, 12)
-		if(is_plain_bodypart_mask(source))
-			var/group_key = "[source.plane]|[layer_key]"
-			var/mutable_appearance/group = open_groups[group_key]
-			if(isnull(group))
-				group = mutable_appearance(layer = source.layer, appearance_flags = EMISSIVE_APPEARANCE_FLAGS)
-				group.plane = source.plane // The source plane already includes its multiz offset.
-				open_groups[group_key] = group
-				result += group
-			var/mutable_appearance/mask = new(source)
-			mask.plane = FLOAT_PLANE
-			mask.appearance_flags &= ~KEEP_APART
-			group.overlays += mask
-		else if(is_plain_bodypart_sprite(source))
-			var/list/holder_contents = open_holders[layer_key]
-			if(isnull(holder_contents))
-				holder_contents = list()
-				open_holders[layer_key] = holder_contents
-				result += list(holder_contents)
-			holder_contents += source
-		else
-			if(PLANE_TO_TRUE(source.plane) == EMISSIVE_PLANE)
-				open_groups -= "[source.plane]|[layer_key]"
-			else
-				open_holders -= layer_key
-			result += source
-
-	for(var/index in 1 to length(result))
-		var/list/holder_contents = result[index]
-		if(!islist(holder_contents))
+/// Bodypart masks are already siblings, with final centering and height adjustments applied.
+/// Keep those adjustments inside a neutral plane boundary so rotation does not depend on icon size.
+/// Copy shared limb-cache appearances; iconless prepared roots make this pass idempotent.
+/proc/prepare_bodypart_emissive_overlays(bodypart_overlays)
+	var/list/appearances = islist(bodypart_overlays) ? bodypart_overlays : null
+	var/list/result
+	for(var/index in 1 to (isnull(appearances) ? 1 : length(appearances)))
+		var/mutable_appearance/source = isnull(appearances) ? bodypart_overlays : appearances[index]
+		// Inset husk blood and other composite effects retain their existing plane boundaries.
+		if(!source.icon || PLANE_TO_TRUE(source.plane) != EMISSIVE_PLANE || source.layer >= 0 \
+			|| source.appearance_flags != EMISSIVE_APPEARANCE_FLAGS || source.blend_mode != BLEND_DEFAULT \
+			|| length(source.overlays) || length(source.underlays) || source.maptext || source.render_source || source.render_target)
+			if(!isnull(result))
+				result += source
 			continue
-		if(length(holder_contents) == 1)
-			result[index] = holder_contents[1]
-			continue
-		var/mutable_appearance/first = holder_contents[1]
-		var/mutable_appearance/holder = mutable_appearance(layer = first.layer)
-		holder.overlays += holder_contents
-		result[index] = holder
-	return result
-
-/**
- * Whether a bodypart appearance is a standard glow/blocker sprite that can move into a shared emissive
- * boundary. Inset husk blood, other composite effects and prepared boundaries keep their own roots.
- */
-/proc/is_plain_bodypart_mask(mutable_appearance/source)
-	return source.icon && PLANE_TO_TRUE(source.plane) == EMISSIVE_PLANE && source.layer < 0 \
-		&& source.appearance_flags == EMISSIVE_APPEARANCE_FLAGS && source.blend_mode == BLEND_DEFAULT \
-		&& !length(source.overlays) && !length(source.underlays) && !source.maptext && !source.render_source && !source.render_target
-
-/**
- * Whether a bodypart appearance draws the same nested in an unshifted holder as it does on the mob:
- * floating, default blending, and not reaching past its parent with KEEP_APART or RESET_* flags.
- * Iconless holders such as inner ears and MOD textures qualify; their contents are unchanged.
- */
-/proc/is_plain_bodypart_sprite(mutable_appearance/source)
-	return source.plane == FLOAT_PLANE && source.layer < 0 && source.blend_mode == BLEND_DEFAULT \
-		&& !(source.appearance_flags & (KEEP_APART|RESET_COLOR|RESET_ALPHA|RESET_TRANSFORM)) \
-		&& !source.maptext && !source.render_source && !source.render_target
+		if(isnull(result))
+			result = isnull(appearances) ? list() : appearances.Copy(1, index)
+		var/mutable_appearance/mask = new(source)
+		mask.plane = FLOAT_PLANE
+		mask.appearance_flags &= ~KEEP_APART
+		var/mutable_appearance/group = mutable_appearance(layer = source.layer, appearance_flags = EMISSIVE_APPEARANCE_FLAGS)
+		group.plane = source.plane // The source plane already includes its multiz offset.
+		group.overlays += mask
+		result += group
+	return isnull(result) ? bodypart_overlays : result
 
 /**
  * Return the emissive-only tree, or null if nothing changed.
