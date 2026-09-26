@@ -494,7 +494,11 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 
 /// Capacity only; item restrictions and access remain in can_insert().
 /datum/storage/proc/has_capacity(obj/item/to_insert)
-	return real_location.contents.len < max_slots && to_insert.w_class + get_total_weight() <= max_total_storage && (!grid_enabled || grid_has_capacity(to_insert))
+	// APHELION EDIT ADDITION START - GRID_INVENTORY - A grid is the whole capacity; slot and weight totals no longer apply.
+	if(grid_enabled)
+		return grid_has_capacity(to_insert)
+	// APHELION EDIT ADDITION END
+	return real_location.contents.len < max_slots && to_insert.w_class + get_total_weight() <= max_total_storage
 
 /// Returns a count of how many items held due to exception_hold we have
 /datum/storage/proc/get_exception_count()

@@ -1,11 +1,12 @@
 # Native grid inventory pilot
 
-Spawn `/obj/item/storage/backpack/grid_pilot` for an empty 7x3 backpack, or
+Spawn `/obj/item/storage/backpack/grid_pilot` for an empty 7x4 backpack, or
 `/obj/item/storage/backpack/grid_pilot/sample` for the four artwork samples.
-Its 21 cells hold 21 default tiny items, matching an ordinary backpack's tiny-item
-capacity. Larger items must fit their footprints. Only these pilot subtypes
+Its 28 cells are one row more than an ordinary backpack's 21 weight. The extra row offsets
+the survival box, which now costs the 9 cells it holds instead of 3 weight, so a
+fresh spawn has 19 cells free against 18 weight today. Larger items must fit their footprints. Only these pilot subtypes
 start a grid session; no loadouts, vendors, or maps select them.
-The implementation plan is [workplan.md](workplan.md).
+The implementation plan is [workplan.md](workplan.md); the capacity model is below.
 
 The compact native panel uses 24px cells, a dark flat background, subtle grid
 lines, a thin border, and a colored titlebar with an **X**. It starts at the
@@ -43,12 +44,11 @@ opens beside its parent, or in the nearest spot 8 pixels clear of the open
 panels' edges that covers no other panel, and starts above them. Double-click
 or right-click a container whose panel is open to close it; right-clicking a
 closed container opens it through its storage as before.
-Nested storage keeps its original owner and insertion restrictions. Its grid
-has a fixed number of usable cells based on its capacity for tiny items (seven
-cells for a medkit). Incoming items try both orientations in that existing
-space; insertion fails if neither fits. Panels never grow usable rows or pages.
-Nested panels retain their compact limit of 7×3 cells; unused cells in a partial
-last row cannot accept items.
+Nested storage keeps its original owner and insertion restrictions, and its grid
+follows the capacity model below: a medkit is a 3x3 shell outside and a 3x3 grid
+inside. Incoming items try both orientations in that existing space; insertion
+fails if neither fits. Panels never grow usable rows or pages.
+
 Item footprints and 24px cells stay consistent across containers. Positions
 and rotations belong to the storage owner and survive closing its panel.
 An active-hand item previews placement when hovering over the grid. Q/E and
@@ -84,7 +84,55 @@ so their text stays sharp at different map zooms. They use the panel's palette,
 Orange overflow cells are take-only. Remove those items to enable insertion
 again. The **>** button cycles overflow pages so forced contents cannot become
 inaccessible because the panel runs out of screen space. Overflow does not
-automatically repack when space opens up.
+repack by itself when space opens up, unless auto-sort is on.
+
+## Capacity model
+
+Nesting a container never adds space.
+- **Honest shells:** a container occupies at least as many cells outside as it offers inside
+  (`get_storage_footprint()`).
+- **Grid sizes:** `get_grid_dimensions()` sizes every grid.
+  - Explicit `grid_width`/`grid_height` on the datum, or `grid_profile` on the item, wins.
+  - Otherwise the grid gets as many cells as the most weight the container held before grids.
+  - A container that fits in a backpack is capped at its weight class's shell: Tiny 1x2, Small 2x2, Normal 3x3.
+  - Layouts are full rectangles, at most 7 wide and no taller than twice their width.
+- **Admitted shapes:** a derived grid always holds at least one of each admitted shape, so a one-item sheath that
+  admits Bulky items is 3x2 and still takes a 1x3 knife.
+- **Vacuum-sealed kits:** a container measured while holding more than its natural grid is vacuum-sealed
+  (`seal_grid_to_contents()`).
+  - Its grid inside expands to hold everything, while its shell outside stays natural, so a box of seven
+    flashbangs is still a 3x3 box.
+  - A sealed kit accepts nothing new. Each removal shrinks its grid toward natural, repacking what remains, and
+    once everything fits the natural grid the seal is gone for good (`shrink_sealed_grid()`).
+  - The extra room can never be refilled, so sealing adds no storage meta.
+  - It applies to any grid container, including a roundstart backpack spawned fuller than 7x4. About 200 kits
+    spawn sealed; the catalog test logs them.
+- **Organizers:** narrow single-type storage keeps today's slot count, one item per cell, with its existing
+  allowlist and compact outer size (`grid_organizer`, set in [code/profiles.dm](code/profiles.dm)).
+  - Members: pill bottles, cigarette packs, rolling papers, matchboxes, crayon, dice, sticker, bandage, light
+    and balloon boxes, the card binder, test tube rack, photo album and quivers.
+- **Opaque storage:** storage that stacks numerically, such as the ore bag, keeps its own rules behind a fixed
+  class shell. It never grid-enables and opens with its ordinary interface.
+- **Capacity limits:** where a grid is enabled, the grid is the whole capacity; slot and weight totals no longer
+  apply (`has_capacity()`).
+- **Survival box:** it is always a 3x3 shell. On premium-internals and radioactive-nebula rounds, its extras spawn
+  vacuum-sealed inside.
+
+## Auto-sort
+
+The header's **Sort** button toggles auto-sort for that container; panels narrower than three columns hide it. When
+on, the button is lit: an accent square with bright bars. When off, only faint bars show. Its hover name states on or off.
+- **Turning it on** packs the contents at once: largest first, identical types together, filled from the top-left,
+  lying flat before upright. It then keeps the container sorted after every insertion, removal and resize.
+- **Admission:** an item that only fits after a re-sort is admitted.
+- **Commits:** a sort commits only when it places everything, overflow included, so it never pushes items
+  into overflow.
+- **Manual moves:** moving a stored item by hand switches the toggle off.
+- **Algorithm:** a greedy bottom-left fill first. When that leaves something out, a depth-first search on the first
+  empty cell runs; the bottom-left placement theorem guarantees it finds a packing whenever one exists. The search
+  is capped at 2,000 steps.
+- **Previews:** hover previews run only the greedy pass, cached per revision and footprint.
+- **Mass operations:** mass insertions and removals sort once, on the next tick.
 
 ## Implementation contracts
 
@@ -191,6 +239,24 @@ and `grid_inventory_container_toggle`) passed with `clean_run.lk` and no
 runtimes. Both opt-in benchmarks passed on the frame-only drag change, which
 the later placement and toggle changes do not touch. The connected-client
 fixture was not rerun, and the full unit suite was not run.
+
+**Capacity model, auto-sort and encumbrance (2026-09-25, BYOND 516.1687).** The build compiled with zero errors
+and the same two warnings. The final focused run of 30 tests passed with `clean_run.lk` and no runtimes. It covered the 17
+earlier pilot tests, updated for the 7x4 backpack and 3x3 medkit, plus these new tests:
+- `grid_inventory_layout`: the layout rule.
+- `grid_inventory_catalog`: every storage type of Normal size or smaller. Checks honest natural shells that fit the
+  backpack, and that each kit spawns with nothing overflowing its own grid, sealed or not.
+- `grid_inventory_vacuum_seal`: a sealed box stays 3x3 outside, refuses new items, and shrinks back to natural.
+- `grid_inventory_organizers`, `grid_inventory_opaque_bags` and `grid_inventory_survival_box`.
+- `grid_inventory_roundstart_fit`: every job outfit, the coroner's included, in a 7x4 grid.
+- `grid_inventory_autosort`: the one-at-a-time insertion path makes room, layouts don't depend on arrival order,
+  removals re-sort, manual moves switch the toggle off, preview verdicts are cached, impossible sets are left
+  unchanged, and mass insertion is deferred.
+- The three encumbrance tests.
+- The existing `storage` and `common_item_inserting` tests.
+
+Six uplink and admin kits need more than 60 cells and are exempt from the fit check. The heaviest roundstart load is
+the roboticist at 32 of 60. The full unit suite and DreamSeeker checks were not run.
 
 DreamSeeker captures verified the original starting position, centered sample
 art, separate parent/child panels, Midnight and Plasmafire styling, borderless

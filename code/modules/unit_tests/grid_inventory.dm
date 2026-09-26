@@ -4,10 +4,10 @@
 	var/obj/item/item = allocate(/obj/item, run_loc_floor_bottom_left)
 	item.storage_footprint = list(2, 3)
 	TEST_ASSERT(!grid.fits(item, 7, 1), "Rectangle crossed right edge")
-	TEST_ASSERT(!grid.fits(item, 1, 2), "Rectangle crossed top edge")
+	TEST_ASSERT(!grid.fits(item, 1, 3), "Rectangle crossed top edge")
 	TEST_ASSERT(!grid.fits(item, 0, 1), "Zero coordinate accepted")
 	TEST_ASSERT(!grid.fits(item, 1.5, 1), "Fractional coordinate accepted")
-	TEST_ASSERT(grid.fits(item, 5, 2, TRUE), "Rotated 3x2 should fit at top right")
+	TEST_ASSERT(grid.fits(item, 5, 3, TRUE), "Rotated 3x2 should fit at top right")
 	TEST_ASSERT(grid.attempt_insert(item, messages = FALSE), "Empty grid rejected fitting item")
 	var/datum/grid_placement/placement = grid.placements[item]
 	TEST_ASSERT_EQUAL(placement.x, 1, "First-fit column")
@@ -27,6 +27,9 @@
 	TEST_ASSERT_EQUAL(placement.x, 7, "Fragment column")
 	TEST_ASSERT_EQUAL(placement.rotated, TRUE, "Fragment orientation")
 	TEST_ASSERT_EQUAL(last.dir, initial(last.dir), "Inventory rotation changed world direction")
+	var/obj/item/top_row = allocate(/obj/item, run_loc_floor_bottom_left)
+	top_row.storage_footprint = list(7, 1)
+	TEST_ASSERT(grid.attempt_insert(top_row, messages = FALSE), "The fourth row did not take a full-width item")
 	var/obj/item/no_room = allocate(/obj/item, run_loc_floor_bottom_left)
 	TEST_ASSERT(!grid.can_insert(no_room, messages = FALSE), "Full grid admitted another item")
 	grid.attempt_remove(other, run_loc_floor_bottom_left, silent = TRUE)
@@ -178,7 +181,7 @@
 	second.update_position(4, 16, 2, 16, 7, 3, user, bag)
 	var/icon/original_frame = icon(first.frame.icon)
 	TEST_ASSERT_EQUAL(original_frame.Width(), 176, "Seven-column panel is not compact")
-	TEST_ASSERT_EQUAL(original_frame.Height(), 104, "Three-row panel is not compact")
+	TEST_ASSERT_EQUAL(original_frame.Height(), 128, "Four-row panel is not compact")
 	TEST_ASSERT_EQUAL(length(first.item_displays), 4, "Missing preloaded displays")
 	var/obj/item/item = bag.contents[1]
 	var/atom/movable/screen/grid_inventory_art/display = first.item_displays[item]
@@ -341,8 +344,8 @@
 	hand.held_index = user.active_hand_index
 	session.mouse_down(null, hand, null, null, params)
 	TEST_ASSERT_EQUAL(session.drag_item, held, "Hand-slot background did not resolve its held item")
-	session.mouse_drag(null, hand, panel.grid_cells[21], null, null, null, null, params)
-	panel.receive_drop(panel.grid_cells[21])
+	session.mouse_drag(null, hand, panel.grid_cells[28], null, null, null, null, params)
+	panel.receive_drop(panel.grid_cells[28])
 	TEST_ASSERT(user.is_holding(held), "Out-of-bounds inventory drop lost its item")
 	session.mouse_drag(null, hand, bag, null, null, null, null, params)
 	TEST_ASSERT(session.receive_inventory_drop(hand, bag), "Open bag inventory icon did not receive the drop")
@@ -357,11 +360,8 @@
 	var/mob/living/carbon/human/consistent/user = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
 	var/obj/item/storage/backpack/grid_pilot/bag = allocate(__IMPLIED_TYPE__, user)
 	var/datum/storage/backpack/grid/grid = bag.atom_storage
-	var/obj/item/storage/backpack/grid_pilot/nested = allocate(__IMPLIED_TYPE__, bag)
-	nested.w_class = WEIGHT_CLASS_NORMAL
-	var/datum/storage/backpack/grid/inner = nested.atom_storage
-	inner.grid_height = 1
-	inner.occupancy.len = inner.grid_width
+	var/obj/item/storage/grid_inventory_strip_fixture/nested = allocate(__IMPLIED_TYPE__, bag)
+	var/datum/storage/inner = nested.atom_storage
 	var/datum/storage_interface/grid/panel = allocate(__IMPLIED_TYPE__, 'icons/hud/screen_midnight.dmi', grid, user)
 	var/datum/grid_inventory_session/session = allocate(__IMPLIED_TYPE__, user)
 	session.add_panel(grid, panel)
@@ -411,10 +411,15 @@
 	var/obj/item/storage/medkit/grid_sample/kit = allocate(__IMPLIED_TYPE__, bag)
 	var/obj/item/too_wide = allocate(/obj/item, run_loc_floor_bottom_left)
 	too_wide.w_class = WEIGHT_CLASS_SMALL
-	too_wide.storage_footprint = list(2, 2)
-	TEST_ASSERT(!kit.atom_storage.attempt_insert(too_wide, messages = FALSE), "Closed 7x1 medkit accepted a 2x2 item by expanding its grid")
+	too_wide.storage_footprint = list(4, 1)
+	TEST_ASSERT(!kit.atom_storage.attempt_insert(too_wide, messages = FALSE), "Closed 3x3 medkit accepted a 4x1 item by expanding its grid")
 	var/datum/storage/kit_storage = kit.atom_storage
 	TEST_ASSERT(kit_storage.grid_enabled, "Closed nested storage did not acquire packing constraints")
+	// Leave only the top row free, so the crowbar has to turn sideways to fit.
+	var/obj/item/filler = allocate(/obj/item, run_loc_floor_bottom_left)
+	filler.w_class = WEIGHT_CLASS_SMALL
+	filler.storage_footprint = list(3, 2)
+	TEST_ASSERT(kit_storage.attempt_insert(filler, messages = FALSE), "Medkit fixture rejected its 3x2 filler")
 	panel = allocate(/datum/storage_interface/grid, 'icons/hud/screen_midnight.dmi', grid, user)
 	session = allocate(/datum/grid_inventory_session, user)
 	session.add_panel(grid, panel)
@@ -430,23 +435,13 @@
 	placement = kit_storage.placements[third]
 	TEST_ASSERT_EQUAL(placement.width, 3, "Ordinary medkit did not auto-rotate the incoming crowbar")
 	TEST_ASSERT_EQUAL(placement.height, 1, "Ordinary medkit grew instead of rotating")
-	var/obj/item/crowbar/grid_sample/fourth = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
-	TEST_ASSERT(kit_storage.attempt_insert(fourth, messages = FALSE), "Ordinary insertion rejected a remaining three-cell gap")
-	var/obj/item/lighter/grid_sample/tiny = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
-	TEST_ASSERT(kit_storage.attempt_insert(tiny, messages = FALSE), "Ordinary insertion rejected the last free cell")
 	var/obj/item/lighter/grid_sample/no_room = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
-	TEST_ASSERT(!kit_storage.attempt_insert(no_room, messages = FALSE), "Seven occupied cells accepted another item")
+	TEST_ASSERT(!kit_storage.attempt_insert(no_room, messages = FALSE), "Nine occupied cells accepted another item")
 	TEST_ASSERT_EQUAL(no_room.loc, run_loc_floor_bottom_left, "Failed ordinary insertion moved its source item")
-	TEST_ASSERT_EQUAL(kit_storage.grid_height, 1, "Inserting into ordinary storage expanded its rows")
+	TEST_ASSERT_EQUAL(kit_storage.grid_height, 3, "Inserting into ordinary storage expanded its rows")
 	TEST_ASSERT_EQUAL(length(kit_storage.overflow), 0, "Normal insertion used forced-content overflow as capacity")
 	qdel(session)
 	qdel(panel)
-	// A partial final row is not extra capacity.
-	var/obj/item/storage/medkit/grid_sample/partial = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
-	partial.atom_storage.max_slots = 8
-	partial.atom_storage.enable_grid()
-	TEST_ASSERT(partial.atom_storage.fits(no_room, 1, 2), "Eighth cell was unavailable")
-	TEST_ASSERT(!partial.atom_storage.fits(no_room, 2, 2), "Partial final row added a ninth cell")
 
 /datum/unit_test/grid_inventory_held_preview/Run()
 	var/mob/living/carbon/human/consistent/user = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
@@ -541,7 +536,7 @@
 	session.mouse_drag(null, destination, container_cell, null, null, null, null, "button=left;left=1")
 	TEST_ASSERT_EQUAL(panel.preview_display.item, stored, "Container hover displayed the held item instead of the dragged item")
 	session.cancel_drag()
-	for(var/index in 1 to 2)
+	for(var/index in 1 to 3)
 		var/obj/item/crowbar/grid_sample/filler = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
 		TEST_ASSERT(kit.atom_storage.attempt_insert(filler, messages = FALSE), "Could not fill the container preview fixture")
 	sleep(1)
@@ -698,7 +693,7 @@
 	// Drag out of the open medkit and across the backpack that holds it.
 	var/params = "button=left;left=1;screen-loc=5:16,3:16"
 	session.mouse_down(null, source_cell, null, null, params)
-	session.mouse_drag(null, source_cell, backpack.grid_cells[19], null, null, null, null, params)
+	session.mouse_drag(null, source_cell, backpack.grid_cells[22], null, null, null, null, params)
 	var/icon/blue_icon = grid_inventory_cell_icon("#66b8df60", filled = TRUE)
 	var/icon/kit_icon = icon(kit_cell.icon)
 	TEST_ASSERT_EQUAL(kit_icon.GetPixel(12, 12), blue_icon.GetPixel(12, 12), "The container holding the dragged item was not marked eligible")
@@ -762,7 +757,7 @@
 	var/mutable_appearance/before = display.overlays[1]
 	var/matrix/before_transform = before.transform
 	var/before_scale = abs(before_transform.a * before_transform.e - before_transform.b * before_transform.d)
-	var/obj/item/storage/medkit/grid_sample/empty_kit = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/obj/item/storage/grid_inventory_strip_fixture/empty_kit = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
 	bar.forceMove(empty_kit)
 	var/datum/storage_interface/grid/nested = allocate(__IMPLIED_TYPE__, 'icons/hud/screen_midnight.dmi', empty_kit.atom_storage, user)
 	nested.update_position(4, 16, 2, 16, 7, 3, user, empty_kit)
@@ -770,11 +765,11 @@
 	var/mutable_appearance/after = display.overlays[1]
 	var/matrix/after_transform = after.transform
 	var/after_scale = abs(after_transform.a * after_transform.e - after_transform.b * after_transform.d)
-	TEST_ASSERT(abs(after_scale - before_scale) < 0.001, "Moving a crowbar into a nested medkit changed its artwork scale")
+	TEST_ASSERT(abs(after_scale - before_scale) < 0.001, "Moving a crowbar into a nested container changed its artwork scale")
 	var/datum/grid_placement/bar_placement = nested.get_placement(bar)
 	TEST_ASSERT_EQUAL(bar_placement.width * bar_placement.height, 3, "Nested crowbar did not occupy three cells")
 	TEST_ASSERT_EQUAL(bar_placement.height, 1, "Nested crowbar was not rotated to fit the existing row")
-	TEST_ASSERT_EQUAL(nested.rows, 1, "Nested medkit grew a row to fit the crowbar")
+	TEST_ASSERT_EQUAL(nested.rows, 1, "Nested container grew a row to fit the crowbar")
 	var/occupied_cells = 0
 	for(var/atom/movable/screen/grid_inventory/cell as anything in nested.grid_cells)
 		if(cell.item == bar)
@@ -824,7 +819,18 @@
 	w_class = WEIGHT_CLASS_SMALL
 
 /datum/storage/grid_inventory_click_fixture
+	grid_width = 2
+	grid_height = 1
 	var/open_requests = 0
+
+/// A one-row container, for tests where items must turn sideways to fit.
+/obj/item/storage/grid_inventory_strip_fixture
+	w_class = WEIGHT_CLASS_NORMAL
+	storage_type = /datum/storage/grid_inventory_strip_fixture
+
+/datum/storage/grid_inventory_strip_fixture
+	grid_width = 7
+	grid_height = 1
 
 /datum/storage/grid_inventory_click_fixture/open_storage(mob/living/to_show, can_reach_target = parent)
 	open_requests++
@@ -836,8 +842,6 @@
 		for(var/double_before_second in list(TRUE, FALSE))
 			var/obj/item/storage/bag = allocate(use_grid ? /obj/item/storage/backpack/grid_pilot : /obj/item/storage/medkit/grid_sample, run_loc_floor_bottom_left)
 			var/datum/storage/owner = bag.atom_storage
-			if(!use_grid)
-				owner.max_slots = 14 // A fixed two-row container exercises clicks above the first row.
 			var/mob/living/carbon/human/consistent/user = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
 			user.active_storage = owner
 			var/obj/item/storage/grid_inventory_click_fixture/container = allocate(__IMPLIED_TYPE__, bag)
@@ -1018,7 +1022,7 @@
 		var/mob/living/carbon/human/consistent/user = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
 		var/obj/item/storage/backpack/grid_pilot/bag = allocate(full ? /obj/item/storage/backpack/grid_pilot : /obj/item/storage/backpack/grid_pilot/sample, user)
 		if(full)
-			for(var/index in 1 to 21)
+			for(var/index in 1 to bag.atom_storage.grid_width * bag.atom_storage.grid_height)
 				allocate(/obj/item/lighter/grid_sample, bag)
 		var/datum/storage_interface/grid/panel = allocate(__IMPLIED_TYPE__, 'icons/hud/screen_midnight.dmi', bag.atom_storage, user)
 		var/datum/grid_inventory_session/session = allocate(__IMPLIED_TYPE__, user)
@@ -1111,3 +1115,249 @@
 	TEST_ASSERT(QDELETED(session), "Deleting storage before its session left the session alive")
 	TEST_ASSERT_NULL(user.grid_inventory, "Storage-first deletion retained the viewer's session")
 	TEST_ASSERT(!length(session.panels), "Storage-first deletion retained a deleted storage key")
+
+/datum/unit_test/grid_inventory_layout/Run()
+	var/list/expected = list(
+		"4" = "2x2",
+		"6" = "3x2",
+		"13" = "7x2",
+		"14" = "7x2",
+		"18" = "6x3",
+		"21" = "7x3",
+		"28" = "7x4",
+		"30" = "6x5",
+		"60" = "6x10",
+		"500" = "6x10",
+	)
+	for(var/cells in expected)
+		var/list/layout = grid_inventory_layout(text2num(cells))
+		TEST_ASSERT_EQUAL("[layout[1]]x[layout[2]]", expected[cells], "[cells] cells got the wrong layout")
+	var/obj/item/storage/box/box = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/list/shell = box.atom_storage.get_grid_dimensions()
+	TEST_ASSERT_EQUAL("[shell[1]]x[shell[2]]", "3x3", "A box is not capped at the Normal shell")
+	var/obj/item/storage/backpack/grid_pilot/bag = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	TEST_ASSERT_EQUAL("[bag.atom_storage.grid_width]x[bag.atom_storage.grid_height]", "7x4", "The pilot backpack is not 7x4")
+
+/// Every container that fits in a backpack is an honest shell, and spawned kits fit their own grids.
+/datum/unit_test/grid_inventory_catalog/Run()
+	var/static/list/fit_exempt = typecacheof(list(
+		// Uplink and admin kits whose contents need more than GRID_INVENTORY_MAX_CELLS; opened, never carried packed.
+		/obj/item/storage/box/syndicate/bundle_a,
+		/obj/item/storage/box/syndie_kit/chameleon,
+		/obj/item/storage/box/syndie_kit/demoman,
+		/obj/item/storage/box/syndie_kit/pinata,
+		/obj/item/storage/box/hug/plushes/nova/donator/all,
+		/obj/item/storage/box/skillchips,
+	))
+	// Kits spawned fuller than their natural grid are vacuum-sealed; listed for review, not failed.
+	var/list/sealed = list()
+	for(var/obj/item/storage/storage_type as anything in valid_subtypesof(/obj/item/storage) - uncreatables)
+		if(initial(storage_type.w_class) > WEIGHT_CLASS_NORMAL)
+			continue
+		var/obj/item/storage/container = allocate(storage_type, run_loc_floor_bottom_left)
+		var/datum/storage/storage = container.atom_storage
+		if(!storage)
+			continue
+		if(!storage.grid_organizer)
+			var/list/natural = storage.get_natural_grid_dimensions()
+			var/list/outer = container.get_storage_footprint()
+			if(outer[1] * outer[2] < natural[1] * natural[2])
+				TEST_FAIL("[storage_type] offers [natural[1]]x[natural[2]] cells inside a [outer[1]]x[outer[2]] shell")
+			if(min(outer[1], outer[2]) > GRID_INVENTORY_BACKPACK_HEIGHT || max(outer[1], outer[2]) > 7)
+				TEST_FAIL("[storage_type]'s [outer[1]]x[outer[2]] shell cannot fit a 7x4 backpack")
+		if(storage.is_grid_opaque() || is_type_in_typecache(container, fit_exempt) || !length(storage.real_location.contents))
+			continue
+		storage.enable_grid()
+		if(length(storage.overflow))
+			TEST_FAIL("[storage_type] spawns [length(storage.overflow)] item(s) that do not fit its [storage.grid_width]x[storage.grid_height] grid: [english_list(storage.overflow)]")
+		if(storage.is_grid_sealed())
+			sealed += "[storage_type] ([storage.grid_width]x[storage.grid_height] in [storage.grid_natural[1]]x[storage.grid_natural[2]])"
+	log_test("Vacuum-sealed kits ([length(sealed)]): [english_list(sealed)]")
+
+/// An overfull kit stays compact outside, refuses new items, and shrinks back to its natural grid as items come out.
+/datum/unit_test/grid_inventory_vacuum_seal/Run()
+	var/obj/item/storage/backpack/grid_pilot/bag = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/obj/item/storage/box/flashbangs/box = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/datum/storage/storage = box.atom_storage
+	var/list/footprint = box.get_storage_footprint()
+	TEST_ASSERT_EQUAL("[footprint[1]]x[footprint[2]]", "3x3", "A vacuum-sealed box grew outside")
+	TEST_ASSERT(bag.atom_storage.attempt_insert(box, messages = FALSE), "The backpack rejected the sealed box")
+	TEST_ASSERT(storage.grid_enabled && storage.is_grid_sealed(), "Seven flashbangs did not vacuum-seal a 3x3 box")
+	TEST_ASSERT(!length(storage.overflow), "The sealed box overflowed")
+	var/obj/item/lighter/lighter = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	TEST_ASSERT(!storage.can_insert(lighter, messages = FALSE), "A sealed box accepted a new item")
+	var/previous_cells = storage.grid_width * storage.grid_height
+	var/obj/item/grenade/flashbang/first = locate() in box
+	storage.attempt_remove(first, run_loc_floor_bottom_left, silent = TRUE)
+	sleep(1)
+	TEST_ASSERT(storage.grid_width * storage.grid_height < previous_cells, "Removing an item did not shrink the sealed grid")
+	TEST_ASSERT(!length(storage.overflow), "Shrinking pushed items into overflow")
+	for(var/obj/item/grenade/flashbang/flashbang in box)
+		if(length(box.contents) <= 4)
+			break
+		storage.attempt_remove(flashbang, run_loc_floor_bottom_left, silent = TRUE)
+		sleep(1)
+	TEST_ASSERT(!storage.is_grid_sealed(), "The box did not return to its natural grid")
+	TEST_ASSERT_EQUAL("[storage.grid_width]x[storage.grid_height]", "3x3", "The unsealed box is not its natural 3x3")
+	TEST_ASSERT(storage.can_insert(lighter, messages = FALSE), "An unsealed box with room refused an item")
+
+/datum/unit_test/grid_inventory_organizers/Run()
+	var/obj/item/storage/pill_bottle/bottle = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/datum/storage/storage = bottle.atom_storage
+	var/list/footprint = bottle.get_storage_footprint()
+	TEST_ASSERT_EQUAL(footprint[1] * footprint[2], 2, "An organizer's shell grew to hold its contents")
+	storage.enable_grid()
+	TEST_ASSERT_EQUAL(storage.grid_capacity, storage.max_slots, "The organizer grid does not match its slot count")
+	for(var/index in 1 to storage.max_slots)
+		var/obj/item/reagent_containers/applicator/pill/pill = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+		TEST_ASSERT(storage.attempt_insert(pill, messages = FALSE), "Pill [index] did not fit its bottle")
+	var/obj/item/reagent_containers/applicator/pill/extra = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	TEST_ASSERT(!storage.attempt_insert(extra, messages = FALSE), "A full pill bottle took another pill")
+	var/obj/item/lighter/outsider = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	TEST_ASSERT(!storage.can_insert(outsider, messages = FALSE), "An organizer accepted an item outside its allowlist")
+	var/obj/item/storage/pill_bottle/other = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	other.atom_storage.enable_grid()
+	var/obj/item/food/bait/natural/bait = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	TEST_ASSERT(other.atom_storage.attempt_insert(bait, messages = FALSE), "An organizer rejected an allowlisted item")
+	var/datum/grid_placement/placement = other.atom_storage.placements[bait]
+	TEST_ASSERT(placement.width == 1 && placement.height == 1, "An organizer gave an allowlisted item more than one cell")
+
+/datum/unit_test/grid_inventory_opaque_bags/Run()
+	var/mob/living/carbon/human/consistent/user = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/obj/item/storage/backpack/grid_pilot/bag = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/obj/item/storage/bag/ore/ore_bag = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	for(var/index in 1 to 5)
+		var/obj/item/stack/ore/iron/ore = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left, 50)
+		TEST_ASSERT(ore_bag.atom_storage.attempt_insert(ore, messages = FALSE), "The ore bag fixture rejected ore")
+	TEST_ASSERT(bag.atom_storage.attempt_insert(ore_bag, messages = FALSE), "The pilot backpack rejected an ore bag")
+	var/datum/grid_placement/placement = bag.atom_storage.placements[ore_bag]
+	TEST_ASSERT_EQUAL(placement.width * placement.height, 9, "A Normal opaque bag is not a 3x3 shell")
+	TEST_ASSERT(!ore_bag.atom_storage.grid_enabled, "An opaque bag started packing its contents")
+	TEST_ASSERT_NULL(user.prepare_grid_inventory(ore_bag.atom_storage), "An opaque bag opened inside the grid workspace")
+
+/datum/unit_test/grid_inventory_survival_box/Run()
+	var/obj/item/storage/backpack/grid_pilot/bag = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/obj/item/storage/box/survival/box = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	box.forceMove(bag)
+	var/list/footprint = box.get_storage_footprint()
+	TEST_ASSERT_EQUAL("[footprint[1]]x[footprint[2]]", "3x3", "The survival box is not a 3x3 shell")
+	TEST_ASSERT(box.atom_storage.grid_enabled, "The nested survival box did not start packing")
+	TEST_ASSERT(!length(box.atom_storage.overflow), "The survival box overflowed: [english_list(box.atom_storage.overflow)]")
+	TEST_ASSERT(!length(bag.atom_storage.overflow), "Survival box extras overflowed the backpack")
+
+/// Each job's roundstart backpack fits the 7x4 pilot grid, vacuum-sealed if it spawns fuller. Nova loadout items are not included.
+/datum/unit_test/grid_inventory_roundstart_fit/Run()
+	for(var/datum/job/job as anything in SSjob.joinable_occupations)
+		if(!(job.job_flags & JOB_EQUIP_RANK) || !job.outfit)
+			continue
+		var/mob/living/carbon/human/consistent/human = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+		human.equipOutfit(job.outfit)
+		var/obj/item/back = human.get_item_by_slot(ITEM_SLOT_BACK)
+		if(!back?.atom_storage)
+			continue
+		back.atom_storage.enable_grid(7, 4)
+		if(length(back.atom_storage.overflow))
+			TEST_FAIL("[job.title]'s roundstart backpack overflows a 7x4 grid: [english_list(back.atom_storage.overflow)]")
+
+/datum/unit_test/grid_inventory_autosort/Run()
+	var/mob/living/carbon/human/consistent/user = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/obj/item/storage/backpack/grid_pilot/bag = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/datum/storage/grid = bag.atom_storage
+	user.active_storage = grid
+	// Two scattered 1x1 items leave no 3x3 gap anywhere in a 7x4 grid.
+	for(var/cell_x in list(3, 6))
+		var/obj/item/lighter/grid_sample/lighter = allocate(__IMPLIED_TYPE__, bag)
+		TEST_ASSERT(grid.move_item(user, lighter, cell_x, 2, 0, grid.revision), "Could not scatter the auto-sort fixture")
+	var/obj/item/storage/medkit/grid_sample/kit = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	TEST_ASSERT(!grid.can_insert(kit, messages = FALSE), "The scattered fixture still had a 3x3 gap")
+	kit.forceMove(bag)
+	TEST_ASSERT(kit in grid.overflow, "A forced kit that did not fit was not held in overflow")
+	TEST_ASSERT(grid.toggle_grid_autosort(user) && grid.grid_autosort, "Could not switch auto-sort on")
+	TEST_ASSERT(!length(grid.overflow), "A complete sort left overflow behind")
+	var/datum/grid_placement/kit_placement = grid.placements[kit]
+	TEST_ASSERT(kit_placement.x == 1 && kit_placement.y + kit_placement.height - 1 == grid.grid_height, "Sorting did not put the largest item at the top-left")
+	// An item that first-fit rejects is accepted when a sorted layout fits it.
+	kit.forceMove(run_loc_floor_bottom_left)
+	var/obj/item/big = allocate(/obj/item, run_loc_floor_bottom_left)
+	big.storage_footprint = list(6, 4)
+	TEST_ASSERT_NULL(grid.first_fit(big), "The sorted fixture already had a free 6x4 area")
+	TEST_ASSERT(grid.attempt_insert(big, user, messages = FALSE), "An item that fits once sorted was rejected")
+	var/datum/grid_placement/big_placement = grid.placements[big]
+	TEST_ASSERT(big_placement && big_placement.x == 1 && big_placement.y == 1, "The sort did not make room for the new item")
+	// The same contents sort to the same layout, whatever order they arrived in.
+	var/obj/item/storage/backpack/grid_pilot/other_bag = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/datum/storage/other_grid = other_bag.atom_storage
+	user.active_storage = other_grid
+	TEST_ASSERT(other_grid.toggle_grid_autosort(user), "Could not switch the second grid's auto-sort on")
+	var/obj/item/other_big = allocate(/obj/item, run_loc_floor_bottom_left)
+	other_big.storage_footprint = list(6, 4)
+	TEST_ASSERT(other_grid.attempt_insert(other_big, messages = FALSE), "The second grid rejected the large item")
+	for(var/index in 1 to 2)
+		allocate(/obj/item/lighter/grid_sample, other_bag)
+	var/list/first_layout = list()
+	var/list/second_layout = list()
+	for(var/obj/item/item as anything in grid.placements)
+		var/datum/grid_placement/placement = grid.placements[item]
+		first_layout += "[item.type]@[placement.x],[placement.y],[placement.rotated]"
+	for(var/obj/item/item as anything in other_grid.placements)
+		var/datum/grid_placement/placement = other_grid.placements[item]
+		second_layout += "[item.type]@[placement.x],[placement.y],[placement.rotated]"
+	TEST_ASSERT_EQUAL(english_list(sort_list(first_layout)), english_list(sort_list(second_layout)), "Insertion order changed the sorted layout")
+	// Removal re-sorts on the next tick.
+	user.active_storage = grid
+	var/obj/item/lighter/grid_sample/top_lighter
+	var/obj/item/lighter/grid_sample/lower_lighter
+	for(var/obj/item/lighter/grid_sample/lighter in bag)
+		var/datum/grid_placement/placement = grid.placements[lighter]
+		if(placement.y == grid.grid_height)
+			top_lighter = lighter
+		else
+			lower_lighter = lighter
+	TEST_ASSERT(top_lighter && lower_lighter, "The sorted lighters did not stack in the last column")
+	grid.attempt_remove(top_lighter, run_loc_floor_bottom_left, silent = TRUE)
+	sleep(1)
+	var/datum/grid_placement/lower_placement = grid.placements[lower_lighter]
+	TEST_ASSERT_EQUAL(lower_placement.y, grid.grid_height, "Removing an item did not re-sort the rest")
+	// Moving a stored item by hand switches sorting off; inserting does not.
+	TEST_ASSERT(grid.move_item(user, lower_lighter, 7, 1, 0, grid.revision), "Could not move the lighter by hand")
+	TEST_ASSERT(!grid.grid_autosort, "A manual move left auto-sort on")
+	TEST_ASSERT(grid.toggle_grid_autosort(user) && grid.grid_autosort, "Could not switch auto-sort back on")
+	TEST_ASSERT(grid.attempt_insert(top_lighter, user, messages = FALSE), "Could not reinsert the lighter")
+	TEST_ASSERT(grid.grid_autosort, "An insertion switched auto-sort off")
+	// Previews reuse a cached verdict.
+	var/obj/item/lighter/grid_sample/probe = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	GLOB.grid_inventory_previewing = TRUE
+	grid.can_fit_after_sort(probe)
+	GLOB.grid_inventory_previewing = FALSE
+	TEST_ASSERT(!isnull(grid.grid_fit_cache?["1x1"]), "A preview did not cache its verdict")
+	// Two 3x3 kits and a 2x2 item never pack into 7x4; the layout must survive the failed search.
+	var/obj/item/storage/backpack/grid_pilot/crowded_bag = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/datum/storage/crowded = crowded_bag.atom_storage
+	user.active_storage = crowded
+	TEST_ASSERT(crowded.toggle_grid_autosort(user), "Could not switch the crowded grid's auto-sort on")
+	for(var/index in 1 to 2)
+		var/obj/item/storage/medkit/grid_sample/crowd_kit = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+		TEST_ASSERT(crowded.attempt_insert(crowd_kit, messages = FALSE), "The crowded grid rejected kit [index]")
+	var/revision = crowded.revision
+	var/obj/item/square = allocate(/obj/item, run_loc_floor_bottom_left)
+	square.storage_footprint = list(2, 2)
+	TEST_ASSERT(!crowded.attempt_insert(square, messages = FALSE), "An impossible packing accepted a 2x2 item")
+	TEST_ASSERT_EQUAL(crowded.revision, revision, "A failed sort changed the layout")
+	TEST_ASSERT_EQUAL(square.loc, run_loc_floor_bottom_left, "A rejected item moved")
+	// During a mass operation the sort waits for the next tick, then runs once.
+	var/obj/item/storage/backpack/grid_pilot/batch_bag = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/datum/storage/batch = batch_bag.atom_storage
+	user.active_storage = batch
+	TEST_ASSERT(batch.toggle_grid_autosort(user), "Could not switch the batch grid's auto-sort on")
+	for(var/cell_x in list(3, 6))
+		var/obj/item/lighter/grid_sample/scattered = allocate(__IMPLIED_TYPE__, batch_bag)
+		batch.commit_placement(scattered, batch.make_placement(scattered, cell_x, 2, 0))
+	batch.block_insert_remove_updates = TRUE
+	var/obj/item/batch_big = allocate(/obj/item, run_loc_floor_bottom_left)
+	batch_big.storage_footprint = list(6, 4)
+	batch_big.forceMove(batch_bag)
+	TEST_ASSERT(batch_big in batch.overflow, "A mass insertion sorted before the operation finished")
+	batch.block_insert_remove_updates = FALSE
+	sleep(1)
+	TEST_ASSERT(!length(batch.overflow), "The deferred sort did not run after the mass insertion")
+	user.active_storage = null

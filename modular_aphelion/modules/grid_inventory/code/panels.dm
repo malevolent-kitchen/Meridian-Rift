@@ -22,6 +22,7 @@
 	var/atom/movable/screen/grid_inventory/titlebar
 	var/atom/movable/screen/grid_inventory/close_button
 	var/atom/movable/screen/grid_inventory/page_button
+	var/atom/movable/screen/grid_inventory/sort_button
 	var/atom/movable/screen/grid_inventory_art/preview_display
 	var/atom/movable/screen/grid_inventory/hovered_cell
 	/// A completed pickup can be reversed by the client's native double-click event.
@@ -47,7 +48,8 @@
 	titlebar = new(null, user.hud_used)
 	close_button = new(null, user.hud_used)
 	page_button = new(null, user.hud_used)
-	for(var/atom/movable/screen/grid_inventory/element as anything in list(frame, titlebar, close_button, page_button))
+	sort_button = new(null, user.hud_used)
+	for(var/atom/movable/screen/grid_inventory/element as anything in list(frame, titlebar, close_button, page_button, sort_button))
 		element.interface = src
 	frame.action = "frame"
 	titlebar.action = "title"
@@ -55,13 +57,15 @@
 	close_button.name = "Close container"
 	page_button.action = "page"
 	page_button.name = "Next page"
+	sort_button.action = "sort"
+	sort_button.name = "Auto-sort"
 	preview_display = new(null, user.hud_used)
 	preview_display.alpha = 0
 	// Screen objects ignore pixel offsets, but visual contents apply them. The holder stays put
 	// on the screen, the frame's offsets place the panel, and everything else is drawn from the frame.
 	holder = new(null, user.hud_used)
 	holder.vis_contents += frame
-	frame.vis_contents += list(titlebar, close_button, page_button, preview_display)
+	frame.vis_contents += list(titlebar, close_button, page_button, sort_button, preview_display)
 	update_ui_style(new_style)
 
 /datum/storage_interface/grid/uses_item_proxies()
@@ -82,6 +86,7 @@
 	QDEL_NULL(titlebar)
 	QDEL_NULL(close_button)
 	QDEL_NULL(page_button)
+	QDEL_NULL(sort_button)
 	QDEL_NULL(preview_display)
 	viewer = null
 	grid = null
@@ -164,6 +169,11 @@
 		display.render(get_placement(item))
 	page_button.alpha = length(grid.overflow) > columns ? 255 : 0
 	page_button.mouse_opacity = page_button.alpha ? MOUSE_OPACITY_OPAQUE : MOUSE_OPACITY_TRANSPARENT
+	// Panels narrower than three columns have no room for another header button.
+	sort_button.alpha = columns >= 3 ? 255 : 0
+	sort_button.mouse_opacity = sort_button.alpha ? MOUSE_OPACITY_OPAQUE : MOUSE_OPACITY_TRANSPARENT
+	sort_button.icon = grid_inventory_sort_icon(ui_style, grid.grid_autosort)
+	sort_button.name = grid.grid_autosort ? "Auto-sort: on" : "Auto-sort: off"
 	update_title()
 	reposition()
 	if(viewer.grid_inventory)
@@ -172,7 +182,7 @@
 /// BYOND measures the actual HUD font and wrapping. Its client round trip must not block input.
 /datum/storage_interface/grid/proc/update_title()
 	titlebar.name = parent_storage.parent.name
-	titlebar.maptext_width = panel_width() - 30 - (page_button.alpha ? 16 : 0)
+	titlebar.maptext_width = panel_width() - 30 - (sort_button.alpha ? 18 : 0) - (page_button.alpha ? 16 : 0)
 	titlebar.maptext = "<span class='maptext' style='-dm-text-outline:0px;color:[palette["text"]]'>[html_encode(capitalize(titlebar.name))]</span>"
 	var/key = "[titlebar.name]-[titlebar.maptext_width]"
 	if(title_measurement_key == key)
@@ -222,7 +232,9 @@
 	var/button_y = header_bottom + round((header_height - 1 - 16) / 2)
 	close_button.pixel_x = panel_width() - 21
 	close_button.pixel_y = button_y
-	page_button.pixel_x = panel_width() - 39
+	sort_button.pixel_x = panel_width() - 39
+	sort_button.pixel_y = button_y
+	page_button.pixel_x = panel_width() - (sort_button.alpha ? 57 : 39)
 	page_button.pixel_y = button_y
 	for(var/atom/movable/screen/grid_inventory/cell as anything in grid_cells)
 		cell.pixel_x = 4 + (cell.cell_x - 1) * 24
@@ -257,6 +269,7 @@
 	titlebar.layer = base_layer + 1
 	close_button.layer = base_layer + 2
 	page_button.layer = base_layer + 2
+	sort_button.layer = base_layer + 2
 	for(var/atom/movable/screen/grid_inventory/cell as anything in grid_cells)
 		cell.layer = base_layer + 1
 	for(var/obj/item/item as anything in item_displays)
@@ -268,6 +281,7 @@
 	ui_style = new_style
 	palette = grid_inventory_theme(new_style)
 	close_button.icon = grid_inventory_close_icon(ui_style)
+	sort_button.icon = grid_inventory_sort_icon(ui_style, grid.grid_autosort)
 	page_button.icon = grid_inventory_tooltip_icon(16, 16, ui_style)
 	page_button.maptext = MAPTEXT("<center><span style='color:[palette["text"]]'>&gt;</span></center>")
 	update_title()
@@ -298,16 +312,20 @@
 		return
 	var/datum/grid_inventory_session/session = viewer.grid_inventory
 	var/datum/storage/automatic = automatic_destination(target, item)
+	// An auto-sorted grid chooses the position itself, so an insertion lights up the whole grid.
+	var/sorted_insert = !automatic && grid.grid_autosort && item.loc != parent_storage.real_location
 	var/valid
 	if(automatic)
 		valid = session?.can_preview_item(item) && can_receive(target, item, rotation, automatic)
+	else if(sorted_insert)
+		valid = session?.can_preview_item(item) && !target.take_only && can_interact() && parent_storage.can_insert(item, viewer, messages = FALSE)
 	else
 		valid = session?.can_preview_item(item) && !target.take_only && can_interact() && grid.fits(item, target.cell_x, target.cell_y, rotation)
 		if(item.loc != parent_storage.real_location)
 			valid = valid && parent_storage.can_insert(item, viewer, messages = FALSE)
 		else if(grid && session?.drag_panel == src)
 			valid = valid && session.drag_revision == grid.revision
-	var/list/size = item.get_storage_footprint()
+	var/list/size = grid.get_item_footprint(item)
 	var/width = size[rotation % 2 ? 2 : 1]
 	var/height = size[rotation % 2 ? 1 : 2]
 	var/preview_color = valid ? "#75bf9160" : "#cf777760"
@@ -315,6 +333,9 @@
 		// Over a container, color its footprint and leave the payload's footprint unfilled.
 		if(automatic)
 			if(target.action ? cell.take_only : cell.item != target.item)
+				continue
+		else if(sorted_insert)
+			if(cell.take_only)
 				continue
 		else if(cell.cell_x < target.cell_x || cell.cell_y < target.cell_y || cell.cell_x >= target.cell_x + width || cell.cell_y >= target.cell_y + height)
 			continue
@@ -368,6 +389,9 @@
 		return item.loc == automatic.real_location || automatic.can_insert(item, viewer, messages = FALSE)
 	if(target.action || !parent_storage.can_insert(item, viewer, messages = FALSE))
 		return FALSE
+	// Auto-sort places insertions itself; can_insert() already checked that a sorted layout fits.
+	if(grid.grid_autosort && item.loc != parent_storage.real_location)
+		return TRUE
 	return grid.fits(item, target.cell_x, target.cell_y, rotation)
 
 /datum/storage_interface/grid/proc/receive_drop(atom/movable/screen/grid_inventory/target, obj/item/held_item)
@@ -604,6 +628,10 @@
 		interface.parent_storage.hide_contents(usr)
 		return
 	if(!interface.can_interact())
+		return
+	if(action == "sort")
+		interface.cancel_click()
+		interface.grid.toggle_grid_autosort(usr)
 		return
 	if(action == "page")
 		interface.cancel_click()

@@ -3,9 +3,30 @@
 	var/list/storage_footprint
 	var/storage_inventory_icon
 
+/**
+ * Returns the cells this item occupies inside a grid, as list(width, height).
+ *
+ * A container is an honest shell: it is at least as large outside as its natural grid inside, so nesting never adds
+ * space. A vacuum-sealed kit holds more than that until items come out, but it cannot be refilled. Organizers are the
+ * exception; their slots hold items too small to matter, and they keep their own footprint.
+ *
+ * Returns:
+ * - list(width, height): A new list the caller may keep.
+ */
 /obj/item/proc/get_storage_footprint()
-	if(storage_footprint)
-		return storage_footprint.Copy()
+	var/list/footprint = storage_footprint ? storage_footprint.Copy() : grid_inventory_default_footprint(w_class)
+	if(atom_storage && !atom_storage.grid_organizer)
+		var/list/inner = atom_storage.get_natural_grid_dimensions()
+		if(inner[1] * inner[2] > footprint[1] * footprint[2])
+			return inner
+	return footprint
+
+/**
+ * Returns the default footprint for a weight class, as list(width, height).
+ *
+ * Tiny through Bulky have an area equal to their weight class, so pre-grid weight budgets carry over as cells.
+ */
+/proc/grid_inventory_default_footprint(w_class)
 	switch(w_class)
 		if(WEIGHT_CLASS_TINY)
 			return list(1, 1)
@@ -18,6 +39,16 @@
 		if(WEIGHT_CLASS_HUGE)
 			return list(2, 3)
 	return list(3, 3)
+
+/obj/item/storage
+	/// Explicit grid for this item's storage, as list(width, height). Lets kits that share a storage datum differ.
+	var/list/grid_profile
+
+/obj/item/storage/create_storage(max_slots, max_specific_storage, max_total_storage, list/canhold, list/canthold, storage_type, rustle_sound, remove_rustle_sound)
+	. = ..()
+	if(grid_profile)
+		atom_storage.grid_width = grid_profile[1]
+		atom_storage.grid_height = grid_profile[2]
 
 /// Call after changing custom footprint state (weight changes already notify storage).
 /obj/item/proc/storage_footprint_changed()
@@ -53,7 +84,7 @@
 
 /obj/item/storage/backpack/grid_pilot
 	name = "grid inventory pilot backpack"
-	desc = "An experimental backpack with a 7 by 3 packing grid. Drag items to arrange them, and rotate during the drag with Q, E or the mouse wheel. Double-click containers to open them."
+	desc = "An experimental backpack with a 7 by 4 packing grid. Drag items to arrange them, and rotate during the drag with Q, E or the mouse wheel. Double-click containers to open them."
 	storage_type = /datum/storage/backpack/grid
 
 /// Explicitly spawnable showcase. No loadouts, vendors or ordinary backpacks are converted.
@@ -86,5 +117,4 @@
 	storage_inventory_icon = 'modular_aphelion/modules/grid_inventory/icons/crowbar.png'
 
 /obj/item/storage/medkit/grid_sample
-	storage_footprint = list(2, 2)
 	storage_inventory_icon = 'modular_aphelion/modules/grid_inventory/icons/firstaid.png'

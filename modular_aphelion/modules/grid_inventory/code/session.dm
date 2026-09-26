@@ -3,6 +3,10 @@
 	var/datum/grid_inventory_session/grid_inventory
 
 /mob/proc/prepare_grid_inventory(datum/storage/storage)
+	// Opaque storage keeps its ordinary interface, which replaces the grid workspace like any unrelated storage.
+	if(storage.is_grid_opaque())
+		grid_inventory?.close_all()
+		return null
 	if(grid_inventory && !grid_inventory.accepts(storage))
 		grid_inventory.close_all()
 	if(!grid_inventory && istype(storage, /datum/storage/backpack/grid))
@@ -407,16 +411,17 @@
 	clear_preview()
 	preview_key = key
 	hover_cell = target
+	GLOB.grid_inventory_previewing = TRUE
 	if(can_preview_item(item))
 		for(var/datum/storage/storage as anything in panels)
 			var/datum/storage_interface/grid/panel = panels[storage]
 			panel.highlight_containers(item, rotation)
-	if(QDELETED(target) || (target.action && target.action != "title" && target.action != "frame") || QDELETED(target.interface) || panels[target.interface.parent_storage] != target.interface)
-		return
-	if(item)
-		target.interface.preview_item(item, target, rotation)
-	else if(!dragging && !target.action)
-		target.interface.show_hover(target)
+	if(!QDELETED(target) && (!target.action || target.action == "title" || target.action == "frame") && !QDELETED(target.interface) && panels[target.interface.parent_storage] == target.interface)
+		if(item)
+			target.interface.preview_item(item, target, rotation)
+		else if(!dragging && !target.action)
+			target.interface.show_hover(target)
+	GLOB.grid_inventory_previewing = FALSE
 
 /datum/grid_inventory_session/proc/cancel_drag(atom/over, params)
 	gesture_id++

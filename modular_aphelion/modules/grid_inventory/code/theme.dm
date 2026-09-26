@@ -175,3 +175,23 @@
 		close.DrawBox(theme["text"], pixel, 17 - pixel)
 	close_cache[theme] = close
 	return close
+
+/// Shared read-only 16px sort glyph: three shortening bars. On, it is a lit button: an accent square with bright bars.
+/// Off, only faint bars remain, so the switched-off state never reads as the active one.
+/proc/grid_inventory_sort_icon(ui_style, enabled)
+	var/static/list/sort_cache = list()
+	var/list/theme = grid_inventory_theme(ui_style)
+	var/cache_key = "[ui_style]-[!!enabled]"
+	var/icon/glyph = sort_cache[cache_key]
+	if(glyph)
+		return glyph
+	glyph = icon('icons/blanks/32x32.dmi', "nothing")
+	glyph.Crop(1, 1, 16, 16)
+	if(enabled)
+		glyph.DrawBox(theme["accent"], 1, 1, 16, 16)
+	var/bar_color = enabled ? theme["text"] : "[theme["text"]]60"
+	glyph.DrawBox(bar_color, 3, 11, 13, 12)
+	glyph.DrawBox(bar_color, 3, 7, 10, 8)
+	glyph.DrawBox(bar_color, 3, 3, 7, 4)
+	sort_cache[cache_key] = glyph
+	return glyph
