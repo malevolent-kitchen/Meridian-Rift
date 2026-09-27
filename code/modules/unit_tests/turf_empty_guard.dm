@@ -15,7 +15,7 @@
 	var/list/delete_order = list()
 	var/list/completed_delete_targets = list()
 
-/datum/turf_empty_guard/test/prepare_turf(turf/target_turf, list/deletion_targets)
+/datum/turf_empty_guard/test/prepare_turf(turf/target_turf, list/deletion_targets, list/auxiliary_owners)
 	prepare_call_count++
 	prepared_turfs += target_turf
 	prepared_targets = deletion_targets.Copy()

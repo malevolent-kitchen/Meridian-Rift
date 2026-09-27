@@ -319,6 +319,9 @@ GLOBAL_VAR_INIT(last_maptick_time, 0)
 #ifdef UNIT_TESTS
 		if(GLOB.failed_any_test)
 			LAZYADD(fail_reasons, "Unit Tests failed!")
+		// Task 8's observer runs only after every selected test has completed and its Destroy() chain has returned.
+		// It records terminal ownership before the clean marker is written; it does not alter pass/fail accounting.
+		apartment_task8_emit_final_witness()
 #endif
 		if(!GLOB.log_directory)
 			LAZYADD(fail_reasons, "Missing GLOB.log_directory!")

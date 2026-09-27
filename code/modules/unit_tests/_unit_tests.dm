@@ -383,7 +383,10 @@
 // NOVA EDIT START
 #include "~nova\accessory_layers.dm"
 #include "~nova\apartment_anti_grief.dm"
+#include "~nova\apartment_completion.dm"
+#include "~nova\apartment_map_cache.dm"
 #include "~nova\apartment_task9_envelope.dm"
+#include "~nova\apartment_task9_construction.dm"
 #include "~nova\apartment_task9_reporting.dm"
 #include "~nova\apartment_task8_exact_delete.dm"
 #include "~nova\apartment_task8_physical.dm"

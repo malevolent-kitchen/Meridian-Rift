@@ -458,6 +458,8 @@
 			place.alarm_manager.clear_alarm(ALARM_FIRE, place)
 
 /obj/machinery/door/firedoor/emag_act(mob/user, obj/item/card/emag/emag_card)
+	if(is_apartment_shell_protected(src)) // APHELION EDIT - direct abilities bypass item attack signals
+		return FALSE
 	if(obj_flags & EMAGGED)
 		return FALSE
 	if(istype(emag_card, /obj/item/card/emag/doorjack)) //Skip doorjack-specific code

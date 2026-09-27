@@ -1,5 +1,5 @@
 /// Init this specific atom
-/datum/controller/subsystem/atoms/proc/InitAtom(atom/A, from_template = FALSE, list/arguments)
+/datum/controller/subsystem/atoms/proc/InitAtom(atom/A, from_template = FALSE, list/arguments, list/created_for_this_load)
 
 	var/the_type = A.type
 
@@ -48,8 +48,8 @@
 		if(location)
 			/// Sends a signal that the new atom `src`, has been created at `loc`
 			SEND_SIGNAL(location, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, A, arguments[1])
-		if(created_atoms && from_template && ispath(the_type, /atom/movable))//we only want to populate the list with movables
-			created_atoms += A.get_all_contents()
+		if(created_for_this_load && from_template && ispath(the_type, /atom/movable))//we only want to populate the list with movables
+			created_for_this_load += A.get_all_contents()
 
 	return qdeleted || QDELING(A)
 

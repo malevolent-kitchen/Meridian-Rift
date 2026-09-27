@@ -51,8 +51,20 @@
 		else if(location.is_blocked_turf(source_atom = src))
 			. += span_warning("No space for deployment")
 
+// APHELION EDIT ADDITION START - these two machine families have no destructive on_construction hook.
+// Their Initialize/Destroy own only reversible components, processing, material storage, and area power setup.
+/obj/item/flatpack/proc/apartment_deployment_is_denied(mob/user)
+	if(!ispath(board?.build_path, /obj/machinery/mailsorter) && !ispath(board?.build_path, /obj/machinery/flatpacker))
+		return apartment_unsupported_construction_is_denied(loc, user)
+	return apartment_construction_is_denied(loc, board.build_path, user, src)
+// APHELION EDIT ADDITION END
+
 /obj/item/flatpack/multitool_act(mob/living/user, obj/item/tool)
 	. = NONE
+	// APHELION EDIT ADDITION START
+	if(apartment_deployment_is_denied(user))
+		return ITEM_INTERACT_BLOCKING
+	// APHELION EDIT ADDITION END
 
 	if(isnull(board))
 		return ITEM_INTERACT_BLOCKING
@@ -69,6 +81,23 @@
 	balloon_alert_to_viewers("deploying!")
 	if(!do_after(user, 1 SECONDS, target = src))
 		return ITEM_INTERACT_BLOCKING
+	// APHELION EDIT ADDITION START - revalidate before board/parts transfer and result construction.
+	if(apartment_deployment_is_denied(user))
+		return ITEM_INTERACT_BLOCKING
+	// The pack may have moved during do_after; use the final actual turf for both staging and publication.
+	if(!board || !isopenturf(loc))
+		return ITEM_INTERACT_BLOCKING
+	location = loc
+	if(location.is_blocked_turf(source_atom = src))
+		return ITEM_INTERACT_BLOCKING
+	var/obj/effect/abstract/apartment_content_escrow_cell/apartment_stage
+	var/list/original_contents
+	var/list/original_replacement_parts
+	if(SSapartments.container_for_owned_apartment_turf(location))
+		apartment_stage = new(location)
+		original_contents = contents.Copy()
+		original_replacement_parts = board.replacement_parts
+	// APHELION EDIT ADDITION END
 
 	new /obj/effect/temp_visual/mook_dust(loc)
 	var/obj/item/circuitboard/machine/leaving_circuit = board
@@ -86,11 +115,34 @@
 					break
 
 	board = null
-	var/obj/machinery/new_machine = new leaving_circuit.build_path(loc, board = leaving_circuit)
+	var/obj/machinery/new_machine = new leaving_circuit.build_path(apartment_stage || loc, board = leaving_circuit)
 	new_machine.on_construction(user)
-	loc.visible_message(span_warning("[src] deploys!"))
+	// APHELION EDIT ADDITION START - project replacing this exact pack, not adding a phantom extra root.
+	if(apartment_stage)
+		var/datum/apartment_persistence_result/admission = SSapartments.validate_apartment_admission(new_machine, apartment_stage, location, src)
+		var/published = admission.classification == APARTMENT_PERSIST_ALLOWED && forceMove(apartment_stage) && new_machine.forceMove(location) && new_machine.loc == location
+		if(!published)
+			// Exited destroys a live machine when a component leaves: detach ownership before returning originals.
+			new_machine.circuit = null
+			for(var/obj/item/original as anything in original_contents)
+				new_machine.component_parts -= original
+				original.forceMove(src)
+			board = leaving_circuit
+			board.replacement_parts = original_replacement_parts
+			qdel(new_machine)
+			if(loc != location)
+				forceMove(location)
+			qdel(apartment_stage)
+			balloon_alert(user, "apartment contents limit")
+			return ITEM_INTERACT_BLOCKING
+	// APHELION EDIT ADDITION END
+	location.visible_message(span_warning("[src] deploys!"))
 	playsound(src, 'sound/machines/terminal/terminal_eject.ogg', 70, TRUE)
 	qdel(src)
+	// APHELION EDIT ADDITION START
+	if(apartment_stage)
+		qdel(apartment_stage)
+	// APHELION EDIT ADDITION END
 	return ITEM_INTERACT_SUCCESS
 
 ///Maximum number of flatpacks in a cart

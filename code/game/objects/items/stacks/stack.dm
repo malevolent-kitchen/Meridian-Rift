@@ -430,6 +430,8 @@
 		return
 	if(!building_checks(builder, recipe, multiplier))
 		return
+	// APHELION EDIT ADDITION - a rejected finalized apartment result must not award construction experience.
+	var/pending_apartment_experience = 0
 	if(recipe.time)
 		var/adjusted_time = 0
 		builder.balloon_alert(builder, "building...")
@@ -450,9 +452,21 @@
 		// NOVA EDIT ADDITION START: Construction Skill
 		var/experience = floor(recipe.time * CONSTRUCTION_XP_MULTIPLIER)
 		if(experience)
-			builder.mind?.adjust_experience(/datum/skill/construction, experience)
+			// APHELION EDIT ADDITION START
+			if(SSapartments.container_for_owned_apartment_turf(get_apartment_content_turf(builder.drop_location())))
+				pending_apartment_experience = experience
+			else
+				builder.mind?.adjust_experience(/datum/skill/construction, experience)
+			// APHELION EDIT ADDITION END
 		// NOVA EDIT ADDITION END
 
+	// APHELION EDIT ADDITION START - finalize supported furniture before publishing it to the apartment.
+	var/atom/build_destination = builder.drop_location()
+	var/obj/effect/abstract/apartment_content_escrow_cell/apartment_stage
+	if(SSapartments.container_for_owned_apartment_turf(get_apartment_content_turf(build_destination)))
+		apartment_stage = new(build_destination)
+	var/atom/creation_location = apartment_stage || build_destination
+	// APHELION EDIT ADDITION END
 	var/atom/created
 	if(recipe.max_res_amount > 1) // Is it a stack?
 		created = new recipe.result_type(builder.drop_location(), recipe.res_amount * multiplier)
@@ -466,16 +480,29 @@
 		builder.balloon_alert(builder, "placed [ispath(recipe.result_type, /turf/open) ? "floor" : "wall"]")
 
 	else
-		created = new recipe.result_type(builder.drop_location())
+		created = new recipe.result_type(creation_location)
 		builder.balloon_alert(builder, "built item")
 
 	// split the material and use it for the craft
-	var/obj/item/stack/used_stack = split_stack(recipe.req_amount * multiplier)
+	var/obj/item/stack/used_stack
+	// APHELION EDIT ADDITION START - split_stack retires an exhausted source before admission can reject.
+	if(apartment_stage)
+		if(!use(recipe.req_amount * multiplier, transfer = TRUE, check = FALSE))
+			qdel(created)
+			qdel(apartment_stage)
+			return FALSE
+		used_stack = new type(null, recipe.req_amount * multiplier, FALSE, mats_per_unit)
+		used_stack.copy_evidences(src)
+	else
+		used_stack = split_stack(recipe.req_amount * multiplier)
+	// APHELION EDIT ADDITION END
 	if(ismovable(created))
 		created.setDir(builder.dir)
 	created.on_craft_completion(list(used_stack), null, builder)
 
-	builder.investigate_log("crafted [recipe.title]", INVESTIGATE_CRAFTING)
+	// APHELION EDIT CHANGE - staged construction is only a successful craft after publication.
+	if(!apartment_stage)
+		builder.investigate_log("crafted [recipe.title]", INVESTIGATE_CRAFTING)
 
 	// Apply mat datums
 	if(LAZYLEN(used_stack.mats_per_unit) && !(recipe.crafting_flags & CRAFT_NO_MATERIALS))
@@ -506,10 +533,41 @@
 
 	// We could be qdeleted - like if it's a stack and has already been merged
 	if(QDELETED(created))
+		// APHELION EDIT ADDITION START - staged furnishings must survive their completion hook.
+		if(apartment_stage)
+			add(recipe.req_amount * multiplier)
+			qdel(apartment_stage)
+			return FALSE
+		// APHELION EDIT ADDITION END
 		return TRUE
 
 	// Add fingerprints first, otherwise created might already be deleted because of stack merging
 	created.add_fingerprint(builder)
+	// APHELION EDIT ADDITION START - actual crafted materials/vars are now included in the shared envelope.
+	if(apartment_stage)
+		var/obj/product = created
+		var/obj/retiring_root = !is_cyborg && amount <= 0 ? src : null
+		var/datum/apartment_persistence_result/admission = SSapartments.validate_apartment_admission(product, apartment_stage, build_destination, retiring_root)
+		var/atom/source_location = loc
+		var/source_staged = FALSE
+		if(admission.classification == APARTMENT_PERSIST_ALLOWED && retiring_root && get_apartment_content_turf(loc))
+			source_staged = forceMove(apartment_stage)
+		var/published = admission.classification == APARTMENT_PERSIST_ALLOWED && product.forceMove(build_destination) && product.loc == build_destination
+		if(!published)
+			qdel(product)
+			add(recipe.req_amount * multiplier)
+			if(source_staged)
+				forceMove(source_location)
+			qdel(apartment_stage)
+			builder.balloon_alert(builder, "apartment contents limit")
+			return FALSE
+		loc?.atom_storage?.refresh_views()
+		is_zero_amount(delete_if_zero = TRUE)
+		qdel(apartment_stage)
+		if(pending_apartment_experience)
+			builder.mind?.adjust_experience(/datum/skill/construction, pending_apartment_experience)
+		builder.investigate_log("crafted [recipe.title]", INVESTIGATE_CRAFTING)
+	// APHELION EDIT ADDITION END
 	if(isitem(created))
 		builder.put_in_hands(created)
 

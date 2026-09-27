@@ -48,11 +48,15 @@
 
 	if(result == COMPONENT_INCOMPATIBLE)
 		stack_trace("Incompatible [type] assigned to a [parent.type]! args: [json_encode(arguments)]")
+		// APHELION EDIT ADDITION START - qdel's third argument is now an optional callback, not ignored.
 		qdel(src, TRUE)
+		// APHELION EDIT ADDITION END
 		return
 
 	if(result == COMPONENT_REDUNDANT)
+		// APHELION EDIT ADDITION START - qdel callback signature compatibility.
 		qdel(src, TRUE)
+		// APHELION EDIT ADDITION END
 		return
 
 	if(QDELETED(src) || QDELETED(parent))

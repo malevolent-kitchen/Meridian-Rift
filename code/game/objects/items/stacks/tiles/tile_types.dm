@@ -79,9 +79,10 @@
 		return
 	if(!istype(target_plating))
 		return
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - exact tile projection must precede use(1).
 	if(SEND_SIGNAL(target_plating, COMSIG_TURF_PRE_TILE_PLACEMENT, placed_turf_path, user, turf_dir) & COMPONENT_BLOCK_TILE_PLACEMENT)
 		return
+	// APHELION EDIT ADDITION END
 
 	if(!use(1))
 		return

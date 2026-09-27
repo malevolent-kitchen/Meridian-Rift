@@ -294,8 +294,10 @@
 	update_appearance()
 
 /obj/machinery/door/airlock/narsie_act()
+	// APHELION EDIT ADDITION START - prevent replacement construction before qdel can reject it.
 	if(is_apartment_shell_protected(src))
 		return
+	// APHELION EDIT ADDITION END
 	var/turf/T = get_turf(src)
 	var/obj/machinery/door/airlock/cult/A
 	if(GLOB.cult_narsie)
@@ -1601,6 +1603,8 @@
 	return !density || (check_access_list(pass_info.access) && !locked && hasPower() && !pass_info.no_id)
 
 /obj/machinery/door/airlock/emag_act(mob/user, obj/item/card/emag/emag_card)
+	if(is_apartment_shell_protected(src)) // APHELION EDIT - direct abilities bypass item attack signals
+		return FALSE
 	if(!operating && density && hasPower() && !(obj_flags & EMAGGED))
 		if(istype(emag_card, /obj/item/card/emag/doorjack))
 			var/obj/item/card/emag/doorjack/doorjack_card = emag_card

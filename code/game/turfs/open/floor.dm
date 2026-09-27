@@ -114,6 +114,7 @@
 /turf/open/floor/proc/crush()
 	break_tile()
 
+// APHELION EDIT ADDITION START - forward the opt-in guarded ChangeTurf completion fence.
 /turf/open/floor/ChangeTurf(path, new_baseturfs, flags, list/deferred_post_change_callbacks)
 	if(!isfloorturf(src))
 		return ..(path, new_baseturfs, flags, deferred_post_change_callbacks) //fucking turfs switch the fucking src of the fucking running procs
@@ -124,6 +125,7 @@
 	W.setDir(old_dir)
 	W.update_appearance()
 	return W
+// APHELION EDIT ADDITION END
 
 /turf/open/floor/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	. = ..()
@@ -345,7 +347,14 @@
 			if(locate(locate_type) in src)
 				return FALSE
 
-			var/atom/movable/design = new design_type(src)
+			// APHELION EDIT ADDITION START - one finalized furnishing, with no charge on rejected admission.
+			var/obj/effect/abstract/apartment_content_escrow_cell/apartment_stage
+			if(SSapartments.container_for_owned_apartment_turf(src))
+				if(!apartment_staged_furniture_type(design_type) || apartment_construction_is_denied(src, design_type, user))
+					return FALSE
+				apartment_stage = new(src)
+			var/atom/movable/design = new design_type(apartment_stage || src)
+			// APHELION EDIT ADDITION END
 			var/static/list/dir_types = list(
 				/obj/structure/chair,
 				/obj/structure/table,
@@ -354,6 +363,16 @@
 			)
 			if(is_path_in_list(locate_type, dir_types))
 				design.setDir(user.dir)
+			// APHELION EDIT ADDITION START
+			if(apartment_stage)
+				var/datum/apartment_persistence_result/admission = SSapartments.validate_apartment_admission(design, apartment_stage, src)
+				if(admission.classification != APARTMENT_PERSIST_ALLOWED || !design.forceMove(src) || design.loc != src)
+					qdel(design)
+					qdel(apartment_stage)
+					balloon_alert(user, "apartment contents limit")
+					return FALSE
+				qdel(apartment_stage)
+			// APHELION EDIT ADDITION END
 			return TRUE
 		if(RCD_DECONSTRUCT)
 			if(rcd_proof)

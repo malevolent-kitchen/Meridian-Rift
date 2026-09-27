@@ -129,6 +129,7 @@
 
 	set_light(l_on = TRUE)
 
+// APHELION EDIT ADDITION START - forward the opt-in guarded ChangeTurf completion fence.
 /turf/open/lava/ChangeTurf(path, list/new_baseturfs, flags, list/deferred_post_change_callbacks)
 	var/turf/result = ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
 
@@ -146,6 +147,7 @@
 			inform.set_light(l_on = TRUE)
 
 	return result
+// APHELION EDIT ADDITION END
 
 /turf/open/lava/ex_act(severity, target)
 	if(fish_source)

@@ -176,7 +176,7 @@
 	save_queued = FALSE
 	save_timer_id = null
 
-	var/previous_contents = verified_contents
+	var/previous_contents = backup_contents_for_save(verified_contents)
 	if(!isnull(previous_contents))
 		var/prior_backup_contents = verified_backup_contents
 		var/backup_error = write_file(previous_contents, backup_filepath)
@@ -212,6 +212,10 @@
 	return new /datum/json_database_write_result(TRUE, JSON_DB_WRITE_SUCCESS, !isnull(verified_backup_contents))
 
 /// Narrow overridable I/O seam for bounded apartment reads and persistence fault tests.
+/datum/json_database/proc/backup_contents_for_save(previous_contents)
+	PROTECTED_PROC(TRUE)
+	return previous_contents
+
 /datum/json_database/proc/input_size(path)
 	PROTECTED_PROC(TRUE)
 	return length(file(path))

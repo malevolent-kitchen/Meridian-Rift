@@ -1,0 +1,2 @@
+#define FORCE_MAP "runtimestation_minimal"
+#include "tgstation.dme"

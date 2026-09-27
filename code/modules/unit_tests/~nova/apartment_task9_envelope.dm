@@ -100,6 +100,7 @@
 	if(over_cap)
 		TEST_FAIL("2,097,153 envelope bytes must fail capture even when the three content sections fit.")
 	TEST_ASSERT(over_cap_admission.classification == APARTMENT_PERSIST_DENIED, "Admission must reject the same over-cap graph.")
+	TEST_ASSERT_EQUAL(over_cap_admission.reason, APARTMENT_CONTENT_STORE_OVERSIZED, "Live projection must preserve the prepared envelope's exact byte-denial reason.")
 	qdel(at_cap)
 	qdel(over_cap)
 

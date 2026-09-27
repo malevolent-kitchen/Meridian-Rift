@@ -49,13 +49,29 @@
 	turf_type = /turf/open/space/transit
 	pre_cordon_distance = 7
 
-/// Releases this claim. The source-compatible no-argument path keeps its historical asynchronous handoff. Supplying
-/// both `await` and `clear_guard` instead clears the frozen union inline and publishes none of it until all clears
-/// have succeeded. Secure subtypes opt into creating their own guard through requires_server_release_clear_guard().
-/datum/turf_reservation/proc/Release(await = FALSE, datum/turf_empty_guard/clear_guard)
-	// APHELION EDIT ADDITION START - module-owned guarded reservation lifecycle.
-	return release_apartment_guarded_reservation(await, clear_guard)
-	// APHELION EDIT ADDITION END
+/datum/turf_reservation/proc/Release()
+	bottom_left_turfs.Cut()
+	top_right_turfs.Cut()
+
+	var/list/reserved_copy = reserved_turfs.Copy()
+	SSmapping.used_turfs -= reserved_turfs
+	reserved_turfs = list()
+
+	var/list/cordon_copy = cordon_turfs.Copy()
+	SSmapping.used_turfs -= cordon_turfs
+	cordon_turfs = list()
+
+	var/release_turfs = reserved_copy + cordon_copy
+
+	for(var/turf/reserved_turf as anything in release_turfs)
+		SEND_SIGNAL(reserved_turf, COMSIG_TURF_RESERVATION_RELEASED, src)
+
+		// immediately disconnect from atmos
+		reserved_turf.blocks_air = TRUE
+		CALCULATE_ADJACENT_TURFS(reserved_turf, KILL_EXCITED)
+
+	// Makes the linter happy, even tho we don't await this
+	INVOKE_ASYNC(SSmapping, TYPE_PROC_REF(/datum/controller/subsystem/mapping, reserve_turfs), release_turfs)
 
 /// Attempts to calaculate and store a list of turfs around the reservation for cordoning. Returns whether a valid cordon was calculated
 /datum/turf_reservation/proc/calculate_cordon_turfs(turf/bottom_left, turf/top_right)
@@ -77,6 +93,8 @@
 			pre_cordon_turfs |= turf_being_added //add one by one so we can filter out duplicates
 
 	return TRUE
+
+// APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
 /// Drops every turf in `claiming` out of SSmapping.unused_turfs, in one filtered pass per z instead of one linear
 /// `-=` scan per turf.
 ///
@@ -255,16 +273,7 @@
 	top_right_turfs += TR
 	return TRUE
 
-// APHELION EDIT ADDITION START - See modular_nova/modules/condo_apartments
-
-/proc/evacuate_reservation_occupants(list/turf/turfs, turf/preferred_destination, success_message, list/content_escrows)
-	// APHELION EDIT ADDITION START - module-owned guarded reservation lifecycle.
-	return evacuate_apartment_reservation_occupants(turfs, preferred_destination, success_message, content_escrows)
-	// APHELION EDIT ADDITION END
-
 /datum/turf_reservation/proc/reserve(width, height, z_size, z_reservation)
-	if(requires_server_release_clear_guard())
-		return reserve_secure(width, height, z_size, z_reservation)
 	src.z_size = z_size
 	var/failed_reservation = FALSE
 	for(var/_ in 1 to z_size)

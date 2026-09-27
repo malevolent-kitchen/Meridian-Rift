@@ -321,6 +321,8 @@ GLOBAL_VAR_INIT(hhMysteryRoomNumber, rand(1, 999999))
 	register_context()
 
 /turf/closed/indestructible/hoteldoor/Destroy(force)
+	// APHELION EDIT ADDITION - the successor owns a fresh context handler; unrelated turf listeners still transfer.
+	UnregisterSignal(src, COMSIG_ATOM_REQUESTING_CONTEXT_FROM_ITEM)
 	LAZYNULL(peeking_users)
 	return ..()
 
@@ -334,10 +336,12 @@ GLOBAL_VAR_INIT(hhMysteryRoomNumber, rand(1, 999999))
 	return CONTEXTUAL_SCREENTIP_SET
 
 // Cancel the peeking of anyone peeking out of this door when the turf changes
+// APHELION EDIT ADDITION START - forward the opt-in guarded ChangeTurf completion fence.
 /turf/closed/indestructible/hoteldoor/ChangeTurf(path, list/new_baseturfs, flags, list/deferred_post_change_callbacks)
 	for(var/mob/user in peeking_users)
 		cancel_peek(user)
 	return ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
+// APHELION EDIT ADDITION END
 
 /// Cancel the peeking of anyone peeking out of this door while they are deleted
 /turf/closed/indestructible/hoteldoor/proc/on_peeker_qdeleted(datum/source, force)

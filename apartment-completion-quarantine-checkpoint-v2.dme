@@ -1,0 +1,7 @@
+#define FORCE_MAP "runtimestation"
+#include "tgstation.dme"
+TEST_FOCUS(/datum/unit_test/apartment_quarantined_checkpoint_preserves_content)
+TEST_FOCUS(/datum/unit_test/apartment_unload_transaction_post_physical_failures)
+TEST_FOCUS(/datum/unit_test/apartment_vacant_replacement_failure_quarantine)
+TEST_FOCUS(/datum/unit_test/apartment_autosave_fingerprint_and_flush)
+TEST_FOCUS(/datum/unit_test/apartment_checkpoint_rejects_authority_replacement)

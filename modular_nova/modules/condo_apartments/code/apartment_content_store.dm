@@ -2,6 +2,9 @@
 /// Content-file authentication and the staged two-generation commit protocol are added below this type in Task 3.
 /datum/json_database/apartment_authority
 	var/max_input_bytes = APARTMENT_AUTHORITY_MAX_INPUT_BYTES
+	/// Non-yielding revocation writes denial into backup before replacing main; ordinary checkpoints retain history.
+	VAR_PRIVATE
+		publishing_revocation = FALSE
 
 /datum/json_database/apartment_authority/New(filepath, max_input_bytes = APARTMENT_AUTHORITY_MAX_INPUT_BYTES)
 	src.max_input_bytes = max_input_bytes
@@ -14,6 +17,15 @@
 
 /datum/json_database/apartment_authority/should_retain_backup()
 	return TRUE
+
+/datum/json_database/apartment_authority/backup_contents_for_save(previous_contents)
+	return publishing_revocation ? json_encode(get(), JSON_PRETTY_PRINT) : ..()
+
+/datum/json_database/apartment_authority/proc/replace_and_save_revocation(list/sold_authority)
+	SHOULD_NOT_SLEEP(TRUE)
+	publishing_revocation = TRUE
+	. = replace_and_save(sold_authority)
+	publishing_revocation = FALSE
 
 /// Typed content-store outcome. `content` and `authority` are fresh lists, never mutable database backing lists.
 /datum/apartment_content_store_result
@@ -214,7 +226,7 @@
 		return null
 	return list("raw" = raw_contents, "content" = decoded)
 
-/datum/apartment_content_store/proc/is_valid_authority(list/authority, list/owner)
+/datum/apartment_content_store/proc/is_valid_authority(list/authority, list/owner, allow_sold = FALSE)
 	if(!islist(authority) || !islist(owner) || authority["authority_schema_version"] != APARTMENT_AUTHORITY_SCHEMA_VERSION)
 		return FALSE
 	var/static/list/allowed_keys = list(
@@ -240,10 +252,20 @@
 		"last_verified_save_round_id",
 		"last_recovered_at",
 		"last_recovered_round_id",
+		"sold_at",
+		"sold_round_id",
 	)
 	for(var/key in authority)
 		if(!istext(key) || !(key in allowed_keys))
 			return FALSE
+	var/has_sale_time = ("sold_at" in authority)
+	var/has_sale_round = ("sold_round_id" in authority)
+	if(has_sale_time != has_sale_round || (has_sale_time && !allow_sold))
+		return FALSE
+	if(has_sale_time && (!istext(authority["sold_at"]) || !length(authority["sold_at"]) || length(authority["sold_at"]) > 64))
+		return FALSE
+	if(has_sale_round && !isnull(authority["sold_round_id"]) && !istext(authority["sold_round_id"]) && !isnum(authority["sold_round_id"]))
+		return FALSE
 	if(authority["owner_ckey"] != owner["ckey"] || authority["owner_slot_index"] != owner["slot"])
 		return FALSE
 	if(!istext(authority["owner_display_name"]) || length(authority["owner_display_name"]) > MAX_NAME_LEN)
@@ -296,6 +318,28 @@
 	if(has_district_slot && (!isnum(authority["district_slot_index"]) || authority["district_slot_index"] != round(authority["district_slot_index"]) || authority["district_slot_index"] < 1))
 		return FALSE
 	return TRUE
+
+/// A sold shard is still private authority, but cannot authenticate an active apartment or content checkpoint.
+/datum/apartment_content_store/proc/is_sold_authority(list/authority, list/owner)
+	return is_valid_authority(authority, owner, TRUE) && ("sold_at" in authority)
+
+/// One logical sale commit. Content remains recoverable evidence until a later trusted purchase replaces it.
+/// Verify a sold backup before replacing main, so no acknowledged sale retains an active recovery generation.
+/// Interrupted main publication can recover denial before acknowledgement; this requires operator recovery,
+/// not resurrection of entitlement. A recoverable main-write failure restores active main for immediate retry.
+/// This is process-visible recovery, not a claim of fsync or multi-file power-loss atomicity.
+/datum/apartment_content_store/proc/commit_sale(ckey_value, slot_index, datum/json_database/apartment_authority/database)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/list/owner = normalized_owner(ckey_value, slot_index)
+	var/list/authority = database?.get()?.Copy()
+	if(!database || database.get_load_status() == JSON_DB_LOAD_INVALID || !is_valid_authority(authority, owner))
+		return FALSE
+	authority["sold_at"] = time2text(world.realtime, "YYYY-MM-DD hh:mm:ss")
+	authority["sold_round_id"] = GLOB.round_id
+	var/datum/json_database_write_result/committed = database.replace_and_save_revocation(authority)
+	var/success = committed.success
+	qdel(committed)
+	return success
 
 /// A content checkpoint may rotate only the authenticated generation and its save metadata. Ownership,
 /// entitlement, template, acquisition, district assignment, and recovery history remain byte-for-byte authority.
@@ -410,7 +454,8 @@
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_INVALID_AUTHORITY)
 	var/list/old_authority_backing = authority_database.get()
 	var/list/old_authority = old_authority_backing?.Copy() || list()
-	if(length(old_authority) && !is_valid_authority(old_authority, owner))
+	var/new_tenancy = is_sold_authority(old_authority, owner)
+	if(length(old_authority) && !new_tenancy && !is_valid_authority(old_authority, owner))
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_INVALID_AUTHORITY)
 	if(!islist(trusted_authority) || trusted_authority["owner_ckey"] != owner["ckey"] || trusted_authority["owner_slot_index"] != owner["slot"])
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_INVALID_AUTHORITY)
@@ -444,7 +489,7 @@
 	var/new_digest = prepared.bound_digest
 
 	var/old_main_contents
-	if(old_authority["current_generation"])
+	if(old_authority["current_generation"] && !new_tenancy)
 		var/list/old_candidate = read_authenticated_candidate(main_path, owner["key"], old_authority["current_generation"], old_authority["current_sha256"])
 		if(!old_candidate)
 			delete_file(staging_path)
@@ -454,7 +499,7 @@
 		if(!verified_write(old_main_contents, backup_path) || !read_authenticated_candidate(backup_path, owner["key"], old_authority["current_generation"], old_authority["current_sha256"]))
 			delete_file(staging_path)
 			return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_BACKUP_FAILED)
-	else if(fexists(main_path))
+	else if(!new_tenancy && fexists(main_path))
 		delete_file(staging_path)
 		return new /datum/apartment_content_store_result(FALSE, APARTMENT_CONTENT_STORE_CURRENT_INVALID)
 
@@ -473,8 +518,8 @@
 	new_authority["authority_schema_version"] = APARTMENT_AUTHORITY_SCHEMA_VERSION
 	new_authority["owner_ckey"] = owner["ckey"]
 	new_authority["owner_slot_index"] = owner["slot"]
-	new_authority["previous_generation"] = old_authority["current_generation"]
-	new_authority["previous_sha256"] = old_authority["current_sha256"]
+	new_authority["previous_generation"] = new_tenancy ? null : old_authority["current_generation"]
+	new_authority["previous_sha256"] = new_tenancy ? null : old_authority["current_sha256"]
 	new_authority["generation_counter"] = new_generation
 	new_authority["current_generation"] = new_generation
 	new_authority["current_sha256"] = new_digest
@@ -506,16 +551,3 @@
 		authority_database,
 		committed_load_status,
 	)
-
-/datum/apartment_content_store/proc/delete_slot_files(ckey_value, slot_index)
-	var/main_path = content_path(ckey_value, slot_index)
-	var/authority_file = authority_path(ckey_value, slot_index)
-	if(!main_path || !authority_file)
-		return FALSE
-	// Content remnants go first. The current private authority is the last deletion so a partial failure
-	// never completes a sale while leaving a player-controlled file able to mint ownership.
-	var/list/paths = list("[main_path].new", "[main_path].savebac", main_path, "[authority_file].savebac", authority_file)
-	for(var/path in paths)
-		if(fexists(path) && !delete_file(path))
-			return FALSE
-	return TRUE

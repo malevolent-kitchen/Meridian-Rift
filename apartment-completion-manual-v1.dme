@@ -1,0 +1,2 @@
+#define FORCE_MAP "runtimestation"
+#include "tgstation.dme"

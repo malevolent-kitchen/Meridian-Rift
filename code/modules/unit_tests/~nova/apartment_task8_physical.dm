@@ -80,7 +80,7 @@
 			return FALSE
 	return TRUE
 
-/datum/turf_empty_guard/apartment_release_atomicity_test/prepare_turf(turf/target_turf, list/deletion_targets)
+/datum/turf_empty_guard/apartment_release_atomicity_test/prepare_turf(turf/target_turf, list/deletion_targets, list/auxiliary_owners)
 	prepare_call_count++
 	prepared_turfs += target_turf
 	if(!claim_is_intact())
@@ -99,6 +99,11 @@
 	if(!claim_is_intact())
 		claim_was_always_intact = FALSE
 	return TRUE
+
+// This fixture replaces the real reservation guard, including its pre-callback physics fence. The generic
+// turf-empty guard intentionally does not canonicalize reservation state on behalf of unrelated callers.
+/datum/turf_empty_guard/apartment_release_atomicity_test/canonicalize_replacement_before_callbacks(turf/replacement)
+	return canonicalize_reservation_turf_before_callbacks(replacement)
 
 /datum/turf_empty_guard/apartment_release_atomicity_test/retire_after_success(list/turf/expected_footprint)
 	SHOULD_NOT_SLEEP(TRUE)
@@ -481,8 +486,18 @@
 	return ..()
 
 /// Exercises the generic caller-supplied guarded Release() contract without weakening the secure condo subtype.
+/datum/turf_reservation/condo/apartment_physical_atomicity_test/generic
+	var/exercising_generic_release = FALSE
+
 /datum/turf_reservation/condo/apartment_physical_atomicity_test/generic/requires_server_release_clear_guard()
-	return FALSE
+	// The same selector also chooses reserve_secure(). Only opt out during the explicit caller-guard test;
+	// otherwise ordinary TG allocation creates cordons without the secure claim flags the release authenticates.
+	return !exercising_generic_release
+
+/datum/turf_reservation/condo/apartment_physical_atomicity_test/generic/Release(await = FALSE, datum/turf_empty_guard/clear_guard)
+	exercising_generic_release = !!clear_guard
+	. = ..(await, clear_guard)
+	exercising_generic_release = FALSE
 
 /// Deterministic override of the narrow server-owned factory seam expected from secure apartment reservation
 /// subtypes. The caller never supplies this guard; Release()/Destroy() must select it from the reservation itself.
@@ -567,6 +582,23 @@
 /datum/unit_test/apartment_physical_atomicity
 	abstract_type = /datum/unit_test/apartment_physical_atomicity
 	parent_type = /datum/unit_test/apartment_lifecycle
+
+/// Nonempty pool lists need not contain a complete admissible rectangle and cordon.
+/// Use the actual fixture configuration, but leave guard/publication attacks to reserve().
+/datum/unit_test/apartment_physical_atomicity/proc/find_secure_allocation_fixture_z(
+	datum/turf_reservation/reservation,
+	candidate_width,
+	candidate_height,
+	candidate_z_size = 1,
+)
+	for(var/z_key in SSmapping.unused_turfs)
+		if(!length(SSmapping.unused_turfs[z_key]))
+			continue
+		var/candidate_z = text2num("[z_key]")
+		var/list/plan = reservation.build_secure_reservation_plan(candidate_width, candidate_height, candidate_z_size, candidate_z)
+		if(islist(plan) && length(plan["union"]))
+			return candidate_z
+	return null
 
 /datum/unit_test/apartment_physical_atomicity/proc/reservation_union(datum/turf_reservation/reservation)
 	var/list/turf/union = list()
@@ -792,11 +824,13 @@
 		reservation.bottom_left_turfs.Cut()
 		reservation.top_right_turfs.Cut()
 		if("server_release_clear_guard" in reservation.vars)
-			var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.vars["server_release_clear_guard"]
-			if(retained_barrier && !QDELETED(retained_barrier))
-				retained_barrier.release()
-				retained_barrier.recovery_only_delete_target = null
-				qdel(retained_barrier)
+			var/datum/turf_empty_guard/retained_guard = reservation.vars["server_release_clear_guard"]
+			if(retained_guard && !QDELETED(retained_guard))
+				if(istype(retained_guard, /datum/apartment_living_arrival_barrier))
+					var/datum/apartment_living_arrival_barrier/retained_barrier = retained_guard
+					retained_barrier.release()
+					retained_barrier.recovery_only_delete_target = null
+				qdel(retained_guard)
 			reservation.vars["server_release_clear_guard"] = null
 		if("quarantined" in reservation.vars)
 			reservation.vars["quarantined"] = FALSE
@@ -1005,6 +1039,8 @@
 	reservation.release_claim_integrity_check_count = 0
 	results["release_result"] = reservation.Release(TRUE, guard)
 	results["release_claim_integrity_check_count"] = reservation.release_claim_integrity_check_count
+	results["prepare_count"] = guard.prepare_call_count
+	results["finish_count"] = guard.finish_call_count
 	results["prepared_exactly"] = identity_lists_match_exactly(guard.prepared_turfs, frozen_union)
 	results["deleted_exactly"] = identity_lists_match_exactly(guard.deleted_turfs, frozen_union)
 	results["finished_exactly"] = identity_lists_match_exactly(guard.finished_turfs, frozen_union)
@@ -1026,7 +1062,7 @@
 	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, sentinels)
 	qdel(guard)
 
-	TEST_ASSERT(results["release_result"] == TRUE, "A fully accepted guarded synchronous Release() must report exact TRUE.")
+	TEST_ASSERT(results["release_result"] == TRUE, "A fully accepted guarded synchronous Release() must report exact TRUE (claim checks=[results["release_claim_integrity_check_count"]], prepares=[results["prepare_count"]], finishes=[results["finish_count"]]).")
 	TEST_ASSERT_EQUAL(results["release_claim_integrity_check_count"], 6, "Guarded Release() must perform exactly six full claim checks independent of footprint size: initial ownership, pre-area-prep, post-area-prep, post-normalization, post-signal, and no-yield commit entry.")
 	TEST_ASSERT(results["prepared_exactly"] && results["deleted_exactly"] && results["finished_exactly"], "Guarded synchronous release must prepare, delete, and finish the exact complete union once per coordinate with no duplicates or extras.")
 	TEST_ASSERT(results["all_sentinels_were_deleted"], "Successful guarded release must perform a real deletion on every distinct reserved and cordon coordinate.")
@@ -1307,14 +1343,6 @@
 	parent_type = /datum/unit_test/apartment_physical_atomicity
 
 /datum/unit_test/apartment_allocation_cordon_refusal_rolls_back_candidate_union/Run()
-	var/zlevel
-	for(var/z_key in SSmapping.unused_turfs)
-		if(length(SSmapping.unused_turfs[z_key]))
-			zlevel = text2num("[z_key]")
-			break
-	TEST_ASSERT(zlevel, "The allocation rollback fixture requires an initialized reservation z-level.")
-	if(!zlevel)
-		return
 	var/datum/turf_reservation/condo/apartment_physical_atomicity_test/cordon_refusal/reservation = new
 	var/turf/safe_turf = allocate_safe_evacuation_turf()
 	if(!safe_turf)
@@ -1322,6 +1350,10 @@
 		qdel(reservation)
 		TEST_FAIL("The allocation rollback fixture requires a safe cleanup coordinate.")
 		return
+	var/zlevel = find_secure_allocation_fixture_z(reservation, 5, 5)
+	if(!zlevel)
+		qdel(reservation)
+	TEST_ASSERT(zlevel, "The allocation rollback fixture requires a complete admissible 5x5 plan for its actual cordon configuration.")
 	var/list/queue_snapshot = capture_release_queue_snapshot()
 	var/list/results = list()
 
@@ -1330,6 +1362,7 @@
 	var/list/turf/frozen_union = reservation.candidate_union?.Copy()
 	if(!islist(frozen_union))
 		frozen_union = list()
+	var/allocation_witness = "z=[zlevel], failure=[reservation.secure_allocation_failure_reason], union=[length(frozen_union)]"
 	results["injection_was_constructed"] = reservation.injected_living && reservation.injection_turf
 	results["cordon_was_nonempty"] = length(reservation.candidate_cordon_turfs) > 0
 	results["living_survived_in_place"] = results["injection_was_constructed"] \
@@ -1362,7 +1395,7 @@
 		qdel(reservation.injected_living)
 	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
 
-	TEST_ASSERT(results["injection_was_constructed"] && results["cordon_was_nonempty"], "The allocation refusal fixture must inject living onto the allocator's real nonempty cordon.")
+	TEST_ASSERT(results["injection_was_constructed"] && results["cordon_was_nonempty"], "The allocation refusal fixture must inject living onto the allocator's real nonempty cordon ([allocation_witness]).")
 	TEST_ASSERT(isnum(results["reserve_result"]) && results["reserve_result"] == FALSE, "A movement-hostile living identity on the cordon must refuse the complete allocation.")
 	TEST_ASSERT(results["living_survived_in_place"], "A refused cordon allocation must preserve the exact living identity at its original coordinate.")
 	TEST_ASSERT(results["candidate_state_is_pristine"], "A refused allocation must restore every interior and cordon coordinate to its exact pre-allocation state.")
@@ -1889,21 +1922,18 @@
 	parent_type = /datum/unit_test/apartment_physical_atomicity
 
 /datum/unit_test/apartment_secure_publication_rechecks_fill_inset_candidate_under_lock/Run()
-	var/zlevel
-	for(var/z_key in SSmapping.unused_turfs)
-		if(length(SSmapping.unused_turfs[z_key]))
-			zlevel = text2num("[z_key]")
-			break
-	TEST_ASSERT(zlevel, "The under-lock poison fixture requires an initialized reservation z-level.")
-	if(!zlevel)
-		return
 	var/datum/turf_reservation/condo/apartment_physical_publication_poison_test/reservation = new
+	var/zlevel = find_secure_allocation_fixture_z(reservation, 3, 3)
+	if(!zlevel)
+		qdel(reservation)
+	TEST_ASSERT(zlevel, "The under-lock poison fixture requires a complete admissible 3x3 plan with its actual fill inset.")
 	var/list/queue_snapshot = capture_release_queue_snapshot()
 	var/reserve_result = reservation.reserve(3, 3, 1, zlevel)
 	var/turf/poisoned_turf = reservation.poisoned_candidate
 	var/list/turf/frozen_union = reservation.candidate_union?.Copy()
 	if(!islist(frozen_union))
 		frozen_union = list()
+	var/allocation_witness = "z=[zlevel], failure=[reservation.secure_allocation_failure_reason], union=[length(frozen_union)]"
 	var/poisoned_turf_stayed_unused = poisoned_turf \
 		&& (poisoned_turf in SSmapping.unused_turfs["[poisoned_turf.z]"]) \
 		&& !SSmapping.used_turfs[poisoned_turf]
@@ -1917,7 +1947,7 @@
 		poisoned_turf.density = reservation.original_density
 	var/queue_restored = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
 
-	TEST_ASSERT(poisoned_turf, "The adversarial availability seam must poison one real planned fill-inset member while the allocation lock is held.")
+	TEST_ASSERT(poisoned_turf, "The adversarial availability seam must poison one real planned fill-inset member while the allocation lock is held ([allocation_witness]).")
 	TEST_ASSERT(reserve_result == FALSE, "A candidate poisoned after yielding planning but before publication must make secure allocation fail exactly.")
 	TEST_ASSERT_EQUAL(publication_call_count, 0, "The final non-overridable under-lock scan must reject poison before the publication seam is entered.")
 	TEST_ASSERT(poisoned_turf_stayed_unused && no_claim_was_published, "Under-lock candidate rejection must leave every allocator ownership structure unpublished.")
@@ -1929,15 +1959,11 @@
 	parent_type = /datum/unit_test/apartment_physical_atomicity
 
 /datum/unit_test/apartment_secure_allocation_rejects_callback_area_index_mutation/Run()
-	var/zlevel
-	for(var/z_key in SSmapping.unused_turfs)
-		if(length(SSmapping.unused_turfs[z_key]))
-			zlevel = text2num("[z_key]")
-			break
-	TEST_ASSERT(zlevel, "The allocation callback/index fixture requires an initialized reservation z-level.")
-	if(!zlevel)
-		return
 	var/datum/turf_reservation/condo/apartment_physical_atomicity_test/allocation_area_index_poison/reservation = new
+	var/zlevel = find_secure_allocation_fixture_z(reservation, 2, 2)
+	if(!zlevel)
+		qdel(reservation)
+	TEST_ASSERT(zlevel, "The allocation callback/index fixture requires a complete admissible 2x2 plan for its actual reservation subtype.")
 	var/list/queue_snapshot = capture_release_queue_snapshot()
 
 	var/reserve_result = reservation.reserve(2, 2, 1, zlevel)
@@ -1946,6 +1972,7 @@
 	var/list/turf/frozen_union = reservation.candidate_union?.Copy()
 	if(!islist(frozen_union))
 		frozen_union = list()
+	var/allocation_witness = "z=[zlevel], failure=[reservation.secure_allocation_failure_reason], union=[length(frozen_union)]"
 	var/index_occurrences = 0
 	var/area/world_area = GLOB.areas_by_type[world.area]
 	if(attacked_turf && world_area && length(world_area.turfs_by_zlevel) >= attacked_turf.z)
@@ -1964,7 +1991,7 @@
 	var/queue_restored = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
 
 	TEST_ASSERT(reserve_result == FALSE, "An allocation callback-created duplicate raw area index must fail the physical allocation transaction exactly.")
-	TEST_ASSERT(callback_ran_against_canonical_state, "The hostile allocation callback must run once against canonical withheld turf physics.")
+	TEST_ASSERT(callback_ran_against_canonical_state, "The hostile allocation callback must run once against canonical withheld turf physics ([allocation_witness]).")
 	TEST_ASSERT_EQUAL(index_occurrences, 2, "The pre-cordon allocation boundary must detect callback index poison without silently canonicalizing it.")
 	TEST_ASSERT(failure_was_withheld, "Allocation callback index drift must retain the complete used claim and active recovery barrier.")
 	TEST_ASSERT(queue_restored, "The allocation callback/index fixture must preserve the mapping-worker queue baseline.")

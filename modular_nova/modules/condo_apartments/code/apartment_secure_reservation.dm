@@ -49,11 +49,6 @@
 		on_release_clear_failure(clear_guard, FALSE)
 		release_in_progress = FALSE
 		return FALSE
-	var/list/ignored_roots_by_turf = guarded_release ? capture_reservation_ignored_roots(release_turfs) : null
-	if(guarded_release && !islist(ignored_roots_by_turf))
-		on_release_clear_failure(clear_guard, FALSE)
-		release_in_progress = FALSE
-		return FALSE
 	if(requires_server_guard)
 		await = TRUE
 		if(!clear_guard)
@@ -64,6 +59,13 @@
 			on_release_clear_failure(clear_guard, server_owned_guard)
 			release_in_progress = FALSE
 			return FALSE
+	// Even a rejected ignored-root graph must leave this exact claim behind an active arrival barrier.
+	// Capture after the guard's verified evacuation, so moved living inventories cannot become stale ignored roots.
+	var/list/ignored_roots_by_turf = guarded_release ? capture_reservation_ignored_roots(release_turfs) : null
+	if(guarded_release && !islist(ignored_roots_by_turf))
+		on_release_clear_failure(clear_guard, server_owned_guard)
+		release_in_progress = FALSE
+		return FALSE
 
 	if(!clear_guard)
 		bottom_left_turfs.Cut()
@@ -167,13 +169,16 @@
 	release_in_progress = FALSE
 	return TRUE
 
-/proc/evacuate_apartment_reservation_occupants(list/turf/turfs, turf/preferred_destination, success_message, list/content_escrows)
+/proc/evacuate_reservation_occupants(list/turf/turfs, turf/preferred_destination, success_message, list/content_escrows, list/extra_barriers)
 	if(!length(turfs))
 		return FALSE
 	// Keep the exact caller-supplied identities even if an unrelated callback mutates its source list later.
 	if(!islist(content_escrows) && !isnull(content_escrows))
 		return FALSE
+	if(!islist(extra_barriers) && !isnull(extra_barriers))
+		return FALSE
 	var/list/verified_content_escrows = isnull(content_escrows) ? list() : content_escrows.Copy()
+	var/list/verified_extra_barriers = isnull(extra_barriers) ? list() : extra_barriers.Copy()
 	if(!verify_reservation_evacuation_content_escrows(verified_content_escrows))
 		return FALSE
 	var/list/danger_lookup = list()
@@ -226,28 +231,47 @@
 		reserved_destinations[destination] = occupant
 		var/list/movable_chain = list()
 		var/list/original_locs = list()
+		var/list/original_root_graphs = list()
 		var/atom/movable/chain_member = occupant
 		while(ismovable(chain_member))
 			movable_chain += chain_member
 			original_locs[chain_member] = chain_member.loc
 			chain_member = ismovable(chain_member.loc) ? chain_member.loc : null
+		for(var/atom/movable/planned_root as anything in movable_chain)
+			var/list/root_graph = list()
+			if(!apartment_evacuation_abort_capture_root_graph(planned_root, root_graph))
+				return FALSE
+			original_root_graphs[planned_root] = root_graph
 		move_plans += list(list(
 			"occupant" = occupant,
 			"origin_turf" = origin,
 			"destination" = destination,
 			"movable_chain" = movable_chain,
 			"original_locs" = original_locs,
+			"original_root_graphs" = original_root_graphs,
 		))
 
 	var/list/moved_plans = list()
 	// Planning above is non-mutating. Reverify every escrow at the last boundary before the first occupant move.
 	if(!verify_reservation_evacuation_content_escrows(verified_content_escrows))
 		return FALSE
+	var/datum/apartment_evacuation_batch/evacuation_batch = new(
+		SSapartments,
+		move_plans,
+		occupants,
+		verified_content_escrows,
+		verified_extra_barriers,
+		danger_lookup,
+	)
+	if(!evacuation_batch || !evacuation_batch.authority_is_intact())
+		if(evacuation_batch)
+			qdel(evacuation_batch)
+		return FALSE
 	for(var/list/move_plan as anything in move_plans)
 		var/mob/living/occupant = move_plan["occupant"]
 		var/turf/destination = move_plan["destination"]
 		if(!is_verified_reservation_evacuation_destination(destination, danger_lookup))
-			return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows)
+			return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows, verified_extra_barriers, evacuation_batch)
 		occupant.forceMove(destination)
 		var/escrows_verified_after_move = verify_reservation_evacuation_content_escrows(verified_content_escrows)
 		var/list/observed_moves = list()
@@ -264,22 +288,32 @@
 			// container and its outer root, and abort recovery needs their exact outer-to-inner reverse order.
 			move_plan["observed_moves"] = observed_moves
 			moved_plans += list(move_plan)
+		for(var/list/observed_move as anything in observed_moves)
+			if(!evacuation_batch.record_observed_move(
+				evacuation_batch.plan_for(observed_move["root"]),
+				observed_move["root"],
+				observed_move["observed_source"],
+				observed_move["captured_destination"],
+			))
+				escrows_verified_after_move = FALSE
 		if(QDELETED(occupant) \
 			|| length(observed_moves) != 1 \
 			|| get_turf(occupant) != destination \
-			|| !escrows_verified_after_move)
-			return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows)
+			|| !escrows_verified_after_move \
+			|| !evacuation_batch.authority_is_intact())
+			return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows, verified_extra_barriers, evacuation_batch)
 
 	for(var/list/move_plan as anything in move_plans)
 		var/mob/living/occupant = move_plan["occupant"]
 		if(QDELETED(occupant) || danger_lookup[get_turf(occupant)])
-			return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows)
+			return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows, verified_extra_barriers, evacuation_batch)
 	if(!verify_reservation_evacuation_content_escrows(verified_content_escrows))
-		return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows)
+		return rollback_reservation_evacuation_moves(moved_plans, danger_lookup, verified_content_escrows, verified_extra_barriers, evacuation_batch)
 	for(var/list/move_plan as anything in move_plans)
 		var/mob/living/occupant = move_plan["occupant"]
 		SSapartments?.clear_return_location(occupant)
 		to_chat(occupant, span_userdanger(success_message || "Space violently warps around you as it's claimed for construction, shoving you out of the way!"))
+	qdel(evacuation_batch)
 	return TRUE
 
 
@@ -461,6 +495,24 @@
 		&& target.blocks_air == expected_blocks_air \
 		&& reservation_turf_type_physics_is_canonical(target, expected_type)
 
+/// Root reservation procs are overridable without changing their TG definitions. The module owns the complete
+/// awaited/guarded release contract; secure allocation opts in before the historical implementation can mutate.
+/datum/turf_reservation/Release(await = FALSE, datum/turf_empty_guard/clear_guard)
+	return release_apartment_guarded_reservation(await, clear_guard)
+
+/datum/turf_reservation/reserve(width, height, z_size, z_reservation)
+	if(requires_server_release_clear_guard())
+		return reserve_secure(width, height, z_size, z_reservation)
+	return ..(width, height, z_size, z_reservation)
+
+/// Null inner buckets are lazy empty lists; a non-null scalar is corrupt evidence, never proof of absence.
+/proc/reservation_area_buckets_are_well_formed(area/target, z_level)
+	if(!target || !islist(target.turfs_by_zlevel) || !islist(target.turfs_to_uncontain_by_zlevel))
+		return FALSE
+	var/area_index = length(target.turfs_by_zlevel) >= z_level ? target.turfs_by_zlevel[z_level] : null
+	var/pending_removals = length(target.turfs_to_uncontain_by_zlevel) >= z_level ? target.turfs_to_uncontain_by_zlevel[z_level] : null
+	return (isnull(area_index) || islist(area_index)) && (isnull(pending_removals) || islist(pending_removals))
+
 /// Batch area-index verifier. Expected values are exact raw-list occurrence counts (zero or one); pending-removal
 /// occurrences are always forbidden. Each affected area/z list is scanned once, never once per reservation turf.
 /proc/reservation_turf_area_index_expectations_are_exact(
@@ -490,6 +542,8 @@
 	var/list/pending_counts = list()
 	for(var/z_key in expectations_by_z)
 		var/z_level = text2num("[z_key]")
+		if(!reservation_area_buckets_are_well_formed(expected_area, z_level))
+			return FALSE
 		var/list/on_z = expectations_by_z[z_key]
 		var/list/area_index = length(expected_area.turfs_by_zlevel) >= z_level \
 			? expected_area.turfs_by_zlevel[z_level] \
@@ -565,6 +619,11 @@
 		return null
 	var/static/list/ignored_pool_contents = typecacheof(list(/mob/dead, /obj/effect/landmark, /obj/docking_port))
 	var/list/by_turf = list()
+	var/list/footprint_lookup = list()
+	for(var/turf/target as anything in footprint)
+		if(!isturf(target) || footprint_lookup[target])
+			return null
+		footprint_lookup[target] = TRUE
 	for(var/turf/target as anything in footprint)
 		if(!target || !isnull(by_turf[target]))
 			return null
@@ -584,6 +643,11 @@
 				if(ignored_pool_contents[current_movable.type])
 					ignored_graph[current_movable] = current_movable.loc
 			for(var/atom/movable/child as anything in current.contents)
+				// BYOND enumerates a multi-tile root on overlapping turfs. Its exact primary must belong to this
+				// frozen footprint; only that primary traversal may seal the root's ignored descendants.
+				if(child && child.loc != current && current == target && isobj(child) \
+					&& is_multi_tile_object(child) && isturf(child.loc) && footprint_lookup[child.loc])
+					continue
 				if(!child || child.loc != current)
 					return null
 				processing += child
@@ -952,7 +1016,7 @@
 	if(length(reservation.reserved_turfs) || length(reservation.cordon_turfs) || reservation.release_in_progress)
 		return FALSE
 	qdel(reservation)
-	return QDELETED(reservation)
+	return !!QDELETED(reservation)
 
 /// Builds one immutable candidate layer without touching reservation fields, turf flags, or mapping ownership.
 /// `planned_lookup` prevents a multi-layer reservation from selecting the same still-unused coordinate twice.
@@ -1452,7 +1516,8 @@
 		var/area/initial_area = initial_state?["area"]
 		if(!cordon_turf || seen_cordon[cordon_turf] || !islist(initial_state) \
 			|| !isarea(initial_area) || cordon_turf.loc != initial_area \
-			|| !islist(initial_area.turfs_by_zlevel) || !islist(initial_area.turfs_to_uncontain_by_zlevel) \
+			|| !reservation_area_buckets_are_well_formed(initial_area, cordon_turf.z) \
+			|| !reservation_area_buckets_are_well_formed(cordon_area, cordon_turf.z) \
 			|| !secure_pool_turf_is_admissible(cordon_turf, RESERVATION_TURF) \
 			|| secure_pool_turf_expected_type(cordon_turf) != initial_state["type"] \
 			|| SSmapping.used_turfs[cordon_turf] != src)
@@ -1480,6 +1545,10 @@
 		var/area/old_area = initial_states_by_turf[cordon_turf]["area"]
 		LISTASSERTLEN(old_area.turfs_to_uncontain_by_zlevel, cordon_turf.z, list())
 		LISTASSERTLEN(cordon_area.turfs_by_zlevel, cordon_turf.z, list())
+		if(isnull(old_area.turfs_to_uncontain_by_zlevel[cordon_turf.z]))
+			old_area.turfs_to_uncontain_by_zlevel[cordon_turf.z] = list()
+		if(isnull(cordon_area.turfs_by_zlevel[cordon_turf.z]))
+			cordon_area.turfs_by_zlevel[cordon_turf.z] = list()
 		old_area.turfs_to_uncontain_by_zlevel[cordon_turf.z] += cordon_turf
 		cordon_area.turfs_by_zlevel[cordon_turf.z] += cordon_turf
 		cordon_area.contents += cordon_turf
@@ -1883,6 +1952,675 @@
 	return result
 
 // APHELION EDIT ADDITION START - CONDO_APARTMENTS - See modular_nova/modules/condo_apartments
+
+/// Immutable identity receipt for one complete evacuation transaction. The batch is made before the first move so
+/// abort recovery never has to infer ownership from a callback-mutated post-move graph.
+/datum/apartment_evacuation_batch
+	var/datum/controller/subsystem/apartments/subsystem
+	var/list/move_plans = list()
+	var/list/living_identities = list()
+	var/list/content_escrows = list()
+	var/list/extra_barriers = list()
+	var/list/danger_lookup = list()
+	var/list/observed_moves_by_ref = list()
+	var/nonce
+	var/started_at
+	var/active = TRUE
+
+/datum/apartment_evacuation_batch/New(
+	datum/controller/subsystem/apartments/owner_subsystem,
+	list/plans,
+	list/living,
+	list/escrow_set,
+	list/barrier_set,
+	list/danger_set,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	subsystem = owner_subsystem
+	nonce = GUID()
+	started_at = world.time
+	if(!subsystem || !islist(plans) || !islist(living) || !islist(escrow_set) || !islist(barrier_set) || !islist(danger_set))
+		active = FALSE
+		return
+	content_escrows = escrow_set.Copy()
+	extra_barriers = barrier_set.Copy()
+	danger_lookup = danger_set.Copy()
+	for(var/mob/living/identity as anything in living)
+		if(!identity || QDELETED(identity) || living_identities.Find(identity))
+			active = FALSE
+			return
+		living_identities += identity
+	for(var/list/plan as anything in plans)
+		if(!islist(plan))
+			active = FALSE
+			return
+		var/mob/living/occupant = plan["occupant"]
+		var/list/chain = plan["movable_chain"]
+		var/list/original_locs = plan["original_locs"]
+		var/list/original_root_graphs = plan["original_root_graphs"]
+		if(!occupant || QDELETED(occupant) || !islist(chain) || !length(chain) \
+			|| !islist(original_locs) || !islist(original_root_graphs) || !chain.Find(occupant) \
+			|| original_locs[occupant] != occupant.loc)
+			active = FALSE
+			return
+		var/list/frozen_plan = plan.Copy()
+		frozen_plan["movable_chain"] = chain.Copy()
+		frozen_plan["original_locs"] = original_locs.Copy()
+		var/list/copied_root_graphs = list()
+		for(var/atom/movable/planned_root as anything in chain)
+			var/list/root_graph = original_root_graphs[planned_root]
+			if(!islist(root_graph) || !length(root_graph))
+				active = FALSE
+				return
+			copied_root_graphs[planned_root] = root_graph.Copy()
+		frozen_plan["original_root_graphs"] = copied_root_graphs
+		frozen_plan["batch_nonce"] = nonce
+		frozen_plan["plan_nonce"] = GUID()
+		// One immutable associative record per outer-list element.
+		move_plans += list(frozen_plan)
+
+/datum/apartment_evacuation_batch/Destroy()
+	active = FALSE
+	subsystem = null
+	move_plans = null
+	living_identities = null
+	content_escrows = null
+	extra_barriers = null
+	danger_lookup = null
+	observed_moves_by_ref = null
+	return ..()
+
+/datum/apartment_evacuation_batch/proc/authority_is_intact()
+	SHOULD_NOT_SLEEP(TRUE)
+	if(!active || !subsystem || started_at != world.time || !nonce || !islist(move_plans) || !islist(living_identities) \
+		|| !islist(content_escrows) || !islist(extra_barriers) || !islist(danger_lookup))
+		return FALSE
+	for(var/mob/living/identity as anything in living_identities)
+		if(!identity || QDELETED(identity))
+			return FALSE
+	for(var/list/plan as anything in move_plans)
+		if(!islist(plan) || plan["batch_nonce"] != nonce || !plan["occupant"] || QDELETED(plan["occupant"]) \
+			|| !islist(plan["movable_chain"]) || !islist(plan["original_locs"]) || !islist(plan["original_root_graphs"]))
+			return FALSE
+	for(var/datum/apartment_content_escrow/escrow as anything in content_escrows)
+		if(!istype(escrow) || QDELETED(escrow))
+			return FALSE
+	for(var/datum/apartment_living_arrival_barrier/barrier as anything in extra_barriers)
+		if(!istype(barrier) || QDELETED(barrier))
+			return FALSE
+	return TRUE
+
+/datum/apartment_evacuation_batch/proc/plan_for(atom/movable/target)
+	if(!target || !islist(move_plans))
+		return null
+	for(var/list/plan as anything in move_plans)
+		if(islist(plan["movable_chain"]) && plan["movable_chain"].Find(target))
+			return plan
+	return null
+
+
+/datum/apartment_evacuation_batch/proc/record_observed_move(list/plan, atom/movable/target, atom/observed_source, atom/captured_destination)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/list/frozen_plan = plan_for(target)
+	if(!authority_is_intact() || !frozen_plan || !plan || plan["plan_nonce"] != frozen_plan["plan_nonce"] || !target || QDELETED(target) \
+		|| !observed_source || QDELETED(observed_source) || !captured_destination || QDELETED(captured_destination) \
+		|| target.loc != observed_source || frozen_plan["original_locs"][target] != captured_destination \
+		|| observed_source == captured_destination)
+		return FALSE
+	var/reference_key = REF(target)
+	if(observed_moves_by_ref[reference_key])
+		return FALSE
+	observed_moves_by_ref[reference_key] = list(
+		"plan" = frozen_plan,
+		"root" = target,
+		"observed_source" = observed_source,
+		"captured_destination" = captured_destination,
+	)
+	return TRUE
+
+/// Mirrors doMove()'s exact destination enumeration so every multi-tile arrival turf gets the same receipt.
+/proc/apartment_evacuation_abort_capture_destination_arrivals(atom/movable/root, atom/destination)
+	if(!root || !destination)
+		return null
+	if((root.bound_width <= ICON_SIZE_X && root.bound_height <= ICON_SIZE_Y) || !isturf(destination))
+		return list(destination)
+	var/dx = destination.x
+	var/dy = destination.y
+	var/dz = destination.z
+	var/list/prospective_locs = block(
+		dx,
+		dy,
+		dz,
+		dx + ROUND_UP(root.bound_width / ICON_SIZE_X),
+		dy + ROUND_UP(root.bound_height / ICON_SIZE_Y),
+		dz,
+	)
+	return islist(prospective_locs) && length(prospective_locs) ? prospective_locs : null
+
+/// One exact, synchronous receipt for restoring one root during an evacuation-batch abort. The receipt binds the
+/// source entry, batch plan, authenticated escrows, explicitly supplied barriers, and each actual arrival stage.
+/datum/apartment_evacuation_abort_operation
+	var/datum/controller/subsystem/apartments/subsystem
+	var/datum/apartment_evacuation_batch/batch
+	var/list/frozen_move_plan
+	var/atom/movable/root
+	var/atom/expected_source
+	var/atom/expected_destination
+	var/datum/apartment_content_escrow/allowed_content_escrow
+	var/list/content_escrows = list()
+	var/list/extra_barriers = list()
+	var/list/source_graph = list()
+	var/list/destination_graph = list()
+	var/list/root_graph = list()
+	var/list/expected_events = list()
+	var/nonce
+	var/started_at
+	var/source_entry_consumed = FALSE
+	var/source_signal_registered = FALSE
+	var/active = FALSE
+	var/failed = FALSE
+
+/datum/apartment_evacuation_abort_operation/New(
+	datum/controller/subsystem/apartments/owner_subsystem,
+	datum/apartment_evacuation_batch/owner_batch,
+	list/owner_move_plan,
+	atom/movable/moving_root,
+	atom/source,
+	atom/destination,
+	list/content_escrow_set,
+	list/guard_set,
+	datum/apartment_content_escrow/allowed_escrow,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	subsystem = owner_subsystem
+	batch = owner_batch
+	root = moving_root
+	expected_source = source
+	expected_destination = destination
+	allowed_content_escrow = allowed_escrow
+	nonce = GUID()
+	started_at = world.time
+	if(!batch || !batch.authority_is_intact() || batch.subsystem != subsystem || !islist(owner_move_plan) \
+		|| !islist(content_escrow_set) || !islist(guard_set))
+		failed = TRUE
+		return
+	content_escrows = content_escrow_set.Copy()
+	extra_barriers = guard_set.Copy()
+	var/list/batch_plan = batch.plan_for(root)
+	if(!batch_plan || !islist(batch_plan["movable_chain"]) || !batch_plan["movable_chain"].Find(root) \
+		|| batch_plan["batch_nonce"] != batch.nonce || !islist(batch_plan["original_locs"]) \
+		|| batch_plan["original_locs"][root] != destination || !islist(batch_plan["original_root_graphs"]) \
+		|| owner_move_plan["plan_nonce"] != batch_plan["plan_nonce"])
+		failed = TRUE
+		return
+	frozen_move_plan = owner_move_plan.Copy()
+	frozen_move_plan["movable_chain"] = owner_move_plan["movable_chain"].Copy()
+	frozen_move_plan["original_locs"] = owner_move_plan["original_locs"].Copy()
+	var/list/owner_root_graphs = owner_move_plan["original_root_graphs"]
+	if(!islist(owner_root_graphs))
+		failed = TRUE
+		return
+	var/list/frozen_target_graph = owner_root_graphs[root]
+	if(!islist(frozen_target_graph) || !length(frozen_target_graph))
+		failed = TRUE
+		return
+	var/list/copied_root_graphs = list()
+	for(var/atom/movable/planned_root as anything in frozen_move_plan["movable_chain"])
+		var/list/planned_root_graph = owner_root_graphs[planned_root]
+		if(!islist(planned_root_graph) || !length(planned_root_graph))
+			failed = TRUE
+			return
+		copied_root_graphs[planned_root] = planned_root_graph.Copy()
+	frozen_move_plan["original_root_graphs"] = copied_root_graphs
+	if(frozen_move_plan["batch_nonce"] != batch.nonce || !frozen_move_plan["movable_chain"].Find(root) \
+		|| frozen_move_plan["original_locs"][root] != destination \
+		|| frozen_move_plan["plan_nonce"] != batch_plan["plan_nonce"])
+		failed = TRUE
+		return
+	var/list/observed_move = batch.observed_moves_by_ref[REF(root)]
+	if(!islist(observed_move) || observed_move["plan"] != batch_plan \
+		|| observed_move["root"] != root || observed_move["observed_source"] != source \
+		|| observed_move["captured_destination"] != destination)
+		failed = TRUE
+		return
+	for(var/datum/apartment_content_escrow/escrow as anything in content_escrows)
+		if(escrow == allowed_content_escrow)
+			if(!escrow.verify_evacuation_abort_authority(root, source, destination))
+				failed = TRUE
+				return
+		else if(!escrow.verify_integrity(APARTMENT_ESCROW_PHASE_EVACUATING, FALSE, TRUE, TRUE, TRUE))
+			failed = TRUE
+			return
+	var/list/source_chain = apartment_evacuation_abort_capture_chain(source)
+	var/list/destination_chain = apartment_evacuation_abort_capture_chain(destination)
+	var/list/destination_arrivals = apartment_evacuation_abort_capture_destination_arrivals(root, destination)
+	if(!subsystem || !root || QDELETED(root) || !source || QDELETED(source) || !destination || QDELETED(destination) \
+		|| source == destination || root.loc != source || !islist(source_chain) || !islist(destination_chain) \
+		|| !islist(destination_arrivals) || !length(destination_arrivals))
+		failed = TRUE
+		return
+	for(var/atom/source_member as anything in source_chain)
+		source_graph[source_member] = source_member.loc
+	for(var/atom/destination_member as anything in destination_chain)
+		if(destination_member == root || frozen_target_graph.Find(destination_member))
+			failed = TRUE
+			return
+		destination_graph[destination_member] = destination_member.loc
+	root_graph = frozen_target_graph.Copy()
+	if(!islist(root_graph) || !length(root_graph) || !root_graph[root])
+		failed = TRUE
+		return
+	var/list/candidate_barriers = list()
+	for(var/datum/apartment_content_escrow/escrow as anything in content_escrows)
+		var/datum/apartment_living_arrival_barrier/escrow_barrier = escrow?.living_arrival_barrier
+		if(escrow_barrier)
+			candidate_barriers |= escrow_barrier
+	for(var/datum/apartment_living_arrival_barrier/extra_barrier as anything in extra_barriers)
+		if(extra_barrier)
+			candidate_barriers |= extra_barrier
+	for(var/atom/arrival_destination as anything in destination_arrivals)
+		var/turf/arrival_turf = get_turf(arrival_destination)
+		if(!arrival_turf)
+			failed = TRUE
+			return
+		var/barrier_covers_arrival = FALSE
+		for(var/datum/apartment_living_arrival_barrier/barrier as anything in candidate_barriers)
+			if(!barrier || QDELETED(barrier) || !barrier.active || !barrier.guarded_turf_lookup[arrival_turf])
+				continue
+			barrier_covers_arrival = TRUE
+			register_destination_listener(
+				barrier,
+				arrival_turf,
+				arrival_destination,
+				arrival_destination == destination && isturf(destination),
+				FALSE,
+			)
+		var/datum/governed_container = subsystem.container_for_governed_apartment_turf(arrival_turf)
+		var/is_exact_governed_container = FALSE
+		for(var/datum/apartment_content_escrow/escrow as anything in content_escrows)
+			if(escrow?.container_ref?.resolve() == governed_container)
+				is_exact_governed_container = TRUE
+				break
+		if(governed_container && subsystem.is_apartment_unload_in_progress(governed_container) \
+			&& (is_exact_governed_container || barrier_covers_arrival))
+			register_destination_listener(
+				subsystem,
+				arrival_turf,
+				arrival_destination,
+				arrival_destination == destination && isturf(destination),
+				FALSE,
+			)
+	for(var/atom/destination_member as anything in destination_chain)
+		if(!ismovable(destination_member))
+			continue
+		var/datum/component/apartment_persistence_tracker/tracker = destination_member.GetComponent(/datum/component/apartment_persistence_tracker)
+		if(!tracker || QDELETED(tracker) || !tracker.has_unload_lease_state())
+			continue
+		var/tracker_is_owned = FALSE
+		for(var/datum/apartment_content_escrow/escrow as anything in content_escrows)
+			if(islist(escrow?.bound_trackers_by_atom) && escrow.bound_trackers_by_atom[destination_member] == tracker)
+				tracker_is_owned = TRUE
+				break
+		if(!tracker_is_owned)
+			failed = TRUE
+			return
+		// A tracker only emits ABSTRACT_ENTERED for its immediate destination. Ancestors still participate in preflight.
+		register_destination_listener(tracker, destination_member, destination, FALSE, destination_member == destination)
+
+/datum/apartment_evacuation_abort_operation/Destroy()
+	clear_operation_state()
+	subsystem = null
+	batch = null
+	frozen_move_plan = null
+	root = null
+	expected_source = null
+	expected_destination = null
+	allowed_content_escrow = null
+	content_escrows = null
+	extra_barriers = null
+	source_graph = null
+	destination_graph = null
+	root_graph = null
+	expected_events = null
+	return ..()
+
+/datum/apartment_evacuation_abort_operation/proc/find_event(datum/listener, atom/signal_source, atom/exact_destination)
+	for(var/list/event as anything in expected_events)
+		if(event["listener"] == listener && event["signal_source"] == signal_source && event["exact_destination"] == exact_destination)
+			return event
+	return null
+
+/datum/apartment_evacuation_abort_operation/proc/register_destination_listener(
+	datum/listener,
+	atom/signal_source,
+	atom/exact_destination,
+	post_arrival,
+	nested_arrival,
+)
+	if(!listener || !signal_source || !exact_destination)
+		failed = TRUE
+		return FALSE
+	var/list/event = find_event(listener, signal_source, exact_destination)
+	if(!event)
+		event = list(
+			"listener" = listener,
+			"signal_source" = signal_source,
+			"exact_destination" = exact_destination,
+			"requires_post" = FALSE,
+			"requires_nested" = FALSE,
+			"pre_initial" = null,
+			"pre_final" = null,
+			"post" = null,
+			"nested" = null,
+		)
+		expected_events += list(event)
+	if(post_arrival)
+		event["requires_post"] = TRUE
+	if(nested_arrival)
+		event["requires_nested"] = TRUE
+	return TRUE
+
+/datum/apartment_evacuation_abort_operation/proc/authority_is_intact()
+	SHOULD_NOT_SLEEP(TRUE)
+	var/list/batch_plan = batch?.plan_for(root)
+	if(!active || failed || !subsystem || subsystem.evacuation_abort_operation != src \
+		|| !batch || !batch.authority_is_intact() || started_at != world.time \
+		|| !frozen_move_plan || !batch_plan || batch_plan["batch_nonce"] != batch.nonce \
+		|| frozen_move_plan["plan_nonce"] != batch_plan["plan_nonce"] \
+		|| !frozen_move_plan["movable_chain"]?.Find(root) || !islist(content_escrows) || !islist(extra_barriers) \
+		|| length(content_escrows) != length(batch.content_escrows) || length(extra_barriers) != length(batch.extra_barriers))
+		return FALSE
+	var/list/seen_content_escrows = list()
+	for(var/datum/apartment_content_escrow/escrow as anything in content_escrows)
+		if(!escrow || seen_content_escrows[escrow] || !(escrow in batch.content_escrows))
+			return FALSE
+		seen_content_escrows[escrow] = TRUE
+	for(var/datum/apartment_content_escrow/escrow as anything in batch.content_escrows)
+		if(!seen_content_escrows[escrow])
+			return FALSE
+	var/list/seen_extra_barriers = list()
+	for(var/datum/apartment_living_arrival_barrier/barrier as anything in extra_barriers)
+		if(!barrier || seen_extra_barriers[barrier] || !(barrier in batch.extra_barriers))
+			return FALSE
+		seen_extra_barriers[barrier] = TRUE
+	for(var/datum/apartment_living_arrival_barrier/barrier as anything in batch.extra_barriers)
+		if(!seen_extra_barriers[barrier])
+			return FALSE
+	return TRUE
+
+/datum/apartment_evacuation_abort_operation/proc/verify_bound_content_authority()
+	SHOULD_NOT_SLEEP(TRUE)
+	if(!authority_is_intact())
+		return FALSE
+	for(var/datum/apartment_content_escrow/escrow as anything in content_escrows)
+		if(!escrow || QDELETED(escrow))
+			return FALSE
+		if(escrow == allowed_content_escrow)
+			if(!escrow.verify_evacuation_abort_authority(root, expected_source, expected_destination, root.loc, src))
+				return FALSE
+		else if(!escrow.verify_integrity(APARTMENT_ESCROW_PHASE_EVACUATING, FALSE, TRUE, TRUE, TRUE))
+			return FALSE
+	for(var/datum/apartment_living_arrival_barrier/barrier as anything in extra_barriers)
+		if(!barrier || QDELETED(barrier) || !barrier.active)
+			return FALSE
+	return TRUE
+
+/datum/apartment_evacuation_abort_operation/proc/permits_tracker_move_state(
+	datum/component/apartment_persistence_tracker/tracker,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/datum/apartment_content_escrow/escrow = allowed_content_escrow
+	var/list/batch_plan = batch?.plan_for(root)
+	var/datum/apartment_save_state/state = escrow?.save_state_ref?.resolve()
+	var/atom/movable/tracked_parent = tracker?.parent
+	var/atom/source = tracker?.unload_move_source_loc_ref?.resolve()
+	var/atom/destination = tracker?.unload_move_destination_ref?.resolve()
+	if(!authority_is_intact() || !escrow || QDELETED(escrow) || !(escrow in content_escrows) \
+		|| !batch_plan || batch_plan["batch_nonce"] != batch.nonce \
+		|| frozen_move_plan["batch_nonce"] != batch.nonce \
+		|| batch_plan["plan_nonce"] != frozen_move_plan["plan_nonce"] \
+		|| batch_plan["original_locs"]?[root] != expected_destination \
+		|| !escrow.configured || escrow.resolved || escrow.phase != APARTMENT_ESCROW_PHASE_EVACUATING \
+		|| !escrow.transaction_capability_matches(TRUE) || !state || QDELETED(state) \
+		|| state != escrow.expected_save_state || state.container_ref != escrow.expected_state_container_ref \
+		|| tracker != escrow.bound_trackers_by_atom?[root] || !tracker || QDELETED(tracker) \
+		|| tracked_parent != root || root.GetComponent(/datum/component/apartment_persistence_tracker) != tracker \
+		|| tracker.owner_key != escrow.owner_key || tracker.load_generation != escrow.expected_load_generation \
+		|| !tracker.unload_lease_matches(escrow, escrow.lease_id, APARTMENT_ESCROW_PHASE_EVACUATING) \
+		|| escrow.lease_id != tracker.unload_lease_id \
+		|| source != expected_source || destination != expected_destination \
+		|| !expected_source || QDELETED(expected_source) || !expected_destination || QDELETED(expected_destination) \
+		|| expected_source == expected_destination \
+		|| tracker.unload_move_action != APARTMENT_ESCROW_ACTION_EVACUATION_ABORT_RESTORE \
+		|| tracker.unload_move_nonce != nonce || tracker.has_unload_lease_state() != TRUE)
+		return FALSE
+	var/completion_action = tracker.unload_move_completion_action
+	var/completion_nonce = tracker.unload_move_completion_nonce
+	if(isnull(completion_action) != isnull(completion_nonce) \
+		|| (!isnull(completion_action) && (completion_action != APARTMENT_ESCROW_ACTION_EVACUATION_ABORT_RESTORE || completion_nonce != nonce)) \
+		|| (tracker.unload_move_authorized && tracker.unload_move_authorization_consumed) \
+		|| (!tracker.unload_move_authorized && !tracker.unload_move_authorization_consumed) \
+		|| (tracked_parent.loc == expected_source \
+			&& (!isnull(completion_action) || tracker.unload_move_authorized && tracker.unload_move_authorization_consumed)) \
+		|| (tracked_parent.loc != expected_source && tracked_parent.loc != expected_destination) \
+		|| (tracked_parent.loc == expected_destination \
+			&& (!source_entry_consumed || tracker.unload_move_authorized || !tracker.unload_move_authorization_consumed)))
+		return FALSE
+	return TRUE
+
+/datum/apartment_evacuation_abort_operation/proc/clear_operation_state()
+	if(source_signal_registered && root && !QDELETED(root))
+		UnregisterSignal(root, COMSIG_MOVABLE_PRE_UNCONDITIONAL_MOVE)
+	source_signal_registered = FALSE
+	source_entry_consumed = FALSE
+	active = FALSE
+	if(subsystem?.evacuation_abort_operation == src)
+		subsystem.evacuation_abort_operation = null
+
+/datum/apartment_evacuation_abort_operation/proc/abort()
+	failed = TRUE
+	clear_operation_state()
+	return FALSE
+
+/datum/apartment_evacuation_abort_operation/proc/begin()
+	SHOULD_NOT_SLEEP(TRUE)
+	if(failed || active || !batch || !batch.authority_is_intact() || !subsystem || subsystem.evacuation_abort_operation \
+		|| !root || QDELETED(root) || root.loc != expected_source || !frozen_move_plan \
+		|| !apartment_evacuation_abort_graph_is_intact(source_graph) \
+		|| !apartment_evacuation_abort_graph_is_intact(destination_graph) \
+		|| !root_graph_is_intact(root, FALSE))
+		return FALSE
+	subsystem.evacuation_abort_operation = src
+	active = TRUE
+	RegisterSignal(root, COMSIG_MOVABLE_PRE_UNCONDITIONAL_MOVE, PROC_REF(on_source_entry))
+	source_signal_registered = TRUE
+	if(!verify_bound_content_authority())
+		return abort()
+	return TRUE
+
+/datum/apartment_evacuation_abort_operation/proc/on_source_entry(atom/movable/source, atom/destination, movement_kind)
+	SIGNAL_HANDLER
+	if(!authority_is_intact() || source_entry_consumed || source != root || destination != expected_destination \
+		|| movement_kind != MOVEMENT_KIND_FORCE || root.loc != expected_source \
+		|| !apartment_evacuation_abort_graph_is_intact(source_graph) \
+		|| !apartment_evacuation_abort_graph_is_intact(destination_graph) \
+		|| !root_graph_is_intact(root, FALSE) || !verify_bound_content_authority())
+		abort()
+		return COMPONENT_MOVABLE_BLOCK_UNCONDITIONAL_MOVE
+	source_entry_consumed = TRUE
+	return NONE
+
+/datum/apartment_evacuation_abort_operation/proc/accept_pre_arrival(
+	datum/listener,
+	atom/signal_source,
+	atom/movable/arrived,
+	atom/old_loc,
+	movement_kind,
+	final_check,
+	atom/exact_destination,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/list/event = find_event(listener, signal_source, exact_destination)
+	if(!event || !authority_is_intact() || !verify_bound_content_authority() || !source_entry_consumed \
+		|| root != arrived || expected_source != old_loc || movement_kind != MOVEMENT_KIND_FORCE \
+		|| (final_check != FALSE && final_check != TRUE) || QDELETED(root) || QDELETED(expected_source) \
+		|| QDELETED(expected_destination) || root.loc != expected_source \
+		|| !apartment_evacuation_abort_graph_is_intact(source_graph) \
+		|| !apartment_evacuation_abort_graph_is_intact(destination_graph) \
+		|| !root_graph_is_intact(root, FALSE))
+		return abort()
+	var/stage_key = final_check ? "pre_final" : "pre_initial"
+	if(event[stage_key])
+		return abort()
+	if(final_check && event["pre_initial"] != nonce)
+		return abort()
+	event[stage_key] = nonce
+	return TRUE
+
+/datum/apartment_evacuation_abort_operation/proc/accept_post_arrival(
+	datum/listener,
+	atom/signal_source,
+	atom/movable/arrived,
+	atom/old_loc,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/list/event = find_event(listener, signal_source, expected_destination)
+	if(!event || !event["requires_post"] || !authority_is_intact() || !verify_bound_content_authority() \
+		|| !source_entry_consumed || event["pre_initial"] != nonce || event["pre_final"] != nonce \
+		|| root != arrived || expected_source != old_loc || QDELETED(root) || root.loc != expected_destination \
+		|| !apartment_evacuation_abort_graph_is_intact(source_graph) \
+		|| !apartment_evacuation_abort_graph_is_intact(destination_graph) \
+		|| !root_graph_is_intact(root, TRUE))
+		return abort()
+	if(event["post"])
+		return abort()
+	event["post"] = nonce
+	return TRUE
+
+/datum/apartment_evacuation_abort_operation/proc/accept_nested_arrival(
+	datum/listener,
+	atom/signal_source,
+	atom/movable/arrived,
+	atom/old_loc,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	var/list/event = find_event(listener, signal_source, expected_destination)
+	if(!event || !event["requires_nested"] || !old_loc || !authority_is_intact() || !verify_bound_content_authority() \
+		|| !source_entry_consumed || event["pre_initial"] != nonce || event["pre_final"] != nonce \
+		|| root != arrived || expected_source != old_loc || QDELETED(root) || root.loc != expected_destination \
+		|| !apartment_evacuation_abort_graph_is_intact(source_graph) \
+		|| !apartment_evacuation_abort_graph_is_intact(destination_graph) \
+		|| !root_graph_is_intact(root, TRUE))
+		return abort()
+	if(event["nested"])
+		return abort()
+	event["nested"] = nonce
+	return TRUE
+
+/datum/apartment_evacuation_abort_operation/proc/finish(move_succeeded)
+	SHOULD_NOT_SLEEP(TRUE)
+	if(!authority_is_intact() || !verify_bound_content_authority() || !source_entry_consumed || move_succeeded != TRUE \
+		|| QDELETED(root) || root.loc != expected_destination \
+		|| !apartment_evacuation_abort_graph_is_intact(source_graph) \
+		|| !apartment_evacuation_abort_graph_is_intact(destination_graph) \
+		|| !root_graph_is_intact(root, TRUE))
+		return abort()
+	for(var/list/event as anything in expected_events)
+		if(event["pre_initial"] != nonce || event["pre_final"] != nonce \
+			|| (event["requires_post"] && event["post"] != nonce) \
+			|| (event["requires_nested"] && event["nested"] != nonce))
+			return abort()
+	clear_operation_state()
+	return TRUE
+
+/// Captures an atom's exact movable/turf ancestry without following areas or other non-containment owners.
+/proc/apartment_evacuation_abort_capture_chain(atom/start)
+	if(!start)
+		return null
+	var/list/chain = list()
+	var/list/seen = list()
+	var/atom/current = start
+	while(current)
+		if(seen[current])
+			return null
+		seen[current] = TRUE
+		chain += current
+		current = ismovable(current) ? current.loc : null
+	return chain
+
+/proc/apartment_evacuation_abort_capture_root_graph(atom/movable/root, list/output)
+	if(!root || !islist(output))
+		return FALSE
+	var/list/pending = list(root)
+	var/list/seen = list()
+	while(length(pending))
+		var/atom/movable/current = pending[1]
+		pending.Cut(1, 2)
+		if(!current || QDELETED(current) || seen[current])
+			return FALSE
+		seen[current] = TRUE
+		output[current] = current.loc
+		for(var/atom/movable/child as anything in current.contents)
+			pending += child
+	return TRUE
+
+/proc/apartment_evacuation_abort_graph_is_intact(list/graph)
+	if(!islist(graph))
+		return FALSE
+	for(var/atom/member in graph)
+		if(!member || QDELETED(member) || member.loc != graph[member])
+			return FALSE
+	return TRUE
+
+/datum/apartment_evacuation_abort_operation/proc/root_graph_is_intact(atom/movable/expected_root, after_move)
+	if(expected_root != root || !islist(root_graph))
+		return FALSE
+	var/list/pending = list(root)
+	var/list/seen = list()
+	while(length(pending))
+		var/atom/movable/current = pending[1]
+		pending.Cut(1, 2)
+		if(!current || QDELETED(current) || seen[current] || !(current in root_graph))
+			return FALSE
+		seen[current] = TRUE
+		for(var/atom/movable/child as anything in current.contents)
+			if(!child || child.loc != current)
+				return FALSE
+			pending += child
+	if(length(seen) != length(root_graph))
+		return FALSE
+	for(var/atom/movable/member in root_graph)
+		if(!member || QDELETED(member))
+			return FALSE
+		if(member == root)
+			if(after_move ? member.loc != expected_destination : member.loc != expected_source)
+				return FALSE
+		else if(member.loc != root_graph[member])
+			return FALSE
+	return TRUE
+
+/// Destination listeners call these helpers instead of consulting EVACUATING. A false result leaves their ordinary
+/// deny/eject path unchanged; a true result is valid only for the frozen root, graph, source, destination and stage.
+/proc/apartment_evacuation_abort_allows_pre_arrival(
+	datum/listener,
+	atom/signal_source,
+	atom/movable/arrived,
+	atom/old_loc,
+	movement_kind,
+	final_check,
+	atom/exact_destination,
+)
+	var/datum/apartment_evacuation_abort_operation/operation = SSapartments?.evacuation_abort_operation
+	return operation?.accept_pre_arrival(listener, signal_source, arrived, old_loc, movement_kind, final_check, exact_destination) == TRUE
+
+/proc/apartment_evacuation_abort_allows_post_arrival(datum/listener, atom/signal_source, atom/movable/arrived, atom/old_loc)
+	var/datum/apartment_evacuation_abort_operation/operation = SSapartments?.evacuation_abort_operation
+	return operation?.accept_post_arrival(listener, signal_source, arrived, old_loc) == TRUE
+
+/proc/apartment_evacuation_abort_allows_nested_arrival(datum/listener, atom/signal_source, atom/movable/arrived, atom/old_loc)
+	var/datum/apartment_evacuation_abort_operation/operation = SSapartments?.evacuation_abort_operation
+	return operation?.accept_nested_arrival(listener, signal_source, arrived, old_loc) == TRUE
+
 /// Moves every recursively contained living mob off `turfs` as one transaction before physical clear. Every
 /// destination passes the full teleport safety predicate before the first move; return keys/messages commit only
 /// after all moves verify. An unexpected later failure rolls earlier live occupants back to their exact old loc.
@@ -1898,8 +2636,9 @@
 	return TRUE
 
 /// Every supplied apartment content escrow must remain at the exact authenticated EVACUATING boundary. The caller
-/// owns phase transitions; this helper only verifies the identities it was given and never mutates an escrow.
-/proc/verify_reservation_evacuation_content_escrows(list/content_escrows)
+/// owns phase transitions; this helper only verifies the identities it was given and never mutates an escrow. Abort
+/// recovery may tolerate an already-recorded lease violation, but it never clears that evidence.
+/proc/verify_reservation_evacuation_content_escrows(list/content_escrows, allow_recorded_violation = FALSE)
 	if(isnull(content_escrows))
 		return TRUE
 	if(!islist(content_escrows))
@@ -1919,6 +2658,7 @@
 			APARTMENT_ESCROW_PHASE_EVACUATING,
 			require_no_living_mobs_under_roots = FALSE,
 			physical_footprint_unmutated = TRUE,
+			allow_recorded_violation = allow_recorded_violation,
 		) != TRUE)
 			return FALSE
 	return TRUE
@@ -1927,8 +2667,17 @@
 /// before any failure branch, then replayed outermost-first so nested parents exist at their captured location before
 /// their children return. Ordinary identities use exact source/destination forceMove; a retained apartment identity
 /// can move only through its owning escrow's EVACUATING abort capability.
-/proc/rollback_reservation_evacuation_moves(list/moved_plans, list/danger_lookup, list/content_escrows)
+
+/proc/rollback_reservation_evacuation_moves(
+	list/moved_plans,
+	list/danger_lookup,
+	list/content_escrows,
+	list/extra_barriers,
+	datum/apartment_evacuation_batch/evacuation_batch,
+)
 	var/rollback_verified = TRUE
+	if(!evacuation_batch || !evacuation_batch.authority_is_intact())
+		rollback_verified = FALSE
 	for(var/list/moved_plan as anything in reverseList(moved_plans))
 		var/mob/living/occupant = moved_plan["occupant"]
 		var/list/observed_moves = moved_plan["observed_moves"]
@@ -1939,6 +2688,10 @@
 			var/atom/movable/moved_root = observed_move["root"]
 			var/atom/observed_source = observed_move["observed_source"]
 			var/atom/captured_destination = observed_move["captured_destination"]
+			var/list/frozen_plan = evacuation_batch?.plan_for(moved_root)
+			if(!frozen_plan)
+				rollback_verified = FALSE
+				continue
 			var/datum/apartment_content_escrow/owning_content_escrow
 			var/multiple_content_escrow_claims = FALSE
 			for(var/datum/apartment_content_escrow/candidate_escrow as anything in content_escrows)
@@ -1959,6 +2712,9 @@
 					moved_root,
 					observed_source,
 					captured_destination,
+					extra_barriers,
+					evacuation_batch,
+					frozen_plan,
 				))
 					rollback_verified = FALSE
 				continue
@@ -1972,14 +2728,38 @@
 				|| moved_root.loc != observed_source || observed_source == captured_destination)
 				rollback_verified = FALSE
 				continue
-			moved_root.forceMove(captured_destination)
-			if(QDELETED(moved_root) || moved_root.loc != captured_destination)
+			var/datum/apartment_evacuation_abort_operation/operation = new(
+				owner_subsystem = SSapartments,
+				owner_batch = evacuation_batch,
+				owner_move_plan = frozen_plan,
+				moving_root = moved_root,
+				source = observed_source,
+				destination = captured_destination,
+				content_escrow_set = content_escrows,
+				guard_set = extra_barriers,
+				allowed_escrow = null,
+			)
+			if(!operation || !operation.begin())
+				if(operation)
+					qdel(operation)
+				rollback_verified = FALSE
+				continue
+			var/move_result
+			var/exception/move_error
+			try
+				move_result = moved_root.forceMove(captured_destination)
+			catch(var/exception/error)
+				move_error = error
+			var/operation_succeeded = !move_error && operation.finish(move_result)
+			qdel(operation)
+			if(move_error || !operation_succeeded || QDELETED(moved_root) || moved_root.loc != captured_destination)
 				rollback_verified = FALSE
 		if(QDELETED(occupant) || get_turf(occupant) != moved_plan["origin_turf"] || !danger_lookup[get_turf(occupant)])
 			rollback_verified = FALSE
-	if(!verify_reservation_evacuation_content_escrows(content_escrows))
+	if(!verify_reservation_evacuation_content_escrows(content_escrows, TRUE))
 		rollback_verified = FALSE
 	if(!rollback_verified)
 		log_runtime("Reservation occupant evacuation failed and could not restore every previously moved root/occupant to its exact protected origin.")
+	qdel(evacuation_batch)
 	return FALSE
 // APHELION EDIT ADDITION END

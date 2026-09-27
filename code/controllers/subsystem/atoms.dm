@@ -18,9 +18,6 @@ SUBSYSTEM_DEF(atoms)
 
 	var/list/BadInitializeCalls = list()
 
-	///initAtom() adds the atom its creating to this list iff InitializeAtoms() has been given a list to populate as an argument
-	var/list/created_atoms
-
 	/// Atoms that will be deleted once the subsystem is initialized
 	var/list/queued_deletions = list()
 
@@ -45,6 +42,7 @@ SUBSYSTEM_DEF(atoms)
 /datum/controller/subsystem/atoms/proc/InitializeAtoms(list/atoms, list/atoms_to_return)
 	if(initialized == INITIALIZATION_INSSATOMS)
 		return
+	var/list/created_for_this_load = atoms_to_return ? list() : null
 
 	// Generate a unique mapload source for this run of InitializeAtoms
 	var/static/uid = 0
@@ -53,7 +51,7 @@ SUBSYSTEM_DEF(atoms)
 	set_tracked_initalized(INITIALIZATION_INNEW_MAPLOAD, source)
 
 	// This may look a bit odd, but if the actual atom creation runtimes for some reason, we absolutely need to set initialized BACK
-	CreateAtoms(atoms, atoms_to_return, source)
+	CreateAtoms(atoms, created_for_this_load, source)
 	clear_tracked_initalize(source)
 	SSicon_smooth.free_deferred(source)
 
@@ -67,9 +65,8 @@ SUBSYSTEM_DEF(atoms)
 		testing("Late initialized [late_loaders.len] atoms")
 		late_loaders.Cut()
 
-	if (created_atoms)
-		atoms_to_return += created_atoms
-		created_atoms = null
+	if(created_for_this_load)
+		atoms_to_return += created_for_this_load
 
 	for (var/queued_deletion in queued_deletions)
 		qdel(queued_deletion)
@@ -82,9 +79,7 @@ SUBSYSTEM_DEF(atoms)
 	#endif
 
 /// Actually creates the list of atoms. Exists solely so a runtime in the creation logic doesn't cause initialized to totally break
-/datum/controller/subsystem/atoms/proc/CreateAtoms(list/atoms, list/atoms_to_return = null, mapload_source = null)
-	if (atoms_to_return)
-		LAZYINITLIST(created_atoms)
+/datum/controller/subsystem/atoms/proc/CreateAtoms(list/atoms, list/created_for_this_load = null, mapload_source = null)
 
 	#ifdef TESTING
 	var/count
@@ -107,7 +102,7 @@ SUBSYSTEM_DEF(atoms)
 					if(mapload_source)
 						set_tracked_initalized(INITIALIZATION_INNEW_MAPLOAD, mapload_source)
 				PROFILE_INIT_ATOM_BEGIN()
-				InitAtom(A, TRUE, mapload_arg)
+				InitAtom(A, TRUE, mapload_arg, created_for_this_load)
 				PROFILE_INIT_ATOM_END(A)
 	else
 		#ifdef TESTING

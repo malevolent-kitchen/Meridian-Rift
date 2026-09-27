@@ -361,13 +361,9 @@ Used by the AI doomsday and the self-destruct nuke.
 	unused_turfs = SSmapping.unused_turfs
 	turf_reservations = SSmapping.turf_reservations
 	used_turfs = SSmapping.used_turfs
-	quarantined_reservation_turfs = SSmapping.quarantined_reservation_turfs
-	LAZYINITLIST(quarantined_reservation_turfs)
-	lists_to_reserve = SSmapping.lists_to_reserve
-	reservation_turfs_normalizing = SSmapping.reservation_turfs_normalizing
-	LAZYINITLIST(reservation_turfs_normalizing)
-	active_reservation_pool_packet = SSmapping.active_reservation_pool_packet
-	recover_reservation_pool_state(SSmapping)
+	// APHELION EDIT ADDITION START - preserve the module-owned queue authority on recovery.
+	recover_apartment_reservation_pool(SSmapping)
+	// APHELION EDIT ADDITION END
 	holodeck_templates = SSmapping.holodeck_templates
 	areas_in_z = SSmapping.areas_in_z
 
@@ -377,6 +373,7 @@ Used by the AI doomsday and the self-destruct nuke.
 	z_list = SSmapping.z_list
 	multiz_levels = SSmapping.multiz_levels
 	loaded_lazy_templates = SSmapping.loaded_lazy_templates
+
 #define INIT_ANNOUNCE(X) to_chat(world, span_boldannounce("[X]"), MESSAGE_TYPE_DEBUG); log_world(X)
 /datum/controller/subsystem/mapping/proc/LoadGroup(list/errorList, name, path, files, list/traits, list/default_traits, silent = FALSE, height_autosetup = TRUE)
 	. = list()
@@ -702,39 +699,9 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 	// APHELION EDIT ADDITION END
 /datum/controller/subsystem/mapping/proc/do_wipe_turf_reservations()
 	PRIVATE_PROC(TRUE)
-	UNTIL(initialized) //This proc is for AFTER init, before init turf reservations won't even exist and using this will likely break things.
-	for(var/datum/turf_reservation/reservation as anything in turf_reservations.Copy())
-		if(QDELETED(reservation))
-			continue
-		if(!release_and_qdel_turf_reservation(reservation))
-			log_runtime("Dynamic turf reservation wipe stopped because [reservation.type] refused its guarded release; its claim remains withheld for recovery.")
-			return FALSE
-	for(var/datum/turf_reservation/reservation as anything in turf_reservations)
-		if(!QDELETED(reservation))
-			return FALSE
-	UNSETEMPTY(turf_reservations)
-	var/list/clearing = list()
-	var/list/clearing_lookup = list()
-	for(var/l in unused_turfs) //unused_turfs is an assoc list by z = list(turfs)
-		var/list/unused_on_z = unused_turfs[l]
-		if(!islist(unused_on_z))
-			continue
-		clearing += unused_on_z
-		for(var/turf/unused_turf as anything in unused_on_z)
-			clearing_lookup[unused_turf] = TRUE
-	for(var/turf/used_turf as anything in used_turfs)
-		if(!clearing_lookup[used_turf])
-			clearing += used_turf
-			clearing_lookup[used_turf] = TRUE
-	// A wipe is an explicit recovery attempt, not the ordinary worker's retry loop. Reprocess each quarantined
-	// coordinate once; a persistent refusal remains quarantined and makes the awaited wipe return FALSE.
-	for(var/turf/quarantined_turf as anything in quarantined_reservation_turfs)
-		if(!clearing_lookup[quarantined_turf])
-			clearing += quarantined_turf
-			clearing_lookup[quarantined_turf] = TRUE
-	unused_turfs.Cut()
-	used_turfs.Cut()
-	return reserve_turfs(clearing, await = TRUE)
+	// APHELION EDIT ADDITION START - guarded recovery is module-owned.
+	return wipe_apartment_reservation_pool()
+	// APHELION EDIT ADDITION END
 
 ///Initialize all biomes, assoc as type || instance
 /datum/controller/subsystem/mapping/proc/initialize_biomes()

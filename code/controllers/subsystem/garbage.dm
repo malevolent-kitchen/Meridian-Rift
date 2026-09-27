@@ -349,6 +349,7 @@ SUBSYSTEM_DEF(garbage)
 /// caller-owned recovery by returning [QDEL_POST_DESTROY_CANCEL].
 /// This API cannot intercept the raw `del` keyword; security-sensitive callers must retain an audited-source
 /// boundary for direct deletion rather than treating this guard as engine-level memory protection.
+// APHELION EDIT ADDITION START - narrow apartment pre-mutation/exact-completion boundary.
 /proc/qdel(datum/to_delete, force = FALSE, datum/callback/post_destroy_guard, datum/callback/pre_destroy_guard)
 	if(!istype(to_delete))
 		if(isnull(to_delete))
@@ -460,3 +461,4 @@ SUBSYSTEM_DEF(garbage)
 			#endif
 			trash.no_hint++
 			SSgarbage.Queue(to_delete)
+// APHELION EDIT ADDITION END

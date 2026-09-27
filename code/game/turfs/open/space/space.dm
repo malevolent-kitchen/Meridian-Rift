@@ -197,6 +197,7 @@ GLOBAL_LIST_EMPTY(starlight)
 
 	return FALSE
 
+// APHELION EDIT ADDITION START - forward the opt-in guarded ChangeTurf completion fence.
 /turf/open/space/ChangeTurf(path, list/new_baseturfs, flags, list/deferred_post_change_callbacks)
 	. = ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
 	if (!. || isspaceturf(.))
@@ -208,6 +209,7 @@ GLOBAL_LIST_EMPTY(starlight)
 	var/area/new_turf_area = get_area(.)
 	if (istype(new_turf_area, /area/space) && !istype(new_turf_area, /area/space/nearstation))
 		set_turf_to_area(., GLOB.areas_by_type[/area/space/nearstation])
+// APHELION EDIT ADDITION END
 
 /turf/open/space/attempt_lattice_replacement()
 	var/dest_x = destination_x

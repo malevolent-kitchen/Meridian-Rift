@@ -79,6 +79,8 @@
 	dismantle_wall(TRUE, FALSE)
 
 /turf/closed/wall/Destroy()
+	// APHELION EDIT ADDITION - retire this type's self-listener before ChangeTurf copies coordinate listeners.
+	UnregisterSignal(src, COMSIG_ATOM_REQUESTING_CONTEXT_FROM_ITEM)
 	if(is_station_level(z))
 		GLOB.station_turfs -= src
 	return ..()
@@ -96,9 +98,6 @@
 	return
 
 /turf/closed/wall/proc/dismantle_wall(devastated = FALSE, explode = FALSE)
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
-	if(is_immutable_apartment_turf(src))
-		return FALSE
 	if(devastated)
 		devastate_wall()
 	else
@@ -112,7 +111,6 @@
 	else
 		ScrapeAway()
 	QUEUE_SMOOTH_NEIGHBORS(src)
-	return TRUE
 
 /turf/closed/wall/proc/break_wall()
 	new sheet_type(src, sheet_amount)
@@ -125,9 +123,10 @@
 		new /obj/item/stack/sheet/iron(src)
 
 /turf/closed/wall/ex_act(severity, target)
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS
 	if(is_immutable_apartment_turf(src))
 		return TRUE
+	// APHELION EDIT ADDITION END
 	if(target == src)
 		dismantle_wall(1,1)
 		return TRUE
@@ -151,9 +150,10 @@
 
 
 /turf/closed/wall/blob_act(obj/structure/blob/B)
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS
 	if(is_immutable_apartment_turf(src))
 		return
+	// APHELION EDIT ADDITION END
 	if(prob(50))
 		dismantle_wall()
 	else
@@ -164,9 +164,10 @@
 	return attack_hand(user, modifiers)
 
 /turf/closed/wall/attack_hulk(mob/living/carbon/user)
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS
 	if(is_immutable_apartment_turf(src))
 		return TRUE
+	// APHELION EDIT ADDITION END
 	..()
 	var/obj/item/bodypart/arm = user.hand_bodyparts[user.active_hand_index]
 	if(!arm)
@@ -213,10 +214,11 @@
 	add_fingerprint(user)
 
 /turf/closed/wall/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS
 	if(is_immutable_apartment_turf(src))
 		balloon_alert(user, "the apartment structure is protected")
 		return ITEM_INTERACT_BLOCKING
+	// APHELION EDIT ADDITION END
 	if (!ISADVANCEDTOOLUSER(user))
 		to_chat(user, span_warning("You don't have the dexterity to do this!"))
 		return ITEM_INTERACT_BLOCKING
@@ -284,9 +286,6 @@
 	wall_singularity_pull(current_size)
 
 /turf/closed/wall/proc/wall_singularity_pull(current_size)
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
-	if(is_immutable_apartment_turf(src))
-		return
 	if(current_size >= STAGE_FIVE)
 		if(prob(50))
 			dismantle_wall()
@@ -296,9 +295,10 @@
 			dismantle_wall()
 
 /turf/closed/wall/narsie_act(force, ignore_mobs, probability = 20)
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS
 	if(is_immutable_apartment_turf(src))
 		return FALSE
+	// APHELION EDIT ADDITION END
 	. = ..()
 	if(.)
 		ChangeTurf(/turf/closed/wall/mineral/cult)
@@ -307,15 +307,17 @@
 	return null
 
 /turf/closed/wall/acid_melt()
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS
 	if(is_immutable_apartment_turf(src))
 		return
+	// APHELION EDIT ADDITION END
 	dismantle_wall(1)
 
 /turf/closed/wall/rcd_vals(mob/user, obj/item/construction/rcd/the_rcd)
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS
 	if(is_immutable_apartment_turf(src))
 		return FALSE
+	// APHELION EDIT ADDITION END
 	switch(the_rcd.mode)
 		if(RCD_DECONSTRUCT)
 			return list("delay" = 4 SECONDS, "cost" = 26)
@@ -336,9 +338,6 @@
 	return FALSE
 
 /turf/closed/wall/proc/add_dent(denttype, x=rand(-8, 8), y=rand(-8, 8))
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
-	if(is_immutable_apartment_turf(src))
-		return
 	if(LAZYLEN(dent_decals) >= MAX_DENT_DECALS)
 		return
 
@@ -361,9 +360,10 @@
 	add_overlay(dent_decals)
 
 /turf/closed/wall/rust_turf(magic = FALSE)
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS
 	if(is_immutable_apartment_turf(src))
 		return FALSE
+	// APHELION EDIT ADDITION END
 	if(HAS_TRAIT(src, TRAIT_RUSTY))
 		ScrapeAway()
 		return TRUE
@@ -382,9 +382,10 @@
 	SEND_SIGNAL(gone, COMSIG_LIVING_WALL_EXITED, src)
 
 /turf/closed/wall/wrench_act(mob/living/user, obj/item/tool)
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS
 	if(is_immutable_apartment_turf(src))
 		return ITEM_INTERACT_BLOCKING
+	// APHELION EDIT ADDITION END
 	if(user.combat_mode || !(initial(smoothing_flags) & SMOOTH_DIAGONAL_CORNERS))
 		return ITEM_INTERACT_SKIP_TO_ATTACK
 	if(smoothing_flags & SMOOTH_DIAGONAL_CORNERS)

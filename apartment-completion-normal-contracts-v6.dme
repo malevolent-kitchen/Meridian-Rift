@@ -1,0 +1,6 @@
+#define FORCE_MAP "runtimestation"
+#include "tgstation.dme"
+#include "apartment-completion-benchmark.dm"
+TEST_FOCUS(/datum/unit_test/apartment_completion_selection)
+TEST_FOCUS(/datum/unit_test/apartment_debug_unload_normal_build)
+TEST_FOCUS(/datum/unit_test/apartment_native_benchmark)

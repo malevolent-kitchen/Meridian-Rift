@@ -1,0 +1,4 @@
+#define FORCE_MAP "runtimestation"
+#include "tgstation.dme"
+TEST_FOCUS(/datum/unit_test/apartment_completion_selection)
+TEST_FOCUS(/datum/unit_test/apartment_debug_unload_normal_build)

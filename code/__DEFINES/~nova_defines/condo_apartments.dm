@@ -1,3 +1,43 @@
+// Apartment-owned pre-mutation hooks and provenance; implementations live in the apartment module.
+///from base of atom/movable movement funnels before destination callbacks and again immediately before loc changes: (atom/movable/arriving, atom/old_loc, movement_kind, final_check, atom/exact_destination)
+#define COMSIG_ATOM_PRE_MOVABLE_ARRIVAL "atom_pre_movable_arrival"
+	/// Block the prospective arrival before the moving atom's loc changes.
+	#define COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL (1<<0)
+
+///from base of atom/movable/abstract_move() and doMove(): (atom/destination, movement_kind)
+#define COMSIG_MOVABLE_PRE_UNCONDITIONAL_MOVE "movable_pre_unconditional_move"
+	#define COMPONENT_MOVABLE_BLOCK_UNCONDITIONAL_MOVE (1<<0)
+	#define MOVEMENT_KIND_NORMAL 0
+	#define MOVEMENT_KIND_FORCE 1
+	#define MOVEMENT_KIND_NULLSPACE 2
+	#define MOVEMENT_KIND_ABSTRACT 3
+
+///called before atom/movable/set_anchored() changes anchored: (old_value, new_value)
+#define COMSIG_MOVABLE_PRE_SET_ANCHORED "movable_pre_set_anchored"
+	#define COMPONENT_MOVABLE_BLOCK_SET_ANCHORED (1<<0)
+
+/// sent immediately before qdel begins destroying a movable: (atom/movable/target, force, pre_destroy_token)
+#define COMSIG_GLOB_MOVABLE_PRE_QDEL "!movable_pre_qdel"
+	/// Prevent qdel from invoking the target's Destroy() proc.
+	#define COMPONENT_GLOB_BLOCK_MOVABLE_QDEL (1<<0)
+
+///from base of obj/deconstruct(), before debris or state changes: (disassembled)
+#define COMSIG_OBJ_PRE_DECONSTRUCT "obj_pre_deconstruct"
+	#define COMPONENT_BLOCK_OBJ_DECONSTRUCT (1<<0)
+
+/// Before base /turf/ChangeTurf() creates or deletes anything: (path, list/new_baseturfs, flags).
+#define COMSIG_TURF_PRE_CHANGE "turf_pre_change"
+	#define COMPONENT_BLOCK_TURF_CHANGE (1<<0)
+/// Before a tile stack is consumed for placement: (turf/placed_turf_path, mob/user).
+#define COMSIG_TURF_PRE_TILE_PLACEMENT "turf_pre_tile_placement"
+	#define COMPONENT_BLOCK_TILE_PLACEMENT (1<<0)
+
+/// Template-provenance marker applied only to a live perimeter object owned by an apartment/district shell.
+#define TRAIT_APARTMENT_SHELL "apartment_shell"
+
+/// Trusted apartment template/normalization/teardown operation. Never expose to gameplay tools.
+#define CHANGETURF_IGNORE_APARTMENT_SHELL (1<<11)
+
 /// Per-apartment cap on saved placeable objects, enforced at both save time and placement time.
 #define CONDO_APARTMENT_OBJECT_CAP 200
 

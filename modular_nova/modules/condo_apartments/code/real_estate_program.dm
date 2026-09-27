@@ -296,11 +296,15 @@
 	if(SSapartments.create_apartment_entitlement(owner_ckey, owner_slot_index, owner_display_name, template_key, extra_record_fields, base_price))
 		return TRUE
 	if(!QDELETED(payment_account))
-		payment_account.adjust_money(base_price, "Real Estate: apartment record commit failed")
+		// Reverse only this successful in-round debit on the exact captured account. Positive adjust_money()
+		// treats a refund as income and collects unrelated debt; restoring the old balance would erase later changes.
+		payment_account.account_balance += base_price
+		payment_account.add_log_to_history(base_price, "Real Estate: apartment record commit failed")
 	return FALSE
 
 /// Sells the apartment back to Nanotrasen for a fraction of what the owner paid - no player-to-player resale.
-/// Checkpoints and unloads before deleting the entitlement. Payment is last, after every destructive step succeeds.
+/// Checkpoints and unloads before the durable sold tombstone. Credit follows that single logical commit;
+/// district cleanup is recoverable and cannot resurrect ownership or authorize a second payout.
 /datum/computer_file/program/real_estate/proc/sell_apartment(mob/user)
 	var/datum/apartment_mob_identity/identity = capture_apartment_mob_identity(user)
 	if(!identity)
@@ -353,13 +357,13 @@
 			return
 		to_chat(user, span_warning("The apartment records could not be removed safely, so the sale was cancelled. Contact an administrator."))
 		return
+	var/payout = round(record["purchase_price_paid"] * APARTMENT_SELL_BACK_FRACTION)
+	payment_account.adjust_money(payout, "Real Estate: sold back [record["template_key"]]")
 	if(sale_transition && !district_controller.commit_sale_transition(sale_transition))
-		to_chat(user, span_warning("Your apartment entitlement was removed, but the district unit could not be released and was quarantined. Contact an administrator."))
+		to_chat(user, span_warning("Your apartment sale committed and credited [payout] credits, but its district unit needs administrator recovery. It will not be resold until recovery succeeds."))
 		return
 
 	apartment_controller.clear_lost_and_found(identity.owner_ckey, identity.owner_slot_index)
-	var/payout = round(record["purchase_price_paid"] * APARTMENT_SELL_BACK_FRACTION)
-	payment_account.adjust_money(payout, "Real Estate: sold back [record["template_key"]]")
 
 	to_chat(user, span_notice("You've sold your apartment back for [payout] credits."))
 

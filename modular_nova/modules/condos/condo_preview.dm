@@ -86,6 +86,9 @@
 /// loading at all), otherwise renders it fresh and caches it. The map hash in the filename is
 /// the cache key, so editing a map automatically invalidates its cached picture.
 /datum/controller/subsystem/condos/proc/load_or_render_preview(datum/map_template/condo/chosen)
+	preview_failure_reason = null
+	if(!preview_template_preparation_is_valid(chosen, "preview_preload"))
+		return null
 	var/hash = rustg_hash_file(RUSTG_HASH_MD5, chosen.mappath)
 	if(!hash) // couldn't hash the map file - just render it, don't cache
 		return photograph_interior(chosen)
@@ -101,19 +104,70 @@
 
 /// Loads one interior into a temp reservation, flattens it to an icon, frees the room.
 /datum/controller/subsystem/condos/proc/photograph_interior(datum/map_template/condo/chosen)
+	preview_failure_reason = null
+	if(!preview_template_preparation_is_valid(chosen, "preview_prepare"))
+		return null
 	var/datum/turf_reservation/condo/room = SSmapping.request_turf_block_reservation(chosen.width, chosen.height, 1, reservation_type = /datum/turf_reservation/condo)
 	if(!room)
+		preview_failure_reason = "preview_reservation:[chosen.type]"
 		return null
+	#ifdef UNIT_TESTS
+	var/task8_preview_operation_id = apartment_task8_next_operation_id("preview")
+	var/task8_preview_identity = apartment_task8_reservation_identity(room)
+	var/task8_preview_footprint_hash = apartment_task8_footprint_hash(room.reserved_turfs + room.cordon_turfs)
+	apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "begin", "preview_claim_started", null, "template=[chosen.type],photo=false,release=false")
+	#endif
 	var/turf/bottom_left = room.bottom_left_turfs[1]
 	if(!bottom_left)
-		if(!release_and_qdel_turf_reservation(room))
+		preview_failure_reason = "preview_reservation_bottom_left:[chosen.type]"
+		var/released_bottom_left = release_and_qdel_turf_reservation(room)
+		#ifdef UNIT_TESTS
+		apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "expected_fault", preview_failure_reason, null, "photo=false,release=[released_bottom_left]")
+		if(released_bottom_left)
+			apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "resolved", "preview_claim_released", null, "photo=false,release=true")
+		else
+			apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "retained", "preview_claim_release_failed", null, "photo=false,release=false,quarantined=[room.quarantined]")
+		apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "terminal", released_bottom_left ? "preview_claim_terminal_absence" : "preview_claim_terminal_failure", null, "photo=false,release=[released_bottom_left]")
+		#endif
+		if(!released_bottom_left)
 			log_runtime("Condo preview retained a reservation for template '[chosen.name]' after guarded release failed; its claim remains withheld for recovery.")
 		return null
-	load_condo_template(chosen, bottom_left, apply_apartment_turf_change_options = FALSE)
+	if(!load_condo_template(chosen, bottom_left, apply_apartment_turf_change_options = FALSE))
+		preview_failure_reason = "preview_loader:[chosen.type]:[bottom_left.x],[bottom_left.y],[bottom_left.z]"
+		var/released_loader = release_and_qdel_turf_reservation(room)
+		#ifdef UNIT_TESTS
+		apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "expected_fault", preview_failure_reason, null, "photo=false,release=[released_loader]")
+		if(released_loader)
+			apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "resolved", "preview_claim_released", null, "photo=false,release=true")
+		else
+			apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "retained", "preview_claim_release_failed", null, "photo=false,release=false,quarantined=[room.quarantined]")
+		apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "terminal", released_loader ? "preview_claim_terminal_absence" : "preview_claim_terminal_failure", null, "photo=false,release=[released_loader]")
+		#endif
+		if(!released_loader)
+			log_runtime("Condo preview retained a reservation after a failed template load and guarded release; its claim remains withheld for recovery.")
+		return null
 	if(chosen.force_condo_area)
 		condo_force_areas(room)
 	var/icon/photo = condo_flat_render(room)
-	if(!release_and_qdel_turf_reservation(room))
+	var/released_final = release_and_qdel_turf_reservation(room)
+	#ifdef UNIT_TESTS
+	var/datum/apartment_living_arrival_barrier/task8_preview_guard = room.vars["server_release_clear_guard"]
+	var/task8_preview_first_rejection = task8_preview_guard?.violation_reason || room.vars["secure_allocation_failure_reason"] || "unknown"
+	if(released_final && photo)
+		apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "resolved", "preview_claim_released", null, "photo=true,release=true")
+	else if(released_final)
+		apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "expected_fault", "preview_render_failed", null, "photo=false,release=true")
+	else
+		apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "expected_fault", task8_preview_first_rejection, null, "photo=[!!photo],release=false,first=[task8_preview_first_rejection]")
+	if(released_final && photo)
+		apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "terminal", "preview_claim_terminal_absence", null, "photo=true,release=true")
+	else if(released_final)
+		apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "terminal", "preview_render_terminal_failure", null, "photo=false,release=true")
+	else
+		apartment_task8_emit_event("bootstrap_preview", null, task8_preview_operation_id, "claim", task8_preview_identity, task8_preview_footprint_hash, "retained", task8_preview_first_rejection, null, "photo=[!!photo],release=false,quarantined=[room.quarantined],first=[task8_preview_first_rejection]")
+	#endif
+	if(!released_final)
+		preview_failure_reason = "preview_release:[chosen.type]:[bottom_left.x],[bottom_left.y],[bottom_left.z]"
 		log_runtime("Condo preview retained a reservation for template '[chosen.name]' after guarded release failed; its claim remains withheld for recovery.")
 		return null
 	return photo

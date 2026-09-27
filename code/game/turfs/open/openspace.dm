@@ -37,9 +37,11 @@
 /turf/open/openspace/LateInitialize()
 	ADD_TURF_TRANSPARENCY(src, INNATE_TRAIT)
 
+// APHELION EDIT ADDITION START - forward the opt-in guarded ChangeTurf completion fence.
 /turf/open/openspace/ChangeTurf(path, list/new_baseturfs, flags, list/deferred_post_change_callbacks)
 	UnregisterSignal(src, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON)
 	return ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
+// APHELION EDIT ADDITION END
 
 /**
  * Prepares a moving movable to be precipitated if Move() is successful.

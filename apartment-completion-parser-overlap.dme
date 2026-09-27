@@ -1,0 +1,164 @@
+// Task-owned diagnostic. No product includes or source overrides.
+// Mirror parsed_map/New's shared regex, explicit resume index, local capture,
+// duplicate-model continue, and yield only after consuming the current match.
+/world
+	fps = 100
+
+/datum/parser_overlap
+	var/static/regex/dmm_regex = new(@'"([a-zA-Z]+)" = (?:\(\n|\()((?:.|\n)*?)\)\n(?!\t)|\((\d+),(\d+),(\d+)\) = \{"([a-zA-Z\n]*)"\}', "g")
+	var/static/datum/parser_overlap/last_reader
+	var/label
+	var/bytes
+	var/models = 0
+	var/grids = 0
+	var/key_len = 0
+	var/list/grid_models = list()
+	var/interleavings = 0
+	var/coords_before_models = 0
+	var/inconsistent_keys = 0
+	var/zero_resumes = 0
+	var/foreign_zero_resumes = 0
+	var/first_divergence
+	var/passed = 0
+
+/datum/parser_overlap/New(list/fixture, overlap = 0, terminal_guard = 0, private_regex = 0)
+	label = fixture[1]
+	var/tfile = file2text(fixture[2])
+	bytes = length(tfile)
+	var/regex/parser = dmm_regex
+	if(private_regex)
+		parser = new(@'"([a-zA-Z]+)" = (?:\(\n|\()((?:.|\n)*?)\)\n(?!\t)|\((\d+),(\d+),(\d+)\) = \{"([a-zA-Z\n]*)"\}', "g")
+	if(!overlap)
+		fixture.len = 7
+		fixture[7] = list()
+	var/list/expected_trace = fixture[7]
+	var/stored_index = 1
+	var/list/regexOutput
+	while(1)
+		if(!stored_index)
+			zero_resumes++
+			if(parser.next)
+				foreign_zero_resumes++
+				if(!first_divergence)
+					first_divergence = "resume=0 shared_next=[parser.next] prior_models=[models] prior_grids=[grids]"
+			if(terminal_guard)
+				break
+		var/requested_start = stored_index
+		var/previous_next = parser.next
+		var/previous_owner = last_reader?.label
+		var/match_ordinal = models + grids + 1
+		var/found = parser.Find(tfile, stored_index)
+		if(!found)
+			if(overlap && match_ordinal <= length(expected_trace) && !first_divergence)
+				var/list/expected_match = expected_trace[match_ordinal]
+				first_divergence = "ordinal=[match_ordinal] request=[requested_start] found=0 expected_index=[expected_match[1]] prior_shared_next=[previous_next] prior_owner=[previous_owner]"
+			break
+		stored_index = parser.next
+		regexOutput = parser.group
+		if(!overlap)
+			expected_trace += list(list(parser.index, parser.next))
+		else if(match_ordinal <= length(expected_trace) && !first_divergence)
+			var/list/expected_match = expected_trace[match_ordinal]
+			if(parser.index != expected_match[1] || parser.next != expected_match[2])
+				first_divergence = "ordinal=[match_ordinal] request=[requested_start] actual_index=[parser.index] actual_next=[parser.next] expected_index=[expected_match[1]] expected_next=[expected_match[2]] prior_shared_next=[previous_next] prior_owner=[previous_owner]"
+		if(models + grids > 1000)
+			break
+		if(last_reader && last_reader != src)
+			interleavings++
+		last_reader = src
+		if(regexOutput[1])
+			models++
+			var/key = regexOutput[1]
+			if(grid_models[key])
+				continue
+			if(key_len != length(key))
+				if(!key_len)
+					key_len = length(key)
+				else
+					inconsistent_keys++
+			grid_models[key] = regexOutput[2]
+		else if(regexOutput[3])
+			grids++
+			if(!key_len)
+				coords_before_models++
+		if(overlap == 1 || (overlap == 2 && models + grids == 1))
+			sleep(world.tick_lag)
+	passed = bytes == fixture[3] && models == fixture[4] && length(grid_models) == fixture[5] \
+		&& grids == fixture[6] && !coords_before_models && !inconsistent_keys
+
+/world/New()
+	..()
+	var/list/fixtures = list(
+		list("vacant_penthouse", 'modular_nova/modules/condo_apartments/_maps/megabuilding_vacant_penthouse.dmm', 10052, 38, 38, 37),
+		list("furnished_penthouse", 'modular_nova/modules/condo_apartments/_maps/megabuilding_penthouse.dmm', 4516, 7, 7, 37),
+		list("one_bedroom", 'modular_nova/modules/condo_apartments/_maps/1br_lower.dmm', 4831, 27, 27, 7),
+		list("district_vacant", 'modular_nova/modules/condo_apartments/_maps/district_vacant_unit.dmm', 1017, 3, 3, 15),
+	)
+	var/failures = 0
+	for(var/list/fixture in fixtures)
+		var/datum/parser_overlap/baseline = new(fixture)
+		world.log << "PARSER_OVERLAP baseline=[baseline.label] bytes=[baseline.bytes] models=[baseline.models] unique=[length(baseline.grid_models)] grids=[baseline.grids] pass=[baseline.passed]"
+		if(!baseline.passed)
+			failures++
+	world.log << "PARSER_OVERLAP BASELINES failures=[failures]"
+	run_group(fixtures, "shared", 0, 0)
+	run_group(fixtures, "shared_terminal_guard", 1, 0)
+	run_group(fixtures, "private_regex", 0, 1)
+	run_pair(fixtures, "shared_first_yield", 0)
+	run_pair(fixtures, "private_first_yield", 1)
+	del(world)
+
+/proc/run_pair(list/fixtures, phase, private_regex)
+	for(var/list/fixture in fixtures)
+		var/list/pair_results = list()
+		var/list/worker_fixture = fixture
+		spawn(-1)
+			pair_results += new /datum/parser_overlap(worker_fixture, 2, 0, private_regex)
+		var/first_was_suspended = !length(pair_results)
+		var/datum/parser_overlap/second = new(fixture, 3, 0, private_regex)
+		var/deadline = world.time + 50
+		while(!length(pair_results) && world.time < deadline)
+			sleep(world.tick_lag)
+		var/datum/parser_overlap/first = length(pair_results) ? pair_results[1] : null
+		world.log << "PARSER_OVERLAP PAIR phase=[phase] map=[fixture[1]] first_suspended=[first_was_suspended] first_models=[first?.models] first_grids=[first?.grids] first_pass=[first?.passed] second_models=[second.models] second_grids=[second.grids] second_pass=[second.passed] second_coords_before_models=[second.coords_before_models] second_divergence=[second.first_divergence]"
+
+/proc/run_group(list/fixtures, phase, terminal_guard, private_regex)
+	var/list/completed = list()
+	var/failures = 0
+	var/workers = 40
+	for(var/repeat in 1 to 10)
+		for(var/list/fixture in fixtures)
+			var/list/worker_fixture = fixture
+			spawn(-1)
+				var/datum/parser_overlap/worker = new(worker_fixture, 1, terminal_guard, private_regex)
+				completed += worker
+	var/deadline = world.time + 300
+	while(length(completed) < workers && world.time < deadline)
+		sleep(world.tick_lag)
+	if(length(completed) != workers)
+		failures++
+	var/total_interleavings = 0
+	var/total_zero_resumes = 0
+	var/total_foreign_zero_resumes = 0
+	for(var/list/fixture in fixtures)
+		var/finished = 0
+		var/map_failures = 0
+		var/map_interleavings = 0
+		var/coords_before_models = 0
+		for(var/datum/parser_overlap/worker in completed)
+			if(worker.label != fixture[1])
+				continue
+			finished++
+			map_interleavings += worker.interleavings
+			total_zero_resumes += worker.zero_resumes
+			total_foreign_zero_resumes += worker.foreign_zero_resumes
+			coords_before_models += worker.coords_before_models
+			if(!worker.passed)
+				map_failures++
+				world.log << "PARSER_OVERLAP FAILED phase=[phase] map=[worker.label] bytes=[worker.bytes] models=[worker.models] unique=[length(worker.grid_models)] grids=[worker.grids] coords_before_models=[worker.coords_before_models] inconsistent_keys=[worker.inconsistent_keys] divergence=[worker.first_divergence]"
+		failures += map_failures
+		total_interleavings += map_interleavings
+		world.log << "PARSER_OVERLAP phase=[phase] concurrent=[fixture[1]] workers=[finished] expected_models=[fixture[4]] expected_unique=[fixture[5]] expected_grids=[fixture[6]] failures=[map_failures] coords_before_models=[coords_before_models] interleavings=[map_interleavings]"
+	if(total_interleavings <= workers)
+		failures++
+	world.log << "PARSER_OVERLAP RESULT phase=[phase] completed=[length(completed)]/[workers] failures=[failures] reader_interleavings=[total_interleavings] zero_resumes=[total_zero_resumes] foreign_zero_resumes=[total_foreign_zero_resumes]"

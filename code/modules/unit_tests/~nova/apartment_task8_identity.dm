@@ -275,6 +275,13 @@
 	last_registry_slot_ref = slot ? WEAKREF(slot) : null
 	return
 
+/datum/controller/subsystem/districts/apartment_task8_identity_test/persist_sale_release(datum/district_slot/slot, expected_ckey, expected_owner_slot)
+	if(district_registries[slot.block_instance.district_id])
+		return ..()
+	registry_write_calls++
+	last_registry_slot_ref = WEAKREF(slot)
+	return TRUE
+
 /datum/controller/subsystem/districts/apartment_task8_identity_test/claim_specific_unit(
 	district_id,
 	building_number,
@@ -794,8 +801,8 @@
 	)
 	store.delete_result = TRUE
 	TEST_ASSERT(apartments.delete_apartment_record(fixture["owner_ckey"], fixture["owner_slot_index"], sale_transition), "A confirmed file deletion must complete the entitlement half of the exact sale.")
-	TEST_ASSERT_NULL(apartments.authority_registries[key], "A successful file deletion must retire the exact authority registry entry as its final in-memory step.")
-	TEST_ASSERT(QDELETED(database), "A successful file deletion must retire the former authority database after unpublishing it.")
+	TEST_ASSERT_EQUAL(apartments.authority_registries[key], database, "A committed sale must retain its private tombstone database for recovery.")
+	TEST_ASSERT(store.is_sold_authority(database.get(), store.normalized_owner(fixture["owner_ckey"], fixture["owner_slot_index"])), "The retained sale authority must be a complete sold tombstone.")
 	TEST_ASSERT(districts.commit_sale_transition(sale_transition), "The district half may commit only after entitlement deletion succeeds.")
 	restore_test_subsystems()
 
@@ -833,6 +840,8 @@
 	install_test_subsystems(apartments, districts)
 
 	program.sell_apartment(fixture["user"])
+	TEST_ASSERT_EQUAL(payment_account.account_balance, 1075, "A committed district sale must pay 75% of the 100-credit purchase price to the captured account once.")
+	program.sell_apartment(fixture["user"])
 	restore_test_subsystems()
 
 	TEST_ASSERT(!apartments.entitlement_exists, "A committed district sale must remove its entitlement.")
@@ -840,7 +849,8 @@
 	TEST_ASSERT_EQUAL(district.vacant_count, 1, "A committed district sale must publish exactly one vacancy.")
 	TEST_ASSERT_NULL(district.claim_in_progress, "A committed district sale must retire its sale transition.")
 	TEST_ASSERT_EQUAL(apartments.clear_calls, 1, "A committed district sale may clear lost-and-found state only after both ownership stores commit.")
-	TEST_ASSERT_EQUAL(payment_account.account_balance, 1050, "A committed district sale must pay the captured account exactly once.")
+	TEST_ASSERT_EQUAL(apartments.delete_calls, 1, "Repeating a committed district sale must not attempt a second entitlement commit.")
+	TEST_ASSERT_EQUAL(payment_account.account_balance, 1075, "Repeating a committed district sale must not credit the captured account again.")
 
 /datum/unit_test/apartment_sale_transaction_outcomes/proc/run_commit_mismatch_case()
 	var/list/fixture = make_program_sale_fixture(84)
@@ -854,6 +864,8 @@
 	install_test_subsystems(apartments, districts)
 
 	program.sell_apartment(fixture["user"])
+	TEST_ASSERT_EQUAL(payment_account.account_balance, 1075, "An already-committed sale credits 75% of the 100-credit purchase price once even when district projection needs recovery.")
+	program.sell_apartment(fixture["user"])
 	restore_test_subsystems()
 
 	var/datum/district_sale_transition/retained_transition = district.claim_in_progress
@@ -864,7 +876,8 @@
 	TEST_ASSERT(district.quarantined && slot.quarantined, "A post-deletion district mismatch must quarantine both its district and exact slot.")
 	TEST_ASSERT_EQUAL(district.vacant_count, 0, "A mismatched sale must not publish vacancy.")
 	TEST_ASSERT_EQUAL(apartments.clear_calls, 0, "A mismatched sale must preserve lost-and-found recovery state.")
-	TEST_ASSERT_EQUAL(payment_account.account_balance, 1000, "A mismatched sale must never pay out.")
+	TEST_ASSERT_EQUAL(apartments.delete_calls, 1, "Repeating a sale awaiting district recovery must not attempt a second entitlement commit.")
+	TEST_ASSERT_EQUAL(payment_account.account_balance, 1075, "Repeating a sale awaiting district recovery must not credit the captured account again.")
 	// The production failure intentionally retains this capability. Remove only the test-owned graph after evidence.
 	district.claim_in_progress = null
 	districts.claim_transitions_by_owner -= fixture["owner_key"]
@@ -901,8 +914,14 @@
 	var/delete_calls = 0
 	var/delete_result = TRUE
 
-/datum/apartment_content_store/apartment_task8_identity_memory/delete_slot_files(ckey_value, slot_index)
+/datum/apartment_content_store/apartment_task8_identity_memory/commit_sale(ckey_value, slot_index, datum/json_database/apartment_authority/database)
 	delete_calls++
+	if(delete_result)
+		var/list/authority = database.get().Copy()
+		authority["sold_at"] = "Unit test sale"
+		authority["sold_round_id"] = "unit-test"
+		var/datum/json_database/apartment_authority/apartment_task8_identity_memory/memory_database = database
+		memory_database.persist_for_test(authority)
 	return delete_result
 
 /datum/apartment_content_store/apartment_task8_identity_memory/commit(

@@ -59,6 +59,10 @@ SUBSYSTEM_DEF(apartments)
 	var/terminal_cleanup_completed_hint
 	var/terminal_cleanup_signals_registered = FALSE
 
+	/// One synchronous, batch-owned receipt may cross a leased destination during evacuation rollback. This is
+	/// deliberately a single subsystem edge rather than a phase-wide EVACUATING bypass.
+	var/datum/apartment_evacuation_abort_operation/evacuation_abort_operation
+
 	/// "[ckey]::[slot_index]" -> TRUE while a legacy reservation load is mid-flight for that key - reentrancy
 	/// guard mirroring /datum/district_slot's own is_loading.
 	var/list/reservations_loading = list()
@@ -173,7 +177,7 @@ SUBSYSTEM_DEF(apartments)
 	var/list/authority_list = authority_backing
 	var/list/authority = authority_list.Copy()
 	var/list/owner = content_store?.normalized_owner(authority["owner_ckey"], authority["owner_slot_index"])
-	if(!owner || owner["key"] != key || !content_store.is_valid_authority(authority, owner))
+	if(!owner || owner["key"] != key || !content_store.is_valid_authority(authority, owner, TRUE))
 		log_runtime("Apartment ([key]) authority shard failed owner-bound schema validation; shutdown preserved its on-disk evidence without rewriting it.")
 		return FALSE
 	var/datum/json_database_write_result/result = database.save_now()
@@ -267,8 +271,11 @@ SUBSYSTEM_DEF(apartments)
 	if(!authority_matches_district_assignment(trusted_authority))
 		return FALSE
 	var/datum/json_database/apartment_authority/database = get_authority_database(owner["ckey"], owner["slot"])
-	if(!database || database.get_load_status() != JSON_DB_LOAD_NEW)
+	if(!database || (database.get_load_status() != JSON_DB_LOAD_NEW && !content_store.is_sold_authority(database.get(), owner)))
 		log_runtime("Apartment entitlement ([owner["key"]]) rejected a non-new authority shard (status [database?.get_load_status()]).")
+		return FALSE
+	if(content_store.is_sold_authority(database.get(), owner) && !SSdistricts.sale_projection_is_absent(database.get()))
+		// Do not overwrite the only recovery tombstone while an old district assignment is still on disk.
 		return FALSE
 	var/datum/apartment_content_store_result/result = content_store.commit(owner["ckey"], owner["slot"], database, trusted_authority, list("objects" = list(), "turfs" = list(), APARTMENT_RECORD_ENVIRONMENT = list()))
 	var/success = !!result?.success
@@ -388,7 +395,7 @@ SUBSYSTEM_DEF(apartments)
 	var/all_contained = TRUE
 	for(var/datum/apartment_unload_transaction/transaction as anything in prepared)
 		transaction.failure_reason ||= reason || APARTMENT_UNLOAD_FAILURE_ESCROW
-		if(transaction.resolve_content_escrow_failure(transaction.failure_reason) != TRUE)
+		if(!transaction.finalized && transaction.resolve_content_escrow_failure(transaction.failure_reason) != TRUE)
 			all_contained = FALSE
 			var/datum/container = transaction.resolve_pinned_container()
 			if(container && !QDELETED(container))
@@ -495,7 +502,7 @@ SUBSYSTEM_DEF(apartments)
 		log_runtime("Apartment ([owner_key(ckey_value, slot_index)]) has entitlement but no authenticated content generation; entry and overwrite are blocked.")
 	return record
 
-/// Deletes a sold slot's content remnants before deleting its private authority last. District records require the
+/// Commits a retained sold tombstone. District records require the
 /// exact prepared sale capability; a legacy record must have no district tuple and accepts no district token.
 /datum/controller/subsystem/apartments/proc/delete_apartment_record(ckey_value, slot_index, datum/district_sale_transition/sale_transition)
 	SHOULD_NOT_SLEEP(TRUE)
@@ -531,15 +538,18 @@ SUBSYSTEM_DEF(apartments)
 			return FALSE
 	else if(sale_transition)
 		return FALSE
-	if(!content_store.delete_slot_files(ckey_value, slot_index))
-		return FALSE
-	// Keep the exact live authority datum published on every failure. Retirement is the final no-yield in-memory tail
-	// after its files are confirmed absent; authority writes use replace_and_save(), so no queued save can recreate it.
-	if(authority_registries[key] != database || QDELETED(database))
-		return FALSE
-	authority_registries -= key
-	qdel(database)
-	return TRUE
+	return content_store.commit_sale(ckey_value, slot_index, database)
+
+/// Boot recovery only releases the exact tuple named by a private sold authority. Missing/invalid authority is
+/// not evidence of sale: those district records stay reserved for operator investigation.
+/datum/controller/subsystem/apartments/proc/is_committed_district_sale(ckey_value, slot_index, district_id, block_id, district_slot_index)
+	var/datum/json_database/apartment_authority/database = get_authority_database(ckey_value, slot_index)
+	var/list/authority = database?.get()
+	return database?.get_load_status() != JSON_DB_LOAD_INVALID \
+		&& content_store.is_sold_authority(authority, content_store.normalized_owner(ckey_value, slot_index)) \
+		&& authority["district_id"] == district_id \
+		&& authority["block_instance_id"] == block_id \
+		&& authority["district_slot_index"] == district_slot_index
 
 /// Records where a mob was standing right before being moved into an apartment. Always overwrites.
 /datum/controller/subsystem/apartments/proc/remember_return_location(mob/user, turf/from)

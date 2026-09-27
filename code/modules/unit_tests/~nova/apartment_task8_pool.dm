@@ -23,6 +23,22 @@
 	TEST_ASSERT(reservation.Release(TRUE), "A real ordinary item and floor must release through the exact guard.")
 	TEST_ASSERT(release_and_qdel_turf_reservation(reservation), "The completed populated release must delete cleanly.")
 
+/// Callers comparing a completed operation with TRUE must not receive the qdel timestamp as its result.
+/datum/unit_test/apartment_release_cleanup_returns_canonical_boolean
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_release_cleanup_returns_canonical_boolean/Run()
+	for(var/cleanup_route in list("reservation", "staged_legacy"))
+		var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(1, 1, 1, reservation_type = /datum/turf_reservation/condo)
+		TEST_ASSERT(reservation, "The [cleanup_route] boolean boundary needs an actual reservation.")
+		tracked_reservations |= reservation
+		var/completed = cleanup_route == "reservation" \
+			? release_and_qdel_turf_reservation(reservation) \
+			: SSapartments.release_staged_legacy_reservation(reservation, "canonical_boolean_test", list())
+		TEST_ASSERT(QDELETED(reservation), "The [cleanup_route] boundary must finish physical release and exact datum cleanup before reporting completion.")
+		if(completed != TRUE)
+			TEST_FAIL("The [cleanup_route] boundary returned [completed]; completion must be canonical TRUE, never a world.time qdel timestamp.")
+
 /datum/unit_test/apartment_district_real_allocation_area_identity
 	parent_type = /datum/unit_test/apartment_district_failed_load_cleanup
 
@@ -30,6 +46,472 @@
 	var/datum/turf_reservation/district_block/reservation = track_test_district_reservation(SSmapping.request_turf_block_reservation(13, 13, 1, reservation_type = /datum/turf_reservation/district_block))
 	TEST_ASSERT(reservation, "A real padded district footprint must retain its frozen area identity during space-turf conversion.")
 	TEST_ASSERT(dispose_test_district_reservation(reservation), "The district allocation must release its entire exact claim.")
+
+/// Absence is meaningful only in a well-formed index. A scalar bucket cannot certify zero occurrences.
+/datum/unit_test/apartment_area_index_rejects_malformed_absence
+
+/datum/unit_test/apartment_area_index_rejects_malformed_absence/Run()
+	var/turf/target = run_loc_floor_bottom_left
+	var/area/misc/condo/foreign_area = new
+	var/list/expected = list()
+	expected[target] = 0
+	LISTASSERTLEN(foreign_area.turfs_by_zlevel, target.z, null)
+	LISTASSERTLEN(foreign_area.turfs_to_uncontain_by_zlevel, target.z, null)
+	TEST_ASSERT(reservation_turf_area_index_expectations_are_exact(expected, foreign_area), "A lazily absent index and removal queue must certify actual absence.")
+	foreign_area.turfs_by_zlevel[target.z] = "malformed index"
+	var/accepted_bad_index = reservation_turf_area_index_expectations_are_exact(expected, foreign_area)
+	foreign_area.turfs_by_zlevel[target.z] = null
+	foreign_area.turfs_to_uncontain_by_zlevel[target.z] = "malformed removals"
+	var/accepted_bad_removals = reservation_turf_area_index_expectations_are_exact(expected, foreign_area)
+	foreign_area.turfs_to_uncontain_by_zlevel[target.z] = null
+	qdel(foreign_area)
+	if(accepted_bad_index)
+		TEST_FAIL("A malformed non-null area index must never authenticate zero occurrences.")
+	if(accepted_bad_removals)
+		TEST_FAIL("A malformed non-null removal queue must never authenticate zero occurrences.")
+
+/// The complete area preflight must finish before the first change_area, including the departing raw index.
+/datum/unit_test/apartment_guarded_clear_rejects_malformed_area_before_relocation
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_guarded_clear_rejects_malformed_area_before_relocation/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(1, 1, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "Malformed-area preflight needs one real exact reservation claim.")
+	tracked_reservations |= reservation
+	condo_force_areas(reservation)
+	var/turf/target = reservation.bottom_left_turfs[1]
+	var/area/source_area = target.loc
+	var/list/original_index = source_area.turfs_by_zlevel[target.z]
+	source_area.turfs_by_zlevel[target.z] = "malformed departing index"
+	var/accepted = SSmapping.prepare_reservation_turfs_for_guarded_clear(list(target), reservation)
+	var/moved_before_rejection = target.loc != source_area
+	var/evidence_preserved = source_area.turfs_by_zlevel[target.z] == "malformed departing index"
+	// Restore only the fixture-owned corruption before any assertion can return early.
+	source_area.turfs_by_zlevel[target.z] = original_index
+	if(target.loc != source_area)
+		target.change_area(target.loc, source_area)
+	TEST_ASSERT(!accepted, "Malformed departing area state must reject guarded preparation.")
+	TEST_ASSERT(!moved_before_rejection, "Guarded preparation must reject the malformed departing index BEFORE relocation.")
+	TEST_ASSERT(evidence_preserved, "Malformed raw-index evidence must not be normalized into an invented empty list.")
+
+/obj/structure/apartment_mounted_release_probe
+	var/deconstruction_count = 0
+
+/obj/structure/apartment_mounted_release_probe/atom_deconstruct(disassembled)
+	deconstruction_count++
+	return ..()
+
+/datum/unit_test/apartment_release_preserves_mount_until_exact_delete
+	parent_type = /datum/unit_test/apartment_lifecycle
+	var/list/exact_delete_tokens = list()
+	var/list/collateral_types = list()
+
+/datum/unit_test/apartment_release_preserves_mount_until_exact_delete/proc/observe_qdel(datum/source, atom/movable/target, force, token)
+	SIGNAL_HANDLER
+	for(var/active_token in GLOB.apartment_living_arrival_delete_guards)
+		var/datum/apartment_living_arrival_barrier/guard = GLOB.apartment_living_arrival_delete_guards[active_token]
+		if(!guard?.active_delete_target || QDELETED(target))
+			continue
+		if(guard.active_delete_target == target)
+			exact_delete_tokens[target] = active_token
+		else
+			collateral_types |= "[guard.active_delete_target.type] -> [target.type]"
+
+/datum/unit_test/apartment_release_preserves_mount_until_exact_delete/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "Mounted release needs an exact real claim.")
+	tracked_reservations |= reservation
+	var/turf/fixture_turf = reservation.bottom_left_turfs[1]
+	fixture_turf = fixture_turf.ChangeTurf(/turf/open/floor/plating)
+	var/obj/structure/decoration/decorative = allocate(/obj/structure/decoration, fixture_turf)
+	var/obj/machinery/door/airlock/district_slot/front_door/district_door = allocate(/obj/machinery/door/airlock/district_slot/front_door, fixture_turf)
+	var/obj/structure/wall_torch/mount_only/actual_torch = allocate(/obj/structure/wall_torch/mount_only, fixture_turf)
+	var/obj/item/flashlight/flare/torch/actual_child = allocate(/obj/item/flashlight/flare/torch, fixture_turf)
+	var/actual_mount_result = actual_torch.item_interaction(null, actual_child, list())
+	var/obj/structure/wall_torch/lazy_torch = allocate(/obj/structure/wall_torch, fixture_turf)
+	TEST_ASSERT(actual_mount_result, "The mixed release fixture must mount a real torch child through the ordinary interaction path.")
+	TEST_ASSERT(actual_torch.mounted_torch == actual_child && actual_child.loc == actual_torch, "The mixed release fixture must retain the exact mounted child identity and parent.")
+	TEST_ASSERT_EQUAL(lazy_torch.mounted_torch, TRUE, "The mixed release fixture must retain the mapped lazy TRUE sentinel before guarded preparation.")
+
+	var/list/target_lookup = list()
+	for(var/atom/movable/target as anything in list(decorative, district_door, actual_torch, actual_child, lazy_torch))
+		target_lookup[target] = TRUE
+	var/obj/structure/wall_torch/invalid_torch = allocate(/obj/structure/wall_torch, fixture_turf)
+	var/obj/item/flashlight/flare/torch/invalid_child = allocate(/obj/item/flashlight/flare/torch, run_loc_floor_bottom_left)
+	invalid_torch.mounted_torch = invalid_child
+	var/list/invalid_lookup = list()
+	invalid_lookup[invalid_torch] = TRUE
+	var/invalid_prepare = apartment_clear_prepare_wall_torches(list(decorative, invalid_torch), invalid_lookup)
+	TEST_ASSERT(!invalid_prepare, "A hostile sibling plus an invalid child parent must refuse wall-torch preparation before mutation.")
+	TEST_ASSERT(invalid_torch.mounted_torch == invalid_child && !QDELETED(decorative), "Invalid-child refusal must preserve the foreign child and sibling identities.")
+	invalid_torch.mounted_torch = null
+	qdel(invalid_torch, force = TRUE)
+	qdel(invalid_child, force = TRUE)
+
+	var/no_torch_prepare = apartment_clear_prepare_wall_torches(list(decorative, district_door), target_lookup)
+	TEST_ASSERT(no_torch_prepare, "A mixed target list with no wall torches must complete the filtered validation and preparation pass.")
+
+	RegisterSignal(SSdcs, COMSIG_GLOB_MOVABLE_PRE_QDEL, PROC_REF(observe_qdel))
+	var/released = reservation.Release(TRUE)
+	UnregisterSignal(SSdcs, COMSIG_GLOB_MOVABLE_PRE_QDEL)
+	TEST_ASSERT(released, "A mixed decorative, district-door, actual-torch and lazy-torch claim must release through the exact guard.")
+	TEST_ASSERT(QDELETED(decorative) && QDELETED(district_door) && QDELETED(actual_torch) \
+		&& QDELETED(actual_child) && QDELETED(lazy_torch), "Guarded mixed deletion must qdel each exact target identity.")
+	TEST_ASSERT(!locate(/obj/item/flashlight/flare/torch) in fixture_turf, "Guarded wall-torch deletion must not late-spawn or drop a torch onto the released turf.")
+	TEST_ASSERT(exact_delete_tokens[decorative] && exact_delete_tokens[district_door] \
+		&& exact_delete_tokens[actual_torch] && exact_delete_tokens[actual_child] && exact_delete_tokens[lazy_torch], "Every mixed target must receive its own exact deletion token.")
+	TEST_ASSERT_EQUAL(length(collateral_types), 0, "Mixed guarded deletion must not invoke a sibling's deletion token: [collateral_types.Join(",")].")
+
+	var/obj/structure/wall_torch/ordinary_torch = allocate(/obj/structure/wall_torch, run_loc_floor_top_right)
+	qdel(ordinary_torch)
+	var/obj/item/flashlight/flare/torch/dropped_torch = locate(/obj/item/flashlight/flare/torch) in run_loc_floor_top_right
+	TEST_ASSERT(dropped_torch && dropped_torch.loc == run_loc_floor_top_right, "An ordinary unguarded wall-torch destruction must still drop its lazy torch onto the floor.")
+	if(dropped_torch)
+		qdel(dropped_torch, force = TRUE)
+
+/obj/structure/apartment_multitile_release_probe
+	bound_width = 64
+
+/datum/unit_test/apartment_ignored_capture_multitile_primary_identity
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_ignored_capture_multitile_primary_identity/Run()
+	var/turf/primary = run_loc_floor_bottom_left
+	var/turf/overlap = get_step(primary, EAST)
+	var/obj/structure/apartment_multitile_release_probe/root = allocate(/obj/structure/apartment_multitile_release_probe, primary)
+	var/obj/effect/landmark/child = allocate(/obj/effect/landmark, root)
+	TEST_ASSERT(root in overlap.contents, "The engine must enumerate the actual multi-tile overlap.")
+	var/list/captured = capture_reservation_ignored_roots(list(overlap, primary))
+	TEST_ASSERT(captured && captured[primary][child] == root && !length(captured[overlap]), "Ignored descendants must be sealed once beneath their exact primary root, independent of footprint order.")
+	TEST_ASSERT_NULL(capture_reservation_ignored_roots(list(overlap)), "An overlapping root whose primary location is outside the exact footprint must still fail closed.")
+
+/// Real engine objects: the release owns each deletion individually, including constructor-owned auxiliaries.
+/datum/unit_test/apartment_release_mapped_owned_helpers
+	parent_type = /datum/unit_test/apartment_lifecycle
+	var/object_type = /obj/item/compact_remote
+	var/list/collateral_types = list()
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/microwave
+	object_type = /obj/machinery/microwave/engineering/cell_included
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/produce
+	object_type = /obj/item/food/grown/flower/poppy
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/gate
+	object_type = /obj/structure/necropolis_gate
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/computer
+	object_type = /obj/machinery/modular_computer/preset/civilian
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/closet
+	object_type = /obj/structure/closet
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/inedible_plant
+	object_type = /obj/item/grown/log
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/usb
+	object_type = /obj/item/pen
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/golem_food
+	object_type = /obj/item/stack/sheet/iron
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/proc/prepare_helper(atom/movable/original)
+	return
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/closet/prepare_helper(atom/movable/original)
+	var/obj/structure/closet/closet = original
+	closet.animate_door()
+	sleep(closet.door_anim_time + world.tick_lag)
+	TEST_ASSERT(closet.door_obj && isnull(closet.door_obj.loc), "The actual door animation must create its lazy nullspace helper before release is tested.")
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/usb/prepare_helper(atom/movable/original)
+	var/datum/component/usb_port/port = original.AddComponent(/datum/component/usb_port)
+	port.set_circuit_components(list(/obj/item/circuit_component/compact_remote))
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/golem_food/prepare_helper(atom/movable/original)
+	var/datum/component/golem_food/food = original.GetComponent(/datum/component/golem_food)
+	TEST_ASSERT(food, "The real iron stack must expose its existing golem-food component.")
+	food.create_golem_snack(original)
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/proc/observe_qdel(datum/source, atom/movable/target, force, token)
+	SIGNAL_HANDLER
+	for(var/active_token in GLOB.apartment_living_arrival_delete_guards)
+		var/datum/apartment_living_arrival_barrier/guard = GLOB.apartment_living_arrival_delete_guards[active_token]
+		if(guard.active_delete_target && target != guard.active_delete_target && !QDELETED(target))
+			collateral_types |= "[guard.active_delete_target.type] -> [target.type]"
+
+/datum/unit_test/apartment_release_mapped_owned_helpers/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "The mapped-helper regression needs one real bounded claim.")
+	tracked_reservations |= reservation
+	var/atom/movable/original = allocate(object_type, reservation.bottom_left_turfs[1])
+	prepare_helper(original)
+	RegisterSignal(SSdcs, COMSIG_GLOB_MOVABLE_PRE_QDEL, PROC_REF(observe_qdel))
+	var/released = reservation.Release(TRUE)
+	UnregisterSignal(SSdcs, COMSIG_GLOB_MOVABLE_PRE_QDEL)
+	var/datum/apartment_living_arrival_barrier/guard = reservation.server_release_clear_guard
+	TEST_ASSERT(released && QDELETED(original), "Actual [object_type] release must complete each exact dependency: [guard?.violation_reason]; [collateral_types.Join(",")].")
+	TEST_ASSERT_EQUAL(length(collateral_types), 0, "No helper callback may borrow another identity's deletion token.")
+	TEST_ASSERT_EQUAL(length(reservation.reserved_turfs) + length(reservation.cordon_turfs), 0, "Successful helper cleanup must release the complete exact claim.")
+
+/// The actual stove Exited callback reads the pot's reagents, which atom.Destroy deletes before moveToNullspace.
+/datum/unit_test/apartment_release_stove_detaches_child_exit_before_destroy
+	parent_type = /datum/unit_test/apartment_lifecycle
+	var/datum/component/stove/observed_stove
+	var/observed_pot_qdel = FALSE
+	var/exit_listener_still_attached = FALSE
+
+/datum/unit_test/apartment_release_stove_detaches_child_exit_before_destroy/proc/observe_pot_qdel(datum/source, force)
+	SIGNAL_HANDLER
+	observed_pot_qdel = TRUE
+	var/list/parent_signals = observed_stove._signal_procs?[observed_stove.parent]
+	exit_listener_still_attached = !!parent_signals?[COMSIG_ATOM_EXITED]
+
+/datum/unit_test/apartment_release_stove_detaches_child_exit_before_destroy/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "Stove cleanup needs an actual bounded claim.")
+	tracked_reservations |= reservation
+	var/obj/machinery/oven/range/stove = allocate(/obj/machinery/oven/range, reservation.bottom_left_turfs[1])
+	observed_stove = stove.GetComponent(/datum/component/stove)
+	var/obj/item/reagent_containers/cup/soup_pot/pot = allocate(/obj/item/reagent_containers/cup/soup_pot, stove)
+	observed_stove.add_container(pot)
+	RegisterSignal(pot, COMSIG_PREQDELETED, PROC_REF(observe_pot_qdel))
+	var/released = reservation.Release(TRUE)
+	TEST_ASSERT(observed_pot_qdel && !exit_listener_still_attached, "Guarded cleanup must retire only the doomed stove's child-exit callback before the exact pot enters Destroy.")
+	TEST_ASSERT(released && QDELETED(stove) && QDELETED(pot), "The pot and real stove must both complete their independent deletion phases.")
+
+/datum/map_template/condo/apartment_preview_failed_loader_probe
+	width = 1
+	height = 1
+	var/load_count = 0
+
+/datum/map_template/condo/apartment_preview_failed_loader_probe/load(turf/target, centered)
+	load_count++
+	return FALSE
+
+/datum/unit_test/apartment_preview_refuses_failed_loader
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_preview_refuses_failed_loader/Run()
+	var/datum/map_template/condo/apartment_preview_failed_loader_probe/template = new
+	var/list/baseline = SSmapping.turf_reservations.Copy()
+	var/icon/photo = SScondos.photograph_interior(template)
+	for(var/datum/turf_reservation/condo/claim in SSmapping.turf_reservations)
+		if(!(claim in baseline))
+			tracked_reservations |= claim
+	TEST_ASSERT_EQUAL(template.load_count, 1, "The preview must execute the actual loader boundary exactly once.")
+	qdel(template)
+	TEST_ASSERT_NULL(photo, "A failed loader must never render or publish a misleading successful apartment preview.")
+	TEST_ASSERT(!length(tracked_reservations), "The failed preview must await exact reservation cleanup.")
+
+/datum/unit_test/apartment_legacy_room_refuses_failed_loader
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_legacy_room_refuses_failed_loader/Run()
+	var/datum/map_template/condo/apartment_preview_failed_loader_probe/template = new
+	var/list/baseline = SSmapping.turf_reservations.Copy()
+	var/datum/condo_room/room = SScondos.create_room(template)
+	var/room_was_published = room && SScondos.active_condos[room.id] == room
+	for(var/datum/turf_reservation/condo/claim in SSmapping.turf_reservations)
+		if(!(claim in baseline))
+			tracked_reservations |= claim
+	// Remove only the exact fixture publication before an assertion can return from Run.
+	if(room)
+		if(SScondos.active_condos[room.id] == room)
+			SScondos.active_condos -= room.id
+		qdel(room)
+	var/load_count = template.load_count
+	qdel(template)
+	TEST_ASSERT_EQUAL(load_count, 1, "Legacy room creation must execute the actual failed loader once.")
+	TEST_ASSERT(!room_was_published, "Failed legacy loading must never publish a live room.")
+	TEST_ASSERT_NULL(room, "Failed legacy loading must return null, not a misleading room identity.")
+	TEST_ASSERT(!length(tracked_reservations), "Failed legacy room creation must await exact claim cleanup.")
+
+/datum/unit_test/apartment_release_machine_components
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_release_machine_components/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "Machine release needs a real claim.")
+	tracked_reservations |= reservation
+	var/obj/machinery/microwave/machine = allocate(/obj/machinery/microwave, reservation.bottom_left_turfs[1])
+	var/obj/item/circuitboard/board = machine.circuit
+	TEST_ASSERT(board && board.loc == machine && (board in machine.component_parts), "The real constructor must install its circuit before the release test.")
+	var/released = reservation.Release(TRUE)
+	var/datum/apartment_living_arrival_barrier/guard = reservation.server_release_clear_guard
+	TEST_ASSERT(released, "Real circuit deletion must not invoke collateral parent deconstruction: [guard?.violation_reason].")
+	TEST_ASSERT(QDELETED(machine) && QDELETED(board), "Both exact machine and board identities must finish deletion.")
+
+/datum/unit_test/apartment_release_emissive_auxiliary
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_release_emissive_auxiliary/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "Emissive release needs a real claim.")
+	tracked_reservations |= reservation
+	var/obj/machinery/door/window/door = allocate(/obj/machinery/door/window, reservation.bottom_left_turfs[1])
+	var/atom/movable/render_step/emissive_blocker/blocker = door.em_block
+	TEST_ASSERT(blocker && isnull(blocker.loc), "The real windoor must own a nullspace emissive blocker.")
+	var/released = reservation.Release(TRUE)
+	var/datum/apartment_living_arrival_barrier/guard = reservation.server_release_clear_guard
+	TEST_ASSERT(released && QDELETED(door) && QDELETED(blocker), "Release must dispose the exact constructor-owned blocker before its source: [guard?.violation_reason].")
+
+/datum/unit_test/apartment_release_light_auxiliary
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_release_light_auxiliary/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "Light release needs a real claim.")
+	tracked_reservations |= reservation
+	var/obj/item/weldingtool/tool = allocate(/obj/item/weldingtool, reservation.bottom_left_turfs[1])
+	var/obj/effect/abstract/light_middleman/light = tool.middleman?.primary_intercept
+	TEST_ASSERT(light && isnull(light.loc), "The real welder must own its nullspace light interceptor.")
+	var/released = reservation.Release(TRUE)
+	var/datum/apartment_living_arrival_barrier/guard = reservation.server_release_clear_guard
+	TEST_ASSERT(released && QDELETED(tool) && QDELETED(light), "Release must individually dispose its exact light dependency: [guard?.violation_reason].")
+
+/datum/unit_test/apartment_release_camera_auxiliary
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_release_camera_auxiliary/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "Camera release needs a real claim.")
+	tracked_reservations |= reservation
+	var/obj/machinery/computer/security/console = allocate(/obj/machinery/computer/security, reservation.bottom_left_turfs[1])
+	var/atom/movable/screen/map_view/camera/screen = console.cam_screen
+	var/atom/movable/screen/background/background = screen?.cam_background
+	TEST_ASSERT(screen && background && isnull(screen.loc) && isnull(background.loc), "The real console must construct both nullspace screen dependencies.")
+	var/released = reservation.Release(TRUE)
+	var/datum/apartment_living_arrival_barrier/guard = reservation.server_release_clear_guard
+	TEST_ASSERT(released && QDELETED(console) && QDELETED(screen) && QDELETED(background), "Release must dispose the exact camera dependency chain: [guard?.violation_reason].")
+
+/datum/unit_test/apartment_release_multitile_overlap_first
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_release_multitile_overlap_first/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "Multi-tile release needs a real claim.")
+	tracked_reservations |= reservation
+	var/turf/primary = reservation.bottom_left_turfs[1]
+	var/turf/overlap = get_step(primary, EAST)
+	var/obj/structure/apartment_multitile_release_probe/root = allocate(/obj/structure/apartment_multitile_release_probe, primary)
+	TEST_ASSERT(root in overlap.contents, "The real engine must expose the overlap before clear.")
+	reservation.reserved_turfs -= overlap
+	reservation.reserved_turfs.Insert(1, overlap)
+	var/released = reservation.Release(TRUE)
+	var/datum/apartment_living_arrival_barrier/guard = reservation.server_release_clear_guard
+	TEST_ASSERT(released && QDELETED(root), "Overlap-first clear must defer the exact root to its primary phase: [guard?.violation_reason].")
+
+/datum/unit_test/apartment_release_ignored_capture_failure_retains_guard
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_release_ignored_capture_failure_retains_guard/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(1, 1, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "Ignored-root rejection needs a real claim.")
+	tracked_reservations |= reservation
+	var/turf/target = reservation.reserved_turfs[1]
+	var/turf/foreign_primary = get_step(target, WEST)
+	// The west cordon is still inside this reservation: place the primary beyond the complete union instead.
+	var/list/frozen_union = reservation.reserved_turfs + reservation.cordon_turfs
+	while(foreign_primary in frozen_union)
+		foreign_primary = get_step(foreign_primary, WEST)
+	target = get_step(foreign_primary, EAST)
+	TEST_ASSERT(target in frozen_union, "The foreign primary must overlap exactly the first edge of the real claim.")
+	var/obj/structure/apartment_multitile_release_probe/foreign_root = allocate(/obj/structure/apartment_multitile_release_probe, foreign_primary)
+	TEST_ASSERT(foreign_root in target.contents, "The engine must expose the foreign primary in the claimed edge.")
+	var/released = reservation.Release(TRUE)
+	var/datum/apartment_living_arrival_barrier/guard = reservation.server_release_clear_guard
+	var/retained_exact_claim = !released && reservation.quarantined && !QDELETED(foreign_root) \
+		&& reservation.release_claim_is_intact(frozen_union)
+	var/retained_guard = guard?.active && guard.matches_footprint(frozen_union)
+	// Remove only the fixture's external obstruction before the ordinary owner-level disposal runs.
+	foreign_root.moveToNullspace()
+	TEST_ASSERT(retained_exact_claim, "Malformed ignored-root capture must preserve the exact claim and foreign root.")
+	TEST_ASSERT(retained_guard, "Ignored-root traversal must not run before the release's retained arrival authority exists.")
+
+/datum/unit_test/apartment_release_multitile_airlock_dependency
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_release_multitile_airlock_dependency/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "Multi-tile airlock release needs a real claim.")
+	tracked_reservations |= reservation
+	var/obj/machinery/door/airlock/multi_tile/door = allocate(/obj/machinery/door/airlock/multi_tile, reservation.bottom_left_turfs[1])
+	var/obj/structure/fluff/airlock_filler/filler = door.filler
+	TEST_ASSERT(filler && filler.filled_airlock == door && filler.loc != door.loc, "The real airlock must construct its neighboring paired filler.")
+	var/released = reservation.Release(TRUE)
+	var/datum/apartment_living_arrival_barrier/guard = reservation.server_release_clear_guard
+	TEST_ASSERT(released && QDELETED(door) && QDELETED(filler), "The exact paired filler must be independently deleted before its door callback: [guard?.violation_reason].")
+
+/datum/unit_test/apartment_real_preview_releases_exact_claim
+	parent_type = /datum/unit_test/apartment_lifecycle
+	var/list/collateral_attempts = list()
+	var/template_type = /datum/map_template/condo/apartment
+
+/datum/unit_test/apartment_real_preview_releases_exact_claim/blueshift_dorms_four
+	template_type = /datum/map_template/condo/blueshift_dorms_four
+
+/datum/unit_test/apartment_real_preview_releases_exact_claim/deepspace_ship
+	template_type = /datum/map_template/condo/deepspace_ship
+
+/datum/unit_test/apartment_real_preview_releases_exact_claim/hilberts_hotel
+	template_type = /datum/map_template/condo/hilberts_hotel
+
+/datum/unit_test/apartment_real_preview_releases_exact_claim/necropolis
+	template_type = /datum/map_template/condo/necropolis
+
+/datum/unit_test/apartment_real_preview_releases_exact_claim/ship_bridge
+	template_type = /datum/map_template/condo/ship_bridge
+
+/datum/unit_test/apartment_real_preview_releases_exact_claim/mountainside_apartment
+	template_type = /datum/map_template/condo/mountainside_apartment
+
+/datum/unit_test/apartment_real_preview_releases_exact_claim/mountainside_skyscraper
+	template_type = /datum/map_template/condo/mountainside_skyscraper
+
+/datum/unit_test/apartment_real_preview_releases_exact_claim/proc/observe_qdel(datum/source, atom/movable/target, force, token)
+	SIGNAL_HANDLER
+	for(var/registered_token in GLOB.apartment_living_arrival_delete_guards)
+		var/datum/apartment_living_arrival_barrier/guard = GLOB.apartment_living_arrival_delete_guards[registered_token]
+		if(guard?.active_delete_target && target != guard.active_delete_target)
+			collateral_attempts |= "[guard.active_delete_target.type] -> [target.type]"
+
+/datum/unit_test/apartment_real_preview_releases_exact_claim/Run()
+	begin_task8_cleanup_witness("real_preview_claim")
+	var/datum/map_template/condo/template
+	for(var/key in SScondos.condo_templates)
+		var/datum/map_template/condo/candidate = SScondos.condo_templates[key]
+		if(candidate.type == template_type)
+			template = candidate
+			break
+	TEST_ASSERT(template, "The actual apartment preview template must be registered.")
+	var/list/baseline = SSmapping.turf_reservations.Copy()
+	RegisterSignal(SSdcs, COMSIG_GLOB_MOVABLE_PRE_QDEL, PROC_REF(observe_qdel))
+	var/icon/photo = SScondos.photograph_interior(template)
+	UnregisterSignal(SSdcs, COMSIG_GLOB_MOVABLE_PRE_QDEL)
+	var/retained_claim_count = 0
+	var/list/failure_evidence = list()
+	for(var/datum/turf_reservation/condo/claim in SSmapping.turf_reservations)
+		if(!(claim in baseline))
+			retained_claim_count++
+			tracked_reservations |= claim
+			track_task8_cleanup_reservation(claim, "real_preview_claim")
+			var/datum/apartment_living_arrival_barrier/guard = claim.vars["server_release_clear_guard"]
+			var/atom/movable/next_target
+			if(guard?.next_delete_target_index > 0 && guard.next_delete_target_index <= length(guard.prepared_delete_targets))
+				next_target = guard.prepared_delete_targets[guard.next_delete_target_index]
+			var/list/claim_footprint = claim.reserved_turfs + claim.cordon_turfs
+			var/claim_identity = apartment_task8_reservation_identity(claim)
+			var/claim_footprint_hash = apartment_task8_footprint_hash(claim_footprint)
+			var/first_rejection = guard?.violation_reason || claim.vars["secure_allocation_failure_reason"] || "unknown"
+			var/diagnostic_operation_id = apartment_task8_next_operation_id("preview_diagnostic")
+			failure_evidence += "[claim_identity]; footprint=[claim_footprint_hash]; first=[first_rejection]; next=[next_target?.type]; active=[guard?.active]; sealed=[guard?.sealed]; allocation=[claim.secure_allocation_failure_reason]"
+			apartment_task8_emit_event("unit_test", src.type, diagnostic_operation_id, "claim", claim_identity, claim_footprint_hash, "begin", "real_preview_claim_started", "real_preview_release", "photo=false,release=false,active=[guard?.active],sealed=[guard?.sealed],next=[next_target?.type],allocation=[claim.secure_allocation_failure_reason]")
+			apartment_task8_emit_event("unit_test", src.type, diagnostic_operation_id, "claim", claim_identity, claim_footprint_hash, "expected_fault", first_rejection, "real_preview_release", "photo=false,release=false,active=[guard?.active],sealed=[guard?.sealed],next=[next_target?.type],allocation=[claim.secure_allocation_failure_reason]")
+			apartment_task8_emit_event("unit_test", src.type, diagnostic_operation_id, "claim", claim_identity, claim_footprint_hash, "retained", first_rejection, "real_preview_release", "claim_retained=true")
+	TEST_ASSERT(photo, "The real apartment preview must finish rendering and verified release: [failure_evidence.Join(", ")]; collateral=[collateral_attempts.Join(", ")].")
+	TEST_ASSERT_EQUAL(retained_claim_count, 0, "Successful preview must not retain a new reservation or cleanup guard.")
+	TEST_ASSERT_EQUAL(length(collateral_attempts), 0, "Normal preview cleanup must not attempt an unauthorized sibling deletion.")
 
 /// Adds one deliberately sleeping post-ChangeTurf callback which raw-locs living onto the replacement coordinate.
 /// Pool normalization must finish this callback before deciding whether the coordinate is reusable.
@@ -39,6 +521,42 @@
 	var/queue_count = 0
 	var/callback_started_at
 	var/callback_finished_at
+
+/// An executable attack witness, not a new permission path: the helper is genuinely attached by render_step's
+/// constructor, but its Destroy tries to spend its exact token on an exterior sibling.
+/atom/movable/render_step/emissive_blocker/apartment_collateral_delete_probe
+	var/atom/movable/collateral
+	var/attack_armed = TRUE
+	var/attack_attempted = FALSE
+
+/atom/movable/render_step/emissive_blocker/apartment_collateral_delete_probe/Destroy(force)
+	if(attack_armed && collateral)
+		attack_attempted = TRUE
+		qdel(collateral, force = TRUE)
+	return ..()
+
+/datum/unit_test/apartment_release_auxiliary_cannot_delete_sibling
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_release_auxiliary_cannot_delete_sibling/Run()
+	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(3, 3, 1, reservation_type = /datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "The auxiliary attack needs one exact real claim.")
+	tracked_reservations |= reservation
+	var/obj/machinery/door/window/door = allocate(/obj/machinery/door/window, reservation.bottom_left_turfs[1])
+	qdel(door.em_block)
+	var/atom/movable/render_step/emissive_blocker/apartment_collateral_delete_probe/helper = new(null, door)
+	door.em_block = helper
+	var/obj/item/pen/sibling = allocate(/obj/item/pen, run_loc_floor_top_right)
+	helper.collateral = sibling
+	var/list/frozen_union = reservation.reserved_turfs + reservation.cordon_turfs
+	var/released = reservation.Release(TRUE)
+	var/datum/apartment_living_arrival_barrier/guard = reservation.server_release_clear_guard
+	helper.attack_armed = FALSE
+	TEST_ASSERT(helper.attack_attempted, "The exact owned auxiliary must reach its actual Destroy callback.")
+	TEST_ASSERT(!released && !QDELETED(sibling), "An auxiliary's exact token must never authorize its callback's exterior sibling deletion.")
+	TEST_ASSERT(guard?.active && guard.violation_reason && reservation.quarantined \
+		&& reservation.release_claim_is_intact(frozen_union), "Unauthorized auxiliary callbacks must retain the full claim and exact active recovery guard.")
+	TEST_ASSERT(guard.recovery_only_delete_target == helper && !QDELETED(helper), "The cancelled auxiliary must remain exact recovery-only evidence, not a published success.")
 
 /datum/apartment_pool_late_living_injector/New(turf/target, mob/living/living_target)
 	. = ..()
@@ -304,6 +822,64 @@
 	claimed_pool_turfs = null
 	protected_living = null
 	return ..()
+
+/datum/unit_test/apartment_pool_rejects_malformed_before_relocation
+	parent_type = /datum/unit_test/apartment_reservation_pool
+
+/datum/unit_test/apartment_pool_rejects_malformed_before_relocation/Run()
+	var/list/fixtures = claim_pool_turfs(1)
+	TEST_ASSERT_EQUAL(length(fixtures), 1, "Malformed ordinary-pool preparation needs a canonical coordinate.")
+	var/turf/target = fixtures[1]
+	var/area/world_area = target.loc
+	var/area/misc/condo/source_area = new
+	target.change_area(world_area, source_area)
+	var/list/original_index = source_area.turfs_by_zlevel[target.z]
+	source_area.turfs_by_zlevel[target.z] = "malformed source index"
+	var/datum/reservation_pool_packet/packet = new(SSmapping, list(target), TRUE)
+	SSmapping.prepare_reservation_pool_packet(packet)
+	var/moved = target.loc != source_area
+	var/rejected = !!packet.failures[target]
+	var/preserved = source_area.turfs_by_zlevel[target.z] == "malformed source index"
+	source_area.turfs_by_zlevel[target.z] = original_index
+	SSmapping.abort_reservation_pool_packet(packet, "fixture cleanup")
+	qdel(packet)
+	if(target.loc != world_area)
+		target.change_area(target.loc, world_area)
+	qdel(source_area)
+	TEST_ASSERT(rejected && !moved && preserved, "Ordinary normalization must quarantine malformed departing indexes before relocation and preserve the evidence.")
+
+/datum/unit_test/apartment_cordon_rejects_malformed_destination
+	parent_type = /datum/unit_test/apartment_reservation_pool
+
+/datum/unit_test/apartment_cordon_rejects_malformed_destination/Run()
+	var/list/fixtures = claim_pool_turfs(1)
+	TEST_ASSERT_EQUAL(length(fixtures), 1, "Malformed cordon preparation needs a canonical coordinate.")
+	var/turf/target = fixtures[1]
+	var/area/world_area = target.loc
+	var/area/misc/cordon/destination = new
+	var/datum/turf_reservation/condo/reservation = new
+	target.turf_flags = RESERVATION_TURF
+	SSmapping.used_turfs[target] = reservation
+	var/list/initial_states = list()
+	initial_states[target] = list("area" = world_area, "type" = target.type)
+	var/list/plan = list("expected_cordon" = list(target), "initial_states_by_turf" = initial_states)
+	LISTASSERTLEN(destination.turfs_by_zlevel, target.z, null)
+	destination.turfs_by_zlevel[target.z] = "malformed destination index"
+	var/result
+	var/raised = FALSE
+	try
+		result = reservation.prepare_secure_allocation_cordon_area(plan, destination)
+	catch(var/exception/error)
+		raised = !isnull(error)
+	var/moved = target.loc != world_area
+	var/preserved = destination.turfs_by_zlevel[target.z] == "malformed destination index"
+	destination.turfs_by_zlevel[target.z] = list()
+	if(target.loc != world_area)
+		target.change_area(target.loc, world_area)
+	SSmapping.used_turfs -= target
+	qdel(reservation)
+	qdel(destination)
+	TEST_ASSERT(!result && !raised && !moved && preserved, "Cordon preflight must reject malformed destination state before mutation, not runtime or invent an empty index.")
 
 /datum/unit_test/apartment_pool_worker_quarantines_failed_coordinate
 	parent_type = /datum/unit_test/apartment_reservation_pool

@@ -106,9 +106,11 @@
 			icon_state = "light_off"
 	return ..()
 
+// APHELION EDIT ADDITION START - forward the opt-in guarded ChangeTurf completion fence.
 /turf/open/floor/light/ChangeTurf(path, new_baseturfs, flags, list/deferred_post_change_callbacks)
 	set_light(0)
 	return ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
+// APHELION EDIT ADDITION END
 
 /turf/open/floor/light/screwdriver_act(mob/living/user, obj/item/I)
 	. = ..()

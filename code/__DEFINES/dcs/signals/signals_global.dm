@@ -51,10 +51,6 @@
 #define COMSIG_GLOB_NEW_ITEM "!new_item"
 /// called post /obj/item initialize (obj/item/created_item)
 #define COMSIG_GLOB_ATOM_AFTER_POST_INIT "!atom_after_post_init"
-/// sent immediately before qdel begins destroying a movable: (atom/movable/target, force, pre_destroy_token)
-#define COMSIG_GLOB_MOVABLE_PRE_QDEL "!movable_pre_qdel"
-	/// Prevent qdel from invoking the target's Destroy() proc.
-	#define COMPONENT_GLOB_BLOCK_MOVABLE_QDEL (1<<0)
 /// an obj/machinery is created! (obj/machinery/created_machine)
 #define COMSIG_GLOB_NEW_MACHINE "!new_machine"
 /// a client (re)connected, after all /client/New() checks have passed : (client/connected_client)

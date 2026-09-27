@@ -10,7 +10,7 @@
 		return TRUE
 	var/atom/current_destination = destination
 	while(current_destination)
-		if(SEND_SIGNAL(current_destination, COMSIG_ATOM_PRE_MOVABLE_ARRIVAL, src, loc, movement_kind, final_check) & COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL)
+		if(SEND_SIGNAL(current_destination, COMSIG_ATOM_PRE_MOVABLE_ARRIVAL, src, loc, movement_kind, final_check, destination) & COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL)
 			return FALSE
 		if(isturf(current_destination))
 			break
@@ -122,6 +122,8 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 	var/turf/prepared_turf
 	var/list/prepared_delete_targets
 	var/list/prepared_delete_target_lookup
+	/// Exact constructor-owned cleanup dependency -> still-live owner, frozen with the prepared deletion order.
+	var/list/prepared_auxiliary_owners
 	var/next_delete_target_index = 0
 	/// One opaque capability for the exact outer qdel currently owned by delete_target().
 	var/atom/movable/active_delete_target
@@ -166,6 +168,7 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 	prepared_turf = null
 	prepared_delete_targets = null
 	prepared_delete_target_lookup = null
+	prepared_auxiliary_owners = null
 	next_delete_target_index = 0
 	active_delete_target = null
 	active_delete_token = null
@@ -191,6 +194,7 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 	prepared_turf = null
 	prepared_delete_targets = null
 	prepared_delete_target_lookup = null
+	prepared_auxiliary_owners = null
 	next_delete_target_index = 0
 	active_delete_target = null
 	active_delete_token = null
@@ -295,14 +299,14 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 
 /datum/apartment_living_arrival_barrier/retire_after_success(list/turf/expected_footprint)
 	SHOULD_NOT_SLEEP(TRUE)
-	if(prepared_turf || !isnull(prepared_delete_targets) || !isnull(prepared_delete_target_lookup) \
+	if(prepared_turf || !isnull(prepared_delete_targets) || !isnull(prepared_delete_target_lookup) || !isnull(prepared_auxiliary_owners) \
 		|| next_delete_target_index != 0 \
 		|| active_delete_target || active_delete_token || active_delete_entry_authorized \
 		|| !isnull(active_delete_started_at) || active_delete_expired \
 		|| footprint_is_ready(expected_footprint) != TRUE)
 		return FALSE
 	release()
-	if(active || prepared_turf || !isnull(prepared_delete_targets) || !isnull(prepared_delete_target_lookup) \
+	if(active || prepared_turf || !isnull(prepared_delete_targets) || !isnull(prepared_delete_target_lookup) || !isnull(prepared_auxiliary_owners) \
 		|| next_delete_target_index != 0 \
 		|| active_delete_target || active_delete_token || active_delete_entry_authorized \
 		|| !isnull(active_delete_started_at) || active_delete_expired)
@@ -354,7 +358,7 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 /datum/apartment_living_arrival_barrier/living_only/is_secure_transaction_authority(list/turf/expected_footprint)
 	return FALSE
 
-/datum/apartment_living_arrival_barrier/living_only/prepare_turf(turf/target_turf, list/deletion_targets)
+/datum/apartment_living_arrival_barrier/living_only/prepare_turf(turf/target_turf, list/deletion_targets, list/auxiliary_owners)
 	violation_reason ||= "load_window_turf_empty_forbidden"
 	return FALSE
 
@@ -434,8 +438,11 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 	atom/old_loc,
 	movement_kind,
 	final_check,
+	atom/exact_destination,
 )
 	SIGNAL_HANDLER
+	if(apartment_evacuation_abort_allows_pre_arrival(src, source, arrived, old_loc, movement_kind, final_check, exact_destination))
+		return NONE
 	if(active && apartment_arrival_contains_living(arrived))
 		return COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL
 	return NONE
@@ -447,6 +454,8 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 	list/old_locs,
 )
 	SIGNAL_HANDLER
+	if(apartment_evacuation_abort_allows_post_arrival(src, source, arrived, old_loc))
+		return
 	if(active && apartment_arrival_contains_living(arrived))
 		handle_uncancellable_arrival(arrived, "post_arrival")
 
@@ -475,7 +484,7 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 		&& active_delete_target == target && active_delete_entry_authorized \
 		&& !active_delete_authority_is_expired() \
 		&& prepared_turf && guarded_turf_lookup[prepared_turf] == TRUE \
-		&& get_turf(target) == prepared_turf \
+		&& apartment_clear_target_matches_turf(target, prepared_turf, prepared_auxiliary_owners, prepared_delete_target_lookup, guarded_turf_lookup) \
 		&& islist(prepared_delete_targets) && islist(prepared_delete_target_lookup) \
 		&& next_delete_target_index > 0 && next_delete_target_index <= length(prepared_delete_targets) \
 		&& prepared_delete_targets[next_delete_target_index] == target \
@@ -561,7 +570,7 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 
 /// The owner performs full-footprint scans at the boundaries of the synchronous physical phase. Inner turf work
 /// uses only the sealed token and the current coordinate so a large district claim does not become quadratic.
-/datum/apartment_living_arrival_barrier/prepare_turf(turf/target_turf, list/deletion_targets)
+/datum/apartment_living_arrival_barrier/prepare_turf(turf/target_turf, list/deletion_targets, list/auxiliary_owners)
 	if(prepared_turf || active_delete_target || !guarded_turf_lookup[target_turf] \
 		|| !islist(deletion_targets) || !is_continuation_intact(TRUE) \
 		|| length(target_turf.get_all_contents_type(/mob/living)) \
@@ -569,13 +578,42 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 		violation_reason ||= "release_prepare_invalid"
 		return FALSE
 	var/list/target_lookup = list()
+	if(!isnull(auxiliary_owners) && !islist(auxiliary_owners))
+		violation_reason ||= "release_prepare_auxiliary_invalid"
+		return FALSE
+	var/list/frozen_auxiliary_owners = islist(auxiliary_owners) ? auxiliary_owners.Copy() : list()
 	for(var/index in 1 to length(deletion_targets))
 		var/atom/movable/target = deletion_targets[index]
-		if(!target || QDELETED(target) || target_lookup[target] || retained_delete_target_lookup[target] \
-			|| get_turf(target) != target_turf)
+		if(!target || QDELETED(target) || target_lookup[target] || retained_delete_target_lookup[target])
 			violation_reason ||= "release_prepare_target_invalid"
 			return FALSE
 		target_lookup[target] = index
+	for(var/atom/movable/auxiliary as anything in frozen_auxiliary_owners)
+		var/atom/movable/owner = frozen_auxiliary_owners[auxiliary]
+		if(!target_lookup[auxiliary] || !target_lookup[owner] || target_lookup[auxiliary] >= target_lookup[owner])
+			violation_reason ||= "release_prepare_auxiliary_order_invalid"
+			return FALSE
+	for(var/atom/movable/target as anything in deletion_targets)
+		if(!apartment_clear_target_matches_turf(target, target_turf, frozen_auxiliary_owners, target_lookup, guarded_turf_lookup))
+			violation_reason ||= "release_prepare_target_invalid"
+			return FALSE
+	if(!apartment_clear_prepare_wall_torches(deletion_targets, target_lookup))
+		violation_reason ||= "release_prepare_wall_torch_invalid"
+		return FALSE
+	for(var/atom/movable/target as anything in deletion_targets)
+		if(target.GetComponent(/datum/component/reflection) \
+			&& !apartment_clear_prepare_reflection_component(target, target_lookup))
+			violation_reason ||= "release_prepare_reflection_invalid"
+			return FALSE
+	if(!apartment_clear_prepare_shared_particle_subscribers(deletion_targets))
+		violation_reason ||= "release_prepare_shared_particle_invalid"
+		return FALSE
+	if(!apartment_clear_detach_machine_components(deletion_targets, target_lookup))
+		violation_reason ||= "release_prepare_component_invalid"
+		return FALSE
+	if(!apartment_clear_detach_doomed_supports(target_lookup, src))
+		violation_reason ||= "release_prepare_mount_invalid"
+		return FALSE
 	for(var/atom/movable/target as anything in deletion_targets)
 		retained_delete_targets += target
 		retained_delete_target_lookup[target] = TRUE
@@ -585,6 +623,7 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 	prepared_turf = target_turf
 	prepared_delete_targets = deletion_targets.Copy()
 	prepared_delete_target_lookup = target_lookup
+	prepared_auxiliary_owners = frozen_auxiliary_owners
 	next_delete_target_index = 1
 	return TRUE
 
@@ -595,7 +634,8 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 		|| next_delete_target_index <= 0 || next_delete_target_index > length(prepared_delete_targets) \
 		|| prepared_delete_targets[next_delete_target_index] != target \
 		|| prepared_delete_target_lookup[target] != next_delete_target_index \
-		|| get_turf(target) != target_turf || !is_continuation_intact(TRUE) \
+		|| !apartment_clear_target_matches_turf(target, target_turf, prepared_auxiliary_owners, prepared_delete_target_lookup, guarded_turf_lookup) \
+		|| !is_continuation_intact(TRUE) \
 		|| apartment_arrival_contains_living(target) || retained_delete_graph_contains_living())
 		violation_reason ||= "release_delete_invalid"
 		return FALSE
@@ -665,7 +705,8 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 		|| !active_delete_token \
 		|| GLOB.apartment_living_arrival_delete_guards[active_delete_token] != src \
 		|| QDESTROYING(observed_target) \
-		|| get_turf(observed_target) != expected_turf || !is_continuation_intact(TRUE) \
+		|| !apartment_clear_target_matches_turf(observed_target, expected_turf, prepared_auxiliary_owners, prepared_delete_target_lookup, guarded_turf_lookup) \
+		|| !is_continuation_intact(TRUE) \
 		|| active_delete_authority_is_expired())
 		violation_reason ||= "release_delete_authorization_invalid"
 		return null
@@ -825,7 +866,7 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 			if((isturf(current_ancestor) && guarded_turf_lookup[current_ancestor] == TRUE) \
 				|| (ismovable(current_ancestor) \
 					&& (retained_delete_target_lookup[current_ancestor] == TRUE \
-						|| current_ancestor in retained_identity_snapshot \
+						|| (current_ancestor in retained_identity_snapshot) \
 						|| current_ancestor == recovery_only_delete_target)))
 				living_to_eject |= occupant
 				break
@@ -1021,8 +1062,10 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 /proc/create_apartment_reservation_release_guard(list/turf/frozen_union)
 	var/datum/apartment_living_arrival_barrier/barrier = new(frozen_union)
 	if(!barrier.matches_footprint(frozen_union))
+		barrier.violation_reason ||= "release_footprint_invalid"
 		return barrier
-	if(!evacuate_reservation_occupants(frozen_union))
+	if(!evacuate_reservation_occupants(frozen_union, extra_barriers = list(barrier)))
+		barrier.violation_reason ||= "release_evacuation_failed"
 		return barrier
 	barrier.seal_after_evacuation(frozen_union)
 	return barrier
@@ -1061,8 +1104,11 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 	atom/old_loc,
 	movement_kind,
 	final_check,
+	atom/exact_destination,
 )
 	SIGNAL_HANDLER
+	if(apartment_evacuation_abort_allows_pre_arrival(src, source, arrived, old_loc, movement_kind, final_check, exact_destination))
+		return NONE
 	var/datum/container = container_for_governed_apartment_turf(source)
 	if(!container || !is_apartment_unload_in_progress(container) || !apartment_arrival_contains_living(arrived))
 		return NONE
@@ -1070,6 +1116,8 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 
 /datum/controller/subsystem/apartments/proc/on_condo_turf_entered(turf/source, atom/movable/arrived, atom/old_loc)
 	SIGNAL_HANDLER
+	if(apartment_evacuation_abort_allows_post_arrival(src, source, arrived, old_loc))
+		return
 	handle_condo_cap_arrival(source, arrived, old_loc)
 
 /datum/controller/subsystem/apartments/proc/on_condo_turf_initialized(turf/source, atom/movable/arrived, mapload)
@@ -1235,7 +1283,7 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 
 /// Shared live-placement decision: destination graph without the moving subtree, followed by that subtree at its
 /// prospective depth. Existing roots use budget-only traversal, avoiding get_save_vars() calls on every item.
-/datum/controller/subsystem/apartments/proc/validate_apartment_admission(obj/root, atom/old_loc, atom/new_loc)
+/datum/controller/subsystem/apartments/proc/validate_apartment_admission(obj/root, atom/old_loc, atom/new_loc, obj/retiring_root)
 	if(!root || QDELETED(root))
 		return new /datum/apartment_persistence_result(APARTMENT_PERSIST_DENIED, APARTMENT_PERSIST_REASON_UNKNOWN_TYPE)
 	var/turf/destination_turf = get_apartment_content_turf(new_loc)
@@ -1251,7 +1299,7 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 		var/obj/destination_container = new_loc
 		var/persistent_children = 0
 		for(var/atom/existing_child as anything in destination_container.contents)
-			if(existing_child == root)
+			if(existing_child == root || existing_child == retiring_root)
 				continue
 			var/datum/apartment_persistence_result/child_classification = persistence_policy.classify_live_atom(existing_child)
 			if(child_classification.classification == APARTMENT_PERSIST_TRANSIENT)
@@ -1275,16 +1323,17 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 				continue
 			if(existing_classification.classification != APARTMENT_PERSIST_ALLOWED)
 				return existing_classification
-			var/datum/apartment_persistence_result/existing_result = persistence_policy.measure_live_subtree(existing_root, 0, TRUE, budget, visited, FALSE, root)
+			var/datum/apartment_persistence_result/existing_result = persistence_policy.measure_live_subtree(existing_root, 0, TRUE, budget, visited, FALSE, retiring_root || root)
 			if(existing_result.classification != APARTMENT_PERSIST_ALLOWED)
 				return existing_result
 	var/datum/apartment_persistence_result/incoming = persistence_policy.measure_live_subtree(root, destination_depth, top_level, budget, visited)
 	if(incoming.classification != APARTMENT_PERSIST_ALLOWED)
 		return incoming
 	var/area/misc/condo/unit_area = get_area(destination_turf)
-	var/datum/apartment_snapshot/projected = capture_apartment_snapshot(unit_area.owner_ckey, unit_area.owner_slot_index, container, prospective_root = root, prospective_destination = new_loc)
+	var/datum/apartment_persistence_result/projection_result = new
+	var/datum/apartment_snapshot/projected = capture_apartment_snapshot(unit_area.owner_ckey, unit_area.owner_slot_index, container, prospective_root = root, prospective_destination = new_loc, decision = projection_result, retiring_root = retiring_root)
 	if(!projected)
-		return new /datum/apartment_persistence_result(APARTMENT_PERSIST_DENIED, APARTMENT_PERSIST_REASON_MALFORMED)
+		return projection_result
 	qdel(projected)
 	return incoming
 
@@ -1308,6 +1357,60 @@ GLOBAL_VAR_INIT(apartment_living_arrival_delete_nonce, 0)
 				continue
 			return candidate
 	return null
+
+/// Only producer branches with an owner-local rollback boundary may construct in owned apartments.
+/proc/apartment_unsupported_construction_is_denied(atom/destination, mob/user)
+	var/area/misc/condo/unit_area = get_area(destination)
+	if(!istype(unit_area) || (!unit_area.owner_ckey && !unit_area.owning_slot?.owner_ckey))
+		return FALSE
+	if(user)
+		user.balloon_alert(user, "assemble outside the apartment")
+	return TRUE
+
+/// Cheap pre/post-delay check. The producer must still submit its actual finalized result to full admission.
+/proc/apartment_construction_is_denied(atom/destination, result_type, mob/user, obj/retiring_root)
+	var/container = SSapartments.container_for_owned_apartment_turf(get_apartment_content_turf(destination))
+	if(!container)
+		return FALSE
+	var/datum/apartment_persistence_result/classification = SSapartments.persistence_policy.classify_saved_type(result_type)
+	var/root_count = SSapartments.count_condo_persistable_objects(container)
+	if(isturf(retiring_root?.loc) && SSapartments.container_for_owned_apartment_turf(retiring_root.loc) == container && counts_against_condo_cap(retiring_root))
+		root_count--
+	if(SSapartments.is_apartment_unload_in_progress(container) || classification.classification != APARTMENT_PERSIST_ALLOWED || root_count >= CONDO_APARTMENT_OBJECT_CAP)
+		user?.balloon_alert(user, "apartment contents limit")
+		return TRUE
+	return FALSE
+
+/// Audited single-result furniture. Constructors use get_turf/get_area; connect_loc/give_turf_traits rebind on
+/// Moved. Other furniture (medical/rolling beds, operating tables, powered chairs, etc.) is not implied safe.
+/proc/apartment_staged_furniture_type(result_type)
+	var/static/list/exact_types = list(/obj/structure/chair, /obj/structure/table, /obj/structure/rack, /obj/structure/rack/shelf, /obj/structure/rack/skeletal, /obj/structure/bed)
+	var/static/list/families = list(/obj/structure/chair/wood, /obj/structure/chair/comfy, /obj/structure/chair/office, /obj/structure/chair/stool, /obj/structure/chair/sofa, /obj/structure/table/wood, /obj/structure/table/glass)
+	return (result_type in exact_types) || is_path_in_list(result_type, families)
+
+// These are wall/stack/RCD-owned proc definitions, so the existing modular override mechanism can run before
+// the original body. No TG attack/item/atom signal is added. building_checks/can_place run again after each delay.
+/obj/item/stack/building_checks(mob/builder, datum/stack_recipe/recipe, multiplier)
+	var/atom/destination = builder?.drop_location()
+	if(!apartment_staged_furniture_type(recipe.result_type) && apartment_unsupported_construction_is_denied(destination, builder))
+		return FALSE
+	var/obj/retiring_root = !is_cyborg && amount == recipe.req_amount * multiplier ? src : null
+	if(apartment_construction_is_denied(destination, recipe.result_type, builder, retiring_root))
+		return FALSE
+	return ..(builder, recipe, multiplier)
+
+/obj/item/construction/rcd/rcd_create(atom/target, mob/user)
+	if(mode != RCD_DECONSTRUCT && (mode != RCD_STRUCTURE || !apartment_staged_furniture_type(rcd_design_path)) && apartment_unsupported_construction_is_denied(target, user))
+		return ITEM_INTERACT_BLOCKING
+	return ..(target, user)
+
+/obj/item/construction/rcd/can_place(atom/target, list/rcd_results, mob/user)
+	if(rcd_results[RCD_DESIGN_MODE] != RCD_DECONSTRUCT)
+		if((rcd_results[RCD_DESIGN_MODE] != RCD_STRUCTURE || !apartment_staged_furniture_type(rcd_results[RCD_DESIGN_PATH])) && apartment_unsupported_construction_is_denied(target, user))
+			return FALSE
+		if(apartment_construction_is_denied(target, rcd_results[RCD_DESIGN_PATH], user))
+			return FALSE
+	return ..(target, rcd_results, user)
 
 /// Live count of everything currently counting against the outer object cap. Runs on every qualifying arrival in
 /// an owned apartment, so it takes the turf list directly rather than building a full bounds list to read one field.

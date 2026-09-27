@@ -98,8 +98,10 @@
 	take_damage(amt, BRUTE, attack_dir = REVERSE_DIR(direction))
 
 /obj/singularity_act()
+	// APHELION EDIT ADDITION START - reject before explosion-queue side effects.
 	if(is_apartment_shell_protected(src))
 		return 0
+	// APHELION EDIT ADDITION END
 	SSexplosions.high_mov_atom += src
 	if(src && !QDELETED(src))
 		qdel(src)
@@ -198,8 +200,10 @@
  */
 /obj/proc/deconstruct(disassembled = TRUE)
 	SHOULD_NOT_OVERRIDE(TRUE)
+	// APHELION EDIT ADDITION START - the existing non-overridable boundary precedes debris production.
 	if(SEND_SIGNAL(src, COMSIG_OBJ_PRE_DECONSTRUCT, disassembled) & COMPONENT_BLOCK_OBJ_DECONSTRUCT)
 		return FALSE
+	// APHELION EDIT ADDITION END
 
 	//allow objects to deconstruct themselves
 	handle_deconstruct(disassembled)

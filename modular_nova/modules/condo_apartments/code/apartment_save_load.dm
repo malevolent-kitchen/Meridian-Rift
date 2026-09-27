@@ -127,7 +127,7 @@
 			APARTMENT_BOUNDS_TURFS = slot.footprint_turfs,
 		)
 	var/datum/turf_reservation/condo/reservation = container
-	var/turf/bottom_left = reservation?.bottom_left_turfs?[1]
+	var/turf/bottom_left = length(reservation?.bottom_left_turfs) ? reservation.bottom_left_turfs[1] : null
 	if(!bottom_left)
 		return null
 	return list(
@@ -146,7 +146,7 @@
 		var/datum/district_slot/slot = container
 		return (slot.bottom_left && slot.loaded_template) ? slot.footprint_turfs : null
 	var/datum/turf_reservation/condo/reservation = container
-	return reservation?.bottom_left_turfs?[1] ? reservation.reserved_turfs : null
+	return length(reservation?.bottom_left_turfs) ? reservation.reserved_turfs : null
 
 /// This container's bottom-left origin turf, without building a full bounds list. Null if it isn't loaded.
 /datum/controller/subsystem/apartments/proc/get_apartment_bottom_left(container)
@@ -154,7 +154,7 @@
 		var/datum/district_slot/slot = container
 		return (slot.bottom_left && slot.loaded_template) ? slot.bottom_left : null
 	var/datum/turf_reservation/condo/reservation = container
-	return reservation?.bottom_left_turfs?[1]
+	return length(reservation?.bottom_left_turfs) ? reservation.bottom_left_turfs[1] : null
 
 /// Recomputes a district slot's cached footprint_turfs from its current bottom_left/loaded_template - called
 /// wherever either of those changes, so resolve_apartment_bounds() never has to reallocate the list itself.
@@ -454,8 +454,11 @@
 
 /// Scans one complete live apartment in canonical row-major order and returns a bounded fingerprinted snapshot.
 /// Invalid live state fails the whole snapshot; it is never truncated into a new authenticated generation.
-/datum/controller/subsystem/apartments/proc/capture_apartment_snapshot(ckey, slot_index, container, mob/notify_mob, obj/prospective_root, atom/prospective_destination, turf/prospective_finish, finish_type, finish_dir)
+/datum/controller/subsystem/apartments/proc/capture_apartment_snapshot(ckey, slot_index, container, mob/notify_mob, obj/prospective_root, atom/prospective_destination, turf/prospective_finish, finish_type, finish_dir, datum/apartment_persistence_result/decision, obj/retiring_root)
 	SHOULD_NOT_SLEEP(TRUE)
+	decision ||= new
+	decision.classification = APARTMENT_PERSIST_DENIED
+	decision.reason = APARTMENT_PERSIST_REASON_MALFORMED
 	if(!container)
 		return null
 
@@ -480,12 +483,14 @@
 					"type" = "[finish_type]", "dir" = finish_dir, "offset_x" = x_offset, "offset_y" = y_offset,
 				))
 				if(finish_result.classification != APARTMENT_PERSIST_ALLOWED)
+					decision.reason = finish_result.reason
 					qdel(snapshot)
 					return null
 				snapshot.turfs += list(finish_result.canonical_entry)
 			else if(SSapartments.persistence_policy.get_finish_adapter(current_turf.type))
 				var/datum/apartment_persistence_result/finish_result = persistence_policy.build_live_finish_entry(current_turf, x_offset, y_offset)
 				if(finish_result.classification != APARTMENT_PERSIST_ALLOWED)
+					decision.reason = finish_result.reason
 					report_security_rejection(ckey, slot_index, 0, "snapshot", finish_result.reason, list("type" = current_turf.type, "offset_x" = x_offset, "offset_y" = y_offset))
 					qdel(snapshot)
 					return null
@@ -500,6 +505,8 @@
 				if(current_turf == prospective_destination)
 					candidates += prospective_root
 			for(var/obj/placed in candidates)
+				if(placed == retiring_root)
+					continue
 				// A multi-tile object enumerates in the .contents of every turf its bounds overlap - only capture
 				// it once, from its actual .loc turf.
 				if(placed != prospective_root && is_multi_tile_object(placed) && placed.loc != current_turf)
@@ -510,6 +517,7 @@
 				if(classification.classification == APARTMENT_PERSIST_TRANSIENT)
 					continue
 				if(classification.classification != APARTMENT_PERSIST_ALLOWED)
+					decision.reason = classification.reason
 					if(notify_mob)
 						to_chat(notify_mob, span_warning("Your apartment could not be saved because [placed] is not safe to persist ([classification.reason])."))
 					report_security_rejection(ckey, slot_index, 0, "snapshot", classification.reason, list("type" = placed.type, "offset_x" = x_offset, "offset_y" = y_offset))
@@ -522,6 +530,7 @@
 					TRUE,
 					budget,
 					visited,
+					excluded_root = retiring_root,
 					manifest = is_projection ? null : snapshot,
 					manifest_parent = current_turf,
 					persistent_sibling_ordinal = persistent_root_ordinal,
@@ -529,6 +538,7 @@
 					prospective_destination = prospective_destination,
 				)
 				if(object_result.classification != APARTMENT_PERSIST_ALLOWED)
+					decision.reason = object_result.reason
 					if(notify_mob)
 						to_chat(notify_mob, span_warning("Your apartment could not be saved because its persistent contents exceed a safety limit ([object_result.reason])."))
 					report_security_rejection(ckey, slot_index, 0, "snapshot", object_result.reason, list("type" = placed.type, "offset_x" = x_offset, "offset_y" = y_offset, "root_count" = budget.top_level_count, "total_count" = budget.total_count, "depth" = budget.max_depth_seen))
@@ -548,6 +558,7 @@
 	var/list/basis = state?.authority_snapshot || database?.get() || list()
 	snapshot.prepared_envelope = content_store.prepare_canonical_envelope(ckey, slot_index, basis, snapshot.as_record())
 	if(!snapshot.prepared_envelope.success)
+		decision.reason = snapshot.prepared_envelope.reason
 		report_security_rejection(ckey, slot_index, snapshot.prepared_envelope.generation, is_projection ? "placement" : "snapshot", snapshot.prepared_envelope.reason == APARTMENT_CONTENT_STORE_OVERSIZED ? "byte_cap" : "malformed", list("byte_count" = snapshot.prepared_envelope.byte_count))
 		if(notify_mob)
 			to_chat(notify_mob, span_warning("Your apartment could not be saved because its persistent state is too large."))
@@ -561,6 +572,8 @@
 		report_security_rejection(ckey, slot_index, snapshot.prepared_envelope.generation, "snapshot", "malformed", list("root_count" = budget.top_level_count, "total_count" = budget.total_count))
 		qdel(snapshot)
 		return null
+	decision.classification = APARTMENT_PERSIST_ALLOWED
+	decision.reason = APARTMENT_PERSIST_REASON_ALLOWED
 	return snapshot
 
 /// Commits one snapshot through the owner-bound authenticated store.
@@ -855,9 +868,10 @@
 	var/key = owner_key(ckey, slot_index)
 	log_game("[gone] has left owned apartment ([ckey]::[slot_index])")
 	if(current_area.owning_slot && !force_unload)
-		if(flush_apartment_checkpoint(key, "empty_owned_apartment", TRUE, TRUE))
-			current_area.eject_blacklisted_items(get_turf(gone) || get_turf(current_area))
-			return TRUE
+		if(!flush_apartment_checkpoint(key, "empty_owned_apartment", TRUE, TRUE))
+			return FALSE
+		current_area.eject_blacklisted_items(get_turf(gone) || get_turf(current_area))
+		return TRUE
 	var/success = save_and_unload_loaded_apartment(ckey, slot_index, "empty_owned_apartment")
 	if(!success)
 		log_runtime("Apartment ([key]) remained loaded because its empty-area checkpoint failed.")
@@ -971,7 +985,7 @@
 		|| frozen_rollback_record["district_id"] != slot.block_instance?.district_id \
 		|| frozen_rollback_record["block_instance_id"] != slot.block_instance?.block_instance_id \
 		|| frozen_rollback_record["district_slot_index"] != slot.slot_index \
-		|| frozen_rollback_record["template_key"] != plan.old_template.name \
+		|| SScondos.condo_templates[frozen_rollback_record["template_key"]] != plan.old_template \
 		|| !islist(frozen_rollback_record["objects"]) \
 		|| !islist(frozen_rollback_record["turfs"]) \
 		|| !islist(frozen_rollback_record[APARTMENT_RECORD_ENVIRONMENT]))
@@ -1020,6 +1034,9 @@
 		return FALSE
 	condo_atmos_prepass(footprint_turfs)
 	condo_clear_turf_self_registrations(footprint_turfs)
+	var/turf/footprint_origin = get_apartment_bottom_left(reservation)
+	var/origin_x = footprint_origin?.x
+	var/origin_y = footprint_origin?.y
 	var/mutated = FALSE
 	for(var/turf/current_turf as anything in footprint_turfs)
 		if(!current_turf || length(current_turf.get_all_contents_type(/mob/living)))
@@ -1030,6 +1047,7 @@
 		var/x = current_turf.x
 		var/y = current_turf.y
 		var/z = current_turf.z
+		var/old_turf_type = current_turf.type
 		var/list/retired_shell_parents = get_apartment_shell_objects_at_turf(reservation, current_turf)
 		retire_apartment_shell_components_at_turf(reservation, current_turf)
 		var/clear_succeeded = !!current_turf.empty(
@@ -1049,6 +1067,27 @@
 					coordinate_cleared = FALSE
 					break
 		if(!coordinate_cleared)
+			var/list/remaining_types = list()
+			var/remaining_count = 0
+			if(replaced)
+				for(var/obj/remaining as anything in replaced)
+					if(QDELETED(remaining))
+						continue
+					remaining_count++
+					if(length(remaining_types) < 8)
+						remaining_types += "[remaining.type]"
+			var/target_index = living_arrival_barrier?.next_delete_target_index
+			var/target_count = length(living_arrival_barrier?.prepared_delete_targets)
+			var/atom/movable/next_target = target_index >= 1 && target_index <= target_count \
+				? living_arrival_barrier.prepared_delete_targets[target_index] : null
+			var/offset_x = isnum(origin_x) ? x - origin_x : "unknown"
+			var/offset_y = isnum(origin_y) ? y - origin_y : "unknown"
+			var/replacement_type = replaced ? "[replaced.type]" : "null"
+			var/guard_reason = living_arrival_barrier?.violation_reason || "none"
+			var/target_type = next_target ? "[next_target.type]" : "null"
+			var/remaining_type_text = remaining_types.Join(",")
+			var/sample_truncated = remaining_count > length(remaining_types)
+			log_runtime("Apartment legacy physical clear failed at offset ([offset_x],[offset_y]) ([x],[y],[z]): old=[old_turf_type], new=[replacement_type], clear=[clear_succeeded], guard=[guard_reason], target=[target_index]/[target_count] [target_type], remaining=[remaining_count] ([remaining_type_text]), truncated=[sample_truncated].")
 			var/recaptured = recapture_apartment_shell_objects_at_turf(reservation, replaced || current_turf, retired_shell_parents)
 			reservation.quarantined = TRUE
 			reservation.quarantine_reason = recaptured ? APARTMENT_UNLOAD_FAILURE_PHYSICAL : APARTMENT_UNLOAD_FAILURE_PROTECTION
@@ -1280,6 +1319,9 @@
 /datum/apartment_failed_load_cleanup_barrier/proc/coordinate_has_only_expected_survivors(turf/target_turf)
 	var/static/list/ignored_cleanup_contents = typecacheof(list(/mob/dead, /obj/effect/landmark, /obj/docking_port))
 	for(var/atom/movable/remaining as anything in target_turf.get_all_contents())
+		// get_all_contents includes its root. The queried coordinate is not undeleted movable debris.
+		if(remaining == target_turf)
+			continue
 		if(QDELETED(remaining) || ignored_cleanup_contents[remaining.type])
 			continue
 		if(preserved_target_is_in_exact_place(remaining))
@@ -1295,7 +1337,7 @@
 	return ..(expected_footprint, require_sealed, scan_for_living) \
 		&& cleanup_evidence_is_intact() && preserved_state_is_exact()
 
-/datum/apartment_failed_load_cleanup_barrier/prepare_turf(turf/target_turf, list/deletion_targets)
+/datum/apartment_failed_load_cleanup_barrier/prepare_turf(turf/target_turf, list/deletion_targets, list/auxiliary_owners)
 	if(active_full_delete_targets || !islist(deletion_targets) || !preserved_state_is_exact())
 		violation_reason ||= "failed_load_prepare_invalid"
 		return FALSE
@@ -1310,7 +1352,7 @@
 	active_full_delete_targets = deletion_targets.Copy()
 	active_filtered_delete_targets = filtered_targets.Copy()
 	active_full_delete_index = 1
-	if(..(target_turf, filtered_targets) == TRUE)
+	if(..(target_turf, filtered_targets, auxiliary_owners) == TRUE)
 		return TRUE
 	reset_turf_phase()
 	return FALSE
@@ -1403,7 +1445,7 @@
 	var/barrier_ready = barrier.matches_footprint(frozen_union) \
 		&& barrier.cleanup_roots_are_contained(root_footprint) \
 		&& barrier.cleanup_roots_are_guard_clearable() \
-		&& evacuate_reservation_occupants(frozen_union) \
+		&& evacuate_reservation_occupants(frozen_union, extra_barriers = list(barrier)) \
 		&& barrier.cleanup_roots_are_contained(root_footprint) \
 		&& barrier.seal_after_evacuation(frozen_union) \
 		&& barrier.footprint_is_ready(frozen_union)
@@ -1423,7 +1465,7 @@
 		&& barrier.cleanup_roots_are_deleted() \
 		&& barrier.retire_after_success(frozen_union) == TRUE)
 		qdel(barrier)
-		return QDELETED(barrier)
+		return !!QDELETED(barrier)
 	barrier.violation_reason ||= "failed_legacy_cleanup_release"
 	if(reservation && !QDELETED(reservation))
 		reservation.quarantined = TRUE
@@ -1457,7 +1499,7 @@
 		retain_unresolved_living_arrival_barrier(load_window, footprint, reason)
 		return FALSE
 	qdel(load_window)
-	return QDELETED(load_window)
+	return !!QDELETED(load_window)
 
 /// Failure cleanup runs under its own newly-created EXCLUSIVE guard while this window continues blocking arrivals.
 /// Release the weaker window only after that cleanup proves the footprint canonical; otherwise retain both guards.
@@ -1478,7 +1520,7 @@
 	unresolved_living_arrival_barriers -= load_window
 	load_window.release()
 	qdel(load_window)
-	return QDELETED(load_window)
+	return !!QDELETED(load_window)
 
 /// Single failure owner for an unpublished floating-apartment load. The LIVING_ONLY window remains active while
 /// capture ownership is retired and the independently guarded reservation Release() proves the footprint canonical.
@@ -1858,10 +1900,8 @@
 			reservation.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_METADATA
 			return FALSE
 		active_owned_apartments -= key
-		if(!release_and_qdel_turf_reservation(reservation))
-			reservation.quarantined = TRUE
-			reservation.quarantine_reason ||= APARTMENT_UNLOAD_FAILURE_METADATA
-			return FALSE
+		// The empty datum is still the terminal escrow's pinned identity. Its transaction retires it only after
+		// committed-original cleanup and exact escrow finalization have stopped consuming that weakref.
 		return TRUE
 
 	var/datum/district_slot/slot = container
@@ -2838,7 +2878,11 @@
 		resolve_apartment_exterior_turf(slot),
 	)
 	if(load_window.load_window_is_safe(incoming_footprint) != TRUE)
-		evacuate_reservation_occupants(incoming_footprint, resolve_apartment_exterior_turf(slot))
+		evacuate_reservation_occupants(
+			incoming_footprint,
+			resolve_apartment_exterior_turf(slot),
+			extra_barriers = list(load_window),
+		)
 		retain_unresolved_living_arrival_barrier(load_window, incoming_footprint, "initial district-slot load window refused")
 		quarantine_apartment_container(slot, APARTMENT_UNLOAD_FAILURE_PROTECTION)
 		qdel(footprint_authority)
@@ -2852,7 +2896,11 @@
 		qdel(authority_token)
 		return null
 	var/load_window_safe_before_evacuation = load_window.load_window_is_safe(incoming_footprint) == TRUE
-	var/occupants_evacuated = evacuate_reservation_occupants(incoming_footprint, resolve_apartment_exterior_turf(slot))
+	var/occupants_evacuated = evacuate_reservation_occupants(
+		incoming_footprint,
+		resolve_apartment_exterior_turf(slot),
+		extra_barriers = list(load_window),
+	)
 	var/load_window_safe_after_evacuation = load_window.load_window_is_safe(incoming_footprint) == TRUE
 	if(!load_window_safe_before_evacuation || !occupants_evacuated || !load_window_safe_after_evacuation)
 		var/rollback_succeeded = !footprint_authority.initial_handoff \
@@ -3125,23 +3173,43 @@
 	else
 		current_area.reservation = container
 
-/// Unconditionally deletes every object the template load just created, across every reservation turf - no flag,
-/// no baseline snapshot. Only ever touches objects, never turfs.
+/// Retires the exact eligible template roots without deconstructing their mounts. Unexpected residue rejects the
+/// restore rather than joining its saved graph; protected/excluded roots and all turfs remain outside the clear.
 /datum/controller/subsystem/apartments/proc/clear_template_placed_objects(container)
 	var/list/bounds = resolve_apartment_bounds(container)
 	if(!bounds)
-		return
-	var/cleared = 0
+		return FALSE
+	var/list/to_clear = list()
+	var/list/preserved = list()
 	for(var/turf/current_turf as anything in bounds[APARTMENT_BOUNDS_TURFS])
-		// Iterate a snapshot - qdel()ing the current element while iterating its own list can skip the next one.
-		for(var/obj/placed as anything in current_turf.contents.Copy())
-			if(is_apartment_shell_protected(placed))
+		for(var/obj/placed as anything in current_turf.contents)
+			if(is_apartment_shell_protected(placed) || !condo_safe_to_persist(placed))
+				preserved[REF(placed)] = list("object" = placed, "turf" = get_turf(placed))
 				continue
-			if(!condo_safe_to_persist(placed))
-				continue
+			to_clear |= placed
+	for(var/reference in preserved)
+		var/list/record = preserved[reference]
+		var/obj/placed = record["object"]
+		var/datum/component/atom_mounted/mount = placed.GetComponent(/datum/component/atom_mounted)
+		if(mount && (mount.hanging_support_atom in to_clear))
+			return FALSE
+	// Detach only objects being retired, before deleting any of their supports across the whole footprint.
+	for(var/obj/placed as anything in to_clear)
+		qdel(placed.GetComponent(/datum/component/atom_mounted))
+	for(var/obj/placed as anything in to_clear)
+		if(!QDELETED(placed))
 			qdel(placed)
-			cleared++
-	log_game("Apartment reservation at [bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]]: cleared [cleared] template-placed object(s) before restore.")
+	for(var/reference in preserved)
+		var/list/record = preserved[reference]
+		var/obj/placed = record["object"]
+		if(QDELETED(placed) || placed.loc != record["turf"])
+			return FALSE
+	for(var/turf/current_turf as anything in bounds[APARTMENT_BOUNDS_TURFS])
+		for(var/obj/remaining as anything in current_turf.contents)
+			if(!QDELETED(remaining) && !preserved[REF(remaining)])
+				return FALSE
+	log_game("Apartment reservation at [bounds[APARTMENT_BOUNDS_BOTTOM_LEFT]]: cleared [length(to_clear)] template-placed object(s) before restore.")
+	return TRUE
 
 /// Fully sanitized restore plan. It contains resolved runtime references and type paths, so it never crosses the
 /// authenticated JSON boundary and is discarded after this one load attempt.
@@ -3202,7 +3270,9 @@
 			qdel(plan)
 			return null
 		var/turf/spawn_turf = locate(bottom_left.x + entry["offset_x"], bottom_left.y + entry["offset_y"], bottom_left.z)
-		if(!spawn_turf || layout.classification_by_turf[spawn_turf] != APARTMENT_OFFSET_FINISHABLE_FLOOR)
+		// Content placement does not replace the turf: hotel floors and wall-mounted decoration are saved too.
+		// Only the turf-entry loop below requires a finishable coordinate; captured shell instances stay excluded.
+		if(!spawn_turf || !layout.classification_by_turf[spawn_turf])
 			qdel(plan)
 			return null
 		plan.object_entries += list(entry)
@@ -3240,7 +3310,9 @@
 	var/datum/apartment_restore_plan/plan = build_apartment_restore_plan(container, record)
 	if(!plan)
 		return FALSE
-	clear_template_placed_objects(container)
+	if(!clear_template_placed_objects(container))
+		qdel(plan)
+		return FALSE
 	var/list/created_objects = list()
 	if(restore_apartment_turfs(container, plan) && restore_apartment_objects(container, plan, created_objects))
 		qdel(plan)
@@ -3277,21 +3349,67 @@
 	return TRUE
 
 /// Applies an already-sanitized child graph. Type eligibility was checked for the complete graph before this runs;
-/// every created child still revalidates its own get_save_vars() contract before state application.
+/// every reused or created child still revalidates its own get_save_vars() contract before state application.
 /datum/controller/subsystem/apartments/proc/restore_canonical_container_contents(obj/container, list/contents_entries, list/created_objects)
-	for(var/obj/existing as anything in container.contents.Copy())
-		qdel(existing)
+	if(QDELETED(container))
+		return FALSE
+	var/list/unmatched_children = list()
+	for(var/obj/existing as anything in container.contents)
+		if(!QDELETED(existing))
+			unmatched_children += existing
+	var/list/constructor_matches = list()
 	for(var/list/contained_entry as anything in contents_entries)
 		var/type_path = text2path(contained_entry["type"])
-		var/obj/contained = new type_path(container)
-		if(!contained || QDELETED(contained) || !persistence_policy.apply_canonical_entry(contained, contained_entry))
-			qdel(contained)
+		var/obj/matching_child
+		for(var/obj/existing as anything in unmatched_children)
+			if(existing.type == type_path)
+				matching_child = existing
+				break
+		unmatched_children -= matching_child
+		constructor_matches += list(matching_child)
+	// A circuit/component cannot leave a live machine without invoking its destructive Exited() contract.
+	// Reconcile exact constructor identities before touching ordinary, removable constructor stock.
+	if(istype(container, /obj/machinery))
+		var/obj/machinery/machine = container
+		for(var/obj/existing as anything in unmatched_children)
+			if(existing == machine.circuit || (existing in machine.component_parts))
+				return FALSE
+	for(var/obj/existing as anything in unmatched_children)
+		qdel(existing)
+	if(QDELETED(container))
+		return FALSE
+	for(var/obj/remaining as anything in container.contents)
+		if(!QDELETED(remaining) && !(remaining in constructor_matches))
 			return FALSE
-		created_objects += contained
-		// /datum/storage tracks its contents by listening for COMSIG_ATOM_ENTERED on its parent, which new(loc)
-		// never fires - unlike restored turf placements, which need no Entered() at all.
-		container.Entered(contained, null)
+	var/list/restored_children = list()
+	var/child_ordinal = 0
+	for(var/list/contained_entry as anything in contents_entries)
+		child_ordinal++
+		var/type_path = text2path(contained_entry["type"])
+		var/obj/contained = constructor_matches[child_ordinal]
+		var/reused = !!contained
+		if(!contained)
+			contained = new type_path(container)
+		if(!contained || QDELETED(contained) || !persistence_policy.apply_canonical_entry(contained, contained_entry))
+			if(!reused)
+				qdel(contained)
+			return FALSE
+		if(!reused)
+			created_objects += contained
+		restored_children += contained
+		// These aquarium owners consume INITIALIZED_ON for both fish tracking and tank size/weight.
+		// Other containers (including wallets) still have Entered-only bookkeeping; reused children need neither.
+		if(!reused && !istype(container, /obj/structure/aquarium) && !istype(container, /obj/item/fish_tank))
+			container.Entered(contained, null)
 		if(!restore_canonical_container_contents(contained, contained_entry["contents"] || list(), created_objects))
+			return FALSE
+	if(QDELETED(container))
+		return FALSE
+	for(var/obj/restored as anything in restored_children)
+		if(QDELETED(restored) || restored.loc != container)
+			return FALSE
+	for(var/obj/remaining as anything in container.contents)
+		if(!QDELETED(remaining) && !(remaining in restored_children))
 			return FALSE
 	return TRUE
 

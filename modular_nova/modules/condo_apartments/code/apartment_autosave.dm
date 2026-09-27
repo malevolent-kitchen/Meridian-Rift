@@ -191,6 +191,8 @@
 	var/terminal_cleanup_violation_count = 0
 	/// Preorder identities for transient runtime children deliberately excluded from serialized content.
 	var/list/terminal_cleanup_ephemeral_atoms = list()
+	/// Exact cleanup-only auxiliary REF -> live owner. Text keys survive legitimate HARDDEL_NOW null transitions.
+	var/list/terminal_cleanup_auxiliary_owners_by_ref = list()
 	/// An empty transient graph is still a frozen capture; callbacks may not expand it after cleanup begins.
 	var/terminal_cleanup_ephemeral_graph_captured = FALSE
 	/// Frozen, index-aligned exact identity ledger. Raw HARDDEL_NOW nulling is valid only with matching REF evidence.
@@ -264,6 +266,7 @@
 	root_cells_by_ref = null
 	seized_roots_by_ref = null
 	terminal_cleanup_ephemeral_atoms = null
+	terminal_cleanup_auxiliary_owners_by_ref = null
 	terminal_cleanup_registered_atoms = null
 	terminal_cleanup_registered_refs = null
 	terminal_cleanup_completed_harddel_refs = null
@@ -310,6 +313,7 @@
 	atom/movable/root,
 	list/pending_atoms,
 	list/visited_atoms,
+	list/pending_auxiliary_owners,
 )
 	if(!root || QDELETED(root) || visited_atoms[root] \
 		|| retained_snapshot.live_atoms_by_ref[REF(root)] \
@@ -320,9 +324,34 @@
 		return FALSE
 	visited_atoms[root] = TRUE
 	pending_atoms += root
+	if(!collect_terminal_cleanup_owned_auxiliaries(root, pending_atoms, visited_atoms, pending_auxiliary_owners))
+		return FALSE
 	for(var/atom/child as anything in root.contents)
 		if(!ismovable(child) \
-			|| !collect_terminal_cleanup_ephemeral_subtree(child, pending_atoms, visited_atoms))
+			|| !collect_terminal_cleanup_ephemeral_subtree(child, pending_atoms, visited_atoms, pending_auxiliary_owners))
+			return FALSE
+	return TRUE
+
+/// Reuse the audited live ownership inventory without adding these runtime helpers to the persistence policy.
+/// Only empty nullspace helpers enter this cleanup graph; a physical auxiliary needs a separate proven handoff.
+/datum/apartment_content_escrow/proc/collect_terminal_cleanup_owned_auxiliaries(
+	atom/movable/owner,
+	list/pending_atoms,
+	list/visited_atoms,
+	list/pending_auxiliary_owners,
+)
+	var/list/dependencies = apartment_clear_owned_auxiliaries(owner)
+	if(!islist(dependencies))
+		return FALSE
+	for(var/atom/movable/auxiliary as anything in dependencies)
+		if(!auxiliary || QDELETED(auxiliary) || isliving(auxiliary) || !isnull(auxiliary.loc) \
+			|| length(auxiliary.contents) || visited_atoms[auxiliary] \
+			|| retained_snapshot.live_atoms_by_ref[REF(auxiliary)])
+			return FALSE
+		visited_atoms[auxiliary] = TRUE
+		pending_atoms += auxiliary
+		pending_auxiliary_owners[REF(auxiliary)] = owner
+		if(!collect_terminal_cleanup_owned_auxiliaries(auxiliary, pending_atoms, visited_atoms, pending_auxiliary_owners))
 			return FALSE
 	return TRUE
 
@@ -335,17 +364,25 @@
 		return FALSE
 	var/list/pending_atoms = list()
 	var/list/visited_atoms = list()
+	var/list/pending_auxiliary_owners = list()
 	for(var/atom/movable/persistent_parent as anything in retained_snapshot.live_atoms)
-		if(!persistent_parent || QDELETED(persistent_parent))
+		if(!persistent_parent)
+			return FALSE
+		// A prephysical qdel may leave this exact registered identity already destroyed. Its Destroy has retired
+		// ownership fields; do not recapture those as live auxiliaries. Still inspect every remaining child below it,
+		// and keep the registry's unproven-null and living-descendant rejection unchanged.
+		if(!QDELETED(persistent_parent) \
+			&& !collect_terminal_cleanup_owned_auxiliaries(persistent_parent, pending_atoms, visited_atoms, pending_auxiliary_owners))
 			return FALSE
 		for(var/atom/child as anything in persistent_parent.contents)
 			if(retained_snapshot.live_atoms_by_ref[REF(child)] == child)
 				continue
 			if(!ismovable(child) \
-				|| !collect_terminal_cleanup_ephemeral_subtree(child, pending_atoms, visited_atoms))
+				|| !collect_terminal_cleanup_ephemeral_subtree(child, pending_atoms, visited_atoms, pending_auxiliary_owners))
 				return FALSE
 	if(!subsystem.register_terminal_cleanup_ephemeral_graph(src, pending_atoms))
 		return FALSE
+	terminal_cleanup_auxiliary_owners_by_ref = pending_auxiliary_owners.Copy()
 	terminal_cleanup_ephemeral_graph_captured = TRUE
 	return TRUE
 
@@ -459,6 +496,7 @@
 	expected_living_arrival_barrier_ref = null
 	living_arrival_barrier_is_load_window = FALSE
 	terminal_cleanup_ephemeral_atoms = list()
+	terminal_cleanup_auxiliary_owners_by_ref = list()
 	terminal_cleanup_ephemeral_graph_captured = FALSE
 	terminal_cleanup_registered_atoms = list()
 	terminal_cleanup_registered_refs = list()
@@ -588,7 +626,7 @@
 	if(living_arrival_barrier_is_load_window)
 		var/datum/apartment_living_arrival_barrier/living_only/load_window = living_arrival_barrier
 		return expected_physical_plan_mode == "district_vacant_shell" \
-			&& expected_phase in list(APARTMENT_ESCROW_PHASE_PHYSICAL, APARTMENT_ESCROW_PHASE_METADATA, APARTMENT_ESCROW_PHASE_CLEANUP) \
+			&& (expected_phase in list(APARTMENT_ESCROW_PHASE_PHYSICAL, APARTMENT_ESCROW_PHASE_METADATA, APARTMENT_ESCROW_PHASE_CLEANUP)) \
 			&& load_window?.load_window_is_safe(expected_physical_plan_footprint) == TRUE
 	if(istype(living_arrival_barrier, /datum/apartment_living_arrival_barrier/living_only))
 		return FALSE
@@ -727,7 +765,12 @@
 		&& subsystem.apartment_save_state_matches(state, owner_key, expected_state_container_ref, expected_load_generation) \
 		&& state.checkpoint_authority_matches(subsystem)
 
-/datum/apartment_content_escrow/proc/verify_tracker_capabilities(expected_phase, require_runtime_identity, allow_recorded_violation)
+/datum/apartment_content_escrow/proc/verify_tracker_capabilities(
+	expected_phase,
+	require_runtime_identity,
+	allow_recorded_violation,
+	datum/apartment_evacuation_abort_operation/abort_operation = null,
+)
 	if(!islist(bound_trackers) || !islist(bound_trackers_by_atom) || !retained_snapshot \
 		|| length(bound_trackers) != length(retained_snapshot.live_atoms) \
 		|| length(bound_trackers_by_atom) != length(retained_snapshot.live_atoms))
@@ -741,7 +784,8 @@
 			|| bound_trackers_by_atom[expected_atom] != tracker \
 			|| tracker.owner_key != owner_key || tracker.load_generation != expected_load_generation \
 			|| !tracker.unload_lease_matches(src, lease_id, expected_phase) \
-			|| tracker.has_unload_move_operation_state() \
+			|| (tracker.has_unload_move_operation_state() \
+				&& (!abort_operation || !abort_operation.permits_tracker_move_state(tracker))) \
 			|| (!allow_recorded_violation && tracker.unload_lease_has_violation(src, lease_id, expected_phase)))
 			return FALSE
 		if(require_runtime_identity && tracker.state_ref?.resolve() != state)
@@ -757,6 +801,10 @@
 	physical_footprint_unmutated,
 	require_runtime_identity,
 	allow_recorded_violation,
+	atom/allowed_root,
+	atom/allowed_observed_source,
+	atom/allowed_destination,
+	datum/apartment_evacuation_abort_operation/abort_operation = null,
 )
 	if(!configured || resolved || phase != expected_phase || !subsystem || !retained_snapshot \
 		|| QDELETED(retained_snapshot) || !retained_snapshot.manifest_complete \
@@ -770,7 +818,7 @@
 		|| length(retained_snapshot.live_atoms) != length(retained_snapshot.live_sibling_ordinals_by_ref) \
 		|| length(holder.contents) != length(root_cells) \
 		|| !rollback_record_is_intact() \
-		|| !verify_tracker_capabilities(expected_phase, require_runtime_identity, allow_recorded_violation))
+		|| !verify_tracker_capabilities(expected_phase, require_runtime_identity, allow_recorded_violation, abort_operation))
 		return FALSE
 
 	var/list/root_lookup = list()
@@ -799,7 +847,11 @@
 			if(seized_suffix_started || length(cell.contents))
 				return FALSE
 			var/turf/original_turf = retained_snapshot.live_original_locs_by_ref[reference_key]
-			if(!physical_footprint_unmutated || !original_turf || QDELETED(original_turf) || root.loc != original_turf)
+			if(root == allowed_root)
+				if(!allowed_observed_source || QDELETED(allowed_observed_source) || !allowed_destination \
+					|| allowed_observed_source == allowed_destination || root.loc != allowed_observed_source)
+					return FALSE
+			else if(!original_turf || QDELETED(original_turf) || root.loc != original_turf)
 				return FALSE
 			expected_unseized_roots += root
 		if(require_no_living_mobs_under_roots && length(root.get_all_contents_type(/mob/living)))
@@ -818,6 +870,11 @@
 		if(root)
 			continue
 		var/atom/original_parent = retained_snapshot.live_original_locs_by_ref[reference_key]
+		if(expected_atom == allowed_root)
+			if(!allowed_observed_source || QDELETED(allowed_observed_source) || !allowed_destination \
+				|| allowed_observed_source == allowed_destination || expected_atom.loc != allowed_observed_source)
+				return FALSE
+			continue
 		if(!original_parent || QDELETED(original_parent) || expected_atom.loc != original_parent \
 			|| retained_snapshot.live_parent_refs_by_ref[reference_key] != REF(original_parent))
 			return FALSE
@@ -863,7 +920,7 @@
 		if(!container || QDELETED(container) \
 			|| !subsystem.verify_retained_snapshot_footprint_roots(subsystem.resolve_apartment_bounds(container), expected_unseized_roots))
 			return FALSE
-	else if(seized_count != length(retained_snapshot.live_roots))
+	else if(!allowed_root && seized_count != length(retained_snapshot.live_roots))
 		return FALSE
 	return TRUE
 
@@ -905,6 +962,10 @@
 	physical_footprint_unmutated = TRUE,
 	require_runtime_identity = TRUE,
 	allow_recorded_violation = FALSE,
+	atom/allowed_root = null,
+	atom/allowed_observed_source = null,
+	atom/allowed_destination = null,
+	datum/apartment_evacuation_abort_operation/abort_operation = null,
 )
 	if(!transaction_capability_matches(require_runtime_identity) \
 		|| !living_arrival_barrier_matches(expected_phase, require_no_living_mobs_under_roots))
@@ -915,6 +976,10 @@
 		physical_footprint_unmutated,
 		require_runtime_identity,
 		allow_recorded_violation,
+		allowed_root,
+		allowed_observed_source,
+		allowed_destination,
+		abort_operation,
 	))
 		return FALSE
 	var/canonical_matches = TRUE
@@ -945,7 +1010,61 @@
 			physical_footprint_unmutated,
 			require_runtime_identity,
 			allow_recorded_violation,
+			allowed_root,
+			allowed_observed_source,
+			allowed_destination,
+			abort_operation,
 		)
+
+/// Abort-only authority check for one exact retained root whose loc was changed by the evacuation callback. The
+/// deviation is admitted for this identity/source/destination tuple only; the canonical and full-footprint checks
+/// remain mandatory immediately after the restore move.
+/datum/apartment_content_escrow/proc/verify_evacuation_abort_authority(
+	atom/movable/target,
+	atom/observed_source,
+	atom/captured_destination,
+	atom/current_location,
+	datum/apartment_evacuation_abort_operation/abort_operation = null,
+)
+	SHOULD_NOT_SLEEP(TRUE)
+	current_location ||= observed_source
+	var/reference_key = target ? REF(target) : null
+	var/datum/component/apartment_persistence_tracker/tracker = \
+		(target && islist(bound_trackers_by_atom)) ? bound_trackers_by_atom[target] : null
+	var/displaced_state = current_location == observed_source
+	var/restored_state = current_location == captured_destination
+	return configured && !resolved && phase == APARTMENT_ESCROW_PHASE_EVACUATING \
+		&& target && !QDELETED(target) && observed_source && !QDELETED(observed_source) \
+		&& captured_destination && !QDELETED(captured_destination) && observed_source != captured_destination \
+		&& current_location == target.loc && (current_location == observed_source || current_location == captured_destination) \
+		&& retained_snapshot && !QDELETED(retained_snapshot) && retained_snapshot.manifest_complete \
+		&& retained_snapshot.live_atoms_by_ref[reference_key] == target \
+		&& retained_snapshot.live_original_locs_by_ref[reference_key] == captured_destination \
+		&& transaction_capability_matches(TRUE) \
+		&& tracker && !QDELETED(tracker) && tracker.parent == target \
+		&& target.GetComponent(/datum/component/apartment_persistence_tracker) == tracker \
+		&& tracker.unload_lease_matches(src, lease_id, APARTMENT_ESCROW_PHASE_EVACUATING) \
+		&& ((displaced_state && verify_integrity(
+			APARTMENT_ESCROW_PHASE_EVACUATING,
+			FALSE,
+			FALSE,
+			TRUE,
+			TRUE,
+			target,
+			observed_source,
+			captured_destination,
+			abort_operation,
+		)) || (restored_state && verify_integrity(
+			APARTMENT_ESCROW_PHASE_EVACUATING,
+			FALSE,
+			TRUE,
+			TRUE,
+			TRUE,
+			null,
+			null,
+			null,
+			abort_operation,
+		)))
 
 /// Used by recursive occupant evacuation to reject choosing a captured furnishing as the occupant's moved root.
 /datum/apartment_content_escrow/proc/has_persistent_ancestor(atom/movable/target)
@@ -984,6 +1103,9 @@
 	atom/movable/target,
 	atom/observed_source,
 	atom/captured_destination,
+	list/extra_barriers,
+	datum/apartment_evacuation_batch/evacuation_batch,
+	list/frozen_move_plan,
 )
 	SHOULD_NOT_SLEEP(TRUE)
 	var/datum/apartment_unload_transaction/transaction = transaction_ref?.resolve()
@@ -993,6 +1115,7 @@
 	var/datum/component/apartment_persistence_tracker/tracker = \
 		(target && islist(bound_trackers_by_atom)) ? bound_trackers_by_atom[target] : null
 	if(!configured || resolved || physical_commit_started || phase != APARTMENT_ESCROW_PHASE_EVACUATING \
+		|| !evacuation_batch || !evacuation_batch.authority_is_intact() || !islist(frozen_move_plan) \
 		|| !transaction_capability_matches(TRUE) \
 		|| !transaction || !transaction.prepared || transaction.finalized \
 		|| !container || QDELETED(container) || !state || QDELETED(state) || state != expected_save_state \
@@ -1006,21 +1129,47 @@
 		|| !tracker || QDELETED(tracker) || tracker.parent != target \
 		|| target.GetComponent(/datum/component/apartment_persistence_tracker) != tracker \
 		|| !tracker.unload_lease_matches(src, lease_id, APARTMENT_ESCROW_PHASE_EVACUATING) \
-		|| !verify_tracker_capabilities(APARTMENT_ESCROW_PHASE_EVACUATING, TRUE, TRUE))
+		|| !verify_tracker_capabilities(APARTMENT_ESCROW_PHASE_EVACUATING, TRUE, TRUE) \
+		|| evacuation_batch.plan_for(target) != frozen_move_plan)
 		record_failure_evidence("evacuation_abort_restore_precondition_failed")
 		return FALSE
-	if(!tracker.force_move_with_unload_lease(
-		src,
-		lease_id,
-		APARTMENT_ESCROW_PHASE_EVACUATING,
-		observed_source,
-		captured_destination,
-		APARTMENT_ESCROW_ACTION_EVACUATION_ABORT_RESTORE,
-		GUID(),
-		TRUE,
-	) || QDELETED(target) || target.loc != captured_destination \
+	var/datum/apartment_evacuation_abort_operation/abort_operation = new(
+		owner_subsystem = SSapartments,
+		owner_batch = evacuation_batch,
+		owner_move_plan = frozen_move_plan,
+		moving_root = target,
+		source = observed_source,
+		destination = captured_destination,
+		content_escrow_set = evacuation_batch.content_escrows,
+		guard_set = islist(extra_barriers) ? extra_barriers : list(),
+		allowed_escrow = src,
+	)
+	if(!abort_operation || !abort_operation.begin())
+		if(abort_operation)
+			qdel(abort_operation)
+		record_failure_evidence("evacuation_abort_restore_operation_precondition_failed")
+		return FALSE
+	var/move_result
+	var/exception/move_error
+	try
+		move_result = tracker.force_move_with_unload_lease(
+			src,
+			lease_id,
+			APARTMENT_ESCROW_PHASE_EVACUATING,
+			observed_source,
+			captured_destination,
+			APARTMENT_ESCROW_ACTION_EVACUATION_ABORT_RESTORE,
+			abort_operation.nonce,
+			TRUE,
+		)
+	catch(var/exception/error)
+		move_error = error
+	var/operation_succeeded = !move_error && abort_operation.finish(move_result)
+	qdel(abort_operation)
+	if(move_error || !operation_succeeded || QDELETED(target) || target.loc != captured_destination \
 		|| !transaction_capability_matches(TRUE) \
-		|| !verify_tracker_capabilities(APARTMENT_ESCROW_PHASE_EVACUATING, TRUE, TRUE))
+		|| !verify_tracker_capabilities(APARTMENT_ESCROW_PHASE_EVACUATING, TRUE, TRUE) \
+		|| !verify_integrity(APARTMENT_ESCROW_PHASE_EVACUATING, FALSE, TRUE, TRUE, TRUE))
 		record_failure_evidence("evacuation_abort_restore_move_failed")
 		return FALSE
 	return TRUE
@@ -1144,6 +1293,16 @@
 		return TRUE
 	if(!subsystem.terminal_cleanup_escrow_registered(src))
 		return FALSE
+	if(!islist(terminal_cleanup_auxiliary_owners_by_ref))
+		return FALSE
+	var/reference_key = REF(target)
+	if(reference_key in terminal_cleanup_auxiliary_owners_by_ref)
+		var/atom/movable/owner = terminal_cleanup_auxiliary_owners_by_ref[reference_key]
+		if(!owner || QDELETED(owner) || subsystem.terminal_cleanup_escrow_by_exact_atom[owner] != src \
+			|| !isnull(target.loc) || length(target.contents) \
+			|| !(target in apartment_clear_owned_auxiliaries(owner)))
+			record_terminal_cleanup_violation("terminal_cleanup_auxiliary_changed")
+			return FALSE
 	var/authorization_token = subsystem.authorize_terminal_cleanup_atom(src, target)
 	if(!authorization_token)
 		return FALSE
@@ -1187,6 +1346,25 @@
 		return FALSE
 	if(!capture_terminal_cleanup_ephemeral_graph() || captured_cleanup_graph_contains_living())
 		return FALSE
+	var/list/cleanup_targets = retained_snapshot.live_atoms + terminal_cleanup_ephemeral_atoms
+	var/list/cleanup_lookup = list()
+	var/list/cleanup_mounts = list()
+	for(var/atom/movable/target as anything in cleanup_targets)
+		cleanup_lookup[target] = TRUE
+		var/datum/component/atom_mounted/mount = target.GetComponent(/datum/component/atom_mounted)
+		if(!mount)
+			continue
+		if(mount.type != /datum/component/atom_mounted || QDELETED(mount) || mount.parent != target)
+			return FALSE
+		cleanup_mounts += mount
+	if(!apartment_clear_detach_machine_components(cleanup_targets, cleanup_lookup))
+		return FALSE
+	// These exact originals are now doomed. Retire only the known bookkeeping component before its support's
+	// qdel can deconstruct a different captured root. Every atom still receives its own single-use deletion token.
+	for(var/datum/component/atom_mounted/mount as anything in cleanup_mounts)
+		qdel(mount)
+		if(!QDELETED(mount))
+			return FALSE
 	var/cleanup_succeeded = TRUE
 	// Runtime-only descendants are absent from the persistent manifest but are still exact identities. Delete them
 	// deepest-first before their persistent owners so ordinary component teardown sees only already-qdeleted helpers.
@@ -1250,6 +1428,7 @@
 	root_cells_by_ref = null
 	seized_roots_by_ref = null
 	terminal_cleanup_ephemeral_atoms = null
+	terminal_cleanup_auxiliary_owners_by_ref = null
 	terminal_cleanup_ephemeral_graph_captured = FALSE
 	terminal_cleanup_registered_atoms = null
 	terminal_cleanup_registered_refs = null
@@ -1327,6 +1506,7 @@
 	root_cells_by_ref = null
 	seized_roots_by_ref = null
 	terminal_cleanup_ephemeral_atoms = null
+	terminal_cleanup_auxiliary_owners_by_ref = null
 	terminal_cleanup_ephemeral_graph_captured = FALSE
 	terminal_cleanup_registered_atoms = null
 	terminal_cleanup_registered_refs = null
@@ -1735,7 +1915,9 @@
 	var/list/seen_refs = list()
 	// Validation pass: no mutation until every exact pointer is collision-free.
 	for(var/atom/movable/target as anything in pending_atoms)
-		if(QDELETED(target))
+		// Recovery may register an already-destroyed original, but only through the checkpoint's exact pointer map.
+		// It receives no second Destroy call; null/unproven hard-delete and runtime-helper entries still fail closed.
+		if(QDELETED(target) && escrow.retained_snapshot.live_atoms_by_ref[REF(target)] != target)
 			return FALSE
 		var/reference_key = REF(target)
 		if(!istext(reference_key) || !length(reference_key) || seen_refs[reference_key])
@@ -2398,7 +2580,8 @@
 /datum/apartment_unload_transaction/proc/prepare()
 	if(prepared || finalized || !acquire_guard())
 		return FALSE
-	if(!subsystem.validate_apartment_unload_authority(owner_ckey, owner_slot_index, container_ref?.resolve()))
+	if(!subsystem.validate_apartment_unload_authority(owner_ckey, owner_slot_index, container_ref?.resolve()) \
+		|| !save_state.checkpoint_authority_matches(subsystem))
 		failure_reason = APARTMENT_UNLOAD_FAILURE_AUTHORITY
 		release_guard()
 		return FALSE
@@ -2424,7 +2607,8 @@
 /datum/apartment_unload_transaction/proc/prepare_without_checkpoint_for_administrator_recovery()
 	if(prepared || finalized || !acquire_guard())
 		return FALSE
-	if(!subsystem.validate_apartment_unload_authority(owner_ckey, owner_slot_index, container_ref?.resolve()))
+	if(!subsystem.validate_apartment_unload_authority(owner_ckey, owner_slot_index, container_ref?.resolve()) \
+		|| !save_state.checkpoint_authority_matches(subsystem))
 		failure_reason = APARTMENT_UNLOAD_FAILURE_AUTHORITY
 		release_guard()
 		return FALSE
@@ -2606,6 +2790,12 @@
 	SHOULD_NOT_SLEEP(TRUE)
 	var/datum/apartment_content_escrow/escrow = resolve_registered_content_escrow()
 	var/datum/apartment_physical_unload_plan/owned_plan = escrow?.physical_plan_ref?.resolve()
+	var/datum/turf_reservation/condo/released_reservation
+	if(owned_plan?.mode == "legacy_release")
+		released_reservation = escrow.container_ref?.resolve()
+		if(!istype(released_reservation) || QDELETED(released_reservation) \
+			|| length(released_reservation.reserved_turfs) || length(released_reservation.cordon_turfs))
+			return FALSE
 	if(!escrow || content_escrow != escrow || !escrow.finalize_success_resolution())
 		return FALSE
 	content_escrow = null
@@ -2613,6 +2803,9 @@
 	qdel(owned_plan)
 	qdel(escrow)
 	finalized = TRUE
+	if(released_reservation && !release_and_qdel_turf_reservation(released_reservation))
+		subsystem.quarantine_apartment_container(released_reservation, APARTMENT_UNLOAD_FAILURE_METADATA)
+		return FALSE
 	return TRUE
 
 /// Returns TRUE when the failed operation is safely contained: either exact live state was restored, authenticated
@@ -2662,8 +2855,10 @@
 		success = transition_to_evacuation()
 		if(!success)
 			failure_reason = APARTMENT_UNLOAD_FAILURE_ESCROW
-	if(success && !district_clear_only)
-		success = evacuate_living_occupants()
+	if(success)
+		// A clear-only caller does not evacuate, but must still prove the footprint empty and seal arrivals before
+		// the first content or physical mutation. Ordinary unload seals the same barrier after verified evacuation.
+		success = district_clear_only ? seal_living_arrival_barrier() : evacuate_living_occupants()
 		if(!success)
 			failure_reason = APARTMENT_UNLOAD_FAILURE_EVACUATION
 	if(success)
@@ -2718,7 +2913,7 @@
 		if(registered_escrow && !QDELETED(registered_escrow) \
 			&& !registered_escrow.resolved && !registered_escrow.retained_as_unresolved)
 			resolve_content_escrow_failure(failure_reason || "transaction_guard_released")
-		else if(!registered_escrow && (prepared || content_escrow || physical_plan))
+		else if(!finalized && !registered_escrow && (prepared || content_escrow || physical_plan))
 			var/datum/registry_lost_container = guard_container_ref?.resolve()
 			if(registry_lost_container && !QDELETED(registry_lost_container))
 				subsystem?.quarantine_apartment_container(registry_lost_container, failure_reason || "transaction_registry_lost")
@@ -2883,10 +3078,18 @@
 	reservation.quarantine_reason = reason
 	return TRUE
 
+/datum/controller/subsystem/apartments/proc/get_apartment_checkpoint_block_reason(datum/apartment_save_state/state)
+	if(is_apartment_container_quarantined(state.container_ref?.resolve()))
+		return APARTMENT_UNLOAD_FAILURE_QUARANTINED
+	if(has_unresolved_apartment_content_escrow(state.owner_key))
+		return APARTMENT_UNLOAD_FAILURE_ESCROW
+	return null
+
 /// Records one meaningful persisted mutation. `now` is explicit for deterministic scheduler tests.
 /datum/controller/subsystem/apartments/proc/mark_apartment_dirty(container, reason, now = world.time)
 	var/datum/apartment_save_state/state = get_apartment_save_state(container)
-	if(!state || QDELETED(state) || state.container_ref?.resolve() != container || state.suppression_depth || state.unload_in_progress)
+	if(!state || QDELETED(state) || state.container_ref?.resolve() != container || state.suppression_depth \
+		|| state.unload_in_progress || get_apartment_checkpoint_block_reason(state))
 		return FALSE
 	state.revision++
 	if(isnull(state.first_dirty_at))
@@ -2899,7 +3102,8 @@
 /// reschedules the remaining interval rather than allocating one timer per edit.
 /datum/controller/subsystem/apartments/proc/schedule_apartment_autosave(key, now = world.time, retry = FALSE)
 	var/datum/apartment_save_state/state = resolve_current_apartment_save_state(key)
-	if(!state || state.revision <= state.saved_revision || state.suppression_depth || state.unload_in_progress)
+	if(!state || state.revision <= state.saved_revision || state.suppression_depth \
+		|| state.unload_in_progress || get_apartment_checkpoint_block_reason(state))
 		return FALSE
 	var/due_at
 	if(retry)
@@ -2926,10 +3130,12 @@
 		return FALSE
 	state.timer_id = null
 	state.timer_revision = null
-	if(state.revision != captured_revision || (state.timer_due_at && now < state.timer_due_at))
+	if(state.timer_due_at && now < state.timer_due_at)
 		schedule_apartment_autosave(key, now)
 		return FALSE
 	state.timer_due_at = null
+	// This is the active timer at its deadline; checkpoint captures the latest revision and revalidates it.
+	// Requeuing solely for intervening edits would let continuous changes postpone the hard deadline forever.
 	return checkpoint_apartment_save_state(state, FALSE, FALSE, now)
 
 /// Captures exactly one canonical view and commits it only if the owner/container/generation/revision are still
@@ -2951,6 +3157,10 @@
 	var/captured_generation = state.load_generation
 	var/captured_revision = state.revision
 	if(!apartment_save_state_matches(state, key, captured_container_ref, captured_generation))
+		return FALSE
+	state.checkpoint_failure_reason = get_apartment_checkpoint_block_reason(state)
+	if(state.checkpoint_failure_reason)
+		state.cancel_queued_timer()
 		return FALSE
 	var/datum/weakref/captured_authority_database_ref = state.authority_database_ref
 	var/datum/json_database/apartment_authority/captured_authority_database = captured_authority_database_ref?.resolve()
@@ -2974,7 +3184,8 @@
 		return FALSE
 	var/state_still_matches = apartment_save_state_matches(state, key, captured_container_ref, captured_generation)
 	var/authority_still_matches = state.checkpoint_authority_matches(src)
-	if(!state_still_matches || state.revision != captured_revision || !authority_still_matches)
+	state.checkpoint_failure_reason = get_apartment_checkpoint_block_reason(state)
+	if(!state_still_matches || state.revision != captured_revision || !authority_still_matches || state.checkpoint_failure_reason)
 		if(!authority_still_matches)
 			state.checkpoint_failure_reason = APARTMENT_UNLOAD_FAILURE_AUTHORITY
 		qdel(snapshot)
@@ -3112,7 +3323,7 @@
 /// verified fingerprint never writes. `force_disk` applies only to non-verifying compatibility callers.
 /datum/controller/subsystem/apartments/proc/flush_apartment_checkpoint(key, reason, force_disk, verify_clean = FALSE, now = world.time)
 	var/datum/apartment_save_state/state = resolve_current_apartment_save_state(key)
-	if(!state || state.unload_in_progress)
+	if(!state || state.unload_in_progress || get_apartment_checkpoint_block_reason(state))
 		return FALSE
 	state.cancel_queued_timer()
 	if(!force_disk && !verify_clean && state.revision <= state.saved_revision)
@@ -3152,7 +3363,7 @@
 		if(!state || state.next_fingerprint_audit > now)
 			continue
 		state.next_fingerprint_audit = now + APARTMENT_FINGERPRINT_AUDIT_INTERVAL
-		if(state.suppression_depth || state.save_in_progress || state.unload_in_progress)
+		if(state.suppression_depth || state.save_in_progress || state.unload_in_progress || get_apartment_checkpoint_block_reason(state))
 			continue
 		var/captured_revision = state.revision
 		var/datum/apartment_snapshot/snapshot = state.capture_snapshot(src)
@@ -3347,7 +3558,7 @@
 	return unload_lease_violation_reason
 
 /datum/component/apartment_persistence_tracker/proc/has_unload_lease_state()
-	return unload_escrow_ref || !isnull(unload_lease_id) || !isnull(unload_lease_phase)
+	return !!(unload_escrow_ref || !isnull(unload_lease_id) || !isnull(unload_lease_phase))
 
 /datum/component/apartment_persistence_tracker/proc/has_unload_move_operation_state()
 	return unload_move_authorized \
@@ -3407,15 +3618,35 @@
 		|| !tracked_parent \
 		|| tracked_parent.loc != expected_source_loc)
 		return FALSE
+	var/datum/component/atom_mounted/mount = tracked_parent.GetComponent(/datum/component/atom_mounted)
+	var/atom/mount_support = mount?.hanging_support_atom
+	if(mount && (mount.type != /datum/component/atom_mounted || QDELETED(mount) \
+		|| mount.parent != tracked_parent || !mount_support || QDELETED(mount_support)))
+		return FALSE
 	unload_move_authorized = TRUE
 	unload_move_source_loc_ref = WEAKREF(expected_source_loc)
 	unload_move_destination_ref = WEAKREF(destination)
 	unload_move_action = action
 	unload_move_nonce = nonce
-	var/move_result = tracked_parent.forceMove(destination)
+	// The real mount's Moved callback deconstructs its parent, including dumping inventory, when taken off-turf.
+	// Suspend only that known callback during this synchronous, already-bound exact move. Keep the component and
+	// support identities intact, restore its listener even after an exception, and leave every movement/qdel guard on.
+	if(mount)
+		mount.UnregisterSignal(tracked_parent, COMSIG_MOVABLE_MOVED)
+	var/move_result
+	var/exception/move_error
+	try
+		move_result = tracked_parent.forceMove(destination)
+	catch(var/exception/error)
+		move_error = error
+	var/mount_intact = !mount
+	if(mount && !QDELETED(mount) && mount.parent == tracked_parent)
+		mount.RegisterSignal(tracked_parent, COMSIG_MOVABLE_MOVED, TYPE_PROC_REF(/datum/component/atom_mounted, on_move))
+		mount_intact = tracked_parent.GetComponent(/datum/component/atom_mounted) == mount \
+			&& mount.hanging_support_atom == mount_support && !QDELETED(mount_support)
 	if(QDELETED(src))
 		return FALSE
-	var/completed = move_result == TRUE \
+	var/completed = !move_error && mount_intact && move_result == TRUE \
 		&& !QDELETED(tracked_parent) \
 		&& tracked_parent.loc == destination \
 		&& unload_lease_matches(escrow, lease_id, expected_phase) \
@@ -3427,6 +3658,8 @@
 	if(!completed)
 		record_unload_lease_violation("force_move_incomplete")
 	clear_unload_move_operation()
+	if(move_error)
+		throw move_error
 	return completed
 
 /datum/component/apartment_persistence_tracker/proc/on_pre_move(atom/movable/source, atom/destination)
@@ -3475,12 +3708,23 @@
 	atom/old_loc,
 	movement_kind,
 	final_check,
+	atom/exact_destination,
 )
 	SIGNAL_HANDLER
-	if(!has_unload_lease_state() || !apartment_arrival_contains_living(arrived))
+	if(apartment_evacuation_abort_allows_pre_arrival(src, source, arrived, old_loc, movement_kind, final_check, exact_destination))
 		return NONE
-	record_unload_lease_violation("living_arrival_attempt")
-	return COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL
+	if(has_unload_lease_state())
+		if(apartment_arrival_contains_living(arrived))
+			record_unload_lease_violation("living_arrival_attempt")
+			return COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL
+		return NONE
+	if(source != parent || !resolve_state() || !isobj(arrived))
+		return NONE
+	// The existing ancestor arrival hook must validate the actual destination, not whichever tracked ancestor
+	// receives this signal. Reject before Entered: two invalid parent graphs cannot safely bounce between each other.
+	var/datum/apartment_persistence_result/admission = SSapartments.validate_apartment_admission(arrived, old_loc, exact_destination)
+	return (admission.classification == APARTMENT_PERSIST_ALLOWED || admission.classification == APARTMENT_PERSIST_TRANSIENT) \
+		? NONE : COMPONENT_ATOM_BLOCK_MOVABLE_ARRIVAL
 
 /datum/component/apartment_persistence_tracker/proc/eject_living_arrival(atom/movable/arrived)
 	var/datum/apartment_content_escrow/escrow = unload_escrow_ref?.resolve()
@@ -3553,6 +3797,8 @@
 
 /datum/component/apartment_persistence_tracker/proc/on_nested_entered(atom/source, atom/movable/arrived, atom/old_loc, list/old_locs)
 	SIGNAL_HANDLER
+	if(apartment_evacuation_abort_allows_nested_arrival(src, source, arrived, old_loc))
+		return
 	if(has_unload_lease_state() && apartment_arrival_contains_living(arrived))
 		record_unload_lease_violation("living_entered_inside_lease")
 		eject_living_arrival(arrived)
@@ -3561,6 +3807,10 @@
 
 /datum/component/apartment_persistence_tracker/proc/on_nested_initialized(atom/source, atom/movable/arrived, mapload)
 	SIGNAL_HANDLER
+	// A new() callback has no captured old_loc and can never satisfy the abort receipt. Keep this explicit so
+	// initialization remains deny/eject-only even while post-move nested arrivals use the same listener family.
+	if(apartment_evacuation_abort_allows_nested_arrival(src, source, arrived, null))
+		return
 	if(has_unload_lease_state() && apartment_arrival_contains_living(arrived))
 		record_unload_lease_violation("living_initialized_inside_lease")
 		eject_living_arrival(arrived)

@@ -350,13 +350,17 @@
 	transfer_fingerprints_to(debris)
 
 /obj/machinery/door/window/narsie_act()
+	// APHELION EDIT ADDITION START - captured shell conversion preflight.
 	if(is_apartment_shell_protected(src))
 		return
+	// APHELION EDIT ADDITION END
 	add_atom_colour(NARSIE_WINDOW_COLOUR, FIXED_COLOUR_PRIORITY)
 
 /obj/machinery/door/window/rust_heretic_act()
+	// APHELION EDIT ADDITION START - captured shell conversion preflight.
 	if(is_apartment_shell_protected(src))
 		return FALSE
+	// APHELION EDIT ADDITION END
 	if(HAS_TRAIT(src, TRAIT_RUSTY))
 		return FALSE
 
@@ -374,6 +378,8 @@
 	take_damage(round(exposed_temperature / 200), BURN, 0, 0)
 
 /obj/machinery/door/window/emag_act(mob/user, obj/item/card/emag/emag_card)
+	if(is_apartment_shell_protected(src)) // APHELION EDIT - direct abilities bypass item attack signals
+		return FALSE
 	if(!operating && density && !(obj_flags & EMAGGED))
 		obj_flags |= EMAGGED
 		operating = TRUE

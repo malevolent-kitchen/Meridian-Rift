@@ -1,0 +1,6 @@
+#define FORCE_MAP "runtimestation_minimal"
+#include "tgstation.dme"
+TEST_FOCUS(/datum/unit_test/apartment_escrow_nested_living_evacuation_boundary)
+TEST_FOCUS(/datum/unit_test/apartment_unload_transaction_order)
+TEST_FOCUS(/datum/unit_test/apartment_unload_transaction_preflight_failure)
+TEST_FOCUS(/datum/unit_test/apartment_unload_transaction_post_physical_failures)

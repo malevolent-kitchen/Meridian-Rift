@@ -13,6 +13,8 @@
 	return
 
 /turf/open/floor/plating/apartment_structural/rcd_vals(mob/user, obj/item/construction/rcd/the_rcd)
+	if(the_rcd.mode == RCD_STRUCTURE)
+		return ..()
 	return FALSE
 
 /// Coordinate-owned layout authority for one loaded apartment generation.
@@ -193,6 +195,16 @@
 	if(container && !QDELETED(container))
 		SSapartments.mark_apartment_dirty(container, "floor_finish_state_changed")
 
+/datum/apartment_layout_policy/proc/on_finish_direction_changed(atom/source, old_direction, new_direction)
+	SIGNAL_HANDLER
+	if(old_direction != new_direction)
+		on_finish_saved_field_changed(source)
+
+/datum/apartment_layout_policy/proc/on_finish_color_updated(atom/source, color_changed)
+	SIGNAL_HANDLER
+	if(color_changed)
+		on_finish_saved_field_changed(source)
+
 /datum/apartment_layout_policy/proc/refresh_finish_dirty_signals(turf/target)
 	// A zero-delay re-arm may outlive a same-tick apartment teardown. Never recreate registrations from a stale
 	// layout callback after Destroy() has cleared its coordinate state.
@@ -204,7 +216,14 @@
 		return
 	var/list/new_signals = adapter.dirty_signals.Copy()
 	finish_dirty_signals_by_turf[target] = new_signals
-	RegisterSignals(target, new_signals, PROC_REF(on_finish_saved_field_changed))
+	for(var/signal in new_signals)
+		switch(signal)
+			if(COMSIG_ATOM_DIR_CHANGE)
+				RegisterSignal(target, signal, PROC_REF(on_finish_direction_changed))
+			if(COMSIG_ATOM_COLOR_UPDATED)
+				RegisterSignal(target, signal, PROC_REF(on_finish_color_updated))
+			else
+				RegisterSignal(target, signal, PROC_REF(on_finish_saved_field_changed))
 
 /datum/apartment_layout_policy/proc/clear_finish_dirty_signals(turf/target)
 	var/list/old_signals = finish_dirty_signals_by_turf[target]
@@ -843,6 +862,30 @@
 		if(protection.expected_turf_ref?.resolve() == target && protection.parent)
 			parents |= protection.parent
 	return parents
+
+/atom/movable/set_anchored(anchorvalue)
+	if(anchored != anchorvalue \
+		&& (SEND_SIGNAL(src, COMSIG_MOVABLE_PRE_SET_ANCHORED, anchored, anchorvalue) & COMPONENT_MOVABLE_BLOCK_SET_ANCHORED))
+		return
+	return ..(anchorvalue)
+
+// These wall-owned proc definitions support the same modular override pattern used by storage.can_insert.
+// Keep their apartment-only preflight here; core overrides of inherited turf verbs still require their narrow hook.
+/turf/closed/wall/dismantle_wall(devastated = FALSE, explode = FALSE)
+	if(is_immutable_apartment_turf(src))
+		return FALSE
+	..(devastated, explode)
+	return TRUE
+
+/turf/closed/wall/wall_singularity_pull(current_size)
+	if(is_immutable_apartment_turf(src))
+		return
+	return ..(current_size)
+
+/turf/closed/wall/add_dent(denttype, x = rand(-8, 8), y = rand(-8, 8))
+	if(is_immutable_apartment_turf(src))
+		return
+	return ..(denttype, x, y)
 
 /// Restores protection for old shell parents that unexpectedly survived their trusted coordinate replacement.
 /// Other coordinates keep their existing component list untouched.

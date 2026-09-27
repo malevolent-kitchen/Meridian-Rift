@@ -1,0 +1,18 @@
+/world/New()
+	..()
+	var/text = file2text('modular_nova/modules/condo_apartments/_maps/megabuilding_vacant_penthouse.dmm')
+	var/regex/parser = new(@'"([a-zA-Z]+)" = (?:\(\n|\()((?:.|\n)*?)\)\n(?!\t)|\((\d+),(\d+),(\d+)\) = \{"([a-zA-Z\n]*)"\}', "g")
+	var/index = 1
+	var/models = 0
+	var/grids = 0
+	world.log << "PARSER_PROBE bytes=[length(text)] first=[copytext(text, 1, 95)]"
+	while(parser.Find(text, index))
+		index = parser.next
+		if(parser.group[1])
+			models++
+		else if(parser.group[3])
+			grids++
+		if(models + grids <= 3)
+			world.log << "PARSER_PROBE match=[parser.index] next=[index] model=[parser.group[1]] x=[parser.group[3]]"
+	world.log << "PARSER_PROBE models=[models] grids=[grids]"
+	del(world)

@@ -297,7 +297,7 @@ SUBSYSTEM_DEF(districts)
 		&& barrier.matches_footprint(stamp_turfs) \
 		&& barrier.cleanup_roots_are_contained(stamp_turfs) \
 		&& barrier.cleanup_roots_are_guard_clearable() \
-		&& evacuate_reservation_occupants(stamp_turfs) \
+		&& evacuate_reservation_occupants(stamp_turfs, extra_barriers = list(barrier)) \
 		&& barrier.cleanup_roots_are_contained(stamp_turfs) \
 		&& barrier.seal_after_evacuation(stamp_turfs) \
 		&& barrier.footprint_is_ready(stamp_turfs)
@@ -918,6 +918,7 @@ SUBSYSTEM_DEF(districts)
 	if(!evacuate_reservation_occupants(
 		doomed_footprint,
 		content_escrows = content_escrows,
+		extra_barriers = list(union_barrier),
 	))
 		return FALSE
 	if(!union_barrier.seal_after_evacuation(slot_manifest.living_arrival_barrier_footprint))
@@ -2126,6 +2127,13 @@ SUBSYSTEM_DEF(districts)
 				log_game("District '[district_id]' block '[block_key]' unit [unit_key] no longer resolves to a valid slot - ownership record kept on file but not reactivated this boot.")
 				continue
 			var/list/entry = block_units[unit_key]
+			if(SSapartments.is_committed_district_sale(entry["owner_ckey"], entry["owner_slot_index"], district_id, block_key, slot.slot_index))
+				if(persist_sale_release(slot, entry["owner_ckey"], entry["owner_slot_index"]))
+					continue
+				// Retain the old reservation on write failure. A tombstone still denies entry/sale; retry on next boot.
+				slot.quarantined = TRUE
+				districts[district_id].quarantined = TRUE
+				log_runtime("District '[district_id]' could not persist recovery of sold unit [block_key]/[unit_key]; reserved and quarantined.")
 			slot.owner_ckey = entry["owner_ckey"]
 			slot.owner_slot_index = entry["owner_slot_index"]
 			slot.owner_display_name = entry["owner_display_name"]
@@ -2310,8 +2318,8 @@ SUBSYSTEM_DEF(districts)
 		return FALSE
 	return TRUE
 
-/// Non-yielding district half of sale commit. The exact token remains installed through the registry publication;
-/// after the entry predicate succeeds there is no callback or fallible operation before both mutexes are retired.
+/// Non-yielding district projection of the already-committed authority tombstone. Persist the removal before
+/// publishing vacancy. On failure the exact token and occupied projection stay quarantined for recovery.
 /datum/controller/subsystem/districts/proc/commit_sale_transition(datum/district_sale_transition/transition)
 	SHOULD_NOT_SLEEP(TRUE)
 	if(!sale_transition_matches_publication(transition))
@@ -2320,6 +2328,9 @@ SUBSYSTEM_DEF(districts)
 	var/key = transition.owner_key
 	var/datum/district/district = transition.district
 	var/datum/district_slot/slot = transition.slot
+	if(!persist_sale_release(slot, transition.owner_ckey, transition.owner_slot_index))
+		quarantine_district_sale_transition(transition, APARTMENT_UNLOAD_FAILURE_AUTHORITY)
+		return FALSE
 	slots_by_owner -= key
 	slot.owner_ckey = null
 	slot.owner_slot_index = null
@@ -2329,11 +2340,46 @@ SUBSYSTEM_DEF(districts)
 		slot.mailbox.owner_ckey = null
 		slot.mailbox.owner_slot_index = null
 	district.vacant_count = transition.published_vacant_count + 1
-	write_unit_to_registry(slot)
 	if(!release_claim_transition_token(transition))
 		quarantine_district_sale_transition(transition, APARTMENT_UNLOAD_FAILURE_AUTHORITY)
 		return FALSE
 	return TRUE
+
+/// Do not replace a sold authority until its old district projection no longer needs that recovery record.
+/datum/controller/subsystem/districts/proc/sale_projection_is_absent(list/sold_authority)
+	if(isnull(sold_authority?["district_id"]))
+		return TRUE
+	var/datum/json_database/registry = district_registries[sold_authority["district_id"]]
+	if(!registry || registry.get_load_status() == JSON_DB_LOAD_INVALID)
+		return FALSE
+	var/list/units = registry.get_key("units")
+	var/list/block_units = units?[sold_authority["block_instance_id"]]
+	var/list/entry = block_units?["[sold_authority["district_slot_index"]]"]
+	if(isnull(entry))
+		return TRUE
+	return islist(entry) && (entry["owner_ckey"] != sold_authority["owner_ckey"] || entry["owner_slot_index"] != sold_authority["owner_slot_index"])
+
+/// Idempotent exact-owner removal, shared by the live sale and boot replay. Never mutate registry backing lists
+/// before the synchronous write succeeds, and never remove a newer owner's assignment during recovery.
+/datum/controller/subsystem/districts/proc/persist_sale_release(datum/district_slot/slot, expected_ckey, expected_owner_slot)
+	var/datum/json_database/registry = district_registries[slot?.block_instance?.district_id]
+	if(!registry || registry.get_load_status() == JSON_DB_LOAD_INVALID)
+		return FALSE
+	var/list/next_record = deep_copy_list(registry.get())
+	var/list/units = next_record["units"]
+	var/block_id = slot.block_instance.block_instance_id
+	var/list/block_units = units?[block_id]
+	var/list/entry = block_units?["[slot.unit_number]"]
+	if(!isnull(entry))
+		if(!islist(entry) || entry["owner_ckey"] != expected_ckey || entry["owner_slot_index"] != expected_owner_slot)
+			return FALSE
+		block_units -= "[slot.unit_number]"
+		if(!length(block_units))
+			units -= block_id
+	var/datum/json_database_write_result/result = registry.replace_and_save(next_record)
+	var/success = result.success
+	qdel(result)
+	return success
 
 /// Exact structural predicate shared by entitlement finalization, completion, and private rollback.
 /datum/controller/subsystem/districts/proc/claim_transition_matches_publication(datum/district_claim_transition/transition)

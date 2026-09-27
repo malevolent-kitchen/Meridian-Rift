@@ -4,11 +4,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	/turf/baseturf_bottom,
 	)))
 
-/turf/proc/empty(turf_type=/turf/open/space, baseturf_type, list/ignore_typecache, flags, datum/turf_empty_guard/clear_guard)
-	// APHELION EDIT ADDITION START - the guard owns every irreversible deletion and completion callback.
-	if(clear_guard)
-		return empty_apartment_guarded(turf_type, baseturf_type, ignore_typecache, flags, clear_guard)
-	// APHELION EDIT ADDITION END
+/turf/proc/empty(turf_type=/turf/open/space, baseturf_type, list/ignore_typecache, flags)
 	// Remove all atoms except observers, landmarks, docking ports
 	var/static/list/ignored_atoms = typecacheof(list(/mob/dead, /obj/effect/landmark, /obj/docking_port))
 	var/list/allowed_contents = typecache_filter_list_reverse(get_all_contents_ignoring(ignore_typecache), ignored_atoms)
@@ -78,10 +74,11 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	if(!GLOB.use_preloader && path == type && !(flags & CHANGETURF_FORCEOP) && (baseturfs == new_baseturfs)) // Don't no-op if the map loader requires it to be reconstructed, or if this is a new set of baseturfs
 		return src
 
-	// APHELION EDIT ADDITION - CONDO_APARTMENTS
+	// APHELION EDIT ADDITION START - CONDO_APARTMENTS
 	// This must precede CHANGETURF_SKIP: skip-construction is still a structural mutation on an owned coordinate.
 	if(SEND_SIGNAL(src, COMSIG_TURF_PRE_CHANGE, path, new_baseturfs, flags) & COMPONENT_BLOCK_TURF_CHANGE)
 		return src
+	// APHELION EDIT ADDITION END
 
 	if(flags & CHANGETURF_SKIP)
 		return new path(src)
@@ -131,15 +128,31 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	// Turfs DO NOT lose their signals when they get replaced, REMEMBER THIS
 	// It's possible because turfs are fucked, and if you have one in a list and it's replaced with another one, the list ref points to the new turf
 	if(old_listen_lookup)
-		LAZYOR(new_turf._listen_lookup, old_listen_lookup)
+		new_turf._listen_lookup ||= list()
+		for(var/signal in old_listen_lookup)
+			var/old_listeners = old_listen_lookup[signal]
+			var/new_listeners = new_turf._listen_lookup[signal]
+			if(isnull(new_listeners))
+				new_turf._listen_lookup[signal] = old_listeners
+			else if(new_listeners != old_listeners)
+				var/list/combined_listeners
+				if(islist(new_listeners))
+					var/list/listeners_list = new_listeners
+					combined_listeners = listeners_list.Copy()
+				else
+					combined_listeners = list(new_listeners)
+				combined_listeners |= old_listeners
+				new_turf._listen_lookup[signal] = length(combined_listeners) == 1 ? combined_listeners[1] : combined_listeners
 	if(old_signal_procs)
 		LAZYOR(new_turf._signal_procs, old_signal_procs)
 
+	// APHELION EDIT ADDITION START - the guarded caller owns the complete override-chain fence.
 	if(islist(deferred_post_change_callbacks))
 		deferred_post_change_callbacks += post_change_callbacks
 	else
 		for(var/datum/callback/callback as anything in post_change_callbacks)
 			callback.InvokeAsync(new_turf)
+	// APHELION EDIT ADDITION END
 
 	if(new_baseturfs)
 		new_turf.baseturfs = baseturfs_string_list(new_baseturfs, new_turf)

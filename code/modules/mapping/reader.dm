@@ -109,15 +109,10 @@
 	var/skip_same_type = FALSE
 	// APHELION EDIT ADDITION END
 
-	// raw strings used to represent regexes more accurately
-	// '' used to avoid confusing syntax highlighting
-	var/static/regex/dmm_regex = new(@'"([a-zA-Z]+)" = (?:\(\n|\()((?:.|\n)*?)\)\n(?!\t)|\((\d+),(\d+),(\d+)\) = \{"([a-zA-Z\n]*)"\}', "g")
 	/// Matches key formats in TMG (IE: newline after the \()
 	var/static/regex/matches_tgm = new(@'^"[A-z]*"[\s]*=[\s]*\([\s]*\n', "m")
 	/// Pulls out key value pairs for TGM
 	var/static/regex/var_edits_tgm = new(@'^\t([A-z0-9]*) = (.*?);?$')
-	/// Pulls out model paths for DMM
-	var/static/regex/model_path = new(@'(\/[^\{]*?(?:\{.*?\})?)(?:,|$)', "g")
 
 	/// If we are currently loading this map
 	var/loading = FALSE
@@ -214,6 +209,10 @@
 
 	var/stored_index = 1
 	var/list/regexOutput
+	// New() yields between matches. Keep the global-mode cursor private to this
+	// parse: BYOND 516.1687 can resume a shared regex at another caller's cursor
+	// for the same text even when Find() receives an explicit start position.
+	var/regex/dmm_regex = new(@'"([a-zA-Z]+)" = (?:\(\n|\()((?:.|\n)*?)\)\n(?!\t)|\((\d+),(\d+),(\d+)\) = \{"([a-zA-Z\n]*)"\}', "g")
 	//multiz lool
 	while(dmm_regex.Find(tfile, stored_index))
 		stored_index = dmm_regex.next
@@ -700,7 +699,8 @@ GLOBAL_LIST_EMPTY(map_model_default)
 /datum/parsed_map/proc/tgm_build_cache(no_changeturf, bad_paths=null)
 	if(modelCache && !bad_paths)
 		return modelCache
-	. = modelCache = list()
+	// Building can yield; another consumer must only see a completed cache.
+	. = list()
 	var/list/grid_models = src.grid_models
 	var/set_space = FALSE
 	// Use where a list is needed, but where it will not be modified
@@ -818,6 +818,7 @@ GLOBAL_LIST_EMPTY(map_model_default)
 			continue
 
 		.[model_key] = list(members, members_attributes)
+	modelCache = .
 	return .
 
 /// Builds key caches for general formats
@@ -826,12 +827,15 @@ GLOBAL_LIST_EMPTY(map_model_default)
 /datum/parsed_map/proc/dmm_build_cache(no_changeturf, bad_paths=null)
 	if(modelCache && !bad_paths)
 		return modelCache
-	. = modelCache = list()
+	// Building can yield; another consumer must only see a completed cache.
+	. = list()
 	var/list/grid_models = src.grid_models
 	var/set_space = FALSE
 	// Use where a list is needed, but where it will not be modified
 	// Used here to remove the cost of needing to make a new list for each fields entry when it's set manually later
 	var/static/list/default_list = list(GLOB.map_model_default)
+	// This builder yields between members, so its global-mode cursor must also be invocation-local.
+	var/regex/model_path = new(@'(\/[^\{]*?(?:\{.*?\})?)(?:,|$)', "g")
 	for(var/model_key in grid_models)
 		//will contain all members (paths) in model (in our example : /turf/unsimulated/wall)
 		var/list/members = list()
@@ -900,6 +904,7 @@ GLOBAL_LIST_EMPTY(map_model_default)
 			continue
 
 		.[model_key] = list(members, members_attributes)
+	modelCache = .
 	return .
 
 /datum/parsed_map/proc/build_coordinate(list/model, turf/crds, no_changeturf as num, placeOnTop as num, new_z)

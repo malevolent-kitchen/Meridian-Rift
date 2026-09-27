@@ -1,5 +1,106 @@
 #define APARTMENT_JSON_TEST_MAX_BYTES 32
 
+GLOBAL_LIST_EMPTY(apartment_task8_lifecycle_events)
+GLOBAL_VAR_INIT(apartment_task8_lifecycle_event_sequence, 0)
+GLOBAL_VAR_INIT(apartment_task8_lifecycle_operation_sequence, 0)
+
+/// Task-local, observation-only evidence for the cleanup/status gate. The stream is deliberately scalar: callers
+/// capture identities before release or qdel, and the runner correlates the same values through terminal cleanup.
+/proc/apartment_task8_next_operation_id(prefix = "operation")
+	return "[prefix]-[++GLOB.apartment_task8_lifecycle_operation_sequence]"
+
+/proc/apartment_task8_event_scalar(value, fallback = "null")
+	if(isnull(value))
+		return fallback
+	var/text = "[value]"
+	text = replacetext(text, ";", "%3B")
+	text = replacetext(text, "\n", "%0A")
+	text = replacetext(text, ascii2text(13), "%0D")
+	return text
+
+/proc/apartment_task8_event_run_id()
+	var/static/run_id
+	if(run_id)
+		return run_id
+	run_id = world.params?["task8-run-id"]
+	if(!run_id)
+		run_id = "world-[world.realtime]-[world.time]"
+	return apartment_task8_event_scalar(run_id, "unknown")
+
+/proc/apartment_task8_footprint_hash(list/turf/footprint)
+	if(!islist(footprint) || !length(footprint))
+		return null
+	var/list/coordinates = list()
+	for(var/turf/current as anything in footprint)
+		if(!current)
+			return null
+		coordinates += "[current.x],[current.y],[current.z]"
+	return rustg_hash_string(RUSTG_HASH_SHA256, coordinates.Join("|"))
+
+/proc/apartment_task8_reservation_identity(datum/turf_reservation/reservation)
+	if(!reservation)
+		return null
+	var/turf/bottom_left = reservation.bottom_left_turfs?[1]
+	return "[REF(reservation)]@[bottom_left?.x],[bottom_left?.y],[bottom_left?.z]"
+
+/proc/apartment_task8_emit_event(
+	owner_kind,
+	test_path,
+	operation_id,
+	kind,
+	identity,
+	footprint_hash,
+	event,
+	reason,
+	expected_fault,
+	assertions,
+)
+	var/path_text = isnull(test_path) ? "null" : "[test_path]"
+	var/line = "TASK8_EVENT;Schema=1;RunId=[apartment_task8_event_run_id()];Sequence=[++GLOB.apartment_task8_lifecycle_event_sequence]"
+	line += ";OwnerKind=[apartment_task8_event_scalar(owner_kind)]"
+	line += ";TestPath=[apartment_task8_event_scalar(path_text)]"
+	line += ";OperationId=[apartment_task8_event_scalar(operation_id)]"
+	line += ";Kind=[apartment_task8_event_scalar(kind)]"
+	line += ";Identity=[apartment_task8_event_scalar(identity)]"
+	line += ";FootprintHash=[apartment_task8_event_scalar(footprint_hash)]"
+	line += ";Event=[apartment_task8_event_scalar(event)]"
+	line += ";Reason=[apartment_task8_event_scalar(reason)]"
+	line += ";ExpectedFault=[apartment_task8_event_scalar(expected_fault)]"
+	line += ";Assertions=[apartment_task8_event_scalar(assertions)]"
+	log_runtime(line)
+	GLOB.apartment_task8_lifecycle_events += list(list(
+		"run_id" = apartment_task8_event_run_id(),
+		"sequence" = GLOB.apartment_task8_lifecycle_event_sequence,
+		"owner_kind" = owner_kind,
+		"test_path" = path_text,
+		"operation_id" = operation_id,
+		"kind" = kind,
+		"identity" = identity,
+		"footprint_hash" = footprint_hash,
+		"event" = event,
+		"reason" = reason,
+		"expected_fault" = expected_fault,
+		"assertions" = assertions,
+	))
+
+/proc/apartment_task8_emit_final_witness()
+	var/terminal_fixture_count = 0
+	for(var/list/event as anything in GLOB.apartment_task8_lifecycle_events)
+		if(event["owner_kind"] == "unit_test" && event["event"] == "terminal" && event["test_path"] != "null")
+			terminal_fixture_count++
+	apartment_task8_emit_event(
+		"unit_test",
+		null,
+		apartment_task8_next_operation_id("final"),
+		"pool",
+		"run",
+		null,
+		"terminal",
+		"final_witness",
+		null,
+		"final=true,fixture_terminals=[terminal_fixture_count]",
+	)
+
 /datum/apartment_json_test_probe
 	var/list/read_counts = list()
 	var/list/oversized_read_counts = list()
@@ -915,6 +1016,15 @@
 
 /obj/structure/chair/apartment_policy_unknown_test
 
+/particles/apartment_task8_shared
+	icon = 'icons/effects/particles/generic.dmi'
+	icon_state = "cross"
+	width = 100
+	height = 100
+	count = 1
+	spawning = 0
+	lifespan = 1 SECONDS
+
 /obj/apartment_policy_test_node
 	name = "policy node"
 	icon_state = "idle"
@@ -1333,6 +1443,9 @@
 	second_turf.change_area(old_second_area, test_area)
 	var/datum/district_slot/test_slot = new
 	var/datum/map_template/condo/test_template = new
+	// The shared admission envelope walks real template bounds, not just the cached turf list.
+	test_template.width = 2
+	test_template.height = 1
 	test_slot.bottom_left = first_turf
 	test_slot.loaded_template = test_template
 	test_slot.footprint_turfs = list(first_turf, second_turf)
@@ -1739,7 +1852,7 @@
 	var/datum/apartment_save_state/apartment_autosave_test/state = new(slot, key, slot.owner_ckey, slot.owner_slot_index, ++SSapartments.next_apartment_save_generation)
 	state.last_fingerprint = fingerprint
 	state.observed_fingerprint = fingerprint
-	state.next_fingerprint_audit = APARTMENT_FINGERPRINT_AUDIT_INTERVAL
+	state.next_fingerprint_audit = world.time + APARTMENT_FINGERPRINT_AUDIT_INTERVAL
 	slot.apartment_save_state = state
 	SSapartments.active_owned_apartments[key] = slot
 	tracked_slots += slot
@@ -1770,9 +1883,16 @@
 
 	var/datum/apartment_save_state/apartment_autosave_test/hard_max = make_state("hard_max")
 	var/datum/district_slot/hard_slot = hard_max.container_ref.resolve()
+	hard_max.fake_fingerprint = "continuous_changed"
 	SSapartments.mark_apartment_dirty(hard_slot, "first", 0)
+	var/hard_timer_revision = hard_max.timer_revision
 	SSapartments.mark_apartment_dirty(hard_slot, "continuous", 59 SECONDS)
 	TEST_ASSERT_EQUAL(hard_max.timer_due_at, 60 SECONDS, "Continuous edits through second fifty-nine must still checkpoint at second sixty.")
+	TEST_ASSERT(SSapartments.run_apartment_autosave(hard_max.owner_key, hard_max.container_ref, hard_max.load_generation, hard_timer_revision, 60 SECONDS), "The active callback must checkpoint the latest revision at its hard deadline despite intervening edits.")
+	TEST_ASSERT_EQUAL(hard_max.capture_count, 1, "The hard-deadline callback must capture immediately instead of deferring to another timer.")
+	TEST_ASSERT_EQUAL(hard_max.commit_count, 1, "The hard-deadline callback must commit the changed snapshot exactly once.")
+	TEST_ASSERT_EQUAL(hard_max.saved_revision, 2, "The hard-deadline checkpoint must include the later edit.")
+	TEST_ASSERT(!hard_max.timer_id && isnull(hard_max.first_dirty_at), "A completed hard-deadline checkpoint must leave no deferred dirty generation.")
 
 	var/datum/apartment_save_state/apartment_autosave_test/retry = make_state("retry")
 	var/datum/district_slot/retry_slot = retry.container_ref.resolve()
@@ -1959,6 +2079,8 @@
 	var/area/misc/condo/admission_area = new
 	admission_turf.change_area(original_area, admission_area)
 	var/datum/map_template/condo/admission_template = new
+	admission_template.width = 1
+	admission_template.height = 1
 	slot.bottom_left = admission_turf
 	slot.loaded_template = admission_template
 	slot.footprint_turfs = list(admission_turf)
@@ -2069,26 +2191,33 @@
 		return
 	fixture = run_loc_floor_bottom_left
 	var/revision_before_finish = state.revision
-	fixture = fixture.ChangeTurf(/turf/open/floor/carpet, list(/turf/open/floor/plating/apartment_structural))
-	sleep(1)
+	var/list/post_change_callbacks = list()
+	fixture = fixture.ChangeTurf(/turf/open/floor/carpet, list(/turf/open/floor/plating/apartment_structural), NONE, post_change_callbacks)
+	for(var/datum/callback/callback as anything in post_change_callbacks)
+		callback.Invoke(fixture)
 	var/revision_after_finish = state.revision
+	layout.refresh_finish_dirty_signals(fixture)
+	fixture.update_atom_colour()
+	var/revision_before_noop_refresh = state.revision
+	fixture.setDir(fixture.dir)
+	fixture.update_atom_colour()
+	var/revision_after_noop_refresh = state.revision
 	fixture.ChangeTurf(/turf/open/space)
-	sleep(1)
 	var/revision_after_rejected_change = state.revision
 	fixture.ChangeTurf(
 		/turf/open/floor/plating/apartment_structural,
 		list(/turf/open/floor/plating/apartment_structural),
 		CHANGETURF_IGNORE_APARTMENT_SHELL,
 	)
-	sleep(1)
 	var/revision_after_trusted_restore = state.revision
 	qdel(layout)
 	fixture = run_loc_floor_bottom_left
 	fixture.ChangeTurf(original_type, original_baseturfs)
 
 	TEST_ASSERT_EQUAL(revision_after_finish, revision_before_finish + 1, "One successful legal finish replacement must dirty exactly once.")
-	TEST_ASSERT_EQUAL(revision_after_rejected_change, revision_after_finish, "A rejected perimeter change must not dirty autosave state.")
-	TEST_ASSERT_EQUAL(revision_after_trusted_restore, revision_after_finish, "A trusted restore/repair turf change must not dirty autosave state.")
+	TEST_ASSERT_EQUAL(revision_after_noop_refresh, revision_before_noop_refresh, "No-op direction and color refreshes must not count as persistent edits.")
+	TEST_ASSERT_EQUAL(revision_after_rejected_change, revision_after_noop_refresh, "A rejected perimeter change must not dirty autosave state.")
+	TEST_ASSERT_EQUAL(revision_after_trusted_restore, revision_after_noop_refresh, "A trusted restore/repair turf change must not dirty autosave state.")
 
 /datum/unit_test/apartment_autosave_environment_boundary
 	parent_type = /datum/unit_test/apartment_autosave
@@ -2130,6 +2259,15 @@
 /// and cleanup tail. These methods are the same phase methods the live transaction executes.
 /datum/apartment_unload_transaction/apartment_lifecycle_test
 	var/list/observed_phases = list()
+	var/observed_ejection_result
+	var/observed_checkpoint_result
+	var/observed_escrow_install_result
+	var/ejection_parent_call_count = 0
+	var/checkpoint_parent_call_count = 0
+	var/escrow_install_parent_call_count = 0
+	var/observed_area_reservation_matches
+	var/observed_area_owning_slot_matches
+	var/turf/observed_exterior_turf
 	var/fail_physical_preflight = FALSE
 	var/fail_physical_apply = FALSE
 	var/fail_runtime_detach = FALSE
@@ -2137,7 +2275,25 @@
 
 /datum/apartment_unload_transaction/apartment_lifecycle_test/checkpoint_apartment(list/retained_snapshot_out)
 	observed_phases += "checkpoint"
-	return ..(retained_snapshot_out)
+	checkpoint_parent_call_count++
+	. = ..(retained_snapshot_out)
+	observed_checkpoint_result = .
+
+/datum/apartment_unload_transaction/apartment_lifecycle_test/eject_denied_contents_before_checkpoint()
+	ejection_parent_call_count++
+	var/datum/container = guard_container_ref?.resolve()
+	var/turf/bottom_left = subsystem?.get_apartment_bottom_left(container)
+	var/area/misc/condo/current_area = bottom_left ? get_area(bottom_left) : null
+	observed_area_reservation_matches = istype(current_area) && current_area.reservation == container
+	observed_area_owning_slot_matches = istype(current_area) && current_area.owning_slot == container
+	observed_exterior_turf = subsystem?.resolve_apartment_exterior_turf(container)
+	. = ..()
+	observed_ejection_result = .
+
+/datum/apartment_unload_transaction/apartment_lifecycle_test/install_content_escrow(datum/apartment_snapshot/snapshot, require_authenticated)
+	escrow_install_parent_call_count++
+	. = ..(snapshot, require_authenticated)
+	observed_escrow_install_result = .
 
 /datum/apartment_unload_transaction/apartment_lifecycle_test/preflight_physical_unload()
 	observed_phases += "physical preflight"
@@ -2315,6 +2471,7 @@
 	abstract_type = /datum/unit_test/apartment_lifecycle
 	parent_type = /datum/unit_test/apartment_autosave
 	var/list/tracked_reservations
+	var/list/tracked_legacy_cap_signal_turfs
 	var/list/tracked_minded_humans
 	var/datum/apartment_content_store/original_content_store
 	var/datum/apartment_content_store/unit_test/apartment_unload/unload_test_store
@@ -2326,6 +2483,19 @@
 	var/list/tracked_escrow_templates
 	var/list/tracked_unload_transactions
 	var/list/tracked_terminal_attackers
+	/// Exact actors/roots and temporary reservation claims used by the nested cleanup witness. These are captured while
+	/// the assertions still require them to remain alive, then disposed by the owner before reservation teardown.
+	var/list/tracked_task8_cleanup_atoms
+	var/list/tracked_task8_cleanup_atom_records
+	var/list/tracked_task8_cleanup_reservations
+	var/list/tracked_task8_cleanup_reservation_records
+	var/list/tracked_task8_cleanup_failures
+	var/task8_cleanup_operation_id
+	var/task8_cleanup_identity
+	// Custom subsystem/witness owners are registered before any assertion can return from Run().
+	var/list/tracked_test_subsystems
+	var/list/tracked_cleanup_witnesses
+	var/list/tracked_cleanup_datums
 	/// Exact prior live-registry entries displaced by a fixture. Restoration is presence-aware and occurs only while
 	/// the fixture still owns the installed value, so teardown cannot erase or overwrite unrelated state.
 	var/list/tracked_authority_registry_entries
@@ -2337,6 +2507,7 @@
 
 /datum/unit_test/apartment_lifecycle/New()
 	tracked_reservations = list()
+	tracked_legacy_cap_signal_turfs = list()
 	tracked_minded_humans = list()
 	tracked_unload_databases = list()
 	tracked_unload_paths = list()
@@ -2346,6 +2517,14 @@
 	tracked_escrow_templates = list()
 	tracked_unload_transactions = list()
 	tracked_terminal_attackers = list()
+	tracked_task8_cleanup_atoms = list()
+	tracked_task8_cleanup_atom_records = list()
+	tracked_task8_cleanup_reservations = list()
+	tracked_task8_cleanup_reservation_records = list()
+	tracked_task8_cleanup_failures = list()
+	tracked_test_subsystems = list()
+	tracked_cleanup_witnesses = list()
+	tracked_cleanup_datums = list()
 	tracked_authority_registry_entries = list()
 	tracked_owner_registry_entries = list()
 	tracked_block_registry_entries = list()
@@ -2381,49 +2560,138 @@
 		else
 			registry -= key
 
+/datum/unit_test/apartment_lifecycle/proc/track_task8_cleanup_atom(atom/movable/target, role)
+	if(!target)
+		return null
+	tracked_task8_cleanup_atoms |= target
+	tracked_task8_cleanup_atom_records += list(list(
+		"identity" = REF(target),
+		"role" = role,
+		"type" = target.type,
+	))
+	return target
+
+/datum/unit_test/apartment_lifecycle/proc/track_task8_cleanup_reservation(datum/turf_reservation/reservation, role)
+	if(!reservation)
+		return null
+	tracked_task8_cleanup_reservations |= reservation
+	tracked_task8_cleanup_reservation_records += list(list(
+		"identity" = apartment_task8_reservation_identity(reservation),
+		"role" = role,
+		"type" = reservation.type,
+		"footprint_hash" = apartment_task8_footprint_hash(reservation.reserved_turfs + reservation.cordon_turfs),
+	))
+	return reservation
+
+/datum/unit_test/apartment_lifecycle/proc/track_task8_new_reservations(list/before, role)
+	for(var/datum/turf_reservation/reservation as anything in tracked_reservations)
+		if(reservation && !(reservation in before))
+			track_task8_cleanup_reservation(reservation, role)
+
+/datum/unit_test/apartment_lifecycle/proc/begin_task8_cleanup_witness(identity, expected_fault = null)
+	task8_cleanup_operation_id = apartment_task8_next_operation_id("fixture")
+	task8_cleanup_identity = identity
+	apartment_task8_emit_event(
+		"unit_test",
+		src.type,
+		task8_cleanup_operation_id,
+		"pool",
+		identity,
+		null,
+		"begin",
+		"fixture_started",
+		expected_fault,
+		"captured=true",
+	)
+
+/datum/unit_test/apartment_lifecycle/proc/task8_escrow_terminal_assertions(
+	datum/apartment_unload_transaction/transaction,
+	datum/apartment_content_escrow/escrow,
+)
+	if(!escrow || !QDELETED(escrow))
+		return "escrow_deleted=false"
+	var/unresolved_absent = !(escrow in SSapartments.unresolved_content_escrows)
+	var/terminal_absent = !(escrow in SSapartments.terminal_cleanup_registered_escrows)
+	var/active_absent = !transaction || SSapartments.active_content_escrows_by_transaction[transaction] != escrow
+	var/transaction_links_clear = !transaction || (!transaction.content_escrow && !transaction.physical_plan)
+	return "escrow_deleted=true,unresolved_absent=[unresolved_absent],terminal_absent=[terminal_absent],active_absent=[active_absent],transaction_links_clear=[transaction_links_clear]"
+
+/datum/unit_test/apartment_lifecycle/proc/task8_reservation_terminal_absence(datum/turf_reservation/condo/reservation, list/frozen_union)
+	if(!reservation || !QDELETED(reservation) || !SSmapping || !islist(SSmapping.turf_reservations) \
+		|| (reservation in SSmapping.turf_reservations) || reservation.vars["server_release_clear_guard"] \
+		|| reservation.quarantined || length(reservation.reserved_turfs) || length(reservation.cordon_turfs))
+		return FALSE
+	for(var/turf/original_turf as anything in frozen_union)
+		if(!original_turf)
+			return FALSE
+		var/turf/current_turf = locate(original_turf.x, original_turf.y, original_turf.z)
+		if(!current_turf || SSmapping.used_turfs[current_turf] \
+			|| SSmapping.reservation_turfs_normalizing[current_turf] \
+			|| SSmapping.quarantined_reservation_turfs[current_turf])
+			return FALSE
+	return TRUE
+
+/datum/unit_test/apartment_lifecycle/proc/dispose_task8_cleanup_atoms()
+	var/succeeded = TRUE
+	// Living identities are the reason the reservation release was refused. Delete only these exact captured actors
+	// before their roots, so the secure release path can retry with the original owner graph now empty.
+	for(var/atom/movable/target as anything in tracked_task8_cleanup_atoms)
+		if(!target || QDELETED(target) || !isliving(target))
+			continue
+		SSapartments.clear_return_location(target)
+		if(ismob(target))
+			var/mob/living/living_target = target
+			living_target.key = null
+		qdel(target)
+		if(!QDELETED(target))
+			succeeded = FALSE
+		else
+			tracked_atoms -= target
+			tracked_task8_cleanup_atoms -= target
+	// Roots are retired only after every captured living child has been removed. A failed qdel remains tracked for
+	// diagnosis; it is never hidden by cutting the reservation or root list.
+	for(var/atom/movable/target as anything in tracked_task8_cleanup_atoms)
+		if(!target || QDELETED(target) || isliving(target))
+			continue
+		qdel(target)
+		if(!QDELETED(target))
+			succeeded = FALSE
+		else
+			tracked_atoms -= target
+			tracked_task8_cleanup_atoms -= target
+	return succeeded
+
 /// Secure reservation Destroy() deliberately refuses to erase a live claim. Unit-test teardown must therefore use
 /// the same explicit release-before-qdel path, while retaining a narrow last-resort normalizer so an intentional
 /// fail-closed fixture cannot consume the shared reservation pool for every test that follows it.
 /datum/unit_test/apartment_lifecycle/proc/dispose_tracked_reservation(datum/turf_reservation/condo/reservation)
 	if(!reservation || QDELETED(reservation))
 		return TRUE
+	var/list/frozen_union = list()
+	frozen_union += reservation.reserved_turfs
+	frozen_union += reservation.cordon_turfs
+	var/list/cap_signal_turfs = tracked_legacy_cap_signal_turfs?[reservation]
+	if(length(cap_signal_turfs))
+		SSapartments.unregister_condo_cap_signals(cap_signal_turfs)
+		tracked_legacy_cap_signal_turfs -= reservation
 	SSapartments.detach_apartment_layout(reservation)
 	SSapartments.detach_apartment_shell_objects(reservation)
-	var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.server_release_clear_guard
+	// A failed guarded release owns its barrier until an exact retry is possible. The nested-living fixture deletes its
+	// captured actors before reaching this owner-level method; only then may the old barrier/quarantine be retired and
+	// the same release primitive retried. No mapping claim or quarantine entry is cleared by hand.
+	var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.vars["server_release_clear_guard"]
 	if(retained_barrier)
 		retained_barrier.release()
 		retained_barrier.recovery_only_delete_target = null
 		qdel(retained_barrier)
-		reservation.server_release_clear_guard = null
+		if(!QDELETED(retained_barrier))
+			return FALSE
+		reservation.vars["server_release_clear_guard"] = null
 	reservation.quarantined = FALSE
 	reservation.quarantine_reason = null
-	if(release_and_qdel_turf_reservation(reservation))
-		return TRUE
-
-	// Assertions already captured the production failure. Restore only this test-owned claim so later datums start
-	// from the same allocator state; this path is never available to game code.
-	retained_barrier = reservation.server_release_clear_guard
-	if(retained_barrier && !QDELETED(retained_barrier))
-		retained_barrier.release()
-		retained_barrier.recovery_only_delete_target = null
-		qdel(retained_barrier)
-	reservation.server_release_clear_guard = null
-	var/list/turf/frozen_union = list()
-	frozen_union += reservation.reserved_turfs
-	frozen_union += reservation.cordon_turfs
-	for(var/turf/claimed_turf as anything in frozen_union)
-		if(SSmapping.used_turfs[claimed_turf] == reservation)
-			SSmapping.used_turfs -= claimed_turf
-		SSmapping.normalize_reservation_turf(claimed_turf)
-	reservation.reserved_turfs.Cut()
-	reservation.cordon_turfs.Cut()
-	reservation.pre_cordon_turfs.Cut()
-	reservation.bottom_left_turfs.Cut()
-	reservation.top_right_turfs.Cut()
-	reservation.quarantined = FALSE
-	reservation.quarantine_reason = null
-	qdel(reservation)
-	return QDELETED(reservation)
+	if(!release_and_qdel_turf_reservation(reservation))
+		return FALSE
+	return task8_reservation_terminal_absence(reservation, frozen_union)
 
 /datum/unit_test/apartment_lifecycle/Destroy()
 	// TEST_ASSERT returns from Run(). A red escrow fixture therefore needs owner-level cleanup independent of its
@@ -2436,7 +2704,8 @@
 			if(!escrow.retained_as_unresolved)
 				transaction.resolve_content_escrow_failure("unit_test_fail_safe_cleanup")
 			if(escrow.retained_as_unresolved)
-				dispose_retained_content_escrow(transaction, escrow)
+				if(!dispose_retained_content_escrow(transaction, escrow))
+					tracked_task8_cleanup_failures += "escrow:[REF(escrow)]"
 		transaction.release_guard(FALSE)
 		qdel(transaction)
 	for(var/datum/apartment_content_escrow/retained_escrow as anything in SSapartments.unresolved_content_escrows.Copy())
@@ -2444,9 +2713,11 @@
 		if(!retained_escrow || retained_escrow.resolved \
 			|| (!(tracked_container in tracked_slots) && !(tracked_container in tracked_reservations)))
 			continue
-		dispose_retained_content_escrow(retained_escrow.transaction_ref?.resolve(), retained_escrow)
+		if(!dispose_retained_content_escrow(retained_escrow.transaction_ref?.resolve(), retained_escrow))
+			tracked_task8_cleanup_failures += "escrow:[REF(retained_escrow)]"
 	tracked_unload_transactions = null
 	QDEL_LIST(tracked_terminal_attackers)
+	QDEL_LIST(tracked_cleanup_witnesses)
 	if(original_content_store)
 		SSapartments.content_store = original_content_store
 	restore_tracked_registry_entries(tracked_authority_registry_entries, SSapartments.authority_registries)
@@ -2477,6 +2748,8 @@
 	QDEL_LIST(tracked_test_districts)
 	QDEL_LIST(tracked_district_definitions)
 	QDEL_LIST(tracked_escrow_templates)
+	QDEL_LIST(tracked_test_subsystems)
+	QDEL_LIST(tracked_cleanup_datums)
 	for(var/mob/living/carbon/human/consistent/human as anything in tracked_minded_humans)
 		SSapartments.clear_return_location(human)
 		human.key = null
@@ -2484,6 +2757,9 @@
 	tracked_minded_humans = null
 	for(var/mob/living/tracked_mob as anything in tracked_atoms)
 		SSapartments.clear_return_location(tracked_mob)
+	var/task8_atoms_clean = dispose_task8_cleanup_atoms()
+	if(!task8_atoms_clean)
+		tracked_task8_cleanup_failures += "captured-atom-cleanup"
 	for(var/datum/turf_reservation/condo/reservation as anything in tracked_reservations)
 		var/datum/apartment_save_state/state = reservation.apartment_save_state
 		if(state)
@@ -2492,9 +2768,53 @@
 		var/key = state?.owner_key
 		if(key && SSapartments.active_owned_apartments[key] == reservation)
 			SSapartments.active_owned_apartments -= key
-		dispose_tracked_reservation(reservation)
+		if(!dispose_tracked_reservation(reservation))
+			tracked_task8_cleanup_failures += "reservation:[apartment_task8_reservation_identity(reservation)]"
+		else
+			tracked_task8_cleanup_reservations -= reservation
+	var/task8_parent_result = ..()
+	if(task8_cleanup_operation_id)
+		var/task8_failure_text = length(tracked_task8_cleanup_failures) \
+			? tracked_task8_cleanup_failures.Join(",") \
+			: "none"
+		var/task8_terminal_atoms = 0
+		for(var/list/atom_record as anything in tracked_task8_cleanup_atom_records)
+			if(atom_record["identity"])
+				task8_terminal_atoms++
+		var/task8_terminal_reservations = 0
+		for(var/list/reservation_record as anything in tracked_task8_cleanup_reservation_records)
+			if(reservation_record["identity"])
+				task8_terminal_reservations++
+		var/task8_cleanup_succeeded = !length(tracked_task8_cleanup_failures) \
+			&& !length(tracked_task8_cleanup_atoms) \
+			&& !length(tracked_task8_cleanup_reservations)
+		apartment_task8_emit_event(
+			"unit_test",
+			src.type,
+			task8_cleanup_operation_id,
+			"pool",
+			task8_cleanup_identity,
+			null,
+			task8_cleanup_succeeded ? "resolved" : "retained",
+			task8_cleanup_succeeded ? "fixture_cleanup_complete" : task8_failure_text,
+			null,
+			"atoms=[task8_terminal_atoms],reservations=[task8_terminal_reservations],failures=[task8_failure_text]",
+		)
+		apartment_task8_emit_event(
+			"unit_test",
+			src.type,
+			task8_cleanup_operation_id,
+			"pool",
+			task8_cleanup_identity,
+			null,
+			"terminal",
+			task8_cleanup_succeeded ? "fixture_terminal_absence" : "fixture_terminal_failure",
+			null,
+			"atoms_absent=[task8_cleanup_succeeded],reservations_absent=[task8_cleanup_succeeded],failures=[task8_failure_text]",
+		)
 	tracked_reservations = null
-	return ..()
+	tracked_legacy_cap_signal_turfs = null
+	return task8_parent_result
 
 /datum/unit_test/apartment_lifecycle/proc/make_lifecycle_state(container, suffix, fingerprint = "baseline", state_type = /datum/apartment_save_state/apartment_autosave_test)
 	// Keep the identity-distinguishing serial at the front: BYOND keys are bounded, while test type paths are long.
@@ -2524,6 +2844,34 @@
 	original_content_store = SSapartments.content_store
 	unload_test_store = new("data/unit_tests/apartment_anti_grief/unload_transaction")
 	SSapartments.content_store = unload_test_store
+
+/datum/unit_test/apartment_lifecycle/proc/track_test_subsystem(datum/test_subsystem)
+	if(test_subsystem)
+		tracked_test_subsystems |= test_subsystem
+	return test_subsystem
+
+/datum/unit_test/apartment_lifecycle/proc/track_cleanup_witness(datum/witness)
+	if(witness)
+		tracked_cleanup_witnesses |= witness
+	return witness
+
+/datum/unit_test/apartment_lifecycle/proc/track_cleanup_datum(datum/owner)
+	if(owner)
+		tracked_cleanup_datums |= owner
+	return owner
+
+/datum/unit_test/apartment_lifecycle/proc/safe_evacuation_destination_is_valid(datum/container, turf/candidate)
+	if(!container || !candidate)
+		return FALSE
+	var/list/danger_lookup = list()
+	var/list/footprint = SSapartments.get_apartment_turfs(container)
+	if(!islist(footprint) || !length(footprint))
+		return FALSE
+	for(var/turf/doomed_turf as anything in footprint)
+		if(!doomed_turf)
+			return FALSE
+		danger_lookup[doomed_turf] = TRUE
+	return is_verified_reservation_evacuation_destination(candidate, danger_lookup)
 
 /datum/unit_test/apartment_lifecycle/proc/seed_unload_io_state(datum/container, suffix, save_state_type = /datum/apartment_save_state/apartment_unload_io_test, district_slot_index = 1)
 	var/datum/apartment_save_state/state = make_lifecycle_state(container, suffix, "baseline", save_state_type)
@@ -2623,52 +2971,117 @@
 /// Allocates one real, governed one-tile district apartment backed by a production save state and authenticated
 /// unit-test store. Callers add their object graph, then prepare_live_escrow_transaction() crosses the real
 /// checkpoint-to-escrow boundary.
-/datum/unit_test/apartment_lifecycle/proc/make_live_escrow_slot(suffix)
+
+/datum/unit_test/apartment_lifecycle/proc/make_live_escrow_slot(suffix, container_type = /datum/district_slot)
 	install_unload_test_store()
-	var/turf/apartment_turf = allocate_safe_evacuation_turf()
-	if(!apartment_turf)
-		return null
-	apartment_turf = apartment_turf.ChangeTurf(/turf/open/floor/plating, list(/turf/open/floor/plating))
-	var/datum/district_slot/slot = new
+	var/datum/container
 	var/datum/map_template/condo/template = new
 	template.width = 1
 	template.height = 1
 	tracked_escrow_templates |= template
-	slot.bottom_left = apartment_turf
-	slot.loaded_template = template
-	slot.footprint_turfs = list(apartment_turf)
-	var/list/io_fixture = seed_unload_io_state(slot, suffix, /datum/apartment_save_state)
+	if(container_type == /datum/turf_reservation/condo)
+		var/datum/turf_reservation/condo/legacy_reservation = SSmapping.request_turf_block_reservation(1, 1, 1, reservation_type = /datum/turf_reservation/condo)
+		if(!legacy_reservation)
+			return null
+		tracked_reservations |= legacy_reservation
+		legacy_reservation.condo_template = template
+		condo_force_areas(legacy_reservation)
+		for(var/turf/current as anything in legacy_reservation.reserved_turfs)
+			current.ChangeTurf(/turf/open/floor/plating, list(/turf/open/floor/plating))
+		if(!SSapartments.capture_apartment_layout(legacy_reservation))
+			return null
+		container = legacy_reservation
+	else
+		var/turf/apartment_turf = allocate_safe_evacuation_turf()
+		if(!apartment_turf)
+			return null
+		apartment_turf = apartment_turf.ChangeTurf(/turf/open/floor/plating, list(/turf/open/floor/plating))
+		var/datum/district_slot/slot = new
+		slot.bottom_left = apartment_turf
+		slot.loaded_template = template
+		slot.footprint_turfs = list(apartment_turf)
+		tracked_slots |= slot
+		container = slot
+	var/list/io_fixture = seed_unload_io_state(container, suffix, /datum/apartment_save_state)
 	var/datum/apartment_save_state/state = io_fixture?["state"]
-	if(!state || !SSapartments.capture_apartment_layout(slot))
+	if(!state || !SSapartments.capture_apartment_layout(container))
 		return null
+	if(istype(container, /datum/turf_reservation/condo))
+		var/area/misc/condo/unit_area = get_area(SSapartments.get_apartment_bottom_left(container))
+		if(!istype(unit_area))
+			return null
+		unit_area.reservation = container
+		unit_area.owner_ckey = state.owner_ckey
+		unit_area.owner_slot_index = state.owner_slot_index
 	return list(
-		"slot" = slot,
+		"slot" = container,
+		"container" = container,
 		"state" = state,
 		"database" = io_fixture?["database"],
-		"turf" = slot.bottom_left,
+		"turf" = SSapartments.get_apartment_turfs(container)?[1],
 		"template" = template,
 	)
+
+/datum/unit_test/apartment_lifecycle/proc/assert_live_legacy_fixture(list/fixture, label)
+	var/datum/turf_reservation/condo/reservation = fixture?["container"]
+	if(!istype(reservation))
+		return TRUE
+	var/datum/apartment_save_state/state = fixture?["state"]
+	var/datum/map_template/condo/template = fixture?["template"]
+	var/turf/bottom_left = SSapartments.get_apartment_bottom_left(reservation)
+	var/turf/expected_top_right = bottom_left && template \
+		? locate(bottom_left.x + template.width - 1, bottom_left.y + template.height - 1, bottom_left.z) \
+		: null
+	var/turf/top_right = reservation.top_right_turfs?[1]
+	var/list/reserved_turfs = SSapartments.get_apartment_turfs(reservation)
+	var/area/misc/condo/unit_area = bottom_left ? get_area(bottom_left) : null
+	var/linkage_valid = istype(unit_area) && unit_area.reservation == reservation \
+		&& unit_area.owner_ckey == state?.owner_ckey \
+		&& unit_area.owner_slot_index == state?.owner_slot_index \
+		&& isnull(unit_area.owning_slot)
+	var/bounds_valid = template && bottom_left && top_right && expected_top_right == top_right \
+		&& reservation.width == template.width \
+		&& reservation.height == template.height \
+		&& length(reservation.bottom_left_turfs) == reservation.z_size \
+		&& length(reservation.top_right_turfs) == reservation.z_size \
+		&& length(reserved_turfs) == reservation.width * reservation.height * reservation.z_size \
+		&& reservation.bottom_left_turfs[1] == fixture?["turf"]
+	var/fallback_ejection_valid = istype(unit_area) && unit_area.eject_blacklisted_items(null) == TRUE
+	TEST_ASSERT_EQUAL(reservation.condo_template, template, "[label] must bind the exact generated template to its legacy reservation.")
+	TEST_ASSERT(linkage_valid, "[label] must bind the legacy condo area to its reservation and authenticated owner without an owning-slot alias.")
+	TEST_ASSERT(bounds_valid, "[label] must preserve the exact legacy reservation/template bounds and bottom-left identity.")
+	TEST_ASSERT(fallback_ejection_valid, "[label] empty-content ejection must pass through the linked legacy area's null-destination fallback.")
+	return reservation.condo_template == template && linkage_valid && bounds_valid && fallback_ejection_valid
 
 /datum/unit_test/apartment_lifecycle/proc/prepare_live_escrow_transaction(
 	list/fixture,
 	reason,
 	transaction_type = /datum/apartment_unload_transaction,
 )
-	var/datum/district_slot/slot = fixture?["slot"]
+	var/datum/container = fixture?["container"] || fixture?["slot"]
 	var/datum/apartment_save_state/state = fixture?["state"]
-	if(!slot || !state)
+	if(!container || !state)
 		return null
-	SSapartments.attach_apartment_container_trackers(slot, state)
+	if(istype(container, /datum/district_slot))
+		SSapartments.register_slot_cap_signals(container)
+	else if(istype(container, /datum/turf_reservation/condo))
+		var/datum/turf_reservation/condo/reservation = container
+		var/list/cap_signal_turfs = reservation.reserved_turfs.Copy()
+		SSapartments.unregister_condo_cap_signals(cap_signal_turfs)
+		SSapartments.register_condo_cap_signals(cap_signal_turfs)
+		tracked_legacy_cap_signal_turfs[reservation] = cap_signal_turfs
+	SSapartments.attach_apartment_container_trackers(container, state)
 	var/datum/apartment_unload_transaction/transaction = new transaction_type(
 		SSapartments,
 		state.owner_ckey,
 		state.owner_slot_index,
 		reason,
-		slot,
+		container,
 		state.load_generation,
 	)
 	tracked_unload_transactions |= transaction
 	if(!transaction.prepare())
+		fixture["last_prepare_failure"] = transaction.failure_reason
 		qdel(transaction)
 		return null
 	return transaction
@@ -3305,12 +3718,10 @@
 
 /datum/unit_test/apartment_legacy_idle_unload_failure/Run()
 	install_unload_test_store()
-	var/datum/turf_reservation/condo/reservation = SSmapping.request_turf_block_reservation(1, 1, 1, reservation_type = /datum/turf_reservation/condo)
+	var/datum/turf_reservation/condo/reservation = make_bounded_unload_container(/datum/turf_reservation/condo)
 	TEST_ASSERT(reservation, "The legacy idle failure fixture must allocate a real reservation.")
 	if(!reservation)
 		return
-	tracked_reservations |= reservation
-	condo_force_areas(reservation)
 	var/turf/apartment_turf = reservation.bottom_left_turfs[1]
 	var/area/misc/condo/unit_area = get_area(apartment_turf)
 	var/list/io_fixture = seed_unload_io_state(reservation, "idle_failure")
@@ -3332,94 +3743,211 @@
 
 /datum/unit_test/apartment_unload_transaction_order/Run()
 	install_unload_test_store()
-	var/list/containers = list(
-		make_bounded_unload_container(/datum/turf_reservation/condo),
-		make_bounded_unload_container(/datum/district_slot),
-	)
-	for(var/datum/container in containers)
-		TEST_ASSERT(container, "Every transaction-order fixture must allocate real governed apartment bounds.")
-		if(!container)
-			continue
-		var/list/io_fixture = seed_unload_io_state(container, "order_[containers.Find(container)]")
-		var/datum/apartment_save_state/apartment_unload_io_test/state = io_fixture["state"]
-		SSapartments.mark_apartment_dirty(container, "fixture", 0)
-		var/datum/apartment_unload_transaction/apartment_lifecycle_test/transaction = new(
-			SSapartments,
-			state.owner_ckey,
-			state.owner_slot_index,
-			"unit_test",
-			container,
-			state.load_generation,
-		)
-		TEST_ASSERT(transaction.execute(), "A stable [container.type] transaction must complete.")
-		TEST_ASSERT(deep_compare_list(transaction.observed_phases, list("checkpoint", "physical preflight", "evacuation", "physical apply", "runtime detach", "metadata commit")), "[container.type] teardown must checkpoint, preflight, evacuate while protected, physically replace, detach runtime tracking, then commit metadata.")
-		TEST_ASSERT(!state.unload_in_progress, "The shared cleanup tail must release the unload guard after success.")
-		qdel(transaction)
+	for(var/container_type in list(/datum/turf_reservation/condo, /datum/district_slot))
+		for(var/suffix in list("order_first", "order_second"))
+			var/list/live_fixture = make_live_escrow_slot("[container_type]_[suffix]", container_type)
+			var/datum/container = live_fixture?["container"]
+			var/datum/apartment_save_state/state = live_fixture?["state"]
+			TEST_ASSERT(container && state, "Every transaction-order fixture must allocate a real governed apartment and save state.")
+			if(!container || !state)
+				continue
+			TEST_ASSERT(assert_live_legacy_fixture(live_fixture, "[container.type] transaction-order fixture"), "The legacy transaction-order fixture must be fully linked before checkpoint.")
+			SSapartments.mark_apartment_dirty(container, "fixture", 0)
+			var/datum/apartment_unload_transaction/apartment_lifecycle_test/transaction = new(
+				SSapartments,
+				state.owner_ckey,
+				state.owner_slot_index,
+				"unit_test",
+				container,
+				state.load_generation,
+			)
+			tracked_unload_transactions |= transaction
+			var/transaction_completed = transaction.execute()
+			var/observed_phase_text = transaction.observed_phases.Join(",")
+			TEST_ASSERT(transaction_completed, "A stable [container.type] transaction must complete. ejection=[transaction.observed_ejection_result]; checkpoint=[transaction.observed_checkpoint_result]; escrow=[transaction.observed_escrow_install_result]; checkpoint_reason=[state.vars["checkpoint_failure_reason"]]; failure=[transaction.failure_reason]; phases=[observed_phase_text]; area_reservation=[transaction.observed_area_reservation_matches]; area_owning_slot=[transaction.observed_area_owning_slot_matches]; exterior=[transaction.observed_exterior_turf]")
+			TEST_ASSERT(transaction.observed_ejection_result == TRUE \
+				&& transaction.observed_checkpoint_result == TRUE \
+				&& transaction.observed_escrow_install_result == TRUE \
+				&& transaction.ejection_parent_call_count == 1 \
+				&& transaction.checkpoint_parent_call_count == 1 \
+				&& transaction.escrow_install_parent_call_count == 1, "A stable [container.type] transaction must observe each production phase result and invoke each parent seam exactly once.")
+			TEST_ASSERT(deep_compare_list(transaction.observed_phases, list("checkpoint", "physical preflight", "evacuation", "physical apply", "runtime detach", "metadata commit")), "[container.type] teardown must checkpoint, preflight, evacuate while protected, physically replace, detach runtime tracking, then commit metadata.")
+			TEST_ASSERT(!state.unload_in_progress, "The shared cleanup tail must release the unload guard after success.")
+			qdel(transaction)
 
 /datum/unit_test/apartment_unload_transaction_preflight_failure
 	parent_type = /datum/unit_test/apartment_lifecycle
 
+
 /datum/unit_test/apartment_unload_transaction_preflight_failure/Run()
 	install_unload_test_store()
-	var/datum/turf_reservation/condo/reservation = make_bounded_unload_container(/datum/turf_reservation/condo)
-	TEST_ASSERT(reservation, "The preflight-failure fixture must allocate real governed apartment bounds.")
-	if(!reservation)
-		return
-	var/list/io_fixture = seed_unload_io_state(reservation, "preflight_failure")
-	var/datum/apartment_save_state/apartment_unload_io_test/state = io_fixture["state"]
-	var/datum/apartment_unload_transaction/apartment_lifecycle_test/transaction = new(
-		SSapartments,
-		state.owner_ckey,
-		state.owner_slot_index,
-		"preflight_failure",
-		reservation,
-		state.load_generation,
-	)
-	transaction.fail_physical_preflight = TRUE
-	TEST_ASSERT(!transaction.execute(), "A failed physical preflight must abort the unload transaction.")
-	TEST_ASSERT_EQUAL(transaction.failure_reason, APARTMENT_UNLOAD_FAILURE_PREFLIGHT, "Physical preflight failure must retain its typed failure reason.")
-	TEST_ASSERT(deep_compare_list(transaction.observed_phases, list("checkpoint", "physical preflight")), "A physical preflight failure must run no evacuation, physical apply, runtime detach, or metadata commit.")
-	TEST_ASSERT_EQUAL(SSapartments.active_owned_apartments[state.owner_key], reservation, "A physical preflight failure must leave the exact loaded container active.")
-	TEST_ASSERT(!state.unload_in_progress, "A physical preflight failure must release the unload guard through the shared cleanup tail.")
-	qdel(transaction)
+	for(var/container_type in list(/datum/turf_reservation/condo, /datum/district_slot))
+		var/list/fixture = make_live_escrow_slot("preflight_failure_[container_type]", container_type)
+		var/datum/reservation = fixture?["container"]
+		var/datum/apartment_save_state/state = fixture?["state"]
+		TEST_ASSERT(reservation && state, "The [container_type] preflight-failure fixture must allocate a real governed apartment and save state.")
+		if(!reservation || !state)
+			continue
+		TEST_ASSERT(assert_live_legacy_fixture(fixture, "[container_type] preflight-failure fixture"), "The legacy preflight-failure fixture must be fully linked before checkpoint.")
+		var/datum/apartment_unload_transaction/apartment_lifecycle_test/transaction = new(
+			SSapartments,
+			state.owner_ckey,
+			state.owner_slot_index,
+			"preflight_failure",
+			reservation,
+			state.load_generation,
+		)
+		tracked_unload_transactions |= transaction
+		transaction.fail_physical_preflight = TRUE
+		TEST_ASSERT(!transaction.execute(), "A [container_type] failed physical preflight must abort the unload transaction.")
+		var/observed_phase_text = transaction.observed_phases.Join(",")
+		TEST_ASSERT_EQUAL(transaction.failure_reason, APARTMENT_UNLOAD_FAILURE_PREFLIGHT, "[container_type] physical preflight failure must retain its typed failure reason. ejection=[transaction.observed_ejection_result]; checkpoint=[transaction.observed_checkpoint_result]; escrow=[transaction.observed_escrow_install_result]; checkpoint_reason=[state.vars["checkpoint_failure_reason"]]; failure=[transaction.failure_reason]; phases=[observed_phase_text]; area_reservation=[transaction.observed_area_reservation_matches]; area_owning_slot=[transaction.observed_area_owning_slot_matches]; exterior=[transaction.observed_exterior_turf]")
+		TEST_ASSERT(transaction.observed_ejection_result == TRUE \
+				&& transaction.observed_checkpoint_result == TRUE \
+				&& transaction.observed_escrow_install_result == TRUE \
+				&& transaction.ejection_parent_call_count == 1 \
+				&& transaction.checkpoint_parent_call_count == 1 \
+				&& transaction.escrow_install_parent_call_count == 1, "A [container_type] preflight failure must still observe each production preparation result and invoke each parent seam exactly once.")
+		TEST_ASSERT(deep_compare_list(transaction.observed_phases, list("checkpoint", "physical preflight")), "A [container_type] physical preflight failure must run no evacuation, physical apply, runtime detach, or metadata commit.")
+		TEST_ASSERT_EQUAL(SSapartments.active_owned_apartments[state.owner_key], reservation, "A [container_type] physical preflight failure must leave the exact loaded container active.")
+		TEST_ASSERT(!state.unload_in_progress, "A [container_type] physical preflight failure must release the unload guard through the shared cleanup tail.")
+		qdel(transaction)
 
 /datum/unit_test/apartment_unload_transaction_post_physical_failures
 	parent_type = /datum/unit_test/apartment_lifecycle
 
 /datum/unit_test/apartment_unload_transaction_post_physical_failures/Run()
 	install_unload_test_store()
+	begin_task8_cleanup_witness("post_physical_failure_fixtures", "post_physical_failure")
 	var/list/failure_cases = list("runtime detach", "metadata commit")
-	for(var/failure_case in failure_cases)
-		for(var/container_type in list(/datum/turf_reservation/condo, /datum/district_slot))
-			var/datum/container = make_bounded_unload_container(container_type)
-			TEST_ASSERT(container, "The [failure_case] fixture must allocate real governed [container_type] bounds.")
-			if(!container)
-				continue
-			var/list/io_fixture = seed_unload_io_state(container, "post_[failure_case]_[container_type]")
-			var/datum/apartment_save_state/apartment_unload_io_test/state = io_fixture["state"]
-			var/datum/apartment_unload_transaction/apartment_lifecycle_test/transaction = new(
-				SSapartments,
-				state.owner_ckey,
-				state.owner_slot_index,
-				"post_physical_failure",
-				container,
-				state.load_generation,
-			)
-			if(failure_case == "runtime detach")
-				transaction.fail_runtime_detach = TRUE
-			else
-				transaction.fail_metadata_commit = TRUE
-			TEST_ASSERT(!transaction.execute(), "A [container_type] [failure_case] failure after physical apply must fail the transaction.")
-			var/expected_reason = failure_case == "runtime detach" ? APARTMENT_UNLOAD_FAILURE_RUNTIME_DETACH : APARTMENT_UNLOAD_FAILURE_METADATA
-			TEST_ASSERT_EQUAL(transaction.failure_reason, expected_reason, "A post-physical [failure_case] must retain its typed failure reason.")
-			TEST_ASSERT(SSapartments.is_apartment_container_quarantined(container), "A post-physical [failure_case] must quarantine the container before releasing its guard.")
-			TEST_ASSERT(SSapartments.is_apartment_unload_in_progress(container), "Quarantine must keep admission closed after the short unload guard releases.")
-			var/list/expected_phases = list("checkpoint", "physical preflight", "evacuation", "physical apply", "runtime detach")
-			if(failure_case == "metadata commit")
-				expected_phases += "metadata commit"
-			TEST_ASSERT(deep_compare_list(transaction.observed_phases, expected_phases), "A [failure_case] must stop at its real post-physical seam.")
-			TEST_ASSERT(dispose_retained_content_escrow(transaction), "The [failure_case] fixture must remove its deliberately retained empty escrow from both strong test-process registries.")
-			qdel(transaction)
+	for(var/container_type in list(/datum/turf_reservation/condo, /datum/district_slot))
+		for(var/failure_case in failure_cases)
+			for(var/suffix in list("post_[failure_case]_first", "post_[failure_case]_second"))
+				var/list/fixture = make_live_escrow_slot("[container_type]_[suffix]", container_type)
+				var/datum/container = fixture?["container"]
+				var/datum/apartment_save_state/state = fixture?["state"]
+				TEST_ASSERT(container && state, "The [failure_case] fixture must allocate a real governed apartment and save state.")
+				if(!container || !state)
+					continue
+				var/is_legacy_container = istype(container, /datum/turf_reservation/condo)
+				var/branch_name = "[is_legacy_container ? "legacy" : "district"]|[failure_case == "runtime detach" ? "runtime_detach" : "metadata_commit"]|[findtext(suffix, "first") ? "first" : "second"]"
+				var/operation_id = apartment_task8_next_operation_id("escrow")
+				var/footprint_hash = apartment_task8_footprint_hash(SSapartments.get_apartment_turfs(container))
+				var/operation_identity = "owner:[state.owner_key]"
+				apartment_task8_emit_event("unit_test", src.type, operation_id, "escrow", operation_identity, footprint_hash, "begin", "post_physical_fixture_started", branch_name, "container=[container.type],suffix=[suffix]")
+				TEST_ASSERT(assert_live_legacy_fixture(fixture, "[container.type] [failure_case] fixture"), "The legacy [failure_case] fixture must be fully linked before checkpoint.")
+				var/datum/apartment_unload_transaction/apartment_lifecycle_test/transaction = new(
+					SSapartments,
+					state.owner_ckey,
+					state.owner_slot_index,
+					"post_physical_failure",
+					container,
+					state.load_generation,
+				)
+				tracked_unload_transactions |= transaction
+				if(failure_case == "runtime detach")
+					transaction.fail_runtime_detach = TRUE
+				else
+					transaction.fail_metadata_commit = TRUE
+				TEST_ASSERT(!transaction.execute(), "A [suffix] [failure_case] failure after physical apply must fail the transaction.")
+				var/expected_reason = failure_case == "runtime detach" ? APARTMENT_UNLOAD_FAILURE_RUNTIME_DETACH : APARTMENT_UNLOAD_FAILURE_METADATA
+				var/datum/apartment_content_escrow/retained_escrow = find_retained_content_escrow(transaction, state.owner_key)
+				var/escrow_identity = retained_escrow ? REF(retained_escrow) : null
+				var/retained_assertions = "retained=[!!retained_escrow],quarantined=[SSapartments.is_apartment_container_quarantined(container)],admission_closed=[SSapartments.is_apartment_unload_in_progress(container)],escrow_id=[escrow_identity]"
+				apartment_task8_emit_event("unit_test", src.type, operation_id, "escrow", operation_identity, footprint_hash, "expected_fault", expected_reason, branch_name, "failure_reason=[expected_reason]")
+				apartment_task8_emit_event("unit_test", src.type, operation_id, "escrow", operation_identity, footprint_hash, "retained", expected_reason, branch_name, retained_assertions)
+				var/observed_phase_text = transaction.observed_phases.Join(",")
+				TEST_ASSERT_EQUAL(transaction.failure_reason, expected_reason, "A post-physical [failure_case] must retain its typed failure reason. ejection=[transaction.observed_ejection_result]; checkpoint=[transaction.observed_checkpoint_result]; escrow=[transaction.observed_escrow_install_result]; checkpoint_reason=[state.vars["checkpoint_failure_reason"]]; failure=[transaction.failure_reason]; phases=[observed_phase_text]; area_reservation=[transaction.observed_area_reservation_matches]; area_owning_slot=[transaction.observed_area_owning_slot_matches]; exterior=[transaction.observed_exterior_turf]")
+				TEST_ASSERT(transaction.observed_ejection_result == TRUE \
+						&& transaction.observed_checkpoint_result == TRUE \
+						&& transaction.observed_escrow_install_result == TRUE \
+						&& transaction.ejection_parent_call_count == 1 \
+						&& transaction.checkpoint_parent_call_count == 1 \
+						&& transaction.escrow_install_parent_call_count == 1, "A post-physical [failure_case] must observe each production preparation result and invoke each parent seam exactly once.")
+				TEST_ASSERT(SSapartments.is_apartment_container_quarantined(container), "A post-physical [failure_case] must quarantine the container before releasing its guard.")
+				TEST_ASSERT(SSapartments.is_apartment_unload_in_progress(container), "Quarantine must keep admission closed after the short unload guard releases.")
+				var/list/expected_phases = list("checkpoint", "physical preflight", "evacuation", "physical apply", "runtime detach")
+				if(failure_case == "metadata commit")
+					expected_phases += "metadata commit"
+				TEST_ASSERT(deep_compare_list(transaction.observed_phases, expected_phases), "A [failure_case] must stop at its real post-physical seam.")
+				var/disposed = dispose_retained_content_escrow(transaction, retained_escrow)
+				var/disposal_assertions = task8_escrow_terminal_assertions(transaction, retained_escrow)
+				if(disposed)
+					apartment_task8_emit_event("unit_test", src.type, operation_id, "escrow", operation_identity, footprint_hash, "resolved", "exact_escrow_disposal", branch_name, disposal_assertions)
+				else
+					apartment_task8_emit_event("unit_test", src.type, operation_id, "escrow", operation_identity, footprint_hash, "retained", "exact_escrow_disposal_failed", branch_name, disposal_assertions)
+				TEST_ASSERT(disposed, "The [failure_case] fixture must remove its deliberately retained empty escrow from both strong test-process registries.")
+				qdel(transaction)
+				apartment_task8_emit_event("unit_test", src.type, operation_id, "escrow", operation_identity, footprint_hash, "terminal", disposed ? "exact_escrow_terminal_absence" : "exact_escrow_terminal_failure", branch_name, disposal_assertions)
+
+/datum/unit_test/apartment_quarantined_checkpoint_preserves_content
+	parent_type = /datum/unit_test/apartment_lifecycle
+
+/datum/unit_test/apartment_quarantined_checkpoint_preserves_content/Run()
+	install_unload_test_store()
+	for(var/container_type in list(/datum/turf_reservation/condo, /datum/district_slot))
+		var/list/fixture = make_live_escrow_slot("quarantine_checkpoint_[container_type]", container_type)
+		var/datum/container = fixture?["container"]
+		var/datum/apartment_save_state/state = fixture?["state"]
+		TEST_ASSERT(container && state, "The checkpoint regression must allocate a governed apartment.")
+		if(!container || !state)
+			continue
+		track_atom(new /obj/item/stack/sheet/iron(fixture["turf"], 3, FALSE))
+		var/datum/apartment_unload_transaction/apartment_lifecycle_test/transaction = prepare_live_escrow_transaction(
+			fixture,
+			"quarantined_checkpoint",
+			/datum/apartment_unload_transaction/apartment_lifecycle_test,
+		)
+		TEST_ASSERT(transaction, "A normal guarded unload must checkpoint its contents before the injected failure.")
+		if(!transaction)
+			continue
+		transaction.fail_runtime_detach = TRUE
+		TEST_ASSERT(!transaction.finalize(), "The injected post-physical failure must retain the seized contents.")
+		var/datum/apartment_content_escrow/escrow = find_retained_content_escrow(transaction, state.owner_key)
+		TEST_ASSERT(escrow && !state.unload_in_progress, "The failed unload must retain its escrow after releasing the short unload guard.")
+		if(!escrow)
+			continue
+		TEST_ASSERT_EQUAL(length(escrow.retained_snapshot.objects), 1, "The last authenticated snapshot must contain the stack seized out of the live footprint.")
+		var/content_path = unload_test_store.content_path(state.owner_ckey, state.owner_slot_index)
+		var/authority_path = unload_test_store.authority_path(state.owner_ckey, state.owner_slot_index)
+		var/content_before = file2text(content_path)
+		var/content_backup_before = file2text("[content_path].savebac")
+		var/authority_before = file2text(authority_path)
+		var/authority_backup_before = file2text("[authority_path].savebac")
+		var/revision_before = state.revision
+		var/fingerprint_before = state.last_fingerprint
+		var/now = world.time
+		state.next_fingerprint_audit = 0
+		SSapartments.process_apartment_fingerprint_audits(now)
+		TEST_ASSERT_EQUAL(state.revision, revision_before, "The fingerprint audit must not treat a quarantined, emptied footprint as an owner edit.")
+		TEST_ASSERT_NULL(state.timer_id, "Quarantined fingerprint audits must not enqueue a replacement checkpoint.")
+		TEST_ASSERT(!SSapartments.mark_apartment_dirty(container, "quarantined_edit", now), "Quarantined state must not accept new dirty events.")
+		TEST_ASSERT(!SSapartments.flush_apartment_checkpoint(state.owner_key, "shutdown", TRUE, TRUE, now), "Shutdown must reject a quarantined live snapshot.")
+		TEST_ASSERT(!SSapartments.flush_apartment_checkpoint(state.owner_key, "clean_flush", FALSE, FALSE, now), "A clean-state shortcut must not report quarantine as a successful checkpoint.")
+		TEST_ASSERT(!SSapartments.checkpoint_apartment_save_state(state, TRUE, TRUE, now), "Direct checkpoint callers must not overwrite retained recovery content.")
+		TEST_ASSERT_EQUAL(state.checkpoint_failure_reason, APARTMENT_UNLOAD_FAILURE_QUARANTINED, "The checkpoint boundary must report its quarantine refusal.")
+		state.cancel_queued_timer()
+		state.timer_revision = state.revision
+		state.timer_due_at = now
+		TEST_ASSERT(!SSapartments.run_apartment_autosave(state.owner_key, state.container_ref, state.load_generation, state.revision, now), "An already queued callback must not save the quarantined footprint.")
+		state.revision++
+		TEST_ASSERT(!SSapartments.schedule_apartment_autosave(state.owner_key, now, TRUE), "A failed quarantined checkpoint must not start a retry loop.")
+		if(istype(container, /datum/turf_reservation/condo))
+			var/datum/turf_reservation/condo/reservation = container
+			reservation.quarantined = FALSE
+		else
+			var/datum/district_slot/slot = container
+			slot.quarantined = FALSE
+		TEST_ASSERT(!SSapartments.checkpoint_apartment_save_state(state, TRUE, TRUE, now), "Retained escrow must independently block writes even if a quarantine flag is cleared.")
+		TEST_ASSERT_EQUAL(state.checkpoint_failure_reason, APARTMENT_UNLOAD_FAILURE_ESCROW, "The retained escrow registry must remain an independent checkpoint refusal.")
+		SSapartments.quarantine_apartment_container(container, APARTMENT_UNLOAD_FAILURE_RUNTIME_DETACH)
+		TEST_ASSERT_EQUAL(state.last_fingerprint, fingerprint_before, "Blocked saves must retain the last authenticated fingerprint.")
+		TEST_ASSERT_EQUAL(file2text(content_path), content_before, "The authenticated main contents must remain byte-identical after every blocked save route.")
+		TEST_ASSERT_EQUAL(file2text("[content_path].savebac"), content_backup_before, "Blocked saves must not rotate the authenticated content backup.")
+		TEST_ASSERT_EQUAL(file2text(authority_path), authority_before, "Blocked saves must not advance the authority generation.")
+		TEST_ASSERT_EQUAL(file2text("[authority_path].savebac"), authority_backup_before, "Blocked saves must not rotate the authority backup.")
+		TEST_ASSERT(dispose_retained_content_escrow(transaction, escrow), "The regression must dispose its retained test escrow after verifying persistence.")
+		qdel(transaction)
 
 /datum/unit_test/apartment_unload_transaction_failures
 	parent_type = /datum/unit_test/apartment_lifecycle
@@ -3450,6 +3978,7 @@
 				container,
 				state.load_generation,
 			)
+			tracked_unload_transactions |= transaction
 			TEST_ASSERT(!transaction.execute(), "A [container_type] [failure_mode] checkpoint failure must abort the destructive transaction.")
 			TEST_ASSERT_EQUAL(transaction.failure_reason, APARTMENT_UNLOAD_FAILURE_CHECKPOINT, "A [container_type] [failure_mode] failure must report the typed checkpoint failure.")
 			TEST_ASSERT(deep_compare_list(transaction.observed_phases, list("checkpoint")), "A [container_type] [failure_mode] failure must not detach, evacuate, or clear.")
@@ -3574,20 +4103,18 @@
 
 /datum/unit_test/apartment_district_unload_all_or_abort/Run()
 	install_unload_test_store()
-	var/datum/district_slot/first = make_bounded_unload_container(/datum/district_slot)
+	var/list/first_fixture = make_live_escrow_slot("district_first", /datum/district_slot)
+	var/datum/district_slot/first = first_fixture?["slot"]
 	TEST_ASSERT(first, "The district all-or-abort fixture must allocate its first governed slot.")
 	if(!first)
 		return
-	var/list/first_fixture = seed_unload_io_state(first, "district_first")
-	var/datum/apartment_save_state/apartment_unload_io_test/first_state = first_fixture["state"]
-	var/datum/district_slot/second = make_bounded_unload_container(/datum/district_slot)
+	var/datum/apartment_save_state/first_state = first_fixture["state"]
+	var/list/second_fixture = make_live_escrow_slot("district_second", /datum/district_slot)
+	var/datum/district_slot/second = second_fixture?["slot"]
 	TEST_ASSERT(second, "The district all-or-abort fixture must allocate its second governed slot.")
 	if(!second)
 		return
-	var/list/second_fixture = seed_unload_io_state(second, "district_second")
-	var/datum/apartment_save_state/apartment_unload_io_test/second_state = second_fixture["state"]
-	first_state.fake_fingerprint = "first_changed"
-	second_state.fake_fingerprint = "second_changed"
+	var/datum/apartment_save_state/second_state = second_fixture["state"]
 	SSapartments.mark_apartment_dirty(first, "fixture", 0)
 	SSapartments.mark_apartment_dirty(second, "fixture", 0)
 	unload_test_store.failure_mode = "content_main"
@@ -3598,8 +4125,6 @@
 	TEST_ASSERT(!first_state.unload_in_progress && !second_state.unload_in_progress, "Aborting district preflight must release every acquired guard.")
 
 	unload_test_store.failure_mode = null
-	first_state.fake_fingerprint = "baseline"
-	second_state.fake_fingerprint = "baseline"
 	prepared = SSapartments.prepare_district_unload_transactions(list(first, second), "district_test_success")
 	TEST_ASSERT_EQUAL(length(prepared), 2, "A successful district preflight must acquire and checkpoint every owned loaded slot.")
 	TEST_ASSERT_EQUAL(SSapartments.active_owned_apartments[first_state.owner_key], first, "Successful preflight alone must not clear the first slot.")
@@ -3613,40 +4138,50 @@
 
 /datum/unit_test/apartment_debug_unload_authorization/Run()
 	install_unload_test_store()
-	var/turf/panel_turf = run_loc_floor_bottom_left
-	var/area/original_area = panel_turf.loc
-	var/area/misc/condo/unit_area = new
-	panel_turf.change_area(original_area, unit_area)
-	var/datum/district_slot/slot = new
-	var/list/io_fixture = seed_unload_io_state(slot, "debug")
-	var/datum/apartment_save_state/apartment_unload_io_test/state = io_fixture["state"]
-	slot.bottom_left = panel_turf
-	slot.footprint_turfs = list(panel_turf)
-	var/datum/map_template/condo/loaded_template = new
-	slot.loaded_template = loaded_template
+	// Backend authorization reaches the real destructive operation. A bare district datum with an empty template
+	// has neither a captured shell nor a vacant replacement and cannot represent its successful branch.
+	var/datum/turf_reservation/condo/reservation = make_bounded_unload_container(/datum/turf_reservation/condo)
+	TEST_ASSERT(reservation, "The debug backend fixture must own a real guarded allocator claim.")
+	var/turf/panel_turf = reservation.reserved_turfs[1]
+	var/area/misc/condo/unit_area = get_area(panel_turf)
+	var/list/io_fixture = seed_unload_io_state(reservation, "debug", /datum/apartment_save_state)
+	var/datum/apartment_save_state/state = io_fixture["state"]
 	unit_area.owner_ckey = state.owner_ckey
 	unit_area.owner_slot_index = state.owner_slot_index
-	unit_area.owning_slot = slot
+	unit_area.reservation = reservation
 	var/obj/structure/apartment_panel/panel = track_atom(new /obj/structure/apartment_panel(panel_turf))
 	var/mob/living/carbon/human/consistent/owner = make_minded_human(state.owner_ckey, state.owner_slot_index, panel_turf)
 	var/mob/living/carbon/human/consistent/wrong_slot = make_minded_human(state.owner_ckey, state.owner_slot_index + 1, panel_turf)
 	var/mob/living/carbon/human/consistent/guest = make_minded_human("ApartmentDebugGuest", state.owner_slot_index, panel_turf)
+	var/turf/owner_destination = allocate_safe_evacuation_turf()
+	var/turf/wrong_slot_destination = allocate_safe_evacuation_turf()
+	var/turf/guest_destination = allocate_safe_evacuation_turf()
+	var/debug_destinations_are_valid = owner_destination != wrong_slot_destination \
+		&& owner_destination != guest_destination \
+		&& wrong_slot_destination != guest_destination \
+		&& safe_evacuation_destination_is_valid(reservation, owner_destination) \
+		&& safe_evacuation_destination_is_valid(reservation, wrong_slot_destination) \
+		&& safe_evacuation_destination_is_valid(reservation, guest_destination)
+	TEST_ASSERT(debug_destinations_are_valid, "The debug authorization fixture must use distinct production-safe destinations outside the complete doomed reservation.")
+	if(!debug_destinations_are_valid)
+		return
+	SSapartments.remember_return_location(owner, owner_destination)
+	SSapartments.remember_return_location(wrong_slot, wrong_slot_destination)
+	SSapartments.remember_return_location(guest, guest_destination)
 
 	var/list/data = panel.ui_data(owner)
 	TEST_ASSERT(data["debug_unload_available"], "A TESTING panel must advertise the debug unload only to its slot-aware owner.")
 	TEST_ASSERT_NULL(panel.resolve_debug_unload_context(wrong_slot), "The TESTING backend must reject the same ckey on the wrong character slot.")
 	TEST_ASSERT_NULL(panel.resolve_debug_unload_context(guest), "The TESTING backend must reject a guest.")
 	var/list/context = panel.resolve_debug_unload_context(owner)
-	TEST_ASSERT_EQUAL(context?["container"], slot, "The TESTING backend must derive the exact active container from the panel's own area.")
+	TEST_ASSERT_EQUAL(context?["container"], reservation, "The TESTING backend must derive the exact active container from the panel's own area.")
 	TEST_ASSERT_EQUAL(context?["generation"], state.load_generation, "The TESTING backend must derive the active generation from server state.")
 
 	var/datum/tgui/ui = new(owner, panel, "ApartmentPanel", panel.name)
 	TEST_ASSERT(panel.ui_act("debug_unload", list("owner_ckey" = "forged", "slot_index" = 999), ui), "The authorized TESTING debug action must ignore browser identity parameters and use server-derived identity.")
+	TEST_ASSERT(owner.loc == owner_destination && wrong_slot.loc == wrong_slot_destination && guest.loc == guest_destination, "The TESTING debug unload must evacuate every living occupant to its own remembered safe destination.")
 	TEST_ASSERT(!panel.ui_act("debug_unload", list(), ui), "A repeated debug click after unload must be rejected as stale.")
 	qdel(ui)
-	panel_turf.change_area(unit_area, original_area)
-	qdel(unit_area)
-	qdel(loaded_template)
 #endif
 
 /datum/unit_test/apartment_debug_unload_normal_build
@@ -3842,9 +4377,13 @@
 	TEST_ASSERT(valid_slot, "The valid-authority transaction fixture must allocate real governed slot bounds.")
 	if(!valid_slot)
 		return
-	var/list/valid_fixture = seed_unload_io_state(valid_slot, "authority_valid_clean")
-	var/datum/apartment_save_state/apartment_unload_io_test/valid_state = valid_fixture["state"]
+	var/list/valid_fixture = seed_unload_io_state(valid_slot, "authority_valid_clean", /datum/apartment_save_state)
+	var/datum/apartment_save_state/valid_state = valid_fixture["state"]
 	var/datum/json_database/apartment_authority/apartment_anti_grief_test/valid_database = valid_fixture["database"]
+	// Unlike the synthetic I/O states, this fixture captures actual structural floor records. Establish that
+	// actual clean baseline before measuring unload, rather than comparing it with the seed's empty record.
+	TEST_ASSERT(SSapartments.checkpoint_apartment_save_state(valid_state, FALSE, TRUE), "The clean-unload fixture must commit its actual governed geometry before measurement.")
+	unload_test_store.content_main_write_attempts = 0
 	var/list/valid_authority = SSapartments.get_apartment_authority(valid_state.owner_ckey, valid_state.owner_slot_index)
 	TEST_ASSERT_EQUAL(valid_database.get_load_status(), JSON_DB_LOAD_NEW, "A same-process first commit must retain its construction-time NEW provenance.")
 	TEST_ASSERT(valid_authority, "The valid-clean fixture must resolve its private authority.")
@@ -3854,7 +4393,8 @@
 	TEST_ASSERT(valid_current.success && !valid_current.recovered_previous, "The valid-clean fixture must authenticate its declared current main generation.")
 	TEST_ASSERT(SSapartments.validate_apartment_unload_authority(valid_state.owner_ckey, valid_state.owner_slot_index, valid_slot), "The valid-clean fixture must satisfy container-bound authority validation.")
 	var/datum/apartment_unload_transaction/apartment_lifecycle_test/valid_transaction = new(SSapartments, valid_state.owner_ckey, valid_state.owner_slot_index, "authority_valid_clean", valid_slot, valid_state.load_generation)
-	TEST_ASSERT(valid_transaction.execute(TRUE), "A clean current-main-authenticated apartment must unload successfully.")
+	tracked_unload_transactions |= valid_transaction
+	TEST_ASSERT(valid_transaction.execute(TRUE), "A clean current-main-authenticated apartment must unload successfully: [valid_transaction.failure_reason]; phases=[valid_transaction.observed_phases.Join(",")].")
 	TEST_ASSERT_EQUAL(unload_test_store.content_main_write_attempts, 0, "A clean authenticated unload must write no new content generation.")
 	qdel(valid_transaction)
 
@@ -4123,17 +4663,14 @@
 
 /datum/controller/subsystem/districts/apartment_claim_yield_test/load_block_instance(datum/district_block_instance/instance)
 	topup_load_count++
-	log_runtime("TASK8_CLAIM_PHASE real_load_[topup_load_count]_enter")
 	if(topup_load_count == 1)
 		if(during_first_load)
 			addtimer(during_first_load, 1)
 		sleep(2)
 	if(fail_first_load && topup_load_count == 1)
-		log_runtime("TASK8_CLAIM_PHASE real_load_1_fail")
 		quarantine_district_unload(districts[instance.district_id], list(instance), APARTMENT_UNLOAD_FAILURE_PHYSICAL)
 		return FALSE
 	instance.is_loaded = TRUE
-	log_runtime("TASK8_CLAIM_PHASE real_load_[topup_load_count]_success")
 	return TRUE
 
 /datum/controller/subsystem/districts/apartment_claim_yield_test/maybe_top_up_district(district_id, prospective_vacant_count)
@@ -4156,7 +4693,6 @@
 
 /datum/controller/subsystem/districts/apartment_claim_concurrency_test/maybe_top_up_district(district_id, prospective_vacant_count)
 	topup_load_count++
-	log_runtime("TASK8_CLAIM_PHASE lightweight_topup_[topup_load_count]_enter")
 	if(topup_load_count == 1 && during_topup)
 		// Apartment entitlement APIs resolve through the live subsystem. Mirror the exact synthetic token into that
 		// boundary before invoking them; production claims already originate there and need no such bridge.
@@ -4166,7 +4702,6 @@
 		// This is deterministic under focused CI and exercises the same public entry points a scheduled callback uses.
 		during_topup.Invoke()
 		sleep(1)
-	log_runtime("TASK8_CLAIM_PHASE lightweight_topup_[topup_load_count]_exit")
 	return TRUE
 
 /datum/controller/subsystem/districts/apartment_claim_concurrency_test/write_unit_to_registry(datum/district_slot/slot)
@@ -4747,9 +5282,14 @@
 	var/global_existing_slot_matches = FALSE
 	var/global_existing_district_matches = FALSE
 	var/global_existing_district_has_token = FALSE
+	var/datum/controller/subsystem/districts/swapped_district_controller
+
+/datum/unit_test/apartment_claim_topup_yield_serializes_ownership/Destroy()
+	if(swapped_district_controller && SSdistricts == test_districts)
+		SSdistricts = swapped_district_controller
+	return ..()
 
 /datum/unit_test/apartment_claim_topup_yield_serializes_ownership/proc/interleave_public_ownership_operations()
-	log_runtime("TASK8_CLAIM_PHASE lightweight_callback_enter")
 	callback_ran = TRUE
 	var/global_claim_key = SSdistricts.owner_key(claim_owner_ckey, claim_owner_slot_index)
 	SSdistricts.claim_transitions_by_owner[global_claim_key] = test_district.claim_in_progress
@@ -4790,7 +5330,6 @@
 		45,
 		"Competing Top-up Owner",
 	)
-	log_runtime("TASK8_CLAIM_PHASE lightweight_callback_exit")
 
 /datum/unit_test/apartment_claim_topup_yield_serializes_ownership/Run()
 	install_unload_test_store()
@@ -4881,7 +5420,6 @@
 	var/installed_global_existing_slot_present = TRUE
 	var/initial_vacancy = test_district.vacant_count
 	test_districts.during_topup = CALLBACK(src, PROC_REF(interleave_public_ownership_operations))
-	log_runtime("TASK8_CLAIM_PHASE lightweight_before_claim")
 	var/datum/district_slot/claimed = test_districts.claim_specific_unit(
 		test_district.district_id,
 		1,
@@ -4890,7 +5428,6 @@
 		claim_owner_slot_index,
 		"Claim Top-up Owner",
 	)
-	log_runtime("TASK8_CLAIM_PHASE lightweight_after_claim")
 	var/installed_global_claim_slot_present = FALSE
 	if(claimed)
 		SSdistricts.slots_by_owner[claim_key] = claimed
@@ -4920,6 +5457,10 @@
 	var/post_topup_entitlement = FALSE
 	var/claim_completed = FALSE
 	if(hascall(test_districts, "complete_claim_transition"))
+		// The token belongs to this exact synthetic controller. Publishing some of its lookup lists into the
+		// live controller does not transfer that ownership; bind the owner for this real commit boundary.
+		swapped_district_controller = SSdistricts
+		SSdistricts = test_districts
 		var/list/claim_identity = list(
 			"district_id" = test_district.district_id,
 			"block_instance_id" = claim_slot.block_instance.block_instance_id,
@@ -4945,6 +5486,8 @@
 		TEST_ASSERT(post_topup_entitlement, "Only the published original claim may commit its exact entitlement.")
 		if(post_topup_entitlement)
 			claim_completed = call(test_districts, "complete_claim_transition")(claim_slot, claim_owner_ckey, claim_owner_slot_index)
+		SSdistricts = swapped_district_controller
+		swapped_district_controller = null
 	TEST_ASSERT(claim_completed, "Only a successfully committed exact entitlement may release its claim transition token.")
 	TEST_ASSERT_NULL(test_district.claim_in_progress, "Entitlement completion must release the district claim gate exactly once.")
 
@@ -5615,7 +6158,7 @@
 	TEST_ASSERT(QDELETED(rotation_marker), "Registration must consume the immediate rotation marker so physical unload has no live landmark survivor.")
 	TEST_ASSERT(QDELETED(mirror_marker), "Registration must consume the immediate mirror marker so physical unload has no live landmark survivor.")
 	TEST_ASSERT(!QDELETED(outside_marker), "Registration must not consume an immediate marker outside the authenticated block scan turfs.")
-	TEST_ASSERT(test_front_door in template_created_atoms \
+	TEST_ASSERT((test_front_door in template_created_atoms) \
 		&& (rotation_marker in template_created_atoms) \
 		&& (mirror_marker in template_created_atoms) \
 		&& !(outside_marker in template_created_atoms), "Registration must add only its exact consumed markers to caller-owned cleanup evidence before their guarded qdel begins.")
@@ -6999,13 +7542,13 @@
 	TEST_ASSERT(corrupt_write.success, "The corrupt unloaded-sale authority fixture must reach disk.")
 	TEST_ASSERT(!SSapartments.save_loaded_apartment_for_sale(corrupt_slot.owner_ckey, corrupt_slot.owner_slot_index), "An unloaded sale with corrupt private authority must fail closed.")
 
-	var/datum/turf_reservation/condo/slot = make_bounded_unload_container(/datum/turf_reservation/condo)
+	var/list/loaded_fixture = make_live_escrow_slot("loaded_sale", /datum/turf_reservation/condo)
+	var/datum/turf_reservation/condo/slot = loaded_fixture?["container"]
 	TEST_ASSERT(slot, "The loaded-sale transaction fixture must allocate real governed legacy bounds.")
 	if(!slot)
 		return
-	var/list/io_fixture = seed_unload_io_state(slot, "loaded_sale")
-	var/datum/apartment_save_state/apartment_unload_io_test/state = io_fixture["state"]
-	state.revision++
+	var/datum/apartment_save_state/state = loaded_fixture?["state"]
+	SSapartments.mark_apartment_dirty(slot, "fixture", 0)
 	TEST_ASSERT(SSapartments.save_loaded_apartment_for_sale(state.owner_ckey, state.owner_slot_index), "A loaded sale must cross the shared authenticated unload transaction.")
 	TEST_ASSERT_NULL(SSapartments.active_owned_apartments[state.owner_key], "A loaded sale must clear its active container only after the transaction succeeds.")
 
@@ -7032,12 +7575,12 @@
 
 /datum/unit_test/apartment_district_slot_unload_reentry/Run()
 	install_unload_test_store()
-	var/datum/district_slot/slot = make_bounded_unload_container(/datum/district_slot)
+	var/list/slot_fixture = make_live_escrow_slot("slot_reentry", /datum/district_slot)
+	var/datum/district_slot/slot = slot_fixture?["slot"]
 	TEST_ASSERT(slot, "The slot-reentry fixture must allocate real governed slot bounds.")
 	if(!slot)
 		return
-	var/list/io_fixture = seed_unload_io_state(slot, "slot_reentry")
-	var/datum/apartment_save_state/apartment_unload_io_test/state = io_fixture["state"]
+	var/datum/apartment_save_state/state = slot_fixture?["state"]
 	var/datum/apartment_unload_transaction/apartment_lifecycle_test/transaction = new(
 		SSapartments,
 		state.owner_ckey,
@@ -7264,15 +7807,67 @@
 	parent_type = /datum/unit_test/apartment_lifecycle
 
 /datum/unit_test/apartment_escrow_nested_living_evacuation_boundary/Run()
+	begin_task8_cleanup_witness("nested_living_fixture")
+	var/list/initial_task8_reservations = tracked_reservations.Copy()
 	var/list/success_fixture = make_live_escrow_slot("nested_success")
 	TEST_ASSERT(success_fixture, "The nested-living success fixture must establish one authenticated live apartment.")
 	if(!success_fixture)
 		return
 	var/turf/success_apartment_turf = success_fixture["turf"]
 	var/turf/success_destination = allocate_safe_evacuation_turf()
+	track_task8_new_reservations(initial_task8_reservations, "success_fixture_and_destination")
+	var/success_destination_is_valid = safe_evacuation_destination_is_valid(success_fixture["container"], success_destination)
+	TEST_ASSERT(success_destination_is_valid, "The nested-living success fixture must use a distinct production-safe destination outside its complete doomed footprint.")
+	if(!success_destination_is_valid)
+		return
 	var/obj/apartment_policy_test_node/container/success_root = track_atom(new /obj/apartment_policy_test_node/container(success_apartment_turf))
 	var/mob/living/carbon/human/consistent/success_occupant = track_atom(allocate(/mob/living/carbon/human/consistent, success_root))
+	track_task8_cleanup_atom(success_root, "success_root")
+	track_task8_cleanup_atom(success_occupant, "success_occupant")
 	SSapartments.remember_return_location(success_occupant, success_destination)
+	var/list/input_chain = list(success_occupant, success_root)
+	var/list/input_original_locs = list()
+	input_original_locs[success_occupant] = success_root
+	input_original_locs[success_root] = success_apartment_turf
+	var/list/input_original_root_graphs = list()
+	for(var/atom/movable/planned_root as anything in input_chain)
+		var/list/input_root_graph = list()
+		TEST_ASSERT(apartment_evacuation_abort_capture_root_graph(planned_root, input_root_graph), "The nested batch-shape fixture must capture every exact input root graph.")
+		input_original_root_graphs[planned_root] = input_root_graph
+	var/list/input_plan = list(
+		"occupant" = success_occupant,
+		"origin_turf" = success_apartment_turf,
+		"destination" = success_destination,
+		"movable_chain" = input_chain,
+		"original_locs" = input_original_locs,
+		"original_root_graphs" = input_original_root_graphs,
+	)
+	var/list/input_plans = list(input_plan)
+	var/datum/apartment_evacuation_batch/test_batch = new(
+		SSapartments,
+		input_plans,
+		list(success_occupant),
+		list(),
+		list(),
+		list(),
+	)
+	var/list/copied_plan = test_batch?.move_plans?[1]
+	var/list/copied_chain = copied_plan?["movable_chain"]
+	TEST_ASSERT(test_batch && test_batch.authority_is_intact(), "The nested batch-shape fixture must construct an authoritative evacuation batch.")
+	TEST_ASSERT_EQUAL(length(test_batch?.move_plans), 1, "One input evacuation plan must remain one outer list record.")
+	TEST_ASSERT(islist(copied_plan) && copied_plan != input_plan, "The evacuation batch must retain one copied associative plan record, not the caller's record identity.")
+	TEST_ASSERT(islist(copied_chain) && copied_chain != input_chain \
+		&& length(copied_chain) == 2 \
+		&& copied_chain[1] == success_occupant \
+		&& copied_chain[2] == success_root \
+		&& test_batch.plan_for(success_root) == copied_plan, "The copied batch must retain the exact occupant/ancestor chain and root lookup.")
+	input_chain.Cut()
+	input_original_locs[success_occupant] = success_apartment_turf
+	TEST_ASSERT(length(copied_chain) == 2 \
+		&& copied_chain[1] == success_occupant \
+		&& copied_chain[2] == success_root \
+		&& copied_plan["original_locs"][success_occupant] == success_root, "Caller chain and location mutations must not alter the frozen batch record.")
+	qdel(test_batch)
 	var/datum/apartment_unload_transaction/success_transaction = prepare_live_escrow_transaction(success_fixture, "nested_success")
 	TEST_ASSERT(success_transaction, "The nested-living success fixture must cross a real authenticated checkpoint into escrow.")
 	if(!success_transaction)
@@ -7280,6 +7875,18 @@
 	TEST_ASSERT(success_transaction.configure_physical_mode(TRUE), "The nested-living success fixture must freeze district-clear physical mode before planning.")
 	TEST_ASSERT(success_transaction.preflight_physical_unload(), "The nested-living success fixture must pass physical preflight before evacuation.")
 	TEST_ASSERT(success_transaction.transition_to_evacuation(), "The nested-living success escrow must enter the exact evacuation phase.")
+	var/datum/apartment_content_escrow/success_escrow = success_transaction.content_escrow
+	var/datum/apartment_living_arrival_barrier/success_barrier = success_escrow?.living_arrival_barrier
+	var/datum/component/apartment_persistence_tracker/success_root_tracker = success_root?.GetComponent(/datum/component/apartment_persistence_tracker)
+	var/datum/district_slot/success_slot = success_fixture["container"]
+	var/success_runtime_capability_is_live = istype(success_slot) \
+		&& length(success_slot.cap_signal_turfs) == length(success_slot.footprint_turfs) \
+		&& length(success_slot.cap_signal_turfs) \
+		&& success_barrier && !QDELETED(success_barrier) && success_barrier.active \
+		&& success_root_tracker && !QDELETED(success_root_tracker) \
+		&& success_escrow?.bound_trackers_by_atom[success_root] == success_root_tracker \
+		&& success_root_tracker.has_unload_lease_state() == TRUE
+	TEST_ASSERT(success_runtime_capability_is_live, "The nested-living success fixture must use the real SSapartments cap hooks, arrival barrier, and leased persistent-root tracker.")
 	TEST_ASSERT(success_transaction.content_escrow?.has_persistent_ancestor(success_occupant), "The recursive guard must identify the captured furnishing above a nested occupant without treating that fact alone as a failure.")
 	TEST_ASSERT(success_transaction.evacuate_living_occupants(), "A normal nested living occupant must evacuate itself without moving its persistent container.")
 	TEST_ASSERT_EQUAL(success_occupant.loc, success_destination, "Successful nested evacuation must move the mob itself to its remembered safe turf.")
@@ -7290,6 +7897,7 @@
 	qdel(success_transaction)
 
 	for(var/ancestor_move_kind in list("guarded_force_move", "direct_loc"))
+		var/list/rollback_task8_reservations_before = tracked_reservations.Copy()
 		var/list/rollback_fixture = make_live_escrow_slot("nested_[ancestor_move_kind]")
 		TEST_ASSERT(rollback_fixture, "The [ancestor_move_kind] nested-living rollback fixture must establish one authenticated live apartment.")
 		if(!rollback_fixture)
@@ -7303,8 +7911,21 @@
 			ancestor_mover = track_atom(allocate(/mob/living/carbon/human/consistent/apartment_evacuation_parent_direct_loc, second_root))
 		else
 			ancestor_mover = track_atom(allocate(/mob/living/carbon/human/consistent/apartment_evacuation_parent_mover, second_root))
-		SSapartments.remember_return_location(first_occupant, allocate_safe_evacuation_turf())
-		SSapartments.remember_return_location(ancestor_mover, allocate_safe_evacuation_turf())
+		var/turf/first_destination = allocate_safe_evacuation_turf()
+		var/turf/ancestor_destination = allocate_safe_evacuation_turf()
+		track_task8_new_reservations(rollback_task8_reservations_before, "[ancestor_move_kind]_fixture_and_destinations")
+		track_task8_cleanup_atom(first_root, "[ancestor_move_kind]_first_root")
+		track_task8_cleanup_atom(first_occupant, "[ancestor_move_kind]_first_occupant")
+		track_task8_cleanup_atom(second_root, "[ancestor_move_kind]_second_root")
+		track_task8_cleanup_atom(ancestor_mover, "[ancestor_move_kind]_ancestor_mover")
+		var/rollback_destinations_are_valid = first_destination != ancestor_destination \
+			&& safe_evacuation_destination_is_valid(rollback_fixture["container"], first_destination) \
+			&& safe_evacuation_destination_is_valid(rollback_fixture["container"], ancestor_destination)
+		TEST_ASSERT(rollback_destinations_are_valid, "The [ancestor_move_kind] fixture must use distinct production-safe destinations outside its complete doomed footprint.")
+		if(!rollback_destinations_are_valid)
+			continue
+		SSapartments.remember_return_location(first_occupant, first_destination)
+		SSapartments.remember_return_location(ancestor_mover, ancestor_destination)
 		var/datum/apartment_unload_transaction/rollback_transaction = prepare_live_escrow_transaction(rollback_fixture, "nested_[ancestor_move_kind]")
 		TEST_ASSERT(rollback_transaction, "The [ancestor_move_kind] nested-living fixture must cross a real authenticated checkpoint into escrow.")
 		if(!rollback_transaction)
@@ -7312,12 +7933,53 @@
 		TEST_ASSERT(rollback_transaction.configure_physical_mode(TRUE), "The [ancestor_move_kind] fixture must freeze district-clear physical mode before planning.")
 		TEST_ASSERT(rollback_transaction.preflight_physical_unload(), "The [ancestor_move_kind] nested-living fixture must pass physical preflight before evacuation.")
 		TEST_ASSERT(rollback_transaction.transition_to_evacuation(), "The [ancestor_move_kind] nested-living escrow must enter the exact evacuation phase.")
-		TEST_ASSERT(!rollback_transaction.evacuate_living_occupants(), "A [ancestor_move_kind] callback that relocates its persistent ancestor must abort the complete occupant evacuation batch.")
+		var/datum/apartment_content_escrow/rollback_escrow = rollback_transaction.content_escrow
+		var/datum/apartment_living_arrival_barrier/rollback_barrier = rollback_escrow?.living_arrival_barrier
+		var/datum/component/apartment_persistence_tracker/first_root_tracker = first_root?.GetComponent(/datum/component/apartment_persistence_tracker)
+		var/datum/component/apartment_persistence_tracker/second_root_tracker = second_root?.GetComponent(/datum/component/apartment_persistence_tracker)
+		var/datum/district_slot/rollback_slot = rollback_fixture["container"]
+		var/rollback_runtime_capability_is_live = istype(rollback_slot) \
+				&& length(rollback_slot.cap_signal_turfs) == length(rollback_slot.footprint_turfs) \
+				&& length(rollback_slot.cap_signal_turfs) \
+				&& rollback_barrier && !QDELETED(rollback_barrier) && rollback_barrier.active \
+				&& first_root_tracker && !QDELETED(first_root_tracker) \
+				&& second_root_tracker && !QDELETED(second_root_tracker) \
+				&& rollback_escrow?.bound_trackers_by_atom[first_root] == first_root_tracker \
+				&& rollback_escrow?.bound_trackers_by_atom[second_root] == second_root_tracker \
+				&& first_root_tracker.has_unload_lease_state() == TRUE \
+				&& second_root_tracker.has_unload_lease_state() == TRUE
+		TEST_ASSERT(rollback_runtime_capability_is_live, "The [ancestor_move_kind] fixture must use the real SSapartments cap hooks, arrival barrier, and leases for both persistent roots.")
+		var/rollback_evacuated = rollback_transaction.evacuate_living_occupants()
+		TEST_ASSERT(!rollback_evacuated, "A [ancestor_move_kind] callback that relocates its persistent ancestor must abort the complete occupant evacuation batch.")
+		var/list/rollback_failure_evidence = rollback_escrow?.failure_evidence
+		var/rollback_receipt_completed = islist(rollback_failure_evidence) \
+				&& !rollback_failure_evidence.Find("evacuation_abort_restore_precondition_failed") \
+				&& !rollback_failure_evidence.Find("evacuation_abort_restore_operation_precondition_failed") \
+				&& !rollback_failure_evidence.Find("evacuation_abort_restore_move_failed")
+		var/rollback_move_tuples_cleared = first_root_tracker && !QDELETED(first_root_tracker) \
+				&& second_root_tracker && !QDELETED(second_root_tracker) \
+				&& !first_root_tracker.has_unload_move_operation_state() \
+				&& !second_root_tracker.has_unload_move_operation_state()
+		var/rollback_return_locations_survived = SSapartments.get_return_location(first_occupant) == first_destination \
+				&& SSapartments.get_return_location(ancestor_mover) == ancestor_destination
+		var/rollback_living_identities_survived = !QDELETED(first_occupant) && !QDELETED(ancestor_mover)
+		var/rollback_saved_roots_survived = !QDELETED(first_root) && first_root.loc == rollback_apartment_turf \
+				&& !QDELETED(second_root) && second_root.loc == rollback_apartment_turf
+		TEST_ASSERT(rollback_receipt_completed, "The [ancestor_move_kind] abort must complete its exact SSapartments/barrier receipt without a restore-stage failure: [rollback_failure_evidence.Join(",")].")
+		TEST_ASSERT(rollback_move_tuples_cleared, "The [ancestor_move_kind] abort receipt must consume and clear both persistent-root move tuples.")
+		TEST_ASSERT(rollback_return_locations_survived, "The [ancestor_move_kind] aborted batch must preserve both living return locations until whole-batch success.")
+		TEST_ASSERT(rollback_living_identities_survived, "The [ancestor_move_kind] aborted batch must not QDEL either living identity.")
+		TEST_ASSERT(rollback_saved_roots_survived, "The [ancestor_move_kind] abort must preserve both exact saved roots on their original turf.")
+		TEST_ASSERT_NULL(SSapartments.evacuation_abort_operation, "The [ancestor_move_kind] abort must clear the global evacuation receipt after every terminal path.")
 		TEST_ASSERT_EQUAL(first_occupant.loc, first_root, "A later [ancestor_move_kind] ancestor move must roll an earlier occupant back into its exact original container.")
 		TEST_ASSERT_EQUAL(ancestor_mover.loc, second_root, "The [ancestor_move_kind] callback's occupant must end inside the authenticated persistent root.")
 		TEST_ASSERT_EQUAL(first_root.loc, rollback_apartment_turf, "[ancestor_move_kind] rollback must leave the first exact persistent root on its captured turf.")
 		TEST_ASSERT_EQUAL(second_root.loc, rollback_apartment_turf, "[ancestor_move_kind] rollback or reconstruction must leave no reachable escaped saved root.")
-		TEST_ASSERT(rollback_transaction.resolve_content_escrow_failure(APARTMENT_UNLOAD_FAILURE_EVACUATION), "The [ancestor_move_kind] failure must resolve only through exact rollback or authenticated reconstruction.")
+		var/rollback_resolved = rollback_transaction.resolve_content_escrow_failure(APARTMENT_UNLOAD_FAILURE_EVACUATION)
+		TEST_ASSERT(rollback_resolved, "The [ancestor_move_kind] failure must resolve only through exact rollback or authenticated reconstruction.")
+		TEST_ASSERT_NULL(SSapartments.evacuation_abort_operation, "The [ancestor_move_kind] failure resolver must leave no global evacuation receipt after cleanup.")
+		TEST_ASSERT(!QDELETED(first_root) && first_root.loc == rollback_apartment_turf \
+				&& !QDELETED(second_root) && second_root.loc == rollback_apartment_turf, "The [ancestor_move_kind] failure resolver must retain both exact saved roots at their original turf.")
 		rollback_transaction.release_guard()
 		qdel(rollback_transaction)
 
@@ -7350,7 +8012,7 @@
 		TEST_ASSERT(!divergent_integrity_valid, "A [mutation_kind] divergence must invalidate the exact retained runtime graph before physical commit.")
 		var/divergence_recovered = transaction.resolve_content_escrow_failure("unit_test_[mutation_kind]")
 		TEST_ASSERT(divergence_recovered, "A [mutation_kind] divergence before physical commit must recover only from the retained authenticated snapshot.")
-		TEST_ASSERT(escrow?.resolved && !escrow.retained_as_unresolved, "Successful authenticated [mutation_kind] reconstruction must resolve rather than retain quarantine evidence.")
+		TEST_ASSERT(escrow?.resolved && !escrow.retained_as_unresolved, "Successful authenticated [mutation_kind] reconstruction must resolve rather than retain quarantine evidence: [escrow?.failure_evidence.Join(",")].")
 		TEST_ASSERT(QDELETED(original_root), "Authenticated [mutation_kind] reconstruction must retire the divergent original identity instead of blessing it as saved state.")
 		var/obj/apartment_policy_test_node/reconstructed_root = locate(/obj/apartment_policy_test_node) in apartment_turf
 		TEST_ASSERT(reconstructed_root && reconstructed_root != original_root, "Authenticated [mutation_kind] reconstruction must install a fresh allowed root at the captured coordinate.")
@@ -7793,7 +8455,9 @@
 	TEST_ASSERT(passive_barrier_remained_intact, "An overlapping sealed barrier must accept only the exact nonliving deletion token owned by the active union clear guard.")
 	TEST_ASSERT(nonliving_object_was_cleared, "The active district clear guard must delete a nonliving target even while an overlapping arrival barrier remains sealed.")
 	TEST_ASSERT_EQUAL(full_integrity_check_count, 2, "District physical clear must perform exactly one full barrier validation before mutation and one terminal validation, independent of coordinate count.")
-	TEST_ASSERT_EQUAL(continuation_integrity_check_count, length(footprint), "Every reentrant coordinate boundary must use the constant-time continuation validation.")
+	// Each coordinate checks the outer boundary, prepare, finish, and pre-callback canonicalization. The one
+	// exact object additionally checks delete entry, qdel authorization, post-Destroy, and delete completion.
+	TEST_ASSERT_EQUAL(continuation_integrity_check_count, 4 * length(footprint) + 4, "Coordinate and exact-object boundaries must use only the audited linear number of constant-time checks.")
 
 
 /datum/unit_test/apartment_district_physical_unload_stops_for_reentrant_living
@@ -7845,7 +8509,7 @@
 	TEST_ASSERT_EQUAL(first_type_after, /turf/open/space, "Coordinates committed before the reentrant arrival remain exact committed truth.")
 	TEST_ASSERT_EQUAL(second_type_after, /turf/open/space, "The continuation boundary that injected a future occupant may complete only its already-checked current coordinate.")
 	TEST_ASSERT_EQUAL(third_type_after, third_type_before, "The living arrival's future coordinate must remain uncleared and recoverable.")
-	TEST_ASSERT_EQUAL(continuation_integrity_check_count, 2, "The current-coordinate living scan must stop mutation before another continuation validation runs.")
+	TEST_ASSERT_EQUAL(continuation_integrity_check_count, 4 * 2, "The two completed coordinates perform four constant-time checks each; the living scan must stop before any third-coordinate continuation check.")
 
 
 /datum/unit_test/apartment_terminal_cleanup_never_qdels_late_living
@@ -8060,10 +8724,42 @@
 	if(!fixture)
 		return
 	var/obj/apartment_policy_test_node/root = track_atom(new /obj/apartment_policy_test_node(fixture["turf"]))
+	root.dir = NORTH
+	var/turf/reflection_neighbor_turf = get_step(fixture["turf"], SOUTH)
+	var/obj/apartment_policy_test_node/reflection_neighbor = track_atom(new /obj/apartment_policy_test_node(reflection_neighbor_turf))
 	var/datum/component/reflection/reflection = root.AddComponent(/datum/component/reflection)
 	var/obj/effect/abstract/reflection_holder = locate(/obj/effect/abstract) in root
-	TEST_ASSERT(reflection && reflection_holder, "The production reflection component must create its transient child holder under the persistent root.")
-	if(!reflection || !reflection_holder)
+	var/obj/effect/abstract/reflection_sprite
+	if(reflection && islist(reflection.reflected_movables))
+		reflection_sprite = reflection.reflected_movables[reflection_neighbor]
+	var/turf/shared_external_turf = get_step(fixture["turf"], EAST)
+	var/obj/apartment_policy_test_node/shared_external = track_atom(new /obj/apartment_policy_test_node(shared_external_turf))
+	root.resistance_flags |= FLAMMABLE
+	shared_external.resistance_flags |= FLAMMABLE
+	var/datum/component/burning/root_burning = root.AddComponent(/datum/component/burning, fire_particles = /particles/apartment_task8_shared)
+	var/datum/component/acid/root_acid = root.AddComponent(/datum/component/acid, acid_particles = /particles/apartment_task8_shared)
+	var/datum/component/burning/external_burning = shared_external.AddComponent(/datum/component/burning, fire_particles = /particles/apartment_task8_shared)
+	var/datum/component/acid/external_acid = shared_external.AddComponent(/datum/component/acid, acid_particles = /particles/apartment_task8_shared)
+	var/root_burning_key = root_burning ? "[root_burning.particle_type]_[isitem(root)]" : null
+	var/root_acid_key = root_acid ? "[root_acid.particle_type]_[isitem(root)]" : null
+	var/list/root_burning_pool = root_burning_key ? GLOB.shared_particles?[root_burning_key] : null
+	var/list/root_acid_pool = root_acid_key ? GLOB.shared_particles?[root_acid_key] : null
+	var/obj/effect/abstract/shared_particle_holder/external_burning_holder
+	var/obj/effect/abstract/shared_particle_holder/external_acid_holder
+	if(islist(root_burning_pool))
+		for(var/obj/effect/abstract/shared_particle_holder/candidate as anything in root_burning_pool[1])
+			if(candidate in shared_external.vis_contents)
+				external_burning_holder = candidate
+	if(islist(root_acid_pool))
+		for(var/obj/effect/abstract/shared_particle_holder/candidate as anything in root_acid_pool[1])
+			if(candidate in shared_external.vis_contents)
+				external_acid_holder = candidate
+	TEST_ASSERT(reflection && reflection_holder && reflection_neighbor && reflection_sprite, "The production reflection component must instantiate a holder and a real watched-neighbor sprite.")
+	TEST_ASSERT(shared_external_turf && shared_external && root_burning && root_acid && external_burning && external_acid \
+		&& external_burning_holder && external_acid_holder, "The shared-particle fixture must establish burning and acid subscribers with an external user.")
+	if(!reflection || !reflection_holder || !reflection_neighbor || !reflection_sprite \
+		|| !shared_external_turf || !shared_external || !root_burning || !root_acid || !external_burning || !external_acid \
+		|| !external_burning_holder || !external_acid_holder)
 		return
 	var/datum/apartment_unload_transaction/transaction = prepare_live_escrow_transaction(fixture, "terminal_reflection")
 	TEST_ASSERT(transaction, "The reflection fixture must bind an exact escrow.")
@@ -8079,9 +8775,17 @@
 	TEST_ASSERT(reflection_holder in escrow.terminal_cleanup_ephemeral_atoms, "The production holder must receive exact transient cleanup authorization.")
 	TEST_ASSERT(QDELETED(reflection_holder) && QDELETED(root), "Reflection cleanup must delete its transient holder before the persistent owner.")
 	TEST_ASSERT_EQUAL(escrow.terminal_cleanup_violation_count, 0, "Normal reflection component teardown must not be misclassified as hostile nested qdel.")
+	var/list/post_root_burning_pool = GLOB.shared_particles?[root_burning_key]
+	var/list/post_root_acid_pool = GLOB.shared_particles?[root_acid_key]
+	TEST_ASSERT(!QDELETED(shared_external) && !QDELETED(external_burning) && !QDELETED(external_acid), "External shared-particle subscribers must survive deletion of the escrow owner.")
+	TEST_ASSERT(islist(post_root_burning_pool) && post_root_burning_pool[2] > 0 && external_burning_holder in shared_external.vis_contents, "Owner-local burning cleanup must preserve the external pool user and its holder.")
+	TEST_ASSERT(islist(post_root_acid_pool) && post_root_acid_pool[2] > 0 && external_acid_holder in shared_external.vis_contents, "Owner-local acid cleanup must preserve the external pool user and its holder.")
 	TEST_ASSERT(transaction.can_finalize_content_escrow_success() && transaction.finalize_content_escrow_success(), "The reflection fixture must remain terminally finalizable.")
 	transaction.release_guard()
 	qdel(transaction)
+	qdel(shared_external)
+	TEST_ASSERT(QDELETED(shared_external), "The external shared-particle subscriber must be independently disposable after the owner transaction.")
+	TEST_ASSERT(!GLOB.shared_particles?[root_burning_key] && !GLOB.shared_particles?[root_acid_key], "The registry-owned shared-particle pools must retire after their final user is removed.")
 
 
 /datum/unit_test/apartment_terminal_cleanup_harddel_identity_is_cas_owned
@@ -8193,6 +8897,12 @@
 
 /datum/unit_test/apartment_single_slot_wrapper_disposes_finalized_retained_transaction
 	parent_type = /datum/unit_test/apartment_lifecycle
+	var/list/tracked_template_registry_entries = list()
+
+/datum/unit_test/apartment_single_slot_wrapper_disposes_finalized_retained_transaction/Destroy()
+	restore_tracked_registry_entries(tracked_template_registry_entries, SScondos.condo_templates)
+	tracked_template_registry_entries = null
+	return ..()
 
 /datum/unit_test/apartment_single_slot_wrapper_disposes_finalized_retained_transaction/Run()
 	var/list/fixture = make_live_escrow_slot("wrapper_retained")
@@ -8204,6 +8914,7 @@
 	var/datum/map_template/condo/old_template = fixture["template"]
 	var/datum/district_block_instance/instance = slot.block_instance
 	old_template.name = "trusted-template"
+	install_tracked_registry_entry(tracked_template_registry_entries, SScondos.condo_templates, "trusted-template", old_template)
 	instance.is_loaded = TRUE
 	instance.footprint_turfs = slot.footprint_turfs.Copy()
 	var/obj/machinery/door/airlock/district_slot/front_door/front_door = track_atom(new(slot.bottom_left))
@@ -8232,6 +8943,7 @@
 	var/unload_succeeded = SSapartments.save_and_unload_loaded_apartment(owner_ckey, owner_slot_index, "unit_test_wrapper_retained", slot, expected_generation)
 	root?.recursive_qdel_armed = FALSE
 	TEST_ASSERT(!unload_succeeded, "The real single-slot wrapper must report terminal failure from the recursive Destroy fixture.")
+	TEST_ASSERT_EQUAL(root.destroy_call_count, 1, "The wrapper must reach the hostile root's terminal Destroy exactly once before unresolved-registry assertions.")
 	var/datum/apartment_content_escrow/escrow = find_retained_content_escrow(null, owner_key)
 	TEST_ASSERT(escrow?.retained_as_unresolved, "The wrapper must leave the exact failed escrow in the unresolved registry.")
 	if(!escrow)
@@ -8241,7 +8953,6 @@
 		TEST_ASSERT(SSapartments.active_content_escrows_by_transaction[active_transaction] != escrow, "No active transaction key may retain the unresolved escrow.")
 	var/datum/apartment_unload_transaction/finalized_transaction = escrow?.transaction_ref?.resolve()
 	TEST_ASSERT(!finalized_transaction || QDELETED(finalized_transaction), "The wrapper's finalized transaction must be safely disposable after ownership transfers to unresolved recovery.")
-	TEST_ASSERT_EQUAL(root.destroy_call_count, 1, "Wrapper recovery must not invoke the hostile root's Destroy chain a second time.")
 	TEST_ASSERT(root in escrow.terminal_cleanup_recovery_only_atoms, "The wrapper must preserve its torn-down root only as recovery evidence.")
 	TEST_ASSERT(dispose_retained_content_escrow(finalized_transaction, escrow), "Fixture teardown must clean the unresolved escrow without requiring its former active transaction key.")
 
@@ -8643,7 +9354,7 @@
 	footprint_ready_call_count++
 	return TRUE
 
-/datum/turf_empty_guard/apartment_untrusted_release_guard/prepare_turf(turf/target_turf, list/deletion_targets)
+/datum/turf_empty_guard/apartment_untrusted_release_guard/prepare_turf(turf/target_turf, list/deletion_targets, list/auxiliary_owners)
 	prepare_call_count++
 	return TRUE
 
@@ -8876,20 +9587,17 @@
 	parent_type = /datum/unit_test/apartment_physical_atomicity
 
 /datum/unit_test/apartment_allocation_revalidates_earlier_coordinates/Run()
-	var/zlevel
-	for(var/z_key in SSmapping.unused_turfs)
-		if(length(SSmapping.unused_turfs[z_key]))
-			zlevel = text2num("[z_key]")
-			break
-	TEST_ASSERT(zlevel, "The late allocation mutation fixture requires an initialized reservation z-level.")
-	if(!zlevel)
-		return
 	var/datum/turf_reservation/condo/apartment_allocation_late_mutation_test/reservation = new
+	var/zlevel = find_secure_allocation_fixture_z(reservation, 2, 1)
+	if(!zlevel)
+		qdel(reservation)
+	TEST_ASSERT(zlevel, "The late allocation mutation fixture requires a complete admissible 2x1 plan for its actual reservation subtype.")
 	var/list/queue_snapshot = capture_release_queue_snapshot()
 	var/list/results = list()
 
 	results["reserve_result"] = reservation.reserve(2, 1, 1, zlevel)
 	var/list/turf/frozen_union = islist(reservation.candidate_union) ? reservation.candidate_union.Copy() : list()
+	var/allocation_witness = "z=[zlevel], failure=[reservation.secure_allocation_failure_reason], union=[length(frozen_union)]"
 	var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.server_release_clear_guard
 	results["fixture_reached_later_callback"] = reservation.earlier_cleared_turf \
 		&& reservation.later_callback_turf \
@@ -8918,7 +9626,7 @@
 		qdel(reservation.injected_residue, force = TRUE)
 	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
 
-	TEST_ASSERT(results["fixture_reached_later_callback"], "The allocation fixture must mutate the first cleared coordinate from a later coordinate's real guarded qdel callback.")
+	TEST_ASSERT(results["fixture_reached_later_callback"], "The allocation fixture must mutate the first cleared coordinate from a later coordinate's real guarded qdel callback ([allocation_witness]).")
 	TEST_ASSERT(results["earlier_coordinate_contains_residue"], "The later callback must leave observable nonliving residue on the already-cleared coordinate until recovery.")
 	TEST_ASSERT(isnum(results["reserve_result"]) && results["reserve_result"] == FALSE, "Secure allocation must not return TRUE after an earlier cleared coordinate is mutated by a later callback.")
 	TEST_ASSERT(results["claim_retained"] && results["claim_withheld"] && results["was_quarantined"], "Late cross-coordinate mutation must retain and quarantine the full published allocation claim.")
@@ -8971,20 +9679,17 @@
 	parent_type = /datum/unit_test/apartment_physical_atomicity
 
 /datum/unit_test/apartment_allocation_disposal_callback_cancels_success/Run()
-	var/zlevel
-	for(var/z_key in SSmapping.unused_turfs)
-		if(length(SSmapping.unused_turfs[z_key]))
-			zlevel = text2num("[z_key]")
-			break
-	TEST_ASSERT(zlevel, "The allocation-disposal fixture requires an initialized reservation z-level.")
-	if(!zlevel)
-		return
 	var/datum/turf_reservation/condo/apartment_allocation_disposal_test/reservation = new
+	var/zlevel = find_secure_allocation_fixture_z(reservation, 2, 1)
+	if(!zlevel)
+		qdel(reservation)
+	TEST_ASSERT(zlevel, "The allocation-disposal fixture requires a complete admissible 2x1 plan for its actual reservation subtype.")
 	var/list/queue_snapshot = capture_release_queue_snapshot()
 	var/list/results = list()
 
 	results["reserve_result"] = reservation.reserve(2, 1, 1, zlevel)
 	var/list/turf/frozen_union = islist(reservation.candidate_union) ? reservation.candidate_union.Copy() : list()
+	var/allocation_witness = "z=[zlevel], failure=[reservation.secure_allocation_failure_reason], union=[length(frozen_union)]"
 	results["callback_attempt_was_blocked"] = reservation.disposal_callback_invoked \
 		&& reservation.disposal_was_blocked \
 		&& !QDELETED(reservation)
@@ -9016,7 +9721,7 @@
 	results["queue_was_unchanged"] = release_queue_matches_snapshot(queue_snapshot)
 	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
 
-	TEST_ASSERT(results["callback_attempt_was_blocked"], "A forced-qdel callback during secure allocation must not destroy its live reservation datum.")
+	TEST_ASSERT(results["callback_attempt_was_blocked"], "A forced-qdel callback during secure allocation must not destroy its live reservation datum ([allocation_witness]).")
 	TEST_ASSERT(results["cancellation_was_sticky"], "The rejected disposal attempt must make allocation cancellation sticky through the outer return boundary.")
 	TEST_ASSERT(isnum(results["reserve_result"]) && results["reserve_result"] == FALSE, "The outer secure allocation must return exact FALSE after its reservation was targeted for disposal.")
 	TEST_ASSERT(results["no_claim_was_published"] && results["candidate_state_was_unchanged"], "Prepublication disposal cancellation must leave every candidate exactly as found and publish no partial claim.")
@@ -9181,20 +9886,17 @@
 	parent_type = /datum/unit_test/apartment_physical_atomicity
 
 /datum/unit_test/apartment_allocation_metadata_mutation_is_withheld/Run()
-	var/zlevel
-	for(var/z_key in SSmapping.unused_turfs)
-		if(length(SSmapping.unused_turfs[z_key]))
-			zlevel = text2num("[z_key]")
-			break
-	TEST_ASSERT(zlevel, "The allocation-metadata fixture requires an initialized reservation z-level.")
-	if(!zlevel)
-		return
 	var/datum/turf_reservation/condo/apartment_allocation_metadata_mutation_test/reservation = new
+	var/zlevel = find_secure_allocation_fixture_z(reservation, 2, 1)
+	if(!zlevel)
+		qdel(reservation)
+	TEST_ASSERT(zlevel, "The allocation-metadata fixture requires a complete admissible 2x1 plan for its actual reservation subtype.")
 	var/list/queue_snapshot = capture_release_queue_snapshot()
 	var/list/results = list()
 
 	results["reserve_result"] = reservation.reserve(2, 1, 1, zlevel)
 	var/list/turf/frozen_union = islist(reservation.candidate_union) ? reservation.candidate_union.Copy() : list()
+	var/allocation_witness = "z=[zlevel], failure=[reservation.secure_allocation_failure_reason], union=[length(frozen_union)]"
 	var/datum/apartment_living_arrival_barrier/retained_barrier = reservation.server_release_clear_guard
 	results["mutation_fired"] = reservation.mutation_fired
 	results["metadata_restored"] = reservation.width == reservation.expected_width \
@@ -9227,7 +9929,7 @@
 	reservation.server_release_clear_guard = null
 	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
 
-	TEST_ASSERT(results["mutation_fired"], "A real later target Destroy() must mutate the live allocation metadata and behavioral configuration.")
+	TEST_ASSERT(results["mutation_fired"], "A real later target Destroy() must mutate the live allocation metadata and behavioral configuration ([allocation_witness]).")
 	TEST_ASSERT(isnum(results["reserve_result"]) && results["reserve_result"] == FALSE, "Secure allocation must not report success after callback-time metadata/config mutation.")
 	TEST_ASSERT(results["metadata_restored"], "Failed secure allocation must restore the exact published scalar values, list identities, list ordering, and behavioral configuration.")
 	TEST_ASSERT(results["claim_retained"] && results["claim_withheld"] && results["was_quarantined"], "Metadata mutation must retain and quarantine the complete published claim.")
@@ -9351,6 +10053,7 @@
 	if(!reservation)
 		return
 	var/list/turf/frozen_union = reservation_union(reservation)
+	var/list/obj/effect/apartment_physical_release_sentinel/sentinels = seed_release_sentinels(frozen_union)
 	var/list/expected_reserved = reservation.reserved_turfs.Copy()
 	var/list/expected_cordon = reservation.cordon_turfs.Copy()
 	var/list/queue_snapshot = capture_release_queue_snapshot()
@@ -9376,7 +10079,7 @@
 	if(retained_guard && !QDELETED(retained_guard))
 		qdel(retained_guard)
 	reservation.server_release_clear_guard = null
-	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, list())
+	results["queue_restored"] = cleanup_test_reservation(reservation, frozen_union, queue_snapshot, sentinels)
 
 	var/failure_kind = disposal_case ? "guard-disposal registry mutation" : "failed authority retirement"
 	TEST_ASSERT(results["trigger_fired"], "The [failure_kind] fixture must reach its intended post-publication failure boundary.")

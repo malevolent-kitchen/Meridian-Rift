@@ -80,7 +80,42 @@
 		qdel(packet)
 	return succeeded
 
-//DO NOT CALL THIS PROC DIRECTLY, CALL wipe_reservations().
+// Invoked only by the central private do_wipe_turf_reservations boundary.
+/datum/controller/subsystem/mapping/proc/wipe_apartment_reservation_pool()
+	PROTECTED_PROC(TRUE)
+	UNTIL(initialized) //This proc is for AFTER init, before init turf reservations won't even exist and using this will likely break things.
+	for(var/datum/turf_reservation/reservation as anything in turf_reservations.Copy())
+		if(QDELETED(reservation))
+			continue
+		if(!release_and_qdel_turf_reservation(reservation))
+			log_runtime("Dynamic turf reservation wipe stopped because [reservation.type] refused its guarded release; its claim remains withheld for recovery.")
+			return FALSE
+	for(var/datum/turf_reservation/reservation as anything in turf_reservations)
+		if(!QDELETED(reservation))
+			return FALSE
+	UNSETEMPTY(turf_reservations)
+	var/list/clearing = list()
+	var/list/clearing_lookup = list()
+	for(var/l in unused_turfs) //unused_turfs is an assoc list by z = list(turfs)
+		var/list/unused_on_z = unused_turfs[l]
+		if(!islist(unused_on_z))
+			continue
+		clearing += unused_on_z
+		for(var/turf/unused_turf as anything in unused_on_z)
+			clearing_lookup[unused_turf] = TRUE
+	for(var/turf/used_turf as anything in used_turfs)
+		if(!clearing_lookup[used_turf])
+			clearing += used_turf
+			clearing_lookup[used_turf] = TRUE
+	// A wipe is an explicit recovery attempt, not the ordinary worker's retry loop. Reprocess each quarantined
+	// coordinate once; a persistent refusal remains quarantined and makes the awaited wipe return FALSE.
+	for(var/turf/quarantined_turf as anything in quarantined_reservation_turfs)
+		if(!clearing_lookup[quarantined_turf])
+			clearing += quarantined_turf
+			clearing_lookup[quarantined_turf] = TRUE
+	unused_turfs.Cut()
+	used_turfs.Cut()
+	return reserve_turfs(clearing, await = TRUE)
 
 
 /// Frozen state for one ordinary reservation-pool handoff. Turf identity is captured once; callers cannot extend or
@@ -159,7 +194,7 @@
 /// the packet-wide publication pass.
 /datum/turf_empty_guard/reservation_pool_normalization
 
-/datum/turf_empty_guard/reservation_pool_normalization/prepare_turf(turf/target_turf, list/deletion_targets)
+/datum/turf_empty_guard/reservation_pool_normalization/prepare_turf(turf/target_turf, list/deletion_targets, list/auxiliary_owners)
 	for(var/atom/movable/deletion_target as anything in deletion_targets)
 		if(isliving(deletion_target))
 			return FALSE
@@ -330,8 +365,9 @@
 			packet.record_failure(reserving_turf, "normalization ownership changed during area preparation")
 			continue
 		var/area/old_area = reserving_turf.loc
-		if(!old_area)
-			packet.record_failure(reserving_turf, "coordinate had no valid area during normalization preparation")
+		if(!reservation_area_buckets_are_well_formed(old_area, reserving_turf.z) \
+			|| !reservation_area_buckets_are_well_formed(world_area, reserving_turf.z))
+			packet.record_failure(reserving_turf, "coordinate had malformed area buckets before normalization relocation")
 			continue
 		if(old_area != world_area)
 			reserving_turf.change_area(old_area, world_area)
@@ -576,17 +612,8 @@
 			|| reservation_turfs_normalizing[reserving_turf])
 			return FALSE
 		var/area/current_area = reserving_turf.loc
-		if(!current_area || !islist(current_area.turfs_by_zlevel) || !islist(current_area.turfs_to_uncontain_by_zlevel) \
-			|| (length(current_area.turfs_to_uncontain_by_zlevel) >= reserving_turf.z \
-				&& !isnull(current_area.turfs_to_uncontain_by_zlevel[reserving_turf.z]) \
-				&& !islist(current_area.turfs_to_uncontain_by_zlevel[reserving_turf.z])) \
-			|| !islist(world_area.turfs_by_zlevel) || !islist(world_area.turfs_to_uncontain_by_zlevel) \
-			|| (length(world_area.turfs_by_zlevel) >= reserving_turf.z \
-				&& !isnull(world_area.turfs_by_zlevel[reserving_turf.z]) \
-				&& !islist(world_area.turfs_by_zlevel[reserving_turf.z])) \
-			|| (length(world_area.turfs_to_uncontain_by_zlevel) >= reserving_turf.z \
-				&& !isnull(world_area.turfs_to_uncontain_by_zlevel[reserving_turf.z]) \
-				&& !islist(world_area.turfs_to_uncontain_by_zlevel[reserving_turf.z])))
+		if(!reservation_area_buckets_are_well_formed(current_area, reserving_turf.z) \
+			|| !reservation_area_buckets_are_well_formed(world_area, reserving_turf.z))
 			return FALSE
 		frozen_lookup[reserving_turf] = TRUE
 		var/z_key = "[reserving_turf.z]"
@@ -782,7 +809,12 @@
 	if(cleared_turf)
 		reserving_turf = cleared_turf
 	if(clear_guard && !reservation_pool_turf_contents_are_canonical(reserving_turf))
-		return FALSE
+		if(!istype(clear_guard, /datum/apartment_living_arrival_barrier))
+			return FALSE
+		var/datum/apartment_living_arrival_barrier/apartment_guard = clear_guard
+		if(!apartment_guard.is_continuation_intact(TRUE) \
+			|| !apartment_clear_has_only_owned_overlap_residue(reserving_turf, apartment_guard.guarded_turf_lookup))
+			return FALSE
 	return original_used_owner && used_turfs[reserving_turf] == original_used_owner \
 		&& !reservation_turfs_normalizing[reserving_turf] \
 		&& reservation_turf_matches_canonical_physics( \
@@ -793,6 +825,16 @@
 			RESERVATION_TURF, \
 			TRUE, \
 		)
+
+/// Entry from the existing mapping Recover boundary, after its ordinary allocator fields have been transferred.
+/datum/controller/subsystem/mapping/proc/recover_apartment_reservation_pool(datum/controller/subsystem/mapping/old_mapping)
+	quarantined_reservation_turfs = old_mapping.quarantined_reservation_turfs
+	LAZYINITLIST(quarantined_reservation_turfs)
+	lists_to_reserve = old_mapping.lists_to_reserve
+	reservation_turfs_normalizing = old_mapping.reservation_turfs_normalizing
+	LAZYINITLIST(reservation_turfs_normalizing)
+	active_reservation_pool_packet = old_mapping.active_reservation_pool_packet
+	return recover_reservation_pool_state(old_mapping)
 
 /// Rebinds coherent queued packets to a replacement mapping subsystem. A packet which was inside a yielding clear,
 /// or whose registry no longer exactly matches pending/staged state, is cancelled fail-closed instead of replayed.

@@ -63,35 +63,12 @@
 /turf/open/floor/wood/tile,
 /area/misc/condo)
 "dw" = (
-/obj/item/kitchen/spoon,
-/obj/item/kitchen/spoon,
-/obj/item/kitchen/spoon,
-/obj/item/kitchen/spoon,
-/obj/item/kitchen/fork,
-/obj/item/kitchen/fork,
-/obj/item/kitchen/fork,
-/obj/item/kitchen/fork,
 /obj/effect/spawner/random/food_or_drink/three_course_meal,
 /obj/effect/spawner/random/food_or_drink/three_course_meal,
 /obj/effect/spawner/random/food_or_drink/three_course_meal,
-/obj/effect/spawner/random/food_or_drink/three_course_meal,
-/obj/effect/spawner/random/food_or_drink/three_course_meal,
-/obj/effect/spawner/random/food_or_drink/three_course_meal,
-/obj/effect/spawner/random/food_or_drink/three_course_meal,
-/obj/item/plate,
-/obj/item/plate,
-/obj/item/plate,
-/obj/item/plate,
-/obj/item/storage/cans/sixbeer,
-/obj/item/reagent_containers/cup/glass/drinkingglass,
-/obj/item/reagent_containers/cup/glass/drinkingglass,
-/obj/item/reagent_containers/cup/glass/drinkingglass,
-/obj/item/reagent_containers/cup/glass/drinkingglass,
-/obj/item/storage/fancy/pickles_jar,
 /obj/structure/closet/secure_closet/freezer/kitchen/mining{
-	storage_capacity = 60
+	storage_capacity = 20
 	},
-/obj/effect/spawner/random/food_or_drink/donkpockets,
 /turf/open/floor/iron/kitchen,
 /area/misc/condo)
 "dS" = (
@@ -106,7 +83,10 @@
 /turf/open/floor/wood/tile,
 /area/misc/condo)
 "eO" = (
-/obj/structure/bookcase/random,
+/obj/structure/closet/cabinet,
+/obj/item/book/manual/wiki/engineering_construction,
+/obj/item/book/manual/wiki/engineering_guide,
+/obj/item/book/manual/wiki/engineering_hacking,
 /obj/effect/turf_decal/siding/wood{
 	dir = 1
 	},
@@ -116,7 +96,7 @@
 /obj/structure/railing{
 	dir = 8
 	},
-/obj/structure/sign/poster/random/directional/north,
+/obj/structure/sign/poster/official/cleanliness/directional/north,
 /obj/effect/spawner/liquids_spawner,
 /turf/open/floor/iron/pool/cobble/corner{
 	dir = 1
@@ -202,7 +182,7 @@
 	pixel_x = 5;
 	pixel_y = 14
 	},
-/obj/structure/sign/poster/random/directional/east,
+/obj/structure/sign/poster/official/help_others/directional/east,
 /obj/effect/turf_decal/siding/wood{
 	dir = 5
 	},
@@ -239,6 +219,25 @@
 /area/misc/condo)
 "wb" = (
 /obj/structure/closet/cabinet,
+/obj/item/kitchen/spoon,
+/obj/item/kitchen/spoon,
+/obj/item/kitchen/spoon,
+/obj/item/kitchen/spoon,
+/obj/item/kitchen/fork,
+/obj/item/kitchen/fork,
+/obj/item/kitchen/fork,
+/obj/item/kitchen/fork,
+/obj/item/plate,
+/obj/item/plate,
+/obj/item/plate,
+/obj/item/plate,
+/obj/item/storage/cans/sixbeer,
+/obj/item/reagent_containers/cup/glass/drinkingglass,
+/obj/item/reagent_containers/cup/glass/drinkingglass,
+/obj/item/reagent_containers/cup/glass/drinkingglass,
+/obj/item/reagent_containers/cup/glass/drinkingglass,
+/obj/item/storage/fancy/pickles_jar,
+/obj/effect/spawner/random/food_or_drink/donkpockets,
 /obj/effect/turf_decal/siding/wood{
 	dir = 10
 	},
@@ -253,6 +252,10 @@
 /area/misc/condo)
 "wS" = (
 /obj/structure/closet/cabinet,
+/obj/effect/spawner/random/food_or_drink/three_course_meal,
+/obj/effect/spawner/random/food_or_drink/three_course_meal,
+/obj/effect/spawner/random/food_or_drink/three_course_meal,
+/obj/effect/spawner/random/food_or_drink/three_course_meal,
 /obj/machinery/light/dim/directional/north,
 /obj/effect/turf_decal/siding/wood{
 	dir = 1
@@ -267,9 +270,7 @@
 /obj/effect/turf_decal/siding/wood{
 	dir = 6
 	},
-/obj/machinery/jukebox{
-	req_access = null
-	},
+/obj/machinery/jukebox/no_access,
 /turf/open/floor/wood/parquet,
 /area/misc/condo)
 "zY" = (
@@ -296,7 +297,7 @@
 /area/misc/condo)
 "Dc" = (
 /obj/item/kirbyplants/random,
-/obj/structure/sign/poster/random/directional/north,
+/obj/structure/sign/poster/official/build/directional/north,
 /turf/open/floor/iron/kitchen,
 /area/misc/condo)
 "DR" = (
@@ -335,7 +336,7 @@
 /area/misc/condo)
 "Gv" = (
 /obj/structure/chair/sofa/corp/right,
-/obj/structure/sign/poster/random/directional/north,
+/obj/structure/sign/poster/official/here_for_your_safety/directional/north,
 /turf/open/floor/carpet,
 /area/misc/condo)
 "HO" = (
@@ -350,7 +351,7 @@
 /area/misc/condo)
 "Ix" = (
 /obj/structure/bed/double,
-/obj/effect/spawner/random/bedsheet/any/double,
+/obj/item/bedsheet/blue/double,
 /obj/effect/turf_decal/siding/wood{
 	dir = 4
 	},
@@ -409,8 +410,8 @@
 /turf/open/floor/iron/kitchen,
 /area/misc/condo)
 "Oh" = (
-/obj/structure/sign/poster/random/directional/south,
-/obj/machinery/vending/wallmed/directional/west,
+/obj/structure/sign/poster/official/bless_this_spess/directional/south,
+/obj/item/storage/medkit/emergency,
 /obj/structure/table,
 /obj/structure/bedsheetbin,
 /turf/open/floor/iron/freezer,
@@ -428,7 +429,7 @@
 /turf/open/floor/mineral/titanium/tiled/white,
 /area/misc/condo)
 "PK" = (
-/obj/structure/sign/poster/random/directional/south,
+/obj/structure/sign/poster/official/cleanliness/directional/south,
 /turf/open/floor/iron/kitchen,
 /area/misc/condo)
 "QJ" = (
@@ -487,7 +488,7 @@
 /area/misc/condo)
 "UQ" = (
 /obj/structure/chair/stool/bar/directional/south,
-/obj/structure/sign/poster/random/directional/north,
+/obj/structure/sign/poster/official/help_others/directional/north,
 /obj/effect/turf_decal/siding/wood{
 	dir = 1
 	},

@@ -1,0 +1,9 @@
+#define FORCE_MAP "runtimestation_minimal"
+#include "tgstation.dme"
+TEST_FOCUS(/datum/unit_test/apartment_shell_direct_emag)
+TEST_FOCUS(/datum/unit_test/apartment_content_on_immutable_floor)
+TEST_FOCUS(/datum/unit_test/apartment_layout_security)
+TEST_FOCUS(/datum/unit_test/apartment_shell_object_security)
+TEST_FOCUS(/datum/unit_test/apartment_unload_transaction_order)
+TEST_FOCUS(/datum/unit_test/apartment_unload_transaction_preflight_failure)
+TEST_FOCUS(/datum/unit_test/apartment_unload_transaction_post_physical_failures)

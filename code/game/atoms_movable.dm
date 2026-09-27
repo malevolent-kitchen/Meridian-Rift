@@ -682,12 +682,12 @@
 	for(var/mob/buckled_mob as anything in buckled_mobs)
 		buckled_mob.set_glide_size(target)
 
-
 /**
  * meant for movement with zero side effects. only use for objects that are supposed to move "invisibly" (like eye mobs or ghosts)
  * if you want something to move onto a tile with a beartrap or recycler or tripmine or mouse without that object knowing about it at all, use this
  * most of the time you want forceMove()
  */
+// APHELION EDIT ADDITION START - narrow apartment pre-mutation/exact-completion boundary.
 /atom/movable/proc/abstract_move(atom/new_loc)
 	if(SEND_SIGNAL(src, COMSIG_MOVABLE_PRE_UNCONDITIONAL_MOVE, new_loc, MOVEMENT_KIND_ABSTRACT) & COMPONENT_MOVABLE_BLOCK_UNCONDITIONAL_MOVE)
 		return FALSE
@@ -698,11 +698,13 @@
 		return FALSE
 	loc = new_loc
 	Moved(old_loc, direction, TRUE, momentum_change = FALSE)
+// APHELION EDIT ADDITION END
 
 ////////////////////////////////////////
 // Here's where we rewrite how byond handles movement except slightly different
 // To be removed on step_ conversion
 // All this work to prevent a second bump
+// APHELION EDIT ADDITION START - narrow apartment pre-mutation/exact-completion boundary.
 /atom/movable/Move(atom/newloc, direction, glide_size_override = 0, update_dir = TRUE)
 	. = FALSE
 	if(!newloc || newloc == loc)
@@ -798,6 +800,7 @@
 		newarea.Entered(src, oldarea)
 
 	RESOLVE_ACTIVE_MOVEMENT
+// APHELION EDIT ADDITION END
 
 ////////////////////////////////////////
 
@@ -1189,8 +1192,6 @@
 	SHOULD_CALL_PARENT(TRUE)
 	if(anchored == anchorvalue)
 		return
-	if(SEND_SIGNAL(src, COMSIG_MOVABLE_PRE_SET_ANCHORED, anchored, anchorvalue) & COMPONENT_MOVABLE_BLOCK_SET_ANCHORED)
-		return
 	. = anchored
 	anchored = anchorvalue
 	if(anchored && pulledby)
@@ -1216,6 +1217,7 @@
 /atom/movable/proc/moveToNullspace()
 	return doMove(null)
 
+// APHELION EDIT ADDITION START - narrow apartment pre-mutation/exact-completion boundary.
 /atom/movable/proc/doMove(atom/destination)
 	. = FALSE
 	var/movement_kind = destination ? MOVEMENT_KIND_FORCE : MOVEMENT_KIND_NULLSPACE
@@ -1317,6 +1319,7 @@
 				old_area.Exited(src, NONE)
 
 	RESOLVE_ACTIVE_MOVEMENT
+// APHELION EDIT ADDITION END
 
 /**
  * Called when a movable changes z-levels.

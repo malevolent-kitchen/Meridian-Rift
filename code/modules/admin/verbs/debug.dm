@@ -691,6 +691,7 @@ ADMIN_VERB(clear_turf_reservations, R_DEBUG, "Clear Dynamic Turf Reservations", 
 	)
 	if(answer != "YES")
 		return
+	// APHELION EDIT ADDITION START - guarded reservation wipe reports its verified outcome.
 	BLACKBOX_LOG_ADMIN_VERB("Clear Dynamic Turf Reservations")
 	log_admin("[key_name(user)] attempted to clear dynamic turf reservations.")
 	if(SSmapping.wipe_reservations())
@@ -699,6 +700,7 @@ ADMIN_VERB(clear_turf_reservations, R_DEBUG, "Clear Dynamic Turf Reservations", 
 	else
 		message_admins(span_adminnotice("[key_name_admin(user)] could not clear dynamic transit space because at least one guarded reservation remained fail-closed."))
 		log_admin("[key_name(user)] failed to clear dynamic turf reservations because a guarded reservation remained withheld.")
+	// APHELION EDIT ADDITION END
 
 ADMIN_VERB(toggle_medal_disable, R_DEBUG, "Toggle Medal Disable", "Toggles the safety lock on trying to contact the medal hub.", ADMIN_CATEGORY_DEBUG)
 	SSachievements.achievements_enabled = !SSachievements.achievements_enabled

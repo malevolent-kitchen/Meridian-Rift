@@ -222,3 +222,37 @@
 	TEST_ASSERT(QDELETED(template), "The fixture's first load must delete the shared template before releasing its queued caller.")
 	TEST_ASSERT_NULL(second_call_bounds, "A queued call must reject a template which was deleted while it waited for the lock.")
 	TEST_ASSERT_EQUAL(template.call_count, 1, "Post-wait template rejection must happen before invoking the deleted template again.")
+
+/obj/apartment_initializeatoms_collector_probe/inner
+
+/obj/apartment_initializeatoms_collector_probe/outer
+	var/obj/apartment_initializeatoms_collector_probe/inner/nested_atom
+	var/list/nested_atoms_to_return
+
+/obj/apartment_initializeatoms_collector_probe/outer/Initialize(mapload)
+	. = ..()
+	nested_atoms_to_return = list()
+	var/nested_source = "[REF(src)] nested InitializeAtoms collector probe"
+	SSatoms.map_loader_begin(nested_source)
+	nested_atom = new /obj/apartment_initializeatoms_collector_probe/inner
+	SSatoms.map_loader_stop(nested_source)
+	SSatoms.InitializeAtoms(list(nested_atom), nested_atoms_to_return)
+
+/datum/unit_test/apartment_initializeatoms_nested_collector_isolation/Run()
+	var/list/outer_atoms_to_return = list()
+	var/outer_source = "[REF(src)] outer InitializeAtoms collector probe"
+	SSatoms.map_loader_begin(outer_source)
+	var/obj/apartment_initializeatoms_collector_probe/outer/outer_atom = new
+	SSatoms.map_loader_stop(outer_source)
+
+	SSatoms.InitializeAtoms(list(outer_atom), outer_atoms_to_return)
+	var/obj/apartment_initializeatoms_collector_probe/inner/inner_atom = outer_atom.nested_atom
+	var/list/inner_atoms_to_return = outer_atom.nested_atoms_to_return
+	var/outer_collector_isolated = length(outer_atoms_to_return) == 1 && outer_atoms_to_return[1] == outer_atom
+	var/inner_collector_isolated = length(inner_atoms_to_return) == 1 && inner_atoms_to_return[1] == inner_atom
+
+	qdel(inner_atom)
+	qdel(outer_atom)
+
+	TEST_ASSERT(outer_collector_isolated, "The outer InitializeAtoms call must return only the atom initialized by its own collector.")
+	TEST_ASSERT(inner_collector_isolated, "The reentrant InitializeAtoms call must return only the atom initialized by its own collector.")

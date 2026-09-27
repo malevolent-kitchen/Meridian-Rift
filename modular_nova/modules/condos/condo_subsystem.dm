@@ -8,6 +8,9 @@ SUBSYSTEM_DEF(condos)
 	var/list/active_condos = list()
 	/// Counter for handing out hidden room ids.
 	var/next_condo_id = 0
+	/// Short-lived diagnostics for the first preview admission refusal. Keep only scalar source facts; no template datum
+	/// is retained by the long-lived subsystem.
+	var/preview_failure_reason
 	/// Items we delibrately prevent being deleted. Malleable. Try to keep this to only items that cannot be re-obtained without admin interference; with some exceptions.
 	var/list/item_blacklist = list(
 		/obj/effect, \
@@ -60,6 +63,17 @@ SUBSYSTEM_DEF(condos)
 		condo_templates[condo_template.name] = condo_template
 		SSmapping.map_templates[condo_template.name] = condo_template
 
+/// The preview path must reject malformed template geometry before it allocates a reservation. Loader/file failures
+/// remain the loader's responsibility, so test-only templates without a map path still reach that intended seam.
+/datum/controller/subsystem/condos/proc/preview_template_preparation_is_valid(datum/map_template/condo/chosen, stage = "preview")
+	if(!chosen)
+		preview_failure_reason = "[stage]:missing_template"
+		return FALSE
+	if(!isnum(chosen.width) || chosen.width <= 0 || !isnum(chosen.height) || chosen.height <= 0)
+		preview_failure_reason = "[stage]:invalid_dimensions:[chosen.type]"
+		return FALSE
+	return TRUE
+
 /// Builds a brand new room from a template: reserves space, loads it, registers a /datum/condo_room
 /// and warps the owner in. Returns the room (or null on failure).
 /datum/controller/subsystem/condos/proc/create_room(datum/map_template/condo/template, mob/owner, parent_object, display_name, private, password)
@@ -70,7 +84,10 @@ SUBSYSTEM_DEF(condos)
 		if(reservation && !release_and_qdel_turf_reservation(reservation))
 			log_runtime("Condo room creation retained a reservation for template '[template.name]' after guarded release failed; its claim remains withheld for recovery.")
 		return null
-	load_condo_template(template, bottom_left, apply_apartment_turf_change_options = FALSE)
+	if(!load_condo_template(template, bottom_left, apply_apartment_turf_change_options = FALSE))
+		if(!release_and_qdel_turf_reservation(reservation))
+			log_runtime("Condo room creation retained a reservation after a failed template load and guarded release; its claim remains withheld for recovery.")
+		return null
 	if(template.force_condo_area)
 		condo_force_areas(reservation)
 	reservation.condo_template = template

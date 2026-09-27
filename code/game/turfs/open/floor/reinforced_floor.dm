@@ -210,10 +210,12 @@
 	be_removed()
 	return ..()
 
+// APHELION EDIT ADDITION START - forward the opt-in guarded ChangeTurf completion fence.
 /turf/open/floor/engine/cult/ChangeTurf(path, new_baseturfs, flags, list/deferred_post_change_callbacks)
 	if(path != type)
 		be_removed()
 	return ..(path, new_baseturfs, flags, deferred_post_change_callbacks)
+// APHELION EDIT ADDITION END
 
 /turf/open/floor/engine/cult/proc/be_removed()
 	QDEL_NULL(realappearance)

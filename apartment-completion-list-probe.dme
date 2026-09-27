@@ -1,0 +1,13 @@
+/proc/include_target(list/targets, datum/target)
+	targets |= target
+	world.log << "LIST_PROBE callee=[length(targets)]"
+
+/world/New()
+	..()
+	var/datum/first = new
+	var/datum/second = new
+	var/list/targets = list(first)
+	include_target(targets, second)
+	world.log << "LIST_PROBE caller=[length(targets)] included=[second in targets]"
+	world.log << "LIST_PROBE ungrouped=[first in targets && (second in targets)] grouped=[(first in targets) && (second in targets)]"
+	del(world)
