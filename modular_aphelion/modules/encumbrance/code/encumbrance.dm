@@ -63,9 +63,12 @@
 	carrier.remove_movespeed_modifier(/datum/movespeed_modifier/encumbrance)
 	carrier.clear_alert(ALERT_ENCUMBERED)
 
-/// Recalculates once per tick, however many items moved; a kit spawning twenty items costs one pass.
+/// Recalculates once per tick, however many items moved; a kit spawning twenty items costs one pass. While the config
+/// flag is off and nothing applies, there is nothing to recalculate or clear, so nothing is queued.
 /datum/component/encumbrance/proc/queue_update()
 	SIGNAL_HANDLER
+	if(!tier && !CONFIG_GET(flag/encumbrance))
+		return
 	addtimer(CALLBACK(src, PROC_REF(update)), 0, TIMER_UNIQUE)
 
 /**

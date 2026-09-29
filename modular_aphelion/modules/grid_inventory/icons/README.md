@@ -1,6 +1,6 @@
 # Inventory artwork
 
-Generated using the built-in imagegen tool. These are pilot sample assets, referenced only by the explicitly spawnable `grid_sample` item subtypes. Source PNGs retain transparency; the inventory hook caches a proportional pixel-scaled version (maximum 96 pixels) for the HUD. World and in-hand sprites are unchanged.
+Generated using the built-in imagegen tool. These are sample assets, used by the `grid_sample` item subtypes and the `grid_samples` backpack (`/obj/item/storage/backpack/grid_samples`), which holds one of each. Source PNGs retain transparency; the inventory hook caches a proportional pixel-scaled version (maximum 96 pixels) for the HUD. World and in-hand sprites are unchanged.
 
 ## lighter.png
 

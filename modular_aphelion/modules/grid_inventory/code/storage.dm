@@ -1,4 +1,6 @@
-/// A placement belongs to its container, never to the item's world appearance.
+/// A placement belongs to its container, never to the item's world appearance. It is a plain value, with no Destroy(),
+/// no references out and no signals, so one that never becomes a storage's placements entry or its pending_placement,
+/// such as a preview's or a layout planned only to ask whether one exists, is dropped rather than qdel()'d.
 /datum/grid_placement
 	var/x
 	var/y
@@ -14,22 +16,28 @@
 	src.height = height
 	src.rotated = rotated
 
-/datum/storage/backpack/grid
-	storage_type = /datum/storage_interface/grid
-	separate_item_displays = TRUE
-	grid_width = 7
-	grid_height = 4
-
 /// Packing belongs to the original storage owner, including ordinary nested containers.
 /datum/storage
 	var/grid_enabled = FALSE
 	/// Explicit profile until first measured, then the current grid, which a vacuum seal can enlarge.
 	var/grid_width
 	var/grid_height
-	/// The grid this storage holds when not vacuum-sealed, and the shell it occupies outside. Fixed when first measured.
+	/// The grid this storage holds when not vacuum-sealed, and the shell it occupies outside. Fixed when first measured,
+	/// unless a derived grid re-measures; see ensure_grid().
 	var/list/grid_natural
 	/// Narrow single-type storage keeps its slot count: every item takes one cell and its outer size is unchanged.
 	var/grid_organizer = FALSE
+	/// Keeps this storage's own interface and capacity rules instead of a grid, like a cyborg's module storage.
+	var/grid_exempt = FALSE
+	/// Admin and debug storage: the grid grows to hold anything put in, up to GRID_INVENTORY_EXPANDING_MAX_CELLS and
+	/// GRID_INVENTORY_EXPANDING_MAX_WIDTH, never vacuum-seals and never shrinks.
+	var/grid_expands_to_fit = FALSE
+	/// The natural grid came from this storage's limits, so it re-measures when code changes them.
+	var/grid_derived = FALSE
+	/// The limits a derived grid was measured from: list(max_slots, max_specific_storage, max_total_storage).
+	var/list/grid_measured_limits
+	/// Spawn gear being packed: grid_has_capacity() admits this item even when it does not fit, and seal_overflow() makes room.
+	var/obj/item/grid_spawn_packing
 	var/grid_capacity
 	var/list/occupancy
 	var/list/placements
@@ -41,10 +49,6 @@
 
 /// Default shells for containers that fit in a backpack, indexed by weight class, as list(width, height).
 GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(3, 3)))
-
-/datum/storage/backpack/grid/New()
-	..()
-	enable_grid()
 
 /**
  * Returns the grid this storage holds when not vacuum-sealed, as list(width, height). This is also the shell it
@@ -71,13 +75,17 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
  * Returns this storage's current grid as list(width, height), which sizes its own panel.
  *
  * The first call fixes the natural grid and vacuum-seals the storage if its contents need more; see
- * seal_grid_to_contents(). It never depends on grid_enabled: closed containers are measured before anything tracks them.
+ * seal_grid_to_contents(). It also records whether that grid was derived from this storage's limits, and from which,
+ * so ensure_grid() can re-measure it when code changes them. It never depends on grid_enabled: closed containers are
+ * measured before anything tracks them.
  *
  * Returns:
  * - list(width, height): A new list the caller may keep.
  */
 /datum/storage/proc/get_grid_dimensions()
 	if(!grid_natural)
+		grid_derived = !(grid_width && grid_height)
+		grid_measured_limits = list(max_slots, max_specific_storage, max_total_storage)
 		grid_natural = get_natural_grid_dimensions()
 		grid_width = grid_natural[1]
 		grid_height = grid_natural[2]
@@ -114,7 +122,9 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
  * The grid inside expands until it holds everything, while the shell outside stays natural, so a kit spawned with
  * seven flashbangs is still a 3x3 box. A sealed storage accepts nothing new, and it shrinks back toward its natural grid
  * as items come out; see shrink_sealed_grid(). The extra room can never be refilled, so sealing adds no storage meta.
- * When nothing up to GRID_INVENTORY_MAX_CELLS holds the contents, the natural grid stays and the excess overflows.
+ * When nothing up to grid_max_cells() holds the contents, the natural grid stays and the excess overflows.
+ *
+ * Storage that grows to fit takes the larger grid as its natural grid instead, so it is never sealed.
  */
 /datum/storage/proc/seal_grid_to_contents()
 	if(is_grid_opaque())
@@ -124,16 +134,31 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
 		items += item
 	if(!length(items))
 		return
-	var/list/layout = plan_grid_layout(items)
-	if(layout)
-		QDEL_LIST_ASSOC_VAL(layout)
+	if(plan_grid_layout(items))
 		return
-	var/list/dimensions = find_grid_fit(items, grid_natural[1] * grid_natural[2] + 1, GRID_INVENTORY_MAX_CELLS)
+	var/list/dimensions = find_grid_fit(items, grid_natural[1] * grid_natural[2] + 1, grid_max_cells())
 	grid_width = dimensions ? dimensions[1] : grid_natural[1]
 	grid_height = dimensions ? dimensions[2] : grid_natural[2]
+	if(dimensions && grid_expands_to_fit)
+		grid_natural = dimensions
 
 /**
- * Returns the smallest grid, within a range of cell counts, that packs every item.
+ * Returns the most cells this storage's grid may reach when it seals or grows: GRID_INVENTORY_EXPANDING_MAX_CELLS
+ * for storage that grows to fit, otherwise GRID_INVENTORY_MAX_CELLS. See grid_expands_to_fit.
+ */
+/datum/storage/proc/grid_max_cells()
+	return grid_expands_to_fit ? GRID_INVENTORY_EXPANDING_MAX_CELLS : GRID_INVENTORY_MAX_CELLS
+
+/**
+ * Returns the most columns this storage's grid may have when it seals or grows: GRID_INVENTORY_EXPANDING_MAX_WIDTH
+ * for storage that grows to fit, otherwise seven. See grid_expands_to_fit.
+ */
+/datum/storage/proc/grid_max_width()
+	return grid_expands_to_fit ? GRID_INVENTORY_EXPANDING_MAX_WIDTH : 7
+
+/**
+ * Returns the smallest grid, within a range of cell counts, that packs every item. Shapes stay within
+ * grid_max_width() and grid_max_cells().
  *
  * It borrows grid_width and grid_height while planning and restores them before returning.
  *
@@ -155,17 +180,51 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
 	var/list/found
 	var/last_key
 	for(var/cells in max(area, min_cells) to max_cells)
-		var/list/dimensions = grid_inventory_layout(cells)
+		var/list/dimensions = grid_inventory_layout(cells, grid_max_width(), max_cells = grid_max_cells())
 		var/key = "[dimensions[1]]x[dimensions[2]]"
 		if(key == last_key)
 			continue
 		last_key = key
 		grid_width = dimensions[1]
 		grid_height = dimensions[2]
-		var/list/layout = plan_grid_layout(items)
-		if(layout)
-			QDEL_LIST_ASSOC_VAL(layout)
+		if(plan_grid_layout(items))
 			found = dimensions
+			break
+	grid_width = original_width
+	grid_height = original_height
+	return found
+
+/**
+ * Returns the grid that storage growing to fit grows to so it holds some items, as list(width, height), or null when
+ * nothing within its caps packs them all. See grid_expands_to_fit.
+ *
+ * It keeps its width and adds rows while it stays at most twice as tall as it is wide and within grid_max_cells(). Only
+ * when no such height holds the items does it widen, a column at a time up to grid_max_width(), taking the fewest rows
+ * that hold them and still grow it. It never narrows, so its panel, and the dock around it, keep their shape as it
+ * grows.
+ *
+ * It borrows grid_width and grid_height while planning and restores them before returning.
+ *
+ * Arguments:
+ * - items: The items that must all fit: everything it holds, overflow included.
+ */
+/datum/storage/proc/find_growth_fit(list/items)
+	var/original_width = grid_width
+	var/original_height = grid_height
+	var/area = 0
+	for(var/obj/item/item as anything in items)
+		var/list/size = get_item_footprint(item)
+		area += size[1] * size[2]
+	var/list/found
+	for(var/width in original_width to grid_max_width())
+		var/first_height = max(ceil(area / width), width == original_width ? original_height + 1 : ceil((original_width * original_height + 1) / width))
+		for(var/height in first_height to min(width * 2, floor(grid_max_cells() / width)))
+			grid_width = width
+			grid_height = height
+			if(plan_grid_layout(items))
+				found = list(width, height)
+				break
+		if(found)
 			break
 	grid_width = original_width
 	grid_height = original_height
@@ -211,6 +270,43 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
 	refresh_views()
 
 /**
+ * Vacuum-seals overflowing contents into a larger grid when one up to grid_max_cells() holds everything.
+ * Anything that still cannot fit stays take-only, so spawn gear is never lost.
+ *
+ * Storage that grows to fit takes the larger grid as its natural grid instead, so it grows for good rather than
+ * sealing, and it keeps its width while it can; see find_growth_fit(). track_item() calls this whenever such storage
+ * overflows.
+ */
+/datum/storage/proc/seal_overflow()
+	if(!grid_enabled || !length(overflow))
+		return
+	var/list/items = list()
+	for(var/obj/item/item as anything in placements)
+		items += item
+	items += overflow
+	var/list/dimensions = grid_expands_to_fit ? find_growth_fit(items) : find_grid_fit(items, grid_width * grid_height + 1, grid_max_cells())
+	if(!dimensions)
+		return
+	grid_width = dimensions[1]
+	grid_height = dimensions[2]
+	grid_capacity = grid_width * grid_height
+	if(grid_expands_to_fit)
+		grid_natural = dimensions
+	apply_grid_layout(plan_grid_layout(items))
+	refresh_views()
+
+/mob/equip_to_storage(obj/item/item, slot, indirect_action = FALSE, del_on_fail = FALSE, initial = FALSE)
+	// Only spawn gear is deleted when it does not fit; a grid vacuum-seals around it instead.
+	var/datum/storage/storage = del_on_fail ? get_item_by_slot(slot)?.atom_storage : null
+	if(!storage?.ensure_grid())
+		return ..()
+	storage.grid_spawn_packing = item
+	. = ..()
+	storage.grid_spawn_packing = null
+	if(.)
+		storage.seal_overflow()
+
+/**
  * Returns whether this storage keeps its own rules inside grids instead of packing its contents.
  *
  * Numerically stacking bags, such as ore bags, merge contents that a grid cannot. They occupy a fixed shell, never
@@ -218,6 +314,51 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
  */
 /datum/storage/proc/is_grid_opaque()
 	return numerical_stacking && !grid_organizer
+
+/**
+ * Returns whether this storage packs its contents into a grid. Opaque stacking bags and exempt storage keep their
+ * ordinary interface and capacity rules.
+ */
+/datum/storage/proc/uses_grid()
+	return !grid_exempt && !is_grid_opaque()
+
+/**
+ * Switches this storage's grid on if it is not yet, and re-measures a derived grid whose limits code has changed.
+ *
+ * Grids start at first use rather than creation: opening, a capacity check, or nesting in a grid.
+ * Storage nobody touches never plans a layout, and a kit first measured after spawning still vacuum-seals.
+ *
+ * Returns:
+ * - TRUE: This storage packs a grid.
+ * - FALSE: It keeps its ordinary rules; see uses_grid().
+ */
+/datum/storage/proc/ensure_grid()
+	if(!grid_enabled)
+		enable_grid()
+	else if(grid_derived && (grid_measured_limits[1] != max_slots || grid_measured_limits[2] != max_specific_storage || grid_measured_limits[3] != max_total_storage))
+		remeasure_grid()
+	return grid_enabled
+
+/**
+ * Measures a derived grid again after code changes this storage's limits, such as a second storage implant.
+ *
+ * An insertion staged when that happens (pending_item and pending_placement, as insert_at() and drops stage them) keeps
+ * its item staged. It keeps its spot too while the re-measured grid fits it there. Otherwise the item first-fits, since
+ * grid_has_capacity() would refuse a staged spot that no longer fits.
+ */
+/datum/storage/proc/remeasure_grid()
+	var/obj/item/staged_item = pending_item
+	var/list/staged_spot = pending_placement && list(pending_placement.x, pending_placement.y, pending_placement.rotated)
+	clear_grid()
+	grid_enabled = FALSE
+	grid_natural = null
+	grid_width = null
+	grid_height = null
+	enable_grid()
+	pending_item = staged_item
+	if(staged_spot && fits(staged_item, staged_spot[1], staged_spot[2], staged_spot[3]))
+		pending_placement = make_placement(staged_item, staged_spot[1], staged_spot[2], staged_spot[3])
+	refresh_views()
 
 /**
  * Returns the footprint an item takes in this storage's grid, as list(width, height).
@@ -237,7 +378,7 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
  *   that need more vacuum-seal the grid.
  */
 /datum/storage/proc/enable_grid(width, height)
-	if(grid_enabled || is_grid_opaque())
+	if(grid_enabled || !uses_grid())
 		return
 	grid_enabled = TRUE
 	if(width && height)
@@ -283,16 +424,17 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
  * requested cells while wasting the fewest. Ties go to the squarer shape, then the wider one.
  *
  * Arguments:
- * - cells: How many cells the grid needs. Clamped to 1 through GRID_INVENTORY_MAX_CELLS.
+ * - cells: How many cells the grid needs. Clamped to 1 through max_cells.
  * - max_width: The widest grid allowed.
  * - max_height: The tallest grid allowed. Optional.
+ * - max_cells: The most cells the grid may need.
  *
  * Returns:
  * - list(width, height)
  * - null: No rectangle meets the limits.
  */
-/proc/grid_inventory_layout(cells, max_width = 7, max_height)
-	cells = clamp(ceil(cells), 1, GRID_INVENTORY_MAX_CELLS)
+/proc/grid_inventory_layout(cells, max_width = 7, max_height, max_cells = GRID_INVENTORY_MAX_CELLS)
+	cells = clamp(ceil(cells), 1, max_cells)
 	var/best_width
 	var/best_height
 	for(var/width in 1 to min(max_width, cells))
@@ -336,13 +478,55 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
 				return FALSE
 	return TRUE
 
+/// Returns a placement at the first spot an item fits, or null; see first_fit_spot().
 /datum/storage/proc/first_fit(obj/item/item, rotation = 0)
+	var/list/spot = first_fit_spot(item, rotation)
+	if(spot)
+		return make_placement(item, spot[1], spot[2], spot[3])
+
+/**
+ * Returns the first spot an item fits in this grid, as list(x, y, rotated), or null when it fits nowhere, without making
+ * a placement. Spots are tried cell by cell from the bottom row, each in the given turn and then the next quarter turn,
+ * by fits()'s rules: a turn outside 0 to 3, or one whose footprint is not whole cells, fits nowhere, and a cell is free
+ * when empty or when it holds the item itself. Each turn's footprint is worked out once, and only spots whose footprint
+ * stays inside the grid are tried.
+ *
+ * Arguments:
+ * - item: The item to place.
+ * - rotation: The clockwise quarter turns to try first.
+ */
+/datum/storage/proc/first_fit_spot(obj/item/item, rotation = 0)
 	var/list/size = get_item_footprint(item)
+	var/list/turns = list(rotation, (rotation + 1) % 4)
+	var/list/widths = list()
+	var/list/heights = list()
+	for(var/rotated in turns)
+		var/width = size[rotated % 2 ? 2 : 1]
+		var/height = size[rotated % 2 ? 1 : 2]
+		if(rotated != round(rotated) || rotated < 0 || rotated > 3 || width < 1 || height < 1 || width != round(width) || height != round(height))
+			width = INFINITY
+		widths += width
+		heights += height
 	for(var/cell_y in 1 to grid_height)
 		for(var/cell_x in 1 to grid_width)
-			for(var/rotated in list(rotation, (rotation + 1) % 4))
-				if(fits(item, cell_x, cell_y, rotated, size))
-					return make_placement(item, cell_x, cell_y, rotated)
+			for(var/turn in 1 to 2)
+				var/width = widths[turn]
+				var/height = heights[turn]
+				if(cell_x + width - 1 > grid_width || cell_y + height - 1 > grid_height)
+					continue
+				var/free = TRUE
+				for(var/check_y in cell_y to cell_y + height - 1)
+					var/row = (check_y - 1) * grid_width
+					for(var/check_x in cell_x to cell_x + width - 1)
+						var/obj/item/occupant = occupancy[row + check_x]
+						if(occupant && occupant != item)
+							free = FALSE
+							break
+					if(!free)
+						break
+				if(free)
+					return list(cell_x, cell_y, turns[turn])
+	return null
 
 /datum/storage/proc/make_placement(obj/item/item, x, y, rotated)
 	var/list/size = get_item_footprint(item)
@@ -379,6 +563,24 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
 			addtimer(CALLBACK(user.grid_inventory, TYPE_PROC_REF(/datum/grid_inventory_session, refresh_hover)), 0, TIMER_UNIQUE)
 
 /datum/storage/proc/grid_has_capacity(obj/item/to_insert)
+	// Limits that allow nothing, like a torn-open cigarette packet's, refuse every item.
+	if(max_slots < 1 || max_total_storage < 1)
+		return FALSE
+	if(to_insert == grid_spawn_packing)
+		return TRUE
+	// Growing storage takes anything that fits now, or whose area fits the largest grid; track_item() grows it. Checks
+	// stay cheap because hover previews make them too. Rarely no layout packs everything even at the cap, and the
+	// item stays take-only in overflow, which admin storage accepts.
+	if(grid_expands_to_fit)
+		if(first_fit_spot(to_insert))
+			return TRUE
+		var/list/size = get_item_footprint(to_insert)
+		var/area = size[1] * size[2]
+		for(var/obj/item/item as anything in placements + overflow)
+			if(item != to_insert)
+				var/list/held = get_item_footprint(item)
+				area += held[1] * held[2]
+		return area <= grid_max_cells() && min(size[1], size[2]) <= grid_max_width()
 	// A vacuum-sealed kit cannot be restuffed until it shrinks back to its natural grid.
 	if(is_grid_sealed())
 		return FALSE
@@ -388,16 +590,14 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
 		return FALSE
 	if(to_insert == pending_item && pending_placement)
 		return fits(to_insert, pending_placement.x, pending_placement.y, pending_placement.rotated)
-	var/datum/grid_placement/free = first_fit(to_insert)
-	. = !isnull(free)
-	qdel(free)
+	return !isnull(first_fit_spot(to_insert))
 
 /datum/storage/proc/track_item(obj/item/item)
 	if(QDELETED(item))
 		return
 	// The after-initialize callback also catches storage created during item initialization.
 	item.atom_storage?.enable_grid()
-	if(placements[item] || item in overflow)
+	if(placements[item] || (item in overflow))
 		return
 	RegisterSignal(item, COMSIG_ITEM_WEIGHT_CLASS_CHANGED, PROC_REF(item_resized))
 	RegisterSignal(item, COMSIG_QDELETING, PROC_REF(item_deleted))
@@ -408,6 +608,8 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
 		placement = first_fit(item)
 	commit_placement(item, placement)
 	request_grid_sort(now = TRUE)
+	if(grid_expands_to_fit && (item in overflow))
+		seal_overflow()
 
 /datum/storage/proc/untrack_item(obj/item/item)
 	UnregisterSignal(item, list(COMSIG_ITEM_WEIGHT_CLASS_CHANGED, COMSIG_QDELETING))
@@ -435,12 +637,12 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
 	request_grid_sort(now = TRUE)
 	refresh_views()
 
-/datum/storage/proc/grid_contents_changed_w_class(obj/item/changed, new_w_class)
-	SIGNAL_HANDLER
-	// Geometry changes are handled above. Oversized contents remain take-only as well.
-	if(new_w_class > max_specific_storage && !is_type_in_typecache(changed, exception_hold))
-		commit_placement(changed, null)
-		refresh_views()
+/**
+ * Returns whether a stored item whose weight class changed may stay. item_resized() re-places it; an item grown past
+ * the size limit drops out, as it does without grids.
+ */
+/datum/storage/proc/grid_keeps_resized_item(obj/item/changed, new_w_class)
+	return new_w_class <= max_specific_storage || is_type_in_typecache(changed, exception_hold)
 
 /// All HUD mutations recheck access and ownership at the time of the action.
 /datum/storage/proc/can_grid_interact(mob/user)
@@ -475,24 +677,10 @@ GLOBAL_LIST_INIT(grid_inventory_class_shells, list(list(1, 2), list(2, 2), list(
 	pending_item = null
 	QDEL_NULL(pending_placement)
 
-/datum/storage/backpack/grid/refresh_views()
-	var/list/viewers = list()
-	for(var/mob/user in can_see_contents())
-		if(!isobserver(user) && !can_grid_interact(user))
-			hide_contents(user)
-		else
-			viewers += user
-	// Orient once per mutation, not once per viewer (which would be quadratic).
-	orient_storage()
-	for(var/mob/user as anything in viewers)
-		var/list/elements = storage_interfaces[user].list_ui_elements()
-		LAZYOR(user.hud_used.screen_groups[HUD_GROUP_STORAGE], elements)
-		user.client.screen |= elements
-
-/datum/storage/backpack/grid/orient_storage()
-	for(var/mob/user as anything in storage_interfaces)
-		storage_interfaces[user].update_position(screen_start_x, screen_pixel_x, screen_start_y, screen_pixel_y, grid_width, grid_height, user, real_location)
-
-// Physical items never serve as grid drop targets.
-/datum/storage/backpack/grid/mousedrop_receive(atom/dropped_onto, atom/movable/target, mob/user, params)
-	return
+// Grid panels size themselves from the grid, so skip the slot-row maths every other storage needs.
+/datum/storage/orient_storage()
+	if(!grid_enabled)
+		return ..()
+	for(var/mob/user, interface in storage_interfaces)
+		var/datum/storage_interface/view_interface = interface
+		view_interface?.update_position(screen_start_x, screen_pixel_x, screen_start_y, screen_pixel_y, grid_width, grid_height, user, real_location)

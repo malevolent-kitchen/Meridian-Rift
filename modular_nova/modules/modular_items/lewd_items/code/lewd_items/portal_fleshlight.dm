@@ -395,11 +395,11 @@
 			var/mutable_appearance/alignment_appearance
 			for(var/mutable_appearance/penis_appearance as anything in penis_overlay.get_all_overlays(penis.bodypart_owner))
 				var/mutable_appearance/portal_penis = make_mutable_appearance_directional(penis_appearance, WEST)
-				portal_penis.icon_state = replacetext(portal_penis.icon_state, current_suffix_token, portal_suffix_token)
+				portal_penis.icon_state = replacetextEx(portal_penis.icon_state, current_suffix_token, portal_suffix_token)
 				if(portal_penis.icon && !icon_exists(portal_penis.icon, portal_penis.icon_state))
 					continue
 				penis_appearances += portal_penis
-				if(portal_penis.icon && (isnull(alignment_appearance) || (!findtext(alignment_appearance.icon_state, "_FRONT_UNDER") && findtext(portal_penis.icon_state, "_FRONT_UNDER"))))
+				if(portal_penis.icon && (isnull(alignment_appearance) || (!findtextEx(alignment_appearance.icon_state, "_FRONT_UNDER") && findtextEx(portal_penis.icon_state, "_FRONT_UNDER"))))
 					alignment_appearance = portal_penis
 			if(!alignment_appearance)
 				return

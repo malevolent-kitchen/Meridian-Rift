@@ -1,6 +1,10 @@
 /datum/storage
 	/// Keeps this grid packed after every change while a complete packing exists. Shared by every viewer.
 	var/grid_autosort = FALSE
+	/// Whether this storage sorts itself from the start, as admin and debug storage does, so its panel's Sort button
+	/// toggles grid_autosort. Elsewhere the button organizes; see organize_grid(). Set wherever grid_autosort is set by
+	/// type or at install.
+	var/grid_autosort_default = FALSE
 	/// Revision that grid_fit_cache belongs to.
 	var/grid_fit_cache_revision
 	/// Hover preview verdicts for "fits once sorted", keyed by footprint, so hovering never reruns the planner.
@@ -10,7 +14,8 @@
 GLOBAL_VAR_INIT(grid_inventory_previewing, FALSE)
 
 /**
- * Switches auto-sort for this grid from its panel's Sort button.
+ * Switches auto-sort for this grid, as its panel's Sort button does on storage that sorts itself; see
+ * grid_autosort_default.
  *
  * Arguments:
  * - user: The mob pressing the button. They must be able to interact with this grid.
@@ -41,6 +46,64 @@ GLOBAL_VAR_INIT(grid_inventory_previewing, FALSE)
 	if(user)
 		parent.balloon_alert(user, enabled ? "auto-sort on" : "auto-sort off")
 	refresh_views()
+
+/**
+ * Organizes this grid for a user, as its panel's Sort button does on storage that doesn't sort itself: they stand still
+ * through a do_after of grid_inventory_organize_time() for the items it holds, then it sorts once, packing whatever it
+ * holds by then. Moving, or anything else that breaks the do_after, leaves the grid as it was, and so does a sort that
+ * finds no complete packing, which the user is told. It sleeps for the do_after.
+ *
+ * The user reads the exact container they organize. Others read the outermost one they can see, so a box in a worn
+ * backpack reads as the backpack; see grid_visible_container(). The blind hear only someone rummaging.
+ *
+ * While the user is already organizing, it refuses at once, and silently.
+ *
+ * Arguments:
+ * - user: The mob organizing. They must be able to interact with this grid.
+ *
+ * Returns:
+ * - TRUE: The grid sorted.
+ * - FALSE: It refused, the do_after broke, or no complete packing exists.
+ */
+/datum/storage/proc/organize_grid(mob/user)
+	if(!grid_enabled || DOING_INTERACTION(user, "grid_organize") || !can_grid_interact(user))
+		return FALSE
+	var/atom/seen = grid_visible_container()
+	user.visible_message(
+		span_notice("[user] starts organizing [seen.loc == user ? "[user.p_their()] [seen.name]" : "\the [seen]"]..."),
+		span_notice("You start organizing \the [parent]..."),
+		span_hear("You hear someone rummaging through something..."),
+	)
+	// The progress bar draws over the first target, and the container can be out of sight in a bag.
+	if(!do_after(user, grid_inventory_organize_time(length(placements) + length(overflow)), list(user, parent), interaction_key = "grid_organize"))
+		return FALSE
+	if(!sort_grid())
+		parent.balloon_alert(user, "can't pack any tighter")
+		return FALSE
+	refresh_views()
+	to_chat(user, span_notice("You finish organizing \the [parent]."))
+	return TRUE
+
+/**
+ * Returns how long organizing a grid takes for the items it holds: GRID_INVENTORY_ORGANIZE_BASE, and
+ * GRID_INVENTORY_ORGANIZE_PER_ITEM for each item, at most GRID_INVENTORY_ORGANIZE_MAX.
+ *
+ * Arguments:
+ * - item_count: The items in the grid, placed and overflowing.
+ */
+/proc/grid_inventory_organize_time(item_count)
+	return min(GRID_INVENTORY_ORGANIZE_MAX, GRID_INVENTORY_ORGANIZE_BASE + item_count * GRID_INVENTORY_ORGANIZE_PER_ITEM)
+
+/**
+ * Returns the outermost container others can see this storage in: its parent, or the item with storage that holds it,
+ * and so on outward, up to the first holder that is not an item with storage, such as a mob or a turf. A box in a worn
+ * backpack is seen as the backpack.
+ */
+/datum/storage/proc/grid_visible_container()
+	var/atom/container = parent
+	while(isitem(container.loc) && container.loc.atom_storage)
+		container = container.loc
+	return container
 
 /**
  * Keeps an auto-sorted grid sorted after a change.
@@ -105,10 +168,7 @@ GLOBAL_VAR_INIT(grid_inventory_previewing, FALSE)
 	for(var/obj/item/item as anything in placements)
 		items |= item
 	items |= overflow
-	var/list/layout = plan_grid_layout(items, exact = !previewing)
-	. = !isnull(layout)
-	if(layout)
-		QDEL_LIST_ASSOC_VAL(layout)
+	. = !isnull(plan_grid_layout(items, exact = !previewing))
 	if(previewing)
 		grid_fit_cache[key] = .
 
@@ -143,7 +203,6 @@ GLOBAL_VAR_INIT(grid_inventory_previewing, FALSE)
 	for(var/list/entry as anything in entries)
 		var/list/spot = grid_sort_first_spot(cells, entry[2], entry[3])
 		if(!spot)
-			QDEL_LIST_ASSOC_VAL(layout)
 			return exact ? grid_sort_search(entries, total_area) : null
 		var/width = spot[3] ? entry[3] : entry[2]
 		var/height = spot[3] ? entry[2] : entry[3]
@@ -152,16 +211,27 @@ GLOBAL_VAR_INIT(grid_inventory_previewing, FALSE)
 	return layout
 
 /// Returns list(x, y, rotated) for the first reading-order spot where a width by height footprint fits. Every spot is
-/// tried lying flat before any is tried upright, so long items line up in rows.
+/// tried lying flat before any is tried upright, so long items line up in rows. Only spots whose footprint stays inside
+/// the grid are tried, and the planning cells are read directly.
 /datum/storage/proc/grid_sort_first_spot(list/cells, width, height)
 	var/list/orientations = width == height ? list(0) : (width > height ? list(0, 1) : list(1, 0))
 	for(var/rotated in orientations)
 		var/placed_width = rotated ? height : width
 		var/placed_height = rotated ? width : height
-		for(var/top in grid_height to 1 step -1)
-			for(var/x in 1 to grid_width)
-				if(grid_sort_fits(cells, x, top - placed_height + 1, placed_width, placed_height))
-					return list(x, top - placed_height + 1, rotated)
+		for(var/top in grid_height to placed_height step -1)
+			var/y = top - placed_height + 1
+			for(var/x in 1 to grid_width - placed_width + 1)
+				var/free = TRUE
+				for(var/cell_y in y to top)
+					var/row = (cell_y - 1) * grid_width
+					for(var/cell_x in x to x + placed_width - 1)
+						if(cells[row + cell_x])
+							free = FALSE
+							break
+					if(!free)
+						break
+				if(free)
+					return list(x, y, rotated)
 
 /datum/storage/proc/grid_sort_fits(list/cells, x, y, width, height)
 	if(x < 1 || y < 1 || x + width - 1 > grid_width || y + height - 1 > grid_height)

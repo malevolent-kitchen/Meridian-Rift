@@ -25,8 +25,6 @@
 
 	///The type of storage interface this datum uses.
 	var/datum/storage_interface/storage_type = /datum/storage_interface
-	/// Interfaces which own display proxies can refresh in place without exposing world items.
-	var/separate_item_displays = FALSE
 	/// Associated list that keeps track of all storage UI datums per person.
 	VAR_PRIVATE/list/datum/storage_interface/storage_interfaces
 
@@ -165,8 +163,10 @@
 	src.remove_rustle_sound = remove_rustle_sound
 
 /datum/storage/Destroy()
+	// APHELION EDIT ADDITION START - GRID_INVENTORY
 	if(grid_enabled)
 		clear_grid()
+	// APHELION EDIT ADDITION END
 
 	for(var/mob/person as anything in is_using)
 		hide_contents(person)
@@ -193,9 +193,11 @@
 
 	inited.item_flags |= IN_STORAGE
 	RegisterSignal(inited, COMSIG_MOUSEDROPPED_ONTO, PROC_REF(mousedrop_receive))
+	// APHELION EDIT ADDITION START - GRID_INVENTORY
 	if(grid_enabled)
 		track_item(inited)
 		refresh_views()
+	// APHELION EDIT ADDITION END
 
 /// Automatically ran on all object insertions: flag marking and view refreshing.
 /datum/storage/proc/handle_enter(datum/source, obj/item/arrived)
@@ -205,8 +207,10 @@
 		return
 
 	arrived.item_flags |= IN_STORAGE
+	// APHELION EDIT ADDITION START - GRID_INVENTORY
 	if(grid_enabled)
 		track_item(arrived)
+	// APHELION EDIT ADDITION END
 	arrived.on_enter_storage(src)
 	RegisterSignal(arrived, COMSIG_MOUSEDROPPED_ONTO, PROC_REF(mousedrop_receive))
 	SEND_SIGNAL(arrived, COMSIG_ITEM_STORED, src)
@@ -222,8 +226,10 @@
 		return
 
 	gone.item_flags &= ~IN_STORAGE
+	// APHELION EDIT ADDITION START - GRID_INVENTORY
 	if(grid_enabled)
 		untrack_item(gone)
+	// APHELION EDIT ADDITION END
 	gone.on_exit_storage(src)
 	UnregisterSignal(gone, COMSIG_MOUSEDROPPED_ONTO)
 	SEND_SIGNAL(gone, COMSIG_ITEM_UNSTORED, src)
@@ -282,10 +288,12 @@
  * * should_drop - if TRUE, all the items in the old real location will be dropped.
  */
 /datum/storage/proc/set_real_location(atom/new_real_location, should_drop = FALSE)
+	// APHELION EDIT ADDITION START - GRID_INVENTORY
 	if(grid_enabled)
 		if(real_location == new_real_location)
 			return
 		clear_grid()
+	// APHELION EDIT ADDITION END
 	if(!isnull(real_location))
 		UnregisterSignal(real_location, list(
 			COMSIG_ATOM_ENTERED,
@@ -306,9 +314,11 @@
 	RegisterSignal(real_location, COMSIG_ATOM_ENTERED, PROC_REF(handle_enter))
 	RegisterSignal(real_location, COMSIG_ATOM_EXITED, PROC_REF(handle_exit))
 	RegisterSignal(real_location, COMSIG_QDELETING, PROC_REF(real_location_deleted))
+	// APHELION EDIT ADDITION START - GRID_INVENTORY
 	if(grid_enabled)
 		for(var/obj/item/item in real_location)
 			track_item(item)
+	// APHELION EDIT ADDITION END
 
 /// Signal handler for when the real location is deleted.
 /datum/storage/proc/real_location_deleted(datum/deleting_real_location)
@@ -452,10 +462,23 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 				user.balloon_alert(user, "no room!")
 			return FALSE
 
+	// APHELION EDIT CHANGE START - GRID_INVENTORY - Capacity moved to has_capacity(), which a grid replaces.
+	/*
+	if(real_location.contents.len >= max_slots)
+		if(messages && user && !silent_for_user)
+			user.balloon_alert(user, "no room!")
+		return FALSE
+
+	if(to_insert.w_class + get_total_weight() > max_total_storage)
+		if(messages && user && !silent_for_user)
+			user.balloon_alert(user, "no room!")
+		return FALSE
+	*/
 	if(!has_capacity(to_insert))
 		if(messages && user && !silent_for_user)
 			user.balloon_alert(user, "no room!")
 		return FALSE
+	// APHELION EDIT CHANGE END
 
 	if(to_insert.anchored)
 		if(messages && user && !silent_for_user)
@@ -492,14 +515,15 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 
 	return TRUE
 
+// APHELION EDIT ADDITION START - GRID_INVENTORY - Split out of can_insert() so a grid can replace capacity.
 /// Capacity only; item restrictions and access remain in can_insert().
 /datum/storage/proc/has_capacity(obj/item/to_insert)
-	// APHELION EDIT ADDITION START - GRID_INVENTORY - A grid is the whole capacity; slot and weight totals no longer apply.
-	if(grid_enabled)
+	// A grid is the whole capacity; slot and weight totals no longer apply.
+	if(ensure_grid())
 		return grid_has_capacity(to_insert)
-	// APHELION EDIT ADDITION END
 	return real_location.contents.len < max_slots && to_insert.w_class + get_total_weight() <= max_total_storage
 
+// APHELION EDIT ADDITION END
 /// Returns a count of how many items held due to exception_hold we have
 /datum/storage/proc/get_exception_count()
 	var/count = 0
@@ -1068,6 +1092,11 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 
 /// Refresh the views of everyone currently viewing the storage.
 /datum/storage/proc/refresh_views()
+	// APHELION EDIT CHANGE START - GRID_INVENTORY - Grid panels refresh in place, oriented once per change rather than per viewer.
+	/*
+	for (var/mob/user in can_see_contents())
+		show_contents(user)
+	*/
 	var/list/proxy_viewers
 	for (var/mob/user in can_see_contents())
 		var/datum/storage_interface/view_interface = storage_interfaces[user]
@@ -1085,16 +1114,19 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 		var/list/elements = storage_interfaces[user].list_ui_elements()
 		LAZYOR(user.hud_used.screen_groups[HUD_GROUP_STORAGE], elements)
 		user.client.screen |= elements
+	// APHELION EDIT CHANGE END
 
+// APHELION EDIT ADDITION START - GRID_INVENTORY
 /// The active storage is the default insertion target; a grid session can retain other panels.
 /datum/storage/proc/is_viewing(mob/user)
 	return user.active_storage == src || user.grid_inventory?.panels[src]
 
+// APHELION EDIT ADDITION END
 /// Checks who is currently capable of viewing our storage (and is.)
 /datum/storage/proc/can_see_contents()
 	var/list/seeing = list()
 	for (var/mob/user in is_using)
-		if(is_viewing(user) && user.client)
+		if(is_viewing(user) && user.client) // APHELION EDIT CHANGE - GRID_INVENTORY - ORIGINAL: if(user.active_storage == src && user.client)
 			seeing += user
 		else
 			hide_contents(user)
@@ -1118,6 +1150,16 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 	if(!isobserver(to_show) && !display_contents)
 		return FALSE
 
+	// APHELION EDIT CHANGE START - GRID_INVENTORY - A grid session keeps its other panels open instead of hiding them.
+	/*
+	if(to_show.active_storage != src && (!IS_UNCONSCIOUS_OR_CRIT(to_show)))
+		for(var/obj/item/thing in real_location)
+			if(thing.on_found(to_show))
+				to_show.active_storage?.hide_contents(to_show)
+				return FALSE
+
+	to_show.active_storage?.hide_contents(to_show)
+	*/
 	var/datum/grid_inventory_session/grid_session = to_show.prepare_grid_inventory(src)
 	if(!is_viewing(to_show) && (!IS_UNCONSCIOUS_OR_CRIT(to_show)))
 		for(var/obj/item/thing in real_location)
@@ -1133,6 +1175,7 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 			to_show.active_storage.hide_contents(to_show)
 	else if(to_show.active_storage != src || !view_interface?.uses_item_proxies())
 		to_show.active_storage?.hide_contents(to_show)
+	// APHELION EDIT CHANGE END
 
 	to_show.active_storage = src
 
@@ -1144,22 +1187,36 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 
 	var/ui_style = ui_style2icon(to_show.client?.prefs?.read_preference(/datum/preference/choiced/ui_style))
 
+	// APHELION EDIT CHANGE START - GRID_INVENTORY
+	/*
+	if (isnull(storage_interfaces[to_show]))
+		storage_interfaces[to_show] = new storage_type(ui_style, src, to_show)
+	*/
 	if (isnull(storage_interfaces[to_show]))
 		var/interface_type = grid_session ? /datum/storage_interface/grid : storage_type
 		storage_interfaces[to_show] = new interface_type(ui_style, src, to_show)
 	view_interface = storage_interfaces[to_show]
 	grid_session?.add_panel(src, view_interface)
+	// APHELION EDIT CHANGE END
 
 	orient_storage()
 
 	LAZYOR(is_using, to_show)
 
 	// Don't add to screen_objects as that one gets its contents actually deleted
+	// APHELION EDIT CHANGE START - GRID_INVENTORY - Grid panels draw proxies, never the stored items themselves.
+	/*
+	LAZYOR(to_show.hud_used.screen_groups[HUD_GROUP_STORAGE], storage_interfaces[to_show].list_ui_elements())
+	to_show.client.screen |= storage_interfaces[to_show].list_ui_elements()
+	LAZYOR(to_show.hud_used.screen_groups[HUD_GROUP_STORAGE], real_location.contents)
+	to_show.client.screen |= real_location.contents
+	*/
 	LAZYOR(to_show.hud_used.screen_groups[HUD_GROUP_STORAGE], view_interface.list_ui_elements())
 	to_show.client.screen |= view_interface.list_ui_elements()
 	if(!view_interface.uses_item_proxies())
 		LAZYOR(to_show.hud_used.screen_groups[HUD_GROUP_STORAGE], real_location.contents)
 		to_show.client.screen |= real_location.contents
+	// APHELION EDIT CHANGE END
 
 	return TRUE
 
@@ -1172,11 +1229,13 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 /datum/storage/proc/hide_contents(mob/to_hide)
 	if(to_hide.active_storage == src)
 		to_hide.active_storage = null
+	// APHELION EDIT ADDITION START - GRID_INVENTORY - Close the grid panel; drop the viewer even when it has no interface.
 	if(to_hide.grid_inventory?.panels[src])
 		to_hide.grid_inventory.remove_panel(src)
 
 	if(LAZYLEN(is_using))
 		is_using -= to_hide
+	// APHELION EDIT ADDITION END
 
 	if(!LAZYLEN(is_using) && ismovable(real_location))
 		var/atom/movable/movable_loc = real_location
@@ -1185,6 +1244,18 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 	if (!LAZYLEN(storage_interfaces) || isnull(storage_interfaces[to_hide]))
 		return TRUE
 
+	// APHELION EDIT CHANGE START - GRID_INVENTORY - is_using is cleared above; grid panels never put stored items on screen.
+	/*
+	if(LAZYLEN(is_using))
+		is_using -= to_hide
+
+	if(to_hide.client)
+		to_hide.client.screen -= storage_interfaces[to_hide].list_ui_elements()
+		to_hide.client.screen -= real_location.contents
+	if(to_hide.hud_used.screen_groups[HUD_GROUP_STORAGE])
+		to_hide.hud_used.screen_groups[HUD_GROUP_STORAGE] -= storage_interfaces[to_hide].list_ui_elements()
+		to_hide.hud_used.screen_groups[HUD_GROUP_STORAGE] -= real_location.contents
+	*/
 	var/datum/storage_interface/view_interface = storage_interfaces[to_hide]
 	var/list/elements = view_interface.list_ui_elements()
 	if(to_hide.client)
@@ -1195,6 +1266,7 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 		to_hide.hud_used.screen_groups[HUD_GROUP_STORAGE] -= elements
 		if(!view_interface.uses_item_proxies())
 			to_hide.hud_used.screen_groups[HUD_GROUP_STORAGE] -= real_location.contents
+	// APHELION EDIT CHANGE END
 	QDEL_NULL(storage_interfaces[to_hide])
 	storage_interfaces -= to_hide
 
@@ -1282,9 +1354,14 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 /// Signal proc for [COMSIG_ATOM_CONTENTS_WEIGHT_CLASS_CHANGED] to drop items out of our storage if they're suddenly too heavy.
 /datum/storage/proc/contents_changed_w_class(datum/source, obj/item/changed, old_w_class, new_w_class)
 	SIGNAL_HANDLER
-	if(grid_enabled)
-		grid_contents_changed_w_class(changed, new_w_class)
+	// APHELION EDIT ADDITION START - GRID_INVENTORY - A grid ignores total weight; only an item grown past the size limit drops out.
+	if(uses_grid())
+		if(grid_keeps_resized_item(changed, new_w_class))
+			return
+		if(attempt_remove(changed, parent.drop_location()))
+			changed.visible_message(span_warning("[changed] falls out of [parent]!"), vision_distance = COMBAT_MESSAGE_RANGE)
 		return
+	// APHELION EDIT ADDITION END
 
 	// If old weight already overloaded the storage, don't drop the item out just in case we're inside of a premade box
 	if(new_w_class <= max_specific_storage && (get_total_weight() <= max_total_storage || get_total_weight() - new_w_class + old_w_class > max_total_storage))
