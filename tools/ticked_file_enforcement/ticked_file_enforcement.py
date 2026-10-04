@@ -2,14 +2,11 @@ import codecs
 import fnmatch
 import functools
 import glob
+import itertools
 import json
 import os
+import re
 import sys
-
-# @mod ADDITION START - Use the same DM comment rules in direct and bootstrap invocations.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from hooks.dm_directives import directives
-# @mod ADDITION END
 
 # simple way to check if we're running on github actions, or on a local machine
 on_github = os.getenv("GITHUB_ACTIONS") == "true"
@@ -22,6 +19,74 @@ def red(text):
 
 def blue(text):
     return "\033[34m" + str(text) + "\033[0m"
+
+def read_include_records(path):
+    """Read the managed block without merging mutually exclusive backend includes."""
+    records = []
+    defines = set()
+    reading = False
+    branches = []
+    markers = {
+        "// @mod ADDITION START", "// @mod ADDITION START",
+        "// @mod ADDITION END", "// @mod ADDITION END",
+    }
+    with open(path) as source:
+        for number, raw in enumerate(source, 1):
+            line = raw.strip()
+            if line == "// BEGIN_INCLUDE":
+                reading = True
+                continue
+            if not reading:
+                continue
+            if line == "// END_INCLUDE":
+                if branches:
+                    raise ValueError(f"line {number}: unclosed conditional include block")
+                return records, sorted(defines), number - len(records)
+            if line in markers:
+                continue
+            if re.fullmatch(r'#include "[^"]+"', line):
+                records.append((number, "include", line))
+                continue
+            directive = line.partition("//")[0].strip()
+            condition = re.fullmatch(r'#(ifdef|ifndef)\s+([A-Za-z_]\w*)', directive)
+            if condition:
+                kind, name = condition.groups()
+                defines.add(name)
+                branches.append(False)
+                records.append((number, kind, name))
+            elif directive == "#else":
+                if not branches or branches[-1]:
+                    raise ValueError(f"line {number}: unmatched or repeated #else")
+                branches[-1] = True
+                records.append((number, "else", None))
+            elif directive == "#endif":
+                if not branches:
+                    raise ValueError(f"line {number}: unmatched #endif")
+                branches.pop()
+                records.append((number, "endif", None))
+            else:
+                raise ValueError(f"line {number}: unsupported include-block line: {line}")
+    raise ValueError("missing managed include block or // END_INCLUDE")
+
+
+def include_configurations(records, defines):
+    """Check every define assignment, including correlated and nested conditionals."""
+    for assignment in itertools.product((False, True), repeat=len(defines)):
+        values = dict(zip(defines, assignment))
+        active = [True]
+        includes = []
+        for number, kind, value in records:
+            if kind == "include":
+                if active[-1]:
+                    includes.append((number, value))
+            elif kind in ("ifdef", "ifndef"):
+                enabled = values[value] if kind == "ifdef" else not values[value]
+                active.append(active[-1] and enabled)
+            elif kind == "else":
+                active[-1] = active[-2] and not active[-1]
+            else:
+                active.pop()
+        yield values, includes
 
 schema = json.load(sys.stdin)
 file_reference = schema["file"]
@@ -44,31 +109,13 @@ for excluded_file in excluded_files:
 
 file_extensions = ("dm", "dmf")
 
-reading = False
-lines = []
-total = 0
-
-include_lines = []  # @mod ADDITION - Keep source positions for sort errors.
-with open(file_reference, encoding='utf-8-sig') as file:  # @mod WAS: with open(file_reference, 'r') as file:
-    # @mod REMOVAL START
-    # for line in file:
-    #     total += 1
-    #     line = line.strip()
-    # @mod REMOVAL END
-    for total, line in directives(file.read(), '#include ', ('// BEGIN_INCLUDE', '// END_INCLUDE')):  # @mod ADDITION
-
-        if line == "// BEGIN_INCLUDE":
-            reading = True
-            continue
-        elif line == "// END_INCLUDE":
-            break
-        elif not reading:
-            continue
-
-        include_lines.append(total)  # @mod ADDITION
-        lines.append(line)
-
-offset = total - len(lines)
+# Keep coverage checks across all branches; ordering checks run per configuration below.
+try:
+    records, defines, offset = read_include_records(file_reference)
+except ValueError as error:
+    post_error(str(error))
+    sys.exit(1)
+lines = [line for _, kind, line in records if kind == "include"]
 print(blue(f"Ticked File Enforcement: {offset} lines were ignored in output for [{file_reference}]."))
 fail_no_include = False
 
@@ -81,17 +128,27 @@ if len(scannable_files) == 0:
     post_error(f"No files were found in {scannable_directory}. Ticked File Enforcement has failed!")
     sys.exit(1)
 
-includes = set(lines)  # @mod ADDITION - Keep the ordered list for the sort check.
 for code_file in scannable_files:
     dm_path = ""
 
     if subdirectories is True:
         dm_path = code_file.replace('/', '\\')
     else:
-        # Nova kept the ~nova prefix. Nested unit tests need the full relative path.
-        dm_path = os.path.relpath(code_file, scannable_directory).replace(os.sep, '\\')  # @mod WAS - Modular unit tests in nested folders: dm_path = os.path.basename(code_file)
+        # @mod REMOVAL START - Modular unit tests in nested folders
+        # dm_path = os.path.basename(code_file)
+        # # @mod ADDITION START - Modular unit tests - have to append this again after it gets removed; this was not designed upstream with subfolders for unit tests in mind so we must cope.
+        # if("~nova/" in code_file):
+        #     dm_path = "~nova\\" + dm_path
+        # # @mod ADDITION END
+        # @mod REMOVAL END
+        # @mod ADDITION START - Modular unit tests in nested folders
+        # Keep the path under the scannable directory (not just the basename) so nested folders such
+        # as ~nova/custom_sprites/ match their #include lines; upstream assumes a flat directory.
+        # Flat files are unaffected (relpath == basename).
+        dm_path = os.path.relpath(code_file, scannable_directory).replace(os.sep, '\\')
+        # @mod ADDITION END
 
-    included = f"#include \"{dm_path}\"" in includes  # @mod WAS: included = f"#include \"{dm_path}\"" in lines
+    included = f"#include \"{dm_path}\"" in lines
 
     forbid_include = False
     for forbidable in FORBIDDEN_INCLUDES:
@@ -159,10 +216,14 @@ def compare_lines(a, b):
     print(f"Two lines were exactly the same ({a} vs. {b})")
     sys.exit(1)
 
-sorted_lines = sorted(lines, key = functools.cmp_to_key(compare_lines))
-for (index, line) in enumerate(lines):
-    if sorted_lines[index] != line:
-        post_error(f"The include at line {include_lines[index]} is out of order ({line}, expected {sorted_lines[index]})")  # @mod WAS: post_error(f"The include at line {index + offset} is out of order ({line}, expected {sorted_lines[index]})")
-        sys.exit(1)
+configuration_count = 0
+for values, includes in include_configurations(records, defines):
+    configuration_count += 1
+    active_lines = [line for _, line in includes]
+    sorted_lines = sorted(active_lines, key=functools.cmp_to_key(compare_lines))
+    for (index, (number, line)) in enumerate(includes):
+        if sorted_lines[index] != line:
+            post_error(f"The include at line {number} is out of order ({line}, expected {sorted_lines[index]}; defines={values})")
+            sys.exit(1)
 
-print(green(f"Ticked File Enforcement: [{file_reference}] All includes (for {len(scannable_files)} scanned files) are in order!"))
+print(green(f"Ticked File Enforcement: [{file_reference}] All includes (for {len(scannable_files)} scanned files, {configuration_count} configurations) are in order!"))
