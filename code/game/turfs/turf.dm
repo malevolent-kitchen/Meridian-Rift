@@ -215,7 +215,7 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	SEND_SIGNAL(occupant, COMSIG_MOVABLE_TURF_INITIALIZING, src)
 
 /// Initializes our adjacent turfs. If you want to avoid this, do not override it, instead set init_air to FALSE
-/turf/proc/Initalize_Atmos(time)
+/turf/proc/Initalize_Atmos(time, defer_dogmos_adjacency = FALSE) // @mod WAS - DOGMOS: /turf/proc/Initalize_Atmos(time)
 	CALCULATE_ADJACENT_TURFS(src, NORMAL_TURF)
 
 // @mod ADDITION START - TURF_CONTEXT
