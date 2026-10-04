@@ -9666,6 +9666,8 @@
 #include "modular\modules\roundstart_implants\code\loadout_implants.dm"
 #include "modular\modules\roundstart_implants\code\loadout_subtypes.dm"
 #include "modular\modules\roundstart_implants\code\tool_subtypes.dm"
+#include "modular\modules\runtime_ownership\code\condo_previews.dm"
+#include "modular\modules\runtime_ownership\code\condo_previews_test.dm"
 #include "modular\modules\runtime_ownership\code\runtime_ownership_test.dm"
 #include "modular\modules\salon\code\barber.dm"
 #include "modular\modules\salon\code\barber_chair.dm"
