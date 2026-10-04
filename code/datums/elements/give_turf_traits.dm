@@ -15,14 +15,19 @@
 	src.traits = traits
 
 	RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(on_moved))
+	// @mod ADDITION START - TURF_CONTEXT
+	RegisterSignal(target, COMSIG_ATOM_EXITING, PROC_REF(on_exiting))
+	// @mod ADDITION END
 	if(isturf(target.loc))
 		add_to_occupied_turfs(target.loc, target)
 
 /datum/element/give_turf_traits/Detach(atom/movable/source)
 	UnregisterSignal(source, COMSIG_MOVABLE_MOVED)
-	var/atom/location = source.get_loc_before_move() // @mod ADDITION
-	if(isturf(location)) // @mod WAS: if(isturf(source.loc))
-		remove_from_occupied_turfs(location, source) // @mod WAS: remove_from_occupied_turfs(source.loc, source)
+	// @mod ADDITION START - TURF_CONTEXT
+	UnregisterSignal(source, COMSIG_ATOM_EXITING)
+	// @mod ADDITION END
+	if(isturf(source.loc))
+		remove_from_occupied_turfs(source.loc, source)
 	return ..()
 
 /// Removes the trait from the old turf and adds it to the new one.
@@ -33,6 +38,14 @@
 
 	if(isturf(source.loc))
 		add_to_occupied_turfs(source.loc, source)
+
+// @mod ADDITION START - TURF_CONTEXT
+/// Entered() can delete the source before Moved(), so release the old turf on exit.
+/datum/element/give_turf_traits/proc/on_exiting(atom/movable/source, atom/exiting)
+	SIGNAL_HANDLER
+	if(isturf(exiting))
+		remove_from_occupied_turfs(exiting, source)
+// @mod ADDITION END
 
 /**
  * Registers the turf signals if it was previously unoccupied and adds it to the list of occupied turfs.
@@ -57,6 +70,10 @@
  */
 /datum/element/give_turf_traits/proc/remove_from_occupied_turfs(turf/location, atom/movable/source)
 	var/trait_source = REF(source)
+	// @mod ADDITION START - TURF_CONTEXT
+	if(!(trait_source in trait_sources?[location]))
+		return
+	// @mod ADDITION END
 	LAZYREMOVEASSOC(trait_sources, location, trait_source)
 	if(isnull(trait_sources) || isnull(trait_sources[location]))
 		UnregisterSignal(location, COMSIG_TURF_CHANGE)
