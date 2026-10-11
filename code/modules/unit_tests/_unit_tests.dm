@@ -232,9 +232,7 @@
 #include "food_edibility_check.dm"
 #include "food_processor.dm"
 #include "full_heal.dm"
-// APHELION EDIT ADDITION START - DOGMOS
-#include "gas_mixture_golden.dm"
-// APHELION EDIT ADDITION END
+#include "gas_mixture_golden.dm" // APHELION EDIT ADDITION - DOGMOS
 #include "gas_transfer.dm"
 #include "get_turf_pixel.dm"
 #include "geyser.dm"
@@ -427,9 +425,16 @@
 #include "~nova\ai_movement.dm"
 #include "~nova\augment_items.dm"
 #include "~nova\automapper.dm"
-// APHELION EDIT ADDITION START - DOGMOS
-#include "~nova\cigarettes.dm"
-// APHELION EDIT ADDITION END
+#include "~nova\body_marking_art.dm"
+#include "~nova\body_marking_collection.dm"
+#include "~nova\body_marking_colors.dm"
+#include "~nova\body_marking_fixture.dm"
+#include "~nova\bodypart_dropped_icon.dm"
+#include "~nova\cerulean.dm"
+#include "~nova\character_preview_animation.dm"
+#include "~nova\character_preview_glow.dm"
+#include "~nova\character_preview_rebuilds.dm"
+#include "~nova\cigarettes.dm" // APHELION EDIT ADDITION - DOGMOS
 #include "~nova\clothing_variation_icons.dm"
 #include "~nova\cyborg_appearance.dm"
 #include "~nova\cyborg_customization.dm"
@@ -497,17 +502,27 @@
 #include "~nova\graffiti\workspace.dm"
 // NOVA EDIT ADDITION END
 // END_INCLUDE
-// APHELION EDIT ADDITION START - DOGMOS
-#include "../../../modular_aphelion/modules/dogmos/code/mixture_fusion_tests.dm"
+#include "../../../modular_aphelion/modules/dogmos/code/mixture_fusion_tests.dm" // APHELION EDIT ADDITION - DOGMOS
+// APHELION EDIT ADDITION START - Temporarily disabled: the unit test build hits the var cap. Also listed in forbidden_includes in tools/ticked_file_enforcement/schemas/unit_tests.json
+//#include "~nova\body_marking_content.dm"
+//#include "~nova\body_marking_features.dm"
+//#include "~nova\body_marking_fixes.dm"
+//#include "~nova\body_marking_merge.dm"
+//#include "~nova\meridian_preferences.dm"
+//#include "~nova\painting_gallery.dm"
+//#include "~nova\portal_device.dm"
+//#include "~nova\portal_lifecycle.dm"
+//#include "~nova\portal_routes.dm"
+//#include "~nova\title_screen_settings.dm"
+//#include "~nova\custom_sprites\appendages.dm"
+//#include "~nova\custom_sprites\hardening.dm"
+//#include "~nova\custom_sprites\salon.dm"
 // APHELION EDIT ADDITION END
 #ifdef REFERENCE_TRACKING_DEBUG //Don't try and parse this file if ref tracking isn't turned on. IE: don't parse ref tracking please mr linter
 #include "find_reference_sanity.dm"
 #endif
 
-// APHELION EDIT ADDITION START - CUSTOMIZATION_CI_FIXES
-#include "../../../modular_aphelion/modules/customization_fixes/code/regressions.dm"
-
-// APHELION EDIT ADDITION END
+#include "../../../modular_aphelion/modules/customization_fixes/code/regressions.dm" // APHELION EDIT ADDITION - CUSTOMIZATION_CI_FIXES
 #undef TEST_ASSERT
 #undef TEST_ASSERT_EQUAL
 #undef TEST_ASSERT_NOTEQUAL
