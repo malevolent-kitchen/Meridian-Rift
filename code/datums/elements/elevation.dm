@@ -70,7 +70,15 @@
 		unregister_turf(source, old_loc)
 	if(isturf(source.loc) && !HAS_TRAIT_FROM(source.loc, TRAIT_TURF_HAS_ELEVATED_OBJ(pixel_shift), source_ref))
 		register_turf(source, source.loc)
+
 // APHELION EDIT ADDITION END
+/// Shuttle movement bypasses ordinary entry/exit
+/datum/element/elevation/proc/on_source_after_shuttle_move(atom/movable/source, turf/old_turf)
+	SIGNAL_HANDLER
+	if(source.loc == old_turf)
+		return
+	unregister_turf(source, old_turf)
+	register_turf(source, source.loc)
 
 /datum/element/elevation/proc/register_turf(atom/movable/source, atom/location)
 	if(!isturf(location))
