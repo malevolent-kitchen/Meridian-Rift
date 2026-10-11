@@ -327,14 +327,11 @@
 	// @mod ADDITION START - DOGMOS
 	var/pressure = environment.return_pressure()
 	if(environment.return_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST || pressure > WARNING_HIGH_PRESSURE)
-		// @mod ADDITION END
+	// @mod ADDITION END
 		return FIRELOCK_ALARM_TYPE_HOT
 	if(environment.get_moles(/datum/gas/antinoblium) > MINIMUM_MOLE_COUNT) // @mod WAS - DOGMOS: if(environment.moles[/datum/gas/antinoblium] > MINIMUM_MOLE_COUNT)
 		return FIRELOCK_ALARM_TYPE_HOT
-	/* // @mod REMOVAL START - DOGMOS
-	if(environment.temperature <= BODYTEMP_COLD_DAMAGE_LIMIT || pressure < WARNING_LOW_PRESSURE) // @mod WAS: if(environment.temperature <= BODYTEMP_COLD_DAMAGE_LIMIT)
-	*/ // @mod REMOVAL END
-	if(environment.return_temperature() <= BODYTEMP_COLD_DAMAGE_LIMIT || pressure < WARNING_LOW_PRESSURE) // @mod ADDITION - DOGMOS
+	if(environment.return_temperature() <= BODYTEMP_COLD_DAMAGE_LIMIT || pressure < WARNING_LOW_PRESSURE) // @mod WAS - DOGMOS: if(environment.temperature <= BODYTEMP_COLD_DAMAGE_LIMIT)
 		return FIRELOCK_ALARM_TYPE_COLD
 	return
 

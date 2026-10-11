@@ -815,15 +815,12 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	. = blocks_air ? get_dogmos_blocked_temperature() : temperature // @mod WAS - DOGMOS: . = temperature
 
 /turf/proc/TakeTemperature(temp)
-	/* // @mod REMOVAL START - DOGMOS
-	temperature += temp
-	*/ // @mod REMOVAL END
 	// @mod ADDITION START - DOGMOS
 	// set_temperature(), not a direct var write - a blocks_air turf (e.g. a wall an H/E pipe runs
 	// through, datum_pipeline.dm's temperature_interact()) reaches this base version, and a direct
 	// write here would silently desync Rust's TurfHeat copy of that turf's temperature.
-	set_temperature(temperature + temp)
-// @mod ADDITION END
+	// @mod ADDITION END
+	set_temperature(temperature + temp) // @mod WAS - DOGMOS: temperature += temp
 
 // I'm sorry, this is the only way that both makes sense and is cheap
 /turf/set_explosion_block(explosion_block)

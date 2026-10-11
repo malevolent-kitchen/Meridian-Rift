@@ -17,13 +17,7 @@
 		return FALSE
 
 	. = ..() //contents explosion
-	/* // @mod REMOVAL START - DOGMOS
-	if(QDELETED(src))
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - DOGMOS
-
-	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
-		// @mod ADDITION END
+	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0)) // @mod WAS - DOGMOS: if(QDELETED(src))
 		return TRUE
 	if(target == src)
 		take_damage(INFINITY, BRUTE, BOMB, 0)

@@ -64,7 +64,7 @@
 	if(!on)
 		return PROCESS_KILL
 	if(!is_operational)
-		// @mod ADDITION END
+	// @mod ADDITION END
 		return
 
 	var/datum/gas_mixture/input_air = airs[1]
@@ -76,7 +76,7 @@
 		// @mod ADDITION START - DOGMOS
 		return
 	return PROCESS_KILL
-// @mod ADDITION END
+		// @mod ADDITION END
 
 /obj/machinery/atmospherics/components/binary/pump/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)

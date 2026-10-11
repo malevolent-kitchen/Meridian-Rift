@@ -133,7 +133,7 @@
 	// @mod ADDITION START - DOGMOS
 	distro_air.set_volume(1000)
 	waste_air.set_volume(1000)
-// @mod ADDITION END
+	// @mod ADDITION END
 
 /obj/machinery/atmospherics/components/unary/airlock_pump/post_machine_initialize()
 	. = ..()

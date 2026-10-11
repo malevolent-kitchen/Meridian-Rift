@@ -139,11 +139,9 @@
 		// @mod ADDITION START - DOGMOS
 		filtered_out.adjust_moles(gas_id, transferred_moles)
 		environment.adjust_moles(gas_id, -transferred_moles)
-	// @mod ADDITION END
+		// @mod ADDITION END
 
-	/* // @mod REMOVAL START - DOGMOS
-	environment.garbage_collect()
-	*/ // @mod REMOVAL END
+	// environment.garbage_collect() // @mod REMOVAL - DOGMOS
 	//Remix the resulting gases
 	air_contents.merge(filtered_out)
 	return TRUE

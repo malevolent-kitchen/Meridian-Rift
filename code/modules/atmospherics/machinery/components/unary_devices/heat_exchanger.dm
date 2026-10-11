@@ -86,7 +86,7 @@
 		// @mod ADDITION START - DOGMOS
 		air_contents.set_temperature(new_temperature)
 		partnerair_contents.set_temperature(new_temperature)
-	// @mod ADDITION END
+		// @mod ADDITION END
 
 	if(abs(old_temperature - air_contents.return_temperature()) > 1) // @mod WAS - DOGMOS: if(abs(old_temperature - air_contents.temperature) > 1)
 		update_parents()

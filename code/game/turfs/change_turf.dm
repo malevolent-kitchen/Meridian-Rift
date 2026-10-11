@@ -339,7 +339,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 		if(air)
 			set_temperature(temperature)
 	else if(!(flags & CHANGETURF_INHERIT_AIR))
-		// @mod ADDITION END
+	// @mod ADDITION END
 		Assimilate_Air()
 
 //////Assimilate Air//////

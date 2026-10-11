@@ -305,12 +305,10 @@
 		// @mod ADDITION START - DOGMOS
 		if(air.get_moles(/datum/gas/plasma))
 			var/mole_count = air.get_moles(/datum/gas/plasma)
-			// @mod ADDITION END
+		// @mod ADDITION END
 			air.adjust_gas(/datum/gas/nitrogen, mole_count)
 			air.adjust_gas(/datum/gas/plasma, -mole_count)
-		/* // @mod REMOVAL START - DOGMOS
-			air.garbage_collect()
-		*/ // @mod REMOVAL END
+			// air.garbage_collect() // @mod REMOVAL - DOGMOS
 
 		for(var/obj/effect/hotspot/fire in chilly)
 			qdel(fire)

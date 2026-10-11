@@ -162,7 +162,7 @@
 	// @mod ADDITION START - DOGMOS
 	var/reaction_occurred = air_contents.react(src)
 	if(reaction_occurred)
-		// @mod ADDITION END
+	// @mod ADDITION END
 		update_parents()
 
 	/* // @mod REMOVAL START - DOGMOS
@@ -171,7 +171,7 @@
 	// @mod ADDITION START - DOGMOS
 	var/overpressure = air_contents.return_pressure() > max_pressure
 	if(overpressure)
-		// @mod ADDITION END
+	// @mod ADDITION END
 		take_damage(0.1, BRUTE, sound_effect = FALSE)
 		if(prob(40))
 			playsound(src, pick(breaking_sounds), 30, vary = TRUE)
@@ -180,7 +180,7 @@
 	// @mod ADDITION START - DOGMOS
 	if(!reaction_occurred && !overpressure && !air_contents.dogmos_fusion_waiting(src))
 		return PROCESS_KILL
-// @mod ADDITION END
+	// @mod ADDITION END
 
 ///////////////////////////////////////////////////////////////////
 // Port stuff

@@ -17,16 +17,16 @@ declare module '*.jpg' {
 }
 
 declare module '*.svg' {
-// @mod ADDITION START - DOGMOS
   const content: string;
   export default content;
 }
+// @mod ADDITION START - DOGMOS
 
 declare module '*.md' {
-// @mod ADDITION END
   const content: string;
   export default content;
 }
+// @mod ADDITION END
 
 namespace JSX {
   interface IntrinsicElements {

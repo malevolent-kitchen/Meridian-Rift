@@ -257,8 +257,7 @@ export const SupermatterContent = (props: SupermatterProps) => {
                     bad: [1800, Infinity],
                   }}
                 >
-                  {/* @mod WAS - DOGMOS: {`${toFixed(gas_total_moles, 2)} Moles`} */}
-                  {`${toFixed(gas_total_moles, 4)} Moles`}
+                  {`${toFixed(gas_total_moles, 4)} Moles`}{/* @mod WAS: {`${toFixed(gas_total_moles, 2)} Moles`} */}
                 </ProgressBar>
               }
             />

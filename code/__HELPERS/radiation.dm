@@ -78,13 +78,8 @@
 			return PERCEIVED_RADIATION_DANGER_HIGH
 	else
 		// We're out of the threshold from being irradiated, but by how much?
-		/* // @mod REMOVAL START - DOGMOS_PLAYTEST_REGRESSIONS
-		if (insulation_to_target / pulse_information.threshold <= MEDIUM_RADIATION_THRESHOLD_RANGE)
-		*/ // @mod REMOVAL END
-		// @mod ADDITION START - DOGMOS_PLAYTEST_REGRESSIONS
-		// Compare without division: a fully absorbed, zero-threshold pulse is also shielded.
-		if (insulation_to_target <= pulse_information.threshold * MEDIUM_RADIATION_THRESHOLD_RANGE)
-			// @mod ADDITION END
+		// Compare without division: a fully absorbed, zero-threshold pulse is also shielded. // @mod ADDITION - DOGMOS_PLAYTEST_REGRESSIONS
+		if (insulation_to_target <= pulse_information.threshold * MEDIUM_RADIATION_THRESHOLD_RANGE) // @mod WAS - DOGMOS_PLAYTEST_REGRESSIONS: if (insulation_to_target / pulse_information.threshold <= MEDIUM_RADIATION_THRESHOLD_RANGE)
 			return PERCEIVED_RADIATION_DANGER_MEDIUM
 		else
 			return PERCEIVED_RADIATION_DANGER_LOW

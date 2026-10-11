@@ -118,9 +118,7 @@ Chilling extracts:
 			*/ // @mod REMOVAL END
 			G.set_moles(/datum/gas/plasma, 0) // @mod ADDITION - DOGMOS
 			filtered = TRUE
-			/* // @mod REMOVAL START - DOGMOS
-			G.garbage_collect()
-			*/ // @mod REMOVAL END
+			// G.garbage_collect() // @mod REMOVAL - DOGMOS
 			T.air_update_turf(FALSE, FALSE)
 	if(filtered)
 		user.visible_message(span_notice("Cracks spread throughout [src], and some air is sucked in!"))

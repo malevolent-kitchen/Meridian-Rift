@@ -305,7 +305,7 @@
 	if (air.get_moles(/datum/gas/plasma))
 		var/scrub_amt = min(30, air.get_moles(/datum/gas/plasma)) //Absorb some plasma
 		air.adjust_moles(/datum/gas/plasma, -scrub_amt)
-		// @mod ADDITION END
+	// @mod ADDITION END
 		absorbed_plasma += scrub_amt
 	/* // @mod REMOVAL START - DOGMOS
 	if (air.temperature > T20C)
@@ -471,10 +471,11 @@
 		*/ // @mod REMOVAL END
 		for(var/gas_id in air.get_gases()) // @mod ADDITION - DOGMOS
 			if(!(ignored_gases[gas_id]))
-				air.set_moles(gas_id, 0) // @mod WAS - DOGMOS: cached_moles[gas_id] = 0
-	/* // @mod REMOVAL START - DOGMOS
+				/* // @mod REMOVAL START - DOGMOS
+				cached_moles[gas_id] = 0
 		air.garbage_collect()
-	*/ // @mod REMOVAL END
+				*/ // @mod REMOVAL END
+				air.set_moles(gas_id, 0) // @mod ADDITION - DOGMOS
 
 	for(var/obj/machinery/atmospherics/components/unary/comp in location)
 		if(!comp.welded)

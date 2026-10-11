@@ -301,7 +301,7 @@ GLOBAL_LIST_EMPTY(bodycontainers) //Let them act as spawnpoints for revenants an
 		// @mod ADDITION START - DOGMOS
 		var/temperature_decrease_this_tick = min(cooling_rate_per_second * seconds_per_tick, internal_air.return_temperature() - minimum_temperature)
 		internal_air.set_temperature(internal_air.return_temperature() - temperature_decrease_this_tick)
-// @mod ADDITION END
+		// @mod ADDITION END
 
 /obj/structure/bodycontainer/morgue/beeper_off
 	name = "secure morgue"

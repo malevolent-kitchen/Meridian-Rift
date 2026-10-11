@@ -8,10 +8,7 @@ echo "Testing $MAP"
 
 tools/deploy.sh ci_test
 
-# @mod ADDITION START - DOGMOS
-python3 tools/dogmos/stage_ci_runtime.py --root . --destination ci_test
-# @mod ADDITION END
-
+python3 tools/dogmos/stage_ci_runtime.py --root . --destination ci_test # @mod ADDITION - DOGMOS
 mkdir -p ci_test/config
 mkdir -p ci_test/data
 

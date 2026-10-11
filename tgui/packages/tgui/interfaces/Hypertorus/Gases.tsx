@@ -148,8 +148,7 @@ const GasList = (props: GasListProps) => {
               minValue={0}
               maxValue={minimumScale}
             >
-              {/* @mod WAS - DOGMOS: {`${toFixed(gas.amount, 2)} moles`} */}
-              {`${toFixed(gas.amount, 4)} moles`}
+              {`${toFixed(gas.amount, 4)} moles`}{/* @mod WAS: {`${toFixed(gas.amount, 2)} moles`} */}
             </ProgressBar>
           </LabeledList.Item>
         );

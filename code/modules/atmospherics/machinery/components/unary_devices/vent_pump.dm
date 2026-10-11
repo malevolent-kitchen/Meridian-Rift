@@ -327,7 +327,7 @@
 
 	if(!fan_overclocked)
 		return PROCESS_KILL
-// @mod ADDITION END
+			// @mod ADDITION END
 
 /obj/machinery/atmospherics/components/unary/vent_pump/update_name()
 	. = ..()

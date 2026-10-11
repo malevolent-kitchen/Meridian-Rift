@@ -95,8 +95,8 @@
 	// An earlier deletion listener may destroy this bar after its callback was queued.
 	if(!user)
 		return
-	// @mod ADDITION END
 
+	// @mod ADDITION END
 	user.progressbars = null //We can simply nuke the list and stop worrying about updating other prog bars if the user itself is gone.
 	user = null
 	qdel(src)

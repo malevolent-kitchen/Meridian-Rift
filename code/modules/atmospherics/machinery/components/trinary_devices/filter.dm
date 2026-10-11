@@ -64,7 +64,7 @@
 	if(!on || !is_operational)
 		return PROCESS_KILL
 	if(!(nodes[1] && nodes[2] && nodes[3]))
-		// @mod ADDITION END
+	// @mod ADDITION END
 		return
 
 	//Early return
@@ -108,7 +108,7 @@
 		// @mod ADDITION START - DOGMOS
 		qdel(removed)
 		return PROCESS_KILL
-	// @mod ADDITION END
+		// @mod ADDITION END
 
 	var/filtering = TRUE
 	if(!filter_type.len)
