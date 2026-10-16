@@ -1,9 +1,9 @@
 {
   "artifacts": {
-    "dogmos-source-snapshot.json": "97065488169d26687c3b2b429f832aa516f9a5a6c93147cd47611a86f32c182b",
-    "dogmos_bindings.dm": "503b51dd7f4228c76ab0e45f038e54db6d791347ae611210e6e18069e0284e6c",
-    "libdogmos_in_process.so": "8ebb8abc5e03df66ea23ade57b9d2e9c00682d595344e1e68a2969607bf45b1b",
-    "libdogmos_in_process.so.debug": "b905e3b0f69f05c22192c7c9cb8be3ada661093a7346360fcd688e2e180b91a5"
+    "dogmos-source-snapshot.json": "046e2f4c742f0b922604919fed43197677a6d667fbfed88dc9b25d654fe55527",
+    "dogmos_bindings.dm": "580909716d999059ae85a0f80fc9dcc0a637f208a9fc1c57dc3ae2cc3e17b24e",
+    "libdogmos_in_process.so": "83ff77382f11ac3acc3a4e3b0bb7506706cc681e50aca40912f5705dd6775cbf",
+    "libdogmos_in_process.so.debug": "bf202b899135dc2d4d109133e316226c7a5e40ceda4da692fb10494c9b8aa9c9"
   },
   "backend": "in-process",
   "build_provenance": {
@@ -45,8 +45,8 @@
   "kind": "unqualified-in-process-playtest",
   "runtime_qualified": false,
   "schema_version": 1,
-  "source_revision": "739cd17f7bbf70cf2804425891e619f3ffb39c9f",
-  "source_sha256": "97065488169d26687c3b2b429f832aa516f9a5a6c93147cd47611a86f32c182b",
+  "source_revision": "df604ccae18e3e79c338ae5b969aedc22f8b4510",
+  "source_sha256": "046e2f4c742f0b922604919fed43197677a6d667fbfed88dc9b25d654fe55527",
   "target": "i686-unknown-linux-gnu",
   "tests_run": false,
   "toolchain": "1.98.0"

@@ -454,4 +454,4 @@
 #define DOGMOS_FUSION_NATIVE_AVAILABLE 1
 
 // Local in-process build identity; generated with the matching DLL.
-#define DOGMOS_IN_PROCESS_IDENTITY "in-process:97065488169d26687c3b2b429f832aa516f9a5a6c93147cd47611a86f32c182b"
+#define DOGMOS_IN_PROCESS_IDENTITY "in-process:046e2f4c742f0b922604919fed43197677a6d667fbfed88dc9b25d654fe55527"
