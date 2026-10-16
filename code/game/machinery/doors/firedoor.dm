@@ -358,11 +358,11 @@
 	else if(length(issue_turfs))
 		issue_turfs -= checked_turf
 		if(length(issue_turfs) && alarm_type != FIRELOCK_ALARM_TYPE_GENERIC)
-			// @mod ADDITION START - DOGMOS
 			return
+		// @mod ADDITION START - DOGMOS
 		if(!COOLDOWN_FINISHED(src, alarm_min_hold)) // still within FIRELOCK_MIN_ALARM_HOLD - see its define comment
-			// @mod ADDITION END
 			return
+		// @mod ADDITION END
 		alarm_type = null
 		if(!ignore_alarms)
 			start_deactivation_process()

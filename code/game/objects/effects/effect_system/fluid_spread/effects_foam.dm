@@ -465,17 +465,11 @@
 		for(var/obj/effect/hotspot/fire in location)
 			qdel(fire)
 
-		/* // @mod REMOVAL START - DOGMOS
-		var/list/cached_moles = air.moles
-		for(var/gas_id in cached_moles)
-		*/ // @mod REMOVAL END
-		for(var/gas_id in air.get_gases()) // @mod ADDITION - DOGMOS
+		// var/list/cached_moles = air.moles // @mod REMOVAL - DOGMOS
+		for(var/gas_id in air.get_gases()) // @mod WAS - DOGMOS: for(var/gas_id in cached_moles)
 			if(!(ignored_gases[gas_id]))
-				/* // @mod REMOVAL START - DOGMOS
-				cached_moles[gas_id] = 0
-		air.garbage_collect()
-				*/ // @mod REMOVAL END
-				air.set_moles(gas_id, 0) // @mod ADDITION - DOGMOS
+				air.set_moles(gas_id, 0) // @mod WAS - DOGMOS: cached_moles[gas_id] = 0
+		// air.garbage_collect() // @mod REMOVAL - DOGMOS
 
 	for(var/obj/machinery/atmospherics/components/unary/comp in location)
 		if(!comp.welded)

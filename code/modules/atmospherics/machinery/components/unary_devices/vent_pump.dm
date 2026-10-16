@@ -253,16 +253,17 @@
 		return
 	if(!nodes[1])
 		set_on(FALSE)
-		/* // @mod REMOVAL START - DOGMOS
+		return PROCESS_KILL // @mod ADDITION - DOGMOS
+	/* // @mod REMOVAL START - DOGMOS
 	if(!on || welded)
-		*/ // @mod REMOVAL END
-		// @mod ADDITION START - DOGMOS
-		return PROCESS_KILL
+		return
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - DOGMOS
 	if(!on)
 		return PROCESS_KILL
 	if(welded)
-		// @mod ADDITION END
 		return
+	// @mod ADDITION END
 	var/turf/open/us = loc
 	if(!istype(us))
 		return

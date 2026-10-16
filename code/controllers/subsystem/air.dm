@@ -1,9 +1,3 @@
-// @mod ADDITION START - DOGMOS
-/// Fire cycles between shared Dogmos Kennel UI updates while slow mode is enabled.
-#define KENNEL_SLOW_MODE_PUSH_INTERVAL 4
-
-
-// @mod ADDITION END
 SUBSYSTEM_DEF(air)
 	name = "Atmospherics"
 	dependencies = list(
@@ -249,19 +243,8 @@ SUBSYSTEM_DEF(air)
 
 	currentpart = SSAIR_PIPENETS
 	SStgui.update_uis(SSair) //Lightning fast debugging motherfucker
+	push_kennel_updates() // @mod ADDITION - DOGMOS
 
-	// @mod ADDITION START - DOGMOS
-	// Cadence half of Kennel slow mode (payload half is in /datum/dogmos_kennel/ui_data()): pushed every
-	// cycle when off, every KENNEL_SLOW_MODE_PUSH_INTERVAL-th cycle when on (~2s at wait = 0.5s) via a
-	// small round-robin cursor, so multiple simultaneous viewers don't multiply real per-cycle push cost.
-	if(!diagnostics.kennel_slow_mode)
-		SStgui.update_uis(GLOB.dogmos_kennel)
-	else
-		diagnostics.kennel_push_cursor = (diagnostics.kennel_push_cursor + 1) % KENNEL_SLOW_MODE_PUSH_INTERVAL
-		if(!diagnostics.kennel_push_cursor)
-			SStgui.update_uis(GLOB.dogmos_kennel)
-
-	// @mod ADDITION END
 /datum/controller/subsystem/air/Recover()
 	initialized = SSair.initialized // @mod ADDITION - DOGMOS
 	excited_groups = SSair.excited_groups
@@ -494,6 +477,7 @@ SUBSYSTEM_DEF(air)
 		if (T)
 			T.process_cell(fire_count)
 		if (MC_TICK_CHECK)
+			return
 	*/ // @mod REMOVAL END
 	// @mod ADDITION START - DOGMOS
 	if(!resumed)
@@ -510,11 +494,9 @@ SUBSYSTEM_DEF(air)
 			if(state != SS_RUNNING)
 				return
 		if(MC_TICK_CHECK)
-	// @mod ADDITION END
 			return
-		dogmos_active_phase = DOGMOS_ACTIVE_NATIVE // @mod ADDITION - DOGMOS
+		dogmos_active_phase = DOGMOS_ACTIVE_NATIVE
 
-	// @mod ADDITION START - DOGMOS
 	if(dogmos_active_phase == DOGMOS_ACTIVE_NATIVE)
 		// Native diffusion queues reactions and callbacks in the same stage.
 		process_turfs_auxtools(TICK_DELTA_TO_MS(Master.current_ticklimit - TICK_USAGE))
@@ -524,12 +506,9 @@ SUBSYSTEM_DEF(air)
 		pause() // still draining queued reactions/visuals/pressure-difference callbacks - resume next fire()
 		return
 	refresh_dogmos_visuals()
-
-
-
-
-/** Runs Rust's low-pressure equalizer within the current tick budget. */
 	// @mod ADDITION END
+
+/** Runs Rust's low-pressure equalizer within the current tick budget. */ // @mod ADDITION - DOGMOS
 /datum/controller/subsystem/air/proc/process_excited_groups(resumed = FALSE)
 	/* // @mod REMOVAL START - DOGMOS
 	if (!resumed)
@@ -741,15 +720,15 @@ SUBSYSTEM_DEF(air)
 	var/list/initialization_batch = list() // @mod ADDITION - DOGMOS
 	for(var/turf/setup as anything in ALL_TURFS())
 		if (!setup.init_air)
-			// @mod ADDITION START - DOGMOS
 			continue
+		// @mod ADDITION START - DOGMOS
 		if(DOGMOS)
 			initialization_batch += setup
 			if(length(initialization_batch) >= DOGMOS_ACTIVE_TURFS_WALK_BATCH_SIZE)
 				time = dogmos_initialize_turf_batch(initialization_batch, difference_check, time)
 				initialization_batch.Cut()
-			// @mod ADDITION END
 			continue
+		// @mod ADDITION END
 		// We pass the tick as the current step so if we sleep the step changes
 		// This way we can make setting up adjacent turfs O(n) rather then O(n^2)
 		setup.Initalize_Atmos(time)
@@ -1014,11 +993,8 @@ GLOBAL_LIST_EMPTY(colored_images)
 		canonical_mix.set_temperature(text2num(gas["TEMP"])) // @mod ADDITION - DOGMOS
 		gas -= "TEMP"
 	else // if we do not have a temp in the new gas mix lets assume room temp.
-		/* // @mod REMOVAL START - DOGMOS
-		canonical_mix.temperature = T20C
-	var/list/cached_moles = canonical_mix.moles
-		*/ // @mod REMOVAL END
-		canonical_mix.set_temperature(T20C) // @mod ADDITION - DOGMOS
+		canonical_mix.set_temperature(T20C) // @mod WAS - DOGMOS: canonical_mix.temperature = T20C
+	// var/list/cached_moles = canonical_mix.moles // @mod REMOVAL - DOGMOS
 	for(var/id in gas)
 		/* // @mod REMOVAL START - DOGMOS
 		var/path = id
@@ -1050,6 +1026,7 @@ GLOBAL_LIST_EMPTY(colored_images)
 /* // @mod REMOVAL START - DOGMOS
 /datum/controller/subsystem/air/proc/start_processing_machine(obj/machinery/machine)
 	if(machine.atmos_processing)
+		return
 */ // @mod REMOVAL END
 // @mod ADDITION START - DOGMOS
 /datum/controller/subsystem/air/proc/start_processing_machine(datum/machine)
@@ -1064,8 +1041,8 @@ GLOBAL_LIST_EMPTY(colored_images)
 		var/datum/component/gas_leaker/gas_leaker = machine
 		already_processing = gas_leaker.atmos_processing
 	if(already_processing)
-// @mod ADDITION END
 		return
+// @mod ADDITION END
 	if(QDELETED(machine))
 		stack_trace("We tried to add a garbage collecting machine to SSair. Don't")
 		return
@@ -1086,27 +1063,19 @@ GLOBAL_LIST_EMPTY(colored_images)
  * Removes a given machine to the processing system for SSAIR_ATMOSMACHINERY processing.
  *
  * Arguments:
- /* // @mod REMOVAL START - DOGMOS
- * * machine - The machine to stop processing.
- */ // @mod REMOVAL END
- // @mod ADDITION START - DOGMOS
- * * machine - The atmosphere-processing machine or gas-leaker component to stop.
- * * currentrun_entry_removed - The processing loop has already popped this entry; other callers leave FALSE.
- // @mod ADDITION END
+ * * machine - The atmosphere-processing machine or gas-leaker component to stop. // @mod WAS - DOGMOS: * * machine - The machine to stop processing.
+ * * currentrun_entry_removed - The processing loop has already popped this entry; other callers leave FALSE. // @mod ADDITION - DOGMOS
  */
 /* // @mod REMOVAL START - DOGMOS
 /datum/controller/subsystem/air/proc/stop_processing_machine(obj/machinery/machine)
 	if(!machine.atmos_processing)
+		return
+	machine.atmos_processing = FALSE
 */ // @mod REMOVAL END
 // @mod ADDITION START - DOGMOS
 /datum/controller/subsystem/air/proc/stop_processing_machine(datum/machine, currentrun_entry_removed = FALSE)
 	if(!istype(machine, /obj/machinery) && !istype(machine, /datum/component/gas_leaker))
-// @mod ADDITION END
 		return
-	/* // @mod REMOVAL START - DOGMOS
-	machine.atmos_processing = FALSE
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - DOGMOS
 	var/is_processing
 	if(ismachinery(machine))
 		var/obj/machinery/atmos_machine = machine
@@ -1122,7 +1091,7 @@ GLOBAL_LIST_EMPTY(colored_images)
 	else
 		var/datum/component/gas_leaker/gas_leaker = machine
 		gas_leaker.atmos_processing = FALSE
-	// @mod ADDITION END
+// @mod ADDITION END
 	atmos_machinery -= machine
 	diagnostics.kennel_machine_cost_ewma -= REF(machine) // @mod ADDITION - DOGMOS
 
@@ -1193,17 +1162,19 @@ GLOBAL_LIST_EMPTY(colored_images)
 	. = ..()
 	/* // @mod REMOVAL START - DOGMOS
 	if(. || !check_rights_for(usr.client, R_DEBUG))
+		return
 	*/ // @mod REMOVAL END
 	// @mod ADDITION START - DOGMOS
 	var/mob/user = usr
 	if(. || !user?.client || !check_rights_for(user.client, R_DEBUG))
-	// @mod ADDITION END
 		return
+	// @mod ADDITION END
 	switch(action)
 		if("move-to-target")
 			/* // @mod REMOVAL START - DOGMOS
 			var/turf/target = locate(params["spot"])
 			if(!target)
+				return
 			*/ // @mod REMOVAL END
 			// @mod ADDITION START - DOGMOS
 			var/turf/target
@@ -1214,17 +1185,17 @@ GLOBAL_LIST_EMPTY(colored_images)
 				if(target)
 					break
 			if(!target || !user)
-			// @mod ADDITION END
 				return
+			// @mod ADDITION END
 			user.forceMove(target) // @mod WAS - DOGMOS: usr.forceMove(target)
 		if("toggle-freeze")
 			can_fire = !can_fire
-			// @mod ADDITION START - DOGMOS
 			return TRUE
+		// @mod ADDITION START - DOGMOS
 		if("toggle_realistic_space_radiation")
 			realistic_space_radiation = !realistic_space_radiation
-			// @mod ADDITION END
 			return TRUE
+		// @mod ADDITION END
 		if("toggle_show_group")
 			var/datum/excited_group/group = locate(params["group"])
 			if(!group)
@@ -1253,4 +1224,3 @@ GLOBAL_LIST_EMPTY(colored_images)
 			else
 				user.client.images -= GLOB.colored_images
 			return TRUE
-#undef KENNEL_SLOW_MODE_PUSH_INTERVAL // @mod ADDITION - DOGMOS

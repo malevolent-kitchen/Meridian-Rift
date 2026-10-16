@@ -54,14 +54,8 @@
 			var/turf/open/open_local = local_turf
 			environment_temperature = open_local.GetTemperature()
 	else
-		/* // @mod REMOVAL START - DOGMOS
-		environment_temperature = local_turf.temperature
-	if(abs(environment_temperature-pipe_air.temperature) > minimum_temperature_difference)
-		*/ // @mod REMOVAL END
-		// @mod ADDITION START - DOGMOS
-		return
-	if(abs(environment_temperature-pipe_air.return_temperature()) > minimum_temperature_difference)
-		// @mod ADDITION END
+		return // @mod WAS - DOGMOS: environment_temperature = local_turf.temperature
+	if(abs(environment_temperature-pipe_air.return_temperature()) > minimum_temperature_difference) // @mod WAS - DOGMOS: if(abs(environment_temperature-pipe_air.temperature) > minimum_temperature_difference)
 		parent.temperature_interact(local_turf, volume, thermal_conductivity)
 		temperature_interacted = TRUE // @mod ADDITION - DOGMOS
 

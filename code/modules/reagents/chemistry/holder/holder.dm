@@ -747,11 +747,11 @@
 
 	if(volume_modifier < 0) // @mod WAS - RUNTIME_CORRECTNESS: if(volume_modifier <= 0)
 		stack_trace("Volume modifier [volume_modifier] must be +ve")
-		// @mod ADDITION START - RUNTIME_CORRECTNESS
 		return
+	// @mod ADDITION START - RUNTIME_CORRECTNESS
 	if(volume_modifier == 0)
-		// @mod ADDITION END
 		return
+	// @mod ADDITION END
 
 	var/list/datum/reagent/reagents = list()
 	if(isnull(r_to_expose))
