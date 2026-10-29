@@ -1,6 +1,6 @@
 /datum/reagent/consumable/nutriment/soup/welsh_cawl
 	name = "Welsh Cawl"
-	description = "A slow-simmered broth of lamb, leek, potato and swede. Wales' national dish, and better the day after."
+	description = "A slow-simmered broth of lamb, leek, potato and swede. New Wales' national dish, and better the day after."
 	data = list("lamb broth" = 1, "leek" = 1, "root vegetables" = 1)
 	glass_price = FOOD_PRICE_NORMAL
 	color = "#B07C26"

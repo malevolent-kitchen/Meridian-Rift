@@ -4,12 +4,12 @@
 
 /obj/item/trash/british_pack/hunters_chicken
 	name = "empty ready meal tray"
-	desc = "A plastic tray with a smear of barbecue sauce and a couple of cheese crumbs. The film is bunched up in one corner."
+	desc = "A plastic tray with a smear of barbecue sauce and a couple of cheese crumbs."
 	icon_state = "hunters_chicken_pack_empty"
 
 /obj/item/trash/british_pack/steak_ale_pie
 	name = "empty pie tray"
-	desc = "A foil pie tray with a gravy stain and a scatter of pastry crumbs. One corner of its card sleeve is torn."
+	desc = "A foil pie tray with a gravy stain and a scatter of pastry crumbs."
 	icon_state = "steak_ale_pie_pack_empty"
 	custom_materials = list(/datum/material/iron = SMALL_MATERIAL_AMOUNT * 2)
 
@@ -54,11 +54,11 @@
 
 /obj/item/trash/british_pack/sticky_toffee_pudding
 	name = "empty pudding tub"
-	desc = "A black tub with a puddle of toffee sauce in one corner. The film won't go back on."
+	desc = "A black tub with a puddle of toffee sauce in one corner."
 	icon_state = "sticky_toffee_pudding_pack_empty"
 
 /obj/item/trash/british_pack/cheesy_bean_melt
 	name = "greasy paper bag"
-	desc = "A crumpled paper bag with a grease spot where a melt used to be."
+	desc = "A crumpled paper bag with a grease spot."
 	icon_state = "cheesy_bean_melt_pack_empty"
 	custom_materials = list(/datum/material/paper = SMALL_MATERIAL_AMOUNT * 2)

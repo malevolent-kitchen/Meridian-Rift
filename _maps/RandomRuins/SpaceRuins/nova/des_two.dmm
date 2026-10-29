@@ -1,4 +1,11 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/obj/effect/turf_decal/siding/thinplating/dark,
+/obj/machinery/vending/imported/luvvits,
+/turf/open/floor/iron/kitchen{
+	dir = 4
+	},
+/area/ruin/space/has_grav/nova/des_two/service/diner)
 "ab" = (
 /obj/effect/turf_decal/siding/thinplating/dark{
 	dir = 8
@@ -14896,7 +14903,7 @@ Yx
 Ew
 XJ
 XJ
-Fs
+aa
 gT
 bJ
 vQ

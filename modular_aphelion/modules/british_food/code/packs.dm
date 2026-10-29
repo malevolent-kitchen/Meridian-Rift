@@ -133,7 +133,7 @@
 
 /obj/item/food/british_pack/pork_pie
 	name = "packaged pork pie"
-	desc = "A pork pie in a paper case. The label promises real pork, at least in part."
+	desc = "A pork pie in a paper case. The label promises real pork."
 	icon_state = "pork_pie_pack"
 	trash_type = /obj/item/trash/british_pack/pork_pie
 	unwrapped_type = /obj/item/food/pie/pork_pie/vendor
@@ -148,7 +148,7 @@
 	custom_price = PAYCHECK_LOWER * 1.6
 
 /obj/item/food/pie/pork_pie/vendor
-	desc = "A hand-raised pie of seasoned pork set in savoury jelly. Best eaten cold, with mustard. This one came out of a packet."
+	desc = "A hand-raised pie of seasoned pork set in savoury jelly. This one came out of a packet."
 	food_reagents = list(
 		/datum/reagent/consumable/nutriment = 3,
 		/datum/reagent/consumable/nutriment/protein = 2,
@@ -226,7 +226,7 @@
 	custom_price = PAYCHECK_LOWER * 1.6
 
 /obj/item/food/cornish_pasty/vendor
-	desc = "Beef, potato, swede and onion baked in a crimped pastry case. The crust was a tin miner's handle; you may eat yours. This one came out of a packet."
+	desc = "Beef, potato, swede and onion baked in a crimped pastry case. This one came out of a packet."
 	food_reagents = list(
 		/datum/reagent/consumable/nutriment = 4,
 		/datum/reagent/consumable/nutriment/protein = 2,
@@ -251,7 +251,7 @@
 
 /obj/item/food/british_pack/eton_mess
 	name = "\improper Eton mess pot"
-	desc = "A plastic pot of Eton mess under a peel-off foil lid. Messier than advertised."
+	desc = "A plastic pot of Eton mess under a peel-off foil lid."
 	icon_state = "eton_mess_pack"
 	trash_type = /obj/item/trash/british_pack/eton_mess
 	served_hot = FALSE
@@ -265,7 +265,7 @@
 
 /obj/item/food/british_pack/scones
 	name = "boxed scones"
-	desc = "Two scones in a carton with little pots of jam and cream. Assembly required."
+	desc = "Two scones in a carton topped with jam and cream."
 	icon_state = "scones_pack"
 	trash_type = /obj/item/trash/british_pack/scones
 	unwrapped_type = /obj/item/food/scones/vendor
@@ -279,7 +279,7 @@
 	custom_price = PAYCHECK_LOWER * 1.2
 
 /obj/item/food/scones/vendor
-	desc = "Two split scones loaded with jam and clotted cream. Which goes on first has split the West Country for centuries. This one came out of a packet."
+	desc = "Two split scones loaded with jam and clotted cream. This one came out of a packet."
 	food_reagents = list(
 		/datum/reagent/consumable/nutriment = 6,
 		/datum/reagent/consumable/sugar = 5,
@@ -314,7 +314,7 @@
 
 /obj/item/food/british_pack/cheesy_bean_melt
 	name = "bagged sausage, bean and cheese melt"
-	desc = "A sausage, bean and cheese melt in a paper bag that is losing its fight with the grease."
+	desc = "A sausage, bean and cheese melt in a paper bag."
 	icon_state = "cheesy_bean_melt_pack"
 	trash_type = /obj/item/trash/british_pack/cheesy_bean_melt
 	unwrapped_type = /obj/item/food/cheesy_bean_melt/vendor
@@ -329,7 +329,7 @@
 	custom_price = PAYCHECK_LOWER * 1.6
 
 /obj/item/food/cheesy_bean_melt/vendor
-	desc = "Sausage, baked beans and molten cheese sealed in flaky puff pastry. Sacred to anyone who has queued outside a high-street bakery. This one came out of a packet."
+	desc = "Sausage, baked beans and molten cheese sealed in sacred flaky puff pastry. This one came out of a packet."
 	food_reagents = list(
 		/datum/reagent/consumable/nutriment = 4,
 		/datum/reagent/consumable/nutriment/protein = 4,

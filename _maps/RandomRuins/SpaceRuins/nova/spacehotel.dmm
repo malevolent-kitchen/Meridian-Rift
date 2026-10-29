@@ -2,6 +2,13 @@
 "aa" = (
 /turf/template_noop,
 /area/template_noop)
+"ab" = (
+/obj/effect/turf_decal/siding/dark{
+	dir = 1
+	},
+/obj/machinery/vending/imported/luvvits,
+/turf/open/floor/carpet/black,
+/area/ruin/space/has_grav/hotel)
 "ad" = (
 /obj/machinery/power/solar,
 /obj/structure/cable,
@@ -11070,7 +11077,7 @@ am
 fq
 ey
 UX
-Xu
+ab
 am
 Ln
 so

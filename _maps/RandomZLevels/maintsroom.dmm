@@ -76,6 +76,10 @@
 /obj/structure/statue/bananium/clown,
 /turf/open/floor/mineral/bananium,
 /area/awaymission/caves/maintsroom)
+"ap" = (
+/obj/machinery/vending/imported/luvvits,
+/turf/open/floor/wood,
+/area/awaymission/caves/maintsroom)
 "aq" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/bed,
@@ -43102,7 +43106,7 @@ YL
 Ex
 xC
 bW
-vf
+ap
 Aa
 vf
 vr

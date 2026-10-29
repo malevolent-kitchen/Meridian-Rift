@@ -107,7 +107,7 @@
 
 /obj/item/food/cornish_pasty
 	name = "\improper Cornish pasty"
-	desc = "Beef, potato, swede and onion baked in a crimped pastry case. The crust was a tin miner's handle; you may eat yours."
+	desc = "Beef, potato, swede and onion baked in a crimped pastry case."
 	icon = 'modular_aphelion/modules/british_food/icons/british_food.dmi'
 	icon_state = "cornish_pasty"
 	food_reagents = list(
@@ -124,7 +124,7 @@
 
 /obj/item/food/cheesy_bean_melt
 	name = "sausage, bean and cheese melt"
-	desc = "Sausage, baked beans and molten cheese sealed in flaky puff pastry. Sacred to anyone who has queued outside a high-street bakery."
+	desc = "Sausage, baked beans and molten cheese sealed in the sacred flaky puff pastry."
 	icon = 'modular_aphelion/modules/british_food/icons/british_food.dmi'
 	icon_state = "cheesy_bean_melt"
 	food_reagents = list(

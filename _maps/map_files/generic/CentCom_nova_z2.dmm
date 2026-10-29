@@ -2,6 +2,23 @@
 "aaa" = (
 /turf/open/space/basic,
 /area/space)
+"aab" = (
+/obj/effect/turf_decal/trimline/white/filled/line{
+	dir = 9
+	},
+/obj/machinery/vending/imported/luvvits,
+/turf/open/floor/iron/smooth_large,
+/area/centcom/interlink)
+"aac" = (
+/obj/effect/turf_decal/tile/neutral/half{
+	dir = 4
+	},
+/obj/effect/turf_decal/trimline/dark_purple/filled/line{
+	dir = 8
+	},
+/obj/machinery/vending/imported/luvvits,
+/turf/open/floor/iron,
+/area/centcom/holding/cafe)
 "aam" = (
 /obj/structure/closet{
 	name = "coat closet"
@@ -45775,7 +45792,7 @@ wTk
 wTk
 wTk
 wmd
-dNe
+aab
 qOz
 dbl
 cVm
@@ -66079,7 +66096,7 @@ arP
 arP
 arP
 arP
-arP
+aac
 aWL
 aqf
 rok

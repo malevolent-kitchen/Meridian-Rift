@@ -16,7 +16,7 @@
 
 /obj/item/food/beans_on_toast
 	name = "beans on toast"
-	desc = "Baked beans heaped on buttered toast. Cheap, cheerful and very nearly a national dish."
+	desc = "Baked beans heaped on buttered toast."
 	icon = 'modular_aphelion/modules/british_food/icons/british_food.dmi'
 	icon_state = "beans_on_toast"
 	food_reagents = list(
@@ -31,7 +31,7 @@
 
 /obj/item/food/eton_mess
 	name = "\improper Eton mess"
-	desc = "Crushed meringue, whipped cream and berries in a glass, gloriously ruined. Legend blames a dog. Legend is lying."
+	desc = "Crushed meringue, whipped cream and berries in a glass."
 	icon = 'modular_aphelion/modules/british_food/icons/british_food.dmi'
 	icon_state = "eton_mess_plate"
 	trash_type = /obj/item/reagent_containers/cup/glass/drinkingglass
@@ -47,7 +47,7 @@
 
 /obj/item/food/scones
 	name = "scones with jam and cream"
-	desc = "Two split scones loaded with jam and clotted cream. Which goes on first has split the West Country for centuries."
+	desc = "Two split scones loaded with jam and clotted cream."
 	icon = 'modular_aphelion/modules/british_food/icons/british_food.dmi'
 	icon_state = "scones"
 	food_reagents = list(
@@ -62,7 +62,7 @@
 
 /obj/item/food/sticky_toffee_pudding
 	name = "sticky toffee pudding"
-	desc = "A moist date sponge drowned in hot toffee sauce. Pudding in the oldest, truest sense."
+	desc = "A moist date sponge drowned in hot toffee sauce."
 	icon = 'modular_aphelion/modules/british_food/icons/british_food.dmi'
 	icon_state = "sticky_toffee_pudding"
 	food_reagents = list(

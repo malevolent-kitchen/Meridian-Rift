@@ -10,6 +10,13 @@
 	},
 /turf/open/floor/iron/large,
 /area/station/hallway/primary/fore)
+"aab" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/vending/imported/luvvits,
+/turf/open/floor/iron/kitchen,
+/area/station/service/kitchen/abandoned)
 "aal" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/spawner/random/maintenance/two,
@@ -130219,7 +130226,7 @@ oZY
 kTm
 xnk
 vWi
-dJD
+aab
 dJD
 dPO
 hAU
