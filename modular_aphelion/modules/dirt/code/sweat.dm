@@ -1,0 +1,347 @@
+/// The most of its own colour wet cloth keeps, so even white cloth darkens wet.
+#define DIRT_WET_CAP 0.82
+/// How far a soaked pixel moves toward its darkened neighbourhood: wet cloth clings, and its folds flatten.
+#define DIRT_WET_FLATTEN 0.4
+
+/**
+ * What sweat's multiplier on a garment is made from: the wet pixels of the masks it draws (/datum/dirt_masks/var/wet)
+ * and the garment's own sprite as it's drawn. Garments drawn alike with the same masks share the multiplier, kept in
+ * SSdirt.wet_icons.
+ */
+/datum/dirt_mask_request/wet
+	/// The garment's sprite: its icon file, or an icon made at run time.
+	var/sheet
+	/// The sprite's icon state.
+	var/state
+	/// The colour the sprite is drawn in, "#RRGGBB", or null.
+	var/colour
+	/// Pixels right from the body's canvas to the sprite's: dirt_worn_shift()'s.
+	var/shift_x = 0
+	/// Pixels up from the body's canvas to the sprite's.
+	var/shift_y = 0
+	/// The masks' wet pixels, as /datum/dirt_masks/var/wet holds them. You should NEVER modify it.
+	var/alist/wet
+	/// The masks' key.
+	var/masks_key
+	/// The garment's look, from dirt_wet_look().
+	var/look
+	/// The sprites drawn over the garment that stay dry, from dirt_accessory_sprites(), or null.
+	var/list/kept_dry
+
+/**
+ * Arguments:
+ * - source: The masks the garment draws, holding wet pixels.
+ * - look: dirt_wet_look() of `garment`.
+ * - garment: As dirt_wet_look() takes it.
+ */
+/datum/dirt_mask_request/wet/New(datum/dirt_masks/source, look, list/garment)
+	. = ..(DIRT_MASKS_WET)
+	wet = source.wet
+	masks_key = source.key
+	src.look = look
+	sheet = garment[1]
+	state = garment[2]
+	if(istext(garment[3]))
+		colour = garment[3]
+	shift_x = garment[5]
+	shift_y = garment[6]
+	if(length(garment) > 6)
+		kept_dry = garment[7]
+
+/// Returns the multiplier's key: dirt_wet_key() of the garment's look and its masks' key.
+/datum/dirt_mask_request/wet/mask_key()
+	return dirt_wet_key(look, masks_key)
+
+/**
+ * Returns a garment's look as sweat's multiplier is keyed by it: its sprite, its colour, its greyscale colours, where
+ * its sprite lies from the body's canvas, and the sprites drawn over it that stay dry.
+ *
+ * Arguments:
+ * - garment: list(icon, icon state, colour, greyscale colours, shift right, shift up), then the sprites drawn over it
+ *   that stay dry (dirt_accessory_sprites()) if there are any. The colour is "#RRGGBB" or null; a colour drawn by a
+ *   filter instead is left out.
+ */
+/proc/dirt_wet_look(list/garment)
+	. = "[dirt_sprite_key(garment[1])]|[garment[2]]|[istext(garment[3]) ? garment[3] : ""]|[garment[4]]|[garment[5]],[garment[6]]"
+	for(var/list/sprite as anything in (length(garment) > 6 ? garment[7] : null))
+		. += "|[dirt_sprite_key(sprite[1])]:[sprite[2]]:[sprite[3]],[sprite[4]]"
+
+/**
+ * Returns the accessories of a wearer's uniform drawn over a garment's sprite, which sweat on the garment leaves dry:
+ * the uniform's own, or those a suit or a tie draws over itself. list(list(icon, icon state, pixels right, pixels up),
+ * ...) as each is drawn on the sprite, or null for none.
+ *
+ * Arguments:
+ * - uniform: The wearer's uniform, or null.
+ * - draw_target: The garment's sprite as worn, with what it draws over itself.
+ */
+/proc/dirt_accessory_sprites(obj/item/clothing/under/uniform, mutable_appearance/draw_target)
+	RETURN_TYPE(/list)
+	if(!istype(uniform) || !LAZYLEN(uniform.attached_accessories))
+		return null
+	var/list/sprites = list()
+	for(var/image/child as anything in draw_target.overlays)
+		if(bulge_is_accessory(uniform, child))
+			sprites += list(list(child.icon, child.icon_state, child.pixel_w, child.pixel_z))
+	return length(sprites) ? sprites : null
+
+/**
+ * Returns the key sweat's multiplier is kept under in SSdirt.wet_icons: an MD5 of the garment's look and its masks'.
+ *
+ * Arguments:
+ * - look: dirt_wet_look() of the garment.
+ * - masks_key: The masks' key.
+ */
+/proc/dirt_wet_key(look, masks_key)
+	return md5("[DIRT_MASKS_WET]|[look]|[masks_key]")
+
+/**
+ * Returns sweat's multiplier to draw with the masks drawn on a garment, or null for none. Once SSdirt has made the one
+ * for those masks and the garment's look, this drawing holds it (wet, wet_key): it's drawn after SSdirt.wet_icons drops
+ * it, and while a new one is made, as masks are (current()). One not made yet is asked for, and `body` is drawn again
+ * once it's made. Masks without sweat drop it, and so does forget() with the masks: a garment washed or taken off while
+ * its multiplier is made draws none once it is.
+ *
+ * Arguments:
+ * - body: The body it's drawn on.
+ * - redraw_flags: DIRT_REDRAW_* flags, what to draw again on it.
+ * - garment: As dirt_wet_look() takes it, or null where the masks drawn hold no sweat.
+ */
+/datum/dirt_drawing/proc/current_wet(mob/living/carbon/human/body, redraw_flags, list/garment)
+	if(!masks?.wet || !garment)
+		wet = null
+		wet_key = null
+		return null
+	var/look = dirt_wet_look(garment)
+	var/key = dirt_wet_key(look, masks.key)
+	if(key == wet_key)
+		return wet
+	var/cached = SSdirt.wet_icons.fetch(key)
+	if(isnull(cached))
+		var/datum/dirt_mask_job/waiting = SSdirt.mask_jobs[key]
+		if(waiting)
+			waiting.wait(body, redraw_flags)
+		else
+			cached = SSdirt.masks_for(new /datum/dirt_mask_request/wet(masks, look, garment), body, redraw_flags)
+	// made, or FALSE where it can't be: either is held, so a failed one isn't asked for again
+	if(!isnull(cached))
+		var/datum/dirt_masks/made = cached
+		wet = istype(made) ? made.baked : null
+		wet_key = key
+	return wet
+
+/**
+ * Returns whether some splats' materials hold a wet one (sweat), whose pixels make a garment's multiplier.
+ *
+ * Arguments:
+ * - materials: The splats' materials, from dirt_splat_materials(), or null when all are mess.
+ */
+/proc/dirt_holds_wet(list/materials)
+	for(var/material_key in materials)
+		if(dirt_material(material_key)?.flags & DIRT_MATERIAL_WET)
+			return TRUE
+	return FALSE
+
+/**
+ * Returns the wet pixels of a cloth surface's merged masks, for sweat's multiplier: alist(material key = list of one
+ * text a direction, in dirt_mask_directions() order, /datum/dirt_pixels/proc/drawn() of its wet pixels), or null when
+ * none is wet. A wet material's pixels take no colour in the bake (dirt_baked_icon()).
+ *
+ * Arguments:
+ * - merged: alist(direction = /datum/dirt_pixels), the surface's merged masks.
+ * - shown: alist(direction = indexes): only these pixels are drawn, or null for the whole canvas.
+ */
+/proc/dirt_wet_drawn(alist/merged, alist/shown)
+	RETURN_TYPE(/alist)
+	// material key -> alist(direction -> its wet pixels)
+	var/alist/wet_maps = alist()
+	for(var/direction in dirt_mask_directions())
+		var/datum/dirt_pixels/pixel_map = merged[direction]
+		var/list/roles = pixel_map.roles
+		var/list/pixel_materials = pixel_map.materials
+		if(!pixel_materials)
+			continue
+		for(var/index in shown ? shown[direction] : dirt_index_range(length(roles)))
+			var/material_key = pixel_materials[index]
+			if(!roles[index] || !(dirt_material(material_key)?.flags & DIRT_MATERIAL_WET))
+				continue
+			var/alist/by_direction = (wet_maps[material_key] ||= alist())
+			var/datum/dirt_pixels/wet_map = (by_direction[direction] ||= new /datum/dirt_pixels(pixel_map.width, pixel_map.height))
+			wet_map.roles[index] = roles[index]
+			wet_map.thicknesses[index] = pixel_map.thicknesses[index]
+	if(!length(wet_maps))
+		return null
+	var/alist/wet = alist()
+	for(var/material_key, maps in wet_maps)
+		var/alist/by_direction = maps
+		var/list/texts = list()
+		for(var/direction in dirt_mask_directions())
+			var/datum/dirt_pixels/wet_map = by_direction[direction]
+			texts += wet_map ? wet_map.drawn() : "0"
+		wet[material_key] = texts
+	return wet
+
+/**
+ * Returns how wet each wet pixel is in one direction: alist(index = its role's alpha in its material's tints).
+ *
+ * Arguments:
+ * - wet: /datum/dirt_masks/var/wet.
+ * - position: The direction's place in dirt_mask_directions().
+ */
+/proc/dirt_wet_alphas(alist/wet, position)
+	RETURN_TYPE(/alist)
+	. = alist()
+	for(var/material_key, texts in wet)
+		var/list/direction_texts = texts
+		var/list/tints = dirt_material(material_key).tints
+		var/datum/dirt_pixels/pixel_map = dirt_pixels_from_drawn(direction_texts[position], ICON_SIZE_X, ICON_SIZE_Y)
+		var/list/roles = pixel_map.roles
+		for(var/index in pixel_map.drawn_indexes)
+			var/list/tint = tints[roles[index]]
+			.[index] = tint[2]
+
+/**
+ * Returns a garment's sprite's pixels within two of some wet pixels, all its 5x5 means read: alist(index = list(red,
+ * green, blue)) of those with any opacity, its colour multiplied in as the reference generator multiplies it, each
+ * channel rounded down. Indexes are on the body's 32x32 canvas, the sprite read where it lies from it.
+ *
+ * Arguments:
+ * - sheet: The sprite's icon file, or an icon made at run time.
+ * - state: Its icon state.
+ * - colour: Its colour, "#RRGGBB", or null.
+ * - direction: The direction to read.
+ * - wet: alist(index = how wet), from dirt_wet_alphas().
+ * - shift_x, shift_y: Pixels right and up from the body's canvas to the sprite's.
+ */
+/proc/dirt_garment_pixels(sheet, state, colour, direction, alist/wet, shift_x = 0, shift_y = 0)
+	RETURN_TYPE(/alist)
+	. = alist()
+	var/list/wanted = new /list(ICON_SIZE_X * ICON_SIZE_Y)
+	var/any_wanted = FALSE
+	for(var/index in wet)
+		var/row = floor((index - 1) / ICON_SIZE_X)
+		var/column = index - 1 - row * ICON_SIZE_X
+		for(var/near_row in max(row - 2, 0) to min(row + 2, ICON_SIZE_Y - 1))
+			for(var/near_column in max(column - 2, 0) to min(column + 2, ICON_SIZE_X - 1))
+				wanted[near_row * ICON_SIZE_X + near_column + 1] = TRUE
+				any_wanted = TRUE
+	if(!any_wanted)
+		return
+	var/icon/sprite = icon(sheet, state)
+	var/width = sprite.Width()
+	var/height = sprite.Height()
+	var/list/tint = colour && rgb2num(colour)
+	for(var/index in 1 to length(wanted))
+		if(!wanted[index])
+			continue
+		var/row = floor((index - 1) / ICON_SIZE_X)
+		var/sprite_x = index - row * ICON_SIZE_X + shift_x
+		var/sprite_y = ICON_SIZE_Y - row + shift_y
+		if(sprite_x < 1 || sprite_y < 1 || sprite_x > width || sprite_y > height)
+			continue
+		var/pixel = sprite.GetPixel(sprite_x, sprite_y, null, direction)
+		if(!pixel)
+			continue
+		var/list/channels = rgb2num(pixel)
+		if(length(channels) > 3 && !channels[4])
+			continue
+		if(tint)
+			.[index] = list(floor(channels[1] * tint[1] / 255), floor(channels[2] * tint[2] / 255), floor(channels[3] * tint[3] / 255))
+		else
+			.[index] = list(channels[1], channels[2], channels[3])
+
+/**
+ * Returns sweat's multiplier in one direction as the reference generator makes it for a garment from its own sprite:
+ * alist(index = list(red, green, blue)), each factor x 255 rounded halves up, for each wet pixel on the garment's
+ * pixels with a wet one beside it (lone ones read as dark dots). Each factor is 1 - a + a * m, `a` how wet the pixel
+ * is and `m` the cloth's local colour, a 5x5 mean over the garment's pixels, at most DIRT_WET_CAP; then pulled toward
+ * the darkened mean by DIRT_WET_FLATTEN at full wet, so the cloth's own shading flattens rather than deepens; never
+ * over 1, as a multiply can't lighten.
+ *
+ * Arguments:
+ * - garment_pixels: alist(index = list(red, green, blue)) of the garment's pixels near the wet ones, from
+ *   dirt_garment_pixels().
+ * - wet: alist(index = how wet, 0 to 1), from dirt_wet_alphas().
+ * - width, height: The canvas's size.
+ */
+/proc/dirt_wet_factors(alist/garment_pixels, alist/wet, width, height)
+	RETURN_TYPE(/alist)
+	. = alist()
+	// the wet pixels the garment's own pixels keep
+	var/alist/on_garment = alist()
+	for(var/index, alpha in wet)
+		if(garment_pixels[index])
+			on_garment[index] = alpha
+	for(var/index, alpha in on_garment)
+		var/row = floor((index - 1) / width)
+		var/column = index - 1 - row * width
+		if(!((column < width - 1 && on_garment[index + 1]) || (column > 0 && on_garment[index - 1]) || (row < height - 1 && on_garment[index + width]) || (row > 0 && on_garment[index - width])))
+			continue
+		var/red_sum = 0
+		var/green_sum = 0
+		var/blue_sum = 0
+		var/count = 0
+		for(var/near_row in max(row - 2, 0) to min(row + 2, height - 1))
+			for(var/near_column in max(column - 2, 0) to min(column + 2, width - 1))
+				var/list/near = garment_pixels[near_row * width + near_column + 1]
+				if(near)
+					red_sum += near[1]
+					green_sum += near[2]
+					blue_sum += near[3]
+					count++
+		// every step in this order, as the reference takes it in float32
+		var/flat = DIRT_WET_FLATTEN * min(alpha, 1)
+		var/kept = 1 - flat
+		var/dry = 1 - alpha
+		var/list/own = garment_pixels[index]
+		var/list/sums = list(red_sum, green_sum, blue_sum)
+		var/list/bytes = list()
+		for(var/channel in 1 to 3)
+			var/mean = sums[channel] / count
+			var/factor = dry + alpha * min(mean / 255, DIRT_WET_CAP)
+			var/colour = own[channel]
+			if(colour)
+				factor = min(1, (colour * factor * kept + mean * factor * flat) / colour)
+			bytes += floor(factor * 255 + 0.5)
+		.[index] = bytes
+
+/**
+ * Returns sweat's multiplier baked into one four-direction RGB icon on a blank state, registered in the resource cache
+ * as dirt_baked_icon() registers its icons: each wet pixel its factors, opaque, every other pixel clear. Null when it
+ * has no pixels.
+ *
+ * Arguments:
+ * - factors_by_direction: alist(direction = dirt_wet_factors()).
+ */
+/proc/dirt_wet_icon(alist/factors_by_direction)
+	var/icon/blank = bulge_blank_tile()
+	var/icon/baked = icon(blank)
+	var/drew = FALSE
+	for(var/direction in dirt_mask_directions())
+		var/icon/frame = icon(blank)
+		for(var/index, factors in factors_by_direction[direction])
+			var/list/bytes = factors
+			var/row = floor((index - 1) / ICON_SIZE_X)
+			frame.DrawBox(rgb(bytes[1], bytes[2], bytes[3]), index - row * ICON_SIZE_X, ICON_SIZE_Y - row)
+			drew = TRUE
+		baked.Insert(frame, "", direction)
+	return drew ? bulge_register_icon(baked) : null
+
+/**
+ * Returns an image of sweat's multiplier, BLEND_MULTIPLY: inside a garment's KEEP_TOGETHER worn wrapper it darkens the
+ * garment's own pixels in their own colour, and drawn on its own over the underclothes, those it lies on.
+ *
+ * Arguments:
+ * - factors: The multiplier's icon (dirt_wet_icon()).
+ * - shift_x, shift_y: Pixels right and up in the wrapper, as dirt_mess_inset_image() takes them.
+ */
+/proc/dirt_wet_image(icon/factors, shift_x = 0, shift_y = 0)
+	RETURN_TYPE(/mutable_appearance)
+	var/mutable_appearance/multiplier = mutable_appearance(factors)
+	multiplier.blend_mode = BLEND_MULTIPLY
+	multiplier.pixel_w = shift_x
+	multiplier.pixel_z = shift_y
+	return multiplier
+
+#undef DIRT_WET_CAP
+#undef DIRT_WET_FLATTEN

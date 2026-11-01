@@ -30,6 +30,13 @@
 /// The left leg, and its side of the torso from DIRT_BELT down.
 #define DIRT_LIMB_L_LEG 6
 
+/// A limb's bit in a field of limbs, such as the limbs a general deposit covers (/datum/dirt_splat/var/limbs).
+#define DIRT_LIMB_BIT(limb) (1 << ((limb) - 1))
+/// Every limb's bit, DIRT_LIMB_HEAD to DIRT_LIMB_L_LEG.
+#define DIRT_LIMBS_ALL 63
+/// The limbs skin mess draws on: the head, the torso and the legs, where aimed mess lands.
+#define DIRT_MESS_SKIN_LIMBS (DIRT_LIMB_BIT(DIRT_LIMB_HEAD) | DIRT_LIMB_BIT(DIRT_LIMB_TORSO) | DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG))
+
 // A template pixel's limb has 4 bits of its flags (DIRT_PIXEL_LIMB()). DIRT_LIMB_L_LEG is the last limb.
 #if DIRT_LIMB_L_LEG > 15
 #error The last DIRT_LIMB_* define is over 15: a template pixel holds its limb in 4 bits of its flags.
@@ -100,12 +107,41 @@
 #define DIRT_SURFACE_SKIN "skin"
 /// A worn item or underclothes: one mask over the whole canvas, clipped to what the garment shows.
 #define DIRT_SURFACE_CLOTH "cloth"
+/// A drawn part's own coat or feathers on a canvas (dirt_canvas_rasterise()): a taur body, a tail, wings, ears, horns.
+#define DIRT_SURFACE_FUR "fur"
+/// Hair on a canvas: film unless a whole-body coat covers it, never core, its crown first.
+#define DIRT_SURFACE_HAIR "hair"
+
+// The canvases dirt is drawn on beside the body's (dirt_canvases()), by size: how each sits over the mob's tile.
+/// A tile-sized sprite: tails, ears, horns, hair.
+#define DIRT_CANVAS_TILE "32x32"
+/// A sprite reaching up past the tile.
+#define DIRT_CANVAS_TALL "32x48"
+/// The wings' sheet, centred on the tile.
+#define DIRT_CANVAS_WINGS "45x34"
+/// A taur body's, centred on the tile (DIRT_TAUR_WIDTH).
+#define DIRT_CANVAS_TAUR "64x32"
+
+// The kinds of drawn shape dirt lands on by their own rules (dirt_shape_deposit()), slime in their own pixels.
+/// A taur body.
+#define DIRT_SHAPE_TAUR "taur"
+/// Wings.
+#define DIRT_SHAPE_WINGS "wings"
+/// A tail.
+#define DIRT_SHAPE_TAIL "tail"
+/// Any other drawn part (ears, horns, a snout...), which takes only the field causes (dirt_shape_rasterise()).
+#define DIRT_SHAPE_PART "part"
+/// The hairstyle, which takes the causes that reach the hair (dirt_hair_levels()) as hair (dirt_shape_rasterise()).
+#define DIRT_SHAPE_HAIR "hair"
 
 /// The layer skin's mess draws at: under the underclothes (UNDER_UNIFORM_LAYER and UNDER_UNIFORM_SOCKS_LAYER) and the
 /// genitals, over body hair (BODY_HAIR_LAYER), markings and the limbs.
 #define DIRT_SKIN_LAYER (BODY_LAYER + 0.25)
 /// The layer mess on the underclothes draws at: over them, under the uniform and genitals drawn above underwear.
 #define DIRT_UNDERCLOTHES_LAYER (UNDER_UNIFORM_LAYER - 0.02)
+/// The layer skin dirt on a hand draws at: over the hand (BODYPARTS_HIGH_LAYER), which draws over the uniform, and
+/// under gloves.
+#define DIRT_HAND_SKIN_LAYER (BODYPARTS_HIGH_LAYER - 0.05)
 /// Starts each key mess adds to a limb's render key: a limb drawn under a key carrying it keeps its images on its own
 /// mob (/mob/living/carbon/proc/limb_icons_for()), not in tg's shared limb icon cache.
 #define DIRT_PRIVATE_KEY "dirt-private|"
@@ -132,16 +168,111 @@
 /// two legs wear none.
 #define DIRT_UNDERCLOTHES_SOCKS "socks"
 
-/// Variants of each zone's mess.
-#define DIRT_MESS_VARIANTS 8
+/// Variants of each deposit: a zone's mess or a cause's dirt.
+#define DIRT_VARIANTS 8
 /// The level a splat stops growing at, the one that covers its zone; what a shot adds past it starts another splat.
 #define DIRT_MESS_MAX_LEVEL 4
 /// The least amount, in units of fluid, that adds two levels rather than one.
 #define DIRT_MESS_AMOUNT_HEAVY 20
 /// The least amount that goes straight to DIRT_MESS_MAX_LEVEL.
 #define DIRT_MESS_AMOUNT_HUGE 45
-/// The most splats a person carries across their skin, parts and worn items. The oldest goes first.
-#define DIRT_MESS_MAX_SPLATS 32
+/// The most splats a person carries across their skin, parts and worn items, mess and other dirt together. The oldest
+/// goes first.
+#define DIRT_MAX_SPLATS 32
+/// The most general deposits one carrier holds: past it, the oldest goes.
+#define DIRT_CARRIER_DEPOSITS 3
+/// The skin as a carrier of general dirt (dirt_limb_carriers()), beside worn items and underclothes keys.
+#define DIRT_CARRIER_SKIN "skin"
+/// The hairstyle as a carrier of general dirt, held with the person's drawn parts
+/// (/datum/component/dirtiness/var/part_splats): no organ slot is named so.
+#define DIRT_CARRIER_HAIR "hair"
+/// A body is bare, and its skin takes the painted designs, when more than this share of its chest shows skin
+/// (dirt_bare_bodied()).
+#define DIRT_BARE_SHARE 0.6
+
+// What dirt is made of (/datum/dirt_material), by the reference generator's ids.
+#define DIRT_MATERIAL_MUD "mud"
+#define DIRT_MATERIAL_DRIED_MUD "dried_mud"
+#define DIRT_MATERIAL_RED_CLAY "red_clay"
+#define DIRT_MATERIAL_DUST "dust"
+#define DIRT_MATERIAL_PLASTER "plaster"
+#define DIRT_MATERIAL_ASH "ash"
+#define DIRT_MATERIAL_GRIME "grime"
+#define DIRT_MATERIAL_OIL "oil"
+#define DIRT_MATERIAL_GREASE "grease"
+#define DIRT_MATERIAL_SOOT "soot"
+/// Wet cloth, darkened in its own colour: cloth only.
+#define DIRT_MATERIAL_SWEAT "sweat"
+/// Slime in any colour: a splat stores it as "slime#RRGGBB" (dirt_material()).
+#define DIRT_MATERIAL_SLIME "slime"
+/// What a shot leaves, aimed at a zone (dirt_mess_land()).
+#define DIRT_MATERIAL_MESS "mess"
+/// How many slime colours' materials SSdirt keeps, the newest made.
+#define DIRT_SLIME_COLOURS 64
+
+// What a material draws along a coat's edge (/datum/dirt_material/var/edge).
+/// Nothing.
+#define DIRT_EDGE_NONE 0
+/// A ring of film round thick patches: oil's wicked halo, wet mud's damp edge.
+#define DIRT_EDGE_HALO 1
+/// A darker tide along the top edge, broken.
+#define DIRT_EDGE_TIDE 2
+
+// How a material draws (/datum/dirt_material/var/flags). Every one changes pixels.
+/// One wet highlight per limb.
+#define DIRT_MATERIAL_SHEEN (1<<0)
+/// Light flecks scattered in the coat.
+#define DIRT_MATERIAL_SPECKS (1<<1)
+/// A pale material that lifts dark cloth: its coats thin out up the legs, so they don't read as other trousers.
+#define DIRT_MATERIAL_LIGHT (1<<2)
+/// A glossy material (oil, grease, slime): a covering coat keeps few windows and catches the light in more places.
+#define DIRT_MATERIAL_GLOSSY (1<<3)
+/// Goo, which keeps its core on skin, where anything else softens to body.
+#define DIRT_MATERIAL_GOO (1<<4)
+/// Not a colour: the cloth darkened under it.
+#define DIRT_MATERIAL_WET (1<<5)
+
+// What puts dirt where it lies, by the reference generator's ids: each draws its features (dirt_cause_features()).
+#define DIRT_CAUSE_WALK "walk"
+#define DIRT_CAUSE_KNEEL "kneel"
+#define DIRT_CAUSE_CRAWL "crawl"
+#define DIRT_CAUSE_FALL "fall"
+#define DIRT_CAUSE_SPLASH "splash"
+#define DIRT_CAUSE_MACHINE "machine"
+#define DIRT_CAUSE_SMOKE "smoke"
+#define DIRT_CAUSE_DUST "dust"
+#define DIRT_CAUSE_WEAR "wear"
+#define DIRT_CAUSE_SWEAT "sweat"
+/// Slime from above.
+#define DIRT_CAUSE_SLIMED "slimed"
+#define DIRT_CAUSE_PLUNGE "plunge"
+#define DIRT_CAUSE_BLAST "blast"
+#define DIRT_CAUSE_DOUSE "douse"
+// Slime where it touched.
+#define DIRT_CAUSE_SLIMED_HEAD "slimed_head"
+#define DIRT_CAUSE_SLIMED_CHEST "slimed_chest"
+#define DIRT_CAUSE_SLIMED_BACK "slimed_back"
+#define DIRT_CAUSE_SLIMED_R_ARM "slimed_r_arm"
+#define DIRT_CAUSE_SLIMED_L_ARM "slimed_l_arm"
+#define DIRT_CAUSE_SLIMED_R_LEG "slimed_r_leg"
+#define DIRT_CAUSE_SLIMED_L_LEG "slimed_l_leg"
+/// Starts mess's causes, "aimed_<zone>": a mess splat's cause, implied by its zone (dirt_rasterise_aimed()).
+#define DIRT_CAUSE_AIMED_PREFIX "aimed_"
+/// The level a general deposit's cause stops at, unless dirt_cause_max_level() gives it a harder fourth (machine work,
+/// smoke).
+#define DIRT_DEPOSIT_MAX_LEVEL 3
+
+// Thetas round a limb (/datum/dirt_surface/var/theta_of) a cause aims at.
+/// The body's front.
+#define DIRT_THETA_FRONT 0
+/// The body's back.
+#define DIRT_THETA_BACK 180
+
+// What a stamp (/datum/dirt_feature/stamps) does to a pixel besides drawing a role on it.
+/// Wipes it clean: a dark hand's lit back.
+#define DIRT_STAMP_CLEAN "clean"
+/// Draws film on it over whatever is there: a solid hand's highlight.
+#define DIRT_STAMP_LIT "lit"
 
 // What a portal shows of the person on its far side.
 /// No portal: the whole person.
@@ -155,6 +286,11 @@
 /// it's drawn. Comment it out to make every mask as it's drawn.
 #define DIRT_MASKS_DEFERRED
 
+/// Whether every deposit but mess draws as the original draft drew it: Python's random.Random(seed text) on the draft
+/// stream (/datum/dirt_random/draft) and v23's 32-bit noise hash (dirt_draft_noise()). Comment it out to draw them the
+/// portable way, as mess draws: md5 draws and the permutation-table hash. The parity manifest pins the draft.
+#define DIRT_DRAFT_EXACT
+
 // What a mask request is drawn on.
 /// A body, from its limbs' template: its skin, its underclothes or a worn item.
 #define DIRT_MASKS_BODY "body"
@@ -162,6 +298,12 @@
 #define DIRT_MASKS_PART "part"
 /// A taur body's back, or a taur suit's over it, on the DIRT_TAUR_WIDTH canvas.
 #define DIRT_MASKS_TAUR "taur"
+/// A drawn part's own dirt (a tail, wings, ears, horns...), on its sprite's canvas (/datum/dirt_shape_source).
+#define DIRT_MASKS_SHAPE "shape"
+/// The hairstyle's dirt, on its sprite's canvas less its darkest strands (dirt_hair_dirt()).
+#define DIRT_MASKS_HAIR "hair"
+/// Sweat's multiplier on a garment, from its masks' wet pixels and its own worn sprite (/datum/dirt_mask_request/wet).
+#define DIRT_MASKS_WET "wet"
 
 // What a finished mask job draws again on each body that drew without it while it waited.
 /// The body's own overlays: its skin, underclothes and taur body (update_body_parts()).
@@ -180,6 +322,20 @@
 #define DIRT_REDRAW_PARTS (1<<6)
 /// A part's own share: the whole body, whose redraw a portal relay showing the part follows.
 #define DIRT_REDRAW_SHARE (1<<7)
+/// The shoes slot's item (update_worn_shoes()).
+#define DIRT_REDRAW_SHOES (1<<8)
+/// The gloves slot's item (update_worn_gloves()).
+#define DIRT_REDRAW_GLOVES (1<<9)
+/// The neck slot's item (update_worn_neck()).
+#define DIRT_REDRAW_NECK (1<<10)
+/// The belt slot's item (update_worn_belt()).
+#define DIRT_REDRAW_BELT (1<<11)
+/// The back slot's item (update_worn_back()).
+#define DIRT_REDRAW_BACK (1<<12)
+/// The glasses slot's item (update_worn_glasses()).
+#define DIRT_REDRAW_GLASSES (1<<13)
+/// The ears slot's item (update_worn_ears()).
+#define DIRT_REDRAW_EARS (1<<14)
 
 /// How many pixels skin mess fades out over before what's worn over it, rather than cut off at its edge.
 #define DIRT_FADE_RINGS 2

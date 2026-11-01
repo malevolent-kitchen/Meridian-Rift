@@ -98,18 +98,30 @@
 	return list(-centred.pixel_w - offsets[1], -centred.pixel_z - offsets[2])
 
 /**
- * Returns whether a garment is drawn on its wearer's taur body as a taur suit: a sprite spanning the 64x32 taur canvas,
- * the body's own tile in its middle, which takes the taur body's pools.
+ * Returns whether a garment is drawn on its wearer's taur body as a taur suit, as its slot draws it now
+ * (dirt_taur_suit_sprite()), which takes the taur body's dirt.
  *
  * Arguments:
  * - garment: The worn item.
  * - wearer: Who wears it.
  */
 /proc/dirt_taur_fitted(obj/item/garment, mob/living/carbon/human/wearer)
-	if(!istype(wearer.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR), /obj/item/organ/taur_body))
-		return FALSE
 	var/image/sprite = bulge_drawn_leaf(bulge_drawn_root(wearer.overlays_standing[dirt_slot_layer(wearer.get_slot_by_item(garment))]))
-	return sprite && get_icon_dimensions(sprite.icon)["width"] == DIRT_TAUR_WIDTH
+	return dirt_taur_suit_sprite(sprite?.icon, wearer)
+
+/**
+ * Returns whether a worn sprite draws a taur suit: its wearer has a taur body, and it spans the 64x32 taur canvas, the
+ * body's own tile in its middle. A 64x64 hat or back item doesn't.
+ *
+ * Arguments:
+ * - sprite_icon: The sprite's icon, or null.
+ * - wearer: Who wears it.
+ */
+/proc/dirt_taur_suit_sprite(sprite_icon, mob/living/carbon/human/wearer)
+	if(!sprite_icon || !istype(wearer.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR), /obj/item/organ/taur_body))
+		return FALSE
+	var/list/size = get_icon_dimensions(sprite_icon)
+	return size["width"] == DIRT_TAUR_WIDTH && size["height"] == ICON_SIZE_Y
 
 /**
  * Returns the overlays_standing slots whose sprites cover skin mess, so it fades out beside them: the underclothes and
@@ -126,11 +138,12 @@
  *
  * Arguments:
  * - body: The body.
+ * - layers: The overlays_standing slots to read, or null for every one of dirt_cover_layers().
  */
-/proc/dirt_cover_sprites(mob/living/carbon/human/body)
+/proc/dirt_cover_sprites(mob/living/carbon/human/body, list/layers = null)
 	RETURN_TYPE(/list)
 	. = list()
-	for(var/layer in dirt_cover_layers())
+	for(var/layer in layers || dirt_cover_layers())
 		var/standing = body.overlays_standing[layer]
 		if(!standing)
 			continue
@@ -197,18 +210,12 @@
 		if(chest?.is_dimorphic)
 			body_type = body.physique
 	var/static/list/drawn_order = list(DIRT_UNDERCLOTHES_UNDERWEAR, DIRT_UNDERCLOTHES_BRA, DIRT_UNDERCLOTHES_UNDERSHIRT, DIRT_UNDERCLOTHES_SOCKS)
-	var/list/colours = list(
-		DIRT_UNDERCLOTHES_UNDERWEAR = body.underwear_color,
-		DIRT_UNDERCLOTHES_BRA = body.bra_color,
-		DIRT_UNDERCLOTHES_UNDERSHIRT = body.undershirt_color,
-		DIRT_UNDERCLOTHES_SOCKS = body.socks_color,
-	)
 	var/list/drawn = list()
 	var/obj/item/organ/genital/penis/penis = body.organs_slot[ORGAN_SLOT_PENIS]
 	var/datum/bodypart_overlay/mutant/genital/penis/penis_overlay = penis?.bodypart_overlay
 	for(var/piece in drawn_order)
 		var/datum/sprite_accessory/clothing/accessory = worn[piece]
-		var/mutable_appearance/sprite = accessory?.make_appearance(colours[piece], body_type, body.bodyshape, body)
+		var/mutable_appearance/sprite = accessory?.make_appearance(dirt_underclothes_colour(body, piece), body_type, body.bodyshape, body)
 		if(!sprite?.icon)
 			continue
 		var/sprite_icon = sprite.icon
@@ -228,6 +235,27 @@
 /// Sorts underclothes from dirt_underclothes_sprites() lowest first: the higher layer number draws under.
 /proc/cmp_dirt_underclothes_drawn(list/first, list/second)
 	return second[5] - first[5]
+
+/**
+ * Returns the colour a body's preferences give a piece of underclothes, as get_underwear_overlays() passes it to
+ * make_appearance(), which draws a static accessory without it: dirt_underclothes_sprites() draws the piece with it, and
+ * sweat's multiplier reads the piece in it.
+ *
+ * Arguments:
+ * - body: The body.
+ * - piece: A DIRT_UNDERCLOTHES_* define.
+ */
+/proc/dirt_underclothes_colour(mob/living/carbon/human/body, piece)
+	switch(piece)
+		if(DIRT_UNDERCLOTHES_UNDERWEAR)
+			return body.underwear_color
+		if(DIRT_UNDERCLOTHES_BRA)
+			return body.bra_color
+		if(DIRT_UNDERCLOTHES_UNDERSHIRT)
+			return body.undershirt_color
+		if(DIRT_UNDERCLOTHES_SOCKS)
+			return body.socks_color
+	return null
 
 /**
  * Returns the key a person's mess on one piece of underclothes is kept under: the slot and the accessory, so it stays
@@ -346,33 +374,43 @@
 	return kinds
 
 /**
- * Returns which of a zone's pixels a sprite covers, read at those pixels only, facing the way that shows the zone. Kept
- * for each sprite and zone, the oldest dropped past DIRT_COVERAGE_READS. A sprite that isn't 32x32 covers none. You
- * should NEVER modify the list it returns.
+ * Returns which of a zone's pixels a sprite covers, read at those pixels only, facing the way that shows the zone or
+ * the way given. Kept for each sprite, zone, direction and placement given, the oldest dropped past
+ * DIRT_COVERAGE_READS. A sprite its wrapper moves off the tile is read where it lies over the body's tile, whatever its
+ * size; one drawn on the tile covers none unless it's 32x32. You should NEVER modify the list it returns.
  *
  * Arguments:
  * - sheet: The sprite's icon file, or an icon made at run time.
  * - state: Its icon state.
- * - zone: A DIRT_ZONE_* define.
+ * - zone: A DIRT_ZONE_* define, or a name for other pixels read: "body" for dirt_human_body_pixels().
  * - zone_pixels: The zone's pixels, from dirt_human_zone_pixels().
+ * - direction: The direction to read, or null for the zone's (dirt_zone_facing()).
+ * - shift: Where a worn garment's wrapper has the body's tile, from dirt_worn_shift(), or null for a sprite drawn on
+ *   it.
  */
-/proc/dirt_sprite_zone_pixels(sheet, state, zone, list/zone_pixels)
+/proc/dirt_sprite_zone_pixels(sheet, state, zone, list/zone_pixels, direction = null, list/shift = null)
 	RETURN_TYPE(/list)
 	var/static/datum/bulge_bounded_cache/reads
 	if(!reads)
 		reads = new
 		reads.limit = DIRT_COVERAGE_READS
-	var/key = "[dirt_sprite_key(sheet)]|[state]|[zone]"
+	var/key = "[dirt_sprite_key(sheet)]|[state]|[zone][direction ? "|[direction]" : ""][shift ? "|[shift[1]],[shift[2]]" : ""]"
 	var/list/covered = reads.fetch(key)
 	if(covered)
 		return covered
 	covered = list()
 	var/icon/sprite = icon(sheet, state)
-	if(sprite.Width() == ICON_SIZE_X && sprite.Height() == ICON_SIZE_Y)
-		var/direction = dirt_zone_facing(zone)
+	var/width = sprite.Width()
+	var/height = sprite.Height()
+	if(shift || (width == ICON_SIZE_X && height == ICON_SIZE_Y))
+		var/shift_x = shift?[1] || 0
+		var/shift_y = shift?[2] || 0
+		direction ||= dirt_zone_facing(zone)
 		for(var/index in zone_pixels)
 			var/row = floor((index - 1) / ICON_SIZE_X)
-			if(sprite.GetPixel(index - row * ICON_SIZE_X, ICON_SIZE_Y - row, null, direction))
+			var/sprite_x = index - row * ICON_SIZE_X + shift_x
+			var/sprite_y = ICON_SIZE_Y - row + shift_y
+			if(sprite_x >= 1 && sprite_y >= 1 && sprite_x <= width && sprite_y <= height && sprite.GetPixel(sprite_x, sprite_y, null, direction))
 				covered += index
 	return reads.store_value(key, covered)
 
@@ -422,6 +460,172 @@
 	return pixels
 
 /**
+ * Returns the plain human template's body pixels in one direction, as indexes in row-major order: every one, or those
+ * one zone's image shows (dirt_pixel_zones()). Null until SSdirt has built that direction
+ * (/datum/controller/subsystem/dirt/proc/human_surface()). Each is read once a round. You should NEVER modify the list
+ * it returns.
+ *
+ * Arguments:
+ * - direction: The direction.
+ * - zone: A body zone, or null for the whole body.
+ */
+/proc/dirt_human_body_pixels(direction, zone = null)
+	RETURN_TYPE(/list)
+	var/static/alist/found = alist()
+	var/key = "[direction]|[zone]"
+	var/list/pixels = found[key]
+	if(pixels)
+		return pixels
+	var/datum/dirt_surface/surface = SSdirt.human_surface(direction)
+	if(!surface)
+		return null
+	var/place = zone && dirt_pixel_zones()[zone]
+	pixels = list()
+	var/list/flags_of = surface.flags_of
+	for(var/index in 1 to length(flags_of))
+		var/pixel_place = DIRT_PIXEL_ZONE(flags_of[index])
+		if(pixel_place && (!place || pixel_place == place))
+			pixels += index
+	found[key] = pixels
+	return pixels
+
+/**
+ * Returns the slots whose worn items take general dirt (dirt_shown_carriers()). You should NEVER modify it.
+ */
+/proc/dirt_carrier_slots()
+	RETURN_TYPE(/list)
+	var/static/list/slots = list(ITEM_SLOT_ICLOTHING, ITEM_SLOT_OCLOTHING, ITEM_SLOT_FEET, ITEM_SLOT_GLOVES, ITEM_SLOT_HEAD, ITEM_SLOT_MASK, ITEM_SLOT_NECK, ITEM_SLOT_BELT, ITEM_SLOT_BACK, ITEM_SLOT_EYES, ITEM_SLOT_EARS)
+	return slots
+
+/**
+ * Returns what shows on each limb of a person, as general dirt lands on it: alist(carrier = the limbs it shows on,
+ * DIRT_LIMB_BIT() of each), each carrier a worn item (dirt_carrier_slots()), an underclothes key
+ * (dirt_underclothes_key()) or DIRT_CARRIER_SKIN. Each is judged as dirt_underclothes_on() judges a piece, on the plain
+ * human template's body facing south and north, every one that shows rather than the one that shows most: a carrier
+ * shows on a limb where its sprite covers that limb's pixels and nothing drawn over it does.
+ * - Worn items are read as drawn (bulge_drawn_leaf()), in the order of the layers they're drawn at, where their
+ *   wrappers put them over the body's tile (dirt_worn_shift()), so a 64x64 hat or a large back item shows too. A taur
+ *   suit is read on the tile alone, and so shows on none: it takes its own (dirt_taur_suit()).
+ * - The hands, drawn over the uniform (BODYPARTS_HIGH_LAYER), are skin there.
+ * - The underclothes go under every worn item, and the skin, what's left, under everything.
+ * Drawn parts, a taur body and its suit take theirs by their own rules (dirt_shape_slots()).
+ * The template is built now if SSdirt hasn't built it yet.
+ *
+ * Arguments:
+ * - target: The person.
+ */
+/proc/dirt_shown_carriers(mob/living/carbon/human/target)
+	RETURN_TYPE(/alist)
+	. = alist()
+	if(!SSdirt.human_template_now())
+		return
+	// topmost first: list(carrier, icon, icon state, the layer it's drawn at, where a worn item's wrapper puts it), the
+	// hands with no icon
+	var/list/stack = list(list(DIRT_CARRIER_SKIN, null, null, -BODYPARTS_HIGH_LAYER, null))
+	for(var/slot in dirt_carrier_slots())
+		var/obj/item/worn = target.get_item_by_slot(slot)
+		var/image/root = worn && bulge_drawn_root(target.overlays_standing[dirt_slot_layer(slot)])
+		var/image/leaf = bulge_drawn_leaf(root)
+		if(leaf)
+			// one its wrapper moves off the tile is read where it lies; a taur suit's dirt is its own (the hem band), so
+			// it's read on the tile alone, as a sprite drawn there is
+			var/list/shift = dirt_taur_fitted(worn, target) ? null : dirt_worn_shift(worn)
+			stack += list(list(worn, leaf.icon, leaf.icon_state, root.layer, (shift?[1] || shift?[2]) ? shift : null))
+	sortTim(stack, GLOBAL_PROC_REF(cmp_dirt_drawn_topmost))
+	var/list/underclothes = dirt_underclothes_sprites(target)
+	for(var/index in length(underclothes) to 1 step -1)
+		var/list/entry = underclothes[index]
+		stack += list(list(dirt_underclothes_key(entry[1], entry[4]), entry[2], entry[3], null, null))
+	for(var/direction in list(SOUTH, NORTH))
+		var/datum/dirt_surface/surface = SSdirt.human_surface(direction)
+		var/list/flags_of = surface.flags_of
+		var/list/body_pixels = dirt_human_body_pixels(direction)
+		var/list/covered = new /list(ICON_SIZE_X * ICON_SIZE_Y)
+		for(var/list/entry as anything in stack)
+			var/list/pixels = entry[2] ? dirt_sprite_zone_pixels(entry[2], entry[3], "body", body_pixels, direction, entry[5]) : (dirt_human_body_pixels(direction, BODY_ZONE_PRECISE_L_HAND) + dirt_human_body_pixels(direction, BODY_ZONE_PRECISE_R_HAND))
+			var/shown = NONE
+			for(var/pixel in pixels)
+				if(!covered[pixel])
+					covered[pixel] = TRUE
+					shown |= DIRT_LIMB_BIT(DIRT_PIXEL_LIMB(flags_of[pixel]))
+			if(shown)
+				.[entry[1]] |= shown
+		var/skin = NONE
+		for(var/pixel in body_pixels)
+			if(!covered[pixel])
+				skin |= DIRT_LIMB_BIT(DIRT_PIXEL_LIMB(flags_of[pixel]))
+		if(skin)
+			.[DIRT_CARRIER_SKIN] |= skin
+
+/// Sorts what a body draws from dirt_shown_carriers() topmost first: the lower layer number draws over.
+/proc/cmp_dirt_drawn_topmost(list/first, list/second)
+	return second[4] - first[4]
+
+/**
+ * Returns the carriers that show on one limb of a person, as general dirt lands on them (dirt_shown_carriers()): worn
+ * items, underclothes keys (dirt_underclothes_key()) and DIRT_CARRIER_SKIN.
+ *
+ * Arguments:
+ * - target: The person.
+ * - limb: A DIRT_LIMB_* define.
+ */
+/proc/dirt_limb_carriers(mob/living/carbon/human/target, limb)
+	RETURN_TYPE(/list)
+	. = list()
+	var/limb_bit = DIRT_LIMB_BIT(limb)
+	for(var/carrier, shown in dirt_shown_carriers(target))
+		if(shown & limb_bit)
+			. += carrier
+
+/**
+ * Returns whether a body is bare, so its skin and underwear take the painted designs where a cause has one: more than
+ * DIRT_BARE_SHARE of the chest's pixels on the plain human template, facing south, show skin past its garments
+ * (dirt_cover_layers()) and its undershirt, bra and socks. Underwear takes the skin's dirt, so it covers nothing here.
+ * It judges by what the skin's masks fade beside (dirt_cover_sprites()), so a change to it has them made again
+ * (/datum/component/dirtiness/proc/check_cover()). False until SSdirt has built the template, and while the body is
+ * hidden (dirt_body_hidden()).
+ *
+ * Arguments:
+ * - body: The body.
+ */
+/proc/dirt_bare_bodied(mob/living/carbon/human/body)
+	var/list/chest = dirt_human_body_pixels(SOUTH, BODY_ZONE_CHEST)
+	if(!length(chest) || dirt_body_hidden(body))
+		return FALSE
+	var/list/sprites = dirt_cover_sprites(body, dirt_cover_layers() - BODY_LAYER)
+	for(var/list/entry as anything in dirt_underclothes_sprites(body))
+		if(entry[1] != DIRT_UNDERCLOTHES_UNDERWEAR)
+			sprites += list(list(entry[2], entry[3]))
+	var/list/body_pixels = dirt_human_body_pixels(SOUTH)
+	var/list/covered = new /list(ICON_SIZE_X * ICON_SIZE_Y)
+	for(var/list/sprite as anything in sprites)
+		for(var/pixel in dirt_sprite_zone_pixels(sprite[1], sprite[2], "body", body_pixels, SOUTH))
+			covered[pixel] = TRUE
+	var/bare = 0
+	for(var/pixel in chest)
+		if(!covered[pixel])
+			bare++
+	return bare > DIRT_BARE_SHARE * length(chest)
+
+/**
+ * Returns whether a body is hidden under a worn sprite larger than its tile, as a sleeping bag is: its uniform's or
+ * suit's sprite as drawn isn't 32x32 and isn't a taur suit (dirt_taur_suit_sprite()). Its skin draws no dirt while it
+ * is, and keeps it. Putting such a sprite on or off changes what the skin fades beside, so check_cover() draws it again.
+ *
+ * Arguments:
+ * - body: The body.
+ */
+/proc/dirt_body_hidden(mob/living/carbon/human/body)
+	for(var/layer in list(UNIFORM_LAYER, SUIT_LAYER))
+		var/image/leaf = bulge_drawn_leaf(bulge_drawn_root(body.overlays_standing[layer]))
+		if(!leaf)
+			continue
+		var/list/size = get_icon_dimensions(leaf.icon)
+		if((size["width"] != ICON_SIZE_X || size["height"] != ICON_SIZE_Y) && !dirt_taur_suit_sprite(leaf.icon, body))
+			return TRUE
+	return FALSE
+
+/**
  * Returns the layer of the surface a shot at a zone would land on: the garment's over it, DIRT_UNDERCLOTHES_LAYER where
  * underclothes take it, else DIRT_SKIN_LAYER.
  *
@@ -453,6 +657,20 @@
 			return HEAD_LAYER
 		if(ITEM_SLOT_MASK)
 			return FACEMASK_LAYER
+		if(ITEM_SLOT_FEET)
+			return SHOES_LAYER
+		if(ITEM_SLOT_GLOVES)
+			return GLOVES_LAYER
+		if(ITEM_SLOT_NECK)
+			return NECK_LAYER
+		if(ITEM_SLOT_BELT)
+			return BELT_LAYER
+		if(ITEM_SLOT_BACK)
+			return BACK_LAYER
+		if(ITEM_SLOT_EYES)
+			return GLASSES_LAYER
+		if(ITEM_SLOT_EARS)
+			return EARS_LAYER
 	return UNIFORM_LAYER
 
 /**
@@ -471,6 +689,11 @@
 	var/absent = FALSE
 	/// What the request's parts were made from, as its owner writes it, where its owner checks it.
 	var/parts_key
+	/// Sweat's multiplier drawn with the masks (current_wet()): its icon, held while a new one is made and after
+	/// SSdirt.wet_icons drops it; null for none.
+	var/wet
+	/// The key of the multiplier held (dirt_wet_key()), or null when none is: the one asked for if it couldn't be made.
+	var/wet_key
 
 /**
  * Starts drawing from a new request. The masks before it are drawn until its own are made.
@@ -488,7 +711,8 @@
  * Drops the request, so the next draw makes one.
  *
  * Arguments:
- * - drop_masks: Whether to stop drawing the masks made before, which no longer fit what's drawn.
+ * - drop_masks: Whether to stop drawing the masks made before, which no longer fit what's drawn, and their sweat's
+ *   multiplier.
  */
 /datum/dirt_drawing/proc/forget(drop_masks)
 	request = null
@@ -497,6 +721,8 @@
 	parts_key = null
 	if(drop_masks)
 		masks = null
+		wet = null
+		wet_key = null
 
 /**
  * Returns the masks to draw: the request's once made, else the ones before them, or null. Until they're made SSdirt
@@ -538,6 +764,20 @@
 			return DIRT_REDRAW_HEAD
 		if(ITEM_SLOT_MASK)
 			return DIRT_REDRAW_MASK
+		if(ITEM_SLOT_FEET)
+			return DIRT_REDRAW_SHOES
+		if(ITEM_SLOT_GLOVES)
+			return DIRT_REDRAW_GLOVES
+		if(ITEM_SLOT_NECK)
+			return DIRT_REDRAW_NECK
+		if(ITEM_SLOT_BELT)
+			return DIRT_REDRAW_BELT
+		if(ITEM_SLOT_BACK)
+			return DIRT_REDRAW_BACK
+		if(ITEM_SLOT_EYES)
+			return DIRT_REDRAW_GLASSES
+		if(ITEM_SLOT_EARS)
+			return DIRT_REDRAW_EARS
 	return NONE
 
 #undef DIRT_COVERAGE_READS

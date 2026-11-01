@@ -89,7 +89,7 @@
 		return
 	if(!check_rights(R_ADMIN))
 		return
-	for(var/datum/component/dirtiness/carrier as anything in dirt_mess_carriers(src))
+	for(var/datum/component/dirtiness/carrier as anything in dirt_carriers(src))
 		carrier.clear_mess()
 
 /**

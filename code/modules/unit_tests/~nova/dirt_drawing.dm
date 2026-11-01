@@ -1,0 +1,1636 @@
+// compiled in, since CI's test world is deployed without code/
+#define DIRT_CORPUS 'code/modules/unit_tests/~nova/dirt_corpus.json'
+/// What check_mess_bake() bakes, one MD5 per baked icon, as the bake drew it before materials came in.
+#define DIRT_MESS_BAKE_DIGESTS "skin chest fd2daa4aab43b36d289b26fbbd3d00dc, skin head ee484de9840ee7476a8b79ae62896440, cloth 665142bb968ef2e94bd80c434b246333"
+/// Where wag_containers() writes a baked icon out to read its frames.
+#define DIRT_WAG_CHECK_FILE "data/dirt_drawing_wag.dmi"
+/// Where tail_along() takes a tail to join the body: the tile's middle column, and the row 13 px over its floor.
+#define DIRT_TAIL_HIP_COLUMN 15.5
+#define DIRT_TAIL_HIP_ROW 18
+
+/**
+ * Dirt of every material drawn through the paths mess draws through, with mess drawn exactly as before: general dirt
+ * landing on each carrier that shows where its cause reaches, kept to those limbs, stacking, capped with mess, painted
+ * on bare bodies, on odd bodies and washed off; sweat darkening the garments it lands on, never left over; parts drawn
+ * over the skin taking the body's; taur bodies, taur suits, tails, wings, ears and horns carrying their own; the hair
+ * carrying its own while it shows.
+ */
+/datum/unit_test/dirt_drawing
+	parent_type = /datum/unit_test/dirt_genital_test
+	// a monkey's, a lizard's and a one-armed body's templates, and a body at the cap
+	priority = TEST_LONGER
+
+/datum/unit_test/dirt_drawing/Run()
+	check_slime_colours()
+	check_mess_bake()
+	check_walk_carriers()
+	check_stacking()
+	check_bare_flips()
+	check_odd_bodies()
+	check_wash()
+	check_sweat()
+	check_wet_pending()
+	check_parts_take_body_dirt()
+	check_taur()
+	check_appendages()
+	check_wag_frames()
+	check_wag_still()
+	check_wag_moves()
+	check_wag_carried()
+	check_hair()
+	check_hat_hides_hair()
+
+/**
+ * Cut hair (the parity corpus's hair_c) blasted with soot below the hair's first level holds the deposit but draws
+ * nothing over the hair; a second blast raises it to that level, drawn in one container over the hair from the hair's
+ * own masks, on the hair's own pixels alone. Washed, the hair draws clean.
+ */
+/datum/unit_test/dirt_drawing/proc/check_hair()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	body.set_hairstyle(/datum/sprite_accessory/hair/cut::name)
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_BLAST, DIRT_MATERIAL_SOOT, 1, 0), "A blast of soot landed nowhere on a human with cut hair.")
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	var/list/held = deposits_in(own?.part_splats?[DIRT_CARRIER_HAIR])
+	TEST_ASSERT_EQUAL(length(held), 1, "The hair holds [length(held)] deposits of a blast, not one.")
+	SSdirt.finish_all()
+	TEST_ASSERT(length(body.overlays_standing[HAIR_LAYER]), "The cut hair isn't drawn.")
+	var/datum/dirt_drawing/drawing = own.part_drawings?[DIRT_CARRIER_HAIR]
+	TEST_ASSERT(drawing?.masks, "The hair's level 1 blast wasn't made.")
+	TEST_ASSERT(!drawing.masks.baked, "A level 1 blast, under the hair's first level, draws on the hair.")
+	TEST_ASSERT(!length(hair_containers(body)), "The hair draws dirt of a level 1 blast.")
+	dirt_land(body, DIRT_CAUSE_BLAST, DIRT_MATERIAL_SOOT, 1, 0)
+	var/datum/dirt_splat/deposit = held[1]
+	TEST_ASSERT_EQUAL(deposit.level, 2, "A second blast didn't raise the hair's deposit to level 2.")
+	SSdirt.finish_all()
+	drawing = own.part_drawings?[DIRT_CARRIER_HAIR]
+	var/baked = drawing?.masks?.baked
+	TEST_ASSERT(baked, "The hair's level 2 blast wasn't made.")
+	var/list/containers = hair_containers(body)
+	TEST_ASSERT_EQUAL(length(containers), 1, "The hair draws [length(containers)] containers of its dirt, not one.")
+	var/mutable_appearance/container = containers[1]
+	TEST_ASSERT(!container.icon && container.layer == -HAIR_LAYER, "The hair's dirt isn't drawn in a container at the hair's layer.")
+	TEST_ASSERT_EQUAL(length(container.overlays), 1, "The hair's container holds [length(container.overlays)] images, not one.")
+	var/mutable_appearance/held_image = container.overlays[1]
+	TEST_ASSERT_EQUAL(held_image.icon, baked, "The hair's container doesn't draw the hair's masks.")
+	var/datum/sprite_accessory/hair/hairstyle = SSaccessories.hairstyles_list[body.hairstyle]
+	var/icon/baked_icon = icon(baked)
+	var/drawn = 0
+	for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+		var/alist/on_hair = alist()
+		for(var/index in dirt_sprite_pixels(hairstyle.icon, hairstyle.icon_state, direction))
+			on_hair[index] = TRUE
+		for(var/icon_y in 1 to ICON_SIZE_Y)
+			for(var/icon_x in 1 to ICON_SIZE_X)
+				if(!baked_icon.GetPixel(icon_x, icon_y, null, direction))
+					continue
+				drawn++
+				var/index = (ICON_SIZE_Y - icon_y) * ICON_SIZE_X + icon_x
+				TEST_ASSERT(on_hair[index], "The hair's blast draws off the hair at [icon_x],[icon_y] facing [dir2text(direction)].")
+	TEST_ASSERT(drawn, "The hair's level 2 blast draws no pixels.")
+
+	body.wash(CLEAN_WASH)
+	TEST_ASSERT(!length(own.part_splats?[DIRT_CARRIER_HAIR]), "A wash left dirt on the hair.")
+	SSdirt.finish_all()
+	TEST_ASSERT(!length(hair_containers(body, list(baked))) && !length(hair_containers(body)), "The washed hair still draws dirt.")
+
+/**
+ * A helmet that hides the hair takes a blast of soot in its place: the hair under it takes none and draws none, and
+ * with the helmet off it shows clean, and takes the next.
+ */
+/datum/unit_test/dirt_drawing/proc/check_hat_hides_hair()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	body.set_hairstyle(/datum/sprite_accessory/hair/cut::name)
+	var/obj/item/clothing/head/helmet/helmet = allocate(/obj/item/clothing/head/helmet)
+	TEST_ASSERT(body.equip_to_slot_if_possible(helmet, ITEM_SLOT_HEAD), "Couldn't put a helmet on the human.")
+	TEST_ASSERT(body.obscured_slots & HIDEHAIR, "The helmet doesn't hide the hair, so a hat hiding it can't be checked.")
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_BLAST, DIRT_MATERIAL_SOOT, 3, 0), "A blast of soot landed nowhere on a human in a helmet.")
+	var/datum/component/dirtiness/helmet_carrier = helmet.GetComponent(/datum/component/dirtiness)
+	TEST_ASSERT_EQUAL(length(deposits_in(helmet_carrier?.mess_splats)), 1, "The helmet hiding the hair didn't take the blast.")
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	TEST_ASSERT(!length(own?.part_splats?[DIRT_CARRIER_HAIR]), "The hair under a helmet that hides it took the blast.")
+	SSdirt.finish_all()
+	TEST_ASSERT(!length(hair_containers(body)), "The hair under a helmet that hides it draws dirt.")
+	TEST_ASSERT(body.temporarilyRemoveItemFromInventory(helmet, force = TRUE), "Couldn't take the helmet off.")
+	SSdirt.finish_all()
+	TEST_ASSERT(length(body.overlays_standing[HAIR_LAYER]), "The hair isn't drawn with the helmet off.")
+	TEST_ASSERT(!length(hair_containers(body)), "The hair draws dirt once the helmet that hid it comes off.")
+	dirt_land(body, DIRT_CAUSE_BLAST, DIRT_MATERIAL_SOOT, 3, 0)
+	TEST_ASSERT_EQUAL(length(deposits_in(own.part_splats?[DIRT_CARRIER_HAIR])), 1, "The hair the helmet hid doesn't take a blast once it's off.")
+
+/**
+ * Returns the images a body's hair layer draws its dirt in: those holding a baked image of dirt, one of `bakes`, or with
+ * none given, of any masks SSdirt keeps or the body's drawn parts and hair draw. Only the hair's dirt container holds
+ * one; the hair's own images never do. The layer's images are looked into a few levels down: apply_overlay() nests the
+ * sprites sharing a layer in one holder, and its emissive blockers in a group (prepare_bodypart_overlays()).
+ *
+ * Arguments:
+ * - body: The body.
+ * - bakes: The baked icons to look for, or null for every one held.
+ */
+/datum/unit_test/dirt_drawing/proc/hair_containers(mob/living/carbon/human/body, list/bakes)
+	RETURN_TYPE(/list)
+	. = list()
+	if(isnull(bakes))
+		bakes = list()
+		var/list/held_masks = list()
+		for(var/key, kept in SSdirt.masks.entries)
+			held_masks += kept
+		var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+		for(var/slot, drawing in own?.part_drawings)
+			var/datum/dirt_drawing/drawn_parts = drawing
+			held_masks += drawn_parts.masks
+		for(var/datum/dirt_masks/masks in held_masks)
+			bakes += masks.baked
+			for(var/list/baked_icons as anything in list(masks.baked_by_limb, masks.baked_by_layer, masks.baked_by_part))
+				for(var/key, baked in baked_icons)
+					bakes += baked
+	var/list/looked_at = body.overlays_standing[HAIR_LAYER]
+	if(!looked_at)
+		return
+	looked_at = islist(looked_at) ? looked_at.Copy() : list(looked_at)
+	for(var/depth in 1 to 3)
+		var/list/nested = list()
+		for(var/image/drawn as anything in looked_at)
+			var/holds_bake = FALSE
+			for(var/image/held as anything in drawn.overlays)
+				if(held.icon && (held.icon in bakes))
+					holds_bake = TRUE
+				else
+					nested += held
+			if(holds_bake)
+				. += drawn
+		looked_at = nested
+
+/**
+ * A bare horse taur walking through mud takes it on its taur body, which draws it in a container over each of its
+ * layers' images, and on the rider's skin only off the legs it doesn't draw. In a taur suit the suit takes it, drawn as
+ * one inset image on the taur canvas round its tile that lands on its sprite and none on the body's tile, and the taur
+ * body it hides takes none; taken off and worn by a biped, the suit draws it from the biped's template, kept to the
+ * limbs walking reaches. A 64x64 hat on a taur isn't drawn as a taur suit.
+ */
+/datum/unit_test/dirt_drawing/proc/check_taur()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/rider = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(give_taur(rider), "Couldn't make the human a horse taur.")
+	TEST_ASSERT(dirt_land(rider, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0), "Walking through mud landed nowhere on a bare taur.")
+	var/datum/component/dirtiness/own = rider.GetComponent(/datum/component/dirtiness)
+	var/list/held = deposits_in(own?.part_splats?[ORGAN_SLOT_EXTERNAL_TAUR])
+	TEST_ASSERT_EQUAL(length(held), 1, "A bare taur's body holds [length(held)] deposits of walking mud, not one.")
+	var/legs = DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG)
+	for(var/datum/dirt_splat/deposit as anything in deposits_in(own.mess_splats))
+		TEST_ASSERT(!(deposit.limbs & legs), "The rider's skin took walking mud on legs it doesn't draw: limbs [deposit.limbs].")
+	SSdirt.finish_all()
+	var/datum/dirt_drawing/drawing = own.part_drawings?[ORGAN_SLOT_EXTERNAL_TAUR]
+	TEST_ASSERT(length(drawing?.masks?.baked_by_layer), "The taur body's walking mud wasn't made.")
+	for(var/layer_key, baked in drawing.masks.baked_by_layer)
+		TEST_ASSERT(holds_baked(rider, BODY_ZONE_CHEST, baked), "The taur body's [layer_key] layer draws no container of its walking mud.")
+
+	var/mob/living/carbon/human/consistent/suited = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(give_taur(suited), "Couldn't make a second human a horse taur.")
+	var/obj/item/clothing/suit/utility/bomb_suit/suit = allocate(/obj/item/clothing/suit/utility/bomb_suit)
+	TEST_ASSERT(suited.equip_to_slot_if_possible(suit, ITEM_SLOT_OCLOTHING), "Couldn't put a taur suit on the taur.")
+	TEST_ASSERT(dirt_taur_fitted(suit, suited), "The bomb suit isn't drawn as a taur suit, so a taur suit's dirt can't be checked.")
+	TEST_ASSERT(dirt_land(suited, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0), "Walking through mud landed nowhere on a taur in a taur suit.")
+	var/datum/component/dirtiness/suit_carrier = suit.GetComponent(/datum/component/dirtiness)
+	held = deposits_in(suit_carrier?.mess_splats)
+	TEST_ASSERT_EQUAL(length(held), 1, "A taur suit holds [length(held)] deposits of walking mud, not one.")
+	var/datum/component/dirtiness/suited_own = suited.GetComponent(/datum/component/dirtiness)
+	TEST_ASSERT(!length(suited_own?.part_splats?[ORGAN_SLOT_EXTERNAL_TAUR]), "The taur body under a taur suit took walking mud.")
+	SSdirt.finish_all()
+	var/image/root = bulge_drawn_root(suited.overlays_standing[SUIT_LAYER])
+	var/image/sprite = bulge_drawn_leaf(root)
+	TEST_ASSERT(sprite, "The taur suit isn't drawn.")
+	var/wide_insets = 0
+	var/tile_insets = 0
+	var/on_suit = 0
+	for(var/image/child as anything in root.overlays)
+		if(child.blend_mode != BLEND_INSET_OVERLAY)
+			continue
+		if(get_icon_dimensions(child.icon)["width"] != DIRT_TAUR_WIDTH)
+			tile_insets++
+			continue
+		wide_insets++
+		var/icon/inset = icon(child.icon)
+		for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+			for(var/index in dirt_sprite_pixels(sprite.icon, sprite.icon_state, direction, DIRT_TAUR_WIDTH))
+				var/row = floor((index - 1) / DIRT_TAUR_WIDTH)
+				if(inset.GetPixel(index - row * DIRT_TAUR_WIDTH, ICON_SIZE_Y - row, null, direction))
+					on_suit++
+	TEST_ASSERT_EQUAL(wide_insets, 1, "A taur suit draws [wide_insets] inset images on the taur canvas, not one.")
+	TEST_ASSERT(!tile_insets, "A taur suit draws its walking mud on the body's tile too.")
+	TEST_ASSERT(on_suit, "A taur suit's walking mud misses its sprite.")
+
+	var/mob/living/carbon/human/consistent/biped = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(suited.temporarilyRemoveItemFromInventory(suit, force = TRUE) && biped.equip_to_slot_if_possible(suit, ITEM_SLOT_OCLOTHING), "Couldn't move the taur suit from the taur to a biped.")
+	SSdirt.finish_all()
+	var/datum/dirt_drawing/cloth = suit_carrier.cloth
+	TEST_ASSERT(cloth?.masks?.baked && dirt_holds_deposits(cloth.request.splats), "The taur suit on a biped doesn't draw its walking mud.")
+	TEST_ASSERT_EQUAL(dirt_template_key(cloth.request.zone_sources), dirt_template_key(dirt_zone_sources(biped)), "The taur suit on a biped draws its walking mud from another template than the biped's.")
+	TEST_ASSERT_EQUAL(length(inset_images(biped, SUIT_LAYER)), 1, "The taur suit on a biped draws [length(inset_images(biped, SUIT_LAYER))] inset images, not one.")
+	// walking's reach, which the suit took on the taur: the legs, and the hands beside them
+	var/datum/dirt_splat/suit_deposit = held[1]
+	var/datum/dirt_template/template = dirt_build_template_now(cloth.request.zone_sources)
+	var/icon/baked_icon = icon(cloth.masks.baked)
+	var/on_legs = 0
+	for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+		var/datum/dirt_surface/surface = template.surfaces[direction]
+		for(var/icon_y in 1 to ICON_SIZE_Y)
+			for(var/icon_x in 1 to ICON_SIZE_X)
+				if(!baked_icon.GetPixel(icon_x, icon_y, null, direction))
+					continue
+				var/limb = DIRT_PIXEL_LIMB(surface.flags_of[(ICON_SIZE_Y - icon_y) * ICON_SIZE_X + icon_x])
+				TEST_ASSERT(limb && (suit_deposit.limbs & DIRT_LIMB_BIT(limb)), "The taur suit on a biped draws walking mud off the limbs it reaches ([suit_deposit.limbs]) at [icon_x],[icon_y] facing [dir2text(direction)].")
+				if(limb == DIRT_LIMB_R_LEG || limb == DIRT_LIMB_L_LEG)
+					on_legs++
+	TEST_ASSERT(on_legs, "The taur suit on a biped draws no walking mud on the legs.")
+
+	var/obj/item/clothing/head/hats/hos/shako/hat = allocate(/obj/item/clothing/head/hats/hos/shako)
+	TEST_ASSERT(rider.equip_to_slot_if_possible(hat, ITEM_SLOT_HEAD), "Couldn't put a 64x64 hat on the taur.")
+	var/image/hat_sprite = bulge_drawn_leaf(bulge_drawn_root(rider.overlays_standing[HEAD_LAYER]))
+	var/list/hat_size = hat_sprite && get_icon_dimensions(hat_sprite.icon)
+	TEST_ASSERT(hat_size?["width"] == DIRT_TAUR_WIDTH && hat_size["height"] > ICON_SIZE_Y, "The hat isn't drawn 64x64, so it can't be told from a taur suit.")
+	TEST_ASSERT(!dirt_taur_fitted(hat, rider), "A 64x64 hat on a taur is drawn as a taur suit.")
+
+/**
+ * A winged lizard with horns and ears plunging into mud takes it on its tail, its wings, its horns and its ears, each
+ * drawn in a container over each of its layers' images; the tail never draws its still dirt while it wags, and shows it
+ * again once it stops, from the same masks, never made again; its plunge taken off, the job of its frames goes. Washed
+ * and walking through mud, it takes it on its tail and at most two drips on its wings; smoke lands on its tail and wings
+ * but not its ears, which take only the field causes. The tail taken out takes its dirt with it.
+ */
+/datum/unit_test/dirt_drawing/proc/check_appendages()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/lizard = allocate(/mob/living/carbon/human/consistent)
+	lizard.set_species(/datum/species/lizard)
+	var/list/colours = list("#5A8A4A", "#C8D8B0", "#3A2A20")
+	lizard.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part(/datum/sprite_accessory/tails/lizard/short/twotone::name, colours)
+	lizard.dna.mutant_bodyparts[FEATURE_HORNS] = build_mutant_part(/datum/sprite_accessory/horns/ram::name, colours)
+	lizard.dna.mutant_bodyparts[FEATURE_WINGS] = build_mutant_part(/datum/sprite_accessory/wings/mammal/bat::name, colours)
+	lizard.dna.mutant_bodyparts[FEATURE_EARS] = build_mutant_part(/datum/sprite_accessory/ears/external/bat::name, colours)
+	lizard.dna.species.regenerate_organs(lizard)
+	lizard.update_body(is_creating = TRUE)
+	var/obj/item/organ/tail = lizard.get_organ_by_type(/obj/item/organ/tail)
+	var/obj/item/organ/wings = lizard.get_organ_by_type(/obj/item/organ/wings)
+	var/obj/item/organ/horns = lizard.get_organ_by_type(/obj/item/organ/horns)
+	var/obj/item/organ/ears = lizard.get_organ_by_type(/obj/item/organ/ears_external)
+	TEST_ASSERT(tail && wings && horns && ears, "Couldn't give the lizard a tail, wings, horns and ears.")
+	var/list/parts = list(tail, wings, horns, ears)
+
+	TEST_ASSERT(dirt_land(lizard, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0), "A plunge into mud landed nowhere on a lizard.")
+	var/datum/component/dirtiness/own = lizard.GetComponent(/datum/component/dirtiness)
+	for(var/obj/item/organ/part as anything in parts)
+		var/list/held = deposits_in(own?.part_splats?[part.slot])
+		TEST_ASSERT_EQUAL(length(held), 1, "The lizard's [part.name] holds [length(held)] deposits of a plunge, not one.")
+	SSdirt.finish_all()
+	for(var/obj/item/organ/part as anything in parts)
+		var/datum/dirt_drawing/drawing = own.part_drawings?[part.slot]
+		TEST_ASSERT(length(drawing?.masks?.baked_by_layer), "The lizard's [part.name] draws no plunge.")
+		for(var/layer_key, baked in drawing.masks.baked_by_layer)
+			TEST_ASSERT(holds_baked(lizard, part.bodypart_owner.body_zone, baked), "The lizard's [part.name] draws no container of its plunge at its [layer_key] layer.")
+
+	var/datum/dirt_drawing/tail_drawing = own.part_drawings[tail.slot]
+	var/datum/dirt_masks/tail_masks = tail_drawing.masks
+	var/datum/bodypart_overlay/mutant/tail_overlay = tail.bodypart_overlay
+	var/datum/dirt_shape_source/still_tail = tail_overlay.dirt_shape
+	var/tail_zone = tail.bodypart_owner.body_zone
+	TEST_ASSERT(lizard.wag_tail(), "Couldn't wag the lizard's tail.")
+	var/wagging_drawn = FALSE
+	for(var/image/drawn as anything in lizard.drawn_limb_icons(tail_zone))
+		if(drawn.icon_state && findtextEx(drawn.icon_state, "wagging"))
+			wagging_drawn = TRUE
+	TEST_ASSERT(wagging_drawn, "The lizard's tail isn't drawn wagging, so its dirt over a wag can't be checked.")
+	TEST_ASSERT(still_tail && tail_overlay.dirt_shape_source_of(tail.bodypart_owner) == still_tail, "The lizard's wagging tail isn't read still.")
+	for(var/layer_key, baked in tail_masks.baked_by_layer)
+		TEST_ASSERT(!holds_baked(lizard, tail_zone, baked), "The lizard's wagging tail draws its plunge at its [layer_key] layer.")
+	lizard.unwag_tail()
+	for(var/layer_key, baked in tail_masks.baked_by_layer)
+		TEST_ASSERT(holds_baked(lizard, tail_zone, baked), "The lizard's tail draws no container of its plunge at its [layer_key] layer once it stops wagging.")
+	TEST_ASSERT(tail_drawing.masks == tail_masks && !SSdirt.mask_jobs[tail_drawing.key], "A wag made the lizard's tail's masks again.")
+	var/datum/dirt_mask_job/stopped = tail_drawing.wag && SSdirt.mask_jobs[tail_drawing.wag.key]
+	TEST_ASSERT(stopped && own.remove_mess(own.part_splats[tail.slot][1]) == tail.slot, "The lizard's frames weren't queued, or its tail's plunge couldn't be taken off.")
+	TEST_ASSERT(!(stopped in SSdirt.queue) && !SSdirt.mask_jobs[stopped.key], "The lizard's frames are still made after its tail's last splat was taken off.")
+
+	lizard.wash(CLEAN_WASH)
+	TEST_ASSERT(!length(own.part_splats), "A wash left dirt on the lizard's parts.")
+	TEST_ASSERT(dirt_land(lizard, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0), "Walking through mud landed nowhere on a lizard.")
+	TEST_ASSERT(length(deposits_in(own.part_splats?[tail.slot])) == 1 && length(deposits_in(own.part_splats?[wings.slot])) == 1, "Walking through mud didn't land on the lizard's tail and wings.")
+	TEST_ASSERT(!length(own.part_splats?[ears.slot]) && !length(own.part_splats?[horns.slot]), "Walking through mud landed on the lizard's ears or horns.")
+	SSdirt.finish_all()
+	var/tail_drawn = 0
+	for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+		tail_drawn += part_pixels(own, tail, direction)
+		var/wing_drawn = part_pixels(own, wings, direction)
+		// two soft drips of five pixels at most
+		TEST_ASSERT(wing_drawn <= 10, "Walking through mud draws [wing_drawn] pixels on the lizard's wings facing [dir2text(direction)], more than two drips.")
+	TEST_ASSERT(tail_drawn, "Walking through mud draws nothing on the lizard's tail.")
+
+	TEST_ASSERT(dirt_land(lizard, DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 3, 0), "Smoke landed nowhere on a lizard.")
+	TEST_ASSERT(length(deposits_in(own.part_splats?[tail.slot])) == 2 && length(deposits_in(own.part_splats?[wings.slot])) == 2, "Smoke didn't land on the lizard's tail and wings.")
+	TEST_ASSERT(!length(own.part_splats?[ears.slot]), "Smoke landed on the lizard's ears, which take only the field causes.")
+
+	var/tail_slot = tail.slot
+	tail.Remove(lizard, special = TRUE)
+	TEST_ASSERT(!length(own.part_splats?[tail_slot]), "The tail taken out left its dirt on the lizard.")
+	qdel(tail)
+
+/**
+ * Returns how many pixels a part's dirt draws in one direction, over its layers' baked images.
+ *
+ * Arguments:
+ * - carrier: Its owner's carrier.
+ * - part: The part's organ.
+ * - direction: The direction.
+ */
+/datum/unit_test/dirt_drawing/proc/part_pixels(datum/component/dirtiness/carrier, obj/item/organ/part, direction)
+	. = 0
+	var/datum/dirt_drawing/drawing = carrier.part_drawings?[part.slot]
+	for(var/layer_key, baked in drawing?.masks?.baked_by_layer)
+		var/icon/sprite = icon(baked)
+		for(var/icon_y in 1 to sprite.Height())
+			for(var/icon_x in 1 to sprite.Width())
+				if(sprite.GetPixel(icon_x, icon_y, null, direction))
+					.++
+
+/**
+ * Returns whether a limb's cached images hold a container drawing a baked icon.
+ *
+ * Arguments:
+ * - body: The body.
+ * - zone: The limb's body zone.
+ * - baked: The baked icon.
+ */
+/datum/unit_test/dirt_drawing/proc/holds_baked(mob/living/carbon/human/body, zone, baked)
+	for(var/image/drawn as anything in body.drawn_limb_icons(zone))
+		if(drawn.icon || !length(drawn.overlays))
+			continue
+		for(var/image/held as anything in drawn.overlays)
+			if(held.icon == baked)
+				return TRUE
+	return FALSE
+
+/**
+ * A lizard's short tail wags in nine frames that rewind. Plunged into mud, its plunge clipped from a field drawn a band at
+ * a time is the plunge drawn whole. Wagging, it draws its dirt once its frames are made, a container a layer playing the
+ * wag's frames forward and back at their delays, its second frame's on that frame's sprite. Stopped and wagged again it
+ * queues nothing; smoke landing while it wags drops the frames, none drawn until they're made anew; mud landing before
+ * they are drops their job, and the same mud landing again, changing nothing, keeps the job then made. Stopped while its
+ * frames for dried mud are made, it keeps their job until red clay lands, and asks for none while it's still.
+ */
+/datum/unit_test/dirt_drawing/proc/check_wag_frames()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/lizard = allocate(/mob/living/carbon/human/consistent)
+	lizard.set_species(/datum/species/lizard)
+	lizard.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part(/datum/sprite_accessory/tails/lizard/short/twotone::name, list("#5A8A4A", "#C8D8B0", "#3A2A20"))
+	lizard.dna.species.regenerate_organs(lizard)
+	lizard.update_body(is_creating = TRUE)
+	var/obj/item/organ/tail = lizard.get_organ_by_type(/obj/item/organ/tail)
+	TEST_ASSERT(tail, "Couldn't give the lizard a tail.")
+	var/zone = tail.bodypart_owner.body_zone
+	TEST_ASSERT(dirt_land(lizard, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0), "A plunge into mud landed nowhere on a lizard.")
+	SSdirt.finish_all()
+	// its field drawn a band a piece and clipped (field_for()), against the plunge drawn whole
+	var/datum/component/dirtiness/own = lizard.GetComponent(/datum/component/dirtiness)
+	var/datum/dirt_drawing/drawing = own.part_drawings[tail.slot]
+	var/datum/dirt_shape_source/still = drawing.request.shape_source
+	var/datum/dirt_splat/plunge = drawing.request.splats[1]
+	var/datum/dirt_material/mud = dirt_material(plunge.material)
+	var/raster_key = "shape|[still.shape_key()]||[DIRT_SURFACE_FUR]|[plunge.cause]:[mud.shape_class(plunge.cause)]:[plunge.level]:[plunge.variant]:[drawing.request.side]"
+	for(var/direction in list(SOUTH, EAST))
+		var/datum/dirt_pixels/whole = dirt_shape_deposit(still, dirt_taur_owners(still, null, direction), plunge.cause, mud, plunge.level, plunge.variant, direction, DIRT_SURFACE_FUR, drawing.request.side)
+		TEST_ASSERT(SSdirt.rasters.fetch_direction(raster_key, direction) == whole.drawn(), "The lizard's tail's plunge facing [dir2text(direction)], from its field a band at a time, isn't kept or isn't the plunge drawn whole.")
+	TEST_ASSERT(lizard.wag_tail(), "Couldn't wag the lizard's tail.")
+	SSdirt.finish_all()
+	var/list/frames = wag_containers(lizard, zone)
+	TEST_ASSERT(length(frames), "The lizard's wagging tail draws no dirt once its frames are made.")
+	var/list/baked = list()
+	for(var/list/drawn as anything in frames)
+		TEST_ASSERT(length(drawn[2]) > 1 && drawn[3] ~= drawn[2], "The lizard's wagging tail's dirt plays at [json_encode(drawn[3])], not its wag's [json_encode(drawn[2])].")
+		baked += drawn[1]
+	// each layer's dirt in the second frame lies on that frame of the layer's own sprites
+	var/dirty_pixels = 0
+	var/off_sprite = 0
+	for(var/list/layer_drawn as anything in frames)
+		var/icon/dirt_icon = icon(layer_drawn[1])
+		var/list/sprite_icons = list()
+		for(var/image/sprite as anything in layer_drawn[4])
+			sprite_icons += icon(sprite.icon, sprite.icon_state)
+		for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+			for(var/icon_y in 1 to ICON_SIZE_Y)
+				for(var/icon_x in 1 to ICON_SIZE_X)
+					if(!dirt_icon.GetPixel(icon_x, icon_y, null, direction, 2))
+						continue
+					dirty_pixels++
+					var/on_sprite = FALSE
+					for(var/icon/sprite_icon as anything in sprite_icons)
+						on_sprite ||= !isnull(sprite_icon.GetPixel(icon_x, icon_y, null, direction, 2))
+					off_sprite += !on_sprite
+	TEST_ASSERT(dirty_pixels && !off_sprite, "The lizard's wagging tail's dirt in its second frame draws [off_sprite] of its [dirty_pixels] pixels off that frame of its sprite.")
+	lizard.unwag_tail()
+	TEST_ASSERT(lizard.wag_tail() && !length(SSdirt.queue), "Wagging the lizard's tail again queued a job.")
+	for(var/held in baked)
+		TEST_ASSERT(holds_baked(lizard, zone, held), "The lizard's tail wagged again doesn't draw the frames it made.")
+	TEST_ASSERT(dirt_land(lizard, DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 3, 0), "Smoke landed nowhere on the lizard.")
+	TEST_ASSERT(!length(wag_containers(lizard, zone)), "The lizard's wagging tail draws dirt while its frames are made again for smoke.")
+	var/datum/dirt_mask_job/pending = drawing.wag && SSdirt.mask_jobs[drawing.wag.key]
+	TEST_ASSERT(pending && dirt_land(lizard, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0), "The lizard's frames for smoke weren't queued, or walking through mud landed nowhere on it.")
+	TEST_ASSERT(!(pending in SSdirt.queue) && !SSdirt.mask_jobs[pending.key], "The lizard's frames for smoke are still made after mud landed on its tail before they were.")
+	var/datum/dirt_mask_job/walked = drawing.wag && SSdirt.mask_jobs[drawing.wag.key]
+	TEST_ASSERT(walked && dirt_land(lizard, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0), "The lizard's frames for smoke and mud weren't queued, or walking through mud again landed nowhere on it.")
+	TEST_ASSERT((walked in SSdirt.queue) && SSdirt.mask_jobs[walked.key] == walked, "Walking through the same mud again, which changes nothing, dropped the lizard's frames being made.")
+	SSdirt.finish_all()
+	frames = wag_containers(lizard, zone)
+	TEST_ASSERT(length(frames), "The lizard's wagging tail draws no dirt once its frames are made again for smoke and mud.")
+	for(var/list/drawn as anything in frames)
+		TEST_ASSERT(!(drawn[1] in baked) && drawn[3] ~= drawn[2], "The lizard's wagging tail draws its old frames after smoke and mud, or frames not playing its wag.")
+	TEST_ASSERT(dirt_land(lizard, DIRT_CAUSE_WALK, DIRT_MATERIAL_DRIED_MUD, 3, 0), "Walking through dried mud landed nowhere on the lizard.")
+	var/datum/dirt_mask_job/stopped = drawing.wag && SSdirt.mask_jobs[drawing.wag.key]
+	lizard.unwag_tail()
+	TEST_ASSERT((stopped in SSdirt.queue) && dirt_land(lizard, DIRT_CAUSE_WALK, DIRT_MATERIAL_RED_CLAY, 3, 0), "The lizard's frames for dried mud weren't queued, or were dropped as it stopped wagging, or walking through red clay landed nowhere on it.")
+	TEST_ASSERT(!(stopped in SSdirt.queue) && !SSdirt.mask_jobs[stopped.key] && !(drawing.wag && SSdirt.mask_jobs[drawing.wag.key]), "The lizard's frames for dried mud are still made after red clay landed on its still tail, or its still tail queued frames.")
+
+/**
+ * A horse tail's wagging states are one frame each, drawing its still sprite's pixels: plunged into mud and wagging, it
+ * draws its still dirt at once, while a job finds out whether the wag shows the still's pixels, queued ahead of animated
+ * wags' frames but never ahead of the first job, and only its still dirt once that's found; wagged again, it queues
+ * nothing.
+ */
+/datum/unit_test/dirt_drawing/proc/check_wag_still()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	body.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part(/datum/sprite_accessory/tails/mammal/wagging/horse::name, list("#8A6A4A", "#D8C8B0", "#3A2A20"))
+	body.dna.species.regenerate_organs(body)
+	body.update_body(is_creating = TRUE)
+	var/obj/item/organ/tail = body.get_organ_by_type(/obj/item/organ/tail)
+	TEST_ASSERT(tail, "Couldn't give the human a horse tail.")
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0), "A plunge into mud landed nowhere on a human with a horse tail.")
+	SSdirt.finish_all()
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	var/datum/dirt_drawing/drawing = own.part_drawings?[tail.slot]
+	TEST_ASSERT(length(drawing?.masks?.baked_by_layer), "The horse tail draws no plunge.")
+	// two animated wags' frames queued first, taken out again before anything makes them
+	var/datum/dirt_wag_source/animated = new
+	animated.frames = 2
+	var/datum/dirt_mask_request/animated_request = new(DIRT_MASKS_SHAPE, shape_source = animated)
+	var/list/animated_jobs = list(new /datum/dirt_mask_job(animated_request, "first"), new /datum/dirt_mask_job(animated_request, "waiting"))
+	for(var/datum/dirt_mask_job/animated_job as anything in animated_jobs)
+		SSdirt.add(animated_job)
+	var/wagged = body.wag_tail()
+	var/list/order = list(SSdirt.queue.Find(animated_jobs[1]), SSdirt.queue.Find(drawing.wag && SSdirt.mask_jobs[drawing.wag.key]), SSdirt.queue.Find(animated_jobs[2]))
+	SSdirt.queue -= animated_jobs
+	TEST_ASSERT(wagged, "Couldn't wag the horse tail.")
+	TEST_ASSERT(order ~= list(1, 2, 3), "The horse tail's one-frame wag's job queued at [order[2]], not between two animated wags' frames at [order[1]] and [order[3]].")
+	var/zone = tail.bodypart_owner.body_zone
+	var/wagging_drawn = FALSE
+	for(var/image/drawn as anything in body.drawn_limb_icons(zone))
+		wagging_drawn ||= findtextEx("[drawn.icon_state]", "wagging")
+	TEST_ASSERT(wagging_drawn, "The horse tail isn't drawn wagging, so its dirt over a wag can't be checked.")
+	var/list/still_baked = list()
+	for(var/layer_key, baked in drawing.masks.baked_by_layer)
+		TEST_ASSERT(holds_baked(body, zone, baked), "The wagging horse tail doesn't draw its still plunge at its [layer_key] layer while its wag is read.")
+		still_baked += baked
+	SSdirt.finish_all()
+	// the still masks draw all the same if the job fails
+	var/datum/dirt_masks/decided = drawing.wag && SSdirt.masks.fetch(drawing.wag.key)
+	TEST_ASSERT(istype(decided) && decided.shows_still, "The horse tail's one-frame wag wasn't found to show its still sprite.")
+	for(var/held in still_baked)
+		TEST_ASSERT(holds_baked(body, zone, held), "The wagging horse tail doesn't draw its still plunge once its wag is read.")
+	for(var/list/drawn as anything in wag_containers(body, zone))
+		TEST_ASSERT(drawn[1] in still_baked, "The wagging horse tail, whose wag is its still sprite, draws dirt other than its still plunge.")
+	body.unwag_tail()
+	TEST_ASSERT(body.wag_tail() && !length(SSdirt.queue), "Wagging the horse tail again, its wag read as its still sprite, queued a job.")
+
+/**
+ * A fox tail wagging, its still dirt a patchy scatter (plant_still_dirt()), moves its dirt with it: where two of its
+ * frames that move it off its still sprite draw the same pixel of the tile, some draw other dirt there, never one
+ * pattern lying still on the screen as the tail sweeps through it.
+ */
+/datum/unit_test/dirt_drawing/proc/check_wag_moves()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/body = fox_tailed()
+	var/obj/item/organ/tail = body.get_organ_by_type(/obj/item/organ/tail)
+	TEST_ASSERT(tail, "Couldn't give the human a fox tail.")
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_FALL, DIRT_MATERIAL_MUD, 2, 0), "A fall of mud landed nowhere on a human with a fox tail.")
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	var/datum/dirt_drawing/drawing = own.part_drawings?[tail.slot]
+	TEST_ASSERT(drawing?.request && SSdirt.mask_jobs[drawing.key], "The fox tail's fall wasn't queued.")
+	var/datum/dirt_shape_source/still = drawing.request.shape_source
+	var/raster_key = plant_still_dirt(drawing, FALSE)
+	SSdirt.finish_all()
+	TEST_ASSERT(body.wag_tail(), "Couldn't wag the fox tail.")
+	SSdirt.finish_all()
+	forget_raster(raster_key)
+	TEST_ASSERT(drawing.wag?.masks, "The fox tail's frames weren't made.")
+	var/shared = 0
+	var/differ = 0
+	for(var/direction, frames_entry in wag_frame_pixels(body, tail.bodypart_owner.body_zone, drawing.wag))
+		var/list/still_shown = new /list(ICON_SIZE_X * ICON_SIZE_Y)
+		for(var/index in dirt_shape_mask(dirt_taur_owners(still, null, direction)))
+			still_shown[index] = TRUE
+		// the frames showing the still sprite's pixels draw its dirt as it is
+		var/list/moved = list()
+		for(var/list/frame_entry as anything in frames_entry)
+			if(!(frame_entry[1] ~= still_shown))
+				moved += list(frame_entry)
+		if(length(moved) < 2)
+			continue
+		var/list/first = moved[1]
+		var/list/first_shown = first[1]
+		var/list/first_colours = first[2]
+		for(var/list/later as anything in moved.Copy(2))
+			var/list/later_shown = later[1]
+			var/list/later_colours = later[2]
+			for(var/index in 1 to length(first_shown))
+				if(first_shown[index] && later_shown[index])
+					shared++
+					differ += first_colours[index] != later_colours[index]
+	TEST_ASSERT(shared, "The fox tail's frames share no pixel, so whether its dirt moves with it can't be checked.")
+	TEST_ASSERT(differ, "The fox tail's patchy dirt draws the same on all [shared] pixels its frames share with its first: it lies still on the screen as the tail sweeps through it.")
+
+/**
+ * A tail's plunge into mud as its still tail draws it, painted on the tail's far third alone (plant_still_dirt()):
+ * wagging, every frame draws it on its own far third, as far along the tail from where it joins the body as the still
+ * tail draws it, however the frame moves the tail. A fox's, and a feline taur's, whose tail joins its rump far behind
+ * the rider and swings its tip nearer the rider than its base mid-wag.
+ */
+/datum/unit_test/dirt_drawing/proc/check_wag_carried()
+	SSdirt.finish_all()
+	carried_far_third(fox_tailed(), "fox tail")
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/taur = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(give_taur(taur, /datum/sprite_accessory/taur/feline), "Couldn't make the human a feline taur.")
+	var/datum/component/dirtiness/own = taur.LoadComponent(/datum/component/dirtiness)
+	own.side = 1
+	carried_far_third(taur, "feline taur's tail")
+
+/**
+ * Checks that a body's tail carries its still dirt, painted on its far third, onto each frame of its wag, every one
+ * (check_wag_carried()).
+ *
+ * Arguments:
+ * - body: The body, its tail still, its dirtier side its right.
+ * - tail_name: What the failures call the tail.
+ */
+/datum/unit_test/dirt_drawing/proc/carried_far_third(mob/living/carbon/human/body, tail_name)
+	var/obj/item/organ/tail = body.get_organ_by_type(/obj/item/organ/tail)
+	TEST_ASSERT(tail, "Couldn't give the body a [tail_name].")
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0), "A plunge into mud landed nowhere on a body with a [tail_name].")
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	var/datum/dirt_drawing/drawing = own.part_drawings?[tail.slot]
+	TEST_ASSERT(drawing?.request && SSdirt.mask_jobs[drawing.key], "The [tail_name]'s plunge wasn't queued.")
+	var/list/size = dirt_canvases()[drawing.request.shape_source.canvas]
+	var/alist/still_roots = alist()
+	var/list/painted_along = list(0, 0)
+	var/raster_key = plant_still_dirt(drawing, TRUE, still_roots, painted_along)
+	SSdirt.finish_all()
+	TEST_ASSERT(body.wag_tail(), "Couldn't wag the [tail_name].")
+	SSdirt.finish_all()
+	forget_raster(raster_key)
+	TEST_ASSERT(painted_along[2] && length(drawing.masks?.baked_by_layer), "The [tail_name] draws no plunge painted on its far third.")
+	TEST_ASSERT(drawing.wag?.masks, "The [tail_name]'s frames weren't made.")
+	var/dirty = 0
+	var/frame_along = 0
+	for(var/direction, frames_entry in wag_frame_pixels(body, tail.bodypart_owner.body_zone, drawing.wag))
+		var/frame = 0
+		for(var/list/frame_entry as anything in frames_entry)
+			frame++
+			var/list/shown = frame_entry[1]
+			var/list/colours = frame_entry[2]
+			// measured from the frame's pixel nearest the still tail's root: a base doesn't move as it wags
+			var/list/along = tail_along(shown, size[1], tail_root(shown, size[1], still_roots[direction]))
+			var/frame_dirty = 0
+			var/near = 0
+			for(var/index in 1 to length(along))
+				if(isnull(along[index]) || !colours[index])
+					continue
+				frame_dirty++
+				near += along[index] < 1 / 3
+				frame_along += along[index]
+			dirty += frame_dirty
+			TEST_ASSERT(near <= frame_dirty * 0.05, "The [tail_name]'s frame [frame] facing [dir2text(direction)] draws [near] of its [frame_dirty] pixels of its plunge on the third of the tail by the body, painted on its far third: its dirt isn't the still tail's, carried along it.")
+	TEST_ASSERT(dirty, "The [tail_name]'s frames draw none of its plunge painted on its far third.")
+	var/gap = abs(frame_along / dirty - painted_along[1] / painted_along[2])
+	TEST_ASSERT(gap <= 0.1, "The [tail_name]'s frames draw its plunge [round(gap, 0.01)] of the tail's length from where its still tail draws it.")
+
+/// Returns a naked human growing a fox tail, their dirtier side their right, as the parity corpus draws a side.
+/datum/unit_test/dirt_drawing/proc/fox_tailed()
+	RETURN_TYPE(/mob/living/carbon/human)
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	body.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part(/datum/sprite_accessory/tails/mammal/wagging/vulpkanin/fox::name, list("#8A6A4A", "#D8C8B0", "#3A2A20"))
+	body.dna.species.regenerate_organs(body)
+	body.update_body(is_creating = TRUE)
+	var/datum/component/dirtiness/own = body.LoadComponent(/datum/component/dirtiness)
+	own.side = 1
+	return body
+
+/**
+ * Puts a tail's still dirt where its still's masks' job takes it, as its first splat's rasters in SSdirt.rasters,
+ * before that job runs: painted on the still tail's far third (tail_along()), or a patchy scatter of 2x2 blocks over
+ * it, in a thickness the bake already packs. Returns the rasters' key, to forget once its masks are made
+ * (forget_raster()).
+ *
+ * Arguments:
+ * - drawing: The tail's drawing, its masks queued.
+ * - far: Whether to paint the far third rather than the scatter.
+ * - roots: alist(direction = the still tail's root, tail_root()), filled in, or null.
+ * - painted_along: list(the painted pixels' along summed, how many), added to, or null.
+ */
+/datum/unit_test/dirt_drawing/proc/plant_still_dirt(datum/dirt_drawing/drawing, far, alist/roots, list/painted_along)
+	var/datum/dirt_shape_source/still = drawing.request.shape_source
+	var/datum/dirt_splat/splat = drawing.request.splats[1]
+	var/datum/dirt_material/material = dirt_material(splat.material)
+	var/list/size = dirt_canvases()[still.canvas]
+	var/width = size[1]
+	// one already packed takes none of the 16 codes (dirt_thickness_code())
+	var/list/packed = dirt_packed_thicknesses()
+	var/thickness = length(packed) ? packed[1] : 0.6
+	. = "shape|[still.shape_key()]||[DIRT_SURFACE_FUR]|[splat.cause]:[material.shape_class(splat.cause)]:[splat.level]:[splat.variant]:[drawing.request.side]"
+	for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+		var/list/shown = new /list(width * size[2])
+		for(var/index in dirt_shape_mask(dirt_taur_owners(still, null, direction)))
+			shown[index] = TRUE
+		var/root = tail_root(shown, width, null)
+		if(roots)
+			roots[direction] = root
+		var/list/along = tail_along(shown, width, root)
+		var/datum/dirt_pixels/painted = new(width, size[2])
+		for(var/index in 1 to length(along))
+			if(isnull(along[index]))
+				continue
+			var/row = floor((index - 1) / width)
+			var/column = index - 1 - row * width
+			if(far ? along[index] < 2 / 3 : (floor(column / 2) + floor(row / 2)) % 2)
+				continue
+			painted.put_index(index, DIRT_ROLE_BODY, thickness)
+			if(painted_along)
+				painted_along[1] += along[index]
+				painted_along[2] += 1
+		SSdirt.rasters.store_direction(., direction, painted.drawn())
+
+/**
+ * Drops a raster put under a real key (plant_still_dirt()) from SSdirt.rasters, the keys left in their order, so no
+ * later masks take it.
+ *
+ * Arguments:
+ * - key: Its key.
+ */
+/datum/unit_test/dirt_drawing/proc/forget_raster(key)
+	var/datum/bulge_bounded_cache/kept = SSdirt.rasters
+	if(isnull(LAZYACCESS(kept.entries, key)))
+		return
+	kept.entries -= key
+	// oldest first from the start of the list, so the next key stored goes after the newest
+	if(kept.cursor > 1)
+		kept.keys = kept.keys.Copy(kept.cursor) + kept.keys.Copy(1, kept.cursor)
+		kept.cursor = 1
+	kept.keys -= key
+
+/**
+ * Returns where these checks measure a tail from, apart from the module: its pixel nearest an index of its canvas,
+ * or without one its pixel nearest the hips (DIRT_TAIL_HIP_COLUMN, DIRT_TAIL_HIP_ROW, on a wider canvas centred on the
+ * tile as dirt_canvases() places it). A wag frame's is its pixel nearest the still tail's root: a base doesn't move.
+ *
+ * Arguments:
+ * - shown: The tail's pixels, TRUE or null by index.
+ * - width: Its canvas's width.
+ * - near: The index, or null.
+ */
+/datum/unit_test/dirt_drawing/proc/tail_root(list/shown, width, near)
+	var/target_column = DIRT_TAIL_HIP_COLUMN + (width - ICON_SIZE_X) / 2
+	var/target_row = DIRT_TAIL_HIP_ROW
+	if(near)
+		target_row = floor((near - 1) / width)
+		target_column = near - 1 - target_row * width
+	var/root_reach = INFINITY
+	for(var/index in 1 to length(shown))
+		if(!shown[index])
+			continue
+		var/row = floor((index - 1) / width)
+		var/reach = (index - 1 - row * width - target_column) ** 2 + (row - target_row) ** 2
+		if(reach < root_reach)
+			. = index
+			root_reach = reach
+
+/**
+ * Returns how far along a tail each of its pixels lies, as these checks measure it apart from the module: steps inside
+ * the tail, across, down or diagonal, from its root (tail_root()), over the most steps any pixel takes, 0 to 1 by
+ * index; null off the tail and where its steps don't reach.
+ *
+ * Arguments:
+ * - shown: The tail's pixels, TRUE or null by index.
+ * - width: Its canvas's width.
+ * - root: The pixel it's measured from, or null for none.
+ */
+/datum/unit_test/dirt_drawing/proc/tail_along(list/shown, width, root)
+	RETURN_TYPE(/list)
+	var/count = length(shown)
+	var/height = count / width
+	var/list/steps = new /list(count)
+	if(!root)
+		return steps
+	steps[root] = 0
+	var/list/queue = list(root)
+	var/longest = 0
+	for(var/position in 1 to count)
+		if(position > length(queue))
+			break
+		var/index = queue[position]
+		var/row = floor((index - 1) / width)
+		var/column = index - 1 - row * width
+		for(var/near_row in max(0, row - 1) to min(height - 1, row + 1))
+			for(var/near_column in max(0, column - 1) to min(width - 1, column + 1))
+				var/near = near_row * width + near_column + 1
+				if(shown[near] && isnull(steps[near]))
+					steps[near] = steps[index] + 1
+					longest = max(longest, steps[near])
+					queue += near
+	for(var/index in 1 to count)
+		if(!isnull(steps[index]))
+			steps[index] = longest ? steps[index] / longest : 0
+	return steps
+
+/**
+ * Returns a limb's wagging sprites and the dirt a wag's masks draw over them, their layers taken together, frame by
+ * frame of the wag forward: alist(direction = a list(its sprites' pixels, TRUE or null by index; the dirt's colour by
+ * index on them) a frame), on the wag's canvas.
+ *
+ * Arguments:
+ * - body: The body.
+ * - zone: The limb's body zone.
+ * - frames_drawing: The wag's drawing (/datum/dirt_drawing/var/wag), its masks made.
+ */
+/datum/unit_test/dirt_drawing/proc/wag_frame_pixels(mob/living/carbon/human/body, zone, datum/dirt_drawing/frames_drawing)
+	RETURN_TYPE(/alist)
+	var/datum/dirt_wag_source/wag = frames_drawing.request.shape_source
+	var/list/size = dirt_canvases()[wag.canvas]
+	var/width = size[1]
+	var/height = size[2]
+	var/list/sprites = list()
+	var/list/sprite_frames = list()
+	for(var/image/sprite as anything in body.drawn_limb_icons(zone))
+		if(!findtextEx("[sprite.icon_state]", "wagging"))
+			continue
+		sprites += icon(sprite.icon, sprite.icon_state)
+		var/list/delays
+		for(var/list/state_data as anything in icon_metadata(sprite.icon)?["states"])
+			if(state_data["name"] == sprite.icon_state)
+				delays = state_data["delay"]
+				break
+		sprite_frames += max(1, length(delays))
+	var/list/dirt_icons = list()
+	var/list/dirt_frames = list()
+	for(var/layer_key, baked in frames_drawing.masks.baked_by_layer)
+		dirt_icons += icon(baked)
+		var/list/layer_entry = wag.layer_frames[layer_key]
+		dirt_frames += length(layer_entry[1])
+	var/frames = 1
+	for(var/count in sprite_frames)
+		frames = max(frames, count)
+	. = alist()
+	for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+		var/list/by_frame = list()
+		for(var/frame in 1 to frames)
+			var/list/shown = new /list(width * height)
+			var/list/colours = new /list(width * height)
+			for(var/row in 0 to height - 1)
+				for(var/column in 0 to width - 1)
+					var/index = row * width + column + 1
+					for(var/position in 1 to length(sprites))
+						var/icon/sprite = sprites[position]
+						if(sprite.GetPixel(column + 1, height - row, null, direction, min(frame, sprite_frames[position])))
+							shown[index] = TRUE
+							break
+					// dirt off the sprite is check_wag_frames()'s
+					if(!shown[index])
+						continue
+					for(var/position in 1 to length(dirt_icons))
+						var/icon/dirt_icon = dirt_icons[position]
+						colours[index] ||= dirt_icon.GetPixel(column + 1, height - row, null, direction, min(frame, dirt_frames[position]))
+			by_frame += list(list(shown, colours))
+		.[direction] = by_frame
+
+/**
+ * Returns the dirt a limb draws over its wagging images: list(its icon, the delays the wagging state at its layer plays,
+ * the delays its icon plays, the wagging images at its layer) for each image of a dirt container at a wagging sprite's
+ * layer (holds_baked()). A state's delays are its DMI's, then back again for one that rewinds, which an icon built at run
+ * time can't flag; the dirt's are read from its icon written out.
+ *
+ * Arguments:
+ * - body: The body.
+ * - zone: The limb's body zone.
+ */
+/datum/unit_test/dirt_drawing/proc/wag_containers(mob/living/carbon/human/body, zone)
+	RETURN_TYPE(/list)
+	. = list()
+	var/list/drawn = body.drawn_limb_icons(zone)
+	for(var/image/container as anything in drawn)
+		if(container.icon || !length(container.overlays))
+			continue
+		var/list/wagged
+		var/list/layer_sprites = list()
+		for(var/image/sprite as anything in drawn)
+			if(sprite.layer != container.layer || !findtextEx("[sprite.icon_state]", "wagging"))
+				continue
+			layer_sprites += sprite
+			if(wagged)
+				continue
+			for(var/list/state_data as anything in icon_metadata(sprite.icon)?["states"])
+				if(state_data["name"] != sprite.icon_state)
+					continue
+				var/list/delays = state_data["delay"] || list(1)
+				wagged = delays.Copy()
+				if(state_data["rewind"])
+					for(var/frame in length(delays) - 1 to 2 step -1)
+						wagged += delays[frame]
+				break
+		// the limb's other dirt, such as the skin's, draws at no wagging sprite's layer
+		if(!wagged)
+			continue
+		for(var/image/held as anything in container.overlays)
+			fdel(DIRT_WAG_CHECK_FILE)
+			fcopy(held.icon, DIRT_WAG_CHECK_FILE)
+			// the macro's call can't take ?[] after it
+			var/list/metadata = rustg_dmi_read_metadata(DIRT_WAG_CHECK_FILE)
+			var/list/states = metadata?["states"]
+			fdel(DIRT_WAG_CHECK_FILE)
+			var/list/state_data = length(states) ? states[1] : null
+			. += list(list(held.icon, wagged, state_data?["delay"] || list(1), layer_sprites))
+
+/**
+ * Large bare breasts take the body's general dirt on their own pixels: smoke's soot at level 3 lands on the skin and
+ * gives them no share, and they draw it in a container just over their front image, every pixel on their own sprite in
+ * a direction they draw over the skin. A chest shot then gives them a share, drawn over it in the same container from
+ * their own masks.
+ */
+/datum/unit_test/dirt_drawing/proc/check_parts_take_body_dirt()
+	if(CONFIG_GET(flag/disable_erp_preferences) || CONFIG_GET(flag/disable_lewd_items))
+		TEST_NOTICE(src, "Parts need genitals, which the config disables.")
+		return
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/organ/genital/breasts/breasts = make_breasts(body, 7)
+	TEST_ASSERT(breasts, "Couldn't give the body breasts.")
+	// variant 2 wears the design whose soot reaches the chest below the collarbones, where the breasts lie
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 3, 2), "Smoke's soot landed nowhere on a bare body with breasts.")
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	TEST_ASSERT(!length(own.part_mess_splats[ORGAN_SLOT_BREASTS]), "Smoke's soot gave the breasts a share.")
+	SSdirt.finish_all()
+	var/datum/dirt_part_source/drawn = dirt_part_drawn(breasts, body)
+	TEST_ASSERT(drawn, "The breasts don't draw.")
+	var/list/held = part_container_images(body, drawn)
+	TEST_ASSERT_EQUAL(length(held), 1, "The breasts' container holds [length(held)] baked images of the body's soot, not one.")
+	var/list/counted = pixels_off_part(held[1], drawn)
+	TEST_ASSERT(counted[2] && !counted[1], "The body's soot on the breasts draws [counted[2]] pixels, [counted[1]] of them off their sprite where it draws over the skin.")
+
+	TEST_ASSERT(dirt_mess_land(body, DIRT_ZONE_CHEST), "A chest shot didn't land.")
+	TEST_ASSERT_EQUAL(length(own.part_mess_splats[ORGAN_SLOT_BREASTS]), 1, "The breasts didn't take one share of a chest shot.")
+	SSdirt.finish_all()
+	var/datum/dirt_drawing/share = own.part_drawings?[ORGAN_SLOT_BREASTS]
+	TEST_ASSERT(share?.masks?.baked, "The breasts' share wasn't made.")
+	held = part_container_images(body, drawn)
+	TEST_ASSERT_EQUAL(length(held), 2, "The breasts' container holds [length(held)] baked images with their share, not the body's soot and the share.")
+	var/image/top = held[2]
+	TEST_ASSERT_EQUAL(top.icon, share.masks.baked, "The breasts' share doesn't draw over the body's soot.")
+	counted = pixels_off_part(held[1], drawn)
+	TEST_ASSERT(counted[2] && !counted[1], "The body's soot under the breasts' share draws [counted[2]] pixels, [counted[1]] of them off their sprite where it draws over the skin.")
+
+/**
+ * Returns the baked images in the container a part draws over its front image, in the order drawn, or none while it
+ * draws none: the chest's cached images at its front image's layer that draw no sprite of their own.
+ *
+ * Arguments:
+ * - body: The body.
+ * - source: The part as it draws (dirt_part_drawn()).
+ */
+/datum/unit_test/dirt_drawing/proc/part_container_images(mob/living/carbon/human/body, datum/dirt_part_source/source)
+	RETURN_TYPE(/list)
+	. = list()
+	var/front_layer = -source.state_layers[length(source.state_layers)]
+	for(var/image/drawn as anything in body.drawn_limb_icons(BODY_ZONE_CHEST))
+		if(drawn.layer == front_layer && !drawn.icon && length(drawn.overlays))
+			for(var/image/baked as anything in drawn.overlays)
+				. += baked
+
+/**
+ * Returns list(how many of a baked image's pixels lie off a part's sprite or in a direction the part draws under the
+ * skin, how many it has), over its four directions.
+ *
+ * Arguments:
+ * - baked: The baked image.
+ * - source: The part as it draws (dirt_part_drawn()).
+ */
+/datum/unit_test/dirt_drawing/proc/pixels_off_part(image/baked, datum/dirt_part_source/source)
+	RETURN_TYPE(/list)
+	var/icon/sprite = icon(baked.icon)
+	var/off = 0
+	var/total = 0
+	for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+		var/list/on_part = new /list(ICON_SIZE_X * ICON_SIZE_Y)
+		if(!source.under(direction, DIRT_SKIN_LAYER))
+			for(var/index in source.pixels(direction))
+				on_part[index] = TRUE
+		for(var/row in 0 to ICON_SIZE_Y - 1)
+			for(var/column in 0 to ICON_SIZE_X - 1)
+				if(sprite.GetPixel(column + 1, ICON_SIZE_Y - row, null, direction))
+					total++
+					if(!on_part[row * ICON_SIZE_X + column + 1])
+						off++
+	return list(off, total)
+
+/**
+ * Sweat on a tank top and on a jumpsuit: each draws one BLEND_MULTIPLY image, its multiplier, whose pixels all lie on
+ * the garment's own, and bakes no colour for it; the bare arms beside the tank top take none. Dropped by SSdirt, the
+ * jumpsuit's multiplier is still drawn, and isn't made again. An armband pinned on the jumpsuit where its sweat lies
+ * stays dry: the multiplier lies on none of the armband's pixels.
+ */
+/datum/unit_test/dirt_drawing/proc/check_sweat()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	body.undershirt = /datum/sprite_accessory/clothing/undershirt/tank_white::name
+	body.update_body()
+	// variant 0, which check_wet_pending() never lands
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 3, 0), "Sweat landed nowhere on a body in a tank top.")
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	TEST_ASSERT(!length(deposits_in(own.mess_splats)), "Sweat landed on the bare skin beside a tank top.")
+	SSdirt.finish_all()
+	var/datum/dirt_drawing/tank_top = own.underclothes_drawings?[dirt_underclothes_key(DIRT_UNDERCLOTHES_UNDERSHIRT, /datum/sprite_accessory/clothing/undershirt/tank_white::name)]
+	TEST_ASSERT(tank_top?.masks, "The tank top's masks weren't made.")
+	TEST_ASSERT_NULL(tank_top.masks.baked, "The tank top bakes its sweat in a colour.")
+	var/list/multipliers = multiply_images(body.drawn_limb_icons(BODY_ZONE_CHEST))
+	TEST_ASSERT_EQUAL(length(multipliers), 1, "The tank top draws [length(multipliers)] multiply images, not one.")
+	var/list/drawn_sprite
+	for(var/list/entry as anything in dirt_underclothes_sprites(body))
+		if(entry[1] == DIRT_UNDERCLOTHES_UNDERSHIRT)
+			drawn_sprite = entry
+	TEST_ASSERT(drawn_sprite, "The tank top isn't drawn.")
+	var/list/counted = multiplier_pixels(multipliers[1], drawn_sprite[2], drawn_sprite[3])
+	TEST_ASSERT(counted[2] && !counted[1], "The tank top's multiplier has [counted[2]] pixels, [counted[1]] of them off the tank top's own.")
+	for(var/zone in list(BODY_ZONE_L_ARM, BODY_ZONE_R_ARM))
+		TEST_ASSERT(!length(skin_images(body, zone, DIRT_SKIN_LAYER)), "The bare [zone] draws sweat.")
+
+	// a worn garment draws its multiplier in its worn wrapper
+	var/mob/living/carbon/human/consistent/worker = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/clothing/under/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
+	TEST_ASSERT(worker.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING), "Couldn't dress the body in a jumpsuit.")
+	TEST_ASSERT(dirt_land(worker, DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 3, 0), "Sweat landed nowhere on a body in a jumpsuit.")
+	SSdirt.finish_all()
+	TEST_ASSERT(!length(inset_images(worker, UNIFORM_LAYER)), "The jumpsuit draws its sweat inset in a colour.")
+	var/image/root = bulge_drawn_root(worker.overlays_standing[UNIFORM_LAYER])
+	multipliers = multiply_images(root?.overlays)
+	TEST_ASSERT_EQUAL(length(multipliers), 1, "The jumpsuit draws [length(multipliers)] multiply images, not one.")
+	var/image/leaf = bulge_drawn_leaf(root)
+	counted = multiplier_pixels(multipliers[1], leaf.icon, leaf.icon_state)
+	TEST_ASSERT(counted[2] && !counted[1], "The jumpsuit's multiplier has [counted[2]] pixels, [counted[1]] of them off the jumpsuit's own.")
+	var/datum/component/dirtiness/suit_carrier = jumpsuit.GetComponent(/datum/component/dirtiness)
+	var/held_key = suit_carrier?.cloth?.wet_key
+	TEST_ASSERT(held_key, "The jumpsuit holds no multiplier.")
+	SSdirt.wet_icons.forget(held_key)
+	worker.update_worn_undersuit()
+	root = bulge_drawn_root(worker.overlays_standing[UNIFORM_LAYER])
+	TEST_ASSERT_EQUAL(length(multiply_images(root?.overlays)), 1, "The jumpsuit stops drawing its multiplier once SSdirt drops it.")
+	TEST_ASSERT_NULL(SSdirt.mask_jobs[held_key], "The jumpsuit's multiplier is made again once SSdirt drops it.")
+
+	// the armband draws over the jumpsuit in its worn wrapper, under the multiplier
+	var/obj/item/clothing/accessory/armband/armband = allocate(/obj/item/clothing/accessory/armband)
+	var/armband_state = armband.icon_state_is_worn ? armband.icon_state : armband.worn_icon_state
+	multipliers = multiply_images(root?.overlays)
+	counted = multiplier_pixels(multipliers[1], armband.worn_icon, armband_state)
+	TEST_ASSERT(counted[2] > counted[1], "None of the jumpsuit's sweat lies where an armband goes, so an armband staying dry can't be checked.")
+	TEST_ASSERT(jumpsuit.attach_accessory(armband, null, FALSE), "Couldn't pin an armband on the jumpsuit.")
+	SSdirt.finish_all()
+	root = bulge_drawn_root(worker.overlays_standing[UNIFORM_LAYER])
+	multipliers = multiply_images(root?.overlays)
+	TEST_ASSERT_EQUAL(length(multipliers), 1, "The jumpsuit with an armband draws [length(multipliers)] multiply images, not one.")
+	counted = multiplier_pixels(multipliers[1], armband.worn_icon, armband_state)
+	TEST_ASSERT_EQUAL(counted[2] - counted[1], 0, "The jumpsuit's sweat darkens its armband.")
+
+/**
+ * A tank top whose sweat rises draws the multiplier it holds while its new one is made; washed, or hidden, meanwhile,
+ * it draws none once the new one is made. A new one SSdirt drops before the tank top is drawn with it is asked for
+ * again as the tank top is drawn.
+ */
+/datum/unit_test/dirt_drawing/proc/check_wet_pending()
+	SSdirt.finish_all()
+	for(var/hide in list(FALSE, TRUE))
+		var/what = hide ? "hidden" : "washed"
+		var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+		body.undershirt = /datum/sprite_accessory/clothing/undershirt/tank_white::name
+		body.update_body()
+		// variants check_sweat() never lands, so nothing of them is made yet
+		TEST_ASSERT(dirt_land(body, DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 2, hide ? 2 : 1), "Sweat landed nowhere on a body in a tank top.")
+		SSdirt.finish_all()
+		var/list/multipliers = multiply_images(body.drawn_limb_icons(BODY_ZONE_CHEST))
+		TEST_ASSERT_EQUAL(length(multipliers), 1, "A sweaty tank top draws [length(multipliers)] multiply images, not one.")
+		// more sweat: one round makes the new masks and draws the body again, which asks for the new multiplier
+		dirt_land(body, DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 1)
+		SSdirt.finish_all(1)
+		var/waiting = FALSE
+		for(var/datum/dirt_mask_job/job in SSdirt.queue)
+			if(job.request.kind == DIRT_MASKS_WET)
+				waiting = TRUE
+		TEST_ASSERT(waiting, "The tank top's new multiplier wasn't queued, so what's drawn while it's made can't be checked.")
+		TEST_ASSERT_EQUAL(length(multiply_images(body.drawn_limb_icons(BODY_ZONE_CHEST))), 1, "A tank top draws no multiplier while its new one is made.")
+		if(hide)
+			body.underwear_visibility |= UNDERWEAR_HIDE_SHIRT
+			body.update_body()
+		else
+			body.wash(CLEAN_WASH)
+		SSdirt.finish_all()
+		TEST_ASSERT(!length(multiply_images(body.drawn_limb_icons(BODY_ZONE_CHEST))), "A tank top [what] while its multiplier was made draws it once it's made.")
+
+	var/mob/living/carbon/human/consistent/wearer = allocate(/mob/living/carbon/human/consistent)
+	wearer.undershirt = /datum/sprite_accessory/clothing/undershirt/tank_white::name
+	wearer.update_body()
+	// a variant no other check lands
+	TEST_ASSERT(dirt_land(wearer, DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 1, 3), "Sweat landed nowhere on a body in a tank top.")
+	SSdirt.finish_all()
+	dirt_land(wearer, DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 1)
+	SSdirt.finish_all(1)
+	var/datum/dirt_mask_job/wet_job
+	for(var/datum/dirt_mask_job/job in SSdirt.queue)
+		if(job.request.kind == DIRT_MASKS_WET)
+			wet_job = job
+	TEST_ASSERT(wet_job, "The tank top's new multiplier wasn't queued, so its being dropped before it's drawn can't be checked.")
+	// made, then dropped before the body is drawn with it
+	SSdirt.queue -= wet_job
+	SSdirt.run_now(wet_job)
+	SSdirt.wet_icons.forget(wet_job.key)
+	SSdirt.finish_all()
+	var/datum/component/dirtiness/own = wearer.GetComponent(/datum/component/dirtiness)
+	var/datum/dirt_drawing/tank_top = own?.underclothes_drawings?[dirt_underclothes_key(DIRT_UNDERCLOTHES_UNDERSHIRT, /datum/sprite_accessory/clothing/undershirt/tank_white::name)]
+	TEST_ASSERT_EQUAL(tank_top?.wet_key, wet_job.key, "A tank top never asked again for the new multiplier SSdirt dropped before the tank top was drawn with it.")
+
+/**
+ * Returns the images among some that draw BLEND_MULTIPLY.
+ *
+ * Arguments:
+ * - images: The images, or null.
+ */
+/datum/unit_test/dirt_drawing/proc/multiply_images(list/images)
+	RETURN_TYPE(/list)
+	. = list()
+	for(var/image/drawn as anything in images)
+		if(drawn.blend_mode == BLEND_MULTIPLY)
+			. += drawn
+
+/**
+ * Returns list(how many of a multiplier's pixels lie off a sprite's, how many it has), over its four directions, on the
+ * body's 32x32 canvas.
+ *
+ * Arguments:
+ * - multiplier: The multiply image.
+ * - sheet, state: The sprite.
+ */
+/datum/unit_test/dirt_drawing/proc/multiplier_pixels(image/multiplier, sheet, state)
+	RETURN_TYPE(/list)
+	var/icon/factors = icon(multiplier.icon)
+	var/off = 0
+	var/total = 0
+	for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+		var/list/on_sprite = new /list(ICON_SIZE_X * ICON_SIZE_Y)
+		for(var/index in dirt_sprite_pixels(sheet, state, direction))
+			on_sprite[index] = TRUE
+		for(var/row in 0 to ICON_SIZE_Y - 1)
+			for(var/column in 0 to ICON_SIZE_X - 1)
+				if(factors.GetPixel(column + 1, ICON_SIZE_Y - row, null, direction))
+					total++
+					if(!on_sprite[row * ICON_SIZE_X + column + 1])
+						off++
+	return list(off, total)
+
+/**
+ * Walking through mud in shorts and boots: the boots, the shorts and the bare shins each take the deposit on the legs
+ * alone (the hands, drawn over the shorts, are the skin's), the boots draw it inset over themselves and the skin on
+ * both legs. The shorts taken off keep it on the legs alone, and worn by a digitigrade lizard draw it from the lizard's
+ * template.
+ */
+/datum/unit_test/dirt_drawing/proc/check_walk_carriers()
+	// whatever earlier tests left queued is made first
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/clothing/under/shorts = allocate(/obj/item/clothing/under/shorts/red)
+	var/obj/item/clothing/shoes/boots = allocate(/obj/item/clothing/shoes/workboots)
+	TEST_ASSERT(body.equip_to_slot_if_possible(shorts, ITEM_SLOT_ICLOTHING) && body.equip_to_slot_if_possible(boots, ITEM_SLOT_FEET), "Couldn't dress the body in shorts and boots.")
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3), "Walking through mud in shorts and boots landed nowhere.")
+	var/legs = DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG)
+	for(var/obj/item/garment as anything in list(boots, shorts))
+		var/datum/component/dirtiness/garment_carrier = garment.GetComponent(/datum/component/dirtiness)
+		var/list/held = deposits_in(garment_carrier?.mess_splats)
+		TEST_ASSERT_EQUAL(length(held), 1, "The [garment.name] hold [length(held)] deposits of walking mud, not one.")
+		var/datum/dirt_splat/deposit = held[1]
+		TEST_ASSERT_EQUAL(deposit.limbs, legs, "The [garment.name] hold walking mud on limbs [deposit.limbs], not the legs alone ([legs]).")
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	TEST_ASSERT_EQUAL(length(deposits_in(own?.mess_splats)), 1, "The skin holds [length(deposits_in(own?.mess_splats))] deposits of walking mud, not one.")
+	SSdirt.finish_all()
+	TEST_ASSERT_EQUAL(length(inset_images(body, SHOES_LAYER)), 1, "The boots draw [length(inset_images(body, SHOES_LAYER))] inset images, not one.")
+	for(var/zone in list(BODY_ZONE_L_LEG, BODY_ZONE_R_LEG))
+		TEST_ASSERT(length(skin_images(body, zone, DIRT_SKIN_LAYER)), "The skin draws no walking mud on the [zone].")
+
+	// taken off, the shorts keep it on the legs alone; worn by a digitigrade lizard, they draw it from its template
+	var/datum/component/dirtiness/shorts_carrier = shorts.GetComponent(/datum/component/dirtiness)
+	var/human_key = dirt_template_key(shorts_carrier.cloth?.request?.zone_sources || dirt_zone_sources(body))
+	TEST_ASSERT(body.temporarilyRemoveItemFromInventory(shorts, force = TRUE), "Couldn't take the shorts off.")
+	var/list/kept = deposits_in(shorts_carrier.mess_splats)
+	var/datum/dirt_splat/kept_deposit = length(kept) == 1 ? kept[1] : null
+	TEST_ASSERT(kept_deposit?.limbs == legs, "The shorts taken off don't keep their walking mud on the legs alone.")
+	var/mob/living/carbon/human/consistent/lizard = allocate(/mob/living/carbon/human/consistent)
+	lizard.dna.features[FEATURE_LEGS] = DIGITIGRADE_LEGS
+	lizard.set_species(/datum/species/lizard)
+	TEST_ASSERT(lizard.equip_to_slot_if_possible(shorts, ITEM_SLOT_ICLOTHING), "Couldn't put the shorts on the lizard.")
+	SSdirt.finish_all()
+	var/lizard_key = dirt_template_key(dirt_zone_sources(lizard))
+	TEST_ASSERT_NOTEQUAL(lizard_key, human_key, "The lizard's template is the human's, so the shorts moving between them can't be checked.")
+	var/datum/dirt_mask_request/lizard_request = shorts_carrier.cloth?.request
+	TEST_ASSERT_EQUAL(dirt_template_key(lizard_request?.zone_sources || list()), lizard_key, "The shorts on the lizard ask for masks on another template than the lizard's.")
+	TEST_ASSERT(length(inset_images(lizard, UNIFORM_LAYER)), "The shorts draw no walking mud on the lizard.")
+
+/**
+ * General deposits stack: the same cause and material raise one deposit, keeping its variant; a fourth on one carrier
+ * drops its oldest; and past DIRT_MAX_SPLATS, mess and general deposits counted together, the oldest goes.
+ */
+/datum/unit_test/dirt_drawing/proc/check_stacking()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	dirt_land(body, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 1)
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	var/list/held = deposits_in(own?.mess_splats)
+	TEST_ASSERT_EQUAL(length(held), 1, "Walking through mud barefoot left [length(held)] deposits on the skin, not one.")
+	var/datum/dirt_splat/walked = held[1]
+	var/first_variant = walked.variant
+	dirt_land(body, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 1)
+	held = deposits_in(own.mess_splats)
+	TEST_ASSERT(length(held) == 1 && walked.level == 2 && walked.variant == first_variant, "Walking through mud twice didn't raise the one deposit to level 2 with its variant: [length(held)] deposits, level [walked.level], variant [walked.variant] (was [first_variant]).")
+	for(var/list/deposit as anything in list(list(DIRT_CAUSE_DUST, DIRT_MATERIAL_DUST), list(DIRT_CAUSE_KNEEL, DIRT_MATERIAL_GRIME), list(DIRT_CAUSE_CRAWL, DIRT_MATERIAL_ASH)))
+		dirt_land(body, deposit[1], deposit[2], 1)
+	held = deposits_in(own.mess_splats)
+	TEST_ASSERT_EQUAL(length(held), DIRT_CARRIER_DEPOSITS, "Four deposits on the skin left [length(held)], not [DIRT_CARRIER_DEPOSITS].")
+	TEST_ASSERT(!(walked in held), "A fourth deposit on the skin didn't drop its oldest, the walking mud.")
+	// the cap: mess on the face up to it, put on undrawn so no masks are asked for in between, then one shot past it
+	var/datum/dirt_splat/oldest = held[1]
+	for(var/added in 1 to DIRT_MAX_SPLATS - length(held))
+		own.add_mess(DIRT_ZONE_FACE, null, DIRT_MESS_MAX_LEVEL, redraw = FALSE)
+	dirt_mess_land(body, DIRT_ZONE_FACE, levels = DIRT_MESS_MAX_LEVEL)
+	TEST_ASSERT_EQUAL(own.mess_count(), DIRT_MAX_SPLATS, "Mess past the cap over general deposits left [own.mess_count()] splats, not [DIRT_MAX_SPLATS].")
+	TEST_ASSERT(!(oldest in own.mess_splats), "Mess past the cap didn't take off the oldest splat, a general deposit.")
+	TEST_ASSERT_EQUAL(length(deposits_in(own.mess_splats)), DIRT_CARRIER_DEPOSITS - 1, "Mess past the cap took off other general deposits than the oldest.")
+	SSdirt.finish_all()
+
+/**
+ * A bare body's skin is asked for its painted designs; dressed in a jumpsuit while those masks are made, the masks
+ * drawn once they're done are the clothed ones, never the bare ones.
+ */
+/datum/unit_test/dirt_drawing/proc/check_bare_flips()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	dirt_land(body, DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 2, 6)
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	TEST_ASSERT(own?.skin?.request?.painted, "A bare body's skin masks weren't asked for painted.")
+	var/bare_key = own.skin.key
+	if(!SSdirt.mask_jobs[bare_key])
+		// made before, by another test: made again, so dressing can come while they're made
+		SSdirt.masks.forget(bare_key)
+		own.skin.forget(TRUE)
+		body.update_body_parts()
+	TEST_ASSERT(SSdirt.mask_jobs[bare_key], "The bare skin's masks weren't queued, so dressing while they're made can't be checked.")
+	var/obj/item/clothing/under/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
+	TEST_ASSERT(body.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING), "Couldn't dress the body in a jumpsuit.")
+	SSdirt.finish_all()
+	TEST_ASSERT(own.skin.request && !own.skin.request.painted, "The skin's masks are still asked for painted under a jumpsuit.")
+	TEST_ASSERT_NOTEQUAL(own.skin.key, bare_key, "The clothed skin's masks have the bare ones' key.")
+	TEST_ASSERT(own.skin.masks && own.skin.masks.key == own.skin.key, "The clothed skin's masks aren't the ones drawn.")
+	var/list/drawn = skin_images(body, BODY_ZONE_CHEST, DIRT_SKIN_LAYER)
+	TEST_ASSERT(length(drawn), "The skin draws no soot on the chest under the jumpsuit.")
+	for(var/image/container as anything in drawn)
+		for(var/image/baked as anything in container.overlays)
+			TEST_ASSERT(baked.icon == own.skin.masks.baked_by_limb[BODY_ZONE_CHEST], "The chest draws soot from other masks than the clothed ones.")
+
+/**
+ * Bodies the plain human template doesn't fit take a plunge into mud without a runtime: a monkey; a body without its
+ * left arm, which draws nothing there; and a lizard, whose head isn't a human's, so the face's stamps keep off it.
+ */
+/datum/unit_test/dirt_drawing/proc/check_odd_bodies()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/species/monkey/monkey = allocate(/mob/living/carbon/human/species/monkey)
+	dirt_land(monkey, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3)
+	SSdirt.finish_all()
+
+	var/mob/living/carbon/human/consistent/one_armed = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/bodypart/left_arm = one_armed.get_bodypart(BODY_ZONE_L_ARM)
+	left_arm.drop_limb()
+	qdel(left_arm)
+	TEST_ASSERT(dirt_land(one_armed, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3), "A plunge into mud landed nowhere on a body without its left arm.")
+	SSdirt.finish_all()
+	var/datum/component/dirtiness/one_armed_carrier = one_armed.GetComponent(/datum/component/dirtiness)
+	TEST_ASSERT(one_armed_carrier.skin_overlays[BODY_ZONE_R_ARM], "The right arm draws no plunge.")
+	TEST_ASSERT_NULL(one_armed_carrier.skin_overlays[BODY_ZONE_L_ARM], "The missing left arm has a skin container.")
+	for(var/datum/dirt_splat/deposit as anything in deposits_in(one_armed_carrier.mess_splats))
+		TEST_ASSERT(!(deposit.limbs & DIRT_LIMB_BIT(DIRT_LIMB_L_ARM)), "The skin took the plunge on the missing left arm.")
+
+	var/mob/living/carbon/human/consistent/lizard = allocate(/mob/living/carbon/human/consistent)
+	lizard.set_species(/datum/species/lizard)
+	TEST_ASSERT(dirt_land(lizard, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0), "A plunge into mud landed nowhere on a lizard.")
+	SSdirt.finish_all()
+	var/datum/component/dirtiness/lizard_carrier = lizard.GetComponent(/datum/component/dirtiness)
+	var/list/zone_sources = lizard_carrier.skin?.request?.zone_sources
+	TEST_ASSERT(zone_sources && !zone_sources["human_head"], "The lizard's skin masks weren't asked for, or count its head a human's.")
+	TEST_ASSERT(lizard_carrier.skin.masks?.key == lizard_carrier.skin.key, "The lizard's skin masks weren't made.")
+	var/datum/dirt_feature/stamps/stamps = locate() in dirt_cause_features(DIRT_CAUSE_PLUNGE, 3, 0, lizard_carrier.dirtier_side())
+	TEST_ASSERT(stamps, "A level 3 plunge has no stamps, so the lizard's face can't be checked.")
+	// the human head the same stamps go on, so the check below can't pass for want of any
+	var/datum/dirt_template/human = dirt_build_template_now(dirt_zone_sources(one_armed), list(SOUTH))
+	TEST_ASSERT(length(stamps.pixels(human.surfaces[SOUTH])), "A level 3 plunge stamps nothing on a human face, so the lizard's can't be checked.")
+	var/datum/dirt_template/template = dirt_build_template_now(zone_sources)
+	for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+		TEST_ASSERT(!length(stamps.pixels(template.surfaces[direction])), "A plunge stamps the lizard's face facing [dir2text(direction)].")
+
+/**
+ * A shower's wash takes general dirt off the skin, the garments nothing covers and the underclothes.
+ */
+/datum/unit_test/dirt_drawing/proc/check_wash()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	body.undershirt = /datum/sprite_accessory/clothing/undershirt/tank_black::name
+	body.update_body()
+	var/obj/item/clothing/under/shorts = allocate(/obj/item/clothing/under/shorts/red)
+	var/obj/item/clothing/shoes/boots = allocate(/obj/item/clothing/shoes/workboots)
+	TEST_ASSERT(body.equip_to_slot_if_possible(shorts, ITEM_SLOT_ICLOTHING) && body.equip_to_slot_if_possible(boots, ITEM_SLOT_FEET), "Couldn't dress the body in shorts and boots.")
+	dirt_land(body, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3)
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	var/datum/component/dirtiness/shorts_carrier = shorts.GetComponent(/datum/component/dirtiness)
+	var/datum/component/dirtiness/boots_carrier = boots.GetComponent(/datum/component/dirtiness)
+	TEST_ASSERT(length(own?.mess_splats) && length(own.underclothes_splats) && shorts_carrier?.mess_count() && boots_carrier?.mess_count(), "A plunge into mud didn't land on the skin, the tank top, the shorts and the boots, so washing them can't be checked.")
+	SSdirt.finish_all()
+	// as a shower washes whoever stands under it
+	body.wash(CLEAN_WASH | CLEAN_RAD)
+	TEST_ASSERT(!own.mess_count(), "A wash left the dirt on the skin or the tank top.")
+	TEST_ASSERT(!shorts_carrier.mess_count() && !boots_carrier.mess_count(), "A wash left the dirt on the shorts or the boots.")
+	SSdirt.finish_all()
+	TEST_ASSERT(!length(inset_images(body, SHOES_LAYER)) && !length(inset_images(body, UNIFORM_LAYER)), "The washed shorts or boots still draw dirt.")
+	for(var/zone in dirt_skin_zones())
+		TEST_ASSERT(!length(skin_images(body, zone, DIRT_SKIN_LAYER)), "The washed skin still draws dirt on the [zone].")
+
+/**
+ * Returns the general deposits among splats, oldest first.
+ *
+ * Arguments:
+ * - splats: The splats, or null.
+ */
+/datum/unit_test/dirt_drawing/proc/deposits_in(list/splats)
+	RETURN_TYPE(/list)
+	. = list()
+	for(var/datum/dirt_splat/splat as anything in splats)
+		if(splat.cause)
+			. += splat
+
+/**
+ * Returns the images a worn slot draws inset over its garment.
+ *
+ * Arguments:
+ * - body: The wearer.
+ * - layer: The slot's overlays_standing index.
+ */
+/datum/unit_test/dirt_drawing/proc/inset_images(mob/living/carbon/human/body, layer)
+	RETURN_TYPE(/list)
+	. = list()
+	var/image/root = bulge_drawn_root(body.overlays_standing[layer])
+	for(var/image/drawn as anything in root?.overlays)
+		if(drawn.blend_mode == BLEND_INSET_OVERLAY)
+			. += drawn
+
+/**
+ * Returns the skin containers in a limb's cached images at a layer that hold a baked image.
+ *
+ * Arguments:
+ * - body: The body.
+ * - zone: The limb's body zone.
+ * - layer: DIRT_SKIN_LAYER, or DIRT_HAND_SKIN_LAYER for an arm's hand.
+ */
+/datum/unit_test/dirt_drawing/proc/skin_images(mob/living/carbon/human/body, zone, layer)
+	RETURN_TYPE(/list)
+	. = list()
+	for(var/image/drawn as anything in body.drawn_limb_icons(zone))
+		if(drawn.layer == -layer && length(drawn.overlays))
+			. += drawn
+
+/**
+ * Slime takes any colour: one material for each, whatever the case of its hex, as a splat stores it or apart; text that
+ * isn't "#RRGGBB" is refused without a runtime; and however many colours are asked for, SSdirt keeps
+ * DIRT_SLIME_COLOURS at most.
+ */
+/datum/unit_test/dirt_drawing/proc/check_slime_colours()
+	var/datum/dirt_material/green = dirt_material(DIRT_MATERIAL_SLIME, "#4fc94a")
+	TEST_ASSERT(istype(green), "Slime in a lower case colour made no material.")
+	TEST_ASSERT_EQUAL(green, dirt_material(DIRT_MATERIAL_SLIME, "#4FC94A"), "Slime's colour in two cases made two materials.")
+	TEST_ASSERT_EQUAL(green, dirt_material(green.key), "Slime as a splat stores it ([green.key]) isn't the same material.")
+	TEST_ASSERT_EQUAL(green.base_colour, "#4FC94A", "Slime's colour isn't kept upper case.")
+	for(var/malformed in list("green", "#12345", "#GGGGGG"))
+		TEST_ASSERT_NULL(dirt_material(DIRT_MATERIAL_SLIME, malformed), "Slime coloured [malformed] made a material.")
+	TEST_ASSERT_NULL(dirt_material(DIRT_MATERIAL_SLIME), "Slime without a colour made a material.")
+	for(var/colour_number in 1 to DIRT_SLIME_COLOURS + 6)
+		dirt_material(DIRT_MATERIAL_SLIME, rgb(colour_number * 3, 100, 200))
+	var/held = length(SSdirt.slime_materials.entries)
+	TEST_ASSERT(held <= DIRT_SLIME_COLOURS, "[held] slime materials are kept, past [DIRT_SLIME_COLOURS].")
+
+/**
+ * Mess bakes the same pixels it did before the bake took a material per pixel: two splats on the corpus's human_m (the
+ * chest at level 2, variant 5, and the face at level 4, variant 1), on skin and on a jumpsuit's cloth.
+ */
+/datum/unit_test/dirt_drawing/proc/check_mess_bake()
+	var/list/corpus = json_decode(file2text(DIRT_CORPUS) || "{}")
+	var/list/templates = corpus["templates"]
+	TEST_ASSERT(length(templates), "[DIRT_CORPUS] has no templates.")
+	var/alist/zone_sources = dirt_parity_zone_sources(templates["human_m"])
+	var/list/splats = list(new /datum/dirt_splat(DIRT_ZONE_CHEST, 2, 5, 1), new /datum/dirt_splat(DIRT_ZONE_FACE, 4, 1, 2))
+	var/list/digests = list()
+	var/datum/dirt_masks/skin = made_masks(new /datum/dirt_mask_request(DIRT_MASKS_BODY, zone_sources, DIRT_SURFACE_SKIN, splats))
+	TEST_ASSERT(skin, "The skin's masks weren't made.")
+	for(var/zone, baked in skin.baked_by_limb)
+		digests += "skin [zone] [baked_digest(baked)]"
+	var/datum/dirt_masks/cloth = made_masks(new /datum/dirt_mask_request(DIRT_MASKS_BODY, zone_sources, DIRT_SURFACE_CLOTH, splats))
+	TEST_ASSERT(cloth?.baked, "The jumpsuit's masks weren't made.")
+	digests += "cloth [baked_digest(cloth.baked)]"
+	TEST_ASSERT_EQUAL(jointext(digests, ", "), DIRT_MESS_BAKE_DIGESTS, "Mess bakes other pixels than it did.")
+
+/**
+ * Returns a request's masks, made start to end by a job of its own, outside the queue and the mask cache; null when it
+ * made none.
+ *
+ * Arguments:
+ * - request: The request.
+ */
+/datum/unit_test/dirt_drawing/proc/made_masks(datum/dirt_mask_request/request)
+	RETURN_TYPE(/datum/dirt_masks)
+	var/datum/dirt_mask_job/job = new(request, request.mask_key())
+	job.template_source = SSdirt.template_for(request.zone_sources)
+	// a template queued for it is built first
+	SSdirt.finish_all()
+	SSdirt.work_on(job, FALSE)
+	return job.masks
+
+/**
+ * Returns an MD5 of a baked icon's pixels: GetPixel() of each, row by row in each of its four directions.
+ *
+ * Arguments:
+ * - baked: The baked icon.
+ */
+/datum/unit_test/dirt_drawing/proc/baked_digest(baked)
+	var/icon/baked_icon = icon(baked)
+	var/list/pixels = list()
+	for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+		for(var/icon_y in 1 to ICON_SIZE_Y)
+			for(var/icon_x in 1 to ICON_SIZE_X)
+				pixels += "[baked_icon.GetPixel(icon_x, icon_y, null, direction)]"
+	return md5(jointext(pixels, ","))
+
+/**
+ * The heaviest body: dressed in every slot that takes dirt but the gloves, so a hand shows, with a tail, wings, horns,
+ * hair and a butt drawn on two layers above its clothes, it takes mess to the cap, then every general cause in a
+ * material of its own, then soot and sweat on its tank top and sweat on its bra, then a shot on the butt. It holds
+ * DIRT_MAX_SPLATS, the mess, landed first, gone first, and draws every surface's dirt within MAX_ATOM_OVERLAYS less 40;
+ * where its mud and its oil meet on a garment, each pixel takes the thicker one's colour.
+ */
+/datum/unit_test/dirt_budget
+	parent_type = /datum/unit_test/dirt_drawing
+	// every cause's dirt made on a dressed body, many times over
+	priority = TEST_LONGER
+
+/datum/unit_test/dirt_budget/Run()
+	if(CONFIG_GET(flag/disable_erp_preferences) || CONFIG_GET(flag/disable_lewd_items))
+		TEST_NOTICE(src, "The butt needs genitals, which the config disables.")
+		return
+	// whatever earlier tests left queued is made first
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	body.set_hairstyle(/datum/sprite_accessory/hair/cut::name)
+	var/list/colours = list("#5A8A4A", "#C8D8B0", "#3A2A20")
+	body.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part(/datum/sprite_accessory/tails/lizard/short/twotone::name, colours)
+	body.dna.mutant_bodyparts[FEATURE_WINGS] = build_mutant_part(/datum/sprite_accessory/wings/mammal/bat::name, colours)
+	body.dna.mutant_bodyparts[FEATURE_HORNS] = build_mutant_part(/datum/sprite_accessory/horns/ram::name, colours)
+	body.dna.species.regenerate_organs(body)
+	body.update_body(is_creating = TRUE)
+	var/list/parts = list(body.get_organ_by_type(/obj/item/organ/tail), body.get_organ_by_type(/obj/item/organ/wings), body.get_organ_by_type(/obj/item/organ/horns))
+	TEST_ASSERT(!(null in parts), "Couldn't give the body a tail, wings and horns.")
+	var/obj/item/organ/genital/butt/butt = make_genital(body, /obj/item/organ/genital/butt, ORGAN_SLOT_BUTT, /datum/sprite_accessory/genital/butt/pair::name, list("butt_size" = 6, "butt_uses_skincolor" = FALSE, "butt_uses_skintones" = FALSE))
+	TEST_ASSERT(butt?.apply_visibility_label("Custom") && butt.apply_layering_label("Above all clothing"), "Couldn't give the body a butt drawn above all clothing.")
+	body.underwear = /datum/sprite_accessory/clothing/underwear/male_boxers::name
+	body.undershirt = /datum/sprite_accessory/clothing/undershirt/tank_white::name
+	body.bra = /datum/sprite_accessory/clothing/bra/halterneck_bra::name
+	body.update_body()
+	// in this order: the belt needs the jumpsuit
+	var/list/outfit = list(
+		/obj/item/clothing/under/color/grey = ITEM_SLOT_ICLOTHING,
+		/obj/item/clothing/suit/toggle/labcoat = ITEM_SLOT_OCLOTHING,
+		/obj/item/clothing/shoes/workboots = ITEM_SLOT_FEET,
+		/obj/item/clothing/head/beret = ITEM_SLOT_HEAD,
+		/obj/item/clothing/mask/breath = ITEM_SLOT_MASK,
+		/obj/item/clothing/neck/tie = ITEM_SLOT_NECK,
+		/obj/item/storage/belt/utility = ITEM_SLOT_BELT,
+		/obj/item/storage/backpack = ITEM_SLOT_BACK,
+		/obj/item/clothing/glasses/regular = ITEM_SLOT_EYES,
+		/obj/item/radio/headset = ITEM_SLOT_EARS,
+	)
+	for(var/garment_type, slot in outfit)
+		var/obj/item/garment = allocate(garment_type)
+		TEST_ASSERT(body.equip_to_slot_if_possible(garment, slot), "Couldn't put the [garment.name] on the body.")
+	SSdirt.finish_all()
+	var/obj/item/bodypart/head/head = body.get_bodypart(BODY_ZONE_HEAD)
+	TEST_ASSERT(head.dirt_hair_source(), "The beret hides the hair, so the hair's dirt can't be checked.")
+	for(var/obj/item/organ/part as anything in parts)
+		var/datum/bodypart_overlay/mutant/overlay = part.bodypart_overlay
+		TEST_ASSERT(overlay.can_draw_on_bodypart(part.bodypart_owner, body) && overlay.dirt_shape_source_of(part.bodypart_owner), "The body's [part.name] isn't drawn as dirt reads it, so its dirt can't be checked.")
+	var/datum/dirt_part_source/drawn_butt = dirt_part_drawn(butt, body)
+	TEST_ASSERT(drawn_butt?.layered(), "The butt isn't drawn on two layers, so a part drawn on several can't be checked.")
+	var/clean_overlays = length(body.overlays)
+
+	// mess to the cap, on each zone in turn
+	var/list/zones = dirt_mess_zones()
+	var/huge = dirt_mess_amount_levels(DIRT_MESS_AMOUNT_HUGE)
+	for(var/landing in 1 to DIRT_MAX_SPLATS)
+		dirt_mess_land(body, zones[(landing - 1) % length(zones) + 1], levels = huge)
+	TEST_ASSERT_EQUAL(length(held_splats(body)), DIRT_MAX_SPLATS, "Mess landed up to the cap left [length(held_splats(body))] splats, not [DIRT_MAX_SPLATS].")
+	var/last_mess = SSdirt.serial
+	// list(cause, material, slime's colour): machine work's oil and the plunge's mud last, so the garments hold both
+	var/list/landings = list(
+		list(DIRT_CAUSE_WALK, DIRT_MATERIAL_RED_CLAY),
+		list(DIRT_CAUSE_KNEEL, DIRT_MATERIAL_GRIME),
+		list(DIRT_CAUSE_CRAWL, DIRT_MATERIAL_DRIED_MUD),
+		list(DIRT_CAUSE_DUST, DIRT_MATERIAL_DUST),
+		list(DIRT_CAUSE_WEAR, DIRT_MATERIAL_PLASTER),
+		list(DIRT_CAUSE_SPLASH, DIRT_MATERIAL_GREASE),
+		list(DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT),
+		list(DIRT_CAUSE_BLAST, DIRT_MATERIAL_ASH),
+		list(DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT),
+		list(DIRT_CAUSE_FALL, DIRT_MATERIAL_SLIME, "#C86E3C"),
+		list(DIRT_CAUSE_SLIMED, DIRT_MATERIAL_SLIME, "#4FC94A"),
+		list(DIRT_CAUSE_DOUSE, DIRT_MATERIAL_SLIME, "#3C64C8"),
+		list(DIRT_CAUSE_MACHINE, DIRT_MATERIAL_OIL),
+		list(DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD),
+	)
+	for(var/list/landing as anything in landings)
+		TEST_ASSERT(dirt_land(body, landing[1], landing[2], 3, 0, LAZYACCESS(landing, 3)), "[landing[1]] in [landing[2]] landed nowhere on the dressed body.")
+	// nothing lands on the underclothes under the jumpsuit and labcoat: they hold it from before those went on
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	var/torso_and_arms = DIRT_LIMB_BIT(DIRT_LIMB_TORSO) | DIRT_LIMB_BIT(DIRT_LIMB_R_ARM) | DIRT_LIMB_BIT(DIRT_LIMB_L_ARM)
+	// variant 5's sweat wets the halterneck's straps past the tank top
+	TEST_ASSERT(own.add_underclothes_dirt(DIRT_UNDERCLOTHES_UNDERSHIRT, DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 3, torso_and_arms, 0, redraw = FALSE) && own.add_underclothes_dirt(DIRT_UNDERCLOTHES_UNDERSHIRT, DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 3, torso_and_arms, 5, redraw = FALSE) && own.add_underclothes_dirt(DIRT_UNDERCLOTHES_BRA, DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 3, torso_and_arms, 5, redraw = FALSE), "Couldn't put soot and sweat on the tank top and sweat on the bra.")
+	var/list/changed = list()
+	changed[own] = list(null)
+	dirt_draw_landing(body, changed)
+	TEST_ASSERT(dirt_mess_land(body, DIRT_ZONE_BUTT), "A shot on the butt above the clothes didn't land.")
+	TEST_ASSERT(length(own.part_mess_splats[ORGAN_SLOT_BUTT]), "The butt drawn above the clothes took no share of a shot on it.")
+	SSdirt.finish_all()
+
+	var/list/serials = list()
+	for(var/datum/dirt_splat/splat as anything in held_splats(body))
+		serials += splat.serial
+	TEST_ASSERT_EQUAL(length(serials), DIRT_MAX_SPLATS, "Past the cap the body holds [length(serials)] splats, not [DIRT_MAX_SPLATS].")
+	TEST_ASSERT(min(serials) > last_mess && (SSdirt.serial in serials), "Past the cap the body holds splats [min(serials)] to [max(serials)], not the newest: the mess, landed first (up to [last_mess]), should go first.")
+	var/drawn_overlays = length(body.overlays)
+	TEST_NOTICE(src, "Dressed, with a tail, wings, horns, hair and a butt, the body draws [clean_overlays] overlays clean and [drawn_overlays] dirty at the cap, of the [MAX_ATOM_OVERLAYS] it may.")
+	// room for whatever else a round puts on a body
+	TEST_ASSERT(drawn_overlays < MAX_ATOM_OVERLAYS - 40, "A body dirty everywhere at the cap draws [drawn_overlays] overlays, within 40 of MAX_ATOM_OVERLAYS ([MAX_ATOM_OVERLAYS]).")
+	check_surfaces(body, parts)
+	check_merge(body)
+
+/**
+ * Checks that every surface of the dirty body draws its dirt: the skin in a container on each limb its masks hold a baked
+ * image for, a hand's among them; the tank top's soot in the underclothes' container, and the tank top's and the bra's
+ * sweat in a multiplier each; each garment holding dirt in an inset image; the tail, the wings and the horns in a
+ * container at each of their layers; the hair in one container; the butt's share in a container over its front image.
+ *
+ * Arguments:
+ * - body: The body.
+ * - parts: Its tail, wings and horns.
+ */
+/datum/unit_test/dirt_budget/proc/check_surfaces(mob/living/carbon/human/body, list/parts)
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	var/datum/dirt_masks/skin_masks = own.skin?.masks
+	TEST_ASSERT(skin_masks, "The dressed body's skin draws no dirt.")
+	var/dirty_hands = 0
+	for(var/zone in dirt_skin_zones())
+		if(skin_masks.baked_by_limb[zone])
+			TEST_ASSERT(length(skin_images(body, zone, DIRT_SKIN_LAYER)), "The skin's dirt on the [zone] isn't drawn.")
+		var/obj/item/bodypart/limb = body.get_bodypart(zone)
+		if((zone == BODY_ZONE_L_ARM || zone == BODY_ZONE_R_ARM) && skin_masks.baked_by_limb[limb.aux_zone])
+			TEST_ASSERT(length(skin_images(body, zone, DIRT_HAND_SKIN_LAYER)), "The skin's dirt on the [limb.aux_zone] isn't drawn.")
+			dirty_hands++
+	TEST_ASSERT(dirty_hands, "Neither hand's skin holds dirt, so a hand's container can't be checked.")
+
+	var/list/multipliers = list()
+	for(var/image/drawn as anything in multiply_images(body.drawn_limb_icons(BODY_ZONE_CHEST)))
+		multipliers += drawn.icon
+	// list(DIRT_UNDERCLOTHES_* define, accessory name)
+	for(var/list/entry as anything in list(list(DIRT_UNDERCLOTHES_UNDERSHIRT, /datum/sprite_accessory/clothing/undershirt/tank_white::name), list(DIRT_UNDERCLOTHES_BRA, /datum/sprite_accessory/clothing/bra/halterneck_bra::name)))
+		var/datum/dirt_drawing/sweaty = own.underclothes_drawings?[dirt_underclothes_key(entry[1], entry[2])]
+		TEST_ASSERT(sweaty?.wet && (sweaty.wet in multipliers), "The sweaty [entry[2]] draws no multiplier of its own.")
+	var/datum/dirt_drawing/tank_top = own.underclothes_drawings?[dirt_underclothes_key(DIRT_UNDERCLOTHES_UNDERSHIRT, /datum/sprite_accessory/clothing/undershirt/tank_white::name)]
+	TEST_ASSERT(tank_top?.masks?.baked && holds_baked(body, BODY_ZONE_CHEST, tank_top.masks.baked), "The tank top's soot isn't drawn in the underclothes' container.")
+
+	var/list/dirty_garments = list()
+	for(var/obj/item/worn as anything in body.get_equipped_items())
+		var/datum/component/dirtiness/carrier = worn.GetComponent(/datum/component/dirtiness)
+		if(!carrier?.mess_count())
+			continue
+		TEST_ASSERT(length(inset_images(body, dirt_slot_layer(body.get_slot_by_item(worn)))), "The [worn.name] holds dirt but draws none.")
+		dirty_garments += worn
+	TEST_ASSERT((body.w_uniform in dirty_garments) && (body.wear_suit in dirty_garments) && (body.shoes in dirty_garments), "The jumpsuit, the labcoat or the boots hold no dirt, so their drawing can't be checked.")
+
+	for(var/obj/item/organ/part as anything in parts)
+		var/datum/dirt_drawing/drawing = own.part_drawings?[part.slot]
+		TEST_ASSERT(length(drawing?.masks?.baked_by_layer), "The body's [part.name] draws no dirt.")
+		for(var/layer_key, baked in drawing.masks.baked_by_layer)
+			TEST_ASSERT(holds_baked(body, part.bodypart_owner.body_zone, baked), "The body's [part.name] draws no container of its dirt at its [layer_key] layer.")
+	TEST_ASSERT_EQUAL(length(hair_containers(body)), 1, "The hair draws [length(hair_containers(body))] containers of its dirt, not one.")
+	var/datum/dirt_drawing/share = own.part_drawings?[ORGAN_SLOT_BUTT]
+	TEST_ASSERT(share?.masks?.baked && holds_baked(body, BODY_ZONE_CHEST, share.masks.baked), "The butt draws no container of its share over its front image.")
+
+/**
+ * Checks that where a garment's mud and oil alone draw, one a role thicker than the other, the thicker one's colour is
+ * baked, in its role's tint: each deposit rasterised as the garment's mask job rasterises it (packed, then kept to its
+ * limbs), on the template its masks were made on.
+ *
+ * Arguments:
+ * - body: The body wearing it.
+ */
+/datum/unit_test/dirt_budget/proc/check_merge(mob/living/carbon/human/body)
+	var/datum/component/dirtiness/garment_carrier
+	var/datum/dirt_splat/mud
+	var/datum/dirt_splat/oil
+	for(var/datum/component/dirtiness/carrier as anything in dirt_carriers(body))
+		// a garment with no mess, whose masks are made
+		if(!isitem(carrier.parent) || length(deposits_in(carrier.mess_splats)) != length(carrier.mess_splats) || !carrier.cloth?.masks?.baked || carrier.cloth.masks.key != carrier.cloth.key)
+			continue
+		mud = null
+		oil = null
+		for(var/datum/dirt_splat/deposit as anything in carrier.mess_splats)
+			if(deposit.material == DIRT_MATERIAL_MUD)
+				mud = deposit
+			else if(deposit.material == DIRT_MATERIAL_OIL)
+				oil = deposit
+		if(mud && oil)
+			garment_carrier = carrier
+			break
+	TEST_ASSERT(garment_carrier, "No garment without mess holds both the plunge's mud and machine work's oil, so their merge can't be checked.")
+	var/obj/item/garment = garment_carrier.parent
+	var/datum/dirt_mask_request/request = garment_carrier.cloth.request
+	var/datum/dirt_template/template = dirt_build_template_now(request.zone_sources)
+	var/icon/baked = icon(garment_carrier.cloth.masks.baked)
+	var/list/ranks = dirt_role_ranks()
+	var/checked = 0
+	for(var/direction in dirt_mask_directions())
+		var/datum/dirt_surface/surface = template.surfaces[direction]
+		// each deposit -> its roles
+		var/list/roles_of = list()
+		for(var/datum/dirt_splat/deposit as anything in garment_carrier.mess_splats)
+			var/datum/dirt_pixels/raster = dirt_rasterise(deposit.cause, dirt_material(deposit.material), deposit.level, deposit.variant, request.side, DIRT_SURFACE_CLOTH, surface)
+			raster = dirt_pixels_from_drawn(raster.drawn(), surface.width, surface.height)
+			dirt_keep_limbs(raster, deposit.limbs, surface)
+			roles_of[deposit] = raster.roles
+		var/list/mud_roles = roles_of[mud]
+		var/list/oil_roles = roles_of[oil]
+		for(var/index in 1 to length(mud_roles))
+			var/mud_role = mud_roles[index]
+			var/oil_role = oil_roles[index]
+			if(!mud_role || !oil_role || ranks[mud_role] == ranks[oil_role])
+				continue
+			var/alone = TRUE
+			for(var/datum/dirt_splat/other, roles in roles_of)
+				var/list/other_roles = roles
+				if(other != mud && other != oil && other_roles[index])
+					alone = FALSE
+			if(!alone)
+				continue
+			var/mud_thicker = ranks[mud_role] > ranks[oil_role]
+			var/role = mud_thicker ? mud_role : oil_role
+			var/datum/dirt_material/thicker = dirt_material(mud_thicker ? mud.material : oil.material)
+			// haze is baked as film at half its alpha
+			var/list/tint = thicker.tints[role == DIRT_ROLE_HAZE ? DIRT_ROLE_FILM : role]
+			var/list/wanted = rgb2num(tint[1])
+			var/row = floor((index - 1) / surface.width)
+			var/pixel = baked.GetPixel(index - row * surface.width, surface.height - row, null, direction)
+			var/list/channels = pixel ? rgb2num(pixel) : list(null, null, null)
+			TEST_ASSERT(channels[1] == wanted[1] && channels[2] == wanted[2] && channels[3] == wanted[3], "Where the [garment.name]'s mud and oil meet facing [dir2text(direction)] at pixel [index], the thicker [thicker.name] should bake [tint[1]], not [pixel || "nothing"].")
+			checked++
+	TEST_ASSERT(checked, "The [garment.name]'s mud and oil never meet alone with one a role thicker, so their merge can't be checked.")
+
+/**
+ * Returns every splat a person carries: on their skin, parts, drawn parts, hair and underclothes, and on what they wear.
+ *
+ * Arguments:
+ * - body: The person.
+ */
+/datum/unit_test/dirt_budget/proc/held_splats(mob/living/carbon/human/body)
+	RETURN_TYPE(/list)
+	. = list()
+	for(var/datum/component/dirtiness/carrier as anything in dirt_carriers(body))
+		. += carrier.mess_splats
+		for(var/alist/slots as anything in list(carrier.part_mess_splats, carrier.part_splats, carrier.underclothes_splats))
+			for(var/key, splats in slots)
+				. += splats
+
+#undef DIRT_CORPUS
+#undef DIRT_MESS_BAKE_DIGESTS
+#undef DIRT_WAG_CHECK_FILE
+#undef DIRT_TAIL_HIP_COLUMN
+#undef DIRT_TAIL_HIP_ROW

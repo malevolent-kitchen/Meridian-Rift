@@ -11,45 +11,69 @@
  * over that layer's images, at their layer and offsets, holding the baked image of its share. So it draws wherever the
  * genital does, over clothing or through a portal (penis_only(), lower_body_only()), and takes the height filter with
  * it (dirt_container_over()). A butt's back image draws under every surface, so its share is drawn in that surface's
- * masks; the container holds only the directions its front image shows over what it lies on.
+ * masks; the container holds only the directions its front image shows over what it lies on. A genital drawn over the
+ * skin takes the skin's general dirt on its own pixels too, from the skin's masks
+ * (/datum/dirt_masks/var/baked_by_part), in the same container under its share.
  */
 /datum/bodypart_overlay/mutant/genital/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	. = ..()
 	if(dirt_bare || layer_index != EXTERNAL_FRONT_UNDER_CLOTHES || !length(.))
 		return
-	var/datum/component/dirtiness/carrier = dirt_share_carrier(limb)
-	if(!carrier)
+	var/datum/component/dirtiness/carrier = dirt_drawn_carrier(limb)
+	var/sharing = length(carrier?.part_mess_splats[organ_slot])
+	var/alist/body_baked = carrier?.skin?.masks?.baked_by_part
+	if(!sharing && !body_baked)
 		return
 	var/kind = dirt_part_kind(limb.owner.get_organ_slot(organ_slot))
+	if(body_baked && !dirt_keys_of_kind(body_baked, kind))
+		if(!sharing)
+			return
+		body_baked = null
 	// a kind read from its front layer alone is these images, so they needn't be drawn again for it
-	var/datum/dirt_masks/masks = carrier.ready_part_masks(organ_slot, length(dirt_part_layers(kind)) == 1 ? dirt_part_source_of(kind, .) : dirt_share_source(limb))
-	var/mutable_appearance/container = masks?.baked && dirt_container_over(., masks.baked)
+	var/datum/dirt_part_source/source = length(dirt_part_layers(kind)) == 1 ? dirt_part_source_of(kind, .) : dirt_share_source(limb)
+	var/datum/dirt_masks/masks = sharing ? carrier.ready_part_masks(organ_slot, source) : null
+	var/icon/body_dirt = source && body_baked?[source.placed_key(DIRT_SKIN_LAYER)]
+	var/mutable_appearance/container = (masks?.baked || body_dirt) && dirt_container_over(., masks?.baked, body_dirt)
 	if(container)
 		.[container] = NONE
 
-/// Adds the key of the share's masks, or "pending" while they're made, so the limb's images follow it, kept on its own
-/// mob (limb_icons_for()).
+/// Adds the key of the share's masks, or "pending" while they're made, and of the skin's general dirt on it, so the
+/// limb's images follow them, kept on its own mob (limb_icons_for()).
 /datum/bodypart_overlay/mutant/genital/icon_render_key(obj/item/bodypart/limb)
 	. = ..()
+	var/datum/component/dirtiness/carrier = dirt_drawn_carrier(limb)
+	var/datum/dirt_drawing/skin = carrier?.skin
+	// while the skin's request draws general dirt on parts, its masks are brought up to date first, as the skin's
+	// overlay would: it may be keyed after this one
+	var/datum/dirt_masks/skin_masks = skin?.request?.deposit_parts ? skin.current(limb.owner, DIRT_REDRAW_BODY) : skin?.masks
 	// checked first, so a clean genital's redraws don't build the key string
-	if(!dirt_share_carrier(limb))
+	if(!length(carrier?.part_mess_splats[organ_slot]) && !skin_masks?.part_keys)
 		return
 	// the override in _genital.dm, included after this one, adds the layering and the device once this returns
-	. += dirt_share_key(limb, "[jointext(., "|")]|[is_custom_layered(limb = limb) ? layer_mode : "default"]|[device_state]")
+	var/dirt_key = dirt_share_key(limb, "[jointext(., "|")]|[is_custom_layered(limb = limb) ? layer_mode : "default"]|[device_state]")
+	if(dirt_key)
+		. += dirt_key
 
 /**
- * Returns what the genital's own mess draws as, for keys, after DIRT_PRIVATE_KEY: its masks' key, "pending" while
- * they're made, or null while it has none or doesn't draw as itself. Asking queues masks not made yet. Given its own
- * render key, the part source is read again only when that changes: the key covers the genital's sprites, colours,
- * layering and device, which are what the part source is read from.
+ * Returns what the genital's own dirt draws as, for keys, after DIRT_PRIVATE_KEY: the key of the skin's general dirt on
+ * it (/datum/dirt_masks/var/part_keys), and its share's masks' key, "pending" while they're made; or null while it has
+ * neither or doesn't draw as itself. Asking queues share masks not made yet. Given its own render key, the part source
+ * is read again only when that changes: the key covers the genital's sprites, colours, layering and device, which are
+ * what the part source is read from.
  *
  * Arguments:
  * - limb: The limb it's drawn on.
  * - own_key: The genital's own render key, without its mess, joined, or null to read the part source now.
  */
 /datum/bodypart_overlay/mutant/genital/proc/dirt_share_key(obj/item/bodypart/limb, own_key)
-	var/datum/component/dirtiness/carrier = dirt_share_carrier(limb)
-	if(!carrier)
+	var/datum/component/dirtiness/carrier = dirt_drawn_carrier(limb)
+	var/sharing = length(carrier?.part_mess_splats[organ_slot])
+	var/alist/body_keys = carrier?.skin?.masks?.part_keys
+	// a key starts with its part's kind (/datum/dirt_part_source/proc/part_key()): without one of this kind, the part
+	// source needn't be read for it
+	if(body_keys && !dirt_keys_of_kind(body_keys, dirt_part_kind(limb.owner.get_organ_slot(organ_slot))))
+		body_keys = null
+	if(!sharing && !body_keys)
 		return null
 	var/datum/dirt_part_source/source
 	if(isnull(own_key))
@@ -59,8 +83,25 @@
 			dirt_source = dirt_share_source(limb)
 			dirt_source_key = own_key
 		source = dirt_source
+	var/body_key = source && body_keys?[source.placed_key(DIRT_SKIN_LAYER)]
+	if(!sharing)
+		return body_key && "[DIRT_PRIVATE_KEY]dirt=[body_key]"
 	var/datum/dirt_masks/masks = carrier.ready_part_masks(organ_slot, source)
-	return "[DIRT_PRIVATE_KEY]mess=[masks ? masks.key : "pending"]"
+	return "[DIRT_PRIVATE_KEY][body_key ? "dirt=[body_key]|" : ""]mess=[masks ? masks.key : "pending"]"
+
+/**
+ * Returns whether some keys of part sources include one of a kind (/datum/dirt_part_source/proc/part_key()).
+ *
+ * Arguments:
+ * - keys: alist(placed or part key = anything).
+ * - kind: A DIRT_PART_* define.
+ */
+/proc/dirt_keys_of_kind(alist/keys, kind)
+	var/prefix = "[kind]|"
+	for(var/key in keys)
+		if(findtextEx(key, prefix, 1, length(prefix) + 1))
+			return TRUE
+	return FALSE
 
 /**
  * Returns what the genital draws now as a part source (dirt_part_source_of()), or null.
@@ -74,17 +115,17 @@
 	return dirt_part_source_of(kind, dirt_part_images(limb, kind))
 
 /**
- * Returns the carrier of the genital's own mess while it has some and draws as itself, or null.
+ * Returns the carrier of the genital's owner's dirt while the genital draws as itself, so its own and the skin's can go
+ * on it, or null.
  *
  * Arguments:
  * - limb: The limb it's drawn on.
  */
-/datum/bodypart_overlay/mutant/genital/proc/dirt_share_carrier(obj/item/bodypart/limb)
+/datum/bodypart_overlay/mutant/genital/proc/dirt_drawn_carrier(obj/item/bodypart/limb)
 	var/mob/living/carbon/human/owner = limb?.owner
 	if(!istype(owner) || device_state || !dirt_draws_itself())
 		return null
-	var/datum/component/dirtiness/carrier = owner.GetComponent(/datum/component/dirtiness)
-	return length(carrier?.part_mess_splats[organ_slot]) ? carrier : null
+	return owner.GetComponent(/datum/component/dirtiness)
 
 /// Returns whether the genital draws its own sprites, so mess can go on them.
 /datum/bodypart_overlay/mutant/genital/proc/dirt_draws_itself()

@@ -1,7 +1,20 @@
+/// How many twister words the draft stream keeps its state in, and how far on the twist reaches (MT19937's N and M).
+#define DIRT_DRAFT_WORDS 624
+#define DIRT_DRAFT_REACH 397
+/// The most v23 noise lattice points SSdirt.lattice keeps before it's emptied: a general deposit samples about 200,
+/// 1,400 at most (measured).
+#define DIRT_LATTICE_POINTS 2048
+/// The low half of the 32-bit word (`high`, `low`) times the constant (`by_high`, `by_low`), mod 2^32: low * by_low,
+/// through `low`'s bytes, so no product passes 2^24. Pass it variables: it reads them more than once.
+#define DIRT_DRAFT_PRODUCT_LOW(low, by_low) (((((low) & 255) * (by_low)) + (((((low) >> 8) * (by_low)) & 255) << 8)) & 65535)
+/// The high half of that product: the low half's carry, then low * by_high and high * by_low mod 2^16, through bytes.
+#define DIRT_DRAFT_PRODUCT_HIGH(high, low, by_high, by_low) ((((((((low) & 255) * (by_low)) & 65535) + (((((low) >> 8) * (by_low)) & 255) << 8)) >> 16) + ((((low) & 255) * (by_low)) >> 16) + ((((low) >> 8) * (by_low)) >> 8) + ((((low) & 255) * (by_high)) & 65535) + (((((low) >> 8) * (by_high)) & 255) << 8) + ((((high) & 255) * (by_low)) & 65535) + (((((high) >> 8) * (by_low)) & 255) << 8)) & 65535)
+
 /**
  * A stream of random draws seeded by text, the same on every server and in the reference generator, so a mask drawn
  * here matches the reference's pixel for pixel. The nth draw, counting from 0, is md5("[seed]:[n]") cut to its first
- * six hex digits: a 24-bit integer, which a DM number holds exactly.
+ * six hex digits: a 24-bit integer, which a DM number holds exactly. Mess draws from it; under DIRT_DRAFT_EXACT general
+ * deposits draw from the draft stream (/datum/dirt_random/draft).
  *
  * Everything built on draws spends them in the reference's order. Never take a draw with rand() or prob(), and never
  * take a modulo with % or %% on something that may come out negative: use DIRT_MODULO.
@@ -84,6 +97,29 @@
 	return options[randrange(length(options)) + 1]
 
 /**
+ * Returns one of `options` by whole-number weights, from one draw: the draw picks a place below their sum, and the
+ * option whose share holds it is taken. The reference returns it in a list of one.
+ *
+ * Arguments:
+ * - options: The list to pick from.
+ * - weights: Each option's weight, a whole number, in the same order.
+ *
+ * Crashes:
+ * - Divides by zero when the weights sum to 0.
+ */
+/datum/dirt_random/proc/choices(list/options, list/weights)
+	var/total = 0
+	for(var/weight in weights)
+		total += weight
+	var/target = randrange(total)
+	for(var/position in 1 to length(options))
+		var/weight = weights[position]
+		if(target < weight)
+			return options[position]
+		target -= weight
+	return options[length(options)]
+
+/**
  * Returns a normally distributed number, from two draws (Box-Muller).
  *
  * The first draw is turned round to 1 - random(), so the log never sees 0. DM's trigonometry takes degrees.
@@ -113,6 +149,16 @@
 	return items
 
 /**
+ * Returns a whole number from 0 up to `count`, never `count`, as the reference's draw_index() takes one: one
+ * randrange() here, int(random() * count) on the draft stream.
+ *
+ * Arguments:
+ * - count: How many results there are, a positive whole number.
+ */
+/datum/dirt_random/proc/draw_index(count)
+	return randrange(count)
+
+/**
  * Returns `count` of `items` without repeats, as a new list: a Fisher-Yates from the front, stopped after `count`
  * draws. `items` is left as it was.
  *
@@ -131,6 +177,434 @@
 	return pool.Copy(1, count + 1)
 
 /**
+ * Returns a general deposit's stream: the draft stream under DIRT_DRAFT_EXACT, else the portable one mess draws from.
+ *
+ * Arguments:
+ * - seed: The stream's text, as the reference spells it ("walk:3").
+ */
+/proc/dirt_general_stream(seed)
+	RETURN_TYPE(/datum/dirt_random)
+#ifdef DIRT_DRAFT_EXACT
+	return new /datum/dirt_random/draft(seed)
+#else
+	return new /datum/dirt_random(seed)
+#endif
+
+/**
+ * The original draft's stream: Python's random.Random(seed text), word for word, so a general deposit draws as the
+ * draft drew it. A Mersenne twister (MT19937) seeded from text as CPython seeds it, on 16-bit halves, every product
+ * through bytes so nothing passes 2^24. random() is CPython's 53-bit fraction rounded to float32, as the reference
+ * rounds it; randrange(), randint(), choose() and shuffle() take whole draws as CPython's _randbelow() does, rejecting
+ * those past the count; gauss() keeps the second of each pair for its next call; choices() bisects the weights'
+ * running sums as CPython does. draw() and sample() are the portable stream's alone: never call them on this one.
+ *
+ * Every stream of one seed text shares its words (SSdirt.draft_words), so a text is seeded once while it's kept.
+ */
+/datum/dirt_random/draft
+	/// The seed text's words, shared by every stream of it.
+	var/datum/dirt_draft_words/words
+	/// The next word's place in `words`, from 0.
+	var/position = 0
+	/// The high half of the word next_word() read last.
+	var/word_high = 0
+	/// Its low half.
+	var/word_low = 0
+	/// The second value of gauss()'s last pair, for its next call, or null.
+	var/gauss_next
+
+/// Starts a stream at its seed text's first word, sharing the text's words with every other stream of it.
+/datum/dirt_random/draft/New(seed)
+	. = ..()
+	words = SSdirt.draft_words.fetch(src.seed) || SSdirt.draft_words.store_value(src.seed, new /datum/dirt_draft_words(src.seed))
+
+/**
+ * Reads the next 32-bit word into word_high and word_low, making it first if no stream of this text has.
+ */
+/datum/dirt_random/draft/proc/next_word()
+	var/datum/dirt_draft_words/kept = words
+	if(position >= kept.count)
+		kept.fill(position + 1)
+	// three words in four numbers of 24 bits
+	var/list/packed = kept.packed
+	var/group = floor(position / 3) * 4
+	switch(position % 3)
+		if(0)
+			var/first = packed[group + 1]
+			word_high = first >> 8
+			word_low = ((first & 255) << 8) | (packed[group + 2] >> 16)
+		if(1)
+			word_high = packed[group + 2] & 65535
+			word_low = packed[group + 3] >> 8
+		if(2)
+			var/fourth = packed[group + 4]
+			word_high = ((packed[group + 3] & 255) << 8) | (fourth >> 16)
+			word_low = fourth & 65535
+	position++
+
+/**
+ * Returns the top `bits` of the next word, as CPython's getrandbits().
+ *
+ * Arguments:
+ * - bits: 1 to 24.
+ */
+/datum/dirt_random/draft/proc/getrandbits(bits)
+	next_word()
+	if(bits <= 16)
+		return word_high >> (16 - bits)
+	return (word_high << (bits - 16)) | (word_low >> (32 - bits))
+
+/**
+ * Returns CPython's random(), (first word >> 5) * 2^26 + (second word >> 6) over 2^53, rounded to the nearest
+ * float32, ties to even: the top 24 bits from the first one set, then the next bit and whether any under it is set.
+ */
+/datum/dirt_random/draft/random()
+	next_word()
+	var/first_high = word_high
+	var/first_low = word_low
+	next_word()
+	// the 53 bits: the top 24, then 29 under them as 19 and 10
+	var/top = (first_high << 8) | (first_low >> 8)
+	var/rest_high = (((first_low >> 5) & 7) << 16) | word_high
+	var/rest_low = word_low >> 6
+	var/shift = 0
+	while(top < 8388608 && shift < 53)
+		top = (top << 1) | (rest_high >> 18)
+		rest_high = ((rest_high << 1) & 524287) | (rest_low >> 9)
+		rest_low = (rest_low << 1) & 1023
+		shift++
+	if((rest_high & 262144) && ((rest_high & 262143) || rest_low || (top & 1)))
+		top++
+	return top / (2 ** (24 + shift))
+
+/**
+ * Returns a whole number from 0 up to `count`, never `count`, as CPython's _randbelow(): the top bits of a word, as
+ * many as `count` has, until they're under it.
+ *
+ * Arguments:
+ * - count: A whole number from 1 up to 2^24 - 1.
+ */
+/datum/dirt_random/draft/randrange(count)
+	var/bits = 1
+	var/limit = 2
+	while(limit <= count && bits < 24)
+		bits++
+		limit *= 2
+	// each draw is under `count` more often than not: 64 misses in a row don't happen
+	for(var/attempt in 1 to 64)
+		var/drawn = getrandbits(bits)
+		if(drawn < count)
+			return drawn
+	CRASH("A dirt draft stream drew 64 times past [count].")
+
+/// int(random() * count), taken exactly.
+/datum/dirt_random/draft/draw_index(count)
+	return dirt_fraction_index(random(), count)
+
+/**
+ * Returns one of `options` by whole-number weights, as CPython's choices(): random() times their sum, and the first
+ * option whose running sum is past it, the last if none is.
+ *
+ * Arguments:
+ * - options: The list to pick from.
+ * - weights: Each option's weight, a whole number, in the same order; their sum up to 4096.
+ */
+/datum/dirt_random/draft/choices(list/options, list/weights)
+	var/total = 0
+	for(var/weight in weights)
+		total += weight
+	var/fraction = random()
+	var/place = fraction * total
+	var/bound = 0
+	for(var/option_number in 1 to length(options) - 1)
+		bound += weights[option_number]
+		// float32 can round the place up onto a bound it's under
+		if(bound > place || (bound == place && dirt_fraction_below(fraction, total, bound)))
+			return options[option_number]
+	return options[length(options)]
+
+/**
+ * Returns a normally distributed number as CPython's gauss(): a pair from two random()s, the cosine's returned and the
+ * sine's kept for the next call.
+ *
+ * Arguments:
+ * - mean: The centre of the distribution.
+ * - deviation: Its standard deviation.
+ */
+/datum/dirt_random/draft/gauss(mean, deviation)
+	var/drawn = gauss_next
+	gauss_next = null
+	if(isnull(drawn))
+		var/angle = random() * 360
+		var/radius = sqrt(-2 * log(1 - random()))
+		drawn = cos(angle) * radius
+		gauss_next = sin(angle) * radius
+	return mean + drawn * deviation
+
+/**
+ * A seed text's draft-stream words, as every stream of it reads them: the tempered words made so far, three packed in
+ * four 24-bit numbers, and while it's SSdirt.draft_open, the twister's state to make more. Closed, it's seeded again
+ * and twisted on to where it stopped when a stream needs more.
+ */
+/datum/dirt_draft_words
+	/// The seed text.
+	var/seed
+	/// The words made, each word's high then low half, cut in 24-bit pieces: three words in four numbers.
+	var/list/packed = list()
+	/// How many words are made.
+	var/count = 0
+	/// The twister's DIRT_DRAFT_WORDS words, high and low halves in turn, or null while it's closed.
+	var/list/state
+
+/// An entry for a seed text, its twister not seeded until a stream needs a word.
+/datum/dirt_draft_words/New(seed)
+	. = ..()
+	src.seed = seed
+
+/**
+ * Seeds the twister again and twists it on past the words already made, closing the entry that was open.
+ */
+/datum/dirt_draft_words/proc/open()
+	var/datum/dirt_draft_words/was_open = SSdirt.draft_open
+	if(was_open && was_open != src)
+		was_open.state = null
+	SSdirt.draft_open = src
+	state = dirt_draft_seeded(seed)
+	for(var/made in 0 to count - 1)
+		twist(made % DIRT_DRAFT_WORDS)
+
+/**
+ * Twists one word of the state in place. Words twist in order, so the next is still untwisted and the one
+ * DIRT_DRAFT_REACH on is twisted only past the first 227, as one whole twist leaves them.
+ *
+ * Arguments:
+ * - slot: The word, 0 to DIRT_DRAFT_WORDS - 1.
+ */
+/datum/dirt_draft_words/proc/twist(slot)
+	var/list/twister = state
+	var/following = ((slot + 1) % DIRT_DRAFT_WORDS) * 2
+	var/ahead = ((slot + DIRT_DRAFT_REACH) % DIRT_DRAFT_WORDS) * 2
+	// the slot's top bit, the next word's other 31
+	var/mixed_high = (twister[slot * 2 + 1] & 32768) | (twister[following + 1] & 32767)
+	var/mixed_low = twister[following + 2]
+	var/high = twister[ahead + 1] ^ (mixed_high >> 1)
+	var/low = twister[ahead + 2] ^ ((mixed_low >> 1) | ((mixed_high & 1) << 15))
+	if(mixed_low & 1)
+		high ^= 39176
+		low ^= 45279
+	twister[slot * 2 + 1] = high
+	twister[slot * 2 + 2] = low
+
+/**
+ * Makes words until `wanted` are made, opening the twister first if it's closed.
+ *
+ * Arguments:
+ * - wanted: How many words there should be.
+ */
+/datum/dirt_draft_words/proc/fill(wanted)
+	if(!state)
+		open()
+	var/list/twister = state
+	for(var/made in count to wanted - 1)
+		var/slot = made % DIRT_DRAFT_WORDS
+		twist(slot)
+		// tempered
+		var/high = twister[slot * 2 + 1]
+		var/low = twister[slot * 2 + 2]
+		low ^= (low >> 11) | ((high & 2047) << 5)
+		high ^= high >> 11
+		var/shifted_high = ((high & 511) << 7) | (low >> 9)
+		var/shifted_low = (low & 511) << 7
+		high ^= shifted_high & 40236
+		low ^= shifted_low & 22144
+		high ^= (((high & 1) << 15) | (low >> 1)) & 61382
+		low ^= high >> 2
+		switch(made % 3)
+			if(0)
+				packed += (high << 8) | (low >> 8)
+				packed += (low & 255) << 16
+			if(1)
+				packed[length(packed)] |= high
+				packed += low << 8
+			if(2)
+				packed[length(packed)] |= high >> 8
+				packed += ((high & 255) << 16) | low
+	count = max(count, wanted)
+
+/**
+ * Returns the twister's state for a seed text as CPython's random.Random(text) leaves it before its first twist:
+ * init_genrand(19650218), then init_by_array() of its key, the text's bytes then their SHA-512 digest read as one
+ * big-endian number, cut into 32-bit words from the lowest. DIRT_DRAFT_WORDS words, high and low halves in turn.
+ *
+ * Arguments:
+ * - seed: The seed text, ASCII.
+ */
+/proc/dirt_draft_seeded(seed)
+	RETURN_TYPE(/list)
+	// init_genrand(19650218): the same for every text
+	var/static/list/genrand
+	if(!genrand)
+		var/high = 299
+		var/low = 54954
+		genrand = list(high, low)
+		for(var/slot in 1 to DIRT_DRAFT_WORDS - 1)
+			var/mixed_low = low ^ (high >> 14)
+			var/product_low = DIRT_DRAFT_PRODUCT_LOW(mixed_low, 35173) + slot
+			high = (DIRT_DRAFT_PRODUCT_HIGH(high, mixed_low, 27655, 35173) + (product_low >> 16)) & 65535
+			low = product_low & 65535
+			genrand += high
+			genrand += low
+	// the key: the digest's 16 words from its end, then the text's from its end, its first word short of bytes padded
+	var/digest = rustg_hash_string(RUSTG_HASH_SHA512, seed)
+	var/list/key = list()
+	for(var/word in 0 to 15)
+		var/start = 121 - 8 * word
+		key += hex2num(copytext(digest, start, start + 4))
+		key += hex2num(copytext(digest, start + 4, start + 8))
+	var/text_length = length(seed)
+	for(var/word in 0 to ceil(text_length / 4) - 1)
+		var/list/bytes = list()
+		for(var/byte_position in text_length - 4 * word - 3 to text_length - 4 * word)
+			bytes += byte_position >= 1 ? text2ascii(seed, byte_position) : 0
+		key += bytes[1] * 256 + bytes[2]
+		key += bytes[3] * 256 + bytes[4]
+	var/key_words = length(key) / 2
+	var/list/state = genrand.Copy()
+	var/position = 1
+	var/key_position = 0
+	for(var/step_number in 1 to max(DIRT_DRAFT_WORDS, key_words))
+		var/previous_high = state[position * 2 - 1]
+		var/previous_low = state[position * 2] ^ (previous_high >> 14)
+		var/mixed_low = state[position * 2 + 2] ^ DIRT_DRAFT_PRODUCT_LOW(previous_low, 26125)
+		var/mixed_high = state[position * 2 + 1] ^ DIRT_DRAFT_PRODUCT_HIGH(previous_high, previous_low, 25, 26125)
+		mixed_low += key[key_position * 2 + 2] + key_position
+		state[position * 2 + 1] = (mixed_high + key[key_position * 2 + 1] + (mixed_low >> 16)) & 65535
+		state[position * 2 + 2] = mixed_low & 65535
+		position++
+		key_position++
+		if(position >= DIRT_DRAFT_WORDS)
+			state[1] = state[DIRT_DRAFT_WORDS * 2 - 1]
+			state[2] = state[DIRT_DRAFT_WORDS * 2]
+			position = 1
+		if(key_position >= key_words)
+			key_position = 0
+	for(var/step_number in 1 to DIRT_DRAFT_WORDS - 1)
+		var/previous_high = state[position * 2 - 1]
+		var/previous_low = state[position * 2] ^ (previous_high >> 14)
+		var/mixed_low = (state[position * 2 + 2] ^ DIRT_DRAFT_PRODUCT_LOW(previous_low, 35685)) - position
+		var/mixed_high = state[position * 2 + 1] ^ DIRT_DRAFT_PRODUCT_HIGH(previous_high, previous_low, 23896, 35685)
+		if(mixed_low < 0)
+			mixed_low += 65536
+			mixed_high = mixed_high ? mixed_high - 1 : 65535
+		state[position * 2 + 1] = mixed_high
+		state[position * 2 + 2] = mixed_low
+		position++
+		if(position >= DIRT_DRAFT_WORDS)
+			state[1] = state[DIRT_DRAFT_WORDS * 2 - 1]
+			state[2] = state[DIRT_DRAFT_WORDS * 2]
+			position = 1
+	state[1] = 32768
+	state[2] = 0
+	return state
+
+/**
+ * Returns whether `fraction` * `count` is under `bound`, taken exactly: float32 can round the product up onto a whole
+ * number it's under. The fraction is a mantissa over a power of 2, and mantissa * count is taken in 12-bit pieces.
+ *
+ * Arguments:
+ * - fraction: From 0 to 1, a float32 (random()'s).
+ * - count: A whole number from 1 up to 4096.
+ * - bound: A whole number.
+ */
+/proc/dirt_fraction_below(fraction, count, bound)
+	if(fraction <= 0)
+		return bound > 0
+	var/mantissa = fraction * 16777216
+	var/shift = 0
+	// a float32 over 0 is at least 2^-149
+	while(mantissa < 8388608 && shift < 150)
+		mantissa *= 2
+		shift++
+	var/mantissa_high = floor(mantissa / 4096)
+	var/product_high = mantissa_high * count + floor((mantissa - mantissa_high * 4096) * count / 4096)
+	return product_high < bound * (2 ** (12 + shift))
+
+/**
+ * Returns int(fraction * count), taken exactly, as the reference takes v23's draw_index().
+ *
+ * Arguments:
+ * - fraction: From 0 up to 1, a float32 (random()'s).
+ * - count: A whole number from 1 up to 4096.
+ */
+/proc/dirt_fraction_index(fraction, count)
+	var/scaled = fraction * count
+	var/index = floor(scaled)
+	if(index == scaled && index > 0 && dirt_fraction_below(fraction, count, index))
+		return index - 1
+	return index
+
+/**
+ * Returns v23's noise hash of a lattice point as its 16 bits, 0 to 65535: (x * 374761393 + y * 668265263 + seed *
+ * 2147483647) mod 2^32, then h ^ (h >> 13), times 1274126177, and the low half of h ^ (h >> 16). Every 32-bit word is
+ * two 16-bit halves, a negative number its two's complement.
+ *
+ * Arguments:
+ * - cell_x, cell_y: The lattice point, whole numbers of either sign, under 2^24.
+ * - seed: The noise field's seed, a whole number of either sign, under 2^24.
+ */
+/proc/dirt_draft_hash_bits(cell_x, cell_y, seed)
+	var/x_high = floor(cell_x / 65536)
+	var/x_low = cell_x - x_high * 65536
+	x_high = DIRT_MODULO(x_high, 65536)
+	var/y_high = floor(cell_y / 65536)
+	var/y_low = cell_y - y_high * 65536
+	y_high = DIRT_MODULO(y_high, 65536)
+	var/seed_high = floor(seed / 65536)
+	var/seed_low = seed - seed_high * 65536
+	var/low = DIRT_DRAFT_PRODUCT_LOW(x_low, 26545) + DIRT_DRAFT_PRODUCT_LOW(y_low, 60207)
+	var/high = DIRT_DRAFT_PRODUCT_HIGH(x_high, x_low, 5718, 26545) + DIRT_DRAFT_PRODUCT_HIGH(y_high, y_low, 10196, 60207)
+	// seed * (2^31 - 1) = seed * 2^31 - seed: the seed taken off, its lowest bit on top
+	var/negated_low = DIRT_MODULO(-seed_low, 65536)
+	var/negated_high = -seed_high - (seed_low ? 1 : 0)
+	negated_high = DIRT_MODULO(negated_high, 65536)
+	low += negated_low
+	high = (high + negated_high + DIRT_MODULO(seed, 2) * 32768 + (low >> 16)) & 65535
+	low &= 65535
+	low ^= (low >> 13) | ((high & 8191) << 3)
+	high ^= high >> 13
+	var/product_low = DIRT_DRAFT_PRODUCT_LOW(low, 40801)
+	high = DIRT_DRAFT_PRODUCT_HIGH(high, low, 19441, 40801)
+	return high ^ product_low
+
+/**
+ * Returns v23's noise value of a lattice point, from 0 to 1 in steps of 1/65535, kept in SSdirt.lattice while the
+ * general deposit sampling it is drawn.
+ *
+ * Arguments:
+ * - cell_x, cell_y: The lattice point, whole numbers of either sign.
+ * - seed: The noise field's seed, a whole number.
+ */
+/proc/dirt_draft_noise(cell_x, cell_y, seed)
+	if(abs(cell_x) >= 2048 || abs(cell_y) >= 2048)
+		return dirt_draft_hash_bits(cell_x, cell_y, seed) / 65535
+	var/alist/lattice = SSdirt.lattice
+	var/alist/points = lattice[seed]
+	if(!points)
+		points = alist()
+		lattice[seed] = points
+	var/key = (cell_x + 2048) * 4096 + cell_y + 2048
+	. = points[key]
+	if(!isnull(.))
+		return
+	. = dirt_draft_hash_bits(cell_x, cell_y, seed) / 65535
+	SSdirt.lattice_points++
+	if(SSdirt.lattice_points > DIRT_LATTICE_POINTS)
+		lattice.Cut()
+		SSdirt.lattice_points = 1
+		points = alist()
+		lattice[seed] = points
+	points[key] = .
+
+/**
  * Returns the table the noise hashes lattice points through: 0 to 255, shuffled by the "dirt:perm" stream.
  *
  * The table is built on the first call and shared after that. You should NEVER modify it.
@@ -147,7 +621,8 @@
 	return table
 
 /**
- * Returns a lattice point's noise value, from 0 to 1 in steps of 1/255.
+ * Returns a lattice point's noise value, from 0 to 1 in steps of 1/255; while a general deposit is drawn under
+ * DIRT_DRAFT_EXACT, v23's (dirt_draft_noise()).
  *
  * The seed's low byte, its next byte and then the point's coordinates are chained through the permutation table.
  * DIRT_MODULO keeps every index in range when a coordinate is negative.
@@ -157,6 +632,10 @@
  * - seed: The noise field's seed, a whole number.
  */
 /proc/dirt_noise_hash(cell_x, cell_y, seed)
+#ifdef DIRT_DRAFT_EXACT
+	if(SSdirt.drafting)
+		return dirt_draft_noise(cell_x, cell_y, seed)
+#endif
 	var/static/list/table
 	table ||= dirt_perm_table()
 	var/seed_high = floor(seed / 256)
@@ -167,7 +646,8 @@
 
 /**
  * Returns smooth value noise from 0 to 1: the four lattice points round a sample, blended with a smoothstep. Each point
- * is dirt_noise_hash()'s, its chain's seed steps taken once and each column's step once, for the four.
+ * is dirt_noise_hash()'s, its chain's seed steps taken once and each column's step once, for the four; while a general
+ * deposit is drawn under DIRT_DRAFT_EXACT, dirt_draft_noise()'s.
  *
  * Arguments:
  * - sample_x, sample_y: Where to sample, in pixels.
@@ -185,6 +665,14 @@
 	var/blend_y = scaled_y - cell_y
 	blend_x = blend_x * blend_x * (3 - 2 * blend_x)
 	blend_y = blend_y * blend_y * (3 - 2 * blend_y)
+#ifdef DIRT_DRAFT_EXACT
+	if(SSdirt.drafting)
+		var/draft_top_left = dirt_draft_noise(cell_x, cell_y, seed)
+		var/draft_top_right = dirt_draft_noise(cell_x + 1, cell_y, seed)
+		var/draft_bottom_left = dirt_draft_noise(cell_x, cell_y + 1, seed)
+		var/draft_bottom_right = dirt_draft_noise(cell_x + 1, cell_y + 1, seed)
+		return (draft_top_left + (draft_top_right - draft_top_left) * blend_x) * (1 - blend_y) + (draft_bottom_left + (draft_bottom_right - draft_bottom_left) * blend_x) * blend_y
+#endif
 	var/seed_high = floor(seed / 256)
 	var/chained = table[DIRT_MODULO(seed, 256) + 1] + DIRT_MODULO(seed_high, 256)
 	var/seeded = table[DIRT_MODULO(chained, 256) + 1]
@@ -215,3 +703,9 @@
 /proc/dirt_spread_noise(sample_x, sample_y, seed, scale)
 	var/mixed = (dirt_value_noise(sample_x, sample_y, seed, scale) * 2 + dirt_value_noise(sample_x, sample_y, seed + 97, scale / 2)) / 3
 	return clamp(0.5 + (mixed - 0.5) * 2.4, 0, 1)
+
+#undef DIRT_DRAFT_WORDS
+#undef DIRT_DRAFT_REACH
+#undef DIRT_LATTICE_POINTS
+#undef DIRT_DRAFT_PRODUCT_LOW
+#undef DIRT_DRAFT_PRODUCT_HIGH

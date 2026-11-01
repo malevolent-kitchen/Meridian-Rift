@@ -1,19 +1,27 @@
 /**
- * The mess a person or an item carries, as splats: each a variant of a zone's mess at a level, from masks SSdirt
- * makes. A person's skin splats draw through one /datum/bodypart_overlay/dirt_skin on each limb skin mess draws on,
- * under what they wear, and fade out beside it. Their underclothes' splats are kept with each piece, and draw over it
- * through one /datum/bodypart_overlay/dirt_underclothes on the chest while it's worn and shows. Their parts' splats
- * draw with each part's own front layer, and their taur body's pools with the taur body's own images. A garment's
- * splats draw inset over it while a person wears it, and a taur suit's back splats as pools along the taur body's back
- * too. The parts a surface's mess reaches shape it (dirt_surface_parts()). Washing clears it, as it clears the floor's
- * decals.
+ * The dirt a person or an item carries, as splats: mess, each a variant of a zone's mess at a level, and general
+ * deposits, each a variant of a cause's dirt in a material on some limbs, from masks SSdirt makes. A person's skin
+ * splats draw through one /datum/bodypart_overlay/dirt_skin on each limb they lie on, under what they wear, and fade
+ * out beside it. Their underclothes' splats are kept with each piece, and draw over it through one
+ * /datum/bodypart_overlay/dirt_underclothes on the chest while it's worn and shows. Their parts' splats draw with each
+ * part's own front layer, and their taur body's pools and general deposits with the taur body's own images, as their
+ * tails', wings', ears', horns' and other drawn parts' draw with each part's (appendages.dm), and their hair's over
+ * their hair while it shows (hair.dm). A garment's splats draw
+ * inset over it while a person wears it, and a taur suit's back splats and general deposits on the taur canvas round
+ * it too. The parts a surface's mess reaches shape it (dirt_surface_parts()). Washing clears it, as it clears the
+ * floor's decals.
  */
 /datum/component/dirtiness
-	/// This carrier's /datum/dirt_splat, oldest first: a person's skin, or an item's cloth.
+	/// This carrier's /datum/dirt_splat, mess and general deposits alike, oldest first: a person's skin, or an item's
+	/// cloth.
 	var/list/mess_splats = list()
 	/// A person's parts' splats: alist(ORGAN_SLOT_* = list of /datum/dirt_splat, oldest first). The taur body's pools are
 	/// ORGAN_SLOT_EXTERNAL_TAUR's.
 	var/alist/part_mess_splats = alist()
+	/// A person's drawn parts' general deposits, each part its own carrier: alist(ORGAN_SLOT_* = list of
+	/// /datum/dirt_splat, oldest first), or null with none: the taur body's, a tail's, wings', ears', horns'..., and the
+	/// hair's under DIRT_CARRIER_HAIR.
+	var/alist/part_splats
 	/// alist(ORGAN_SLOT_* = /datum/dirt_drawing): each part with splats' own masks, made again when its sprite changes.
 	var/alist/part_drawings
 	/// The body's parts as dirt_body_parts_key() wrote them when check_parts() last looked, so a change since draws the
@@ -43,13 +51,22 @@
 	var/datum/dirt_drawing/cloth
 	/// A taur suit's pools, its back splats along its wearer's taur body's back, made while a taur wears it.
 	var/datum/dirt_drawing/taur_cloth
+	/// A person's dirtier side, 1 or -1, picked at random on first use (dirtier_side()), null till then: every general
+	/// deposit on them, and on what they wear, draws on it. Mess never asks, so it spends no random draw.
+	var/side
 
 /datum/component/dirtiness/Initialize()
 	if(!ishuman(parent) && !isitem(parent))
 		return COMPONENT_INCOMPATIBLE
 
+/// Returns the person's dirtier side, 1 or -1 (/datum/component/dirtiness/var/side), picking it on first use.
+/datum/component/dirtiness/proc/dirtier_side()
+	side ||= pick(1, -1)
+	return side
+
 /datum/component/dirtiness/RegisterWithParent()
 	RegisterSignal(parent, COMSIG_COMPONENT_CLEAN_ACT, PROC_REF(on_clean))
+	RegisterSignal(parent, COMSIG_ATOM_EXAMINE, PROC_REF(on_examine))
 	if(ishuman(parent))
 		RegisterSignal(parent, COMSIG_CARBON_ATTACH_LIMB, PROC_REF(on_limb_attached))
 		RegisterSignal(parent, COMSIG_CARBON_REMOVE_LIMB, PROC_REF(on_limb_removed))
@@ -61,7 +78,7 @@
 	RegisterSignal(parent, COMSIG_ITEM_GET_SEPARATE_WORN_OVERLAYS, PROC_REF(on_worn_overlays))
 
 /datum/component/dirtiness/UnregisterFromParent()
-	UnregisterSignal(parent, list(COMSIG_COMPONENT_CLEAN_ACT, COMSIG_CARBON_ATTACH_LIMB, COMSIG_CARBON_REMOVE_LIMB, COMSIG_CARBON_APPLY_OVERLAY, COMSIG_CARBON_REMOVE_OVERLAY, COMSIG_HUMAN_GENITAL_UPDATED, COMSIG_CARBON_GAIN_ORGAN, COMSIG_CARBON_LOSE_ORGAN, COMSIG_ITEM_GET_SEPARATE_WORN_OVERLAYS))
+	UnregisterSignal(parent, list(COMSIG_COMPONENT_CLEAN_ACT, COMSIG_ATOM_EXAMINE, COMSIG_CARBON_ATTACH_LIMB, COMSIG_CARBON_REMOVE_LIMB, COMSIG_CARBON_APPLY_OVERLAY, COMSIG_CARBON_REMOVE_OVERLAY, COMSIG_HUMAN_GENITAL_UPDATED, COMSIG_CARBON_GAIN_ORGAN, COMSIG_CARBON_LOSE_ORGAN, COMSIG_ITEM_GET_SEPARATE_WORN_OVERLAYS))
 	var/mob/living/carbon/human/body = parent
 	if(!istype(body) || (!length(skin_overlays) && !underclothes_overlay))
 		return
@@ -80,6 +97,7 @@
 	skin = null
 	forget_skin_reads()
 	underclothes_drawings = null
+	drop_wags()
 	part_drawings = null
 	cloth = null
 	taur_cloth = null
@@ -95,7 +113,7 @@
  * - zone: A DIRT_ZONE_* define.
  * - organ_slot: The part's ORGAN_SLOT_* define, or null for the skin or cloth.
  * - levels: How many levels it adds, 1 or more.
- * - variant: 0 to DIRT_MESS_VARIANTS - 1, or null.
+ * - variant: 0 to DIRT_VARIANTS - 1, or null.
  * - redraw: Whether to draw the change. A caller that changes more first, as a landing past the cap does, draws once
  *   after (mess_changed()), so no masks are made for splats it's about to take off.
  * - new_variant: The variant a splat started without `variant` takes, or null for one the zone doesn't have yet: a part
@@ -121,7 +139,7 @@
  * - zone: A DIRT_ZONE_* define.
  * - piece: A DIRT_UNDERCLOTHES_* define the person wears.
  * - levels: How many levels it adds, 1 or more.
- * - variant: 0 to DIRT_MESS_VARIANTS - 1, or null.
+ * - variant: 0 to DIRT_VARIANTS - 1, or null.
  * - redraw: Whether to draw the change, as add_mess()'s.
  *
  * Returns the splat it started or raised, or null when the person doesn't wear that piece.
@@ -152,6 +170,7 @@
 	if(isnull(variant))
 		for(var/index in length(splats) to 1 step -1)
 			var/datum/dirt_splat/newest = splats[index]
+			// a general deposit has no zone, so mess never stacks on one
 			if(newest.zone != zone)
 				continue
 			var/risen = min(levels, DIRT_MESS_MAX_LEVEL - newest.level)
@@ -166,6 +185,88 @@
 		touched = new /datum/dirt_splat(zone, min(levels, DIRT_MESS_MAX_LEVEL), variant, SSdirt.next_serial())
 		splats += touched
 	return touched
+
+/**
+ * Puts a general deposit on this carrier's skin or cloth, or a person's drawn part in an organ slot, as dirt_land()
+ * lands it (stack_dirt()).
+ *
+ * Arguments:
+ * - cause: A DIRT_CAUSE_* define.
+ * - material: Its material as a splat stores it (/datum/dirt_material/var/key).
+ * - level: Its level, 1 up to the cause's top; under 1 counts as 1.
+ * - limbs: The limbs it covers here, DIRT_LIMB_BIT() of each; NONE on a drawn part, which has none.
+ * - variant: 0 to DIRT_VARIANTS - 1, for a deposit it starts, or null for one at random.
+ * - redraw: Whether to draw the change, as add_mess()'s.
+ * - organ_slot: The drawn part's ORGAN_SLOT_* define (part_splats), or null for the skin or cloth.
+ *
+ * Returns the deposit it started or raised.
+ */
+/datum/component/dirtiness/proc/add_dirt(cause, material, level, limbs, variant, redraw = TRUE, organ_slot = null)
+	RETURN_TYPE(/datum/dirt_splat)
+	var/list/splats = mess_splats
+	if(organ_slot)
+		part_splats ||= alist()
+		splats = (part_splats[organ_slot] ||= list())
+	var/datum/dirt_splat/touched = stack_dirt(splats, cause, material, level, limbs, variant)
+	if(redraw)
+		mess_changed(organ_slot)
+	return touched
+
+/**
+ * Puts a general deposit on the underclothes a person wears in a slot, as add_dirt() puts it on the skin. It stays with
+ * that piece, kept while it's off or hidden.
+ *
+ * Arguments:
+ * - piece: A DIRT_UNDERCLOTHES_* define the person wears.
+ * - cause, material, level, limbs, variant, redraw: As add_dirt()'s.
+ *
+ * Returns the deposit it started or raised, or null when the person doesn't wear that piece.
+ */
+/datum/component/dirtiness/proc/add_underclothes_dirt(piece, cause, material, level, limbs, variant, redraw = TRUE)
+	RETURN_TYPE(/datum/dirt_splat)
+	var/datum/sprite_accessory/accessory = dirt_underclothes_worn(parent)[piece]
+	if(!accessory)
+		return null
+	underclothes_splats ||= alist()
+	var/list/splats = (underclothes_splats[dirt_underclothes_key(piece, accessory.name)] ||= list())
+	var/datum/dirt_splat/touched = stack_dirt(splats, cause, material, level, limbs, variant)
+	if(redraw)
+		mess_changed()
+	return touched
+
+/**
+ * Adds a general deposit to one surface's splats, and returns the deposit it started or raised. One there of the same
+ * cause and material takes it: its level rises by the new one's, up to the cause's top (dirt_cause_max_level()), it
+ * keeps its variant and covers the new limbs too. Else another starts, and past DIRT_CARRIER_DEPOSITS general deposits
+ * on the surface the oldest goes. Mess on it neither takes it nor counts.
+ *
+ * Arguments:
+ * - splats: The surface's splats, oldest first. Changed.
+ * - cause, material, level, limbs, variant: As add_dirt()'s.
+ */
+/datum/component/dirtiness/proc/stack_dirt(list/splats, cause, material, level, limbs, variant)
+	RETURN_TYPE(/datum/dirt_splat)
+	var/top = dirt_cause_max_level(cause)
+	// as dirt_land() takes them, for any other caller
+	level = isnum(level) ? max(1, floor(level)) : 1
+	var/deposits = 0
+	var/datum/dirt_splat/oldest
+	for(var/datum/dirt_splat/splat as anything in splats)
+		if(!splat.cause)
+			continue
+		if(splat.cause == cause && splat.material == material)
+			splat.level = min(splat.level + level, top)
+			splat.limbs |= limbs
+			return splat
+		deposits++
+		oldest ||= splat
+	if(deposits >= DIRT_CARRIER_DEPOSITS)
+		splats -= oldest
+	// it keys and seeds the deposit's raster
+	variant = isnum(variant) ? clamp(floor(variant), 0, DIRT_VARIANTS - 1) : rand(0, DIRT_VARIANTS - 1)
+	var/datum/dirt_splat/started = new(null, min(level, top), variant, SSdirt.next_serial(), cause, material, limbs)
+	splats += started
+	return started
 
 /**
  * Returns a variant of a zone's mess this carrier doesn't have on that zone yet, at random, or any once it has them
@@ -191,12 +292,12 @@
  */
 /proc/dirt_fresh_variant(list/splats, zone)
 	var/list/unused = list()
-	for(var/variant in 0 to DIRT_MESS_VARIANTS - 1)
+	for(var/variant in 0 to DIRT_VARIANTS - 1)
 		unused += variant
 	for(var/datum/dirt_splat/splat as anything in splats)
 		if(splat.zone == zone)
 			unused -= splat.variant
-	return length(unused) ? pick(unused) : rand(0, DIRT_MESS_VARIANTS - 1)
+	return length(unused) ? pick(unused) : rand(0, DIRT_VARIANTS - 1)
 
 /**
  * Takes one splat off this carrier, wherever it lies.
@@ -214,15 +315,17 @@
 		if(redraw)
 			mess_changed()
 		return null
-	for(var/organ_slot, splats in part_mess_splats)
-		var/list/part_splats = splats
-		if(splat in part_splats)
-			part_splats -= splat
-			if(!length(part_splats))
-				part_mess_splats -= organ_slot
-			if(redraw)
-				mess_changed(organ_slot)
-			return organ_slot
+	// a part's mess, then its general deposits
+	for(var/alist/slots as anything in list(part_mess_splats, part_splats))
+		for(var/organ_slot, splats in slots)
+			var/list/slot_splats = splats
+			if(splat in slot_splats)
+				slot_splats -= splat
+				if(!length(slot_splats))
+					slots -= organ_slot
+				if(redraw)
+					mess_changed(organ_slot)
+				return organ_slot
 	for(var/key, splats in underclothes_splats)
 		var/list/piece_splats = splats
 		if(splat in piece_splats)
@@ -242,9 +345,11 @@
  * - redraw: Whether to draw the change. Washing an item draws its slot itself.
  */
 /datum/component/dirtiness/proc/clear_mess(redraw = TRUE)
-	var/parts_had_mess = length(part_mess_splats)
+	var/parts_had_mess = length(part_mess_splats) || length(part_splats)
 	mess_splats.Cut()
 	part_mess_splats = alist()
+	part_splats = null
+	drop_wags()
 	part_drawings = null
 	underclothes_splats = null
 	underclothes_drawings = null
@@ -263,14 +368,24 @@
  */
 /datum/component/dirtiness/proc/drop_part(organ_slot)
 	part_mess_splats -= organ_slot
+	LAZYREMOVE(part_splats, organ_slot)
+	var/datum/dirt_drawing/drawing = part_drawings?[organ_slot]
+	drawing?.drop_wag(parent)
 	LAZYREMOVE(part_drawings, organ_slot)
+
+/// Stops every part drawing its wag, as its drawings are let go (/datum/dirt_drawing/proc/drop_wag()).
+/datum/component/dirtiness/proc/drop_wags()
+	for(var/organ_slot, drawing in part_drawings)
+		var/datum/dirt_drawing/drawn = drawing
+		drawn.drop_wag(parent)
 
 /// Returns how many splats this carrier holds, parts and underclothes included.
 /datum/component/dirtiness/proc/mess_count()
 	. = length(mess_splats)
-	for(var/organ_slot, splats in part_mess_splats)
-		var/list/part_splats = splats
-		. += length(part_splats)
+	for(var/alist/slots as anything in list(part_mess_splats, part_splats))
+		for(var/organ_slot, splats in slots)
+			var/list/slot_splats = splats
+			. += length(slot_splats)
 	for(var/key, splats in underclothes_splats)
 		var/list/piece_splats = splats
 		. += length(piece_splats)
@@ -279,11 +394,12 @@
 /datum/component/dirtiness/proc/oldest_mess()
 	RETURN_TYPE(/datum/dirt_splat)
 	var/datum/dirt_splat/oldest = length(mess_splats) ? mess_splats[1] : null
-	for(var/organ_slot, splats in part_mess_splats)
-		var/list/part_splats = splats
-		var/datum/dirt_splat/first = length(part_splats) ? part_splats[1] : null
-		if(first && (!oldest || first.serial < oldest.serial))
-			oldest = first
+	for(var/alist/slots as anything in list(part_mess_splats, part_splats))
+		for(var/organ_slot, splats in slots)
+			var/list/slot_splats = splats
+			var/datum/dirt_splat/first = length(slot_splats) ? slot_splats[1] : null
+			if(first && (!oldest || first.serial < oldest.serial))
+				oldest = first
 	for(var/key, splats in underclothes_splats)
 		var/list/piece_splats = splats
 		var/datum/dirt_splat/first = length(piece_splats) ? piece_splats[1] : null
@@ -304,7 +420,15 @@
 /datum/component/dirtiness/proc/mess_changed(organ_slot = null, parts_too = FALSE, draw = TRUE)
 	if(organ_slot)
 		var/datum/dirt_drawing/drawing = part_drawings?[organ_slot]
-		drawing?.forget(!length(part_mess_splats[organ_slot]))
+		if(drawing)
+			var/emptied = !length(part_mess_splats[organ_slot]) && !length(part_splats?[organ_slot])
+			drawing.forget(emptied)
+			// a wag's frames were made from the splats that changed: with none left their job goes now, else unless the
+			// same are asked for again
+			if(emptied)
+				drawing.drop_wag(parent)
+			else
+				drawing.wag?.supersede()
 		var/mob/living/carbon/human/owner = parent
 		if(draw && istype(owner))
 			owner.update_body()
@@ -330,15 +454,17 @@
 		body.update_body_parts()
 
 /**
- * Puts a skin overlay on each limb skin mess draws on while the skin carries any, and takes them off once it doesn't.
+ * Puts a skin overlay on each limb the skin's splats lie on (skin_limbs()), and takes them off once they don't.
  * Nothing is drawn until the body's next update_body_parts().
  *
  * Arguments:
  * - body: The person.
  */
 /datum/component/dirtiness/proc/sync_skin_overlays(mob/living/carbon/human/body)
-	var/carries = length(mess_splats)
+	var/limbs = skin_limbs()
+	var/alist/zone_limbs = dirt_skin_zone_limbs()
 	for(var/zone in dirt_skin_zones())
+		var/carries = limbs & zone_limbs[zone]
 		var/obj/item/bodypart/limb = body.get_bodypart(zone)
 		var/datum/bodypart_overlay/dirt_skin/overlay = skin_overlays[zone]
 		if(overlay && (!carries || !limb || !(overlay in limb.bodypart_overlays)))
@@ -348,9 +474,25 @@
 			skin_overlays -= zone
 			overlay = null
 		if(carries && limb && !overlay)
-			overlay = new(src)
+			overlay = dirt_skin_overlay(zone, src)
 			limb.add_bodypart_overlay(overlay, update = FALSE)
 			skin_overlays[zone] = overlay
+
+/**
+ * Returns the limbs the skin's splats lie on, DIRT_LIMB_BIT() of each: a general deposit's own, and for mess
+ * DIRT_MESS_SKIN_LIMBS, where aimed mess draws.
+ */
+/datum/component/dirtiness/proc/skin_limbs()
+	. = NONE
+	for(var/datum/dirt_splat/splat as anything in mess_splats)
+		. |= splat.cause ? (splat.limbs || DIRT_LIMBS_ALL) : DIRT_MESS_SKIN_LIMBS
+
+/// Returns the limbs the skin's general deposits lie on, DIRT_LIMB_BIT() of each, or NONE while it holds none.
+/datum/component/dirtiness/proc/deposit_limbs()
+	. = NONE
+	for(var/datum/dirt_splat/splat as anything in mess_splats)
+		if(splat.cause)
+			. |= splat.limbs || DIRT_LIMBS_ALL
 
 /**
  * Puts the underclothes overlay on the chest while the underclothes carry mess, and takes it off once they don't.
@@ -383,14 +525,17 @@
 	underclothes_overlay = null
 
 /**
- * Returns the masks the skin's mess is drawn with on a limb, or null while there are none to draw. The first ask after
- * a change queues them with SSdirt, which draws the body again once they're made; until then the masks before them are
- * drawn, so mess already there stays while more is added. Masks made for other sprites than the body draws (a new
- * size, a swapped limb, other eyes) are dropped and made again: on every draw each limb skin mess draws on checks its
- * own, and the chest the arms, the hands and the eyes. Each is read again only once what it's drawn from has changed
- * since it last matched (skin_reads), so a steady draw compares a few vars. They fade out beside what the body wears
- * (dirt_cover_sprites()), and the parts the splats reach shape them (dirt_surface_parts()) as each draws over or under
- * the skin in each direction: every front image over it, a butt's back image and the pecs guide under it.
+ * Returns the masks the skin's splats are drawn with on a limb, or null while there are none to draw. The first ask
+ * after a change queues them with SSdirt, which draws the body again once they're made; until then the masks before
+ * them are drawn, so mess already there stays while more is added. Masks made for other sprites than the body draws (a
+ * new size, a swapped limb, other eyes) are dropped and made again: on every draw each limb skin mess draws on checks
+ * its own, and the chest the arms, the hands and the eyes. Each is read again only once what it's drawn from has
+ * changed since it last matched (skin_reads), so a steady draw compares a few vars. They fade out beside what the body
+ * wears (dirt_cover_sprites()), and the parts the splats reach shape them (dirt_surface_parts()) as each draws over or
+ * under the skin in each direction: every front image over it, a butt's back image and the pecs guide under it. General
+ * deposits draw on the person's dirtier side, and on a bare body (dirt_bare_bodied()) their painted designs; the parts
+ * drawn over the skin take them on their own pixels (dirt_parts_over()), drawn with each part. A body hidden under a
+ * worn sprite larger than its tile (dirt_body_hidden()) draws none: its request is made, but no masks.
  *
  * Arguments:
  * - limb: The limb asking.
@@ -411,10 +556,12 @@
 		var/list/zone_sources = dirt_zone_sources(body)
 		var/list/body_parts = dirt_body_parts(body)
 		cover_key = dirt_sprites_key(cover)
-		skin.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, zone_sources, DIRT_SURFACE_SKIN, mess_splats, dirt_surface_parts(body_parts, mess_splats), cover = cover, surface_layer = DIRT_SKIN_LAYER), dirt_body_parts_key(body_parts))
+		var/general_limbs = deposit_limbs()
+		var/painted = general_limbs && dirt_bare_bodied(body)
+		skin.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, zone_sources, DIRT_SURFACE_SKIN, mess_splats, dirt_surface_parts(body_parts, mess_splats), cover = cover, surface_layer = DIRT_SKIN_LAYER, side = general_limbs ? dirtier_side() : 1, painted = painted, deposit_parts = general_limbs ? dirt_parts_over(body_parts, DIRT_SKIN_LAYER, general_limbs) : null), dirt_body_parts_key(body_parts))
 		// read from the body just now, with nothing between that changes a limb, so the draws after only compare
 		note_skin_reads(body, GLOB.all_body_zones, TRUE)
-	return skin.current(body, DIRT_REDRAW_BODY)
+	return dirt_body_hidden(body) ? null : skin.current(body, DIRT_REDRAW_BODY)
 
 /**
  * Returns whether what the chest's draw checks of the skin's sprites besides its own, the arms and hands, the eyes and
@@ -478,7 +625,8 @@
  * Returns the masks of each piece of a person's underclothes that has some drawn and is worn and shows now, asking for
  * those not made yet as ready_skin_masks() does. Each is cloth's, kept to the pixels the piece shows, under those drawn
  * over it, and shaped by the parts its splats reach (dirt_surface_parts()): pecs under a tank top, or a genital set to
- * draw below the underwear. A piece off or hidden keeps its splats but draws none.
+ * draw below the underwear. Underwear takes the skin's general dirt, painted on a bare body, as the skin draws it; the
+ * other pieces cloth's. A piece off or hidden keeps its splats but draws none.
  */
 /datum/component/dirtiness/proc/ready_underclothes_masks()
 	RETURN_TYPE(/list)
@@ -498,11 +646,13 @@
 			drawn ||= dirt_underclothes_sprites(body)
 			var/list/clip
 			var/list/cut = list()
+			var/piece
 			for(var/list/entry as anything in drawn)
 				if(clip)
 					cut += list(list(entry[2], entry[3]))
 				else if(dirt_underclothes_key(entry[1], entry[4]) == key)
 					clip = list(list(entry[2], entry[3]))
+					piece = entry[1]
 			if(!clip)
 				drawing.forget(TRUE)
 				drawing.absent = TRUE
@@ -510,7 +660,10 @@
 			if(isnull(body_parts))
 				body_parts = dirt_body_parts(body)
 				body_parts_key = dirt_body_parts_key(body_parts)
-			drawing.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, dirt_zone_sources(body), DIRT_SURFACE_CLOTH, splats, dirt_surface_parts(body_parts, splats), clip = clip, cut = cut, surface_layer = DIRT_UNDERCLOTHES_LAYER), body_parts_key)
+			var/underwear = piece == DIRT_UNDERCLOTHES_UNDERWEAR
+			var/general = dirt_holds_deposits(splats)
+			var/painted = underwear && general && dirt_bare_bodied(body)
+			drawing.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, dirt_zone_sources(body), DIRT_SURFACE_CLOTH, splats, dirt_surface_parts(body_parts, splats), clip = clip, cut = cut, surface_layer = DIRT_UNDERCLOTHES_LAYER, side = general ? dirtier_side() : 1, painted = painted, deposit_surface = underwear ? DIRT_SURFACE_SKIN : null), body_parts_key)
 		var/datum/dirt_masks/masks = drawing.current(body, DIRT_REDRAW_BODY)
 		if(masks)
 			. += masks
@@ -518,28 +671,44 @@
 /**
  * Returns the masks a worn item's cloth is drawn with on its wearer, or null while there are none to draw, asking for
  * them as ready_skin_masks() does. Masks made for a body drawn from other sprites (another wearer, other eyes) are
- * dropped and made again; a change to the parts its splats reach (dirt_surface_parts()) makes them again too, the old
- * ones drawn meanwhile.
+ * dropped and made again, as are general deposits' made for another wearer's dirtier side; a change to the parts its
+ * splats reach (dirt_surface_parts()) makes them again too, the old ones drawn meanwhile. A taur suit's general
+ * deposits are its hem band, drawn on the taur canvas instead (ready_taur_cloth_masks()).
  *
  * Arguments:
  * - garment: The item.
  * - wearer: Who wears it.
+ * - taur_fitted: Whether it's drawn as a taur suit on them (dirt_taur_fitted()).
  */
-/datum/component/dirtiness/proc/ready_cloth_masks(obj/item/garment, mob/living/carbon/human/wearer)
+/datum/component/dirtiness/proc/ready_cloth_masks(obj/item/garment, mob/living/carbon/human/wearer, taur_fitted = FALSE)
 	RETURN_TYPE(/datum/dirt_masks)
-	if(!length(mess_splats))
+	var/list/splats = mess_splats
+	if(taur_fitted && dirt_holds_deposits(mess_splats))
+		splats = list()
+		for(var/datum/dirt_splat/splat as anything in mess_splats)
+			if(!splat.cause)
+				splats += splat
+	if(!length(splats))
 		return null
 	cloth ||= new
 	var/slot = wearer.get_slot_by_item(garment)
 	var/surface_layer = dirt_slot_layer(slot)
-	var/list/reached = dirt_surface_parts(dirt_body_parts(wearer), mess_splats)
+	var/list/reached = dirt_surface_parts(dirt_body_parts(wearer), splats)
 	var/reached_key = dirt_parts_key(reached, surface_layer)
-	if(cloth.request && !dirt_zone_sources_match(wearer, cloth.request.zone_sources))
+	// masks of its mess alone, made again when it's worn otherwise
+	if(splats != mess_splats)
+		reached_key = "[reached_key]|hem"
+	var/wearer_side = 1
+	if(dirt_holds_deposits(splats))
+		// none made mid-render: a wearer without one draws on 1, and one made later with another side remakes these
+		var/datum/component/dirtiness/wearer_carrier = wearer.GetComponent(/datum/component/dirtiness)
+		wearer_side = wearer_carrier?.dirtier_side() || 1
+	if(cloth.request && (!dirt_zone_sources_match(wearer, cloth.request.zone_sources) || cloth.request.side != wearer_side))
 		cloth.forget(TRUE)
 	else if(cloth.request && cloth.parts_key != reached_key)
 		cloth.forget(FALSE)
 	if(!cloth.request)
-		cloth.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, dirt_zone_sources(wearer), DIRT_SURFACE_CLOTH, mess_splats, reached, surface_layer = surface_layer), reached_key)
+		cloth.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, dirt_zone_sources(wearer), DIRT_SURFACE_CLOTH, splats, reached, surface_layer = surface_layer, side = wearer_side), reached_key)
 	return cloth.current(wearer, dirt_slot_redraw(slot))
 
 /**
@@ -589,10 +758,10 @@
 	return drawing.current(body, DIRT_REDRAW_SHARE)
 
 /**
- * Returns the masks of a taur suit's pools on its wearer, or null while there are none to draw, asking for them as
- * ready_skin_masks() does: its back splats along the back of the taur body it hides, as that body would draw them
- * (ready_taur_masks()), over the whole taur canvas. Masks made for another taur body or rider are dropped and made
- * again.
+ * Returns the masks of a taur suit's dirt on its wearer, or null while there are none to draw, asking for them as
+ * ready_skin_masks() does, over the whole taur canvas: its back splats as pools along the back of the taur body it
+ * hides, as that body would draw them (ready_taur_masks()), and its general deposits as its hem band, on its wearer's
+ * dirtier side. Masks made for another taur body, rider or side are dropped and made again.
  *
  * Arguments:
  * - garment: The item.
@@ -600,50 +769,116 @@
  */
 /datum/component/dirtiness/proc/ready_taur_cloth_masks(obj/item/garment, mob/living/carbon/human/wearer)
 	RETURN_TYPE(/datum/dirt_masks)
-	var/list/back_splats = list()
+	var/list/splats = list()
 	for(var/datum/dirt_splat/splat as anything in mess_splats)
-		if(splat.zone == DIRT_ZONE_BACK)
-			back_splats += splat
-	var/datum/dirt_taur_source/source = length(back_splats) && dirt_taur_source(wearer)
+		if(splat.zone == DIRT_ZONE_BACK || splat.cause)
+			splats += splat
+	var/datum/dirt_taur_source/source = length(splats) && dirt_taur_source(wearer)
 	if(!source)
 		return null
 	taur_cloth ||= new
-	var/source_key = source.taur_key()
-	if(taur_cloth.request && (taur_cloth.parts_key != source_key || !dirt_zone_sources_match(wearer, taur_cloth.request.zone_sources)))
+	var/source_key = source.shape_key()
+	var/wearer_side = 1
+	if(dirt_holds_deposits(splats))
+		var/datum/component/dirtiness/wearer_carrier = wearer.GetComponent(/datum/component/dirtiness)
+		wearer_side = wearer_carrier?.dirtier_side() || 1
+	if(taur_cloth.request && (taur_cloth.parts_key != source_key || !dirt_zone_sources_match(wearer, taur_cloth.request.zone_sources) || taur_cloth.request.side != wearer_side))
 		taur_cloth.forget(TRUE)
 	if(!taur_cloth.request)
-		taur_cloth.start(new /datum/dirt_mask_request(DIRT_MASKS_TAUR, dirt_zone_sources(wearer), DIRT_SURFACE_CLOTH, back_splats, taur_source = source), source_key)
+		taur_cloth.start(new /datum/dirt_mask_request(DIRT_MASKS_TAUR, dirt_zone_sources(wearer), DIRT_SURFACE_CLOTH, splats, shape_source = source, side = wearer_side), source_key)
 	return taur_cloth.current(wearer, dirt_slot_redraw(wearer.get_slot_by_item(garment)))
 
 /**
- * Returns the masks of a person's taur body's pools, drawn with its own images, or null while there are none to draw,
- * asking for them as ready_skin_masks() does; SSdirt draws the body again once they're made. They lie along the back of
- * the taur body's sprite, keeping clear of the rider's mess, so masks made for another sprite (lying down, another
- * kind) or another rider are dropped and made again.
+ * Returns the masks of a person's taur body's dirt, drawn with its own images, or null while there are none to draw
+ * (ready_shape_masks()).
  *
  * Arguments:
  * - source: The taur body as it draws now (/datum/bodypart_overlay/mutant/taur_body/proc/dirt_read_source()), or null.
  */
 /datum/component/dirtiness/proc/ready_taur_masks(datum/dirt_taur_source/source)
 	RETURN_TYPE(/datum/dirt_masks)
+	return ready_shape_masks(ORGAN_SLOT_EXTERNAL_TAUR, source)
+
+/**
+ * Returns the masks of a person's drawn part's dirt, its taur body's, another part's or its hair's, drawn with the
+ * part's own images (the hair's over the hair), or null while there are none to draw, asking for them as
+ * ready_skin_masks() does; SSdirt draws the body again once they're made, and the hair with the head. A taur body's mess
+ * lies as pools along the back of its sprite, keeping clear of the rider's mess; general deposits land by the part's own
+ * rules (dirt_shape_deposit()), the hair's as hair (dirt_hair_dirt()), on the person's dirtier side. Masks made for
+ * another sprite (lying down, another kind, another hairstyle or hat) or, on a taur body, another rider are dropped and
+ * made again; a wag never does, as a tail is read still.
+ *
+ * Arguments:
+ * - organ_slot: The part's ORGAN_SLOT_* define, or DIRT_CARRIER_HAIR.
+ * - source: The part as it draws now, or null.
+ */
+/datum/component/dirtiness/proc/ready_shape_masks(organ_slot, datum/dirt_shape_source/source)
+	RETURN_TYPE(/datum/dirt_masks)
 	var/mob/living/carbon/human/body = parent
-	var/list/splats = part_mess_splats[ORGAN_SLOT_EXTERNAL_TAUR]
+	// only a taur body takes mess, merged with its deposits oldest first, as a request takes them
+	var/list/splats = part_mess_splats[organ_slot]
+	var/list/deposits = part_splats?[organ_slot]
+	if(length(deposits))
+		splats = length(splats) ? sortTim(splats + deposits, GLOBAL_PROC_REF(cmp_dirt_splats_landed)) : deposits
 	if(!length(splats) || !source || !istype(body))
 		return null
 	part_drawings ||= alist()
-	var/datum/dirt_drawing/drawing = (part_drawings[ORGAN_SLOT_EXTERNAL_TAUR] ||= new /datum/dirt_drawing)
-	var/source_key = source.taur_key()
-	if(drawing.request && (drawing.parts_key != source_key || !dirt_zone_sources_match(body, drawing.request.zone_sources)))
+	var/datum/dirt_drawing/drawing = (part_drawings[organ_slot] ||= new /datum/dirt_drawing)
+	var/taur = source.kind == DIRT_SHAPE_TAUR
+	var/on_hair = source.kind == DIRT_SHAPE_HAIR
+	var/source_key = source.shape_key()
+	if(drawing.request && (drawing.parts_key != source_key || (taur && !dirt_zone_sources_match(body, drawing.request.zone_sources))))
 		drawing.forget(TRUE)
 	if(!drawing.request)
-		drawing.start(new /datum/dirt_mask_request(DIRT_MASKS_TAUR, dirt_zone_sources(body), DIRT_SURFACE_SKIN, splats, taur_source = source), source_key)
+		drawing.start(new /datum/dirt_mask_request(taur ? DIRT_MASKS_TAUR : (on_hair ? DIRT_MASKS_HAIR : DIRT_MASKS_SHAPE), taur ? dirt_zone_sources(body) : null, taur ? DIRT_SURFACE_SKIN : (on_hair ? DIRT_SURFACE_HAIR : DIRT_SURFACE_FUR), splats, shape_source = source, side = length(deposits) ? dirtier_side() : 1), source_key)
 	return drawing.current(body, DIRT_REDRAW_BODY)
 
 /**
+ * Returns the masks of a wagging tail's or its spines' dirt, drawn with their wagging images, or null while there are
+ * none to draw (/datum/dirt_drawing/proc/wag_shown()): the wag's own (/datum/dirt_wag_source), asked for at the first wag
+ * after the splats change, from the still request's splats on its side, and kept in the drawing while they don't; or
+ * the still masks ready_shape_masks() returned where a one-frame wag shows the still sprite's pixels. Nothing is drawn
+ * while frames are made: the still dirt would lie still over a moving tail. A one-frame wag draws the still dirt while
+ * its job finds out. The job of masks asked for before the splats changed goes once others are asked for, or would be
+ * (`ask`). Call it after ready_shape_masks().
+ *
+ * Arguments:
+ * - organ_slot: The part's ORGAN_SLOT_* define.
+ * - wag: The part read wagging (/datum/bodypart_overlay/mutant/proc/dirt_shape_source_of()), or null when it can't be.
+ * - ask: Whether to ask for the masks, queueing them if they aren't made. A still tail doesn't, but starts the request
+ *   its next wag asks for, so the job of the one before goes if it's another.
+ */
+/datum/component/dirtiness/proc/ready_wag_masks(organ_slot, datum/dirt_wag_source/wag, ask = TRUE)
+	RETURN_TYPE(/datum/dirt_masks)
+	var/datum/dirt_drawing/drawing = part_drawings?[organ_slot]
+	if(!wag || !drawing?.request)
+		return null
+	if(!wag.shows_still)
+		var/wag_key = wag.shape_key()
+		if(drawing.wag?.request && drawing.wag.parts_key != wag_key)
+			drawing.drop_wag(parent)
+		var/datum/dirt_drawing/frames = (drawing.wag ||= new /datum/dirt_drawing)
+		if(!frames.request)
+			frames.start(new /datum/dirt_mask_request(DIRT_MASKS_SHAPE, null, DIRT_SURFACE_FUR, drawing.request.splats, shape_source = wag, side = drawing.request.side), wag_key)
+			if(frames.superseded_key != frames.key)
+				SSdirt.drop_mask_job(frames.superseded_key, parent)
+			frames.superseded_key = null
+		if(ask)
+			frames.current(parent, DIRT_REDRAW_BODY)
+	return drawing.wag_shown(wag)
+
+/// Orders splats by when they landed, oldest first (/datum/dirt_splat/var/serial).
+/proc/cmp_dirt_splats_landed(datum/dirt_splat/first, datum/dirt_splat/second)
+	return first.serial - second.serial
+
+/**
  * Draws an item's mess over it while a person wears it: inset images in its worn wrapper, from the wearer's cloth
- * masks, moved back onto the body's tile by what build_worn_icon() moves the wrapper by (dirt_worn_shift()). On a taur
- * suit, a sprite spanning the taur canvas (dirt_taur_fitted()), the suit's back splats draw as pools along the taur
- * body's back too, on the canvas round that tile. Off the body it draws none.
+ * masks, moved back onto the body's tile by what build_worn_icon() moves the wrapper by (dirt_worn_shift()). Sweat in
+ * those masks darkens the item's own pixels through its multiplier (current_wet()), made from the sprite being worn,
+ * and leaves the accessories drawn over it dry (dirt_accessory_sprites()).
+ * On a taur suit, a sprite spanning the taur canvas (dirt_taur_fitted()), the suit's back splats draw as pools along
+ * the taur body's back too, and its general deposits as its hem band, on the canvas round that tile alone. Off the body
+ * it draws none.
  *
  * Arguments:
  * - source: The item.
@@ -657,18 +892,81 @@
 	if(isinhands || !length(mess_splats) || !ishuman(source.loc))
 		return
 	var/mob/living/carbon/human/wearer = source.loc
-	// the worn wrapper isn't drawn yet, so the sprite being built tells a taur suit
-	var/taur_fitted = draw_target?.icon && get_icon_dimensions(draw_target.icon)["width"] == DIRT_TAUR_WIDTH && istype(wearer.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR), /obj/item/organ/taur_body)
+	// the worn wrapper isn't drawn yet, so the sprite being built tells a taur suit, as dirt_taur_fitted() would
+	var/taur_fitted = dirt_taur_suit_sprite(draw_target?.icon, wearer)
 	var/list/shift = dirt_worn_shift(source)
-	var/datum/dirt_masks/masks = ready_cloth_masks(source, wearer)
+	var/datum/dirt_masks/masks = ready_cloth_masks(source, wearer, taur_fitted)
 	if(masks?.baked)
 		overlays += dirt_mess_inset_image(masks.baked, shift[1], shift[2])
+	// masks whose sweat has gone are still asked, so the garment lets go of the multiplier it held
+	if(masks && (masks.wet || cloth.wet_key))
+		var/list/garment
+		if(masks.wet && draw_target)
+			garment = list(draw_target.icon, draw_target.icon_state, draw_target.color, source.greyscale_colors, shift[1], shift[2])
+			var/list/kept_dry = dirt_accessory_sprites(wearer.w_uniform, draw_target)
+			if(kept_dry)
+				garment += list(kept_dry)
+		var/icon/factors = cloth.current_wet(wearer, dirt_slot_redraw(wearer.get_slot_by_item(source)), garment)
+		if(factors)
+			overlays += dirt_wet_image(factors, shift[1], shift[2])
 	if(!taur_fitted)
 		return
 	var/datum/dirt_masks/pools = ready_taur_cloth_masks(source, wearer)
 	if(pools?.baked)
 		// the taur canvas is centred on the body's tile, as the taur body's images are
 		overlays += dirt_mess_inset_image(pools.baked, shift[1] - DIRT_TAUR_INSET, shift[2])
+
+/**
+ * Adds the line naming this carrier's general dirt to its examine (dirt_examine_line()): an item's own, a person's with
+ * what they wear. Mess adds none.
+ *
+ * Arguments:
+ * - source: The carrier.
+ * - user: Who examines it.
+ * - examine_list: The examine's lines, added to.
+ */
+/datum/component/dirtiness/proc/on_examine(atom/source, mob/user, list/examine_list)
+	SIGNAL_HANDLER
+	var/line = dirt_examine_line(source, ishuman(source) ? dirt_carriers(source) : list(src))
+	if(line)
+		examine_list += line
+
+/**
+ * Returns the line examining a person or an item shows for its general dirt, or null with none: the heaviest material
+ * on its carriers, by its deposits' levels together ("It is caked in mud."), worded by its thickest deposit's level.
+ * Mess shows none.
+ *
+ * Arguments:
+ * - examined: The person or item.
+ * - carriers: Its carriers, /datum/component/dirtiness.
+ */
+/proc/dirt_examine_line(atom/examined, list/carriers)
+	var/static/list/dry_words = list("flecked with", "smeared with", "caked in", "caked in")
+	var/static/list/wet_words = list("damp with", "wet with", "soaked in", "soaked in")
+	// material -> its deposits' levels together, and its thickest deposit's
+	var/alist/totals = alist()
+	var/alist/thickest = alist()
+	for(var/datum/component/dirtiness/carrier as anything in carriers)
+		var/list/surfaces = list(carrier.mess_splats)
+		for(var/key, splats in carrier.underclothes_splats)
+			surfaces += list(splats)
+		for(var/organ_slot, splats in carrier.part_splats)
+			surfaces += list(splats)
+		for(var/list/splats as anything in surfaces)
+			for(var/datum/dirt_splat/splat as anything in splats)
+				if(splat.cause)
+					totals[splat.material] += splat.level
+					thickest[splat.material] = max(thickest[splat.material], splat.level)
+	var/heaviest
+	for(var/material_key, total in totals)
+		// ties to the thicker, then by name, so the line never flickers
+		if(!heaviest || total > totals[heaviest] || (total == totals[heaviest] && (thickest[material_key] > thickest[heaviest] || (thickest[material_key] == thickest[heaviest] && sorttext(material_key, heaviest) > 0))))
+			heaviest = material_key
+	var/datum/dirt_material/material = heaviest && dirt_material(heaviest)
+	if(!material)
+		return null
+	var/list/words = (material.flags & DIRT_MATERIAL_WET) ? wet_words : dry_words
+	return "[examined.p_They()] [examined.p_are()] [words[min(thickest[heaviest], length(words))]] [material.name]."
 
 /**
  * Clears this carrier's mess when it's washed as the floor's decals are.
@@ -718,8 +1016,9 @@
 		SSdirt.redraw_later(source, DIRT_REDRAW_PARTS)
 
 /**
- * Takes a taur body's pools off as it leaves the body, as a genital leaving takes its share, and has SSdirt look again
- * once the change settles. Its leaving draws the body. Eyes leaving are let go of (forget_skin_reads()).
+ * Takes a taur body's or another drawn part's dirt off as it leaves the body, as a genital leaving takes its share,
+ * and has SSdirt look again once the change settles. Its leaving draws the body. Eyes leaving are let go of
+ * (forget_skin_reads()).
  *
  * Arguments:
  * - source: The person.
@@ -730,9 +1029,9 @@
 	SIGNAL_HANDLER
 	if(istype(organ, /obj/item/organ/eyes))
 		forget_skin_reads()
-	if(!istype(organ, /obj/item/organ/taur_body))
+	if(!istype(organ, /obj/item/organ/taur_body) && !part_splats?[organ.slot])
 		return
-	drop_part(ORGAN_SLOT_EXTERNAL_TAUR)
+	drop_part(organ.slot)
 	if(mess_count())
 		SSdirt.redraw_later(source, DIRT_REDRAW_PARTS)
 
@@ -778,7 +1077,7 @@
 	var/mob/living/carbon/human/body = parent
 	skin?.forget(FALSE)
 	forget_underclothes_masks()
-	for(var/datum/component/dirtiness/carrier as anything in dirt_mess_carriers(body))
+	for(var/datum/component/dirtiness/carrier as anything in dirt_carriers(body))
 		if(carrier != src && length(carrier.mess_splats))
 			var/obj/item/garment = carrier.parent
 			garment.update_slot_icon()
@@ -797,15 +1096,32 @@
 		drawn.forget(drop_masks)
 
 /**
- * Has the skin's masks made again if what the body wears over its skin changed since they were asked for, so its mess
- * fades out beside what it wears now, and draws the body.
+ * Has the skin's masks made again if what the body wears over its skin changed since they were asked for, so its
+ * splats fade out beside what it wears now and its general deposits draw painted only while it's bare
+ * (dirt_bare_bodied()), and the underwear's where it holds general deposits painted otherwise. Draws the body if any
+ * changed.
  */
 /datum/component/dirtiness/proc/check_cover()
 	var/mob/living/carbon/human/body = parent
-	if(!length(mess_splats) || (skin?.request && cover_key == dirt_sprites_key(dirt_cover_sprites(body))))
-		return
-	skin?.forget(FALSE)
-	body.update_body_parts()
+	var/changed = FALSE
+	if(length(mess_splats) && !(skin?.request && cover_key == dirt_sprites_key(dirt_cover_sprites(body))))
+		skin?.forget(FALSE)
+		changed = TRUE
+	var/judged = FALSE
+	var/bare = FALSE
+	for(var/key, drawing in underclothes_drawings)
+		var/datum/dirt_drawing/drawn = drawing
+		var/datum/dirt_mask_request/request = drawn.request
+		if(request?.deposit_surface != DIRT_SURFACE_SKIN || !dirt_holds_deposits(request.splats))
+			continue
+		if(!judged)
+			bare = dirt_bare_bodied(body)
+			judged = TRUE
+		if(request.painted != bare)
+			drawn.forget(FALSE)
+			changed = TRUE
+	if(changed)
+		body.update_body_parts()
 
 /**
  * Has the masks made again for the body a limb attached to the person makes, every limb shaping the others'
@@ -830,11 +1146,11 @@
 	if(!length(mess_splats))
 		return
 	skin?.forget(TRUE)
-	if(!(limb.body_zone in dirt_skin_zones()))
+	if(!(skin_limbs() & dirt_skin_zone_limbs()[limb.body_zone]))
 		return
 	var/datum/bodypart_overlay/dirt_skin/old_overlay = skin_overlays[limb.body_zone]
 	old_overlay?.carrier = null
-	var/datum/bodypart_overlay/dirt_skin/overlay = new(src)
+	var/datum/bodypart_overlay/dirt_skin/overlay = dirt_skin_overlay(limb.body_zone, src)
 	limb.add_bodypart_overlay(overlay, update = FALSE)
 	skin_overlays[limb.body_zone] = overlay
 

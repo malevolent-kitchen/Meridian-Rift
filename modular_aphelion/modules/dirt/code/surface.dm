@@ -26,6 +26,16 @@
 	var/alist/face_guard
 	/// alist(index = TRUE) on an eye's diagonals, which take film at most.
 	var/alist/eye_soft
+	/// The eyes' pixels as a veil keeps to them (dirt_face_zone()): list(top row, leftmost column, rightmost column, how
+	/// many pixels), or null for a body without eyes.
+	var/list/eye_span
+	/// Whether the head is a human's, whose mouth is guarded and whose face takes stamps (/datum/dirt_feature/stamps).
+	var/human_head = FALSE
+	/// alist(hand zone = its pixels, in row-major order), for each hand it shows: where the hand's image is the topmost.
+	var/alist/hand_pixels
+	/// alist(hand zone = index): each hand's brightest pixel as the reference generator colours its body, the first in
+	/// row-major order on a tie: where a dark hand keeps its highlight.
+	var/alist/hand_lit
 	/// alist(limb = alist(row = list(leftmost column, rightmost column))):
 	/// each row a limb's sprites cover, hidden parts included.
 	var/alist/limb_rows
@@ -45,10 +55,13 @@
  * - owners: The zone each pixel shows, from dirt_zone_owners().
  * - eyes: The eye sprites' pixels, or null for a body without eyes.
  * - human_head: Whether the head is a human's, whose mouth is guarded.
+ * - zone_sources: The sprites it's drawn from, as dirt_zone_sources() returns them: the hands' are read for their
+ *   brightest pixel.
  */
-/datum/dirt_surface/New(direction, list/masks, list/owners, list/eyes, human_head)
+/datum/dirt_surface/New(direction, list/masks, list/owners, list/eyes, human_head, list/zone_sources)
 	. = ..()
 	src.direction = direction
+	src.human_head = human_head
 	var/pixel_count = width * height
 	flags_of = new /list(pixel_count)
 	theta_of = new /list(pixel_count)
@@ -61,6 +74,43 @@
 	place_pixels(spread_margin(limbs, distances))
 	find_rim(limbs, distances)
 	guard_face(eyes, human_head)
+	find_hands(zone_sources)
+
+/**
+ * Finds each hand's pixels, where its image is the topmost, and its brightest pixel: its sprite's colour multiplied by
+ * the skin colour the reference generator draws its bodies in, each channel rounded down as the reference's multiply
+ * rounds it, summed.
+ *
+ * Arguments:
+ * - zone_sources: The sprites the surface is drawn from, as dirt_zone_sources() returns them.
+ */
+/datum/dirt_surface/proc/find_hands(list/zone_sources)
+	// the reference's skin colour, #fcccb3
+	var/static/list/skin = list(252, 204, 179)
+	var/list/places = dirt_pixel_zones()
+	hand_pixels = alist()
+	hand_lit = alist()
+	for(var/zone in list(BODY_ZONE_PRECISE_R_HAND, BODY_ZONE_PRECISE_L_HAND))
+		var/place = places[zone]
+		var/list/points = list()
+		for(var/index in 1 to length(flags_of))
+			if(DIRT_PIXEL_ZONE(flags_of[index]) == place)
+				points += index
+		var/list/source = zone_sources[zone]
+		if(!length(points) || !source)
+			continue
+		hand_pixels[zone] = points
+		var/icon/sprite = icon(source[1], source[2])
+		var/brightest = -1
+		for(var/index in points)
+			var/row = floor((index - 1) / width)
+			var/list/channels = rgb2num(sprite.GetPixel(index - row * width, height - row, null, direction))
+			var/brightness = 0
+			for(var/channel in 1 to 3)
+				brightness += floor(channels[channel] * skin[channel] / 255)
+			if(brightness > brightest)
+				brightest = brightness
+				hand_lit[zone] = index
 
 /**
  * Returns a pixel's index in the per-pixel lists, or null off the canvas.
@@ -307,7 +357,7 @@
 
 /**
  * Guards the face: nothing on an eye or the pixels beside it, film at most on its diagonals, and nothing on a human
- * mouth, whose pixels are the human head sprite's.
+ * mouth, whose pixels are the human head sprite's. Notes where the eyes lie for a veil too (eye_span).
  *
  * Arguments:
  * - eyes: The eye sprites' pixels, or null for a body without eyes.
@@ -316,9 +366,14 @@
 /datum/dirt_surface/proc/guard_face(list/eyes, human_head)
 	var/list/sides = list(list(0, 0), list(1, 0), list(-1, 0), list(0, 1), list(0, -1))
 	var/list/corners = list(list(-1, -1), list(1, -1), list(-1, 1), list(1, 1))
+	if(length(eyes))
+		eye_span = list(height, width, -1, length(eyes))
 	for(var/index in eyes)
 		var/row = floor((index - 1) / width)
 		var/column = index - 1 - row * width
+		eye_span[1] = min(eye_span[1], row)
+		eye_span[2] = min(eye_span[2], column)
+		eye_span[3] = max(eye_span[3], column)
 		for(var/list/offset as anything in sides)
 			var/neighbour = pixel_index(column + offset[1], row + offset[2])
 			if(neighbour)
@@ -333,20 +388,32 @@
 				eye_soft[neighbour] = TRUE
 	if(!human_head)
 		return
-	var/list/mouth
-	switch(direction)
-		if(SOUTH)
-			mouth = list(list(15, 8), list(15, 9))
-		if(EAST)
-			mouth = list(list(19, 8), list(18, 9))
-		if(WEST)
-			mouth = list(list(12, 8), list(13, 9))
-		else
-			return
-	for(var/list/spot as anything in mouth)
+	for(var/list/spot as anything in dirt_mouth_pixels(direction))
 		var/index = pixel_index(spot[1], spot[2])
 		if(index && !face_guard[index])
 			face_guard[index] = DIRT_GUARD_MOUTH
+
+/**
+ * Returns a human head's mouth pixels facing one way, each list(column, row) from the top left: none facing north. You
+ * should NEVER modify it.
+ *
+ * Arguments:
+ * - direction: The direction.
+ */
+/proc/dirt_mouth_pixels(direction)
+	RETURN_TYPE(/list)
+	var/static/list/south = list(list(15, 8), list(15, 9))
+	var/static/list/east = list(list(19, 8), list(18, 9))
+	var/static/list/west = list(list(12, 8), list(13, 9))
+	var/static/list/none = list()
+	switch(direction)
+		if(SOUTH)
+			return south
+		if(EAST)
+			return east
+		if(WEST)
+			return west
+	return none
 
 /**
  * A body's dirt template: its surface in each direction and the pixels each zone shows, built once from the sprites
@@ -411,7 +478,7 @@
 	var/list/masks = dirt_zone_pixels(zone_sources, direction)
 	var/list/owners = dirt_zone_owners(masks, direction)
 	var/list/eyes = zone_sources["eyes"]
-	template.surfaces[direction] = new /datum/dirt_surface(direction, masks, owners, eyes && (dirt_sprite_pixels(eyes[1], eyes[2], direction) | dirt_sprite_pixels(eyes[1], eyes[3], direction)), zone_sources["human_head"])
+	template.surfaces[direction] = new /datum/dirt_surface(direction, masks, owners, eyes && (dirt_sprite_pixels(eyes[1], eyes[2], direction) | dirt_sprite_pixels(eyes[1], eyes[3], direction)), zone_sources["human_head"], zone_sources)
 	var/list/shown = list()
 	for(var/zone in masks)
 		shown[zone] = list()
@@ -615,39 +682,40 @@
 
 /**
  * Returns the pixels a sprite covers in one direction, any opacity counting, as indexes in row-major order on a canvas
- * `width` across and 32 tall: none for a sprite of another size. Templates and outfits share sprites (every human head,
- * its eyes, a jumpsuit), so each sprite's direction is read once and kept in SSdirt.sprite_reads, the least lately read
- * dropped first. You should NEVER modify the list it returns.
+ * `width` across and `height` tall: none for a sprite of another size. Templates and outfits share sprites (every human
+ * head, its eyes, a jumpsuit), so each sprite's direction is read once and kept in SSdirt.sprite_reads, the least lately
+ * read dropped first. You should NEVER modify the list it returns.
  *
  * Arguments:
  * - sheet: The sprite's icon file, or an icon made at run time.
  * - state: Its icon state.
  * - direction: The direction to read.
- * - width: The sprite's width: 32, or DIRT_TAUR_WIDTH for a taur body's.
+ * - width: The sprite's width: 32, or a drawn shape's canvas's (dirt_canvases()), DIRT_TAUR_WIDTH for a taur body's.
+ * - height: The sprite's height: 32, or a drawn shape's canvas's, 34 for the wings'.
  */
-/proc/dirt_sprite_pixels(sheet, state, direction, width = ICON_SIZE_X)
+/proc/dirt_sprite_pixels(sheet, state, direction, width = ICON_SIZE_X, height = ICON_SIZE_Y)
 	RETURN_TYPE(/list)
-	var/key = dirt_sprite_read_key(sheet, state, direction, width)
+	var/key = dirt_sprite_read_key(sheet, state, direction, width, height)
 	var/list/pixels = SSdirt.sprite_reads.fetch(key)
 	if(pixels)
 		return pixels
 	var/icon/sprite = icon(sheet, state)
 	pixels = list()
-	if(sprite.Width() == width && sprite.Height() == ICON_SIZE_Y)
-		for(var/row in 0 to ICON_SIZE_Y - 1)
+	if(sprite.Width() == width && sprite.Height() == height)
+		for(var/row in 0 to height - 1)
 			for(var/column in 0 to width - 1)
-				if(sprite.GetPixel(column + 1, ICON_SIZE_Y - row, null, direction))
+				if(sprite.GetPixel(column + 1, height - row, null, direction))
 					pixels += row * width + column + 1
 	return SSdirt.sprite_reads.store_value(key, pixels)
 
 /**
- * Returns the key dirt_sprite_pixels() keeps a sprite's direction under.
+ * Returns the key dirt_sprite_pixels() keeps a sprite's direction under: a 32 tall one's without its height.
  *
  * Arguments:
- * - sheet, state, direction, width: As dirt_sprite_pixels()'s.
+ * - sheet, state, direction, width, height: As dirt_sprite_pixels()'s.
  */
-/proc/dirt_sprite_read_key(sheet, state, direction, width = ICON_SIZE_X)
-	return "[dirt_sprite_key(sheet)]|[state]|[direction]|[width]"
+/proc/dirt_sprite_read_key(sheet, state, direction, width = ICON_SIZE_X, height = ICON_SIZE_Y)
+	return "[dirt_sprite_key(sheet)]|[state]|[direction]|[width][height == ICON_SIZE_Y ? "" : "|[height]"]"
 
 /**
  * Returns the directions a sprite has pixels in, any opacity counting, as SOUTH, NORTH, EAST and WEST flags: none for a

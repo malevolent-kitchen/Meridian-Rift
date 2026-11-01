@@ -16,6 +16,10 @@
 	/// For a mask made again from a cached raster (dirt_pixels_from_drawn()), the pixels it was drawn on, so a merge
 	/// walks those alone; null for one drawn here. Pixels cleared since stay listed.
 	var/list/drawn_indexes
+	/// Each drawn pixel's material, as a splat stores it (/datum/dirt_splat/var/material), where dirt_merge() was given
+	/// materials. Null where the mask is one material: a raster's is its deposit's own, and a merge's the surface's only
+	/// one, mess (dirt_splat_materials() gives null for mess alone), as runs and the bake take it.
+	var/list/materials
 
 /**
  * Starts an empty mask.
@@ -40,6 +44,7 @@
 	copied.roles = roles.Copy()
 	copied.thicknesses = thicknesses.Copy()
 	copied.covers = covers
+	copied.materials = materials?.Copy()
 	return copied
 
 /**
@@ -73,6 +78,15 @@
 			range += index
 		ranges[count] = range
 	return range
+
+/**
+ * Returns each role a step darker, indexed by its DIRT_ROLE_* define: haze to film and film to body, the rest as they
+ * are. A material its cause draws darker takes it, and a painted design at level 4. You should NEVER modify it.
+ */
+/proc/dirt_stepped_up_roles()
+	RETURN_TYPE(/list)
+	var/static/list/stepped = list(DIRT_ROLE_FILM, DIRT_ROLE_BODY, DIRT_ROLE_BODY, DIRT_ROLE_CORE, DIRT_ROLE_FLECK, DIRT_ROLE_GLINT)
+	return stepped
 
 /**
  * Returns each role's rank, indexed by its DIRT_ROLE_* define: where masks or levels meet, the higher rank keeps the
@@ -161,7 +175,7 @@
  * Arguments:
  * - zone: A DIRT_ZONE_* define, not DIRT_ZONE_COCK.
  * - level: 1 to DIRT_MESS_MAX_LEVEL.
- * - variant: 0 to DIRT_MESS_VARIANTS - 1.
+ * - variant: 0 to DIRT_VARIANTS - 1.
  * - surface_kind: DIRT_SURFACE_SKIN or DIRT_SURFACE_CLOTH.
  * - surface: The direction's surface.
  */
@@ -170,24 +184,11 @@
 	var/alist/surface_rows = dirt_surface_rows(surface)
 	var/list/ranks = dirt_role_ranks()
 	var/datum/dirt_pixels/merged = new(surface.width, surface.height)
-	var/list/merged_roles = merged.roles
-	var/list/merged_thicknesses = merged.thicknesses
 	var/datum/dirt_aim/aim = new(zone, variant)
 	var/datum/dirt_pixels/below
 	for(var/each_level in 1 to level)
 		var/list/features = dirt_runs_apart(aim.features(each_level), surface, surface_rows)
-		var/datum/dirt_pixels/drawn = dirt_rasterise_level(features, surface_kind, surface, surface_rows)
-		var/list/roles = drawn.roles
-		for(var/index in 1 to length(roles))
-			var/role = roles[index]
-			if(!role)
-				continue
-			var/held = merged_roles[index]
-			if(held == DIRT_ROLE_GLINT)
-				continue
-			if(!held || ranks[role] >= ranks[held])
-				merged_roles[index] = role
-				merged_thicknesses[index] = drawn.thicknesses[index]
+		dirt_stack_level(merged, dirt_rasterise_level(features, surface_kind, surface, surface_rows))
 		if(level == DIRT_MESS_MAX_LEVEL && each_level == DIRT_MESS_MAX_LEVEL - 1)
 			below = dirt_despeckle(merged, surface)
 	merged = dirt_despeckle(merged, surface)
@@ -196,8 +197,8 @@
 	// after the despeckle, so what it breaks stays broken; three times, as a rise can meet another edge
 	for(var/pass in 1 to 3)
 		merged = dirt_ragged_edges(merged, surface, 4000 + variant)
-	merged_roles = merged.roles
-	merged_thicknesses = merged.thicknesses
+	var/list/merged_roles = merged.roles
+	var/list/merged_thicknesses = merged.thicknesses
 	var/list/below_roles = below.roles
 	for(var/index in 1 to length(below_roles))
 		var/role = below_roles[index]
@@ -207,6 +208,175 @@
 			merged_thicknesses[index] = below.thicknesses[index]
 	merged.covers = TRUE
 	return merged
+
+/**
+ * Returns a deposit drawn on one direction of a body, the one entry point for every cause: mess aimed at a zone
+ * ("aimed_<zone>") goes to dirt_rasterise_aimed(); any other cause draws levels 1 to `level`, each from the deposit's
+ * same draws (dirt_cause_features()), merged by role rank with the later level winning a tie. A material its cause
+ * draws darker (/datum/dirt_material/var/darker_causes) then goes a step darker, haze to film and film to body. On a
+ * bare body's skin, a deposit with a hand-painted design (dirt_painted_rasterise()) wears it below the head in place
+ * of its own marks, which the head keeps. Then the whole is despeckled (dirt_rasterise_deposit()). Under
+ * DIRT_DRAFT_EXACT a general deposit is drawn drafting (dirt_drafted()): its noise samples v23's hash, from a lattice
+ * emptied as it begins and as it ends, whether it ends well or in a runtime, so mess drawn after never samples it.
+ *
+ * Arguments:
+ * - cause: A DIRT_CAUSE_* define, or "aimed_<zone>".
+ * - material: The /datum/dirt_material it's made of (dirt_material()); unread for mess.
+ * - level: 1 to the cause's top level (dirt_cause_max_level()); past it, its top level.
+ * - variant: 0 to DIRT_VARIANTS - 1.
+ * - side: The mob's dirtier side, 1 or -1.
+ * - surface_kind: DIRT_SURFACE_SKIN or DIRT_SURFACE_CLOTH.
+ * - surface: The direction's surface.
+ * - painted: Whether the body is bare, so bare skin takes the cause's painted design where it has one.
+ */
+/proc/dirt_rasterise(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted = FALSE)
+	RETURN_TYPE(/datum/dirt_pixels)
+	if(copytext(cause, 1, length(DIRT_CAUSE_AIMED_PREFIX) + 1) == DIRT_CAUSE_AIMED_PREFIX)
+		return dirt_rasterise_aimed(copytext(cause, length(DIRT_CAUSE_AIMED_PREFIX) + 1), level, variant, surface_kind, surface)
+	level = min(level, dirt_cause_max_level(cause))
+#ifdef DIRT_DRAFT_EXACT
+	return dirt_drafted(GLOBAL_PROC_REF(dirt_rasterise_deposit), list(cause, material, level, variant, side, surface_kind, surface, painted))
+#else
+	return dirt_rasterise_deposit(cause, material, level, variant, side, surface_kind, surface, painted)
+#endif
+
+/**
+ * Ends drawing a general deposit drafting (dirt_drafted()): SSdirt.drafting goes back to what it was, and the lattice
+ * the deposit sampled is let go.
+ *
+ * Arguments:
+ * - was_drafting: SSdirt.drafting before it began.
+ */
+/proc/dirt_end_drafting(was_drafting)
+	SSdirt.drafting = was_drafting
+	SSdirt.lattice.Cut()
+	SSdirt.lattice_points = 0
+
+/**
+ * Returns a general deposit drawn on one direction of a body, for dirt_rasterise(): levels 1 to `level`, made darker
+ * where its material is for its cause, its painted design on a bare body's skin, despeckled.
+ *
+ * Arguments:
+ * - cause: A general DIRT_CAUSE_* define.
+ * - material, variant, side, surface_kind, surface, painted: As dirt_rasterise()'s.
+ * - level: 1 to the cause's top level.
+ */
+/proc/dirt_rasterise_deposit(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted)
+	RETURN_TYPE(/datum/dirt_pixels)
+	var/alist/surface_rows = dirt_surface_rows(surface)
+	var/datum/dirt_pixels/merged = new(surface.width, surface.height)
+	for(var/each_level in 1 to level)
+		var/list/features = dirt_runs_apart(dirt_cause_features(cause, each_level, variant, side), surface, surface_rows)
+		dirt_stack_level(merged, dirt_rasterise_level(features, surface_kind, surface, surface_rows, material))
+	if(length(material.darker_causes) && (cause in material.darker_causes))
+		var/list/stepped = dirt_stepped_up_roles()
+		var/list/roles = merged.roles
+		for(var/index in 1 to length(roles))
+			if(roles[index])
+				roles[index] = stepped[roles[index]]
+	if(painted && surface_kind == DIRT_SURFACE_SKIN)
+		var/datum/dirt_pixels/design = dirt_painted_rasterise(cause, material, level, variant, side, surface)
+		if(design)
+			var/list/flags_of = surface.flags_of
+			var/list/merged_roles = merged.roles
+			for(var/index in 1 to length(merged_roles))
+				if(merged_roles[index] && DIRT_PIXEL_LIMB(flags_of[index]) == DIRT_LIMB_HEAD)
+					design.roles[index] = merged_roles[index]
+					design.thicknesses[index] = merged.thicknesses[index]
+			merged = design
+	return dirt_despeckle(merged, surface)
+
+/**
+ * Lays one level of a deposit over the levels under it, changing them: each pixel takes the level's role where it
+ * ranks as high or higher. A highlight, once drawn, stays: a later run beside it folded it in.
+ *
+ * Arguments:
+ * - merged: The levels under it, changed.
+ * - drawn: The level.
+ */
+/proc/dirt_stack_level(datum/dirt_pixels/merged, datum/dirt_pixels/drawn)
+	var/list/ranks = dirt_role_ranks()
+	var/list/merged_roles = merged.roles
+	var/list/merged_thicknesses = merged.thicknesses
+	var/list/roles = drawn.roles
+	for(var/index in 1 to length(roles))
+		var/role = roles[index]
+		if(!role)
+			continue
+		var/held = merged_roles[index]
+		if(held == DIRT_ROLE_GLINT)
+			continue
+		if(!held || ranks[role] >= ranks[held])
+			merged_roles[index] = role
+			merged_thicknesses[index] = drawn.thicknesses[index]
+
+/**
+ * Returns a general deposit's features at one level, from its "<cause>:<variant>" stream (dirt_general_stream()),
+ * drawn by its cause's proc (dirt_cause_procs()); none for a cause without one.
+ *
+ * Arguments:
+ * - cause: A DIRT_CAUSE_* define.
+ * - level: The level.
+ * - variant: 0 to DIRT_VARIANTS - 1.
+ * - side: The mob's dirtier side, 1 or -1.
+ */
+/proc/dirt_cause_features(cause, level, variant, side)
+	RETURN_TYPE(/list)
+	var/entry = dirt_cause_procs()[cause]
+	if(!entry)
+		return list()
+	var/datum/dirt_random/rng = dirt_general_stream("[cause]:[num2text(variant, 12)]")
+	if(islist(entry))
+		return call(entry[1])(level, rng, side, entry[2])
+	return call(entry)(level, rng, side)
+
+/**
+ * Returns each general cause's proc: alist(DIRT_CAUSE_* define = proc path), each taking (level, /datum/dirt_random,
+ * side) and returning the cause's features at that level; for slime where it touched, list(proc path, the zone it
+ * touched), the zone passed after the side. You should NEVER modify it.
+ */
+/proc/dirt_cause_procs()
+	RETURN_TYPE(/alist)
+	var/static/alist/cause_procs = alist(
+		DIRT_CAUSE_WALK = GLOBAL_PROC_REF(dirt_cause_walk),
+		DIRT_CAUSE_KNEEL = GLOBAL_PROC_REF(dirt_cause_kneel),
+		DIRT_CAUSE_CRAWL = GLOBAL_PROC_REF(dirt_cause_crawl),
+		DIRT_CAUSE_DUST = GLOBAL_PROC_REF(dirt_cause_dust),
+		DIRT_CAUSE_WEAR = GLOBAL_PROC_REF(dirt_cause_wear),
+		DIRT_CAUSE_FALL = GLOBAL_PROC_REF(dirt_cause_fall),
+		DIRT_CAUSE_SPLASH = GLOBAL_PROC_REF(dirt_cause_splash),
+		DIRT_CAUSE_MACHINE = GLOBAL_PROC_REF(dirt_cause_machine),
+		DIRT_CAUSE_SMOKE = GLOBAL_PROC_REF(dirt_cause_smoke),
+		DIRT_CAUSE_SWEAT = GLOBAL_PROC_REF(dirt_cause_sweat),
+		DIRT_CAUSE_SLIMED = GLOBAL_PROC_REF(dirt_cause_slimed),
+		DIRT_CAUSE_PLUNGE = GLOBAL_PROC_REF(dirt_cause_plunge),
+		DIRT_CAUSE_BLAST = GLOBAL_PROC_REF(dirt_cause_blast),
+		DIRT_CAUSE_DOUSE = GLOBAL_PROC_REF(dirt_cause_douse),
+		DIRT_CAUSE_SLIMED_HEAD = list(GLOBAL_PROC_REF(dirt_cause_slime_contact), BODY_ZONE_HEAD),
+		DIRT_CAUSE_SLIMED_CHEST = list(GLOBAL_PROC_REF(dirt_cause_slime_contact), BODY_ZONE_CHEST),
+		DIRT_CAUSE_SLIMED_BACK = list(GLOBAL_PROC_REF(dirt_cause_slime_contact), DIRT_ZONE_BACK),
+		DIRT_CAUSE_SLIMED_R_ARM = list(GLOBAL_PROC_REF(dirt_cause_slime_contact), BODY_ZONE_R_ARM),
+		DIRT_CAUSE_SLIMED_L_ARM = list(GLOBAL_PROC_REF(dirt_cause_slime_contact), BODY_ZONE_L_ARM),
+		DIRT_CAUSE_SLIMED_R_LEG = list(GLOBAL_PROC_REF(dirt_cause_slime_contact), BODY_ZONE_R_LEG),
+		DIRT_CAUSE_SLIMED_L_LEG = list(GLOBAL_PROC_REF(dirt_cause_slime_contact), BODY_ZONE_L_LEG),
+	)
+	return cause_procs
+
+/**
+ * Returns the top level a cause reaches: machine work and smoke have a harder fourth, as mess has its covering one;
+ * every other cause stops at DIRT_DEPOSIT_MAX_LEVEL.
+ *
+ * Arguments:
+ * - cause: A DIRT_CAUSE_* define, or "aimed_<zone>".
+ */
+/proc/dirt_cause_max_level(cause)
+	var/static/alist/top_levels = alist(
+		DIRT_CAUSE_MACHINE = 4,
+		DIRT_CAUSE_SMOKE = 4,
+	)
+	if(copytext(cause, 1, length(DIRT_CAUSE_AIMED_PREFIX) + 1) == DIRT_CAUSE_AIMED_PREFIX)
+		return DIRT_MESS_MAX_LEVEL
+	return top_levels[cause] || DIRT_DEPOSIT_MAX_LEVEL
 
 /**
  * Returns a level's features with the runs and drops this view leaves out taken out, and its run plan with them. In the
@@ -365,9 +535,20 @@
 
 /**
  * Returns one level of a deposit drawn on one direction of a body. The first feature, in list order, to lie thickest on
- * a pixel picks its role. Nothing goes on an eye, the pixels beside it or a human mouth, and an eye's diagonals take
- * film at most. Cloth draws its rim a role lighter, so a garment keeps its outline, though a contact point keeps its
- * tone. Then bare legs streak, lone pixels go, and on skin nothing smaller than 2 px stays.
+ * a pixel picks its role. A feature for cloth only or for skin only is left out of the other, and one for profile only
+ * or hidden in profile likewise. Nothing goes on an eye, the pixels beside it or a human mouth, but a veil keeps only to
+ * dirt_face_zone()'s limits, and an eye's diagonals take film at most. On skin a feature with a skin role draws in it.
+ * Cloth draws its rim a role lighter, so a garment keeps its outline, though a contact point keeps its tone.
+ *
+ * A whole-body coat (/datum/dirt_feature/coverage), the first among the level's, is told its material's light and glossy
+ * flags and whether it's on skin before it's drawn.
+ *
+ * Then, in the reference generator's order: bare legs streak, unless a whole-body coat covers them (a plunge below level
+ * 3 still streaks); a light material thins up the legs, unless a whole-body coat clumps it; lone pixels go; a ringed
+ * feature's pixels take a broken film ring; the material's edge, halo or tide; its sheen, and on cloth a whole-body
+ * coat's glints (dirt_cover_sheen()); its specks; the specks (dirt_scatter()); the stamps (dirt_overlay_stamps()); and
+ * on skin nothing smaller than 2 px stays, nor any core but goo's. The material is read only for what its shape class
+ * names (/datum/dirt_material/proc/shape_class()).
  *
  * A covering feature, the top level's, thins to film on the outline: cut there, a coat read as a garment. In profile it
  * also breaks with noise on the outline and the pixels beside it, where whole it ran the torso's height as one band;
@@ -378,43 +559,69 @@
  * - surface_kind: DIRT_SURFACE_SKIN or DIRT_SURFACE_CLOTH.
  * - surface: The direction's surface.
  * - surface_rows: The surface's pixels by limb and row, from dirt_surface_rows().
+ * - material: The /datum/dirt_material it's made of, or null for mess.
  */
-/proc/dirt_rasterise_level(list/features, surface_kind, datum/dirt_surface/surface, alist/surface_rows)
+/proc/dirt_rasterise_level(list/features, surface_kind, datum/dirt_surface/surface, alist/surface_rows, datum/dirt_material/material = null)
 	RETURN_TYPE(/datum/dirt_pixels)
 	// each role's lighter one, indexed by its DIRT_ROLE_* define: highlights stay as they are
 	var/static/list/lighter = list(null, DIRT_ROLE_HAZE, DIRT_ROLE_FILM, DIRT_ROLE_BODY, DIRT_ROLE_FLECK, DIRT_ROLE_GLINT)
 	var/pixel_count = surface.width * surface.height
-	var/list/thickest = new /list(pixel_count)
-	var/list/forced_roles = new /list(pixel_count)
+	var/on_skin = surface_kind == DIRT_SURFACE_SKIN
+	var/on_cloth = surface_kind == DIRT_SURFACE_CLOTH
 	var/in_profile = surface.direction == EAST || surface.direction == WEST
+	var/list/coats = list()
+	var/list/specks = list()
+	var/list/stamps = list()
 	for(var/datum/dirt_feature/feature as anything in features)
+		if(istype(feature, /datum/dirt_feature/stamps))
+			stamps += feature
+		else if((on_cloth ? feature.skin_only : feature.cloth_only) || (in_profile ? feature.profile_hidden : feature.profile_only))
+			continue
+		else if(feature.scatter)
+			specks += feature
+		else
+			coats += feature
+	var/material_flags = material?.flags
+	var/datum/dirt_feature/coverage/cover = locate() in coats
+	if(cover)
+		cover.light = !!(material_flags & DIRT_MATERIAL_LIGHT)
+		cover.glossy = !!(material_flags & DIRT_MATERIAL_GLOSSY)
+		cover.on_skin = on_skin
+	for(var/datum/dirt_feature/feature as anything in coats)
 		if(feature.covering)
 			surface.outline()
 			if(in_profile)
 				surface.outline_band()
 			break
+	var/list/thickest = new /list(pixel_count)
+	var/list/makers = new /list(pixel_count)
 	var/list/flags_of = surface.flags_of
-	for(var/datum/dirt_feature/feature as anything in features)
-		if(in_profile ? feature.profile_hidden : feature.profile_only)
-			continue
+	for(var/datum/dirt_feature/feature as anything in coats)
 		var/covering = feature.covering
 		for(var/index, value in feature.pixels_on(surface, surface_rows))
 			var/thickness = covering ? dirt_covering_thickness(feature, value, index, flags_of[index], in_profile, surface.width) : value
 			if(thickness > (thickest[index] || 0))
 				thickest[index] = thickness
-				forced_roles[index] = feature.role
-	var/on_skin = surface_kind == DIRT_SURFACE_SKIN
-	var/on_cloth = surface_kind == DIRT_SURFACE_CLOTH
+				makers[index] = feature
 	var/datum/dirt_pixels/drawn = new(surface.width, surface.height)
+	var/list/ringed = list()
 	for(var/index in 1 to pixel_count)
 		var/thickness = thickest[index]
 		if(thickness < DIRT_THRESHOLD_FILM)
 			continue
 		var/flags = flags_of[index]
 		var/limb = DIRT_PIXEL_LIMB(flags)
-		if(limb == DIRT_LIMB_HEAD && surface.face_guard[index])
-			continue
-		var/role = forced_roles[index]
+		var/datum/dirt_feature/maker = makers[index]
+		if(limb == DIRT_LIMB_HEAD)
+			if(maker.veil)
+				var/limit = dirt_face_zone(surface, index)
+				if(!isnull(limit) && limit < thickness)
+					thickness = limit
+					if(thickness < DIRT_THRESHOLD_FILM)
+						continue
+			else if(surface.face_guard[index])
+				continue
+		var/role = maker.role
 		if(!role)
 			if(thickness == DIRT_HAZE_T)
 				role = DIRT_ROLE_HAZE
@@ -424,6 +631,8 @@
 				role = DIRT_ROLE_BODY
 			else
 				role = DIRT_ROLE_FILM
+		if(on_skin && maker.skin_role)
+			role = maker.skin_role
 		if(limb == DIRT_LIMB_HEAD && surface.eye_soft[index] && (role == DIRT_ROLE_BODY || role == DIRT_ROLE_CORE))
 			role = DIRT_ROLE_FILM
 		if(on_cloth && (flags & DIRT_PIXEL_RIM) && role != DIRT_ROLE_CORE)
@@ -431,11 +640,33 @@
 		if(role)
 			drawn.roles[index] = role
 			drawn.thicknesses[index] = thickness
-	if(on_skin)
+			if(maker.ring)
+				ringed += index
+	if(on_skin && (!cover || (cover.cause == DIRT_CAUSE_PLUNGE && cover.level < 3)))
 		drawn = dirt_skin_streaks(drawn, surface)
+	if((material_flags & DIRT_MATERIAL_LIGHT) && !cover)
+		drawn = dirt_thin_light(drawn, surface)
 	drawn = dirt_cleanup(drawn)
+	if(length(ringed))
+		drawn = dirt_rings(drawn, ringed, surface)
+	switch(material?.edge)
+		if(DIRT_EDGE_HALO)
+			drawn = dirt_halo(drawn, surface)
+		if(DIRT_EDGE_TIDE)
+			drawn = dirt_tide(drawn)
+	if(material_flags & DIRT_MATERIAL_SHEEN)
+		drawn = dirt_sheen(drawn, surface)
+		// a pale glint on skin reads as a scar
+		if(cover && on_cloth)
+			drawn = dirt_cover_sheen(drawn, surface, cover.shine_points(), (material_flags & DIRT_MATERIAL_GLOSSY) ? 3 : 2)
+	if(material_flags & DIRT_MATERIAL_SPECKS)
+		drawn = dirt_ash_specks(drawn, surface)
+	if(length(specks))
+		drawn = dirt_scatter(drawn, specks, surface_kind, surface, surface_rows)
+	for(var/datum/dirt_feature/stamps/stamp as anything in stamps)
+		dirt_overlay_stamps(drawn, stamp, surface)
 	if(on_skin)
-		drawn = dirt_skin_rules(drawn)
+		drawn = dirt_skin_rules(drawn, !material || (material_flags & DIRT_MATERIAL_GOO))
 	return drawn
 
 /**
@@ -463,6 +694,27 @@
 			return DIRT_HAZE_T
 		return min(thickness, DIRT_FILM_T)
 	return thickness
+
+/**
+ * Returns the thickest a veil may lie on a pixel of a face: nothing across the eyes' top row and a pixel either side of
+ * them, since rings round each eye read as spectacles (haze round a lone eye in profile, where two clean pixels read as
+ * a chip), and haze on the row under them. Null elsewhere, where the veil decides.
+ *
+ * Arguments:
+ * - surface: The surface.
+ * - index: A pixel of its head.
+ */
+/proc/dirt_face_zone(datum/dirt_surface/surface, index)
+	var/list/span = surface.eye_span
+	if(!span)
+		return null
+	var/row = floor((index - 1) / surface.width)
+	var/column = index - 1 - row * surface.width
+	if(row == span[1] && column >= span[2] - 1 && column <= span[3] + 1)
+		return span[4] > 1 ? 0 : DIRT_HAZE_T
+	if(row == span[1] + 1 && column >= span[2] && column <= span[3])
+		return DIRT_HAZE_T
+	return null
 
 /**
  * Streaks bare legs in a mask rather than coating them, and returns it: a solid coat up a bare shin reads as boots.
@@ -543,8 +795,9 @@
 	return cleaned
 
 /**
- * Makes a mask as skin takes goo, and returns it: no pixel without a neighbour, since a lone body dot reads as a mole
- * and nothing smaller than 2 px stays. Goo keeps its core: flattened, it read as body paint.
+ * Makes a mask as skin takes it, and returns it: no pixel without a neighbour, since a lone body dot reads as a mole
+ * and nothing smaller than 2 px stays, and skin gets wiped, so its core softens to body. Goo keeps its core: flattened,
+ * it read as body paint.
  *
  * The reference drops lone body pixels, then every group of pixels smaller than two. Neither step leaves a new lone
  * pixel, so together they drop exactly the pixels with no neighbour. A pixel dropped had none, so dropping it where it
@@ -552,14 +805,17 @@
  *
  * Arguments:
  * - drawn: The mask, changed.
+ * - goo: Whether it's goo, which keeps its core.
  */
-/proc/dirt_skin_rules(datum/dirt_pixels/drawn)
+/proc/dirt_skin_rules(datum/dirt_pixels/drawn, goo = TRUE)
 	RETURN_TYPE(/datum/dirt_pixels)
 	var/list/roles = drawn.roles
 	var/list/table = dirt_neighbour_table(drawn.width, drawn.height)
 	for(var/index in 1 to length(roles))
 		if(!roles[index])
 			continue
+		if(!goo && roles[index] == DIRT_ROLE_CORE)
+			roles[index] = DIRT_ROLE_BODY
 		var/alone = TRUE
 		for(var/neighbour in table[index])
 			if(roles[neighbour])
@@ -569,6 +825,382 @@
 			roles[index] = null
 			drawn.thicknesses[index] = null
 	return drawn
+
+/**
+ * Thins a light material's coat on the legs, and returns the mask: pale dirt lifts dark cloth, so a full coat read as
+ * other trousers. The body tone stays on a leg's bottom two pixels and turns to film over them; the sole's row is film
+ * with every third column clean; and from 4 px up pixels drop out, 14% more a pixel up, 55% at most. Each pixel is
+ * judged on its own, so the mask is changed where it is.
+ *
+ * Arguments:
+ * - drawn: The mask, changed.
+ * - surface: The surface it's drawn on.
+ */
+/proc/dirt_thin_light(datum/dirt_pixels/drawn, datum/dirt_surface/surface)
+	RETURN_TYPE(/datum/dirt_pixels)
+	var/list/roles = drawn.roles
+	var/list/flags_of = surface.flags_of
+	var/width = drawn.width
+	var/right_along_per_pixel = dirt_metric(DIRT_LIMB_R_LEG)[2]
+	var/left_along_per_pixel = dirt_metric(DIRT_LIMB_L_LEG)[2]
+	for(var/index in 1 to length(roles))
+		var/role = roles[index]
+		if(!role)
+			continue
+		var/limb = DIRT_PIXEL_LIMB(flags_of[index])
+		if(limb != DIRT_LIMB_R_LEG && limb != DIRT_LIMB_L_LEG)
+			continue
+		var/up = surface.height_of[index] / (limb == DIRT_LIMB_R_LEG ? right_along_per_pixel : left_along_per_pixel)
+		var/row = floor((index - 1) / width)
+		var/column = index - 1 - row * width
+		if(up < 0.5)
+			if(column % 3 == 0)
+				drawn.put_index(index, null, null)
+				continue
+			roles[index] = DIRT_ROLE_FILM
+		else if(up > 2 && (role == DIRT_ROLE_BODY || role == DIRT_ROLE_CORE))
+			roles[index] = DIRT_ROLE_FILM
+		if(up >= 4 && dirt_noise_hash(column, row, 419) < min(0.55, 0.14 * (up - 3)))
+			drawn.put_index(index, null, null)
+	return drawn
+
+/**
+ * Rings what ringed features drew with broken film, and returns the mask: abrasion's light core marks dark cloth, its
+ * ring light cloth. The ring takes bare pixels of the surface beside them, about half of them, off the face's guards.
+ *
+ * Arguments:
+ * - drawn: The mask, changed.
+ * - ringed: The pixels ringed features drew, before the cleanup.
+ * - surface: The surface it's drawn on.
+ */
+/proc/dirt_rings(datum/dirt_pixels/drawn, list/ringed, datum/dirt_surface/surface)
+	RETURN_TYPE(/datum/dirt_pixels)
+	var/list/roles = drawn.roles
+	var/list/flags_of = surface.flags_of
+	var/width = drawn.width
+	var/list/table = dirt_neighbour_table(width, drawn.height)
+	for(var/index in ringed)
+		for(var/neighbour in table[index])
+			if(roles[neighbour] || !DIRT_PIXEL_LIMB(flags_of[neighbour]) || surface.face_guard[neighbour])
+				continue
+			var/row = floor((neighbour - 1) / width)
+			if(dirt_noise_hash(neighbour - 1 - row * width, row, 233) < 0.5)
+				drawn.put_index(neighbour, DIRT_ROLE_FILM, 0.3)
+	return drawn
+
+/**
+ * Rings thick patches with film, and returns the mask: oil's wicked halo, wet mud's damp edge. A body or core pixel
+ * with two such neighbours puts film on the bare pixels of the surface beside it, off its rim and the face's guards.
+ *
+ * Arguments:
+ * - drawn: The mask, changed.
+ * - surface: The surface it's drawn on.
+ */
+/proc/dirt_halo(datum/dirt_pixels/drawn, datum/dirt_surface/surface)
+	RETURN_TYPE(/datum/dirt_pixels)
+	var/list/roles = drawn.roles
+	var/list/flags_of = surface.flags_of
+	var/list/table = dirt_neighbour_table(drawn.width, drawn.height)
+	for(var/index in 1 to length(roles))
+		var/role = roles[index]
+		if(role != DIRT_ROLE_BODY && role != DIRT_ROLE_CORE)
+			continue
+		var/list/neighbours = table[index]
+		var/thick_count = 0
+		for(var/neighbour in neighbours)
+			if(roles[neighbour] == DIRT_ROLE_BODY || roles[neighbour] == DIRT_ROLE_CORE)
+				thick_count++
+		if(thick_count < 2)
+			continue
+		for(var/neighbour in neighbours)
+			var/flags = flags_of[neighbour]
+			if(!roles[neighbour] && DIRT_PIXEL_LIMB(flags) && !(flags & DIRT_PIXEL_RIM) && !surface.face_guard[neighbour])
+				drawn.put_index(neighbour, DIRT_ROLE_FILM, 0.3)
+	return drawn
+
+/**
+ * Darkens a drying coat's top edge, and returns the mask: its film pixels with nothing over them, in row-major order,
+ * take the body tone at about half of them, two side by side at most, following the jagged top. Never core, never a
+ * long run: that reads as trim.
+ *
+ * Arguments:
+ * - drawn: The mask, changed.
+ */
+/proc/dirt_tide(datum/dirt_pixels/drawn)
+	RETURN_TYPE(/datum/dirt_pixels)
+	var/list/roles = drawn.roles
+	var/width = drawn.width
+	var/run_length = 0
+	var/previous
+	for(var/index in 1 to length(roles))
+		if(roles[index] != DIRT_ROLE_FILM || (index > width && roles[index - width]))
+			continue
+		var/row = floor((index - 1) / width)
+		var/column = index - 1 - row * width
+		run_length = (previous == index - 1 && column > 0) ? run_length + 1 : 1
+		if(run_length <= 2 && dirt_noise_hash(column, row, 71) < 0.5)
+			roles[index] = DIRT_ROLE_BODY
+		previous = index
+	return drawn
+
+/**
+ * Puts one wet highlight on a coat, and returns the mask: a 1x2 fleck on the leg's most convex lit spot, the boot's toe
+ * or the shin's front, 1 to 4.5 px up a leg, on body or core with body or core under it, both inside the silhouette.
+ * The leftmost such pixel takes it, the upper on a tie.
+ *
+ * Arguments:
+ * - drawn: The mask, changed.
+ * - surface: The surface it's drawn on.
+ */
+/proc/dirt_sheen(datum/dirt_pixels/drawn, datum/dirt_surface/surface)
+	RETURN_TYPE(/datum/dirt_pixels)
+	var/list/roles = drawn.roles
+	var/list/flags_of = surface.flags_of
+	var/width = drawn.width
+	var/lit
+	var/lit_column
+	for(var/index in 1 to length(roles) - width)
+		var/role = roles[index]
+		var/below_role = roles[index + width]
+		if((role != DIRT_ROLE_BODY && role != DIRT_ROLE_CORE) || (below_role != DIRT_ROLE_BODY && below_role != DIRT_ROLE_CORE))
+			continue
+		var/flags = flags_of[index]
+		var/below_flags = flags_of[index + width]
+		if(!DIRT_PIXEL_ZONE(flags) || (flags & DIRT_PIXEL_RIM) || !DIRT_PIXEL_ZONE(below_flags) || (below_flags & DIRT_PIXEL_RIM))
+			continue
+		var/limb = DIRT_PIXEL_LIMB(flags)
+		if(limb != DIRT_LIMB_R_LEG && limb != DIRT_LIMB_L_LEG)
+			continue
+		var/up = surface.height_of[index] / dirt_metric(limb)[2]
+		if(up < 1 || up > 4.5)
+			continue
+		var/column = (index - 1) % width
+		if(isnull(lit) || column < lit_column)
+			lit = index
+			lit_column = column
+	if(lit)
+		roles[lit] = DIRT_ROLE_FLECK
+		roles[lit + width] = DIRT_ROLE_FLECK
+	return drawn
+
+/**
+ * Puts a whole-body wet coat's glints on a mask, and returns it: a pale glint fading into a film pixel under it (a lone
+ * pale pixel reads as a harsh speck), at the body pixel nearest each shine point, within 3 px of it, the first in
+ * row-major order on a tie. Only on the torso and the legs (on a hand it reads as a speck), inside the silhouette, on
+ * body with body under it, off the face's guards, and 4 px apart counted along rows and columns, `most` of them at
+ * most. Where they may go is read before any is put, so the mask is changed where it is.
+ *
+ * Arguments:
+ * - drawn: The mask, changed.
+ * - surface: The surface it's drawn on.
+ * - shine: The coat's shine points, each list(pixels across from the tile's middle, pixels up from its floor).
+ * - most: How many glints at most.
+ */
+/proc/dirt_cover_sheen(datum/dirt_pixels/drawn, datum/dirt_surface/surface, list/shine, most)
+	RETURN_TYPE(/datum/dirt_pixels)
+	var/list/roles = drawn.roles
+	var/list/flags_of = surface.flags_of
+	var/width = drawn.width
+	var/list/spots = list()
+	for(var/index in 1 to length(roles) - width)
+		if(roles[index] != DIRT_ROLE_BODY || roles[index + width] != DIRT_ROLE_BODY)
+			continue
+		var/flags = flags_of[index]
+		var/limb = DIRT_PIXEL_LIMB(flags)
+		if(!DIRT_PIXEL_ZONE(flags) || (flags & DIRT_PIXEL_RIM) || surface.face_guard[index])
+			continue
+		if(limb == DIRT_LIMB_TORSO || limb == DIRT_LIMB_R_LEG || limb == DIRT_LIMB_L_LEG)
+			spots += index
+	if(!length(spots))
+		return drawn
+	var/list/placed = list()
+	for(var/list/point as anything in shine)
+		var/target_column = 15.5 + point[1]
+		var/target_row = 31 - point[2]
+		var/nearest
+		var/nearest_distance
+		for(var/index in spots)
+			var/row = floor((index - 1) / width)
+			var/across = index - 1 - row * width - target_column
+			var/down = row - target_row
+			var/distance = across * across + down * down
+			if(isnull(nearest) || distance < nearest_distance)
+				nearest = index
+				nearest_distance = distance
+		if(nearest_distance > 9)
+			continue
+		var/nearest_row = floor((nearest - 1) / width)
+		var/nearest_column = nearest - 1 - nearest_row * width
+		var/crowded = FALSE
+		for(var/other in placed)
+			var/other_row = floor((other - 1) / width)
+			if(abs(nearest_column - (other - 1 - other_row * width)) + abs(nearest_row - other_row) < 4)
+				crowded = TRUE
+				break
+		if(crowded)
+			continue
+		roles[nearest] = DIRT_ROLE_GLINT
+		roles[nearest + width] = DIRT_ROLE_FILM
+		placed += nearest
+		if(length(placed) >= most)
+			break
+	return drawn
+
+/**
+ * Scatters ash's light flecks through a coat, and returns the mask: four at most, on body inside the silhouette, in the
+ * order a noise hash puts the pixels (row-major on a tie), each at least 3 px from the others, counted along rows and
+ * columns. Pixels are bucketed by their hash: v23's has 65536 values, too many to sort a hash and an index as one
+ * number.
+ *
+ * Arguments:
+ * - drawn: The mask, changed.
+ * - surface: The surface it's drawn on.
+ */
+/proc/dirt_ash_specks(datum/dirt_pixels/drawn, datum/dirt_surface/surface)
+	RETURN_TYPE(/datum/dirt_pixels)
+	var/list/roles = drawn.roles
+	var/list/flags_of = surface.flags_of
+	var/width = drawn.width
+	// the pixels by their hash, each hash's in index order
+	var/alist/by_hash = alist()
+	for(var/index in 1 to length(roles))
+		var/flags = flags_of[index]
+		if(roles[index] != DIRT_ROLE_BODY || !DIRT_PIXEL_ZONE(flags) || (flags & DIRT_PIXEL_RIM))
+			continue
+		var/row = floor((index - 1) / width)
+		var/hash = dirt_noise_hash(index - 1 - row * width, row, 33)
+		var/list/same_hash = by_hash[hash]
+		if(!same_hash)
+			same_hash = list()
+			by_hash[hash] = same_hash
+		same_hash += index
+	var/list/hashes = list()
+	for(var/hash in by_hash)
+		hashes += hash
+	sortTim(hashes, GLOBAL_PROC_REF(cmp_numeric_asc))
+	var/list/placed = list()
+	for(var/hash in hashes)
+		for(var/index in by_hash[hash])
+			var/row = floor((index - 1) / width)
+			var/column = index - 1 - row * width
+			var/crowded = FALSE
+			for(var/other in placed)
+				var/other_row = floor((other - 1) / width)
+				if(abs(column - (other - 1 - other_row * width)) + abs(row - other_row) < 3)
+					crowded = TRUE
+					break
+			if(crowded)
+				continue
+			roles[index] = DIRT_ROLE_FLECK
+			placed += index
+			if(length(placed) >= 4)
+				return drawn
+	return drawn
+
+/**
+ * Places specks after the coats, and returns the mask: each where it lies first in row-major order, soft (film with a
+ * haze ring, or a drip fading from film to haze) on its own limb's pixels off the face's guards, and only clear of
+ * every pixel drawn so far. A strict speck also keeps off the rows and columns of the strict ones before it. On bare
+ * skin only drips are placed: a dot there reads as a mole however soft. Cloth draws a speck's rim a role lighter.
+ *
+ * Arguments:
+ * - drawn: The mask, changed.
+ * - specks: The specks (/datum/dirt_feature/speck), in the order they're placed.
+ * - surface_kind: DIRT_SURFACE_SKIN or DIRT_SURFACE_CLOTH.
+ * - surface: The surface it's drawn on.
+ * - surface_rows: Its pixels by limb and row, from dirt_surface_rows().
+ */
+/proc/dirt_scatter(datum/dirt_pixels/drawn, list/specks, surface_kind, datum/dirt_surface/surface, alist/surface_rows)
+	RETURN_TYPE(/datum/dirt_pixels)
+	// each role's lighter one, indexed by its DIRT_ROLE_* define
+	var/static/list/lighter = list(null, DIRT_ROLE_HAZE)
+	// each list(columns right, rows down, DIRT_ROLE_* define)
+	var/static/list/drip_shape = list(list(0, 0, DIRT_ROLE_FILM), list(0, 1, DIRT_ROLE_FILM), list(0, 2, DIRT_ROLE_HAZE), list(-1, 0, DIRT_ROLE_HAZE), list(1, 0, DIRT_ROLE_HAZE))
+	var/static/list/dot_shape = list(list(0, 0, DIRT_ROLE_FILM), list(1, 0, DIRT_ROLE_HAZE), list(-1, 0, DIRT_ROLE_HAZE), list(0, 1, DIRT_ROLE_HAZE), list(0, -1, DIRT_ROLE_HAZE))
+	var/list/roles = drawn.roles
+	var/list/flags_of = surface.flags_of
+	var/width = surface.width
+	var/list/table = dirt_neighbour_table(width, surface.height)
+	var/list/used_rows = new /list(surface.height)
+	var/list/used_columns = new /list(width)
+	for(var/datum/dirt_feature/speck/speck as anything in specks)
+		if(surface_kind == DIRT_SURFACE_SKIN && !speck.drip)
+			continue
+		var/start
+		for(var/index, value in speck.pixels_on(surface, surface_rows))
+			if(value >= DIRT_THRESHOLD_FILM && (isnull(start) || index < start))
+				start = index
+		if(!start)
+			continue
+		var/start_row = floor((start - 1) / width)
+		var/start_column = start - 1 - start_row * width
+		var/list/pixels = list()
+		var/list/pixel_roles = list()
+		var/list/shape = speck.drip ? drip_shape : dot_shape
+		for(var/list/spot as anything in shape)
+			var/index = surface.pixel_index(start_column + spot[1], start_row + spot[2])
+			if(index && DIRT_PIXEL_LIMB(flags_of[index]) == speck.limb && !surface.face_guard[index])
+				pixels += index
+				pixel_roles += spot[3]
+		if(!length(pixels))
+			continue
+		var/clear = TRUE
+		for(var/index in pixels)
+			var/row = floor((index - 1) / width)
+			if(speck.strict && (used_rows[row + 1] || used_columns[index - row * width]))
+				clear = FALSE
+				break
+			for(var/neighbour in table[index])
+				if(roles[neighbour] && !(neighbour in pixels))
+					clear = FALSE
+					break
+			if(!clear)
+				break
+		if(!clear)
+			continue
+		for(var/position in 1 to length(pixels))
+			var/index = pixels[position]
+			var/role = pixel_roles[position]
+			if(surface_kind == DIRT_SURFACE_CLOTH && (flags_of[index] & DIRT_PIXEL_RIM))
+				role = lighter[role]
+			if(role)
+				drawn.put_index(index, role, 0.5)
+		if(speck.strict)
+			for(var/index in pixels)
+				var/row = floor((index - 1) / width)
+				used_rows[row + 1] = TRUE
+				used_columns[index - row * width] = TRUE
+	return drawn
+
+/**
+ * Lays stamps over a mask, changing it: a pixel they wipe goes clean, a highlight they force turns film whatever is
+ * there, and every other mark draws where it ranks over what's there, never on an eye's or a mouth's guard, film at most
+ * on an eye's diagonal.
+ *
+ * Arguments:
+ * - drawn: The mask, changed.
+ * - stamps: The stamps.
+ * - surface: The surface it's drawn on.
+ */
+/proc/dirt_overlay_stamps(datum/dirt_pixels/drawn, datum/dirt_feature/stamps/stamps, datum/dirt_surface/surface)
+	var/list/ranks = dirt_role_ranks()
+	var/list/roles = drawn.roles
+	for(var/index, mark in stamps.pixels(surface))
+		if(mark == DIRT_STAMP_CLEAN)
+			drawn.put_index(index, null, null)
+			continue
+		if(mark == DIRT_STAMP_LIT)
+			drawn.put_index(index, DIRT_ROLE_FILM, 0.3)
+			continue
+		var/role = mark
+		if(DIRT_PIXEL_LIMB(surface.flags_of[index]) == DIRT_LIMB_HEAD)
+			if(surface.face_guard[index])
+				continue
+			if(surface.eye_soft[index])
+				role = DIRT_ROLE_FILM
+		var/held = roles[index]
+		if(ranks[role] > (held ? ranks[held] : 0))
+			drawn.put_index(index, role, role == DIRT_ROLE_CORE ? 0.9 : (role == DIRT_ROLE_BODY ? 0.6 : 0.3))
 
 /**
  * Returns a mask without lone pixels, which read harshly: a lone film or haze pixel goes, and a lone body or core pixel
@@ -700,34 +1332,46 @@
 
 /**
  * Returns masks merged into one: on each pixel the thickest wins, by role rank and then thickness, and the first mask
- * keeps a full tie. All the splats on one surface make one mask this way, oldest first. A splat below the top level
- * leaves out each of its pieces that comes within DIRT_RUN_GAP px of an earlier splat's: piled on, splats filled into
- * one sheet. A top-level splat keeps everything: it covers.
+ * keeps a full tie; the pixel takes the winner's material. All the splats on one surface make one mask this way, oldest
+ * first. A mess splat below the top level leaves out each of its pieces that comes within DIRT_RUN_GAP px of an earlier
+ * mess splat's: piled on, splats filled into one sheet. A top-level splat keeps everything: it covers. Other materials
+ * neither keep apart nor count.
  *
  * Arguments:
  * - pixel_maps: The masks, all one size, at least one.
+ * - materials: Each mask's material, as a splat stores it (dirt_splat_materials()), or null when all are mess.
  */
-/proc/dirt_merge(list/pixel_maps)
+/proc/dirt_merge(list/pixel_maps, list/materials = null)
 	RETURN_TYPE(/datum/dirt_pixels)
 	var/list/ranks = dirt_role_ranks()
 	var/datum/dirt_pixels/first = pixel_maps[1]
 	var/datum/dirt_pixels/merged = new(first.width, first.height)
 	var/list/merged_roles = merged.roles
 	var/list/merged_thicknesses = merged.thicknesses
+	var/list/merged_materials
+	if(materials)
+		merged_materials = new /list(length(merged_roles))
+		merged.materials = merged_materials
 	var/alist/taken = alist()
-	for(var/datum/dirt_pixels/pixel_map as anything in pixel_maps)
+	for(var/position in 1 to length(pixel_maps))
+		var/datum/dirt_pixels/pixel_map = pixel_maps[position]
+		var/material = materials ? materials[position] : DIRT_MATERIAL_MESS
+		var/is_mess = material == DIRT_MATERIAL_MESS
 		var/list/roles = pixel_map.roles
 		var/list/thicknesses = pixel_map.thicknesses
-		var/list/left_out = (pixel_map.covers || !length(taken)) ? null : dirt_pieces_near(pixel_map, taken)
+		var/list/left_out = (!is_mess || pixel_map.covers || !length(taken)) ? null : dirt_pieces_near(pixel_map, taken)
 		for(var/index in pixel_map.drawn_indexes || dirt_index_range(length(roles)))
 			var/role = roles[index]
 			if(!role || left_out?[index])
 				continue
-			taken[index] = TRUE
+			if(is_mess)
+				taken[index] = TRUE
 			var/held = merged_roles[index]
 			if(!held || ranks[role] > ranks[held] || (ranks[role] == ranks[held] && thicknesses[index] > merged_thicknesses[index]))
 				merged_roles[index] = role
 				merged_thicknesses[index] = thicknesses[index]
+				if(merged_materials)
+					merged_materials[index] = material
 	return merged
 
 /**
@@ -745,8 +1389,9 @@
  * - over_parts: The parts drawn over it in this direction (dirt_split_parts()).
  * - owns: alist(source = its pixels in this direction, from dirt_part_own()).
  * - direction: The direction.
+ * - materials: The splats' materials, dirt_splat_materials() of them, or null when all are mess.
  */
-/proc/dirt_merge_with_parts(list/pixel_maps, list/splats, list/under_parts, list/over_parts, alist/owns, direction)
+/proc/dirt_merge_with_parts(list/pixel_maps, list/splats, list/under_parts, list/over_parts, alist/owns, direction, list/materials = null)
 	RETURN_TYPE(/datum/dirt_pixels)
 	var/list/sources = under_parts + over_parts
 	var/list/maps = pixel_maps.Copy()
@@ -759,12 +1404,17 @@
 			for(var/index in owns[source])
 				pixel_map.roles[index] = null
 				pixel_map.thicknesses[index] = null
+	// the caller's, so each direction adds its parts' fields to its own copy
+	var/list/maps_materials = materials?.Copy()
 	for(var/datum/dirt_splat/splat as anything in splats)
 		for(var/datum/dirt_part_source/source as anything in under_parts)
 			var/list/own = owns[source]
 			if(length(own) && dirt_part_zone(source.kind) == splat.zone)
 				maps += dirt_part_field(source.kind, own, splat.zone, splat.level, splat.variant, direction)
-	return dirt_merge(maps)
+				// a part's own share is mess
+				if(maps_materials)
+					maps_materials += DIRT_MATERIAL_MESS
+	return dirt_merge(maps, maps_materials)
 
 /**
  * Returns TRUE on each pixel of a mask's pieces, 8-connected, that come within DIRT_RUN_GAP px of a taken pixel.

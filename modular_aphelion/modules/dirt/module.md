@@ -4,16 +4,16 @@ Module ID: DIRT
 
 ### Description:
 
-Mess that lands on a person shows on their sprite where it was aimed, until it's washed off. It's the first material of
-a dirt overlay system: the generator, the masks, the component and the drawing are general, and only mess uses them so
-far.
+Dirt that lands on a person shows on their sprite until it's washed off: mess where a shot was aimed, and general dirt,
+a cause's dirt in a material (mud from walking, soot from smoke), on everything that shows where its cause reaches.
+Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
 
 - **Splats.** `/datum/component/dirtiness` holds a person's or an item's splats (`/datum/dirt_splat`): one of eight
   variants of a zone's mess, at level 1 to 4. Levels 1 to 3 are streaks and separate runs with skin between them;
   level 4 covers the zone in a glaze. A shot adds levels to the zone's newest splat, by its amount
   (`dirt_mess_amount_levels()`: 1, 2, or straight to 4), and what's left past level 4 starts another splat, with a
-  variant that zone doesn't have yet. A person carries `DIRT_MESS_MAX_SPLATS` at most, counting their skin,
-  underclothes, parts and worn items, and past it the oldest goes first. A part's share of a shot and a taur body's
+  variant that zone doesn't have yet. A person carries `DIRT_MAX_SPLATS` at most, counting their skin, underclothes,
+  parts and worn items, and past it the oldest goes first. A part's share of a shot and a taur body's
   pools are splats of their own, so one shot can add several. `dirt_mess_land()` puts a shot on a person.
 - **Aiming.** A shot on someone lists a region for each zone that shows on them (`dirt_mess_regions()`) in place of
   "On them", which stays only when none does: a zone needs a drawn limb it lands on, a monkey gets none (a kobold
@@ -22,8 +22,17 @@ far.
 - **Masks are made at run time, never shipped.** A surface's splats become one four-direction RGBA icon, registered in
   the resource cache and drawn as it is (`dirt_baked_icon()`): each pixel takes its one tone role's colour (film, body,
   core, fleck or glint) at that role's alpha. Haze, the palest edge, has no role of its own: it's film at half
-  coverage, so it takes the film's colour at half alpha. The colours are a parameter (`dirt_mess_role_tints()` for the
-  mess), so another material bakes the same way.
+  coverage, so it takes the film's colour at half alpha. The colours are the pixel's material's.
+- **Materials.** `/datum/dirt_material` (`materials.dm`) is what dirt is made of: its role colours and alphas, haze
+  included, and what changes its pixels (an edge and flags). `dirt_material()` returns the shared one for an id; slime
+  is made from any colour by tg's slime ramp (`dirt_slime_tints()`), the newest `DIRT_SLIME_COLOURS` kept. Mess is a
+  material, its tints `dirt_mess_role_tints()`. A splat stores its material as text (`slime#RRGGBB` for slime), and a
+  general deposit also its cause and the limbs it covers. Splats merge to one material and one role per pixel, the
+  thickest winning (`dirt_merge()`); only mess keeps its splats apart. Runs are keyed by material, so each run takes
+  its material's colour in the bake, and masks of mess alone bake as they always did. `dirt_rasterise()` is the one
+  entry point for every cause: mess's go to `dirt_rasterise_aimed()`, the others to the causes'
+  `dirt_cause_features()`. A general deposit's raster is cached under its material's shape class
+  (`/datum/dirt_material/proc/shape_class()`), so materials alike share it.
 - **Where masks come from.** Dirt lies on the body, not on the screen. A body's template maps every pixel near it to a
   limb, an angle round it and a height along it, per direction, built from the limb sprites the body actually draws, so
   other species, digitigrade legs and fitness sizes get their own. Each zone's mess is a few streaks, globs, drips,
@@ -38,6 +47,24 @@ far.
   drawn again once they are. A job that runtimes or reads a missing sprite is cached as failed, and isn't queued again
   while that's kept. `SSdirt.finish_all()` makes everything queued at once, for tests.
   With `DIRT_MASKS_DEFERRED` commented out there's no queue: masks are made as they're asked for.
+- **Where general dirt lands** (`dirt_land()`). A cause reaches a fixed set of limbs (`dirt_cause_reach()`, written from
+  the reference generator by script and pinned by the corpus), and every carrier that shows on one of them takes the
+  deposit for those limbs (`dirt_shown_carriers()`, `dirt_limb_carriers()`): each worn item drawn on the body, each
+  piece of underclothes, and the skin. They're judged as underclothes are for mess, on the plain human template facing
+  south and north, every one that shows rather than the one that shows most: worn items by the layers they're drawn at,
+  the hands over the uniform as skin, the underclothes under every worn item and the skin under everything. The skin
+  takes only the limbs the person draws, and sweat never lands on skin or underwear. One landing shares one variant, and
+  every deposit draws on the person's dirtier side (the component's `side`, picked once), so its lines meet across the
+  carriers. A carrier keeps a deposit only on the limbs it showed on (`dirt_keep_limbs()`): shorts taken off keep
+  walking mud on the legs alone. The same cause and material raise a deposit's level, up to the cause's top, keeping its
+  variant; a carrier holds `DIRT_CARRIER_DEPOSITS` general deposits, the oldest going first.
+  - A deposit's raster is made whole, on every limb, under its cause, its material's shape class, level, variant, side
+    and whether the body is bare, so every carrier holding it shares it, and keeps to its own limbs as the masks merge.
+  - Bare bodies (`dirt_bare_bodied()`: more than `DIRT_BARE_SHARE` of the chest showing skin, facing south, past the
+    garments, undershirt, bra and socks) take the painted designs on their skin and underwear. It's judged when the
+    masks are asked for, from what's worn then, so dressing has them made again (`check_cover()`).
+  - Underwear takes the skin's dirt, painted on a bare body; undershirts, bras and socks take cloth's.
+  - Examining a person or an item names the heaviest general material on it (`dirt_examine_line()`). Mess has no line.
 - **Where a shot lands** (`dirt_mess_surface()`). On the outermost of the head, mask, suit and uniform whose
   `body_parts_covered` takes in the zone (the face when the mouth is covered), else on the underclothes, else on the
   skin. The underclothes take it when the pieces reaching into the zone cover at least half of it together. Through a
@@ -53,11 +80,12 @@ far.
   - Until that template is built, the topmost piece covering the zone by the usual rules takes it: underwear covers the
     groin and butt, an undershirt or bra the chest, and an undershirt the stomach and back too, and a piece covers what
     it hides outright.
-- **Skin.** Each limb that carries mess (the head, the chest and the legs) gets a `/datum/bodypart_overlay/dirt_skin`:
-  one container image holding the limb's baked image, clipped to the pixels that limb shows. It draws at
-  `DIRT_SKIN_LAYER` (22.25): under the underclothes (19.1 and 19.101) and the genitals, over body hair (22.5), markings
-  and the limbs. An MD5 of what the limb's baked image draws goes in its render key, so a landing elsewhere on the body
-  leaves that limb's images as they were.
+- **Skin.** Each limb the skin's splats lie on gets a `/datum/bodypart_overlay/dirt_skin`: one container image holding
+  the limb's baked image, clipped to the pixels that limb shows. Mess lies on the head, the chest and the legs; general
+  dirt on any limb, the arms too. It draws at `DIRT_SKIN_LAYER` (22.25): under the underclothes (19.1 and 19.101) and
+  the genitals, over body hair (22.5), markings and the limbs. An arm's also draws its hand's at `DIRT_HAND_SKIN_LAYER`,
+  over the hand, which draws over the uniform, and under gloves. An MD5 of what the limb's baked image draws goes in its
+  render key, so a landing elsewhere on the body leaves that limb's images as they were.
 - **Dirty limbs' images.** Every key mess adds to a limb's render key (the skin's, the underclothes', a part's share and
   a taur body's pools) starts with `DIRT_PRIVATE_KEY`, and a limb drawn under such a key keeps its images on its own
   mob (`limb_icons_for()`): one entry per zone, dropped when the zone is drawn clean or loses its limb. tg's
@@ -127,22 +155,31 @@ far.
     body's tile. Its wrapper is drawn 16 px left by `worn_x_offset`, so the 32x32 mess on it goes 16 px right, onto
     that tile.
   - A taur body removed takes its pools with it. A taur's penis drawn only behind the body takes nothing.
+- **Wagging tails.** A wagging tail draws its dirt baked on every frame of its wag, one animated icon a layer, made at
+  its first wag after its dirt changes and kept until it changes again; nothing shows while it's made, but a one-frame
+  wag shows its still dirt, and keeps it where its frame shows the still sprite. Each frame takes the still tail's dirt
+  pixel by pixel, from the same point along the tail from the hips and across it (`dirt_tail_carry()`), so the dirt
+  swings with the tail and looks the same still and wagging; the job merges the still's rasters once and rasterises
+  nothing per frame. An animated wag's job queues behind the other jobs waiting; a wag's job is dropped if its dirt
+  changes first while no other body waits for it.
 - **The overlay budget.** A mob draws as an error sprite past `MAX_ATOM_OVERLAYS`. Whatever the number of splats or the
-  roles they draw, skin mess adds one image per limb that carries it, four at most, each holding one baked image, and
-  the underclothes one more. The body's limb images then share one holder per layer (`prepare_bodypart_overlays()`), so
-  they take two of the mob's overlays. A part's container joins its front layer's holder, and a taur body's pools each
-  layer's. A garment's images go in its worn wrapper and add none.
+  roles they draw, skin dirt adds one image per limb that carries it, six at most, and one per dirty hand, each holding
+  one baked image, and the underclothes one more. The body's limb images then share one holder per layer
+  (`prepare_bodypart_overlays()`), so they take two of the mob's overlays, three with a dirty hand. A part's container
+  joins its front layer's holder, and a taur body's pools each layer's. A garment's images go in its worn wrapper and
+  add none.
 - **Washing** clears it, through the clean signal, as it clears the floor's decals: showers, washing machines, soap. A
   person's wash reaches the worn items nothing covers.
 - **Admin cleanup.** Clear Dirt is available under Debug and in a human's VV action menu. Both require `R_ADMIN`
-  and use the same logged admin verb. The Apply Dirt debugging helper is temporarily commented out.
+  and use the same logged admin verb. The Apply Dirt debugging helper (mess at a zone, or a cause's dirt in a material,
+  slime in a colour, at a level and variant, or at random) is temporarily commented out.
 
-**Pixel parity.** The masks match the reference generator's pixel for pixel. `dirt_mess_corpus.json` lists cases
-(random streams, noise, templates, mess on bodies with parts under and over them, on parts, taur bodies under a rider
-and the pools on them), and `dirt_mess_manifest.txt` holds the MD5 of each case's text as the reference generator
-writes it. The `dirt_mess_manifest` unit test builds the same text in game and fails on any case that differs, writing
-every case's text to `data/dirt_mess_masks.txt` to compare. A change that's meant to move pixels is made in the
-reference generator first, and the manifest is regenerated from it.
+**Pixel parity.** The masks match the reference generator's pixel for pixel. `dirt_corpus.json` lists cases (random
+streams, noise, templates, mess on bodies with parts under and over them, on parts, taur bodies under a rider and the
+pools on them, materials, general deposits, painted designs, merges, and each cause's reach), and `dirt_manifest.txt`
+holds the MD5 of each case's text as the reference generator writes it. The `dirt_manifest` unit test builds the same
+text in game and fails on any case that differs, writing every case's text to `data/dirt_masks.txt` to compare. A change
+that's meant to move pixels is made in the reference generator first, and the manifest is regenerated from it.
 
 ### TG Proc/File Changes:
 
@@ -152,11 +189,12 @@ reference generator first, and the manifest is regenerated from it.
 
 ### Modular Overrides:
 
-- `code/component.dm`: `/datum/component/dirtiness`.
+- `code/component.dm`: `/datum/component/dirtiness`, and the examine line.
 - `code/skin.dm`: `/datum/bodypart_overlay/dirt_skin` and `/datum/bodypart_overlay/dirt_underclothes`.
-- `code/worn.dm`: which garment or underclothes a shot lands on, what's worn over the skin, and `/datum/dirt_drawing`.
-- `code/landing.dm`: `dirt_mess_land()`, `dirt_mess_place()`, the splat cap, the aim zones and the regions a shot
-  offers.
+- `code/worn.dm`: which garment or underclothes a shot lands on, what shows on each limb for general dirt, whether a
+  body is bare, what's worn over the skin, and `/datum/dirt_drawing`.
+- `code/landing.dm`: `dirt_mess_land()`, `dirt_mess_place()`, `dirt_land()`, each cause's reach, the splat cap, the
+  aim zones and the regions a shot offers.
 - `code/parts.dm`: `/datum/dirt_part_source`, which parts a body draws and where, the pecs guide, and the parts'
   rasterisers.
 - `code/genital_overlays.dm`: on `/datum/bodypart_overlay/mutant/genital`, `get_overlay()` draws a part's share and
@@ -170,14 +208,16 @@ reference generator first, and the manifest is regenerated from it.
 - `code/admin.dm`: the Clear Dirt admin verb and the commented-out Apply Dirt debugging helper.
 - `code/subsystem.dm`: `SSdirt`, and `/mob/living/carbon/human/proc/redraw_dirt()`.
 - `code/masks.dm`: splats, mask requests and the mask jobs.
+- `code/materials.dm`: materials, `dirt_material()` and slime's colours.
 - `code/surface.dm`: templates, from the limb sprites a body draws.
 - `code/mess.dm`, `code/features.dm`, `code/rasterise.dm` and `code/random.dm`: the generator.
 
 ### Defines:
 
 - `code/__DEFINES/~aphelion_defines/dirt.dm`: roles, limbs, zones, thresholds, `DIRT_SKIN_LAYER`,
-  `DIRT_UNDERCLOTHES_LAYER`, the underclothes, the fade, the variant, level, amount and splat limits, portal views, part
-  kinds, the taur canvas, `DIRT_PRIVATE_KEY`, and the switches and flags `SSdirt` uses.
+  `DIRT_UNDERCLOTHES_LAYER`, the underclothes, the fade, the variant, level, amount and splat limits, materials, their
+  edges and flags, causes, limb bits, portal views, part kinds, the taur canvas, `DIRT_PRIVATE_KEY`, and the switches
+  and flags `SSdirt` uses.
 
 ### Included files that are not contained in this module:
 
@@ -193,13 +233,14 @@ reference generator first, and the manifest is regenerated from it.
   `taur_overlay.dm` overrides.
 - `modular_nova/modules/modular_items/lewd_items/code/lewd_arousal/climax.dm`: `climax()` offers the regions and lands
   the pick.
+- `modular_nova/modules/extra_vv/code/extra_vv.dm`: the VV action's cleanup clears every carrier (`dirt_carriers()`).
 - `modular_nova/modules/modular_items/lewd_items/code/lewd_machinery/lewd_portals.dm`: a wall relay draws the chest
   alone, with no legs or shoes, and keeps what it draws over the body (the uniform, the underclothes and the mess
   containers) to the body, through a render target of its own (`body_render_target()`). Images with no sprite of
   their own, the mess containers among them, are always copied (`append_appearance_copies()`) and never taken for
   an organ's (`compare_organ_icon()`). It leaves out a skirt or dress (`wall_relay_skips_uniform()`, by its bulge
   family), so the body shows under it. A wall-stuck body draws no bulge (`portal_hides_bulge()`).
-- `code/modules/unit_tests/~nova/dirt_mess_drawing.dm`, `dirt_mess_manifest.dm`, `dirt_mess_corpus.json` and
-  `dirt_mess_manifest.txt`: the tests, the parity corpus and its manifest.
+- `code/modules/unit_tests/~nova/dirt_mess_drawing.dm`, `dirt_drawing.dm`, `dirt_manifest.dm`, `dirt_corpus.json` and
+  `dirt_manifest.txt`: the tests, the parity corpus and its manifest.
 - `code/modules/unit_tests/_unit_tests.dm`
 - `tgstation.dme`

@@ -5,10 +5,11 @@
 	var/dirt_source_key
 
 /**
- * A taur body carrying pools (its owner's part_mess_splats in ORGAN_SLOT_EXTERNAL_TAUR) draws them with each of its
- * layers: one container just over the layer's images, at their layer and offsets (centred on the 64x32 taur canvas as
- * they are), holding the pools' baked image kept to the pixels that layer shows. So the container joins the layer's own
- * holder and adds no overlay to the mob, and takes the height filter with it (dirt_container_over()).
+ * A taur body carrying dirt (its owner's part_mess_splats and part_splats in ORGAN_SLOT_EXTERNAL_TAUR: pools and general
+ * deposits) draws it with each of its layers: one container just over the layer's images, at their layer and offsets
+ * (centred on the 64x32 taur canvas as they are), holding the dirt's baked image kept to the pixels that layer shows.
+ * So the container joins the layer's own holder and adds no overlay to the mob, and takes the height filter with it
+ * (dirt_container_over()).
  */
 /datum/bodypart_overlay/mutant/taur_body/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	. = ..()
@@ -22,7 +23,7 @@
 	if(container)
 		.[container] = NONE
 
-/// Adds the key of the pools' masks, or "pending" while they're made, after DIRT_PRIVATE_KEY, so the chest's images
+/// Adds the key of the dirt's masks, or "pending" while they're made, after DIRT_PRIVATE_KEY, so the chest's images
 /// follow them, kept on its own mob (limb_icons_for()).
 /datum/bodypart_overlay/mutant/taur_body/icon_render_key(obj/item/bodypart/limb)
 	. = ..()
@@ -33,9 +34,9 @@
 	. += "[DIRT_PRIVATE_KEY]pools=[masks ? masks.key : "pending"]"
 
 /**
- * Returns the carrier of the taur body's pools while it has some and draws them (dirt_read_source()), or null. Both
- * icon_render_key() and get_overlay() ask it, so the pools drawn always follow the key: pools drawn under a key without
- * them would be cached for every body drawn alike.
+ * Returns the carrier of the taur body's dirt while it has some and draws it (dirt_read_source()), or null. Both
+ * icon_render_key() and get_overlay() ask it, so the dirt drawn always follows the key: dirt drawn under a key without
+ * it would be cached for every body drawn alike.
  *
  * Arguments:
  * - limb: The chest it's drawn on.
@@ -46,12 +47,12 @@
 	if(!istype(owner))
 		return null
 	var/datum/component/dirtiness/carrier = owner.GetComponent(/datum/component/dirtiness)
-	return length(carrier?.part_mess_splats[ORGAN_SLOT_EXTERNAL_TAUR]) && dirt_read_source(limb) ? carrier : null
+	return (length(carrier?.part_mess_splats[ORGAN_SLOT_EXTERNAL_TAUR]) || length(carrier?.part_splats?[ORGAN_SLOT_EXTERNAL_TAUR])) && dirt_read_source(limb) ? carrier : null
 
 /**
- * Returns the taur body as mess reads it: each of its layers' images, as get_images() draws them, their states taken
- * together, or null when they draw nothing on the 64x32 taur canvas or its kind takes no pools: Big Legs, legs under
- * the rider with no taur back. Read again when the accessory, its base state or the limb's gender changes.
+ * Returns the taur body as dirt reads it: each of its layers' images, as get_images() draws them, their states taken
+ * together, or null when they draw nothing on the 64x32 taur canvas or its kind takes no dirt: Big Legs, legs under the
+ * rider with no taur back. Read again when the accessory, its base state or the limb's gender changes.
  *
  * Arguments:
  * - limb: The chest it's drawn on.

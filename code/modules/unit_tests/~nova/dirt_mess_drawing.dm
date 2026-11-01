@@ -1,5 +1,5 @@
 // compiled in, since CI's test world is deployed without code/
-#define DIRT_MESS_CORPUS 'code/modules/unit_tests/~nova/dirt_mess_corpus.json'
+#define DIRT_CORPUS 'code/modules/unit_tests/~nova/dirt_corpus.json'
 
 /**
  * The game's limbs feed the dirt template the sprites the corpus names, so the parity manifest's surfaces are the ones
@@ -9,9 +9,9 @@
 /datum/unit_test/dirt_zone_sources
 
 /datum/unit_test/dirt_zone_sources/Run()
-	var/list/corpus = json_decode(file2text(DIRT_MESS_CORPUS) || "{}")
+	var/list/corpus = json_decode(file2text(DIRT_CORPUS) || "{}")
 	var/list/templates = corpus["templates"]
-	TEST_ASSERT(length(templates), "[DIRT_MESS_CORPUS] has no templates.")
+	TEST_ASSERT(length(templates), "[DIRT_CORPUS] has no templates.")
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
 	TEST_ASSERT_EQUAL(describe_sources(dirt_zone_sources(body)), describe_sources(dirt_parity_zone_sources(templates["human_m"])), "A consistent human's sprites aren't the corpus's human_m.")
 	body.dna.features[FEATURE_MUSCLE_SIZE] = MUSCLE_SIZE_MUSCULAR
@@ -89,7 +89,8 @@
 	TEST_ASSERT_EQUAL(masks.limb_keys[BODY_ZONE_CHEST], dirt_runs_key(chest_runs), "The queued chest masks aren't baked from the splats as they were asked for.")
 	TEST_ASSERT_EQUAL(describe_runs(chest_runs), "haze 0 0 0 0, film 6 0 2 1, body 3 0 1 1, core 0 0 0 0, fleck 0 0 0 0, glint 1 0 1 0", "The chest's masks aren't the parity manifest's skin-human_m-chest-1-0.")
 	// a solid film pixel takes the film's tint: #F1EEE6 at 0.42, alpha 107
-	var/alist/film_runs = chest_runs[DIRT_ROLE_FILM]
+	var/alist/mess_runs = chest_runs[DIRT_MATERIAL_MESS]
+	var/alist/film_runs = mess_runs[DIRT_ROLE_FILM]
 	var/list/film_run = film_runs[SOUTH][1]
 	var/icon/chest_baked = icon(masks.baked_by_limb[BODY_ZONE_CHEST])
 	TEST_ASSERT_EQUAL(chest_baked.GetPixel(film_run[2], film_run[1], null, SOUTH), "#f1eee66b", "A solid film pixel isn't baked in the film's tint.")
@@ -133,8 +134,8 @@
 	var/datum/dirt_mask_request/first_waiting
 	for(var/request_number in 1 to SSdirt.masks.limit + 1)
 		var/zone = zones[(request_number - 1) % length(zones) + 1]
-		var/variant = floor((request_number - 1) / length(zones)) % DIRT_MESS_VARIANTS
-		var/level = floor((request_number - 1) / (length(zones) * DIRT_MESS_VARIANTS)) % DIRT_MESS_MAX_LEVEL + 1
+		var/variant = floor((request_number - 1) / length(zones)) % DIRT_VARIANTS
+		var/level = floor((request_number - 1) / (length(zones) * DIRT_VARIANTS)) % DIRT_MESS_MAX_LEVEL + 1
 		var/datum/dirt_mask_request/waiting_request = new(DIRT_MASKS_BODY, dirt_zone_sources(body), DIRT_SURFACE_CLOTH, list(new /datum/dirt_splat(zone, level, variant, SSdirt.next_serial())))
 		SSdirt.masks.forget(waiting_request.mask_key())
 		SSdirt.masks_for(waiting_request, null, NONE)
@@ -240,18 +241,19 @@
 	return by_limb[zone]
 
 /**
- * Returns how many pixels each role's runs cover facing south, north, east and west, as one line of text. Haze is the
- * film's runs at half coverage (128), film its others.
+ * Returns how many pixels each role's runs of mess cover facing south, north, east and west, as one line of text. Haze
+ * is the film's runs at half coverage (128), film its others.
  *
  * Arguments:
- * - runs: alist(DIRT_ROLE_* define = alist(direction = runs)), from baked_runs(), or null.
+ * - runs: alist(material = alist(DIRT_ROLE_* define = alist(direction = runs))), from baked_runs(), or null.
  */
 /datum/unit_test/dirt_mask_queue/proc/describe_runs(alist/runs)
 	var/list/counts = list("haze" = list(0, 0, 0, 0), "film" = list(0, 0, 0, 0), "body" = list(0, 0, 0, 0), "core" = list(0, 0, 0, 0), "fleck" = list(0, 0, 0, 0), "glint" = list(0, 0, 0, 0))
 	var/list/names = list("film" = DIRT_ROLE_FILM, "body" = DIRT_ROLE_BODY, "core" = DIRT_ROLE_CORE, "fleck" = DIRT_ROLE_FLECK, "glint" = DIRT_ROLE_GLINT)
 	var/list/facings = list(SOUTH, NORTH, EAST, WEST)
+	var/alist/mess_runs = runs?[DIRT_MATERIAL_MESS]
 	for(var/name, role in names)
-		var/alist/by_direction = runs?[role]
+		var/alist/by_direction = mess_runs?[role]
 		for(var/facing_number in 1 to length(facings))
 			for(var/list/run as anything in by_direction?[facings[facing_number]])
 				var/list/role_counts = (name == "film" && run[4] == 128) ? counts["haze"] : counts[name]
@@ -382,7 +384,7 @@
  * - zone: A DIRT_ZONE_* define.
  */
 /datum/unit_test/dirt_skin_mess/proc/forget_masks(mob/living/carbon/human/body, zone)
-	for(var/variant in 0 to DIRT_MESS_VARIANTS - 1)
+	for(var/variant in 0 to DIRT_VARIANTS - 1)
 		var/datum/dirt_mask_request/request = new(DIRT_MASKS_BODY, dirt_zone_sources(body), DIRT_SURFACE_SKIN, list(new /datum/dirt_splat(zone, 1, variant, 0)))
 		SSdirt.masks.forget(request.mask_key())
 
@@ -745,6 +747,24 @@
 	part.visibility_preference = GENITAL_HIDDEN_BY_CLOTHES
 	owner.update_body()
 	return part
+
+/**
+ * Makes a test human a taur and returns its taur body.
+ *
+ * Arguments:
+ * - rider: The human. It must not have a taur body yet.
+ * - kind: The taur's sprite accessory type: by default the horse, the kind the parity corpus uses.
+ */
+/datum/unit_test/dirt_genital_test/proc/give_taur(mob/living/carbon/human/rider, datum/sprite_accessory/taur/kind = /datum/sprite_accessory/taur/horse)
+	RETURN_TYPE(/obj/item/organ/taur_body)
+	rider.dna.mutant_bodyparts[FEATURE_TAUR] = build_mutant_part(initial(kind.name), list("#8A6A4A", "#D8C8B0", "#3A2A20"))
+	var/body_type = initial(kind.organ_type)
+	var/obj/item/organ/taur_body/taur_body = new body_type
+	if(!taur_body.Insert(rider, special = TRUE, movement_flags = DELETE_IF_REPLACED))
+		qdel(taur_body)
+		return null
+	rider.update_body(is_creating = TRUE)
+	return taur_body
 
 /**
  * A shot on someone offers the zones mess draws on them (dirt_mess_regions()): all seven on a human, none below the
@@ -1331,7 +1351,7 @@
 /datum/unit_test/dirt_taur_mess/Run()
 	// whatever earlier tests left queued is made first
 	SSdirt.finish_all()
-	var/list/corpus = json_decode(file2text(DIRT_MESS_CORPUS) || "{}")
+	var/list/corpus = json_decode(file2text(DIRT_CORPUS) || "{}")
 	var/mob/living/carbon/human/consistent/rider = allocate(/mob/living/carbon/human/consistent)
 	var/obj/item/organ/taur_body/taur_body = give_taur(rider)
 	TEST_ASSERT(taur_body, "Couldn't make the human a horse taur.")
@@ -1414,24 +1434,6 @@
 	TEST_ASSERT(!length(pool_images(rider)), "A Big Legs body draws pools.")
 
 /**
- * Makes a test human a taur and returns its taur body.
- *
- * Arguments:
- * - rider: The human. It must not have a taur body yet.
- * - kind: The taur's sprite accessory type: by default the horse, the kind the parity corpus uses.
- */
-/datum/unit_test/dirt_taur_mess/proc/give_taur(mob/living/carbon/human/rider, datum/sprite_accessory/taur/kind = /datum/sprite_accessory/taur/horse)
-	RETURN_TYPE(/obj/item/organ/taur_body)
-	rider.dna.mutant_bodyparts[FEATURE_TAUR] = build_mutant_part(initial(kind.name), list("#8A6A4A", "#D8C8B0", "#3A2A20"))
-	var/body_type = initial(kind.organ_type)
-	var/obj/item/organ/taur_body/taur_body = new body_type
-	if(!taur_body.Insert(rider, special = TRUE, movement_flags = DELETE_IF_REPLACED))
-		qdel(taur_body)
-		return null
-	rider.update_body(is_creating = TRUE)
-	return taur_body
-
-/**
  * Returns the chest's cached images at the taur body's layers that draw no sprite of their own but hold others: the
  * pools.
  *
@@ -1498,9 +1500,9 @@
 				. += row * DIRT_TAUR_WIDTH + column + (wide ? 0 : DIRT_TAUR_INSET) + 1
 
 /**
- * A person carries DIRT_MESS_MAX_SPLATS splats at most, counted across their skin, their parts and what they wear, and
+ * A person carries DIRT_MAX_SPLATS splats at most, counted across their skin, their parts and what they wear, and
  * past it the oldest go first. A human in a jumpsuit and a labcoat, breasts drawn above all clothing, takes
- * DIRT_MESS_MAX_SPLATS + 1 huge shots: on the face's skin, on the labcoat with the breasts' share, and on the jumpsuit.
+ * DIRT_MAX_SPLATS + 1 huge shots: on the face's skin, on the labcoat with the breasts' share, and on the jumpsuit.
  * At the cap a landing takes the oldest splat off before anything is drawn, so a face landing that evicts a face splat
  * asks for one mask at most, and a heavy shot that tops the face's newest splat and starts another asks for exactly
  * one, counted with the mask cache at its limit. Drawn, it all adds four overlays at most, and nothing to tg's shared
@@ -1529,11 +1531,11 @@
 	var/first_serial = SSdirt.serial + 1
 	var/huge = dirt_mess_amount_levels(DIRT_MESS_AMOUNT_HUGE)
 	// the face first, so at the cap the oldest splats lie on the surface a face landing changes
-	var/face_landings = ceil(DIRT_MESS_MAX_SPLATS / 2)
+	var/face_landings = ceil(DIRT_MAX_SPLATS / 2)
 	var/list/other_zones = dirt_mess_zones() - DIRT_ZONE_FACE
 	// tg's limb cache is shared by every body: a dirty limb's key almost never comes back, so it mustn't add entries
 	var/cached_limbs = length(body.limb_icon_cache)
-	for(var/landing in 1 to DIRT_MESS_MAX_SPLATS + 1)
+	for(var/landing in 1 to DIRT_MAX_SPLATS + 1)
 		var/zone = landing <= face_landings ? DIRT_ZONE_FACE : other_zones[(landing - face_landings - 1) % length(other_zones) + 1]
 		dirt_mess_land(body, zone, levels = huge)
 		SSdirt.finish_all()
@@ -1544,9 +1546,9 @@
 	TEST_ASSERT(length(own?.part_mess_splats[ORGAN_SLOT_BREASTS]) && coat_carrier?.mess_count() && jumpsuit_carrier?.mess_count(), "The landings left nothing on the breasts, the labcoat or the jumpsuit, so the cap can't be checked across them.")
 	var/list/carriers = list(own, coat_carrier, jumpsuit_carrier)
 	var/list/serials = held_serials(carriers)
-	TEST_ASSERT_EQUAL(length(serials), DIRT_MESS_MAX_SPLATS, "The skin, the breasts and the clothes hold [length(serials)] splats past the cap, not [DIRT_MESS_MAX_SPLATS].")
+	TEST_ASSERT_EQUAL(length(serials), DIRT_MAX_SPLATS, "The skin, the breasts and the clothes hold [length(serials)] splats past the cap, not [DIRT_MAX_SPLATS].")
 	TEST_ASSERT(!(first_serial in serials), "The first splat wasn't taken off past the cap.")
-	TEST_ASSERT_EQUAL(min(serials), SSdirt.serial - DIRT_MESS_MAX_SPLATS + 1, "The splats kept past the cap aren't the newest.")
+	TEST_ASSERT_EQUAL(min(serials), SSdirt.serial - DIRT_MAX_SPLATS + 1, "The splats kept past the cap aren't the newest.")
 
 	// the mask cache at its limit, as a long round leaves it: each key asked for drops another
 	var/list/fillers = list()
@@ -1564,7 +1566,7 @@
 	var/datum/dirt_splat/started = skin_splats[length(skin_splats)]
 	TEST_ASSERT(topped.level == DIRT_MESS_MAX_LEVEL && started.level == 1, "A heavy shot on a level 3 face splat left levels [topped.level] and [started.level], not [DIRT_MESS_MAX_LEVEL] and 1.")
 	TEST_ASSERT_EQUAL(added_keys, 1, "A heavy shot overflowing into a new splat at the cap asked for [added_keys] new masks, not one.")
-	TEST_ASSERT_EQUAL(length(held_serials(carriers)), DIRT_MESS_MAX_SPLATS, "Shots at the cap left [length(held_serials(carriers))] splats, not [DIRT_MESS_MAX_SPLATS].")
+	TEST_ASSERT_EQUAL(length(held_serials(carriers)), DIRT_MAX_SPLATS, "Shots at the cap left [length(held_serials(carriers))] splats, not [DIRT_MAX_SPLATS].")
 	for(var/filler in fillers)
 		SSdirt.masks.forget(filler)
 
@@ -1689,4 +1691,4 @@
 			for(var/datum/dirt_splat/splat as anything in splats)
 				. += splat.serial
 
-#undef DIRT_MESS_CORPUS
+#undef DIRT_CORPUS

@@ -10,6 +10,19 @@
 	var/limb
 	/// The DIRT_ROLE_* define it always draws in, or null to draw in the role its thickness picks.
 	var/role
+	/// The DIRT_ROLE_* define it draws in on bare skin instead, or null: settled soot reaches skin as film only.
+	var/skin_role
+	/// Whether it's a veil, an even film that may cover the mouth though never an eye: on a face it keeps to
+	/// dirt_face_zone()'s limits rather than the face's guard.
+	var/veil = FALSE
+	/// Whether it's drawn on cloth only: a wipe mark.
+	var/cloth_only = FALSE
+	/// Whether it's drawn off cloth only, on bare skin.
+	var/skin_only = FALSE
+	/// Whether it's a speck, placed after the coats and kept clear of them (dirt_scatter()), rather than a coat.
+	var/scatter = FALSE
+	/// Whether a broken film ring runs round what it draws (dirt_rings()): abrasion marks dark cloth, its ring light.
+	var/ring = FALSE
 	/// Whether it's left out facing east or west: in profile only a back's edge shows, and mess on it read as a strap.
 	var/profile_hidden = FALSE
 	/// Whether it's drawn facing east or west only:
@@ -109,7 +122,8 @@
 
 /**
  * A streak between two surface points, tapering toward its end. A fringe draws a film edge round it; a fluid's drip
- * goes without, since a fringe dithered a 1 px streak.
+ * goes without, since a fringe dithered a 1 px streak. A fringe on one side only keeps two streaks from merging into
+ * one blob.
  */
 /datum/dirt_feature/stroke
 	/// The theta it starts at.
@@ -122,6 +136,8 @@
 	var/taper
 	/// Whether a film edge runs round it.
 	var/fringe
+	/// The side its fringe keeps to, 1 or -1 (which side of the line from its start to its end), or 0 for both.
+	var/film_side
 	/// Pixels round the limb from its start to its end.
 	var/span_across
 	/// Pixels up the limb from its start to its end.
@@ -139,14 +155,16 @@
  * - width: Its width at the start, in pixels.
  * - taper: How much of its width it loses by its end.
  * - fringe: Whether a film edge runs round it.
+ * - film_side: The side its fringe keeps to, 1 or -1, or 0 for both.
  */
-/datum/dirt_feature/stroke/New(limb, list/start, list/finish, width, taper = 0.5, fringe = TRUE)
+/datum/dirt_feature/stroke/New(limb, list/start, list/finish, width, taper = 0.5, fringe = TRUE, film_side = 0)
 	. = ..(limb)
 	start_theta = start[1]
 	start_along = start[2]
 	src.width = width
 	src.taper = taper
 	src.fringe = fringe
+	src.film_side = film_side
 	var/turn = finish[1] - start_theta
 	span_across = DIRT_WRAP_DEGREES(turn) / degrees_per_pixel
 	span_up = (finish[2] - start_along) / along_per_pixel
@@ -161,7 +179,8 @@
 	reach_high = middle + reach_along
 
 /**
- * Body within the streak's half width of its line, a film fringe 0.7 px past that.
+ * Body within the streak's half width of its line, a film fringe 0.7 px past that, on one side only where it keeps to
+ * one.
  */
 /datum/dirt_feature/stroke/thickness(theta, along)
 	var/turn = theta - start_theta
@@ -174,9 +193,11 @@
 	var/half = width * (1 - taper * fraction) / 2
 	if(distance <= half)
 		return DIRT_BODY_T
-	if(fringe && distance <= half + 0.7)
-		return DIRT_FILM_T
-	return 0
+	if(!fringe || distance > half + 0.7)
+		return 0
+	if(film_side && span_squared && (span_across * miss_up - span_up * miss_across) * film_side <= 0)
+		return 0
+	return DIRT_FILM_T
 
 /**
  * A rounded lump of goo where it landed: thickest underneath, a thin film round it, its outline wobbling a little with
