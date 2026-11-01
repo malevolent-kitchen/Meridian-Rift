@@ -5,7 +5,8 @@
 // the viewer sees the front end, facing north the back end.
 
 /// How many pixels a mask job's piece of a canvas field draws (dirt_canvas_field_band()): 8 rows of a tile, about 8 ms
-/// as measured (a field cause's coats cost about 31 us a pixel a level).
+/// as measured (a field cause's coats cost about 31 us a pixel a level). A douse draws as many of its shape's pixels a
+/// piece, about 12 ms (about 45 us a pixel a level).
 #define DIRT_FIELD_BAND_PIXELS 256
 
 /**
@@ -800,8 +801,8 @@
 	return done
 
 /**
- * Draws a band of a canvas field's rows, DIRT_FIELD_BAND_PIXELS of them: a mask job's piece of it, drawn through
- * dirt_drafted().
+ * Draws a band of a canvas field's rows, DIRT_FIELD_BAND_PIXELS of them (of a douse, as many of its shape's pixels): a
+ * mask job's piece of it, drawn through dirt_drafted().
  *
  * Arguments:
  * - field: The field.
@@ -999,7 +1000,7 @@
  * Returns a douse on a shape in one direction: each column's own top edge takes the cap and streams run down from it,
  * from the body's draws ("douse:<variant>", dirt_douse_draws()), so a stream down a rider meets the one down the taur
  * under it. Levels 1 to `level` merged, each cleaned up on its own. A light material clumps. Hair is soaked first, never
- * core. Drawn drafting.
+ * core. Drawn drafting by /datum/dirt_canvas_field/douse, which a mask job draws a band at a time.
  *
  * Arguments:
  * - mask: alist(index = TRUE) on the shape's pixels on its canvas.
@@ -1016,31 +1017,107 @@
 	if(!SSdirt.drafting)
 		return dirt_drafted(GLOBAL_PROC_REF(dirt_douse_rasterise), args.Copy())
 #endif
-	var/datum/dirt_canvas_view/view = dirt_canvas_view(canvas, direction)
+	var/datum/dirt_canvas_field/douse/douse = new(mask, material, level, variant, canvas, direction, surface_kind)
+	// a whole level a call at least
+	for(var/each_level in 1 to douse.level)
+		if(douse.draw_rows(douse.view.height))
+			break
+	return douse.merged
+
+/**
+ * A douse on a shape in one direction, as dirt_douse_rasterise() draws it, drawn some of the shape's pixels at a time
+ * (draw_rows()), level after level: a mask job draws it a band a piece (dirt_canvas_field_band()), as many pixels as a
+ * field's band draws of the canvas, and keeps it among its fields (/datum/dirt_mask_job/proc/field_for()).
+ */
+/datum/dirt_canvas_field/douse
+	/// alist(index = TRUE) on the shape's pixels, until every level is drawn.
+	var/alist/mask
+	/// Those pixels in the order `mask` gives them, drawn a band at a time.
+	var/list/pixels
+	/// The level being drawn's next pixel, from 1.
+	var/next_pixel = 1
+	/// Each column's top edge (dirt_shape_edges()).
+	var/list/tops
+	/// The variant, its draws' stream.
+	var/variant
+	/// Its draws (dirt_douse_draws()), made as its first band is drawn.
+	var/datum/dirt_douse_draws/draws
+	/// Whether its material is light, so it clumps.
+	var/light = FALSE
+
+/**
+ * Arguments:
+ * - mask, material, level, variant, canvas, direction, surface_kind: As dirt_douse_rasterise()'s.
+ */
+/datum/dirt_canvas_field/douse/New(alist/mask, datum/dirt_material/material, level, variant, canvas, direction, surface_kind)
+	. = ..(DIRT_CAUSE_DOUSE, material, level, variant, canvas, direction, surface_kind, 1)
+	src.mask = mask
+	src.variant = variant
+	light = !!(material.flags & DIRT_MATERIAL_LIGHT)
+	pixels = list()
+	for(var/index in mask)
+		pixels += index
+	tops = dirt_shape_edges(mask, view.width)
+
+/**
+ * Draws the douse's next pixels, as many as `rows` of the canvas hold, level by level: its draws as it begins, and once
+ * a level's last pixel is drawn, the level cleaned up (dirt_cleanup()) and stacked on the levels before, the next going
+ * on with what's left; once the last level is, the hair soaked, never core. Call it drafting.
+ *
+ * Arguments:
+ * - rows: As many of the canvas's rows as the pixels to draw, at least one.
+ *
+ * Returns whether every level is drawn.
+ */
+/datum/dirt_canvas_field/douse/draw_rows(rows)
 	var/width = view.width
-	var/datum/dirt_douse_draws/draws = dirt_douse_draws(dirt_general_stream("douse:[num2text(variant, 12)]"))
-	var/light = !!(material.flags & DIRT_MATERIAL_LIGHT)
-	var/list/tops = dirt_shape_edges(mask, width)
-	var/datum/dirt_pixels/merged = new(width, view.height)
-	for(var/each_level in 1 to min(level, DIRT_DEPOSIT_MAX_LEVEL))
-		var/datum/dirt_pixels/drawn = new(width, view.height)
-		for(var/index in mask)
+	var/left = rows * width
+	// a level a turn, as far as `left` reaches
+	for(var/turn in 1 to max(level, 1))
+		if(done)
+			return TRUE
+		if(!drawn)
+			if(drawing_level >= level)
+				done = TRUE
+				return TRUE
+			draws ||= dirt_douse_draws(dirt_general_stream("douse:[num2text(variant, 12)]"))
+			drawing_level++
+			drawn = new(width, view.height)
+			next_pixel = 1
+		var/last_pixel = min(next_pixel + left, length(pixels) + 1) - 1
+		left -= last_pixel - next_pixel + 1
+		for(var/position in next_pixel to last_pixel)
+			var/index = pixels[position]
 			var/row = floor((index - 1) / width)
 			var/column = index - 1 - row * width
 			var/mob_x = view.mob_x(column)
 			var/up = view.up(row)
-			var/thickness = dirt_douse_thickness(mob_x, row - tops[column + 1], up, each_level, draws, light)
+			var/thickness = dirt_douse_thickness(mob_x, row - tops[column + 1], up, drawing_level, draws, light)
 			if(light && thickness > 0)
 				thickness = dirt_light_cover(thickness, mob_x, up, draws.seed, dirt_spread_noise(mob_x, up, draws.seed + 43, 3) > 0.72)
 			if(thickness > 0)
 				drawn.put_index(index, dirt_thickness_role(thickness), thickness)
+		next_pixel = last_pixel + 1
+		if(next_pixel <= length(pixels))
+			return FALSE
 		dirt_stack_level(merged, dirt_cleanup(drawn))
+		drawn = null
+		done = drawing_level >= level
+		if(done)
+			break
+		if(left <= 0)
+			return FALSE
+	if(!done)
+		return FALSE
 	if(surface_kind == DIRT_SURFACE_HAIR)
 		var/list/roles = merged.roles
 		for(var/index in 1 to length(roles))
 			if(roles[index] == DIRT_ROLE_CORE)
 				roles[index] = DIRT_ROLE_BODY
-	return merged
+	mask = null
+	pixels = null
+	tops = null
+	return TRUE
 
 /**
  * Returns any field cause on a shape read from its sprite in one direction (ears, horns, hair, other parts): a douse

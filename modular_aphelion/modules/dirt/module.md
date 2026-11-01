@@ -158,10 +158,10 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
 - **Wagging tails.** A wagging tail draws its dirt baked on every frame of its wag, one animated icon a layer, made at
   its first wag after its dirt changes and kept until it changes again; nothing shows while it's made, but a one-frame
   wag shows its still dirt, and keeps it where its frame shows the still sprite. Each frame takes the still tail's dirt
-  pixel by pixel, from the same point along the tail from the hips and across it (`dirt_tail_carry()`), so the dirt
-  swings with the tail and looks the same still and wagging; the job merges the still's rasters once and rasterises
-  nothing per frame. An animated wag's job queues behind the other jobs waiting; a wag's job is dropped if its dirt
-  changes first while no other body waits for it.
+  pixel by pixel, from the same point along the tail from the hips and across it (`/datum/dirt_tail_carry`), so the
+  dirt swings with the tail and looks the same still and wagging; the job merges the still's rasters once and
+  rasterises nothing per frame. An animated wag's job queues behind the other jobs waiting; a wag's job is dropped if
+  its dirt changes first while no other body waits for it.
 - **The overlay budget.** A mob draws as an error sprite past `MAX_ATOM_OVERLAYS`. Whatever the number of splats or the
   roles they draw, skin dirt adds one image per limb that carries it, six at most, and one per dirty hand, each holding
   one baked image, and the underclothes one more. The body's limb images then share one holder per layer

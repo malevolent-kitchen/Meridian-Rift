@@ -5,8 +5,8 @@
 // other part the field causes only (dirt_shape_rasterise()). Every mutant part's get_overlay() and icon_render_key()
 // draw and key it through dirt_shape_overlay() and dirt_shape_render_key(). A wagging tail draws its dirt baked on every
 // frame of its wag, made at its first wag after the dirt changes (/datum/dirt_wag_source), and none until then: its
-// still dirt, carried onto each frame along the tail and across it (dirt_tail_carry()). A one-frame wag showing the
-// still sprite's pixels draws the still dirt, as it does while that's found out.
+// still dirt, carried onto each frame along the tail and across it (/datum/dirt_tail_carry). A one-frame wag showing
+// the still sprite's pixels draws the still dirt, as it does while that's found out.
 
 /// How far over the floor a tail joins the body, in pixels: the hips, which it's measured along from
 /// (dirt_tail_coordinates()).
@@ -434,9 +434,9 @@
 
 /**
  * A tail's or its spines' sprite read wagging, its states animated: each frame is read as it's made, from sprites its job
- * holds (dirt_frame_owners()), takes the still sprite's dirt carried along it (dirt_tail_carry()) and is baked into one
- * animated icon a layer (/datum/dirt_mask_job/proc/bake_frame()). Made once; only shows_still changes, once a job finds
- * it out.
+ * holds (dirt_frame_owners()), takes the still sprite's dirt carried along it (/datum/dirt_tail_carry) and is baked
+ * into one animated icon a layer (/datum/dirt_mask_job/proc/bake_frame()). Made once; only shows_still changes, once a
+ * job finds it out.
  */
 /datum/dirt_wag_source
 	parent_type = /datum/dirt_shape_source
@@ -716,12 +716,27 @@
 					later += near
 
 /**
- * Returns a wag frame's dirt carried from the still sprite's in one direction: each pixel of the frame's shape takes
- * the dirt of the still's pixel nearest it along the shape and across it (dirt_tail_coordinates()), none where that one
- * has none, so the dirt swings and bends with the tail and draws as it does still. The still's pixels are looked
- * through a pixel along at a time out from the frame pixel's, to one past the first that holds any: one further across
- * can lie nearer.
- *
+ * A wag frame's dirt carried from the still sprite's in one direction, some of its pixels at a time (carry_pixels()):
+ * each pixel of the frame's shape takes the dirt of the still's pixel nearest it along the shape and across it
+ * (dirt_tail_coordinates()), none where that one has none, so the dirt swings and bends with the tail and draws as it
+ * does still. The still's pixels are looked through a pixel along at a time out from the frame pixel's, to one past the
+ * first that holds any: one further across can lie nearer.
+ */
+/datum/dirt_tail_carry
+	/// The frame's dirt so far.
+	var/datum/dirt_pixels/carried
+	/// The still's dirt in that direction.
+	var/datum/dirt_pixels/still_merged
+	/// dirt_tail_coordinates() of the still sprite in that direction.
+	var/list/still_coordinates
+	/// dirt_tail_coordinates() of the frame, measured from beside the still's root.
+	var/list/frame_coordinates
+	/// The still's pixels along + 1 -> the still's pixels there.
+	var/list/bands
+	/// The next pixel of the canvas to carry, from 1.
+	var/next_index = 1
+
+/**
  * Arguments:
  * - frame_owners: What each pixel of the canvas shows at the frame.
  * - still_coordinates: dirt_tail_coordinates() of the still sprite in that direction.
@@ -729,35 +744,54 @@
  * - canvas: The DIRT_CANVAS_* define.
  * - direction: The direction.
  */
-/proc/dirt_tail_carry(list/frame_owners, list/still_coordinates, datum/dirt_pixels/still_merged, canvas, direction)
-	RETURN_TYPE(/datum/dirt_pixels)
-	var/datum/dirt_pixels/carried = new(still_merged.width, still_merged.height)
+/datum/dirt_tail_carry/New(list/frame_owners, list/still_coordinates, datum/dirt_pixels/still_merged, canvas, direction)
+	. = ..()
+	src.still_coordinates = still_coordinates
+	src.still_merged = still_merged
+	carried = new(still_merged.width, still_merged.height)
+	if(still_merged.materials)
+		carried.materials = new /list(length(still_merged.roles))
 	var/list/still_along = still_coordinates[1]
-	var/list/still_across = still_coordinates[2]
 	var/steps = max(1, still_coordinates[3])
-	// pixels along + 1 -> the still's pixels there
-	var/list/still_bands = new /list(steps + 1)
+	bands = new /list(steps + 1)
 	for(var/index in 1 to length(still_along))
 		if(isnull(still_along[index]))
 			continue
 		var/band = round(still_along[index] * steps, 1) + 1
-		var/list/at_band = still_bands[band]
+		var/list/at_band = bands[band]
 		if(!at_band)
 			at_band = list()
-			still_bands[band] = at_band
+			bands[band] = at_band
 		at_band += index
-	var/list/frame_coordinates = dirt_tail_coordinates(frame_owners, canvas, direction, still_coordinates[4])
+	frame_coordinates = dirt_tail_coordinates(frame_owners, canvas, direction, still_coordinates[4])
+
+/**
+ * Carries the frame's next pixels, `count` of them at most, in the canvas's order.
+ *
+ * Arguments:
+ * - count: The most pixels to carry.
+ *
+ * Returns whether every pixel is carried.
+ */
+/datum/dirt_tail_carry/proc/carry_pixels(count)
+	var/list/still_along = still_coordinates[1]
+	var/list/still_across = still_coordinates[2]
+	var/steps = max(1, still_coordinates[3])
+	var/list/still_bands = bands
 	var/list/frame_along = frame_coordinates[1]
 	var/list/frame_across = frame_coordinates[2]
 	var/list/roles = still_merged.roles
 	var/list/thicknesses = still_merged.thicknesses
 	var/list/materials = still_merged.materials
-	if(materials)
-		carried.materials = new /list(length(roles))
-	for(var/index in 1 to length(frame_along))
+	var/left = count
+	for(var/index in next_index to length(frame_along))
 		var/position = frame_along[index]
 		if(isnull(position))
 			continue
+		if(left <= 0)
+			next_index = index
+			return FALSE
+		left--
 		var/home = round(position * steps, 1) + 1
 		var/nearest
 		var/nearest_cost = INFINITY
@@ -786,7 +820,7 @@
 			carried.put_index(index, roles[nearest], thicknesses[nearest])
 			if(materials)
 				carried.materials[index] = materials[nearest]
-	return carried
+	return TRUE
 
 #undef DIRT_TAIL_ROOT_UP
 #undef DIRT_TAUR_RUMP_BACK
