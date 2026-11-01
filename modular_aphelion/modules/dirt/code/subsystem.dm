@@ -26,6 +26,10 @@
 /// How many sweat multipliers SSdirt keeps (/datum/dirt_mask_request/wet), each one baked icon under its key: one for
 /// each garment look and masks sweat lies on. The performance series sizes it.
 #define DIRT_WET_CACHE_SIZE 64
+/// How many wags' sprites SSdirt keeps (/datum/dirt_mask_job/var/sprite_frames), the ones baked most lately: every
+/// frame's pixels and where each takes the still's dirt from, 2.7-14 KB a tile tail's and 34-91 KB a taur tail's
+/// (measured), so about 1.5 MB at 16.
+#define DIRT_WAG_SPRITE_CACHE_SIZE 16
 
 /**
  * Work SSdirt does a piece at a time (next_piece()), each piece in its own try/catch (make_piece()), so a piece that
@@ -144,6 +148,10 @@ SUBSYSTEM_DEF(dirt)
 	/// Sweat's multipliers by key (dirt_wet_key()): /datum/dirt_masks holding the icon, or FALSE when one can't be
 	/// made. The newest DIRT_WET_CACHE_SIZE are kept. Admins can't edit it (vv_edit_var()).
 	var/datum/bulge_bounded_cache/dirt_masks/wet/wet_icons = new
+	/// What wags' frames show by their sprites (/datum/dirt_wag_source/proc/sprite_key()), the DIRT_WAG_SPRITE_CACHE_SIZE
+	/// baked most lately, as a wag's job noted them (/datum/dirt_mask_job/var/sprite_frames): a wag baked again, for other
+	/// dirt or another body, reads no sprite. Admins can't edit it (vv_edit_var()).
+	var/datum/bulge_bounded_cache/dirt_recent/wag_sprites/wag_sprites = new
 
 /// Drops the jobs still waiting, so nothing waits on them forever.
 /datum/controller/subsystem/dirt/Shutdown()
@@ -176,11 +184,12 @@ SUBSYSTEM_DEF(dirt)
 	draft_words = SSdirt.draft_words
 	draft_open = SSdirt.draft_open
 	wet_icons = SSdirt.wet_icons
+	wag_sprites = SSdirt.wag_sprites
 
 /**
- * Refuses admin edits of the caches and the jobs waiting: a mask, template, measure, material, draft-stream word or
- * sweat multiplier edited by hand would be drawn for the rest of the round, and a list of jobs replaced would break
- * masks_for() for the round.
+ * Refuses admin edits of the caches and the jobs waiting: a mask, template, measure, material, draft-stream word, sweat
+ * multiplier or wag's sprites edited by hand would be drawn for the rest of the round, and a list of jobs replaced
+ * would break masks_for() for the round.
  *
  * Arguments:
  * - var_name: The var.
@@ -190,7 +199,7 @@ SUBSYSTEM_DEF(dirt)
  * - TRUE/FALSE: Whether the var was edited.
  */
 /datum/controller/subsystem/dirt/vv_edit_var(var_name, var_value)
-	if(var_name == NAMEOF(src, masks) || var_name == NAMEOF(src, mask_jobs) || var_name == NAMEOF(src, templates) || var_name == NAMEOF(src, template_jobs) || var_name == NAMEOF(src, rasters) || var_name == NAMEOF(src, sprite_reads) || var_name == NAMEOF(src, sprite_facings) || var_name == NAMEOF(src, metrics) || var_name == NAMEOF(src, human_template) || var_name == NAMEOF(src, materials) || var_name == NAMEOF(src, slime_materials) || var_name == NAMEOF(src, draft_words) || var_name == NAMEOF(src, draft_open) || var_name == NAMEOF(src, drafting) || var_name == NAMEOF(src, lattice) || var_name == NAMEOF(src, lattice_points) || var_name == NAMEOF(src, wet_icons))
+	if(var_name == NAMEOF(src, masks) || var_name == NAMEOF(src, mask_jobs) || var_name == NAMEOF(src, templates) || var_name == NAMEOF(src, template_jobs) || var_name == NAMEOF(src, rasters) || var_name == NAMEOF(src, sprite_reads) || var_name == NAMEOF(src, sprite_facings) || var_name == NAMEOF(src, metrics) || var_name == NAMEOF(src, human_template) || var_name == NAMEOF(src, materials) || var_name == NAMEOF(src, slime_materials) || var_name == NAMEOF(src, draft_words) || var_name == NAMEOF(src, draft_open) || var_name == NAMEOF(src, drafting) || var_name == NAMEOF(src, lattice) || var_name == NAMEOF(src, lattice_points) || var_name == NAMEOF(src, wet_icons) || var_name == NAMEOF(src, wag_sprites))
 		return FALSE
 	return ..()
 
@@ -537,11 +546,14 @@ SUBSYSTEM_DEF(dirt)
 		SSdirt.human_template = human
 
 /// Caches the masks, or FALSE when they failed, and notes the bodies that waited for them to be drawn again. Sweat's
-/// multipliers go in SSdirt.wet_icons.
+/// multipliers go in SSdirt.wet_icons, and a wag's sprites as its frames were read, whole, in SSdirt.wag_sprites.
 /datum/dirt_mask_job/finished()
 	SSdirt.mask_jobs -= key
 	var/datum/bulge_bounded_cache/dirt_masks/kept = request.kind == DIRT_MASKS_WET ? SSdirt.wet_icons : SSdirt.masks
 	kept.put(key, (failed || !masks) ? FALSE : masks)
+	if(masks && !failed && sprite_frames && !sprite_frames_kept)
+		var/datum/dirt_wag_source/wag = request.shape_source
+		SSdirt.wag_sprites.store_value(wag.sprite_key(), sprite_frames)
 	for(var/datum/weakref/body_ref, redraw_flags in waiters)
 		SSdirt.redraws[body_ref] |= redraw_flags
 
@@ -583,6 +595,11 @@ SUBSYSTEM_DEF(dirt)
 /// Keeps the DIRT_DRAFT_TEXTS seed texts' draft-stream words used most lately.
 /datum/bulge_bounded_cache/dirt_recent/draft_words
 	limit = DIRT_DRAFT_TEXTS
+
+/// Keeps the DIRT_WAG_SPRITE_CACHE_SIZE wags' sprites baked most lately, so the tails most in play keep theirs. One
+/// dropped is read again at its next bake.
+/datum/bulge_bounded_cache/dirt_recent/wag_sprites
+	limit = DIRT_WAG_SPRITE_CACHE_SIZE
 
 /// Keeps the newest DIRT_SLIME_COLOURS slime materials. One dropped is made again from its colour when next asked for.
 /datum/bulge_bounded_cache/dirt_slimes
@@ -710,3 +727,4 @@ SUBSYSTEM_DEF(dirt)
 #undef DIRT_RASTER_SEPARATOR
 #undef DIRT_DRAFT_TEXTS
 #undef DIRT_WET_CACHE_SIZE
+#undef DIRT_WAG_SPRITE_CACHE_SIZE

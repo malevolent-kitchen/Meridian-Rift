@@ -454,6 +454,14 @@
 	var/shows_still = FALSE
 
 /**
+ * Returns what the wag's frames and its still sprite draw, as text, which SSdirt.wag_sprites keeps what its frames show
+ * under (/datum/dirt_mask_job/var/sprite_frames): wags with the same key show the same pixels in every frame, whatever
+ * their dirt or colours.
+ */
+/datum/dirt_wag_source/proc/sprite_key()
+	return "[shape_key()]|[jointext(stack, ",")]>[still.shape_key()]|[jointext(still.stack, ",")]>[canvas]"
+
+/**
  * Returns a part's wag as dirt draws it, from its sprite read wagging and still: a /datum/dirt_wag_source of its frames,
  * from its sheet's DMI metadata. Whether a one-frame wag shows the still sprite's pixels, so the still masks draw, is
  * found out by its job, a piece at a time. Null for a sheet made at run time, whose frames can't be read, or for a wag
@@ -735,6 +743,9 @@
 	var/list/bands
 	/// The next pixel of the canvas to carry, from 1.
 	var/next_index = 1
+	/// Each frame pixel's still pixel it takes the dirt of, by index, null where none is near: what the wag's sprites keep
+	/// of the carry (dirt_wag_pack()), whatever the dirt.
+	var/list/sources
 
 /**
  * Arguments:
@@ -751,6 +762,7 @@
 	carried = new(still_merged.width, still_merged.height)
 	if(still_merged.materials)
 		carried.materials = new /list(length(still_merged.roles))
+	sources = new /list(length(still_merged.roles))
 	var/list/still_along = still_coordinates[1]
 	var/steps = max(1, still_coordinates[3])
 	bands = new /list(steps + 1)
@@ -816,11 +828,91 @@
 						nearest_cost = cost
 			if(!isnull(found_reach) && reach > found_reach)
 				break
+		sources[index] = nearest
 		if(nearest && roles[nearest])
 			carried.put_index(index, roles[nearest], thicknesses[nearest])
 			if(materials)
 				carried.materials[index] = materials[nearest]
 	return TRUE
+
+/**
+ * Returns a frame's pixels or a still sprite's packed as text, as SSdirt.wag_sprites keeps them: for each pixel of the
+ * shape in the canvas's order, its index in two digits, its layer's place in the stack in one, then, for a frame, its
+ * carry's still pixel in two (0 for none): digits of 64, "0" to "o" (ASCII 48 to 111), as drawn() writes. Its pixels
+ * and carry come back as they were (dirt_wag_owners(), dirt_wag_carried()).
+ *
+ * Arguments:
+ * - owners: What each pixel of the canvas shows (dirt_taur_owners(), dirt_frame_owners()).
+ * - stack: The layer keys it shows, its source's stack.
+ * - sources: For a frame, each pixel's still pixel (/datum/dirt_tail_carry/var/sources), or null for a still sprite.
+ */
+/proc/dirt_wag_pack(list/owners, list/stack, list/sources)
+	var/static/list/digits
+	if(!digits)
+		digits = list()
+		for(var/digit in 0 to 63)
+			digits += ascii2text(48 + digit)
+	var/alist/places = alist()
+	for(var/place in 1 to length(stack))
+		places[stack[place]] = digits[place + 1]
+	var/list/chars = list()
+	for(var/index in 1 to length(owners))
+		var/shown = owners[index]
+		if(!shown)
+			continue
+		chars += digits[floor(index / 64) + 1]
+		chars += digits[index % 64 + 1]
+		chars += places[shown]
+		if(sources)
+			var/source = sources[index] || 0
+			chars += digits[floor(source / 64) + 1]
+			chars += digits[source % 64 + 1]
+	return jointext(chars, "")
+
+/**
+ * Returns what each pixel of a canvas shows, from a frame's pixels or a still sprite's packed (dirt_wag_pack()), as
+ * dirt_frame_owners() or dirt_taur_owners() read them.
+ *
+ * Arguments:
+ * - packed: The packed pixels.
+ * - stack: The layer keys it shows, its source's stack.
+ * - count: How many pixels the canvas has.
+ * - carried: Whether it's a frame's, packed with its carry.
+ */
+/proc/dirt_wag_owners(packed, list/stack, count, carried)
+	RETURN_TYPE(/list)
+	var/list/owners = new /list(count)
+	var/stride = carried ? 5 : 3
+	for(var/pixel in 0 to length(packed) / stride - 1)
+		var/position = pixel * stride + 1
+		owners[(text2ascii(packed, position) - 48) * 64 + text2ascii(packed, position + 1) - 48] = stack[text2ascii(packed, position + 2) - 48]
+	return owners
+
+/**
+ * Returns a wag frame's dirt carried from the still sprite's in one direction, as /datum/dirt_tail_carry carried it, by
+ * the still pixel each of the frame's pixels takes (dirt_wag_pack()).
+ *
+ * Arguments:
+ * - packed: The frame's pixels packed with its carry.
+ * - still_merged: The still's dirt in that direction.
+ */
+/proc/dirt_wag_carried(packed, datum/dirt_pixels/still_merged)
+	RETURN_TYPE(/datum/dirt_pixels)
+	var/datum/dirt_pixels/carried = new(still_merged.width, still_merged.height)
+	var/list/roles = still_merged.roles
+	var/list/thicknesses = still_merged.thicknesses
+	var/list/materials = still_merged.materials
+	if(materials)
+		carried.materials = new /list(length(roles))
+	for(var/pixel in 0 to length(packed) / 5 - 1)
+		var/position = pixel * 5 + 1
+		var/nearest = (text2ascii(packed, position + 3) - 48) * 64 + text2ascii(packed, position + 4) - 48
+		if(nearest && roles[nearest])
+			var/index = (text2ascii(packed, position) - 48) * 64 + text2ascii(packed, position + 1) - 48
+			carried.put_index(index, roles[nearest], thicknesses[nearest])
+			if(materials)
+				carried.materials[index] = materials[nearest]
+	return carried
 
 #undef DIRT_TAIL_ROOT_UP
 #undef DIRT_TAUR_RUMP_BACK

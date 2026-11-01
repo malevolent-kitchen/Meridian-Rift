@@ -37,6 +37,7 @@
 	check_wag_still()
 	check_wag_moves()
 	check_wag_carried()
+	check_wag_cached()
 	check_hair()
 	check_hat_hides_hair()
 
@@ -612,6 +613,74 @@
 	TEST_ASSERT(dirty, "The [tail_name]'s frames draw none of its plunge painted on its far third.")
 	var/gap = abs(frame_along / dirty - painted_along[1] / painted_along[2])
 	TEST_ASSERT(gap <= 0.1, "The [tail_name]'s frames draw its plunge [round(gap, 0.01)] of the tail's length from where its still tail draws it.")
+
+/**
+ * A wolf tail's wag reads no sprite where SSdirt.wag_sprites keeps its sprites, whatever dirt they were kept under: a
+ * body plunged in mud bakes its wag from what a splashed body's bake kept, its still sprite's and each frame's pixels
+ * and where each takes the still's dirt from, and draws what the same plunge baked cold draws, pixel for pixel, the
+ * pixels the splash doesn't draw among them.
+ */
+/datum/unit_test/dirt_drawing/proc/check_wag_cached()
+	// an earlier check's wolf tail would have kept them
+	SSdirt.wag_sprites.clear()
+	var/list/jobs = list()
+	// the splash's bake keeps the sprites, the plunge's bakes from them, then cold
+	for(var/list/landing as anything in list(list(DIRT_CAUSE_SPLASH, 2), list(DIRT_CAUSE_PLUNGE, 3), list(DIRT_CAUSE_PLUNGE, 3)))
+		SSdirt.finish_all()
+		var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+		body.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part(/datum/sprite_accessory/tails/mammal/wagging/wolf::name, list("#8A6A4A", "#D8C8B0", "#3A2A20"))
+		body.dna.species.regenerate_organs(body)
+		body.update_body(is_creating = TRUE)
+		var/datum/component/dirtiness/own = body.LoadComponent(/datum/component/dirtiness)
+		own.side = 1
+		var/obj/item/organ/tail = body.get_organ_by_type(/obj/item/organ/tail)
+		TEST_ASSERT(tail && dirt_land(body, landing[1], DIRT_MATERIAL_MUD, landing[2], 0), "Couldn't land a [landing[1]] of mud on a human with a wolf tail.")
+		SSdirt.finish_all()
+		// the warm plunge's frames, kept under the same key, and the sprites kept dropped, so the last is baked cold
+		if(length(jobs) == 2)
+			var/datum/dirt_mask_job/plunged = jobs[2]
+			SSdirt.masks.forget(plunged.key)
+			SSdirt.wag_sprites.clear()
+		TEST_ASSERT(body.wag_tail(), "Couldn't wag the wolf tail.")
+		var/datum/dirt_drawing/drawing = own.part_drawings?[tail.slot]
+		var/datum/dirt_mask_job/job = drawing?.wag && SSdirt.mask_jobs[drawing.wag.key]
+		TEST_ASSERT(job, "The wolf tail's frames weren't queued.")
+		SSdirt.finish_all()
+		TEST_ASSERT(length(job.masks?.baked_by_layer), "The wolf tail's frames weren't made.")
+		jobs += job
+	var/datum/dirt_mask_job/splashed = jobs[1]
+	var/datum/dirt_mask_job/warm = jobs[2]
+	var/datum/dirt_mask_job/cold = jobs[3]
+	TEST_ASSERT(!length(warm.wanted_sprites) && !length(warm.frame_sheets), "The plunged wolf tail's wag, the splashed one's sprites kept, read [length(warm.wanted_sprites)] directions of its still sprite and loaded [length(warm.frame_sheets)] wagging states.")
+	TEST_ASSERT(length(cold.wanted_sprites) && length(cold.frame_sheets), "The plunged wolf tail's wag read no sprite with none kept, so a bake reading none can't be told from it.")
+	var/datum/dirt_wag_source/wag = cold.request.shape_source
+	var/list/size = dirt_canvases()[wag.canvas]
+	var/alist/warm_bakes = warm.masks.baked_by_layer
+	TEST_ASSERT_EQUAL(length(warm_bakes), length(cold.masks.baked_by_layer), "The plunged wolf tail's wag, its sprites kept, bakes another number of layers than baked cold.")
+	// a pixel the plunge draws and the splash doesn't: one a cache keeping the splash's dirt would lose
+	var/fresh = FALSE
+	for(var/layer_key, cold_baked in cold.masks.baked_by_layer)
+		TEST_ASSERT(warm_bakes[layer_key], "The plunged wolf tail's wag, its sprites kept, bakes no [layer_key] layer.")
+		var/list/layer_entry = wag.layer_frames[layer_key]
+		// played back again after its last where it rewinds (frame_masks())
+		var/frames = length(layer_entry[1])
+		if(layer_entry[2])
+			frames = 2 * frames - 2
+		var/icon/cold_icon = icon(cold_baked)
+		var/icon/warm_icon = icon(warm_bakes[layer_key])
+		var/splashed_baked = splashed.masks.baked_by_layer[layer_key]
+		var/icon/splashed_icon = splashed_baked ? icon(splashed_baked) : null
+		var/differ = 0
+		for(var/direction in list(SOUTH, NORTH, EAST, WEST))
+			for(var/frame in 1 to frames)
+				for(var/icon_y in 1 to size[2])
+					for(var/icon_x in 1 to size[1])
+						var/drawn = cold_icon.GetPixel(icon_x, icon_y, null, direction, frame)
+						differ += drawn != warm_icon.GetPixel(icon_x, icon_y, null, direction, frame)
+						if(drawn && !fresh)
+							fresh = !splashed_icon?.GetPixel(icon_x, icon_y, null, direction, frame)
+		TEST_ASSERT(!differ, "The plunged wolf tail's [layer_key] frames, its sprites kept from the splashed one's, draw [differ] pixels other than baked cold.")
+	TEST_ASSERT(fresh, "The plunged wolf tail's frames draw no pixel the splashed one's don't, so sprites kept with the splash's dirt can't be told from sprites kept whatever the dirt.")
 
 /// Returns a naked human growing a fox tail, their dirtier side their right, as the parity corpus draws a side.
 /datum/unit_test/dirt_drawing/proc/fox_tailed()

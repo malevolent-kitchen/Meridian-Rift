@@ -346,7 +346,8 @@
 	/// For a wag: alist(state = its sprite, every frame), each loaded a piece apiece before its frames are read
 	/// (dirt_frame_owners()).
 	var/alist/frame_sheets
-	/// For a wag: alist(direction = what each pixel of its canvas shows at the frame being made, frame_owners()).
+	/// For a wag: alist(direction = what each pixel of its canvas shows at the frame being made, frame_owners()); for a
+	/// kept wag's (sprite_frames_kept), an empty list where an earlier frame shows the same.
 	var/alist/frame_shown
 	/// For a wag: alist(direction = the frame being made's dirt, carried from the still's, carry_frame()), null while
 	/// it's carried.
@@ -355,6 +356,13 @@
 	var/alist/still_coordinates
 	/// For a wag: the carry being made, a piece at a time (carry_frame()), or null.
 	var/datum/dirt_tail_carry/frame_carry
+	/// For a wag: alist(direction = list(its still sprite's pixels packed (dirt_wag_pack()), then each frame's: 0 where it
+	/// shows the still's pixels, the number of an earlier frame showing the same, else its pixels packed with its carry)),
+	/// whatever the dirt: SSdirt.wag_sprites' for its sprites, else noted as each frame is read and carried, for
+	/// finished() to keep there.
+	var/alist/sprite_frames
+	/// For a wag: whether sprite_frames came from SSdirt.wag_sprites, so it reads no sprite and carries by them.
+	var/sprite_frames_kept = FALSE
 
 /**
  * Arguments:
@@ -398,7 +406,7 @@
 /**
  * Returns the sprite directions the request's parts or shape are read from, each list(sheet, state, direction, width,
  * height): every state of each in every direction, the parts taking its general deposits too. A wag's are its still
- * sprite's, which its frames are told from.
+ * sprite's, which its frames are told from; none where SSdirt.wag_sprites holds its sprites (sprite_frames_kept).
  */
 /datum/dirt_mask_job/proc/wanted_reads()
 	RETURN_TYPE(/list)
@@ -407,6 +415,8 @@
 	// a wag's frames are read as each is made (dirt_frame_owners()), never kept in SSdirt.sprite_reads
 	var/datum/dirt_wag_source/wag = shape
 	if(istype(wag))
+		if(sprite_frames_kept)
+			return
 		shape = wag.still
 	if(shape)
 		var/list/size = dirt_canvases()[shape.canvas]
@@ -493,6 +503,11 @@
 		splat_materials = dirt_splat_materials(request.splats)
 		sprites = request.read_sprites()
 		parts = request.read_parts()
+		var/datum/dirt_wag_source/wag = request.shape_source
+		if(istype(wag))
+			sprite_frames = SSdirt.wag_sprites.fetch(wag.sprite_key())
+			sprite_frames_kept = !!sprite_frames
+			sprite_frames ||= alist()
 		wanted_sprites = wanted_reads()
 		for(var/direction in dirt_mask_directions())
 			part_owns[direction] = alist()
@@ -536,7 +551,8 @@
  * layers' animated icons (bake_frame()); then it puts those together (frame_masks()). The still's dirt is made once,
  * as the still's own masks make it, before the first frame is carried: its rasters are the still's, in SSdirt.rasters.
  * A one-frame wag showing the still sprite's pixels in every direction ends once that's read, its masks noted as
- * showing the still's (/datum/dirt_masks/var/shows_still), and its wag too.
+ * showing the still's (/datum/dirt_masks/var/shows_still), and its wag too. A wag whose sprites SSdirt.wag_sprites
+ * holds (sprite_frames_kept) loads and reads nothing: each frame's pixels and carry come from there.
  *
  * Returns:
  * - TRUE: The masks are made.
@@ -546,14 +562,15 @@
 	var/datum/dirt_wag_source/wag = istype(request.shape_source, /datum/dirt_wag_source) ? request.shape_source : null
 	if(wag)
 		if(!frame)
-			frame_sheets ||= alist()
-			for(var/state in wag.state_frames)
-				if(!frame_sheets[state])
-					var/icon/sprite = icon(wag.icon, state)
-					// loaded in this piece, not at its first read
-					sprite.GetPixel(1, 1)
-					frame_sheets[state] = sprite
-					return FALSE
+			if(!sprite_frames_kept)
+				frame_sheets ||= alist()
+				for(var/state in wag.state_frames)
+					if(!frame_sheets[state])
+						var/icon/sprite = icon(wag.icon, state)
+						// loaded in this piece, not at its first read
+						sprite.GetPixel(1, 1)
+						frame_sheets[state] = sprite
+						return FALSE
 			next_frame()
 		else if(frame > wag.frames)
 			masks = frame_masks()
@@ -561,7 +578,9 @@
 		for(var/direction in dirt_mask_directions())
 			if(!frame_shown[direction])
 				frame_shown[direction] = frame_owners(direction)
-				return FALSE
+				// kept ones are unpacked, all four in this piece
+				if(!sprite_frames_kept)
+					return FALSE
 		if(wag.frames == 1 && frame_shows_still())
 			wag.shows_still = TRUE
 			masks = new(key)
@@ -612,7 +631,8 @@
  * Returns the dirt of a wag's frame being made in one direction, carried from its still sprite's along the tail and
  * across it (/datum/dirt_tail_carry), so it swings with the tail and draws as it does still: the still's as it is where
  * the frame shows the still sprite's pixels (frame_from). Carried DIRT_CARRY_PIXELS of the frame's pixels a piece, the
- * frame's coordinates (and the still's, at its first carry) in the first; null until the last.
+ * frame's coordinates (and the still's, at its first carry) in the first; null until the last, which notes the frame's
+ * pixels and carry in sprite_frames. A kept wag's is carried whole from sprite_frames (dirt_wag_carried()).
  *
  * Arguments:
  * - direction: The direction.
@@ -622,20 +642,26 @@
 	var/earlier = frame_from[direction]
 	if(!isnull(earlier) && !earlier)
 		return merged[direction]
+	var/list/noted = sprite_frames[direction]
+	if(sprite_frames_kept)
+		return dirt_wag_carried(noted[frame + 1], merged[direction])
+	var/datum/dirt_wag_source/wag = request.shape_source
 	if(!frame_carry)
-		var/canvas = request.shape_source.canvas
 		still_coordinates ||= alist()
-		still_coordinates[direction] ||= dirt_tail_coordinates(taur_owners[direction], canvas, direction)
-		frame_carry = new(frame_shown[direction], still_coordinates[direction], merged[direction], canvas, direction)
+		still_coordinates[direction] ||= dirt_tail_coordinates(taur_owners[direction], wag.canvas, direction)
+		frame_carry = new(frame_shown[direction], still_coordinates[direction], merged[direction], wag.canvas, direction)
 	if(!frame_carry.carry_pixels(DIRT_CARRY_PIXELS))
 		return null
+	noted[frame + 1] = dirt_wag_pack(frame_shown[direction], wag.stack, frame_carry.sources)
 	. = frame_carry.carried
 	frame_carry = null
 
 /**
  * Returns what each pixel of a wag's canvas shows in one direction at the frame being made (dirt_frame_owners()), and
  * notes in frame_from whether the still sprite or an earlier frame shows the same there, by an MD5 of each: the frame
- * then takes the still's dirt as it is (carry_frame()), or that frame's bake (bake_frame()).
+ * then takes the still's dirt as it is (carry_frame()), or that frame's bake (bake_frame()). Noted in sprite_frames
+ * too, the still's with the first frame; a kept wag's are unpacked from it, read from no sprite, and empty where an
+ * earlier frame shows the same.
  *
  * Arguments:
  * - direction: The direction.
@@ -643,6 +669,18 @@
 /datum/dirt_mask_job/proc/frame_owners(direction)
 	RETURN_TYPE(/list)
 	var/datum/dirt_wag_source/wag = request.shape_source
+	var/list/noted = sprite_frames[direction]
+	if(sprite_frames_kept)
+		var/list/size = dirt_canvases()[wag.canvas]
+		var/count = size[1] * size[2]
+		taur_owners[direction] ||= dirt_wag_owners(noted[1], wag.still.stack, count, FALSE)
+		var/held = noted[frame + 1]
+		if(istext(held))
+			frame_from[direction] = null
+			return dirt_wag_owners(held, wag.stack, count, TRUE)
+		frame_from[direction] = held
+		// the still sprite's pixels; an earlier frame's are never read, its bake taken whole (bake_frame())
+		return held ? list() : taur_owners[direction]
 	frame_keys ||= alist()
 	var/alist/seen = frame_keys[direction]
 	if(!seen)
@@ -652,12 +690,16 @@
 		seen = alist()
 		seen[md5(jointext(still_owners, ","))] = 0
 		frame_keys[direction] = seen
+		noted = list(dirt_wag_pack(still_owners, wag.still.stack))
+		sprite_frames[direction] = noted
 	frame_sheets ||= alist()
 	var/list/owners = dirt_frame_owners(wag, direction, frame, frame_sheets)
 	var/owners_key = md5(jointext(owners, ","))
 	frame_from[direction] = seen[owners_key]
 	if(isnull(seen[owners_key]))
 		seen[owners_key] = frame
+	// a new frame's pixels are noted with its carry (carry_frame())
+	noted += list(frame_from[direction])
 	return owners
 
 /// Returns whether a wag's frame being made shows the still sprite's pixels in every direction (frame_from).
