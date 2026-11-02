@@ -385,8 +385,9 @@
 				return dirt_splat_rasterise(mask, cause, material, level, variant, DIRT_SHAPE_TAUR, direction, side)
 			if(cause == DIRT_CAUSE_DOUSE)
 				return dirt_douse_rasterise(mask, material, level, variant, source.canvas, direction)
-			if(surface_kind != DIRT_SURFACE_CLOTH && (cause == DIRT_CAUSE_WALK || cause == DIRT_CAUSE_CRAWL || cause == DIRT_CAUSE_DUST))
-				return dirt_taur_coat(source, cause == DIRT_CAUSE_DUST ? DIRT_CAUSE_DUST : DIRT_CAUSE_WALK, material, level, variant, direction)
+			var/coat_cause = dirt_taur_coat_cause(cause, surface_kind)
+			if(coat_cause)
+				return dirt_taur_coat(source, coat_cause, material, level, variant, direction)
 			return dirt_canvas_rasterise(cause, material, level, variant, source.canvas, direction, surface_kind, side)
 		if(DIRT_SHAPE_TAIL)
 			return dirt_tail_rasterise(mask, cause, material, level, variant, direction, ICON_SIZE_Y - 1, side)
@@ -414,9 +415,7 @@
 		if(DIRT_SHAPE_HAIR)
 			return (slime || cause == DIRT_CAUSE_DOUSE) ? null : direction
 		if(DIRT_SHAPE_TAUR)
-			if(slime || cause == DIRT_CAUSE_DOUSE)
-				return null
-			if(surface_kind != DIRT_SURFACE_CLOTH && (cause == DIRT_CAUSE_WALK || cause == DIRT_CAUSE_CRAWL || cause == DIRT_CAUSE_DUST))
+			if(slime || cause == DIRT_CAUSE_DOUSE || dirt_taur_coat_cause(cause, surface_kind))
 				return null
 			return direction
 	if(cause != DIRT_CAUSE_FALL && cause != DIRT_CAUSE_SPLASH && cause != DIRT_CAUSE_PLUNGE && cause != DIRT_CAUSE_BLAST)

@@ -181,7 +181,9 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   - The taur body takes general dirt that reaches the legs it stands in place of, and slime on its back, front or legs
     (`dirt_taur_takes()`). Walking, crawling and dust coat it from wherever its kind touches the floor (`taur_coat.dm`),
     slime lies in its own pixels (`dirt_splat_region()`), a douse runs along its own top edges, and the rest comes from
-    the canvas field (`dirt_shape_deposit()`).
+    the canvas field (`dirt_shape_deposit()`). A coat is a field of its own in each direction
+    (`/datum/dirt_canvas_field/taur_coat`): its view a piece, then each level's coat a band of the body's pixels a piece
+    and its finish another, and drawn whole as its bands back to back.
   - Each taur layer draws its dirt on the pixels it shows: a container just over its images, at their layer and their
     centred offsets, in that layer's own holder (`taur_overlay.dm`). The masks' key goes in the taur body's render key,
     or "pending" while they're made.

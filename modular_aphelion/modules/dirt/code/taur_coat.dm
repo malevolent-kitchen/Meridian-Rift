@@ -256,29 +256,34 @@
 	return tongues
 
 /**
- * Returns a coat's thickness on a taur body at one level, alist(index = thickness): solid under the feet, body near the
- * ground up a noise-roughened line in distance through the body (the noise stretched along it: round noise read as
- * camo), then a wide film band, then haze, with extra kick-up film along the belly. One spray field breaks it up: film
- * blots in the haze, and mud thrown up past the line in soft blots that thin out. A light material reaches less, keeps
- * body only in clumps by the contact, and breaks its film up.
+ * Returns a coat's thickness on some of a taur body's pixels at one level, alist(index = thickness): solid under the
+ * feet, body near the ground up a noise-roughened line in distance through the body (the noise stretched along it:
+ * round noise read as camo), then a wide film band, then haze, with extra kick-up film along the belly. One spray field
+ * breaks it up: film blots in the haze, and mud thrown up past the line in soft blots that thin out. A light material
+ * reaches less, keeps body only in clumps by the contact, and breaks its film up. Each pixel's is worked out from that
+ * pixel alone. Its noise takes no level: the line's roughening, the spray, the belly's kick-up and a light material's
+ * breaks are the same at every level of a coat.
  *
  * Arguments:
  * - view: The taur body.
  * - draws: The coat's draws.
  * - level: 1 to 3.
  * - light: Whether its material is light.
+ * - tongues: The level's tongues (dirt_taur_tongues()).
+ * - pixels: The body's pixels, row-major.
+ * - first_pixel, last_pixel: Which of them, from 1.
  */
-/proc/dirt_taur_coat_thickness(datum/dirt_canvas_view/taur/view, datum/dirt_taur_draws/draws, level, light)
+/proc/dirt_taur_coat_thickness(datum/dirt_canvas_view/taur/view, datum/dirt_taur_draws/draws, level, light, list/tongues, list/pixels, first_pixel, last_pixel)
 	RETURN_TYPE(/alist)
 	// how far thrown mud rides up past the line, through the body, by level
 	var/static/list/rises = list(2, 3.5, 5)
 	var/alist/coat = alist()
 	var/reach = draws.reach[level] * (light ? 0.75 : 1)
 	var/rise = rises[level]
-	var/list/tongues = dirt_taur_tongues(view, draws, level)
 	var/width = view.width
 	var/seed = draws.seed
-	for(var/index in view.mask)
+	for(var/position in first_pixel to last_pixel)
+		var/index = pixels[position]
 		var/distance = view.distances[index]
 		if(isnull(distance))
 			continue
@@ -369,7 +374,8 @@
  * the "taur:<cause>:<variant>" stream's same draws (dirt_taur_draws()), merged by role rank with the later level winning
  * a tie. Each level's coat (dirt_taur_coat_thickness()) is cleaned up (dirt_cleanup()), takes its material's edge, halo
  * or tide, and for walking (not dust) its specks (dirt_taur_specks()). A light material at the contact draws film: core
- * there would paint a light outline. A material's sheen draws nothing: it looks for a leg. Drawn drafting.
+ * there would paint a light outline. A material's sheen draws nothing: it looks for a leg. Drawn drafting, by its field
+ * (/datum/dirt_canvas_field/taur_coat), its bands back to back, as a mask job draws them a piece each.
  *
  * Arguments:
  * - source: The taur body.
@@ -385,22 +391,128 @@
 	if(!SSdirt.drafting)
 		return dirt_drafted(GLOBAL_PROC_REF(dirt_taur_coat), args.Copy())
 #endif
-	var/datum/dirt_canvas_view/taur/view = new(source, direction)
-	var/light = !!(material.flags & DIRT_MATERIAL_LIGHT)
-	var/datum/dirt_pixels/merged = new(view.width, view.height)
-	for(var/each_level in 1 to min(level, DIRT_DEPOSIT_MAX_LEVEL))
-		var/datum/dirt_taur_draws/draws = dirt_taur_draws(dirt_general_stream("taur:[cause]:[num2text(variant, 12)]"))
-		var/datum/dirt_pixels/drawn = new(view.width, view.height)
-		for(var/index, thickness in dirt_taur_coat_thickness(view, draws, each_level, light))
+	var/datum/dirt_canvas_field/taur_coat/field = new(source, cause, material, level, variant, direction)
+	// its view, then each level's bands, the canvas's pixels at most, and its finish
+	for(var/turn in 1 to 1 + field.level * (ceil(ICON_SIZE_Y / field.band_rows) + 1))
+		if(field.draw_rows(field.band_rows))
+			break
+	return field.merged
+
+/**
+ * Returns the contact coat a general cause draws on a taur body (dirt_taur_coat()): walking's for walking and crawling,
+ * dust's for dust, on its fur but never on a taur suit's cloth; null for any other.
+ *
+ * Arguments:
+ * - cause: A DIRT_CAUSE_* define.
+ * - surface_kind: DIRT_SURFACE_FUR, or DIRT_SURFACE_CLOTH for a taur suit.
+ */
+/proc/dirt_taur_coat_cause(cause, surface_kind)
+	if(surface_kind == DIRT_SURFACE_CLOTH)
+		return null
+	switch(cause)
+		if(DIRT_CAUSE_WALK, DIRT_CAUSE_CRAWL)
+			return DIRT_CAUSE_WALK
+		if(DIRT_CAUSE_DUST)
+			return DIRT_CAUSE_DUST
+	return null
+
+/**
+ * A bare taur's contact coat in one direction, as dirt_taur_coat() draws it, drawn some of its body's pixels at a time
+ * (draw_rows()): a mask job draws it a band a piece (dirt_canvas_field_band()) and keeps it among its fields
+ * (/datum/dirt_mask_job/proc/field_for()). Its first band reads the body (/datum/dirt_canvas_view/taur) and makes the
+ * coat's draws (dirt_taur_draws()), a piece of its own. Then each level's coat (dirt_taur_coat_thickness()) is drawn
+ * over the body's pixels a band of them at a time, row-major, as many as a field's band draws of the canvas, and once
+ * its last pixel is, its finish (cleanup, edge, specks) is a band of its own, stacked on the levels before.
+ *
+ * The same pixels however it's banded: dirt_taur_coat() draws a whole coat through it too, its bands back to back, so
+ * the job's draw and the whole one are one code path. Each coat pixel is worked out from that pixel alone, each level
+ * picks its tongues as its first band begins, every level takes the one set of draws (the stream's first, the same for
+ * each), and each finish runs once, on the whole level.
+ */
+/datum/dirt_canvas_field/taur_coat
+	/// The taur body, until it's read.
+	var/datum/dirt_taur_source/source
+	/// The direction.
+	var/direction
+	/// The variant, its draws' stream.
+	var/variant
+	/// Whether its material is light.
+	var/light = FALSE
+	/// Its draws (dirt_taur_draws()), made with its view.
+	var/datum/dirt_taur_draws/draws
+	/// The body's pixels, row-major as its mask gives them, each level's coat drawn a band of them at a time.
+	var/list/pixels
+	/// The level being drawn's next pixel, from 1.
+	var/next_pixel = 1
+	/// The level being drawn's tongues (dirt_taur_tongues()).
+	var/list/tongues
+
+/**
+ * Arguments:
+ * - source, cause, material, level, variant, direction: As dirt_taur_coat()'s.
+ */
+/datum/dirt_canvas_field/taur_coat/New(datum/dirt_taur_source/source, cause, datum/dirt_material/material, level, variant, direction)
+	// its view is the body's own, made at its first band, so the canvas field's New() isn't run
+	src.source = source
+	src.cause = cause
+	src.material = material
+	src.level = min(level, DIRT_DEPOSIT_MAX_LEVEL)
+	src.variant = variant
+	src.direction = direction
+	light = !!(material.flags & DIRT_MATERIAL_LIGHT)
+	merged = new(DIRT_TAUR_WIDTH, ICON_SIZE_Y)
+	band_rows = dirt_field_band_rows(DIRT_TAUR_WIDTH)
+
+/**
+ * Draws the coat's next piece: its view and draws first; then a level's coat on as many of the body's next pixels as
+ * `rows` of the canvas hold, the level's tongues as it begins; once its last pixel is drawn, its finish, stacked on the
+ * levels before. Call it drafting.
+ *
+ * Arguments:
+ * - rows: As many of the canvas's rows as the pixels to draw, at least one.
+ *
+ * Returns whether every level is drawn.
+ */
+/datum/dirt_canvas_field/taur_coat/draw_rows(rows)
+	if(done)
+		return TRUE
+	var/datum/dirt_canvas_view/taur/taur_view = view
+	if(!taur_view)
+		taur_view = new(source, direction)
+		view = taur_view
+		source = null
+		draws = dirt_taur_draws(dirt_general_stream("taur:[cause]:[num2text(variant, 12)]"))
+		pixels = list()
+		for(var/index in taur_view.mask)
+			pixels += index
+		return FALSE
+	if(!drawn)
+		drawing_level++
+		drawn = new(taur_view.width, taur_view.height)
+		tongues = dirt_taur_tongues(taur_view, draws, drawing_level)
+		next_pixel = 1
+	if(next_pixel <= length(pixels))
+		var/last_pixel = min(next_pixel + rows * taur_view.width, length(pixels) + 1) - 1
+		for(var/index, thickness in dirt_taur_coat_thickness(taur_view, draws, drawing_level, light, tongues, pixels, next_pixel, last_pixel))
 			var/role = dirt_thickness_role(thickness)
 			drawn.put_index(index, (light && role == DIRT_ROLE_CORE) ? DIRT_ROLE_FILM : role, thickness)
-		drawn = dirt_cleanup(drawn)
-		switch(material.edge)
-			if(DIRT_EDGE_HALO)
-				drawn = dirt_halo(drawn, view)
-			if(DIRT_EDGE_TIDE)
-				drawn = dirt_tide(drawn)
-		if(cause != DIRT_CAUSE_DUST)
-			dirt_taur_specks(view, draws, each_level, drawn)
-		dirt_stack_level(merged, drawn)
-	return merged
+		next_pixel = last_pixel + 1
+		return FALSE
+	drawn = dirt_cleanup(drawn)
+	switch(material.edge)
+		if(DIRT_EDGE_HALO)
+			drawn = dirt_halo(drawn, taur_view)
+		if(DIRT_EDGE_TIDE)
+			drawn = dirt_tide(drawn)
+	if(cause != DIRT_CAUSE_DUST)
+		dirt_taur_specks(taur_view, draws, drawing_level, drawn)
+	dirt_stack_level(merged, drawn)
+	drawn = null
+	tongues = null
+	if(drawing_level < level)
+		return FALSE
+	done = TRUE
+	view = null
+	draws = null
+	pixels = null
+	return TRUE

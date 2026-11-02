@@ -175,7 +175,8 @@
 
 /**
  * A bare horse taur walking through mud takes it on its taur body, which draws it in a container over each of its
- * layers' images, and on the rider's skin only off the legs it doesn't draw. In a taur suit the suit takes it, drawn as
+ * layers' images, and on the rider's skin only off the legs it doesn't draw; its coat, drawn a band a piece by its job,
+ * is the coat drawn whole (/datum/dirt_canvas_field/taur_coat). In a taur suit the suit takes it, drawn as
  * one inset image on the taur canvas round its tile that lands on its sprite and none on the body's tile, and the taur
  * body it hides takes none, nor the skin under the suit's torso smoke reaching it; taken off and worn by a biped, the
  * suit draws it from the biped's template, kept to the limbs walking reaches. A 64x64 hat on a taur isn't drawn as a
@@ -192,11 +193,22 @@
 	var/legs = DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG)
 	for(var/datum/dirt_splat/deposit as anything in deposits_in(own.mess_splats))
 		TEST_ASSERT(!(deposit.limbs & legs), "The rider's skin took walking mud on legs it doesn't draw: limbs [deposit.limbs].")
-	SSdirt.finish_all()
 	var/datum/dirt_drawing/drawing = own.part_drawings?[ORGAN_SLOT_EXTERNAL_TAUR]
-	TEST_ASSERT(length(drawing?.masks?.baked_by_layer), "The taur body's walking mud wasn't made.")
+	TEST_ASSERT(drawing?.request && SSdirt.mask_jobs[drawing.key], "The bare taur's walking mud wasn't queued.")
+	// its coat drawn a band a piece by the queued job, never taken from a raster kept before, as rasterise_shape_deposit()
+	// keys it
+	var/datum/dirt_mask_request/request = drawing.request
+	var/datum/dirt_splat/walked = held[1]
+	var/datum/dirt_material/mud = dirt_material(walked.material)
+	var/raster_key = "shape|[request.shape_source.shape_key()]|[dirt_template_key(request.zone_sources)]|[DIRT_SURFACE_FUR]|[walked.cause]:[mud.shape_class(walked.cause)]:[walked.level]:[walked.variant]:[request.side]"
+	SSdirt.rasters.forget(raster_key)
+	SSdirt.finish_all()
+	TEST_ASSERT(length(drawing.masks?.baked_by_layer), "The taur body's walking mud wasn't made.")
 	for(var/layer_key, baked in drawing.masks.baked_by_layer)
 		TEST_ASSERT(holds_baked(rider, BODY_ZONE_CHEST, baked), "The taur body's [layer_key] layer draws no container of its walking mud.")
+	for(var/direction in list(SOUTH, EAST))
+		var/datum/dirt_pixels/whole = dirt_taur_coat(request.shape_source, DIRT_CAUSE_WALK, mud, walked.level, walked.variant, direction)
+		TEST_ASSERT_EQUAL(SSdirt.rasters.fetch_direction(raster_key, direction), whole.drawn(), "The bare taur's walking mud facing [dir2text(direction)], drawn a band a piece, isn't kept or isn't the coat drawn whole.")
 
 	var/mob/living/carbon/human/consistent/suited = allocate(/mob/living/carbon/human/consistent)
 	TEST_ASSERT(give_taur(suited), "Couldn't make a second human a horse taur.")

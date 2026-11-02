@@ -6,7 +6,8 @@
 
 /// How many pixels a mask job's piece of a canvas field draws (dirt_canvas_field_band()): 8 rows of a tile, 4 of the
 /// taur canvas. Measured at up to 15.6 ms a piece, a plunge on the 64x32 canvas (about 61 us a pixel a level). A douse
-/// draws as many of its shape's pixels a piece, measured at up to 17.9 ms (about 70 us a pixel a level).
+/// draws as many of its shape's pixels a piece, measured at up to 17.9 ms (about 70 us a pixel a level); a bare taur's
+/// coat as many of its body's (/datum/dirt_canvas_field/taur_coat).
 #define DIRT_FIELD_BAND_PIXELS 256
 
 /**
@@ -845,8 +846,8 @@
 	return done
 
 /**
- * Draws a band of a field's rows, DIRT_FIELD_BAND_PIXELS of them (of a douse, as many of its shape's pixels): a mask
- * job's piece of it, drafting, the field keeping the lattice its bands sample (dirt_drafted()).
+ * Draws a band of a field's rows, DIRT_FIELD_BAND_PIXELS of them (of a douse or a bare taur's coat, as many of its
+ * shape's pixels): a mask job's piece of it, drafting, the field keeping the lattice its bands sample (dirt_drafted()).
  *
  * Arguments:
  * - field: The field.
@@ -881,7 +882,8 @@
  * Returns the most pieces a mask job takes to draw one deposit's canvas fields on a canvas, a band a piece: every
  * level, smoke's four at most, of its rows, in each direction. A douse takes no more: it draws as many of its shape's
  * pixels a band, level after level. Nor does a plunge, a blast or a douse on a body's template, on the tile: three
- * levels (/datum/dirt_canvas_field/body).
+ * levels (/datum/dirt_canvas_field/body). Nor a bare taur's coat: its view a piece, then three levels of as many of its
+ * body's pixels a band, the canvas's at most, and each level's finish (/datum/dirt_canvas_field/taur_coat).
  *
  * Arguments:
  * - canvas: A DIRT_CANVAS_* define.
