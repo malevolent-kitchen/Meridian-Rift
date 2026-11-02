@@ -142,6 +142,10 @@
 /// The layer skin dirt on a hand draws at: over the hand (BODYPARTS_HIGH_LAYER), which draws over the uniform, and
 /// under gloves.
 #define DIRT_HAND_SKIN_LAYER (BODYPARTS_HIGH_LAYER - 0.05)
+/// The postfix the arm's hand dirt skin overlay's second layer uses (skin.dm), registered into
+/// SSaccessories.all_layer_postfixes (setup_lists() override) for the accessory_layers unit test. No accessory icon
+/// has a state ending in it, so it adds no matrixed colour channel.
+#define DIRT_HAND_LAYER_POSTFIX "hand"
 /// Starts each key mess adds to a limb's render key: a limb drawn under a key carrying it keeps its images on its own
 /// mob (/mob/living/carbon/proc/limb_icons_for()), not in tg's shared limb icon cache.
 #define DIRT_PRIVATE_KEY "dirt-private|"
@@ -181,7 +185,7 @@
 #define DIRT_MAX_SPLATS 32
 /// The most general deposits one carrier holds: past it, the oldest goes.
 #define DIRT_CARRIER_DEPOSITS 3
-/// The skin as a carrier of general dirt (dirt_limb_carriers()), beside worn items and underclothes keys.
+/// The skin as a carrier of general dirt (dirt_shown_carriers()), beside worn items and underclothes keys.
 #define DIRT_CARRIER_SKIN "skin"
 /// The hairstyle as a carrier of general dirt, held with the person's drawn parts
 /// (/datum/component/dirtiness/var/part_splats): no organ slot is named so.
@@ -219,7 +223,7 @@
 #define DIRT_EDGE_TIDE 2
 
 // How a material draws (/datum/dirt_material/var/flags). Every one changes pixels.
-/// One wet highlight per limb.
+/// One wet highlight per view, on a leg (dirt_sheen()), and one on the hair (dirt_hair_dirt()).
 #define DIRT_MATERIAL_SHEEN (1<<0)
 /// Light flecks scattered in the coat.
 #define DIRT_MATERIAL_SPECKS (1<<1)

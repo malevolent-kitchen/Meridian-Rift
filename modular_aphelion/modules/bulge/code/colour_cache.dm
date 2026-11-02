@@ -40,6 +40,17 @@ GLOBAL_DATUM_INIT(bulge_palette_cache, /datum/bulge_bounded_cache/palettes, new)
 	LAZYSET(entries, key, value)
 	return value
 
+/// Drops `key` and its value, so it's made afresh when next asked for. The keys left keep their order.
+/datum/bulge_bounded_cache/proc/forget(key)
+	if(isnull(LAZYACCESS(entries, key)))
+		return
+	entries -= key
+	// oldest first from the start of the list, so the next key stored goes after the newest
+	if(cursor > 1)
+		keys = keys.Copy(cursor) + keys.Copy(1, cursor)
+		cursor = 1
+	keys -= key
+
 /// Empties the cache.
 /datum/bulge_bounded_cache/proc/clear()
 	entries = null

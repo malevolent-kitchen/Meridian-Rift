@@ -22,6 +22,7 @@
 	/// For slime, the colour it's made from: "#RRGGBB".
 	var/base_colour
 
+/// Keyed by its id, as a splat stores every material but slime.
 /datum/dirt_material/New()
 	. = ..()
 	key = id
@@ -190,6 +191,7 @@
 	name = "mess"
 	flags = DIRT_MATERIAL_GLOSSY | DIRT_MATERIAL_GOO
 
+/// Takes mess's tints (dirt_mess_role_tints()).
 /datum/dirt_material/mess/New()
 	. = ..()
 	tints = dirt_mess_role_tints()

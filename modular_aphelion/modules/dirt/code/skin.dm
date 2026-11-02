@@ -67,7 +67,7 @@
  * baked image has something to draw.
  */
 /datum/bodypart_overlay/dirt_skin/arm
-	layers = list("" = DIRT_SKIN_LAYER, "hand" = DIRT_HAND_SKIN_LAYER)
+	layers = list("" = DIRT_SKIN_LAYER, DIRT_HAND_LAYER_POSTFIX = DIRT_HAND_SKIN_LAYER)
 
 /// Draws while the masks hold a baked image for the arm or its hand.
 /datum/bodypart_overlay/dirt_skin/arm/draws_from(datum/dirt_masks/masks, obj/item/bodypart/limb)
@@ -89,6 +89,18 @@
 /datum/bodypart_overlay/dirt_skin/arm/icon_render_key(obj/item/bodypart/limb)
 	var/alist/limb_keys = carrier?.skin?.masks?.limb_keys
 	return list(DIRT_PRIVATE_KEY, limb_keys?[limb.body_zone], limb_keys?[limb.aux_zone])
+
+/**
+ * Adds DIRT_HAND_LAYER_POSTFIX before setup_lists() builds its sprite accessory lists, so the arm's "hand" layer
+ * (above) is in SSaccessories.all_layer_postfixes before anything reads it: the accessory_layers unit test checks
+ * every bodypart_overlay layer postfix is there, and the matrixed colour probes in sprite_accessories.dm and
+ * taur_types.dm walk the list while building each matrixed accessory. No accessory icon has a state ending in
+ * DIRT_HAND_LAYER_POSTFIX, so those probes still find nothing for it, as they do today. |= so a second call can't
+ * add it twice.
+ */
+/datum/controller/subsystem/accessories/setup_lists()
+	all_layer_postfixes |= DIRT_HAND_LAYER_POSTFIX
+	return ..()
 
 /**
  * Returns a new skin overlay for a limb: an arm's draws its hand too.
@@ -194,7 +206,7 @@
 	var/list/sprite = drawn.masks?.wet && drawn.request?.clip?[1]
 	if(!sprite)
 		return null
-	var/piece = copytext(key, 1, findtextEx(key, "|"))
+	var/piece = dirt_underclothes_piece(key)
 	var/datum/sprite_accessory/clothing/accessory = dirt_underclothes_worn(carrier.parent)[piece]
 	return list(sprite[1], sprite[2], accessory?.use_static ? null : dirt_underclothes_colour(carrier.parent, piece), null, 0, 0)
 

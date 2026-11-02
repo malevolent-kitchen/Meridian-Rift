@@ -415,6 +415,7 @@
 		return min(thickness, DIRT_FILM_T)
 	return thickness
 
+/// Its draws' shine points.
 /datum/dirt_feature/coverage/cover/shine_points()
 	return draws.shine
 
@@ -486,6 +487,7 @@
 			return thickness
 	return DIRT_FILM_T
 
+/// Its draws' shine points.
 /datum/dirt_feature/coverage/douse/shine_points()
 	return draws.shine
 

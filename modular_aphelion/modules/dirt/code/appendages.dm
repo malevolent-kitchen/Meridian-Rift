@@ -2,11 +2,12 @@
 // under its organ slot (/datum/component/dirtiness/var/part_splats) and taken with its organ, as a taur body is
 // (taur_overlay.dm). Each draws its dirt in a container over each of its layers' images, in its own image holder, from
 // its own sprite read (dirt_shape_source_of()): a tail by dirt_tail_rasterise(), wings by dirt_wing_rasterise(), any
-// other part the field causes only (dirt_shape_rasterise()). Every mutant part's get_overlay() and icon_render_key()
-// draw and key it through dirt_shape_overlay() and dirt_shape_render_key(). A wagging tail draws its dirt baked on every
-// frame of its wag, made at its first wag after the dirt changes (/datum/dirt_wag_source), and none until then: its
-// still dirt, carried onto each frame along the tail and across it (/datum/dirt_tail_carry). A one-frame wag showing
-// the still sprite's pixels draws the still dirt, as it does while that's found out.
+// other part the field causes only (dirt_shape_rasterise()). Tail spines, held by the tail rather than by an organ of
+// their own, take none. Every mutant part's get_overlay() and icon_render_key() draw and key it through
+// dirt_shape_overlay() and dirt_shape_render_key(). A wagging tail draws its dirt baked on every frame of its wag, made
+// at its first wag after the dirt changes (/datum/dirt_wag_source), and none until then: its still dirt, carried onto
+// each frame along the tail and across it (/datum/dirt_tail_carry). A one-frame wag showing the still sprite's pixels
+// draws the still dirt, as it does while that's found out.
 
 /// How far over the floor a tail joins the body, in pixels: the hips, which it's measured along from
 /// (dirt_tail_coordinates()).
@@ -20,14 +21,14 @@
 	var/datum/dirt_shape_source/dirt_shape
 	/// What dirt_shape was read for: the accessory, its feature key and base state, the limb's gender and its sheet.
 	var/dirt_shape_read_key
-	/// A wagging tail or its spines as dirt reads them wagging (dirt_shape_source_of()), or null when they can't be.
+	/// A wagging tail as dirt reads it wagging (dirt_shape_source_of()), or null when it can't be.
 	var/datum/dirt_shape_source/dirt_wag_shape
 	/// What dirt_wag_shape was read for, as dirt_shape_read_key.
 	var/dirt_wag_read_key
 
 /datum/dirt_drawing
-	/// For a wagging tail or its spines, their wag's masks (/datum/component/dirtiness/proc/ready_wag_masks()), made from
-	/// this request's splats and dropped as they change; or null.
+	/// For a wagging tail, its wag's masks (/datum/component/dirtiness/proc/ready_wag_masks()), made from this request's
+	/// splats and dropped as they change; or null.
 	var/datum/dirt_drawing/wag
 	/// For a wag's masks: the key of the request its splats last changed under (supersede()), whose job goes once the next
 	/// request's key is another; or null.
@@ -61,9 +62,8 @@
 	forget(TRUE)
 
 /**
- * Returns the masks a wagging tail or its spines draw, from this, the part's drawing: the wag's own once made (`wag`),
- * or the still masks where its one frame shows the still sprite's pixels, and while its job finds out whether it does;
- * else none.
+ * Returns the masks a wagging tail draws, from this, the part's drawing: the wag's own once made (`wag`), or the still
+ * masks where its one frame shows the still sprite's pixels, and while its job finds out whether it does; else none.
  *
  * Arguments:
  * - wag_source: The part read wagging, or null when it can't be.
@@ -101,7 +101,6 @@
 		/datum/bodypart_overlay/mutant/spines = DIRT_SHAPE_PART,
 		/datum/bodypart_overlay/mutant/synth_antenna = DIRT_SHAPE_PART,
 		/datum/bodypart_overlay/mutant/synth_screen = DIRT_SHAPE_PART,
-		/datum/bodypart_overlay/mutant/tail_spines = DIRT_SHAPE_PART,
 		/datum/bodypart_overlay/mutant/xenodorsal = DIRT_SHAPE_PART,
 		/datum/bodypart_overlay/mutant/xenohead = DIRT_SHAPE_PART,
 		/datum/bodypart_overlay/mutant/wings = DIRT_SHAPE_WINGS,
@@ -117,9 +116,9 @@
 	return dirt_shape_kinds()[type]
 
 /**
- * Returns whether the part draws its wagging states now: a wagging tail or its spines, which draw their dirt from their
- * wag (dirt_shape_source_of()) while they do, none while it's made, and the still sprite's only where a one-frame wag
- * shows its pixels (/datum/dirt_drawing/proc/wag_shown()).
+ * Returns whether the part draws its wagging states now: a wagging tail, which draws its dirt from its wag
+ * (dirt_shape_source_of()) while it does, none while it's made, and the still sprite's only where a one-frame wag shows
+ * its pixels (/datum/dirt_drawing/proc/wag_shown()).
  */
 /datum/bodypart_overlay/mutant/proc/dirt_wagging()
 	return FALSE
@@ -127,12 +126,11 @@
 /**
  * Returns the part as dirt reads it: each of its layers' images, as get_images() draws them (dirt_read_shape()), or
  * null when it takes no dirt, draws nothing, or sits on no canvas. Read again when what get_images() reads changes; a
- * tail and its spines are read still, and apart, wagging, as dirt_wag_frames() makes of it. Each read is kept until
- * the next.
+ * tail is read still, and apart, wagging, as dirt_wag_frames() makes of it. Each read is kept until the next.
  *
  * Arguments:
  * - limb: The limb it's drawn on.
- * - wagged: Whether to read a tail or its spines wagging.
+ * - wagged: Whether to read a tail wagging.
  */
 /datum/bodypart_overlay/mutant/proc/dirt_shape_source_of(obj/item/bodypart/limb, wagged = FALSE)
 	RETURN_TYPE(/datum/dirt_shape_source)
@@ -165,9 +163,11 @@
  */
 /datum/bodypart_overlay/mutant/proc/dirt_read_shape(obj/item/bodypart/limb, kind)
 	RETURN_TYPE(/datum/dirt_shape_source)
-	var/sheet
-	var/mutable_appearance/first
-	var/alist/layer_states = alist()
+	var/list/read = dirt_read_images(limb)
+	var/mutable_appearance/first = read?[3]
+	var/canvas = first && dirt_canvas_of(read[1], first.pixel_w, first.pixel_z)
+	if(!canvas)
+		return null
 	var/list/stack = list()
 	for(var/layer_key, layer_number in layers)
 		// lowest drawn first: the higher a layer's number, the lower it's drawn
@@ -177,6 +177,24 @@
 				position = placed
 				break
 		stack.Insert(position, layer_key)
+	if((kind == DIRT_SHAPE_TAIL && canvas != DIRT_CANVAS_TILE) || (kind == DIRT_SHAPE_WINGS && canvas != DIRT_CANVAS_WINGS))
+		kind = DIRT_SHAPE_PART
+	return new /datum/dirt_shape_source(read[1], read[2], stack, canvas, kind)
+
+/**
+ * Returns the part's images as get_images() draws them now, as dirt reads them: list(the sheet the first drawn from,
+ * alist(EXTERNAL_* layer key = the states drawn from it at that layer), that first image), or null when none draws a
+ * sprite. A matrixed part's channel images are its states together; an image from another sheet isn't read.
+ *
+ * Arguments:
+ * - limb: The limb it's drawn on.
+ */
+/datum/bodypart_overlay/mutant/proc/dirt_read_images(obj/item/bodypart/limb)
+	RETURN_TYPE(/list)
+	var/sheet
+	var/mutable_appearance/first
+	var/alist/layer_states = alist()
+	for(var/layer_key, layer_number in layers)
 		for(var/mutable_appearance/drawn as anything in get_images(limb, layer_key, -layer_number))
 			// a MOD suit's texture holder draws no sprite of its own
 			if(!drawn.icon || !drawn.icon_state)
@@ -186,12 +204,7 @@
 			if(drawn.icon != sheet)
 				continue
 			LAZYADD(layer_states[layer_key], drawn.icon_state)
-	var/canvas = first && dirt_canvas_of(sheet, first.pixel_w, first.pixel_z)
-	if(!canvas)
-		return null
-	if((kind == DIRT_SHAPE_TAIL && canvas != DIRT_CANVAS_TILE) || (kind == DIRT_SHAPE_WINGS && canvas != DIRT_CANVAS_WINGS))
-		kind = DIRT_SHAPE_PART
-	return new /datum/dirt_shape_source(sheet, layer_states, stack, canvas, kind)
+	return first ? list(sheet, layer_states, first) : null
 
 /**
  * Returns the canvas a sheet drawn at some offsets sits on (dirt_canvases()), or null for none.
@@ -228,7 +241,8 @@
  * its baked image kept to the pixels that layer shows (dirt_container_over()), so it joins the layer's own holder and
  * adds no overlay to the mob. A wagging tail's is its wag's, playing in step with its wagging images, which the same
  * redraw draws (/datum/component/dirtiness/proc/ready_wag_masks()). Every mutant part's get_overlay() calls it, so one
- * that takes no dirt (dirt_shape_kinds()) leaves at the first check, before anything else is read.
+ * that takes no dirt (dirt_shape_kinds()) leaves at the first check, before anything else is read, and one on a person
+ * whose drawn parts hold none after one lookup.
  *
  * Arguments:
  * - images: The part's images at the layer, as get_overlay() returns them, added to.
@@ -243,6 +257,8 @@
 	if(!length(images) || !istype(owner))
 		return
 	var/datum/component/dirtiness/carrier = owner.GetComponent(/datum/component/dirtiness)
+	if(!length(carrier?.part_splats))
+		return
 	var/organ_slot = dirt_shape_slot(owner, carrier)
 	// icon_render_key() asked for the masks before this draw, with the same checks: read what it found
 	var/datum/dirt_shape_source/source = organ_slot && dirt_shape_source_of(limb)
@@ -274,6 +290,8 @@
 	if(!istype(owner))
 		return
 	var/datum/component/dirtiness/carrier = owner.GetComponent(/datum/component/dirtiness)
+	if(!length(carrier?.part_splats))
+		return
 	var/organ_slot = dirt_shape_slot(owner, carrier)
 	var/datum/dirt_shape_source/source = organ_slot && dirt_shape_source_of(limb)
 	if(!source)
@@ -378,23 +396,35 @@
 
 /**
  * Returns the direction a general deposit's canvas field is drawn facing on a kind of shape seen one way, where the shape
- * takes the deposit as that field clipped to its pixels (dirt_shape_deposit()), or null where it draws it otherwise. A
- * tail's faces north whichever way it's seen (dirt_tail_rasterise()), so one field serves all four directions; another
- * part's faces the way it's seen (dirt_shape_rasterise()), one a direction. A douse follows the shape's own top edges,
- * so it's no field. Wings and taur bodies draw theirs whole.
+ * takes the deposit from that field (dirt_shape_deposit(), the hair's dirt_shape_rasterise()), or null where it draws
+ * it otherwise. A tail's faces north whichever way it's seen (dirt_tail_rasterise()), so one field serves all four
+ * directions; the others' face the way they're seen, one a direction. A tail, wings and another part take a fall, a
+ * splash, a plunge and a blast so; the hair all it takes but a douse and slime; a taur body all it takes but slime, a
+ * douse and, bare, the ground's coat (dirt_taur_coat()). A douse follows the shape's own top edges, so it's no field.
  *
  * Arguments:
  * - kind: The shape's DIRT_SHAPE_* define.
  * - cause: A DIRT_CAUSE_* define.
  * - direction: The direction it's seen from.
+ * - surface_kind: What it's drawn as: DIRT_SURFACE_FUR, DIRT_SURFACE_CLOTH (a taur suit) or DIRT_SURFACE_HAIR.
  */
-/proc/dirt_shape_field_facing(kind, cause, direction)
+/proc/dirt_shape_field_facing(kind, cause, direction, surface_kind)
+	var/slime = copytext(cause, 1, length(DIRT_CAUSE_SLIMED) + 1) == DIRT_CAUSE_SLIMED
+	switch(kind)
+		if(DIRT_SHAPE_HAIR)
+			return (slime || cause == DIRT_CAUSE_DOUSE) ? null : direction
+		if(DIRT_SHAPE_TAUR)
+			if(slime || cause == DIRT_CAUSE_DOUSE)
+				return null
+			if(surface_kind != DIRT_SURFACE_CLOTH && (cause == DIRT_CAUSE_WALK || cause == DIRT_CAUSE_CRAWL || cause == DIRT_CAUSE_DUST))
+				return null
+			return direction
 	if(cause != DIRT_CAUSE_FALL && cause != DIRT_CAUSE_SPLASH && cause != DIRT_CAUSE_PLUNGE && cause != DIRT_CAUSE_BLAST)
 		return null
 	switch(kind)
 		if(DIRT_SHAPE_TAIL)
 			return NORTH
-		if(DIRT_SHAPE_PART)
+		if(DIRT_SHAPE_PART, DIRT_SHAPE_WINGS)
 			return direction
 	return null
 
@@ -415,28 +445,11 @@
 		throw error
 	wagging = was_wagging
 
-/// Whether the spines wag with the tail (/datum/bodypart_overlay/mutant/proc/dirt_wagging()).
-/datum/bodypart_overlay/mutant/tail_spines/dirt_wagging()
-	return wagging
-
-/// Reads the spines still, so a wag never makes their still masks again, or wagging for their wag.
-/datum/bodypart_overlay/mutant/tail_spines/dirt_shape_source_of(obj/item/bodypart/limb, wagged = FALSE)
-	RETURN_TYPE(/datum/dirt_shape_source)
-	var/was_wagging = wagging
-	wagging = wagged
-	// a runtime mustn't leave spines drawn otherwise than they wag
-	try
-		. = ..()
-	catch(var/exception/error)
-		wagging = was_wagging
-		throw error
-	wagging = was_wagging
-
 /**
- * A tail's or its spines' sprite read wagging, its states animated: each frame is read as it's made, from sprites its job
- * holds (dirt_frame_owners()), takes the still sprite's dirt carried along it (/datum/dirt_tail_carry) and is baked
- * into one animated icon a layer (/datum/dirt_mask_job/proc/bake_frame()). Made once; only shows_still changes, once a
- * job finds it out.
+ * A tail's sprite read wagging, its states animated: each frame is read as it's made, from sprites its job holds
+ * (dirt_frame_owners()), takes the still sprite's dirt carried along it (/datum/dirt_tail_carry) and is baked into one
+ * animated icon a layer (/datum/dirt_mask_job/proc/bake_frame()). Made once; only shows_still changes, once a job finds
+ * it out.
  */
 /datum/dirt_wag_source
 	parent_type = /datum/dirt_shape_source

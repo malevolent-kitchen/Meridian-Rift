@@ -51,8 +51,9 @@
 
 /**
  * Returns the taur body as dirt reads it: each of its layers' images, as get_images() draws them, their states taken
- * together, or null when they draw nothing on the 64x32 taur canvas or its kind takes no dirt: Big Legs, legs under the
- * rider with no taur back. Read again when the accessory, its base state or the limb's gender changes.
+ * together (dirt_read_images()), or null when they draw nothing on the 64x32 taur canvas or its kind takes no dirt: Big
+ * Legs, legs under the rider with no taur back. Read again when the accessory, its base state or the limb's gender
+ * changes.
  *
  * Arguments:
  * - limb: The chest it's drawn on.
@@ -67,17 +68,7 @@
 		return dirt_source
 	dirt_source_key = read_key
 	dirt_source = null
-	var/sheet
-	var/alist/layer_states = alist()
-	for(var/layer_key, layer_number in layers)
-		for(var/mutable_appearance/drawn as anything in get_images(limb, layer_key, -layer_number))
-			// a MOD suit's texture holder draws no sprite of its own
-			if(!drawn.icon || !drawn.icon_state)
-				continue
-			sheet ||= drawn.icon
-			if(drawn.icon != sheet)
-				continue
-			LAZYADD(layer_states[layer_key], drawn.icon_state)
-	if(length(layer_states) && get_icon_dimensions(sheet)["width"] == DIRT_TAUR_WIDTH)
-		dirt_source = new(sheet, layer_states)
+	var/list/read = dirt_read_images(limb)
+	if(read && get_icon_dimensions(read[1])["width"] == DIRT_TAUR_WIDTH)
+		dirt_source = new(read[1], read[2])
 	return dirt_source

@@ -196,7 +196,7 @@
  * through bytes so nothing passes 2^24. random() is CPython's 53-bit fraction rounded to float32, as the reference
  * rounds it; randrange(), randint(), choose() and shuffle() take whole draws as CPython's _randbelow() does, rejecting
  * those past the count; gauss() keeps the second of each pair for its next call; choices() bisects the weights'
- * running sums as CPython does. draw() and sample() are the portable stream's alone: never call them on this one.
+ * running sums as CPython does. draw() and sample() are the portable stream's alone, and crash on this one.
  *
  * Every stream of one seed text shares its words (SSdirt.draft_words), so a text is seeded once while it's kept.
  */
@@ -299,6 +299,14 @@
 /// int(random() * count), taken exactly.
 /datum/dirt_random/draft/draw_index(count)
 	return dirt_fraction_index(random(), count)
+
+/// The portable stream's alone: an md5 draw here would draw otherwise than the draft did, and no runtime would show it.
+/datum/dirt_random/draft/draw()
+	CRASH("A dirt draft stream was asked for a portable stream's draw().")
+
+/// The portable stream's alone, as draw().
+/datum/dirt_random/draft/sample(list/items, count)
+	CRASH("A dirt draft stream was asked for a portable stream's sample().")
 
 /**
  * Returns one of `options` by whole-number weights, as CPython's choices(): random() times their sum, and the first

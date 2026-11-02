@@ -14,7 +14,7 @@
 #define DIRT_MASKS_CURRENT "data/dirt_masks.txt"
 
 /datum/unit_test/dirt_manifest
-	// about 10 s: every case is generated, and the body cases rasterise mess on every level up to theirs
+	// about 220 s for 3,033 cases: every case is generated, and the body cases rasterise mess on every level up to theirs
 	priority = TEST_LONGER
 
 /datum/unit_test/dirt_manifest/Run()

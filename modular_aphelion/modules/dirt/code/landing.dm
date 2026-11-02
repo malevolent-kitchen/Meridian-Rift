@@ -298,7 +298,7 @@
 			own.add_dirt(cause, made.key, level, limbs, variant, redraw = FALSE)
 			changed[own] = list(null)
 		else
-			var/piece = copytext(carrier, 1, findtextEx(carrier, "|"))
+			var/piece = dirt_underclothes_piece(carrier)
 			if((wet && piece == DIRT_UNDERCLOTHES_UNDERWEAR) || !own.add_underclothes_dirt(piece, cause, made.key, level, limbs, variant, redraw = FALSE))
 				continue
 			changed[own] = list(null)
@@ -402,12 +402,3 @@
 		if(!isnull(other))
 			return other
 	return reach[cause] || NONE
-
-/**
- * Returns the general materials, as dirt_land() takes them: every material but mess, slime needing a colour. You
- * should NEVER modify it.
- */
-/proc/dirt_general_materials()
-	RETURN_TYPE(/list)
-	var/static/list/materials = list(DIRT_MATERIAL_MUD, DIRT_MATERIAL_DRIED_MUD, DIRT_MATERIAL_RED_CLAY, DIRT_MATERIAL_DUST, DIRT_MATERIAL_PLASTER, DIRT_MATERIAL_ASH, DIRT_MATERIAL_GRIME, DIRT_MATERIAL_OIL, DIRT_MATERIAL_GREASE, DIRT_MATERIAL_SOOT, DIRT_MATERIAL_SWEAT, DIRT_MATERIAL_SLIME)
-	return materials

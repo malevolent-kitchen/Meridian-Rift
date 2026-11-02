@@ -4,9 +4,9 @@
 // the real sprite, so the field never needs to know the shape. Along the body, in profile, front is +; facing south
 // the viewer sees the front end, facing north the back end.
 
-/// How many pixels a mask job's piece of a canvas field draws (dirt_canvas_field_band()): 8 rows of a tile, about 8 ms
-/// as measured (a field cause's coats cost about 31 us a pixel a level). A douse draws as many of its shape's pixels a
-/// piece, about 12 ms (about 45 us a pixel a level).
+/// How many pixels a mask job's piece of a canvas field draws (dirt_canvas_field_band()): 8 rows of a tile, 4 of the
+/// taur canvas. Measured at up to 15.6 ms a piece, a plunge on the 64x32 canvas (about 61 us a pixel a level). A douse
+/// draws as many of its shape's pixels a piece, measured at up to 17.9 ms (about 70 us a pixel a level).
 #define DIRT_FIELD_BAND_PIXELS 256
 
 /**
@@ -673,12 +673,24 @@
 	dirt_end_drafting(was_drafting)
 
 /**
+ * Ends drawing a general deposit drafting (dirt_drafted()): SSdirt.drafting goes back to what it was, and the lattice
+ * the deposit sampled is let go.
+ *
+ * Arguments:
+ * - was_drafting: SSdirt.drafting before it began.
+ */
+/proc/dirt_end_drafting(was_drafting)
+	SSdirt.drafting = was_drafting
+	SSdirt.lattice.Cut()
+	SSdirt.lattice_points = 0
+
+/**
  * Returns a general deposit on a whole canvas in one direction, before a sprite clips it: levels 1 to `level`, each
  * from the cause's same draws, merged by role rank with the later level winning a tie. A plunge, a blast and a fall draw
  * from the body's own stream ("<cause>:<variant>"), so the canvas meets the body; other causes from
- * "canvas:<cause>:<variant>". Hair keeps to its crown at levels 1 and 2 (an even film read as a new hair colour), and
- * breaks up with noise at 3. Nothing for a cause the canvas doesn't draw. Drawn drafting (dirt_drafted()), a level at a
- * time by /datum/dirt_canvas_field, which a mask job draws a band at a time.
+ * "canvas:<cause>:<variant>". Hair keeps to its crown (dirt_hair_crown()). Nothing for a cause the canvas doesn't draw.
+ * Drawn drafting (dirt_drafted()), a level at a time by /datum/dirt_canvas_field, which a mask job draws a band at a
+ * time.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
@@ -697,14 +709,24 @@
 		return dirt_drafted(GLOBAL_PROC_REF(dirt_canvas_rasterise), args.Copy())
 #endif
 	var/datum/dirt_canvas_field/field = new(cause, material, level, variant, canvas, direction, surface_kind, side)
-	var/datum/dirt_canvas_view/view = field.view
 	// a whole level a call
 	for(var/each_level in 1 to field.level)
-		if(field.draw_rows(view.height))
+		if(field.draw_rows(field.view.height))
 			break
+	return surface_kind == DIRT_SURFACE_HAIR ? dirt_hair_crown(field) : field.merged
+
+/**
+ * Keeps a field drawn as hair to the hair's crown, every level drawn: at levels 1 and 2 only its pixels more than 25 px
+ * over the floor, as an even film reads as a new hair colour, and from 3 broken up with noise. Changes the field's
+ * levels (/datum/dirt_canvas_field/var/merged) and returns them; done twice, it changes nothing more. Call it drafting.
+ *
+ * Arguments:
+ * - field: The field.
+ */
+/proc/dirt_hair_crown(datum/dirt_canvas_field/field)
+	RETURN_TYPE(/datum/dirt_pixels)
 	var/datum/dirt_pixels/merged = field.merged
-	if(surface_kind != DIRT_SURFACE_HAIR)
-		return merged
+	var/datum/dirt_canvas_view/view = field.view
 	var/list/roles = merged.roles
 	var/width = view.width
 	for(var/index in 1 to length(roles))
@@ -718,7 +740,8 @@
 /**
  * A general deposit's levels on a whole canvas in one direction, as dirt_canvas_rasterise() draws them before the
  * hair's crown, drawn some rows at a time (draw_rows()): a mask job draws one a band a piece (dirt_canvas_field_band())
- * and clips it to its shape in every direction and frame it serves (/datum/dirt_mask_job/proc/field_for()).
+ * for every direction it serves (/datum/dirt_mask_job/proc/field_for()), clipped to its shape there but on a taur
+ * body.
  */
 /datum/dirt_canvas_field
 	/// A DIRT_CAUSE_* define.
@@ -758,7 +781,8 @@
 	. = ..()
 	src.cause = cause
 	src.material = material
-	src.level = min(level, cause == DIRT_CAUSE_SMOKE ? 4 : DIRT_DEPOSIT_MAX_LEVEL)
+	// smoke to its fourth, as on the body; machine work stops at 3 here, as the reference's canvas does
+	src.level = min(level, cause == DIRT_CAUSE_SMOKE ? dirt_cause_max_level(cause) : DIRT_DEPOSIT_MAX_LEVEL)
 	var/shared = cause == DIRT_CAUSE_PLUNGE || cause == DIRT_CAUSE_BLAST || cause == DIRT_CAUSE_FALL
 	seed = "[shared ? "" : "canvas:"][cause]:[num2text(variant, 12)]"
 	view = dirt_canvas_view(canvas, direction)
@@ -810,7 +834,29 @@
  * Returns whether every level is drawn.
  */
 /proc/dirt_canvas_field_band(datum/dirt_canvas_field/field)
-	return field.draw_rows(max(1, floor(DIRT_FIELD_BAND_PIXELS / field.view.width)))
+	return field.draw_rows(dirt_field_band_rows(field.view.width))
+
+/**
+ * Returns how many rows of a canvas a band of its field draws (dirt_canvas_field_band()): DIRT_FIELD_BAND_PIXELS of
+ * them, one row at least.
+ *
+ * Arguments:
+ * - width: The canvas's width.
+ */
+/proc/dirt_field_band_rows(width)
+	return max(1, floor(DIRT_FIELD_BAND_PIXELS / width))
+
+/**
+ * Returns the most pieces a mask job takes to draw one deposit's canvas fields on a canvas, a band a piece: every
+ * level, smoke's four at most, of its rows, in each direction. A douse takes no more: it draws as many of its shape's
+ * pixels a band, level after level.
+ *
+ * Arguments:
+ * - canvas: A DIRT_CANVAS_* define.
+ */
+/proc/dirt_field_pieces(canvas)
+	var/list/size = dirt_canvases()[canvas]
+	return length(dirt_mask_directions()) * dirt_cause_max_level(DIRT_CAUSE_SMOKE) * ceil(size[2] / dirt_field_band_rows(size[1]))
 
 /**
  * Keeps a mask to a shape's pixels, changing it, and returns it.

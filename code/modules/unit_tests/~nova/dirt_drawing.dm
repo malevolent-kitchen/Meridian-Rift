@@ -43,8 +43,8 @@
 
 /**
  * Cut hair (the parity corpus's hair_c) blasted with soot below the hair's first level holds the deposit but draws
- * nothing over the hair; a second blast raises it to that level, drawn in one container over the hair from the hair's
- * own masks, on the hair's own pixels alone. Washed, the hair draws clean.
+ * nothing over the hair; a second blast raises it to that level, drawn a band at a time as the blast drawn whole, in
+ * one container over the hair from the hair's own masks, on the hair's own pixels alone. Washed, the hair draws clean.
  */
 /datum/unit_test/dirt_drawing/proc/check_hair()
 	SSdirt.finish_all()
@@ -60,13 +60,21 @@
 	TEST_ASSERT(drawing?.masks, "The hair's level 1 blast wasn't made.")
 	TEST_ASSERT(!drawing.masks.baked, "A level 1 blast, under the hair's first level, draws on the hair.")
 	TEST_ASSERT(!length(hair_containers(body)), "The hair draws dirt of a level 1 blast.")
-	dirt_land(body, DIRT_CAUSE_BLAST, DIRT_MATERIAL_SOOT, 1, 0)
+	dirt_land(body, DIRT_CAUSE_BLAST, DIRT_MATERIAL_SOOT, 2, 0)
 	var/datum/dirt_splat/deposit = held[1]
-	TEST_ASSERT_EQUAL(deposit.level, 2, "A second blast didn't raise the hair's deposit to level 2.")
+	TEST_ASSERT_EQUAL(deposit.level, 3, "A second blast didn't raise the hair's deposit to level 3.")
 	SSdirt.finish_all()
 	drawing = own.part_drawings?[DIRT_CARRIER_HAIR]
 	var/baked = drawing?.masks?.baked
-	TEST_ASSERT(baked, "The hair's level 2 blast wasn't made.")
+	TEST_ASSERT(baked, "The hair's level 3 blast wasn't made.")
+	// drawn a band at a time, then kept to the crown (dirt_hair_crown()), against the blast drawn whole
+	var/datum/dirt_shape_source/hair_shape = drawing.request.shape_source
+	var/datum/dirt_splat/blast = drawing.request.splats[1]
+	var/datum/dirt_material/soot = dirt_material(blast.material)
+	var/raster_key = "shape|[hair_shape.shape_key()]||[DIRT_SURFACE_HAIR]|[blast.cause]:[soot.shape_class(blast.cause)]:[blast.level]:[blast.variant]:[drawing.request.side]"
+	for(var/direction in list(SOUTH, EAST))
+		var/datum/dirt_pixels/whole = dirt_shape_rasterise(dirt_shape_mask(dirt_taur_owners(hair_shape, null, direction)), blast.cause, soot, blast.level, blast.variant, hair_shape.canvas, direction, DIRT_SURFACE_HAIR, drawing.request.side)
+		TEST_ASSERT(SSdirt.rasters.fetch_direction(raster_key, direction) == whole.drawn(), "The hair's blast facing [dir2text(direction)], drawn a band at a time, isn't kept or isn't the blast drawn whole.")
 	var/list/containers = hair_containers(body)
 	TEST_ASSERT_EQUAL(length(containers), 1, "The hair draws [length(containers)] containers of its dirt, not one.")
 	var/mutable_appearance/container = containers[1]
@@ -88,7 +96,7 @@
 				drawn++
 				var/index = (ICON_SIZE_Y - icon_y) * ICON_SIZE_X + icon_x
 				TEST_ASSERT(on_hair[index], "The hair's blast draws off the hair at [icon_x],[icon_y] facing [dir2text(direction)].")
-	TEST_ASSERT(drawn, "The hair's level 2 blast draws no pixels.")
+	TEST_ASSERT(drawn, "The hair's level 3 blast draws no pixels.")
 
 	body.wash(CLEAN_WASH)
 	TEST_ASSERT(!length(own.part_splats?[DIRT_CARRIER_HAIR]), "A wash left dirt on the hair.")
@@ -168,8 +176,9 @@
  * A bare horse taur walking through mud takes it on its taur body, which draws it in a container over each of its
  * layers' images, and on the rider's skin only off the legs it doesn't draw. In a taur suit the suit takes it, drawn as
  * one inset image on the taur canvas round its tile that lands on its sprite and none on the body's tile, and the taur
- * body it hides takes none; taken off and worn by a biped, the suit draws it from the biped's template, kept to the
- * limbs walking reaches. A 64x64 hat on a taur isn't drawn as a taur suit.
+ * body it hides takes none, nor the skin under the suit's torso smoke reaching it; taken off and worn by a biped, the
+ * suit draws it from the biped's template, kept to the limbs walking reaches. A 64x64 hat on a taur isn't drawn as a
+ * taur suit.
  */
 /datum/unit_test/dirt_drawing/proc/check_taur()
 	SSdirt.finish_all()
@@ -199,6 +208,10 @@
 	TEST_ASSERT_EQUAL(length(held), 1, "A taur suit holds [length(held)] deposits of walking mud, not one.")
 	var/datum/component/dirtiness/suited_own = suited.GetComponent(/datum/component/dirtiness)
 	TEST_ASSERT(!length(suited_own?.part_splats?[ORGAN_SLOT_EXTERNAL_TAUR]), "The taur body under a taur suit took walking mud.")
+	// the suit covers the rider's torso, so smoke reaching it lands on none of the skin the suit hides there
+	dirt_land(suited, DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 3, 0)
+	for(var/datum/dirt_splat/deposit as anything in deposits_in(suited_own.mess_splats))
+		TEST_ASSERT(!(deposit.limbs & DIRT_LIMB_BIT(DIRT_LIMB_TORSO)), "The skin under a taur suit's torso took smoke: limbs [deposit.limbs].")
 	SSdirt.finish_all()
 	var/image/root = bulge_drawn_root(suited.overlays_standing[SUIT_LAYER])
 	var/image/sprite = bulge_drawn_leaf(root)
@@ -372,8 +385,9 @@
 	return FALSE
 
 /**
- * A lizard's short tail wags in nine frames that rewind. Plunged into mud, its plunge clipped from a field drawn a band at
- * a time is the plunge drawn whole. Wagging, it draws its dirt once its frames are made, a container a layer playing the
+ * A lizard's short tail wags in nine frames that rewind. Plunged into mud and doused in ash, its plunge clipped from a
+ * field drawn a band at a time is the plunge drawn whole, and its douse drawn a band at a time the douse drawn whole.
+ * With the douse taken off and wagging, it draws its dirt once its frames are made, a container a layer playing the
  * wag's frames forward and back at their delays, its second frame's on that frame's sprite. Stopped and wagged again it
  * queues nothing; smoke landing while it wags drops the frames, none drawn until they're made anew; mud landing before
  * they are drops their job, and the same mud landing again, changing nothing, keeps the job then made. Stopped while its
@@ -390,17 +404,27 @@
 	TEST_ASSERT(tail, "Couldn't give the lizard a tail.")
 	var/zone = tail.bodypart_owner.body_zone
 	TEST_ASSERT(dirt_land(lizard, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0), "A plunge into mud landed nowhere on a lizard.")
+	TEST_ASSERT(dirt_land(lizard, DIRT_CAUSE_DOUSE, DIRT_MATERIAL_ASH, 3, 0), "A douse of ash landed nowhere on a lizard.")
 	SSdirt.finish_all()
-	// its field drawn a band a piece and clipped (field_for()), against the plunge drawn whole
+	// the plunge's field drawn a band a piece and clipped (field_for()), and the douse a band a piece, against each drawn
+	// whole
 	var/datum/component/dirtiness/own = lizard.GetComponent(/datum/component/dirtiness)
 	var/datum/dirt_drawing/drawing = own.part_drawings[tail.slot]
 	var/datum/dirt_shape_source/still = drawing.request.shape_source
-	var/datum/dirt_splat/plunge = drawing.request.splats[1]
-	var/datum/dirt_material/mud = dirt_material(plunge.material)
-	var/raster_key = "shape|[still.shape_key()]||[DIRT_SURFACE_FUR]|[plunge.cause]:[mud.shape_class(plunge.cause)]:[plunge.level]:[plunge.variant]:[drawing.request.side]"
-	for(var/direction in list(SOUTH, EAST))
-		var/datum/dirt_pixels/whole = dirt_shape_deposit(still, dirt_taur_owners(still, null, direction), plunge.cause, mud, plunge.level, plunge.variant, direction, DIRT_SURFACE_FUR, drawing.request.side)
-		TEST_ASSERT(SSdirt.rasters.fetch_direction(raster_key, direction) == whole.drawn(), "The lizard's tail's plunge facing [dir2text(direction)], from its field a band at a time, isn't kept or isn't the plunge drawn whole.")
+	TEST_ASSERT_EQUAL(length(drawing.request.splats), 2, "The lizard's tail holds [length(drawing.request.splats)] deposits of a plunge and a douse, not two.")
+	for(var/datum/dirt_splat/deposit as anything in drawing.request.splats)
+		var/datum/dirt_material/material = dirt_material(deposit.material)
+		var/raster_key = "shape|[still.shape_key()]||[DIRT_SURFACE_FUR]|[deposit.cause]:[material.shape_class(deposit.cause)]:[deposit.level]:[deposit.variant]:[drawing.request.side]"
+		for(var/direction in list(SOUTH, EAST))
+			var/datum/dirt_pixels/whole = dirt_shape_deposit(still, dirt_taur_owners(still, null, direction), deposit.cause, material, deposit.level, deposit.variant, direction, DIRT_SURFACE_FUR, drawing.request.side)
+			TEST_ASSERT(SSdirt.rasters.fetch_direction(raster_key, direction) == whole.drawn(), "The lizard's tail's [deposit.cause] facing [dir2text(direction)], drawn a band at a time, isn't kept or isn't the [deposit.cause] drawn whole.")
+	// the wag checks take the plunge alone
+	var/datum/dirt_splat/doused
+	for(var/datum/dirt_splat/tail_splat as anything in own.part_splats[tail.slot])
+		if(tail_splat.cause == DIRT_CAUSE_DOUSE)
+			doused = tail_splat
+	TEST_ASSERT(doused && own.remove_mess(doused) == tail.slot, "The lizard's tail's douse couldn't be taken off.")
+	SSdirt.finish_all()
 	TEST_ASSERT(lizard.wag_tail(), "Couldn't wag the lizard's tail.")
 	SSdirt.finish_all()
 	var/list/frames = wag_containers(lizard, zone)
@@ -521,7 +545,7 @@
 	SSdirt.finish_all()
 	TEST_ASSERT(body.wag_tail(), "Couldn't wag the fox tail.")
 	SSdirt.finish_all()
-	forget_raster(raster_key)
+	SSdirt.rasters.forget(raster_key)
 	TEST_ASSERT(drawing.wag?.masks, "The fox tail's frames weren't made.")
 	var/shared = 0
 	var/differ = 0
@@ -548,6 +572,9 @@
 					differ += first_colours[index] != later_colours[index]
 	TEST_ASSERT(shared, "The fox tail's frames share no pixel, so whether its dirt moves with it can't be checked.")
 	TEST_ASSERT(differ, "The fox tail's patchy dirt draws the same on all [shared] pixels its frames share with its first: it lies still on the screen as the tail sweeps through it.")
+	// made from the planted raster under the real requests' keys
+	SSdirt.masks.forget(drawing.key)
+	SSdirt.masks.forget(drawing.wag.key)
 
 /**
  * A tail's plunge into mud as its still tail draws it, painted on the tail's far third alone (plant_still_dirt()):
@@ -587,7 +614,7 @@
 	SSdirt.finish_all()
 	TEST_ASSERT(body.wag_tail(), "Couldn't wag the [tail_name].")
 	SSdirt.finish_all()
-	forget_raster(raster_key)
+	SSdirt.rasters.forget(raster_key)
 	TEST_ASSERT(painted_along[2] && length(drawing.masks?.baked_by_layer), "The [tail_name] draws no plunge painted on its far third.")
 	TEST_ASSERT(drawing.wag?.masks, "The [tail_name]'s frames weren't made.")
 	var/dirty = 0
@@ -613,6 +640,9 @@
 	TEST_ASSERT(dirty, "The [tail_name]'s frames draw none of its plunge painted on its far third.")
 	var/gap = abs(frame_along / dirty - painted_along[1] / painted_along[2])
 	TEST_ASSERT(gap <= 0.1, "The [tail_name]'s frames draw its plunge [round(gap, 0.01)] of the tail's length from where its still tail draws it.")
+	// made from the planted raster under the real requests' keys
+	SSdirt.masks.forget(drawing.key)
+	SSdirt.masks.forget(drawing.wag.key)
 
 /**
  * A wolf tail's wag reads no sprite where SSdirt.wag_sprites keeps its sprites, whatever dirt they were kept under: a
@@ -696,8 +726,8 @@
 /**
  * Puts a tail's still dirt where its still's masks' job takes it, as its first splat's rasters in SSdirt.rasters,
  * before that job runs: painted on the still tail's far third (tail_along()), or a patchy scatter of 2x2 blocks over
- * it, in a thickness the bake already packs. Returns the rasters' key, to forget once its masks are made
- * (forget_raster()).
+ * it, in a thickness the bake already packs. Returns the rasters' key, for SSdirt.rasters to forget once its masks
+ * are made.
  *
  * Arguments:
  * - drawing: The tail's drawing, its masks queued.
@@ -736,24 +766,6 @@
 				painted_along[1] += along[index]
 				painted_along[2] += 1
 		SSdirt.rasters.store_direction(., direction, painted.drawn())
-
-/**
- * Drops a raster put under a real key (plant_still_dirt()) from SSdirt.rasters, the keys left in their order, so no
- * later masks take it.
- *
- * Arguments:
- * - key: Its key.
- */
-/datum/unit_test/dirt_drawing/proc/forget_raster(key)
-	var/datum/bulge_bounded_cache/kept = SSdirt.rasters
-	if(isnull(LAZYACCESS(kept.entries, key)))
-		return
-	kept.entries -= key
-	// oldest first from the start of the list, so the next key stored goes after the newest
-	if(kept.cursor > 1)
-		kept.keys = kept.keys.Copy(kept.cursor) + kept.keys.Copy(1, kept.cursor)
-		kept.cursor = 1
-	kept.keys -= key
 
 /**
  * Returns where these checks measure a tail from, apart from the module: its pixel nearest an index of its canvas,
@@ -1246,15 +1258,20 @@
 	SSdirt.finish_all()
 
 /**
- * A bare body's skin is asked for its painted designs; dressed in a jumpsuit while those masks are made, the masks
- * drawn once they're done are the clothed ones, never the bare ones.
+ * A bare body's skin, and the underwear it wears, are asked for their painted designs; dressed in a jumpsuit while
+ * those masks are made, the masks drawn once they're done are the clothed ones, never the bare ones, and the
+ * underwear's are asked for unpainted.
  */
 /datum/unit_test/dirt_drawing/proc/check_bare_flips()
 	SSdirt.finish_all()
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	body.underwear = /datum/sprite_accessory/clothing/underwear/male_boxers::name
+	body.update_body()
 	dirt_land(body, DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 2, 6)
 	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
 	TEST_ASSERT(own?.skin?.request?.painted, "A bare body's skin masks weren't asked for painted.")
+	var/datum/dirt_drawing/underwear = own.underclothes_drawings?[dirt_underclothes_key(DIRT_UNDERCLOTHES_UNDERWEAR, /datum/sprite_accessory/clothing/underwear/male_boxers::name)]
+	var/bare_underwear = underwear?.request?.painted && dirt_holds_deposits(underwear.request.splats)
 	var/bare_key = own.skin.key
 	if(!SSdirt.mask_jobs[bare_key])
 		// made before, by another test: made again, so dressing can come while they're made
@@ -1266,6 +1283,7 @@
 	TEST_ASSERT(body.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING), "Couldn't dress the body in a jumpsuit.")
 	SSdirt.finish_all()
 	TEST_ASSERT(own.skin.request && !own.skin.request.painted, "The skin's masks are still asked for painted under a jumpsuit.")
+	TEST_ASSERT(bare_underwear && underwear.request && !underwear.request.painted, "The underwear's soot wasn't asked for painted on the bare body, or still is under a jumpsuit.")
 	TEST_ASSERT_NOTEQUAL(own.skin.key, bare_key, "The clothed skin's masks have the bare ones' key.")
 	TEST_ASSERT(own.skin.masks && own.skin.masks.key == own.skin.key, "The clothed skin's masks aren't the ones drawn.")
 	var/list/drawn = skin_images(body, BODY_ZONE_CHEST, DIRT_SKIN_LAYER)
@@ -1385,7 +1403,7 @@
 /**
  * Slime takes any colour: one material for each, whatever the case of its hex, as a splat stores it or apart; text that
  * isn't "#RRGGBB" is refused without a runtime; and however many colours are asked for, SSdirt keeps
- * DIRT_SLIME_COLOURS at most.
+ * DIRT_SLIME_COLOURS at most, a colour dropped made again in its tints from the key a splat stores, as a bake asks.
  */
 /datum/unit_test/dirt_drawing/proc/check_slime_colours()
 	var/datum/dirt_material/green = dirt_material(DIRT_MATERIAL_SLIME, "#4fc94a")
@@ -1396,10 +1414,14 @@
 	for(var/malformed in list("green", "#12345", "#GGGGGG"))
 		TEST_ASSERT_NULL(dirt_material(DIRT_MATERIAL_SLIME, malformed), "Slime coloured [malformed] made a material.")
 	TEST_ASSERT_NULL(dirt_material(DIRT_MATERIAL_SLIME), "Slime without a colour made a material.")
+	var/green_tints = json_encode(green.tints)
 	for(var/colour_number in 1 to DIRT_SLIME_COLOURS + 6)
 		dirt_material(DIRT_MATERIAL_SLIME, rgb(colour_number * 3, 100, 200))
 	var/held = length(SSdirt.slime_materials.entries)
 	TEST_ASSERT(held <= DIRT_SLIME_COLOURS, "[held] slime materials are kept, past [DIRT_SLIME_COLOURS].")
+	// a queued bake asks by the key a splat stores (dirt_baked_frames())
+	var/datum/dirt_material/remade = dirt_material(green.key)
+	TEST_ASSERT(remade && json_encode(remade.tints) == green_tints, "Slime as a splat stores it ([green.key]), dropped past the colours kept, isn't made again in its own tints.")
 
 /**
  * Mess bakes the same pixels it did before the bake took a material per pixel: two splats on the corpus's human_m (the

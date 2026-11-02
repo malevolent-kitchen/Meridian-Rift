@@ -80,6 +80,15 @@ ADMIN_VERB(dirt_apply, R_ADMIN, "Apply Dirt", "Puts dirt on a human: mess where 
 	RETURN_TYPE(/list)
 	var/static/list/kinds = list("Mess", "Random", DIRT_CAUSE_WALK, DIRT_CAUSE_KNEEL, DIRT_CAUSE_CRAWL, DIRT_CAUSE_FALL, DIRT_CAUSE_SPLASH, DIRT_CAUSE_MACHINE, DIRT_CAUSE_SMOKE, DIRT_CAUSE_DUST, DIRT_CAUSE_WEAR, DIRT_CAUSE_SWEAT, DIRT_CAUSE_SLIMED, DIRT_CAUSE_PLUNGE, DIRT_CAUSE_BLAST, DIRT_CAUSE_DOUSE, DIRT_CAUSE_SLIMED_HEAD, DIRT_CAUSE_SLIMED_CHEST, DIRT_CAUSE_SLIMED_BACK, DIRT_CAUSE_SLIMED_R_ARM, DIRT_CAUSE_SLIMED_L_ARM, DIRT_CAUSE_SLIMED_R_LEG, DIRT_CAUSE_SLIMED_L_LEG)
 	return kinds
+
+/**
+ * Returns the general materials, as dirt_land() takes them: every material but mess, slime needing a colour. You
+ * should NEVER modify it.
+ */
+/proc/dirt_general_materials()
+	RETURN_TYPE(/list)
+	var/static/list/materials = list(DIRT_MATERIAL_MUD, DIRT_MATERIAL_DRIED_MUD, DIRT_MATERIAL_RED_CLAY, DIRT_MATERIAL_DUST, DIRT_MATERIAL_PLASTER, DIRT_MATERIAL_ASH, DIRT_MATERIAL_GRIME, DIRT_MATERIAL_OIL, DIRT_MATERIAL_GREASE, DIRT_MATERIAL_SOOT, DIRT_MATERIAL_SWEAT, DIRT_MATERIAL_SLIME)
+	return materials
 */
 
 ADMIN_VERB(dirt_clear, R_ADMIN, "Clear Dirt", "Takes all dirt off a human: skin, parts and worn items.", ADMIN_CATEGORY_DEBUG)

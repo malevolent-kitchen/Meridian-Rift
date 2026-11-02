@@ -698,11 +698,7 @@
 	// masks of its mess alone, made again when it's worn otherwise
 	if(splats != mess_splats)
 		reached_key = "[reached_key]|hem"
-	var/wearer_side = 1
-	if(dirt_holds_deposits(splats))
-		// none made mid-render: a wearer without one draws on 1, and one made later with another side remakes these
-		var/datum/component/dirtiness/wearer_carrier = wearer.GetComponent(/datum/component/dirtiness)
-		wearer_side = wearer_carrier?.dirtier_side() || 1
+	var/wearer_side = dirt_holds_deposits(splats) ? dirt_wearer_side(wearer) : 1
 	if(cloth.request && (!dirt_zone_sources_match(wearer, cloth.request.zone_sources) || cloth.request.side != wearer_side))
 		cloth.forget(TRUE)
 	else if(cloth.request && cloth.parts_key != reached_key)
@@ -778,10 +774,7 @@
 		return null
 	taur_cloth ||= new
 	var/source_key = source.shape_key()
-	var/wearer_side = 1
-	if(dirt_holds_deposits(splats))
-		var/datum/component/dirtiness/wearer_carrier = wearer.GetComponent(/datum/component/dirtiness)
-		wearer_side = wearer_carrier?.dirtier_side() || 1
+	var/wearer_side = dirt_holds_deposits(splats) ? dirt_wearer_side(wearer) : 1
 	if(taur_cloth.request && (taur_cloth.parts_key != source_key || !dirt_zone_sources_match(wearer, taur_cloth.request.zone_sources) || taur_cloth.request.side != wearer_side))
 		taur_cloth.forget(TRUE)
 	if(!taur_cloth.request)
@@ -834,10 +827,10 @@
 	return drawing.current(body, DIRT_REDRAW_BODY)
 
 /**
- * Returns the masks of a wagging tail's or its spines' dirt, drawn with their wagging images, or null while there are
- * none to draw (/datum/dirt_drawing/proc/wag_shown()): the wag's own (/datum/dirt_wag_source), asked for at the first wag
- * after the splats change, from the still request's splats on its side, and kept in the drawing while they don't; or
- * the still masks ready_shape_masks() returned where a one-frame wag shows the still sprite's pixels. Nothing is drawn
+ * Returns the masks of a wagging tail's dirt, drawn with its wagging images, or null while there are none to draw
+ * (/datum/dirt_drawing/proc/wag_shown()): the wag's own (/datum/dirt_wag_source), asked for at the first wag after the
+ * splats change, from the still request's splats on its side, and kept in the drawing while they don't; or the still
+ * masks ready_shape_masks() returned where a one-frame wag shows the still sprite's pixels. Nothing is drawn
  * while frames are made: the still dirt would lie still over a moving tail. A one-frame wag draws the still dirt while
  * its job finds out. The job of masks asked for before the splats changed goes once others are asked for, or would be
  * (`ask`). Call it after ready_shape_masks().
@@ -870,6 +863,17 @@
 /// Orders splats by when they landed, oldest first (/datum/dirt_splat/var/serial).
 /proc/cmp_dirt_splats_landed(datum/dirt_splat/first, datum/dirt_splat/second)
 	return first.serial - second.serial
+
+/**
+ * Returns the side a worn item's general deposits draw on: its wearer's dirtier side, or 1 for a wearer without a
+ * carrier, as none is made mid-render. A carrier made later with another side has the item's masks made again.
+ *
+ * Arguments:
+ * - wearer: Who wears it.
+ */
+/proc/dirt_wearer_side(mob/living/carbon/human/wearer)
+	var/datum/component/dirtiness/wearer_carrier = wearer.GetComponent(/datum/component/dirtiness)
+	return wearer_carrier?.dirtier_side() || 1
 
 /**
  * Draws an item's mess over it while a person wears it: inset images in its worn wrapper, from the wearer's cloth

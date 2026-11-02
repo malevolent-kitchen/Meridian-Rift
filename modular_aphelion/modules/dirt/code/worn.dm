@@ -269,6 +269,16 @@
 	return "[piece]|[name]"
 
 /**
+ * Returns the piece of underclothes an underclothes key is kept under (dirt_underclothes_key()): its
+ * DIRT_UNDERCLOTHES_* define.
+ *
+ * Arguments:
+ * - key: The key.
+ */
+/proc/dirt_underclothes_piece(key)
+	return copytext(key, 1, findtextEx(key, "|"))
+
+/**
  * Returns which underclothes a shot at a zone lands on, or null for the skin. Each piece is judged by its sprite
  * against the zone's pixels on the plain human template (dirt_human_zone_pixels()), so every body is judged on the
  * human shape and nothing waits on its own template.
@@ -505,10 +515,10 @@
  * shows on a limb where its sprite covers that limb's pixels and nothing drawn over it does.
  * - Worn items are read as drawn (bulge_drawn_leaf()), in the order of the layers they're drawn at, where their
  *   wrappers put them over the body's tile (dirt_worn_shift()), so a 64x64 hat or a large back item shows too. A taur
- *   suit is read on the tile alone, and so shows on none: it takes its own (dirt_taur_suit()).
+ *   suit covers what it's drawn over there, but shows on none: it takes its own (dirt_taur_suit()).
  * - The hands, drawn over the uniform (BODYPARTS_HIGH_LAYER), are skin there.
  * - The underclothes go under every worn item, and the skin, what's left, under everything.
- * Drawn parts, a taur body and its suit take theirs by their own rules (dirt_shape_slots()).
+ * Drawn parts and a taur body take theirs by their own rules (dirt_shape_slots()).
  * The template is built now if SSdirt hasn't built it yet.
  *
  * Arguments:
@@ -520,17 +530,16 @@
 	if(!SSdirt.human_template_now())
 		return
 	// topmost first: list(carrier, icon, icon state, the layer it's drawn at, where a worn item's wrapper puts it), the
-	// hands with no icon
+	// hands with no icon, a taur suit with no carrier
 	var/list/stack = list(list(DIRT_CARRIER_SKIN, null, null, -BODYPARTS_HIGH_LAYER, null))
 	for(var/slot in dirt_carrier_slots())
 		var/obj/item/worn = target.get_item_by_slot(slot)
 		var/image/root = worn && bulge_drawn_root(target.overlays_standing[dirt_slot_layer(slot)])
 		var/image/leaf = bulge_drawn_leaf(root)
 		if(leaf)
-			// one its wrapper moves off the tile is read where it lies; a taur suit's dirt is its own (the hem band), so
-			// it's read on the tile alone, as a sprite drawn there is
-			var/list/shift = dirt_taur_fitted(worn, target) ? null : dirt_worn_shift(worn)
-			stack += list(list(worn, leaf.icon, leaf.icon_state, root.layer, (shift?[1] || shift?[2]) ? shift : null))
+			// one its wrapper moves off the tile is read where it lies; a taur suit's dirt is its own (the hem band)
+			var/list/shift = dirt_worn_shift(worn)
+			stack += list(list(dirt_taur_fitted(worn, target) ? null : worn, leaf.icon, leaf.icon_state, root.layer, (shift[1] || shift[2]) ? shift : null))
 	sortTim(stack, GLOBAL_PROC_REF(cmp_dirt_drawn_topmost))
 	var/list/underclothes = dirt_underclothes_sprites(target)
 	for(var/index in length(underclothes) to 1 step -1)
@@ -548,7 +557,7 @@
 				if(!covered[pixel])
 					covered[pixel] = TRUE
 					shown |= DIRT_LIMB_BIT(DIRT_PIXEL_LIMB(flags_of[pixel]))
-			if(shown)
+			if(shown && entry[1])
 				.[entry[1]] |= shown
 		var/skin = NONE
 		for(var/pixel in body_pixels)
@@ -560,22 +569,6 @@
 /// Sorts what a body draws from dirt_shown_carriers() topmost first: the lower layer number draws over.
 /proc/cmp_dirt_drawn_topmost(list/first, list/second)
 	return second[4] - first[4]
-
-/**
- * Returns the carriers that show on one limb of a person, as general dirt lands on them (dirt_shown_carriers()): worn
- * items, underclothes keys (dirt_underclothes_key()) and DIRT_CARRIER_SKIN.
- *
- * Arguments:
- * - target: The person.
- * - limb: A DIRT_LIMB_* define.
- */
-/proc/dirt_limb_carriers(mob/living/carbon/human/target, limb)
-	RETURN_TYPE(/list)
-	. = list()
-	var/limb_bit = DIRT_LIMB_BIT(limb)
-	for(var/carrier, shown in dirt_shown_carriers(target))
-		if(shown & limb_bit)
-			. += carrier
 
 /**
  * Returns whether a body is bare, so its skin and underwear take the painted designs where a cause has one: more than

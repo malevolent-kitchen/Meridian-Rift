@@ -618,22 +618,6 @@ SUBSYSTEM_DEF(dirt)
 	entries[key] = value
 	return value
 
-/**
- * Drops a key and what it holds, so it's made afresh when next asked for. The keys left keep their order.
- *
- * Arguments:
- * - key: The key.
- */
-/datum/bulge_bounded_cache/dirt_masks/proc/forget(key)
-	if(isnull(LAZYACCESS(entries, key)))
-		return
-	entries -= key
-	// oldest first from the start of the list, so the next key stored goes after the newest
-	if(cursor > 1)
-		keys = keys.Copy(cursor) + keys.Copy(1, cursor)
-		cursor = 1
-	keys -= key
-
 /// Keeps the newest DIRT_RASTER_CACHE_SIZE splats' rasters, each one text: its drawn() in each direction, in
 /// dirt_mask_directions() order, joined by DIRT_RASTER_SEPARATOR, empty where it isn't rasterised yet.
 /datum/bulge_bounded_cache/dirt_rasters

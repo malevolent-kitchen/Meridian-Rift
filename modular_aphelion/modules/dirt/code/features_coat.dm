@@ -286,6 +286,7 @@
 	reach_low = low
 	reach_high = high
 
+/// Between its two heights, on neither.
 /datum/dirt_feature/region/band/covers(theta, along)
 	return along > low && along < high
 
@@ -319,6 +320,7 @@
 	if(!back_turn)
 		reach_degrees = half_turn
 
+/// Over its height, within its turn of the front, or of the back where it reaches there.
 /datum/dirt_feature/region/collar/covers(theta, along)
 	var/turn = abs(DIRT_WRAP_DEGREES(theta))
 	return along > low && (turn < half_turn || turn > 180 - back_turn)
@@ -507,6 +509,7 @@
 	src.radius_down = radius_down || radius_up
 	extent = list(-1.6 * radius_x, 1.6 * radius_x, -1.6 * src.radius_down, 1.6 * radius_up)
 
+/// Its stretched distance from the anchor, by the radius up or down on the side the point lies.
 /datum/dirt_shape/ellipse/distance(across, up)
 	var/stretched_across = across / radius_x
 	var/stretched_up = up / (up > 0 ? radius_up : radius_down)
@@ -542,6 +545,7 @@
 	src.radius_y = radius_y
 	extent = list(centre_across - 1.6 * radius_x, centre_across + 1.6 * radius_x, centre_up - 1.6 * radius_y, centre_up + 1.6 * radius_y)
 
+/// Its stretched distance from the middle.
 /datum/dirt_shape/ellipse_at/distance(across, up)
 	var/stretched_across = (across - centre_across) / radius_x
 	var/stretched_up = (up - centre_up) / radius_y
@@ -574,6 +578,7 @@
 	src.taper = taper
 	extent = list(-1.6 * width, 1.6 * width, -1.6 * hang_length, 1.28)
 
+/// Rounded over the anchor; under it, a rounded square's distance as it narrows toward its end.
 /datum/dirt_shape/hanging/distance(across, up)
 	var/drop = -up
 	if(drop < 0)
@@ -608,6 +613,7 @@
 		extent[3] = min(extent[3], part_extent[3])
 		extent[4] = max(extent[4], part_extent[4])
 
+/// The least of its parts'.
 /datum/dirt_shape/union/distance(across, up)
 	. = INFINITY
 	for(var/datum/dirt_shape/part as anything in parts)
@@ -637,6 +643,7 @@
 	var/list/inner_extent = inner.extent
 	extent = list(min(0, inner_extent[1] / (1 + skew)), max(0, inner_extent[2] / (1 - skew)), inner_extent[3], inner_extent[4])
 
+/// The inner shape's, across it narrowed on the skewed side and widened on the other.
 /datum/dirt_shape/skew/distance(across, up)
 	return inner.distance(across > 0 ? across * (1 - skew) : across * (1 + skew), up)
 

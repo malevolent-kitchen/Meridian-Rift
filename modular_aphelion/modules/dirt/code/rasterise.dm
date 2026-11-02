@@ -89,6 +89,16 @@
 	return stepped
 
 /**
+ * Returns each role a step lighter, indexed by its DIRT_ROLE_* define: haze to nothing, film to haze, body to film and
+ * core to body; highlights stay as they are. Cloth's rim takes it, a coat's but its core and a speck's. You should
+ * NEVER modify it.
+ */
+/proc/dirt_lighter_roles()
+	RETURN_TYPE(/list)
+	var/static/list/lighter = list(null, DIRT_ROLE_HAZE, DIRT_ROLE_FILM, DIRT_ROLE_BODY, DIRT_ROLE_FLECK, DIRT_ROLE_GLINT)
+	return lighter
+
+/**
  * Returns each role's rank, indexed by its DIRT_ROLE_* define: where masks or levels meet, the higher rank keeps the
  * pixel. You should NEVER modify it.
  */
@@ -239,18 +249,6 @@
 #else
 	return dirt_rasterise_deposit(cause, material, level, variant, side, surface_kind, surface, painted)
 #endif
-
-/**
- * Ends drawing a general deposit drafting (dirt_drafted()): SSdirt.drafting goes back to what it was, and the lattice
- * the deposit sampled is let go.
- *
- * Arguments:
- * - was_drafting: SSdirt.drafting before it began.
- */
-/proc/dirt_end_drafting(was_drafting)
-	SSdirt.drafting = was_drafting
-	SSdirt.lattice.Cut()
-	SSdirt.lattice_points = 0
 
 /**
  * Returns a general deposit drawn on one direction of a body, for dirt_rasterise(): levels 1 to `level`, made darker
@@ -563,8 +561,7 @@
  */
 /proc/dirt_rasterise_level(list/features, surface_kind, datum/dirt_surface/surface, alist/surface_rows, datum/dirt_material/material = null)
 	RETURN_TYPE(/datum/dirt_pixels)
-	// each role's lighter one, indexed by its DIRT_ROLE_* define: highlights stay as they are
-	var/static/list/lighter = list(null, DIRT_ROLE_HAZE, DIRT_ROLE_FILM, DIRT_ROLE_BODY, DIRT_ROLE_FLECK, DIRT_ROLE_GLINT)
+	var/list/lighter = dirt_lighter_roles()
 	var/pixel_count = surface.width * surface.height
 	var/on_skin = surface_kind == DIRT_SURFACE_SKIN
 	var/on_cloth = surface_kind == DIRT_SURFACE_CLOTH
@@ -1112,8 +1109,7 @@
  */
 /proc/dirt_scatter(datum/dirt_pixels/drawn, list/specks, surface_kind, datum/dirt_surface/surface, alist/surface_rows)
 	RETURN_TYPE(/datum/dirt_pixels)
-	// each role's lighter one, indexed by its DIRT_ROLE_* define
-	var/static/list/lighter = list(null, DIRT_ROLE_HAZE)
+	var/list/lighter = dirt_lighter_roles()
 	// each list(columns right, rows down, DIRT_ROLE_* define)
 	var/static/list/drip_shape = list(list(0, 0, DIRT_ROLE_FILM), list(0, 1, DIRT_ROLE_FILM), list(0, 2, DIRT_ROLE_HAZE), list(-1, 0, DIRT_ROLE_HAZE), list(1, 0, DIRT_ROLE_HAZE))
 	var/static/list/dot_shape = list(list(0, 0, DIRT_ROLE_FILM), list(1, 0, DIRT_ROLE_HAZE), list(-1, 0, DIRT_ROLE_HAZE), list(0, 1, DIRT_ROLE_HAZE), list(0, -1, DIRT_ROLE_HAZE))
