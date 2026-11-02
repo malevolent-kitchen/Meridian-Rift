@@ -271,7 +271,8 @@
  * shot's amount adds levels to the zone's newest splat, and past the top one what's left starts another, of a variant
  * the zone doesn't have yet. A limb drawn from other sprites with none swapped has the masks made again for what the
  * body draws, though a steady draw only compares what each is drawn from: the chest at another physique, a restyled
- * arm, which the chest checks, and eyes drawn from another state.
+ * arm, which the chest checks, and eyes drawn from another state. A body hidden under a sleeping bag draws no skin dirt
+ * and keeps it (check_body_hidden()).
  */
 /datum/unit_test/dirt_skin_mess
 
@@ -336,6 +337,50 @@
 	body.update_body_parts()
 	SSdirt.finish_all()
 	TEST_ASSERT(skin_drawn_for(body, carrier), "Skin mess is drawn from masks made for the eyes' sprites before they changed.")
+	check_body_hidden()
+
+/**
+ * A body with skin mess and walking mud put in a sleeping bag, a worn sprite larger than its tile, draws no skin dirt
+ * and keeps its splats; taken out, it draws them again. Each is drawn by update_body_parts() alone, so whether the body
+ * is hidden is read from the suit it wears now, not kept from before.
+ */
+/datum/unit_test/dirt_skin_mess/proc/check_body_hidden()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	body.update_body()
+	TEST_ASSERT(dirt_mess_land(body, DIRT_ZONE_CHEST), "A mess aimed at a bare chest didn't land.")
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0), "Walking through mud landed nowhere on a bare human.")
+	SSdirt.finish_all()
+	var/datum/component/dirtiness/carrier = body.GetComponent(/datum/component/dirtiness)
+	var/splats = length(carrier.mess_splats)
+	TEST_ASSERT(length(skin_images(body, BODY_ZONE_CHEST)), "Skin mess on a bare chest isn't drawn.")
+	var/drawn = skin_containers(body)
+	var/obj/item/clothing/suit/straight_jacket/kinky_sleepbag/bag = allocate(/obj/item/clothing/suit/straight_jacket/kinky_sleepbag)
+	// unfolded, as it's worn, and put on past its preference check, which needs a client
+	bag.bag_fold = FALSE
+	bag.update_icon_state()
+	body.equip_to_slot(bag, ITEM_SLOT_OCLOTHING)
+	TEST_ASSERT(body.wear_suit == bag, "Couldn't put the sleeping bag on the human.")
+	var/image/sprite = bulge_drawn_leaf(bulge_drawn_root(body.overlays_standing[SUIT_LAYER]))
+	var/list/size = sprite && get_icon_dimensions(sprite.icon)
+	TEST_ASSERT(size && size["width"] != ICON_SIZE_X, "The sleeping bag isn't drawn wider than a tile, so a hidden body can't be checked.")
+	body.update_body_parts()
+	TEST_ASSERT_EQUAL(skin_containers(body), 0, "A body in a sleeping bag draws skin dirt.")
+	TEST_ASSERT_EQUAL(length(carrier.mess_splats), splats, "A body in a sleeping bag lost skin splats.")
+	TEST_ASSERT(body.temporarilyRemoveItemFromInventory(bag, force = TRUE), "Couldn't take the sleeping bag off the human.")
+	body.update_body_parts()
+	TEST_ASSERT_EQUAL(skin_containers(body), drawn, "A body out of a sleeping bag draws [skin_containers(body)] skin dirt containers, not the [drawn] it drew before.")
+
+/**
+ * Returns how many skin dirt containers a body's limbs draw (skin_images()), every zone skin dirt draws on together.
+ *
+ * Arguments:
+ * - body: The body.
+ */
+/datum/unit_test/dirt_skin_mess/proc/skin_containers(mob/living/carbon/human/body)
+	. = 0
+	for(var/zone in dirt_skin_zones())
+		. += length(skin_images(body, zone))
 
 /**
  * Returns whether a body's skin masks are asked for from the sprites it draws now (dirt_zone_sources_match()).

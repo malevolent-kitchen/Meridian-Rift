@@ -39,6 +39,9 @@
 	var/alist/skin_reads
 	/// The skin's request skin_reads were read for. Another one reads them again.
 	var/datum/dirt_mask_request/skin_reads_for
+	/// What skin_hidden() last read: list(the body's overlays_standing[UNIFORM_LAYER], its [SUIT_LAYER], whether
+	/// dirt_body_hidden() found the body hidden under them), or null to read it again.
+	var/list/hidden_read
 	/// A person's underclothes' splats: alist(underclothes key = list of /datum/dirt_splat, oldest first), keyed by the
 	/// piece and its accessory (dirt_underclothes_key()). They stay while the piece is off or hidden.
 	var/alist/underclothes_splats
@@ -535,7 +538,7 @@
  * under the skin in each direction: every front image over it, a butt's back image and the pecs guide under it. General
  * deposits draw on the person's dirtier side, and on a bare body (dirt_bare_bodied()) their painted designs; the parts
  * drawn over the skin take them on their own pixels (dirt_parts_over()), drawn with each part. A body hidden under a
- * worn sprite larger than its tile (dirt_body_hidden()) draws none: its request is made, but no masks.
+ * worn sprite larger than its tile (skin_hidden()) draws none: its request is made, but no masks.
  *
  * Arguments:
  * - limb: The limb asking.
@@ -561,7 +564,22 @@
 		skin.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, zone_sources, DIRT_SURFACE_SKIN, mess_splats, dirt_surface_parts(body_parts, mess_splats), cover = cover, surface_layer = DIRT_SKIN_LAYER, side = general_limbs ? dirtier_side() : 1, painted = painted, deposit_parts = general_limbs ? dirt_parts_over(body_parts, DIRT_SKIN_LAYER, general_limbs) : null), dirt_body_parts_key(body_parts))
 		// read from the body just now, with nothing between that changes a limb, so the draws after only compare
 		note_skin_reads(body, GLOB.all_body_zones, TRUE)
-	return dirt_body_hidden(body) ? null : skin.current(body, DIRT_REDRAW_BODY)
+	return skin_hidden(body) ? null : skin.current(body, DIRT_REDRAW_BODY)
+
+/**
+ * Returns whether the body is hidden under a worn sprite larger than its tile (dirt_body_hidden()), read once and kept
+ * with the uniform's and suit's entries in overlays_standing it was read from (hidden_read): read again once either
+ * isn't the same one, and dropped as a taur body joins or leaves, which decides whether a wide suit is a taur suit.
+ *
+ * Arguments:
+ * - body: The person.
+ */
+/datum/component/dirtiness/proc/skin_hidden(mob/living/carbon/human/body)
+	var/uniform = body.overlays_standing[UNIFORM_LAYER]
+	var/suit = body.overlays_standing[SUIT_LAYER]
+	if(!hidden_read || hidden_read[1] != uniform || hidden_read[2] != suit)
+		hidden_read = list(uniform, suit, dirt_body_hidden(body))
+	return hidden_read[3]
 
 /**
  * Returns whether what the chest's draw checks of the skin's sprites besides its own, the arms and hands, the eyes and
@@ -615,11 +633,13 @@
 	if(eyes)
 		skin_reads["eyes"] = dirt_eye_reads(body, skin.request.zone_sources)
 
-/// Drops what the skin's sprites were last read from (skin_reads), which holds the limbs and eyes read, so none that
-/// leaves is kept: the next draw reads them again.
+/// Drops what the skin's sprites were last read from (skin_reads), which holds the limbs and eyes read, and whether the
+/// body was hidden (hidden_read), which holds the worn sprites read, so none that leaves is kept: the next draw reads
+/// them again.
 /datum/component/dirtiness/proc/forget_skin_reads()
 	skin_reads = null
 	skin_reads_for = null
+	hidden_read = null
 
 /**
  * Returns the masks of each piece of a person's underclothes that has some drawn and is worn and shows now, asking for
@@ -1007,7 +1027,8 @@
 
 /**
  * Has SSdirt look again, once the change settles, at a body gaining a taur body, as a genital joining it would have it
- * (check_parts()). The taur body's own images ask for its pools as they're drawn.
+ * (check_parts()). The taur body's own images ask for its pools as they're drawn. Whether the body is hidden is read
+ * again (skin_hidden()).
  *
  * Arguments:
  * - source: The person.
@@ -1016,13 +1037,16 @@
  */
 /datum/component/dirtiness/proc/on_organ_gained(mob/living/carbon/human/source, obj/item/organ/organ, special)
 	SIGNAL_HANDLER
-	if(istype(organ, /obj/item/organ/taur_body) && mess_count())
+	if(!istype(organ, /obj/item/organ/taur_body))
+		return
+	hidden_read = null
+	if(mess_count())
 		SSdirt.redraw_later(source, DIRT_REDRAW_PARTS)
 
 /**
  * Takes a taur body's or another drawn part's dirt off as it leaves the body, as a genital leaving takes its share,
  * and has SSdirt look again once the change settles. Its leaving draws the body. Eyes leaving are let go of
- * (forget_skin_reads()).
+ * (forget_skin_reads()), and whether the body is hidden is read again as a taur body leaves (skin_hidden()).
  *
  * Arguments:
  * - source: The person.
@@ -1033,7 +1057,9 @@
 	SIGNAL_HANDLER
 	if(istype(organ, /obj/item/organ/eyes))
 		forget_skin_reads()
-	if(!istype(organ, /obj/item/organ/taur_body) && !part_splats?[organ.slot])
+	if(istype(organ, /obj/item/organ/taur_body))
+		hidden_read = null
+	else if(!part_splats?[organ.slot])
 		return
 	drop_part(organ.slot)
 	if(mess_count())

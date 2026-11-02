@@ -50,7 +50,7 @@
 	if(!length(carrier?.part_mess_splats[organ_slot]) && !skin_masks?.part_keys)
 		return
 	// the override in _genital.dm, included after this one, adds the layering and the device once this returns
-	var/dirt_key = dirt_share_key(limb, "[jointext(., "|")]|[is_custom_layered(limb = limb) ? layer_mode : "default"]|[device_state]")
+	var/dirt_key = dirt_share_key(limb, "[jointext(., "|")]|[is_custom_layered(limb = limb) ? layer_mode : "default"]|[device_state]", carrier)
 	if(dirt_key)
 		. += dirt_key
 
@@ -64,9 +64,10 @@
  * Arguments:
  * - limb: The limb it's drawn on.
  * - own_key: The genital's own render key, without its mess, joined, or null to read the part source now.
+ * - carrier: Its owner's carrier as dirt_drawn_carrier() returns it, from a caller that has it, or null to look it up.
  */
-/datum/bodypart_overlay/mutant/genital/proc/dirt_share_key(obj/item/bodypart/limb, own_key)
-	var/datum/component/dirtiness/carrier = dirt_drawn_carrier(limb)
+/datum/bodypart_overlay/mutant/genital/proc/dirt_share_key(obj/item/bodypart/limb, own_key, datum/component/dirtiness/carrier = null)
+	carrier ||= dirt_drawn_carrier(limb)
 	var/sharing = length(carrier?.part_mess_splats[organ_slot])
 	var/alist/body_keys = carrier?.skin?.masks?.part_keys
 	// a key starts with its part's kind (/datum/dirt_part_source/proc/part_key()): without one of this kind, the part

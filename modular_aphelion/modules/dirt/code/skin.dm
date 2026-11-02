@@ -71,7 +71,8 @@
 
 /// Draws while the masks hold a baked image for the arm or its hand.
 /datum/bodypart_overlay/dirt_skin/arm/draws_from(datum/dirt_masks/masks, obj/item/bodypart/limb)
-	return ..() || !!masks.baked_by_limb[limb.aux_zone]
+	var/alist/baked_by_limb = masks.baked_by_limb
+	return !!(baked_by_limb[limb.body_zone] || baked_by_limb[limb.aux_zone])
 
 /// The "hand" layer draws the hand's baked image, the other the arm's.
 /datum/bodypart_overlay/dirt_skin/arm/layer_zone(obj/item/bodypart/limb, layer_index)
