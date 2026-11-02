@@ -53,14 +53,15 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   drawing its own after they're dropped), the templates and sprites read most lately (a waiting job holds its own
   template), the plain human template for the round, and each splat's rasters as one text, its four directions packed
   and joined, so masks made again with one more splat rasterise only that one. A job reads the sprites of its parts or
-  shape one direction a piece first, and draws a canvas field a band a piece. A body whose new masks aren't made yet
+  shape one direction a piece first, and draws a field a band a piece. A field keeps the noise lattice its bands
+  sample until it's done, so it hashes no point twice, and goes with its job. A body whose new masks aren't made yet
   draws the ones it had, if any, and is drawn again once they are. A job that runtimes or reads a missing sprite is
   cached as failed, and isn't queued again while that's kept. `SSdirt.finish_all()` makes everything queued at once,
   for tests. With `DIRT_MASKS_DEFERRED` commented out there's no queue: masks are made as they're asked for.
   - Every cache is bounded: masks 256, rasters 2048, templates 16, sprite reads 256, sprite facings 2048, coverage reads
     512, part fields 256, seed texts' draft words 64, slime colours 64, sweat's multipliers 64, wags' sprites 16 and the
-    noise lattice's points 2048. The hair's sources are kept a hairstyle and hair-mask icon each, as tg keeps those
-    icons (`blended_hair_icons_cache`).
+    noise lattice's points 2048, as many again for the field being drawn. The hair's sources are kept a hairstyle and
+    hair-mask icon each, as tg keeps those icons (`blended_hair_icons_cache`).
 - **Where general dirt lands** (`dirt_land()`). A cause reaches a fixed set of limbs (`dirt_cause_reach()`, written from
   the reference generator by script and pinned by the corpus), and every carrier that shows on one of them takes the
   deposit for those limbs (`dirt_shown_carriers()`): each worn item drawn on the body, each piece of underclothes, and
@@ -209,7 +210,9 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
 - **The canvas generator** (`canvas.dm`) draws dirt for what isn't the template body. Its fields lie in mob space,
   pixels across from the tile's middle and up from its floor, so every canvas samples one field through its own offset
   and a tail's mud line meets the legs'. The game clips each canvas to the real sprite. A mask job draws a field
-  `DIRT_FIELD_BAND_PIXELS` a piece, once for every direction it serves; a douse the same.
+  `DIRT_FIELD_BAND_PIXELS` a piece, once for every direction it serves; a douse the same. Bands on the body too: a
+  plunge, a blast or a douse on a body's template is a field of its own in each direction
+  (`/datum/dirt_canvas_field/body`), its coat bound a band of rows a piece, and drawn whole as its bands back to back.
 - **Wagging tails.** A wagging tail draws its dirt baked on every frame of its wag, one animated icon a layer, made at
   its first wag after its dirt changes and kept until it changes again; nothing shows while it's made, but a one-frame
   wag shows its still dirt, and keeps it where its frame shows the still sprite. Each frame takes the still tail's dirt

@@ -339,15 +339,53 @@
 	src.level = level
 
 /**
- * Every pixel of the surface, the margin's too, by at().
+ * Returns whether a cause coats the whole body from the field in mob space (/datum/dirt_feature/coverage): a plunge,
+ * a blast or a douse. A body's deposit of one is drawn a band of rows at a time (/datum/dirt_canvas_field/body).
+ *
+ * Arguments:
+ * - cause: A DIRT_CAUSE_* define, or null for mess.
+ */
+/proc/dirt_coverage_cause(cause)
+	return cause == DIRT_CAUSE_PLUNGE || cause == DIRT_CAUSE_BLAST || cause == DIRT_CAUSE_DOUSE
+
+/**
+ * Tells the coat what dirt_rasterise_level() tells it before it's drawn: its material's light and glossy flags, and
+ * whether it's on bare skin.
+ *
+ * Arguments:
+ * - material: The /datum/dirt_material it's made of, or null.
+ * - on_skin: Whether it's drawn on bare skin.
+ */
+/datum/dirt_feature/coverage/proc/set_material(datum/dirt_material/material, on_skin)
+	var/material_flags = material?.flags
+	light = !!(material_flags & DIRT_MATERIAL_LIGHT)
+	glossy = !!(material_flags & DIRT_MATERIAL_GLOSSY)
+	src.on_skin = on_skin
+
+/**
+ * Every pixel of the surface, the margin's too: bind_rows() over every row.
  */
 /datum/dirt_feature/coverage/bind(datum/dirt_surface/surface, alist/surface_rows)
 	drawn_pixels = alist()
+	bind_rows(surface, 0, surface.height - 1)
+
+/**
+ * Works out the coat on some rows of the surface, every pixel of them, the margin's too, by at(), added to
+ * drawn_pixels. Each pixel is worked out alone, so rows bound a band at a time from the top, as a body field binds them
+ * (/datum/dirt_canvas_field/body), give what bind() gives, in its order.
+ *
+ * Arguments:
+ * - surface: The view's surface.
+ * - first_row: The first row, from 0.
+ * - last_row: The last row.
+ */
+/datum/dirt_feature/coverage/proc/bind_rows(datum/dirt_surface/surface, first_row, last_row)
+	drawn_pixels ||= alist()
 	var/list/flags_of = surface.flags_of
 	var/list/theta_of = surface.theta_of
 	var/list/height_of = surface.height_of
 	var/width = surface.width
-	for(var/index in 1 to length(flags_of))
+	for(var/index in first_row * width + 1 to (last_row + 1) * width)
 		var/limb = DIRT_PIXEL_LIMB(flags_of[index])
 		if(!limb)
 			continue
@@ -425,9 +463,10 @@
 /datum/dirt_feature/coverage/douse
 	/// Its draws, from dirt_douse_draws().
 	var/datum/dirt_douse_draws/draws
-	/// Each column's top body row, indexed by column + 1, or null where the column has none; set by bind().
+	/// Each column's top body row, indexed by column + 1, or null where the column has none; set as its first rows are
+	/// bound (bind_rows()).
 	var/list/tops
-	/// The columns of a mouth in the view it's drawn on, set by bind().
+	/// The columns of a mouth in the view it's drawn on, set with `tops`.
 	var/list/mouth_columns
 
 /**
@@ -442,9 +481,12 @@
 	src.draws = draws
 
 /**
- * Reads each column's top body row and the view's mouth columns first: any head's, not only a human's.
+ * Reads each column's top body row from the whole surface and the view's mouth columns as its first rows are bound:
+ * any head's, not only a human's.
  */
-/datum/dirt_feature/coverage/douse/bind(datum/dirt_surface/surface, alist/surface_rows)
+/datum/dirt_feature/coverage/douse/bind_rows(datum/dirt_surface/surface, first_row, last_row)
+	if(tops)
+		return ..()
 	// the columns of the mouth's pixels, as a human head's guard has them (dirt_mouth_pixels())
 	mouth_columns = list()
 	for(var/list/spot as anything in dirt_mouth_pixels(surface.direction))

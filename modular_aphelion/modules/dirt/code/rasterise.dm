@@ -225,7 +225,8 @@
  * same draws (dirt_cause_features()), merged by role rank with the later level winning a tie. A material its cause
  * draws darker (/datum/dirt_material/var/darker_causes) then goes a step darker, haze to film and film to body. On a
  * bare body's skin, a deposit with a hand-painted design (dirt_painted_rasterise()) wears it below the head in place
- * of its own marks, which the head keeps. Then the whole is despeckled (dirt_rasterise_deposit()). Under
+ * of its own marks, which the head keeps. Then the whole is despeckled (dirt_rasterise_deposit()). A plunge, a blast
+ * or a douse is drawn by its body field (/datum/dirt_canvas_field/body), its bands back to back. Under
  * DIRT_DRAFT_EXACT a general deposit is drawn drafting (dirt_drafted()): its noise samples v23's hash, from a lattice
  * emptied as it begins and as it ends, whether it ends well or in a runtime, so mess drawn after never samples it.
  *
@@ -251,8 +252,9 @@
 #endif
 
 /**
- * Returns a general deposit drawn on one direction of a body, for dirt_rasterise(): levels 1 to `level`, made darker
- * where its material is for its cause, its painted design on a bare body's skin, despeckled.
+ * Returns a general deposit drawn on one direction of a body, for dirt_rasterise(): levels 1 to `level`, then its
+ * finish (dirt_finish_deposit()). A plunge, a blast or a douse is its body field's bands drawn back to back
+ * (/datum/dirt_canvas_field/body), as a mask job draws them a piece each.
  *
  * Arguments:
  * - cause: A general DIRT_CAUSE_* define.
@@ -261,11 +263,29 @@
  */
 /proc/dirt_rasterise_deposit(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted)
 	RETURN_TYPE(/datum/dirt_pixels)
+	if(dirt_coverage_cause(cause))
+		var/datum/dirt_canvas_field/body/field = new(cause, material, level, variant, side, surface_kind, surface, painted)
+		for(var/band in 1 to field.level * ceil(surface.height / field.band_rows))
+			if(field.draw_rows(field.band_rows))
+				break
+		return field.merged
 	var/alist/surface_rows = dirt_surface_rows(surface)
 	var/datum/dirt_pixels/merged = new(surface.width, surface.height)
 	for(var/each_level in 1 to level)
 		var/list/features = dirt_runs_apart(dirt_cause_features(cause, each_level, variant, side), surface, surface_rows)
 		dirt_stack_level(merged, dirt_rasterise_level(features, surface_kind, surface, surface_rows, material))
+	return dirt_finish_deposit(merged, cause, material, level, variant, side, surface_kind, surface, painted)
+
+/**
+ * Returns a general deposit on a body finished, its levels stacked (dirt_stack_level()): made darker where its
+ * material is for its cause, its painted design on a bare body's skin, despeckled.
+ *
+ * Arguments:
+ * - merged: Its levels, stacked; changed.
+ * - cause, material, level, variant, side, surface_kind, surface, painted: As dirt_rasterise_deposit()'s.
+ */
+/proc/dirt_finish_deposit(datum/dirt_pixels/merged, cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted)
+	RETURN_TYPE(/datum/dirt_pixels)
 	if(length(material.darker_causes) && (cause in material.darker_causes))
 		var/list/stepped = dirt_stepped_up_roles()
 		var/list/roles = merged.roles
@@ -283,6 +303,83 @@
 					design.thicknesses[index] = merged.thicknesses[index]
 			merged = design
 	return dirt_despeckle(merged, surface)
+
+/**
+ * A plunge, a blast or a douse on one direction of a body, as dirt_rasterise_deposit() draws it, drawn some rows at a
+ * time (draw_rows()): a mask job draws it a band a piece (dirt_canvas_field_band()) and keeps it among its fields
+ * (/datum/dirt_mask_job/proc/field_for()). Each level's whole-body coat is bound a band of rows at a time
+ * (/datum/dirt_feature/coverage/proc/bind_rows()), and once its last row is, the level is finished as any level is
+ * (dirt_rasterise_level(), which finds the coat bound) and stacked; once the last level is, the deposit is finished
+ * (dirt_finish_deposit()).
+ *
+ * The same pixels however it's banded: dirt_rasterise_deposit() draws a whole deposit through it too, its bands back to
+ * back, so the job's draw and the whole one are one code path. Each coat pixel is worked out from that pixel alone, a
+ * douse's tops are read from the whole surface on its first band, the level's features are made as its first band
+ * begins, and each finish runs once, on the whole level and the whole deposit.
+ */
+/datum/dirt_canvas_field/body
+	/// The body's surface in the direction.
+	var/datum/dirt_surface/surface
+	/// Its pixels by limb and row (dirt_surface_rows()).
+	var/alist/surface_rows
+	/// The variant, its features' stream.
+	var/variant
+	/// Whether the body is bare, so bare skin takes the cause's painted design.
+	var/painted = FALSE
+	/// The level being drawn's whole-body coat, bound a band at a time, or null between levels.
+	var/datum/dirt_feature/coverage/cover
+
+/**
+ * Arguments:
+ * - cause: DIRT_CAUSE_PLUNGE, DIRT_CAUSE_BLAST or DIRT_CAUSE_DOUSE.
+ * - material, level, variant, side, surface_kind, surface, painted: As dirt_rasterise()'s.
+ */
+/datum/dirt_canvas_field/body/New(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted)
+	// not a canvas's, so the canvas field's New() isn't run
+	src.cause = cause
+	src.material = material
+	src.level = min(level, dirt_cause_max_level(cause))
+	src.variant = variant
+	src.side = side
+	src.surface_kind = surface_kind
+	src.surface = surface
+	src.painted = painted
+	surface_rows = dirt_surface_rows(surface)
+	merged = new(surface.width, surface.height)
+	band_rows = dirt_field_band_rows(surface.width)
+
+/**
+ * Binds the level's coat on its next rows: its features as it begins (dirt_cause_features()), and once its last row is
+ * bound its finish (dirt_rasterise_level()), stacked on the levels before; once the last level's is, the deposit's
+ * finish (dirt_finish_deposit()). Call it drafting.
+ *
+ * Arguments:
+ * - rows: The most rows to bind.
+ *
+ * Returns whether every level is drawn.
+ */
+/datum/dirt_canvas_field/body/draw_rows(rows)
+	if(done)
+		return TRUE
+	if(!features)
+		drawing_level++
+		features = dirt_runs_apart(dirt_cause_features(cause, drawing_level, variant, side), surface, surface_rows)
+		cover = locate(/datum/dirt_feature/coverage) in features
+		cover.set_material(material, surface_kind == DIRT_SURFACE_SKIN)
+		next_row = 0
+	var/last_row = min(next_row + rows, surface.height) - 1
+	cover.bind_rows(surface, next_row, last_row)
+	next_row = last_row + 1
+	if(next_row < surface.height)
+		return FALSE
+	dirt_stack_level(merged, dirt_rasterise_level(features, surface_kind, surface, surface_rows, material))
+	features = null
+	cover = null
+	if(drawing_level < level)
+		return FALSE
+	merged = dirt_finish_deposit(merged, cause, material, level, variant, side, surface_kind, surface, painted)
+	done = TRUE
+	return TRUE
 
 /**
  * Lays one level of a deposit over the levels under it, changing them: each pixel takes the level's role where it
@@ -580,10 +677,7 @@
 			coats += feature
 	var/material_flags = material?.flags
 	var/datum/dirt_feature/coverage/cover = locate() in coats
-	if(cover)
-		cover.light = !!(material_flags & DIRT_MATERIAL_LIGHT)
-		cover.glossy = !!(material_flags & DIRT_MATERIAL_GLOSSY)
-		cover.on_skin = on_skin
+	cover?.set_material(material, on_skin)
 	for(var/datum/dirt_feature/feature as anything in coats)
 		if(feature.covering)
 			surface.outline()

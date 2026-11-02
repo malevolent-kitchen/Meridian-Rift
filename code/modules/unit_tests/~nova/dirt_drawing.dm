@@ -28,6 +28,7 @@
 	check_bare_flips()
 	check_odd_bodies()
 	check_wash()
+	check_band_interrupted()
 	check_sweat()
 	check_wet_pending()
 	check_parts_take_body_dirt()
@@ -1356,6 +1357,91 @@
 	TEST_ASSERT(!length(inset_images(body, SHOES_LAYER)) && !length(inset_images(body, UNIFORM_LAYER)), "The washed shorts or boots still draw dirt.")
 	for(var/zone in dirt_skin_zones())
 		TEST_ASSERT(!length(skin_images(body, zone, DIRT_SKIN_LAYER)), "The washed skin still draws dirt on the [zone].")
+
+/**
+ * A field half drawn when its job stops. A bare body's level 3 douse has its job worked a piece at a time until two
+ * bands of its first field are drawn, the field holding the lattice they sampled and SSdirt neither drafting nor holding
+ * it between pieces, so a shot of mess drawn then draws as it does with no field open. Washed, the body's jobs dropped
+ * as SSdirt drops a job no body waits for, the field goes with its job and SSdirt holds none of its lattice. The douse
+ * landed again draws, cold, the masks a second bare body's douse made start to end draws: their key and every limb's
+ * pixels.
+ */
+/datum/unit_test/dirt_drawing/proc/check_band_interrupted()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/whole_body = allocate(/mob/living/carbon/human/consistent)
+	var/datum/component/dirtiness/whole_own = whole_body.LoadComponent(/datum/component/dirtiness)
+	whole_own.side = 1
+	TEST_ASSERT(dirt_land(whole_body, DIRT_CAUSE_DOUSE, DIRT_MATERIAL_ASH, 3, 0), "A douse of ash landed nowhere on a bare body.")
+	SSdirt.finish_all()
+	var/datum/dirt_masks/whole = whole_own.skin?.masks
+	var/datum/dirt_mask_request/request = whole_own.skin?.request
+	TEST_ASSERT(whole && whole.key == whole_own.skin.key && request?.painted, "A bare body's douse wasn't made, or wasn't asked for painted.")
+	// the douse drawn again below from neither, as rasterise_next() keys it
+	SSdirt.masks.forget(whole.key)
+	SSdirt.rasters.forget("[dirt_template_key(request.zone_sources)]|[DIRT_SURFACE_SKIN]|[DIRT_CAUSE_DOUSE]:[DIRT_MATERIAL_ASH]:3:0:1:[request.painted]")
+
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/datum/component/dirtiness/own = body.LoadComponent(/datum/component/dirtiness)
+	own.side = 1
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_DOUSE, DIRT_MATERIAL_ASH, 3, 0), "A douse of ash landed nowhere on a second bare body.")
+	var/douse_key = own.skin?.key
+	var/datum/dirt_mask_job/job = douse_key && SSdirt.mask_jobs[douse_key]
+	TEST_ASSERT(douse_key == whole.key && job, "The second bare body's douse wasn't queued under the first's key.")
+	var/datum/dirt_canvas_field/body/field
+	for(var/piece in 1 to job.most_pieces())
+		var/finished = job.next_piece()
+		TEST_ASSERT(!SSdirt.drafting && !SSdirt.lattice_points, "SSdirt is left drafting, or holding a field's lattice, after a piece of the douse's job.")
+		field = open_field(job)
+		if(finished || (field && field.next_row >= 2 * field.band_rows))
+			break
+	TEST_ASSERT(field?.drawing_level == 1 && field.next_row == 2 * field.band_rows && length(field.lattice), "The douse's job didn't stop two bands into its first field, holding the lattice they sampled.")
+
+	TEST_ASSERT(dirt_mess_land(body, DIRT_ZONE_CHEST), "A shot of mess landed nowhere on the doused body.")
+	var/shot_key = own.skin.key
+	var/datum/dirt_splat/shot
+	for(var/datum/dirt_splat/splat as anything in own.mess_splats)
+		if(!splat.cause)
+			shot = splat
+	TEST_ASSERT(shot, "The shot of mess didn't land on the doused body's skin.")
+	var/datum/dirt_surface/surface = job.template.surfaces[SOUTH]
+	var/aimed = "[DIRT_CAUSE_AIMED_PREFIX][shot.zone]"
+	var/datum/dirt_pixels/open_shot = dirt_rasterise(aimed, null, shot.level, shot.variant, 1, DIRT_SURFACE_SKIN, surface)
+
+	body.wash(CLEAN_WASH)
+	TEST_ASSERT(!own.mess_count(), "A wash left the douse or the shot on the body.")
+	// the washed body waits for neither, and no other body does
+	SSdirt.drop_mask_job(douse_key, body)
+	SSdirt.drop_mask_job(shot_key, body)
+	TEST_ASSERT(!(job in SSdirt.queue) && !SSdirt.mask_jobs[douse_key] && !SSdirt.mask_jobs[shot_key], "The washed body's jobs are still queued once dropped.")
+	var/datum/weakref/field_ref = WEAKREF(field)
+	field = null
+	job = null
+	TEST_ASSERT(!field_ref.resolve(), "The douse's field, dropped half drawn, outlives its job.")
+	TEST_ASSERT(!SSdirt.drafting && !SSdirt.lattice_points && !length(SSdirt.lattice), "SSdirt is left drafting, or holding the dropped field's lattice.")
+	var/datum/dirt_pixels/closed_shot = dirt_rasterise(aimed, null, shot.level, shot.variant, 1, DIRT_SURFACE_SKIN, surface)
+	TEST_ASSERT_EQUAL(open_shot.drawn(), closed_shot.drawn(), "A shot of mess drawn between a field's bands draws otherwise than with no field open.")
+
+	TEST_ASSERT(dirt_land(body, DIRT_CAUSE_DOUSE, DIRT_MATERIAL_ASH, 3, 0), "The douse landed nowhere on the washed body.")
+	SSdirt.finish_all()
+	var/datum/dirt_masks/made = own.skin?.masks
+	TEST_ASSERT(made && made != whole && made.key == whole.key, "The douse landed again on the washed body wasn't made anew under the first body's key.")
+	TEST_ASSERT_EQUAL(length(made.baked_by_limb), length(whole.baked_by_limb), "The douse landed again on the washed body draws on another number of limbs than the first body's.")
+	for(var/zone, baked in whole.baked_by_limb)
+		TEST_ASSERT(made.baked_by_limb[zone] && baked_digest(made.baked_by_limb[zone]) == baked_digest(baked), "The douse landed again on the washed body draws its [zone] otherwise than the first body's.")
+
+/**
+ * Returns the body field a mask job is drawing a band at a time, or null.
+ *
+ * Arguments:
+ * - job: The job.
+ */
+/datum/unit_test/dirt_drawing/proc/open_field(datum/dirt_mask_job/job)
+	RETURN_TYPE(/datum/dirt_canvas_field/body)
+	for(var/field_key, held in job.canvas_fields)
+		var/datum/dirt_canvas_field/body/field = held
+		if(istype(field) && !field.done)
+			return field
+	return null
 
 /**
  * Returns the general deposits among splats, oldest first.
