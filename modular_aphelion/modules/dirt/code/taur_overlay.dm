@@ -1,8 +1,8 @@
 /datum/bodypart_overlay/mutant/taur_body
 	/// The taur body as mess reads it (dirt_read_source()), or null when it can't be.
 	var/datum/dirt_taur_source/dirt_source
-	/// What dirt_source was read for: the accessory, its base state (standing or lying) and the limb's gender.
-	var/dirt_source_key
+	/// What dirt_source was read for: list(the accessory, its base state (standing or lying), the limb's gender).
+	var/list/dirt_source_read
 
 /**
  * A taur body carrying dirt (its owner's part_mess_splats and part_splats in ORGAN_SLOT_EXTERNAL_TAUR: pools and general
@@ -30,7 +30,8 @@
 	var/datum/component/dirtiness/carrier = dirt_pools_carrier(limb)
 	if(!carrier)
 		return
-	var/datum/dirt_masks/masks = carrier.ready_taur_masks(dirt_read_source(limb))
+	// dirt_pools_carrier() read the taur body just now
+	var/datum/dirt_masks/masks = carrier.ready_taur_masks(dirt_source)
 	. += "[DIRT_PRIVATE_KEY]pools=[masks ? masks.key : "pending"]"
 
 /**
@@ -53,7 +54,7 @@
  * Returns the taur body as dirt reads it: each of its layers' images, as get_images() draws them, their states taken
  * together (dirt_read_images()), or null when they draw nothing on the 64x32 taur canvas or its kind takes no dirt: Big
  * Legs, legs under the rider with no taur back. Read again when the accessory, its base state or the limb's gender
- * changes.
+ * changes, each compared as it is.
  *
  * Arguments:
  * - limb: The chest it's drawn on.
@@ -63,10 +64,11 @@
 	var/datum/sprite_accessory/taur/kind = sprite_datum
 	if(!kind || (kind.taur_mode & BODYSHAPE_TAUR_BIG_LEGS_ALL))
 		return null
-	var/read_key = "[sprite_datum.type]|[get_base_icon_state()]|[limb?.limb_gender]"
-	if(read_key == dirt_source_key)
+	var/base_state = get_base_icon_state()
+	var/gender = limb?.limb_gender
+	if(dirt_source_read && dirt_source_read[1] == kind && dirt_source_read[2] == base_state && dirt_source_read[3] == gender)
 		return dirt_source
-	dirt_source_key = read_key
+	dirt_source_read = list(kind, base_state, gender)
 	dirt_source = null
 	var/list/read = dirt_read_images(limb)
 	if(read && get_icon_dimensions(read[1])["width"] == DIRT_TAUR_WIDTH)

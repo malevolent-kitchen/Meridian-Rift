@@ -611,7 +611,8 @@
  * Returns whether a body draws the sprites zone sources name, as dirt_zone_sources() reads them, without building them:
  * the sheet and state of each limb in some zones and of its hand, the eyes, and whether the head is a human's. Skin
  * mess asks it only when what a limb is drawn from has changed since it last matched (skin_reads); a worn garment's
- * mess, a taur body's or taur suit's pools and the vulva's ring of skin ask it on every draw.
+ * mess, a taur suit's pools and the vulva's ring of skin ask it on every draw; a taur body's pools only once its
+ * rider's notes differ (rider_reads).
  *
  * Arguments:
  * - body: The body.

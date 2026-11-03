@@ -21,6 +21,10 @@
 	var/datum/dirt_shape_source/dirt_shape
 	/// What dirt_shape was read for: the accessory, its feature key and base state, the limb's gender and its sheet.
 	var/dirt_shape_read_key
+	/// What dirt_shape was last read or found under with the part's own render key, still (dirt_shape_render_key()):
+	/// list(the accessory, the limb's gender, a copy of the key without its dirt), or null. The same three find it again
+	/// without building dirt_shape_read_key.
+	var/list/dirt_shape_own_read
 	/// A wagging tail as dirt reads it wagging (dirt_shape_source_of()), or null when it can't be.
 	var/datum/dirt_shape_source/dirt_wag_shape
 	/// What dirt_wag_shape was read for, as dirt_shape_read_key.
@@ -126,24 +130,35 @@
 /**
  * Returns the part as dirt reads it: each of its layers' images, as get_images() draws them (dirt_read_shape()), or
  * null when it takes no dirt, draws nothing, or sits on no canvas. Read again when what get_images() reads changes; a
- * tail is read still, and apart, wagging, as dirt_wag_frames() makes of it. Each read is kept until the next.
+ * tail is read still, and apart, wagging, as dirt_wag_frames() makes of it. Each read is kept until the next. Given the
+ * part's own render key while it's still, the same key, accessory and limb gender as when it was last read or found
+ * find it again (dirt_shape_own_read): the key holds the feature key, base state and sheet the read's key is built from.
  *
  * Arguments:
  * - limb: The limb it's drawn on.
  * - wagged: Whether to read a tail wagging.
+ * - own_key: For a still read of a part that isn't wagging, its own render key without its dirt, as icon_render_key()
+ *   builds it; or null.
  */
-/datum/bodypart_overlay/mutant/proc/dirt_shape_source_of(obj/item/bodypart/limb, wagged = FALSE)
+/datum/bodypart_overlay/mutant/proc/dirt_shape_source_of(obj/item/bodypart/limb, wagged = FALSE, list/own_key = null)
 	RETURN_TYPE(/datum/dirt_shape_source)
+	// noted only once a kind and an accessory were found, so the kind isn't looked up again
+	if(own_key && !wagged && dirt_shape_own_read && dirt_shape_own_read[1] == sprite_datum && dirt_shape_own_read[2] == limb?.limb_gender && dirt_shape_own_read[3] ~= own_key)
+		return dirt_shape
 	var/kind = dirt_shape_kind()
 	if(!kind || !sprite_datum)
 		return null
 	var/read_key = "[sprite_datum.type]|[get_feature_key_for_overlay()]|[get_base_icon_state()]|[limb?.limb_gender]|[sprite_datum.get_special_icon(limb?.owner, src)]"
 	if(read_key == (wagged ? dirt_wag_read_key : dirt_shape_read_key))
+		if(own_key && !wagged)
+			dirt_shape_own_read = list(sprite_datum, limb?.limb_gender, own_key.Copy())
 		return wagged ? dirt_wag_shape : dirt_shape
 	var/datum/dirt_shape_source/read = dirt_read_shape(limb, kind)
 	if(!wagged)
 		dirt_shape_read_key = read_key
 		dirt_shape = read
+		// a render key noted before was another read's
+		dirt_shape_own_read = own_key ? list(sprite_datum, limb?.limb_gender, own_key.Copy()) : null
 		return read
 	// the wag is told from the still sprite it moves
 	var/datum/dirt_shape_source/still = read && dirt_shape_source_of(limb)
@@ -231,7 +246,8 @@
  */
 /datum/bodypart_overlay/mutant/proc/dirt_shape_slot(mob/living/carbon/human/owner, datum/component/dirtiness/carrier)
 	for(var/organ_slot in carrier?.part_splats)
-		var/obj/item/organ/organ = owner.get_organ_slot(organ_slot)
+		// get_organ_slot(), read from the slot list itself: this runs on every key of a dirty body's parts
+		var/obj/item/organ/organ = owner.organs_slot[organ_slot]
 		if(organ?.bodypart_overlay == src)
 			return organ_slot
 	return null
@@ -276,7 +292,8 @@
  * follow them, kept on its own mob (limb_icons_for()): a wagging tail's wag's (ready_wag_masks()), so it's drawn again
  * as a wag starts and stops and once its frames are made. Asking queues masks not made yet. A still tail asks for no
  * frames, but drops the job of those its dirt changed under unless its next wag would ask for the same. Every mutant
- * part's icon_render_key() calls it, with dirt_shape_overlay()'s first checks.
+ * part's icon_render_key() calls it, with dirt_shape_overlay()'s first checks. A still part is read through its own
+ * render key (dirt_shape_source_of()).
  *
  * Arguments:
  * - key: The part's render key, as icon_render_key() returns it, added to.
@@ -293,12 +310,16 @@
 	if(!length(carrier?.part_splats))
 		return
 	var/organ_slot = dirt_shape_slot(owner, carrier)
-	var/datum/dirt_shape_source/source = organ_slot && dirt_shape_source_of(limb)
+	if(!organ_slot)
+		return
+	var/wagging = dirt_wagging()
+	// the key built so far is the part's own: while it's still, it covers what the still read is drawn from
+	var/datum/dirt_shape_source/source = dirt_shape_source_of(limb, FALSE, wagging ? null : key)
 	if(!source)
 		return
 	var/datum/dirt_masks/masks = carrier.ready_shape_masks(organ_slot, source)
 	var/datum/dirt_drawing/drawing = carrier.part_drawings?[organ_slot]
-	if(dirt_wagging())
+	if(wagging)
 		masks = carrier.ready_wag_masks(organ_slot, dirt_shape_source_of(limb, TRUE))
 	else if(drawing?.wag?.superseded_key && SSdirt.mask_jobs[drawing.wag.superseded_key])
 		// frames still being made for dirt that's since changed
@@ -432,7 +453,7 @@
 	return wagging
 
 /// Reads the tail still, so a wag never makes its still masks again, or wagging for its wag.
-/datum/bodypart_overlay/mutant/tail/dirt_shape_source_of(obj/item/bodypart/limb, wagged = FALSE)
+/datum/bodypart_overlay/mutant/tail/dirt_shape_source_of(obj/item/bodypart/limb, wagged = FALSE, list/own_key = null)
 	RETURN_TYPE(/datum/dirt_shape_source)
 	var/was_wagging = wagging
 	wagging = wagged

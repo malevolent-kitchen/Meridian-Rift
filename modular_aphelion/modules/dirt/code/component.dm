@@ -42,6 +42,12 @@
 	/// What skin_hidden() last read: list(the body's overlays_standing[UNIFORM_LAYER], its [SUIT_LAYER], the organ in
 	/// its taur body's slot or null, whether dirt_body_hidden() found the body hidden), or null to read it again.
 	var/list/hidden_read
+	/// What the taur body's rider was drawn from when it last matched the request of the taur body's masks
+	/// (rider_unchanged()): alist(body zone = /obj/item/bodypart/proc/dirt_sprite_reads(), null with no limb, "eyes" =
+	/// dirt_eye_reads()), for rider_reads_for.
+	var/alist/rider_reads
+	/// The taur body's request rider_reads were read for. Another one reads them again.
+	var/datum/dirt_mask_request/rider_reads_for
 	/// A person's underclothes' splats: alist(underclothes key = list of /datum/dirt_splat, oldest first), keyed by the
 	/// piece and its accessory (dirt_underclothes_key()). They stay while the piece is off or hidden.
 	var/alist/underclothes_splats
@@ -658,13 +664,15 @@
 	if(eyes)
 		skin_reads["eyes"] = dirt_eye_reads(body, skin.request.zone_sources)
 
-/// Drops what the skin's sprites were last read from (skin_reads), which holds the limbs and eyes read, and whether the
-/// body was hidden (hidden_read), which holds the worn sprites read, so none that leaves is kept: the next draw reads
-/// them again.
+/// Drops what the skin's sprites and the taur body's rider were last read from (skin_reads, rider_reads), which hold the
+/// limbs and eyes read, and whether the body was hidden (hidden_read), which holds the worn sprites read, so none that
+/// leaves is kept: the next draw reads them again.
 /datum/component/dirtiness/proc/forget_skin_reads()
 	skin_reads = null
 	skin_reads_for = null
 	hidden_read = null
+	rider_reads = null
+	rider_reads_for = null
 
 /**
  * Returns the masks of each piece of a person's underclothes that has some drawn and is worn and shows now, asking for
@@ -844,7 +852,9 @@
  * lies as pools along the back of its sprite, keeping clear of the rider's mess; general deposits land by the part's own
  * rules (dirt_shape_deposit()), the hair's as hair (dirt_hair_dirt()), on the person's dirtier side. Masks made for
  * another sprite (lying down, another kind, another hairstyle or hat) or, on a taur body, another rider are dropped and
- * made again; a wag never does, as a tail is read still.
+ * made again; a wag never does, as a tail is read still. A steady draw compares a few vars: the source a request was
+ * made with stands for its key, the rider is read again only once what a limb or the eyes are drawn from changes
+ * (rider_unchanged()), and a taur body's mess and deposits are merged only as a request is made.
  *
  * Arguments:
  * - organ_slot: The part's ORGAN_SLOT_* define, or DIRT_CARRIER_HAIR.
@@ -853,23 +863,77 @@
 /datum/component/dirtiness/proc/ready_shape_masks(organ_slot, datum/dirt_shape_source/source)
 	RETURN_TYPE(/datum/dirt_masks)
 	var/mob/living/carbon/human/body = parent
-	// only a taur body takes mess, merged with its deposits oldest first, as a request takes them
-	var/list/splats = part_mess_splats[organ_slot]
+	var/list/mess = part_mess_splats[organ_slot]
 	var/list/deposits = part_splats?[organ_slot]
-	if(length(deposits))
-		splats = length(splats) ? sortTim(splats + deposits, GLOBAL_PROC_REF(cmp_dirt_splats_landed)) : deposits
-	if(!length(splats) || !source || !istype(body))
+	if((!length(mess) && !length(deposits)) || !source || !istype(body))
 		return null
 	part_drawings ||= alist()
 	var/datum/dirt_drawing/drawing = (part_drawings[organ_slot] ||= new /datum/dirt_drawing)
 	var/taur = source.kind == DIRT_SHAPE_TAUR
-	var/on_hair = source.kind == DIRT_SHAPE_HAIR
-	var/source_key = source.shape_key()
-	if(drawing.request && (drawing.parts_key != source_key || (taur && !dirt_zone_sources_match(body, drawing.request.zone_sources))))
+	// a source is never changed, so the one a request was made with keys it as it did then
+	if(drawing.request && ((drawing.request.shape_source != source && drawing.parts_key != source.shape_key()) || (taur && !rider_unchanged(body, drawing.request))))
 		drawing.forget(TRUE)
 	if(!drawing.request)
-		drawing.start(new /datum/dirt_mask_request(taur ? DIRT_MASKS_TAUR : (on_hair ? DIRT_MASKS_HAIR : DIRT_MASKS_SHAPE), taur ? dirt_zone_sources(body) : null, taur ? DIRT_SURFACE_SKIN : (on_hair ? DIRT_SURFACE_HAIR : DIRT_SURFACE_FUR), splats, shape_source = source, side = length(deposits) ? dirtier_side() : 1), source_key)
+		var/on_hair = source.kind == DIRT_SHAPE_HAIR
+		// only a taur body takes mess, merged with its deposits oldest first, as a request takes them
+		var/list/splats = length(mess) ? mess : deposits
+		if(length(mess) && length(deposits))
+			splats = sortTim(mess + deposits, GLOBAL_PROC_REF(cmp_dirt_splats_landed))
+		drawing.start(new /datum/dirt_mask_request(taur ? DIRT_MASKS_TAUR : (on_hair ? DIRT_MASKS_HAIR : DIRT_MASKS_SHAPE), taur ? dirt_zone_sources(body) : null, taur ? DIRT_SURFACE_SKIN : (on_hair ? DIRT_SURFACE_HAIR : DIRT_SURFACE_FUR), splats, shape_source = source, side = length(deposits) ? dirtier_side() : 1), source.shape_key())
+		if(taur)
+			// read from the body just now, with nothing between that changes a limb, so the draws after only compare
+			note_rider_reads(body, drawing.request)
 	return drawing.current(body, DIRT_REDRAW_BODY)
+
+/**
+ * Returns whether the body draws the rider a taur body's masks were asked for, as dirt_zone_sources_match() reads it.
+ * What each limb and the eyes are drawn from is compared with what they were when they last matched (rider_reads), and
+ * the zone sources read again only once any differs, noting them anew when they still match.
+ *
+ * Arguments:
+ * - body: The person.
+ * - request: The request of the taur body's masks.
+ */
+/datum/component/dirtiness/proc/rider_unchanged(mob/living/carbon/human/body, datum/dirt_mask_request/request)
+	if(rider_reads_for == request && rider_reads_steady(body, request.zone_sources))
+		return TRUE
+	if(!dirt_zone_sources_match(body, request.zone_sources))
+		return FALSE
+	note_rider_reads(body, request)
+	return TRUE
+
+/**
+ * Returns whether every limb and the eyes are drawn from what rider_reads noted, read as dirt_zone_sources_match()
+ * reads them: the limb in each zone, or none in it then and now, and the eyes and the head they're read through.
+ *
+ * Arguments:
+ * - body: The person.
+ * - zone_sources: The sprites the notes were read against, the request's.
+ */
+/datum/component/dirtiness/proc/rider_reads_steady(mob/living/carbon/human/body, list/zone_sources)
+	for(var/zone in GLOB.all_body_zones)
+		// get_bodypart(), read from its cache itself: this runs on every draw of a dirty taur body
+		var/obj/item/bodypart/checked = body.real_bodypart_cache[zone]
+		var/list/read = rider_reads[zone]
+		if(checked ? (!read || !checked.dirt_sprite_unchanged(read)) : read)
+			return FALSE
+	return dirt_eyes_unchanged(body, zone_sources, rider_reads["eyes"])
+
+/**
+ * Notes what every zone's limb and the eyes are drawn from now, for the request of the taur body's masks (rider_reads):
+ * its zone sources name what they draw.
+ *
+ * Arguments:
+ * - body: The person.
+ * - request: The request.
+ */
+/datum/component/dirtiness/proc/note_rider_reads(mob/living/carbon/human/body, datum/dirt_mask_request/request)
+	rider_reads_for = request
+	rider_reads = alist()
+	for(var/zone in GLOB.all_body_zones)
+		var/obj/item/bodypart/checked = body.get_bodypart(zone)
+		rider_reads[zone] = checked?.dirt_sprite_reads()
+	rider_reads["eyes"] = dirt_eye_reads(body, request.zone_sources)
 
 /**
  * Returns the masks of a wagging tail's dirt, drawn with its wagging images, or null while there are none to draw
@@ -1071,7 +1135,8 @@
 /**
  * Takes a taur body's or another drawn part's dirt off as it leaves the body, as a genital leaving takes its share,
  * and has SSdirt look again once the change settles. Its leaving draws the body. Eyes leaving are let go of
- * (forget_skin_reads()), and whether the body is hidden is read again as a taur body leaves (skin_hidden()).
+ * (forget_skin_reads()). A taur body leaving has whether the body is hidden read again (skin_hidden()), and lets go of
+ * what its rider was read from (rider_reads).
  *
  * Arguments:
  * - source: The person.
@@ -1084,6 +1149,8 @@
 		forget_skin_reads()
 	if(istype(organ, /obj/item/organ/taur_body))
 		hidden_read = null
+		rider_reads = null
+		rider_reads_for = null
 	else if(!part_splats?[organ.slot])
 		return
 	drop_part(organ.slot)

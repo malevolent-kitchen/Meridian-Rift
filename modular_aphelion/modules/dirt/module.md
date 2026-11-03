@@ -190,6 +190,7 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   - Each taur layer draws its dirt on the pixels it shows: a container just over its images, at their layer and their
     centred offsets, in that layer's own holder (`taur_overlay.dm`). The masks' key goes in the taur body's render key,
     or "pending" while they're made.
+    A steady redraw reads the rider's sprites again only once a var its limbs or eyes are drawn from changes.
   - A taur suit, a garment drawn over the whole taur canvas (`dirt_taur_fitted()`), takes the shot itself and the taur
     body takes none: the suit's back splats draw the same pools, inset over its own pixels on the canvas round the
     body's tile. Its wrapper is drawn 16 px left by `worn_x_offset`, so the 32x32 mess on it goes 16 px right, onto
@@ -204,6 +205,7 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   layers' images, in that layer's own holder. Every mutant part's `get_overlay()` and `icon_render_key()` call
   `dirt_shape_overlay()` and `dirt_shape_render_key()`, which leave at a typecache check for a part that takes none,
   and after one component lookup on a person whose parts hold none.
+  A still part is read again only once its own render key, its accessory or its limb's gender changes.
   - A tail takes ground dirt along its own underside, smoke, wear, machine work and kneeling as a sparse film, a douse
     along its top edges, and a fall, a splash, a plunge and a blast from the canvas field facing north, as it hangs off
     the back. Wings take the same, but the ground and kneeling give them only two drips at level 3, and slime from

@@ -5,6 +5,9 @@
 	var/dirt_source_key
 	/// What the genital drew as a part source (dirt_part_source_of()) under dirt_source_key, or null.
 	var/datum/dirt_part_source/dirt_source
+	/// dirt_source's place over the skin (/datum/dirt_part_source/proc/placed_key() at DIRT_SKIN_LAYER), once asked for;
+	/// or null.
+	var/dirt_source_placed
 
 /**
  * A genital carrying mess of its own (its owner's part_mess_splats) draws it with its front layer: one container just
@@ -59,7 +62,7 @@
  * it (/datum/dirt_masks/var/part_keys), and its share's masks' key, "pending" while they're made; or null while it has
  * neither or doesn't draw as itself. Asking queues share masks not made yet. Given its own render key, the part source
  * is read again only when that changes: the key covers the genital's sprites, colours, layering and device, which are
- * what the part source is read from.
+ * what the part source is read from. Its place over the skin is read once for each part source, which is never changed.
  *
  * Arguments:
  * - limb: The limb it's drawn on.
@@ -71,20 +74,25 @@
 	var/sharing = length(carrier?.part_mess_splats[organ_slot])
 	var/alist/body_keys = carrier?.skin?.masks?.part_keys
 	// a key starts with its part's kind (/datum/dirt_part_source/proc/part_key()): without one of this kind, the part
-	// source needn't be read for it
-	if(body_keys && !dirt_keys_of_kind(body_keys, dirt_part_kind(limb.owner.get_organ_slot(organ_slot))))
+	// source needn't be read for it. The organ is read from the slot list itself, as get_organ_slot() reads it.
+	if(body_keys && !dirt_keys_of_kind(body_keys, dirt_part_kind(limb.owner.organs_slot[organ_slot])))
 		body_keys = null
 	if(!sharing && !body_keys)
 		return null
 	var/datum/dirt_part_source/source
+	var/body_key
 	if(isnull(own_key))
 		source = dirt_share_source(limb)
+		body_key = source && body_keys?[source.placed_key(DIRT_SKIN_LAYER)]
 	else
 		if(own_key != dirt_source_key)
 			dirt_source = dirt_share_source(limb)
 			dirt_source_key = own_key
+			dirt_source_placed = null
 		source = dirt_source
-	var/body_key = source && body_keys?[source.placed_key(DIRT_SKIN_LAYER)]
+		if(source && body_keys)
+			dirt_source_placed ||= source.placed_key(DIRT_SKIN_LAYER)
+			body_key = body_keys[dirt_source_placed]
 	if(!sharing)
 		return body_key && "[DIRT_PRIVATE_KEY]dirt=[body_key]"
 	var/datum/dirt_masks/masks = carrier.ready_part_masks(organ_slot, source)

@@ -41,6 +41,7 @@
 	check_wag_cached()
 	check_hair()
 	check_hat_hides_hair()
+	check_shape_memo()
 
 /**
  * Cut hair (the parity corpus's hair_c) blasted with soot below the hair's first level holds the deposit but draws
@@ -396,6 +397,140 @@
 			if(held.icon == baked)
 				return TRUE
 	return FALSE
+
+/**
+ * What a body's drawn parts are read from is kept between draws and read again on every change to it, each drawn
+ * through update_body_parts() alone: a lizard's tail swapped for another accessory draws masks made for the new tail;
+ * a taur body holding a pool takes walking mud, and its masks take both; the rider's leg swapped for a digitigrade one
+ * has them made again. After each, the part draws the masks a fresh body in the same state draws. The rider's chest
+ * drawn female by its gender alone, which nothing signals, has them asked for from the sprites it draws now.
+ */
+/datum/unit_test/dirt_drawing/proc/check_shape_memo()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/lizard = shape_memo_lizard(/datum/sprite_accessory/tails/lizard/short/twotone::name)
+	var/obj/item/organ/tail = lizard.get_organ_by_type(/obj/item/organ/tail)
+	var/datum/component/dirtiness/own = lizard.GetComponent(/datum/component/dirtiness)
+	var/datum/dirt_drawing/tail_drawing = own?.part_drawings?[tail?.slot]
+	TEST_ASSERT(tail_drawing?.masks, "The lizard's tail draws no plunge, so swapping it can't be checked.")
+	var/short_key = tail_drawing.masks.key
+	var/datum/bodypart_overlay/mutant/tail_overlay = tail.bodypart_overlay
+	tail_overlay.set_appearance(/datum/sprite_accessory/tails/lizard/smooth)
+	lizard.update_body_parts()
+	SSdirt.finish_all()
+	TEST_ASSERT(tail_drawing.masks?.key != short_key, "The lizard's tail swapped for a smooth one draws the short tail's masks.")
+	var/mob/living/carbon/human/consistent/smooth = shape_memo_lizard(/datum/sprite_accessory/tails/lizard/smooth::name)
+	var/obj/item/organ/smooth_tail = smooth.get_organ_by_type(/obj/item/organ/tail)
+	var/datum/bodypart_overlay/mutant/smooth_overlay = smooth_tail?.bodypart_overlay
+	TEST_ASSERT(smooth_overlay?.sprite_datum == tail_overlay.sprite_datum, "A fresh lizard's smooth tail isn't the accessory the swapped one draws.")
+	check_drawn_as(lizard, smooth, tail.slot, "the lizard's tail swapped")
+
+	var/mob/living/carbon/human/consistent/rider = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(give_taur(rider), "Couldn't make the human a horse taur.")
+	var/datum/component/dirtiness/rider_own = rider.LoadComponent(/datum/component/dirtiness)
+	rider_own.side = 1
+	rider_own.add_mess(DIRT_ZONE_BACK, ORGAN_SLOT_EXTERNAL_TAUR, 2, 0)
+	SSdirt.finish_all()
+	var/datum/dirt_drawing/taur_drawing = rider_own.part_drawings?[ORGAN_SLOT_EXTERNAL_TAUR]
+	TEST_ASSERT(taur_drawing?.masks, "The taur body draws no pool, so a deposit joining it can't be checked.")
+	TEST_ASSERT(dirt_land(rider, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0), "Walking through mud landed nowhere on a bare taur.")
+	SSdirt.finish_all()
+	TEST_ASSERT_EQUAL(length(taur_drawing.request?.splats), 2, "The taur body's masks once walking mud joins its pool take [length(taur_drawing.request?.splats)] splats, not the pool and the mud.")
+	check_drawn_as(rider, shape_memo_taur(), ORGAN_SLOT_EXTERNAL_TAUR, "walking mud joining the taur body's pool")
+
+	var/walked_key = taur_drawing.masks?.key
+	var/obj/item/bodypart/taur_leg = rider.get_bodypart(BODY_ZONE_L_LEG)
+	TEST_ASSERT(shape_memo_leg(rider), "Couldn't swap the rider's left leg for a digitigrade one.")
+	qdel(taur_leg)
+	TEST_ASSERT(dirt_zone_sources(rider)[BODY_ZONE_L_LEG], "The rider's digitigrade leg draws no sprite of its own, so the taur body's masks can't be checked against it.")
+	rider.update_body_parts()
+	SSdirt.finish_all()
+	TEST_ASSERT(taur_drawing.masks?.key != walked_key, "The rider's leg swapped for a digitigrade one, the taur body draws the masks made before.")
+	check_drawn_as(rider, shape_memo_taur(TRUE), ORGAN_SLOT_EXTERNAL_TAUR, "the rider's leg swapped for a digitigrade one")
+
+	var/obj/item/bodypart/chest = rider.get_bodypart(BODY_ZONE_CHEST)
+	TEST_ASSERT(chest.is_dimorphic && chest.limb_gender == "m", "The rider's chest isn't drawn male, so drawing it female can't be checked.")
+	var/datum/dirt_mask_request/male_request = taur_drawing.request
+	chest.limb_gender = "f"
+	rider.update_body_parts()
+	TEST_ASSERT(taur_drawing.request && taur_drawing.request != male_request && dirt_template_key(taur_drawing.request.zone_sources) == dirt_template_key(dirt_zone_sources(rider)), "The rider's chest drawn female by its gender alone, the taur body's masks aren't asked for from the sprites it draws now.")
+	// nothing more is checked of them, so they aren't made
+	rider.wash(CLEAN_WASH)
+
+/**
+ * Checks that a part of a body draws the masks a fresh body in the same state draws: their keys the same, its baked
+ * image held in a container over each of the part's layers.
+ *
+ * Arguments:
+ * - body: The body.
+ * - fresh: The fresh body.
+ * - organ_slot: The part's ORGAN_SLOT_* define.
+ * - what: What changed on the body, for the messages.
+ */
+/datum/unit_test/dirt_drawing/proc/check_drawn_as(mob/living/carbon/human/body, mob/living/carbon/human/fresh, organ_slot, what)
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	var/datum/component/dirtiness/fresh_own = fresh?.GetComponent(/datum/component/dirtiness)
+	var/datum/dirt_drawing/drawing = own?.part_drawings?[organ_slot]
+	var/datum/dirt_drawing/fresh_drawing = fresh_own?.part_drawings?[organ_slot]
+	TEST_ASSERT(fresh_drawing?.masks, "A fresh body draws no masks to check [what] against.")
+	TEST_ASSERT_EQUAL(drawing?.masks?.key, fresh_drawing.masks.key, "After [what], the part draws other masks than a fresh body in the same state.")
+	var/obj/item/organ/part = body.get_organ_slot(organ_slot)
+	for(var/layer_key, baked in drawing.masks.baked_by_layer)
+		TEST_ASSERT(holds_baked(body, part.bodypart_owner.body_zone, baked), "After [what], the part draws no container of its masks at its [layer_key] layer.")
+
+/**
+ * Returns a lizard growing a tail, its dirtier side 1, plunged into mud with its masks made.
+ *
+ * Arguments:
+ * - tail_name: The name of the tail's sprite accessory.
+ */
+/datum/unit_test/dirt_drawing/proc/shape_memo_lizard(tail_name)
+	RETURN_TYPE(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/consistent/lizard = allocate(/mob/living/carbon/human/consistent)
+	lizard.set_species(/datum/species/lizard)
+	lizard.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part(tail_name, list("#5A8A4A", "#C8D8B0", "#3A2A20"))
+	lizard.dna.species.regenerate_organs(lizard)
+	lizard.update_body(is_creating = TRUE)
+	var/datum/component/dirtiness/own = lizard.LoadComponent(/datum/component/dirtiness)
+	own.side = 1
+	dirt_land(lizard, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0)
+	SSdirt.finish_all()
+	return lizard
+
+/**
+ * Returns a fresh horse taur, its dirtier side 1, its taur body holding a pool and then walking mud, drawn first with
+ * both, with its masks made; its left leg swapped for a digitigrade one before either lands when asked.
+ *
+ * Arguments:
+ * - digitigrade: Whether to swap the left leg first.
+ */
+/datum/unit_test/dirt_drawing/proc/shape_memo_taur(digitigrade = FALSE)
+	RETURN_TYPE(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/consistent/rider = allocate(/mob/living/carbon/human/consistent)
+	if(!give_taur(rider))
+		return null
+	if(digitigrade)
+		var/obj/item/bodypart/taur_leg = rider.get_bodypart(BODY_ZONE_L_LEG)
+		shape_memo_leg(rider)
+		qdel(taur_leg)
+		rider.update_body_parts()
+	var/datum/component/dirtiness/own = rider.LoadComponent(/datum/component/dirtiness)
+	own.side = 1
+	// drawn by the landing after, so its masks are first asked for with both
+	own.add_mess(DIRT_ZONE_BACK, ORGAN_SLOT_EXTERNAL_TAUR, 2, 0, redraw = FALSE)
+	dirt_land(rider, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0)
+	SSdirt.finish_all()
+	return rider
+
+/**
+ * Swaps a body's left leg for a digitigrade one, as an attached leg would be, and returns whether it took. The leg it
+ * had is left for the caller.
+ *
+ * Arguments:
+ * - body: The body.
+ */
+/datum/unit_test/dirt_drawing/proc/shape_memo_leg(mob/living/carbon/human/body)
+	var/obj/item/bodypart/leg/left/digitigrade/leg = allocate(/obj/item/bodypart/leg/left/digitigrade)
+	return leg.replace_limb(body)
 
 /**
  * A lizard's short tail wags in nine frames that rewind. Plunged into mud and doused in ash, its plunge clipped from a
