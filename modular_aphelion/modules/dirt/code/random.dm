@@ -2,7 +2,8 @@
 #define DIRT_DRAFT_WORDS 624
 #define DIRT_DRAFT_REACH 397
 /// The most v23 noise lattice points SSdirt.lattice keeps before it's emptied: a general deposit samples about 200,
-/// 1,400 at most (measured).
+/// 1,400 at most (measured). A field drawn a band a piece keeps up to that many between its bands
+/// (/datum/dirt_canvas_field/var/lattice), one field at a time, as the queue works one job at a time: about 80-84 KB.
 #define DIRT_LATTICE_POINTS 2048
 /// The low half of the 32-bit word (`high`, `low`) times the constant (`by_high`, `by_low`), mod 2^32: low * by_low,
 /// through `low`'s bytes, so no product passes 2^24. Pass it variables: it reads them more than once.

@@ -1373,10 +1373,11 @@
 /**
  * A field half drawn when its job stops. A bare body's level 3 douse has its job worked a piece at a time until two
  * bands of its first field are drawn, the field holding the lattice they sampled and SSdirt neither drafting nor holding
- * it between pieces, so a shot of mess drawn then draws as it does with no field open. Washed, the body's jobs dropped
- * as SSdirt drops a job no body waits for, the field goes with its job and SSdirt holds none of its lattice. The douse
- * landed again draws, cold, the masks a second bare body's douse made start to end draws: their key and every limb's
- * pixels.
+ * it between pieces, so a shot of mess drawn then draws as it does with no field open. Washed, the body's shot job goes
+ * with the wash, and its douse job, left queued by the shot's new key, as SSdirt drops a job no body waits for; the
+ * field goes with its job and SSdirt holds none of its lattice. The douse landed again draws, cold, the masks a second
+ * bare body's douse made start to end draws: their key and every limb's pixels; and facing south and east, its rasters
+ * drawn a band a piece are the douse drawn whole.
  */
 /datum/unit_test/dirt_drawing/proc/check_band_interrupted()
 	SSdirt.finish_all()
@@ -1390,7 +1391,8 @@
 	TEST_ASSERT(whole && whole.key == whole_own.skin.key && request?.painted, "A bare body's douse wasn't made, or wasn't asked for painted.")
 	// the douse drawn again below from neither, as rasterise_next() keys it
 	SSdirt.masks.forget(whole.key)
-	SSdirt.rasters.forget("[dirt_template_key(request.zone_sources)]|[DIRT_SURFACE_SKIN]|[DIRT_CAUSE_DOUSE]:[DIRT_MATERIAL_ASH]:3:0:1:[request.painted]")
+	var/raster_key = "[dirt_template_key(request.zone_sources)]|[DIRT_SURFACE_SKIN]|[DIRT_CAUSE_DOUSE]:[DIRT_MATERIAL_ASH]:3:0:1:[request.painted]"
+	SSdirt.rasters.forget(raster_key)
 
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
 	var/datum/component/dirtiness/own = body.LoadComponent(/datum/component/dirtiness)
@@ -1415,16 +1417,18 @@
 		if(!splat.cause)
 			shot = splat
 	TEST_ASSERT(shot, "The shot of mess didn't land on the doused body's skin.")
-	var/datum/dirt_surface/surface = job.template.surfaces[SOUTH]
+	TEST_ASSERT(shot_key != douse_key && SSdirt.mask_jobs[shot_key], "The shot of mess wasn't queued under a key of its own, so its wash can't be checked.")
+	var/datum/dirt_template/template = job.template
+	var/datum/dirt_surface/surface = template.surfaces[SOUTH]
 	var/aimed = "[DIRT_CAUSE_AIMED_PREFIX][shot.zone]"
 	var/datum/dirt_pixels/open_shot = dirt_rasterise(aimed, null, shot.level, shot.variant, 1, DIRT_SURFACE_SKIN, surface)
 
 	body.wash(CLEAN_WASH)
 	TEST_ASSERT(!own.mess_count(), "A wash left the douse or the shot on the body.")
-	// the washed body waits for neither, and no other body does
+	TEST_ASSERT(!SSdirt.mask_jobs[shot_key], "A wash left the shot's job queued, which no body waits for now.")
+	// the douse's job, left queued as the shot gave the skin a new key, which no wash drops
 	SSdirt.drop_mask_job(douse_key, body)
-	SSdirt.drop_mask_job(shot_key, body)
-	TEST_ASSERT(!(job in SSdirt.queue) && !SSdirt.mask_jobs[douse_key] && !SSdirt.mask_jobs[shot_key], "The washed body's jobs are still queued once dropped.")
+	TEST_ASSERT(!(job in SSdirt.queue) && !SSdirt.mask_jobs[douse_key], "The washed body's douse job is still queued once dropped.")
 	var/datum/weakref/field_ref = WEAKREF(field)
 	field = null
 	job = null
@@ -1440,6 +1444,10 @@
 	TEST_ASSERT_EQUAL(length(made.baked_by_limb), length(whole.baked_by_limb), "The douse landed again on the washed body draws on another number of limbs than the first body's.")
 	for(var/zone, baked in whole.baked_by_limb)
 		TEST_ASSERT(made.baked_by_limb[zone] && baked_digest(made.baked_by_limb[zone]) == baked_digest(baked), "The douse landed again on the washed body draws its [zone] otherwise than the first body's.")
+	// its rasters drawn a band a piece by the job, as a whole draw draws them
+	for(var/direction in list(SOUTH, EAST))
+		var/datum/dirt_pixels/drawn_whole = dirt_rasterise(DIRT_CAUSE_DOUSE, dirt_material(DIRT_MATERIAL_ASH), 3, 0, 1, DIRT_SURFACE_SKIN, template.surfaces[direction], TRUE)
+		TEST_ASSERT_EQUAL(SSdirt.rasters.fetch_direction(raster_key, direction), drawn_whole.drawn(), "The bare body's douse facing [dir2text(direction)], drawn a band a piece, isn't kept or isn't the douse drawn whole.")
 
 /**
  * Returns the body field a mask job is drawing a band at a time, or null.

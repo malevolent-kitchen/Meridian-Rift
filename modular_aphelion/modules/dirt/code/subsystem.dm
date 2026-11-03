@@ -141,7 +141,9 @@ SUBSYSTEM_DEF(dirt)
 	/// Admins can't edit it (vv_edit_var()).
 	var/drafting = FALSE
 	/// The v23 noise lattice points the general deposit being drawn has sampled: alist(seed = alist(point key = value)),
-	/// emptied as each begins (dirt_draft_noise()). Admins can't edit it (vv_edit_var()).
+	/// emptied as each begins and ends (dirt_drafted()) and past DIRT_LATTICE_POINTS (dirt_draft_noise()). A field's band
+	/// swaps in the lattice the field kept from its earlier bands (/datum/dirt_canvas_field/var/lattice) and takes it
+	/// back as it ends; between pieces this holds an empty one. Admins can't edit it (vv_edit_var()).
 	var/alist/lattice = alist()
 	/// How many points `lattice` holds.
 	var/lattice_points = 0

@@ -39,8 +39,8 @@
 	var/alist/skin_reads
 	/// The skin's request skin_reads were read for. Another one reads them again.
 	var/datum/dirt_mask_request/skin_reads_for
-	/// What skin_hidden() last read: list(the body's overlays_standing[UNIFORM_LAYER], its [SUIT_LAYER], whether
-	/// dirt_body_hidden() found the body hidden under them), or null to read it again.
+	/// What skin_hidden() last read: list(the body's overlays_standing[UNIFORM_LAYER], its [SUIT_LAYER], the organ in
+	/// its taur body's slot or null, whether dirt_body_hidden() found the body hidden), or null to read it again.
 	var/list/hidden_read
 	/// A person's underclothes' splats: alist(underclothes key = list of /datum/dirt_splat, oldest first), keyed by the
 	/// piece and its accessory (dirt_underclothes_key()). They stay while the piece is off or hidden.
@@ -353,6 +353,7 @@
 	part_mess_splats = alist()
 	part_splats = null
 	drop_wags()
+	drop_drawing_jobs()
 	part_drawings = null
 	underclothes_splats = null
 	underclothes_drawings = null
@@ -381,6 +382,28 @@
 	for(var/organ_slot, drawing in part_drawings)
 		var/datum/dirt_drawing/drawn = drawing
 		drawn.drop_wag(parent)
+
+/**
+ * Drops the queued jobs of this carrier's drawings as a wash lets them go, while no other body waits for them
+ * (/datum/controller/subsystem/dirt/proc/drop_mask_job()), as drop_wags() drops wags': a person's skin's, underclothes'
+ * and parts' masks, which the person waits for, and a worn item's cloth's and taur cloth's, which its wearer (the
+ * person it's on) waits for. An item on no person keeps its jobs: whoever wore it may still wait for them.
+ */
+/datum/component/dirtiness/proc/drop_drawing_jobs()
+	var/mob/living/carbon/human/waiter = parent
+	if(isitem(parent))
+		var/obj/item/garment = parent
+		waiter = garment.loc
+	if(!ishuman(waiter))
+		return
+	var/list/drawings = list(skin, cloth, taur_cloth)
+	for(var/organ_slot, part_drawing in part_drawings)
+		drawings += part_drawing
+	for(var/key, piece_drawing in underclothes_drawings)
+		drawings += piece_drawing
+	// typed, so the drawings a carrier lacks are skipped
+	for(var/datum/dirt_drawing/drawing in drawings)
+		SSdirt.drop_mask_job(drawing.key, waiter)
 
 /// Returns how many splats this carrier holds, parts and underclothes included.
 /datum/component/dirtiness/proc/mess_count()
@@ -568,8 +591,9 @@
 
 /**
  * Returns whether the body is hidden under a worn sprite larger than its tile (dirt_body_hidden()), read once and kept
- * with the uniform's and suit's entries in overlays_standing it was read from (hidden_read): read again once either
- * isn't the same one, and dropped as a taur body joins or leaves, which decides whether a wide suit is a taur suit.
+ * with everything it was read from (hidden_read): the uniform's and suit's entries in overlays_standing, and the organ
+ * in the taur body's slot, which decides whether a wide suit is a taur suit. It's read again once any isn't the same
+ * one, so it answers as dirt_body_hidden() would. A taur body joining or leaving drops it too, letting go of the organ.
  *
  * Arguments:
  * - body: The person.
@@ -577,9 +601,10 @@
 /datum/component/dirtiness/proc/skin_hidden(mob/living/carbon/human/body)
 	var/uniform = body.overlays_standing[UNIFORM_LAYER]
 	var/suit = body.overlays_standing[SUIT_LAYER]
-	if(!hidden_read || hidden_read[1] != uniform || hidden_read[2] != suit)
-		hidden_read = list(uniform, suit, dirt_body_hidden(body))
-	return hidden_read[3]
+	var/taur_body = body.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR)
+	if(!hidden_read || hidden_read[1] != uniform || hidden_read[2] != suit || hidden_read[3] != taur_body)
+		hidden_read = list(uniform, suit, taur_body, dirt_body_hidden(body))
+	return hidden_read[4]
 
 /**
  * Returns whether what the chest's draw checks of the skin's sprites besides its own, the arms and hands, the eyes and
