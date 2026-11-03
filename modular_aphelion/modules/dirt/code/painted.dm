@@ -131,14 +131,28 @@
 	return made
 
 /**
- * Returns a deposit's hand-painted design on a bare body's skin below the head, or null for a deposit without one. A
- * design is painted on the plain human template facing south, and each of its pixels becomes a point on that body's
- * surface (dirt_painted_points()), so it wraps round any body and turns with it. The deposit's own "painted:" stream
- * (dirt_general_stream()) picks one of its two versions, a jitter round and along the limbs and the seed of its noise.
- * Mirrored to a body dirtier on the other side, the points are copied round the body where dirt goes all round
- * (dirt_painted_around()), and a level shows some of them (dirt_painted_shown()). Each pixel of the body then takes
- * the role of the nearest point on its limb within DIRT_PAINTED_REACH, the first painted keeping a tie; at level 4 a
- * role a step darker, haze to film and film to body. Every pixel drawn has a thickness of 1.
+ * Returns the hand-painted design a deposit wears on a bare body's skin, a DIRT_PAINTED_* define, or null for a deposit
+ * without one: its cause's cell in its material, else its cause's cell in any material (dirt_painted_cells()). A
+ * deposit without one draws on a bare body as on a dressed one.
+ *
+ * Arguments:
+ * - cause: A general DIRT_CAUSE_* define.
+ * - material: The /datum/dirt_material it's made of.
+ */
+/proc/dirt_painted_design(cause, datum/dirt_material/material)
+	var/alist/cells = dirt_painted_cells()
+	return cells["[cause]:[material.id]"] || cells[cause]
+
+/**
+ * Returns a deposit's hand-painted design on a bare body's skin below the head, or null for a deposit without one
+ * (dirt_painted_design()). A design is painted on the plain human template facing south, and each of its pixels becomes
+ * a point on that body's surface (dirt_painted_points()), so it wraps round any body and turns with it. The deposit's
+ * own "painted:" stream (dirt_general_stream()) picks one of its two versions, a jitter round and along the limbs and
+ * the seed of its noise. Mirrored to a body dirtier on the other side, the points are copied round the body where dirt
+ * goes all round (dirt_painted_around()), and a level shows some of them (dirt_painted_shown()), the same ones in every
+ * direction (dirt_painted_near()). Each pixel of the body then takes the role of the nearest point on its limb within
+ * DIRT_PAINTED_REACH, the first painted keeping a tie; at level 4 a role a step darker, haze to film and film to body.
+ * Every pixel drawn has a thickness of 1.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
@@ -150,66 +164,10 @@
  */
 /proc/dirt_painted_rasterise(cause, datum/dirt_material/material, level, variant, side, datum/dirt_surface/surface)
 	RETURN_TYPE(/datum/dirt_pixels)
-	var/alist/cells = dirt_painted_cells()
-	var/cell = cells["[cause]:[material.id]"] || cells[cause]
+	var/cell = dirt_painted_design(cause, material)
 	if(!cell)
 		return null
-	var/datum/dirt_random/rng = dirt_general_stream("painted:[cause]:[num2text(variant, 12)]")
-	var/list/points = dirt_painted_points(cell, rng.randrange(2) + 1)
-	var/theta_jitter = rng.uniform(-6, 6)
-	var/height_jitter = rng.uniform(-0.02, 0.02)
-	var/seed = rng.randrange(65536)
-	var/mirror = side != dirt_painted_side(cell)
-	var/shown_level = min(level, 3)
-	var/dirty_leg = side < 0 ? DIRT_LIMB_L_LEG : DIRT_LIMB_R_LEG
-	var/list/limbs = points[1]
-	var/list/thetas = points[2]
-	var/list/heights = points[3]
-	var/list/materials = points[4]
-	var/list/roles = points[5]
-	// limb = list(thetas, heights, roles, alist(row = indexes), degrees per pixel, h per pixel): the points shown on it,
-	// each point's copies in turn, and their indexes by the row up the limb each lies in
-	var/alist/near = alist()
-	for(var/position in 1 to length(limbs))
-		if(materials && materials[position] != material.id)
-			continue
-		var/limb = limbs[position]
-		var/theta = thetas[position]
-		if(mirror)
-			theta = -theta
-			switch(limb)
-				if(DIRT_LIMB_R_ARM)
-					limb = DIRT_LIMB_L_ARM
-				if(DIRT_LIMB_L_ARM)
-					limb = DIRT_LIMB_R_ARM
-				if(DIRT_LIMB_R_LEG)
-					limb = DIRT_LIMB_L_LEG
-				if(DIRT_LIMB_L_LEG)
-					limb = DIRT_LIMB_R_LEG
-		theta += theta_jitter
-		var/along = heights[position] + height_jitter
-		var/role = roles[position]
-		for(var/copy in dirt_painted_around(cell, material.id, limb, theta, along, role))
-			if(!dirt_painted_shown(cell, limb, copy, along, role, shown_level, seed, dirty_leg))
-				continue
-			var/list/entry = near[limb]
-			if(!entry)
-				var/list/metric = dirt_metric(limb)
-				entry = list(list(), list(), list(), alist(), metric[1], metric[2])
-				near[limb] = entry
-			var/list/near_thetas = entry[1]
-			var/list/near_heights = entry[2]
-			var/list/near_roles = entry[3]
-			var/alist/bins = entry[4]
-			near_thetas += copy
-			near_heights += along
-			near_roles += role
-			var/row = floor(along / entry[6])
-			var/list/bin = bins[row]
-			if(!bin)
-				bin = list()
-				bins[row] = bin
-			bin += length(near_thetas)
+	var/alist/near = dirt_painted_near(cell, cause, material, level, variant, side)
 	var/datum/dirt_pixels/drawn = new(surface.width, surface.height)
 	var/list/flags_of = surface.flags_of
 	var/list/stepped = level >= 4 ? dirt_stepped_up_roles() : null
@@ -252,6 +210,85 @@
 		drawn.roles[index] = stepped ? stepped[role] : role
 		drawn.thicknesses[index] = 1
 	return drawn
+
+/**
+ * Returns a deposit's design's points its level shows, by limb, for dirt_painted_rasterise() to place: alist(limb =
+ * list(thetas, heights, roles, alist(row = indexes), degrees per pixel, h per pixel)), the points shown on it, each
+ * point's copies in turn, and their indexes by the row up the limb each lies in. No surface comes in: the points lie on
+ * the plain human template facing south (dirt_painted_points()), each copied and shown by its own limb, theta and h
+ * (dirt_painted_around(), dirt_painted_shown()), the limbs measured once a round (dirt_metric()), so only placing them
+ * on pixels reads a direction. The last deposit's are kept, so the four directions a mask job draws it in, one after
+ * another, build them once. You should NEVER modify it.
+ *
+ * Arguments:
+ * - cell: The deposit's DIRT_PAINTED_* define, from dirt_painted_design().
+ * - cause, material, level, variant, side: As dirt_painted_rasterise()'s.
+ */
+/proc/dirt_painted_near(cell, cause, datum/dirt_material/material, level, variant, side)
+	RETURN_TYPE(/alist)
+	var/static/kept_key
+	var/static/alist/kept
+	var/shown_level = min(level, 3)
+	// all it reads: the cause and material pick the cell, and drafting the noise dirt_painted_shown() samples
+	var/key = "[cause]:[material.id]:[shown_level]:[variant]:[side]:[SSdirt.drafting]"
+	if(key == kept_key)
+		return kept
+	var/datum/dirt_random/rng = dirt_general_stream("painted:[cause]:[num2text(variant, 12)]")
+	var/list/points = dirt_painted_points(cell, rng.randrange(2) + 1)
+	var/theta_jitter = rng.uniform(-6, 6)
+	var/height_jitter = rng.uniform(-0.02, 0.02)
+	var/seed = rng.randrange(65536)
+	var/mirror = side != dirt_painted_side(cell)
+	var/dirty_leg = side < 0 ? DIRT_LIMB_L_LEG : DIRT_LIMB_R_LEG
+	var/list/limbs = points[1]
+	var/list/thetas = points[2]
+	var/list/heights = points[3]
+	var/list/materials = points[4]
+	var/list/roles = points[5]
+	var/alist/near = alist()
+	for(var/position in 1 to length(limbs))
+		if(materials && materials[position] != material.id)
+			continue
+		var/limb = limbs[position]
+		var/theta = thetas[position]
+		if(mirror)
+			theta = -theta
+			switch(limb)
+				if(DIRT_LIMB_R_ARM)
+					limb = DIRT_LIMB_L_ARM
+				if(DIRT_LIMB_L_ARM)
+					limb = DIRT_LIMB_R_ARM
+				if(DIRT_LIMB_R_LEG)
+					limb = DIRT_LIMB_L_LEG
+				if(DIRT_LIMB_L_LEG)
+					limb = DIRT_LIMB_R_LEG
+		theta += theta_jitter
+		var/along = heights[position] + height_jitter
+		var/role = roles[position]
+		for(var/copy in dirt_painted_around(cell, material.id, limb, theta, along, role))
+			if(!dirt_painted_shown(cell, limb, copy, along, role, shown_level, seed, dirty_leg))
+				continue
+			var/list/entry = near[limb]
+			if(!entry)
+				var/list/metric = dirt_metric(limb)
+				entry = list(list(), list(), list(), alist(), metric[1], metric[2])
+				near[limb] = entry
+			var/list/near_thetas = entry[1]
+			var/list/near_heights = entry[2]
+			var/list/near_roles = entry[3]
+			var/alist/bins = entry[4]
+			near_thetas += copy
+			near_heights += along
+			near_roles += role
+			var/row = floor(along / entry[6])
+			var/list/bin = bins[row]
+			if(!bin)
+				bin = list()
+				bins[row] = bin
+			bin += length(near_thetas)
+	kept_key = key
+	kept = near
+	return near
 
 /**
  * Returns the thetas round its limb a design's point is copied to: a design painted from the front goes all round

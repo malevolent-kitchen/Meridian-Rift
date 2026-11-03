@@ -78,15 +78,19 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   cause and material raise a deposit's level, up to the cause's top, keeping its variant; a carrier holds
   `DIRT_CARRIER_DEPOSITS` general deposits, the oldest going first.
   - A deposit's raster is made whole, on every limb, under its cause, its material's shape class
-    (`/datum/dirt_material/proc/shape_class()`), level, variant, side and whether the body is bare, so every carrier
-    holding it shares it, and keeps to its own limbs as the masks merge. On a bare body's skin it's kept under its
-    material instead, as the painted designs differ by material.
+    (`/datum/dirt_material/proc/shape_class()`), level, variant and side, so every carrier holding it shares it, and
+    keeps to its own limbs as the masks merge. One with a painted design on a bare body's skin (`dirt_painted_design()`)
+    is kept under its material and as painted instead, as the designs differ by material; any other draws there as on a
+    dressed body and shares its rasters.
   - Bare bodies (`dirt_bare_bodied()`: more than `DIRT_BARE_SHARE` of the chest showing skin, facing south, past the
     garments, undershirt, bra and socks) take the painted designs on their skin and underwear. It's judged when the
     masks are asked for, from what's worn then, so dressing has them made again (`check_cover()`).
   - The painted designs (`painted.dm`) are the reference generator's hand-painted cells: machine work in oil and smoke
     in soot worked in from the hands, a blast of soot, a plunge into mud, and walking and kneeling in any material. They
-    draw below the head, which keeps the deposit's own marks, mirrored on a body dirtier on the other side.
+    draw below the head, which keeps the deposit's own marks, mirrored on a body dirtier on the other side. Walking and
+    kneeling never mark the head, so under their designs their own marks aren't drawn. Which of a design's points a
+    level shows is the same in every direction, so the last deposit's are kept (one, an estimated 50 KB at most) and
+    its four directions build them once.
   - Underwear takes the skin's dirt, painted on a bare body; undershirts, bras and socks take cloth's.
   - A body hidden under a worn sprite bigger than its tile (`dirt_body_hidden()`: a sleeping bag) draws no skin dirt
     and keeps it, and isn't bare.

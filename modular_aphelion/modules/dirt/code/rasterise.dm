@@ -257,6 +257,16 @@
  * finish (dirt_finish_deposit()). A plunge, a blast or a douse is its body field's bands drawn back to back
  * (/datum/dirt_canvas_field/body), as a mask job draws them a piece each.
  *
+ * Walking or kneeling on a bare body's skin is its design alone, despeckled, as its finish would leave it: a design
+ * keeps only the head of the deposit under it, and theirs never reaches the head, on any template. Each feature they
+ * make lies on a leg (walking's coats and kicked-up specks; kneeling's knee blobs, contacts, strokes and patches and
+ * its toe cap), drawn on that leg's pixels alone (/datum/dirt_feature/proc/bind()), and kneeling's stamps on the hands'
+ * pixels alone, with no face level. A level's later steps change only pixels already drawn, put a speck on its own
+ * limb, or put a ring's or a halo's film beside a pixel the features drew, the stamps coming after both; and no
+ * template puts a leg's pixel beside the head's, the torso between them, whatever the legs (digitigrade, a Muscular
+ * body's, a taur's rider's legless template). Every other cause with a design draws on the head: machine work and
+ * smoke stamp the face, and a blast and a plunge coat the whole body.
+ *
  * Arguments:
  * - cause: A general DIRT_CAUSE_* define.
  * - material, variant, side, surface_kind, surface, painted: As dirt_rasterise()'s.
@@ -270,6 +280,8 @@
 			if(field.draw_rows(field.band_rows))
 				break
 		return field.merged
+	if(painted && surface_kind == DIRT_SURFACE_SKIN && (cause == DIRT_CAUSE_WALK || cause == DIRT_CAUSE_KNEEL) && dirt_painted_design(cause, material))
+		return dirt_despeckle(dirt_painted_rasterise(cause, material, level, variant, side, surface), surface)
 	var/alist/surface_rows = dirt_surface_rows(surface)
 	var/datum/dirt_pixels/merged = new(surface.width, surface.height)
 	for(var/each_level in 1 to level)

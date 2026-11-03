@@ -1050,10 +1050,17 @@
  * rasterised on this template from SSdirt.rasters, which cost no piece. Each direction rasterised goes in
  * SSdirt.rasters. Mess goes at its level there (dirt_part_body_level()), under its zone, level and variant. A general
  * deposit goes under the surface it's rasterised on (the request's deposit_surface), its cause, its material's shape
- * class (or on a bare body its material, whose painted designs differ), level, variant and the body's side, so
- * materials alike share it and take their colours in the bake. It's kept whole there, on every limb, so every carrier
- * holding it shares it: each keeps to its own limbs as it merges (merge()). A plunge, a blast or a douse is drawn a
- * band a piece (field_for()), kept once its last band is drawn, as dirt_rasterise() draws it whole.
+ * class, level, variant, the body's side and whether it wears a painted design (dirt_painted_design()), so materials
+ * alike share it and take their colours in the bake; one wearing a design, on a bare body, goes under its material,
+ * whose designs differ. It's kept whole there, on every limb, so every carrier holding it shares it: each keeps to its
+ * own limbs as it merges (merge()). A plunge, a blast or a douse is drawn a band a piece (field_for()), kept once its
+ * last band is drawn, as dirt_rasterise() draws it whole.
+ *
+ * A deposit without a design on a bare body shares a dressed body's rasters, as it draws the same: bareness (painted)
+ * is read for the design alone, by dirt_finish_deposit(), which finds none and leaves the deposit unpainted, and by
+ * dirt_rasterise_deposit() for walking and kneeling, which have one; dirt_rasterise() and the body field
+ * (/datum/dirt_canvas_field/body/var/painted) only pass it on. Whether it's on skin (dirt_rasterise_level()'s on_skin,
+ * the whole-body coat's set_material()) is the surface, in the key.
  */
 /datum/dirt_mask_job/proc/rasterise_next()
 	var/list/sources = request.parts
@@ -1069,7 +1076,8 @@
 			var/level = splat.level
 			var/raster_key
 			if(splat.cause)
-				raster_key = "[template.key]|[deposit_surface]|[splat.cause]:[request.painted ? material.id : material.shape_class(splat.cause)]:[level]:[splat.variant]:[request.side]:[request.painted]"
+				var/designed = !!(request.painted && dirt_painted_design(splat.cause, material))
+				raster_key = "[template.key]|[deposit_surface]|[splat.cause]:[designed ? material.id : material.shape_class(splat.cause)]:[level]:[splat.variant]:[request.side]:[designed]"
 			else
 				level = dirt_part_body_level(splat, sources, part_owns[direction])
 				raster_key = "[template.key]|[request.surface_kind]|[splat.zone]:[level]:[splat.variant]"

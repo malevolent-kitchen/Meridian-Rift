@@ -29,6 +29,7 @@
 	check_odd_bodies()
 	check_wash()
 	check_band_interrupted()
+	check_bare_shares()
 	check_sweat()
 	check_wet_pending()
 	check_parts_take_body_dirt()
@@ -1526,7 +1527,7 @@
 	TEST_ASSERT(whole && whole.key == whole_own.skin.key && request?.painted, "A bare body's douse wasn't made, or wasn't asked for painted.")
 	// the douse drawn again below from neither, as rasterise_next() keys it
 	SSdirt.masks.forget(whole.key)
-	var/raster_key = "[dirt_template_key(request.zone_sources)]|[DIRT_SURFACE_SKIN]|[DIRT_CAUSE_DOUSE]:[DIRT_MATERIAL_ASH]:3:0:1:[request.painted]"
+	var/raster_key = douse_key(request, dirt_material(DIRT_MATERIAL_ASH))
 	SSdirt.rasters.forget(raster_key)
 
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
@@ -1583,6 +1584,98 @@
 	for(var/direction in list(SOUTH, EAST))
 		var/datum/dirt_pixels/drawn_whole = dirt_rasterise(DIRT_CAUSE_DOUSE, dirt_material(DIRT_MATERIAL_ASH), 3, 0, 1, DIRT_SURFACE_SKIN, template.surfaces[direction], TRUE)
 		TEST_ASSERT_EQUAL(SSdirt.rasters.fetch_direction(raster_key, direction), drawn_whole.drawn(), "The bare body's douse facing [dir2text(direction)], drawn a band a piece, isn't kept or isn't the douse drawn whole.")
+
+/**
+ * A deposit without a painted design draws on a bare body as on a dressed one, so it's kept as a dressed body's
+ * (rasterise_next()): a douse of mud made on a bare body is kept under a dressed body's key, and the body dressed takes
+ * it there; a douse of grease on a bare body takes the rasters a douse of oil, of its shape class, made there. Each
+ * time the rasters kept are, in every direction, the douse dirt_rasterise() draws for that body alone: a key leaving
+ * out something a raster reads would have one body draw another's pixels.
+ */
+/datum/unit_test/dirt_drawing/proc/check_bare_shares()
+	SSdirt.finish_all()
+	var/datum/dirt_material/mud = dirt_material(DIRT_MATERIAL_MUD)
+	var/datum/dirt_material/oil = dirt_material(DIRT_MATERIAL_OIL)
+	var/datum/dirt_material/grease = dirt_material(DIRT_MATERIAL_GREASE)
+	TEST_ASSERT(!dirt_painted_design(DIRT_CAUSE_DOUSE, mud) && !dirt_painted_design(DIRT_CAUSE_DOUSE, oil) && !dirt_painted_design(DIRT_CAUSE_DOUSE, grease), "A douse has a painted design, so a deposit without one can't be checked with it.")
+	TEST_ASSERT_EQUAL(oil.shape_class(DIRT_CAUSE_DOUSE), grease.shape_class(DIRT_CAUSE_DOUSE), "A douse of oil and one of grease differ in shape class, so rasters they share can't be checked.")
+
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/datum/component/dirtiness/own = body.LoadComponent(/datum/component/dirtiness)
+	own.side = 1
+	var/datum/dirt_template/template = land_bare_douse(body, mud)
+	TEST_ASSERT(template, "A douse of mud wasn't made painted on a bare body.")
+	var/mud_key = douse_key(own.skin.request, mud)
+	check_douse_kept(mud_key, template, mud, TRUE, "A bare body's douse of mud")
+	var/obj/item/clothing/under/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
+	TEST_ASSERT(body.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING), "Couldn't dress the body in a jumpsuit.")
+	SSdirt.finish_all()
+	TEST_ASSERT(own.skin.request && !own.skin.request.painted && own.skin.masks?.key == own.skin.key, "The douse of mud wasn't made again unpainted on the body dressed.")
+	TEST_ASSERT_EQUAL(douse_key(own.skin.request, mud), mud_key, "The dressed body's douse of mud is kept under another key than the bare body's.")
+	check_douse_kept(mud_key, template, mud, FALSE, "The douse of mud the body takes dressed")
+
+	var/mob/living/carbon/human/consistent/greased = allocate(/mob/living/carbon/human/consistent)
+	var/datum/component/dirtiness/greased_own = greased.LoadComponent(/datum/component/dirtiness)
+	greased_own.side = 1
+	template = land_bare_douse(greased, oil)
+	TEST_ASSERT(template, "A douse of oil wasn't made painted on a bare body.")
+	var/oil_key = douse_key(greased_own.skin.request, oil)
+	check_douse_kept(oil_key, template, oil, TRUE, "A bare body's douse of oil")
+	TEST_ASSERT(dirt_land(greased, DIRT_CAUSE_DOUSE, DIRT_MATERIAL_GREASE, 3, 0), "A douse of grease landed nowhere on the bare body doused with oil.")
+	SSdirt.finish_all()
+	TEST_ASSERT(length(deposits_in(greased_own.mess_splats)) == 2 && greased_own.skin.masks?.key == greased_own.skin.key, "The bare body's douses of oil and grease weren't both made.")
+	check_douse_kept(oil_key, template, grease, TRUE, "The douse of grease a bare body takes from a douse of oil")
+
+/**
+ * Lands a douse at level 3, variant 0, on a bare body, its rasters forgotten so its skin's job makes them, and returns
+ * the body's template once its masks are made, or null if they weren't, or weren't asked for painted.
+ *
+ * Arguments:
+ * - body: The body, its dirtier side the right.
+ * - material: The douse's /datum/dirt_material.
+ */
+/datum/unit_test/dirt_drawing/proc/land_bare_douse(mob/living/carbon/human/body, datum/dirt_material/material)
+	RETURN_TYPE(/datum/dirt_template)
+	var/datum/component/dirtiness/own = body.GetComponent(/datum/component/dirtiness)
+	if(!dirt_land(body, DIRT_CAUSE_DOUSE, material.id, 3, 0) || !own.skin?.request?.painted)
+		return null
+	SSdirt.rasters.forget(douse_key(own.skin.request, material))
+	if(!SSdirt.mask_jobs[own.skin.key])
+		// made before, by another test: made again, so its job makes the rasters
+		SSdirt.masks.forget(own.skin.key)
+		own.skin.forget(TRUE)
+		body.update_body_parts()
+	SSdirt.finish_all()
+	if(own.skin.masks?.key != own.skin.key)
+		return null
+	return SSdirt.templates.fetch(dirt_template_key(own.skin.request.zone_sources))
+
+/**
+ * Returns the key a body's douse at level 3, variant 0, its dirtier side the right, is kept under on its skin, as
+ * rasterise_next() keeps a deposit without a painted design, bare or dressed.
+ *
+ * Arguments:
+ * - request: The skin's mask request.
+ * - material: The douse's /datum/dirt_material.
+ */
+/datum/unit_test/dirt_drawing/proc/douse_key(datum/dirt_mask_request/request, datum/dirt_material/material)
+	return "[dirt_template_key(request.zone_sources)]|[DIRT_SURFACE_SKIN]|[DIRT_CAUSE_DOUSE]:[material.shape_class(DIRT_CAUSE_DOUSE)]:3:0:1:[FALSE]"
+
+/**
+ * Checks that the rasters kept under a key are, in every direction, the douse dirt_rasterise() draws alone on a body's
+ * skin: level 3, variant 0, its dirtier side the right.
+ *
+ * Arguments:
+ * - raster_key: The key (douse_key()).
+ * - template: The body's template.
+ * - material: The body's douse's /datum/dirt_material.
+ * - bare: Whether the body is bare.
+ * - what: The douse, for the failure message.
+ */
+/datum/unit_test/dirt_drawing/proc/check_douse_kept(raster_key, datum/dirt_template/template, datum/dirt_material/material, bare, what)
+	for(var/direction in dirt_mask_directions())
+		var/datum/dirt_pixels/alone = dirt_rasterise(DIRT_CAUSE_DOUSE, material, 3, 0, 1, DIRT_SURFACE_SKIN, template.surfaces[direction], bare)
+		TEST_ASSERT_EQUAL(SSdirt.rasters.fetch_direction(raster_key, direction), alone.drawn(), "[what] facing [dir2text(direction)] isn't kept under the key a dressed body's takes, or isn't the douse drawn for that body alone.")
 
 /**
  * Returns the body field a mask job is drawing a band at a time, or null.
