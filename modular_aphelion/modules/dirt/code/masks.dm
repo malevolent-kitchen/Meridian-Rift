@@ -22,8 +22,8 @@
 	var/cause
 	/// What it's made of: a DIRT_MATERIAL_* define, or "slime#RRGGBB" for slime (dirt_material()).
 	var/material = DIRT_MATERIAL_MESS
-	/// The limbs a general deposit covers, DIRT_LIMB_BIT() of each: its masks keep to them (dirt_keep_limbs()). 0 for
-	/// mess, and on a general deposit every limb.
+	/// The limbs a general deposit covers, DIRT_LIMB_BIT() of each: its masks keep to them (dirt_pixels_from_drawn()).
+	/// 0 for mess, and on a general deposit every limb.
 	var/limbs = 0
 
 /**
@@ -1086,7 +1086,8 @@
 
 /**
  * Merges one direction's splats into one mask, the thickest winning each pixel, with the parts drawn under and over the
- * surface (dirt_merge_with_parts()). Each general deposit keeps to its limbs first (dirt_keep_limbs()).
+ * surface (dirt_merge_with_parts()). Each general deposit's raster is decoded on its limbs alone
+ * (dirt_pixels_from_drawn()); mess's limbs are 0, so it decodes whole.
  *
  * Arguments:
  * - direction: The direction.
@@ -1096,11 +1097,8 @@
 	var/list/pixel_maps = list()
 	for(var/position in 1 to length(splat_rasters))
 		var/alist/rasters = splat_rasters[position]
-		var/datum/dirt_pixels/pixel_map = dirt_pixels_from_drawn(rasters[direction], surface.width, surface.height)
 		var/datum/dirt_splat/splat = request.splats[position]
-		if(splat.cause)
-			dirt_keep_limbs(pixel_map, splat.limbs, surface)
-		pixel_maps += pixel_map
+		pixel_maps += dirt_pixels_from_drawn(rasters[direction], surface.width, surface.height, splat.limbs, surface)
 	if(!length(pixel_maps))
 		merged[direction] = new /datum/dirt_pixels(surface.width, surface.height)
 	else if(length(parts))
@@ -1111,7 +1109,8 @@
 
 /**
  * Clears a general deposit's pixels off the limbs it doesn't cover, changing the mask: a carrier holds a deposit only
- * on the limbs it showed on as it landed, so a garment worn otherwise later keeps it there.
+ * on the limbs it showed on as it landed, so a garment worn otherwise later keeps it there. A merge decodes a cached
+ * raster on those limbs alone instead (dirt_pixels_from_drawn()), keeping the same pixels.
  *
  * Arguments:
  * - pixel_map: The deposit's raster, its own copy.
@@ -1381,14 +1380,18 @@
 	return thicknesses
 
 /**
- * Returns a mask made again from its drawn pixels.
+ * Returns a mask made again from its drawn pixels. Given a general deposit's limbs, it keeps the pixels on them alone,
+ * as dirt_keep_limbs() keeps a mask: a pixel off them is skipped once its index is read, never written and never in
+ * drawn_indexes, which every merge reads as it read a cleared pixel (no role). Limbs 0 or every limb keep every pixel.
  *
  * Arguments:
  * - drawn: From /datum/dirt_pixels/proc/drawn().
  * - width: Pixels across.
  * - height: Pixels down.
+ * - limbs: The limbs kept, DIRT_LIMB_BIT() of each, or 0 or null for every one.
+ * - surface: The surface it's rasterised on, whose pixels name their limbs; read only with limbs.
  */
-/proc/dirt_pixels_from_drawn(drawn, width, height)
+/proc/dirt_pixels_from_drawn(drawn, width, height, limbs = null, datum/dirt_surface/surface = null)
 	RETURN_TYPE(/datum/dirt_pixels)
 	var/datum/dirt_pixels/pixel_map = new(width, height)
 	var/list/thicknesses = dirt_packed_thicknesses()
@@ -1397,9 +1400,18 @@
 	var/list/indexes = list()
 	pixel_map.covers = text2ascii(drawn, 1) == 49
 	pixel_map.drawn_indexes = indexes
-	for(var/position = 2, position < length(drawn), position += 3)
-		var/packed = (text2ascii(drawn, position) - 48) * 4096 + (text2ascii(drawn, position + 1) - 48) * 64 + text2ascii(drawn, position + 2) - 48
-		var/index = floor(packed / 128) + 1
+	// null while every limb is kept
+	var/list/flags_of = (limbs && (limbs & DIRT_LIMBS_ALL) != DIRT_LIMBS_ALL) ? surface.flags_of : null
+	var/drawn_length = length(drawn)
+	for(var/position = 2, position < drawn_length, position += 3)
+		// the index needs the first two characters alone
+		var/index_part = (text2ascii(drawn, position) - 48) * 4096 + (text2ascii(drawn, position + 1) - 48) * 64
+		var/index = floor(index_part / 128) + 1
+		if(flags_of)
+			var/limb = DIRT_PIXEL_LIMB(flags_of[index])
+			if(!(limb && (limbs & DIRT_LIMB_BIT(limb))))
+				continue
+		var/packed = index_part + text2ascii(drawn, position + 2) - 48
 		indexes += index
 		roles[index] = floor(packed / 16) % 8
 		drawn_thicknesses[index] = thicknesses[packed % 16 + 1]
