@@ -52,6 +52,16 @@
 /datum/dirt_mask_request/wet/mask_key()
 	return dirt_wet_key(look, masks_key)
 
+/datum/dirt_drawing
+	/// The key of the multiplier last asked for and what it was worked out from (current_wet()): list(the key, the
+	/// masks' key, the garment as current_wet() took it), or null.
+	var/list/wet_read
+
+/datum/dirt_mask_job
+	/// For sweat's multiplier: the garment's sprite, then each sprite kept dry's, as icon() makes them from the
+	/// request, made at its first piece for every direction to read.
+	var/list/wet_sprites
+
 /**
  * Returns a garment's look as sweat's multiplier is keyed by it: its sprite, its colour, its greyscale colours, where
  * its sprite lies from the body's canvas, and the sprites drawn over it that stay dry.
@@ -100,7 +110,8 @@
  * for those masks and the garment's look, this drawing holds it (wet, wet_key): it's drawn after SSdirt.wet_icons drops
  * it, and while a new one is made, as masks are (current()). One not made yet is asked for, and `body` is drawn again
  * once it's made. Masks without sweat drop it, and so does forget() with the masks: a garment washed or taken off while
- * its multiplier is made draws none once it is.
+ * its multiplier is made draws none once it is. The key asked for is kept with the masks' key and the garment it was
+ * worked out from (wet_read), so a draw that reads the same builds no text and no MD5.
  *
  * Arguments:
  * - body: The body it's drawn on.
@@ -111,9 +122,12 @@
 	if(!masks?.wet || !garment)
 		wet = null
 		wet_key = null
+		wet_read = null
 		return null
-	var/look = dirt_wet_look(garment)
-	var/key = dirt_wet_key(look, masks.key)
+	// every entry equal, the look's text is the same
+	if(!wet_read || wet_read[2] != masks.key || !deep_compare_list(wet_read[3], garment))
+		wet_read = list(dirt_wet_key(dirt_wet_look(garment), masks.key), masks.key, garment)
+	var/key = wet_read[1]
 	if(key == wet_key)
 		return wet
 	var/cached = SSdirt.wet_icons.fetch(key)
@@ -122,7 +136,7 @@
 		if(waiting)
 			waiting.wait(body, redraw_flags)
 		else
-			cached = SSdirt.masks_for(new /datum/dirt_mask_request/wet(masks, look, garment), body, redraw_flags)
+			cached = SSdirt.masks_for(new /datum/dirt_mask_request/wet(masks, dirt_wet_look(garment), garment), body, redraw_flags)
 	// made, or FALSE where it can't be: either is held, so a failed one isn't asked for again
 	if(!isnull(cached))
 		var/datum/dirt_masks/made = cached
@@ -212,26 +226,33 @@
  * - direction: The direction to read.
  * - wet: alist(index = how wet), from dirt_wet_alphas().
  * - shift_x, shift_y: Pixels right and up from the body's canvas to the sprite's.
+ * - sprite: icon(sheet, state), made already by a caller reading it in more than one direction, or null to make it
+ *   here.
  */
-/proc/dirt_garment_pixels(sheet, state, colour, direction, alist/wet, shift_x = 0, shift_y = 0)
+/proc/dirt_garment_pixels(sheet, state, colour, direction, alist/wet, shift_x = 0, shift_y = 0, icon/sprite = null)
 	RETURN_TYPE(/alist)
 	. = alist()
 	var/list/wanted = new /list(ICON_SIZE_X * ICON_SIZE_Y)
-	var/any_wanted = FALSE
+	// the rows the wanted pixels lie in, the only ones looked through
+	var/first_row = ICON_SIZE_Y
+	var/last_row = -1
 	for(var/index in wet)
 		var/row = floor((index - 1) / ICON_SIZE_X)
 		var/column = index - 1 - row * ICON_SIZE_X
-		for(var/near_row in max(row - 2, 0) to min(row + 2, ICON_SIZE_Y - 1))
+		var/top_row = max(row - 2, 0)
+		var/bottom_row = min(row + 2, ICON_SIZE_Y - 1)
+		first_row = min(first_row, top_row)
+		last_row = max(last_row, bottom_row)
+		for(var/near_row in top_row to bottom_row)
 			for(var/near_column in max(column - 2, 0) to min(column + 2, ICON_SIZE_X - 1))
 				wanted[near_row * ICON_SIZE_X + near_column + 1] = TRUE
-				any_wanted = TRUE
-	if(!any_wanted)
+	if(last_row < 0)
 		return
-	var/icon/sprite = icon(sheet, state)
+	sprite ||= icon(sheet, state)
 	var/width = sprite.Width()
 	var/height = sprite.Height()
 	var/list/tint = colour && rgb2num(colour)
-	for(var/index in 1 to length(wanted))
+	for(var/index in first_row * ICON_SIZE_X + 1 to (last_row + 1) * ICON_SIZE_X)
 		if(!wanted[index])
 			continue
 		var/row = floor((index - 1) / ICON_SIZE_X)

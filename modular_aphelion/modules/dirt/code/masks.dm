@@ -826,6 +826,7 @@
  * Makes the next piece of sweat's multiplier on a garment (/datum/dirt_mask_request/wet), which needs no template: one
  * direction's factors, from the garment's sprite near the masks' wet pixels (dirt_garment_pixels(),
  * dirt_wet_factors()), none under the sprites drawn over it that stay dry, or the icon (dirt_wet_icon()), as `baked`.
+ * The first piece makes the garment's sprite and each kept dry's (wet_sprites), which every direction reads.
  *
  * Returns:
  * - TRUE: The multiplier is made.
@@ -833,21 +834,27 @@
  */
 /datum/dirt_mask_job/proc/next_wet_piece()
 	var/datum/dirt_mask_request/wet/wet_request = request
-	wet_factors ||= alist()
+	if(!wet_factors)
+		wet_factors = alist()
+		wet_sprites = list(icon(wet_request.sheet, wet_request.state))
+		for(var/list/sprite as anything in wet_request.kept_dry)
+			wet_sprites += icon(sprite[1], sprite[2])
 	var/list/directions = dirt_mask_directions()
 	for(var/position in 1 to length(directions))
 		var/direction = directions[position]
 		if(wet_factors[direction])
 			continue
 		var/alist/wet = dirt_wet_alphas(wet_request.wet, position)
-		var/alist/garment = dirt_garment_pixels(wet_request.sheet, wet_request.state, wet_request.colour, direction, wet, wet_request.shift_x, wet_request.shift_y)
+		var/alist/garment = dirt_garment_pixels(wet_request.sheet, wet_request.state, wet_request.colour, direction, wet, wet_request.shift_x, wet_request.shift_y, wet_sprites[1])
 		var/alist/factors = dirt_wet_factors(garment, wet, ICON_SIZE_X, ICON_SIZE_Y)
 		// each sprite kept dry is read where it's drawn on the garment's sprite
-		for(var/list/sprite as anything in wet_request.kept_dry)
-			for(var/index in dirt_garment_pixels(sprite[1], sprite[2], null, direction, factors, wet_request.shift_x - sprite[3], wet_request.shift_y - sprite[4]))
+		for(var/dry_position in 1 to length(wet_request.kept_dry))
+			var/list/sprite = wet_request.kept_dry[dry_position]
+			for(var/index in dirt_garment_pixels(sprite[1], sprite[2], null, direction, factors, wet_request.shift_x - sprite[3], wet_request.shift_y - sprite[4], wet_sprites[dry_position + 1]))
 				factors -= index
 		wet_factors[direction] = factors
 		return FALSE
+	wet_sprites = null
 	masks = new(key)
 	masks.baked = dirt_wet_icon(wet_factors)
 	return TRUE
@@ -1403,7 +1410,7 @@
 	// null while every limb is kept
 	var/list/flags_of = (limbs && (limbs & DIRT_LIMBS_ALL) != DIRT_LIMBS_ALL) ? surface.flags_of : null
 	var/drawn_length = length(drawn)
-	for(var/position = 2, position < drawn_length, position += 3)
+	for(var/position in 2 to drawn_length - 2 step 3)
 		// the index needs the first two characters alone
 		var/index_part = (text2ascii(drawn, position) - 48) * 4096 + (text2ascii(drawn, position + 1) - 48) * 64
 		var/index = floor(index_part / 128) + 1
@@ -1426,7 +1433,8 @@
 /proc/dirt_drawn_indexes(drawn)
 	RETURN_TYPE(/list)
 	. = list()
-	for(var/position = 2, position < length(drawn), position += 3)
+	var/drawn_length = length(drawn)
+	for(var/position in 2 to drawn_length - 2 step 3)
 		. += floor(((text2ascii(drawn, position) - 48) * 4096 + (text2ascii(drawn, position + 1) - 48) * 64) / 128) + 1
 
 /**

@@ -60,11 +60,11 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   queued at once, for tests. With `DIRT_MASKS_DEFERRED` commented out there's no queue: masks are made as they're
   asked for.
   - Every cache is bounded: masks 256, rasters 2048, templates 16, sprite reads 256, sprite facings 2048, coverage reads
-    512, part fields 256, seed texts' draft words 64, slime colours 64, sweat's multipliers 64, wags' sprites 16 and the
-    noise lattice's points 2048, as many again for the field being drawn. The hair's sources are kept a hairstyle and
-    hair-mask icon each, as tg keeps those icons (`blended_hair_icons_cache`). A field's samples are transient: 5
-    values a pixel of its canvas at most, so 10,240 for a bare taur's coat, about 0.7-1.0 MB at an estimated 70-100 B
-    an alist entry, held while its job draws its bands and dropped once it's done.
+    512, part fields 256, seed texts' draft words 64, slime colours 64, sweat's multipliers 128 (about 90 KB at most),
+    wags' sprites 16 and the noise lattice's points 2048, as many again for the field being drawn. The hair's sources
+    are kept a hairstyle and hair-mask icon each, as tg keeps those icons (`blended_hair_icons_cache`). A field's
+    samples are transient: 5 values a pixel of its canvas at most, so 10,240 for a bare taur's coat, about 0.7-1.0 MB at
+    an estimated 70-100 B an alist entry, held while its job draws its bands and dropped once it's done.
 - **Where general dirt lands** (`dirt_land()`). A cause reaches a fixed set of limbs (`dirt_cause_reach()`, written from
   the reference generator by script and pinned by the corpus), and every carrier that shows on one of them takes the
   deposit for those limbs (`dirt_shown_carriers()`): each worn item drawn on the body, each piece of underclothes, and
@@ -131,8 +131,10 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   drawn on that tile they aren't offset, and the bulge redraws them over its cloth.
 - **Sweat** (`sweat.dm`) darkens the cloth it lands on in the cloth's own colour: a garment holding it draws a
   `BLEND_MULTIPLY` multiplier made from its sprite near the wet pixels, in its worn wrapper, and a piece of underclothes
-  its own beside the underclothes' container. Multipliers are kept in `SSdirt.wet_icons`, and a garment holds its own
-  while a new one is made. Accessories pinned on a uniform stay dry (`dirt_accessory_sprites()`).
+  its own beside the underclothes' container. Multipliers are kept in `SSdirt.wet_icons`, the ones asked for most
+  lately, and a garment holds its own while a new one is made. A multiplier's job makes the garment's sprite once and
+  reads every direction from it. A garment keeps the key it asked for with the masks' key and the look it read, so a
+  steady draw builds no key. Accessories pinned on a uniform stay dry (`dirt_accessory_sprites()`).
 - **Underclothes** aren't items. Mess landed on them is held by the person, kept with the piece it's on (its slot and
   accessory), through hiding it and changing to another and back. While that piece is worn and shows, it's drawn over
   it at `DIRT_UNDERCLOTHES_LAYER` through one `/datum/bodypart_overlay/dirt_underclothes` on the chest, kept to the
