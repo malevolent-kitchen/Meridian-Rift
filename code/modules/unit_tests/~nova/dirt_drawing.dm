@@ -240,10 +240,11 @@
  * layers' images, and on the rider's skin only off the legs it doesn't draw; its coat, drawn a band a piece by its job,
  * is the coat drawn whole (/datum/dirt_canvas_field/taur_coat). In a taur suit the suit takes it, and the taur body it
  * hides takes none; smoke reaching the rider's torso lands on the suit's upper part over it, and none on the skin it
- * hides. The suit draws its walking mud as its hem band, one inset image on the taur canvas round its tile, and its
- * upper part draws both as clothing, one inset image on the body's tile over the hem band, each landing on its sprite;
- * a wash clears both. Walking in mud again, taken off and worn by a biped, the suit draws it from the biped's template,
- * kept to the limbs walking reaches. A 64x64 hat on a taur isn't drawn as a taur suit.
+ * hides. The suit draws its walking mud as its hem band, one inset image on the taur canvas round its tile, but not the
+ * smoke, which the taur body wouldn't take; its upper part draws both as clothing, one inset image on the body's tile
+ * over the hem band, each landing on its sprite; a wash clears both. Walking in mud again, taken off and worn by a
+ * biped, the suit draws it from the biped's template, kept to the limbs walking reaches. A 64x64 hat on a taur isn't
+ * drawn as a taur suit.
  */
 /datum/unit_test/dirt_drawing/proc/check_taur()
 	SSdirt.finish_all()
@@ -336,6 +337,10 @@
 		top_serials += deposit.serial
 	var/datum/dirt_splat/suit_walked = held[1]
 	TEST_ASSERT((suit_walked.serial in top_serials) && (smoked.serial in top_serials), "A taur suit's upper part doesn't draw both its walking mud and its smoke.")
+	var/list/hem_serials = list()
+	for(var/datum/dirt_splat/deposit as anything in suit_carrier.taur_cloth?.request?.splats)
+		hem_serials += deposit.serial
+	TEST_ASSERT((suit_walked.serial in hem_serials) && !(smoked.serial in hem_serials), "A taur suit's hem band doesn't draw its walking mud, or draws the smoke only its upper part took.")
 	suited.wash(CLEAN_WASH)
 	TEST_ASSERT(!suit_carrier.mess_count(), "A wash left dirt on the taur suit.")
 	SSdirt.finish_all()
@@ -1605,7 +1610,8 @@
  * with the wash, and its douse job, left queued by the shot's new key, as SSdirt drops a job no body waits for; the
  * field goes with its job and SSdirt holds none of its lattice. The douse landed again draws, cold, the masks a second
  * bare body's douse made start to end draws: their key and every limb's pixels; and facing south and east, its rasters
- * drawn a band a piece are the douse drawn whole.
+ * drawn a band a piece are the douse drawn whole. A body field drawn band by band to its end holds none of its samples,
+ * surface rows or lattice.
  */
 /datum/unit_test/dirt_drawing/proc/check_band_interrupted()
 	SSdirt.finish_all()
@@ -1676,6 +1682,11 @@
 	for(var/direction in list(SOUTH, EAST))
 		var/datum/dirt_pixels/drawn_whole = dirt_rasterise(DIRT_CAUSE_DOUSE, dirt_material(DIRT_MATERIAL_ASH), 3, 0, 1, DIRT_SURFACE_SKIN, template.surfaces[direction], TRUE)
 		TEST_ASSERT_EQUAL(SSdirt.rasters.fetch_direction(raster_key, direction), drawn_whole.drawn(), "The bare body's douse facing [dir2text(direction)], drawn a band a piece, isn't kept or isn't the douse drawn whole.")
+	var/datum/dirt_canvas_field/body/ended = new(DIRT_CAUSE_DOUSE, dirt_material(DIRT_MATERIAL_ASH), 3, 0, 1, DIRT_SURFACE_SKIN, surface, TRUE)
+	for(var/band in 1 to ended.level * ceil(surface.height / ended.band_rows))
+		if(dirt_canvas_field_band(ended))
+			break
+	TEST_ASSERT(ended.done && !ended.samples && !ended.surface_rows && !ended.lattice, "A body field drawn to its end still holds its samples, surface rows or lattice.")
 
 /**
  * Machine work in grease on a bare body wears the hands' painted design, as machine work in oil does, in grease's own

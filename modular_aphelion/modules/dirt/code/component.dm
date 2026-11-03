@@ -812,8 +812,9 @@
 /**
  * Returns the masks of a taur suit's dirt on its wearer, or null while there are none to draw, asking for them as
  * ready_skin_masks() does, over the whole taur canvas: its back splats as pools along the back of the taur body it
- * hides, as that body would draw them (ready_taur_masks()), and its general deposits as its hem band, on its wearer's
- * dirtier side. Masks made for another taur body, rider or side are dropped and made again.
+ * hides, as that body would draw them (ready_taur_masks()), and the general deposits that body would take
+ * (dirt_taur_takes()) as its hem band, on its wearer's dirtier side; its upper part alone draws the rest
+ * (ready_cloth_masks()). Masks made for another taur body, rider or side are dropped and made again.
  *
  * Arguments:
  * - garment: The item.
@@ -823,7 +824,7 @@
 	RETURN_TYPE(/datum/dirt_masks)
 	var/list/splats = list()
 	for(var/datum/dirt_splat/splat as anything in mess_splats)
-		if(splat.zone == DIRT_ZONE_BACK || splat.cause)
+		if(splat.zone == DIRT_ZONE_BACK || (splat.cause && dirt_taur_takes(splat.cause, dirt_material(splat.material))))
 			splats += splat
 	var/datum/dirt_taur_source/source = length(splats) && dirt_taur_source(wearer)
 	if(!source)
@@ -993,9 +994,9 @@
  * those masks darkens the item's own pixels through its multiplier (current_wet()), made from the sprite being worn,
  * and leaves the accessories drawn over it dry (dirt_accessory_sprites()).
  * On a taur suit, a sprite spanning the taur canvas (dirt_taur_fitted()), the suit's back splats draw as pools along
- * the taur body's back too, and its general deposits as its hem band, on the canvas round that tile; its upper part's
- * general dirt draws over the hem band, and a suit holding mess alone draws it under its pools. Off the body it draws
- * none.
+ * the taur body's back too, and the general deposits that body would take as its hem band, on the canvas round that
+ * tile. While it holds general dirt, its upper part's image, mess and all, draws over the hem band and the pools; a
+ * suit holding mess alone draws it under its pools. Off the body it draws none.
  *
  * Arguments:
  * - source: The item.

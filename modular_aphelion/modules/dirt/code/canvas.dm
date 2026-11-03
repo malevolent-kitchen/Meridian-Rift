@@ -9,7 +9,9 @@
 /// draws as many of its shape's pixels a piece, measured at up to 17.9 ms (about 70 us a pixel a level); a bare taur's
 /// coat as many of its body's (/datum/dirt_canvas_field/taur_coat). A plunge, a blast or a douse on a body's template
 /// binds 8 of its rows a piece (/datum/dirt_canvas_field/body): measured at up to 16.4 ms for a level 3 douse, and up
-/// to 37.9 ms for a painted plunge's last band at level 1 or 2, which draws its painted design (dirt_finish_deposit()).
+/// to about 45 ms (37.9-45.3 measured) for a painted plunge's last band at level 1 or 2 in the first direction its job
+/// draws, which builds its design's shown points (dirt_painted_near()) and draws the design (dirt_finish_deposit());
+/// later directions read the points back.
 #define DIRT_FIELD_BAND_PIXELS 256
 
 /**

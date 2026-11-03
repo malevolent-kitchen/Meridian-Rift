@@ -232,22 +232,29 @@
 /proc/dirt_garment_pixels(sheet, state, colour, direction, alist/wet, shift_x = 0, shift_y = 0, icon/sprite = null)
 	RETURN_TYPE(/alist)
 	. = alist()
-	var/list/wanted = new /list(ICON_SIZE_X * ICON_SIZE_Y)
-	// the rows the wanted pixels lie in, the only ones looked through
-	var/first_row = ICON_SIZE_Y
-	var/last_row = -1
+	// the 5x5 box round each wet pixel, marked in two passes of five: along its row, then up and down from each marked
+	var/list/across = new /list(ICON_SIZE_X * ICON_SIZE_Y)
+	var/first_wet_row = ICON_SIZE_Y
+	var/last_wet_row = -1
 	for(var/index in wet)
 		var/row = floor((index - 1) / ICON_SIZE_X)
 		var/column = index - 1 - row * ICON_SIZE_X
-		var/top_row = max(row - 2, 0)
-		var/bottom_row = min(row + 2, ICON_SIZE_Y - 1)
-		first_row = min(first_row, top_row)
-		last_row = max(last_row, bottom_row)
-		for(var/near_row in top_row to bottom_row)
-			for(var/near_column in max(column - 2, 0) to min(column + 2, ICON_SIZE_X - 1))
-				wanted[near_row * ICON_SIZE_X + near_column + 1] = TRUE
-	if(last_row < 0)
+		first_wet_row = min(first_wet_row, row)
+		last_wet_row = max(last_wet_row, row)
+		for(var/near_column in max(column - 2, 0) to min(column + 2, ICON_SIZE_X - 1))
+			across[row * ICON_SIZE_X + near_column + 1] = TRUE
+	if(last_wet_row < 0)
 		return
+	var/list/wanted = new /list(ICON_SIZE_X * ICON_SIZE_Y)
+	for(var/index in first_wet_row * ICON_SIZE_X + 1 to (last_wet_row + 1) * ICON_SIZE_X)
+		if(!across[index])
+			continue
+		var/row = floor((index - 1) / ICON_SIZE_X)
+		for(var/near_row in max(row - 2, 0) to min(row + 2, ICON_SIZE_Y - 1))
+			wanted[index + (near_row - row) * ICON_SIZE_X] = TRUE
+	// the rows the wanted pixels lie in, the only ones looked through
+	var/first_row = max(first_wet_row - 2, 0)
+	var/last_row = min(last_wet_row + 2, ICON_SIZE_Y - 1)
 	sprite ||= icon(sheet, state)
 	var/width = sprite.Width()
 	var/height = sprite.Height()
@@ -277,7 +284,7 @@
  * pixels with a wet one beside it (lone ones read as dark dots). Each factor is 1 - a + a * m, `a` how wet the pixel
  * is and `m` the cloth's local colour, a 5x5 mean over the garment's pixels, at most DIRT_WET_CAP; then pulled toward
  * the darkened mean by DIRT_WET_FLATTEN at full wet, so the cloth's own shading flattens rather than deepens; never
- * over 1, as a multiply can't lighten.
+ * over 1, as a multiply can't lighten. The 5x5 sums are read from summed areas over the rows and columns they reach.
  *
  * Arguments:
  * - garment_pixels: alist(index = list(red, green, blue)) of the garment's pixels near the wet ones, from
@@ -290,35 +297,73 @@
 	. = alist()
 	// the wet pixels the garment's own pixels keep
 	var/alist/on_garment = alist()
+	// and the rows and columns their boxes reach
+	var/top_row = height
+	var/bottom_row = -1
+	var/left_column = width
+	var/right_column = -1
 	for(var/index, alpha in wet)
 		if(garment_pixels[index])
 			on_garment[index] = alpha
+			var/row = floor((index - 1) / width)
+			var/column = index - 1 - row * width
+			top_row = min(top_row, row)
+			bottom_row = max(bottom_row, row)
+			left_column = min(left_column, column)
+			right_column = max(right_column, column)
+	if(bottom_row < 0)
+		return
+	top_row = max(top_row - 2, 0)
+	bottom_row = min(bottom_row + 2, height - 1)
+	left_column = max(left_column - 2, 0)
+	right_column = min(right_column + 2, width - 1)
+	// each channel's sum and the pixels' count from the range's corner to each pixel, past a row and a column left
+	// unset (read as 0), so a box's are four reads: whole numbers under 2^24, exact in any order
+	var/stride = right_column - left_column + 2
+	var/cells = (bottom_row - top_row + 2) * stride
+	var/list/red_area = new /list(cells)
+	var/list/green_area = new /list(cells)
+	var/list/blue_area = new /list(cells)
+	var/list/count_area = new /list(cells)
+	for(var/row in top_row to bottom_row)
+		var/cell = (row - top_row + 1) * stride + 1
+		var/red_run = 0
+		var/green_run = 0
+		var/blue_run = 0
+		var/count_run = 0
+		for(var/column in left_column to right_column)
+			cell++
+			var/list/near = garment_pixels[row * width + column + 1]
+			if(near)
+				red_run += near[1]
+				green_run += near[2]
+				blue_run += near[3]
+				count_run++
+			red_area[cell] = red_area[cell - stride] + red_run
+			green_area[cell] = green_area[cell - stride] + green_run
+			blue_area[cell] = blue_area[cell - stride] + blue_run
+			count_area[cell] = count_area[cell - stride] + count_run
+	var/list/channel_areas = list(red_area, green_area, blue_area)
 	for(var/index, alpha in on_garment)
 		var/row = floor((index - 1) / width)
 		var/column = index - 1 - row * width
 		if(!((column < width - 1 && on_garment[index + 1]) || (column > 0 && on_garment[index - 1]) || (row < height - 1 && on_garment[index + width]) || (row > 0 && on_garment[index - width])))
 			continue
-		var/red_sum = 0
-		var/green_sum = 0
-		var/blue_sum = 0
-		var/count = 0
-		for(var/near_row in max(row - 2, 0) to min(row + 2, height - 1))
-			for(var/near_column in max(column - 2, 0) to min(column + 2, width - 1))
-				var/list/near = garment_pixels[near_row * width + near_column + 1]
-				if(near)
-					red_sum += near[1]
-					green_sum += near[2]
-					blue_sum += near[3]
-					count++
+		// the box's corners in the summed areas
+		var/upper = (max(row - 2, 0) - top_row) * stride + 1
+		var/lower = (min(row + 2, height - 1) - top_row + 1) * stride + 1
+		var/left = max(column - 2, 0) - left_column
+		var/right = min(column + 2, width - 1) - left_column + 1
+		var/count = count_area[lower + right] - count_area[lower + left] - count_area[upper + right] + count_area[upper + left]
 		// every step in this order, as the reference takes it in float32
 		var/flat = DIRT_WET_FLATTEN * min(alpha, 1)
 		var/kept = 1 - flat
 		var/dry = 1 - alpha
 		var/list/own = garment_pixels[index]
-		var/list/sums = list(red_sum, green_sum, blue_sum)
 		var/list/bytes = list()
 		for(var/channel in 1 to 3)
-			var/mean = sums[channel] / count
+			var/list/summed = channel_areas[channel]
+			var/mean = (summed[lower + right] - summed[lower + left] - summed[upper + right] + summed[upper + left]) / count
 			var/factor = dry + alpha * min(mean / 255, DIRT_WET_CAP)
 			var/colour = own[channel]
 			if(colour)

@@ -28,7 +28,8 @@
 	if(!sharing && !body_baked)
 		return
 	var/kind = dirt_part_kind(limb.owner.get_organ_slot(organ_slot))
-	if(body_baked && !dirt_keys_of_kind(body_baked, kind))
+	// body_baked's keys, as its masks' part_keys hold them: the list the render key asks about too
+	if(body_baked && !dirt_keys_of_kind(carrier.skin.masks.part_keys, kind))
 		if(!sharing)
 			return
 		body_baked = null
@@ -99,18 +100,28 @@
 	return "[DIRT_PRIVATE_KEY][body_key ? "dirt=[body_key]|" : ""]mess=[masks ? masks.key : "pending"]"
 
 /**
- * Returns whether some keys of part sources include one of a kind (/datum/dirt_part_source/proc/part_key()).
+ * Returns whether some keys of part sources include one of a kind (/datum/dirt_part_source/proc/part_key()). The kinds
+ * a list's keys start with are read once and kept with that list, by reference, until another list is asked about:
+ * the lists asked about are skin masks' part keys (/datum/dirt_masks/var/part_keys), written only while their masks
+ * are made and never changed after, so a body's genitals, each asking of its own kind, read them once a redraw. It
+ * keeps one list and its kinds' names, no datums.
  *
  * Arguments:
- * - keys: alist(placed or part key = anything).
+ * - keys: alist(placed or part key = anything), never changed once asked about, or null.
  * - kind: A DIRT_PART_* define.
  */
 /proc/dirt_keys_of_kind(alist/keys, kind)
-	var/prefix = "[kind]|"
-	for(var/key in keys)
-		if(findtextEx(key, prefix, 1, length(prefix) + 1))
-			return TRUE
-	return FALSE
+	var/static/alist/read_keys
+	var/static/alist/kinds = alist()
+	if(keys != read_keys)
+		read_keys = keys
+		kinds.Cut()
+		for(var/key in keys)
+			// a key starts with its kind and a bar
+			var/kind_end = findtextEx(key, "|")
+			if(kind_end)
+				kinds[copytext(key, 1, kind_end)] = TRUE
+	return !!kinds["[kind]"]
 
 /**
  * Returns what the genital draws now as a part source (dirt_part_source_of()), or null.
