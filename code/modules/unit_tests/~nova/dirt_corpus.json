@@ -97,6 +97,8 @@
 		"ears_fox": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/ears.dmi", "states": ["m_ears_fox_ADJ_primary", "m_ears_fox_ADJ_secondary", "m_ears_fox_FRONT_primary", "m_ears_fox_FRONT_secondary"], "canvas": "32x32"},
 		"horns_curled": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/horns.dmi", "states": ["m_horns_curled_FRONT"], "canvas": "32x32"},
 		"hair_c": {"icon": "icons/mob/human/human_face.dmi", "states": ["hair_c"], "canvas": "32x32"},
+		"hair_braid": {"icon": "icons/mob/human/human_face.dmi", "states": ["hair_braid", "hair_braid_a1"], "outer": ["hair_braid_a1o"], "canvas": "32x32"},
+		"hair_double_drills": {"icon": "icons/mob/human/human_face.dmi", "states": ["hair_double_drills", "hair_double_drills_a1"], "outer": ["hair_double_drills_a1o"], "canvas": "32x32"},
 		"taur_horse": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/taur.dmi", "states": ["m_taur_horse_ADJ_primary", "m_taur_horse_ADJ_secondary", "m_taur_horse_ADJ_tertiary", "m_taur_horse_FRONT_OVER_primary", "m_taur_horse_FRONT_OVER_secondary", "m_taur_horse_FRONT_OVER_tertiary"], "canvas": "64x32"},
 		"taur_naga": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/taur.dmi", "states": ["m_taur_naga_ADJ_primary", "m_taur_naga_ADJ_secondary", "m_taur_naga_FRONT_UNDER_primary", "m_taur_naga_FRONT_UNDER_secondary"], "canvas": "64x32"}
 	},
@@ -2489,6 +2491,10 @@
 		{"id": "painted-human_muscular-skin-walk-mud-3-6-l", "kind": "deposit", "template": "human_muscular", "surface": "skin", "cause": "walk", "material": "mud", "level": 3, "variant": 6, "side": -1, "painted": true},
 		{"id": "painted-human_m-skin-dust-dust-2-1-r", "kind": "deposit", "template": "human_m", "surface": "skin", "cause": "dust", "material": "dust", "level": 2, "variant": 1, "side": 1, "painted": true},
 		{"id": "painted-human_m-skin-machine-grease-3-2-l", "kind": "deposit", "template": "human_m", "surface": "skin", "cause": "machine", "material": "grease", "level": 3, "variant": 2, "side": -1, "painted": true},
+		{"id": "painted-human_m-skin-machine-grease-1-0-r", "kind": "deposit", "template": "human_m", "surface": "skin", "cause": "machine", "material": "grease", "level": 1, "variant": 0, "side": 1, "painted": true},
+		{"id": "painted-human_m-skin-machine-grease-2-0-r", "kind": "deposit", "template": "human_m", "surface": "skin", "cause": "machine", "material": "grease", "level": 2, "variant": 0, "side": 1, "painted": true},
+		{"id": "painted-human_m-skin-machine-grease-4-0-r", "kind": "deposit", "template": "human_m", "surface": "skin", "cause": "machine", "material": "grease", "level": 4, "variant": 0, "side": 1, "painted": true},
+		{"id": "painted-lizard_digi-skin-machine-grease-3-0-r", "kind": "deposit", "template": "lizard_digi", "surface": "skin", "cause": "machine", "material": "grease", "level": 3, "variant": 0, "side": 1, "painted": true},
 		{"id": "painted-human_m-cloth-plunge-mud-3-0-r", "kind": "deposit", "template": "human_m", "surface": "cloth", "cause": "plunge", "material": "mud", "level": 3, "variant": 0, "side": 1, "painted": true},
 		{"id": "merge-human_m-cloth-0", "kind": "merge", "template": "human_m", "surface": "cloth", "side": 1, "deposits": [["walk", "mud", 2, 0], ["machine", "oil", 3, 1], ["smoke", "soot", 2, 2]]},
 		{"id": "merge-human_m-skin-1", "kind": "merge", "template": "human_m", "surface": "skin", "side": -1, "deposits": [["walk", "mud", 3, 4], ["machine", "oil", 4, 1], ["smoke", "soot", 4, 6]]},
@@ -2594,6 +2600,10 @@
 		{"id": "deposit-human_legless-cloth-douse-oil-3-5-r", "kind": "deposit", "template": "human_legless", "surface": "cloth", "cause": "douse", "material": "oil", "level": 3, "variant": 5, "side": 1, "painted": false},
 		{"id": "deposit-human_legless-cloth-fall-mud-3-0-r", "kind": "deposit", "template": "human_legless", "surface": "cloth", "cause": "fall", "material": "mud", "level": 3, "variant": 0, "side": 1, "painted": false},
 		{"id": "deposit-human_legless-cloth-fall-mud-3-5-r", "kind": "deposit", "template": "human_legless", "surface": "cloth", "cause": "fall", "material": "mud", "level": 3, "variant": 5, "side": 1, "painted": false},
+		{"id": "deposit-human_legless-cloth-smoke-soot-3-0-r", "kind": "deposit", "template": "human_legless", "surface": "cloth", "cause": "smoke", "material": "soot", "level": 3, "variant": 0, "side": 1, "painted": false},
+		{"id": "deposit-human_legless-cloth-smoke-soot-3-5-r", "kind": "deposit", "template": "human_legless", "surface": "cloth", "cause": "smoke", "material": "soot", "level": 3, "variant": 5, "side": 1, "painted": false},
+		{"id": "deposit-human_legless-cloth-walk-mud-3-0-r", "kind": "deposit", "template": "human_legless", "surface": "cloth", "cause": "walk", "material": "mud", "level": 3, "variant": 0, "side": 1, "painted": false},
+		{"id": "deposit-human_legless-cloth-walk-mud-3-5-r", "kind": "deposit", "template": "human_legless", "surface": "cloth", "cause": "walk", "material": "mud", "level": 3, "variant": 5, "side": 1, "painted": false},
 		{"id": "deposit-human_legless-skin-plunge-mud-3-0-r", "kind": "deposit", "template": "human_legless", "surface": "skin", "cause": "plunge", "material": "mud", "level": 3, "variant": 0, "side": 1, "painted": false},
 		{"id": "deposit-human_legless-skin-plunge-mud-3-5-r", "kind": "deposit", "template": "human_legless", "surface": "skin", "cause": "plunge", "material": "mud", "level": 3, "variant": 5, "side": 1, "painted": false},
 		{"id": "deposit-human_legless-skin-blast-soot-3-0-r", "kind": "deposit", "template": "human_legless", "surface": "skin", "cause": "blast", "material": "soot", "level": 3, "variant": 0, "side": 1, "painted": false},
@@ -3142,6 +3152,11 @@
 		{"id": "hair-hair_c-slimed_head-slime-3-0", "kind": "hair", "shape": "hair_c", "side": 1, "deposits": [["slimed_head", "slime#4FC94A", 3, 0]]},
 		{"id": "hair-hair_c-slimed_back-slime-3-0", "kind": "hair", "shape": "hair_c", "side": 1, "deposits": [["slimed_back", "slime#4FC94A", 3, 0]]},
 		{"id": "hair-hair_c-mixed-0", "kind": "hair", "shape": "hair_c", "side": 1, "deposits": [["smoke", "soot", 3, 0], ["plunge", "mud", 3, 1]]},
-		{"id": "hair-hair_c-mixed-1", "kind": "hair", "shape": "hair_c", "side": 1, "deposits": [["blast", "soot", 3, 0], ["plunge", "oil", 3, 1]]}
+		{"id": "hair-hair_c-mixed-1", "kind": "hair", "shape": "hair_c", "side": 1, "deposits": [["blast", "soot", 3, 0], ["plunge", "oil", 3, 1]]},
+		{"id": "hair-hair_braid-plunge-mud-3-0", "kind": "hair", "shape": "hair_braid", "side": 1, "deposits": [["plunge", "mud", 3, 0]]},
+		{"id": "hair-hair_braid-smoke-soot-3-0", "kind": "hair", "shape": "hair_braid", "side": 1, "deposits": [["smoke", "soot", 3, 0]]},
+		{"id": "hair-hair_braid-blast-soot-3-0", "kind": "hair", "shape": "hair_braid", "side": 1, "deposits": [["blast", "soot", 3, 0]]},
+		{"id": "hair-hair_braid-douse-oil-3-0", "kind": "hair", "shape": "hair_braid", "side": 1, "deposits": [["douse", "oil", 3, 0]]},
+		{"id": "hair-hair_double_drills-smoke-soot-3-0", "kind": "hair", "shape": "hair_double_drills", "side": 1, "deposits": [["smoke", "soot", 3, 0]]}
 	]
 }

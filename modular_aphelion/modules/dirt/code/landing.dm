@@ -250,11 +250,13 @@
  * (dirt_cause_reach(), dirt_shown_carriers()) takes the deposit for those limbs, with one variant and the person's
  * dirtier side shared, so its lines meet across the carriers: worn items, underclothes and the skin, which takes only
  * the limbs it draws. Sweat never lands on bare skin or underwear. A taur's lower half takes what reaches the legs it
- * stands in place of, its taur suit over it if it wears one, else its taur body; its tail, wings, ears, horns and other
- * drawn parts take what their own rules take, each while it's drawn (dirt_shape_slots()), and its hair what reaches the
- * hair while it shows (dirt_hair_takes()), a hat that hides it taking it as a worn item. A carrier holding the same
- * cause and material raises that deposit instead (/datum/component/dirtiness/proc/add_dirt()). Then it takes the oldest
- * splats off past DIRT_MAX_SPLATS and draws what changed, once.
+ * stands in place of, its taur suit over it if it wears one, else its taur body; the suit takes it on every limb the
+ * cause reaches, as its hem band and on its upper part over the rider, which takes what reaches the rider alone as any
+ * garment does. Its tail, wings, ears, horns and other drawn parts take what their own rules take, each while it's
+ * drawn (dirt_shape_slots()), and its hair what reaches the hair while it shows (dirt_hair_takes()), a hat that hides
+ * it taking it as a worn item. A carrier holding the same cause and material raises that deposit instead
+ * (/datum/component/dirtiness/proc/add_dirt()). Then it takes the oldest splats off past DIRT_MAX_SPLATS and draws what
+ * changed, once.
  *
  * Arguments:
  * - target: The person.
@@ -281,13 +283,16 @@
 	// carrier -> what of it changed, as dirt_draw_landing() takes it
 	var/list/changed = list()
 	var/landed = 0
+	var/obj/item/taur_suit = dirt_taur_suit(target)
+	// a taur suit taking the taur body's dirt as its hem band takes it once, below, on more limbs than it shows on here
+	var/hem = taur_suit && dirt_taur_takes(cause, made)
 	for(var/carrier, shown in dirt_shown_carriers(target))
 		var/limbs = shown & reach
 		if(carrier == DIRT_CARRIER_SKIN)
 			if(wet)
 				continue
 			limbs &= dirt_drawn_limbs(target)
-		if(!limbs)
+		if(!limbs || (hem && carrier == taur_suit))
 			continue
 		if(isitem(carrier))
 			var/obj/item/worn = carrier
@@ -303,9 +308,8 @@
 				continue
 			changed[own] = list(null)
 		landed++
-	// a taur suit takes the taur body's dirt as its hem band, on the limbs the cause reaches should it be worn otherwise
-	var/obj/item/taur_suit = dirt_taur_suit(target)
-	if(taur_suit && dirt_taur_takes(cause, made))
+	// on every limb the cause reaches, should it be worn otherwise; its upper part draws them too
+	if(hem)
 		var/datum/component/dirtiness/suit_carrier = taur_suit.LoadComponent(/datum/component/dirtiness)
 		suit_carrier.add_dirt(cause, made.key, level, reach, variant, redraw = FALSE)
 		changed[suit_carrier] = list(null)

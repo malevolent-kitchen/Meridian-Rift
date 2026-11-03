@@ -19,6 +19,9 @@
 	var/canvas
 	/// The DIRT_SHAPE_* define it takes dirt as.
 	var/kind
+	/// alist(layer key = the sheet its states are drawn from) for a layer drawn from another sheet than `icon`, as the
+	/// hair's outer pieces are; or null.
+	var/alist/layer_sheets
 	/// shape_key(), once built.
 	var/cached_key
 
@@ -37,6 +40,15 @@
 	src.stack = stack
 	src.canvas = canvas
 	src.kind = kind
+
+/**
+ * Returns the sheet a layer's states are drawn from: its own (layer_sheets), or `icon`.
+ *
+ * Arguments:
+ * - layer_key: The layer's key, in `stack`.
+ */
+/datum/dirt_shape_source/proc/sheet_of(layer_key)
+	return layer_sheets?[layer_key] || icon
 
 /// Returns what the source draws, as text: shapes with the same key take dirt on the same pixels.
 /datum/dirt_shape_source/proc/shape_key()
@@ -106,8 +118,9 @@
 	var/list/owners = new /list(width * size[2])
 	for(var/shown in source.stack)
 		if(shown != DIRT_TAUR_RIDER)
+			var/sheet = source.sheet_of(shown)
 			for(var/state in source.layer_states[shown])
-				for(var/index in dirt_sprite_pixels(source.icon, state, direction, width, size[2]))
+				for(var/index in dirt_sprite_pixels(sheet, state, direction, width, size[2]))
 					owners[index] = shown
 			continue
 		if(!rider)

@@ -737,39 +737,30 @@
  * Returns the masks a worn item's cloth is drawn with on its wearer, or null while there are none to draw, asking for
  * them as ready_skin_masks() does. Masks made for a body drawn from other sprites (another wearer, other eyes) are
  * dropped and made again, as are general deposits' made for another wearer's dirtier side; a change to the parts its
- * splats reach (dirt_surface_parts()) makes them again too, the old ones drawn meanwhile. A taur suit's general
- * deposits are its hem band, drawn on the taur canvas instead (ready_taur_cloth_masks()).
+ * splats reach (dirt_surface_parts()) makes them again too, the old ones drawn meanwhile. A taur suit's are its upper
+ * part's, over the rider on the body's tile, its general deposits drawn there as on any garment beside its hem band on
+ * the taur canvas (ready_taur_cloth_masks()).
  *
  * Arguments:
  * - garment: The item.
  * - wearer: Who wears it.
- * - taur_fitted: Whether it's drawn as a taur suit on them (dirt_taur_fitted()).
  */
-/datum/component/dirtiness/proc/ready_cloth_masks(obj/item/garment, mob/living/carbon/human/wearer, taur_fitted = FALSE)
+/datum/component/dirtiness/proc/ready_cloth_masks(obj/item/garment, mob/living/carbon/human/wearer)
 	RETURN_TYPE(/datum/dirt_masks)
-	var/list/splats = mess_splats
-	if(taur_fitted && dirt_holds_deposits(mess_splats))
-		splats = list()
-		for(var/datum/dirt_splat/splat as anything in mess_splats)
-			if(!splat.cause)
-				splats += splat
-	if(!length(splats))
+	if(!length(mess_splats))
 		return null
 	cloth ||= new
 	var/slot = wearer.get_slot_by_item(garment)
 	var/surface_layer = dirt_slot_layer(slot)
-	var/list/reached = dirt_surface_parts(dirt_body_parts(wearer), splats)
+	var/list/reached = dirt_surface_parts(dirt_body_parts(wearer), mess_splats)
 	var/reached_key = dirt_parts_key(reached, surface_layer)
-	// masks of its mess alone, made again when it's worn otherwise
-	if(splats != mess_splats)
-		reached_key = "[reached_key]|hem"
-	var/wearer_side = dirt_holds_deposits(splats) ? dirt_wearer_side(wearer) : 1
+	var/wearer_side = dirt_holds_deposits(mess_splats) ? dirt_wearer_side(wearer) : 1
 	if(cloth.request && (!dirt_zone_sources_match(wearer, cloth.request.zone_sources) || cloth.request.side != wearer_side))
 		cloth.forget(TRUE)
 	else if(cloth.request && cloth.parts_key != reached_key)
 		cloth.forget(FALSE)
 	if(!cloth.request)
-		cloth.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, dirt_zone_sources(wearer), DIRT_SURFACE_CLOTH, splats, reached, surface_layer = surface_layer, side = wearer_side), reached_key)
+		cloth.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, dirt_zone_sources(wearer), DIRT_SURFACE_CLOTH, mess_splats, reached, surface_layer = surface_layer, side = wearer_side), reached_key)
 	return cloth.current(wearer, dirt_slot_redraw(slot))
 
 /**
@@ -1002,8 +993,9 @@
  * those masks darkens the item's own pixels through its multiplier (current_wet()), made from the sprite being worn,
  * and leaves the accessories drawn over it dry (dirt_accessory_sprites()).
  * On a taur suit, a sprite spanning the taur canvas (dirt_taur_fitted()), the suit's back splats draw as pools along
- * the taur body's back too, and its general deposits as its hem band, on the canvas round that tile alone. Off the body
- * it draws none.
+ * the taur body's back too, and its general deposits as its hem band, on the canvas round that tile; its upper part's
+ * general dirt draws over the hem band, and a suit holding mess alone draws it under its pools. Off the body it draws
+ * none.
  *
  * Arguments:
  * - source: The item.
@@ -1020,7 +1012,14 @@
 	// the worn wrapper isn't drawn yet, so the sprite being built tells a taur suit, as dirt_taur_fitted() would
 	var/taur_fitted = dirt_taur_suit_sprite(draw_target?.icon, wearer)
 	var/list/shift = dirt_worn_shift(source)
-	var/datum/dirt_masks/masks = ready_cloth_masks(source, wearer, taur_fitted)
+	var/datum/dirt_masks/masks = ready_cloth_masks(source, wearer)
+	var/datum/dirt_masks/pools = taur_fitted ? ready_taur_cloth_masks(source, wearer) : null
+	// the taur canvas is centred on the body's tile, as the taur body's images are
+	var/mutable_appearance/hem = pools?.baked && dirt_mess_inset_image(pools.baked, shift[1] - DIRT_TAUR_INSET, shift[2])
+	// the upper part's general dirt draws over the hem band; mess alone keeps its pools over its cloth
+	var/hem_under = hem && dirt_holds_deposits(mess_splats)
+	if(hem_under)
+		overlays += hem
 	if(masks?.baked)
 		overlays += dirt_mess_inset_image(masks.baked, shift[1], shift[2])
 	// masks whose sweat has gone are still asked, so the garment lets go of the multiplier it held
@@ -1034,12 +1033,8 @@
 		var/icon/factors = cloth.current_wet(wearer, dirt_slot_redraw(wearer.get_slot_by_item(source)), garment)
 		if(factors)
 			overlays += dirt_wet_image(factors, shift[1], shift[2])
-	if(!taur_fitted)
-		return
-	var/datum/dirt_masks/pools = ready_taur_cloth_masks(source, wearer)
-	if(pools?.baked)
-		// the taur canvas is centred on the body's tile, as the taur body's images are
-		overlays += dirt_mess_inset_image(pools.baked, shift[1] - DIRT_TAUR_INSET, shift[2])
+	if(hem && !hem_under)
+		overlays += hem
 
 /**
  * Adds the line naming this carrier's general dirt to its examine (dirt_examine_line()): an item's own, a person's with

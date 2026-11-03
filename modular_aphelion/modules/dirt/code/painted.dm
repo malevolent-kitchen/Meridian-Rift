@@ -1,5 +1,5 @@
 // The hand-painted designs a bare body's skin wears, each a cell of the reference generator's.
-/// Oil or soot worked in from the hands: machine work in oil, smoke in soot.
+/// Oil or soot worked in from the hands: machine work in oil or grease, smoke in soot.
 #define DIRT_PAINTED_HANDS "A"
 /// Soot from a blast.
 #define DIRT_PAINTED_BLAST "B"
@@ -14,8 +14,8 @@
 
 /**
  * Returns the design each deposit wears on bare skin: alist("<cause>:<material id>" = DIRT_PAINTED_* define) for the
- * designs painted in their materials' own tones, alist(cause = DIRT_PAINTED_* define) for those any material wears.
- * You should NEVER modify it.
+ * designs painted in their materials' own tones (grease wears oil's, in its own colour), alist(cause = DIRT_PAINTED_*
+ * define) for those any material wears. You should NEVER modify it.
  */
 /proc/dirt_painted_cells()
 	RETURN_TYPE(/alist)
@@ -23,6 +23,7 @@
 	if(!cells)
 		cells = alist()
 		cells["[DIRT_CAUSE_MACHINE]:[DIRT_MATERIAL_OIL]"] = DIRT_PAINTED_HANDS
+		cells["[DIRT_CAUSE_MACHINE]:[DIRT_MATERIAL_GREASE]"] = DIRT_PAINTED_HANDS
 		cells["[DIRT_CAUSE_SMOKE]:[DIRT_MATERIAL_SOOT]"] = DIRT_PAINTED_HANDS
 		cells["[DIRT_CAUSE_BLAST]:[DIRT_MATERIAL_SOOT]"] = DIRT_PAINTED_BLAST
 		cells["[DIRT_CAUSE_PLUNGE]:[DIRT_MATERIAL_MUD]"] = DIRT_PAINTED_PLUNGE
@@ -214,11 +215,12 @@
 /**
  * Returns a deposit's design's points its level shows, by limb, for dirt_painted_rasterise() to place: alist(limb =
  * list(thetas, heights, roles, alist(row = indexes), degrees per pixel, h per pixel)), the points shown on it, each
- * point's copies in turn, and their indexes by the row up the limb each lies in. No surface comes in: the points lie on
- * the plain human template facing south (dirt_painted_points()), each copied and shown by its own limb, theta and h
- * (dirt_painted_around(), dirt_painted_shown()), the limbs measured once a round (dirt_metric()), so only placing them
- * on pixels reads a direction. The last deposit's are kept, so the four directions a mask job draws it in, one after
- * another, build them once. You should NEVER modify it.
+ * point's copies in turn, and their indexes by the row up the limb each lies in. A design painted in materials' own
+ * tones keeps the points painted in the deposit's: grease takes oil's, the hands' design being lettered in oil and soot
+ * alone. No surface comes in: the points lie on the plain human template facing south (dirt_painted_points()), each
+ * copied and shown by its own limb, theta and h (dirt_painted_around(), dirt_painted_shown()), the limbs measured once
+ * a round (dirt_metric()), so only placing them on pixels reads a direction. The last deposit's are kept, so the four
+ * directions a mask job draws it in, one after another, build them once. You should NEVER modify it.
  *
  * Arguments:
  * - cell: The deposit's DIRT_PAINTED_* define, from dirt_painted_design().
@@ -245,9 +247,10 @@
 	var/list/heights = points[3]
 	var/list/materials = points[4]
 	var/list/roles = points[5]
+	var/lettered = material.id == DIRT_MATERIAL_GREASE ? DIRT_MATERIAL_OIL : material.id
 	var/alist/near = alist()
 	for(var/position in 1 to length(limbs))
-		if(materials && materials[position] != material.id)
+		if(materials && materials[position] != lettered)
 			continue
 		var/limb = limbs[position]
 		var/theta = thetas[position]

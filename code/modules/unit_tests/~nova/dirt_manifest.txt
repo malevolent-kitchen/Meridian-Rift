@@ -2378,7 +2378,11 @@ painted-human_muscular-skin-smoke-soot-3-6-l 2748b3e2be9b28210c3f716f0934e1e5
 painted-human_muscular-skin-walk-mud-3-6-r 569a49b5b6cac809c597656e9fc79863
 painted-human_muscular-skin-walk-mud-3-6-l 963bd0d86681194afa9348dbf79586e3
 painted-human_m-skin-dust-dust-2-1-r 38d20b652156c859d8b6da1812f6692a
-painted-human_m-skin-machine-grease-3-2-l a948a217ce7e4b0e5ae517067801a586
+painted-human_m-skin-machine-grease-3-2-l bd75e87eecd2ecafadf2ef8abd40b55a
+painted-human_m-skin-machine-grease-1-0-r 5c6cab173047684e071561a987163db3
+painted-human_m-skin-machine-grease-2-0-r 7b4776d6e9cf246c459adfcc2e5c95f1
+painted-human_m-skin-machine-grease-4-0-r dbed6cfcf7fee2200152c509080eed7e
+painted-lizard_digi-skin-machine-grease-3-0-r 8b07ac0ad0eb2f2d1780ca1c3d5ea808
 painted-human_m-cloth-plunge-mud-3-0-r 7eba9d1a7632b78cc3b13f6b3d2b9ca5
 merge-human_m-cloth-0 04147353bd3f711e1e5d9ebfb7500440
 merge-human_m-skin-1 3fddf70b2f224b16a6ac7f09e9b3fcdb
@@ -2484,6 +2488,10 @@ deposit-human_legless-cloth-douse-oil-3-0-r 61fc707b627dd47cd405ce9e72e56a82
 deposit-human_legless-cloth-douse-oil-3-5-r a02dba5e83f545f883953fb6776c1215
 deposit-human_legless-cloth-fall-mud-3-0-r 3cffaa4af1e2675233acac3f726472c2
 deposit-human_legless-cloth-fall-mud-3-5-r 018ca85151a9cd295feb9a4b254ed82b
+deposit-human_legless-cloth-smoke-soot-3-0-r 3812d87b18ce8ec492fe9a786abb21ff
+deposit-human_legless-cloth-smoke-soot-3-5-r 30f6ce691e8ca5f230207295f9cafbe4
+deposit-human_legless-cloth-walk-mud-3-0-r d6b2794560ecd6fe2abb1f366c2675cd
+deposit-human_legless-cloth-walk-mud-3-5-r 11edfea343fb1618d1ff4fd99987da08
 deposit-human_legless-skin-plunge-mud-3-0-r c3c907d942ef80ee5f3aa4622ad644d7
 deposit-human_legless-skin-plunge-mud-3-5-r f059079b2562e04596d5856f1ab61ef6
 deposit-human_legless-skin-blast-soot-3-0-r 2216641b508bb1e18ca4eb9f68cdee24
@@ -3033,3 +3041,8 @@ hair-hair_c-slimed_head-slime-3-0 aa9822638f117f5711c5a73d43e71436
 hair-hair_c-slimed_back-slime-3-0 605b002b9e4ec2c30a561f157bea9894
 hair-hair_c-mixed-0 b1bbb44dcdb03b807644e60e7c58bd94
 hair-hair_c-mixed-1 89f40b4bccb0f2d64b9a7fb500c4c5de
+hair-hair_braid-plunge-mud-3-0 c3f1eebbf7cd998e5499976911a76600
+hair-hair_braid-smoke-soot-3-0 fd844acb4e50dc90b48da6e4357c95f4
+hair-hair_braid-blast-soot-3-0 b0d5e050c7cf74287cd12fd2e277b29c
+hair-hair_braid-douse-oil-3-0 e4a319fac4d0b6c1973574e7c4393918
+hair-hair_double_drills-smoke-soot-3-0 e62ce19d2e57e8fcc302838929c644c3

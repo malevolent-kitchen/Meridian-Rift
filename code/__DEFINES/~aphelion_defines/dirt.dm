@@ -190,6 +190,8 @@
 /// The hairstyle as a carrier of general dirt, held with the person's drawn parts
 /// (/datum/component/dirtiness/var/part_splats): no organ slot is named so.
 #define DIRT_CARRIER_HAIR "hair"
+/// The layer of the hair's pieces drawn over hats (hair_appendages_outer), beside DIRT_CARRIER_HAIR's, as dirt reads it.
+#define DIRT_HAIR_OUTER "hair_outer"
 /// A body is bare, and its skin takes the painted designs, when more than this share of its chest shows skin
 /// (dirt_bare_bodied()).
 #define DIRT_BARE_SHARE 0.6

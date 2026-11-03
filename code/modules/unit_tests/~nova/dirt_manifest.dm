@@ -105,11 +105,12 @@
  *   "shapes" (dirt_parity_shape_mask()): for each direction, "dir <letter>" and one grid of roles on the shape's canvas.
  * - taur_coat: a contact coat (dirt_taur_coat()) of its "cause" in its "material" at its "level" and "variant" on a taur
  *   kind in the corpus's "taurs": for each direction, "dir <letter>" and one grid of roles, 64 across.
- * - hair: deposits on a hairstyle, a shape in the corpus's "shapes" of one state, as the hair draws them: each of its
- *   "deposits" list(cause, material, level, variant) that reaches the hair at its level (dirt_hair_levels()) drawn by
+ * - hair: deposits on a hairstyle, a shape in the corpus's "shapes", as the hair draws them: each of its "deposits"
+ *   list(cause, material, level, variant) that reaches the hair at its level (dirt_hair_levels()) drawn by
  *   dirt_shape_rasterise() as hair at the case's "side", packed and unpacked, then dirt_hair_dirt() on the shape's
- *   pixels and their brightness (dirt_hair_brightness()): for each direction, "dir <letter>", one grid of roles and
- *   one of each pixel's material, as a merge case's.
+ *   pixels and their brightness (dirt_hair_layers_brightness()): for each direction, "dir <letter>", one grid of roles
+ *   and one of each pixel's material, as a merge case's. Its "states" are blended in order into one icon, as a
+ *   hairstyle's icon blends its inner pieces; its "outer" states, if any, are its pieces drawn over hats.
  *
  * Arguments:
  * - case_data: One entry of the corpus's "cases".
@@ -290,9 +291,24 @@
 				lines += "dir [letter]"
 				lines += raster.grid_text()
 		if("hair")
+			// shape name = its states blended, held so no later icon takes its reference, which reads are kept under
+			var/static/alist/blended_sheets = alist()
 			var/list/shape = corpus["shapes"][case_data["shape"]]
 			var/list/size = dirt_canvases()[shape["canvas"]]
 			var/sheet = file(shape["icon"])
+			var/list/states = shape["states"]
+			var/hair_sheet = sheet
+			var/hair_state = states[1]
+			if(length(states) > 1)
+				var/icon/blended = blended_sheets[case_data["shape"]]
+				if(!blended)
+					// as getCachedIcon() blends a hairstyle's inner pieces
+					blended = icon(sheet, states[1])
+					for(var/position in 2 to length(states))
+						blended.Blend(icon(sheet, states[position]), ICON_OVERLAY)
+					blended_sheets[case_data["shape"]] = blended
+				hair_sheet = blended
+				hair_state = null
 			var/list/deposits = case_data["deposits"]
 			var/alist/levels = dirt_hair_levels()
 			var/list/materials = list()
@@ -316,7 +332,7 @@
 					var/datum/dirt_pixels/raster = dirt_shape_rasterise(mask, deposit[1], material, deposit[3], deposit[4], shape["canvas"], direction, DIRT_SURFACE_HAIR, case_data["side"])
 					pixel_maps += dirt_pixels_from_drawn(raster.drawn(), raster.width, raster.height)
 					keys += material.key
-				var/datum/dirt_pixels/hair = dirt_hair_dirt(dirt_hair_brightness(sheet, shape["states"][1], direction, size[1], size[2]), pixel_maps, keys, size[1], size[2])
+				var/datum/dirt_pixels/hair = dirt_hair_dirt(dirt_hair_layers_brightness(hair_sheet, hair_state, sheet, shape["outer"], direction, size[1], size[2]), pixel_maps, keys, size[1], size[2])
 				lines += "dir [letter]"
 				lines += hair.grid_text()
 				lines += dirt_parity_material_lines(hair, glyphs)
@@ -444,12 +460,12 @@
 	return new /datum/dirt_taur_source(file(taur["icon"]), layer_states)
 
 /**
- * Returns a corpus shape's pixels in one direction, its states' together, any opacity counting, on its canvas: as
- * alist(index = TRUE), read once and shared by every case of the shape.
+ * Returns a corpus shape's pixels in one direction, its states' together, a hairstyle's "outer" states' too, any
+ * opacity counting, on its canvas: as alist(index = TRUE), read once and shared by every case of the shape.
  *
  * Arguments:
  * - name: The shape's name in the corpus's "shapes".
- * - shape: Its entry: its "icon", "states" and "canvas".
+ * - shape: Its entry: its "icon", "states" and "canvas", and a hairstyle's "outer" states, if any.
  * - direction: The direction.
  */
 /proc/dirt_parity_shape_mask(name, list/shape, direction)
@@ -463,7 +479,10 @@
 	var/list/size = dirt_canvases()[shape["canvas"]]
 	var/width = size[1]
 	var/height = size[2]
-	for(var/state in shape["states"])
+	var/list/states = shape["states"]
+	if(shape["outer"])
+		states = states + shape["outer"]
+	for(var/state in states)
 		var/icon/sprite = icon(file(shape["icon"]), state)
 		for(var/row in 0 to height - 1)
 			for(var/column in 0 to width - 1)

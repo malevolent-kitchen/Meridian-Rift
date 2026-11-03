@@ -515,7 +515,8 @@
  * shows on a limb where its sprite covers that limb's pixels and nothing drawn over it does.
  * - Worn items are read as drawn (bulge_drawn_leaf()), in the order of the layers they're drawn at, where their
  *   wrappers put them over the body's tile (dirt_worn_shift()), so a 64x64 hat or a large back item shows too. A taur
- *   suit covers what it's drawn over there, but shows on none: it takes its own (dirt_taur_suit()).
+ *   suit shows there as any garment, its upper part over the rider; its hem band takes the taur body's besides
+ *   (dirt_taur_suit()).
  * - The hands, drawn over the uniform (BODYPARTS_HIGH_LAYER), are skin there.
  * - The underclothes go under every worn item, and the skin, what's left, under everything.
  * Drawn parts and a taur body take theirs by their own rules (dirt_shape_slots()).
@@ -530,16 +531,16 @@
 	if(!SSdirt.human_template_now())
 		return
 	// topmost first: list(carrier, icon, icon state, the layer it's drawn at, where a worn item's wrapper puts it), the
-	// hands with no icon, a taur suit with no carrier
+	// hands with no icon
 	var/list/stack = list(list(DIRT_CARRIER_SKIN, null, null, -BODYPARTS_HIGH_LAYER, null))
 	for(var/slot in dirt_carrier_slots())
 		var/obj/item/worn = target.get_item_by_slot(slot)
 		var/image/root = worn && bulge_drawn_root(target.overlays_standing[dirt_slot_layer(slot)])
 		var/image/leaf = bulge_drawn_leaf(root)
 		if(leaf)
-			// one its wrapper moves off the tile is read where it lies; a taur suit's dirt is its own (the hem band)
+			// one its wrapper moves off the tile is read where it lies
 			var/list/shift = dirt_worn_shift(worn)
-			stack += list(list(dirt_taur_fitted(worn, target) ? null : worn, leaf.icon, leaf.icon_state, root.layer, (shift[1] || shift[2]) ? shift : null))
+			stack += list(list(worn, leaf.icon, leaf.icon_state, root.layer, (shift[1] || shift[2]) ? shift : null))
 	sortTim(stack, GLOBAL_PROC_REF(cmp_dirt_drawn_topmost))
 	var/list/underclothes = dirt_underclothes_sprites(target)
 	for(var/index in length(underclothes) to 1 step -1)
@@ -557,7 +558,7 @@
 				if(!covered[pixel])
 					covered[pixel] = TRUE
 					shown |= DIRT_LIMB_BIT(DIRT_PIXEL_LIMB(flags_of[pixel]))
-			if(shown && entry[1])
+			if(shown)
 				.[entry[1]] |= shown
 		var/skin = NONE
 		for(var/pixel in body_pixels)

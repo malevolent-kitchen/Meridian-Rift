@@ -62,7 +62,8 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   - Every cache is bounded: masks 256, rasters 2048, templates 16, sprite reads 256, sprite facings 2048, coverage reads
     512, part fields 256, seed texts' draft words 64, slime colours 64, sweat's multipliers 128 (about 90 KB at most),
     wags' sprites 16 and the noise lattice's points 2048, as many again for the field being drawn. The hair's sources
-    are kept a hairstyle and hair-mask icon each, as tg keeps those icons (`blended_hair_icons_cache`). A field's
+    are kept a hairstyle and hair-mask icon each, and the pieces it shows over hats, as tg keeps those icons
+    (`blended_hair_icons_cache`). A field's
     samples are transient: 5 values a pixel of its canvas at most, so 10,240 for a bare taur's coat, about 0.7-1.0 MB at
     an estimated 70-100 B an alist entry, held while its job draws its bands and dropped once it's done.
 - **Where general dirt lands** (`dirt_land()`). A cause reaches a fixed set of limbs (`dirt_cause_reach()`, written from
@@ -70,8 +71,9 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   deposit for those limbs (`dirt_shown_carriers()`): each worn item drawn on the body, each piece of underclothes, and
   the skin. They're judged as underclothes are for mess, on the plain human template facing south and north, every one
   that shows rather than the one that shows most: worn items by the layers they're drawn at, the hands over the uniform
-  as skin, the underclothes under every worn item and the skin under everything. A taur suit covers what it's drawn
-  over but takes its own. The skin takes only the limbs the person draws, and sweat never lands on skin or underwear.
+  as skin, the underclothes under every worn item and the skin under everything. A taur suit shows over the rider's
+  tile as any garment, and takes its hem band besides. The skin takes only the limbs the person draws, and sweat never
+  lands on skin or underwear.
   One landing shares one variant, and every deposit draws on the person's dirtier side (the component's `side`, picked
   once), so its lines meet across the carriers. A carrier keeps a deposit only on the limbs it showed on (its raster
   decoded on those alone, `dirt_pixels_from_drawn()`): shorts taken off keep walking mud on the legs alone. The same
@@ -85,8 +87,9 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   - Bare bodies (`dirt_bare_bodied()`: more than `DIRT_BARE_SHARE` of the chest showing skin, facing south, past the
     garments, undershirt, bra and socks) take the painted designs on their skin and underwear. It's judged when the
     masks are asked for, from what's worn then, so dressing has them made again (`check_cover()`).
-  - The painted designs (`painted.dm`) are the reference generator's hand-painted cells: machine work in oil and smoke
-    in soot worked in from the hands, a blast of soot, a plunge into mud, and walking and kneeling in any material. They
+  - The painted designs (`painted.dm`) are the reference generator's hand-painted cells: machine work in oil or grease
+    (grease wearing oil's points, in its own colour) and smoke in soot worked in from the hands, a blast of soot, a
+    plunge into mud, and walking and kneeling in any material. They
     draw below the head, which keeps the deposit's own marks, mirrored on a body dirtier on the other side. Walking and
     kneeling never mark the head, so under their designs their own marks aren't drawn. Which of a design's points a
     level shows is the same in every direction, so the last deposit's are kept (one, an estimated 50 KB at most) and
@@ -203,8 +206,10 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
     that tile.
   - A taur suit also takes what the taur body would of general dirt, as its hem band: cloth over the whole canvas, inset
     over its own pixels. Its deposits keep the cause's reach as their limbs, so worn by a biped it draws them there.
-    Slime and a douse on it lie on the hidden taur body's pixels, as its pools do. Its tile part keeps mess only, and
-    what it's drawn over takes no general dirt.
+    Slime and a douse on it lie on the hidden taur body's pixels, as its pools do. Its upper part, over the rider on the
+    body's tile, draws its general dirt as clothing too, as the suit on a biped would, over the hem band, and takes what
+    reaches the rider alone on the limbs it shows on; what it's drawn over takes none. A suit holding mess alone draws
+    it under its pools.
   - A taur body removed takes its pools with it. A taur's penis drawn only behind the body takes nothing.
 - **Drawn parts** (`appendages.dm`): tails, wings, ears, horns and the other mutant parts each carry their own general
   dirt under their organ slot (`part_splats`), taken with the organ. Each draws it in a container over each of its
@@ -241,13 +246,16 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   slime from above from level 2, a douse and slime on the head from level 1, smoke and slime lain in with the back from
   level 3 (`dirt_hair_levels()`). It's read from the icon the head draws the hairstyle from (`dirt_hair_source()`), its
   darkest quarter of strands kept clean, then despeckled and given a wet glint, and drawn in one container over the
-  hair. A hat that hides the hair takes the deposit as a worn item, and the hair under it none.
+  hair. A hairstyle's pieces drawn over hats (braids and the like, `hair_appendages_outer`) take it with the hair, worked
+  out over both together, and draw their share in one more container over them, at their layer. A hat that hides the
+  hair takes the deposit as a worn item, and the hair under it none.
 - **The overlay budget.** A mob draws as an error sprite past `MAX_ATOM_OVERLAYS`. Whatever the number of splats or the
   roles they draw, skin dirt adds one image per limb that carries it, six at most, and one per dirty hand, each holding
   one baked image, and the underclothes one more, with one multiplier per sweaty piece beside it. The body's limb
   images then share one holder per layer (`prepare_bodypart_overlays()`), so they take two of the mob's overlays, three
   with a dirty hand. A part's container joins its front layer's holder, a taur body's and a drawn part's each layer's,
-  and the hair's goes in with the hair's images. A garment's images go in its worn wrapper and add none.
+  and the hair's, two with pieces over hats, go in with the hair's images. A garment's images go in its worn wrapper
+  and add none.
 - **Washing** clears it, through the clean signal, as it clears the floor's decals: showers, washing machines, soap. A
   person's wash reaches the worn items nothing covers. A wash drops the mask jobs it leaves nothing to draw, unless
   another body waits for them; a garment's only while it's worn.
@@ -255,8 +263,6 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   and use the same logged admin verb. The Apply Dirt debugging helper (mess at a zone, or a cause's dirt in a material,
   slime in a colour, at a level and variant, or at random) is temporarily commented out.
 - **Known limits.**
-  - Hair draws outer appendages (braids and the like) over the hair, clean: dirt reads only the icon its inner
-    appendages are blended into.
   - The hair's dirt follows the stock hairstyle, not hair paint, and its field doesn't shift with the hair's offsets,
     though its container does.
   - Per-facing accessory offsets (Teshari's) aren't followed by a drawn part's dirt or its wag.
@@ -302,7 +308,7 @@ manifest is regenerated from it.
   `dirt_shape_render_key()`, the reads), and on `/datum/bodypart_overlay/mutant/tail` its wag; the wag's frames and
   carry.
 - `code/hair.dm`: on `/obj/item/bodypart/head`, `generate_icon_key()` carries the hair's masks' key and
-  `get_hair_overlays()` draws the hair's dirt; the hair's merge.
+  `get_hair_overlays()` draws the hair's dirt and its outer pieces'; the hair's merge.
 - `code/sweat.dm`: sweat's multiplier and the accessories kept dry.
 - `code/limb_cache.dm`: on `/mob/living/carbon`, `private_limb_icons`, `limb_icons_for()` and `drawn_limb_icons()`;
   on `/obj/item/bodypart`, `on_removal()` drops the limb's private images.

@@ -261,7 +261,8 @@
 	var/baked
 	/// For a taur body's or a drawn part's dirt: alist(EXTERNAL_* layer = baked icon), each on its canvas, kept to the
 	/// pixels that layer shows (dirt_taur_owners()). A taur suit draws its own from `baked`, over the whole canvas, as the
-	/// hair does, kept to its pixels less its darkest strands (dirt_hair_dirt()).
+	/// hair does, kept to its pixels less its darkest strands (dirt_hair_dirt()); hair with pieces drawn over hats draws
+	/// from here, DIRT_CARRIER_HAIR's and DIRT_HAIR_OUTER's.
 	var/alist/baked_by_layer = alist()
 	/// For cloth holding sweat, its wet pixels, which a garment's multiplier is made from (dirt_wet_drawn()); null
 	/// without. For sweat's multiplier itself (DIRT_MASKS_WET), null: `baked` is the multiplier.
@@ -429,8 +430,9 @@
 		var/list/size = dirt_canvases()[shape.canvas]
 		for(var/direction in dirt_mask_directions())
 			for(var/layer_key, states in shape.layer_states)
+				var/sheet = shape.sheet_of(layer_key)
 				for(var/state in states)
-					. += list(list(shape.icon, state, direction, size[1], size[2]))
+					. += list(list(sheet, state, direction, size[1], size[2]))
 		return
 	var/list/sources = request.read_parts()
 	if(request.deposit_parts)
@@ -972,14 +974,15 @@
 /**
  * Returns a taur body's, a drawn part's or the hair's dirt as masks on its canvas: on skin or fur, each layer's kept to
  * the pixels it shows; on cloth, the whole canvas, which a taur suit's own pixels clip; the hair's the whole canvas
- * too, its merge kept to its pixels already (hair_merge()).
+ * too, its merge kept to its pixels already (hair_merge()), but for a hairstyle with pieces drawn over hats, whose
+ * layers each keep to the pixels they show.
  */
 /datum/dirt_mask_job/proc/taur_masks()
 	RETURN_TYPE(/datum/dirt_masks)
 	var/datum/dirt_masks/made = new(key)
 	var/datum/dirt_shape_source/shape = request.shape_source
 	var/icon/blank = dirt_canvas_blank(shape.canvas)
-	if(request.surface_kind == DIRT_SURFACE_CLOTH || request.kind == DIRT_MASKS_HAIR)
+	if(request.surface_kind == DIRT_SURFACE_CLOTH || (request.kind == DIRT_MASKS_HAIR && length(shape.stack) == 1))
 		made.baked = dirt_baked_icon(dirt_shown_runs(merged), blank)
 		return made
 	for(var/layer_key in shape.stack)
