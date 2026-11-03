@@ -104,7 +104,8 @@
  * windows stretched into vertical runs that open up with height, so the garment's shading shows; short runs of thicker
  * material, kept apart; the floor's row solid. A glossy material keeps almost no windows under level 2's line, and
  * bare skin thins with height much faster, in uneven blotches mixed with drip streaks (even weight reads as camo). A
- * light material thins out more.
+ * light material thins out more. Its noise takes no level, so its field samples it once: the line's jag by its cell
+ * across, the body noise by pixel.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -114,9 +115,12 @@
  * - light: Whether it's a light material.
  * - glossy: Whether it's a glossy material.
  * - on_skin: Whether it's on bare skin.
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
+ * - index: The pixel's index, which keys them.
  */
-/proc/dirt_plunge_thickness(mob_x, up, level, datum/dirt_cover_draws/draws, light = FALSE, glossy = FALSE, on_skin = FALSE)
-	var/line = draws.lines[level] + draws.tilt * mob_x / 16 + (dirt_noise_hash(floor((mob_x + 32) / 2.5), 0, draws.seed) - 0.5) * 2.2
+/proc/dirt_plunge_thickness(mob_x, up, level, datum/dirt_cover_draws/draws, light = FALSE, glossy = FALSE, on_skin = FALSE, alist/samples, index)
+	var/jag_cell = floor((mob_x + 32) / 2.5)
+	var/line = draws.lines[level] + draws.tilt * mob_x / 16 + (dirt_field_noise_hash(samples, "plunge line", jag_cell, jag_cell, 0, draws.seed) - 0.5) * 2.2
 	var/depth = line - up
 	if(depth < -1.6)
 		return 0
@@ -134,11 +138,11 @@
 	var/noise
 	var/thin
 	if(on_skin)
-		noise = 0.6 * dirt_spread_noise(mob_x, up, draws.seed + 5, 3.5) + 0.4 * dirt_spread_noise(mob_x * 2.5, up * 0.35, draws.seed + 7, 2.6)
+		noise = 0.6 * dirt_field_spread_noise(samples, "plunge skin", index, mob_x, up, draws.seed + 5, 3.5) + 0.4 * dirt_field_spread_noise(samples, "plunge streaks", index, mob_x * 2.5, up * 0.35, draws.seed + 7, 2.6)
 		thin = 0.1 + 0.5 * min(1, up / 26) + (light ? 0.25 : 0)
 	else
 		// stretched: thin runs, not blobs (camo)
-		noise = dirt_spread_noise(mob_x * 2.2, up * 0.4, draws.seed + 5, 2.6)
+		noise = dirt_field_spread_noise(samples, "plunge", index, mob_x * 2.2, up * 0.4, draws.seed + 5, 2.6)
 		thin = 0.08 + 0.27 * min(1, up / 28) + (light ? 0.25 : 0)
 	if(glossy && up < draws.lines[2])
 		thin = 0.02
@@ -148,7 +152,7 @@
  * Returns how thick a blast's coat lies at a point: large soft patches, round (a stretched field drew tiger stripes),
  * covering more with the level and the more squarely the point faces the blast, some on the lee side from level 2 as
  * clouds wrap round; the head's and the shoulders' tops ramp up smoothly (a step drew a headband). A light material
- * covers less.
+ * covers less. Its noise takes no level, so its field samples it once a pixel.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -157,10 +161,12 @@
  * - level: 1 to 3.
  * - draws: The deposit's draws, from dirt_cover_draws().
  * - light: Whether it's a light material.
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
+ * - index: The pixel's index, which keys them.
  */
-/proc/dirt_blast_thickness(mob_x, up, facing, level, datum/dirt_cover_draws/draws, light = FALSE)
+/proc/dirt_blast_thickness(mob_x, up, facing, level, datum/dirt_cover_draws/draws, light = FALSE, alist/samples, index)
 	var/static/list/boosts = list(0, 0.25, 0.42)
-	var/big = dirt_spread_noise(mob_x, up, draws.seed + 9, 4.5)
+	var/big = dirt_field_spread_noise(samples, "blast", index, mob_x, up, draws.seed + 9, 4.5)
 	var/top = 0.18 * clamp((up - 20) / 7, 0, 1)
 	var/score = facing * 0.7 + top + (big - 0.5) * 0.9 + boosts[level] - (light ? 0.15 : 0)
 	if(score > 1.05)
@@ -183,47 +189,55 @@
 
 /**
  * Returns a light material's coat at a point: pale dirt never coats (it read as a pastel recolour, white hair), so its
- * film keeps where 2-3 px noise allows, about 55% of it, and body only as clumps on top-facing spots.
+ * film keeps where 2-3 px noise allows, about 55% of it, and body only as clumps on top-facing spots. Its noise takes
+ * no level, so its field samples it once a pixel.
  *
  * Arguments:
  * - thickness: How thick the coat lies there.
  * - sample_x, sample_y: Where its noise is sampled.
  * - seed: The coat's seed.
  * - top: Whether the point faces up.
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
+ * - index: The pixel's index, which keys them.
  */
-/proc/dirt_light_cover(thickness, sample_x, sample_y, seed, top)
+/proc/dirt_light_cover(thickness, sample_x, sample_y, seed, top, alist/samples, index)
 	if(thickness >= DIRT_BODY_T && !top)
 		thickness = DIRT_FILM_T
-	if(thickness == DIRT_FILM_T && dirt_spread_noise(sample_x, sample_y, seed + 41, 2.5) < 0.42)
+	if(thickness == DIRT_FILM_T && dirt_field_spread_noise(samples, "light", index, sample_x, sample_y, seed + 41, 2.5) < 0.42)
 		return 0
 	return thickness
 
 /**
  * Returns the h on the torso over which a whole-body coat lies as film at most, wandering by column: a dark band under
- * the chin read as a beard, and a level one as a neckline.
+ * the chin read as a beard, and a level one as a neckline. It takes only the column, so its field samples it once a
+ * column.
  *
  * Arguments:
  * - column: The pixel's column.
  * - seed: The coat's seed.
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
  */
-/proc/dirt_cover_collar(column, seed)
-	return 0.9 + (dirt_spread_noise(column, 0, seed + 31, 2.5) - 0.5) * 0.16
+/proc/dirt_cover_collar(column, seed, alist/samples)
+	return 0.9 + (dirt_field_spread_noise(samples, "collar", column, column, 0, seed + 31, 2.5) - 0.5) * 0.16
 
 /**
- * Returns how many pixels under a column's top edge a douse's cap reaches, by level, its lower edge jagged.
+ * Returns how many pixels under a column's top edge a douse's cap reaches, by level, its lower edge jagged. The jag
+ * takes only the column, so its field samples it once a column.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
  * - level: 1 to 3.
  * - draws: The deposit's draws, from dirt_douse_draws().
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
  */
-/proc/dirt_douse_cap(mob_x, level, datum/dirt_douse_draws/draws)
+/proc/dirt_douse_cap(mob_x, level, datum/dirt_douse_draws/draws, alist/samples)
 	var/static/list/caps = list(3, 6, 9)
-	return caps[level] + (dirt_spread_noise(mob_x, 0, draws.seed, 2.5) - 0.5) * 2.4
+	return caps[level] + (dirt_field_spread_noise(samples, "cap", mob_x, mob_x, 0, draws.seed, 2.5) - 0.5) * 2.4
 
 /**
  * Returns how thick a douse lies at a point, `depth` pixels under its column's top edge: a cap following that edge,
- * mostly body, then streams below it, and from level 2 the run-off round the feet.
+ * mostly body, then streams below it, and from level 2 the run-off round the feet. Its noise takes no level, so its
+ * field samples it once: the cap's body by pixel, its jag by column and the streams' centres by row.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -232,16 +246,18 @@
  * - level: 1 to 3.
  * - draws: The deposit's draws, from dirt_douse_draws().
  * - light: Whether it's a light material, whose cap keeps more film.
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
+ * - index: The pixel's index, which keys them.
  */
-/proc/dirt_douse_thickness(mob_x, depth, up, level, datum/dirt_douse_draws/draws, light = FALSE)
+/proc/dirt_douse_thickness(mob_x, depth, up, level, datum/dirt_douse_draws/draws, light = FALSE, alist/samples, index)
 	if(depth < 0)
 		return 0
-	var/cap = dirt_douse_cap(mob_x, level, draws)
+	var/cap = dirt_douse_cap(mob_x, level, draws, samples)
 	if(depth <= cap - 1.2)
-		return dirt_spread_noise(mob_x, up, draws.seed + 3, 2.2) < (light ? 0.35 : 0.12) ? DIRT_FILM_T : DIRT_BODY_T
+		return dirt_field_spread_noise(samples, "cap body", index, mob_x, up, draws.seed + 3, 2.2) < (light ? 0.35 : 0.12) ? DIRT_FILM_T : DIRT_BODY_T
 	if(depth <= cap)
 		return DIRT_FILM_T
-	var/thickness = dirt_douse_streams(mob_x, depth - cap, up, level, draws)
+	var/thickness = dirt_douse_streams(mob_x, depth - cap, up, level, draws, samples)
 	if(up < 1.5 && level >= 2)
 		thickness = max(thickness, level >= 3 ? DIRT_BODY_T : DIRT_FILM_T)
 	return thickness
@@ -249,7 +265,8 @@
 /**
  * Returns how thick a douse's streams lie under its cap: each wanders as it runs, thins and ends in a soft drip a little
  * wider than it, its length its share of the level's reach (level 2 stops above the knees). Two run at level 1, four at
- * 2 and five at 3.
+ * 2 and five at 3. Where each wanders to takes only the row, so its field samples it once a row: each row's centres, by
+ * stream.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -257,18 +274,30 @@
  * - up: Pixels up from the floor.
  * - level: 1 to 3.
  * - draws: The deposit's draws, from dirt_douse_draws().
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
  */
-/proc/dirt_douse_streams(mob_x, below, up, level, datum/dirt_douse_draws/draws)
+/proc/dirt_douse_streams(mob_x, below, up, level, datum/dirt_douse_draws/draws, alist/samples)
 	var/static/list/reaches = list(5, 12, 30)
 	var/static/list/counts = list(2, 4, 5)
 	var/list/streams = draws.streams
+	var/alist/centres_by_up = samples["streams"]
+	if(!centres_by_up)
+		centres_by_up = alist()
+		samples["streams"] = centres_by_up
+	var/list/centres = centres_by_up[up]
+	if(!centres)
+		centres = new /list(length(streams))
+		centres_by_up[up] = centres
 	var/best = 0
 	for(var/position in 1 to min(counts[level], length(streams)))
 		var/list/stream = streams[position]
 		var/reach = reaches[level] * stream[3]
 		if(below > reach + 1.5)
 			continue
-		var/centre = stream[1] + (dirt_value_noise(0, up, stream[4], 3.5) - 0.5) * 2.6
+		var/centre = centres[position]
+		if(isnull(centre))
+			centre = stream[1] + (dirt_value_noise(0, up, stream[4], 3.5) - 0.5) * 2.6
+			centres[position] = centre
 		var/half_width = stream[2] * (1 - 0.5 * min(1, below / max(1, reach)))
 		var/distance = abs(mob_x - centre)
 		var/thickness = 0
@@ -285,7 +314,8 @@
 
 /**
  * Returns how thick what runs off the head lies on the torso: it flows down the front and back centre lines, heavy near
- * the top, thinning, its end jagged (a light centre and heavy sides read as an open coat). Nothing on another limb.
+ * the top, thinning, its end jagged (a light centre and heavy sides read as an open coat). Nothing on another limb. Its
+ * width and its end's jag take only the column, so its field samples them once a column.
  *
  * Arguments:
  * - limb: The point's DIRT_LIMB_* define.
@@ -294,17 +324,18 @@
  * - mob_x: Pixels across from the tile's middle.
  * - level: 1 to 3.
  * - draws: The deposit's draws, from dirt_douse_draws().
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
  */
-/proc/dirt_runoff(limb, theta, along, mob_x, level, datum/dirt_douse_draws/draws)
+/proc/dirt_runoff(limb, theta, along, mob_x, level, datum/dirt_douse_draws/draws, alist/samples)
 	var/static/list/reaches = list(6, 10, 14)
 	if(limb != DIRT_LIMB_TORSO)
 		return 0
 	var/back_turn = theta - DIRT_THETA_BACK
 	var/off = min(abs(theta), abs(DIRT_WRAP_DEGREES(back_turn)))
-	if(off > 32 + dirt_spread_noise(mob_x, 0, draws.seed + 21, 2) * 14)
+	if(off > 32 + dirt_field_spread_noise(samples, "runoff width", mob_x, mob_x, 0, draws.seed + 21, 2) * 14)
 		return 0
 	var/down = (1 - along) / dirt_metric(DIRT_LIMB_TORSO)[2]
-	var/reach = reaches[level] + (dirt_spread_noise(mob_x, 0, draws.seed + 23, 2) - 0.5) * 3
+	var/reach = reaches[level] + (dirt_field_spread_noise(samples, "runoff reach", mob_x, mob_x, 0, draws.seed + 23, 2) - 0.5) * 3
 	return down < reach - 3 ? DIRT_BODY_T : (down < reach ? DIRT_FILM_T : 0)
 
 /**
@@ -363,11 +394,11 @@
 	src.on_skin = on_skin
 
 /**
- * Every pixel of the surface, the margin's too: bind_rows() over every row.
+ * Every pixel of the surface, the margin's too: bind_rows() over every row, with samples of its own.
  */
 /datum/dirt_feature/coverage/bind(datum/dirt_surface/surface, alist/surface_rows)
 	drawn_pixels = alist()
-	bind_rows(surface, 0, surface.height - 1)
+	bind_rows(surface, 0, surface.height - 1, alist())
 
 /**
  * Works out the coat on some rows of the surface, every pixel of them, the margin's too, by at(), added to
@@ -378,8 +409,9 @@
  * - surface: The view's surface.
  * - first_row: The first row, from 0.
  * - last_row: The last row.
+ * - samples: The field's samples (/datum/dirt_canvas_field/var/samples), the noise its levels share.
  */
-/datum/dirt_feature/coverage/proc/bind_rows(datum/dirt_surface/surface, first_row, last_row)
+/datum/dirt_feature/coverage/proc/bind_rows(datum/dirt_surface/surface, first_row, last_row, alist/samples)
 	drawn_pixels ||= alist()
 	var/list/flags_of = surface.flags_of
 	var/list/theta_of = surface.theta_of
@@ -390,7 +422,7 @@
 		if(!limb)
 			continue
 		var/row = floor((index - 1) / width)
-		var/thickness = at(index - 1 - row * width, row, limb, theta_of[index], height_of[index])
+		var/thickness = at(index - 1 - row * width, row, limb, theta_of[index], height_of[index], index, samples)
 		if(thickness)
 			drawn_pixels[index] = thickness
 
@@ -402,8 +434,10 @@
  * - limb: Its DIRT_LIMB_* define.
  * - theta: Its theta.
  * - along: Its h.
+ * - index: Its index.
+ * - samples: The field's samples (/datum/dirt_canvas_field/var/samples).
  */
-/datum/dirt_feature/coverage/proc/at(column, row, limb, theta, along)
+/datum/dirt_feature/coverage/proc/at(column, row, limb, theta, along, index, alist/samples)
 	return 0
 
 /**
@@ -437,19 +471,19 @@
  * front reads as a tank top). A 5x5 face can't carry the coat (body under clean eyes reads as a beard), so the head and
  * the torso over its wandering collar take film at most: the face its veil and the stamps' smudges.
  */
-/datum/dirt_feature/coverage/cover/at(column, row, limb, theta, along)
+/datum/dirt_feature/coverage/cover/at(column, row, limb, theta, along, index, alist/samples)
 	var/mob_x = column - 15.5
 	var/up = 31 - row
 	var/thickness
 	if(cause == DIRT_CAUSE_PLUNGE)
-		thickness = dirt_plunge_thickness(mob_x, up, level, draws, light, glossy, on_skin)
+		thickness = dirt_plunge_thickness(mob_x, up, level, draws, light, glossy, on_skin, samples, index)
 	else
-		thickness = dirt_blast_thickness(mob_x, up, dirt_facing_amount(theta, draws.facing), level, draws, light)
+		thickness = dirt_blast_thickness(mob_x, up, dirt_facing_amount(theta, draws.facing), level, draws, light, samples, index)
 	if(light && thickness > 0)
-		thickness = dirt_light_cover(thickness, column, row, draws.seed, up > 22)
-	if(on_skin && cause == DIRT_CAUSE_BLAST && thickness == DIRT_BODY_T && dirt_spread_noise(column, row, draws.seed + 61, 2.6) < 0.35)
+		thickness = dirt_light_cover(thickness, column, row, draws.seed, up > 22, samples, index)
+	if(on_skin && cause == DIRT_CAUSE_BLAST && thickness == DIRT_BODY_T && dirt_field_spread_noise(samples, "break", index, column, row, draws.seed + 61, 2.6) < 0.35)
 		thickness = DIRT_FILM_T
-	if(limb == DIRT_LIMB_HEAD || (limb == DIRT_LIMB_TORSO && along > dirt_cover_collar(column, draws.seed)))
+	if(limb == DIRT_LIMB_HEAD || (limb == DIRT_LIMB_TORSO && along > dirt_cover_collar(column, draws.seed, samples)))
 		return min(thickness, DIRT_FILM_T)
 	return thickness
 
@@ -484,7 +518,7 @@
  * Reads each column's top body row from the whole surface and the view's mouth columns as its first rows are bound:
  * any head's, not only a human's.
  */
-/datum/dirt_feature/coverage/douse/bind_rows(datum/dirt_surface/surface, first_row, last_row)
+/datum/dirt_feature/coverage/douse/bind_rows(datum/dirt_surface/surface, first_row, last_row, alist/samples)
 	if(tops)
 		return ..()
 	// the columns of the mouth's pixels, as a human head's guard has them (dirt_mouth_pixels())
@@ -509,23 +543,23 @@
  * light material's clumped. On a face the cap is a veil, film at most, but a stream down it stays dark, never on the
  * mouth's column.
  */
-/datum/dirt_feature/coverage/douse/at(column, row, limb, theta, along)
+/datum/dirt_feature/coverage/douse/at(column, row, limb, theta, along, index, alist/samples)
 	var/top = tops[column + 1]
 	if(isnull(top))
 		return 0
 	var/mob_x = column - 15.5
 	var/up = 31 - row
 	var/depth = row - top
-	var/thickness = max(dirt_douse_thickness(mob_x, depth, up, level, draws, light), dirt_runoff(limb, theta, along, mob_x, level, draws))
-	if(limb == DIRT_LIMB_TORSO && along > dirt_cover_collar(column, draws.seed))
+	var/thickness = max(dirt_douse_thickness(mob_x, depth, up, level, draws, light, samples, index), dirt_runoff(limb, theta, along, mob_x, level, draws, samples))
+	if(limb == DIRT_LIMB_TORSO && along > dirt_cover_collar(column, draws.seed, samples))
 		thickness = min(thickness, DIRT_FILM_T)
 	if(light && thickness > 0)
-		thickness = dirt_light_cover(thickness, column, row, draws.seed, up > 22)
+		thickness = dirt_light_cover(thickness, column, row, draws.seed, up > 22, samples, index)
 	if(limb != DIRT_LIMB_HEAD || thickness <= DIRT_FILM_T)
 		return thickness
 	if(!(column in mouth_columns))
-		var/cap = dirt_douse_cap(mob_x, level, draws)
-		if(depth > cap && dirt_douse_streams(mob_x, depth - cap, up, level, draws) >= DIRT_BODY_T)
+		var/cap = dirt_douse_cap(mob_x, level, draws, samples)
+		if(depth > cap && dirt_douse_streams(mob_x, depth - cap, up, level, draws, samples) >= DIRT_BODY_T)
 			return thickness
 	return DIRT_FILM_T
 

@@ -7,7 +7,9 @@
 /// How many pixels a mask job's piece of a canvas field draws (dirt_canvas_field_band()): 8 rows of a tile, 4 of the
 /// taur canvas. Measured at up to 15.6 ms a piece, a plunge on the 64x32 canvas (about 61 us a pixel a level). A douse
 /// draws as many of its shape's pixels a piece, measured at up to 17.9 ms (about 70 us a pixel a level); a bare taur's
-/// coat as many of its body's (/datum/dirt_canvas_field/taur_coat).
+/// coat as many of its body's (/datum/dirt_canvas_field/taur_coat). A plunge, a blast or a douse on a body's template
+/// binds 8 of its rows a piece (/datum/dirt_canvas_field/body): measured at up to 16.4 ms for a level 3 douse, and up
+/// to 37.9 ms for a painted plunge's last band at level 1 or 2, which draws its painted design (dirt_finish_deposit()).
 #define DIRT_FIELD_BAND_PIXELS 256
 
 /**
@@ -168,8 +170,10 @@
  * - view: The canvas's view.
  * - mob_x: Pixels across from the tile's middle.
  * - up: Pixels up from the floor.
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples), or null for a mark that samples no noise.
+ * - index: The pixel's index on the view, which keys them.
  */
-/datum/dirt_canvas_feature/proc/thickness(datum/dirt_canvas_view/view, mob_x, up)
+/datum/dirt_canvas_feature/proc/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
 	return 0
 
 /**
@@ -205,18 +209,20 @@
 
 /**
  * Returns the line's height over the floor at a point of the body. Facing south or north the tilt along the body is
- * the same everywhere, so it tilts sideways and jags instead.
+ * the same everywhere, so it tilts sideways and jags instead. The jag takes only its cell across, so its field samples
+ * it once a cell.
  *
  * Arguments:
  * - along: How far along the body, front +.
  * - lateral: How far across it.
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
  */
-/datum/dirt_canvas_feature/ground_coat/proc/line(along, lateral)
+/datum/dirt_canvas_feature/ground_coat/proc/line(along, lateral, alist/samples)
 	var/height = top + tilt * along / 16
 	if(abs(along) == 12)
 		height += tilt * lateral / 10
 		var/run = floor((lateral + 32) / 2.5)
-		height += (dirt_noise_hash(run, 0, 577) - 0.5) * 2.6
+		height += (dirt_field_noise_hash(samples, "ground line", run, run, 0, 577) - 0.5) * 2.6
 	if(tongue)
 		var/across = along - tongue[1]
 		var/down = lateral - tongue[2]
@@ -225,10 +231,10 @@
 	return height
 
 /// Solid up to its solid height; under the line, film in its first pixels and the windows, body below; haze just over.
-/datum/dirt_canvas_feature/ground_coat/thickness(datum/dirt_canvas_view/view, mob_x, up)
+/datum/dirt_canvas_feature/ground_coat/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
 	if(up <= solid)
 		return 1
-	var/depth = line(view.along(mob_x), view.lateral(mob_x)) - up
+	var/depth = line(view.along(mob_x), view.lateral(mob_x), samples) - up
 	if(depth < -1.6)
 		return 0
 	if(depth < 0)
@@ -337,9 +343,10 @@
 	src.seed = seed
 	src.scale = scale
 
-/// Film where the noise passes its density, body where it's densest.
-/datum/dirt_canvas_feature/patches/thickness(datum/dirt_canvas_view/view, mob_x, up)
-	var/noise = dirt_spread_noise(mob_x, up, seed, scale)
+/// Film where the noise passes its density, body where it's densest. The noise takes no level, so its field samples
+/// it once.
+/datum/dirt_canvas_feature/patches/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
+	var/noise = dirt_field_spread_noise(samples, "patches", index, mob_x, up, seed, scale)
 	if(noise > 1 - density)
 		return noise > 1 - density * 0.45 ? DIRT_BODY_T : DIRT_FILM_T
 	return 0
@@ -370,15 +377,16 @@
 	src.level = level
 	src.draws = draws
 
-/// The plunge's or the blast's own thickness at the point, clumped for a light material.
-/datum/dirt_canvas_feature/cover_field/thickness(datum/dirt_canvas_view/view, mob_x, up)
+/// The plunge's or the blast's own thickness at the point, clumped for a light material where its noise faces up: noise
+/// its field samples once, as it takes no level.
+/datum/dirt_canvas_feature/cover_field/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
 	var/thickness
 	if(cause == DIRT_CAUSE_PLUNGE)
-		thickness = dirt_plunge_thickness(mob_x, up, level, draws, light, glossy)
+		thickness = dirt_plunge_thickness(mob_x, up, level, draws, light, glossy, FALSE, samples, index)
 	else
-		thickness = dirt_blast_thickness(mob_x, up, dirt_facing_amount(view.theta(mob_x), draws.facing), level, draws, light)
+		thickness = dirt_blast_thickness(mob_x, up, dirt_facing_amount(view.theta(mob_x), draws.facing), level, draws, light, samples, index)
 	if(light && thickness > 0)
-		thickness = dirt_light_cover(thickness, mob_x, up, draws.seed, dirt_spread_noise(mob_x, up, draws.seed + 43, 3) > 0.72)
+		thickness = dirt_light_cover(thickness, mob_x, up, draws.seed, dirt_field_spread_noise(samples, "light top", index, mob_x, up, draws.seed + 43, 3) > 0.72, samples, index)
 	return thickness
 
 /**
@@ -405,10 +413,11 @@
 	src.seed = seed
 	src.scale = scale
 
-/// Film where the noise passes its density at how squarely the point faced the impact, body where it's densest.
-/datum/dirt_canvas_feature/facing_patches/thickness(datum/dirt_canvas_view/view, mob_x, up)
+/// Film where the noise passes its density at how squarely the point faced the impact, body where it's densest. The
+/// noise takes no level: its field samples it once.
+/datum/dirt_canvas_feature/facing_patches/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
 	var/faced = density * dirt_facing_amount(view.theta(mob_x), facing) ** 1.5
-	var/noise = dirt_spread_noise(mob_x, up, seed, scale)
+	var/noise = dirt_field_spread_noise(samples, "facing patches", index, mob_x, up, seed, scale)
 	if(noise > 1 - faced)
 		return noise > 1 - faced * 0.55 ? DIRT_BODY_T : DIRT_FILM_T
 	return 0
@@ -591,20 +600,22 @@
  * - coats: Its coats (dirt_canvas_coats()).
  * - view: The canvas's view.
  * - first_row, last_row: The rows, from 0 at the top.
+ * - samples: The field's samples (/datum/dirt_canvas_field/var/samples), the noise its levels share.
  */
-/proc/dirt_canvas_coat_rows(datum/dirt_pixels/drawn, list/coats, datum/dirt_canvas_view/view, first_row, last_row)
+/proc/dirt_canvas_coat_rows(datum/dirt_pixels/drawn, list/coats, datum/dirt_canvas_view/view, first_row, last_row, alist/samples)
 	var/width = view.width
 	for(var/row in first_row to last_row)
 		var/up = view.up(row)
 		for(var/column in 0 to width - 1)
 			var/mob_x = view.mob_x(column)
+			var/index = row * width + column + 1
 			var/thickness = 0
 			for(var/datum/dirt_canvas_feature/coat as anything in coats)
-				var/value = coat.thickness(view, mob_x, up)
+				var/value = coat.thickness(view, mob_x, up, samples, index)
 				if(value > thickness)
 					thickness = value
 			if(thickness == DIRT_HAZE_T || thickness >= DIRT_THRESHOLD_FILM)
-				drawn.put_index(row * width + column + 1, dirt_thickness_role(thickness), thickness)
+				drawn.put_index(index, dirt_thickness_role(thickness), thickness)
 
 /**
  * Returns one level of a canvas cause on a whole canvas, once its coats' rows are drawn (dirt_canvas_coat_rows()): lone
@@ -753,8 +764,8 @@
  * A general deposit's levels on a whole canvas in one direction, as dirt_canvas_rasterise() draws them before the
  * hair's crown, drawn some rows at a time (draw_rows()): a mask job draws one a band a piece (dirt_canvas_field_band())
  * for every direction it serves (/datum/dirt_mask_job/proc/field_for()), clipped to its shape there but on a taur
- * body. Every field keeps the noise lattice its bands sample until it's done (dirt_drafted()), and lives no longer than
- * the job drawing it.
+ * body. Every field keeps the noise lattice its bands sample until it's done (dirt_drafted()), and the noise its levels
+ * share (samples), and lives no longer than the job drawing it.
  */
 /datum/dirt_canvas_field
 	/// A DIRT_CAUSE_* define.
@@ -792,6 +803,12 @@
 	var/alist/lattice
 	/// How many points `lattice` holds.
 	var/lattice_points = 0
+	/// The noise its levels share, sampled by the first level that asks (dirt_field_spread_noise()) and read by the later
+	/// ones: alist(term = alist(position = value)), a position a pixel's index or the one coordinate its term takes. A
+	/// term's other arguments are the same at every level, drawn alike from the same stream or fixed, and every band of a
+	/// field is drawn in one drafting state, so a kept value is what sampling again returns. At most 5 values a pixel of
+	/// its canvas, 10,240 for a bare taur's coat (about 0.7-1.0 MB, estimated); null once it's done.
+	var/alist/samples
 
 /**
  * Arguments:
@@ -810,11 +827,12 @@
 	src.side = side
 	merged = new(view.width, view.height)
 	band_rows = dirt_field_band_rows(view.width)
+	samples = alist()
 
 /**
  * Draws the field's next rows: a level's features and coats as it begins, then its rows, and once its last row is drawn
- * its finish (dirt_canvas_finish_level()), stacked on the levels before with the later winning a tie. A cause the canvas
- * doesn't draw ends it. Call it drafting.
+ * its finish (dirt_canvas_finish_level()), stacked on the levels before with the later winning a tie; once the last
+ * level's is, its samples go. A cause the canvas doesn't draw ends it. Call it drafting.
  *
  * Arguments:
  * - rows: The most rows to draw.
@@ -828,13 +846,14 @@
 		features = dirt_canvas_features(cause, drawing_level + 1, dirt_general_stream(seed), side)
 		if(!features)
 			done = TRUE
+			samples = null
 			return TRUE
 		drawing_level++
 		coats = dirt_canvas_coats(features, material)
 		drawn = new(view.width, view.height)
 		next_row = 0
 	var/last_row = min(next_row + rows, view.height) - 1
-	dirt_canvas_coat_rows(drawn, coats, view, next_row, last_row)
+	dirt_canvas_coat_rows(drawn, coats, view, next_row, last_row, samples)
 	next_row = last_row + 1
 	if(next_row < view.height)
 		return FALSE
@@ -843,6 +862,8 @@
 	features = null
 	coats = null
 	done = drawing_level >= level
+	if(done)
+		samples = null
 	return done
 
 /**
@@ -877,6 +898,47 @@
  */
 /proc/dirt_field_band_rows(width)
 	return max(1, floor(DIRT_FIELD_BAND_PIXELS / width))
+
+/**
+ * Returns two octaves of value noise (dirt_spread_noise()) for a term of a field's noise its levels share, at a
+ * position: sampled the first time it's asked for and kept in the field's samples, read back after. A term takes the
+ * same seed and scale, and the same point at a position, wherever it's asked for.
+ *
+ * Arguments:
+ * - samples: The field's samples (/datum/dirt_canvas_field/var/samples).
+ * - term: The term's name.
+ * - position: The pixel's index, or the one coordinate the term takes.
+ * - sample_x, sample_y, seed, scale: As dirt_spread_noise()'s.
+ */
+/proc/dirt_field_spread_noise(alist/samples, term, position, sample_x, sample_y, seed, scale)
+	var/alist/kept = samples[term]
+	if(!kept)
+		kept = alist()
+		samples[term] = kept
+	. = kept[position]
+	if(isnull(.))
+		. = dirt_spread_noise(sample_x, sample_y, seed, scale)
+		kept[position] = .
+
+/**
+ * Returns a lattice point's noise value (dirt_noise_hash()) for a term of a field's noise its levels share, at a
+ * position, kept as dirt_field_spread_noise() keeps its noise.
+ *
+ * Arguments:
+ * - samples: The field's samples (/datum/dirt_canvas_field/var/samples).
+ * - term: The term's name.
+ * - position: The pixel's index, or the one coordinate the term takes.
+ * - cell_x, cell_y, seed: As dirt_noise_hash()'s.
+ */
+/proc/dirt_field_noise_hash(alist/samples, term, position, cell_x, cell_y, seed)
+	var/alist/kept = samples[term]
+	if(!kept)
+		kept = alist()
+		samples[term] = kept
+	. = kept[position]
+	if(isnull(.))
+		. = dirt_noise_hash(cell_x, cell_y, seed)
+		kept[position] = .
 
 /**
  * Returns the most pieces a mask job takes to draw one deposit's canvas fields on a canvas, a band a piece: every
@@ -1172,9 +1234,9 @@
 			var/column = index - 1 - row * width
 			var/mob_x = view.mob_x(column)
 			var/up = view.up(row)
-			var/thickness = dirt_douse_thickness(mob_x, row - tops[column + 1], up, drawing_level, draws, light)
+			var/thickness = dirt_douse_thickness(mob_x, row - tops[column + 1], up, drawing_level, draws, light, samples, index)
 			if(light && thickness > 0)
-				thickness = dirt_light_cover(thickness, mob_x, up, draws.seed, dirt_spread_noise(mob_x, up, draws.seed + 43, 3) > 0.72)
+				thickness = dirt_light_cover(thickness, mob_x, up, draws.seed, dirt_field_spread_noise(samples, "light top", index, mob_x, up, draws.seed + 43, 3) > 0.72, samples, index)
 			if(thickness > 0)
 				drawn.put_index(index, dirt_thickness_role(thickness), thickness)
 		next_pixel = last_pixel + 1
@@ -1197,6 +1259,7 @@
 	mask = null
 	pixels = null
 	tops = null
+	samples = null
 	return TRUE
 
 /**

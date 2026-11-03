@@ -14,7 +14,8 @@
 	/// Whether it's a splat at the top level, which covers: where splats merge, it keeps every piece (dirt_merge()).
 	var/covers = FALSE
 	/// For a mask made again from a cached raster (dirt_pixels_from_drawn()), the pixels it was drawn on, so a merge
-	/// walks those alone; null for one drawn here. Pixels cleared since stay listed.
+	/// walks those alone; null for one drawn here. Decoded to a deposit's limbs, it lists those kept alone; pixels
+	/// cleared since stay listed.
 	var/list/drawn_indexes
 	/// Each drawn pixel's material, as a splat stores it (/datum/dirt_splat/var/material), where dirt_merge() was given
 	/// materials. Null where the mask is one material: a raster's is its deposit's own, and a merge's the surface's only
@@ -315,12 +316,13 @@
  * The same pixels however it's banded: dirt_rasterise_deposit() draws a whole deposit through it too, its bands back to
  * back, so the job's draw and the whole one are one code path. Each coat pixel is worked out from that pixel alone, a
  * douse's tops are read from the whole surface on its first band, the level's features are made as its first band
- * begins, and each finish runs once, on the whole level and the whole deposit.
+ * begins, and each finish runs once, on the whole level and the whole deposit. The noise its levels' coats share is
+ * sampled once (samples).
  */
 /datum/dirt_canvas_field/body
 	/// The body's surface in the direction.
 	var/datum/dirt_surface/surface
-	/// Its pixels by limb and row (dirt_surface_rows()).
+	/// Its pixels by limb and row (dirt_surface_rows()), until it's done.
 	var/alist/surface_rows
 	/// The variant, its features' stream.
 	var/variant
@@ -347,11 +349,12 @@
 	surface_rows = dirt_surface_rows(surface)
 	merged = new(surface.width, surface.height)
 	band_rows = dirt_field_band_rows(surface.width)
+	samples = alist()
 
 /**
  * Binds the level's coat on its next rows: its features as it begins (dirt_cause_features()), and once its last row is
  * bound its finish (dirt_rasterise_level()), stacked on the levels before; once the last level's is, the deposit's
- * finish (dirt_finish_deposit()). Call it drafting.
+ * finish (dirt_finish_deposit()), and its surface rows and samples go. Call it drafting.
  *
  * Arguments:
  * - rows: The most rows to bind.
@@ -368,7 +371,7 @@
 		cover.set_material(material, surface_kind == DIRT_SURFACE_SKIN)
 		next_row = 0
 	var/last_row = min(next_row + rows, surface.height) - 1
-	cover.bind_rows(surface, next_row, last_row)
+	cover.bind_rows(surface, next_row, last_row, samples)
 	next_row = last_row + 1
 	if(next_row < surface.height)
 		return FALSE
@@ -379,6 +382,8 @@
 		return FALSE
 	merged = dirt_finish_deposit(merged, cause, material, level, variant, side, surface_kind, surface, painted)
 	done = TRUE
+	surface_rows = null
+	samples = null
 	return TRUE
 
 /**

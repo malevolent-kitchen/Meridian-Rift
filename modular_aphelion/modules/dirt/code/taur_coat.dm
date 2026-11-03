@@ -262,7 +262,7 @@
  * breaks it up: film blots in the haze, and mud thrown up past the line in soft blots that thin out. A light material
  * reaches less, keeps body only in clumps by the contact, and breaks its film up. Each pixel's is worked out from that
  * pixel alone. Its noise takes no level: the line's roughening, the spray, the belly's kick-up and a light material's
- * breaks are the same at every level of a coat.
+ * breaks are the same at every level of a coat, so its field samples them once a pixel, the spray only where it's read.
  *
  * Arguments:
  * - view: The taur body.
@@ -270,10 +270,11 @@
  * - level: 1 to 3.
  * - light: Whether its material is light.
  * - tongues: The level's tongues (dirt_taur_tongues()).
- * - pixels: The body's pixels, row-major.
+ * - pixels: The body's pixels, in the mask's order.
  * - first_pixel, last_pixel: Which of them, from 1.
+ * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
  */
-/proc/dirt_taur_coat_thickness(datum/dirt_canvas_view/taur/view, datum/dirt_taur_draws/draws, level, light, list/tongues, list/pixels, first_pixel, last_pixel)
+/proc/dirt_taur_coat_thickness(datum/dirt_canvas_view/taur/view, datum/dirt_taur_draws/draws, level, light, list/tongues, list/pixels, first_pixel, last_pixel, alist/samples)
 	RETURN_TYPE(/alist)
 	// how far thrown mud rides up past the line, through the body, by level
 	var/static/list/rises = list(2, 3.5, 5)
@@ -289,11 +290,10 @@
 			continue
 		var/row = floor((index - 1) / width)
 		var/column = index - 1 - row * width
-		var/line = reach + (dirt_spread_noise(column * 0.45, row, seed, 3.4) - 0.5) * 2.6
+		var/line = reach + (dirt_field_spread_noise(samples, "taur line", index, column * 0.45, row, seed, 3.4) - 0.5) * 2.6
 		if(tongues[column + 1])
 			line += tongues[column + 1]
 		var/share = distance / max(1, line)
-		var/spray = 0.5 * dirt_spread_noise(column * 0.5, row, seed + 61, 3) + 0.5 * dirt_spread_noise(column, row, seed + 67, 1.2)
 		var/thickness
 		if(distance < 0.5 && level >= 2)
 			// core belongs to a foot: a coil's full length read as an outline
@@ -302,20 +302,22 @@
 			thickness = DIRT_BODY_T
 		else if(share <= 0.72)
 			thickness = DIRT_FILM_T
-		else if(share <= 1)
-			thickness = spray > 0.86 ? DIRT_FILM_T : DIRT_HAZE_T
-		else if(distance - line <= rise)
-			var/settled = spray - 0.3 * (distance - line) / rise
-			thickness = settled > 0.82 ? DIRT_FILM_T : (settled > 0.6 ? DIRT_HAZE_T : null)
+		else if(share <= 1 || distance - line <= rise)
+			var/spray = 0.5 * dirt_field_spread_noise(samples, "spray", index, column * 0.5, row, seed + 61, 3) + 0.5 * dirt_field_spread_noise(samples, "spray fine", index, column, row, seed + 67, 1.2)
+			if(share <= 1)
+				thickness = spray > 0.86 ? DIRT_FILM_T : DIRT_HAZE_T
+			else
+				var/settled = spray - 0.3 * (distance - line) / rise
+				thickness = settled > 0.82 ? DIRT_FILM_T : (settled > 0.6 ? DIRT_HAZE_T : null)
 		// kick-up along the belly, broken
-		if(isnull(thickness) && share > 1 && level >= 2 && view.underside[index] && distance <= line + 4 && dirt_noise_hash(column, row, seed) < 0.5)
+		if(isnull(thickness) && share > 1 && level >= 2 && view.underside[index] && distance <= line + 4 && dirt_field_noise_hash(samples, "belly", index, column, row, seed) < 0.5)
 			thickness = DIRT_FILM_T
 		if(isnull(thickness))
 			continue
 		if(light)
 			if(thickness == DIRT_BODY_T && share > 0.15)
 				thickness = DIRT_FILM_T
-			if(thickness == DIRT_FILM_T && dirt_spread_noise(column, row, seed + 41, 2.5) < 0.42)
+			if(thickness == DIRT_FILM_T && dirt_field_spread_noise(samples, "light", index, column, row, seed + 41, 2.5) < 0.42)
 				continue
 		coat[index] = thickness
 	return coat
@@ -421,8 +423,8 @@
  * (draw_rows()): a mask job draws it a band a piece (dirt_canvas_field_band()) and keeps it among its fields
  * (/datum/dirt_mask_job/proc/field_for()). Its first band reads the body (/datum/dirt_canvas_view/taur) and makes the
  * coat's draws (dirt_taur_draws()), a piece of its own. Then each level's coat (dirt_taur_coat_thickness()) is drawn
- * over the body's pixels a band of them at a time, row-major, as many as a field's band draws of the canvas, and once
- * its last pixel is, its finish (cleanup, edge, specks) is a band of its own, stacked on the levels before.
+ * over the body's pixels a band of them at a time, in the mask's order, as many as a field's band draws of the canvas,
+ * and once its last pixel is, its finish (cleanup, edge, specks) is a band of its own, stacked on the levels before.
  *
  * The same pixels however it's banded: dirt_taur_coat() draws a whole coat through it too, its bands back to back, so
  * the job's draw and the whole one are one code path. Each coat pixel is worked out from that pixel alone, each level
@@ -440,7 +442,7 @@
 	var/light = FALSE
 	/// Its draws (dirt_taur_draws()), made with its view.
 	var/datum/dirt_taur_draws/draws
-	/// The body's pixels, row-major as its mask gives them, each level's coat drawn a band of them at a time.
+	/// The body's pixels, in the mask's order, each level's coat drawn a band of them at a time.
 	var/list/pixels
 	/// The level being drawn's next pixel, from 1.
 	var/next_pixel = 1
@@ -462,11 +464,12 @@
 	light = !!(material.flags & DIRT_MATERIAL_LIGHT)
 	merged = new(DIRT_TAUR_WIDTH, ICON_SIZE_Y)
 	band_rows = dirt_field_band_rows(DIRT_TAUR_WIDTH)
+	samples = alist()
 
 /**
  * Draws the coat's next piece: its view and draws first; then a level's coat on as many of the body's next pixels as
  * `rows` of the canvas hold, the level's tongues as it begins; once its last pixel is drawn, its finish, stacked on the
- * levels before. Call it drafting.
+ * levels before; once the last level's is, its view, draws and samples go. Call it drafting.
  *
  * Arguments:
  * - rows: As many of the canvas's rows as the pixels to draw, at least one.
@@ -493,7 +496,7 @@
 		next_pixel = 1
 	if(next_pixel <= length(pixels))
 		var/last_pixel = min(next_pixel + rows * taur_view.width, length(pixels) + 1) - 1
-		for(var/index, thickness in dirt_taur_coat_thickness(taur_view, draws, drawing_level, light, tongues, pixels, next_pixel, last_pixel))
+		for(var/index, thickness in dirt_taur_coat_thickness(taur_view, draws, drawing_level, light, tongues, pixels, next_pixel, last_pixel, samples))
 			var/role = dirt_thickness_role(thickness)
 			drawn.put_index(index, (light && role == DIRT_ROLE_CORE) ? DIRT_ROLE_FILM : role, thickness)
 		next_pixel = last_pixel + 1
@@ -515,4 +518,5 @@
 	view = null
 	draws = null
 	pixels = null
+	samples = null
 	return TRUE

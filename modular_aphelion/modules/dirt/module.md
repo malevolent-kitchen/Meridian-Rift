@@ -54,14 +54,17 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   template), the plain human template for the round, and each splat's rasters as one text, its four directions packed
   and joined, so masks made again with one more splat rasterise only that one. A job reads the sprites of its parts or
   shape one direction a piece first, and draws a field a band a piece. A field keeps the noise lattice its bands
-  sample until it's done, so it hashes no point twice, and goes with its job. A body whose new masks aren't made yet
-  draws the ones it had, if any, and is drawn again once they are. A job that runtimes or reads a missing sprite is
-  cached as failed, and isn't queued again while that's kept. `SSdirt.finish_all()` makes everything queued at once,
-  for tests. With `DIRT_MASKS_DEFERRED` commented out there's no queue: masks are made as they're asked for.
+  sample until it's done, so it hashes no point its whole draw doesn't, and goes with its job. A body whose new masks
+  aren't made yet draws the ones it had, if any, and is drawn again once they are. A job that runtimes or reads a
+  missing sprite is cached as failed, and isn't queued again while that's kept. `SSdirt.finish_all()` makes everything
+  queued at once, for tests. With `DIRT_MASKS_DEFERRED` commented out there's no queue: masks are made as they're
+  asked for.
   - Every cache is bounded: masks 256, rasters 2048, templates 16, sprite reads 256, sprite facings 2048, coverage reads
     512, part fields 256, seed texts' draft words 64, slime colours 64, sweat's multipliers 64, wags' sprites 16 and the
     noise lattice's points 2048, as many again for the field being drawn. The hair's sources are kept a hairstyle and
-    hair-mask icon each, as tg keeps those icons (`blended_hair_icons_cache`).
+    hair-mask icon each, as tg keeps those icons (`blended_hair_icons_cache`). A field's samples are transient: 5
+    values a pixel of its canvas at most, so 10,240 for a bare taur's coat, about 0.7-1.0 MB at an estimated 70-100 B
+    an alist entry, held while its job draws its bands and dropped once it's done.
 - **Where general dirt lands** (`dirt_land()`). A cause reaches a fixed set of limbs (`dirt_cause_reach()`, written from
   the reference generator by script and pinned by the corpus), and every carrier that shows on one of them takes the
   deposit for those limbs (`dirt_shown_carriers()`): each worn item drawn on the body, each piece of underclothes, and
@@ -70,10 +73,10 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   as skin, the underclothes under every worn item and the skin under everything. A taur suit covers what it's drawn
   over but takes its own. The skin takes only the limbs the person draws, and sweat never lands on skin or underwear.
   One landing shares one variant, and every deposit draws on the person's dirtier side (the component's `side`, picked
-  once), so its lines meet across the carriers. A carrier keeps a deposit only on the limbs it showed on
-  (`dirt_keep_limbs()`): shorts taken off keep walking mud on the legs alone. The same cause and material raise a
-  deposit's level, up to the cause's top, keeping its variant; a carrier holds `DIRT_CARRIER_DEPOSITS` general
-  deposits, the oldest going first.
+  once), so its lines meet across the carriers. A carrier keeps a deposit only on the limbs it showed on (its raster
+  decoded on those alone, `dirt_pixels_from_drawn()`): shorts taken off keep walking mud on the legs alone. The same
+  cause and material raise a deposit's level, up to the cause's top, keeping its variant; a carrier holds
+  `DIRT_CARRIER_DEPOSITS` general deposits, the oldest going first.
   - A deposit's raster is made whole, on every limb, under its cause, its material's shape class
     (`/datum/dirt_material/proc/shape_class()`), level, variant, side and whether the body is bare, so every carrier
     holding it shares it, and keeps to its own limbs as the masks merge. On a bare body's skin it's kept under its
@@ -215,6 +218,8 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   `DIRT_FIELD_BAND_PIXELS` a piece, once for every direction it serves; a douse the same. Bands on the body too: a
   plunge, a blast or a douse on a body's template is a field of its own in each direction
   (`/datum/dirt_canvas_field/body`), its coat bound a band of rows a piece, and drawn whole as its bands back to back.
+  A field's levels share the noise that doesn't take the level: the first level that asks samples it, by pixel or by
+  the one column or row it takes, and the later ones read it back (`samples`).
 - **Wagging tails.** A wagging tail draws its dirt baked on every frame of its wag, one animated icon a layer, made at
   its first wag after its dirt changes and kept until it changes again; nothing shows while it's made, but a one-frame
   wag shows its still dirt, and keeps it where its frame shows the still sprite. Each frame takes the still tail's dirt
@@ -236,7 +241,8 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   with a dirty hand. A part's container joins its front layer's holder, a taur body's and a drawn part's each layer's,
   and the hair's goes in with the hair's images. A garment's images go in its worn wrapper and add none.
 - **Washing** clears it, through the clean signal, as it clears the floor's decals: showers, washing machines, soap. A
-  person's wash reaches the worn items nothing covers.
+  person's wash reaches the worn items nothing covers. A wash drops the mask jobs it leaves nothing to draw, unless
+  another body waits for them; a garment's only while it's worn.
 - **Admin cleanup.** Clear Dirt is available under Debug and in a human's VV action menu. Both require `R_ADMIN`
   and use the same logged admin verb. The Apply Dirt debugging helper (mess at a zone, or a cause's dirt in a material,
   slime in a colour, at a level and variant, or at random) is temporarily commented out.
