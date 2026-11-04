@@ -668,16 +668,22 @@
  * Calls a drawing proc drafting, as every general deposit is drawn: SSdirt.drafting set and the noise lattice emptied
  * for it, both let go as it ends, whether it ends well or in a runtime (dirt_end_drafting()). dirt_rasterise() draws a
  * deposit on a body through it, and the canvas generator's entry procs when asked for outside a deposit's drawing, so
- * a tail, a wing, hair or a taur body draws the same streams and noise as the body it meets. A field's band is drawn
- * with the field as its keeper: the lattice its earlier bands sampled is put back as the band begins and taken back
- * as it ends, so a field drawn a band a piece hashes no point its whole draw doesn't.
+ * a tail, a wing, hair or a taur body draws the same streams and noise as the body it meets. Called while drafting with
+ * neither a keeper nor a holder, it draws on the lattice already drawn on. A field's band is drawn with the field as its
+ * keeper: the lattice its earlier bands sampled is put back as the band begins and taken back as it ends, so a field
+ * drawn a band a piece hashes no point its whole draw doesn't. A mask job drawing a deposit is its holder, keeping the
+ * lattice between the deposit's directions: a direction drawn, or a field's first band, goes on from it, and a field
+ * gives it back once done. A point's value is its hash's wherever it's kept, so the numbers are the same.
  *
  * Arguments:
  * - proc_path: The entry proc.
  * - arguments: Its arguments.
  * - keeper: The field whose band it draws (dirt_canvas_field_band()), or null.
+ * - holder: The mask job whose deposit it draws, or null.
  */
-/proc/dirt_drafted(proc_path, list/arguments, datum/dirt_canvas_field/keeper = null)
+/proc/dirt_drafted(proc_path, list/arguments, datum/dirt_canvas_field/keeper = null, datum/dirt_mask_job/holder = null)
+	if(SSdirt.drafting && !keeper && !holder)
+		return call(proc_path)(arglist(arguments))
 	var/was_drafting = SSdirt.drafting
 	SSdirt.drafting = TRUE
 	SSdirt.lattice.Cut()
@@ -685,27 +691,42 @@
 	if(keeper?.lattice)
 		SSdirt.lattice = keeper.lattice
 		SSdirt.lattice_points = keeper.lattice_points
+	else if(holder?.lattice)
+		SSdirt.lattice = holder.lattice
+		SSdirt.lattice_points = holder.lattice_points
+		holder.lattice = null
+		holder.lattice_points = 0
 	try
 		. = call(proc_path)(arglist(arguments))
 	catch(var/exception/error)
-		dirt_end_drafting(was_drafting, keeper)
+		dirt_end_drafting(was_drafting, keeper, holder)
 		throw error
-	dirt_end_drafting(was_drafting, keeper)
+	dirt_end_drafting(was_drafting, keeper, holder)
 
 /**
  * Ends drawing a general deposit drafting (dirt_drafted()): SSdirt.drafting goes back to what it was, and the lattice
- * the deposit sampled is let go, or taken back by the field whose band it was until that field is done.
+ * the deposit sampled is let go, or taken back by the field whose band it was until that field is done, then by the
+ * mask job drawing the deposit.
  *
  * Arguments:
  * - was_drafting: SSdirt.drafting before it began.
  * - keeper: The field whose band it drew, or null.
+ * - holder: The mask job whose deposit it drew, or null.
  */
-/proc/dirt_end_drafting(was_drafting, datum/dirt_canvas_field/keeper = null)
+/proc/dirt_end_drafting(was_drafting, datum/dirt_canvas_field/keeper = null, datum/dirt_mask_job/holder = null)
 	SSdirt.drafting = was_drafting
-	if(keeper)
-		keeper.lattice = keeper.done ? null : SSdirt.lattice
-		keeper.lattice_points = keeper.done ? 0 : SSdirt.lattice_points
+	if(keeper && !keeper.done)
+		keeper.lattice = SSdirt.lattice
+		keeper.lattice_points = SSdirt.lattice_points
 		SSdirt.lattice = alist()
+	else
+		if(keeper)
+			keeper.lattice = null
+			keeper.lattice_points = 0
+		if(holder)
+			holder.lattice = SSdirt.lattice
+			holder.lattice_points = SSdirt.lattice_points
+			SSdirt.lattice = alist()
 	SSdirt.lattice.Cut()
 	SSdirt.lattice_points = 0
 
@@ -766,8 +787,8 @@
  * A general deposit's levels on a whole canvas in one direction, as dirt_canvas_rasterise() draws them before the
  * hair's crown, drawn some rows at a time (draw_rows()): a mask job draws one a band a piece (dirt_canvas_field_band())
  * for every direction it serves (/datum/dirt_mask_job/proc/field_for()), clipped to its shape there but on a taur
- * body. Every field keeps the noise lattice its bands sample until it's done (dirt_drafted()), and the noise its levels
- * share (samples), and lives no longer than the job drawing it.
+ * body. Every field keeps the noise lattice its bands sample until it's done (dirt_drafted()), a job's going on from
+ * and back to its job's, and the noise its levels share (samples), and lives no longer than the job drawing it.
  */
 /datum/dirt_canvas_field
 	/// A DIRT_CAUSE_* define.
@@ -801,7 +822,8 @@
 	/// How many rows a band draws (dirt_field_band_rows()).
 	var/band_rows
 	/// The v23 noise lattice its bands have sampled, as SSdirt.lattice holds it, put back for each band and taken back
-	/// after (dirt_drafted()), DIRT_LATTICE_POINTS at most; null before its first band and once it's done.
+	/// after (dirt_drafted()), DIRT_LATTICE_POINTS at most; null before its first band and once it's done. A mask job's
+	/// field takes its job's at its first band and gives it back once done (/datum/dirt_mask_job/var/lattice).
 	var/alist/lattice
 	/// How many points `lattice` holds.
 	var/lattice_points = 0
@@ -874,11 +896,12 @@
  *
  * Arguments:
  * - field: The field.
+ * - holder: The mask job drawing it, whose lattice its first band goes on from and its last gives back, or null.
  *
  * Returns whether every level is drawn.
  */
-/proc/dirt_canvas_field_band(datum/dirt_canvas_field/field)
-	return dirt_drafted(GLOBAL_PROC_REF(dirt_draw_field_band), list(field), field)
+/proc/dirt_canvas_field_band(datum/dirt_canvas_field/field, datum/dirt_mask_job/holder = null)
+	return dirt_drafted(GLOBAL_PROC_REF(dirt_draw_field_band), list(field), field, holder)
 
 /**
  * Draws a band of a field's rows inside dirt_canvas_field_band()'s drafting.

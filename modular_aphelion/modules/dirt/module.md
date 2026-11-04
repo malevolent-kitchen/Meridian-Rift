@@ -47,22 +47,24 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   drops and glints placed on that map by a seeded random stream, rasterised to roles, then all the splats on a surface
   merge into one mask, a role to each pixel. Mess's draws are md5-based. Under `DIRT_DRAFT_EXACT` every other deposit
   draws as the original draft drew it: an MT19937 stream seeded from the seed text (`/datum/dirt_random/draft`), and
-  the draft's 32-bit noise hash (`dirt_draft_noise()`). Every rounding is written out, so the same splats on the same
-  sprites give the same pixels on any server.
+  the draft's 32-bit noise hash (`dirt_draft_noise()`), its products read from tables and its lattice points read in
+  place: the same numbers, worked out once. Every rounding is written out, so the same splats on the same sprites give
+  the same pixels on any server.
 - **`SSdirt`** builds templates and masks in the background, a piece at a time. It keeps the newest masks (a body keeps
   drawing its own after they're dropped), the templates and sprites read most lately (a waiting job holds its own
   template), the plain human template for the round, and each splat's rasters as one text, its four directions packed
   and joined, so masks made again with one more splat rasterise only that one. A job reads the sprites of its parts or
-  shape one direction a piece first, and draws a field a band a piece. A field keeps the noise lattice its bands
-  sample until it's done, so it hashes no point its whole draw doesn't, and goes with its job. A body whose new masks
+  shape one direction a piece first, and draws a field a band a piece. A job keeps the noise lattice a deposit samples
+  across its bands and directions until it's made, so none hashes a point another did. A body whose new masks
   aren't made yet draws the ones it had, if any, and is drawn again once they are. A job that runtimes or reads a
   missing sprite is cached as failed, and isn't queued again while that's kept. `SSdirt.finish_all()` makes everything
   queued at once, for tests. With `DIRT_MASKS_DEFERRED` commented out there's no queue: masks are made as they're
   asked for.
   - Every cache is bounded: masks 256, rasters 2048, templates 16, sprite reads 256, sprite facings 2048, coverage reads
-    512, part fields 256, seed texts' draft words 64, slime colours 64, sweat's multipliers 128 (about 90 KB at most),
-    wags' sprites 16 and the noise lattice's points 2048, as many again kept by the field being drawn (78-87 KB
-    measured). The hair's sources are kept a hairstyle and hair-mask icon each, and the pieces it shows over hats, as tg
+    512, part fields 256, seed texts' draft words 256 (0.2-0.77 MB), slime colours 64, sweat's multipliers 128 (about
+    90 KB at most), wags' sprites 16 and the noise lattice's points 8192, as many again kept for the deposit a job is
+    drawing (about 335 KB, from 2048 points' 78-87 KB measured); the draft hash's tables hold 6,144 numbers (48 KB).
+    The hair's sources are kept a hairstyle and hair-mask icon each, and the pieces it shows over hats, as tg
     keeps those icons (`blended_hair_icons_cache`). A field's samples are transient: 5 values a pixel of its canvas at
     most, so 10,240 for a bare taur's coat, about 0.7-1.0 MB at an estimated 70-100 B an alist entry, held while its job
     draws its bands and dropped once it's done. So are the painted designs' shown points (`dirt_painted_near()`): one

@@ -20,9 +20,10 @@
 #define DIRT_RASTER_SEPARATOR ","
 /// How many seed texts' draft-stream words SSdirt keeps (/datum/dirt_draft_words): a general deposit's stream draws
 /// up to about 250 words, three packed in four numbers, so about 3 KB a text at most and 0.8 KB at the median (67
-/// words), under 200 KB; the open one's twister state adds 10 KB. Seeding a text again costs about 1,250 32-bit
-/// products.
-#define DIRT_DRAFT_TEXTS 64
+/// words), 0.2-0.77 MB; the open one's twister state adds 10 KB. Seeding a text again costs about 1,250 32-bit
+/// products (2.8 ms). A cold pass over every general cause draws 223 texts: 64 seeded 464 times, 128 391, 256 each
+/// once (measured).
+#define DIRT_DRAFT_TEXTS 256
 /// How many sweat multipliers SSdirt keeps (/datum/dirt_mask_request/wet), the ones asked for most lately, each one
 /// baked icon under its key: one for each garment look and masks sweat lies on. The smallest power of two that holds 80
 /// looks asked for again in turn, so none is made again: 281-434 B a multiplier's set and 142-250 B its icon
@@ -144,8 +145,9 @@ SUBSYSTEM_DEF(dirt)
 	var/drafting = FALSE
 	/// The v23 noise lattice points the general deposit being drawn has sampled: alist(seed = alist(point key = value)),
 	/// emptied as each begins and ends (dirt_drafted()) and past DIRT_LATTICE_POINTS (dirt_draft_noise()). A field's band
-	/// swaps in the lattice the field kept from its earlier bands (/datum/dirt_canvas_field/var/lattice) and takes it
-	/// back as it ends; between pieces this holds an empty one. Admins can't edit it (vv_edit_var()).
+	/// swaps in the lattice the field kept from its earlier bands (/datum/dirt_canvas_field/var/lattice), and a mask
+	/// job's direction the one it kept from the deposit's others (/datum/dirt_mask_job/var/lattice), and takes it back as
+	/// it ends; between pieces this holds an empty one. Admins can't edit it (vv_edit_var()).
 	var/alist/lattice = alist()
 	/// How many points `lattice` holds.
 	var/lattice_points = 0

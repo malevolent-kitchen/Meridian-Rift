@@ -1,10 +1,12 @@
 /// How many twister words the draft stream keeps its state in, and how far on the twist reaches (MT19937's N and M).
 #define DIRT_DRAFT_WORDS 624
 #define DIRT_DRAFT_REACH 397
-/// The most v23 noise lattice points SSdirt.lattice keeps before it's emptied: a general deposit samples about 200,
-/// 1,400 at most (measured). A field drawn a band a piece keeps up to that many between its bands
-/// (/datum/dirt_canvas_field/var/lattice), one field at a time, as the queue works one job at a time: about 80-84 KB.
-#define DIRT_LATTICE_POINTS 2048
+/// The most v23 noise lattice points SSdirt.lattice keeps before it's emptied, about 41 B each. A mask job keeps the
+/// lattice of the general deposit it draws between its pieces, in the field being drawn or itself
+/// (/datum/dirt_mask_job/var/lattice), so each band and direction reads the points the others hashed: about 540 a
+/// deposit (measured over 42; their peak unmeasured), one job's at a time, as the queue works one job at a time, about
+/// 335 KB at most.
+#define DIRT_LATTICE_POINTS 8192
 /// The low half of the 32-bit word (`high`, `low`) times the constant (`by_high`, `by_low`), mod 2^32: low * by_low,
 /// through `low`'s bytes, so no product passes 2^24. Pass it variables: it reads them more than once.
 #define DIRT_DRAFT_PRODUCT_LOW(low, by_low) (((((low) & 255) * (by_low)) + (((((low) >> 8) * (by_low)) & 255) << 8)) & 65535)
@@ -257,12 +259,40 @@
 /**
  * Returns CPython's random(), (first word >> 5) * 2^26 + (second word >> 6) over 2^53, rounded to the nearest
  * float32, ties to even: the top 24 bits from the first one set, then the next bit and whether any under it is set.
+ * Its two words are read in place, as two next_word() calls read them.
  */
 /datum/dirt_random/draft/random()
-	next_word()
-	var/first_high = word_high
-	var/first_low = word_low
-	next_word()
+	var/datum/dirt_draft_words/kept = words
+	if(position + 2 > kept.count)
+		kept.fill(position + 2)
+	var/list/packed = kept.packed
+	var/group = floor(position / 3) * 4
+	var/first_high
+	var/first_low
+	// the first word's place among three in four numbers, the second's after it
+	switch(position % 3)
+		if(0)
+			var/first = packed[group + 1]
+			var/second = packed[group + 2]
+			first_high = first >> 8
+			first_low = ((first & 255) << 8) | (second >> 16)
+			word_high = second & 65535
+			word_low = packed[group + 3] >> 8
+		if(1)
+			var/third = packed[group + 3]
+			var/fourth = packed[group + 4]
+			first_high = packed[group + 2] & 65535
+			first_low = third >> 8
+			word_high = ((third & 255) << 8) | (fourth >> 16)
+			word_low = fourth & 65535
+		if(2)
+			var/fourth = packed[group + 4]
+			var/fifth = packed[group + 5]
+			first_high = ((packed[group + 3] & 255) << 8) | (fourth >> 16)
+			first_low = fourth & 65535
+			word_high = fifth >> 8
+			word_low = ((fifth & 255) << 8) | (packed[group + 6] >> 16)
+	position += 2
 	// the 53 bits: the top 24, then 29 under them as 19 and 10
 	var/top = (first_high << 8) | (first_low >> 8)
 	var/rest_high = (((first_low >> 5) & 7) << 16) | word_high
@@ -554,23 +584,35 @@
 /**
  * Returns v23's noise hash of a lattice point as its 16 bits, 0 to 65535: (x * 374761393 + y * 668265263 + seed *
  * 2147483647) mod 2^32, then h ^ (h >> 13), times 1274126177, and the low half of h ^ (h >> 16). Every 32-bit word is
- * two 16-bit halves, a negative number its two's complement.
+ * two 16-bit halves, a negative number its two's complement. A point within 512 of the origin reads its column's and
+ * row's terms from tables, one further out works them out; the last multiply is read a byte at a time from tables
+ * (dirt_draft_hash_tables()). Each table entry is the product worked out once, so the bits are the same.
  *
  * Arguments:
  * - cell_x, cell_y: The lattice point, whole numbers of either sign, under 2^24.
  * - seed: The noise field's seed, a whole number of either sign, under 2^24.
  */
 /proc/dirt_draft_hash_bits(cell_x, cell_y, seed)
-	var/x_high = floor(cell_x / 65536)
-	var/x_low = cell_x - x_high * 65536
-	x_high = DIRT_MODULO(x_high, 65536)
-	var/y_high = floor(cell_y / 65536)
-	var/y_low = cell_y - y_high * 65536
-	y_high = DIRT_MODULO(y_high, 65536)
+	var/static/list/tables
+	tables ||= dirt_draft_hash_tables()
+	var/low
+	var/high
+	if(cell_x >= -512 && cell_x < 512 && cell_y >= -512 && cell_y < 512)
+		var/column = (cell_x + 512) * 2
+		var/row = (cell_y + 512) * 2 + 2048
+		high = tables[column + 1] + tables[row + 1]
+		low = tables[column + 2] + tables[row + 2]
+	else
+		var/x_high = floor(cell_x / 65536)
+		var/x_low = cell_x - x_high * 65536
+		x_high = DIRT_MODULO(x_high, 65536)
+		var/y_high = floor(cell_y / 65536)
+		var/y_low = cell_y - y_high * 65536
+		y_high = DIRT_MODULO(y_high, 65536)
+		low = DIRT_DRAFT_PRODUCT_LOW(x_low, 26545) + DIRT_DRAFT_PRODUCT_LOW(y_low, 60207)
+		high = DIRT_DRAFT_PRODUCT_HIGH(x_high, x_low, 5718, 26545) + DIRT_DRAFT_PRODUCT_HIGH(y_high, y_low, 10196, 60207)
 	var/seed_high = floor(seed / 65536)
 	var/seed_low = seed - seed_high * 65536
-	var/low = DIRT_DRAFT_PRODUCT_LOW(x_low, 26545) + DIRT_DRAFT_PRODUCT_LOW(y_low, 60207)
-	var/high = DIRT_DRAFT_PRODUCT_HIGH(x_high, x_low, 5718, 26545) + DIRT_DRAFT_PRODUCT_HIGH(y_high, y_low, 10196, 60207)
 	// seed * (2^31 - 1) = seed * 2^31 - seed: the seed taken off, its lowest bit on top
 	var/negated_low = DIRT_MODULO(-seed_low, 65536)
 	var/negated_high = -seed_high - (seed_low ? 1 : 0)
@@ -580,13 +622,46 @@
 	low &= 65535
 	low ^= (low >> 13) | ((high & 8191) << 3)
 	high ^= high >> 13
-	var/product_low = DIRT_DRAFT_PRODUCT_LOW(low, 40801)
-	high = DIRT_DRAFT_PRODUCT_HIGH(high, low, 19441, 40801)
-	return high ^ product_low
+	// times 1274126177: each byte's product, summed mod 2^32
+	var/first = (low & 255) * 2 + 4097
+	var/second = ((low >> 8) + 256) * 2 + 4097
+	var/third = ((high & 255) + 512) * 2 + 4097
+	var/fourth = ((high >> 8) + 768) * 2 + 4097
+	var/product_low = tables[first + 1] + tables[second + 1] + tables[third + 1] + tables[fourth + 1]
+	return ((tables[first] + tables[second] + tables[third] + tables[fourth] + (product_low >> 16)) & 65535) ^ (product_low & 65535)
+
+/**
+ * Returns the tables v23's noise hash reads (dirt_draft_hash_bits()), each 32-bit product as its high half then its low:
+ * from 1, the column terms (x * 374761393) of x from -512 up to 512, at (x + 512) * 2 + 1; from 2049, the row terms
+ * (y * 668265263) the same way; from 4097, each byte b in byte place t of a word (from the lowest) times 1274126177, at
+ * (t * 256 + b) * 2 + 4097. 6,144 numbers, about 48 KB, built on the first call. You should NEVER modify it.
+ */
+/proc/dirt_draft_hash_tables()
+	RETURN_TYPE(/list)
+	var/static/list/tables
+	if(tables)
+		return tables
+	tables = list()
+	for(var/axis in 1 to 2)
+		var/by_high = axis == 1 ? 5718 : 10196
+		var/by_low = axis == 1 ? 26545 : 60207
+		for(var/cell in -512 to 511)
+			var/cell_high = floor(cell / 65536)
+			var/cell_low = cell - cell_high * 65536
+			cell_high = DIRT_MODULO(cell_high, 65536)
+			tables += DIRT_DRAFT_PRODUCT_HIGH(cell_high, cell_low, by_high, by_low)
+			tables += DIRT_DRAFT_PRODUCT_LOW(cell_low, by_low)
+	for(var/place in 0 to 3)
+		for(var/byte in 0 to 255)
+			var/word_high = place >= 2 ? byte << (8 * (place - 2)) : 0
+			var/word_low = place < 2 ? byte << (8 * place) : 0
+			tables += DIRT_DRAFT_PRODUCT_HIGH(word_high, word_low, 19441, 40801)
+			tables += DIRT_DRAFT_PRODUCT_LOW(word_low, 40801)
+	return tables
 
 /**
  * Returns v23's noise value of a lattice point, from 0 to 1 in steps of 1/65535, kept in SSdirt.lattice while the
- * general deposit sampling it is drawn.
+ * general deposit sampling it is drawn (dirt_drafted()).
  *
  * Arguments:
  * - cell_x, cell_y: The lattice point, whole numbers of either sign.
@@ -631,7 +706,7 @@
 
 /**
  * Returns a lattice point's noise value, from 0 to 1 in steps of 1/255; while a general deposit is drawn under
- * DIRT_DRAFT_EXACT, v23's (dirt_draft_noise()).
+ * DIRT_DRAFT_EXACT, v23's (dirt_draft_noise()), read in place where SSdirt.lattice keeps it.
  *
  * The seed's low byte, its next byte and then the point's coordinates are chained through the permutation table.
  * DIRT_MODULO keeps every index in range when a coordinate is negative.
@@ -643,6 +718,12 @@
 /proc/dirt_noise_hash(cell_x, cell_y, seed)
 #ifdef DIRT_DRAFT_EXACT
 	if(SSdirt.drafting)
+		// where dirt_draft_noise() keeps it
+		if(cell_x > -2048 && cell_x < 2048 && cell_y > -2048 && cell_y < 2048)
+			var/alist/points = SSdirt.lattice[seed]
+			. = points?[(cell_x + 2048) * 4096 + cell_y + 2048]
+			if(!isnull(.))
+				return
 		return dirt_draft_noise(cell_x, cell_y, seed)
 #endif
 	var/static/list/table
@@ -656,7 +737,8 @@
 /**
  * Returns smooth value noise from 0 to 1: the four lattice points round a sample, blended with a smoothstep. Each point
  * is dirt_noise_hash()'s, its chain's seed steps taken once and each column's step once, for the four; while a general
- * deposit is drawn under DIRT_DRAFT_EXACT, dirt_draft_noise()'s.
+ * deposit is drawn under DIRT_DRAFT_EXACT, dirt_draft_noise()'s, read in place where SSdirt.lattice keeps all four and
+ * asked of it for the rest.
  *
  * Arguments:
  * - sample_x, sample_y: Where to sample, in pixels.
@@ -664,8 +746,6 @@
  * - scale: The lattice's spacing, in pixels.
  */
 /proc/dirt_value_noise(sample_x, sample_y, seed, scale)
-	var/static/list/table
-	table ||= dirt_perm_table()
 	var/scaled_x = sample_x / scale
 	var/scaled_y = sample_y / scale
 	var/cell_x = floor(scaled_x)
@@ -676,12 +756,30 @@
 	blend_y = blend_y * blend_y * (3 - 2 * blend_y)
 #ifdef DIRT_DRAFT_EXACT
 	if(SSdirt.drafting)
-		var/draft_top_left = dirt_draft_noise(cell_x, cell_y, seed)
-		var/draft_top_right = dirt_draft_noise(cell_x + 1, cell_y, seed)
-		var/draft_bottom_left = dirt_draft_noise(cell_x, cell_y + 1, seed)
-		var/draft_bottom_right = dirt_draft_noise(cell_x + 1, cell_y + 1, seed)
+		var/draft_top_left
+		var/draft_top_right
+		var/draft_bottom_left
+		var/draft_bottom_right
+		// where dirt_draft_noise() keeps them: a column on is 4096 keys on, a row 1
+		var/alist/points = SSdirt.lattice[seed]
+		if(points && cell_x > -2048 && cell_x < 2047 && cell_y > -2048 && cell_y < 2047)
+			var/key = (cell_x + 2048) * 4096 + cell_y + 2048
+			draft_top_left = points[key]
+			draft_top_right = points[key + 4096]
+			draft_bottom_left = points[key + 1]
+			draft_bottom_right = points[key + 4097]
+		if(isnull(draft_top_left))
+			draft_top_left = dirt_draft_noise(cell_x, cell_y, seed)
+		if(isnull(draft_top_right))
+			draft_top_right = dirt_draft_noise(cell_x + 1, cell_y, seed)
+		if(isnull(draft_bottom_left))
+			draft_bottom_left = dirt_draft_noise(cell_x, cell_y + 1, seed)
+		if(isnull(draft_bottom_right))
+			draft_bottom_right = dirt_draft_noise(cell_x + 1, cell_y + 1, seed)
 		return (draft_top_left + (draft_top_right - draft_top_left) * blend_x) * (1 - blend_y) + (draft_bottom_left + (draft_bottom_right - draft_bottom_left) * blend_x) * blend_y
 #endif
+	var/static/list/table
+	table ||= dirt_perm_table()
 	var/seed_high = floor(seed / 256)
 	var/chained = table[DIRT_MODULO(seed, 256) + 1] + DIRT_MODULO(seed_high, 256)
 	var/seeded = table[DIRT_MODULO(chained, 256) + 1]

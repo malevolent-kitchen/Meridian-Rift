@@ -337,6 +337,13 @@
 	/// douse in each direction (/datum/dirt_canvas_field/body), each made once (field_for()), dropped once it's made in
 	/// every direction.
 	var/alist/canvas_fields
+	/// The v23 noise lattice the general deposit being made has sampled in its directions so far (dirt_drafted()), while
+	/// none of its fields holds it: a field takes it at its first band and gives it back once done, and a direction drawn
+	/// whole goes on from it. Dropped once the deposit is made in every direction: one deposit's, DIRT_LATTICE_POINTS at
+	/// most. Its directions and bands read the points the others hashed, which are what hashing them again gives.
+	var/alist/lattice
+	/// How many points `lattice` holds.
+	var/lattice_points = 0
 	/// For a wag (/datum/dirt_wag_source): the frame being made, from 1; past the last, its icons are put together.
 	var/frame = 0
 	/// For a wag: alist(direction = 0 where the frame draws the still sprite's pixels there, an earlier frame drawing the
@@ -877,8 +884,10 @@
 		if(splat.cause)
 			if(rasterise_shape_deposit(splat, pools))
 				return
-			// made in every direction its fields serve
+			// made in every direction its fields serve: they go, with its lattice
 			canvas_fields = null
+			lattice = null
+			lattice_points = 0
 			next_splat++
 			continue
 		var/raster_key = "taur|[request.shape_source.shape_key()]|[template.key]|[splat.level]:[splat.variant]"
@@ -946,23 +955,23 @@
 		if(facing)
 			var/datum/dirt_canvas_field/field = field_for(splat, material, facing, surface_kind)
 			if(!field.done)
-				dirt_canvas_field_band(field)
+				dirt_canvas_field_band(field, src)
 				return TRUE
 			drawn = field.merged
 			if(on_hair)
-				dirt_drafted(GLOBAL_PROC_REF(dirt_hair_crown), list(field))
+				dirt_drafted(GLOBAL_PROC_REF(dirt_hair_crown), list(field), null, src)
 			if(shape.kind != DIRT_SHAPE_TAUR)
 				drawn = dirt_clip_to_shape(drawn.copy(), dirt_shape_mask(taur_owners[direction]))
 		else if(splat.cause == DIRT_CAUSE_DOUSE)
 			// along this direction's own top edges, as dirt_shape_deposit() draws it, kept once its last band is drawn
 			var/datum/dirt_canvas_field/douse/douse = field_for(splat, material, direction, on_hair ? DIRT_SURFACE_HAIR : DIRT_SURFACE_FUR)
-			if(!douse.done && !dirt_canvas_field_band(douse))
+			if(!douse.done && !dirt_canvas_field_band(douse, src))
 				return TRUE
 			drawn = douse.merged
 		else if(shape.kind == DIRT_SHAPE_TAUR && dirt_taur_coat_cause(splat.cause, surface_kind))
 			// a bare taur body's contact coat, as dirt_shape_deposit() draws it, kept once its last band is drawn
 			var/datum/dirt_canvas_field/taur_coat/coat = field_for(splat, material, direction, surface_kind)
-			if(!coat.done && !dirt_canvas_field_band(coat))
+			if(!coat.done && !dirt_canvas_field_band(coat, src))
 				return TRUE
 			drawn = coat.merged
 		else
@@ -1057,7 +1066,8 @@
  * alike share it and take their colours in the bake; one wearing a design, on a bare body, goes under its material,
  * whose designs differ. It's kept whole there, on every limb, so every carrier holding it shares it: each keeps to its
  * own limbs as it merges (merge()). A plunge, a blast or a douse is drawn a band a piece (field_for()), kept once its
- * last band is drawn, as dirt_rasterise() draws it whole.
+ * last band is drawn, as dirt_rasterise() draws it whole. A general deposit's directions go on from the lattice its
+ * others sampled (/datum/dirt_mask_job/var/lattice).
  *
  * A deposit without a design on a bare body shares a dressed body's rasters, as it draws the same: bareness (painted)
  * is read for the design alone, by dirt_finish_deposit(), which finds none and leaves the deposit unpainted, and by
@@ -1091,15 +1101,22 @@
 			var/datum/dirt_pixels/drawn
 			if(dirt_coverage_cause(splat.cause))
 				var/datum/dirt_canvas_field/body/field = field_for(splat, material, direction, deposit_surface)
-				if(!dirt_canvas_field_band(field))
+				if(!dirt_canvas_field_band(field, src))
 					return
 				drawn = field.merged
+#ifdef DIRT_DRAFT_EXACT
+			else if(splat.cause)
+				// drafting here, as dirt_rasterise() drafts it, on the lattice its other directions sampled
+				drawn = dirt_drafted(GLOBAL_PROC_REF(dirt_rasterise), list(splat.cause, material, level, splat.variant, request.side, deposit_surface, template.surfaces[direction], request.painted), null, src)
+#endif
 			else
 				drawn = dirt_rasterise(splat.cause || "[DIRT_CAUSE_AIMED_PREFIX][splat.zone]", material, level, splat.variant, request.side, splat.cause ? deposit_surface : request.surface_kind, template.surfaces[direction], request.painted)
 			rasters[direction] = SSdirt.rasters.store_direction(raster_key, direction, drawn.drawn())
 			return
-		// made in every direction: its fields go
+		// made in every direction: its fields go, with its lattice
 		canvas_fields = null
+		lattice = null
+		lattice_points = 0
 		next_splat++
 
 /**

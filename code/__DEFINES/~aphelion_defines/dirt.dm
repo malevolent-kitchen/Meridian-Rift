@@ -294,7 +294,8 @@
 
 /// Whether every deposit but mess draws as the original draft drew it: Python's random.Random(seed text) on the draft
 /// stream (/datum/dirt_random/draft) and v23's 32-bit noise hash (dirt_draft_noise()). Comment it out to draw them the
-/// portable way, as mess draws: md5 draws and the permutation-table hash. The parity manifest pins the draft.
+/// portable way, as mess draws: md5 draws and the permutation-table hash. The parity manifest pins the draft. Its hash
+/// reads tables of 6,144 numbers built at its first call (dirt_draft_hash_tables()), about 48 KB.
 #define DIRT_DRAFT_EXACT
 
 // What a mask request is drawn on.
