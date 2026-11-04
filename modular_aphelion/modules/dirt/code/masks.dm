@@ -1373,7 +1373,8 @@
 		for(var/value in 0 to 63)
 			digits += ascii2text(48 + value)
 	var/list/chars = list(covers ? "1" : "0")
-	for(var/index in 1 to length(roles))
+	var/list/span = drawn_span()
+	for(var/index in span[1] to span[2])
 		var/role = roles[index]
 		if(!role)
 			continue
@@ -1382,6 +1383,19 @@
 		chars += digits[floor(packed / 64) % 64 + 1]
 		chars += digits[packed % 64 + 1]
 	return jointext(chars, "")
+
+/**
+ * Returns the first and the last pixel a walk in row-major order needs to meet every drawn pixel, list(first, last):
+ * the lowest and the highest drawn_indexes lists where it's kept (the last before the first when it lists none), else
+ * the whole canvas.
+ */
+/datum/dirt_pixels/proc/drawn_span()
+	RETURN_TYPE(/list)
+	if(!drawn_indexes)
+		return list(1, length(roles))
+	if(!length(drawn_indexes))
+		return list(1, 0)
+	return list(min(drawn_indexes), max(drawn_indexes))
 
 /**
  * Returns the code a thickness packs as in /datum/dirt_pixels/proc/drawn(), from 0: its place among the thicknesses
@@ -1480,7 +1494,8 @@
  *
  * Arguments:
  * - merged: alist(direction = /datum/dirt_pixels), the surface's mess in each direction.
- * - shown: alist(direction = indexes): only these pixels are drawn, or null for the whole canvas.
+ * - shown: alist(direction = indexes): only these pixels are drawn, or null for the whole canvas, which a mask keeping
+ *   its drawn pixels walks from the first to the last (/datum/dirt_pixels/proc/drawn_span()).
  * - fades: alist(direction = dirt_cover_fades()): pixels drawn fainter beside what's worn over them, or null.
  */
 /proc/dirt_shown_runs(alist/merged, alist/shown, alist/fades)
@@ -1490,6 +1505,9 @@
 	for(var/direction in dirt_mask_directions())
 		var/datum/dirt_pixels/pixel_map = merged[direction]
 		var/list/indexes = shown ? shown[direction] : dirt_index_range(length(pixel_map.roles))
+		if(!shown && pixel_map.drawn_indexes)
+			var/list/span = pixel_map.drawn_span()
+			indexes = indexes.Copy(span[1], span[2] + 1)
 		dirt_role_runs(pixel_map, indexes, direction, runs, fades?[direction])
 	return runs
 

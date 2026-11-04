@@ -13,9 +13,12 @@
 	var/list/thicknesses
 	/// Whether it's a splat at the top level, which covers: where splats merge, it keeps every piece (dirt_merge()).
 	var/covers = FALSE
-	/// For a mask made again from a cached raster (dirt_pixels_from_drawn()), the pixels it was drawn on, so a merge
-	/// walks those alone; null for one drawn here. Decoded to a deposit's limbs, it lists those kept alone; pixels
-	/// cleared since stay listed.
+	/// Every pixel drawn, where it's kept, so a walk that doesn't depend on order visits those alone: in the order drawn,
+	/// a pixel cleared since still listed, one drawn again after a clear listed twice. Null where it isn't kept, and the
+	/// walk takes the whole canvas. A merge and a deposit's levels and their stack keep it, a copy keeps its original's, a
+	/// decoded raster lists its pixels in row-major order (dirt_pixels_from_drawn(), on a deposit's limbs alone where
+	/// decoded to them), and every writer lists a blank pixel it draws. A walk in row-major order goes from its lowest to
+	/// its highest (drawn_span()).
 	var/list/drawn_indexes
 	/// Each drawn pixel's material, as a splat stores it (/datum/dirt_splat/var/material), where dirt_merge() was given
 	/// materials. Null where the mask is one material: a raster's is its deposit's own, and a merge's the surface's only
@@ -46,6 +49,7 @@
 	copied.thicknesses = thicknesses.Copy()
 	copied.covers = covers
 	copied.materials = materials?.Copy()
+	copied.drawn_indexes = drawn_indexes?.Copy()
 	return copied
 
 /**
@@ -195,6 +199,7 @@
 	var/alist/surface_rows = dirt_surface_rows(surface)
 	var/list/ranks = dirt_role_ranks()
 	var/datum/dirt_pixels/merged = new(surface.width, surface.height)
+	merged.drawn_indexes = list()
 	var/datum/dirt_aim/aim = new(zone, variant)
 	var/datum/dirt_pixels/below
 	for(var/each_level in 1 to level)
@@ -215,6 +220,8 @@
 		var/role = below_roles[index]
 		var/held = merged_roles[index]
 		if(role && (!held || ranks[held] < ranks[role]))
+			if(!held)
+				merged.drawn_indexes += index
 			merged_roles[index] = role
 			merged_thicknesses[index] = below.thicknesses[index]
 	merged.covers = TRUE
@@ -284,6 +291,7 @@
 		return dirt_despeckle(dirt_painted_rasterise(cause, material, level, variant, side, surface), surface)
 	var/alist/surface_rows = dirt_surface_rows(surface)
 	var/datum/dirt_pixels/merged = new(surface.width, surface.height)
+	merged.drawn_indexes = list()
 	for(var/each_level in 1 to level)
 		var/list/features = dirt_runs_apart(dirt_cause_features(cause, each_level, variant, side), surface, surface_rows)
 		dirt_stack_level(merged, dirt_rasterise_level(features, surface_kind, surface, surface_rows, material))
@@ -360,6 +368,7 @@
 	src.painted = painted
 	surface_rows = dirt_surface_rows(surface)
 	merged = new(surface.width, surface.height)
+	merged.drawn_indexes = list()
 	band_rows = dirt_field_band_rows(surface.width)
 	samples = alist()
 
@@ -410,17 +419,21 @@
 	var/list/ranks = dirt_role_ranks()
 	var/list/merged_roles = merged.roles
 	var/list/merged_thicknesses = merged.thicknesses
+	var/list/merged_indexes = merged.drawn_indexes
 	var/list/roles = drawn.roles
-	for(var/index in 1 to length(roles))
+	for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
 		var/role = roles[index]
 		if(!role)
 			continue
 		var/held = merged_roles[index]
 		if(held == DIRT_ROLE_GLINT)
 			continue
-		if(!held || ranks[role] >= ranks[held])
-			merged_roles[index] = role
-			merged_thicknesses[index] = drawn.thicknesses[index]
+		if(!held)
+			merged_indexes?.Add(index)
+		else if(ranks[role] < ranks[held])
+			continue
+		merged_roles[index] = role
+		merged_thicknesses[index] = drawn.thicknesses[index]
 
 /**
  * Returns a general deposit's features at one level, from its "<cause>:<variant>" stream (dirt_general_stream()),
@@ -712,6 +725,8 @@
 				thickest[index] = thickness
 				makers[index] = feature
 	var/datum/dirt_pixels/drawn = new(surface.width, surface.height)
+	var/list/drawn_indexes = list()
+	drawn.drawn_indexes = drawn_indexes
 	var/list/ringed = list()
 	for(var/index in 1 to pixel_count)
 		var/thickness = thickest[index]
@@ -748,6 +763,7 @@
 		if(role)
 			drawn.roles[index] = role
 			drawn.thicknesses[index] = thickness
+			drawn_indexes += index
 			if(maker.ring)
 				ringed += index
 	if(on_skin && (!cover || (cover.cause == DIRT_CAUSE_PLUNGE && cover.level < 3)))
@@ -865,7 +881,7 @@
 	var/datum/dirt_pixels/cleaned = drawn.copy()
 	var/list/roles = drawn.roles
 	var/list/table = dirt_neighbour_table(drawn.width, drawn.height)
-	for(var/index in 1 to length(roles))
+	for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
 		var/role = roles[index]
 		if(!role)
 			continue
@@ -1324,7 +1340,7 @@
 	var/list/roles = drawn.roles
 	var/list/softened_roles = softened.roles
 	var/list/table = dirt_neighbour_table(drawn.width, drawn.height)
-	for(var/index in 1 to length(roles))
+	for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
 		var/role = roles[index]
 		if(!role)
 			continue
@@ -1358,6 +1374,7 @@
 			if(!softened_roles[neighbour] && DIRT_PIXEL_LIMB(surface.flags_of[neighbour]))
 				softened_roles[neighbour] = DIRT_ROLE_HAZE
 				softened.thicknesses[neighbour] = DIRT_HAZE_T
+				softened.drawn_indexes?.Add(neighbour)
 	return softened
 
 /**
@@ -1453,6 +1470,8 @@
 	var/list/ranks = dirt_role_ranks()
 	var/datum/dirt_pixels/first = pixel_maps[1]
 	var/datum/dirt_pixels/merged = new(first.width, first.height)
+	var/list/merged_indexes = list()
+	merged.drawn_indexes = merged_indexes
 	var/list/merged_roles = merged.roles
 	var/list/merged_thicknesses = merged.thicknesses
 	var/list/merged_materials
@@ -1475,6 +1494,8 @@
 				taken[index] = TRUE
 			var/held = merged_roles[index]
 			if(!held || ranks[role] > ranks[held] || (ranks[role] == ranks[held] && thicknesses[index] > merged_thicknesses[index]))
+				if(!held)
+					merged_indexes += index
 				merged_roles[index] = role
 				merged_thicknesses[index] = thicknesses[index]
 				if(merged_materials)

@@ -486,14 +486,16 @@
 	return row * ICON_SIZE_X + column + 1
 
 /**
- * Draws a role on a pixel of the mask by its index.
+ * Draws a role on a pixel of the mask by its index, listing it in drawn_indexes where that's kept and it was blank.
  *
  * Arguments:
  * - index: The pixel's index.
- * - role: A DIRT_ROLE_* define.
+ * - role: A DIRT_ROLE_* define, or null to clear it.
  * - thickness: How thick it lies, from 0 to 1.
  */
 /datum/dirt_pixels/proc/put_index(index, role, thickness)
+	if(role && drawn_indexes && !roles[index])
+		drawn_indexes += index
 	roles[index] = role
 	thicknesses[index] = thickness
 

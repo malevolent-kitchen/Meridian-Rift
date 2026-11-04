@@ -595,7 +595,8 @@
 			field.glossy = !!(material.flags & DIRT_MATERIAL_GLOSSY)
 
 /**
- * Draws some rows of one level of a canvas cause: each pixel takes the thickest of the coats.
+ * Draws some rows of one level of a canvas cause: each pixel takes the thickest of the coats, a lone coat's read
+ * straight.
  *
  * Arguments:
  * - drawn: The level's pixels, drawn on.
@@ -606,16 +607,19 @@
  */
 /proc/dirt_canvas_coat_rows(datum/dirt_pixels/drawn, list/coats, datum/dirt_canvas_view/view, first_row, last_row, alist/samples)
 	var/width = view.width
+	var/datum/dirt_canvas_feature/only_coat = length(coats) == 1 ? coats[1] : null
 	for(var/row in first_row to last_row)
 		var/up = view.up(row)
 		for(var/column in 0 to width - 1)
 			var/mob_x = view.mob_x(column)
 			var/index = row * width + column + 1
-			var/thickness = 0
-			for(var/datum/dirt_canvas_feature/coat as anything in coats)
-				var/value = coat.thickness(view, mob_x, up, samples, index)
-				if(value > thickness)
-					thickness = value
+			// a lone coat's read straight: under 0 it draws nothing, as the loop's 0 does
+			var/thickness = only_coat ? only_coat.thickness(view, mob_x, up, samples, index) : 0
+			if(!only_coat)
+				for(var/datum/dirt_canvas_feature/coat as anything in coats)
+					var/value = coat.thickness(view, mob_x, up, samples, index)
+					if(value > thickness)
+						thickness = value
 			if(thickness == DIRT_HAZE_T || thickness >= DIRT_THRESHOLD_FILM)
 				drawn.put_index(index, dirt_thickness_role(thickness), thickness)
 
