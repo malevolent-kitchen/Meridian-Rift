@@ -3,9 +3,10 @@
 #define DIRT_DRAFT_REACH 397
 /// The most v23 noise lattice points SSdirt.lattice keeps before it's emptied, about 41 B each. A mask job keeps the
 /// lattice of the general deposit it draws between its pieces, in the field being drawn or itself
-/// (/datum/dirt_mask_job/var/lattice), so each band and direction reads the points the others hashed: about 540 a
-/// deposit (measured over 42; their peak unmeasured), one job's at a time, as the queue works one job at a time, about
-/// 335 KB at most.
+/// (/datum/dirt_mask_job/var/lattice), so each band and direction reads the points the others hashed, but for a shape's
+/// deposit drawn whole in each direction (dirt_shape_deposit()), each direction starting afresh: about 540 a deposit
+/// (measured over 42; their peak unmeasured), one job's at a time, as the queue works one job at a time, about 335 KB
+/// at most.
 #define DIRT_LATTICE_POINTS 8192
 /// The low half of the 32-bit word (`high`, `low`) times the constant (`by_high`, `by_low`), mod 2^32: low * by_low,
 /// through `low`'s bytes, so no product passes 2^24. Pass it variables: it reads them more than once.

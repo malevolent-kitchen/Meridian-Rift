@@ -233,7 +233,8 @@
 #define DIRT_MATERIAL_SLIME "slime"
 /// What a shot leaves, aimed at a zone (dirt_mess_land()).
 #define DIRT_MATERIAL_MESS "mess"
-/// How many slime colours' materials SSdirt keeps, the newest made.
+/// How many slime colours' materials SSdirt keeps, the newest made: an estimated 600 B each with its key (unmeasured),
+/// so about 40 KB.
 #define DIRT_SLIME_COLOURS 64
 
 // What a material draws along a coat's edge (/datum/dirt_material/var/edge).

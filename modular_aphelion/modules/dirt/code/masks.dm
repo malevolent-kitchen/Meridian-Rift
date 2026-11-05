@@ -1378,16 +1378,21 @@
 			digits += ascii2text(48 + value)
 	var/list/chars = list(covers ? "1" : "0")
 	var/list/span = drawn_span()
+	var/last = span[2]
 	// the run so far
 	var/first = 0
 	var/run_length = 0
 	var/run_role
+	var/run_thickness
 	var/run_code
 	// a step past the last pixel ends the last run
-	for(var/index in span[1] to span[2] + 1)
-		var/role = index <= span[2] ? roles[index] : null
-		var/code = role ? dirt_thickness_code(thicknesses[index]) : null
-		if(run_length && role == run_role && code == run_code && run_length < 64)
+	for(var/index in span[1] to last + 1)
+		var/role = index <= last ? roles[index] : null
+		if(!role)
+			// a blank pixel only ends a run
+			if(!run_length)
+				continue
+		else if(role == run_role && thicknesses[index] == run_thickness && run_length < 64)
 			run_length++
 			continue
 		if(run_length)
@@ -1399,7 +1404,10 @@
 		first = index
 		run_length = role ? 1 : 0
 		run_role = role
-		run_code = code
+		if(role)
+			// one code a run, its pixels' one thickness: codes are made in the order their thicknesses come
+			run_thickness = thicknesses[index]
+			run_code = dirt_thickness_code(run_thickness)
 	return jointext(chars, "")
 
 /**

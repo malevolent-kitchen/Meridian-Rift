@@ -1959,10 +1959,12 @@
  * A mask packed as text (/datum/dirt_pixels/proc/drawn()) and read back (dirt_pixels_from_drawn()) is the mask: its
  * drawn pixels in row-major order, their roles and thicknesses and whether it covers, packing again as the same text.
  * Masks built by hand: empty, one pixel at the canvas's end, a full row, seven thicknesses side by side, and the whole
- * 64x32 canvas, a run past 64 pixels and its last index among them. A jumpsuit holding three deposits and two shots of
- * mess merges each direction from its packed texts (dirt_merge()) as the masks read from them merge, each deposit read
- * on its limbs keeping what dirt_keep_limbs() keeps; its job's merges, with the parts its mess reaches (the pecs guide a
- * plain human chest takes, dirt_merge_with_parts()), are the masks merged so.
+ * 64x32 canvas, a run past 64 pixels and its last index among them. A jumpsuit holding three deposits, two shots of
+ * mess and a third at the top level, covering, merges each direction from its packed texts (dirt_merge()) as the masks
+ * read from them merge, each deposit read on its limbs keeping what dirt_keep_limbs() keeps; its job's merges, with the
+ * parts its mess reaches (the pecs guide a plain human chest takes, dirt_merge_with_parts()), are the masks merged so.
+ * A bare taur's body holding walking mud, slime on its back and two pools merges each direction on the 64x32 canvas,
+ * with no limbs, from its packed texts as the masks read from them merge, its second pool read on its whole mask.
  */
 /datum/unit_test/dirt_drawing/proc/check_packed_runs()
 	SSdirt.finish_all()
@@ -2006,7 +2008,8 @@
 	TEST_ASSERT(body.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING), "Couldn't dress the body in a jumpsuit.")
 	for(var/list/deposit as anything in list(list(DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD), list(DIRT_CAUSE_KNEEL, DIRT_MATERIAL_RED_CLAY), list(DIRT_CAUSE_SPLASH, DIRT_MATERIAL_GREASE)))
 		TEST_ASSERT(dirt_land(body, deposit[1], deposit[2], 3), "[deposit[1]] in [deposit[2]] landed nowhere on the body in a jumpsuit.")
-	TEST_ASSERT(dirt_mess_land(body, DIRT_ZONE_CHEST) && dirt_mess_land(body, DIRT_ZONE_STOMACH), "Mess landed nowhere on the body in a jumpsuit.")
+	// the third covers, so it streams after the others rather than being read on its whole mask
+	TEST_ASSERT(dirt_mess_land(body, DIRT_ZONE_CHEST) && dirt_mess_land(body, DIRT_ZONE_STOMACH) && dirt_mess_place(body, DIRT_ZONE_GROIN, DIRT_MESS_MAX_LEVEL, 0), "Mess landed nowhere on the body in a jumpsuit.")
 	SSdirt.finish_all()
 	var/datum/component/dirtiness/carrier = jumpsuit.GetComponent(/datum/component/dirtiness)
 	var/datum/dirt_mask_request/request = carrier?.cloth?.request
@@ -2047,6 +2050,27 @@
 			mapped = dirt_merge(pixel_maps, job.splat_materials)
 		difference = merge_difference(job.merged[direction], mapped)
 		TEST_ASSERT(!difference, "The jumpsuit's merge facing [dir2text(direction)], from its packed texts with the parts its mess reaches, holds other [difference] than the masks merged so.")
+
+	var/mob/living/carbon/human/consistent/taur = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(give_taur(taur), "Couldn't make the human a horse taur.")
+	TEST_ASSERT(dirt_land(taur, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0) && dirt_land(taur, DIRT_CAUSE_SLIMED_BACK, DIRT_MATERIAL_SLIME, 3, 0, "#4FC94A"), "Walking mud or slime on the back landed nowhere on a bare taur.")
+	TEST_ASSERT(dirt_mess_place(taur, DIRT_ZONE_BACK, 2, 0) && dirt_mess_place(taur, DIRT_ZONE_BACK, 3, 1), "Mess on the back landed nowhere on a bare taur.")
+	SSdirt.finish_all()
+	var/datum/component/dirtiness/taur_carrier = taur.GetComponent(/datum/component/dirtiness)
+	var/datum/dirt_drawing/taur_drawing = taur_carrier?.part_drawings?[ORGAN_SLOT_EXTERNAL_TAUR]
+	var/datum/dirt_mask_request/taur_request = taur_drawing?.request
+	TEST_ASSERT(length(taur_request?.splats) >= 4, "The bare taur's body holds [length(taur_request?.splats)] splats, too few to merge.")
+	var/datum/dirt_mask_job/taur_job = new(taur_request, taur_request.mask_key())
+	taur_job.template_source = SSdirt.template_for(taur_request.zone_sources)
+	SSdirt.finish_all()
+	SSdirt.work_on(taur_job, FALSE)
+	TEST_ASSERT(taur_job.masks && !taur_job.failed, "The bare taur's body's masks weren't made.")
+	for(var/direction in dirt_mask_directions())
+		var/list/pixel_maps = list()
+		for(var/alist/rasters as anything in taur_job.splat_rasters)
+			pixel_maps += dirt_pixels_from_drawn(rasters[direction], DIRT_TAUR_WIDTH, ICON_SIZE_Y)
+		var/difference = merge_difference(taur_job.merged[direction], dirt_merge(pixel_maps, taur_job.splat_materials))
+		TEST_ASSERT(!difference, "The bare taur's body's splats facing [dir2text(direction)], streamed from their packed texts on the 64x32 canvas, merge with other [difference] than the masks read from them.")
 
 /**
  * Returns what differs between two merged masks, or null where they're alike: their pixels' roles, thicknesses or

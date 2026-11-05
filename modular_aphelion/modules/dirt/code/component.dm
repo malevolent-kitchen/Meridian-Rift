@@ -41,7 +41,7 @@
 	var/datum/dirt_mask_request/skin_reads_for
 	/// What skin_hidden() last read: list(the body's overlays_standing[UNIFORM_LAYER], its [SUIT_LAYER], the organ in
 	/// its taur body's slot or null, whether dirt_body_hidden() found the body hidden, the icon the uniform's entry
-	/// draws or null, the suit's), or null to read it again.
+	/// draws or null, the suit's, whether either icon isn't 32x32), or null to read it again.
 	var/list/hidden_read
 	/// What the taur body's rider was drawn from when it last matched the request of the taur body's masks
 	/// (rider_unchanged()): alist(body zone = /obj/item/bodypart/proc/dirt_sprite_reads(), null with no limb, "eyes" =
@@ -603,9 +603,10 @@
  * Returns whether the body is hidden under a worn sprite larger than its tile (dirt_body_hidden()), read once and kept
  * with everything it was read from (hidden_read): the uniform's and suit's entries in overlays_standing, and the organ
  * in the taur body's slot, which decides whether a wide suit is a taur suit. Once an entry isn't the same one, as after
- * every worn redraw of its slot, the icon each draws is read: dirt_body_hidden() reads only those icons' sizes and the
- * organ, so the same icons and organ answer the same, and it's read again only once any differs. A taur body joining or
- * leaving drops it too, letting go of the organ.
+ * every worn redraw of its slot, the icon each draws is read: dirt_body_hidden() reads only those icons' sizes and, for
+ * an icon that isn't 32x32, the organ, so the same icons answer the same, with the same organ where one isn't 32x32;
+ * it's read again only once any of those differs. The organ is read from the slot list itself, as get_organ_slot()
+ * reads it. A taur body joining or leaving drops it too, letting go of the organ.
  *
  * Arguments:
  * - body: The person.
@@ -613,15 +614,22 @@
 /datum/component/dirtiness/proc/skin_hidden(mob/living/carbon/human/body)
 	var/uniform = body.overlays_standing[UNIFORM_LAYER]
 	var/suit = body.overlays_standing[SUIT_LAYER]
-	var/taur_body = body.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR)
-	if(hidden_read && hidden_read[1] == uniform && hidden_read[2] == suit && hidden_read[3] == taur_body)
+	if(hidden_read && hidden_read[1] == uniform && hidden_read[2] == suit && (!hidden_read[7] || hidden_read[3] == body.organs_slot[ORGAN_SLOT_EXTERNAL_TAUR]))
 		return hidden_read[4]
+	var/taur_body = body.organs_slot[ORGAN_SLOT_EXTERNAL_TAUR]
 	var/image/uniform_leaf = bulge_drawn_leaf(bulge_drawn_root(uniform))
 	var/image/suit_leaf = bulge_drawn_leaf(bulge_drawn_root(suit))
 	var/uniform_icon = uniform_leaf?.icon
 	var/suit_icon = suit_leaf?.icon
-	var/hidden = (hidden_read && hidden_read[3] == taur_body && hidden_read[5] == uniform_icon && hidden_read[6] == suit_icon) ? hidden_read[4] : dirt_body_hidden(body)
-	hidden_read = list(uniform, suit, taur_body, hidden, uniform_icon, suit_icon)
+	var/same_icons = hidden_read && hidden_read[5] == uniform_icon && hidden_read[6] == suit_icon
+	// only an icon that isn't 32x32 has dirt_body_hidden() read the organ (dirt_taur_suit_sprite())
+	var/off_tile = same_icons && hidden_read[7]
+	if(!same_icons)
+		for(var/drawn_icon in list(uniform_icon, suit_icon))
+			var/list/size = drawn_icon && get_icon_dimensions(drawn_icon)
+			off_tile ||= size && (size["width"] != ICON_SIZE_X || size["height"] != ICON_SIZE_Y)
+	var/hidden = (same_icons && (!off_tile || hidden_read[3] == taur_body)) ? hidden_read[4] : dirt_body_hidden(body)
+	hidden_read = list(uniform, suit, taur_body, hidden, uniform_icon, suit_icon, off_tile)
 	return hidden
 
 /**

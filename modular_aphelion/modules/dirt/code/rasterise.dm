@@ -236,7 +236,8 @@
  * of its own marks, which the head keeps. Then the whole is despeckled (dirt_rasterise_deposit()). A plunge, a blast
  * or a douse is drawn by its body field (/datum/dirt_canvas_field/body), its bands back to back. Under
  * DIRT_DRAFT_EXACT a general deposit is drawn drafting (dirt_drafted()): its noise samples v23's hash, from a lattice
- * emptied as it begins and as it ends, whether it ends well or in a runtime, so mess drawn after never samples it.
+ * emptied as it begins and as it ends, whether it ends well or in a runtime, unless a mask job drawing it keeps the
+ * lattice between the deposit's directions; either way mess drawn after never samples it.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define, or "aimed_<zone>".
@@ -1554,8 +1555,8 @@
  *
  * Arguments:
  * - pixel_maps: Each splat's raster in this direction, at its level here (dirt_part_body_level()): its packed text, read
- *   into a mask of its own where the rounded parts' pixels are taken out of it, or a mask, its own copy, which they're
- *   taken out of.
+ *   into a mask of its own on its limbs where the rounded parts' pixels are taken out of it, or a mask, its own copy,
+ *   which they're taken out of.
  * - splats: The splats, in the same order.
  * - under_parts: The parts drawn under the surface in this direction, each a /datum/dirt_part_source, lowest first.
  * - over_parts: The parts drawn over it in this direction (dirt_split_parts()).
@@ -1577,7 +1578,7 @@
 				continue
 			var/datum/dirt_pixels/pixel_map = maps[position]
 			if(istext(pixel_map))
-				pixel_map = dirt_pixels_from_drawn(pixel_map, surface.width, surface.height)
+				pixel_map = dirt_pixels_from_drawn(pixel_map, surface.width, surface.height, splat.limbs, surface)
 				maps[position] = pixel_map
 			for(var/index in owns[source])
 				pixel_map.roles[index] = null

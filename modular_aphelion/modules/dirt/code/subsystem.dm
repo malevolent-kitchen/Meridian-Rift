@@ -3,8 +3,8 @@
 /// How many templates SSdirt keeps built, besides SSdirt.human_template: about 220 KB each, so about 3.5 MB, and one
 /// a queued job holds lives until that job is done. One built again costs about 30 ms, spread over four fires.
 #define DIRT_TEMPLATE_CACHE_SIZE 16
-/// How many masks SSdirt keeps: 0.4-1.2 KB each with its place here, icons aside (measured; the most a skin set on four
-/// limbs), so about 0.3 MB. Masks dropped and made again reuse their cached rasters and icons' resource cache entries.
+/// How many masks SSdirt keeps: 0.1-2.1 KB each with its place here, icons aside (measured; the most a skin set with
+/// its parts), so 0.1-0.5 MB. Masks dropped and made again reuse their cached rasters and icons' resource cache entries.
 #define DIRT_MASK_CACHE_SIZE 256
 /// How many splats' rasters SSdirt keeps, each one text under its key, four characters a run of pixels in one role and
 /// thickness (/datum/dirt_pixels/proc/drawn(); about 2.1 pixels a run, so the text about 37% shorter than at three

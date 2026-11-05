@@ -1,4 +1,5 @@
-/// How many sprites' coverage of a zone dirt_sprite_zone_pixels() keeps: a few dozen numbers each.
+/// How many sprites' coverage of a zone dirt_sprite_zone_pixels() keeps: about 1.86 KB each with its key (measured), so
+/// about 0.9 MB.
 #define DIRT_COVERAGE_READS 512
 
 /**
