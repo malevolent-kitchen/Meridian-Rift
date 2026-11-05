@@ -792,7 +792,8 @@
  * hair's crown, drawn some rows at a time (draw_rows()): a mask job draws one a band a piece (dirt_canvas_field_band())
  * for every direction it serves (/datum/dirt_mask_job/proc/field_for()), clipped to its shape there but on a taur
  * body. Every field keeps the noise lattice its bands sample until it's done (dirt_drafted()), a job's going on from
- * and back to its job's, and the noise its levels share (samples), and lives no longer than the job drawing it.
+ * and back to its job's, and the noise its levels share (samples, one table for a job's deposit in every direction),
+ * and lives no longer than the job drawing it.
  */
 /datum/dirt_canvas_field
 	/// A DIRT_CAUSE_* define.
@@ -834,8 +835,10 @@
 	/// The noise its levels share, sampled by the first level that asks (dirt_field_spread_noise()) and read by the later
 	/// ones: alist(term = alist(position = value)), a position a pixel's index or the one coordinate its term takes. A
 	/// term's other arguments are the same at every level, drawn alike from the same stream or fixed, and every band of a
-	/// field is drawn in one drafting state, so a kept value is what sampling again returns. At most 5 values a pixel of
-	/// its canvas, 10,240 for a bare taur's coat (about 0.7-1.0 MB, estimated); null once it's done.
+	/// field is drawn in one drafting state, so a kept value is what sampling again returns. A mask job's fields for one
+	/// deposit share one table in every direction (/datum/dirt_mask_job/var/field_samples): a term's point and seed come
+	/// from its position and the deposit's draws whichever way the field faces. At most 5 values a pixel of its canvas,
+	/// 10,240 for a bare taur's coat (about 0.7-1.0 MB, estimated); the field's reference goes once it's done.
 	var/alist/samples
 
 /**

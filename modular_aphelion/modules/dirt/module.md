@@ -71,9 +71,10 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
     drawn outside a job, as tests do. The draft hash's tables hold 6,144 numbers (48 KB). The hair's sources are kept a
     hairstyle and hair-mask icon each, and the pieces it shows over hats, as tg keeps those icons
     (`blended_hair_icons_cache`). A field's samples are transient: 5 values a pixel of its canvas at most, so 10,240 for
-    a bare taur's coat, about 0.7-1.0 MB at an estimated 70-100 B an alist entry, held while its job draws its bands and
-    dropped once it's done. So are the painted designs' shown points (`dirt_painted_near()`): one deposit's, an
-    estimated 50 KB at most, dropped for the next deposit's.
+    a bare taur's coat, about 0.7-1.0 MB at an estimated 70-100 B an alist entry. A job's deposit keeps one table
+    across its directions, held while its fields draw their bands and dropped once it's drawn in every direction. So
+    are the painted designs' shown points (`dirt_painted_near()`): one deposit's, an estimated 50 KB at most, dropped
+    for the next deposit's.
 - **Where general dirt lands** (`dirt_land()`). A cause reaches a fixed set of limbs (`dirt_cause_reach()`, written from
   the reference generator by script and pinned by the corpus), and every carrier that shows on one of them takes the
   deposit for those limbs (`dirt_shown_carriers()`): each worn item drawn on the body, each piece of underclothes, and
