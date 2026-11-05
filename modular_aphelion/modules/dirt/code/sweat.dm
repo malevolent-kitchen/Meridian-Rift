@@ -196,7 +196,8 @@
 	return wet
 
 /**
- * Returns how wet each wet pixel is in one direction: alist(index = its role's alpha in its material's tints).
+ * Returns how wet each wet pixel is in one direction: alist(index = its role's alpha in its material's tints), read
+ * from each material's packed text run by run.
  *
  * Arguments:
  * - wet: /datum/dirt_masks/var/wet.
@@ -208,11 +209,12 @@
 	for(var/material_key, texts in wet)
 		var/list/direction_texts = texts
 		var/list/tints = dirt_material(material_key).tints
-		var/datum/dirt_pixels/pixel_map = dirt_pixels_from_drawn(direction_texts[position], ICON_SIZE_X, ICON_SIZE_Y)
-		var/list/roles = pixel_map.roles
-		for(var/index in pixel_map.drawn_indexes)
-			var/list/tint = tints[roles[index]]
-			.[index] = tint[2]
+		var/drawn = direction_texts[position]
+		for(var/run in 1 to DIRT_PACKED_COUNT(drawn))
+			var/bits = DIRT_PACKED_BITS(drawn, run)
+			var/list/tint = tints[DIRT_PACKED_ROLE(bits)]
+			for(var/index in DIRT_PACKED_FIRST(bits) to DIRT_PACKED_LAST(bits))
+				.[index] = tint[2]
 
 /**
  * Returns a garment's sprite's pixels within two of some wet pixels, all its 5x5 means read: alist(index = list(red,

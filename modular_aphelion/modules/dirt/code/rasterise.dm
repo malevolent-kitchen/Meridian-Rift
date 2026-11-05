@@ -1459,17 +1459,24 @@
  * keeps a full tie; the pixel takes the winner's material. All the splats on one surface make one mask this way, oldest
  * first. A mess splat below the top level leaves out each of its pieces that comes within DIRT_RUN_GAP px of an earlier
  * mess splat's: piled on, splats filled into one sheet. A top-level splat keeps everything: it covers. Other materials
- * neither keep apart nor count.
+ * neither keep apart nor count. A splat's packed raster is read run by run as it merges, never made into a mask, but for
+ * mess leaving pieces out, whose pieces are read on its whole mask (dirt_pixels_from_drawn()).
  *
  * Arguments:
- * - pixel_maps: The masks, all one size, at least one.
+ * - pixel_maps: The masks, all one size, at least one: each a /datum/dirt_pixels, or a splat's packed raster
+ *   (/datum/dirt_pixels/proc/drawn()).
  * - materials: Each mask's material, as a splat stores it (dirt_splat_materials()), or null when all are mess.
+ * - width, height: The masks' size, where the first is a packed raster.
+ * - limbs: Each mask's limbs, DIRT_LIMB_BIT() of each, as a general deposit keeps to them (dirt_pixels_from_drawn()),
+ *   read for packed rasters alone; null or 0 for every limb.
+ * - surface: The surface the packed rasters are rasterised on, whose pixels name their limbs; read only with limbs.
  */
-/proc/dirt_merge(list/pixel_maps, list/materials = null)
+/proc/dirt_merge(list/pixel_maps, list/materials = null, width = null, height = null, list/limbs = null, datum/dirt_surface/surface = null)
 	RETURN_TYPE(/datum/dirt_pixels)
 	var/list/ranks = dirt_role_ranks()
+	var/list/packed_thicknesses = dirt_packed_thicknesses()
 	var/datum/dirt_pixels/first = pixel_maps[1]
-	var/datum/dirt_pixels/merged = new(first.width, first.height)
+	var/datum/dirt_pixels/merged = istext(first) ? new(width, height) : new(first.width, first.height)
 	var/list/merged_indexes = list()
 	merged.drawn_indexes = merged_indexes
 	var/list/merged_roles = merged.roles
@@ -1483,23 +1490,59 @@
 		var/datum/dirt_pixels/pixel_map = pixel_maps[position]
 		var/material = materials ? materials[position] : DIRT_MATERIAL_MESS
 		var/is_mess = material == DIRT_MATERIAL_MESS
-		var/list/roles = pixel_map.roles
-		var/list/thicknesses = pixel_map.thicknesses
-		var/list/left_out = (!is_mess || pixel_map.covers || !length(taken)) ? null : dirt_pieces_near(pixel_map, taken)
-		for(var/index in pixel_map.drawn_indexes || dirt_index_range(length(roles)))
-			var/role = roles[index]
-			if(!role || left_out?[index])
-				continue
-			if(is_mess)
-				taken[index] = TRUE
-			var/held = merged_roles[index]
-			if(!held || ranks[role] > ranks[held] || (ranks[role] == ranks[held] && thicknesses[index] > merged_thicknesses[index]))
-				if(!held)
-					merged_indexes += index
-				merged_roles[index] = role
-				merged_thicknesses[index] = thicknesses[index]
-				if(merged_materials)
-					merged_materials[index] = material
+		var/drawn = istext(pixel_map) ? pixel_map : null
+		// mess that may leave pieces out reads them on its whole mask
+		if(drawn && is_mess && length(taken) && text2ascii(drawn, 1) != 49)
+			pixel_map = dirt_pixels_from_drawn(drawn, merged.width, merged.height)
+			drawn = null
+		var/list/roles
+		var/list/thicknesses
+		var/list/indexes
+		var/list/left_out
+		var/kept_limbs = (drawn && limbs) ? limbs[position] : null
+		// null while every limb is kept
+		var/list/flags_of = (kept_limbs && (kept_limbs & DIRT_LIMBS_ALL) != DIRT_LIMBS_ALL) ? surface.flags_of : null
+		if(!drawn)
+			roles = pixel_map.roles
+			thicknesses = pixel_map.thicknesses
+			indexes = pixel_map.drawn_indexes || dirt_index_range(length(roles))
+			left_out = (!is_mess || pixel_map.covers || !length(taken)) ? null : dirt_pieces_near(pixel_map, taken)
+		// a packed raster's runs, or a mask's drawn pixels as runs of one
+		var/run_count = drawn ? DIRT_PACKED_COUNT(drawn) : length(indexes)
+		for(var/run in 1 to run_count)
+			var/first_index
+			var/last_index
+			var/role
+			var/thickness
+			if(drawn)
+				var/bits = DIRT_PACKED_BITS(drawn, run)
+				first_index = DIRT_PACKED_FIRST(bits)
+				last_index = DIRT_PACKED_LAST(bits)
+				role = DIRT_PACKED_ROLE(bits)
+				thickness = packed_thicknesses[DIRT_PACKED_CODE(bits) + 1]
+			else
+				first_index = indexes[run]
+				last_index = first_index
+				role = roles[first_index]
+				if(!role || left_out?[first_index])
+					continue
+				thickness = thicknesses[first_index]
+			var/rank = ranks[role]
+			for(var/index in first_index to last_index)
+				if(flags_of)
+					var/limb = DIRT_PIXEL_LIMB(flags_of[index])
+					if(!(limb && (kept_limbs & DIRT_LIMB_BIT(limb))))
+						continue
+				if(is_mess)
+					taken[index] = TRUE
+				var/held = merged_roles[index]
+				if(!held || rank > ranks[held] || (rank == ranks[held] && thickness > merged_thicknesses[index]))
+					if(!held)
+						merged_indexes += index
+					merged_roles[index] = role
+					merged_thicknesses[index] = thickness
+					if(merged_materials)
+						merged_materials[index] = material
 	return merged
 
 /**
@@ -1510,25 +1553,32 @@
  * itself, so its field isn't drawn here.
  *
  * Arguments:
- * - pixel_maps: Each splat's raster in this direction, at its level here (dirt_part_body_level()), each its own copy:
- *   the rounded parts' pixels are taken out of it.
+ * - pixel_maps: Each splat's raster in this direction, at its level here (dirt_part_body_level()): its packed text, read
+ *   into a mask of its own where the rounded parts' pixels are taken out of it, or a mask, its own copy, which they're
+ *   taken out of.
  * - splats: The splats, in the same order.
  * - under_parts: The parts drawn under the surface in this direction, each a /datum/dirt_part_source, lowest first.
  * - over_parts: The parts drawn over it in this direction (dirt_split_parts()).
  * - owns: alist(source = its pixels in this direction, from dirt_part_own()).
  * - direction: The direction.
  * - materials: The splats' materials, dirt_splat_materials() of them, or null when all are mess.
+ * - surface: The surface the packed rasters are rasterised on, or null where none is packed.
  */
-/proc/dirt_merge_with_parts(list/pixel_maps, list/splats, list/under_parts, list/over_parts, alist/owns, direction, list/materials = null)
+/proc/dirt_merge_with_parts(list/pixel_maps, list/splats, list/under_parts, list/over_parts, alist/owns, direction, list/materials = null, datum/dirt_surface/surface = null)
 	RETURN_TYPE(/datum/dirt_pixels)
 	var/list/sources = under_parts + over_parts
 	var/list/maps = pixel_maps.Copy()
+	var/list/limbs = list()
 	for(var/position in 1 to length(splats))
 		var/datum/dirt_splat/splat = splats[position]
-		var/datum/dirt_pixels/pixel_map = pixel_maps[position]
+		limbs += splat.limbs
 		for(var/datum/dirt_part_source/source as anything in sources)
 			if(!dirt_part_rounded(source.kind) || dirt_part_zone(source.kind) != splat.zone)
 				continue
+			var/datum/dirt_pixels/pixel_map = maps[position]
+			if(istext(pixel_map))
+				pixel_map = dirt_pixels_from_drawn(pixel_map, surface.width, surface.height)
+				maps[position] = pixel_map
 			for(var/index in owns[source])
 				pixel_map.roles[index] = null
 				pixel_map.thicknesses[index] = null
@@ -1542,7 +1592,7 @@
 				// a part's own share is mess
 				if(maps_materials)
 					maps_materials += DIRT_MATERIAL_MESS
-	return dirt_merge(maps, maps_materials)
+	return dirt_merge(maps, maps_materials, surface?.width, surface?.height, limbs, surface)
 
 /**
  * Returns TRUE on each pixel of a mask's pieces, 8-connected, that come within DIRT_RUN_GAP px of a taken pixel.

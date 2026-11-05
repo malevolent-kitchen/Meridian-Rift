@@ -617,10 +617,10 @@
 		if(request.kind == DIRT_MASKS_HAIR)
 			hair_merge(direction)
 			return FALSE
-		var/list/pixel_maps = list()
+		var/list/drawn_rasters = list()
 		for(var/alist/pools as anything in splat_rasters)
-			pixel_maps += dirt_pixels_from_drawn(pools[direction], size[1], size[2])
-		merged[direction] = length(pixel_maps) ? dirt_merge(pixel_maps, splat_materials) : new /datum/dirt_pixels(size[1], size[2])
+			drawn_rasters += pools[direction]
+		merged[direction] = length(drawn_rasters) ? dirt_merge(drawn_rasters, splat_materials, size[1], size[2]) : new /datum/dirt_pixels(size[1], size[2])
 		return FALSE
 	if(!wag)
 		masks = taur_masks()
@@ -1121,26 +1121,28 @@
 
 /**
  * Merges one direction's splats into one mask, the thickest winning each pixel, with the parts drawn under and over the
- * surface (dirt_merge_with_parts()). Each general deposit's raster is decoded on its limbs alone
- * (dirt_pixels_from_drawn()); mess's limbs are 0, so it decodes whole.
+ * surface (dirt_merge_with_parts()). Each splat's packed raster is read as it merges, a general deposit's on its limbs
+ * alone; mess's limbs are 0, so it's read whole.
  *
  * Arguments:
  * - direction: The direction.
  */
 /datum/dirt_mask_job/proc/merge(direction)
 	var/datum/dirt_surface/surface = template.surfaces[direction]
-	var/list/pixel_maps = list()
+	var/list/drawn_rasters = list()
+	var/list/limbs = list()
 	for(var/position in 1 to length(splat_rasters))
 		var/alist/rasters = splat_rasters[position]
 		var/datum/dirt_splat/splat = request.splats[position]
-		pixel_maps += dirt_pixels_from_drawn(rasters[direction], surface.width, surface.height, splat.limbs, surface)
-	if(!length(pixel_maps))
+		drawn_rasters += rasters[direction]
+		limbs += splat.limbs
+	if(!length(drawn_rasters))
 		merged[direction] = new /datum/dirt_pixels(surface.width, surface.height)
 	else if(length(parts))
 		var/list/split = dirt_split_parts(parts, request.surface_layer, direction)
-		merged[direction] = dirt_merge_with_parts(pixel_maps, request.splats, split[1], split[2], part_owns[direction], direction, splat_materials)
+		merged[direction] = dirt_merge_with_parts(drawn_rasters, request.splats, split[1], split[2], part_owns[direction], direction, splat_materials, surface)
 	else
-		merged[direction] = dirt_merge(pixel_maps, splat_materials)
+		merged[direction] = dirt_merge(drawn_rasters, splat_materials, surface.width, surface.height, limbs, surface)
 
 /**
  * Clears a general deposit's pixels off the limbs it doesn't cover, changing the mask: a carrier holds a deposit only
@@ -1361,10 +1363,12 @@
 
 /**
  * Returns a mask's drawn pixels alone, which is all a cached raster keeps, packed as text: "1" if it covers, else "0",
- * then three characters a drawn pixel, in row-major order, for its index, role and thickness (dirt_thickness_code()).
- * Equal masks pack as equal text. SSdirt.rasters keeps a splat's four directions joined in one text, its key's own.
- * Three base-64 characters hold indexes up to 2048, the 64x32 taur canvas, which every canvas fits in: a bigger mask
- * can't be packed.
+ * then its drawn pixels in row-major order a run at a time, a run being pixels side by side in one role and thickness.
+ * Each run is four base-64 digits ("0" to "o") holding 24 bits (DIRT_PACKED_RUN()): its first pixel's index - 1 in 11,
+ * its length - 1 in 6, its role in 3 and its thickness's code in 4 (dirt_thickness_code()). Every run is as long as it
+ * goes, up to 64 pixels, so equal masks pack as equal text. 11 bits hold indexes up to 2048, the 64x32 taur canvas,
+ * which every canvas fits in: a bigger mask can't be packed. SSdirt.rasters keeps a splat's four directions joined in
+ * one text, its key's own. Only this writes the text; DIRT_PACKED_BITS() and the fields after it read it back.
  */
 /datum/dirt_pixels/proc/drawn()
 	var/static/list/digits
@@ -1374,14 +1378,28 @@
 			digits += ascii2text(48 + value)
 	var/list/chars = list(covers ? "1" : "0")
 	var/list/span = drawn_span()
-	for(var/index in span[1] to span[2])
-		var/role = roles[index]
-		if(!role)
+	// the run so far
+	var/first = 0
+	var/run_length = 0
+	var/run_role
+	var/run_code
+	// a step past the last pixel ends the last run
+	for(var/index in span[1] to span[2] + 1)
+		var/role = index <= span[2] ? roles[index] : null
+		var/code = role ? dirt_thickness_code(thicknesses[index]) : null
+		if(run_length && role == run_role && code == run_code && run_length < 64)
+			run_length++
 			continue
-		var/packed = (index - 1) * 128 + role * 16 + dirt_thickness_code(thicknesses[index])
-		chars += digits[floor(packed / 4096) + 1]
-		chars += digits[floor(packed / 64) % 64 + 1]
-		chars += digits[packed % 64 + 1]
+		if(run_length)
+			var/bits = DIRT_PACKED_RUN(first, run_length, run_role, run_code)
+			chars += digits[floor(bits / 262144) + 1]
+			chars += digits[floor(bits / 4096) % 64 + 1]
+			chars += digits[floor(bits / 64) % 64 + 1]
+			chars += digits[bits % 64 + 1]
+		first = index
+		run_length = role ? 1 : 0
+		run_role = role
+		run_code = code
 	return jointext(chars, "")
 
 /**
@@ -1430,8 +1448,9 @@
 
 /**
  * Returns a mask made again from its drawn pixels. Given a general deposit's limbs, it keeps the pixels on them alone,
- * as dirt_keep_limbs() keeps a mask: a pixel off them is skipped once its index is read, never written and never in
- * drawn_indexes, which every merge reads as it read a cleared pixel (no role). Limbs 0 or every limb keep every pixel.
+ * as dirt_keep_limbs() keeps a mask: a pixel off them is skipped, never written and never in drawn_indexes, which every
+ * merge reads as it read a cleared pixel (no role). Limbs 0 or every limb keep every pixel. A merge reads the text
+ * itself instead (dirt_merge()).
  *
  * Arguments:
  * - drawn: From /datum/dirt_pixels/proc/drawn().
@@ -1451,19 +1470,18 @@
 	pixel_map.drawn_indexes = indexes
 	// null while every limb is kept
 	var/list/flags_of = (limbs && (limbs & DIRT_LIMBS_ALL) != DIRT_LIMBS_ALL) ? surface.flags_of : null
-	var/drawn_length = length(drawn)
-	for(var/position in 2 to drawn_length - 2 step 3)
-		// the index needs the first two characters alone
-		var/index_part = (text2ascii(drawn, position) - 48) * 4096 + (text2ascii(drawn, position + 1) - 48) * 64
-		var/index = floor(index_part / 128) + 1
-		if(flags_of)
-			var/limb = DIRT_PIXEL_LIMB(flags_of[index])
-			if(!(limb && (limbs & DIRT_LIMB_BIT(limb))))
-				continue
-		var/packed = index_part + text2ascii(drawn, position + 2) - 48
-		indexes += index
-		roles[index] = floor(packed / 16) % 8
-		drawn_thicknesses[index] = thicknesses[packed % 16 + 1]
+	for(var/run in 1 to DIRT_PACKED_COUNT(drawn))
+		var/bits = DIRT_PACKED_BITS(drawn, run)
+		var/role = DIRT_PACKED_ROLE(bits)
+		var/thickness = thicknesses[DIRT_PACKED_CODE(bits) + 1]
+		for(var/index in DIRT_PACKED_FIRST(bits) to DIRT_PACKED_LAST(bits))
+			if(flags_of)
+				var/limb = DIRT_PIXEL_LIMB(flags_of[index])
+				if(!(limb && (limbs & DIRT_LIMB_BIT(limb))))
+					continue
+			indexes += index
+			roles[index] = role
+			drawn_thicknesses[index] = thickness
 	return pixel_map
 
 /**
@@ -1475,9 +1493,10 @@
 /proc/dirt_drawn_indexes(drawn)
 	RETURN_TYPE(/list)
 	. = list()
-	var/drawn_length = length(drawn)
-	for(var/position in 2 to drawn_length - 2 step 3)
-		. += floor(((text2ascii(drawn, position) - 48) * 4096 + (text2ascii(drawn, position + 1) - 48) * 64) / 128) + 1
+	for(var/run in 1 to DIRT_PACKED_COUNT(drawn))
+		var/bits = DIRT_PACKED_BITS(drawn, run)
+		for(var/index in DIRT_PACKED_FIRST(bits) to DIRT_PACKED_LAST(bits))
+			. += index
 
 /**
  * Returns the roles runs are drawn in, one to a pixel, in the order they're baked: haze is film at half

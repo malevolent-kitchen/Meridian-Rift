@@ -56,6 +56,26 @@
 /// covering coat breaks in profile.
 #define DIRT_PIXEL_BAND (1<<10)
 
+// A mask packed as text (/datum/dirt_pixels/proc/drawn()): "1" if it covers, else "0", then its drawn pixels a run at a
+// time in row-major order, each run four base-64 digits ("0" to "o") holding 24 bits.
+/// How many characters a packed run takes.
+#define DIRT_PACKED_CHARS 4
+/// How many runs a packed mask holds.
+#define DIRT_PACKED_COUNT(drawn) ((length(drawn) - 1) / DIRT_PACKED_CHARS)
+/// The 24 bits of a packed mask's run, counted from 1, which the fields below read.
+#define DIRT_PACKED_BITS(drawn, run) ((text2ascii(drawn, (run) * DIRT_PACKED_CHARS - 2) - 48) * 262144 + (text2ascii(drawn, (run) * DIRT_PACKED_CHARS - 1) - 48) * 4096 + (text2ascii(drawn, (run) * DIRT_PACKED_CHARS) - 48) * 64 + text2ascii(drawn, (run) * DIRT_PACKED_CHARS + 1) - 48)
+/// A run's bits: its first pixel's index - 1 (11 bits), its length - 1 (6), its DIRT_ROLE_* define (3) and its
+/// thickness's code (4, dirt_thickness_code()).
+#define DIRT_PACKED_RUN(first, run_length, role, code) (((first) - 1) * 8192 + ((run_length) - 1) * 128 + (role) * 16 + (code))
+/// A run's first pixel, from its bits.
+#define DIRT_PACKED_FIRST(bits) (floor((bits) / 8192) + 1)
+/// A run's last pixel.
+#define DIRT_PACKED_LAST(bits) (floor((bits) / 8192) + floor((bits) / 128) % 64 + 1)
+/// A run's DIRT_ROLE_* define.
+#define DIRT_PACKED_ROLE(bits) (floor((bits) / 16) % 8)
+/// A run's thickness code: its thickness is dirt_packed_thicknesses()[code + 1].
+#define DIRT_PACKED_CODE(bits) ((bits) % 16)
+
 /// The first row, counted down from the top, whose torso pixels count as the legs'. Dirt climbs the legs to the hips.
 #define DIRT_BELT 21
 /// How many pixels round a body its surface reaches, so dirt may run past the silhouette onto clothing.

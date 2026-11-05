@@ -45,6 +45,7 @@
 	check_hat_hides_hair()
 	check_hair_outer()
 	check_shape_memo()
+	check_packed_runs()
 
 /**
  * Cut hair (the parity corpus's hair_c) blasted with soot below the hair's first level holds the deposit but draws
@@ -1953,6 +1954,118 @@
 	SSdirt.finish_all()
 	SSdirt.work_on(job, FALSE)
 	return job.masks
+
+/**
+ * A mask packed as text (/datum/dirt_pixels/proc/drawn()) and read back (dirt_pixels_from_drawn()) is the mask: its
+ * drawn pixels in row-major order, their roles and thicknesses and whether it covers, packing again as the same text.
+ * Masks built by hand: empty, one pixel at the canvas's end, a full row, seven thicknesses side by side, and the whole
+ * 64x32 canvas, a run past 64 pixels and its last index among them. A jumpsuit holding three deposits and two shots of
+ * mess merges each direction from its packed texts (dirt_merge()) as the masks read from them merge, each deposit read
+ * on its limbs keeping what dirt_keep_limbs() keeps; its job's merges, with the parts its mess reaches (the pecs guide a
+ * plain human chest takes, dirt_merge_with_parts()), are the masks merged so.
+ */
+/datum/unit_test/dirt_drawing/proc/check_packed_runs()
+	SSdirt.finish_all()
+	// thicknesses the module draws with, so no code is packed that it wouldn't pack
+	var/list/thicknesses = list(DIRT_HAZE_T, DIRT_FILM_T, 0.4, 0.5, 0.6, DIRT_BODY_T, 0.9)
+	var/list/built = list("empty" = new /datum/dirt_pixels)
+	var/datum/dirt_pixels/single = new
+	single.covers = TRUE
+	single.roles[length(single.roles)] = DIRT_ROLE_GLINT
+	single.thicknesses[length(single.roles)] = 0.9
+	built["one pixel"] = single
+	var/datum/dirt_pixels/row = new
+	for(var/column in 1 to ICON_SIZE_X)
+		row.roles[ICON_SIZE_X * 5 + column] = DIRT_ROLE_BODY
+		row.thicknesses[ICON_SIZE_X * 5 + column] = DIRT_BODY_T
+	built["a full row"] = row
+	var/datum/dirt_pixels/graded = new
+	for(var/position in 1 to length(thicknesses))
+		graded.roles[ICON_SIZE_X * 10 + position] = position % 2 ? DIRT_ROLE_FILM : DIRT_ROLE_FLECK
+		graded.thicknesses[ICON_SIZE_X * 10 + position] = thicknesses[position]
+	built["seven thicknesses"] = graded
+	var/datum/dirt_pixels/whole = new(DIRT_TAUR_WIDTH, ICON_SIZE_Y)
+	for(var/index in 1 to length(whole.roles))
+		// a run of 150, then roles and thicknesses changing every pixel or two
+		whole.roles[index] = index <= 150 ? DIRT_ROLE_CORE : (index % 3 ? DIRT_ROLE_FILM : DIRT_ROLE_GLINT)
+		whole.thicknesses[index] = index <= 150 ? 0.9 : thicknesses[floor(index / 2) % length(thicknesses) + 1]
+	built["the 64x32 canvas"] = whole
+	for(var/label, entry in built)
+		var/datum/dirt_pixels/pixel_map = entry
+		var/drawn = pixel_map.drawn()
+		var/datum/dirt_pixels/read = dirt_pixels_from_drawn(drawn, pixel_map.width, pixel_map.height)
+		TEST_ASSERT_EQUAL(read.drawn(), drawn, "The mask with [label], read back from its packed text, packs as other text.")
+		var/list/indexes = list()
+		for(var/index in 1 to length(pixel_map.roles))
+			if(pixel_map.roles[index])
+				indexes += index
+		TEST_ASSERT(read.drawn_indexes ~= indexes && read.roles ~= pixel_map.roles && read.thicknesses ~= pixel_map.thicknesses && read.covers == pixel_map.covers, "The mask with [label], read back from its packed text, isn't the mask packed.")
+
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/clothing/under/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
+	TEST_ASSERT(body.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING), "Couldn't dress the body in a jumpsuit.")
+	for(var/list/deposit as anything in list(list(DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD), list(DIRT_CAUSE_KNEEL, DIRT_MATERIAL_RED_CLAY), list(DIRT_CAUSE_SPLASH, DIRT_MATERIAL_GREASE)))
+		TEST_ASSERT(dirt_land(body, deposit[1], deposit[2], 3), "[deposit[1]] in [deposit[2]] landed nowhere on the body in a jumpsuit.")
+	TEST_ASSERT(dirt_mess_land(body, DIRT_ZONE_CHEST) && dirt_mess_land(body, DIRT_ZONE_STOMACH), "Mess landed nowhere on the body in a jumpsuit.")
+	SSdirt.finish_all()
+	var/datum/component/dirtiness/carrier = jumpsuit.GetComponent(/datum/component/dirtiness)
+	var/datum/dirt_mask_request/request = carrier?.cloth?.request
+	TEST_ASSERT(length(request?.splats) >= 4, "The jumpsuit holds [length(request?.splats)] splats, too few to merge.")
+	var/datum/dirt_mask_job/job = new(request, request.mask_key())
+	job.template_source = SSdirt.template_for(request.zone_sources)
+	SSdirt.finish_all()
+	SSdirt.work_on(job, FALSE)
+	TEST_ASSERT(job.masks && !job.failed, "The jumpsuit's masks weren't made.")
+	for(var/direction in dirt_mask_directions())
+		var/datum/dirt_surface/surface = job.template.surfaces[direction]
+		var/list/pixel_maps = list()
+		var/list/drawn_rasters = list()
+		var/list/limbs = list()
+		for(var/position in 1 to length(job.splat_rasters))
+			var/alist/rasters = job.splat_rasters[position]
+			var/datum/dirt_splat/splat = request.splats[position]
+			var/datum/dirt_pixels/on_limbs = dirt_pixels_from_drawn(rasters[direction], surface.width, surface.height, splat.limbs, surface)
+			var/datum/dirt_pixels/kept = dirt_pixels_from_drawn(rasters[direction], surface.width, surface.height)
+			dirt_keep_limbs(kept, splat.limbs, surface)
+			var/list/kept_indexes = list()
+			for(var/index in kept.drawn_indexes)
+				if(kept.roles[index])
+					kept_indexes += index
+			TEST_ASSERT(on_limbs.drawn_indexes ~= kept_indexes && on_limbs.roles ~= kept.roles && on_limbs.thicknesses ~= kept.thicknesses, "The jumpsuit's [splat.cause || splat.zone] facing [dir2text(direction)], read on its limbs, isn't what dirt_keep_limbs() keeps.")
+			pixel_maps += on_limbs
+			drawn_rasters += rasters[direction]
+			limbs += splat.limbs
+		var/difference = merge_difference(dirt_merge(drawn_rasters, job.splat_materials, surface.width, surface.height, limbs, surface), dirt_merge(pixel_maps, job.splat_materials))
+		TEST_ASSERT(!difference, "The jumpsuit's splats facing [dir2text(direction)], streamed from their packed texts, merge with other [difference] than the masks read from them.")
+		// as merge() merges them, with the parts its mess reaches, the pecs guide here: those take pixels out of the masks,
+		// so this goes last
+		var/datum/dirt_pixels/mapped
+		if(length(job.parts))
+			var/list/split = dirt_split_parts(job.parts, request.surface_layer, direction)
+			mapped = dirt_merge_with_parts(pixel_maps, request.splats, split[1], split[2], job.part_owns[direction], direction, job.splat_materials)
+		else
+			mapped = dirt_merge(pixel_maps, job.splat_materials)
+		difference = merge_difference(job.merged[direction], mapped)
+		TEST_ASSERT(!difference, "The jumpsuit's merge facing [dir2text(direction)], from its packed texts with the parts its mess reaches, holds other [difference] than the masks merged so.")
+
+/**
+ * Returns what differs between two merged masks, or null where they're alike: their pixels' roles, thicknesses or
+ * materials, or the pixels they list drawn, in any order (/datum/dirt_pixels/var/drawn_indexes).
+ *
+ * Arguments:
+ * - merged: One mask, from dirt_merge().
+ * - other: The other.
+ */
+/datum/unit_test/dirt_drawing/proc/merge_difference(datum/dirt_pixels/merged, datum/dirt_pixels/other)
+	if(merged.grid_text() != other.grid_text())
+		return "pixels"
+	if(!(merged.thicknesses ~= other.thicknesses))
+		return "thicknesses"
+	if(!(merged.materials ~= other.materials))
+		return "materials"
+	if(!(sortTim(merged.drawn_indexes.Copy(), GLOBAL_PROC_REF(cmp_numeric_asc)) ~= sortTim(other.drawn_indexes.Copy(), GLOBAL_PROC_REF(cmp_numeric_asc))))
+		return "pixels listed drawn"
+	return null
 
 /**
  * Returns an MD5 of a baked icon's pixels: GetPixel() of each, row by row in each of its four directions.

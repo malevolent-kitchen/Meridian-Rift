@@ -6,9 +6,11 @@
 /// How many masks SSdirt keeps: 0.4-1.2 KB each with its place here, icons aside (measured; the most a skin set on four
 /// limbs), so about 0.3 MB. Masks dropped and made again reuse their cached rasters and icons' resource cache entries.
 #define DIRT_MASK_CACHE_SIZE 256
-/// How many splats' rasters SSdirt keeps, each one text of under 400 characters under its key: 1.0-1.6 KB each as
-/// measured, scratch included, so under 3.3 MB. At about 200 players the live keys (about 6400) outnumber it, so an
-/// idle player's old splats are rasterised again when that body's masks are made again.
+/// How many splats' rasters SSdirt keeps, each one text under its key, four characters a run of pixels in one role and
+/// thickness (/datum/dirt_pixels/proc/drawn(); about 2.1 pixels a run, so the text about 37% shorter than at three
+/// characters a pixel): about 0.85-1.4 KB each, from 1.3-2.0 KB measured at three a pixel, scratch included, so under
+/// 2.9 MB. At about 200 players the live keys (about 6400) outnumber it, so an idle player's old splats are rasterised
+/// again when that body's masks are made again.
 #define DIRT_RASTER_CACHE_SIZE 2048
 /// How many whole sprite directions dirt_sprite_pixels() keeps, the ones read most lately: about 1.1 KB each, so under
 /// 300 KB. Only SSdirt's pieces read them: a template up to 40, a body's masks a few dozen.

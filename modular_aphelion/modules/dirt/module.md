@@ -52,23 +52,25 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   the same pixels on any server.
 - **`SSdirt`** builds templates and masks in the background, a piece at a time. It keeps the newest masks (a body keeps
   drawing its own after they're dropped), the templates and sprites read most lately (a waiting job holds its own
-  template), the plain human template for the round, and each splat's rasters as one text, its four directions packed
-  and joined, so masks made again with one more splat rasterise only that one. A job reads the sprites of its parts or
-  shape one direction a piece first, and draws a field a band a piece. A job keeps the noise lattice a deposit samples
-  across its bands and directions until it's made, so none hashes a point another did. A body whose new masks
-  aren't made yet draws the ones it had, if any, and is drawn again once they are. A job that runtimes or reads a
+  template), the plain human template for the round, and each splat's rasters as one text, its four directions joined,
+  each packed four characters a run of pixels in one role and thickness (`drawn()`), so masks made again with one more
+  splat rasterise only that one; a merge reads the texts run by run, making no mask of them. A job reads the sprites of
+  its parts or shape one direction a piece first, and draws a field a band a piece. A job keeps the noise lattice a
+  deposit samples across its bands and directions until it's made, so none hashes a point another did. A body whose new
+  masks aren't made yet draws the ones it had, if any, and is drawn again once they are. A job that runtimes or reads a
   missing sprite is cached as failed, and isn't queued again while that's kept. `SSdirt.finish_all()` makes everything
-  queued at once, for tests. With `DIRT_MASKS_DEFERRED` commented out there's no queue: masks are made as they're
-  asked for.
-  - Every cache is bounded: masks 256, rasters 2048, templates 16, sprite reads 256, sprite facings 2048, coverage reads
-    512, part fields 256, seed texts' draft words 256 (0.2-0.77 MB), slime colours 64, sweat's multipliers 128 (about
-    90 KB at most), wags' sprites 16 and the noise lattice's points 8192, as many again kept for the deposit a job is
-    drawing (about 335 KB, from 2048 points' 78-87 KB measured); the draft hash's tables hold 6,144 numbers (48 KB).
-    The hair's sources are kept a hairstyle and hair-mask icon each, and the pieces it shows over hats, as tg
-    keeps those icons (`blended_hair_icons_cache`). A field's samples are transient: 5 values a pixel of its canvas at
-    most, so 10,240 for a bare taur's coat, about 0.7-1.0 MB at an estimated 70-100 B an alist entry, held while its job
-    draws its bands and dropped once it's done. So are the painted designs' shown points (`dirt_painted_near()`): one
-    deposit's, an estimated 50 KB at most, dropped for the next deposit's.
+  queued at once, for tests. With `DIRT_MASKS_DEFERRED` commented out there's no queue: masks are made as they're asked
+  for.
+  - Every cache is bounded: masks 256, rasters 2048 (0.85-1.4 KB a splat, about 2.9 MB at most), templates 16, sprite
+    reads 256, sprite facings 2048, coverage reads 512, part fields 256, seed texts' draft words 256 (0.2-0.77 MB),
+    slime colours 64, sweat's multipliers 128 (about 90 KB at most), wags' sprites 16 and the noise lattice's points
+    8192, as many again kept for the deposit a job is drawing (about 335 KB, from 2048 points' 78-87 KB measured); the
+    draft hash's tables hold 6,144 numbers (48 KB). The hair's sources are kept a hairstyle and hair-mask icon each, and
+    the pieces it shows over hats, as tg keeps those icons (`blended_hair_icons_cache`). A field's samples are
+    transient: 5 values a pixel of its canvas at most, so 10,240 for a bare taur's coat, about 0.7-1.0 MB at an
+    estimated 70-100 B an alist entry, held while its job draws its bands and dropped once it's done. So are the painted
+    designs' shown points (`dirt_painted_near()`): one deposit's, an estimated 50 KB at most, dropped for the next
+    deposit's.
 - **Where general dirt lands** (`dirt_land()`). A cause reaches a fixed set of limbs (`dirt_cause_reach()`, written from
   the reference generator by script and pinned by the corpus), and every carrier that shows on one of them takes the
   deposit for those limbs (`dirt_shown_carriers()`): each worn item drawn on the body, each piece of underclothes, and
@@ -79,7 +81,7 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   lands on skin or underwear.
   One landing shares one variant, and every deposit draws on the person's dirtier side (the component's `side`, picked
   once), so its lines meet across the carriers. A carrier keeps a deposit only on the limbs it showed on (its raster
-  decoded on those alone, `dirt_pixels_from_drawn()`): shorts taken off keep walking mud on the legs alone. The same
+  read on those alone, `dirt_merge()`): shorts taken off keep walking mud on the legs alone. The same
   cause and material raise a deposit's level, up to the cause's top, keeping its variant; a carrier holds
   `DIRT_CARRIER_DEPOSITS` general deposits, the oldest going first.
   - A deposit's raster is made whole, on every limb, under its cause, its material's shape class
