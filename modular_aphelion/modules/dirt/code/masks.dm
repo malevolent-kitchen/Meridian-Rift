@@ -1346,7 +1346,7 @@
 	var/alist/fades = alist()
 	var/list/neighbours = dirt_neighbour_table(pixel_map.width, pixel_map.height)
 	var/list/roles = pixel_map.roles
-	for(var/index in 1 to length(roles))
+	for(var/index in pixel_map.drawn_indexes || dirt_index_range(length(roles)))
 		if(!roles[index] || covered[index])
 			continue
 		var/ring = 0

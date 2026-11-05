@@ -608,10 +608,14 @@
 /proc/dirt_canvas_coat_rows(datum/dirt_pixels/drawn, list/coats, datum/dirt_canvas_view/view, first_row, last_row, alist/samples)
 	var/width = view.width
 	var/datum/dirt_canvas_feature/only_coat = length(coats) == 1 ? coats[1] : null
+	// each column's, once a call
+	var/list/mob_x_of = new /list(width)
+	for(var/column in 0 to width - 1)
+		mob_x_of[column + 1] = view.mob_x(column)
 	for(var/row in first_row to last_row)
 		var/up = view.up(row)
 		for(var/column in 0 to width - 1)
-			var/mob_x = view.mob_x(column)
+			var/mob_x = mob_x_of[column + 1]
 			var/index = row * width + column + 1
 			// a lone coat's read straight: under 0 it draws nothing, as the loop's 0 does
 			var/thickness = only_coat ? only_coat.thickness(view, mob_x, up, samples, index) : 0
@@ -663,7 +667,7 @@
 		drawn = dirt_skin_rules(drawn, FALSE)
 	else if(surface_kind == DIRT_SURFACE_HAIR)
 		var/list/roles = drawn.roles
-		for(var/index in 1 to length(roles))
+		for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
 			if(roles[index] == DIRT_ROLE_BODY || roles[index] == DIRT_ROLE_CORE)
 				roles[index] = covered ? DIRT_ROLE_BODY : DIRT_ROLE_FILM
 	return drawn
@@ -779,7 +783,7 @@
 	var/datum/dirt_canvas_view/view = field.view
 	var/list/roles = merged.roles
 	var/width = view.width
-	for(var/index in 1 to length(roles))
+	for(var/index in merged.drawn_indexes || dirt_index_range(length(roles)))
 		if(!roles[index])
 			continue
 		var/row = floor((index - 1) / width)
@@ -996,7 +1000,7 @@
 /proc/dirt_clip_to_shape(datum/dirt_pixels/drawn, alist/mask)
 	RETURN_TYPE(/datum/dirt_pixels)
 	var/list/roles = drawn.roles
-	for(var/index in 1 to length(roles))
+	for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
 		if(roles[index] && !mask[index])
 			drawn.put_index(index, null, null)
 	return drawn
@@ -1285,7 +1289,7 @@
 		return FALSE
 	if(surface_kind == DIRT_SURFACE_HAIR)
 		var/list/roles = merged.roles
-		for(var/index in 1 to length(roles))
+		for(var/index in merged.drawn_indexes || dirt_index_range(length(roles)))
 			if(roles[index] == DIRT_ROLE_CORE)
 				roles[index] = DIRT_ROLE_BODY
 	mask = null
@@ -1325,7 +1329,7 @@
 			var/datum/dirt_pixels/cap = dirt_douse_rasterise(mask, material, 1, variant, canvas, direction, surface_kind)
 			var/list/roles = cap.roles
 			var/width = cap.width
-			for(var/index in 1 to length(roles))
+			for(var/index in cap.drawn_indexes || dirt_index_range(length(roles)))
 				if(!roles[index] || roles[index] == DIRT_ROLE_GLINT)
 					continue
 				var/row = floor((index - 1) / width)

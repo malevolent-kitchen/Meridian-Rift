@@ -311,7 +311,8 @@
 	if(length(material.darker_causes) && (cause in material.darker_causes))
 		var/list/stepped = dirt_stepped_up_roles()
 		var/list/roles = merged.roles
-		for(var/index in 1 to length(roles))
+		// the stack lists a pixel once, as it's first drawn, and clears none: each steps once
+		for(var/index in merged.drawn_indexes || dirt_index_range(length(roles)))
 			if(roles[index])
 				roles[index] = stepped[roles[index]]
 	if(painted && surface_kind == DIRT_SURFACE_SKIN)
@@ -319,7 +320,7 @@
 		if(design)
 			var/list/flags_of = surface.flags_of
 			var/list/merged_roles = merged.roles
-			for(var/index in 1 to length(merged_roles))
+			for(var/index in merged.drawn_indexes || dirt_index_range(length(merged_roles)))
 				if(merged_roles[index] && DIRT_PIXEL_LIMB(flags_of[index]) == DIRT_LIMB_HEAD)
 					design.roles[index] = merged_roles[index]
 					design.thicknesses[index] = merged.thicknesses[index]
@@ -718,6 +719,9 @@
 	var/list/thickest = new /list(pixel_count)
 	var/list/makers = new /list(pixel_count)
 	var/list/flags_of = surface.flags_of
+	// the pixels given a thickness lie from lowest to highest; none, and the walk below is empty
+	var/lowest = pixel_count + 1
+	var/highest = 0
 	for(var/datum/dirt_feature/feature as anything in coats)
 		var/covering = feature.covering
 		for(var/index, value in feature.pixels_on(surface, surface_rows))
@@ -725,11 +729,15 @@
 			if(thickness > (thickest[index] || 0))
 				thickest[index] = thickness
 				makers[index] = feature
+				if(index < lowest)
+					lowest = index
+				if(index > highest)
+					highest = index
 	var/datum/dirt_pixels/drawn = new(surface.width, surface.height)
 	var/list/drawn_indexes = list()
 	drawn.drawn_indexes = drawn_indexes
 	var/list/ringed = list()
-	for(var/index in 1 to pixel_count)
+	for(var/index in lowest to highest)
 		var/thickness = thickest[index]
 		if(thickness < DIRT_THRESHOLD_FILM)
 			continue
@@ -856,7 +864,7 @@
 	var/list/flags_of = surface.flags_of
 	var/list/right_metric = dirt_metric(DIRT_LIMB_R_LEG)
 	var/list/left_metric = dirt_metric(DIRT_LIMB_L_LEG)
-	for(var/index in 1 to length(roles))
+	for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
 		if(roles[index] != DIRT_ROLE_BODY)
 			continue
 		var/limb = DIRT_PIXEL_LIMB(flags_of[index])
@@ -936,7 +944,7 @@
 	RETURN_TYPE(/datum/dirt_pixels)
 	var/list/roles = drawn.roles
 	var/list/table = dirt_neighbour_table(drawn.width, drawn.height)
-	for(var/index in 1 to length(roles))
+	for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
 		if(!roles[index])
 			continue
 		if(!goo && roles[index] == DIRT_ROLE_CORE)
@@ -968,7 +976,7 @@
 	var/width = drawn.width
 	var/right_along_per_pixel = dirt_metric(DIRT_LIMB_R_LEG)[2]
 	var/left_along_per_pixel = dirt_metric(DIRT_LIMB_L_LEG)[2]
-	for(var/index in 1 to length(roles))
+	for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
 		var/role = roles[index]
 		if(!role)
 			continue
@@ -1026,7 +1034,8 @@
 	var/list/roles = drawn.roles
 	var/list/flags_of = surface.flags_of
 	var/list/table = dirt_neighbour_table(drawn.width, drawn.height)
-	for(var/index in 1 to length(roles))
+	// the film it puts goes on bare pixels and is never thick, so no pixel's count changes as it walks
+	for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
 		var/role = roles[index]
 		if(role != DIRT_ROLE_BODY && role != DIRT_ROLE_CORE)
 			continue
@@ -1082,9 +1091,13 @@
 	var/list/roles = drawn.roles
 	var/list/flags_of = surface.flags_of
 	var/width = drawn.width
+	// the last pixel with one under it
+	var/last_above = length(roles) - width
 	var/lit
 	var/lit_column
-	for(var/index in 1 to length(roles) - width)
+	for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
+		if(index > last_above)
+			continue
 		var/role = roles[index]
 		var/below_role = roles[index + width]
 		if((role != DIRT_ROLE_BODY && role != DIRT_ROLE_CORE) || (below_role != DIRT_ROLE_BODY && below_role != DIRT_ROLE_CORE))
@@ -1100,7 +1113,8 @@
 		if(up < 1 || up > 4.5)
 			continue
 		var/column = (index - 1) % width
-		if(isnull(lit) || column < lit_column)
+		// the lowest column, then the lowest index: the same pixel whatever order the walk takes
+		if(isnull(lit) || column < lit_column || (column == lit_column && index < lit))
 			lit = index
 			lit_column = column
 	if(lit)
@@ -1508,6 +1522,8 @@
 			thicknesses = pixel_map.thicknesses
 			indexes = pixel_map.drawn_indexes || dirt_index_range(length(roles))
 			left_out = (!is_mess || pixel_map.covers || !length(taken)) ? null : dirt_pieces_near(pixel_map, taken)
+		// a packed raster's runs never meet, so on a merge holding nothing yet every pixel they reach is blank
+		var/onto_blank = drawn && !flags_of && !is_mess && !length(merged_indexes)
 		// a packed raster's runs, or a mask's drawn pixels as runs of one
 		var/run_count = drawn ? DIRT_PACKED_COUNT(drawn) : length(indexes)
 		for(var/run in 1 to run_count)
@@ -1528,7 +1544,30 @@
 				if(!role || left_out?[first_index])
 					continue
 				thickness = thicknesses[first_index]
+			if(onto_blank)
+				for(var/index in first_index to last_index)
+					merged_indexes += index
+					merged_roles[index] = role
+					merged_thicknesses[index] = thickness
+					if(merged_materials)
+						merged_materials[index] = material
+				continue
 			var/rank = ranks[role]
+			// every limb kept, and not mess
+			if(!flags_of && !is_mess)
+				for(var/index in first_index to last_index)
+					var/held = merged_roles[index]
+					if(!held)
+						merged_indexes += index
+					else
+						var/held_rank = ranks[held]
+						if(!(rank > held_rank || (rank == held_rank && thickness > merged_thicknesses[index])))
+							continue
+					merged_roles[index] = role
+					merged_thicknesses[index] = thickness
+					if(merged_materials)
+						merged_materials[index] = material
+				continue
 			for(var/index in first_index to last_index)
 				if(flags_of)
 					var/limb = DIRT_PIXEL_LIMB(flags_of[index])
@@ -1537,13 +1576,16 @@
 				if(is_mess)
 					taken[index] = TRUE
 				var/held = merged_roles[index]
-				if(!held || rank > ranks[held] || (rank == ranks[held] && thickness > merged_thicknesses[index]))
-					if(!held)
-						merged_indexes += index
-					merged_roles[index] = role
-					merged_thicknesses[index] = thickness
-					if(merged_materials)
-						merged_materials[index] = material
+				if(!held)
+					merged_indexes += index
+				else
+					var/held_rank = ranks[held]
+					if(!(rank > held_rank || (rank == held_rank && thickness > merged_thicknesses[index])))
+						continue
+				merged_roles[index] = role
+				merged_thicknesses[index] = thickness
+				if(merged_materials)
+					merged_materials[index] = material
 	return merged
 
 /**
