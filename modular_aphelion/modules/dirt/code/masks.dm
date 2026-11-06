@@ -332,6 +332,9 @@
 	/// For skin: alist(part's placed_key() = runs) of the parts taking its general deposits, from limb_runs(), for
 	/// limb_masks().
 	var/alist/part_runs
+	/// The masks the drawing that queued this job draws until this job's are made, or null: limb_masks() keeps the icon
+	/// of each limb and part whose runs they share. Dropped at the end of limb_masks(), or with the job.
+	var/datum/dirt_masks/previous
 	/// alist(field key = /datum/dirt_canvas_field): for a taur body's, a drawn part's or the hair's dirt the canvas fields
 	/// of the deposit being made and its douses and bare taur coats in each direction, for a body's its plunge, blast or
 	/// douse in each direction (/datum/dirt_canvas_field/body), each made once (field_for()), dropped once it's made in
@@ -1010,24 +1013,52 @@
 	if(request.surface_kind == DIRT_SURFACE_CLOTH || (request.kind == DIRT_MASKS_HAIR && length(shape.stack) == 1))
 		made.baked = dirt_baked_icon(dirt_shown_runs(merged), blank)
 		return made
+	var/alist/shown_by_layer = layers_shown()
+	// in the stack's order; the rider has no entry
 	for(var/layer_key in shape.stack)
+		var/alist/shown = shown_by_layer[layer_key]
+		for(var/direction in dirt_mask_directions())
+			if(length(shown?[direction]))
+				made.baked_by_layer[layer_key] = dirt_baked_icon(dirt_shown_runs(merged, shown), blank)
+				break
+	return made
+
+/**
+ * Returns, for each layer of the stack but the rider, the pixels of a taur body's, a drawn part's or the hair's merge
+ * that the layer shows: alist(layer key = alist(direction = indexes in row-major order)), every direction listed. One
+ * walk a direction over the merge's drawn span (/datum/dirt_pixels/proc/drawn_span()) hands each drawn pixel to the
+ * layer that shows it (taur_owners), in row-major order, as dirt_role_runs() needs them.
+ */
+/datum/dirt_mask_job/proc/layers_shown()
+	RETURN_TYPE(/alist)
+	var/alist/shown_by_layer = alist()
+	for(var/layer_key in request.shape_source.stack)
 		if(layer_key == DIRT_TAUR_RIDER)
 			continue
 		var/alist/shown = alist()
-		var/any_shown = FALSE
 		for(var/direction in dirt_mask_directions())
-			var/list/owners = taur_owners[direction]
-			var/datum/dirt_pixels/pixel_map = merged[direction]
-			var/list/indexes = list()
-			for(var/index in 1 to length(owners))
-				if(owners[index] == layer_key && pixel_map.roles[index])
-					indexes += index
-			shown[direction] = indexes
-			if(length(indexes))
-				any_shown = TRUE
-		if(any_shown)
-			made.baked_by_layer[layer_key] = dirt_baked_icon(dirt_shown_runs(merged, shown), blank)
-	return made
+			shown[direction] = list()
+		shown_by_layer[layer_key] = shown
+	for(var/direction in dirt_mask_directions())
+		var/list/owners = taur_owners[direction]
+		var/datum/dirt_pixels/pixel_map = merged[direction]
+		var/list/roles = pixel_map.roles
+		// layer key -> its indexes in this direction
+		var/alist/layer_indexes = alist()
+		for(var/layer_key, entry in shown_by_layer)
+			var/alist/shown = entry
+			layer_indexes[layer_key] = shown[direction]
+		var/list/span = pixel_map.drawn_span()
+		for(var/index in span[1] to span[2])
+			if(!roles[index])
+				continue
+			var/layer_key = owners[index]
+			if(!layer_key)
+				continue
+			var/list/indexes = layer_indexes[layer_key]
+			if(indexes)
+				indexes += index
+	return shown_by_layer
 
 /**
  * Reads the pixels a part takes its share on in every direction (dirt_part_own()).
@@ -1187,23 +1218,27 @@
 
 /**
  * Returns the masks for skin: each limb's baked from its runs (limb_runs()), and each part's that takes its general
- * deposits from its own (part_runs).
+ * deposits from its own (part_runs). A limb or part whose runs key matches the one in `previous` takes that icon, not
+ * a new bake: equal runs bake the same icon (dirt_baked_icon()).
  */
 /datum/dirt_mask_job/proc/limb_masks()
 	RETURN_TYPE(/datum/dirt_masks)
 	var/datum/dirt_masks/made = new(key)
 	for(var/zone, runs in limb_runs())
-		made.baked_by_limb[zone] = dirt_baked_icon(runs, null)
-		made.limb_keys[zone] = dirt_runs_key(runs)
+		var/runs_key = dirt_runs_key(runs)
+		made.baked_by_limb[zone] = previous?.limb_keys[zone] == runs_key ? previous.baked_by_limb[zone] : dirt_baked_icon(runs, null)
+		made.limb_keys[zone] = runs_key
 	for(var/part_key, runs in part_runs)
-		var/icon/baked = dirt_baked_icon(runs, null)
+		var/runs_key = dirt_runs_key(runs)
+		var/icon/baked = previous?.part_keys?[part_key] == runs_key ? previous.baked_by_part[part_key] : dirt_baked_icon(runs, null)
 		if(!baked)
 			continue
 		if(!made.baked_by_part)
 			made.baked_by_part = alist()
 			made.part_keys = alist()
 		made.baked_by_part[part_key] = baked
-		made.part_keys[part_key] = dirt_runs_key(runs)
+		made.part_keys[part_key] = runs_key
+	previous = null
 	return made
 
 /**
@@ -1652,7 +1687,8 @@
  * Adds a mask's horizontal runs in one direction to each material's roles': list(icon y, first icon x, last icon x,
  * level). A run is one material's role's pixels side by side in one row at one level, how much of each pixel it covers
  * out of 255: DIRT_MASK_SOLID, or DIRT_MASK_HALF for haze, drawn as film. A pixel beside what's worn over it keeps a
- * share of its level: its fade ring over DIRT_FADE_RINGS + 1.
+ * share of its level: its fade ring over DIRT_FADE_RINGS + 1. A run goes in its list as it ends, when its role's next
+ * run starts or after the last pixel, and a list is made as its first run goes in, so equal masks give equal runs.
  *
  * Arguments:
  * - pixel_map: The mask. Its pixels are mess's where it holds no materials.
@@ -1670,6 +1706,15 @@
 	var/alist/open = alist()
 	// role -> the material of its run being drawn, where the mask holds a material per pixel
 	var/alist/open_materials = materials && alist()
+	// indexed by role: the list its open run goes in as it ends, found as its first run in that material ends
+	var/list/open_targets = new /list(DIRT_ROLE_GLINT)
+	// the last drawn pixel met, and its run
+	var/last_index = 0
+	var/last_icon_x
+	var/last_role
+	var/last_level
+	var/last_material
+	var/list/last_run
 	for(var/index in indexes)
 		var/role = roles[index]
 		if(!role)
@@ -1682,45 +1727,45 @@
 			level = round(level * ring / (DIRT_FADE_RINGS + 1), 1)
 		if(role == DIRT_ROLE_HAZE)
 			role = DIRT_ROLE_FILM
+		// just right of the last pixel met, in its role, level and material: it grows the last pixel's run
+		if(index == last_index + 1 && last_icon_x < width && role == last_role && level == last_level && material == last_material)
+			last_run[3]++
+			last_index = index
+			last_icon_x++
+			continue
 		var/row = floor((index - 1) / width)
 		var/icon_x = index - row * width
 		var/icon_y = pixel_map.height - row
 		var/list/run = open[role]
 		if(run && run[1] == icon_y && run[3] == icon_x - 1 && run[4] == level && (!materials || open_materials[role] == material))
 			run[3] = icon_x
-			continue
-		if(run)
-			dirt_add_run(runs, materials ? open_materials[role] : material, role, direction, run)
-		open[role] = list(icon_y, icon_x, icon_x, level)
-		if(materials)
-			open_materials[role] = material
+		else
+			if(run)
+				var/list/target = open_targets[role]
+				if(!target)
+					var/alist/by_role = (runs[materials ? open_materials[role] : material] ||= alist())
+					var/alist/by_direction = (by_role[role] ||= alist())
+					target = (by_direction[direction] ||= list())
+					open_targets[role] = target
+				target += list(run)
+			run = list(icon_y, icon_x, icon_x, level)
+			open[role] = run
+			if(materials && open_materials[role] != material)
+				open_materials[role] = material
+				open_targets[role] = null
+		last_index = index
+		last_icon_x = icon_x
+		last_role = role
+		last_level = level
+		last_material = material
+		last_run = run
 	for(var/role, run in open)
-		dirt_add_run(runs, materials ? open_materials[role] : material, role, direction, run)
-
-/**
- * Adds one run to a material's role's in one direction.
- *
- * Arguments:
- * - runs: alist(material = alist(DIRT_ROLE_* define = alist(direction = runs))).
- * - material: The material, as a splat stores it.
- * - role: The role.
- * - direction: The direction.
- * - run: list(icon y, first icon x, last icon x, level).
- */
-/proc/dirt_add_run(alist/runs, material, role, direction, list/run)
-	var/alist/by_role = runs[material]
-	if(!by_role)
-		by_role = alist()
-		runs[material] = by_role
-	var/alist/by_direction = by_role[role]
-	if(!by_direction)
-		by_direction = alist()
-		by_role[role] = by_direction
-	var/list/direction_runs = by_direction[direction]
-	if(!direction_runs)
-		direction_runs = list()
-		by_direction[direction] = direction_runs
-	direction_runs += list(run)
+		var/list/target = open_targets[role]
+		if(!target)
+			var/alist/by_role = (runs[materials ? open_materials[role] : material] ||= alist())
+			var/alist/by_direction = (by_role[role] ||= alist())
+			target = (by_direction[direction] ||= list())
+		target += list(run)
 
 #undef DIRT_MASK_SOLID
 #undef DIRT_MASK_HALF

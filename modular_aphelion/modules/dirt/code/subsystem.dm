@@ -342,8 +342,10 @@ SUBSYSTEM_DEF(dirt)
  * - request: What the masks are made from.
  * - redraw_body: The body drawing them, drawn again once they're made.
  * - redraw_flags: DIRT_REDRAW_* flags, what to draw again on it.
+ * - previous: The masks the asking drawing draws until these are made, or null. A job made here holds them for
+ *   limb_masks() (/datum/dirt_mask_job/var/previous); a job already waiting keeps its own.
  */
-/datum/controller/subsystem/dirt/proc/masks_for(datum/dirt_mask_request/request, mob/living/carbon/human/redraw_body, redraw_flags)
+/datum/controller/subsystem/dirt/proc/masks_for(datum/dirt_mask_request/request, mob/living/carbon/human/redraw_body, redraw_flags, datum/dirt_masks/previous = null)
 	RETURN_TYPE(/datum/dirt_masks)
 	var/key = request.mask_key()
 	var/datum/dirt_mask_job/waiting = mask_jobs[key]
@@ -355,6 +357,7 @@ SUBSYSTEM_DEF(dirt)
 	if(!isnull(cached))
 		return cached || null
 	var/datum/dirt_mask_job/job = new(request, key)
+	job.previous = previous
 #ifdef DIRT_MASKS_DEFERRED
 	// one that failed isn't built again
 	if(!metrics && !metric_job && isnull(human_template))

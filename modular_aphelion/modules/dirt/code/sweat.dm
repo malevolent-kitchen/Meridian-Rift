@@ -159,30 +159,48 @@
 /**
  * Returns the wet pixels of a cloth surface's merged masks, for sweat's multiplier: alist(material key = list of one
  * text a direction, in dirt_mask_directions() order, /datum/dirt_pixels/proc/drawn() of its wet pixels), or null when
- * none is wet. A wet material's pixels take no colour in the bake (dirt_baked_icon()).
+ * none is wet. A wet material's pixels take no colour in the bake (dirt_baked_icon()). Each material is asked once
+ * whether it's wet.
  *
  * Arguments:
  * - merged: alist(direction = /datum/dirt_pixels), the surface's merged masks.
- * - shown: alist(direction = indexes): only these pixels are drawn, or null for the whole canvas.
+ * - shown: alist(direction = indexes): only these pixels are drawn, or null for the whole canvas: where a mask keeps
+ *   its drawn pixels (/datum/dirt_pixels/var/drawn_indexes), this walks those alone.
  */
 /proc/dirt_wet_drawn(alist/merged, alist/shown)
 	RETURN_TYPE(/alist)
 	// material key -> alist(direction -> its wet pixels)
 	var/alist/wet_maps = alist()
+	// material key -> whether it's wet
+	var/alist/wet_materials = alist()
 	for(var/direction in dirt_mask_directions())
 		var/datum/dirt_pixels/pixel_map = merged[direction]
 		var/list/roles = pixel_map.roles
 		var/list/pixel_materials = pixel_map.materials
 		if(!pixel_materials)
 			continue
-		for(var/index in shown ? shown[direction] : dirt_index_range(length(roles)))
+		// in any order: each pixel is written on its own
+		for(var/index in shown ? shown[direction] : (pixel_map.drawn_indexes || dirt_index_range(length(roles))))
+			var/role = roles[index]
+			if(!role)
+				continue
 			var/material_key = pixel_materials[index]
-			if(!roles[index] || !(dirt_material(material_key)?.flags & DIRT_MATERIAL_WET))
+			var/wet = wet_materials[material_key]
+			if(isnull(wet))
+				wet = !!(dirt_material(material_key)?.flags & DIRT_MATERIAL_WET)
+				wet_materials[material_key] = wet
+			if(!wet)
 				continue
 			var/alist/by_direction = (wet_maps[material_key] ||= alist())
-			var/datum/dirt_pixels/wet_map = (by_direction[direction] ||= new /datum/dirt_pixels(pixel_map.width, pixel_map.height))
-			wet_map.roles[index] = roles[index]
+			var/datum/dirt_pixels/wet_map = by_direction[direction]
+			if(!wet_map)
+				wet_map = new /datum/dirt_pixels(pixel_map.width, pixel_map.height)
+				// so its drawn() walks only the span its pixels lie in
+				wet_map.drawn_indexes = list()
+				by_direction[direction] = wet_map
+			wet_map.roles[index] = role
 			wet_map.thicknesses[index] = pixel_map.thicknesses[index]
+			wet_map.drawn_indexes += index
 	if(!length(wet_maps))
 		return null
 	var/alist/wet = alist()

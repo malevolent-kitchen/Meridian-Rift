@@ -721,7 +721,8 @@
 
 /**
  * Returns the masks to draw: the request's once made, else the ones before them, or null. Until they're made SSdirt
- * draws `body` again once they are, whoever queued them.
+ * draws `body` again once they are, whoever queued them. A job this queues holds the masks drawn now, so each limb
+ * whose runs are unchanged keeps its icon (/datum/dirt_mask_job/proc/limb_masks()).
  *
  * Arguments:
  * - body: The body they're drawn on.
@@ -738,7 +739,7 @@
 		if(waiting)
 			waiting.wait(body, redraw_flags)
 		else
-			cached = SSdirt.masks_for(request, body, redraw_flags)
+			cached = SSdirt.masks_for(request, body, redraw_flags, masks)
 	if(istype(cached, /datum/dirt_masks))
 		masks = cached
 	return masks
