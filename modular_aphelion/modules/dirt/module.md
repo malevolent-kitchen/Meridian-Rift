@@ -74,7 +74,8 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
     a bare taur's coat, about 0.7-1.0 MB at an estimated 70-100 B an alist entry. A job's deposit keeps one table
     across its directions, held while its fields draw their bands and dropped once it's drawn in every direction. So
     are the painted designs' shown points (`dirt_painted_near()`): one deposit's, an estimated 50 KB at most, dropped
-    for the next deposit's.
+    for the next deposit's. A job keeps the deposit's features by level the same way, made by its first direction and
+    unbound before each later one binds them (`dirt_level_features()`): an estimated 30-250 KB while it's drawn.
 - **Where general dirt lands** (`dirt_land()`). A cause reaches a fixed set of limbs (`dirt_cause_reach()`, written from
   the reference generator by script and pinned by the corpus), and every carrier that shows on one of them takes the
   deposit for those limbs (`dirt_shown_carriers()`): each worn item drawn on the body, each piece of underclothes, and

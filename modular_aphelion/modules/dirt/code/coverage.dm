@@ -18,6 +18,10 @@
 	/// The short runs of thicker material down a plunge's coat, each list(pixels across, top in pixels up, length): of
 	/// the five drawn, one within 3 px across of a run before it is left out, as it would join it into one line, a strap.
 	var/list/kept_runs
+	/// alist(pixels across = the kept run within half a pixel of it, or FALSE for none), each found as a plunge's coat is
+	/// first asked about a point there (dirt_plunge_thickness()): kept 3 px apart, one at most. A point lies in a column's
+	/// middle on every canvas, so 64 at most.
+	var/alist/runs_at
 	/// Where a wet coat catches the light, each list(pixels across, pixels up).
 	var/list/shine
 
@@ -131,9 +135,19 @@
 	if(up < 0.5)
 		return 1
 	if(!light)
-		for(var/list/coat_run as anything in draws.kept_runs)
+		// FALSE where none is, as pixels across never asked about read null
+		var/alist/runs_at = (draws.runs_at ||= alist())
+		var/list/coat_run = runs_at[mob_x]
+		if(isnull(coat_run))
+			coat_run = FALSE
+			for(var/list/kept as anything in draws.kept_runs)
+				if(abs(mob_x - kept[1]) < 0.5)
+					coat_run = kept
+					break
+			runs_at[mob_x] = coat_run
+		if(coat_run)
 			var/top = coat_run[2]
-			if(abs(mob_x - coat_run[1]) < 0.5 && top - min(coat_run[3], 3) < up && up <= top && top < line - 2)
+			if(top - min(coat_run[3], 3) < up && up <= top && top < line - 2)
 				return 1
 	var/noise
 	var/thin
@@ -498,7 +512,7 @@
 	/// Its draws, from dirt_douse_draws().
 	var/datum/dirt_douse_draws/draws
 	/// Each column's top body row, indexed by column + 1, or null where the column has none; set as its first rows are
-	/// bound (bind_rows()).
+	/// bound (bind_rows()), until it's unbound (unbind()).
 	var/list/tops
 	/// The columns of a mouth in the view it's drawn on, set with `tops`.
 	var/list/mouth_columns
@@ -537,6 +551,15 @@
 		if(isnull(tops[column + 1]))
 			tops[column + 1] = row
 	..()
+
+/**
+ * Frees the douse for another view, its tops and mouth's columns with its pixels: they're read from the view it's bound
+ * on.
+ */
+/datum/dirt_feature/coverage/douse/unbind()
+	..()
+	tops = null
+	mouth_columns = null
 
 /**
  * The douse under its column's top edge, the run-off on the torso, film at most over the torso's wandering collar, a

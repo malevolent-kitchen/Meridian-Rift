@@ -39,7 +39,7 @@
 	/// The only level it's drawn from, for a run carried on past its bulb, or null.
 	var/from_level
 	/// alist(pixel index = thickness) on the view it's drawn on, where it lies at all, set by bind() as it's first
-	/// asked for (pixels_on()).
+	/// asked for (pixels_on()), until unbind() frees it for another view.
 	var/alist/drawn_pixels
 	/// Degrees round its limb that one pixel spans, from dirt_metric().
 	var/degrees_per_pixel
@@ -81,7 +81,8 @@
 
 /**
  * Returns how thick the feature lies on each pixel of the view it's drawn on, where it lies at all: alist(pixel index =
- * thickness), worked out the first time (bind()). A feature is drawn on one view only. You should NEVER modify it.
+ * thickness), worked out the first time (bind()). A feature is drawn on one view at a time: unbind() frees it for the
+ * next. You should NEVER modify it.
  *
  * Arguments:
  * - surface: The view's surface.
@@ -95,7 +96,9 @@
 
 /**
  * Works out the pixels the feature draws on in one view, into drawn_pixels: by default its thickness() on each pixel
- * of its limb it can reach. A few pick their pixels instead.
+ * of its limb it can reach. A few pick their pixels instead. Every pixel's theta lies within 90 degrees of the way the
+ * view faces (/datum/dirt_surface/proc/place_pixels()), so a view facing more than 90 degrees past a feature's reach
+ * shows none of it, and no pixel is weighed.
  *
  * Arguments:
  * - surface: The view's surface.
@@ -105,6 +108,12 @@
 	drawn_pixels = alist()
 	var/list/rows = surface_rows[limb]
 	if(!rows)
+		return
+	// the facing place_pixels() turns each theta from; a gauss-drawn reach_theta may lie past a half turn, so the turn
+	// to it is wrapped whole, and the 0.01 covers rounding
+	var/direction = surface.direction
+	var/facing = direction == NORTH ? 180 : (direction == EAST ? 90 : (direction == WEST ? -90 : 0))
+	if(abs(DIRT_MODULO(reach_theta - facing + 180, 360) - 180) > reach_degrees + 90.01)
 		return
 	var/list/theta_of = surface.theta_of
 	var/list/height_of = surface.height_of
@@ -119,6 +128,14 @@
 			var/thickness = thickness(theta, height_of[index])
 			if(thickness)
 				drawn_pixels[index] = thickness
+
+/**
+ * Frees the feature for another view: what it bound on the last goes, and it binds again on the next as it's asked for
+ * (pixels_on()). The rest it was made with stays, as a mask job draws a deposit's features in each direction in turn
+ * (dirt_level_features()).
+ */
+/datum/dirt_feature/proc/unbind()
+	drawn_pixels = null
 
 /**
  * A streak between two surface points, tapering toward its end. A fringe draws a film edge round it; a fluid's drip

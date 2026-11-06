@@ -31,6 +31,7 @@
 	check_band_interrupted()
 	check_bare_shares()
 	check_fields_shared()
+	check_features_shared()
 	check_painted_grease()
 	check_sweat()
 	check_wet_pending()
@@ -1815,22 +1816,24 @@
 	return SSdirt.templates.fetch(dirt_template_key(own.skin.request.zone_sources))
 
 /**
- * Returns the key a body's deposit at level 3, variant 0, its dirtier side the right, is kept under on its skin, as
- * rasterise_next() keys it: under its material where it wears a painted design, else under its shape class, as a
- * dressed body's.
+ * Returns the key a body's deposit, its dirtier side the right, is kept under on the surface a mask request rasterises
+ * it on, as rasterise_next() keys it: under its material where it wears a painted design, else under its shape class,
+ * as a dressed body's.
  *
  * Arguments:
- * - request: The skin's mask request.
+ * - request: The mask request: the skin's, or a garment's on cloth.
  * - cause: The deposit's DIRT_CAUSE_* define.
  * - material: Its /datum/dirt_material.
+ * - level: Its level.
+ * - variant: Its variant.
  */
-/datum/unit_test/dirt_drawing/proc/deposit_key(datum/dirt_mask_request/request, cause, datum/dirt_material/material)
+/datum/unit_test/dirt_drawing/proc/deposit_key(datum/dirt_mask_request/request, cause, datum/dirt_material/material, level = 3, variant = 0)
 	var/designed = !!(request.painted && dirt_painted_design(cause, material))
-	return "[dirt_template_key(request.zone_sources)]|[DIRT_SURFACE_SKIN]|[cause]:[designed ? material.id : material.shape_class(cause)]:3:0:1:[designed]"
+	return "[dirt_template_key(request.zone_sources)]|[request.deposit_surface || request.surface_kind]|[cause]:[designed ? material.id : material.shape_class(cause)]:[level]:[variant]:1:[designed]"
 
 /**
  * Checks that the rasters kept under a key are, in every direction, the deposit dirt_rasterise() draws alone on a
- * body's skin: level 3, variant 0, its dirtier side the right.
+ * body's surface, its dirtier side the right.
  *
  * Arguments:
  * - raster_key: The key (deposit_key()).
@@ -1839,10 +1842,13 @@
  * - material: Its /datum/dirt_material.
  * - bare: Whether the body is bare.
  * - what: The deposit, for the failure message.
+ * - level: Its level.
+ * - variant: Its variant.
+ * - surface_kind: What it's rasterised on, DIRT_SURFACE_SKIN or DIRT_SURFACE_CLOTH.
  */
-/datum/unit_test/dirt_drawing/proc/check_deposit_kept(raster_key, datum/dirt_template/template, cause, datum/dirt_material/material, bare, what)
+/datum/unit_test/dirt_drawing/proc/check_deposit_kept(raster_key, datum/dirt_template/template, cause, datum/dirt_material/material, bare, what, level = 3, variant = 0, surface_kind = DIRT_SURFACE_SKIN)
 	for(var/direction in dirt_mask_directions())
-		var/datum/dirt_pixels/alone = dirt_rasterise(cause, material, 3, 0, 1, DIRT_SURFACE_SKIN, template.surfaces[direction], bare)
+		var/datum/dirt_pixels/alone = dirt_rasterise(cause, material, level, variant, 1, surface_kind, template.surfaces[direction], bare)
 		TEST_ASSERT_EQUAL(SSdirt.rasters.fetch_direction(raster_key, direction), alone.drawn(), "[what] facing [dir2text(direction)] isn't kept under its key, or isn't the [cause] drawn for that body alone.")
 
 /**
@@ -1888,6 +1894,72 @@
 	for(var/direction in dirt_mask_directions())
 		var/datum/dirt_pixels/whole = dirt_canvas_rasterise(plunged.cause, mud, plunged.level, plunged.variant, request.shape_source.canvas, direction, DIRT_SURFACE_FUR, request.side)
 		TEST_ASSERT_EQUAL(SSdirt.rasters.fetch_direction(raster_key, direction), whole.drawn(), "A bare taur's plunge into mud facing [dir2text(direction)], drawn a band a piece, isn't kept or isn't the plunge drawn whole.")
+
+/**
+ * A deposit's features are made once a job, by its first direction, and bound to each of the others in turn
+ * (/datum/dirt_mask_job/var/deposit_features): a job drawing deposits one after another keeps each in every direction
+ * as it's drawn whole. Between them, with the douse and the blast check_bare_shares() and check_fields_shared() draw,
+ * they make every kind of feature a general cause makes: on a bare body's skin; on a dressed body's skin, where walking
+ * draws its own marks rather than its design; and on its cloth, which takes sweat too, both its backs (the tall and the
+ * wide), and a plunge's coat.
+ */
+/datum/unit_test/dirt_drawing/proc/check_features_shared()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/list/zone_sources = dirt_zone_sources(body)
+	var/datum/dirt_material/slime = dirt_material(DIRT_MATERIAL_SLIME, "#4fc94a")
+	// each list(cause, material, level, variant)
+	var/list/bare = list(
+		list(DIRT_CAUSE_SLIMED_CHEST, slime.key, 3, 0), // globs, a glint, strokes
+		list(DIRT_CAUSE_SMOKE, DIRT_MATERIAL_ASH, 4, 0), // stamps, the head's veil, a collar, bands, blobs, patches, mantles
+		list(DIRT_CAUSE_FALL, DIRT_MATERIAL_MUD, 3, 0), // patches, loose specks, stamps
+		list(DIRT_CAUSE_CRAWL, DIRT_MATERIAL_DUST, 3, 0), // blobs, contacts, strokes, patches
+		list(DIRT_CAUSE_MACHINE, DIRT_MATERIAL_MUD, 4, 0), // stamps, cloth's wipes, a fade, patches, a fleck, a coatline
+		list(DIRT_CAUSE_DUST, DIRT_MATERIAL_DUST, 3, 0), // a coatline, patches, settled blobs
+	)
+	var/list/dressed = list(
+		list(DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0), // a coatline and specks
+		list(DIRT_CAUSE_WEAR, DIRT_MATERIAL_GRIME, 3, 0), // a collar and bands, ringed patches, a pocket's stroke
+		list(DIRT_CAUSE_MACHINE, DIRT_MATERIAL_OIL, 3, 0),
+		list(DIRT_CAUSE_SPLASH, DIRT_MATERIAL_MUD, 3, 0),
+		list(DIRT_CAUSE_SLIMED_CHEST, slime.key, 3, 0),
+	)
+	var/list/cloth = dressed + list(
+		list(DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 3, 0), // damp shapes, the back tall
+		list(DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 3, 1), // the back wide
+		list(DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0), // the whole-body coat
+	)
+	check_job_features(zone_sources, DIRT_SURFACE_SKIN, TRUE, bare, "A bare body's skin")
+	check_job_features(zone_sources, DIRT_SURFACE_SKIN, FALSE, dressed, "A dressed body's skin")
+	check_job_features(zone_sources, DIRT_SURFACE_CLOTH, FALSE, cloth, "A dressed body's cloth")
+
+/**
+ * Checks that one job making a body's masks on one surface, its deposits' rasters forgotten so it draws them one after
+ * another, keeps each in every direction as dirt_rasterise() draws it alone (check_deposit_kept()).
+ *
+ * Arguments:
+ * - zone_sources: The body's sprites, from dirt_zone_sources().
+ * - surface_kind: DIRT_SURFACE_SKIN or DIRT_SURFACE_CLOTH.
+ * - bare: Whether the body is bare.
+ * - deposits: Each list(DIRT_CAUSE_* define, material key, level, variant), its dirtier side the right.
+ * - what: The surface, for the failure message.
+ */
+/datum/unit_test/dirt_drawing/proc/check_job_features(list/zone_sources, surface_kind, bare, list/deposits, what)
+	var/list/splats = list()
+	for(var/list/deposit as anything in deposits)
+		splats += new /datum/dirt_splat(null, deposit[3], deposit[4], length(splats) + 1, deposit[1], deposit[2], DIRT_LIMBS_ALL)
+	var/datum/dirt_mask_request/request = new(DIRT_MASKS_BODY, zone_sources, surface_kind, splats, painted = bare)
+	var/list/keys = list()
+	for(var/list/deposit as anything in deposits)
+		var/raster_key = deposit_key(request, deposit[1], dirt_material(deposit[2]), deposit[3], deposit[4])
+		SSdirt.rasters.forget(raster_key)
+		keys += raster_key
+	TEST_ASSERT(made_masks(request), "[what]'s masks of [length(deposits)] deposits weren't made.")
+	var/datum/dirt_template/template = SSdirt.templates.fetch(dirt_template_key(zone_sources))
+	for(var/position in 1 to length(deposits))
+		var/list/deposit = deposits[position]
+		var/datum/dirt_material/material = dirt_material(deposit[2])
+		check_deposit_kept(keys[position], template, deposit[1], material, bare, "[what]'s [deposit[1]] of [material.name] at level [deposit[3]], variant [deposit[4]], drawn by one job after [position - 1] others,", deposit[3], deposit[4], surface_kind)
 
 /**
  * Returns the body field a mask job is drawing a band at a time, or null.
