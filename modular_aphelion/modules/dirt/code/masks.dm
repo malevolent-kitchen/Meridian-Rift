@@ -350,6 +350,10 @@
 	/// made by the first of its directions to ask and handed to the others unbound (dirt_level_features()), dropped with
 	/// its fields. One deposit's levels and their last binding, while it's drawn.
 	var/alist/deposit_features
+	/// alist(seed = alist(scale = alist(sample_y = alist(sample_x = value)))): the noise deposit_features have sampled
+	/// in the deposit's levels and directions (/datum/dirt_feature/proc/noise()), each value under its exact arguments,
+	/// handed out and dropped with them. One deposit's, while it's drawn.
+	var/alist/deposit_samples
 	/// The v23 noise lattice the general deposit being made has sampled in its directions so far (dirt_drafted()), while
 	/// none of its fields holds it: a field takes it at its first band and gives it back once done, and a direction drawn
 	/// whole goes on from it. Dropped once the deposit is made in every direction: one deposit's, DIRT_LATTICE_POINTS at
@@ -818,7 +822,7 @@
  * pixels in one direction (/datum/dirt_canvas_field/douse), the same; or a bare taur body's contact coat in one
  * direction (/datum/dirt_canvas_field/taur_coat), the same; or on a body's template, a plunge, a blast or a douse in
  * one direction (/datum/dirt_canvas_field/body), the same. Its fields in every direction share one table of the
- * deposit's noise (field_samples), and a body's its features (deposit_features).
+ * deposit's noise (field_samples), and a body's its features and their noise (deposit_features, deposit_samples).
  *
  * Arguments:
  * - splat: The deposit.
@@ -836,7 +840,7 @@
 	if(!field)
 		var/coat_cause = request.shape_source?.kind == DIRT_SHAPE_TAUR ? dirt_taur_coat_cause(splat.cause, surface_kind) : null
 		if(!request.shape_source)
-			field = new /datum/dirt_canvas_field/body(splat.cause, material, splat.level, splat.variant, request.side, surface_kind, template.surfaces[facing], request.painted, (deposit_features ||= alist()))
+			field = new /datum/dirt_canvas_field/body(splat.cause, material, splat.level, splat.variant, request.side, surface_kind, template.surfaces[facing], request.painted, (deposit_features ||= alist()), (deposit_samples ||= alist()))
 		else if(splat.cause == DIRT_CAUSE_DOUSE)
 			field = new /datum/dirt_canvas_field/douse(dirt_shape_mask(taur_owners[facing]), material, splat.level, splat.variant, request.shape_source.canvas, facing, surface_kind)
 		else if(coat_cause)
@@ -905,6 +909,7 @@
 			canvas_fields = null
 			field_samples = null
 			deposit_features = null
+			deposit_samples = null
 			lattice = null
 			lattice_points = 0
 			next_splat++
@@ -1114,8 +1119,8 @@
  * whose designs differ. It's kept whole there, on every limb, so every carrier holding it shares it: each keeps to its
  * own limbs as it merges (merge()). A plunge, a blast or a douse is drawn a band a piece (field_for()), kept once its
  * last band is drawn, as dirt_rasterise() draws it whole. A general deposit's directions go on from the lattice its
- * others sampled (/datum/dirt_mask_job/var/lattice) and the features its first made (deposit_features), and a plunge's,
- * a blast's or a douse's from their noise (field_samples).
+ * others sampled (/datum/dirt_mask_job/var/lattice), the features its first made (deposit_features) and the noise they
+ * sampled (deposit_samples), and a plunge's, a blast's or a douse's from their noise (field_samples).
  *
  * A deposit without a design on a bare body shares a dressed body's rasters, as it draws the same: bareness (painted)
  * is read for the design alone, by dirt_finish_deposit(), which finds none and leaves the deposit unpainted, and by
@@ -1155,7 +1160,7 @@
 #ifdef DIRT_DRAFT_EXACT
 			else if(splat.cause)
 				// drafting here, as dirt_rasterise() drafts it, on the lattice its other directions sampled
-				drawn = dirt_drafted(GLOBAL_PROC_REF(dirt_rasterise), list(splat.cause, material, level, splat.variant, request.side, deposit_surface, template.surfaces[direction], request.painted, (deposit_features ||= alist())), null, src)
+				drawn = dirt_drafted(GLOBAL_PROC_REF(dirt_rasterise), list(splat.cause, material, level, splat.variant, request.side, deposit_surface, template.surfaces[direction], request.painted, (deposit_features ||= alist()), (deposit_samples ||= alist())), null, src)
 #endif
 			else
 				drawn = dirt_rasterise(splat.cause || "[DIRT_CAUSE_AIMED_PREFIX][splat.zone]", material, level, splat.variant, request.side, splat.cause ? deposit_surface : request.surface_kind, template.surfaces[direction], request.painted)
@@ -1165,6 +1170,7 @@
 		canvas_fields = null
 		field_samples = null
 		deposit_features = null
+		deposit_samples = null
 		lattice = null
 		lattice_points = 0
 		next_splat++

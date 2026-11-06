@@ -1901,11 +1901,12 @@
 
 /**
  * A deposit's features are made once a job, by its first direction, and bound to each of the others in turn
- * (/datum/dirt_mask_job/var/deposit_features): a job drawing deposits one after another keeps each in every direction
- * as it's drawn whole. Between them, with the douse and the blast check_bare_shares() and check_fields_shared() draw,
- * they make every kind of feature a general cause makes: on a bare body's skin; on a dressed body's skin, where walking
- * draws its own marks rather than its design; and on its cloth, which takes sweat too, both its backs (the tall and the
- * wide), and a plunge's coat.
+ * (/datum/dirt_mask_job/var/deposit_features), sampling their noise through one table (deposit_samples): a job drawing
+ * deposits one after another keeps each in every direction as it's drawn whole. Between them, with the douse and the
+ * blast check_bare_shares() and check_fields_shared() draw, they make every kind of feature a general cause makes: on a
+ * bare body's skin; on a dressed body's skin, where walking draws its own marks rather than its design; and on its
+ * cloth, which takes sweat too, both its backs (the tall and the wide), smoke's mantles and patches at its top level,
+ * two of a kind sampling one seed, and a plunge's coat.
  */
 /datum/unit_test/dirt_drawing/proc/check_features_shared()
 	SSdirt.finish_all()
@@ -1931,6 +1932,7 @@
 	var/list/cloth = dressed + list(
 		list(DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 3, 0), // damp shapes, the back tall
 		list(DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 3, 1), // the back wide
+		list(DIRT_CAUSE_SMOKE, DIRT_MATERIAL_ASH, 4, 0), // the mantles and cuffs, level 3's and 4's on one seed
 		list(DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0), // the whole-body coat
 	)
 	check_job_features(zone_sources, DIRT_SURFACE_SKIN, TRUE, bare, "A bare body's skin")
@@ -1939,7 +1941,8 @@
 
 /**
  * Checks that one job making a body's masks on one surface, its deposits' rasters forgotten so it draws them one after
- * another, keeps each in every direction as dirt_rasterise() draws it alone (check_deposit_kept()).
+ * another, keeps each in every direction as dirt_rasterise() draws it alone (check_deposit_kept()). Its features sample
+ * their noise through its table (/datum/dirt_mask_job/var/deposit_samples), which holds nothing once it's done.
  *
  * Arguments:
  * - zone_sources: The body's sprites, from dirt_zone_sources().
@@ -1958,7 +1961,19 @@
 		var/raster_key = deposit_key(request, deposit[1], dirt_material(deposit[2]), deposit[3], deposit[4])
 		SSdirt.rasters.forget(raster_key)
 		keys += raster_key
-	TEST_ASSERT(made_masks(request), "[what]'s masks of [length(deposits)] deposits weren't made.")
+	var/datum/dirt_mask_job/job = new(request, request.mask_key())
+	job.template_source = SSdirt.template_for(zone_sources)
+	// a template queued for it is built first
+	SSdirt.finish_all()
+	var/sampled = FALSE
+	for(var/piece in 1 to job.most_pieces())
+		var/finished = job.next_piece()
+		sampled ||= length(job.deposit_samples) > 0
+		if(finished)
+			break
+	TEST_ASSERT(job.masks, "[what]'s masks of [length(deposits)] deposits weren't made.")
+	TEST_ASSERT(sampled, "[what]'s job drew its deposits' features without its table of their noise.")
+	TEST_ASSERT(isnull(job.deposit_samples) && isnull(job.deposit_features), "[what]'s job still holds a deposit's features or noise once its masks are made.")
 	var/datum/dirt_template/template = SSdirt.templates.fetch(dirt_template_key(zone_sources))
 	for(var/position in 1 to length(deposits))
 		var/list/deposit = deposits[position]

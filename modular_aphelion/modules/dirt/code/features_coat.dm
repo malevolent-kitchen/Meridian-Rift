@@ -222,7 +222,7 @@
 	if(distance >= 1.3)
 		return 0
 	var/drawn = (1 - (distance / 1.3) ** 1.5) * density
-	var/noise = dirt_spread_noise(theta / degrees_per_pixel, along / along_per_pixel, seed, scale)
+	var/noise = noise(theta / degrees_per_pixel, along / along_per_pixel, seed, scale)
 	if(noise <= 1 - drawn)
 		return 0
 	return (strength >= 1 && noise > 1 - drawn * 0.5) ? DIRT_BODY_T : DIRT_FILM_T
@@ -382,13 +382,13 @@
 	var/faced = (1 + cos(turn)) / 2
 	var/depth = depth_px * (back + (1 - back) * faced)
 	depth += side * 0.75 * (1 + sin(theta) * side) - 0.75 * abs(side)
-	depth += (dirt_spread_noise(theta / degrees_per_pixel, along / along_per_pixel, seed, 4) - 0.5) * 3
+	depth += (noise(theta / degrees_per_pixel, along / along_per_pixel, seed, 4) - 0.5) * 3
 	if(down > depth + 1)
 		return 0
 	var/thickness = down > depth ? DIRT_HAZE_T : (down > depth * body_fraction ? DIRT_FILM_T : DIRT_BODY_T)
 	if(!broken)
 		return thickness
-	var/noise = dirt_spread_noise(theta / degrees_per_pixel * 0.8, along / along_per_pixel, seed + 77, 3.5)
+	var/noise = noise(theta / degrees_per_pixel * 0.8, along / along_per_pixel, seed + 77, 3.5)
 	if(noise + (along > 0.88 ? 0.25 : 0) < 0.45)
 		return 0
 	return thickness >= DIRT_BODY_T ? DIRT_FILM_T : (thickness >= DIRT_FILM_T ? DIRT_HAZE_T : 0)
@@ -454,7 +454,7 @@
 		return 0
 	// the outline wanders, the middle stays one mass: light islands read as a print
 	var/edge = clamp((distance - 0.45) / 0.4, 0, 1)
-	distance += (dirt_spread_noise(theta / degrees_per_pixel, along / along_per_pixel, seed, 2.4) - 0.5) * 2 * ragged * edge
+	distance += (noise(theta / degrees_per_pixel, along / along_per_pixel, seed, 2.4) - 0.5) * 2 * ragged * edge
 	if(distance < core)
 		return DIRT_CONTACT + 0.05
 	if(distance < body)

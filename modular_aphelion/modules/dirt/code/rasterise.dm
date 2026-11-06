@@ -250,16 +250,18 @@
  * - painted: Whether the body is bare, so bare skin takes the cause's painted design where it has one.
  * - level_features: A mask job's features of the deposit by level (/datum/dirt_mask_job/var/deposit_features), which
  *   its directions share (dirt_level_features()), or null to make them for this direction alone; unread for mess.
+ * - deposit_samples: The mask job's table of the noise those features sample
+ *   (/datum/dirt_mask_job/var/deposit_samples), or null; unread for mess.
  */
-/proc/dirt_rasterise(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted = FALSE, alist/level_features = null)
+/proc/dirt_rasterise(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted = FALSE, alist/level_features = null, alist/deposit_samples = null)
 	RETURN_TYPE(/datum/dirt_pixels)
 	if(copytext(cause, 1, length(DIRT_CAUSE_AIMED_PREFIX) + 1) == DIRT_CAUSE_AIMED_PREFIX)
 		return dirt_rasterise_aimed(copytext(cause, length(DIRT_CAUSE_AIMED_PREFIX) + 1), level, variant, surface_kind, surface)
 	level = min(level, dirt_cause_max_level(cause))
 #ifdef DIRT_DRAFT_EXACT
-	return dirt_drafted(GLOBAL_PROC_REF(dirt_rasterise_deposit), list(cause, material, level, variant, side, surface_kind, surface, painted, level_features))
+	return dirt_drafted(GLOBAL_PROC_REF(dirt_rasterise_deposit), list(cause, material, level, variant, side, surface_kind, surface, painted, level_features, deposit_samples))
 #else
-	return dirt_rasterise_deposit(cause, material, level, variant, side, surface_kind, surface, painted, level_features)
+	return dirt_rasterise_deposit(cause, material, level, variant, side, surface_kind, surface, painted, level_features, deposit_samples)
 #endif
 
 /**
@@ -279,13 +281,13 @@
  *
  * Arguments:
  * - cause: A general DIRT_CAUSE_* define.
- * - material, variant, side, surface_kind, surface, painted, level_features: As dirt_rasterise()'s.
+ * - material, variant, side, surface_kind, surface, painted, level_features, deposit_samples: As dirt_rasterise()'s.
  * - level: 1 to the cause's top level.
  */
-/proc/dirt_rasterise_deposit(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted, alist/level_features = null)
+/proc/dirt_rasterise_deposit(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted, alist/level_features = null, alist/deposit_samples = null)
 	RETURN_TYPE(/datum/dirt_pixels)
 	if(dirt_coverage_cause(cause))
-		var/datum/dirt_canvas_field/body/field = new(cause, material, level, variant, side, surface_kind, surface, painted, level_features)
+		var/datum/dirt_canvas_field/body/field = new(cause, material, level, variant, side, surface_kind, surface, painted, level_features, deposit_samples)
 		for(var/band in 1 to field.level * ceil(surface.height / field.band_rows))
 			if(field.draw_rows(field.band_rows))
 				break
@@ -296,7 +298,7 @@
 	var/datum/dirt_pixels/merged = new(surface.width, surface.height)
 	merged.drawn_indexes = list()
 	for(var/each_level in 1 to level)
-		var/list/features = dirt_runs_apart(dirt_level_features(level_features, cause, each_level, variant, side), surface, surface_rows)
+		var/list/features = dirt_runs_apart(dirt_level_features(level_features, cause, each_level, variant, side, deposit_samples), surface, surface_rows)
 		dirt_stack_level(merged, dirt_rasterise_level(features, surface_kind, surface, surface_rows, material))
 	return dirt_finish_deposit(merged, cause, material, level, variant, side, surface_kind, surface, painted)
 
@@ -356,13 +358,16 @@
 	var/datum/dirt_feature/coverage/cover
 	/// Its mask job's features of the deposit by level, which the job's fields share (dirt_level_features()), or null.
 	var/alist/level_features
+	/// Its mask job's table of the noise those features sample (/datum/dirt_mask_job/var/deposit_samples), or null.
+	var/alist/deposit_samples
 
 /**
  * Arguments:
  * - cause: DIRT_CAUSE_PLUNGE, DIRT_CAUSE_BLAST or DIRT_CAUSE_DOUSE.
- * - material, level, variant, side, surface_kind, surface, painted, level_features: As dirt_rasterise()'s.
+ * - material, level, variant, side, surface_kind, surface, painted, level_features, deposit_samples: As
+ *   dirt_rasterise()'s.
  */
-/datum/dirt_canvas_field/body/New(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted, alist/level_features = null)
+/datum/dirt_canvas_field/body/New(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted, alist/level_features = null, alist/deposit_samples = null)
 	// not a canvas's, so the canvas field's New() isn't run
 	src.cause = cause
 	src.material = material
@@ -373,6 +378,7 @@
 	src.surface = surface
 	src.painted = painted
 	src.level_features = level_features
+	src.deposit_samples = deposit_samples
 	surface_rows = dirt_surface_rows(surface)
 	merged = new(surface.width, surface.height)
 	merged.drawn_indexes = list()
@@ -394,7 +400,7 @@
 		return TRUE
 	if(!features)
 		drawing_level++
-		features = dirt_runs_apart(dirt_level_features(level_features, cause, drawing_level, variant, side), surface, surface_rows)
+		features = dirt_runs_apart(dirt_level_features(level_features, cause, drawing_level, variant, side, deposit_samples), surface, surface_rows)
 		cover = locate(/datum/dirt_feature/coverage) in features
 		cover.set_material(material, surface_kind == DIRT_SURFACE_SKIN)
 		next_row = 0
@@ -468,13 +474,16 @@
  * stream starting at its seed text on every call and read by none of them once made, so the first direction to ask
  * makes them and each later one takes them unbound (/datum/dirt_feature/proc/unbind()), to bind on its own view. A job
  * draws one deposit's directions back to back (/datum/dirt_mask_job/proc/rasterise_next() goes on at the same splat
- * until it's made in every direction, then drops them), so the level keys them. You should NEVER modify them.
+ * until it's made in every direction, then drops them), so the level keys them. Each of a job's features samples its
+ * noise through the job's table (/datum/dirt_feature/proc/noise()), handed to it every time. You should NEVER modify
+ * them.
  *
  * Arguments:
  * - kept: The job's /datum/dirt_mask_job/var/deposit_features, filled here, or null.
  * - cause, level, variant, side: As dirt_cause_features()'s.
+ * - deposit_samples: The job's /datum/dirt_mask_job/var/deposit_samples, or null.
  */
-/proc/dirt_level_features(alist/kept, cause, level, variant, side)
+/proc/dirt_level_features(alist/kept, cause, level, variant, side, alist/deposit_samples = null)
 	RETURN_TYPE(/list)
 	if(isnull(kept))
 		return dirt_cause_features(cause, level, variant, side)
@@ -482,9 +491,12 @@
 	if(!features)
 		features = dirt_cause_features(cause, level, variant, side)
 		kept[level] = features
+		for(var/datum/dirt_feature/feature as anything in features)
+			feature.deposit_samples = deposit_samples
 		return features
 	for(var/datum/dirt_feature/feature as anything in features)
 		feature.unbind()
+		feature.deposit_samples = deposit_samples
 	return features
 
 /**

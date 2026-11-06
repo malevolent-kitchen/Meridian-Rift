@@ -53,6 +53,16 @@
 	var/reach_low = -INFINITY
 	/// The highest h it can reach.
 	var/reach_high = INFINITY
+	/// Its mask job's table of the deposit's noise (/datum/dirt_mask_job/var/deposit_samples), handed to it with its
+	/// level (dirt_level_features()), or null to sample afresh (noise()).
+	var/alist/deposit_samples
+	/// The part of deposit_samples noise() read last, alist(sample_y = alist(sample_x = value)) for site_seed and
+	/// site_scale, until unbind().
+	var/alist/site_samples
+	/// The seed site_samples is for.
+	var/site_seed
+	/// The scale site_samples is for.
+	var/site_scale
 
 /**
  * Starts a feature on a limb.
@@ -130,12 +140,48 @@
 				drawn_pixels[index] = thickness
 
 /**
- * Frees the feature for another view: what it bound on the last goes, and it binds again on the next as it's asked for
- * (pixels_on()). The rest it was made with stays, as a mask job draws a deposit's features in each direction in turn
- * (dirt_level_features()).
+ * Frees the feature for another view: what it bound on the last goes, with the part of its job's noise table it read,
+ * and it binds again on the next as it's asked for (pixels_on()). The rest it was made with stays, as a mask job draws
+ * a deposit's features in each direction in turn (dirt_level_features()).
  */
 /datum/dirt_feature/proc/unbind()
 	drawn_pixels = null
+	site_samples = null
+
+/**
+ * Returns two octaves of value noise at a point, dirt_spread_noise()'s. With its mask job's table (deposit_samples),
+ * it's the value kept there for the same four numbers, which the table keys exactly, or sampled now and kept. The noise
+ * is its arguments' alone in one drafting state, and a job draws every direction of a deposit drafting, so a kept value
+ * is what sampling again returns.
+ *
+ * Arguments:
+ * - sample_x, sample_y, seed, scale: As dirt_spread_noise()'s.
+ */
+/datum/dirt_feature/proc/noise(sample_x, sample_y, seed, scale)
+	if(!deposit_samples)
+		return dirt_spread_noise(sample_x, sample_y, seed, scale)
+	var/alist/by_y = site_samples
+	// each site samples one seed and scale at every pixel, so this runs once a view; a broken mantle's two take turns
+	if(!by_y || seed != site_seed || scale != site_scale)
+		var/alist/by_scale = deposit_samples[seed]
+		if(!by_scale)
+			by_scale = alist()
+			deposit_samples[seed] = by_scale
+		by_y = by_scale[scale]
+		if(!by_y)
+			by_y = alist()
+			by_scale[scale] = by_y
+		site_samples = by_y
+		site_seed = seed
+		site_scale = scale
+	var/alist/by_x = by_y[sample_y]
+	if(!by_x)
+		by_x = alist()
+		by_y[sample_y] = by_x
+	. = by_x[sample_x]
+	if(isnull(.))
+		. = dirt_spread_noise(sample_x, sample_y, seed, scale)
+		by_x[sample_x] = .
 
 /**
  * A streak between two surface points, tapering toward its end. A fringe draws a film edge round it; a fluid's drip
@@ -277,7 +323,7 @@
 	var/distance = sqrt(stretched_across * stretched_across + stretched_up * stretched_up)
 	if(distance > 1.6)
 		return 0
-	distance += (dirt_spread_noise(theta / degrees_per_pixel, along / along_per_pixel, seed, 1.8) - 0.5) * 2 * ragged
+	distance += (noise(theta / degrees_per_pixel, along / along_per_pixel, seed, 1.8) - 0.5) * 2 * ragged
 	if(distance >= 1)
 		return distance < 1.2 ? DIRT_FILM_T : 0
 	if(underside && up < -0.2 * radius_y && distance < 0.85)
