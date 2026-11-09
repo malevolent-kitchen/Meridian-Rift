@@ -19,10 +19,10 @@
 	var/flags = NONE
 	/// The DIRT_CAUSE_* defines it's drawn a step darker by, or null.
 	var/list/darker_causes
-	/// For slime, the colour it's made from: "#RRGGBB".
+	/// For slime and blood, the colour it's made from: "#RRGGBB".
 	var/base_colour
 
-/// Keyed by its id, as a splat stores every material but slime.
+/// Keyed by its id, as a splat stores every material but slime and blood.
 /datum/dirt_material/New()
 	. = ..()
 	key = id
@@ -211,15 +211,31 @@
 	key = "[id][colour]"
 	tints = dirt_slime_tints(colour)
 
+/// Blood run down a taur's body from its garment's stain (dirt_taur_blood_inputs()), in the stain's own colour.
+/datum/dirt_material/blood
+	id = DIRT_MATERIAL_BLOOD
+	name = "blood"
+
 /**
- * Returns a material, shared: one made once a round for each id, and slime's by its colour, the newest
- * DIRT_SLIME_COLOURS kept (SSdirt.slime_materials).
+ * Arguments:
+ * - colour: "#RRGGBB", upper case.
+ */
+/datum/dirt_material/blood/New(colour)
+	. = ..()
+	base_colour = colour
+	key = "[id][colour]"
+	tints = dirt_blood_tints(colour)
+
+/**
+ * Returns a material, shared: one made once a round for each id, and slime's and blood's by their colour, the newest
+ * DIRT_SLIME_COLOURS and DIRT_BLOOD_COLOURS kept (SSdirt.slime_materials, SSdirt.blood_materials).
  *
  * Arguments:
- * - id: A DIRT_MATERIAL_* define, or a splat's material, "slime#RRGGBB" for slime.
- * - colour: Slime's colour, "#RRGGBB" in either case, with DIRT_MATERIAL_SLIME as the id.
+ * - id: A DIRT_MATERIAL_* define, or a splat's material, "slime#RRGGBB" for slime, "blood#RRGGBB" for blood.
+ * - colour: Slime's or blood's colour, "#RRGGBB" in either case, with DIRT_MATERIAL_SLIME or DIRT_MATERIAL_BLOOD as
+ *   the id.
  *
- * Returns null for an id that isn't a material's, slime without a colour, or a colour that isn't "#RRGGBB".
+ * Returns null for an id that isn't a material's, slime or blood without a colour, or a colour that isn't "#RRGGBB".
  */
 /proc/dirt_material(id, colour = null)
 	RETURN_TYPE(/datum/dirt_material)
@@ -230,28 +246,30 @@
 	var/datum/dirt_material/material = SSdirt.materials[id]
 	if(material)
 		return material
+	var/coloured_id = copytext(id, 1, length(DIRT_MATERIAL_BLOOD) + 1) == DIRT_MATERIAL_BLOOD ? DIRT_MATERIAL_BLOOD : DIRT_MATERIAL_SLIME
 	if(isnull(colour))
-		if(copytext(id, 1, length(DIRT_MATERIAL_SLIME) + 1) != DIRT_MATERIAL_SLIME)
+		if(copytext(id, 1, length(coloured_id) + 1) != coloured_id)
 			return null
-		colour = copytext(id, length(DIRT_MATERIAL_SLIME) + 1)
-	else if(id != DIRT_MATERIAL_SLIME)
+		colour = copytext(id, length(coloured_id) + 1)
+	else if(id != coloured_id)
 		return null
 	if(!istext(colour) || !hex_colour.Find(colour))
 		return null
 	colour = uppertext(colour)
-	var/key = "[DIRT_MATERIAL_SLIME][colour]"
-	material = SSdirt.slime_materials.fetch(key)
+	var/key = "[coloured_id][colour]"
+	var/datum/bulge_bounded_cache/kept = coloured_id == DIRT_MATERIAL_BLOOD ? SSdirt.blood_materials : SSdirt.slime_materials
+	material = kept.fetch(key)
 	if(material)
 		return material
-	return SSdirt.slime_materials.store_value(key, new /datum/dirt_material/slime(colour))
+	return kept.store_value(key, coloured_id == DIRT_MATERIAL_BLOOD ? new /datum/dirt_material/blood(colour) : new /datum/dirt_material/slime(colour))
 
 /**
- * Returns every material but slime, made: alist(DIRT_MATERIAL_* define = /datum/dirt_material).
+ * Returns every material but slime and blood, made: alist(DIRT_MATERIAL_* define = /datum/dirt_material).
  */
 /proc/dirt_made_materials()
 	RETURN_TYPE(/alist)
 	var/alist/materials = alist()
-	for(var/material_type in subtypesof(/datum/dirt_material) - /datum/dirt_material/slime)
+	for(var/material_type in subtypesof(/datum/dirt_material) - /datum/dirt_material/slime - /datum/dirt_material/blood)
 		var/datum/dirt_material/material = new material_type
 		materials[material.id] = material
 	return materials
@@ -299,6 +317,28 @@
 /proc/dirt_slime_tone(hue, value, saturation, toward, degrees)
 	var/list/channels = dirt_hsv_to_rgb(dirt_hue_toward(hue, toward / 360, degrees / 360), clamp(saturation, 0, 1), clamp(value, 0, 1))
 	return uppertext(rgb(floor(channels[1] * 255 + 0.5), floor(channels[2] * 255 + 0.5), floor(channels[3] * 255 + 0.5)))
+
+/**
+ * Returns blood's tints from its colour, indexed by DIRT_ROLE_* define, only tones tg's own stain shows: its sheets are
+ * grey and drawn in the blood's colour, so each role is the colour times a grey, at an alpha, both sampled from the
+ * stain's pixels beside the taur waist crop (rows 15-20 of tg's four worn blood sheets, every facing). Sorted by alpha
+ * they fall in four bands; film, body and core take the middle grey and alpha of the upper three, haze film's at half
+ * its alpha, fleck the darkest grey the dense ones show at core's alpha, and glint body's. Each channel rounds halves up,
+ * each alpha to three decimals.
+ *
+ * Arguments:
+ * - colour: "#RRGGBB".
+ */
+/proc/dirt_blood_tints(colour)
+	RETURN_TYPE(/list)
+	// each role's list(grey, alpha), out of 255
+	var/static/list/ramp = list(list(205, 39), list(205, 79), list(237, 135), list(237, 205), list(177, 205), list(237, 135))
+	var/list/channels = rgb2num(colour)
+	. = list()
+	for(var/list/tone as anything in ramp)
+		var/grey = tone[1]
+		var/tinted = uppertext(rgb(floor(channels[1] * grey / 255 + 0.5), floor(channels[2] * grey / 255 + 0.5), floor(channels[3] * grey / 255 + 0.5)))
+		. += list(list(tinted, floor(tone[2] * 1000 / 255 + 0.5) / 1000))
 
 /**
  * Returns a hue moved toward another the short way round, by `amount` at most, from 0 up to 1. Hues are turns.

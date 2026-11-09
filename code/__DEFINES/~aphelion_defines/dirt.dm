@@ -236,6 +236,11 @@
 /// How many slime colours' materials SSdirt keeps, the newest made: an estimated 600 B each with its key (unmeasured),
 /// so about 40 KB.
 #define DIRT_SLIME_COLOURS 64
+/// Blood in any colour, run down a taur's body from its garment's stain: "blood#RRGGBB" (dirt_material()). Never a
+/// splat's: it's drawn from the garment's own blood (dirt_taur_blood_inputs()).
+#define DIRT_MATERIAL_BLOOD "blood"
+/// How many blood colours' materials SSdirt keeps, the newest made, as slime's (DIRT_SLIME_COLOURS).
+#define DIRT_BLOOD_COLOURS 32
 
 // What a material draws along a coat's edge (/datum/dirt_material/var/edge).
 /// Nothing.
@@ -399,6 +404,8 @@
 #define DIRT_TAUR_MAX_LEVEL 3
 /// What a taur canvas pixel shows where the rider is drawn over the taur body.
 #define DIRT_TAUR_RIDER "rider"
+/// What a taur canvas pixel shows where a taur-fitted garment's cloth is drawn (dirt_taur_drawn_stack()).
+#define DIRT_TAUR_CLOTH "cloth"
 
 /// `value` modulo `divisor` with the divisor's sign, as the reference generator takes it, where BYOND's % and %% keep
 /// the value's. Exact for whole numbers from -(2^24 - divisor) up to 2^24. It reads `value` twice, so pass it a

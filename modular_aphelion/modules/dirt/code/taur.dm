@@ -102,21 +102,41 @@
 	return istype(taur) ? taur.dirt_read_source(chest) : null
 
 /**
+ * Returns what a taur canvas shows, lowest first, as the game draws it over a taur's own pixels: the taur body's behind
+ * layer, the rider's limbs, the taur's adjacent and front-under layers, a taur-fitted garment's cloth, then its front
+ * layers, which are drawn over the suit. Blood below the waist reads it (dirt_blood_carriers()); mess keeps
+ * dirt_taur_stack(). You should NEVER modify it.
+ */
+/proc/dirt_taur_drawn_stack()
+	RETURN_TYPE(/list)
+	var/static/list/stack = list(EXTERNAL_BEHIND, DIRT_TAUR_RIDER, EXTERNAL_ADJACENT, EXTERNAL_FRONT_UNDER_CLOTHES, DIRT_TAUR_CLOTH, EXTERNAL_FRONT, EXTERNAL_FRONT_OVER)
+	return stack
+
+/**
  * Returns what each pixel of a shape's canvas shows in one direction: the EXTERNAL_* layer of the shape drawn last over
- * it, as its stack draws them, DIRT_TAUR_RIDER on a taur body where the rider (the body, 16 px in) is drawn over it, or
- * null.
+ * it, as its stack draws them, DIRT_TAUR_RIDER on a taur body where the rider (the body, 16 px in) is drawn over it,
+ * DIRT_TAUR_CLOTH where a taur-fitted garment is, or null.
  *
  * Arguments:
  * - source: The shape.
  * - rider: On a taur body, the rider's surface in that direction, the template of the body drawn on it; else null.
  * - direction: The direction.
+ * - stack: The layer keys to stack, lowest first, or null for the source's own.
+ * - cloth_pixels: With DIRT_TAUR_CLOTH in `stack`, the garment's pixels on the canvas, as dirt_sprite_pixels() reads
+ *   them.
+ * - rows: On a taur body, the row of the rider's surface each row shows, as its height stretches it
+ *   (dirt_height_rows()), or null for its surface as it is.
  */
-/proc/dirt_taur_owners(datum/dirt_shape_source/source, datum/dirt_surface/rider, direction)
+/proc/dirt_taur_owners(datum/dirt_shape_source/source, datum/dirt_surface/rider, direction, list/stack = null, list/cloth_pixels = null, list/rows = null)
 	RETURN_TYPE(/list)
 	var/list/size = dirt_canvases()[source.canvas]
 	var/width = size[1]
 	var/list/owners = new /list(width * size[2])
-	for(var/shown in source.stack)
+	for(var/shown in stack || source.stack)
+		if(shown == DIRT_TAUR_CLOTH)
+			for(var/index in cloth_pixels)
+				owners[index] = shown
+			continue
 		if(shown != DIRT_TAUR_RIDER)
 			var/sheet = source.sheet_of(shown)
 			for(var/state in source.layer_states[shown])
@@ -126,6 +146,15 @@
 		if(!rider)
 			continue
 		var/list/flags_of = rider.flags_of
+		if(rows)
+			for(var/row in 0 to ICON_SIZE_Y - 1)
+				var/source_row = rows[row + 1]
+				if(isnull(source_row))
+					continue
+				for(var/column in 0 to ICON_SIZE_X - 1)
+					if(DIRT_PIXEL_ZONE(flags_of[source_row * ICON_SIZE_X + column + 1]))
+						owners[row * width + column + DIRT_TAUR_INSET + 1] = DIRT_TAUR_RIDER
+			continue
 		for(var/index in 1 to length(flags_of))
 			if(DIRT_PIXEL_ZONE(flags_of[index]))
 				var/row = floor((index - 1) / ICON_SIZE_X)

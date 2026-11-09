@@ -225,6 +225,21 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
     A suit holding mess alone draws it under its pools; one holding general dirt too draws its tile's mess over them,
     the hem band and pools first, though little overlaps, as the pools keep clear of the rider's mess.
   - A taur body removed takes its pools with it. A taur's penis drawn only behind the body takes nothing.
+  - **Blood below the waist** (`blood.dm`). A taur's uniform or suit stain is cut at the waist. Below it, dirt draws the
+    blood running on down the body, in the stain's own colour (`/datum/dirt_material/blood`, its tones taken from tg's
+    stain sheets), from the columns where the stain's dense mass reaches the cut (`dirt_blood_mass()`): a faint fringe
+    starts nothing. It starts one row under the stain's last drawn row, which the rider's height moves while the taur
+    body stays put (`dirt_blood_seam_row()`). It's never stored: it follows the garments' blood, the variant comes from
+    the blood's DNA, and it goes when they're washed or taken off. A cover check (`check_taur_blood()`) then deletes any
+    carrier on the person, their uniform or their suit that holds nothing (no splats, drawings or dirtier side),
+    whatever made it, taur or not. It's worked out as the game draws it at the rider's height, the rider and a
+    taur-fitted garment stretched by the height filters, the taur body where it is (`dirt_height_rows()`). The taur body
+    draws its share with its own images, its adjacent layer over the rider as the game draws them; a taur-fitted garment
+    draws its share inset on its own cloth, back in its wrapper's rows, so a run crossing an apron's hem meets itself at
+    every height. A uniform's runs keep off those of the suit over it. Facing east or west, a run reaching the ground
+    where the body turns into a coil rounds the bend. Facing north, Big Legs and large worn sprites draw none, and rips
+    never run. A taur that gets a stain without a carrier of dirt has one made at SSdirt's next fire, outside the
+    render.
 - **Drawn parts** (`appendages.dm`): tails, wings, ears, horns and the other mutant parts each carry their own general
   dirt under their organ slot (`part_splats`), taken with the organ. Each draws it in a container over each of its
   layers' images, in that layer's own holder. Every mutant part's `get_overlay()` and `icon_render_key()` call
@@ -319,6 +334,8 @@ manifest is regenerated from it.
 - `code/taur_overlay.dm`: on `/datum/bodypart_overlay/mutant/taur_body`, `get_overlay()` draws its pools and general
   dirt, `icon_render_key()` carries their masks' key, and `dirt_read_source()` reads the taur body.
 - `code/taur_coat.dm`: the taur body's contact coats.
+- `code/blood.dm`: blood below a taur's waist: where the stain meets the crop, the start row by height, what it's drawn
+  from and on, and its shape.
 - `code/appendages.dm`: on `/datum/bodypart_overlay/mutant`, the drawn parts as carriers (`dirt_shape_overlay()`,
   `dirt_shape_render_key()`, the reads), and on `/datum/bodypart_overlay/mutant/tail` its wag; the wag's frames and
   carry.
@@ -330,7 +347,7 @@ manifest is regenerated from it.
 - `code/admin.dm`: the Clear Dirt admin verb and the commented-out Apply Dirt debugging helper.
 - `code/subsystem.dm`: `SSdirt`, and `/mob/living/carbon/human/proc/redraw_dirt()`.
 - `code/masks.dm`: splats, mask requests and the mask jobs.
-- `code/materials.dm`: materials, `dirt_material()` and slime's colours.
+- `code/materials.dm`: materials, `dirt_material()` and slime's and blood's colours.
 - `code/surface.dm`: templates, from the limb sprites a body draws.
 - `code/mess.dm`, `code/features.dm`, `code/features_coat.dm`, `code/causes_ground.dm`, `code/causes_upper.dm`,
   `code/coverage.dm`, `code/stamps.dm`, `code/painted.dm`, `code/rasterise.dm` and `code/random.dm`: the generator.
@@ -358,6 +375,8 @@ manifest is regenerated from it.
   `genital_overlays.dm` overrides, and `COMSIG_HUMAN_GENITAL_UPDATED`.
 - `modular_nova/modules/customization/modules/surgery/organs/taur_body.dm`: the taur body whose overlay
   `taur_overlay.dm` overrides.
+- `modular_nova/master_files/code/modules/clothing/clothing.dm`: `fit_worn_effect()` notes a taur's stain cut at the
+  waist (`dirt_note_taur_stain()`).
 - `modular_nova/modules/modular_items/lewd_items/code/lewd_arousal/climax.dm`: `climax()` offers the regions and lands
   the pick.
 - `modular_nova/modules/extra_vv/code/extra_vv.dm`: the VV action's cleanup clears every carrier (`dirt_carriers()`).
@@ -367,7 +386,7 @@ manifest is regenerated from it.
   their own, the mess containers among them, are always copied (`append_appearance_copies()`) and never taken for
   an organ's (`compare_organ_icon()`). It leaves out a skirt or dress (`wall_relay_skips_uniform()`, by its bulge
   family), so the body shows under it. A wall-stuck body draws no bulge (`portal_hides_bulge()`).
-- `code/modules/unit_tests/~nova/dirt_mess_drawing.dm`, `dirt_drawing.dm`, `dirt_manifest.dm`, `dirt_corpus.json` and
-  `dirt_manifest.txt`: the tests, the parity corpus and its manifest.
+- `code/modules/unit_tests/~nova/dirt_mess_drawing.dm`, `dirt_drawing.dm`, `dirt_taur_blood.dm`, `dirt_manifest.dm`,
+  `dirt_corpus.json` and `dirt_manifest.txt`: the tests, the parity corpus and its manifest.
 - `code/modules/unit_tests/_unit_tests.dm`
 - `tgstation.dme`

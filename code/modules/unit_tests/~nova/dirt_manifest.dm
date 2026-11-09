@@ -78,8 +78,8 @@
  *   "dir <letter>" and one grid, 64 across, of what each pixel shows (dirt_taur_owners(), dirt_parity_taur_lines()).
  * - taur: a back shot's pools on a taur kind (dirt_taur_pools()), keeping clear of the shot on the rider's cloth and
  *   skin, packed and unpacked as cached pools are: for each direction, "dir <letter>" and one grid of roles, 64 across.
- * - material: a material (dirt_material() of its "material", and its "colour" for slime): "role <n> <#RRGGBB> <alpha>"
- *   for each role from DIRT_ROLE_HAZE, the alpha to 4 decimals, then "edge <n> flags <n>".
+ * - material: a material (dirt_material() of its "material", and its "colour" for slime or blood): "role <n>
+ *   <#RRGGBB> <alpha>" for each role from DIRT_ROLE_HAZE, the alpha to 4 decimals, then "edge <n> flags <n>".
  * - deposit: a general deposit on the case's template: for each direction, "dir <letter>" and one grid of roles, its
  *   "cause" in its "material" (with its "colour" for slime) at its "level", "variant" and "side" drawn by
  *   dirt_rasterise() on its "surface", bare where "painted", packed and unpacked as a cached raster is. The painted
@@ -105,6 +105,15 @@
  *   "shapes" (dirt_parity_shape_mask()): for each direction, "dir <letter>" and one grid of roles on the shape's canvas.
  * - taur_coat: a contact coat (dirt_taur_coat()) of its "cause" in its "material" at its "level" and "variant" on a taur
  *   kind in the corpus's "taurs": for each direction, "dir <letter>" and one grid of roles, 64 across.
+ * - blood_seeds: where a worn blood stain's "state" meets the taur waist crop (dirt_blood_seeds()): for each direction,
+ *   "dir <letter>", "seeds" and each tile column's stain pixel on the crop's last row as "<column>:<alpha>", then "near"
+ *   and the columns it reaches in its last two rows, "none" for none.
+ * - blood: blood run down below a taur's waist (dirt_blood_continuation()) from a stain's "state" on a taur kind in the
+ *   corpus's "taurs" under its rider, the case's template, from its "seam" row in its "variant", hanging from the
+ *   stain's mass there (dirt_blood_mass()), on what the canvas holds for it (dirt_blood_carriers()): the taur body's
+ *   pixels unless "body" is false, and a taur-fitted garment's "cloth", list(icon path, state), if any, the rider and
+ *   the cloth drawn at a height by its "rows", if any (dirt_height_rows()): for each direction, "dir <letter>" and one
+ *   grid of roles, 64 across.
  * - hair: deposits on a hairstyle, a shape in the corpus's "shapes", as the hair draws them: each of its "deposits"
  *   list(cause, material, level, variant) that reaches the hair at its level (dirt_hair_levels()) drawn by
  *   dirt_shape_rasterise() as hair at the case's "side", packed and unpacked, then dirt_hair_dirt() on the shape's
@@ -283,6 +292,32 @@
 						raster = dirt_splat_rasterise(mask, case_data["cause"], material, case_data["level"], case_data["variant"], case_data["on"], direction, case_data["side"])
 				lines += "dir [letter]"
 				lines += raster.grid_text()
+		if("blood_seeds")
+			for(var/letter, direction in list("S" = SOUTH, "N" = NORTH, "E" = EAST, "W" = WEST))
+				var/list/seeds = dirt_blood_seeds(case_data["state"], direction)
+				var/list/alphas = seeds[1]
+				var/list/near = seeds[2]
+				var/list/seed_words = list()
+				var/list/near_words = list()
+				for(var/column in 0 to ICON_SIZE_X - 1)
+					if(alphas[column + 1])
+						seed_words += "[column]:[alphas[column + 1]]"
+					if(near[column + 1])
+						near_words += "[column]"
+				lines += "dir [letter]"
+				lines += "seeds [length(seed_words) ? jointext(seed_words, " ") : "none"]"
+				lines += "near [length(near_words) ? jointext(near_words, " ") : "none"]"
+		if("blood")
+			var/datum/dirt_template/rider = dirt_parity_template(case_data["rider"], corpus, templates)
+			var/datum/dirt_taur_source/taur_source = dirt_parity_taur(corpus["taurs"][case_data["taur"]])
+			var/list/cloth = case_data["cloth"]
+			var/list/blood = list(list(), cloth && list(file(cloth[1]), cloth[2]), isnull(case_data["body"]) || case_data["body"], case_data["seam"], case_data["rows"])
+			for(var/letter, direction in list("S" = SOUTH, "N" = NORTH, "E" = EAST, "W" = WEST))
+				var/list/carriers = dirt_blood_carriers(taur_source, rider.surfaces[direction], direction, blood)
+				var/list/mass = dirt_blood_mass(case_data["state"], direction, case_data["seam"], case_data["rows"], case_data["state"] == "uniformblood" ? carriers[5] : null)
+				var/datum/dirt_pixels/drawn = dirt_blood_continuation(carriers[2], carriers[3], case_data["state"], direction, case_data["seam"], case_data["variant"], mass, carriers[4])
+				lines += "dir [letter]"
+				lines += drawn.grid_text()
 		if("taur_coat")
 			var/datum/dirt_material/material = dirt_material(case_data["material"], case_data["colour"])
 			var/datum/dirt_taur_source/taur_source = dirt_parity_taur(corpus["taurs"][case_data["taur"]])

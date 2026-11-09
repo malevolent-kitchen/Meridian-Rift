@@ -9,7 +9,8 @@
  * deposits) draws it with each of its layers: one container just over the layer's images, at their layer and offsets
  * (centred on the 64x32 taur canvas as they are), holding the dirt's baked image kept to the pixels that layer shows.
  * So the container joins the layer's own holder and adds no overlay to the mob, and takes the height filter with it
- * (dirt_container_over()).
+ * (dirt_container_over()). Blood run down from its rider's garment (ready_taur_blood_masks()) goes in the same
+ * container, under the rest.
  */
 /datum/bodypart_overlay/mutant/taur_body/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	. = ..()
@@ -19,20 +20,29 @@
 	// icon_render_key() asked for the masks before this draw, with the same checks: read what it found
 	var/datum/dirt_drawing/drawing = carrier?.part_drawings?[ORGAN_SLOT_EXTERNAL_TAUR]
 	var/baked = drawing?.masks?.baked_by_layer[layer_index]
-	var/mutable_appearance/container = baked && dirt_container_over(., baked)
+	var/mob/living/carbon/human/owner = limb.owner
+	var/datum/component/dirtiness/own = istype(owner) ? owner.GetComponent(/datum/component/dirtiness) : null
+	var/blood = own?.taur_blood?.masks?.baked_by_layer[layer_index]
+	var/mutable_appearance/container = (baked || blood) && dirt_container_over(., baked, blood)
 	if(container)
 		.[container] = NONE
 
 /// Adds the key of the dirt's masks, or "pending" while they're made, after DIRT_PRIVATE_KEY, so the chest's images
-/// follow them, kept on its own mob (limb_icons_for()).
+/// follow them, kept on its own mob (limb_icons_for()); and the key of the blood's below the rider's waist.
 /datum/bodypart_overlay/mutant/taur_body/icon_render_key(obj/item/bodypart/limb)
 	. = ..()
 	var/datum/component/dirtiness/carrier = dirt_pools_carrier(limb)
-	if(!carrier)
+	if(carrier)
+		// dirt_pools_carrier() read the taur body just now
+		var/datum/dirt_masks/masks = carrier.ready_taur_masks(dirt_source)
+		. += "[DIRT_PRIVATE_KEY]pools=[masks ? masks.key : "pending"]"
+	var/mob/living/carbon/human/owner = limb?.owner
+	var/datum/component/dirtiness/own = istype(owner) ? owner.GetComponent(/datum/component/dirtiness) : null
+	if(!own)
 		return
-	// dirt_pools_carrier() read the taur body just now
-	var/datum/dirt_masks/masks = carrier.ready_taur_masks(dirt_source)
-	. += "[DIRT_PRIVATE_KEY]pools=[masks ? masks.key : "pending"]"
+	var/datum/dirt_masks/blood = own.ready_taur_blood_masks(src, limb)
+	if(own.taur_blood)
+		. += "[DIRT_PRIVATE_KEY]blood=[blood ? blood.key : "pending"]"
 
 /**
  * Returns the carrier of the taur body's dirt while it has some and draws it (dirt_read_source()), or null. Both

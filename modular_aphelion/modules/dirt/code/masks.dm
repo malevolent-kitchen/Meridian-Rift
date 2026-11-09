@@ -130,6 +130,9 @@
 	/// For skin holding general deposits, the parts drawn over it in some direction, lowest first (dirt_parts_over()):
 	/// each draws them on its own pixels there (/datum/dirt_mask_job/proc/deposit_part_runs()). Null with none.
 	var/list/deposit_parts
+	/// For blood below a taur's waist, what it's drawn from (dirt_taur_blood_data()): the taur body's share on skin, a
+	/// taur-fitted garment's on cloth. Null for the rest.
+	var/list/blood
 
 /**
  * Arguments:
@@ -154,8 +157,9 @@
  *   surface_kind.
  * - deposit_parts: For skin holding general deposits, the parts drawn over it in some direction (dirt_parts_over()),
  *   or null.
+ * - blood: For blood below a taur's waist, from dirt_taur_blood_data(), or null.
  */
-/datum/dirt_mask_request/New(kind, list/zone_sources, surface_kind, list/splats, list/parts, datum/dirt_part_source/part_source, datum/dirt_shape_source/shape_source, list/cover, list/clip, list/cut, surface_layer, list/facings, side = 1, painted = FALSE, deposit_surface = null, list/deposit_parts = null)
+/datum/dirt_mask_request/New(kind, list/zone_sources, surface_kind, list/splats, list/parts, datum/dirt_part_source/part_source, datum/dirt_shape_source/shape_source, list/cover, list/clip, list/cut, surface_layer, list/facings, side = 1, painted = FALSE, deposit_surface = null, list/deposit_parts = null, list/blood = null)
 	. = ..()
 	src.kind = kind
 	src.zone_sources = zone_sources
@@ -179,6 +183,8 @@
 	src.cut = cut
 	if(length(deposit_parts))
 		src.deposit_parts = deposit_parts
+	if(blood)
+		src.blood = blood
 
 /**
  * Returns the masks' key: an MD5 of what they're drawn on, each splat's zone, level and variant in order (a general
@@ -218,6 +224,8 @@
 	// only when there are any, so masks without them keep their keys
 	if(deposit_parts)
 		key_parts += "deposit parts:[dirt_parts_key(deposit_parts, surface_layer)]"
+	if(blood)
+		key_parts += "blood:[dirt_taur_blood_key(blood)]"
 	return md5(jointext(key_parts, "|"))
 
 /// Returns every part the request reads: the parts its splats reach, or the part its masks are drawn on.
@@ -390,6 +398,8 @@
 	var/alist/sprite_frames
 	/// For a wag: whether sprite_frames came from SSdirt.wag_sprites, so it reads no sprite and carries by them.
 	var/sprite_frames_kept = FALSE
+	/// For blood below a taur's waist: alist(direction = dirt_blood_carriers() there), each read with its owners.
+	var/alist/blood_carriers
 
 /**
  * Arguments:
@@ -422,7 +432,8 @@
 		if(istype(wag))
 			var/list/size = dirt_canvases()[wag.canvas]
 			carries = 4 * ceil(size[1] * size[2] / DIRT_CARRY_PIXELS) * wag.frames
-		return reads + loads + (12 * length(request.splats) + 10) * frames + dirt_field_pieces(request.shape_source.canvas) * length(request.splats) + carries
+		// blood below a taur's waist: a piece a direction, every stain together
+		return reads + loads + (12 * length(request.splats) + 10) * frames + dirt_field_pieces(request.shape_source.canvas) * length(request.splats) + carries + (request.blood ? 4 : 0)
 	var/fields = 0
 	for(var/datum/dirt_splat/splat as anything in request.splats)
 		if(dirt_coverage_cause(splat.cause))
@@ -534,6 +545,12 @@
 		started = TRUE
 		splat_rasters = new /list(length(request.splats))
 		splat_materials = dirt_splat_materials(request.splats)
+		if(request.blood)
+			// each stain's continuation merges as a splat's raster would, in its own material
+			splat_materials = list()
+			for(var/list/stain as anything in request.blood[1])
+				splat_rasters += list(alist())
+				splat_materials += stain[2]
 		sprites = request.read_sprites()
 		parts = request.read_parts()
 		var/datum/dirt_wag_source/wag = request.shape_source
@@ -622,10 +639,19 @@
 	// a wag's dirt is its still sprite's, made once, the still's owners read with its first frame's (frame_owners())
 	for(var/direction in dirt_mask_directions())
 		if(!taur_owners[direction])
+			if(request.blood)
+				// as the game draws them, for the blood alone
+				blood_carriers ||= alist()
+				blood_carriers[direction] = dirt_blood_carriers(request.shape_source, template ? template.surfaces[direction] : null, direction, request.blood)
+				var/list/carriers = blood_carriers[direction]
+				taur_owners[direction] = carriers[1]
+				return FALSE
 			taur_owners[direction] = dirt_taur_owners(wag ? wag.still : request.shape_source, template ? template.surfaces[direction] : null, direction)
 			return FALSE
 	if(next_splat <= length(request.splats))
 		rasterise_taur()
+		return FALSE
+	if(request.blood && rasterise_blood())
 		return FALSE
 	var/list/size = dirt_canvases()[request.shape_source.canvas]
 	for(var/direction in dirt_mask_directions())
@@ -1001,6 +1027,24 @@
 		else
 			drawn = on_hair ? dirt_shape_rasterise(dirt_shape_mask(taur_owners[direction]), splat.cause, material, splat.level, splat.variant, shape.canvas, direction, DIRT_SURFACE_HAIR, request.side) : dirt_shape_deposit(shape, taur_owners[direction], splat.cause, material, splat.level, splat.variant, direction, surface_kind, request.side)
 		rasters[direction] = SSdirt.rasters.store_direction(raster_key, direction, drawn.drawn())
+		return TRUE
+	return FALSE
+
+/**
+ * Makes blood below a taur's waist in the next direction it isn't made in yet (dirt_blood_rasterise()): every stain's,
+ * each one splat_rasters' entry, on the taur body's own pixels or the taur-fitted garment's cloth.
+ *
+ * Returns whether it made one, which is a piece.
+ */
+/datum/dirt_mask_job/proc/rasterise_blood()
+	var/alist/first = splat_rasters[1]
+	for(var/direction in dirt_mask_directions())
+		if(first[direction])
+			continue
+		var/list/stains = dirt_blood_rasterise(request.blood, blood_carriers[direction], request.shape_source, direction, request.surface_kind == DIRT_SURFACE_CLOTH)
+		for(var/position in 1 to length(stains))
+			var/alist/rasters = splat_rasters[position]
+			rasters[direction] = stains[position]
 		return TRUE
 	return FALSE
 

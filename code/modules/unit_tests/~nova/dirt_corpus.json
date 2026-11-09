@@ -88,6 +88,13 @@
 				"ADJ": ["m_taur_drider_ADJ_primary", "m_taur_drider_ADJ_secondary"],
 				"FRONT_OVER": ["m_taur_drider_FRONT_OVER_primary", "m_taur_drider_FRONT_OVER_secondary"]
 			}
+		},
+		"drake": {
+			"icon": "modular_nova/master_files/icons/mob/sprite_accessory/taur.dmi",
+			"layers": {
+				"ADJ": ["m_taur_drake_ADJ_primary", "m_taur_drake_ADJ_secondary"],
+				"FRONT_OVER": ["m_taur_drake_FRONT_OVER_primary", "m_taur_drake_FRONT_OVER_secondary"]
+			}
 		}
 	},
 	"shapes": {
@@ -3157,6 +3164,35 @@
 		{"id": "hair-hair_braid-smoke-soot-3-0", "kind": "hair", "shape": "hair_braid", "side": 1, "deposits": [["smoke", "soot", 3, 0]]},
 		{"id": "hair-hair_braid-blast-soot-3-0", "kind": "hair", "shape": "hair_braid", "side": 1, "deposits": [["blast", "soot", 3, 0]]},
 		{"id": "hair-hair_braid-douse-oil-3-0", "kind": "hair", "shape": "hair_braid", "side": 1, "deposits": [["douse", "oil", 3, 0]]},
-		{"id": "hair-hair_double_drills-smoke-soot-3-0", "kind": "hair", "shape": "hair_double_drills", "side": 1, "deposits": [["smoke", "soot", 3, 0]]}
+		{"id": "hair-hair_double_drills-smoke-soot-3-0", "kind": "hair", "shape": "hair_double_drills", "side": 1, "deposits": [["smoke", "soot", 3, 0]]},
+		{"id": "material-blood-AA1010", "kind": "material", "material": "blood", "colour": "#AA1010"},
+		{"id": "material-blood-3E88C7", "kind": "material", "material": "blood", "colour": "#3E88C7"},
+		{"id": "material-blood-E6D21F", "kind": "material", "material": "blood", "colour": "#E6D21F"},
+		{"id": "blood-seeds-suitblood", "kind": "blood_seeds", "state": "suitblood"},
+		{"id": "blood-seeds-uniformblood", "kind": "blood_seeds", "state": "uniformblood"},
+		{"id": "blood-seeds-coatblood", "kind": "blood_seeds", "state": "coatblood"},
+		{"id": "blood-seeds-armorblood", "kind": "blood_seeds", "state": "armorblood"},
+		{"id": "blood-horse-coatblood-21-3", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "coatblood", "seam": 21, "variant": 3},
+		{"id": "blood-horse-uniformblood-22-0", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "uniformblood", "seam": 22, "variant": 0},
+		{"id": "blood-horse-suitblood-19-5", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "suitblood", "seam": 19, "variant": 5},
+		{"id": "blood-horse-lizard-coatblood-19-2", "kind": "blood", "taur": "horse", "rider": "lizard_digi", "state": "coatblood", "seam": 19, "variant": 2},
+		{"id": "blood-naga-coatblood-20-1", "kind": "blood", "taur": "naga", "rider": "human_m", "state": "coatblood", "seam": 20, "variant": 1},
+		{"id": "blood-naga-armorblood-21-6", "kind": "blood", "taur": "naga", "rider": "human_m", "state": "armorblood", "seam": 21, "variant": 6},
+		{"id": "blood-drider-suitblood-21-2", "kind": "blood", "taur": "drider", "rider": "human_m", "state": "suitblood", "seam": 21, "variant": 2},
+		{"id": "blood-drider-coatblood-19-7", "kind": "blood", "taur": "drider", "rider": "human_m", "state": "coatblood", "seam": 19, "variant": 7},
+		{"id": "blood-horse-apron-armorblood-21-4", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "armorblood", "seam": 21, "variant": 4, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_hoof.dmi", "apron"]},
+		{"id": "blood-horse-bombsuit-suitblood-21-1", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "suitblood", "seam": 21, "variant": 1, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_hoof.dmi", "bombsuit"], "body": false},
+		{"id": "blood-naga-bombsuit-suitblood-21-6", "kind": "blood", "taur": "naga", "rider": "human_m", "state": "suitblood", "seam": 21, "variant": 6, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_snake.dmi", "bombsuit"], "body": false},
+		{"id": "blood-horse-apron-armorblood-19-3", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "armorblood", "seam": 19, "variant": 3, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_hoof.dmi", "apron"]},
+		{"id": "blood-drider-armorblood-19-3", "kind": "blood", "taur": "drider", "rider": "human_m", "state": "armorblood", "seam": 19, "variant": 3},
+		{"id": "blood-horse-uniformblood-21-3", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "uniformblood", "seam": 21, "variant": 3},
+		{"id": "blood-naga-coatblood-21-3", "kind": "blood", "taur": "naga", "rider": "human_m", "state": "coatblood", "seam": 21, "variant": 3},
+		{"id": "blood-horse-uniformblood-tallest-3", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "uniformblood", "seam": 19, "variant": 3, "rows": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19, 20, 21, 22, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
+		{"id": "blood-drake-uniformblood-tallest-3", "kind": "blood", "taur": "drake", "rider": "human_m", "state": "uniformblood", "seam": 19, "variant": 3, "rows": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19, 20, 21, 22, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
+		{"id": "blood-horse-uniformblood-taller-5", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "uniformblood", "seam": 20, "variant": 5, "rows": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19, 20, 21, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
+		{"id": "blood-drake-uniformblood-tall-3", "kind": "blood", "taur": "drake", "rider": "human_m", "state": "uniformblood", "seam": 20, "variant": 3, "rows": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
+		{"id": "blood-drake-bombsuit-suitblood-tall-3", "kind": "blood", "taur": "drake", "rider": "human_m", "state": "suitblood", "seam": 20, "variant": 3, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_paw.dmi", "bombsuit"], "body": false, "rows": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
+		{"id": "blood-horse-apron-armorblood-tallest-4", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "armorblood", "seam": 19, "variant": 4, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_hoof.dmi", "apron"], "rows": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19, 20, 21, 22, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
+		{"id": "blood-naga-coatblood-shortest-1", "kind": "blood", "taur": "naga", "rider": "human_m", "state": "coatblood", "seam": 22, "variant": 1, "rows": [null, null, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29, 30, 31]}
 	]
 }

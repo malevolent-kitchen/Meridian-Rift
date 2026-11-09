@@ -132,6 +132,8 @@ SUBSYSTEM_DEF(dirt)
 	var/alist/materials
 	/// Slime's materials by "slime#RRGGBB", the newest DIRT_SLIME_COLOURS made. Admins can't edit it (vv_edit_var()).
 	var/datum/bulge_bounded_cache/dirt_slimes/slime_materials = new
+	/// Blood's materials by "blood#RRGGBB", the newest DIRT_BLOOD_COLOURS made. Admins can't edit it (vv_edit_var()).
+	var/datum/bulge_bounded_cache/dirt_bloods/blood_materials = new
 	/// The last serial next_serial() gave.
 	var/serial = 0
 	/// The longest a fire has taken this round, in ms: one piece can't be split.
@@ -187,6 +189,7 @@ SUBSYSTEM_DEF(dirt)
 	human_template = SSdirt.human_template
 	materials = SSdirt.materials
 	slime_materials = SSdirt.slime_materials
+	blood_materials = SSdirt.blood_materials
 	serial = SSdirt.serial
 	max_fire_cost = SSdirt.max_fire_cost
 	draft_words = SSdirt.draft_words
@@ -207,7 +210,7 @@ SUBSYSTEM_DEF(dirt)
  * - TRUE/FALSE: Whether the var was edited.
  */
 /datum/controller/subsystem/dirt/vv_edit_var(var_name, var_value)
-	if(var_name == NAMEOF(src, masks) || var_name == NAMEOF(src, mask_jobs) || var_name == NAMEOF(src, templates) || var_name == NAMEOF(src, template_jobs) || var_name == NAMEOF(src, rasters) || var_name == NAMEOF(src, sprite_reads) || var_name == NAMEOF(src, sprite_facings) || var_name == NAMEOF(src, metrics) || var_name == NAMEOF(src, human_template) || var_name == NAMEOF(src, materials) || var_name == NAMEOF(src, slime_materials) || var_name == NAMEOF(src, draft_words) || var_name == NAMEOF(src, draft_open) || var_name == NAMEOF(src, drafting) || var_name == NAMEOF(src, lattice) || var_name == NAMEOF(src, lattice_points) || var_name == NAMEOF(src, wet_icons) || var_name == NAMEOF(src, wag_sprites))
+	if(var_name == NAMEOF(src, masks) || var_name == NAMEOF(src, mask_jobs) || var_name == NAMEOF(src, templates) || var_name == NAMEOF(src, template_jobs) || var_name == NAMEOF(src, rasters) || var_name == NAMEOF(src, sprite_reads) || var_name == NAMEOF(src, sprite_facings) || var_name == NAMEOF(src, metrics) || var_name == NAMEOF(src, human_template) || var_name == NAMEOF(src, materials) || var_name == NAMEOF(src, slime_materials) || var_name == NAMEOF(src, blood_materials) || var_name == NAMEOF(src, draft_words) || var_name == NAMEOF(src, draft_open) || var_name == NAMEOF(src, drafting) || var_name == NAMEOF(src, lattice) || var_name == NAMEOF(src, lattice_points) || var_name == NAMEOF(src, wet_icons) || var_name == NAMEOF(src, wag_sprites))
 		return FALSE
 	return ..()
 
@@ -621,6 +624,10 @@ SUBSYSTEM_DEF(dirt)
 /datum/bulge_bounded_cache/dirt_slimes
 	limit = DIRT_SLIME_COLOURS
 
+/// Keeps the newest DIRT_BLOOD_COLOURS blood materials. One dropped is made again from its colour when next asked for.
+/datum/bulge_bounded_cache/dirt_bloods
+	limit = DIRT_BLOOD_COLOURS
+
 /**
  * Puts a value under a key: in its place if the key is kept, else as the newest. SSdirt keeps masks and sweat's
  * multipliers this way.
@@ -680,7 +687,8 @@ SUBSYSTEM_DEF(dirt)
 	return drawn
 
 /**
- * Draws again what masks finished for this body would change.
+ * Draws again what masks finished for this body would change. A taur noted for its garment's stain without a carrier
+ * of dirt (dirt_note_taur_stain()) gets one here, outside the render, while the blood below its waist draws.
  *
  * Arguments:
  * - redraw_flags: DIRT_REDRAW_* flags, what to draw again.
@@ -688,8 +696,13 @@ SUBSYSTEM_DEF(dirt)
 /mob/living/carbon/human/proc/redraw_dirt(redraw_flags)
 	if(redraw_flags & (DIRT_REDRAW_COVER|DIRT_REDRAW_PARTS))
 		var/datum/component/dirtiness/carrier = GetComponent(/datum/component/dirtiness)
+		if(!carrier && (redraw_flags & DIRT_REDRAW_COVER) && dirt_taur_blood_inputs(src))
+			carrier = LoadComponent(/datum/component/dirtiness)
 		if(redraw_flags & DIRT_REDRAW_COVER)
 			carrier?.check_cover()
+		// a carrier made for blood below a taur's waist alone goes with it (check_taur_blood())
+		if(QDELETED(carrier))
+			carrier = null
 		// what's worn may show or hide a part, or draw it under or over something else
 		carrier?.check_parts()
 	if(redraw_flags & DIRT_REDRAW_SHARE)

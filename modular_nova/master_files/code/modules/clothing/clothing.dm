@@ -30,6 +30,7 @@ GLOBAL_LIST_EMPTY(taur_clothing_icons)
 	if(ishuman(wearer) && (wearer.bodyshape & BODYSHAPE_TAUR) && !(wearer.bodyshape & BODYSHAPE_TAUR_BIG_LEGS_ALL) && !(clothing_flags & LARGE_WORN_ICON) && (src == wearer.w_uniform || src == wearer.wear_suit))
 		var/static/list/waist_crop = alpha_mask_filter(icon = icon('modular_nova/master_files/icons/mob/clothing/taur_masking_helpers.dmi', "taur"))
 		effect.add_filter("taur_waist", 1, waist_crop)
+		dirt_note_taur_stain(wearer, effect)
 	return effect
 
 /// Keeps an overlay drawn for a taur's rider, such as an accessory, on the rider when this item's sprite is taur-fitted

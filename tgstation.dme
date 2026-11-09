@@ -7489,6 +7489,7 @@
 #include "modular_aphelion\modules\department_ooc\code\department_ooc_preference.dm"
 #include "modular_aphelion\modules\dirt\code\admin.dm"
 #include "modular_aphelion\modules\dirt\code\appendages.dm"
+#include "modular_aphelion\modules\dirt\code\blood.dm"
 #include "modular_aphelion\modules\dirt\code\canvas.dm"
 #include "modular_aphelion\modules\dirt\code\causes_ground.dm"
 #include "modular_aphelion\modules\dirt\code\causes_upper.dm"

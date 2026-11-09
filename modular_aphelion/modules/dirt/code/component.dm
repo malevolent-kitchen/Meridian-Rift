@@ -61,6 +61,10 @@
 	var/datum/dirt_drawing/cloth
 	/// A taur suit's pools, its back splats along its wearer's taur body's back, made while a taur wears it.
 	var/datum/dirt_drawing/taur_cloth
+	/// Blood run down below a taur's waist from its garment's stain, while there is some: a person's on its taur body
+	/// (ready_taur_blood_masks()), a taur-fitted garment's on its cloth (ready_taur_blood_cloth_masks()). Never stored
+	/// otherwise: it's drawn from the garments' own blood.
+	var/datum/dirt_drawing/taur_blood
 	/// A person's dirtier side, 1 or -1, picked at random on first use (dirtier_side()), null till then: every general
 	/// deposit on them, and on what they wear, draws on it. Mess never asks, so it spends no random draw.
 	var/side
@@ -88,7 +92,7 @@
 	RegisterSignal(parent, COMSIG_ITEM_GET_SEPARATE_WORN_OVERLAYS, PROC_REF(on_worn_overlays))
 
 /datum/component/dirtiness/UnregisterFromParent()
-	UnregisterSignal(parent, list(COMSIG_COMPONENT_CLEAN_ACT, COMSIG_ATOM_EXAMINE, COMSIG_CARBON_ATTACH_LIMB, COMSIG_CARBON_REMOVE_LIMB, COMSIG_CARBON_APPLY_OVERLAY, COMSIG_CARBON_REMOVE_OVERLAY, COMSIG_HUMAN_GENITAL_UPDATED, COMSIG_CARBON_GAIN_ORGAN, COMSIG_CARBON_LOSE_ORGAN, COMSIG_ITEM_GET_SEPARATE_WORN_OVERLAYS))
+	UnregisterSignal(parent, list(COMSIG_COMPONENT_CLEAN_ACT, COMSIG_ATOM_EXAMINE, COMSIG_CARBON_ATTACH_LIMB, COMSIG_CARBON_REMOVE_LIMB, COMSIG_CARBON_APPLY_OVERLAY, COMSIG_CARBON_REMOVE_OVERLAY, COMSIG_HUMAN_GENITAL_UPDATED, COMSIG_CARBON_GAIN_ORGAN, COMSIG_CARBON_LOSE_ORGAN, COMSIG_ITEM_GET_SEPARATE_WORN_OVERLAYS, COMSIG_ITEM_DROPPED))
 	var/mob/living/carbon/human/body = parent
 	if(!istype(body) || (!length(skin_overlays) && !underclothes_overlay))
 		return
@@ -111,6 +115,7 @@
 	part_drawings = null
 	cloth = null
 	taur_cloth = null
+	taur_blood = null
 	return ..()
 
 /**
@@ -404,7 +409,7 @@
 		waiter = garment.loc
 	if(!ishuman(waiter))
 		return
-	var/list/drawings = list(skin, cloth, taur_cloth)
+	var/list/drawings = list(skin, cloth, taur_cloth, taur_blood)
 	for(var/organ_slot, part_drawing in part_drawings)
 		drawings += part_drawing
 	for(var/key, piece_drawing in underclothes_drawings)
@@ -425,6 +430,15 @@
 	for(var/key, splats in underclothes_splats)
 		var/list/piece_splats = splats
 		. += length(piece_splats)
+
+/**
+ * Returns whether this carrier holds nothing to keep it for: no splats, no drawing of any surface (blood below a taur's
+ * waist included), nothing drawn on a limb and no dirtier side picked. Whatever made it, a carrier on a person, their
+ * uniform or their suit that holds nothing is deleted at their next cover check (check_taur_blood()), and a garment's
+ * as it's taken off after drawing that blood (on_dropped()).
+ */
+/datum/component/dirtiness/proc/holds_nothing()
+	return !mess_count() && !side && !skin && !cloth && !taur_cloth && !taur_blood && !length(part_drawings) && !length(underclothes_drawings) && !underclothes_overlay && !length(skin_overlays)
 
 /// Returns this carrier's oldest splat, parts and underclothes included, or null with none.
 /datum/component/dirtiness/proc/oldest_mess()
@@ -1004,7 +1018,8 @@
  * On a taur suit, a sprite spanning the taur canvas (dirt_taur_fitted()), the suit's back splats draw as pools along
  * the taur body's back too, and the general deposits that body would take as its hem band, on the canvas round that
  * tile. While it holds general dirt, its upper part's image, mess and all, draws over the hem band and the pools; a
- * suit holding mess alone draws it under its pools. Off the body it draws none.
+ * suit holding mess alone draws it under its pools. Off the body it draws none. Blood run down below a taur's waist
+ * onto a taur-fitted garment's cloth draws under all of it (ready_taur_blood_cloth_masks()), with or without mess.
  *
  * Arguments:
  * - source: The item.
@@ -1015,12 +1030,20 @@
  */
 /datum/component/dirtiness/proc/on_worn_overlays(obj/item/source, list/overlays, mutable_appearance/standing, mutable_appearance/draw_target, isinhands, icon_file, bodyshape)
 	SIGNAL_HANDLER
-	if(isinhands || !length(mess_splats) || !ishuman(source.loc))
+	if(isinhands || !ishuman(source.loc))
 		return
 	var/mob/living/carbon/human/wearer = source.loc
+	var/datum/dirt_masks/blood = ready_taur_blood_cloth_masks(source, wearer, draw_target)
+	if(!blood?.baked && !length(mess_splats))
+		return
+	var/list/shift = dirt_worn_shift(source)
+	// the taur canvas is centred on the body's tile, as the taur body's images are
+	if(blood?.baked)
+		overlays += dirt_mess_inset_image(blood.baked, shift[1] - DIRT_TAUR_INSET, shift[2])
+	if(!length(mess_splats))
+		return
 	// the worn wrapper isn't drawn yet, so the sprite being built tells a taur suit, as dirt_taur_fitted() would
 	var/taur_fitted = dirt_taur_suit_sprite(draw_target?.icon, wearer)
-	var/list/shift = dirt_worn_shift(source)
 	var/datum/dirt_masks/masks = ready_cloth_masks(source, wearer)
 	var/datum/dirt_masks/pools = taur_fitted ? ready_taur_cloth_masks(source, wearer) : null
 	// the taur canvas is centred on the body's tile, as the taur body's images are
@@ -1115,7 +1138,8 @@
 /**
  * Follows what a person wears: a change to the underclothes has their masks made again for what's drawn now, and a
  * change to any slot that covers skin has SSdirt check, once the slots settle, whether the skin's mess fades at other
- * edges now (check_cover()).
+ * edges now (check_cover()). A taur's uniform or suit changing, its blood with it, is checked the same way, for the blood
+ * below its waist.
  *
  * Arguments:
  * - source: The person.
@@ -1127,7 +1151,7 @@
 		return
 	if(cache_index == BODY_LAYER)
 		forget_underclothes_masks()
-	if(length(mess_splats) || length(underclothes_splats) || length(part_mess_splats))
+	if(length(mess_splats) || length(underclothes_splats) || length(part_mess_splats) || taur_blood || ((cache_index == UNIFORM_LAYER || cache_index == SUIT_LAYER) && source.organs_slot[ORGAN_SLOT_EXTERNAL_TAUR]))
 		SSdirt.redraw_later(source, DIRT_REDRAW_COVER)
 
 /**
@@ -1151,8 +1175,9 @@
 /**
  * Takes a taur body's or another drawn part's dirt off as it leaves the body, as a genital leaving takes its share,
  * and has SSdirt look again once the change settles. Its leaving draws the body. Eyes leaving are let go of
- * (forget_skin_reads()). A taur body leaving has whether the body is hidden read again (skin_hidden()), and lets go of
- * what its rider was read from (rider_reads).
+ * (forget_skin_reads()). A taur body leaving has whether the body is hidden read again (skin_hidden()), lets go of
+ * what its rider was read from (rider_reads) and of its blood below the waist, and has a cover check delete any carrier
+ * left holding nothing (check_taur_blood()).
  *
  * Arguments:
  * - source: The person.
@@ -1167,6 +1192,9 @@
 		hidden_read = null
 		rider_reads = null
 		rider_reads_for = null
+		drop_taur_blood()
+		// the blood below its waist goes, and any carrier left holding nothing with it (check_taur_blood())
+		SSdirt.redraw_later(source, DIRT_REDRAW_COVER)
 	else if(!part_splats?[organ.slot])
 		return
 	drop_part(organ.slot)
@@ -1236,12 +1264,15 @@
 /**
  * Has the skin's masks made again if what the body wears over its skin changed since they were asked for, so its
  * splats fade out beside what it wears now and its general deposits draw painted only while it's bare
- * (dirt_bare_bodied()), and the underwear's where it holds general deposits painted otherwise. Draws the body if any
- * changed.
+ * (dirt_bare_bodied()), and the underwear's where it holds general deposits painted otherwise, and a taur's blood
+ * below the waist where what it's drawn from changed (check_taur_blood()). Draws the body if any changed.
  */
 /datum/component/dirtiness/proc/check_cover()
 	var/mob/living/carbon/human/body = parent
-	var/changed = FALSE
+	var/changed = check_taur_blood()
+	// let go, holding nothing once its blood went
+	if(QDELETED(src))
+		return
 	if(length(mess_splats) && !(skin?.request && cover_key == dirt_sprites_key(dirt_cover_sprites(body))))
 		skin?.forget(FALSE)
 		changed = TRUE
