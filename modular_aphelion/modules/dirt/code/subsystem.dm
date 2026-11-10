@@ -3,14 +3,15 @@
 /// How many templates SSdirt keeps built, besides SSdirt.human_template: about 220 KB each, so about 3.5 MB, and one
 /// a queued job holds lives until that job is done. One built again costs about 30 ms, spread over four fires.
 #define DIRT_TEMPLATE_CACHE_SIZE 16
-/// How many masks SSdirt keeps: 0.1-2.1 KB each with its place here, icons aside (measured; the most a skin set with
-/// its parts), so 0.1-0.5 MB. Masks dropped and made again reuse their cached rasters and icons' resource cache entries.
+/// How many masks SSdirt keeps: 0.1-2.1 KB each with its place here, icons aside (measured, the most for a skin's set
+/// with its parts), so 0.1-0.5 MB. Masks dropped and made again reuse their cached rasters and icons' resource cache
+/// entries.
 #define DIRT_MASK_CACHE_SIZE 256
-/// How many splats' rasters SSdirt keeps, each one text under its key, four characters a run of pixels in one role and
-/// thickness (/datum/dirt_pixels/proc/drawn(); about 2.1 pixels a run, so the text about 37% shorter than at three
-/// characters a pixel): about 0.85-1.4 KB each, from 1.3-2.0 KB measured at three a pixel, scratch included, so under
-/// 2.9 MB. At about 200 players the live keys (about 6400) outnumber it, so an idle player's old splats are rasterised
-/// again when that body's masks are made again.
+/// How many splats' rasters SSdirt keeps. Each is one text under its key, with four characters for each run of pixels
+/// in one role and thickness (/datum/dirt_pixels/proc/drawn()). A run averages about 2.1 pixels, so the text is about
+/// 37% shorter than at three characters a pixel. That makes about 0.85-1.4 KB each, from 1.3-2.0 KB measured at three a
+/// pixel, scratch included, so under 2.9 MB. At about 200 players the live keys (about 6400) outnumber it, so an idle
+/// player's old splats are rasterised again when that body's masks are made again.
 #define DIRT_RASTER_CACHE_SIZE 2048
 /// How many whole sprite directions dirt_sprite_pixels() keeps, the ones read most lately: about 1.1 KB each, so under
 /// 300 KB. Only SSdirt's pieces read them: a template up to 40, a body's masks a few dozen.
@@ -20,20 +21,20 @@
 #define DIRT_SPRITE_FACINGS 2048
 /// What a cached raster's directions are joined by: drawn() writes only "0" to "o" (ASCII 48 to 111).
 #define DIRT_RASTER_SEPARATOR ","
-/// How many seed texts' draft-stream words SSdirt keeps (/datum/dirt_draft_words): a general deposit's stream draws
-/// up to about 250 words, three packed in four numbers, so about 3 KB a text at most and 0.8 KB at the median (67
-/// words), 0.2-0.77 MB; the open one's twister state adds 10 KB. Seeding a text again costs about 1,250 32-bit
-/// products (2.8 ms). A cold pass over every general cause draws 223 texts: 64 seeded 464 times, 128 391, 256 each
-/// once (measured).
+/// How many seed texts' draft-stream words SSdirt keeps (/datum/dirt_draft_words). A general deposit's stream draws up
+/// to about 250 words, three packed in four numbers. That's about 3 KB a text at most and 0.8 KB at the median (67
+/// words), so 0.2-0.77 MB. The open text's twister state adds 10 KB. Seeding a text again costs about 1,250 32-bit
+/// products (2.8 ms). The general causes use 223 seed texts between them (measured), so at 256 each text is seeded only
+/// once.
 #define DIRT_DRAFT_TEXTS 256
-/// How many sweat multipliers SSdirt keeps (/datum/dirt_mask_request/wet), the ones asked for most lately, each one
-/// baked icon under its key: one for each garment look and masks sweat lies on. The smallest power of two that holds 80
-/// looks asked for again in turn, so none is made again: 281-434 B a multiplier's set and 142-250 B its icon
-/// (measured), so about 55-90 KB.
+/// How many sweat multipliers SSdirt keeps (/datum/dirt_mask_request/wet), the ones asked for most lately. Each is one
+/// baked icon under its key, one for each garment look and the masks sweat lies on. It's the smallest power of two that
+/// holds 80 looks asked for again in turn, so none is made again. A multiplier's set takes 281-434 B and its icon
+/// 142-250 B (measured), so about 55-90 KB.
 #define DIRT_WET_CACHE_SIZE 128
-/// How many wags' sprites SSdirt keeps (/datum/dirt_mask_job/var/sprite_frames), the ones baked most lately: every
-/// frame's pixels and where each takes the still's dirt from, 2.7-14 KB a tile tail's and 34-91 KB a taur tail's
-/// (measured), so about 1.5 MB at 16.
+/// How many wags' sprites SSdirt keeps (/datum/dirt_mask_job/var/sprite_frames), the ones baked most lately. Each holds
+/// every frame's pixels and where each pixel takes the still tail's dirt from. A tile tail's take 2.7-14 KB and a taur
+/// tail's 34-91 KB (measured), so about 1.5 MB at 16.
 #define DIRT_WAG_SPRITE_CACHE_SIZE 16
 
 /**
@@ -125,8 +126,8 @@ SUBSYSTEM_DEF(dirt)
 	var/alist/metrics
 	/// The job building human_template and measuring `metrics`, while it waits.
 	var/datum/dirt_template_job/metric/metric_job
-	/// The plain human template, kept for the round once built, or FALSE when it couldn't be, which isn't built again:
-	/// underclothes coverage is judged on it (dirt_underclothes_on()). Admins can't edit it (vv_edit_var()).
+	/// The plain human template, kept for the round once built, or FALSE if it couldn't be and won't be built again.
+	/// Underclothes coverage is judged on it (dirt_underclothes_on()). Admins can't edit it (vv_edit_var()).
 	var/datum/dirt_template/human_template
 	/// The materials but slime, by id (dirt_material()), made at their first use. Admins can't edit it (vv_edit_var()).
 	var/alist/materials
@@ -144,23 +145,24 @@ SUBSYSTEM_DEF(dirt)
 	/// The one entry of draft_words holding its twister's state, so it makes more words without seeding again. Admins
 	/// can't edit it (vv_edit_var()).
 	var/datum/dirt_draft_words/draft_open
-	/// Whether a general deposit is being drawn under DIRT_DRAFT_EXACT (dirt_rasterise()): its noise samples v23's hash.
-	/// Admins can't edit it (vv_edit_var()).
+	/// Whether a general deposit is being drawn under DIRT_DRAFT_EXACT (dirt_rasterise()), so its noise samples the
+	/// draft's hash. Admins can't edit it (vv_edit_var()).
 	var/drafting = FALSE
-	/// The v23 noise lattice points the general deposit being drawn has sampled: alist(seed = alist(point key = value)),
-	/// emptied as each begins and ends (dirt_drafted()) and past DIRT_LATTICE_POINTS (dirt_draft_noise()). A field's band
-	/// swaps in the lattice the field kept from its earlier bands (/datum/dirt_canvas_field/var/lattice), and a mask
-	/// job's direction the one it kept from the deposit's others (/datum/dirt_mask_job/var/lattice), and takes it back as
-	/// it ends; between pieces this holds an empty one. Admins can't edit it (vv_edit_var()).
+	/// The points of the draft's noise lattice that the general deposit being drawn has sampled: alist(seed =
+	/// alist(point key = value)). It's emptied as each deposit begins and ends (dirt_drafted()), and once it's past
+	/// DIRT_LATTICE_POINTS (dirt_draft_noise()). A field's band swaps in the lattice the field kept from its earlier
+	/// bands (/datum/dirt_canvas_field/var/lattice). A mask job's direction swaps in the one the job kept from the
+	/// deposit's other directions (/datum/dirt_mask_job/var/lattice). Each takes its lattice back as it ends, and
+	/// between pieces this holds an empty one. Admins can't edit it (vv_edit_var()).
 	var/alist/lattice = alist()
 	/// How many points `lattice` holds.
 	var/lattice_points = 0
 	/// Sweat's multipliers by key (dirt_wet_key()): /datum/dirt_masks holding the icon, or FALSE when one can't be
 	/// made. The DIRT_WET_CACHE_SIZE asked for most lately are kept. Admins can't edit it (vv_edit_var()).
 	var/datum/bulge_bounded_cache/dirt_recent/wet_icons/wet_icons = new
-	/// What wags' frames show by their sprites (/datum/dirt_wag_source/proc/sprite_key()), the DIRT_WAG_SPRITE_CACHE_SIZE
-	/// baked most lately, as a wag's job noted them (/datum/dirt_mask_job/var/sprite_frames): a wag baked again, for other
-	/// dirt or another body, reads no sprite. Admins can't edit it (vv_edit_var()).
+	/// What wags' frames show, keyed by their sprites (/datum/dirt_wag_source/proc/sprite_key()), as a wag's job noted
+	/// them (/datum/dirt_mask_job/var/sprite_frames). The DIRT_WAG_SPRITE_CACHE_SIZE baked most lately are kept. A wag
+	/// baked again, for other dirt or another body, reads no sprite. Admins can't edit it (vv_edit_var()).
 	var/datum/bulge_bounded_cache/dirt_recent/wag_sprites/wag_sprites = new
 
 /// Drops the jobs still waiting, so nothing waits on them forever.
@@ -198,9 +200,9 @@ SUBSYSTEM_DEF(dirt)
 	wag_sprites = SSdirt.wag_sprites
 
 /**
- * Refuses admin edits of the caches and the jobs waiting: a mask, template, measure, material, draft-stream word, sweat
- * multiplier or wag's sprites edited by hand would be drawn for the rest of the round, and a list of jobs replaced
- * would break masks_for() for the round.
+ * Refuses admin edits of the caches and the jobs waiting. A mask, template, measure, material, draft-stream word, sweat
+ * multiplier or wag's sprites edited by hand would be drawn for the rest of the round. A list of jobs replaced would
+ * break masks_for() for the round.
  *
  * Arguments:
  * - var_name: The var.
@@ -240,10 +242,11 @@ SUBSYSTEM_DEF(dirt)
 	return human?.surfaces[direction]
 
 /**
- * Returns the plain human template, built now if it isn't yet, out of its place in the queue, for what can't wait for
- * it: general dirt is judged on it as it lands (dirt_shown_carriers()). It's queued at init, so it's built long before
- * anyone lands dirt; this is for tests and for a landing in the first moments of the round. Null if it can't be built:
- * a build that failed is kept as failed for the round, as a failed job is, so no landing builds it again.
+ * Returns the plain human template, built now out of its place in the queue if it isn't built yet. It's for what can't
+ * wait, because general dirt is judged on it as it lands (dirt_shown_carriers()). It's queued at init, so it's built
+ * long before anyone lands dirt. This is for tests and for a landing in the first moments of the round. Returns null if
+ * it can't be built. A build that failed is kept as failed for the round, as a failed job is, so no landing builds it
+ * again.
  */
 /datum/controller/subsystem/dirt/proc/human_template_now()
 	RETURN_TYPE(/datum/dirt_template)
@@ -298,9 +301,9 @@ SUBSYSTEM_DEF(dirt)
 	max_fire_cost = max(max_fire_cost, TICK_DELTA_TO_MS(TICK_USAGE - started))
 
 /**
- * Queues a job: an animated wag's frames (/datum/dirt_wag_source) last, any other, a one-frame wag's too, ahead of the
- * animated wags waiting, each of which takes up to a second or more, but never ahead of the first job, which may be part
- * made. Other jobs keep their order.
+ * Queues a job. An animated wag's frames (/datum/dirt_wag_source) go last. Any other job, a one-frame wag's too, goes
+ * ahead of the animated wags waiting, each of which takes up to a second or more. It never goes ahead of the first job,
+ * which may be part made. Other jobs keep their order.
  *
  * Arguments:
  * - job: The job.
@@ -346,7 +349,7 @@ SUBSYSTEM_DEF(dirt)
  * - redraw_body: The body drawing them, drawn again once they're made.
  * - redraw_flags: DIRT_REDRAW_* flags, what to draw again on it.
  * - previous: The masks the asking drawing draws until these are made, or null. A job made here holds them for
- *   limb_masks() (/datum/dirt_mask_job/var/previous); a job already waiting keeps its own.
+ *   limb_masks() (/datum/dirt_mask_job/var/previous). A job already waiting keeps its own.
  */
 /datum/controller/subsystem/dirt/proc/masks_for(datum/dirt_mask_request/request, mob/living/carbon/human/redraw_body, redraw_flags, datum/dirt_masks/previous = null)
 	RETURN_TYPE(/datum/dirt_masks)
@@ -362,7 +365,7 @@ SUBSYSTEM_DEF(dirt)
 	var/datum/dirt_mask_job/job = new(request, key)
 	job.previous = previous
 #ifdef DIRT_MASKS_DEFERRED
-	// one that failed isn't built again
+	// a failed human template is FALSE, not null, so it isn't queued again
 	if(!metrics && !metric_job && isnull(human_template))
 		queue_human_template()
 	if(request.zone_sources)
@@ -381,9 +384,9 @@ SUBSYSTEM_DEF(dirt)
 #endif
 
 /**
- * Stops a body waiting for the masks queued under a key, and drops their job, part made or not, once no other body
- * still around waits for them, so masks nothing would draw aren't made: a wag's frames whose splats changed first.
- * Never through finished(), which would cache them as failed for whoever asks next.
+ * Stops a body waiting for the masks queued under a key. Once no other body still around waits for them, it drops their
+ * job, part made or not. So masks that nothing would draw aren't made, such as a wag's frames whose splats changed
+ * first. It never drops the job through finished(), which would cache the masks as failed for whoever asks next.
  *
  * Arguments:
  * - key: The masks' key.
@@ -472,8 +475,8 @@ SUBSYSTEM_DEF(dirt)
 	return TRUE
 
 /**
- * Makes the next piece of a job. A piece that runtimes fails its job, so it can't hold up the jobs queued after it, and
- * stops drafting, should it have stopped in a general deposit's drawing.
+ * Makes the next piece of a job. A piece that runtimes fails its job, so it can't hold up the jobs queued after it. It
+ * also stops drafting, in case the runtime came in the middle of drawing a general deposit.
  *
  * Arguments:
  * - job: The job.
@@ -552,8 +555,8 @@ SUBSYSTEM_DEF(dirt)
  */
 /datum/dirt_template_job/metric
 
-/// Measures dirt_metric(), unless it failed or something measured it meanwhile, and keeps the template, or that it
-/// failed.
+/// Measures dirt_metric() unless the build failed or something measured it meanwhile. Keeps the template, or FALSE if
+/// it failed.
 /datum/dirt_template_job/metric/finished()
 	if(SSdirt.metric_job == src)
 		SSdirt.metric_job = null
@@ -564,8 +567,8 @@ SUBSYSTEM_DEF(dirt)
 	else if(isnull(SSdirt.human_template))
 		SSdirt.human_template = FALSE
 
-/// Caches the masks, or FALSE when they failed, and notes the bodies that waited for them to be drawn again. Sweat's
-/// multipliers go in SSdirt.wet_icons, and a wag's sprites as its frames were read, whole, in SSdirt.wag_sprites.
+/// Caches the masks, or FALSE if they failed, and notes the bodies that waited for them, to be drawn again. Sweat's
+/// multipliers go in SSdirt.wet_icons. A wag's sprites, as its frames were read, go whole in SSdirt.wag_sprites.
 /datum/dirt_mask_job/finished()
 	SSdirt.mask_jobs -= key
 	var/datum/bulge_bounded_cache/kept = request.kind == DIRT_MASKS_WET ? SSdirt.wet_icons : SSdirt.masks
@@ -687,8 +690,8 @@ SUBSYSTEM_DEF(dirt)
 	return drawn
 
 /**
- * Draws again what masks finished for this body would change. A taur noted for its garment's stain without a carrier
- * of dirt (dirt_note_taur_stain()) gets one here, outside the render, while the blood below its waist draws.
+ * Draws again what masks finished for this body would change. A taur noted for its garment's stain while it had no
+ * carrier of dirt (dirt_note_taur_stain()) gets one here, outside the render, while the blood below its waist draws.
  *
  * Arguments:
  * - redraw_flags: DIRT_REDRAW_* flags, what to draw again.

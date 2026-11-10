@@ -1,5 +1,5 @@
-/// How many sprites' coverage of a zone dirt_sprite_zone_pixels() keeps: about 1.86 KB each with its key (measured), so
-/// about 0.9 MB.
+/// How many sprites' coverage of a zone dirt_sprite_zone_pixels() keeps. Each takes about 1.86 KB with its key
+/// (measured), so about 0.9 MB in all.
 #define DIRT_COVERAGE_READS 512
 
 /**
@@ -100,7 +100,7 @@
 
 /**
  * Returns whether a garment is drawn on its wearer's taur body as a taur suit, as its slot draws it now
- * (dirt_taur_suit_sprite()), which takes the taur body's dirt.
+ * (dirt_taur_suit_sprite()). A taur suit takes the taur body's dirt.
  *
  * Arguments:
  * - garment: The worn item.
@@ -111,8 +111,8 @@
 	return dirt_taur_suit_sprite(sprite?.icon, wearer)
 
 /**
- * Returns whether a worn sprite draws a taur suit: its wearer has a taur body, and it spans the 64x32 taur canvas, the
- * body's own tile in its middle. A 64x64 hat or back item doesn't.
+ * Returns whether a worn sprite draws a taur suit. It does if its wearer has a taur body and the sprite spans the 64x32
+ * taur canvas, with the body's own tile in its middle. A 64x64 hat or back item doesn't.
  *
  * Arguments:
  * - sprite_icon: The sprite's icon, or null.
@@ -239,8 +239,8 @@
 
 /**
  * Returns the colour a body's preferences give a piece of underclothes, as get_underwear_overlays() passes it to
- * make_appearance(), which draws a static accessory without it: dirt_underclothes_sprites() draws the piece with it, and
- * sweat's multiplier reads the piece in it.
+ * make_appearance(), which draws a static accessory without it. dirt_underclothes_sprites() draws the piece in this
+ * colour, and sweat's multiplier reads the piece in it too.
  *
  * Arguments:
  * - body: The body.
@@ -270,7 +270,7 @@
 	return "[piece]|[name]"
 
 /**
- * Returns the piece of underclothes an underclothes key is kept under (dirt_underclothes_key()): its
+ * Returns the piece of underclothes an underclothes key (dirt_underclothes_key()) names, as its
  * DIRT_UNDERCLOTHES_* define.
  *
  * Arguments:
@@ -385,10 +385,10 @@
 	return kinds
 
 /**
- * Returns which of a zone's pixels a sprite covers, read at those pixels only, facing the way that shows the zone or
- * the way given. Kept for each sprite, zone, direction and placement given, the oldest dropped past
- * DIRT_COVERAGE_READS. A sprite its wrapper moves off the tile is read where it lies over the body's tile, whatever its
- * size; one drawn on the tile covers none unless it's 32x32. You should NEVER modify the list it returns.
+ * Returns which of a zone's pixels a sprite covers, read at those pixels only, facing the way given or else the way
+ * that shows the zone. It keeps a result for each sprite, zone, direction and placement, and drops the oldest past
+ * DIRT_COVERAGE_READS. A sprite that its wrapper moves off the tile is read where it lies over the body's tile,
+ * whatever its size. One drawn on the tile covers none unless it's 32x32. You should NEVER modify the list it returns.
  *
  * Arguments:
  * - sheet: The sprite's icon file, or an icon made at run time.
@@ -471,10 +471,10 @@
 	return pixels
 
 /**
- * Returns the plain human template's body pixels in one direction, as indexes in row-major order: every one, or those
- * one zone's image shows (dirt_pixel_zones()). Null until SSdirt has built that direction
- * (/datum/controller/subsystem/dirt/proc/human_surface()). Each is read once a round. You should NEVER modify the list
- * it returns.
+ * Returns the plain human template's body pixels in one direction, as indexes in row-major order. It returns every
+ * one, or only those one zone's image shows (dirt_pixel_zones()). Returns null until SSdirt has built that direction
+ * (/datum/controller/subsystem/dirt/proc/human_surface()). Each list is read once a round. You should NEVER modify the
+ * list it returns.
  *
  * Arguments:
  * - direction: The direction.
@@ -510,17 +510,17 @@
 
 /**
  * Returns what shows on each limb of a person, as general dirt lands on it: alist(carrier = the limbs it shows on,
- * DIRT_LIMB_BIT() of each), each carrier a worn item (dirt_carrier_slots()), an underclothes key
+ * DIRT_LIMB_BIT() of each). Each carrier is a worn item (dirt_carrier_slots()), an underclothes key
  * (dirt_underclothes_key()) or DIRT_CARRIER_SKIN. Each is judged as dirt_underclothes_on() judges a piece, on the plain
- * human template's body facing south and north, every one that shows rather than the one that shows most: a carrier
- * shows on a limb where its sprite covers that limb's pixels and nothing drawn over it does.
- * - Worn items are read as drawn (bulge_drawn_leaf()), in the order of the layers they're drawn at, where their
- *   wrappers put them over the body's tile (dirt_worn_shift()), so a 64x64 hat or a large back item shows too. A taur
- *   suit shows there as any garment, its upper part over the rider; its hem band takes the taur body's besides
- *   (dirt_taur_suit()).
- * - The hands, drawn over the uniform (BODYPARTS_HIGH_LAYER), are skin there.
- * - The underclothes go under every worn item, and the skin, what's left, under everything.
- * Drawn parts and a taur body take theirs by their own rules (dirt_shape_slots()).
+ * human template's body facing south and north. Every carrier that shows counts, not only the one that shows most. A
+ * carrier shows on a limb where its sprite covers that limb's pixels and nothing drawn over it does.
+ * - Worn items are read as drawn (bulge_drawn_leaf()), in the order of the layers they're drawn at. They're read where
+ *   their wrappers put them over the body's tile (dirt_worn_shift()), so a 64x64 hat or a large back item shows too.
+ *   A taur suit shows there as any garment does, with its upper part over the rider. Its hem band also takes the taur
+ *   body's general dirt (dirt_taur_suit()).
+ * - The hands, drawn over the uniform (BODYPARTS_HIGH_LAYER), count as skin at that layer.
+ * - The underclothes go under every worn item. The skin takes what's left, under everything.
+ * Drawn parts and a taur body take their dirt by their own rules (dirt_shape_slots()).
  * The template is built now if SSdirt hasn't built it yet.
  *
  * Arguments:
@@ -531,15 +531,15 @@
 	. = alist()
 	if(!SSdirt.human_template_now())
 		return
-	// topmost first: list(carrier, icon, icon state, the layer it's drawn at, where a worn item's wrapper puts it), the
-	// hands with no icon
+	// topmost first: list(carrier, icon, icon state, the layer it's drawn at, where a worn item's wrapper puts it)
+	// the hands' entry has no icon
 	var/list/stack = list(list(DIRT_CARRIER_SKIN, null, null, -BODYPARTS_HIGH_LAYER, null))
 	for(var/slot in dirt_carrier_slots())
 		var/obj/item/worn = target.get_item_by_slot(slot)
 		var/image/root = worn && bulge_drawn_root(target.overlays_standing[dirt_slot_layer(slot)])
 		var/image/leaf = bulge_drawn_leaf(root)
 		if(leaf)
-			// one its wrapper moves off the tile is read where it lies
+			// if its wrapper moves it off the tile, read it where it lies
 			var/list/shift = dirt_worn_shift(worn)
 			stack += list(list(worn, leaf.icon, leaf.icon_state, root.layer, (shift[1] || shift[2]) ? shift : null))
 	sortTim(stack, GLOBAL_PROC_REF(cmp_dirt_drawn_topmost))
@@ -568,17 +568,17 @@
 		if(skin)
 			.[DIRT_CARRIER_SKIN] |= skin
 
-/// Sorts what a body draws from dirt_shown_carriers() topmost first: the lower layer number draws over.
+/// Sorts what a body draws from dirt_shown_carriers() topmost first. The lower layer number draws over, so it's first.
 /proc/cmp_dirt_drawn_topmost(list/first, list/second)
 	return second[4] - first[4]
 
 /**
- * Returns whether a body is bare, so its skin and underwear take the painted designs where a cause has one: more than
- * DIRT_BARE_SHARE of the chest's pixels on the plain human template, facing south, show skin past its garments
- * (dirt_cover_layers()) and its undershirt, bra and socks. Underwear takes the skin's dirt, so it covers nothing here.
- * It judges by what the skin's masks fade beside (dirt_cover_sprites()), so a change to it has them made again
- * (/datum/component/dirtiness/proc/check_cover()). False until SSdirt has built the template, and while the body is
- * hidden (dirt_body_hidden()).
+ * Returns whether a body is bare, so its skin and underwear take the painted designs where a cause has one. A body is
+ * bare when more than DIRT_BARE_SHARE of the chest's pixels on the plain human template, facing south, show skin past
+ * its garments (dirt_cover_layers()) and its undershirt, bra and socks. Underwear takes the skin's dirt, so it covers
+ * nothing here. This judges by what the skin's masks fade beside (dirt_cover_sprites()), so a change to those sprites
+ * has the masks made again (/datum/component/dirtiness/proc/check_cover()). Returns FALSE until SSdirt has built the
+ * template, and while the body is hidden (dirt_body_hidden()).
  *
  * Arguments:
  * - body: The body.
@@ -603,9 +603,10 @@
 	return bare > DIRT_BARE_SHARE * length(chest)
 
 /**
- * Returns whether a body is hidden under a worn sprite larger than its tile, as a sleeping bag is: its uniform's or
- * suit's sprite as drawn isn't 32x32 and isn't a taur suit (dirt_taur_suit_sprite()). Its skin draws no dirt while it
- * is, and keeps it. Putting such a sprite on or off changes what the skin fades beside, so check_cover() draws it again.
+ * Returns whether a body is hidden under a worn sprite larger than its tile, as a sleeping bag is. It is when its
+ * uniform's or suit's sprite as drawn isn't 32x32 and isn't a taur suit (dirt_taur_suit_sprite()). Its skin then draws
+ * no dirt, and keeps it. Putting such a sprite on or off changes what the skin fades beside, so check_cover() redraws
+ * the body.
  *
  * Arguments:
  * - body: The body.
@@ -684,10 +685,10 @@
 	var/absent = FALSE
 	/// What the request's parts were made from, as its owner writes it, where its owner checks it.
 	var/parts_key
-	/// Sweat's multiplier drawn with the masks (current_wet()): its icon, held while a new one is made and after
-	/// SSdirt.wet_icons drops it; null for none.
+	/// The icon of sweat's multiplier drawn with the masks (current_wet()), or null for none. It's held while a new one
+	/// is made, and after SSdirt.wet_icons drops it.
 	var/wet
-	/// The key of the multiplier held (dirt_wet_key()), or null when none is: the one asked for if it couldn't be made.
+	/// The key of the multiplier held (dirt_wet_key()), or of the one asked for if it couldn't be made, else null.
 	var/wet_key
 
 /**
@@ -721,8 +722,8 @@
 
 /**
  * Returns the masks to draw: the request's once made, else the ones before them, or null. Until they're made SSdirt
- * draws `body` again once they are, whoever queued them. A job this queues holds the masks drawn now, so each limb
- * whose runs are unchanged keeps its icon (/datum/dirt_mask_job/proc/limb_masks()).
+ * draws `body` again once they are, whoever queued them. A job that this queues holds the masks drawn now, so each
+ * limb whose runs are unchanged keeps its icon (/datum/dirt_mask_job/proc/limb_masks()).
  *
  * Arguments:
  * - body: The body they're drawn on.

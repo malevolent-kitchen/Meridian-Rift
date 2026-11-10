@@ -5,8 +5,8 @@
 	var/dirt_source_key
 	/// What the genital drew as a part source (dirt_part_source_of()) under dirt_source_key, or null.
 	var/datum/dirt_part_source/dirt_source
-	/// dirt_source's place over the skin (/datum/dirt_part_source/proc/placed_key() at DIRT_SKIN_LAYER), once asked for;
-	/// or null.
+	/// dirt_source's place over the skin (/datum/dirt_part_source/proc/placed_key() at DIRT_SKIN_LAYER), or null
+	/// until it's asked for.
 	var/dirt_source_placed
 
 /**
@@ -28,7 +28,7 @@
 	if(!sharing && !body_baked)
 		return
 	var/kind = dirt_part_kind(limb.owner.get_organ_slot(organ_slot))
-	// body_baked's keys, as its masks' part_keys hold them: the list the render key asks about too
+	// part_keys holds body_baked's keys, and the render key asks about the same list
 	if(body_baked && !dirt_keys_of_kind(carrier.skin.masks.part_keys, kind))
 		if(!sharing)
 			return
@@ -41,14 +41,14 @@
 	if(container)
 		.[container] = NONE
 
-/// Adds the key of the share's masks, or "pending" while they're made, and of the skin's general dirt on it, so the
-/// limb's images follow them, kept on its own mob (limb_icons_for()).
+/// Adds the key of the share's masks, or "pending" while they're made, and the key of the skin's general dirt on it.
+/// The limb's images then follow them and stay on its own mob (limb_icons_for()).
 /datum/bodypart_overlay/mutant/genital/icon_render_key(obj/item/bodypart/limb)
 	. = ..()
 	var/datum/component/dirtiness/carrier = dirt_drawn_carrier(limb)
 	var/datum/dirt_drawing/skin = carrier?.skin
-	// while the skin's request draws general dirt on parts, its masks are brought up to date first, as the skin's
-	// overlay would: it may be keyed after this one
+	// if the skin's request draws general dirt on parts, bring its masks up to date first, as the skin's overlay
+	// would, because that overlay may be keyed after this one
 	var/datum/dirt_masks/skin_masks = skin?.request?.deposit_parts ? skin.current(limb.owner, DIRT_REDRAW_BODY) : skin?.masks
 	// checked first, so a clean genital's redraws don't build the key string
 	if(!length(carrier?.part_mess_splats[organ_slot]) && !skin_masks?.part_keys)
@@ -60,10 +60,11 @@
 
 /**
  * Returns what the genital's own dirt draws as, for keys, after DIRT_PRIVATE_KEY: the key of the skin's general dirt on
- * it (/datum/dirt_masks/var/part_keys), and its share's masks' key, "pending" while they're made; or null while it has
- * neither or doesn't draw as itself. Asking queues share masks not made yet. Given its own render key, the part source
- * is read again only when that changes: the key covers the genital's sprites, colours, layering and device, which are
- * what the part source is read from. Its place over the skin is read once for each part source, which is never changed.
+ * it (/datum/dirt_masks/var/part_keys), and its share's masks' key, or "pending" while they're made. It's null while
+ * it has neither or doesn't draw as itself. Asking queues share masks not made yet. Given its own render key, the part
+ * source is read again only when that key changes, because the key covers the genital's sprites, colours, layering
+ * and device, which the part source is read from. Its place over the skin is read once for each part source, which
+ * never changes.
  *
  * Arguments:
  * - limb: The limb it's drawn on.
@@ -74,8 +75,8 @@
 	carrier ||= dirt_drawn_carrier(limb)
 	var/sharing = length(carrier?.part_mess_splats[organ_slot])
 	var/alist/body_keys = carrier?.skin?.masks?.part_keys
-	// a key starts with its part's kind (/datum/dirt_part_source/proc/part_key()): without one of this kind, the part
-	// source needn't be read for it. The organ is read from the slot list itself, as get_organ_slot() reads it.
+	// a key starts with its part's kind (/datum/dirt_part_source/proc/part_key()), so without a key of this kind the
+	// part source needn't be read for it. The organ is read from the slot list itself, as get_organ_slot() reads it.
 	if(body_keys && !dirt_keys_of_kind(body_keys, dirt_part_kind(limb.owner.organs_slot[organ_slot])))
 		body_keys = null
 	if(!sharing && !body_keys)
@@ -101,10 +102,10 @@
 
 /**
  * Returns whether some keys of part sources include one of a kind (/datum/dirt_part_source/proc/part_key()). The kinds
- * a list's keys start with are read once and kept with that list, by reference, until another list is asked about:
- * the lists asked about are skin masks' part keys (/datum/dirt_masks/var/part_keys), written only while their masks
- * are made and never changed after, so a body's genitals, each asking of its own kind, read them once a redraw. It
- * keeps one list and its kinds' names, no datums.
+ * a list's keys start with are read once and kept with that list, by reference, until another list is asked about.
+ * The lists asked about are skin masks' part keys (/datum/dirt_masks/var/part_keys). Those are written only while
+ * their masks are made and never changed after, so a body's genitals, each asking of its own kind, read them once a
+ * redraw. It keeps one list and its kinds' names, no datums.
  *
  * Arguments:
  * - keys: alist(placed or part key = anything), never changed once asked about, or null.
@@ -135,8 +136,8 @@
 	return dirt_part_source_of(kind, dirt_part_images(limb, kind))
 
 /**
- * Returns the carrier of the genital's owner's dirt while the genital draws as itself, so its own and the skin's can go
- * on it, or null.
+ * Returns the carrier of the genital's owner's dirt while the genital draws as itself, or null. While it does, its own
+ * mess and the skin's general dirt can go on it.
  *
  * Arguments:
  * - limb: The limb it's drawn on.

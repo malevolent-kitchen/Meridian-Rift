@@ -1,5 +1,5 @@
 /**
- * Returns pixels up a limb as h.
+ * Returns a distance in pixels up a limb as h, the height along it: 0 at its lowest row, 1 at its highest.
  *
  * Arguments:
  * - limb: A DIRT_LIMB_* define.
@@ -18,7 +18,7 @@
 	return (limb == DIRT_LIMB_R_LEG || limb == DIRT_LIMB_R_ARM) ? 1 : -1
 
 /**
- * Returns the legs, the dirtier side's first.
+ * Returns both legs, the one on the dirtier side first.
  *
  * Arguments:
  * - side: The mob's dirtier side, 1 or -1.
@@ -44,10 +44,10 @@
 	return levels
 
 /**
- * Returns a coat up a leg from its sole and the height its line sits at: list(/datum/dirt_feature/coatline, pixels).
- * The line varies by variant, tilts at least 1.5 px front to back, rises on the dirtier leg (0.5, 1.5 and 2 px by level,
- * so level 1 stays contact only), carries a tongue at levels 2 and 3, and stops 2.5 px under the leg's top, so the
- * belt never cuts it into a level row. Every draw is made whatever the level.
+ * Returns a coat up a leg from its sole, and the height its line sits at: list(/datum/dirt_feature/coatline, pixels).
+ * The line varies by variant and tilts at least 1.5 px from front to back. On the dirtier leg it rises 0.5, 1.5 and
+ * 2 px by level, so level 1 stays contact only. It carries a tongue at levels 2 and 3. It stops 2.5 px under the leg's
+ * top, so the belt never cuts it into a level row. The proc makes every random draw whatever the level.
  *
  * Arguments:
  * - rng: The deposit's stream.
@@ -83,8 +83,8 @@
 	return list(new /datum/dirt_feature/coatline(limb, top, solid[level], tilt, tongue, film[level], windows), top)
 
 /**
- * Returns specks kicked up round a calf, a little more at the back, 1.5 to 3.5 px over its coat's line after a clean
- * pixel, a few of them drips. Five are drawn whatever the count.
+ * Returns specks kicked up round a calf, a little more at the back. Each sits 1.5 to 3.5 px over its coat's line,
+ * after a clean pixel, and a few of them are drips. Five are drawn from the stream whatever the count.
  *
  * Arguments:
  * - rng: The deposit's stream.
@@ -151,8 +151,8 @@
 	return features
 
 /**
- * Returns dust's features: a thin coat from the shoes, which a light material lifts (dirt_thin_light()), settling on
- * the knees from level 2, the lap at 3, and the shoulders.
+ * Returns dust's features: a thin coat from the shoes, which a light material lifts (dirt_thin_light()). From level 2
+ * dust settles on the knees and the shoulders, and at level 3 on the lap too.
  *
  * Arguments:
  * - level: 1 to 3.
@@ -180,9 +180,9 @@
 	return features
 
 /**
- * Returns kneeling's features: the kneeling knee, the dirtier side's, takes a patch from the kneecap down the shin (a
- * small packed core on the kneecap, film up the thigh); the other knee a level less, with film down its shin; the
- * kneeling boot's toe cap; the fingertips.
+ * Returns kneeling's features. The kneeling knee, on the dirtier side, takes a patch from the kneecap down the shin,
+ * with a small packed core on the kneecap and film up the thigh. The other knee takes a level less, with film down its
+ * shin. The kneeling boot's toe cap and the fingertips take dirt too.
  *
  * Arguments:
  * - level: 1 to 3.
@@ -226,8 +226,8 @@
 	return features
 
 /**
- * Returns crawling's features: kneeling's, then a broad, broken patch on the belly off its middle (a streak down the
- * middle read as a necktie) and, from level 2, patches on the forearms' fronts.
+ * Returns crawling's features: kneeling's, then a broad, broken patch on the belly, off its middle because a streak
+ * down the middle reads as a necktie. From level 2 the forearms' fronts take patches too.
  *
  * Arguments:
  * - level: 1 to 3.
@@ -252,8 +252,8 @@
 
 /**
  * Returns everyday wear's features, as costume departments age clothes. Soiling darkens the collar, the cuffs, the
- * trouser hems over the boots and the pocket edges, on cloth only; abrasion lightens the knees, the seat and the
- * elbows in the fleck tone, ringed in film so it marks light cloth too. At level 3 the dirtier thigh's front wears.
+ * trouser hems over the boots and the pocket edges, on cloth only. Abrasion lightens the knees, the seat and the elbows
+ * in the fleck tone, ringed in film so it marks light cloth too. At level 3 the dirtier thigh's front wears.
  *
  * Arguments:
  * - level: 1 to 3.
@@ -312,9 +312,9 @@
 	return features
 
 /**
- * Returns a fall's features, in mud or dirt: the side that hit the ground, mostly the front, takes broad patches
- * across the torso, the thighs, the knees and, from level 2, the forearms; the hands that broke the fall; drips
- * running down from the torso's patch; drops thrown round it. A fall forwards smudges the face from level 2.
+ * Returns a fall's features, in mud or dirt. The side that hit the ground, mostly the front, takes broad patches across
+ * the torso, the thighs and the knees, and from level 2 the forearms. The hands that broke the fall take dirt too.
+ * Drips run down from the torso's patch, with drops thrown round it. A fall forwards smudges the face from level 2.
  *
  * Arguments:
  * - level: 1 to 3.

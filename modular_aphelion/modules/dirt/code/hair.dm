@@ -1,15 +1,15 @@
-// The hairstyle as a carrier of general dirt: held by the person under DIRT_CARRIER_HAIR with their drawn parts'
-// (/datum/component/dirtiness/var/part_splats), taking what reaches the hair (dirt_hair_levels()) while it shows, and
-// drawn in one container over the hair (/obj/item/bodypart/head/proc/dirt_hair_overlay()), and one more over its pieces
-// drawn over hats where it has them. Its masks are the hair's own pixels less its darkest strands, read from the icon
-// the head draws and those pieces together (dirt_hair_source()), merged, despeckled and given a wet glint
-// (dirt_hair_dirt()).
+// The hairstyle as a carrier of general dirt. The person holds its splats under DIRT_CARRIER_HAIR, with their drawn
+// parts' (/datum/component/dirtiness/var/part_splats). While the hair shows, it takes what reaches it
+// (dirt_hair_levels()). Its dirt is drawn in one container over the hair
+// (/obj/item/bodypart/head/proc/dirt_hair_overlay()), and in one more over its pieces drawn over hats, where it has
+// them. Its masks lie on the hair's own pixels less its darkest strands, read from the icon the head draws and those
+// pieces together (dirt_hair_source()). They're merged, despeckled and given a wet glint (dirt_hair_dirt()).
 
 /**
- * Returns the causes that reach the hair, each with the first level it does at, as the reference generator's
- * HAIR_CAUSES: full coverage from level 2, a douse and slime on the head from level 1, smoke and slime lain in with the
- * back from level 3. A deposit of another cause, or under its level, draws nothing on the hair. You should NEVER modify
- * it.
+ * Returns the causes that reach the hair, each with the first level at which it reaches it, as the reference
+ * generator's HAIR_CAUSES. Full coverage reaches it from level 2. A douse and slime on the head reach it from level 1,
+ * and smoke and slime lain in with the back from level 3. A deposit of another cause, or under its level, draws nothing
+ * on the hair. You should NEVER modify it.
  */
 /proc/dirt_hair_levels()
 	RETURN_TYPE(/alist)
@@ -25,9 +25,10 @@
 	return levels
 
 /**
- * Returns whether a person's hair takes a general cause's dirt in a material: a cause that reaches the hair at some
- * level (dirt_hair_levels()), never wet cloth's, while the hair shows (dirt_hair_source()). A deposit under the cause's
- * first hair level is taken all the same and draws nothing, so another raising it draws as the body's does.
+ * Returns whether a person's hair takes a general cause's dirt in a material. It takes a cause that reaches the hair at
+ * some level (dirt_hair_levels()) while the hair shows (dirt_hair_source()). It never takes dirt in a material that
+ * wets cloth. A deposit under the cause's first hair level is taken all the same and draws nothing. Once another raises
+ * it, it draws as the body's does.
  *
  * Arguments:
  * - target: The person.
@@ -41,11 +42,12 @@
 	return istype(head) && !!head.dirt_hair_source()
 
 /**
- * Returns the hair as dirt reads it while the head draws it, as get_hair_overlays() does: the icon its hairstyle draws
- * from (getCachedIcon(), its inner appendages blended in and the hair masks of what's worn cut out) on the canvas it
- * fits, one layer, and its pieces drawn over hats that show (dirt_hair_outer_states()) another over it, from the
- * hairstyle's sheet. Null while the hair isn't drawn (hidden by what's worn, husked, a head without hair, debrained,
- * bald) or sits on no canvas. Made once for each such icon and its pieces shown, which the hairstyles keep.
+ * Returns the hair as dirt reads it while the head draws it, as get_hair_overlays() does. One layer is the icon its
+ * hairstyle draws from (getCachedIcon()), on the canvas it fits. That icon has the hairstyle's inner appendages blended
+ * in, and the hair masks of what's worn cut out. Another layer over it holds its pieces drawn over hats that show
+ * (dirt_hair_outer_states()), from the hairstyle's sheet. Returns null while the hair isn't drawn (hidden by what's
+ * worn, husked, a head without hair, debrained, bald) or sits on no canvas. A source is made once for each such icon
+ * and the pieces shown, and kept, as the hairstyles keep those icons.
  */
 /obj/item/bodypart/head/proc/dirt_hair_source()
 	RETURN_TYPE(/datum/dirt_shape_source)
@@ -69,18 +71,18 @@
 	if(!canvas)
 		source = FALSE
 	else if(outer_states)
-		// drawn over the hair, so a pixel both draw is the piece's
+		// the pieces draw over the hair, so a pixel both draw belongs to the piece
 		source = new /datum/dirt_shape_source(sheet, alist(DIRT_CARRIER_HAIR = list(null), DIRT_HAIR_OUTER = outer_states), list(DIRT_CARRIER_HAIR, DIRT_HAIR_OUTER), canvas, DIRT_SHAPE_HAIR)
 		source.layer_sheets = alist(DIRT_HAIR_OUTER = style.icon)
 	else
-		// its one state read as null, whatever it's named
+		// the icon's one state is read as null, whatever it's named
 		source = new /datum/dirt_shape_source(sheet, alist(DIRT_CARRIER_HAIR = list(null)), list(DIRT_CARRIER_HAIR), canvas, DIRT_SHAPE_HAIR)
 	sources[sheet_key] = source
 	return source || null
 
 /**
  * Returns the states of a hairstyle's pieces drawn over hats that show, in its order, as get_base_hair_overlays() draws
- * them: each but those in a zone a hair mask of what's worn strictly covers. Null for none.
+ * them. A piece doesn't show in a zone that a hair mask of what's worn strictly covers. Null for none.
  *
  * Arguments:
  * - style: The hairstyle.
@@ -98,9 +100,9 @@
 			LAZYADD(., appendage_state)
 
 /**
- * Adds the key of the hair's dirt's masks, or "pending" while they're made, after DIRT_PRIVATE_KEY, while the hair
- * shows and holds some: the hair is drawn again with the head (update_body_parts()), so made masks draw. Asking queues
- * masks not made yet.
+ * Adds the key of the hair's dirt's masks after DIRT_PRIVATE_KEY, or "pending" while they're made, while the hair shows
+ * and holds some dirt. The hair is drawn again with the head (update_body_parts()), so the masks draw once they're
+ * made. Asking queues masks not made yet.
  */
 /obj/item/bodypart/head/generate_icon_key()
 	. = ..()
@@ -123,10 +125,10 @@
 		dirt_hair_overlay(.)
 
 /**
- * Adds the hair's dirt to the hair's images while the hair shows: one container at the hair's layer, offsets and alpha,
- * as get_base_hair_overlays() draws the hair, holding its baked image, kept to the hair's own pixels, drawn after the
- * hair, its gradient and paint; and where its pieces drawn over hats show, one more at their layer, drawn after them,
- * holding the dirt on their pixels. Its masks are asked for as the head's render key asks (generate_icon_key()).
+ * Adds the hair's dirt to the hair's images while the hair shows. One container at the hair's layer, offsets and alpha,
+ * as get_base_hair_overlays() draws the hair, holds its baked image, kept to the hair's own pixels. It's drawn after
+ * the hair, its gradient and paint. Where its pieces drawn over hats show, one more at their layer, drawn after them,
+ * holds the dirt on their pixels. Its masks are asked for as the head's render key asks (generate_icon_key()).
  *
  * Arguments:
  * - images: The hair's images, as get_hair_overlays() returns them, added to.
@@ -172,9 +174,9 @@
 	return container
 
 /**
- * Merges one direction of the hair's deposits into its dirt (dirt_hair_dirt()), from the rasters of those that reach it
- * at their level (rasterise_shape_deposit()), in the request's order, on the hair and its pieces drawn over hats
- * together (dirt_hair_layers_brightness()).
+ * Merges one direction of the hair's deposits into its dirt (dirt_hair_dirt()). It reads the rasters of the deposits
+ * that reach the hair at their level (rasterise_shape_deposit()), in the request's order. It merges them on the hair
+ * and its pieces drawn over hats together (dirt_hair_layers_brightness()).
  *
  * Arguments:
  * - direction: The direction.
@@ -256,7 +258,7 @@
  */
 /proc/dirt_hair_kept(alist/brightness)
 	RETURN_TYPE(/alist)
-	// brightness * 4096 + index, exact in a float: brightness reaches 765, an index 1536 on the tallest canvas
+	// brightness * 4096 + index is exact in a float, as brightness reaches 765 and an index 1536 on the tallest canvas
 	var/list/ranked = list()
 	for(var/index, value in brightness)
 		ranked += value * 4096 + index
@@ -271,10 +273,11 @@
 	return kept
 
 /**
- * Returns a hairstyle's own pixels in one direction, uncoloured, any opacity counting, each with its brightness, its
- * red, green and blue together: alist(index = brightness) in row-major order on a canvas `width` across and `height`
- * tall, none for a sprite of another size. The hair's colour is never read, so no colour orders its strands or its
- * glint otherwise. Kept with the sprites dirt reads (SSdirt.sprite_reads). You should NEVER modify it.
+ * Returns a hairstyle's own pixels in one direction, uncoloured, with any opacity counting. Each pixel has its
+ * brightness, its red, green and blue added together. The result is alist(index = brightness) in row-major order on a
+ * canvas `width` across and `height` tall. It holds none for a sprite of another size. The hair's colour is never read,
+ * so no colour changes which strands are darkest or where the glint goes. It's kept with the sprites dirt reads
+ * (SSdirt.sprite_reads). You should NEVER modify it.
  *
  * Arguments:
  * - sheet: The hairstyle's icon file, or the icon it draws from (getCachedIcon()).
@@ -302,8 +305,9 @@
 
 /**
  * Returns the pixels of a hairstyle and its pieces drawn over hats in one direction, each with its brightness, as
- * dirt_hair_brightness() reads one sprite's: alist(index = brightness) in row-major order, a piece's own where it draws,
- * the last listed over the others, as they're drawn over the hair. The hair's own alone with no pieces.
+ * dirt_hair_brightness() reads one sprite's: alist(index = brightness) in row-major order. Where a piece draws, the
+ * pixel is the piece's, and the last piece listed is over the others, as they're drawn over the hair. With no pieces,
+ * it's the hair's own alone.
  *
  * Arguments:
  * - sheet, state: The hairstyle's, as dirt_hair_brightness() takes them.
@@ -332,14 +336,14 @@
 	return together
 
 /**
- * The hair's pixels less its darkest strands as a surface dirt_despeckle() reads one: the haze it rings a lone pixel
- * with keeps to them, as the reference generator's despeckle keeps to the hair.
+ * The hair's pixels less its darkest strands, as a surface that dirt_despeckle() reads. The haze the despeckle rings a
+ * lone pixel with keeps to those pixels, as the reference generator's despeckle keeps to the hair.
  */
 /datum/dirt_hair_view
 	parent_type = /datum/dirt_surface
 
 /**
- * Maps the hair's kept pixels, each on the head. Not a body's surface, so the body's New() isn't run.
+ * Maps each of the hair's kept pixels to the head. This isn't a body's surface, so the body's New() isn't run.
  *
  * Arguments:
  * - kept: alist(index = TRUE) on them, from dirt_hair_kept().

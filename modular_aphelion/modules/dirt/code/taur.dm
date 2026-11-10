@@ -4,23 +4,23 @@
 #define DIRT_MESS_TAUR_SEED "semen:aimed_back:taur"
 
 /**
- * A drawn shape's sprite as dirt reads it: each of its layers' states, its colour layers' together (a matrixed part's
- * channel images), as it draws them on its canvas (dirt_canvases()): a taur body, a tail, wings, ears, horns or another
- * drawn part. Made once and never changed.
+ * A drawn shape's sprite as dirt reads it: the states of each of its layers, as it draws them on its canvas
+ * (dirt_canvases()). A layer's colour layers are taken together (a matrixed part's channel images). The shape is a taur
+ * body, a tail, wings, ears, horns or another drawn part. It's made once and never changed.
  */
 /datum/dirt_shape_source
 	/// The sheet: an icon file, or an icon made at run time.
 	var/icon
 	/// alist(EXTERNAL_* layer key = list of the states drawn at that layer).
 	var/alist/layer_states
-	/// Its layer keys, lowest drawn first; a taur body's with its rider among them (dirt_taur_stack()).
+	/// Its layer keys, lowest drawn first. A taur body's include its rider (dirt_taur_stack()).
 	var/list/stack
 	/// The DIRT_CANVAS_* define it's drawn on.
 	var/canvas
 	/// The DIRT_SHAPE_* define it takes dirt as.
 	var/kind
-	/// alist(layer key = the sheet its states are drawn from) for a layer drawn from another sheet than `icon`, as the
-	/// hair's outer pieces are; or null.
+	/// alist(layer key = the sheet its states are drawn from) for each layer drawn from a sheet other than `icon`, as
+	/// the hair's outer pieces are. Null when there's no such layer.
 	var/alist/layer_sheets
 	/// shape_key(), once built.
 	var/cached_key
@@ -50,7 +50,7 @@
 /datum/dirt_shape_source/proc/sheet_of(layer_key)
 	return layer_sheets?[layer_key] || icon
 
-/// Returns what the source draws, as text: shapes with the same key take dirt on the same pixels.
+/// Returns what the source draws, as text. Shapes with the same key take dirt on the same pixels.
 /datum/dirt_shape_source/proc/shape_key()
 	if(cached_key)
 		return cached_key
@@ -63,8 +63,8 @@
 	return cached_key
 
 /**
- * A taur body's sprite as dirt reads it, on the 64x32 taur canvas, its layers stacked round its rider (dirt_taur_stack()).
- * A mess aimed at the back puts pools along the back these pixels show (dirt_taur_pools()).
+ * A taur body's sprite as dirt reads it, on the 64x32 taur canvas, with its layers stacked round its rider
+ * (dirt_taur_stack()). Mess aimed at the back puts pools along the back that these pixels show (dirt_taur_pools()).
  */
 /datum/dirt_taur_source
 	parent_type = /datum/dirt_shape_source
@@ -103,9 +103,9 @@
 
 /**
  * Returns what a taur canvas shows, lowest first, as the game draws it over a taur's own pixels: the taur body's behind
- * layer, the rider's limbs, the taur's adjacent and front-under layers, a taur-fitted garment's cloth, then its front
- * layers, which are drawn over the suit. Blood below the waist reads it (dirt_blood_carriers()); mess keeps
- * dirt_taur_stack(). You should NEVER modify it.
+ * layer, the rider's limbs, the taur's adjacent and front-under layers, a taur-fitted garment's cloth, then the taur's
+ * front layers, which are drawn over that garment. Blood below the waist reads this stack (dirt_blood_carriers()),
+ * while mess keeps dirt_taur_stack(). You should NEVER modify it.
  */
 /proc/dirt_taur_drawn_stack()
 	RETURN_TYPE(/list)
@@ -113,19 +113,19 @@
 	return stack
 
 /**
- * Returns what each pixel of a shape's canvas shows in one direction: the EXTERNAL_* layer of the shape drawn last over
- * it, as its stack draws them, DIRT_TAUR_RIDER on a taur body where the rider (the body, 16 px in) is drawn over it,
- * DIRT_TAUR_CLOTH where a taur-fitted garment is, or null.
+ * Returns what each pixel of a shape's canvas shows in one direction. That's the EXTERNAL_* layer of the shape drawn
+ * last over it, in its stack's order. On a taur body it's DIRT_TAUR_RIDER where the rider (the body, 16 px in) is drawn
+ * over it. It's DIRT_TAUR_CLOTH where a taur-fitted garment is, and null where nothing is.
  *
  * Arguments:
  * - source: The shape.
- * - rider: On a taur body, the rider's surface in that direction, the template of the body drawn on it; else null.
+ * - rider: On a taur body, the rider's surface in that direction (the template of the body drawn on it). Else null.
  * - direction: The direction.
  * - stack: The layer keys to stack, lowest first, or null for the source's own.
- * - cloth_pixels: With DIRT_TAUR_CLOTH in `stack`, the garment's pixels on the canvas, as dirt_sprite_pixels() reads
+ * - cloth_pixels: If `stack` holds DIRT_TAUR_CLOTH, the garment's pixels on the canvas, as dirt_sprite_pixels() reads
  *   them.
- * - rows: On a taur body, the row of the rider's surface each row shows, as its height stretches it
- *   (dirt_height_rows()), or null for its surface as it is.
+ * - rows: On a taur body, the row of the rider's surface that each row shows once the rider's height stretches it
+ *   (dirt_height_rows()). Null to use the surface unstretched.
  */
 /proc/dirt_taur_owners(datum/dirt_shape_source/source, datum/dirt_surface/rider, direction, list/stack = null, list/cloth_pixels = null, list/rows = null)
 	RETURN_TYPE(/list)
@@ -162,8 +162,8 @@
 	return owners
 
 /**
- * Returns a shape's own pixels in one direction, as alist(index = TRUE) in row-major order: every one its layers show,
- * the rider's left out.
+ * Returns a shape's own pixels in one direction, as alist(index = TRUE) in row-major order: every pixel its layers
+ * show, leaving out the rider's.
  *
  * Arguments:
  * - owners: What each pixel of its canvas shows, from dirt_taur_owners().
@@ -178,8 +178,8 @@
 	return mask
 
 /**
- * Returns a back shot's pools on a taur body in one direction: dirt_splat_rasterise() of mess on the pixels the taur
- * body shows, keeping clear of the rider's mess there.
+ * Returns a back shot's pools on a taur body in one direction. dirt_splat_rasterise() draws them as mess on the pixels
+ * the taur body shows, keeping clear of the rider's mess there.
  *
  * Arguments:
  * - owners: What each pixel of the taur canvas shows, from dirt_taur_owners().
@@ -202,10 +202,10 @@
 	return dirt_splat_rasterise(mask, "[DIRT_CAUSE_AIMED_PREFIX][DIRT_ZONE_BACK]", dirt_material(DIRT_MATERIAL_MESS), level, variant, DIRT_SHAPE_TAUR, direction, 1, avoid)
 
 /**
- * Returns a splat drawn in a shape's own pixels in one direction, the one entry for slime and mess on taur bodies,
- * wings and tails. Mess keeps exactly the surface it has: a back shot's pools on a taur body
- * (dirt_mess_splat_rasterise()), drawn the portable way. Anything else lands as slime's lumps
- * (dirt_slime_splat_rasterise()), drawn drafting.
+ * Returns a splat drawn in a shape's own pixels in one direction. It's the one entry point for slime and mess on taur
+ * bodies, wings and tails. Mess draws only as a back shot's pools on a taur body (dirt_mess_splat_rasterise()), drawn
+ * the portable way, and any other mess draws nothing. Every other material lands as slime's lumps
+ * (dirt_slime_splat_rasterise()), drawn while drafting.
  *
  * Arguments:
  * - mask: alist(index = TRUE) on the shape's pixels, on its kind's canvas (dirt_shape_canvas()).
@@ -216,7 +216,7 @@
  * - kind: A DIRT_SHAPE_* define.
  * - direction: The direction.
  * - side: The mob's dirtier side, 1 or -1.
- * - avoid: For mess, alist(index = TRUE) on the rider's mess, which the pools keep clear of; or null.
+ * - avoid: For mess, alist(index = TRUE) on the rider's mess, which the pools keep clear of. Else null.
  */
 /proc/dirt_splat_rasterise(alist/mask, cause, datum/dirt_material/material, level, variant, kind, direction, side = 1, alist/avoid = null)
 	RETURN_TYPE(/datum/dirt_pixels)
@@ -509,12 +509,12 @@
 		drawn.put_index(index, role, thickness)
 
 /**
- * Returns slime landed in a shape's own pixels in one direction, from the "splat:<cause>:<kind>:<variant>" stream:
- * lumps in the region its cause reaches on that kind of shape (dirt_splat_region()), darkest underneath with a glint
- * on top, drips running down from them ending in a bulb, and spatter beside them, never off the shape. One lump, run
- * and speck of spatter at level 1, three lumps, two runs and two at 2, five, four and three at 3. Drawn inside
- * dirt_splat_rasterise()'s drafting, where the lumps' starts are picked from the region column by column, as the draft
- * picked them.
+ * Returns slime landed in a shape's own pixels in one direction, from the "splat:<cause>:<kind>:<variant>" stream. It
+ * draws lumps in the region its cause reaches on that kind of shape (dirt_splat_region()), darkest underneath with a
+ * glint on top. Drips run down from them and end in a bulb, and spatter lies beside them. Nothing lands off the shape.
+ * Level 1 draws one lump, one run and one speck of spatter, level 2 three lumps, two runs and two specks, and level 3
+ * five, four and three. It's drawn inside the drafting that dirt_splat_rasterise() sets up (SSdirt.drafting), so the
+ * lumps' starts are picked from the region column by column, as the draft picked them.
  *
  * Arguments:
  * - mask: alist(index = TRUE) on the shape's pixels, on its kind's canvas (dirt_shape_canvas()).
@@ -555,7 +555,7 @@
 	var/list/sizes = list()
 	for(var/size_number in 1 to 8)
 		sizes += rng.uniform(1.1, 1.6)
-	// a streak's angle and lengths, which lumps don't take
+	// random draws for a streak's angle and lengths, which lumps don't take
 	rng.uniform(25, 155)
 	for(var/length_number in 1 to 8)
 		rng.uniform(3, 6.5)
@@ -602,13 +602,13 @@
 	return drawn
 
 /**
- * Draws a role on a pixel of a shape, where the role drawn there doesn't outrank it: never off the shape's pixels.
+ * Draws a role on a pixel of a shape unless the role drawn there outranks it. It never draws off the shape's pixels.
  *
  * Arguments:
  * - drawn: The mask, drawn on.
  * - mask: alist(index = TRUE) on the shape's pixels.
  * - ranks: dirt_role_ranks().
- * - column, row: The pixel, from the left and from the top, from 0; it may lie off the canvas.
+ * - column, row: The pixel, from the left and from the top, from 0. It may lie off the canvas.
  * - role: A DIRT_ROLE_* define.
  * - thickness: How thick it lies.
  */
@@ -623,7 +623,7 @@
 		drawn.put_index(index, role, thickness)
 
 /**
- * Returns a coordinate rounded to a whole pixel: halves up, or while drawing drafting to even, as the draft's round()
+ * Returns a coordinate rounded to a whole pixel. Halves round up, or to even while drafting, as the draft's round()
  * took them.
  *
  * Arguments:
@@ -656,9 +656,9 @@
 	return istype(taur) && taur.can_draw_on_bodypart(chest, target) && !!taur.dirt_read_source(chest)
 
 /**
- * Returns whether a general cause's dirt in a material lands on a taur's lower half, its taur body or the taur suit
- * over it: what reaches the legs it stands in place of, and slime on the back, the front or the legs
- * (dirt_splat_region()). Wet cloth never does: neither a coat nor a hem band takes sweat.
+ * Returns whether a general cause's dirt in a material lands on a taur's lower half: its taur body, or the taur suit
+ * over it. It lands if it reaches the legs the taur body stands in place of, or if it's slime on the back, the front
+ * or the legs (dirt_splat_region()). A wet material never does, because neither a coat nor a hem band takes sweat.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
@@ -673,8 +673,8 @@
 	return !!(dirt_cause_reach(cause, material) & (DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG)))
 
 /**
- * Returns the taur suit a taur wears over its taur body (dirt_taur_fitted()), the outermost, or null: it takes the
- * general dirt the taur body would, as its hem band.
+ * Returns the outermost taur suit a taur wears over its taur body (dirt_taur_fitted()), or null. The suit takes the
+ * general dirt the taur body would take, as its hem band.
  *
  * Arguments:
  * - target: The person.
@@ -688,7 +688,7 @@
 	return null
 
 /**
- * Returns a blank the size of a canvas (dirt_canvases()), for masks on it. You should NEVER modify it.
+ * Returns a blank icon the size of a canvas (dirt_canvases()), for masks on it. You should NEVER modify it.
  *
  * Arguments:
  * - canvas: A DIRT_CANVAS_* define.

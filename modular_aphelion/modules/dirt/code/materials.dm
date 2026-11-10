@@ -11,7 +11,7 @@
 	/// What examine calls it.
 	var/name
 	/// Each role's list(colour, alpha from 0 to 1), indexed by DIRT_ROLE_* define, haze included: the film's colour at
-	/// half its alpha. A material without a glint of its own glints in its fleck's. You should NEVER modify it.
+	/// half its alpha. A material without a glint of its own glints in its fleck's tint. You should NEVER modify it.
 	var/list/tints
 	/// A DIRT_EDGE_* define.
 	var/edge = DIRT_EDGE_NONE
@@ -22,15 +22,15 @@
 	/// For slime and blood, the colour it's made from: "#RRGGBB".
 	var/base_colour
 
-/// Keyed by its id, as a splat stores every material but slime and blood.
+/// Keys it by its id, as a splat stores every material but slime and blood.
 /datum/dirt_material/New()
 	. = ..()
 	key = id
 
 /**
- * Returns what of the material changes a raster's pixels under a cause, as text: its edge, its flags, and "d" where the
- * cause draws it a step darker. Materials alike in these share rasters, which take colours only in the bake: every
- * slime colour shares one, and oil grease's but where it's splashed.
+ * Returns, as text, the parts of the material that change a raster's pixels under a cause: its edge, its flags, and
+ * "d" where the cause draws it a step darker. Materials alike in these share rasters, which take colours only in the
+ * bake. Every slime colour shares one, and oil shares grease's except where it's splashed.
  *
  * Arguments:
  * - cause: The DIRT_CAUSE_* define it's drawn by.
@@ -143,7 +143,7 @@
 	)
 	edge = DIRT_EDGE_HALO
 	flags = DIRT_MATERIAL_SHEEN | DIRT_MATERIAL_GLOSSY
-	// splashed, its brown film vanished on dark cloth
+	// splashed, its brown film vanishes on dark cloth
 	darker_causes = list(DIRT_CAUSE_SPLASH)
 
 /datum/dirt_material/grease
@@ -172,7 +172,7 @@
 		list("#8A8A90", 0.45),
 	)
 
-/// Its tints are how wet the cloth is: white, as the cloth's own colour darkens under it.
+/// Its tints say how wet the cloth is. They're white, because the cloth's own colour darkens under it.
 /datum/dirt_material/sweat
 	id = DIRT_MATERIAL_SWEAT
 	name = "sweat"
@@ -227,13 +227,13 @@
 	tints = dirt_blood_tints(colour)
 
 /**
- * Returns a material, shared: one made once a round for each id, and slime's and blood's by their colour, the newest
- * DIRT_SLIME_COLOURS and DIRT_BLOOD_COLOURS kept (SSdirt.slime_materials, SSdirt.blood_materials).
+ * Returns a shared material. One is made once a round for each id, and slime and blood get one for each colour.
+ * SSdirt.slime_materials keeps the newest DIRT_SLIME_COLOURS, and SSdirt.blood_materials the newest DIRT_BLOOD_COLOURS.
  *
  * Arguments:
  * - id: A DIRT_MATERIAL_* define, or a splat's material, "slime#RRGGBB" for slime, "blood#RRGGBB" for blood.
- * - colour: Slime's or blood's colour, "#RRGGBB" in either case, with DIRT_MATERIAL_SLIME or DIRT_MATERIAL_BLOOD as
- *   the id.
+ * - colour: Slime's or blood's colour, "#RRGGBB" in upper or lower case, with DIRT_MATERIAL_SLIME or
+ *   DIRT_MATERIAL_BLOOD as the id.
  *
  * Returns null for an id that isn't a material's, slime or blood without a colour, or a colour that isn't "#RRGGBB".
  */
@@ -264,7 +264,7 @@
 	return kept.store_value(key, coloured_id == DIRT_MATERIAL_BLOOD ? new /datum/dirt_material/blood(colour) : new /datum/dirt_material/slime(colour))
 
 /**
- * Returns every material but slime and blood, made: alist(DIRT_MATERIAL_* define = /datum/dirt_material).
+ * Makes every material but slime and blood, and returns them as alist(DIRT_MATERIAL_* define = /datum/dirt_material).
  */
 /proc/dirt_made_materials()
 	RETURN_TYPE(/alist)
@@ -276,9 +276,9 @@
 
 /**
  * Returns slime's tints from its colour, indexed by DIRT_ROLE_* define, as the reference generator's ramp makes them
- * from tg's own slimes: shadows turned toward blue or magenta, a warm colour less (turned far, its underside read as
- * dried blood), highlights toward yellow; saturation full at the base and gone only in the highlight; value from about
- * a quarter to nine tenths, never black or white.
+ * from tg's own slimes. Shadows turn toward blue or magenta, and a warm colour turns less, because its underside reads
+ * as dried blood if it turns far. Highlights turn toward yellow. Saturation is full at the base and gone only in the
+ * highlight. Value runs from about a quarter to nine tenths, never black or white.
  *
  * Arguments:
  * - colour: "#RRGGBB".
@@ -305,7 +305,7 @@
 
 /**
  * Returns one tone of slime's ramp as "#RRGGBB", upper case: the colour's hue turned toward another, at a value and
- * saturation, each kept from 0 to 1, each channel rounded halves up.
+ * saturation each kept from 0 to 1. Each channel rounds halves up.
  *
  * Arguments:
  * - hue: The slime's hue, from 0 up to 1.
@@ -319,12 +319,12 @@
 	return uppertext(rgb(floor(channels[1] * 255 + 0.5), floor(channels[2] * 255 + 0.5), floor(channels[3] * 255 + 0.5)))
 
 /**
- * Returns blood's tints from its colour, indexed by DIRT_ROLE_* define, only tones tg's own stain shows: its sheets are
- * grey and drawn in the blood's colour, so each role is the colour times a grey, at an alpha, both sampled from the
- * stain's pixels beside the taur waist crop (rows 15-20 of tg's four worn blood sheets, every facing). Sorted by alpha
- * they fall in four bands; film, body and core take the middle grey and alpha of the upper three, haze film's at half
- * its alpha, fleck the darkest grey the dense ones show at core's alpha, and glint body's. Each channel rounds halves up,
- * each alpha to three decimals.
+ * Returns blood's tints from its colour, indexed by DIRT_ROLE_* define, in only the tones tg's own stain shows. The
+ * stain's sheets are grey and drawn in the blood's colour, so each role is the colour times a grey, at an alpha. Both
+ * are taken from the stain's pixels beside the taur waist crop (rows 15-20 of tg's four worn blood sheets, every
+ * facing). Sorted by alpha they fall in four bands. Film, body and core take the middle grey and alpha of the upper
+ * three. Haze takes film's at half its alpha, fleck the darkest grey the dense ones show at core's alpha, and glint
+ * body's. Each channel rounds halves up, and each alpha rounds to three decimals.
  *
  * Arguments:
  * - colour: "#RRGGBB".
@@ -341,7 +341,8 @@
 		. += list(list(tinted, floor(tone[2] * 1000 / 255 + 0.5) / 1000))
 
 /**
- * Returns a hue moved toward another the short way round, by `amount` at most, from 0 up to 1. Hues are turns.
+ * Returns a hue moved toward another the short way round, by `amount` at most, from 0 up to 1. Hues are in turns,
+ * where 1 is the whole colour wheel.
  *
  * Arguments:
  * - hue: The hue.

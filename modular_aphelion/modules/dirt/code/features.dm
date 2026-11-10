@@ -10,18 +10,19 @@
 	var/limb
 	/// The DIRT_ROLE_* define it always draws in, or null to draw in the role its thickness picks.
 	var/role
-	/// The DIRT_ROLE_* define it draws in on bare skin instead, or null: settled soot reaches skin as film only.
+	/// The DIRT_ROLE_* define it draws in on bare skin instead, or null. Settled soot reaches skin as film only.
 	var/skin_role
-	/// Whether it's a veil, an even film that may cover the mouth though never an eye: on a face it keeps to
-	/// dirt_face_zone()'s limits rather than the face's guard.
+	/// Whether it's a veil, an even film that may cover the mouth but never an eye. On a face a veil keeps to
+	/// dirt_face_zone()'s limits rather than the face's guard, which keeps other dirt off the eyes and mouth.
 	var/veil = FALSE
-	/// Whether it's drawn on cloth only: a wipe mark.
+	/// Whether it's drawn on cloth only, as a wipe mark is.
 	var/cloth_only = FALSE
-	/// Whether it's drawn off cloth only, on bare skin.
+	/// Whether it's drawn on bare skin only, and never on cloth.
 	var/skin_only = FALSE
 	/// Whether it's a speck, placed after the coats and kept clear of them (dirt_scatter()), rather than a coat.
 	var/scatter = FALSE
-	/// Whether a broken film ring runs round what it draws (dirt_rings()): abrasion marks dark cloth, its ring light.
+	/// Whether a broken film ring runs round what it draws (dirt_rings()). Abrasion marks dark cloth, and its ring
+	/// marks light cloth.
 	var/ring = FALSE
 	/// Whether it's left out facing east or west: in profile only a back's edge shows, and mess on it read as a strap.
 	var/profile_hidden = FALSE
@@ -39,7 +40,7 @@
 	/// The only level it's drawn from, for a run carried on past its bulb, or null.
 	var/from_level
 	/// alist(pixel index = thickness) on the view it's drawn on, where it lies at all, set by bind() as it's first
-	/// asked for (pixels_on()), until unbind() frees it for another view.
+	/// asked for (pixels_on()). It's kept until unbind() frees the feature for another view.
 	var/alist/drawn_pixels
 	/// Degrees round its limb that one pixel spans, from dirt_metric().
 	var/degrees_per_pixel
@@ -53,11 +54,11 @@
 	var/reach_low = -INFINITY
 	/// The highest h it can reach.
 	var/reach_high = INFINITY
-	/// Its mask job's table of the deposit's noise (/datum/dirt_mask_job/var/deposit_samples), handed to it with its
-	/// level (dirt_level_features()), or null to sample afresh (noise()).
+	/// Its mask job's table of the deposit's noise (/datum/dirt_mask_job/var/deposit_samples), or null to sample afresh
+	/// (noise()). It's handed over each time dirt_level_features() hands out the feature's level.
 	var/alist/deposit_samples
-	/// The part of deposit_samples noise() read last, alist(sample_y = alist(sample_x = value)) for site_seed and
-	/// site_scale, until unbind().
+	/// The part of deposit_samples that noise() read last, for site_seed and site_scale:
+	/// alist(sample_y = alist(sample_x = value)). It's kept until unbind().
 	var/alist/site_samples
 	/// The seed site_samples is for.
 	var/site_seed
@@ -91,8 +92,8 @@
 
 /**
  * Returns how thick the feature lies on each pixel of the view it's drawn on, where it lies at all: alist(pixel index =
- * thickness), worked out the first time (bind()). A feature is drawn on one view at a time: unbind() frees it for the
- * next. You should NEVER modify it.
+ * thickness). It's worked out the first time it's asked for (bind()). A feature is drawn on one view at a time, and
+ * unbind() frees it for the next. You should NEVER modify it.
  *
  * Arguments:
  * - surface: The view's surface.
@@ -107,8 +108,8 @@
 /**
  * Works out the pixels the feature draws on in one view, into drawn_pixels: by default its thickness() on each pixel
  * of its limb it can reach. A few pick their pixels instead. Every pixel's theta lies within 90 degrees of the way the
- * view faces (/datum/dirt_surface/proc/place_pixels()), so a view facing more than 90 degrees past a feature's reach
- * shows none of it, and no pixel is weighed.
+ * view faces (/datum/dirt_surface/proc/place_pixels()). So if a view faces more than 90 degrees past a feature's
+ * reach, it shows none of the feature, and no pixel is weighed.
  *
  * Arguments:
  * - surface: The view's surface.
@@ -119,8 +120,8 @@
 	var/list/rows = surface_rows[limb]
 	if(!rows)
 		return
-	// the facing place_pixels() turns each theta from; a gauss-drawn reach_theta may lie past a half turn, so the turn
-	// to it is wrapped whole, and the 0.01 covers rounding
+	// the facing place_pixels() turns each theta from, and since a gauss-drawn reach_theta can lie past a half turn,
+	// the turn to it is wrapped in full (DIRT_MODULO), and the 0.01 covers rounding
 	var/direction = surface.direction
 	var/facing = direction == NORTH ? 180 : (direction == EAST ? 90 : (direction == WEST ? -90 : 0))
 	if(abs(DIRT_MODULO(reach_theta - facing + 180, 360) - 180) > reach_degrees + 90.01)
@@ -140,19 +141,19 @@
 				drawn_pixels[index] = thickness
 
 /**
- * Frees the feature for another view: what it bound on the last goes, with the part of its job's noise table it read,
- * and it binds again on the next as it's asked for (pixels_on()). The rest it was made with stays, as a mask job draws
- * a deposit's features in each direction in turn (dirt_level_features()).
+ * Frees the feature for another view. It drops what it bound on the last view and the part of its job's noise table
+ * it read, and it binds again on the next view when asked (pixels_on()). The rest of what it was made with stays,
+ * because a mask job draws a deposit's features in each direction in turn (dirt_level_features()).
  */
 /datum/dirt_feature/proc/unbind()
 	drawn_pixels = null
 	site_samples = null
 
 /**
- * Returns two octaves of value noise at a point, dirt_spread_noise()'s. With its mask job's table (deposit_samples),
- * it's the value kept there for the same four numbers, which the table keys exactly, or sampled now and kept. The noise
- * is its arguments' alone in one drafting state, and a job draws every direction of a deposit drafting, so a kept value
- * is what sampling again returns.
+ * Returns two octaves of value noise at a point, as dirt_spread_noise() does. With its mask job's table
+ * (deposit_samples), it returns the value kept there for the same four numbers, which the table keys exactly, or
+ * samples one now and keeps it. In one drafting state (SSdirt.drafting) the noise depends on its arguments alone, and
+ * a job draws every direction of a deposit while drafting. So a kept value is what sampling again returns.
  *
  * Arguments:
  * - sample_x, sample_y, seed, scale: As dirt_spread_noise()'s.
@@ -161,7 +162,7 @@
 	if(!deposit_samples)
 		return dirt_spread_noise(sample_x, sample_y, seed, scale)
 	var/alist/by_y = site_samples
-	// each site samples one seed and scale at every pixel, so this runs once a view; a broken mantle's two take turns
+	// a site samples one seed and scale at every pixel, so this runs once a view, but a broken mantle alternates two
 	if(!by_y || seed != site_seed || scale != site_scale)
 		var/alist/by_scale = deposit_samples[seed]
 		if(!by_scale)
@@ -185,8 +186,8 @@
 
 /**
  * A streak between two surface points, tapering toward its end. A fringe draws a film edge round it; a fluid's drip
- * goes without, since a fringe dithered a 1 px streak. A fringe on one side only keeps two streaks from merging into
- * one blob.
+ * goes without, since a fringe would dither a 1 px streak. A fringe on one side only keeps two streaks from merging
+ * into one blob.
  */
 /datum/dirt_feature/stroke
 	/// The theta it starts at.
@@ -242,8 +243,8 @@
 	reach_high = middle + reach_along
 
 /**
- * Body within the streak's half width of its line, a film fringe 0.7 px past that, on one side only where it keeps to
- * one.
+ * Returns body within the streak's half width of its line, and a film fringe 0.7 px past that. A fringe that keeps to
+ * one side draws on that side only.
  */
 /datum/dirt_feature/stroke/thickness(theta, along)
 	var/turn = theta - start_theta

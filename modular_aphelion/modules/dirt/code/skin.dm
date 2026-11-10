@@ -29,7 +29,7 @@
 	return !!masks && draws_from(masks, bodypart_owner)
 
 /**
- * Returns whether masks hold a baked image this overlay draws on a limb: the limb's own.
+ * Returns whether the masks hold the baked image this overlay draws on a limb, which is the limb's own.
  *
  * Arguments:
  * - masks: The carrier's skin masks.
@@ -39,7 +39,7 @@
 	return !!masks.baked_by_limb[limb.body_zone]
 
 /**
- * Returns the zone whose baked image a layer of this overlay draws: the limb's own.
+ * Returns the zone whose baked image a layer of this overlay draws, which is the limb's own zone.
  *
  * Arguments:
  * - limb: The limb.
@@ -62,9 +62,9 @@
 	return list(DIRT_PRIVATE_KEY, carrier?.skin?.masks?.limb_keys[limb.body_zone])
 
 /**
- * An arm's skin dirt: the arm's baked image at DIRT_SKIN_LAYER, as every limb's, and its hand's at
- * DIRT_HAND_SKIN_LAYER, over the hand, which draws over the uniform and under gloves. Each layer draws only while its
- * baked image has something to draw.
+ * An arm's skin dirt. It draws the arm's baked image at DIRT_SKIN_LAYER, as every limb does, and the hand's at
+ * DIRT_HAND_SKIN_LAYER. That layer lies over the hand and under gloves, and the hand draws over the uniform. Each layer
+ * draws only while its baked image has something to draw.
  */
 /datum/bodypart_overlay/dirt_skin/arm
 	layers = list("" = DIRT_SKIN_LAYER, DIRT_HAND_LAYER_POSTFIX = DIRT_HAND_SKIN_LAYER)
@@ -74,11 +74,11 @@
 	var/alist/baked_by_limb = masks.baked_by_limb
 	return !!(baked_by_limb[limb.body_zone] || baked_by_limb[limb.aux_zone])
 
-/// The "hand" layer draws the hand's baked image, the other the arm's.
+/// The "hand" layer draws the hand's baked image, and the other layer draws the arm's.
 /datum/bodypart_overlay/dirt_skin/arm/layer_zone(obj/item/bodypart/limb, layer_index)
 	return layer_index == "hand" ? limb.aux_zone : limb.body_zone
 
-/// Each layer whose baked image has something to draw: the arm's, the hand's, or both.
+/// Returns an overlay for each layer whose baked image has something to draw: the arm's, the hand's, or both.
 /datum/bodypart_overlay/dirt_skin/arm/get_all_overlays(obj/item/bodypart/limb)
 	. = list()
 	var/alist/baked_by_limb = carrier?.skin?.masks?.baked_by_limb
@@ -86,7 +86,7 @@
 		if(baked_by_limb?[layer_zone(limb, layer_index)])
 			. += get_overlay(limb, layer_index, -layer_number)
 
-/// The arm's and the hand's baked images' keys, after DIRT_PRIVATE_KEY, as every limb's.
+/// The keys of the arm's and the hand's baked images, after DIRT_PRIVATE_KEY as on every limb.
 /datum/bodypart_overlay/dirt_skin/arm/icon_render_key(obj/item/bodypart/limb)
 	var/alist/limb_keys = carrier?.skin?.masks?.limb_keys
 	return list(DIRT_PRIVATE_KEY, limb_keys?[limb.body_zone], limb_keys?[limb.aux_zone])
@@ -104,7 +104,7 @@
 	return ..()
 
 /**
- * Returns a new skin overlay for a limb: an arm's draws its hand too.
+ * Returns a new skin overlay for a limb. An arm's overlay draws its hand too.
  *
  * Arguments:
  * - zone: The limb's body zone.
@@ -169,10 +169,10 @@
 	.[container] = NONE
 
 /**
- * The container, unless every piece drawn holds sweat alone, which bakes no colour; then for each piece whose masks
- * hold sweat its multiplier (current_wet()), drawn on its own beside the container: it darkens the piece under it,
- * where inside the container it would darken only what's in it. Its pixels lie only on those the piece shows, so it
- * draws on nothing else.
+ * Returns the container, unless every piece drawn holds sweat alone, which bakes no colour. After it comes the
+ * multiplier of each piece whose masks hold sweat (current_wet()), drawn on its own beside the container, because
+ * there it darkens the piece under it. Inside the container it would darken only what's in the container. Its pixels
+ * lie only on those the piece shows, so it draws on nothing else.
  */
 /datum/bodypart_overlay/dirt_underclothes/get_all_overlays(obj/item/bodypart/limb)
 	. = list()
@@ -194,9 +194,9 @@
 		.[multiplier] = NONE
 
 /**
- * Returns the sprite a piece of underclothes draws, as current_wet() takes a garment, while its masks drawn hold sweat;
- * else null. Its colour is the one get_underwear_overlays() draws it in: the body's for it (dirt_underclothes_colour()),
- * or none for a static accessory.
+ * Returns the sprite a piece of underclothes draws, in the form current_wet() takes for a garment. Returns null unless
+ * its drawn masks hold sweat. Its colour is the one get_underwear_overlays() draws it in. That's the body's colour for
+ * the piece (dirt_underclothes_colour()), or none for a static accessory.
  *
  * Arguments:
  * - key: The piece's underclothes key (dirt_underclothes_key()).
@@ -212,9 +212,9 @@
 	return list(sprite[1], sprite[2], accessory?.use_static ? null : dirt_underclothes_colour(carrier.parent, piece), null, 0, 0)
 
 /// The drawn masks' keys, after DIRT_PRIVATE_KEY: the chest's images follow them, kept on its own mob
-/// (limb_icons_for()). A piece holding sweat adds the key of the multiplier it holds, taking up one SSdirt has made
-/// since, or asking for one it lacks (current_wet()), so the chest is drawn again with it once it's made, even one
-/// SSdirt dropped before the chest was drawn with it. A bulge look drawn over them adds its own key.
+/// (limb_icons_for()). A piece holding sweat adds the key of the multiplier it holds. It takes up one SSdirt has made
+/// since, or asks for one it lacks (current_wet()). So the chest is drawn again once the multiplier is made, even if
+/// SSdirt dropped it before the chest was drawn with it. A bulge look drawn over the underclothes adds its own key.
 /datum/bodypart_overlay/dirt_underclothes/icon_render_key(obj/item/bodypart/limb)
 	var/list/keys = list(DIRT_PRIVATE_KEY)
 	for(var/key, drawing in carrier?.underclothes_drawings)
@@ -271,9 +271,9 @@
 	return zones
 
 /**
- * Returns the limbs each skin zone's pixels lie on, so its overlay draws while a splat lies on one: alist(body zone =
- * DIRT_LIMB_BIT() of each). The chest's rows from DIRT_BELT down are the legs'; an arm takes its hand. You should NEVER
- * modify it.
+ * Returns the limbs each skin zone's pixels lie on, as alist(body zone = DIRT_LIMB_BIT() of each). A zone's overlay
+ * draws while a splat lies on one of its limbs. The chest's rows from DIRT_BELT down lie on the legs, and an arm takes
+ * its hand. You should NEVER modify it.
  */
 /proc/dirt_skin_zone_limbs()
 	RETURN_TYPE(/alist)
@@ -288,9 +288,9 @@
 	return limbs
 
 /**
- * Returns the body zones whose sprites a limb skin dirt draws on checks besides its own (ready_skin_masks()): for the
- * chest the arms, which bring their hands and whose own overlays draw only while general dirt lies on them (the chest
- * checks the eyes too); for the rest none. You should NEVER modify it.
+ * Returns the body zones whose sprites ready_skin_masks() checks besides a limb's own, for a limb that skin dirt draws
+ * on. For the chest those are the arms, which bring their hands, and whose own overlays draw only while general dirt
+ * lies on them. The chest checks the eyes too. For every other limb it returns none. You should NEVER modify it.
  *
  * Arguments:
  * - zone: The limb's body zone.

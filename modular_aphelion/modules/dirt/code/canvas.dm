@@ -1,24 +1,24 @@
-// The canvas generator: dirt for what isn't the template body (taur bodies, tails, wings, ears, horns, hair). Its
-// fields lie in mob space, pixels across from the tile's middle and up from its floor, so every canvas size samples one
-// field through its own offset (dirt_canvases()) and a tail's mud line meets the legs'. The game clips each canvas to
-// the real sprite, so the field never needs to know the shape. Along the body, in profile, front is +; facing south
-// the viewer sees the front end, facing north the back end.
+// The canvas generator draws dirt for what isn't the template body: taur bodies, tails, wings, ears, horns and hair.
+// Its fields lie in mob space, in pixels across from the tile's middle and up from its floor. So every canvas size
+// samples one field through its own offset (dirt_canvases()), and a tail's mud line meets the legs'. The game clips
+// each canvas to the real sprite, so the field never needs to know the shape. Along the body in profile, front is +.
+// Facing south the viewer sees the front end, and facing north the back end.
 
-/// How many pixels a mask job's piece of a canvas field draws (dirt_canvas_field_band()): 8 rows of a tile, 4 of the
-/// taur canvas. Measured at up to 15.6 ms a piece, a plunge on the 64x32 canvas (about 61 us a pixel a level). A douse
-/// draws as many of its shape's pixels a piece, measured at up to 17.9 ms (about 70 us a pixel a level); a bare taur's
-/// coat as many of its body's (/datum/dirt_canvas_field/taur_coat). A plunge, a blast or a douse on a body's template
-/// binds 8 of its rows a piece (/datum/dirt_canvas_field/body): measured at up to 16.4 ms for a level 3 douse, and up
-/// to about 35 ms (27.4-35.3 measured) for a painted plunge's last band at level 1 or 2 in the first direction its job
-/// draws, which builds its design's shown points (dirt_painted_near()) and draws the design (dirt_finish_deposit());
-/// later directions read the points back.
+/// How many pixels a piece of a mask job draws of a canvas field (dirt_canvas_field_band()): 8 rows of a tile, or 4
+/// of the taur canvas. A plunge on the 64x32 canvas takes up to a measured 15.6 ms a piece (about 61 us a pixel a
+/// level). A douse draws that many of its shape's pixels a piece, at up to a measured 17.9 ms (about 70 us a pixel a
+/// level). A bare taur's coat draws that many of its body's a piece (/datum/dirt_canvas_field/taur_coat).
+/// A plunge, a blast or a douse on a body's template binds 8 of its rows a piece (/datum/dirt_canvas_field/body).
+/// That takes up to a measured 16.4 ms for a level 3 douse. A painted plunge's last band at level 1 or 2 takes up to
+/// about 35 ms (27.4-35.3 measured) in the first direction its job draws. That band builds its design's shown points
+/// (dirt_painted_near()) and draws the design (dirt_finish_deposit()). Later directions read the points back.
 #define DIRT_FIELD_BAND_PIXELS 256
 
 /**
- * Returns each canvas dirt is drawn on beside the body's: alist(DIRT_CANVAS_* define = list(width, height, how far its
+ * Returns each canvas dirt is drawn on besides the body's: alist(DIRT_CANVAS_* define = list(width, height, how far its
  * left edge sits from the tile's, how far its bottom edge sits over the tile's floor)). Wide sprites are centred on the
- * tile (center_image()): the 64x32 taur sheet 16 px left, the 45x34 wings by their sheet's 46 px dimension_x, 7 px left
- * and 1 down. You should NEVER modify it.
+ * tile (center_image()). The 64x32 taur sheet sits 16 px left. The 45x34 wings sit 7 px left and 1 down, centred by
+ * their sheet's 46 px dimension_x. You should NEVER modify it.
  */
 /proc/dirt_canvases()
 	RETURN_TYPE(/alist)
@@ -45,8 +45,8 @@
 	return DIRT_CANVAS_TILE
 
 /**
- * Every pixel of one canvas in one direction, mapped to mob space. A surface as dirt_halo() reads one: each pixel lies
- * on it (flagged as the torso's, a limb nothing on a canvas reads), none is its rim, and no face guards any.
+ * Every pixel of one canvas in one direction, mapped to mob space, as a surface that dirt_halo() reads. Each pixel lies
+ * on it, flagged as the torso's, a limb nothing on a canvas reads. No pixel is its rim, and no face guards any.
  */
 /datum/dirt_canvas_view
 	parent_type = /datum/dirt_surface
@@ -58,7 +58,7 @@
 	var/pixel_z = 0
 
 /**
- * Maps a canvas, every pixel on it. Not a body's surface, so the body's New() isn't run.
+ * Maps every pixel of a canvas. It isn't a body's surface, so a body surface's New() isn't run.
  *
  * Arguments:
  * - canvas: A DIRT_CANVAS_* define.
@@ -79,7 +79,7 @@
 	eye_soft = alist()
 
 /**
- * Returns a column's pixels across from the tile's middle.
+ * Returns how many pixels across from the tile's middle a column lies.
  *
  * Arguments:
  * - column: The column, from 0.
@@ -88,7 +88,7 @@
 	return column + pixel_w - 15.5
 
 /**
- * Returns a row's pixels up from the tile's floor.
+ * Returns how many pixels up from the tile's floor a row lies.
  *
  * Arguments:
  * - row: The row, from 0 at the top.
@@ -97,8 +97,8 @@
 	return height - 1 - row + pixel_z
 
 /**
- * Returns the theta seen at a point (0 the body's front, as a body's limbs): facing south the front, north the back;
- * in profile from the front end (0) through the near side to the back end (180).
+ * Returns the theta seen at a point, with 0 at the body's front as on a body's limbs. Facing south it's the front, and
+ * facing north the back. In profile it runs from the front end (0) through the near side to the back end (180).
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -113,8 +113,8 @@
 	return (90 - reach * 90) * sign
 
 /**
- * Returns how far along the body a point lies, front +: across the view in profile, the front end (12) facing south and
- * the back end (-12) facing north.
+ * Returns how far along the body a point lies, with the front +. In profile it's how far across the view the point
+ * lies. Facing south it's the front end (12), and facing north the back end (-12).
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -130,7 +130,7 @@
 	return -12
 
 /**
- * Returns how far across the body a point lies: none in profile, across the view facing south, mirrored facing north.
+ * Returns how far across the body a point lies: 0 in profile, mob_x facing south, and mob_x mirrored facing north.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -144,7 +144,7 @@
 	return 0
 
 /**
- * Returns a canvas's view in one direction, made once. You should NEVER modify it.
+ * Returns a canvas's view in one direction, made the first time it's asked for. You should NEVER modify it.
  *
  * Arguments:
  * - canvas: A DIRT_CANVAS_* define.
@@ -161,7 +161,7 @@
 	return view
 
 /**
- * One mark of a canvas cause: how thick it lies at a point of mob space, from 0, nothing, to 1.
+ * One mark of a canvas cause. It gives how thick it lies at a point of mob space, from 0 (nothing) to 1.
  */
 /datum/dirt_canvas_feature
 
@@ -173,14 +173,15 @@
  * - mob_x: Pixels across from the tile's middle.
  * - up: Pixels up from the floor.
  * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples), or null for a mark that samples no noise.
- * - index: The pixel's index on the view, which keys them.
+ * - index: The pixel's index on the view, which the samples are kept under.
  */
 /datum/dirt_canvas_feature/proc/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
 	return 0
 
 /**
- * Mud or dust up from the floor: solid contact on the floor's row, body up to a jagged line (tilted along the body,
- * with a tongue), film following the line, haze just over it, and a film window or two breaking the body.
+ * Mud or dust up from the floor. It's solid where it meets the floor, then the body tone up to a jagged line. The line
+ * tilts along the body and drags up in one place, its tongue. Film follows under the line, haze lies just over it, and
+ * a film window or two break the body tone.
  */
 /datum/dirt_canvas_feature/ground_coat
 	/// The line's height over the floor at the body's middle.
@@ -198,7 +199,7 @@
 
 /**
  * Arguments:
- * - top, solid, tilt, tongue, film, windows: Its vars'.
+ * - top, solid, tilt, tongue, film, windows: Its vars of the same names.
  */
 /datum/dirt_canvas_feature/ground_coat/New(top, solid, tilt, list/tongue, film, list/windows)
 	. = ..()
@@ -210,9 +211,9 @@
 	src.windows = windows
 
 /**
- * Returns the line's height over the floor at a point of the body. Facing south or north the tilt along the body is
- * the same everywhere, so it tilts sideways and jags instead. The jag takes only its cell across, so its field samples
- * it once a cell.
+ * Returns the line's height over the floor at a point of the body. Facing south or north, the tilt along the body is
+ * the same everywhere, so the line tilts sideways and jags instead. The jag depends only on the point's cell across,
+ * so its field samples it once a cell.
  *
  * Arguments:
  * - along: How far along the body, front +.
@@ -232,7 +233,8 @@
 		height += tongue[3] * min(1, max(0, 1 - distance / tongue[4]) * 1.6)
 	return height
 
-/// Solid up to its solid height; under the line, film in its first pixels and the windows, body below; haze just over.
+/// Returns solid up to the solid height, and haze just over the line. Under the line it's film in its first pixels and
+/// the windows, and the body tone below.
 /datum/dirt_canvas_feature/ground_coat/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
 	if(up <= solid)
 		return 1
@@ -251,8 +253,8 @@
 	return DIRT_BODY_T
 
 /**
- * One kick-up speck over a ground coat: a body pixel, or a 1x2 film drip. In profile it lies along the body; facing
- * south only those at the front show, facing north only those at the back. Placed after the coats.
+ * One kick-up speck over a ground coat: a pixel of the body tone, or a 1x2 film drip, placed after the coats. In
+ * profile it lies along the body. Facing south only the specks at the front show, and facing north those at the back.
  */
 /datum/dirt_canvas_feature/ground_speck
 	/// How far along the body, front +.
@@ -266,7 +268,7 @@
 
 /**
  * Arguments:
- * - along, lateral, up_at, drip: Its vars'.
+ * - along, lateral, up_at, drip: Its vars of the same names.
  */
 /datum/dirt_canvas_feature/ground_speck/New(along, lateral, up_at, drip)
 	. = ..()
@@ -292,7 +294,8 @@
 			return along < 0 ? null : lateral
 	return along > 0 ? null : -lateral
 
-/// Body within 0.6 px of the speck, or a drip's film a pixel across and down to a pixel under it, where the view shows it.
+/// Returns, where the view shows the speck, the body tone within 0.6 px of it. A drip draws film instead, a pixel
+/// across and down to a pixel under it.
 /datum/dirt_canvas_feature/ground_speck/thickness(datum/dirt_canvas_view/view, mob_x, up)
 	var/across_at = place(view.direction)
 	if(isnull(across_at))
@@ -304,8 +307,8 @@
 	return sqrt(across * across + down * down) < 0.6 ? DIRT_BODY_T : 0
 
 /**
- * Returns the first pixel in row-major order the speck lies on thick enough for film, or null. It lies within 0.6 px
- * across and from 1.05 px under to 0.6 px over its height, so only the rows and columns round that are weighed.
+ * Returns the first pixel, in row-major order, where the speck lies thick enough for film, or null. It lies within
+ * 0.6 px across and from 1.05 px under to 0.6 px over its height. So only the rows and columns round there are tried.
  *
  * Arguments:
  * - view: The canvas's view.
@@ -324,8 +327,8 @@
 	return null
 
 /**
- * Worn or sooty patches: noise thresholded to a density, body where it's densest. (The reference's patches keep to a
- * height band that covers every canvas.)
+ * Worn or sooty patches: film where noise passes a threshold set by the density, and the body tone where it's densest.
+ * The reference generator's patches keep to a height band that covers every canvas.
  */
 /datum/dirt_canvas_feature/patches
 	/// How much they cover, from 0 to 1.
@@ -337,7 +340,7 @@
 
 /**
  * Arguments:
- * - density, seed, scale: Its vars'.
+ * - density, seed, scale: Its vars of the same names.
  */
 /datum/dirt_canvas_feature/patches/New(density, seed, scale = 3)
 	. = ..()
@@ -345,8 +348,8 @@
 	src.seed = seed
 	src.scale = scale
 
-/// Film where the noise passes its density, body where it's densest. The noise takes no level, so its field samples
-/// it once.
+/// Returns film where the noise passes its density, and the body tone where it's densest. The noise doesn't depend on
+/// the level, so its field samples it once.
 /datum/dirt_canvas_feature/patches/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
 	var/noise = dirt_field_spread_noise(samples, "patches", index, mob_x, up, seed, scale)
 	if(noise > 1 - density)
@@ -354,8 +357,8 @@
 	return 0
 
 /**
- * A plunge's or a blast's coat (head to toe at level 3), from the body's own field: the same draws, sampled in mob
- * space, so the lines meet. A light material clumps where its noise faces up.
+ * A plunge's or a blast's coat, head to toe at level 3, from the body's own field. It samples the same random draws in
+ * mob space, so the lines meet. A light material clumps where its noise marks a point as facing up.
  */
 /datum/dirt_canvas_feature/cover_field
 	/// DIRT_CAUSE_PLUNGE or DIRT_CAUSE_BLAST.
@@ -371,7 +374,7 @@
 
 /**
  * Arguments:
- * - cause, level, draws: Its vars'.
+ * - cause, level, draws: Its vars of the same names.
  */
 /datum/dirt_canvas_feature/cover_field/New(cause, level, datum/dirt_cover_draws/draws)
 	. = ..()
@@ -379,8 +382,8 @@
 	src.level = level
 	src.draws = draws
 
-/// The plunge's or the blast's own thickness at the point, clumped for a light material where its noise faces up: noise
-/// its field samples once, as it takes no level.
+/// Returns the plunge's or the blast's own thickness at the point, clumped for a light material where its noise marks
+/// it as facing up. That noise doesn't depend on the level, so its field samples it once.
 /datum/dirt_canvas_feature/cover_field/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
 	var/thickness
 	if(cause == DIRT_CAUSE_PLUNGE)
@@ -392,7 +395,8 @@
 	return thickness
 
 /**
- * Noise-broken patches on whatever faced an impact, densest square on: a fall's contact, a splash's spatter.
+ * Patches broken up by noise on whatever faced an impact, densest where it faced it square on: a fall's contact, or
+ * a splash's spatter.
  */
 /datum/dirt_canvas_feature/facing_patches
 	/// The theta of the impact.
@@ -406,7 +410,7 @@
 
 /**
  * Arguments:
- * - facing, density, seed, scale: Its vars'.
+ * - facing, density, seed, scale: Its vars of the same names.
  */
 /datum/dirt_canvas_feature/facing_patches/New(facing, density, seed, scale = 3)
 	. = ..()
@@ -415,8 +419,8 @@
 	src.seed = seed
 	src.scale = scale
 
-/// Film where the noise passes its density at how squarely the point faced the impact, body where it's densest. The
-/// noise takes no level: its field samples it once.
+/// Returns film where the noise passes its density, scaled by how squarely the point faced the impact, and the body
+/// tone where it's densest. The noise doesn't depend on the level, so its field samples it once.
 /datum/dirt_canvas_feature/facing_patches/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
 	var/faced = density * dirt_facing_amount(view.theta(mob_x), facing) ** 1.5
 	var/noise = dirt_field_spread_noise(samples, "facing patches", index, mob_x, up, seed, scale)
@@ -425,11 +429,11 @@
 	return 0
 
 /**
- * Returns a ground coat and the kick-up specks over it, at one level: every draw is made at every level, so levels
- * nest.
+ * Returns a ground coat and the kick-up specks over it, at one level. Every random draw is made at every level, so
+ * the levels nest.
  *
  * Arguments:
- * - rng: The cause's stream.
+ * - rng: The cause's random stream.
  * - level: 1 to 3.
  * - heights: The line's height at each level.
  * - solid: How high it lies solid at each level.
@@ -467,13 +471,13 @@
 
 /**
  * Returns a canvas cause's features at one level, or null for a cause the canvas doesn't draw. Crawling draws as
- * walking; kneeling and machine work wear as wear does.
+ * walking does, and kneeling and machine work wear as wear does.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
- * - level: 1 to 3, smoke to 4.
- * - rng: Its stream: the body's own for a plunge, a blast and a fall, so the canvas meets the body.
- * - side: The mob's dirtier side, 1 or -1, which a fall onto the side lands on.
+ * - level: 1 to 3, or to 4 for smoke.
+ * - rng: Its random stream. A plunge, a blast and a fall use the body's own, so the canvas meets the body.
+ * - side: The mob's dirtier side, 1 or -1. A fall onto the side lands on it.
  */
 /proc/dirt_canvas_features(cause, level, datum/dirt_random/rng, side)
 	RETURN_TYPE(/list)
@@ -494,7 +498,7 @@
 		if(DIRT_CAUSE_PLUNGE, DIRT_CAUSE_BLAST)
 			return list(new /datum/dirt_canvas_feature/cover_field(cause, level, dirt_cover_draws(rng)))
 		if(DIRT_CAUSE_FALL)
-			// the impact is drawn first, as the body's fall draws it
+			// the impact's random draw comes first, as in the body's fall
 			var/static/list/fall_densities = list(0.35, 0.55, 0.75)
 			var/roll = rng.random()
 			var/impact = roll < 0.6 ? DIRT_THETA_FRONT : (roll < 0.85 ? DIRT_THETA_BACK : side * 90)
@@ -506,7 +510,7 @@
 	return null
 
 /**
- * Returns a thickness's role: haze for exactly DIRT_HAZE_T, else by the thresholds, film below body.
+ * Returns a thickness's role: haze for exactly DIRT_HAZE_T, else core or body by their thresholds, and film below.
  *
  * Arguments:
  * - thickness: At least DIRT_THRESHOLD_FILM, or DIRT_HAZE_T.
@@ -519,8 +523,8 @@
 	return thickness >= DIRT_THRESHOLD_BODY ? DIRT_ROLE_BODY : DIRT_ROLE_FILM
 
 /**
- * Returns a speck that doesn't read as a hard pixel, as alist(index = DIRT_ROLE_* define): a film centre with a haze
- * ring, or a drip fading from film to haze as it runs down, on the pixels of a canvas it may draw on.
+ * Returns a speck that doesn't read as a hard pixel, as alist(index = DIRT_ROLE_* define), on the canvas pixels it may
+ * draw on. It's a film centre with a haze ring, or a drip that fades from film to haze as it runs down.
  *
  * Arguments:
  * - column, row: Its centre, from the left and from the top, from 0.
@@ -545,14 +549,14 @@
 	return shape
 
 /**
- * Places a speck on a mask, changing it, and returns whether it went: only clear of every pixel drawn so far (beside its
- * own) and of the rows and columns of the specks placed before it, which it then takes.
+ * Places a speck on a mask, changing it, and returns whether it went. It goes only where no pixel drawn so far touches
+ * it outside its own pixels. Its rows and columns also have to be free of earlier specks, and it then takes them.
  *
  * Arguments:
- * - drawn: The mask, changed.
+ * - drawn: The mask, which it changes.
  * - shape: The speck, alist(index = DIRT_ROLE_* define), from dirt_soft_speck().
- * - used_rows: TRUE on each row a speck took, indexed by row + 1, changed.
- * - used_columns: TRUE on each column a speck took, indexed by column + 1, changed.
+ * - used_rows: TRUE on each row a speck took, indexed by row + 1, which it changes.
+ * - used_columns: TRUE on each column a speck took, indexed by column + 1, which it changes.
  */
 /proc/dirt_place_speck(datum/dirt_pixels/drawn, alist/shape, list/used_rows, list/used_columns)
 	if(!length(shape))
@@ -575,8 +579,8 @@
 	return TRUE
 
 /**
- * Returns a canvas cause's coats among one level's features: all but the kick-up specks. A whole-body coat is told its
- * material's light and glossy flags first.
+ * Returns a canvas cause's coats among one level's features: every feature but the kick-up specks. A whole-body coat
+ * is told its material's light and glossy flags first.
  *
  * Arguments:
  * - features: The level's features (dirt_canvas_features()).
@@ -595,20 +599,20 @@
 			field.glossy = !!(material.flags & DIRT_MATERIAL_GLOSSY)
 
 /**
- * Draws some rows of one level of a canvas cause: each pixel takes the thickest of the coats, a lone coat's read
- * straight.
+ * Draws some rows of one level of a canvas cause. Each pixel takes the thickest of the coats. If there's only one coat,
+ * its thickness is taken directly.
  *
  * Arguments:
- * - drawn: The level's pixels, drawn on.
+ * - drawn: The level's pixels, which it draws on.
  * - coats: Its coats (dirt_canvas_coats()).
  * - view: The canvas's view.
- * - first_row, last_row: The rows, from 0 at the top.
+ * - first_row, last_row: The first and last rows to draw, from 0 at the top.
  * - samples: The field's samples (/datum/dirt_canvas_field/var/samples), the noise its levels share.
  */
 /proc/dirt_canvas_coat_rows(datum/dirt_pixels/drawn, list/coats, datum/dirt_canvas_view/view, first_row, last_row, alist/samples)
 	var/width = view.width
 	var/datum/dirt_canvas_feature/only_coat = length(coats) == 1 ? coats[1] : null
-	// each column's, once a call
+	// each column's mob_x, worked out once a call
 	var/list/mob_x_of = new /list(width)
 	for(var/column in 0 to width - 1)
 		mob_x_of[column + 1] = view.mob_x(column)
@@ -617,7 +621,7 @@
 		for(var/column in 0 to width - 1)
 			var/mob_x = mob_x_of[column + 1]
 			var/index = row * width + column + 1
-			// a lone coat's read straight: under 0 it draws nothing, as the loop's 0 does
+			// a lone coat's taken directly, since a value under 0 draws nothing, like the loop's 0
 			var/thickness = only_coat ? only_coat.thickness(view, mob_x, up, samples, index) : 0
 			if(!only_coat)
 				for(var/datum/dirt_canvas_feature/coat as anything in coats)
@@ -673,15 +677,16 @@
 	return drawn
 
 /**
- * Calls a drawing proc drafting, as every general deposit is drawn: SSdirt.drafting set and the noise lattice emptied
- * for it, both let go as it ends, whether it ends well or in a runtime (dirt_end_drafting()). dirt_rasterise() draws a
- * deposit on a body through it, and the canvas generator's entry procs when asked for outside a deposit's drawing, so
- * a tail, a wing, hair or a taur body draws the same streams and noise as the body it meets. Called while drafting with
- * neither a keeper nor a holder, it draws on the lattice already drawn on. A field's band is drawn with the field as its
- * keeper: the lattice its earlier bands sampled is put back as the band begins and taken back as it ends, so a field
- * drawn a band a piece hashes no point its whole draw doesn't. A mask job drawing a deposit is its holder, keeping the
- * lattice between the deposit's directions: a direction drawn, or a field's first band, goes on from it, and a field
- * gives it back once done. A point's value is its hash's wherever it's kept, so the numbers are the same.
+ * Calls a drawing proc while drafting, as every general deposit is drawn. SSdirt.drafting is set and the noise lattice
+ * emptied for it. Both are let go as the proc ends, well or in a runtime (dirt_end_drafting()). dirt_rasterise() draws
+ * a deposit on a body through it. So do the canvas generator's entry procs when asked for outside a deposit's drawing.
+ * So a tail, a wing, hair or a taur body draws the same random streams and noise as the body it meets. If it's called
+ * while drafting, with neither a keeper nor a holder, it draws on the lattice already in use. A field's band is drawn
+ * with the field as its keeper. The lattice its earlier bands sampled is put back as the band begins and taken back as
+ * it ends. So a field drawn a band a piece hashes no point that drawing it whole wouldn't. A mask job drawing a deposit
+ * is its holder, and keeps the lattice between the deposit's directions. A direction drawn, or a field's first band,
+ * goes on from that lattice, and a field gives it back once done. A point's value is its hash's wherever it's kept, so
+ * the numbers are the same.
  *
  * Arguments:
  * - proc_path: The entry proc.
@@ -712,9 +717,9 @@
 	dirt_end_drafting(was_drafting, keeper, holder)
 
 /**
- * Ends drawing a general deposit drafting (dirt_drafted()): SSdirt.drafting goes back to what it was, and the lattice
- * the deposit sampled is let go, or taken back by the field whose band it was until that field is done, then by the
- * mask job drawing the deposit.
+ * Ends drafting a general deposit (dirt_drafted()). SSdirt.drafting goes back to what it was. The lattice the deposit
+ * sampled goes back to the field whose band it was, until that field is done. After that it goes to the mask job
+ * drawing the deposit. If neither takes it, it's let go.
  *
  * Arguments:
  * - was_drafting: SSdirt.drafting before it began.
@@ -763,16 +768,17 @@
 		return dirt_drafted(GLOBAL_PROC_REF(dirt_canvas_rasterise), args.Copy())
 #endif
 	var/datum/dirt_canvas_field/field = new(cause, material, level, variant, canvas, direction, surface_kind, side)
-	// a whole level a call
+	// a whole level each call
 	for(var/each_level in 1 to field.level)
 		if(field.draw_rows(field.view.height))
 			break
 	return surface_kind == DIRT_SURFACE_HAIR ? dirt_hair_crown(field) : field.merged
 
 /**
- * Keeps a field drawn as hair to the hair's crown, every level drawn: at levels 1 and 2 only its pixels more than 25 px
- * over the floor, as an even film reads as a new hair colour, and from 3 broken up with noise. Changes the field's
- * levels (/datum/dirt_canvas_field/var/merged) and returns them; done twice, it changes nothing more. Call it drafting.
+ * Keeps a field drawn as hair to the hair's crown, once every level is drawn. At levels 1 and 2 it keeps only pixels
+ * over 25 px above the floor, because an even film reads as a new hair colour. From level 3 it breaks them up with
+ * noise. It changes the field's levels (/datum/dirt_canvas_field/var/merged) and returns them. Done twice, it changes
+ * nothing more. Call it while drafting.
  *
  * Arguments:
  * - field: The field.
@@ -792,12 +798,13 @@
 	return merged
 
 /**
- * A general deposit's levels on a whole canvas in one direction, as dirt_canvas_rasterise() draws them before the
- * hair's crown, drawn some rows at a time (draw_rows()): a mask job draws one a band a piece (dirt_canvas_field_band())
- * for every direction it serves (/datum/dirt_mask_job/proc/field_for()), clipped to its shape there but on a taur
- * body. Every field keeps the noise lattice its bands sample until it's done (dirt_drafted()), a job's going on from
- * and back to its job's, and the noise its levels share (samples, one table for a job's deposit in every direction),
- * and lives no longer than the job drawing it.
+ * A general deposit's levels on a whole canvas in one direction, as dirt_canvas_rasterise() draws them before keeping
+ * hair to its crown. It's drawn some rows at a time (draw_rows()). A mask job draws a field once, for all the
+ * directions it serves (/datum/dirt_mask_job/proc/field_for()), a band a piece (dirt_canvas_field_band()). In each of
+ * those directions the field is clipped to its shape, except on a taur body. Every field keeps the noise lattice its
+ * bands sample until it's done (dirt_drafted()). A job's field goes on from its job's lattice and gives it back. It
+ * also keeps the noise its levels share (samples), one table for a job's deposit in every direction. A field lives no
+ * longer than the job drawing it.
  */
 /datum/dirt_canvas_field
 	/// A DIRT_CAUSE_* define.
@@ -806,7 +813,7 @@
 	var/datum/dirt_material/material
 	/// Its top level, capped as the cause's.
 	var/level
-	/// The text of the stream each level's features are drawn from.
+	/// The seed text of the random stream each level's features are drawn from.
 	var/seed
 	/// The canvas's view in the direction.
 	var/datum/dirt_canvas_view/view
@@ -814,7 +821,7 @@
 	var/surface_kind
 	/// The mob's dirtier side, 1 or -1.
 	var/side
-	/// The level being drawn, from 1; 0 before the first.
+	/// The level being drawn, from 1, or 0 before the first.
 	var/drawing_level = 0
 	/// That level's features (dirt_canvas_features()).
 	var/list/features
@@ -824,36 +831,38 @@
 	var/datum/dirt_pixels/drawn
 	/// That level's next row, from 0.
 	var/next_row = 0
-	/// The levels drawn, stacked: the field once it's done.
+	/// The levels drawn so far, stacked. Once it's done, this is the whole field.
 	var/datum/dirt_pixels/merged
 	/// Whether every level is drawn.
 	var/done = FALSE
 	/// How many rows a band draws (dirt_field_band_rows()).
 	var/band_rows
-	/// The v23 noise lattice its bands have sampled, as SSdirt.lattice holds it, put back for each band and taken back
-	/// after (dirt_drafted()), DIRT_LATTICE_POINTS at most; null before its first band and once it's done. A mask job's
-	/// field takes its job's at its first band and gives it back once done (/datum/dirt_mask_job/var/lattice).
+	/// The draft's noise lattice its bands sampled, as SSdirt.lattice holds it, DIRT_LATTICE_POINTS at most, or null
+	/// before the first band and once it's done. It's put back for each band and taken back after (dirt_drafted()). A
+	/// mask job's field takes its job's lattice at its first band, and gives it back once done
+	/// (/datum/dirt_mask_job/var/lattice).
 	var/alist/lattice
 	/// How many points `lattice` holds.
 	var/lattice_points = 0
-	/// The noise its levels share, sampled by the first level that asks (dirt_field_spread_noise()) and read by the later
-	/// ones: alist(term = alist(position = value)), a position a pixel's index or the one coordinate its term takes. A
-	/// term's other arguments are the same at every level, drawn alike from the same stream or fixed, and every band of a
-	/// field is drawn in one drafting state, so a kept value is what sampling again returns. A mask job's fields for one
-	/// deposit share one table in every direction (/datum/dirt_mask_job/var/field_samples): a term's point and seed come
-	/// from its position and the deposit's draws whichever way the field faces. At most 5 values a pixel of its canvas,
-	/// 10,240 for a bare taur's coat (about 0.7-1.0 MB, estimated); the field's reference goes once it's done.
+	/// The noise its levels share, as alist(term = alist(position = value)). The first level that asks samples it
+	/// (dirt_field_spread_noise()), and the later ones read it. A position is a pixel's index, or the one coordinate
+	/// its term takes. A term's other arguments are the same at every level, drawn alike from the same stream or fixed.
+	/// Every band of a field is drawn in one drafting state. So a kept value is what sampling again returns. A mask
+	/// job's fields for one deposit share one table in every direction (/datum/dirt_mask_job/var/field_samples).
+	/// They can, because a term's point and seed come from its position and the deposit's random draws whichever way
+	/// the field faces. It holds at most 5 values a pixel of its canvas, 10,240 for a bare taur's coat
+	/// (about 0.7-1.0 MB, estimated). The field drops its reference once it's done.
 	var/alist/samples
 
 /**
  * Arguments:
- * - cause, material, level, variant, canvas, direction, surface_kind, side: As dirt_canvas_rasterise()'s.
+ * - cause, material, level, variant, canvas, direction, surface_kind, side: As in dirt_canvas_rasterise().
  */
 /datum/dirt_canvas_field/New(cause, datum/dirt_material/material, level, variant, canvas, direction, surface_kind, side)
 	. = ..()
 	src.cause = cause
 	src.material = material
-	// smoke to its fourth, as on the body; machine work stops at 3 here, as the reference's canvas does
+	// smoke goes to level 4 as on the body, but machine work stops at 3 as on the reference generator's canvas
 	src.level = min(level, cause == DIRT_CAUSE_SMOKE ? dirt_cause_max_level(cause) : DIRT_DEPOSIT_MAX_LEVEL)
 	var/shared = cause == DIRT_CAUSE_PLUNGE || cause == DIRT_CAUSE_BLAST || cause == DIRT_CAUSE_FALL
 	seed = "[shared ? "" : "canvas:"][cause]:[num2text(variant, 12)]"
@@ -865,9 +874,10 @@
 	samples = alist()
 
 /**
- * Draws the field's next rows: a level's features and coats as it begins, then its rows, and once its last row is drawn
- * its finish (dirt_canvas_finish_level()), stacked on the levels before with the later winning a tie; once the last
- * level's is, its samples go. A cause the canvas doesn't draw ends it. Call it drafting.
+ * Draws the field's next rows. As a level begins it makes the level's features and coats, then it draws its rows. Once
+ * the last row is drawn, it adds the level's finish (dirt_canvas_finish_level()) and stacks the level on the ones
+ * before, the later winning a tie. After the last level, its samples go. A cause the canvas doesn't draw ends the
+ * field. Call it while drafting.
  *
  * Arguments:
  * - rows: The most rows to draw.
@@ -902,12 +912,13 @@
 	return done
 
 /**
- * Draws a band of a field's rows, DIRT_FIELD_BAND_PIXELS of them (of a douse or a bare taur's coat, as many of its
- * shape's pixels): a mask job's piece of it, drafting, the field keeping the lattice its bands sample (dirt_drafted()).
+ * Draws a band of a field's rows, DIRT_FIELD_BAND_PIXELS pixels' worth, or as many of its shape's pixels for a douse
+ * or a bare taur's coat. It's one piece of a mask job, drawn while drafting, and the field keeps the lattice its bands
+ * sample (dirt_drafted()).
  *
  * Arguments:
  * - field: The field.
- * - holder: The mask job drawing it, whose lattice its first band goes on from and its last gives back, or null.
+ * - holder: The mask job drawing it, or null. The first band goes on from its lattice, and the last gives it back.
  *
  * Returns whether every level is drawn.
  */
@@ -926,8 +937,8 @@
 	return field.draw_rows(field.band_rows)
 
 /**
- * Returns how many rows of a canvas a band of its field draws (dirt_canvas_field_band()): DIRT_FIELD_BAND_PIXELS of
- * them, one row at least.
+ * Returns how many rows of a canvas a band of its field draws (dirt_canvas_field_band()): as many as hold
+ * DIRT_FIELD_BAND_PIXELS pixels, and one row at least.
  *
  * Arguments:
  * - width: The canvas's width.
@@ -936,15 +947,15 @@
 	return max(1, floor(DIRT_FIELD_BAND_PIXELS / width))
 
 /**
- * Returns two octaves of value noise (dirt_spread_noise()) for a term of a field's noise its levels share, at a
- * position: sampled the first time it's asked for and kept in the field's samples, read back after. A term takes the
+ * Returns two octaves of value noise (dirt_spread_noise()) at a position, for one term of the noise a field's levels
+ * share. It's sampled the first time it's asked for and kept in the field's samples, then read back. A term takes the
  * same seed and scale, and the same point at a position, wherever it's asked for.
  *
  * Arguments:
  * - samples: The field's samples (/datum/dirt_canvas_field/var/samples).
  * - term: The term's name.
  * - position: The pixel's index, or the one coordinate the term takes.
- * - sample_x, sample_y, seed, scale: As dirt_spread_noise()'s.
+ * - sample_x, sample_y, seed, scale: As in dirt_spread_noise().
  */
 /proc/dirt_field_spread_noise(alist/samples, term, position, sample_x, sample_y, seed, scale)
 	var/alist/kept = samples[term]
@@ -957,14 +968,14 @@
 		kept[position] = .
 
 /**
- * Returns a lattice point's noise value (dirt_noise_hash()) for a term of a field's noise its levels share, at a
- * position, kept as dirt_field_spread_noise() keeps its noise.
+ * Returns a lattice point's noise value (dirt_noise_hash()) at a position, for one term of the noise a field's levels
+ * share. It's kept as dirt_field_spread_noise() keeps its noise.
  *
  * Arguments:
  * - samples: The field's samples (/datum/dirt_canvas_field/var/samples).
  * - term: The term's name.
  * - position: The pixel's index, or the one coordinate the term takes.
- * - cell_x, cell_y, seed: As dirt_noise_hash()'s.
+ * - cell_x, cell_y, seed: As in dirt_noise_hash().
  */
 /proc/dirt_field_noise_hash(alist/samples, term, position, cell_x, cell_y, seed)
 	var/alist/kept = samples[term]
@@ -977,11 +988,12 @@
 		kept[position] = .
 
 /**
- * Returns the most pieces a mask job takes to draw one deposit's canvas fields on a canvas, a band a piece: every
- * level, smoke's four at most, of its rows, in each direction. A douse takes no more: it draws as many of its shape's
- * pixels a band, level after level. Nor does a plunge, a blast or a douse on a body's template, on the tile: three
- * levels (/datum/dirt_canvas_field/body). Nor a bare taur's coat: its view a piece, then three levels of as many of its
- * body's pixels a band, the canvas's at most, and each level's finish (/datum/dirt_canvas_field/taur_coat).
+ * Returns the most pieces a mask job takes to draw one deposit's canvas fields on a canvas, a band a piece. That's its
+ * rows at every level, smoke's four at most, in each direction. A douse takes no more, because each band draws that
+ * many of its shape's pixels, level after level. Nor does a plunge, a blast or a douse on a body's template, on the
+ * tile, at three levels (/datum/dirt_canvas_field/body). Nor does a bare taur's coat. Its view takes a piece. Then each
+ * of three levels takes bands of its body's pixels, the canvas's at most, and a piece for its finish
+ * (/datum/dirt_canvas_field/taur_coat).
  *
  * Arguments:
  * - canvas: A DIRT_CANVAS_* define.
@@ -994,7 +1006,7 @@
  * Keeps a mask to a shape's pixels, changing it, and returns it.
  *
  * Arguments:
- * - drawn: The mask, changed.
+ * - drawn: The mask, which it changes.
  * - mask: alist(index = TRUE) on the shape's pixels.
  */
 /proc/dirt_clip_to_shape(datum/dirt_pixels/drawn, alist/mask)
@@ -1060,20 +1072,21 @@
 	return drawn
 
 /**
- * Returns a tail's dirt in one direction, the same in every direction: ground dirt runs along the tail's own underside,
- * thickest where the tail comes near the floor and fading up through it, from the "tail:<cause>:<variant>" stream;
- * smoke, wear, machine work and kneeling a sparse film (dirt_sparse_film()); a douse along its top edges; any other
- * field cause from the canvas facing north, as the tail hangs off the back, clipped to it. Drawn drafting.
+ * Returns a tail's dirt in one direction, the same in every direction. Ground dirt runs along the tail's own underside,
+ * from the "tail:<cause>:<variant>" stream, thickest where the tail comes near the floor and fading up through it.
+ * Smoke, wear, machine work and kneeling draw a sparse film (dirt_sparse_film()), and a douse runs along its top edges.
+ * Any other field cause comes from the canvas facing north, clipped to the tail, because the tail hangs off the back.
+ * It's drawn while drafting.
  *
  * Arguments:
  * - mask: alist(index = TRUE) on the tail's pixels on the tile's canvas.
  * - cause: A DIRT_CAUSE_* define.
  * - material: The /datum/dirt_material it's made of.
- * - level: 1 to 3, smoke and machine work to 4.
+ * - level: 1 to 3, or to 4 for smoke and machine work.
  * - variant: 0 to DIRT_VARIANTS - 1.
  * - direction: The direction.
- * - floor_up: How many pixels over the floor the canvas's top row lies: a row's height over it is floor_up less the
- *   row (31 on a tile standing on the floor).
+ * - floor_up: How many pixels over the floor the canvas's top row lies, 31 on a tile standing on the floor. A row's
+ *   height over the floor is floor_up less the row.
  * - side: The mob's dirtier side, 1 or -1.
  */
 /proc/dirt_tail_rasterise(alist/mask, cause, datum/dirt_material/material, level, variant, direction, floor_up = ICON_SIZE_Y - 1, side = 1)
@@ -1088,7 +1101,7 @@
 		if(DIRT_CAUSE_DOUSE)
 			return dirt_douse_rasterise(mask, material, level, variant, DIRT_CANVAS_TILE, direction)
 	if(cause != DIRT_CAUSE_WALK && cause != DIRT_CAUSE_DUST && cause != DIRT_CAUSE_CRAWL)
-		// facing in the tail's own frame: it hangs off the back, so every view agrees
+		// the tail hangs off the back, so every view draws the canvas facing north
 		return dirt_clip_to_shape(dirt_canvas_rasterise(cause, material, level, variant, DIRT_CANVAS_TILE, NORTH, DIRT_SURFACE_FUR, side), mask)
 	var/datum/dirt_random/rng = dirt_general_stream("tail:[cause]:[num2text(variant, 12)]")
 	var/seed = rng.randrange(65536)
@@ -1101,7 +1114,7 @@
 			var/row = floor((index - 1) / ICON_SIZE_X)
 			var/column = index - 1 - row * ICON_SIZE_X
 			var/bottom = bottoms[column + 1]
-			// pixels up from this column's underside, and how high that underside is held: held high it catches less
+			// pixels up from the column's underside, and how high it's held, because a tail held high catches less
 			var/depth = bottom - row
 			var/held_up = floor_up - bottom
 			var/near = max(0, 1 - held_up / 14)
@@ -1119,17 +1132,17 @@
 	return drawn
 
 /**
- * Returns wings' dirt in one direction. Wings never touch the floor: walking, crawling, settling dust and kneeling give
- * no ground coat, only two drips off the lowest feathers at level 3. Smoke, wear and machine work show as a sparse film
- * (dirt_sparse_film()); a plunge, a blast, a fall or a splash reach them from the canvas field like any surface; a
- * douse runs along their top edges; slime lands in their own pixels (dirt_splat_rasterise()); mess never (a shot at
- * the back lands on the back). Drawn drafting.
+ * Returns wings' dirt in one direction. Wings never touch the floor, so walking, crawling, settling dust and kneeling
+ * give no ground coat. They give only two drips off the lowest feathers at level 3. Smoke, wear and machine work show
+ * as a sparse film (dirt_sparse_film()). A plunge, a blast, a fall or a splash reach them from the canvas field like
+ * any surface. A douse runs along their top edges, and slime lands in their own pixels (dirt_splat_rasterise()). Mess
+ * never does, because a shot at the back lands on the back. It's drawn while drafting.
  *
  * Arguments:
  * - mask: alist(index = TRUE) on the wings' pixels on their canvas (DIRT_CANVAS_WINGS).
  * - cause: A DIRT_CAUSE_* define.
  * - material: The /datum/dirt_material it's made of.
- * - level: 1 to 3, smoke and machine work to 4.
+ * - level: 1 to 3, or to 4 for smoke and machine work.
  * - variant: 0 to DIRT_VARIANTS - 1.
  * - direction: The direction.
  * - side: The mob's dirtier side, 1 or -1.
@@ -1175,10 +1188,11 @@
 	return drawn
 
 /**
- * Returns a douse on a shape in one direction: each column's own top edge takes the cap and streams run down from it,
- * from the body's draws ("douse:<variant>", dirt_douse_draws()), so a stream down a rider meets the one down the taur
- * under it. Levels 1 to `level` merged, each cleaned up on its own. A light material clumps. Hair is soaked first, never
- * core. Drawn drafting by /datum/dirt_canvas_field/douse, which a mask job draws a band at a time.
+ * Returns a douse on a shape in one direction. Each column's own top edge takes the cap, and streams run down from it,
+ * from the body's random draws ("douse:<variant>", dirt_douse_draws()). So a stream down a rider meets the one down
+ * the taur under it. Levels 1 to `level` are merged, each cleaned up on its own. A light material clumps. Hair is
+ * soaked first, never core. It's drawn while drafting by /datum/dirt_canvas_field/douse, which a mask job draws a band
+ * at a time.
  *
  * Arguments:
  * - mask: alist(index = TRUE) on the shape's pixels on its canvas.
@@ -1196,36 +1210,36 @@
 		return dirt_drafted(GLOBAL_PROC_REF(dirt_douse_rasterise), args.Copy())
 #endif
 	var/datum/dirt_canvas_field/douse/douse = new(mask, material, level, variant, canvas, direction, surface_kind)
-	// a whole level a call at least
+	// at least a whole level each call
 	for(var/each_level in 1 to douse.level)
 		if(douse.draw_rows(douse.view.height))
 			break
 	return douse.merged
 
 /**
- * A douse on a shape in one direction, as dirt_douse_rasterise() draws it, drawn some of the shape's pixels at a time
- * (draw_rows()), level after level: a mask job draws it a band a piece (dirt_canvas_field_band()), as many pixels as a
- * field's band draws of the canvas, and keeps it among its fields (/datum/dirt_mask_job/proc/field_for()).
+ * A douse on a shape in one direction, as dirt_douse_rasterise() draws it. It's drawn some of the shape's pixels at a
+ * time (draw_rows()), level after level. A mask job draws it a band a piece (dirt_canvas_field_band()), as many pixels
+ * as a field's band draws of the canvas. The job keeps it among its fields (/datum/dirt_mask_job/proc/field_for()).
  */
 /datum/dirt_canvas_field/douse
 	/// alist(index = TRUE) on the shape's pixels, until every level is drawn.
 	var/alist/mask
 	/// Those pixels in the order `mask` gives them, drawn a band at a time.
 	var/list/pixels
-	/// The level being drawn's next pixel, from 1.
+	/// The next pixel to draw in the level being drawn, from 1.
 	var/next_pixel = 1
 	/// Each column's top edge (dirt_shape_edges()).
 	var/list/tops
-	/// The variant, its draws' stream.
+	/// The variant, which names the random stream its draws come from.
 	var/variant
-	/// Its draws (dirt_douse_draws()), made as its first band is drawn.
+	/// Its random draws (dirt_douse_draws()), made as its first band is drawn.
 	var/datum/dirt_douse_draws/draws
 	/// Whether its material is light, so it clumps.
 	var/light = FALSE
 
 /**
  * Arguments:
- * - mask, material, level, variant, canvas, direction, surface_kind: As dirt_douse_rasterise()'s.
+ * - mask, material, level, variant, canvas, direction, surface_kind: As in dirt_douse_rasterise().
  */
 /datum/dirt_canvas_field/douse/New(alist/mask, datum/dirt_material/material, level, variant, canvas, direction, surface_kind)
 	. = ..(DIRT_CAUSE_DOUSE, material, level, variant, canvas, direction, surface_kind, 1)
@@ -1238,19 +1252,20 @@
 	tops = dirt_shape_edges(mask, view.width)
 
 /**
- * Draws the douse's next pixels, as many as `rows` of the canvas hold, level by level: its draws as it begins, and once
- * a level's last pixel is drawn, the level cleaned up (dirt_cleanup()) and stacked on the levels before, the next going
- * on with what's left; once the last level is, the hair soaked, never core. Call it drafting.
+ * Draws the douse's next pixels, as many as `rows` of the canvas hold, level by level. It makes its random draws as it
+ * begins. Once a level's last pixel is drawn, it cleans the level up (dirt_cleanup()) and stacks it on the levels
+ * before. The next level goes on with what's left. Once the last level is stacked, the hair soaked, never core.
+ * Call it while drafting.
  *
  * Arguments:
- * - rows: As many of the canvas's rows as the pixels to draw, at least one.
+ * - rows: How many pixels to draw, as a count of the canvas's rows, at least one.
  *
  * Returns whether every level is drawn.
  */
 /datum/dirt_canvas_field/douse/draw_rows(rows)
 	var/width = view.width
 	var/left = rows * width
-	// a level a turn, as far as `left` reaches
+	// a level each turn, for as long as `left` lasts
 	for(var/turn in 1 to max(level, 1))
 		if(done)
 			return TRUE
@@ -1299,16 +1314,16 @@
 	return TRUE
 
 /**
- * Returns any field cause on a shape read from its sprite in one direction (ears, horns, hair, other parts): a douse
- * along its top edges; slime latched on, hit or lain in with the head a douse's level-1 cap in lumps (a solid cap read
- * as dyed hair, a whole mass in the slime's colour as dye or a beanie); every other cause from the canvas field,
- * clipped to the shape. Drawn drafting.
+ * Returns any field cause on a shape read from its sprite in one direction: ears, horns, hair and other parts. A douse
+ * runs along its top edges. Slime latched on, hit or lain in with the head gives a douse's level-1 cap in lumps. A
+ * solid cap reads as dyed hair, and a whole mass in the slime's colour as dye or a beanie. Every other cause comes
+ * from the canvas field, clipped to the shape. It's drawn while drafting.
  *
  * Arguments:
  * - mask: alist(index = TRUE) on the shape's pixels on its canvas.
  * - cause: A DIRT_CAUSE_* define.
  * - material: The /datum/dirt_material it's made of.
- * - level: 1 to 3, smoke to 4.
+ * - level: 1 to 3, or to 4 for smoke.
  * - variant: 0 to DIRT_VARIANTS - 1.
  * - canvas: The shape's DIRT_CANVAS_* define.
  * - direction: The direction.
@@ -1325,7 +1340,7 @@
 		if(DIRT_CAUSE_DOUSE)
 			return dirt_douse_rasterise(mask, material, level, variant, canvas, direction, surface_kind)
 		if(DIRT_CAUSE_SLIMED, DIRT_CAUSE_SLIMED_HEAD, DIRT_CAUSE_SLIMED_BACK)
-			// the crown only: a deeper cap covered a whole hair mass from behind
+			// the crown only, because a deeper cap covers a whole hair mass from behind
 			var/datum/dirt_pixels/cap = dirt_douse_rasterise(mask, material, 1, variant, canvas, direction, surface_kind)
 			var/list/roles = cap.roles
 			var/width = cap.width
@@ -1339,10 +1354,11 @@
 	return dirt_clip_to_shape(dirt_canvas_rasterise(cause, material, level, variant, canvas, direction, surface_kind, side), mask)
 
 /**
- * Returns the pixels of a shape slime reaches in one direction, as alist(index = TRUE). On wings or a tail: all of them
- * lain on with the back, their top edges from above, else none. On a taur body: its back from above, deeper at level 3
- * lain on; its front, where the view shows it, for a hit on the chest; its lowest third for the legs; else none, as the
- * head and arms stay on the rider.
+ * Returns the pixels of a shape slime reaches in one direction, as alist(index = TRUE). On wings or a tail, slime lain
+ * on with the back reaches all of them, slime from above their top edges, and other slime none. On a taur body, slime
+ * from above or lain on reaches its back, deeper when lain on at level 3. A hit on the chest reaches its front where
+ * the view shows it, and slime on the legs its lowest third. Other slime reaches none, because the head and arms stay
+ * on the rider.
  *
  * Arguments:
  * - mask: alist(index = TRUE) on the shape's pixels.

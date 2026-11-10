@@ -27,8 +27,8 @@
 	if(container)
 		.[container] = NONE
 
-/// Adds the key of the dirt's masks, or "pending" while they're made, after DIRT_PRIVATE_KEY, so the chest's images
-/// follow them, kept on its own mob (limb_icons_for()); and the key of the blood's below the rider's waist.
+/// Adds the key of the dirt's masks after DIRT_PRIVATE_KEY, or "pending" while they're made. The chest's images then
+/// follow the masks and stay on its own mob (limb_icons_for()). Adds the key of the blood below the rider's waist too.
 /datum/bodypart_overlay/mutant/taur_body/icon_render_key(obj/item/bodypart/limb)
 	. = ..()
 	var/datum/component/dirtiness/carrier = dirt_pools_carrier(limb)
@@ -45,9 +45,9 @@
 		. += "[DIRT_PRIVATE_KEY]blood=[blood ? blood.key : "pending"]"
 
 /**
- * Returns the carrier of the taur body's dirt while it has some and draws it (dirt_read_source()), or null. Both
- * icon_render_key() and get_overlay() ask it, so the dirt drawn always follows the key: dirt drawn under a key without
- * it would be cached for every body drawn alike.
+ * Returns the carrier of the taur body's dirt, or null if the body has none or can't draw it (dirt_read_source()).
+ * Both icon_render_key() and get_overlay() ask this proc, so the dirt drawn always matches the key. Dirt drawn under a
+ * key that didn't name it would be cached for every body that draws alike.
  *
  * Arguments:
  * - limb: The chest it's drawn on.
@@ -61,10 +61,10 @@
 	return (length(carrier?.part_mess_splats[ORGAN_SLOT_EXTERNAL_TAUR]) || length(carrier?.part_splats?[ORGAN_SLOT_EXTERNAL_TAUR])) && dirt_read_source(limb) ? carrier : null
 
 /**
- * Returns the taur body as dirt reads it: each of its layers' images, as get_images() draws them, their states taken
- * together (dirt_read_images()), or null when they draw nothing on the 64x32 taur canvas or its kind takes no dirt: Big
- * Legs, legs under the rider with no taur back. Read again when the accessory, its base state or the limb's gender
- * changes, each compared as it is.
+ * Returns the taur body as dirt reads it: the images of each of its layers as get_images() draws them, with their
+ * states taken together (dirt_read_images()). Returns null if they draw nothing on the 64x32 taur canvas, or if its
+ * kind takes no dirt. Big Legs kinds take none: they're legs under the rider with no taur back. The body is read again
+ * when the accessory, its base state or the limb's gender changes. The three are compared directly.
  *
  * Arguments:
  * - limb: The chest it's drawn on.

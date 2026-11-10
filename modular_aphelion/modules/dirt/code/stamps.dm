@@ -5,7 +5,7 @@
  * mouth.
  */
 /datum/dirt_feature/stamps
-	/// The mob's dirtier side, 1 or -1: its cheek takes the face's level.
+	/// The mob's dirtier side, 1 or -1. The cheek on that side takes face_level.
 	var/side
 	/// The dirtier cheek's level, 0 for none.
 	var/face_level
@@ -36,8 +36,8 @@
 
 /**
  * Returns the marks in one view: alist(index = DIRT_ROLE_* define, DIRT_STAMP_CLEAN or DIRT_STAMP_LIT). The other
- * cheek's marks never replace the dirtier cheek's body, and a hand's replace body only to wipe it clean. Facing north
- * the backs of the hands show, a level lighter but at the top level.
+ * cheek's marks never replace the dirtier cheek's body, and a hand's marks replace body only to wipe it clean. Facing
+ * north the backs of the hands show, a level lighter, except at level 5 and up.
  *
  * Arguments:
  * - surface: The view's surface.
@@ -62,10 +62,10 @@
 	return marks
 
 /**
- * Returns the face's smudges with the body's right side the dirtier, by direction: alist(direction = one list per level,
- * 1 to 3, of list(x, y, DIRT_ROLE_* define)). Off the face's edge column (sideburns), the forehead (the hairline) and the
- * mouth; each body pixel has its film on the nose's side, and film may touch an eye's diagonal, body never. You should
- * NEVER modify it.
+ * Returns the face's smudges by direction, for a body whose right side is the dirtier: alist(direction = one list per
+ * level, 1 to 3, of list(x, y, DIRT_ROLE_* define)). They keep off the face's edge column (sideburns), the forehead
+ * (the hairline) and the mouth. Each body pixel has its film on the nose's side. Film may touch an eye's diagonal, but
+ * body never does. You should NEVER modify it.
  */
 /proc/dirt_face_stamps()
 	RETURN_TYPE(/alist)
@@ -88,9 +88,9 @@
 	return stamps
 
 /**
- * Returns a covered face's darker parts with the body's right side the dirtier, by direction: alist(direction = list of
- * list(x, y, DIRT_ROLE_* define)). The dirtier cheek's smudge runs on down to the jaw, off the eyes' rows and the hair's
- * edge: dark under clean eyes read as a beard. You should NEVER modify it.
+ * Returns a covered face's darker parts by direction, for a body whose right side is the dirtier: alist(direction =
+ * list of list(x, y, DIRT_ROLE_* define)). The dirtier cheek's smudge runs on down to the jaw, off the eyes' rows and
+ * the hair's edge: dark under clean eyes reads as a beard. You should NEVER modify it.
  */
 /proc/dirt_cover_face()
 	RETURN_TYPE(/alist)
@@ -109,7 +109,7 @@
  *
  * Arguments:
  * - direction: The direction.
- * - level: The level, 0 or less for none; past 3, 3's.
+ * - level: The level, 0 or less for none. A level past 3 draws as 3.
  * - side: The dirtier side, 1 (the body's right) or -1.
  */
 /proc/dirt_face_stamp(direction, level, side)
@@ -146,8 +146,8 @@
 	return direction
 
 /**
- * Returns face marks as alist(index = DIRT_ROLE_* define) on a 32x32 canvas, mirrored for the body's left side: about
- * the face's middle facing south, about the canvas's in profile.
+ * Returns face marks as alist(index = DIRT_ROLE_* define) on a 32x32 canvas, mirrored for the body's left side. Facing
+ * south they're mirrored about the face's middle, and in profile about the canvas's middle.
  *
  * Arguments:
  * - marks: Each list(x, y, DIRT_ROLE_* define), for the body's right side, from the mirrored direction for the left.
@@ -164,13 +164,13 @@
 	return placed
 
 /**
- * Returns a dirty hand's marks in one view: alist(index = DIRT_ROLE_* define, DIRT_STAMP_CLEAN or DIRT_STAMP_LIT), none
- * on a hand under 6 px. By level:
- * - 1 to 3: the fingertips darkest, ragged up the palm edge, offsets from the hand's outer column and its bottom row,
- *   never a full row at the wrist.
- * - 4: a mechanic's hand: film over it all, body on the outer fingertip and its knuckle, its lit back wiped clean, so
- *   it never reads as a glove.
- * - 5 and up: solid to the wrist, the bottom row contact, its lit back film whatever is there.
+ * Returns a dirty hand's marks in one view: alist(index = DIRT_ROLE_* define, DIRT_STAMP_CLEAN or DIRT_STAMP_LIT).
+ * A hand under 6 px takes none. By level:
+ * - 1 to 3: darkest at the fingertips and ragged up the palm edge. The marks sit at offsets from the hand's outer
+ *   column and its bottom row, and never fill a full row at the wrist.
+ * - 4: a mechanic's hand. Film covers all of it, with body on the outer fingertip and its knuckle, and its lit back
+ *   is wiped clean, so it never reads as a glove.
+ * - 5 and up: solid to the wrist. The bottom row takes core, and its lit back takes film over whatever is there.
  *
  * Arguments:
  * - level: The level, 0 or less for none.

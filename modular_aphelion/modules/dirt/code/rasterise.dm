@@ -13,16 +13,17 @@
 	var/list/thicknesses
 	/// Whether it's a splat at the top level, which covers: where splats merge, it keeps every piece (dirt_merge()).
 	var/covers = FALSE
-	/// Every pixel drawn, where it's kept, so a walk that doesn't depend on order visits those alone: in the order drawn,
-	/// a pixel cleared since still listed, one drawn again after a clear listed twice. Null where it isn't kept, and the
-	/// walk takes the whole canvas. A merge and a deposit's levels and their stack keep it, a copy keeps its original's, a
-	/// decoded raster lists its pixels in row-major order (dirt_pixels_from_drawn(), on a deposit's limbs alone where
-	/// decoded to them), and every writer lists a blank pixel it draws. A walk in row-major order goes from its lowest to
-	/// its highest (drawn_span()).
+	/// Every pixel drawn, where it's kept, so a walk that doesn't depend on order visits those pixels alone. They're
+	/// in the order drawn. A pixel cleared since is still listed, and one drawn again after a clear is listed twice.
+	/// Null where it isn't kept, and then the walk takes the whole canvas. A merge, a deposit's levels and their stack
+	/// keep it, and a copy keeps its original's. A decoded raster lists its pixels in row-major order
+	/// (dirt_pixels_from_drawn()), on a deposit's limbs alone where it's decoded to them. Every writer lists a blank
+	/// pixel it draws. A walk in row-major order goes from the lowest index to the highest (drawn_span()).
 	var/list/drawn_indexes
 	/// Each drawn pixel's material, as a splat stores it (/datum/dirt_splat/var/material), where dirt_merge() was given
-	/// materials. Null where the mask is one material: a raster's is its deposit's own, and a merge's the surface's only
-	/// one, mess (dirt_splat_materials() gives null for mess alone), as runs and the bake take it.
+	/// materials. Null where the mask is one material. A raster's material is its deposit's own. A merge's null means
+	/// the surface's only material is mess (dirt_splat_materials() gives null for mess alone), and runs and the bake
+	/// read it that way.
 	var/list/materials
 
 /**
@@ -86,7 +87,8 @@
 
 /**
  * Returns each role a step darker, indexed by its DIRT_ROLE_* define: haze to film and film to body, the rest as they
- * are. A material its cause draws darker takes it, and a painted design at level 4. You should NEVER modify it.
+ * are. A material that its cause draws darker takes it, and so does a painted design at level 4. You should NEVER
+ * modify it.
  */
 /proc/dirt_stepped_up_roles()
 	RETURN_TYPE(/list)
@@ -95,8 +97,8 @@
 
 /**
  * Returns each role a step lighter, indexed by its DIRT_ROLE_* define: haze to nothing, film to haze, body to film and
- * core to body; highlights stay as they are. Cloth's rim takes it, a coat's but its core and a speck's. You should
- * NEVER modify it.
+ * core to body. Highlights stay as they are. Cloth's rim takes it, for every role of a coat but its core, and for a
+ * speck. You should NEVER modify it.
  */
 /proc/dirt_lighter_roles()
 	RETURN_TYPE(/list)
@@ -228,30 +230,31 @@
 	return merged
 
 /**
- * Returns a deposit drawn on one direction of a body, the one entry point for every cause: mess aimed at a zone
- * ("aimed_<zone>") goes to dirt_rasterise_aimed(); any other cause draws levels 1 to `level`, each from the deposit's
- * same draws (dirt_cause_features()), merged by role rank with the later level winning a tie. A material its cause
- * draws darker (/datum/dirt_material/var/darker_causes) then goes a step darker, haze to film and film to body. On a
- * bare body's skin, a deposit with a hand-painted design (dirt_painted_rasterise()) wears it below the head in place
- * of its own marks, which the head keeps. Then the whole is despeckled (dirt_rasterise_deposit()). A plunge, a blast
- * or a douse is drawn by its body field (/datum/dirt_canvas_field/body), its bands back to back. Under
- * DIRT_DRAFT_EXACT a general deposit is drawn drafting (dirt_drafted()): its noise samples v23's hash, from a lattice
- * emptied as it begins and as it ends, whether it ends well or in a runtime, unless a mask job drawing it keeps the
- * lattice between the deposit's directions; either way mess drawn after never samples it.
+ * Returns a deposit drawn on one direction of a body. It's the one entry point for every cause. Mess aimed at a zone
+ * ("aimed_<zone>") goes to dirt_rasterise_aimed(). Any other cause draws levels 1 to `level`, each from the deposit's
+ * same random draws (dirt_cause_features()), merged by role rank with the later level winning a tie. If its cause
+ * draws the material darker (/datum/dirt_material/var/darker_causes), it then goes a step darker, haze to film and
+ * film to body. On a bare body's skin, a deposit with a hand-painted design (dirt_painted_rasterise()) wears it below
+ * the head in place of its own marks, which the head keeps. Then the whole is despeckled (dirt_rasterise_deposit()). A
+ * plunge, a blast or a douse is drawn by its body field (/datum/dirt_canvas_field/body), its bands back to back. Under
+ * DIRT_DRAFT_EXACT a general deposit is drawn drafting (dirt_drafted()), so its noise samples the draft's hash. The
+ * lattice it samples is emptied as it begins and as it ends, whether it ends well or in a runtime. The exception is a
+ * mask job drawing it, which keeps the lattice between the deposit's directions. Either way, mess drawn after it never
+ * samples that lattice.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define, or "aimed_<zone>".
- * - material: The /datum/dirt_material it's made of (dirt_material()); unread for mess.
- * - level: 1 to the cause's top level (dirt_cause_max_level()); past it, its top level.
+ * - material: The /datum/dirt_material it's made of (dirt_material()). Unread for mess.
+ * - level: 1 to the cause's top level (dirt_cause_max_level()). A level past it is taken as the top level.
  * - variant: 0 to DIRT_VARIANTS - 1.
  * - side: The mob's dirtier side, 1 or -1.
  * - surface_kind: DIRT_SURFACE_SKIN or DIRT_SURFACE_CLOTH.
  * - surface: The direction's surface.
  * - painted: Whether the body is bare, so bare skin takes the cause's painted design where it has one.
  * - level_features: A mask job's features of the deposit by level (/datum/dirt_mask_job/var/deposit_features), which
- *   its directions share (dirt_level_features()), or null to make them for this direction alone; unread for mess.
+ *   its directions share (dirt_level_features()), or null to make them for this direction alone. Unread for mess.
  * - deposit_samples: The mask job's table of the noise those features sample
- *   (/datum/dirt_mask_job/var/deposit_samples), or null; unread for mess.
+ *   (/datum/dirt_mask_job/var/deposit_samples), or null. Unread for mess.
  */
 /proc/dirt_rasterise(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted = FALSE, alist/level_features = null, alist/deposit_samples = null)
 	RETURN_TYPE(/datum/dirt_pixels)
@@ -269,15 +272,15 @@
  * finish (dirt_finish_deposit()). A plunge, a blast or a douse is its body field's bands drawn back to back
  * (/datum/dirt_canvas_field/body), as a mask job draws them a piece each.
  *
- * Walking or kneeling on a bare body's skin is its design alone, despeckled, as its finish would leave it: a design
- * keeps only the head of the deposit under it, and theirs never reaches the head, on any template. Each feature they
- * make lies on a leg (walking's coats and kicked-up specks; kneeling's knee blobs, contacts, strokes and patches and
- * its toe cap), drawn on that leg's pixels alone (/datum/dirt_feature/proc/bind()), and kneeling's stamps on the hands'
- * pixels alone, with no face level. A level's later steps change only pixels already drawn, put a speck on its own
- * limb, or put a ring's or a halo's film beside a pixel the features drew, the stamps coming after both; and no
- * template puts a leg's pixel beside the head's, the torso between them, whatever the legs (digitigrade, a Muscular
- * body's, a taur's rider's legless template). Every other cause with a design draws on the head: machine work and
- * smoke stamp the face, and a blast and a plunge coat the whole body.
+ * Walking or kneeling on a bare body's skin is its design alone, despeckled, as its finish would leave it. That's
+ * because a design keeps only the head of the deposit under it, and their marks never reach the head on any template.
+ * Each feature they make lies on a leg: walking's coats and kicked-up specks, and kneeling's knee blobs, contacts,
+ * strokes, patches and toe cap. Each is drawn on that leg's pixels alone (/datum/dirt_feature/proc/bind()), and
+ * kneeling's stamps on the hands' pixels alone, with no face level. A level's later steps change only pixels already
+ * drawn, put a speck on its own limb, or put a ring's or a halo's film beside a pixel the features drew. The stamps
+ * come after the ring and the halo. No template puts a leg's pixel beside the head's, because the torso lies between
+ * them, whatever the legs (digitigrade, a Muscular body's, a taur's rider's legless template). Every other cause with
+ * a design draws on the head: machine work and smoke stamp the face, and a blast and a plunge coat the whole body.
  *
  * Arguments:
  * - cause: A general DIRT_CAUSE_* define.
@@ -303,11 +306,11 @@
 	return dirt_finish_deposit(merged, cause, material, level, variant, side, surface_kind, surface, painted)
 
 /**
- * Returns a general deposit on a body finished, its levels stacked (dirt_stack_level()): made darker where its
- * material is for its cause, its painted design on a bare body's skin, despeckled.
+ * Returns a general deposit on a body finished, from its levels stacked (dirt_stack_level()). It's made darker if its
+ * cause draws its material darker. It wears its painted design on a bare body's skin, and then it's despeckled.
  *
  * Arguments:
- * - merged: Its levels, stacked; changed.
+ * - merged: Its stacked levels, changed.
  * - cause, material, level, variant, side, surface_kind, surface, painted: As dirt_rasterise_deposit()'s.
  */
 /proc/dirt_finish_deposit(datum/dirt_pixels/merged, cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted)
@@ -315,7 +318,7 @@
 	if(length(material.darker_causes) && (cause in material.darker_causes))
 		var/list/stepped = dirt_stepped_up_roles()
 		var/list/roles = merged.roles
-		// the stack lists a pixel once, as it's first drawn, and clears none: each steps once
+		// the stack lists a pixel once, as it's first drawn, and clears none, so each steps once
 		for(var/index in merged.drawn_indexes || dirt_index_range(length(roles)))
 			if(roles[index])
 				roles[index] = stepped[roles[index]]
@@ -333,28 +336,28 @@
 
 /**
  * A plunge, a blast or a douse on one direction of a body, as dirt_rasterise_deposit() draws it, drawn some rows at a
- * time (draw_rows()): a mask job draws it a band a piece (dirt_canvas_field_band()) and keeps it among its fields
+ * time (draw_rows()). A mask job draws it a band a piece (dirt_canvas_field_band()) and keeps it among its fields
  * (/datum/dirt_mask_job/proc/field_for()). Each level's whole-body coat is bound a band of rows at a time
- * (/datum/dirt_feature/coverage/proc/bind_rows()), and once its last row is, the level is finished as any level is
- * (dirt_rasterise_level(), which finds the coat bound) and stacked; once the last level is, the deposit is finished
- * (dirt_finish_deposit()).
+ * (/datum/dirt_feature/coverage/proc/bind_rows()). Once its last row is bound, the level is finished as any level is
+ * (dirt_rasterise_level(), which finds the coat bound) and stacked. Once the last level is stacked, the deposit is
+ * finished (dirt_finish_deposit()).
  *
- * The same pixels however it's banded: dirt_rasterise_deposit() draws a whole deposit through it too, its bands back to
- * back, so the job's draw and the whole one are one code path. Each coat pixel is worked out from that pixel alone, a
- * douse's tops are read from the whole surface on its first band, the level's features are made as its first band
- * begins (or taken unbound from its job's earlier direction: dirt_level_features()), and each finish runs once, on the
- * whole level and the whole deposit. The noise its levels' coats share is sampled once (samples).
+ * It draws the same pixels however it's banded. dirt_rasterise_deposit() draws a whole deposit through it too, its
+ * bands back to back, so the job's draw and the whole one are one code path. Each coat pixel is worked out from that
+ * pixel alone. A douse's tops are read from the whole surface on its first band. The level's features are made as its
+ * first band begins, or taken unbound from its job's earlier direction (dirt_level_features()). Each finish runs once,
+ * on the whole level and the whole deposit. The noise its levels' coats share is sampled once (samples).
  */
 /datum/dirt_canvas_field/body
 	/// The body's surface in the direction.
 	var/datum/dirt_surface/surface
 	/// Its pixels by limb and row (dirt_surface_rows()), until it's done.
 	var/alist/surface_rows
-	/// The variant, its features' stream.
+	/// The variant, which picks its features' stream.
 	var/variant
 	/// Whether the body is bare, so bare skin takes the cause's painted design.
 	var/painted = FALSE
-	/// The level being drawn's whole-body coat, bound a band at a time, or null between levels.
+	/// The whole-body coat of the level being drawn, bound a band at a time, or null between levels.
 	var/datum/dirt_feature/coverage/cover
 	/// Its mask job's features of the deposit by level, which the job's fields share (dirt_level_features()), or null.
 	var/alist/level_features
@@ -386,9 +389,10 @@
 	samples = alist()
 
 /**
- * Binds the level's coat on its next rows: its features as it begins (dirt_level_features()), and once its last row is
- * bound its finish (dirt_rasterise_level()), stacked on the levels before; once the last level's is, the deposit's
- * finish (dirt_finish_deposit()), and its surface rows and samples go. Call it drafting.
+ * Binds the level's coat on its next rows. As a level begins, it makes the level's features (dirt_level_features()).
+ * Once the level's last row is bound, it runs the level's finish (dirt_rasterise_level()) and stacks it on the levels
+ * before. Once the last level is stacked, it runs the deposit's finish (dirt_finish_deposit()), and the surface rows
+ * and samples go. Call it while drafting (dirt_drafted()).
  *
  * Arguments:
  * - rows: The most rows to bind.
@@ -450,7 +454,7 @@
 
 /**
  * Returns a general deposit's features at one level, from its "<cause>:<variant>" stream (dirt_general_stream()),
- * drawn by its cause's proc (dirt_cause_procs()); none for a cause without one.
+ * drawn by its cause's proc (dirt_cause_procs()). A cause without a proc gets none.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
@@ -469,14 +473,14 @@
 	return call(entry)(level, rng, side)
 
 /**
- * Returns a general deposit's features at one level for one direction: made afresh (dirt_cause_features()), or a mask
- * job's, kept by level across the deposit's directions. They're the cause's, level's, variant's and side's alone, their
- * stream starting at its seed text on every call and read by none of them once made, so the first direction to ask
- * makes them and each later one takes them unbound (/datum/dirt_feature/proc/unbind()), to bind on its own view. A job
- * draws one deposit's directions back to back (/datum/dirt_mask_job/proc/rasterise_next() goes on at the same splat
- * until it's made in every direction, then drops them), so the level keys them. Each of a job's features samples its
- * noise through the job's table (/datum/dirt_feature/proc/noise()), handed to it every time. You should NEVER modify
- * them.
+ * Returns a general deposit's features at one level for one direction. They're made afresh (dirt_cause_features()),
+ * or they're a mask job's, kept by level across the deposit's directions. They depend on the cause, level, variant and
+ * side alone. Their stream starts at its seed text on every call, and none of them reads it once made. So the first
+ * direction to ask makes them, and each later one takes them unbound (/datum/dirt_feature/proc/unbind()) to bind on
+ * its own view. A job draws one deposit's directions back to back, so the level keys them. The job's
+ * /datum/dirt_mask_job/proc/rasterise_next() stays on the same splat until it's made in every direction, then drops
+ * them. Each of a job's features samples its noise through the job's table (/datum/dirt_feature/proc/noise()), which
+ * is handed to it every time. You should NEVER modify them.
  *
  * Arguments:
  * - kept: The job's /datum/dirt_mask_job/var/deposit_features, filled here, or null.
@@ -500,9 +504,9 @@
 	return features
 
 /**
- * Returns each general cause's proc: alist(DIRT_CAUSE_* define = proc path), each taking (level, /datum/dirt_random,
- * side) and returning the cause's features at that level; for slime where it touched, list(proc path, the zone it
- * touched), the zone passed after the side. You should NEVER modify it.
+ * Returns each general cause's proc: alist(DIRT_CAUSE_* define = proc path). Each proc takes (level,
+ * /datum/dirt_random, side) and returns the cause's features at that level. For slime where it touched, the entry is
+ * list(proc path, the zone it touched), and the zone is passed after the side. You should NEVER modify it.
  */
 /proc/dirt_cause_procs()
 	RETURN_TYPE(/alist)
@@ -532,8 +536,8 @@
 	return cause_procs
 
 /**
- * Returns the top level a cause reaches: machine work and smoke have a harder fourth, as mess has its covering one;
- * every other cause stops at DIRT_DEPOSIT_MAX_LEVEL.
+ * Returns the top level a cause reaches. Machine work and smoke have a harder fourth, as mess has its covering one.
+ * Every other cause stops at DIRT_DEPOSIT_MAX_LEVEL.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define, or "aimed_<zone>".
@@ -704,20 +708,22 @@
 
 /**
  * Returns one level of a deposit drawn on one direction of a body. The first feature, in list order, to lie thickest on
- * a pixel picks its role. A feature for cloth only or for skin only is left out of the other, and one for profile only
- * or hidden in profile likewise. Nothing goes on an eye, the pixels beside it or a human mouth, but a veil keeps only to
- * dirt_face_zone()'s limits, and an eye's diagonals take film at most. On skin a feature with a skin role draws in it.
- * Cloth draws its rim a role lighter, so a garment keeps its outline, though a contact point keeps its tone.
+ * a pixel picks its role. A feature for cloth only or for skin only is left out of the other. A feature for profile
+ * only is left out facing south and north, and one hidden in profile is left out facing east and west. Nothing goes
+ * on an eye, the pixels beside it or a human mouth, but a veil keeps only to dirt_face_zone()'s limits, and an eye's
+ * diagonals take film at most. On skin, a feature with a skin role draws in it. Cloth draws its rim a role lighter,
+ * so a garment keeps its outline, though a contact point keeps its tone.
  *
- * A whole-body coat (/datum/dirt_feature/coverage), the first among the level's, is told its material's light and glossy
- * flags and whether it's on skin before it's drawn.
+ * Before it's drawn, the level's first whole-body coat (/datum/dirt_feature/coverage) is told its material's light and
+ * glossy flags and whether it's on skin.
  *
- * Then, in the reference generator's order: bare legs streak, unless a whole-body coat covers them (a plunge below level
- * 3 still streaks); a light material thins up the legs, unless a whole-body coat clumps it; lone pixels go; a ringed
- * feature's pixels take a broken film ring; the material's edge, halo or tide; its sheen, and on cloth a whole-body
- * coat's glints (dirt_cover_sheen()); its specks; the specks (dirt_scatter()); the stamps (dirt_overlay_stamps()); and
- * on skin nothing smaller than 2 px stays, nor any core but goo's. The material is read only for what its shape class
- * names (/datum/dirt_material/proc/shape_class()).
+ * Then the steps run in the reference generator's order. Bare legs streak, unless a whole-body coat covers them (a
+ * plunge below level 3 still streaks). A light material thins up the legs, unless a whole-body coat clumps it. Lone
+ * pixels go. A ringed feature's pixels take a broken film ring. Then come the material's edge (halo or tide), its
+ * sheen, and on cloth a whole-body coat's glints (dirt_cover_sheen()). Then come the material's specks, the speck
+ * features (dirt_scatter()) and the stamps (dirt_overlay_stamps()). Last, on skin, nothing smaller than 2 px stays,
+ * nor any core but goo's. The material is read only for what its shape class names
+ * (/datum/dirt_material/proc/shape_class()).
  *
  * A covering feature, the top level's, thins to film on the outline: cut there, a coat read as a garment. In profile it
  * also breaks with noise on the outline and the pixels beside it, where whole it ran the torso's height as one band;
@@ -761,7 +767,7 @@
 	var/list/thickest = new /list(pixel_count)
 	var/list/makers = new /list(pixel_count)
 	var/list/flags_of = surface.flags_of
-	// the pixels given a thickness lie from lowest to highest; none, and the walk below is empty
+	// the pixels given a thickness lie from lowest to highest, and with none the walk below is empty
 	var/lowest = pixel_count + 1
 	var/highest = 0
 	for(var/datum/dirt_feature/feature as anything in coats)
@@ -871,9 +877,9 @@
 	return thickness
 
 /**
- * Returns the thickest a veil may lie on a pixel of a face: nothing across the eyes' top row and a pixel either side of
- * them, since rings round each eye read as spectacles (haze round a lone eye in profile, where two clean pixels read as
- * a chip), and haze on the row under them. Null elsewhere, where the veil decides.
+ * Returns the thickest a veil may lie on a pixel of a face. That's nothing across the eyes' top row and a pixel either
+ * side of them, because rings round each eye read as spectacles. Round a lone eye in profile it's haze there, because
+ * two clean pixels read as a chip. On the row under the eyes it's haze. Returns null elsewhere, where the veil decides.
  *
  * Arguments:
  * - surface: The surface.
@@ -970,9 +976,9 @@
 	return cleaned
 
 /**
- * Makes a mask as skin takes it, and returns it: no pixel without a neighbour, since a lone body dot reads as a mole
- * and nothing smaller than 2 px stays, and skin gets wiped, so its core softens to body. Goo keeps its core: flattened,
- * it read as body paint.
+ * Makes a mask as skin takes it, and returns it. No pixel without a neighbour stays, since a lone body dot reads as a
+ * mole and nothing smaller than 2 px stays. Skin gets wiped, so its core softens to body. Goo keeps its core, because
+ * flattened it reads as body paint.
  *
  * The reference drops lone body pixels, then every group of pixels smaller than two. Neither step leaves a new lone
  * pixel, so together they drop exactly the pixels with no neighbour. A pixel dropped had none, so dropping it where it
@@ -1002,10 +1008,10 @@
 	return drawn
 
 /**
- * Thins a light material's coat on the legs, and returns the mask: pale dirt lifts dark cloth, so a full coat read as
- * other trousers. The body tone stays on a leg's bottom two pixels and turns to film over them; the sole's row is film
- * with every third column clean; and from 4 px up pixels drop out, 14% more a pixel up, 55% at most. Each pixel is
- * judged on its own, so the mask is changed where it is.
+ * Thins a light material's coat on the legs, and returns the mask. Pale dirt lifts dark cloth, so a full coat reads as
+ * other trousers. The body tone stays on a leg's bottom two pixels and turns to film above them. The sole's row is
+ * film, with every third column clean. From 4 px up, pixels drop out: 14% more for each pixel up, 55% at most. Each
+ * pixel is judged on its own, so the mask is changed where it is.
  *
  * Arguments:
  * - drawn: The mask, changed.
@@ -1040,8 +1046,9 @@
 	return drawn
 
 /**
- * Rings what ringed features drew with broken film, and returns the mask: abrasion's light core marks dark cloth, its
- * ring light cloth. The ring takes bare pixels of the surface beside them, about half of them, off the face's guards.
+ * Rings what ringed features drew with broken film, and returns the mask. Abrasion's light core marks dark cloth, and
+ * its ring marks light cloth. The ring takes about half of the bare pixels of the surface beside them, off the face's
+ * guards.
  *
  * Arguments:
  * - drawn: The mask, changed.
@@ -1064,8 +1071,9 @@
 	return drawn
 
 /**
- * Rings thick patches with film, and returns the mask: oil's wicked halo, wet mud's damp edge. A body or core pixel
- * with two such neighbours puts film on the bare pixels of the surface beside it, off its rim and the face's guards.
+ * Rings thick patches with film, and returns the mask. It's oil's wicked halo, or wet mud's damp edge. A body or core
+ * pixel with two or more such neighbours puts film on the bare pixels of the surface beside it, off its rim and the
+ * face's guards.
  *
  * Arguments:
  * - drawn: The mask, changed.
@@ -1095,9 +1103,9 @@
 	return drawn
 
 /**
- * Darkens a drying coat's top edge, and returns the mask: its film pixels with nothing over them, in row-major order,
- * take the body tone at about half of them, two side by side at most, following the jagged top. Never core, never a
- * long run: that reads as trim.
+ * Darkens a drying coat's top edge, and returns the mask. About half of its film pixels with nothing over them take
+ * the body tone, in row-major order, two side by side at most, following the jagged top. It never makes core or a
+ * long run, because that reads as trim.
  *
  * Arguments:
  * - drawn: The mask, changed.
@@ -1120,9 +1128,9 @@
 	return drawn
 
 /**
- * Puts one wet highlight on a coat, and returns the mask: a 1x2 fleck on the leg's most convex lit spot, the boot's toe
- * or the shin's front, 1 to 4.5 px up a leg, on body or core with body or core under it, both inside the silhouette.
- * The leftmost such pixel takes it, the upper on a tie.
+ * Puts one wet highlight on a coat, and returns the mask. It's a 1x2 fleck on the leg's most convex lit spot, the
+ * boot's toe or the shin's front, 1 to 4.5 px up a leg. It goes on body or core with body or core under it, both
+ * inside the silhouette. The leftmost such pixel takes it, or the upper one on a tie.
  *
  * Arguments:
  * - drawn: The mask, changed.
@@ -1155,7 +1163,7 @@
 		if(up < 1 || up > 4.5)
 			continue
 		var/column = (index - 1) % width
-		// the lowest column, then the lowest index: the same pixel whatever order the walk takes
+		// the lowest column, then the lowest index, so it's the same pixel whatever order the walk takes
 		if(isnull(lit) || column < lit_column || (column == lit_column && index < lit))
 			lit = index
 			lit_column = column
@@ -1165,11 +1173,12 @@
 	return drawn
 
 /**
- * Puts a whole-body wet coat's glints on a mask, and returns it: a pale glint fading into a film pixel under it (a lone
- * pale pixel reads as a harsh speck), at the body pixel nearest each shine point, within 3 px of it, the first in
- * row-major order on a tie. Only on the torso and the legs (on a hand it reads as a speck), inside the silhouette, on
- * body with body under it, off the face's guards, and 4 px apart counted along rows and columns, `most` of them at
- * most. Where they may go is read before any is put, so the mask is changed where it is.
+ * Puts a whole-body wet coat's glints on a mask, and returns it. Each is a pale glint fading into a film pixel under
+ * it, because a lone pale pixel reads as a harsh speck. One goes at the body pixel nearest each shine point,
+ * within 3 px of it, and the first in row-major order wins a tie. Glints go only on the torso and the legs, because
+ * on a hand one reads as a speck. They go inside the silhouette, on body with body under it and off the face's guards.
+ * They're 4 px apart counted along rows and columns, and there are `most` of them at most. Where they may go is read
+ * before any is put, so the mask is changed where it is.
  *
  * Arguments:
  * - drawn: The mask, changed.
@@ -1228,10 +1237,10 @@
 	return drawn
 
 /**
- * Scatters ash's light flecks through a coat, and returns the mask: four at most, on body inside the silhouette, in the
- * order a noise hash puts the pixels (row-major on a tie), each at least 3 px from the others, counted along rows and
- * columns. Pixels are bucketed by their hash: v23's has 65536 values, too many to sort a hash and an index as one
- * number.
+ * Scatters ash's light flecks through a coat, and returns the mask. There are four at most, on body inside the
+ * silhouette, each at least 3 px from the others, counted along rows and columns. They're placed in the order a noise
+ * hash puts the pixels, row-major on a tie. Pixels are bucketed by their hash, because the draft's hash has 65536
+ * values, too many to sort a hash and an index as one number.
  *
  * Arguments:
  * - drawn: The mask, changed.
@@ -1279,10 +1288,11 @@
 	return drawn
 
 /**
- * Places specks after the coats, and returns the mask: each where it lies first in row-major order, soft (film with a
- * haze ring, or a drip fading from film to haze) on its own limb's pixels off the face's guards, and only clear of
- * every pixel drawn so far. A strict speck also keeps off the rows and columns of the strict ones before it. On bare
- * skin only drips are placed: a dot there reads as a mole however soft. Cloth draws a speck's rim a role lighter.
+ * Places specks after the coats, and returns the mask. Each goes where it lies first in row-major order, on its own
+ * limb's pixels off the face's guards, and only where it's clear of every pixel drawn so far. A speck is soft: film
+ * with a haze ring, or a drip fading from film to haze. A strict speck also keeps off the rows and columns of the
+ * strict ones before it. On bare skin only drips are placed, because a dot there reads as a mole however soft. Cloth
+ * draws a speck's rim a role lighter.
  *
  * Arguments:
  * - drawn: The mask, changed.
@@ -1353,9 +1363,9 @@
 	return drawn
 
 /**
- * Lays stamps over a mask, changing it: a pixel they wipe goes clean, a highlight they force turns film whatever is
- * there, and every other mark draws where it ranks over what's there, never on an eye's or a mouth's guard, film at most
- * on an eye's diagonal.
+ * Lays stamps over a mask, and changes it. A pixel they wipe goes clean, and a highlight they force turns film
+ * whatever is there. Every other mark draws where it ranks over what's there, never on an eye's or a mouth's guard,
+ * and film at most on an eye's diagonal.
  *
  * Arguments:
  * - drawn: The mask, changed.
@@ -1513,20 +1523,21 @@
 
 /**
  * Returns masks merged into one: on each pixel the thickest wins, by role rank and then thickness, and the first mask
- * keeps a full tie; the pixel takes the winner's material. All the splats on one surface make one mask this way, oldest
- * first. A mess splat below the top level leaves out each of its pieces that comes within DIRT_RUN_GAP px of an earlier
- * mess splat's: piled on, splats filled into one sheet. A top-level splat keeps everything: it covers. Other materials
- * neither keep apart nor count. A splat's packed raster is read run by run as it merges, never made into a mask, but for
- * mess leaving pieces out, whose pieces are read on its whole mask (dirt_pixels_from_drawn()).
+ * keeps a full tie. The pixel takes the winner's material. All the splats on one surface make one mask this way, oldest
+ * first. A mess splat below the top level leaves out each of its pieces that comes within DIRT_RUN_GAP px of an
+ * earlier mess splat's, because splats piled on each other fill into one sheet. A top-level splat keeps everything,
+ * because it covers. Other materials neither keep apart from earlier splats nor make later ones keep apart. A splat's
+ * packed raster is read run by run as it merges, and never made into a mask. The exception is mess that leaves pieces
+ * out, whose pieces are read on its whole mask (dirt_pixels_from_drawn()).
  *
  * Arguments:
  * - pixel_maps: The masks, all one size, at least one: each a /datum/dirt_pixels, or a splat's packed raster
  *   (/datum/dirt_pixels/proc/drawn()).
  * - materials: Each mask's material, as a splat stores it (dirt_splat_materials()), or null when all are mess.
- * - width, height: The masks' size, where the first is a packed raster.
- * - limbs: Each mask's limbs, DIRT_LIMB_BIT() of each, as a general deposit keeps to them (dirt_pixels_from_drawn()),
- *   read for packed rasters alone; null or 0 for every limb.
- * - surface: The surface the packed rasters are rasterised on, whose pixels name their limbs; read only with limbs.
+ * - width, height: The masks' size, read when the first is a packed raster.
+ * - limbs: Each mask's limbs, DIRT_LIMB_BIT() of each, as a general deposit keeps to them (dirt_pixels_from_drawn()).
+ *   They're read for packed rasters alone. Null or 0 means every limb.
+ * - surface: The surface the packed rasters are rasterised on, whose pixels name their limbs. Read only with limbs.
  */
 /proc/dirt_merge(list/pixel_maps, list/materials = null, width = null, height = null, list/limbs = null, datum/dirt_surface/surface = null)
 	RETURN_TYPE(/datum/dirt_pixels)
@@ -1638,9 +1649,9 @@
  * itself, so its field isn't drawn here.
  *
  * Arguments:
- * - pixel_maps: Each splat's raster in this direction, at its level here (dirt_part_body_level()): its packed text, read
- *   into a mask of its own on its limbs where the rounded parts' pixels are taken out of it, or a mask, its own copy,
- *   which they're taken out of.
+ * - pixel_maps: Each splat's raster in this direction, at its level here (dirt_part_body_level()). It's either its
+ *   packed text, read into a mask of its own on its limbs where the rounded parts' pixels are taken out of it, or a
+ *   mask, its own copy, which they're taken out of.
  * - splats: The splats, in the same order.
  * - under_parts: The parts drawn under the surface in this direction, each a /datum/dirt_part_source, lowest first.
  * - over_parts: The parts drawn over it in this direction (dirt_split_parts()).

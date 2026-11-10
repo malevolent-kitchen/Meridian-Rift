@@ -1,12 +1,13 @@
 /**
- * Blood below a taur's waist starts one row under its garment's stain, at every height. The stain is cut at the waist,
- * then the rider's height filter moves its last row while the taur body under it stays put, so the start row follows
- * the height (dirt_blood_seam_row()). Here the stain's last row is worked out from the crop and the height maps the
- * game puts on it, so a change to either, or to the start rows, fails. Drawing it must settle: what it's drawn from is
- * read on the render path and checked again as worn sprites change, and a mismatch between them would redraw forever,
- * most likely where the most is read: a bloodied uniform under a bloodied suit, and a taur-fitted apron carrying it on
- * its cloth and on the body under its hem. A taur-fitted suit draws its share through a carrier of its own, made
- * outside the render. A carrier made for the blood alone goes with it, washed off or taken off.
+ * Blood below a taur's waist starts one row under its garment's stain, at every height. The stain is cut at the waist.
+ * The rider's height filter then moves the stain's last row while the taur body under it stays put, so the start row
+ * follows the height (dirt_blood_seam_row()). This test works out the stain's last row from the crop and the height
+ * maps the game puts on it, so a change to either, or to the start rows, fails. Drawing the blood must also settle.
+ * What it's drawn from is read on the render path, and checked again as worn sprites change. If the two disagree, the
+ * taur redraws forever. That's most likely where the most is read: a bloodied uniform under a bloodied suit, and a
+ * taur-fitted apron that carries the blood on its cloth and on the body under its hem. A taur-fitted suit draws its
+ * share through a carrier of its own, made outside the render. A carrier made for the blood alone goes when the blood
+ * does, washed off or taken off.
  */
 /datum/unit_test/dirt_taur_blood
 	parent_type = /datum/unit_test/dirt_genital_test
@@ -67,7 +68,7 @@
 	var/datum/component/dirtiness/suit_carrier = suit.GetComponent(/datum/component/dirtiness)
 	TEST_ASSERT(suit_carrier?.taur_blood?.masks?.baked, "A feline taur's bloodied EVA suit draws no blood on its cloth below the waist")
 
-/// Draws a taur again and finishes its dirt, which must settle: nothing left queued or waiting to be drawn again.
+/// Draws a taur again and finishes its dirt, then checks it settles, with nothing left queued or waiting to redraw.
 /datum/unit_test/dirt_taur_blood/proc/settles(mob/living/carbon/human/taur, situation)
 	taur.regenerate_icons()
 	SSdirt.finish_all()
@@ -75,7 +76,7 @@
 
 /**
  * Checks that a horse taur's blood below the waist, from its bloodied labcoat, settles and starts one row under the
- * labcoat's stain facing south, east and west, the stain's last row read from its crop and height filters.
+ * labcoat's stain facing south, east and west. It reads the stain's last row from the stain's crop and height filters.
  */
 /datum/unit_test/dirt_taur_blood/proc/check_start_row(mob/living/carbon/human/taur, height_name)
 	settles(taur, "at [height_name]")
@@ -93,7 +94,7 @@
 	for(var/image/drawn as anything in islist(taur.overlays_standing[SUIT_LAYER]) ? taur.overlays_standing[SUIT_LAYER] : list(taur.overlays_standing[SUIT_LAYER]))
 		if(drawn.plane == EMISSIVE_PLANE)
 			continue
-		// in the order they're drawn
+		// keep the maps in the order they're drawn
 		for(var/dm_filter/height_filter as anything in drawn.filters)
 			if(height_filter.type == "displace")
 				maps += list(list(icon(height_filter.icon), height_filter.size))
@@ -107,7 +108,7 @@
 		TEST_ASSERT_EQUAL(top, stain_bottom(crop, maps, direction) + 1, "At [height_name] facing [dir2text(direction)], a horse taur's blood below the waist must start one row under its labcoat's stain")
 	TEST_ASSERT(drew, "A horse taur in a bloodied labcoat at [height_name] draws no blood below its waist facing south, east or west")
 
-/// The first image drawn from icons/effects/blood.dmi under some worn images, searching their overlays
+/// Returns the first image drawn from icons/effects/blood.dmi among some worn images, searching their overlays too.
 /datum/unit_test/dirt_taur_blood/proc/find_stain(standing)
 	RETURN_TYPE(/image)
 	for(var/image/drawn as anything in islist(standing) ? standing : list(standing))
@@ -119,9 +120,10 @@
 	return null
 
 /**
- * Returns the row, from the top, the stain's last row is drawn on: the crop's last whole row, moved by each height map
- * in turn. A map tells each row which row it shows, by its green channel (128 shows its own, 0 the row a size above,
- * 255 the row a size below), drawn from the nearest; a row past the stain's last shows nothing.
+ * Returns the row, from the top, that the stain's last row is drawn on: the crop's last whole row, moved by each height
+ * map in turn. A map tells each row which row it shows, by its green channel (128 shows its own, 0 the row a size
+ * above, 255 the row a size below), rounded to the nearest row. A row that shows a row past the stain's last shows no
+ * stain.
  */
 /datum/unit_test/dirt_taur_blood/proc/stain_bottom(icon/crop, list/maps, direction)
 	var/bottom = -1
@@ -148,7 +150,7 @@
 		bottom = moved
 	return bottom
 
-/// The highest row, from the top, any layer of a taur body's blood masks draws in a direction, or null for none
+/// Returns the highest row, from the top, any layer of a taur body's blood masks draws in a direction, or null if none.
 /datum/unit_test/dirt_taur_blood/proc/blood_top_row(datum/dirt_masks/masks, direction)
 	var/list/layer_icons = list()
 	for(var/layer_key, entry in masks.baked_by_layer)

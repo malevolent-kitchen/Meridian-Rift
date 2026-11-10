@@ -242,7 +242,7 @@
 
 /**
  * Returns how many pixels each role's runs of mess cover facing south, north, east and west, as one line of text. Haze
- * is the film's runs at half coverage (128), film its others.
+ * counts the film's runs at half coverage (128), and film counts the rest.
  *
  * Arguments:
  * - runs: alist(material = alist(DIRT_ROLE_* define = alist(direction = runs))), from baked_runs(), or null.
@@ -271,8 +271,8 @@
  * shot's amount adds levels to the zone's newest splat, and past the top one what's left starts another, of a variant
  * the zone doesn't have yet. A limb drawn from other sprites with none swapped has the masks made again for what the
  * body draws, though a steady draw only compares what each is drawn from: the chest at another physique, a restyled
- * arm, which the chest checks, and eyes drawn from another state. A body hidden under a sleeping bag draws no skin dirt
- * and keeps it (check_body_hidden()).
+ * arm, which the chest checks, and eyes drawn from another state. A body hidden under a sleeping bag draws no skin
+ * dirt, but keeps it (check_body_hidden()).
  */
 /datum/unit_test/dirt_skin_mess
 
@@ -340,9 +340,9 @@
 	check_body_hidden()
 
 /**
- * A body with skin mess and walking mud put in a sleeping bag, a worn sprite larger than its tile, draws no skin dirt
- * and keeps its splats; taken out, it draws them again. Each is drawn by update_body_parts() alone, so whether the body
- * is hidden is read from the suit it wears now, not kept from before.
+ * Checks that a body with skin mess and walking mud, put in a sleeping bag, draws no skin dirt but keeps its splats.
+ * The bag is a worn sprite larger than its tile. Taken out of it, the body draws them again. Each time, the body is
+ * drawn by update_body_parts() alone, so whether it's hidden is read from the suit it wears now, not kept from before.
  */
 /datum/unit_test/dirt_skin_mess/proc/check_body_hidden()
 	SSdirt.finish_all()
@@ -356,7 +356,7 @@
 	TEST_ASSERT(length(skin_images(body, BODY_ZONE_CHEST)), "Skin mess on a bare chest isn't drawn.")
 	var/drawn = skin_containers(body)
 	var/obj/item/clothing/suit/straight_jacket/kinky_sleepbag/bag = allocate(/obj/item/clothing/suit/straight_jacket/kinky_sleepbag)
-	// unfolded, as it's worn, and put on past its preference check, which needs a client
+	// unfolded, the way it's worn, and put on without its preference check, which needs a client
 	bag.bag_fold = FALSE
 	bag.update_icon_state()
 	body.equip_to_slot(bag, ITEM_SLOT_OCLOTHING)
@@ -372,7 +372,7 @@
 	TEST_ASSERT_EQUAL(skin_containers(body), drawn, "A body out of a sleeping bag draws [skin_containers(body)] skin dirt containers, not the [drawn] it drew before.")
 
 /**
- * Returns how many skin dirt containers a body's limbs draw (skin_images()), every zone skin dirt draws on together.
+ * Returns how many skin dirt containers a body's limbs draw (skin_images()), summed over every zone skin dirt draws on.
  *
  * Arguments:
  * - body: The body.
@@ -798,7 +798,7 @@
  *
  * Arguments:
  * - rider: The human. It must not have a taur body yet.
- * - kind: The taur's sprite accessory type: by default the horse, the kind the parity corpus uses.
+ * - kind: The taur's sprite accessory type. By default it's the horse, the kind the parity corpus uses.
  */
 /datum/unit_test/dirt_genital_test/proc/give_taur(mob/living/carbon/human/rider, datum/sprite_accessory/taur/kind = /datum/sprite_accessory/taur/horse)
 	RETURN_TYPE(/obj/item/organ/taur_body)

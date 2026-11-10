@@ -45,7 +45,7 @@ GLOBAL_DATUM_INIT(bulge_palette_cache, /datum/bulge_bounded_cache/palettes, new)
 	if(isnull(LAZYACCESS(entries, key)))
 		return
 	entries -= key
-	// oldest first from the start of the list, so the next key stored goes after the newest
+	// put the oldest at the start of the list, so the next key stored goes after the newest
 	if(cursor > 1)
 		keys = keys.Copy(cursor) + keys.Copy(1, cursor)
 		cursor = 1

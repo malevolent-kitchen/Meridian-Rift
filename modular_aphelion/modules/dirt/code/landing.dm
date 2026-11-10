@@ -117,8 +117,8 @@
 
 /**
  * Takes the oldest splats off a person past the cap (dirt_evict()), then draws each carrier a landing changed and the
- * person, once, so the masks asked for are the ones kept: whole if a part's share changed, as mess_changed() draws a
- * part, else their limbs.
+ * person once, so the masks asked for are the ones kept. The person is drawn whole if a part's share changed, as
+ * mess_changed() draws a part, and else only their limbs.
  *
  * Arguments:
  * - target: The person.
@@ -142,7 +142,7 @@
 
 /**
  * Takes a person's oldest splats off until they carry DIRT_MAX_SPLATS at most, mess and general deposits together,
- * counting their skin, their underclothes, their parts and their worn items. It draws nothing: the caller draws each
+ * counting their skin, their underclothes, their parts and their worn items. It draws nothing. The caller draws each
  * carrier it returns, and each part.
  *
  * Arguments:
@@ -246,22 +246,22 @@
 	return "On [their] [zone]"
 
 /**
- * Puts a cause's dirt in a material on a person: each carrier that shows on a limb the cause reaches
- * (dirt_cause_reach(), dirt_shown_carriers()) takes the deposit for those limbs, with one variant and the person's
- * dirtier side shared, so its lines meet across the carriers: worn items, underclothes and the skin, which takes only
- * the limbs it draws. Sweat never lands on bare skin or underwear. A taur's lower half takes what reaches the legs it
- * stands in place of, its taur suit over it if it wears one, else its taur body; the suit takes it on every limb the
- * cause reaches, as its hem band and on its upper part over the rider, which takes what reaches the rider alone as any
- * garment does. Its tail, wings, ears, horns and other drawn parts take what their own rules take, each while it's
- * drawn (dirt_shape_slots()), and its hair what reaches the hair while it shows (dirt_hair_takes()), a hat that hides
- * it taking it as a worn item. A carrier holding the same cause and material raises that deposit instead
- * (/datum/component/dirtiness/proc/add_dirt()). Then it takes the oldest splats off past DIRT_MAX_SPLATS and draws what
- * changed, once.
+ * Puts a cause's dirt in a material on a person. Each carrier that shows on a limb the cause reaches
+ * (dirt_cause_reach(), dirt_shown_carriers()) takes the deposit for those limbs. The carriers are worn items,
+ * underclothes and the skin, which takes only the limbs it draws. They share one variant and the person's dirtier side,
+ * so the deposit's lines meet across them. Sweat never lands on bare skin or underwear. A taur's lower half takes what
+ * reaches the legs it stands in place of. Its taur suit takes that if it wears one, else its taur body does. The suit
+ * takes it on every limb the cause reaches, as its hem band and on its upper part over the rider. That upper part also
+ * takes what reaches the rider alone, as any garment does. The person's tail, wings, ears, horns and other drawn parts
+ * take what their own rules take, each while it's drawn (dirt_shape_slots()). Their hair takes what reaches the hair
+ * while it shows (dirt_hair_takes()), and a hat that hides it takes that as a worn item. A carrier holding the same
+ * cause and material raises that deposit instead (/datum/component/dirtiness/proc/add_dirt()). Then it takes the oldest
+ * splats off past DIRT_MAX_SPLATS and draws what changed, once.
  *
  * Arguments:
  * - target: The person.
- * - cause: A DIRT_CAUSE_* define, not mess's: mess lands where it's aimed (dirt_mess_land()).
- * - material: A DIRT_MATERIAL_* define but DIRT_MATERIAL_MESS, or a splat's material ("slime#RRGGBB").
+ * - cause: A DIRT_CAUSE_* define, but not mess's, because mess lands where it's aimed (dirt_mess_land()).
+ * - material: A DIRT_MATERIAL_* define other than DIRT_MATERIAL_MESS, or a splat's material ("slime#RRGGBB").
  * - level: The deposit's level, kept to 1 up to the cause's top (dirt_cause_max_level()).
  * - variant: 0 to DIRT_VARIANTS - 1, or null for one at random.
  * - colour: Slime's colour, "#RRGGBB", with DIRT_MATERIAL_SLIME.
@@ -308,7 +308,7 @@
 				continue
 			changed[own] = list(null)
 		landed++
-	// on every limb the cause reaches, should it be worn otherwise; its upper part draws them too
+	// on every limb the cause reaches, for when a biped wears it, and its upper part draws them too
 	if(hem)
 		var/datum/component/dirtiness/suit_carrier = taur_suit.LoadComponent(/datum/component/dirtiness)
 		suit_carrier.add_dirt(cause, made.key, level, reach, variant, redraw = FALSE)
@@ -341,11 +341,12 @@
 
 /**
  * Returns the limbs a general cause's dirt in a material can lie on, DIRT_LIMB_BIT() of each, or NONE for a cause that
- * isn't one: the union of what the reference generator's deposits of it draw on the plain human template, in every
- * general material of the material's shape class (/datum/dirt_material/proc/shape_class()), at every level, variant
- * and side, on cloth, skin and a bare body's painted designs. Materials alike in shape reach alike, and a halo reaches
- * further: sweat alone keeps off the head. Written from the reference by script and pinned by the parity corpus's reach
- * cases (dirt_manifest): regenerate it, never edit it by hand.
+ * isn't one. They're the union of what the reference generator's deposits of the cause draw on the plain human
+ * template. The union takes in every general material of the material's shape class
+ * (/datum/dirt_material/proc/shape_class()). It covers every level, variant and side, on cloth, skin and a bare body's
+ * painted designs. Materials alike in shape reach alike, and a halo reaches further: sweat alone keeps off the head.
+ * The two tables below are written from the reference generator and pinned by the parity corpus's reach cases
+ * (dirt_manifest).
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
@@ -376,7 +377,7 @@
 		DIRT_CAUSE_SLIMED_R_LEG = DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG),
 		DIRT_CAUSE_SLIMED_L_LEG = DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG),
 	)
-	// "cause|shape class" = its reach, where that reaches otherwise
+	// "cause|shape class" = its reach, where it differs from the cause's commonest reach
 	var/static/alist/class_reach = alist(
 		"walk|e1f1" = DIRT_LIMB_BIT(DIRT_LIMB_R_ARM) | DIRT_LIMB_BIT(DIRT_LIMB_L_ARM) | DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG),
 		"walk|e1f9" = DIRT_LIMB_BIT(DIRT_LIMB_R_ARM) | DIRT_LIMB_BIT(DIRT_LIMB_L_ARM) | DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG),

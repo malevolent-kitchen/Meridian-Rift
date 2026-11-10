@@ -1,23 +1,24 @@
-// Contact coats on taur bodies: mud and dust spread from wherever each kind touches the ground. For every pixel of the
-// kind's own silhouette, the distance through the body to the nearest one touching the floor: dirt is densest at contact
-// and fades with that distance along a noise-roughened line, so it climbs legs from the hooves, fills a coil from below,
-// runs up spider legs from their tips, and fades across a belly instead of stopping at a column (a band over the whole
-// canvas sliced taurs in half; coats kept to the columns touching the floor cut off sharply at their edges).
+// Contact coats on taur bodies: mud and dust spread from wherever each kind touches the ground. Every pixel of the
+// kind's own silhouette has a distance through the body to the nearest pixel touching the floor. Dirt is densest at
+// contact and fades with that distance along a noise-roughened line. So it climbs legs from the hooves, fills a coil
+// from below, runs up spider legs from their tips, and fades across a belly instead of stopping at a column. A band
+// over the whole canvas would slice a taur in half, and coats kept to the columns touching the floor would cut off
+// sharply at their edges.
 
 /**
- * A taur body in one direction as its contact coats read it: its silhouette, every layer's states together, and each
- * pixel's distance through it to the floor. A surface as dirt_halo() reads one: its pixels lie on it, those with a side
- * off it are its rim.
+ * A taur body in one direction as its contact coats read it: its silhouette, with every layer's states together, and
+ * each pixel's distance through it to the floor. It's also a surface as dirt_halo() reads one: the body's pixels lie on
+ * it, and those with a side off the body are its rim.
  */
 /datum/dirt_canvas_view/taur
 	/// alist(index = TRUE) on the taur body's pixels.
 	var/alist/mask
-	/// alist(index = TRUE) on its pixels with none of its own under them.
+	/// alist(index = TRUE) on its pixels that have no pixel of its own directly under them.
 	var/alist/underside
 	/// alist(index = TRUE) on the pixels touching the floor that are hooves, paws or leg tips: not a resting coil.
 	var/alist/feet
-	/// Each pixel's distance through the body to the nearest one touching the floor, indexed by pixel; null where none
-	/// reaches. Steps across and down count 1, diagonals 1.414.
+	/// Each pixel's distance through the body to the nearest pixel touching the floor, indexed by pixel. Null where no
+	/// path through the body reaches the floor. Steps across and down count 1, diagonals 1.414.
 	var/list/distances
 
 /**
@@ -53,7 +54,7 @@
 		if(row == height - 1 || !mask[index + width])
 			underside[index] = TRUE
 		lowest = isnull(lowest) ? row : max(lowest, row)
-	// some sprites stop short of the canvas's last row: the floor is under the lowest
+	// some sprites stop short of the canvas's last row, so the floor is under their lowest row
 	var/list/contact = list()
 	var/list/contact_columns = new /list(width)
 	for(var/index in underside)
@@ -79,9 +80,9 @@
 	measure(contact)
 
 /**
- * Measures each pixel's distance through the body to the floor (distances): Dijkstra from the pixels touching it,
- * nearest first. Each pixel ends at the least of its neighbours' distances plus the step to it, whatever order they're
- * taken in, so ties need no order of their own.
+ * Measures each pixel's distance through the body to the floor (distances), by Dijkstra's search from the pixels
+ * touching it, nearest first. Each pixel ends at the least of its neighbours' distances plus the step to it, whatever
+ * order they're taken in. So ties need no order of their own.
  *
  * Arguments:
  * - contact: The pixels touching the floor.
@@ -95,7 +96,7 @@
 	for(var/index in contact)
 		distances[index] = 0
 		dirt_heap_push(heap_distances, heap_indexes, 0, index)
-	// a pixel is pushed once per neighbour that shortens it at most, so this many pops empty the heap
+	// a pixel is pushed at most once per neighbour that shortens its distance, so this many pops empty the heap
 	for(var/popped in 1 to length(mask) * 9 + 1)
 		if(!length(heap_indexes))
 			break
@@ -143,7 +144,7 @@
 	values[position] = value
 
 /**
- * Takes the least entry off a binary heap (dirt_heap_push()) and returns its value; its key was keys[1].
+ * Takes the least entry off a binary heap (dirt_heap_push()) and returns its value. Its key was keys[1].
  *
  * Arguments:
  * - keys: The heap's keys, not empty, changed.
@@ -173,8 +174,8 @@
 	values[position] = last_value
 
 /**
- * Every draw a taur coat makes, whatever its level, so levels nest. A speck's or a tongue's pick is taken whole and
- * turned into a place once the list it picks from is known (dirt_taur_picked()).
+ * Every random draw a taur coat makes. They don't depend on its level, so its levels nest. A speck's or a tongue's pick
+ * is kept as the whole random draw, and turned into a place once the list it picks from is known (dirt_taur_picked()).
  */
 /datum/dirt_taur_draws
 	/// How far through the body the coat's line reaches at each level.
@@ -187,7 +188,8 @@
 	var/list/tongues
 
 /**
- * Returns a taur coat's draws, from its stream: the retired flecks are still drawn, so the tongues keep their places.
+ * Returns a taur coat's random draws, from its stream. It takes the random draws for flecks too, though the coat
+ * doesn't use them, so the tongues keep their places in the stream.
  *
  * Arguments:
  * - rng: The coat's "taur:<cause>:<variant>" stream.
@@ -214,8 +216,8 @@
 	return draws
 
 /**
- * Returns the item a taur coat's pick lands on: the whole draw modulo the count, or drafting the draft's
- * int(random() * (count - 1)).
+ * Returns the item a taur coat's pick lands on: the whole random draw modulo the count, or, while drafting,
+ * the draft's int(random() * (count - 1)).
  *
  * Arguments:
  * - items: The list picked from, not empty.
@@ -227,13 +229,13 @@
 	return items[pick % length(items) + 1]
 
 /**
- * Returns how much higher a coat's line climbs at each column, indexed by column + 1, null where it doesn't: narrow
- * places where the mud drags up the body, one column each (wider read as a seam), one more each level from 2. The
- * first tongue on a column holds it.
+ * Returns how much higher a coat's line climbs at each column, indexed by column + 1, or null where it doesn't climb.
+ * These tongues are narrow places where the mud drags up the body, one column each, because a wider one reads as a
+ * seam. Level 2 has one, and each level after it one more. The first tongue on a column holds it.
  *
  * Arguments:
  * - view: The taur body.
- * - draws: The coat's draws.
+ * - draws: The coat's random draws.
  * - level: 1 to 3.
  */
 /proc/dirt_taur_tongues(datum/dirt_canvas_view/taur/view, datum/dirt_taur_draws/draws, level)
@@ -256,17 +258,18 @@
 	return tongues
 
 /**
- * Returns a coat's thickness on some of a taur body's pixels at one level, alist(index = thickness): solid under the
- * feet, body near the ground up a noise-roughened line in distance through the body (the noise stretched along it:
- * round noise read as camo), then a wide film band, then haze, with extra kick-up film along the belly. One spray field
- * breaks it up: film blots in the haze, and mud thrown up past the line in soft blots that thin out. A light material
- * reaches less, keeps body only in clumps by the contact, and breaks its film up. Each pixel's is worked out from that
- * pixel alone. Its noise takes no level: the line's roughening, the spray, the belly's kick-up and a light material's
- * breaks are the same at every level of a coat, so its field samples them once a pixel, the spray only where it's read.
+ * Returns a coat's thickness on some of a taur body's pixels at one level, alist(index = thickness). The coat is solid
+ * under the feet. Up to a noise-roughened line, in distance through the body, it goes from the body role near the
+ * ground through a wide film band to haze. The line's noise is stretched along it, because round noise reads as camo.
+ * Extra kick-up film lies along the belly. One spray field breaks the coat up: film blots in the haze, and mud thrown
+ * up past the line in soft blots that thin out. A light material reaches less, keeps the body role only in clumps by
+ * the contact, and breaks its film up. Each pixel's thickness is worked out from that pixel alone. Its noise doesn't
+ * depend on the level: the line's roughening, the spray, the belly's kick-up and a light material's breaks are the
+ * same at every level of a coat. So its field samples them once a pixel, and the spray only where it's read.
  *
  * Arguments:
  * - view: The taur body.
- * - draws: The coat's draws.
+ * - draws: The coat's random draws.
  * - level: 1 to 3.
  * - light: Whether its material is light.
  * - tongues: The level's tongues (dirt_taur_tongues()).
@@ -296,7 +299,7 @@
 		var/share = distance / max(1, line)
 		var/thickness
 		if(distance < 0.5 && level >= 2)
-			// core belongs to a foot: a coil's full length read as an outline
+			// core belongs to a foot, because core along a coil's full length reads as an outline
 			thickness = view.feet[index] ? 1 : DIRT_BODY_T
 		else if(share <= 0.32)
 			thickness = DIRT_BODY_T
@@ -323,14 +326,14 @@
 	return coat
 
 /**
- * Puts soft specks beyond a taur coat's line, changing the mask: four at level 2, eight at 3, each on a pixel its pick
- * lands on among those 0.8 px either side of its distance past the line, kept clear of the coat and of every speck's
- * rows and columns (dirt_place_speck()). The pixels are picked from in row-major order, or drafting column by column, as
- * the draft picked them.
+ * Puts soft specks beyond a taur coat's line, changing the mask: four at level 2 and eight at 3. Each goes on the pixel
+ * its pick lands on, among those within 0.8 px either side of its distance past the line. It's kept clear of the coat
+ * and of every speck's rows and columns (dirt_place_speck()). The pixels are picked from in row-major order, or, while
+ * drafting, column by column, as the draft picked them.
  *
  * Arguments:
  * - view: The taur body.
- * - draws: The coat's draws.
+ * - draws: The coat's random draws.
  * - level: 1 to 3.
  * - drawn: The coat, changed.
  */
@@ -372,11 +375,12 @@
 			placed++
 
 /**
- * Returns a contact coat on a bare taur body in one direction, on the 64x32 taur canvas: levels 1 to `level`, each from
- * the "taur:<cause>:<variant>" stream's same draws (dirt_taur_draws()), merged by role rank with the later level winning
- * a tie. Each level's coat (dirt_taur_coat_thickness()) is cleaned up (dirt_cleanup()), takes its material's edge, halo
- * or tide, and for walking (not dust) its specks (dirt_taur_specks()). A light material at the contact draws film: core
- * there would paint a light outline. A material's sheen draws nothing: it looks for a leg. Drawn drafting, by its field
+ * Returns a contact coat on a bare taur body in one direction, on the 64x32 taur canvas. It holds levels 1 to `level`,
+ * each from the same random draws of the "taur:<cause>:<variant>" stream (dirt_taur_draws()), merged by role rank with
+ * the later level winning a tie. Each level's coat (dirt_taur_coat_thickness()) is cleaned up (dirt_cleanup()) and
+ * takes its material's edge, halo or tide. For walking (not dust) it takes its specks too (dirt_taur_specks()). A light
+ * material draws film at the contact, because core there would paint a light outline. A material's sheen draws nothing
+ * here, because it looks for a leg. The coat is drawn while drafting, by its field
  * (/datum/dirt_canvas_field/taur_coat), its bands back to back, as a mask job draws them a piece each.
  *
  * Arguments:
@@ -394,7 +398,7 @@
 		return dirt_drafted(GLOBAL_PROC_REF(dirt_taur_coat), args.Copy())
 #endif
 	var/datum/dirt_canvas_field/taur_coat/field = new(source, cause, material, level, variant, direction)
-	// its view, then each level's bands, the canvas's pixels at most, and its finish
+	// a turn for its view, then each level's bands, which cover the canvas's pixels at most, and its finish
 	for(var/turn in 1 to 1 + field.level * (ceil(ICON_SIZE_Y / field.band_rows) + 1))
 		if(field.draw_rows(field.band_rows))
 			break
@@ -402,7 +406,7 @@
 
 /**
  * Returns the contact coat a general cause draws on a taur body (dirt_taur_coat()): walking's for walking and crawling,
- * dust's for dust, on its fur but never on a taur suit's cloth; null for any other.
+ * and dust's for dust. It draws on the fur, never on a taur suit's cloth. Returns null for any other cause.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
@@ -420,33 +424,34 @@
 
 /**
  * A bare taur's contact coat in one direction, as dirt_taur_coat() draws it, drawn some of its body's pixels at a time
- * (draw_rows()): a mask job draws it a band a piece (dirt_canvas_field_band()) and keeps it among its fields
+ * (draw_rows()). A mask job draws it a band a piece (dirt_canvas_field_band()) and keeps it among its fields
  * (/datum/dirt_mask_job/proc/field_for()). Its first band reads the body (/datum/dirt_canvas_view/taur) and makes the
- * coat's draws (dirt_taur_draws()), a piece of its own. Then each level's coat (dirt_taur_coat_thickness()) is drawn
- * over the body's pixels a band of them at a time, in the mask's order, as many as a field's band draws of the canvas,
- * and once its last pixel is, its finish (cleanup, edge, specks) is a band of its own, stacked on the levels before.
+ * coat's random draws (dirt_taur_draws()), as a piece of its own. Then each level's coat (dirt_taur_coat_thickness())
+ * is drawn over the body's pixels a band of them at a time, in the mask's order, as many as a field's band draws of the
+ * canvas. Once the level's last pixel is drawn, its finish (cleanup, edge, specks) is a band of its own, stacked on the
+ * levels before.
  *
- * The same pixels however it's banded: dirt_taur_coat() draws a whole coat through it too, its bands back to back, so
- * the job's draw and the whole one are one code path. Each coat pixel is worked out from that pixel alone, each level
- * picks its tongues as its first band begins, every level takes the one set of draws (the stream's first, the same for
- * each), and each finish runs once, on the whole level.
+ * It draws the same pixels however it's banded. dirt_taur_coat() draws a whole coat through it too, its bands back to
+ * back, so the job's draw and the whole one are one code path. Each coat pixel is worked out from that pixel alone, and
+ * each level picks its tongues as its first band begins. Every level takes the one set of random draws (the stream's
+ * first, the same for each), and each finish runs once, on the whole level.
  */
 /datum/dirt_canvas_field/taur_coat
 	/// The taur body, until it's read.
 	var/datum/dirt_taur_source/source
 	/// The direction.
 	var/direction
-	/// The variant, its draws' stream.
+	/// The variant, which names its random draws' stream.
 	var/variant
 	/// Whether its material is light.
 	var/light = FALSE
-	/// Its draws (dirt_taur_draws()), made with its view.
+	/// Its random draws (dirt_taur_draws()), made with its view.
 	var/datum/dirt_taur_draws/draws
-	/// The body's pixels, in the mask's order, each level's coat drawn a band of them at a time.
+	/// The body's pixels, in the mask's order. Each level's coat is drawn a band of them at a time.
 	var/list/pixels
-	/// The level being drawn's next pixel, from 1.
+	/// The next pixel of the level being drawn, from 1.
 	var/next_pixel = 1
-	/// The level being drawn's tongues (dirt_taur_tongues()).
+	/// The tongues of the level being drawn (dirt_taur_tongues()).
 	var/list/tongues
 
 /**
@@ -467,12 +472,13 @@
 	samples = alist()
 
 /**
- * Draws the coat's next piece: its view and draws first; then a level's coat on as many of the body's next pixels as
- * `rows` of the canvas hold, the level's tongues as it begins; once its last pixel is drawn, its finish, stacked on the
- * levels before; once the last level's is, its view, draws and samples go. Call it drafting.
+ * Draws the coat's next piece. The first piece makes its view and random draws. Each piece after that draws a level's
+ * coat on as many of the body's next pixels as `rows` of the canvas hold, and the level's first piece picks its
+ * tongues. Once the level's last pixel is drawn, the next piece is its finish, stacked on the levels before. Once the
+ * last level's finish is drawn, the view, random draws and samples go. Call it while drafting.
  *
  * Arguments:
- * - rows: As many of the canvas's rows as the pixels to draw, at least one.
+ * - rows: How many pixels to draw, counted in rows of the canvas, at least one.
  *
  * Returns whether every level is drawn.
  */

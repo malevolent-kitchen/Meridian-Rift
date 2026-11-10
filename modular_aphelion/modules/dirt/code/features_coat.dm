@@ -1,7 +1,7 @@
 /**
- * A coat up from a limb's lower end: contact at the bottom, body up to a jagged line (a tilt front to back, at levels 2
- * and 3 a tongue with a film tip), film along the line so its edge follows it and is never one level row, and one or
- * two 1x2 film windows breaking the body.
+ * A coat up from a limb's lower end. It's contact at the bottom and body up to a jagged line. The line tilts from front
+ * to back, and at levels 2 and 3 it rises in a tongue with a film tip. Film runs along under the line, so the coat's
+ * edge follows the line and is never one level row. One or two 1x2 film windows break the body.
  */
 /datum/dirt_feature/coatline
 	/// The line's height over the limb's lower end, in pixels, before its tilt and tongue.
@@ -41,7 +41,7 @@
 	reach_high = (max(solid_px, top_px + abs(tilt_px) / 2 + (tongue ? tongue[2] : 0)) + 1) * along_per_pixel
 
 /**
- * Returns the line's height at a theta, in pixels: its tilt, and its tongue rising toward the tongue's theta.
+ * Returns the line's height at a theta, in pixels, with its tilt and with its tongue rising toward the tongue's theta.
  *
  * Arguments:
  * - theta: Degrees round the limb.
@@ -55,7 +55,7 @@
 	return top
 
 /**
- * Contact up to solid_px, nothing over the line, film just under it and in the windows, body between.
+ * Returns contact up to solid_px, nothing over the line, film just under it and in the windows, and body between.
  */
 /datum/dirt_feature/coatline/thickness(theta, along)
 	var/up = along / along_per_pixel
@@ -74,10 +74,10 @@
 	return DIRT_BODY_T
 
 /**
- * An irregular patch, its outline wobbling round it, with a film ring past it. Its middle may be contact (a kneecap).
+ * An irregular patch whose outline wobbles round it, with a film ring past it. Its middle may be contact (a kneecap).
  *
- * As the reference generator's, a blob whose ring has a width is ringed (/datum/dirt_feature/var/ring) too: a broken
- * film ring runs round it.
+ * As in the reference generator, a blob whose ring has a width is ringed too (/datum/dirt_feature/var/ring), so a
+ * broken film ring also runs round it.
  */
 /datum/dirt_feature/blob
 	/// The theta at its middle.
@@ -98,7 +98,7 @@
 	var/ring_width
 
 /**
- * Starts a patch.
+ * Starts a blob.
  *
  * Arguments:
  * - limb: The DIRT_LIMB_* define it lies on.
@@ -131,7 +131,7 @@
 	reach_high = along + reach_along
 
 /**
- * Contact inside `contact`, body inside the wobbling outline, film in its ring.
+ * Returns contact inside `contact`, body inside the wobbling outline, and film in its ring.
  */
 /datum/dirt_feature/blob/thickness(theta, along)
 	var/turn = theta - centre_theta
@@ -212,7 +212,7 @@
 	reach_high = along + reach_along
 
 /**
- * Where its noise passes a bar that rises toward its edge: body where the noise is high at full strength, else film.
+ * Returns film where its noise passes a bar rising toward its edge, or body where the noise is high at full strength.
  */
 /datum/dirt_feature/patch/thickness(theta, along)
 	var/turn = theta - centre_theta
@@ -246,13 +246,13 @@
 	src.value = value
 
 /**
- * Its value wherever it lies on its limb (covers()).
+ * Returns its value wherever it lies on its limb (covers()).
  */
 /datum/dirt_feature/region/thickness(theta, along)
 	return covers(theta, along) ? value : 0
 
 /**
- * Returns whether the tone lies on a point of its limb: everywhere.
+ * Returns whether the tone lies on a point of its limb. A plain tone lies everywhere.
  *
  * Arguments:
  * - theta: Degrees round the limb.
@@ -286,7 +286,7 @@
 	reach_low = low
 	reach_high = high
 
-/// Between its two heights, on neither.
+/// Returns whether a point lies between its two heights, on neither.
 /datum/dirt_feature/region/band/covers(theta, along)
 	return along > low && along < high
 
@@ -296,9 +296,9 @@
 /datum/dirt_feature/region/collar
 	/// The h it lies over, not on.
 	var/low
-	/// How many degrees either side of the front it reaches, not on.
+	/// How many degrees either side of the front it reaches, up to but not on that angle.
 	var/half_turn
-	/// How many degrees either side of the back it reaches, not on: 0 for none.
+	/// How many degrees either side of the back it reaches, up to but not on that angle, or 0 for none.
 	var/back_turn
 
 /**
@@ -307,9 +307,9 @@
  * Arguments:
  * - limb: The DIRT_LIMB_* define it lies on.
  * - low: The h it lies over, not on.
- * - half_turn: How many degrees either side of the front it reaches, not on.
+ * - half_turn: How many degrees either side of the front it reaches, up to but not on that angle.
  * - value: How thick it lies.
- * - back_turn: How many degrees either side of the back it reaches, not on: 0 for none.
+ * - back_turn: How many degrees either side of the back it reaches, up to but not on that angle, or 0 for none.
  */
 /datum/dirt_feature/region/collar/New(limb, low, half_turn, value = DIRT_FILM_T, back_turn = 0)
 	. = ..(limb, value)
@@ -320,16 +320,16 @@
 	if(!back_turn)
 		reach_degrees = half_turn
 
-/// Over its height, within its turn of the front, or of the back where it reaches there.
+/// Returns whether a point is over `low`, and within half_turn of the front or back_turn of the back.
 /datum/dirt_feature/region/collar/covers(theta, along)
 	var/turn = abs(DIRT_WRAP_DEGREES(theta))
 	return along > low && (turn < half_turn || turn > 180 - back_turn)
 
 /**
- * What settles from above: a coat down from a limb's top, deepest on the side it faces (the back takes `back` of its
- * depth) and a pixel and a half deeper on the dirtier side, its lower edge roughened by large noise. Body over the top
- * `body_fraction` of it, film under that, a haze fringe: a gradient, never a bib with a hard hem. Broken, as bare skin
- * takes it, it's a step lighter, and about half the skin stays clean.
+ * What settles from above: a coat down from a limb's top. It's deepest on the side it faces, and the back takes `back`
+ * of its depth. It reaches a pixel and a half deeper on the dirtier side, and large noise roughens its lower edge. It's
+ * body over the top `body_fraction` of it, film under that, then a haze fringe: a gradient, never a bib with a hard
+ * hem. Bare skin takes it broken: a step lighter, with about half the skin left clean.
  */
 /datum/dirt_feature/mantle
 	/// How many pixels down it reaches on the side it faces.
@@ -369,12 +369,12 @@
 	src.back = back
 	src.body_fraction = body_fraction
 	src.broken = broken
-	// its depth, 0.75 px of side and 1.5 px of noise past it, a pixel of haze, and half a pixel to spare
+	// its depth, then 0.75 px for the dirtier side, 1.5 px of noise, a pixel of haze and half a pixel to spare
 	reach_low = 1 - (depth_px + 3.75) * along_per_pixel
 
 /**
- * Body down to its body fraction, film to its depth and haze a pixel past it; broken, a step lighter where its own
- * noise leaves it, the shoulder tops kept a little more.
+ * Returns body down to its body fraction, film to its depth, and haze a pixel past that. A broken mantle is a step
+ * lighter and draws only where its own noise leaves it, and the shoulder tops keep a little more of it.
  */
 /datum/dirt_feature/mantle/thickness(theta, along)
 	var/down = (1 - along) / along_per_pixel
@@ -394,10 +394,10 @@
 	return thickness >= DIRT_BODY_T ? DIRT_FILM_T : (thickness >= DIRT_FILM_T ? DIRT_HAZE_T : 0)
 
 /**
- * Where cloth soaks through (sweat): wettest in the middle, a soft rim, its outline wandering with large noise, since
- * sweat wicks out unevenly and is never round or level. Its shape (/datum/dirt_shape) gives each point's distance from
- * the middle, 1 at the edge. Sweat has no contact point, so a soaked core, where it has one, is the one darkest role in
- * a patch's middle.
+ * Where cloth soaks through with sweat. It's wettest in the middle with a soft rim, and large noise makes its outline
+ * wander, since sweat wicks out unevenly and is never round or level. Its shape (/datum/dirt_shape) gives each point's
+ * distance from the middle, 1 at the edge. Sweat has no contact point, so a soaked core, if the patch has one, is the
+ * one darkest role in its middle.
  */
 /datum/dirt_feature/damp
 	/// The theta it's anchored at.
@@ -445,14 +445,14 @@
 	reach_high = along + (extent[4] + 0.5) * along_per_pixel
 
 /**
- * The soaked core, body, film to the edge and haze 0.2 past it, the outline wandering where it's past 0.45.
+ * Returns the soaked core, body, film to the edge and haze 0.2 past it. The outline wanders past a distance of 0.45.
  */
 /datum/dirt_feature/damp/thickness(theta, along)
 	var/turn = theta - anchor_theta
 	var/distance = shape.distance(DIRT_WRAP_DEGREES(turn) / degrees_per_pixel, (along - anchor_along) / along_per_pixel)
 	if(distance > 1.6)
 		return 0
-	// the outline wanders, the middle stays one mass: light islands read as a print
+	// the outline wanders but the middle stays one mass, because light islands read as a print
 	var/edge = clamp((distance - 0.45) / 0.4, 0, 1)
 	distance += (noise(theta / degrees_per_pixel, along / along_per_pixel, seed, 2.4) - 0.5) * 2 * ragged * edge
 	if(distance < core)
@@ -466,8 +466,8 @@
 	return 0
 
 /**
- * A damp patch's shape: each point's distance from its middle, 1 at its edge, for a point some pixels round the limb
- * and up it from where the patch is anchored.
+ * A damp patch's shape. It gives each point's distance from the shape's middle, 1 at its edge. A point is given in
+ * pixels round the limb and up it from where the patch is anchored.
  */
 /datum/dirt_shape
 	/// Where its distance is 1.6 or less, in pixels from the anchor: list(least across, most across, least up, most up).
@@ -509,7 +509,7 @@
 	src.radius_down = radius_down || radius_up
 	extent = list(-1.6 * radius_x, 1.6 * radius_x, -1.6 * src.radius_down, 1.6 * radius_up)
 
-/// Its stretched distance from the anchor, by the radius up or down on the side the point lies.
+/// Returns its stretched distance from the anchor, using the radius up or down for the side the point lies on.
 /datum/dirt_shape/ellipse/distance(across, up)
 	var/stretched_across = across / radius_x
 	var/stretched_up = up / (up > 0 ? radius_up : radius_down)
@@ -545,15 +545,15 @@
 	src.radius_y = radius_y
 	extent = list(centre_across - 1.6 * radius_x, centre_across + 1.6 * radius_x, centre_up - 1.6 * radius_y, centre_up + 1.6 * radius_y)
 
-/// Its stretched distance from the middle.
+/// Returns its stretched distance from the middle.
 /datum/dirt_shape/ellipse_at/distance(across, up)
 	var/stretched_across = (across - centre_across) / radius_x
 	var/stretched_up = (up - centre_up) / radius_y
 	return sqrt(stretched_across * stretched_across + stretched_up * stretched_up)
 
 /**
- * A shape hanging from its anchor: `width` px either side at the top, narrowing by `taper` toward its rounded end
- * `hang_length` px down (the V under a collar, a sweaty spine), and rounded over the anchor.
+ * A shape hanging from its anchor, such as the V under a collar or a sweaty spine. It's `width` px either side at the
+ * top, and narrows by `taper` toward its rounded end `hang_length` px down. It's rounded over the anchor too.
  */
 /datum/dirt_shape/hanging
 	/// Pixels either side at the top.
@@ -578,7 +578,7 @@
 	src.taper = taper
 	extent = list(-1.6 * width, 1.6 * width, -1.6 * hang_length, 1.28)
 
-/// Rounded over the anchor; under it, a rounded square's distance as it narrows toward its end.
+/// Returns a distance rounded over the anchor, and under it a rounded square's as the shape narrows toward its end.
 /datum/dirt_shape/hanging/distance(across, up)
 	var/drop = -up
 	if(drop < 0)
@@ -589,7 +589,7 @@
 	return ((abs(across) / narrowed) ** 3 + (drop / hang_length) ** 3) ** (1 / 3)
 
 /**
- * Several shapes as one: each point's distance the least of theirs.
+ * Several shapes as one. Each point's distance is the least of theirs.
  */
 /datum/dirt_shape/union
 	/// Its /datum/dirt_shape parts.
@@ -613,15 +613,15 @@
 		extent[3] = min(extent[3], part_extent[3])
 		extent[4] = max(extent[4], part_extent[4])
 
-/// The least of its parts'.
+/// Returns the least of its parts' distances.
 /datum/dirt_shape/union/distance(across, up)
 	. = INFINITY
 	for(var/datum/dirt_shape/part as anything in parts)
 		. = min(., part.distance(across, up))
 
 /**
- * A shape widened on one side and narrowed on the other: a positive skew widens it round the limb's way. Mirrored
- * halves of a back read as a printed butterfly.
+ * A shape widened on one side and narrowed on the other. A positive skew widens it round the limb's way. Mirrored
+ * halves of a back read as a printed butterfly, so a back's shape is skewed.
  */
 /datum/dirt_shape/skew
 	/// The shape it changes.
@@ -643,16 +643,16 @@
 	var/list/inner_extent = inner.extent
 	extent = list(min(0, inner_extent[1] / (1 + skew)), max(0, inner_extent[2] / (1 - skew)), inner_extent[3], inner_extent[4])
 
-/// The inner shape's, across it narrowed on the skewed side and widened on the other.
+/// Returns the inner shape's distance, with `across` scaled down on the skewed side and up on the other.
 /datum/dirt_shape/skew/distance(across, up)
 	return inner.distance(across > 0 ? across * (1 - skew) : across * (1 + skew), up)
 
 /**
- * Haze up a limb from its lower end, over the pixels a stamp leaves (a dark hand), so it fades into the forearm
- * rather than ending at a line.
+ * Haze up a limb from its lower end, over the pixels a stamp leaves (a dark hand), so the stamp fades into the
+ * forearm rather than ending at a line.
  */
 /datum/dirt_feature/fade
-	/// Pixels up the limb where the stamp's film ends: the haze starts a pixel under it.
+	/// Pixels up the limb where the stamp's film ends. The haze starts a pixel under it.
 	var/film_to
 	/// Pixels up the limb where the haze ends, not on it.
 	var/haze_to
@@ -673,14 +673,14 @@
 	reach_high = haze_to * along_per_pixel
 
 /**
- * Haze from a pixel under where the stamp's film ends up to where the haze ends.
+ * Returns haze from a pixel under where the stamp's film ends, up to where the haze ends.
  */
 /datum/dirt_feature/fade/thickness(theta, along)
 	var/up = along / along_per_pixel
 	return (up >= film_to - 1 && up < haze_to) ? DIRT_HAZE_T : 0
 
 /**
- * A contact point the full darkness belongs to: an upright 1x2 (a kneecap), so the cleanup can't fold it.
+ * A contact point, where the full darkness belongs. It's an upright 1x2 (a kneecap), so the cleanup can't fold it.
  */
 /datum/dirt_feature/contact
 	/// The theta it sits at.
@@ -707,7 +707,7 @@
 	reach_high = along + 1.5 * along_per_pixel
 
 /**
- * Full thickness on its upright 1x2, nothing elsewhere.
+ * Returns full thickness on its upright 1x2, and nothing elsewhere.
  */
 /datum/dirt_feature/contact/thickness(theta, along)
 	var/turn = theta - centre_theta
@@ -715,9 +715,9 @@
 	return (abs(DIRT_WRAP_DEGREES(turn)) / degrees_per_pixel < 0.5 && up > -1 && up <= 1) ? 1 : 0
 
 /**
- * One speck: a body pixel, or a 1x2 film drip. Drawn after the coats, kept clear of them and of each other
- * (dirt_scatter()): a strict one (kicked up) never shares a row or a column with another, a loose one (splashed) only
- * keeps a pixel clear.
+ * One speck: a body pixel, or a 1x2 film drip. Specks are drawn after the coats and kept clear of them and of each
+ * other (dirt_scatter()). A strict speck (kicked up) never shares a row or a column with another. A loose one
+ * (splashed) only keeps a pixel clear.
  */
 /datum/dirt_feature/speck
 	scatter = TRUE
@@ -753,7 +753,7 @@
 	reach_high = along + 1.1 * along_per_pixel
 
 /**
- * A drip's film over the pixel it sits on and the one under it, or a speck's body on the pixel it sits on.
+ * Returns a drip's film over the pixel it sits on and the one under it, or a speck's body on the pixel it sits on.
  */
 /datum/dirt_feature/speck/thickness(theta, along)
 	var/turn = theta - centre_theta

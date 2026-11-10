@@ -1,10 +1,10 @@
-// Full coverage: plunge, blast and douse, coats over the whole body from one field in mob space. A point is
-// sampled by its pixels across from the tile's middle and up from its floor, so a body, and any other shape that
-// samples the same draws, meet along one line.
+// Full coverage: a plunge, a blast and a douse coat the whole body from one field in mob space. A point is sampled
+// by its pixels across from the tile's middle and up from its floor. So a body, and any other shape that samples the
+// same random draws, meet along one line.
 
 /**
- * Every draw a plunge or a blast makes, whatever its level, in the reference generator's order. Anything else drawn
- * from the same field makes them on the same stream (dirt_cover_draws()), so a coat's line meets across shapes.
+ * Every random draw a plunge or a blast makes, whatever its level, in the reference generator's order. Anything else
+ * drawn from the same field makes them on the same stream (dirt_cover_draws()), so a coat's line meets across shapes.
  */
 /datum/dirt_cover_draws
 	/// The coat's line at each level, in pixels over the floor: knee-deep, chest-deep, over the head.
@@ -15,21 +15,22 @@
 	var/seed
 	/// The theta a blast comes from: the front most often, or 60 degrees to either side.
 	var/facing
-	/// The short runs of thicker material down a plunge's coat, each list(pixels across, top in pixels up, length): of
-	/// the five drawn, one within 3 px across of a run before it is left out, as it would join it into one line, a strap.
+	/// The short runs of thicker material down a plunge's coat, each list(pixels across, top in pixels up, length).
+	/// Of the five drawn, one within 3 px across of an earlier run is left out. The two would join into one line that
+	/// reads as a strap.
 	var/list/kept_runs
-	/// alist(pixels across = the kept run within half a pixel of it, or FALSE for none), each found as a plunge's coat is
-	/// first asked about a point there (dirt_plunge_thickness()): kept 3 px apart, one at most. A point lies in a column's
-	/// middle on every canvas, so 64 at most.
+	/// alist(pixels across = the kept run within half a pixel of it, or FALSE for none). Each is found the first time a
+	/// plunge's coat is asked about a point there (dirt_plunge_thickness()). Kept runs lie 3 px apart, so there's one
+	/// at most. A point lies in a column's middle on every canvas, so it holds 64 entries at most.
 	var/alist/runs_at
 	/// Where a wet coat catches the light, each list(pixels across, pixels up).
 	var/list/shine
 
 /**
- * Returns a plunge's or a blast's draws, from its stream.
+ * Returns a plunge's or a blast's draws, from its random stream.
  *
  * Arguments:
- * - rng: The deposit's stream.
+ * - rng: The deposit's random stream.
  */
 /proc/dirt_cover_draws(datum/dirt_random/rng)
 	RETURN_TYPE(/datum/dirt_cover_draws)
@@ -61,24 +62,25 @@
 	return draws
 
 /**
- * Every draw a douse makes, whatever its level, in the reference generator's order. Anything else drawn from the same
- * field makes them on the same stream (dirt_douse_draws()), so a stream down one shape meets the one down the next.
+ * Every random draw a douse makes, whatever its level, in the reference generator's order. Anything else drawn from
+ * the same field makes the same draws from the same random stream (dirt_douse_draws()). So a stream of the douse down
+ * one shape meets the one down the next.
  */
 /datum/dirt_douse_draws
 	/// The seed of its noise, a whole number.
 	var/seed
 	/// Its streams, each list(pixels across, half width, length as a share of the level's reach, noise seed), kept 3 px
-	/// apart: evenly spaced full-length streams read as pinstripes.
+	/// apart. Evenly spaced full-length streams read as pinstripes.
 	var/list/streams
 	/// Where a wet coat catches the light, each list(pixels across, pixels up).
 	var/list/shine
 
 /**
- * Returns a douse's draws, from its stream: twelve candidate streams, those 3 px across from every one kept before them
- * kept, with uneven widths and lengths.
+ * Returns a douse's draws, from its random stream. It draws twelve candidate streams with uneven widths and lengths.
+ * It keeps each one that lies 3 px or more across from every stream kept before it.
  *
  * Arguments:
- * - rng: The deposit's stream.
+ * - rng: The deposit's random stream.
  */
 /proc/dirt_douse_draws(datum/dirt_random/rng)
 	RETURN_TYPE(/datum/dirt_douse_draws)
@@ -104,12 +106,12 @@
 	return draws
 
 /**
- * Returns how thick a plunge's coat lies at a point: haze over a jagged line, film along it, body under it with film
- * windows stretched into vertical runs that open up with height, so the garment's shading shows; short runs of thicker
- * material, kept apart; the floor's row solid. A glossy material keeps almost no windows under level 2's line, and
- * bare skin thins with height much faster, in uneven blotches mixed with drip streaks (even weight reads as camo). A
- * light material thins out more. Its noise takes no level, so its field samples it once: the line's jag by its cell
- * across, the body noise by pixel.
+ * Returns how thick a plunge's coat lies at a point: haze over a jagged line, and film along it. Under the line it's
+ * the body tone, with film windows stretched into vertical runs that open up with height, so the garment's shading
+ * shows. Short runs of thicker material lie apart, and the floor's row is solid. A glossy material keeps almost no
+ * windows under level 2's line. Bare skin thins with height much faster, in uneven blotches mixed with drip streaks,
+ * because even weight reads as camo. A light material thins out more. The noise doesn't depend on the level, so its
+ * field samples it once. It samples the line's jag once a cell across, and the body noise once a pixel.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -120,7 +122,7 @@
  * - glossy: Whether it's a glossy material.
  * - on_skin: Whether it's on bare skin.
  * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
- * - index: The pixel's index, which keys them.
+ * - index: The pixel's index, which the samples are kept under.
  */
 /proc/dirt_plunge_thickness(mob_x, up, level, datum/dirt_cover_draws/draws, light = FALSE, glossy = FALSE, on_skin = FALSE, alist/samples, index)
 	var/jag_cell = floor((mob_x + 32) / 2.5)
@@ -135,7 +137,7 @@
 	if(up < 0.5)
 		return 1
 	if(!light)
-		// FALSE where none is, as pixels across never asked about read null
+		// FALSE where there's no run, since null means that column wasn't asked about yet
 		var/alist/runs_at = (draws.runs_at ||= alist())
 		var/list/coat_run = runs_at[mob_x]
 		if(isnull(coat_run))
@@ -155,7 +157,7 @@
 		noise = 0.6 * dirt_field_spread_noise(samples, "plunge skin", index, mob_x, up, draws.seed + 5, 3.5) + 0.4 * dirt_field_spread_noise(samples, "plunge streaks", index, mob_x * 2.5, up * 0.35, draws.seed + 7, 2.6)
 		thin = 0.1 + 0.5 * min(1, up / 26) + (light ? 0.25 : 0)
 	else
-		// stretched: thin runs, not blobs (camo)
+		// stretched into thin runs, because blobs read as camo
 		noise = dirt_field_spread_noise(samples, "plunge", index, mob_x * 2.2, up * 0.4, draws.seed + 5, 2.6)
 		thin = 0.08 + 0.27 * min(1, up / 28) + (light ? 0.25 : 0)
 	if(glossy && up < draws.lines[2])
@@ -163,10 +165,10 @@
 	return noise < thin ? DIRT_FILM_T : DIRT_BODY_T
 
 /**
- * Returns how thick a blast's coat lies at a point: large soft patches, round (a stretched field drew tiger stripes),
- * covering more with the level and the more squarely the point faces the blast, some on the lee side from level 2 as
- * clouds wrap round; the head's and the shoulders' tops ramp up smoothly (a step drew a headband). A light material
- * covers less. Its noise takes no level, so its field samples it once a pixel.
+ * Returns how thick a blast's coat lies at a point: large soft round patches, because a stretched field draws tiger
+ * stripes. They cover more with the level, and the more squarely the point faces the blast. From level 2 some lie on
+ * the lee side, as clouds wrap round. The head's and the shoulders' tops ramp up smoothly, because a step draws a
+ * headband. A light material covers less. The noise doesn't depend on the level, so its field samples it once a pixel.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -176,7 +178,7 @@
  * - draws: The deposit's draws, from dirt_cover_draws().
  * - light: Whether it's a light material.
  * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
- * - index: The pixel's index, which keys them.
+ * - index: The pixel's index, which the samples are kept under.
  */
 /proc/dirt_blast_thickness(mob_x, up, facing, level, datum/dirt_cover_draws/draws, light = FALSE, alist/samples, index)
 	var/static/list/boosts = list(0, 0.25, 0.42)
@@ -202,9 +204,9 @@
 	return (1 + cos(theta - facing)) / 2
 
 /**
- * Returns a light material's coat at a point: pale dirt never coats (it read as a pastel recolour, white hair), so its
- * film keeps where 2-3 px noise allows, about 55% of it, and body only as clumps on top-facing spots. Its noise takes
- * no level, so its field samples it once a pixel.
+ * Returns a light material's coat at a point. Pale dirt never coats, because a coat reads as a pastel recolour or white
+ * hair. So its film stays where 2-3 px noise allows, about 55% of it, and the body tone only as clumps on spots that
+ * face up. The noise doesn't depend on the level, so its field samples it once a pixel.
  *
  * Arguments:
  * - thickness: How thick the coat lies there.
@@ -212,7 +214,7 @@
  * - seed: The coat's seed.
  * - top: Whether the point faces up.
  * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
- * - index: The pixel's index, which keys them.
+ * - index: The pixel's index, which the samples are kept under.
  */
 /proc/dirt_light_cover(thickness, sample_x, sample_y, seed, top, alist/samples, index)
 	if(thickness >= DIRT_BODY_T && !top)
@@ -222,9 +224,9 @@
 	return thickness
 
 /**
- * Returns the h on the torso over which a whole-body coat lies as film at most, wandering by column: a dark band under
- * the chin read as a beard, and a level one as a neckline. It takes only the column, so its field samples it once a
- * column.
+ * Returns the height along the torso (h) over which a whole-body coat lies as film at most. It wanders by column,
+ * because a dark band under the chin reads as a beard, and a level one as a neckline. It depends only on the column,
+ * so its field samples it once a column.
  *
  * Arguments:
  * - column: The pixel's column.
@@ -235,8 +237,8 @@
 	return 0.9 + (dirt_field_spread_noise(samples, "collar", column, column, 0, seed + 31, 2.5) - 0.5) * 0.16
 
 /**
- * Returns how many pixels under a column's top edge a douse's cap reaches, by level, its lower edge jagged. The jag
- * takes only the column, so its field samples it once a column.
+ * Returns how many pixels under a column's top edge a douse's cap reaches, by level, with a jagged lower edge. The jag
+ * depends only on the column, so its field samples it once a column.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -249,9 +251,10 @@
 	return caps[level] + (dirt_field_spread_noise(samples, "cap", mob_x, mob_x, 0, draws.seed, 2.5) - 0.5) * 2.4
 
 /**
- * Returns how thick a douse lies at a point, `depth` pixels under its column's top edge: a cap following that edge,
- * mostly body, then streams below it, and from level 2 the run-off round the feet. Its noise takes no level, so its
- * field samples it once: the cap's body by pixel, its jag by column and the streams' centres by row.
+ * Returns how thick a douse lies at a point, `depth` pixels under its column's top edge. A cap follows that edge,
+ * mostly the body tone, then streams run below it, and from level 2 the run-off lies round the feet. The noise doesn't
+ * depend on the level, so its field samples it once. It samples the cap's body noise once a pixel, its jag once a
+ * column, and the streams' centres once a row.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -261,7 +264,7 @@
  * - draws: The deposit's draws, from dirt_douse_draws().
  * - light: Whether it's a light material, whose cap keeps more film.
  * - samples: Its field's samples (/datum/dirt_canvas_field/var/samples).
- * - index: The pixel's index, which keys them.
+ * - index: The pixel's index, which the samples are kept under.
  */
 /proc/dirt_douse_thickness(mob_x, depth, up, level, datum/dirt_douse_draws/draws, light = FALSE, alist/samples, index)
 	if(depth < 0)
@@ -277,10 +280,10 @@
 	return thickness
 
 /**
- * Returns how thick a douse's streams lie under its cap: each wanders as it runs, thins and ends in a soft drip a little
- * wider than it, its length its share of the level's reach (level 2 stops above the knees). Two run at level 1, four at
- * 2 and five at 3. Where each wanders to takes only the row, so its field samples it once a row: each row's centres, by
- * stream.
+ * Returns how thick a douse's streams lie under its cap. Each wanders as it runs, thins, and ends in a soft drip a
+ * little wider than it. Its length is its share of the level's reach, and level 2 stops above the knees. Two run at
+ * level 1, four at 2 and five at 3. Where each wanders depends only on the row, so its field samples it once a row,
+ * keeping each row's centres by stream.
  *
  * Arguments:
  * - mob_x: Pixels across from the tile's middle.
@@ -327,14 +330,14 @@
 	return best
 
 /**
- * Returns how thick what runs off the head lies on the torso: it flows down the front and back centre lines, heavy near
- * the top, thinning, its end jagged (a light centre and heavy sides read as an open coat). Nothing on another limb. Its
- * width and its end's jag take only the column, so its field samples them once a column.
+ * Returns how thick what runs off the head lies on the torso. It flows down the front and back centre lines, heavy near
+ * the top, then thins to a jagged end. A light centre with heavy sides reads as an open coat. It's nothing on another
+ * limb. Its width and its end's jag depend only on the column, so its field samples them once a column.
  *
  * Arguments:
  * - limb: The point's DIRT_LIMB_* define.
  * - theta: Its theta.
- * - along: Its h.
+ * - along: Its h, its height along the limb.
  * - mob_x: Pixels across from the tile's middle.
  * - level: 1 to 3.
  * - draws: The deposit's draws, from dirt_douse_draws().
@@ -353,10 +356,10 @@
 	return down < reach - 3 ? DIRT_BODY_T : (down < reach ? DIRT_FILM_T : 0)
 
 /**
- * A coat over the whole body from the field in mob space rather than on one limb: it lies on every pixel of the
- * surface, the margin's too. A coat, never a recolour: every level keeps windows, and pale materials clump rather than
- * coat. The rasteriser tells it its material and surface (dirt_rasterise_level()). A veil: on a face it keeps to
- * dirt_face_zone()'s limits.
+ * A coat over the whole body from the field in mob space, rather than on one limb. It lies on every pixel of the
+ * surface, the margin round the body included. It's a coat, never a recolour, so every level keeps windows and pale
+ * materials clump rather than coat. The rasteriser tells it its material and surface (dirt_rasterise_level()). It's a
+ * veil, so on a face it keeps to dirt_face_zone()'s limits.
  */
 /datum/dirt_feature/coverage
 	veil = TRUE
@@ -408,15 +411,15 @@
 	src.on_skin = on_skin
 
 /**
- * Every pixel of the surface, the margin's too: bind_rows() over every row, with samples of its own.
+ * Binds every pixel of the surface, the margin's too, by calling bind_rows() over every row with samples of its own.
  */
 /datum/dirt_feature/coverage/bind(datum/dirt_surface/surface, alist/surface_rows)
 	drawn_pixels = alist()
 	bind_rows(surface, 0, surface.height - 1, alist())
 
 /**
- * Works out the coat on some rows of the surface, every pixel of them, the margin's too, by at(), added to
- * drawn_pixels. Each pixel is worked out alone, so rows bound a band at a time from the top, as a body field binds them
+ * Works out the coat on every pixel of some rows of the surface, the margin's too, by at(), and adds it to
+ * drawn_pixels. Each pixel is worked out alone. So rows bound a band at a time from the top, as a body field binds them
  * (/datum/dirt_canvas_field/body), give what bind() gives, in its order.
  *
  * Arguments:
@@ -447,7 +450,7 @@
  * - column, row: The pixel, from the left and from the top, from 0.
  * - limb: Its DIRT_LIMB_* define.
  * - theta: Its theta.
- * - along: Its h.
+ * - along: Its h, its height along the limb.
  * - index: Its index.
  * - samples: The field's samples (/datum/dirt_canvas_field/var/samples).
  */
@@ -481,9 +484,10 @@
 	src.draws = draws
 
 /**
- * The field's coat, a light material's clumped; on bare skin a blast's body breaks with noise (a uniform near-black
- * front reads as a tank top). A 5x5 face can't carry the coat (body under clean eyes reads as a beard), so the head and
- * the torso over its wandering collar take film at most: the face its veil and the stamps' smudges.
+ * Returns the field's coat, clumped for a light material. On bare skin a blast's body tone breaks up with noise,
+ * because a uniform near-black front reads as a tank top. A 5x5 face can't carry the coat, because the body tone under
+ * clean eyes reads as a beard. So the head, and the torso over its wandering collar, take film at most. The face takes
+ * its veil and the stamps' smudges.
  */
 /datum/dirt_feature/coverage/cover/at(column, row, limb, theta, along, index, alist/samples)
 	var/mob_x = column - 15.5
@@ -501,7 +505,7 @@
 		return min(thickness, DIRT_FILM_T)
 	return thickness
 
-/// Its draws' shine points.
+/// Returns its draws' shine points.
 /datum/dirt_feature/coverage/cover/shine_points()
 	return draws.shine
 
@@ -511,8 +515,8 @@
 /datum/dirt_feature/coverage/douse
 	/// Its draws, from dirt_douse_draws().
 	var/datum/dirt_douse_draws/draws
-	/// Each column's top body row, indexed by column + 1, or null where the column has none; set as its first rows are
-	/// bound (bind_rows()), until it's unbound (unbind()).
+	/// Each column's top body row, indexed by column + 1, or null where the column has none. It's set as the first rows
+	/// are bound (bind_rows()) and kept until the douse is unbound (unbind()).
 	var/list/tops
 	/// The columns of a mouth in the view it's drawn on, set with `tops`.
 	var/list/mouth_columns
@@ -529,8 +533,8 @@
 	src.draws = draws
 
 /**
- * Reads each column's top body row from the whole surface and the view's mouth columns as its first rows are bound:
- * any head's, not only a human's.
+ * Reads each column's top body row from the whole surface, and the view's mouth columns, as its first rows are bound.
+ * The mouth columns apply to any head, not only a human's.
  */
 /datum/dirt_feature/coverage/douse/bind_rows(datum/dirt_surface/surface, first_row, last_row, alist/samples)
 	if(tops)
@@ -553,8 +557,8 @@
 	..()
 
 /**
- * Frees the douse for another view, its tops and mouth's columns with its pixels: they're read from the view it's bound
- * on.
+ * Frees the douse for another view. Its tops and mouth columns go with its pixels, because they're read from the view
+ * it's bound on.
  */
 /datum/dirt_feature/coverage/douse/unbind()
 	..()
@@ -562,9 +566,9 @@
 	mouth_columns = null
 
 /**
- * The douse under its column's top edge, the run-off on the torso, film at most over the torso's wandering collar, a
- * light material's clumped. On a face the cap is a veil, film at most, but a stream down it stays dark, never on the
- * mouth's column.
+ * Returns the douse under its column's top edge, and the run-off on the torso. It's film at most over the torso's
+ * wandering collar, and clumped for a light material. On a face the cap is a veil, film at most, but a stream down the
+ * face stays dark, except on the mouth's columns.
  */
 /datum/dirt_feature/coverage/douse/at(column, row, limb, theta, along, index, alist/samples)
 	var/top = tops[column + 1]
@@ -586,17 +590,17 @@
 			return thickness
 	return DIRT_FILM_T
 
-/// Its draws' shine points.
+/// Returns its draws' shine points.
 /datum/dirt_feature/coverage/douse/shine_points()
 	return draws.shine
 
 /**
- * Returns a plunge's features: fell or waded into it, knee-deep, then chest-deep, then over the head, with the cheeks
- * smudged at level 3.
+ * Returns a plunge's features, for a body that fell or waded in: knee-deep, then chest-deep, then over the head. At
+ * level 3 it smudges the cheeks too.
  *
  * Arguments:
  * - level: 1 to 3.
- * - rng: The deposit's stream.
+ * - rng: The deposit's random stream.
  * - side: The mob's dirtier side, 1 or -1.
  */
 /proc/dirt_cause_plunge(level, datum/dirt_random/rng, side)
@@ -624,12 +628,12 @@
 	return features
 
 /**
- * Returns a douse's features: poured over from above, the head and shoulders, then streams down to the feet, with the
- * cheeks smudged at level 3.
+ * Returns a douse's features, poured over from above: the head and shoulders, then streams down to the feet.
+ * At level 3 it smudges the cheeks too.
  *
  * Arguments:
  * - level: 1 to 3.
- * - rng: The deposit's stream.
+ * - rng: The deposit's random stream.
  * - side: The mob's dirtier side, 1 or -1.
  */
 /proc/dirt_cause_douse(level, datum/dirt_random/rng, side)

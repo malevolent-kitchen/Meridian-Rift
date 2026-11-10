@@ -31,10 +31,10 @@
 	var/list/eye_span
 	/// Whether the head is a human's, whose mouth is guarded and whose face takes stamps (/datum/dirt_feature/stamps).
 	var/human_head = FALSE
-	/// alist(hand zone = its pixels, in row-major order), for each hand it shows: where the hand's image is the topmost.
+	/// alist(hand zone = its pixels, in row-major order) for each hand it shows, where the hand's image is the topmost.
 	var/alist/hand_pixels
-	/// alist(hand zone = index): each hand's brightest pixel as the reference generator colours its body, the first in
-	/// row-major order on a tie: where a dark hand keeps its highlight.
+	/// alist(hand zone = index): each hand's brightest pixel as the reference generator colours its body, or the first
+	/// in row-major order on a tie. A dark hand keeps its highlight there.
 	var/alist/hand_lit
 	/// alist(limb = alist(row = list(leftmost column, rightmost column))):
 	/// each row a limb's sprites cover, hidden parts included.
@@ -55,8 +55,8 @@
  * - owners: The zone each pixel shows, from dirt_zone_owners().
  * - eyes: The eye sprites' pixels, or null for a body without eyes.
  * - human_head: Whether the head is a human's, whose mouth is guarded.
- * - zone_sources: The sprites it's drawn from, as dirt_zone_sources() returns them: the hands' are read for their
- *   brightest pixel.
+ * - zone_sources: The sprites it's drawn from, as dirt_zone_sources() returns them. The hands' sprites are read for
+ *   their brightest pixel.
  */
 /datum/dirt_surface/New(direction, list/masks, list/owners, list/eyes, human_head, list/zone_sources)
 	. = ..()
@@ -77,9 +77,9 @@
 	find_hands(zone_sources)
 
 /**
- * Finds each hand's pixels, where its image is the topmost, and its brightest pixel: its sprite's colour multiplied by
- * the skin colour the reference generator draws its bodies in, each channel rounded down as the reference's multiply
- * rounds it, summed.
+ * Finds each hand's pixels, where its image is the topmost, and its brightest pixel. A pixel's brightness is its
+ * sprite's colour multiplied by the skin colour the reference generator draws its bodies in, with each channel rounded
+ * down as the reference's multiply rounds it, and the channels summed.
  *
  * Arguments:
  * - zone_sources: The sprites the surface is drawn from, as dirt_zone_sources() returns them.
@@ -394,8 +394,8 @@
 			face_guard[index] = DIRT_GUARD_MOUTH
 
 /**
- * Returns a human head's mouth pixels facing one way, each list(column, row) from the top left: none facing north. You
- * should NEVER modify it.
+ * Returns a human head's mouth pixels facing one way, each list(column, row) from the top left. Facing north there
+ * are none. You should NEVER modify it.
  *
  * Arguments:
  * - direction: The direction.
@@ -611,8 +611,8 @@
  * Returns whether a body draws the sprites zone sources name, as dirt_zone_sources() reads them, without building them:
  * the sheet and state of each limb in some zones and of its hand, the eyes, and whether the head is a human's. Skin
  * mess asks it only when what a limb is drawn from has changed since it last matched (skin_reads); a worn garment's
- * mess, a taur suit's pools and the vulva's ring of skin ask it on every draw; a taur body's pools only once its
- * rider's notes differ (rider_reads).
+ * mess, a taur suit's pools and the vulva's ring of skin ask it on every draw. A taur body's pools ask it only once
+ * what its rider is drawn from differs from what was noted (rider_reads).
  *
  * Arguments:
  * - body: The body.
@@ -683,16 +683,16 @@
 
 /**
  * Returns the pixels a sprite covers in one direction, any opacity counting, as indexes in row-major order on a canvas
- * `width` across and `height` tall: none for a sprite of another size. Templates and outfits share sprites (every human
- * head, its eyes, a jumpsuit), so each sprite's direction is read once and kept in SSdirt.sprite_reads, the least lately
- * read dropped first. You should NEVER modify the list it returns.
+ * `width` across and `height` tall, or none for a sprite of another size. Templates and outfits share sprites (every
+ * human head, its eyes, a jumpsuit), so each sprite's direction is read once and kept in SSdirt.sprite_reads. The one
+ * read least lately is dropped first. You should NEVER modify the list it returns.
  *
  * Arguments:
  * - sheet: The sprite's icon file, or an icon made at run time.
  * - state: Its icon state.
  * - direction: The direction to read.
- * - width: The sprite's width: 32, or a drawn shape's canvas's (dirt_canvases()), DIRT_TAUR_WIDTH for a taur body's.
- * - height: The sprite's height: 32, or a drawn shape's canvas's, 34 for the wings'.
+ * - width: The sprite's width: 32, or a drawn shape's canvas width (dirt_canvases()), DIRT_TAUR_WIDTH for a taur body.
+ * - height: The sprite's height: 32, or a drawn shape's canvas height, 34 for the wings.
  */
 /proc/dirt_sprite_pixels(sheet, state, direction, width = ICON_SIZE_X, height = ICON_SIZE_Y)
 	RETURN_TYPE(/list)
@@ -710,7 +710,7 @@
 	return SSdirt.sprite_reads.store_value(key, pixels)
 
 /**
- * Returns the key dirt_sprite_pixels() keeps a sprite's direction under: a 32 tall one's without its height.
+ * Returns the key dirt_sprite_pixels() keeps a sprite's direction under. A sprite 32 tall leaves its height out.
  *
  * Arguments:
  * - sheet, state, direction, width, height: As dirt_sprite_pixels()'s.

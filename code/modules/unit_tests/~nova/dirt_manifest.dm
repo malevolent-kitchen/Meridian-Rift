@@ -59,67 +59,74 @@
  * Returns a corpus case as the text the reference generator writes for it: "case <id>", then the case's lines, each
  * ending in a newline, the last one too.
  * - random: one /datum/dirt_random stream per case, and one line per integer call (choices writes the option it picks).
- *   shuffle and sample write the list joined by single spaces; random, uniform and gauss spend their draws and write
+ *   shuffle and sample write the list joined by single spaces. random, uniform and gauss spend their draws and write
  *   nothing.
  * - noise: round(hash * 255) per lattice point, list(x, y, seed).
  * - draft_random: one /datum/dirt_random/draft stream per case, one line per call (dirt_parity_draft_lines()).
- * - draft_noise: v23's hash per lattice point, list(x, y, seed), as its 16 bits (dirt_draft_hash_bits()).
+ * - draft_noise: the draft's hash per lattice point, list(x, y, seed), as its 16 bits (dirt_draft_hash_bits()).
  * - surface: the case's template built as the game builds a body's, and for each of S, N, E and W, "dir <letter>" and
  *   its three grids (dirt_parity_surface_lines()).
- * - body: mess on the case's template: for each direction, "dir <letter>" and one grid of roles, the case's splats
- *   each drawn by dirt_rasterise_aimed() on its "surface" (skin or cloth), packed and unpacked as a cached raster is
- *   (/datum/dirt_pixels/proc/drawn(), dirt_pixels_from_drawn()), then merged by dirt_merge(). Its
- *   "under_parts" and "over_parts", parts by name in the corpus's "parts", lowest drawn first, "name@N" only in the
- *   facings it names (dirt_parity_facing_parts()), shape it as they shape a surface's masks: each splat drawn at its
- *   level there (dirt_part_body_level()), then merged with them by dirt_merge_with_parts().
- * - part: one splat's mess on the case's part (dirt_part_field()), on its pixels as its "surface" takes it
- *   (dirt_part_own()), on the case's template: for each direction, "dir <letter>" and one grid of roles.
- * - taur_surface: a taur kind in the corpus's "taurs" under its rider, the case's template: for each direction,
- *   "dir <letter>" and one grid, 64 across, of what each pixel shows (dirt_taur_owners(), dirt_parity_taur_lines()).
- * - taur: a back shot's pools on a taur kind (dirt_taur_pools()), keeping clear of the shot on the rider's cloth and
- *   skin, packed and unpacked as cached pools are: for each direction, "dir <letter>" and one grid of roles, 64 across.
- * - material: a material (dirt_material() of its "material", and its "colour" for slime or blood): "role <n>
+ * - body: mess on the case's template. Each of the case's splats is drawn by dirt_rasterise_aimed() on the case's
+ *   "surface" (skin or cloth), packed and unpacked as a cached raster is (/datum/dirt_pixels/proc/drawn(),
+ *   dirt_pixels_from_drawn()), then merged by dirt_merge(). For each direction, "dir <letter>" and one grid of roles.
+ *   The case's "under_parts" and "over_parts" name parts in the corpus's "parts", lowest drawn first. A "name@N" entry
+ *   counts only in the facings it names (dirt_parity_facing_parts()). The parts shape the mess as they shape a
+ *   surface's masks. Each splat is drawn at its level where they take a share (dirt_part_body_level()), then merged
+ *   with them by dirt_merge_with_parts().
+ * - part: one splat's mess on the case's part (dirt_part_field()), on the case's template. It lies on the pixels the
+ *   part takes its share on for the case's "surface" (dirt_part_own()). For each direction, "dir <letter>" and one
+ *   grid of roles.
+ * - taur_surface: a taur kind in the corpus's "taurs", under its rider, which is the case's template. For each
+ *   direction, "dir <letter>" and one grid, 64 across, of what each pixel shows (dirt_taur_owners(),
+ *   dirt_parity_taur_lines()).
+ * - taur: a back shot's pools on a taur kind (dirt_taur_pools()). They keep clear of the shot on the rider's cloth and
+ *   skin, and are packed and unpacked as cached pools are. For each direction, "dir <letter>" and one grid of roles,
+ *   64 across.
+ * - material: a material (dirt_material() of its "material", and its "colour" for slime or blood). One line "role <n>
  *   <#RRGGBB> <alpha>" for each role from DIRT_ROLE_HAZE, the alpha to 4 decimals, then "edge <n> flags <n>".
- * - deposit: a general deposit on the case's template: for each direction, "dir <letter>" and one grid of roles, its
- *   "cause" in its "material" (with its "colour" for slime) at its "level", "variant" and "side" drawn by
- *   dirt_rasterise() on its "surface", bare where "painted", packed and unpacked as a cached raster is. The painted
+ * - deposit: a general deposit on the case's template. Its "cause" in its "material" (with its "colour" for slime), at
+ *   its "level", "variant" and "side", is drawn by dirt_rasterise() on its "surface", bare where "painted". Then it's
+ *   packed and unpacked as a cached raster is. For each direction, "dir <letter>" and one grid of roles. The painted
  *   cases ("painted-...") are bare skin, which wears a cause's hand-painted design.
- * - merge: deposits on one surface of the case's template, each of its "deposits" list(cause, material, level, variant)
- *   drawn by dirt_rasterise() at the case's "side", packed and unpacked, then merged by dirt_merge() with their
- *   materials: for each direction, "dir <letter>", one grid of roles and one of each pixel's material, as the index
- *   in "deposits" of the first deposit of that material (dirt_parity_material_lines()).
- * - wet: sweat's multiplier on a garment: its "garment" list(icon path, state) or list(icon path, state, colour), a
- *   sweat deposit at its "level", "variant" and "side" drawn by dirt_rasterise() on the template's cloth, packed and
- *   unpacked, merged, kept as cloth masks keep their wet pixels (dirt_wet_drawn()), then made per direction as a
- *   garment's multiplier is (dirt_garment_pixels(), dirt_wet_factors()): for each direction, "dir <letter>" and one
- *   grid of each wet pixel's factors x 255 as "rrggbb", "......" elsewhere (dirt_parity_wet_lines()).
+ * - merge: deposits on one surface of the case's template. Each of its "deposits", list(cause, material, level,
+ *   variant), is drawn by dirt_rasterise() at the case's "side" and packed and unpacked. Then dirt_merge() merges them
+ *   with their materials. For each direction, "dir <letter>", one grid of roles and one grid of each pixel's material.
+ *   A pixel's material is written as the index in "deposits" of the first deposit of that material
+ *   (dirt_parity_material_lines()).
+ * - wet: sweat's multiplier on a garment, its "garment": list(icon path, state) or list(icon path, state, colour). A
+ *   sweat deposit at its "level", "variant" and "side" is drawn by dirt_rasterise() on the template's cloth, packed and
+ *   unpacked, and merged. It's kept as cloth masks keep their wet pixels (dirt_wet_drawn()), then made per direction as
+ *   a garment's multiplier is (dirt_garment_pixels(), dirt_wet_factors()). For each direction, "dir <letter>" and one
+ *   grid of each wet pixel's factors x 255 as "rrggbb", and "......" elsewhere (dirt_parity_wet_lines()).
  * - reach: the limbs a general cause reaches in a material (dirt_cause_reach() of its "cause" and its "material", with
- *   its "colour" for slime): "limbs <glyphs>", one glyph per limb in DIRT_LIMB_* order, as the surface grids write them,
- *   or "limbs none".
+ *   its "colour" for slime). One line "limbs <glyphs>", one glyph per limb in DIRT_LIMB_* order, as the surface grids
+ *   write them, or "limbs none".
  * - canvas: a general deposit on a whole canvas (dirt_canvas_rasterise()): its "cause" in its "material" at its
- *   "level", "variant" and "side" on its "canvas" as its "surface": for each direction, "dir <letter>" and one grid of
+ *   "level", "variant" and "side", on its "canvas" as its "surface". For each direction, "dir <letter>" and one grid of
  *   roles, the canvas's size.
- * - tail, wing, shape, splat: dirt_tail_rasterise() (the floor under the canvas's top row by its "floor"),
- *   dirt_wing_rasterise(), dirt_shape_rasterise() (on its "surface") or dirt_splat_rasterise() (as the kind of shape it
- *   names "on") of its "cause" in its "material" at its "level", "variant" and "side", on a shape in the corpus's
- *   "shapes" (dirt_parity_shape_mask()): for each direction, "dir <letter>" and one grid of roles on the shape's canvas.
+ * - tail, wing, shape, splat: its "cause" in its "material" at its "level", "variant" and "side", on a shape in the
+ *   corpus's "shapes" (dirt_parity_shape_mask()). A tail is drawn by dirt_tail_rasterise(), with the floor its "floor"
+ *   pixels under the canvas's top row. A wing is drawn by dirt_wing_rasterise(), a shape by dirt_shape_rasterise() on
+ *   its "surface", and a splat by dirt_splat_rasterise() as the kind of shape its "on" names. For each direction,
+ *   "dir <letter>" and one grid of roles on the shape's canvas.
  * - taur_coat: a contact coat (dirt_taur_coat()) of its "cause" in its "material" at its "level" and "variant" on a taur
- *   kind in the corpus's "taurs": for each direction, "dir <letter>" and one grid of roles, 64 across.
- * - blood_seeds: where a worn blood stain's "state" meets the taur waist crop (dirt_blood_seeds()): for each direction,
- *   "dir <letter>", "seeds" and each tile column's stain pixel on the crop's last row as "<column>:<alpha>", then "near"
- *   and the columns it reaches in its last two rows, "none" for none.
- * - blood: blood run down below a taur's waist (dirt_blood_continuation()) from a stain's "state" on a taur kind in the
- *   corpus's "taurs" under its rider, the case's template, from its "seam" row in its "variant", hanging from the
- *   stain's mass there (dirt_blood_mass()), on what the canvas holds for it (dirt_blood_carriers()): the taur body's
- *   pixels unless "body" is false, and a taur-fitted garment's "cloth", list(icon path, state), if any, the rider and
- *   the cloth drawn at a height by its "rows", if any (dirt_height_rows()): for each direction, "dir <letter>" and one
- *   grid of roles, 64 across.
- * - hair: deposits on a hairstyle, a shape in the corpus's "shapes", as the hair draws them: each of its "deposits"
- *   list(cause, material, level, variant) that reaches the hair at its level (dirt_hair_levels()) drawn by
- *   dirt_shape_rasterise() as hair at the case's "side", packed and unpacked, then dirt_hair_dirt() on the shape's
- *   pixels and their brightness (dirt_hair_layers_brightness()): for each direction, "dir <letter>", one grid of roles
- *   and one of each pixel's material, as a merge case's. Its "states" are blended in order into one icon, as a
- *   hairstyle's icon blends its inner pieces; its "outer" states, if any, are its pieces drawn over hats.
+ *   kind in the corpus's "taurs". For each direction, "dir <letter>" and one grid of roles, 64 across.
+ * - blood_seeds: where a worn blood stain's "state" meets the taur waist crop (dirt_blood_seeds()). For each direction,
+ *   "dir <letter>", then "seeds" and each tile column's stain pixel on the crop's last row as "<column>:<alpha>". Then
+ *   "near" and the columns the stain reaches in the crop's last two rows. Either list is "none" if it's empty.
+ * - blood: blood run down below a taur's waist (dirt_blood_continuation()) from a stain's "state", on a taur kind in
+ *   the corpus's "taurs" under its rider, which is the case's template. It runs from the case's "seam" row in its
+ *   "variant", hanging from the stain's mass there (dirt_blood_mass()). It lies on what the canvas holds for it
+ *   (dirt_blood_carriers()): the taur body's pixels unless "body" is false, and a taur-fitted garment's "cloth",
+ *   list(icon path, state), if any. If the case has "rows", the rider and the cloth are drawn at the height they give
+ *   (dirt_height_rows()). For each direction, "dir <letter>" and one grid of roles, 64 across.
+ * - hair: deposits on a hairstyle, a shape in the corpus's "shapes", as the hair draws them. Each of its "deposits",
+ *   list(cause, material, level, variant), that reaches the hair at its level (dirt_hair_levels()) is drawn by
+ *   dirt_shape_rasterise() as hair at the case's "side", then packed and unpacked. dirt_hair_dirt() then makes the
+ *   hair's dirt from them, on the shape's pixels and their brightness (dirt_hair_layers_brightness()). For each
+ *   direction, "dir <letter>", one grid of roles and one of each pixel's material, as in a merge case. Its "states" are
+ *   blended in order into one icon, as a hairstyle's icon blends its inner pieces. Its "outer" states, if any, are its
+ *   pieces drawn over hats.
  *
  * Arguments:
  * - case_data: One entry of the corpus's "cases".
@@ -172,7 +179,7 @@
 				var/list/pixel_maps = list()
 				for(var/datum/dirt_splat/splat as anything in splats)
 					var/datum/dirt_pixels/raster = dirt_rasterise_aimed(splat.zone, dirt_part_body_level(splat, sources, owns), splat.variant, case_data["surface"], template.surfaces[direction])
-					// packed and unpacked, as every raster SSdirt.rasters keeps is
+					// packed and unpacked, as every raster kept in SSdirt.rasters is
 					pixel_maps += dirt_pixels_from_drawn(raster.drawn(), raster.width, raster.height)
 				var/datum/dirt_pixels/merged = length(sources) ? dirt_merge_with_parts(pixel_maps, splats, under, over, owns, direction) : dirt_merge(pixel_maps)
 				lines += "dir [letter]"
@@ -326,7 +333,7 @@
 				lines += "dir [letter]"
 				lines += raster.grid_text()
 		if("hair")
-			// shape name = its states blended, held so no later icon takes its reference, which reads are kept under
+			// shape name = its states blended, kept so no later icon reuses the reference its reads are cached under
 			var/static/alist/blended_sheets = alist()
 			var/list/shape = corpus["shapes"][case_data["shape"]]
 			var/list/size = dirt_canvases()[shape["canvas"]]
@@ -376,8 +383,8 @@
 	return jointext(lines, "\n") + "\n"
 
 /**
- * Returns the parts a body case places under or over its surface in one facing: each entry of its "under_parts" or
- * "over_parts" is a part's name, placed so in every facing, or "name@NE", placed so in the facings it names.
+ * Returns the parts a body case places under or over its surface in one facing. Each entry of its "under_parts" or
+ * "over_parts" is a part's name, which counts in every facing, or "name@NE", which counts only in the facings it names.
  *
  * Arguments:
  * - entries: The case's "under_parts" or "over_parts", or null.
@@ -447,8 +454,8 @@
 	return TRUE
 
 /**
- * Returns corpus parts as the game reads a genital: each a /datum/dirt_part_source of its states, every layer's
- * together, its sheet loaded from its path.
+ * Returns corpus parts as the game reads a genital. Each is a /datum/dirt_part_source of its states, every layer's
+ * together, with its sheet loaded from its path.
  *
  * Arguments:
  * - names: Names in the corpus's "parts", or null.
@@ -495,8 +502,8 @@
 	return new /datum/dirt_taur_source(file(taur["icon"]), layer_states)
 
 /**
- * Returns a corpus shape's pixels in one direction, its states' together, a hairstyle's "outer" states' too, any
- * opacity counting, on its canvas: as alist(index = TRUE), read once and shared by every case of the shape.
+ * Returns a corpus shape's pixels in one direction on its canvas, as alist(index = TRUE). Its states' pixels count
+ * together, a hairstyle's "outer" states' too, at any opacity. They're read once and shared by every case of the shape.
  *
  * Arguments:
  * - name: The shape's name in the corpus's "shapes".
@@ -543,8 +550,8 @@
 	return template
 
 /**
- * Returns a corpus template as the zone sources dirt_zone_sources() gives a body: each zone's sheet, loaded from its
- * path, and state, the eyes' sheet and states, and whether the head is a human's.
+ * Returns a corpus template as the zone sources dirt_zone_sources() gives a body: each zone's sheet (loaded from its
+ * path) and state, the eyes' sheet and states, and whether the head is a human's.
  *
  * Arguments:
  * - template: One entry of the corpus's "templates".
@@ -630,7 +637,7 @@
 
 /**
  * Returns a draft_random case's lines: one per call, in order, all from one draft stream.
- * - words: that many 32-bit words, each as its high and low halves.
+ * - words: as many 32-bit words as the call asks for, each as its high and low halves.
  * - random, uniform: the float32 exactly (dirt_parity_float_text()).
  * - gauss: round(value * 1024), halves up.
  * - index: draw_index().
@@ -676,8 +683,8 @@
 	return lines
 
 /**
- * Returns a float32 exactly, as the reference writes one: "<mantissa> <exponent>", the value being mantissa *
- * 2^exponent, the mantissa a whole number from 2^23 up to 2^24 with the value's sign; "0" for 0.
+ * Returns a float32 exactly, as the reference writes one: "<mantissa> <exponent>", where the value is mantissa *
+ * 2^exponent. The mantissa is a whole number from 2^23 up to 2^24, with the value's sign. 0 is written "0".
  *
  * Arguments:
  * - value: The number.
@@ -710,7 +717,7 @@
 	var/scale = 10 ** places
 	var/scaled = round(value * scale, 1)
 	var/whole = floor(scaled / scale)
-	// the fraction's digits, with its leading zeros, after a 1 that's cut off
+	// the fraction's digits, leading zeros included, written after a 1 that's then cut off
 	return "[whole].[copytext(num2text(scale + scaled - whole * scale, 12), 2)]"
 
 /**

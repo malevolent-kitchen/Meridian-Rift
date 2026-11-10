@@ -128,8 +128,8 @@
 	return layer_at(direction) >= surface_layer
 
 /**
- * Returns what the source draws (part_key()) with where it draws against a surface in each direction, "u" under it and
- * "o" over it, as text: sources with the same placed key take mess on the same pixels in the same directions.
+ * Returns, as text, what the source draws (part_key()) and where it draws against a surface in each direction: "u"
+ * under it and "o" over it. Sources with the same placed key take mess on the same pixels in the same directions.
  *
  * Arguments:
  * - surface_layer: The surface's layer, or null for no placement.
@@ -486,7 +486,7 @@
 	return row * ICON_SIZE_X + column + 1
 
 /**
- * Draws a role on a pixel of the mask by its index, listing it in drawn_indexes where that's kept and it was blank.
+ * Draws a role on a pixel of the mask by its index. If the mask keeps drawn_indexes, a blank pixel joins the list.
  *
  * Arguments:
  * - index: The pixel's index.
@@ -915,8 +915,8 @@
 	return list(under, over)
 
 /**
- * Returns the parts drawn over a surface in some direction, lowest drawn first, that lie on a limb its general dirt
- * does (dirt_part_limbs()): each takes it on its own pixels in those directions, as the reference generator composites
+ * Returns the parts drawn over a surface in some direction, lowest drawn first, that share a limb with its general
+ * dirt (dirt_part_limbs()). Each takes it on its own pixels in those directions, as the reference generator composites
  * the body's dirt over them (/datum/dirt_mask_job/proc/deposit_part_runs()). The pecs guide, never drawn, takes none.
  *
  * Arguments:
@@ -961,8 +961,8 @@
 
 /**
  * Returns the limbs a kind of part's pixels can lie on in a body's template, DIRT_LIMB_BIT() of each, as its sprites
- * reach: pecs on the torso and beside the arms; breasts, the butt and the genitals on the legs too, from DIRT_BELT down
- * (the largest breasts reach row 29, and a penis row 31).
+ * reach. Pecs lie on the torso and beside the arms. Breasts, the butt and the genitals lie on the legs too, from
+ * DIRT_BELT down (the largest breasts reach row 29, and a penis row 31).
  *
  * Arguments:
  * - kind: A DIRT_PART_* define.
@@ -974,15 +974,15 @@
 	return upper | DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG)
 
 /**
- * Returns a container of baked dirt images just over a genital's or a taur body's images: at the layer and offsets of
+ * Returns a container of baked dirt images just over a genital's or a taur body's images, at the layer and offsets of
  * the last sprite among them, the one drawn over the others, kept together. It isn't nested in that sprite: the sprite
  * is coloured, which its overlays would take, and a filter on it doesn't reach them.
  *
  * Arguments:
  * - images: The images, as get_overlay() returns them.
- * - baked: The baked icon, as /datum/dirt_masks holds it: the part's own mess, or a taur body's pools. Or null.
- * - beneath: A baked icon drawn under it in the container, or null: the body's general dirt on a genital
- *   (/datum/dirt_masks/var/baked_by_part), which its own mess lies over.
+ * - baked: The baked icon, as /datum/dirt_masks holds it, or null. It's the part's own mess, or a taur body's pools.
+ * - beneath: A baked icon drawn under it in the container, or null. It's the body's general dirt on a genital
+ *   (/datum/dirt_masks/var/baked_by_part), which the genital's own mess lies over.
  *
  * Returns null when none of the images is a sprite.
  */

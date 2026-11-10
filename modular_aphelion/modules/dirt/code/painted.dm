@@ -13,9 +13,9 @@
 #define DIRT_PAINTED_REACH 0.8
 
 /**
- * Returns the design each deposit wears on bare skin: alist("<cause>:<material id>" = DIRT_PAINTED_* define) for the
- * designs painted in their materials' own tones (grease wears oil's, in its own colour), alist(cause = DIRT_PAINTED_*
- * define) for those any material wears. You should NEVER modify it.
+ * Returns the design each deposit wears on bare skin. The designs painted in their materials' own tones are keyed
+ * alist("<cause>:<material id>" = DIRT_PAINTED_* define), and grease wears oil's, in its own colour. The designs any
+ * material wears are keyed alist(cause = DIRT_PAINTED_* define). You should NEVER modify it.
  */
 /proc/dirt_painted_cells()
 	RETURN_TYPE(/alist)
@@ -42,10 +42,10 @@
 	return (cell == DIRT_PAINTED_HANDS || cell == DIRT_PAINTED_PLUNGE) ? 1 : -1
 
 /**
- * Returns a design's points: list(limbs, thetas, heights, materials, roles), each list an entry a point, in the order
- * its pixels were painted, row by row; materials is null for a design any material wears. Made once, for every
- * design, from the plain human template facing south, which they were painted on: SSdirt's, or one built on the spot
- * until SSdirt has built that direction. You should NEVER modify it.
+ * Returns a design's points: list(limbs, thetas, heights, materials, roles). Each list has an entry for each point, in
+ * the order its pixels were painted, row by row. materials is null for a design any material wears. The points are
+ * made once for every design, from the plain human template facing south they were painted on. That's SSdirt's
+ * template, or one built on the spot if SSdirt hasn't built that direction yet. You should NEVER modify it.
  *
  * Arguments:
  * - cell: A DIRT_PAINTED_* define.
@@ -65,15 +65,15 @@
 
 /**
  * Returns every design's points on a surface, as dirt_painted_points() keeps them: alist(DIRT_PAINTED_* define = list
- * of each version's points). A point is a painted pixel where the surface has a limb but the head, which keeps the
- * deposit's own marks, with its place on that limb, its material and its role.
+ * of each version's points). A point is a painted pixel where the surface has a limb other than the head, which keeps
+ * the deposit's own marks. Each point holds its place on that limb, its material and its role.
  *
  * Arguments:
  * - surface: The plain human template facing south.
  */
 /proc/dirt_painted_points_on(datum/dirt_surface/surface)
 	RETURN_TYPE(/alist)
-	// glyph = list(material id, DIRT_ROLE_* define): oil and soot in capitals and small letters, mud in its own
+	// glyph = list(material id, DIRT_ROLE_* define): oil in capitals, soot in small letters, mud in letters of its own
 	var/alist/coloured = alist(
 		"B" = list(DIRT_MATERIAL_OIL, DIRT_ROLE_BODY),
 		"F" = list(DIRT_MATERIAL_OIL, DIRT_ROLE_FILM),
@@ -133,8 +133,8 @@
 
 /**
  * Returns the hand-painted design a deposit wears on a bare body's skin, a DIRT_PAINTED_* define, or null for a deposit
- * without one: its cause's cell in its material, else its cause's cell in any material (dirt_painted_cells()). A
- * deposit without one draws on a bare body as on a dressed one.
+ * without one. It's its cause's cell in its material, or else its cause's cell in any material (dirt_painted_cells()).
+ * A deposit without one draws on a bare body as on a dressed one.
  *
  * Arguments:
  * - cause: A general DIRT_CAUSE_* define.
@@ -146,14 +146,14 @@
 
 /**
  * Returns a deposit's hand-painted design on a bare body's skin below the head, or null for a deposit without one
- * (dirt_painted_design()). A design is painted on the plain human template facing south, and each of its pixels becomes
- * a point on that body's surface (dirt_painted_points()), so it wraps round any body and turns with it. The deposit's
- * own "painted:" stream (dirt_general_stream()) picks one of its two versions, a jitter round and along the limbs and
- * the seed of its noise. Mirrored to a body dirtier on the other side, the points are copied round the body where dirt
- * goes all round (dirt_painted_around()), and a level shows some of them (dirt_painted_shown()), the same ones in every
- * direction (dirt_painted_near()). Each pixel of the body then takes the role of the nearest point on its limb within
- * DIRT_PAINTED_REACH, the first painted keeping a tie; at level 4 a role a step darker, haze to film and film to body.
- * Every pixel drawn has a thickness of 1.
+ * (dirt_painted_design()). A design is painted on the plain human template facing south. Each of its pixels becomes a
+ * point on that body's surface (dirt_painted_points()), so the design wraps round any body and turns with it. The
+ * deposit's own "painted:" stream (dirt_general_stream()) picks one of the design's two versions, a jitter round and
+ * along the limbs, and the seed of its noise. The points are mirrored for a body dirtier on the other side, and copied
+ * round the body where dirt goes all round (dirt_painted_around()). A level shows some of them (dirt_painted_shown()),
+ * the same ones in every direction (dirt_painted_near()). Each pixel of the body then takes the role of the nearest
+ * point on its limb within DIRT_PAINTED_REACH, and the point painted first wins a tie. At level 4 the role is a step
+ * darker: haze goes to film and film to body. Every pixel drawn has a thickness of 1.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
@@ -213,14 +213,15 @@
 	return drawn
 
 /**
- * Returns a deposit's design's points its level shows, by limb, for dirt_painted_rasterise() to place: alist(limb =
- * list(thetas, heights, roles, alist(row = indexes), degrees per pixel, h per pixel)), the points shown on it, each
- * point's copies in turn, and their indexes by the row up the limb each lies in. A design painted in materials' own
- * tones keeps the points painted in the deposit's: grease takes oil's, the hands' design being lettered in oil and soot
- * alone. No surface comes in: the points lie on the plain human template facing south (dirt_painted_points()), each
- * copied and shown by its own limb, theta and h (dirt_painted_around(), dirt_painted_shown()), the limbs measured once
- * a round (dirt_metric()), so only placing them on pixels reads a direction. The last deposit's are kept, so the four
- * directions a mask job draws it in, one after another, build them once. You should NEVER modify it.
+ * Returns the points of a deposit's design that its level shows, by limb, for dirt_painted_rasterise() to place:
+ * alist(limb = list(thetas, heights, roles, alist(row = indexes), degrees per pixel, h per pixel)). Each limb's entry
+ * holds the points shown on it, each point's copies in turn, and their indexes by the row up the limb each lies in. A
+ * design painted in materials' own tones keeps the points painted in the deposit's material. Grease takes oil's,
+ * because the hands' design is lettered in oil and soot alone. No surface comes in. The points lie on the plain human
+ * template facing south (dirt_painted_points()), and each is copied and shown by its own limb, theta and h
+ * (dirt_painted_around(), dirt_painted_shown()). The limbs are measured once a round (dirt_metric()), so only placing
+ * the points on pixels reads a direction. The last deposit's points are kept, so the four directions a mask job draws
+ * it in, one after another, build them once. You should NEVER modify it.
  *
  * Arguments:
  * - cell: The deposit's DIRT_PAINTED_* define, from dirt_painted_design().
@@ -231,7 +232,7 @@
 	var/static/kept_key
 	var/static/alist/kept
 	var/shown_level = min(level, 3)
-	// all it reads: the cause and material pick the cell, and drafting the noise dirt_painted_shown() samples
+	// all it reads: the cause and material pick the cell, and drafting picks the noise dirt_painted_shown() samples
 	var/key = "[cause]:[material.id]:[shown_level]:[variant]:[side]:[SSdirt.drafting]"
 	if(key == kept_key)
 		return kept
@@ -294,9 +295,9 @@
 	return near
 
 /**
- * Returns the thetas round its limb a design's point is copied to: a design painted from the front goes all round
- * where the dirt would. A plunge coats all round and walking splashes all round the lower legs, so those go to the
- * back and both sides; a knee's film and haze wrap round to its sides; greasy hands are greasy front and back, and
+ * Returns the thetas round its limb that a design's point is copied to. A design painted from the front goes all
+ * round where the dirt would. A plunge coats all round, and walking splashes all round the lower legs, so those go to
+ * the back and both sides. A knee's film and haze wrap round to its sides. Greasy hands are greasy front and back, and
  * soot settles on the shoulders' tops behind too. Each copy is shown or not where it ends up.
  *
  * Arguments:
@@ -315,7 +316,7 @@
 	if(cell == DIRT_PAINTED_KNEEL)
 		if(is_arm && along < 0.25)
 			return list(theta, 180 - theta)
-		// its body keeps the painted ragged edge: widened, it filled into a strap
+		// its body keeps the painted ragged edge, because widened it would fill into a strap
 		if((limb == DIRT_LIMB_R_LEG || limb == DIRT_LIMB_L_LEG) && along >= 0.45 && (role == DIRT_ROLE_FILM || role == DIRT_ROLE_HAZE))
 			return list(theta, theta + 35, theta - 35)
 	else if(cell == DIRT_PAINTED_HANDS && ((material_id == DIRT_MATERIAL_SOOT && limb == DIRT_LIMB_TORSO && along >= 0.8) || (is_arm && along < 0.25)))
@@ -323,10 +324,10 @@
 	return list(theta)
 
 /**
- * Returns whether a design's point shows at a level; at 3 every point does. Grease and soot build from the hands, a
- * blast from its core out. Walking climbs the legs from the feet behind a ragged line (a level line read as boots).
- * Kneeling dirties the kneeling knee first, then both legs and the hands. Mud comes in patches that grow, a little
- * ahead on the legs: built from the feet it read as boots.
+ * Returns whether a design's point shows at a level. At 3 every point does. Grease and soot build from the hands, and
+ * a blast from its core out. Walking climbs the legs from the feet behind a ragged line, because a level line reads as
+ * boots. Kneeling dirties the kneeling knee first, then both legs and the hands. Mud comes in patches that grow, a
+ * little ahead on the legs, because mud built from the feet reads as boots.
  *
  * Arguments:
  * - cell: A DIRT_PAINTED_* define.
@@ -364,8 +365,8 @@
 
 /**
  * Returns the designs as painted, on the plain human template facing south: alist(DIRT_PAINTED_* define = list of its
- * two versions, each 32 rows of 32 glyphs from the top, "." for none). Read once a round, when the points are made
- * (dirt_painted_points()), so it isn't kept.
+ * two versions, each 32 rows of 32 glyphs from the top, "." for none). It's read once a round, when the points are
+ * made (dirt_painted_points()), so it isn't kept.
  */
 /proc/dirt_painted_grids()
 	RETURN_TYPE(/alist)

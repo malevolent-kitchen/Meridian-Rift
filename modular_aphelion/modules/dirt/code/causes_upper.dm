@@ -1,9 +1,9 @@
 /**
- * Returns machine work's features, in oil or grease: the fingertips, the dominant hand ahead; parallel wipes from the
- * hip down the outer thigh, on cloth; a belly wipe and a cheek smudge from level 2. At level 3 both hands go dark past
- * the wrist with smears up the forearms, the dirtier thigh takes wider wipes over a worn patch, the trouser fronts grey
- * over, and the belly and chest smears reach bare skin as film. Level 4 turns solid, black past the wrist, from draws
- * made after every other.
+ * Returns machine work's features, in oil or grease. The fingertips take dirt, and the dominant hand takes a level
+ * more. Parallel wipes run from the hip down the outer thigh, on cloth. From level 2 it adds a belly wipe and a cheek
+ * smudge. At level 3 both hands go dark past the wrist, with smears up the forearms. The dirtier thigh takes wider
+ * wipes over a worn patch, the trouser fronts grey over, and the belly and chest smears reach bare skin as film.
+ * Level 4 turns solid, black past the wrist, from random draws made after every other.
  *
  * Arguments:
  * - level: 1 to 4.
@@ -39,7 +39,7 @@
 		features += new /datum/dirt_feature/stroke(arm, list(streak_theta, streak_along), list(streak_theta + 20, streak_along + 0.16), 1.5, 0.3)
 		features += new /datum/dirt_feature/stroke(arm, list(second_theta, second_along), list(second_theta - 15, second_along + 0.14), 1.3, 0.4, TRUE, 1)
 		features += new /datum/dirt_feature/stroke(other_arm, list(third_theta, third_along), list(third_theta - 18, third_along + 0.12), 1.2, 0.4)
-		// haze over the wrist: a cuff line reads as a glove
+		// haze over the wrist, because a cuff line reads as a glove
 		for(var/list/wrist as anything in wrists)
 			features += new /datum/dirt_feature/fade(wrist[1], wrist[2] + 0.6, wrist[2] + 2.2)
 	var/thigh_theta = side * rng.uniform(35, 55)
@@ -114,12 +114,12 @@
 		fleck.role = DIRT_ROLE_FLECK
 		fleck.cloth_only = TRUE
 		features += fleck
-		// short and wide, film on one side: a thin diagonal reads as a scar, a blob as a "+", a dark 2x2 on a bare pec as
-		// a bruise
+		// short and wide with film on one side, because a thin diagonal reads as a scar, a blob as a "+" and a dark 2x2
+		// on a bare pec as a bruise
 		var/datum/dirt_feature/stroke/chest_smear = new(DIRT_LIMB_TORSO, list(chest_theta, chest_along), list(chest_theta - side * 25, chest_along - 0.02), 1.6, 0.3, TRUE, -side)
 		chest_smear.skin_role = DIRT_ROLE_FILM
 		features += chest_smear
-	// level 4's draws, after every other
+	// level 4's random draws, after every other
 	var/heavy_seed = rng.randrange(65536)
 	rng.randrange(65536) // a seed drawn and never used
 	var/heavy_rise = rng.uniform(1.4, 2)
@@ -156,7 +156,7 @@
 	var/both_cheeks = rng.random() < 0.5
 	var/alist/hands = dirt_hands_levels(side, min(level, 3))
 	if(level >= 4)
-		// the dominant hand's lit back, the other's fingertips at the top level
+		// the dominant hand goes to 4, its lit back wiped clean, and the other to 3, the fingertips' top level
 		var/alist/heavy_hands = alist()
 		for(var/zone, hand_level in hands)
 			heavy_hands[zone] = hand_level == 3 ? 4 : 3
@@ -218,7 +218,7 @@
 			var/datum/dirt_feature/mantle/mantle = new(settling[1], settling[2], DIRT_THETA_FRONT, settling[3], side)
 			mantle.cloth_only = TRUE
 			features += mantle
-			// whole on bare skin, it read as a grey crop top
+			// broken on bare skin, as a whole one reads as a grey crop top
 			var/datum/dirt_feature/mantle/broken_mantle = new(settling[1], settling[2], DIRT_THETA_FRONT, settling[3], side, 0.45, 0.4, TRUE)
 			broken_mantle.skin_only = TRUE
 			features += broken_mantle
@@ -229,7 +229,7 @@
 			var/datum/dirt_feature/patch/cuff_patch = new(sleeve[1], sleeve[2], 0.42, 2, 2.4, sleeve[3], 0.8, 0.5, 4)
 			cuff_patch.skin_role = DIRT_ROLE_FILM
 			features += cuff_patch
-	// level 4's draws, after every other
+	// level 4's random draws, after every other
 	var/heavy_seed = rng.randrange(65536)
 	var/heavy_depth = rng.uniform(1.5, 2.5)
 	if(level < 4)
@@ -259,11 +259,12 @@
 	return features
 
 /**
- * Returns sweat's features, on cloth only: on bare skin sweat is a sheen, not a stain. Cloth soaks through where it
- * holds sweat, in rounded masses with soft edges, growing with level rather than darkening: the pits at level 1; at 2
- * bigger pits running down the side seams, a patch under the collar and one down the spine; at 3 the back wet from the
- * shoulder blades to the small of the back. Each variant sweats its own way: down the back or on the chest, tall along
- * the spine or wide between the shoulder blades, one side of the back wetter, the dirtier side's pit heavier.
+ * Returns sweat's features, on cloth only, because on bare skin sweat is a sheen, not a stain. Cloth soaks through
+ * where it holds sweat, in soft-edged rounded masses that grow with level rather than darken. Level 1 wets the pits.
+ * Level 2 makes them bigger, running down the side seams, and adds a patch under the collar and one down the spine.
+ * Level 3 wets the back from the shoulder blades to the small of the back. Each variant sweats its own way: down the
+ * back or on the chest, tall along the spine or wide between the shoulder blades. One side of the back is wetter, and
+ * the dirtier side's pit is heavier.
  *
  * Arguments:
  * - level: 1 to 3.
@@ -292,14 +293,14 @@
 	var/list/seeds = list()
 	for(var/seed_number in 1 to 8)
 		seeds += rng.randrange(65536)
-	// one side of the back wetter: mirrored halves read as a printed butterfly
+	// one side of the back wetter, because mirrored halves read as a printed butterfly
 	var/skew = rng.uniform(-0.35, 0.35)
 	var/chest_shape_width = rng.uniform(0.8, 1.2)
 	var/chest_shape_depth = rng.uniform(0.8, 1.3)
 	var/chest_top = rng.uniform(0.8, 0.86)
 	var/back_top = rng.uniform(0.86, 0.94)
 	var/wide_offset = rng.uniform(-0.8, 0.8)
-	// as wet at every level: a heavier level spreads further
+	// as wet at every level, while a heavier level spreads further
 	var/body = 0.68
 	var/list/features = list()
 	for(var/arm_number in 1 to 2)
@@ -307,8 +308,8 @@
 		// the arm's side toward the body: the right arm's left
 		var/inner = arm_number == 1 ? -90 : 90
 		var/heavy = dirt_limb_side(limb) == side ? 1.12 : 1
-		// a drop under the arm, one column into the chest, narrowing down the side seam: an even band down the seam read
-		// as the arm's shadow in profile
+		// a drop under the arm, one column into the chest, narrowing down the side seam, because an even band down the
+		// seam reads as the arm's shadow in profile
 		var/pit_radius = pit_radii[level] * pit_width * heavy
 		var/datum/dirt_feature/damp/pit = new(DIRT_LIMB_TORSO, -inner, 0.76, new /datum/dirt_shape/hanging(pit_radius, pit_lengths[level] * pit_width * heavy, 0.6), seeds[arm_number], 0.5)
 		pit.cloth_only = TRUE
@@ -319,8 +320,8 @@
 		arm_side.cloth_only = TRUE
 		features += arm_side
 	if((level >= 2 && chest_width > 0.8) || chest_width > 1.2)
-		// its size and height vary by variant, its top clear of the collar: one shape on every mob read as a stamped collar
-		// band, a narrow one as the sternum
+		// its size and height vary by variant and its top stays clear of the collar, because one shape on every mob
+		// reads as a stamped collar band and a narrow one as the sternum
 		var/width = chest_widths[level] * chest_width * chest_shape_width
 		var/depth = chest_depths[level] * chest_width * chest_shape_depth
 		var/datum/dirt_feature/damp/chest = new(DIRT_LIMB_TORSO, DIRT_THETA_FRONT + chest_lean, chest_top, new /datum/dirt_shape/hanging(width, depth, 0.45), seeds[3], body)
@@ -329,7 +330,7 @@
 	if(level >= 2 || back_width > 1.05)
 		var/datum/dirt_shape/back_shape
 		if(back_tall)
-			// rounded down the spine and staying wide: a thin end read as a seam
+			// rounded down the spine and staying wide, because a thin end reads as a seam
 			back_shape = new /datum/dirt_shape/hanging(tall_widths[level] * back_width, tall_lengths[level] * back_width, 0.15)
 		else
 			// broad between the shoulder blades and off the middle, the spine wet under it
@@ -345,11 +346,11 @@
 	return features
 
 /**
- * Returns a slime's attack from above: it latches on, so ooze sits where it clung, from the shoulders down. A big lump
- * on the side it grabbed from, a narrow one on that arm, one on the upper back, smaller ones on the other shoulder and
- * the chest, each darkest underneath with a highlight on top; drips running down from them in strands ending in bulbs;
- * spatter round them, with bare cloth between. Never a coat: an even one read as a dyed shirt, a band over both
- * shoulders as a shawl.
+ * Returns a slime's attack from above. It latches on, so ooze sits where it clung, from the shoulders down. A big lump
+ * sits on the side it grabbed from, a narrow one on that arm and one on the upper back, with smaller ones on the other
+ * shoulder and the chest. Each is darkest underneath with a highlight on top. Drips run down from them in strands that
+ * end in bulbs, and spatter lies round them, with bare cloth between. It's never a coat, because an even one reads as a
+ * dyed shirt and a band over both shoulders as a shawl.
  *
  * Arguments:
  * - level: 1 to 3.
@@ -365,9 +366,9 @@
 	var/static/list/spatter_counts = list(2, 5, 8)
 	var/list/lumps = list()
 	lumps += list(dirt_slime_lump(rng, DIRT_LIMB_TORSO, side * rng.uniform(50, 70), 0.9, 0.97, 1.8, 2.4, 1.2, 1.6))
-	// narrow: round the arm it read as a sleeve
+	// narrow, because one round the arm reads as a sleeve
 	lumps += list(dirt_slime_lump(rng, side > 0 ? DIRT_LIMB_R_ARM : DIRT_LIMB_L_ARM, rng.gauss(0, 25), 0.84, 0.92, 0.9, 1.1, 1.3, 1.8))
-	// taller than wide: a wide one under the collar read as a stripe
+	// taller than wide, because a wide one under the collar reads as a stripe
 	lumps += list(dirt_slime_lump(rng, DIRT_LIMB_TORSO, DIRT_THETA_BACK + side * rng.uniform(10, 35), 0.78, 0.86, 1.2, 1.6, 1.8, 2.4))
 	lumps += list(dirt_slime_lump(rng, DIRT_LIMB_TORSO, -side * rng.uniform(55, 75), 0.9, 0.97, 1, 1.4, 0.9, 1.2))
 	lumps += list(dirt_slime_lump(rng, DIRT_LIMB_TORSO, DIRT_THETA_FRONT + side * rng.uniform(5, 25), 0.76, 0.86, 1.2, 1.6, 1, 1.3))
@@ -405,7 +406,7 @@
 		var/drip_length = drip[3] * stretches[level]
 		var/end_theta = lump[2] + drip[2] * metric[1]
 		var/end_along = top - drip_length * metric[2]
-		// tapering: an even strand read as a strap
+		// tapering, because an even strand reads as a strap
 		features += new /datum/dirt_feature/stroke(limb, list(lump[2], top), list(end_theta, end_along), drip[4], 0.45)
 		features += new /datum/dirt_feature/glob(limb, end_theta, end_along, 0.9, 1, lump[6] + 7, 0.05)
 	for(var/drop_number in 1 to spatter_counts[level])
@@ -414,8 +415,8 @@
 	return features
 
 /**
- * Returns one of a slime's lumps from above, its theta already drawn and the rest drawn in turn:
- * list(limb, theta, h, radius round, radius up, seed).
+ * Returns one of a slime's lumps from above: list(limb, theta, h, radius round, radius up, seed). The caller draws its
+ * theta, and this proc draws the rest from the stream, in that order.
  *
  * Arguments:
  * - rng: The deposit's stream.
@@ -490,11 +491,11 @@
 	return areas
 
 /**
- * Returns slime on one part of the body, for a hit or contact there, also a fall or lying down in it: a lump where it
- * struck at level 1, a bigger lumpy patch at 2, the part's whole contact surface at 3 (dirt_slime_areas()). Each area
- * is lumps with gaps between, darkest underneath with a highlight on top, never an even coat (that read as dye), with
- * drips off them running down and spatter round the struck spot. Off the head the drips run off the jaw and down the
- * neck.
+ * Returns slime on one part of the body, for a hit or contact there, or a fall or lying down in it. Level 1 leaves a
+ * lump where it struck, level 2 a bigger lumpy patch, and level 3 the part's whole contact surface
+ * (dirt_slime_areas()). Each area is lumps with gaps between, darkest underneath with a highlight on top. It's never an
+ * even coat, which reads as dye. Drips run down off the lumps, and spatter lies round the struck spot. Drips from the
+ * head run off the jaw and down the neck.
  *
  * Arguments:
  * - level: 1 to 3.
@@ -509,8 +510,8 @@
 	var/static/list/stretches = list(0.8, 1.2, 1.6)
 	var/static/list/spatter_counts = list(2, 4, 7)
 	var/list/areas = dirt_slime_areas(zone, rng, side)
-	// each area's three lumps, each list(across, up, scale, seed): one even shape reads as dye, a solid one over a whole
-	// front or back as camo
+	// each area's three lumps, each list(across, up, scale, seed), because one even shape reads as dye and a solid one
+	// over a whole front or back as camo
 	var/list/lumps = list()
 	for(var/area_number in 1 to length(areas))
 		var/list/parts = list()

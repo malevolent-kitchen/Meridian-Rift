@@ -1,16 +1,17 @@
-// Drawn parts as carriers of general dirt: tails, wings, ears, horns and the other mutant parts, each held by the person
-// under its organ slot (/datum/component/dirtiness/var/part_splats) and taken with its organ, as a taur body is
-// (taur_overlay.dm). Each draws its dirt in a container over each of its layers' images, in its own image holder, from
-// its own sprite read (dirt_shape_source_of()): a tail by dirt_tail_rasterise(), wings by dirt_wing_rasterise(), any
-// other part the field causes only (dirt_shape_rasterise()). Tail spines, held by the tail rather than by an organ of
-// their own, take none. Every mutant part's get_overlay() and icon_render_key() draw and key it through
-// dirt_shape_overlay() and dirt_shape_render_key(). A wagging tail draws its dirt baked on every frame of its wag, made
-// at its first wag after the dirt changes (/datum/dirt_wag_source), and none until then: its still dirt, carried onto
-// each frame along the tail and across it (/datum/dirt_tail_carry). A one-frame wag showing the still sprite's pixels
-// draws the still dirt, as it does while that's found out.
+// Drawn parts as carriers of general dirt: tails, wings, ears, horns and the other mutant parts. The person holds each
+// part's splats under its organ slot (/datum/component/dirtiness/var/part_splats), and the organ takes them with it. A
+// taur body's are held the same way (taur_overlay.dm). Each part draws its dirt in a container over each of its layers'
+// images, in its own image holder. The dirt comes from the part's own sprite read (dirt_shape_source_of()). A tail's is
+// drawn by dirt_tail_rasterise() and wings' by dirt_wing_rasterise(). Any other part's comes from the field causes only
+// (dirt_shape_rasterise()). Tail spines, held by the tail rather than by an organ of their own, take none. Every mutant
+// part's get_overlay() and icon_render_key() draw and key it through dirt_shape_overlay() and dirt_shape_render_key().
+// A wagging tail draws its dirt baked on every frame of its wag (/datum/dirt_wag_source). That's its still dirt,
+// carried onto each frame along the tail and across it (/datum/dirt_tail_carry). The frames are made at its first wag
+// after the dirt changes, and it draws none until then. A one-frame wag that shows the still sprite's pixels draws the
+// still dirt. Any one-frame wag does too, while its job finds out whether it shows them.
 
-/// How far over the floor a tail joins the body, in pixels: the hips, which it's measured along from
-/// (dirt_tail_coordinates()).
+/// How far over the floor a tail joins the body, in pixels: the hips. dirt_tail_coordinates() measures along the tail
+/// from there.
 #define DIRT_TAIL_ROOT_UP 13
 /// How far behind the tile's middle a taur's tail joins its body in profile, and how far over the floor: its rump.
 #define DIRT_TAUR_RUMP_BACK 19
@@ -21,9 +22,9 @@
 	var/datum/dirt_shape_source/dirt_shape
 	/// What dirt_shape was read for: the accessory, its feature key and base state, the limb's gender and its sheet.
 	var/dirt_shape_read_key
-	/// What dirt_shape was last read or found under with the part's own render key, still (dirt_shape_render_key()):
-	/// list(the accessory, the limb's gender, a copy of the key without its dirt), or null. The same three find it again
-	/// without building dirt_shape_read_key.
+	/// What dirt_shape was last read or found under, with the part's own render key, while the part was still
+	/// (dirt_shape_render_key()). It's list(the accessory, the limb's gender, a copy of the key without its dirt), or
+	/// null. The same three find it again without building dirt_shape_read_key.
 	var/list/dirt_shape_own_read
 	/// A wagging tail as dirt reads it wagging (dirt_shape_source_of()), or null when it can't be.
 	var/datum/dirt_shape_source/dirt_wag_shape
@@ -31,11 +32,11 @@
 	var/dirt_wag_read_key
 
 /datum/dirt_drawing
-	/// For a wagging tail, its wag's masks (/datum/component/dirtiness/proc/ready_wag_masks()), made from this request's
-	/// splats and dropped as they change; or null.
+	/// For a wagging tail, its wag's masks (/datum/component/dirtiness/proc/ready_wag_masks()), or null. They're made
+	/// from this request's splats and dropped as those change.
 	var/datum/dirt_drawing/wag
-	/// For a wag's masks: the key of the request its splats last changed under (supersede()), whose job goes once the next
-	/// request's key is another; or null.
+	/// For a wag's masks: the key of the request its splats last changed under (supersede()), or null. That request's
+	/// job is dropped once the next request has another key.
 	var/superseded_key
 
 /datum/dirt_masks
@@ -44,9 +45,9 @@
 	var/shows_still = FALSE
 
 /**
- * Stops drawing the wag's masks (`wag`), and drops their job, and the job of the request before them, while it waits for
- * no other body (/datum/controller/subsystem/dirt/proc/drop_mask_job()): frames nothing would draw cost up to a second
- * or more.
+ * Stops drawing the wag's masks (`wag`). Drops their job, and the job of the request before them, if no other body
+ * waits for it (/datum/controller/subsystem/dirt/proc/drop_mask_job()). Frames that nothing would draw cost up to a
+ * second or more.
  *
  * Arguments:
  * - body: The body drawing them.
@@ -58,7 +59,7 @@
 	wag = null
 
 /**
- * Drops a wag's request and masks, its splats having changed, but keeps its key (superseded_key): a landing that changes
+ * Drops a wag's request and masks once its splats change, but keeps its key (superseded_key). A landing that changes
  * nothing asks for the same masks again, so their job carries on (/datum/component/dirtiness/proc/ready_wag_masks()).
  */
 /datum/dirt_drawing/proc/supersede()
@@ -66,8 +67,9 @@
 	forget(TRUE)
 
 /**
- * Returns the masks a wagging tail draws, from this, the part's drawing: the wag's own once made (`wag`), or the still
- * masks where its one frame shows the still sprite's pixels, and while its job finds out whether it does; else none.
+ * Returns the masks a wagging tail draws, from this, the part's drawing. Where its one frame shows the still sprite's
+ * pixels, and while its job finds out whether it does, that's the still masks. Otherwise it's the wag's own once
+ * they're made (`wag`), or none.
  *
  * Arguments:
  * - wag_source: The part read wagging, or null when it can't be.
@@ -82,9 +84,10 @@
 	return made
 
 /**
- * Returns the drawn parts that take dirt, each and its subtypes, with the DIRT_SHAPE_* define each takes it as: tails,
- * wings, and the rest DIRT_SHAPE_PART, which take the field causes only (dirt_shape_takes()). Made on first use, so a
- * proc static can hold it whatever order statics start in. You should NEVER modify it.
+ * Returns the drawn parts that take dirt, each with its subtypes, and the DIRT_SHAPE_* define each takes it as. The
+ * defines are for tails, for wings, and DIRT_SHAPE_PART for the rest, which take the field causes only
+ * (dirt_shape_takes()). It's made on first use, so a proc static can hold it whatever order statics start in. You
+ * should NEVER modify it.
  */
 /proc/dirt_shape_kinds()
 	RETURN_TYPE(/list)
@@ -120,19 +123,20 @@
 	return dirt_shape_kinds()[type]
 
 /**
- * Returns whether the part draws its wagging states now: a wagging tail, which draws its dirt from its wag
- * (dirt_shape_source_of()) while it does, none while it's made, and the still sprite's only where a one-frame wag shows
- * its pixels (/datum/dirt_drawing/proc/wag_shown()).
+ * Returns whether the part draws its wagging states now. Only a wagging tail does. While it wags, it draws its dirt
+ * from its wag (dirt_shape_source_of()), and none while the wag is made. It draws the still sprite's dirt only where a
+ * one-frame wag shows its pixels (/datum/dirt_drawing/proc/wag_shown()).
  */
 /datum/bodypart_overlay/mutant/proc/dirt_wagging()
 	return FALSE
 
 /**
- * Returns the part as dirt reads it: each of its layers' images, as get_images() draws them (dirt_read_shape()), or
- * null when it takes no dirt, draws nothing, or sits on no canvas. Read again when what get_images() reads changes; a
- * tail is read still, and apart, wagging, as dirt_wag_frames() makes of it. Each read is kept until the next. Given the
- * part's own render key while it's still, the same key, accessory and limb gender as when it was last read or found
- * find it again (dirt_shape_own_read): the key holds the feature key, base state and sheet the read's key is built from.
+ * Returns the part as dirt reads it: each of its layers' images, as get_images() draws them (dirt_read_shape()).
+ * Returns null when it takes no dirt, draws nothing, or sits on no canvas. It's read again when what get_images() reads
+ * changes. A tail is read still, and separately wagging, as dirt_wag_frames() makes of it. Each read is kept until the
+ * next. A still read can be given the part's own render key. Then the read is found again if the key, accessory and
+ * limb's gender are as they were when it was last read or found (dirt_shape_own_read). That works because the key holds
+ * the feature key, base state and sheet that the read's key is built from.
  *
  * Arguments:
  * - limb: The limb it's drawn on.
@@ -142,7 +146,7 @@
  */
 /datum/bodypart_overlay/mutant/proc/dirt_shape_source_of(obj/item/bodypart/limb, wagged = FALSE, list/own_key = null)
 	RETURN_TYPE(/datum/dirt_shape_source)
-	// noted only once a kind and an accessory were found, so the kind isn't looked up again
+	// dirt_shape_own_read is noted only once a kind and an accessory were found, so the kind isn't looked up again
 	if(own_key && !wagged && dirt_shape_own_read && dirt_shape_own_read[1] == sprite_datum && dirt_shape_own_read[2] == limb?.limb_gender && dirt_shape_own_read[3] ~= own_key)
 		return dirt_shape
 	var/kind = dirt_shape_kind()
@@ -157,7 +161,7 @@
 	if(!wagged)
 		dirt_shape_read_key = read_key
 		dirt_shape = read
-		// a render key noted before was another read's
+		// a render key noted before belonged to another read
 		dirt_shape_own_read = own_key ? list(sprite_datum, limb?.limb_gender, own_key.Copy()) : null
 		return read
 	// the wag is told from the still sprite it moves
@@ -168,9 +172,9 @@
 
 /**
  * Returns the part as get_images() draws it now, read for dirt: each of its layers' images, their states taken together
- * (a matrixed part's channel images), its layers lowest drawn first, on the canvas its sheet and offsets match
- * (dirt_canvas_of()). Null when it draws nothing or sits on no canvas (a sheet centred where the reference's canvases
- * aren't). A tail or wings on another canvas than their own take the field causes as any other part.
+ * (a matrixed part's channel images). Its layers go lowest drawn first, on the canvas its sheet and offsets match
+ * (dirt_canvas_of()). Returns null when it draws nothing or sits on no canvas (a sheet centred where the reference's
+ * canvases aren't). A tail or wings on another canvas than their own take the field causes as any other part does.
  *
  * Arguments:
  * - limb: The limb it's drawn on.
@@ -185,7 +189,7 @@
 		return null
 	var/list/stack = list()
 	for(var/layer_key, layer_number in layers)
-		// lowest drawn first: the higher a layer's number, the lower it's drawn
+		// lowest drawn first, because the higher a layer's number, the lower it's drawn
 		var/position = length(stack) + 1
 		for(var/placed in 1 to length(stack))
 			if(layers[stack[placed]] < layer_number)
@@ -197,9 +201,10 @@
 	return new /datum/dirt_shape_source(read[1], read[2], stack, canvas, kind)
 
 /**
- * Returns the part's images as get_images() draws them now, as dirt reads them: list(the sheet the first drawn from,
- * alist(EXTERNAL_* layer key = the states drawn from it at that layer), that first image), or null when none draws a
- * sprite. A matrixed part's channel images are its states together; an image from another sheet isn't read.
+ * Returns the part's images as get_images() draws them now, as dirt reads them. The result is list(the sheet the first
+ * one is drawn from, alist(EXTERNAL_* layer key = the states drawn from it at that layer), that first image). Returns
+ * null when none draws a sprite. A matrixed part's channel images are its states together. An image from another sheet
+ * isn't read.
  *
  * Arguments:
  * - limb: The limb it's drawn on.
@@ -226,7 +231,7 @@
  *
  * Arguments:
  * - sheet: The sheet.
- * - pixel_w, pixel_z: Its images' offsets, center_image()'s.
+ * - pixel_w, pixel_z: Its images' offsets, as center_image() sets them.
  */
 /proc/dirt_canvas_of(sheet, pixel_w, pixel_z)
 	var/list/size = get_icon_dimensions(sheet)
@@ -246,19 +251,19 @@
  */
 /datum/bodypart_overlay/mutant/proc/dirt_shape_slot(mob/living/carbon/human/owner, datum/component/dirtiness/carrier)
 	for(var/organ_slot in carrier?.part_splats)
-		// get_organ_slot(), read from the slot list itself: this runs on every key of a dirty body's parts
+		// get_organ_slot(), read from the slot list itself, because this runs on every key of a dirty body's parts
 		var/obj/item/organ/organ = owner.organs_slot[organ_slot]
 		if(organ?.bodypart_overlay == src)
 			return organ_slot
 	return null
 
 /**
- * Adds a part's dirt to its images at one layer: one container just over them, at their layer and offsets, holding
- * its baked image kept to the pixels that layer shows (dirt_container_over()), so it joins the layer's own holder and
- * adds no overlay to the mob. A wagging tail's is its wag's, playing in step with its wagging images, which the same
- * redraw draws (/datum/component/dirtiness/proc/ready_wag_masks()). Every mutant part's get_overlay() calls it, so one
- * that takes no dirt (dirt_shape_kinds()) leaves at the first check, before anything else is read, and one on a person
- * whose drawn parts hold none after one lookup.
+ * Adds a part's dirt to its images at one layer. One container just over them, at their layer and offsets, holds its
+ * baked image, kept to the pixels that layer shows (dirt_container_over()). So it joins the layer's own holder and adds
+ * no overlay to the mob. A wagging tail's container holds its wag's dirt, which plays in step with its wagging images,
+ * as the same redraw draws them (/datum/component/dirtiness/proc/ready_wag_masks()). Every mutant part's get_overlay()
+ * calls it. So a part that takes no dirt (dirt_shape_kinds()) leaves at the first check, before anything else is read.
+ * A part on a person whose drawn parts hold none leaves after one lookup.
  *
  * Arguments:
  * - images: The part's images at the layer, as get_overlay() returns them, added to.
@@ -276,7 +281,7 @@
 	if(!length(carrier?.part_splats))
 		return
 	var/organ_slot = dirt_shape_slot(owner, carrier)
-	// icon_render_key() asked for the masks before this draw, with the same checks: read what it found
+	// icon_render_key() asked for the masks before this draw with the same checks, so read what it found
 	var/datum/dirt_shape_source/source = organ_slot && dirt_shape_source_of(limb)
 	var/datum/dirt_drawing/drawing = source && carrier.part_drawings?[organ_slot]
 	var/datum/dirt_masks/masks = drawing?.masks
@@ -288,12 +293,12 @@
 		images[container] = NONE
 
 /**
- * Adds the key of a part's dirt's masks, or "pending" while they're made, after DIRT_PRIVATE_KEY, so its limb's images
- * follow them, kept on its own mob (limb_icons_for()): a wagging tail's wag's (ready_wag_masks()), so it's drawn again
- * as a wag starts and stops and once its frames are made. Asking queues masks not made yet. A still tail asks for no
- * frames, but drops the job of those its dirt changed under unless its next wag would ask for the same. Every mutant
- * part's icon_render_key() calls it, with dirt_shape_overlay()'s first checks. A still part is read through its own
- * render key (dirt_shape_source_of()).
+ * Adds the key of a part's dirt's masks after DIRT_PRIVATE_KEY, or "pending" while they're made. Its limb's images then
+ * follow the masks and stay on its own mob (limb_icons_for()). For a wagging tail, they're its wag's masks
+ * (ready_wag_masks()). So the tail is drawn again as a wag starts and stops, and once its frames are made. Asking
+ * queues masks not made yet. A still tail asks for no frames. It drops the job of the frames its dirt changed under,
+ * unless its next wag would ask for the same. Every mutant part's icon_render_key() calls it, with
+ * dirt_shape_overlay()'s first checks. A still part is read through its own render key (dirt_shape_source_of()).
  *
  * Arguments:
  * - key: The part's render key, as icon_render_key() returns it, added to.
@@ -313,7 +318,7 @@
 	if(!organ_slot)
 		return
 	var/wagging = dirt_wagging()
-	// the key built so far is the part's own: while it's still, it covers what the still read is drawn from
+	// the key built so far is the part's own, and while the part is still it covers what the still read is drawn from
 	var/datum/dirt_shape_source/source = dirt_shape_source_of(limb, FALSE, wagging ? null : key)
 	if(!source)
 		return
@@ -327,10 +332,11 @@
 	key += "[DIRT_PRIVATE_KEY]dirt=[masks ? masks.key : "pending"]"
 
 /**
- * Returns whether a kind of drawn part takes a general cause's dirt in a material. Never wet cloth's. A tail takes the
- * ground's along its underside, smoke, wear, machine work and kneeling as a sparse film, and the field causes: falls,
- * splashes and full coverage (a plunge, a blast, a douse). Wings take the same, the ground's and kneeling as two drips
- * at level 3, and slime from above or lain in on the back. Any other part takes the field causes only.
+ * Returns whether a kind of drawn part takes a general cause's dirt in a material. It never takes dirt in a material
+ * that wets cloth. A tail takes the ground's dirt along its underside, and smoke, wear, machine work and kneeling as a
+ * sparse film. It takes the field causes too: falls, splashes and full coverage (a plunge, a blast, a douse). Wings
+ * take the same, with the ground's dirt and kneeling as two drips at level 3. They take slime from above or lain in on
+ * the back too. Any other part takes the field causes only.
  *
  * Arguments:
  * - kind: DIRT_SHAPE_TAIL, DIRT_SHAPE_WINGS or DIRT_SHAPE_PART.
@@ -354,8 +360,9 @@
 
 /**
  * Returns the organ slots of a person's drawn parts that take a general cause's dirt in a material, each while it's
- * drawn: the taur body, when its kind has a back (dirt_taur_takes_pools()) and no taur suit takes it in its place, for
- * what reaches its lower half (dirt_taur_takes()); every other drawn part by its kind's rules (dirt_shape_takes()).
+ * drawn. The taur body takes what reaches its lower half (dirt_taur_takes()). That's only when its kind has a back
+ * (dirt_taur_takes_pools()) and no taur suit takes it in its place. Every other drawn part takes it by its kind's rules
+ * (dirt_shape_takes()).
  *
  * Arguments:
  * - target: The person.
@@ -380,15 +387,15 @@
 
 /**
  * Returns a general deposit on a drawn shape in one direction, by the shape's own rules, as the reference generator
- * draws each. A taur body: a contact coat from the ground on a bare one (crawling coats as walking), slime in its own
- * pixels, a douse along its own top edges, the rest from the canvas field, as fur, or as a taur suit's cloth, its hem
- * band. A tail by dirt_tail_rasterise(), wings by dirt_wing_rasterise(), any other part from the field
- * (dirt_shape_rasterise()). Each draws inside its own drafting.
+ * draws each. A taur body takes a contact coat from the ground when it's bare (crawling coats as walking). It takes
+ * slime in its own pixels and a douse along its own top edges. The rest comes from the canvas field, as fur, or as a
+ * taur suit's cloth, its hem band. A tail draws by dirt_tail_rasterise(), wings by dirt_wing_rasterise(), and any other
+ * part from the field (dirt_shape_rasterise()). Each draws inside its own drafting.
  *
  * Arguments:
  * - source: The shape.
- * - owners: What each pixel of its canvas shows in that direction, from dirt_taur_owners(): its pixels are those its
- *   layers show, the rider's left out.
+ * - owners: What each pixel of its canvas shows in that direction, from dirt_taur_owners(). The shape's pixels are
+ *   those its layers show, with the rider's left out.
  * - cause: A DIRT_CAUSE_* define.
  * - material: The /datum/dirt_material it's made of.
  * - level: The deposit's level.
@@ -417,12 +424,13 @@
 	return dirt_shape_rasterise(mask, cause, material, level, variant, source.canvas, direction, DIRT_SURFACE_FUR, side)
 
 /**
- * Returns the direction a general deposit's canvas field is drawn facing on a kind of shape seen one way, where the shape
- * takes the deposit from that field (dirt_shape_deposit(), the hair's dirt_shape_rasterise()), or null where it draws
- * it otherwise. A tail's faces north whichever way it's seen (dirt_tail_rasterise()), so one field serves all four
- * directions; the others' face the way they're seen, one a direction. A tail, wings and another part take a fall, a
- * splash, a plunge and a blast so; the hair all it takes but a douse and slime; a taur body all it takes but slime, a
- * douse and, bare, the ground's coat (dirt_taur_coat()). A douse follows the shape's own top edges, so it's no field.
+ * Returns the direction a general deposit's canvas field is drawn facing on a kind of shape seen one way. It's for a
+ * shape that takes the deposit from that field (dirt_shape_deposit(), the hair's dirt_shape_rasterise()). Returns null
+ * where it draws the deposit otherwise. A tail's field faces north whichever way the tail is seen
+ * (dirt_tail_rasterise()), so one field serves all four directions. The other shapes' fields face the way they're seen,
+ * one for each direction. A tail, wings and any other part take a fall, a splash, a plunge and a blast from the field.
+ * The hair takes all it takes from it but a douse and slime. A taur body takes all it takes from it but slime, a douse
+ * and, when bare, the ground's coat (dirt_taur_coat()). A douse follows the shape's own top edges, so it's no field.
  *
  * Arguments:
  * - kind: The shape's DIRT_SHAPE_* define.
@@ -452,7 +460,7 @@
 /datum/bodypart_overlay/mutant/tail/dirt_wagging()
 	return wagging
 
-/// Reads the tail still, so a wag never makes its still masks again, or wagging for its wag.
+/// Reads the tail still, so a wag never makes its still masks again, or reads it wagging for its wag.
 /datum/bodypart_overlay/mutant/tail/dirt_shape_source_of(obj/item/bodypart/limb, wagged = FALSE, list/own_key = null)
 	RETURN_TYPE(/datum/dirt_shape_source)
 	var/was_wagging = wagging
@@ -466,39 +474,40 @@
 	wagging = was_wagging
 
 /**
- * A tail's sprite read wagging, its states animated: each frame is read as it's made, from sprites its job holds
- * (dirt_frame_owners()), takes the still sprite's dirt carried along it (/datum/dirt_tail_carry) and is baked into one
- * animated icon a layer (/datum/dirt_mask_job/proc/bake_frame()). Made once; only shows_still changes, once a job finds
- * it out.
+ * A tail's sprite read wagging, with its states animated. Each frame is read as it's made, from sprites its job holds
+ * (dirt_frame_owners()). Each takes the still sprite's dirt, carried along the tail (/datum/dirt_tail_carry), and is
+ * baked into one animated icon for each layer (/datum/dirt_mask_job/proc/bake_frame()). The source is made once. Only
+ * shows_still changes, once a job finds it out.
  */
 /datum/dirt_wag_source
 	parent_type = /datum/dirt_shape_source
 	/// alist(state = its frame count).
 	var/alist/state_frames
 	/// alist(EXTERNAL_* layer key = list(each frame's delay, whether it rewinds)), from the layer's state with the most
-	/// frames: its dirt plays as that state does.
+	/// frames, so its dirt plays as that state does.
 	var/alist/layer_frames
-	/// The most frames a layer has: the frames made.
+	/// The most frames a layer has, which is how many frames are made.
 	var/frames
-	/// The part read still: its dirt is every frame's, carried along it, and as it is where a frame shows its pixels.
+	/// The part read still. Every frame takes its dirt, carried along it, or as it is where a frame shows its pixels.
 	var/datum/dirt_shape_source/still
-	/// Whether its one frame shows the still sprite's pixels in every direction, once a job has found it does: the still
-	/// masks draw while it wags, and no job is asked for.
+	/// Whether its one frame shows the still sprite's pixels in every direction, once a job has found it does. If so,
+	/// the still masks draw while it wags, and no job is asked for.
 	var/shows_still = FALSE
 
 /**
- * Returns what the wag's frames and its still sprite draw, as text, which SSdirt.wag_sprites keeps what its frames show
- * under (/datum/dirt_mask_job/var/sprite_frames): wags with the same key show the same pixels in every frame, whatever
- * their dirt or colours.
+ * Returns what the wag's frames and its still sprite draw, as text. SSdirt.wag_sprites keeps what its frames show under
+ * this key (/datum/dirt_mask_job/var/sprite_frames). Wags with the same key show the same pixels in every frame,
+ * whatever their dirt or colours.
  */
 /datum/dirt_wag_source/proc/sprite_key()
 	return "[shape_key()]|[jointext(stack, ",")]>[still.shape_key()]|[jointext(still.stack, ",")]>[canvas]"
 
 /**
- * Returns a part's wag as dirt draws it, from its sprite read wagging and still: a /datum/dirt_wag_source of its frames,
- * from its sheet's DMI metadata. Whether a one-frame wag shows the still sprite's pixels, so the still masks draw, is
- * found out by its job, a piece at a time. Null for a sheet made at run time, whose frames can't be read, or for a wag
- * on another canvas than the still sprite's, which its frames can't be carried from: it draws no dirt while it wags.
+ * Returns a part's wag as dirt draws it, from its sprite read wagging and still: a /datum/dirt_wag_source of its
+ * frames, from its sheet's DMI metadata. Its job finds out, a piece at a time, whether a one-frame wag shows the still
+ * sprite's pixels, so the still masks draw. Returns null for a sheet made at run time, whose frames can't be read.
+ * Returns null too for a wag on another canvas than the still sprite's, because its frames can't be carried from it.
+ * Either way, it draws no dirt while it wags.
  *
  * Arguments:
  * - read: The part read wagging.
@@ -539,9 +548,9 @@
 
 /**
  * Returns what each pixel of a wag's canvas shows in one direction at one frame, as dirt_taur_owners() gives a still
- * sprite's, each state read at that frame as dirt_sprite_pixels() reads a still one, a state with fewer frames showing its
- * last. Each state's sprite is loaded once into the job's own `sheets` and never kept in SSdirt.sprite_reads, which holds
- * still sprites.
+ * sprite's. Each state is read at that frame as dirt_sprite_pixels() reads a still one, and a state with fewer frames
+ * shows its last. Each state's sprite is loaded once into the job's own `sheets`, and never kept in
+ * SSdirt.sprite_reads, which holds still sprites.
  *
  * Arguments:
  * - source: The wag.
@@ -571,19 +580,20 @@
 	return owners
 
 /**
- * Returns where each pixel of a tail, or another part that wags, lies on it in one direction: list(along, across,
- * steps, root), from what each pixel of its canvas shows (dirt_taur_owners(), dirt_frame_owners()), its layers taken
- * together.
- * - along: How far along it from where it joins the body, 0 there to 1 at its far end: each pixel's distance inside it
- *   (dirt_tail_spread()) from its root and the pixels beside it, over the longest. A piece the rest doesn't reach
- *   (drawn apart, as either side of the body) goes on from its own pixel nearest the join, as far along as that lies
- *   from the root.
- * - across: Where across it at that distance, -1 to 1, on the same side of it whichever way it bends.
+ * Returns where each pixel of a tail, or another part that wags, lies on it in one direction, as list(along, across,
+ * steps, root). It's worked out from what each pixel of its canvas shows (dirt_taur_owners(), dirt_frame_owners()),
+ * with its layers taken together.
+ * - along: How far along it the pixel lies from where it joins the body, 0 there to 1 at its far end. That's each
+ *   pixel's distance inside it (dirt_tail_spread()) from its root and the pixels beside the root, over the longest. A
+ *   piece the rest doesn't reach (drawn apart, as either side of the body) goes on from its own pixel nearest the join.
+ *   That pixel is as far along as it lies from the root.
+ * - across: Where across it the pixel lies at that distance, -1 to 1, on the same side of it whichever way it bends.
  * - steps: How many pixels long it is.
- * - root: The pixel it's measured from: a wag frame's beside its still sprite's (still_root), as a tail's base doesn't
- *   move as it wags, else its pixel nearest the join: the hips (DIRT_TAIL_ROOT_UP over the tile's middle), or on the
- *   taur canvas, where only taurs' tails wag, the taur's rump (DIRT_TAUR_RUMP_BACK, DIRT_TAUR_RUMP_UP).
- * along and across are indexed as the canvas's pixels, null off it.
+ * - root: The pixel it's measured from. For a wag frame, that's the pixel beside its still sprite's root (still_root),
+ *   as a tail's base doesn't move as it wags. Otherwise it's its pixel nearest the join. That's the hips
+ *   (DIRT_TAIL_ROOT_UP over the floor, at the tile's middle). On the taur canvas, where only taurs' tails wag, it's the
+ *   taur's rump (DIRT_TAUR_RUMP_BACK, DIRT_TAUR_RUMP_UP).
+ * along and across are indexed by the canvas's pixels, and are null off the shape.
  *
  * Arguments:
  * - owners: What each pixel of the canvas shows.
@@ -660,7 +670,8 @@
 	for(var/index in shape)
 		longest = max(longest, distances[index])
 	var/steps = round(longest / 2, 1)
-	// each piece's pixels a pixel along apart, at (piece - 1) * band_count + band_place + 1: where they lie, how many
+	// each piece's pixels in bands a pixel along apart, at (piece - 1) * band_count + band_place + 1, with their
+	// columns and rows summed and how many there are
 	var/band_count = steps + 1
 	var/list/band_columns = new /list(piece * band_count)
 	var/list/band_rows = new /list(piece * band_count)
@@ -673,7 +684,7 @@
 		band_columns[band] += index - 1 - row * width
 		band_rows[band] += row
 		band_sizes[band] += 1
-	// across each band: the way along it there, from two bands before to two after, turned a quarter
+	// across each band is the way along the tail there, from two bands before to two after, turned a quarter
 	var/list/across_columns = new /list(length(band_sizes))
 	var/list/across_rows = new /list(length(band_sizes))
 	for(var/band in 1 to length(band_sizes))
@@ -706,8 +717,9 @@
 	return list(along, across, steps, root)
 
 /**
- * Spreads one piece of a shape's distances inside it from where the piece starts (dirt_tail_coordinates()), changing
- * distances and pieces: 2 a step across or down, 3 a diagonal one, over the shape's pixels no piece reaches yet.
+ * Spreads the distances inside a shape for one of its pieces, out from where the piece starts
+ * (dirt_tail_coordinates()). They spread over the shape's pixels that no piece reaches yet. It changes distances and
+ * pieces. A step across or down adds 2, and a diagonal one adds 3.
  *
  * Arguments:
  * - owners: What each pixel of the canvas shows.
@@ -757,11 +769,12 @@
 					later += near
 
 /**
- * A wag frame's dirt carried from the still sprite's in one direction, some of its pixels at a time (carry_pixels()):
- * each pixel of the frame's shape takes the dirt of the still's pixel nearest it along the shape and across it
- * (dirt_tail_coordinates()), none where that one has none, so the dirt swings and bends with the tail and draws as it
- * does still. The still's pixels are looked through a pixel along at a time out from the frame pixel's, to one past the
- * first that holds any: one further across can lie nearer.
+ * A wag frame's dirt carried from the still sprite's in one direction, some of its pixels at a time (carry_pixels()).
+ * Each pixel of the frame's shape takes the dirt of the still's pixel nearest it along the shape and across it
+ * (dirt_tail_coordinates()). It takes none where that pixel has none. So the dirt swings and bends with the tail and
+ * draws as it does when the tail is still. The still's pixels are looked through a pixel along at a time, out from the
+ * frame pixel's place. The look stops one past the first of those that holds any, because one further across can lie
+ * nearer.
  */
 /datum/dirt_tail_carry
 	/// The frame's dirt so far.
@@ -772,12 +785,12 @@
 	var/list/still_coordinates
 	/// dirt_tail_coordinates() of the frame, measured from beside the still's root.
 	var/list/frame_coordinates
-	/// The still's pixels along + 1 -> the still's pixels there.
+	/// The still's pixels by how far along it they lie: pixels along + 1 -> the still's pixels there.
 	var/list/bands
 	/// The next pixel of the canvas to carry, from 1.
 	var/next_index = 1
-	/// Each frame pixel's still pixel it takes the dirt of, by index, null where none is near: what the wag's sprites keep
-	/// of the carry (dirt_wag_pack()), whatever the dirt.
+	/// For each frame pixel by index, the still pixel it takes the dirt of, or null where none is near. It's what the
+	/// wag's sprites keep of the carry (dirt_wag_pack()), whatever the dirt.
 	var/list/sources
 
 /**
@@ -869,10 +882,10 @@
 	return TRUE
 
 /**
- * Returns a frame's pixels or a still sprite's packed as text, as SSdirt.wag_sprites keeps them: for each pixel of the
- * shape in the canvas's order, its index in two digits, its layer's place in the stack in one, then, for a frame, its
- * carry's still pixel in two (0 for none): digits of 64, "0" to "o" (ASCII 48 to 111), as drawn() writes. Its pixels
- * and carry come back as they were (dirt_wag_owners(), dirt_wag_carried()).
+ * Returns a frame's pixels or a still sprite's, packed as text as SSdirt.wag_sprites keeps them. Each pixel of the
+ * shape, in the canvas's order, gives its index in two digits and its layer's place in the stack in one. A frame's
+ * pixel then gives its carry's still pixel in two (0 for none). The digits are in base 64, "0" to "o" (ASCII 48 to
+ * 111), as drawn() writes them. dirt_wag_owners() and dirt_wag_carried() give its pixels and carry back as they were.
  *
  * Arguments:
  * - owners: What each pixel of the canvas shows (dirt_taur_owners(), dirt_frame_owners()).
@@ -903,7 +916,7 @@
 	return jointext(chars, "")
 
 /**
- * Returns what each pixel of a canvas shows, from a frame's pixels or a still sprite's packed (dirt_wag_pack()), as
+ * Returns what each pixel of a canvas shows, from a frame's or a still sprite's packed pixels (dirt_wag_pack()), as
  * dirt_frame_owners() or dirt_taur_owners() read them.
  *
  * Arguments:

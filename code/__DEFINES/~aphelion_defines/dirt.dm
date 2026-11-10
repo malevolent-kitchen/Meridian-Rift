@@ -56,8 +56,8 @@
 /// covering coat breaks in profile.
 #define DIRT_PIXEL_BAND (1<<10)
 
-// A mask packed as text (/datum/dirt_pixels/proc/drawn()): "1" if it covers, else "0", then its drawn pixels a run at a
-// time in row-major order, each run four base-64 digits ("0" to "o") holding 24 bits.
+// A mask packed as text (/datum/dirt_pixels/proc/drawn()): "1" if it covers, else "0", then its drawn pixels one run at
+// a time in row-major order. Each run is four base-64 digits ("0" to "o") holding 24 bits.
 /// How many characters a packed run takes.
 #define DIRT_PACKED_CHARS 4
 /// How many runs a packed mask holds.
@@ -142,7 +142,7 @@
 /// A taur body's, centred on the tile (DIRT_TAUR_WIDTH).
 #define DIRT_CANVAS_TAUR "64x32"
 
-// The kinds of drawn shape dirt lands on by their own rules (dirt_shape_deposit()), slime in their own pixels.
+// The kinds of drawn shape dirt lands on by their own rules (dirt_shape_deposit()). Slime lies in their own pixels.
 /// A taur body.
 #define DIRT_SHAPE_TAUR "taur"
 /// Wings.
@@ -192,7 +192,7 @@
 /// two legs wear none.
 #define DIRT_UNDERCLOTHES_SOCKS "socks"
 
-/// Variants of each deposit: a zone's mess or a cause's dirt.
+/// How many variants each deposit has: a zone's mess or a cause's dirt.
 #define DIRT_VARIANTS 8
 /// The level a splat stops growing at, the one that covers its zone; what a shot adds past it starts another splat.
 #define DIRT_MESS_MAX_LEVEL 4
@@ -208,7 +208,7 @@
 /// The skin as a carrier of general dirt (dirt_shown_carriers()), beside worn items and underclothes keys.
 #define DIRT_CARRIER_SKIN "skin"
 /// The hairstyle as a carrier of general dirt, held with the person's drawn parts
-/// (/datum/component/dirtiness/var/part_splats): no organ slot is named so.
+/// (/datum/component/dirtiness/var/part_splats). No organ slot has this name.
 #define DIRT_CARRIER_HAIR "hair"
 /// The layer of the hair's pieces drawn over hats (hair_appendages_outer), beside DIRT_CARRIER_HAIR's, as dirt reads it.
 #define DIRT_HAIR_OUTER "hair_outer"
@@ -227,7 +227,7 @@
 #define DIRT_MATERIAL_OIL "oil"
 #define DIRT_MATERIAL_GREASE "grease"
 #define DIRT_MATERIAL_SOOT "soot"
-/// Wet cloth, darkened in its own colour: cloth only.
+/// Wet cloth, darkened in its own colour. It lands on cloth only.
 #define DIRT_MATERIAL_SWEAT "sweat"
 /// Slime in any colour: a splat stores it as "slime#RRGGBB" (dirt_material()).
 #define DIRT_MATERIAL_SLIME "slime"
@@ -250,21 +250,21 @@
 /// A darker tide along the top edge, broken.
 #define DIRT_EDGE_TIDE 2
 
-// How a material draws (/datum/dirt_material/var/flags). Every one changes pixels.
+// How a material draws (/datum/dirt_material/var/flags). Every flag changes pixels.
 /// One wet highlight per view, on a leg (dirt_sheen()), and one on the hair (dirt_hair_dirt()).
 #define DIRT_MATERIAL_SHEEN (1<<0)
 /// Light flecks scattered in the coat.
 #define DIRT_MATERIAL_SPECKS (1<<1)
-/// A pale material that lifts dark cloth: its coats thin out up the legs, so they don't read as other trousers.
+/// A pale material that lifts dark cloth. Its coats thin out up the legs, so they don't read as other trousers.
 #define DIRT_MATERIAL_LIGHT (1<<2)
-/// A glossy material (oil, grease, slime): a covering coat keeps few windows and catches the light in more places.
+/// A glossy material (oil, grease, slime). A covering coat keeps few windows and catches the light in more places.
 #define DIRT_MATERIAL_GLOSSY (1<<3)
 /// Goo, which keeps its core on skin, where anything else softens to body.
 #define DIRT_MATERIAL_GOO (1<<4)
-/// Not a colour: the cloth darkened under it.
+/// Not a colour, but the cloth darkened under it.
 #define DIRT_MATERIAL_WET (1<<5)
 
-// What puts dirt where it lies, by the reference generator's ids: each draws its features (dirt_cause_features()).
+// What puts dirt where it lies, by the reference generator's ids. Each draws its own features (dirt_cause_features()).
 #define DIRT_CAUSE_WALK "walk"
 #define DIRT_CAUSE_KNEEL "kneel"
 #define DIRT_CAUSE_CRAWL "crawl"
@@ -288,22 +288,22 @@
 #define DIRT_CAUSE_SLIMED_L_ARM "slimed_l_arm"
 #define DIRT_CAUSE_SLIMED_R_LEG "slimed_r_leg"
 #define DIRT_CAUSE_SLIMED_L_LEG "slimed_l_leg"
-/// Starts mess's causes, "aimed_<zone>": a mess splat's cause, implied by its zone (dirt_rasterise_aimed()).
+/// The start of mess's causes, "aimed_<zone>". A mess splat's cause is implied by its zone (dirt_rasterise_aimed()).
 #define DIRT_CAUSE_AIMED_PREFIX "aimed_"
 /// The level a general deposit's cause stops at, unless dirt_cause_max_level() gives it a harder fourth (machine work,
 /// smoke).
 #define DIRT_DEPOSIT_MAX_LEVEL 3
 
-// Thetas round a limb (/datum/dirt_surface/var/theta_of) a cause aims at.
+// Thetas, the angles round a limb (/datum/dirt_surface/var/theta_of), that a cause aims at.
 /// The body's front.
 #define DIRT_THETA_FRONT 0
 /// The body's back.
 #define DIRT_THETA_BACK 180
 
 // What a stamp (/datum/dirt_feature/stamps) does to a pixel besides drawing a role on it.
-/// Wipes it clean: a dark hand's lit back.
+/// Wipes it clean, for a dark hand's lit back.
 #define DIRT_STAMP_CLEAN "clean"
-/// Draws film on it over whatever is there: a solid hand's highlight.
+/// Draws film on it over whatever is there, for a solid hand's highlight.
 #define DIRT_STAMP_LIT "lit"
 
 // What a portal shows of the person on its far side.
@@ -318,10 +318,11 @@
 /// it's drawn. Comment it out to make every mask as it's drawn.
 #define DIRT_MASKS_DEFERRED
 
-/// Whether every deposit but mess draws as the original draft drew it: Python's random.Random(seed text) on the draft
-/// stream (/datum/dirt_random/draft) and v23's 32-bit noise hash (dirt_draft_noise()). Comment it out to draw them the
-/// portable way, as mess draws: md5 draws and the permutation-table hash. The parity manifest pins the draft. Its hash
-/// reads tables of 6,144 numbers built at its first call (dirt_draft_hash_tables()), about 48 KB.
+/// Whether every deposit but mess draws as the original draft drew it. The draft stream (/datum/dirt_random/draft)
+/// makes the same random draws as Python's random.Random(seed text), and the noise samples the draft's 32-bit noise
+/// hash (dirt_draft_noise()). Comment it out to draw them the portable way, as mess draws: md5 random draws and the
+/// permutation-table hash. The parity manifest pins the draft. Its hash reads tables of 6,144 numbers built at its
+/// first call (dirt_draft_hash_tables()), about 48 KB.
 #define DIRT_DRAFT_EXACT
 
 // What a mask request is drawn on.
