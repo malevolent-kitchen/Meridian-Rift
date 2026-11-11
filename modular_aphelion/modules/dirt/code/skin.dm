@@ -1,8 +1,8 @@
 /**
- * A limb's skin dirt: one container image at DIRT_SKIN_LAYER holding the limb's baked image, so a limb adds one overlay
- * to its person whatever the splats, and an arm one more for its hand (/datum/bodypart_overlay/dirt_skin/arm). It lies
- * under the underclothes, the genitals and everything worn. The masks are its carrier's, clipped to the pixels the
- * limb shows, fading out beside what's worn over them.
+ * A limb's skin dirt: one container image at DIRT_SKIN_LAYER holding the limb's baked image, with that image's emissive
+ * blocker beside it, so a limb adds one of each to its person whatever the splats, and an arm one more of each for its
+ * hand (/datum/bodypart_overlay/dirt_skin/arm). It lies under the underclothes, the genitals and everything worn. The
+ * masks are its carrier's, clipped to the pixels the limb shows, fading out beside what's worn over them.
  */
 /datum/bodypart_overlay/dirt_skin
 	layers = list("" = DIRT_SKIN_LAYER)
@@ -56,6 +56,14 @@
 	if(baked)
 		container.overlays += dirt_mess_baked_image(baked)
 	return container
+
+/// Adds the baked image's emissive blocker beside its container (dirt_emissive_blocker()). Each is one of the limb's
+/// images, so apply_height() moves the blocker as it moves the container.
+/datum/bodypart_overlay/dirt_skin/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
+	. = ..()
+	var/baked = carrier?.skin?.masks?.baked_by_limb[layer_zone(limb, layer_index)]
+	if(baked)
+		.[dirt_emissive_blocker(baked, limb, .[1])] = LIMB_OVERLAY_META
 
 /// What the limb's baked image draws (/datum/dirt_masks/var/limb_keys), after DIRT_PRIVATE_KEY: the limb's images are
 /// kept on its own mob (limb_icons_for()), and a landing elsewhere on the body leaves them as they were.
@@ -119,7 +127,8 @@
 /**
  * A person's mess on their underclothes: one container image on the chest at DIRT_UNDERCLOTHES_LAYER, over the
  * underclothes and under the uniform, holding the baked image of each piece worn and shown, already kept to the pixels
- * it shows. A piece holding sweat also draws its multiplier there (get_all_overlays()).
+ * it shows, with each baked image's emissive blocker beside it. A piece holding sweat also draws its multiplier there
+ * (get_all_overlays()), and no blocker for it.
  */
 /datum/bodypart_overlay/dirt_underclothes
 	layers = list("" = DIRT_UNDERCLOTHES_LAYER)
@@ -154,11 +163,17 @@
 	return container
 
 /**
- * A bulge look drawn over a piece of underclothes covers that piece's mess with its cloth, so the mess is drawn again
- * over the cloth, kept to its pixels, as the look draws a garment's own mess over it (bulge_over_cloth()).
+ * Adds each piece's baked image's emissive blocker beside the container (dirt_emissive_blocker()). A bulge look drawn
+ * over a piece of underclothes covers that piece's mess with its cloth, so the mess is drawn again over the cloth, kept
+ * to its pixels, as the look draws a garment's own mess over it (bulge_over_cloth()), with its own blocker.
  */
 /datum/bodypart_overlay/dirt_underclothes/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	. = ..()
+	var/mutable_appearance/pieces_container = .[1]
+	for(var/key, drawing in carrier?.underclothes_drawings)
+		var/datum/dirt_drawing/piece = drawing
+		if(piece.masks?.baked)
+			.[dirt_emissive_blocker(piece.masks.baked, limb, pieces_container)] = LIMB_OVERLAY_META
 	var/datum/bodypart_overlay/mutant/genital/penis/look = dirt_bulge_over(limb)
 	var/datum/dirt_drawing/drawn = look && carrier.underclothes_drawings?[dirt_bulge_piece(limb.owner, look)]
 	var/clipped = drawn?.masks?.baked && bulge_clipped_icon(drawn.masks.baked, "", look.bulge_template)
@@ -167,6 +182,7 @@
 	var/mutable_appearance/container = mutable_appearance(layer = -(look.bulge_layer - BULGE_ABOVE_COVER), appearance_flags = KEEP_TOGETHER)
 	container.overlays += dirt_mess_baked_image(clipped)
 	.[container] = NONE
+	.[dirt_emissive_blocker(clipped, limb, container)] = LIMB_OVERLAY_META
 
 /**
  * Returns the container, unless every piece drawn holds sweat alone, which bakes no colour. After it comes the
@@ -352,3 +368,22 @@
 /proc/dirt_mess_baked_image(icon/baked)
 	RETURN_TYPE(/mutable_appearance)
 	return mutable_appearance(baked)
+
+/**
+ * Returns an emissive blocker in a baked image's shape and at its alpha, to draw just after an image of it, so the dirt
+ * dims what glows under it as much as it covers it. It takes that image's layer, alpha, offsets and blend.
+ *
+ * Arguments:
+ * - baked: The baked icon, as /datum/dirt_masks holds it.
+ * - spokesman: What its plane offset is read from: the limb, the person or the item.
+ * - beside: The image drawing the baked icon, or the container holding it.
+ */
+/proc/dirt_emissive_blocker(icon/baked, atom/spokesman, mutable_appearance/beside)
+	RETURN_TYPE(/mutable_appearance)
+	var/mutable_appearance/blocker = emissive_blocker(baked, "", spokesman, beside.layer, beside.alpha)
+	blocker.pixel_x = beside.pixel_x
+	blocker.pixel_y = beside.pixel_y
+	blocker.pixel_w = beside.pixel_w
+	blocker.pixel_z = beside.pixel_z
+	blocker.blend_mode = beside.blend_mode
+	return blocker

@@ -239,14 +239,17 @@
 
 /**
  * The mess on bare skin draws through the limbs' own images: a landing gives each limb it reaches one container image
- * at DIRT_SKIN_LAYER, holding the baked image SSdirt makes, and the other limbs nothing. Washing takes it off, even
- * while its masks are still being made: they finish without bringing it back. Every zone at once adds one overlay per
- * limb that carries mess, the head, the chest and the legs, so four at most, the chest's splats in its one container. A
- * shot's amount adds levels to the zone's newest splat, and past the top one what's left starts another, of a variant
- * the zone doesn't have yet. A limb drawn from other sprites with none swapped has the masks made again for what the
- * body draws, though a steady draw only compares what each is drawn from: the chest at another physique, a restyled
- * arm, which the chest checks, and eyes drawn from another state. A 64x64 hat covers the skin where it's drawn over the
- * body (check_wide_cover()). A body hidden under a sleeping bag draws no skin dirt, but keeps it (check_body_hidden()).
+ * at DIRT_SKIN_LAYER, holding the baked image SSdirt makes, and the other limbs nothing. At a height the container's
+ * emissive blocker is one of the limb's images beside it, stretched as the container is. Washing takes it off, even
+ * while its masks are still being made: they finish without bringing it back. Every zone at once gives each limb that
+ * carries mess, the head, the chest and the legs, a container and its blocker, the chest's splats in its one container.
+ * The body's images share one holder per layer and their blockers one group (prepare_bodypart_overlays()), so skin
+ * dirt adds a holder and a group, and underclothes dirt the same, four at most. A shot's amount adds levels to the
+ * zone's newest splat, and past the top one what's left starts another, of a variant the zone doesn't have yet. A limb
+ * drawn from other sprites with none swapped has the masks made again for what the body draws, though a steady draw
+ * only compares what each is drawn from: the chest at another physique, a restyled arm, which the chest checks, and
+ * eyes drawn from another state. A 64x64 hat covers the skin where it's drawn over the body (check_wide_cover()). A
+ * body hidden under a sleeping bag draws no skin dirt, but keeps it (check_body_hidden()).
  */
 /datum/unit_test/dirt_skin_mess
 	parent_type = /datum/unit_test/dirt_genital_test
@@ -264,6 +267,17 @@
 	TEST_ASSERT(length(container.overlays), "The chest's mess container holds no baked image.")
 	for(var/zone in list(BODY_ZONE_HEAD, BODY_ZONE_L_LEG, BODY_ZONE_R_LEG))
 		TEST_ASSERT(!length(skin_images(body, zone)), "A chest splat drew mess on the [zone].")
+	// at a height, the chest's blocker is one of its images, stretched as its container is
+	body.set_mob_height(HUMAN_HEIGHT_TALL)
+	SSdirt.finish_all()
+	chest_images = skin_images(body, BODY_ZONE_CHEST)
+	var/list/blockers = skin_images(body, BODY_ZONE_CHEST, DIRT_SKIN_LAYER, TRUE)
+	TEST_ASSERT(length(chest_images) == 1 && length(blockers) == 1, "A Tall body's chest splat draws [length(chest_images)] mess containers and [length(blockers)] emissive blockers among the chest's images, not one of each.")
+	container = chest_images[1]
+	var/image/blocker = blockers[1]
+	TEST_ASSERT(length(container.filters) && length(blocker.filters) == length(container.filters), "A Tall body's chest blocker takes [length(blocker.filters)] filters, not the [length(container.filters)] height filters of its mess container.")
+	body.set_mob_height(HUMAN_HEIGHT_MEDIUM)
+	SSdirt.finish_all()
 	body.wash(CLEAN_WASH)
 	body.update_body_parts()
 	TEST_ASSERT(!length(skin_images(body, BODY_ZONE_CHEST)), "Washing left mess drawn on the chest.")
@@ -748,19 +762,20 @@
 			. += drawn
 
 /**
- * Returns the skin dirt containers in a limb's cached images at a layer. Each holds a baked image, since a container
- * draws only while the masks hold one for its limb.
+ * Returns the skin dirt containers in a limb's cached images at a layer, or the emissive blockers beside them. Each
+ * container holds a baked image, since a container draws only while the masks hold one for its limb.
  *
  * Arguments:
  * - body: The body.
  * - zone: The limb's body zone.
  * - layer: DIRT_SKIN_LAYER, or DIRT_HAND_SKIN_LAYER for an arm's hand.
+ * - blockers: Whether it returns the blockers, off the float plane, in place of the containers.
  */
-/datum/unit_test/dirt_genital_test/proc/skin_images(mob/living/carbon/human/body, zone, layer = DIRT_SKIN_LAYER)
+/datum/unit_test/dirt_genital_test/proc/skin_images(mob/living/carbon/human/body, zone, layer = DIRT_SKIN_LAYER, blockers = FALSE)
 	RETURN_TYPE(/list)
 	. = list()
 	for(var/image/drawn as anything in body.drawn_limb_icons(zone))
-		if(drawn.layer == -layer)
+		if(drawn.layer == -layer && (drawn.plane != FLOAT_PLANE) == blockers)
 			. += drawn
 
 /**
@@ -1481,8 +1496,9 @@
  * Once the masks are made the taur body's images carry the pools beside them. At another height a taur body's dirt is
  * its Average dirt, less what the rider covers and carried onto what it uncovers. A Big Legs body, its legs under the
  * rider and no taur back, takes the shot on the rider alone. A taur suit takes the pools itself, inset over its 64x32
- * sprite, and the rider's mess on it lands on the body's tile, not 16 px off. Removing the taur body takes its pools
- * with it. A taur's penis drawn only behind the body takes no share.
+ * sprite, and the rider's mess on it lands on the body's tile, not 16 px off. At a height the suit's mirror on the
+ * emissive plane is moved as the suit is, and its mess's blockers in it lie where the mess does. Removing the taur body
+ * takes its pools with it. A taur's penis drawn only behind the body takes no share.
  */
 /datum/unit_test/dirt_taur_mess
 	parent_type = /datum/unit_test/dirt_genital_test
@@ -1540,6 +1556,18 @@
 						rider_on_suit++
 	TEST_ASSERT(pools_on_suit, "The taur suit doesn't take the pools as inset images on its sprite.")
 	TEST_ASSERT(rider_on_suit, "The rider's mess on the taur suit misses its sprite.")
+	// at a height, the suit's mirror on the emissive plane is moved as the suit is, each blocker as its mess
+	rider.set_mob_height(HUMAN_HEIGHT_TALL)
+	SSdirt.finish_all()
+	standing = bulge_drawn_root(rider.overlays_standing[SUIT_LAYER])
+	var/image/mirror
+	var/list/suit_drawn = rider.overlays_standing[SUIT_LAYER]
+	for(var/image/root as anything in (islist(suit_drawn) ? suit_drawn : list(suit_drawn)))
+		if(PLANE_TO_TRUE(root.plane) == EMISSIVE_PLANE && length(root.overlays))
+			mirror = root.overlays[1]
+	TEST_ASSERT(mirror && length(standing?.filters), "A Tall taur's suit isn't stretched, or draws nothing on the emissive plane, so its blockers can't be checked.")
+	TEST_ASSERT_EQUAL(describe_insets(standing), "wrapper -16,0; rider 16,0; pools 0,0", "A Tall taur's suit doesn't draw its mess on the body's tile and the taur canvas round it.")
+	TEST_ASSERT_EQUAL(describe_insets(mirror), describe_insets(standing), "A Tall taur suit's blockers on the emissive plane aren't drawn where its mess is.")
 
 	taur_body.Remove(rider, special = TRUE)
 	TEST_ASSERT(!length(carrier.part_mess_splats[ORGAN_SLOT_EXTERNAL_TAUR]), "Removing the taur body left its pools on the person.")

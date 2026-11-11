@@ -353,13 +353,28 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   container over them, at their layer. A hat that hides the hair takes the deposit as a worn item, and the hair under it
   none. A head that leaves the body takes the hair's dirt with it, unless it's swapped without the usual effects, as a
   species change swaps it.
+- **Emissive blockers.** Each baked image of dirt draws an emissive blocker in its shape and at its alpha
+  (`dirt_emissive_blocker()`), so in the dark a thin film dims a glow under it and a thick coat cuts it. The blocker
+  comes just after its image, at its layer and offsets. On a limb and in the hair it's one of their images, beside the
+  container, never in it. On a garment it's inset and moved as the dirt is, in the worn wrapper, and the worn emissive
+  pass lifts it into the wrapper's mirror on the emissive plane. The inset keeps it to the garment, because the cloth
+  masks cover the whole body. Sweat's multiplier draws none, and neither does blood below a taur's waist, on the taur
+  body or on a taur-fitted garment's cloth. The bulge's copies of a garment's dirt over its cloth (`bulge_over_cloth()`)
+  draw none either: the cloth's own blocker covers what glows under them. The underclothes' dirt drawn again over a
+  look's cloth does draw one. A blocker keeps its image's place against a garment's glowing stain. Dirt that landed
+  after the blood dims the stain's glow, and blood that landed after the dirt still glows over it.
 - **The overlay budget.** A mob draws as an error sprite past `MAX_ATOM_OVERLAYS`. Whatever the number of splats or the
   roles they draw, skin dirt adds one image per limb that carries it, six at most, and one per dirty hand, each holding
-  one baked image, and the underclothes one more, with one multiplier per sweaty piece beside it. The body's limb
-  images then share one holder per layer (`prepare_bodypart_overlays()`), so they take two of the mob's overlays, three
-  with a dirty hand. A part's container joins its front layer's holder, a taur body's and a drawn part's each layer's,
-  and the hair's, two with pieces over hats, go in with the hair's images. A garment's images go in its worn wrapper
-  and add none.
+  one baked image, and the underclothes one more, with one multiplier per sweaty piece beside it. Each baked image has
+  its blocker beside the image holding it, and a multiplier has none. The body's limb images then share one holder per
+  layer, and their blockers one group per layer (`prepare_bodypart_overlays()`), so they take four of the mob's
+  overlays, six with a dirty hand, and each multiplier one more, as it multiplies and joins no holder. A part's
+  container joins its front layer's holder, a taur body's and a drawn part's each layer's, and each blocker joins the
+  group of the part's own blockers or glows at that layer, or adds one where the part draws none there. The hair's
+  containers, two with pieces over hats, go in with the hair's images, the hair's blocker in with the hair's own, and
+  the pieces' blocker adds one group unless a piece glows. A garment's images go in its worn wrapper, and their
+  blockers in its mirror, which adds one group to the slot only for a garment that draws no glow or blocker of its own.
+  A body dirty everywhere takes about four more overlays for its blockers.
 - **Washing** clears it, through the clean signal, as it clears the floor's decals: showers, washing machines, soap. A
   person's wash reaches the worn items nothing covers. A wash drops the mask jobs it leaves nothing to draw, unless
   another body waits for them, and a garment's only while it's worn. An item's carrier is deleted once a wash, Clear
@@ -395,6 +410,17 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
     when a genital changes. The garments follow the change when they're next drawn.
   - On bare skin tg's blood draws over skin dirt whatever landed last: damage blood at `DAMAGE_LAYER` and bloody hands
     at `GLOVES_LAYER` both draw over it.
+  - A blocker dims only what glows under its layer, as its dirt covers only what's drawn under it: skin dirt leaves the
+    eyes, the genitals and the parts drawn in front glowing.
+  - A glow a part's subtype adds after the part's dirt stays bright under it: the cybernetic cat ears' inner glow and
+    the abyss fish tail's skeleton.
+  - On a garment that draws no blocker of its own, its dirt dims only that garment's glows and stain. With no glow and
+    no glowing stain under the dirt, its blocker is inset on nothing, so it draws no pixel. What glows under the
+    garment shows through its dirt at full.
+  - Blood below a taur's waist neither glows nor blocks. Where it's drawn over the taur body's dirt, that dirt's blocker
+    still dims a glow of the taur body under them in the dark.
+  - Dirt in see-through hair blocks at the square of the hair's alpha ratio, as the hair's own blocker does:
+    `emissive_blocker()` takes that alpha both as the blocker's alpha and in its colour matrix.
 
 **Pixel parity.** The masks match the reference generator's pixel for pixel. `dirt_corpus.json` lists cases: random and
 draft-stream draws, both noise hashes, templates, mess on bodies with parts under and over them and on parts, taur
@@ -422,8 +448,9 @@ manifest is regenerated from it.
 - `code/component.dm`: `/datum/component/dirtiness`, the order of its images against a garment's blood stain
   (`on_blood_added()`, `stain_over()`), and the examine line. `/obj/item/add_blood_DNA()` notes blood for dirt as it
   lands on an item, then calls the base proc.
-- `code/skin.dm`: `/datum/bodypart_overlay/dirt_skin` (mess and general dirt, the hands' too) and
-  `/datum/bodypart_overlay/dirt_underclothes` (each piece's dirt and its sweat's multiplier).
+- `code/skin.dm`: `/datum/bodypart_overlay/dirt_skin` (mess and general dirt, the hands' too),
+  `/datum/bodypart_overlay/dirt_underclothes` (each piece's dirt and its sweat's multiplier) and
+  `dirt_emissive_blocker()`, every baked image's blocker.
 - `code/worn.dm`: which garment or underclothes a shot lands on, what shows on each limb for general dirt, whether a
   body is bare or hidden, what's worn over the skin, `/datum/dirt_drawing`, `/obj/item/var/dirt_stain_slot` and
   `/obj/item/proc/dirt_order_worn()`.
@@ -494,11 +521,13 @@ manifest is regenerated from it.
 - `modular_nova/modules/extra_vv/code/extra_vv.dm`: the VV action runs the Clear Dirt verb, which clears every carrier
   (`dirt_carriers()`).
 - `modular_nova/modules/modular_items/lewd_items/code/lewd_machinery/lewd_portals.dm`: a wall relay draws the chest
-  alone, with no legs or shoes, and keeps what it draws over the body (the uniform, the underclothes and the mess
-  containers) to the body, through a render target of its own (`body_render_target()`). Images with no sprite of
-  their own, the mess containers among them, are always copied (`append_appearance_copies()`) and never taken for
-  an organ's (`compare_organ_icon()`). It leaves out a skirt or dress (`wall_relay_skips_uniform()`, by its bulge
-  family), so the body shows under it. A wall-stuck body draws no bulge (`portal_hides_bulge()`). A gloryhole's
+  alone, with no legs or shoes, and keeps what it draws over the body (the uniform, the underclothes, the mess
+  containers and the chest's glows and blockers) to the body, through a render target of its own
+  (`body_render_target()`). The clip is an alpha mask, so what it keeps takes the body's alpha: on a translucent body
+  the chest's glows come out dimmer through a wall relay than on the person, and its blockers block less. Images with
+  no sprite of their own, the mess containers among them, are always copied (`append_appearance_copies()`) and never
+  taken for an organ's (`compare_organ_icon()`). It leaves out a skirt or dress (`wall_relay_skips_uniform()`, by its
+  bulge family), so the body shows under it. A wall-stuck body draws no bulge (`portal_hides_bulge()`). A gloryhole's
   occupant draws their penis only through its relay (`portal_relays_penis()`), which `dirt_body_parts()` asks.
 - `code/modules/unit_tests/~nova/dirt_mess_drawing.dm`, `dirt_drawing.dm`, `dirt_taur_blood.dm`, `dirt_manifest.dm`,
   `dirt_corpus.json` and `dirt_manifest.txt`: the tests, the parity corpus and its manifest.

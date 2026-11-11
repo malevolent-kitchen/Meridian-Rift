@@ -17,7 +17,8 @@
  * offset_location says. A butt's back image draws under every surface, so its share is drawn in that surface's
  * masks. The container holds only the directions its front image shows over what it lies on. A genital drawn over the
  * skin takes the skin's general dirt on its own pixels too, from the skin's masks
- * (/datum/dirt_masks/var/baked_by_part), in the same container under its share.
+ * (/datum/dirt_masks/var/baked_by_part), in the same container under its share. Each baked image draws its emissive
+ * blocker beside the container (dirt_emissive_blocker()), after the genital's own glows at that layer.
  */
 /datum/bodypart_overlay/mutant/genital/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	. = ..()
@@ -39,8 +40,13 @@
 	var/datum/dirt_masks/masks = sharing ? carrier.ready_part_masks(organ_slot, source) : null
 	var/icon/body_dirt = source && body_baked?[source.placed_key(DIRT_SKIN_LAYER)]
 	var/mutable_appearance/container = (masks?.baked || body_dirt) && dirt_container_over(., masks?.baked, body_dirt)
-	if(container)
-		.[container] = NONE
+	if(!container)
+		return
+	.[container] = NONE
+	if(body_dirt)
+		.[dirt_emissive_blocker(body_dirt, limb, container)] = LIMB_OVERLAY_META
+	if(masks?.baked)
+		.[dirt_emissive_blocker(masks.baked, limb, container)] = LIMB_OVERLAY_META
 
 /// Adds the key of the share's masks, or "pending" while they're made, and the key of the skin's general dirt on it.
 /// The limb's images then follow them and stay on its own mob (limb_icons_for()).

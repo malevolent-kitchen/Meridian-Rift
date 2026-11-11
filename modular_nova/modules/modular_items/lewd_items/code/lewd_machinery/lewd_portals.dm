@@ -715,8 +715,9 @@ GLOBAL_LIST_INIT(portal_visual_signals, list(
  *
  * A wall relay shows the hips and butt only, so it draws no legs and no shoes. A hidden copy of the chest's own sprites
  * renders to body_render_target(), and the uniform, the underclothes and the chest's images with no sprite of their own
- * (mess containers) are clipped to it, so nothing drawn over the body reaches past it. A skirt or dress isn't drawn
- * (wall_relay_skips_uniform()): the body shows under it. A wall-stuck body draws no bulge (portal_hides_bulge()).
+ * (mess containers) or on a plane of their own (glows and blockers, a mess's among them) are clipped to it, so nothing
+ * drawn over the body reaches past it. A skirt or dress isn't drawn (wall_relay_skips_uniform()): the body shows under
+ * it. A wall-stuck body draws no bulge (portal_hides_bulge()).
  */
 /obj/effect/lewd_portal_relay/proc/lower_body_only()
 	var/list/generated_overlays = list()
@@ -728,10 +729,10 @@ GLOBAL_LIST_INIT(portal_visual_signals, list(
 		var/mutable_appearance/body_holder = mutable_appearance(appearance_flags = KEEP_TOGETHER)
 		body_holder.render_target = body_render_target()
 		for(var/mutable_appearance/torso_copy as anything in torso_copies)
-			if(isnull(torso_copy.icon))
+			// an image on a plane of its own (an emissive) isn't drawn with the holder, so it's kept to the body too
+			if(isnull(torso_copy.icon) || torso_copy.plane != FLOAT_PLANE)
 				clip_to_body(torso_copy)
-			// an image on a plane of its own (an emissive) isn't drawn with the holder
-			else if(torso_copy.plane == FLOAT_PLANE)
+			else
 				body_holder.overlays += torso_copy
 				body_holder.layer = min(body_holder.layer, torso_copy.layer)
 			generated_overlays += torso_copy

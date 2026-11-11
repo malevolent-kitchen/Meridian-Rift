@@ -255,7 +255,8 @@
 /**
  * Adds a part's dirt to its images at one layer. One container just over them, at their layer and offsets, holds its
  * baked image, kept to the pixels that layer shows (dirt_container_over()). So it joins the layer's own holder and adds
- * no overlay to the mob. A wagging tail's container holds its wag's dirt, which plays in step with its wagging images,
+ * no overlay to the mob. Its emissive blocker comes after it (dirt_emissive_blocker()), after the part's own glows and
+ * blockers at that layer. A wagging tail's container holds its wag's dirt, which plays in step with its wagging images,
  * as the same redraw draws them (/datum/component/dirtiness/proc/ready_wag_masks()). Every mutant part's get_overlay()
  * calls it. So a part that takes no dirt (dirt_shape_kinds()) leaves at the first check, before anything else is read.
  * A part on a person whose drawn parts hold none leaves after one lookup.
@@ -286,6 +287,7 @@
 	var/mutable_appearance/container = baked && dirt_container_over(images, baked)
 	if(container)
 		images[container] = NONE
+		images[dirt_emissive_blocker(baked, limb, container)] = LIMB_OVERLAY_META
 
 /**
  * Adds the key of a part's dirt's masks after DIRT_PRIVATE_KEY, or "pending" while they're made. Its limb's images then

@@ -1211,7 +1211,10 @@
  * blood, its sweat over its dirt. Blood run down below a taur's waist onto a taur-fitted garment's cloth
  * (ready_taur_blood_cloth_masks()) draws over all of the dirt while that blood landed after the cloth's own newest dirt
  * (dirt_cloth_run_over()), else under all of it, with or without mess. The taur body's own share of that blood takes
- * its side apart, against the body's own dirt (waist_blood_over()), so at the hem the two can differ.
+ * its side apart, against the body's own dirt (waist_blood_over()), so at the hem the two can differ. Each image of the
+ * item's dirt, the hem band's and the pools' too, draws its emissive blocker just after it, inset and moved as it is
+ * (dirt_emissive_blocker()), so on the emissive plane it keeps that image's place against a glowing stain. The
+ * multiplier and the run draw none.
  *
  * Arguments:
  * - source: The item.
@@ -1260,8 +1263,11 @@
 	var/stain_place = length(overlays) + 1
 	if(hem_under)
 		overlays += hem
+		overlays += dirt_emissive_blocker(pools.baked, source, hem)
 	if(masks?.baked)
-		overlays += dirt_mess_inset_image(masks.baked, shift[1], shift[2])
+		var/mutable_appearance/cloth_dirt = dirt_mess_inset_image(masks.baked, shift[1], shift[2])
+		overlays += cloth_dirt
+		overlays += dirt_emissive_blocker(masks.baked, source, cloth_dirt)
 	if(wet)
 		overlays += wet
 	// dirt landed after the newest blood that shows (get_blood_overlay()), so a stain goes under it with the sweat
@@ -1269,6 +1275,7 @@
 		source.dirt_stain_slot = list(stain_place, wet ? length(overlays) : 0)
 	if(hem && !hem_under)
 		overlays += hem
+		overlays += dirt_emissive_blocker(pools.baked, source, hem)
 	if(run_last)
 		overlays += blood_run
 

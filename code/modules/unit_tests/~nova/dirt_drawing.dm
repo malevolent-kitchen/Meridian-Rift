@@ -256,7 +256,7 @@
  * or if none are given, one from any masks SSdirt keeps or the body's drawn parts and hair draw. Only the hair's dirt
  * containers hold one, and the hair's own images never do. The search looks a few levels down into the layer's
  * images, because apply_overlay() nests the sprites sharing a layer in one holder, and its emissive blockers in a group
- * (prepare_bodypart_overlays()).
+ * (prepare_bodypart_overlays()). The groups are left out: the dirt's blockers in them are drawn from the same bakes.
  *
  * Arguments:
  * - body: The body.
@@ -286,6 +286,8 @@
 	for(var/depth in 1 to 3)
 		var/list/nested = list()
 		for(var/image/drawn as anything in looked_at)
+			if(PLANE_TO_TRUE(drawn.plane) == EMISSIVE_PLANE)
+				continue
 			var/holds_bake = FALSE
 			for(var/image/held as anything in drawn.overlays)
 				if(held.icon && (held.icon in bakes))
@@ -2346,8 +2348,10 @@
 	TEST_ASSERT(kept && changed, "Slime on the left leg changed the runs of [changed] limbs and left [kept] as they were, so a limb keeping its icon can't be checked.")
 
 /**
- * A biped's jumpsuit takes soot, then blood, then sweat. The blood landed after the soot, so its stain draws over the
- * soot. Sweat never draws over the stain, so once it lands the stain still draws over the soot and the sweat.
+ * A biped's jumpsuit takes soot, then glowing blood, then sweat. The blood landed after the soot, so its stain draws
+ * over the soot, and on the emissive plane the stain's glow draws over the soot's blocker. Sweat never draws over the
+ * stain, so once it lands the stain still draws over the soot and the sweat. Soot landing again after the blood draws
+ * its blocker over the glow.
  */
 /datum/unit_test/dirt_drawing/proc/check_stain_over_sweat()
 	SSdirt.finish_all()
@@ -2360,18 +2364,28 @@
 	carrier.add_dirt(DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 2, torso_and_arms, 0)
 	carrier.mess_changed()
 	SSdirt.finish_all()
-	jumpsuit.add_blood_DNA(list("Test DNA" = get_blood_type(/datum/blood_type/human/o_minus)))
+	// it glows worn (/datum/blood_type/ethereal/proc/get_emissive_alpha())
+	jumpsuit.add_blood_DNA(list("Test DNA" = get_blood_type(/datum/blood_type/ethereal)))
 	// an item's first blood draws nothing by itself
 	jumpsuit.update_slot_icon()
 	SSdirt.finish_all()
 	var/list/worn = uniform_places(body, carrier.cloth?.masks?.baked)
 	TEST_ASSERT(worn[1] && worn[2] && worn[1] > worn[2], "Blood landed after a jumpsuit's soot draws its stain at [worn[1]], not over its soot at [worn[2]].")
+	var/list/emissive = uniform_glow_places(body, carrier.cloth.masks.baked)
+	TEST_ASSERT(emissive[1] && emissive[2], "A jumpsuit's glowing stain and its soot draw the stain's glow at [emissive[1]] and the soot's blocker at [emissive[2]] on the emissive plane, not both.")
+	TEST_ASSERT(emissive[1] > emissive[2], "Glowing blood landed after a jumpsuit's soot draws its glow at [emissive[1]] on the emissive plane, under the soot's blocker at [emissive[2]].")
 	carrier.add_dirt(DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 3, torso_and_arms, 0)
 	carrier.mess_changed()
 	SSdirt.finish_all()
 	worn = uniform_places(body, carrier.cloth?.masks?.baked)
 	TEST_ASSERT(worn[2] && worn[3], "A jumpsuit with soot and sweat draws its soot at [worn[2]] and its sweat's multiplier at [worn[3]], not both.")
 	TEST_ASSERT(worn[1] > worn[2] && worn[1] > worn[3], "Sweat landed after a jumpsuit's blood moves its stain, at [worn[1]], under its older soot at [worn[2]] or its sweat at [worn[3]].")
+	carrier.add_dirt(DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 1, torso_and_arms, 0)
+	carrier.mess_changed()
+	SSdirt.finish_all()
+	emissive = uniform_glow_places(body, carrier.cloth?.masks?.baked)
+	TEST_ASSERT(emissive[1] && emissive[2], "A jumpsuit whose soot landed again draws its stain's glow at [emissive[1]] and the soot's blocker at [emissive[2]] on the emissive plane, not both.")
+	TEST_ASSERT(emissive[2] > emissive[1], "Soot landed after a jumpsuit's glowing blood draws its blocker at [emissive[2]] on the emissive plane, under the stain's glow at [emissive[1]].")
 
 /**
  * Returns where a body's uniform draws its blood stain, an inset image of a baked icon and sweat's multiplier in its
@@ -2394,6 +2408,34 @@
 			.[2] = position
 		else if(child.blend_mode == BLEND_MULTIPLY)
 			.[3] = position
+
+/**
+ * Returns where a body's uniform draws its blood stain's glow and the emissive blocker of a baked icon, as list(the
+ * glow's place, the blocker's), each 0 if it isn't drawn. They're read from the slot as apply_overlay() keeps it: the
+ * worn wrapper's mirror on the emissive plane (split_worn_emissive_branches()), where the stain's own mirror holds its
+ * glow.
+ *
+ * Arguments:
+ * - body: The body.
+ * - baked: The baked icon, or null.
+ */
+/datum/unit_test/dirt_drawing/proc/uniform_glow_places(mob/living/carbon/human/body, baked)
+	RETURN_TYPE(/list)
+	. = list(0, 0)
+	var/list/standing = body.overlays_standing[UNIFORM_LAYER]
+	for(var/image/root as anything in (islist(standing) ? standing : list(standing)))
+		if(PLANE_TO_TRUE(root.plane) != EMISSIVE_PLANE || !length(root.overlays))
+			continue
+		var/image/mirror = root.overlays[1]
+		var/position = 0
+		for(var/image/child as anything in mirror.overlays)
+			position++
+			if(baked && child.icon == baked)
+				.[2] = position
+			for(var/image/glow as anything in child.overlays)
+				if(glow.icon == 'icons/effects/blood.dmi')
+					.[1] = position
+		return
 
 /**
  * A taur body holding a pool, then walking mud, merges them in the order they landed. The pool raised keeps its place

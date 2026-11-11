@@ -129,7 +129,9 @@
  * Adds the hair's dirt to the hair's images while the hair shows. One container at the hair's layer, offsets and alpha,
  * as get_base_hair_overlays() draws the hair, holds its baked image, kept to the hair's own pixels. It's drawn after
  * the hair, its gradient and paint. Where its pieces drawn over hats show, one more at their layer, drawn after them,
- * holds the dirt on their pixels. Its masks are asked for as the head's render key asks (generate_icon_key()).
+ * holds the dirt on their pixels. Each container's emissive blocker comes just after it (dirt_emissive_blocker()), at
+ * its alpha as tg's hair blocker takes the hair's. Its masks are asked for as the head's render key asks
+ * (generate_icon_key()).
  *
  * Arguments:
  * - images: The hair's images, as get_hair_overlays() returns them, added to.
@@ -148,10 +150,14 @@
 	var/datum/sprite_accessory/hair/style = SSaccessories.hairstyles_list[hairstyle]
 	var/hair_baked = masks.baked || masks.baked_by_layer[DIRT_CARRIER_HAIR]
 	if(hair_baked)
-		images += dirt_hair_container(hair_baked, -HAIR_LAYER, style, body)
+		var/mutable_appearance/container = dirt_hair_container(hair_baked, -HAIR_LAYER, style, body)
+		images += container
+		images += dirt_emissive_blocker(hair_baked, body, container)
 	var/outer_baked = masks.baked_by_layer[DIRT_HAIR_OUTER]
 	if(outer_baked)
-		images += dirt_hair_container(outer_baked, -OUTER_HAIR_LAYER, style, body)
+		var/mutable_appearance/outer_container = dirt_hair_container(outer_baked, -OUTER_HAIR_LAYER, style, body)
+		images += outer_container
+		images += dirt_emissive_blocker(outer_baked, body, outer_container)
 
 /**
  * Returns a container of the hair's dirt at one of its layers, at its offsets and alpha, as get_base_hair_overlays()
