@@ -68,12 +68,13 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   starts each direction afresh. A body whose new masks aren't made yet draws the ones it had, if any, and is drawn
   again once they are. A job whose request a newer one replaced is dropped when its drawing next asks for masks under
   another key. Where no ask follows, the drawing drops it at once: an emptied surface, hidden skin, an absent or
-  emptied piece of underclothes, a part that leaves, and a taur suit whose splats no longer reach the taur canvas
-  (`/datum/dirt_drawing/proc/drop_jobs()`). A job another body still waits for is kept. A job that runtimes or reads a
-  missing sprite is cached as failed, and isn't queued again while that's kept. A deleted carrier drops its queued
-  jobs, and so does a part leaving the body. An item's carrier deleted while nobody wears it keeps them, as whoever
-  wore it may still wait for them. `SSdirt.finish_all()` makes everything queued at once, for whatever has to see dirt
-  drawn at once. With `DIRT_MASKS_DEFERRED` commented out there's no queue: masks are made as they're asked for.
+  emptied piece of underclothes, a part that leaves, a taur suit whose splats no longer reach the taur canvas, and a
+  taur suit's upper part with nothing to draw (`/datum/dirt_drawing/proc/drop_jobs()`). A job another body still
+  waits for is kept. A job that runtimes or reads a missing sprite is cached as failed, and isn't queued again while
+  that's kept. A deleted carrier drops its queued jobs, and so does a part leaving the body. An item's carrier deleted
+  while nobody wears it keeps them, as whoever wore it may still wait for them. `SSdirt.finish_all()` makes everything
+  queued at once, for whatever has to see dirt drawn at once. With `DIRT_MASKS_DEFERRED` commented out there's no
+  queue: masks are made as they're asked for.
   - Every cache is bounded: masks 256 (0.1-0.5 MB, icons aside), rasters 2048 (0.85-1.4 KB a splat, about 2.9 MB at
     most), templates 16 (about 220 KB each, 3.5 MB), sprite reads 256 (about 1.1 KB each, 0.3 MB), sprite facings 2048
     (about 180 B each, 0.4 MB), whether sprites have one direction 2048 (the same size each), coverage reads 512
@@ -85,7 +86,7 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
     deposit is drawn outside a job. The draft hash's tables hold 6,144 numbers (48 KB). The hair's sources are kept a
     hairstyle and hair-mask icon each, and the pieces it shows over hats, as tg keeps those icons
     (`blended_hair_icons_cache`). A field's samples are transient: 5 values a pixel of its canvas at most, so 10,240 for
-    a bare taur's coat, about 0.7-1.0 MB at an estimated 70-100 B an alist entry. A job's deposit keeps one table
+    a taur's coat, about 0.7-1.0 MB at an estimated 70-100 B an alist entry. A job's deposit keeps one table
     across its directions, held while its fields draw their bands and dropped once it's drawn in every direction. So
     are the painted designs' shown points (`dirt_painted_near()`): one deposit's, an estimated 50 KB at most, dropped
     for the next deposit's. A job keeps the deposit's features by level the same way, made by its first direction and
@@ -272,9 +273,11 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
     that tile.
   - A taur suit also takes what the taur body would of general dirt, as its hem band: cloth over the whole canvas, inset
     over its own pixels. Its deposits keep the cause's reach as their limbs, so worn by a biped it draws them there.
-    Slime and a douse on it lie on the hidden taur body's pixels, as its pools do. Its upper part, over the rider on the
-    body's tile, draws its general dirt as clothing too, as the suit on a biped would, over the hem band, and takes what
-    reaches the rider alone on the limbs it shows on, which the hem band doesn't draw; what it's drawn over takes none.
+    Walking, crawling and dust on it are the hidden taur body's contact coat, and slime and a douse lie on that body's
+    pixels, as its pools do. Its upper part, over the rider on the body's tile, draws its general dirt as clothing too,
+    as the suit on a biped would, over the hem band. It leaves out the legs' share of walking, crawling and dust, which
+    the coat draws (`ready_cloth_masks()`). It also takes what reaches the rider alone on the limbs it shows on, which
+    the hem band doesn't draw. What it's drawn over takes none.
     A suit holding mess alone draws it under its pools; one holding general dirt too draws its tile's mess over them,
     the hem band and pools first, though little overlaps, as the pools keep clear of the rider's mess.
   - A taur body removed takes its pools with it. A taur's penis drawn only behind the body takes nothing.

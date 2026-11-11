@@ -757,8 +757,8 @@
 	var/key
 	/// The masks drawn: the request's once made, and until then the ones before them, if any.
 	var/datum/dirt_masks/masks
-	/// Whether the surface isn't drawn now (underclothes off or hidden), until the next forget(), so draws meanwhile
-	/// don't look for it again.
+	/// Whether the surface isn't drawn now (underclothes off or hidden, or a taur suit's upper part with nothing to
+	/// draw), until the next forget() or start(), so draws meanwhile don't look for it again.
 	var/absent = FALSE
 	/// What the request's parts were made from, as its owner writes it, where its owner checks it.
 	var/parts_key
@@ -779,6 +779,7 @@
 	request = new_request
 	key = request.mask_key()
 	src.parts_key = parts_key
+	absent = FALSE
 
 /**
  * Drops the request, so the next draw makes one. Its job goes once the next one asked for has another key (current()).

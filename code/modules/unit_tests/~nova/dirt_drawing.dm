@@ -302,12 +302,15 @@
  * A bare horse taur walking through mud takes it on its taur body, which draws it in a container over each of its
  * layers' images. The rider's skin takes it only off the legs, which the rider doesn't draw. The coat, drawn a band a
  * piece by its job, is the coat drawn whole (/datum/dirt_canvas_field/taur_coat). In a taur suit, the suit takes the
- * mud, and the taur body it hides takes none. Smoke reaching the rider's torso lands on the suit's upper part over it,
- * and none lands on the skin the suit hides. The suit draws its walking mud as its hem band, one inset image on the
- * taur canvas round its tile. The suit's upper part draws its dirt as clothing, one inset image on the body's tile over
- * the hem band. Each lands on the suit's sprite, and a wash clears both. Walking in mud again, then taken off and worn
- * by a biped, the suit draws the mud from the biped's template, kept to the limbs walking reaches. A 64x64 hat on a taur
- * isn't drawn as a taur suit.
+ * mud, and the taur body it hides takes none. The suit's upper part asks for walking's share off the legs alone. Its
+ * hem band, drawn a band a piece by its job, is the coat of the taur body it hides. Smoke reaching the rider's torso
+ * lands on the suit's upper part over it, and none lands on the skin the suit hides. The suit draws its walking mud as
+ * its hem band, one inset image on the taur canvas round its tile. The suit's upper part draws its dirt as clothing,
+ * one inset image on the body's tile over the hem band. Each lands on the suit's sprite, and a wash clears both.
+ * Walking in mud again, then taken off and worn by a biped, the suit draws the mud from the biped's template, kept to
+ * the limbs walking reaches, the legs among them. Another taur suit walking through dust, which reaches the legs alone,
+ * draws its hem band and asks for nothing over the rider until a splash lands, and worn by a biped it draws that dust
+ * on the legs. A 64x64 hat on a taur isn't drawn as a taur suit.
  */
 /datum/unit_test/dirt_drawing/proc/check_taur()
 	SSdirt.finish_all()
@@ -354,6 +357,24 @@
 	held = deposits_in(suit_carrier?.mess_splats)
 	TEST_ASSERT_EQUAL(length(held), 1, "A taur suit holds [length(held)] deposits of walking mud, not one.")
 	TEST_ASSERT(!length(suited_own?.part_splats?[ORGAN_SLOT_EXTERNAL_TAUR]), "The taur body under a taur suit took walking mud.")
+	walked = held[1]
+	TEST_ASSERT(walked.limbs & legs, "A taur suit's walking mud doesn't hold the legs: limbs [walked.limbs].")
+	// the hem band draws walking's legs as the coat, so the upper part asks only for the hands walking reaches
+	request = suit_carrier.cloth?.request
+	TEST_ASSERT(request, "A taur suit's upper part asked for no masks of its walking mud.")
+	TEST_ASSERT_EQUAL(length(deposits_in(request.splats)), 1, "A taur suit's upper part asked for [length(deposits_in(request.splats))] deposits of walking mud, not one.")
+	for(var/datum/dirt_splat/deposit as anything in deposits_in(request.splats))
+		TEST_ASSERT_EQUAL(deposit.limbs, walked.limbs & ~legs, "A taur suit's upper part asked for walking mud on limbs [deposit.limbs], not on those walking reaches off the legs.")
+	// the queued job draws the hem band a band a piece, never from rasters kept before
+	drawing = suit_carrier.taur_cloth
+	if(drawing?.request && !SSdirt.mask_jobs[drawing.key])
+		SSdirt.masks.forget(drawing.key)
+		drawing.forget(TRUE)
+		suit.update_slot_icon()
+	job = drawing?.request && SSdirt.mask_jobs[drawing.key]
+	TEST_ASSERT(job, "The taur suit's walking mud on the taur canvas wasn't queued.")
+	request = drawing.request
+	SSdirt.rasters.forget(shape_raster_key(request, walked))
 	// the suit covers the rider's torso, so smoke reaching it lands on the suit there, and on none of the skin it hides
 	dirt_land(suited, DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 3, 0)
 	for(var/datum/dirt_splat/deposit as anything in deposits_in(suited_own.mess_splats))
@@ -364,6 +385,10 @@
 			smoked = deposit
 	TEST_ASSERT(smoked && (smoked.limbs & DIRT_LIMB_BIT(DIRT_LIMB_TORSO)), "A taur suit's upper part over the rider's torso didn't take smoke reaching it.")
 	SSdirt.finish_all()
+	// smoke isn't the taur body's, so the hem band's job still holds the walking mud alone, the bare horse's coat
+	TEST_ASSERT(length(job.splat_rasters) && job.splat_rasters[1], "The taur suit's job for its walking mud on the taur canvas holds no rasters.")
+	for(var/direction in list(SOUTH, EAST))
+		TEST_ASSERT_EQUAL(job.splat_rasters[1][direction], coat_rasters[direction], "A taur suit's walking mud facing [dir2text(direction)] on the taur canvas isn't the coat of the taur body it hides.")
 	var/image/root = bulge_drawn_root(suited.overlays_standing[SUIT_LAYER])
 	var/image/sprite = bulge_drawn_leaf(root)
 	TEST_ASSERT(sprite, "The taur suit isn't drawn.")
@@ -398,8 +423,8 @@
 					on_suit++
 	TEST_ASSERT_EQUAL(hem_insets, 1, "A taur suit draws [hem_insets] inset images on the taur canvas, not one.")
 	TEST_ASSERT(on_suit, "A taur suit's walking mud misses its sprite.")
-	TEST_ASSERT(top_at > hem_at, "A taur suit's upper part draws no walking mud or smoke, or draws them under its hem band.")
-	TEST_ASSERT(top_on_suit, "A taur suit's upper part's walking mud and smoke miss its sprite.")
+	TEST_ASSERT(top_at > hem_at, "A taur suit's upper part draws no smoke or walking mud on the hands, or draws them under its hem band.")
+	TEST_ASSERT(top_on_suit, "A taur suit's upper part's smoke and walking mud miss its sprite.")
 	suited.wash(CLEAN_WASH)
 	TEST_ASSERT(!suit_carrier.mess_count(), "A wash left dirt on the taur suit.")
 	SSdirt.finish_all()
@@ -433,12 +458,59 @@
 					on_legs++
 	TEST_ASSERT(on_legs, "The taur suit on a biped draws no walking mud on the legs.")
 
+	// walking in dust reaches the legs alone, which the hem band draws, so the upper part has nothing to draw
+	suited = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(give_taur(suited), "Couldn't make a third human a horse taur.")
+	suit = allocate(/obj/item/clothing/suit/utility/bomb_suit)
+	TEST_ASSERT(suited.equip_to_slot_if_possible(suit, ITEM_SLOT_OCLOTHING), "Couldn't put a second taur suit on a taur.")
+	right_sided(suited)
+	dirt_land(suited, DIRT_CAUSE_WALK, DIRT_MATERIAL_DUST, 3, 0)
+	SSdirt.finish_all()
+	suit_carrier = suit.GetComponent(/datum/component/dirtiness)
+	held = deposits_in(suit_carrier?.mess_splats)
+	walked = LAZYACCESS(held, 1)
+	TEST_ASSERT(dirt_taur_fitted(suit, suited) && length(held) == 1 && walked.limbs == legs, "A taur suit walking through dust isn't drawn as one, or holds [length(held)] deposits, not one on the legs alone (limbs [walked?.limbs]).")
+	cloth = suit_carrier.cloth
+	TEST_ASSERT(cloth?.absent && !cloth.request, "A taur suit's upper part asks for masks with only walking dust on the legs to draw, which its hem band draws.")
+	var/list/worn = taur_suit_places(suited)
+	TEST_ASSERT(worn[1] && suit_carrier.taur_cloth?.masks?.baked, "A taur suit's walking dust draws no hem band on the taur canvas.")
+	TEST_ASSERT(!worn[2], "A taur suit's upper part draws an inset image on the body's tile with only walking dust on the legs to draw.")
+	dirt_land(suited, DIRT_CAUSE_SPLASH, DIRT_MATERIAL_MUD, 3, 0)
+	SSdirt.finish_all()
+	cloth = suit_carrier.cloth
+	worn = taur_suit_places(suited)
+	TEST_ASSERT(cloth?.request && !cloth.absent && worn[2], "A taur suit's upper part that had nothing to draw draws nothing once a splash lands on it.")
+	biped = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(suited.temporarilyRemoveItemFromInventory(suit, force = TRUE) && biped.equip_to_slot_if_possible(suit, ITEM_SLOT_OCLOTHING), "Couldn't move the second taur suit from the taur to a biped.")
+	SSdirt.finish_all()
+	cloth = suit_carrier.cloth
+	// the splash covers the legs too, so the walking dust's own deposit is read rather than the pixels on the legs
+	suit_deposit = LAZYACCESS(cloth?.request?.splats, 1)
+	TEST_ASSERT(suit_deposit?.cause == DIRT_CAUSE_WALK && (suit_deposit.limbs & legs) && cloth.masks?.key == cloth.key, "A taur suit worn by a biped doesn't draw its walking dust on the legs.")
+
 	var/obj/item/clothing/head/hats/hos/shako/hat = allocate(/obj/item/clothing/head/hats/hos/shako)
 	TEST_ASSERT(rider.equip_to_slot_if_possible(hat, ITEM_SLOT_HEAD), "Couldn't put a 64x64 hat on the taur.")
 	var/image/hat_sprite = bulge_drawn_leaf(bulge_drawn_root(rider.overlays_standing[HEAD_LAYER]))
 	var/list/hat_size = hat_sprite && get_icon_dimensions(hat_sprite.icon)
 	TEST_ASSERT(hat_size?["width"] == DIRT_TAUR_WIDTH && hat_size["height"] > ICON_SIZE_Y, "The hat isn't drawn 64x64, so it can't be told from a taur suit.")
 	TEST_ASSERT(!dirt_taur_fitted(hat, rider), "A 64x64 hat on a taur is drawn as a taur suit.")
+
+/**
+ * Returns where a body's taur suit draws its inset images in its worn wrapper, as list(the hem band's place on the
+ * taur canvas, the upper part's on the body's tile), each 0 if it isn't drawn.
+ *
+ * Arguments:
+ * - body: The taur.
+ */
+/datum/unit_test/dirt_drawing/proc/taur_suit_places(mob/living/carbon/human/body)
+	RETURN_TYPE(/list)
+	. = list(0, 0)
+	var/image/root = bulge_drawn_root(body.overlays_standing[SUIT_LAYER])
+	var/position = 0
+	for(var/image/child as anything in root?.overlays)
+		position++
+		if(child.blend_mode == BLEND_INSET_OVERLAY)
+			.[get_icon_dimensions(child.icon)["width"] == DIRT_TAUR_WIDTH ? 1 : 2] = position
 
 /**
  * A winged lizard with horns and ears plunging into mud takes it on its tail, its wings, its horns and its ears. Each

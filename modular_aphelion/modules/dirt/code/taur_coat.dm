@@ -375,7 +375,7 @@
 			placed++
 
 /**
- * Returns a contact coat on a bare taur body in one direction, on the 64x32 taur canvas. It holds levels 1 to `level`,
+ * Returns a contact coat on a taur body in one direction, on the 64x32 taur canvas. It holds levels 1 to `level`,
  * each from the same random draws of the "taur:<cause>:<variant>" stream (dirt_taur_draws()), merged by role rank with
  * the later level winning a tie. Each level's coat (dirt_taur_coat_thickness()) is cleaned up (dirt_cleanup()) and
  * takes its material's edge, halo or tide. For walking (not dust) it takes its specks too (dirt_taur_specks()). A light
@@ -406,15 +406,13 @@
 
 /**
  * Returns the contact coat a general cause draws on a taur body (dirt_taur_coat()): walking's for walking and crawling,
- * and dust's for dust. It draws on the fur, never on a taur suit's cloth. Returns null for any other cause.
+ * and dust's for dust. It draws on the fur, and on a taur suit's cloth as the coat of the body it hides. Returns null
+ * for any other cause.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
- * - surface_kind: DIRT_SURFACE_FUR, or DIRT_SURFACE_CLOTH for a taur suit.
  */
-/proc/dirt_taur_coat_cause(cause, surface_kind)
-	if(surface_kind == DIRT_SURFACE_CLOTH)
-		return null
+/proc/dirt_taur_coat_cause(cause)
 	switch(cause)
 		if(DIRT_CAUSE_WALK, DIRT_CAUSE_CRAWL)
 			return DIRT_CAUSE_WALK
@@ -423,7 +421,7 @@
 	return null
 
 /**
- * A bare taur's contact coat in one direction, as dirt_taur_coat() draws it, drawn some of its body's pixels at a time
+ * A taur body's contact coat in one direction, as dirt_taur_coat() draws it, drawn some of its body's pixels at a time
  * (draw_rows()). A mask job draws it a band a piece (dirt_canvas_field_band()) and keeps it among its fields
  * (/datum/dirt_mask_job/proc/field_for()). Its first band reads the body (/datum/dirt_canvas_view/taur) and makes the
  * coat's random draws (dirt_taur_draws()), as a piece of its own. Then each level's coat (dirt_taur_coat_thickness())

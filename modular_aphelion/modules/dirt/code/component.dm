@@ -860,13 +860,16 @@
  * dropped and made again, as are general deposits' masks made for another wearer's dirtier side. A change to the parts
  * its splats reach (dirt_surface_parts()) makes them again too, and the old ones are drawn meanwhile. A taur suit's
  * masks are those of its upper part, over the rider on the body's tile. Its general deposits draw there as on any
- * garment, beside its hem band on the taur canvas (ready_taur_cloth_masks()).
+ * garment, beside its hem band on the taur canvas (ready_taur_cloth_masks()), all but the legs' share of walking,
+ * crawling and dust, which the hem band draws as the taur body's contact coat. Masks asked for while the item is drawn
+ * as a taur suit are made again once it isn't, and the other way round.
  *
  * Arguments:
  * - garment: The item.
  * - wearer: Who wears it.
+ * - taur_suit: Whether it's drawn as a taur suit (dirt_taur_suit_sprite()).
  */
-/datum/component/dirtiness/proc/ready_cloth_masks(obj/item/garment, mob/living/carbon/human/wearer)
+/datum/component/dirtiness/proc/ready_cloth_masks(obj/item/garment, mob/living/carbon/human/wearer, taur_suit = FALSE)
 	RETURN_TYPE(/datum/dirt_masks)
 	if(!length(mess_splats))
 		return null
@@ -880,13 +883,36 @@
 			reached = dirt_surface_parts(dirt_body_parts(wearer), mess_splats)
 			break
 	var/reached_key = dirt_parts_key(reached, surface_layer)
+	if(taur_suit)
+		reached_key += "|taur suit"
 	var/wearer_side = dirt_holds_deposits(mess_splats) ? dirt_wearer_side(wearer) : 1
 	if(cloth.request && (!dirt_worn_sources_match(wearer, cloth.request.zone_sources) || cloth.request.side != wearer_side))
 		cloth.forget(TRUE)
 	else if(cloth.request && cloth.parts_key != reached_key)
 		cloth.forget(FALSE)
 	if(!cloth.request)
-		cloth.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, dirt_worn_sources(wearer), DIRT_SURFACE_CLOTH, mess_splats, reached, surface_layer = surface_layer, side = wearer_side), reached_key)
+		// a taur suit's upper part with nothing to draw has nothing until its splats change, which forgets it
+		if(taur_suit && cloth.absent)
+			return null
+		var/list/splats = mess_splats
+		if(taur_suit)
+			splats = list()
+			var/legs = DIRT_LIMB_BIT(DIRT_LIMB_R_LEG) | DIRT_LIMB_BIT(DIRT_LIMB_L_LEG)
+			for(var/datum/dirt_splat/splat as anything in mess_splats)
+				// the hem band draws the legs' share of these as the taur body's coat
+				if(!splat.cause || !dirt_taur_coat_cause(splat.cause) || !dirt_taur_takes(splat.cause, dirt_material(splat.material)))
+					splats += splat
+					continue
+				var/upper_limbs = (splat.limbs || DIRT_LIMBS_ALL) & ~legs
+				if(upper_limbs)
+					splats += new /datum/dirt_splat(splat.zone, splat.level, splat.variant, splat.serial, splat.cause, splat.material, upper_limbs)
+			if(!length(splats))
+				// no masks are asked for while the upper part draws none, so no current() would drop these jobs
+				cloth.drop_jobs(wearer)
+				cloth.forget(TRUE)
+				cloth.absent = TRUE
+				return null
+		cloth.start(new /datum/dirt_mask_request(DIRT_MASKS_BODY, dirt_worn_sources(wearer), DIRT_SURFACE_CLOTH, splats, reached, surface_layer = surface_layer, side = wearer_side), reached_key)
 	return cloth.current(wearer, dirt_slot_redraw(slot))
 
 /**
@@ -944,8 +970,10 @@
  * Returns the masks of a taur suit's dirt on its wearer over the whole taur canvas, or null while there are none to
  * draw, asking for them as ready_skin_masks() does. Its back splats draw as pools along the back of the taur body it
  * hides, as that body would draw them (ready_taur_masks()). The general deposits that body would take
- * (dirt_taur_takes()) draw as its hem band, on its wearer's dirtier side. Its upper part alone draws the rest
- * (ready_cloth_masks()). Masks made for another taur body, rider or side are dropped and made again.
+ * (dirt_taur_takes()) draw as its hem band: walking, crawling and dust as that body's contact coat (dirt_taur_coat()),
+ * the others as that body takes them on cloth (dirt_shape_deposit()), on its wearer's dirtier side. Its upper part
+ * alone draws the rest (ready_cloth_masks()). Masks made for another taur body, rider or side are dropped and made
+ * again.
  *
  * Arguments:
  * - garment: The item.
@@ -1202,19 +1230,20 @@
  * those masks darkens the item's own pixels through its multiplier (current_wet()), made from the sprite being worn.
  * The accessories drawn over the item stay dry (dirt_accessory_sprites()). A taur suit is a sprite spanning the taur
  * canvas (dirt_taur_fitted()). On one, the suit's back splats also draw as pools along the taur body's back. The
- * general deposits that body would take draw as its hem band, on the canvas round that tile. While the suit holds
- * general dirt, its upper part's image, mess and all, draws over the hem band and the pools. A suit holding mess alone
- * draws it under its pools. Off the body it draws none. The item's blood stain, which tg adds after these images,
- * draws over all of them while its newest blood landed after its newest dirt (stain_over()). Otherwise, while the item
- * holds blood that shows, dirt_order_worn() moves a stain it finds under all of the dirt, the hem band's too, with the
- * sweat just under it. Sweat always draws under the stain. An item that draws no stain keeps the order it has without
- * blood, its sweat over its dirt. Blood run down below a taur's waist onto a taur-fitted garment's cloth
- * (ready_taur_blood_cloth_masks()) draws over all of the dirt while that blood landed after the cloth's own newest dirt
- * (dirt_cloth_run_over()), else under all of it, with or without mess. The taur body's own share of that blood takes
- * its side apart, against the body's own dirt (waist_blood_over()), so at the hem the two can differ. Each image of the
- * item's dirt, the hem band's and the pools' too, draws its emissive blocker just after it, inset and moved as it is
- * (dirt_emissive_blocker()), so on the emissive plane it keeps that image's place against a glowing stain. The
- * multiplier and the run draw none.
+ * general deposits that body would take draw as its hem band, on the canvas round that tile. Its walking, crawling and
+ * dust there are that body's contact coat (dirt_taur_coat()), so its upper part draws none of their legs' share
+ * (ready_cloth_masks()). While the suit holds general dirt, its upper part's image, mess and all, draws over the hem
+ * band and the pools. A suit holding mess alone draws it under its pools. Off the body it draws none. The item's blood
+ * stain, which tg adds after these images, draws over all of them while its newest blood landed after its newest dirt
+ * (stain_over()). Otherwise, while the item holds blood that shows, dirt_order_worn() moves a stain it finds under all
+ * of the dirt, the hem band's too, with the sweat just under it. Sweat always draws under the stain. An item that draws
+ * no stain keeps the order it has without blood, its sweat over its dirt. Blood run down below a taur's waist onto a
+ * taur-fitted garment's cloth (ready_taur_blood_cloth_masks()) draws over all of the dirt while that blood landed after
+ * the cloth's own newest dirt (dirt_cloth_run_over()), else under all of it, with or without mess. The taur body's own
+ * share of that blood takes its side apart, against the body's own dirt (waist_blood_over()), so at the hem the two can
+ * differ. Each image of the item's dirt, the hem band's and the pools' too, draws its emissive blocker just after it,
+ * inset and moved as it is (dirt_emissive_blocker()), so on the emissive plane it keeps that image's place against a
+ * glowing stain. The multiplier and the run draw none.
  *
  * Arguments:
  * - source: The item.
@@ -1242,7 +1271,7 @@
 		return
 	// the worn wrapper isn't drawn yet, so check the sprite being built for a taur suit, as dirt_taur_fitted() would
 	var/taur_fitted = dirt_taur_suit_sprite(draw_target?.icon, wearer)
-	var/datum/dirt_masks/masks = ready_cloth_masks(source, wearer)
+	var/datum/dirt_masks/masks = ready_cloth_masks(source, wearer, taur_fitted)
 	var/datum/dirt_masks/pools = taur_fitted ? ready_taur_cloth_masks(source, wearer) : null
 	// the taur canvas is centred on the body's tile, as the taur body's images are
 	var/mutable_appearance/hem = pools?.baked && dirt_mess_inset_image(pools.baked, shift[1] - DIRT_TAUR_INSET, shift[2])

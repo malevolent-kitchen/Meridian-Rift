@@ -384,10 +384,10 @@
 
 /**
  * Returns a general deposit on a drawn shape in one direction, by the shape's own rules, as the reference generator
- * draws each. A taur body takes a contact coat from the ground when it's bare (crawling coats as walking). It takes
- * slime in its own pixels and a douse along its own top edges. The rest comes from the canvas field, as fur, or as a
- * taur suit's cloth, its hem band. A tail draws by dirt_tail_rasterise(), wings by dirt_wing_rasterise(), and any other
- * part from the field (dirt_shape_rasterise()). Each draws inside its own drafting.
+ * draws each. A taur body takes a contact coat from the ground (crawling coats as walking), on its fur or on the cloth
+ * of a taur suit over it. It takes slime in its own pixels and a douse along its own top edges. The rest comes from the
+ * canvas field, as fur, or as a taur suit's cloth. A tail draws by dirt_tail_rasterise(), wings by
+ * dirt_wing_rasterise(), and any other part from the field (dirt_shape_rasterise()). Each draws inside its own drafting.
  *
  * Arguments:
  * - source: The shape.
@@ -410,7 +410,7 @@
 				return dirt_splat_rasterise(mask, cause, material, level, variant, DIRT_SHAPE_TAUR, direction, side)
 			if(cause == DIRT_CAUSE_DOUSE)
 				return dirt_douse_rasterise(mask, material, level, variant, source.canvas, direction)
-			var/coat_cause = dirt_taur_coat_cause(cause, surface_kind)
+			var/coat_cause = dirt_taur_coat_cause(cause)
 			if(coat_cause)
 				return dirt_taur_coat(source, coat_cause, material, level, variant, direction)
 			return dirt_canvas_rasterise(cause, material, level, variant, source.canvas, direction, surface_kind, side)
@@ -427,21 +427,20 @@
  * (dirt_tail_rasterise()), so one field serves all four directions. The other shapes' fields face the way they're seen,
  * one for each direction. A tail, wings and any other part take a fall, a splash, a plunge and a blast from the field.
  * The hair takes all it takes from it but a douse and slime. A taur body takes all it takes from it but slime, a douse
- * and, when bare, the ground's coat (dirt_taur_coat()). A douse follows the shape's own top edges, so it's no field.
+ * and the ground's coat (dirt_taur_coat()). A douse follows the shape's own top edges, so it's no field.
  *
  * Arguments:
  * - kind: The shape's DIRT_SHAPE_* define.
  * - cause: A DIRT_CAUSE_* define.
  * - direction: The direction it's seen from.
- * - surface_kind: What it's drawn as: DIRT_SURFACE_FUR, DIRT_SURFACE_CLOTH (a taur suit) or DIRT_SURFACE_HAIR.
  */
-/proc/dirt_shape_field_facing(kind, cause, direction, surface_kind)
+/proc/dirt_shape_field_facing(kind, cause, direction)
 	var/slime = copytext(cause, 1, length(DIRT_CAUSE_SLIMED) + 1) == DIRT_CAUSE_SLIMED
 	switch(kind)
 		if(DIRT_SHAPE_HAIR)
 			return (slime || cause == DIRT_CAUSE_DOUSE) ? null : direction
 		if(DIRT_SHAPE_TAUR)
-			if(slime || cause == DIRT_CAUSE_DOUSE || dirt_taur_coat_cause(cause, surface_kind))
+			if(slime || cause == DIRT_CAUSE_DOUSE || dirt_taur_coat_cause(cause))
 				return null
 			return direction
 	if(cause != DIRT_CAUSE_FALL && cause != DIRT_CAUSE_SPLASH && cause != DIRT_CAUSE_PLUNGE && cause != DIRT_CAUSE_BLAST)

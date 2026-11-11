@@ -251,13 +251,14 @@
  * underclothes and the skin, which takes only the limbs it draws. They share one variant and the person's dirtier side,
  * so the deposit's lines meet across them. The sweat cause and a wet material never land on bare skin or underwear. A
  * taur's lower half takes what reaches the legs it stands in place of. Its taur suit takes that if it wears one, else
- * its taur body does. The suit takes it on every limb the cause reaches, as its hem band and on its upper part over the
- * rider. That upper part also takes what reaches the rider alone, as any garment does. The person's tail, wings, ears,
- * horns and other drawn parts take what their own rules take, each while it's drawn (dirt_shape_slots()). Their hair
- * takes what reaches the hair while it shows (dirt_hair_takes()), and a hat that hides it takes that as a worn item. A
- * carrier holding the same cause and material raises that deposit instead
- * (/datum/component/dirtiness/proc/add_dirt()). Then it takes the oldest splats off past DIRT_MAX_SPLATS and draws what
- * changed, once.
+ * its taur body does. The suit takes it on every limb the cause reaches, so a biped wearing it draws them all. On the
+ * taur, its hem band draws it, and its upper part draws it over the rider, all but the legs' share of walking, crawling
+ * and dust, which the hem band draws as the taur body's coat. That upper part also takes what reaches the rider alone,
+ * as any garment does. The person's tail, wings, ears, horns and other drawn parts take what their own rules take, each
+ * while it's drawn (dirt_shape_slots()). Their hair takes what reaches the hair while it shows (dirt_hair_takes()), and
+ * a hat that hides it takes that as a worn item. A carrier holding the same cause and material raises that deposit
+ * instead (/datum/component/dirtiness/proc/add_dirt()). Then it takes the oldest splats off past DIRT_MAX_SPLATS and
+ * draws what changed, once.
  *
  * Arguments:
  * - target: The person.
@@ -311,7 +312,7 @@
 				continue
 			changed[own] = list(null)
 		landed++
-	// on every limb the cause reaches, for when a biped wears it, and its upper part draws them too
+	// on every limb the cause reaches, for when a biped wears it
 	if(hem)
 		var/datum/component/dirtiness/suit_carrier = taur_suit.LoadComponent(/datum/component/dirtiness)
 		suit_carrier.add_dirt(cause, made.key, level, reach, variant)

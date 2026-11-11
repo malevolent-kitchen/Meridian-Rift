@@ -373,7 +373,7 @@
 	/// their icon for each limb and part whose runs are the same. Dropped at the end of limb_masks(), or with the job.
 	var/datum/dirt_masks/previous
 	/// alist(field key = /datum/dirt_canvas_field), the fields of the deposit being made. For a taur body's, a drawn
-	/// part's or the hair's dirt, they're its canvas fields, and its douses and bare taur coats in each direction. For
+	/// part's or the hair's dirt, they're its canvas fields, and its douses and taur coats in each direction. For
 	/// a body's, they're its plunge, blast or douse in each direction (/datum/dirt_canvas_field/body). Each is made
 	/// once (field_for()), and they're dropped once the deposit is made in every direction.
 	var/alist/canvas_fields
@@ -452,7 +452,7 @@
 /// rider, its masks read the canvas again with the rider stretched, in four more pieces. A wag takes a piece for each
 /// state of its sprite loaded, and its still sprite's dirt takes the same pieces as above, once. Then each frame takes
 /// four reads, four carries and a bake, and its icons come last. A carry takes a piece for each DIRT_CARRY_PIXELS of
-/// its canvas at most. Each deposit's canvas fields, douses or bare taur coats take a band a piece
+/// its canvas at most. Each deposit's canvas fields, douses or taur coats take a band a piece
 /// (dirt_field_pieces()). Sweat's multiplier takes a piece for each direction, and one for the icon.
 /datum/dirt_mask_job/most_pieces()
 	if(request.kind == DIRT_MASKS_WET)
@@ -898,10 +898,10 @@
  * Returns the field a general deposit is drawn from. Each field is made once and drawn a band a piece. On the job's
  * shape, it's the canvas field, drawn facing one way (dirt_shape_field_facing()) and made once for every direction it
  * serves. For a douse it's a field on the shape's pixels in one direction (/datum/dirt_canvas_field/douse), and for a
- * bare taur body's contact coat a field in one direction (/datum/dirt_canvas_field/taur_coat). On a body's template,
- * it's a plunge, a blast or a douse in one direction (/datum/dirt_canvas_field/body). The deposit's fields in every
- * direction share one table of its noise (field_samples). A body's fields also share the deposit's features
- * (deposit_features).
+ * taur body's contact coat, on its fur or a taur suit's cloth, a field in one direction
+ * (/datum/dirt_canvas_field/taur_coat). On a body's template, it's a plunge, a blast or a douse in one direction
+ * (/datum/dirt_canvas_field/body). The deposit's fields in every direction share one table of its noise
+ * (field_samples). A body's fields also share the deposit's features (deposit_features).
  *
  * Arguments:
  * - splat: The deposit.
@@ -917,7 +917,7 @@
 	canvas_fields ||= alist()
 	var/datum/dirt_canvas_field/field = canvas_fields[field_key]
 	if(!field)
-		var/coat_cause = request.shape_source?.kind == DIRT_SHAPE_TAUR ? dirt_taur_coat_cause(splat.cause, surface_kind) : null
+		var/coat_cause = request.shape_source?.kind == DIRT_SHAPE_TAUR ? dirt_taur_coat_cause(splat.cause) : null
 		if(!request.shape_source)
 			field = new /datum/dirt_canvas_field/body(splat.cause, material, splat.level, splat.variant, request.side, surface_kind, template.surfaces[facing], request.painted, (deposit_features ||= alist()))
 		else if(splat.cause == DIRT_CAUSE_DOUSE)
@@ -1021,9 +1021,9 @@
  * (dirt_shape_field_facing()) is drawn from that field a band a piece (field_for()), once for every direction it
  * serves. The hair's is then kept to its crown (dirt_hair_crown()). Every shape's but a taur body's is clipped to its
  * pixels. A taur body's and a taur suit's are kept whole, as dirt_shape_deposit() draws them. A douse on any shape,
- * and a bare taur body's contact coat (dirt_taur_coat_cause()), are drawn a band a piece in each direction (field_for()
- * too). A wag's rasters are its still sprite's, under the still's keys, which its own masks' job keeps. Its frames
- * carry them (carry_frame()).
+ * and a taur body's contact coat (dirt_taur_coat_cause()), on its fur or a taur suit's cloth, are drawn a band a piece
+ * in each direction (field_for() too). A wag's rasters are its still sprite's, under the still's keys, which its own
+ * masks' job keeps. Its frames carry them (carry_frame()).
  *
  * Arguments:
  * - splat: The deposit.
@@ -1040,7 +1040,7 @@
 	if(on_hair && splat.level < (dirt_hair_levels()[splat.cause] || INFINITY))
 		return FALSE
 	var/datum/dirt_material/material = dirt_material(splat.material)
-	// a taur suit's is cloth's hem band, the hair's its own, the rest a drawn part's own coat
+	// a taur suit's is cloth, the hair's its own, the rest a drawn part's own coat
 	var/surface_kind = on_hair ? DIRT_SURFACE_HAIR : (request.surface_kind == DIRT_SURFACE_CLOTH ? DIRT_SURFACE_CLOTH : DIRT_SURFACE_FUR)
 	var/raster_rest = "[template?.key]|[surface_kind]|[splat.cause]:[material.shape_class(splat.cause)]:[splat.level]:[splat.variant]:[request.side]"
 	for(var/direction in dirt_mask_directions())
@@ -1052,7 +1052,7 @@
 			rasters[direction] = cached
 			continue
 		var/datum/dirt_pixels/drawn
-		var/facing = dirt_shape_field_facing(shape.kind, splat.cause, direction, surface_kind)
+		var/facing = dirt_shape_field_facing(shape.kind, splat.cause, direction)
 		if(facing)
 			var/datum/dirt_canvas_field/field = field_for(splat, material, facing, surface_kind)
 			if(!field.done)
@@ -1069,8 +1069,8 @@
 			if(!douse.done && !dirt_canvas_field_band(douse, src))
 				return TRUE
 			drawn = douse.merged
-		else if(shape.kind == DIRT_SHAPE_TAUR && dirt_taur_coat_cause(splat.cause, surface_kind))
-			// a bare taur body's contact coat, as dirt_shape_deposit() draws it, kept once its last band is drawn
+		else if(shape.kind == DIRT_SHAPE_TAUR && dirt_taur_coat_cause(splat.cause))
+			// a taur body's contact coat, as dirt_shape_deposit() draws it, kept once its last band is drawn
 			var/datum/dirt_canvas_field/taur_coat/coat = field_for(splat, material, direction, surface_kind)
 			if(!coat.done && !dirt_canvas_field_band(coat, src))
 				return TRUE

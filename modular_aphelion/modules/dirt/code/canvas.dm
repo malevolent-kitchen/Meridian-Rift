@@ -7,7 +7,7 @@
 /// How many pixels a piece of a mask job draws of a canvas field (dirt_canvas_field_band()): 8 rows of a tile, or 4
 /// of the taur canvas. A plunge on the 64x32 canvas takes up to a measured 15.6 ms a piece (about 61 us a pixel a
 /// level). A douse draws that many of its shape's pixels a piece, at up to a measured 17.9 ms (about 70 us a pixel a
-/// level). A bare taur's coat draws that many of its body's a piece (/datum/dirt_canvas_field/taur_coat).
+/// level). A taur's coat draws that many of its body's a piece (/datum/dirt_canvas_field/taur_coat).
 /// A plunge, a blast or a douse on a body's template binds 8 of its rows a piece (/datum/dirt_canvas_field/body).
 /// That takes up to a measured 16.4 ms for a level 3 douse. A painted plunge's last band at level 1 or 2 takes up to
 /// about 35 ms (27.4-35.3 measured) in the first direction its job draws. That band builds its design's shown points
@@ -871,7 +871,7 @@
 	/// Every band of a field is drawn in one drafting state. So a kept value is what sampling again returns. A mask
 	/// job's fields for one deposit share one table in every direction (/datum/dirt_mask_job/var/field_samples).
 	/// They can, because a term's point and seed come from its position and the deposit's random draws whichever way
-	/// the field faces. It holds at most 5 values a pixel of its canvas, 10,240 for a bare taur's coat
+	/// the field faces. It holds at most 5 values a pixel of its canvas, 10,240 for a taur's coat
 	/// (about 0.7-1.0 MB, estimated). The field drops its reference once it's done.
 	var/alist/samples
 
@@ -934,7 +934,7 @@
 
 /**
  * Draws a band of a field's rows, DIRT_FIELD_BAND_PIXELS pixels' worth, or as many of its shape's pixels for a douse
- * or a bare taur's coat. It's one piece of a mask job, drawn while drafting, and the field keeps the lattice its bands
+ * or a taur's coat. It's one piece of a mask job, drawn while drafting, and the field keeps the lattice its bands
  * sample (dirt_drafted()).
  *
  * Arguments:
@@ -1012,7 +1012,7 @@
  * Returns the most pieces a mask job takes to draw one deposit's canvas fields on a canvas, a band a piece. That's its
  * rows at every level, smoke's four at most, in each direction. A douse takes no more, because each band draws that
  * many of its shape's pixels, level after level. Nor does a plunge, a blast or a douse on a body's template, on the
- * tile, at three levels (/datum/dirt_canvas_field/body). Nor does a bare taur's coat. Its view takes a piece. Then each
+ * tile, at three levels (/datum/dirt_canvas_field/body). Nor does a taur's coat. Its view takes a piece. Then each
  * of three levels takes bands of its body's pixels, the canvas's at most, and a piece for its finish
  * (/datum/dirt_canvas_field/taur_coat).
  *
