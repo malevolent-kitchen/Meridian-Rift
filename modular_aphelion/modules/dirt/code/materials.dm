@@ -1,12 +1,12 @@
 /**
  * What dirt is made of: its tone roles' colours and the flags that change how it's drawn, as the reference generator's
- * materials. One of each is made and shared (dirt_material()); slime's are made per colour.
+ * materials. One of each is made and shared (dirt_material()). Slime's and blood's are made per colour.
  */
 /datum/dirt_material
 	/// A DIRT_MATERIAL_* define.
 	var/id
 	/// What a splat stores it as (/datum/dirt_splat/var/material), and what a merged pixel and a baked run name it by:
-	/// the id, or for slime "slime#RRGGBB".
+	/// the id, or "slime#RRGGBB" for slime and "blood#RRGGBB" for blood.
 	var/key
 	/// What examine calls it.
 	var/name

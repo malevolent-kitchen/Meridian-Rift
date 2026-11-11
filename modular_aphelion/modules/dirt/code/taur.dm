@@ -202,6 +202,42 @@
 	return dirt_splat_rasterise(mask, "[DIRT_CAUSE_AIMED_PREFIX][DIRT_ZONE_BACK]", dirt_material(DIRT_MATERIAL_MESS), level, variant, DIRT_SHAPE_TAUR, direction, 1, avoid)
 
 /**
+ * Carries a taur body's merged dirt onto the pixels its rider's height uncovers. The dirt is made on the canvas as an
+ * Average rider shows it. Pools, slime and a douse lie on what the taur body shows then, so a rider stretched taller
+ * leaves them bare under its waist. A canvas field or a coat is drawn on the whole canvas, under the rider too, so a
+ * pixel the merge draws there keeps its own dirt. Each other pixel of a run of those pixels in a column takes the dirt
+ * of the pixel just below the run, where that pixel is the taur body's at Average height. A glint is carried as body,
+ * so it isn't doubled. Above a clean pixel, or above no taur pixel, it stays clean. A carried pixel is shown on the
+ * layer it shows at the rider's height, whichever layer the pixel below is on. The pixels a shorter rider covers keep
+ * their dirt here, and layers_shown() leaves them out.
+ *
+ * Arguments:
+ * - merged: The direction's splats merged, drawn on.
+ * - average_owners: What each pixel of the canvas shows with an Average rider (dirt_taur_owners()).
+ * - height_owners: What each pixel shows with the rider at its height.
+ */
+/proc/dirt_taur_height_fill(datum/dirt_pixels/merged, list/average_owners, list/height_owners)
+	var/list/roles = merged.roles
+	var/list/thicknesses = merged.thicknesses
+	var/list/materials = merged.materials
+	var/last_index = length(average_owners)
+	for(var/index in 1 to last_index)
+		if(roles[index] || average_owners[index] != DIRT_TAUR_RIDER || !height_owners[index] || height_owners[index] == DIRT_TAUR_RIDER)
+			continue
+		var/below
+		for(below = index + DIRT_TAUR_WIDTH, below <= last_index, below += DIRT_TAUR_WIDTH)
+			if(average_owners[below] != DIRT_TAUR_RIDER || !height_owners[below] || height_owners[below] == DIRT_TAUR_RIDER)
+				break
+		if(below > last_index || !average_owners[below] || average_owners[below] == DIRT_TAUR_RIDER)
+			continue
+		var/role = roles[below]
+		if(!role)
+			continue
+		merged.put_index(index, role == DIRT_ROLE_GLINT ? DIRT_ROLE_BODY : role, thicknesses[below])
+		if(materials)
+			materials[index] = materials[below]
+
+/**
  * Returns a splat drawn in a shape's own pixels in one direction. It's the one entry point for slime and mess on taur
  * bodies, wings and tails. Mess draws only as a back shot's pools on a taur body (dirt_mess_splat_rasterise()), drawn
  * the portable way, and any other mess draws nothing. Every other material lands as slime's lumps

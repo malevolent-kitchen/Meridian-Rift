@@ -35,8 +35,11 @@
 	/// For a wagging tail, its wag's masks (/datum/component/dirtiness/proc/ready_wag_masks()), or null. They're made
 	/// from this request's splats and dropped as those change.
 	var/datum/dirt_drawing/wag
-	/// For a wag's masks: the key of the request its splats last changed under (supersede()), or null. That request's
-	/// job is dropped once the next request has another key.
+	/// The key of the first request forget() dropped since the drawing last asked for masks, or null. That request's
+	/// job is dropped once the next request has another key (/datum/dirt_drawing/proc/current(), and for a wag's masks
+	/// /datum/component/dirtiness/proc/ready_wag_masks(), and for hidden skin, which skips current(),
+	/// /datum/component/dirtiness/proc/ready_skin_masks()). It's dropped with the drawing's own job as the drawing is
+	/// let go (/datum/dirt_drawing/proc/drop_jobs(), drop_wag()).
 	var/superseded_key
 
 /datum/dirt_masks
@@ -57,14 +60,6 @@
 		SSdirt.drop_mask_job(wag.key, body)
 		SSdirt.drop_mask_job(wag.superseded_key, body)
 	wag = null
-
-/**
- * Drops a wag's request and masks once its splats change, but keeps its key (superseded_key). A landing that changes
- * nothing asks for the same masks again, so their job carries on (/datum/component/dirtiness/proc/ready_wag_masks()).
- */
-/datum/dirt_drawing/proc/supersede()
-	superseded_key ||= key
-	forget(TRUE)
 
 /**
  * Returns the masks a wagging tail draws, from this, the part's drawing. Where its one frame shows the still sprite's
@@ -472,6 +467,16 @@
 		wagging = was_wagging
 		throw error
 	wagging = was_wagging
+
+/**
+ * Reads the frills as no shape while a hat's hair masks draw them, from an icon made at run time that dirt can't read.
+ * The read kept from before the hat is left as it is, so it holds again once the hat comes off.
+ */
+/datum/bodypart_overlay/mutant/frills/dirt_shape_source_of(obj/item/bodypart/limb, wagged = FALSE, list/own_key = null)
+	RETURN_TYPE(/datum/dirt_shape_source)
+	if(LAZYLEN(limb?.owner?.hair_masks))
+		return null
+	return ..()
 
 /**
  * A tail's sprite read wagging, with its states animated. Each frame is read as it's made, from sprites its job holds

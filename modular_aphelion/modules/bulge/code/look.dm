@@ -300,11 +300,11 @@
 	return TRUE
 
 /**
- * What the cover draws over its sprite (`overlays`, from bulge_over_overlays(): blood, dirt), over the look's cloth
- * too. Each such overlay's sprite is kept to the cloth's pixels (bulge_clipped_icon()), in its own colour, blend (a
- * sweat multiplier multiplies) and the alpha of the cover's `root`. It's drawn just above the cloth, as the garment
- * draws its blood over itself. An overlay drawn off the tile is left out, and so is a glow on it (the cloth's emissive
- * blocker covers that glow beneath the cloth, as before).
+ * Draws what the cover draws over its sprite (`overlays`, from bulge_over_overlays(): blood, dirt) over the look's
+ * cloth too. Each such overlay's sprite is kept to the cloth's pixels (bulge_clipped_icon()), in its own colour,
+ * blend (a sweat multiplier multiplies) and the alpha of the cover's `root`. It's drawn just above the cloth, as the
+ * garment draws its blood over itself. An overlay drawn off the tile is left out, and so is a glow on it (the cloth's
+ * emissive blocker covers that glow beneath the cloth).
  */
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_over_cloth(list/overlays, image/root)
 	bulge_template_masks(bulge_template)

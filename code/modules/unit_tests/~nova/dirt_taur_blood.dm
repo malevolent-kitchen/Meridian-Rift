@@ -7,7 +7,9 @@
  * taur redraws forever. That's most likely where the most is read: a bloodied uniform under a bloodied suit, and a
  * taur-fitted apron that carries the blood on its cloth and on the body under its hem. A taur-fitted suit draws its
  * share through a carrier of its own, made outside the render. A carrier made for the blood alone goes when the blood
- * does, washed off or taken off.
+ * does, washed off or taken off. The newest landing draws on top: on a garment, of its blood and its own dirt, and
+ * below the waist, of the blood and the taur body's own dirt. Blood landing again over a garment's dirt turns that
+ * order over with no masks made again. A garment holding the blood list of the one it replaced counts as blood landing.
  */
 /datum/unit_test/dirt_taur_blood
 	parent_type = /datum/unit_test/dirt_genital_test
@@ -67,6 +69,148 @@
 	TEST_ASSERT(suit.worn_x_offset, "The EVA suit must be drawn from its taur sheet for its cloth to carry the blood - if it has no paw sprite now, wear one that has")
 	var/datum/component/dirtiness/suit_carrier = suit.GetComponent(/datum/component/dirtiness)
 	TEST_ASSERT(suit_carrier?.taur_blood?.masks?.baked, "A feline taur's bloodied EVA suit draws no blood on its cloth below the waist")
+	check_newest_on_top()
+	check_shared_blood_list()
+
+/**
+ * Checks that the newest landing draws on top on a horse taur in a labcoat. Below the waist, the blood is ordered
+ * against the taur body's own mud alone: blood landing on a clean coat after the mud draws over it, mud landing again
+ * draws over the blood, and blood landing again draws over the mud through the cover check alone. Soot landed on the
+ * coat after its blood draws over the stain, while the blood below the waist stays over the older mud. Blood landing
+ * again draws the stain over the soot, with no masks made again, and settles.
+ */
+/datum/unit_test/dirt_taur_blood/proc/check_newest_on_top()
+	var/mob/living/carbon/human/consistent/taur = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT_NOTNULL(give_taur(taur), "A human must be able to take a horse taur body")
+	var/obj/item/clothing/suit/toggle/labcoat/coat = allocate(/obj/item/clothing/suit/toggle/labcoat)
+	TEST_ASSERT(taur.equip_to_slot_if_possible(coat, ITEM_SLOT_OCLOTHING), "A horse taur must be able to wear a labcoat")
+	var/datum/component/dirtiness/own = taur.LoadComponent(/datum/component/dirtiness)
+	own.add_dirt(DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 2, NONE, 0, organ_slot = ORGAN_SLOT_EXTERNAL_TAUR)
+	settles(taur, "with mud on its taur body")
+	coat.add_blood_DNA(list("Test DNA" = get_blood_type(/datum/blood_type/human/o_minus)))
+	settles(taur, "after blood landed on its clean labcoat")
+	TEST_ASSERT_NULL(coat.GetComponent(/datum/component/dirtiness), "A clean bloodied labcoat on a horse taur has a carrier of dirt, so its blood's landing isn't read from the taur alone")
+	var/datum/dirt_drawing/pools = own.part_drawings?[ORGAN_SLOT_EXTERNAL_TAUR]
+	TEST_ASSERT(own.taur_blood?.masks && pools?.masks, "A horse taur in a bloodied labcoat with mud on its taur body doesn't draw both below its waist")
+	var/list/held = container_places(taur, own)
+	TEST_ASSERT_NOTNULL(held, "No container on a horse taur's chest holds both the mud on its taur body and the blood below its waist")
+	TEST_ASSERT(held[1] > held[2], "Blood landed on a clean labcoat draws under the older mud on a horse taur's body")
+
+	// drawn as a landing draws a part's dirt (dirt_draw_landing())
+	own.add_dirt(DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 2, NONE, 0, organ_slot = ORGAN_SLOT_EXTERNAL_TAUR)
+	own.mess_changed(ORGAN_SLOT_EXTERNAL_TAUR)
+	settles(taur, "after mud landed again on its taur body")
+	held = container_places(taur, own)
+	TEST_ASSERT(held && held[1] < held[2], "Mud landed again on a horse taur's body draws under the older blood below its waist")
+
+	coat.add_blood_DNA(list("Test DNA" = get_blood_type(/datum/blood_type/human/o_minus)))
+	// the landing draws the coat, and the cover check that follows draws the taur body
+	SSdirt.finish_all()
+	held = container_places(taur, own)
+	TEST_ASSERT(held && held[1] > held[2], "Blood landed again on a clean labcoat draws under the older mud on a horse taur's body")
+
+	var/datum/component/dirtiness/coat_carrier = coat.LoadComponent(/datum/component/dirtiness)
+	coat_carrier.add_dirt(DIRT_CAUSE_SMOKE, DIRT_MATERIAL_SOOT, 2, DIRT_LIMB_BIT(DIRT_LIMB_TORSO), 0)
+	settles(taur, "with soot landed on its labcoat after the coat's blood")
+	var/soot = coat_carrier.cloth?.masks?.baked
+	TEST_ASSERT_NOTNULL(soot, "A horse taur's sooty labcoat draws no soot")
+	var/list/worn = worn_places(taur, soot)
+	TEST_ASSERT(worn[1] && worn[2], "A horse taur's sooty, bloodied labcoat draws its stain at [worn[1]] and its soot at [worn[2]], not both")
+	TEST_ASSERT(worn[1] < worn[2], "Soot landed after a labcoat's blood draws under the coat's stain")
+	held = container_places(taur, own)
+	TEST_ASSERT(held && held[1] > held[2], "Soot landing on a horse taur's labcoat puts the blood below its waist under the older mud on its body")
+	var/cloth_key = coat_carrier.cloth.key
+	var/blood_key = own.taur_blood.key
+
+	coat.add_blood_DNA(list("Test DNA" = get_blood_type(/datum/blood_type/human/o_minus)))
+	SSdirt.finish_all()
+	worn = worn_places(taur, soot)
+	TEST_ASSERT(worn[2] && worn[1] > worn[2], "Blood landed again on a sooty labcoat draws its stain at [worn[1]], under its soot at [worn[2]]")
+	TEST_ASSERT_EQUAL(coat_carrier.cloth.key, cloth_key, "Blood landing on a sooty labcoat has the soot's masks made again")
+	TEST_ASSERT_EQUAL(own.taur_blood?.key, blood_key, "Blood landing again on a horse taur's labcoat has the blood below its waist made again")
+	settles(taur, "after blood landed again on its sooty labcoat")
+
+/**
+ * Checks that a labcoat put on in place of another, both first bloodied from one source and so holding one blood DNA
+ * list, counts as blood landing on a horse taur: its blood below the waist draws over the mud that landed on the taur
+ * body after the first coat's blood.
+ */
+/datum/unit_test/dirt_taur_blood/proc/check_shared_blood_list()
+	var/mob/living/carbon/human/consistent/taur = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT_NOTNULL(give_taur(taur), "A human must be able to take a horse taur body")
+	var/obj/item/clothing/suit/toggle/labcoat/first = allocate(/obj/item/clothing/suit/toggle/labcoat)
+	var/obj/item/clothing/suit/toggle/labcoat/second = allocate(/obj/item/clothing/suit/toggle/labcoat)
+	// one list handed to both, as add_blood_DNA_to_items() hands one to every worn item
+	var/list/source_blood = list("Test DNA" = get_blood_type(/datum/blood_type/human/o_minus))
+	first.add_blood_DNA(source_blood)
+	second.add_blood_DNA(source_blood)
+	TEST_ASSERT(GET_ATOM_BLOOD_DNA(first) == GET_ATOM_BLOOD_DNA(second), "Two labcoats first bloodied from one list don't hold that one list, so this check checks nothing")
+	TEST_ASSERT(taur.equip_to_slot_if_possible(first, ITEM_SLOT_OCLOTHING), "A horse taur must be able to wear a labcoat")
+	var/datum/component/dirtiness/own = taur.LoadComponent(/datum/component/dirtiness)
+	// drawn as a landing draws a part's dirt (dirt_draw_landing())
+	own.add_dirt(DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 2, NONE, 0, organ_slot = ORGAN_SLOT_EXTERNAL_TAUR)
+	own.mess_changed(ORGAN_SLOT_EXTERNAL_TAUR)
+	settles(taur, "with mud on its taur body after its labcoat's blood")
+	var/list/held = container_places(taur, own)
+	TEST_ASSERT(held && held[1] < held[2], "Mud landed after a labcoat's blood draws under that blood below a horse taur's waist")
+
+	TEST_ASSERT(taur.dropItemToGround(first, force = TRUE) && taur.equip_to_slot_if_possible(second, ITEM_SLOT_OCLOTHING), "A horse taur must be able to swap its labcoat for another")
+	settles(taur, "after putting on a second labcoat holding the first's blood list")
+	held = container_places(taur, own)
+	TEST_ASSERT(held && held[1] > held[2], "A labcoat put on that holds the blood list of the one it replaced draws its blood below a horse taur's waist under the older mud on its body")
+
+/**
+ * Returns where a taur's suit draws its blood stain and an inset image of a baked icon in its worn wrapper, as
+ * list(the stain's place, the image's), each 0 if it isn't drawn.
+ *
+ * Arguments:
+ * - taur: The taur.
+ * - baked: The baked icon.
+ */
+/datum/unit_test/dirt_taur_blood/proc/worn_places(mob/living/carbon/human/taur, baked)
+	RETURN_TYPE(/list)
+	var/image/root = bulge_drawn_root(taur.overlays_standing[SUIT_LAYER])
+	var/stain_at = 0
+	var/baked_at = 0
+	var/position = 0
+	for(var/image/child as anything in root?.overlays)
+		position++
+		if(child.icon == 'icons/effects/blood.dmi')
+			stain_at = position
+		else if(child.icon == baked && child.blend_mode == BLEND_INSET_OVERLAY)
+			baked_at = position
+	return list(stain_at, baked_at)
+
+/**
+ * Returns where the blood below a taur's waist and the dirt on its taur body lie in the first container on its chest
+ * that holds both, as list(the blood's place, the dirt's), or null if none does.
+ *
+ * Arguments:
+ * - taur: The taur.
+ * - own: The taur's carrier of dirt, with both drawn.
+ */
+/datum/unit_test/dirt_taur_blood/proc/container_places(mob/living/carbon/human/taur, datum/component/dirtiness/own)
+	RETURN_TYPE(/list)
+	var/datum/dirt_drawing/pools = own.part_drawings[ORGAN_SLOT_EXTERNAL_TAUR]
+	for(var/layer_key, blood in own.taur_blood.masks.baked_by_layer)
+		var/dirt = pools.masks.baked_by_layer[layer_key]
+		if(!blood || !dirt)
+			continue
+		for(var/image/drawn as anything in taur.drawn_limb_icons(BODY_ZONE_CHEST))
+			if(drawn.icon || !length(drawn.overlays))
+				continue
+			var/blood_at = 0
+			var/dirt_at = 0
+			var/position = 0
+			for(var/image/held as anything in drawn.overlays)
+				position++
+				if(held.icon == blood)
+					blood_at = position
+				else if(held.icon == dirt)
+					dirt_at = position
+			if(blood_at && dirt_at)
+				return list(blood_at, dirt_at)
+	return null
 
 /// Draws a taur again and finishes its dirt, then checks it settles, with nothing left queued or waiting to redraw.
 /datum/unit_test/dirt_taur_blood/proc/settles(mob/living/carbon/human/taur, situation)

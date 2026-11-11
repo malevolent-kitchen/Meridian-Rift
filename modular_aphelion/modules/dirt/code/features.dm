@@ -586,12 +586,17 @@
 	var/list/flags_of = surface.flags_of
 	var/list/theta_of = surface.theta_of
 	var/width = surface.width
-	// the torso's last row of body pixels, not the margin's
+	// the torso's last row of body pixels, not the margin's, from its rows walked up from the bottom
 	var/last = -1
-	for(var/index in 1 to length(flags_of))
-		var/flags = flags_of[index]
-		if(DIRT_PIXEL_LIMB(flags) == DIRT_LIMB_TORSO && DIRT_PIXEL_ZONE(flags))
-			last = max(last, floor((index - 1) / width))
+	var/list/torso_rows = surface_rows[DIRT_LIMB_TORSO]
+	for(var/position in length(torso_rows) to 1 step -1)
+		var/list/entry = torso_rows[position]
+		for(var/index in entry[4])
+			if(DIRT_PIXEL_ZONE(flags_of[index]))
+				last = entry[1]
+				break
+		if(last >= 0)
+			break
 	if(last < 0)
 		return
 	var/list/line = list()

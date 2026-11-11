@@ -1,7 +1,8 @@
 /**
  * A limb's skin dirt: one container image at DIRT_SKIN_LAYER holding the limb's baked image, so a limb adds one overlay
- * to its person whatever the splats. It lies under the underclothes, the genitals and everything worn. The masks are
- * its carrier's, clipped to the pixels the limb shows, fading out beside what's worn over them.
+ * to its person whatever the splats, and an arm one more for its hand (/datum/bodypart_overlay/dirt_skin/arm). It lies
+ * under the underclothes, the genitals and everything worn. The masks are its carrier's, clipped to the pixels the
+ * limb shows, fading out beside what's worn over them.
  */
 /datum/bodypart_overlay/dirt_skin
 	layers = list("" = DIRT_SKIN_LAYER)
@@ -74,9 +75,9 @@
 	var/alist/baked_by_limb = masks.baked_by_limb
 	return !!(baked_by_limb[limb.body_zone] || baked_by_limb[limb.aux_zone])
 
-/// The "hand" layer draws the hand's baked image, and the other layer draws the arm's.
+/// The DIRT_HAND_LAYER_POSTFIX layer draws the hand's baked image, and the other layer draws the arm's.
 /datum/bodypart_overlay/dirt_skin/arm/layer_zone(obj/item/bodypart/limb, layer_index)
-	return layer_index == "hand" ? limb.aux_zone : limb.body_zone
+	return layer_index == DIRT_HAND_LAYER_POSTFIX ? limb.aux_zone : limb.body_zone
 
 /// Returns an overlay for each layer whose baked image has something to draw: the arm's, the hand's, or both.
 /datum/bodypart_overlay/dirt_skin/arm/get_all_overlays(obj/item/bodypart/limb)
@@ -93,11 +94,10 @@
 
 /**
  * Adds DIRT_HAND_LAYER_POSTFIX before setup_lists() builds its sprite accessory lists, so the arm's "hand" layer
- * (above) is in SSaccessories.all_layer_postfixes before anything reads it: the accessory_layers unit test checks
- * every bodypart_overlay layer postfix is there, and the matrixed colour probes in sprite_accessories.dm and
- * taur_types.dm walk the list while building each matrixed accessory. No accessory icon has a state ending in
- * DIRT_HAND_LAYER_POSTFIX, so those probes still find nothing for it, as they do today. |= so a second call can't
- * add it twice.
+ * (above) is in SSaccessories.all_layer_postfixes before anything reads it. That list holds every bodypart_overlay
+ * layer postfix, and the matrixed colour probes in sprite_accessories.dm and taur_types.dm walk it while building each
+ * matrixed accessory. No accessory icon has a state ending in DIRT_HAND_LAYER_POSTFIX, so those probes find nothing
+ * for it. It's added with |=, so a second call can't add it twice.
  */
 /datum/controller/subsystem/accessories/setup_lists()
 	all_layer_postfixes |= DIRT_HAND_LAYER_POSTFIX
@@ -232,7 +232,8 @@
 
 /**
  * Returns the penis whose bulge look draws its adaptive cloth over a piece of the owner's underclothes, or null. The
- * penis resolves its look before this overlay is drawn: it's on the chest first.
+ * penis resolves its look before this overlay is drawn while it comes first on the chest, which a chest swap can
+ * change.
  *
  * Arguments:
  * - limb: The chest.
@@ -262,18 +263,10 @@
 	return null
 
 /**
- * Returns the body zones of the limbs skin dirt draws on: the head, the chest, the arms with their hands and the legs.
- * Mess draws on the head, the chest and the legs, where aimed mess lands. You should NEVER modify it.
- */
-/proc/dirt_skin_zones()
-	RETURN_TYPE(/list)
-	var/static/list/zones = list(BODY_ZONE_HEAD, BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_R_ARM, BODY_ZONE_L_LEG, BODY_ZONE_R_LEG)
-	return zones
-
-/**
- * Returns the limbs each skin zone's pixels lie on, as alist(body zone = DIRT_LIMB_BIT() of each). A zone's overlay
- * draws while a splat lies on one of its limbs. The chest's rows from DIRT_BELT down lie on the legs, and an arm takes
- * its hand. You should NEVER modify it.
+ * Returns the limbs each skin zone's pixels lie on, as alist(body zone = DIRT_LIMB_BIT() of each). Its keys are the
+ * body zones of the limbs skin dirt draws on: the head, the chest, the arms with their hands and the legs. Mess draws
+ * on the head, the chest and the legs, where aimed mess lands. A zone's overlay draws while a splat lies on one of its
+ * limbs. The chest's rows from DIRT_BELT down lie on the legs, and an arm takes its hand. You should NEVER modify it.
  */
 /proc/dirt_skin_zone_limbs()
 	RETURN_TYPE(/alist)

@@ -196,6 +196,9 @@
 	var/film
 	/// The film windows, each list(pixels across, pixels up).
 	var/list/windows
+	/// alist(pixels across = the line's height there), each worked out the first time its column asks. A feature is
+	/// made for one level of one field, so it's one view's.
+	var/alist/line_at
 
 /**
  * Arguments:
@@ -238,7 +241,12 @@
 /datum/dirt_canvas_feature/ground_coat/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
 	if(up <= solid)
 		return 1
-	var/depth = line(view.along(mob_x), view.lateral(mob_x), samples) - up
+	line_at ||= alist()
+	var/height = line_at[mob_x]
+	if(isnull(height))
+		height = line(view.along(mob_x), view.lateral(mob_x), samples)
+		line_at[mob_x] = height
+	var/depth = height - up
 	if(depth < -1.6)
 		return 0
 	if(depth < 0)
@@ -371,6 +379,9 @@
 	var/light = FALSE
 	/// Whether its material is glossy (DIRT_MATERIAL_GLOSSY), set by the rasteriser.
 	var/glossy = FALSE
+	/// For a blast, alist(pixels across = how squarely a point there faces it), each worked out the first time its
+	/// column asks. A feature is made for one level of one field, so it's one view's.
+	var/alist/facing_at
 
 /**
  * Arguments:
@@ -389,7 +400,12 @@
 	if(cause == DIRT_CAUSE_PLUNGE)
 		thickness = dirt_plunge_thickness(mob_x, up, level, draws, light, glossy, FALSE, samples, index)
 	else
-		thickness = dirt_blast_thickness(mob_x, up, dirt_facing_amount(view.theta(mob_x), draws.facing), level, draws, light, samples, index)
+		facing_at ||= alist()
+		var/facing = facing_at[mob_x]
+		if(isnull(facing))
+			facing = dirt_facing_amount(view.theta(mob_x), draws.facing)
+			facing_at[mob_x] = facing
+		thickness = dirt_blast_thickness(mob_x, up, facing, level, draws, light, samples, index)
 	if(light && thickness > 0)
 		thickness = dirt_light_cover(thickness, mob_x, up, draws.seed, dirt_field_spread_noise(samples, "light top", index, mob_x, up, draws.seed + 43, 3) > 0.72, samples, index)
 	return thickness
@@ -407,6 +423,9 @@
 	var/seed
 	/// The noise's scale, in pixels.
 	var/scale
+	/// alist(pixels across = how much it covers there), each worked out the first time its column asks. A feature is
+	/// made for one level of one field, so it's one view's.
+	var/alist/faced_at
 
 /**
  * Arguments:
@@ -422,7 +441,11 @@
 /// Returns film where the noise passes its density, scaled by how squarely the point faced the impact, and the body
 /// tone where it's densest. The noise doesn't depend on the level, so its field samples it once.
 /datum/dirt_canvas_feature/facing_patches/thickness(datum/dirt_canvas_view/view, mob_x, up, alist/samples, index)
-	var/faced = density * dirt_facing_amount(view.theta(mob_x), facing) ** 1.5
+	faced_at ||= alist()
+	var/faced = faced_at[mob_x]
+	if(isnull(faced))
+		faced = density * dirt_facing_amount(view.theta(mob_x), facing) ** 1.5
+		faced_at[mob_x] = faced
 	var/noise = dirt_field_spread_noise(samples, "facing patches", index, mob_x, up, seed, scale)
 	if(noise > 1 - faced)
 		return noise > 1 - faced * 0.55 ? DIRT_BODY_T : DIRT_FILM_T
@@ -634,15 +657,15 @@
 /**
  * Returns one level of a canvas cause on a whole canvas, once its coats' rows are drawn (dirt_canvas_coat_rows()): lone
  * pixels go (dirt_cleanup()), then the material's edge, halo or tide, and the kick-up specks (dirt_place_speck()). A
- * material's sheen draws nothing on a canvas: it looks for a leg. Bare skin keeps no core and nothing smaller than 2 px;
- * hair takes film unless a whole-body coat covers it, and never core.
+ * material's sheen draws nothing on a canvas, as it looks for a leg. Hair takes film unless a whole-body coat covers
+ * it, and never core.
  *
  * Arguments:
  * - drawn: The level's pixels.
  * - features: The level's features (dirt_canvas_features()).
  * - material: The /datum/dirt_material it's made of.
  * - view: The canvas's view.
- * - surface_kind: DIRT_SURFACE_FUR, DIRT_SURFACE_CLOTH, DIRT_SURFACE_SKIN or DIRT_SURFACE_HAIR.
+ * - surface_kind: DIRT_SURFACE_FUR, DIRT_SURFACE_CLOTH or DIRT_SURFACE_HAIR.
  */
 /proc/dirt_canvas_finish_level(datum/dirt_pixels/drawn, list/features, datum/dirt_material/material, datum/dirt_canvas_view/view, surface_kind)
 	RETURN_TYPE(/datum/dirt_pixels)
@@ -667,11 +690,9 @@
 		if(start)
 			var/start_row = floor((start - 1) / width)
 			dirt_place_speck(drawn, dirt_soft_speck(start - 1 - start_row * width, start_row, speck.drip, width, view.height), used_rows, used_columns)
-	if(surface_kind == DIRT_SURFACE_SKIN)
-		drawn = dirt_skin_rules(drawn, FALSE)
-	else if(surface_kind == DIRT_SURFACE_HAIR)
+	if(surface_kind == DIRT_SURFACE_HAIR)
 		var/list/roles = drawn.roles
-		for(var/index in drawn.drawn_indexes || dirt_index_range(length(roles)))
+		for(var/index in 1 to length(roles))
 			if(roles[index] == DIRT_ROLE_BODY || roles[index] == DIRT_ROLE_CORE)
 				roles[index] = covered ? DIRT_ROLE_BODY : DIRT_ROLE_FILM
 	return drawn
@@ -758,7 +779,7 @@
  * - variant: 0 to DIRT_VARIANTS - 1.
  * - canvas: A DIRT_CANVAS_* define.
  * - direction: The direction.
- * - surface_kind: DIRT_SURFACE_FUR, DIRT_SURFACE_CLOTH (a taur suit's), DIRT_SURFACE_SKIN or DIRT_SURFACE_HAIR.
+ * - surface_kind: DIRT_SURFACE_FUR, DIRT_SURFACE_CLOTH (a taur suit's) or DIRT_SURFACE_HAIR.
  * - side: The mob's dirtier side, 1 or -1.
  */
 /proc/dirt_canvas_rasterise(cause, datum/dirt_material/material, level, variant, canvas, direction, surface_kind = DIRT_SURFACE_FUR, side = 1)
@@ -789,7 +810,7 @@
 	var/datum/dirt_canvas_view/view = field.view
 	var/list/roles = merged.roles
 	var/width = view.width
-	for(var/index in merged.drawn_indexes || dirt_index_range(length(roles)))
+	for(var/index in 1 to length(roles))
 		if(!roles[index])
 			continue
 		var/row = floor((index - 1) / width)
@@ -1036,9 +1057,9 @@
 	return edges
 
 /**
- * Returns smoke, wear or machine work on a tail or a wing: film at a large scale (small blotches read as a pinto
- * pattern), from the "wing:<cause>:<variant>" stream; at level-3 smoke also a broken band along the top edge, where soot
- * settles. Drawn inside a canvas entry's drafting.
+ * Returns smoke, wear or machine work on a tail or a wing, or kneeling on a tail: film at a large scale (small blotches
+ * read as a pinto pattern), from the "wing:<cause>:<variant>" stream. Smoke at level 3 and up also draws a broken band
+ * along the top edge, where soot settles. Drawn inside a canvas entry's drafting.
  *
  * Arguments:
  * - mask: alist(index = TRUE) on the shape's pixels.
@@ -1150,7 +1171,7 @@
 /proc/dirt_wing_rasterise(alist/mask, cause, datum/dirt_material/material, level, variant, direction, side = 1)
 	RETURN_TYPE(/datum/dirt_pixels)
 #ifdef DIRT_DRAFT_EXACT
-	if(!SSdirt.drafting && material.id != DIRT_MATERIAL_MESS)
+	if(!SSdirt.drafting)
 		return dirt_drafted(GLOBAL_PROC_REF(dirt_wing_rasterise), args.Copy())
 #endif
 	var/list/size = dirt_canvases()[DIRT_CANVAS_WINGS]
@@ -1160,8 +1181,6 @@
 		return dirt_douse_rasterise(mask, material, level, variant, DIRT_CANVAS_WINGS, direction)
 	if(copytext(cause, 1, length(DIRT_CAUSE_SLIMED) + 1) == DIRT_CAUSE_SLIMED)
 		return dirt_splat_rasterise(mask, cause, material, level, variant, DIRT_SHAPE_WINGS, direction, side)
-	if(copytext(cause, 1, length(DIRT_CAUSE_AIMED_PREFIX) + 1) == DIRT_CAUSE_AIMED_PREFIX)
-		return new /datum/dirt_pixels(width, height)
 	switch(cause)
 		if(DIRT_CAUSE_PLUNGE, DIRT_CAUSE_BLAST, DIRT_CAUSE_FALL, DIRT_CAUSE_SPLASH)
 			return dirt_clip_to_shape(dirt_canvas_rasterise(cause, material, level, variant, DIRT_CANVAS_WINGS, direction, DIRT_SURFACE_FUR, side), mask)
@@ -1266,13 +1285,10 @@
 	var/width = view.width
 	var/left = rows * width
 	// a level each turn, for as long as `left` lasts
-	for(var/turn in 1 to max(level, 1))
+	for(var/turn in 1 to level)
 		if(done)
 			return TRUE
 		if(!drawn)
-			if(drawing_level >= level)
-				done = TRUE
-				return TRUE
 			draws ||= dirt_douse_draws(dirt_general_stream("douse:[num2text(variant, 12)]"))
 			drawing_level++
 			drawn = new(width, view.height)
@@ -1300,11 +1316,9 @@
 			break
 		if(left <= 0)
 			return FALSE
-	if(!done)
-		return FALSE
 	if(surface_kind == DIRT_SURFACE_HAIR)
 		var/list/roles = merged.roles
-		for(var/index in merged.drawn_indexes || dirt_index_range(length(roles)))
+		for(var/index in 1 to length(roles))
 			if(roles[index] == DIRT_ROLE_CORE)
 				roles[index] = DIRT_ROLE_BODY
 	mask = null
@@ -1344,7 +1358,7 @@
 			var/datum/dirt_pixels/cap = dirt_douse_rasterise(mask, material, 1, variant, canvas, direction, surface_kind)
 			var/list/roles = cap.roles
 			var/width = cap.width
-			for(var/index in cap.drawn_indexes || dirt_index_range(length(roles)))
+			for(var/index in 1 to length(roles))
 				if(!roles[index] || roles[index] == DIRT_ROLE_GLINT)
 					continue
 				var/row = floor((index - 1) / width)

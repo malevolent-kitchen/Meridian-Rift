@@ -163,7 +163,7 @@
 		var/datum/dirt_splat/oldest
 		for(var/datum/component/dirtiness/carrier as anything in carriers)
 			var/datum/dirt_splat/candidate = carrier.oldest_mess()
-			if(candidate && (!oldest || candidate.serial < oldest.serial))
+			if(candidate && (!oldest || candidate.last_serial < oldest.last_serial))
 				oldest = candidate
 				oldest_carrier = carrier
 		if(!oldest_carrier)
@@ -172,7 +172,7 @@
 		LAZYOR(.[oldest_carrier], list(organ_slot))
 
 /**
- * Returns the carriers of a person's splats: their own, then each worn item's.
+ * Returns the carriers of a person's splats: their own, then each worn item's, suit storage's included.
  *
  * Arguments:
  * - target: The person.
@@ -183,7 +183,11 @@
 	var/datum/component/dirtiness/own = target.GetComponent(/datum/component/dirtiness)
 	if(own)
 		carriers += own
-	for(var/obj/item/worn as anything in target.get_equipped_items())
+	var/list/worn_items = target.get_equipped_items()
+	// get_equipped_items() leaves suit storage out with the pockets, though suit storage is drawn
+	if(target.s_store)
+		worn_items += target.s_store
+	for(var/obj/item/worn as anything in worn_items)
 		var/datum/component/dirtiness/carrier = worn.GetComponent(/datum/component/dirtiness)
 		if(carrier)
 			carriers += carrier
@@ -219,11 +223,7 @@
 		return
 	if(target.dna?.species?.type == /datum/species/monkey)
 		return
-	var/alist/drawn_limbs = alist()
-	for(var/zone, limb_kind in dirt_zone_limbs())
-		var/obj/item/bodypart/limb = target.get_bodypart(zone)
-		if(limb?.drawn_sheet())
-			drawn_limbs[limb_kind] = TRUE
+	var/drawn_limbs = dirt_drawn_limbs(target)
 	var/list/lower_zones = dirt_lower_zones()
 	var/taur = istype(target.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR), /obj/item/organ/taur_body)
 	var/list/aim_zones = dirt_aim_zones()
@@ -231,7 +231,7 @@
 		if((taur && (zone in lower_zones)) || !dirt_portal_shows(zone, portal_view))
 			continue
 		for(var/list/area as anything in aim_zones[zone])
-			if(drawn_limbs[area[1]])
+			if(drawn_limbs & DIRT_LIMB_BIT(area[1]))
 				. += zone
 				break
 
@@ -249,19 +249,21 @@
  * Puts a cause's dirt in a material on a person. Each carrier that shows on a limb the cause reaches
  * (dirt_cause_reach(), dirt_shown_carriers()) takes the deposit for those limbs. The carriers are worn items,
  * underclothes and the skin, which takes only the limbs it draws. They share one variant and the person's dirtier side,
- * so the deposit's lines meet across them. Sweat never lands on bare skin or underwear. A taur's lower half takes what
- * reaches the legs it stands in place of. Its taur suit takes that if it wears one, else its taur body does. The suit
- * takes it on every limb the cause reaches, as its hem band and on its upper part over the rider. That upper part also
- * takes what reaches the rider alone, as any garment does. The person's tail, wings, ears, horns and other drawn parts
- * take what their own rules take, each while it's drawn (dirt_shape_slots()). Their hair takes what reaches the hair
- * while it shows (dirt_hair_takes()), and a hat that hides it takes that as a worn item. A carrier holding the same
- * cause and material raises that deposit instead (/datum/component/dirtiness/proc/add_dirt()). Then it takes the oldest
- * splats off past DIRT_MAX_SPLATS and draws what changed, once.
+ * so the deposit's lines meet across them. The sweat cause and a wet material never land on bare skin or underwear. A
+ * taur's lower half takes what reaches the legs it stands in place of. Its taur suit takes that if it wears one, else
+ * its taur body does. The suit takes it on every limb the cause reaches, as its hem band and on its upper part over the
+ * rider. That upper part also takes what reaches the rider alone, as any garment does. The person's tail, wings, ears,
+ * horns and other drawn parts take what their own rules take, each while it's drawn (dirt_shape_slots()). Their hair
+ * takes what reaches the hair while it shows (dirt_hair_takes()), and a hat that hides it takes that as a worn item. A
+ * carrier holding the same cause and material raises that deposit instead
+ * (/datum/component/dirtiness/proc/add_dirt()). Then it takes the oldest splats off past DIRT_MAX_SPLATS and draws what
+ * changed, once.
  *
  * Arguments:
  * - target: The person.
  * - cause: A DIRT_CAUSE_* define, but not mess's, because mess lands where it's aimed (dirt_mess_land()).
- * - material: A DIRT_MATERIAL_* define other than DIRT_MATERIAL_MESS, or a splat's material ("slime#RRGGBB").
+ * - material: A DIRT_MATERIAL_* define other than DIRT_MATERIAL_MESS and DIRT_MATERIAL_BLOOD, or a splat's material
+ *   ("slime#RRGGBB").
  * - level: The deposit's level, kept to 1 up to the cause's top (dirt_cause_max_level()).
  * - variant: 0 to DIRT_VARIANTS - 1, or null for one at random.
  * - colour: Slime's colour, "#RRGGBB", with DIRT_MATERIAL_SLIME.
@@ -273,12 +275,13 @@
 		return 0
 	// validated and keyed as a splat stores it, so one material never splits by its colour's case
 	var/datum/dirt_material/made = dirt_material(material, colour)
-	if(!made || made.id == DIRT_MATERIAL_MESS)
+	if(!made || made.id == DIRT_MATERIAL_MESS || made.id == DIRT_MATERIAL_BLOOD)
 		return 0
 	level = clamp(floor(level), 1, dirt_cause_max_level(cause))
 	variant = isnum(variant) ? clamp(floor(variant), 0, DIRT_VARIANTS - 1) : rand(0, DIRT_VARIANTS - 1)
 	var/reach = dirt_cause_reach(cause, made)
-	var/wet = made.flags & DIRT_MATERIAL_WET
+	// sweat and wet materials keep off bare skin and underwear, which draws general dirt as skin does
+	var/cloth_only = (made.flags & DIRT_MATERIAL_WET) || cause == DIRT_CAUSE_SWEAT
 	var/datum/component/dirtiness/own = target.LoadComponent(/datum/component/dirtiness)
 	// carrier -> what of it changed, as dirt_draw_landing() takes it
 	var/list/changed = list()
@@ -289,7 +292,7 @@
 	for(var/carrier, shown in dirt_shown_carriers(target))
 		var/limbs = shown & reach
 		if(carrier == DIRT_CARRIER_SKIN)
-			if(wet)
+			if(cloth_only)
 				continue
 			limbs &= dirt_drawn_limbs(target)
 		if(!limbs || (hem && carrier == taur_suit))
@@ -297,29 +300,29 @@
 		if(isitem(carrier))
 			var/obj/item/worn = carrier
 			var/datum/component/dirtiness/item_carrier = worn.LoadComponent(/datum/component/dirtiness)
-			item_carrier.add_dirt(cause, made.key, level, limbs, variant, redraw = FALSE)
+			item_carrier.add_dirt(cause, made.key, level, limbs, variant)
 			changed[item_carrier] = list(null)
 		else if(carrier == DIRT_CARRIER_SKIN)
-			own.add_dirt(cause, made.key, level, limbs, variant, redraw = FALSE)
+			own.add_dirt(cause, made.key, level, limbs, variant)
 			changed[own] = list(null)
 		else
 			var/piece = dirt_underclothes_piece(carrier)
-			if((wet && piece == DIRT_UNDERCLOTHES_UNDERWEAR) || !own.add_underclothes_dirt(piece, cause, made.key, level, limbs, variant, redraw = FALSE))
+			if((cloth_only && piece == DIRT_UNDERCLOTHES_UNDERWEAR) || !own.add_underclothes_dirt(piece, cause, made.key, level, limbs, variant))
 				continue
 			changed[own] = list(null)
 		landed++
 	// on every limb the cause reaches, for when a biped wears it, and its upper part draws them too
 	if(hem)
 		var/datum/component/dirtiness/suit_carrier = taur_suit.LoadComponent(/datum/component/dirtiness)
-		suit_carrier.add_dirt(cause, made.key, level, reach, variant, redraw = FALSE)
+		suit_carrier.add_dirt(cause, made.key, level, reach, variant)
 		changed[suit_carrier] = list(null)
 		landed++
 	for(var/organ_slot in dirt_shape_slots(target, cause, made, !!taur_suit))
-		own.add_dirt(cause, made.key, level, NONE, variant, redraw = FALSE, organ_slot = organ_slot)
+		own.add_dirt(cause, made.key, level, NONE, variant, organ_slot = organ_slot)
 		LAZYOR(changed[own], organ_slot)
 		landed++
 	if(dirt_hair_takes(target, cause, made))
-		own.add_dirt(cause, made.key, level, NONE, variant, redraw = FALSE, organ_slot = DIRT_CARRIER_HAIR)
+		own.add_dirt(cause, made.key, level, NONE, variant, organ_slot = DIRT_CARRIER_HAIR)
 		LAZYOR(changed[own], DIRT_CARRIER_HAIR)
 		landed++
 	dirt_draw_landing(target, changed)
@@ -344,9 +347,8 @@
  * isn't one. They're the union of what the reference generator's deposits of the cause draw on the plain human
  * template. The union takes in every general material of the material's shape class
  * (/datum/dirt_material/proc/shape_class()). It covers every level, variant and side, on cloth, skin and a bare body's
- * painted designs. Materials alike in shape reach alike, and a halo reaches further: sweat alone keeps off the head.
- * The two tables below are written from the reference generator and pinned by the parity corpus's reach cases
- * (dirt_manifest).
+ * painted designs. Materials alike in shape reach alike, and a halo reaches further. Wear and sweat reach the head only
+ * in a material with a halo. The two tables below are written from the reference generator.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.

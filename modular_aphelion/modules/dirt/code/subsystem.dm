@@ -9,15 +9,15 @@
 #define DIRT_MASK_CACHE_SIZE 256
 /// How many splats' rasters SSdirt keeps. Each is one text under its key, with four characters for each run of pixels
 /// in one role and thickness (/datum/dirt_pixels/proc/drawn()). A run averages about 2.1 pixels, so the text is about
-/// 37% shorter than at three characters a pixel. That makes about 0.85-1.4 KB each, from 1.3-2.0 KB measured at three a
-/// pixel, scratch included, so under 2.9 MB. At about 200 players the live keys (about 6400) outnumber it, so an idle
+/// 37% shorter than at three characters a pixel, which measures 1.3-2.0 KB with scratch. That makes about 0.85-1.4 KB
+/// each, scratch included, so under 2.9 MB. At about 200 players the live keys (about 6400) outnumber it, so an idle
 /// player's old splats are rasterised again when that body's masks are made again.
 #define DIRT_RASTER_CACHE_SIZE 2048
 /// How many whole sprite directions dirt_sprite_pixels() keeps, the ones read most lately: about 1.1 KB each, so under
 /// 300 KB. Only SSdirt's pieces read them: a template up to 40, a body's masks a few dozen.
 #define DIRT_SPRITE_READS 256
 /// How many sprites' facings dirt_sprite_facings() keeps, about 180 bytes each, so under 400 KB: the genital sheets
-/// hold about 1200 states parts are read from.
+/// hold about 1200 states parts are read from. SSdirt.sprite_one_way keeps as many sprites.
 #define DIRT_SPRITE_FACINGS 2048
 /// What a cached raster's directions are joined by: drawn() writes only "0" to "o" (ASCII 48 to 111).
 #define DIRT_RASTER_SEPARATOR ","
@@ -74,16 +74,17 @@
 	return FALSE
 
 /**
- * Makes the masks mess is drawn with, a piece at a time, in the tick time other subsystems leave over, and keeps the
+ * Makes the masks dirt is drawn with, a piece at a time, in the tick time other subsystems leave over, and keeps the
  * newest of them.
  *
  * Masks asked for that aren't made yet are queued here (masks_for()), behind the template of the body they're drawn on
  * if that isn't built yet (template_for()), and behind the plain human template, queued at init, which every mark is
- * sized by (dirt_metric()) and underclothes are judged on. Each fire works through the queue in order until the tick
- * runs short. Finished masks go in `masks`, and each body that drew without them meanwhile, if it's still around, is
- * drawn again at the end of the fire (redraw_dirt()). Masks asked for again while they wait are the same job, which
- * only notes another body to draw again. A job that fails is cached as failed, and isn't queued again while that's
- * kept.
+ * sized by (dirt_metric()) and underclothes are judged on. Each fire works through the queue from the front until the
+ * tick runs short. Jobs keep their order, except that an animated wag's job waits behind every other job queued
+ * (add()). Finished masks go in `masks`, and sweat's multipliers in `wet_icons`. Each body that drew without them
+ * meanwhile, if it's still around, is drawn again at the end of the fire (redraw_dirt()). Masks asked for again while
+ * they wait are the same job, which only notes another body to draw again. A job that fails is cached as failed, and
+ * isn't queued again while that's kept.
  *
  * DIRT_MASKS_DEFERRED turns the queue on: without it every mask is made as it's asked for.
  */
@@ -95,10 +96,15 @@ SUBSYSTEM_DEF(dirt)
 	ss_flags = SS_BACKGROUND
 	runlevels = RUNLEVEL_LOBBY | RUNLEVELS_DEFAULT
 	can_fire = FALSE
-	/// Jobs waiting, oldest first. The first may be part made.
+	/// Jobs waiting, oldest first. The first may be part made. Admins can't edit it (vv_edit_var()).
 	var/list/queue = list()
-	/// Bodies to draw again for finished masks, by weak reference -> DIRT_REDRAW_* flags.
+	/// Bodies to draw again for finished masks, by weak reference -> DIRT_REDRAW_* flags. Admins can't edit it
+	/// (vv_edit_var()).
 	var/list/redraws = list()
+	/// The weak reference of the body redraw_next() is drawing again, else null. That body's own carrier ignores the
+	/// slot changes the redraw makes (/datum/component/dirtiness/proc/on_overlay_changed()), as nothing worn changed.
+	/// Admins can't edit it (vv_edit_var()).
+	var/datum/weakref/redrawing
 	/// Masks by request key: /datum/dirt_masks, or FALSE when they can't be made. The newest DIRT_MASK_CACHE_SIZE are
 	/// kept. Admins can't edit it (vv_edit_var()).
 	var/datum/bulge_bounded_cache/dirt_masks/masks = new
@@ -112,16 +118,21 @@ SUBSYSTEM_DEF(dirt)
 	var/datum/bulge_bounded_cache/dirt_recent/templates/templates = new
 	/// Template jobs waiting, by template key. Admins can't edit it (vv_edit_var()).
 	var/alist/template_jobs = alist()
-	/// Each splat's rasters on a template and surface, by "template key|surface kind|zone:level:variant": one text of
-	/// its /datum/dirt_pixels/proc/drawn() in each direction (fetch_direction()). Masks asked for again with one more
-	/// splat rasterise only that one. Admins can't edit it (vv_edit_var()).
+	/// Each splat's rasters: one text of its /datum/dirt_pixels/proc/drawn() in each direction (fetch_direction()).
+	/// Mess on a body is kept by "template key|surface kind|zone:level:variant". A general deposit, a taur body's
+	/// pools, a drawn part's or the hair's deposit, and each stain's blood below a taur's waist have key forms of their
+	/// own, built where they're rasterised. Masks asked for again with one more splat rasterise only that one. Admins
+	/// can't edit it (vv_edit_var()).
 	var/datum/bulge_bounded_cache/dirt_rasters/rasters = new
 	/// Whole sprite directions read (dirt_sprite_pixels()), the DIRT_SPRITE_READS read most lately. Admins can't edit it
 	/// (vv_edit_var()).
 	var/datum/bulge_bounded_cache/dirt_recent/sprite_reads/sprite_reads = new
-	/// The directions sprites have pixels in (dirt_sprite_facings()), the newest DIRT_SPRITE_FACINGS. Admins can't edit it
-	/// (vv_edit_var()).
+	/// The directions sprites show pixels in as they're drawn (dirt_sprite_facings()), the newest DIRT_SPRITE_FACINGS.
+	/// Admins can't edit it (vv_edit_var()).
 	var/datum/bulge_bounded_cache/dirt_facings/sprite_facings = new
+	/// Whether sprites have one direction, so they're read as their south view every way
+	/// (dirt_sprite_read_facing()), the newest DIRT_SPRITE_FACINGS. Admins can't edit it (vv_edit_var()).
+	var/datum/bulge_bounded_cache/dirt_facings/sprite_one_way = new
 	/// What dirt_metric() returns, once measured. Admins can't edit it (vv_edit_var()).
 	var/alist/metrics
 	/// The job building human_template and measuring `metrics`, while it waits.
@@ -129,7 +140,8 @@ SUBSYSTEM_DEF(dirt)
 	/// The plain human template, kept for the round once built, or FALSE if it couldn't be and won't be built again.
 	/// Underclothes coverage is judged on it (dirt_underclothes_on()). Admins can't edit it (vv_edit_var()).
 	var/datum/dirt_template/human_template
-	/// The materials but slime, by id (dirt_material()), made at their first use. Admins can't edit it (vv_edit_var()).
+	/// The materials but slime and blood, by id (dirt_material()), made at their first use. Admins can't edit it
+	/// (vv_edit_var()).
 	var/alist/materials
 	/// Slime's materials by "slime#RRGGBB", the newest DIRT_SLIME_COLOURS made. Admins can't edit it (vv_edit_var()).
 	var/datum/bulge_bounded_cache/dirt_slimes/slime_materials = new
@@ -186,6 +198,7 @@ SUBSYSTEM_DEF(dirt)
 	rasters = SSdirt.rasters
 	sprite_reads = SSdirt.sprite_reads
 	sprite_facings = SSdirt.sprite_facings
+	sprite_one_way = SSdirt.sprite_one_way
 	metrics = SSdirt.metrics
 	metric_job = SSdirt.metric_job
 	human_template = SSdirt.human_template
@@ -200,9 +213,10 @@ SUBSYSTEM_DEF(dirt)
 	wag_sprites = SSdirt.wag_sprites
 
 /**
- * Refuses admin edits of the caches and the jobs waiting. A mask, template, measure, material, draft-stream word, sweat
- * multiplier or wag's sprites edited by hand would be drawn for the rest of the round. A list of jobs replaced would
- * break masks_for() for the round.
+ * Refuses admin edits of the caches, the jobs waiting and the bodies waiting or being drawn again. A mask, template,
+ * measure, material, draft-stream word, sweat multiplier or wag's sprites edited by hand would be drawn for the rest of
+ * the round. A list of jobs replaced would break masks_for() for the round, and a queue or list of bodies replaced
+ * would lose what waits in it. A body set by hand as the one being drawn again would have its own slot changes ignored.
  *
  * Arguments:
  * - var_name: The var.
@@ -212,7 +226,7 @@ SUBSYSTEM_DEF(dirt)
  * - TRUE/FALSE: Whether the var was edited.
  */
 /datum/controller/subsystem/dirt/vv_edit_var(var_name, var_value)
-	if(var_name == NAMEOF(src, masks) || var_name == NAMEOF(src, mask_jobs) || var_name == NAMEOF(src, templates) || var_name == NAMEOF(src, template_jobs) || var_name == NAMEOF(src, rasters) || var_name == NAMEOF(src, sprite_reads) || var_name == NAMEOF(src, sprite_facings) || var_name == NAMEOF(src, metrics) || var_name == NAMEOF(src, human_template) || var_name == NAMEOF(src, materials) || var_name == NAMEOF(src, slime_materials) || var_name == NAMEOF(src, blood_materials) || var_name == NAMEOF(src, draft_words) || var_name == NAMEOF(src, draft_open) || var_name == NAMEOF(src, drafting) || var_name == NAMEOF(src, lattice) || var_name == NAMEOF(src, lattice_points) || var_name == NAMEOF(src, wet_icons) || var_name == NAMEOF(src, wag_sprites))
+	if(var_name == NAMEOF(src, queue) || var_name == NAMEOF(src, redraws) || var_name == NAMEOF(src, redrawing) || var_name == NAMEOF(src, masks) || var_name == NAMEOF(src, mask_jobs) || var_name == NAMEOF(src, templates) || var_name == NAMEOF(src, template_jobs) || var_name == NAMEOF(src, rasters) || var_name == NAMEOF(src, sprite_reads) || var_name == NAMEOF(src, sprite_facings) || var_name == NAMEOF(src, sprite_one_way) || var_name == NAMEOF(src, metrics) || var_name == NAMEOF(src, human_template) || var_name == NAMEOF(src, materials) || var_name == NAMEOF(src, slime_materials) || var_name == NAMEOF(src, blood_materials) || var_name == NAMEOF(src, draft_words) || var_name == NAMEOF(src, draft_open) || var_name == NAMEOF(src, drafting) || var_name == NAMEOF(src, lattice) || var_name == NAMEOF(src, lattice_points) || var_name == NAMEOF(src, wet_icons) || var_name == NAMEOF(src, wag_sprites))
 		return FALSE
 	return ..()
 
@@ -244,7 +258,7 @@ SUBSYSTEM_DEF(dirt)
 /**
  * Returns the plain human template, built now out of its place in the queue if it isn't built yet. It's for what can't
  * wait, because general dirt is judged on it as it lands (dirt_shown_carriers()). It's queued at init, so it's built
- * long before anyone lands dirt. This is for tests and for a landing in the first moments of the round. Returns null if
+ * long before anyone lands dirt, and this is for a landing in the first moments of the round. Returns null if
  * it can't be built. A build that failed is kept as failed for the round, as a failed job is, so no landing builds it
  * again.
  */
@@ -320,7 +334,7 @@ SUBSYSTEM_DEF(dirt)
 	can_fire = TRUE
 
 /**
- * Returns the next splat serial: the order splats landed in, across every body and item.
+ * Returns the next serial, which orders every splat landing or raise and every blood landing, on any body or item.
  */
 /datum/controller/subsystem/dirt/proc/next_serial()
 	return ++serial
@@ -348,12 +362,13 @@ SUBSYSTEM_DEF(dirt)
  * - request: What the masks are made from.
  * - redraw_body: The body drawing them, drawn again once they're made.
  * - redraw_flags: DIRT_REDRAW_* flags, what to draw again on it.
- * - previous: The masks the asking drawing draws until these are made, or null. A job made here holds them for
- *   limb_masks() (/datum/dirt_mask_job/var/previous). A job already waiting keeps its own.
+ * - previous: The masks the asking drawing draws until these are made, or null. A skin's job made here holds them for
+ *   limb_masks() (/datum/dirt_mask_job/var/previous), which no other job runs. A job already waiting keeps its own.
+ * - key: The request's mask_key(), from a caller that has it, or null to work it out.
  */
-/datum/controller/subsystem/dirt/proc/masks_for(datum/dirt_mask_request/request, mob/living/carbon/human/redraw_body, redraw_flags, datum/dirt_masks/previous = null)
+/datum/controller/subsystem/dirt/proc/masks_for(datum/dirt_mask_request/request, mob/living/carbon/human/redraw_body, redraw_flags, datum/dirt_masks/previous = null, key = null)
 	RETURN_TYPE(/datum/dirt_masks)
-	var/key = request.mask_key()
+	key ||= request.mask_key()
 	var/datum/dirt_mask_job/waiting = mask_jobs[key]
 	if(waiting)
 		waiting.wait(redraw_body, redraw_flags)
@@ -363,13 +378,14 @@ SUBSYSTEM_DEF(dirt)
 	if(!isnull(cached))
 		return cached || null
 	var/datum/dirt_mask_job/job = new(request, key)
-	job.previous = previous
+	if(request.kind == DIRT_MASKS_BODY && request.surface_kind == DIRT_SURFACE_SKIN)
+		job.previous = previous
 #ifdef DIRT_MASKS_DEFERRED
 	// a failed human template is FALSE, not null, so it isn't queued again
 	if(!metrics && !metric_job && isnull(human_template))
 		queue_human_template()
 	if(request.zone_sources)
-		job.template_source = template_for(request.zone_sources)
+		job.template_source = template_for(request.zone_sources, request.template_key)
 	// noted only once it's queued: a runtime before would leave a job nothing makes holding the key
 	mask_jobs[key] = job
 	add(job)
@@ -377,7 +393,7 @@ SUBSYSTEM_DEF(dirt)
 	return null
 #else
 	if(request.zone_sources)
-		job.template_source = template_for(request.zone_sources)
+		job.template_source = template_for(request.zone_sources, request.template_key)
 	mask_jobs[key] = job
 	run_now(job)
 	return kept.fetch(key) || null
@@ -391,12 +407,18 @@ SUBSYSTEM_DEF(dirt)
  * Arguments:
  * - key: The masks' key.
  * - body: The body that no longer draws them, or is being deleted.
+ * - redraw_flags: The DIRT_REDRAW_* flags of the one drawing that no longer draws them, or null for all of the body's.
+ *   A body still waiting with other flags, for another drawing with the same masks, keeps the job.
  */
-/datum/controller/subsystem/dirt/proc/drop_mask_job(key, mob/living/carbon/human/body)
+/datum/controller/subsystem/dirt/proc/drop_mask_job(key, mob/living/carbon/human/body, redraw_flags = null)
 	var/datum/dirt_mask_job/job = key && mask_jobs[key]
 	if(!job)
 		return
-	LAZYREMOVE(job.waiters, WEAKREF(body))
+	var/datum/weakref/dropping_ref = WEAKREF(body)
+	if(redraw_flags && dropping_ref && (LAZYACCESS(job.waiters, dropping_ref) & ~redraw_flags))
+		job.waiters[dropping_ref] &= ~redraw_flags
+		return
+	LAZYREMOVE(job.waiters, dropping_ref)
 	// a body being deleted resolves to none, as one gone does
 	for(var/datum/weakref/body_ref as anything in job.waiters)
 		if(body_ref.resolve())
@@ -411,14 +433,15 @@ SUBSYSTEM_DEF(dirt)
  *
  * Arguments:
  * - zone_sources: The body's sprites, as dirt_zone_sources() returns them.
+ * - key: Their dirt_template_key(), from a caller that has it, or null to work it out.
  *
  * Returns:
  * - /datum/dirt_template: The template.
  * - /datum/dirt_template_job: The job building it, queued.
  * - FALSE: It can't be built.
  */
-/datum/controller/subsystem/dirt/proc/template_for(list/zone_sources)
-	var/key = dirt_template_key(zone_sources)
+/datum/controller/subsystem/dirt/proc/template_for(list/zone_sources, key = null)
+	key ||= dirt_template_key(zone_sources)
 	var/datum/dirt_template_job/waiting = template_jobs[key]
 	if(waiting)
 		return waiting
@@ -522,16 +545,22 @@ SUBSYSTEM_DEF(dirt)
 	var/redraw_flags = redraws[body_ref]
 	redraws.Cut(1, 2)
 	var/mob/living/carbon/human/body = body_ref.resolve()
-	body?.redraw_dirt(redraw_flags)
+	redrawing = body_ref
+	// a runtime mustn't leave the body's own slot changes ignored
+	try
+		body?.redraw_dirt(redraw_flags)
+	catch(var/exception/error)
+		redrawing = null
+		throw error
+	redrawing = null
 
 /**
  * Makes every queued job now and draws the bodies waiting for them again, as masks made as they're asked for would
- * have: for tests, and anything else that has to see mess drawn at once. In a round the queue's own pace keeps ticks
- * short instead.
+ * have: for anything that has to see dirt drawn at once. In a round the queue's own pace keeps ticks short instead.
  *
  * Arguments:
- * - rounds: The most rounds to go, each making what's queued and drawing again what waited for it. A test stopping
- *   after one leaves queued what that round's draws asked for, such as a garment's sweat multiplier.
+ * - rounds: The most rounds to go, each making what's queued and drawing again what waited for it. Stopping after one
+ *   leaves queued what that round's draws asked for, such as a garment's sweat multiplier.
  */
 /datum/controller/subsystem/dirt/proc/finish_all(rounds = DIRT_MAX_FINISH_ROUNDS)
 	for(var/finish_round in 1 to min(rounds, DIRT_MAX_FINISH_ROUNDS))
@@ -572,7 +601,12 @@ SUBSYSTEM_DEF(dirt)
 /datum/dirt_mask_job/finished()
 	SSdirt.mask_jobs -= key
 	var/datum/bulge_bounded_cache/kept = request.kind == DIRT_MASKS_WET ? SSdirt.wet_icons : SSdirt.masks
-	kept.put(key, (failed || !masks) ? FALSE : masks)
+	var/made = (failed || !masks) ? FALSE : masks
+	// in its place if the key is kept, else as the newest
+	if(isnull(LAZYACCESS(kept.entries, key)))
+		kept.store_value(key, made)
+	else
+		kept.entries[key] = made
 	if(masks && !failed && sprite_frames && !sprite_frames_kept)
 		var/datum/dirt_wag_source/wag = request.shape_source
 		SSdirt.wag_sprites.store_value(wag.sprite_key(), sprite_frames)
@@ -602,7 +636,7 @@ SUBSYSTEM_DEF(dirt)
 /datum/bulge_bounded_cache/dirt_recent/sprite_reads
 	limit = DIRT_SPRITE_READS
 
-/// Keeps the newest DIRT_SPRITE_FACINGS sprites' facings.
+/// Keeps the newest DIRT_SPRITE_FACINGS sprites' facings, or whether each has one direction (sprite_one_way).
 /datum/bulge_bounded_cache/dirt_facings
 	limit = DIRT_SPRITE_FACINGS
 
@@ -630,20 +664,6 @@ SUBSYSTEM_DEF(dirt)
 /// Keeps the newest DIRT_BLOOD_COLOURS blood materials. One dropped is made again from its colour when next asked for.
 /datum/bulge_bounded_cache/dirt_bloods
 	limit = DIRT_BLOOD_COLOURS
-
-/**
- * Puts a value under a key: in its place if the key is kept, else as the newest. SSdirt keeps masks and sweat's
- * multipliers this way.
- *
- * Arguments:
- * - key: The key.
- * - value: The masks, or FALSE.
- */
-/datum/bulge_bounded_cache/proc/put(key, value)
-	if(isnull(LAZYACCESS(entries, key)))
-		return store_value(key, value)
-	entries[key] = value
-	return value
 
 /// Keeps the newest DIRT_RASTER_CACHE_SIZE splats' rasters, each one text: its drawn() in each direction, in
 /// dirt_mask_directions() order, joined by DIRT_RASTER_SEPARATOR, empty where it isn't rasterised yet.
@@ -734,6 +754,8 @@ SUBSYSTEM_DEF(dirt)
 		update_worn_glasses()
 	if(redraw_flags & DIRT_REDRAW_EARS)
 		update_worn_ears()
+	if(redraw_flags & DIRT_REDRAW_SUIT_STORE)
+		update_suit_storage()
 
 #undef DIRT_MAX_FINISH_ROUNDS
 #undef DIRT_TEMPLATE_CACHE_SIZE

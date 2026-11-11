@@ -11,7 +11,8 @@
 	var/list/roles
 	/// Each drawn pixel's thickness, from 0 to 1. Where masks merge, the thicker one wins a pixel its role ties on.
 	var/list/thicknesses
-	/// Whether it's a splat at the top level, which covers: where splats merge, it keeps every piece (dirt_merge()).
+	/// Whether it covers, so that where splats merge it keeps every piece (dirt_merge()). Mess at the top level covers,
+	/// and so does every part's field (dirt_part_field()).
 	var/covers = FALSE
 	/// Every pixel drawn, where it's kept, so a walk that doesn't depend on order visits those pixels alone. They're
 	/// in the order drawn. A pixel cleared since is still listed, and one drawn again after a clear is listed twice.
@@ -185,9 +186,9 @@
 
 /**
  * Returns mess aimed at a zone, drawn on one direction of a body: levels 1 to `level`, each from the deposit's same
- * draws, merged by role rank with the later level winning a tie, then despeckled. A highlight, once drawn, stays: a
- * later run beside it folded it in. The top level then breaks its flat edges, and keeps every pixel of level 3 as it
- * was drawn, at its role or a darker one.
+ * draws, merged by role rank with the later level winning a tie, then despeckled. Only a glint, once drawn, stays,
+ * because a later run beside it folded it in. A fleck is taken like any other role. The top level then breaks its flat
+ * edges, and keeps every pixel of level 3 as it was drawn, at its role or a darker one.
  *
  * Arguments:
  * - zone: A DIRT_ZONE_* define, not DIRT_ZONE_COCK.
@@ -290,7 +291,7 @@
 /proc/dirt_rasterise_deposit(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted, alist/level_features = null, alist/deposit_samples = null)
 	RETURN_TYPE(/datum/dirt_pixels)
 	if(dirt_coverage_cause(cause))
-		var/datum/dirt_canvas_field/body/field = new(cause, material, level, variant, side, surface_kind, surface, painted, level_features, deposit_samples)
+		var/datum/dirt_canvas_field/body/field = new(cause, material, level, variant, side, surface_kind, surface, painted, level_features)
 		for(var/band in 1 to field.level * ceil(surface.height / field.band_rows))
 			if(field.draw_rows(field.band_rows))
 				break
@@ -361,16 +362,13 @@
 	var/datum/dirt_feature/coverage/cover
 	/// Its mask job's features of the deposit by level, which the job's fields share (dirt_level_features()), or null.
 	var/alist/level_features
-	/// Its mask job's table of the noise those features sample (/datum/dirt_mask_job/var/deposit_samples), or null.
-	var/alist/deposit_samples
 
 /**
  * Arguments:
  * - cause: DIRT_CAUSE_PLUNGE, DIRT_CAUSE_BLAST or DIRT_CAUSE_DOUSE.
- * - material, level, variant, side, surface_kind, surface, painted, level_features, deposit_samples: As
- *   dirt_rasterise()'s.
+ * - material, level, variant, side, surface_kind, surface, painted, level_features: As dirt_rasterise()'s.
  */
-/datum/dirt_canvas_field/body/New(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted, alist/level_features = null, alist/deposit_samples = null)
+/datum/dirt_canvas_field/body/New(cause, datum/dirt_material/material, level, variant, side, surface_kind, datum/dirt_surface/surface, painted, alist/level_features = null)
 	// not a canvas's, so the canvas field's New() isn't run
 	src.cause = cause
 	src.material = material
@@ -381,7 +379,6 @@
 	src.surface = surface
 	src.painted = painted
 	src.level_features = level_features
-	src.deposit_samples = deposit_samples
 	surface_rows = dirt_surface_rows(surface)
 	merged = new(surface.width, surface.height)
 	merged.drawn_indexes = list()
@@ -404,7 +401,7 @@
 		return TRUE
 	if(!features)
 		drawing_level++
-		features = dirt_runs_apart(dirt_level_features(level_features, cause, drawing_level, variant, side, deposit_samples), surface, surface_rows)
+		features = dirt_runs_apart(dirt_level_features(level_features, cause, drawing_level, variant, side), surface, surface_rows)
 		cover = locate(/datum/dirt_feature/coverage) in features
 		cover.set_material(material, surface_kind == DIRT_SURFACE_SKIN)
 		next_row = 0
@@ -426,7 +423,8 @@
 
 /**
  * Lays one level of a deposit over the levels under it, changing them: each pixel takes the level's role where it
- * ranks as high or higher. A highlight, once drawn, stays: a later run beside it folded it in.
+ * ranks as high or higher. Only a glint, once drawn, stays, because a later run beside it folded it in. A fleck is
+ * taken like any other role.
  *
  * Arguments:
  * - merged: The levels under it, changed.
@@ -479,8 +477,9 @@
  * direction to ask makes them, and each later one takes them unbound (/datum/dirt_feature/proc/unbind()) to bind on
  * its own view. A job draws one deposit's directions back to back, so the level keys them. The job's
  * /datum/dirt_mask_job/proc/rasterise_next() stays on the same splat until it's made in every direction, then drops
- * them. Each of a job's features samples its noise through the job's table (/datum/dirt_feature/proc/noise()), which
- * is handed to it every time. You should NEVER modify them.
+ * them. Each of a job's features samples its noise through the job's table (/datum/dirt_feature/proc/noise()), handed
+ * to it here by each caller that passes one. A body field passes none, so noise() samples afresh for its features.
+ * You should NEVER modify them.
  *
  * Arguments:
  * - kept: The job's /datum/dirt_mask_job/var/deposit_features, filled here, or null.
@@ -714,8 +713,8 @@
  * diagonals take film at most. On skin, a feature with a skin role draws in it. Cloth draws its rim a role lighter,
  * so a garment keeps its outline, though a contact point keeps its tone.
  *
- * Before it's drawn, the level's first whole-body coat (/datum/dirt_feature/coverage) is told its material's light and
- * glossy flags and whether it's on skin.
+ * A whole-body coat (/datum/dirt_feature/coverage) comes bound, told its material and surface by the body field that
+ * bound it (/datum/dirt_canvas_field/body).
  *
  * Then the steps run in the reference generator's order. Bare legs streak, unless a whole-body coat covers them (a
  * plunge below level 3 still streaks). A light material thins up the legs, unless a whole-body coat clumps it. Lone
@@ -757,7 +756,6 @@
 			coats += feature
 	var/material_flags = material?.flags
 	var/datum/dirt_feature/coverage/cover = locate() in coats
-	cover?.set_material(material, on_skin)
 	for(var/datum/dirt_feature/feature as anything in coats)
 		if(feature.covering)
 			surface.outline()

@@ -855,7 +855,8 @@
 
 /**
  * Returns the parts a body draws that take mess, lowest drawn first: the pecs guide if its chest takes one, then each
- * genital drawn (dirt_part_drawn()).
+ * genital drawn (dirt_part_drawn()). A gloryhole's occupant draws their penis only through its relay, as
+ * can_draw_on_bodypart() rules (portal_relays_penis()), so it doesn't shape the body's mess.
  *
  * Arguments:
  * - body: The body.
@@ -863,7 +864,10 @@
 /proc/dirt_body_parts(mob/living/carbon/human/body)
 	RETURN_TYPE(/list)
 	. = list()
+	var/relayed = body.portal_relays_penis()
 	for(var/obj/item/organ/genital/part in body.organs)
+		if(relayed && istype(part, /obj/item/organ/genital/penis))
+			continue
 		var/datum/dirt_part_source/source = dirt_part_drawn(part, body)
 		if(source)
 			. += source

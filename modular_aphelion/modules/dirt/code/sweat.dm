@@ -54,7 +54,7 @@
 
 /datum/dirt_drawing
 	/// The key of the multiplier last asked for and what it was worked out from (current_wet()): list(the key, the
-	/// masks' key, the garment as current_wet() took it), or null.
+	/// masks' key, the garment as current_wet() took it, the garment's look), or null.
 	var/list/wet_read
 
 /datum/dirt_mask_job
@@ -126,7 +126,8 @@
 		return null
 	// if every entry is equal, the look's text is the same
 	if(!wet_read || wet_read[2] != masks.key || !deep_compare_list(wet_read[3], garment))
-		wet_read = list(dirt_wet_key(dirt_wet_look(garment), masks.key), masks.key, garment)
+		var/look = dirt_wet_look(garment)
+		wet_read = list(dirt_wet_key(look, masks.key), masks.key, garment, look)
 	var/key = wet_read[1]
 	if(key == wet_key)
 		return wet
@@ -136,7 +137,7 @@
 		if(waiting)
 			waiting.wait(body, redraw_flags)
 		else
-			cached = SSdirt.masks_for(new /datum/dirt_mask_request/wet(masks, dirt_wet_look(garment), garment), body, redraw_flags)
+			cached = SSdirt.masks_for(new /datum/dirt_mask_request/wet(masks, wet_read[4], garment), body, redraw_flags, key = key)
 	// hold a made one, or FALSE if it can't be made, so a failed one isn't asked for again
 	if(!isnull(cached))
 		var/datum/dirt_masks/made = cached
@@ -244,7 +245,7 @@
  * - sheet: The sprite's icon file, or an icon made at run time.
  * - state: Its icon state.
  * - colour: Its colour, "#RRGGBB", or null.
- * - direction: The direction to read.
+ * - direction: The direction it's drawn facing. A state with one direction is read facing south.
  * - wet: alist(index = how wet), from dirt_wet_alphas().
  * - shift_x, shift_y: Pixels right and up from the body's canvas to the sprite's.
  * - sprite: icon(sheet, state), made already by a caller reading it in more than one direction, or null to make it
@@ -277,6 +278,7 @@
 	var/first_row = max(first_wet_row - 2, 0)
 	var/last_row = min(last_wet_row + 2, ICON_SIZE_Y - 1)
 	sprite ||= icon(sheet, state)
+	direction = dirt_sprite_read_facing(sheet, state, direction, sprite)
 	var/width = sprite.Width()
 	var/height = sprite.Height()
 	var/list/tint = colour && rgb2num(colour)

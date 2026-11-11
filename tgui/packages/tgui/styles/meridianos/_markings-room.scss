@@ -1,10 +1,10 @@
 // THIS IS AN APHELION UI FILE
-// Augments+ in the club themes (Cyberpunk and Augmentation so far): one fixed
-// room, 900 by 820, that never resizes. Its markings are a club's bathroom
-// mirror: grimy subway tiles, a frameless glass stickered and scratched, two
-// neon tubes lighting the character in it, each zone's markings on a die-cut
-// card stuck up either side, and paint markers on a grimy counter below. The
-// Markings tab is lettered in Rye, neon on black. See MarkingsRoom/.
+// Augments+ in the club themes (Aphelion, Cyberpunk and Augmentation): one
+// fixed room, 900 by 820, that never resizes. Its markings are a club's
+// bathroom mirror: grimy subway tiles, a frameless glass stickered and
+// scratched, two neon tubes lighting the character in it, each zone's markings
+// on a die-cut card stuck up either side, and paint markers on a grimy counter
+// below. The Markings tab is lettered in Rye, neon on black. See MarkingsRoom/.
 //
 // The character in the glass is the preview every tab shows; the room only
 // lights it.
@@ -1713,7 +1713,9 @@ $neon-on: markings-neon-on;
       box-shadow: inset 0 -2px 0 rgb(0 0 0 / 35%);
     }
 
-    &:active {
+    // As specific as the hover rule, so a key pressed under the mouse loses
+    // its shadow.
+    &:active:not(:disabled) {
       box-shadow: none;
       translate: 0 1px;
     }
@@ -1724,7 +1726,8 @@ $neon-on: markings-neon-on;
     padding: 0 12px;
   }
 
-  .MarkingsRoom__pill--on {
+  .MarkingsRoom__pill--on,
+  .MarkingsRoom__pill--on:hover:not(:disabled) {
     background: faded(var(--room-uv), 0.3);
   }
 

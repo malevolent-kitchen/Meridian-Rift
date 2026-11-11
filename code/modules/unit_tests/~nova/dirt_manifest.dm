@@ -1,9 +1,9 @@
 /**
  * The dirt masks the game generates, against the reference generator's: every case of the corpus next to this file
  * (dirt_corpus.json) is built as text by dirt_parity_case_block(), and its MD5 must match the case's line in the
- * manifest beside it (dirt_manifest.txt), which the reference generator writes from the same corpus. A case is a
- * stream of random draws, a set of noise lattice points, or a set of masks in every direction, so a change that moves
- * one draw or one pixel fails here.
+ * manifest beside it (dirt_manifest.txt), which the reference generator writes from the same corpus. A case is the
+ * text one corpus entry builds, of a kind dirt_parity_case_block() describes, so a change that moves one draw, one
+ * pixel or one value fails here.
  *
  * Whenever a case differs, the text of every case is written to data/dirt_masks.txt, to compare case by case
  * with the reference generator's.
@@ -14,7 +14,7 @@
 #define DIRT_MASKS_CURRENT "data/dirt_masks.txt"
 
 /datum/unit_test/dirt_manifest
-	// about 220 s for 3,033 cases: every case is generated, and the body cases rasterise mess on every level up to theirs
+	// every case is generated, and the body cases rasterise mess on every level up to theirs
 	priority = TEST_LONGER
 
 /datum/unit_test/dirt_manifest/Run()

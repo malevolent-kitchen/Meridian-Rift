@@ -3,7 +3,8 @@
 // (dirt_hair_levels()). Its dirt is drawn in one container over the hair
 // (/obj/item/bodypart/head/proc/dirt_hair_overlay()), and in one more over its pieces drawn over hats, where it has
 // them. Its masks lie on the hair's own pixels less its darkest strands, read from the icon the head draws and those
-// pieces together (dirt_hair_source()). They're merged, despeckled and given a wet glint (dirt_hair_dirt()).
+// pieces together (dirt_hair_source()). They're merged, despeckled and given a glint where a material with a sheen
+// lies (dirt_hair_dirt()).
 
 /**
  * Returns the causes that reach the hair, each with the first level at which it reaches it, as the reference
@@ -199,11 +200,11 @@
  * Returns the hair's dirt in one direction, as the reference generator draws it on a hairstyle: the deposits that reach
  * the hair merged (dirt_merge()) on its pixels less its darkest quarter (dirt_hair_kept()), so dirty hair keeps its
  * strands, then despeckled after them (dirt_despeckle()), a pixel that adds taking the material of the first deposit
- * with a pixel there; a wet material's body or core on the hair's top three rows glints at the brightest of them, the
- * first in row-major order on a tie. Every pixel names its material.
+ * with a pixel there. The body or core of a material with a sheen (DIRT_MATERIAL_SHEEN) on the hair's top three rows
+ * glints at the brightest of them, the first in row-major order on a tie. Every pixel names its material.
  *
  * Arguments:
- * - brightness: The hair's pixels in that direction, from dirt_hair_brightness().
+ * - brightness: The hair's pixels in that direction, from dirt_hair_layers_brightness().
  * - pixel_maps: Each deposit's raster on the hair, dirt_shape_rasterise() as hair, in deposit order: those that reach
  *   it at their level alone. Each its own copy.
  * - materials: Their materials, as a splat stores them, in the same order.
@@ -254,7 +255,7 @@
  * row-major order.
  *
  * Arguments:
- * - brightness: The hair's pixels, from dirt_hair_brightness().
+ * - brightness: The hair's pixels, from dirt_hair_layers_brightness().
  */
 /proc/dirt_hair_kept(alist/brightness)
 	RETURN_TYPE(/alist)

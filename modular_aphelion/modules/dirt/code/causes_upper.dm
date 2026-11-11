@@ -1,9 +1,9 @@
 /**
- * Returns machine work's features, in oil or grease. The fingertips take dirt, and the dominant hand takes a level
- * more. Parallel wipes run from the hip down the outer thigh, on cloth. From level 2 it adds a belly wipe and a cheek
- * smudge. At level 3 both hands go dark past the wrist, with smears up the forearms. The dirtier thigh takes wider
- * wipes over a worn patch, the trouser fronts grey over, and the belly and chest smears reach bare skin as film.
- * Level 4 turns solid, black past the wrist, from random draws made after every other.
+ * Returns machine work's features, in oil or grease. The fingertips take dirt, and below level 3 the dominant hand
+ * takes a level more. Parallel wipes run from the hip down the outer thigh, on cloth. From level 2 it adds a belly wipe
+ * and a cheek smudge. At level 3 both hands go dark past the wrist, with smears up the forearms. The dirtier thigh
+ * takes wider wipes over a worn patch, the trouser fronts grey over, and the belly and chest smears reach bare skin as
+ * film. Level 4 turns solid, black past the wrist, from random draws made after every other.
  *
  * Arguments:
  * - level: 1 to 4.
@@ -140,8 +140,9 @@
 	return features
 
 /**
- * Returns smoke's features, in soot or ash: the face and fingertips; on cloth two diagonal wipes off the placket, the
- * collar front and back, the cuffs at the sleeve ends; what settles on the shoulder tops, which bare skin takes as film.
+ * Returns smoke's features, in soot or ash: the face and fingertips, and what settles on the shoulder tops, which bare
+ * skin takes as film. From level 2 the collar front and back darken, bare skin there as film, and on cloth the cuffs
+ * at the sleeve ends and a diagonal wipe off the placket, a second wipe from level 3.
  * At level 3 soot settles from above, down the chest from the collar and shoulders (coal miners, firefighters), the
  * whole head greys, the dirtier shoulder blade and shoulder take patches, and sometimes both cheeks smudge. Level 4 goes
  * harder, from draws made after every other: on bare skin the whole coat from above, unbroken.
@@ -436,8 +437,9 @@
 /**
  * Returns where slime touches for a contact on a zone, the struck spot first: each list(limb, theta, h, radius round,
  * radius up), the radii in pixels. A whole front for a fall on your face, a whole back for lying on your back, the
- * face's sides and the neck, or a limb's outer side; never round a whole arm (a sleeve, a glove) nor a whole leg at the
- * boot (socks, gaiters), and the chest's and back's never down the legs (overalls).
+ * face's sides and the neck, an arm's front and its outer side with the torso beside it, or a leg's front and back.
+ * They never go round a whole arm (a sleeve, a glove) nor a whole leg at the boot (socks, gaiters), and the chest's and
+ * back's never go down the legs (overalls).
  *
  * Arguments:
  * - zone: BODY_ZONE_HEAD, BODY_ZONE_CHEST, DIRT_ZONE_BACK, or an arm's or a leg's BODY_ZONE_* define.

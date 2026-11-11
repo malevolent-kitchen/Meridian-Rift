@@ -6,11 +6,7 @@
 #define DIRT_BLOOD_COLUMN(index) (((index) - 1) % DIRT_TAUR_WIDTH)
 /// A taur canvas index's row.
 #define DIRT_BLOOD_ROW(index) floor(((index) - 1) / DIRT_TAUR_WIDTH)
-/// The crop a taur's uniform and suit stains get at the waist (/obj/item/clothing/proc/fit_worn_effect()).
-#define DIRT_BLOOD_CROP 'modular_nova/master_files/icons/mob/clothing/taur_masking_helpers.dmi'
 // These set the look, the reference's soaked band. Changing any of them reshapes every taur's blood.
-/// A stain pixel fainter than this, out of 255, starts no run.
-#define DIRT_BLOOD_MIN_ALPHA 48
 /// The most runs in a view.
 #define DIRT_BLOOD_RUNS 3
 /// Two runs' starts lie at least this many columns apart.
@@ -29,7 +25,7 @@
 #define DIRT_BLOOD_THICKEN 2
 /// Facing south, how many rows under the hem a run is 2 px wide.
 #define DIRT_BLOOD_LIP_WIDE 2
-/// Out of 255: the most a variant adds to a stain pixel's alpha, so it changes which dense columns run.
+/// Out of 255: one more than the most a variant adds to a stain pixel's alpha, so it changes which dense columns run.
 #define DIRT_BLOOD_PICK_JITTER 96
 /// The lead run's share, in percent, of the rows its column has under the seam: from this...
 #define DIRT_BLOOD_SHARE_LOW 80
@@ -56,8 +52,8 @@
 #define DIRT_BLOOD_TURN_REACH 10
 
 /**
- * Returns the last stain row a taur's waist crop keeps in a direction, read from the crop itself. That's the last of
- * the rows from the top that the crop keeps whole. It's read once a direction.
+ * Returns the last stain row a taur's waist crop keeps in a direction, read from the crop itself (taur_waist_crop()).
+ * That's the last of the rows from the top that the crop keeps whole. It's read once a direction.
  *
  * Arguments:
  * - direction: The direction.
@@ -67,7 +63,7 @@
 	. = rows["[direction]"]
 	if(!isnull(.))
 		return
-	var/icon/crop = icon(DIRT_BLOOD_CROP, "taur")
+	var/icon/crop = taur_waist_crop()
 	. = -1
 	for(var/row in 0 to ICON_SIZE_Y - 1)
 		var/whole = TRUE
@@ -82,10 +78,10 @@
 	rows["[direction]"] = .
 
 /**
- * Returns where a worn blood stain meets a taur's waist crop in a direction, read once from tg's own sheet. It's a
- * list of two lists, both indexed by tile column + 1. The first holds the alpha of each column's stain pixel on the
- * crop's last kept row, out of 255, or null. The second holds TRUE in each column the stain reaches in its last two
- * kept rows, or null.
+ * Returns where a worn blood stain meets a taur's waist crop in a direction, from the stain's last two kept rows of
+ * dirt_blood_sheet_rows(). It's a list of two lists, both indexed by tile column + 1. The first holds the alpha of
+ * each column's stain pixel on the crop's last kept row, out of 255, or null. The second holds TRUE in each column the
+ * stain reaches in its last two kept rows, or null.
  *
  * Arguments:
  * - state: The stain's state in icons/effects/blood.dmi ("coatblood").
@@ -101,20 +97,14 @@
 	var/list/alphas = new /list(ICON_SIZE_X)
 	var/list/near = new /list(ICON_SIZE_X)
 	var/last_kept = dirt_blood_last_kept_row(direction)
-	if(last_kept >= 1 && icon_exists('icons/effects/blood.dmi', state))
-		var/icon/sheet = icon('icons/effects/blood.dmi', state)
-		for(var/row in list(last_kept, last_kept - 1))
-			for(var/column in 0 to ICON_SIZE_X - 1)
-				var/colour = sheet.GetPixel(column + 1, ICON_SIZE_Y - row, null, direction)
-				if(!colour)
-					continue
-				var/list/channels = rgb2num(colour)
-				var/alpha = length(channels) > 3 ? channels[4] : 255
-				if(!alpha)
-					continue
-				near[column + 1] = TRUE
-				if(row == last_kept)
-					alphas[column + 1] = alpha
+	for(var/list/sheet_pixel as anything in dirt_blood_sheet_rows(state, direction))
+		var/row = sheet_pixel[2]
+		if(row < last_kept - 1)
+			continue
+		var/column = sheet_pixel[1]
+		near[column + 1] = TRUE
+		if(row == last_kept)
+			alphas[column + 1] = sheet_pixel[3]
 	. = list(alphas, near)
 	read[key] = .
 
@@ -185,21 +175,7 @@
 	for(var/start in 1 to pixel_count)
 		if(shown[start] < DIRT_BLOOD_MASS_ALPHA || piece_of[start])
 			continue
-		var/list/piece = list(start)
-		piece_of[start] = TRUE
-		// the piece grows as it's walked, and every pixel goes in once
-		for(var/position = 1, position <= length(piece), position++)
-			var/column = DIRT_BLOOD_COLUMN(piece[position])
-			var/row = DIRT_BLOOD_ROW(piece[position])
-			for(var/near_row in row - 1 to row + 1)
-				for(var/near_column in column - 1 to column + 1)
-					if(near_column < 0 || near_column >= DIRT_TAUR_WIDTH || near_row < 0 || near_row >= ICON_SIZE_Y)
-						continue
-					var/near = DIRT_BLOOD_INDEX(near_column, near_row)
-					if(shown[near] >= DIRT_BLOOD_MASS_ALPHA && !piece_of[near])
-						piece_of[near] = TRUE
-						piece += near
-		pieces += list(piece)
+		pieces += list(dirt_blood_piece(shown, start, piece_of, DIRT_BLOOD_MASS_ALPHA))
 	var/list/mass = new /list(pixel_count)
 	var/list/main
 	var/main_low = -1
@@ -224,16 +200,37 @@
 		if(kept)
 			for(var/index in piece)
 				mass[index] = shown[index]
-	if(!rows)
-		return mass
-	// where the height draws each row
-	. = new /list(pixel_count)
-	for(var/drawn_row in 0 to ICON_SIZE_Y - 1)
-		var/source_row = rows[drawn_row + 1]
-		if(isnull(source_row))
-			continue
-		for(var/column in 0 to DIRT_TAUR_WIDTH - 1)
-			.[DIRT_BLOOD_INDEX(column, drawn_row)] = mass[DIRT_BLOOD_INDEX(column, source_row)]
+	return rows ? dirt_blood_rows_drawn(mass, rows) : mass
+
+/**
+ * Returns the 8-connected piece of the taur canvas that a pixel starts, as its indexes in the order they're found, and
+ * marks each as taken.
+ *
+ * Arguments:
+ * - pixels: A number or null per pixel. The piece takes the pixels holding at least `minimum`.
+ * - start: The first pixel, which must hold at least `minimum`.
+ * - piece_of: TRUE on the pixels already in a piece. Changed.
+ * - minimum: The least a pixel holds to be in the piece.
+ */
+/proc/dirt_blood_piece(list/pixels, start, list/piece_of, minimum)
+	RETURN_TYPE(/list)
+	var/list/piece = list(start)
+	piece_of[start] = TRUE
+	// the piece grows as it's walked, and every pixel goes in once
+	for(var/position in 1 to length(pixels))
+		if(position > length(piece))
+			break
+		var/column = DIRT_BLOOD_COLUMN(piece[position])
+		var/row = DIRT_BLOOD_ROW(piece[position])
+		for(var/near_row in row - 1 to row + 1)
+			for(var/near_column in column - 1 to column + 1)
+				if(near_column < 0 || near_column >= DIRT_TAUR_WIDTH || near_row < 0 || near_row >= ICON_SIZE_Y)
+					continue
+				var/near = DIRT_BLOOD_INDEX(near_column, near_row)
+				if(pixels[near] >= minimum && !piece_of[near])
+					piece_of[near] = TRUE
+					piece += near
+	return piece
 
 /**
  * Returns whether a pixel of the taur canvas, or one of the eight round it, is in a mask.
@@ -252,25 +249,24 @@
 	return FALSE
 
 /**
- * Returns the row of the 32 px tile, from the top, that a taur's blood starts on below its garment's stain, by the
- * rider's height. It's one under the stain's last drawn row. The stain is cut at the waist before the height filter
- * stretches the rider, which moves that row, while the taur body under it stays put. A stain moved for a species-shaped
- * sheet (/obj/item/clothing/var/worn_effect_offset) isn't counted, because no such species is a taur by default.
+ * Returns the row of the 32 px tile, from the top, that a taur's blood starts on below its garment's stain, at the
+ * rider's height. It's one under the stain's last drawn row: the last row showing one of the rows the crop keeps. The
+ * stain is cut at the waist before the height filter stretches the rider, which moves that row, while the taur body
+ * under it stays put. The crop keeps the same rows facing every way. A stain moved for a species-shaped sheet
+ * (/obj/item/var/worn_effect_offset) isn't counted, because no such species is a taur by default.
  *
  * Arguments:
- * - height: A HUMAN_HEIGHT_* define.
+ * - rows: The row each row shows at the rider's height (dirt_height_rows()), or null at a height that stretches nothing.
  */
-/proc/dirt_blood_seam_row(height)
-	switch(height)
-		if(HUMAN_HEIGHT_DWARF)
-			return 24
-		if(HUMAN_HEIGHT_SHORTEST, HUMAN_HEIGHT_SHORT)
-			return 22
-		if(HUMAN_HEIGHT_TALL, HUMAN_HEIGHT_TALLER)
-			return 20
-		if(HUMAN_HEIGHT_TALLEST)
-			return 19
-	return 21
+/proc/dirt_blood_seam_row(list/rows)
+	var/last_kept = dirt_blood_last_kept_row(SOUTH)
+	. = last_kept + 1
+	if(!rows)
+		return
+	for(var/drawn_row in ICON_SIZE_Y - 1 to 0 step -1)
+		var/source_row = rows[drawn_row + 1]
+		if(!isnull(source_row) && source_row <= last_kept)
+			return drawn_row + 1
 
 /**
  * Returns which row of a 32 px tall image each of its rows shows once a person's height stretches it, as their rider
@@ -338,14 +334,14 @@
 
 /**
  * Returns what a taur's blood below the waist is drawn from now, or null for none: list(the bloodied garments' stains,
- * the taur-fitted garment's sprite or null, whether the taur body draws, that garment's slot or null). Each stain is
- * list(its state in icons/effects/blood.dmi, its material key, its variant, and for a uniform under a suit the suit's
- * sprite and where its wrapper has the tile (dirt_worn_shift(), null where it's on the tile), or null), with the
- * suit's first. A garment counts while it's drawn and its stain is cut at the waist. That's a uniform or suit, not
- * LARGE_WORN_ICON, on a taur that takes dirt (dirt_read_source(): not Big Legs). A garment's rips draw nothing. The
- * outermost taur-fitted garment (dirt_taur_suit_sprite()) carries what lies on its cloth, and the taur body, while it
- * draws, carries the rest. It's read from the garments and the sprites drawn, so it's never stored, and nothing
- * changes when it goes.
+ * the taur-fitted garment's sprite or null, whether the taur body draws, that garment's slot or null, the outermost
+ * bloodied garment's slot). Each stain is list(its state in icons/effects/blood.dmi, its material key, its variant,
+ * and for a uniform under a suit the suit's sprite and where its wrapper has the tile (dirt_worn_shift(), null where
+ * it's on the tile), or null), with the suit's first. A garment counts while it's drawn and its stain is cut at the
+ * waist (/obj/item/clothing/proc/cuts_effects_at_taur_waist()), on a taur that takes dirt (dirt_read_source()). A
+ * garment's rips draw nothing. The outermost taur-fitted garment (dirt_taur_suit_sprite()) carries what lies on its
+ * cloth, and the taur body, while it draws, carries the rest. It's read from the garments and the sprites drawn, so
+ * it's never stored, and nothing changes when it goes.
  *
  * Arguments:
  * - wearer: The person.
@@ -360,9 +356,9 @@
 		return null
 	var/obj/item/clothing/suit/suit = wearer.wear_suit
 	var/obj/item/clothing/under/uniform = wearer.w_uniform
-	// most taurs' draws find no blood, so they stop here
-	var/suit_bloodied = istype(suit) && GET_ATOM_BLOOD_DECAL_LENGTH(suit) && !(suit.clothing_flags & LARGE_WORN_ICON) && !HAS_TRAIT(suit, TRAIT_NO_WORN_ICON)
-	var/uniform_bloodied = istype(uniform) && GET_ATOM_BLOOD_DECAL_LENGTH(uniform) && !(uniform.clothing_flags & LARGE_WORN_ICON) && !HAS_TRAIT(uniform, TRAIT_NO_WORN_ICON) && !(wearer.obscured_slots & HIDEJUMPSUIT)
+	// most taurs' draws find no blood, so they stop here, at a plain length before the visible blood's list
+	var/suit_bloodied = istype(suit) && GET_ATOM_BLOOD_DNA_LENGTH(suit) && GET_ATOM_BLOOD_DECAL_LENGTH(suit) && suit.cuts_effects_at_taur_waist(wearer) && !HAS_TRAIT(suit, TRAIT_NO_WORN_ICON)
+	var/uniform_bloodied = istype(uniform) && GET_ATOM_BLOOD_DNA_LENGTH(uniform) && GET_ATOM_BLOOD_DECAL_LENGTH(uniform) && uniform.cuts_effects_at_taur_waist(wearer) && !HAS_TRAIT(uniform, TRAIT_NO_WORN_ICON) && !(wearer.obscured_slots & HIDEJUMPSUIT)
 	if(!suit_bloodied && !uniform_bloodied)
 		return null
 	var/obj/item/bodypart/chest = wearer.get_bodypart(BODY_ZONE_CHEST)
@@ -399,7 +395,119 @@
 	var/body_draws = taur.can_draw_on_bodypart(chest, wearer)
 	if(!body_draws && !cloth)
 		return null
-	return list(stains, cloth, body_draws, cloth_slot)
+	return list(stains, cloth, body_draws, cloth_slot, suit_bloodied ? ITEM_SLOT_OCLOTHING : ITEM_SLOT_ICLOTHING)
+
+/**
+ * Returns whether the blood run down below a taur's waist onto a taur-fitted garment's cloth draws over that garment's
+ * dirt. It does while the blood landed after the garment's newest dirt. On the outermost bloodied garment that's its
+ * own stain's side (dirt_stain_over()), so the run keeps it across the hem. Blood run from another garment landed when
+ * the person's carrier last saw blood land at the waist (waist_blood_landed). The taur body's share takes its own side,
+ * against the body's own dirt (/datum/component/dirtiness/proc/waist_blood_over()).
+ *
+ * Arguments:
+ * - wearer: The taur.
+ * - inputs: From dirt_taur_blood_inputs().
+ */
+/proc/dirt_cloth_run_over(mob/living/carbon/human/wearer, list/inputs)
+	var/obj/item/cloth = wearer.get_item_by_slot(inputs[4])
+	if(inputs[4] == inputs[5])
+		return dirt_stain_over(cloth)
+	var/datum/component/dirtiness/cloth_carrier = cloth.GetComponent(/datum/component/dirtiness)
+	if(!length(cloth_carrier?.mess_splats))
+		return TRUE
+	var/datum/component/dirtiness/wearer_carrier = wearer.GetComponent(/datum/component/dirtiness)
+	return wearer_carrier?.waist_blood_landed > cloth_carrier.dirt_landed
+
+/**
+ * Returns whether the blood below a taur's waist draws over the dirt on their taur body: while the body holds dirt, it
+ * does when blood last landed after that dirt (waist_blood_landed, taur_dirt_landed). The garments' own dirt plays no
+ * part, so at the waist a stain can draw under its garment's dirt while the run below it draws over the body's.
+ */
+/datum/component/dirtiness/proc/waist_blood_over()
+	return (length(part_mess_splats[ORGAN_SLOT_EXTERNAL_TAUR]) || length(part_splats?[ORGAN_SLOT_EXTERNAL_TAUR])) && waist_blood_landed > taur_dirt_landed
+
+/datum/component/dirtiness
+	/// The suit whose blood DNA list suit_blood_seen is, as a weakref, so another suit holding the same list counts as
+	/// blood landing (note_waist_blood()).
+	var/datum/weakref/suit_blood_garment
+	/// The uniform whose blood DNA list uniform_blood_seen is, as a weakref.
+	var/datum/weakref/uniform_blood_garment
+
+/**
+ * Notes blood landing on the uniform or suit a taur wears, while its stain runs below the waist (dirt_waist_blood()).
+ * Blood counts as landed now (waist_blood_landed) on a garment other than the one last seen in its slot, and on a blood
+ * DNA list the garment didn't hold when last seen, unless the merge that made it added only blood that draws no stain
+ * (dirt_waist_blood_landed()). A merge makes a new list, so the same DNA landing again counts too. A garment's first
+ * blood is the list it was given, which another garment given that list holds too, so each slot notes its garment
+ * beside its list. A bloodied garment put on counts as its blood landing as it's first noted here. Taking a garment off
+ * and putting it back on counts nothing, unless another bloodied one was worn in that slot meanwhile. It can be called
+ * whenever blood may have landed, as blood lands or as a slot draws, and blood it has noted counts once. On a body
+ * that isn't a taur it returns at once.
+ *
+ * Arguments:
+ * - body: The person this carrier is on.
+ * - stamp: Whether blood not seen before counts as landed now, else it's only noted, as blood that landed before this
+ *   carrier was made.
+ */
+/datum/component/dirtiness/proc/note_waist_blood(mob/living/carbon/human/body, stamp = TRUE)
+	// only a taur's uniform or suit is cut at the waist (cuts_effects_at_taur_waist())
+	if(!(body.bodyshape & BODYSHAPE_TAUR))
+		return
+	var/obj/item/clothing/suit = body.wear_suit
+	var/obj/item/clothing/uniform = body.w_uniform
+	var/list/suit_blood = dirt_waist_blood(suit, body)
+	// a uniform the suit hides runs no blood until it shows, as dirt_taur_blood_inputs() reads it, but a new carrier
+	// notes its blood all the same, as landed before the carrier
+	var/list/uniform_blood = (!stamp || !(body.obscured_slots & HIDEJUMPSUIT)) && dirt_waist_blood(uniform, body)
+	var/landed = dirt_waist_blood_landed(suit, suit_blood, suit_blood_seen, suit_blood_garment) || dirt_waist_blood_landed(uniform, uniform_blood, uniform_blood_seen, uniform_blood_garment)
+	if(suit_blood)
+		suit_blood_seen = suit_blood
+		suit_blood_garment = WEAKREF(suit)
+	if(uniform_blood)
+		uniform_blood_seen = uniform_blood
+		uniform_blood_garment = WEAKREF(uniform)
+	if(landed && stamp)
+		waist_blood_landed = SSdirt.next_serial()
+
+/**
+ * Returns whether a worn garment holds blood landed since note_waist_blood() last saw its slot. It does if it's another
+ * garment than the one seen there, or its blood DNA list is new. A merge makes a new list. It counts when it added
+ * blood that draws a stain on items, or added no DNA at all, as the same blood landing again. A merge that added only
+ * blood that draws no stain counts nothing.
+ *
+ * Arguments:
+ * - garment: The garment in the slot, or null.
+ * - blood: Its list now (dirt_waist_blood()), or null.
+ * - seen: The list last seen in its slot, or null.
+ * - seen_garment: The garment that list was seen on, as a weakref, or null.
+ */
+/proc/dirt_waist_blood_landed(obj/item/garment, list/blood, list/seen, datum/weakref/seen_garment)
+	if(!blood)
+		return FALSE
+	if(!seen || !seen_garment || seen_garment != garment.weak_reference)
+		return TRUE
+	if(blood == seen)
+		return FALSE
+	var/list/added = list()
+	for(var/dna, blood_type in blood)
+		if(!seen[dna])
+			added[dna] = blood_type
+	return !length(added) || has_blood_flag(added, BLOOD_COVER_ITEMS)
+
+/**
+ * Returns a worn garment's blood DNA as its forensics hold it, while the garment shows a stain cut at its taur wearer's
+ * waist, so its blood runs below it (/obj/item/clothing/proc/cuts_effects_at_taur_waist()), as dirt_taur_blood_inputs()
+ * reads it. Returns null otherwise, as for a garment whose blood draws no stain on items, or one drawn with no sprite.
+ *
+ * Arguments:
+ * - garment: The worn uniform or suit, or null.
+ * - wearer: Who wears it.
+ */
+/proc/dirt_waist_blood(obj/item/clothing/garment, mob/living/carbon/human/wearer)
+	RETURN_TYPE(/list)
+	if(!istype(garment) || !GET_ATOM_BLOOD_DNA_LENGTH(garment) || !garment.cuts_effects_at_taur_waist(wearer) || HAS_TRAIT(garment, TRAIT_NO_WORN_ICON) || !GET_ATOM_BLOOD_DECAL_LENGTH(garment))
+		return null
+	return garment.forensics.blood_DNA
 
 /**
  * Returns what a person's blood masks are made from, as a request holds it (/datum/dirt_mask_request/var/blood):
@@ -416,19 +524,23 @@
  */
 /proc/dirt_taur_blood_data(list/inputs, mob/living/carbon/human/body)
 	RETURN_TYPE(/list)
-	return list(inputs[1], inputs[2], inputs[3], dirt_blood_seam_row(body.mob_height), dirt_height_rows(body))
+	var/list/rows = dirt_height_rows(body)
+	return list(inputs[1], inputs[2], inputs[3], dirt_blood_seam_row(rows), rows)
 
 /**
- * Returns blood masks' data as one line of text, to key the masks by and to tell when the data changes.
+ * Returns blood masks' data as one line of text, to key the masks by and to tell when the data changes. Given the taur
+ * body, it starts with the body's shape, as a drawing of the blood checks it (/datum/dirt_drawing/var/parts_key).
  *
  * Arguments:
  * - blood: From dirt_taur_blood_data().
+ * - source: The taur body as dirt reads it, or null.
+ * - materials: Whether it holds each stain's material. Without them it keys what blood's shape alone depends on.
  */
-/proc/dirt_taur_blood_key(list/blood)
-	var/list/parts = list()
+/proc/dirt_taur_blood_key(list/blood, datum/dirt_taur_source/source = null, materials = TRUE)
+	var/list/parts = source ? list(source.shape_key()) : list()
 	for(var/list/stain as anything in blood[1])
 		var/list/shift = stain[6]
-		parts += "[stain[1]]:[stain[2]]:[stain[3]][stain[4] ? ":[dirt_sprite_key(stain[4])]:[stain[5]][shift ? ":[shift[1]],[shift[2]]" : ""]" : ""]"
+		parts += "[stain[1]]:[materials ? stain[2] : ""]:[stain[3]][stain[4] ? ":[dirt_sprite_key(stain[4])]:[stain[5]][shift ? ":[shift[1]],[shift[2]]" : ""]" : ""]"
 	var/list/cloth = blood[2]
 	parts += cloth ? "cloth:[dirt_sprite_key(cloth[1])]:[cloth[2]]" : "bare"
 	parts += "body:[blood[3] ? 1 : 0]|seam:[blood[4]]"
@@ -444,7 +556,8 @@
  * garment's. The third is those of them that show, the fourth the rider's pixels that show off them, and the fifth the
  * rider's hands, drawn over a uniform, in the rider's own rows (dirt_blood_mass()). The last four are masks, each a
  * list TRUE or null per pixel. The rider and the garment are drawn stretched by the height (the data's rows), and the
- * taur body where it is. Its owners are a list of its own.
+ * taur body where it is. Its owners are a list of its own. Facing north, where blood draws nothing
+ * (dirt_blood_continuation()), the owners are empty and the masks null.
  *
  * Arguments:
  * - source: The taur body as dirt reads it.
@@ -454,6 +567,8 @@
  */
 /proc/dirt_blood_carriers(datum/dirt_taur_source/source, datum/dirt_surface/rider, direction, list/blood)
 	RETURN_TYPE(/list)
+	if(direction == NORTH)
+		return list(new /list(DIRT_TAUR_WIDTH * ICON_SIZE_Y), null, null, null, null)
 	var/static/list/hidden_stack = list(DIRT_TAUR_RIDER, DIRT_TAUR_CLOTH)
 	var/list/cloth = blood[2]
 	var/list/rows = blood[5]
@@ -509,14 +624,29 @@
 	var/list/held = new /list(DIRT_TAUR_WIDTH * ICON_SIZE_Y)
 	for(var/index in pixels)
 		held[index] = TRUE
+	var/list/drawn = dirt_blood_rows_drawn(held, rows)
 	. = list()
-	for(var/row in 0 to ICON_SIZE_Y - 1)
-		var/source_row = rows[row + 1]
+	for(var/index in 1 to length(drawn))
+		if(drawn[index])
+			. += index
+
+/**
+ * Returns what a list on the taur canvas holds once its height filter draws it: each row holds what the row it shows
+ * holds, and a row that shows none holds nothing.
+ *
+ * Arguments:
+ * - values: A value or null per pixel.
+ * - rows: The row each row shows (dirt_height_rows()).
+ */
+/proc/dirt_blood_rows_drawn(list/values, list/rows)
+	RETURN_TYPE(/list)
+	. = new /list(DIRT_TAUR_WIDTH * ICON_SIZE_Y)
+	for(var/drawn_row in 0 to ICON_SIZE_Y - 1)
+		var/source_row = rows[drawn_row + 1]
 		if(isnull(source_row))
 			continue
 		for(var/column in 0 to DIRT_TAUR_WIDTH - 1)
-			if(held[DIRT_BLOOD_INDEX(column, source_row)])
-				. += DIRT_BLOOD_INDEX(column, row)
+			.[DIRT_BLOOD_INDEX(column, drawn_row)] = values[DIRT_BLOOD_INDEX(column, source_row)]
 
 /**
  * Returns blood worked out in the rows the game draws a taur-fitted garment at its wearer's height, put back in the
@@ -544,21 +674,15 @@
 	return own
 
 /**
- * Returns the lattice hash of a point as a whole number from 0 to 255: the permutation table's entry. It's
- * dirt_noise_hash() outside drafting, times 255.
+ * Returns the lattice hash of a point as a whole number from 0 to 255: dirt_noise_hash() times 255. Blood is never
+ * drawn while drafting, so it's the permutation table's entry.
  *
  * Arguments:
  * - column, row: The point.
  * - seed: The field's seed, a whole number.
  */
 /proc/dirt_blood_hash_byte(column, row, seed)
-	var/static/list/table
-	table ||= dirt_perm_table()
-	var/seed_high = floor(seed / 256)
-	var/chained = table[DIRT_MODULO(seed, 256) + 1] + DIRT_MODULO(seed_high, 256)
-	chained = table[DIRT_MODULO(chained, 256) + 1] + column
-	chained = table[DIRT_MODULO(chained, 256) + 1] + row
-	return table[DIRT_MODULO(chained, 256) + 1]
+	return floor(dirt_noise_hash(column, row, seed) * 255 + 0.5)
 
 /**
  * Returns the role whose alpha is nearest a stain pixel's, out of haze, film, body and core. A run's first pixel
@@ -568,8 +692,12 @@
  * - alpha: The stain pixel's alpha, out of 255.
  */
 /proc/dirt_blood_nearest_role(alpha)
-	// blood's tints' alphas out of 255, by DIRT_ROLE_* define (dirt_blood_tints())
-	var/static/list/role_alphas = list(39, 79, 135, 205)
+	// blood's tints' alphas out of 255, by DIRT_ROLE_* define, the same in every colour
+	var/static/list/role_alphas
+	if(!role_alphas)
+		role_alphas = list()
+		for(var/list/tint as anything in dirt_blood_tints("#000000"))
+			role_alphas += floor(tint[2] * 255 + 0.5)
 	. = DIRT_ROLE_HAZE
 	var/nearest = abs(role_alphas[DIRT_ROLE_HAZE] - alpha)
 	for(var/role in DIRT_ROLE_FILM to DIRT_ROLE_CORE)
@@ -884,9 +1012,10 @@
 	var/list/blocks = list()
 	for(var/column in 1 to ICON_SIZE_X)
 		var/length_draw = stream.draw()
-		var/bead_draw = stream.draw()
+		// read by nothing, but drawn to keep the stream's place
+		stream.draw()
 		var/side_draw = stream.draw()
-		blocks += list(list(length_draw, bead_draw, side_draw, stream.draw()))
+		blocks += list(list(length_draw, side_draw, stream.draw()))
 	var/seed = stream.randrange(65536)
 	var/list/starts = new /list(ICON_SIZE_X)
 	var/list/bridges = new /list(ICON_SIZE_X)
@@ -899,7 +1028,7 @@
 	var/list/order_keys = list()
 	for(var/column in seed_columns)
 		var/list/block = blocks[column + 1]
-		var/list/sort_key = list(-stain_alphas[column + 1] - floor(block[4] / 256) % DIRT_BLOOD_PICK_JITTER, block[4], column)
+		var/list/sort_key = list(-stain_alphas[column + 1] - floor(block[3] / 256) % DIRT_BLOOD_PICK_JITTER, block[3], column)
 		var/position = length(order) + 1
 		for(var/placed in 1 to length(order))
 			if(dirt_blood_sorts_before(sort_key, order_keys[placed]))
@@ -909,7 +1038,7 @@
 		order_keys.Insert(position, list(sort_key))
 	var/list/picked = list()
 	for(var/column in order)
-		if(!run_seeds[column + 1] || isnull(starts[column + 1]) || stain_alphas[column + 1] < DIRT_BLOOD_MIN_ALPHA || length(picked) >= DIRT_BLOOD_RUNS)
+		if(!run_seeds[column + 1] || isnull(starts[column + 1]) || length(picked) >= DIRT_BLOOD_RUNS)
 			continue
 		if(outer)
 			var/list/start_bridge = bridges[column + 1]
@@ -986,7 +1115,7 @@
 		bent &= path
 		// round the bend its tip is the curve's end, with no bulb
 		var/head_rows = (length(path) >= 2 && !length(bent)) ? min(2, length(path) - 1) : 0
-		var/side = (block[3] % 2) ? 1 : -1
+		var/side = (block[2] % 2) ? 1 : -1
 		if(side_inset)
 			// the bulb widens toward the inside
 			var/tip = path[length(path)]
@@ -1072,7 +1201,7 @@
 		if(isnull(row) || alpha < 24 || (!(column in picked) && dirt_blood_hash_byte(canvas_column, seam_row, seed) >= DIRT_BLOOD_BAND_KEEP))
 			continue
 		var/list/band_bridge = bridges[column + 1]
-		var/depth = length(band_bridge) + 1 + floor(blocks[column + 1][3] / 256) % DIRT_BLOOD_BAND
+		var/depth = length(band_bridge) + 1 + floor(blocks[column + 1][2] / 256) % DIRT_BLOOD_BAND
 		var/top = min(dirt_blood_nearest_role(alpha), DIRT_ROLE_BODY)
 		for(var/band_row in 0 to depth - 1)
 			var/cell
@@ -1125,24 +1254,12 @@
 	for(var/start in 1 to length(roles))
 		if(!roles[start] || piece_of[start])
 			continue
-		var/list/piece = list(start)
-		piece_of[start] = TRUE
+		var/list/piece = dirt_blood_piece(roles, start, piece_of, DIRT_ROLE_HAZE)
 		var/hung = FALSE
-		// the piece grows as it's walked, and every pixel goes in once
-		for(var/position = 1, position <= length(piece), position++)
-			var/index = piece[position]
-			if(!hung && dirt_blood_touches(mass, index))
+		for(var/index in piece)
+			if(dirt_blood_touches(mass, index))
 				hung = TRUE
-			var/column = DIRT_BLOOD_COLUMN(index)
-			var/row = DIRT_BLOOD_ROW(index)
-			for(var/near_row in row - 1 to row + 1)
-				for(var/near_column in column - 1 to column + 1)
-					if(near_column < 0 || near_column >= DIRT_TAUR_WIDTH || near_row < 0 || near_row >= ICON_SIZE_Y)
-						continue
-					var/near = DIRT_BLOOD_INDEX(near_column, near_row)
-					if(roles[near] && !piece_of[near])
-						piece_of[near] = TRUE
-						piece += near
+				break
 		if(!hung)
 			for(var/index in piece)
 				roles[index] = null
@@ -1220,24 +1337,12 @@
 	for(var/start in 1 to length(roles))
 		if(!roles[start] || piece_of[start])
 			continue
-		var/list/piece = list(start)
-		piece_of[start] = TRUE
+		var/list/piece = dirt_blood_piece(roles, start, piece_of, DIRT_ROLE_HAZE)
 		var/on_seam = FALSE
-		// the piece grows as it's walked, and every pixel goes in once
-		for(var/position = 1, position <= length(piece), position++)
-			var/index = piece[position]
+		for(var/index in piece)
 			if(DIRT_BLOOD_ROW(index) == seam_row)
 				on_seam = TRUE
-			var/column = DIRT_BLOOD_COLUMN(index)
-			var/row = DIRT_BLOOD_ROW(index)
-			for(var/near_row in row - 1 to row + 1)
-				for(var/near_column in column - 1 to column + 1)
-					if(near_column < 0 || near_column >= DIRT_TAUR_WIDTH || near_row < 0 || near_row >= ICON_SIZE_Y)
-						continue
-					var/near = DIRT_BLOOD_INDEX(near_column, near_row)
-					if(roles[near] && !piece_of[near])
-						piece_of[near] = TRUE
-						piece += near
+				break
 		if(!on_seam || length(piece) == 1)
 			for(var/index in piece)
 				roles[index] = null
@@ -1250,6 +1355,11 @@
  * over the rider are drawn by the bridge layer, the body's lowest layer that the game draws over the rider. On a
  * taur-fitted garment, only the pixels on its cloth are kept, back in its own rows (dirt_blood_unstretched()).
  *
+ * A continuation is the same for both carriers and in any colour, so SSdirt.rasters keeps each one whole, under an MD5
+ * of the taur body's shape, the rider's template and the blood's data without its materials (dirt_taur_blood_key()),
+ * with the stain's place in the list. That key holds everything the continuation reads, so nothing has to forget it,
+ * and the cache's bound (DIRT_RASTER_CACHE_SIZE) lets the oldest go.
+ *
  * Arguments:
  * - blood: From dirt_taur_blood_data().
  * - carriers: From dirt_blood_carriers() in the direction. Its owners are changed: the rider's pixels the blood crosses
@@ -1257,10 +1367,11 @@
  * - source: The taur body.
  * - direction: The direction.
  * - on_cloth: Whether the carrier is the taur-fitted garment, else the taur body.
+ * - rider_key: The key of the rider's template the carriers were read on (/datum/dirt_template/var/key).
  *
  * Returns a list of /datum/dirt_pixels, one for each stain, in its order.
  */
-/proc/dirt_blood_rasterise(list/blood, list/carriers, datum/dirt_taur_source/source, direction, on_cloth)
+/proc/dirt_blood_rasterise(list/blood, list/carriers, datum/dirt_taur_source/source, direction, on_cloth, rider_key)
 	RETURN_TYPE(/list)
 	. = list()
 	var/list/owners = carriers[1]
@@ -1273,21 +1384,30 @@
 				break
 	var/last_kept = dirt_blood_last_kept_row(direction)
 	var/list/rows = blood[5]
+	var/list/stains = blood[1]
+	var/runs_key = "blood|[md5("[source.shape_key()]|[rider_key]|[dirt_taur_blood_key(blood, null, FALSE)]")]"
 	// what the stains worked out so far hold, the suit's first, so the next one's runs never touch them
 	var/list/outer
-	for(var/list/stain as anything in blood[1])
-		var/list/hidden
-		if(stain[4])
-			hidden = new /list(ICON_SIZE_X)
-			var/list/seam_pixels = list()
-			for(var/column in 1 to ICON_SIZE_X)
-				seam_pixels += last_kept * ICON_SIZE_X + column
-			for(var/index in dirt_sprite_zone_pixels(stain[4], stain[5], "taur_seam_[last_kept]", seam_pixels, direction, stain[6]))
-				hidden[index - last_kept * ICON_SIZE_X] = TRUE
-		// the rider's hands are drawn over a uniform but under a suit, and only uniforms take tg's uniform stain.
-		// North draws none
-		var/list/mass = direction == NORTH ? null : dirt_blood_mass(stain[1], direction, blood[4], rows, stain[1] == "uniformblood" ? carriers[5] : null)
-		var/datum/dirt_pixels/drawn = dirt_blood_continuation(carriers[2], carriers[3], stain[1], direction, blood[4], stain[3], mass, carriers[4], hidden, outer)
+	for(var/stain_number in 1 to length(stains))
+		var/list/stain = stains[stain_number]
+		var/raster_key = "[runs_key]|[stain_number]"
+		var/kept = SSdirt.rasters.fetch_direction(raster_key, direction)
+		var/datum/dirt_pixels/drawn
+		if(kept)
+			drawn = dirt_pixels_from_drawn(kept, DIRT_TAUR_WIDTH, ICON_SIZE_Y)
+		else
+			var/list/hidden
+			if(stain[4] && direction != NORTH)
+				hidden = new /list(ICON_SIZE_X)
+				var/list/seam_pixels = list()
+				for(var/column in 1 to ICON_SIZE_X)
+					seam_pixels += last_kept * ICON_SIZE_X + column
+				for(var/index in dirt_sprite_zone_pixels(stain[4], stain[5], "taur_seam_[last_kept]", seam_pixels, direction, stain[6]))
+					hidden[index - last_kept * ICON_SIZE_X] = TRUE
+			// the rider's hands hide a uniform's stain but not a suit's, which draws over them, and north draws none
+			var/list/mass = direction == NORTH ? null : dirt_blood_mass(stain[1], direction, blood[4], rows, stain[1] == "uniformblood" ? carriers[5] : null)
+			drawn = dirt_blood_continuation(carriers[2], carriers[3], stain[1], direction, blood[4], stain[3], mass, carriers[4], hidden, outer)
+			SSdirt.rasters.store_direction(raster_key, direction, drawn.drawn())
 		// held whole, before either carrier takes its share, so the body's and the cloth's agree
 		outer ||= new /list(length(owners))
 		dirt_blood_hold(outer, drawn.drawn_indexes)
@@ -1306,7 +1426,9 @@
  * Returns the masks of a person's blood below a taur's waist on its taur body, drawn with the body's own images, or
  * null while there are none to draw. It asks for them as ready_skin_masks() does. It's called as the taur body's key is
  * made, and with no blood to draw there, the drawing goes. Masks made for another rider are dropped and made again. A
- * change to the blood, the garments or the height has them made again, with the old ones drawn meanwhile.
+ * change to the blood, the garments or the height has them made again, with the old ones drawn meanwhile. Which side
+ * of the taur body's dirt the blood draws on (waist_blood_over()) is the key's and the draw's to read, and never makes
+ * them again.
  *
  * Arguments:
  * - taur: The taur body's overlay.
@@ -1321,7 +1443,7 @@
 		drop_taur_blood()
 		return null
 	var/list/blood = dirt_taur_blood_data(inputs, body)
-	var/blood_key = "[source.shape_key()]|[dirt_taur_blood_key(blood)]"
+	var/blood_key = dirt_taur_blood_key(blood, source)
 	taur_blood ||= new
 	if(taur_blood.request && !dirt_zone_sources_match(body, taur_blood.request.zone_sources))
 		taur_blood.forget(TRUE)
@@ -1335,7 +1457,8 @@
  * Returns the masks of the blood below a taur's waist lying on a taur-fitted garment's cloth, drawn inset in its worn
  * wrapper. Returns null while there are none to draw. The garment must be the one dirt_taur_blood_inputs() names. Its
  * rows are the wrapper's, which stretch with the rider. With no blood to draw there, the drawing goes. While it draws,
- * taking the garment off stops it (on_dropped()).
+ * taking the garment off stops it (on_dropped()). Which side of the garment's dirt it draws on is noted in
+ * cloth_run_over as the garment draws, the only caller.
  *
  * Arguments:
  * - garment: The item.
@@ -1355,10 +1478,11 @@
 		drop_taur_blood()
 		return null
 	var/list/blood = dirt_taur_blood_data(inputs, wearer)
-	var/blood_key = "[source.shape_key()]|[dirt_taur_blood_key(blood)]"
+	var/blood_key = dirt_taur_blood_key(blood, source)
 	if(!taur_blood)
 		taur_blood = new
 		RegisterSignal(garment, COMSIG_ITEM_DROPPED, PROC_REF(on_dropped))
+	cloth_run_over = dirt_cloth_run_over(wearer, inputs)
 	if(taur_blood.request && !dirt_zone_sources_match(wearer, taur_blood.request.zone_sources))
 		taur_blood.forget(TRUE)
 	else if(taur_blood.request && taur_blood.parts_key != blood_key)
@@ -1383,6 +1507,7 @@
 	if(ishuman(waiter))
 		SSdirt.drop_mask_job(taur_blood.key, waiter)
 	taur_blood = null
+	cloth_run_over = FALSE
 	if(isitem(parent))
 		UnregisterSignal(parent, COMSIG_ITEM_DROPPED)
 
@@ -1401,26 +1526,33 @@
 		qdel(src)
 
 /**
- * Has a taur's blood below the waist drawn again where what it's drawn from changed since it was asked for: the taur
- * body's images, and the taur-fitted garment's. That garment gets a carrier of its own to draw the blood through, made
- * here, outside any render. This runs at every cover check (check_cover()), on anyone, taur or not. It deletes any
- * carrier that holds nothing (holds_nothing()), whatever made it. Unless the uniform or the suit carries the blood now,
- * its carrier first drops any blood it drew, then is deleted if it holds nothing. So is this carrier, once no worn
- * garment's blood would draw below a taur's waist, and its taur body is drawn again without any blood it drew.
+ * Has a taur's blood below the waist drawn again where what it's drawn from changed since it was asked for, or where it
+ * was drawn on the other side of the dirt from the one it takes: the taur body's images, and the taur-fitted garment's.
+ * The two sides are decided apart, as they lie on different dirt. The taur body's is read against the chest's drawn key
+ * (waist_blood_over()), the garment's against what its last draw noted (dirt_cloth_run_over()), so a key or an image
+ * read for anything else can't hide a side left undrawn. That garment gets a carrier of its own to draw the blood
+ * through, made here, outside any render. This runs at every cover check (check_cover()), on anyone, taur or not. It
+ * deletes any carrier that holds nothing (holds_nothing()), whatever made it. Unless the uniform or the suit carries
+ * the blood now, its carrier first drops any blood it drew, then is deleted if it holds nothing. So is this carrier,
+ * once no worn garment's blood would draw below a taur's waist, and its taur body is drawn again without any blood it
+ * drew.
  *
  * Returns whether the taur body's images need drawing again.
  */
 /datum/component/dirtiness/proc/check_taur_blood()
 	var/mob/living/carbon/human/body = parent
 	var/list/inputs = dirt_taur_blood_inputs(body)
-	var/list/blood = inputs && dirt_taur_blood_data(inputs, body)
+	// what the masks are asked for by, on the taur body and on a taur-fitted garment alike
+	var/blood_key
+	if(inputs)
+		var/datum/dirt_taur_source/source = dirt_taur_source(body)
+		blood_key = dirt_taur_blood_key(dirt_taur_blood_data(inputs, body), source)
 	var/obj/item/cloth = inputs?[4] && body.get_item_by_slot(inputs[4])
 	// typed, so an empty slot is skipped
 	for(var/obj/item/garment in list(body.w_uniform, body.wear_suit))
 		var/datum/component/dirtiness/garment_carrier = garment.GetComponent(/datum/component/dirtiness)
 		if(garment == cloth)
-			var/datum/dirt_taur_source/cloth_source = dirt_taur_source(body)
-			if(!garment_carrier || (cloth_source && garment_carrier.taur_blood?.parts_key != "[cloth_source.shape_key()]|[dirt_taur_blood_key(blood)]"))
+			if(!garment_carrier || garment_carrier.taur_blood?.parts_key != blood_key || garment_carrier.cloth_run_over != dirt_cloth_run_over(body, inputs))
 				garment.LoadComponent(/datum/component/dirtiness)
 				garment.update_slot_icon()
 			continue
@@ -1433,10 +1565,10 @@
 		if(garment_drew)
 			garment.update_slot_icon()
 	if(inputs?[3])
-		var/obj/item/organ/taur_body/organ = body.organs_slot[ORGAN_SLOT_EXTERNAL_TAUR]
-		var/datum/bodypart_overlay/mutant/taur_body/taur = organ.bodypart_overlay
-		var/datum/dirt_taur_source/source = taur.dirt_read_source(body.get_bodypart(BODY_ZONE_CHEST))
-		return taur_blood?.parts_key != "[source.shape_key()]|[dirt_taur_blood_key(blood)]"
+		if(taur_blood?.parts_key != blood_key)
+			return TRUE
+		var/drawn_key = body.icon_render_keys[BODY_ZONE_CHEST]
+		return waist_blood_over() != !!(drawn_key && findtextEx(drawn_key, DIRT_TAUR_BLOOD_OVER_KEY))
 	var/drew = !!taur_blood
 	drop_taur_blood()
 	// while a taur-fitted garment carries the blood, this carrier follows it
@@ -1465,8 +1597,6 @@
 #undef DIRT_BLOOD_ON
 #undef DIRT_BLOOD_COLUMN
 #undef DIRT_BLOOD_ROW
-#undef DIRT_BLOOD_CROP
-#undef DIRT_BLOOD_MIN_ALPHA
 #undef DIRT_BLOOD_RUNS
 #undef DIRT_BLOOD_GAP
 #undef DIRT_BLOOD_WOBBLE

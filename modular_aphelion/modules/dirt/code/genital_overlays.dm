@@ -11,10 +11,11 @@
 
 /**
  * A genital carrying mess of its own (its owner's part_mess_splats) draws it with its front layer: one container just
- * over that layer's images, at their layer and offsets, holding the baked image of its share. So it draws wherever the
- * genital does, over clothing or through a portal (penis_only(), lower_body_only()), and takes the height filter with
- * it (dirt_container_over()). A butt's back image draws under every surface, so its share is drawn in that surface's
- * masks; the container holds only the directions its front image shows over what it lies on. A genital drawn over the
+ * over that layer's images, at their layer and offsets, holding the baked image of its share (dirt_container_over()).
+ * So it draws wherever the genital does, over clothing or through a portal (penis_only(), lower_body_only()), and
+ * apply_height() moves it as it moves the genital's images, by a filter or a pixel offset as the genital's
+ * offset_location says. A butt's back image draws under every surface, so its share is drawn in that surface's
+ * masks. The container holds only the directions its front image shows over what it lies on. A genital drawn over the
  * skin takes the skin's general dirt on its own pixels too, from the skin's masks
  * (/datum/dirt_masks/var/baked_by_part), in the same container under its share.
  */
@@ -155,9 +156,10 @@
 /**
  * Returns whether the genital draws on a body now, from the checks can_draw_on_bodypart() makes of it: not on a husk,
  * not closed off by a device, not hidden by its accessory (is_hidden(), which reads clothing and custom layering), and
- * not covered by a look drawn in its place. They're read rather than asked through can_draw_on_bodypart(), which a
- * garment's render reading the parts mustn't call: a penis's resolves its bulge look, which can draw that garment
- * again.
+ * not covered by a look drawn in its place. Its gloryhole check is left out, because a shot through the portal lands
+ * on the penis its relay draws (dirt_part_drawn()). dirt_body_parts() makes that check instead. They're read rather
+ * than asked through can_draw_on_bodypart(), which a garment's render reading the parts mustn't call: a penis's
+ * resolves its bulge look, which can draw that garment again.
  *
  * Arguments:
  * - limb: The limb it's drawn on.

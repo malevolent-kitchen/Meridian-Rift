@@ -17,8 +17,11 @@
 	var/level
 	/// 0 to DIRT_VARIANTS - 1.
 	var/variant
-	/// When it landed, from SSdirt.next_serial(): the lowest goes first past the cap.
+	/// When it first landed, from SSdirt.next_serial(). Where a surface's mess and general deposits merge, they merge
+	/// in this order (cmp_dirt_splats_landed()).
 	var/serial
+	/// When it last landed or was raised, from SSdirt.next_serial(). The lowest goes first past the caps.
+	var/last_serial
 	/// A general deposit's DIRT_CAUSE_* define, or null for mess, whose cause is "aimed_<zone>".
 	var/cause
 	/// What it's made of: a DIRT_MATERIAL_* define, or "slime#RRGGBB" for slime (dirt_material()).
@@ -32,7 +35,7 @@
  * - zone: A DIRT_ZONE_* define for mess, or null.
  * - level: Its level.
  * - variant: 0 to DIRT_VARIANTS - 1.
- * - serial: From SSdirt.next_serial().
+ * - serial: From SSdirt.next_serial(), as it lands.
  * - cause: A general deposit's DIRT_CAUSE_* define, or null for mess.
  * - material: What it's made of, as /datum/dirt_splat/var/material.
  * - limbs: The limbs a general deposit covers, DIRT_LIMB_BIT() of each.
@@ -43,6 +46,7 @@
 	src.level = level
 	src.variant = variant
 	src.serial = serial
+	last_serial = serial
 	// set only where they differ from mess's, so a mess splat stores no extra vars
 	if(cause)
 		src.cause = cause
@@ -94,6 +98,9 @@
 	var/kind
 	/// The body's sprites, as dirt_zone_sources() returns them: its template's. On a taur, the rider's.
 	var/list/zone_sources
+	/// The key of the template its zone sources build (dirt_template_key()), worked out once for the masks' key and for
+	/// finding the template, or null without zone sources.
+	var/template_key
 	/// DIRT_SURFACE_SKIN or DIRT_SURFACE_CLOTH, or DIRT_SURFACE_FUR for a drawn part, DIRT_SURFACE_HAIR for the hair.
 	/// On skin, a taur body's dirt is drawn per layer, on the taur body's own images. On cloth it's drawn over the
 	/// whole canvas, inset on a taur suit.
@@ -134,6 +141,9 @@
 	/// For blood below a taur's waist, what it's drawn from (dirt_taur_blood_data()): on skin, the taur body's share,
 	/// and on cloth, a taur-fitted garment's. Null for other masks.
 	var/list/blood
+	/// For a taur body's own dirt, the row of the rider's surface that each canvas row shows at the rider's height
+	/// (dirt_height_rows()). The rider stretches and the taur body stays put. Null at a height that stretches nothing.
+	var/list/rows
 
 /**
  * Arguments:
@@ -159,11 +169,14 @@
  * - deposit_parts: For skin holding general deposits, the parts drawn over it in some direction (dirt_parts_over()),
  *   or null.
  * - blood: For blood below a taur's waist, from dirt_taur_blood_data(), or null.
+ * - rows: For a taur body's own dirt, the rows its rider shows at its height (dirt_height_rows()), or null.
  */
-/datum/dirt_mask_request/New(kind, list/zone_sources, surface_kind, list/splats, list/parts, datum/dirt_part_source/part_source, datum/dirt_shape_source/shape_source, list/cover, list/clip, list/cut, surface_layer, list/facings, side = 1, painted = FALSE, deposit_surface = null, list/deposit_parts = null, list/blood = null)
+/datum/dirt_mask_request/New(kind, list/zone_sources, surface_kind, list/splats, list/parts, datum/dirt_part_source/part_source, datum/dirt_shape_source/shape_source, list/cover, list/clip, list/cut, surface_layer, list/facings, side = 1, painted = FALSE, deposit_surface = null, list/deposit_parts = null, list/blood = null, list/rows = null)
 	. = ..()
 	src.kind = kind
 	src.zone_sources = zone_sources
+	if(zone_sources)
+		template_key = dirt_template_key(zone_sources)
 	src.surface_kind = surface_kind
 	src.splats = list()
 	for(var/datum/dirt_splat/splat as anything in splats)
@@ -186,6 +199,8 @@
 		src.deposit_parts = deposit_parts
 	if(blood)
 		src.blood = blood
+	if(rows)
+		src.rows = rows
 
 /**
  * Returns the masks' key: an MD5 of what they're drawn on and each splat's zone, level and variant, in order. A general
@@ -195,10 +210,11 @@
  * each direction. For masks drawn on a part or a shape, it adds that part or shape and the directions it draws in. It
  * adds the parts that take the surface's general deposits too. Serials stay out of it, so splats that landed apart
  * draw alike. A part's splats count at the level they draw at. A taur body's count at their own level, because the
- * rider's mess that its pools keep clear of is drawn at that level.
+ * rider's mess that its pools keep clear of is drawn at that level. A taur body's key adds the rows its rider shows at
+ * a height that stretches the rider.
  */
 /datum/dirt_mask_request/proc/mask_key()
-	var/list/key_parts = list(kind, zone_sources ? dirt_template_key(zone_sources) : "", surface_kind)
+	var/list/key_parts = list(kind, template_key || "", surface_kind)
 	var/general = FALSE
 	for(var/datum/dirt_splat/splat as anything in splats)
 		if(splat.cause)
@@ -228,6 +244,9 @@
 		key_parts += "deposit parts:[dirt_parts_key(deposit_parts, surface_layer)]"
 	if(blood)
 		key_parts += "blood:[dirt_taur_blood_key(blood)]"
+	// only when the rider stretches, so an Average rider's masks keep their keys
+	if(rows)
+		key_parts += "rows:[jointext(rows, ",")]"
 	return md5(jointext(key_parts, "|"))
 
 /// Returns every part the request reads: the parts its splats reach, or the part its masks are drawn on.
@@ -236,15 +255,16 @@
 	return part_source ? list(part_source) : parts
 
 /**
- * Returns the sprites a request reads besides its template, each list(icon, icon state, what for): "cover", "clip" or
- * "cut".
+ * Returns the sprites a request reads besides its template, each list(icon, icon state, what for, shift): what for is
+ * "cover", "clip" or "cut", and shift is where a cover sprite's wrapper has the body's tile (dirt_cover_sprites()), or
+ * null.
  */
 /datum/dirt_mask_request/proc/read_sprites()
 	RETURN_TYPE(/list)
 	. = list()
 	for(var/purpose, purpose_sprites in list("cover" = cover, "clip" = clip, "cut" = cut))
 		for(var/list/sprite as anything in purpose_sprites)
-			. += list(list(sprite[1], sprite[2], purpose))
+			. += list(list(sprite[1], sprite[2], purpose, length(sprite) > 2 ? sprite[3] : null))
 
 /**
  * A surface's masks: its mess baked into four-direction RGBA icons (dirt_baked_icon()), registered in the resource
@@ -331,8 +351,14 @@
 	/// alist("cover", "clip" or "cut" = alist(direction = list of TRUE or null per pixel)).
 	var/alist/sprite_pixels = alist()
 	/// For a taur body's or a drawn part's dirt: alist(direction = what each pixel of its canvas shows, from
-	/// dirt_taur_owners()). For a wag, it's the still sprite's, which every frame's dirt is carried from.
+	/// dirt_taur_owners()). For a wag, it's the still sprite's, which every frame's dirt is carried from. A taur body's
+	/// own dirt reads its rider at Average height here, whatever its own, so it's made as at Average height. Blood
+	/// below the waist reads the rider at its height (dirt_blood_carriers()).
 	var/alist/taur_owners = alist()
+	/// For a taur body's own dirt at a height that stretches its rider (/datum/dirt_mask_request/var/rows): the same,
+	/// with the rider stretched. The merge is carried onto the pixels the rider uncovers (dirt_taur_height_fill()), and
+	/// each layer shows the pixels these give it (layers_shown()). Null otherwise.
+	var/alist/height_owners
 	/// The sprite directions its parts or shape are read from, each list(sheet, state, direction, width, height), from
 	/// wanted_reads().
 	var/list/wanted_sprites
@@ -422,11 +448,12 @@
 /// that finds only cached splats left, four merges, a piece for each sprite read, and the icons. A taur body's or a
 /// drawn part's masks take their reads, then four canvas reads and up to three pieces for each splat in each direction.
 /// For mess those are the rider's mess on cloth and on skin, then the pools. Then come a piece that finds only cached
-/// splats left, four merges and the icons. The hair's masks take the same. A wag takes a piece for each state of its
-/// sprite loaded, and its still sprite's dirt takes the same pieces as above, once. Then each frame takes four reads,
-/// four carries and a bake, and its icons come last. A carry takes a piece for each DIRT_CARRY_PIXELS of its canvas at
-/// most. Each deposit's canvas fields, douses or bare taur coats take a band a piece (dirt_field_pieces()). Sweat's
-/// multiplier takes a piece for each direction, and one for the icon.
+/// splats left, four merges and the icons. The hair's masks take the same. At a height that stretches a taur body's
+/// rider, its masks read the canvas again with the rider stretched, in four more pieces. A wag takes a piece for each
+/// state of its sprite loaded, and its still sprite's dirt takes the same pieces as above, once. Then each frame takes
+/// four reads, four carries and a bake, and its icons come last. A carry takes a piece for each DIRT_CARRY_PIXELS of
+/// its canvas at most. Each deposit's canvas fields, douses or bare taur coats take a band a piece
+/// (dirt_field_pieces()). Sweat's multiplier takes a piece for each direction, and one for the icon.
 /datum/dirt_mask_job/most_pieces()
 	if(request.kind == DIRT_MASKS_WET)
 		return length(dirt_mask_directions()) + 1
@@ -440,7 +467,7 @@
 			var/list/size = dirt_canvases()[wag.canvas]
 			carries = 4 * ceil(size[1] * size[2] / DIRT_CARRY_PIXELS) * wag.frames
 		// blood below a taur's waist takes a piece a direction, for every stain at once
-		return reads + loads + (12 * length(request.splats) + 10) * frames + dirt_field_pieces(request.shape_source.canvas) * length(request.splats) + carries + (request.blood ? 4 : 0)
+		return reads + loads + (12 * length(request.splats) + 10) * frames + dirt_field_pieces(request.shape_source.canvas) * length(request.splats) + carries + (request.blood ? 4 : 0) + (request.rows ? 4 : 0)
 	var/fields = 0
 	for(var/datum/dirt_splat/splat as anything in request.splats)
 		if(dirt_coverage_cause(splat.cause))
@@ -457,7 +484,8 @@
  * Returns the sprite directions the request's parts or shape are read from, each list(sheet, state, direction, width,
  * height). That's every state of each in every direction, including the parts taking its general deposits. A wag's
  * are its still sprite's, which its frames are compared with. It has none if SSdirt.wag_sprites holds its sprites
- * (sprite_frames_kept).
+ * (sprite_frames_kept). Blood below a taur's waist draws nothing facing north (dirt_blood_continuation()), so its shape
+ * isn't read that way.
  */
 /datum/dirt_mask_job/proc/wanted_reads()
 	RETURN_TYPE(/list)
@@ -472,6 +500,8 @@
 	if(shape)
 		var/list/size = dirt_canvases()[shape.canvas]
 		for(var/direction in dirt_mask_directions())
+			if(request.blood && direction == NORTH)
+				continue
 			for(var/layer_key, states in shape.layer_states)
 				var/sheet = shape.sheet_of(layer_key)
 				for(var/state in states)
@@ -602,9 +632,12 @@
 
 /**
  * Makes the next piece of a taur body's, a drawn part's or the hair's dirt, once its states are read
- * (read_wanted_sprite()). A piece is what one direction of its canvas shows (dirt_taur_owners(), with a taur body's
- * rider), one splat in one direction (rasterise_taur()), one direction's splats merged (the hair's by hair_merge()),
- * or the icons (taur_masks()). A wag (/datum/dirt_wag_source) loads its sprite a state a piece, then goes a frame at a
+ * (read_wanted_sprite()). A piece is what one direction of its canvas shows (dirt_taur_owners()), one splat in one
+ * direction (rasterise_taur()), one direction of blood below a taur's waist (rasterise_blood()), one direction's splats
+ * merged (the hair's by hair_merge()), or the icons (taur_masks()). A taur body's own dirt reads its rider at Average
+ * height, then again at its own if that height stretches the rider. Each direction's merge is then carried onto the
+ * pixels the stretched rider uncovers (dirt_taur_height_fill()). Blood below the waist reads the rider at its height
+ * (dirt_blood_carriers()). A wag (/datum/dirt_wag_source) loads its sprite a state a piece, then goes a frame at a
  * time. Each frame is read as it's made (frame_owners()), and its dirt is carried from the still sprite's
  * (carry_frame()) and baked into its layers' animated icons (bake_frame()). Then the job puts those together
  * (frame_masks()). The still's dirt is made once, before the first frame is carried, as the still's own masks make it.
@@ -657,6 +690,12 @@
 				return FALSE
 			taur_owners[direction] = dirt_taur_owners(wag ? wag.still : request.shape_source, template ? template.surfaces[direction] : null, direction)
 			return FALSE
+	if(request.rows)
+		height_owners ||= alist()
+		for(var/direction in dirt_mask_directions())
+			if(!height_owners[direction])
+				height_owners[direction] = dirt_taur_owners(request.shape_source, template ? template.surfaces[direction] : null, direction, rows = request.rows)
+				return FALSE
 	if(next_splat <= length(request.splats))
 		rasterise_taur()
 		return FALSE
@@ -673,6 +712,8 @@
 		for(var/alist/pools as anything in splat_rasters)
 			drawn_rasters += pools[direction]
 		merged[direction] = length(drawn_rasters) ? dirt_merge(drawn_rasters, splat_materials, size[1], size[2]) : new /datum/dirt_pixels(size[1], size[2])
+		if(height_owners)
+			dirt_taur_height_fill(merged[direction], taur_owners[direction], height_owners[direction])
 		return FALSE
 	if(!wag)
 		masks = taur_masks()
@@ -859,8 +900,8 @@
  * serves. For a douse it's a field on the shape's pixels in one direction (/datum/dirt_canvas_field/douse), and for a
  * bare taur body's contact coat a field in one direction (/datum/dirt_canvas_field/taur_coat). On a body's template,
  * it's a plunge, a blast or a douse in one direction (/datum/dirt_canvas_field/body). The deposit's fields in every
- * direction share one table of its noise (field_samples). A body's fields also share the deposit's features and their
- * noise (deposit_features, deposit_samples).
+ * direction share one table of its noise (field_samples). A body's fields also share the deposit's features
+ * (deposit_features).
  *
  * Arguments:
  * - splat: The deposit.
@@ -878,7 +919,7 @@
 	if(!field)
 		var/coat_cause = request.shape_source?.kind == DIRT_SHAPE_TAUR ? dirt_taur_coat_cause(splat.cause, surface_kind) : null
 		if(!request.shape_source)
-			field = new /datum/dirt_canvas_field/body(splat.cause, material, splat.level, splat.variant, request.side, surface_kind, template.surfaces[facing], request.painted, (deposit_features ||= alist()), (deposit_samples ||= alist()))
+			field = new /datum/dirt_canvas_field/body(splat.cause, material, splat.level, splat.variant, request.side, surface_kind, template.surfaces[facing], request.painted, (deposit_features ||= alist()))
 		else if(splat.cause == DIRT_CAUSE_DOUSE)
 			field = new /datum/dirt_canvas_field/douse(dirt_shape_mask(taur_owners[facing]), material, splat.level, splat.variant, request.shape_source.canvas, facing, surface_kind)
 		else if(coat_cause)
@@ -933,7 +974,8 @@
  * already made on this shape (and rider) from SSdirt.rasters, which cost no piece. A general deposit lands by the
  * shape's own rules (rasterise_shape_deposit()). Mess makes pools, which keep clear of the rider's mess: the splat at
  * its own level on the rider's cloth and skin. That rider's mess comes from SSdirt.rasters too, as the rider's own
- * masks may have made it, and each one made here is a piece of its own. What's made goes in SSdirt.rasters.
+ * masks may have made it, and each one made here is a piece of its own. The pools are made with the rider at Average
+ * height (taur_owners), so every height shares their rasters. What's made goes in SSdirt.rasters.
  */
 /datum/dirt_mask_job/proc/rasterise_taur()
 	var/static/list/rider_surfaces = list(DIRT_SURFACE_CLOTH, DIRT_SURFACE_SKIN)
@@ -944,13 +986,7 @@
 		if(splat.cause)
 			if(rasterise_shape_deposit(splat, pools))
 				return
-			// made in every direction its fields serve, so they go, with its samples, features and lattice
-			canvas_fields = null
-			field_samples = null
-			deposit_features = null
-			deposit_samples = null
-			lattice = null
-			lattice_points = 0
+			drop_deposit()
 			next_splat++
 			continue
 		var/raster_key = "taur|[request.shape_source.shape_key()]|[template.key]|[splat.level]:[splat.variant]"
@@ -979,8 +1015,9 @@
  * Makes one direction of a general deposit on a taur body or a drawn part (dirt_shape_deposit()), or on the hair as
  * hair (dirt_shape_rasterise()), unless every direction is made. Directions already made on this shape (and rider)
  * come from SSdirt.rasters. They're kept there under the cause, the material's shape class, the level, the variant and
- * the body's side, so materials alike share them. What's made goes in SSdirt.rasters. A deposit under its cause's
- * first hair level (dirt_hair_levels()) makes none on the hair. A deposit that the shape takes from the canvas field
+ * the body's side, so materials alike share them. A taur body's are made as an Average rider shows its canvas
+ * (taur_owners), so every height shares them. What's made goes in SSdirt.rasters. A deposit under its cause's first
+ * hair level (dirt_hair_levels()) makes none on the hair. A deposit that the shape takes from the canvas field
  * (dirt_shape_field_facing()) is drawn from that field a band a piece (field_for()), once for every direction it
  * serves. The hair's is then kept to its crown (dirt_hair_crown()). Every shape's but a taur body's is clipped to its
  * pixels. A taur body's and a taur suit's are kept whole, as dirt_shape_deposit() draws them. A douse on any shape,
@@ -1056,7 +1093,7 @@
 	for(var/direction in dirt_mask_directions())
 		if(first[direction])
 			continue
-		var/list/stains = dirt_blood_rasterise(request.blood, blood_carriers[direction], request.shape_source, direction, request.surface_kind == DIRT_SURFACE_CLOTH)
+		var/list/stains = dirt_blood_rasterise(request.blood, blood_carriers[direction], request.shape_source, direction, request.surface_kind == DIRT_SURFACE_CLOTH, template?.key)
 		for(var/position in 1 to length(stains))
 			var/alist/rasters = splat_rasters[position]
 			rasters[direction] = stains[position]
@@ -1091,7 +1128,8 @@
  * Returns, for each layer of the stack but the rider, the pixels of a taur body's, a drawn part's or the hair's merge
  * that the layer shows: alist(layer key = alist(direction = indexes in row-major order)), with every direction listed.
  * In each direction one walk over the merge's drawn span (/datum/dirt_pixels/proc/drawn_span()) hands each drawn pixel
- * to the layer that shows it (taur_owners). The walk goes in row-major order, as dirt_role_runs() needs the pixels.
+ * to the layer that shows it (height_owners at a height that stretches a taur's rider, else taur_owners). A pixel the
+ * rider shows goes to no layer. The walk goes in row-major order, as dirt_role_runs() needs the pixels.
  */
 /datum/dirt_mask_job/proc/layers_shown()
 	RETURN_TYPE(/alist)
@@ -1104,7 +1142,7 @@
 			shown[direction] = list()
 		shown_by_layer[layer_key] = shown
 	for(var/direction in dirt_mask_directions())
-		var/list/owners = taur_owners[direction]
+		var/list/owners = height_owners?[direction] || taur_owners[direction]
 		var/datum/dirt_pixels/pixel_map = merged[direction]
 		var/list/roles = pixel_map.roles
 		// layer key -> its indexes in this direction
@@ -1154,18 +1192,20 @@
 	splat_rasters[position] = fields
 
 /**
- * Adds a sprite's pixels in every direction to what its kind covers.
+ * Adds a sprite's pixels in every direction to what its kind covers. A sprite with a shift is read where its wrapper
+ * puts it over the body's tile, whatever its size (dirt_sprite_zone_pixels()).
  *
  * Arguments:
- * - sprite: list(icon, icon state, "cover", "clip" or "cut"), from the request's read_sprites().
+ * - sprite: list(icon, icon state, "cover", "clip" or "cut", shift or null), from the request's read_sprites().
  */
 /datum/dirt_mask_job/proc/read_sprite(list/sprite)
 	sprite_pixels[sprite[3]] ||= alist()
 	var/alist/by_direction = sprite_pixels[sprite[3]]
+	var/list/shift = sprite[4]
 	for(var/direction in dirt_mask_directions())
 		by_direction[direction] ||= new /list(ICON_SIZE_X * ICON_SIZE_Y)
 		var/list/covered = by_direction[direction]
-		for(var/index in dirt_sprite_pixels(sprite[1], sprite[2], direction))
+		for(var/index in shift ? dirt_sprite_zone_pixels(sprite[1], sprite[2], "tile", dirt_index_range(ICON_SIZE_X * ICON_SIZE_Y), direction, shift) : dirt_sprite_pixels(sprite[1], sprite[2], direction))
 			covered[index] = TRUE
 
 /**
@@ -1226,14 +1266,20 @@
 				drawn = dirt_rasterise(splat.cause || "[DIRT_CAUSE_AIMED_PREFIX][splat.zone]", material, level, splat.variant, request.side, splat.cause ? deposit_surface : request.surface_kind, template.surfaces[direction], request.painted)
 			rasters[direction] = SSdirt.rasters.store_direction(raster_key, direction, drawn.drawn())
 			return
-		// made in every direction, so its fields go, with its samples, features and lattice
-		canvas_fields = null
-		field_samples = null
-		deposit_features = null
-		deposit_samples = null
-		lattice = null
-		lattice_points = 0
+		drop_deposit()
 		next_splat++
+
+/**
+ * Drops what the job holds for a deposit it has made in every direction: its fields with their samples, its features
+ * with their noise, and its lattice. The deposit's rasters stay in SSdirt.rasters.
+ */
+/datum/dirt_mask_job/proc/drop_deposit()
+	canvas_fields = null
+	field_samples = null
+	deposit_features = null
+	deposit_samples = null
+	lattice = null
+	lattice_points = 0
 
 /**
  * Merges one direction's splats into one mask, the thickest winning each pixel, with the parts drawn under and over the
@@ -1259,28 +1305,6 @@
 		merged[direction] = dirt_merge_with_parts(drawn_rasters, request.splats, split[1], split[2], part_owns[direction], direction, splat_materials, surface)
 	else
 		merged[direction] = dirt_merge(drawn_rasters, splat_materials, surface.width, surface.height, limbs, surface)
-
-/**
- * Clears a general deposit's pixels off the limbs it doesn't cover, changing the mask: a carrier holds a deposit only
- * on the limbs it showed on as it landed, so a garment worn otherwise later keeps it there. A merge decodes a cached
- * raster on those limbs alone instead (dirt_pixels_from_drawn()), keeping the same pixels.
- *
- * Arguments:
- * - pixel_map: The deposit's raster, its own copy.
- * - limbs: The limbs it covers, DIRT_LIMB_BIT() of each, or 0 for every one.
- * - surface: The surface it's rasterised on, whose pixels name their limbs.
- */
-/proc/dirt_keep_limbs(datum/dirt_pixels/pixel_map, limbs, datum/dirt_surface/surface)
-	if(!limbs || (limbs & DIRT_LIMBS_ALL) == DIRT_LIMBS_ALL)
-		return
-	var/list/flags_of = surface.flags_of
-	var/list/roles = pixel_map.roles
-	var/list/thicknesses = pixel_map.thicknesses
-	for(var/index in pixel_map.drawn_indexes || dirt_index_range(length(roles)))
-		var/limb = DIRT_PIXEL_LIMB(flags_of[index])
-		if(roles[index] && !(limb && (limbs & DIRT_LIMB_BIT(limb))))
-			roles[index] = null
-			thicknesses[index] = null
 
 /**
  * Returns the masks for skin: each limb's baked from its runs (limb_runs()), and each part's that takes its general
@@ -1402,23 +1426,17 @@
 	return shown
 
 /**
- * Returns the masks for cloth or a part: baked from canvas_runs(), and the wet pixels kept for sweat's multiplier,
- * which take no colour in the bake.
+ * Returns the masks for cloth or a part: baked from its runs on the pixels canvas_shown() gives, and the wet pixels
+ * kept for sweat's multiplier, which take no colour in the bake.
  */
 /datum/dirt_mask_job/proc/canvas_masks()
 	RETURN_TYPE(/datum/dirt_masks)
 	var/datum/dirt_masks/made = new(key)
-	made.baked = dirt_baked_icon(canvas_runs(), null)
+	var/alist/shown = canvas_shown()
+	made.baked = dirt_baked_icon(dirt_shown_runs(merged, shown), null)
 	if(dirt_holds_wet(splat_materials))
-		made.wet = dirt_wet_drawn(merged, canvas_shown())
+		made.wet = dirt_wet_drawn(merged, shown)
 	return made
-
-/**
- * Returns cloth's or a part's runs, once its pieces are made (dirt_shown_runs()), on the pixels canvas_shown() gives.
- */
-/datum/dirt_mask_job/proc/canvas_runs()
-	RETURN_TYPE(/alist)
-	return dirt_shown_runs(merged, canvas_shown())
 
 /**
  * Returns the pixels cloth's or a part's masks draw, once its pieces are made. On underclothes it's only the pixels
@@ -1579,9 +1597,9 @@
 
 /**
  * Returns a mask made again from its drawn pixels. Given a general deposit's limbs, it keeps the pixels on them alone,
- * as dirt_keep_limbs() keeps a mask: a pixel off them is skipped, never written and never in drawn_indexes, which every
- * merge reads as it read a cleared pixel (no role). Limbs 0 or every limb keep every pixel. A merge reads the text
- * itself instead (dirt_merge()).
+ * because a carrier holds a deposit only on the limbs it showed on as it landed. A pixel off them is skipped. It's
+ * never written and never in drawn_indexes, so every merge reads it as a pixel with no role. Limbs 0 or every limb keep
+ * every pixel. A merge reads the text itself instead (dirt_merge()).
  *
  * Arguments:
  * - drawn: From /datum/dirt_pixels/proc/drawn().
@@ -1807,22 +1825,17 @@
 		var/icon_x = index - row * width
 		var/icon_y = pixel_map.height - row
 		var/list/run = open[role]
-		if(run && run[1] == icon_y && run[3] == icon_x - 1 && run[4] == level && (!materials || open_materials[role] == material))
-			run[3] = icon_x
-		else
-			if(run)
-				var/list/target = open_targets[role]
-				if(!target)
-					var/alist/by_role = (runs[materials ? open_materials[role] : material] ||= alist())
-					var/alist/by_direction = (by_role[role] ||= alist())
-					target = (by_direction[direction] ||= list())
-					open_targets[role] = target
-				target += list(run)
-			run = list(icon_y, icon_x, icon_x, level)
-			open[role] = run
-			if(materials && open_materials[role] != material)
-				open_materials[role] = material
-				open_targets[role] = null
+		if(run)
+			var/list/target = open_targets[role]
+			if(!target)
+				target = dirt_runs_target(runs, materials ? open_materials[role] : material, role, direction)
+				open_targets[role] = target
+			target += list(run)
+		run = list(icon_y, icon_x, icon_x, level)
+		open[role] = run
+		if(materials && open_materials[role] != material)
+			open_materials[role] = material
+			open_targets[role] = null
 		last_index = index
 		last_icon_x = icon_x
 		last_role = role
@@ -1830,12 +1843,24 @@
 		last_material = material
 		last_run = run
 	for(var/role, run in open)
-		var/list/target = open_targets[role]
-		if(!target)
-			var/alist/by_role = (runs[materials ? open_materials[role] : material] ||= alist())
-			var/alist/by_direction = (by_role[role] ||= alist())
-			target = (by_direction[direction] ||= list())
+		var/list/target = open_targets[role] || dirt_runs_target(runs, materials ? open_materials[role] : material, role, direction)
 		target += list(run)
+
+/**
+ * Returns the list one material's runs in one role go in, in one direction, made as its first run goes in
+ * (dirt_role_runs()).
+ *
+ * Arguments:
+ * - runs: alist(material = alist(DIRT_ROLE_* define = alist(direction = runs))), added to.
+ * - material_key: The material.
+ * - role: A DIRT_ROLE_* define.
+ * - direction: The direction.
+ */
+/proc/dirt_runs_target(alist/runs, material_key, role, direction)
+	RETURN_TYPE(/list)
+	var/alist/by_role = (runs[material_key] ||= alist())
+	var/alist/by_direction = (by_role[role] ||= alist())
+	return (by_direction[direction] ||= list())
 
 #undef DIRT_MASK_SOLID
 #undef DIRT_MASK_HALF

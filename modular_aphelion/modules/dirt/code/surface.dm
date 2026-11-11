@@ -101,10 +101,11 @@
 			continue
 		hand_pixels[zone] = points
 		var/icon/sprite = icon(source[1], source[2])
+		var/facing = dirt_sprite_read_facing(source[1], source[2], direction, sprite)
 		var/brightest = -1
 		for(var/index in points)
 			var/row = floor((index - 1) / width)
-			var/list/channels = rgb2num(sprite.GetPixel(index - row * width, height - row, null, direction))
+			var/list/channels = rgb2num(sprite.GetPixel(index - row * width, height - row, null, facing))
 			var/brightness = 0
 			for(var/channel in 1 to 3)
 				brightness += floor(channels[channel] * skin[channel] / 255)
@@ -501,7 +502,7 @@
 	return (!failed && built_count >= length(directions)) ? template : null
 
 /**
- * Builds a dirt template at once, for tests and for anything that can't wait for a subsystem.
+ * Builds a dirt template at once, for anything that can't wait for a subsystem.
  *
  * Arguments:
  * - zone_sources: The sprites to build it from, as dirt_zone_sources() returns them.
@@ -610,9 +611,11 @@
 /**
  * Returns whether a body draws the sprites zone sources name, as dirt_zone_sources() reads them, without building them:
  * the sheet and state of each limb in some zones and of its hand, the eyes, and whether the head is a human's. Skin
- * mess asks it only when what a limb is drawn from has changed since it last matched (skin_reads); a worn garment's
- * mess, a taur suit's pools and the vulva's ring of skin ask it on every draw. A taur body's pools ask it only once
- * what its rider is drawn from differs from what was noted (rider_reads).
+ * mess asks it only when what a limb is drawn from has changed since it last matched (skin_reads). A worn garment's
+ * mess and a taur suit's pools ask it only once what the wearer is drawn from differs from the notes on the wearer's
+ * carrier (dirt_worn_sources_match()), and on every draw without them. A taur body's pools ask it only once what its
+ * rider is drawn from differs from what was noted (rider_reads). The vulva's ring of skin and the blood below a taur's
+ * waist ask it on every draw.
  *
  * Arguments:
  * - body: The body.
@@ -690,7 +693,7 @@
  * Arguments:
  * - sheet: The sprite's icon file, or an icon made at run time.
  * - state: Its icon state.
- * - direction: The direction to read.
+ * - direction: The direction it's drawn facing. A state with one direction is read facing south.
  * - width: The sprite's width: 32, or a drawn shape's canvas width (dirt_canvases()), DIRT_TAUR_WIDTH for a taur body.
  * - height: The sprite's height: 32, or a drawn shape's canvas height, 34 for the wings.
  */
@@ -703,6 +706,7 @@
 	var/icon/sprite = icon(sheet, state)
 	pixels = list()
 	if(sprite.Width() == width && sprite.Height() == height)
+		direction = dirt_sprite_read_facing(sheet, state, direction, sprite)
 		for(var/row in 0 to height - 1)
 			for(var/column in 0 to width - 1)
 				if(sprite.GetPixel(column + 1, height - row, null, direction))
@@ -719,10 +723,10 @@
 	return "[dirt_sprite_key(sheet)]|[state]|[direction]|[width][height == ICON_SIZE_Y ? "" : "|[height]"]"
 
 /**
- * Returns the directions a sprite has pixels in, any opacity counting, as SOUTH, NORTH, EAST and WEST flags: none for a
- * sprite that isn't 32x32. A direction dirt_sprite_pixels() holds is taken from it; any other is read only as far as
- * its first pixel. Parts' layers are worked out from these whenever a body with mess is drawn, so they're kept for far
- * more sprites than whole reads are, in SSdirt.sprite_facings.
+ * Returns the directions a sprite shows pixels in as it's drawn, any opacity counting, as SOUTH, NORTH, EAST and WEST
+ * flags: none for a sprite that isn't 32x32. A direction dirt_sprite_pixels() holds is taken from it, and any other is
+ * read only as far as its first pixel. Parts' layers are worked out from these whenever a body with mess is drawn, so
+ * they're kept for far more sprites than whole reads are, in SSdirt.sprite_facings.
  *
  * Arguments:
  * - sheet: The sprite's icon file, or an icon made at run time.
@@ -736,15 +740,18 @@
 	facings = NONE
 	var/icon/sprite = icon(sheet, state)
 	if(sprite.Width() == ICON_SIZE_X && sprite.Height() == ICON_SIZE_Y)
+		// a state with one direction reads as its south view every way
+		var/one_way = dirt_sprite_read_facing(sheet, state, EAST, sprite) == SOUTH
 		for(var/direction in dirt_mask_directions())
 			var/list/read = SSdirt.sprite_reads.fetch(dirt_sprite_read_key(sheet, state, direction))
-			if(read ? length(read) : dirt_sprite_shows(sprite, direction))
+			if(read ? length(read) : dirt_sprite_shows(sprite, one_way ? SOUTH : direction))
 				facings |= direction
 	return SSdirt.sprite_facings.store_value(key, facings)
 
 /**
- * Returns whether a 32x32 sprite has a pixel in one direction, any opacity counting, reading only as far as its first.
- * Rows go from the middle down, then up from it: parts lie in the canvas's middle and lower rows.
+ * Returns whether a sprite has a pixel in one direction, any opacity counting, reading only as far as its first. It reads
+ * the lower left 32x32 pixels, the whole of a 32x32 sprite. Rows go from the middle down, then up from it: parts lie in
+ * the canvas's middle and lower rows.
  *
  * Arguments:
  * - sprite: The sprite, a whole state.
@@ -763,6 +770,29 @@
 			if(sprite.GetPixel(icon_x, icon_y, null, direction))
 				return TRUE
 	return FALSE
+
+/**
+ * Returns the direction to read a sprite in, to see it as it's drawn facing `direction`. That's south for a state with
+ * one direction, which is drawn as its south view facing every way, and `direction` for any other. Whether a state has
+ * one direction is worked out once for each sheet and state, and kept in SSdirt.sprite_one_way. A state with a pixel
+ * facing `direction` has that direction, as a state lacking it reads no pixel there, so only a state that shows none
+ * that way has its directions counted. The pixel is looked for in the sprite's lower left 32x32 pixels alone.
+ *
+ * Arguments:
+ * - sheet: The sprite's icon file, or an icon made at run time.
+ * - state: Its icon state.
+ * - direction: The direction it's drawn facing.
+ * - sprite: icon(sheet, state), made already by a caller that reads it, or null to make it here if it's needed.
+ */
+/proc/dirt_sprite_read_facing(sheet, state, direction, icon/sprite = null)
+	if(direction == SOUTH)
+		return SOUTH
+	var/key = "[dirt_sprite_key(sheet)]|[state]"
+	var/one_way = SSdirt.sprite_one_way.fetch(key)
+	if(isnull(one_way))
+		sprite ||= icon(sheet, state)
+		one_way = SSdirt.sprite_one_way.store_value(key, !dirt_sprite_shows(sprite, direction) && !length(icon_states(icon(sprite, null, EAST))))
+	return one_way ? SOUTH : direction
 
 /**
  * Returns text naming a sprite's icon: a file's path, or the reference of an icon made at run time, whose text is empty
@@ -825,7 +855,7 @@
  * generator measures it, and serves every body, so marks keep one size whatever the body and the direction.
  *
  * SSdirt measures it before any mask job it queues reads it (/datum/dirt_template_job/metric). Anything else that draws
- * mess, such as the parity manifest, has it measured on the spot.
+ * mess before then has it measured on the spot.
  *
  * Arguments:
  * - limb: A DIRT_LIMB_* define.

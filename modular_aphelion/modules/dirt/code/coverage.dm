@@ -358,8 +358,8 @@
 /**
  * A coat over the whole body from the field in mob space, rather than on one limb. It lies on every pixel of the
  * surface, the margin round the body included. It's a coat, never a recolour, so every level keeps windows and pale
- * materials clump rather than coat. The rasteriser tells it its material and surface (dirt_rasterise_level()). It's a
- * veil, so on a face it keeps to dirt_face_zone()'s limits.
+ * materials clump rather than coat. Its body field tells it its material and surface before it binds the rows
+ * (/datum/dirt_canvas_field/body). It's a veil, so on a face it keeps to dirt_face_zone()'s limits.
  */
 /datum/dirt_feature/coverage
 	veil = TRUE
@@ -397,7 +397,7 @@
 	return cause == DIRT_CAUSE_PLUNGE || cause == DIRT_CAUSE_BLAST || cause == DIRT_CAUSE_DOUSE
 
 /**
- * Tells the coat what dirt_rasterise_level() tells it before it's drawn: its material's light and glossy flags, and
+ * Tells the coat, before its rows are bound (/datum/dirt_canvas_field/body), its material's light and glossy flags, and
  * whether it's on bare skin.
  *
  * Arguments:
@@ -411,16 +411,9 @@
 	src.on_skin = on_skin
 
 /**
- * Binds every pixel of the surface, the margin's too, by calling bind_rows() over every row with samples of its own.
- */
-/datum/dirt_feature/coverage/bind(datum/dirt_surface/surface, alist/surface_rows)
-	drawn_pixels = alist()
-	bind_rows(surface, 0, surface.height - 1, alist())
-
-/**
  * Works out the coat on every pixel of some rows of the surface, the margin's too, by at(), and adds it to
  * drawn_pixels. Each pixel is worked out alone. So rows bound a band at a time from the top, as a body field binds them
- * (/datum/dirt_canvas_field/body), give what bind() gives, in its order.
+ * (/datum/dirt_canvas_field/body), give what every row bound at once gives, in its order.
  *
  * Arguments:
  * - surface: The view's surface.
@@ -611,8 +604,8 @@
 	return features
 
 /**
- * Returns a blast's features: caught in an explosion or a cloud, the side facing it, then everything, the face
- * smudged from level 2 when the blast came from in front.
+ * Returns a blast's features, caught in an explosion or a cloud: the side facing it, then everything. From level 2 the
+ * face is smudged whichever way it came from, as every facing it draws is within 60 degrees of the front.
  *
  * Arguments:
  * - level: 1 to 3.
@@ -623,7 +616,7 @@
 	RETURN_TYPE(/list)
 	var/datum/dirt_cover_draws/draws = dirt_cover_draws(rng)
 	var/list/features = list(new /datum/dirt_feature/coverage/cover(DIRT_CAUSE_BLAST, level, draws))
-	if(level >= 2 && dirt_facing_amount(DIRT_THETA_FRONT, draws.facing) > 0.5)
+	if(level >= 2)
 		features += new /datum/dirt_feature/stamps(side, level, alist(), level >= 3 ? 2 : 0, level >= 3)
 	return features
 

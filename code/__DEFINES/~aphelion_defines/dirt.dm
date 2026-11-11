@@ -162,13 +162,16 @@
 /// The layer skin dirt on a hand draws at: over the hand (BODYPARTS_HIGH_LAYER), which draws over the uniform, and
 /// under gloves.
 #define DIRT_HAND_SKIN_LAYER (BODYPARTS_HIGH_LAYER - 0.05)
-/// The postfix the arm's hand dirt skin overlay's second layer uses (skin.dm), registered into
-/// SSaccessories.all_layer_postfixes (setup_lists() override) for the accessory_layers unit test. No accessory icon
-/// has a state ending in it, so it adds no matrixed colour channel.
+/// The postfix of the second layer of an arm's skin dirt overlay, the layer that draws the hand's dirt (skin.dm). It's
+/// registered in SSaccessories.all_layer_postfixes (the setup_lists() override), which holds every bodypart_overlay
+/// layer postfix. No accessory icon has a state ending in it, so it adds no matrixed colour channel.
 #define DIRT_HAND_LAYER_POSTFIX "hand"
 /// Starts each key mess adds to a limb's render key: a limb drawn under a key carrying it keeps its images on its own
 /// mob (/mob/living/carbon/proc/limb_icons_for()), not in tg's shared limb icon cache.
 #define DIRT_PRIVATE_KEY "dirt-private|"
+/// The entry a taur body adds to its render key while the blood below its waist draws over the taur body's own dirt
+/// (/datum/component/dirtiness/proc/waist_blood_over()). The chest's drawn key holds it while that side is drawn.
+#define DIRT_TAUR_BLOOD_OVER_KEY (DIRT_PRIVATE_KEY + "blood-over")
 /// The images update_body_parts() draws a limb with under the key it was last drawn with. A body holding no private
 /// images reads tg's limb_icon_cache as tg does, and calls limb_icons_for() only for a key the cache lacks: a private
 /// one whose entry left with a swapped limb. It reads `key` more than once, so pass it a variable. For a
@@ -200,8 +203,8 @@
 #define DIRT_MESS_AMOUNT_HEAVY 20
 /// The least amount that goes straight to DIRT_MESS_MAX_LEVEL.
 #define DIRT_MESS_AMOUNT_HUGE 45
-/// The most splats a person carries across their skin, parts and worn items, mess and other dirt together. The oldest
-/// goes first.
+/// The most splats a person carries across their skin, underclothes, parts, drawn parts, hair and worn items, mess and
+/// other dirt together. The one that landed or was raised longest ago goes first.
 #define DIRT_MAX_SPLATS 32
 /// The most general deposits one carrier holds: past it, the oldest goes.
 #define DIRT_CARRIER_DEPOSITS 3
@@ -321,8 +324,8 @@
 /// Whether every deposit but mess draws as the original draft drew it. The draft stream (/datum/dirt_random/draft)
 /// makes the same random draws as Python's random.Random(seed text), and the noise samples the draft's 32-bit noise
 /// hash (dirt_draft_noise()). Comment it out to draw them the portable way, as mess draws: md5 random draws and the
-/// permutation-table hash. The parity manifest pins the draft. Its hash reads tables of 6,144 numbers built at its
-/// first call (dirt_draft_hash_tables()), about 48 KB.
+/// permutation-table hash. The draft's hash reads tables of 6,144 numbers built at its first call
+/// (dirt_draft_hash_tables()), about 48 KB.
 #define DIRT_DRAFT_EXACT
 
 // What a mask request is drawn on.
@@ -370,6 +373,8 @@
 #define DIRT_REDRAW_GLASSES (1<<13)
 /// The ears slot's item (update_worn_ears()).
 #define DIRT_REDRAW_EARS (1<<14)
+/// The suit storage slot's item (update_suit_storage()).
+#define DIRT_REDRAW_SUIT_STORE (1<<15)
 
 /// How many pixels skin mess fades out over before what's worn over it, rather than cut off at its edge.
 #define DIRT_FADE_RINGS 2
@@ -414,8 +419,9 @@
 #define DIRT_MODULO(value, divisor) ((value) - (divisor) * floor((value) / (divisor)))
 
 /// An angle in `degrees` turned into the range -180 up to 180, never 180, as the reference generator wraps one. Exact
-/// from -540 up to 540, which a difference of two thetas never leaves. It reads `degrees` up to five times, so pass it
-/// a variable.
+/// from -540 up to 540. A difference of two thetas stays in that range, except against a painted design's point
+/// copied round the body (dirt_painted_around()), which can reach about -546. That one still wraps past any reach it's
+/// compared with, so it changes no pixel. It reads `degrees` up to five times, so pass it a variable.
 #define DIRT_WRAP_DEGREES(degrees) ((degrees) >= 180 ? (degrees) - 360 : ((degrees) < -180 ? (degrees) + 360 : (degrees)))
 
 /// Admin-only VV action using the Clear Dirt admin verb.

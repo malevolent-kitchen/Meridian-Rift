@@ -1,6 +1,6 @@
 // THIS IS AN APHELION UI FILE
-// Every room's counter keeps its own lettering, capitals and all, but not the wide tracking its mockup gave the
-// small print and the big buttons' titles: at 0.16em the capitals read as spaced-out letters rather than words.
+// Tracks the small print and the big buttons' titles on every room's counter at 0.05em, in the room's own
+// lettering, capitals and all: tracked wider, the capitals read as spaced-out letters rather than words.
 // Loaded after the rooms' own sheets.
 
 .AugmentsRoom {

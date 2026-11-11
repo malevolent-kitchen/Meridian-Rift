@@ -204,6 +204,11 @@ GLOBAL_LIST_INIT(portal_visual_signals, list(
 	var/obj/structure/lewd_portal/portal = buckled
 	return istype(portal) && portal.current_mob == src && portal.portal_mode == WALLSTUCK
 
+/// Whether this human's penis is drawn by a gloryhole's relay alone, while they're its occupant.
+/mob/living/carbon/human/proc/portal_relays_penis()
+	var/obj/structure/lewd_portal/portal = buckled
+	return istype(portal) && portal.current_mob == src && portal.portal_mode == GLORYHOLE
+
 /// Whether candidate has everything we need to draw the current portal mode.
 /obj/structure/lewd_portal/proc/can_relay(mob/living/carbon/human/candidate)
 	if(QDELETED(candidate) || !candidate.dna?.species)
@@ -314,8 +319,7 @@ GLOBAL_LIST_INIT(portal_visual_signals, list(
 /datum/bodypart_overlay/mutant/genital/penis/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
 	. = ..()
 	var/mob/living/carbon/human/human = owner || bodypart_owner.owner
-	var/obj/structure/lewd_portal/portal = human?.buckled
-	if(. && istype(portal) && portal.portal_mode == GLORYHOLE && portal.current_mob == human)
+	if(. && ishuman(human) && human.portal_relays_penis())
 		return FALSE
 
 /// Performs one render pass after a complete equipment/body overlay rebuild.

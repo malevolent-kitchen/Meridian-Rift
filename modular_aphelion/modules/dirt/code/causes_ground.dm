@@ -28,8 +28,8 @@
 	return side > 0 ? list(DIRT_LIMB_R_LEG, DIRT_LIMB_L_LEG) : list(DIRT_LIMB_L_LEG, DIRT_LIMB_R_LEG)
 
 /**
- * Returns the hands' stamp levels, the dominant hand on the dirtier side a level ahead of the other:
- * alist(hand zone = level), 3 at most.
+ * Returns the hands' stamp levels: alist(hand zone = level), 3 at most. The dominant hand, on the dirtier side, is a
+ * level ahead of the other until both reach 3.
  *
  * Arguments:
  * - side: The mob's dirtier side, 1 or -1.
@@ -372,8 +372,9 @@
 	return features
 
 /**
- * Returns a splash's features, from one side (a kicked puddle, a passing cart, a burst pipe): drops across the upper
- * body and arms facing it, some running as drips, and at level 3 two bigger splats.
+ * Returns a splash's features (a kicked puddle, a passing cart, a burst pipe), from the front or from 60 degrees
+ * toward the dirtier side: drops facing it, mostly on the upper body and arms and about one in six on the legs, some
+ * running as drips, and at level 3 two bigger splats.
  *
  * Arguments:
  * - level: 1 to 3.
