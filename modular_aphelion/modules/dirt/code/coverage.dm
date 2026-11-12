@@ -357,7 +357,7 @@
 
 /**
  * A coat over the whole body from the field in mob space, rather than on one limb. It lies on every pixel of the
- * surface, the margin round the body included. It's a coat, never a recolour, so every level keeps windows and pale
+ * surface, the margin round the body included. It's a coat, never a recolour. So every level keeps windows, and light
  * materials clump rather than coat. Its body field tells it its material and surface before it binds the rows
  * (/datum/dirt_canvas_field/body). It's a veil, so on a face it keeps to dirt_face_zone()'s limits.
  */
@@ -397,8 +397,8 @@
 	return cause == DIRT_CAUSE_PLUNGE || cause == DIRT_CAUSE_BLAST || cause == DIRT_CAUSE_DOUSE
 
 /**
- * Tells the coat, before its rows are bound (/datum/dirt_canvas_field/body), its material's light and glossy flags, and
- * whether it's on bare skin.
+ * Tells the coat its material's light and glossy flags, and whether it's on bare skin, before its rows are bound
+ * (/datum/dirt_canvas_field/body).
  *
  * Arguments:
  * - material: The /datum/dirt_material it's made of, or null.
@@ -412,8 +412,8 @@
 
 /**
  * Works out the coat on every pixel of some rows of the surface, the margin's too, by at(), and adds it to
- * drawn_pixels. Each pixel is worked out alone. So rows bound a band at a time from the top, as a body field binds them
- * (/datum/dirt_canvas_field/body), give what every row bound at once gives, in its order.
+ * drawn_pixels. Each pixel is worked out alone. So binding the rows a band at a time from the top gives what binding
+ * every row at once gives, in the same order. A body field binds them that way (/datum/dirt_canvas_field/body).
  *
  * Arguments:
  * - surface: The view's surface.
@@ -604,8 +604,8 @@
 	return features
 
 /**
- * Returns a blast's features, caught in an explosion or a cloud: the side facing it, then everything. From level 2 the
- * face is smudged whichever way it came from, as every facing it draws is within 60 degrees of the front.
+ * Returns a blast's features, for a body caught in an explosion or a cloud: the side facing it, then everything. From
+ * level 2 the face is smudged whichever way the blast came, as every facing it draws is within 60 degrees of the front.
  *
  * Arguments:
  * - level: 1 to 3.

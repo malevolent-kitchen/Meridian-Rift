@@ -57,10 +57,10 @@
 
 /**
  * SSdirt makes mess masks in the background and caches them: the first ask queues them, finish_all() makes them, and
- * the body that asked is drawn again. They're made from the splats as they were when asked for, whatever happens to
- * them meanwhile. Skin's masks are clipped to each limb, and cloth's are made too. A request whose limb names a missing
- * state is dropped, cached as failed, and never queued again, and the queue goes on past it. Masks asked for on more
- * body types than the template cache holds are all made, though templates drop while they wait.
+ * the body that asked is drawn again. The masks are made from the splats as they were when asked for, whatever happens
+ * to the splats meanwhile. Skin's masks are clipped to each limb, and cloth's are made too. If a request's limb names a
+ * missing state, the request is dropped, cached as failed and never queued again. The queue goes on past it. Masks
+ * asked for on more body types than the template cache holds are all made, though templates drop while they wait.
  */
 /datum/unit_test/dirt_mask_queue
 	parent_type = /datum/unit_test/dirt_genital_test
@@ -95,7 +95,7 @@
 	var/datum/dirt_masks/masks = SSdirt.masks.fetch(chest_key)
 	TEST_ASSERT(istype(masks), "finish_all() didn't make the queued masks.")
 	TEST_ASSERT(length(masks.baked_by_limb) == 1 && masks.baked_by_limb[BODY_ZONE_CHEST], "A chest splat's masks lie on other limbs than the chest.")
-	// the runs a request made from fresh splats, as they were asked for, bakes the chest from
+	// the chest's runs from a fresh request, with the splats as they were asked for
 	var/datum/dirt_mask_request/as_asked = new(DIRT_MASKS_BODY, dirt_zone_sources(body), DIRT_SURFACE_SKIN, list(new /datum/dirt_splat(DIRT_ZONE_CHEST, 1, 0, 0)))
 	var/alist/chest_runs = baked_runs(as_asked, BODY_ZONE_CHEST)
 	TEST_ASSERT_EQUAL(masks.limb_keys[BODY_ZONE_CHEST], dirt_runs_key(chest_runs), "The queued chest masks aren't baked from the splats as they were asked for.")
@@ -222,8 +222,8 @@
 	return bodies
 
 /**
- * Returns the runs a skin request's masks bake a limb from (/datum/dirt_mask_job/proc/limb_runs()), made start to end
- * by a job of its own (made_job()), or null when the job made no masks.
+ * Returns the runs a skin request's masks bake a limb from (/datum/dirt_mask_job/proc/limb_runs()). A job of its own
+ * makes the masks from start to end (made_job()). Returns null if that job made no masks.
  *
  * Arguments:
  * - request: The request.
@@ -238,18 +238,19 @@
 	return by_limb[zone]
 
 /**
- * The mess on bare skin draws through the limbs' own images: a landing gives each limb it reaches one container image
- * at DIRT_SKIN_LAYER, holding the baked image SSdirt makes, and the other limbs nothing. At a height the container's
- * emissive blocker is one of the limb's images beside it, stretched as the container is. Washing takes it off, even
- * while its masks are still being made: they finish without bringing it back. Every zone at once gives each limb that
- * carries mess, the head, the chest and the legs, a container and its blocker, the chest's splats in its one container.
- * The body's images share one holder per layer and their blockers one group (prepare_bodypart_overlays()), so skin
- * dirt adds a holder and a group, and underclothes dirt the same, four at most. A shot's amount adds levels to the
- * zone's newest splat, and past the top one what's left starts another, of a variant the zone doesn't have yet. A limb
- * drawn from other sprites with none swapped has the masks made again for what the body draws, though a steady draw
- * only compares what each is drawn from: the chest at another physique, a restyled arm, which the chest checks, and
- * eyes drawn from another state. A 64x64 hat covers the skin where it's drawn over the body (check_wide_cover()). A
- * body hidden under a sleeping bag draws no skin dirt, but keeps it (check_body_hidden()).
+ * The mess on bare skin draws through the limbs' own images. A landing gives each limb it reaches one container image
+ * at DIRT_SKIN_LAYER, holding the baked image SSdirt makes, and gives the other limbs nothing. At a height, the
+ * container's emissive blocker is one of the limb's images beside it, stretched as the container is. Washing takes the
+ * mess off, even while its masks are still being made. They finish without bringing it back. Mess on every zone at once
+ * gives each limb that carries mess (the head, the chest and the legs) a container and its blocker. The chest's splats
+ * go in its one container. The body's images share one holder per layer, and their blockers one group
+ * (prepare_bodypart_overlays()). So skin dirt adds a holder and a group, and underclothes dirt the same, four at most.
+ * A shot's amount adds levels to the zone's newest splat. Past the top level, what's left starts another splat, of a
+ * variant the zone doesn't have yet. A steady draw only compares what each is drawn from. Even so, if a limb is drawn
+ * from other sprites with no limb swapped, the masks are made again for what the body draws. The cases are the chest at
+ * another physique, a restyled arm, which the chest checks, and eyes drawn from another state. A 64x64 hat covers the
+ * skin where it's drawn over the body (check_wide_cover()). A body hidden under a sleeping bag draws no skin dirt, but
+ * keeps it (check_body_hidden()).
  */
 /datum/unit_test/dirt_skin_mess
 	parent_type = /datum/unit_test/dirt_genital_test
@@ -330,8 +331,9 @@
 	check_body_hidden()
 
 /**
- * Checks that a 64x64 hat on a body with skin mess covers, for the fades of its skin's masks, the pixels of the body's
- * tile it's drawn on: its sprite moved by the offsets tg draws it with, not the corner of the sprite a 32x32 read finds.
+ * Checks that a 64x64 hat on a body with skin mess covers the pixels of the body's tile it's drawn on. The skin's masks
+ * use that cover for their fades. The cover is the hat's sprite moved by the offsets tg draws it with, not the corner
+ * of the sprite that a 32x32 read finds.
  */
 /datum/unit_test/dirt_skin_mess/proc/check_wide_cover()
 	SSdirt.finish_all()
@@ -454,10 +456,10 @@
 		SSdirt.masks.forget(request.mask_key())
 
 /**
- * The mess on clothes. A shot at a covered region lands on the outermost garment over it, which draws it inset in its
- * own worn wrapper, where the bulge can copy it. Washing the garment takes it off. A region covered only by underclothes takes it on the piece showing the
- * most of it, drawn over that piece and kept to its pixels, and kept with it while it's hidden or swapped. Skin mess
- * lies under the underclothes, and fades out beside them.
+ * The mess on clothes. A shot at a covered region lands on the outermost garment over it. The garment draws it inset
+ * in its own worn wrapper, where the bulge can copy it. Washing the garment takes it off. If only underclothes cover a
+ * region, the shot lands on the piece that shows the most of it. It's drawn over that piece, kept to its pixels, and
+ * kept with the piece while it's hidden or swapped. Skin mess lies under the underclothes, and fades out beside them.
  */
 /datum/unit_test/dirt_worn_mess
 	parent_type = /datum/unit_test/dirt_genital_test
@@ -779,7 +781,7 @@
 			. += drawn
 
 /**
- * Returns the chest's cached images at a layer that draw no sprite of their own but hold others: a part's share.
+ * Returns the chest's cached images at a layer that draw no sprite of their own but hold others. They're parts' shares.
  *
  * Arguments:
  * - body: The body.
@@ -792,12 +794,7 @@
 		if(drawn.layer == layer && !drawn.icon && length(drawn.overlays))
 			. += drawn
 
-/**
- * Returns a job of its own that made a request's masks start to end, outside the queue and the mask cache.
- *
- * Arguments:
- * - request: The request.
- */
+/// Returns a new job that made a request's masks from start to end, outside the queue and the mask cache.
 /datum/unit_test/dirt_genital_test/proc/made_job(datum/dirt_mask_request/request)
 	RETURN_TYPE(/datum/dirt_mask_job)
 	var/datum/dirt_mask_job/job = new(request, request.mask_key())
@@ -808,8 +805,8 @@
 	return job
 
 /**
- * Returns when every splat a person carries last landed (/datum/dirt_splat/var/last_serial): on their skin, parts,
- * drawn parts, hair and underclothes, and on what they wear.
+ * Returns when every splat a person carries last landed (/datum/dirt_splat/var/last_serial). It reads the splats on
+ * their skin, parts, drawn parts, hair and underclothes, and on what they wear.
  *
  * Arguments:
  * - body: The person.
@@ -963,8 +960,8 @@
  * image draws over the skin, and in profile, where its back image draws under it, shapes the skin's mess past the
  * body's edge. Boxers put on over a butt drawn below them leave its share nothing to draw; put on under a vulva drawn
  * above them, they have its share made again for cloth. A part hidden while underclothes carry mess no longer shapes
- * the skin's. While a gloryhole's relay alone draws the penis, a groin shot on its owner's side gives it no share, and
- * it doesn't shape the skin's.
+ * the skin's mess. While a gloryhole's relay alone draws the penis, a groin shot on its owner's side gives the penis no
+ * share, and the penis doesn't shape the skin's mess.
  */
 /datum/unit_test/dirt_part_mess
 	parent_type = /datum/unit_test/dirt_genital_test
@@ -1037,8 +1034,8 @@
 
 /**
  * A gloryhole's occupant, whose penis the relay alone draws, takes a groin shot on their own side. The penis takes no
- * share of it and doesn't shape the skin's. Once the session ends, a second groin shot gives the penis its share, and
- * the penis shapes the skin's.
+ * share of it and doesn't shape the skin's mess. Once the session ends, a second groin shot gives the penis its share,
+ * and the penis shapes the skin's mess.
  */
 /datum/unit_test/dirt_part_mess/proc/check_relayed_penis()
 	var/list/portal_pair = make_portal_pair("gloryhole")
@@ -1056,7 +1053,7 @@
 	qdel(source_portal)
 
 /**
- * Returns whether a carrier's skin masks are asked for shaped by the part in an organ slot (dirt_surface_parts()).
+ * Returns whether the skin masks a carrier asks for are shaped by the part in an organ slot (dirt_surface_parts()).
  *
  * Arguments:
  * - carrier: The person's carrier.
@@ -1493,12 +1490,12 @@
 /**
  * A back shot on a taur lands on the rider's back and along the taur body's: the rider's skin and the taur body's slot
  * each take a splat of the same variant. The game reads the rider and the taur body as the parity corpus names them.
- * Once the masks are made the taur body's images carry the pools beside them. At another height a taur body's dirt is
- * its Average dirt, less what the rider covers and carried onto what it uncovers. A Big Legs body, its legs under the
- * rider and no taur back, takes the shot on the rider alone. A taur suit takes the pools itself, inset over its 64x32
- * sprite, and the rider's mess on it lands on the body's tile, not 16 px off. At a height the suit's mirror on the
- * emissive plane is moved as the suit is, and its mess's blockers in it lie where the mess does. Removing the taur body
- * takes its pools with it. A taur's penis drawn only behind the body takes no share.
+ * Once the masks are made, the taur body's images carry the pools beside them. At another height, a taur body's dirt
+ * is its Average dirt, less what the rider covers, and carried onto what the rider uncovers. A Big Legs body has its
+ * legs under the rider and no taur back, so it takes the shot on the rider alone. A taur suit takes the pools itself,
+ * inset over its 64x32 sprite. The rider's mess on the suit lands on the body's tile, not 16 px off. At a height, the
+ * suit's mirror on the emissive plane is moved as the suit is. Its mess's blockers in the mirror lie where the mess
+ * does. Removing the taur body takes its pools with it. A taur's penis drawn only behind the body takes no share.
  */
 /datum/unit_test/dirt_taur_mess
 	parent_type = /datum/unit_test/dirt_genital_test
@@ -1556,7 +1553,7 @@
 						rider_on_suit++
 	TEST_ASSERT(pools_on_suit, "The taur suit doesn't take the pools as inset images on its sprite.")
 	TEST_ASSERT(rider_on_suit, "The rider's mess on the taur suit misses its sprite.")
-	// at a height, the suit's mirror on the emissive plane is moved as the suit is, each blocker as its mess
+	// at a height, the suit's emissive mirror moves as the suit does, and each blocker as its mess does
 	rider.set_mob_height(HUMAN_HEIGHT_TALL)
 	SSdirt.finish_all()
 	standing = bulge_drawn_root(rider.overlays_standing[SUIT_LAYER])
@@ -1603,8 +1600,9 @@
 
 /**
  * Fails unless a taur body's dirt at Tall, Tallest and Short height is its Average dirt moved by the rider's height
- * alone. A horse takes a light back shot, whose pools keep off its rider's waist, and a naga four heavy ones, whose
- * pools reach it (check_rider_height()). A second naga takes them and a plunge into mud, drawn under its rider too.
+ * alone. A horse takes a light back shot, whose pools keep off its rider's waist. A naga takes four heavy ones, whose
+ * pools reach that waist (check_rider_height()). A second naga takes them and a plunge into mud, drawn under its rider
+ * too.
  */
 /datum/unit_test/dirt_taur_mess/proc/check_rider_heights()
 	var/mob/living/carbon/human/consistent/horse = allocate(/mob/living/carbon/human/consistent)
@@ -1624,11 +1622,12 @@
 
 /**
  * Fails unless a taur body's dirt at Tall, Tallest and Short height is its Average dirt moved by the rider's height
- * alone. The rider owns the pixels its sprites are drawn on once its chest's height filters stretch them, but where
- * the taur body's layers are drawn over it, and no others. Each pixel the taur body shows at both heights keeps its
- * Average dirt. Each pixel the rider uncovers keeps the dirt a deposit drew there under the Average rider, or else
- * takes the dirt of the pixel just below its run, where the taur body shows that pixel at Average height, a glint as
- * body, or none. Each layer shows its own pixels alone, so nothing the rider covers is drawn.
+ * alone. The rider owns the pixels its sprites are drawn on once its chest's height filters stretch them. It doesn't
+ * own those where the taur body's layers are drawn over it, or any others. Each pixel the taur body shows at both
+ * heights keeps its Average dirt. Each pixel the rider uncovers keeps the dirt a deposit drew there under the Average
+ * rider. Else it takes the dirt of the pixel just below its run of uncovered pixels, and a glint there goes on as body.
+ * It takes none if the taur body doesn't show that pixel at Average height. Each layer shows its own pixels alone, so
+ * nothing the rider covers is drawn.
  *
  * Arguments:
  * - rider: The taur, at Average height, holding back shots.
@@ -1726,7 +1725,7 @@
 					if(role != average_map.roles[index] || pixel_map.thicknesses[index] != average_map.thicknesses[index])
 						moved++
 					continue
-				// uncovered: the run of uncovered pixels under it ends on the pixel whose dirt it takes
+				// an uncovered pixel takes its dirt from the pixel just below the run of uncovered pixels under it
 				var/below
 				for(below = index + DIRT_TAUR_WIDTH, below <= last_index, below += DIRT_TAUR_WIDTH)
 					if(average_owners[below] != DIRT_TAUR_RIDER || !owners[below] || owners[below] == DIRT_TAUR_RIDER)

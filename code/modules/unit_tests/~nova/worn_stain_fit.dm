@@ -1,6 +1,6 @@
 /**
- * Blood and rips are drawn for a human body, so they must follow a worn sprite that sits elsewhere: a taur-fitted suit,
- * moved 16 px left as a whole, and a Teshari's own uniform, drawn lower.
+ * Blood and rips are drawn for a human body, so they must follow a worn sprite that sits elsewhere. This checks a
+ * taur-fitted suit, moved 16 px left as a whole, and a Teshari's own uniform, drawn lower.
  */
 /datum/unit_test/worn_stain_fit
 

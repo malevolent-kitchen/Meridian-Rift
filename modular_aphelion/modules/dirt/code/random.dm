@@ -200,8 +200,8 @@
  * through bytes so nothing passes 2^24. random() is CPython's 53-bit fraction rounded to float32, as the reference
  * rounds it. randrange(), randint(), choose() and shuffle() take whole draws as CPython's _randbelow() does, rejecting
  * those past the count. gauss() keeps the second of each pair for its next call. choices() walks the weights' running
- * sums to the first past its place, which picks what CPython's bisect picks. draw() and sample() are the portable
- * stream's alone, and crash on this one.
+ * sums to the first past random() times their total. That picks what CPython's bisect picks. draw() and sample() are
+ * the portable stream's alone, and crash on this one.
  *
  * Every stream of one seed text shares its words (SSdirt.draft_words), so a text is seeded once while it's kept.
  */

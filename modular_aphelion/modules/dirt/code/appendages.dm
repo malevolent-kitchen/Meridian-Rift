@@ -36,10 +36,10 @@
 	/// from this request's splats and dropped as those change.
 	var/datum/dirt_drawing/wag
 	/// The key of the first request forget() dropped since the drawing last asked for masks, or null. That request's
-	/// job is dropped once the next request has another key (/datum/dirt_drawing/proc/current(), and for a wag's masks
-	/// /datum/component/dirtiness/proc/ready_wag_masks(), and for hidden skin, which skips current(),
-	/// /datum/component/dirtiness/proc/ready_skin_masks()). It's dropped with the drawing's own job as the drawing is
-	/// let go (/datum/dirt_drawing/proc/drop_jobs(), drop_wag()).
+	/// job is dropped once the next request has another key. /datum/dirt_drawing/proc/current() drops it, and so do
+	/// /datum/component/dirtiness/proc/ready_wag_masks() for a wag's masks and
+	/// /datum/component/dirtiness/proc/ready_skin_masks() for hidden skin, which skips current(). It's dropped with the
+	/// drawing's own job as the drawing is let go (/datum/dirt_drawing/proc/drop_jobs(), drop_wag()).
 	var/superseded_key
 
 /datum/dirt_masks
@@ -256,10 +256,10 @@
  * Adds a part's dirt to its images at one layer. One container just over them, at their layer and offsets, holds its
  * baked image, kept to the pixels that layer shows (dirt_container_over()). So it joins the layer's own holder and adds
  * no overlay to the mob. Its emissive blocker comes after it (dirt_emissive_blocker()), after the part's own glows and
- * blockers at that layer. A wagging tail's container holds its wag's dirt, which plays in step with its wagging images,
- * as the same redraw draws them (/datum/component/dirtiness/proc/ready_wag_masks()). Every mutant part's get_overlay()
- * calls it. So a part that takes no dirt (dirt_shape_kinds()) leaves at the first check, before anything else is read.
- * A part on a person whose drawn parts hold none leaves after one lookup.
+ * blockers at that layer. A wagging tail's container holds its wag's dirt. It plays in step with the tail's wagging
+ * images, because the same redraw draws them (/datum/component/dirtiness/proc/ready_wag_masks()). Every mutant part's
+ * get_overlay() calls it. So a part that takes no dirt (dirt_shape_kinds()) leaves at the first check, before anything
+ * else is read. A part on a person whose drawn parts hold none leaves after one lookup.
  *
  * Arguments:
  * - images: The part's images at the layer, as get_overlay() returns them, added to.
@@ -427,7 +427,7 @@
  * (dirt_tail_rasterise()), so one field serves all four directions. The other shapes' fields face the way they're seen,
  * one for each direction. A tail, wings and any other part take a fall, a splash, a plunge and a blast from the field.
  * The hair takes all it takes from it but a douse and slime. A taur body takes all it takes from it but slime, a douse
- * and the ground's coat (dirt_taur_coat()). A douse follows the shape's own top edges, so it's no field.
+ * and the ground's coat (dirt_taur_coat()). A douse follows the shape's own top edges, so that field never draws it.
  *
  * Arguments:
  * - kind: The shape's DIRT_SHAPE_* define.
@@ -470,8 +470,8 @@
 	wagging = was_wagging
 
 /**
- * Reads the frills as no shape while a hat's hair masks draw them, from an icon made at run time that dirt can't read.
- * The read kept from before the hat is left as it is, so it holds again once the hat comes off.
+ * Reads the frills as no shape while a hat's hair masks draw them. Then they're drawn from an icon made at run time,
+ * which dirt can't read. The read kept from before the hat is left as it is, so it holds again once the hat comes off.
  */
 /datum/bodypart_overlay/mutant/frills/dirt_shape_source_of(obj/item/bodypart/limb, wagged = FALSE, list/own_key = null)
 	RETURN_TYPE(/datum/dirt_shape_source)

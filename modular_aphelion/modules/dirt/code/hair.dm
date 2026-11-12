@@ -2,9 +2,9 @@
 // parts' (/datum/component/dirtiness/var/part_splats). While the hair shows, it takes what reaches it
 // (dirt_hair_levels()). Its dirt is drawn in one container over the hair
 // (/obj/item/bodypart/head/proc/dirt_hair_overlay()), and in one more over its pieces drawn over hats, where it has
-// them. Its masks lie on the hair's own pixels less its darkest strands, read from the icon the head draws and those
-// pieces together (dirt_hair_source()). They're merged, despeckled and given a glint where a material with a sheen
-// lies (dirt_hair_dirt()).
+// them. Its masks lie on the hair's own pixels, less its darkest strands. Those pixels are read from the icon the head
+// draws and those pieces together (dirt_hair_source()). The masks are merged, despeckled and given a glint where a
+// material with a sheen lies (dirt_hair_dirt()).
 
 /**
  * Returns the causes that reach the hair, each with the first level at which it reaches it, as the reference
@@ -128,10 +128,10 @@
 /**
  * Adds the hair's dirt to the hair's images while the hair shows. One container at the hair's layer, offsets and alpha,
  * as get_base_hair_overlays() draws the hair, holds its baked image, kept to the hair's own pixels. It's drawn after
- * the hair, its gradient and paint. Where its pieces drawn over hats show, one more at their layer, drawn after them,
- * holds the dirt on their pixels. Each container's emissive blocker comes just after it (dirt_emissive_blocker()), at
- * its alpha as tg's hair blocker takes the hair's. Its masks are asked for as the head's render key asks
- * (generate_icon_key()).
+ * the hair, its gradient and paint. Where its pieces drawn over hats show, one more container holds the dirt on their
+ * pixels, at their layer and drawn after them. Each container's emissive blocker comes just after it
+ * (dirt_emissive_blocker()). The blocker takes the container's alpha, as tg's hair blocker takes the hair's. This proc
+ * asks for the masks as the head's render key does (generate_icon_key()).
  *
  * Arguments:
  * - images: The hair's images, as get_hair_overlays() returns them, added to.
@@ -203,11 +203,12 @@
 	merged[direction] = dirt_hair_dirt(brightness, pixel_maps, materials, size[1], size[2])
 
 /**
- * Returns the hair's dirt in one direction, as the reference generator draws it on a hairstyle: the deposits that reach
- * the hair merged (dirt_merge()) on its pixels less its darkest quarter (dirt_hair_kept()), so dirty hair keeps its
- * strands, then despeckled after them (dirt_despeckle()), a pixel that adds taking the material of the first deposit
- * with a pixel there. The body or core of a material with a sheen (DIRT_MATERIAL_SHEEN) on the hair's top three rows
- * glints at the brightest of them, the first in row-major order on a tie. Every pixel names its material.
+ * Returns the hair's dirt in one direction, as the reference generator draws it on a hairstyle. The deposits that reach
+ * the hair are merged (dirt_merge()) on its pixels less its darkest quarter (dirt_hair_kept()), so dirty hair keeps its
+ * strands. They're then despeckled on those pixels (dirt_despeckle()). A pixel the despeckle adds takes the material of
+ * the first deposit with a pixel on them. The body or core of a material with a sheen (DIRT_MATERIAL_SHEEN) on the
+ * hair's top three rows glints at the brightest of them. On a tie, the first in row-major order glints. Every pixel
+ * names its material.
  *
  * Arguments:
  * - brightness: The hair's pixels in that direction, from dirt_hair_layers_brightness().

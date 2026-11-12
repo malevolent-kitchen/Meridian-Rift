@@ -1,9 +1,9 @@
 /**
  * Marks put on the screen rather than on a limb, because a face and hands are too small to wrap dirt round. On a human
  * head only, the face takes a smudge on its dirtier cheek, and some causes smudge the other cheek a level lighter. At
- * level 4 both cheeks draw level 3, the smudges' top level. The hands take their fingertips, the dominant one a level
- * ahead (dirt_hands_levels()) unless both reach the same level, as in a level 3 fall or machine work from level 3.
- * Drawn over the deposit's other marks (dirt_overlay_stamps()), never on an eye or a mouth.
+ * level 4 both cheeks draw level 3, the smudges' top level. The fingertips take dirt. The dominant hand is a level
+ * ahead (dirt_hands_levels()) unless both reach the same level. They do in a level 3 fall or machine work from level
+ * 3. These marks are drawn over the deposit's other marks (dirt_overlay_stamps()), never on an eye or a mouth.
  */
 /datum/dirt_feature/stamps
 	/// The mob's dirtier side, 1 or -1. The cheek on that side takes face_level.

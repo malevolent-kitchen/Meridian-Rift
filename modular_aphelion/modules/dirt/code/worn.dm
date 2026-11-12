@@ -67,9 +67,9 @@
 
 /**
  * Returns an image drawing cloth's baked dirt over a garment. BLEND_INSET_OVERLAY keeps it to what's drawn before it
- * inside the worn KEEP_TOGETHER wrapper build_worn_icon() makes: the garment's own pixels, and every image added to the
- * wrapper earlier, such as a blood stain the dirt draws over. It floats, and on a garment drawn on the body's own tile
- * it isn't offset, so the bulge redraws it over its cloth too (bulge_over_cloth()).
+ * inside the worn KEEP_TOGETHER wrapper that build_worn_icon() makes. That's the garment's own pixels, and every image
+ * added to the wrapper earlier, such as a blood stain the dirt draws over. It floats, and on a garment drawn on the
+ * body's own tile it isn't offset. So the bulge redraws it over its cloth too (bulge_over_cloth()).
  *
  * Arguments:
  * - baked: The baked icon, as /datum/dirt_masks holds a cloth's.
@@ -111,9 +111,10 @@
 	return list(-centre_x - offsets[1], -centre_y - offsets[2])
 
 /obj/item
-	/// While this item's worn sprite is built, where in its separate worn overlays its blood stain goes so that its dirt
-	/// draws over it (/datum/component/dirtiness/proc/on_worn_overlays()), else null: list(the place of its first dirt
-	/// image, the place of its sweat's multiplier or 0). Its build calls dirt_order_worn() only while this is set.
+	/// Where this item's blood stain goes in its separate worn overlays, so that its dirt draws over it, or null. It's
+	/// set while the item's worn sprite is built (/datum/component/dirtiness/proc/on_worn_overlays()), as list(the
+	/// place of its first dirt image, the place of its sweat's multiplier or 0). Its build calls dirt_order_worn() only
+	/// while this is set.
 	var/dirt_stain_slot
 
 /**
@@ -134,12 +135,12 @@
 
 /**
  * Moves this item's blood stain to the place its dirt kept for it in its separate worn overlays (dirt_stain_slot), so
- * that its dirt draws over the stain, and lets go of that place. Its sweat's multiplier goes just under the stain, as
- * sweat never draws over it. The stain is the last image after that place whose state names blood, as every
+ * that its dirt draws over the stain. It also lets go of that place. Its sweat's multiplier goes just under the stain,
+ * as sweat never draws over it. The stain is the last image after that place whose state names blood, as every
  * get_blood_overlay() names it, whatever sheet it's drawn from. Without a stain, nothing moves.
  *
  * Arguments:
- * - separate: separate_worn_overlays()'s list, as build_worn_icon() adds it to the worn wrapper. Changed.
+ * - separate: separate_worn_overlays()'s list, as build_worn_icon() adds it to the worn wrapper. It's changed in place.
  */
 /obj/item/proc/dirt_order_worn(list/separate)
 	var/list/places = dirt_stain_slot
@@ -196,8 +197,8 @@
 /**
  * Returns the sprites a body draws over its skin, from what it wears: list(list(icon, icon state), ...), in
  * dirt_cover_layers() order. A garment's sprite its wrapper moves off the tile, or one that isn't 32x32, adds where
- * the wrapper has the body's tile (dirt_worn_read_shift()), as dirt_shown_carriers() reads it, so a taur suit, a 64x64
- * hat or a hat drawn higher covers where it lies.
+ * the wrapper has the body's tile (dirt_worn_read_shift()). So a taur suit, a 64x64 hat or a hat drawn higher covers
+ * where it lies. dirt_shown_carriers() reads worn sprites the same way.
  *
  * Arguments:
  * - body: The body.
@@ -758,7 +759,7 @@
 	/// The masks drawn: the request's once made, and until then the ones before them, if any.
 	var/datum/dirt_masks/masks
 	/// Whether the surface isn't drawn now (underclothes off or hidden, or a taur suit's upper part with nothing to
-	/// draw), until the next forget() or start(), so draws meanwhile don't look for it again.
+	/// draw). It stays set until the next forget() or start(), so draws meanwhile don't look for it again.
 	var/absent = FALSE
 	/// What the request's parts were made from, as its owner writes it, where its owner checks it.
 	var/parts_key
@@ -782,7 +783,7 @@
 	absent = FALSE
 
 /**
- * Drops the request, so the next draw makes one. Its job goes once the next one asked for has another key (current()).
+ * Drops the request, so the next draw makes one. Its job is dropped once the next request has another key (current()).
  *
  * Arguments:
  * - drop_masks: Whether to stop drawing the masks made before, which no longer fit what's drawn, and their sweat's
@@ -801,8 +802,8 @@
 
 /**
  * Drops the queued jobs of the masks this drawing asked for, as it's let go, while no other body waits for them
- * (/datum/controller/subsystem/dirt/proc/drop_mask_job()): its request's, the one a newer request replaced
- * (superseded_key) and the sweat multiplier's it last asked for (wet_read).
+ * (/datum/controller/subsystem/dirt/proc/drop_mask_job()). Those are the jobs of its request, of the request a newer
+ * one replaced (superseded_key), and of the sweat multiplier it last asked for (wet_read).
  *
  * Arguments:
  * - body: The body that waits for them.
@@ -815,9 +816,9 @@
 	superseded_key = null
 
 /**
- * Returns the masks to draw: the request's once made, else the ones before them, or null. Until they're made SSdirt
- * draws `body` again once they are, whoever queued them. A skin's job that this queues holds the masks drawn now, so
- * each limb whose runs are unchanged keeps its icon (/datum/dirt_mask_job/proc/limb_masks()).
+ * Returns the masks to draw: the request's once made, else the ones before them, or null. If they aren't made yet,
+ * SSdirt draws `body` again once they are, whoever queued them. A skin's job that this queues holds the masks drawn
+ * now, so each limb whose runs are unchanged keeps its icon (/datum/dirt_mask_job/proc/limb_masks()).
  *
  * Arguments:
  * - body: The body they're drawn on.

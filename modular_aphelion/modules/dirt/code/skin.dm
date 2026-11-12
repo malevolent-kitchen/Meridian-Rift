@@ -1,8 +1,8 @@
 /**
  * A limb's skin dirt: one container image at DIRT_SKIN_LAYER holding the limb's baked image, with that image's emissive
- * blocker beside it, so a limb adds one of each to its person whatever the splats, and an arm one more of each for its
- * hand (/datum/bodypart_overlay/dirt_skin/arm). It lies under the underclothes, the genitals and everything worn. The
- * masks are its carrier's, clipped to the pixels the limb shows, fading out beside what's worn over them.
+ * blocker beside it. So a limb adds one of each to its person whatever the splats, and an arm adds one more of each for
+ * its hand (/datum/bodypart_overlay/dirt_skin/arm). It lies under the underclothes, the genitals and everything worn.
+ * The masks are its carrier's, clipped to the pixels the limb shows, fading out beside what's worn over them.
  */
 /datum/bodypart_overlay/dirt_skin
 	layers = list("" = DIRT_SKIN_LAYER)
@@ -103,7 +103,7 @@
 /**
  * Adds DIRT_HAND_LAYER_POSTFIX before setup_lists() builds its sprite accessory lists, so the arm's "hand" layer
  * (above) is in SSaccessories.all_layer_postfixes before anything reads it. That list holds every bodypart_overlay
- * layer postfix, and the matrixed colour probes in sprite_accessories.dm and taur_types.dm walk it while building each
+ * layer postfix. The matrixed colour probes in sprite_accessories.dm and taur_types.dm walk it as they build each
  * matrixed accessory. No accessory icon has a state ending in DIRT_HAND_LAYER_POSTFIX, so those probes find nothing
  * for it. It's added with |=, so a second call can't add it twice.
  */
@@ -126,9 +126,9 @@
 
 /**
  * A person's mess on their underclothes: one container image on the chest at DIRT_UNDERCLOTHES_LAYER, over the
- * underclothes and under the uniform, holding the baked image of each piece worn and shown, already kept to the pixels
- * it shows, with each baked image's emissive blocker beside it. A piece holding sweat also draws its multiplier there
- * (get_all_overlays()), and no blocker for it.
+ * underclothes and under the uniform. It holds the baked image of each piece worn and shown, already kept to the pixels
+ * the piece shows. Each baked image's emissive blocker draws beside the container. A piece holding sweat also draws its
+ * multiplier there (get_all_overlays()), and no blocker for it.
  */
 /datum/bodypart_overlay/dirt_underclothes
 	layers = list("" = DIRT_UNDERCLOTHES_LAYER)
@@ -164,8 +164,8 @@
 
 /**
  * Adds each piece's baked image's emissive blocker beside the container (dirt_emissive_blocker()). A bulge look drawn
- * over a piece of underclothes covers that piece's mess with its cloth, so the mess is drawn again over the cloth, kept
- * to its pixels, as the look draws a garment's own mess over it (bulge_over_cloth()), with its own blocker.
+ * over a piece of underclothes covers that piece's mess with its cloth. So the mess is drawn again over the cloth, kept
+ * to its pixels, as the look draws a garment's own mess over it (bulge_over_cloth()). The copy draws its own blocker.
  */
 /datum/bodypart_overlay/dirt_underclothes/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	. = ..()
@@ -248,8 +248,8 @@
 
 /**
  * Returns the penis whose bulge look draws its adaptive cloth over a piece of the owner's underclothes, or null. The
- * penis resolves its look before this overlay is drawn while it comes first on the chest, which a chest swap can
- * change.
+ * penis resolves its look before this overlay is drawn, as long as it comes first on the chest. A chest swap can
+ * change which comes first.
  *
  * Arguments:
  * - limb: The chest.
@@ -370,8 +370,8 @@
 	return mutable_appearance(baked)
 
 /**
- * Returns an emissive blocker in a baked image's shape and at its alpha, to draw just after an image of it, so the dirt
- * dims what glows under it as much as it covers it. It takes that image's layer, alpha, offsets and blend.
+ * Returns an emissive blocker in a baked image's shape and at its alpha, to draw just after an image of it. The dirt
+ * then dims what glows under it as much as it covers it. It takes that image's layer, alpha, offsets and blend.
  *
  * Arguments:
  * - baked: The baked icon, as /datum/dirt_masks holds it.

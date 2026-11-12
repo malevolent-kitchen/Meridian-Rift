@@ -185,10 +185,10 @@
 	return by_limb
 
 /**
- * Returns mess aimed at a zone, drawn on one direction of a body: levels 1 to `level`, each from the deposit's same
- * draws, merged by role rank with the later level winning a tie, then despeckled. Only a glint, once drawn, stays,
- * because a later run beside it folded it in. A fleck is taken like any other role. The top level then breaks its flat
- * edges, and keeps every pixel of level 3 as it was drawn, at its role or a darker one.
+ * Returns mess aimed at a zone, drawn on one direction of a body. It holds levels 1 to `level`, each from the deposit's
+ * same draws. They're merged by role rank, the later level winning a tie, and the result is despeckled. Only a glint,
+ * once drawn, stays, because a later run beside it folded it in. A fleck is taken like any other role. The top level
+ * then breaks its flat edges, and keeps every pixel of level 3 as it was drawn, at its role or a darker one.
  *
  * Arguments:
  * - zone: A DIRT_ZONE_* define, not DIRT_ZONE_COCK.
@@ -422,8 +422,8 @@
 	return TRUE
 
 /**
- * Lays one level of a deposit over the levels under it, changing them: each pixel takes the level's role where it
- * ranks as high or higher. Only a glint, once drawn, stays, because a later run beside it folded it in. A fleck is
+ * Lays one level of a deposit over the levels under it, and changes them. Each pixel takes the level's role where that
+ * role ranks as high or higher. Only a glint, once drawn, stays, because a later run beside it folded it in. A fleck is
  * taken like any other role.
  *
  * Arguments:
@@ -477,9 +477,9 @@
  * direction to ask makes them, and each later one takes them unbound (/datum/dirt_feature/proc/unbind()) to bind on
  * its own view. A job draws one deposit's directions back to back, so the level keys them. The job's
  * /datum/dirt_mask_job/proc/rasterise_next() stays on the same splat until it's made in every direction, then drops
- * them. Each of a job's features samples its noise through the job's table (/datum/dirt_feature/proc/noise()), handed
- * to it here by each caller that passes one. A body field passes none, so noise() samples afresh for its features.
- * You should NEVER modify them.
+ * the features. Each of a job's features samples its noise through the job's table (/datum/dirt_feature/proc/noise()).
+ * This proc hands that table to the features, when a caller passes one. A body field passes none, so noise() samples
+ * afresh for its features. You should NEVER modify them.
  *
  * Arguments:
  * - kept: The job's /datum/dirt_mask_job/var/deposit_features, filled here, or null.
@@ -713,8 +713,8 @@
  * diagonals take film at most. On skin, a feature with a skin role draws in it. Cloth draws its rim a role lighter,
  * so a garment keeps its outline, though a contact point keeps its tone.
  *
- * A whole-body coat (/datum/dirt_feature/coverage) comes bound, told its material and surface by the body field that
- * bound it (/datum/dirt_canvas_field/body).
+ * A whole-body coat (/datum/dirt_feature/coverage) comes bound. The body field that bound it
+ * (/datum/dirt_canvas_field/body) already told it its material and surface.
  *
  * Then the steps run in the reference generator's order. Bare legs streak, unless a whole-body coat covers them (a
  * plunge below level 3 still streaks). A light material thins up the legs, unless a whole-body coat clumps it. Lone

@@ -1,6 +1,6 @@
 /**
  * Height stretches a Tallest taur's taur-fitted suit, and never the taur body under it or the paint on that body. At
- * every height but Average, each height map on the suit is as wide as the suit's sprite at least.
+ * every height but Average, each height map on the suit is at least as wide as the suit's sprite.
  */
 /datum/unit_test/taur_height_stretch
 
@@ -59,8 +59,8 @@
 	REMOVE_TRAIT(taur, TRAIT_DWARF, TRAIT_SOURCE_UNIT_TESTS)
 
 /**
- * Checks that each height map on a taur's apron is at least as wide as the apron's sprite, so the stretch reaches its
- * edges and leaves no step at either side of the middle.
+ * Checks that each height map on a taur's apron is at least as wide as the apron's sprite. Then the stretch reaches
+ * the sprite's edges and leaves no step at either side of its middle.
  *
  * Arguments:
  * - taur: The taur in the apron.

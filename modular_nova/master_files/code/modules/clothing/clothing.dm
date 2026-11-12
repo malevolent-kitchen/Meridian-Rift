@@ -19,8 +19,8 @@ GLOBAL_LIST_EMPTY(taur_clothing_icons)
  * Lines up blood or rips, drawn for a human body, with this item's worn sprite.
  * A taur-fitted sprite is 64 px wide and moved 16 px left as a whole, which would take the effect with it, and a sprite
  * shaped to its wearer's species sits where that body is, not a human's. On a taur, a uniform's or suit's effect stops
- * at the waist when its sprite is cropped there or taur-fitted (cuts_effects_at_taur_waist()), instead of hanging human
- * legs over the body.
+ * at the waist if its sprite is cropped there or taur-fitted (cuts_effects_at_taur_waist()). That way it doesn't hang
+ * human legs over the body.
  */
 /obj/item/clothing/proc/fit_worn_effect(mutable_appearance/effect)
 	effect.pixel_w -= worn_x_offset // as fit_rider_overlay(), inlined: this runs for every stain on every redraw
@@ -35,9 +35,9 @@ GLOBAL_LIST_EMPTY(taur_clothing_icons)
 	return effect
 
 /**
- * Returns whether this item's blood and rips stop at its taur wearer's waist. They do on a uniform or suit, not
- * LARGE_WORN_ICON, whose sprite is cut at the waist (generate_taur_clothing()) or taur-fitted. A taur with Big Legs
- * wears human legs, and a skirt or robe that isn't cropped hangs whole, so neither is cut.
+ * Returns whether this item's blood and rips stop at its taur wearer's waist. They do on a uniform or suit whose sprite
+ * is cut at the waist (generate_taur_clothing()) or taur-fitted, unless it's LARGE_WORN_ICON. A taur with Big Legs
+ * wears human legs, and a skirt or robe that isn't cropped hangs whole. So neither is cut.
  *
  * Arguments:
  * - wearer: Who wears it.

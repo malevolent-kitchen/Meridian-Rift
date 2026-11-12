@@ -25,7 +25,7 @@
 #define DIRT_BLOOD_THICKEN 2
 /// Facing south, how many rows under the hem a run is 2 px wide.
 #define DIRT_BLOOD_LIP_WIDE 2
-/// Out of 255: one more than the most a variant adds to a stain pixel's alpha, so it changes which dense columns run.
+/// Out of 255: one more than the most a variant adds to a stain pixel's alpha to change which dense columns run.
 #define DIRT_BLOOD_PICK_JITTER 96
 /// The lead run's share, in percent, of the rows its column has under the seam: from this...
 #define DIRT_BLOOD_SHARE_LOW 80
@@ -209,7 +209,7 @@
  * Arguments:
  * - pixels: A number or null per pixel. The piece takes the pixels holding at least `minimum`.
  * - start: The first pixel, which must hold at least `minimum`.
- * - piece_of: TRUE on the pixels already in a piece. Changed.
+ * - piece_of: TRUE on the pixels already in a piece. It's changed in place.
  * - minimum: The least a pixel holds to be in the piece.
  */
 /proc/dirt_blood_piece(list/pixels, start, list/piece_of, minimum)
@@ -251,8 +251,8 @@
 /**
  * Returns the row of the 32 px tile, from the top, that a taur's blood starts on below its garment's stain, at the
  * rider's height. It's one under the stain's last drawn row: the last row showing one of the rows the crop keeps. The
- * stain is cut at the waist before the height filter stretches the rider, which moves that row, while the taur body
- * under it stays put. The crop keeps the same rows facing every way. A stain moved for a species-shaped sheet
+ * stain is cut at the waist before the height filter stretches the rider. The stretch moves that row, while the taur
+ * body under it stays put. The crop keeps the same rows facing every way. A stain moved for a species-shaped sheet
  * (/obj/item/var/worn_effect_offset) isn't counted, because no such species is a taur by default.
  *
  * Arguments:
@@ -399,10 +399,10 @@
 
 /**
  * Returns whether the blood run down below a taur's waist onto a taur-fitted garment's cloth draws over that garment's
- * dirt. It does while the blood landed after the garment's newest dirt. On the outermost bloodied garment that's its
- * own stain's side (dirt_stain_over()), so the run keeps it across the hem. Blood run from another garment landed when
- * the person's carrier last saw blood land at the waist (waist_blood_landed). The taur body's share takes its own side,
- * against the body's own dirt (/datum/component/dirtiness/proc/waist_blood_over()).
+ * dirt. It does while the blood landed after the garment's newest dirt. On the outermost bloodied garment, that's its
+ * own stain's side (dirt_stain_over()), so the run keeps that side across the hem. Blood run from another garment
+ * landed when the person's carrier last saw blood land at the waist (waist_blood_landed). The taur body's share takes
+ * its own side, against the body's own dirt (/datum/component/dirtiness/proc/waist_blood_over()).
  *
  * Arguments:
  * - wearer: The taur.
@@ -419,35 +419,35 @@
 	return wearer_carrier?.waist_blood_landed > cloth_carrier.dirt_landed
 
 /**
- * Returns whether the blood below a taur's waist draws over the dirt on their taur body: while the body holds dirt, it
+ * Returns whether the blood below a taur's waist draws over the dirt on their taur body. While the body holds dirt, it
  * does when blood last landed after that dirt (waist_blood_landed, taur_dirt_landed). The garments' own dirt plays no
- * part, so at the waist a stain can draw under its garment's dirt while the run below it draws over the body's.
+ * part. So at the waist, a stain can draw under its garment's dirt while the run below it draws over the body's.
  */
 /datum/component/dirtiness/proc/waist_blood_over()
 	return (length(part_mess_splats[ORGAN_SLOT_EXTERNAL_TAUR]) || length(part_splats?[ORGAN_SLOT_EXTERNAL_TAUR])) && waist_blood_landed > taur_dirt_landed
 
 /datum/component/dirtiness
-	/// The suit whose blood DNA list suit_blood_seen is, as a weakref, so another suit holding the same list counts as
+	/// The suit whose blood DNA list is suit_blood_seen, as a weakref. So another suit holding the same list counts as
 	/// blood landing (note_waist_blood()).
 	var/datum/weakref/suit_blood_garment
-	/// The uniform whose blood DNA list uniform_blood_seen is, as a weakref.
+	/// The uniform whose blood DNA list is uniform_blood_seen, as a weakref.
 	var/datum/weakref/uniform_blood_garment
 
 /**
  * Notes blood landing on the uniform or suit a taur wears, while its stain runs below the waist (dirt_waist_blood()).
- * Blood counts as landed now (waist_blood_landed) on a garment other than the one last seen in its slot, and on a blood
- * DNA list the garment didn't hold when last seen, unless the merge that made it added only blood that draws no stain
+ * Blood counts as landed now (waist_blood_landed) on a garment other than the one last seen in its slot. A blood DNA
+ * list the garment didn't hold when last seen counts too, unless its merge added only blood that draws no stain
  * (dirt_waist_blood_landed()). A merge makes a new list, so the same DNA landing again counts too. A garment's first
- * blood is the list it was given, which another garment given that list holds too, so each slot notes its garment
- * beside its list. A bloodied garment put on counts as its blood landing as it's first noted here. Taking a garment off
- * and putting it back on counts nothing, unless another bloodied one was worn in that slot meanwhile. It can be called
- * whenever blood may have landed, as blood lands or as a slot draws, and blood it has noted counts once. On a body
- * that isn't a taur it returns at once.
+ * blood is the list it was given, and another garment given that list holds it too. So each slot notes its garment
+ * beside its list. A bloodied garment put on counts as its blood landing when it's first noted here. Taking a garment
+ * off and putting it back on counts nothing, unless another bloodied one was worn in that slot meanwhile. It can be
+ * called whenever blood may have landed, as blood lands or as a slot draws. Blood it has noted counts once. On a body
+ * that isn't a taur, it returns at once.
  *
  * Arguments:
  * - body: The person this carrier is on.
- * - stamp: Whether blood not seen before counts as landed now, else it's only noted, as blood that landed before this
- *   carrier was made.
+ * - stamp: Whether blood not seen before counts as landed now. Otherwise it's only noted, as blood that landed before
+ *   this carrier was made.
  */
 /datum/component/dirtiness/proc/note_waist_blood(mob/living/carbon/human/body, stamp = TRUE)
 	// only a taur's uniform or suit is cut at the waist (cuts_effects_at_taur_waist())
@@ -471,9 +471,9 @@
 
 /**
  * Returns whether a worn garment holds blood landed since note_waist_blood() last saw its slot. It does if it's another
- * garment than the one seen there, or its blood DNA list is new. A merge makes a new list. It counts when it added
- * blood that draws a stain on items, or added no DNA at all, as the same blood landing again. A merge that added only
- * blood that draws no stain counts nothing.
+ * garment than the one seen there, or its blood DNA list is new. A merge makes a new list. The merge counts when it
+ * added blood that draws a stain on items, or added no DNA at all, as the same blood landing again. A merge that added
+ * only blood that draws no stain counts nothing.
  *
  * Arguments:
  * - garment: The garment in the slot, or null.
@@ -496,8 +496,9 @@
 
 /**
  * Returns a worn garment's blood DNA as its forensics hold it, while the garment shows a stain cut at its taur wearer's
- * waist, so its blood runs below it (/obj/item/clothing/proc/cuts_effects_at_taur_waist()), as dirt_taur_blood_inputs()
- * reads it. Returns null otherwise, as for a garment whose blood draws no stain on items, or one drawn with no sprite.
+ * waist (/obj/item/clothing/proc/cuts_effects_at_taur_waist()). So its blood runs below the waist, as
+ * dirt_taur_blood_inputs() reads it. Returns null otherwise, as for a garment whose blood draws no stain on items, or
+ * one drawn with no sprite.
  *
  * Arguments:
  * - garment: The worn uniform or suit, or null.
@@ -631,8 +632,8 @@
 			. += index
 
 /**
- * Returns what a list on the taur canvas holds once its height filter draws it: each row holds what the row it shows
- * holds, and a row that shows none holds nothing.
+ * Returns what a list on the taur canvas holds once its height filter draws it. Each row holds what the row it shows
+ * holds. A row that shows none holds nothing.
  *
  * Arguments:
  * - values: A value or null per pixel.
@@ -1355,10 +1356,10 @@
  * over the rider are drawn by the bridge layer, the body's lowest layer that the game draws over the rider. On a
  * taur-fitted garment, only the pixels on its cloth are kept, back in its own rows (dirt_blood_unstretched()).
  *
- * A continuation is the same for both carriers and in any colour, so SSdirt.rasters keeps each one whole, under an MD5
- * of the taur body's shape, the rider's template and the blood's data without its materials (dirt_taur_blood_key()),
- * with the stain's place in the list. That key holds everything the continuation reads, so nothing has to forget it,
- * and the cache's bound (DIRT_RASTER_CACHE_SIZE) lets the oldest go.
+ * A continuation is the same for both carriers and in any colour. So SSdirt.rasters keeps each one whole, under an MD5
+ * of the taur body's shape, the rider's template and the blood's data without its materials (dirt_taur_blood_key()).
+ * The key adds the stain's place in the list. That key holds everything the continuation reads, so nothing has to
+ * forget it. The cache's bound (DIRT_RASTER_CACHE_SIZE) lets the oldest go.
  *
  * Arguments:
  * - blood: From dirt_taur_blood_data().
@@ -1426,9 +1427,9 @@
  * Returns the masks of a person's blood below a taur's waist on its taur body, drawn with the body's own images, or
  * null while there are none to draw. It asks for them as ready_skin_masks() does. It's called as the taur body's key is
  * made, and with no blood to draw there, the drawing goes. Masks made for another rider are dropped and made again. A
- * change to the blood, the garments or the height has them made again, with the old ones drawn meanwhile. Which side
- * of the taur body's dirt the blood draws on (waist_blood_over()) is the key's and the draw's to read, and never makes
- * them again.
+ * change to the blood, the garments or the height has them made again, with the old ones drawn meanwhile. The key and
+ * the draw read which side of the taur body's dirt the blood draws on (waist_blood_over()). A change of that side
+ * never has them made again.
  *
  * Arguments:
  * - taur: The taur body's overlay.
@@ -1458,7 +1459,7 @@
  * wrapper. Returns null while there are none to draw. The garment must be the one dirt_taur_blood_inputs() names. Its
  * rows are the wrapper's, which stretch with the rider. With no blood to draw there, the drawing goes. While it draws,
  * taking the garment off stops it (on_dropped()). Which side of the garment's dirt it draws on is noted in
- * cloth_run_over as the garment draws, the only caller.
+ * cloth_run_over as the garment draws. That draw is this proc's only caller.
  *
  * Arguments:
  * - garment: The item.
@@ -1526,16 +1527,16 @@
 		qdel(src)
 
 /**
- * Has a taur's blood below the waist drawn again where what it's drawn from changed since it was asked for, or where it
- * was drawn on the other side of the dirt from the one it takes: the taur body's images, and the taur-fitted garment's.
- * The two sides are decided apart, as they lie on different dirt. The taur body's is read against the chest's drawn key
- * (waist_blood_over()), the garment's against what its last draw noted (dirt_cloth_run_over()), so a key or an image
- * read for anything else can't hide a side left undrawn. That garment gets a carrier of its own to draw the blood
- * through, made here, outside any render. This runs at every cover check (check_cover()), on anyone, taur or not. It
- * deletes any carrier that holds nothing (holds_nothing()), whatever made it. Unless the uniform or the suit carries
- * the blood now, its carrier first drops any blood it drew, then is deleted if it holds nothing. So is this carrier,
- * once no worn garment's blood would draw below a taur's waist, and its taur body is drawn again without any blood it
- * drew.
+ * Has a taur's blood below the waist drawn again where what it's drawn from changed since it was asked for. It's also
+ * drawn again where it was drawn on the other side of the dirt from the one it takes. It does this for the taur body's
+ * images and for the taur-fitted garment's. The two sides are decided apart, as they lie on different dirt. The taur
+ * body's side is read against the chest's drawn key (waist_blood_over()). The garment's is read against what its last
+ * draw noted (dirt_cloth_run_over()). So a key or an image read for anything else can't hide a side left undrawn. That
+ * garment gets a carrier of its own to draw the blood through, made here, outside any render. This runs at every cover
+ * check (check_cover()), on anyone, taur or not. It deletes any carrier that holds nothing (holds_nothing()), whatever
+ * made it. Unless the uniform or the suit carries the blood now, its carrier first drops any blood it drew, then is
+ * deleted if it holds nothing. So is this carrier, once no worn garment's blood would draw below a taur's waist. Its
+ * taur body is then drawn again without any blood it drew.
  *
  * Returns whether the taur body's images need drawing again.
  */

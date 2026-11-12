@@ -376,11 +376,11 @@
 
 /**
  * Returns a contact coat on a taur body in one direction, on the 64x32 taur canvas. It holds levels 1 to `level`,
- * each from the same random draws of the "taur:<cause>:<variant>" stream (dirt_taur_draws()), merged by role rank with
- * the later level winning a tie. Each level's coat (dirt_taur_coat_thickness()) is cleaned up (dirt_cleanup()) and
- * takes its material's edge, halo or tide. For walking (not dust) it takes its specks too (dirt_taur_specks()). A light
- * material draws film at the contact, because core there would paint a light outline. A material's sheen draws nothing
- * here, because it looks for a leg. The coat is drawn while drafting, by its field
+ * each from the same random draws of the "taur:<cause>:<variant>" stream (dirt_taur_draws()). They're merged by role
+ * rank, and the later level wins a tie. Each level's coat (dirt_taur_coat_thickness()) is cleaned up (dirt_cleanup())
+ * and takes its material's edge, halo or tide. For walking (not dust) it takes its specks too (dirt_taur_specks()).
+ * A light material draws film at the contact, because core there would paint a light outline. A material's sheen
+ * draws nothing here, because it looks for a leg. The coat is drawn while drafting, by its field
  * (/datum/dirt_canvas_field/taur_coat), its bands back to back, as a mask job draws them a piece each.
  *
  * Arguments:
@@ -421,8 +421,8 @@
 	return null
 
 /**
- * A taur body's contact coat in one direction, as dirt_taur_coat() draws it, drawn some of its body's pixels at a time
- * (draw_rows()). A mask job draws it a band a piece (dirt_canvas_field_band()) and keeps it among its fields
+ * A taur body's contact coat in one direction, as dirt_taur_coat() draws it. It's drawn some of its body's pixels at a
+ * time (draw_rows()). A mask job draws it a band a piece (dirt_canvas_field_band()) and keeps it among its fields
  * (/datum/dirt_mask_job/proc/field_for()). Its first band reads the body (/datum/dirt_canvas_view/taur) and makes the
  * coat's random draws (dirt_taur_draws()), as a piece of its own. Then each level's coat (dirt_taur_coat_thickness())
  * is drawn over the body's pixels a band of them at a time, in the mask's order, as many as a field's band draws of the

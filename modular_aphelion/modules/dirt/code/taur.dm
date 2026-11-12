@@ -204,12 +204,12 @@
 /**
  * Carries a taur body's merged dirt onto the pixels its rider's height uncovers. The dirt is made on the canvas as an
  * Average rider shows it. Pools, slime and a douse lie on what the taur body shows then, so a rider stretched taller
- * leaves them bare under its waist. A canvas field or a coat is drawn on the whole canvas, under the rider too, so a
- * pixel the merge draws there keeps its own dirt. Each other pixel of a run of those pixels in a column takes the dirt
- * of the pixel just below the run, where that pixel is the taur body's at Average height. A glint is carried as body,
- * so it isn't doubled. Above a clean pixel, or above no taur pixel, it stays clean. A carried pixel is shown on the
- * layer it shows at the rider's height, whichever layer the pixel below is on. The pixels a shorter rider covers keep
- * their dirt here, and layers_shown() leaves them out.
+ * leaves bare pixels under its waist. A canvas field or a coat is drawn on the whole canvas, under the rider too, so a
+ * pixel the merge draws there keeps its own dirt. Each other uncovered pixel looks at the pixel just below its run of
+ * uncovered pixels in the column. If the taur body shows that pixel at Average height, the uncovered pixel takes its
+ * dirt. A glint is carried as body, so it isn't doubled. Above a clean pixel, or above no taur pixel, an uncovered
+ * pixel stays clean. A carried pixel is shown on the layer it shows at the rider's height, whichever layer the pixel
+ * below is on. The pixels a shorter rider covers keep their dirt here, and layers_shown() leaves them out.
  *
  * Arguments:
  * - merged: The direction's splats merged, drawn on.

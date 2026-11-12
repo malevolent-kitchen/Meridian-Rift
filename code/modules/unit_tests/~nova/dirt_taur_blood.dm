@@ -6,10 +6,11 @@
  * What it's drawn from is read on the render path, and checked again as worn sprites change. If the two disagree, the
  * taur redraws forever. That's most likely where the most is read: a bloodied uniform under a bloodied suit, and a
  * taur-fitted apron that carries the blood on its cloth and on the body under its hem. A taur-fitted suit draws its
- * share through a carrier of its own, made outside the render. A carrier made for the blood alone goes when the blood
- * does, washed off or taken off. The newest landing draws on top: on a garment, of its blood and its own dirt, and
- * below the waist, of the blood and the taur body's own dirt. Blood landing again over a garment's dirt turns that
- * order over with no masks made again. A garment holding the blood list of the one it replaced counts as blood landing.
+ * share through a carrier of its own, made outside the render. A carrier made for the blood alone goes once the blood
+ * is washed off or its garment is taken off. The newest landing draws on top. On a garment, its blood is ordered
+ * against its own dirt. Below the waist, the blood is ordered against the taur body's own dirt. When blood lands again
+ * over a garment's dirt, the order turns over with no masks made again. A garment holding the blood list of the one it
+ * replaced counts as blood landing.
  */
 /datum/unit_test/dirt_taur_blood
 	parent_type = /datum/unit_test/dirt_genital_test
@@ -73,10 +74,10 @@
 	check_shared_blood_list()
 
 /**
- * Checks that the newest landing draws on top on a horse taur in a labcoat. Below the waist, the blood is ordered
- * against the taur body's own mud alone: blood landing on a clean coat after the mud draws over it, mud landing again
- * draws over the blood, and blood landing again draws over the mud through the cover check alone. Soot landed on the
- * coat after its blood draws over the stain, while the blood below the waist stays over the older mud. Blood landing
+ * Checks that on a horse taur in a labcoat, the newest landing draws on top. Below the waist, the blood is ordered
+ * against the taur body's own mud alone. Blood landing on a clean coat after the mud draws over it. Mud landing again
+ * draws over the blood. Blood landing again draws over the mud through the cover check alone. Soot that lands on the
+ * coat after its blood draws over the stain, and the blood below the waist stays over the older mud. Blood landing
  * again draws the stain over the soot, with no masks made again, and settles.
  */
 /datum/unit_test/dirt_taur_blood/proc/check_newest_on_top()
@@ -96,7 +97,7 @@
 	TEST_ASSERT_NOTNULL(held, "No container on a horse taur's chest holds both the mud on its taur body and the blood below its waist")
 	TEST_ASSERT(held[1] > held[2], "Blood landed on a clean labcoat draws under the older mud on a horse taur's body")
 
-	// drawn as a landing draws a part's dirt (dirt_draw_landing())
+	// the mud is drawn as a landing draws a part's dirt (dirt_draw_landing())
 	own.add_dirt(DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 2, NONE, 0, organ_slot = ORGAN_SLOT_EXTERNAL_TAUR)
 	own.mess_changed(ORGAN_SLOT_EXTERNAL_TAUR)
 	settles(taur, "after mud landed again on its taur body")
@@ -131,9 +132,9 @@
 	settles(taur, "after blood landed again on its sooty labcoat")
 
 /**
- * Checks that a labcoat put on in place of another, both first bloodied from one source and so holding one blood DNA
- * list, counts as blood landing on a horse taur: its blood below the waist draws over the mud that landed on the taur
- * body after the first coat's blood.
+ * Checks that a labcoat put on in place of another counts as blood landing on a horse taur. Both labcoats are first
+ * bloodied from one source, so they hold one blood DNA list. Once the second is on, the blood below the waist draws
+ * over the mud that landed on the taur body after the first coat's blood.
  */
 /datum/unit_test/dirt_taur_blood/proc/check_shared_blood_list()
 	var/mob/living/carbon/human/consistent/taur = allocate(/mob/living/carbon/human/consistent)
@@ -147,7 +148,7 @@
 	TEST_ASSERT(GET_ATOM_BLOOD_DNA(first) == GET_ATOM_BLOOD_DNA(second), "Two labcoats first bloodied from one list don't hold that one list, so this check checks nothing")
 	TEST_ASSERT(taur.equip_to_slot_if_possible(first, ITEM_SLOT_OCLOTHING), "A horse taur must be able to wear a labcoat")
 	var/datum/component/dirtiness/own = taur.LoadComponent(/datum/component/dirtiness)
-	// drawn as a landing draws a part's dirt (dirt_draw_landing())
+	// the mud is drawn as a landing draws a part's dirt (dirt_draw_landing())
 	own.add_dirt(DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 2, NONE, 0, organ_slot = ORGAN_SLOT_EXTERNAL_TAUR)
 	own.mess_changed(ORGAN_SLOT_EXTERNAL_TAUR)
 	settles(taur, "with mud on its taur body after its labcoat's blood")
@@ -161,7 +162,7 @@
 
 /**
  * Returns where a taur's suit draws its blood stain and an inset image of a baked icon in its worn wrapper, as
- * list(the stain's place, the image's), each 0 if it isn't drawn.
+ * list(the stain's place, the image's). Each is 0 if it isn't drawn.
  *
  * Arguments:
  * - taur: The taur.
@@ -182,8 +183,8 @@
 	return list(stain_at, baked_at)
 
 /**
- * Returns where the blood below a taur's waist and the dirt on its taur body lie in the first container on its chest
- * that holds both, as list(the blood's place, the dirt's), or null if none does.
+ * Returns where the blood below a taur's waist and the dirt on its taur body lie, as list(the blood's place, the
+ * dirt's). It reads the first container on the taur's chest that holds both, and returns null if none does.
  *
  * Arguments:
  * - taur: The taur.

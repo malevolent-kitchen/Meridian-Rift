@@ -20,7 +20,7 @@
 	/// When it first landed, from SSdirt.next_serial(). Where a surface's mess and general deposits merge, they merge
 	/// in this order (cmp_dirt_splats_landed()).
 	var/serial
-	/// When it last landed or was raised, from SSdirt.next_serial(). The lowest goes first past the caps.
+	/// When it last landed or was raised, from SSdirt.next_serial(). Past a cap, the splat with the lowest goes first.
 	var/last_serial
 	/// A general deposit's DIRT_CAUSE_* define, or null for mess, whose cause is "aimed_<zone>".
 	var/cause
@@ -98,8 +98,8 @@
 	var/kind
 	/// The body's sprites, as dirt_zone_sources() returns them: its template's. On a taur, the rider's.
 	var/list/zone_sources
-	/// The key of the template its zone sources build (dirt_template_key()), worked out once for the masks' key and for
-	/// finding the template, or null without zone sources.
+	/// The key of the template its zone sources build (dirt_template_key()), or null without zone sources. It's worked
+	/// out once, for the masks' key and for finding the template.
 	var/template_key
 	/// DIRT_SURFACE_SKIN or DIRT_SURFACE_CLOTH, or DIRT_SURFACE_FUR for a drawn part, DIRT_SURFACE_HAIR for the hair.
 	/// On skin, a taur body's dirt is drawn per layer, on the taur body's own images. On cloth it's drawn over the
@@ -255,8 +255,8 @@
 	return part_source ? list(part_source) : parts
 
 /**
- * Returns the sprites a request reads besides its template, each list(icon, icon state, what for, shift): what for is
- * "cover", "clip" or "cut", and shift is where a cover sprite's wrapper has the body's tile (dirt_cover_sprites()), or
+ * Returns the sprites a request reads besides its template, each list(icon, icon state, what for, shift). What for is
+ * "cover", "clip" or "cut". Shift is where a cover sprite's wrapper has the body's tile (dirt_cover_sprites()), or
  * null.
  */
 /datum/dirt_mask_request/proc/read_sprites()
@@ -352,10 +352,10 @@
 	var/alist/sprite_pixels = alist()
 	/// For a taur body's or a drawn part's dirt: alist(direction = what each pixel of its canvas shows, from
 	/// dirt_taur_owners()). For a wag, it's the still sprite's, which every frame's dirt is carried from. A taur body's
-	/// own dirt reads its rider at Average height here, whatever its own, so it's made as at Average height. Blood
-	/// below the waist reads the rider at its height (dirt_blood_carriers()).
+	/// own dirt reads its rider here at Average height, whatever the rider's own height is. So that dirt is made as if
+	/// the rider were Average height. Blood below the waist reads the rider at its height (dirt_blood_carriers()).
 	var/alist/taur_owners = alist()
-	/// For a taur body's own dirt at a height that stretches its rider (/datum/dirt_mask_request/var/rows): the same,
+	/// For a taur body's own dirt at a height that stretches its rider (/datum/dirt_mask_request/var/rows): taur_owners
 	/// with the rider stretched. The merge is carried onto the pixels the rider uncovers (dirt_taur_height_fill()), and
 	/// each layer shows the pixels these give it (layers_shown()). Null otherwise.
 	var/alist/height_owners
@@ -897,8 +897,8 @@
 /**
  * Returns the field a general deposit is drawn from. Each field is made once and drawn a band a piece. On the job's
  * shape, it's the canvas field, drawn facing one way (dirt_shape_field_facing()) and made once for every direction it
- * serves. For a douse it's a field on the shape's pixels in one direction (/datum/dirt_canvas_field/douse), and for a
- * taur body's contact coat, on its fur or a taur suit's cloth, a field in one direction
+ * serves. For a douse, it's a field on the shape's pixels in one direction (/datum/dirt_canvas_field/douse). For a
+ * taur body's contact coat, on its fur or a taur suit's cloth, it's a field in one direction
  * (/datum/dirt_canvas_field/taur_coat). On a body's template, it's a plunge, a blast or a douse in one direction
  * (/datum/dirt_canvas_field/body). The deposit's fields in every direction share one table of its noise
  * (field_samples). A body's fields also share the deposit's features (deposit_features).
@@ -974,7 +974,7 @@
  * already made on this shape (and rider) from SSdirt.rasters, which cost no piece. A general deposit lands by the
  * shape's own rules (rasterise_shape_deposit()). Mess makes pools, which keep clear of the rider's mess: the splat at
  * its own level on the rider's cloth and skin. That rider's mess comes from SSdirt.rasters too, as the rider's own
- * masks may have made it, and each one made here is a piece of its own. The pools are made with the rider at Average
+ * masks may have made it. Each one made here is a piece of its own. The pools are made with the rider at Average
  * height (taur_owners), so every height shares their rasters. What's made goes in SSdirt.rasters.
  */
 /datum/dirt_mask_job/proc/rasterise_taur()
@@ -1426,8 +1426,8 @@
 	return shown
 
 /**
- * Returns the masks for cloth or a part: baked from its runs on the pixels canvas_shown() gives, and the wet pixels
- * kept for sweat's multiplier, which take no colour in the bake.
+ * Returns the masks for cloth or a part. They're baked from its runs on the pixels canvas_shown() gives. They also keep
+ * the wet pixels for sweat's multiplier, which take no colour in the bake.
  */
 /datum/dirt_mask_job/proc/canvas_masks()
 	RETURN_TYPE(/datum/dirt_masks)
@@ -1596,10 +1596,10 @@
 	return thicknesses
 
 /**
- * Returns a mask made again from its drawn pixels. Given a general deposit's limbs, it keeps the pixels on them alone,
- * because a carrier holds a deposit only on the limbs it showed on as it landed. A pixel off them is skipped. It's
- * never written and never in drawn_indexes, so every merge reads it as a pixel with no role. Limbs 0 or every limb keep
- * every pixel. A merge reads the text itself instead (dirt_merge()).
+ * Returns a mask made again from its drawn pixels. Given a general deposit's limbs, it keeps the pixels on them alone.
+ * That's because a carrier holds a deposit only on the limbs it showed on as it landed. A pixel off them is skipped.
+ * It's never written and never in drawn_indexes, so every merge reads it as a pixel with no role. Limbs 0 or every limb
+ * keep every pixel. A merge reads the text itself instead (dirt_merge()).
  *
  * Arguments:
  * - drawn: From /datum/dirt_pixels/proc/drawn().
@@ -1847,7 +1847,7 @@
 		target += list(run)
 
 /**
- * Returns the list one material's runs in one role go in, in one direction, made as its first run goes in
+ * Returns the list that one material's runs in one role and one direction go in. It's made as its first run goes in
  * (dirt_role_runs()).
  *
  * Arguments:

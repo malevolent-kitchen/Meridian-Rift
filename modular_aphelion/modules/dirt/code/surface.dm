@@ -613,9 +613,9 @@
  * the sheet and state of each limb in some zones and of its hand, the eyes, and whether the head is a human's. Skin
  * mess asks it only when what a limb is drawn from has changed since it last matched (skin_reads). A worn garment's
  * mess and a taur suit's pools ask it only once what the wearer is drawn from differs from the notes on the wearer's
- * carrier (dirt_worn_sources_match()), and on every draw without them. A taur body's pools ask it only once what its
- * rider is drawn from differs from what was noted (rider_reads). The vulva's ring of skin and the blood below a taur's
- * waist ask it on every draw.
+ * carrier (dirt_worn_sources_match()). Without those notes, they ask it on every draw. A taur body's pools ask it only
+ * once what its rider is drawn from differs from what was noted (rider_reads). The vulva's ring of skin and the blood
+ * below a taur's waist ask it on every draw.
  *
  * Arguments:
  * - body: The body.
@@ -724,9 +724,9 @@
 
 /**
  * Returns the directions a sprite shows pixels in as it's drawn, any opacity counting, as SOUTH, NORTH, EAST and WEST
- * flags: none for a sprite that isn't 32x32. A direction dirt_sprite_pixels() holds is taken from it, and any other is
- * read only as far as its first pixel. Parts' layers are worked out from these whenever a body with mess is drawn, so
- * they're kept for far more sprites than whole reads are, in SSdirt.sprite_facings.
+ * flags. Returns none for a sprite that isn't 32x32. A direction whose read dirt_sprite_pixels() keeps is taken from
+ * that read, and any other is read only as far as its first pixel. Parts' layers are worked out from these whenever a
+ * body with mess is drawn, so they're kept for far more sprites than whole reads are, in SSdirt.sprite_facings.
  *
  * Arguments:
  * - sheet: The sprite's icon file, or an icon made at run time.
@@ -749,9 +749,9 @@
 	return SSdirt.sprite_facings.store_value(key, facings)
 
 /**
- * Returns whether a sprite has a pixel in one direction, any opacity counting, reading only as far as its first. It reads
- * the lower left 32x32 pixels, the whole of a 32x32 sprite. Rows go from the middle down, then up from it: parts lie in
- * the canvas's middle and lower rows.
+ * Returns whether a sprite has a pixel in one direction, any opacity counting, reading only as far as its first. It
+ * reads the lower left 32x32 pixels, the whole of a 32x32 sprite. Rows go from the middle down, then up from it,
+ * because parts lie in the canvas's middle and lower rows.
  *
  * Arguments:
  * - sprite: The sprite, a whole state.
@@ -775,8 +775,8 @@
  * Returns the direction to read a sprite in, to see it as it's drawn facing `direction`. That's south for a state with
  * one direction, which is drawn as its south view facing every way, and `direction` for any other. Whether a state has
  * one direction is worked out once for each sheet and state, and kept in SSdirt.sprite_one_way. A state with a pixel
- * facing `direction` has that direction, as a state lacking it reads no pixel there, so only a state that shows none
- * that way has its directions counted. The pixel is looked for in the sprite's lower left 32x32 pixels alone.
+ * facing `direction` has that direction, because a state lacking it reads no pixel there. So only a state that shows
+ * none that way has its directions counted. The pixel is looked for in the sprite's lower left 32x32 pixels alone.
  *
  * Arguments:
  * - sheet: The sprite's icon file, or an icon made at run time.

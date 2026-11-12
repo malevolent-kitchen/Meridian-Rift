@@ -10,12 +10,12 @@
  * (centred on the 64x32 taur canvas as they are), holding the dirt's baked image kept to the pixels that layer shows.
  * So the container joins the layer's own holder and adds no overlay to the mob (dirt_container_over()). Height doesn't
  * stretch it, as a taur body that takes dirt doesn't stretch (height_location() in taur_body.dm). Blood run down from
- * its rider's garments (ready_taur_blood_masks()) goes in the same container, over the taur body's own dirt while it
- * landed after that dirt, else under it (waist_blood_over()). The garments' dirt plays no part, so a stain can draw
- * under its garment's dirt above the waist while its run draws over the body's below it. The taur body's own dirt draws
- * its emissive blocker beside the container (dirt_emissive_blocker()), and the blood draws none, as tg's stains block
- * nothing. Nothing is noted here, since images are also made off the body's draw. check_taur_blood() reads the drawn key
- * instead.
+ * its rider's garments (ready_taur_blood_masks()) goes in the same container. It draws over the taur body's own dirt
+ * if it landed after that dirt, and under that dirt otherwise (waist_blood_over()). The garments' dirt plays no part.
+ * So a stain can draw under its garment's dirt above the waist, while its run draws over the body's dirt below it.
+ * The taur body's own dirt draws its emissive blocker beside the container (dirt_emissive_blocker()). The blood draws
+ * none, as tg's stains block nothing. Nothing is noted here, since images are also made outside the body's draw.
+ * check_taur_blood() reads the drawn key instead.
  */
 /datum/bodypart_overlay/mutant/taur_body/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	. = ..()
@@ -36,8 +36,8 @@
 
 /// Adds the key of the dirt's masks after DIRT_PRIVATE_KEY, or "pending" while they're made. The chest's images then
 /// follow the masks and stay on its own mob (limb_icons_for()). Adds the key of the blood below the rider's waist too,
-/// and DIRT_TAUR_BLOOD_OVER_KEY while that blood draws over the taur body's dirt. It reads that side and notes none,
-/// so a key read off the body's draw can't hide a side left undrawn (check_taur_blood()).
+/// and DIRT_TAUR_BLOOD_OVER_KEY while that blood draws over the taur body's dirt. It reads that side and notes nothing,
+/// so a key read outside the body's draw can't hide a side left undrawn (check_taur_blood()).
 /datum/bodypart_overlay/mutant/taur_body/icon_render_key(obj/item/bodypart/limb)
 	. = ..()
 	var/mob/living/carbon/human/owner = limb?.owner

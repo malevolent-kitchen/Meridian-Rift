@@ -250,15 +250,15 @@
  * (dirt_cause_reach(), dirt_shown_carriers()) takes the deposit for those limbs. The carriers are worn items,
  * underclothes and the skin, which takes only the limbs it draws. They share one variant and the person's dirtier side,
  * so the deposit's lines meet across them. The sweat cause and a wet material never land on bare skin or underwear. A
- * taur's lower half takes what reaches the legs it stands in place of. Its taur suit takes that if it wears one, else
- * its taur body does. The suit takes it on every limb the cause reaches, so a biped wearing it draws them all. On the
- * taur, its hem band draws it, and its upper part draws it over the rider, all but the legs' share of walking, crawling
- * and dust, which the hem band draws as the taur body's coat. That upper part also takes what reaches the rider alone,
- * as any garment does. The person's tail, wings, ears, horns and other drawn parts take what their own rules take, each
- * while it's drawn (dirt_shape_slots()). Their hair takes what reaches the hair while it shows (dirt_hair_takes()), and
- * a hat that hides it takes that as a worn item. A carrier holding the same cause and material raises that deposit
- * instead (/datum/component/dirtiness/proc/add_dirt()). Then it takes the oldest splats off past DIRT_MAX_SPLATS and
- * draws what changed, once.
+ * taur's lower half takes what reaches the legs it stands in place of. If it wears a taur suit, the suit takes that,
+ * else its taur body does. The suit takes it on every limb the cause reaches, so a biped wearing it draws them all. On
+ * the taur, its hem band draws it. Its upper part draws it over the rider too, all but the legs' share of walking,
+ * crawling and dust. The hem band draws that share as the taur body's coat. That upper part also takes what reaches
+ * the rider alone, as any garment does. The person's tail, wings, ears, horns and other drawn parts take what their own
+ * rules take, each while it's drawn (dirt_shape_slots()). Their hair takes what reaches the hair while it shows
+ * (dirt_hair_takes()), and a hat that hides it takes that as a worn item. A carrier holding the same cause and material
+ * raises that deposit instead (/datum/component/dirtiness/proc/add_dirt()). Then it takes the oldest splats off past
+ * DIRT_MAX_SPLATS and draws what changed, once.
  *
  * Arguments:
  * - target: The person.
@@ -348,8 +348,8 @@
  * isn't one. They're the union of what the reference generator's deposits of the cause draw on the plain human
  * template. The union takes in every general material of the material's shape class
  * (/datum/dirt_material/proc/shape_class()). It covers every level, variant and side, on cloth, skin and a bare body's
- * painted designs. Materials alike in shape reach alike, and a halo reaches further. Wear and sweat reach the head only
- * in a material with a halo. The two tables below are written from the reference generator.
+ * painted designs. Materials alike in shape reach the same limbs, and a halo reaches further. Wear and sweat reach the
+ * head only in a material with a halo. The two tables below are written from the reference generator.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.

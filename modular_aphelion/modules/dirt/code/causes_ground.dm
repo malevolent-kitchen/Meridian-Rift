@@ -373,8 +373,8 @@
 
 /**
  * Returns a splash's features (a kicked puddle, a passing cart, a burst pipe), from the front or from 60 degrees
- * toward the dirtier side: drops facing it, mostly on the upper body and arms and about one in six on the legs, some
- * running as drips, and at level 3 two bigger splats.
+ * toward the dirtier side. The drops lie on the side facing it, mostly on the upper body and arms and about one in six
+ * on the legs. Some run as drips, and level 3 adds two bigger splats.
  *
  * Arguments:
  * - level: 1 to 3.

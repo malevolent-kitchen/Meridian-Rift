@@ -10,15 +10,15 @@
 	var/dirt_source_placed
 
 /**
- * A genital carrying mess of its own (its owner's part_mess_splats) draws it with its front layer: one container just
- * over that layer's images, at their layer and offsets, holding the baked image of its share (dirt_container_over()).
- * So it draws wherever the genital does, over clothing or through a portal (penis_only(), lower_body_only()), and
+ * Draws a genital's own mess (its owner's part_mess_splats) with its front layer. One container just over that layer's
+ * images, at their layer and offsets, holds the baked image of its share (dirt_container_over()). So the container
+ * draws wherever the genital does, over clothing or through a portal (penis_only(), lower_body_only()).
  * apply_height() moves it as it moves the genital's images, by a filter or a pixel offset as the genital's
  * offset_location says. A butt's back image draws under every surface, so its share is drawn in that surface's
  * masks. The container holds only the directions its front image shows over what it lies on. A genital drawn over the
  * skin takes the skin's general dirt on its own pixels too, from the skin's masks
- * (/datum/dirt_masks/var/baked_by_part), in the same container under its share. Each baked image draws its emissive
- * blocker beside the container (dirt_emissive_blocker()), after the genital's own glows at that layer.
+ * (/datum/dirt_masks/var/baked_by_part). That goes in the same container, under its share. Each baked image draws its
+ * emissive blocker beside the container (dirt_emissive_blocker()), after the genital's own glows at that layer.
  */
 /datum/bodypart_overlay/mutant/genital/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	. = ..()
@@ -163,9 +163,9 @@
  * Returns whether the genital draws on a body now, from the checks can_draw_on_bodypart() makes of it: not on a husk,
  * not closed off by a device, not hidden by its accessory (is_hidden(), which reads clothing and custom layering), and
  * not covered by a look drawn in its place. Its gloryhole check is left out, because a shot through the portal lands
- * on the penis its relay draws (dirt_part_drawn()). dirt_body_parts() makes that check instead. They're read rather
- * than asked through can_draw_on_bodypart(), which a garment's render reading the parts mustn't call: a penis's
- * resolves its bulge look, which can draw that garment again.
+ * on the penis its relay draws (dirt_part_drawn()). dirt_body_parts() makes that check instead. The checks are read
+ * here rather than asked through can_draw_on_bodypart(). A garment's render that reads the parts mustn't call that
+ * proc, because a penis's can_draw_on_bodypart() resolves its bulge look, which can draw that garment again.
  *
  * Arguments:
  * - limb: The limb it's drawn on.

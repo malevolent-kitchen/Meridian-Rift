@@ -714,10 +714,10 @@ GLOBAL_LIST_INIT(portal_visual_signals, list(
  * Draws the occupant's hips and butt: the chest's images, and what's worn over them clipped to the body they draw.
  *
  * A wall relay shows the hips and butt only, so it draws no legs and no shoes. A hidden copy of the chest's own sprites
- * renders to body_render_target(), and the uniform, the underclothes and the chest's images with no sprite of their own
- * (mess containers) or on a plane of their own (glows and blockers, a mess's among them) are clipped to it, so nothing
- * drawn over the body reaches past it. A skirt or dress isn't drawn (wall_relay_skips_uniform()): the body shows under
- * it. A wall-stuck body draws no bulge (portal_hides_bulge()).
+ * renders to body_render_target(). The uniform, the underclothes and some of the chest's images are clipped to it, so
+ * nothing drawn over the body reaches past it. Those images have no sprite of their own (mess containers), or lie on a
+ * plane of their own (glows and blockers, a mess's among them). A skirt or dress isn't drawn
+ * (wall_relay_skips_uniform()), so the body shows under it. A wall-stuck body draws no bulge (portal_hides_bulge()).
  */
 /obj/effect/lewd_portal_relay/proc/lower_body_only()
 	var/list/generated_overlays = list()
