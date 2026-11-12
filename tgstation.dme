@@ -7509,6 +7509,7 @@
 #include "modular_aphelion\modules\dirt\code\random.dm"
 #include "modular_aphelion\modules\dirt\code\rasterise.dm"
 #include "modular_aphelion\modules\dirt\code\skin.dm"
+#include "modular_aphelion\modules\dirt\code\sources.dm"
 #include "modular_aphelion\modules\dirt\code\stamps.dm"
 #include "modular_aphelion\modules\dirt\code\subsystem.dm"
 #include "modular_aphelion\modules\dirt\code\surface.dm"

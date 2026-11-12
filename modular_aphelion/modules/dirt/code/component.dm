@@ -23,10 +23,10 @@
 	var/alist/part_splats
 	/// alist(ORGAN_SLOT_* = /datum/dirt_drawing): each part with splats' own masks, made again when its sprite changes.
 	var/alist/part_drawings
-	/// The body's parts as dirt_body_parts_key() wrote them when check_parts() last looked, so a change since draws the
-	/// garments it wears again, which check their own masks as they draw. Before it first looks, the parts the first
-	/// skin or underclothes masks were asked for with, or the parts the body drew when a part's splats first changed. A
-	/// wash lets it go, so the next dirt starts it afresh.
+	/// The body's parts as dirt_body_parts_key() wrote them when check_parts() last looked. A change since then draws
+	/// the garments the body wears again, and they check their own masks as they draw. Before check_parts() first
+	/// looks, it holds the parts the first skin or underclothes masks were asked for with. Or it holds the parts the
+	/// body drew when a part's splats first changed. A wash lets it go, so the next dirt starts it afresh.
 	var/parts_key
 	/// alist(body zone = /datum/bodypart_overlay/dirt_skin): the overlay on each limb skin mess draws on.
 	var/alist/skin_overlays = alist()
@@ -50,8 +50,8 @@
 	var/alist/rider_reads
 	/// The taur body's request that rider_reads were read for. A different request has them read again.
 	var/datum/dirt_mask_request/rider_reads_for
-	/// The zone sources the garments a person wears ask for their masks with (dirt_worn_sources()), or a garment's that
-	/// matched in full (dirt_worn_sources_match()), or null.
+	/// The zone sources the garments a person wears ask for their masks with (dirt_worn_sources()), or null. It can
+	/// also hold a garment's zone sources that matched in full (dirt_worn_sources_match()).
 	var/list/worn_sources
 	/// What every limb and the eyes were drawn from when worn_sources were noted (dirt_body_reads()), or null.
 	var/alist/worn_reads
@@ -92,8 +92,8 @@
 	/// A person's dirtier side, 1 or -1, or null until it's picked at random on first use (dirtier_side()). Every
 	/// general deposit on them and on what they wear draws on it. Mess never asks, so it spends no random draw.
 	var/side
-	/// How many times a slot that covers skin has changed on the person (on_overlay_changed()), so a part whose masks
-	/// follow what's worn over its zone knows whether to look again (ready_part_masks()).
+	/// How many times a slot that covers skin has changed on the person (on_overlay_changed()). A part whose masks
+	/// follow what's worn over its zone reads it to know whether to look again (ready_part_masks()).
 	var/worn_changes = 0
 
 /datum/dirt_drawing
@@ -155,10 +155,10 @@
 
 /**
  * Puts a mess on a zone of this carrier: its skin or cloth, or the part in an organ slot. As a shot lands it, the
- * levels go on the zone's newest splat, up to DIRT_MESS_MAX_LEVEL, and what's left starts another splat at that level,
- * at most the top one, with a variant this carrier doesn't have on that zone yet while one is left. A splat raised
- * keeps its place and counts as landed now (/datum/dirt_splat/var/last_serial). A variant given places a new splat at
- * `levels` with that variant.
+ * levels go on the zone's newest splat, up to DIRT_MESS_MAX_LEVEL. What's left starts another splat with that many
+ * levels, at most the top one. The new splat takes a variant this carrier doesn't have on that zone yet, if there's
+ * one. A splat raised keeps its place and counts as landed now (/datum/dirt_splat/var/last_serial). A variant given
+ * places a new splat at `levels` with that variant.
  *
  * Arguments:
  * - zone: A DIRT_ZONE_* define.
@@ -245,7 +245,7 @@
 
 /**
  * Puts a general deposit on this carrier's skin or cloth, or on a person's drawn part in an organ slot, as dirt_land()
- * lands it (stack_dirt()). It draws nothing, as dirt_land() draws every carrier it changed once (dirt_draw_landing()).
+ * lands it (stack_dirt()). It draws nothing, as dirt_land() draws once every carrier it changed (dirt_draw_landing()).
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
@@ -273,8 +273,8 @@
 	return touched
 
 /**
- * Puts a general deposit on the underclothes a person wears in a slot, as add_dirt() puts it on the skin, and draws
- * nothing as it does. It stays with that piece, kept while it's off or hidden.
+ * Puts a general deposit on the underclothes a person wears in a slot, as add_dirt() puts it on the skin. Like
+ * add_dirt(), it draws nothing. It stays with that piece, kept while it's off or hidden.
  *
  * Arguments:
  * - piece: A DIRT_UNDERCLOTHES_* define the person wears.
@@ -294,9 +294,9 @@
 /**
  * Adds a general deposit to one surface's splats, and returns the deposit it started or raised. If a deposit there has
  * the same cause and material, it takes the new one. Its level rises by the new one's, up to the cause's top
- * (dirt_cause_max_level()), it keeps its variant and its place, it covers the new limbs too, and it counts as landed
- * now (/datum/dirt_splat/var/last_serial). Else a new deposit starts, and past DIRT_CARRIER_DEPOSITS general deposits
- * on the surface the one that landed longest ago goes. Mess there neither takes it nor counts.
+ * (dirt_cause_max_level()). It keeps its variant and its place, covers the new limbs too, and counts as landed now
+ * (/datum/dirt_splat/var/last_serial). Else a new deposit starts. Past DIRT_CARRIER_DEPOSITS general deposits on the
+ * surface, the one that landed longest ago goes. Mess there neither takes it nor counts.
  *
  * Arguments:
  * - splats: The surface's splats, in the order they first landed. Changed.
@@ -402,9 +402,9 @@
 
 /**
  * Takes all of this carrier's splats off. An item's carrier is then deleted unless it still draws blood below a taur's
- * waist. Drawn, it's deleted by mess_changed(), as one the cap empties is. Not drawn, as a wash leaves it, it's deleted
- * once it holds nothing (holds_nothing()). A person's stays and keeps its dirtier side, since what they wear may still
- * draw on it.
+ * waist. If `redraw` is set, mess_changed() deletes it, as it deletes one the cap empties. If not, as when a wash
+ * clears an item, it's deleted once it holds nothing (holds_nothing()). A person's stays and keeps its dirtier side,
+ * since what they wear may still draw on it.
  *
  * Arguments:
  * - redraw: Whether to draw the change. Washing an item draws its slot itself.
@@ -451,13 +451,13 @@
 		drawn.drop_wag(parent)
 
 /**
- * Drops the queued jobs of this carrier's drawings as a wash or its deletion lets them go, while no other body waits
- * for them (/datum/controller/subsystem/dirt/proc/drop_mask_job()), as drop_wags() drops wags'. On a person they're the
- * skin's, underclothes', parts' and taur blood's masks, which the person waits for. On a worn item they're its cloth's,
- * taur cloth's and taur blood's, which its wearer (the person it's on) waits for. Each drawing's job goes with the job
- * of the request a newer one replaced and the sweat multiplier it last asked for
- * (/datum/dirt_drawing/proc/drop_jobs()). An item on no person keeps its jobs, because whoever wore it may still wait
- * for them.
+ * Drops the queued jobs of this carrier's drawings as a wash or its deletion lets them go, as drop_wags() drops wags'.
+ * It keeps a job that another body still waits for (/datum/controller/subsystem/dirt/proc/drop_mask_job()). On a
+ * person they're the skin's, underclothes', parts' and taur blood's masks, which the person waits for. On a worn item
+ * they're its cloth's, taur cloth's and taur blood's, which its wearer (the person it's on) waits for. Each drawing's
+ * job goes with the job of the request a newer one replaced (/datum/dirt_drawing/proc/drop_jobs()). So does the job
+ * of the sweat multiplier the drawing last asked for. An item on no person keeps its jobs, because whoever wore it may
+ * still wait for them.
  */
 /datum/component/dirtiness/proc/drop_drawing_jobs()
 	var/mob/living/carbon/human/waiter = parent
@@ -490,8 +490,8 @@
  * Returns whether this carrier holds nothing worth keeping it for: no splats, no drawing of any surface (blood below a
  * taur's waist included), nothing drawn on a limb and no dirtier side picked. A person's skin drawing is made when the
  * skin first asks for masks, and stays until the carrier is destroyed. So a person whose skin has drawn dirt never
- * holds nothing. A carrier that holds nothing, on a person, their uniform or their suit, is deleted at the person's
- * next cover check (check_taur_blood()), whatever made it. While blood runs below a taur's waist, that check keeps the
+ * holds nothing. If a carrier on a person, their uniform or their suit holds nothing, the person's next cover check
+ * deletes it (check_taur_blood()), whatever made it. While blood runs below a taur's waist, that check keeps the
  * person's carrier and the taur-fitted garment's. A garment's is also deleted as it's taken off after drawing that
  * blood (on_dropped()). An item's is deleted as soon as a wash, Clear Dirt or the cap leaves it no splats and no such
  * blood (clear_mess(), mess_changed()).
@@ -518,10 +518,10 @@
 
 /**
  * Draws a change to this carrier's splats: a person's skin and underclothes, a part of theirs, or an item's slot while
- * it's worn. A part's change redraws the whole body, which a portal relay drawing the part, or a bulge look drawing it
- * behind a cover, follows. An item's carrier left with no splats and no blood below a taur's waist is deleted, and
- * while it's on a person its queued jobs go with it (Destroy()). One left drawing that blood alone lets go of its
- * cloth's masks and their jobs, so it's deleted once that blood is dropped too (on_dropped(), check_taur_blood()).
+ * it's worn. A part's change redraws the whole body. A portal relay drawing the part, or a bulge look drawing it behind
+ * a cover, follows that redraw. An item's carrier left with no splats and no blood below a taur's waist is deleted.
+ * While it's on a person, its queued jobs go with it (Destroy()). One left drawing that blood alone lets go of its
+ * cloth's masks and their jobs. So it's deleted once that blood is dropped too (on_dropped(), check_taur_blood()).
  *
  * Arguments:
  * - organ_slot: The part whose splats changed, or null for the rest.
@@ -787,8 +787,8 @@
 
 /**
  * Drops what the skin's sprites and the taur body's rider were last read from (skin_reads, rider_reads), and whether
- * the body was hidden (hidden_read). They hold the limbs, eyes and worn sprites read, so after this none that leaves is
- * kept. The next draw reads them again.
+ * the body was hidden (hidden_read). They hold the limbs, eyes and worn sprites read. Once they're dropped, nothing
+ * that leaves the body is kept by them. The next draw reads them again.
  *
  * Arguments:
  * - worn: Whether to drop what the garments' wearer was read from too (worn_sources, worn_reads), as a limb or the eyes
@@ -860,9 +860,9 @@
  * dropped and made again, as are general deposits' masks made for another wearer's dirtier side. A change to the parts
  * its splats reach (dirt_surface_parts()) makes them again too, and the old ones are drawn meanwhile. A taur suit's
  * masks are those of its upper part, over the rider on the body's tile. Its general deposits draw there as on any
- * garment, beside its hem band on the taur canvas (ready_taur_cloth_masks()), all but the legs' share of walking,
- * crawling and dust, which the hem band draws as the taur body's contact coat. Masks asked for while the item is drawn
- * as a taur suit are made again once it isn't, and the other way round.
+ * garment, beside its hem band on the taur canvas (ready_taur_cloth_masks()). The upper part leaves out the legs'
+ * share of walking, crawling and dust. The hem band draws that share as the taur body's contact coat. Masks asked for
+ * while the item is drawn as a taur suit are made again once it isn't, and the other way round.
  *
  * Arguments:
  * - garment: The item.
@@ -891,7 +891,7 @@
 	else if(cloth.request && cloth.parts_key != reached_key)
 		cloth.forget(FALSE)
 	if(!cloth.request)
-		// a taur suit's upper part with nothing to draw has nothing until its splats change, which forgets it
+		// a taur suit's upper part with nothing to draw stays absent until a change to its splats forgets the drawing
 		if(taur_suit && cloth.absent)
 			return null
 		var/list/splats = mess_splats
@@ -970,10 +970,10 @@
  * Returns the masks of a taur suit's dirt on its wearer over the whole taur canvas, or null while there are none to
  * draw, asking for them as ready_skin_masks() does. Its back splats draw as pools along the back of the taur body it
  * hides, as that body would draw them (ready_taur_masks()). The general deposits that body would take
- * (dirt_taur_takes()) draw as its hem band: walking, crawling and dust as that body's contact coat (dirt_taur_coat()),
- * the others as that body takes them on cloth (dirt_shape_deposit()), on its wearer's dirtier side. Its upper part
- * alone draws the rest (ready_cloth_masks()). Masks made for another taur body, rider or side are dropped and made
- * again.
+ * (dirt_taur_takes()) draw as its hem band. Walking, crawling and dust draw as that body's contact coat
+ * (dirt_taur_coat()). The others draw as that body takes them on cloth (dirt_shape_deposit()), on its wearer's dirtier
+ * side. Its upper part alone draws the rest (ready_cloth_masks()). Masks made for another taur body, rider or side are
+ * dropped and made again.
  *
  * Arguments:
  * - garment: The item.
@@ -1072,7 +1072,7 @@
 	return TRUE
 
 /**
- * Returns whether every limb and the eyes are drawn from what some notes hold (dirt_body_reads()), read as
+ * Returns whether every limb and the eyes are drawn from what some notes hold (dirt_body_reads()). They're read as
  * dirt_zone_sources_match() reads them: the limb in each zone, or no limb then and now, and the eyes and the head
  * they're read through.
  *
@@ -1120,9 +1120,9 @@
 	return reads
 
 /**
- * Returns the zone sources a garment asks for its masks with on its wearer (dirt_zone_sources()). While what every limb
- * and the eyes are drawn from is as the wearer's carrier noted (worn_reads), each garment gets the same list, so its
- * draws match it by a few vars (dirt_worn_sources_match()). A wearer without a carrier gets a new list each time.
+ * Returns the zone sources a garment asks for its masks with on its wearer (dirt_zone_sources()). While every limb and
+ * the eyes are drawn from what the wearer's carrier noted (worn_reads), each garment gets the same list. Its draws then
+ * match by comparing a few vars (dirt_worn_sources_match()). A wearer without a carrier gets a new list each time.
  *
  * Arguments:
  * - wearer: Who wears it.
@@ -1140,8 +1140,8 @@
 /**
  * Returns whether a garment's wearer draws the sprites its masks were asked for with, as dirt_zone_sources_match()
  * reads them. Masks asked for with the wearer's carrier's worn_sources match while worn_reads hold. Others are read in
- * full. A full read that matches has the carrier note the masks' zone sources and what the body is drawn from now,
- * unless its notes are still true, as rider_unchanged() notes again. The draws after then compare.
+ * full. If a full read matches, the carrier notes the masks' zone sources and what the body is drawn from now, as
+ * rider_unchanged() notes again. It keeps its notes if they're still true. Later draws then compare against them.
  *
  * Arguments:
  * - wearer: Who wears it.
@@ -1231,19 +1231,20 @@
  * The accessories drawn over the item stay dry (dirt_accessory_sprites()). A taur suit is a sprite spanning the taur
  * canvas (dirt_taur_fitted()). On one, the suit's back splats also draw as pools along the taur body's back. The
  * general deposits that body would take draw as its hem band, on the canvas round that tile. Its walking, crawling and
- * dust there are that body's contact coat (dirt_taur_coat()), so its upper part draws none of their legs' share
+ * dust there are that body's contact coat (dirt_taur_coat()). So its upper part draws none of their legs' share
  * (ready_cloth_masks()). While the suit holds general dirt, its upper part's image, mess and all, draws over the hem
  * band and the pools. A suit holding mess alone draws it under its pools. Off the body it draws none. The item's blood
  * stain, which tg adds after these images, draws over all of them while its newest blood landed after its newest dirt
  * (stain_over()). Otherwise, while the item holds blood that shows, dirt_order_worn() moves a stain it finds under all
- * of the dirt, the hem band's too, with the sweat just under it. Sweat always draws under the stain. An item that draws
- * no stain keeps the order it has without blood, its sweat over its dirt. Blood run down below a taur's waist onto a
- * taur-fitted garment's cloth (ready_taur_blood_cloth_masks()) draws over all of the dirt while that blood landed after
- * the cloth's own newest dirt (dirt_cloth_run_over()), else under all of it, with or without mess. The taur body's own
- * share of that blood takes its side apart, against the body's own dirt (waist_blood_over()), so at the hem the two can
- * differ. Each image of the item's dirt, the hem band's and the pools' too, draws its emissive blocker just after it,
- * inset and moved as it is (dirt_emissive_blocker()), so on the emissive plane it keeps that image's place against a
- * glowing stain. The multiplier and the run draw none.
+ * of the dirt, the hem band's too. It moves the sweat to just under the stain. Sweat always draws under the stain.
+ * An item that draws no stain keeps the order it has without blood, its sweat over its dirt. Blood can run down below
+ * a taur's waist onto a taur-fitted garment's cloth (ready_taur_blood_cloth_masks()). That run draws over all of the
+ * dirt while its blood landed after the cloth's own newest dirt (dirt_cloth_run_over()). Otherwise the run draws under
+ * all of the dirt, with or without mess. The taur body's own share of that blood takes its side separately, against
+ * the body's own dirt (waist_blood_over()). So at the hem the two can differ. Each image of the item's dirt, the hem
+ * band's and the pools' too, draws its emissive blocker just after it (dirt_emissive_blocker()). The blocker is inset
+ * and moved as its image is. So on the emissive plane it keeps that image's place against a glowing stain. The
+ * multiplier and the run draw none.
  *
  * Arguments:
  * - source: The item.
@@ -1339,12 +1340,7 @@
 	var/alist/totals = alist()
 	var/alist/thickest = alist()
 	for(var/datum/component/dirtiness/carrier as anything in carriers)
-		var/list/surfaces = list(carrier.mess_splats)
-		for(var/key, splats in carrier.underclothes_splats)
-			surfaces += list(splats)
-		for(var/organ_slot, splats in carrier.part_splats)
-			surfaces += list(splats)
-		for(var/list/splats as anything in surfaces)
+		for(var/list/splats as anything in carrier.splat_lists(drawn_parts = TRUE))
 			for(var/datum/dirt_splat/splat as anything in splats)
 				if(splat.cause)
 					totals[splat.material] += splat.level
@@ -1359,6 +1355,18 @@
 		return null
 	var/list/words = (material.flags & DIRT_MATERIAL_WET) ? wet_words : dry_words
 	return "[examined.p_They()] [examined.p_are()] [words[min(thickest[heaviest], length(words))]] [material.name]."
+
+/// Returns this carrier's lists of splats: its own, then each piece of underclothes', then, with `drawn_parts`, each
+/// drawn part's general deposits (part_splats).
+/datum/component/dirtiness/proc/splat_lists(drawn_parts)
+	RETURN_TYPE(/list)
+	var/list/surfaces = list(mess_splats)
+	for(var/key, splats in underclothes_splats)
+		surfaces += list(splats)
+	if(drawn_parts)
+		for(var/organ_slot, splats in part_splats)
+			surfaces += list(splats)
+	return surfaces
 
 /**
  * Clears this carrier's mess when it's washed as the floor's decals are.
@@ -1391,7 +1399,7 @@
 /**
  * Adds blood to this item, noting it for dirt as it lands. The item's carrier of dirt notes it before the merge, which
  * draws its slot (/datum/component/dirtiness/proc/on_blood_added()). Once it's merged, a taur wearing the item as its
- * uniform or suit notes it below the waist (/datum/component/dirtiness/proc/note_waist_blood()), so it counts as landed
+ * uniform or suit notes it below the waist (/datum/component/dirtiness/proc/note_waist_blood()). So it counts as landed
  * now and not when the slot next draws.
  */
 /obj/item/add_blood_DNA(list/blood_DNA_to_add, list/datum/disease/diseases)
@@ -1409,8 +1417,9 @@
  * Follows what a person wears: a change to the underclothes has their masks made again for what's drawn now, and a
  * change to any slot that covers skin has SSdirt check, once the slots settle, whether the skin's mess fades at other
  * edges now (check_cover()). A change to a taur's uniform or suit, its blood included, is checked the same way, for the
- * blood below its waist. Blood landing on either is noted as the slot draws (note_waist_blood()), which the merge does
- * in the landing's own call except on an item's first blood, and again once it's merged (/obj/item/add_blood_DNA()).
+ * blood below its waist. Blood landing on either is noted as the slot draws (note_waist_blood()). The merge draws the
+ * slot in the landing's own call, except on an item's first blood. The blood is noted again once it's merged
+ * (/obj/item/add_blood_DNA()).
  *
  * Arguments:
  * - source: The person.
@@ -1541,8 +1550,8 @@
  * then fade out beside what it wears now, and its general deposits draw painted only while it's bare
  * (dirt_bare_bodied()). The underwear's masks are made again if its general deposits are painted while the body isn't
  * bare, or unpainted while it is. So are the masks of a taur's blood below the waist, if what it's drawn from changed
- * (check_taur_blood()), and that blood is drawn again where it lies on the other side of the dirt from the one it
- * takes. Draws the body if any changed.
+ * (check_taur_blood()). That blood is also drawn again if the side of the dirt it lies on isn't the side it takes.
+ * Draws the body if any changed.
  */
 /datum/component/dirtiness/proc/check_cover()
 	var/mob/living/carbon/human/body = parent
@@ -1601,10 +1610,10 @@
 	skin_overlays[limb.body_zone] = overlay
 
 /**
- * Takes the skin overlay off a limb leaving the person, whose mess stays with them, lets go of it and of the eyes it
- * may take (forget_skin_reads()), and has the masks made again for the body left. A head that leaves takes the hair's
- * dirt with it, unless it's swapped without the usual effects, as a species change swaps it. The removal draws the
- * body.
+ * Takes the skin overlay off a limb leaving the person, whose mess stays with them. It lets go of the limb and of the
+ * eyes it may take (forget_skin_reads()), and has the masks made again for the body left. A head that leaves takes the
+ * hair's dirt with it, unless it's swapped without the usual effects, as a species change swaps it. The removal draws
+ * the body.
  *
  * Arguments:
  * - source: The person.

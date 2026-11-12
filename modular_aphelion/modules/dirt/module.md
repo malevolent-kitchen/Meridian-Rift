@@ -6,7 +6,8 @@ Module ID: DIRT
 
 Dirt that lands on a person shows on their sprite until it's washed off: mess where a shot was aimed, and general dirt,
 a cause's dirt in a material (mud from walking, soot from smoke), on everything that shows where its cause reaches.
-Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
+Slime, tool work on machines, dirt underfoot, blasts, fire and smoke, mining, falls, lying down and rolling on dirt,
+reagents and sweat land general dirt in a round (`sources.dm`).
 
 - **Splats.** `/datum/component/dirtiness` holds a person's or an item's splats (`/datum/dirt_splat`): one of eight
   variants of a zone's mess, at level 1 to 4. Levels 1 to 3 are streaks and separate runs with skin between them.
@@ -127,6 +128,52 @@ Nothing calls general dirt yet but the tests and the commented-out Apply Dirt.
   - A body hidden under a worn sprite bigger than its tile (`dirt_body_hidden()`: a sleeping bag) draws no skin dirt
     and keeps it, and isn't bare.
   - Examining a person or an item names the heaviest general material on it (`dirt_examine_line()`). Mess has no line.
+- **What lands general dirt** (`sources.dm`). Every source lands through `dirt_source_land()`, never `dirt_land()`
+  itself. Each source is a `/datum/dirt_source` subtype that's never made: the gate reads its cause, material, level,
+  chance, cooldown and whether it waits off the type, and the call passes what the event works out itself, such as a
+  slime's colour, the zone's slime cause, a decal's material or a blast's severity. The gate refuses anything but a
+  human, a body being deleted, the plain monkey species (as mess does) and a human without a
+  `/datum/component/dirt_sources`, the listener every human but a preview dummy gets as it's made. It keeps their
+  cooldowns, by the source's type, split for a slime person's touch by the slime cause and for reagents by the
+  material. Then it rolls the source's chance, and the roll starts the cooldown, landed or not, so a cooldown caps how
+  often a source rolls. `DIRT_SOURCES` turns every source off. A source that can reach a crowd in one tick (blasts,
+  fire, smoke, falls and reagents) is `deferred`: its landings wait for a later fire of `SSdirt`
+  (`/datum/dirt_job/landing`), so they land a few at a time as the tick has room. A person deleted meanwhile takes none,
+  and while `DIRT_LANDINGS_WAITING` wait, more are refused.
+  - A latched slime letting go, if it slimes its victim (`/datum/status_effect/slimed`), lands slime from above in its
+    colour, a rainbow slime's in a random slime type's. The status and the deposit each come off their own way.
+  - A slime's hit that does something lands slime where it hit, folded onto the base zone, and a chest hit from behind
+    on the back.
+  - A slime person (`isjellyperson()`) leaves slime in their mutant colour with a hug on the chest (a level more for a
+    bear hug), a head pat on the head and a grab where it was aimed, and the other person's slime goes on their chest
+    or the arm they used. Each kind of touch keeps its own cooldown, so a grab doesn't hold off the bear hug after it.
+  - A wrench, screwdriver, crowbar, welder or wirecutter job that succeeds on a machine greases the worker by chance,
+    one roll in its cooldown at most, and on a vehicle, a mech or a cyborg oils them (`/datum/dirt_source/tool_work`).
+    A scan or a multitool link leaves nothing. Engineers roll a lower chance (`engineer_chance`).
+  - Walking or crawling over dirt, ash, flour, concrete dust, garbage or rubble lands its material by a low chance, the
+    floor looked at once in `floor_check_interval` (`/datum/dirt_source/floor_decal`, `dirt_decal_materials()`).
+    Stepping into a wet oil pool lands oil.
+  - An explosion lands a blast of soot at its severity, after it acts, so a body it gibs takes none.
+  - Catching fire lands smoke's soot, and going out after `burn_time` alight adds a level
+    (`/datum/dirt_source/soot/fire`). Standing in smoke lands it once in its cooldown.
+  - Breaking rock from beside it lands settling dust by a low chance. Rock broken from range lands none.
+  - A fall from standing lands what's underfoot (`dirt_fall_material()`): a dirty decal's, a wet oil pool's, or the
+    ground's own (`dirt_ground_materials()`): dust from dirt and sand, ash from ash. Grass, snow, basalt and a clean
+    floor land nothing.
+  - Lying down by choice on such a spot lands its crawling marks, once in its cooldown (`/datum/dirt_source/resting`).
+    Rolling on one to put out a fire (`/datum/status_effect/stop_drop_roll`) lands a fall's marks at level 1 each roll
+    turn, once in its own cooldown (`/datum/dirt_source/rolling`). The drop into the roll is a fall of its own.
+  - Reagents touching someone as a liquid or a vapour land their material (`dirt_reagent_materials()`): oil and tar oil,
+    cooking oil and lube grease, carbon soot, ash ash, cement, concrete and flour plaster, slime jelly slime in its own
+    colour. A splash lands by its volume. A pool ankle deep or more touching someone standing in it, its reagents in a
+    holder with no atom of their own, is wading: a walk at the ankles, deeper a plunge by depth. Splashes and wading
+    (`/datum/dirt_source/reagents/splash` and `wading`) each roll once for a material in their cooldowns, apart, so
+    foam, showers and standing liquid, which touch every tick, don't stack it at once.
+  - Sweat lands on cloth: a climax and collapsing from exhaustion at level 2, and working out
+    (`/datum/status_effect/exercised`) and a core overheating as the game reckons it at level 1, once in one cooldown
+    between those two (`/datum/dirt_source/sweat/worked_up`). Only a climax lands in water: the rest never do
+    (`TRAIT_IMMERSED`). A person reads as sweaty to interaction text while anything they wear holds sweat
+    (`dirt_wears_sweat()`).
 - **Where a shot lands** (`dirt_mess_surface()`). On the outermost of the head, mask, suit and uniform whose
   `body_parts_covered` takes in the zone (the face when the mouth is covered), else on the underclothes, else on the
   skin. The underclothes take it when the pieces reaching into the zone cover at least half of it together. Through a
@@ -445,6 +492,8 @@ manifest is regenerated from it.
   stain under dirt that landed after it.
 - `code/modules/clothing/under/_under.dm`: `/obj/item/clothing/under/worn_overlays()` keeps the accessories' overlays on
   a taur's rider (`fit_rider_overlays()`).
+- `code/modules/mob/living/carbon/human/human.dm`: `/mob/living/carbon/human/Initialize()` gives every human but a
+  preview dummy its `/datum/component/dirt_sources`, while `DIRT_SOURCES` is on.
 
 ### Modular Overrides:
 
@@ -459,6 +508,11 @@ manifest is regenerated from it.
   `/obj/item/proc/dirt_order_worn()`.
 - `code/landing.dm`: `dirt_mess_land()`, `dirt_mess_place()`, `dirt_land()`, each cause's reach, the splat cap, the
   aim zones and the regions a shot offers.
+- `code/sources.dm`: the sources (`/datum/dirt_source`), `dirt_source_land()`, `/datum/component/dirt_sources`,
+  `/datum/dirt_job/landing` and what lands general dirt. On `/datum/status_effect/slimed`, `on_apply()`. On
+  `/mob/living/basic/slime`, `melee_attack()`. `tool_act()` on `/obj/machinery`, `/obj/vehicle` and
+  `/mob/living/silicon/robot`. On `/datum/status_effect/exercised`, `on_apply()` and `refresh()`. On
+  `/datum/status_effect/stop_drop_roll` and its `hallucinating` subtype, `reduce_firestacks()`.
 - `code/parts.dm`: `/datum/dirt_part_source`, which parts a body draws and where, the pecs guide, and the parts'
   rasterisers.
 - `code/genital_overlays.dm`: on `/datum/bodypart_overlay/mutant/genital`, `get_overlay()` draws a part's share and the
@@ -494,7 +548,9 @@ manifest is regenerated from it.
 - `code/__DEFINES/~aphelion_defines/dirt.dm`: roles, limbs, zones, thresholds, `DIRT_SKIN_LAYER`,
   `DIRT_UNDERCLOTHES_LAYER`, the underclothes, the fade, the variant, level, amount and splat limits, materials, their
   edges and flags, causes, carriers, limb bits, portal views, part kinds, canvases and shapes, the taur canvas,
-  `DIRT_PRIVATE_KEY`, `DIRT_TAUR_BLOOD_OVER_KEY`, and the switches and flags `SSdirt` uses.
+  `DIRT_PRIVATE_KEY`, `DIRT_TAUR_BLOOD_OVER_KEY`, the switches and flags `SSdirt` uses, and `DIRT_SOURCES` with
+  `DIRT_LANDINGS_WAITING`. Each source's chance, cooldown, level and volumes are on its `/datum/dirt_source` subtype
+  (`code/sources.dm`).
 
 ### Included files that are not contained in this module:
 
@@ -505,6 +561,7 @@ manifest is regenerated from it.
   their mess as it changes. The look's key carries `DIRT_PRIVATE_KEY` when the anatomy it draws carries mess, or the
   cover's mess goes over its cloth (`bulge_over_signature()`), so those chests keep their images on the wearer. Its
   `bulge_over_cloth()` redraws a cover's dirt over the look's cloth, kept to it, a sweat multiplier still multiplying.
+  Its `is_visibly_sweaty()` asks `dirt_wears_sweat()`.
 - `modular_nova/master_files/code/datums/bodypart_overlays/mutant_bodypart_overlay.dm`: every mutant part's
   `get_overlay()` and `icon_render_key()` call `dirt_shape_overlay()` and `dirt_shape_render_key()`.
 - `modular_nova/modules/modular_items/lewd_items/code/lewd_organs/`: the genitals whose overlays and organs
@@ -532,7 +589,7 @@ manifest is regenerated from it.
   taken for an organ's (`compare_organ_icon()`). It leaves out a skirt or dress (`wall_relay_skips_uniform()`, by its
   bulge family), so the body shows under it. A wall-stuck body draws no bulge (`portal_hides_bulge()`). A gloryhole's
   occupant draws their penis only through its relay (`portal_relays_penis()`), which `dirt_body_parts()` asks.
-- `code/modules/unit_tests/~nova/dirt_mess_drawing.dm`, `dirt_drawing.dm`, `dirt_taur_blood.dm`, `dirt_manifest.dm`,
-  `dirt_corpus.json` and `dirt_manifest.txt`: the tests, the parity corpus and its manifest.
+- `code/modules/unit_tests/~nova/dirt_mess_drawing.dm`, `dirt_drawing.dm`, `dirt_taur_blood.dm`, `dirt_sources.dm`,
+  `dirt_manifest.dm`, `dirt_corpus.json` and `dirt_manifest.txt`: the tests, the parity corpus and its manifest.
 - `code/modules/unit_tests/_unit_tests.dm`
 - `tgstation.dme`
