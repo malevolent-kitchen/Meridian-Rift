@@ -29,8 +29,22 @@
 /datum/preference/loadout/deserialize(list/input, datum/preferences/preferences)
 	for (var/name in input)
 		input[name] = ..(input[name], preferences) // ULTIMATE MODULARITY BULLSHIT GO
+		for (var/path, details in input[name])
+			encode_custom_text(details)
 
 	return input
+
+/// Encodes and caps the custom name and description, since a set_preference sent by hand skips the menu's own encoding
+/datum/preference/loadout/proc/encode_custom_text(list/details)
+	for (var/key in list(INFO_NAMED, INFO_DESCRIBED))
+		var/value = details?[key]
+		if (isnull(value))
+			continue
+		if (!istext(value))
+			details -= key
+			continue
+		var/max_length = key == INFO_DESCRIBED ? MAX_DESC_LEN : MAX_NAME_LEN
+		details[key] = copytext_char(html_encode(html_decode(value)), 1, max_length + 1)
 
 /datum/preference/loadout/create_default_value(datum/preferences/preferences)
 	return list("Default" = list())
