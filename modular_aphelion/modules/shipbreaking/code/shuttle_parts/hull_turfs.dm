@@ -39,30 +39,14 @@
 /turf/closed/wall/mineral/nanocarbon/primary_colour
 	color = COLOR_SILVER
 
-/turf/closed/wall/mineral/nanocarbon/primary_colour/Initialize(mapload)
-	. = ..()
-	ADD_TRAIT(src, TRAIT_SHIP_PRIMARY_COLOUR, TRAIT_GENERIC)
-
 /turf/closed/wall/mineral/nanocarbon/nodiagonal/primary_colour
 	color = COLOR_SILVER
-
-/turf/closed/wall/mineral/nanocarbon/nodiagonal/primary_colour/Initialize(mapload)
-	. = ..()
-	ADD_TRAIT(src, TRAIT_SHIP_PRIMARY_COLOUR, TRAIT_GENERIC)
 
 /turf/closed/wall/mineral/nanocarbon/secondary_colour
 	color = COLOR_BROWN
 
-/turf/closed/wall/mineral/nanocarbon/secondary_colour/Initialize(mapload)
-	. = ..()
-	ADD_TRAIT(src, TRAIT_SHIP_SECONDARY_COLOUR, TRAIT_GENERIC)
-
 /turf/closed/wall/mineral/nanocarbon/nodiagonal/secondary_colour
 	color = COLOR_BROWN
-
-/turf/closed/wall/mineral/nanocarbon/nodiagonal/secondary_colour/Initialize(mapload)
-	. = ..()
-	ADD_TRAIT(src, TRAIT_SHIP_SECONDARY_COLOUR, TRAIT_GENERIC)
 
 /turf/closed/wall/mineral/nanocarbon/black
 	color = COLOR_DARK
@@ -181,16 +165,8 @@
 /turf/open/floor/plating/nanocarbon/exterior/primary_colour
 	color = COLOR_SILVER
 
-/turf/open/floor/plating/nanocarbon/exterior/primary_colour/Initialize(mapload)
-	. = ..()
-	ADD_TRAIT(src, TRAIT_SHIP_PRIMARY_COLOUR, TRAIT_GENERIC)
-
 /turf/open/floor/plating/nanocarbon/exterior/secondary_colour
 	color = COLOR_BROWN
-
-/turf/open/floor/plating/nanocarbon/exterior/secondary_colour/Initialize(mapload)
-	. = ..()
-	ADD_TRAIT(src, TRAIT_SHIP_SECONDARY_COLOUR, TRAIT_GENERIC)
 
 /turf/open/floor/plating/nanocarbon/exterior/black
 	color = COLOR_DARK

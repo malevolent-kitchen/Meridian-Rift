@@ -61,11 +61,25 @@
 
 /datum/map_template/shuttle/salvage_scrap/post_load(obj/docking_port/mobile/shuttle_port)
 	. = ..()
+	var/static/list/primary_colour_types = typecacheof(list(
+		/obj/structure/shuttle_decoration/wall_plate/nanocarbon/diagonal/primary_colour,
+		/obj/structure/shuttle_decoration/wall_plate/nanocarbon/primary_colour,
+		/turf/closed/wall/mineral/nanocarbon/nodiagonal/primary_colour,
+		/turf/closed/wall/mineral/nanocarbon/primary_colour,
+		/turf/open/floor/plating/nanocarbon/exterior/primary_colour,
+	))
+	var/static/list/secondary_colour_types = typecacheof(list(
+		/obj/structure/shuttle_decoration/wall_plate/nanocarbon/diagonal/secondary_colour,
+		/obj/structure/shuttle_decoration/wall_plate/nanocarbon/secondary_colour,
+		/turf/closed/wall/mineral/nanocarbon/nodiagonal/secondary_colour,
+		/turf/closed/wall/mineral/nanocarbon/secondary_colour,
+		/turf/open/floor/plating/nanocarbon/exterior/secondary_colour,
+	))
 	var/area/shuttle_area = get_area(shuttle_port)
 	for(var/atom/recolorable_thing as anything in shuttle_area.contents)
-		if(HAS_TRAIT(recolorable_thing, TRAIT_SHIP_PRIMARY_COLOUR))
+		if(primary_colour_types[recolorable_thing.type])
 			recolorable_thing.color = prior_owner_datum.ship_primary_colour
-		else if(HAS_TRAIT(recolorable_thing, TRAIT_SHIP_SECONDARY_COLOUR))
+		else if(secondary_colour_types[recolorable_thing.type])
 			recolorable_thing.color = prior_owner_datum.ship_secondary_colour
 
 /**
