@@ -84,7 +84,6 @@
 	icon_state = "random_med_stack"
 	loot = list(
 		/obj/item/stack/medical/bruise_pack = 3,
-		/obj/item/stack/medical/bandage = 3,
 		/obj/item/stack/medical/wrap/gauze = 2,
 		/obj/item/stack/medical/suture/coagulant = 2,
 		/obj/item/stack/medical/suture/bloody = 1,
@@ -170,7 +169,6 @@
 		/obj/item/reagent_containers/cup/bottle/ammoniated_mercury = 2,
 		/obj/item/reagent_containers/cup/bottle/syriniver = 2,
 		/obj/item/reagent_containers/cup/bottle/synaptizine = 2,
-		/obj/item/reagent_containers/cup/bottle/fentanyl = 2,
 		/obj/item/reagent_containers/cup/bottle/formaldehyde = 1,
 		/obj/item/reagent_containers/cup/bottle/diphenhydramine = 1,
 		/obj/item/reagent_containers/cup/bottle/potass_iodide = 2,
