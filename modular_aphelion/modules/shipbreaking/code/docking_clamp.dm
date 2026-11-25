@@ -53,9 +53,7 @@
 	if(control_console)
 		control_console.delink_clamp()
 		controller_ref = null
-	if(docking_port)
-		SSshuttle.stationary_docking_ports -= docking_port
-		QDEL_NULL(docking_port)
+	release_dock()
 	return ..()
 
 /obj/machinery/docking_clamp/examine(mob/user)
@@ -82,8 +80,7 @@
 	if(!default_unfasten_wrench(user, tool, 4 SECONDS))
 		return ITEM_INTERACT_BLOCKING
 	if(!anchored)
-		SSshuttle.stationary_docking_ports -= docking_port
-		QDEL_NULL(docking_port)
+		release_dock()
 	return ITEM_INTERACT_SUCCESS
 
 /obj/machinery/docking_clamp/screwdriver_act(mob/living/user, obj/item/tool)
@@ -105,8 +102,7 @@
 		if (control_console.bay_occupied)
 			say("This docking port is registered as active. Properly clear the port via linked Salvage Computer.")
 			return
-		SSshuttle.stationary_docking_ports -= docking_port
-		QDEL_NULL(docking_port)
+		release_dock()
 		return
 
 	balloon_alert(user, "setting clamp...")
@@ -122,22 +118,29 @@
 			if(docksearch == temp_docking_port)
 				continue
 			balloon_alert(user, "intersecting nearby dock!")
-			temp_docking_port.Destroy(TRUE)
+			qdel(temp_docking_port, TRUE)
 			return
 	for(var/turf/checked_turf as anything in docking_turfs)
 		if(checked_turf.x <= 10 || checked_turf.y <= 10 || checked_turf.x >= world.maxx - 10 || checked_turf.y >= world.maxy - 10)
 			balloon_alert(user, "cannot place here!")
 			new /obj/effect/temp_visual/telegraphing/long_duration(checked_turf)
-			temp_docking_port.Destroy(TRUE)
+			qdel(temp_docking_port, TRUE)
 			return
 		var/area/turf_area = get_area(checked_turf)
 		if(checked_turf.is_blocked_turf(TRUE) || !(turf_area.outdoors))
 			balloon_alert(user, "dock not clear!")
 			new /obj/effect/temp_visual/telegraphing/long_duration(checked_turf)
-			temp_docking_port.Destroy(TRUE)
+			qdel(temp_docking_port, TRUE)
 			return
 		new /obj/effect/temp_visual/medical_holosign(checked_turf)
 	docking_port = temp_docking_port
+
+/**
+ * Deletes the dock this clamp set up.
+ */
+/obj/machinery/docking_clamp/proc/release_dock()
+	qdel(docking_port, TRUE)
+	docking_port = null
 
 /// Scans the docking port area for if living mobs are present inside, TRUE means a mob is in the way (or we have no port?)
 /obj/machinery/docking_clamp/proc/check_for_clear_bay()
