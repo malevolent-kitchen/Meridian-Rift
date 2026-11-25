@@ -95,17 +95,8 @@
 /obj/structure/shuttle_decoration/wall_plate/nanocarbon/ex_act(severity, target)
 	. = ..()
 	if(severity >= EXPLODE_HEAVY)
-		nanocarbon_nuke()
+		scatter_nanocarbon_shards(src, 2, color)
 	return TRUE
-
-/// Makes shards of nanocarbon
-/obj/structure/shuttle_decoration/wall_plate/nanocarbon/proc/nanocarbon_nuke()
-	var/random_shards = 2
-	for(var/iteration in 1 to random_shards)
-		var/obj/item/shard = new /obj/item/nanocarbon_shard(src)
-		shard.pixel_x = rand(-6, 6)
-		shard.pixel_y = rand(-6, 6)
-		shard.color = color
 
 /obj/structure/shuttle_decoration/wall_plate/nanocarbon/primary_colour
 	color = COLOR_SILVER

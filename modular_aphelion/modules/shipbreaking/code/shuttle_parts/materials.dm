@@ -133,3 +133,19 @@ GLOBAL_LIST_INIT(aluminum_recipes, list(
 	AddComponent(/datum/component/caltrop, min_damage = force, paralyze_duration = 2 SECONDS, soundfile = hitsound)
 	icon_state = "[base_icon_state]_[rand(1, variants)]"
 	update_appearance(UPDATE_ICON_STATE)
+
+/**
+ * Spawns nanocarbon shards and throws them in random directions.
+ *
+ * Arguments:
+ * - location: Where the shards spawn.
+ * - amount: How many shards to spawn.
+ * - shard_color: The colour given to each shard.
+ */
+/proc/scatter_nanocarbon_shards(atom/location, amount, shard_color)
+	for(var/iteration in 1 to amount)
+		var/obj/item/nanocarbon_shard/shard = new(location)
+		shard.pixel_x = rand(-6, 6)
+		shard.pixel_y = rand(-6, 6)
+		shard.color = shard_color
+		shard.throw_at(get_edge_target_turf(shard, pick(GLOB.alldirs)), 6, 6)

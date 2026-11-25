@@ -72,19 +72,8 @@
 /obj/structure/hull_plating/nanocarbon/ex_act(severity, target)
 	. = ..()
 	if(severity >= EXPLODE_HEAVY)
-		nanocarbon_nuke()
+		scatter_nanocarbon_shards(src, 2, color)
 	return TRUE
-
-/// Makes shards of nanocarbon
-/obj/structure/hull_plating/nanocarbon/proc/nanocarbon_nuke()
-	var/random_shards = 2
-	for(var/iteration in 1 to random_shards)
-		var/obj/item/shard = new /obj/item/nanocarbon_shard(src)
-		shard.pixel_x = rand(-6, 6)
-		shard.pixel_y = rand(-6, 6)
-		shard.color = color
-		var/atom/throw_target = get_edge_target_turf(shard, pick(GLOB.alldirs))
-		shard.throw_at(throw_target, 6, 6)
 
 /obj/structure/hull_plating/nanocarbon/floor
 	name = "nanocarbon panel"

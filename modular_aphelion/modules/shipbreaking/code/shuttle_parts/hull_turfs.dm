@@ -27,14 +27,7 @@
 		return new girder_type(src)
 
 /turf/closed/wall/mineral/nanocarbon/devastate_wall()
-	var/random_shards = rand(2, number_of_shards)
-	for(var/iteration in 1 to random_shards)
-		var/obj/item/shard = new /obj/item/nanocarbon_shard(src)
-		shard.pixel_x = rand(-6, 6)
-		shard.pixel_y = rand(-6, 6)
-		shard.color = color
-		var/atom/throw_target = get_edge_target_turf(shard, pick(GLOB.alldirs))
-		shard.throw_at(throw_target, 6, 6)
+	scatter_nanocarbon_shards(src, rand(2, number_of_shards), color)
 	if(girder_type && prob(40))
 		new girder_type(src)
 
@@ -172,18 +165,8 @@
 
 /turf/open/floor/plating/nanocarbon/ex_act(severity, target)
 	if(severity >= EXPLODE_HEAVY)
-		nanocarbon_nuke()
+		scatter_nanocarbon_shards(src, 2, color)
 	return ..()
-
-/// Makes shards of nanocarbon
-/turf/open/floor/plating/nanocarbon/proc/nanocarbon_nuke()
-	for(var/iteration in 1 to 2)
-		var/obj/item/shard = new /obj/item/nanocarbon_shard(src)
-		shard.pixel_x = rand(-6, 6)
-		shard.pixel_y = rand(-6, 6)
-		shard.color = color
-		var/atom/throw_target = get_edge_target_turf(shard, pick(GLOB.alldirs))
-		shard.throw_at(throw_target, 6, 6)
 
 /turf/open/floor/plating/nanocarbon/airless
 	initial_gas_mix = AIRLESS_ATMOS
