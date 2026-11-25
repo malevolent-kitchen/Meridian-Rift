@@ -16,8 +16,8 @@ Tarkon has a salvage bay of its own.
   reserved z-levels, unless emagged. Admins are told of every plant off a salvage ship, and of every emagged one.
 - **Hazards and munitions** aboard go off when they are cut, shot, shocked, burned or blown up.
 - **Epic loot** adds loot containers and the loot found in them. tg's maintenance crate, closet and box spawners can
-  roll a container wherever they are mapped. A container fills when it is first opened, and again when it is opened
-  empty once 15 to 30 minutes have passed since its last fill. The ships' crates roll epic loot items too.
+  roll a container, whether mapped or rolled by another spawner. A container fills when first opened, and again when
+  opened empty once 15 to 30 minutes have passed since its last fill. The ships' crates roll epic loot items too.
 
 ### TG Proc/File Changes:
 
@@ -35,8 +35,8 @@ Tarkon has a salvage bay of its own.
   fabricators show.
 - `New()` on `/datum/techweb_node/mining`, `/datum/techweb_node/mod_engi` and `/datum/techweb_node/plasma_mining`: the
   salvage designs.
-- The `loot` lists of `/obj/effect/spawner/random/trash/box`, `/obj/effect/spawner/random/structure/crate_loot` and
-  `/obj/effect/spawner/random/structure/closet_maintenance`: epic loot containers.
+- `Initialize()` on `/obj/effect/spawner/random/trash/box`, `/obj/effect/spawner/random/structure/crate_loot` and
+  `/obj/effect/spawner/random/structure/closet_maintenance`: adds the epic loot containers to tg's loot lists.
 
 ### Defines:
 
