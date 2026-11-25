@@ -27,17 +27,24 @@
 	else
 		. += span_warning("It looks old and unstable, and might go off if handled improperly.")
 
-/// Determines if the weapon should go off or not when non-catastrophic accidents occur to it, sets it off if so
+/**
+ * Sets the munition off after an accident, if it is armed or does not need arming.
+ *
+ * Returns:
+ * - TRUE if the munition is going off
+ */
 /obj/structure/shuttle_decoration/munition/proc/set_off()
 	if(needs_to_be_armed && !armed_and_dangerous)
 		return FALSE
 	subtle_foreshadowing()
 	return TRUE
 
-/// Makes the munition start sparking and spewing fire as a leadup to exploding, like rimworld
+/**
+ * Starts the munition sparking and spewing fire, then sets it off a few seconds later.
+ */
 /obj/structure/shuttle_decoration/munition/proc/subtle_foreshadowing()
 	if(currently_cooking_off)
-		return // We're already exploding, have some patience
+		return
 	currently_cooking_off = TRUE
 	update_appearance(UPDATE_OVERLAYS)
 	visible_message(span_boldwarning("[src] sparks into a violent jet of flame!"), blind_message = span_boldwarning("You hear a violent burning jet of fire!"))
@@ -45,7 +52,9 @@
 	set_light(3, 2, LIGHT_COLOR_ELECTRIC_CYAN, l_on = TRUE)
 	addtimer(CALLBACK(src, PROC_REF(disaster_effects)), 5 SECONDS)
 
-/// Makes the munition explode, or do whatever it does
+/**
+ * Makes the munition explode, or do whatever it does when it goes off.
+ */
 /obj/structure/shuttle_decoration/munition/proc/disaster_effects()
 	return
 
@@ -84,7 +93,7 @@
 	set_off()
 
 /obj/structure/shuttle_decoration/munition/ex_act()
-	subtle_foreshadowing() // No chance when you blow up the missiles
+	subtle_foreshadowing()
 	return TRUE
 
 /obj/structure/shuttle_decoration/munition/fire_act(exposed_temperature, exposed_volume)

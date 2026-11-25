@@ -35,8 +35,9 @@
  *
  * Registers impact handling from the base module, then throws
  * at half grab range with minimal speed.
+ *
  * Arguments:
- * * launched_object - The atom to throw.
+ * - launched_object: the atom to throw
  */
 /obj/item/mod/module/anomaly_locked/kinesis/weak/launch(atom/movable/launched_object)
 	playsound(launched_object, 'sound/effects/magic/repulse.ogg', 100, TRUE)

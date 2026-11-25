@@ -1,11 +1,3 @@
-/**
- * # Salvage hand-cart
- *
- * A draggable single-tile flatbed for hauling shipbreaking salvage.
- * Carries loose items in a storage bed and several large ship
- * structures (hull plating, tanks, engines, scanners) loaded by
- * drag-drop.
- */
 /datum/armor/structure_salvage_cart
 	melee = 20
 	bullet = 10
@@ -65,7 +57,7 @@
  * Checks whether a target can be loaded onto the bed.
  *
  * Arguments:
- * * target - The obj to check
+ * - target: the obj to check
  */
 /obj/structure/salvage_cart/proc/can_load_structure(obj/target)
 	if(QDELETED(target))
@@ -93,8 +85,8 @@
  * Loads a structure onto the bed.
  *
  * Arguments:
- * * target - The obj to load
- * * user - The mob loading it
+ * - target: the obj to load
+ * - user: the mob loading it
  */
 /obj/structure/salvage_cart/proc/load_structure(obj/target, mob/user)
 	if(!can_load_structure(target))
@@ -126,7 +118,7 @@
  * Unloads the most recently loaded structure first.
  *
  * Arguments:
- * * user - The mob unloading it
+ * - user: the mob unloading it
  */
 /obj/structure/salvage_cart/proc/unload_structure(mob/user)
 	if(!length(loaded_structures))
@@ -172,7 +164,7 @@
  * Handles both stored and removed items.
  *
  * Arguments:
- * * source - The cart storage datum sending the signal
+ * - source: the cart storage datum sending the signal
  */
 /obj/structure/salvage_cart/proc/on_storage_changed(datum/storage/source)
 	SIGNAL_HANDLER
@@ -232,7 +224,7 @@
 /**
  * Draws the storage fill level.
  *
- * Hauled structures stay hidden inside the bed; the fill boxes
+ * Hauled structures stay hidden inside the bed, so the fill boxes
  * alone show how loaded the cart is.
  */
 /obj/structure/salvage_cart/update_overlays()

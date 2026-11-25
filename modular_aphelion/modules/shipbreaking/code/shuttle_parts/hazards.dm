@@ -10,7 +10,9 @@
 	/// What is the range of our rupture effects? Doesn't cover explosions.
 	var/rupture_range = 2
 
-/// When the tank is damaged enough to break, this is what it does
+/**
+ * Ruptures the tank and sets off whatever it holds.
+ */
 /obj/structure/shuttle_decoration/liquid_tank/proc/rupture_tank()
 	return
 
@@ -123,7 +125,6 @@
 	)
 	rupture_range = 5
 
-// Basically does the same thing as a gluon grenade, radiation and freezing everyone nearby
 /obj/structure/shuttle_decoration/liquid_tank/coolant/rupture_tank()
 	playsound(loc, 'sound/effects/empulse.ogg', 50, TRUE)
 	radiation_pulse(src, max_range = rupture_range, threshold = RAD_HEAVY_INSULATION, chance = 100)

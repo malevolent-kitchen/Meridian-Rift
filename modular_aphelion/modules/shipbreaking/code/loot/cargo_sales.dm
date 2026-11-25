@@ -1,5 +1,4 @@
-// Shared material exports only match mineral sheets, which these custom sheets do not inherit,
-// so they need explicit export types. Costs were 0.175 / 0.275 before the structure-vs-speedrun rebalance.
+// Custom sheets are not mineral sheets, so they need their own export types
 /datum/export/material/aluminum
 	cost = CARGO_CRATE_VALUE * 0.3
 	material_id = /datum/material/aluminum
@@ -14,8 +13,7 @@
 	export_types = list(/obj/item/stack/sheet/nanocarbon)
 	use_shared_exports = FALSE
 
-// A shard holds half a sheet of nanocarbon, and the material export rounds the sheet count
-// down to zero, so it sells through its own per-item export instead.
+// Half a sheet rounds down to nothing in the material export
 /datum/export/nanocarbon_shard
 	cost = CARGO_CRATE_VALUE * 0.25
 	unit_name = "nanocarbon shard"
@@ -66,7 +64,7 @@
 	)
 
 /datum/export/salvage_reactor
-	cost = CARGO_CRATE_VALUE * 38 // Was x4 before the unstable-reactor risk/reward tradeoff.
+	cost = CARGO_CRATE_VALUE * 38
 	unit_name = "salvaged bloom reactor"
 	export_types = list(
 		/obj/structure/shuttle_decoration/liquid_tank/reactor,
@@ -76,7 +74,7 @@
 	)
 
 /datum/export/salvage_reactor/super
-	cost = CARGO_CRATE_VALUE * 44 // Was x6 before the unstable-reactor risk/reward tradeoff.
+	cost = CARGO_CRATE_VALUE * 44
 	unit_name = "salvaged large bloom reactor"
 	export_types = list(
 		/obj/structure/shuttle_decoration/liquid_tank/reactor/super,

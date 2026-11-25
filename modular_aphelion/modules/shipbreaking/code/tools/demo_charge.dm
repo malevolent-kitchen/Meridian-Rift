@@ -88,7 +88,9 @@
 	if(prob(5))
 		detonate()
 
-/// Randomizes the explosive power of the charge and gives it a really low chance to not be directional just for fun
+/**
+ * Rolls the charge's blast size, with a small chance of a bigger blast or of no shaping at all.
+ */
 /obj/item/grenade/c4/demo_charge/proc/randomize_explosives()
 	if(prob(5))
 		directional = FALSE
@@ -208,7 +210,7 @@
 	user.log_message("planted [name] on [target.name].", LOG_ATTACK)
 
 	moveToNullspace()
-	if(isitem(bomb_target)) //your crappy throwing star can't fly so good with a giant brick of c4 on it.
+	if(isitem(bomb_target))
 		var/obj/item/thrown_weapon = bomb_target
 		thrown_weapon.throw_speed = max(1, (thrown_weapon.throw_speed - 3))
 		thrown_weapon.throw_range = max(1, (thrown_weapon.throw_range - 3))
