@@ -15,49 +15,12 @@
 
 /obj/structure/hull_plating/throw_impact(atom/hit_atom, datum/thrownthing/throwingdatum)
 	if(isliving(hit_atom))
-		workplace_accident(hit_atom)
+		fall_and_crush(get_turf(hit_atom), crush_damage, paralyze_time = 4 SECONDS, rotation = 0)
 	return ..()
 
 /obj/structure/hull_plating/handle_deconstruct(disassembled)
 	if(obj_flags & NO_DEBRIS_AFTER_DECONSTRUCTION)
 		return
-
-/// Crushes someone like a vending machine if they are hit by the panel
-/obj/structure/hull_plating/proc/workplace_accident(mob/living/osha_nonworker)
-	var/turf/target_turf = get_turf(osha_nonworker)
-	if(target_turf.is_blocked_turf(TRUE, src, list(src)))
-		visible_message(span_danger("[src] nearly misses crushing [osha_nonworker], that was lucky!"))
-	for(var/atom/atom_target in (target_turf.contents) + osha_nonworker)
-		if(isarea(atom_target))
-			continue
-		var/crushed
-		if(isliving(atom_target))
-			crushed = TRUE
-			var/mob/living/carbon/living_target = atom_target
-			var/blocked = living_target.run_armor_check(attack_flag = MELEE)
-			if(iscarbon(living_target))
-				var/mob/living/carbon/carbon_target = living_target
-				if(prob(30))
-					// Will spread the damage and thus not break your bones, if you're lucky
-					carbon_target.apply_damage(max(0, crush_damage), BRUTE, blocked = blocked, forced = TRUE, spread_damage = TRUE, attack_direction = get_dir(src, atom_target))
-				else
-					// Femur breaker if you're not lucky
-					carbon_target.take_bodypart_damage(crush_damage, 0, check_armor = TRUE, wound_bonus = 5)
-					carbon_target.take_bodypart_damage(crush_damage, 0, check_armor = TRUE, wound_bonus = 5)
-				carbon_target.AddElement(/datum/element/squish, 30 SECONDS)
-			else
-				living_target.apply_damage(crush_damage, BRUTE, blocked = blocked, forced = TRUE, attack_direction = get_dir(src, atom_target))
-			living_target.Paralyze(4 SECONDS)
-			living_target.painful_scream()
-			playsound(living_target, 'sound/effects/blob/blobattack.ogg', 40, TRUE)
-			playsound(living_target, 'sound/effects/splat.ogg', 50, TRUE)
-		else if(check_atom_crushable(atom_target))
-			atom_target.take_damage(crush_damage, BRUTE, MELEE, FALSE, get_dir(src, atom_target))
-			crushed = TRUE
-		if(crushed)
-			atom_target.visible_message(span_danger("[atom_target] is crushed by [src]!"), span_userdanger("You are crushed by [src]!"))
-			playsound(src, 'sound/effects/bang.ogg', 40)
-			visible_message(span_danger("[src] crashes into [atom_target]!"))
 
 /obj/structure/hull_plating/nanocarbon
 	name = "nanocarbon panels"
