@@ -59,8 +59,15 @@
 	if(!prior_date)
 		prior_date = "[rand(SALVAGE_SHUTTLE_OLDEST_PRODUCED, SALVAGE_SHUTTLE_NEWEST_PRODUCED)] to [rand(SALVAGE_SHUTTLE_NEWEST_PRODUCED, SALVAGE_SHUTTLE_LATEST_USED)]"
 
-/datum/map_template/shuttle/salvage_scrap/post_load(obj/docking_port/mobile/shuttle_port)
-	. = ..()
+/**
+ * Paints the ship in its prior owner's colours, then wears it down: scatters dust, ash and cobweb
+ * decals across open floors, rusts a share of walls and floors, kills a share of light fixtures, and
+ * rarely leaves a dried-blood-and-remains cluster behind. Call once after the ship docks.
+ *
+ * Arguments:
+ * - shuttle_areas: assoc list of the areas the docked ship holds.
+ */
+/datum/map_template/shuttle/salvage_scrap/proc/apply_abandoned_condition(list/shuttle_areas)
 	var/static/list/primary_colour_types = typecacheof(list(
 		/obj/structure/shuttle_decoration/wall_plate/nanocarbon/diagonal/primary_colour,
 		/obj/structure/shuttle_decoration/wall_plate/nanocarbon/primary_colour,
@@ -75,40 +82,35 @@
 		/turf/closed/wall/mineral/nanocarbon/secondary_colour,
 		/turf/open/floor/plating/nanocarbon/exterior/secondary_colour,
 	))
-	var/area/shuttle_area = get_area(shuttle_port)
-	for(var/atom/recolorable_thing as anything in shuttle_area.contents)
-		if(primary_colour_types[recolorable_thing.type])
-			recolorable_thing.color = prior_owner_type::ship_primary_colour
-		else if(secondary_colour_types[recolorable_thing.type])
-			recolorable_thing.color = prior_owner_type::ship_secondary_colour
-
-/**
- * Scatters dust, ash, and cobweb decals across open floors, rusts a share of
- * walls and floors, kills a share of light fixtures, and rarely leaves a
- * dried-blood-and-remains cluster behind. Runs once per ship load,
- * never per-tick. Call after the shuttle finishes docking.
- * Arguments:
- * * shuttle_areas - Assoc list of areas the docked shuttle holds.
- */
-/datum/map_template/shuttle/salvage_scrap/proc/apply_abandoned_condition(list/shuttle_areas)
+	var/datum/shipbreaking_owner/owner_type = prior_owner_type
+	var/primary_colour = owner_type::ship_primary_colour
+	var/secondary_colour = owner_type::ship_secondary_colour
 	var/list/turf/open/floor/ship_floors = list()
 	for(var/area/shuttle_area as anything in shuttle_areas)
 		for(var/list/zlevel_turfs as anything in shuttle_area.get_zlevel_turf_lists())
-			for(var/turf/closed/wall/ship_wall in zlevel_turfs)
-				if(prob(SALVAGE_CONDITION_WALL_RUST_CHANCE))
-					ship_wall.rust_turf()
-			for(var/turf/open/floor/ship_floor in zlevel_turfs)
-				ship_floors += ship_floor
+			for(var/turf/ship_turf as anything in zlevel_turfs)
+				for(var/atom/ship_part as anything in ship_turf.contents + ship_turf)
+					if(primary_colour_types[ship_part.type])
+						ship_part.color = primary_colour
+					else if(secondary_colour_types[ship_part.type])
+						ship_part.color = secondary_colour
+				if(iswallturf(ship_turf))
+					if(prob(SALVAGE_CONDITION_WALL_RUST_CHANCE))
+						ship_turf.rust_turf()
+					continue
+				if(!isfloorturf(ship_turf))
+					continue
+				ship_floors += ship_turf
 				if(prob(SALVAGE_CONDITION_FLOOR_RUST_CHANCE))
-					ship_floor.AddElement(/datum/element/rust)
+					ship_turf.AddElement(/datum/element/rust)
 				if(prob(SALVAGE_CONDITION_DUST_CHANCE))
-					new /obj/effect/decal/cleanable/dirt/dust(ship_floor)
+					new /obj/effect/decal/cleanable/dirt/dust(ship_turf)
 				if(prob(SALVAGE_CONDITION_ASH_CHANCE))
-					new /obj/effect/decal/cleanable/ash(ship_floor)
+					new /obj/effect/decal/cleanable/ash(ship_turf)
 				if(prob(SALVAGE_CONDITION_COBWEB_CHANCE))
 					var/obj/effect/decal/cleanable/cobweb/cobweb_type = pick(/obj/effect/decal/cleanable/cobweb, /obj/effect/decal/cleanable/cobweb/cobweb2)
-					new cobweb_type(ship_floor)
-				for(var/obj/machinery/light/ship_light in ship_floor)
+					new cobweb_type(ship_turf)
+				for(var/obj/machinery/light/ship_light in ship_turf)
 					if(!prob(SALVAGE_CONDITION_LIGHT_DEAD_CHANCE))
 						continue
 					if(prob(SALVAGE_CONDITION_LIGHT_BURNED_SHARE))
