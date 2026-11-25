@@ -7441,7 +7441,6 @@
 #include "modular_aphelion\modules\ships_r_us\code\order_console.dm"
 #include "modular_aphelion\modules\ships_r_us\code\shuttle_lockers.dm"
 #include "modular_aphelion\modules\ships_r_us\code\shuttle_parts.dm"
-#include "modular_aphelion\modules\ships_r_us\code\wirefix.dm"
 #include "modular_aphelion\modules\ships_r_us\code\shuttle_templates\antag_ships.dm"
 #include "modular_aphelion\modules\ships_r_us\code\shuttle_templates\big_boy.dm"
 #include "modular_aphelion\modules\ships_r_us\code\shuttle_templates\ferries.dm"
