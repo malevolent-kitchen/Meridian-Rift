@@ -136,25 +136,6 @@
 		"THROW" = 0,
 	)
 
-/obj/docking_port/mobile/salvage/canDock(obj/docking_port/stationary/stationary_dock)
-	if(!stationary_dock)
-		return SHUTTLE_CAN_DOCK
-	if(!istype(stationary_dock))
-		return SHUTTLE_NOT_A_DOCKING_PORT
-	if(stationary_dock.override_can_dock_checks)
-		return SHUTTLE_CAN_DOCK
-	// check the dock isn't occupied
-	var/currently_docked = stationary_dock.get_docked()
-	if(currently_docked)
-		// by someone other than us
-		if(currently_docked != src)
-			return SHUTTLE_SOMEONE_ELSE_DOCKED
-		else
-		// This isn't an error, per se, but we can't let the shuttle code
-		// attempt to move us where we currently are, it will get weird.
-			return SHUTTLE_ALREADY_DOCKED
-	return SHUTTLE_CAN_DOCK
-
 /// Checks if any items in the areas of the docking port would be blocked by the cargo shuttle, and so shouldn't be deleted here
 /obj/docking_port/mobile/salvage/proc/check_blacklist()
 	for(var/area/shuttle_area as anything in shuttle_areas)
