@@ -160,7 +160,7 @@
 	var/datum/reagents/foam_reagents = new /datum/reagents/(100)
 	foam_reagents.add_reagent(/datum/reagent/toxin/acid/nitracid, 30)
 	foam_reagents.add_reagent(/datum/reagent/toxin/acid, 70)
-	var/datum/effect_system/fluid_spread/foam/foam = new(loc, 4, holder = src, location = get_turf(src), carry = foam_reagents)
+	var/datum/effect_system/fluid_spread/foam/foam = new(get_turf(src), 4, holder = src, carry = foam_reagents)
 	foam.start()
 	qdel(src)
 
@@ -201,7 +201,7 @@
 	var/datum/reagents/foam_reagents = new /datum/reagents/(100)
 	foam_reagents.add_reagent(/datum/reagent/clf3, 50)
 	foam_reagents.add_reagent(/datum/reagent/napalm, 50)
-	var/datum/effect_system/fluid_spread/foam/foam = new(loc, 6, holder = src, location = get_turf(src), carry = foam_reagents)
+	var/datum/effect_system/fluid_spread/foam/foam = new(get_turf(src), 6, holder = src, carry = foam_reagents)
 	foam.start()
 	explosion(src, heavy_impact_range = 0, light_impact_range = 0, flame_range = rupture_range, flash_range = rupture_range * 3, smoke = TRUE)
 	qdel(src)

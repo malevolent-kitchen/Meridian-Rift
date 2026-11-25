@@ -97,8 +97,8 @@
 
 /obj/structure/shuttle_decoration/munition/bullet_act(obj/projectile/hitting_projectile)
 	if(hitting_projectile.damage > 0 && ((hitting_projectile.damage_type == BURN) || (hitting_projectile.damage_type == BRUTE)))
-		log_bomber(hitting_projectile.firer, "ruptured", src, "via projectile")
-		set_off()
+		if(set_off())
+			log_bomber(hitting_projectile.firer, "set off", src, "via projectile")
 		return hitting_projectile.on_hit(src, 0)
 	return ..()
 
