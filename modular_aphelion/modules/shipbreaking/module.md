@@ -13,7 +13,7 @@ Tarkon has a salvage bay of its own.
   ticket that lists the ship's hazards. Clearing the bay deletes the ship. The console refuses while anything living,
   the nuke or its disk, or anything else that must not be deleted is aboard, even inside a closet or a mech.
 - **Demolition charges** only go off on a salvage ship, or outside any shuttle away from the station, CentCom and
-  reserved z-levels, unless emagged.
+  reserved z-levels, unless emagged. Admins are told of every plant off a salvage ship, and of every emagged one.
 - **Hazards and munitions** aboard go off when they are cut, shot, shocked, burned or blown up.
 - **Epic loot** adds loot containers and the loot found in them. tg's maintenance crate, closet and box spawners can
   roll a container wherever they are mapped. A container fills when it is first opened, and again when it is opened

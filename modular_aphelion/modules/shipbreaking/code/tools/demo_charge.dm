@@ -207,6 +207,8 @@
 			alert_overlay = bomb_target_image,
 			notify_flags = NOTIFY_CATEGORY_NOFLASH,
 		)
+	else if(!istype(get_area(target), /area/shuttle/salvaged_shuttle))
+		message_admins("[ADMIN_LOOKUPFLW(user)] planted a demolition charge off a salvage ship, on [target.name] at [ADMIN_VERBOSEJMP(target)]")
 	user.log_message("planted [name] on [target.name].", LOG_ATTACK)
 
 	moveToNullspace()
