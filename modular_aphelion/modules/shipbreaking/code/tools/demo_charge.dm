@@ -1,4 +1,10 @@
-GLOBAL_LIST_EMPTY(demolition_charges)
+/**
+ * Returns every planted demolition charge.
+ */
+/proc/get_planted_demo_charges()
+	RETURN_TYPE(/list)
+	var/static/list/planted_charges = list()
+	return planted_charges
 
 /obj/item/demo_charge_detonator
 	name = "demolition vac-charge clacker"
@@ -19,9 +25,12 @@ GLOBAL_LIST_EMPTY(demolition_charges)
 /obj/item/demo_charge_detonator/attack_self(mob/user)
 	user.balloon_alert_to_viewers("clack")
 	playsound(src, 'sound/items/pen_click.ogg', 40, TRUE)
-	for(var/obj/item/grenade/c4/demo_charge/charge as anything in GLOB.demolition_charges)
+	var/list/planted_charges = get_planted_demo_charges()
+	if(!length(planted_charges))
+		return
+	for(var/obj/item/grenade/c4/demo_charge/charge as anything in planted_charges)
 		charge.clack()
-		user.log_message("Used a demo charge detonator while active charges existed.", LOG_ATTACK)
+	user.log_message("Used a demo charge detonator while active charges existed.", LOG_ATTACK)
 
 /obj/item/grenade/c4/demo_charge
 	name = "low-pyrotechnic shaped demolition vac-charge"
@@ -158,8 +167,8 @@ GLOBAL_LIST_EMPTY(demolition_charges)
 	qdel(src)
 
 /obj/item/grenade/c4/demo_charge/Destroy()
-	if(src in GLOB.demolition_charges)
-		GLOB.demolition_charges -= src
+	var/list/planted_charges = get_planted_demo_charges()
+	planted_charges -= src
 	return ..()
 
 /obj/item/grenade/c4/demo_charge/attack_self(mob/user)
@@ -208,5 +217,6 @@ GLOBAL_LIST_EMPTY(demolition_charges)
 		plastic_overlay.layer = FLOAT_LAYER
 	target.add_overlay(plastic_overlay)
 	to_chat(user, span_notice("You plant the charge, red light on the shell blinking ominously."))
-	GLOB.demolition_charges += src
+	var/list/planted_charges = get_planted_demo_charges()
+	planted_charges += src
 	return TRUE
