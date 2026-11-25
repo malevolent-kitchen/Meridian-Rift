@@ -164,9 +164,12 @@
 	return ITEM_INTERACT_SUCCESS
 
 /turf/open/floor/plating/nanocarbon/ex_act(severity, target)
-	if(severity >= EXPLODE_HEAVY)
-		scatter_nanocarbon_shards(src, 2, color)
-	return ..()
+	var/old_type = type
+	var/shard_color = color
+	. = ..()
+	// only when the blast removed the plating
+	if(severity >= EXPLODE_HEAVY && type != old_type)
+		scatter_nanocarbon_shards(src, 2, shard_color)
 
 /turf/open/floor/plating/nanocarbon/airless
 	initial_gas_mix = AIRLESS_ATMOS
