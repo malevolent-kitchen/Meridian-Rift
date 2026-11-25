@@ -157,3 +157,10 @@ GLOBAL_LIST_INIT(aluminum_recipes, list(
 	. = ..()
 	if(isobj(mover) && !isitem(mover) && HAS_TRAIT(mover, TRAIT_RECYCLE_LIKE_ITEM))
 		return TRUE
+
+/**
+ * Adds the salvage material stacks to the material icons fabricators show.
+ */
+/datum/asset/spritesheet_batched/sheetmaterials/create_spritesheets()
+	. = ..()
+	insert_all_icons("", 'modular_aphelion/modules/shipbreaking/icons/stacks.dmi')
