@@ -591,6 +591,11 @@
 /obj/structure/cable,
 /turf/open/floor/iron,
 /area/ruin/space/has_grav/port_tarkon/centerhall)
+"cF" = (
+/obj/machinery/airalarm/directional/east,
+/obj/effect/mapping_helpers/airalarm/all_access,
+/turf/open/floor/iron/grimy,
+/area/ruin/space/has_grav/port_tarkon/cargoexpand)
 "cH" = (
 /turf/closed/wall/r_wall,
 /area/ruin/space/has_grav/port_tarkon/park)
@@ -1062,6 +1067,19 @@
 /obj/effect/mapping_helpers/airalarm/all_access,
 /obj/structure/cable/layer1,
 /turf/open/floor/plating,
+/area/ruin/space/has_grav/port_tarkon/cargoexpand)
+"eE" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/turf_decal/tile/neutral/half/contrasted{
+	dir = 1
+	},
+/obj/effect/mapping_helpers/broken_floor,
+/obj/machinery/airalarm/directional/north,
+/obj/effect/mapping_helpers/airalarm/all_access,
+/obj/effect/turf_decal/tile/brown/half{
+	dir = 1
+	},
+/turf/open/floor/iron,
 /area/ruin/space/has_grav/port_tarkon/cargoexpand)
 "eI" = (
 /obj/effect/spawner/structure/window,
@@ -5041,18 +5059,6 @@
 /obj/effect/mapping_helpers/apc/unlocked,
 /turf/open/floor/iron/dark,
 /area/ruin/space/has_grav/port_tarkon/comlobby)
-"uI" = (
-/obj/effect/decal/cleanable/dirt,
-/obj/effect/turf_decal/tile/neutral/half/contrasted{
-	dir = 1
-	},
-/obj/effect/mapping_helpers/broken_floor,
-/obj/machinery/airalarm/directional/north,
-/obj/effect/turf_decal/tile/brown/half{
-	dir = 1
-	},
-/turf/open/floor/iron,
-/area/ruin/space/has_grav/port_tarkon/cargoexpand)
 "uJ" = (
 /obj/machinery/atmos_shield_gen/active{
 	dir = 8
@@ -10715,10 +10721,6 @@
 /obj/effect/mapping_helpers/apc/unlocked,
 /turf/open/floor/iron/white,
 /area/ruin/space/has_grav/port_tarkon/morgue)
-"Rf" = (
-/obj/machinery/airalarm/directional/east,
-/turf/open/floor/iron/grimy,
-/area/ruin/space/has_grav/port_tarkon/cargoexpand)
 "Rg" = (
 /obj/structure/falsewall,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
@@ -17493,7 +17495,7 @@ QP
 QP
 QP
 Aw
-uI
+eE
 NH
 mn
 xg
@@ -18360,7 +18362,7 @@ KM
 lz
 hs
 Xg
-Rf
+cF
 ia
 Py
 pR
