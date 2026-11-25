@@ -19,7 +19,7 @@
 		SET_BASE_PIXEL(0, 0)
 
 /obj/machinery/exoscanner/shuttle_part/screwdriver_act(mob/user, obj/item/tool)
-	return
+	return ITEM_INTERACT_BLOCKING
 
 /obj/machinery/exoscanner/shuttle_part/update_icon_state()
 	. = ..()

@@ -113,9 +113,8 @@ GLOBAL_LIST_INIT(aluminum_recipes, list(
 
 /obj/item/nanocarbon_shard/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/caltrop, min_damage = force, paralyze_duration = 2 SECONDS, soundfile = hitsound)
+	AddComponent(/datum/component/caltrop, min_damage = force, soundfile = hitsound)
 	icon_state = "[base_icon_state]_[rand(1, variants)]"
-	update_appearance(UPDATE_ICON_STATE)
 
 /**
  * Spawns nanocarbon shards and throws them in random directions.

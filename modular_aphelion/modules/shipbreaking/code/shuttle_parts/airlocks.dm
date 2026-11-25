@@ -17,7 +17,7 @@
 	)
 	AddElement(/datum/element/contextual_screentip_tools, tool_behaviors)
 
-/obj/structure/mineral_door/manual_colony_door/shuttle/welder_act(mob/living/user, obj/item/tool) //override if the door is supposed to be flammable.
+/obj/structure/mineral_door/manual_colony_door/shuttle/welder_act(mob/living/user, obj/item/tool)
 	if(!tool.tool_start_check(user, amount = 1))
 		return ITEM_INTERACT_BLOCKING
 	balloon_alert(user, "cutting...")
@@ -28,7 +28,7 @@
 
 /// Overridden because only welders should be unsecuring the door, we don't deconstruct like normal
 /obj/structure/mineral_door/manual_colony_door/shuttle/wrench_act(mob/living/user, obj/item/tool)
-	return
+	return ITEM_INTERACT_BLOCKING
 
 /obj/structure/mineral_door/manual_colony_door/shuttle/examine(mob/user)
 	. = ..()
