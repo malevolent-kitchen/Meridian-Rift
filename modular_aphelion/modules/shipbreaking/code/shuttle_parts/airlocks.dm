@@ -18,8 +18,8 @@
 	AddElement(/datum/element/contextual_screentip_tools, tool_behaviors)
 
 /obj/structure/mineral_door/manual_colony_door/shuttle/welder_act(mob/living/user, obj/item/tool) //override if the door is supposed to be flammable.
-	if(!tool.get_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
-		return ITEM_INTERACT_FAILURE
+	if(!tool.tool_start_check(user, amount = 1))
+		return ITEM_INTERACT_BLOCKING
 	balloon_alert(user, "cutting...")
 	if(!tool.use_tool(src, user, 3 SECONDS, amount = 1, volume=50))
 		return ITEM_INTERACT_BLOCKING
@@ -62,8 +62,8 @@
 	. += span_notice("You can secure this again with a welding tool of some kind.")
 
 /obj/structure/hull_plating/airlock/welder_act(mob/living/user, obj/item/tool)
-	if(!tool.get_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
-		return ITEM_INTERACT_FAILURE
+	if(!tool.tool_start_check(user, amount = 1))
+		return ITEM_INTERACT_BLOCKING
 	balloon_alert(user, "securing...")
 	if(!tool.use_tool(src, user, 3 SECONDS, amount = 1, volume=50))
 		return ITEM_INTERACT_BLOCKING
@@ -72,8 +72,8 @@
 	return ITEM_INTERACT_SUCCESS
 
 /obj/structure/hull_plating/airlock/welder_act_secondary(mob/living/user, obj/item/tool)
-	if(!tool.get_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
-		return ITEM_INTERACT_FAILURE
+	if(!tool.tool_start_check(user, amount = 1))
+		return ITEM_INTERACT_BLOCKING
 	balloon_alert(user, "destroying...")
 	if(!tool.use_tool(src, user, 3 SECONDS, amount = 1, volume=50))
 		return ITEM_INTERACT_BLOCKING
@@ -123,8 +123,8 @@
 	AddElement(/datum/element/contextual_screentip_tools, tool_behaviors)
 
 /obj/structure/shuttle_access_panel/welder_act(mob/living/user, obj/item/tool)
-	if(!tool.get_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
-		return ITEM_INTERACT_FAILURE
+	if(!tool.tool_start_check(user, amount = 1))
+		return ITEM_INTERACT_BLOCKING
 	balloon_alert(user, "cutting...")
 	if(!tool.use_tool(src, user, 3 SECONDS, amount = 1, volume=50))
 		return ITEM_INTERACT_BLOCKING

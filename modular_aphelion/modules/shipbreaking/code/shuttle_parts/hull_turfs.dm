@@ -138,8 +138,8 @@
 	AddElement(/datum/element/contextual_screentip_tools, tool_behaviors)
 
 /turf/open/floor/plating/nanocarbon/welder_act(mob/living/user, obj/item/tool)
-	if(!tool.get_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
-		return ITEM_INTERACT_FAILURE
+	if(!tool.tool_start_check(user, amount = 1))
+		return ITEM_INTERACT_BLOCKING
 	balloon_alert(user, "cutting...")
 	if(!tool.use_tool(src, user, 4 SECONDS, amount = 1, volume=50))
 		return ITEM_INTERACT_BLOCKING
@@ -211,8 +211,8 @@
 	AddElement(/datum/element/contextual_screentip_tools, tool_behaviors)
 
 /turf/open/floor/plating/aluminum/welder_act(mob/living/user, obj/item/tool)
-	if(!tool.get_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
-		return ITEM_INTERACT_FAILURE
+	if(!tool.tool_start_check(user, amount = 1))
+		return ITEM_INTERACT_BLOCKING
 	balloon_alert(user, "cutting...")
 	if(!tool.use_tool(src, user, 4 SECONDS, amount = 1, volume=50))
 		return ITEM_INTERACT_BLOCKING
