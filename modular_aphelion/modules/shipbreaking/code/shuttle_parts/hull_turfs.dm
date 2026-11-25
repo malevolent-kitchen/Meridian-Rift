@@ -143,8 +143,9 @@
 	balloon_alert(user, "cutting...")
 	if(!tool.use_tool(src, user, 4 SECONDS, amount = 1, volume=50))
 		return ITEM_INTERACT_BLOCKING
-	new cut_plating(get_turf(src))
-	ScrapeAway()
+	var/obj/new_plating = new cut_plating(get_turf(src))
+	new_plating.color = color
+	ScrapeAway(flags = CHANGETURF_INHERIT_AIR)
 	return ITEM_INTERACT_SUCCESS
 
 /turf/open/floor/plating/nanocarbon/ex_act(severity, target)
@@ -216,8 +217,9 @@
 	balloon_alert(user, "cutting...")
 	if(!tool.use_tool(src, user, 4 SECONDS, amount = 1, volume=50))
 		return ITEM_INTERACT_BLOCKING
-	new cut_plating(get_turf(src))
-	ScrapeAway()
+	var/obj/new_plating = new cut_plating(get_turf(src))
+	new_plating.color = color
+	ScrapeAway(flags = CHANGETURF_INHERIT_AIR)
 	return ITEM_INTERACT_SUCCESS
 
 /turf/open/floor/plating/aluminum/airless
