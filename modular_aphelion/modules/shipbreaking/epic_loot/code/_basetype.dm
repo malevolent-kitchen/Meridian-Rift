@@ -88,15 +88,19 @@
  *
  * Runs when a living mob opens it, so loot only exists once someone looks inside
  * and nothing a player stored is ever replaced.
+ *
+ * Returns:
+ * - boolean: TRUE when it spawned loot.
  */
 /obj/structure/maintenance_loot_structure/proc/try_refill()
 	if(length(contents) || world.time < next_refill_time)
-		return
+		return FALSE
 	next_refill_time = world.time + rand(15 MINUTES, 30 MINUTES)
 	var/random_loot_amount = roll(loot_spawn_dice_string)
 	for(var/loot_spawn in 1 to random_loot_amount)
 		var/obj/new_loot = pick_weight(loot_weighted_list)
 		new new_loot(src)
+	return TRUE
 
 /datum/storage/maintenance_loot_structure
 	max_slots = 9
@@ -109,16 +113,21 @@
 	insert_on_attack = FALSE
 
 /**
- * Rolls loot into the structure before a living mob sees inside.
+ * Rolls loot into the structure once a living mob has opened it, then shows the new loot.
+ *
+ * The parent refuses observers and anyone out of reach, so a refused open never fills it.
+ * Loot made with new() inside storage doesn't refresh open views, so this refreshes them.
  *
  * Arguments:
  * - to_show: the mob opening the storage.
  */
 /datum/storage/maintenance_loot_structure/open_storage(mob/living/to_show)
-	if(isliving(to_show))
-		var/obj/structure/maintenance_loot_structure/loot_structure = parent
-		loot_structure.try_refill()
-	return ..()
+	. = ..()
+	if(!.)
+		return
+	var/obj/structure/maintenance_loot_structure/loot_structure = parent
+	if(loot_structure.try_refill())
+		refresh_views()
 
 /// Base type for the sellable loot items
 /obj/item/epic_loot
