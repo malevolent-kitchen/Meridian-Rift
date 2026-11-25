@@ -1,12 +1,9 @@
 /obj/effect/spawner/random/epic_loot
+	abstract_type = /obj/effect/spawner/random/epic_loot
 	name = "extraction loot spawner"
 	desc = "Gods please let there be nobody extract camping."
 	icon = 'modular_aphelion/modules/shipbreaking/epic_loot/icons/epic_loot.dmi'
 	icon_state = null
-
-// Jacket pocket contents
-
-// Actual pocket items spawner
 
 /obj/effect/spawner/random/epic_loot/pocket_sized_items
 	name = "random pocket sized items"
@@ -16,8 +13,6 @@
 		/obj/effect/spawner/random/epic_loot/pocket_medical = 1,
 		/obj/effect/spawner/random/epic_loot/pocket_da_money = 1,
 	)
-
-// Chainlet, good or not good, call it
 
 /obj/effect/spawner/random/epic_loot/pocket_valuable
 	name = "random pocket valuable"
@@ -29,8 +24,6 @@
 		/obj/item/epic_loot/slim_diary = 2,
 		/obj/item/epic_loot/gold_chainlet = 1,
 	)
-
-// Pocket meds
 
 /obj/effect/spawner/random/epic_loot/pocket_medical
 	name = "random pocket medical item"
@@ -47,8 +40,6 @@
 		/obj/item/stack/medical/wrap/gauze = 1,
 	)
 
-// Pocket da money
-
 /obj/effect/spawner/random/epic_loot/pocket_da_money
 	name = "random pocket money"
 	icon_state = "random_pocket_valuable"
@@ -59,10 +50,6 @@
 		/obj/effect/spawner/random/entertainment/cigarette = 2,
 		/obj/effect/spawner/random/entertainment/wallet_lighter = 2,
 	)
-
-// Medical related spawners
-
-// The medical everything spawner
 
 /obj/effect/spawner/random/epic_loot/medical_everything
 	name = "random medical anything"
@@ -76,8 +63,6 @@
 		/obj/effect/spawner/random/epic_loot/medpens = 2,
 		/obj/effect/spawner/random/epic_loot/medpens_combat = 1,
 	)
-
-// Basic healing items
 
 /obj/effect/spawner/random/epic_loot/medical_stack_item
 	name = "random medical item"
@@ -97,7 +82,6 @@
 		/obj/item/stack/medical/bandage = 2,
 		/obj/item/stack/medical/wrap/sticky_tape/surgical = 2,
 		/obj/item/reagent_containers/blood/random = 1,
-		// Pill bottles
 		/obj/item/storage/pill_bottle/iron = 2,
 		/obj/item/storage/pill_bottle/potassiodide = 2,
 		/obj/item/storage/pill_bottle/painkiller = 2,
@@ -112,8 +96,6 @@
 		/obj/item/storage/pill_bottle/psicodine = 1,
 		/obj/item/storage/pill_bottle/sansufentanyl = 1,
 	)
-
-// More advanced healing items
 
 /obj/effect/spawner/random/epic_loot/medical_stack_item_advanced
 	name = "random advanced medical item"
@@ -134,12 +116,10 @@
 		/obj/item/stack/medical/wrap/sticky_tape/surgical = 2,
 		/obj/item/stack/medical/poultice = 1,
 		/obj/item/reagent_containers/blood/random = 2,
-		// Medigels
 		/obj/item/reagent_containers/medigel/libital = 2,
 		/obj/item/reagent_containers/medigel/aiuri = 2,
 		/obj/item/reagent_containers/medigel/sterilizine = 2,
 		/obj/item/reagent_containers/medigel/synthflesh = 1,
-		// Pill bottles
 		/obj/item/storage/pill_bottle/iron = 2,
 		/obj/item/storage/pill_bottle/potassiodide = 2,
 		/obj/item/storage/pill_bottle/painkiller = 2,
@@ -155,13 +135,10 @@
 		/obj/item/storage/pill_bottle/sansufentanyl = 1,
 	)
 
-// Chems and whatnot
-
 /obj/effect/spawner/random/epic_loot/chemical
 	name = "random chemical"
 	icon_state = "random_med_stack_adv"
 	loot = list(
-		// Chemjaks
 		/obj/item/reagent_containers/cup/bottle/epinephrine = 1,
 		/obj/item/reagent_containers/cup/bottle/morphine = 2,
 		/obj/item/reagent_containers/cup/bottle/mannitol = 1,
@@ -180,14 +157,11 @@
 		/obj/item/reagent_containers/cup/bottle/thermite = 1,
 		/obj/item/reagent_containers/cup/bottle/ethanol = 2,
 		/obj/item/reagent_containers/syringe = 2,
-		// Medigels
 		/obj/item/reagent_containers/medigel/libital = 2,
 		/obj/item/reagent_containers/medigel/aiuri = 2,
 		/obj/item/reagent_containers/medigel/sterilizine = 2,
 		/obj/item/reagent_containers/medigel/synthflesh = 1,
 	)
-
-// Medical tools spawner
 
 /obj/effect/spawner/random/epic_loot/medical_tools
 	name = "random medical tools"
@@ -228,8 +202,6 @@
 		/obj/item/storage/epic_loot_medical_case = 1,
 	)
 
-// Random medkits
-
 /obj/effect/spawner/random/epic_loot/medkit
 	name = "random medkit"
 	icon_state = "random_medkit"
@@ -244,8 +216,6 @@
 		/obj/item/storage/backpack/duffelbag/deforest_surgical/stocked = 1,
 		/obj/item/storage/epic_loot_medpen_case = 2,
 	)
-
-// Random medpens for healing yourself
 
 /obj/effect/spawner/random/epic_loot/medpens
 	name = "random autoinjectors"
@@ -265,8 +235,6 @@
 		/obj/item/reagent_containers/hypospray/medipen/deforest/halobinin = 2,
 	)
 
-// Random medpens for fighting other people
-
 /obj/effect/spawner/random/epic_loot/medpens_combat
 	name = "random combat autoinjectors"
 	icon_state = "random_medpen_advanced"
@@ -285,8 +253,6 @@
 		/obj/item/reagent_containers/hypospray/medipen/deforest/pentibinin = 2,
 		/obj/item/reagent_containers/hypospray/medipen/deforest/synalvipitol = 2,
 	)
-
-// Tool and supply spawners
 
 /obj/effect/spawner/random/epic_loot/random_engineering
 	name = "random engineering thing"
@@ -310,8 +276,6 @@
 		/obj/item/coin/uranium = 1,
 	)
 
-// Sellable components
-
 /obj/effect/spawner/random/epic_loot/random_components
 	name = "random components"
 	icon_state = "random_component"
@@ -333,8 +297,6 @@
 		/obj/item/epic_loot/civilian_circuit = 2,
 	)
 
-// Random computer parts
-
 /obj/effect/spawner/random/epic_loot/random_computer_parts
 	name = "random computer parts"
 	icon_state = "random_electronic_part"
@@ -352,48 +314,36 @@
 		/obj/item/epic_loot/military_flash = 1,
 	)
 
-// Random tools
-
 /obj/effect/spawner/random/epic_loot/random_tools
 	name = "random tools and supplies"
 	icon_state = "random_tool"
 	loot = list(
-		// Wrench
 		/obj/item/wrench = 3,
 		/obj/item/wrench/bolter = 2,
 		/obj/item/wrench/caravan = 1,
 		/obj/item/wrench/combat = 1,
-		// Screwdriver
 		/obj/item/screwdriver = 3,
 		/obj/item/screwdriver/caravan = 1,
-		// Crowbar
 		/obj/item/crowbar = 3,
 		/obj/item/crowbar/red/caravan = 1,
 		/obj/item/fireaxe/metal_h2_axe = 1,
-		// Wirecutters
 		/obj/item/wirecutters = 3,
 		/obj/item/wirecutters/caravan = 1,
-		// Welder
 		/obj/item/weldingtool = 3,
 		/obj/item/weldingtool/largetank = 3,
 		/obj/item/weldingtool/experimental = 1,
-		// Multitool
 		/obj/item/multitool = 2,
 		/obj/item/multitool/ai_detect = 1,
-		// Rapid whatever tools
 		/obj/item/construction/rcd = 1,
 		/obj/item/construction/rtd = 1,
-		// Misc tools and related items
 		/obj/item/stack/cable_coil = 3,
 		/obj/item/flashlight = 2,
 		/obj/item/flashlight/flare = 3,
 		/obj/item/grenade/chem_grenade/metalfoam = 2,
 		/obj/item/geiger_counter = 2,
 		/obj/item/analyzer = 2,
-		// Various methods of insulation
 		/obj/item/clothing/gloves/chief_engineer = 1,
 		/obj/item/clothing/gloves/atmos = 1,
-		// Misc utility clothing
 		/obj/item/clothing/gloves/tinkerer = 1,
 		/obj/item/clothing/head/utility/welding = 2,
 		/obj/item/clothing/head/utility/hardhat/welding = 1,
@@ -401,34 +351,26 @@
 		/obj/item/clothing/glasses/meson/engine = 2,
 		/obj/item/storage/belt/utility = 2,
 		/obj/item/clothing/shoes/magboots = 2,
-		// Tapes
 		/obj/item/stack/medical/wrap/sticky_tape = 2,
 		/obj/item/stack/medical/wrap/sticky_tape/super = 1,
-		// Cells
 		/obj/item/stock_parts/power_store/cell/upgraded = 1,
 		/obj/item/stock_parts/power_store/cell/crap = 2,
 		/obj/item/stock_parts/power_store/battery/upgraded = 1,
 		/obj/item/stock_parts/power_store/battery/crap = 2,
-		// Masks
 		/obj/item/clothing/mask/gas = 3,
 		/obj/item/clothing/mask/gas/welding = 2,
 		/obj/item/clothing/mask/gas/atmos/frontier_colonist = 2,
-		// Air tanks
 		/obj/item/tank/internals/nitrogen/belt = 1,
 		/obj/item/tank/internals/emergency_oxygen/engi = 2,
 		/obj/item/tank/internals/emergency_oxygen/double = 1,
-		// stuff
 		/obj/item/storage/epic_loot_cooler = 1,
 		/obj/item/storage/epic_loot_money_case = 1,
 	)
-
-// Random construction stuff
 
 /obj/effect/spawner/random/epic_loot/random_construction
 	name = "random constructions"
 	icon_state = "random_tool"
 	loot = list(
-		// Sheets
 		/obj/item/stack/sheet/iron/twenty = 2,
 		/obj/item/stack/sheet/iron/ten = 3,
 		/obj/item/stack/sheet/glass/fifty = 1,
@@ -439,7 +381,6 @@
 		/obj/item/stack/sheet/mineral/silver = 2,
 		/obj/item/stack/sheet/mineral/gold = 2,
 		/obj/item/stack/sheet/mineral/plasma/five = 2,
-		// Flatpack machines
 		/obj/item/flatpacked_machine = 1,
 		/obj/item/flatpacked_machine/airlock_kit_manual = 2,
 		/obj/item/flatpacked_machine/gps_beacon = 2,
@@ -448,13 +389,8 @@
 		/obj/item/folded_navigation_gigabeacon = 1,
 		/obj/item/wallframe/cell_charger_multi = 2,
 		/obj/item/wallframe/digital_clock = 1,
-		// Other things
 		/obj/item/door_seal = 2,
 	)
-
-// Things from a safe
-
-// Documents and whatnot
 
 /obj/effect/spawner/random/epic_loot/random_documents
 	name = "random documents"
@@ -488,8 +424,6 @@
 		/obj/item/book/granter/crafting_recipe/donk_secret_recipe = 1,
 	)
 
-// Stuff that comes in strongboxes specifically
-
 /obj/effect/spawner/random/epic_loot/random_strongbox_loot
 	name = "random strongbox loot"
 	icon_state = "random_strongbox_loot"
@@ -500,10 +434,6 @@
 		/obj/effect/spawner/random/epic_loot/random_documents = 2,
 		/obj/effect/spawner/random/epic_loot/random_rare_materials = 1,
 	)
-
-// Unsorted yeah
-
-// "Military" loot
 
 /obj/effect/spawner/random/epic_loot/random_other_military_loot
 	name = "random military loot"
@@ -534,7 +464,6 @@
 		/obj/item/storage/epic_loot_org_pouch = 2,
 	)
 
-// Random food for transport
 /obj/effect/spawner/random/epic_loot/random_provisions
 	name = "random provisions"
 	icon_state = "random_food"
@@ -585,7 +514,6 @@
 		/obj/item/food/semki = 3,
 		/obj/item/food/spacers_sidekick = 2,
 		/obj/item/food/sticko/random = 3,
-		// Ingredients
 		/obj/item/reagent_containers/cup/glass/bottle/juice/limejuice = 2,
 		/obj/item/reagent_containers/cup/glass/bottle/juice/orangejuice = 2,
 		/obj/item/reagent_containers/cup/glass/bottle/juice/pineapplejuice = 2,
@@ -624,23 +552,19 @@
 		/obj/item/storage/box/spaceman_ration/plants/lizard = 2,
 		/obj/item/storage/box/spaceman_ration/plants/mothic = 2,
 		/obj/item/storage/box/papersack/ration_bread_slice = 1,
-		// Da cooler
 		/obj/item/storage/epic_loot_cooler = 2,
-		//This is what happens when crates are left abandoned in maints :(
 		/obj/item/food/grown/mushroom/odious_puffball = 1,
 		/obj/item/food/badrecipe/moldy/bacteria = 1,
 		/obj/item/food/deadmouse/moldy = 1,
 	)
 
-// Da money
-
+/// One stack per roll, for two-slot loot structures
 /obj/effect/spawner/random/entertainment/money/one
 	spawn_loot_count = 1
 
+/// One stack per roll, for two-slot loot structures
 /obj/effect/spawner/random/entertainment/money_small/one
 	spawn_loot_count = 1
-
-// Maint structure spawner
 
 /obj/effect/spawner/random/epic_loot/random_maint_loot_structure
 	name = "random maintenance loot structure"

@@ -29,7 +29,6 @@
 		/obj/item/epic_loot/shuttle_battery,
 	)
 
-// Grenade fuze, an old design from an old time past. You can still make a pretty good grenade with it though
 /obj/item/epic_loot/grenade_fuze
 	name = "grenade fuze"
 	desc = "Just the fuze of a grenade, missing the explosive and arguably most important half of the grenade."
@@ -42,7 +41,6 @@
 		/datum/material/plasma = HALF_SHEET_MATERIAL_AMOUNT,
 	)
 
-// The filter part of a water filter machine, though these machines are insanely rare due to modern synthesis technology
 /obj/item/epic_loot/water_filter
 	name = "water filter cartridge"
 	desc = "A blue polymer tube filled with filter medium for use in an industrial water filtration unit."
@@ -55,7 +53,6 @@
 		/datum/material/titanium = HALF_SHEET_MATERIAL_AMOUNT,
 	)
 
-// Analog thermometer, how to tell temperature before gas analyzers were cool
 /obj/item/epic_loot/thermometer
 	name = "analog thermometer"
 	desc = "An outdated, and likely broken, analog thermometer."
@@ -68,7 +65,6 @@
 		/datum/material/silver = HALF_SHEET_MATERIAL_AMOUNT,
 	)
 
-// A box of nails, impossible tech on a space station
 /obj/item/epic_loot/nail_box
 	name = "box of nails"
 	desc = "A pristine box of nails, a method of keeping things together that we... can't really use here, in a space station."
@@ -81,7 +77,6 @@
 		/datum/material/cardboard = SHEET_MATERIAL_AMOUNT,
 	)
 
-// Used for joining together plastics, ideally.
 /obj/item/epic_loot/cold_weld
 	name = "tube of cold weld"
 	desc = "A tube of cold weld, used to join together plastics, usually for repair."
@@ -93,7 +88,6 @@
 		/datum/material/plastic = HALF_SHEET_MATERIAL_AMOUNT,
 	)
 
-// An electronic motor
 /obj/item/epic_loot/electric_motor
 	name = "electric motor"
 	desc = "An electrically driven motor for industrial applications."
@@ -108,7 +102,6 @@
 		/datum/material/silver = HALF_SHEET_MATERIAL_AMOUNT,
 	)
 
-// Current converters, these change one rating of current into another in a mostly safe manner
 /obj/item/epic_loot/current_converter
 	name = "current converter"
 	desc = "A device for regulating electric current that passes through it."
@@ -123,7 +116,6 @@
 		/datum/material/gold = SHEET_MATERIAL_AMOUNT,
 	)
 
-// Signal amplifiers, used to take a faint signal and return it stronger than before
 /obj/item/epic_loot/signal_amp
 	name = "signal amplifier"
 	desc = "A device for taking weakened input signals and strengthening them for use or listening."
@@ -136,7 +128,6 @@
 		/datum/material/gold = HALF_SHEET_MATERIAL_AMOUNT,
 	)
 
-// Thermal camera modules
 /obj/item/epic_loot/thermal_camera
 	name = "thermal camera module"
 	desc = "An infrared sensing device used for the production of thermal camera systems."
@@ -149,7 +140,6 @@
 		/datum/material/gold = HALF_SHEET_MATERIAL_AMOUNT,
 	)
 
-// Shuttle gyroscopes, AKA how a shuttle realizes which way it's pointing
 /obj/item/epic_loot/shuttle_gyro
 	name = "shuttle gyroscope"
 	desc = "A bulky device used by shuttles and other space faring vessels to find the direction they are facing."
@@ -169,7 +159,6 @@
 	. = ..()
 	AddComponent(/datum/component/two_handed, require_twohands = TRUE)
 
-// Phased array elements, combine a bunch together to get god's strongest radar, or whatever else you can think of
 /obj/item/epic_loot/phased_array
 	name = "phased array element"
 	desc = "An element of a larger phased array. These combine together to produce sensing and scanning devices used on most common space-faring vessels."
@@ -184,10 +173,9 @@
 		/datum/material/gold = SHEET_MATERIAL_AMOUNT,
 	)
 
-// Shuttle batteries, used to power electronics while the engines are off
 /obj/item/epic_loot/shuttle_battery
 	name = "shuttle battery"
-	desc = "A massive shuttle-grade battery, used to keep the electronics of space-faring vessel powered while the main engines are de-activated."
+	desc = "A massive shuttle-grade battery, used to keep the electronics of a space-faring vessel powered while the main engines are de-activated."
 	icon_state = "ship_battery"
 	inhand_icon_state = "blankplaque"
 	w_class = WEIGHT_CLASS_BULKY
@@ -203,7 +191,6 @@
 	. = ..()
 	AddComponent(/datum/component/two_handed, require_twohands = TRUE)
 
-// Industrial fuel conditioner, used to keep most fuel-burning machines within regulations for waste emissions
 /obj/item/epic_loot/fuel_conditioner
 	name = "fuel conditioner"
 	desc = "A plastic container of fuel conditioner for industrial size plasma generators. \

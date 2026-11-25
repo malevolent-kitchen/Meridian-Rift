@@ -1,4 +1,5 @@
 /obj/structure/maintenance_loot_structure
+	abstract_type = /obj/structure/maintenance_loot_structure
 	name = "abandoned crate"
 	icon = 'modular_aphelion/modules/shipbreaking/epic_loot/icons/loot_structures.dmi'
 	density = TRUE
@@ -13,7 +14,7 @@
 	var/list/loot_weighted_list = list(
 		/obj/effect/spawner/random/maintenance = 1,
 	)
-	/// This one is going to be weird, a string of dice to use when rolling number of contents
+	/// Dice rolled for how many loot picks a fill spawns
 	var/loot_spawn_dice_string = "2d4+1"
 	/// How long this takes to remove
 	var/removal_time = 3 SECONDS
@@ -46,8 +47,17 @@
 	. += span_notice("It can be removed with either a [EXAMINE_HINT("welder or wrench")].")
 	return .
 
+/**
+ * Removes the structure after a short wrench use, dropping what it holds.
+ *
+ * Arguments:
+ * - user: the mob using the wrench.
+ * - tool: the wrench.
+ *
+ * Returns:
+ * - ITEM_INTERACT_SUCCESS once removed, ITEM_INTERACT_BLOCKING if the use was interrupted.
+ */
 /obj/structure/maintenance_loot_structure/wrench_act(mob/living/user, obj/item/tool)
-	. = ..()
 	balloon_alert(user, "removing...")
 	if(!tool.use_tool(src, user, removal_time))
 		return ITEM_INTERACT_BLOCKING
@@ -61,7 +71,12 @@
 	deconstruct()
 	return ITEM_INTERACT_SUCCESS
 
-// Since it doesn't want to play nice for whatever reason
+/**
+ * Opens the storage on a plain click, which tg storage only does for a parent in the user's inventory.
+ *
+ * Arguments:
+ * - user: the mob clicking the structure.
+ */
 /obj/structure/maintenance_loot_structure/attack_hand(mob/living/user)
 	if(!user.can_perform_action(src, NEED_HANDS))
 		return ..()
@@ -105,8 +120,9 @@
 		loot_structure.try_refill()
 	return ..()
 
-// Loot items basetype, for convenience
+/// Base type for the sellable loot items
 /obj/item/epic_loot
+	abstract_type = /obj/item/epic_loot
 	name = "epic loot!!!!!"
 	desc = "Unknown purpose, unknown maker, unknown value. The only thing I know for real: There will be loot."
 	icon = 'modular_aphelion/modules/shipbreaking/epic_loot/icons/epic_loot.dmi'

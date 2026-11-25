@@ -37,7 +37,7 @@
 
 /obj/item/storage/epic_loot_docs_case
 	name = "documents case"
-	desc = "A large pouch conveniently shaped to hold all of the valueable paperwork in the galaxy."
+	desc = "A large pouch conveniently shaped to hold all of the valuable paperwork in the galaxy."
 	icon = 'modular_aphelion/modules/shipbreaking/epic_loot/icons/storage_items.dmi'
 	icon_state = "documents"
 	equip_sound = 'sound/items/equip/toolbelt_equip.ogg'

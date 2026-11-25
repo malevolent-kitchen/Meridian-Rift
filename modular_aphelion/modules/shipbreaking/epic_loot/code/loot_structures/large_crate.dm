@@ -39,7 +39,7 @@
 
 /obj/structure/maintenance_loot_structure/large_crate/military
 	name = "reinforced transport crate"
-	desc = "A large crate for transporting equally large amounts of militar."
+	desc = "A large crate for transporting equally large amounts of military supplies."
 	icon_state = "supplydrop_green"
 	loot_weighted_list = list(
 		/obj/effect/spawner/random/epic_loot/random_engineering = 1,

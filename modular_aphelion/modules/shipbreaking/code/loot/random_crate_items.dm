@@ -1,5 +1,8 @@
-/// Create subtypes for the different sizes of crate for loot spawners
-#define SALVAGE_CRATE_LOOT_SPAWNER(path) ##path/small {\
+/// Marks a crate loot category abstract and creates its subtypes for each crate size
+#define SALVAGE_CRATE_LOOT_SPAWNER(path) ##path {\
+	abstract_type = path; \
+} \
+##path/small {\
 	spawn_loot_count = 3; \
 } \
 ##path/medium {\
@@ -11,8 +14,6 @@
 ##path/shipping {\
 	spawn_loot_count = 10; \
 }
-
-// Crates
 
 /obj/structure/closet/shipping_container/secured/random_loot
 	/// List of spawners we can choose from
@@ -301,8 +302,6 @@
 		/obj/effect/spawner/random/salvage/crate_loot_spawner/components/small,
 		/obj/effect/spawner/random/salvage/crate_loot_spawner/engineering/small,
 	)
-
-// Spawners
 
 /obj/effect/spawner/random/salvage/crate_loot_spawner
 	abstract_type = /obj/effect/spawner/random/salvage/crate_loot_spawner

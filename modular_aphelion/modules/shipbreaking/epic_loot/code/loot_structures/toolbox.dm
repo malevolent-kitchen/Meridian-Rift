@@ -8,7 +8,7 @@
 /obj/structure/maintenance_loot_structure/toolbox
 	name = "heavy toolbox"
 	desc = "An industrial grade toolbox, for when you need to carry a LOT of things to a job. \
-		It's previous owner has smartly attached this one pretty firmly to whatever surface it's on, \
+		Its previous owner has smartly attached this one pretty firmly to whatever surface it's on, \
 		to prevent theft."
 	icon_state = "toolbox"
 	storage_datum_to_use = /datum/storage/maintenance_loot_structure/toolbox

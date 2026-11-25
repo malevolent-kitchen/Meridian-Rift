@@ -18,9 +18,6 @@
 
 MAPPING_DIRECTIONAL_HELPERS(/obj/structure/maintenance_loot_structure/wall_jacket, 28)
 
-/obj/structure/maintenance_loot_structure/wall_jacket/Initialize(mapload)
-	. = ..()
-
 /obj/structure/maintenance_loot_structure/wall_jacket/yellow
 	icon_state = "jacket_yellow"
 

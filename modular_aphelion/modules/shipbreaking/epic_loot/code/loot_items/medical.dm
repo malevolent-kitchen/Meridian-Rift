@@ -6,7 +6,6 @@
 		/obj/item/epic_loot/eye_scope,
 	)
 
-// Vein finder, uses strong LED lights to reveal veins in someone's body. Perhaps the name "LEDX" rings a bell
 /obj/item/epic_loot/vein_finder
 	name = "medical vein locator"
 	desc = "A small device with a number of high intensity lights on one side. Used by medical professionals to locate veins in someone's body."
@@ -41,7 +40,6 @@
 	new /obj/effect/temp_visual/medical_holosign(get_turf(interacting_with), user)
 	return ITEM_INTERACT_SUCCESS
 
-// Eyescope, a now rare device that was used to check the eyes of patients before the universal health scanner became common
 /obj/item/epic_loot/eye_scope
 	name = "medical eye-scope"
 	desc = "An outdated device used to examine a patient's eyes. Rare now due to the outbreak of the universal health scanner."

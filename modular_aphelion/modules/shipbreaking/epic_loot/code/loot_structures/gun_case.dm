@@ -7,7 +7,7 @@
 
 /obj/structure/maintenance_loot_structure/gun_box
 	name = "shipping crate"
-	desc = "A reinforced shipping crate foor the transport of larger items."
+	desc = "A reinforced shipping crate for the transport of larger items."
 	icon_state = "guncrate"
 	storage_datum_to_use = /datum/storage/maintenance_loot_structure/gun_box
 	loot_spawn_dice_string = "1d7-3"

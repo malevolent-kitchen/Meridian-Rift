@@ -1,5 +1,3 @@
-// Only random shipping containers
-
 /obj/effect/spawner/random/salvage/container
 	name = "random shipping container"
 	icon_state = "container"
@@ -36,9 +34,6 @@
 	loot = list(
 		/obj/structure/closet/shipping_container/secured/random_loot/salvage,
 	)
-
-
-// Only random crates without shipping containers
 
 /obj/effect/spawner/random/salvage/crate_only
 	name = "random crate"
@@ -89,8 +84,6 @@
 		/obj/structure/closet/crate/shuttle/small/secured/random_loot/salvage,
 	)
 
-// Random crates and shipping containers
-
 /obj/effect/spawner/random/salvage/container_or_crate
 	name = "random crate or shipping container"
 	icon_state = "container"
@@ -134,8 +127,6 @@
 		/obj/effect/spawner/random/salvage/crate_only/salvage = 3,
 	)
 
-// Random crates and shipping containers and misc. cargo
-
 /obj/effect/spawner/random/salvage/container_or_crate_or_cargo
 	name = "random crate/shipping container/cargo"
 	icon_state = "container"
@@ -178,8 +169,6 @@
 		/obj/effect/spawner/random/salvage/container_or_crate/salvage = 4,
 		/obj/effect/spawner/random/salvage/cargo_machine/scrap = 1,
 	)
-
-// Random crates and misc. cargo, no shipping containers
 
 /obj/effect/spawner/random/salvage/crate_or_cargo
 	name = "random crate or cargo"
