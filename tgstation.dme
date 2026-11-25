@@ -466,7 +466,6 @@
 #include "code\__DEFINES\~aphelion_defines\shuttle_defines.dm"
 #include "code\__DEFINES\~aphelion_defines\text.dm"
 #include "code\__DEFINES\~aphelion_defines\tgui.dm"
-#include "code\__DEFINES\~aphelion_defines\traits\declarations.dm"
 #include "code\__DEFINES\~nova_defines\_flags.dm"
 #include "code\__DEFINES\~nova_defines\_organ_defines.dm"
 #include "code\__DEFINES\~nova_defines\access.dm"
