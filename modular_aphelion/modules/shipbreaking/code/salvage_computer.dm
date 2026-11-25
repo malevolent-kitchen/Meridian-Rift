@@ -10,8 +10,6 @@ GLOBAL_LIST_INIT(blacklisted_salvage_removal_types, typecacheof(list(
 		/obj/tear_in_reality,
 	)))
 
-GLOBAL_LIST_EMPTY(shipbreaking_templates)
-
 // Circuit and RND
 
 /obj/item/circuitboard/computer/salvage_computer
@@ -63,11 +61,6 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 	)
 	AddElement(/datum/element/contextual_screentip_tools, tool_behaviors)
 
-/obj/machinery/computer/salvage_bay_controller/post_machine_initialize()
-	. = ..()
-	if(!length(GLOB.shipbreaking_templates))
-		fill_shipbreaking_templates()
-
 /obj/machinery/computer/salvage_bay_controller/examine(mob/user)
 	. = ..()
 	if(!clamp_ref?.resolve())
@@ -98,16 +91,22 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 /obj/machinery/computer/salvage_bay_controller/proc/delink_clamp()
 	clamp_ref = null
 
-/// Fills the global shuttle templates list if its empty
-/obj/machinery/computer/salvage_bay_controller/proc/fill_shipbreaking_templates()
-	if(length(GLOB.shipbreaking_templates))
-		message_admins("[src] attempted to fill the shipbreaking templates list, but it was already full, this is wrong!")
-		return
-	var/list/valid_shuttle_templates = valid_subtypesof(/datum/map_template/shuttle/salvage_scrap)
-	for(var/datum/map_template/shuttle/salvage_scrap/template as anything in valid_shuttle_templates)
-		if(!template::shows_up_as_salvage)
-			continue
-		GLOB.shipbreaking_templates.Add(template)
+/**
+ * Returns the salvage ship templates that random calls pick from.
+ *
+ * Returns:
+ * - list: SSmapping's loaded salvage ship templates that show up as random salvage.
+ */
+/obj/machinery/computer/salvage_bay_controller/proc/get_random_templates()
+	RETURN_TYPE(/list)
+	var/static/list/random_templates
+	if(isnull(random_templates))
+		random_templates = list()
+		for(var/shuttle_id, shuttle_template in SSmapping.shuttle_templates)
+			var/datum/map_template/shuttle/salvage_scrap/salvage_template = shuttle_template
+			if(istype(salvage_template) && salvage_template.shows_up_as_salvage)
+				random_templates += salvage_template
+	return random_templates
 
 /// Loads specifically "Scrappie" the training shuttle
 #define SALVAGE_CONSOLE_TRAINING "Training Ship"
@@ -192,9 +191,9 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
  *
  * Arguments:
  * - user: the mob calling the ship, named in the admin message if the load fails.
- * - salvage_template: the ship template type to load, or null for a random one.
+ * - template_type: the ship template type to load, or null for a random one.
  */
-/obj/machinery/computer/salvage_bay_controller/proc/make_salvage_ship(mob/user, datum/map_template/shuttle/salvage_scrap/salvage_template)
+/obj/machinery/computer/salvage_bay_controller/proc/make_salvage_ship(mob/user, datum/map_template/shuttle/salvage_scrap/template_type)
 	var/obj/machinery/docking_clamp/docking_clamp = clamp_ref?.resolve()
 	if(!docking_clamp)
 		say("No linked docking clamp detected, re-link and try again later.")
@@ -203,9 +202,12 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 	if(!salvage_dock)
 		say("Linked salvage clamp currently inactive, please engage before operation.")
 		return
-	if(isnull(salvage_template) && length(GLOB.shipbreaking_templates))
-		salvage_template = pick(GLOB.shipbreaking_templates)
-	if(isnull(salvage_template))
+	var/datum/map_template/shuttle/salvage_scrap/salvage_template
+	if(template_type)
+		salvage_template = SSmapping.shuttle_templates["[template_type::port_id]_[template_type::suffix]"]
+	else if(length(get_random_templates()))
+		salvage_template = pick(get_random_templates())
+	if(!salvage_template)
 		say("No salvageable ships are available, please reference your local administrator.")
 		return
 	if(get_docked_ship())
@@ -217,8 +219,8 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 	if(docking_clamp.check_for_clear_bay())
 		say("Please ensure salvage bay is clear of work crew before collecting salvage.")
 		return
-	salvage_template = new salvage_template()
 	SSshuttle.shuttle_loading = TRUE
+	salvage_template.roll_history()
 	var/obj/docking_port/mobile/loaded_port = SSshuttle.action_load(salvage_template, salvage_dock, FALSE)
 	SSshuttle.shuttle_loading = FALSE
 	if(!loaded_port || salvage_dock.get_docked() != loaded_port)

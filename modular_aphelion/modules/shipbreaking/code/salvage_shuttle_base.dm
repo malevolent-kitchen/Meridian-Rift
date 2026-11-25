@@ -47,17 +47,18 @@
 	/// What kind of hazards the crews could expect to be in the ship, unknown by default
 	var/list/ship_hazards = list()
 
-/datum/map_template/shuttle/salvage_scrap/New()
-	. = ..()
-	if(!prior_name)
-		prior_name = pick_list_replacements(SALVAGE_SHUTTLE_STRINGS, "ship_name")
+/**
+ * Rolls this load's ship name, prior owner and operating dates, keeping any the ship type sets.
+ */
+/datum/map_template/shuttle/salvage_scrap/proc/roll_history()
+	prior_name = initial(prior_name) || pick_list_replacements(SALVAGE_SHUTTLE_STRINGS, "ship_name")
+	prior_owner_type = initial(prior_owner_type)
 	if(!prior_owner_type)
 		var/list/random_owner_subtypes = list()
 		for(var/datum/shipbreaking_owner/past_owner_type as anything in random_owner_types)
 			random_owner_subtypes += subtypesof(past_owner_type)
 		prior_owner_type = pick(random_owner_subtypes)
-	if(!prior_date)
-		prior_date = "[rand(SALVAGE_SHUTTLE_OLDEST_PRODUCED, SALVAGE_SHUTTLE_NEWEST_PRODUCED)] to [rand(SALVAGE_SHUTTLE_NEWEST_PRODUCED, SALVAGE_SHUTTLE_LATEST_USED)]"
+	prior_date = initial(prior_date) || "[rand(SALVAGE_SHUTTLE_OLDEST_PRODUCED, SALVAGE_SHUTTLE_NEWEST_PRODUCED)] to [rand(SALVAGE_SHUTTLE_NEWEST_PRODUCED, SALVAGE_SHUTTLE_LATEST_USED)]"
 
 /**
  * Paints the ship in its prior owner's colours, then wears it down: scatters dust, ash and cobweb
