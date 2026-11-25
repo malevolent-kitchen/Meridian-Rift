@@ -20,17 +20,26 @@
 		/datum/material/gold = SMALL_MATERIAL_AMOUNT * 2,
 	)
 
-/obj/item/epic_loot/vein_finder/afterattack(atom/target, mob/user, proximity_flag)
-	. = ..()
-	if(!proximity_flag)
-		return
-	if(!ishuman(target))
-		return
+/**
+ * Shows that a human has veins, with a medical holosign on their tile.
+ *
+ * Arguments:
+ * - interacting_with: the atom the locator is used on.
+ * - user: the mob using it.
+ * - modifiers: the click modifiers.
+ *
+ * Returns:
+ * - ITEM_INTERACT_SUCCESS on a human, NONE otherwise.
+ */
+/obj/item/epic_loot/vein_finder/interact_with_atom(atom/interacting_with, mob/living/user, list/modifiers)
+	if(!ishuman(interacting_with))
+		return NONE
 	user.visible_message(
-		"[user] determines that [target] does, in fact, have veins.",
-		"You determine that [target] does, in fact, have veins."
+		"[user] determines that [interacting_with] does, in fact, have veins.",
+		"You determine that [interacting_with] does, in fact, have veins."
 	)
-	new /obj/effect/temp_visual/medical_holosign(get_turf(target), user)
+	new /obj/effect/temp_visual/medical_holosign(get_turf(interacting_with), user)
+	return ITEM_INTERACT_SUCCESS
 
 // Eyescope, a now rare device that was used to check the eyes of patients before the universal health scanner became common
 /obj/item/epic_loot/eye_scope
