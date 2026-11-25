@@ -103,7 +103,7 @@
 	return ..()
 
 /obj/structure/shuttle_decoration/munition/welder_act(mob/living/user, obj/item/tool)
-	if(!tool.get_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
+	if(tool.get_temperature() < FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
 		return ITEM_INTERACT_FAILURE
 	if(!set_off())
 		return ITEM_INTERACT_FAILURE
