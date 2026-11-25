@@ -71,6 +71,9 @@
 	export_types = list(
 		/obj/structure/shuttle_decoration/liquid_tank/reactor,
 	)
+	exclude_types = list(
+		/obj/structure/shuttle_decoration/liquid_tank/reactor/super,
+	)
 
 /datum/export/salvage_reactor/super
 	cost = CARGO_CRATE_VALUE * 44 // Was x6 before the unstable-reactor risk/reward tradeoff.
@@ -78,6 +81,7 @@
 	export_types = list(
 		/obj/structure/shuttle_decoration/liquid_tank/reactor/super,
 	)
+	exclude_types = list()
 
 /datum/export/salvage_engines
 	cost = CARGO_CRATE_VALUE * 1.5
@@ -101,8 +105,6 @@
 	unit_name = "salvaged munitions"
 	export_types = list(
 		/obj/structure/shuttle_decoration/munition/missile,
-		/obj/structure/shuttle_decoration/munition/missile/orbital,
-		/obj/structure/shuttle_decoration/munition/missile/extraorbital,
 		/obj/structure/shuttle_decoration/munition/ciws,
 		/obj/structure/shuttle_decoration/munition/autocannon,
 		/obj/structure/shuttle_decoration/munition/chaff_flares,
@@ -113,8 +115,11 @@
 	unit_name = "salvaged fuel tanks"
 	export_types = list(
 		/obj/structure/shuttle_decoration/liquid_tank/explosive,
-		/obj/structure/shuttle_decoration/liquid_tank/explosive/hydrazine,
-		/obj/structure/shuttle_decoration/liquid_tank/explosive/lithium,
+	)
+	exclude_types = list(
+		/obj/structure/shuttle_decoration/liquid_tank/explosive/industrial,
+		/obj/structure/shuttle_decoration/liquid_tank/explosive/hydrazine/industrial,
+		/obj/structure/shuttle_decoration/liquid_tank/explosive/lithium/industrial,
 	)
 
 /datum/export/salvage_fuel_big
@@ -126,20 +131,9 @@
 		/obj/structure/shuttle_decoration/liquid_tank/explosive/lithium/industrial,
 	)
 
-/datum/export/salvage_crates
-	cost = CARGO_CRATE_VALUE * 0.75
-	unit_name = "salvaged shipping crates"
-	export_types = list(
-		/obj/structure/closet/crate/shuttle,
-		/obj/structure/closet/crate/shuttle/small,
-		/obj/structure/closet/crate/shuttle_hard,
-	)
-
 /datum/export/salvage_airlocks
 	cost = CARGO_CRATE_VALUE * 0.5
 	unit_name = "salvaged airlocks"
 	export_types = list(
 		/obj/structure/hull_plating/airlock,
-		/obj/structure/hull_plating/airlock/interior,
-		/obj/structure/hull_plating/airlock/access_panel,
 	)
