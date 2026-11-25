@@ -25,8 +25,7 @@ Tarkon has a salvage bay of its own.
 - `code/_globalvars/traits/_traits.dm`, `code/_globalvars/traits/admin_tooling.dm`: `TRAIT_RECYCLE_LIKE_ITEM`.
 - `code/datums/storage/subtypes/bags.dm`: construction bags hold nanocarbon shards, demolition charges and their
   detonator, and epic loot of any size except the two bulky ship parts.
-- `tgui/packages/tgui/interfaces/Fabrication/MaterialIcon.tsx`, `MaterialAccessBar.tsx`: aluminum and nanocarbon icons
-  and sort order.
+- `tgui/packages/tgui/interfaces/Fabrication/MaterialIcon.tsx`: aluminum and nanocarbon icons.
 
 ### Modular Overrides:
 
