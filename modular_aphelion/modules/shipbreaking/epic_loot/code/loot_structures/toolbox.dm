@@ -17,12 +17,6 @@
 		/obj/effect/spawner/random/epic_loot/random_engineering = 1,
 	)
 
-/obj/structure/maintenance_loot_structure/toolbox/yellow
-	icon_state = "toolbox_yellow"
-
-/obj/structure/maintenance_loot_structure/toolbox/red
-	icon_state = "toolbox_red"
-
 /obj/structure/maintenance_loot_structure/toolbox/random
 	icon_state = "toolbox_random"
 	random_icon_states = list(

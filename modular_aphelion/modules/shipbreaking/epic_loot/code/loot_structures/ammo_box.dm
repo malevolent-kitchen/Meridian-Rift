@@ -17,9 +17,6 @@
 		/obj/effect/spawner/random/epic_loot/random_other_military_loot = 1,
 	)
 
-/obj/structure/maintenance_loot_structure/ammo_box/super_evil
-	icon_state = "cache"
-
 /obj/structure/maintenance_loot_structure/ammo_box/random
 	icon_state = "ammo_box_random"
 	random_icon_states = list(

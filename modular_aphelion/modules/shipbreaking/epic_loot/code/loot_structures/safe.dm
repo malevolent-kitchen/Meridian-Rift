@@ -15,9 +15,6 @@
 		/obj/effect/spawner/random/epic_loot/random_strongbox_loot = 1,
 	)
 
-/obj/structure/maintenance_loot_structure/desk_safe/bleu
-	icon_state = "safe_blue"
-
 /obj/structure/maintenance_loot_structure/desk_safe/random
 	icon_state = "safe_random"
 	random_icon_states = list(

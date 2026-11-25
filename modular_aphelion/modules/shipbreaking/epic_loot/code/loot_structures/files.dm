@@ -15,9 +15,6 @@
 		/obj/effect/spawner/random/epic_loot/random_documents = 9,
 	)
 
-/obj/structure/maintenance_loot_structure/file_cabinet/white
-	icon_state = "files_clean"
-
 /obj/structure/maintenance_loot_structure/file_cabinet/random
 	icon_state = "files_random"
 	random_icon_states = list(

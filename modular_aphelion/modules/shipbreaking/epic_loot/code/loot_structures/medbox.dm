@@ -15,12 +15,6 @@
 		/obj/effect/spawner/random/epic_loot/medical_everything = 1,
 	)
 
-/obj/structure/maintenance_loot_structure/medbox/bleu
-	icon_state = "medbox_blue"
-
-/obj/structure/maintenance_loot_structure/medbox/red
-	icon_state = "medbox_red"
-
 /obj/structure/maintenance_loot_structure/medbox/random
 	icon_state = "medbox_random"
 	random_icon_states = list(

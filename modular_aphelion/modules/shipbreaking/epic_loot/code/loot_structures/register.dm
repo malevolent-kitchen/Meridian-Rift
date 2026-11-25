@@ -17,15 +17,6 @@
 		/obj/effect/spawner/random/entertainment/money/one = 1,
 	)
 
-/obj/structure/maintenance_loot_structure/register/white
-	icon_state = "register_small_clean"
-
-/obj/structure/maintenance_loot_structure/register/big
-	icon_state = "register_big"
-
-/obj/structure/maintenance_loot_structure/register/big_white
-	icon_state = "register_big_clean"
-
 /obj/structure/maintenance_loot_structure/register/random
 	icon_state = "register_random"
 	random_icon_states = list(

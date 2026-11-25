@@ -17,12 +17,6 @@
 		/obj/effect/spawner/random/epic_loot/random_other_military_loot = 1,
 	)
 
-/obj/structure/maintenance_loot_structure/military_case/evil
-	icon_state = "guncrate_dark"
-
-/obj/structure/maintenance_loot_structure/military_case/super_evil
-	icon_state = "larpbox"
-
 /obj/structure/maintenance_loot_structure/military_case/random
 	icon_state = "military_crate_random"
 	random_icon_states = list(

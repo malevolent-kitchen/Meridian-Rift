@@ -5,34 +5,10 @@
 		/obj/structure/closet/shipping_container/secured/random_loot,
 	)
 
-/obj/effect/spawner/random/salvage/container/medical_or_research
-	name = "random medical or research shipping container"
-	loot = list(
-		/obj/structure/closet/shipping_container/secured/random_loot/medical_or_research,
-	)
-
-/obj/effect/spawner/random/salvage/container/construction
-	name = "random construction shipping container"
-	loot = list(
-		/obj/structure/closet/shipping_container/secured/random_loot/construction,
-	)
-
-/obj/effect/spawner/random/salvage/container/civilian_supply
-	name = "random civilian supply shipping container"
-	loot = list(
-		/obj/structure/closet/shipping_container/secured/random_loot/civilian_supply,
-	)
-
 /obj/effect/spawner/random/salvage/container/military
 	name = "random military shipping container"
 	loot = list(
 		/obj/structure/closet/shipping_container/secured/random_loot/military,
-	)
-
-/obj/effect/spawner/random/salvage/container/salvage
-	name = "random salvage shipping container"
-	loot = list(
-		/obj/structure/closet/shipping_container/secured/random_loot/salvage,
 	)
 
 /obj/effect/spawner/random/salvage/crate_only
@@ -142,20 +118,6 @@
 		/obj/effect/spawner/random/salvage/cargo_machine/medical_or_research = 1,
 	)
 
-/obj/effect/spawner/random/salvage/container_or_crate_or_cargo/construction
-	name = "random construction crate/shipping container/cargo"
-	loot = list(
-		/obj/effect/spawner/random/salvage/container_or_crate/construction = 4,
-		/obj/effect/spawner/random/salvage/cargo_machine/construction = 1,
-	)
-
-/obj/effect/spawner/random/salvage/container_or_crate_or_cargo/civilian_supply
-	name = "random civilian supply crate/shipping container/cargo"
-	loot = list(
-		/obj/effect/spawner/random/salvage/container_or_crate/civilian_supply = 4,
-		/obj/effect/spawner/random/salvage/civilian_supply = 1,
-	)
-
 /obj/effect/spawner/random/salvage/container_or_crate_or_cargo/military
 	name = "random military crate/shipping container/cargo"
 	loot = list(
@@ -185,30 +147,9 @@
 		/obj/effect/spawner/random/salvage/cargo_machine/medical_or_research = 1,
 	)
 
-/obj/effect/spawner/random/salvage/crate_or_cargo/construction
-	name = "random construction crate or cargo"
-	loot = list(
-		/obj/effect/spawner/random/salvage/crate_only/construction = 3,
-		/obj/effect/spawner/random/salvage/cargo_machine/construction = 1,
-	)
-
 /obj/effect/spawner/random/salvage/crate_or_cargo/civilian_supply
 	name = "random civilian supply crate or cargo"
 	loot = list(
 		/obj/effect/spawner/random/salvage/crate_only/civilian_supply = 3,
 		/obj/effect/spawner/random/salvage/civilian_supply = 1,
-	)
-
-/obj/effect/spawner/random/salvage/crate_or_cargo/military
-	name = "random military crate or cargo"
-	loot = list(
-		/obj/effect/spawner/random/salvage/crate_only/military = 3,
-		/obj/effect/spawner/random/salvage/cargo_machine/military = 1,
-	)
-
-/obj/effect/spawner/random/salvage/crate_or_cargo/salvage
-	name = "random salvage crate or cargo"
-	loot = list(
-		/obj/effect/spawner/random/salvage/crate_only/salvage = 3,
-		/obj/effect/spawner/random/salvage/cargo_machine/scrap = 1,
 	)

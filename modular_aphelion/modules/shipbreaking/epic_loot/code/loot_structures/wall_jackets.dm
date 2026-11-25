@@ -16,33 +16,6 @@
 		/obj/effect/spawner/random/epic_loot/pocket_sized_items = 1,
 	)
 
-MAPPING_DIRECTIONAL_HELPERS(/obj/structure/maintenance_loot_structure/wall_jacket, 28)
-
-/obj/structure/maintenance_loot_structure/wall_jacket/yellow
-	icon_state = "jacket_yellow"
-
-MAPPING_DIRECTIONAL_HELPERS(/obj/structure/maintenance_loot_structure/wall_jacket/yellow, 28)
-
-/obj/structure/maintenance_loot_structure/wall_jacket/blue
-	icon_state = "jacket_blue"
-
-MAPPING_DIRECTIONAL_HELPERS(/obj/structure/maintenance_loot_structure/wall_jacket/blue, 28)
-
-/obj/structure/maintenance_loot_structure/wall_jacket/police
-	icon_state = "jacket_police"
-
-MAPPING_DIRECTIONAL_HELPERS(/obj/structure/maintenance_loot_structure/wall_jacket/police, 28)
-
-/obj/structure/maintenance_loot_structure/wall_jacket/black
-	icon_state = "jacket_black"
-
-MAPPING_DIRECTIONAL_HELPERS(/obj/structure/maintenance_loot_structure/wall_jacket/black, 28)
-
-/obj/structure/maintenance_loot_structure/wall_jacket/military
-	icon_state = "jacket_military"
-
-MAPPING_DIRECTIONAL_HELPERS(/obj/structure/maintenance_loot_structure/wall_jacket/military, 28)
-
 /obj/structure/maintenance_loot_structure/wall_jacket/random
 	icon_state = "jacket_random"
 	random_icon_states = list(
@@ -53,5 +26,3 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/maintenance_loot_structure/wall_jacke
 		"jacket_black",
 		"jacket_military",
 	)
-
-MAPPING_DIRECTIONAL_HELPERS(/obj/structure/maintenance_loot_structure/wall_jacket/random, 28)

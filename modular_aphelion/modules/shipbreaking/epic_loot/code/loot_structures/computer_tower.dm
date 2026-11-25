@@ -15,12 +15,6 @@
 		/obj/effect/spawner/random/epic_loot/random_computer_parts = 1,
 	)
 
-/obj/structure/maintenance_loot_structure/computer_tower/white
-	icon_state = "alienware_honeycrisp"
-
-/obj/structure/maintenance_loot_structure/computer_tower/eighties
-	icon_state = "alienware_tan_man"
-
 /obj/structure/maintenance_loot_structure/computer_tower/random
 	icon_state = "alienware_random"
 	random_icon_states = list(
