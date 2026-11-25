@@ -113,7 +113,7 @@
 
 /obj/structure/shuttle_decoration/munition/missile/disaster_effects()
 	explosion(src, devastation_range = 1, heavy_impact_range = 2, light_impact_range = 4, flame_range = 4, flash_range = 5, smoke = TRUE)
-	Destroy()
+	qdel(src)
 
 /obj/structure/shuttle_decoration/munition/missile/orbital
 	name = "\improper Cha-Seira Orbital Interceptor"
@@ -140,7 +140,7 @@
 	var/obj/item/grenade/shrapnel_maker = new /obj/item/grenade/c980payload(get_turf(src))
 	shrapnel_maker.detonate()
 	qdel(shrapnel_maker)
-	Destroy()
+	qdel(src)
 
 /obj/structure/shuttle_decoration/munition/autocannon
 	name = "large autocannon shell cart"
@@ -163,7 +163,7 @@
 	var/obj/item/grenade/shrapnel_maker = new /obj/projectile/bullet/c980grenade/shrapnel(get_turf(src))
 	shrapnel_maker.detonate()
 	qdel(shrapnel_maker)
-	Destroy()
+	qdel(src)
 
 /obj/structure/shuttle_decoration/munition/chaff_flares
 	name = "large calibre countermeasures cart"
@@ -184,4 +184,4 @@
 /obj/structure/shuttle_decoration/munition/chaff_flares/disaster_effects()
 	explosion(src, heavy_impact_range = 2, light_impact_range = 4, flame_range = 4, flash_range = 5, smoke = TRUE)
 	do_smoke(1, src, src, smoke_type = /datum/effect_system/fluid_spread/smoke/bad)
-	Destroy()
+	qdel(src)
