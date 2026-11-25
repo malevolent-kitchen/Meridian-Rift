@@ -294,11 +294,11 @@
 	name = "random engineering thing"
 	icon_state = "random_component"
 	loot = list(
-		/obj/effect/spawner/random/epic_loot/random_components = 1,
-		/obj/effect/spawner/random/epic_loot/random_computer_parts = 1,
-		/obj/effect/spawner/random/epic_loot/random_tools = 1,
-		/obj/effect/spawner/random/epic_loot/random_construction = 1,
-		/obj/effect/spawner/random/epic_loot/random_rare_materials = 0.25,
+		/obj/effect/spawner/random/epic_loot/random_components = 4,
+		/obj/effect/spawner/random/epic_loot/random_computer_parts = 4,
+		/obj/effect/spawner/random/epic_loot/random_tools = 4,
+		/obj/effect/spawner/random/epic_loot/random_construction = 4,
+		/obj/effect/spawner/random/epic_loot/random_rare_materials = 1,
 	)
 
 /obj/effect/spawner/random/epic_loot/random_rare_materials
