@@ -35,6 +35,8 @@
 	var/list/obj/loaded_structures = list()
 	/// How many storage slots one hauled structure counts as for fill level and bed capacity
 	var/structure_slot_cost = 2
+	/// How many storage slots the bed holds, shared by loose items and hauled structures
+	var/bed_capacity = 7
 	/// Structures and machines the bed accepts. Machinery included: engines, scanners, recycler.
 	var/static/list/loadable_structures = typecacheof(list(
 		/obj/structure/hull_plating,
@@ -48,7 +50,7 @@
 
 /obj/structure/salvage_cart/Initialize(mapload)
 	. = ..()
-	create_storage(max_slots = 7, max_specific_storage = WEIGHT_CLASS_BULKY, max_total_storage = WEIGHT_CLASS_BULKY * 7)
+	create_storage(max_slots = bed_capacity, max_specific_storage = WEIGHT_CLASS_BULKY, max_total_storage = WEIGHT_CLASS_BULKY * bed_capacity)
 	atom_storage.click_alt_open = FALSE
 	RegisterSignal(atom_storage, COMSIG_STORAGE_STORED_ITEM, PROC_REF(on_storage_changed))
 	RegisterSignal(atom_storage, COMSIG_STORAGE_REMOVED_ITEM, PROC_REF(on_storage_changed))
@@ -85,7 +87,7 @@
  * structure_slot_cost for the incoming structure.
  */
 /obj/structure/salvage_cart/proc/bed_has_room()
-	return get_load_units() + structure_slot_cost <= get_bed_capacity()
+	return get_load_units() + structure_slot_cost <= bed_capacity
 
 /**
  * Loads a structure onto the bed.
@@ -110,6 +112,7 @@
 		return FALSE
 	target.forceMove(src)
 	loaded_structures += target
+	update_storage_slots()
 	RegisterSignal(target, COMSIG_QDELETING, PROC_REF(on_loaded_qdeleting))
 	update_appearance()
 	if(user)
@@ -130,6 +133,7 @@
 		return FALSE
 	var/obj/unloaded = loaded_structures[length(loaded_structures)]
 	loaded_structures -= unloaded
+	update_storage_slots()
 	UnregisterSignal(unloaded, COMSIG_QDELETING)
 	unloaded.forceMove(drop_location())
 	update_appearance()
@@ -144,7 +148,14 @@
 /obj/structure/salvage_cart/proc/on_loaded_qdeleting(datum/source)
 	SIGNAL_HANDLER
 	loaded_structures -= source
+	update_storage_slots()
 	update_appearance()
+
+/**
+ * Shrinks the storage by the extra room each hauled structure takes, so the bed never overfills.
+ */
+/obj/structure/salvage_cart/proc/update_storage_slots()
+	atom_storage.max_slots = bed_capacity - length(loaded_structures) * (structure_slot_cost - 1)
 
 /**
  * Drops all hauled structures onto the cart's turf.
@@ -178,14 +189,6 @@
 	return length(contents) - structure_count + structure_count * structure_slot_cost
 
 /**
- * Returns the bed capacity in storage slots.
- */
-/obj/structure/salvage_cart/proc/get_bed_capacity()
-	if(!atom_storage)
-		return 0
-	return atom_storage.max_slots
-
-/**
  * Returns the storage bed fill level as 0-3.
  *
  * Loose items and hauled structures share the bed capacity:
@@ -196,7 +199,6 @@
 	var/load_units = get_load_units()
 	if(load_units <= 0)
 		return 0
-	var/bed_capacity = get_bed_capacity()
 	if(load_units * 3 <= bed_capacity)
 		return 1
 	if(load_units * 3 <= bed_capacity * 2)
@@ -204,7 +206,7 @@
 	return 3
 
 /obj/structure/salvage_cart/mouse_drop_receive(atom/dropped, mob/user, params)
-	if(isobj(dropped) && can_load_structure(dropped))
+	if(isobj(dropped))
 		load_structure(dropped, user)
 		return TRUE
 	return ..()
