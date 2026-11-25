@@ -146,13 +146,17 @@
 	qdel(docking_port, TRUE)
 	docking_port = null
 
-/// Scans the docking port area for if living mobs are present inside, TRUE means a mob is in the way (or we have no port?)
+/**
+ * Checks the bay for living mobs, including any inside closets, mechs or other containers.
+ *
+ * Returns:
+ * - boolean: TRUE when a mob is in the way, or when the clamp has no dock.
+ */
 /obj/machinery/docking_clamp/proc/check_for_clear_bay()
 	if(!docking_port)
-		return TRUE // what ?? No
-	var/list/docking_turfs = docking_port.return_turfs()
-	for(var/turf/checked_turf as anything in docking_turfs)
-		for(var/mob/living/living_mob in checked_turf.contents)
+		return TRUE
+	for(var/turf/checked_turf as anything in docking_port.return_turfs())
+		if(locate(/mob/living) in checked_turf.get_all_contents())
 			return TRUE
 	return FALSE
 
