@@ -18,7 +18,6 @@ GLOBAL_LIST_INIT(aluminum_recipes, list(
 	)
 	material_type = /datum/material/aluminum
 	merge_type = /obj/item/stack/sheet/aluminum
-	walltype = /turf/closed/wall/mineral/aluminum
 
 /obj/item/stack/sheet/aluminum/get_main_recipes()
 	. = ..()
@@ -66,7 +65,6 @@ GLOBAL_LIST_INIT(aluminum_recipes, list(
 	)
 	material_type = /datum/material/nanocarbon
 	merge_type = /obj/item/stack/sheet/nanocarbon
-	walltype = /turf/closed/wall/mineral/nanocarbon/standard
 
 /datum/material/nanocarbon
 	name = "nanocarbon"
