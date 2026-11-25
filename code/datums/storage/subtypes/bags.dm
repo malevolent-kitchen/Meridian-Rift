@@ -205,8 +205,7 @@
 /datum/storage/bag/construction
 	max_total_storage = 100
 	max_slots = 50
-	// APHELION EDIT CHANGE - SHIPBREAKING - Construction bags hold shipbreaking scrap items - ORIGINAL: max_specific_storage = WEIGHT_CLASS_SMALL
-	max_specific_storage = WEIGHT_CLASS_NORMAL
+	max_specific_storage = WEIGHT_CLASS_SMALL
 
 /datum/storage/bag/construction/New(atom/parent, max_slots, max_specific_storage, max_total_storage, rustle_sound, remove_rustle_sound)
 	. = ..()
@@ -220,8 +219,7 @@
 		/obj/item/stock_parts,
 		/obj/item/wallframe/camera,
 		/obj/item/rcd_ammo,
-		// APHELION EDIT ADDITION START - SHIPBREAKING - Construction bags hold shipbreaking scrap items
-		/obj/item/epic_loot,
+		// APHELION EDIT ADDITION START - SHIPBREAKING - Construction bags hold shipbreaking tools and scrap
 		/obj/item/nanocarbon_shard,
 		/obj/item/demo_charge_detonator,
 		/obj/item/grenade/c4/demo_charge,
@@ -229,6 +227,12 @@
 	), exception_hold_list = list(
 		/obj/item/stack/sheet,
 		/obj/item/stack/rods,
+		// APHELION EDIT ADDITION START - SHIPBREAKING - Construction bags hold salvaged loot of any size but the bulky ship parts
+		/obj/item/epic_loot,
+	), cant_hold_list = list(
+		/obj/item/epic_loot/shuttle_battery,
+		/obj/item/epic_loot/shuttle_gyro,
+		// APHELION EDIT ADDITION END
 	))
 
 ///Harpoon quiver bag
