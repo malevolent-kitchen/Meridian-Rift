@@ -15,6 +15,8 @@ Tarkon has a salvage bay of its own.
 - **Demolition charges** only go off on a salvage ship, or outside any shuttle away from the station, CentCom and
   reserved z-levels, unless emagged. Admins are told of every plant off a salvage ship, and of every emagged one.
 - **Hazards and munitions** aboard go off when they are cut, shot, shocked, burned or blown up.
+- **EVA handrails** run along the ships, the piledriver wreck and Port Tarkon. The two ruins' suit storage units hold
+  an engineering MODsuit, a gas mask and an oxygen tank.
 - **Epic loot** adds loot containers and the loot found in them. tg's maintenance crate, closet and box spawners can
   roll a container, whether mapped or rolled by another spawner. A container fills when first opened, and again when
   opened empty once 15 to 30 minutes have passed since its last fill. The ships' crates roll epic loot items too.
