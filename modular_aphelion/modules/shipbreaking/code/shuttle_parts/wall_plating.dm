@@ -92,7 +92,7 @@
 /obj/structure/shuttle_decoration/wall_plate/nanocarbon/ex_act(severity, target)
 	var/atom/shard_location = drop_location()
 	. = ..()
-	if(. && severity >= EXPLODE_HEAVY)
+	if(QDELETED(src) && severity >= EXPLODE_HEAVY)
 		scatter_nanocarbon_shards(shard_location, 2, color)
 
 /obj/structure/shuttle_decoration/wall_plate/nanocarbon/primary_colour
