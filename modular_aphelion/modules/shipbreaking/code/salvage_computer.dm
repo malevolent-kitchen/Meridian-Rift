@@ -41,10 +41,10 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 	circuit = /obj/item/circuitboard/computer/salvage_computer
 	custom_materials = list(/datum/material/glass = HALF_SHEET_MATERIAL_AMOUNT)
 	light_color = COLOR_BRIGHT_ORANGE
-	/// Are we currently spawning a shuttle? Prevents multiple shuttles trying to spawn and land on each other at once
-	var/bay_occupied = FALSE
 	/// The docking clamp machine we are linked to
 	var/datum/weakref/clamp_ref
+	/// The salvage ship this console called in, kept so the bay can still be cleared if the clamp is lost
+	var/datum/weakref/docked_ship_ref
 	/// Assoc list of every shuttle that can be purchased from the choice list, includes name and price and whatnot, filled on init of the console
 	var/list/scrap_list = list()
 	/// The currently selected shuttle map template
@@ -118,15 +118,8 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 
 /obj/machinery/computer/salvage_bay_controller/interact(mob/user)
 	. = ..()
-	var/obj/machinery/docking_clamp/docking_clamp = clamp_ref?.resolve()
-	if(!docking_clamp)
+	if(!clamp_ref?.resolve() && !docked_ship_ref?.resolve())
 		say("No linked docking clamp detected, re-link and try again later.")
-		return
-	if(!docking_clamp.docking_port)
-		say("Linked salvage clamp currently inactive, please engage before operation.")
-		return
-	if(!length(GLOB.shipbreaking_templates))
-		say("No salvageable ships are available, please reference your local administrator.")
 		return
 
 	var/menu_option = tgui_input_list(user, "Salvage Bay Action", "Salvage Bay Control Console", list(SALVAGE_CONSOLE_NEW_SHUTTLE, SALVAGE_CONSOLE_TRAINING, SALVAGE_CONSOLE_CLEAR_BAY))
@@ -138,25 +131,7 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 
 	switch(menu_option)
 		if(SALVAGE_CONSOLE_CLEAR_BAY)
-			if(!bay_occupied)
-				say("No salvage to clear, dock already empty.")
-				return
-			say("You are about to release salvage clamps and clear the bay, proceed?")
-			var/clear_bay_confirm = tgui_alert(user, "Bay cannot be cleared if critical equipment or personnel are present, confirm?", "Salvage Bay Clear Confirmation", list("Confirm", "Cancel"))
-			if(!clear_bay_confirm || clear_bay_confirm == "Cancel" || !can_interact(user))
-				say("Cancelling release of salvage clamps, proceed with work.")
-				return
-			var/obj/docking_port/mobile/salvage/docked_salvage = docking_clamp.docking_port.get_docked()
-			if(!docked_salvage.check_blacklist())
-				say(blacklist_hit_message)
-				return
-			docked_salvage.jumpToNullSpace()
-			say("Dock clearing, keep clear of moving clamps to prevent injury.")
-			if(docking_clamp.docking_port.get_docked())
-				message_admins("[src] just tried to clear its shuttle but it still has something docked, this is not supposed to happen.")
-				say("Failed to clear dock, please try again and contact your local system administrator.")
-				return
-			bay_occupied = FALSE
+			clear_bay(user)
 		if(SALVAGE_CONSOLE_NEW_SHUTTLE)
 			make_salvage_ship(user)
 		if(SALVAGE_CONSOLE_TRAINING)
@@ -166,19 +141,75 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 #undef SALVAGE_CONSOLE_NEW_SHUTTLE
 #undef SALVAGE_CONSOLE_CLEAR_BAY
 
-/// Spawns a new salvage ship with the template given to it, if there is no template, it will pick a random one
+/**
+ * Returns the ship in the bay: whatever sits on the clamp's dock, or the salvage ship this console called in.
+ *
+ * Returns:
+ * - /obj/docking_port/mobile: the docked ship's port, or null when the bay is empty.
+ */
+/obj/machinery/computer/salvage_bay_controller/proc/get_docked_ship()
+	var/obj/machinery/docking_clamp/docking_clamp = clamp_ref?.resolve()
+	return docking_clamp?.docking_port?.get_docked() || docked_ship_ref?.resolve()
+
+/**
+ * Asks the user to confirm, then clears the bay.
+ *
+ * Arguments:
+ * - user: the mob clearing the bay, checked again after the prompt.
+ */
+/obj/machinery/computer/salvage_bay_controller/proc/clear_bay(mob/user)
+	if(!get_docked_ship())
+		say("No salvage to clear, dock already empty.")
+		return
+	say("You are about to release salvage clamps and clear the bay, proceed?")
+	var/clear_bay_confirm = tgui_alert(user, "Bay cannot be cleared if critical equipment or personnel are present, confirm?", "Salvage Bay Clear Confirmation", list("Confirm", "Cancel"))
+	if(clear_bay_confirm != "Confirm" || !can_interact(user))
+		say("Cancelling release of salvage clamps, proceed with work.")
+		return
+	release_docked_ship()
+
+/**
+ * Deletes the salvage ship in the bay unless anything on the blacklist is aboard.
+ *
+ * Returns:
+ * - boolean: TRUE when the bay was cleared.
+ */
+/obj/machinery/computer/salvage_bay_controller/proc/release_docked_ship()
+	var/obj/docking_port/mobile/salvage/docked_salvage = get_docked_ship()
+	if(!istype(docked_salvage))
+		say("No salvage to clear, dock already empty.")
+		return FALSE
+	if(!docked_salvage.check_blacklist())
+		say(blacklist_hit_message)
+		return FALSE
+	docked_salvage.jumpToNullSpace()
+	docked_ship_ref = null
+	say("Dock clearing, keep clear of moving clamps to prevent injury.")
+	return TRUE
+
+/**
+ * Calls a salvage ship into the linked clamp's bay and prints its ticket.
+ *
+ * Arguments:
+ * - user: the mob calling the ship, named in the admin message if the load fails.
+ * - salvage_template: the ship template type to load, or null for a random one.
+ */
 /obj/machinery/computer/salvage_bay_controller/proc/make_salvage_ship(mob/user, datum/map_template/shuttle/salvage_scrap/salvage_template)
 	var/obj/machinery/docking_clamp/docking_clamp = clamp_ref?.resolve()
-	if(!docking_clamp?.docking_port)
-		say("Connection to salvage clamp lost, please check equipment and try again later.")
+	if(!docking_clamp)
+		say("No linked docking clamp detected, re-link and try again later.")
 		return
-	if(isnull(salvage_template))
+	var/obj/docking_port/stationary/salvage_dock/salvage_dock = docking_clamp.docking_port
+	if(!salvage_dock)
+		say("Linked salvage clamp currently inactive, please engage before operation.")
+		return
+	if(isnull(salvage_template) && length(GLOB.shipbreaking_templates))
 		salvage_template = pick(GLOB.shipbreaking_templates)
 	if(isnull(salvage_template))
 		say("No salvageable ships are available, please reference your local administrator.")
 		return
-	if(bay_occupied)
-		say("Bay already occupied, or currently retrieving salvage, please wait.")
+	if(get_docked_ship())
+		say("Bay already occupied, please clear it before collecting more salvage.")
 		return
 	if(SSshuttle.shuttle_loading)
 		say("Shuttle traffic is busy, please try again in a moment.")
@@ -186,19 +217,21 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 	if(docking_clamp.check_for_clear_bay())
 		say("Please ensure salvage bay is clear of work crew before collecting salvage.")
 		return
-	bay_occupied = TRUE
 	salvage_template = new salvage_template()
 	SSshuttle.shuttle_loading = TRUE
-	var/obj/docking_port/mobile/loaded_port = SSshuttle.action_load(salvage_template, docking_clamp.docking_port, FALSE)
+	var/obj/docking_port/mobile/loaded_port = SSshuttle.action_load(salvage_template, salvage_dock, FALSE)
 	SSshuttle.shuttle_loading = FALSE
-	if(loaded_port && (docking_clamp.docking_port.get_docked() == loaded_port))
-		say("Salvage clamps retrieving ship now, please stand clear of the work bay.")
-		salvage_template.apply_abandoned_condition(loaded_port.shuttle_areas)
-		make_salvage_ticket(salvage_template)
-	else
+	if(!loaded_port || salvage_dock.get_docked() != loaded_port)
+		loaded_port?.jumpToNullSpace()
 		message_admins("[user] tried to load a salvage template ([salvage_template]) but it failed for some reason, this should not happen!")
 		say("Failed to retrieve ship for salvage, please try again later.")
-		bay_occupied = FALSE
+		return
+	docked_ship_ref = WEAKREF(loaded_port)
+	salvage_template.apply_abandoned_condition(loaded_port.shuttle_areas)
+	if(QDELETED(src))
+		return
+	say("Salvage clamps retrieving ship now, please stand clear of the work bay.")
+	make_salvage_ticket(salvage_template)
 
 /// Makes a little half-sheet ticket with information about the ship that just got pulled in, scoreboard, scoreboard!
 /obj/machinery/computer/salvage_bay_controller/proc/make_salvage_ticket(datum/map_template/shuttle/salvage_scrap/template)

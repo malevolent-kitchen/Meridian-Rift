@@ -77,9 +77,12 @@
 	if(!panel_open)
 		balloon_alert(user, "panel closed!")
 		return ITEM_INTERACT_BLOCKING
+	if(docking_port?.get_docked())
+		balloon_alert(user, "salvage still docked!")
+		return ITEM_INTERACT_BLOCKING
 	if(!default_unfasten_wrench(user, tool, 4 SECONDS))
 		return ITEM_INTERACT_BLOCKING
-	if(!anchored)
+	if(!anchored && !docking_port?.get_docked())
 		release_dock()
 	return ITEM_INTERACT_SUCCESS
 
@@ -91,7 +94,6 @@
 
 /obj/machinery/docking_clamp/interact(mob/user)
 	. = ..()
-	var/obj/machinery/computer/salvage_bay_controller/control_console = controller_ref?.resolve()
 	if(!anchored)
 		balloon_alert(user, "not secured!")
 		return
@@ -99,7 +101,7 @@
 		balloon_alert(user, "unsetting...")
 		if(!do_after(user, 3 SECONDS, src))
 			return
-		if (control_console.bay_occupied)
+		if(docking_port?.get_docked())
 			say("This docking port is registered as active. Properly clear the port via linked Salvage Computer.")
 			return
 		release_dock()
@@ -107,6 +109,8 @@
 
 	balloon_alert(user, "setting clamp...")
 	if(!do_after(user, 2 SECONDS, src))
+		return
+	if(docking_port || !anchored)
 		return
 	var/turf/dock_location = get_step(src, dir)
 	var/obj/docking_port/stationary/salvage_dock/temp_docking_port = new(dock_location, dir)
