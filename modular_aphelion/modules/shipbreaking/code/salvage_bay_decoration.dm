@@ -61,14 +61,17 @@
 
 /obj/effect/mapping_helpers/salvage_anchor/end/lateShuttleMove(turf/oldT, list/movement_force, move_dir)
 	. = ..()
-	if(anchor_cable)
-		anchor_cable.Destroy()
+	QDEL_NULL(anchor_cable)
 	for(var/obj/effect/mapping_helpers/salvage_anchor/anchor as anything in get_start_anchors())
 		if(anchor.id_tag != id_tag)
 			continue
 		var/atom/start_anchor = get_turf(anchor)
 		var/atom/end_anchor = get_turf(src)
 		anchor_cable = start_anchor.Beam(end_anchor, "anchor_cable", 'modular_aphelion/modules/shipbreaking/icons/salvage_bay.dmi', emissive = FALSE, layer = BELOW_CATWALK_LAYER)
+
+/obj/effect/mapping_helpers/salvage_anchor/end/Destroy(force)
+	QDEL_NULL(anchor_cable)
+	return ..()
 
 // Map default numbered ones
 

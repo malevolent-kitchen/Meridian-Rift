@@ -13,7 +13,7 @@
 	desc = "A large clamp for holding shuttles in place without using their own power."
 	build_path = /obj/item/circuitboard/machine/docking_clamp
 	category = list(
-		RND_CATEGORY_COMPUTER + RND_SUBCATEGORY_COMPUTER_ENGINEERING
+		RND_CATEGORY_MACHINE + RND_SUBCATEGORY_MACHINE_ENGINEERING
 	)
 	departmental_flags = DEPARTMENT_BITFLAG_ENGINEERING
 

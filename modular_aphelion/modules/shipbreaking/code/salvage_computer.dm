@@ -220,7 +220,7 @@
 	var/obj/item/paper/paperslip/new_ticket = new(drop_location())
 	new_ticket.name = "salvage receipt - [template.prior_name]"
 	// Makes the actual text on the paper
-	var/datum/ticket_contents
+	var/ticket_contents = ""
 	ticket_contents += "<h1><table bgcolor=\"darkgoldenrod\" width=\"100%\"><th><div align=\"center\"><font color=\"white\">Salvage Ticket</font></div></th></table></h1>"
 	ticket_contents += "<hr />"
 	ticket_contents += "<p><strong>Ship details:</strong></p>"
@@ -236,7 +236,7 @@
 	if(!length(template.ship_hazards))
 		ticket_contents += "No hazards were detected, continue with caution.<br>"
 	else
-		for(var/datum/hazard as anything in template.ship_hazards)
+		for(var/hazard in template.ship_hazards)
 			ticket_contents += "- [hazard]<br>"
 	ticket_contents += "<hr />"
 	ticket_contents += "<p><font color=\"grey\">Signature or stamp confirms receipt of salvage ownership, and that any and all contents of the salvage are the direct responsibility of all signees.</font></p>"

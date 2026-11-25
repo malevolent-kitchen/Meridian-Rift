@@ -17,7 +17,7 @@
 	ship_secondary_colour = "#5b975a"
 
 /datum/shipbreaking_owner/medical/vvmed
-	owner_name = "Vintage Vital Medical "
+	owner_name = "Vintage Vital Medical"
 	ship_primary_colour = "#ffbb00"
 	ship_secondary_colour = "#d5d5d5"
 
