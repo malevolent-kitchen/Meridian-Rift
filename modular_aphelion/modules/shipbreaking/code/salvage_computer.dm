@@ -189,8 +189,11 @@
 	if(!salvage_template)
 		say("No salvageable ships are available, please reference your local administrator.")
 		return
-	if(get_docked_ship())
+	if(salvage_dock.get_docked())
 		say("Bay already occupied, please clear it before collecting more salvage.")
+		return
+	if(docked_ship_ref?.resolve())
+		say("Previous salvage not yet cleared, please clear it before collecting more salvage.")
 		return
 	if(SSshuttle.shuttle_loading)
 		say("Shuttle traffic is busy, please try again in a moment.")
