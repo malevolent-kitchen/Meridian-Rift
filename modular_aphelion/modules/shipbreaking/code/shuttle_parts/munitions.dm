@@ -49,6 +49,21 @@
 /obj/structure/shuttle_decoration/munition/proc/disaster_effects()
 	return
 
+/**
+ * Explodes, scatters c980 shrapnel and deletes the munition.
+ *
+ * Arguments:
+ * - heavy_range: heavy impact range of the blast
+ * - light_range: light impact range of the blast
+ * - fire_range: flame range of the blast
+ */
+/obj/structure/shuttle_decoration/munition/proc/explode_with_shrapnel(heavy_range, light_range, fire_range)
+	explosion(src, heavy_impact_range = heavy_range, light_impact_range = light_range, flame_range = fire_range, flash_range = 5, smoke = TRUE)
+	var/obj/item/grenade/shrapnel_maker = new /obj/item/grenade/c980payload(get_turf(src))
+	shrapnel_maker.detonate()
+	qdel(shrapnel_maker)
+	qdel(src)
+
 /obj/structure/shuttle_decoration/munition/throw_impact(atom/hit_atom, datum/thrownthing/throwingdatum)
 	. = ..()
 	if(!prob(chance_to_arm))
@@ -136,11 +151,7 @@
 	)
 
 /obj/structure/shuttle_decoration/munition/ciws/disaster_effects()
-	explosion(src, heavy_impact_range = 1, light_impact_range = 3, flame_range = 3, flash_range = 5, smoke = TRUE)
-	var/obj/item/grenade/shrapnel_maker = new /obj/item/grenade/c980payload(get_turf(src))
-	shrapnel_maker.detonate()
-	qdel(shrapnel_maker)
-	qdel(src)
+	explode_with_shrapnel(1, 3, 3)
 
 /obj/structure/shuttle_decoration/munition/autocannon
 	name = "large autocannon shell cart"
@@ -159,11 +170,7 @@
 	AddElement(/datum/element/noisy_movement)
 
 /obj/structure/shuttle_decoration/munition/autocannon/disaster_effects()
-	explosion(src, heavy_impact_range = 2, light_impact_range = 4, flame_range = 4, flash_range = 5, smoke = TRUE)
-	var/obj/item/grenade/shrapnel_maker = new /obj/projectile/bullet/c980grenade/shrapnel(get_turf(src))
-	shrapnel_maker.detonate()
-	qdel(shrapnel_maker)
-	qdel(src)
+	explode_with_shrapnel(2, 4, 4)
 
 /obj/structure/shuttle_decoration/munition/chaff_flares
 	name = "large calibre countermeasures cart"
