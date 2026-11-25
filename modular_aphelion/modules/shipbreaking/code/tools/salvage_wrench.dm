@@ -7,7 +7,7 @@
  */
 /obj/item/wrench/salvage_wrench
 	name = "salvage wrench"
-	desc = "A heavy high-visibility wrench purpose-built for stripping salvaged ships. Faster than a standard wrench on ship fixtures."
+	desc = "A heavy high-visibility wrench purpose-built for stripping salvaged ships. Faster than a standard wrench."
 	icon = 'modular_aphelion/modules/shipbreaking/icons/tools.dmi'
 	icon_state = "salvage_wrench"
 	inhand_icon_state = "wrench"
@@ -20,4 +20,4 @@
 
 /obj/item/wrench/salvage_wrench/examine(mob/user)
 	. = ..()
-	. += span_notice("It strips ship fixtures faster than a standard wrench.")
+	. += span_notice("It works faster than a standard wrench.")
