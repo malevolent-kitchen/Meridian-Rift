@@ -78,8 +78,6 @@ GLOBAL_LIST_EMPTY(demolition_charges)
 	. = ..()
 	if(prob(5))
 		detonate()
-		return
-	emag_act()
 
 /// Randomizes the explosive power of the charge and gives it a really low chance to not be directional just for fun
 /obj/item/grenade/c4/demo_charge/proc/randomize_explosives()
