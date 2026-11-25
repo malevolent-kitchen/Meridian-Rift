@@ -318,7 +318,7 @@
 		else if(SPT_PROB(2, seconds_per_tick))
 			radiation_pulse(src, max_range = rupture_range / 2, threshold = RAD_LIGHT_INSULATION, chance = 50)
 		if(SPT_PROB(5, seconds_per_tick))
-			playsound(src, SFX_SM_DELAM, 40, TRUE)
+			playsound(src, /datum/sound_effect/sm_delam, 40, TRUE)
 	if((meltdown_state >= REACTOR_MELTDOWN_VERY_UPSET) && SPT_PROB(1, seconds_per_tick))
 		visible_message(span_boldwarning("That can't be good."))
 		var/mutable_appearance/about_to_blow = mutable_appearance('icons/effects/welding_effect.dmi', "welding_sparks", GASFIRE_LAYER, src, ABOVE_LIGHTING_PLANE, appearance_flags = RESET_COLOR|KEEP_APART)
