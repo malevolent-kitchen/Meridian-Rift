@@ -11,3 +11,6 @@
 #define BEAM_REUSE_POOLED_VISUALS (1<<2)
 /// All of the above
 #define BEAM_REUSE_ALL (BEAM_REUSE_SHARED_EMISSIVES | BEAM_REUSE_OLD_SEGMENTS | BEAM_REUSE_POOLED_VISUALS)
+
+/// Sent to a beam whose visuals are clicked, if it asked for it with relay_clicks(): (atom/location, control, params, mob/user)
+#define COMSIG_BEAM_CLICKED "beam_clicked"

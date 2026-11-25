@@ -328,17 +328,21 @@
 
 /obj/effect/ebeam/phase_in // Beam subtype that has a "windup" phase
 	alpha = 0
+	// APHELION EDIT ADDITION START - BEAMS
 	// Each segment winds up from Initialize(), which reused segments skip
 	allowed_reuse_flags = NONE
+	// APHELION EDIT ADDITION END
 
 /obj/effect/ebeam/phase_in/Initialize(mapload)
 	. = ..()
 	animate(src, 2 SECONDS, alpha = 255, transform = matrix(3, 1, MATRIX_SCALE))
 
+// APHELION EDIT ADDITION START - BEAMS
 /obj/effect/ebeam/phased_in
 	// Initialize() sets its transform, which reused segments skip
 	allowed_reuse_flags = NONE
 
+// APHELION EDIT ADDITION END
 /obj/effect/ebeam/phased_in/Initialize(mapload, beam_owner)  // phased in, fully powered laser
 	. = ..()
 	transform = matrix(2, 2, MATRIX_SCALE)

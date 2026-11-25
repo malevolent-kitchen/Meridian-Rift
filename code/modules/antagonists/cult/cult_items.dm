@@ -1077,8 +1077,10 @@ Striking a noncultist, however, will tear their flesh."}
 
 /obj/effect/ebeam/blood
 	name = "blood beam"
+	// APHELION EDIT ADDITION START - BEAMS
 	// Short one-shot beams, so there's nothing to gain from reuse
 	allowed_reuse_flags = NONE
+	// APHELION EDIT ADDITION END
 
 /obj/item/shield/mirror
 	name = "mirror shield"

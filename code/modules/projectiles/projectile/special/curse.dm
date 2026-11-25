@@ -45,16 +45,16 @@
 		QDEL_NULL(arm)
 	if((movement_type & PHASING))
 		playsound(src, 'sound/effects/curse/curse3.ogg', 25, TRUE, -1)
-	var/turf/landing_turf = get_step(src, dir)
-	var/obj/effect/temp_visual/dir_setting/curse/hand/leftover = new(landing_turf, dir)
+	var/turf/landing_turf = get_step(src, dir) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: var/turf/T = get_step(src, dir)
+	var/obj/effect/temp_visual/dir_setting/curse/hand/leftover = new(landing_turf, dir) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: var/obj/effect/temp_visual/dir_setting/curse/hand/leftover = new(T, dir)
 	leftover.icon_state = icon_state
-	for(var/obj/effect/temp_visual/dir_setting/curse/grasp_portal/portal in starting)
-		qdel(portal)
-	if(!landing_turf) //the turf can be in nullspace when src is set to QDEL
+	for(var/obj/effect/temp_visual/dir_setting/curse/grasp_portal/portal in starting) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: for(var/obj/effect/temp_visual/dir_setting/curse/grasp_portal/G in starting)
+		qdel(portal) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: qdel(G)
+	if(!landing_turf) //the turf can be in nullspace when src is set to QDEL // APHELION EDIT CHANGE - BEAMS - ORIGINAL: if(!T) //T can be in nullspace when src is set to QDEL
 		return
 	new /obj/effect/temp_visual/dir_setting/curse/grasp_portal/fading(starting, dir)
-	var/datum/beam/arm_beam = starting.Beam(landing_turf, icon_state = "curse[handedness]", time = 32, beam_type=/obj/effect/ebeam/curse_arm)
-	arm_beam.fade_out(3.2 SECONDS)
+	var/datum/beam/arm_beam = starting.Beam(landing_turf, icon_state = "curse[handedness]", time = 32, beam_type=/obj/effect/ebeam/curse_arm) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: var/datum/beam/D = starting.Beam(T, icon_state = "curse[handedness]", time = 32, beam_type=/obj/effect/ebeam/curse_arm)
+	arm_beam.fade_out(3.2 SECONDS) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: animate(D.visuals, alpha = 0, time = 32)
 
 /obj/projectile/curse_hand/on_range()
 	finale()
