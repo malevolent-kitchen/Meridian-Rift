@@ -22,7 +22,7 @@
 /datum/storage/epic_loot_medpen_case/New()
 	. = ..()
 
-	can_hold = typecacheof(list(
+	set_holdable(list(
 		/obj/item/dnainjector,
 		/obj/item/hypospray,
 		/obj/item/implant,
@@ -59,7 +59,7 @@
 /datum/storage/epic_loot_docs_case/New()
 	. = ..()
 
-	can_hold = typecacheof(list(
+	set_holdable(list(
 		/obj/item/folder,
 		/obj/item/epic_loot/intel_folder,
 		/obj/item/epic_loot/corpo_folder,
@@ -119,7 +119,7 @@
 /datum/storage/epic_loot_cooler/New()
 	. = ..()
 
-	can_hold = typecacheof(list(
+	set_holdable(list(
 		/obj/item/food,
 		/obj/item/reagent_containers/condiment,
 		/obj/item/reagent_containers/cup,
@@ -150,7 +150,7 @@
 /datum/storage/epic_loot_the_money/New()
 	. = ..()
 
-	can_hold = typecacheof(list(
+	set_holdable(list(
 		/obj/item/stack/spacecash,
 		/obj/item/coin,
 	))
@@ -180,7 +180,7 @@
 /datum/storage/epic_loot_medkit/New()
 	. = ..()
 
-	can_hold = typecacheof(list(
+	set_holdable(list(
 		/obj/item/blood_filter,
 		/obj/item/bonesetter,
 		/obj/item/cautery,
