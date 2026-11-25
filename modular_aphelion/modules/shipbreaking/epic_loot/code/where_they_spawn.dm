@@ -1,6 +1,7 @@
 /obj/effect/spawner/random/trash/box
 	loot = list(
-		/obj/structure/closet/cardboard = 9,
+		/obj/structure/closet/cardboard = 5,
+		/obj/structure/closet/crate/cardboard = 4,
 		/obj/structure/closet/cardboard/metal = 1,
 		/obj/effect/spawner/random/epic_loot/random_maint_loot_structure = 3,
 	)
