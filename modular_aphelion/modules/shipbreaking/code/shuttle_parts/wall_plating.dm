@@ -65,17 +65,11 @@
 	icon_state = "gold_foil"
 	cut_plating = /obj/structure/hull_plating/gold_foil
 
-/obj/structure/shuttle_decoration/wall_plate/gold_foil/diagonal
-	icon_state = "gold_foil_diag"
-
 /obj/structure/shuttle_decoration/wall_plate/silver_foil
 	name = "silver foil wrapping"
 	desc = "Silver foil insulation to keep the heat in (or out) of a ship or satellite."
 	icon_state = "silver_foil"
 	cut_plating = /obj/structure/hull_plating/silver_foil
-
-/obj/structure/shuttle_decoration/wall_plate/silver_foil/diagonal
-	icon_state = "silver_foil_diag"
 
 /obj/structure/shuttle_decoration/wall_plate/nanocarbon
 	name = "nanocarbon hull screen"
@@ -119,22 +113,10 @@
 /obj/structure/shuttle_decoration/wall_plate/nanocarbon/diagonal/standard
 	color = COLOR_SILVER
 
-/obj/structure/shuttle_decoration/wall_plate/nanocarbon/red
-	color = COLOR_BUBBLEGUM_RED
-
 /obj/structure/shuttle_decoration/wall_plate/nanocarbon/diagonal/red
 	color = COLOR_BUBBLEGUM_RED
 
-/obj/structure/shuttle_decoration/wall_plate/nanocarbon/green
-	color = COLOR_IRISH_GREEN
-
-/obj/structure/shuttle_decoration/wall_plate/nanocarbon/diagonal/green
-	color = COLOR_IRISH_GREEN
-
 /obj/structure/shuttle_decoration/wall_plate/nanocarbon/blue
-	color = COLOR_COMMAND_BLUE
-
-/obj/structure/shuttle_decoration/wall_plate/nanocarbon/diagonal/blue
 	color = COLOR_COMMAND_BLUE
 
 /obj/structure/shuttle_decoration/wall_plate/nanocarbon/yellow

@@ -54,43 +54,8 @@
 /turf/closed/wall/mineral/nanocarbon/nodiagonal/black
 	color = COLOR_DARK
 
-/turf/closed/wall/mineral/nanocarbon/standard
-	color = COLOR_SILVER
-
-/turf/closed/wall/mineral/nanocarbon/nodiagonal/standard
-	color = COLOR_SILVER
-
-/turf/closed/wall/mineral/nanocarbon/red
-	color = COLOR_BUBBLEGUM_RED
-
-/turf/closed/wall/mineral/nanocarbon/nodiagonal/red
-	color = COLOR_BUBBLEGUM_RED
-
-/turf/closed/wall/mineral/nanocarbon/green
-	color = COLOR_IRISH_GREEN
-
-/turf/closed/wall/mineral/nanocarbon/nodiagonal/green
-	color = COLOR_IRISH_GREEN
-
-/turf/closed/wall/mineral/nanocarbon/blue
-	color = COLOR_COMMAND_BLUE
-
-/turf/closed/wall/mineral/nanocarbon/nodiagonal/blue
-	color = COLOR_COMMAND_BLUE
-
 /turf/closed/wall/mineral/nanocarbon/yellow
 	color = COLOR_GOLD
-
-/turf/closed/wall/mineral/nanocarbon/nodiagonal/yellow
-	color = COLOR_GOLD
-
-/turf/closed/wall/mineral/nanocarbon/tiziran_bronze
-	name = "bronze hull"
-	color = "#a6836a"
-
-/turf/closed/wall/mineral/nanocarbon/nodiagonal/tiziran_bronze
-	name = "bronze hull"
-	color = "#a6836a"
 
 /turf/closed/wall/mineral/aluminum
 	name = "aluminum wall"
@@ -156,9 +121,6 @@
 	if(severity >= EXPLODE_HEAVY && type != old_type)
 		scatter_nanocarbon_shards(src, 2, shard_color)
 
-/turf/open/floor/plating/nanocarbon/airless
-	initial_gas_mix = AIRLESS_ATMOS
-
 /turf/open/floor/plating/nanocarbon/exterior
 	icon_state = "nanocarbon_outside"
 	initial_gas_mix = AIRLESS_ATMOS
@@ -174,18 +136,6 @@
 
 /turf/open/floor/plating/nanocarbon/exterior/standard
 	color = COLOR_SILVER
-
-/turf/open/floor/plating/nanocarbon/exterior/red
-	color = COLOR_BUBBLEGUM_RED
-
-/turf/open/floor/plating/nanocarbon/exterior/green
-	color = COLOR_IRISH_GREEN
-
-/turf/open/floor/plating/nanocarbon/exterior/blue
-	color = COLOR_COMMAND_BLUE
-
-/turf/open/floor/plating/nanocarbon/exterior/yellow
-	color = COLOR_GOLD
 
 /turf/open/floor/plating/aluminum
 	name = "aluminum hull"
@@ -221,6 +171,3 @@
 	new_plating.color = color
 	ScrapeAway(flags = CHANGETURF_INHERIT_AIR)
 	return ITEM_INTERACT_SUCCESS
-
-/turf/open/floor/plating/aluminum/airless
-	initial_gas_mix = AIRLESS_ATMOS
