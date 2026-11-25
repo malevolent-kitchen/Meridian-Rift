@@ -149,3 +149,11 @@ GLOBAL_LIST_INIT(aluminum_recipes, list(
 		shard.pixel_y = rand(-6, 6)
 		shard.color = shard_color
 		shard.throw_at(get_edge_target_turf(shard, pick(GLOB.alldirs)), 6, 6)
+
+/**
+ * Lets salvage structures into the recycler from any side, not just the front.
+ */
+/obj/machinery/recycler/CanAllowThrough(atom/movable/mover, border_dir)
+	. = ..()
+	if(isobj(mover) && !isitem(mover) && HAS_TRAIT(mover, TRAIT_RECYCLE_LIKE_ITEM))
+		return TRUE
