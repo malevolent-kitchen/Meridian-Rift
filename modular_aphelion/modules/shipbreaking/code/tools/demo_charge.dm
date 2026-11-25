@@ -166,8 +166,8 @@ GLOBAL_LIST_EMPTY(demolition_charges)
 	return
 
 /obj/item/grenade/c4/demo_charge/plant_c4(atom/bomb_target, mob/living/user)
-	if(!(obj_flags & EMAGGED) && isliving(bomb_target))
-		to_chat(user, span_warning("The demolition charge refuses to latch onto something living!"))
+	if(!(obj_flags & EMAGGED) && (isliving(bomb_target) || isitem(bomb_target)))
+		to_chat(user, span_warning("The demolition charge only latches onto hulls and structures!"))
 		return FALSE
 	if(!can_go_off_at(bomb_target))
 		to_chat(user, span_warning("The charge only latches on aboard salvaged ships, or away from the station, CentCom and other shuttles!"))
