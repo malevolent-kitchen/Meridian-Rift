@@ -253,13 +253,9 @@
 	if(meltdown_state >= REACTOR_MELTDOWN_STARTED)
 		. += span_notice("Chrysalid containment breach can be prevented by shipping the reactor off through the supply shuttle, or recycling it.")
 
-/obj/structure/shuttle_decoration/liquid_tank/reactor/Destroy()
-	STOP_PROCESSING(SSobj, src)
-	return ..()
-
 /obj/structure/shuttle_decoration/liquid_tank/reactor/default_unfasten_wrench(mob/user, obj/item/wrench, time)
 	. = ..()
-	if(. != SUCCESSFUL_UNFASTEN)
+	if(. != SUCCESSFUL_UNFASTEN || anchored)
 		return
 	if(meltdown_state > REACTOR_MELTDOWN_SAFE)
 		return
