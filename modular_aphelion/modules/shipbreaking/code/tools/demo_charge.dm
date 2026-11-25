@@ -143,7 +143,19 @@ GLOBAL_LIST_EMPTY(demolition_charges)
 	if(!can_go_off_at(blast_site))
 		blast_site.balloon_alert_to_viewers("fizzles uselessly...")
 		return FALSE
+	if(target)
+		UnregisterSignal(target, COMSIG_QDELETING)
 	return ..()
+
+/**
+ * Deletes the charge along with whatever it is stuck to.
+ *
+ * Arguments:
+ * - source: the deleted target
+ */
+/obj/item/grenade/c4/demo_charge/proc/on_target_qdeleting(datum/source)
+	SIGNAL_HANDLER
+	qdel(src)
 
 /obj/item/grenade/c4/demo_charge/Destroy()
 	if(src in GLOB.demolition_charges)
@@ -169,6 +181,7 @@ GLOBAL_LIST_EMPTY(demolition_charges)
 	if(!user.temporarilyRemoveItemFromInventory(src))
 		return FALSE
 	target = bomb_target
+	RegisterSignal(target, COMSIG_QDELETING, PROC_REF(on_target_qdeleting))
 	active = TRUE
 
 	if(obj_flags & EMAGGED)
