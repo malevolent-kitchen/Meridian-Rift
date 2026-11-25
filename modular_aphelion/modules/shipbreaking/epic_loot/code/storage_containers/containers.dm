@@ -62,7 +62,7 @@
 		/obj/item/epic_loot/corpo_folder,
 		/obj/item/epic_loot/slim_diary,
 		/obj/item/epic_loot/diary,
-		/obj/item/computer_disk,
+		/obj/item/disk/computer,
 		/obj/item/paper,
 		/obj/item/photo,
 		/obj/item/documents,
