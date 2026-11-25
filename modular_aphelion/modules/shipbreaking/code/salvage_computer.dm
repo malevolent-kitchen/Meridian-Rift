@@ -105,7 +105,7 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 		return
 	var/list/valid_shuttle_templates = valid_subtypesof(/datum/map_template/shuttle/salvage_scrap)
 	for(var/datum/map_template/shuttle/salvage_scrap/template as anything in valid_shuttle_templates)
-		if(!template.shows_up_as_salvage)
+		if(!template::shows_up_as_salvage)
 			continue
 		GLOB.shipbreaking_templates.Add(template)
 
@@ -244,7 +244,8 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 	ticket_contents += "<hr />"
 	ticket_contents += "<p><strong>Ship details:</strong></p>"
 	ticket_contents += "<p>Designation - [template.prior_name]<br>"
-	ticket_contents += "Prior Owner - [template.prior_owner_datum.owner_name]<br>"
+	var/datum/shipbreaking_owner/owner_type = template.prior_owner_type
+	ticket_contents += "Prior Owner - [owner_type::owner_name]<br>"
 	ticket_contents += "Operation History:<br>"
 	ticket_contents += "[template.prior_date]<br>"
 	ticket_contents += "[template.prior_usage]</p>"

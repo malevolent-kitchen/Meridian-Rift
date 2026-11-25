@@ -38,10 +38,10 @@
 	var/ship_class = "UNKNOWN"
 	/// What the ship was doing before it got abandoned, tells players what to expect inside the ship
 	var/prior_usage = "BEING BROKEN"
-	/// Overridden by prior_owner_datum if set, subtypes of datums in this list will be picked randomly for a shuttle owner
+	/// Overridden by prior_owner_type if set, subtypes of datums in this list will be picked randomly for a shuttle owner
 	var/list/random_owner_types = list()
-	/// Who owned the ship before it was salvage, randomized if null
-	var/datum/shipbreaking_owner/prior_owner_datum = null
+	/// Type of the owner the ship had before it was salvage, randomized if null
+	var/datum/shipbreaking_owner/prior_owner_type = null
 	/// Operation date, "(year) to (year)", randomized if empty
 	var/prior_date = null
 	/// What kind of hazards the crews could expect to be in the ship, unknown by default
@@ -51,11 +51,11 @@
 	. = ..()
 	if(!prior_name)
 		prior_name = pick_list_replacements(SALVAGE_SHUTTLE_STRINGS, "ship_name")
-	if(!prior_owner_datum)
+	if(!prior_owner_type)
 		var/list/random_owner_subtypes = list()
 		for(var/datum/shipbreaking_owner/past_owner_type as anything in random_owner_types)
 			random_owner_subtypes += subtypesof(past_owner_type)
-		prior_owner_datum = pick(random_owner_subtypes)
+		prior_owner_type = pick(random_owner_subtypes)
 	if(!prior_date)
 		prior_date = "[rand(SALVAGE_SHUTTLE_OLDEST_PRODUCED, SALVAGE_SHUTTLE_NEWEST_PRODUCED)] to [rand(SALVAGE_SHUTTLE_NEWEST_PRODUCED, SALVAGE_SHUTTLE_LATEST_USED)]"
 
@@ -78,9 +78,9 @@
 	var/area/shuttle_area = get_area(shuttle_port)
 	for(var/atom/recolorable_thing as anything in shuttle_area.contents)
 		if(primary_colour_types[recolorable_thing.type])
-			recolorable_thing.color = prior_owner_datum.ship_primary_colour
+			recolorable_thing.color = prior_owner_type::ship_primary_colour
 		else if(secondary_colour_types[recolorable_thing.type])
-			recolorable_thing.color = prior_owner_datum.ship_secondary_colour
+			recolorable_thing.color = prior_owner_type::ship_secondary_colour
 
 /**
  * Scatters dust, ash, and cobweb decals across open floors, rusts a share of

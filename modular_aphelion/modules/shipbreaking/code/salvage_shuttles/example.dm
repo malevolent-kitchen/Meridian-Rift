@@ -11,6 +11,6 @@
 		SALVAGE_HAZARD_ELECTRICAL,
 		SALVAGE_HAZARD_CARGO,
 	)
-	prior_owner_datum = /datum/shipbreaking_owner/pallas
+	prior_owner_type = /datum/shipbreaking_owner/pallas
 	prior_date = "2520 to Present"
 	shows_up_as_salvage = FALSE // scrappie doesn't randomly roll with the other shuttles
