@@ -3,6 +3,7 @@
 	savefile_key = "brain_type"
 	savefile_identifier = PREFERENCE_CHARACTER
 	priority = PREFERENCE_PRIORITY_NAMES // Apply after species, cause that's super important.
+	should_update_preview = FALSE
 
 /datum/preference/choiced/brain_type/init_possible_values()
 	return list(
@@ -34,9 +35,7 @@
 
 	new_brain = new new_brain()
 
-	new_brain.modular_persistence = old_brain.modular_persistence
-	old_brain.modular_persistence = null
-	new_brain.modular_persistence?.owner_brain = WEAKREF(new_brain)
+	old_brain.modular_persistence?.transfer_to_brain(new_brain)
 
 	new_brain.Insert(target, movement_flags = DELETE_IF_REPLACED)
 

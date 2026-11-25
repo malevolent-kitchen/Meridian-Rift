@@ -17,9 +17,9 @@ type Interaction = {
   interactions: Record<string, string[]>;
   descriptions: Record<string, string>;
   colors: Record<string, string>;
+  /** Button text where it differs from the interaction's name, e.g. "Pecjob". Null when none differ. */
+  labels?: Record<string, string> | null;
   self: string;
-  ref_self: string;
-  ref_user: string;
   block_interact: BooleanLike;
   use_subtler: BooleanLike;
 };
@@ -39,13 +39,14 @@ export const InteractionsTab = ({
     interactions = {},
     descriptions = {},
     colors = {},
-    ref_self,
-    ref_user,
+    labels,
     block_interact,
     use_subtler,
   } = data;
 
   const searchLower = searchText.toLowerCase();
+  // The server sends null rather than an empty list, which a destructuring default would not catch.
+  const labelOf = (interaction: string) => labels?.[interaction] ?? interaction;
 
   const renderInteractionButton = (interaction: string) => {
     return (
@@ -64,13 +65,11 @@ export const InteractionsTab = ({
         onClick={() =>
           act('interact', {
             interaction: interaction,
-            selfref: ref_self,
-            userref: ref_user,
             use_subtler,
           })
         }
       >
-        {interaction}
+        {labelOf(interaction)}
       </Button>
     );
   };
@@ -79,7 +78,7 @@ export const InteractionsTab = ({
     let categoryInteractions = interactions[category] || [];
     if (searchText) {
       categoryInteractions = categoryInteractions.filter((interaction) =>
-        interaction.toLowerCase().includes(searchLower),
+        labelOf(interaction).toLowerCase().includes(searchLower),
       );
     }
     return categoryInteractions;
@@ -92,7 +91,7 @@ export const InteractionsTab = ({
         category,
       })),
     );
-  }, [categories, searchLower]);
+  }, [categories, searchLower, labels]);
 
   return (
     <Stack fill vertical>

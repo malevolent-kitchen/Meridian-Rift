@@ -8,43 +8,114 @@
 	var/icon_state
 	///The preview name of the body marking. NEEDS A UNIQUE NAME
 	var/name
-	///The color the marking defaults to, important for randomisations. either a hex color ie."#FFFFFF" or a define like DEFAULT_PRIMARY
+	/// Where a newly worn marking takes its colour from, one of the MARKING_COLOR_* defines. See seed_color().
+	var/color_mode = MARKING_COLOR_FOLLOWS_PRIMARY
+	/// The "#rrggbb" a MARKING_COLOR_FIXED_DEFAULT or MARKING_COLOR_LOCKED marking starts in. The following modes ignore it.
 	var/default_color
-	///Which bodyparts does the marking affect in BITFLAGS!! (HEAD, CHEST, ARM_LEFT, ARM_RIGHT, HAND_LEFT, HAND_RIGHT, LEG_RIGHT, LEG_LEFT)
+	/// The zones this marking draws on, as bitflags (HEAD, CHEST, ARM_LEFT, ARM_RIGHT, HAND_LEFT, HAND_RIGHT, LEG_RIGHT, LEG_LEFT).
+	/// Claim a zone only where the sheet has its art: character setup offers the marking on every zone claimed here. The
+	/// body_marking_art unit test checks each claim against the sheet.
 	var/affected_bodyparts
-	///Which species is this marking recommended to. Important for randomisations.
+	/// The leg shapes this marking has art for, MARKING_LEG_* flags. A leg of another shape draws none of it.
+	var/leg_shapes = MARKING_LEG_PLANTIGRADE | MARKING_LEG_DIGITIGRADE
+	/// The species this marking is meant for, species id -> TRUE, or null for any species. Without mismatched parts character
+	/// setup offers and accepts it only for those. A marking in any /datum/body_marking_set has this replaced at init by the
+	/// union of those sets' species (derive_body_marking_species()), so a declaration here counts only for a marking in no set.
 	var/list/recommended_species = list(SPECIES_MAMMAL = TRUE)
-	///If this is on the color customization will show up despite the pref settings, it will also cause the marking to not reset colors to match the defaults
-	var/always_color_customizable
 	///Whether the body marking sprite is the same for both sexes or not. Only relevant for chest right now.
 	var/gendered = TRUE
+	/// Markings sharing a group are alternatives: a zone wears at most one of them. A text token, or null for none. A save
+	/// keeps what it held when a group is authored, so a group added after save version 21 needs a migration version of its own.
+	var/exclusion_group
+	/// Colours character setup suggests beside the colour picker, lowercase "#rrggbb", or null for none. Markings declaring the
+	/// same palette share one list.
+	var/list/recommended_colors
+	/// A limb's request -> the icon state this marking draws for it, or FALSE for nothing, as drawn_state() answered; null
+	/// until a limb draws it. Read-only outside this type, where only BODY_MARKING_DRAWN_STATE() reads it.
+	var/list/drawn_states
 
 /datum/body_marking/New()
-	if(!default_color)
-		default_color = "#FFFFFF"
+	. = ..()
 	if(recommended_species)
 		recommended_species = string_assoc_list(recommended_species)
+	if(recommended_colors)
+		recommended_colors = string_list(recommended_colors)
 
-/datum/body_marking/proc/get_default_color(list/features, datum/species/species) //Needs features for the color information
-	var/list/colors
-	switch(default_color)
-		if(DEFAULT_PRIMARY)
-			colors = features[FEATURE_MUTANT_COLOR]
-		if(DEFAULT_SECONDARY)
-			colors = features[FEATURE_MUTANT_COLOR_TWO]
-		if(DEFAULT_TERTIARY)
-			colors = features[FEATURE_MUTANT_COLOR_THREE]
-		if(DEFAULT_SKIN_OR_PRIMARY)
-			if(species && !(TRAIT_USES_SKINTONES in species.inherent_traits))
-				colors = features[FEATURE_SKIN_COLOR]
-			else
-				colors = features[FEATURE_MUTANT_COLOR]
-		else
-			colors = default_color
+/**
+ * Returns whether a species may wear this marking without mismatched parts: any species when it names none, otherwise only
+ * the ones it names. Character setup's choices and actions, and a collection's validate_for_species(), all ask here.
+ *
+ * Arguments:
+ * - species_id: the species' id.
+ */
+/datum/body_marking/proc/allows_species(species_id)
+	return isnull(recommended_species) || !isnull(recommended_species[species_id])
 
-	return colors
+/**
+ * Returns the colour this marking starts in when it is added, brought by a preset or reset, by its color_mode: the
+ * mutant colour it follows, or its own default_color.
+ *
+ * Arguments:
+ * - features: the character's features, where a following mode reads its mutant colour. May be null.
+ * - species: the character's species. No mode reads it yet; a species-dependent mode needs no caller changed.
+ *
+ * Returns:
+ * - string: the colour, as its source holds it. Null when the mutant colour followed is unset, which an entry stores as
+ *   black, as it always did.
+ */
+/datum/body_marking/proc/seed_color(list/features, datum/species/species)
+	switch(color_mode)
+		if(MARKING_COLOR_FOLLOWS_PRIMARY)
+			return features?[FEATURE_MUTANT_COLOR]
+		if(MARKING_COLOR_FOLLOWS_SECONDARY)
+			return features?[FEATURE_MUTANT_COLOR_TWO]
+		if(MARKING_COLOR_FOLLOWS_TERTIARY)
+			return features?[FEATURE_MUTANT_COLOR_THREE]
+		if(MARKING_COLOR_FIXED_DEFAULT, MARKING_COLOR_LOCKED)
+			return default_color
+	stack_trace("Body marking [name] ([type]) has an unknown color_mode: [color_mode]")
+	return COLOR_WHITE
 
-//Use this one for things with pre-set default colors, I guess
+/**
+ * Returns the icon state this marking draws on one zone of a limb, or null where it draws nothing there: a leg of a shape
+ * leg_shapes leaves out. The limb renderer draws every marking appearance from this, through drawn_state(), and character
+ * setup's picker, the custom sprite editor and the body_marking_art unit test ask it too, so all of them read the same art.
+ * The sheet can still lack the state, as it does on a zone a save holds but the marking no longer claims.
+ *
+ * Arguments:
+ * - zone: the marking zone drawn on: a limb's body zone, or an arm's aux zone for its hand.
+ * - digitigrade: TRUE for a digitigrade limb.
+ * - limb_gender: the chest art a gendered marking draws, "m" or "f": a dimorphic chest's limb_gender, "m" on any other chest.
+ *
+ * Returns:
+ * - string: the icon state, or null.
+ */
+/datum/body_marking/proc/zone_icon_state(zone, digitigrade = FALSE, limb_gender = "m")
+	if((zone == BODY_ZONE_L_LEG || zone == BODY_ZONE_R_LEG) && !(leg_shapes & (digitigrade ? MARKING_LEG_DIGITIGRADE : MARKING_LEG_PLANTIGRADE)))
+		return null
+	return "[icon_state]_[digitigrade ? "digitigrade_" : ""][zone][zone == BODY_ZONE_CHEST && gendered ? "_[limb_gender]" : ""]"
+
+/**
+ * Returns the icon state the limb renderer draws for this marking on one zone of a limb: zone_icon_state()'s state where the
+ * sheet has it, else FALSE, so a missing state draws nothing rather than the sheet's default state. It is missing on a zone
+ * a save holds but the marking no longer claims, which is no bug, so this stays silent; the body_marking_art unit test is
+ * the loud check of claimed zones. The answer is kept in drawn_states under the limb's request, where
+ * BODY_MARKING_DRAWN_STATE() reads it again with no proc call.
+ *
+ * Arguments:
+ * - request: the key of the limb's zone, leg shape and chest art, which the renderer builds once per limb.
+ * - zone, digitigrade, limb_gender: as zone_icon_state() takes them.
+ *
+ * Returns:
+ * - string: the icon state, or FALSE.
+ */
+/datum/body_marking/proc/drawn_state(request, zone, digitigrade = FALSE, limb_gender = "m")
+	var/state = zone_icon_state(zone, digitigrade, limb_gender)
+	. = state && icon_exists(icon, state) ? state : FALSE
+	LAZYSET(drawn_states, request, .)
+
+/// Markings of no family, on the other_markings sheet unless they name another. Those with a colour of their own start in it
+/// (MARKING_COLOR_FIXED_DEFAULT); the rest follow the primary mutant colour.
 /datum/body_marking/other
 	icon = 'modular_nova/master_files/icons/mob/body_markings/other_markings.dmi'
 	recommended_species = null
@@ -53,12 +124,18 @@
 	name = "Eye Bags"
 	icon = 'icons/mob/human/species/misc/bodypart_overlay_simple.dmi'
 	icon_state = "bags"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#484848"
 	affected_bodyparts = HEAD
+
+/// Draws tg's own eye bags, the state the All Nighter quirk draws, which is named for no zone.
+/datum/body_marking/other/eyebags/zone_icon_state(zone, digitigrade = FALSE, limb_gender = "m")
+	return zone == BODY_ZONE_HEAD ? icon_state : ..()
 
 /datum/body_marking/other/drake_bone
 	name = "Drake Bone"
 	icon_state = "drakebone"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = CHEST | HAND_LEFT | HAND_RIGHT
 	gendered = FALSE
@@ -66,6 +143,7 @@
 /datum/body_marking/other/tonage
 	name = "Body Tonage"
 	icon_state = "tonage"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#555555"
 	affected_bodyparts = CHEST
 	gendered = FALSE
@@ -73,6 +151,7 @@
 /datum/body_marking/other/belly_slim_toned
 	name = "Belly Slim (Alt) + Tonage"
 	icon_state = "bellyslimtoned"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#555555"
 	affected_bodyparts = CHEST
 	gendered = FALSE
@@ -80,48 +159,56 @@
 /datum/body_marking/other/flushed_cheeks
 	name = "Flushed Cheeks"
 	icon_state = "flushed_cheeks"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
 /datum/body_marking/other/cyclops
 	name = "Cyclopean Eye"
 	icon_state = "cyclops"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
 /datum/body_marking/other/blank_face
 	name = "Blank round face (use with monster mouth)"
 	icon_state = "blankface"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
 /datum/body_marking/other/blank_face2
 	name = "Blank Round Face, Alt"
 	icon_state = "blankface2"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
 /datum/body_marking/other/blank_face3
 	name = "Blank Round Face, Flat"
 	icon_state = "blankface3"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
 /datum/body_marking/other/monster_mouth
 	name = "Monster Mouth"
 	icon_state = "monster"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
 /datum/body_marking/other/monster_mouth_white
 	name = "Monster Mouth (White)"
 	icon_state = "monster_white"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
 /datum/body_marking/other/monster_mouth_white2
 	name = "Monster Mouth (White, eye-compatible)"
 	icon_state = "monster_white2"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 //you're welcome -- iska
@@ -129,12 +216,14 @@
 /datum/body_marking/other/monster_mouth2
 	name = "Monster Mouth 2"
 	icon_state = "monster2"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
 /datum/body_marking/other/nose_blemish
 	name = "Nose Blemish"
 	icon_state = "nose_blemish"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
@@ -151,6 +240,7 @@
 /datum/body_marking/other/insect_antennae
 	name = "Insect Antennae"
 	icon_state = "insect_antennae"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
@@ -162,12 +252,14 @@
 /datum/body_marking/other/clowncross
 	name = "Clown Cross"
 	icon_state = "clowncross"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#FFFF00"
 	affected_bodyparts = HEAD
 
 /datum/body_marking/other/clownlips
 	name = "Clown Lips"
 	icon_state = "clownlips"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#FF0033"
 	affected_bodyparts = HEAD
 
@@ -179,75 +271,75 @@
 /datum/body_marking/other/weight
 	name = "Body Weight"
 	icon_state = "weight"
-	default_color = DEFAULT_PRIMARY
 	affected_bodyparts = CHEST
 
 /datum/body_marking/other/weight2
 	name = "Body Weight (Greyscale)"
 	icon_state = "weight2"
-	default_color = DEFAULT_PRIMARY
 	affected_bodyparts = CHEST
 
 /datum/body_marking/other/pilot
 	name = "Pilot"
 	icon_state = "pilot"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT
 
 /datum/body_marking/other/pilot_jaw
 	name = "Pilot Jaw"
 	icon_state = "pilot_jaw"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#CCCCCC"
 	affected_bodyparts = HEAD
 
 /datum/body_marking/other/drake_eyes
 	name = "Drake Eyes"
 	icon_state = "drakeeyes"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#FF0000"
 	affected_bodyparts = HEAD
-	always_color_customizable = TRUE
 
 /datum/body_marking/other/big_ol_eyes
 	name = "Large Eyes"
 	icon_state = "bigoleyes"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#FF0000"
 	affected_bodyparts = HEAD
-	always_color_customizable = TRUE
 
 /datum/body_marking/other/three_eyes
 	name = "Three Eyes"
 	icon_state = "3eyes"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#FF0000"
 	affected_bodyparts = HEAD
-	always_color_customizable = TRUE
 
 /datum/body_marking/other/four_eyes
 	name = "Four Eyes"
 	icon_state = "4eyes"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#FF0000"
 	affected_bodyparts = HEAD
-	always_color_customizable = TRUE
 
 /datum/body_marking/other/sclera
 	name = "Sclera"
 	icon_state = "sclera"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#FF0000"
 	affected_bodyparts = HEAD
-	always_color_customizable = TRUE
 
 /datum/body_marking/other/anime_inner
 	name = "Anime Eyes (Inner)"
 	icon_state = "anime_inner"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#FF0000"
 	affected_bodyparts = HEAD
-	always_color_customizable = TRUE
 
 /datum/body_marking/other/anime_outer
 	name = "Anime Eyes (Outer)"
 	icon_state = "anime_outer"
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#FF0000"
 	affected_bodyparts = HEAD
-	always_color_customizable = TRUE
 
 /datum/body_marking/other/claws
 	name = "Claw Tips"
@@ -299,6 +391,7 @@
 	name = "Chitin"
 	icon_state = "chitin"
 	affected_bodyparts = CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	gendered = FALSE
 
 /datum/body_marking/other/bands_foot
 	name = "Color Bands (Foot)"
@@ -314,11 +407,13 @@
 	name = "Leg Band"
 	icon_state = "legband"
 	affected_bodyparts = LEG_RIGHT | LEG_LEFT
+	leg_shapes = MARKING_LEG_PLANTIGRADE
 
 /datum/body_marking/other/protogenlegs
 	name = "Protogen Leg - Digitigrade"
 	icon_state = "protogen"
 	affected_bodyparts = LEG_RIGHT | LEG_LEFT
+	leg_shapes = MARKING_LEG_DIGITIGRADE
 
 /datum/body_marking/other/protogenarms
 	name = "Protogen Arm"
@@ -357,52 +452,61 @@
 	name = "Back Stripe"
 	icon_state = "backstripe"
 	affected_bodyparts = HEAD | CHEST
+	gendered = FALSE
 
 /datum/body_marking/secondary
 	icon = 'modular_nova/master_files/icons/mob/body_markings/secondary_markings.dmi'
-	default_color = DEFAULT_SECONDARY
+	color_mode = MARKING_COLOR_FOLLOWS_SECONDARY
 
 /datum/body_marking/secondary/teshari
 	name = "Teshari"
 	icon_state = "teshari"
 	recommended_species = list(SPECIES_TESHARI = 1)
 	affected_bodyparts = CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT
+	gendered = FALSE
 
 /datum/body_marking/secondary/teshari_plain
 	name = "Teshari Plain"
 	icon_state = "teshari_plain"
 	recommended_species = list(SPECIES_TESHARI = 1)
-	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	affected_bodyparts = CHEST | ARM_LEFT | ARM_RIGHT | LEG_RIGHT | LEG_LEFT // No head or hand art.
+	gendered = FALSE
+	leg_shapes = MARKING_LEG_PLANTIGRADE
 
 /datum/body_marking/secondary/teshari_coat
 	name = "Teshari Coat"
 	icon_state = "teshari_coat"
 	recommended_species = list(SPECIES_TESHARI = 1)
-	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | LEG_RIGHT | LEG_LEFT // No hand art.
+	leg_shapes = MARKING_LEG_PLANTIGRADE
 
 /datum/body_marking/secondary/teshari_underfluff
 	name = "Teshari Underfluff"
 	icon_state = "teshari_underfluff"
 	recommended_species = list(SPECIES_TESHARI = 1)
 	affected_bodyparts = HEAD | CHEST | LEG_RIGHT | LEG_LEFT
+	leg_shapes = MARKING_LEG_PLANTIGRADE
 
 /datum/body_marking/secondary/teshari_short
 	name = "Teshari Short"
 	icon_state = "teshari_short"
 	recommended_species = list(SPECIES_TESHARI = 1)
-	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	affected_bodyparts = ARM_LEFT | ARM_RIGHT | LEG_RIGHT | LEG_LEFT // No head, chest or hand art.
+	leg_shapes = MARKING_LEG_PLANTIGRADE
 
 /datum/body_marking/secondary/teshari_feathers_male
 	name = "Teshari Feathers (Male)"
 	icon_state = "teshari_feathers_male"
 	recommended_species = list(SPECIES_TESHARI = 1)
-	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | LEG_RIGHT | LEG_LEFT // No hand art.
+	leg_shapes = MARKING_LEG_PLANTIGRADE
 
 /datum/body_marking/secondary/teshari_feathers_female
 	name = "Teshari Feathers (Female)"
 	icon_state = "teshari_feathers_female"
 	recommended_species = list(SPECIES_TESHARI = 1)
-	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | LEG_RIGHT | LEG_LEFT // No hand art.
+	leg_shapes = MARKING_LEG_PLANTIGRADE
 
 /datum/body_marking/secondary/teshari_lashes
 	name = "Teshari Lashes"
@@ -443,7 +547,7 @@
 /datum/body_marking/secondary/shepherd
 	name = "Shepherd"
 	icon_state = "shepherd"
-	affected_bodyparts = CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	affected_bodyparts = CHEST | ARM_LEFT | ARM_RIGHT | LEG_RIGHT | LEG_LEFT // No hand art.
 
 /datum/body_marking/secondary/wolf
 	name = "Wolf"
@@ -479,11 +583,14 @@
 	name = "Leopard"
 	icon_state = "leopard1"
 	affected_bodyparts = CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	gendered = FALSE
+	leg_shapes = MARKING_LEG_DIGITIGRADE
 
 /datum/body_marking/secondary/leopard2
 	name = "Leopard (alt)"
 	icon_state = "leopard2"
 	affected_bodyparts = CHEST
+	gendered = FALSE
 
 /datum/body_marking/secondary/skunk
 	name = "Skunk"
@@ -499,6 +606,7 @@
 	name = "Tiger Spot"
 	icon_state = "tiger"
 	affected_bodyparts = HEAD | CHEST | LEG_RIGHT | LEG_LEFT
+	leg_shapes = MARKING_LEG_PLANTIGRADE
 
 /datum/body_marking/secondary/otter
 	name = "Otter"
@@ -534,6 +642,7 @@
 	name = "Eevee"
 	icon_state = "eevee"
 	affected_bodyparts = HEAD | CHEST
+	gendered = FALSE
 
 /datum/body_marking/secondary/shark
 	name = "Shark"
@@ -565,31 +674,31 @@
 	icon_state = "floof"
 	affected_bodyparts = HEAD | CHEST
 
-/datum/body_marking/secondary/rat
-	name = "Rat Paw"
-	icon_state = "rat"
-	affected_bodyparts = ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
-
 /datum/body_marking/secondary/scolipede
 	name = "Scolipede"
 	icon_state = "scolipede"
 	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	gendered = FALSE
 
 /datum/body_marking/secondary/guilmon
 	name = "Guilmon"
 	icon_state = "guilmon"
 	affected_bodyparts = CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	gendered = FALSE
+	leg_shapes = MARKING_LEG_DIGITIGRADE
 
 /datum/body_marking/secondary/xeno
 	name = "Xeno"
 	icon_state = "xeno"
 	affected_bodyparts = CHEST | ARM_LEFT | ARM_RIGHT | LEG_RIGHT | LEG_LEFT
+	gendered = FALSE
 	recommended_species = list(SPECIES_XENO = 1)
 
 /datum/body_marking/secondary/datashark
 	name = "Datashark"
 	icon_state = "datashark"
 	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | LEG_RIGHT | LEG_LEFT
+	gendered = FALSE
 
 /datum/body_marking/secondary/belly
 	name = "Belly"
@@ -600,6 +709,7 @@
 	name = "Belly Slim"
 	icon_state = "bellyslim"
 	affected_bodyparts = HEAD | CHEST | LEG_RIGHT | LEG_LEFT
+	leg_shapes = MARKING_LEG_DIGITIGRADE
 
 /datum/body_marking/secondary/bellyslimalt
 	name = "Belly Slim Alternative"
@@ -610,16 +720,19 @@
 	name = "Belly and Butt"
 	icon_state = "bellyandbutt"
 	affected_bodyparts = CHEST
+	gendered = FALSE
 
 /datum/body_marking/secondary/butt
 	name = "Butt"
 	icon_state = "butt"
 	affected_bodyparts = CHEST
+	gendered = FALSE
 
+/// Rat Paw drew this art too, state for state, and save version 22 merged it into this marking (GLOB.body_marking_renames).
 /datum/body_marking/secondary/handsfeet
 	name = "Hands Feet"
 	icon_state = "handsfeet"
-	affected_bodyparts = HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	affected_bodyparts = ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT // No head or chest art.
 
 /datum/body_marking/secondary/frog
 	name = "Frog"
@@ -629,7 +742,8 @@
 /datum/body_marking/secondary/bee
 	name = "Bee"
 	icon_state = "bee"
-	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | LEG_RIGHT | LEG_LEFT // No hand art.
+	gendered = FALSE
 
 /datum/body_marking/secondary/gradient
 	name = "Gradient"
@@ -670,10 +784,11 @@
 	name = "Belly Outline"
 	icon_state = "chembelly_trim"
 	affected_bodyparts = CHEST
+	gendered = FALSE
 
 /datum/body_marking/tertiary
 	icon = 'modular_nova/master_files/icons/mob/body_markings/tertiary_markings.dmi'
-	default_color = DEFAULT_TERTIARY
+	color_mode = MARKING_COLOR_FOLLOWS_TERTIARY
 
 /datum/body_marking/tertiary/redpanda
 	name = "Red Panda Head"
@@ -743,12 +858,13 @@
 /datum/body_marking/tertiary/deer
 	name = "Deer Hoof"
 	icon_state = "deer"
-	affected_bodyparts = HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	affected_bodyparts = LEG_RIGHT | LEG_LEFT // No hand art.
 
 /datum/body_marking/tertiary/hyena
 	name = "Hyena Side"
 	icon_state = "hyena"
 	affected_bodyparts = HEAD | CHEST
+	gendered = FALSE
 
 /datum/body_marking/tertiary/dog
 	name = "Dog Spot"
@@ -779,11 +895,13 @@
 	name = "Scolipede Spikes"
 	icon_state = "scolipede"
 	affected_bodyparts = CHEST
+	gendered = FALSE
 
 /datum/body_marking/tertiary/guilmon
 	name = "Guilmon Mark"
 	icon_state = "guilmon"
 	affected_bodyparts = HEAD | CHEST | ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
+	gendered = FALSE
 
 /datum/body_marking/tertiary/xeno
 	name = "Xeno Head"
@@ -810,18 +928,25 @@
 	name = "Insectoid Trim"
 	icon_state = "insect_trim"
 	affected_bodyparts = CHEST | ARM_LEFT | ARM_RIGHT | LEG_LEFT | LEG_RIGHT
+	leg_shapes = MARKING_LEG_DIGITIGRADE
 
 /datum/body_marking/tertiary/chemlight
 	name = "Bands and Stripes (Alt)"
 	icon_state = "chem_light"
 	affected_bodyparts = ARM_LEFT | ARM_RIGHT | HAND_LEFT | HAND_RIGHT | LEG_RIGHT | LEG_LEFT
 
+/// Every marking drawn from the tattoo sheet. It starts as slightly faded ink and can be recoloured like any other marking.
 /datum/body_marking/tattoo
 	icon = 'modular_nova/master_files/icons/mob/body_markings/tattoo_markings.dmi'
 	recommended_species = null
+	color_mode = MARKING_COLOR_FIXED_DEFAULT
 	default_color = "#112222" //slightly faded ink.
-	always_color_customizable = 1
 	gendered = FALSE
+
+/// Preserve this family's explicitly unrestricted selection after inherited list initialization.
+/datum/body_marking/tattoo/New()
+	recommended_species = null
+	return ..()
 
 /datum/body_marking/tattoo/heart
 	name = "Tattoo - Heart"

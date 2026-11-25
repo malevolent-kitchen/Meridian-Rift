@@ -9,8 +9,8 @@
 	slot_flags = ITEM_SLOT_ICLOTHING
 	interaction_flags_click = NEED_DEXTERITY|ALLOW_RESTING
 	armor_type = /datum/armor/clothing_under
-	supports_variations_flags = CLOTHING_DIGITIGRADE_MASK
-	bodyshapes_with_variations = BODYSHAPE_DIGITIGRADE
+	supports_variations_flags = CLOTHING_DIGITIGRADE_MASK|CLOTHING_CERULEAN_MASK_LEGS
+	bodyshapes_with_variations = BODYSHAPE_DIGITIGRADE|BODYSHAPE_CERULEAN
 	equip_sound = 'sound/items/equip/jumpsuit_equip.ogg'
 	drop_sound = 'sound/items/handling/cloth/cloth_drop1.ogg'
 	pickup_sound = 'sound/items/handling/cloth/cloth_pickup1.ogg'
@@ -112,8 +112,8 @@
 	if(isinhands)
 		return
 	if(damaged_clothes)
-		. += mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")
-	. += get_accessory_overlays()
+		. += fit_worn_effect(mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")) // APHELION EDIT CHANGE - ORIGINAL: . += mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")
+	. += fit_rider_overlays(get_accessory_overlays()) // APHELION EDIT CHANGE - Accessories stay on a taur's rider - ORIGINAL: . += get_accessory_overlays()
 
 /obj/item/clothing/under/separate_worn_overlays(mutable_appearance/standing, mutable_appearance/draw_target, isinhands = FALSE, icon_file, bodyshape = NONE)
 	. = ..()
@@ -210,8 +210,8 @@
 		*/ // NOVA EDIT END
 
 /obj/item/clothing/under/generate_digitigrade_icons(icon/base_icon, greyscale_colors)
-	var/icon/legs = icon(SSgreyscale.GetColoredIconByType(/datum/greyscale_config/digitigrade, greyscale_colors), "jumpsuit_worn")
-	return replace_icon_legs(base_icon, legs)
+	var/icon/new_legs = icon(SSgreyscale.GetColoredIconByType(/datum/greyscale_config/digitigrade, greyscale_colors), "jumpsuit_worn")
+	return apply_icon_mask(base_icon, LEGS_MASK, new_legs)
 
 /obj/item/clothing/under/machine_wash()
 	. = ..()
@@ -316,6 +316,7 @@
 	. = ..()
 	if(. & EMP_PROTECT_SELF)
 		return
+
 	if(has_sensor == NO_SENSORS || has_sensor == BROKEN_SENSORS)
 		return
 

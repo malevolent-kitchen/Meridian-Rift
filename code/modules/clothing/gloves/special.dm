@@ -134,6 +134,7 @@
 	AddElement(/datum/element/adjust_fishing_difficulty, -6)
 
 /obj/item/clothing/gloves/latex/coroner
+	worn_icon_better_vox = 'modular_nova/modules/better_vox/icons/clothing/hands.dmi'
 	name = "coroner's gloves"
 	desc = "Black gloves made from latex with a superhydrophobic coating. Useful for picking bodies up instead of dragging blood behind."
 	icon_state = "latex_black"
@@ -161,7 +162,7 @@
 
 /obj/item/clothing/gloves/atmos
 	name = "atmospheric extrication gloves"
-	desc = "Heavy duty gloves for firefighters. These are thick, non-flammable and let you carry people faster."
+	desc = "Heavy duty gloves for firefighters. These are thick, non-flammable, and let you carry people faster."
 	icon_state = "atmos"
 	cold_protection = HANDS
 	min_cold_protection_temperature = GLOVES_MIN_TEMP_PROTECT

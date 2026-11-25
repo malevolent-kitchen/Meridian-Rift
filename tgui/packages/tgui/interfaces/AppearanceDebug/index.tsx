@@ -4,7 +4,7 @@ import { useBackend } from 'tgui/backend';
 import {
   Box,
   Button,
-  ByondUi,
+  // ByondUi, // APHELION EDIT REMOVAL - native UI menu avoidance
   ColorBox,
   Dropdown,
   InfinitePlane,
@@ -12,6 +12,7 @@ import {
   Stack,
 } from 'tgui-core/components';
 import { Window } from '../../layouts';
+import { ByondUi } from '../../layouts/ByondUi'; // APHELION EDIT ADDITION - native UI menu avoidance
 import {
   type Connection,
   Connections,
@@ -273,6 +274,23 @@ export function getReadablePlane(
   appearance: Appearance,
   planeToText: Record<string, number>,
 ) {
+  const {
+    plane,
+    plane_unregistered,
+    plane_decoded_true,
+    plane_decoded_offset,
+    plane_max_offset,
+  } = appearance.data;
+  if (plane_unregistered) {
+    if (typeof plane_decoded_true !== 'number') {
+      return `UNREGISTERED ${plane}`;
+    }
+    const trueName =
+      Object.keys(planeToText).find(
+        (x) => planeToText[x] === plane_decoded_true,
+      ) || plane_decoded_true.toString();
+    return `UNREGISTERED ${plane} (${trueName} at offset ${plane_decoded_offset}, max ${plane_max_offset})`;
+  }
   return (
     (Object.keys(planeToText).find(
       (x) => planeToText[x] === appearance.data.plane_true,

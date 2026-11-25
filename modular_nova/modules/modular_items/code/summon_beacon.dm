@@ -3,7 +3,9 @@
 	desc = "Summons a thing. Probably shouldn't use this one, though."
 	icon = 'icons/obj/devices/remote.dmi'
 	icon_state = "self_delivery"
-	inhand_icon_state = null
+	inhand_icon_state = "self_delivery"
+	lefthand_file = 'icons/mob/inhands/items/devices_lefthand.dmi'
+	righthand_file = 'icons/mob/inhands/items/devices_righthand.dmi'
 	w_class = WEIGHT_CLASS_SMALL
 
 	/// How many uses the beacon has left
@@ -203,6 +205,7 @@
 		/obj/machinery/vending/imported/mothic, // "Nomad Fleet Ration Chit Exchange"
 		/obj/machinery/vending/imported/tiziran, // "Tiziran Imported Delicacies"
 		/obj/machinery/vending/imported/yangyu, // "Fudobenda"
+		/obj/machinery/vending/imported/luvvits, // "Mrs. Luvvit's Pie & Mash"
 		/obj/machinery/vending/deforest_medvend, // "DeForest Med-Vend"
 	)
 

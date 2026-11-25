@@ -97,7 +97,9 @@
 		slot["alt_job_titles"] = sanitize_alt_job_titles(slot["alt_job_titles"])
 		slot["augments"] = prefs_import_clean_assoc_paths(slot["augments"])
 		slot["augment_limb_styles"] = prefs_import_clean_assoc_paths(slot["augment_limb_styles"])
+		slot["augment_limb_colors"] = prefs_import_clean_assoc_paths(slot["augment_limb_colors"])
 		slot["languages"] = prefs_import_clean_assoc_paths(slot["languages"], allow_numeric = TRUE)
+		cyborg_identity_import_sanitize_slot(slot)
 	json_tree[PREFS_IMPORT_PENDING_KEY] = TRUE
 	return json_tree
 
@@ -121,6 +123,7 @@
 	// These are awarded/tracked by this server, never by the uploaded file.
 	out["hearted_until"] = local_player_data["hearted_until"]
 	out[PREFS_IMPORT_NOTICE_KEY] = local_player_data[PREFS_IMPORT_NOTICE_KEY]
+	out[NOVA_PAINTING_IMPORT_ANSWER] = local_player_data[NOVA_PAINTING_IMPORT_ANSWER]
 	return out
 
 /// Lists consumed as text/type names by raw loaders must not carry numeric indexes or nested collections.

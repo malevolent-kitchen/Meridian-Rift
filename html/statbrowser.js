@@ -29,6 +29,8 @@ var verbs = [['', '']]; // list with a list inside
 var favourite_verbs = [];
 var verb_filter = '';
 var current_verb_cat = null;
+var verb_search_enabled = true;
+var verb_favourites_enabled = true;
 // APHELION EDIT ADDITION END
 var tickets = [];
 var interviewManager = { status: '', interviews: [] };
@@ -336,39 +338,77 @@ function draw_status() {
     current_tab = 'Status';
   }
   statcontentdiv.textContent = '';
-  var table = document.createElement('table');
-  for (var i = 0; i < status_tab_parts.length; i++) {
-    var part = status_tab_parts[i];
+  let lastdiv;
+  const table = document.createElement('table');
+  for (let i = 0; i < status_tab_parts.length; i++) {
+    const part = status_tab_parts[i];
+    // status tab elements can be a simple string, or an array with instructions
     if (!Array.isArray(part)) {
-      var div = document.createElement('div');
-      if (part.trim() == '') {
+      // if it's a string, just make a div and slap the text in it
+      const div = document.createElement('div');
+      lastdiv = div;
+      if (part.trim() === '') {
         table.appendChild(document.createElement('br'));
       } else {
         div.textContent = part;
         table.appendChild(div);
       }
+      continue;
+    }
+
+    // complex handling needed
+    let div;
+    const base = part[0].trim();
+    // 'same_line' = append the following content to the last div created
+    // as a link, rather than creating a new div
+    if (base === 'same_line') {
+      const a = document.createElement('a');
+      a.href = 'byond://?' + part[2];
+      a.textContent = part[1];
+      lastdiv.appendChild(a);
     } else {
-      var div;
-      if (part[0].trim() == 'same_line') {
-        var a = document.createElement('a');
+      div = document.createElement('div');
+      lastdiv = div;
+    }
+
+    // '' = newline
+    if (base === '') {
+      table.appendChild(document.createElement('br'));
+      // 'img' = display an image with optional caption
+    } else if (base === 'img') {
+      if (part.length > 3) {
+        const img_with_caption_table = document.createElement('table');
+        const mainrow = document.createElement('tr');
+        const img = document.createElement('img');
+        img.src = part[1];
+        img.alt = part[2];
+        img.title = part[2];
+        const img_td = document.createElement('td');
+        img_td.appendChild(img);
+        mainrow.appendChild(img_td);
+        const caption_td = document.createElement('td');
+        caption_td.textContent = part[3];
+        caption_td.title = part.length > 4 ? part[4] : '';
+        mainrow.appendChild(caption_td);
+        img_with_caption_table.appendChild(mainrow);
+        table.appendChild(img_with_caption_table);
+      } else {
+        const img = document.createElement('img');
+        img.src = part[1];
+        img.alt = part[2];
+        div.appendChild(img);
+        table.appendChild(div);
+      }
+      // default = interpret it as a link
+    } else {
+      div.textContent = base;
+      if (part[2]) {
+        const a = document.createElement('a');
         a.href = 'byond://?' + part[2];
         a.textContent = part[1];
         div.appendChild(a);
-      } else {
-        div = document.createElement('div');
-        if (part[0].trim() == '') {
-          table.appendChild(document.createElement('br'));
-        } else {
-          div.textContent = part[0];
-          if (part[2]) {
-            var a = document.createElement('a');
-            a.href = 'byond://?' + part[2];
-            a.textContent = part[1];
-            div.appendChild(a);
-          }
-          table.appendChild(div);
-        }
       }
+      table.appendChild(div);
     }
   }
   document.getElementById('statcontent').appendChild(table);
@@ -691,7 +731,9 @@ function make_verb_item(command) {
   a.href = '#';
   a.onclick = make_verb_onclick(command.replace(/\s/g, '-'));
   a.className = 'grid-item';
-  a.appendChild(make_star(command));
+  if (verb_favourites_enabled) {
+    a.appendChild(make_star(command));
+  }
   var t = document.createElement('span');
   t.textContent = command;
   t.className = 'grid-item-text';
@@ -878,6 +920,7 @@ function render_verb_category(container, cat) {
   }
 }
 */ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START
   container.appendChild(table);
 
   for (var subCatName in additions) {
@@ -897,7 +940,9 @@ function draw_verbs(cat) {
   }
   current_verb_cat = cat;
   statcontentdiv.textContent = '';
-  statcontentdiv.appendChild(make_verb_search());
+  if (verb_search_enabled) {
+    statcontentdiv.appendChild(make_verb_search());
+  }
   var results = document.createElement('div');
   results.id = 'verb-results';
   statcontentdiv.appendChild(results);
@@ -937,7 +982,9 @@ function render_favourites(container) {
 
 function draw_favourites() {
   statcontentdiv.textContent = '';
-  statcontentdiv.appendChild(make_verb_search());
+  if (verb_search_enabled) {
+    statcontentdiv.appendChild(make_verb_search());
+  }
   var results = document.createElement('div');
   results.id = 'verb-results';
   statcontentdiv.appendChild(results);
@@ -1079,6 +1126,27 @@ Byond.subscribeTo('init_verbs', (payload) => {
 });
 
 // APHELION EDIT ADDITION START
+Byond.subscribeTo('update_verb_preferences', (payload) => {
+  verb_search_enabled = !!payload.verb_search;
+  verb_favourites_enabled = !!payload.verb_favourites;
+  if (!verb_search_enabled) {
+    verb_filter = '';
+  }
+  if (verb_favourites_enabled) {
+    addPermanentTab('Favourites');
+  } else {
+    removePermanentTab('Favourites');
+    if (current_tab == 'Favourites') {
+      tab_change(defaultTab);
+    }
+  }
+  if (current_tab == 'Favourites') {
+    draw_favourites();
+  } else if (verb_tabs.includes(current_tab)) {
+    draw_verbs(current_tab);
+  }
+});
+
 Byond.subscribeTo('update_favourite_verbs', (payload) => {
   favourite_verbs = Array.isArray(payload) ? payload : [];
   if (current_tab == 'Favourites') {

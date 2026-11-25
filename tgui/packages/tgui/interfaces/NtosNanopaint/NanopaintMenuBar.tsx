@@ -2,11 +2,13 @@ import { type Dispatch, type SetStateAction, useState } from 'react';
 import { sendAct as act } from 'tgui/events/act';
 import { MenuBar } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
+import { useSpriteEditorHistory } from '../common/SpriteEditor/useSpriteEditorHotkeys'; // APHELION EDIT ADDITION
 
 type NanopaintMenuBarProps = {
   undoHistory: string[];
   redoHistory: string[];
   workspaceOpen: BooleanLike;
+  galleryBusy: BooleanLike; // APHELION EDIT ADDITION - Art Galaxy.
   zoom: number;
   maxZoom: number;
   minZoom: number;
@@ -14,10 +16,12 @@ type NanopaintMenuBarProps = {
 };
 
 export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
+  const history = useSpriteEditorHistory(); // APHELION EDIT ADDITION
   const {
     undoHistory,
     redoHistory,
     workspaceOpen,
+    galleryBusy, // APHELION EDIT ADDITION - Art Galaxy.
     zoom,
     minZoom,
     maxZoom,
@@ -32,7 +36,7 @@ export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
     action: () => void,
   ) => {
     return {
-      key: value,
+      // key: value, // APHELION EDIT REMOVAL
       value,
       displayText,
       onClick: (_value) => {
@@ -62,6 +66,14 @@ export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
         <MenuBar.Dropdown.MenuItem
           {...getMenuItemProps('open', 'Open', () => act('openDialog'))}
         />
+        {/* APHELION EDIT ADDITION START - Canvas Size. */}
+        <MenuBar.Dropdown.MenuItem
+          {...getMenuItemProps('resize', 'Canvas Size', () =>
+            act('resizeDialog'),
+          )}
+          disabled={!workspaceOpen}
+        />
+        {/* APHELION EDIT ADDITION END */}
         <MenuBar.Dropdown.MenuItem
           {...getMenuItemProps('save', 'Save', () => act('save'))}
           disabled={!workspaceOpen}
@@ -70,6 +82,19 @@ export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
           {...getMenuItemProps('saveAs', 'Save As', () => act('saveAsDialog'))}
           disabled={!workspaceOpen}
         />
+        {/* APHELION EDIT ADDITION START - Art Galaxy. */}
+        <MenuBar.Dropdown.MenuItem
+          {...getMenuItemProps('galleryOpen', 'Open from Art Galaxy', () =>
+            act('galleryOpenDialog'),
+          )}
+        />
+        <MenuBar.Dropdown.MenuItem
+          {...getMenuItemProps('gallery', 'Save to Art Galaxy', () =>
+            act('galleryDialog'),
+          )}
+          disabled={!workspaceOpen || !!galleryBusy}
+        />
+        {/* APHELION EDIT ADDITION END */}
       </MenuBar.Dropdown>
       <MenuBar.Dropdown
         entry="edit"
@@ -82,7 +107,7 @@ export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
           {...getMenuItemProps(
             'undo',
             `Undo${undoHistory.length > 0 ? ` ${undoHistory[0]}` : ''}`,
-            () => act('spriteEditorCommand', { command: 'undo' }),
+            () => history('undo'), // APHELION EDIT CHANGE - ORIGINAL: () => act('spriteEditorCommand', { command: 'undo' }),
           )}
           disabled={undoHistory.length === 0}
         />
@@ -90,7 +115,7 @@ export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
           {...getMenuItemProps(
             'redo',
             `Redo${undoHistory.length > 0 ? ` ${redoHistory[0]}` : ''}`,
-            () => act('spriteEditorCommand', { command: 'redo' }),
+            () => history('redo'), // APHELION EDIT CHANGE - ORIGINAL: () => act('spriteEditorCommand', { command: 'redo' }),
           )}
           disabled={redoHistory.length === 0}
         />

@@ -2,23 +2,19 @@
 	key = FEATURE_EARS
 	organ_type = /obj/item/organ/ears_external
 	color_src = USE_MATRIXED_COLORS
-	use_custom_mod_icon = TRUE
+	mod_icon_slots = ITEM_SLOT_HEAD
 
 /datum/sprite_accessory/ears/is_hidden(mob/living/carbon/human/wearer, datum/bodypart_overlay/mutant/bodypart_overlay)
-	if(!(wearer.obscured_slots & HIDEHAIR))
-		return (key in wearer.try_hide_mutant_parts)
-	if(key in wearer.try_hide_mutant_parts)
+	if(wearer.try_hide_mutant_parts?[key])
 		return TRUE
-	var/obj/item/worn_head = wearer.head
-	if(istype(worn_head, /obj/item/clothing/head/mod))
-		return FALSE
-	// Items with earholes (balaclavas, luchador masks) force ears to show
-	if(worn_head && (worn_head.flags_inv & (HIDEHAIR|SHOWSPRITEEARS)) == (HIDEHAIR|SHOWSPRITEEARS))
-		return FALSE
-	var/obj/item/worn_mask = wearer.wear_mask
-	if(worn_mask && (worn_mask.flags_inv & (HIDEHAIR|SHOWSPRITEEARS)) == (HIDEHAIR|SHOWSPRITEEARS))
-		return FALSE
-	return TRUE
+	if(wearer.obscured_slots & HIDEHAIR)
+		var/obj/item/worn_head = wearer.head
+		// MODs show ears, and so do items with earholes (balaclavas, luchador masks), worn on the head or the face.
+		if(!istype(worn_head, /obj/item/clothing/head/mod) \
+			&& (worn_head?.flags_inv & (HIDEHAIR|SHOWSPRITEEARS)) != (HIDEHAIR|SHOWSPRITEEARS) \
+			&& (wearer.wear_mask?.flags_inv & (HIDEHAIR|SHOWSPRITEEARS)) != (HIDEHAIR|SHOWSPRITEEARS))
+			return TRUE
+	return LEWD_ITEM_HIDES_PARTS(wearer, TRUE, TRUE)
 
 /datum/sprite_accessory/ears/cat
 	recommended_species = list(
@@ -59,6 +55,9 @@
 
 /datum/sprite_accessory/ears/external/big
 	icon = 'modular_nova/master_files/icons/mob/sprite_accessory/ears_big.dmi'
+	// The artwork is shifted up eight pixels inside this canvas to preserve standing placement.
+	center = TRUE
+	dimension_y = 48
 
 /datum/sprite_accessory/ears/external/vulpkanin
 	recommended_species = list(
@@ -507,6 +506,8 @@
 
 /datum/sprite_accessory/ears/external/acrador
 	icon = 'modular_nova/master_files/icons/mob/sprite_accessory/ears_big.dmi'
+	center = TRUE
+	dimension_y = 48
 	color_src = USE_MATRIXED_COLORS
 
 /datum/sprite_accessory/ears/external/acrador/long
@@ -643,6 +644,8 @@
 
 /datum/sprite_accessory/ears/external/fennecl
 	icon = 'modular_nova/master_files/icons/mob/sprite_accessory/ears_big.dmi'
+	center = TRUE
+	dimension_y = 48
 	color_src = USE_MATRIXED_COLORS
 
 /datum/sprite_accessory/ears/external/fennecl/large

@@ -92,7 +92,12 @@
 	SEND_SIGNAL(owner, COMSIG_CARBON_REMOVE_LIMB, src, special, dismembered)
 	SEND_SIGNAL(src, COMSIG_BODYPART_REMOVED, owner, special, dismembered)
 	bodypart_flags &= ~BODYPART_IMPLANTED //limb is out and about, it can't really be considered an implant
-	add_mob_blood(owner)
+	// APHELION EDIT CHANGE START - Only a limb that lands somewhere takes its owner's blood - ORIGINAL: add_mob_blood(owner)
+	// A limb with nowhere to drop to is deleted below; one not moved to the floor stays inside its owner, unseen, unless
+	// something already moved it off the body.
+	if(move_to_floor ? drop_loc : (loc && loc != owner))
+		add_mob_blood(owner)
+	// APHELION EDIT CHANGE END
 	owner.remove_bodypart(src, special)
 
 	for(var/datum/scar/scar as anything in scars)
@@ -116,9 +121,17 @@
 					to_chat(phantom_owner, span_warning("You feel your [mutation] deactivating from the loss of your [body_zone]!"))
 					phantom_owner.dna.remove_mutation(mutation, mutation.sources)
 
-	update_icon_dropped()
+	//update_icon_dropped() // APHELION EDIT REMOVAL - Nullspace drops below delete the limb without displaying it.
+	// APHELION EDIT ADDITION START - Nullspace drops below delete the limb without displaying it.
+	if(!move_to_floor || drop_loc)
+		update_icon_dropped()
+	// APHELION EDIT ADDITION END
 	phantom_owner.update_health_hud() //update the healthdoll
-	phantom_owner.update_body()
+	//phantom_owner.update_body() // APHELION EDIT REMOVAL - Honor the existing species-change render batch.
+	// APHELION EDIT ADDITION START - Honor the existing species-change render batch.
+	if(!(phantom_owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
+		phantom_owner.update_body()
+	// APHELION EDIT ADDITION END
 	if(!special)
 		phantom_owner.hud_used?.update_locked_slots()
 
@@ -134,6 +147,7 @@
 			return
 		forceMove(drop_loc)
 
+	SEND_SIGNAL(src, COMSIG_BODYPART_POST_REMOVED, owner, special, dismembered)
 	SEND_SIGNAL(phantom_owner, COMSIG_CARBON_POST_REMOVE_LIMB, src, special, dismembered)
 
 /**
@@ -261,12 +275,13 @@
 	if(!can_attach_limb(new_limb_owner, special))
 		return FALSE
 
-	var/obj/item/bodypart/existing_limb = new_limb_owner.get_bodypart(body_zone, include_stumps = TRUE)
-	if(existing_limb)
-		if(existing_limb.type != stump_typepath)
-			stack_trace("Attempted to attach a limb to [new_limb_owner] in zone [body_zone] where they already have a non-stump limb")
-		existing_limb.drop_limb(special = TRUE)
-		qdel(existing_limb)
+	if(body_zone)
+		var/obj/item/bodypart/existing_limb = new_limb_owner.get_bodypart(body_zone, include_stumps = TRUE)
+		if(existing_limb)
+			if(existing_limb.type != stump_typepath)
+				stack_trace("Attempted to attach a limb to [new_limb_owner] in zone [body_zone] where they already have a non-stump limb")
+			existing_limb.drop_limb(special = TRUE)
+			qdel(existing_limb)
 
 	SEND_SIGNAL(new_limb_owner, COMSIG_CARBON_ATTACH_LIMB, src, special, lazy)
 	SEND_SIGNAL(src, COMSIG_BODYPART_ATTACHED, new_limb_owner, special, lazy)
@@ -308,8 +323,19 @@
 		// behavior within said bodyparts list. We sort it here, as it's the only place we make changes to bodyparts.
 		new_limb_owner.bodyparts = sort_list(new_limb_owner.bodyparts, GLOBAL_PROC_REF(cmp_bodypart_by_body_part_asc))
 		new_limb_owner.updatehealth()
-		new_limb_owner.update_body() // updates lips + hair + eyes
-		new_limb_owner.update_damage_overlays()
+		/* // APHELION EDIT REMOVAL START - Honor the existing species-change render batch.
+		//new_limb_owner.update_body() // updates lips + hair + eyes
+		//new_limb_owner.update_damage_overlays()
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Honor the existing species-change render batch, and refresh clothes after a leg replacement.
+		if(!(new_limb_owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
+			new_limb_owner.update_body() // updates lips + hair + eyes
+			new_limb_owner.update_damage_overlays()
+			if(ishuman(new_limb_owner) && (body_zone == BODY_ZONE_L_LEG || body_zone == BODY_ZONE_R_LEG))
+				var/mob/living/carbon/human/human_owner = new_limb_owner
+				human_owner.update_worn_undersuit()
+				human_owner.update_worn_oversuit()
+		// APHELION EDIT ADDITION END
 		if(!special)
 			new_limb_owner.hud_used?.update_locked_slots()
 
@@ -352,8 +378,15 @@
 		sexy_chad.lip_color = lip_color
 
 	new_head_owner.updatehealth()
-	new_head_owner.update_body() // updates lips + hair + eyes
-	new_head_owner.update_damage_overlays()
+	/* // APHELION EDIT REMOVAL START - Honor the existing species-change render batch.
+	//new_head_owner.update_body() // updates lips + hair + eyes
+	//new_head_owner.update_damage_overlays()
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Honor the existing species-change render batch.
+	if(!(new_head_owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
+		new_head_owner.update_body() // updates lips + hair + eyes
+		new_head_owner.update_damage_overlays()
+	// APHELION EDIT ADDITION END
 
 /obj/item/bodypart/arm/try_attach_limb(mob/living/carbon/new_arm_owner, special, lazy)
 	. = ..()
@@ -368,6 +401,8 @@
 
 	if(length(excluded_zones))
 		zone_list -= excluded_zones
+	if(HAS_TRAIT(src, TRAIT_BLOCK_ATTACHING_LEGS))
+		zone_list -= GLOB.leg_zones
 	for(var/limb_zone in zone_list)
 		regenerate_limb(limb_zone, dismembered_by_copy)
 

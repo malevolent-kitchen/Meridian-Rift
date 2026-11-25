@@ -17,6 +17,7 @@ GLOBAL_LIST_EMPTY(name_to_appearance)
 	category = PREFERENCE_CATEGORY_NON_CONTEXTUAL
 	savefile_identifier = PREFERENCE_CHARACTER
 	maximum_value_length = MAX_FLAVOR_LEN
+	should_update_preview = FALSE
 
 // TGUI gets angry if you don't define a default on text preferences
 /datum/preference/text/character_ad/create_default_value()
@@ -30,6 +31,7 @@ GLOBAL_LIST_EMPTY(name_to_appearance)
 	savefile_key = "attraction"
 	category = PREFERENCE_CATEGORY_NON_CONTEXTUAL
 	savefile_identifier = PREFERENCE_CHARACTER
+	should_update_preview = FALSE
 
 /datum/preference/choiced/attraction/init_possible_values()
 	return list(
@@ -58,6 +60,7 @@ GLOBAL_LIST_EMPTY(name_to_appearance)
 	savefile_key = "display_gender"
 	category = PREFERENCE_CATEGORY_NON_CONTEXTUAL
 	savefile_identifier = PREFERENCE_CHARACTER
+	should_update_preview = FALSE
 
 /datum/preference/choiced/display_gender/init_possible_values()
 	return list(
@@ -257,6 +260,8 @@ GAME_VERB_DESC(/client, show_character_directory, "Character Directory", "Shows 
 			var/mob/living/silicon/silicon = mob
 			//If the target is a silicon, we want it to show its brain as its species
 			species = READ_PREFS(silicon, choiced/brain_type)
+			if(iscyborg(silicon))
+				species = cyborg_identity_model(silicon.client.prefs, species)
 			//Load silicon flavor text in place of normal flavor text
 			flavor_text = READ_PREFS(silicon, text/silicon_flavor_text) || ""
 			flavor_text_nsfw = READ_PREFS(silicon, text/silicon_flavor_text_nsfw) || ""
@@ -277,6 +282,9 @@ GAME_VERB_DESC(/client, show_character_directory, "Character Directory", "Shows 
 		character_ad = READ_PREFS(mob, text/character_ad) || ""
 		ooc_notes = READ_PREFS(mob, text/ooc_notes) || ""
 		ooc_notes_nsfw = READ_PREFS(mob, text/ooc_notes_nsfw) || ""
+		if(iscyborg(mob))
+			ooc_notes = cyborg_identity_text(mob.client.prefs, /datum/preference/text/ooc_notes_silicon, /datum/preference/text/ooc_notes)
+			ooc_notes_nsfw = cyborg_identity_text(mob.client.prefs, /datum/preference/text/ooc_notes_silicon/nsfw, /datum/preference/text/ooc_notes_nsfw)
 		nova_star_status = mob.client && SSplayer_ranks.is_nova_star(mob.client, admin_bypass = FALSE)
 		// And finally, we want to get the mob's name, taking into account disguised names.
 		name = mob.real_name ? mob.name : mob.real_name

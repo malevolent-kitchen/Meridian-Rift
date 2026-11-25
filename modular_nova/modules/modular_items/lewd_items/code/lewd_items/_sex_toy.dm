@@ -53,12 +53,25 @@
 		return ..()
 
 	var/mob/living/carbon/human/current_holder = loc
+	var/equipped_slot = current_equipped_slot
 
 	current_holder.dropItemToGround(src, force = TRUE) // Force is true, cause nodrop shouldn't affect lewd items.
-	current_holder.vars[current_equipped_slot] = null
+	if(current_holder.get_lewd_slot_item(equipped_slot) == src)
+		current_holder.set_lewd_slot_item(equipped_slot, null)
 	current_holder.update_inv_lewd()
 
 	return ..()
+
+/**
+ * Whether this toy can go into `slot` on `target`, checked before and after the fitting wait.
+ * Say why to `user` when refusing.
+ */
+/obj/item/clothing/sextoy/proc/can_lewd_attach(mob/living/carbon/human/target, mob/living/carbon/human/user, slot)
+	return TRUE
+
+/// Whether `user` can take this toy back out of its lewd slot. Say why when refusing.
+/obj/item/clothing/sextoy/proc/can_lewd_remove(mob/living/carbon/human/user)
+	return TRUE
 
 /// A check to confirm if you can open the toy's color/design radial menu
 /obj/item/clothing/sextoy/proc/check_menu(mob/living/user)
@@ -70,4 +83,4 @@
 
 /// Returns if the item is inside a lewd slot.
 /obj/item/clothing/sextoy/proc/is_inside_lewd_slot(mob/living/carbon/human/target)
-	return (src == target.penis || src == target.vagina || src == target.anus || src == target.nipples)
+	return (src == target.penis || src == target.vagina || src == target.anus || src == target.nipples || src == target.mouth)

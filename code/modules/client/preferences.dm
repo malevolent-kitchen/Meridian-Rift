@@ -100,8 +100,15 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	var/list/cached_character_profiles
 
 /datum/preferences/Destroy(force)
+	// APHELION EDIT ADDITION START - CUSTOM_EDITOR_LIFETIME - Saving editors must not rebuild a departing preview.
+	preview_drawing?.window_closed()
 	QDEL_NULL(character_preview_view)
+	// APHELION EDIT ADDITION END
+	close_custom_sprite_editors(drain_pending_strokes = TRUE) // APHELION EDIT ADDITION - CUSTOM_EDITOR_LIFETIME
+	QDEL_NULL(custom_sprite_savefile) // APHELION EDIT ADDITION
+	// QDEL_NULL(character_preview_view) // APHELION EDIT REMOVAL - CUSTOM_EDITOR_LIFETIME - Released before saving editors.
 	QDEL_LIST(middleware)
+	QDEL_NULL(cyborg_layout_savefile) // APHELION EDIT ADDITION - Flush account-owned cyborg writes after draft teardown
 	value_cache = null
 	return ..()
 
@@ -159,6 +166,14 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	if(SSearly_assets.initialized != INITIALIZATION_INNEW_REGULAR)
 		return
 
+	// APHELION EDIT ADDITION START - Whitelist gate. Only a fresh open may sleep on it; ui_status covers SStgui's refreshes.
+	if(!ui && isnewplayer(user))
+		var/mob/dead/new_player/lobby = user
+		if(lobby.symphony_blocks_play())
+			lobby.symphony_gate_notice()
+			return
+
+	// APHELION EDIT ADDITION END
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		tainted_character_profiles = TRUE
@@ -166,7 +181,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		ui = new(user, src, "PreferencesMenu")
 		ui.set_autoupdate(FALSE)
 		ui.open()
-		character_preview_view.display_to(user, ui.window)
+		// character_preview_view.display_to(user, ui.window) // APHELION EDIT REMOVAL - Character setup draws the preview in the page instead of showing this map
 
 /datum/preferences/ui_state(mob/user)
 	return GLOB.always_state
@@ -174,6 +189,11 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 // Without this, a hacker would be able to edit other people's preferences if
 // they had the ref to Topic to.
 /datum/preferences/ui_status(mob/user, datum/ui_state/state)
+	// APHELION EDIT ADDITION START - Close setup on a cached whitelist denial, such as a revoke while it is open.
+	var/mob/dead/new_player/lobby = user
+	if(istype(lobby) && lobby.symphony_blocks_play_cached())
+		return UI_CLOSE
+	// APHELION EDIT ADDITION END
 	return user.client == parent ? UI_INTERACTIVE : UI_CLOSE
 
 /datum/preferences/ui_data(mob/user)
@@ -183,6 +203,19 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		cached_character_profiles = create_character_profiles()
 		tainted_character_profiles = FALSE
 	//NOVA EDIT ADDITION BEGIN
+	// The underwear arousal previews only for a character whose preferences give the body a penis, and no aroused
+	// preview at all with ERP disabled. Sent with every update, so the list follows the preferences as they change.
+	var/datum/preference/choiced/genital/penis/preference = GLOB.preference_entries[/datum/preference/choiced/genital/penis]
+	if(CONFIG_GET(flag/disable_erp_preferences))
+		data["preview_options"] = list(PREVIEW_PREF_JOB, PREVIEW_PREF_LOADOUT, PREVIEW_PREF_UNDERWEAR, PREVIEW_PREF_NAKED)
+	else if(is_factual_sprite_accessory(ORGAN_SLOT_PENIS, read_preference(/datum/preference/choiced/genital/penis)) && preference.is_visible(preferences = src))
+		data["preview_options"] = list(PREVIEW_PREF_JOB, PREVIEW_PREF_LOADOUT, PREVIEW_PREF_UNDERWEAR, PREVIEW_PREF_UNDERWEAR_HALF, PREVIEW_PREF_UNDERWEAR_AROUSED, PREVIEW_PREF_NAKED, PREVIEW_PREF_NAKED_AROUSED)
+	else
+		data["preview_options"] = list(PREVIEW_PREF_JOB, PREVIEW_PREF_LOADOUT, PREVIEW_PREF_UNDERWEAR, PREVIEW_PREF_NAKED, PREVIEW_PREF_NAKED_AROUSED)
+	// A preview no longer offered, like an underwear arousal one once the penis is gone, goes back to plain underwear.
+	if(!(preview_pref in data["preview_options"]))
+		preview_pref = PREVIEW_PREF_UNDERWEAR
+		character_preview_view?.update_body()
 	data["preview_selection"] = preview_pref
 	data["erp_pref"] = read_preference(/datum/preference/toggle/master_erp_preferences)
 	data["erp_belly_pref"] = read_preference(/datum/preference/toggle/erp/belly_master)
@@ -205,13 +238,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 /datum/preferences/ui_static_data(mob/user)
 	var/list/data = list()
 
-	// NOVA EDIT ADDITION START
-	if(CONFIG_GET(flag/disable_erp_preferences))
-		data["preview_options"] = list(PREVIEW_PREF_JOB, PREVIEW_PREF_LOADOUT, PREVIEW_PREF_UNDERWEAR, PREVIEW_PREF_NAKED)
-	else
-		data["preview_options"] = list(PREVIEW_PREF_JOB, PREVIEW_PREF_LOADOUT, PREVIEW_PREF_UNDERWEAR, PREVIEW_PREF_NAKED, PREVIEW_PREF_NAKED_AROUSED)
-	// NOVA EDIT ADDITION END
-	data["character_preview_view"] = character_preview_view.assigned_map
+	// data["character_preview_view"] = character_preview_view.assigned_map // APHELION EDIT REMOVAL - The page draws the preview rather than showing this map
 	data["overflow_role"] = SSjob.get_job_type(SSjob.overflow_role).title
 	data["window"] = current_window
 
@@ -315,7 +342,6 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		if("update_preview")
 			preview_pref = params["updated_preview"]
 			character_preview_view.update_body()
-			previous_preview_pref = preview_pref
 			return TRUE
 
 		if ("open_food")
@@ -377,9 +403,15 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	return FALSE
 
 /datum/preferences/ui_close(mob/user)
+	// APHELION EDIT ADDITION START - CUSTOM_EDITOR_LIFETIME - End the drawing session before editor saves publish their changes.
+	preview_drawing?.window_closed()
+	QDEL_NULL(character_preview_view)
+	// APHELION EDIT ADDITION END
+	close_custom_sprite_editors(drain_pending_strokes = TRUE) // APHELION EDIT ADDITION - CUSTOM_EDITOR_LIFETIME
+	cyborg_session()?.close_editor() // APHELION EDIT ADDITION - CYBORG_CUSTOMIZATION
 	save_character()
 	save_preferences()
-	QDEL_NULL(character_preview_view)
+	// QDEL_NULL(character_preview_view) // APHELION EDIT REMOVAL - CUSTOM_EDITOR_LIFETIME - Released before saving editors.
 	cached_character_profiles = null
 
 /datum/preferences/Topic(href, list/href_list)
@@ -446,35 +478,59 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	var/datum/preferences/preferences
 	/// Whether we show current job clothes or nude/loadout only
 	var/show_job_clothes = TRUE
+	/* // APHELION EDIT REMOVAL START - The drawn preview replaces the canvas
 	// NOVA EDIT ADDITION START: Better character preview: Rescales between 32x32, 64x64 and 96x96.
 	var/image/canvas
 	var/last_canvas_size
 	var/last_canvas_state
 	// NOVA EDIT ADDITION END
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - The drawn preview
+	/// The image render_new_preview_appearance() returned instead of dressing the dummy, if any: a silicon job's.
+	var/image/silicon_preview
+	// APHELION EDIT ADDITION END
 
 /atom/movable/screen/map_view/char_preview/Initialize(mapload, datum/hud/hud_owner, datum/preferences/preferences)
 	. = ..()
 	src.preferences = preferences
 
 /atom/movable/screen/map_view/char_preview/Destroy()
+	/* // APHELION EDIT REMOVAL START - The drawn preview replaces the canvas
 	// NOVA EDIT ADDITION START: Better character preview
 	canvas?.cut_overlays()
 	canvas = null
 	// NOVA EDIT ADDITION END
+	*/ // APHELION EDIT REMOVAL END
+	silicon_preview = null // APHELION EDIT ADDITION
+	SScharacter_preview.queue -= src // APHELION EDIT ADDITION - A rebuild waiting its turn goes with the view
 	QDEL_NULL(body)
 	preferences?.character_preview_view = null
 	preferences = null
 	return ..()
 
 /// Updates the currently displayed body
-/atom/movable/screen/map_view/char_preview/proc/update_body()
+/atom/movable/screen/map_view/char_preview/proc/update_body(catching_up = FALSE) // APHELION EDIT CHANGE - ORIGINAL: /atom/movable/screen/map_view/char_preview/proc/update_body()
+	// APHELION EDIT ADDITION START - With character setup open, the drawing rebuilds the body, once an action, in turn when many do; catching_up is that rebuild. See rebuilds.dm.
+	if (!catching_up && defer_rebuild())
+		return
+	body_stale = FALSE
+	// APHELION EDIT ADDITION END
 	if (isnull(body))
 		create_body()
 	else
 		body.wipe_state()
 
-	appearance = preferences.render_new_preview_appearance(body, show_job_clothes)
+	// appearance = preferences.render_new_preview_appearance(body, show_job_clothes) // APHELION EDIT REMOVAL
+	// APHELION EDIT ADDITION START - Keep a silicon job's image for the drawn preview
+	var/rendered = preferences.render_new_preview_appearance(body, show_job_clothes)
+	// The mode this body now shows: a rebuild deferred past the action that changed the mode still sees it as new.
+	preferences.previous_preview_pref = preferences.preview_pref
+	appearance = rendered
+	// The human path returns the dummy's own appearance; only the AI/Cyborg path returns a standalone /image.
+	silicon_preview = isimage(rendered) ? rendered : null
+	// APHELION EDIT ADDITION END
 
+	/* // APHELION EDIT REMOVAL START - The drawn preview replaces the canvas
 	// NOVA EDIT ADDITION BEGIN: Better character preview
 	var/canvas_size = 0
 	var/canvas_state = preferences.read_preference(/datum/preference/choiced/background_state)
@@ -506,6 +562,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 
 	appearance = canvas.appearance
 	// NOVA EDIT ADDITION END
+	*/ // APHELION EDIT REMOVAL END
 /atom/movable/screen/map_view/char_preview/proc/create_body()
 	QDEL_NULL(body)
 
@@ -552,6 +609,10 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		job_preferences -= job.title
 	else
 		job_preferences[job.title] = level
+
+	if(isnewplayer(parent?.mob))
+		var/mob/dead/new_player/lobbyguy = parent.mob
+		lobbyguy.update_ready_report()
 
 	return TRUE
 

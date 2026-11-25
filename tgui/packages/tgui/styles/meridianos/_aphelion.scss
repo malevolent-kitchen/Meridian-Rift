@@ -1,0 +1,97 @@
+// THIS IS AN APHELION UI FILE
+@use './aphelion-neon' as neon;
+
+// Website styling stays on neutral chrome; caller-colored content keeps its colors.
+.theme-meridian_aphelion {
+  font-family: var(--aphelion-font-sans);
+  font-synthesis: none;
+
+  .Window {
+    background: var(--console-surface-canvas);
+  }
+
+  // The title bar carries the window's frame band down its sides and under its top edge, so the
+  // frame runs unbroken from the title bar into the body instead of stepping out below it.
+  .TitleBar {
+    background: var(--console-surface-base);
+    box-shadow:
+      inset var(--console-frame-layer) 0 0 var(--console-border-strong),
+      inset calc(var(--console-frame-layer) * -1) 0 0
+        var(--console-border-strong),
+      inset calc(var(--console-frame-layer) + 3px) 0 0
+        var(--console-border-subtle),
+      inset calc((var(--console-frame-layer) + 3px) * -1) 0 0
+        var(--console-border-subtle),
+      inset 0 3px 0 var(--console-border-subtle);
+  }
+
+  .TitleBar__title,
+  .Section__titleText {
+    font-family: var(--aphelion-font-display);
+    font-weight: 400;
+    letter-spacing: 0.025em;
+  }
+
+  // The neon rail fades in from both ends rather than stopping at the frame.
+  .TitleBar::after {
+    @include neon.rail;
+    bottom: -32px;
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 12%,
+      #000 88%,
+      transparent
+    );
+  }
+
+  .Section {
+    border-radius: 2px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 16%);
+  }
+
+  .Section::before {
+    background: var(--aphelion-grain) repeat;
+    background-size: 512px 512px;
+    opacity: 0.02;
+  }
+
+  .Section > .Section__title {
+    background: var(--section-title-background, var(--console-surface-base));
+  }
+
+  .Section > .Section__title::after {
+    width: 7px;
+    height: 1px;
+    background: var(--console-interaction-accent);
+    opacity: 0.55;
+  }
+
+  // .Button--circular is a single class, so this corner outranked it and
+  // squared every round control, the tram's stop markers among them. :where()
+  // carries no specificity, and a plain list keeps the exclusion off the other
+  // controls, so each selector ranks exactly where the old :is() put it.
+  .Button:not(:where(.Button--circular)),
+  .Tab,
+  .Input,
+  .TextArea,
+  .NumberInput,
+  .Dropdown__control {
+    border-radius: 2px;
+  }
+
+  // Field outlines identify editable areas against the quiet panel seams.
+  :is(.Input, .TextArea, .NumberInput, .Dropdown__control) {
+    border-color: var(--console-border-control);
+  }
+
+  .DiagnosticLoader__label {
+    font-family: var(--aphelion-font-display);
+  }
+}
+
+@media (forced-colors: active) {
+  .theme-meridian_aphelion .TitleBar::after {
+    display: none;
+  }
+}

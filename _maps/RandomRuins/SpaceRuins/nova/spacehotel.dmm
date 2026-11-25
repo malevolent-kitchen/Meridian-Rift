@@ -2,6 +2,13 @@
 "aa" = (
 /turf/template_noop,
 /area/template_noop)
+"ab" = (
+/obj/effect/turf_decal/siding/dark{
+	dir = 1
+	},
+/obj/machinery/vending/imported/luvvits,
+/turf/open/floor/carpet/black,
+/area/ruin/space/has_grav/hotel)
 "ad" = (
 /obj/machinery/power/solar,
 /obj/structure/cable,
@@ -3201,7 +3208,6 @@
 /turf/open/floor/carpet/orange,
 /area/ruin/space/has_grav/hotel)
 "pS" = (
-/obj/structure/holopay,
 /obj/effect/turf_decal/bot_blue,
 /obj/effect/turf_decal/siding/dark/corner{
 	dir = 1
@@ -4979,13 +4985,6 @@
 /obj/item/kirbyplants/random,
 /turf/open/floor/iron/white,
 /area/ruin/space/has_grav/hotel/pool)
-"BN" = (
-/obj/machinery/vending/imported,
-/obj/effect/turf_decal/siding/dark{
-	dir = 1
-	},
-/turf/open/floor/carpet/black,
-/area/ruin/space/has_grav/hotel)
 "BO" = (
 /obj/machinery/firealarm/directional/west,
 /obj/effect/turf_decal/siding/dark_green{
@@ -11001,7 +11000,7 @@ am
 eU
 ey
 so
-BN
+ab
 am
 Ln
 so

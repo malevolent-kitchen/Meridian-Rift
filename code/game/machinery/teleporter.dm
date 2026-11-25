@@ -79,7 +79,7 @@
 	var/turf/start_turf = get_turf(M)
 	if(!do_teleport(M, target, channel = TELEPORT_CHANNEL_BLUESPACE))
 		return
-	playsound(loc, SFX_PORTAL_ENTER, 50, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+	playsound(loc, /datum/sound_effect/portal_enter, 50, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
 	use_energy(active_power_usage)
 	new /obj/effect/temp_visual/portal_animation(start_turf, src, M)
 	if(!calibrated && ishuman(M) && prob(30 - ((accuracy) * 10))) //oh dear a problem
@@ -100,7 +100,7 @@
 			var/list/bodyparts_dismember = list()
 			var/rad_mod = 0
 			for(var/obj/item/bodypart/BP in human.bodyparts)
-				if(BP.body_zone == BODY_ZONE_CHEST || BP.body_zone== BODY_ZONE_HEAD)
+				if(BP.body_zone == BODY_ZONE_CHEST || BP.body_zone== BODY_ZONE_HEAD || (BP.bodypart_flags & BODYPART_UNREMOVABLE))
 					continue
 				bodyparts_dismember.Add(BP)
 			for(var/i in 1 to 2) //Removing two bodyparts.
@@ -110,8 +110,8 @@
 					break
 				bodyparts_dismember.Remove(BP) //GC optimisation
 				human.log_message("lost a [initial(BP.name)] to the [src].", LOG_GAME)
-				BP.dismember()
-				qdel(BP)
+				if(BP.dismember())
+					qdel(BP)
 		//NOVA EDIT ADDITION END
 	calibrated = FALSE
 

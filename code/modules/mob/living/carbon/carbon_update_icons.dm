@@ -38,6 +38,7 @@
 
 /mob/living/carbon/proc/apply_overlay(cache_index)
 	if((. = overlays_standing[cache_index]))
+		. = overlays_standing[cache_index] = prepare_worn_emissive_overlays(cache_index, .) // APHELION EDIT ADDITION - WORN_EMISSIVES
 		add_overlay(.)
 	SEND_SIGNAL(src, COMSIG_CARBON_APPLY_OVERLAY, cache_index, .)
 
@@ -252,12 +253,11 @@
 /// Generate held item overlays
 /mob/living/carbon/proc/get_held_overlays()
 	var/list/hands = list()
-	for(var/obj/item/I in held_items)
-		var/icon_file = I.lefthand_file
-		if(IS_RIGHT_INDEX(get_held_index_of_item(I)))
-			icon_file = I.righthand_file
+	for(var/held_index in get_active_held_indexes())
+		var/obj/item/held_item = get_item_for_held_index(held_index)
+		var/icon_file = IS_LEFT_INDEX(held_index) ? held_item.lefthand_file : held_item.righthand_file
 
-		hands += I.build_worn_icon(default_layer = HANDS_LAYER, default_icon_file = icon_file, isinhands = TRUE, bodyshape = bodyshape)
+		hands += held_item.build_worn_icon(default_layer = HANDS_LAYER, default_icon_file = icon_file, isinhands = TRUE, bodyshape = bodyshape)
 	return hands
 
 /mob/living/carbon/proc/get_fire_icon_state(stacks, on_fire)
@@ -286,18 +286,12 @@
 
 	var/mutable_appearance/damage_overlay
 	for(var/obj/item/bodypart/iter_part as anything in get_bodyparts())
-		if(!iter_part.dmg_overlay_type)
+		var/list/part_overlays = iter_part.get_bodypart_damage_state()
+		if(!LAZYLEN(part_overlays))
 			continue
-		if(isnull(damage_overlay) && (iter_part.brutestate || iter_part.burnstate))
-			damage_overlay = mutable_appearance('icons/mob/effects/dam_mob.dmi', "blank", -DAMAGE_LAYER, appearance_flags = KEEP_TOGETHER)
-		if(iter_part.brutestate)
-			var/mutable_appearance/blood_damage_overlay = mutable_appearance('icons/mob/effects/dam_mob.dmi', "[iter_part.dmg_overlay_type]_[iter_part.body_zone]_[iter_part.brutestate]0", appearance_flags = RESET_COLOR) //we're adding icon_states of the base image as overlays
-			blood_damage_overlay.color = get_bloodtype()?.get_damage_color(src)
-			var/mutable_appearance/brute_damage_overlay = mutable_appearance('icons/mob/effects/dam_mob.dmi', "[iter_part.dmg_overlay_type]_[iter_part.body_zone]_[iter_part.brutestate]0_overlay", appearance_flags = RESET_COLOR)
-			blood_damage_overlay.overlays += brute_damage_overlay
-			damage_overlay.add_overlay(blood_damage_overlay)
-		if(iter_part.burnstate)
-			damage_overlay.add_overlay("[iter_part.dmg_overlay_type]_[iter_part.body_zone]_0[iter_part.burnstate]")
+
+		damage_overlay ||= mutable_appearance(layer = -DAMAGE_LAYER)
+		damage_overlay.overlays += part_overlays
 
 	if(isnull(damage_overlay))
 		return
@@ -392,22 +386,26 @@
 			continue
 
 		// Update limb actually doesn't do much, get_limb_icon is the cpu eater.
-		limb.update_limb(is_creating = update_limb_data)
+		limb.update_limb(FALSE, update_limb_data) // APHELION EDIT CHANGE - positional: a named argument costs the call ~150 ns - ORIGINAL: limb.update_limb(is_creating = update_limb_data)
 
 		var/old_key = icon_render_keys[limb.body_zone]
 		var/new_key = limb.get_cache_key()
 
 		if(new_key == old_key)
-			new_limbs += limb_icon_cache[new_key]
+			new_limbs += DIRT_LIMB_ICONS_STEADY(limb, new_key) // APHELION EDIT CHANGE - DIRT - A dirty limb's images are kept on its mob, out of the shared cache - ORIGINAL: new_limbs += limb_icon_cache[new_key]
 		else
 			if(body_zone == BODY_ZONE_HEAD)
 				head_update = TRUE
+			/* // APHELION EDIT REMOVAL START - DIRT - A dirty limb's images are kept on its mob, out of the shared cache
 			limb_icon_cache[new_key] ||= limb.get_limb_icon(dropped = FALSE)
 			new_limbs += limb_icon_cache[new_key]
+			*/ // APHELION EDIT REMOVAL END
+			new_limbs += DIRT_LIMB_ICONS_CHANGED(limb, new_key) // APHELION EDIT ADDITION - DIRT
 			icon_render_keys[limb.body_zone] = new_key
 			limb_count_update += 1
 
 	. = limb_count_update
+	/* // APHELION EDIT REMOVAL START
 	if(!.)
 		return
 
@@ -417,6 +415,14 @@
 		overlays_standing[BODYPARTS_LAYER] = new_limbs
 
 	apply_overlay(BODYPARTS_LAYER)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Cached limbs must not skip forced hair/eye refreshes below.
+	if(.)
+		remove_overlay(BODYPARTS_LAYER)
+		if(new_limbs.len)
+			overlays_standing[BODYPARTS_LAYER] = new_limbs
+		apply_overlay(BODYPARTS_LAYER)
+	// APHELION EDIT ADDITION END
 	// for legacy support, head changes triggers an eye/hair update
 	// also run hair/eyes update on mob creation and other forced data updates to apply any custom changes made
 	if(head_update || update_limb_data)
@@ -516,7 +522,11 @@ GLOBAL_LIST_EMPTY(masked_leg_icons_cache)
  * * limb_overlay - The limb image being masked, not necessarily the original limb image as it could be an overlay on top of it
  * Returns the list of masked images, or `null` if the limb_overlay didn't exist
  */
-/obj/item/bodypart/leg/proc/generate_masked_leg(image/limb_overlay)
+/obj/item/bodypart/proc/handle_masking(image/limb_overlay)
+	PROTECTED_PROC(TRUE)
+	return
+
+/obj/item/bodypart/leg/handle_masking(image/limb_overlay)
 	RETURN_TYPE(/list)
 	if(!limb_overlay)
 		return
@@ -537,7 +547,12 @@ GLOBAL_LIST_EMPTY(masked_leg_icons_cache)
 		new_leg_icon_lower = icon(limb_overlay.icon, limb_overlay.icon_state)
 		new_leg_icon_lower.Blend(leg_crop_mask_lower, ICON_MULTIPLY)
 
+		/* // APHELION EDIT REMOVAL START - Measure only finalized owned masked-leg icons.
 		GLOB.masked_leg_icons_cache[icon_cache_key] = list(new_leg_icon, new_leg_icon_lower)
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Exact dimensions share the cache entry's ownership lifecycle.
+		set_owned_masked_leg_icons(icon_cache_key, list(new_leg_icon, new_leg_icon_lower))
+		// APHELION EDIT ADDITION END
 	new_leg_icon = GLOB.masked_leg_icons_cache[icon_cache_key][1]
 	new_leg_icon_lower = GLOB.masked_leg_icons_cache[icon_cache_key][2]
 

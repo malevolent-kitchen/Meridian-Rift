@@ -1,0 +1,287 @@
+// THIS IS AN APHELION UI FILE
+@use 'sass:meta';
+
+@include meta.load-css('../interfaces/PreferencesMenu.scss');
+@include meta.load-css('./species.scss');
+@include meta.load-css('./character_preview.scss');
+@include meta.load-css('./portrait-arrival.scss');
+@include meta.load-css('./markings-room.scss');
+@include meta.load-css('./markings-room/index');
+@include meta.load-css('./augments-stage.scss');
+@include meta.load-css('./augments-overlay.scss');
+@include meta.load-css('./augments-paint.scss');
+
+.PreferencesMenu {
+  &__LoadoutCategoryTabs > .Tab {
+    // Balance the selection indicator below the two-line icon/label strip.
+    padding-top: var(--tab-indicator-size);
+  }
+
+  &__Jobs {
+    --job-priority-size: 18px;
+    --job-priority-gap: 6px;
+    --job-priority-padding: 3px;
+
+    &__row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: stretch;
+
+      > :first-child,
+      .job-name {
+        min-width: 0;
+      }
+
+      .job-name {
+        overflow-wrap: anywhere;
+      }
+    }
+
+    &__priorityArea {
+      display: flex;
+      align-items: stretch;
+      justify-content: flex-end;
+    }
+
+    &__priorityGrid {
+      display: grid;
+      grid-template-columns: repeat(4, var(--job-priority-size));
+      column-gap: var(--job-priority-gap);
+      align-content: center;
+      justify-content: end;
+
+      &.options {
+        min-height: 24px;
+        padding: var(--job-priority-padding);
+      }
+
+      &--overflow > :last-child {
+        grid-column: 4;
+      }
+    }
+
+    &__priorityHeaders {
+      display: flex;
+      justify-content: flex-end;
+      padding: 12px calc(var(--job-priority-padding) + var(--border-thickness-small, 1px)) 5px;
+    }
+
+    &__PriorityHeader {
+      width: var(--job-priority-size);
+      height: var(--job-priority-size);
+      line-height: var(--job-priority-size);
+      text-align: center;
+      transform: rotate(-45deg);
+      transform-origin: center;
+    }
+  }
+
+  &__Jobs__departments {
+    &--Captain {
+      // Keep the heavier top/bottom frame without shifting this column's cells.
+      border-inline-width: var(--border-thickness-small, 1px);
+    }
+
+    &__priority {
+      box-sizing: border-box;
+      min-height: 0;
+      padding: 0;
+      line-height: 16px;
+      border-radius: 0;
+
+      .Button__content {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+      }
+
+      .Button--icon {
+        min-width: 0;
+        margin: 0;
+        line-height: 1;
+      }
+
+      &--enabled {
+        border-color: hsla(0, 0%, 100%, 0.72);
+      }
+    }
+
+    // These empty controls use their outline as the unchecked state. Theme
+    // rules for idle transparent buttons must not erase the actual choices.
+    // Keep this small caller-painted matrix independent of material frames.
+    &__priority.Button {
+      min-height: 0 !important;
+      padding: 0 !important;
+      margin: 0;
+      border: 1px solid rgb(0 0 0 / 65%) !important;
+      border-image: none !important;
+      background-image: none !important;
+      box-shadow: none !important;
+
+      &:hover {
+        border-color: #101614 !important;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 1px;
+        box-shadow: 0 0 0 1px #101614 !important;
+      }
+    }
+
+    &__priorityMark {
+      display: block;
+      font-family: var(--font-family);
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 16px;
+      text-align: center;
+    }
+  }
+}
+
+// A language only understood: how much of it gets through, a slider to set it
+// and a line in it as heard.
+.LanguagesMenu__understanding {
+  margin-top: var(--space-l);
+}
+
+.LanguagesMenu__understandingReadout {
+  display: flex;
+  gap: var(--space-m);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+// Even-width digits keep the percent still while the slider moves.
+.LanguagesMenu__understandingPercent {
+  color: var(--color-text-translucent);
+  font-variant-numeric: tabular-nums;
+}
+
+// The whole 20px row takes clicks. The track fills to the middle of the thumb,
+// which travels one thumb width less than the track.
+.LanguagesMenu__understandingSlider {
+  --understanding-thumb-width: 10px;
+  --understanding-track: color-mix(in srgb, var(--color-text) 22%, transparent);
+  --understanding-fill-color: var(--color-primary);
+  --understanding-thumb: var(--color-text);
+  --understanding-stop: calc(
+    var(--understanding-thumb-width) / 2 +
+      (100% - var(--understanding-thumb-width)) * var(--understanding-fill)
+  );
+
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: var(--progress-bar-border-radius);
+    background: linear-gradient(
+      to right,
+      var(--understanding-fill-color) var(--understanding-stop),
+      var(--understanding-track) var(--understanding-stop)
+    );
+  }
+
+  &::-webkit-slider-thumb {
+    width: var(--understanding-thumb-width);
+    height: 18px;
+    margin-top: -7px;
+    border-radius: var(--button-border-radius);
+    background: var(--understanding-thumb);
+    box-shadow: 0 0 0 1px var(--color-base);
+    appearance: none;
+  }
+
+  &:is(:hover, :active)::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 1px var(--color-base),
+      0 0 0 4px
+        color-mix(in srgb, var(--understanding-fill-color) 45%, transparent);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--console-interaction-focus, var(--color-primary));
+    outline-offset: 2px;
+  }
+
+  @media (forced-colors: active) {
+    --understanding-track: GrayText;
+    --understanding-fill-color: Highlight;
+    --understanding-thumb: ButtonText;
+
+    forced-color-adjust: none;
+  }
+}
+
+// Heard speech, set apart from the description above it.
+.LanguagesMenu__understandingSample {
+  display: flex;
+  gap: var(--space-m);
+  align-items: baseline;
+  margin-top: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  border-radius: var(--progress-bar-border-radius);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+
+  .Icon {
+    color: var(--color-text-translucent);
+  }
+}
+
+// The faded character menu lets drags through, but tgui-core's Floating
+// wrapper around it (portaled outside .PreferencesMenu) would still catch them.
+.Floating:has(> .PreferencesMenu__Jobs__characterMenu--hidden) {
+  pointer-events: none;
+}
+
+// Character setup's Markings tab. The colour picker is a Floating portaled out
+// of .PreferencesMenu, so none of this nests under it; the picker's class sits
+// on its own Floating, which closes by unmounting: nothing here hides one.
+.LimbsPage {
+  &__colorTrigger {
+    display: inline-block;
+  }
+
+  &__colorPicker {
+    padding: var(--space-m);
+    background-color: var(--color-base);
+    box-shadow: 0 0.5em 1em hsla(0, 0%, 0%, 0.5);
+
+    .react-colorful {
+      width: 160px;
+      height: 160px;
+    }
+  }
+
+  &__presetScope,
+  &__presetMarkings {
+    margin-bottom: var(--space-m);
+  }
+
+  &__presetMarkings {
+    color: var(--color-label);
+  }
+}
+
+@media (forced-colors: active) {
+  .PreferencesMenu__Jobs__departments__priority.Button {
+    border-color: ButtonText !important;
+
+    &:focus-visible {
+      outline-color: Highlight;
+      box-shadow: none !important;
+    }
+  }
+}

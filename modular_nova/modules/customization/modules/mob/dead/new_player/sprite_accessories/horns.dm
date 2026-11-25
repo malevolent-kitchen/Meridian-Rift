@@ -3,28 +3,21 @@
 	icon = 'modular_nova/master_files/icons/mob/sprite_accessory/horns.dmi'
 	default_color = "#555555"
 	organ_type = /obj/item/organ/horns
-	use_custom_mod_icon = TRUE
+	mod_icon_slots = ITEM_SLOT_HEAD
 
 /datum/sprite_accessory/horns/is_hidden(mob/living/carbon/human/wearer, datum/bodypart_overlay/mutant/bodypart_overlay)
 	var/obj/item/clothing/head/worn_head = wearer.head
 	var/obj/item/clothing/mask/worn_mask = wearer.wear_mask
-	if(isnull(worn_head) && isnull(worn_mask))
-		return FALSE
-
-	// Can hide if wearing hat
-	if(key in wearer.try_hide_mutant_parts)
-		return TRUE
-
-	// Exception for MODs
-	if(istype(wearer.head, /obj/item/clothing/head/mod))
-		return FALSE
-
-	// Hide accessory if flagged to do so
-	if((worn_head?.flags_inv & HIDEHAIR || worn_mask?.flags_inv & HIDEHAIR) \
-		&& !(worn_mask && worn_mask.flags_inv & SHOWSPRITEEARS))
-		return TRUE
-
-	return FALSE
+	if(worn_head || worn_mask)
+		// Can hide if wearing hat
+		if(wearer.try_hide_mutant_parts?[key])
+			return TRUE
+		// Hide accessory if flagged to do so, with an exception for MODs
+		if(!istype(worn_head, /obj/item/clothing/head/mod))
+			var/mask_flags = worn_mask?.flags_inv
+			if(((worn_head?.flags_inv | mask_flags) & HIDEHAIR) && !(mask_flags & SHOWSPRITEEARS))
+				return TRUE
+	return LEWD_ITEM_HIDES_PARTS(wearer, TRUE, TRUE)
 
 /datum/sprite_accessory/horns/none
 	name = SPRITE_ACCESSORY_NONE
@@ -33,6 +26,7 @@
 	natural_spawn = FALSE
 
 /datum/sprite_accessory/horns/angler
+	icon = 'icons/mob/human/species/lizard/lizard_misc.dmi'
 	default_color = DEFAULT_SECONDARY
 	recommended_species = list(
 		SPECIES_MAMMAL = 1,
@@ -100,6 +94,8 @@
 
 /datum/sprite_accessory/horns/big
 	icon = 'modular_nova/master_files/icons/mob/sprite_accessory/horns_big.dmi'
+	center = TRUE
+	dimension_y = 48
 
 /datum/sprite_accessory/horns/big/antlers
 	name = "Antlers"

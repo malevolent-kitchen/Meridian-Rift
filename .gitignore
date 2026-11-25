@@ -4,6 +4,20 @@
 /config/dev_overrides.txt
 /config/dev_preferences.json
 /config/dev_preferences.json.updatebac
+# APHELION EDIT ADDITION START
+# Private Nova artwork backup, staged separately from the source repository.
+/config/nova/paintings.json
+/config/nova/paintings/
+
+# Native painting-store build output (release DLL follows native dependency packaging).
+/tools/painting_store/target/
+# Server-owned chastity flavour text; also keep the former path out of new commits.
+/config/nova/chastity.json
+/strings/aphelion/chastity.json
+
+# Interactions are not stored on the repo
+/config/nova/interactions
+# APHELION EDIT ADDITION END
 
 #Ignore everything in datafolder and subdirectories
 /data/**/*

@@ -17,20 +17,19 @@
 		SPECIES_MAMMAL = 1,
 	)
 	organ_type = /obj/item/organ/wings/custom
-	use_custom_mod_icon = TRUE
+	mod_icon_slots = ITEM_SLOT_OCLOTHING
 
 /datum/sprite_accessory/wings/is_hidden(mob/living/carbon/human/wearer, datum/bodypart_overlay/mutant/wings/bodypart_overlay)
 	var/obj/item/clothing/suit/mod/worn_suit = wearer.wear_suit
-	if(isnull(wearer.w_uniform) && isnull(worn_suit))
+	if(!worn_suit && !wearer.w_uniform)
 		return FALSE
 	// Can hide if wearing uniform
-	if(initial(key) in wearer.try_hide_mutant_parts) // initial because some of the wing types have different keys (wings_functional, wings_open, etc)
+	if(wearer.try_hide_mutant_parts?[initial(key)]) // initial because some of the wing types have different keys (wings_functional, wings_open, etc)
 		return TRUE
-	// Exception for MODs
-	if(istype(worn_suit))
-		return FALSE
-	// Hide accessory if flagged to do so, taking species exceptions in account
-	return (wearer.obscured_slots & bodypart_overlay?.slot_blocker)
+	// Hide accessory if flagged to do so, taking species exceptions in account, with an exception for MODs
+	if(!istype(worn_suit) && (wearer.obscured_slots & bodypart_overlay?.slot_blocker))
+		return TRUE
+	return LEWD_ITEM_HIDES_PARTS(wearer, TRUE, TRUE)
 
 /datum/sprite_accessory/wings/none
 	name = SPRITE_ACCESSORY_NONE
@@ -68,30 +67,20 @@
 	color_src = USE_ONE_COLOR
 	locked = FALSE
 
-
 /datum/sprite_accessory/wings_open
 	key = FEATURE_WINGS_OPEN
 	color_src = USE_ONE_COLOR
 
 /datum/sprite_accessory/wings_open/is_hidden(mob/living/carbon/human/wearer, datum/bodypart_overlay/mutant/wings/bodypart_overlay)
 	var/obj/item/clothing/worn_suit = wearer.wear_suit
-	if(isnull(wearer.w_uniform) && isnull(worn_suit))
+	if(!worn_suit && !wearer.w_uniform)
 		return FALSE
 	// Can hide if wearing uniform
-	if(key in wearer.try_hide_mutant_parts)
+	if(wearer.try_hide_mutant_parts?[key])
 		return TRUE
-	if(worn_suit)
-	// Exception for MODs
-		if(istype(worn_suit, /obj/item/clothing/suit/mod))
-			return FALSE
-	// Hide accessory if flagged to do so, taking species exceptions in account
-		else if((worn_suit.flags_inv & HIDEJUMPSUIT) \
-				&& (isnull(worn_suit.species_exception) \
-				|| !is_type_in_list(wearer.dna.species, worn_suit.species_exception)) \
-			)
-			return TRUE
-
-	return FALSE
+	// Hide accessory if flagged to do so, taking species exceptions in account, with an exception for MODs
+	return worn_suit && !istype(worn_suit, /obj/item/clothing/suit/mod) && (worn_suit.flags_inv & HIDEJUMPSUIT) \
+		&& (isnull(worn_suit.species_exception) || !is_type_in_list(wearer.dna.species, worn_suit.species_exception))
 
 /*
 *	MAMMAL
@@ -164,11 +153,13 @@
 	color_src = USE_MATRIXED_COLORS
 
 /datum/sprite_accessory/wings/mammal/harpy
+	mod_icon_slots = ITEM_SLOT_GLOVES
 	name = "Harpy"
 	icon_state = "harpy"
 	color_src = USE_ONE_COLOR
 
 /datum/sprite_accessory/wings/mammal/top/harpy
+	mod_icon_slots = ITEM_SLOT_GLOVES
 	name = "Harpy (Top)"
 	icon_state = "harpy_top"
 	color_src = USE_ONE_COLOR
@@ -419,15 +410,18 @@
 	icon_state = "lightbearer"
 
 /datum/sprite_accessory/wings/mammal/top/arfel_harpy
+	mod_icon_slots = ITEM_SLOT_GLOVES
 	name = "Arfel Harpy"
 	icon_state = "arfelharpy_top"
 	color_src = USE_ONE_COLOR
 
 /datum/sprite_accessory/wings/mammal/harpy_fluffy
+	mod_icon_slots = ITEM_SLOT_GLOVES
 	name = "Harpy (Fluffy)"
 	icon_state = "harpyfluffy"
 	color_src = USE_ONE_COLOR
 
 /datum/sprite_accessory/wings/mammal/top/harpy_fluffy
+	mod_icon_slots = ITEM_SLOT_GLOVES
 	name = "Harpy (Fluffy, Top)"
 	icon_state = "harpyfluffy_top"

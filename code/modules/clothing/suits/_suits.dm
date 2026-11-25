@@ -18,6 +18,9 @@
 	slot_flags = ITEM_SLOT_OCLOTHING
 	var/blood_overlay_type = "suit"
 	limb_integrity = 0 // disabled for most exo-suits
+	bodyshapes_with_variations = BODYSHAPE_CERULEAN
+	/// what color will be given to the flippers of fem physique ceruleans? FLIPPERS autogenerates
+	var/cerulean_flipper_palette = NO_FLIPPERS
 
 /obj/item/clothing/suit/worn_overlays(mutable_appearance/standing, isinhands = FALSE, icon_file, bodyshape = NONE)
 	. = ..()
@@ -25,11 +28,7 @@
 		return
 
 	if(damaged_clothes)
-		//. += mutable_appearance('icons/effects/item_damage.dmi', "damaged[blood_overlay_type]") // NOVA EDIT REMOVAL
-		// NOVA EDIT ADDITION BEGIN
-		var/damagefile2use = (bodyshape & BODYSHAPE_TAUR) ? 'modular_nova/master_files/icons/mob/64x32_item_damage.dmi' : 'icons/effects/item_damage.dmi'
-		. += mutable_appearance(damagefile2use, "damaged[blood_overlay_type]")
-		//NOVA EDIT ADDITION END
+		. += fit_worn_effect(mutable_appearance('icons/effects/item_damage.dmi', "damaged[blood_overlay_type]")) // APHELION EDIT CHANGE - ORIGINAL: . += mutable_appearance('icons/effects/item_damage.dmi', "damaged[blood_overlay_type]")
 
 	var/mob/living/carbon/human/wearer = loc
 	if(!ishuman(wearer) || !wearer.w_uniform)
@@ -39,7 +38,7 @@
 		return
 	for(var/obj/item/clothing/accessory/accessory as anything in undershirt.attached_accessories)
 		if (accessory.above_suit)
-			. += accessory.generate_accessory_overlay(undershirt)
+			. += fit_rider_overlay(accessory.generate_accessory_overlay(undershirt)) // APHELION EDIT CHANGE - ORIGINAL: . += accessory.generate_accessory_overlay(undershirt)
 
 /obj/item/clothing/suit/separate_worn_overlays(mutable_appearance/standing, mutable_appearance/draw_target, isinhands = FALSE, icon_file, bodyshape = NONE)
 	. = ..()
@@ -56,5 +55,5 @@
 		M.update_worn_oversuit()
 
 /obj/item/clothing/suit/generate_digitigrade_icons(icon/base_icon, greyscale_colors)
-	var/icon/legs = icon(SSgreyscale.GetColoredIconByType(/datum/greyscale_config/digitigrade, greyscale_colors), "oversuit_worn")
-	return replace_icon_legs(base_icon, legs)
+	var/icon/new_legs = icon(SSgreyscale.GetColoredIconByType(/datum/greyscale_config/digitigrade, greyscale_colors), "oversuit_worn")
+	return apply_icon_mask(base_icon, LEGS_MASK, new_legs)

@@ -1,0 +1,29 @@
+// THIS IS AN APHELION UI FILE
+// Hephaestus's casing materials, shared with the lobby without importing window styles.
+// (Foundry's are its own, in _foundry-materials.scss.)
+.theme-meridian_hephaestus {
+  --console-frame-gap: 2px;
+  --console-frame-gap-right: 2px;
+  --console-frame-gap-bottom: 2px;
+  --console-frame-top-weight: 12px;
+  --console-frame-left-weight: 12px;
+  --console-frame-right-weight: 12px;
+  --console-frame-bottom-weight: 12px;
+  --console-heading-tracking: 0.09em;
+  --console-control-depth: inset 0 1px 0 rgb(241 223 188 / 16%), inset 0 -2px 0 rgb(0 0 0 / 65%), 0 1px 1px rgb(0 0 0 / 40%);
+}
+
+.theme-meridian_hephaestus {
+  --forge-texture: url('tgui/styles/meridianos/assets/forge/hephaestus-gunmetal.jpg');
+  --forge-frame: url('tgui/styles/meridianos/assets/forge/hephaestus-frame.svg');
+  --forge-panel-frame: var(--forge-frame);
+  --forge-edge: #b89965;
+  --forge-metal: #967044;
+  --forge-recess: #131d24;
+  --forge-casing-shade: rgb(5 12 16 / 30%);
+  --forge-title-shade: rgb(5 12 16 / 48%);
+  // APHELION EDIT ADDITION START - BUG_REPORTING
+  // The face of Hephaestus's titles and headings
+  --forge-display: Bahnschrift, 'Arial Narrow', 'Segoe UI', sans-serif;
+  // APHELION EDIT ADDITION END - BUG_REPORTING
+}

@@ -7,7 +7,7 @@
 	lose_text = span_notice("Your contacts to the underworld have gone quiet.")
 	medical_record_text = "Patient records may have been tampered with in the past."
 	quirk_flags = QUIRK_HIDE_FROM_SCAN
-	mail_goodies = list(/obj/item/circuitboard/machine/ltsrbt, /obj/item/stack/ore/bluespace_crystal/artificial, /datum/stock_part/ansible)
+	mail_goodies = list(/obj/item/circuitboard/machine/ltsrbt, /obj/item/stack/ore/bluespace_crystal/artificial, /obj/item/stock_parts/subspace/ansible)
 
 /datum/quirk/item_quirk/underworld_connections/add_unique(client/client_source)
 	if (ishuman(quirk_holder))
@@ -78,6 +78,7 @@
 	savefile_key = "underworld_uplink_skin"
 	savefile_identifier = PREFERENCE_CHARACTER
 	can_randomize = FALSE
+	should_update_preview = FALSE
 
 /// List of uplink skins, associated list where the value is a list containing icon dmi and then icon_state
 GLOBAL_LIST_INIT(possible_uplink_skins, list(
@@ -114,6 +115,7 @@ GLOBAL_LIST_INIT(possible_uplink_skins, list(
 	savefile_identifier = PREFERENCE_CHARACTER
 	can_randomize = FALSE
 	maximum_value_length = 32
+	should_update_preview = FALSE
 
 /datum/preference/text/uplink_name/is_accessible(datum/preferences/preferences)
 	if (!..())
@@ -132,6 +134,7 @@ GLOBAL_LIST_INIT(possible_uplink_skins, list(
 	savefile_key = "underworld_uplink_desc"
 	savefile_identifier = PREFERENCE_CHARACTER
 	can_randomize = FALSE
+	should_update_preview = FALSE
 
 /datum/preference/text/uplink_desc/is_accessible(datum/preferences/preferences)
 	if (!..())

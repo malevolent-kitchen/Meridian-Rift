@@ -1,4 +1,9 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aaa" = (
+/obj/effect/turf_decal/tile/bar/fourcorners,
+/obj/machinery/vending/imported/luvvits,
+/turf/open/floor/iron/checker,
+/area/station/service/kitchen/diner)
 "aal" = (
 /obj/effect/turf_decal/lunar_sand/plating,
 /obj/effect/decal/cleanable/dirt/dust,
@@ -3509,7 +3514,7 @@
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/effect/landmark/navigate_destination,
+/obj/effect/landmark/navigate_destination/barber,
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/service/barber)
 "bdy" = (
@@ -9035,7 +9040,7 @@
 "cHA" = (
 /obj/item/poster/random_official,
 /obj/effect/spawner/random/maintenance,
-/obj/item/relic,
+/obj/item/assembly/relic,
 /obj/effect/spawner/random/structure/table_or_rack,
 /obj/item/wrench,
 /turf/open/floor/plating,
@@ -18115,7 +18120,7 @@
 /area/station/medical/pharmacy)
 "fmd" = (
 /obj/structure/closet/crate/trashcart/filled,
-/obj/item/relic,
+/obj/item/assembly/relic,
 /obj/effect/spawner/random/trash/botanical_waste,
 /obj/effect/spawner/random/trash/food_packaging,
 /turf/open/floor/plating,
@@ -24504,7 +24509,7 @@
 /area/space)
 "hgA" = (
 /obj/structure/rack,
-/obj/item/relic,
+/obj/item/assembly/relic,
 /obj/item/reagent_containers/applicator/pill/maintenance,
 /obj/effect/spawner/random/maintenance/two,
 /turf/open/floor/plating,
@@ -25326,7 +25331,7 @@
 "hsJ" = (
 /obj/structure/rack,
 /obj/effect/spawner/random/engineering/toolbox,
-/obj/item/relic,
+/obj/item/assembly/relic,
 /obj/item/reagent_containers/applicator/pill/maintenance,
 /obj/item/stack/sheet/glass{
 	amount = 4
@@ -35900,7 +35905,7 @@
 /turf/open/floor/iron,
 /area/station/hallway/secondary/entry)
 "krg" = (
-/obj/item/mmi,
+/obj/item/brain_processor/organic,
 /obj/structure/rack,
 /obj/effect/spawner/random/maintenance,
 /obj/structure/disposalpipe/segment,
@@ -38400,9 +38405,6 @@
 /obj/machinery/flasher/directional/north{
 	id = "AI";
 	pixel_x = -22
-	},
-/obj/machinery/power/apc/auto_name/directional/south{
-	pixel_x = 25
 	},
 /turf/open/floor/circuit,
 /area/station/ai/satellite/chamber)
@@ -49849,14 +49851,14 @@
 	pixel_x = 13;
 	pixel_y = 4
 	},
-/obj/item/relic{
+/obj/item/assembly/relic{
 	pixel_y = 6;
 	pixel_x = 2
 	},
-/obj/item/relic{
+/obj/item/assembly/relic{
 	pixel_x = 12
 	},
-/obj/item/relic{
+/obj/item/assembly/relic{
 	pixel_x = -8
 	},
 /obj/machinery/power/apc/auto_name/directional/south,
@@ -57788,6 +57790,7 @@
 /turf/open/floor/wood/large,
 /area/station/service/library)
 "qFI" = (
+/obj/machinery/power/apc/auto_name/directional/south,
 /obj/machinery/door/poddoor/shutters/preopen{
 	dir = 4;
 	id = "AI Core shutters";
@@ -61938,13 +61941,13 @@
 "rUY" = (
 /obj/structure/table/reinforced,
 /obj/effect/turf_decal/tile/dark_red,
-/obj/item/mmi{
+/obj/item/brain_processor/organic{
 	pixel_y = 6
 	},
-/obj/item/mmi{
+/obj/item/brain_processor/organic{
 	pixel_y = 3
 	},
-/obj/item/mmi,
+/obj/item/brain_processor/organic,
 /obj/effect/turf_decal/siding/dark{
 	dir = 1
 	},
@@ -68191,7 +68194,7 @@
 /turf/open/floor/plating,
 /area/station/service/janitor)
 "tNi" = (
-/obj/item/mmi,
+/obj/item/brain_processor/organic,
 /obj/item/storage/toolbox/electrical{
 	pixel_y = 12
 	},
@@ -78207,7 +78210,7 @@
 /turf/open/floor/engine,
 /area/station/engineering/atmos)
 "wyD" = (
-/obj/item/relic,
+/obj/item/assembly/relic,
 /obj/effect/spawner/random/maintenance,
 /obj/structure/table,
 /turf/open/floor/plating,
@@ -78263,7 +78266,7 @@
 /area/station/service/bar)
 "wzP" = (
 /obj/structure/rack,
-/obj/item/relic,
+/obj/item/assembly/relic,
 /turf/open/floor/plating,
 /area/station/maintenance/port/central)
 "wzR" = (
@@ -83933,7 +83936,7 @@
 /obj/structure/disposalpipe/segment{
 	dir = 9
 	},
-/obj/effect/landmark/navigate_destination,
+/obj/effect/landmark/navigate_destination/cryo,
 /turf/open/floor/iron/white,
 /area/station/common/cryopods)
 "ylw" = (
@@ -111648,7 +111651,7 @@ aWe
 ifc
 jIr
 lrk
-pLt
+aaa
 twB
 qtB
 sLK

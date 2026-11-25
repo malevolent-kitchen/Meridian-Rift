@@ -25,8 +25,12 @@
 		return
 
 	var/obj/item/organ/organ_path = path // cast this to an organ so we can get the slot from it using initial()
+	var/obj/item/organ/old_organ = human_holder.get_organ_slot(initial(organ_path.slot))
+	// A preview body keeps the one an earlier drawing fitted.
+	if(character_setup && old_organ?.type == path)
+		return
 	var/obj/item/organ/new_organ = new path()
-	new_organ.copy_traits_from(human_holder.get_organ_slot(initial(organ_path.slot)))
+	new_organ.copy_traits_from(old_organ)
 	new_organ.Insert(human_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)
 
 //BRAINS
@@ -46,9 +50,7 @@
 
 		var/datum/mind/holder_mind = human_holder.mind
 
-		new_brain.modular_persistence = old_brain.modular_persistence
-		old_brain.modular_persistence = null
-		new_brain.modular_persistence?.owner_brain = WEAKREF(new_brain)
+		old_brain.modular_persistence?.transfer_to_brain(new_brain)
 
 		new_brain.copy_traits_from(old_brain)
 		new_brain.Insert(human_holder, special = TRUE)

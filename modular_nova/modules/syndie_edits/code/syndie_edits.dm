@@ -4,7 +4,7 @@
 	icon = 'modular_nova/modules/syndie_edits/icons/obj.dmi'
 	worn_icon = 'modular_nova/modules/syndie_edits/icons/worn.dmi'
 	icon_state = "syndievest"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_CERULEAN_MASK_INBETWEEN
 
 /obj/item/clothing/suit/armor/vest/capcarapace/syndicate/Initialize(mapload)
 	. = ..()
@@ -132,6 +132,8 @@
 	female_sprite_flags = FEMALE_UNIFORM_TOP_ONLY
 	dying_key = DYE_REGISTRY_JUMPSKIRT
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	worn_icon_vox = 'modular_nova/master_files/icons/mob/clothing/under/syndicate.dmi'
+	worn_icon_better_vox = 'modular_nova/master_files/icons/mob/clothing/under/syndicate.dmi'
 
 /obj/item/clothing/head/soft/sec/syndicate
 	name = "engine tech utility cover"
@@ -169,6 +171,8 @@
 	dying_key = DYE_REGISTRY_JUMPSKIRT
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 	bodyshapes_with_variations = NONE
+	worn_icon_vox = 'modular_nova/master_files/icons/mob/clothing/under/syndicate.dmi'
+	worn_icon_better_vox = 'modular_nova/master_files/icons/mob/clothing/under/syndicate.dmi'
 
 /obj/item/clothing/under/syndicate/nova/maid/Initialize(mapload)
 	. = ..()
@@ -236,8 +240,8 @@
 	icon_state = "ip_miner"
 	can_adjust = TRUE
 	alt_covers_chest = FALSE
-	supports_variations_flags = CLOTHING_DIGITIGRADE_MASK | CLOTHING_BIG_LEGS_MASK
-	bodyshapes_with_variations = BODYSHAPE_DIGITIGRADE
+	supports_variations_flags = CLOTHING_DIGITIGRADE_MASK | CLOTHING_BIG_LEGS_MASK | CLOTHING_CERULEAN_MASK_LEGS
+	bodyshapes_with_variations = BODYSHAPE_DIGITIGRADE | BODYSHAPE_CERULEAN
 
 /obj/item/clothing/under/syndicate/nova/interdyne/deckofficer
 	name = "deck officer's jumpsuit"

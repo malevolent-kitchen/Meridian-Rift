@@ -64,7 +64,7 @@
 			if(!penis)
 				to_chat(user, span_danger("[target] doesn't have a penis!"))
 				return
-			if(!(target.is_bottomless() || penis.visibility_preference == GENITAL_ALWAYS_SHOW))
+			if(!(target.is_bottomless() || penis.is_shown_over_clothing()))
 				to_chat(user, span_danger("[target]'s groin is covered!"))
 				return
 			message = (user == target) ? pick("moans in ecstasy as [target.p_they()] use the [src]", "slowly moves [src] up and down on [target]'s penis, causing [target.p_them()] to bend in pleasure", "slightly shivers in pleasure as [target.p_they()] use [src]") : pick("uses [src] on [target]'s penis", "fucks [target] with [src]", "masturbates [target] with [src], causing [target.p_them()] to moan in ecstasy")
@@ -80,3 +80,27 @@
 								'modular_nova/modules/modular_items/lewd_items/sounds/bang4.ogg',
 								'modular_nova/modules/modular_items/lewd_items/sounds/bang5.ogg',
 								'modular_nova/modules/modular_items/lewd_items/sounds/bang6.ogg'), 70, 1, -1)
+
+/// Catches an immovable rod, which flings the user along its path to a soft landing.
+/obj/item/clothing/sextoy/fleshlight/bluespace
+	name = "bluespace fleshlight"
+	desc = "Internal design based on the captain's mother."
+	icon_state = "fleshlight_teal"
+	current_color = "teal"
+	color_changed = TRUE
+	custom_premium_price = PAYCHECK_COMMAND * 10
+
+/obj/item/clothing/sextoy/fleshlight/bluespace/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/effect_remover, \
+		tip_text = "Capture rod", \
+		on_clear_callback = CALLBACK(src, PROC_REF(catch_rod)), \
+		effects_we_clear = list(/obj/effect/immovablerod), \
+	)
+
+/// Called just before the rod is deleted. A wizard in rod form is set down unharmed first.
+/obj/item/clothing/sextoy/fleshlight/bluespace/proc/catch_rod(obj/effect/immovablerod/rod, mob/living/user)
+	astype(rod, /obj/effect/immovablerod/wizard)?.eject_wizard()
+	user.throw_at(get_edge_target_turf(user, rod.dir), 12, 4, gentle = TRUE)
+	playsound(rod, 'sound/effects/cartoon_sfx/cartoon_pop.ogg', 75, TRUE)
+	rod.audible_message(span_danger("You hear a POP!"))

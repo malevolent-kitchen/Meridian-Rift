@@ -21,6 +21,7 @@
 			"!tgui/public",
 			"tgui/public/tgui.html",
 			"!tgui/packages/tgui-setup/helpers.js",
+			"!tgui/packages/tgui/capture/vendor",
 			"!**/bun.lock"
 		]
 	},
@@ -69,5 +70,14 @@
 		"clientKind": "git",
 		"enabled": false,
 		"useIgnoreFile": false
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["**/build_flags.jsonc"],
+			"json": {
+				"parser": { "allowTrailingCommas": true },
+				"formatter": { "trailingCommas": "all" }
+			}
+		}
+	]
 }

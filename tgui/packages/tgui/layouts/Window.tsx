@@ -12,10 +12,10 @@ import {
   useLayoutEffect,
   useState,
 } from 'react';
-import { type Box, KeyListener } from 'tgui-core/components';
+import type { Box } from 'tgui-core/components'; // APHELION EDIT CHANGE - ORIGINAL: import { type Box, KeyListener } from 'tgui-core/components';
 import { UI_DISABLED, UI_INTERACTIVE } from 'tgui-core/constants';
 import { globalEvents } from 'tgui-core/events';
-import { KEY_ALT } from 'tgui-core/keycodes';
+// import { KEY_ALT } from 'tgui-core/keycodes'; // APHELION EDIT REMOVAL
 import { type BooleanLike, classes } from 'tgui-core/react';
 import { decodeHtmlEntities } from 'tgui-core/string';
 import { useBackend } from '../backend';
@@ -28,6 +28,7 @@ import {
   storeWindowGeometry,
 } from '../drag';
 import { suspendStart } from '../events/handlers/suspense';
+import { useWindowSizing } from '../hooks/useWindowSizing'; // APHELION EDIT ADDITION - window sizing
 import { createLogger } from '../logging';
 import { Layout } from './Layout';
 import { TitleBar } from './TitleBar';
@@ -57,6 +58,12 @@ export function Window(props: Props) {
   } = props;
 
   const { config, suspended, debug } = useBackend();
+  // APHELION EDIT ADDITION START - window sizing
+  const { promptClass, fitBeforeShow } = useWindowSizing(
+    config.interface?.name ?? '',
+    suspended,
+  );
+  // APHELION EDIT ADDITION END
 
   const [isReadyToRender, setIsReadyToRender] = useState(false);
 
@@ -87,7 +94,13 @@ export function Window(props: Props) {
         if (config.window?.key) {
           setWindowKey(config.window.key);
         }
+        /* // APHELION EDIT REMOVAL START - window sizing lifecycle
         await recallWindowGeometry(options);
+        */ // APHELION EDIT REMOVAL END
+        // APHELION EDIT ADDITION START - window sizing lifecycle
+        await recallWindowGeometry(options, () => cancelled);
+        // APHELION EDIT ADDITION END
+        await fitBeforeShow(() => cancelled, options); // APHELION EDIT ADDITION - window sizing
         if (cancelled) {
           return;
         }
@@ -110,7 +123,12 @@ export function Window(props: Props) {
       cancelled = true;
       logger.log('unmounting');
     };
+  /* // APHELION EDIT REMOVAL START - prompt sizing lifecycle
   }, [isReadyToRender, suspended, width, height, scale]);
+  */ // APHELION EDIT REMOVAL END
+  // APHELION EDIT ADDITION START - prompt sizing lifecycle
+  }, [isReadyToRender, suspended, width, height, scale, fitBeforeShow]);
+  // APHELION EDIT ADDITION END
 
   // Determine when to show dimmer
   const showDimmer =
@@ -120,7 +138,12 @@ export function Window(props: Props) {
       : config.status < UI_INTERACTIVE);
 
   return suspended ? null : (
+    /* // APHELION EDIT REMOVAL START - prompt sizing
     <Layout className="Window" theme={theme}>
+    */ // APHELION EDIT REMOVAL END
+    // APHELION EDIT ADDITION START - prompt sizing
+    <Layout className={classes(['Window', promptClass])} theme={theme}>
+      {/* APHELION EDIT ADDITION END */}
       <TitleBar
         title={title || decodeHtmlEntities(config.title)}
         status={config.status}
@@ -166,18 +189,20 @@ type ContentProps = Partial<{
 
 function WindowContent(props: ContentProps) {
   const { className, fitted, children, ...rest } = props;
-  const [altDown, setAltDown] = useState(false);
+  // const [altDown, setAltDown] = useState(false); // APHELION EDIT REMOVAL
 
   function dragStartIfAltHeld(event: React.MouseEvent<HTMLDivElement>): void {
-    if (altDown) {
+    if (event.altKey && event.button === 0 && !event.defaultPrevented) { // APHELION EDIT CHANGE - ORIGINAL: if (altDown) {
       dragStartHandler(event);
     }
   }
 
-  Byond.subscribeTo('resetposition', (payload) => {
-    setWindowPosition([0, 0]);
-    storeWindowGeometry();
-  });
+  useLayoutEffect(() => {
+    return Byond.subscribeTo('resetposition', () => {
+      setWindowPosition([0, 0]);
+      storeWindowGeometry();
+    });
+  }, []);
 
   return (
     <Layout.Content
@@ -185,6 +210,7 @@ function WindowContent(props: ContentProps) {
       className={classes(['Window__content', className])}
       {...rest}
     >
+      {/* // APHELION EDIT REMOVAL START
       <KeyListener
         onKeyDown={(evt) => {
           if (KEY_ALT === evt.code) {
@@ -197,6 +223,7 @@ function WindowContent(props: ContentProps) {
           }
         }}
       />
+      // APHELION EDIT REMOVAL END */}
       {fitted ? (
         children
       ) : (

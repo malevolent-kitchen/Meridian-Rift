@@ -22,7 +22,7 @@
 	center = TRUE
 	organ_type = /obj/item/organ/taur_body/horselike // horselike by default, dont forget to override if you make another bodytype
 	flags_for_organ = SPRITE_ACCESSORY_HIDE_SHOES
-	use_custom_mod_icon = TRUE
+	mod_icon_slots = ITEM_SLOT_OCLOTHING
 	/// Must be a single specific tauric suit variation bitflag. Don't do FLAG_1|FLAG_2
 	var/taur_mode = NONE
 	taur_mode = BODYSHAPE_TAUR_GENERIC /// So that every taur would crop clothes
@@ -33,9 +33,41 @@
 	var/can_lay_down = FALSE
 	/// The offset we get from laying down. Negative values move us down
 	var/laydown_offset = 0
+	/// Whether the body has a tail. It grows a tail organ, which takes the tail slot and hides the tail preferences.
+	var/has_tail = FALSE
+	/// Icon file holding this taur's separate tail states. Null means any tail is baked into the body sprite.
+	var/tail_icon
+	/// The icon_state this taur's tail states are named after, when it shares another taur's tail art. Null means its own.
+	var/tail_icon_state
+
+/datum/sprite_accessory/taur/New()
+	. = ..()
+	if(isnull(tail_icon) || color_src != USE_MATRIXED_COLORS)
+		return
+	// Colour slots come from the body's art, but a separate tail can use colours the body has none of. Without a slot
+	// those never draw, and every later colour shifts down a slot, taking the previous colour's pref.
+	var/list/tail_states = SSaccessories.cached_mutant_icon_files[tail_icon] || SSaccessories.build_cached_icon_states(tail_icon)
+	var/tail_prefix = "m_[key]_[tail_icon_state || icon_state]_tail"
+	var/static/list/channel_names = list("1" = "primary", "2" = "secondary", "3" = "tertiary")
+	var/list/slots = list()
+	for(var/color_index, channel_name in channel_names)
+		if(color_layer_names[color_index])
+			slots[color_index] = channel_name
+			continue
+		for(var/postfix in SSaccessories.all_layer_postfixes)
+			if("[tail_prefix]_[postfix]_[channel_name]" in tail_states)
+				slots[color_index] = channel_name
+				break
+	color_layer_names = slots
+
+/datum/sprite_accessory/taur/get_special_icon(mob/living/carbon/human/target, datum/bodypart_overlay/mutant/bodypart_overlay)
+	if(istype(bodypart_overlay, /datum/bodypart_overlay/mutant/tail/taur))
+		return tail_icon
+	return ..()
 
 /datum/sprite_accessory/taur/is_hidden(mob/living/carbon/human/target, datum/bodypart_overlay/mutant/bodypart_overlay)
-	var/obj/item/organ/taur_body/taur_body = target.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR)
+	// get_organ_slot(), read from the slot list itself: this runs on every body update.
+	var/obj/item/organ/taur_body/taur_body = target.organs_slot[ORGAN_SLOT_EXTERNAL_TAUR]
 	if (taur_body?.hide_self)
 		return TRUE
 
@@ -70,11 +102,7 @@
 					if (worn_uniform.worn_icon_taur_hoof)
 						return TRUE
 
-	if(target.owned_turf)
-		if(target.owned_turf.name == "tail")
-			return TRUE
-
-	return FALSE
+	return target.owned_turf?.name == "tail"
 
 /datum/sprite_accessory/taur/none
 	name = SPRITE_ACCESSORY_NONE
@@ -88,6 +116,7 @@
 /datum/sprite_accessory/taur/cow
 	name = "Cow"
 	icon_state = "cow"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_HOOF
 	alt_taur_mode = BODYSHAPE_TAUR_PAW
 	color_src = USE_ONE_COLOR
@@ -103,6 +132,7 @@
 /datum/sprite_accessory/taur/deer
 	name = "Deer"
 	icon_state = "deer"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_HOOF
 	alt_taur_mode = BODYSHAPE_TAUR_PAW
 	organ_type = /obj/item/organ/taur_body/horselike/deer
@@ -112,6 +142,7 @@
 /datum/sprite_accessory/taur/drake
 	name = "Drake"
 	icon_state = "drake"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_PAW
 	can_lay_down = TRUE
 	laydown_offset = -3
@@ -136,11 +167,13 @@
 /datum/sprite_accessory/taur/eevee
 	name = "Eevee"
 	icon_state = "eevee"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_PAW
 
 /datum/sprite_accessory/taur/horse
 	name = "Horse"
 	icon_state = "horse"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_HOOF
 	alt_taur_mode = BODYSHAPE_TAUR_PAW
 	can_lay_down = TRUE
@@ -149,6 +182,7 @@
 /datum/sprite_accessory/taur/fishlike
 	name = "Mermaid"
 	icon_state = "mermaid"
+	has_tail = TRUE
 	organ_type = /obj/item/organ/taur_body/fishlike
 	taur_mode = BODYSHAPE_TAUR_SNAKE
 	color_src = USE_ONE_COLOR
@@ -166,6 +200,7 @@
 /datum/sprite_accessory/taur/naga
 	name = "Naga"
 	icon_state = "naga"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_SNAKE
 	organ_type = /obj/item/organ/taur_body/serpentine
 
@@ -187,6 +222,7 @@
 /datum/sprite_accessory/taur/otie
 	name = "Otie"
 	icon_state = "otie"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_PAW
 	can_lay_down = TRUE
 	laydown_offset = -4
@@ -194,11 +230,13 @@
 /datum/sprite_accessory/taur/pede
 	name = "Scolipede"
 	icon_state = "pede"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_PAW
 
 /datum/sprite_accessory/taur/centipede
 	name = "Centipede"
 	icon_state = "centipede"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_SNAKE
 	organ_type = /obj/item/organ/taur_body/centipede
 
@@ -222,16 +260,20 @@
 /datum/sprite_accessory/taur/canine
 	name = "Canine"
 	icon_state = "canine"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_PAW
 	can_lay_down = TRUE
 	laydown_offset = -3
+	tail_icon = 'modular_nova/master_files/icons/mob/sprite_accessory/taur_tails.dmi'
 
 /datum/sprite_accessory/taur/feline
 	name = "Feline"
 	icon_state = "feline"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_PAW
 	can_lay_down = TRUE
 	laydown_offset = -4
+	tail_icon = 'modular_nova/master_files/icons/mob/sprite_accessory/taur_tails.dmi'
 
 /datum/sprite_accessory/taur/goop
 	name = "Goop"
@@ -277,17 +319,21 @@
 /datum/sprite_accessory/taur/kitsune
 	name = "Kitsune"
 	icon_state = "kitsune"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_PAW
 	can_lay_down = TRUE
 	laydown_offset = -3
+	tail_icon = 'modular_nova/master_files/icons/mob/sprite_accessory/taur_tails.dmi'
 
 /datum/sprite_accessory/taur/kitsune/alt
 	name = "Kitsune (alt)"
 	icon_state = "kitsunealt"
+	tail_icon_state = "kitsune" // the same fan; only the body's colour layers differ
 
 /datum/sprite_accessory/taur/chemlight
 	name = "Chemtaur"
 	icon_state = "chemtaur"
+	has_tail = TRUE
 	taur_mode = BODYSHAPE_TAUR_PAW
 	can_lay_down = TRUE
 	laydown_offset = -6

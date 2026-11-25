@@ -36,6 +36,12 @@
 	var/datum/species/species = GLOB.species_prototypes[species_type]
 	return !(TRAIT_NO_UNDERWEAR in species.inherent_traits)
 
+/datum/preference/choiced/underwear/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
+	// The default boxers are made for legs: taurs and Ceruleans go without, unless they picked a pair.
+	if(value == create_default_value() && (preferences.has_taur_body() || !preferences.species_grows_legs()))
+		value = /datum/sprite_accessory/clothing/underwear/nude::name
+	return ..()
+
 /datum/preference/choiced/bra
 	savefile_key = "bra"
 	savefile_identifier = PREFERENCE_CHARACTER
@@ -43,8 +49,9 @@
 	category = PREFERENCE_CATEGORY_CLOTHING
 	should_generate_icons = TRUE
 
+/// Lists Nude first in the picker.
 /datum/preference/choiced/bra/init_possible_values()
-	return assoc_to_keys_features(SSaccessories.bra_list)
+	return list(/datum/sprite_accessory/clothing/bra/nude::name) | assoc_to_keys_features(SSaccessories.bra_list)
 
 /datum/preference/choiced/bra/icon_for(value)
 	var/static/datum/universal_icon/body

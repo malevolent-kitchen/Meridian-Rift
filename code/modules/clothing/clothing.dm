@@ -14,7 +14,7 @@
 	var/visor_flags_inv = NONE //same as visor_flags, but for flags_inv
 	var/visor_flags_cover = NONE //same as above, but for flags_cover
 	///What to toggle when toggled with adjust_visor()
-	var/visor_vars_to_toggle = VISOR_FLASHPROTECT | VISOR_TINT | VISOR_VISIONFLAGS | VISOR_INVISVIEW
+	var/visor_vars_to_toggle = VISOR_FLASHPROTECT | VISOR_TINT | VISOR_INVISVIEW
 	///Sound this item makes when its visor is flipped down
 	var/visor_toggle_down_sound = null
 	///Sound this item makes when its visor is flipped up
@@ -670,4 +670,4 @@ BLIND     // can't see anything
 		var/mutable_appearance/emissive_overlay = emissive_appearance(blood_overlay.icon, blood_overlay.icon_state, src, alpha = emissive_alpha, effect_type = EMISSIVE_NO_BLOOM)
 		blood_overlay.overlays += emissive_overlay
 
-	return blood_overlay
+	return fit_worn_effect(blood_overlay) // APHELION EDIT CHANGE - ORIGINAL: return blood_overlay

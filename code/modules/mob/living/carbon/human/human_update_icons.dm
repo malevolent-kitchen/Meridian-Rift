@@ -98,11 +98,19 @@ There are several things that need to be remembered:
 		var/woman
 		var/female_sprite_flags = uniform.female_sprite_flags
 		//BEGIN SPECIES HANDLING
-		if(digi && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
+		// APHELION EDIT ADDITION START - Vox templates must precede generic digitigrade sprites.
+		var/vox_icon_file
+		if(isvox(src) && (bodyshape & BODYSHAPE_CUSTOM))
+			vox_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_UNIFORM, uniform, src)
+			icon_file = vox_icon_file
+		var/species_icon_file = vox_icon_file // The sheet the species gave, which blood and rips are fitted to
+		// APHELION EDIT ADDITION END
+		if(!icon_file && digi && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION)) // APHELION EDIT CHANGE - ORIGINAL: if(digi && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
 			icon_file = uniform.worn_icon_digi || DIGITIGRADE_UNIFORM_FILE // NOVA EDIT CHANGE - ORIGINAL: icon_file = DIGITIGRADE_UNIFORM_FILE
 		// NOVA EDIT ADDITION START - birbs
-		else if(bodyshape & BODYSHAPE_CUSTOM)
-			icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_UNIFORM, w_uniform, src) // Might have to refactor how this works eventually, maybe.
+		else if(!icon_file && (bodyshape & BODYSHAPE_CUSTOM))
+			species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_UNIFORM, w_uniform, src) // Might have to refactor how this works eventually, maybe.
+			icon_file = species_icon_file
 		// NOVA EDIT ADDITION END
 		//Female sprites have lower priority than digitigrade sprites
 		var/chest_is_dimorphic
@@ -128,6 +136,8 @@ There are several things that need to be remembered:
 				uniform.worn_x_offset = -16
 			else if ((mutant_styles & BODYSHAPE_TAUR_HOOF) && uniform.worn_icon_taur_hoof)
 				uniform.worn_x_offset = -16
+			else
+				uniform.worn_x_offset = 0
 			//big legs
 			if((mutant_styles & BODYSHAPE_TAUR_BIG_LEGS_ALL) && (uniform.supports_variations_flags & CLOTHING_BIG_LEGS_VARIATION))
 				icon_file = mutant_styles & BODYSHAPE_TAUR_BIG_LEGS ? BIG_LEGS_UNIFORM_FILE : BIG_LEGS_STANCED_UNIFORM_FILE
@@ -135,21 +145,31 @@ There are several things that need to be remembered:
 			uniform.worn_x_offset = 0
 		// NOVA EDIT ADDITION END
 
+		// APHELION EDIT ADDITION START - Upper-only female shaping for digitigrade Vox, and for a Cerulean's tail as for taurs.
+		if(female_sprite_flags && ((vox_icon_file && digi) || (bodyshape & BODYSHAPE_CERULEAN)))
+			female_sprite_flags &= ~FEMALE_UNIFORM_FULL
+			female_sprite_flags |= FEMALE_UNIFORM_TOP_ONLY
+		// APHELION EDIT ADDITION END
 		//END SPECIES HANDLING
+		fit_worn_effects(uniform, handled_by_bodyshape ? species_icon_file : null, LOADOUT_ITEM_UNIFORM, BODY_ZONE_CHEST, OFFSET_ACCESSORY) // APHELION EDIT ADDITION - Blood and rips on a species-shaped sprite
 		var/mutable_appearance/uniform_overlay = uniform.build_worn_icon(
 			default_layer = UNIFORM_LAYER,
 			default_icon_file = icon_file,
 			isinhands = FALSE,
-			female_uniform = woman ? female_sprite_flags : null,
+			female_uniform = woman ? female_cut_over_pecs(src, female_sprite_flags, bodyshape) : null, // APHELION EDIT CHANGE - FITNESS - Pecs keep the torso out of the female cut - ORIGINAL: female_uniform = woman ? female_sprite_flags : null,
 			override_state = target_overlay,
 			override_file = handled_by_bodyshape ? icon_file : null,
-			bodyshape = bodyshape,
+			bodyshape = vox_icon_file ? (bodyshape & ~BODYSHAPE_DIGITIGRADE) : bodyshape, // APHELION EDIT CHANGE - Do not mask fitted Vox pants again - ORIGINAL: bodyshape = bodyshape,
 		)
 
+		// APHELION EDIT ADDITION START - BULGE - A revealing cover is drawn with its lifted part cut away (bulge module).
+		if(organs_slot[ORGAN_SLOT_PENIS])
+			uniform_overlay = bulge_cut_worn(UNIFORM_LAYER, uniform_overlay)
+		// APHELION EDIT ADDITION END
 		apply_height(uniform_overlay, ENTIRE_BODY)
 		var/obj/item/bodypart/chest/my_chest = get_bodypart(BODY_ZONE_CHEST)
 		my_chest?.worn_uniform_offset?.apply_offset(uniform_overlay)
-		overlays_standing[UNIFORM_LAYER] = uniform_overlay
+		overlays_standing[UNIFORM_LAYER] = uniform.get_worn_undersuit_appearances(src, uniform_overlay, icon_file) // APHELION EDIT CHANGE - ORIGINAL: overlays_standing[UNIFORM_LAYER] = uniform_overlay
 
 	update_body_parts()
 	apply_overlay(UNIFORM_LAYER)
@@ -208,11 +228,13 @@ There are several things that need to be remembered:
 
 	// NOVA EDIT ADDITION START
 	var/mutant_override = FALSE
+	var/species_icon_file
 	if(bodyshape & BODYSHAPE_CUSTOM)
-		var/species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_GLOVES, gloves, src)
+		species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_GLOVES, gloves, src)
 		if(species_icon_file)
 			icon_file = species_icon_file
 			mutant_override = TRUE
+	fit_worn_effects(worn_item, species_icon_file, LOADOUT_ITEM_GLOVES, (species_icon_file && has_left_hand(check_disabled = FALSE)) ? BODY_ZONE_L_ARM : BODY_ZONE_R_ARM, OFFSET_HELD, vertical_only = TRUE)
 	// NOVA EDIT ADDITION END
 	var/mutable_appearance/gloves_overlay = gloves.build_worn_icon(default_layer = GLOVES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/gloves_overlay = gloves.build_worn_icon(default_layer = NECK_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 
@@ -353,7 +375,15 @@ There are several things that need to be remembered:
 		// NOVA EDIT ADDITION START
 		var/mutant_override = FALSE
 
-		if((bodyshape & BODYSHAPE_DIGITIGRADE) && (worn_item.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
+		// APHELION EDIT ADDITION START - Fit Vox footwear before generic digitigrade handling.
+		var/vox_icon_file
+		if(isvox(src) && (bodyshape & BODYSHAPE_CUSTOM))
+			vox_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_SHOES, shoes, src)
+			if(vox_icon_file)
+				icon_file = vox_icon_file
+				mutant_override = TRUE
+		// APHELION EDIT ADDITION END
+		if(!mutant_override && (bodyshape & BODYSHAPE_DIGITIGRADE) && (worn_item.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
 			var/obj/item/bodypart/leg = src.get_bodypart(BODY_ZONE_L_LEG)
 			if(leg.bodyshape & BODYSHAPE_DIGITIGRADE) //Snowflakey and bad. But it makes it look consistent. // NOVA EDIT CHANGE - ORIGINAL: if(leg.limb_id == BODYPART_ID_DIGITIGRADE || leg.bodyshape & BODYSHAPE_DIGITIGRADE)//Snowflakey and bad. But it makes it look consistent.
 				icon_file = worn_item.worn_icon_digi || DIGITIGRADE_SHOES_FILE // NOVA EDIT CHANGE
@@ -366,7 +396,7 @@ There are several things that need to be remembered:
 		if(bodyshape & BODYSHAPE_HIDE_SHOES)
 			return // We just don't want shoes that float if we're not displaying legs (useful for taurs, for now)
 		// NOVA EDIT ADDITION END
-		var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
+		var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = vox_icon_file ? (bodyshape & ~BODYSHAPE_DIGITIGRADE) : bodyshape, override_file = mutant_override ? icon_file : null) // APHELION EDIT CHANGE - Preserve fitted Vox footwear - ORIGINAL: var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 
 		var/feature_y_offset = 0
 		for (var/body_zone in GLOB.leg_zones)
@@ -408,14 +438,16 @@ There are several things that need to be remembered:
 
 		// NOVA EDIT ADDITION START - This needs to be refactored.
 		var/mutant_override = FALSE
+		var/species_icon_file
 		if(bodyshape & BODYSHAPE_CUSTOM)
-			var/species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_HEAD, head, src)
+			species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_HEAD, head, src)
 			if(species_icon_file)
 				icon_file = species_icon_file
 				mutant_override = TRUE
 		if((icon_file == 'icons/mob/clothing/head/default.dmi') && (bodyshape & BODYSHAPE_SNOUTED) && (worn_item.supports_variations_flags & CLOTHING_SNOUTED_VARIATION))
 			icon_file = worn_item.worn_icon_muzzled || SNOUTED_HEAD_FILE
 			mutant_override = TRUE
+		fit_worn_effects(worn_item, species_icon_file, LOADOUT_ITEM_HEAD, BODY_ZONE_HEAD, OFFSET_HEAD)
 		// NOVA EDIT ADDITION END
 		var/mutable_appearance/head_overlay = head.build_worn_icon(default_layer = HEAD_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/head_overlay = head.build_worn_icon(default_layer = HEAD_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(head_overlay, UPPER_BODY)
@@ -472,8 +504,9 @@ There are several things that need to be remembered:
 				icon_file = worn_item.worn_icon_digi || DIGITIGRADE_SUIT_FILE
 				mutant_override = TRUE
 
+		var/species_icon_file
 		if(!mutant_override && bodyshape & BODYSHAPE_CUSTOM)
-			var/species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_SUIT, wear_suit, src)
+			species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_SUIT, wear_suit, src)
 			if(species_icon_file)
 				icon_file = species_icon_file
 				mutant_override = TRUE
@@ -490,6 +523,7 @@ There are several things that need to be remembered:
 				worn_item.worn_x_offset = 0
 		else
 			worn_item.worn_x_offset = 0
+		fit_worn_effects(worn_item, species_icon_file, LOADOUT_ITEM_SUIT, BODY_ZONE_CHEST, OFFSET_ACCESSORY)
 		// NOVA EDIT ADDITION END
 		var/mutable_appearance/suit_overlay = wear_suit.build_worn_icon(default_layer = SUIT_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/suit_overlay = wear_suit.build_worn_icon(default_layer = SUIT_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(suit_overlay, ENTIRE_BODY)
@@ -522,14 +556,16 @@ There are several things that need to be remembered:
 
 		// NOVA EDIT ADDITION START
 		var/mutant_override = FALSE
+		var/species_icon_file
 		if(bodyshape & BODYSHAPE_CUSTOM)
-			var/species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_MASK, wear_mask, src)
+			species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_MASK, wear_mask, src)
 			if(species_icon_file)
 				icon_file = species_icon_file
 				mutant_override = TRUE
 		if(!mutant_override && (bodyshape & BODYSHAPE_SNOUTED) && (worn_item.supports_variations_flags & CLOTHING_SNOUTED_VARIATION))
 			icon_file = worn_item.worn_icon_muzzled || SNOUTED_MASK_FILE
 			mutant_override = TRUE
+		fit_worn_effects(worn_item, species_icon_file, LOADOUT_ITEM_MASK, BODY_ZONE_HEAD, OFFSET_FACEMASK)
 		// NOVA EDIT ADDITION END
 		var/mutable_appearance/mask_overlay = wear_mask.build_worn_icon(default_layer = FACEMASK_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/mask_overlay = wear_mask.build_worn_icon(default_layer = FACEMASK_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(mask_overlay, UPPER_BODY)
@@ -574,12 +610,8 @@ There are several things that need to be remembered:
 		held_right.overlays.Cut()
 		held_right.underlays.Cut()
 	// NOVA EDIT ADDITION END
-	for(var/obj/item/worn_item in held_items)
-		var/held_index = get_held_index_of_item(worn_item)
-		var/t_state = worn_item.inhand_icon_state
-		if(!t_state)
-			t_state = worn_item.icon_state
-
+	for(var/held_index in get_active_held_indexes())
+		var/obj/item/worn_item = get_item_for_held_index(held_index)
 
 		var/icon_file = IS_RIGHT_INDEX(held_index) ? worn_item.righthand_file : worn_item.lefthand_file
 		var/mutable_appearance/hand_overlay = worn_item.build_worn_icon(default_layer = HANDS_LAYER, default_icon_file = icon_file, isinhands = TRUE, bodyshape = bodyshape)
@@ -591,7 +623,7 @@ There are several things that need to be remembered:
 		hands += hand_overlay
 		*/ // NOVA EDIT REMOVAL END
 		// NOVA EDIT ADDITION START - Psionic holding
-		if(HAS_TRAIT(src, TRAIT_FLOATING_HELD))
+		if(HAS_TRAIT(src, TRAIT_FLOATING_HELD) && held_index <= 2) // one hover holder per side, so extra hands hold normally
 			if(!held_left)
 				held_left = new(src)
 				held_left.render_target = "*[REF(src)]_hover_left"
@@ -657,12 +689,12 @@ There are several things that need to be remembered:
 #define FEMALE_RELEVANT_BODYSHAPE (BODYSHAPE_DIGITIGRADE | BODYSHAPE_TAUR)
 /// Modifies a sprite slightly to conform to female body shapes
 /proc/wear_female_version(icon_state, icon_file_path, icon, type, greyscale_colors, bodyshape)
-	var/index = "[icon_file_path]-[icon_state]-[greyscale_colors]"
+	var/index = "[icon_file_path]-[icon_state]-[greyscale_colors]-[type]-[bodyshape & BODYSHAPE_DIGITIGRADE]" // APHELION EDIT CHANGE - Key by the mask: taurs and Ceruleans ask for the top-only cut of the same state - ORIGINAL: var/index = "[icon_file_path]-[icon_state]-[greyscale_colors]"
 	var/static/list/female_clothing_icons = list()
 	var/icon/female_clothing_icon = female_clothing_icons[index]
 	if(!female_clothing_icon) //Create standing/laying icons if they don't exist
 		var/female_icon_state = "female[type == FEMALE_UNIFORM_FULL ? "_full" : ((!type || type & FEMALE_UNIFORM_TOP_ONLY) || bodyshape & BODYSHAPE_DIGITIGRADE ? "_top" : "")][type & FEMALE_UNIFORM_NO_BREASTS ? "_no_breasts" : ""]"
-		var/icon/female_cropping_mask = icon('icons/mob/clothing/under/masking_helpers.dmi', female_icon_state)
+		var/icon/female_cropping_mask = (type & FEMALE_UNIFORM_LOWER_ONLY) ? female_lower_cut_mask() : icon('icons/mob/clothing/under/masking_helpers.dmi', female_icon_state) // APHELION EDIT CHANGE - FITNESS - The lower body's cut alone, over pecs - ORIGINAL: var/icon/female_cropping_mask = icon('icons/mob/clothing/under/masking_helpers.dmi', female_icon_state)
 		female_clothing_icon = icon(icon, icon_state)
 		female_clothing_icon.Blend(female_cropping_mask, ICON_MULTIPLY)
 		female_clothing_icon = fcopy_rsc(female_clothing_icon)
@@ -674,6 +706,9 @@ There are several things that need to be remembered:
 /// Modifies a sprite to conform to custom body shapes
 /obj/item/proc/get_bodyshape_icon(icon/base_icon, key, greyscale_colors, bodyshape)
 	ASSERT(istext(key), "get_bodyshape_icon: no key passed")
+	if(bodyshape & BODYSHAPE_CERULEAN)
+		if((bodyshapes_with_variations & BODYSHAPE_CERULEAN) || (supports_variations_flags & (CERULEAN_MASKING)))
+			return generate_cerulean_icons(base_icon, key, greyscale_colors, bodyshape)
 	if((bodyshape & BODYSHAPE_DIGITIGRADE) && (supports_variations_flags & CLOTHING_DIGITIGRADE_MASK) && !(supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION)) // NOVA EDIT CHANGE - ORIGINAL: if((bodyshape & BODYSHAPE_DIGITIGRADE) && (supports_variations_flags & CLOTHING_DIGITIGRADE_MASK))
 		var/used_greyscale = greyscale_colors
 		if(isnull(used_greyscale) || length(SSgreyscale.ParseColorString(used_greyscale)) > 1)
@@ -717,18 +752,6 @@ There are several things that need to be remembered:
 			return icon(resulting_icon)
 	return base_icon
 	// NOVA EDIT ADDITION END
-
-/// Modifies a sprite to replace the legs with a new version
-/proc/replace_icon_legs(icon/base_icon, icon/new_legs)
-	var/static/icon/leg_mask
-	if(!leg_mask)
-		leg_mask = icon('icons/mob/clothing/under/masking_helpers.dmi', "digi_leg_mask")
-
-	// cuts the legs off
-	base_icon.Blend(leg_mask, ICON_SUBTRACT)
-	// staples the new legs on
-	base_icon.Blend(new_legs, ICON_OVERLAY)
-	return base_icon
 
 /**
  * Generates a digitigrade version of this item's worn icon
@@ -874,6 +897,7 @@ generate/load female uniform sprites matching all previously decided variables
 			greyscale_colors = greyscale_colors,
 			bodyshape = bodyshape,
 		)
+	building_icon = fit_worn_icon(building_icon, file2use, t_state, female_uniform, bodyshape, isinhands) // APHELION EDIT ADDITION - FITNESS - Fitted to the wearer's fitness limbs, after every step that redraws the legs
 	if(building_icon)
 		draw_target = mutable_appearance(building_icon, layer = -layer2use)
 	else
@@ -882,6 +906,7 @@ generate/load female uniform sprites matching all previously decided variables
 	//Get the overlays for this item when it's being worn
 	//eg: ammo counters, primed grenade flashes, etc.
 	var/list/worn_overlays = worn_overlays(draw_target, isinhands, file2use, bodyshape)
+	fit_worn_glows(worn_overlays, file2use, t_state, bodyshape, isinhands) // APHELION EDIT ADDITION - FITNESS - Glows drawn from the worn sheet take the sprite's fit
 	if(length(worn_overlays))
 		draw_target.overlays += worn_overlays
 	draw_target = color_atom_overlay(draw_target)
@@ -891,6 +916,7 @@ generate/load female uniform sprites matching all previously decided variables
 	var/mutable_appearance/standing = mutable_appearance(layer = -layer2use, appearance_flags = KEEP_TOGETHER)
 	standing.overlays += draw_target
 	var/list/separate_overlays = separate_worn_overlays(standing, draw_target, isinhands, file2use, bodyshape)
+	if(dirt_stain_slot) dirt_order_worn(separate_overlays) // APHELION EDIT ADDITION - DIRT - The stain goes under dirt that landed after it
 	if(length(separate_overlays))
 		standing.overlays += separate_overlays
 	else // Don't nest overlays if there's nothing to nest against
@@ -950,31 +976,41 @@ generate/load female uniform sprites matching all previously decided variables
 	if(HAS_TRAIT(src, TRAIT_HUSK) || HAS_TRAIT(src, TRAIT_INVISIBLE_MAN) || HAS_TRAIT(src, TRAIT_NO_UNDERWEAR))
 		return .
 
+	var/body_type = MALE
+	if(dna.species.sexes)
+		var/obj/item/bodypart/chest/our_chest = get_bodypart(BODY_ZONE_CHEST)
+		if(our_chest?.is_dimorphic)
+			body_type = physique
+
 	// Underwear, Undershirts & Socks
 	if(underwear && !(underwear_visibility & UNDERWEAR_HIDE_UNDIES)) // NOVA EDIT CHANGE - ORIGINAL: if(underwear)
 		var/datum/sprite_accessory/clothing/underwear/undie_accessory = SSaccessories.underwear_list[underwear]
-		var/mutable_appearance/underwear_overlay = undie_accessory?.make_appearance(underwear_color, physique, bodyshape)
+		var/mutable_appearance/underwear_overlay = undie_accessory?.make_appearance(underwear_color, body_type, bodyshape, src) // APHELION EDIT CHANGE - ORIGINAL: var/mutable_appearance/underwear_overlay = undie_accessory?.make_appearance(underwear_color, body_type, bodyshape)
 		if(underwear_overlay)
+			// APHELION EDIT ADDITION START - BULGE - A revealing loincloth is drawn with its lifted flap cut away (bulge module).
+			if(organs_slot[ORGAN_SLOT_PENIS])
+				underwear_overlay = bulge_cut_worn(BODY_LAYER, underwear_overlay)
+			// APHELION EDIT ADDITION END
 			. += underwear_overlay
 
 	// NOVA EDIT ADDITION START - Bras
 	if(bra && !(underwear_visibility & UNDERWEAR_HIDE_BRA))
 		var/datum/sprite_accessory/clothing/bra/bra_accessory = SSaccessories.bra_list[bra]
-		var/mutable_appearance/bra_overlay = bra_accessory?.make_appearance(bra_color, physique, bodyshape)
+		var/mutable_appearance/bra_overlay = bra_accessory?.make_appearance(bra_color, body_type, bodyshape, src)
 		if(bra_accessory)
 			. += bra_overlay
 
 	// NOVA EDIT ADDITION END - Bras
 	if(undershirt && !(underwear_visibility & UNDERWEAR_HIDE_SHIRT)) // NOVA EDIT CHANGE - ORIGINAL: if(undershirt))
 		var/datum/sprite_accessory/clothing/undershirt/shirt_accessory = SSaccessories.undershirt_list[undershirt]
-		var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(undershirt_color, physique, bodyshape) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(null, physique, bodyshape)
+		var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(undershirt_color, body_type, bodyshape, src) // APHELION EDIT CHANGE - ORIGINAL: var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(undershirt_color, body_type, bodyshape) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(null, body_type, bodyshape)
 		if(shirt_overlay)
 			. += shirt_overlay
 
 	/* // NOVA EDIT REMOVAL START - Original TG sock handling
 	if(socks && num_legs >= 2 && !(bodyshape & BODYSHAPE_DIGITIGRADE))
 		var/datum/sprite_accessory/clothing/socks/sock_accessory = SSaccessories.socks_list[socks]
-		var/mutable_appearance/socks_overlay = sock_accessory?.make_appearance(null, physique, bodyshape)
+		var/mutable_appearance/socks_overlay = sock_accessory?.make_appearance(null, body_type, bodyshape)
 		if(socks_overlay)
 			. += socks_overlay
 	*/ // NOVA EDIT REMOVAL END
@@ -983,7 +1019,7 @@ generate/load female uniform sprites matching all previously decided variables
 		var/datum/mutant_bodypart/taur_body = dna.mutant_bodyparts[FEATURE_TAUR]
 		if(isnull(taur_body))
 			var/datum/sprite_accessory/clothing/socks/sock_accessory = SSaccessories.socks_list[socks]
-			var/mutable_appearance/socks_overlay = sock_accessory?.make_appearance(socks_color, physique, bodyshape)
+			var/mutable_appearance/socks_overlay = sock_accessory?.make_appearance(socks_color, body_type, bodyshape, src)
 			if(socks_overlay)
 				. += socks_overlay
 	// NOVA EDIT ADDITION END
@@ -1096,11 +1132,16 @@ generate/load female uniform sprites matching all previously decided variables
 /mob/living/carbon/human/proc/apply_height_filter(image/appearance)
 	PRIVATE_PROC(TRUE)
 
-	var/static/icon/cut_torso_mask = icon('icons/effects/cut.dmi', "Cut1")
-	var/static/icon/cut_legs_mask = icon('icons/effects/cut.dmi', "Cut2")
-	var/static/icon/lenghten_torso_mask = icon('icons/effects/cut.dmi', "Cut3")
-	var/static/icon/lenghten_legs_mask = icon('icons/effects/cut.dmi', "Cut4")
-	var/static/icon/lenghten_arms_mask = icon('icons/effects/cut.dmi', "Cut5")
+	var/static/icon/cut_torso_mask = wide_height_map('icons/effects/cut.dmi', "Cut1") // APHELION EDIT CHANGE - FITNESS - Maps tiled three wide, so wide images stretch end to end (fitness module.md, Height) - ORIGINAL: var/static/icon/cut_torso_mask = icon('icons/effects/cut.dmi', "Cut1")
+	var/static/icon/cut_legs_mask = wide_height_map('icons/effects/cut.dmi', "Cut2") // APHELION EDIT CHANGE - FITNESS - ORIGINAL: var/static/icon/cut_legs_mask = icon('icons/effects/cut.dmi', "Cut2")
+	var/static/icon/lenghten_torso_mask = wide_height_map('icons/effects/cut.dmi', "Cut3") // APHELION EDIT CHANGE - FITNESS - ORIGINAL: var/static/icon/lenghten_torso_mask = icon('icons/effects/cut.dmi', "Cut3")
+	var/static/icon/lenghten_legs_mask = wide_height_map('icons/effects/cut.dmi', "Cut4") // APHELION EDIT CHANGE - FITNESS - ORIGINAL: var/static/icon/lenghten_legs_mask = icon('icons/effects/cut.dmi', "Cut4")
+	var/static/icon/lenghten_arms_mask = wide_height_map('icons/effects/cut.dmi', "Cut5") // APHELION EDIT CHANGE - FITNESS - ORIGINAL: var/static/icon/lenghten_arms_mask = icon('icons/effects/cut.dmi', "Cut5")
+	// APHELION EDIT ADDITION START - FITNESS - A human torso stretches and shrinks below the pecs (fitness module.md, Height)
+	var/static/icon/human_cut_torso_mask = wide_height_map('modular_aphelion/modules/fitness/icons/height_cuts.dmi', "cut_torso")
+	var/static/icon/human_gnome_cut_torso_mask = wide_height_map('modular_aphelion/modules/fitness/icons/height_cuts.dmi', "gnome_cut_torso")
+	var/static/icon/human_lenghten_torso_mask = wide_height_map('modular_aphelion/modules/fitness/icons/height_cuts.dmi', "lengthen_torso")
+	// APHELION EDIT ADDITION END
 
 	appearance.remove_filter(list(
 		"Cut_Torso",
@@ -1163,7 +1204,7 @@ generate/load female uniform sprites matching all previously decided variables
 					list(
 						"name" = "Gnome_Cut_Torso",
 						"priority" = 1,
-						"params" = displacement_map_filter(cut_torso_mask, x = 0, y = 0, size = 2),
+						"params" = displacement_map_filter(human_gnome_cut_torso_mask, x = 0, y = 0, size = 2), // APHELION EDIT CHANGE - FITNESS - ORIGINAL: "params" = displacement_map_filter(cut_torso_mask, x = 0, y = 0, size = 2),
 					),
 					list(
 						"name" = "Gnome_Cut_Legs",
@@ -1177,7 +1218,7 @@ generate/load female uniform sprites matching all previously decided variables
 				list(
 					"name" = "Cut_Torso",
 					"priority" = 1,
-					"params" = displacement_map_filter(cut_torso_mask, x = 0, y = 0, size = 1),
+					"params" = displacement_map_filter(human_cut_torso_mask, x = 0, y = 0, size = 1), // APHELION EDIT CHANGE - FITNESS - ORIGINAL: "params" = displacement_map_filter(cut_torso_mask, x = 0, y = 0, size = 1),
 				),
 				list(
 					"name" = "Cut_Legs",
@@ -1194,7 +1235,7 @@ generate/load female uniform sprites matching all previously decided variables
 				list(
 					"name" = "Lenghten_Torso",
 					"priority" = 1,
-					"params" = displacement_map_filter(lenghten_torso_mask, x = 0, y = 0, size = 1),
+					"params" = displacement_map_filter(human_lenghten_torso_mask, x = 0, y = 0, size = 1), // APHELION EDIT CHANGE - FITNESS - ORIGINAL: "params" = displacement_map_filter(lenghten_torso_mask, x = 0, y = 0, size = 1),
 				),
 				list(
 					"name" = "Lenghten_Legs",
@@ -1207,7 +1248,7 @@ generate/load female uniform sprites matching all previously decided variables
 				list(
 					"name" = "Lenghten_Torso",
 					"priority" = 1,
-					"params" = displacement_map_filter(lenghten_torso_mask, x = 0, y = 0, size = 1),
+					"params" = displacement_map_filter(human_lenghten_torso_mask, x = 0, y = 0, size = 1), // APHELION EDIT CHANGE - FITNESS - ORIGINAL: "params" = displacement_map_filter(lenghten_torso_mask, x = 0, y = 0, size = 1),
 				),
 				list(
 					"name" = "Lenghten_Arms",
@@ -1261,16 +1302,25 @@ generate/load female uniform sprites matching all previously decided variables
 	var/i = 1
 	while (i <= length(parsed_overlays))
 		var/mutable_appearance/overlay = parsed_overlays[i]
-		if (!isimage(overlay)) // Malformed overlays, etc
+		if (!isimage(overlay) && !isappearance(overlay)) // Malformed overlays, etc // APHELION EDIT CHANGE - WORN_EMISSIVES - nested sprites read back as appearances - ORIGINAL: if (!isimage(overlay)) // Malformed overlays, etc
 			i += 1
 			continue
 		var/overlay_x = overlay.pixel_x + overlay.pixel_w
 		var/overlay_y = overlay.pixel_y + overlay.pixel_z
-		if (!isnull(parsed_overlays[overlay])) // Nested overlay
+		if (islist(parsed_overlays[overlay])) // Nested overlay
 			overlay_x += parsed_overlays[overlay][SUB_OVERLAY_X_INDEX]
 			overlay_y += parsed_overlays[overlay][SUB_OVERLAY_Y_INDEX]
+		/* // APHELION EDIT REMOVAL START - WORN_EMISSIVES - appearances have no procs
 		cached_body_width = max(cached_body_width, overlay.get_cached_width())
 		cached_body_height = max(cached_body_height, overlay.get_cached_height())
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - WORN_EMISSIVES - appearances have no procs
+		var/list/dimensions = isnull(overlay.icon) ? null : GLOB.owned_masked_leg_icon_dimensions[overlay.icon]
+		if(!isnull(overlay.icon) && isnull(dimensions))
+			dimensions = get_icon_dimensions(overlay.icon)
+		cached_body_width = max(cached_body_width, dimensions?["width"] || 0)
+		cached_body_height = max(cached_body_height, dimensions?["height"] || 0)
+		// APHELION EDIT ADDITION END
 		cached_body_min_x_offset = min(cached_body_min_x_offset, overlay_x)
 		cached_body_min_y_offset = min(cached_body_min_y_offset, overlay_y)
 		for (var/sub_overlay in overlay.overlays)

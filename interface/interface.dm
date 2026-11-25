@@ -50,8 +50,13 @@ GAME_VERB_HIDDEN(/client, config, "config")
 		return
 	DIRECT_OUTPUT(src, link(configurl))
 
-GAME_VERB_DESC(/client, reportissue, "report-issue", "Report an issue", null)
+GAME_VERB_DESC(/client, reportissue, "Report a bug", "Report a bug", "OOC") // APHELION EDIT CHANGE - BUG_REPORTING - plain words for bug reports. ORIGINAL: GAME_VERB_DESC(/client, reportissue, "report-issue", "Report an issue", null)
 
+	// APHELION EDIT ADDITION START - BUG_REPORTING - the in-game report form when the reporting bridge is set up, the GitHub form below for guests
+	if(bug_reports_enabled() && open_bug_report())
+		return
+
+	// APHELION EDIT ADDITION END - BUG_REPORTING
 	var/githuburl = CONFIG_GET(string/githuburl)
 	if(!githuburl)
 		to_chat(src, span_danger("The Github URL is not set in the server configuration."))
@@ -62,8 +67,8 @@ GAME_VERB_DESC(/client, reportissue, "report-issue", "Report an issue", null)
 
 	// NOVA EDIT ADDITION START
 	var/issue_source_message = "Are you reporting a TG issue, or an Aphelion issue?\
-		<br>If you are unsure whether the problem comes from upstream or not, choose 'Aphelion Issue'."
-	var/issue_source = tg_alert(src, issue_source_message, "Report Issue", "Aphelion Issue", "TG Upstream Issue")
+		If you are unsure whether the problem comes from upstream or not, choose 'Aphelion Issue'."
+	var/issue_source = tgui_alert(src, issue_source_message, "Report Issue", list("Aphelion Issue", "TG Upstream Issue"))
 	if(isnull(issue_source))
 		return
 	if(issue_source == "TG Upstream Issue")
@@ -76,7 +81,7 @@ GAME_VERB_DESC(/client, reportissue, "report-issue", "Report an issue", null)
 
 	// We still use tg_alert here because some people were concerned that if someone wanted to report that tgui wasn't working
 	// then the report issue button being tgui-based would be problematic.
-	if(tg_alert(src, message, "Report Issue", "Yes", "No") != "Yes")
+	if(tgui_alert(src, message, "Report Issue", list("Yes", "No")) != "Yes") // APHELION EDIT CHANGE - NO we don't. - ORIGINAL: if(tg_alert(src, message, "Report Issue", "Yes", "No") != "Yes")
 		return
 
 	var/base_link = githuburl + "/issues/new?template=bug_report_form.yml"

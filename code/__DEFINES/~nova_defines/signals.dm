@@ -15,6 +15,8 @@
 #define COMSIG_MOB_GIVE_DIRECT_CONTROL "mob_give_direct_control"
 /// Lets objects subscribe to step events on a target mob.
 #define COMSIG_GENERAL_STEP_ACTION "general_step_action"
+/// From /obj/item/organ/genital/set_size(), which does not redraw the owner: (obj/item/organ/genital/updated_genital)
+#define COMSIG_HUMAN_GENITAL_UPDATED "human_genital_updated"
 
 //Gun signals
 ///When a gun is switched to automatic fire mode
@@ -103,11 +105,8 @@
 /// Whenever the round ends
 #define COMSIG_TICKER_ROUND_ENDED "ticker_round_ended"
 
-///from base of atom/fire_act(): (exposed_temperature, exposed_volume)
-#define COMSIG_ATOM_PRE_FIRE_ACT "atom_fire_act"
-
-///from base of /datum/preference_middleware/jobs/proc/set_job_title() and /datum/preference_middleware/jobs/proc/set_job_preference: ()
-#define COMSIG_JOB_PREF_UPDATED "job_pref_updated"
+/// From /obj/fire_act(), before damage and ignition: (exposed_temperature, exposed_volume)
+#define COMSIG_ATOM_PRE_FIRE_ACT "atom_pre_fire_act"
 
 /// When a gun's safety is toggled.
 #define COMSIG_GUN_SAFETY_TOGGLED "gun_safety_toggled"
@@ -119,3 +118,6 @@
 /// Gets called on the target, with (hiding, play_feedback = TRUE) as its args.
 /// Used for `/datum/element/can_hide`
 #define COMSIG_MOVABLE_TOGGLE_HIDING "movable_toggle_hiding"
+
+/// From /datum/status_effect/climax/on_apply(), on the mob that climaxed: ()
+#define COMSIG_MOB_CLIMAXED "mob_climaxed"

@@ -18,7 +18,6 @@ mkdir -p \
     $1/sound/runtime \
     $1/strings \
     $1/tgui/public \
-    $1/tgui/packages/tgfont/dist
 
 if [ -d ".git" ]; then
   mkdir -p $1/.git/logs
@@ -38,6 +37,7 @@ find modular_nova/modules/GAGS/nsfw/json_configs -name \*.json -exec cp --parent
 # APHELION EDIT ADDITION START - Include Aphelion runtime icon assets
 mkdir -p $1/modular_aphelion
 find modular_aphelion/ -name \*.dmi -exec cp --parents {} $1 \;
+find modular_aphelion/ -name \*.json -exec cp --parents {} $1 \;
 
 # APHELION EDIT ADDITION END
 cp tgstation.dmb tgstation.rsc $1/
@@ -48,7 +48,6 @@ cp -r icons/* $1/icons/
 cp -r sound/runtime/* $1/sound/runtime/
 cp -r strings/* $1/strings/
 cp -r tgui/public/* $1/tgui/public/
-cp -r tgui/packages/tgfont/dist/* $1/tgui/packages/tgfont/dist/
 
 #remove .dm files from _maps
 

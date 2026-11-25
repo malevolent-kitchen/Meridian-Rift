@@ -1,0 +1,11 @@
+ADMIN_VERB(dirt_clear, R_ADMIN, "Clear Dirt", "Takes all dirt off a human: skin, parts and worn items.", ADMIN_CATEGORY_DEBUG)
+	VERB_ARG_TYPED(target, VERB_ARG_TYPE_MOB, VERB_ARG_SOURCE_VIEW, /mob/living/carbon/human)
+	if(!ishuman(target))
+		to_chat(user, span_warning("Only humans take dirt."), confidential = TRUE)
+		return
+	for(var/datum/component/dirtiness/carrier as anything in dirt_carriers(target))
+		carrier.clear_mess()
+	to_chat(user, span_notice("You took the dirt off [target]."), confidential = TRUE)
+	message_admins("[key_name_admin(user)] used Clear Dirt on [ADMIN_LOOKUPFLW(target)].")
+	log_admin("[key_name(user)] used Clear Dirt on [key_name(target)].")
+	BLACKBOX_LOG_ADMIN_VERB("Clear Dirt")

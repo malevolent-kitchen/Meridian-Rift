@@ -94,9 +94,7 @@
 /obj/item/robot_model/proc/get_inactive_modules()
 	. = list()
 	var/mob/living/silicon/robot/cyborg = loc
-	for(var/module in get_usable_modules())
-		if(!(module in cyborg.held_items))
-			. += module
+	. += get_usable_modules() - cyborg.get_held_items()
 	if(!cyborg.emagged)
 		. += emag_modules
 
@@ -134,7 +132,7 @@
 	var/mob/living/silicon/robot/cyborg = loc
 	if (!istype(cyborg))
 		return
-	var/list/held_modules = cyborg.held_items.Copy()
+	var/list/held_modules = cyborg.get_held_items()
 	var/active_module = cyborg.module_active
 	//move everything out of the model's inventory
 	for(var/obj/item/module as anything in modules)
@@ -249,6 +247,7 @@
 	if(!new_model.be_transformed_to(src, forced))
 		qdel(new_model)
 		return
+	new_model.cyborg_resolve_installed_skin() // APHELION EDIT ADDITION - CYBORG_CUSTOMIZATION
 	cyborg.drop_all_held_items()
 	cyborg.model = new_model
 	cyborg.update_module_innate()
@@ -285,16 +284,17 @@
 				if (TRAIT_R_WIDE in details[SKIN_FEATURES])
 					var/image/reskin = reskin_icons[skin]
 					reskin.pixel_x -= 16
-			//NOVA EDIT END
+			// NOVA EDIT ADDITION END
 		var/borg_skin = show_radial_menu(cyborg, cyborg, reskin_icons, custom_check = CALLBACK(src, PROC_REF(check_menu), cyborg, old_model), radius = 38, require_near = TRUE)
 		if(!borg_skin)
 			return FALSE
 		var/list/details = borg_skins[borg_skin]
-		//NOVA EDIT START
+		// NOVA EDIT ADDITION START
 		if(cyborg.hasExpanded && (((TRAIT_R_WIDE in details[SKIN_FEATURES]) && (TRAIT_R_WIDE in model_features)) || ((TRAIT_R_TALL in details[SKIN_FEATURES]) && (TRAIT_R_TALL in model_features))))
 			to_chat(cyborg, span_warning("You can't make yourself into a larger frame when you've already used an expander!"))
 			return FALSE
-		//NOVA EDIT END
+		cyborg_customization_skin = borg_skin
+		// NOVA EDIT ADDITION END
 		if(!isnull(details[SKIN_ICON_STATE]))
 			cyborg_base_icon = details[SKIN_ICON_STATE]
 		if(!isnull(details[SKIN_ICON]))
@@ -449,8 +449,8 @@
 	model_select_icon = "engineer"
 	model_traits = list(TRAIT_NEGATES_GRAVITY)
 	hat_offset = list("north" = list(0, -4), "south" = list(0, -4), "east" = list(4, -4), "west" = list(-4, -4))
-	///Weakref to the night vision action
-	var/datum/weakref/night_vision_ref
+	///Weakref to the meson vision action
+	var/datum/weakref/meson_vision_ref
 
 /datum/action/cooldown/borg_meson
 	name = "Toggle Meson Vision"
@@ -458,12 +458,22 @@
 	button_icon_state = "meson"
 
 /datum/action/cooldown/borg_meson/Activate()
-	var/mob/living/silicon/robot/borg = owner
-	if(borg.sight & SEE_TURFS)
-		borg.sight_mode = BORGDEFAULT
+	if(HAS_TRAIT_FROM(owner, TRAIT_MESON_VISION, ACTION_TRAIT))
+		UnregisterSignal(owner, COMSIG_LIVING_RESTORE_INITIAL_SIGHT)
+		REMOVE_TRAIT(owner, TRAIT_MESON_VISION, ACTION_TRAIT)
 	else
-		borg.sight_mode = BORGMESON
-	borg.update_sight()
+		RegisterSignal(owner, COMSIG_LIVING_RESTORE_INITIAL_SIGHT, PROC_REF(on_initial_sight)) //order is important as update_sight() is called when the vision trait is added/removed
+		ADD_TRAIT(owner, TRAIT_MESON_VISION, ACTION_TRAIT)
+
+/datum/action/cooldown/borg_meson/Remove(mob/remove_from)
+	UnregisterSignal(owner, COMSIG_LIVING_RESTORE_INITIAL_SIGHT)
+	REMOVE_TRAIT(remove_from, TRAIT_MESON_VISION, ACTION_TRAIT)
+	return ..()
+
+///Add meson green shading to darker areas
+/datum/action/cooldown/borg_meson/proc/on_initial_sight(mob/living/source)
+	SIGNAL_HANDLER
+	source.lighting_color_cutoffs = blend_cutoff_colors(source.lighting_color_cutoffs, list(5, 15, 5))
 
 /obj/item/robot_model/engineering/be_transformed_to(obj/item/robot_model/old_model, forced = FALSE)
 	. = ..()
@@ -471,12 +481,12 @@
 		return
 
 	//Grant night vision action
-	var/datum/action/cooldown/borg_meson/night_vision = new(loc)
-	night_vision.Grant(loc)
-	night_vision_ref = WEAKREF(night_vision)
+	var/datum/action/cooldown/borg_meson/meson = new(loc)
+	meson.Grant(loc)
+	meson_vision_ref = WEAKREF(meson)
 
 /obj/item/robot_model/engineering/Destroy()
-	QDEL_NULL(night_vision_ref)
+	QDEL_NULL(meson_vision_ref)
 	return ..()
 
 /obj/item/robot_model/janitor
@@ -1057,12 +1067,22 @@
 	button_icon_state = "thermal"
 
 /datum/action/cooldown/borg_thermal/Activate()
-	var/mob/living/silicon/robot/borg = owner
-	if(borg.sight & SEE_MOBS)
-		borg.sight_mode = BORGDEFAULT
+	if(HAS_TRAIT_FROM(owner, TRAIT_THERMAL_VISION, ACTION_TRAIT))
+		UnregisterSignal(owner, COMSIG_LIVING_RESTORE_INITIAL_SIGHT)
+		REMOVE_TRAIT(owner, TRAIT_THERMAL_VISION, ACTION_TRAIT)
 	else
-		borg.sight_mode = BORGTHERM
-	borg.update_sight()
+		RegisterSignal(owner, COMSIG_LIVING_RESTORE_INITIAL_SIGHT, PROC_REF(on_initial_sight)) //order is important as update_sight() is called when the vision trait is added/removed
+		ADD_TRAIT(owner, TRAIT_THERMAL_VISION, ACTION_TRAIT)
+
+/datum/action/cooldown/borg_thermal/Remove(mob/remove_from)
+	UnregisterSignal(owner, COMSIG_LIVING_RESTORE_INITIAL_SIGHT)
+	REMOVE_TRAIT(remove_from, TRAIT_THERMAL_VISION, ACTION_TRAIT)
+	return ..()
+
+///Add thermal reddish tint to darker areas
+/datum/action/cooldown/borg_thermal/proc/on_initial_sight(mob/living/source)
+	SIGNAL_HANDLER
+	source.lighting_color_cutoffs = blend_cutoff_colors(source.lighting_color_cutoffs, list(25, 8, 5))
 
 /obj/item/robot_model/saboteur/be_transformed_to(obj/item/robot_model/old_model, forced = FALSE)
 	var/datum/action/cooldown/borg_thermal/thermal_vision = new(loc)
@@ -1100,8 +1120,8 @@
 
 /obj/item/robot_model/syndicate/kiltborg/do_transform_delay() //AUTO-EQUIPPING THESE TOOLS ANY EARLIER CAUSES RUNTIMES OH YEAH
 	. = ..()
-	robot.equip_to_slot(locate(/obj/item/claymore/highlander/robot) in basic_modules, 1)
-	robot.equip_to_slot(locate(/obj/item/pinpointer/nuke) in basic_modules, 2)
+	robot.put_in_hand(locate(/obj/item/claymore/highlander/robot) in basic_modules, 1) // APHELION EDIT CHANGE - ORIGINAL: robot.equip_to_slot(locate(/obj/item/claymore/highlander/robot) in basic_modules, 1)
+	robot.put_in_hand(locate(/obj/item/pinpointer/nuke) in basic_modules, 2) // APHELION EDIT CHANGE - ORIGINAL: robot.equip_to_slot(locate(/obj/item/pinpointer/nuke) in basic_modules, 2)
 	robot.place_on_head(new /obj/item/clothing/head/beret/highlander(robot)) //THE ONLY PART MORE IMPORTANT THAN THE SWORD IS THE HAT
 	ADD_TRAIT(robot.hat, TRAIT_NODROP, HIGHLANDER_TRAIT)
 
