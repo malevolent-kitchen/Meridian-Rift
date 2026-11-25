@@ -1,15 +1,3 @@
-GLOBAL_LIST_INIT(blacklisted_salvage_removal_types, typecacheof(list(
-		/mob/living,
-		/obj/effect/mob_spawn,
-		/obj/item/disk/nuclear,
-		/obj/item/hilbertshotel,
-		/obj/machinery/nuclearbomb,
-		/obj/narsie,
-		/obj/structure/blob,
-		/obj/structure/guardian_beacon,
-		/obj/tear_in_reality,
-	)))
-
 // Circuit and RND
 
 /obj/item/circuitboard/computer/salvage_computer

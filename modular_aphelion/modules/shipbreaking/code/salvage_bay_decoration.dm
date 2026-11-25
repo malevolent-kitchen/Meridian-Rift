@@ -1,5 +1,3 @@
-GLOBAL_LIST_EMPTY(shipbreaking_anchors)
-
 /turf/open/floor/engine/anchor_jack
 	name = "anchor jack"
 	desc = "An extraordinarily dense piece of material made to act as a 'space anchor' to arrest \
@@ -25,7 +23,8 @@ GLOBAL_LIST_EMPTY(shipbreaking_anchors)
 /obj/effect/mapping_helpers/salvage_anchor/Initialize(mapload)
 	. = ..()
 	if(starting_anchor)
-		GLOB.shipbreaking_anchors += src
+		var/list/start_anchors = get_start_anchors()
+		start_anchors += src
 
 // Mapping helpers need to be set to late init or theyw ill delete themselves, which we don't want to happen here
 // Because lateShuttleMove handles everything we need to do
@@ -38,8 +37,20 @@ GLOBAL_LIST_EMPTY(shipbreaking_anchors)
 
 /obj/effect/mapping_helpers/salvage_anchor/Destroy(force)
 	if(starting_anchor)
-		GLOB.shipbreaking_anchors -= src
+		var/list/start_anchors = get_start_anchors()
+		start_anchors -= src
 	return ..()
+
+/**
+ * Returns every start anchor, for the tether ends to find their partners.
+ *
+ * Returns:
+ * - list: the start anchors that exist.
+ */
+/obj/effect/mapping_helpers/salvage_anchor/proc/get_start_anchors()
+	RETURN_TYPE(/list)
+	var/static/list/start_anchors = list()
+	return start_anchors
 
 /obj/effect/mapping_helpers/salvage_anchor/end
 	name = "salvage anchor tether end"
@@ -52,7 +63,7 @@ GLOBAL_LIST_EMPTY(shipbreaking_anchors)
 	. = ..()
 	if(anchor_cable)
 		anchor_cable.Destroy()
-	for(var/obj/effect/mapping_helpers/salvage_anchor/anchor in GLOB.shipbreaking_anchors)
+	for(var/obj/effect/mapping_helpers/salvage_anchor/anchor as anything in get_start_anchors())
 		if(anchor.id_tag != id_tag)
 			continue
 		var/atom/start_anchor = get_turf(anchor)

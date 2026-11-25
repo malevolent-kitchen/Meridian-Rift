@@ -139,13 +139,29 @@
 		"THROW" = 0,
 	)
 
-/// Checks if any items in the areas of the docking port would be blocked by the cargo shuttle, and so shouldn't be deleted here
+/**
+ * Checks the ship for anything that must not be deleted with it, such as living things or the nuke and its disk.
+ *
+ * Returns:
+ * - boolean: TRUE when nothing aboard stops the ship being cleared.
+ */
 /obj/docking_port/mobile/salvage/proc/check_blacklist()
+	var/static/list/removal_blacklist = typecacheof(list(
+		/mob/living,
+		/obj/effect/mob_spawn,
+		/obj/item/disk/nuclear,
+		/obj/item/hilbertshotel,
+		/obj/machinery/nuclearbomb,
+		/obj/narsie,
+		/obj/structure/blob,
+		/obj/structure/guardian_beacon,
+		/obj/tear_in_reality,
+	))
 	for(var/area/shuttle_area as anything in shuttle_areas)
 		for (var/list/zlevel_turfs as anything in shuttle_area.get_zlevel_turf_lists())
 			for(var/turf/shuttle_turf as anything in zlevel_turfs)
 				for(var/atom/passenger in shuttle_turf.get_all_contents())
-					if((is_type_in_typecache(passenger, GLOB.blacklisted_salvage_removal_types) || HAS_TRAIT(passenger, TRAIT_BANNED_FROM_CARGO_SHUTTLE)) && !istype(passenger, /obj/docking_port))
+					if((is_type_in_typecache(passenger, removal_blacklist) || HAS_TRAIT(passenger, TRAIT_BANNED_FROM_CARGO_SHUTTLE)) && !istype(passenger, /obj/docking_port))
 						return FALSE
 	return TRUE
 
