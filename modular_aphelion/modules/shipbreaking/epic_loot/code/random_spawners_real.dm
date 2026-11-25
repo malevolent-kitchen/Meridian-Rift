@@ -53,8 +53,8 @@
 	name = "random pocket money"
 	icon_state = "random_pocket_valuable"
 	loot = list(
-		/obj/effect/spawner/random/entertainment/money_small = 2,
-		/obj/effect/spawner/random/entertainment/money = 1,
+		/obj/effect/spawner/random/entertainment/money_small/one = 2,
+		/obj/effect/spawner/random/entertainment/money/one = 1,
 		/obj/effect/spawner/random/entertainment/cigarette_pack = 1,
 		/obj/effect/spawner/random/entertainment/cigarette = 2,
 		/obj/effect/spawner/random/entertainment/wallet_lighter = 2,
