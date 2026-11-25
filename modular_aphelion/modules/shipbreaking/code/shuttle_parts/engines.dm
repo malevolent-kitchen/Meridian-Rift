@@ -1,8 +1,3 @@
-// All of these copied from shuttle_engines.dm
-#define ENGINE_UNWRENCHED 0
-#define ENGINE_WRENCHED 1
-#define ENGINE_WELDED 2
-
 /obj/machinery/power/shuttle_engine/heater/salvage
 	name = "combustion chamber"
 	desc = "Large tanks, turbopumps, valves, pipes, everything you need to combine chemical fuels into just the right \
@@ -21,22 +16,11 @@
 	. = ..()
 	ADD_TRAIT(src, TRAIT_RECYCLE_LIKE_ITEM, TRAIT_GENERIC)
 
-// Identical to connect_to_shuttle on regular engines, but engine_list += src is changed to |=
-// This is because of a bug where engines will double register with their shuttle due to how shipbreaking loads them
-// Which results in the ability to softlock that shipbreaking dock for the rest of the round
+// skip the second link-up a reused shuttle id causes, which would softlock the dock
 /obj/machinery/power/shuttle_engine/heater/salvage/connect_to_shuttle(mapload, obj/docking_port/mobile/port, obj/docking_port/stationary/dock)
-	if(!port)
+	if(src in port?.engine_list)
 		return FALSE
-	connected_ship = port
-	connected_ship.engine_list |= src
-	if(mapload)
-		connected_ship.initial_engine_power += engine_power
-	if(engine_state == ENGINE_WELDED)
-		alter_engine_power(engine_power)
-
-// Don't want people accidentally deconstructing these and losing all the resources
-/obj/machinery/power/shuttle_engine/heater/salvage/crowbar_act(mob/living/user, obj/item/tool)
-	return
+	return ..()
 
 /obj/machinery/power/shuttle_engine/propulsion/salvage
 	name = "chemical propulsion engine"
@@ -57,23 +41,8 @@
 	. = ..()
 	ADD_TRAIT(src, TRAIT_RECYCLE_LIKE_ITEM, TRAIT_GENERIC)
 
-// Identical to connect_to_shuttle on regular engines, but engine_list += src is changed to |=
-// This is because of a bug where engines will double register with their shuttle due to how shipbreaking loads them
-// Which results in the ability to softlock that shipbreaking dock for the rest of the round
+// skip the second link-up a reused shuttle id causes, which would softlock the dock
 /obj/machinery/power/shuttle_engine/propulsion/salvage/connect_to_shuttle(mapload, obj/docking_port/mobile/port, obj/docking_port/stationary/dock)
-	if(!port)
+	if(src in port?.engine_list)
 		return FALSE
-	connected_ship = port
-	connected_ship.engine_list |= src
-	if(mapload)
-		connected_ship.initial_engine_power += engine_power
-	if(engine_state == ENGINE_WELDED)
-		alter_engine_power(engine_power)
-
-// Don't want people accidentally deconstructing these and losing all the resources
-/obj/machinery/power/shuttle_engine/propulsion/salvage/crowbar_act(mob/living/user, obj/item/tool)
-	return
-
-#undef ENGINE_UNWRENCHED
-#undef ENGINE_WRENCHED
-#undef ENGINE_WELDED
+	return ..()
