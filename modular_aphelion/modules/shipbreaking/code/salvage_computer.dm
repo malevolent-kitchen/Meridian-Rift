@@ -180,12 +180,17 @@ GLOBAL_LIST_EMPTY(shipbreaking_templates)
 	if(bay_occupied)
 		say("Bay already occupied, or currently retrieving salvage, please wait.")
 		return
+	if(SSshuttle.shuttle_loading)
+		say("Shuttle traffic is busy, please try again in a moment.")
+		return
 	if(docking_clamp.check_for_clear_bay())
 		say("Please ensure salvage bay is clear of work crew before collecting salvage.")
 		return
 	bay_occupied = TRUE
 	salvage_template = new salvage_template()
+	SSshuttle.shuttle_loading = TRUE
 	var/obj/docking_port/mobile/loaded_port = SSshuttle.action_load(salvage_template, docking_clamp.docking_port, FALSE)
+	SSshuttle.shuttle_loading = FALSE
 	if(loaded_port && (docking_clamp.docking_port.get_docked() == loaded_port))
 		say("Salvage clamps retrieving ship now, please stand clear of the work bay.")
 		salvage_template.apply_abandoned_condition(loaded_port.shuttle_areas)
