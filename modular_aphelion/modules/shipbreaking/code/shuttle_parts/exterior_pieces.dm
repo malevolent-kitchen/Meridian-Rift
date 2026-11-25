@@ -82,26 +82,28 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/shuttle_decoration/radiator, 4)
 		. += span_notice("The gauge on the control panel shows the tanks are empty, it must be used up.")
 
 /obj/structure/shuttle_decoration/extinguisher/interact(mob/user)
-	if(!anchored)
-		return
-	if(used_up)
+	if(!anchored || used_up)
 		return
 	if(!do_after(user, switch_time, src))
 		return
+	if(!anchored || used_up)
+		return
 	playsound(src, 'sound/effects/bamf.ogg', 75, TRUE)
-	var/turf/foam_turf = get_step(src, REVERSE_DIR(dir))
-	make_the_foam(foam_turf)
+	make_the_foam()
 
 /obj/structure/shuttle_decoration/extinguisher/atom_break(damage_flag)
 	. = ..()
-	var/turf/foam_turf = get_step(src, dir)
-	make_the_foam(foam_turf)
+	if(!used_up)
+		make_the_foam()
 
-/// Makes a cloud of extinguisher foam at the tile given
-/obj/structure/shuttle_decoration/extinguisher/proc/make_the_foam(turf/target_turf)
+/**
+ * Floods the tile on the other side of the mounting wall with extinguisher foam, and uses up the tanks.
+ */
+/obj/structure/shuttle_decoration/extinguisher/proc/make_the_foam()
+	used_up = TRUE
 	var/datum/reagents/foam_reagents = new /datum/reagents/(60)
 	foam_reagents.add_reagent(/datum/reagent/firefighting_foam, 60)
-	var/datum/effect_system/fluid_spread/foam/foam = new(loc, 4, holder = src, location = target_turf, carry = foam_reagents)
+	var/datum/effect_system/fluid_spread/foam/foam = new(get_step(src, REVERSE_DIR(dir)), 4, holder = src, carry = foam_reagents)
 	foam.start()
 
 MAPPING_DIRECTIONAL_HELPERS(/obj/structure/shuttle_decoration/extinguisher, 4)
