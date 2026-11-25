@@ -17,11 +17,12 @@
 	var/loot_spawn_dice_string = "2d4+1"
 	/// How long this takes to remove
 	var/removal_time = 3 SECONDS
+	/// The world.time after which an empty structure may fill again
+	var/next_refill_time = 0
 
 /obj/structure/maintenance_loot_structure/Initialize(mapload)
 	. = ..()
 	create_storage(storage_type = storage_datum_to_use)
-	make_contents()
 	register_context()
 
 /obj/structure/maintenance_loot_structure/add_context(atom/source, list/context, obj/item/held_item, mob/user)
@@ -63,22 +64,20 @@
 	atom_storage.open_storage(user)
 	return TRUE
 
-/// Fills random contents into this structure's inventory, starting a loop to respawn loot if the container is empty later
-/obj/structure/maintenance_loot_structure/proc/make_contents()
-	var/refill_check_time = rand(15 MINUTES, 30 MINUTES)
-	spawn_loot()
-	addtimer(CALLBACK(src, PROC_REF(make_contents)), refill_check_time)
-
-/// Spawns a random amount of loot into the structure, random numbers based on the amount of storage slots inside it
-/obj/structure/maintenance_loot_structure/proc/spawn_loot()
-	if(length(contents))
-		for(var/obj/thing in contents)
-			qdel(thing)
+/**
+ * Fills the structure with fresh loot when it is empty and its refill time has passed.
+ *
+ * Runs when a living mob opens it, so loot only exists once someone looks inside
+ * and nothing a player stored is ever replaced.
+ */
+/obj/structure/maintenance_loot_structure/proc/try_refill()
+	if(length(contents) || world.time < next_refill_time)
+		return
+	next_refill_time = world.time + rand(15 MINUTES, 30 MINUTES)
 	var/random_loot_amount = roll(loot_spawn_dice_string)
 	for(var/loot_spawn in 1 to random_loot_amount)
 		var/obj/new_loot = pick_weight(loot_weighted_list)
 		new new_loot(src)
-	Shake(2, 2, 1 SECONDS)
 
 /datum/storage/maintenance_loot_structure
 	max_slots = 9
@@ -89,6 +88,18 @@
 	open_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/plastic.mp3'
 	screen_max_columns = 3
 	insert_on_attack = FALSE
+
+/**
+ * Rolls loot into the structure before a living mob sees inside.
+ *
+ * Arguments:
+ * - to_show: the mob opening the storage.
+ */
+/datum/storage/maintenance_loot_structure/open_storage(mob/living/to_show)
+	if(isliving(to_show))
+		var/obj/structure/maintenance_loot_structure/loot_structure = parent
+		loot_structure.try_refill()
+	return ..()
 
 // Loot items basetype, for convenience
 /obj/item/epic_loot
