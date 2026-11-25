@@ -100,24 +100,52 @@ GLOBAL_LIST_EMPTY(demolition_charges)
 			return
 	more_explosive = TRUE
 
-/// Decides on random effects to play when the detonator has been clicked but nothing happens yet
+/**
+ * Counts one press of a detonator, and sets the charge off once it has had enough.
+ */
 /obj/item/grenade/c4/demo_charge/proc/clack()
 	clacks++
 	if(prob(25))
 		do_sparks(3, FALSE, target)
-	if(clacks_needed > clacks)
-		return
-	if(obj_flags & EMAGGED)
+	if(clacks >= clacks_needed)
 		detonate()
-		return
-	if(istype(get_area(target), /area/shuttle/salvaged_shuttle))
-		detonate()
-		return
-	var/turf/station_check = get_turf(target)
-	if(!station_check || is_station_level(station_check.z))
-		balloon_alert_to_viewers("fizzles uselessly...")
-		return
-	detonate()
+
+/**
+ * Checks whether the charge may plant on, or go off at, an atom.
+ *
+ * Emagged charges work anywhere. Otherwise salvaged ships are fair game, and so is anywhere
+ * away from the station, CentCom and transit levels that is not aboard another shuttle.
+ *
+ * Arguments:
+ * - checked: the atom the charge is stuck to, or would be planted on
+ *
+ * Returns:
+ * - TRUE if the charge may go off there
+ */
+/obj/item/grenade/c4/demo_charge/proc/can_go_off_at(atom/checked)
+	var/turf/checked_turf = get_turf(checked)
+	if(!checked_turf)
+		return FALSE
+	var/area/checked_area = checked_turf.loc
+	if((obj_flags & EMAGGED) || istype(checked_area, /area/shuttle/salvaged_shuttle))
+		return TRUE
+	return !istype(checked_area, /area/shuttle) && !is_station_level(checked_turf.z) && !is_centcom_level(checked_turf.z) && !is_reserved_level(checked_turf.z)
+
+/**
+ * Goes off only where the charge is allowed to, and fizzles anywhere else.
+ *
+ * Arguments:
+ * - lanced_by: the mob that set the charge off, if any
+ *
+ * Returns:
+ * - FALSE if the charge fizzled, otherwise the c4 detonation result
+ */
+/obj/item/grenade/c4/demo_charge/detonate(mob/living/lanced_by)
+	var/atom/blast_site = target || src
+	if(!can_go_off_at(blast_site))
+		blast_site.balloon_alert_to_viewers("fizzles uselessly...")
+		return FALSE
+	return ..()
 
 /obj/item/grenade/c4/demo_charge/Destroy()
 	if(src in GLOB.demolition_charges)
@@ -128,16 +156,12 @@ GLOBAL_LIST_EMPTY(demolition_charges)
 	return
 
 /obj/item/grenade/c4/demo_charge/plant_c4(atom/bomb_target, mob/living/user)
-	if(!(obj_flags & EMAGGED))
-		if(isliving(bomb_target))
-			to_chat(user, span_warning("The demolition charge refuses to latch onto something living!"))
-			return FALSE
-		var/area/target_area = get_area(bomb_target)
-		var/turf/station_check = get_turf(user)
-		if(!istype(target_area, /area/shuttle/salvaged_shuttle))
-			if(!station_check || is_station_level(station_check.z))
-				to_chat(user, span_warning("The charge refuses to latch onto anything other than inactive salvage shuttles or areas nearby the station!"))
-				return FALSE
+	if(!(obj_flags & EMAGGED) && isliving(bomb_target))
+		to_chat(user, span_warning("The demolition charge refuses to latch onto something living!"))
+		return FALSE
+	if(!can_go_off_at(bomb_target))
+		to_chat(user, span_warning("The charge only latches on aboard salvaged ships, or away from the station, CentCom and other shuttles!"))
+		return FALSE
 	if(bomb_target != user && HAS_TRAIT(user, TRAIT_PACIFISM) && isliving(bomb_target))
 		to_chat(user, span_warning("You don't want to harm other living beings!"))
 		return FALSE
