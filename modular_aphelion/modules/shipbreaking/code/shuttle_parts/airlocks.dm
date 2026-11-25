@@ -80,8 +80,7 @@
 	deconstruct(TRUE)
 	return ITEM_INTERACT_SUCCESS
 
-/obj/structure/hull_plating/airlock/handle_deconstruct(disassembled)
-	. = ..()
+/obj/structure/hull_plating/airlock/atom_deconstruct(disassembled = TRUE)
 	new /obj/item/stack/sheet/iron(drop_location(), 4)
 	new /obj/item/stack/sheet/mineral/titanium(drop_location(), 2)
 

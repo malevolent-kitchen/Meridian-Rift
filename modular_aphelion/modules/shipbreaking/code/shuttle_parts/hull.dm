@@ -18,10 +18,6 @@
 		fall_and_crush(get_turf(hit_atom), crush_damage, paralyze_time = 4 SECONDS, rotation = 0)
 	return ..()
 
-/obj/structure/hull_plating/handle_deconstruct(disassembled)
-	if(obj_flags & NO_DEBRIS_AFTER_DECONSTRUCTION)
-		return
-
 /obj/structure/hull_plating/nanocarbon
 	name = "nanocarbon panels"
 	desc = "A large section of nanocarbon hull that has been cut free, and has considerable mass."
