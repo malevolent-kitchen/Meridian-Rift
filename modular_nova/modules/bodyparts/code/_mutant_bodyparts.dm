@@ -74,9 +74,17 @@
 /obj/item/bodypart/leg/left/digitigrade
 	icon_greyscale = BODYPART_ICON_MAMMAL
 	limb_id = SPECIES_MAMMAL
+	species_id = SPECIES_LIZARD
 	bodyshape = parent_type::bodyshape | BODYSHAPE_DIGITIGRADE
+	footprint_sprite = FOOTPRINT_SPRITE_CLAWS
+	footstep_type = FOOTSTEP_MOB_CLAW
+	zombie_color = /obj/item/bodypart/leg/left/lizard::zombie_color
 
 /obj/item/bodypart/leg/right/digitigrade
 	icon_greyscale = BODYPART_ICON_MAMMAL
 	limb_id = SPECIES_MAMMAL
+	species_id = SPECIES_LIZARD
 	bodyshape = parent_type::bodyshape | BODYSHAPE_DIGITIGRADE
+	footprint_sprite = FOOTPRINT_SPRITE_CLAWS
+	footstep_type = FOOTSTEP_MOB_CLAW
+	zombie_color = /obj/item/bodypart/leg/right/lizard::zombie_color
