@@ -419,7 +419,7 @@ SALVAGE_CRATE_LOOT_SPAWNER(/obj/effect/spawner/random/salvage/crate_loot_spawner
 	loot = list(
 		/obj/effect/spawner/random/epic_loot/chemical = 2,
 		/obj/effect/spawner/random/epic_loot/medpens = 2,
-		/obj/effect/spawner/random/epic_loot/medpens_combat_based_redpilled = 1,
+		/obj/effect/spawner/random/epic_loot/medpens_combat = 1,
 	)
 
 SALVAGE_CRATE_LOOT_SPAWNER(/obj/effect/spawner/random/salvage/crate_loot_spawner/chemicals)

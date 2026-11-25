@@ -74,7 +74,7 @@
 		/obj/effect/spawner/random/epic_loot/medical_tools = 2,
 		/obj/effect/spawner/random/epic_loot/medkit = 1,
 		/obj/effect/spawner/random/epic_loot/medpens = 2,
-		/obj/effect/spawner/random/epic_loot/medpens_combat_based_redpilled = 1,
+		/obj/effect/spawner/random/epic_loot/medpens_combat = 1,
 	)
 
 // Basic healing items
@@ -267,7 +267,7 @@
 
 // Random medpens for fighting other people
 
-/obj/effect/spawner/random/epic_loot/medpens_combat_based_redpilled
+/obj/effect/spawner/random/epic_loot/medpens_combat
 	name = "random combat autoinjectors"
 	icon_state = "random_medpen_advanced"
 	loot = list(
