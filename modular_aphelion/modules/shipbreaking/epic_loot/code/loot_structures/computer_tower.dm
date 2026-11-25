@@ -3,7 +3,7 @@
 	max_specific_storage = WEIGHT_CLASS_NORMAL
 	max_total_storage = WEIGHT_CLASS_NORMAL * 4
 	screen_max_columns = 2
-	opening_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/plastic.mp3'
+	open_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/plastic.mp3'
 
 /obj/structure/maintenance_loot_structure/computer_tower
 	name = "computer tower"

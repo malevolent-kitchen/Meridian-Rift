@@ -3,7 +3,7 @@
 	max_specific_storage = WEIGHT_CLASS_BULKY
 	max_total_storage = WEIGHT_CLASS_BULKY * 16
 	screen_max_columns = 4
-	opening_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/wood_crate_3.mp3'
+	open_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/wood_crate_3.mp3'
 
 /obj/structure/maintenance_loot_structure/large_crate
 	name = "provision transport crate"

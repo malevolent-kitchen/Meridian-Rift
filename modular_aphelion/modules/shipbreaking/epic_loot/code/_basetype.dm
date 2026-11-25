@@ -86,16 +86,9 @@
 	max_total_storage = WEIGHT_CLASS_BULKY * 6
 	numerical_stacking = FALSE
 	rustle_sound = FALSE
+	open_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/plastic.mp3'
 	screen_max_columns = 3
 	insert_on_attack = FALSE
-	/// What sound this makes when people open it's storage
-	var/opening_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/plastic.mp3'
-
-/datum/storage/maintenance_loot_structure/open_storage(mob/to_show)
-	. = ..()
-	if(!.)
-		return
-	playsound(parent, opening_sound, 50, TRUE)
 
 // Loot items basetype, for convenience
 /obj/item/epic_loot

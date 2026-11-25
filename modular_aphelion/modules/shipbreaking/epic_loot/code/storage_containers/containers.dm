@@ -15,7 +15,7 @@
 	max_specific_storage = WEIGHT_CLASS_SMALL
 	max_total_storage = WEIGHT_CLASS_SMALL * 6
 	numerical_stacking = TRUE
-	opening_sound = 'sound/items/zip/un_zip.ogg'
+	open_sound = 'sound/items/zip/un_zip.ogg'
 
 /datum/storage/maintenance_loot_structure/epic_loot_medpen_case/New()
 	. = ..()
@@ -51,7 +51,7 @@
 	max_total_storage = WEIGHT_CLASS_BULKY * 4
 	screen_max_columns = 2
 	numerical_stacking = TRUE
-	opening_sound = 'sound/items/handling/cloth/cloth_pickup1.ogg'
+	open_sound = 'sound/items/handling/cloth/cloth_pickup1.ogg'
 
 /datum/storage/maintenance_loot_structure/epic_loot_docs_case/New()
 	. = ..()
@@ -88,7 +88,7 @@
 	max_total_storage = WEIGHT_CLASS_SMALL * 4
 	screen_max_columns = 2
 	numerical_stacking = TRUE
-	opening_sound = 'sound/items/zip/un_zip.ogg'
+	open_sound = 'sound/items/zip/un_zip.ogg'
 
 /obj/item/storage/epic_loot_cooler
 	name = "compact cooler"
@@ -109,7 +109,7 @@
 	max_total_storage = WEIGHT_CLASS_BULKY * 12
 	screen_max_columns = 4
 	numerical_stacking = FALSE
-	opening_sound = 'sound/items/zip/un_zip.ogg'
+	open_sound = 'sound/items/zip/un_zip.ogg'
 
 /datum/storage/maintenance_loot_structure/epic_loot_cooler/New()
 	. = ..()
@@ -139,7 +139,7 @@
 	max_total_storage = WEIGHT_CLASS_NORMAL * 6
 	screen_max_columns = 2
 	numerical_stacking = FALSE
-	opening_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/wood_crate_1.mp3'
+	open_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/wood_crate_1.mp3'
 
 /datum/storage/maintenance_loot_structure/epic_loot_the_money/New()
 	. = ..()
@@ -168,7 +168,7 @@
 	max_total_storage = WEIGHT_CLASS_BULKY * 21
 	screen_max_columns = 7
 	numerical_stacking = FALSE
-	opening_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/wood_crate_1.mp3'
+	open_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/wood_crate_1.mp3'
 
 /datum/storage/maintenance_loot_structure/epic_loot_medkit/New()
 	. = ..()

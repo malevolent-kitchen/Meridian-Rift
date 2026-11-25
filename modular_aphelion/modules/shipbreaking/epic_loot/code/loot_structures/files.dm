@@ -3,7 +3,7 @@
 	max_specific_storage = WEIGHT_CLASS_NORMAL
 	max_total_storage = WEIGHT_CLASS_NORMAL * 6
 	screen_max_columns = 2
-	opening_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/cabinet.mp3'
+	open_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/cabinet.mp3'
 
 /obj/structure/maintenance_loot_structure/file_cabinet
 	name = "filing cabinet"
