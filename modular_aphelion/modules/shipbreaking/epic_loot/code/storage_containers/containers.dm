@@ -6,18 +6,20 @@
 	equip_sound = 'sound/items/equip/toolbelt_equip.ogg'
 	pickup_sound = /datum/sound_effect/cloth_pickup
 	drop_sound = /datum/sound_effect/cloth_drop
-	storage_type = /datum/storage/maintenance_loot_structure/epic_loot_medpen_case
+	storage_type = /datum/storage/epic_loot_medpen_case
 	slot_flags = ITEM_SLOT_POCKETS
 	w_class = WEIGHT_CLASS_BULKY
 
-/datum/storage/maintenance_loot_structure/epic_loot_medpen_case
+/datum/storage/epic_loot_medpen_case
 	max_slots = 6
 	max_specific_storage = WEIGHT_CLASS_SMALL
 	max_total_storage = WEIGHT_CLASS_SMALL * 6
+	screen_max_columns = 3
 	numerical_stacking = TRUE
+	rustle_sound = FALSE
 	open_sound = 'sound/items/zip/un_zip.ogg'
 
-/datum/storage/maintenance_loot_structure/epic_loot_medpen_case/New()
+/datum/storage/epic_loot_medpen_case/New()
 	. = ..()
 
 	can_hold = typecacheof(list(
@@ -41,19 +43,20 @@
 	equip_sound = 'sound/items/equip/toolbelt_equip.ogg'
 	pickup_sound = /datum/sound_effect/cloth_pickup
 	drop_sound = /datum/sound_effect/cloth_drop
-	storage_type = /datum/storage/maintenance_loot_structure/epic_loot_docs_case
+	storage_type = /datum/storage/epic_loot_docs_case
 	slot_flags = ITEM_SLOT_POCKETS
 	w_class = WEIGHT_CLASS_BULKY
 
-/datum/storage/maintenance_loot_structure/epic_loot_docs_case
+/datum/storage/epic_loot_docs_case
 	max_slots = 4
 	max_specific_storage = WEIGHT_CLASS_BULKY
 	max_total_storage = WEIGHT_CLASS_BULKY * 4
 	screen_max_columns = 2
 	numerical_stacking = TRUE
+	rustle_sound = FALSE
 	open_sound = 'sound/items/handling/cloth/cloth_pickup1.ogg'
 
-/datum/storage/maintenance_loot_structure/epic_loot_docs_case/New()
+/datum/storage/epic_loot_docs_case/New()
 	. = ..()
 
 	can_hold = typecacheof(list(
@@ -78,16 +81,17 @@
 	equip_sound = 'sound/items/equip/toolbelt_equip.ogg'
 	pickup_sound = /datum/sound_effect/cloth_pickup
 	drop_sound = /datum/sound_effect/cloth_drop
-	storage_type = /datum/storage/maintenance_loot_structure/epic_loot_org_pouch
+	storage_type = /datum/storage/epic_loot_org_pouch
 	slot_flags = ITEM_SLOT_POCKETS
 	w_class = WEIGHT_CLASS_BULKY
 
-/datum/storage/maintenance_loot_structure/epic_loot_org_pouch
+/datum/storage/epic_loot_org_pouch
 	max_slots = 4
 	max_specific_storage = WEIGHT_CLASS_SMALL
 	max_total_storage = WEIGHT_CLASS_SMALL * 4
 	screen_max_columns = 2
 	numerical_stacking = TRUE
+	rustle_sound = FALSE
 	open_sound = 'sound/items/zip/un_zip.ogg'
 
 /obj/item/storage/epic_loot_cooler
@@ -100,18 +104,19 @@
 	inhand_icon_state = "toolbox_blue"
 	drop_sound = 'sound/items/handling/ammobox_drop.ogg'
 	pickup_sound = 'sound/items/handling/ammobox_pickup.ogg'
-	storage_type = /datum/storage/maintenance_loot_structure/epic_loot_cooler
+	storage_type = /datum/storage/epic_loot_cooler
 	w_class = WEIGHT_CLASS_BULKY
 
-/datum/storage/maintenance_loot_structure/epic_loot_cooler
+/datum/storage/epic_loot_cooler
 	max_slots = 12
 	max_specific_storage = WEIGHT_CLASS_BULKY
 	max_total_storage = WEIGHT_CLASS_BULKY * 12
 	screen_max_columns = 4
 	numerical_stacking = FALSE
+	rustle_sound = FALSE
 	open_sound = 'sound/items/zip/un_zip.ogg'
 
-/datum/storage/maintenance_loot_structure/epic_loot_cooler/New()
+/datum/storage/epic_loot_cooler/New()
 	. = ..()
 
 	can_hold = typecacheof(list(
@@ -130,18 +135,19 @@
 	inhand_icon_state = "lockbox"
 	drop_sound = 'sound/items/handling/ammobox_drop.ogg'
 	pickup_sound = 'sound/items/handling/ammobox_pickup.ogg'
-	storage_type = /datum/storage/maintenance_loot_structure/epic_loot_the_money
+	storage_type = /datum/storage/epic_loot_the_money
 	w_class = WEIGHT_CLASS_BULKY
 
-/datum/storage/maintenance_loot_structure/epic_loot_the_money
+/datum/storage/epic_loot_the_money
 	max_slots = 6
 	max_specific_storage = WEIGHT_CLASS_NORMAL
 	max_total_storage = WEIGHT_CLASS_NORMAL * 6
 	screen_max_columns = 2
 	numerical_stacking = FALSE
+	rustle_sound = FALSE
 	open_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/wood_crate_1.mp3'
 
-/datum/storage/maintenance_loot_structure/epic_loot_the_money/New()
+/datum/storage/epic_loot_the_money/New()
 	. = ..()
 
 	can_hold = typecacheof(list(
@@ -159,18 +165,19 @@
 	inhand_icon_state = "bitrunning"
 	drop_sound = 'sound/items/handling/ammobox_drop.ogg'
 	pickup_sound = 'sound/items/handling/ammobox_pickup.ogg'
-	storage_type = /datum/storage/maintenance_loot_structure/epic_loot_medkit
+	storage_type = /datum/storage/epic_loot_medkit
 	w_class = WEIGHT_CLASS_BULKY
 
-/datum/storage/maintenance_loot_structure/epic_loot_medkit
+/datum/storage/epic_loot_medkit
 	max_slots = 21
 	max_specific_storage = WEIGHT_CLASS_BULKY
 	max_total_storage = WEIGHT_CLASS_BULKY * 21
 	screen_max_columns = 7
 	numerical_stacking = FALSE
+	rustle_sound = FALSE
 	open_sound = 'modular_aphelion/modules/shipbreaking/epic_loot/sound/wood_crate_1.mp3'
 
-/datum/storage/maintenance_loot_structure/epic_loot_medkit/New()
+/datum/storage/epic_loot_medkit/New()
 	. = ..()
 
 	can_hold = typecacheof(list(
