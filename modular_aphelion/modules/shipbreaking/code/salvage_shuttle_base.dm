@@ -24,12 +24,9 @@
 /datum/map_template/shuttle/salvage_scrap
 	name = "DEBUG: Salvage Shuttle Basetype"
 	description = "Surely there would be a ship here."
-	shuttle_id = "shuttle_salvage_scrap"
 	port_id = "salvage"
 	prefix = "_maps/shuttles/nova/salvage/"
 	who_can_purchase = null
-	width = 35
-	height = 24
 	/// Is this ship going to show up in the random ships from the salvage controller?
 	var/shows_up_as_salvage = TRUE
 	/// The name of the ship before it got abandoned, randomized if null
@@ -128,11 +125,7 @@
 /obj/docking_port/mobile/salvage
 	name = "salvaged shuttle"
 	shuttle_id = "shuttle_salvage_scrap"
-	callTime = 15 SECONDS
-	rechargeTime = 30 SECONDS
-	prearrivalTime = 10 SECONDS
 	preferred_direction = EAST
-	dir = NORTH
 	port_direction = EAST
 	movement_force = list(
 		"KNOCKDOWN" = 2,
@@ -161,7 +154,7 @@
 		for (var/list/zlevel_turfs as anything in shuttle_area.get_zlevel_turf_lists())
 			for(var/turf/shuttle_turf as anything in zlevel_turfs)
 				for(var/atom/passenger in shuttle_turf.get_all_contents())
-					if((is_type_in_typecache(passenger, removal_blacklist) || HAS_TRAIT(passenger, TRAIT_BANNED_FROM_CARGO_SHUTTLE)) && !istype(passenger, /obj/docking_port))
+					if(is_type_in_typecache(passenger, removal_blacklist) || HAS_TRAIT(passenger, TRAIT_BANNED_FROM_CARGO_SHUTTLE))
 						return FALSE
 	return TRUE
 

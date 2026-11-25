@@ -31,10 +31,6 @@
 	var/datum/weakref/clamp_ref
 	/// The salvage ship this console called in, kept so the bay can still be cleared if the clamp is lost
 	var/datum/weakref/docked_ship_ref
-	/// Assoc list of every shuttle that can be purchased from the choice list, includes name and price and whatnot, filled on init of the console
-	var/list/scrap_list = list()
-	/// The currently selected shuttle map template
-	var/datum/map_template/shuttle/personal_buyable/selected_template
 	/// Message when the shuttle can't be cleared due to an illegal item being present
 	var/blacklist_hit_message = "To prevent equipment loss and accidents: live organisms, human remains, \
 		classified nuclear weaponry, unstable eigenstates, or machinery housing any form of \
@@ -54,11 +50,6 @@
 	if(!clamp_ref?.resolve())
 		. += span_notice("Connect to a [EXAMINE_HINT("salvage clamp")] by using a [EXAMINE_HINT("multitool")] \
 			on the clamp then connecting it to this console.")
-
-/obj/machinery/computer/salvage_bay_controller/Destroy(force)
-	if(clamp_ref)
-		clamp_ref = null
-	return ..()
 
 /obj/machinery/computer/salvage_bay_controller/multitool_act(mob/living/user, obj/item/multitool/the_tool)
 	if(!istype(the_tool.buffer, /obj/machinery/docking_clamp))

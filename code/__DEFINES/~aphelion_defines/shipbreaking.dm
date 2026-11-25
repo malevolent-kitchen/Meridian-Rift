@@ -2,8 +2,6 @@
 #define SALVAGE_HAZARD_ELECTRICAL "Electrical Hazards"
 /// Ship contains explosive fuels
 #define SALVAGE_HAZARD_FUEL "Explosive Fuels"
-/// Ship contains radioactive things
-#define SALVAGE_HAZARD_RADIATION "Above-Background Radioactivity"
 /// Ship contains a shipmind or equivalent
 #define SALVAGE_HAZARD_SHIPMIND "Potentially Active Shipmind"
 /// Ship contains coolant canisters
