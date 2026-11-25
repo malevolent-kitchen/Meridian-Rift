@@ -6,6 +6,6 @@
 	icon_state = "sink"
 	buildstacktype = /obj/item/stack/sheet/aluminum
 	buildstackamount = 2
-	has_water_reclaimer = TRUE
+	has_water_reclaimer = FALSE
 
 MAPPING_DIRECTIONAL_HELPERS(/obj/structure/sink/cycler, 20)
