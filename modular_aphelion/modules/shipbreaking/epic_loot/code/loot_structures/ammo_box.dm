@@ -22,13 +22,7 @@
 
 /obj/structure/maintenance_loot_structure/ammo_box/random
 	icon_state = "ammo_box_random"
-	/// The different icon states we can swap to when initializing
-	var/list/random_icon_states = list(
+	random_icon_states = list(
 		"ammo_box",
 		"cache",
 	)
-
-/obj/structure/maintenance_loot_structure/ammo_box/random/Initialize(mapload)
-	. = ..()
-	icon_state = pick(random_icon_states)
-	update_appearance()

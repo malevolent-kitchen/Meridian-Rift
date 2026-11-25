@@ -20,13 +20,7 @@
 
 /obj/structure/maintenance_loot_structure/file_cabinet/random
 	icon_state = "files_random"
-	/// The different icon states we can swap to when initializing
-	var/list/random_icon_states = list(
+	random_icon_states = list(
 		"files",
 		"files_clean",
 	)
-
-/obj/structure/maintenance_loot_structure/file_cabinet/random/Initialize(mapload)
-	. = ..()
-	icon_state = pick(random_icon_states)
-	update_appearance()

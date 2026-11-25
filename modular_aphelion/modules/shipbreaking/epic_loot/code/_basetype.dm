@@ -19,9 +19,13 @@
 	var/removal_time = 3 SECONDS
 	/// The world.time after which an empty structure may fill again
 	var/next_refill_time = 0
+	/// Icon states to pick one from on Initialize, if any
+	var/list/random_icon_states
 
 /obj/structure/maintenance_loot_structure/Initialize(mapload)
 	. = ..()
+	if(length(random_icon_states))
+		icon_state = pick(random_icon_states)
 	create_storage(storage_type = storage_datum_to_use)
 	register_context()
 

@@ -22,13 +22,7 @@
 
 /obj/structure/maintenance_loot_structure/gun_box/random
 	icon_state = "guncrate_random"
-	/// The different icon states we can swap to when initializing
-	var/list/random_icon_states = list(
+	random_icon_states = list(
 		"guncrate",
 		"guncrate_dark",
 	)
-
-/obj/structure/maintenance_loot_structure/gun_box/random/Initialize(mapload)
-	. = ..()
-	icon_state = pick(random_icon_states)
-	update_appearance()

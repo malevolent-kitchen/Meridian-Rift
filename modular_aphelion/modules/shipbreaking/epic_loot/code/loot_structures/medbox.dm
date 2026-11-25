@@ -23,14 +23,8 @@
 
 /obj/structure/maintenance_loot_structure/medbox/random
 	icon_state = "medbox_random"
-	/// The different icon states we can swap to when initializing
-	var/list/random_icon_states = list(
+	random_icon_states = list(
 		"medbox",
 		"medbox_blue",
 		"medbox_red",
 	)
-
-/obj/structure/maintenance_loot_structure/medbox/random/Initialize(mapload)
-	. = ..()
-	icon_state = pick(random_icon_states)
-	update_appearance()

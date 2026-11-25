@@ -25,14 +25,8 @@
 
 /obj/structure/maintenance_loot_structure/toolbox/random
 	icon_state = "toolbox_random"
-	/// The different icon states we can swap to when initializing
-	var/list/random_icon_states = list(
+	random_icon_states = list(
 		"toolbox",
 		"toolbox_yellow",
 		"toolbox_red",
 	)
-
-/obj/structure/maintenance_loot_structure/toolbox/random/Initialize(mapload)
-	. = ..()
-	icon_state = pick(random_icon_states)
-	update_appearance()

@@ -28,15 +28,9 @@
 
 /obj/structure/maintenance_loot_structure/register/random
 	icon_state = "register_random"
-	/// The different icon states we can swap to when initializing
-	var/list/random_icon_states = list(
+	random_icon_states = list(
 		"register_small",
 		"register_small_clean",
 		"register_big",
 		"register_big_clean",
 	)
-
-/obj/structure/maintenance_loot_structure/register/random/Initialize(mapload)
-	. = ..()
-	icon_state = pick(random_icon_states)
-	update_appearance()

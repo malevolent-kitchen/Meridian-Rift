@@ -22,13 +22,7 @@
 
 /obj/structure/maintenance_loot_structure/grenade_box/random
 	icon_state = "grenade_box_random"
-	/// The different icon states we can swap to when initializing
-	var/list/random_icon_states = list(
+	random_icon_states = list(
 		"grenade_box",
 		"grenade_box_evil",
 	)
-
-/obj/structure/maintenance_loot_structure/grenade_box/random/Initialize(mapload)
-	. = ..()
-	icon_state = pick(random_icon_states)
-	update_appearance()

@@ -25,14 +25,8 @@
 
 /obj/structure/maintenance_loot_structure/military_case/random
 	icon_state = "military_crate_random"
-	/// The different icon states we can swap to when initializing
-	var/list/random_icon_states = list(
+	random_icon_states = list(
 		"military_crate",
 		"military_crate_dark",
 		"larpbox",
 	)
-
-/obj/structure/maintenance_loot_structure/military_case/random/Initialize(mapload)
-	. = ..()
-	icon_state = pick(random_icon_states)
-	update_appearance()

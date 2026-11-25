@@ -23,14 +23,8 @@
 
 /obj/structure/maintenance_loot_structure/computer_tower/random
 	icon_state = "alienware_random"
-	/// The different icon states we can swap to when initializing
-	var/list/random_icon_states = list(
+	random_icon_states = list(
 		"alienware",
 		"alienware_honeycrisp",
 		"alienware_tan_man",
 	)
-
-/obj/structure/maintenance_loot_structure/computer_tower/random/Initialize(mapload)
-	. = ..()
-	icon_state = pick(random_icon_states)
-	update_appearance()
