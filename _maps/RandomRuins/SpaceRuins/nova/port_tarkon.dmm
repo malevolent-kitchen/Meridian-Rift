@@ -12473,14 +12473,6 @@
 /obj/structure/marker_beacon/yellow,
 /turf/open/floor/plating/reinforced/airless,
 /area/template_noop)
-"Yl" = (
-/obj/effect/mapping_helpers/apc/unlocked,
-/obj/machinery/power/apc/auto_name/directional/north,
-/obj/effect/mapping_helpers/apc/cell_10k,
-/obj/structure/cable,
-/obj/effect/mapping_helpers/apc/no_charge,
-/turf/open/floor/plating,
-/area/ruin/space/has_grav/port_tarkon/cargoexpand)
 "Yn" = (
 /obj/effect/turf_decal/tile/yellow/anticorner{
 	dir = 4
@@ -17588,7 +17580,7 @@ Ij
 fF
 fF
 ep
-Yl
+zs
 QP
 KM
 QP
