@@ -73,18 +73,42 @@
 	balloon_alert(user, "saved to multitool buffer")
 	return ITEM_INTERACT_SUCCESS
 
+/**
+ * Fastens or unfastens the clamp while its panel is open. Unfastening releases its dock.
+ *
+ * Arguments:
+ * - user: the mob using the wrench.
+ * - tool: the wrench.
+ *
+ * Returns:
+ * - ITEM_INTERACT_SUCCESS once fastened or unfastened, ITEM_INTERACT_BLOCKING otherwise.
+ */
 /obj/machinery/docking_clamp/wrench_act(mob/living/user, obj/item/tool)
 	if(!panel_open)
 		balloon_alert(user, "panel closed!")
 		return ITEM_INTERACT_BLOCKING
-	if(docking_port?.get_docked())
-		balloon_alert(user, "salvage still docked!")
+	if(default_unfasten_wrench(user, tool, 4 SECONDS) != SUCCESSFUL_UNFASTEN)
 		return ITEM_INTERACT_BLOCKING
-	if(!default_unfasten_wrench(user, tool, 4 SECONDS))
-		return ITEM_INTERACT_BLOCKING
-	if(!anchored && !docking_port?.get_docked())
+	if(!anchored)
 		release_dock()
 	return ITEM_INTERACT_SUCCESS
+
+/**
+ * Refuses to unfasten while a ship is docked. The wrench use checks this again until it ends.
+ *
+ * Arguments:
+ * - user: the mob using the wrench.
+ * - silent: TRUE for the checks during the wrench use.
+ *
+ * Returns:
+ * - FAILED_UNFASTEN while a ship is docked, otherwise the parent's result.
+ */
+/obj/machinery/docking_clamp/can_be_unfasten_wrench(mob/user, silent)
+	if(docking_port?.get_docked())
+		if(!silent)
+			balloon_alert(user, "salvage still docked!")
+		return FAILED_UNFASTEN
+	return ..()
 
 /obj/machinery/docking_clamp/screwdriver_act(mob/living/user, obj/item/tool)
 	return default_deconstruction_screwdriver(user, tool)
