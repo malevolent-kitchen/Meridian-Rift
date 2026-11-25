@@ -70,10 +70,10 @@
 	color = COLOR_SILVER
 
 /obj/structure/hull_plating/nanocarbon/ex_act(severity, target)
+	var/atom/shard_location = drop_location()
 	. = ..()
-	if(severity >= EXPLODE_HEAVY)
-		scatter_nanocarbon_shards(src, 2, color)
-	return TRUE
+	if(. && severity >= EXPLODE_HEAVY)
+		scatter_nanocarbon_shards(shard_location, 2, color)
 
 /obj/structure/hull_plating/nanocarbon/floor
 	name = "nanocarbon panel"
