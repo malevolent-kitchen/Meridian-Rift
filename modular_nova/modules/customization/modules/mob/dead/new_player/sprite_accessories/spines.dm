@@ -38,4 +38,4 @@
 	if(hidden_parts?["spines"] || hidden_parts?["tail"])
 		return TRUE
 	// Hide accessory if flagged to do so, with an exception for MODs
-	return worn_suit && !istype(worn_suit) && (worn_suit.flags_inv & HIDETAIL)
+	return worn_suit && !istype(worn_suit) && (worn_suit.flags_inv & HIDETAIL_NOVA)

@@ -162,7 +162,13 @@
 
 /* // NOVA EDIT REMOVAL START - No.
 /datum/bodypart_overlay/mutant/tail/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
-	return ..() && !(bodypart_owner.owner?.obscured_slots & HIDEJUMPSUIT)
+	if(!(bodypart_owner.owner?.obscured_slots & HIDETAIL))
+		return ..()
+	if(!mesh_in_suits)
+		return FALSE
+	if(locate(/datum/bodypart_texture/mesh) in bodypart_owner.bodypart_textures)
+		return ..()
+	return FALSE
 */ // NOVA EDIT REMOVAL END
 
 /obj/item/organ/tail/cat
