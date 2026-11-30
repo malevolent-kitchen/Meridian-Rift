@@ -131,9 +131,9 @@ GLOBAL_LIST_EMPTY(body_marking_sets_by_type)
 		/obj/item/stack/sheet/plastic_wall_panel = list(GLOB.plastic_wall_panel_recipes),
 		/obj/item/stack/sheet/spaceshipglass = list(GLOB.spaceshipglass_recipes),
 	)
-	for(var/obj/item/stack/sheet/stack_type as anything in additional_stack_recipes)
-		for(var/list/material_list in additional_stack_recipes[stack_type])
-			LAZYORASSOCLIST(stack_recipes, stack_type, material_list)
+	for(var/obj/item/stack/stack_type, material_lists in additional_stack_recipes)
+			for(var/list/material_list as anything in material_lists)
+				stack_recipes[stack_type] = LAZYCOPY(stack_recipes[stack_type]) + material_list
 
 /proc/make_augment_references()
 	// Here we build the global loadout lists
