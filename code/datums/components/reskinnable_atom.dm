@@ -123,7 +123,7 @@
 /datum/atom_skin/proc/get_preview_icon(atom/for_atom)
 	return image(
 		icon = new_icon || for_atom.icon,
-		icon_state = new_icon_state || for_atom.icon_state,
+		icon_state = new_icon_state || (reset_missing ? (initial(for_atom.post_init_icon_state) || initial(for_atom.icon_state)) : for_atom.icon_state), // APHELION EDIT CHANGE - A skin with no icon state previews what applying it gives - ORIGINAL: icon_state = new_icon_state || for_atom.icon_state,
 	)
 
 /**
