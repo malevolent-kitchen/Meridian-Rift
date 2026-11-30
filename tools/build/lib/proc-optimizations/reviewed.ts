@@ -234,6 +234,7 @@ export const reviewed: Record<string, [owner: string, digest: string, members?: 
   update_item_action_buttons: ['/obj/item', 'bd9d9c05df184bf5', 'actions'],
   update_weight_class: ['/obj/item', 'e0a0e429f4339d2a', 'w_class loc'],
   radiation_damage: ['/obj/item/organ', '1ae583a26c01af2e', 'organ_flags owner apply_organ_damage decay_factor maxHealth zone'],
+  toggle_lid: ['/obj/item/reagent_containers/cup', 'bdab08f24783ae5f', 'has_lid update_appearance add_container_flags reset_container_flags'],
   merge_after_throw: ['/obj/item/stack', 'a52f5464753e0882', 'throwing loc merge_with_loc'],
   can_be_node: ['/obj/machinery/atmospherics', 'c8c681b15a670f29', 'connection_check piping_layer'],
   opening_draft: ['/obj/machinery/door', '27348fd71d0221b6', 'loc density'],

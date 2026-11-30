@@ -25,16 +25,14 @@
 	icon = 'modular_nova/modules/deforest_medical_items/icons/storage.dmi'
 	icon_state = "painkiller_bottle"
 	w_class = WEIGHT_CLASS_TINY // this is fine because we hard limit what can go in this thing
-	storage_type = /datum/storage/alifil_pills
+	storage_type = /datum/storage/pillbottle/alifil_pills
 	spawn_count  = 5
 	spawn_type = /obj/item/reagent_containers/applicator/pill/prescription_stimulant
 
-/datum/storage/alifil_pills
+/datum/storage/pillbottle/alifil_pills
 	max_slots = 5
-	open_sound = 'sound/items/handling/pill_bottle_open.ogg'
-	open_sound_vary = FALSE
 
-/datum/storage/alifil_pills/New(atom/parent, max_slots, max_specific_storage, max_total_storage)
+/datum/storage/pillbottle/alifil_pills/New(atom/parent, max_slots, max_specific_storage, max_total_storage)
 	. = ..()
 	// Make sure we can only hold alifil pills since this is nested inside a symptom support kit
 	set_holdable(/obj/item/reagent_containers/applicator/pill/prescription_stimulant)
