@@ -7465,6 +7465,7 @@
 #include "modular_aphelion\modules\chastity\code\chastity_key.dm"
 #include "modular_aphelion\modules\chastity\code\chastity_prefs.dm"
 #include "modular_aphelion\modules\chastity\code\chastity_types.dm"
+#include "modular_aphelion\modules\chat_width\code\preferences.dm"
 #include "modular_aphelion\modules\custom_sprites\code\achievements.dm"
 #include "modular_aphelion\modules\custom_sprites\code\appearance.dm"
 #include "modular_aphelion\modules\custom_sprites\code\appendages.dm"
