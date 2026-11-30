@@ -254,6 +254,10 @@
 	name = "Cat (Colorable Inner)"
 	icon_state = "cat_alt"
 
+/datum/sprite_accessory/ears/external/cat/cat_half
+	name = "Cat, Halves (Colorable Inner)"
+	icon_state = "cat_halves"
+
 /datum/sprite_accessory/ears/external/cat/cat_alt_behind_hair
 	name = "Cat (Colorable Inner, Behind Hair)"
 	icon_state = "cat_alt_underhair"

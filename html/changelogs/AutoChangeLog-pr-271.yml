@@ -1,0 +1,4 @@
+author: "IsBannedFromArgo"
+delete-after: True
+changes:
+  - qol: "The \"Shorter Loincloth\" is now a reskin on the default Loincloth"

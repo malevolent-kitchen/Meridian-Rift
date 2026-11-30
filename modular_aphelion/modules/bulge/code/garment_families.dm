@@ -1331,8 +1331,16 @@
 /obj/item/clothing/under/dress/skirt/nova/loincloth
 	bulge_family = /datum/bulge_family/colourable_loincloth
 
-/obj/item/clothing/under/dress/skirt/nova/loincloth/loincloth_alt
-	bulge_family = /datum/bulge_family/colourable_loincloth/short
+/// The Shortened skin is the shorter loincloth: it takes the shorter drapes and cuts.
+/datum/atom_skin/loincloth/short/apply(atom/apply_to, mob/user)
+	. = ..()
+	var/obj/item/clothing/garment = apply_to
+	garment.bulge_family = /datum/bulge_family/colourable_loincloth/short
+
+/datum/atom_skin/loincloth/short/clear_skin(atom/clear_from, mob/user)
+	. = ..()
+	var/obj/item/clothing/garment = clear_from
+	garment.bulge_family = initial(garment.bulge_family)
 
 // Skirts, short hem, closed lift: the hem lifts when hard and the dark inside shows under it.
 

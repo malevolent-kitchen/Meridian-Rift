@@ -1,0 +1,4 @@
+author: "IsBannedFromArgo"
+delete-after: True
+changes:
+  - bugfix: "Chaps worn as a Uniform no longer incorrectly cover the Groin, now only covering the legs."

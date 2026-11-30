@@ -767,6 +767,11 @@
 /mob/living/carbon/human/fully_heal(heal_flags = HEAL_ALL)
 	if(heal_flags & HEAL_NEGATIVE_MUTATIONS)
 		for(var/datum/mutation/existing_mutation in dna.mutations)
+			// APHELION EDIT ADDITION START - a heal never starts a genetic meltdown
+			// We keep a mutation that holds the genes stable, losing it would melt down someone who was fine
+			if(existing_mutation.instability < 0 && dna.stability + existing_mutation.instability * GET_MUTATION_STABILIZER(existing_mutation) <= 0)
+				continue
+			// APHELION EDIT ADDITION END
 			if(existing_mutation.quality != POSITIVE && existing_mutation.remove_on_aheal)
 				dna.remove_mutation(existing_mutation, GLOB.standard_mutation_sources)
 
