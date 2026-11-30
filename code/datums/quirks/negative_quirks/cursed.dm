@@ -19,6 +19,14 @@
 		on_death = CALLBACK(src, PROC_REF(on_death)), \
 	)
 
+// APHELION EDIT ADDITION START - The quirk takes its omen with it, a leftover one held the deleted quirk through on_death
+/datum/quirk/cursed/remove()
+	var/datum/component/omen/our_omen = quirk_holder.GetComponent(/datum/component/omen)
+	// We only lift the omen that carries our callback. An omen that merged into ours goes with it, we can't tell them apart any more
+	if(our_omen?.on_death?.object == src)
+		qdel(our_omen)
+
+// APHELION EDIT ADDITION END
 /datum/quirk/cursed/proc/on_death(datum/component/omen/omen)
 	var/mob/living/carbon/cursed = omen.parent
 	if(!iscarbon(cursed))

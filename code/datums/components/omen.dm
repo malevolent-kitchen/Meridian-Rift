@@ -42,12 +42,19 @@
 /**
  * This is a omen eat omen world! The stronger omen survives.
  */
-/datum/component/omen/InheritComponent(obj/vessel, incidents_left, luck_mod, damage_mod)
+/datum/component/omen/InheritComponent(datum/component/omen/new_comp, i_am_original, obj/vessel, incidents_left = INFINITY, luck_mod = 1, damage_mod = 1, bless_fixable = TRUE, datum/callback/on_death) // APHELION EDIT CHANGE - Takes what AddComponent passes, the inherit pair then Initialize's arguments - ORIGINAL: /datum/component/omen/InheritComponent(obj/vessel, incidents_left, luck_mod, damage_mod)
 	// If we have more incidents left the new one gets deleted.
 	if(src.incidents_left > incidents_left)
 		return // make slimes get nurtiton from plasmer
 	// Otherwise we set our incidents remaining to the higher, newer value.
 	src.incidents_left = incidents_left
+	// APHELION EDIT ADDITION START - A dropped omen changes nothing, so these only merge once the new omen is taken
+	// We stay unblessable if either omen was, so a quirk's curse can't be blessed off through a weaker one it absorbed
+	src.bless_fixable &&= bless_fixable
+	// We keep our own death callback unless the new omen brings one
+	if(on_death)
+		src.on_death = on_death
+	// APHELION EDIT ADDITION END
 	// The new omen is weaker than our current omen? Let's split the difference.
 	if(src.luck_mod > luck_mod)
 		src.luck_mod += luck_mod * 0.5

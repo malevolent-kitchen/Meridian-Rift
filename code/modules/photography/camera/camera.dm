@@ -51,6 +51,10 @@
 	var/picture_size_y = 2
 	///Internal holder to apply camera light on
 	VAR_PRIVATE/atom/movable/light_holder
+	// APHELION EDIT ADDITION START
+	/// Light range, power, colour and state the holder had before our flash
+	VAR_PRIVATE/list/holder_light
+	// APHELION EDIT ADDITION END
 
 /// Special type of component so it does not intefer with the modular computer default lighting system if any
 /datum/component/overlay_lighting/camera
@@ -59,6 +63,7 @@
 /obj/item/camera/Initialize(mapload)
 	. = ..()
 
+	/* // APHELION EDIT REMOVAL START - The holder is picked per flash in on_flash(), a camera can leave the container it spawned in
 	//we do this so if this camera is used as an internal component, the flash will still be visible
 	if(flash_enabled)
 		var/atom/movable/parent = loc
@@ -68,13 +73,12 @@
 			parent = light_holder.loc
 		light_holder.AddComponentFrom(REF(src), /datum/component/overlay_lighting/camera, light_range, light_power, light_color, FALSE, TRUE, FALSE, TRUE)
 
+	*/ // APHELION EDIT REMOVAL END
 	AddComponent(/datum/component/shell, list(new /obj/item/circuit_component/camera, new /obj/item/circuit_component/remotecam/polaroid), SHELL_CAPACITY_SMALL)
 	register_context()
 
 /obj/item/camera/Destroy(force)
-	if(light_holder)
-		light_holder.RemoveComponentSource(REF(src), /datum/component/overlay_lighting/camera)
-		light_holder = null
+	flash_end() // APHELION EDIT CHANGE - ORIGINAL: the holder's component source was removed here, the light was left on
 	return ..()
 
 /obj/item/camera/add_context(atom/source, list/context, obj/item/held_item, mob/living/user)
@@ -154,7 +158,19 @@
 /obj/item/camera/proc/flash_end()
 	PRIVATE_PROC(TRUE)
 
-	light_holder.set_light_on(FALSE)
+	// light_holder.set_light_on(FALSE) // APHELION EDIT REMOVAL - The holder gets its own light state back below
+	// APHELION EDIT ADDITION START - The holder is only kept for the flash
+	if(isnull(light_holder))
+		return
+	light_holder.RemoveComponentSource(REF(src), /datum/component/overlay_lighting/camera)
+	// The flash wrote our light onto the holder, a PDA gets its own flashlight back
+	light_holder.set_light_range(holder_light[1])
+	light_holder.set_light_power(holder_light[2])
+	light_holder.set_light_color(holder_light[3])
+	light_holder.set_light_on(holder_light[4])
+	light_holder = null
+	holder_light = null
+	// APHELION EDIT ADDITION END
 
 /**
  * Turns the flash quickly on and off when picture is taken
@@ -171,6 +187,16 @@
 	addtimer(CALLBACK(src, PROC_REF(cooldown)), cooldown)
 	icon_state = "[base_icon_state]_off"
 	if(flash_enabled)
+		// APHELION EDIT ADDITION START - Light whatever holds the camera now, so the flash shows when it is an internal component
+		flash_end()
+		var/atom/movable/parent = loc
+		light_holder = src
+		while(!(isnull(parent) || ismob(parent) || isturf(parent)))
+			light_holder = parent
+			parent = light_holder.loc
+		holder_light = list(light_holder.light_range, light_holder.light_power, light_holder.light_color, light_holder.light_on)
+		light_holder.AddComponentFrom(REF(src), /datum/component/overlay_lighting/camera, light_range, light_power, light_color, FALSE, TRUE, FALSE, TRUE)
+		// APHELION EDIT ADDITION END
 		light_holder.set_light_on(TRUE)
 		addtimer(CALLBACK(src, PROC_REF(flash_end)), FLASH_LIGHT_DURATION, TIMER_OVERRIDE|TIMER_UNIQUE)
 
