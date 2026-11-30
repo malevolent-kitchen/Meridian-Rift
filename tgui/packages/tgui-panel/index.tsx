@@ -12,6 +12,7 @@ import { setupGlobalEvents } from 'tgui-core/events';
 import { captureExternalLinks } from 'tgui-core/links';
 import { setupHotReloading } from 'tgui-dev-server/link/client';
 import { App } from './app';
+import { setupChatWidthNotice } from './chatWidth'; // APHELION EDIT ADDITION - CHAT_WIDTH
 import { bus } from './events/listeners';
 import { setupPanelFocusHacks } from './panelFocus';
 import { wsSend } from './websocket/helpers';
@@ -34,6 +35,7 @@ function setupApp() {
   });
 
   setupPanelFocusHacks();
+  setupChatWidthNotice(); // APHELION EDIT ADDITION - CHAT_WIDTH
   captureExternalLinks();
 
   render(<App />);

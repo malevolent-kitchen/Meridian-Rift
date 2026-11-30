@@ -1,10 +1,10 @@
 // THIS IS AN APHELION UI FILE
-import { type FeatureNumeric, FeatureSliderInput } from '../../base';
+import { CheckboxInput, type FeatureToggle } from '../../base';
 
-export const chat_width: FeatureNumeric = {
-  name: 'Chat width',
+export const remember_chat_width: FeatureToggle = {
+  name: 'Remember chat width',
   category: 'UI',
   description:
-    'How much of the game window the chat side takes, in percent. At 0 the map is fitted for you by Auto fit viewport. Any other value is set when you connect, and Auto fit viewport stops moving the divider. Values under 15 count as 15.',
-  component: FeatureSliderInput,
+    'Keeps the divider between the map and the chat where you drag it, and puts it back there when you connect. While this is on, Auto fit viewport does not move the divider.',
+  component: CheckboxInput,
 };

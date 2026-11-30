@@ -113,6 +113,12 @@
 		analyze_telemetry(payload)
 		return TRUE
 
+	// APHELION EDIT ADDITION START - CHAT_WIDTH
+	if(type == "chatWidth/resized")
+		client.chat_width_resized()
+		return TRUE
+
+	// APHELION EDIT ADDITION END
 	if(type == "verbs/request_verbs")
 		client.init_verbs()
 		if(!client?.holder)
