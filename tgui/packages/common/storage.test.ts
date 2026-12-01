@@ -1,6 +1,10 @@
 // THIS IS AN APHELION UI FILE
 import { afterEach, describe, expect, it, jest, mock } from 'bun:test';
-import { IFrameIndexedDbBackend, StorageProxy } from './storage';
+import {
+  IFrameIndexedDbBackend,
+  IMPL_IFRAME_INDEXED_DB,
+  StorageProxy,
+} from './storage';
 
 type Reply = { value?: unknown; error?: string };
 
@@ -9,11 +13,22 @@ type Reply = { value?: unknown; error?: string };
  * returns, once that's ready, and counts every get and set.
  */
 function fakeIframe(answer: (key: string) => Reply | Promise<Reply>) {
-  const seen = { gets: 0, writes: [] as string[] };
+  const seen = {
+    gets: 0,
+    writes: [] as string[],
+    saved: {} as Record<string, unknown>,
+  };
   const frame = {
     seen,
-    postMessage: async (message: { type: string; key: string }) => {
-      if (message.type === 'set') seen.writes.push(message.key);
+    postMessage: async (message: {
+      type: string;
+      key: string;
+      value?: unknown;
+    }) => {
+      if (message.type === 'set') {
+        seen.writes.push(message.key);
+        seen.saved[message.key] = message.value;
+      }
       if (message.type !== 'get') return;
       seen.gets++;
       const reply = await answer(message.key);
@@ -174,5 +189,250 @@ describe('importing settings from byondstorage', () => {
     await proxy.allowSaving('panel-settings');
     await proxy.set('panel-settings', { fontSize: 9 });
     expect(writes).toEqual(['panel-settings']);
+  });
+});
+
+describe('the settings backup in byondstorage', () => {
+  const byond = Byond as unknown as {
+    storageCdn: string;
+    winset: (...args: unknown[]) => void;
+  };
+  const cdn = byond.storageCdn;
+  const winset = byond.winset;
+  const ready = IFrameIndexedDbBackend.prototype.ready;
+  const destroy = IFrameIndexedDbBackend.prototype.destroy;
+  const BACKUP = 'meridian-panel-settings';
+
+  afterEach(() => {
+    byond.storageCdn = cdn;
+    byond.winset = winset;
+    IFrameIndexedDbBackend.prototype.ready = ready;
+    IFrameIndexedDbBackend.prototype.destroy = destroy;
+    Object.assign(window, { hubStorage: undefined });
+  });
+
+  /**
+   * byondstorage as Dream Seeker has it: off until the page turns it on,
+   * and a handle that stays behind after it is turned off, which takes
+   * writes and saves none of them.
+   */
+  function fakeByondStorage(
+    disk: Record<string, unknown>,
+    comesUp: () => boolean = () => true,
+  ) {
+    const file = { on: false, disk: {} as Record<string, string> };
+    for (const [key, value] of Object.entries(disk)) {
+      file.disk[key] = JSON.stringify(value);
+    }
+    byond.winset = (_id, name, value) => {
+      if (name !== 'browser-options') return;
+      if (value === '-byondstorage') file.on = false;
+      if (value !== '+byondstorage' || !comesUp()) return;
+      file.on = true;
+      Object.assign(window, {
+        hubStorage: {
+          getItem: (key: string) => file.disk[key] ?? null,
+          setItem: (key: string, saved: string) => {
+            if (file.on) file.disk[key] = saved;
+          },
+          removeItem: () => {},
+          clear: () => {},
+        },
+      });
+      // Dream Seeker answers a moment later, not inside the winset
+      Promise.resolve().then(() =>
+        document.dispatchEvent(new Event('byondstorageupdated')),
+      );
+    };
+    const saved = (key: string) =>
+      key in file.disk ? JSON.parse(file.disk[key]) : undefined;
+    return { file, saved };
+  }
+
+  /** Moves the fake clock along in small steps until `work` settles */
+  async function pump<T>(work: Promise<T>): Promise<T> {
+    let settled = false;
+    const mark = () => {
+      settled = true;
+    };
+    work.then(mark, mark);
+    for (let round = 0; !settled && round < 200; round++) {
+      jest.advanceTimersByTime(100);
+      for (let tick = 0; tick < 20; tick++) await Promise.resolve();
+    }
+    if (!settled) throw new Error('never settled');
+    return work;
+  }
+
+  /** Lets the wait before a backup is saved run out */
+  async function afterBackupDelay(): Promise<void> {
+    for (let round = 0; round < 40; round++) {
+      jest.advanceTimersByTime(100);
+      for (let tick = 0; tick < 20; tick++) await Promise.resolve();
+    }
+  }
+
+  async function proxyOver(answer: (key: string) => Reply) {
+    jest.useFakeTimers();
+    byond.storageCdn = 'https://cdn.invalid/iframe.html';
+    const frame = fakeIframe(answer);
+    IFrameIndexedDbBackend.prototype.ready = async function (
+      this: IFrameIndexedDbBackend,
+    ) {
+      Object.assign(this, { iframeWindow: frame });
+      return true;
+    };
+    const proxy = new StorageProxy();
+    await pump(proxy.getImpl());
+    return { proxy, seen: frame.seen };
+  }
+
+  /** A store that was marked migrated and holds `settings`, if any */
+  const migratedWith = (settings?: unknown) => (key: string) => ({
+    value:
+      key === 'byondstorage-migrated'
+        ? true
+        : key === 'panel-settings'
+          ? settings
+          : undefined,
+  });
+
+  it('brings the settings back when the store comes up empty', async () => {
+    const { file } = fakeByondStorage({
+      [BACKUP]: { fontSize: 16 },
+      'panel-settings': { fontSize: 9 },
+    });
+    const { proxy, seen } = await proxyOver(() => ({ value: undefined }));
+
+    expect(await pump(proxy.get('panel-settings'))).toEqual({ fontSize: 16 });
+    expect(seen.saved['panel-settings']).toEqual({ fontSize: 16 });
+    expect(file.on).toBe(false);
+  });
+
+  it('brings them back in a store that was already marked migrated', async () => {
+    fakeByondStorage({ [BACKUP]: { fontSize: 16 } });
+    const { proxy, seen } = await proxyOver(migratedWith());
+
+    expect(await pump(proxy.get('panel-settings'))).toEqual({ fontSize: 16 });
+    expect(seen.saved['panel-settings']).toEqual({ fontSize: 16 });
+  });
+
+  it('leaves the backup alone when the store did not answer', async () => {
+    const { saved } = fakeByondStorage({ [BACKUP]: { fontSize: 16 } });
+    const { proxy, seen } = await proxyOver(() => ({
+      error: 'InvalidStateError',
+    }));
+
+    expect(await pump(proxy.get('panel-settings'))).toBeUndefined();
+    await pump(proxy.set('panel-settings', { fontSize: 13 }));
+    await afterBackupDelay();
+    expect(seen.writes).toEqual([]);
+    expect(saved(BACKUP)).toEqual({ fontSize: 16 });
+  });
+
+  it('copies loaded settings to a backup that does not have them', async () => {
+    const { file, saved } = fakeByondStorage({});
+    const { proxy } = await proxyOver(migratedWith({ fontSize: 16 }));
+
+    expect(await pump(proxy.get('panel-settings'))).toEqual({ fontSize: 16 });
+    await afterBackupDelay();
+    expect(saved(BACKUP)).toEqual({ fontSize: 16 });
+    expect(file.on).toBe(false);
+  });
+
+  it('does not replace a backup with settings it only loaded', async () => {
+    const { saved } = fakeByondStorage({ [BACKUP]: { fontSize: 9 } });
+    const { proxy } = await proxyOver(migratedWith({ fontSize: 16 }));
+
+    await pump(proxy.get('panel-settings'));
+    await afterBackupDelay();
+    expect(saved(BACKUP)).toEqual({ fontSize: 9 });
+  });
+
+  it('backs up a save once the changes stop coming', async () => {
+    const { file, saved } = fakeByondStorage({ [BACKUP]: { fontSize: 16 } });
+    const { proxy } = await proxyOver(migratedWith({ fontSize: 16 }));
+    await pump(proxy.get('panel-settings'));
+
+    for (const fontSize of [17, 18, 19, 20]) {
+      await proxy.set('panel-settings', { fontSize });
+    }
+    expect(saved(BACKUP)).toEqual({ fontSize: 16 });
+    await afterBackupDelay();
+    expect(saved(BACKUP)).toEqual({ fontSize: 20 });
+    expect(file.on).toBe(false);
+  });
+
+  it('saves nothing when the store is empty and the backup could not be read', async () => {
+    let comesUp = false;
+    const { file, saved } = fakeByondStorage(
+      { [BACKUP]: { fontSize: 16 } },
+      () => comesUp,
+    );
+    // marked migrated, so the only reach for byondstorage is the restore
+    const { proxy, seen } = await proxyOver(migratedWith());
+    const warnings: string[] = [];
+    proxy.subscribe((diagnostic) => {
+      if (diagnostic.level !== 'info') warnings.push(diagnostic.message);
+    });
+
+    expect(await pump(proxy.get('panel-settings'))).toBeUndefined();
+    comesUp = true;
+    await proxy.set('panel-settings', { fontSize: 13 });
+    await afterBackupDelay();
+    // defaults in the store would be taken for the player's settings next time, and backed up
+    expect(seen.writes).toEqual([]);
+    expect(saved(BACKUP)).toEqual({ fontSize: 16 });
+    expect(warnings).toHaveLength(1);
+    expect(file.on).toBe(false);
+  });
+
+  it('does not save over settings while their read is still out', async () => {
+    jest.useFakeTimers();
+    byond.storageCdn = '';
+    const disk: Record<string, string> = {
+      'panel-settings': JSON.stringify({ fontSize: 16 }),
+    };
+    Object.assign(window, {
+      hubStorage: {
+        getItem: (key: string) => disk[key] ?? null,
+        setItem: (key: string, saved: string) => {
+          disk[key] = saved;
+        },
+        removeItem: () => {},
+        clear: () => {},
+      },
+    });
+    const proxy = new StorageProxy();
+
+    const read = proxy.get('panel-settings');
+    const early = proxy.set('panel-settings', { fontSize: 13 });
+    expect(await pump(read)).toEqual({ fontSize: 16 });
+    await pump(early);
+    expect(JSON.parse(disk['panel-settings'])).toEqual({ fontSize: 16 });
+
+    await pump(proxy.set('panel-settings', { fontSize: 20 }));
+    expect(JSON.parse(disk['panel-settings'])).toEqual({ fontSize: 20 });
+  });
+
+  it('gives the iframe a second try before falling back', async () => {
+    jest.useFakeTimers();
+    fakeByondStorage({});
+    byond.storageCdn = 'https://cdn.invalid/iframe.html';
+    const frame = fakeIframe(() => ({ value: true }));
+    let tries = 0;
+    IFrameIndexedDbBackend.prototype.destroy = async () => {};
+    IFrameIndexedDbBackend.prototype.ready = async function (
+      this: IFrameIndexedDbBackend,
+    ) {
+      tries++;
+      if (tries === 1) return false;
+      Object.assign(this, { iframeWindow: frame });
+      return true;
+    };
+
+    const proxy = new StorageProxy();
+    expect(await pump(proxy.getImpl())).toBe(IMPL_IFRAME_INDEXED_DB);
+    expect(tries).toBe(2);
   });
 });
