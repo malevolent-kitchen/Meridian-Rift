@@ -37,7 +37,7 @@
 
 /**
  * Returns the hair as dirt reads it while the head draws it, as get_hair_overlays() does. One layer is the icon its
- * hairstyle draws from (getCachedIcon()), on the canvas it fits. That icon has the hairstyle's inner appendages blended
+ * hairstyle draws from (get_cached_icon()), on the canvas it fits. That icon has the hairstyle's inner appendages blended
  * in, and the hair masks of what's worn cut out. Another layer over it holds its pieces drawn over hats that show
  * (dirt_hair_outer_states()), from the hairstyle's sheet. Returns null while the hair isn't drawn or fits no canvas. A
  * source is made once for each such icon and the pieces shown, and kept, as the hairstyles keep those icons.
@@ -54,7 +54,7 @@
 	var/datum/sprite_accessory/hair/style = SSaccessories.hairstyles_list[hairstyle]
 	if(!style?.icon_state || style.icon_state == SPRITE_ACCESSORY_NONE)
 		return null
-	var/icon/sheet = style.getCachedIcon(owner?.hair_masks)
+	var/icon/sheet = style.get_cached_icon(owner?.hair_masks)
 	var/list/outer_states = dirt_hair_outer_states(style, owner?.hair_masks)
 	var/sheet_key = outer_states ? "[dirt_sprite_key(sheet)]|[jointext(outer_states, ",")]" : dirt_sprite_key(sheet)
 	var/datum/dirt_shape_source/source = sources[sheet_key]
@@ -274,7 +274,7 @@
  * (SSdirt.sprite_reads). You should NEVER modify it.
  *
  * Arguments:
- * - sheet: The hairstyle's icon file, or the icon it draws from (getCachedIcon()).
+ * - sheet: The hairstyle's icon file, or the icon it draws from (get_cached_icon()).
  * - state: Its icon state, or null for the icon it draws from, of one state.
  * - width, height: The canvas's size.
  */

@@ -132,35 +132,16 @@
 /obj/item/bodypart/head/proc/get_base_hair_overlays(dropped)
 	PRIVATE_PROC(TRUE)
 	. = list()
-	var/datum/sprite_accessory/hair/hair_sprite_accessory = custom_sprite_hair_accessory() // APHELION EDIT CHANGE - ORIGINAL: var/datum/sprite_accessory/hair/hair_sprite_accessory = SSaccessories.hairstyles_list[hairstyle]
-	if(!hair_sprite_accessory || (hair_sprite_accessory.icon_state == SPRITE_ACCESSORY_NONE && !custom_hair)) // APHELION EDIT CHANGE - ORIGINAL: if(!hair_sprite_accessory || hair_sprite_accessory.icon_state == SPRITE_ACCESSORY_NONE)
-		return .
-
 	var/atom/location = loc || owner || src
 	var/image_dir = dropped ? SOUTH : null
 
-	var/list/all_hair_overlays = list()
-	// Hair masks
-	var/icon/base_icon = hair_sprite_accessory.icon_state == SPRITE_ACCESSORY_NONE ? custom_sprite_blank_icon() : icon(hair_sprite_accessory.getCachedIcon(owner?.hair_masks)) // APHELION EDIT CHANGE - ORIGINAL: var/icon/base_icon = icon(hair_sprite_accessory.getCachedIcon(owner?.hair_masks))
-	// APHELION EDIT ADDITION START - Blend before colour/gradient processing on this private icon.
+	var/datum/sprite_accessory/hair/hair_sprite_accessory = custom_sprite_hair_accessory() // APHELION EDIT CHANGE - ORIGINAL: var/datum/sprite_accessory/hair/hair_sprite_accessory = SSaccessories.hairstyles_list[hairstyle]
+	// APHELION EDIT ADDITION START - Custom hair paint
 	var/icon/custom_paint = get_custom_hair_paint(hair_sprite_accessory)
-	if(custom_paint && !custom_hair["tint"])
-		base_icon.Blend(custom_paint, ICON_OVERLAY)
-	// APHELION EDIT ADDITION END
-	// Overlay
-	all_hair_overlays += image(base_icon, layer = -HAIR_LAYER, dir = image_dir)
-	// If we have any hair appendages (ponytails, etc.) sticking out on a particular side,
-	// we need to add an additional hair layer to go above hats/helmets for the sides they stick out on
-	if(LAZYLEN(hair_sprite_accessory.hair_appendages_outer))
-		var/strictly_masked_zones = NONE
-		for(var/datum/hair_mask/mask as anything in owner?.hair_masks)
-			strictly_masked_zones |= mask.strict_coverage_zones
-		for(var/appendage_icon_state in hair_sprite_accessory.hair_appendages_outer)
-			var/appendage_zone = hair_sprite_accessory.hair_appendages_outer[appendage_icon_state]
-			if(!(appendage_zone & strictly_masked_zones)) // if there are no strict masks in this zone
-				all_hair_overlays += image(hair_sprite_accessory.icon, icon_state = appendage_icon_state, layer = -OUTER_HAIR_LAYER, dir = image_dir)
+	var/list/all_hair_overlays = custom_hair_base_overlays(hair_sprite_accessory, custom_paint, image_dir)
 
-	for(var/image/hair_overlay as anything in all_hair_overlays)
+	// APHELION EDIT ADDITION END
+	for(var/image/hair_overlay, base_icon in all_hair_overlays) // APHELION EDIT CHANGE - ORIGINAL: for(var/image/hair_overlay, base_icon in hair_sprite_accessory?.get_overlays(owner?.hair_masks, image_dir))
 		set_overlay_hair_color(hair_overlay, hair_color)
 		hair_overlay.alpha = hair_alpha
 		hair_overlay.pixel_z = hair_sprite_accessory.y_offset
@@ -169,7 +150,7 @@
 			hair_overlay.pixel_x += owner.dna.species.offset_features[OFFSET_HAIR][INDEX_W]
 			hair_overlay.pixel_z += owner.dna.species.offset_features[OFFSET_HAIR][INDEX_Z]
 		// NOVA EDIT ADDITION END
-		var/icon/base_effect_icon = custom_paint && !custom_hair["tint"] && hair_overlay == all_hair_overlays[1] ? hair_sprite_accessory.getCachedIcon(owner?.hair_masks) : hair_overlay.icon // APHELION EDIT ADDITION - Legacy paint owns separate directional masks.
+		var/icon/base_effect_icon = custom_paint && !custom_hair["tint"] && hair_overlay == all_hair_overlays[1] ? hair_sprite_accessory.get_cached_icon(owner?.hair_masks) : hair_overlay.icon // APHELION EDIT ADDITION - Legacy paint owns separate directional masks.
 		// Emissive blocker
 		if(blocks_emissive != EMISSIVE_BLOCK_NONE)
 			var/mutable_appearance/em_block = emissive_blocker(base_effect_icon, hair_overlay.icon_state, location, -HAIR_LAYER, alpha = hair_alpha) // APHELION EDIT CHANGE - ORIGINAL: var/mutable_appearance/em_block = emissive_blocker(hair_overlay.icon, hair_overlay.icon_state, location, -HAIR_LAYER, alpha = hair_alpha)

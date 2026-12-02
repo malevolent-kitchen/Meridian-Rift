@@ -147,7 +147,7 @@
 		TEST_ASSERT(isnull(body.dna.custom_hair) && isnull(body.dna.custom_facial_hair) && isnull(body.dna.custom_limb_markings), "Pre-branch preferences must put no paint on DNA ([style])")
 		var/obj/item/bodypart/head/head = body.get_bodypart(BODY_ZONE_HEAD)
 		TEST_ASSERT(isnull(head.custom_hair) && isnull(head.custom_facial_hair), "Pre-branch preferences must put no paint on the head ([style])")
-		TEST_ASSERT(head.custom_sprite_hair_accessory() == SSaccessories.hairstyles_list[style], "The head must use the ordinary accessory, or none for Bald ([style])")
+		TEST_ASSERT(head.custom_sprite_hair_accessory() == SSaccessories.hairstyles_list[style], "The head must use the ordinary accessory ([style])")
 		for(var/obj/item/bodypart/limb as anything in body.bodyparts)
 			TEST_ASSERT(!(locate(/datum/bodypart_overlay/custom_marking) in limb.bodypart_overlays), "No limb may carry a paint overlay ([style], [limb.body_zone])")
 		if(style == "Bald")

@@ -259,8 +259,8 @@
 	TEST_ASSERT(drawn_cut(owner, UNIFORM_LAYER), "The skirt came back uncut.")
 	TEST_ASSERT(length(look_images(owner, "behind")), "The penis is not drawn behind the skirt again.")
 
-/// A coat that leaves the crotch clear only when open, opened and closed; a winter coat that leaves it clear only with
-/// its hood down, its hood put up and down.
+/// A coat that leaves the crotch clear only when open, opened and closed; a winter coat that leaves it clear only
+/// unzipped, unzipped and zipped; a guard coat that leaves it clear only with its hood down, its hood put up and down.
 /datum/unit_test/portal_test/bulge_renderer/suit_states
 
 /datum/unit_test/portal_test/bulge_renderer/suit_states/check()
@@ -286,16 +286,26 @@
 
 	var/obj/item/clothing/suit/hooded/wintercoat/wintercoat = allocate(/obj/item/clothing/suit/hooded/wintercoat)
 	TEST_ASSERT(owner.equip_to_slot_if_possible(wintercoat, ITEM_SLOT_OCLOTHING), "Could not put the winter coat on.")
-	TEST_ASSERT_EQUAL(overlay.bulge_key, key, "The winter coat with its hood down hid the bulge.")
-	var/datum/component/toggle_attached_clothing/hood = wintercoat.GetComponent(/datum/component/toggle_attached_clothing)
-	TEST_ASSERT_NOTNULL(hood, "The winter coat has no hood.")
+	TEST_ASSERT_NULL(overlay.bulge_key, "The zipped winter coat did not hide the bulge.")
+	wintercoat.click_alt(owner)
+	TEST_ASSERT_EQUAL(overlay.bulge_key, key, "Unzipping the winter coat did not show the jumpsuit's bulge.")
+	TEST_ASSERT(length(look_images(owner)), "The unzipped winter coat's wearer draws no bulge.")
+	wintercoat.click_alt(owner)
+	TEST_ASSERT_NULL(overlay.bulge_key, "Zipping the winter coat left the bulge drawn.")
+	owner.dropItemToGround(wintercoat)
+
+	var/obj/item/clothing/suit/hooded/wintercoat/security/depgag/guard_coat = allocate(/obj/item/clothing/suit/hooded/wintercoat/security/depgag)
+	TEST_ASSERT(owner.equip_to_slot_if_possible(guard_coat, ITEM_SLOT_OCLOTHING), "Could not put the guard coat on.")
+	TEST_ASSERT_EQUAL(overlay.bulge_key, key, "The guard coat with its hood down hid the bulge.")
+	var/datum/component/toggle_attached_clothing/hood = guard_coat.GetComponent(/datum/component/toggle_attached_clothing)
+	TEST_ASSERT_NOTNULL(hood, "The guard coat has no hood.")
 	hood.toggle_deployable()
 	TEST_ASSERT(owner.head, "The hood did not go up.")
-	TEST_ASSERT_NULL(overlay.bulge_key, "The winter coat with its hood up did not hide the bulge.")
+	TEST_ASSERT_NULL(overlay.bulge_key, "The guard coat with its hood up did not hide the bulge.")
 	hood.toggle_deployable()
 	TEST_ASSERT_NULL(owner.head, "The hood did not go down.")
-	TEST_ASSERT_EQUAL(overlay.bulge_key, key, "The winter coat with its hood down again hid the bulge.")
-	TEST_ASSERT(length(look_images(owner)), "The winter coat's wearer draws no bulge.")
+	TEST_ASSERT_EQUAL(overlay.bulge_key, key, "The guard coat with its hood down again hid the bulge.")
+	TEST_ASSERT(length(look_images(owner)), "The guard coat's wearer draws no bulge.")
 
 /// A hard penis taken out of a wearer whose skirt it cuts, and put into another wearer in a loincloth: the skirt is
 /// drawn whole again, and the loincloth is cut for it at once.
