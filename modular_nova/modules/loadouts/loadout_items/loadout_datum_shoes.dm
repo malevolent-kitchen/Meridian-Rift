@@ -145,6 +145,10 @@
 	name = "Boots - Work"
 	item_path = /obj/item/clothing/shoes/workboots
 
+/datum/loadout_item/shoes/work_boots_tac
+	name = "Boots - Work (Tactical)"
+	item_path = /obj/item/clothing/shoes/workboots/black
+
 /datum/loadout_item/shoes/work_boots/toeless
 	name = "Toeless Workboots"
 	item_path = /obj/item/clothing/shoes/workboots/toeless
