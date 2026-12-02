@@ -216,24 +216,15 @@
 *	(For things that aren't QUITE a hat, y'know?)
 */
 
-/datum/loadout_item/head/back_bow
-	name = "Bow - Back"
-	item_path = /obj/item/clothing/head/large_bow/back_bow
-	group = "Miscellaneous"
-
 /datum/loadout_item/head/large_bow
 	name = "Bow - Large"
 	item_path = /obj/item/clothing/head/large_bow
+	reskin_datum = /datum/atom_skin/large_bow
 	group = "Miscellaneous"
 
 /datum/loadout_item/head/small_bow
 	name = "Bow - Small"
 	item_path = /obj/item/clothing/head/small_bow
-	group = "Miscellaneous"
-
-/datum/loadout_item/head/sweet_bow
-	name = "Bow - Sweet"
-	item_path = /obj/item/clothing/head/large_bow/sweet_bow
 	group = "Miscellaneous"
 
 /datum/loadout_item/head/cone_of_shame

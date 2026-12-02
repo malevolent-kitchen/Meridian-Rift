@@ -6,5 +6,21 @@
 			"blend_mode": "overlay",
 			"color_ids": [1]
 		}
+	],
+	"back_bow": [
+		{
+			"type": "icon_state",
+			"icon_state": "back_bow",
+			"blend_mode": "overlay",
+			"color_ids": [1]
+		}
+	],
+	"sweet_bow": [
+		{
+			"type": "icon_state",
+			"icon_state": "sweet_bow",
+			"blend_mode": "overlay",
+			"color_ids": [1]
+		}
 	]
 }
