@@ -27,6 +27,9 @@
 	var/datum/interaction/stroke = allocate(/datum/interaction)
 	stroke.name = "Stroke"
 	stroke.target_required_parts = list(ORGAN_SLOT_PENIS)
+	var/datum/interaction/squeeze = allocate(/datum/interaction)
+	squeeze.name = "Squeeze bulge"
+	squeeze.interaction_requires = list(INTERACTION_REQUIRE_TARGET_BULGE, INTERACTION_REQUIRE_TARGET_COVERED)
 	var/template = "%TARGET_CROTCH% %TARGET_BULGE_COVER%"
 
 	// Hard but out in the open is no bulge.
@@ -46,6 +49,8 @@
 	TEST_ASSERT_EQUAL(owner.bulge_pokes_out(), NONE, "A penis the jumpsuit covers poked out of it.")
 	TEST_ASSERT(!grope.allow_act(partner, owner), "An interaction needing the penis to poke out was offered on a covered bulge.")
 	TEST_ASSERT(!flash.allow_act(owner, partner), "An interaction needing the user's penis to poke out was offered on a covered bulge.")
+	TEST_ASSERT(squeeze.allow_act(partner, owner), "A cloth-only bulge interaction was refused on a covered bulge.")
+	TEST_ASSERT(!penis.is_exposed() && !stroke.allow_act(partner, owner), "A penis interaction reached a penis the jumpsuit covers.")
 	TEST_ASSERT_EQUAL(rub.format_message_for(template, partner, owner), "bulge [jumpsuit.name]", "Bulge words under a jumpsuit are wrong.")
 	TEST_ASSERT_EQUAL(rub.format_message_for("%TARGET_CROTCH%", owner, partner), "crotch", "Someone without a bulge had one in the words.")
 
@@ -199,6 +204,13 @@
 	TEST_ASSERT(!grope.allow_act(owner, partner), "A target pokes-out interaction checked the user.")
 	TEST_ASSERT(flash.allow_act(owner, partner), "An interaction needing the user's penis to poke out was refused on one that does.")
 	TEST_ASSERT(!flash.allow_act(partner, owner), "A self pokes-out interaction checked the target.")
+	// A penis that's out counts as bare: the penis interactions, examine, climax and toys reach it, the bulge stays
+	// drawn, and the cloth-only bulge interactions step aside
+	TEST_ASSERT(penis.is_exposed() && owner.has_penis(REQUIRE_GENITAL_EXPOSED), "A tip out past hard jeans was not out.")
+	TEST_ASSERT(stroke.allow_act(partner, owner), "A penis interaction was refused on a tip out past hard jeans.")
+	TEST_ASSERT(owner.has_bulge() && owner.bulge_pokes_out(), "Counting the tip as out cleared the look it is out of.")
+	TEST_ASSERT(!squeeze.allow_act(partner, owner), "A cloth-only bulge interaction was offered on a penis that is out.")
+	TEST_ASSERT(owner.has_exposed_genitals() && length(owner.get_genital_description_lines()), "Examine did not describe a penis that is out.")
 	owner.dropItemToGround(garment)
 	// A hard loincloth at size 4 lifts its flap: the penis is drawn behind it, the cover cut away under the drape.
 	var/obj/item/clothing/under/costume/loincloth/loincloth = allocate(/obj/item/clothing/under/costume/loincloth)
@@ -206,6 +218,7 @@
 	penis.set_size(12)
 	TEST_ASSERT_EQUAL(owner.bulge_pokes_out(), BULGE_POKES_UNDER_COVER, "The penis under a hard loincloth's drape did not poke out under the cover.")
 	TEST_ASSERT(grope.allow_act(partner, owner), "An interaction needing the penis to poke out was refused under a hard loincloth.")
+	TEST_ASSERT(stroke.allow_act(partner, owner), "A penis interaction was refused under a hard loincloth's drape.")
 	// Wall-stuck, it draws no look, and the loincloth isn't cut for one.
 	var/list/wall_pair = make_portal_pair("wallstuck")
 	var/obj/structure/lewd_portal/wall = wall_pair[1]
@@ -220,10 +233,12 @@
 	var/obj/item/clothing/under/costume/buttondown/skirt/skirt = allocate(/obj/item/clothing/under/costume/buttondown/skirt)
 	TEST_ASSERT(owner.equip_to_slot_if_possible(skirt, ITEM_SLOT_ICLOTHING), "Could not put the skirt on.")
 	TEST_ASSERT_EQUAL(owner.bulge_pokes_out(), BULGE_POKES_PAST_CLOTH|BULGE_POKES_UNDER_COVER, "The shaft through a hard revealing skirt did not poke out both ways.")
+	TEST_ASSERT(stroke.allow_act(partner, owner), "A penis interaction was refused on the shaft through a hard revealing skirt.")
 	TEST_ASSERT(penis.apply_arousal_label("Partly aroused"), "The half-hard writer was unavailable.")
 	TEST_ASSERT(drawing.bulge_key && drawing.bulge_anatomy_behind && !drawing.bulge_uniform_cut, "The half-hard skirt no longer draws the penis behind it uncut: the gap this pins has changed.")
 	TEST_ASSERT_EQUAL(owner.bulge_pokes_out(), NONE, "A penis behind a skirt not cut for it poked out.")
 	TEST_ASSERT(!grope.allow_act(partner, owner), "An interaction needing the penis to poke out was offered behind an uncut skirt.")
+	TEST_ASSERT(!stroke.allow_act(partner, owner), "A penis interaction reached a penis behind an uncut skirt.")
 	owner.dropItemToGround(skirt)
 
 /// What the chest is missing of the jumpsuit's bulge shape for this form and size, in its white kind masks; null when

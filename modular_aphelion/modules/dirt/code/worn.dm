@@ -316,7 +316,7 @@
 		var/sprite_state = sprite.icon_state
 		if(piece == DIRT_UNDERCLOTHES_UNDERWEAR && istype(penis_overlay) && isfile(sprite_icon))
 			var/datum/cut = penis_overlay.bulge_wanted_cut(body, BODY_LAYER)
-			var/cut_icon = cut && bulge_cut_sprite(sprite_icon, sprite_state, cut)
+			var/cut_icon = cut && bulge_cut_sprite(sprite_icon, sprite_state, cut, TRUE)
 			if(cut_icon)
 				sprite_icon = cut_icon
 				sprite_state = ""

@@ -44,6 +44,9 @@
 	var/own_flap_sizes = NONE
 	/// The family whose shapes past small_cap (one per penis shape) this family draws, by design.
 	var/large_shapes_of = null
+	/// The family whose hard shapes this family draws while underwear holds the penis in (bulge_held_size()), at that
+	/// family's caps. Null for its own.
+	var/held_shapes_of = null
 	/// Largest size drawn from shapes that do not depend on the penis shape; past it, a shape per penis shape.
 	var/small_cap = 4
 	/// Forms (BULGE_FORM_*) whose shapes past small_cap have digitigrade versions; the others draw the plain ones.
@@ -86,6 +89,12 @@
 	var/clearance = FALSE
 	/// Skirts that reveal cut a flap off the cover when hard (skirt_flaps.dmi).
 	var/flaps = FALSE
+	/// Whether a revealing skirt or a loincloth fits its hard hem to the penis shape under it (hem.dm). The fit gives
+	/// its cut, its cloth and what it shows of the penis. FALSE draws the family's own flap or drape.
+	var/shaped_hem = FALSE
+	/// Facing east on digitigrade legs, the lowest row a lifted hem keeps in each column behind the shaft, as
+	/// "column:row" pairs: the skirt below it is cut and the skirt above it shown. Null for the rule's own hem.
+	var/lift_floor = null
 
 /// No bulge: the garment never draws one.
 /datum/bulge_family/none
@@ -179,6 +188,7 @@
 	hem = 28
 	drapes = "leather_loincloth"
 	lifted_hem = 28
+	shaped_hem = TRUE
 	flat_tip_from = 6
 	worn_icon = 'icons/mob/clothing/under/costume.dmi'
 	worn_icon_state = "loincloth"
@@ -197,6 +207,7 @@
 	hem = 27
 	drapes = "colourable_loincloth"
 	lifted_hem = 27
+	shaped_hem = TRUE
 	worn_icon = 'modular_nova/master_files/icons/mob/clothing/underwear.dmi'
 	worn_icon_state = "loincloth"
 	first_column = 14
@@ -209,6 +220,7 @@
 /datum/bulge_family/colourable_loincloth/short
 	drapes = "short_loincloth"
 	lifted_hem = 25
+	shaped_hem = FALSE // Not reviewed with the per-shape hem yet.
 	worn_icon_state = "loincloth_alt"
 	drop = 5
 
@@ -228,7 +240,8 @@
  * Short hem, reveal: the hem lifts when hard, the lifted flap is cut away and the shaft shows. Hard sizes go to 8.
  * The lifted hem follows each skirt's own hem, so skirts whose hem differs from the common one have a subtype below
  * with their own hard shapes, clearance and flap at the hard sizes where theirs differ. The family names itself as
- * the owner of its half and hard shapes so that those subtypes inherit the common ones everywhere else.
+ * the owner of its half and hard shapes so that those subtypes inherit the common ones everywhere else. When underwear
+ * holds the penis in, nothing fills the lifted hem, so the hem tents closed instead.
  */
 /datum/bulge_family/skirt/short_reveal
 	hard_cap = 8
@@ -236,8 +249,10 @@
 	shapes = "short_reveal"
 	half_shapes_of = /datum/bulge_family/skirt/short_reveal
 	hard_shapes_of = /datum/bulge_family/skirt/short_reveal
+	held_shapes_of = /datum/bulge_family/skirt/short_closed_lift
 	clearance = TRUE
 	flaps = TRUE
+	shaped_hem = TRUE
 
 /// The lone skirt and the ash walker leg skirt: their own flap at hard size 4.
 /datum/bulge_family/skirt/short_reveal/lone_skirt
@@ -318,6 +333,8 @@
 	shapes = "short_reveal_swept_skirt"
 	own_shape_sizes = BULGE_SIZE_BIT(1)
 	own_flap_sizes = BULGE_SIZE_BIT(1)|BULGE_SIZE_BIT(4)
+	// One clean diagonal with its low point at the back, as the digi sprite's hem leaves tail pieces on the thigh
+	lift_floor = "11:25,12:26,13:26,14:26,15:25,16:25,17:24,18:24,19:24,20:24"
 
 /// Its own shapes at every size, clearance at sizes 1 and 5-8 and flap at sizes 1 and 4.
 /datum/bulge_family/skirt/short_reveal/body_wraps

@@ -7446,6 +7446,7 @@
 #include "modular_aphelion\modules\bulge\code\cut_cover.dm"
 #include "modular_aphelion\modules\bulge\code\families.dm"
 #include "modular_aphelion\modules\bulge\code\garment_families.dm"
+#include "modular_aphelion\modules\bulge\code\hem.dm"
 #include "modular_aphelion\modules\bulge\code\interaction_text.dm"
 #include "modular_aphelion\modules\bulge\code\look.dm"
 #include "modular_aphelion\modules\bulge\code\print_derivation.dm"

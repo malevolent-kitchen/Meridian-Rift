@@ -77,7 +77,8 @@
  *
  * Arguments:
  * * standing - the appearance build_worn_icon() or make_appearance() built.
- * * cut - the cut: a flap (/datum/bulge_print_template) or a loincloth's derived cut (/datum/bulge_sheet_state).
+ * * cut - the cut: a flap (/datum/bulge_print_template), a loincloth's derived cut (/datum/bulge_sheet_state), or a
+ *   per-shape hem's spec (/datum/bulge_hem). For a spec, the cut is its fit's cut on the drawn sprite.
  * * slot - UNIFORM_LAYER or BODY_LAYER.
  * * uniform - the uniform drawn, for a uniform: its accessories keep their pixels.
  */
@@ -90,7 +91,10 @@
 	var/state = leaf.icon_state
 	if(!isfile(sprite))
 		return
-	var/cut_icon = bulge_cut_sprite(sprite, state, cut)
+	cut = bulge_fitted_cut(cut, sprite, state)
+	if(!cut)
+		return
+	var/cut_icon = bulge_cut_sprite(sprite, state, cut, TRUE)
 	if(!cut_icon)
 		return
 	leaf.icon = cut_icon
@@ -162,12 +166,12 @@
 		siblings[index] = cut_child
 	return siblings
 
-/// A sprite cut by a flap (/datum/bulge_print_template) or by a loincloth's derived cut (/datum/bulge_sheet_state),
-/// or null.
-/proc/bulge_cut_sprite(sprite, state, datum/cut)
+/// Returns a sprite cut by a flap (/datum/bulge_print_template) or a derived cut (/datum/bulge_sheet_state), or null.
+/// Set `own` for the cover's own sprite, which takes a derived cut's moves.
+/proc/bulge_cut_sprite(sprite, state, datum/cut, own = FALSE)
 	if(istype(cut, /datum/bulge_print_template))
 		return bulge_cut_cover_flap(sprite, state, cut)
-	return bulge_cut_cover_patch(sprite, state, cut)
+	return bulge_cut_cover_patch(sprite, state, cut, own)
 
 /// Whether a child of a uniform's drawn sprite is one of its accessories (get_accessory_overlays()): drawn in the
 /// accessory's worn state, whichever file the wearer's species draws it from.

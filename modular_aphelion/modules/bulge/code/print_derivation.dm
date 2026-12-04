@@ -178,22 +178,26 @@ GLOBAL_LIST(bulge_mask_tiles)
 	return cover || null
 
 /**
- * Returns a loincloth with its lifted flap cut away: its sprite kept only where the cut's keep mask (bulge_patch_keep())
- * is opaque, as one registered icon whose state "" faces all four ways. Only the mask's alpha is used, so the wearer's
- * own garment pixels stay. Cached like a patch; null when the sprite is not a 32x32 resource or has no such state.
+ * Returns a cover with its cut taken away (a loincloth's lifted flap, or a per-shape hem's cut): its sprite kept only
+ * where the cut's keep mask (bulge_patch_keep()) is opaque, as one registered icon whose state "" faces all four ways.
+ * Only the mask's alpha is used, so the wearer's own garment pixels stay. On the cover's own sprite only, a per-shape
+ * hem's cut (hem.dm) also copies the pixels its raised hem moves. It's cached like a patch. Null when the sprite is not
+ * a 32x32 resource or has no such state.
  *
  * Arguments:
  * * sprite, state - the cover's worn icon (a resource file) and state, as its appearance draws them.
- * * cut - the cut, from bulge_loincloth_cut().
+ * * cut - the cut, from bulge_loincloth_cut() or a per-shape hem's fit.
+ * * own - TRUE for the cover's own sprite, which takes the cut's moves. FALSE for what the cover draws over itself.
  */
-/proc/bulge_cut_cover_patch(sprite, state, datum/bulge_sheet_state/cut)
+/proc/bulge_cut_cover_patch(sprite, state, datum/bulge_sheet_state/cut, own)
 	SHOULD_NOT_SLEEP(TRUE)
 	if(!isfile(sprite) || isnull(state) || !cut)
 		return null
-	var/key = "[ref(sprite)]|[state]|[cut.icon]|[cut.icon_state]"
+	var/list/moves = own ? cut.moves : null
+	var/key = "[ref(sprite)]|[state]|[cut.icon]|[cut.icon_state][moves ? "|moved" : ""]"
 	var/cover = GLOB.bulge_cut_covers?[key]
 	if(isnull(cover))
-		cover = bulge_derive_cut(sprite, state, bulge_patch_keep(cut)) || FALSE
+		cover = bulge_derive_cut(sprite, state, bulge_patch_keep(cut), moves) || FALSE
 		LAZYSET(GLOB.bulge_cut_covers, key, cover)
 	return cover || null
 
@@ -213,12 +217,26 @@ GLOBAL_LIST(bulge_mask_tiles)
 	return frames
 
 /// Cuts a cover by a keep mask (see bulge_cut_cover_flap() and bulge_cut_cover_patch()), uncached: the sprite times the
-/// keep mask.
-/proc/bulge_derive_cut(sprite, state, icon/keep)
+/// keep mask. Then it copies each of `moves` (a cut's, facing south, north, east and west) from the uncut sprite.
+/proc/bulge_derive_cut(sprite, state, icon/keep, list/moves)
+	var/static/list/facings = list(SOUTH, NORTH, EAST, WEST)
 	var/icon/garment = bulge_four_way(sprite, state)
 	if(!garment)
 		return null
+	var/icon/uncut = moves ? icon(garment) : null
 	garment.Blend(keep, ICON_MULTIPLY)
+	if(moves)
+		var/icon/moved = icon()
+		for(var/index in 1 to length(facings))
+			var/facing = facings[index]
+			var/icon/frame = icon(garment, null, facing)
+			var/list/pairs = moves[index]
+			for(var/at = 1; at <= length(pairs); at += 2)
+				var/source = pairs[at + 1]
+				var/target = pairs[at]
+				frame.DrawBox(uncut.GetPixel(BULGE_HEM_COLUMN(source) + 1, 32 - BULGE_HEM_ROW(source), null, facing), BULGE_HEM_COLUMN(target) + 1, 32 - BULGE_HEM_ROW(target))
+			moved.Insert(frame, "", facing)
+		garment = moved
 	return bulge_register_icon(garment)
 
 /**

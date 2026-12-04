@@ -205,7 +205,9 @@
 	TEST_ASSERT(skirt.attach_accessory(pinned, null, FALSE), "Could not pin the codpiece on the skirt.")
 	TEST_ASSERT(owner.equip_to_slot_if_possible(skirt, ITEM_SLOT_ICLOTHING), "Could not put the skirt on.")
 	TEST_ASSERT(overlay.bulge_uniform_cut && drawn_cut(owner, UNIFORM_LAYER), "The hard skirt is drawn uncut.")
-	var/cut = bulge_cut_cover_flap('icons/effects/item_damage.dmi', "damageduniform", overlay.bulge_uniform_cut)
+	// The cut the renderer used: for a per-shape hem, its fit's cut on the uncut sprite
+	var/datum/cut_used = bulge_fitted_cut(overlay.bulge_uniform_cut, overlay.bulge_uncut_icon, overlay.bulge_uncut_state)
+	var/cut = bulge_cut_sprite('icons/effects/item_damage.dmi', "damageduniform", cut_used)
 	TEST_ASSERT(cut, "The damaged-clothes overlay cannot be cut by the skirt's flap.")
 	var/found = FALSE
 	var/image/leaf = drawn_leaf(owner, UNIFORM_LAYER)
@@ -516,8 +518,10 @@
 	TEST_ASSERT_EQUAL(blood_drawn(owner), 'icons/effects/blood.dmi', "The soft skirt does not draw its blood.")
 	TEST_ASSERT(penis.apply_arousal_label("Very aroused"), "The hard writer was unavailable.")
 	TEST_ASSERT(overlay.bulge_uniform_cut && drawn_cut(owner, UNIFORM_LAYER), "The hard bloody skirt is drawn uncut.")
-	var/cut = bulge_cut_cover_flap('icons/effects/blood.dmi', "uniformblood", overlay.bulge_uniform_cut)
-	TEST_ASSERT(cut, "The skirt's blood cannot be cut by its flap.")
+	// The cut the renderer used: for a per-shape hem, its fit's cut on the uncut sprite
+	var/datum/cut_used = bulge_fitted_cut(overlay.bulge_uniform_cut, overlay.bulge_uncut_icon, overlay.bulge_uncut_state)
+	var/cut = bulge_cut_sprite('icons/effects/blood.dmi', "uniformblood", cut_used)
+	TEST_ASSERT(cut, "The skirt's blood cannot be cut by its cut.")
 	TEST_ASSERT_EQUAL(blood_drawn(owner), cut, "The hard skirt's blood is not cut with it.")
 	var/kept = bulge_clipped_icon('icons/effects/blood.dmi', "uniformblood", overlay.bulge_template)
 	TEST_ASSERT(kept, "The skirt's blood cannot be kept to the look's cloth.")

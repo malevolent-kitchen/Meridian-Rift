@@ -45,8 +45,8 @@
 	name = "swept skirt"
 	desc = "Formal skirt."
 	icon_state = "skirt_swept"
-	worn_icon_digi = null
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION
+	bodyshapes_with_variations = NONE
 	body_parts_covered = GROIN
 
 /obj/item/clothing/under/dress/skirt/nova/striped_skirt

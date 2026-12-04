@@ -216,9 +216,8 @@ GLOBAL_LIST_INIT(portal_visual_signals, list(
 	if(portal_mode == GLORYHOLE)
 		var/obj/item/organ/genital/penis/penis = candidate.get_organ_slot(ORGAN_SLOT_PENIS)
 		var/datum/bodypart_overlay/mutant/genital/penis/penis_overlay = penis?.bodypart_overlay
-		// in the open, or poking out of a big bulge
-		var/shown = candidate.has_penis(REQUIRE_GENITAL_EXPOSED) || (candidate.bulge_pokes_out() & BULGE_POKES_PAST_CLOTH)
-		return shown && penis.bodypart_owner && penis_overlay?.sprite_datum
+		// in the open, or out of its bulge
+		return candidate.has_penis(REQUIRE_GENITAL_EXPOSED) && penis.bodypart_owner && penis_overlay?.sprite_datum
 	return istype(candidate.get_bodypart(BODY_ZONE_HEAD), /obj/item/bodypart/head)
 
 /// Captures all mob state that this portal changes.

@@ -55,5 +55,23 @@
 /// Some of it is drawn over the cloth: the tip or head past the garment, what a printed patch leaves bare, the shaft
 /// over a revealing skirt.
 #define BULGE_POKES_PAST_CLOTH (1<<0)
-/// It is drawn behind a cover cut or lifted for it: a revealing skirt or a loincloth, hard.
+/// It is drawn behind a cover cut or lifted for it (a revealing skirt or a loincloth, hard), or left whole as it hangs
+/// below the hem.
 #define BULGE_POKES_UNDER_COVER (1<<1)
+
+// A per-shape hem's pixels (hem.dm). An index is row * 32 + column + 1 on a 32x32 tile, rows and columns from 0 at the
+// top left.
+/// An index's column.
+#define BULGE_HEM_COLUMN(at) (((at) - 1) & 31)
+/// An index's row.
+#define BULGE_HEM_ROW(at) (((at) - 1) >> 5)
+// Where a pixel the per-shape hem draws comes from: the cover's own sprite, today's print, or the reference print.
+#define BULGE_HEM_COVER 1
+#define BULGE_HEM_PRINT 2
+#define BULGE_HEM_REFERENCE 3
+/// A source, as one number: where it comes from, and its index there.
+#define BULGE_HEM_SOURCE(from, at) ((from) * 1024 + (at))
+/// Where a source comes from.
+#define BULGE_HEM_FROM(source) (((source) - 1) >> 10)
+/// A source's index.
+#define BULGE_HEM_FROM_AT(source) ((((source) - 1) & 1023) + 1)

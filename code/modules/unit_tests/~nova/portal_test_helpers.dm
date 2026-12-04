@@ -36,17 +36,18 @@
 		TEST_FAIL("Could not enable the sex-toy preference for a portal test participant.")
 	return mock_client
 
-/// Gives a test human a deterministic, exposed penis, optionally with a retractable sheath.
+/// Gives a test human a deterministic, exposed penis of `shape_name`, optionally with a retractable sheath.
 /datum/unit_test/portal_test/proc/configure_test_penis(
 	mob/living/carbon/human/participant,
 	sheath_name = SPRITE_ACCESSORY_NONE,
+	shape_name = "Human",
 )
 	participant.dna.features["penis_size"] = 4
 	participant.dna.features["penis_girth"] = 3
 	participant.dna.features["penis_uses_skincolor"] = FALSE
 	participant.dna.features["penis_uses_skintones"] = FALSE
 	participant.dna.features["penis_sheath"] = sheath_name
-	participant.dna.mutant_bodyparts[ORGAN_SLOT_PENIS] = build_mutant_part("Human", list("#FCCCB3"))
+	participant.dna.mutant_bodyparts[ORGAN_SLOT_PENIS] = build_mutant_part(shape_name, list("#FCCCB3"))
 
 	var/obj/item/organ/genital/penis/test_penis = allocate(/obj/item/organ/genital/penis, participant.loc)
 	if(QDELETED(test_penis))

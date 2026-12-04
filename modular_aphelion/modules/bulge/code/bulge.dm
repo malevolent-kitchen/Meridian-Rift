@@ -18,7 +18,8 @@
  * - Past a family's small_cap: the bare part of the penis, inside the exposed mask, over the cloth.
  * - What the cover draws over its own sprite (its blood, its dirt), over the cloth too, kept to the cloth's pixels.
  * - Over underwear that holds the penis in (look.dm, bulge_held_size()): the cover's own shape at the size the underwear
- *   holds it to, and none of the penis, nor a cut; nothing at all over a chastity sprite.
+ *   holds it to, and none of the penis, nor a cut. A hard revealing skirt draws the closed-lift skirt's tent there
+ *   (held_shapes_of). Over a chastity sprite the look draws nothing at all.
  * Anatomy is the penis overlay's own images (and the testicles' behind a cover), restricted by masks where it shows
  * over the cloth; it keeps their colours, emissives, skin textures and LIMB_OVERLAY_* flags. The cloth is clothing: it
  * is drawn without LIMB_OVERLAY_TEXTURED, so the textures a limb draws its skin with leave it alone, and carries
@@ -138,6 +139,9 @@
 	var/datum/bulge_sheet_state/bulge_anatomy_mask
 	/// Whether the look draws the anatomy behind its cover.
 	var/bulge_anatomy_behind = FALSE
+	/// Whether a per-shape hem (hem.dm) leaves the cover whole and draws the penis behind it, as the penis hangs below
+	/// the hem or has no pixels facing east or west to lift it. The penis counts as out, not the testicles behind it.
+	var/bulge_hangs = FALSE
 	/// The alpha the cover is drawn with, for a printed patch.
 	var/bulge_alpha = 255
 	/// What the cover draws over its sprite, kept to the cloth's pixels and drawn over it: appearances, or null.
@@ -338,6 +342,7 @@
 	bulge_deep_shade = null
 	bulge_anatomy_mask = null
 	bulge_anatomy_behind = FALSE
+	bulge_hangs = FALSE
 	bulge_alpha = 255
 	bulge_over = null
 	bulge_redrawing = FALSE
