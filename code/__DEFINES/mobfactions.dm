@@ -148,16 +148,14 @@
  * If allies lists are provided, the macro will also resolve to TRUE if there is any overlap between allies_A and allies_B,
  * regardless of the exact_match flag.
  */
-// APHELION EDIT CHANGE START - allies match whatever exact_match is, as documented above - ORIGINAL: the ternary had no brackets, so it read (allies || exact_match) ? exact : loose
 #define FACTION_CHECK(faction_A, faction_B, allies_A, allies_B, exact_match) \
 ( \
 	ALLY_CHECK(allies_A, allies_B, FALSE/* we're ignoring exact_match here intentionally! */) || \
-	((exact_match) ? \
+	( (exact_match) ? \
 		( LAZYLEN(faction_A) && ( LAZYLEN((faction_A) & (faction_B)) == LAZYLEN(faction_A) ) ) \
 	: \
-		( LAZYLEN((faction_A) & (faction_B)) )) \
+		( LAZYLEN((faction_A) & (faction_B)) ) ) \
 )
-// APHELION EDIT CHANGE END
 
 /**
  * Compares two lists of allies, resolving to TRUE if there is any overlap.
