@@ -112,22 +112,21 @@
 /datum/component/toggle_icon/proc/on_reskin(atom/source, skin_name)
 	SIGNAL_HANDLER
 
-	var/old_state = source.base_icon_state || inferred_base_icon_state
-	var/new_state = source.icon_state
-	if(new_state == "[old_state]_t")
+	var/closed_state = source.icon_state
+	if(closed_state == "[source.base_icon_state || inferred_base_icon_state]_t")
 		return // the skin left the icon alone
 
 	if(source.base_icon_state)
-		source.base_icon_state = new_state
+		source.base_icon_state = closed_state
 	else
-		inferred_base_icon_state = new_state
+		inferred_base_icon_state = closed_state
 
-	var/obj/item/item_source = isitem(source) ? source : null
-	if(item_source && item_source.worn_icon_state == new_state)
+	var/obj/item/item_source = astype(source, /obj/item)
+	if(item_source && item_source.worn_icon_state == closed_state)
 		item_source.worn_icon_state = null // or the worn sprite stops following the toggle
 
 	if(!toggled)
 		return
-	source.icon_state = "[new_state]_t"
+	source.icon_state = "[closed_state]_t"
 	item_source?.update_slot_icon()
 // APHELION EDIT ADDITION END
