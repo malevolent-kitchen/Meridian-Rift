@@ -72,6 +72,7 @@
 		/obj/item/stack/rods = GLOB.rod_recipes,
 		/obj/item/stack/sheet/runed_metal = GLOB.runed_metal_recipes,
 	)
+
 	add_modular_recipes(global_stack_recipes) // APHELION EDIT ADDITION
 	for(var/stack in global_stack_recipes)
 		for(var/stack_recipe in global_stack_recipes[stack])
