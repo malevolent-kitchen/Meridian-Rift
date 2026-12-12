@@ -660,7 +660,7 @@
 
 	// APHELION EDIT ADDITION START - ADMIN_TECH
 	// Sits below the signal block on purpose, so components can still veto or observe the interaction.
-	if(HAS_TRAIT(user, TRAIT_ADMIN_REACHABLE) && user.can_see_target(src))//badmin does touchies wowow
+	if(HAS_TRAIT(user, TRAIT_ADMIN_REACHABLE) && can_see_target(user, src))//badmin does touchies wowow
 		return TRUE
 
 	// APHELION EDIT ADDITION END

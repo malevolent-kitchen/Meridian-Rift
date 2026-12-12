@@ -273,7 +273,7 @@ Security HUDs! Basic mode shows only the job.
 	set_hud_image_state(ID_HUD, sechud_icon, sechud_icon_state)
 	sec_hud_set_security_status()
 	//NOVA EDIT ADDITION START
-	var/permit_icon_state = wear_id?.get_gun_permit_iconstate()
+	var/permit_icon_state = wear_id ? get_gun_permit_iconstate(wear_id) : null
 	if(permit_icon_state)
 		set_hud_image_state(PERMIT_HUD, hud_icon = MODULAR_HUDS_DMI, hud_state = permit_icon_state)
 	else

@@ -21,7 +21,7 @@
 /obj/item/weldingtool/electric/attack_self(mob/user, modifiers)
 	. = ..()
 	if(!powered)
-		if(!(item_use_power(power_use_amount, user, TRUE) & COMPONENT_POWER_SUCCESS))
+		if(!(item_use_power(src, power_use_amount, user, TRUE) & COMPONENT_POWER_SUCCESS))
 			return
 	powered = !powered
 	playsound(src, 'sound/effects/sparks/sparks4.ogg', 100, TRUE)
@@ -58,7 +58,7 @@
 	if(!powered)
 		switched_off()
 		return
-	if(!(item_use_power(power_use_amount) & COMPONENT_POWER_SUCCESS))
+	if(!(item_use_power(src, power_use_amount) & COMPONENT_POWER_SUCCESS))
 		switched_off()
 		return
 

@@ -221,7 +221,7 @@
 		return FALSE
 
 	// APHELION EDIT ADDITION START - ADMIN_TECH
-	if(HAS_TRAIT(user, TRAIT_ADMIN_REACHABLE) && user.can_see_target(src))
+	if(HAS_TRAIT(user, TRAIT_ADMIN_REACHABLE) && can_see_target(user, src))
 		return TRUE
 	// APHELION EDIT ADDITION END
 	if(src in direct_access)

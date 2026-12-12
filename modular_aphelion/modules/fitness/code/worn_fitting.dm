@@ -25,6 +25,7 @@
  * it, then drawn again (GARMENT_FITS_DEFERRED), except on a dummy, whose fits are made as they're drawn.
  *
  * Arguments:
+ * - worn_item: The item.
  * - building_icon: The icon build_worn_icon() has built, after the female cut and body shape masks, or null to draw the worn
  *   state as it is.
  * - file2use: The worn sheet.
@@ -37,26 +38,26 @@
  * - The fitted icon, a cached resource every wearer it fits shares.
  * - `building_icon` as it is, when nothing is fitted, or its fit is still being made.
  */
-/obj/item/proc/fit_worn_icon(icon/building_icon, file2use, t_state, female_uniform, bodyshape, isinhands)
-	var/mob/living/carbon/human/wearer = loc
+/proc/fit_worn_icon(obj/item/worn_item, icon/building_icon, file2use, t_state, female_uniform, bodyshape, isinhands)
+	var/mob/living/carbon/human/wearer = worn_item.loc
 	if(isinhands || !ishuman(wearer) || !wearer.garment_fit || !file2use)
 		return building_icon
-	var/redraw = WORN_FIT_REDRAW(src, wearer)
+	var/redraw = WORN_FIT_REDRAW(worn_item, wearer)
 	if(!redraw)
 		return building_icon
 	var/datum/garment_fit/fit = wearer.garment_fit
-	if((bodyshape & BODYSHAPE_DIGITIGRADE) && worn_digitigrade_art(file2use, bodyshape))
+	if((bodyshape & BODYSHAPE_DIGITIGRADE) && worn_digitigrade_art(worn_item, file2use, bodyshape))
 		fit = fit.digitigrade
 	var/static/alist/fitted_sprites = alist()
 	var/variant = (bodyshape & WORN_FIT_BODYSHAPES) | (female_uniform << 6)
-	var/colours = greyscale_colors || ""
+	var/colours = worn_item.greyscale_colors || ""
 	// A list drops a null key, and a fit cached under one would never be found.
 	var/state_key = t_state || ""
-	var/fitted = fitted_sprites[fit]?[file2use]?[state_key]?[type]?[variant]?[colours]
+	var/fitted = fitted_sprites[fit]?[file2use]?[state_key]?[worn_item.type]?[variant]?[colours]
 	if(isfile(fitted))
 		return fitted
 	if(isnull(fitted))
-		var/datum/garment_fit_job/worn/job = new(garment_fit_cache_slot(fitted_sprites, fit, file2use, state_key, type, variant), colours, fit, building_icon, file2use, t_state, worn_fit_mode(redraw))
+		var/datum/garment_fit_job/worn/job = new(garment_fit_cache_slot(fitted_sprites, fit, file2use, state_key, worn_item.type, variant), colours, fit, building_icon, file2use, t_state, worn_fit_mode(worn_item, redraw))
 		fitted = job.start(wearer, redraw)
 	else if(istype(fitted, /datum/garment_fit_job))
 		var/datum/garment_fit_job/job = fitted
@@ -74,14 +75,15 @@
  * fitted or not, and isn't a glow.
  *
  * Arguments:
+ * - worn_item: The item.
  * - worn_overlays: The item's worn overlays, from worn_overlays(). Glows are swapped for their fitted copies in place.
  * - file2use: The worn sheet.
  * - t_state: The sprite's own state in it.
  * - bodyshape: The body shape it's drawn for.
  * - isinhands: Whether it's drawn held.
  */
-/obj/item/proc/fit_worn_glows(list/worn_overlays, file2use, t_state, bodyshape, isinhands)
-	var/mob/living/carbon/human/wearer = loc
+/proc/fit_worn_glows(obj/item/worn_item, list/worn_overlays, file2use, t_state, bodyshape, isinhands)
+	var/mob/living/carbon/human/wearer = worn_item.loc
 	if(isinhands || !ishuman(wearer) || !wearer.garment_fit)
 		return
 	var/list/glow_indexes
@@ -89,22 +91,22 @@
 		var/mutable_appearance/overlay = worn_overlays[index]
 		if(isimage(overlay) && overlay.icon == file2use && overlay.icon_state != t_state && PLANE_TO_TRUE(overlay.plane) == EMISSIVE_PLANE)
 			LAZYADD(glow_indexes, index)
-	var/redraw = WORN_FIT_REDRAW(src, wearer)
+	var/redraw = WORN_FIT_REDRAW(worn_item, wearer)
 	if(!glow_indexes || !redraw)
 		return
 	var/datum/garment_fit/fit = wearer.garment_fit
-	if((bodyshape & BODYSHAPE_DIGITIGRADE) && worn_digitigrade_sheet(file2use))
+	if((bodyshape & BODYSHAPE_DIGITIGRADE) && worn_digitigrade_sheet(worn_item, file2use))
 		fit = fit.digitigrade
-	var/obj/item/clothing/garment = src
+	var/obj/item/clothing/garment = worn_item
 	var/mode = (istype(garment) && garment.fit_mode == GARMENT_FIT_PATTERN) ? GARMENT_FIT_PATTERN : GARMENT_FIT_SOLID
-	var/colours = greyscale_colors || ""
+	var/colours = worn_item.greyscale_colors || ""
 	var/static/alist/fitted_glows = alist()
 	for(var/index in glow_indexes)
 		var/mutable_appearance/glow = worn_overlays[index]
 		var/state_key = glow.icon_state || ""
-		var/fitted = fitted_glows[fit]?[file2use]?[state_key]?[type]?[mode]?[colours]
+		var/fitted = fitted_glows[fit]?[file2use]?[state_key]?[worn_item.type]?[mode]?[colours]
 		if(isnull(fitted))
-			var/datum/garment_fit_job/worn/job = new(garment_fit_cache_slot(fitted_glows, fit, file2use, state_key, type, mode), colours, fit, null, file2use, glow.icon_state, mode)
+			var/datum/garment_fit_job/worn/job = new(garment_fit_cache_slot(fitted_glows, fit, file2use, state_key, worn_item.type, mode), colours, fit, null, file2use, glow.icon_state, mode)
 			fitted = job.start(wearer, redraw)
 		else if(istype(fitted, /datum/garment_fit_job))
 			var/datum/garment_fit_job/job = fitted
@@ -121,10 +123,11 @@
  * it sets one, solid for shoes and gloves, and otherwise null, for the mode its sleeves pick (garment_sleeve_mode()).
  *
  * Arguments:
+ * - worn_item: The item.
  * - redraw: The GARMENT_FIT_REDRAW_* flag of the slot it's worn in.
  */
-/obj/item/proc/worn_fit_mode(redraw)
-	var/obj/item/clothing/clothing = src
+/proc/worn_fit_mode(obj/item/worn_item, redraw)
+	var/obj/item/clothing/clothing = worn_item
 	if(istype(clothing) && clothing.fit_mode)
 		return clothing.fit_mode
 	return (redraw & (GARMENT_FIT_REDRAW_SHOES|GARMENT_FIT_REDRAW_GLOVES)) ? GARMENT_FIT_SOLID : null
@@ -167,28 +170,30 @@
  * legs get_bodyshape_icon() draws over a plantigrade sprite (CLOTHING_DIGITIGRADE_MASK).
  *
  * Arguments:
+ * - worn_item: The item.
  * - file2use: The worn sheet.
  * - bodyshape: The body shape it's drawn for.
  */
-/obj/item/proc/worn_digitigrade_art(file2use, bodyshape)
+/proc/worn_digitigrade_art(obj/item/worn_item, file2use, bodyshape)
 	if(!(bodyshape & BODYSHAPE_DIGITIGRADE))
 		return FALSE
-	if(worn_digitigrade_sheet(file2use))
+	if(worn_digitigrade_sheet(worn_item, file2use))
 		return TRUE
-	if(!(bodyshapes_with_variations & bodyshape) || !(supports_variations_flags & CLOTHING_DIGITIGRADE_MASK) || (supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
+	if(!(worn_item.bodyshapes_with_variations & bodyshape) || !(worn_item.supports_variations_flags & CLOTHING_DIGITIGRADE_MASK) || (worn_item.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
 		return FALSE
 	// A Cerulean's tail takes the mask's place.
-	return !((bodyshape & BODYSHAPE_CERULEAN) && ((bodyshapes_with_variations & BODYSHAPE_CERULEAN) || (supports_variations_flags & CERULEAN_MASKING)))
+	return !((bodyshape & BODYSHAPE_CERULEAN) && ((worn_item.bodyshapes_with_variations & BODYSHAPE_CERULEAN) || (worn_item.supports_variations_flags & CERULEAN_MASKING)))
 
 /**
  * Whether `file2use` is one of the digitigrade sheets this item is drawn from on a digitigrade body: its own, or the default
  * uniform, suit or shoes one.
  *
  * Arguments:
+ * - worn_item: The item.
  * - file2use: The worn sheet.
  */
-/obj/item/proc/worn_digitigrade_sheet(file2use)
-	return file2use == worn_icon_digi || file2use == DIGITIGRADE_UNIFORM_FILE || file2use == DIGITIGRADE_SUIT_FILE || file2use == DIGITIGRADE_SHOES_FILE
+/proc/worn_digitigrade_sheet(obj/item/worn_item, file2use)
+	return file2use == worn_item.worn_icon_digi || file2use == DIGITIGRADE_UNIFORM_FILE || file2use == DIGITIGRADE_SUIT_FILE || file2use == DIGITIGRADE_SHOES_FILE
 
 /**
  * Redraws the worn clothing fitted to this body's fitness limbs, its uniform, suit, shoes and gloves, after a fitness limb comes

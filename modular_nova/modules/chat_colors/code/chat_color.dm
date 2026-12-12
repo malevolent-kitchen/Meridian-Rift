@@ -6,7 +6,7 @@
 	should_update_preview = FALSE
 
 /datum/preference/color/chat_color/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
-	target.apply_preference_chat_color(value)
+	apply_preference_chat_color(target, value)
 	return
 
 /datum/preference/color/chat_color/deserialize(input, datum/preferences/preferences)
@@ -18,13 +18,13 @@
 /datum/preference/color/chat_color/serialize(input)
 	return process_chat_color(sanitize_hexcolor(input))
 
-/atom/proc/apply_preference_chat_color(value)
+/proc/apply_preference_chat_color(atom/speaker, value)
 	if(isnull(value))
 		return FALSE
 
-	chat_color = process_chat_color(value, sat_shift = 1, lum_shift = 1)
-	chat_color_darkened = process_chat_color(value, sat_shift = 0.85, lum_shift = 0.85)
-	chat_color_name = name
+	speaker.chat_color = process_chat_color(value, sat_shift = 1, lum_shift = 1)
+	speaker.chat_color_darkened = process_chat_color(value, sat_shift = 0.85, lum_shift = 0.85)
+	speaker.chat_color_name = speaker.name
 	return TRUE
 
 #define CHAT_COLOR_NORMAL 1

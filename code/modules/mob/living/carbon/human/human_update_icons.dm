@@ -742,7 +742,7 @@ There are several things that need to be remembered:
 			var/static/list/big_legs_clothing_cache = list()
 			var/icon/resulting_icon = big_legs_clothing_cache[index]
 			if(!resulting_icon)
-				resulting_icon = generate_big_legs_icons(base_icon, used_greyscale, bodyshape)
+				resulting_icon = generate_big_legs_icons(src, base_icon, used_greyscale, bodyshape)
 				if(!resulting_icon)
 					stack_trace("[type] is set to generate a masked big legs icon, but generate_big_legs_icons was not implemented (or error'd).")
 					return base_icon
@@ -892,7 +892,7 @@ There are several things that need to be remembered:
 			greyscale_colors = greyscale_colors,
 			bodyshape = bodyshape,
 		)
-	building_icon = fit_worn_icon(building_icon, file2use, t_state, female_uniform, bodyshape, isinhands) // APHELION EDIT ADDITION - FITNESS - Fitted to the wearer's fitness limbs, after every step that redraws the legs
+	building_icon = fit_worn_icon(src, building_icon, file2use, t_state, female_uniform, bodyshape, isinhands) // APHELION EDIT ADDITION - FITNESS - Fitted to the wearer's fitness limbs, after every step that redraws the legs
 	if(building_icon)
 		draw_target = mutable_appearance(building_icon, layer = -layer2use)
 	else
@@ -901,7 +901,7 @@ There are several things that need to be remembered:
 	//Get the overlays for this item when it's being worn
 	//eg: ammo counters, primed grenade flashes, etc.
 	var/list/worn_overlays = worn_overlays(draw_target, isinhands, file2use, bodyshape)
-	fit_worn_glows(worn_overlays, file2use, t_state, bodyshape, isinhands) // APHELION EDIT ADDITION - FITNESS - Glows drawn from the worn sheet take the sprite's fit
+	fit_worn_glows(src, worn_overlays, file2use, t_state, bodyshape, isinhands) // APHELION EDIT ADDITION - FITNESS - Glows drawn from the worn sheet take the sprite's fit
 	if(length(worn_overlays))
 		draw_target.overlays += worn_overlays
 	draw_target = color_atom_overlay(draw_target)
@@ -911,7 +911,7 @@ There are several things that need to be remembered:
 	var/mutable_appearance/standing = mutable_appearance(layer = -layer2use, appearance_flags = KEEP_TOGETHER)
 	standing.overlays += draw_target
 	var/list/separate_overlays = separate_worn_overlays(standing, draw_target, isinhands, file2use, bodyshape)
-	if(dirt_stain_slot) dirt_order_worn(separate_overlays) // APHELION EDIT ADDITION - DIRT - The stain goes under dirt that landed after it
+	if(dirt_stain_slot) dirt_order_worn(src, separate_overlays) // APHELION EDIT ADDITION - DIRT - The stain goes under dirt that landed after it
 	if(length(separate_overlays))
 		standing.overlays += separate_overlays
 	else // Don't nest overlays if there's nothing to nest against

@@ -52,7 +52,7 @@
 	return get_step(Ref, Dir)
 
 /proc/_hascall(object, procname)
-	return hascall(object, procname)
+	return hascall(object, COMPILED_PROC_NAME(procname)) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: return hascall(object, procname)
 
 /proc/_hearers(Depth = world.view, Center = usr)
 	return hearers(Depth, Center)

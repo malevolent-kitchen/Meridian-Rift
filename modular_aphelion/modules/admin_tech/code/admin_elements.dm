@@ -1,9 +1,9 @@
 /// Stores all elements made by the Admin_Tech module.
 
 // Helper for checking if you can see something. This might be a horrible idea! Someone correct me if it is. :)
-/atom/movable/proc/can_see_target(atom/target)
-	var/mob/viewer = ismob(src) ? src : null
-	return target in view(viewer?.client?.view || world.view, src)
+/proc/can_see_target(atom/movable/watcher, atom/target)
+	var/mob/viewer = ismob(watcher) ? watcher : null
+	return target in view(viewer?.client?.view || world.view, watcher)
 
 /// Attach to clothing to grant the wearer all languages (Book of Babel effect) while worn, and revoke on unequip.
 /datum/element/babel_clothing// The base element

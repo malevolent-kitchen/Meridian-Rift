@@ -112,22 +112,22 @@
 
 ///Swaps to the Voice Actor quirk's secondary chat color, TTS voice, and blooper
 /datum/action/innate/alter_voice/proc/set_secondary_voice()
-	owner.apply_preference_chat_color(secondary_color)
+	apply_preference_chat_color(owner, secondary_color)
 	if(!isnull(secondary_voice))
 		owner.voice = secondary_voice
 		owner.pitch = secondary_pitch
 	if(!isnull(secondary_blooper))
-		owner.set_blooper(secondary_blooper)
+		set_blooper(owner, secondary_blooper)
 		owner.blooper_pitch = secondary_blooper_pitch
 		owner.blooper_pitch_range = secondary_blooper_pitch_range
 		owner.blooper_speed = secondary_blooper_speed
 
 ///Swaps to the user's original primary chat color, TTS voice, and blooper
 /datum/action/innate/alter_voice/proc/set_primary_voice()
-	owner.apply_preference_chat_color(primary_color)
+	apply_preference_chat_color(owner, primary_color)
 	owner.voice = primary_voice
 	owner.pitch = primary_pitch
-	owner.set_blooper(primary_blooper)
+	set_blooper(owner, primary_blooper)
 	owner.blooper_pitch = primary_blooper_pitch
 	owner.blooper_pitch_range = primary_blooper_pitch_range
 	owner.blooper_speed = primary_blooper_speed

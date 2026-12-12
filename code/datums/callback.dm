@@ -63,6 +63,12 @@
 	if (thingtocall)
 		object = thingtocall
 	delegate = proctocall
+// APHELION EDIT ADDITION START - PASCAL_PROCS
+#ifdef DEPLOY_PASCAL_PROCS
+	if(object != GLOBAL_PROC && istext(delegate) && findtextEx(delegate, "_"))
+		delegate = COMPILED_PROC_NAME(delegate)
+#endif
+// APHELION EDIT ADDITION END
 	if (length(args) > 2)
 		arguments = args.Copy(3)
 	if(usr)

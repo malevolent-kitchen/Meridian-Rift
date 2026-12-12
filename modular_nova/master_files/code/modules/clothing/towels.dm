@@ -298,7 +298,7 @@
 
 		transfer_towel_reagents_to(temp_holder, transfer_amount, user, loss_factor = TOWEL_WRING_LOSS_FACTOR, make_used = TRUE)
 
-		current_turf.add_liquid_from_reagents(temp_holder)
+		add_liquid_from_reagents(current_turf, temp_holder)
 
 		qdel(temp_holder)
 

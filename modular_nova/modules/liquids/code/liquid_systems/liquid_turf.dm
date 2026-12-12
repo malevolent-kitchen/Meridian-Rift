@@ -12,7 +12,7 @@
 	liquids.remove_turf(src)
 	liquids = new(src)
 	liquids.height = cached_height //Prevent height effects
-	add_liquid_from_reagents(tempr)
+	add_liquid_from_reagents(src, tempr)
 	qdel(tempr)
 
 /turf/proc/reasses_liquids()
@@ -82,6 +82,7 @@
  * Calls add_liquid_list() on this turf if it exists.
  *
  * Arguments:
+ * * atom/spill_on - the atom the liquid is added at
  * * datum/reagents/giver - the reagents to add to the liquid_turf
  * * no_react - whether or not we want to react immediately upon adding the reagents
  * * reagent_multiplier - multiplies the individual reagents' volumes by this value
@@ -89,13 +90,13 @@
  * * atom/thrown_target - the atom that the liquid is being thrown at. Null by default.
  *
  */
-/atom/proc/add_liquid_from_reagents(datum/reagents/giver, no_react = FALSE, reagent_multiplier = 1, atom/thrown_from = null, atom/thrown_to = null)
+/proc/add_liquid_from_reagents(atom/spill_on, datum/reagents/giver, no_react = FALSE, reagent_multiplier = 1, atom/thrown_from = null, atom/thrown_to = null)
 	// if we are throwing something, see if we should bounce the liquid off the target atom
 	if(thrown_from)
-		var/turf/bounced_to = throw_back_liquid(thrown_from)
+		var/turf/bounced_to = throw_back_liquid(spill_on, thrown_from)
 		if(bounced_to)
 			giver.expose(thrown_to, TOUCH) // make sure we expose the hit target, since we aren't directly adding liquid there
-			bounced_to.add_liquid_from_reagents(giver, no_react, reagent_multiplier)
+			add_liquid_from_reagents(bounced_to, giver, no_react, reagent_multiplier)
 			return
 
 	// otherwise business as usual
@@ -111,9 +112,9 @@
 		return
 
 	// is this a turf?
-	var/turf/add_location = src
+	var/turf/add_location = spill_on
 	if(!isturf(add_location))
-		add_location = loc
+		add_location = spill_on.loc
 
 	// still can't find a turf? get out of here
 	if(!isturf(add_location))
@@ -127,22 +128,23 @@
  * Finds an adjacent turf to bounce the liquid to.
  *
  * Arguments:
+ * * hit_atom - the atom the liquid hit. Required.
  * * thrown_by - the mob throwing the atom that is doing the liquid spilling. Required.
  *
  * Returns: the found turf if there was one, null otherwise.
  */
-/atom/proc/throw_back_liquid(atom/thrown_from)
-	if(!thrown_from || !density)
+/proc/throw_back_liquid(atom/hit_atom, atom/thrown_from)
+	if(!thrown_from || !hit_atom.density)
 		return
 
 	// first check the direction the throw came from
-	var/found_adjacent_turf = get_open_turf_in_dir(src, get_dir(src, thrown_from.loc))
+	var/found_adjacent_turf = get_open_turf_in_dir(hit_atom, get_dir(hit_atom, thrown_from.loc))
 
 	if(found_adjacent_turf)
 		return found_adjacent_turf
 
 	// there might not be an open turf in that direction (someone stuck in a wall perhaps?) so try to get any adjacent open turf nearby
-	var/alternate_adjacent_turfs = get_adjacent_open_turfs(src)
+	var/alternate_adjacent_turfs = get_adjacent_open_turfs(hit_atom)
 	if(!length(alternate_adjacent_turfs))
 		return
 
@@ -151,10 +153,13 @@
 /**
  * Can liquid spills on this atom?
  *
+ * Arguments:
+ * * hit_atom - the atom the liquid hit
+ *
  * Returns: TRUE or FALSE
  */
-/atom/proc/can_liquid_spill_on_hit()
-	return isturf(src) || (flags_ricochet & RICOCHET_HARD) || !density
+/proc/can_liquid_spill_on_hit(atom/hit_atom)
+	return isturf(hit_atom) || (hit_atom.flags_ricochet & RICOCHET_HARD) || !hit_atom.density
 
 /**
  * Adds a reagent type to volume list to this turf's liquid. More efficient than add_liquid() for several reagents.

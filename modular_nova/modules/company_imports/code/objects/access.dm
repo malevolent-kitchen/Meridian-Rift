@@ -1,5 +1,5 @@
-/obj/item/proc/get_gun_permit_iconstate()
-	var/obj/item/card/id/id_card = GetID()
+/proc/get_gun_permit_iconstate(obj/item/id_holder)
+	var/obj/item/card/id/id_card = id_holder.GetID()
 
 	if(!id_card)
 		return null

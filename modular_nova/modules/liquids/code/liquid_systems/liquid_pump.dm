@@ -56,7 +56,7 @@
 			return
 		var/datum/reagents/tempr = new(10000)
 		reagents.trans_to(tempr, (reagents.total_volume * pump_speed_percentage) + pump_speed_flat, no_react = TRUE)
-		T.add_liquid_from_reagents(tempr)
+		add_liquid_from_reagents(T, tempr)
 		qdel(tempr)
 	else
 		if(!T.liquids)

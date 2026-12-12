@@ -5,6 +5,11 @@ name: Run Integration Tests
 on:
   workflow_call:
     inputs:
+      # APHELION EDIT ADDITION START - PASCAL_PROCS
+      pascal:
+        type: boolean
+        default: false
+      # APHELION EDIT ADDITION END
       map:
         required: true
         type: string
@@ -76,7 +81,7 @@ jobs:
       - name: Download build artifact
         uses: actions/download-artifact@v8
         with:
-          name: build-artifact-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}
+          name: build-artifact-${{ inputs.pascal && 'pascal' || format('{0}-{1}', inputs.major || env.BYOND_MAJOR, inputs.minor || env.BYOND_MINOR) }} # APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: name: build-artifact-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}
           path: ./
 
       # Excluded from the above parallel group because it makes the database setup flaky. Probably something to do with IO ports being clogged
@@ -97,8 +102,15 @@ jobs:
           source $HOME/BYOND/byond/bin/byondsetup
           bash tools/ci/run_server.sh "${{ inputs.map }}" "${{ inputs.map_config }}"
 
+      # APHELION EDIT ADDITION START - PASCAL_PROCS
+      - name: Require the deployment-only test to have run
+        if: inputs.pascal
+        run: |
+          jq -e 'any(.[]; .name == "/datum/unit_test/pascal_procs" and .status == 0)' data/unit_tests.json
+
+      # APHELION EDIT ADDITION END
       - name: Upload screenshot tests
-        if: always()
+        if: always() && !inputs.pascal # APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: if: always()
         uses: actions/upload-artifact@v7
         with:
           name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}

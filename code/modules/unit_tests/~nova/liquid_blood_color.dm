@@ -8,12 +8,12 @@
 	var/datum/reagent/red_blood = red_pack.reagents.has_reagent(/datum/reagent/blood)
 	var/turf/pool_turf = locate(run_loc_floor_bottom_left.x + 2, run_loc_floor_bottom_left.y + 2, run_loc_floor_bottom_left.z)
 
-	pool_turf.add_liquid_from_reagents(lizard_pack.reagents, reagent_multiplier = 20 / lizard_pack.reagents.total_volume)
+	add_liquid_from_reagents(pool_turf, lizard_pack.reagents, reagent_multiplier = 20 / lizard_pack.reagents.total_volume)
 	var/obj/effect/abstract/liquid_turf/pool = pool_turf.liquids
 	check_color(pool.blood_color, /datum/blood_type/lizard::color, 1, "A lone puddle of lizard blood's blood colour")
 	check_color(mix_liquid_color(pool.reagent_list, pool.blood_color), /datum/blood_type/lizard::color, 1, "A lone puddle of lizard blood's colour")
 
-	pool_turf.add_liquid_from_reagents(red_pack.reagents, reagent_multiplier = 30 / red_pack.reagents.total_volume)
+	add_liquid_from_reagents(pool_turf, red_pack.reagents, reagent_multiplier = 30 / red_pack.reagents.total_volume)
 	check_color(pool.blood_color, expected_mix(lizard_blood.color, 20, red_blood.color, 30), 2, "20u of lizard blood with 30u of red blood poured in")
 
 	var/pool_blood_color = pool.blood_color
@@ -43,18 +43,18 @@
 	var/turf/red_first_turf = room_turfs[5]
 	var/turf/green_first_turf = room_turfs[11]
 	// Spilled with no_react, so the water doesn't leave the floor wet for later tests.
-	blood_first_turf.add_liquid_from_reagents(red_pack.reagents, no_react = TRUE, reagent_multiplier = 70 / red_pack.reagents.total_volume)
-	blood_first_turf.add_liquid_from_reagents(water, no_react = TRUE)
-	water_first_turf.add_liquid_from_reagents(water, no_react = TRUE)
-	water_first_turf.add_liquid_from_reagents(red_pack.reagents, no_react = TRUE, reagent_multiplier = 70 / red_pack.reagents.total_volume)
+	add_liquid_from_reagents(blood_first_turf, red_pack.reagents, no_react = TRUE, reagent_multiplier = 70 / red_pack.reagents.total_volume)
+	add_liquid_from_reagents(blood_first_turf, water, no_react = TRUE)
+	add_liquid_from_reagents(water_first_turf, water, no_react = TRUE)
+	add_liquid_from_reagents(water_first_turf, red_pack.reagents, no_react = TRUE, reagent_multiplier = 70 / red_pack.reagents.total_volume)
 	var/obj/effect/abstract/liquid_turf/blood_first = blood_first_turf.liquids
 	var/obj/effect/abstract/liquid_turf/water_first = water_first_turf.liquids
 	check_color(mix_liquid_color(water_first.reagent_list, water_first.blood_color), mix_liquid_color(blood_first.reagent_list, blood_first.blood_color), 1, "30u of water then 70u of blood (against blood then water)")
 
-	red_first_turf.add_liquid_from_reagents(red_pack.reagents, no_react = TRUE, reagent_multiplier = 70 / red_pack.reagents.total_volume)
-	red_first_turf.add_liquid_from_reagents(lizard_pack.reagents, no_react = TRUE, reagent_multiplier = 30 / lizard_pack.reagents.total_volume)
-	green_first_turf.add_liquid_from_reagents(lizard_pack.reagents, no_react = TRUE, reagent_multiplier = 30 / lizard_pack.reagents.total_volume)
-	green_first_turf.add_liquid_from_reagents(red_pack.reagents, no_react = TRUE, reagent_multiplier = 70 / red_pack.reagents.total_volume)
+	add_liquid_from_reagents(red_first_turf, red_pack.reagents, no_react = TRUE, reagent_multiplier = 70 / red_pack.reagents.total_volume)
+	add_liquid_from_reagents(red_first_turf, lizard_pack.reagents, no_react = TRUE, reagent_multiplier = 30 / lizard_pack.reagents.total_volume)
+	add_liquid_from_reagents(green_first_turf, lizard_pack.reagents, no_react = TRUE, reagent_multiplier = 30 / lizard_pack.reagents.total_volume)
+	add_liquid_from_reagents(green_first_turf, red_pack.reagents, no_react = TRUE, reagent_multiplier = 70 / red_pack.reagents.total_volume)
 	check_color(green_first_turf.liquids.blood_color, red_first_turf.liquids.blood_color, 1, "30u of lizard blood then 70u of red blood (against red then lizard)")
 
 /datum/unit_test/liquid_blood_color/Destroy()

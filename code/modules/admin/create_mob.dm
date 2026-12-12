@@ -22,7 +22,7 @@
 		human.dna.features[FEATURE_MUTANT_COLOR] = skin_tone_hex
 		human.dna.features[FEATURE_MUTANT_COLOR_TWO] = skin_tone_hex
 		human.dna.features[FEATURE_MUTANT_COLOR_THREE] = skin_tone_hex
-	human.set_blooper(pick(GLOB.blooper_list))
+	set_blooper(human, pick(GLOB.blooper_list))
 	human.blooper_pitch = BLOOPER_PITCH_RAND(human.gender)
 	human.blooper_pitch_range = BLOOPER_VARIANCE_RAND
 	human.blooper_speed = rand(BLOOPER_DEFAULT_MINSPEED, BLOOPER_DEFAULT_MAXSPEED)
@@ -67,7 +67,7 @@
 		human.dna.features[FEATURE_MUTANT_COLOR] = skin_tone_hex
 		human.dna.features[FEATURE_MUTANT_COLOR_TWO] = skin_tone_hex
 		human.dna.features[FEATURE_MUTANT_COLOR_THREE] = skin_tone_hex
-	human.set_blooper(pick(GLOB.blooper_list))
+	set_blooper(human, pick(GLOB.blooper_list))
 	human.blooper_pitch = BLOOPER_PITCH_RAND(human.gender)
 	human.blooper_pitch_range = BLOOPER_VARIANCE_RAND
 	human.blooper_speed = rand(BLOOPER_DEFAULT_MINSPEED, BLOOPER_DEFAULT_MAXSPEED)

@@ -41,7 +41,7 @@
 	if(!selected_mutant_color)
 		return
 
-	if(!(item_use_power(power_use_amount, user, TRUE) & COMPONENT_POWER_SUCCESS))
+	if(!(item_use_power(src, power_use_amount, user, TRUE) & COMPONENT_POWER_SUCCESS))
 		to_chat(user, span_danger("A red light blinks!"))
 		return
 
@@ -69,7 +69,7 @@
 				target_human.dna.features[FEATURE_MUTANT_COLOR_THREE] = selected_color
 
 		target_human.regenerate_icons()
-		item_use_power(power_use_amount, user)
+		item_use_power(src, power_use_amount, user)
 
 		visible_message(span_notice("[user] finishes painting [target_human]!"))
 
@@ -84,7 +84,7 @@
 		to_chat(user, span_danger("[target_human] has no markings!"))
 		return
 
-	if(!(item_use_power(power_use_amount, user, TRUE) & COMPONENT_POWER_SUCCESS))
+	if(!(item_use_power(src, power_use_amount, user, TRUE) & COMPONENT_POWER_SUCCESS))
 		to_chat(user, span_danger("A red light blinks!"))
 		return
 
@@ -118,7 +118,7 @@
 
 		target_human.regenerate_icons()
 
-		item_use_power(power_use_amount, user)
+		item_use_power(src, power_use_amount, user)
 
 		visible_message(span_notice("[user] finishes painting [target_human]!"))
 

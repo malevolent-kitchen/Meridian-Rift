@@ -15,7 +15,7 @@ import { bun } from './lib/bun';
 import { DreamDaemon, DreamMaker, NamedVersionFile } from './lib/byond';
 import { downloadFile } from './lib/download';
 import { formatDeps } from './lib/helpers';
-import { prependDefines } from './lib/tgs';
+import { prepareTgs } from './lib/tgs'; // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: import { prependDefines } from './lib/tgs';
 
 export const TGS_MODE = process.env.CBT_BUILD_MODE === 'TGS';
 
@@ -49,6 +49,7 @@ const define_params_file = 'data/last_define_params.json';
 
 // Have compilation defines changed since last build?
 async function defineParametersChanged(defines: string[]): Promise<boolean> {
+  /* // APHELION EDIT REMOVAL START - PASCAL_PROCS
   const defines_string = JSON.stringify(defines);
   const params_file = Bun.file(define_params_file);
   if (!(await params_file.exists())) {
@@ -58,6 +59,11 @@ async function defineParametersChanged(defines: string[]): Promise<boolean> {
   const last_params = await params_file.text();
   await params_file.write(defines_string);
   return last_params !== defines_string;
+  */ // APHELION EDIT REMOVAL END
+  // APHELION EDIT ADDITION START - PASCAL_PROCS
+  const params_file = Bun.file(define_params_file);
+  return !(await params_file.exists()) || (await params_file.text()) !== JSON.stringify(defines);
+  // APHELION EDIT ADDITION END
 }
 
 export const DefineParameter = new Juke.Parameter({
@@ -408,7 +414,12 @@ export const DmTarget = new Juke.Target({
     !get(SkipIconCutter) && IconCutterTarget,
     BehaviorTreeCompilerTarget,
   ],
-  inputs: [
+  inputs: ({ get }) => [ // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: inputs: [
+    // APHELION EDIT ADDITION START - PASCAL_PROCS
+    ...(get(DefineParameter).includes('DEPLOY_PASCAL_PROCS')
+      ? ['tools/build/lib/pascal/*.ts', 'tools/build/lib/byond.ts', 'lua/**/*.lua']
+      : []),
+    // APHELION EDIT ADDITION END
     '_maps/map_files/generic/**',
     'maps/**/*.dm',
     'code/**',
@@ -439,6 +450,10 @@ export const DmTarget = new Juke.Target({
       ignoreWarningCodes: get(NoWarningParameter),
       namedDmVersion: get(DmVersionParameter),
     });
+    // APHELION EDIT ADDITION START - PASCAL_PROCS
+    // Record flags only after publishing the matching binary.
+    await Bun.write(define_params_file, JSON.stringify(get(DefineParameter)));
+    // APHELION EDIT ADDITION END
   },
 });
 
@@ -671,7 +686,7 @@ export const TgsTarget = new Juke.Target({
   dependsOn: [TguiTarget, TgFontTarget, PaintingStoreTarget], // APHELION EDIT CHANGE - ORIGINAL: dependsOn: [TguiTarget, TgFontTarget],
   executes: async () => {
     Juke.logger.info('Prepending TGS define');
-    prependDefines('TGS');
+    await prepareTgs(`${DME_NAME}.dme`, TGS_MODE, process.env.DEPLOY_PASCAL_PROCS); // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: prependDefines('TGS');
   },
 });
 

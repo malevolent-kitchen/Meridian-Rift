@@ -1,6 +1,11 @@
 on:
   workflow_call:
     inputs:
+      # APHELION EDIT ADDITION START - PASCAL_PROCS
+      pascal:
+        type: boolean
+        default: false
+      # APHELION EDIT ADDITION END
       major:
         required: true
         type: string
@@ -12,7 +17,7 @@ jobs:
   setup_build_artifact:
     name: Compile ${{ format('{0}.{1}', inputs.major, inputs.minor) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15 # APHELION EDIT CHANGE - ORIGINAL: timeout-minutes: 5
+    timeout-minutes: ${{ inputs.pascal && 30 || 15 }} # APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
 
@@ -38,11 +43,31 @@ jobs:
           bash tools/painting_store/build.sh
 
       # APHELION EDIT ADDITION END
+      # APHELION EDIT ADDITION START - PASCAL_PROCS
+      - name: Prepare deployment aliases
+        if: inputs.pascal
+        run: |
+          bun test tools/build/lib/pascal
+          { echo "#define TGS"; cat tgstation.dme; } > plain-tgs.dme
+          bun tools/build/lib/tgs.ts
+          cp tgstation.dme pascal-tgs.dme
+
+      # APHELION EDIT ADDITION END
       - name: Compile
         run: |
           source $HOME/BYOND/byond/bin/byondsetup
           tools/build/build.sh --ci dm -DCIBUILDING -DANSICOLORS -Werror -ITG0001 -I"loop_checks"
 
+      # APHELION EDIT ADDITION START - PASCAL_PROCS
+      - name: Compare production compiler trees
+        if: inputs.pascal
+        run: |
+          source $HOME/BYOND/byond/bin/byondsetup
+          DreamMaker -o plain-tgs.dme > artifacts/plain.xml
+          DreamMaker -o pascal-tgs.dme > artifacts/pascal.xml
+          bun tools/build/lib/pascal/tree.ts artifacts/plain.xml artifacts/pascal.xml
+
+      # APHELION EDIT ADDITION END
       - name: Setup variable for output path
         run: |
           OUTPUT_DIR="target"
@@ -56,6 +81,6 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: build-artifact-${{ inputs.major }}-${{ inputs.minor }}
+          name: build-artifact-${{ inputs.pascal && 'pascal' || format('{0}-{1}', inputs.major, inputs.minor) }} # APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: name: build-artifact-${{ inputs.major }}-${{ inputs.minor }}
           path: ${{ env.OUTPUT_DIR }}
           retention-days: 1

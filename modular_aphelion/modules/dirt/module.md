@@ -99,7 +99,7 @@ Known limits:
   adds `DIRT_HAND_LAYER_POSTFIX` to `all_layer_postfixes`.
 - `code/worn.dm`: which garment or underclothes a shot lands on, what shows on each limb for general dirt, whether a
   body is bare or hidden, what's worn over the skin, `/datum/dirt_drawing`, `/obj/item/var/dirt_stain_slot` and
-  `/obj/item/proc/dirt_order_worn()`.
+  `dirt_order_worn()`.
 - `code/landing.dm`: `dirt_mess_land()`, `dirt_mess_place()`, `dirt_land()`, each cause's reach, the splat cap, the
   aim zones and the regions a shot offers.
 - `code/sources.dm`: the sources (`/datum/dirt_source`), `dirt_source_land()`, `/datum/component/dirt_sources`,

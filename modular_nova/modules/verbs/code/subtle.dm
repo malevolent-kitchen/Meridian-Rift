@@ -450,12 +450,6 @@
 *	VERB CODE
 */
 
-/mob/living/proc/subtle_keybind()
-	var/message = input(src, "", "subtle") as text|null
-	if(!length(message))
-		return
-	return subtle(message)
-
 GAME_VERB(/mob/living, subtle, "Subtle", "IC")
 	if(GLOB.say_disabled)	// This is here to try to identify lag problems
 		to_chat(usr, span_danger("Speech is currently admin-disabled."))

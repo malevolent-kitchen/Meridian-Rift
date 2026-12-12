@@ -9,9 +9,6 @@
 	/// the ear choice on a certain species, while still applying its visuals.
 	var/overrides_sprite_datum_organ_type = FALSE
 
-/obj/item/organ/proc/get_default_mutant_part()
-	return
-
 /obj/item/organ/proc/build_from_dna(datum/dna/build_from, associated_key)
 	mutantpart_key = associated_key
 	var/datum/mutant_bodypart/mutant_part = build_from.mutant_bodyparts[associated_key]

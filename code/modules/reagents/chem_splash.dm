@@ -115,5 +115,5 @@
 	// NOVA EDIT ADDITION START - Liquids
 	if(isturf(epicenter))
 		var/turf/center_of_mess = epicenter
-		center_of_mess.add_liquid_from_reagents(source)
+		add_liquid_from_reagents(center_of_mess, source)
 	// NOVA EDIT ADDITION END

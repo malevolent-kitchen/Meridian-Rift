@@ -278,7 +278,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/plumbing/floor_pump/input/on/waste, 0
 
 	var/datum/reagents/tempr = new(10000)
 	reagents.trans_to(tempr, target_value, no_react = TRUE)
-	affected_turf.add_liquid_from_reagents(tempr)
+	add_liquid_from_reagents(affected_turf, tempr)
 	qdel(tempr)
 
 /obj/machinery/plumbing/floor_pump/output/on

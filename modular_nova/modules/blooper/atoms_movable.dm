@@ -17,36 +17,34 @@
 	/// When bloopers are queued, this gets passed to the blooper proc. If blooper_current_blooper doesn't match the args passed to the blooper proc (if passed at all), then the blooper simply doesn't play. Basic curtailing of spam~
 	var/blooper_current_blooper
 
-/// Sets thee blooper's ID
-/atom/movable/proc/set_blooper(id)
+/// Sets thee blooper's ID on `speaker`
+/proc/set_blooper(atom/movable/speaker, id)
 	if(!id)
 		return FALSE
 	var/datum/blooper/base_bloop = GLOB.blooper_list[id]
 	if(isnull(base_bloop))
 		return FALSE
-	blooper = sound(initial(base_bloop.soundpath))
-	blooper_id = id
-	return blooper
+	speaker.blooper = sound(initial(base_bloop.soundpath))
+	speaker.blooper_id = id
+	return speaker.blooper
 
-/// Proc for Voice Bloopers
-/atom/movable/proc/blooper(list/listeners, distance, volume, pitch, queue_time)
-	/// Checks if bloopere is alllowed
+/// Plays one queued voice sound. Keep the speaker as the timer owner so deletion cancels pending sounds.
+/proc/play_voice_blooper(atom/movable/speaker, list/listeners, distance, volume, pitch, queue_time)
 	if(!GLOB.blooper_allowed)
 		return
-	/// Checks if blooper is queued or not
-	if(queue_time && blooper_current_blooper != queue_time)
+	if(queue_time && speaker.blooper_current_blooper != queue_time)
 		return
-	if(!blooper)
-		if(!blooper_id || !set_blooper(blooper_id)) //just-in-time blooper generation
+	if(!speaker.blooper)
+		if(!speaker.blooper_id || !set_blooper(speaker, speaker.blooper_id))
 			return
 	volume = min(volume, 100)
-	var/turf/our_turf = get_turf(src)
+	var/turf/our_turf = get_turf(speaker)
 	for(var/mob/mob_with_client in listeners)
 		if(!mob_with_client.client)
 			return
 		var/user_volume_pref = mob_with_client.client.prefs.read_preference(/datum/preference/numeric/volume/sound_blooper_volume) // If we have a client adjust the volume to their prefs before playing the blooper
 		var/scaled_volume = volume * (user_volume_pref / 100)
-		mob_with_client.playsound_local(our_turf, vol = scaled_volume, vary = TRUE, frequency = pitch, max_distance = distance, falloff_distance = 0, falloff_exponent = BLOOPER_SOUND_FALLOFF_EXPONENT, sound_to_use = blooper, distance_multiplier = 1)
+		mob_with_client.playsound_local(our_turf, vol = scaled_volume, vary = TRUE, frequency = pitch, max_distance = distance, falloff_distance = 0, falloff_exponent = BLOOPER_SOUND_FALLOFF_EXPONENT, sound_to_use = speaker.blooper, distance_multiplier = 1)
 
 /// Sends blooping sound/data
 /atom/movable/send_speech(message, range = 7, obj/source = src, bubble_type, list/spans, datum/language/message_language, list/message_mods = list(), forced = FALSE, tts_message, list/tts_filter)
@@ -64,7 +62,7 @@
 		for(var/blooperinteger in 1 to bloopers)
 			if(total_delay > BLOOPER_MAX_TIME)
 				break
-			addtimer(CALLBACK(src, PROC_REF(blooper), listeners, range, blooper_volume, BLOOPER_DO_VARY(blooper_pitch, blooper_pitch_range), blooper_current_blooper), total_delay)
+			addtimer(CALLBACK(src, GLOBAL_PROC_REF(play_voice_blooper), src, listeners, range, blooper_volume, BLOOPER_DO_VARY(blooper_pitch, blooper_pitch_range), blooper_current_blooper), total_delay)
 			total_delay += rand(DS2TICKS(blooper_speed / BLOOPER_SPEED_BASELINE), DS2TICKS(blooper_speed / BLOOPER_SPEED_BASELINE) + DS2TICKS(blooper_speed / BLOOPER_SPEED_BASELINE)) TICKS
 
 
@@ -73,7 +71,7 @@
 	. = ..()
 	/// This gives a random vocal bark to a random created person
 	if(!client)
-		set_blooper(pick(GLOB.blooper_list))
+		set_blooper(src, pick(GLOB.blooper_list))
 		blooper_pitch = BLOOPER_PITCH_RAND(gender)
 		blooper_pitch_range = BLOOPER_VARIANCE_RAND
 		blooper_speed = rand(BLOOPER_DEFAULT_MINSPEED, BLOOPER_DEFAULT_MAXSPEED)
@@ -116,5 +114,5 @@
 		for(var/blooperinteger in 1 to bloopers)
 			if(total_delay > BLOOPER_MAX_TIME)
 				break
-			addtimer(CALLBACK(src, TYPE_PROC_REF(/atom/movable, blooper), listening, message_range + 1, (blooper_volume_to_use * (is_yell ? 2 : 1)), BLOOPER_DO_VARY(blooper_pitch, blooper_pitch_range), blooper_current_blooper), total_delay) //The function is zero on the seventh tile. This makes it a maximum of 1 more.
+			addtimer(CALLBACK(src, GLOBAL_PROC_REF(play_voice_blooper), src, listening, message_range + 1, (blooper_volume_to_use * (is_yell ? 2 : 1)), BLOOPER_DO_VARY(blooper_pitch, blooper_pitch_range), blooper_current_blooper), total_delay) //The function is zero on the seventh tile. This makes it a maximum of 1 more.
 			total_delay += rand(DS2TICKS(blooper_speed / BLOOPER_SPEED_BASELINE), DS2TICKS(blooper_speed / BLOOPER_SPEED_BASELINE) + DS2TICKS((blooper_speed / BLOOPER_SPEED_BASELINE) * (is_yell ? 0.5 : 1))) TICKS

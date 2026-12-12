@@ -215,10 +215,24 @@ export async function DreamMaker(
     Juke.logger.info('Using defines:', defines.join(', '));
   }
 
+  /* // APHELION EDIT REMOVAL START - PASCAL_PROCS
   await runWithWarningChecks(dmPath, [
     ...defines.map((def) => `-D${def}`),
     dmeFile,
   ]);
+  */ // APHELION EDIT REMOVAL END
+  // APHELION EDIT ADDITION START - PASCAL_PROCS
+  const flags = defines.filter(def => def !== 'DEPLOY_PASCAL_PROCS');
+  const compile = async (file: string) => {
+    await runWithWarningChecks(dmPath, [...flags.map(def => '-D' + def), file]);
+  };
+  if (flags.length !== defines.length) {
+    const { compileLocal } = await import('./pascal');
+    await compileLocal(dmeFile, compile);
+  } else {
+    await compile(dmeFile);
+  }
+  // APHELION EDIT ADDITION END
 }
 
 type DDOptions = {

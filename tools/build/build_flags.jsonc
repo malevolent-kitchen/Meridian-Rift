@@ -118,6 +118,15 @@
 			"category": "Testing",
 			"description": "Runs all unit tests, then shuts down.",
 		},
+		// APHELION EDIT ADDITION START - PASCAL_PROCS
+		{
+			"id": "DEPLOY_PASCAL_PROCS",
+			"define": "DEPLOY_PASCAL_PROCS",
+			"label": "PascalCase proc names",
+			"category": "Performance",
+			"description": "Use the deployment proc aliases locally to reduce server memory and test dynamic calls. TGS builds enable this automatically.",
+		},
+		// APHELION EDIT ADDITION END
 		{
 			"id": "USE_BYOND_TRACY",
 			"define": "USE_BYOND_TRACY",

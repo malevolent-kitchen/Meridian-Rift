@@ -62,7 +62,7 @@
 /datum/preference/choiced/vocals/blooper/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences) // don't apply this to people who don't have it enabled
 	var/voice_type_pref = preferences.read_preference(/datum/preference/choiced/vocals/voice_type)
 	if(voice_type_pref == VOICE_TYPE_BARK || (preferences.read_preference(/datum/preference/toggle/fallback_to_blooper)))
-		target.set_blooper(value)
+		set_blooper(target, value)
 
 /datum/preference/numeric/blooper_speech_speed
 	category = PREFERENCE_CATEGORY_VOCALS
@@ -164,18 +164,18 @@
 		return TRUE
 	var/atom/movable/blooperbox = new(get_turf(user))
 	if(second)
-		blooperbox.set_blooper(preferences.read_preference(/datum/preference/choiced/vocals/blooper/voice_actor))
+		set_blooper(blooperbox, preferences.read_preference(/datum/preference/choiced/vocals/blooper/voice_actor))
 		blooperbox.blooper_pitch = preferences.read_preference(/datum/preference/numeric/blooper_speech_pitch/voice_actor)
 		blooperbox.blooper_speed = preferences.read_preference(/datum/preference/numeric/blooper_speech_speed/voice_actor)
 		blooperbox.blooper_pitch_range = preferences.read_preference(/datum/preference/numeric/blooper_pitch_range/voice_actor)
 	else
-		blooperbox.set_blooper(preferences.read_preference(/datum/preference/choiced/vocals/blooper))
+		set_blooper(blooperbox, preferences.read_preference(/datum/preference/choiced/vocals/blooper))
 		blooperbox.blooper_pitch = preferences.read_preference(/datum/preference/numeric/blooper_speech_pitch)
 		blooperbox.blooper_speed = preferences.read_preference(/datum/preference/numeric/blooper_speech_speed)
 		blooperbox.blooper_pitch_range = preferences.read_preference(/datum/preference/numeric/blooper_pitch_range)
 	var/total_delay
 	for(var/i in 1 to (round((32 / blooperbox.blooper_speed)) + 1))
-		addtimer(CALLBACK(blooperbox, TYPE_PROC_REF(/atom/movable, blooper), list(user), 7, 70, BLOOPER_DO_VARY(blooperbox.blooper_pitch, blooperbox.blooper_pitch_range)), total_delay)
+		addtimer(CALLBACK(blooperbox, GLOBAL_PROC_REF(play_voice_blooper), blooperbox, list(user), 7, 70, BLOOPER_DO_VARY(blooperbox.blooper_pitch, blooperbox.blooper_pitch_range)), total_delay)
 		total_delay += rand(DS2TICKS(blooperbox.blooper_speed/4), DS2TICKS(blooperbox.blooper_speed/4) + DS2TICKS(blooperbox.blooper_speed/4)) TICKS
 	QDEL_IN(blooperbox, total_delay)
 	COOLDOWN_START(src, blooper_cooldown, 2 SECONDS)
