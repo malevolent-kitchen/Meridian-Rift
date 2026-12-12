@@ -78,7 +78,7 @@
 		APPLY_VAR_OR_RESET_INITIAL(apply_to, desc, new_desc, reset_missing)
 	if(!apply_to.greyscale_config) // Never want to be resetting a GAGS icon back to initial.
 		APPLY_VAR_OR_RESET_INITIAL(apply_to, icon, new_icon, reset_missing)
-	APPLY_VAR_OR_RESET_TO(apply_to, icon_state, new_icon_state, reset_missing, (greyscale_item_path ? greyscale_item_path::post_init_icon_state : null) || initial(apply_to.post_init_icon_state) || initial(apply_to.icon_state)) // APHELION EDIT CHANGE - New() nulls a greyscale skin's state when its item type has the same one, so take it from that type - ORIGINAL: APPLY_VAR_OR_RESET_TO(apply_to, icon_state, new_icon_state, reset_missing, initial(apply_to.post_init_icon_state) || initial(apply_to.icon_state))
+	APPLY_VAR_OR_RESET_TO(apply_to, icon_state, new_icon_state, reset_missing, (greyscale_item_path ? greyscale_item_path::post_init_icon_state : null) || initial(apply_to.post_init_icon_state) || initial(apply_to.icon_state)) // APHELION EDIT CHANGE - New() nulls new_icon_state when it matches the greyscale item type, so we reset to that type's state - ORIGINAL: APPLY_VAR_OR_RESET_TO(apply_to, icon_state, new_icon_state, reset_missing, initial(apply_to.post_init_icon_state) || initial(apply_to.icon_state))
 	if(change_base_icon_state)
 		APPLY_VAR_OR_RESET_INITIAL(apply_to, base_icon_state, new_icon_state, reset_missing)
 	if(isitem(apply_to))

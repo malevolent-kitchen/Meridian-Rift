@@ -104,7 +104,7 @@
 
 /**
  * Signal proc for COMSIG_OBJ_RESKIN.
- * The skin has set the closed icon state by now. Take it as the new base and put the toggle back on.
+ * The skin set the closed icon state. We take it as the new base, then toggle the icon again if it was toggled.
  *
  * source - the atom that got reskinned (parent)
  * skin_name - the name of the skin
@@ -123,7 +123,7 @@
 
 	var/obj/item/item_source = astype(source, /obj/item)
 	if(item_source && item_source.worn_icon_state == closed_state)
-		item_source.worn_icon_state = null // or the worn sprite stops following the toggle
+		item_source.worn_icon_state = null // otherwise the worn sprite stays closed
 
 	if(!toggled)
 		return
