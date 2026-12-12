@@ -32,8 +32,8 @@ jobs:
       - name: Commit and Push
         continue-on-error: true
         run: |
-          git config user.name "aphelion-ci[bot]"
-          git config user.email "315563718+aphelion-ci[bot]@users.noreply.github.com"
+          git config user.name "malevolent-ci[bot]"
+          git config user.email "368126056+malevolent-ci[bot]@users.noreply.github.com"
           git add .
           git commit -m 'Update TGS DMAPI'
           git push -f -u origin tgs-dmapi-update

@@ -214,9 +214,9 @@ export class ChangelogContent extends Component<any, ChangelogState> {
         </p>
         <p>
           {'Current organization members can be found '}
-          <a href="https://github.com/orgs/AphelionDevelopment/people">here</a>
+          <a href="https://github.com/orgs/malevolent-kitchen/people">here</a>
           {', recent GitHub contributors can be found '}
-          <a href="https://github.com/AphelionDevelopment/Meridian-Rift/pulse/monthly">
+          <a href="https://github.com/malevolent-kitchen/Meridian-Rift/pulse/monthly">
             here
           </a>
           .
