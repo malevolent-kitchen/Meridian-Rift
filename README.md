@@ -1,9 +1,9 @@
 ## Aphelion / Meridian Rift (/tg/station Downstream)
 
-[![CI Suite](https://github.com/AphelionDevelopment/Meridian-Rift/workflows/CI%20Suite/badge.svg)](https://github.com/AphelionDevelopment/Meridian-Rift/actions?query=workflow%3A%22CI+Suite%22)
-[![Percentage of issues still open](https://isitmaintained.com/badge/open/AphelionDevelopment/Meridian-Rift.svg)](https://isitmaintained.com/project/AphelionDevelopment/Meridian-Rift "Percentage of issues still open")
-[![Average time to resolve an issue](https://isitmaintained.com/badge/resolution/AphelionDevelopment/Meridian-Rift.svg)](https://isitmaintained.com/project/AphelionDevelopment/Meridian-Rift "Average time to resolve an issue")
-![Coverage](https://img.shields.io/codecov/c/github/AphelionDevelopment/Meridian-Rift)
+[![CI Suite](https://github.com/malevolent-kitchen/Meridian-Rift/workflows/CI%20Suite/badge.svg)](https://github.com/malevolent-kitchen/Meridian-Rift/actions?query=workflow%3A%22CI+Suite%22)
+[![Percentage of issues still open](https://isitmaintained.com/badge/open/malevolent-kitchen/Meridian-Rift.svg)](https://isitmaintained.com/project/malevolent-kitchen/Meridian-Rift "Percentage of issues still open")
+[![Average time to resolve an issue](https://isitmaintained.com/badge/resolution/malevolent-kitchen/Meridian-Rift.svg)](https://isitmaintained.com/project/malevolent-kitchen/Meridian-Rift "Average time to resolve an issue")
+![Coverage](https://img.shields.io/codecov/c/github/malevolent-kitchen/Meridian-Rift)
 
 [![resentment](.github/images/badges/built-with-resentment.svg)](.github/images/comics/131-bug-free.png) [![technical debt](.github/images/badges/contains-technical-debt.svg)](.github/images/comics/106-tech-debt-modified.png) [![forinfinityandbyond](.github/images/badges/made-in-byond.gif)](https://www.reddit.com/r/SS13/comments/5oplxp/what_is_the_main_problem_with_byond_as_an_engine/dclbu1a)
 
@@ -13,9 +13,9 @@
 | Git / GitHub cheatsheet          | https://www.notion.so/Git-GitHub-61bc81766b2e4c7d9a346db3078ce833      |
 | Guide to Modularization          | [./modular_nova/readme.md](./modular_nova/readme.md)                   |
 | Guide to Mirroring               | [./modular_nova/mirroring_guide.md](./modular_nova/mirroring_guide.md) |
-| Code                             | https://github.com/AphelionDevelopment/Meridian-Rift                   |
+| Code                             | https://github.com/malevolent-kitchen/Meridian-Rift                   |
 | Wiki                             | https://meridian-wiki.a13.info/wiki/Main_Page                          |
-| Codedocs                         | https://AphelionDevelopment.github.io/Meridian-Rift/                   |
+| Codedocs                         | https://malevolent-kitchen.github.io/Meridian-Rift/                   |
 | Aphelion's Discord               | https://discord.gg/aphelion                                            |
 | Coderbus Discord                 | https://discord.gg/Vh8TJp9                                             |
 | Getting Started With Development | https://hackmd.io/@tgstation/HJ8OdjNBc#tgstation-Development-Guide     |

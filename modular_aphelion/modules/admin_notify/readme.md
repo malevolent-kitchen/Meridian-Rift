@@ -1,4 +1,4 @@
-https://github.com/Aphelion-Moon/Meridian-Rift/pull/112
+https://github.com/malevolent-kitchen/Meridian-Rift/pull/112
 
 ## Admin Notify
 

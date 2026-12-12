@@ -1,6 +1,6 @@
 # Advanced loadouts, tools, items, and machines for admins
 
-Aphelion PR: https://github.com/AphelionDevelopment/Meridian-Rift/pull/111
+Aphelion PR: https://github.com/malevolent-kitchen/Meridian-Rift/pull/111
 Nova source PR: https://github.com/NovaSector/NovaSector/pull/6628
 
 MODULE ID: ADMIN_TECH

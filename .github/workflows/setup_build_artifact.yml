@@ -31,6 +31,7 @@ jobs:
       # APHELION EDIT ADDITION START - Package the painting library with runtime test artifacts.
       - name: Build painting-store runtime library
         run: |
+          { sudo grep -rl 'packages.microsoft.com' /etc/apt/sources.list.d/ 2>/dev/null || true; } | xargs -r sudo rm -f # it answers 403 now and then, and nothing here needs it
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y gcc-multilib libc6-dev-i386
           rustup toolchain install 1.89.0 --profile minimal --target i686-unknown-linux-gnu

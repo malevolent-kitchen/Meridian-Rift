@@ -458,6 +458,13 @@ SUBSYSTEM_DEF(shuttle)
 /datum/controller/subsystem/shuttle/proc/cancel_evac(mob/user, hide_origin = FALSE)
 	if(!can_recall(user))
 		return FALSE
+	// APHELION EDIT ADDITION START - SHUTTLE_RECALL
+	if(user?.client?.holder)
+		if(!admin_recall(user))
+			return FALSE
+		if(!can_recall(user))
+			return FALSE
+	// APHELION EDIT ADDITION END
 
 	var/area/signal_origin = hide_origin ? null : get_area(user)
 	emergency.cancel(signal_origin)
@@ -469,12 +476,13 @@ SUBSYSTEM_DEF(shuttle)
 
 /// Can this user recall the emergency shuttle? Returns TRUE if they can, otherwise returns FALSE.
 /datum/controller/subsystem/shuttle/proc/can_recall(mob/user)
+	SHOULD_NOT_SLEEP(TRUE) // APHELION EDIT ADDITION - SHUTTLE_RECALL - ui_data calls this
 	if(isnull(emergency) || emergency.mode != SHUTTLE_CALL)
 		return FALSE
 
 	var/is_admin = !!user?.client?.holder
 	if(is_admin)
-		return admin_recall(user)
+		return TRUE // APHELION EDIT CHANGE - SHUTTLE_RECALL - ORIGINAL: return admin_recall(user)
 
 	if(admin_emergency_no_recall || emergency_no_recall)
 		return FALSE

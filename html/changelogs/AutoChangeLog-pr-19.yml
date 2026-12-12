@@ -1,0 +1,4 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "fixed an issue that would result in the comms console opening up a new prompt every second for admins"
