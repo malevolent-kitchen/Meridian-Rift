@@ -652,12 +652,12 @@
 /**
  * Checks the rule's invariants on one facing of a fit (`index`: 1 south, 2 east, 3 west). No cloth the rule draws sits
  * between two shown shaft pixels in its column, except on a side with a raised hem, whose lifted edge can cross the
- * shaft. Hanging, no shaft shows inside the cover. Facing south, the mode
- * follows the east side's. A skirt facing south with its shaft in front (not hanging) shows it in one piece, with no
- * band of one or two rows of cloth across it. What shows follows the game's order: the penis behind, the cover less its
- * cut, the cloth, the masked penis. On a skirt, every pixel copied off the cover (a raised hem and its lift draw only
- * these) is one of the skirt's colours: the cover's on the rows of its size 1 flap (facing south, the east side's).
- * `cover` is the uncut cover facing south, east and west. Returns what fails, or null.
+ * shaft. Hanging, no shaft shows inside the cover. Facing south, the mode follows the east side's. A skirt facing south
+ * with its shaft in front (not hanging) shows it in one piece, with no band of one or two rows of cloth across it. What
+ * shows follows the game's order: the penis behind, the cover less its cut, the cloth, the masked penis. On a skirt,
+ * every pixel copied off the cover (a raised hem and its lift draw only these) is one of the skirt's colours: the
+ * cover's on the rows of its size 1 flap (facing south, the east side's). `cover` is the uncut cover facing south,
+ * east and west. Returns what fails, or null.
  */
 /proc/bulge_hem_check(datum/bulge_hem_fit/fit, index, list/penis, list/cover, skirt)
 	var/list/uncut = cover[index]

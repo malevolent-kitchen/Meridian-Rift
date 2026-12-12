@@ -1,31 +1,27 @@
 /**
- * The per-shape reveal hem. A revealing skirt or a loincloth, when hard, lifts its hem to fit the penis shape under it.
- * A family opts in with shaped_hem (families.dm). The prototype, lab/bulge/hem_rule.py, is the lab's Python copy of
- * the same rule. It runs on the same inputs and records what it draws, and this file matches it pixel for pixel.
+ * The per-shape reveal hem. A hard revealing skirt or loincloth lifts its hem to fit the penis shape under it. A family
+ * opts in with shaped_hem (families.dm). "Today's" print, flap, cut or mask is what the family draws without this
+ * rule. The rule matches the lab's Python copy (lab/bulge/hem_rule.py) pixel for pixel.
  *
- * The rule works at two levels. A spec (/datum/bulge_hem) holds an identity's inputs, which no garment changes: the
- * penis sprite facing south, east and west (bulge_sprite_pixels()), the skirt's flaps, today's hard shape and the
- * size 4 one, and its anatomy clearance. The size 1 flap gives the rule's constants and refills, and the flap at the
- * identity's own size gives the cut. A fit (/datum/bulge_hem_fit) is the rule run on a spec and a garment's uncut worn
- * sprite. For each facing (south, east and west) it holds four things: what of the cover the cut takes, the cloth
- * drawn over it, the penis drawn over that cloth, and whether the penis hangs below the hem. The cloth is copied from
- * today's print, the size 4 print or the cover's own pixels. A skirt's raised hem is then lifted to the shaft
- * (/datum/bulge_hem_lift). A loincloth's fit is the same for every loincloth of its family, because it's run on the
- * family's own worn sprite (bulge_loin()).
+ * A spec (/datum/bulge_hem) holds what an identity brings to the rule, the same on every garment: its sprite facing
+ * south, east and west, the skirt's flaps, today's print and the size 4 one, and its anatomy clearance. A fit
+ * (/datum/bulge_hem_fit) is the rule run on a spec and a garment's uncut worn sprite. For each facing it holds what the
+ * cut takes of the cover, the cloth drawn over it, the penis drawn over that cloth, and whether it hangs below the hem.
+ * A skirt's raised hem is then lifted to the shaft (/datum/bulge_hem_lift). A loincloth has no spec. Its fit is run on
+ * the family's own worn sprite (bulge_loin()), so every loincloth of the family shares it.
  *
- * The renderer takes three things from a fit. The first is its cut, a derived sheet state whose keep mask takes what
- * the rule cuts. The cut also copies the cover's own pixels that a raised hem moves, so they keep the cover's colour.
- * The second is its cloth: the kinds of a derived template, or on a printed skirt a patch copied from today's and the
- * size 4 print (bulge_hem_patch()). The third is its anatomy mask. Where a fit draws exactly today's cut, cloth or
- * mask, it hands back today's datum for it.
+ * The renderer takes a fit's cut, cloth and anatomy mask. The cut is a derived sheet state. It also copies the cover's
+ * own pixels that a raised hem moves, so they keep the cover's colour. The cloth is a derived template, or on a printed
+ * skirt a patch copied from today's print and the size 4 one (bulge_hem_patch()). Where a fit draws exactly today's
+ * cut, cloth or mask, it hands back today's datum.
  *
- * Coordinates follow the prototype. Columns and rows count from 0 at the top left, and the index is
- * row * 32 + column + 1. Facing west, the rule works mirrored to east (column -> 31 - column) and mirrors the result
- * back. Where the order matters, loops run columns then rows, as the prototype's sorted sets do. Nothing here runs on
- * every render pass. A fit is derived once per identity and garment sprite, and kept for the round.
+ * Columns and rows count from 0 at the top left, and an index is row * 32 + column + 1. West is worked mirrored to
+ * east (column -> 31 - column) and mirrored back. The tests freeze what the rule draws (BULGE_HEM_RECORD), loop order
+ * and mode names included, so keep both. Nothing here runs on every render pass. A fit is derived once per identity
+ * and garment sprite, and kept for the round.
  */
 
-// The rule's constants, named as lab/bulge/hem_rule.py names them.
+// The rule's constants.
 /// A strip starts at most this many rows above the skirt's top front row.
 #define BULGE_HEM_MAX_LIFT 3
 /// A strip stops once it has climbed this many rows more than the reference print did.
@@ -40,11 +36,16 @@
 #define BULGE_HEM_CUE_COLUMNS 3
 /// The rows a loincloth's belt stub keeps.
 #define BULGE_HEM_STUB_ROWS 2
-// The rows and columns that decide, on a loincloth's penis sprite alone, if it hangs or stands upright (facing east).
+// The rows and columns that decide, facing east, if the sprite under a loincloth hangs or stands upright.
+/// The hip's bottom row. Below it the sprite counts as hanging.
 #define BULGE_HEM_HIP_ROW 24
+/// The hip's front column. Past it the sprite counts as outside the body.
 #define BULGE_HEM_HIP_FRONT 20
+/// The waist's row, which an upright sprite's root rises above.
 #define BULGE_HEM_WAIST_ROW 19
+/// The root's first column.
 #define BULGE_HEM_ROOT_FIRST 19
+/// The root's last column.
 #define BULGE_HEM_ROOT_LAST 21
 
 /// The slot a spec or a loincloth's fit takes in its memo list, from 1 to 224.
@@ -53,16 +54,23 @@
 /// An index mirrored to the other side of the tile.
 #define BULGE_HEM_MIRROR(at) ((at) + 31 - 2 * BULGE_HEM_COLUMN(at))
 
+/// Whether an identity's size, sprite size and shape are ones the rule fits.
+#define BULGE_HEM_FITTABLE(size, sprite_size, shape) ((size) >= 1 && (size) <= 8 && (sprite_size) >= 1 && (sprite_size) <= 7 && ISINTEGER(size) && ISINTEGER(sprite_size) && ispath(shape, /datum/sprite_accessory/genital/penis))
+
 // The raised hem's lift (/datum/bulge_hem_lift).
 /// Facing south, a flank this many columns wide or narrower rises one row and keeps its outer column.
 #define BULGE_HEM_NARROW_FLANK 3
-/// A cover colour this close to one of the skirt's colours, on every channel, is skirt to the lift: a textured skirt's
-/// in-between shades, or a facing's own take on the side's colours.
+/// A cover colour within this of a skirt colour, on every channel, counts as skirt: a textured skirt's in-between
+/// shades, or a facing's own take on the side's colours.
 #define BULGE_HEM_SHADE_NEAR 8
 // What the lift did at a pixel.
+/// Drew the hem's new bottom edge.
 #define BULGE_HEM_LIFT_EDGE 1
+/// Cut the skirt away.
 #define BULGE_HEM_LIFT_CUT 2
+/// Drew the pocket under a swoop.
 #define BULGE_HEM_LIFT_POCKET 3
+/// Drew the skirt's inside in a closed-in gap.
 #define BULGE_HEM_LIFT_INSIDE 4
 /// Whether anything is drawn at `at` in the lift's lists, the reference body included.
 #define BULGE_HEM_LIFT_DRAWN(at) (body[at] || penis[at] || cloth[at] || mask[at] || (cover[at] && !cut[at]))
@@ -74,9 +82,11 @@
 
 /// An identity's inputs to the rule, the same on every garment (see the file's header). Only skirts have one.
 /datum/bulge_hem
-	/// The identity's bulge size, legs and penis shape, as bulge_shape() takes them. The lift reads these.
+	/// The identity's bulge size, as bulge_shape() takes it.
 	var/size
+	/// Whether the identity is on digitigrade legs.
 	var/digi
+	/// The identity's penis shape, a /datum/sprite_accessory/genital/penis type.
 	var/shape
 	/// Today's flap at this size, the cut a fit replaces.
 	var/datum/bulge_print_template/flap
@@ -99,7 +109,7 @@
 
 /**
  * The rule's result for one identity on one garment sprite. It holds what the renderer draws and, for each facing, what
- * the prototype records. Facing lists hold south, east and west, in that order.
+ * the tests record. Facing lists hold south, east and west, in that order.
  */
 /datum/bulge_hem_fit
 	/// The skirt spec it was fitted from, or null for a loincloth's fit.
@@ -124,16 +134,16 @@
 	var/list/masks
 
 /**
- * One facing as the rule works it: its inputs and constants, and its result, as the prototype bundles them. East and
- * west are both worked as if facing east, and south in the tile's own frame. A side lives only while its fit is
- * derived, and the fit keeps only what store() takes. Lists are by index, 1024 long.
+ * One facing as the rule works it: its inputs, its constants and its result. East and west are both worked as if
+ * facing east, and south in the tile's own frame. A side lives only while its fit is derived, and the fit keeps only
+ * what store() takes. Lists are by index, 1024 long.
  */
 /datum/bulge_hem_side
 	/// The penis sprite, TRUE on its pixels.
 	var/list/penis
 	/// The uncut cover's colours, "#rrggbb".
 	var/list/uncut
-	/// The cover's colours, less the flap the cut takes (the prototype's sk).
+	/// The cover's colours, less the flap the cut takes.
 	var/list/kept
 	/// Today's print, as kinds.
 	var/list/print
@@ -172,7 +182,7 @@
 	var/identity_by_outline = FALSE
 	/// Whether the hem is still lifted where no strip fits.
 	var/lifted_if_no_strip = FALSE
-	/// TRUE or FALSE as a loincloth's penis sprite decides if it hangs, or null to decide by the cover (hanging()).
+	/// Whether it hangs, where a loincloth's penis_decision() says. Null decides by the cover (hanging()).
 	var/force_hanging
 	/// Whether the penis stands upright, so no strip is drawn.
 	var/force_no_strip = FALSE
@@ -189,17 +199,23 @@
 	var/list/band
 	/// FALSE when today's print stays drawn, as in the "south lifted" mode.
 	var/hem_cleared = TRUE
-	/// The rule's mode, as the prototype names it.
+	/// The rule's mode, as the tests record it.
 	var/mode
 	/// The strip's path, as indices.
 	var/list/path
+
+/// A loincloth's side: it keeps today's print where it rests on the shaft, and lifts with no strip.
+/datum/bulge_hem_side/loincloth
+	refill_when_lifted = FALSE
+	tail_over_shaft = TRUE
+	identity_by_outline = TRUE
+	lifted_if_no_strip = TRUE
 
 /**
  * The raised hem's lift. Where a skirt's side shows the raised hem cue, the hem climbs to the shaft, so it reads as
  * lifted. Facing south it does so where the east side shows the cue. It changes one facing's cut, cloth and mask, in
  * the tile's frame. Each pixel it draws copies one of the skirt's colours off the cover, and none goes over the shown
- * shaft. The prototype's Lift. It lives only while a fit is derived. bulge_derive_hem_fit() makes it, and terms()
- * applies it.
+ * shaft. It lives only while a fit is derived. bulge_derive_hem_fit() makes it, and terms() applies it.
  */
 /datum/bulge_hem_lift
 	/// SOUTH, EAST or WEST.
@@ -236,10 +252,11 @@
 	var/list/mask
 	/// What it did at each index: BULGE_HEM_LIFT_EDGE, _CUT, _POCKET or _INSIDE.
 	var/list/added
-	/// Cover sources of three of the skirt's colours: the darkest (the hem's outline, the skirt's dark inside), the
-	/// next darkest (a swoop's hem), and the median (the hem over a pocket).
+	/// The cover source of the skirt's darkest colour: the hem's outline, and the skirt's inside.
 	var/outline
+	/// The cover source of its next darkest colour: a swoop's hem.
 	var/shade
+	/// The cover source of its median colour: the hem over a pocket.
 	var/mid
 
 /**
@@ -249,7 +266,7 @@
  */
 /proc/bulge_hem_spec(family, size, sprite_size, digi, shape, toned)
 	SHOULD_NOT_SLEEP(TRUE)
-	if(size < 1 || size > 8 || sprite_size < 1 || sprite_size > 7 || !ISINTEGER(size) || !ISINTEGER(sprite_size) || !ispath(shape, /datum/sprite_accessory/genital/penis))
+	if(!BULGE_HEM_FITTABLE(size, sprite_size, shape))
 		return null
 	var/slot = BULGE_HEM_SLOT(size, sprite_size, digi, toned)
 	var/known = GLOB.bulge_hem_memo?[family]?[shape]?[slot]
@@ -389,7 +406,6 @@
 	var/static/list/facings = list(SOUTH, EAST, WEST)
 	var/datum/bulge_hem_fit/fit = new
 	fit.spec = spec
-	fit.begin()
 	var/list/today_cuts = new /list(3)
 	var/list/today_masks = new /list(3)
 	var/datum/bulge_hem_side/east
@@ -454,7 +470,7 @@
  */
 /proc/bulge_loin(family, size, sprite_size, shape, toned)
 	SHOULD_NOT_SLEEP(TRUE)
-	if(size < 1 || size > 8 || sprite_size < 1 || sprite_size > 7 || !ISINTEGER(size) || !ISINTEGER(sprite_size) || !ispath(shape, /datum/sprite_accessory/genital/penis))
+	if(!BULGE_HEM_FITTABLE(size, sprite_size, shape))
 		return null
 	var/slot = BULGE_HEM_SLOT(size, sprite_size, FALSE, toned)
 	var/known = GLOB.bulge_loin_memo?[family]?[shape]?[slot]
@@ -479,7 +495,6 @@
 	var/icon/keep = bulge_patch_keep(today_cut)
 	var/state = bulge_penis_state(shape, sprite_size, TRUE, !toned)
 	var/datum/bulge_hem_fit/fit = new
-	fit.begin()
 	var/list/today_cuts = new /list(3)
 	var/datum/bulge_hem_side/east
 	for(var/index in list(2, 3, 1))
@@ -496,7 +511,7 @@
 				if(uncut[at])
 					cut_today += at
 		today_cuts[index] = cut_today
-		var/datum/bulge_hem_side/side = new
+		var/datum/bulge_hem_side/loincloth/side = new
 		side.penis = bulge_hem_mirrored(penis, mirrored)
 		side.uncut = bulge_hem_mirrored(uncut, mirrored)
 		side.print = bulge_hem_mirrored(bulge_hem_pixels(drape, facing), mirrored)
@@ -510,10 +525,6 @@
 			for(var/at in 1 to 1024)
 				if(side.uncut[at] && !side.kept[at])
 					flap[at] = TRUE
-			side.refill_when_lifted = FALSE
-			side.tail_over_shaft = TRUE
-			side.identity_by_outline = TRUE
-			side.lifted_if_no_strip = TRUE
 			side.constants(flap, FALSE)
 			var/decision = side.penis_decision()
 			side.force_hanging = decision == "hanging"
@@ -595,7 +606,7 @@
 	return bulge_register_icon(patch)
 
 /// Makes the fit's facing lists, empty.
-/datum/bulge_hem_fit/proc/begin()
+/datum/bulge_hem_fit/New()
 	modes = new /list(3)
 	paths = new /list(3)
 	cuts = new /list(3)
@@ -710,9 +721,8 @@
 				bulge_mask_tile(mask, pixels)
 
 /**
- * Returns one facing of the fit (`index`: 1 south, 2 east, 3 west) as the prototype (lab/bulge/hem_rule.py) records
- * it: its mode, whether it hangs, the strip's path, the cut, the mask, and the cloth as
- * (index, kind, source, source index).
+ * Returns one facing of the fit (`index`: 1 south, 2 east, 3 west) as the tests record it: its mode, whether it hangs,
+ * the strip's path, the cut, the mask, and the cloth as (index, kind, source, source index).
  */
 /datum/bulge_hem_fit/proc/record(index)
 	var/static/list/from_names = list("cover", "print", "ref")
@@ -731,8 +741,8 @@
 		if(uncut[at] && !flap_taken[at])
 			kept[at] = uncut[at]
 
-/// Reads the rule's constants off the cover and the flap (the prototype's constants()). With `palette_bottom`, as a
-/// skirt has it, the hem's bottom row counts only cloth-coloured pixels. Without it, any pixel counts.
+/// Reads the rule's constants off the cover and the flap. With `palette_bottom`, as a skirt has it, the hem's bottom
+/// row counts only cloth-coloured pixels. Without it, any pixel counts.
 /datum/bulge_hem_side/proc/constants(list/flap_pixels, palette_bottom)
 	flap = flap_pixels
 	palette = alist()
@@ -876,23 +886,25 @@
 			return FALSE
 	return BULGE_HEM_ROW(print_path[1]) >= top - BULGE_HEM_MAX_LIFT
 
-/// Sets up a side with no penis to lift, which draws nothing and cuts nothing.
-/datum/bulge_hem_side/proc/no_penis()
+/// Makes the side's result lists, empty.
+/datum/bulge_hem_side/proc/begin()
 	drape = new /list(1024)
 	front = new /list(1024)
 	erase = new /list(1024)
 	path = list()
+
+/// Sets up a side with no penis to lift, which draws nothing and cuts nothing.
+/datum/bulge_hem_side/proc/no_penis()
+	begin()
 	mode = "no penis"
 
 /**
- * Works the side rule as if facing east: the prototype's side_rule(), with the slope cap and the raised hem as its
- * chosen options. With `keep_today_print`, as a loincloth has it, today's print is kept wherever it fits.
+ * Works one side as if facing east. A side that hangs is left whole. Else it keeps today's print where the strip it
+ * finds is that print, or draws the strip. With no strip, a skirt raises its hem and a loincloth just lifts. With
+ * `keep_today_print`, as a loincloth has it, today's print is kept wherever it fits.
  */
 /datum/bulge_hem_side/proc/side_rule(keep_today_print)
-	drape = new /list(1024)
-	front = new /list(1024)
-	erase = new /list(1024)
-	path = list()
+	begin()
 	if(isnull(force_hanging) ? hanging() : force_hanging)
 		for(var/column in 0 to 31)
 			for(var/row in 0 to 31)
@@ -952,7 +964,7 @@
 			if(penis[at])
 				front[at] = TRUE
 			else
-				erase[at] = TRUE // The prototype draws the body here, so the cut takes the cloth away
+				erase[at] = TRUE // The body shows here, so the cut takes the cloth away
 		mode = "[today ? "today" : "strip"] [length(path)]"
 	else if(lifted_if_no_strip && !force_no_strip)
 		mode = "lifted, no strip"
@@ -976,7 +988,7 @@
 				var/at = row * 32 + column + 1
 				if(penis[at] && kept[at])
 					front[at] = TRUE
-	// One pass over the skirt's pixels then the drape's, each columns then rows, in the prototype's order
+	// One pass over the skirt's pixels then the drape's, each columns then rows, the order the tests record
 	var/list/order = list()
 	for(var/column in 0 to 31)
 		for(var/row in 0 to 31)
@@ -1033,7 +1045,7 @@
 			if(flap[at] && uncut[at] && !penis[at])
 				drape[at] = BULGE_HEM_SOURCE(BULGE_HEM_COVER, at)
 
-/// Returns a loincloth's decision, made on its penis sprite alone as if facing east: "hanging", "upright" or "own".
+/// Returns a loincloth's decision, made on the sprite under it alone, as if facing east: "hanging", "upright" or "own".
 /datum/bulge_hem_side/proc/penis_decision()
 	var/outside = 0
 	var/below = 0
@@ -1056,17 +1068,13 @@
 	return "own"
 
 /**
- * A skirt facing south (the prototype's south rule, with the shaft drawn in front), from the east side's mode. Hanging:
- * no cut and no band. A raised hem: the band one row lower. Else today's band, where the cloth gives way under a shaft
- * shown above and below it, unless the east side keeps today's print. Then the shaft stands in front of the band
- * wherever it rises above it.
+ * Works a skirt facing south, from the east side's mode. Hanging, it draws no cut and no band. A raised hem draws the
+ * band one row lower. Any other mode keeps today's band, and the cloth gives way where the shaft shows above and below
+ * it, unless the east side keeps today's print. The shaft then stands in front of the band wherever it rises above it.
  */
 /datum/bulge_hem_side/proc/south_band(side_mode)
-	drape = new /list(1024)
-	front = new /list(1024)
-	erase = new /list(1024)
+	begin()
 	front_clear = new /list(1024)
-	path = list()
 	for(var/at in 1 to 1024)
 		if(penis[at] && clear[at])
 			front_clear[at] = TRUE
@@ -1134,7 +1142,7 @@
 					front[at] = TRUE
 		mode = "south lifted"
 		hem_cleared = FALSE
-	// South B: if the shaft stands above the band, all of it down to the band's bottom row is in front
+	// If the shaft stands above the band, all of it down to the band's bottom row is in front
 	var/list/shown_band = hem_cleared ? band : print
 	var/shown_top = 32
 	var/shown_bottom = -1
@@ -1158,8 +1166,8 @@
 		close_bands()
 
 /**
- * Puts the shaft in front of one or two rows of cloth where it shows above and below them (south B). This is for the
- * skirt's lower hem, past the band's bottom row, across a wide knot. The prototype's close_bands().
+ * Puts the shaft in front of one or two rows of cloth where it shows above and below them. This is for the skirt's
+ * lower hem, past the band's bottom row, where the shaft is wide.
  */
 /datum/bulge_hem_side/proc/close_bands()
 	var/list/shaft = list()
@@ -1220,15 +1228,12 @@
 	return penis[at] && (front_lifted[at] || front_clear[at] || !(drape[at] || print[at] || kept[at]))
 
 /**
- * A loincloth facing south, from the east side's mode: hanging, no cut and no band; a raised hem, a band from the
- * reference drape's top row with its shade at the cut's bottom; else today's band. Unless the east side keeps today's
- * print, the cloth then gives way where the shaft shows above and below it.
+ * Works a loincloth facing south, from the east side's mode. Hanging, it draws no cut and no band. A raised hem draws
+ * a band from the reference drape's top row, with its shade at the cut's bottom. Any other mode keeps today's band.
+ * Unless the east side keeps today's print, the cloth then gives way where the shaft shows above and below it.
  */
 /datum/bulge_hem_side/proc/loin_south(side_mode)
-	drape = new /list(1024)
-	front = new /list(1024)
-	erase = new /list(1024)
-	path = list()
+	begin()
 	if(side_mode == "hanging")
 		for(var/at in 1 to 1024)
 			if(uncut[at] && (!kept[at] || print[at]))
@@ -1316,8 +1321,7 @@
 /**
  * Returns the result in the renderer's terms, in the tile's frame, as list(cut, cloth, mask). Each is by index: the
  * indices of the uncut cover the cut takes, the cloth as flat (index, kind, source) triples, and the penis drawn over
- * the cloth. `mirrored` means the side was worked facing west. `lift`, if any, lifts the result. The prototype's
- * game_terms().
+ * the cloth. `mirrored` means the side was worked facing west. `lift`, if any, lifts the result.
  */
 /datum/bulge_hem_side/proc/terms(mirrored, datum/bulge_hem_lift/lift)
 	// Hanging, or nothing to lift, leaves the cover whole
@@ -1385,7 +1389,7 @@
  */
 /proc/bulge_hem_lift(datum/bulge_hem/spec, facing, list/cover, list/penis, alist/palette, top)
 	var/static/list/rises = list(1, 1, 2, 2, 3, 4, 4, 4)
-	// Shapes whose side swoops, the look chosen where the shape grows big, while the others climb high and long
+	// Shapes whose side swoops. The others climb high and long
 	var/static/list/swoops = list(
 		/datum/sprite_accessory/genital/penis/hemi = TRUE,
 		/datum/sprite_accessory/genital/penis/hemi/alt = TRUE,
@@ -1599,19 +1603,18 @@
 	var/at = row * 32 + column + 1
 	return cover[at] && !cut[at] && !cloth[at] && !BULGE_HEM_LIFT_SHAFT(at)
 
+/// Returns whether the skirt shows at `column`, `row` as kept cover, or as cloth off the shaft.
+/datum/bulge_hem_lift/proc/kept_or_cloth(column, row)
+	if(kept(column, row))
+		return TRUE
+	if(column < 0 || column > 31 || row < 0 || row > 31)
+		return FALSE
+	var/at = row * 32 + column + 1
+	return cloth[at] && !BULGE_HEM_LIFT_SHAFT(at)
+
 /// Returns whether the skirt, kept cover or cloth, shows on all four sides of `column`, `row`.
 /datum/bulge_hem_lift/proc/boxed(column, row)
-	for(var/list/side as anything in list(list(column, row - 1), list(column, row + 1), list(column - 1, row), list(column + 1, row)))
-		var/side_column = side[1]
-		var/side_row = side[2]
-		if(kept(side_column, side_row))
-			continue
-		if(side_column < 0 || side_column > 31 || side_row < 0 || side_row > 31)
-			return FALSE
-		var/at = side_row * 32 + side_column + 1
-		if(!cloth[at] || BULGE_HEM_LIFT_SHAFT(at))
-			return FALSE
-	return TRUE
+	return kept_or_cloth(column, row - 1) && kept_or_cloth(column, row + 1) && kept_or_cloth(column - 1, row) && kept_or_cloth(column + 1, row)
 
 /// Returns whether the cut at `column`, `row` is in a run of cuts one or two pixels wide, with no penis in it, between
 /// two kept cover pixels.
@@ -1874,6 +1877,7 @@
 #undef BULGE_HEM_ROOT_LAST
 #undef BULGE_HEM_SLOT
 #undef BULGE_HEM_MIRROR
+#undef BULGE_HEM_FITTABLE
 #undef BULGE_HEM_NARROW_FLANK
 #undef BULGE_HEM_SHADE_NEAR
 #undef BULGE_HEM_LIFT_EDGE

@@ -57,7 +57,7 @@
 	switch(badonkers.visibility_preference)
 		if(GENITAL_HIDDEN_BY_CLOTHES)
 			// Single source of coverage truth, shared with is_exposed() - render. Examine follows is_exposed() too, and
-			// describes a genital shown over its clothing (a penis out of its bulge) like a bare one
+			// describes a genital shown over its clothing like a bare one
 			return badonkers.hidden_by_clothing(target_mob, !isnull(bodypart_overlay)) && (bodypart_overlay || !badonkers.is_shown_over_clothing())
 		if(GENITAL_CUSTOM)
 			// get_effective_layer_mode(), inline: any custom layer but the normal one draws over clothing.

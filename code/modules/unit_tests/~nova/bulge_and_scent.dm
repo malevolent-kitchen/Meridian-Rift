@@ -204,8 +204,8 @@
 	TEST_ASSERT(!grope.allow_act(owner, partner), "A target pokes-out interaction checked the user.")
 	TEST_ASSERT(flash.allow_act(owner, partner), "An interaction needing the user's penis to poke out was refused on one that does.")
 	TEST_ASSERT(!flash.allow_act(partner, owner), "A self pokes-out interaction checked the target.")
-	// A penis that's out counts as bare: the penis interactions, examine, climax and toys reach it, the bulge stays
-	// drawn, and the cloth-only bulge interactions step aside
+	// Out counts as bare: whatever asks for a bare one reaches it, the bulge stays drawn, and the cloth-only bulge
+	// interactions step aside
 	TEST_ASSERT(penis.is_exposed() && owner.has_penis(REQUIRE_GENITAL_EXPOSED), "A tip out past hard jeans was not out.")
 	TEST_ASSERT(stroke.allow_act(partner, owner), "A penis interaction was refused on a tip out past hard jeans.")
 	TEST_ASSERT(owner.has_bulge() && owner.bulge_pokes_out(), "Counting the tip as out cleared the look it is out of.")

@@ -55,7 +55,7 @@ the hem or past the curtain, and is not counted; and the smallest Tentacled (Alt
 under the cover, though its drape hides all of it. Answering those exactly would take a test of each such look's pixels.
 
 If a look shows any of the penis, the penis is out, as if bare. Its `is_shown_over_clothing()` is then true
-(`code/look.dm`), so `is_exposed()`, `has_penis(REQUIRE_GENITAL_EXPOSED)` and the toys, climax and examine that ask them
+(`code/look.dm`), so `is_exposed()`, `has_penis(REQUIRE_GENITAL_EXPOSED)` and whatever asks them
 reach it. Examine describes it too, because the genital accessory's `is_hidden()`, asked without an overlay, reads it.
 Testicles the look draws behind its cut cover (`bulge_testicles_out()`) are out the same way, but not behind a cover
 left whole (`bulge_hangs`). The look itself never asks, so this can't feed back into it, and the bulge stays drawn.

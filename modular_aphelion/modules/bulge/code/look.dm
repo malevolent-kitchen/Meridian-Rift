@@ -415,8 +415,7 @@
  * the cloth (the tip or head past the garment, what a printed patch leaves bare, the shaft over a revealing skirt), and
  * BULGE_POKES_UNDER_COVER while it draws it behind a cover cut or lifted for it (a revealing skirt or a loincloth,
  * hard), or left whole as it hangs below the hem (bulge_hangs). NONE with no look, or one that covers all of it. Any
- * pixel the look draws counts, in any facing: the two-pixel
- * tip past a waistband facing east and west too.
+ * pixel the look draws counts, in any facing: the two-pixel tip past a waistband facing east and west too.
  *
  * It reads the look as drawn (bulge_resolve()), so it follows the layering, Custom "Above underwear" and suits as the
  * renderer does, and is current as has_bulge() is: a few var reads, no icons. Two looks it does not answer exactly, as
@@ -440,8 +439,8 @@
 		return null
 	return overlay.bulge_shown_testicles(src)
 
-/// Counts the penis as out over the clothes while its bulge look shows any of it (bulge_pokes_out()), for everything
-/// that asks: the interaction menu, examine, climax, toys. The look itself never asks, so this can't feed back into it.
+/// Counts the penis as out over the clothes while its bulge look shows any of it (bulge_pokes_out()). The look itself
+/// never asks, so this can't feed back into it.
 /obj/item/organ/genital/penis/is_shown_over_clothing()
 	if(..())
 		return TRUE
