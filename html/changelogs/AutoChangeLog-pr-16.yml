@@ -1,0 +1,4 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "removing a floor tile with the RTD no longer deletes a weakpoint crack under it. it can be fixed via welding"
