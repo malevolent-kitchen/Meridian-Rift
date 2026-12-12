@@ -30,4 +30,5 @@ dependabot[bot] __REMOVE__
 github-actions[bot] __REMOVE__
 tgstation-ci[bot] __REMOVE__
 aphelion-ci[bot] __REMOVE__
+malevolent-ci[bot] __REMOVE__
 comfyorange __REMOVE__

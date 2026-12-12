@@ -111,7 +111,8 @@ GLOBAL_LIST_EMPTY(body_marking_sets_by_type)
 		var/datum/robotic_style/style = path
 		GLOB.robotic_styles_list[style::name] = new style()
 
-/proc/init_nova_stack_recipes()
+// Mutates the passed list of stack recipes to include all the modular recipes, to fit them into TG's init process
+/proc/add_modular_recipes(list/stack_recipes)
 	var/list/additional_stack_recipes = list(
 		/obj/item/stack/sheet/leather = list(GLOB.nova_leather_recipes, GLOB.nova_leather_belt_recipes),
 		/obj/item/stack/sheet/mineral/titanium = list(GLOB.nova_titanium_recipes),
@@ -130,23 +131,11 @@ GLOBAL_LIST_EMPTY(body_marking_sets_by_type)
 		/obj/item/stack/sheet/plastic_wall_panel = list(GLOB.plastic_wall_panel_recipes),
 		/obj/item/stack/sheet/spaceshipglass = list(GLOB.spaceshipglass_recipes),
 	)
-	for(var/stack in additional_stack_recipes)
-		for(var/material_list in additional_stack_recipes[stack])
-			for(var/stack_recipe in material_list)
-				if(istype(stack_recipe, /datum/stack_recipe_list))
-					var/datum/stack_recipe_list/stack_recipe_list = stack_recipe
-					for(var/nested_recipe in stack_recipe_list.recipes)
-						if(!nested_recipe)
-							continue
-						var/datum/crafting_recipe/stack/recipe = new/datum/crafting_recipe/stack(stack, nested_recipe)
-						if(recipe.name != "" && recipe.result)
-							GLOB.crafting_recipes += recipe
-				else
-					if(!stack_recipe)
-						continue
-					var/datum/crafting_recipe/stack/recipe = new/datum/crafting_recipe/stack(stack, stack_recipe)
-					if(recipe.name != "" && recipe.result)
-						GLOB.crafting_recipes += recipe
+	for(var/obj/item/stack/stack_type, material_lists in additional_stack_recipes)
+		for(var/list/list/material_list as anything in material_lists)
+			var/list/recipes = stack_recipes[stack_type]
+			recipes = LAZYCOPY(recipes) + material_list
+			stack_recipes[stack_type] = recipes
 
 /proc/make_augment_references()
 	// Here we build the global loadout lists

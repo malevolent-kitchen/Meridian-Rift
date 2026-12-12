@@ -1,0 +1,4 @@
+author: "FlufflesTheDog"
+delete-after: True
+changes:
+  - bugfix: "Modular stack recipes (such as smithing/glassblowing stuff) shows up in the crafting menu"

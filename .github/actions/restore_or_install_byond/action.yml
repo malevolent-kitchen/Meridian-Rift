@@ -13,6 +13,13 @@ runs:
       if: ${{ !env.BYOND_MAJOR }}
       uses: ./.github/actions/configure_byond_version
 
+    # APHELION EDIT ADDITION START - packages.microsoft.com answers 403 now and then, which fails apt-get update. Nothing here needs it.
+    - name: Drop the Microsoft APT source
+      if: env.BYOND_MAJOR >= 516 && env.BYOND_MINOR >= 1664 && runner.os != 'Windows' && !inputs.avoid_downloading
+      shell: bash
+      run: |
+        { sudo grep -rl 'packages.microsoft.com' /etc/apt/sources.list.d/ 2>/dev/null || true; } | xargs -r sudo rm -f
+    # APHELION EDIT ADDITION END
     - name: Find fastest APT mirror
       if: env.BYOND_MAJOR >= 516 && env.BYOND_MINOR >= 1664 && runner.os != 'Windows' && !inputs.avoid_downloading
       uses: vegardit/fast-apt-mirror.sh@v1

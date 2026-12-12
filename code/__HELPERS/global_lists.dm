@@ -8,7 +8,6 @@
 	init_keybindings()
 	make_nova_datum_references() // NOVA EDIT ADDITION - CUSTOMIZATION
 	GLOB.emote_list = init_emote_list() // WHY DOES THIS NEED TO GO HERE? IT JUST INITS DATUMS
-	init_nova_stack_recipes() // NOVA EDIT ADDITION - More sheet recipes
 	init_crafting_recipes()
 	init_crafting_recipes_atoms()
 
@@ -74,6 +73,7 @@
 		/obj/item/stack/sheet/runed_metal = GLOB.runed_metal_recipes,
 	)
 
+	add_modular_recipes(global_stack_recipes) // APHELION EDIT ADDITION
 	for(var/stack in global_stack_recipes)
 		for(var/stack_recipe in global_stack_recipes[stack])
 			if(istype(stack_recipe, /datum/stack_recipe_list))

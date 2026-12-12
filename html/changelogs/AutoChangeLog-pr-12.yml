@@ -1,0 +1,4 @@
+author: "FlufflesTheDog"
+delete-after: True
+changes:
+  - rscadd: "Lobby music now continues to the end of the track after joining the game. There's a new config option to disable this behavior."
