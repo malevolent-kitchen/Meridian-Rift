@@ -194,6 +194,8 @@ SUBSYSTEM_DEF(liquids)
  */
 /datum/controller/subsystem/liquids/proc/hand_over_fire_lights(list/burning_by_block)
 	. = fire_run_handovers
+	if(!length(.))
+		return
 	fire_run_handovers = list()
 	for(var/turf/block as anything in .)
 		update_fire_block(block, burning_by_block)
@@ -317,6 +319,8 @@ SUBSYSTEM_DEF(liquids)
 /datum/controller/subsystem/liquids/proc/update_fire_lights(tick_checked = FALSE)
 	var/list/pass_dirty = currentrun_dirty_fire_blocks
 	var/list/pass_blocks = currentrun_fire_blocks
+	if(!length(dirty_fire_blocks) && !length(pass_dirty) && !length(pass_blocks) && !length(fire_run_handovers))
+		return TRUE
 	// A new pass takes the queue; outside fire() the queue joins any pass that stopped for the tick.
 	if(!tick_checked || !(length(pass_dirty) || length(pass_blocks)))
 		if(length(pass_dirty))

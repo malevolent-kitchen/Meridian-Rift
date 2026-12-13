@@ -131,13 +131,10 @@ GLOBAL_VAR_INIT(liquid_debug_colors, FALSE)
 	// Members' blood is weighed only when the colours get remixed.
 	var/list/blood_by_color = (use_liquids_color || isnull(cached_color)) ? list() : null
 
-	var/turf/T
-	var/obj/effect/abstract/liquid_turf/cached_liquids
-	for(var/t in members)
-		T = t
-		if(T.liquids)
+	for(var/turf/member as anything in members)
+		var/obj/effect/abstract/liquid_turf/cached_liquids = member.liquids
+		if(cached_liquids)
 			any_share = TRUE
-			cached_liquids = T.liquids
 
 			if(blood_by_color)
 				var/member_blood = cached_liquids.reagent_list[/datum/reagent/blood]
@@ -148,10 +145,8 @@ GLOBAL_VAR_INIT(liquid_debug_colors, FALSE)
 				cached_shares++
 				continue
 
-			for(var/r_type in cached_liquids.reagent_list)
-				if(!cached_add[r_type])
-					cached_add[r_type] = 0
-				cached_add[r_type] += cached_liquids.reagent_list[r_type]
+			for(var/reagent_type, volume in cached_liquids.reagent_list)
+				cached_add[reagent_type] += volume
 			cached_volume += cached_liquids.total_reagents
 			cached_thermal += cached_liquids.total_reagents * cached_liquids.temp
 	if(!any_share)
@@ -160,17 +155,16 @@ GLOBAL_VAR_INIT(liquid_debug_colors, FALSE)
 	decay_counter = 0
 
 	if(cached_shares)
-		for(var/reagent_type in last_cached_fraction_share)
-			if(!cached_add[reagent_type])
-				cached_add[reagent_type] = 0
-			cached_add[reagent_type] += last_cached_fraction_share[reagent_type] * cached_shares
+		for(var/reagent_type, volume in last_cached_fraction_share)
+			cached_add[reagent_type] += volume * cached_shares
 		cached_volume += last_cached_total_volume * cached_shares
 		cached_thermal += cached_shares * last_cached_thermal
 
-	for(var/reagent_type in cached_add)
-		cached_add[reagent_type] = cached_add[reagent_type] / members.len
-	cached_volume = cached_volume / members.len
-	cached_thermal = cached_thermal / members.len
+	var/member_count = length(members)
+	for(var/reagent_type, volume in cached_add)
+		cached_add[reagent_type] = volume / member_count
+	cached_volume /= member_count
+	cached_thermal /= member_count
 	var/temp_to_set
 	if(cached_volume)
 		temp_to_set = cached_thermal / cached_volume
@@ -214,14 +208,12 @@ GLOBAL_VAR_INIT(liquid_debug_colors, FALSE)
 			determined_new_state = LIQUID_STATE_FULLTILE
 	var/pool_alpha = SSliquids.get_pool_alpha(determined_new_state, cached_opacity)
 
-	var/new_liquids = FALSE
-	for(var/t in members)
-		T = t
-		new_liquids = FALSE
-		if(!T.liquids)
-			new_liquids = TRUE
-			T.liquids = new(T, TRUE)
-		cached_liquids = T.liquids
+	for(var/turf/member as anything in members)
+		var/obj/effect/abstract/liquid_turf/cached_liquids = member.liquids
+		var/new_liquids = !cached_liquids
+		if(new_liquids)
+			cached_liquids = new(member, TRUE)
+			member.liquids = cached_liquids
 
 		cached_liquids.reagent_list = cached_add.Copy()
 		cached_liquids.total_reagents = cached_volume

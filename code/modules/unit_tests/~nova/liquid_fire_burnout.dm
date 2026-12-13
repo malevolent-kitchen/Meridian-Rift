@@ -120,10 +120,18 @@
 		TEST_ASSERT(flames in pooled_flames, "A tile catching a tick after its block went out should reuse a pooled flames holder")
 		TEST_ASSERT(junction, "A tile inside a pool should smooth to a junction, or its reused holder's old flame-0 mask would pass for its own")
 		TEST_ASSERT_EQUAL(flames.icon_state, "fire_[liquid.get_fire_tier()]_A[liquid.fire_loop_table[(liquid.y % 8) + 1][(liquid.x % 8) + 1]]", "A reused flames holder should show its new tile's tier and loop")
+		TEST_ASSERT_EQUAL(liquid.fire_glow.icon_state, flames.icon_state, "The glow should follow the reused flames' tier and loop")
+		TEST_ASSERT_EQUAL(get_mask_ref(liquid.fire_glow), get_mask_ref(flames), "Flames and glow should clip to the same mask")
+		var/mutable_appearance/sheen = new(liquid.overlays[length(liquid.overlays)])
+		TEST_ASSERT(findtextEx(sheen.icon_state, "sheen_fuel_") == 1, "The fuel sheen should draw above the rim")
 		if(junction == ALL_SMOOTHING_JUNCTIONS)
 			interior_tiles++
 			TEST_ASSERT(!length(flames.filters), "A reused flames holder inside the pool should drop its old mask, since flame-[junction] is fully opaque")
+			var/icon/weight = icon('modular_nova/modules/liquids/icons/obj/effects/liquid_surfaces.dmi', "fuel_weight-[junction]")
+			var/list/pixel = rgb2num(weight.GetPixel(1, 1))
+			TEST_ASSERT(!length(sheen.filters) && sheen.alpha == pixel[4], "Interior fuel should use the uniform weight as its sheen alpha")
 		else
+			TEST_ASSERT(length(sheen.filters) == 1 && sheen.alpha == 255, "Edge fuel should keep its weight mask at full sheen alpha")
 			mask_probe.filters = liquid.get_alpha_filter('modular_nova/modules/liquids/icons/obj/effects/liquid_masks.dmi', "flame-[junction]")
 			TEST_ASSERT_EQUAL(get_mask_ref(flames), get_mask_ref(mask_probe), "A reused flames holder on the pool's edge should be clipped by its new tile's flame-[junction] mask")
 		TEST_ASSERT_EQUAL(flames.plane, MUTATE_PLANE(GAME_PLANE, liquid), "A reused flames holder should sit on its new tile's game plane")

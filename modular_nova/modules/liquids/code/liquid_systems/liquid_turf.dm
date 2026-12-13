@@ -180,11 +180,9 @@
 	var/prev_total_reagents = liquids.total_reagents
 	var/prev_thermal_energy = prev_total_reagents * liquids.temp
 
-	for(var/reagent in reagent_list)
-		if(!liquids.reagent_list[reagent])
-			liquids.reagent_list[reagent] = 0
-		liquids.reagent_list[reagent] += reagent_list[reagent]
-		liquids.total_reagents += reagent_list[reagent]
+	for(var/reagent, volume in reagent_list)
+		liquids.reagent_list[reagent] += volume
+		liquids.total_reagents += volume
 
 	if(liquids.total_reagents)
 		var/received_thermal_energy = (liquids.total_reagents - prev_total_reagents) * chem_temp
@@ -242,8 +240,6 @@
 		liquids.blend_blood_color(blood_color, amount)
 	var/prev_thermal_energy = liquids.total_reagents * liquids.temp
 
-	if(!liquids.reagent_list[reagent])
-		liquids.reagent_list[reagent] = 0
 	liquids.reagent_list[reagent] += amount
 	liquids.total_reagents += amount
 

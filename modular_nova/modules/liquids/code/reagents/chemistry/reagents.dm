@@ -57,22 +57,6 @@
 	return look
 
 /**
- * Returns the colour of a pool holding only one reagent type, at any volume above 0, worked out once per type.
- *
- * Any volume mixes to the reagent's own colour, so this is what scale_liquid_color(mix_liquid_color()) gives for it.
- *
- * Arguments:
- * - reagent_type: A /datum/reagent type.
- */
-/proc/get_lone_liquid_color(reagent_type)
-	var/datum/liquid_reagent_look/look = get_liquid_reagent_look(reagent_type)
-	if(isnull(look.lone_color))
-		var/list/lone_pool = list()
-		lone_pool[reagent_type] = 1
-		look.lone_color = scale_liquid_color(mix_liquid_color(lone_pool), look.surface_class)
-	return look.lone_color
-
-/**
  * Returns the surface a pool of these reagents draws.
  *
  * The pool takes the LIQUID_SURFACE_* class holding the most volume, ties going to the lower define, and the

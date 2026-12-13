@@ -141,8 +141,7 @@
 
 /// Returns this tile's fire loop, 1 to 5, from fire_loop_table.
 /obj/effect/abstract/liquid_turf/proc/get_fire_loop()
-	var/list/table_row = fire_loop_table[(y % 8) + 1]
-	return table_row[(x % 8) + 1]
+	return fire_loop_table[(y % 8) + 1][(x % 8) + 1]
 
 /**
  * Shows this tile's fire as fire_state asks: lights it, swaps its tier, or puts it out.
@@ -320,8 +319,9 @@
 		SSliquids.processing_fire -= my_turf
 		return
 	//Try spreading
-	for(var/turf/adjacent_turf in my_turf.atmos_adjacent_turfs)
-		if(adjacent_turf.liquids && !adjacent_turf.liquids.fire_state && adjacent_turf.liquids.check_fire(TRUE))
+	for(var/turf/adjacent_turf as anything in my_turf.atmos_adjacent_turfs)
+		var/obj/effect/abstract/liquid_turf/neighbour = adjacent_turf.liquids
+		if(neighbour && !neighbour.fire_state && neighbour.check_fire(TRUE))
 			SSliquids.processing_fire[adjacent_turf] = TRUE
 	//Burn our resources
 	for(var/reagent_type, volume in reagent_list)
@@ -333,12 +333,12 @@
 			reagent_list -= reagent_type
 			total_reagents -= volume
 		else
-			reagent_list[reagent_type] -= burn_rate
+			reagent_list[reagent_type] = volume - burn_rate
 			total_reagents -= burn_rate
 
 	var/fire_temperature = get_fire_temperature()
 	my_turf.hotspot_expose(fire_temperature, 125)
-	for(var/atom/content in my_turf.contents)
+	for(var/atom/content as anything in my_turf.contents)
 		if(!QDELETED(content))
 			content.fire_act(fire_temperature, 125)
 
@@ -393,47 +393,14 @@
 	if(harderforce)
 		. = ..()
 
-/**
- * Makes and returns the liquid effect overlay.
- *
- * Arguments:
- * * overlay_state - the icon state of the new overlay
- * * overlay_layer - the layer
- * * overlay_plane - the plane
- */
-/obj/effect/abstract/liquid_turf/proc/make_liquid_overlay(overlay_state, overlay_layer, overlay_plane)
+/// A depth band draws in the mix's own colour, undoing the base tint with the supplied matrix.
+/obj/effect/abstract/liquid_turf/proc/make_depth_band(state, band_layer, list/untint)
 	PRIVATE_PROC(TRUE)
 
-	return mutable_appearance(
-		'modular_nova/modules/liquids/icons/obj/effects/liquid_overlays.dmi',
-		overlay_state,
-		overlay_layer,
-		src,
-		overlay_plane,
-	)
-
-/**
- * Returns a list of over and underlays for different liquid states.
- *
- * Arguments:
- * * state - the stage number.
- * * has_top - if this stage has a top.
- */
-/obj/effect/abstract/liquid_turf/proc/make_state_layer(state, has_top)
-	PRIVATE_PROC(TRUE)
-
-	. = list(make_liquid_overlay("stage[state]_bottom", ABOVE_MOB_LAYER, GAME_PLANE))
-
-	if(has_top)
-		. += make_liquid_overlay("stage[state]_top", TABLE_LAYER + 0.05, GAME_PLANE)
-
-	// Immutables don't scale their colour.
-	if(immutable)
-		return
-	// The bands draw in the mix itself: a matrix (a colour string can't go past 1) undoes the class factor color carries.
-	var/inverse = 1 / get_liquid_color_factor(surface_class)
-	for(var/mutable_appearance/band as anything in .)
-		band.color = list(inverse, 0, 0, 0, inverse, 0, 0, 0, inverse)
+	var/mutable_appearance/band = mutable_appearance('modular_nova/modules/liquids/icons/obj/effects/liquid_overlays.dmi', state, band_layer, src, GAME_PLANE)
+	if(untint)
+		band.color = untint
+	return band
 
 /**
  * Sets the pool's LIQUID_STATE_* depth.
@@ -482,36 +449,34 @@
 	if(no_effects)
 		return
 
-	switch(liquid_state)
-		if(LIQUID_STATE_ANKLES)
-			. += make_state_layer(1, has_top = TRUE)
-		if(LIQUID_STATE_WAIST)
-			. += make_state_layer(2, has_top = TRUE)
-		if(LIQUID_STATE_SHOULDERS)
-			. += make_state_layer(3, has_top = TRUE)
-		if(LIQUID_STATE_FULLTILE)
-			. += make_state_layer(4, has_top = FALSE)
-
-	. += make_surface_overlays()
-
-/// Returns this tile's surface overlays for its surface_class, in drawing order: the edge piece and the texture slices.
-/obj/effect/abstract/liquid_turf/proc/make_surface_overlays()
-	PRIVATE_PROC(TRUE)
+	if(liquid_state > LIQUID_STATE_PUDDLE)
+		var/stage = liquid_state - LIQUID_STATE_PUDDLE
+		var/list/untint
+		if(!immutable)
+			var/inverse = 1 / get_liquid_color_factor(surface_class)
+			untint = list(inverse, 0, 0, 0, inverse, 0, 0, 0, inverse)
+		. += make_depth_band("stage[stage]_bottom", ABOVE_MOB_LAYER, untint)
+		if(liquid_state < LIQUID_STATE_FULLTILE)
+			. += make_depth_band("stage[stage]_top", TABLE_LAYER + 0.05, untint)
 
 	var/junction = smoothing_junction || NONE
 	switch(surface_class)
 		if(LIQUID_SURFACE_CLEAR)
-			return list(make_surface_piece("lip-[junction]"))
+			. += make_surface_piece("lip-[junction]")
 		if(LIQUID_SURFACE_OIL)
-			return list(make_surface_piece("oil-[junction]"), make_surface_texture("sheen_oil", junction))
+			. += make_surface_piece("oil-[junction]")
+			. += make_surface_texture("sheen_oil", junction)
 		if(LIQUID_SURFACE_FUEL)
 			// Fuel takes oil's lit rim, and its sheen thins out toward the middle.
-			return list(make_surface_piece("oil-[junction]"), make_surface_texture("sheen_fuel", junction, "fuel_weight-[junction]"))
+			. += make_surface_piece("oil-[junction]")
+			. += make_surface_texture("sheen_fuel", junction, "fuel_weight-[junction]")
 		if(LIQUID_SURFACE_MIRROR)
 			// The reflection lies under the bead's rim.
-			return list(make_surface_texture("mirror", junction), make_surface_piece("mirror-[junction]"))
+			. += make_surface_texture("mirror", junction)
+			. += make_surface_piece("mirror-[junction]")
 		if(LIQUID_SURFACE_OPAQUE, LIQUID_SURFACE_BLOOD, LIQUID_SURFACE_TAR)
-			. = list(make_surface_piece("[surface_class == LIQUID_SURFACE_TAR ? "tar" : "opaque"]-[junction]"), make_surface_texture("tone", junction))
+			. += make_surface_piece("[surface_class == LIQUID_SURFACE_TAR ? "tar" : "opaque"]-[junction]")
+			. += make_surface_texture("tone", junction)
 			if(surface_detail)
 				. += make_surface_texture(surface_detail, junction)
 
@@ -550,91 +515,54 @@
 		var/grid = grids[texture]
 		slice = make_surface_piece("[texture]_[(grid - 1) - (y % grid)]_[x % grid]")
 	if(mask_state)
-		// The art contract's approved exception: a weight of one alpha is the slice's own, in place of the filter.
-		var/weight_alpha = get_mask_alpha(LIQUID_SURFACES_DMI, mask_state)
-		if(isnull(weight_alpha))
-			slice.filters = get_alpha_filter(LIQUID_SURFACES_DMI, mask_state)
-		else
-			slice.alpha = weight_alpha
-		return slice
-	var/base_mask = "[base_icon_state]-[junction]"
-	slice.filters = exact_textures[texture] ? get_clip_filter(icon, base_mask) : get_alpha_filter(icon, base_mask)
+		slice.filters = get_clip_filter(LIQUID_SURFACES_DMI, mask_state, slice)
+	else
+		var/base_mask = "[base_icon_state]-[junction]"
+		slice.filters = exact_textures[texture] ? get_clip_filter(icon, base_mask) : get_alpha_filter(icon, base_mask)
 	return slice
 
+/// Returns the one alpha every pixel has, or null as soon as two pixels differ.
+/obj/effect/abstract/liquid_turf/proc/get_mask_alpha(icon/mask)
+	var/width = mask.Width()
+	var/height = mask.Height()
+	for(var/pixel_y in 1 to height)
+		for(var/pixel_x in 1 to width)
+			// GetPixel gives null for a clear pixel, and alpha digits only for a partly clear one.
+			var/pixel = mask.GetPixel(pixel_x, pixel_y)
+			var/pixel_alpha = pixel ? (length(pixel) > 7 ? hex2num(copytext(pixel, 8, 10)) : 255) : 0
+			if(isnull(.))
+				. = pixel_alpha
+			else if(pixel_alpha != .)
+				return null
+
 /**
- * Returns the /icon of one icon state for an alpha mask filter, made once and shared.
- *
- * Every tile with the same junction then filters by the same icon, so their filters dedupe.
- *
- * Arguments:
- * - icon_file: The DMI holding the mask.
- * - mask_state: The mask's icon state.
+ * Cache the finished clip, either a shared filter or a uniform alpha. Only exact art can skip an opaque
+ * mask (see the art contract). A fuel weight mask can also set the sheen's alpha directly.
  */
-/obj/effect/abstract/liquid_turf/proc/get_alpha_mask(icon_file, mask_state)
-	var/static/list/masks = list()
+/obj/effect/abstract/liquid_turf/proc/get_clip_filter(icon_file, mask_state, mutable_appearance/weight_slice)
+	var/static/list/clips = list()
 	var/key = "[mask_state]|\ref[icon_file]"
-	var/icon/mask = masks[key]
-	if(!mask)
-		mask = icon(icon_file, mask_state)
-		masks[key] = mask
-	return mask
+	. = clips[key]
+	if(isnull(.))
+		var/icon/mask = icon(icon_file, mask_state)
+		. = get_mask_alpha(mask)
+		if(isnull(.))
+			. = get_alpha_filter(icon_file, mask_state, mask)
+		clips[key] = .
+	if(isnum(.))
+		if(weight_slice)
+			weight_slice.alpha = .
+		else if(. != 255)
+			return get_alpha_filter(icon_file, mask_state)
+		return null
 
-/**
- * Returns the one alpha every pixel of a mask has, or null when its pixels differ. Each mask is read once.
- *
- * Arguments:
- * - icon_file: The DMI holding the mask.
- * - mask_state: The mask's icon state.
- */
-/obj/effect/abstract/liquid_turf/proc/get_mask_alpha(icon_file, mask_state)
-	// -1 marks a mask whose pixels differ.
-	var/static/list/mask_alphas = list()
-	var/key = "[mask_state]|\ref[icon_file]"
-	var/shared_alpha = mask_alphas[key]
-	if(isnull(shared_alpha))
-		var/icon/mask = get_alpha_mask(icon_file, mask_state)
-		var/width = mask.Width()
-		var/height = mask.Height()
-		for(var/pixel_y in 1 to height)
-			for(var/pixel_x in 1 to width)
-				// GetPixel gives null for a clear pixel, and alpha digits only for a partly clear one.
-				var/pixel = mask.GetPixel(pixel_x, pixel_y)
-				var/pixel_alpha = pixel ? (length(pixel) > 7 ? hex2num(copytext(pixel, 8, 10)) : 255) : 0
-				if(isnull(shared_alpha))
-					shared_alpha = pixel_alpha
-				else if(pixel_alpha != shared_alpha)
-					mask_alphas[key] = -1
-					return null
-		mask_alphas[key] = shared_alpha
-	return shared_alpha == -1 ? null : shared_alpha
-
-/**
- * Returns get_alpha_filter() for a mask, or null when the mask is fully opaque and so clips nothing.
- *
- * Only for art under the exact-art RULE in the art contract: the mask's size, and partly clear pixels, if any, at 0 or
- * 255 per channel. A filter passes those and opaque or clear pixels exactly, but draws other partly clear colours a
- * level off, so leaving it out would change them.
- *
- * Arguments:
- * - icon_file: The DMI holding the mask.
- * - mask_state: The mask's icon state.
- */
-/obj/effect/abstract/liquid_turf/proc/get_clip_filter(icon_file, mask_state)
-	return get_mask_alpha(icon_file, mask_state) == 255 ? null : get_alpha_filter(icon_file, mask_state)
-
-/**
- * Returns an alpha filter by one icon state's mask from get_alpha_mask(), made once and shared.
- *
- * Arguments:
- * - icon_file: The DMI holding the mask.
- * - mask_state: The mask's icon state.
- */
-/obj/effect/abstract/liquid_turf/proc/get_alpha_filter(icon_file, mask_state)
+/// Always returns a filter, even with an opaque mask. Reuse the icon if the caller just scanned it.
+/obj/effect/abstract/liquid_turf/proc/get_alpha_filter(icon_file, mask_state, icon/mask)
 	var/static/list/alpha_filters = list()
 	var/key = "[mask_state]|\ref[icon_file]"
 	. = alpha_filters[key]
 	if(!.)
-		. = filter(type = "alpha", icon = get_alpha_mask(icon_file, mask_state))
+		. = filter(type = "alpha", icon = mask || icon(icon_file, mask_state))
 		alpha_filters[key] = .
 
 /obj/effect/abstract/liquid_turf/set_smoothed_icon_state(new_junction)
@@ -696,9 +624,8 @@
 	return tempr
 
 /obj/effect/abstract/liquid_turf/fire_act(temperature, volume)
-	if(!fire_state)
-		if(check_fire(TRUE))
-			SSliquids.processing_fire[my_turf] = TRUE
+	if(!fire_state && check_fire(TRUE))
+		SSliquids.processing_fire[my_turf] = TRUE
 
 /**
  * Tints the liquid to its reagent mix, sets its alpha from depth and opacity, and picks its surface.
@@ -718,7 +645,9 @@
 		var/volume = reagent_list[reagent_type]
 		if(volume > 0)
 			var/datum/liquid_reagent_look/look = get_liquid_reagent_look(reagent_type)
-			color = get_lone_liquid_color(reagent_type)
+			if(isnull(look.lone_color))
+				look.lone_color = scale_liquid_color(look.color, look.surface_class)
+			color = look.lone_color
 			// The same sum mix_opacity_from_reagent_list() makes, to the last bit.
 			reagent_opacity = look.opacity * volume / volume
 			alpha = SSliquids.get_pool_alpha(liquid_state, reagent_opacity)
