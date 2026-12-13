@@ -228,7 +228,6 @@
 	atom_parent.update_appearance()
 
 	SEND_SIGNAL(parent, COMSIG_OBJ_RESKIN, input_name) // APHELION EDIT CHANGE - Apply the toggle before drawing the worn sprite.
-
 	if(isitem(parent))
 		var/obj/item/item_parent = parent
 		item_parent.update_slot_icon()
