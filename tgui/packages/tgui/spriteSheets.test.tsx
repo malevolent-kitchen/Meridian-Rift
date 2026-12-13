@@ -24,7 +24,10 @@ let cached: boolean;
 beforeEach(() => {
   jest.useFakeTimers();
   store.set(iconMapStateAtom, { status: 'idle' });
-  style.textContent = `.design32x32 { background-image: url("${url}"); }`;
+  style.textContent = `
+    .design32x32 { background-image: url("${url}"); }
+    .design64x32 { background-image: url("${assets['design_64x32.png']}"); }
+  `;
   document.head.append(style);
   Object.defineProperty(style.sheet, 'href', {
     value: assets['spritesheet_design.css'],
@@ -95,6 +98,7 @@ it('repaints the failed background once and leaves unused sizes alone', () => {
   const rule = style.sheet!.cssRules[0] as CSSStyleRule;
   const original = rule.style.backgroundImage;
   report('https://cdn.test/unrelated.png');
+  report(assets['design_64x32.png']);
   report(url);
   handleLoadAssets(assets);
   report(url);
@@ -104,6 +108,35 @@ it('repaints the failed background once and leaves unused sizes alone', () => {
   expect(rule.style.backgroundImage).not.toBe(original);
   expect(rule.style.backgroundImage).toContain(url);
   expect(view.queryByText('Retry icons')).toBeNull();
+});
+
+it('finishes repairing a sheet while all its icons are filtered out', () => {
+  const input = openWindow().getByDisplayValue('APC');
+  const rule = style.sheet!.cssRules[0] as CSSStyleRule;
+  report(url);
+  jest.advanceTimersByTime(1000);
+  input.className = '';
+  images[0].dispatchEvent(new Event('error'));
+  jest.advanceTimersByTime(3000);
+  expect(images).toHaveLength(2);
+  images[1].dispatchEvent(new Event('load'));
+  input.className = 'design32x32';
+  expect(rule.style.backgroundImage).toContain(images[1].src);
+});
+
+it('repairs every rule sharing an image with a single request', () => {
+  const view = openWindow();
+  const [first, second] = Array.from(style.sheet!.cssRules) as CSSStyleRule[];
+  const original = first.style.backgroundImage;
+  second.style.backgroundImage = original;
+  handleLoadAssets({ 'design_64x32.png': url });
+  view.getByDisplayValue('APC').classList.add('design64x32');
+  report(url);
+  jest.advanceTimersByTime(1000);
+  expect(images).toHaveLength(1);
+  images[0].dispatchEvent(new Event('load'));
+  expect(first.style.backgroundImage).not.toBe(original);
+  expect(second.style.backgroundImage).toBe(first.style.backgroundImage);
 });
 
 it('offers a bounded manual retry for a broken sheet with a healthy icon map', () => {
@@ -185,6 +218,26 @@ it('resolves a relative image against the stylesheet on the CDN', () => {
   report(url);
   jest.advanceTimersByTime(1000);
   expect(images.map((image) => image.src)).toEqual([url]);
+});
+
+it('skips a scheduled retry after the mapping changes', () => {
+  openWindow();
+  report(url);
+  jest.advanceTimersByTime(1000);
+  images[0].dispatchEvent(new Event('error'));
+  handleLoadAssets({ 'design_32x32.png': 'https://cdn.test/new.png' });
+  jest.advanceTimersByTime(3000);
+  expect(images).toHaveLength(1);
+});
+
+it('skips a manual retry after the mapping changes', () => {
+  const view = openWindow();
+  report(url);
+  act(() => jest.advanceTimersByTime(24000));
+  handleLoadAssets({ 'design_32x32.png': 'https://cdn.test/new.png' });
+  fireEvent.click(view.getByText('Retry icons'));
+  expect(images).toHaveLength(2);
+  expect(view.queryByText('Retry icons')).toBeNull();
 });
 
 it('does not apply a late load to a replaced mapping', () => {

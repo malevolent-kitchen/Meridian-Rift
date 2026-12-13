@@ -4,7 +4,8 @@ import { loadedMappings } from './assets';
 
 // Both DM spritesheet generators put the size rules before the individual cells.
 // For example, design_32x32.png belongs to .design32x32 in spritesheet_design.css.
-function spriteRule(url: string) {
+function spriteRules(url: string) {
+  const rules: CSSStyleRule[] = [];
   for (const name in loadedMappings) {
     const file = loadedMappings[name];
     if (!url.endsWith(file)) continue;
@@ -12,7 +13,7 @@ function spriteRule(url: string) {
     if (!match || new URL(file, document.baseURI).href !== url) continue;
     const [, sheet, size] = match;
     const css = loadedMappings[`spritesheet_${sheet}.css`];
-    if (!css || !document.getElementsByClassName(sheet + size).length) continue;
+    if (!css) continue;
     const href = new URL(css, document.baseURI).href;
     const style = Array.from(document.styleSheets).find((s) => s.href === href);
     if (!style) continue;
@@ -27,19 +28,16 @@ function spriteRule(url: string) {
       const src = /^url\(["']?(.*?)["']?\)$/.exec(
         rule.style.backgroundImage,
       )?.[1];
-      if (src && new URL(src, href).href === url) return rule;
+      if (src && new URL(src, href).href === url) rules.push(rule);
       break;
     }
   }
+  return rules;
 }
 
 type Retry = () => void;
 
-function checkSprite(
-  url: string,
-  rule: CSSStyleRule,
-  report: (retry: Retry) => void,
-) {
+function checkSprite(url: string, report: (retry: Retry) => void) {
   let image: HTMLImageElement | undefined;
   let timer = setTimeout(() => load(false), 1_000);
   const retry = () => load(true);
@@ -55,6 +53,7 @@ function checkSprite(
   }
 
   function load(skipCache: boolean) {
+    if (!spriteRules(url).length) return;
     const src = new URL(url);
     if (skipCache) src.searchParams.set('tgui_retry', String(Date.now()));
     const probe = new Image();
@@ -65,7 +64,7 @@ function checkSprite(
 
     function failed() {
       stop();
-      if (spriteRule(url) !== rule) return;
+      if (!spriteRules(url).length) return;
       if (skipCache) report(retry);
       else timer = setTimeout(retry, 3_000);
     }
@@ -73,7 +72,7 @@ function checkSprite(
     probe.onload = () => {
       // Chromium keeps the failed background even after the image loads.
       // A fragment repaints it without changing the HTTP request.
-      if (spriteRule(url) === rule) {
+      for (const rule of spriteRules(url)) {
         rule.style.backgroundImage = `url("${src.href}#sprite")`;
       }
       stop();
@@ -114,8 +113,11 @@ export function useSpriteSheetRetry() {
         ) {
           continue;
         }
-        const rule = spriteRule(url);
-        if (rule) watching.set(url, checkSprite(url, rule, report));
+        // Only check usage here. A search can hide every icon mid-retry.
+        const rules = spriteRules(url);
+        if (rules.some((rule) => document.querySelector(rule.selectorText))) {
+          watching.set(url, checkSprite(url, report));
+        }
       }
     });
     observer.observe({ type: 'resource', buffered: true });
