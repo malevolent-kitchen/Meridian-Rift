@@ -363,10 +363,6 @@
 	},
 /turf/open/floor/iron/dark,
 /area/station/science/genetics)
-"ahv" = (
-/obj/structure/flora/ash/cacti,
-/turf/open/misc/asteroid/basalt/standard_air,
-/area/lavaland/surface/outdoors)
 "ahC" = (
 /turf/open/misc/asteroid/basalt/standard_air,
 /area/station/maintenance/starboard/fore)
@@ -602,7 +598,7 @@
 /obj/effect/turf_decal/stripes/line{
 	dir = 1
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "akP" = (
 /obj/effect/spawner/random/trash/moisture_trap,
@@ -770,7 +766,7 @@
 /area/lavaland/surface/outdoors)
 "amL" = (
 /obj/structure/girder/bronze,
-/turf/open/floor/bronze/flat,
+/turf/open/floor/bronze/flat/lavaland,
 /area/lavaland/surface/outdoors)
 "amO" = (
 /obj/structure/disposalpipe/segment{
@@ -1165,7 +1161,7 @@
 	dir = 4;
 	id = "gulag"
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/work)
 "auh" = (
 /obj/machinery/computer/holodeck{
@@ -2173,7 +2169,7 @@
 /obj/machinery/atmospherics/components/tank/air/layer4{
 	dir = 4
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "aLP" = (
 /obj/effect/turf_decal/bot,
@@ -2224,7 +2220,7 @@
 /area/station/maintenance/aft/lesser)
 "aMH" = (
 /obj/structure/lattice/catwalk,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/hallway/secondary/entry)
 "aMJ" = (
 /obj/effect/turf_decal/stripes/line{
@@ -2312,7 +2308,7 @@
 /obj/structure/railing/corner{
 	resistance_flags = 3
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "aOx" = (
 /obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
@@ -2415,7 +2411,7 @@
 "aRx" = (
 /obj/effect/turf_decal/sand/plating/volcanic,
 /obj/structure/lattice/catwalk,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "aRC" = (
 /obj/structure/cable,
@@ -2838,7 +2834,7 @@
 /area/lavaland/surface/outdoors)
 "aYN" = (
 /obj/machinery/mineral/unloading_machine,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/work)
 "aYR" = (
 /obj/structure/flora/rock/style_random,
@@ -2910,7 +2906,7 @@
 	can_spread = 0;
 	pixel_y = 32
 	},
-/turf/open/water/hot_spring,
+/turf/open/water/hot_spring/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "bae" = (
 /obj/structure/cable,
@@ -3124,12 +3120,6 @@
 	},
 /turf/open/floor/cult,
 /area/station/commons/dorms/room4)
-"bdt" = (
-/obj/structure/lattice/catwalk,
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/turf/open/floor/plating,
-/area/lavaland/surface/outdoors)
 "bdx" = (
 /obj/structure/stone_tile{
 	dir = 1
@@ -3395,7 +3385,7 @@
 	pixel_y = 18
 	},
 /obj/structure/platform/cult,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "bhv" = (
 /obj/structure/cable,
@@ -3700,7 +3690,7 @@
 	network = list("ss13","medbay")
 	},
 /obj/effect/turf_decal/tile/dark_blue/half/contrasted,
-/turf/open/floor/iron/dark/textured_edge{
+/turf/open/floor/iron/dark/textured_edge/coldroom{
 	dir = 1
 	},
 /area/station/medical/coldroom)
@@ -3753,7 +3743,7 @@
 	dir = 1
 	},
 /obj/structure/stone_tile,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "bnr" = (
 /obj/structure/cable,
@@ -3937,9 +3927,6 @@
 /obj/machinery/status_display/ai/directional/east,
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/medical/medbay/central)
-"bqe" = (
-/turf/open/indestructible/necropolis/air,
-/area/lavaland/surface/outdoors)
 "bqt" = (
 /obj/structure/table/wood,
 /obj/item/folder/red,
@@ -3999,7 +3986,7 @@
 "brp" = (
 /obj/effect/turf_decal/delivery,
 /obj/effect/turf_decal/sand/plating/volcanic,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "brz" = (
 /obj/structure/stone_tile/surrounding_tile/cracked,
@@ -4024,7 +4011,7 @@
 /obj/effect/turf_decal/weather/dirt{
 	dir = 5
 	},
-/turf/open/water/hot_spring,
+/turf/open/water/hot_spring/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "brV" = (
 /obj/structure/cable,
@@ -4052,7 +4039,7 @@
 /obj/structure/cable,
 /obj/effect/turf_decal/sand/plating/volcanic,
 /obj/machinery/light/warm/directional/south,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "bsg" = (
 /obj/effect/turf_decal/siding/wood{
@@ -4081,8 +4068,8 @@
 /turf/open/floor/plating,
 /area/station/maintenance/starboard/fore)
 "bsy" = (
-/obj/structure/window/reinforced/spawner/directional/east,
-/obj/structure/window/reinforced/spawner/directional/south,
+/obj/structure/window/reinforced/lavaland/spawner/directional/east,
+/obj/structure/window/reinforced/lavaland/spawner/directional/south,
 /obj/structure/lattice/catwalk,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
@@ -5174,7 +5161,7 @@
 	dir = 5;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/dark/side{
+/turf/open/floor/iron/dark/side/lavaland{
 	dir = 5
 	},
 /area/lavaland/surface/outdoors)
@@ -5648,7 +5635,7 @@
 "bQH" = (
 /obj/structure/stone_tile/slab,
 /obj/structure/reagent_forge,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "bQN" = (
 /obj/structure/closet/radiation,
@@ -6030,7 +6017,7 @@
 /obj/effect/turf_decal/siding/white,
 /obj/machinery/status_display/ai/directional/north,
 /obj/effect/turf_decal/tile/dark_blue/half/contrasted,
-/turf/open/floor/iron/dark/textured_edge{
+/turf/open/floor/iron/dark/textured_edge/coldroom{
 	dir = 1
 	},
 /area/station/medical/coldroom)
@@ -7362,13 +7349,13 @@
 	color = "#6F4323";
 	dir = 5
 	},
-/turf/open/floor/sandstone/cobbled,
+/turf/open/floor/sandstone/cobbled/lavaland,
 /area/lavaland/surface/outdoors)
 "cuJ" = (
 /obj/structure/stone_tile/surrounding/cracked{
 	dir = 6
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "cvq" = (
 /obj/structure/stone_tile/block/cracked{
@@ -7572,7 +7559,7 @@
 "cxX" = (
 /obj/effect/turf_decal/loading_area,
 /obj/effect/turf_decal/sand/plating/volcanic,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "cxZ" = (
 /obj/machinery/hydroponics/constructable,
@@ -7770,7 +7757,7 @@
 /turf/open/floor/iron/dark/brick_half,
 /area/station/hallway/secondary/command)
 "cBj" = (
-/obj/structure/window/reinforced/spawner/directional/north,
+/obj/structure/window/reinforced/lavaland/spawner/directional/north,
 /obj/structure/lattice/catwalk,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
@@ -7803,7 +7790,7 @@
 /obj/effect/turf_decal/tile/dark_blue/half/contrasted{
 	dir = 1
 	},
-/turf/open/floor/iron/dark/textured_edge,
+/turf/open/floor/iron/dark/textured_edge/coldroom,
 /area/station/medical/coldroom)
 "cBU" = (
 /obj/machinery/camera/directional/south{
@@ -7876,7 +7863,7 @@
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "cDv" = (
-/turf/open/floor/fakebasalt,
+/turf/open/floor/fakebasalt/lavaland,
 /area/lavaland/surface/outdoors)
 "cDw" = (
 /obj/effect/spawner/structure/window/reinforced,
@@ -8363,9 +8350,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /turf/open/floor/iron/dark,
 /area/station/engineering/atmos)
-"cME" = (
-/turf/open/floor/plating,
-/area/lavaland/surface/outdoors)
 "cMH" = (
 /obj/structure/cable,
 /obj/machinery/power/apc/auto_name/directional/north,
@@ -8507,7 +8491,7 @@
 /area/station/command/gateway)
 "cPw" = (
 /obj/effect/decal/cleanable/blood/old,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "cPG" = (
 /obj/structure/cable,
@@ -9072,7 +9056,7 @@
 	dir = 1
 	},
 /obj/structure/stone_tile/block,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "daY" = (
 /obj/structure/disposalpipe/segment{
@@ -9720,7 +9704,7 @@
 /obj/effect/turf_decal/sand/plating/volcanic,
 /obj/structure/ore_box,
 /obj/structure/lattice/catwalk,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/work)
 "dmL" = (
 /obj/structure/table,
@@ -10303,7 +10287,7 @@
 /obj/structure/chair/comfy{
 	dir = 4
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "dwA" = (
 /obj/machinery/door/airlock/sandstone{
@@ -10423,7 +10407,7 @@
 /obj/structure/grille{
 	resistance_flags = 3
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "dzh" = (
 /obj/structure/lattice{
@@ -11864,7 +11848,7 @@
 	id = "foreport";
 	name = "Fore-Port Solar Array"
 	},
-/turf/open/floor/iron/solarpanel,
+/turf/open/floor/iron/solarpanel/lavaland,
 /area/lavaland/surface/outdoors)
 "dXA" = (
 /obj/machinery/portable_atmospherics/canister/nitrous_oxide,
@@ -12285,7 +12269,7 @@
 /obj/structure/stone_tile{
 	dir = 1
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "ecD" = (
 /obj/effect/spawner/structure/window/reinforced,
@@ -12367,7 +12351,7 @@
 /obj/structure/lattice/catwalk,
 /obj/structure/cable,
 /obj/machinery/atmospherics/components/unary/outlet_injector/layer2,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "edS" = (
 /obj/structure/flora/bush/ferny/style_random,
@@ -12825,7 +12809,7 @@
 	can_spread = 0;
 	pixel_y = 32
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "elI" = (
 /obj/effect/turf_decal/stripes/line,
@@ -12865,7 +12849,7 @@
 /obj/effect/decal/cleanable/blood/gibs/old,
 /obj/effect/mob_spawn/corpse/human/skeleton/cultist,
 /obj/effect/decal/cleanable/dirt/dust,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "emu" = (
 /obj/machinery/telecomms/processor/preset_two,
@@ -13033,7 +13017,7 @@
 /turf/open/floor/iron/dark,
 /area/station/engineering/main)
 "epL" = (
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/station/maintenance/aft/lesser)
 "epV" = (
 /obj/machinery/disposal/bin,
@@ -13066,7 +13050,7 @@
 /obj/structure/stone_tile/slab,
 /obj/structure/reagent_crafting_bench,
 /obj/item/forging/tongs,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "eqH" = (
 /obj/structure/stone_tile/block{
@@ -15794,7 +15778,7 @@
 	pixel_x = 5;
 	pixel_y = 2
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "fhz" = (
 /obj/machinery/door/firedoor,
@@ -15945,7 +15929,7 @@
 /area/station/cargo/miningoffice)
 "fjP" = (
 /obj/structure/stone_tile/slab/cracked,
-/turf/open/floor/fakebasalt,
+/turf/open/floor/fakebasalt/lavaland,
 /area/lavaland/surface/outdoors)
 "fjS" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -16063,7 +16047,7 @@
 /obj/structure/railing/corner/end{
 	dir = 4
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "fmK" = (
 /obj/structure/disposalpipe/segment{
@@ -16102,7 +16086,7 @@
 "fnc" = (
 /obj/effect/turf_decal/sand/plating/volcanic,
 /obj/structure/reagent_dispensers/plumbed,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "fng" = (
 /obj/machinery/button/door/directional/north{
@@ -16190,7 +16174,7 @@
 /obj/structure/railing/wooden_fencing{
 	dir = 8
 	},
-/turf/open/floor/fakebasalt,
+/turf/open/floor/fakebasalt/lavaland,
 /area/lavaland/surface/outdoors)
 "fpL" = (
 /obj/structure/closet/secure_closet/hop,
@@ -16365,7 +16349,7 @@
 /obj/structure/lattice{
 	resistance_flags = 3
 	},
-/obj/structure/window/reinforced/spawner/directional/east,
+/obj/structure/window/reinforced/lavaland/spawner/directional/east,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "fsi" = (
@@ -16869,7 +16853,7 @@
 	dir = 6;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/dark/side{
+/turf/open/floor/iron/dark/side/lavaland{
 	dir = 6
 	},
 /area/lavaland/surface/outdoors)
@@ -17399,7 +17383,7 @@
 /obj/effect/decal/cleanable/blood/tracks{
 	dir = 1
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "fGC" = (
 /obj/structure/chair{
@@ -17492,7 +17476,7 @@
 /obj/structure/stone_tile{
 	dir = 4
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/station/command/bridge)
 "fHY" = (
 /obj/structure/disposalpipe/segment,
@@ -18652,7 +18636,7 @@
 /area/station/hallway/primary/central)
 "gby" = (
 /obj/structure/stone_tile/slab,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "gbz" = (
 /obj/structure/lattice/catwalk/mining,
@@ -18685,8 +18669,8 @@
 /turf/open/floor/cult,
 /area/station/service/bar)
 "gbO" = (
-/obj/structure/window/reinforced/spawner/directional/east,
-/obj/structure/window/reinforced/spawner/directional/north,
+/obj/structure/window/reinforced/lavaland/spawner/directional/east,
+/obj/structure/window/reinforced/lavaland/spawner/directional/north,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "gcv" = (
@@ -19107,12 +19091,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /turf/open/floor/iron/dark/brick,
 /area/station/hallway/secondary/entry)
-"gjA" = (
-/obj/effect/turf_decal/weather/dirt{
-	dir = 9
-	},
-/turf/open/water/hot_spring,
-/area/lavaland/surface/outdoors)
 "gjG" = (
 /obj/machinery/door/airlock/command{
 	name = "E.V.A. Storage"
@@ -19193,10 +19171,6 @@
 /obj/machinery/newscaster/directional/west,
 /turf/open/floor/iron/dark,
 /area/station/engineering/circuit_workshop)
-"gkJ" = (
-/obj/structure/flora/ash/cap_shroom/colored,
-/turf/open/misc/asteroid/basalt/standard_air,
-/area/lavaland/surface/outdoors)
 "gkR" = (
 /obj/structure/chair/office{
 	dir = 8
@@ -19384,7 +19358,7 @@
 	dir = 8;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/dark/corner{
+/turf/open/floor/iron/dark/corner/lavaland{
 	dir = 8
 	},
 /area/lavaland/surface/outdoors)
@@ -19661,7 +19635,7 @@
 "gsO" = (
 /obj/structure/stone_tile/slab,
 /obj/vehicle/ridden/lavaboat,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "gsP" = (
 /obj/structure/stone_tile/block/cracked{
@@ -19965,7 +19939,7 @@
 "gyk" = (
 /obj/item/kirbyplants/random/dead,
 /obj/effect/mapping_helpers/broken_floor,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "gyo" = (
 /obj/effect/turf_decal/stripes/line{
@@ -20694,7 +20668,7 @@
 "gKy" = (
 /obj/machinery/biogenerator,
 /obj/effect/turf_decal/sand/plating/volcanic,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "gKC" = (
 /obj/structure/closet/crate/internals,
@@ -20772,7 +20746,7 @@
 /obj/structure/railing/corner{
 	dir = 1
 	},
-/turf/open/floor/iron/dark/corner{
+/turf/open/floor/iron/dark/corner/lavaland{
 	dir = 1
 	},
 /area/lavaland/surface/outdoors)
@@ -20799,7 +20773,7 @@
 	pixel_y = -10
 	},
 /obj/item/binoculars,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "gMs" = (
 /obj/structure/disposalpipe/segment{
@@ -21131,7 +21105,7 @@
 	pixel_x = 2;
 	pixel_y = -2
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "gRU" = (
 /obj/structure/table/glass,
@@ -21537,7 +21511,7 @@
 "haj" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/structure/window/reinforced/spawner/directional/north,
+/obj/structure/window/reinforced/lavaland/spawner/directional/north,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "haq" = (
@@ -21601,7 +21575,7 @@
 /obj/structure/stone_tile/block{
 	dir = 4
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "hbe" = (
 /obj/effect/mapping_helpers/airlock/access/all/service/bar,
@@ -21956,7 +21930,7 @@
 /obj/structure/stone_tile{
 	dir = 8
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "hhJ" = (
 /obj/structure/stone_tile/slab{
@@ -22118,12 +22092,12 @@
 	dir = 8
 	},
 /obj/structure/stone_tile,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "hku" = (
 /obj/structure/stone_tile/slab,
 /obj/structure/reagent_water_basin,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "hkz" = (
 /obj/machinery/camera/directional/north{
@@ -22258,7 +22232,7 @@
 	input_dir = 8;
 	output_dir = 4
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/work)
 "hnL" = (
 /obj/structure/cable,
@@ -22884,7 +22858,7 @@
 /area/station/security/office)
 "hzn" = (
 /obj/structure/marker_beacon/bronze,
-/turf/open/misc/dirt/dark,
+/turf/open/misc/dirt/dark/station,
 /area/station/maintenance/port/aft)
 "hzq" = (
 /obj/machinery/atmospherics/pipe/smart/simple/dark/visible,
@@ -22912,7 +22886,7 @@
 "hzQ" = (
 /obj/machinery/atmospherics/components/unary/outlet_injector/on/layer2,
 /obj/structure/window/reinforced/spawner/directional/south,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/ai/satellite/exterior)
 "hzV" = (
 /obj/machinery/teleport/hub,
@@ -22963,7 +22937,7 @@
 /obj/effect/turf_decal/weather/dirt{
 	dir = 4
 	},
-/turf/open/water/hot_spring,
+/turf/open/water/hot_spring/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "hBI" = (
 /obj/structure/disposalpipe/segment{
@@ -23090,10 +23064,6 @@
 	},
 /turf/open/floor/iron/dark,
 /area/station/science/genetics)
-"hDQ" = (
-/obj/structure/window/reinforced/spawner/directional/south,
-/turf/open/floor/plating,
-/area/lavaland/surface/outdoors)
 "hEd" = (
 /obj/structure/table,
 /obj/item/plant_analyzer,
@@ -23378,7 +23348,7 @@
 	dir = 1;
 	pixel_y = 0
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "hIC" = (
 /obj/effect/turf_decal/stripes/line{
@@ -23799,7 +23769,7 @@
 /obj/machinery/airalarm/directional/north,
 /obj/effect/turf_decal/tile/dark_blue/half/contrasted,
 /obj/effect/mapping_helpers/airalarm/tlv_cold_room,
-/turf/open/floor/iron/dark/textured_edge{
+/turf/open/floor/iron/dark/textured_edge/coldroom{
 	dir = 1
 	},
 /area/station/medical/coldroom)
@@ -24095,8 +24065,8 @@
 /turf/open/floor/iron/dark/small,
 /area/station/science/xenobiology)
 "hUl" = (
-/obj/structure/window/reinforced/spawner/directional/west,
-/obj/structure/window/reinforced/spawner/directional/north,
+/obj/structure/window/reinforced/lavaland/spawner/directional/west,
+/obj/structure/window/reinforced/lavaland/spawner/directional/north,
 /obj/structure/lattice/catwalk,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
@@ -24276,7 +24246,7 @@
 /turf/open/floor/iron/dark/brick,
 /area/station/hallway/primary/aft)
 "hYs" = (
-/turf/open/floor/bronze,
+/turf/open/floor/bronze/lavaland,
 /area/lavaland/surface/outdoors)
 "hYt" = (
 /obj/effect/turf_decal/sand/plating/volcanic,
@@ -25335,7 +25305,7 @@
 	dir = 4;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/stairs{
+/turf/open/floor/iron/stairs/lavaland{
 	dir = 1
 	},
 /area/lavaland/surface/outdoors)
@@ -25585,7 +25555,7 @@
 /area/station/maintenance/department/science/xenobiology)
 "irP" = (
 /obj/structure/stone_tile/block/cracked,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "irR" = (
 /obj/structure/cable,
@@ -25843,7 +25813,7 @@
 /obj/structure/stone_tile{
 	dir = 1
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "ivB" = (
 /obj/structure/disposalpipe/segment,
@@ -25952,7 +25922,7 @@
 /obj/item/cultivator,
 /obj/item/seeds/poppy,
 /obj/item/seeds/tower,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "ixR" = (
 /obj/effect/turf_decal/stripes/line{
@@ -26337,7 +26307,7 @@
 /obj/structure/stone_tile{
 	dir = 1
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "iEP" = (
 /obj/structure/filingcabinet/security{
@@ -26663,7 +26633,7 @@
 /obj/effect/turf_decal/tile/dark_blue/half/contrasted{
 	dir = 1
 	},
-/turf/open/floor/iron/dark/textured_edge,
+/turf/open/floor/iron/dark/textured_edge/coldroom,
 /area/station/medical/coldroom)
 "iLx" = (
 /obj/item/bodypart/arm/left,
@@ -27196,7 +27166,7 @@
 	desc = "A vile tendril of corruption. It's surrounded by a nest of dormant eggs..."
 	},
 /obj/effect/light_emitter/tendril,
-/turf/open/indestructible/necropolis/air,
+/turf/open/indestructible/necropolis,
 /area/lavaland/surface/outdoors)
 "iVg" = (
 /obj/structure/inflatable/window_airbag,
@@ -27657,7 +27627,7 @@
 	dir = 8;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/stairs,
+/turf/open/floor/iron/stairs/lavaland,
 /area/lavaland/surface/outdoors)
 "jco" = (
 /obj/structure/table/reinforced/plastitaniumglass,
@@ -27721,7 +27691,7 @@
 /obj/structure/lattice/catwalk,
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/structure/window/reinforced/spawner/directional/east,
+/obj/structure/window/reinforced/lavaland/spawner/directional/east,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "jdj" = (
@@ -27753,15 +27723,6 @@
 	},
 /turf/open/floor/wood/large,
 /area/station/command/heads_quarters/qm)
-"jdt" = (
-/obj/machinery/power/weather_tower,
-/obj/structure/lattice/catwalk,
-/obj/structure/cable,
-/obj/structure/fluff/sat_dish{
-	pixel_y = 40
-	},
-/turf/open/floor/plating,
-/area/lavaland/surface/outdoors)
 "jdz" = (
 /obj/machinery/computer/order_console/mining,
 /turf/open/floor/iron/dark,
@@ -27814,7 +27775,7 @@
 /turf/closed/wall,
 /area/station/security/office)
 "jeg" = (
-/obj/structure/window/reinforced/spawner/directional/south,
+/obj/structure/window/reinforced/lavaland/spawner/directional/south,
 /obj/structure/lattice/catwalk,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
@@ -28351,7 +28312,7 @@
 /obj/effect/turf_decal/tile/dark_blue/half/contrasted{
 	dir = 1
 	},
-/turf/open/floor/iron/dark/textured_edge,
+/turf/open/floor/iron/dark/textured_edge/coldroom,
 /area/station/medical/coldroom)
 "jnc" = (
 /obj/structure/stone_tile/slab/burnt,
@@ -28456,7 +28417,7 @@
 /obj/structure/stone_tile/block{
 	dir = 8
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "jop" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
@@ -29208,7 +29169,7 @@
 /turf/open/floor/plating,
 /area/station/maintenance/department/science/central)
 "jAa" = (
-/obj/structure/window/reinforced/spawner/directional/south,
+/obj/structure/window/reinforced/lavaland/spawner/directional/south,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "jAk" = (
@@ -29931,7 +29892,7 @@
 	dir = 4;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/stairs,
+/turf/open/floor/iron/stairs/lavaland,
 /area/lavaland/surface/outdoors)
 "jPh" = (
 /obj/structure/cable,
@@ -29943,7 +29904,7 @@
 /area/station/service/bar/backroom)
 "jPj" = (
 /obj/structure/cable,
-/turf/open/floor/iron/solarpanel,
+/turf/open/floor/iron/solarpanel/lavaland,
 /area/lavaland/surface/outdoors)
 "jPl" = (
 /obj/effect/turf_decal/delivery/red,
@@ -30350,12 +30311,6 @@
 /mob/living/basic/bot/cleanbot,
 /turf/open/floor/iron/dark,
 /area/station/ai/satellite/interior)
-"jUV" = (
-/obj/structure/stone_tile/cracked{
-	dir = 8
-	},
-/turf/open/misc/asteroid/basalt/standard_air,
-/area/lavaland/surface/outdoors)
 "jVh" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -30504,10 +30459,6 @@
 "jXG" = (
 /obj/structure/stone_tile/surrounding_tile/burnt,
 /turf/open/misc/asteroid/basalt/lava_land_surface,
-/area/lavaland/surface/outdoors)
-"jYp" = (
-/obj/structure/stone_tile/surrounding_tile,
-/turf/open/misc/asteroid/basalt/standard_air,
 /area/lavaland/surface/outdoors)
 "jYv" = (
 /obj/effect/spawner/structure/window/reinforced/plasma/plastitanium,
@@ -30929,7 +30880,7 @@
 /obj/structure/railing/wooden_fencing{
 	dir = 8
 	},
-/turf/open/floor/fakebasalt,
+/turf/open/floor/fakebasalt/lavaland,
 /area/lavaland/surface/outdoors)
 "kgL" = (
 /obj/structure/bed/double,
@@ -31024,7 +30975,7 @@
 /obj/effect/mapping_helpers/broken_floor,
 /obj/item/instrument/guitar,
 /obj/effect/turf_decal/sand/plating/volcanic,
-/turf/open/floor/plating/rust/lowpressure,
+/turf/open/floor/plating/rust/lavaland,
 /area/lavaland/surface/outdoors)
 "khU" = (
 /obj/structure/stone_tile/block{
@@ -31039,7 +30990,7 @@
 /obj/structure/railing/wooden_fencing{
 	dir = 8
 	},
-/turf/open/floor/fakebasalt,
+/turf/open/floor/fakebasalt/lavaland,
 /area/lavaland/surface/outdoors)
 "khW" = (
 /obj/effect/turf_decal/stripes/line{
@@ -31153,7 +31104,7 @@
 	},
 /area/station/hallway/secondary/entry)
 "kjr" = (
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/hallway/secondary/entry)
 "kjz" = (
 /obj/structure/plasticflaps,
@@ -31639,10 +31590,6 @@
 	},
 /turf/open/floor/plating,
 /area/station/maintenance/port/fore)
-"krL" = (
-/obj/structure/lattice/catwalk,
-/turf/open/floor/plating,
-/area/lavaland/surface/outdoors)
 "krW" = (
 /obj/effect/turf_decal/siding/wood{
 	dir = 8
@@ -31977,7 +31924,7 @@
 "kwP" = (
 /obj/structure/stone_tile/slab/cracked,
 /obj/structure/constructshell,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "kxa" = (
 /obj/effect/turf_decal/stripes/corner{
@@ -32106,11 +32053,6 @@
 	},
 /turf/open/floor/iron/dark,
 /area/station/engineering/supermatter/room)
-"kzn" = (
-/obj/structure/lattice/catwalk,
-/obj/structure/cable,
-/turf/open/floor/plating,
-/area/lavaland/surface/outdoors)
 "kzs" = (
 /obj/effect/turf_decal/stripes/line,
 /obj/structure/cable,
@@ -32326,7 +32268,7 @@
 /obj/structure/stone_tile/cracked{
 	dir = 1
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "kDN" = (
 /obj/effect/turf_decal/trimline/purple/filled/line,
@@ -32707,8 +32649,8 @@
 /turf/closed/wall/mineral/stone/necropolis,
 /area/station/service/theater)
 "kKj" = (
-/obj/structure/window/reinforced/spawner/directional/east,
-/obj/structure/window/reinforced/spawner/directional/north,
+/obj/structure/window/reinforced/lavaland/spawner/directional/east,
+/obj/structure/window/reinforced/lavaland/spawner/directional/north,
 /obj/structure/lattice/catwalk,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
@@ -33470,7 +33412,7 @@
 /obj/structure/railing/corner{
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/dark/corner,
+/turf/open/floor/iron/dark/corner/lavaland,
 /area/lavaland/surface/outdoors)
 "kWJ" = (
 /obj/machinery/atmospherics/pipe/bridge_pipe/orange/hidden,
@@ -33806,7 +33748,7 @@
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/medical/chemistry)
 "lbS" = (
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "lbU" = (
 /obj/machinery/power/apc/auto_name/directional/east,
@@ -34410,7 +34352,7 @@
 /obj/structure/stone_tile{
 	dir = 8
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/station/command/bridge)
 "loe" = (
 /turf/closed/wall,
@@ -35294,7 +35236,7 @@
 	pixel_y = 15
 	},
 /obj/item/restraints/handcuffs/clockwork,
-/turf/open/floor/bronze/flat,
+/turf/open/floor/bronze/flat/lavaland,
 /area/lavaland/surface/outdoors)
 "lIj" = (
 /obj/structure/table/wood/shuttle_bar,
@@ -35438,7 +35380,7 @@
 /obj/structure/stone_tile{
 	dir = 4
 	},
-/turf/open/misc/asteroid/basalt/lava_land_surface,
+/turf/open/misc/asteroid/basalt/standard_air,
 /area/station/service/library)
 "lJS" = (
 /obj/machinery/airalarm/directional/west,
@@ -35825,7 +35767,7 @@
 	color = "#7D1717";
 	paint_colour = "#7D1717"
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "lQn" = (
 /obj/machinery/atmospherics/components/unary/outlet_injector/on{
@@ -36152,7 +36094,7 @@
 /turf/open/misc/asteroid/basalt/standard_air,
 /area/station/commons/lounge)
 "lVL" = (
-/obj/structure/window/reinforced/spawner/directional/north,
+/obj/structure/window/reinforced/lavaland/spawner/directional/north,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "lVN" = (
@@ -36187,7 +36129,7 @@
 /turf/open/floor/iron/dark,
 /area/station/security/execution/education)
 "lWE" = (
-/obj/structure/window/reinforced/spawner/directional/east,
+/obj/structure/window/reinforced/lavaland/spawner/directional/east,
 /obj/structure/lattice/catwalk,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
@@ -36268,7 +36210,7 @@
 /obj/effect/turf_decal/weather/dirt{
 	dir = 1
 	},
-/turf/open/water/hot_spring,
+/turf/open/water/hot_spring/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "lYc" = (
 /obj/structure/disposalpipe/segment{
@@ -37156,7 +37098,7 @@
 /obj/structure/stone_tile{
 	dir = 4
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "mls" = (
 /obj/machinery/door/firedoor,
@@ -37511,7 +37453,7 @@
 /area/station/engineering/atmos/storage/gas)
 "mri" = (
 /obj/structure/stone_tile/slab/cracked,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "msa" = (
 /obj/machinery/door/airlock/security/glass{
@@ -38128,7 +38070,7 @@
 /obj/machinery/atmospherics/components/unary/passive_vent{
 	dir = 1
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "mCq" = (
 /obj/effect/spawner/random/structure/closet_maintenance,
@@ -38539,7 +38481,7 @@
 /turf/open/floor/plating,
 /area/station/maintenance/solars/port/fore)
 "mHW" = (
-/obj/structure/window/reinforced/spawner/directional/east,
+/obj/structure/window/reinforced/lavaland/spawner/directional/east,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "mIq" = (
@@ -39144,7 +39086,7 @@
 /area/station/service/library)
 "mRB" = (
 /obj/structure/stone_tile/slab,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/station/command/bridge)
 "mRJ" = (
 /obj/effect/turf_decal/stripes/corner{
@@ -39718,6 +39660,9 @@
 /obj/structure/extinguisher_cabinet/directional/north,
 /turf/open/floor/iron/dark/brick_half,
 /area/station/hallway/primary/central)
+"ncU" = (
+/turf/open/floor/cult/lavaland,
+/area/station/maintenance/starboard/aft)
 "ndf" = (
 /obj/machinery/light/directional/west,
 /obj/item/radio/intercom/directional/west,
@@ -39732,7 +39677,7 @@
 /turf/open/misc/asteroid/basalt/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "ndi" = (
-/turf/open/floor/sandstone/cobbled,
+/turf/open/floor/sandstone/cobbled/lavaland,
 /area/lavaland/surface/outdoors)
 "ndj" = (
 /obj/structure/stone_tile/slab/cracked{
@@ -40054,7 +39999,7 @@
 	dir = 10;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/dark/side{
+/turf/open/floor/iron/dark/side/lavaland{
 	dir = 10
 	},
 /area/lavaland/surface/outdoors)
@@ -40252,7 +40197,7 @@
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/duct,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "nlT" = (
 /obj/machinery/door/firedoor,
@@ -40354,7 +40299,7 @@
 "nnD" = (
 /obj/machinery/seed_extractor,
 /obj/effect/turf_decal/sand/plating/volcanic,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "nnJ" = (
 /obj/structure/cable,
@@ -40395,7 +40340,7 @@
 /obj/effect/turf_decal/sand/plating/volcanic,
 /obj/machinery/duct,
 /obj/structure/lattice/catwalk,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "noq" = (
 /turf/open/floor/cult,
@@ -40782,7 +40727,7 @@
 	id = "prison";
 	name = "Prison Hab Solar Array"
 	},
-/turf/open/floor/iron/solarpanel,
+/turf/open/floor/iron/solarpanel/lavaland,
 /area/lavaland/surface/outdoors)
 "nur" = (
 /obj/structure/rack,
@@ -41060,7 +41005,7 @@
 /obj/structure/stone_tile/slab,
 /obj/structure/reagent_anvil,
 /obj/item/forging/hammer,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "nzB" = (
 /obj/machinery/shower/directional/north,
@@ -41125,7 +41070,7 @@
 	color = "#6F4323";
 	dir = 9
 	},
-/turf/open/floor/sandstone/cobbled,
+/turf/open/floor/sandstone/cobbled/lavaland,
 /area/lavaland/surface/outdoors)
 "nBf" = (
 /obj/item/wirecutters,
@@ -41457,7 +41402,7 @@
 /obj/structure/stone_tile/surrounding_tile{
 	dir = 4
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "nGy" = (
 /obj/structure/table/glass,
@@ -41641,7 +41586,7 @@
 /turf/open/floor/cult,
 /area/station/maintenance/starboard/aft)
 "nIO" = (
-/obj/structure/window/reinforced/spawner/directional/west,
+/obj/structure/window/reinforced/lavaland/spawner/directional/west,
 /obj/structure/lattice/catwalk,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
@@ -41701,7 +41646,7 @@
 /area/station/security/checkpoint/engineering)
 "nKv" = (
 /obj/structure/bookcase/random,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "nKw" = (
 /obj/machinery/ai_slipper{
@@ -41780,7 +41725,7 @@
 /obj/structure/stone_tile{
 	dir = 1
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/station/command/bridge)
 "nMe" = (
 /obj/structure/table,
@@ -41842,7 +41787,7 @@
 	dir = 4
 	},
 /obj/structure/stone_tile/block,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/station/command/bridge)
 "nNH" = (
 /obj/effect/turf_decal/delivery,
@@ -41879,10 +41824,6 @@
 /obj/item/storage/box/bodybags,
 /turf/open/floor/iron/dark,
 /area/station/medical/medbay/central)
-"nOF" = (
-/obj/structure/window/reinforced/spawner/directional/west,
-/turf/open/floor/plating,
-/area/lavaland/surface/outdoors)
 "nOS" = (
 /obj/effect/turf_decal/stripes/line{
 	dir = 8
@@ -42337,7 +42278,7 @@
 /area/station/science/robotics/lab)
 "nXB" = (
 /obj/item/assembly/relic/lavaland,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "nXC" = (
 /obj/structure/flora/grass/jungle/b/style_4,
@@ -42672,7 +42613,7 @@
 	pixel_y = 5
 	},
 /obj/machinery/duct,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "ocI" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
@@ -43240,7 +43181,7 @@
 	dir = 1
 	},
 /obj/structure/stone_tile/block,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "olV" = (
 /obj/structure/stone_tile/block{
@@ -43941,7 +43882,7 @@
 /obj/structure/stone_tile{
 	dir = 1
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "oxv" = (
 /obj/effect/landmark/start/cyborg,
@@ -44042,7 +43983,7 @@
 /obj/effect/turf_decal/weather/dirt{
 	dir = 8
 	},
-/turf/open/water/hot_spring,
+/turf/open/water/hot_spring/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "ozI" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -44452,7 +44393,7 @@
 	dir = 1
 	},
 /obj/structure/stone_tile/block,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/station/command/bridge)
 "oHy" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -45003,7 +44944,7 @@
 /obj/item/shard,
 /obj/effect/mapping_helpers/broken_floor,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/turf/open/floor/plating,
+/turf/open/floor/plating/airless,
 /area/station/maintenance/aft/lesser)
 "oPW" = (
 /obj/structure/stone_tile/cracked,
@@ -45574,7 +45515,7 @@
 "pab" = (
 /obj/effect/mapping_helpers/burnt_floor,
 /obj/effect/decal/cleanable/dirt/dust,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "pad" = (
 /turf/open/floor/carpet/orange,
@@ -46401,7 +46342,7 @@
 /obj/vehicle/ridden/lavaboat{
 	dir = 4
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "pnN" = (
 /obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
@@ -46603,7 +46544,7 @@
 /area/station/science/cytology)
 "psw" = (
 /obj/effect/turf_decal/sand/plating/volcanic,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "psE" = (
 /obj/structure/stone_tile/cracked{
@@ -46620,7 +46561,7 @@
 "psY" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/structure/meateor_fluff/abandoned_headcrab_egg,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "psZ" = (
 /obj/effect/turf_decal/weather/dirt{
@@ -46910,7 +46851,7 @@
 	dir = 10
 	},
 /obj/effect/decal/cleanable/blood/old,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "pya" = (
 /obj/machinery/door/firedoor,
@@ -47105,7 +47046,7 @@
 /obj/structure/stone_tile/block{
 	dir = 8
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "pAU" = (
 /obj/structure/closet/secure_closet/hos,
@@ -47744,7 +47685,7 @@
 "pJF" = (
 /obj/structure/transit_tube,
 /obj/structure/lattice/catwalk,
-/obj/structure/window/reinforced/spawner/directional/south,
+/obj/structure/window/reinforced/lavaland/spawner/directional/south,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "pJM" = (
@@ -48319,7 +48260,7 @@
 	},
 /obj/machinery/power/apc/auto_name/directional/south,
 /obj/structure/cable,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/garden)
 "pUi" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -48714,7 +48655,7 @@
 	dir = 8;
 	resistance_flags = 3
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/maintenance/space_hut)
 "qdi" = (
 /obj/machinery/door/firedoor,
@@ -48754,7 +48695,7 @@
 	dir = 4
 	},
 /obj/structure/stone_tile/block,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "qdv" = (
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
@@ -48930,7 +48871,7 @@
 /obj/structure/fluff/sat_dish{
 	pixel_y = 40
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/hallway/secondary/entry)
 "qgF" = (
 /obj/structure/cable,
@@ -49618,7 +49559,7 @@
 /area/station/service/library)
 "qsn" = (
 /obj/effect/mapping_helpers/burnt_floor,
-/turf/open/floor/bronze/flat,
+/turf/open/floor/bronze/flat/lavaland,
 /area/lavaland/surface/outdoors)
 "qso" = (
 /obj/structure/sign/directions/evac,
@@ -50881,7 +50822,7 @@
 /area/lavaland/surface/outdoors)
 "qOo" = (
 /mob/living/basic/clockwork_marauder,
-/turf/open/floor/bronze,
+/turf/open/floor/bronze/lavaland,
 /area/lavaland/surface/outdoors)
 "qOx" = (
 /obj/structure/lattice/catwalk/mining,
@@ -50913,7 +50854,7 @@
 /area/station/maintenance/port/aft)
 "qPm" = (
 /obj/effect/mapping_helpers/burnt_floor,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "qPr" = (
 /obj/structure/stone_tile/block,
@@ -51524,7 +51465,7 @@
 	},
 /obj/machinery/atmospherics/components/unary/passive_vent/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/cyan/hidden/layer4,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "qZH" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -51955,7 +51896,7 @@
 "rhi" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/effect/decal/cleanable/generic,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "rhs" = (
 /obj/item/flashlight/lantern/on{
@@ -52780,7 +52721,7 @@
 /obj/structure/stone_tile{
 	dir = 8
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "ryI" = (
 /obj/effect/spawner/structure/window/reinforced,
@@ -53386,7 +53327,7 @@
 /area/station/security/prison/workout)
 "rJC" = (
 /obj/structure/destructible/cult/item_dispenser/forge,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "rJI" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -53997,7 +53938,7 @@
 "rUL" = (
 /obj/structure/stone_tile/slab,
 /obj/structure/wall_torch/spawns_lit/directional/north,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "rUR" = (
 /obj/effect/decal/cleanable/dirt,
@@ -54248,7 +54189,7 @@
 	dir = 1;
 	resistance_flags = 3
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "rYY" = (
 /obj/structure/table/reinforced,
@@ -55205,7 +55146,7 @@
 	id = "aftport";
 	name = "Aft-Port Solar Array"
 	},
-/turf/open/floor/iron/solarpanel,
+/turf/open/floor/iron/solarpanel/lavaland,
 /area/lavaland/surface/outdoors)
 "sqF" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
@@ -55427,7 +55368,7 @@
 /obj/structure/railing/wooden_fencing{
 	dir = 8
 	},
-/turf/open/floor/fakebasalt,
+/turf/open/floor/fakebasalt/lavaland,
 /area/lavaland/surface/outdoors)
 "sur" = (
 /obj/machinery/vending/imported/tiziran,
@@ -55470,15 +55411,6 @@
 /obj/effect/spawner/structure/window,
 /turf/open/floor/plating,
 /area/station/medical/morgue)
-"svj" = (
-/obj/structure/stone_tile/block/cracked{
-	dir = 4
-	},
-/obj/structure/stone_tile/cracked{
-	dir = 4
-	},
-/turf/open/misc/asteroid/basalt/standard_air,
-/area/lavaland/surface/outdoors)
 "svq" = (
 /obj/structure/stone_tile/block{
 	dir = 8
@@ -55893,7 +55825,7 @@
 /obj/structure/stone_tile/block/cracked{
 	dir = 1
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "sDH" = (
 /obj/structure/sign/warning/biohazard,
@@ -56316,7 +56248,7 @@
 	dir = 4;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/dark/side{
+/turf/open/floor/iron/dark/side/lavaland{
 	dir = 4
 	},
 /area/lavaland/surface/outdoors)
@@ -56404,7 +56336,7 @@
 /obj/effect/turf_decal/weather/dirt{
 	dir = 1
 	},
-/turf/open/water/hot_spring,
+/turf/open/water/hot_spring/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "sNS" = (
 /obj/structure/disposalpipe/segment,
@@ -56710,7 +56642,7 @@
 	dir = 8
 	},
 /obj/structure/stone_tile,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/station/command/bridge)
 "sSb" = (
 /obj/machinery/camera/directional/east{
@@ -56866,12 +56798,6 @@
 	},
 /turf/open/misc/asteroid/basalt/standard_air,
 /area/station/maintenance/port/fore)
-"sVl" = (
-/obj/effect/turf_decal/weather/dirt{
-	dir = 5
-	},
-/turf/open/water/hot_spring,
-/area/lavaland/surface/outdoors)
 "sVp" = (
 /obj/machinery/computer/shuttle/arrivals/recall,
 /turf/open/floor/iron/dark/smooth_large,
@@ -57266,7 +57192,7 @@
 /obj/structure/stone_tile/block/cracked{
 	dir = 8
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "tbW" = (
 /obj/structure/flora/ash/fireblossom,
@@ -57326,7 +57252,7 @@
 /turf/open/floor/iron/dark,
 /area/station/cargo/sorting)
 "tcX" = (
-/turf/open/floor/iron,
+/turf/open/floor/iron/lavaland,
 /area/lavaland/surface/outdoors)
 "tdb" = (
 /obj/effect/turf_decal/delivery,
@@ -58263,12 +58189,6 @@
 /obj/effect/turf_decal/delivery,
 /turf/open/floor/iron/dark,
 /area/station/engineering/main)
-"tsS" = (
-/obj/effect/turf_decal/weather/dirt{
-	dir = 6
-	},
-/turf/open/water/hot_spring,
-/area/lavaland/surface/outdoors)
 "tsT" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/cyan/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
@@ -58491,8 +58411,8 @@
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "twg" = (
-/obj/structure/window/reinforced/spawner/directional/east,
-/obj/structure/window/reinforced/spawner/directional/south,
+/obj/structure/window/reinforced/lavaland/spawner/directional/east,
+/obj/structure/window/reinforced/lavaland/spawner/directional/south,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "twh" = (
@@ -58583,7 +58503,7 @@
 /obj/structure/stone_tile/block{
 	dir = 4
 	},
-/turf/open/floor/fakebasalt,
+/turf/open/floor/fakebasalt/lavaland,
 /area/lavaland/surface/outdoors)
 "txw" = (
 /obj/machinery/navbeacon{
@@ -58709,8 +58629,8 @@
 /turf/open/floor/plating,
 /area/station/science/ordnance/testlab)
 "tzT" = (
-/obj/structure/window/reinforced/spawner/directional/west,
-/obj/structure/window/reinforced/spawner/directional/south,
+/obj/structure/window/reinforced/lavaland/spawner/directional/west,
+/obj/structure/window/reinforced/lavaland/spawner/directional/south,
 /obj/structure/lattice/catwalk,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
@@ -58863,7 +58783,7 @@
 /turf/open/floor/iron/dark/brick,
 /area/station/hallway/secondary/exit/departure_lounge)
 "tCe" = (
-/turf/open/floor/bronze/flat,
+/turf/open/floor/bronze/flat/lavaland,
 /area/lavaland/surface/outdoors)
 "tCl" = (
 /obj/machinery/atmospherics/pipe/smart/simple/orange/hidden{
@@ -58947,7 +58867,7 @@
 /obj/structure/stone_tile/cracked{
 	dir = 1
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "tDP" = (
 /obj/structure/disposalpipe/segment{
@@ -59324,7 +59244,7 @@
 /obj/effect/turf_decal/stripes/red/line{
 	dir = 1
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/maintenance/space_hut)
 "tKA" = (
 /obj/structure/flora/bush/jungle,
@@ -59548,7 +59468,7 @@
 	color = "#666666";
 	name = "rectangular rocks"
 	},
-/turf/open/floor/fakebasalt,
+/turf/open/floor/fakebasalt/lavaland,
 /area/lavaland/surface/outdoors)
 "tPS" = (
 /obj/structure/table,
@@ -59951,12 +59871,6 @@
 "tXd" = (
 /turf/closed/wall/mineral/stone,
 /area/station/commons/dorms/room4)
-"tXw" = (
-/obj/structure/stone_tile/block/cracked{
-	dir = 1
-	},
-/turf/open/misc/asteroid/basalt/standard_air,
-/area/lavaland/surface/outdoors)
 "tXH" = (
 /obj/effect/turf_decal/bot,
 /obj/machinery/vending/cigarette,
@@ -60083,12 +59997,12 @@
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/structure/transit_tube/horizontal,
-/obj/structure/window/reinforced/spawner/directional/west,
+/obj/structure/window/reinforced/lavaland/spawner/directional/west,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "tZJ" = (
 /obj/structure/stone_tile/cracked,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "tZT" = (
 /obj/structure/flora/ash/glowgrowth,
@@ -60280,7 +60194,7 @@
 /obj/effect/turf_decal/sand/plating/volcanic,
 /obj/structure/ore_box/boulder_collector/gulag,
 /obj/structure/lattice/catwalk,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/station/security/prison/work)
 "ued" = (
 /obj/structure/cable,
@@ -60766,7 +60680,7 @@
 /obj/machinery/light/small/red/directional/west,
 /obj/structure/table,
 /obj/item/newspaper,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "ukR" = (
 /obj/structure/chair/plastic{
@@ -60915,7 +60829,7 @@
 /obj/structure/disposalpipe/trunk{
 	dir = 4
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "unr" = (
 /obj/machinery/door/airlock/atmos/glass{
@@ -60942,7 +60856,7 @@
 "uoz" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/item/assembly/relic/lavaland,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "uoG" = (
 /turf/closed/wall/r_wall,
@@ -61395,7 +61309,7 @@
 	desc = "They look like remains, whether ash walker or miner you cannot tell. They have a strange aura about them."
 	},
 /obj/item/clothing/under/costume/gladiator/ash_walker,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "uwa" = (
 /obj/structure/lattice/catwalk,
@@ -61841,7 +61755,7 @@
 	pixel_x = 2;
 	pixel_y = 12
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "uEs" = (
 /turf/closed/wall/mineral/stone/necropolis,
@@ -62807,7 +62721,7 @@
 "uVd" = (
 /obj/structure/stone_tile/slab/cracked,
 /obj/structure/reagent_forge,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "uVo" = (
 /obj/structure/stone_tile/slab/cracked{
@@ -63237,7 +63151,7 @@
 /area/station/science/ordnance)
 "vfe" = (
 /obj/item/toy/cattoy,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "vff" = (
 /obj/structure/stone_tile/surrounding/cracked,
@@ -63976,7 +63890,7 @@
 /obj/structure/stone_tile/cracked{
 	dir = 8
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "vtd" = (
 /obj/effect/decal/cleanable/blood/oil,
@@ -64218,7 +64132,7 @@
 /obj/effect/turf_decal/weather/dirt{
 	dir = 10
 	},
-/turf/open/water/hot_spring,
+/turf/open/water/hot_spring/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "vzu" = (
 /obj/effect/decal/cleanable/wrapping,
@@ -65803,7 +65717,7 @@
 	dir = 8;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/stairs{
+/turf/open/floor/iron/stairs/lavaland{
 	dir = 1
 	},
 /area/lavaland/surface/outdoors)
@@ -66219,7 +66133,7 @@
 /turf/open/floor/iron/dark/small,
 /area/station/medical/medbay/central)
 "wgA" = (
-/obj/structure/window/reinforced/spawner/directional/west,
+/obj/structure/window/reinforced/lavaland/spawner/directional/west,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "wgE" = (
@@ -66493,7 +66407,7 @@
 	id = "forestarboard";
 	name = "Fore-Starboard Solar Array"
 	},
-/turf/open/floor/iron/solarpanel,
+/turf/open/floor/iron/solarpanel/lavaland,
 /area/lavaland/surface/outdoors)
 "wlK" = (
 /obj/effect/turf_decal/bot,
@@ -67156,7 +67070,7 @@
 	dir = 4;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/dark/corner{
+/turf/open/floor/iron/dark/corner/lavaland{
 	dir = 4
 	},
 /area/lavaland/surface/outdoors)
@@ -67296,7 +67210,7 @@
 	dir = 8;
 	resistance_flags = 3
 	},
-/turf/open/floor/iron/dark/side{
+/turf/open/floor/iron/dark/side/lavaland{
 	dir = 8
 	},
 /area/lavaland/surface/outdoors)
@@ -67325,7 +67239,7 @@
 	dir = 4;
 	pixel_y = 2
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "wAz" = (
 /obj/structure/stone_tile/block/cracked{
@@ -69246,7 +69160,7 @@
 "xiv" = (
 /obj/effect/mapping_helpers/burnt_floor,
 /obj/effect/turf_decal/sand/plating/volcanic,
-/turf/open/floor/plating/rust/lowpressure,
+/turf/open/floor/plating/rust/lavaland,
 /area/lavaland/surface/outdoors)
 "xiA" = (
 /obj/machinery/door/window/left/directional/east{
@@ -69392,7 +69306,7 @@
 /obj/structure/stone_tile/cracked{
 	dir = 4
 	},
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "xkO" = (
 /obj/machinery/teleport/station,
@@ -70145,7 +70059,7 @@
 "xxT" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /mob/living/basic/mining/ice_whelp/ash,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "xya" = (
 /obj/effect/decal/cleanable/dirt,
@@ -70188,8 +70102,8 @@
 	},
 /area/lavaland/surface/outdoors)
 "xyw" = (
-/obj/structure/window/reinforced/spawner/directional/north,
-/obj/structure/window/reinforced/spawner/directional/east,
+/obj/structure/window/reinforced/lavaland/spawner/directional/north,
+/obj/structure/window/reinforced/lavaland/spawner/directional/east,
 /obj/structure/lattice/catwalk,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
@@ -70225,7 +70139,7 @@
 	dir = 1;
 	name = "Reeducation Disposals"
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "xzm" = (
 /obj/structure/disposalpipe/trunk{
@@ -70262,7 +70176,7 @@
 /obj/structure/railing{
 	dir = 9
 	},
-/turf/open/floor/iron/dark/side{
+/turf/open/floor/iron/dark/side/lavaland{
 	dir = 9
 	},
 /area/lavaland/surface/outdoors)
@@ -70339,7 +70253,7 @@
 	dir = 1
 	},
 /obj/effect/turf_decal/weather/dirt,
-/turf/open/water/hot_spring,
+/turf/open/water/hot_spring/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "xBi" = (
 /obj/structure/table/wood,
@@ -70413,7 +70327,7 @@
 	id = "aftport";
 	name = "Aft-Port Solar Array"
 	},
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "xCs" = (
 /obj/structure/table/wood,
@@ -71075,7 +70989,7 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/cyan/hidden/layer4,
 /obj/machinery/meter/layer4,
-/turf/open/floor/plating,
+/turf/open/floor/plating/lavaland_atmos,
 /area/lavaland/surface/outdoors)
 "xOX" = (
 /obj/machinery/light/directional/east,
@@ -71327,7 +71241,7 @@
 /area/station/hallway/secondary/service)
 "xTa" = (
 /obj/structure/chair/plastic,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "xTb" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -71412,7 +71326,7 @@
 	dir = 4
 	},
 /obj/structure/ore_vein/iron,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/station/command/bridge)
 "xUE" = (
 /obj/structure/table/glass,
@@ -71592,9 +71506,6 @@
 	},
 /turf/open/floor/plating/lavaland_atmos,
 /area/station/science/ordnance/bomb)
-"xXi" = (
-/turf/open/water/hot_spring,
-/area/lavaland/surface/outdoors)
 "xXy" = (
 /obj/effect/decal/cleanable/blood/trail_holder{
 	dir = 8
@@ -71993,7 +71904,7 @@
 /area/lavaland/surface/outdoors)
 "yeQ" = (
 /obj/effect/decal/cleanable/dirt/dust,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "yfe" = (
 /obj/effect/decal/cleanable/dirt,
@@ -72148,7 +72059,7 @@
 /obj/structure/stone_tile/slab,
 /obj/structure/reagent_crafting_bench,
 /obj/item/forging/tongs/ashwalker,
-/turf/open/floor/cult,
+/turf/open/floor/cult/lavaland,
 /area/lavaland/surface/outdoors)
 "yip" = (
 /obj/effect/turf_decal/stripes/line{
@@ -72371,8 +72282,8 @@
 /obj/structure/lattice{
 	resistance_flags = 3
 	},
-/obj/structure/window/reinforced/spawner/directional/east,
-/obj/structure/window/reinforced/spawner/directional/south,
+/obj/structure/window/reinforced/lavaland/spawner/directional/east,
+/obj/structure/window/reinforced/lavaland/spawner/directional/south,
 /turf/open/lava/smooth/lava_land_surface,
 /area/lavaland/surface/outdoors)
 "ylu" = (
@@ -80885,7 +80796,7 @@ goU
 goU
 goU
 goU
-bqe
+nBn
 odi
 odi
 odi
@@ -81142,8 +81053,8 @@ goU
 goU
 odi
 odi
-bqe
-bqe
+nBn
+nBn
 odi
 odi
 odi
@@ -81397,10 +81308,10 @@ goU
 goU
 goU
 odi
-bqe
-bqe
-bqe
-bqe
+nBn
+nBn
+nBn
+nBn
 odi
 odi
 grS
@@ -81653,12 +81564,12 @@ goU
 goU
 goU
 odi
-bqe
-bqe
-bqe
-bqe
-bqe
-bqe
+nBn
+nBn
+nBn
+nBn
+nBn
+nBn
 odi
 grS
 grS
@@ -81781,9 +81692,9 @@ goU
 goU
 odi
 odi
-svj
-typ
-jYp
+mwS
+odi
+shG
 mBz
 wfG
 odi
@@ -81910,11 +81821,11 @@ goU
 goU
 goU
 odi
-bqe
-bqe
+nBn
+nBn
 iVf
-bqe
-bqe
+nBn
+nBn
 odi
 grS
 grS
@@ -82167,11 +82078,11 @@ goU
 goU
 goU
 odi
-bqe
-bqe
-bqe
-bqe
-bqe
+nBn
+nBn
+nBn
+nBn
+nBn
 odi
 grS
 grS
@@ -82314,8 +82225,8 @@ xfp
 dzV
 dzV
 wPC
-jUV
-svj
+tup
+mwS
 uQC
 odi
 cFU
@@ -82425,10 +82336,10 @@ goU
 goU
 odi
 odi
-bqe
-bqe
-bqe
-bqe
+nBn
+nBn
+nBn
+nBn
 odi
 odi
 grS
@@ -82682,9 +82593,9 @@ goU
 odi
 odi
 odi
-bqe
-bqe
-bqe
+nBn
+nBn
+nBn
 odi
 odi
 odi
@@ -84066,7 +83977,7 @@ dXz
 dXz
 dXz
 dYP
-kzn
+dYP
 nFA
 dYP
 dYP
@@ -84158,7 +84069,7 @@ odi
 goU
 goU
 goU
-cME
+pAb
 fDM
 aeL
 puM
@@ -84372,8 +84283,8 @@ dzq
 lRQ
 fjf
 rcu
-typ
-jYp
+odi
+shG
 mBz
 cbH
 odi
@@ -84629,8 +84540,8 @@ eJd
 rcu
 rcu
 rcu
-typ
-typ
+odi
+odi
 wfG
 xGc
 kTI
@@ -84886,8 +84797,8 @@ eHT
 wEI
 hGF
 wBi
-typ
-typ
+odi
+odi
 wfG
 shu
 odi
@@ -85143,7 +85054,7 @@ eJd
 uRj
 rcu
 rcu
-ahv
+fpd
 lbS
 odi
 yeQ
@@ -85611,10 +85522,10 @@ rWj
 goU
 nFA
 goU
-krL
-krL
-kzn
-krL
+rWj
+rWj
+dYP
+rWj
 goU
 goU
 goU
@@ -85867,8 +85778,8 @@ dXz
 rWj
 bOJ
 nFA
-kzn
-krL
+dYP
+rWj
 dXz
 dXz
 dXz
@@ -86125,10 +86036,10 @@ vyp
 goU
 nFA
 goU
-krL
-krL
-kzn
-krL
+rWj
+rWj
+dYP
+rWj
 goU
 goU
 goU
@@ -86406,7 +86317,7 @@ iUr
 uUo
 iUr
 iUr
-cME
+pAb
 iUr
 iUr
 iUr
@@ -86623,7 +86534,7 @@ bbq
 box
 box
 box
-jdt
+wud
 oyP
 oyP
 box
@@ -87008,7 +86919,7 @@ aIp
 mOm
 odi
 odi
-cME
+pAb
 sqv
 pAb
 sqv
@@ -87445,9 +87356,9 @@ wKE
 odi
 rpI
 lbS
-svj
-typ
-jYp
+mwS
+odi
+shG
 mBz
 cbH
 jpe
@@ -87702,9 +87613,9 @@ odi
 odi
 cFU
 eHS
-tXw
-typ
-gkJ
+glx
+odi
+dzr
 wfG
 xGc
 kTI
@@ -87959,9 +87870,9 @@ odi
 odi
 odi
 odi
-typ
-typ
-typ
+odi
+odi
+odi
 wfG
 shu
 ydo
@@ -88217,7 +88128,7 @@ odi
 odi
 eMc
 lbS
-ahv
+fpd
 lbS
 odi
 yeQ
@@ -88940,8 +88851,8 @@ fFO
 fXZ
 wRt
 odi
-xXi
-xXi
+cyo
+cyo
 odi
 goU
 goU
@@ -89196,9 +89107,9 @@ qKX
 wHW
 aib
 wRt
-xXi
-xXi
-xXi
+cyo
+cyo
+cyo
 cSd
 odi
 goU
@@ -89453,10 +89364,10 @@ wRt
 lpQ
 iWF
 wRt
-xXi
-xXi
-xXi
-xXi
+cyo
+cyo
+cyo
+cyo
 odi
 goU
 dXz
@@ -89710,10 +89621,10 @@ eRt
 htN
 mOK
 wRt
-xXi
-xXi
-xXi
-xXi
+cyo
+cyo
+cyo
+cyo
 odi
 goU
 goU
@@ -89968,7 +89879,7 @@ htN
 kFD
 wRt
 odi
-xXi
+cyo
 odi
 odi
 wfG
@@ -92761,8 +92672,8 @@ grS
 grS
 bpi
 bpi
-xXi
-xXi
+cyo
+cyo
 cuC
 ndi
 lbS
@@ -93018,8 +92929,8 @@ grS
 grS
 bpi
 bab
-xXi
-xXi
+cyo
+cyo
 lrf
 ndi
 lbS
@@ -93211,9 +93122,9 @@ odi
 odi
 odi
 edL
-bdt
-bdt
-bdt
+poA
+poA
+poA
 fGt
 irX
 nNV
@@ -93274,9 +93185,9 @@ grS
 grS
 grS
 bpi
-xXi
-xXi
-xXi
+cyo
+cyo
+cyo
 lrf
 ndi
 lbS
@@ -93532,8 +93443,8 @@ grS
 grS
 bpi
 bpi
-xXi
-xXi
+cyo
+cyo
 nBd
 lbS
 ndi
@@ -108593,7 +108504,7 @@ tEs
 qeG
 qeG
 dqO
-qeG
+ncU
 oDt
 cPe
 amA
@@ -108850,7 +108761,7 @@ gIb
 gIb
 qeG
 hlu
-qeG
+ncU
 boA
 cPe
 lae
@@ -109107,7 +109018,7 @@ gIb
 gIb
 qeG
 nmy
-qeG
+ncU
 kwI
 cPe
 goU
@@ -111282,11 +111193,11 @@ khK
 mOm
 mOm
 dHZ
-sVl
+tlP
 hBr
 vzh
 odi
-gjA
+kwq
 vzh
 odi
 aYR
@@ -111541,7 +111452,7 @@ mOm
 dHZ
 dHZ
 dHZ
-sVl
+tlP
 ozB
 hBr
 hBr
@@ -112059,7 +111970,7 @@ mOm
 mOm
 mOm
 brM
-tsS
+gVL
 odi
 odi
 odi
@@ -122181,7 +122092,7 @@ jnM
 diz
 nKv
 aOs
-cME
+pAb
 jfM
 mlH
 mlH
@@ -125511,7 +125422,7 @@ iRk
 nIO
 nIO
 nIO
-nOF
+vKE
 nIO
 tzT
 fzl
@@ -125768,7 +125679,7 @@ iRk
 goU
 goU
 hzE
-cME
+pAb
 hzE
 jeg
 fzl
@@ -125995,7 +125906,7 @@ fzl
 cBj
 goU
 goU
-cME
+pAb
 iRk
 iRk
 iRk
@@ -126025,9 +125936,9 @@ iRk
 lPq
 lPq
 vfe
-cME
-cME
-hDQ
+pAb
+pAb
+drw
 fzl
 cBj
 goU
