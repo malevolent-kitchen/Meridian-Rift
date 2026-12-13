@@ -295,4 +295,42 @@
 	var/datum/dirt_splat/roll_splat = rolled[1]
 	TEST_ASSERT_EQUAL(roll_splat.material, DIRT_MATERIAL_GRIME, "Rolling on a dirt decal landed something other than grime.")
 	SSdirt.finish_all()
+
+/// A scrub picks up fresh blood, but must not recover blood already washed off at a sink.
+/datum/unit_test/dirt_rag
+
+/datum/unit_test/dirt_rag/Run()
+	var/mob/living/carbon/human/consistent/user = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/consistent/target = allocate(/mob/living/carbon/human/consistent)
+	target.equip_to_slot_or_del(new /obj/item/clothing/under/color/grey(target), ITEM_SLOT_ICLOTHING)
+	var/obj/item/rag/rag = allocate(/obj/item/rag)
+	user.put_in_active_hand(rag, forced = TRUE)
+	var/datum/component/cleaner/cleaner = rag.GetComponent(/datum/component/cleaner)
+	cleaner.base_cleaning_duration = 0
+	var/list/blood = list("Test DNA" = get_blood_type(/datum/blood_type/human/o_minus))
+	for(var/dirty_hands in list(FALSE, TRUE))
+		if(dirty_hands)
+			target.add_blood_DNA_to_items(blood, ITEM_SLOT_GLOVES)
+			TEST_ASSERT(target.blood_in_hands && target.wash_hands(CLEAN_WASH), "Failed to bloody and wash bare hands.")
+		TEST_ASSERT(dirt_land(target, DIRT_CAUSE_FALL, DIRT_MATERIAL_GRIME, 1), "No grime to scrub.")
+		dirt_land(target, DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, 2)
+		TEST_ASSERT(target.is_visibly_sweaty(), "No sweat to scrub.")
+		cleaner.clean(rag, target, user)
+		TEST_ASSERT(!target.is_visibly_sweaty(), "The rag did not clean the target.")
+		TEST_ASSERT_EQUAL(GET_ATOM_BLOOD_DNA_LENGTH(rag), 0, "Scrubbing grime and sweat picked up blood (washed hands = [dirty_hands]).")
+		TEST_ASSERT_EQUAL(rag.blood_level, 0, "Scrubbing grime and sweat stained a clean rag.")
+
+	target.add_blood_DNA_to_items(blood, ITEM_SLOT_GLOVES)
+	target.wash_hands(CLEAN_TYPE_ACID)
+	cleaner.clean(rag, target, user)
+	TEST_ASSERT(rag.blood_level && GET_ATOM_BLOOD_DNA(rag)?["Test DNA"], "The rag failed to pick up fresh blood.")
+
+	// One donor stained both hands and feet. The other only stained the hands.
+	target.add_blood_DNA_to_items(blood, ITEM_SLOT_GLOVES)
+	target.add_blood_DNA_to_items(blood, ITEM_SLOT_FEET)
+	target.add_blood_DNA_to_items(list("Other DNA" = get_blood_type(/datum/blood_type/human/o_minus)), ITEM_SLOT_GLOVES)
+	target.blood_in_hands = 0
+	target.wash_hands(CLEAN_WASH)
+	TEST_ASSERT_EQUAL(GET_ATOM_BLOOD_DNA_LENGTH(target), 1, "Washing hands should leave only the blood on bare feet.")
+	TEST_ASSERT(GET_ATOM_BLOOD_DNA(target)?["Test DNA"], "Washing hands removed blood from bare feet.")
 #endif

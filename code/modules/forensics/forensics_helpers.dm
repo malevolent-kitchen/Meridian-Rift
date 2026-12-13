@@ -223,6 +223,14 @@
 	if(dirty_hands || dirty_feet || !length(all_worn))
 		if(isnull(forensics))
 			forensics = new(src)
+		// APHELION EDIT ADDITION START - a sink must leave DNA also found on bare feet or skin
+		if(dirty_hands && !dirty_feet)
+			for(var/gene in blood_DNA_to_add)
+				if(!forensics.blood_DNA?[gene])
+					LAZYADD(hand_blood_dna, gene)
+		else
+			LAZYREMOVE(hand_blood_dna, blood_DNA_to_add)
+		// APHELION EDIT ADDITION END
 		forensics.inherit_new(blood_DNA = blood_DNA_to_add)
 
 	if(dirty_hands)

@@ -667,7 +667,14 @@
 
 	if(gloves)
 		gloves.wash(clean_types)
-	else if((clean_types & CLEAN_TYPE_BLOOD) && blood_in_hands > 0)
+	else if((clean_types & CLEAN_TYPE_BLOOD) && (blood_in_hands > 0 || hand_blood_dna)) // APHELION EDIT CHANGE - blood can outlast the transfer count - ORIGINAL: else if((clean_types & CLEAN_TYPE_BLOOD) && blood_in_hands > 0)
+		// APHELION EDIT ADDITION START - a later scrub must not pick up blood already washed off
+		if(hand_blood_dna)
+			LAZYREMOVE(forensics.blood_DNA, hand_blood_dna)
+			hand_blood_dna = null
+			cached_blood_color = null
+			cached_blood_emissive = null
+		// APHELION EDIT ADDITION END
 		blood_in_hands = 0
 		update_worn_gloves()
 
@@ -693,6 +700,10 @@
  */
 /mob/living/carbon/human/wash(clean_types)
 	. = ..()
+	// APHELION EDIT ADDITION START - a full wash already cleared the forensic record
+	if(clean_types & CLEAN_TYPE_BLOOD)
+		hand_blood_dna = null
+	// APHELION EDIT ADDITION END
 	if(!is_mouth_covered() && clean_lips())
 		. |= COMPONENT_CLEANED
 

@@ -85,6 +85,10 @@
 
 	/// How many "units of blood" we have on our hands
 	var/blood_in_hands = 0
+	// APHELION EDIT ADDITION START - washing bare hands
+	/// DNA found only on our hands. Bare feet and exposed skin share the same forensic record.
+	var/list/hand_blood_dna
+	// APHELION EDIT ADDITION END
 
 	/// The core temperature of the human compaired to the skin temp of the body
 	var/coretemperature = BODYTEMP_NORMAL
