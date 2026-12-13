@@ -22,7 +22,7 @@
 		return
 	// APHELION EDIT ADDITION START: no soapbox from open crates
 	if(astype(parent, /obj/structure/closet/crate)?.opened)
-	return
+		return
 	// APHELION EDIT ADDITION END
 	RegisterSignal(soapbox_arrive, COMSIG_MOB_SAY, PROC_REF(soapbox_speech))
 	LAZYADD(soapboxers, soapbox_arrive)
