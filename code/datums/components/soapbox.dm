@@ -21,10 +21,8 @@
 	if(QDELETED(soapbox_arrive))
 		return
 	//MERIDIAN EDIT START: no soapbox from open crates
-	if(istype(parent, /obj/structure/closet/crate))
-		var/obj/structure/closet/crate/ourbox = parent
-		if(ourbox.opened)
-			return
+	if(astype(parent, /obj/structure/closet/crate)?.opened)
+		return
 	//MERIDIAN EDIT END
 	RegisterSignal(soapbox_arrive, COMSIG_MOB_SAY, PROC_REF(soapbox_speech))
 	LAZYADD(soapboxers, soapbox_arrive)
