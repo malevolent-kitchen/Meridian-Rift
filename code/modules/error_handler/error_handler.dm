@@ -176,7 +176,7 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 			*/ // APHELION EDIT REMOVAL END
 			// APHELION EDIT ADDITION START - PASCAL_PROCS
 			// Fold case once for all three label checks. Keep the original line for display.
-			var/search_line = lowertext(line)
+			var/search_line = LOWER_TEXT(line)
 			if(LAZYLEN(line) < 3 || findtextEx(search_line, "source file:") || findtextEx(search_line, "usr.loc:"))
 				continue
 			if(findtextEx(search_line, "usr:"))
