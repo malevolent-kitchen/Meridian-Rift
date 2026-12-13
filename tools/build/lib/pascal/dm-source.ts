@@ -1,5 +1,5 @@
-// Keep offsets into the original file for the few includes that need token edits.
-// Scan interpolation as code, including nested lists, quotes and comments.
+// Keep each token at its original position. Read expressions in strings
+// as code. These expressions can contain lists, strings and comments.
 export function scanDm(source: string, reserve: Set<string>, exclude: Set<string>) {
   const code = /["'@\/{\[\]]|#(?=(?:warn|error)\b)/g;
   const quoted = /[\\\["'\n]/g;
@@ -12,8 +12,8 @@ export function scanDm(source: string, reserve: Set<string>, exclude: Set<string
   function mask(from: number, to: number, literal = false) {
     const text = source.slice(from, to);
     if (literal) {
-      // Exact string dispatch and proc paths are external contracts. Signal IDs,
-      // switch labels and associative keys are data and stay in their original form.
+      // Keep proc names that code can use in a string or a proc path.
+      // Signal IDs, switch labels and list keys do not identify proc calls.
       for (const match of text.matchAll(/[a-zA-Z_]\w*/g)) {
         const name = match[0];
         if (!name.includes('_')) {

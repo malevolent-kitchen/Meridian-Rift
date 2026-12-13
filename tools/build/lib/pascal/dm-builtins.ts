@@ -1,4 +1,4 @@
-// DM 516.1689 reference entries under /proc, /verb and /var (including built-in types).
+// These names come from /proc, /verb and /var in the DM 516.1689 reference. The list includes names from built-in types.
 export const builtins = `
 ASSERT Add AddCredits AllowUpload Blend Bump CGI CRASH Center CheckPassport Clear ClearMedal
 Click Close Columns Command Copy Crop Cross Crossed Cut DblClick Del Dot DrawBox EXCEPTION East

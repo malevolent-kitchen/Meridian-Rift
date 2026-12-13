@@ -131,7 +131,7 @@ ADMIN_VERB(advanced_proc_call, R_DEBUG, "Advanced ProcCall", "Call a proc on any
 
 	if(targetselected)
 		procname = SOURCE_PROC_NAME(procname) // APHELION EDIT ADDITION - PASCAL_PROCS
-		if(!hascall(target, COMPILED_PROC_NAME(procname))) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: if(!hascall(target, procname))
+		if(!_hascall(target, procname)) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: if(!hascall(target, procname))
 			to_chat(usr, span_warning("Error: callproc(): type [target.type] has no [proctype] named [procpath]."), confidential = TRUE)
 			return
 	else
@@ -181,7 +181,7 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 
 // APHELION EDIT ADDITION START - PASCAL_PROCS
 #ifdef DEPLOY_PASCAL_PROCS
-/// Preserve the source identity for permissions and logs, and dispatch by compiled name.
+/// Use the source name for permissions and logs. Use the compiled name for calls.
 /proc/deployment_proc_name(procname, reverse = FALSE)
 	if(!istext(procname))
 		return procname
@@ -195,6 +195,11 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 	if(reverse)
 		return source_names[procname] || procname
 	return compiled_names[procname] || procname
+
+/// This table gives the original type of each method that the preprocessor moved.
+/proc/deployment_proc_owner(compiled)
+	var/static/alist/owners = DEPLOY_GLOBAL_OWNERS
+	return owners?[compiled]
 #endif
 
 // APHELION EDIT ADDITION END
@@ -204,6 +209,9 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 	#ifdef DEPLOY_PASCAL_PROCS
 	if(target != GLOBAL_PROC)
 		procname = SOURCE_PROC_NAME(procname)
+	else if(deployment_proc_owner(procname))
+		// A direct global call skips CanProcCall on the original object.
+		return
 	#endif
 	// APHELION EDIT ADDITION END
 	if(target && procname == "Del")
@@ -245,6 +253,18 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 	if(target == GLOBAL_PROC)
 		return call("/proc/[procname]")(arglist(arguments))
 	else if(target != world)
+		// APHELION EDIT ADDITION START - PASCAL_PROCS
+		#ifdef DEPLOY_PASCAL_PROCS
+		var/compiled = COMPILED_PROC_NAME(procname)
+		var/owner = deployment_proc_owner(compiled)
+		if(owner)
+			if(!istype(target, owner) || arguments?[DEPLOY_GLOBAL_RECEIVER])
+				return
+			var/list/forwarded = arguments?.Copy() || list()
+			forwarded.Insert(1, target)
+			return call("/proc/[compiled]")(arglist(forwarded))
+		#endif
+		// APHELION EDIT ADDITION END
 		return call(target, COMPILED_PROC_NAME(procname))(arglist(arguments)) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: return call(target, procname)(arglist(arguments))
 	else
 		log_admin("[key_name(usr)] attempted to call world/proc/[procname] with arguments: [english_list(arguments)]")
@@ -262,7 +282,7 @@ ADMIN_VERB_ONLY_CONTEXT_MENU(call_proc_datum, R_DEBUG, "Atom ProcCall", /datum)
 	if(!procname)
 		return
 	procname = SOURCE_PROC_NAME(procname) // APHELION EDIT ADDITION - PASCAL_PROCS
-	if(!hascall(thing, COMPILED_PROC_NAME(procname))) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: if(!hascall(thing, procname))
+	if(!_hascall(thing, procname)) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: if(!hascall(thing, procname))
 		to_chat(user, "<font color='red'>Error: callproc_datum(): type [thing.type] has no proc named [procname].</font>", confidential = TRUE)
 		return
 	var/list/lst = user.get_callproc_args()

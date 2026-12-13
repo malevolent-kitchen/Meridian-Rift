@@ -36,3 +36,16 @@ test('allows only the deployment trace helpers in the error handler', () => {
   expect(() => checkTrees(base, staged + helpers.replace('decode_proc_trace', 'extra'), aliases)).toThrow();
   expect(() => checkTrees(base, staged + helpers.replace('error_handler.dm', 'other.dm'), aliases)).toThrow();
 });
+
+test('only one reviewed method may become one global at the same source location', () => {
+  const before = '\t<object>datum\n\t\t<proc file="src.dm:1">do_this</proc>\n';
+  const after = '\t<object>datum\n\t<proc file="artifacts/pascal/src.dm:1">DoThis</proc>\n';
+  const moves = { do_this: '/datum' };
+  expect(checkTrees(before, after, aliases, moves)).toBe(2);
+  expect(() => checkTrees(before, after, aliases)).toThrow();
+  expect(() => checkTrees(before, after + after, aliases, moves)).toThrow();
+  expect(() => checkTrees(before, after.replace(':1', ':2'), aliases, moves)).toThrow();
+  expect(() => checkTrees(before, after, aliases, { do_this: '/atom' })).toThrow();
+  expect(() => checkTrees(before, after, aliases, { ...moves, missing: '/atom' })).toThrow();
+  expect(() => checkTrees(base, staged, aliases, moves)).toThrow();
+});

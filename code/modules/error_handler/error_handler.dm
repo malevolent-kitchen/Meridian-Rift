@@ -6,18 +6,26 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 
 // APHELION EDIT ADDITION START - PASCAL_PROCS
 #ifdef DEPLOY_PASCAL_PROCS
-/// Restore the proc labels and paths in one pass, preserving argument values and line breaks.
+/// Restore the original proc names and paths. Keep the argument values and line breaks.
 /proc/decode_proc_trace(trace)
-	// A declaration ends in /proc/Name, an override in /Name. Require the name to match the label.
-	var/static/regex/frame = regex(@"^([ \t]*proc name: |.+? \(/[\w/]+\): |world: )([A-Za-z]\w*)(?: \((/[\w/]+/)\2\)(?=\r?$)|(?=\())", "gm")
-	if(!frame || !istext(trace)) // Static variables may still be initializing.
+	// A declaration ends in /proc/Name. An override ends in /Name. The name must match the label.
+	var/static/regex/frame = regex(@"^([ \t]*proc name: |.+? \(/[\w/]+\): |world: )?([A-Za-z]\w*)(?: \((/[\w/]+/)\2\)(?=\r?$)|(?=\())", "gm")
+	var/static/regex/source_file = regex(@"^([ \t]*source file: )artifacts[/\\]pascal[/\\]", "m")
+	if(!frame || !source_file || !istext(trace)) // Static variables may still be initializing.
 		return trace
+	trace = source_file.Replace(trace, "$1")
 	return frame.Replace(trace, GLOBAL_PROC_REF(decode_proc_frame))
 
 /proc/decode_proc_frame(match, prefix, compiled, owner)
+	// A global proc has no object prefix. Restore its name only if the preprocessor moved it.
+	var/moved_from = deployment_proc_owner(compiled)
+	if(!length(prefix) && !moved_from)
+		return match
 	var/original = SOURCE_PROC_NAME(compiled)
 	if(original == compiled)
 		return match
+	if(moved_from && owner == "/proc/")
+		owner = "[moved_from]/proc/"
 	if(owner)
 		return "[prefix][original] ([owner][original])"
 	return "[prefix][original]"
@@ -87,7 +95,7 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 
 // APHELION EDIT ADDITION START - PASCAL_PROCS
 #ifdef DEPLOY_PASCAL_PROCS
-	// The recursion and out-of-memory branches above cannot call helper procs.
+	// The handlers for recursion and memory errors cannot call helper procs.
 	if(istext(E.file))
 		E.file = replacetextEx(replacetextEx(E.file, "artifacts\\pascal\\", ""), "artifacts/pascal/", "")
 #endif
@@ -153,7 +161,7 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 	// The proceeding mess will almost definitely break if error messages are ever changed
 	// APHELION EDIT ADDITION START - PASCAL_PROCS
 	#ifdef DEPLOY_PASCAL_PROCS
-	// Decode before the file logger and the filtered console and admin views diverge.
+	// Restore the source names before the game sends the trace to the log, console and administrators.
 	E.desc = decode_proc_trace(E.desc)
 	#endif
 	// APHELION EDIT ADDITION END
@@ -175,7 +183,7 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 			if(findtext(line, "usr:"))
 			*/ // APHELION EDIT REMOVAL END
 			// APHELION EDIT ADDITION START - PASCAL_PROCS
-			// Fold case once for all three label checks. Keep the original line for display.
+			// Compare the three labels in lowercase. Show the original line.
 			var/search_line = LOWER_TEXT(line)
 			if(LAZYLEN(line) < 3 || findtextEx(search_line, "source file:") || findtextEx(search_line, "usr.loc:"))
 				continue

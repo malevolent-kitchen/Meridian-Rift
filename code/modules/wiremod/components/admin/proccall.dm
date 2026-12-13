@@ -179,7 +179,7 @@
 		to_invoke = SOURCE_PROC_NAME(to_invoke)
 	#endif
 	// APHELION EDIT ADDITION END
-	if(called_on != GLOBAL_PROC && !hascall(called_on, COMPILED_PROC_NAME(to_invoke))) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: if(called_on != GLOBAL_PROC && !hascall(called_on, to_invoke))
+	if(called_on != GLOBAL_PROC && !_hascall(called_on, to_invoke)) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: if(called_on != GLOBAL_PROC && !hascall(called_on, to_invoke))
 		return
 
 	if(resolve_weakref)

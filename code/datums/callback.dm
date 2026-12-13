@@ -122,6 +122,13 @@
 		return WrapAdminProcCall(object, delegate, calling_arguments)
 	if (object == GLOBAL_PROC)
 		return call(delegate)(arglist(calling_arguments))
+	// APHELION EDIT ADDITION START - PASCAL_PROCS
+	#ifdef DEPLOY_PASCAL_PROCS
+	var/static/alist/global_delegates = DEPLOY_GLOBAL_OWNERS
+	if(global_delegates?[delegate])
+		return world.WrapAdminProcCall(object, delegate, calling_arguments)
+	#endif
+	// APHELION EDIT ADDITION END
 	return call(object, delegate)(arglist(calling_arguments))
 
 /**
@@ -159,6 +166,13 @@
 		return WrapAdminProcCall(object, delegate, calling_arguments)
 	if (object == GLOBAL_PROC)
 		return call(delegate)(arglist(calling_arguments))
+	// APHELION EDIT ADDITION START - PASCAL_PROCS
+	#ifdef DEPLOY_PASCAL_PROCS
+	var/static/alist/global_delegates = DEPLOY_GLOBAL_OWNERS
+	if(global_delegates?[delegate])
+		return world.WrapAdminProcCall(object, delegate, calling_arguments)
+	#endif
+	// APHELION EDIT ADDITION END
 	return call(object, delegate)(arglist(calling_arguments))
 
 /**

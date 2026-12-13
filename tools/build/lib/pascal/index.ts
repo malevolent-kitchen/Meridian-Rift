@@ -1,13 +1,17 @@
 import { existsSync, renameSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { builtins } from './dm-builtins';
 import { scanDm } from './dm-source';
+import { Candidate, planGlobals, Pronouns } from './globals';
+import { reviewed } from './reviewed';
 
 const output = 'artifacts/pascal';
 const normalize = (file: string) => file.replaceAll('\\', '/');
+const testIndex = 'code/modules/unit_tests/_unit_tests.dm';
+const testInclude = /^#include "([\w~\\/-]+\.dm)"/gm;
 
-// These common names also occur as variables or type components. In mixed
-// files limit substitutions to calls, declarations, and proc references.
+// Variables and type paths can contain these proc names.
+// In these files, change only the calls, declarations and proc references.
 const mixed = new Set([
   'transition_filter', 'ui_data', 'update_static_data', 'ui_state', 'smooth_icon',
   'log_message', 'manual_emote', 'in_contents_of', 'drop_location', 'has_gravity',
@@ -33,18 +37,31 @@ function allocate(names: Set<string>, reserved: Set<string>) {
 type Site = { name: string; offset: number };
 type Scope = { shadow: Set<string>; calls: Site[] };
 
-export function prepare(dme: string, files: Map<string, string>) {
+export function prepare(dme: string, files: Map<string, string>, moveGlobals = true) {
   const reserved = new Set(builtins.map(n => n.toLowerCase()));
   const excluded = new Set([
     ...builtins,
-    'toggle_resting', // Also exposed as a verb.
-    // navmap_pathfinder calls these by name from native code.
+    'toggle_resting', // The game also uses this proc as a verb.
+    // The native pathfinder calls these three procs by name.
     'get_nav_cost_flags', 'nav_blocker_can_pass', 'nav_bake',
   ]);
   const code = new Map<string, string>();
+  const macros = new Set<string>();
   const declarations: [string, string][] = [];
   const paths = new Set<string>();
   const direct = new Set([...dme.matchAll(/^#include "([^"]+)"/gm)].map(m => normalize(m[1])));
+  // The DME includes an index of unit tests. Use only the files that
+  // this index names directly. Do not change files with more includes.
+  const tests = new Set<string>();
+  const testSource = direct.has(testIndex) ? files.get(testIndex) : undefined;
+  // A copy of the index has a different base directory for relative paths.
+  // If the preprocessor cannot adjust all paths, keep the original index.
+  if (moveGlobals && testSource && !/^[ \t]*#\s*include\b/m.test(testSource.replace(testInclude, ''))) {
+    for (const [, path] of testSource.matchAll(testInclude)) {
+      const leaf = posix.join(posix.dirname(testIndex), normalize(path));
+      if (files.has(leaf) && !direct.has(leaf)) tests.add(leaf);
+    }
+  }
 
   for (const [file, source] of files) {
     if (file.endsWith('.lua')) {
@@ -57,6 +74,9 @@ export function prepare(dme: string, files: Map<string, string>) {
     try {
       const text = scanDm(source, reserved, excluded);
       code.set(file, text);
+      if (moveGlobals && text.includes('#')) {
+        for (const [, name] of text.matchAll(/^[ \t]*#\s*define\s+(\w+)/gm)) macros.add(name);
+      }
       for (const [, owner, name] of text.matchAll(/^\/([\w/]+)\/proc\/(_?[a-zA-Z]\w*)\(/gm)) {
         if (name.includes('_') && !name.endsWith('_')) declarations.push([owner, name]);
       }
@@ -66,8 +86,8 @@ export function prepare(dme: string, files: Map<string, string>) {
     }
   }
 
-  // Use explicit type paths as a cheap proxy for fan-out. No compiler dump
-  // or source-control metadata is required, including on TGS test merges.
+  // Use the type paths to estimate how many types inherit each proc.
+  // TGS can do this without a compiler report or a Git history.
   const widths = new Map<string, number>();
   for (let path of paths) {
     while (path) {
@@ -82,8 +102,16 @@ export function prepare(dme: string, files: Map<string, string>) {
   }
 
   const scopes = new Map<string, Scope>();
+  const candidates = new Map<string, Candidate>();
+  const pronouns = moveGlobals ? new Pronouns(files, direct) : undefined;
+  if (moveGlobals) {
+    for (const name of Object.keys(reviewed)) {
+      if (names.has(name) && !mixed.has(name)) candidates.set(name, new Candidate());
+    }
+  }
   for (const [file, text] of code) {
     const scope: Scope = { shadow: new Set(), calls: [] };
+    let canOverlay: boolean | undefined;
     const token = /[a-zA-Z_]\w*/g;
     for (let hit = token.exec(text); hit; hit = token.exec(text)) {
       const name = hit[0];
@@ -91,7 +119,15 @@ export function prepare(dme: string, files: Map<string, string>) {
         reserved.add(name.toLowerCase());
         continue;
       }
+      if (name === 'ALL_PRONOUNS' || name === 'GET_TARGET_PRONOUN') pronouns?.checkUse(file, hit.index);
       if (!names.has(name)) continue;
+      const candidate = candidates.get(name);
+      if (candidate || mixed.has(name)) {
+        canOverlay ??= (direct.has(file) || tests.has(file)) && !/^\s*#\s*include\b/m.test(text);
+      }
+      if (candidate && (!canOverlay || !candidate.accept(file, hit.index, name, text, files.get(file)!, macros))) {
+        candidates.delete(name);
+      }
       const before = text.slice(Math.max(0, hit.index - 160), hit.index);
       if (/\/verb\/$|(?:^|\n)\s*\/?proc\/$|#\s*(?:define|undef|ifn?def)\s+$/.test(before)) {
         names.delete(name);
@@ -103,7 +139,7 @@ export function prepare(dme: string, files: Map<string, string>) {
           && /^\s*\)/.test(text.slice(end, end + 16)));
       if (call) {
         if (mixed.has(name)) scope.calls.push({ name, offset: hit.index });
-      } else if (mixed.has(name) && direct.has(file) && !/^\s*#include\s+/m.test(text)) {
+      } else if (mixed.has(name) && direct.has(file) && canOverlay) {
         scope.shadow.add(name);
       } else {
         names.delete(name);
@@ -113,34 +149,60 @@ export function prepare(dme: string, files: Map<string, string>) {
   }
 
   const aliases = allocate(names, reserved);
+  let receiver = 'PascalReceiver';
+  for (let n = 2; reserved.has(receiver.toLowerCase()); n++) receiver = 'PascalReceiver' + n;
+  const { globals, edits } = planGlobals(candidates, aliases, code, receiver, pronouns);
   const define = (name: string) => '#define ' + name + ' ' + aliases.get(name) + '\n';
   const overlays = new Map<string, string>();
-  const body = dme.replace(/^#include "([^"]+)"/gm, (line, path) => {
-    const file = normalize(path);
+  function render(file: string) {
     const scope = scopes.get(file);
-    if (!scope) return line;
-    const disabled = [...scope.shadow].filter(n => aliases.has(n));
-    if (!disabled.length) return line;
+    const changes = edits.get(file) ?? [];
+    if (!scope && !changes.length) return file;
+    if (scope) {
+      for (const { name, offset } of scope.calls) {
+        if (!scope.shadow.has(name) || !aliases.has(name)) continue;
+        changes.push({ from: offset, to: offset + name.length, value: aliases.get(name)! });
+      }
+    }
     const original = files.get(file)!;
     let edited = '', pos = 0;
-    for (const { name, offset } of scope.calls) {
-      if (!scope.shadow.has(name) || !aliases.has(name)) continue;
-      edited += original.slice(pos, offset) + aliases.get(name);
-      pos = offset + name.length;
+    for (const { from, to, value } of changes.sort((a, b) => a.from - b.from || a.to - b.to)) {
+      if (from < pos) throw new Error('Overlapping proc rewrites in ' + file);
+      edited += original.slice(pos, from) + value;
+      pos = to;
     }
-    if (pos) {
-      const staged = output + '/' + file;
-      overlays.set(staged, edited + original.slice(pos));
-      line = '#include "' + staged.replaceAll('/', '\\') + '"';
-    }
+    if (!pos) return file;
+    const staged = output + '/' + file;
+    overlays.set(staged, edited + original.slice(pos));
+    return staged;
+  }
+  if (testSource && [...tests].some(file => edits.has(file))) {
+    const staged = output + '/' + testIndex;
+    const index = testSource.replace(testInclude, (_, path) => {
+      const file = posix.join(posix.dirname(testIndex), normalize(path));
+      const relative = posix.relative(posix.dirname(staged), tests.has(file) ? render(file) : file);
+      return '#include "' + relative.replaceAll('/', '\\') + '"';
+    });
+    overlays.set(staged, index);
+  }
+  const body = dme.replace(/^#include "([^"]+)"/gm, (line, path) => {
+    const file = normalize(path);
+    const staged = file === testIndex && overlays.has(output + '/' + file) ? output + '/' + file : render(file);
+    if (staged !== file) line = '#include "' + staged.replaceAll('/', '\\') + '"';
+    const scope = scopes.get(file);
+    const disabled = scope ? [...scope.shadow].filter(n => aliases.has(n)) : [];
+    if (!disabled.length) return line;
     return disabled.map(n => '#undef ' + n + '\n').join('') + line + '\n' + disabled.map(define).join('');
   });
-  const header = [...aliases.keys()].map(define).join('');
-  return { aliases, overlays, dme: header + body };
+  const owners = [...globals].sort().map(([name, owner]) => '"' + aliases.get(name) + '" = ' + owner);
+  const header = '#define DEPLOY_GLOBAL_RECEIVER "' + receiver + '"\n' +
+    '#define DEPLOY_GLOBAL_OWNERS alist(' + owners.join(', ') + ')\n' +
+    [...aliases.keys()].map(define).join('');
+  return { aliases, globals, overlays, dme: header + body };
 }
 
-// DreamMaker names the outputs after its input file. Compile beside the original
-// DME so that relative includes still work and a local checkout stays unchanged.
+// DreamMaker uses the input file name for the output files.
+// Put the temporary DME in the original directory to keep relative paths valid.
 export async function compileLocal(dme: string, compile: (file: string) => Promise<void>) {
   const base = dme.slice(0, -4);
   const temp = base + '.pascal-' + process.pid + '.m';
@@ -170,7 +232,7 @@ export async function stage(root: string, dme: string) {
   for (const file of ['__odlint.dm', '_maps/_basemap.dm']) {
     if (existsSync(join(root, file))) paths.push(file);
   }
-  // Bound concurrent reads on cold checkouts without opening thousands of files.
+  // Read the files in groups to limit the number of open files.
   const batch = 32;
   for (let i = 0; i < paths.length; i += batch) {
     await Promise.all(paths.slice(i, i + batch).map(async path => {
@@ -181,14 +243,18 @@ export async function stage(root: string, dme: string) {
   for (const [, path] of dme.matchAll(/^#include "([^"]+\.dme?)"/gm)) {
     if (!files.has(normalize(path))) throw new Error('Unscanned DM input: ' + path);
   }
-  const result = prepare(dme, files);
-  const { aliases, overlays } = result;
+  const result = prepare(dme, files, process.env.DEPLOY_GLOBAL_PROCS !== '0');
+  const { aliases, globals, overlays } = result;
   if (!aliases.size) throw new Error('No proc aliases generated');
-  for (const [file, source] of overlays) await Bun.write(join(root, file), source);
+  const entries = [...overlays];
+  for (let i = 0; i < entries.length; i += batch) {
+    await Promise.all(entries.slice(i, i + batch).map(([file, source]) => Bun.write(join(root, file), source)));
+  }
   const json = JSON.stringify(Object.fromEntries(aliases));
   await Bun.write(join(root, output, 'aliases.json'), json);
+  await Bun.write(join(root, output, 'globals.json'), JSON.stringify(Object.fromEntries([...globals].sort())));
 
-  console.log('PascalCase:', aliases.size, 'aliases,', overlays.size, 'mixed files in',
+  console.log('PascalCase:', aliases.size, 'aliases,', globals.size, 'globals,', overlays.size, 'files in',
     Math.round(performance.now() - start), 'ms');
   return '#define DEPLOY_PASCAL_PROCS\n' + result.dme;
 }

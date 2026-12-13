@@ -29,7 +29,7 @@
 		return
 
 	proc_name = SOURCE_PROC_NAME(proc_name) // APHELION EDIT ADDITION - PASCAL_PROCS
-	if(!hascall(object, COMPILED_PROC_NAME(proc_name))) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: if(!hascall(object, proc_name))
+	if(!_hascall(object, proc_name)) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: if(!hascall(object, proc_name))
 		to_chat(target_client, span_warning("Error: callproc_datum(): type [object.type] has no proc named [proc_name]."), confidential = TRUE)
 		return
 

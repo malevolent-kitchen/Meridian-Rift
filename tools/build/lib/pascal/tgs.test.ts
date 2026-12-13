@@ -70,3 +70,38 @@ test('TGS stages aliases by default, preserves a rollback switch and regenerates
     rmSync(root, { recursive: true });
   }
 });
+
+test('TGS and opted-in local builds share the global pass and discard stale moves', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'tgs-globals-'));
+  const dme = join(root, 'test.dme');
+  const original = '#include "code\\test.dm"\n';
+  const src = '/atom/proc/get_material_slots()\n\treturn material_slots?.Copy()\n/obj/read()\n\treturn get_material_slots()\n';
+  const manifest = () => JSON.parse(readFileSync(join(root, 'artifacts/pascal/globals.json'), 'utf8'));
+  const previous = process.env.DEPLOY_GLOBAL_PROCS;
+  try {
+    delete process.env.DEPLOY_GLOBAL_PROCS;
+    mkdirSync(join(root, 'code'));
+    writeFileSync(join(root, 'code/test.dm'), src);
+    writeFileSync(dme, original);
+    await prepareTgs(dme, true);
+    const staged = readFileSync(dme, 'utf8');
+    expect(staged).toContain('"GetMaterialSlots" = /atom');
+    expect(manifest()).toEqual({ get_material_slots: '/atom' });
+    writeFileSync(dme, original);
+    await pascal.compileLocal(dme, async path => {
+      expect('#define TGS\n' + readFileSync(path, 'utf8')).toBe(staged);
+      writeFileSync(path.replace(/\.dme$/, '.dmb'), 'compiled');
+      writeFileSync(path.replace(/\.dme$/, '.rsc'), 'resources');
+    });
+    process.env.DEPLOY_GLOBAL_PROCS = '0';
+    await prepareTgs(dme, true);
+    expect(manifest()).toEqual({});
+    expect(readFileSync(dme, 'utf8')).toContain('#define get_material_slots GetMaterialSlots');
+    expect(readFileSync(dme, 'utf8')).not.toContain('artifacts\\pascal\\code\\test.dm');
+    expect(readFileSync(join(root, 'code/test.dm'), 'utf8')).toBe(src);
+  } finally {
+    if (previous === undefined) delete process.env.DEPLOY_GLOBAL_PROCS;
+    else process.env.DEPLOY_GLOBAL_PROCS = previous;
+    rmSync(root, { recursive: true });
+  }
+});

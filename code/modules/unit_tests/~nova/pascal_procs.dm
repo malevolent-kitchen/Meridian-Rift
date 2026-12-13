@@ -1,5 +1,5 @@
 #ifdef DEPLOY_PASCAL_PROCS
-/// Exercise the generated deployment map through the same paths used by admin tools and Lua.
+/// This test uses the same proc names and calls as the admin tools and Lua.
 /datum/unit_test/pascal_procs
 	var/allow_call = FALSE
 	var/checked_name
@@ -14,7 +14,7 @@
 	return "child [..()]"
 
 /datum/unit_test/pascal_procs/Run()
-	// Construct the name like an external caller. Literal call targets are excluded by the scanner.
+	// Make the name at runtime. The preprocessor skips literal proc names.
 	var/original = "p_" + "they"
 	var/compiled = TYPE_PROC_REF(/datum, p_they)
 	TEST_ASSERT_NOTEQUAL(original, compiled, "Deployment aliases were not applied")
@@ -39,6 +39,7 @@
 	var/datum/callback/cb = CALLBACK(src, original)
 	TEST_ASSERT_EQUAL(cb.Invoke(), "child it", "Callback did not translate its delegate")
 	TEST_ASSERT_EQUAL(p_they(), "child it", "Direct call missed the override")
+	TEST_ASSERT_EQUAL(p_They(), "Child it", "Capitalization helper missed the override")
 	var/frame = "/datum (/datum): [compiled](\"[compiled]\")"
 	var/expected_frame = "/datum (/datum): [original](\"[compiled]\")"
 	for(var/owner in list("/datum/proc", "/datum/unit_test/pascal_procs"))
@@ -47,4 +48,57 @@
 		TEST_ASSERT_EQUAL(decode_proc_trace(trace), expected, "Wrong proc path, stack frame, or argument")
 		TEST_ASSERT_EQUAL(decode_proc_trace(expected), expected, "Changed a source trace")
 	TEST_ASSERT_EQUAL(decode_proc_trace("message [compiled]"), "message [compiled]", "Changed non-frame text")
+
+	// Admin tools, SDQL2, Lua and callbacks must still call the method on its original object.
+	original = "get_filter_" + "data"
+	compiled = COMPILED_PROC_NAME(original)
+	if(deployment_proc_owner(compiled))
+		TEST_ASSERT(!hascall(src, compiled), "Expected a global implementation")
+		TEST_ASSERT(_hascall(src, original), "Source method not discoverable")
+		TEST_ASSERT(!_hascall(src, "get_" + "clamped_volume"), "Item method exposed on a datum")
+		// Request the original list. A copy cannot show that the call used the correct object and arguments.
+		var/list/expected_filter = list("name" = "deployment test")
+		filter_data = list(expected_filter)
+		var/list/named_args = list("copy_data" = FALSE, "name" = expected_filter["name"])
+		allow_call = FALSE
+		checked_name = null
+		TEST_ASSERT_NULL(HandleUserlessProcCall("global test", src, compiled, named_args), "Denied method returned data")
+		TEST_ASSERT_EQUAL(checked_name, original, "Wrong name in CanProcCall")
+		TEST_ASSERT_NULL(HandleUserlessProcCall("global test", GLOBAL_PROC, compiled, list(src, expected_filter["name"], FALSE)), "Moved proc bypassed permission checks")
+		allow_call = TRUE
+		TEST_ASSERT_EQUAL(HandleUserlessProcCall("global test", src, original, named_args), expected_filter, "Named call lost its receiver or arguments")
+		TEST_ASSERT_EQUAL(length(named_args), 2, "Dynamic dispatch changed the argument list")
+		var/datum/callback/moved = CALLBACK(src, original, expected_filter["name"], FALSE)
+		TEST_ASSERT_EQUAL(moved.Invoke(), expected_filter, "Moved callback failed")
+		TEST_ASSERT_EQUAL(moved.InvokeAsync(), expected_filter, "Async callback failed")
+		filter_data = null
+		var/global_trace = "proc name: [compiled] (/proc/[compiled])\n  source file: artifacts/pascal/code/test.dm,17\n  call stack:\n[compiled](null, \"[compiled]\")\n"
+		var/source_trace = "proc name: [original] (/datum/proc/[original])\n  source file: code/test.dm,17\n  call stack:\n[original](null, \"[compiled]\")\n"
+		TEST_ASSERT_EQUAL(decode_proc_trace(global_trace), source_trace, "Lost the source type or changed a stack argument")
+		TEST_ASSERT_EQUAL(decode_proc_trace(source_trace), source_trace, "Source stack was translated twice")
+
+	// Compare direct calls, Atom ProcCall and SDQL2 on the same item.
+	var/obj/item/crowbar/item = allocate(/obj/item/crowbar)
+	TEST_ASSERT_EQUAL(REPLACE_PRONOUNS("%PRONOUN_They %PRONOUN_are", item, PLURAL), "They are", "Pronoun lookup lost the target or gender")
+	var/obj/item/missing_item
+	var/evaluations = 0
+	TEST_ASSERT_NULL(missing_item?.get_filter_data(++evaluations), "Expected null from an optional call on null")
+	TEST_ASSERT_EQUAL(evaluations, 0, "An optional call on null evaluated its arguments")
+	var/list/expected_results = list()
+	expected_results["p_" + "they"] = item.p_they()
+	expected_results["get_" + "clamped_volume"] = item.get_clamped_volume()
+	for(var/source_name, expected_result in expected_results)
+		TEST_ASSERT(_hascall(item, source_name), "Atom ProcCall could not resolve [source_name]")
+		TEST_ASSERT_EQUAL(HandleUserlessProcCall("atom test", item, source_name, list()), expected_result, "Atom ProcCall failed for [source_name]")
+		var/list/parsed = SDQL_parse(SDQL2_tokenize("CALL [source_name]() ON /obj/item"))
+		TEST_ASSERT_EQUAL(length(parsed), 1, "Could not parse an SDQL call to [source_name]")
+		var/list/tree = parsed[1]
+		for(var/is_superuser in list(FALSE, TRUE))
+			var/datum/sdql2_query/query = new(tree, is_superuser)
+			var/previous_usr = usr
+			usr = GLOB.AdminProcCallHandler
+			var/result = world.SDQL_var(item, tree["call"][1], 1, item, is_superuser, query)
+			usr = previous_usr
+			qdel(query)
+			TEST_ASSERT_EQUAL(result, expected_result, "SDQL failed for [source_name] with superuser=[is_superuser]")
 #endif

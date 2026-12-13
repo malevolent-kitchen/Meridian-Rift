@@ -52,6 +52,13 @@
 	return get_step(Ref, Dir)
 
 /proc/_hascall(object, procname)
+	// APHELION EDIT ADDITION START - PASCAL_PROCS
+	#ifdef DEPLOY_PASCAL_PROCS
+	var/owner = deployment_proc_owner(COMPILED_PROC_NAME(procname))
+	if(owner)
+		return istype(object, owner)
+	#endif
+	// APHELION EDIT ADDITION END
 	return hascall(object, COMPILED_PROC_NAME(procname)) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: return hascall(object, procname)
 
 /proc/_hearers(Depth = world.view, Center = usr)
