@@ -16,7 +16,7 @@
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 
 /obj/item/clothing/suit/toggle/jacket/croptop_bomber_jacket/setup_reskins()
-	AddComponent(/datum/component/reskinable_item, /datum/atom_skin/croptop_bomber_jacket)
+	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/croptop_bomber_jacket)
 
 /obj/item/clothing/suit/toggle/jacket/croptop_bomber_jacket/stripe
 	icon_state = "/obj/item/clothing/suit/toggle/jacket/croptop_bomber_jacket/stripe"

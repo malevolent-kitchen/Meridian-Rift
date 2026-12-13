@@ -100,20 +100,14 @@
 	if(isitem(source))
 		var/obj/item/item_source = source
 		item_source.update_slot_icon()
-// APHELION EDIT ADDITION START - reskins keep the toggle
 
-/**
- * Signal proc for COMSIG_OBJ_RESKIN.
- * The skin set the closed icon state. We take it as the new base, then toggle the icon again if it was toggled.
- *
- * source - the atom that got reskinned (parent)
- * skin_name - the name of the skin
- */
-/datum/component/toggle_icon/proc/on_reskin(atom/source, skin_name)
+// APHELION EDIT ADDITION START - Reskins keep the toggle
+/// A skin supplies the closed state. Restore the toggle before the caller redraws the slot.
+/datum/component/toggle_icon/proc/on_reskin(atom/source)
 	SIGNAL_HANDLER
 
 	var/closed_state = source.icon_state
-	if(closed_state == "[source.base_icon_state || inferred_base_icon_state]_t")
+	if(toggled && closed_state == "[source.base_icon_state || inferred_base_icon_state]_t")
 		return // the skin left the icon alone
 
 	if(source.base_icon_state)
@@ -125,8 +119,6 @@
 	if(item_source && item_source.worn_icon_state == closed_state)
 		item_source.worn_icon_state = null // otherwise the worn sprite stays closed
 
-	if(!toggled)
-		return
-	source.icon_state = "[closed_state]_t"
-	item_source?.update_slot_icon()
+	if(toggled)
+		source.icon_state = "[closed_state]_t"
 // APHELION EDIT ADDITION END
