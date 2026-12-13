@@ -94,9 +94,16 @@ export function useChatPersistence() {
       storage.get('chat-messages'),
     ]);
 
+    // APHELION EDIT ADDITION START - CHAT_SETTINGS
+    // A corrupt history must not stop valid tabs from loading.
     if (messages) {
-      handleMessages(messages);
+      try {
+        handleMessages(messages);
+      } catch {
+        showStorageProblem("Couldn't restore your chat history.");
+      }
     }
+    // APHELION EDIT ADDITION END
 
     // Empty settings, set defaults
     if (!state) {

@@ -6,10 +6,12 @@
  * @license MIT
  */
 
+export const IMPL_UNAVAILABLE = 0; // APHELION EDIT ADDITION - CHAT_SETTINGS
 export const IMPL_HUB_STORAGE = 1;
 export const IMPL_IFRAME_INDEXED_DB = 2;
 
 export type StorageImplementation =
+  | typeof IMPL_UNAVAILABLE
   | typeof IMPL_HUB_STORAGE
   | typeof IMPL_IFRAME_INDEXED_DB;
 
@@ -40,7 +42,6 @@ const testHubStorage = testGeneric(
 
 const STORAGE_CDN_TIMEOUT = 5000;
 const persistedStorageKeys = ['panel-settings', 'chat-state', 'chat-messages'];
-const legacyHubMigrationKeys = ['panel-settings'];
 // APHELION EDIT ADDITION START - CHAT_SETTINGS
 /** What one try at a read returns if the iframe errored or didn't answer in time */
 const NO_ANSWER = Symbol('no answer');
@@ -86,14 +87,11 @@ class HubStorageBackend implements StorageBackend {
 }
 // APHELION EDIT ADDITION START - CHAT_SETTINGS
 
-/** Whether byondstorage was already on when the page loaded. It has to be asked now: once it's been turned off, window.hubStorage is still there and just saves nothing */
-const hubStorageStartedOn = testHubStorage();
 /** The last use of byondstorage. Uses go one after another, so one can't turn it off under the next */
 let lastHubStorageUse: Promise<unknown> = Promise.resolve();
 
 /** Turns byondstorage on. Returns whether it came up */
 function turnOnHubStorage(): Promise<boolean> {
-  if (hubStorageStartedOn) return Promise.resolve(true);
   const cameUp = new Promise<boolean>((resolve) => {
     const onUpdated = () => {
       clearTimeout(timeout);
@@ -110,43 +108,20 @@ function turnOnHubStorage(): Promise<boolean> {
   return cameUp;
 }
 
-/** Runs `use` with byondstorage turned on, and turns it back off after. Returns NO_ANSWER if it didn't come up or `use` threw */
-function withHubStorage<T>(
-  use: (hub: HubStorageBackend) => Promise<T>,
-): Promise<T | typeof NO_ANSWER> {
-  const thisUse = lastHubStorageUse.then(async () => {
-    try {
-      if (!(await turnOnHubStorage())) return NO_ANSWER;
-      return await use(new HubStorageBackend());
-    } catch {
-      return NO_ANSWER;
-    } finally {
-      if (!hubStorageStartedOn) {
-        Byond.winset(null, 'browser-options', '-byondstorage');
-      }
-    }
-  });
-  lastHubStorageUse = thisUse;
-  return thisUse;
-}
-
-/** Returns the backed up settings, or undefined if there's no backup or it's unreadable */
-async function readSettingsBackup(hub: HubStorageBackend): Promise<any> {
-  try {
-    return await hub.get(SETTINGS_BACKUP_KEY);
-  } catch {
-    return undefined;
-  }
+/** Only an absent Meridian backup permits falling back to the old shared key. */
+async function readHubSettings(hub: HubStorageBackend): Promise<unknown> {
+  return (await hub.get(SETTINGS_BACKUP_KEY)) ?? hub.get(SETTINGS_KEY);
 }
 // APHELION EDIT ADDITION END
 
-export class IFrameIndexedDbBackend implements StorageBackend { // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: class IFrameIndexedDbBackend implements StorageBackend {
+export class IFrameIndexedDbBackend implements StorageBackend {
+  // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: class IFrameIndexedDbBackend implements StorageBackend {
   public impl: StorageImplementation;
 
   private documentElement: HTMLIFrameElement;
   private iframeWindow: Window;
   private onReadTimeout: (key: string) => void;
-  // keys we asked for but never heard back about. this is like, so we can differientate them from "keys that just had no value at all"
+  // A successful read of an empty key is different from receiving no answer.
   private unreadKeys = new Set<string>();
   // APHELION EDIT ADDITION START - CHAT_SETTINGS
   /** Whether a failed read gets a second try. Turned off after a read fails twice, since the store's likely down */
@@ -183,16 +158,8 @@ export class IFrameIndexedDbBackend implements StorageBackend { // APHELION EDIT
         STORAGE_CDN_TIMEOUT,
       );
 
-      fetch(Byond.storageCdn, { method: 'HEAD' })
-        .then((response) => {
-          if (response.status !== 200) {
-            resolveReady(false);
-          }
-        })
-        .catch(() => {
-          resolveReady(false);
-        });
-
+      // APHELION EDIT CHANGE - CHAT_SETTINGS
+      // An independent HEAD request can fail even when this iframe is usable.
       window.addEventListener('message', listener);
     });
 
@@ -234,11 +201,6 @@ export class IFrameIndexedDbBackend implements StorageBackend { // APHELION EDIT
     return this.unreadKeys.has(key);
   }
 
-  /** Stops `key` from being saved, for when we couldn't find out what the player had under it */
-  markUnread(key: string): void {
-    this.unreadKeys.add(key);
-  }
-
   /** Throws out the iframe that didn't load and tries a new one */
   async retryReady(): Promise<boolean | null> {
     await this.destroy();
@@ -246,7 +208,8 @@ export class IFrameIndexedDbBackend implements StorageBackend { // APHELION EDIT
   }
 
   // APHELION EDIT ADDITION END
-  private async ask(key: string): Promise<any> { // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: async get(key: string): Promise<any> {
+  private async ask(key: string): Promise<any> {
+    // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: async get(key: string): Promise<any> {
     const promise = new Promise((resolve) => {
       const listener = (message: MessageEvent) => {
         if (
@@ -298,19 +261,17 @@ export class IFrameIndexedDbBackend implements StorageBackend { // APHELION EDIT
  * Web Storage Proxy object, which selects the best backend available
  * depending on the environment.
  */
-export class StorageProxy { // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: class StorageProxy {
-  private backendPromise: Promise<StorageBackend>;
+export class StorageProxy {
+  // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: class StorageProxy {
+  private backendPromise: Promise<StorageBackend | undefined>;
   private diagnostics: StorageDiagnostic[] = [];
   private listener?: (diagnostic: StorageDiagnostic) => void;
   // APHELION EDIT ADDITION START - CHAT_SETTINGS
-  /** Keys with a read still out. Nothing saves over them until it's back, since all there is to save before that is the defaults */
-  private beingRead = new Set<string>();
-  /** Whether the settings backup can be saved over. Not before we know the settings we hold are the player's, so the defaults never replace a backup we couldn't read */
-  private canBackUpSettings = false;
-  /** The newest settings waiting to be backed up */
-  private settingsToBackUp: unknown;
-  /** Whether the waiting settings are only what we loaded. Those fill a missing backup and never replace one, since another server's copy of this code shares it */
-  private onlyFillingBackup = false;
+  /** A successful load or an explicit import permits saves on either backend. */
+  private writable = new Set<string>();
+  private loading = new Map<string, Promise<unknown>>();
+  // BYOND leaves a handle behind after disabling storage. Check it only at startup.
+  private readonly hubStartedOn = testHubStorage();
   private settingsBackupTimer?: ReturnType<typeof setTimeout>;
   // APHELION EDIT ADDITION END
 
@@ -334,75 +295,21 @@ export class StorageProxy { // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: 
       // already be enabled by another window/server, but the iframe origin is
       // the server-configured storage boundary.
       if (Byond.storageCdn) {
-        const iframe = new IFrameIndexedDbBackend(() => // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: const iframe = new IFrameIndexedDbBackend((key) =>
+        const iframe = new IFrameIndexedDbBackend(() =>
+          // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: const iframe = new IFrameIndexedDbBackend((key) =>
           this.log(
             'warn',
             "Some of your saved chat data didn't load in time. Using defaults for now, and not saving over what you had.", // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: `Timed out reading '${key}'. Using defaults for now, and not saving over what you had.`,
           ),
         );
 
-        if ((await iframe.ready()) === true || (await iframe.retryReady()) === true) { // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: if ((await iframe.ready()) === true) {
+        if (
+          (await iframe.ready()) === true ||
+          (await iframe.retryReady()) === true
+        ) {
+          // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: if ((await iframe.ready()) === true) {
           this.log('info', `Using iframe storage (${Byond.storageCdn})`);
-
-          if (await iframe.get('byondstorage-migrated')) return iframe;
-
-          const iframeHasPersistedStorage = (
-            await Promise.all(
-              persistedStorageKeys.map((setting) => iframe.get(setting)),
-            )
-          ).some((settings) => settings !== undefined);
-
-          if (!iframeHasPersistedStorage) {
-            this.log(
-              'info',
-              'No existing iframe data, migrating from byondstorage',
-            );
-            const hubStorageWasEnabled = testHubStorage();
-            if (!hubStorageWasEnabled) {
-              Byond.winset(null, 'browser-options', '+byondstorage');
-
-              await new Promise<void>((resolve) => {
-                document.addEventListener(
-                  'byondstorageupdated',
-                  () => {
-                    // This event is emitted *before* byondstorage is actually
-                    // created, so we have to wait a little bit before using it.
-                    setTimeout(resolve, 1);
-                  },
-                  { once: true },
-                );
-              });
-            }
-
-            const hub = new HubStorageBackend();
-
-            // Migrate safe legacy settings from byondstorage to the IFrame.
-            // Chat history may contain server-specific HTML/components from
-            // other codebases that shared the old byondstorage namespace.
-            await Promise.all(
-              legacyHubMigrationKeys.map(async (setting) => {
-                try {
-                  const settings = (await readSettingsBackup(hub)) ?? (await hub.get(setting)); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: const settings = await hub.get(setting);
-                  if (settings !== undefined) {
-                    await iframe.set(setting, settings);
-                    this.log('info', `Migrated '${setting}' from byondstorage`);
-                  }
-                } catch {
-                  this.log(
-                    'warn',
-                    `Failed to migrate '${setting}' from byondstorage`,
-                  );
-                }
-              }),
-            );
-
-            if (!hubStorageWasEnabled) {
-              Byond.winset(null, 'browser-options', '-byondstorage');
-            }
-          }
-
-          await iframe.set('byondstorage-migrated', true);
-
+          await this.migrate(iframe);
           return iframe;
         }
 
@@ -415,138 +322,159 @@ export class StorageProxy { // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: 
         this.log('info', 'No storage CDN configured');
       }
 
-      if (testHubStorage()) {
-        this.log('warn', 'Falling back to hubStorage (byondstorage)');
+      if (this.hubStartedOn || (await turnOnHubStorage())) {
+        this.log(Byond.storageCdn ? 'warn' : 'info', 'Using BYOND storage.');
         return new HubStorageBackend();
       }
 
-      // IFrame hasn't worked out for us, we'll need to enable byondstorage
-      this.log('warn', 'Enabling byondstorage as last resort');
-      Byond.winset(null, 'browser-options', '+byondstorage');
-
-      return new Promise((resolve) => {
-        const listener = () => {
-          document.removeEventListener('byondstorageupdated', listener);
-
-          // This event is emitted *before* byondstorage is actually created
-          // so we have to wait a little bit before we can use it
-          setTimeout(() => resolve(new HubStorageBackend()), 1);
-        };
-
-        document.addEventListener('byondstorageupdated', listener);
-      });
+      this.log(
+        'warn',
+        'Storage is unavailable. Changes will only last this session.',
+      );
     })();
   }
 
+  // APHELION EDIT ADDITION START - CHAT_SETTINGS
+  /** Serialize temporary uses so one backup cannot disable storage for another. */
+  private withHubStorage<T>(
+    use: (hub: HubStorageBackend) => Promise<T>,
+  ): Promise<T | typeof NO_ANSWER> {
+    const result = lastHubStorageUse.then(async () => {
+      try {
+        if (!this.hubStartedOn && !(await turnOnHubStorage())) return NO_ANSWER;
+        return await use(new HubStorageBackend());
+      } catch {
+        return NO_ANSWER;
+      } finally {
+        if (!this.hubStartedOn) {
+          Byond.winset(null, 'browser-options', '-byondstorage');
+        }
+      }
+    });
+    lastHubStorageUse = result;
+    return result;
+  }
+
+  /** Only a completely empty, readable store can inherit the old shared key. */
+  private async migrate(iframe: IFrameIndexedDbBackend): Promise<void> {
+    const marker = 'byondstorage-migrated';
+    if ((await iframe.get(marker)) || iframe.isUnread(marker)) return;
+
+    const values = await Promise.all(
+      persistedStorageKeys.map((key) => iframe.get(key)),
+    );
+    if (persistedStorageKeys.some((key) => iframe.isUnread(key))) return;
+
+    if (values.every((value) => value === undefined)) {
+      const settings = await this.withHubStorage(readHubSettings);
+      if (settings === NO_ANSWER) return;
+      if (settings !== undefined) await iframe.set(SETTINGS_KEY, settings);
+    }
+    await iframe.set(marker, true);
+  }
+  // APHELION EDIT ADDITION END
+
   async getImpl(): Promise<StorageImplementation> {
-    return (await this.backendPromise).impl;
+    return (await this.backendPromise)?.impl ?? IMPL_UNAVAILABLE;
   }
 
   // APHELION EDIT ADDITION START - CHAT_SETTINGS
-  /** Returns what's saved under `key`. If the store has lost the panel's settings, they're brought back from the backup first */
-  async get(key: string): Promise<any> {
+  get(key: string): Promise<any> {
     if (!persistedStorageKeys.includes(key)) return this.getStored(key);
-    this.beingRead.add(key);
-    try {
-      const stored = await this.getStored(key);
-      return key === SETTINGS_KEY ? await this.orBackedUpSettings(stored) : stored;
-    } finally {
-      this.beingRead.delete(key);
-    }
+    const pending = this.loading.get(key);
+    if (pending) return pending;
+
+    this.writable.delete(key);
+    const read = this.getStored(key).finally(() => this.loading.delete(key));
+    this.loading.set(key, read);
+    return read;
   }
 
-  /** Takes the settings the store gave us. Returns them, or the backed up ones if the store answered that it has none */
-  private async orBackedUpSettings(stored: unknown): Promise<unknown> {
+  private async getStored(key: string): Promise<any> {
     const backend = await this.backendPromise;
-    if (!(backend instanceof IFrameIndexedDbBackend)) return stored;
-    if (stored !== undefined) {
-      this.canBackUpSettings = true;
-      this.backUpSettings(stored, true);
-      return stored;
-    }
-    // the store didn't answer, so the player's settings may well still be in it
-    if (backend.isUnread(SETTINGS_KEY)) return undefined;
+    if (!backend) return undefined;
+    try {
+      const panel = key === SETTINGS_KEY;
+      let value =
+        panel && Byond.storageCdn && backend instanceof HubStorageBackend
+          ? await readHubSettings(backend)
+          : await backend.get(key);
 
-    const backup = await withHubStorage(readSettingsBackup);
-    if (backup === NO_ANSWER) {
-      // we can't tell a new player from one whose store got emptied, so save nothing and look again next time
-      backend.markUnread(SETTINGS_KEY);
-      this.log(
-        'warn',
-        "Your saved settings couldn't be checked. Using defaults for now, and not saving over what you had.",
-      );
+      if (backend instanceof IFrameIndexedDbBackend) {
+        if (backend.isUnread(key)) return undefined;
+        if (panel && value !== undefined) {
+          this.backUpSettings(value, true);
+        } else if (panel) {
+          // An unavailable backup must not authorize saving defaults.
+          value = await this.withHubStorage((hub) =>
+            hub.get(SETTINGS_BACKUP_KEY),
+          );
+          if (value === NO_ANSWER) {
+            this.log(
+              'warn',
+              "Couldn't check your backup. Settings won't be saved this session.",
+            );
+            return undefined;
+          }
+          if (value !== undefined) await backend.set(key, value);
+        }
+      }
+
+      if (persistedStorageKeys.includes(key)) this.writable.add(key);
+      return value;
+    } catch {
+      this.log('warn', `Couldn't read '${key}'. Your saved copy will be kept.`);
       return undefined;
     }
-    this.canBackUpSettings = true;
-    if (backup === undefined) return undefined;
-
-    await backend.set(SETTINGS_KEY, backup);
-    this.log('info', 'Saved settings were gone, restored from byondstorage');
-    return backup;
   }
 
-  /** Copies `settings` to the backup once they've sat unchanged for a moment. With `onlyFilling`, only if there's no backup yet */
+  /** A load can fill an absent backup. Only an edit can replace one. */
   private backUpSettings(settings: unknown, onlyFilling = false): void {
-    if (!this.canBackUpSettings) return;
-    this.settingsToBackUp = settings;
-    this.onlyFillingBackup = onlyFilling;
     clearTimeout(this.settingsBackupTimer);
     this.settingsBackupTimer = setTimeout(() => {
-      const newest = this.settingsToBackUp;
-      const onlyFill = this.onlyFillingBackup;
-      withHubStorage(async (hub) => {
-        const backedUp = await readSettingsBackup(hub);
-        if (onlyFill && backedUp !== undefined) return;
-        // a save rewrites the whole byondstorage file, so skip it when nothing's new
-        if (JSON.stringify(backedUp) === JSON.stringify(newest)) return;
-        await hub.set(SETTINGS_BACKUP_KEY, newest);
+      this.withHubStorage(async (hub) => {
+        const backup = await hub.get(SETTINGS_BACKUP_KEY);
+        if (onlyFilling && backup !== undefined) return;
+        if (JSON.stringify(backup) === JSON.stringify(settings)) return;
+        await hub.set(SETTINGS_BACKUP_KEY, settings);
       });
     }, SETTINGS_BACKUP_DELAY);
   }
 
-  // APHELION EDIT ADDITION END
-  private async getStored(key: string): Promise<any> { // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: async get(key: string): Promise<any> {
+  /** Apply an import after startup so a late read cannot undo it. */
+  async allowSaving(...keys: string[]): Promise<void> {
+    await Promise.all(this.loading.values());
     const backend = await this.backendPromise;
-    try {
-      return await backend.get(key);
-    } catch {
-      // usually a save that got cut off halfway, so it isn't valid json anymore. nothing in there to rescue, and letting it throw leaves chat dead on every join
-      this.log(
-        'warn',
-        `Your saved '${key}' was unreadable, so it's starting fresh.`,
-      );
-      return undefined;
+    for (const key of keys) {
+      if (backend instanceof IFrameIndexedDbBackend) backend.markRead(key);
+      this.writable.add(key);
     }
   }
 
-  // APHELION EDIT ADDITION START - CHAT_SETTINGS
-  /** Lets `keys` be saved even if they couldn't be read, like when the player imports a settings file */
-  async allowSaving(...keys: string[]): Promise<void> {
-    const backend = await this.backendPromise;
-    if (!(backend instanceof IFrameIndexedDbBackend)) return;
-    for (const key of keys) backend.markRead(key);
-    if (keys.includes(SETTINGS_KEY)) this.canBackUpSettings = true;
-  }
-
-  // APHELION EDIT ADDITION END
   async set(key: string, value: any): Promise<void> {
-    if (this.beingRead.has(key)) return; // APHELION EDIT ADDITION - CHAT_SETTINGS
+    if (persistedStorageKeys.includes(key) && !this.writable.has(key)) return;
     const backend = await this.backendPromise;
-    // return backend.set(key, value); // APHELION EDIT REMOVAL - CHAT_SETTINGS
-    // APHELION EDIT ADDITION START - CHAT_SETTINGS
+    if (!backend) return;
+    if (
+      key === SETTINGS_KEY &&
+      Byond.storageCdn &&
+      backend instanceof HubStorageBackend
+    ) {
+      return backend.set(SETTINGS_BACKUP_KEY, value);
+    }
     await backend.set(key, value);
-    if (key === SETTINGS_KEY) this.backUpSettings(value);
-    // APHELION EDIT ADDITION END
+    if (key === SETTINGS_KEY && backend instanceof IFrameIndexedDbBackend) {
+      this.backUpSettings(value);
+    }
   }
+  // APHELION EDIT ADDITION END
 
   async remove(key: string): Promise<void> {
-    const backend = await this.backendPromise;
-    return backend.remove(key);
+    return (await this.backendPromise)?.remove(key);
   }
 
   async clear(): Promise<void> {
-    const backend = await this.backendPromise;
-    return backend.clear();
+    return (await this.backendPromise)?.clear();
   }
 }
 

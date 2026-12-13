@@ -1,6 +1,7 @@
 import {
   IMPL_HUB_STORAGE,
   IMPL_IFRAME_INDEXED_DB,
+  IMPL_UNAVAILABLE,
   type StorageImplementation,
   storage,
 } from 'common/storage';
@@ -235,9 +236,15 @@ function StorageIndicator() {
   }, []);
 
   switch (impl) {
+    case IMPL_UNAVAILABLE:
+      return (
+        <Box inline color="bad">
+          Storage unavailable
+        </Box>
+      );
     case IMPL_IFRAME_INDEXED_DB:
       return (
-        <Tooltip content={`Saved to the storage CDN (${Byond.storageCdn}).`}>
+        <Tooltip content={`Browser storage for ${Byond.storageCdn}`}>
           <Box inline color="good">
             <Icon mr={0.5} name="cloud" />
             Storage CDN
@@ -246,7 +253,13 @@ function StorageIndicator() {
       );
     case IMPL_HUB_STORAGE:
       return (
-        <Tooltip content="The storage CDN did not load, so settings are saved in BYOND's built-in storage instead.">
+        <Tooltip
+          content={
+            Byond.storageCdn
+              ? 'Using BYOND storage. When the CDN returns, its saved settings take priority.'
+              : "Using BYOND's built-in storage."
+          }
+        >
           <Box inline color="average">
             <Icon mr={0.5} name="hard-drive" />
             byondstorage (fallback)

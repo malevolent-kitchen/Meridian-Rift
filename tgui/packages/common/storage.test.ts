@@ -1,5 +1,5 @@
 // THIS IS AN APHELION UI FILE
-import { afterEach, describe, expect, it, jest, mock } from 'bun:test';
+import { afterEach, describe, expect, it, jest, mock, spyOn } from 'bun:test';
 import {
   IFrameIndexedDbBackend,
   IMPL_IFRAME_INDEXED_DB,
@@ -69,6 +69,32 @@ afterEach(() => {
 });
 
 describe('iframe storage reads', () => {
+  it('accepts a ready iframe even when the server rejects HEAD', async () => {
+    const byond = Byond as unknown as { storageCdn: string };
+    const cdn = byond.storageCdn;
+    byond.storageCdn = 'about:blank';
+    const head = spyOn(globalThis, 'fetch').mockRejectedValue(
+      new Error('HEAD unavailable'),
+    );
+    const backend = new IFrameIndexedDbBackend(() => {});
+    try {
+      const ready = backend.ready();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const frame = document.querySelector('iframe')!;
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: frame.contentWindow,
+          data: 'ready',
+        }),
+      );
+      expect(await ready).toBe(true);
+    } finally {
+      head.mockRestore();
+      byond.storageCdn = cdn;
+      await backend.destroy();
+    }
+  });
+
   it('does not save over a key while its read is still waiting', async () => {
     let answer: (reply: Reply) => void = () => {};
     const { backend, seen } = backendOver(
@@ -172,6 +198,20 @@ describe('importing settings from byondstorage', () => {
     expect(warnings).toHaveLength(1);
   });
 
+  for (const missing of [
+    'byondstorage-migrated',
+    'panel-settings',
+    'chat-state',
+    'chat-messages',
+  ]) {
+    it(`skips migration when only ${missing} fails`, async () => {
+      const { writes } = await proxyOver((key) =>
+        key === missing ? { error: 'InvalidStateError' } : { value: undefined },
+      );
+      expect(writes).toEqual([]);
+    });
+  }
+
   it('imports into a store that answered it is empty', async () => {
     const { writes, warnings } = await proxyOver(() => ({ value: undefined }));
     expect(writes).toEqual(['panel-settings', 'byondstorage-migrated']);
@@ -220,7 +260,11 @@ describe('the settings backup in byondstorage', () => {
     disk: Record<string, unknown>,
     comesUp: () => boolean = () => true,
   ) {
-    const file = { on: false, disk: {} as Record<string, string> };
+    const file = {
+      on: false,
+      disk: {} as Record<string, string>,
+      failOnce: '',
+    };
     for (const [key, value] of Object.entries(disk)) {
       file.disk[key] = JSON.stringify(value);
     }
@@ -231,7 +275,13 @@ describe('the settings backup in byondstorage', () => {
       file.on = true;
       Object.assign(window, {
         hubStorage: {
-          getItem: (key: string) => file.disk[key] ?? null,
+          getItem: (key: string) => {
+            if (key === file.failOnce) {
+              file.failOnce = '';
+              throw new Error('Transient read error');
+            }
+            return file.disk[key] ?? null;
+          },
           setItem: (key: string, saved: string) => {
             if (file.on) file.disk[key] = saved;
           },
@@ -272,15 +322,16 @@ describe('the settings backup in byondstorage', () => {
     }
   }
 
-  async function proxyOver(answer: (key: string) => Reply) {
+  async function proxyOver(answer: (key: string) => Reply, ready = true) {
     jest.useFakeTimers();
     byond.storageCdn = 'https://cdn.invalid/iframe.html';
     const frame = fakeIframe(answer);
+    IFrameIndexedDbBackend.prototype.destroy = async () => {};
     IFrameIndexedDbBackend.prototype.ready = async function (
       this: IFrameIndexedDbBackend,
     ) {
       Object.assign(this, { iframeWindow: frame });
-      return true;
+      return ready;
     };
     const proxy = new StorageProxy();
     await pump(proxy.getImpl());
@@ -308,6 +359,62 @@ describe('the settings backup in byondstorage', () => {
     expect(seen.saved['panel-settings']).toEqual({ fontSize: 16 });
     expect(file.on).toBe(false);
   });
+
+  it('never imports legacy preferences when reading the backup throws', async () => {
+    const { file } = fakeByondStorage({
+      [BACKUP]: { fontSize: 18 },
+      'panel-settings': { fontSize: 9 },
+    });
+    file.failOnce = BACKUP;
+    const { proxy, seen } = await proxyOver(() => ({}));
+    expect(seen.writes).toEqual([]);
+    expect(await pump(proxy.get('panel-settings'))).toEqual({ fontSize: 18 });
+  });
+
+  it('keeps both stores untouched after a failed backup read', async () => {
+    const { file, saved } = fakeByondStorage({ [BACKUP]: { fontSize: 18 } });
+    const { proxy, seen } = await proxyOver(migratedWith());
+    file.failOnce = BACKUP;
+    expect(await pump(proxy.get('panel-settings'))).toBeUndefined();
+    await proxy.set('panel-settings', { fontSize: 13 });
+    await afterBackupDelay();
+    expect(seen.writes).toEqual([]);
+    expect(saved(BACKUP)).toEqual({ fontSize: 18 });
+  });
+
+  it('uses the Meridian backup for both reads and edits during a CDN outage', async () => {
+    const { saved } = fakeByondStorage({
+      [BACKUP]: { fontSize: 18 },
+      'panel-settings': { fontSize: 9 },
+    });
+    const { proxy } = await proxyOver(() => ({}), false);
+    expect(await proxy.get('panel-settings')).toEqual({ fontSize: 18 });
+    await proxy.set('panel-settings', { fontSize: 20 });
+    expect(saved(BACKUP)).toEqual({ fontSize: 20 });
+    expect(saved('panel-settings')).toEqual({ fontSize: 9 });
+  });
+
+  it('blocks fallback writes when reading the legacy key throws', async () => {
+    const { file, saved } = fakeByondStorage({
+      'panel-settings': { fontSize: 18 },
+    });
+    file.failOnce = 'panel-settings';
+    const { proxy } = await proxyOver(() => ({}), false);
+    expect(await proxy.get('panel-settings')).toBeUndefined();
+    await proxy.set('panel-settings', { fontSize: 13 });
+    expect(saved('panel-settings')).toEqual({ fontSize: 18 });
+    expect(saved(BACKUP)).toBeUndefined();
+  });
+
+  for (const ready of [true, false]) {
+    it(`finishes ${ready ? 'migration' : 'fallback'} when BYOND never answers`, async () => {
+      fakeByondStorage({}, () => false);
+      const { proxy, seen } = await proxyOver(() => ({}), ready);
+      expect(await pump(proxy.get('panel-settings'))).toBeUndefined();
+      await proxy.set('panel-settings', { fontSize: 13 });
+      expect(seen.writes).toEqual([]);
+    });
+  }
 
   it('brings them back in a store that was already marked migrated', async () => {
     fakeByondStorage({ [BACKUP]: { fontSize: 16 } });
