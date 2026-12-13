@@ -52,7 +52,11 @@
 	greyscale_config = greyscale_item_path::greyscale_config
 	greyscale_colors = greyscale_item_path::greyscale_colors
 
-	// APHELION EDIT REMOVAL - Keep new_icon_state for applying and clearing skins. USES_BASE_GREYSCALE_PREVIEW handles duplicate map icons.
+	/* // APHELION EDIT REMOVAL START - Keep new_icon_state for applying and clearing skins. USES_BASE_GREYSCALE_PREVIEW handles duplicate map icons.
+	// The icon isn't 'new'. So we don't make an extra icon in map_icons.
+	if(greyscale_item_path::post_init_icon_state == new_icon_state)
+		new_icon_state = null
+	*/ // APHELION EDIT REMOVAL END
 
 /// Returns the correct preview icon state for this atom skin, whether it be a map_preview or a normal icon. This is assumed from our var population above.
 /datum/atom_skin/proc/get_preview_icon_state()
