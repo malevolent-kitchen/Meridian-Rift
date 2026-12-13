@@ -4,4 +4,6 @@
 	savefile_identifier = PREFERENCE_PLAYER
 
 /datum/preference/toggle/auto_fit_viewport/apply_to_client_updated(client/client, value)
-	INVOKE_ASYNC(client, TYPE_VERB_REF(/client, fit_viewport))
+	// APHELION EDIT CHANGE - CHAT_WIDTH - ORIGINAL: INVOKE_ASYNC(client, TYPE_VERB_REF(/client, fit_viewport))
+	if(istype(client, /client))
+		client.attempt_auto_fit_viewport()

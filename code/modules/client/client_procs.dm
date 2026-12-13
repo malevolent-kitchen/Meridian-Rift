@@ -610,6 +610,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_CLIENT_CONNECT, src)
 	fully_created = TRUE
 	set_fullscreen()
+	restore_chat_width() // APHELION EDIT ADDITION - CHAT_WIDTH
 
 //////////////
 //DISCONNECT//

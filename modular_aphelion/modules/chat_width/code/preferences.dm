@@ -5,15 +5,21 @@
 	savefile_identifier = PREFERENCE_PLAYER
 	default_value = FALSE
 
-/datum/preference/toggle/remember_chat_width/apply_to_client(client/client, value)
-	if(isnull(client) || istype(client, /datum/client_interface)) //no winset on mock clients.
+/datum/preference/toggle/remember_chat_width/apply_to_client_updated(client/client, value)
+	if(!istype(client, /client))
 		return
-	if(!value)
+	if(value)
+		client.restore_chat_width()
+	else
 		client.attempt_auto_fit_viewport()
+
+/// On login, wait until client.prefs is assigned and fullscreen mode has been applied.
+/client/proc/restore_chat_width()
+	if(!prefs.read_preference(/datum/preference/toggle/remember_chat_width))
 		return
-	var/remembered = client.prefs.read_preference(/datum/preference/numeric/chat_divider)
+	var/remembered = prefs.read_preference(/datum/preference/numeric/chat_divider)
 	if(remembered)
-		winset(client, SKIN_MAINWINDOW_SPLIT, "splitter=[remembered]")
+		winset(src, SKIN_MAINWINDOW_SPLIT, "splitter=[remembered]")
 
 /// The remembered divider position: the map's share of the game window, in percent. 0 is nothing remembered yet.
 /datum/preference/numeric/chat_divider
@@ -37,7 +43,8 @@
 /client/proc/save_chat_divider()
 	var/datum/preference/numeric/chat_divider/divider = GLOB.preference_entries[/datum/preference/numeric/chat_divider]
 	var/position = divider.deserialize(winget(src, SKIN_MAINWINDOW_SPLIT, "splitter"))
-	if(!position || position == prefs.read_preference(divider.type))
+	// The player can turn this off while the timer or winget is pending.
+	if(!position || !prefs?.read_preference(/datum/preference/toggle/remember_chat_width) || position == prefs.read_preference(divider.type))
 		return
 	prefs.write_preference(divider, position)
 	prefs.save_preferences()
