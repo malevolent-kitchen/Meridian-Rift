@@ -48,6 +48,8 @@ jobs:
         if: inputs.pascal
         run: |
           bun test tools/build/lib/pascal
+          # TGS loads the TGUI bundles from disk when the test world starts.
+          tools/build/build.sh --ci tgui
           { echo "#define TGS"; cat tgstation.dme; } > plain-tgs.dme
           bun tools/build/lib/tgs.ts
           cp tgstation.dme pascal-tgs.dme
