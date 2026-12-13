@@ -26,29 +26,23 @@
  * BULGE_CLOTH_NAME.
  */
 
-/// The bulge size, 1 to 4, of a penis this long in inches.
-/proc/bulge_size_for_length(length_inches)
+/// Bulge sizes 1 to 8. From 37 inches on, each new sprite size also starts a new bulge size.
+/proc/bulge_size(length_inches)
 	if(length_inches < 5)
 		return 1
 	if(length_inches < 8)
 		return 2
 	if(length_inches < 11)
 		return 3
-	return 4
-
-/// The bulge size, 1 to 8, of a penis this long in inches: past 36 inches the penis sprite's own size thresholds
-/// (penis/get_sprite_size_string()) carry on, at 37, 49, 57 and 65 inches.
-/proc/bulge_size(length_inches)
-	var/measured = max(floor(length_inches), 1)
-	if(measured >= 65)
-		return 8
-	if(measured >= 57)
-		return 7
-	if(measured >= 49)
-		return 6
-	if(measured >= 37)
+	if(length_inches < 37)
+		return 4
+	if(length_inches < 49)
 		return 5
-	return bulge_size_for_length(length_inches)
+	if(length_inches < 57)
+		return 6
+	if(length_inches < 65)
+		return 7
+	return 8
 
 /// The size affix, 1 to 7, the game draws a penis this long with (penis/get_sprite_size_string()), within `cap`.
 /proc/bulge_sprite_size(length_inches, cap)

@@ -287,7 +287,7 @@
 /**
  * A printed look's patch: derived from the cover's drawn sprite (the sprite before its cut, for a revealing skirt), as
  * tinted by the garment's colour, drawn at the garment's alpha. For a per-shape hem's `fit`, the patch is the fit's
- * cloth, copied from the sprite's prints (bulge_hem_patch()). A garment tinted by a colour matrix or filter, or whose
+ * cloth, copied from the sprite's prints (bulge_derive_hem_patch()). A garment tinted by a colour matrix or filter, or whose
  * sprite gives no patch, is drawn adaptive instead.
  */
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_print(standing, slot, datum/bulge_hem_fit/fit)
@@ -301,7 +301,7 @@
 		sprite = bulge_uncut_icon
 		state = bulge_uncut_state
 	var/colour = (leaf.color && leaf.color != COLOR_WHITE && leaf.color != "#ffffff") ? leaf.color : null
-	bulge_patch = fit ? bulge_hem_patch(sprite, state, fit, colour) : bulge_print_patch(sprite, state, bulge_template, colour)
+	bulge_patch = bulge_print_patch(sprite, state, bulge_template, colour, fit)
 
 /**
  * An adaptive look's palette, from the cover's cloth colour in the family's finish; FALSE when the cover has no colour

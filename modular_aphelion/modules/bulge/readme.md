@@ -127,7 +127,7 @@ same `bulge_held_size()`, so a skirt over underwear that holds the penis in is d
 
   A fit (`/datum/bulge_hem_fit`) is the rule run on one garment's uncut sprite. It gives the renderer a cut, cloth and
   the penis drawn over that cloth. The cloth is kinds, or on a printed skirt a patch copied from today's and the size 4
-  print (`bulge_hem_patch()`). The cut copies the cover pixels a fit moves, such as the raised hem's (its `moves`), so
+  print (`bulge_print_patch()`). The cut copies the cover pixels a fit moves, such as the raised hem's (its `moves`), so
   they aren't drawn as cloth and keep the cover's tint, alpha and filters, worn as underwear too. Where a fit draws
   exactly today's cut, cloth or mask, it hands back today's datum. A skirt's inputs (`/datum/bulge_hem`) and a
   loincloth's fit are kept by identity, and a skirt's fits by sprite. Nothing is derived at init.

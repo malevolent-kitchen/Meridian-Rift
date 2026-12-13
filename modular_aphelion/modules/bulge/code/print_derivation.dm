@@ -102,15 +102,19 @@ GLOBAL_LIST(bulge_mask_tiles)
  * * template - the bulge shape, from bulge_shape().
  * * colour - the colour the garment is drawn in ("#rrggbb"), or null: the print is read from the sprite as tinted,
  *   so the patch matches the garment drawn around it. The patch itself is drawn untinted.
+ * * fit - a printed skirt's fit on this sprite, if any. Its template key includes the pixel sources.
  */
-/proc/bulge_print_patch(sprite, state, datum/bulge_print_template/template, colour)
+/proc/bulge_print_patch(sprite, state, datum/bulge_print_template/template, colour, datum/bulge_hem_fit/fit)
 	SHOULD_NOT_SLEEP(TRUE)
 	if(!isfile(sprite) || isnull(state) || !template)
 		return null
 	var/key = colour ? "[ref(sprite)]|[state]|[template.key]|[colour]" : "[ref(sprite)]|[state]|[template.key]"
 	var/patch = GLOB.bulge_print_patches?[key]
 	if(isnull(patch))
-		patch = bulge_derive_print_patch(sprite, state, template, colour) || FALSE
+		if(fit && template != fit.spec.print)
+			patch = bulge_derive_hem_patch(sprite, state, fit, colour) || FALSE
+		else
+			patch = bulge_derive_print_patch(sprite, state, template, colour) || FALSE
 		LAZYSET(GLOB.bulge_print_patches, key, patch)
 	return patch || null
 
