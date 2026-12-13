@@ -11,7 +11,7 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 	// A declaration ends in /proc/Name. An override ends in /Name. The name must match the label.
 	var/static/regex/frame = regex(@"^([ \t]*proc name: |.+? \(/[\w/]+\): |world: )?([A-Za-z]\w*)(?: \((/[\w/]+/)\2\)(?=\r?$)|(?=\())", "gm")
 	var/static/regex/source_file = regex(@"^([ \t]*source file: )artifacts[/\\]pascal[/\\]", "m")
-	if(!frame || !source_file || !istext(trace)) // Static variables may still be initializing.
+	if(!frame || !source_file || !istext(trace)) // Errors can occur before DM initializes the regexes.
 		return trace
 	trace = source_file.Replace(trace, "$1")
 	return frame.Replace(trace, GLOBAL_PROC_REF(decode_proc_frame))
@@ -161,7 +161,6 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 	// The proceeding mess will almost definitely break if error messages are ever changed
 	// APHELION EDIT ADDITION START - PASCAL_PROCS
 	#ifdef DEPLOY_PASCAL_PROCS
-	// Restore the source names before the game sends the trace to the log, console and administrators.
 	E.desc = decode_proc_trace(E.desc)
 	#endif
 	// APHELION EDIT ADDITION END

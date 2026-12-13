@@ -62,13 +62,16 @@
 /datum/callback/New(thingtocall, proctocall, ...)
 	if (thingtocall)
 		object = thingtocall
+		// APHELION EDIT ADDITION START - PASCAL_PROCS
+		#ifdef DEPLOY_PASCAL_PROCS
+		if(istext(proctocall) && thingtocall != GLOBAL_PROC)
+			var/static/list/aliases
+			if(isnull(aliases))
+				aliases = json_decode(file2text('artifacts/pascal/aliases.json'))
+			proctocall = aliases[proctocall] || proctocall
+		#endif
+		// APHELION EDIT ADDITION END
 	delegate = proctocall
-// APHELION EDIT ADDITION START - PASCAL_PROCS
-#ifdef DEPLOY_PASCAL_PROCS
-	if(object != GLOBAL_PROC && istext(delegate) && findtextEx(delegate, "_"))
-		delegate = COMPILED_PROC_NAME(delegate)
-#endif
-// APHELION EDIT ADDITION END
 	if (length(args) > 2)
 		arguments = args.Copy(3)
 	if(usr)
@@ -124,9 +127,7 @@
 		return call(delegate)(arglist(calling_arguments))
 	// APHELION EDIT ADDITION START - PASCAL_PROCS
 	#ifdef DEPLOY_PASCAL_PROCS
-	var/static/alist/global_delegates = DEPLOY_GLOBAL_OWNERS
-	if(global_delegates?[delegate])
-		return world.WrapAdminProcCall(object, delegate, calling_arguments)
+	CALL_MOVED_METHOD(object, delegate, calling_arguments)
 	#endif
 	// APHELION EDIT ADDITION END
 	return call(object, delegate)(arglist(calling_arguments))
@@ -168,9 +169,7 @@
 		return call(delegate)(arglist(calling_arguments))
 	// APHELION EDIT ADDITION START - PASCAL_PROCS
 	#ifdef DEPLOY_PASCAL_PROCS
-	var/static/alist/global_delegates = DEPLOY_GLOBAL_OWNERS
-	if(global_delegates?[delegate])
-		return world.WrapAdminProcCall(object, delegate, calling_arguments)
+	CALL_MOVED_METHOD(object, delegate, calling_arguments)
 	#endif
 	// APHELION EDIT ADDITION END
 	return call(object, delegate)(arglist(calling_arguments))

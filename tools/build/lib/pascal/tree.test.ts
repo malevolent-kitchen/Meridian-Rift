@@ -10,11 +10,15 @@ const aliases = { do_this: 'DoThis' };
 const staged = base.replaceAll('do_this</proc>', 'DoThis</proc>')
   .replaceAll('code/base.dm', 'artifacts\\pascal\\code\\base.dm');
 
-test('matches ownership and original locations while reversing only proc names', () => {
+test('only proc names and the staging prefix can change', () => {
   expect(checkTrees(base, staged, aliases)).toBe(5);
-  expect(() => checkTrees(base, staged.replace('do_this</var>', 'DoThis</var>'), aliases)).toThrow();
-  expect(() => checkTrees(base, staged.replace('test.dm:2', 'test.dm:3'), aliases)).toThrow();
-  expect(() => checkTrees(base, staged + '\t\t\t<proc file="modular_nova/test.dm:2">DoThis</proc>\n', aliases)).toThrow();
+  const child = '\t\t\t<proc file="modular_nova/test.dm:2">DoThis</proc>\n';
+  for (const invalid of [
+    staged.replace('do_this</var>', 'DoThis</var>'),
+    staged.replace('test.dm:2', 'test.dm:3'),
+    staged + child,
+    staged.replace(child, ''),
+  ]) expect(() => checkTrees(base, invalid, aliases), invalid).toThrow();
 });
 
 test('DM emits /image procs at depth one', () => {
@@ -37,7 +41,7 @@ test('allows only the deployment trace helpers in the error handler', () => {
   expect(() => checkTrees(base, staged + helpers.replace('error_handler.dm', 'other.dm'), aliases)).toThrow();
 });
 
-test('only one reviewed method may become one global at the same source location', () => {
+test('each listed move needs one global at the original source location', () => {
   const before = '\t<object>datum\n\t\t<proc file="src.dm:1">do_this</proc>\n';
   const after = '\t<object>datum\n\t<proc file="artifacts/pascal/src.dm:1">DoThis</proc>\n';
   const moves = { do_this: '/datum' };

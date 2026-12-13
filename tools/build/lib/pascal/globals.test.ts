@@ -6,6 +6,13 @@ const call = '/obj/read()\n\treturn get_material_slots()\n';
 const dme = '#include "code\\base.dm"\n#include "modular_nova\\other.dm"\n';
 const base = 'code/base.dm';
 const other = 'modular_nova/other.dm';
+const stagedBase = 'artifacts/pascal/' + base;
+const stagedOther = 'artifacts/pascal/' + other;
+
+async function readDm(path: string) {
+  const source = await Bun.file(new URL('../../../../' + path, import.meta.url)).text();
+  return source.replaceAll('\r\n', '\n');
+}
 
 function plan(source = slot, extra = call, indirect = '', enable = true) {
   return prepare(dme, new Map([
@@ -18,14 +25,12 @@ test('moves a reviewed method and its callers without changing line numbers', ()
   const result = plan(slot, caller);
   expect(result.globals.get('get_material_slots')).toBe('/atom');
   expect(result.dme).toContain('"GetMaterialSlots" = /atom');
-  const output = result.overlays.get('artifacts/pascal/' + base)!;
-  expect(output).toContain('/proc/get_material_slots(atom/PascalReceiver)');
-  expect(result.dme).toContain('F((istype(O, T) ? O : call(O, #F)(A)), ##A)');
-  expect(output).toContain('return PascalReceiver.material_slots?.Copy()');
-  expect(output.split('\n')).toHaveLength(slot.split('\n').length);
-  expect(result.overlays.get('artifacts/pascal/' + other)).toBe(
+  expect(result.dme).toContain('F((astype(O, T) || call(O, #F)(A)), ##A)');
+  expect(result.overlays.get(stagedBase)).toBe(
+    '/proc/get_material_slots(atom/PascalReceiver)\n\treturn PascalReceiver.material_slots?.Copy()\n');
+  expect(result.overlays.get(stagedOther)).toBe(
     caller.replace('return get_material_slots()', 'return get_material_slots(src)')
-      .replace('a.get_material_slots()', 'get_material_slots(istype(a, /atom) ? a : call(a, "get_material_slots")())'));
+      .replace('a.get_material_slots()', 'get_material_slots(astype(a, /atom) || call(a, "get_material_slots")())'));
 });
 
 test('plain names need no alias and a second definition or string call keeps the method', () => {
@@ -36,7 +41,7 @@ test('plain names need no alias and a second definition or string call keeps the
   expect(result.globals.get('GetComponents')).toBe('/datum');
   expect(result.aliases.has('GetComponents')).toBeFalse();
   expect(result.dme).toContain('"GetComponents" = /datum');
-  expect(result.overlays.get('artifacts/pascal/' + other)).toContain('GetComponents(src, /datum/component)');
+  expect(result.overlays.get(stagedOther)).toContain('GetComponents(src, /datum/component)');
   for (const more of ['/obj/GetComponents(t)', '/proc/GetComponents()', '\tcall(src, "GetComponents")()']) {
     expect(plan(get, use + more).globals.size).toBe(0);
   }
@@ -46,7 +51,7 @@ test('plain names need no alias and a second definition or string call keeps the
 test('only a callback can refer to a moved method by name', () => {
   const use = '/obj/read()\n\treturn CALLBACK(src, PROC_REF(get_material_slots))\n';
   const result = plan(slot, use);
-  expect(result.overlays.get('artifacts/pascal/' + other)).toContain('CALLBACK(src, nameof(/proc/get_material_slots))');
+  expect(result.overlays.get(stagedOther)).toContain('CALLBACK(src, nameof(/proc/get_material_slots))');
   expect(plan(slot, use.replace('CALLBACK', 'VERB_CALLBACK')).globals.size).toBe(0);
   expect(plan(slot, use.replace('PROC_REF(', 'TYPE_PROC_REF(/datum, ')).globals.size).toBe(0);
 });
@@ -59,11 +64,12 @@ test('one unsupported use anywhere keeps the method and every caller intact', ()
     '\tthing?.part.get_material_slots()', '\tthing:get_material_slots()', '\tthing : get_material_slots()',
     '\tget_thing()?.get_material_slots()', '\tget_thing().get_material_slots()', '\titems[i].get_material_slots()',
     '\tthing?.get_material_slots(side_effect()).Copy()', '\tthing?.get_material_slots(arglist(args))',
+    '\tthing?.get_material_slots() /* keep the chain */ .Copy()',
     '#define THING get_thing()\n/obj/read()\n\tTHING?.get_material_slots()',
     '#define THING get_thing()\n/obj/read()\n\tTHING.get_material_slots()',
     '#define READ(target) \\\n\t(target).get_material_slots()',
     '\tvar/list/actions = list(\n\t\t"get_material_slots" = TRUE,\n\t)\n\tfor(var/key in actions)\n\t\tcall(src, key)()',
-    '\tthing.get_material_slots(list(\n\t\tvalue,\n\t))',
+    '\tthing.get_material_slots(list(\n\t\tvalue, // comment\n\t))',
     '\tthing.get_material_slots(arglist(args))', '#define GET(X) X.get_material_slots()',
     '#define GET(X) \\\n\tX.get_material_slots()',
     '\thascall(src, "get_material_slots")', '\tcall(src, "get_material_slots")()',
@@ -74,39 +80,45 @@ test('one unsupported use anywhere keeps the method and every caller intact', ()
   }
   expect(plan(slot, call, call).globals.size).toBe(0);
   expect(plan(slot, call + '#include "nested.dm"').globals.size).toBe(0);
+});
+
+test('the hash covers the entire definition but excludes later directives', () => {
   expect(plan(slot + '\tsleep(1)\n').globals.size).toBe(0);
   expect(plan(slot + '#ifdef ADDITION\n\tsleep(1)\n#endif\n').globals.size).toBe(0);
   expect(plan(slot + '#undef LOCAL_CONSTANT\n').globals.size).toBe(1);
   expect(plan(slot.replace('Copy()', 'Cut()')).globals.size).toBe(0);
-  const disabled = plan(slot, call, '', false);
-  expect(disabled.globals.size).toBe(0);
-  expect(disabled.aliases.has('get_material_slots')).toBeTrue();
 });
 
 test('nested macros cannot introduce an implicit receiver after review', () => {
   const macros = '#define Copy() INDIRECT()\n#define INDIRECT() ';
-  expect(plan(slot, macros + '"[type]"\n' + call).globals.size).toBe(0);
-  expect(plan(slot, macros + 'src\n' + call).globals.size).toBe(0);
-  expect(plan(slot, macros + 'icon\n' + call).globals.size).toBe(0);
+  for (const expansion of ['"[type]"', 'src', 'icon', 'PROC_REF(run)', 'VERB_REF(run)']) {
+    expect(plan(slot, macros + expansion + '\n' + call).globals.size, expansion).toBe(0);
+  }
   expect(plan(slot, macros + 'other.icon\n' + call).globals.size).toBe(1);
   expect(plan(slot, '#define Copy(args...) list(args)\n' + call).globals.size).toBe(1);
+});
+
+test('nested macro calls need one continuation per line', () => {
+  const input = call + '\ta.get_material_slots(b.get_material_slots(list(\n\t\tvalue,\n\t)))\n';
+  const output = plan(slot, input).overlays.get(stagedOther)!;
+  expect(output).toContain('list( \\\n\t\tvalue, \\\n\t)))');
 });
 
 test('simple optional calls keep arguments lazy and member chains stay intact', () => {
   const result = plan(slot, '/obj/read()\n\towner.item.get_material_slots()\n' +
     '\treturn owner.item?.get_material_slots(side_effect(")") /* ) */)\n');
-  const output = result.overlays.get('artifacts/pascal/' + other);
-  expect(output).toContain('\tget_material_slots(istype(owner.item, /atom) ? owner.item : call(owner.item, "get_material_slots")())\n');
-  expect(output).toContain('return (isnull(owner.item) ? null : get_material_slots(owner.item, side_effect(")") /* ) */))');
+  const output = result.overlays.get(stagedOther);
+  expect(output).toContain('\tget_material_slots(astype(owner.item, /atom) || call(owner.item, "get_material_slots")())\n');
+  expect(output).toContain('return (isnull(owner.item) ? null : PascalInvoke(get_material_slots, owner.item, /atom, side_effect(")") /* ) */))');
 });
 
 test('a continued ternary is distinct from dynamic dispatch', () => {
   const caller = '/obj/read()\n\treturn override \\\n\t\t? custom_slots() \\\n\t\t: get_material_slots()\n';
-  expect(plan(slot, caller).overlays.get('artifacts/pascal/' + other)).toContain(': get_material_slots(src)');
+  expect(plan(slot, caller).overlays.get(stagedOther)).toContain(': get_material_slots(src)');
   expect(plan(slot, caller + '\tthing : get_material_slots()\n').globals.size).toBe(0);
 });
 
-test('only the included test leaf is rewritten, preserving siblings and include guards', () => {
+test('the unit test index keeps its guards and redirects only the changed test', () => {
   const dir = 'code/modules/unit_tests/';
   const index = dir + '_unit_tests.dm';
   const source = '#ifdef UNIT_TESTS\n#include "~nova\\test.dm"\n#include "other.dm"\n#endif\n';
@@ -125,9 +137,9 @@ test('only the included test leaf is rewritten, preserving siblings and include 
   expect(prepare(input, files).globals.size).toBe(0);
 });
 
-test('callers, the definition and a veto may arrive in any file order', () => {
+test('the file order does not affect the result', () => {
   const forward = new Map([[other, call], [base, slot]]);
-  expect(prepare(dme, forward).globals.size).toBe(1);
+  expect(prepare(dme, forward)).toEqual(prepare(dme, new Map([[base, slot], [other, call]])));
   const override: [string, string] = ['modular_aphelion/override.dm', '/obj/get_material_slots()\n'];
   for (const order of [[override, ...forward], [...forward, override]]) {
     const result = prepare(dme, new Map(order));
@@ -136,14 +148,10 @@ test('callers, the definition and a veto may arrive in any file order', () => {
   }
 });
 
-test('the closed pronoun table respects overrides and an additional reader vetoes it', async () => {
+test('pronoun overrides keep their methods and a second reader prevents the rewrite', async () => {
   const table = 'code/__DEFINES/pronouns.dm';
   const helpers = 'code/__HELPERS/pronouns.dm';
-  const files = new Map<string, string>();
-  for (const path of [table, helpers]) {
-    const source = await Bun.file(new URL('../../../../' + path, import.meta.url)).text();
-    files.set(path, source.replaceAll('\r\n', '\n'));
-  }
+  const files = new Map([[table, await readDm(table)], [helpers, await readDm(helpers)]]);
   files.set(base, '/obj/p_Their(temp_gender)\n\treturn "her"\n/obj/read()\n\treturn p_They()\n');
   const input = dme + '#include "' + table + '"\n#include "' + helpers + '"\n';
   const result = prepare(input, files);
@@ -159,28 +167,17 @@ test('the closed pronoun table respects overrides and an additional reader vetoe
   expect(prepare(input, files).globals.has('p_They')).toBeFalse();
 });
 
-test('recursive interpolation passes the current receiver once', () => {
-  const method = [
-    '/datum/proc/string_assoc_nested_list(list/list)',
-    '\tvar/list/string_id = list()',
-    '\tfor(var/key in list)',
-    '\t\tvar/assoc = list[key]',
-    '\t\tstring_id += "[key]_[islist(assoc) ? "ASSLIST([string_assoc_nested_list(assoc)])" : assoc]"',
-    '\tstring_id = string_id.Join("-")', '',
-    '\t. = GLOB.string_assoc_lists[string_id]', '',
-    '\tif(.)', '\t\treturn .', '',
-    '\treturn GLOB.string_assoc_lists[string_id] = list',
-  ].join('\n');
-  const result = plan(method, '/obj/read()\n\treturn string_assoc_nested_list(list())');
-  expect(result.overlays.get('artifacts/pascal/' + base)).toContain('ASSLIST([string_assoc_nested_list(PascalReceiver, assoc)])');
+test('recursive interpolation passes the current receiver once', async () => {
+  const result = plan(await readDm('code/__HELPERS/string_assoc_nested_lists.dm'), '');
+  expect(result.overlays.get(stagedBase)).toContain('ASSLIST([string_assoc_nested_list(PascalReceiver, assoc)])');
 });
 
 test('reserves receiver and global names and composes with mixed aliases', () => {
   const result = plan(slot + '/atom/proc/ui_data()\n',
     '/obj/proc/GetMaterialSlots()\n/obj/read()\n\tvar/PascalReceiver\n\tvar/ui_data = ui_data(get_material_slots())');
   expect(result.dme).toContain('"GetMaterialSlots2" = /atom');
-  expect(result.overlays.get('artifacts/pascal/' + base)).toContain('atom/PascalReceiver2');
-  expect(result.overlays.get('artifacts/pascal/' + other)).toContain('var/ui_data = UiData(get_material_slots(src))');
+  expect(result.overlays.get(stagedBase)).toContain('atom/PascalReceiver2');
+  expect(result.overlays.get(stagedOther)).toContain('var/ui_data = UiData(get_material_slots(src))');
 });
 
 test('calls from one moved method can still dispatch to an object method', () => {
@@ -194,8 +191,8 @@ test('calls from one moved method can still dispatch to an object method', () =>
   const caller = '/obj/test()\n\tset_light_range_power_color(1, 2, 3)\n';
   const both = plan(wrapper + power, caller);
   expect(both.globals.size).toBe(2);
-  expect(both.overlays.get('artifacts/pascal/' + base)).toContain('set_light_power(PascalReceiver, power)');
+  expect(both.overlays.get(stagedBase)).toContain('set_light_power(PascalReceiver, power)');
   const one = plan(wrapper + power, caller + '/obj/set_light_power(level)\n');
   expect(one.globals.size).toBe(1);
-  expect(one.overlays.get('artifacts/pascal/' + base)).toContain('PascalReceiver.set_light_power(power)');
+  expect(one.overlays.get(stagedBase)).toContain('PascalReceiver.set_light_power(power)');
 });

@@ -6,45 +6,50 @@ DreamDaemon uses **12 bytes per type** for each proc name. This includes names t
 
 If a name contains one or more underscores, BYOND adds a second entry for [legacy verbs](https://www.byond.com/forum/post/2993498). The two entries use **24 bytes per type**. A PascalCase name has no underscores. The new name saves 12 bytes per type. For example, one `/datum` proc on 65,536 types saves **768 KiB**.
 
-The deployment build saved **376.8 MiB (37.0%)** at startup. The 4,269 PascalCase aliases saved **289.5 MiB**. The 224 global procs saved **another 87.3 MiB**.
+The deployment build used **394.1 MiB (38.2%)** less private memory than master at startup. It used 4,269 PascalCase aliases and moved 229 methods to global procs. The comparison includes the modular changes on this branch.
 
-The table shows the mean of two starts for each configuration on Windows with BYOND 516.1689. We measured private memory before the subsystems started.
+We measured private memory before the subsystems started on Windows with BYOND 516.1689. The table shows the median of three starts per build.
 
 | Configuration | Private memory |
 | --- | ---: |
-| No optimizations | 1,018.4 MiB |
-| PascalCase only | 728.9 MiB |
-| PascalCase and global procs | 641.6 MiB |
+| Master (`cd23083f7da`) | 1,030.76 MiB |
+| Deployment | 636.62 MiB |
+
+In a separate test, the PascalCase aliases alone saved **289.5 MiB**.
 
 ## How the preprocessor changes names
 
-Before DreamMaker starts, the [preprocessor](index.ts) examines the game code and both modular source trees. It selects procs that many types inherit. It uses the same alias for the proc, its overrides and all calls to that proc.
+The [preprocessor](index.ts) reads the game code and both modular source trees. It selects procs that many types inherit. The proc, its overrides and its callers use the same alias.
 
-For example, `ui_act` becomes `UiAct`. If the code already uses `GetTemperature`, the preprocessor tries `GetTemperature2` for `get_temperature`. It increases the number until it finds a free name.
+For example, `ui_act` becomes `UiAct`. If `GetTemperature` already exists, the preprocessor tries `GetTemperature2` for `get_temperature`. It increases the number until it finds a free name.
 
-The preprocessor uses `#define` for most aliases. If a variable has the same name as a proc, the preprocessor changes only the proc name in a temporary copy.
+Most aliases use `#define`. If a variable shares a proc name, the preprocessor changes only the proc references in a temporary file.
 
 The native pathfinder calls `get_nav_cost_flags`, `nav_blocker_can_pass` and `nav_bake` by name. These three procs keep their source names.
 
 ## How a method becomes a global proc
 
-After the name change, each type still needs one 12-byte entry for the method. The [preprocessor](globals.ts) can remove this entry. It changes the method to a global proc and passes the original object as the first argument.
+A PascalCase method still costs 12 bytes per type. The [preprocessor](globals.ts) removes this entry when it moves the method to a global proc. The first argument supplies the original object.
 
 The preprocessor examines all three source trees and the unit tests. It moves a method only if all three conditions are true.
 
-- The owner and the method definition match the [review record](reviewed.ts).
+- The owner and definition match the [review record](reviewed.ts).
 - No type overrides the method.
-- The preprocessor can change each use of the method.
+- The preprocessor can change all uses of the method.
 
-Each record contains the owner, a hash and any members that the method uses without an explicit `src`. The preprocessor converts line breaks to LF. It uses the first 16 hexadecimal digits of the SHA-256 hash of the definition. If the hash changes, the build prints the new hash and keeps the method on the object. Check the members, macros and default arguments before you update the record.
+Each record lists the owner, a hash and the members that the method uses without an explicit `src`. The preprocessor converts line breaks to LF and takes the first 16 hexadecimal digits of the SHA-256 hash of the definition.
 
-The preprocessor also checks nested macros for references to the current object. An override, an unsupported proc reference or a literal name in a list can prevent a move. A callback can use the original name because the build records the owner of each method that it moves.
+If the hash changes, the build prints the new hash and keeps the method on the object. Examine the members, macros and default arguments before you update the record. A nested macro, a literal proc name or an unsupported reference can also prevent a move.
 
-If `tool` is null, `tool?.play_tool_sound(owner)` skips the argument. An ordinary call on null evaluates the arguments once and raises an error in the caller. The preprocessor keeps `find_tool()?.play_tool_sound(owner)` on the object so that `find_tool()` runs only once.
+The preprocessor adds line continuations to calls that span several lines. It keeps the method on the object if a comment or a multiline string makes this change unsafe.
 
-Only one helper reads the pronoun table. The preprocessor can replace this lookup with direct calls. If the table changes or another reader uses it, the preprocessor keeps the original lookup.
+If `tool` is null, `tool?.play_tool_sound(owner)` skips the argument. An ordinary call on null evaluates the arguments once and raises an error in the caller. The preprocessor leaves `find_tool()?.play_tool_sound(owner)` intact so that `find_tool()` runs only once.
 
-For example, `set_light_range_power_color` calls three methods. If a module overrides `set_light_power`, the preprocessor can still move the other two methods and `set_light_range_power_color`. The original object selects the correct override for `set_light_power`.
+A callback uses the original object and its arguments. The build records the owner of each moved method so that DM can reject a call on the wrong type.
+
+Only one helper reads the pronoun table. The preprocessor can replace that lookup with direct calls. If the table changes or another reader uses it, the original lookup stays in place.
+
+An override affects only the method that it replaces. In this example, a module overrides `set_light_power`. The wrapper can still move to a global proc. The object selects the correct override.
 
 ```mermaid
 flowchart LR

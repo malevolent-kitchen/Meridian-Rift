@@ -11,23 +11,22 @@ type Definition = {
   body: number;
   members: Set<string>;
 };
-type Call = { file: string; offset: number; from: number; target: string; comma: string; close?: number };
+type Call = { file: string; from: number; to: number; target: string; comma: string; close?: number; breaks?: number[] };
 const fingerprint = (raw: string) => createHash('sha256').update(raw).digest('hex').slice(0, 16);
 const receiverNames = new Set([
-  'src', 'type', 'args', 'vars', 'parent_type', '__TYPE__', '__PROC__', '__IMPLIED_TYPE__',
+  'src', 'type', 'args', 'vars', 'parent_type', '__TYPE__', '__PROC__', '__IMPLIED_TYPE__', 'PROC_REF', 'VERB_REF',
   ...Object.values(reviewed).flatMap(([, , members]) => members?.split(' ') ?? []),
 ]);
 
-// A macro can use the current object even if the method does not name it.
-// Examine all definitions, including definitions in conditional blocks.
+// A macro can use the current object. Include each branch of a conditional definition.
 export class ProcMacros {
   private bodies = new Map<string, string>();
 
   collect(text: string) {
     for (const [, name, params, body] of text.matchAll(/^[ \t]*#[ \t]*define[ \t]+(\w+)(\([^()\n]*\))?((?:[^\n]*\\\n)*[^\n]*)/gm)) {
-      // The args parameter of addtimer, for example, is local to the macro.
+      // Macro parameters can shadow members such as args.
       const parameters = new Set(params?.match(/\w+/g));
-      // A typed proc reference names its owner. It does not use the current object.
+      // A typed proc reference has an explicit owner.
       const stripped = body.replace(/\bTYPE_PROC_REF\(\s*\/[\w/]+,\s*\w+\s*\)/g, '');
       const expansion = parameters.size ? stripped.replace(/\b\w+/g, word => parameters.has(word) ? '' : word) : stripped;
       this.bodies.set(name, (this.bodies.get(name) ?? '') + '\n' + expansion);
@@ -54,69 +53,66 @@ export class ProcMacros {
   }
 }
 
-// Only REPLACE_PRONOUNS reads this table. Its regular expression selects the key.
-// If other code reads the table, keep the original methods.
+// If a proc other than REPLACE_PRONOUNS reads this table, keep the methods.
 const tableFile = 'code/__DEFINES/pronouns.dm';
 const helperFile = 'code/__HELPERS/pronouns.dm';
 const lookup = '#define GET_TARGET_PRONOUN(target, pronoun, gender) ';
 const reader = lookup + 'call(target, ALL_PRONOUNS[pronoun])(gender)';
 
 export class Pronouns {
-  entries = new Map<string, string>();
-  private uses = new Map<string, Set<number>>();
+  private entries = new Map<string, string>();
+  private expectedUses = new Set<string>();
 
   constructor(files: Map<string, string>, direct: Set<string>) {
-    if (!direct.has(tableFile) || !direct.has(helperFile) || !files.get(helperFile)?.startsWith(reader + '\n')) return;
-    const source = files.get(tableFile)!;
-    const table = source.slice(source.indexOf('#define ALL_PRONOUNS')).trimEnd();
+    const source = files.get(tableFile);
+    const helpers = files.get(helperFile);
+    if (!direct.has(tableFile) || !direct.has(helperFile) || !source || !helpers?.startsWith(reader + '\n')) return;
+    const start = source.indexOf('#define ALL_PRONOUNS');
+    const table = source.slice(start).trimEnd();
     if (fingerprint(table) !== 'fd9111e77ff6f535') return;
     for (const [, key, name] of table.matchAll(/"(%PRONOUN_\w+)" = TYPE_PROC_REF\(\/datum, (\w+)\)/g)) {
       this.entries.set(name, key);
     }
-    const helpers = files.get(helperFile)!;
-    this.uses.set(tableFile, new Set([source.indexOf('#define ALL_PRONOUNS') + '#define '.length]));
-    this.uses.set(helperFile, new Set([
-      reader.indexOf('GET_TARGET_PRONOUN'), reader.indexOf('ALL_PRONOUNS'),
-      helpers.indexOf('GET_TARGET_PRONOUN(targeted_atom, pronoun_regex.match, gender)'),
-    ]));
+    this.expectedUses.add(tableFile + ':' + (start + '#define '.length));
+    this.expectedUses.add(helperFile + ':' + reader.indexOf('GET_TARGET_PRONOUN'));
+    this.expectedUses.add(helperFile + ':' + reader.indexOf('ALL_PRONOUNS'));
+    this.expectedUses.add(helperFile + ':' + helpers.indexOf('GET_TARGET_PRONOUN(targeted_atom, pronoun_regex.match, gender)'));
   }
 
   checkUse(file: string, offset: number) {
-    if (!this.uses.get(file)?.delete(offset)) this.entries.clear();
+    if (!this.expectedUses.delete(file + ':' + offset)) this.entries.clear();
   }
 
   canMove(name: string) {
-    return this.entries.has(name) && [...this.uses.values()].every(offsets => !offsets.size);
+    return this.expectedUses.size === 0 && this.entries.has(name);
   }
 
   dispatch(globals: Map<string, string>, invoke: string) {
     let value = 'null';
     for (const [name, key] of [...this.entries].reverse()) {
-      const call = globals.has(name) ? invoke + '(' + name + ', target, /datum, gender)' : 'target.' + name + '(gender)';
-      value = '((pronoun) == "' + key + '" ? ' + call + ' : ' + value + ')';
+      const call = globals.has(name) ? `${invoke}(${name}, target, /datum, gender)` : `target.${name}(gender)`;
+      value = `((pronoun) == "${key}" ? ${call} : ${value})`;
     }
     return { from: 0, to: reader.length, value: lookup + value };
   }
 }
 
-// Include the full last statement in the hash. Use the original text.
-// A change to a string that scanDm hides must also change the hash.
+// Hash the original definition. The scanner masks strings and comments.
 function definition(file: string, start: number, text: string, source: string, name: string) {
   const [owner, digest, members] = reviewed[name];
   const next = /\n(?=\S)/g;
   next.lastIndex = start;
   const boundary = next.exec(text)?.index;
-  // A directive can split a method body. If the body continues after the
-  // directive, reject the method. A partial hash cannot detect all changes.
+  // If a directive splits the body, the hash covers only part of the method.
   if (boundary !== undefined && text[boundary + 1] === '#') {
     const following = /^[ \t]*[^#\s]/gm;
     following.lastIndex = boundary + 1;
     if ((following.exec(text)?.[0].length ?? 0) > 1) return;
   }
   const block = text.slice(start, boundary).trimEnd();
+  if (!block.includes('\n')) return;
   const end = source.indexOf('\n', start + block.length);
   const raw = source.slice(start, end < 0 ? undefined : end).trimEnd();
-  if (!block.includes('\n')) return;
   const actual = fingerprint(raw);
   if (actual !== digest) {
     console.warn('PascalCase kept ' + owner + '/proc/' + name + ' in ' + file +
@@ -128,8 +124,16 @@ function definition(file: string, start: number, text: string, source: string, n
   return { file, owner, start, params, end: start + raw.length, body, members: new Set(members?.split(' ')) };
 }
 
-// A type check or an optional call can read a variable or a field twice. Do not evaluate
-// a macro, an index, a function call or another optional expression twice.
+// A multiline declaration can end with a separate line for the closing parenthesis.
+function enclosingHeader(text: string, line: number) {
+  while (line > 1) {
+    line = text.lastIndexOf('\n', line - 2) + 1;
+    if (/[^\s)]/.test(text[line])) break;
+  }
+  return text.slice(line, line + 256);
+}
+
+// Only a variable or a field can safely supply the receiver twice.
 function callSite(file: string, offset: number, name: string, text: string, source: string,
   macros: ProcMacros): Call | undefined {
   const line = text.lastIndexOf('\n', offset) + 1;
@@ -145,44 +149,36 @@ function callSite(file: string, offset: number, name: string, text: string, sour
   const prefix = text.slice(line, from);
   if (/[./\\\]]\s*$|\bnew\s*$/.test(prefix) ||
       (member && (/[\w)?]/.test(text[from - 1]) || source.slice(from, offset) !== member[0]))) return;
-  // A ternary expression can continue on the next line. Accept its colon
-  // only if the question mark occurs in the same statement.
+  // A colon can select a method or end a branch of a multiline ternary.
   if (prefix.trimEnd().endsWith(':')) {
     let start = line;
     while (start >= 2 && text[start - 2] === '\\') start = text.lastIndexOf('\n', start - 2) + 1;
     if (!/\s\?\s+[^:]*\s:\s+$/.test(text.slice(start, from))) return;
   }
   // An indented line can continue a macro or define an override.
-  let at = line;
-  while (at > 1) {
-    at = text.lastIndexOf('\n', at - 2) + 1;
-    if (/\S/.test(text[at])) break;
-  }
-  if (text[at] === ')' && at > 1) {
-    do {
-      at = text.lastIndexOf('\n', at - 2) + 1;
-    } while (at > 1 && /\s/.test(text[at]));
-  }
-  const header = text.slice(at, at + 256);
+  const header = enclosingHeader(text, line);
   if (/^#\s*define\b/.test(header) || (!target && !/^(?:\/[\w/]+|GAME_VERB)\(/.test(header))) return;
-  if (!target || target === 'src' && member?.[2] === '.') return { file, offset, from, target, comma };
+  const call: Call = { file, from, to: open + 1, target, comma };
+  if (!target || (target === 'src' && member?.[2] === '.')) return call;
   if (target.split('.').some(part => macros.has(part))) return;
   const optional = member?.[2] === '?.';
   let depth = 1;
   for (let i = open + 1; i < text.length; i++) {
-    // DM cannot read a macro argument list across physical lines.
-    if (text[i] === '\n' && !optional) return;
+    if (text[i] === '\n' && comma) (call.breaks ??= []).push(i);
     if (text[i] === '(') depth++;
-    if (text[i] === ')' && !--depth) {
-      if (optional && /^[ \t]*[.:\[]/.test(text.slice(i + 1, i + 17))) return;
-      return { file, offset, from, target, comma, close: optional ? i + 1 : undefined };
+    if (text[i] === ')') depth--;
+    if (depth) continue;
+    // DM needs a continuation for each line of macro arguments. Do not join comments or multiline strings.
+    if (call.breaks && /[\\@#]|\/[*/]|\{"/.test(source.slice(open, i))) return;
+    if (optional) {
+      if (/^[ \t]*[.:\[]/.test(text.slice(i + 1))) return;
+      call.close = i + 1;
     }
+    return call;
   }
 }
 
-// A call can occur before the method definition. If the scan finds a second
-// definition or an unsupported use, it removes the name from this scan.
-// The preprocessor then keeps the method and all its calls on the object.
+// One unsupported use keeps the method and all its calls on the object.
 export class Candidate {
   def?: Definition;
   calls: Call[] = [];
@@ -191,18 +187,18 @@ export class Candidate {
 
   accept(file: string, offset: number, name: string, text: string, source: string, macros: ProcMacros) {
     const start = text.lastIndexOf('\n', offset) + 1;
-    if (file === tableFile && text.slice(start, offset).endsWith('TYPE_PROC_REF(/datum, ')) {
+    const prefix = text.slice(start, offset);
+    if (file === tableFile && prefix.endsWith('TYPE_PROC_REF(/datum, ')) {
       if (this.inPronouns) return false;
       this.inPronouns = true;
       return true;
     }
-    if (text.slice(start, offset) === reviewed[name][0] + '/proc/') {
+    if (prefix === reviewed[name][0] + '/proc/') {
       if (this.def) return false;
       this.def = definition(file, start, text, source, name);
       return !!this.def && !macros.usesReceiver(text.slice(this.def.params, this.def.end));
     }
     // Only a datum callback can use the owner table for a deferred call.
-    // A signal handler or a raw proc reference still needs the method.
     const ref = source.slice(start, offset).match(/\bCALLBACK\(\s*[\w.]+,\s*((?:TYPE_PROC_REF\((\/[\w/]+),\s*|PROC_REF\(\s*))$/);
     if (ref && source[offset + name.length] === ')' &&
         (!ref[2] || ref[2].replace(/\/$/, '') === reviewed[name][0])) {
@@ -232,7 +228,6 @@ export function planGlobals(
     edits.get(file)!.push(edit);
   }
 
-  // Examine all uses in all three source trees before the first change.
   let rewritePronouns = false;
   for (const [name, { def, callbacks, inPronouns }] of candidates) {
     if (!names.has(name) || !def) continue;
@@ -244,20 +239,21 @@ export function planGlobals(
     const { owner, params } = def;
     globals.set(name, owner);
     for (const { file, from, to } of callbacks) {
-      put(file, { from, to, value: 'nameof(/proc/' + name + ')' });
+      put(file, { from, to, value: `nameof(/proc/${name})` });
     }
     if (!definitions.has(def.file)) definitions.set(def.file, []);
     definitions.get(def.file)!.push(def);
     const comma = code.get(def.file)![params] === ')' ? '' : ', ';
-    put(def.file, { from: def.start, to: params, value: '/proc/' + name + '(' + owner.slice(1) + '/' + receiver + comma });
+    const value = `/proc/${name}(${owner.slice(1)}/${receiver}${comma}`;
+    put(def.file, { from: def.start, to: params, value });
   }
 
   if (rewritePronouns) put(helperFile, pronouns!.dispatch(globals, invoke));
 
-  // First select all methods. Then change each call once. This sequence
-  // also works if a method calls itself or two methods call each other.
+  // Recursive calls need the complete set of globals.
+  const continued = new Set<string>();
   for (const [name, owner] of globals) {
-    for (const { file, from, offset, target, comma, close } of candidates.get(name)!.calls) {
+    for (const { file, from, to, target, comma, close, breaks } of candidates.get(name)!.calls) {
       const outer = definitions.get(file)?.find(d => d.body <= from && from < d.end);
       let arg = target || 'src';
       if (outer) {
@@ -265,16 +261,24 @@ export function planGlobals(
         if (root === 'src') arg = receiver + arg.slice(3);
         else if (outer.members.has(root)) arg = receiver + '.' + arg;
       }
-      const guard = close ? '(isnull(' + arg + ') ? null : ' : '';
-      let call = name + '(' + arg;
-      if (arg !== receiver && arg !== 'src' && !close) {
-        // DM needs a direct call for a chain such as get_armor().get_rating_list().
-        call = comma
-          ? invoke + '(' + name + ', ' + arg + ', ' + owner
-          : name + '(istype(' + arg + ', ' + owner + ') ? ' + arg + ' : call(' + arg + ', "' + name + '")()';
+      let value = `${name}(${arg}`;
+      if (arg !== receiver && arg !== 'src') {
+        for (const at of breaks ?? []) {
+          const key = file + ':' + at;
+          if (continued.has(key)) continue;
+          continued.add(key);
+          put(file, { from: at, to: at, value: ' \\' });
+        }
+        // A chain such as get_armor().get_rating_list() needs a direct call.
+        value = comma
+          ? `${invoke}(${name}, ${arg}, ${owner}`
+          : `${name}(astype(${arg}, ${owner}) || call(${arg}, "${name}")()`;
       }
-      put(file, { from, to: offset + name.length + 1, value: guard + call + comma });
-      if (close) put(file, { from: close, to: close, value: ')' });
+      if (close) {
+        value = `(isnull(${arg}) ? null : ${value}`;
+        put(file, { from: close, to: close, value: ')' });
+      }
+      put(file, { from, to, value: value + comma });
     }
   }
 
@@ -291,7 +295,7 @@ export function planGlobals(
         if (replaced[next]?.from <= from || /[.:/]/.test(text[from - 1])) continue;
         if (from < body && word !== 'src' && !/=\s*$/.test(text.slice(params, from))) continue;
         if (word === 'PROC_REF' && text[from + word.length] === '(') {
-          put(file, { from, to: from + word.length + 1, value: 'TYPE_PROC_REF(' + owner + ', ' });
+          put(file, { from, to: from + word.length + 1, value: `TYPE_PROC_REF(${owner}, ` });
         } else if (word === 'src') {
           put(file, { from, to: from + 3, value: receiver });
         } else if (members.has(word)) {

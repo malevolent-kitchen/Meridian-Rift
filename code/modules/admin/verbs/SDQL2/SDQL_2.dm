@@ -806,15 +806,19 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/sdql2_vv_all, new(null
 		new_args[++new_args.len] = SDQL_expression(source, arg)
 	// APHELION EDIT ADDITION START - PASCAL_PROCS
 	#ifdef DEPLOY_PASCAL_PROCS
-	if(superuser && deployment_proc_owner(COMPILED_PROC_NAME(procname)))
+	if(superuser)
+		var/compiled = COMPILED_PROC_NAME(procname)
 		if(object == GLOB)
-			return
-		return world.WrapAdminProcCall(object, procname, new_args)
+			if(deployment_proc_owner(compiled))
+				return
+		else
+			procname = compiled
+			CALL_MOVED_METHOD(object, procname, new_args)
 	#endif
 	// APHELION EDIT ADDITION END
 	if(object == GLOB) // Global proc.
 		return superuser ? (call("/proc/[procname]")(arglist(new_args))) : (WrapAdminProcCall(GLOBAL_PROC, procname, new_args))
-	return superuser ? (call(object, COMPILED_PROC_NAME(procname))(arglist(new_args))) : (WrapAdminProcCall(object, procname, new_args)) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: return superuser ? (call(object, procname)(arglist(new_args))) : (WrapAdminProcCall(object, procname, new_args))
+	return superuser ? (call(object, procname)(arglist(new_args))) : (WrapAdminProcCall(object, procname, new_args))
 
 /datum/sdql2_query/proc/SDQL_function_async(datum/object, procname, list/arguments, source)
 	set waitfor = FALSE

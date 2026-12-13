@@ -11,8 +11,7 @@ const testIndex = 'code/modules/unit_tests/_unit_tests.dm';
 const plainMethods = new Set(Object.keys(reviewed).filter(name => !name.includes('_')));
 const testInclude = /^#include "([\w~\\/-]+\.dm)"/gm;
 
-// Variables and type paths can contain these proc names.
-// In these files, change only the calls, declarations and proc references.
+// Variables and type paths also use these names. Change only proc tokens in those files.
 const mixed = new Set([
   'transition_filter', 'ui_data', 'update_static_data', 'ui_state', 'smooth_icon',
   'log_message', 'manual_emote', 'in_contents_of', 'drop_location', 'has_gravity',
@@ -55,12 +54,9 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
   const declarations: [string, string][] = [];
   const paths = new Set<string>();
   const direct = new Set([...dme.matchAll(/^#include "([^"]+)"/gm)].map(m => normalize(m[1])));
-  // The DME includes an index of unit tests. Use only the files that
-  // this index names directly. Do not change files with more includes.
   const tests = new Set<string>();
   const testSource = direct.has(testIndex) ? files.get(testIndex) : undefined;
-  // A copy of the index has a different base directory for relative paths.
-  // If the preprocessor cannot adjust all paths, keep the original index.
+  // A copy of the test index changes its base directory. Each include must have a known path.
   if (moveGlobals && testSource && !/^[ \t]*#\s*include\b/m.test(testSource.replace(testInclude, ''))) {
     for (const [, path] of testSource.matchAll(testInclude)) {
       const leaf = posix.join(posix.dirname(testIndex), normalize(path));
@@ -91,8 +87,7 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
     }
   }
 
-  // Use the type paths to estimate how many types inherit each proc.
-  // TGS can do this without a compiler report or a Git history.
+  // Type paths give an estimate of how many types inherit each proc.
   const widths = new Map<string, number>();
   for (let path of paths) {
     while (path) {
@@ -202,17 +197,15 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
     return disabled.map(n => '#undef ' + n + '\n').join('') + line + '\n' + disabled.map(define).join('');
   });
   const owners = [...globals].sort().map(([name, owner]) => '"' + (aliases.get(name) ?? name) + '" = ' + owner);
-  // A null call must stop the caller after DM evaluates its arguments.
-  // The failure path uses the source name. Only one branch evaluates the arguments.
-  const header = '#define ' + invoke + '(F, O, T, A...) F((istype(O, T) ? O : call(O, #F)(A)), ##A)\n' +
+  // On null, DM must evaluate the arguments once and stop the caller at the original call.
+  const header = '#define ' + invoke + '(F, O, T, A...) F((astype(O, T) || call(O, #F)(A)), ##A)\n' +
     '#define DEPLOY_GLOBAL_RECEIVER "' + receiver + '"\n' +
     '#define DEPLOY_GLOBAL_OWNERS alist(' + owners.join(', ') + ')\n' +
     [...aliases.keys()].map(define).join('');
   return { aliases, globals, overlays, dme: header + body };
 }
 
-// DreamMaker uses the input file name for the output files.
-// Put the temporary DME in the original directory to keep relative paths valid.
+// Keep the temporary DME beside the original so relative paths stay valid.
 export async function compileLocal(dme: string, compile: (file: string) => Promise<void>) {
   const base = dme.slice(0, -4);
   const temp = base + '.pascal-' + process.pid + '.m';

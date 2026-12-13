@@ -3,7 +3,7 @@ import { prepare } from './index';
 
 const dme = '#include "code\\base.dm"\n#include "modular_nova\\extra.dm"\n';
 
-function compile(base: string, nova = '', lua = '') {
+function plan(base: string, nova = '', lua = '') {
   return prepare(dme, new Map([
     ['code/base.dm', base],
     ['modular_nova/extra.dm', nova],
@@ -11,18 +11,16 @@ function compile(base: string, nova = '', lua = '') {
   ]));
 }
 
-test('new modular identifiers, engine names and same stems reserve numbered aliases', () => {
+test('numbered aliases avoid collisions with modular names, engine names and other aliases', () => {
   const base = '/datum/proc/read_me()\n/datum/proc/read__me()\n/atom/proc/_Click()\n';
   const nova = '/obj/read_me()\n/obj/proc/ReadMe()\n/obj/var/README2\n';
-  const result = compile(base, nova);
-  expect(result.aliases.get('read__me')).toBe('ReadMe3');
-  expect(result.aliases.get('read_me')).toBe('ReadMe4');
-  expect(result.aliases.get('_Click')).toBe('Click2');
+  const result = plan(base, nova);
+  expect([...result.aliases]).toEqual([['_Click', 'Click2'], ['read__me', 'ReadMe3'], ['read_me', 'ReadMe4']]);
   expect(result.dme).toContain('#define read_me ReadMe4\n');
-  expect(compile(base, nova + '#define ReadMe3 42\n').aliases.get('read_me')).toBe('ReadMe5');
+  expect(plan(base, nova + '#define ReadMe3 42\n').aliases.get('read_me')).toBe('ReadMe5');
 });
 
-test('preserves signals, switch labels, comments, interpolated calls and references', () => {
+test('signals, switch labels and comments do not block aliases', () => {
   const source = [
     "#warn You're compiling",
     '/datum/proc/ui_act()',
@@ -34,10 +32,10 @@ test('preserves signals, switch labels, comments, interpolated calls and referen
     '\t\treturn "[src.ui_act()] [PROC_REF(ui_act)]"',
     '\tCRASH("invalid ui_act")',
   ].join('\n');
-  expect(compile(source).aliases.get('ui_act')).toBe('UiAct');
+  expect(plan(source).aliases.get('ui_act')).toBe('UiAct');
 });
 
-test('preserves global, verb, macro, Lua, literal dispatch and engine contracts', () => {
+test('globals, verbs, macros, Lua, strings and engine calls keep their names', () => {
   const names = ['do_work', 'use_it', 'is_fast', 'lua_call', 'load_thing', 'by_path',
     'toggle_resting', 'has_var', 'raw_call', 'get_step', 'other_var'];
   const source = names.map(n => '/datum/proc/' + n + '()').join('\n') + '\n' + [
@@ -45,28 +43,28 @@ test('preserves global, verb, macro, Lua, literal dispatch and engine contracts'
     'call(x, "load_thing")()', 'text2path("/datum/proc/by_path")',
     'var/has_var', 'var/info = @{"raw_call"}', '/obj/var/other_var',
   ].join('\n');
-  expect(compile(source, '', 'd:lua_call()').aliases.size).toBe(0);
+  expect(plan(source, '', 'd:lua_call()').aliases.size).toBe(0);
 });
 
 test('preserves turf methods called by name from the native pathfinder', () => {
   const methods = ['get_nav_cost_flags', 'nav_blocker_can_pass', 'nav_bake'];
   const turfs = Array.from({ length: 51 }, (_, i) => '/turf/test' + i);
   const source = [...turfs, ...methods.map(n => '/turf/proc/' + n + '()'), '/turf/proc/local_only()'];
-  expect([...compile(source.join('\n')).aliases.keys()]).toEqual(['local_only']);
+  expect([...plan(source.join('\n')).aliases.keys()]).toEqual(['local_only']);
 });
 
 test('mixed files preserve variables and strings and rewrite just proc tokens', () => {
   const source = '/datum/proc/ui_data()\n\tvar/ui_data = src.ui_data ()\n\treturn "[ui_data] [ui_data()] [PROC_REF(ui_data)]"';
-  const result = compile(source);
+  const result = plan(source);
   expect(result.aliases.get('ui_data')).toBe('UiData');
   expect([...result.overlays.values()]).toEqual([
     '/datum/proc/UiData()\n\tvar/ui_data = src.UiData ()\n\treturn "[ui_data] [UiData()] [PROC_REF(UiData)]"',
   ]);
   expect(result.dme).toContain('#undef ui_data');
-  expect(compile(source + '\ncall(src, "ui_data")()').aliases.has('ui_data')).toBeFalse();
+  expect(plan(source + '\ncall(src, "ui_data")()').aliases.has('ui_data')).toBeFalse();
 });
 
 test('fails on unfinished literals and nested block comments', () => {
-  expect(() => compile('var/test = "broken')).toThrow();
-  expect(() => compile('/* outer /* inner */')).toThrow();
+  expect(() => plan('var/test = "broken')).toThrow('code/base.dm');
+  expect(() => plan('/* outer /* inner */')).toThrow('code/base.dm');
 });

@@ -18,15 +18,13 @@
 // APHELION EDIT ADDITION START - PASCAL_PROCS
 import { dirname, join } from 'node:path';
 
-// TGS compiles this DME in a disposable checkout after the precompile event.
-// Publish it last. A failed generator must never result in a plain deployment.
+// Write the DME last so that a preprocessor error stops the deployment.
 export async function prepareTgs(dme: string, tgs: boolean, flag?: string) {
   const file = Bun.file(dme);
   let source = await file.text();
   if (source.startsWith('#define TGS\n')) {
     throw new Error('TGS needs a fresh, unprepared DME');
   }
-  // Both TGS event scripts set CBT_BUILD_MODE. An operator can opt out for rollback.
   if (tgs && flag !== '0') {
     const { stage } = await import('./pascal');
     source = await stage(dirname(dme), source);
@@ -34,7 +32,7 @@ export async function prepareTgs(dme: string, tgs: boolean, flag?: string) {
   await file.write('#define TGS\n' + source);
 }
 
-// CI prepares the same DME without running the other TGS event tasks.
+// CI needs the deployment DME only.
 if (import.meta.main) {
   if (process.env.CI !== 'true') throw new Error('Use -DDEPLOY_PASCAL_PROCS for local builds');
   await prepareTgs(join(process.cwd(), 'tgstation.dme'), true);

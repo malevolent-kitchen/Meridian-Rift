@@ -1,9 +1,9 @@
-// Keep each token at its original position. Read expressions in strings
-// as code. These expressions can contain lists, strings and comments.
+// Hide comments and literal text. Keep code inside strings at its original position.
 export function scanDm(source: string, reserve: Set<string>, exclude: Set<string>, plainMethods?: Set<string>) {
   const code = /["'@\/{\[\]]|#(?=(?:warn|error)\b)/g;
   const quoted = /[\\\["'\n]/g;
   const block = /\/\*|\*\//g;
+  const word = /[a-zA-Z_]\w*/g;
   const stack: string[] = [];
   const parts: string[] = [];
   let start = 0;
@@ -12,23 +12,22 @@ export function scanDm(source: string, reserve: Set<string>, exclude: Set<string
   function mask(from: number, to: number, literal = false) {
     const text = source.slice(from, to);
     if (literal) {
-      // Keep proc names that code can use in a string or a proc path.
-      // A list key can supply the name for a later call.
-      for (const match of text.matchAll(/[a-zA-Z_]\w*/g)) {
+      // A string or a list key can supply the proc name for a later call.
+      for (let match = word.exec(text); match; match = word.exec(text)) {
         const name = match[0];
         if (!name.includes('_')) {
           reserve.add(name.toLowerCase());
           if (!plainMethods?.has(name)) continue;
         }
-        if (!text.endsWith('/proc/' + name + '"') &&
-            !['"' + name + '"', '@"' + name + '"', '@{"' + name + '"}', '{"' + name + '"}'].includes(text) &&
-            !(text.startsWith('@') && text.includes(name))) continue;
+        if (!text.startsWith('@') && text !== '"' + name + '"' && text !== '{"' + name + '"}' &&
+            !text.endsWith('/proc/' + name + '"')) continue;
         const prefix = source.slice(source.lastIndexOf('\n', from) + 1, from).trim();
         if (/^#define\s+COMSIG_\w+$/.test(prefix) || prefix === 'if(') continue;
         exclude.add(name);
       }
     }
-    parts.push(source.slice(start, from), text.replace(/[^\n]+/g, s => ' '.repeat(s.length)));
+    const blank = text.includes('\n') ? text.replace(/[^\n]+/g, s => ' '.repeat(s.length)) : ' '.repeat(text.length);
+    parts.push(source.slice(start, from), blank);
     start = to;
   }
 

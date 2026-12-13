@@ -9,38 +9,14 @@
 	var/fit_mode
 
 /**
- * Returns the icon build_worn_icon() draws this item worn with, fitted to its wearer's fitness limbs: `building_icon`, or the
- * worn state itself when it has none, redrawn as underclothes are (fit_garment_frames()). Each direction is fitted, and each
- * animation frame.
- *
- * Only an item worn as a uniform, suit, shoes or gloves by a human is fitted, and only a 32x32 state with four directions:
- * never one held, on a mannequin or inside another item, nor one drawn from a taur's 64x32 sheet. A taur's legs aren't fitted,
- * its arms are (/mob/living/carbon/human/var/garment_fit). Digitigrade legs are fitted through their own templates where the
- * legs drawn are digitigrade art (worn_digitigrade_art()); a plantigrade sprite on a digitigrade body is fitted as the human
- * legs it draws.
- *
- * Each fit is made once a round and cached by the fit and what draws the icon (its sheet, state, type, female cut, body shape
- * and colours), never by wearer, in nested lists: a draw on a Normal-sized body reads the wearer's fit and nothing more, and a
- * fitted draw that's cached looks its sprite up. The first draw of a new fit is drawn as it is while SSgarment_fitting makes
- * it, then drawn again (GARMENT_FITS_DEFERRED), except on a dummy, whose fits are made as they're drawn.
- *
- * Arguments:
- * - worn_item: The item.
- * - building_icon: The icon build_worn_icon() has built, after the female cut and body shape masks, or null to draw the worn
- *   state as it is.
- * - file2use: The worn sheet.
- * - t_state: The worn state in it.
- * - female_uniform: The female cut's flags, when cut.
- * - bodyshape: The body shape it's drawn for.
- * - isinhands: Whether it's drawn held.
- *
- * Returns:
- * - The fitted icon, a cached resource every wearer it fits shares.
- * - `building_icon` as it is, when nothing is fitted, or its fit is still being made.
+ * Fit the final garment sprite after the body shape masks. Only uniforms, suits, shoes and gloves need a fit.
+ * Wearers with the same fit and sprite share a cached icon. Until the icon is ready, use the original sprite.
+ * Dummies need the fitted sprite immediately. Other wearers can wait for the next redraw.
+ * Use the digitigrade template only if the sprite shows digitigrade legs.
  */
-/proc/fit_worn_icon(obj/item/worn_item, icon/building_icon, file2use, t_state, female_uniform, bodyshape, isinhands)
+/proc/fit_worn_icon(obj/item/worn_item, icon/building_icon, file2use, t_state, female_uniform, bodyshape)
 	var/mob/living/carbon/human/wearer = worn_item.loc
-	if(isinhands || !ishuman(wearer) || !wearer.garment_fit || !file2use)
+	if(!ishuman(wearer) || !wearer.garment_fit || !file2use)
 		return building_icon
 	var/redraw = WORN_FIT_REDRAW(worn_item, wearer)
 	if(!redraw)
@@ -51,7 +27,7 @@
 	var/static/alist/fitted_sprites = alist()
 	var/variant = (bodyshape & WORN_FIT_BODYSHAPES) | (female_uniform << 6)
 	var/colours = worn_item.greyscale_colors || ""
-	// A list drops a null key, and a fit cached under one would never be found.
+	// A list discards a null key.
 	var/state_key = t_state || ""
 	var/fitted = fitted_sprites[fit]?[file2use]?[state_key]?[worn_item.type]?[variant]?[colours]
 	if(isfile(fitted))
@@ -64,35 +40,20 @@
 		job.wait(wearer, redraw)
 	return isfile(fitted) ? fitted : building_icon
 
-/**
- * Fits the glows a worn item draws from its own worn sheet, the separate "-emissive" states of hazard vests, labcoats and the
- * like, to its wearer's fitness limbs as its sprite is (fit_worn_icon()), so they stay on the fitted sleeves. The emissive
- * blocker needs nothing: it's drawn from the fitted sprite itself.
- *
- * A glow only shows its shape, so it's fitted solid, or as a pattern for a garment fitted as one; its legs follow the
- * digitigrade templates only when it's drawn from a digitigrade sheet. Cached as sprites are, and drawn as it is while its fit
- * is made. What's drawn from the sprite's own state, like its emissive blocker, is drawn from whatever sprite is drawn,
- * fitted or not, and isn't a glow.
- *
- * Arguments:
- * - worn_item: The item.
- * - worn_overlays: The item's worn overlays, from worn_overlays(). Glows are swapped for their fitted copies in place.
- * - file2use: The worn sheet.
- * - t_state: The sprite's own state in it.
- * - bodyshape: The body shape it's drawn for.
- * - isinhands: Whether it's drawn held.
- */
-/proc/fit_worn_glows(obj/item/worn_item, list/worn_overlays, file2use, t_state, bodyshape, isinhands)
+/// Fit separate emissive states on the worn sheet. The emissive blocker already uses the fitted sprite.
+/proc/fit_worn_glows(obj/item/worn_item, list/worn_overlays, file2use, t_state, bodyshape)
 	var/mob/living/carbon/human/wearer = worn_item.loc
-	if(isinhands || !ishuman(wearer) || !wearer.garment_fit)
+	if(!ishuman(wearer) || !wearer.garment_fit)
+		return
+	var/redraw = WORN_FIT_REDRAW(worn_item, wearer)
+	if(!redraw)
 		return
 	var/list/glow_indexes
 	for(var/index in 1 to length(worn_overlays))
 		var/mutable_appearance/overlay = worn_overlays[index]
 		if(isimage(overlay) && overlay.icon == file2use && overlay.icon_state != t_state && PLANE_TO_TRUE(overlay.plane) == EMISSIVE_PLANE)
 			LAZYADD(glow_indexes, index)
-	var/redraw = WORN_FIT_REDRAW(worn_item, wearer)
-	if(!glow_indexes || !redraw)
+	if(!glow_indexes)
 		return
 	var/datum/garment_fit/fit = wearer.garment_fit
 	if((bodyshape & BODYSHAPE_DIGITIGRADE) && worn_digitigrade_sheet(worn_item, file2use))

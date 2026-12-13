@@ -1,5 +1,4 @@
 #ifdef DEPLOY_PASCAL_PROCS
-/// This test uses the same proc names and calls as the admin tools and Lua.
 /datum/unit_test/pascal_procs
 	var/allow_call = FALSE
 	var/checked_name
@@ -49,7 +48,6 @@
 		TEST_ASSERT_EQUAL(decode_proc_trace(expected), expected, "Changed a source trace")
 	TEST_ASSERT_EQUAL(decode_proc_trace("message [compiled]"), "message [compiled]", "Changed non-frame text")
 
-	// Admin tools, SDQL2, Lua and callbacks must still call the method on its original object.
 	original = "get_filter_" + "data"
 	compiled = COMPILED_PROC_NAME(original)
 	if(deployment_proc_owner(compiled))
@@ -68,6 +66,8 @@
 		allow_call = TRUE
 		TEST_ASSERT_EQUAL(HandleUserlessProcCall("global test", src, original, named_args), expected_filter, "Named call lost its receiver or arguments")
 		TEST_ASSERT_EQUAL(length(named_args), 2, "Dynamic dispatch changed the argument list")
+		named_args[DEPLOY_GLOBAL_RECEIVER] = FALSE
+		TEST_ASSERT_NULL(HandleUserlessProcCall("global test", src, original, named_args), "A named argument replaced the receiver")
 		var/datum/callback/moved = CALLBACK(src, original, expected_filter["name"], FALSE)
 		TEST_ASSERT_EQUAL(moved.Invoke(), expected_filter, "Moved callback failed")
 		TEST_ASSERT_EQUAL(moved.InvokeAsync(), expected_filter, "Async callback failed")
@@ -77,7 +77,6 @@
 		TEST_ASSERT_EQUAL(decode_proc_trace(global_trace), source_trace, "Lost the source type or changed a stack argument")
 		TEST_ASSERT_EQUAL(decode_proc_trace(source_trace), source_trace, "Source stack was translated twice")
 
-	// Compare direct calls, Atom ProcCall and SDQL2 on the same item.
 	var/obj/item/crowbar/item = allocate(/obj/item/crowbar)
 	var/datum/callback/components = CALLBACK(item, TYPE_PROC_REF(/datum, GetComponents), /datum/component)
 	TEST_ASSERT(islist(components.Invoke()), "The callback lost the component list")

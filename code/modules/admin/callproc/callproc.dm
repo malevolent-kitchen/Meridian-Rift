@@ -181,7 +181,6 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 
 // APHELION EDIT ADDITION START - PASCAL_PROCS
 #ifdef DEPLOY_PASCAL_PROCS
-/// Use the source name for permissions and logs. Use the compiled name for calls.
 /proc/deployment_proc_name(procname, reverse = FALSE)
 	if(!istext(procname))
 		return procname
@@ -196,10 +195,12 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 		return source_names[procname] || procname
 	return compiled_names[procname] || procname
 
-/// This table gives the original type of each method that the preprocessor moved.
+/// Return the original type of a method that the preprocessor moved.
 /proc/deployment_proc_owner(compiled)
-	var/static/alist/owners = DEPLOY_GLOBAL_OWNERS
-	return owners?[compiled]
+	var/static/alist/owners
+	if(isnull(owners))
+		owners = DEPLOY_GLOBAL_OWNERS
+	return owners[compiled]
 #endif
 
 // APHELION EDIT ADDITION END
@@ -255,14 +256,9 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 	else if(target != world)
 		// APHELION EDIT ADDITION START - PASCAL_PROCS
 		#ifdef DEPLOY_PASCAL_PROCS
-		procname = COMPILED_PROC_NAME(procname)
-		var/owner = deployment_proc_owner(procname)
-		if(owner)
-			if(!istype(target, owner) || arguments?[DEPLOY_GLOBAL_RECEIVER])
-				return
-			var/list/forwarded = arguments?.Copy() || list()
-			forwarded.Insert(1, target)
-			return call("/proc/[procname]")(arglist(forwarded))
+		if(istext(procname) && findtextEx(procname, "_"))
+			procname = COMPILED_PROC_NAME(procname)
+		CALL_MOVED_METHOD(target, procname, arguments)
 		#endif
 		// APHELION EDIT ADDITION END
 		return call(target, procname)(arglist(arguments))

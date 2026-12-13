@@ -22,11 +22,23 @@
 // For the record: GLOBAL_VERB_REF would be useless as verbs can't be global.
 
 // APHELION EDIT ADDITION START - PASCAL_PROCS
-// Only dynamic object calls cross this boundary. Global procs and verbs keep their names.
+// Admin tools use source names. DM calls use compiled names.
 #ifdef DEPLOY_PASCAL_PROCS
-
 #define COMPILED_PROC_NAME(X) deployment_proc_name(X)
 #define SOURCE_PROC_NAME(X) deployment_proc_name(X, 1)
+
+// Keep this dispatch inside the caller. A public helper can bypass the permission check.
+#define CALL_MOVED_METHOD(TARGET, NAME, ARGS) \
+	var/static/alist/moved_owners; \
+	if(isnull(moved_owners)) { moved_owners = DEPLOY_GLOBAL_OWNERS; } \
+	var/moved_owner = moved_owners[NAME]; \
+	if(moved_owner) { \
+		if(!istype(TARGET, moved_owner) || !isnull(ARGS?[DEPLOY_GLOBAL_RECEIVER])) { return; } \
+		if(!length(ARGS)) { return call("/proc/[NAME]")(TARGET); } \
+		var/list/forwarded = ARGS.Copy(); \
+		forwarded.Insert(1, TARGET); \
+		return call("/proc/[NAME]")(arglist(forwarded)); \
+	}
 #else
 #define COMPILED_PROC_NAME(X) (X)
 #define SOURCE_PROC_NAME(X) (X)
