@@ -34,7 +34,7 @@ export function checkTrees(base: string, staged: string, aliases: Record<string,
       }
       if (kind === 'proc' && Object.hasOwn(globals, name)) {
         if (!expected.delete(name) || owner !== (optimized ? '' : globals[name]) ||
-            !Object.hasOwn(aliases, name)) {
+            (name.includes('_') && !Object.hasOwn(aliases, name))) {
           throw new Error('Unexpected global proc move: ' + name + ' at ' + file);
         }
         owner = globals[name];

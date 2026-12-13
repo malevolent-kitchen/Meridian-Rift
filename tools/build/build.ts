@@ -47,6 +47,15 @@ const cutter_path = getCutterPath();
 
 const define_params_file = 'data/last_define_params.json';
 
+// APHELION EDIT ADDITION START - PASCAL_PROCS
+function compileKey(defines: string[]) {
+  if (defines.includes('DEPLOY_PASCAL_PROCS')) {
+    return JSON.stringify({ defines, globals: process.env.DEPLOY_GLOBAL_PROCS !== '0' });
+  }
+  return JSON.stringify(defines);
+}
+
+// APHELION EDIT ADDITION END
 // Have compilation defines changed since last build?
 async function defineParametersChanged(defines: string[]): Promise<boolean> {
   /* // APHELION EDIT REMOVAL START - PASCAL_PROCS
@@ -62,7 +71,7 @@ async function defineParametersChanged(defines: string[]): Promise<boolean> {
   */ // APHELION EDIT REMOVAL END
   // APHELION EDIT ADDITION START - PASCAL_PROCS
   const params_file = Bun.file(define_params_file);
-  return !(await params_file.exists()) || (await params_file.text()) !== JSON.stringify(defines);
+  return !(await params_file.exists()) || (await params_file.text()) !== compileKey(defines);
   // APHELION EDIT ADDITION END
 }
 
@@ -451,8 +460,8 @@ export const DmTarget = new Juke.Target({
       namedDmVersion: get(DmVersionParameter),
     });
     // APHELION EDIT ADDITION START - PASCAL_PROCS
-    // Record flags only after publishing the matching binary.
-    await Bun.write(define_params_file, JSON.stringify(get(DefineParameter)));
+    // Save the options after DreamMaker writes the new binary.
+    await Bun.write(define_params_file, compileKey(get(DefineParameter)));
     // APHELION EDIT ADDITION END
   },
 });

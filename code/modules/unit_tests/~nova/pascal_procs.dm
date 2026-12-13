@@ -79,14 +79,24 @@
 
 	// Compare direct calls, Atom ProcCall and SDQL2 on the same item.
 	var/obj/item/crowbar/item = allocate(/obj/item/crowbar)
+	var/datum/callback/components = CALLBACK(item, TYPE_PROC_REF(/datum, GetComponents), /datum/component)
+	TEST_ASSERT(islist(components.Invoke()), "The callback lost the component list")
 	TEST_ASSERT_EQUAL(REPLACE_PRONOUNS("%PRONOUN_They %PRONOUN_are", item, PLURAL), "They are", "Pronoun lookup lost the target or gender")
 	var/obj/item/missing_item
 	var/evaluations = 0
 	TEST_ASSERT_NULL(missing_item?.get_filter_data(++evaluations), "Expected null from an optional call on null")
 	TEST_ASSERT_EQUAL(evaluations, 0, "An optional call on null evaluated its arguments")
+	try
+		missing_item.get_filter_data(++evaluations)
+		TEST_FAIL("The caller continued after a null call")
+	catch(var/exception/failure)
+		TEST_ASSERT_EQUAL(evaluations, 1, "A null call must evaluate its arguments once")
+		if(deployment_proc_owner(compiled))
+			TEST_ASSERT(findtextEx(failure.name, original), "The null call lost the source name")
 	var/list/expected_results = list()
 	expected_results["p_" + "they"] = item.p_they()
 	expected_results["get_" + "clamped_volume"] = item.get_clamped_volume()
+	expected_results["isin" + "space"] = item.isinspace()
 	for(var/source_name, expected_result in expected_results)
 		TEST_ASSERT(_hascall(item, source_name), "Atom ProcCall could not resolve [source_name]")
 		TEST_ASSERT_EQUAL(HandleUserlessProcCall("atom test", item, source_name, list()), expected_result, "Atom ProcCall failed for [source_name]")

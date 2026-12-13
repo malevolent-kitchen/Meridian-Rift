@@ -255,17 +255,17 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 	else if(target != world)
 		// APHELION EDIT ADDITION START - PASCAL_PROCS
 		#ifdef DEPLOY_PASCAL_PROCS
-		var/compiled = COMPILED_PROC_NAME(procname)
-		var/owner = deployment_proc_owner(compiled)
+		procname = COMPILED_PROC_NAME(procname)
+		var/owner = deployment_proc_owner(procname)
 		if(owner)
 			if(!istype(target, owner) || arguments?[DEPLOY_GLOBAL_RECEIVER])
 				return
 			var/list/forwarded = arguments?.Copy() || list()
 			forwarded.Insert(1, target)
-			return call("/proc/[compiled]")(arglist(forwarded))
+			return call("/proc/[procname]")(arglist(forwarded))
 		#endif
 		// APHELION EDIT ADDITION END
-		return call(target, COMPILED_PROC_NAME(procname))(arglist(arguments)) // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: return call(target, procname)(arglist(arguments))
+		return call(target, procname)(arglist(arguments))
 	else
 		log_admin("[key_name(usr)] attempted to call world/proc/[procname] with arguments: [english_list(arguments)]")
 

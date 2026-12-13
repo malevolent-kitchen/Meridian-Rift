@@ -22,7 +22,7 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 	if(!length(prefix) && !moved_from)
 		return match
 	var/original = SOURCE_PROC_NAME(compiled)
-	if(original == compiled)
+	if(original == compiled && !moved_from)
 		return match
 	if(moved_from && owner == "/proc/")
 		owner = "[moved_from]/proc/"

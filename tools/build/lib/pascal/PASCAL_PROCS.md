@@ -6,14 +6,15 @@ DreamDaemon uses **12 bytes per type** for each proc name. This includes names t
 
 If a name contains one or more underscores, BYOND adds a second entry for [legacy verbs](https://www.byond.com/forum/post/2993498). The two entries use **24 bytes per type**. A PascalCase name has no underscores. The new name saves 12 bytes per type. For example, one `/datum` proc on 65,536 types saves **768 KiB**.
 
-In a Windows test, PascalCase decreased private memory use by **290 MiB**, or **28.5%**. In a separate test, 165 global procs saved **another 68.5 MiB**.
+The deployment build saved **376.8 MiB (37.0%)** at startup. The 4,269 PascalCase aliases saved **289.5 MiB**. The 224 global procs saved **another 87.3 MiB**.
 
 The table shows the mean of two starts for each configuration on Windows with BYOND 516.1689. We measured private memory before the subsystems started.
 
 | Configuration | Private memory |
 | --- | ---: |
-| PascalCase only | 729.2 MiB |
-| PascalCase and global procs | 660.7 MiB |
+| No optimizations | 1,018.4 MiB |
+| PascalCase only | 728.9 MiB |
+| PascalCase and global procs | 641.6 MiB |
 
 ## How the preprocessor changes names
 
@@ -31,13 +32,17 @@ After the name change, each type still needs one 12-byte entry for the method. T
 
 The preprocessor examines all three source trees and the unit tests. It moves a method only if all three conditions are true.
 
-- The definition matches the [reviewed definition](reviewed.ts).
+- The owner and the method definition match the [review record](reviewed.ts).
 - No type overrides the method.
 - The preprocessor can change each use of the method.
 
-If `tool` is null, `tool?.play_tool_sound(owner)` does not evaluate the argument. The preprocessor keeps this behavior. For `find_tool()?.play_tool_sound(owner)`, the preprocessor keeps the method on the object so that `find_tool()` runs only once.
+Each record contains the owner, a hash and any members that the method uses without an explicit `src`. The preprocessor converts line breaks to LF. It uses the first 16 hexadecimal digits of the SHA-256 hash of the definition. If the hash changes, the build prints the new hash and keeps the method on the object. Check the members, macros and default arguments before you update the record.
 
-A proc reference usually prevents a move. Only one helper reads the pronoun table. The preprocessor can replace this lookup with direct calls. If the table changes or another reader uses it, the preprocessor keeps the original lookup.
+The preprocessor also checks nested macros for references to the current object. An override, an unsupported proc reference or a literal name in a list can prevent a move. A callback can use the original name because the build records the owner of each method that it moves.
+
+If `tool` is null, `tool?.play_tool_sound(owner)` skips the argument. An ordinary call on null evaluates the arguments once and raises an error in the caller. The preprocessor keeps `find_tool()?.play_tool_sound(owner)` on the object so that `find_tool()` runs only once.
+
+Only one helper reads the pronoun table. The preprocessor can replace this lookup with direct calls. If the table changes or another reader uses it, the preprocessor keeps the original lookup.
 
 For example, `set_light_range_power_color` calls three methods. If a module overrides `set_light_power`, the preprocessor can still move the other two methods and `set_light_range_power_color`. The original object selects the correct override for `set_light_power`.
 
@@ -48,7 +53,7 @@ flowchart LR
   wrapper --> color["Global set_light_color(receiver, color)"]
 ```
 
-Each new global proc examines the object after DM evaluates the arguments. Atom ProcCall, SDQL2, Lua and callbacks accept source names. The runtime log shows the original method name, type, file and line number.
+Atom ProcCall, SDQL2, Lua and callbacks accept source names. The runtime log shows the original method name, type, file and line number.
 
 Continuous integration compares the two compiler trees. It also runs the unit tests on the deployment build.
 

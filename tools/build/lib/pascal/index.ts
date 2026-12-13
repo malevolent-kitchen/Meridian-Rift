@@ -2,12 +2,13 @@ import { existsSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { builtins } from './dm-builtins';
 import { scanDm } from './dm-source';
-import { Candidate, planGlobals, Pronouns } from './globals';
+import { Candidate, planGlobals, Pronouns, ProcMacros } from './globals';
 import { reviewed } from './reviewed';
 
 const output = 'artifacts/pascal';
 const normalize = (file: string) => file.replaceAll('\\', '/');
 const testIndex = 'code/modules/unit_tests/_unit_tests.dm';
+const plainMethods = new Set(Object.keys(reviewed).filter(name => !name.includes('_')));
 const testInclude = /^#include "([\w~\\/-]+\.dm)"/gm;
 
 // Variables and type paths can contain these proc names.
@@ -22,14 +23,18 @@ const mixed = new Set([
   'worn_overlays', 'adjust_visor', 'can_use', 'use_energy', 'charge_cell', 'examine_status',
 ]);
 
+function reserveName(stem: string, reserved: Set<string>) {
+  let name = stem;
+  for (let n = 2; reserved.has(name.toLowerCase()); n++) name = stem + n;
+  reserved.add(name.toLowerCase());
+  return name;
+}
+
 function allocate(names: Set<string>, reserved: Set<string>) {
   const aliases = new Map<string, string>();
   for (const name of [...names].sort()) {
     const stem = name.replace(/(?:^|_+)([a-zA-Z0-9])/g, (_, c) => c.toUpperCase());
-    let alias = stem;
-    for (let n = 2; reserved.has(alias.toLowerCase()); n++) alias = stem + n;
-    reserved.add(alias.toLowerCase());
-    aliases.set(name, alias);
+    aliases.set(name, reserveName(stem, reserved));
   }
   return aliases;
 }
@@ -46,7 +51,7 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
     'get_nav_cost_flags', 'nav_blocker_can_pass', 'nav_bake',
   ]);
   const code = new Map<string, string>();
-  const macros = new Set<string>();
+  const macros = new ProcMacros();
   const declarations: [string, string][] = [];
   const paths = new Set<string>();
   const direct = new Set([...dme.matchAll(/^#include "([^"]+)"/gm)].map(m => normalize(m[1])));
@@ -72,13 +77,13 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
       continue;
     }
     try {
-      const text = scanDm(source, reserved, excluded);
+      const text = scanDm(source, reserved, excluded, moveGlobals ? plainMethods : undefined);
       code.set(file, text);
-      if (moveGlobals && text.includes('#')) {
-        for (const [, name] of text.matchAll(/^[ \t]*#\s*define\s+(\w+)/gm)) macros.add(name);
-      }
+      if (moveGlobals && text.includes('#')) macros.collect(text);
       for (const [, owner, name] of text.matchAll(/^\/([\w/]+)\/proc\/(_?[a-zA-Z]\w*)\(/gm)) {
-        if (name.includes('_') && !name.endsWith('_')) declarations.push([owner, name]);
+        if ((name.includes('_') && !name.endsWith('_')) || (moveGlobals && plainMethods.has(name))) {
+          declarations.push([owner, name]);
+        }
       }
       for (const [, path] of text.matchAll(/^\/([\w/]+)(?![\w/(])/gm)) paths.add(path);
     } catch (error) {
@@ -117,7 +122,7 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
       const name = hit[0];
       if (!name.includes('_')) {
         reserved.add(name.toLowerCase());
-        continue;
+        if (!moveGlobals || !plainMethods.has(name)) continue;
       }
       if (name === 'ALL_PRONOUNS' || name === 'GET_TARGET_PRONOUN') pronouns?.checkUse(file, hit.index);
       if (!names.has(name)) continue;
@@ -148,10 +153,12 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
     if (scope.shadow.size) scopes.set(file, scope);
   }
 
+  const receiver = reserveName('PascalReceiver', reserved);
+  const invoke = reserveName('PascalInvoke', reserved);
+  const { globals, edits } = planGlobals(candidates, names, code, receiver, invoke, pronouns);
+  // A method without underscores can keep its name as a global proc.
+  for (const name of plainMethods) names.delete(name);
   const aliases = allocate(names, reserved);
-  let receiver = 'PascalReceiver';
-  for (let n = 2; reserved.has(receiver.toLowerCase()); n++) receiver = 'PascalReceiver' + n;
-  const { globals, edits } = planGlobals(candidates, aliases, code, receiver, pronouns);
   const define = (name: string) => '#define ' + name + ' ' + aliases.get(name) + '\n';
   const overlays = new Map<string, string>();
   function render(file: string) {
@@ -194,8 +201,11 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
     if (!disabled.length) return line;
     return disabled.map(n => '#undef ' + n + '\n').join('') + line + '\n' + disabled.map(define).join('');
   });
-  const owners = [...globals].sort().map(([name, owner]) => '"' + aliases.get(name) + '" = ' + owner);
-  const header = '#define DEPLOY_GLOBAL_RECEIVER "' + receiver + '"\n' +
+  const owners = [...globals].sort().map(([name, owner]) => '"' + (aliases.get(name) ?? name) + '" = ' + owner);
+  // A null call must stop the caller after DM evaluates its arguments.
+  // The failure path uses the source name. Only one branch evaluates the arguments.
+  const header = '#define ' + invoke + '(F, O, T, A...) F((istype(O, T) ? O : call(O, #F)(A)), ##A)\n' +
+    '#define DEPLOY_GLOBAL_RECEIVER "' + receiver + '"\n' +
     '#define DEPLOY_GLOBAL_OWNERS alist(' + owners.join(', ') + ')\n' +
     [...aliases.keys()].map(define).join('');
   return { aliases, globals, overlays, dme: header + body };

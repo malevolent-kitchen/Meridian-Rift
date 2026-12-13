@@ -20,12 +20,35 @@ test('moves a reviewed method and its callers without changing line numbers', ()
   expect(result.dme).toContain('"GetMaterialSlots" = /atom');
   const output = result.overlays.get('artifacts/pascal/' + base)!;
   expect(output).toContain('/proc/get_material_slots(atom/PascalReceiver)');
-  expect(output).toContain('if(!istype(PascalReceiver))');
+  expect(result.dme).toContain('F((istype(O, T) ? O : call(O, #F)(A)), ##A)');
   expect(output).toContain('return PascalReceiver.material_slots?.Copy()');
   expect(output.split('\n')).toHaveLength(slot.split('\n').length);
   expect(result.overlays.get('artifacts/pascal/' + other)).toBe(
     caller.replace('return get_material_slots()', 'return get_material_slots(src)')
-      .replace('a.get_material_slots()', 'get_material_slots(a)'));
+      .replace('a.get_material_slots()', 'get_material_slots(istype(a, /atom) ? a : call(a, "get_material_slots")())'));
+});
+
+test('plain names need no alias and a second definition or string call keeps the method', () => {
+  const get = '/datum/proc/GetComponents(c_type)\n\tvar/list/components = _datum_components?[c_type]\n' +
+    '\tif(!components)\n\t\treturn list()\n\treturn islist(components) ? components : list(components)\n';
+  const use = '/obj/read()\n\treturn src.GetComponents(/datum/component)\n';
+  const result = plan(get, use);
+  expect(result.globals.get('GetComponents')).toBe('/datum');
+  expect(result.aliases.has('GetComponents')).toBeFalse();
+  expect(result.dme).toContain('"GetComponents" = /datum');
+  expect(result.overlays.get('artifacts/pascal/' + other)).toContain('GetComponents(src, /datum/component)');
+  for (const more of ['/obj/GetComponents(t)', '/proc/GetComponents()', '\tcall(src, "GetComponents")()']) {
+    expect(plan(get, use + more).globals.size).toBe(0);
+  }
+  expect(plan(get, use, '', false).globals.size).toBe(0);
+});
+
+test('only a callback can refer to a moved method by name', () => {
+  const use = '/obj/read()\n\treturn CALLBACK(src, PROC_REF(get_material_slots))\n';
+  const result = plan(slot, use);
+  expect(result.overlays.get('artifacts/pascal/' + other)).toContain('CALLBACK(src, nameof(/proc/get_material_slots))');
+  expect(plan(slot, use.replace('CALLBACK', 'VERB_CALLBACK')).globals.size).toBe(0);
+  expect(plan(slot, use.replace('PROC_REF(', 'TYPE_PROC_REF(/datum, ')).globals.size).toBe(0);
 });
 
 test('one unsupported use anywhere keeps the method and every caller intact', () => {
@@ -37,6 +60,10 @@ test('one unsupported use anywhere keeps the method and every caller intact', ()
     '\tget_thing()?.get_material_slots()', '\tget_thing().get_material_slots()', '\titems[i].get_material_slots()',
     '\tthing?.get_material_slots(side_effect()).Copy()', '\tthing?.get_material_slots(arglist(args))',
     '#define THING get_thing()\n/obj/read()\n\tTHING?.get_material_slots()',
+    '#define THING get_thing()\n/obj/read()\n\tTHING.get_material_slots()',
+    '#define READ(target) \\\n\t(target).get_material_slots()',
+    '\tvar/list/actions = list(\n\t\t"get_material_slots" = TRUE,\n\t)\n\tfor(var/key in actions)\n\t\tcall(src, key)()',
+    '\tthing.get_material_slots(list(\n\t\tvalue,\n\t))',
     '\tthing.get_material_slots(arglist(args))', '#define GET(X) X.get_material_slots()',
     '#define GET(X) \\\n\tX.get_material_slots()',
     '\thascall(src, "get_material_slots")', '\tcall(src, "get_material_slots")()',
@@ -56,11 +83,20 @@ test('one unsupported use anywhere keeps the method and every caller intact', ()
   expect(disabled.aliases.has('get_material_slots')).toBeTrue();
 });
 
+test('nested macros cannot introduce an implicit receiver after review', () => {
+  const macros = '#define Copy() INDIRECT()\n#define INDIRECT() ';
+  expect(plan(slot, macros + '"[type]"\n' + call).globals.size).toBe(0);
+  expect(plan(slot, macros + 'src\n' + call).globals.size).toBe(0);
+  expect(plan(slot, macros + 'icon\n' + call).globals.size).toBe(0);
+  expect(plan(slot, macros + 'other.icon\n' + call).globals.size).toBe(1);
+  expect(plan(slot, '#define Copy(args...) list(args)\n' + call).globals.size).toBe(1);
+});
+
 test('simple optional calls keep arguments lazy and member chains stay intact', () => {
   const result = plan(slot, '/obj/read()\n\towner.item.get_material_slots()\n' +
     '\treturn owner.item?.get_material_slots(side_effect(")") /* ) */)\n');
   const output = result.overlays.get('artifacts/pascal/' + other);
-  expect(output).toContain('\tget_material_slots(owner.item)\n');
+  expect(output).toContain('\tget_material_slots(istype(owner.item, /atom) ? owner.item : call(owner.item, "get_material_slots")())\n');
   expect(output).toContain('return (isnull(owner.item) ? null : get_material_slots(owner.item, side_effect(")") /* ) */))');
 });
 
@@ -114,7 +150,7 @@ test('the closed pronoun table respects overrides and an additional reader vetoe
   expect(result.globals.get('p_They')).toBe('/datum');
   expect(result.globals.has('p_Their')).toBeFalse();
   const output = result.overlays.get('artifacts/pascal/' + helpers);
-  expect(output).toContain('p_They(target, gender)');
+  expect(output).toContain('PascalInvoke(p_They, target, /datum, gender)');
   expect(output).toContain('target.p_Their(gender)');
   files.set(other, '/obj/dynamic()\n\treturn ALL_PRONOUNS\n');
   expect(prepare(input, files).globals.has('p_They')).toBeFalse();

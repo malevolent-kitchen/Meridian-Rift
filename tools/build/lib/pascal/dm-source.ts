@@ -1,6 +1,6 @@
 // Keep each token at its original position. Read expressions in strings
 // as code. These expressions can contain lists, strings and comments.
-export function scanDm(source: string, reserve: Set<string>, exclude: Set<string>) {
+export function scanDm(source: string, reserve: Set<string>, exclude: Set<string>, plainMethods?: Set<string>) {
   const code = /["'@\/{\[\]]|#(?=(?:warn|error)\b)/g;
   const quoted = /[\\\["'\n]/g;
   const block = /\/\*|\*\//g;
@@ -13,19 +13,18 @@ export function scanDm(source: string, reserve: Set<string>, exclude: Set<string
     const text = source.slice(from, to);
     if (literal) {
       // Keep proc names that code can use in a string or a proc path.
-      // Signal IDs, switch labels and list keys do not identify proc calls.
+      // A list key can supply the name for a later call.
       for (const match of text.matchAll(/[a-zA-Z_]\w*/g)) {
         const name = match[0];
         if (!name.includes('_')) {
           reserve.add(name.toLowerCase());
-          continue;
+          if (!plainMethods?.has(name)) continue;
         }
         if (!text.endsWith('/proc/' + name + '"') &&
             !['"' + name + '"', '@"' + name + '"', '@{"' + name + '"}', '{"' + name + '"}'].includes(text) &&
             !(text.startsWith('@') && text.includes(name))) continue;
         const prefix = source.slice(source.lastIndexOf('\n', from) + 1, from).trim();
-        if (/^#define\s+COMSIG_\w+$/.test(prefix) || prefix === 'if(' ||
-            (!prefix && /^\s*=([^=]|$)/.test(source.slice(to, to + 8)))) continue;
+        if (/^#define\s+COMSIG_\w+$/.test(prefix) || prefix === 'if(') continue;
         exclude.add(name);
       }
     }
