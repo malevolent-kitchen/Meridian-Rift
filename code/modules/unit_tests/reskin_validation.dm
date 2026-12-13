@@ -36,7 +36,6 @@
 		if(isnull(greyscale_item_path::greyscale_config) || isnull(greyscale_item_path::greyscale_colors))
 			TEST_FAIL("[skin]: greyscale_item_path is set to an item that does not have a greyscale config or greyscale_colors set! \
 				Either set those up for the item, or set all the greyscale fields on the skin to null.")
-
 // APHELION EDIT ADDITION START - Toggleable reskins
 /datum/unit_test/toggle_reskin/Run()
 	var/mob/living/carbon/human/owner = allocate(/mob/living/carbon/human/consistent)

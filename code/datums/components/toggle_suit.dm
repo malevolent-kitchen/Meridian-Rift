@@ -100,7 +100,6 @@
 	if(isitem(source))
 		var/obj/item/item_source = source
 		item_source.update_slot_icon()
-
 // APHELION EDIT ADDITION START - Reskins keep the toggle
 /// A skin supplies the closed state. Restore the toggle before the caller redraws the slot.
 /datum/component/toggle_icon/proc/on_reskin(atom/source)
