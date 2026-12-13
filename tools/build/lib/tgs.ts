@@ -36,5 +36,5 @@ export async function prepareTgs(dme: string, tgs: boolean, flag?: string) {
 if (import.meta.main) {
   if (process.env.CI !== 'true') throw new Error('Use -DDEPLOY_PASCAL_PROCS for local builds');
   await prepareTgs(join(process.cwd(), 'tgstation.dme'), true);
-}
 // APHELION EDIT ADDITION END
+}
