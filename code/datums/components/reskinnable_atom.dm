@@ -130,7 +130,6 @@
 	else
 		target_state = for_atom.icon_state
 	// APHELION EDIT ADDITION END
-
 	return image(
 		icon = new_icon || for_atom.icon,
 		icon_state = target_state, // APHELION EDIT CHANGE - Preview the state applying this skin would give - ORIGINAL: icon_state = new_icon_state || for_atom.icon_state,
