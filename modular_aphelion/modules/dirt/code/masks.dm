@@ -925,7 +925,7 @@
 				var/rider_key = "[template.key]|[surface_kind]|[splat.zone]:[splat.level]:[splat.variant]"
 				var/rider_cached = SSdirt.rasters.fetch_direction(rider_key, direction)
 				if(!rider_cached)
-					var/datum/dirt_pixels/rider_drawn = dirt_rasterise("[DIRT_CAUSE_AIMED_PREFIX][splat.zone]", null, splat.level, splat.variant, request.side, surface_kind, template.surfaces[direction])
+					var/datum/dirt_pixels/rider_drawn = dirt_rasterise_aimed(splat.zone, splat.level, splat.variant, surface_kind, template.surfaces[direction])
 					SSdirt.rasters.store_direction(rider_key, direction, rider_drawn.drawn())
 					return
 				rider_mess += list(rider_cached)
@@ -961,11 +961,10 @@
 	var/datum/dirt_material/material = dirt_material(splat.material)
 	// a taur suit's is cloth, the hair's its own, the rest a drawn part's own coat
 	var/surface_kind = on_hair ? DIRT_SURFACE_HAIR : (request.surface_kind == DIRT_SURFACE_CLOTH ? DIRT_SURFACE_CLOTH : DIRT_SURFACE_FUR)
-	var/raster_rest = "[template?.key]|[surface_kind]|[splat.cause]:[material.shape_class(splat.cause)]:[splat.level]:[splat.variant]:[request.side]"
+	var/raster_key = "shape|[shape.shape_key()]|[template?.key]|[surface_kind]|[splat.cause]:[material.shape_class(splat.cause)]:[splat.level]:[splat.variant]:[request.side]"
 	for(var/direction in dirt_mask_directions())
 		if(rasters[direction])
 			continue
-		var/raster_key = "shape|[shape.shape_key()]|[raster_rest]"
 		var/cached = SSdirt.rasters.fetch_direction(raster_key, direction)
 		if(cached)
 			rasters[direction] = cached
@@ -1157,16 +1156,16 @@
 				rasters[direction] = cached
 				continue
 			var/datum/dirt_pixels/drawn
-			if(dirt_coverage_cause(splat.cause))
+			if(!splat.cause)
+				drawn = dirt_rasterise_aimed(splat.zone, level, splat.variant, request.surface_kind, template.surfaces[direction])
+			else if(dirt_coverage_cause(splat.cause))
 				var/datum/dirt_canvas_field/body/field = field_for(splat, material, direction, deposit_surface)
 				if(!dirt_canvas_field_band(field, src))
 					return
 				drawn = field.merged
-			else if(splat.cause)
+			else
 				// drafting here, as dirt_rasterise() drafts it, on the lattice its other directions sampled
 				drawn = dirt_drafted(GLOBAL_PROC_REF(dirt_rasterise), list(splat.cause, material, level, splat.variant, request.side, deposit_surface, template.surfaces[direction], request.painted, (deposit_features ||= alist()), (deposit_samples ||= alist())), null, src)
-			else
-				drawn = dirt_rasterise("[DIRT_CAUSE_AIMED_PREFIX][splat.zone]", material, level, splat.variant, request.side, request.surface_kind, template.surfaces[direction], request.painted)
 			rasters[direction] = SSdirt.rasters.store_direction(raster_key, direction, drawn.drawn())
 			return
 		drop_deposit()
@@ -1202,15 +1201,15 @@
 /datum/dirt_mask_job/proc/merge(direction)
 	var/datum/dirt_surface/surface = template.surfaces[direction]
 	var/list/drawn_rasters = direction_rasters(direction)
-	var/list/limbs = list()
-	for(var/datum/dirt_splat/splat as anything in request.splats)
-		limbs += splat.limbs
 	if(!length(drawn_rasters))
 		merged[direction] = new /datum/dirt_pixels(surface.width, surface.height)
 	else if(length(parts))
 		var/list/split = dirt_split_parts(parts, request.surface_layer, direction)
 		merged[direction] = dirt_merge_with_parts(drawn_rasters, request.splats, split[1], split[2], part_owns[direction], direction, splat_materials, surface)
 	else
+		var/list/limbs = list()
+		for(var/datum/dirt_splat/splat as anything in request.splats)
+			limbs += splat.limbs
 		merged[direction] = dirt_merge(drawn_rasters, splat_materials, surface.width, surface.height, limbs, surface)
 
 /**
@@ -1604,27 +1603,19 @@
  */
 /proc/dirt_baked_frames(alist/runs, icon/blank)
 	RETURN_TYPE(/alist)
-	var/alist/coloured = runs
-	for(var/material_key in runs)
-		if(dirt_material(material_key).flags & DIRT_MATERIAL_WET)
-			// the others go in a list of their own, so the caller's runs keep every material
-			coloured = alist()
-			for(var/kept_key, kept_runs in runs)
-				if(!(dirt_material(kept_key).flags & DIRT_MATERIAL_WET))
-					coloured[kept_key] = kept_runs
-			break
-	if(!length(coloured))
-		return null
-	blank ||= bulge_blank_tile()
-	// the bake composites nothing, as a mask holds one material and one role per pixel
-	// a material whose roles could overlap on a pixel would need compositing
-	// direction -> its frame, drawn a material at a time
-	var/alist/frames = alist()
-	for(var/direction in dirt_mask_directions())
-		frames[direction] = icon(blank)
-	for(var/material_key, by_role in coloured)
+	// Wet materials draw their own multipliers. Start the frames only on the first dry material.
+	var/alist/frames
+	for(var/material_key, by_role in runs)
+		var/datum/dirt_material/material = dirt_material(material_key)
+		if(material.flags & DIRT_MATERIAL_WET)
+			continue
+		if(!frames)
+			blank ||= bulge_blank_tile()
+			frames = alist()
+			for(var/direction in dirt_mask_directions())
+				frames[direction] = icon(blank)
 		var/alist/roles_runs = by_role
-		var/list/tints = dirt_material(material_key).tints
+		var/list/tints = material.tints
 		// role * 256 + level -> rgb() text
 		var/alist/colours = alist()
 		for(var/direction in dirt_mask_directions())
@@ -1671,8 +1662,7 @@
  * icon x, level). A run is one material's pixels in one role, side by side in one row at one level. The level is how
  * much of each pixel it covers out of 255: DIRT_MASK_SOLID, or DIRT_MASK_HALF for haze, which is drawn as film. A
  * pixel beside what's worn over it keeps a share of its level: its fade ring over DIRT_FADE_RINGS + 1. A run goes in
- * its list as it ends, when its role's next run starts or after the last pixel. A list is made as its first run goes
- * in, so equal masks give equal runs.
+ * its list as it starts. Only the last run can grow because the pixels arrive in row-major order.
  *
  * Arguments:
  * - pixel_map: The mask. Its pixels are mess's where it holds no materials.
@@ -1685,12 +1675,9 @@
 	var/list/materials = pixel_map.materials
 	var/width = pixel_map.width
 	var/material = DIRT_MATERIAL_MESS
-	// role -> its run being drawn, or null
-	var/alist/open = alist()
-	// role -> the material of its run being drawn, where the mask holds a material per pixel
-	var/alist/open_materials = materials && alist()
-	// indexed by role: the list its open run goes in as it ends, found as its first run in that material ends
-	var/list/open_targets = new /list(DIRT_ROLE_GLINT)
+	// Cache each role's destination until a different material uses that role.
+	var/list/targets = new /list(DIRT_ROLE_GLINT)
+	var/list/target_materials = materials && new /list(DIRT_ROLE_GLINT)
 	// the last drawn pixel met, and its run
 	var/last_index = 0
 	var/last_icon_x
@@ -1719,41 +1706,21 @@
 		var/row = DIRT_INDEX_ROW(index, width)
 		var/icon_x = index - row * width
 		var/icon_y = pixel_map.height - row
-		var/list/run = open[role]
-		if(run)
-			var/list/target = open_targets[role]
-			if(!target)
-				target = dirt_runs_target(runs, materials ? open_materials[role] : material, role, direction)
-				open_targets[role] = target
-			target += list(run)
-		run = list(icon_y, icon_x, icon_x, level)
-		open[role] = run
-		if(materials && open_materials[role] != material)
-			open_materials[role] = material
-			open_targets[role] = null
+		var/list/target = targets[role]
+		if(!target || (materials && target_materials[role] != material))
+			var/alist/by_role = (runs[material] ||= alist())
+			var/alist/by_direction = (by_role[role] ||= alist())
+			target = (by_direction[direction] ||= list())
+			targets[role] = target
+			if(materials)
+				target_materials[role] = material
+		last_run = list(icon_y, icon_x, icon_x, level)
+		target += list(last_run)
 		last_index = index
 		last_icon_x = icon_x
 		last_role = role
 		last_level = level
 		last_material = material
-		last_run = run
-	for(var/role, run in open)
-		var/list/target = open_targets[role] || dirt_runs_target(runs, materials ? open_materials[role] : material, role, direction)
-		target += list(run)
-
-/**
- * Returns the list that one material's runs in one role and one direction go in. It's made as its first run goes in
- * (dirt_role_runs()).
- *
- * Arguments:
- * - runs: alist(material = alist(DIRT_ROLE_* define = alist(direction = runs))), added to.
- * - role: A DIRT_ROLE_* define.
- */
-/proc/dirt_runs_target(alist/runs, material_key, role, direction)
-	RETURN_TYPE(/list)
-	var/alist/by_role = (runs[material_key] ||= alist())
-	var/alist/by_direction = (by_role[role] ||= alist())
-	return (by_direction[direction] ||= list())
 
 #undef DIRT_MASK_SOLID
 #undef DIRT_MASK_HALF

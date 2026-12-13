@@ -117,8 +117,7 @@
  * - changed: list(carrier = list of what of it changed, ORGAN_SLOT_* defines or null for its own surface), added to.
  */
 /proc/dirt_draw_landing(mob/living/carbon/human/target, list/changed)
-	for(var/datum/component/dirtiness/evicted_carrier, slots in dirt_evict(target))
-		changed[evicted_carrier] = (changed[evicted_carrier] || list()) | slots
+	dirt_evict(target, changed)
 	var/redraw_body = NONE
 	for(var/datum/component/dirtiness/changed_carrier, slots in changed)
 		var/list/changed_slots = slots
@@ -134,15 +133,12 @@
 
 /**
  * Takes a person's oldest splats off until they carry DIRT_MAX_SPLATS at most, mess and general deposits together. It
- * counts their skin, their underclothes, their parts and their worn items. It draws nothing. The caller draws each
- * carrier it returns, and each part.
+ * counts their skin, underclothes, parts and worn items. Add the affected surfaces to the landing's redraw list.
  *
- * Returns what it took splats off: list(carrier = list of what of it changed, ORGAN_SLOT_* defines or null for its own
- * surface).
+ * Arguments:
+ * - changed: The carriers and slots to redraw, as in dirt_draw_landing().
  */
-/proc/dirt_evict(mob/living/carbon/human/target)
-	RETURN_TYPE(/list)
-	. = list()
+/proc/dirt_evict(mob/living/carbon/human/target, list/changed)
 	var/list/carriers = dirt_carriers(target)
 	var/total = 0
 	for(var/datum/component/dirtiness/carrier as anything in carriers)
@@ -158,7 +154,7 @@
 		if(!oldest_carrier)
 			break
 		var/organ_slot = oldest_carrier.remove_mess(oldest)
-		LAZYOR(.[oldest_carrier], list(organ_slot))
+		LAZYOR(changed[oldest_carrier], list(organ_slot))
 
 /// Returns the carriers of a person's splats: their own, then each worn item's, suit storage's included.
 /proc/dirt_carriers(mob/living/carbon/human/target)
@@ -297,13 +293,9 @@
 		suit_carrier.add_dirt(cause, made.key, level, reach, variant)
 		changed[suit_carrier] = list(null)
 		landed++
-	for(var/organ_slot in dirt_shape_slots(target, cause, made, !!taur_suit))
-		own.add_dirt(cause, made.key, level, NONE, variant, organ_slot = organ_slot)
+	for(var/organ_slot in dirt_shape_slots(target, own, cause, made, !!taur_suit))
+		own.add_dirt(cause, made.key, level, NONE, variant, organ_slot)
 		LAZYOR(changed[own], organ_slot)
-		landed++
-	if(dirt_hair_takes(target, cause, made))
-		own.add_dirt(cause, made.key, level, NONE, variant, organ_slot = DIRT_CARRIER_HAIR)
-		LAZYOR(changed[own], DIRT_CARRIER_HAIR)
 		landed++
 	dirt_draw_landing(target, changed)
 	return landed

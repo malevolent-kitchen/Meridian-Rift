@@ -2090,6 +2090,41 @@
 				indexes += index
 		TEST_ASSERT(read.drawn_indexes ~= indexes && read.roles ~= pixel_map.roles && read.thicknesses ~= pixel_map.thicknesses && read.covers == pixel_map.covers, "The mask with [label], read back from its packed text, isn't the mask packed.")
 
+	// A direction can finish out of order. Replacing it must keep both the other directions and the key's age.
+	var/datum/bulge_bounded_cache/dirt_rasters/cache = new
+	cache.limit = 2
+	cache.store_direction("first", EAST, single.drawn())
+	TEST_ASSERT_NULL(cache.fetch_direction("first", WEST), "An unfinished direction was read as a finished raster.")
+	cache.store_direction("second", WEST, row.drawn())
+	cache.store_direction("first", SOUTH, whole.drawn())
+	cache.store_direction("first", EAST, graded.drawn())
+	TEST_ASSERT_EQUAL(cache.fetch_direction("first", EAST), graded.drawn(), "The replaced raster wasn't kept.")
+	TEST_ASSERT_EQUAL(cache.fetch_direction("first", SOUTH), whole.drawn(), "Replacing a raster lost another direction.")
+	cache.store_direction("third", NORTH, single.drawn())
+	TEST_ASSERT_NULL(cache.fetch_direction("first", EAST), "Replacing a direction moved the oldest key past the next.")
+	TEST_ASSERT_EQUAL(cache.fetch_direction("second", WEST), row.drawn(), "The cache dropped the wrong key.")
+
+	// A run ends at a row boundary, a change of material or a change of alpha, even with the same film role.
+	var/datum/dirt_pixels/stripes = new(4, 2)
+	stripes.roles = list(DIRT_ROLE_FILM, DIRT_ROLE_FILM, DIRT_ROLE_HAZE, DIRT_ROLE_FILM, DIRT_ROLE_FILM, DIRT_ROLE_FILM, DIRT_ROLE_FILM, DIRT_ROLE_FILM)
+	stripes.materials = list(DIRT_MATERIAL_MUD, DIRT_MATERIAL_MUD, DIRT_MATERIAL_MUD, DIRT_MATERIAL_MUD, DIRT_MATERIAL_MUD, DIRT_MATERIAL_SOOT, DIRT_MATERIAL_MUD, DIRT_MATERIAL_MUD)
+	var/alist/runs = alist()
+	dirt_role_runs(stripes, dirt_index_range(8), SOUTH, runs)
+	var/alist/mud_roles = runs[DIRT_MATERIAL_MUD]
+	var/alist/film = mud_roles[DIRT_ROLE_FILM]
+	var/list/expected = list(list(2, 1, 2, 255), list(2, 3, 3, 128), list(2, 4, 4, 255), list(1, 1, 1, 255), list(1, 3, 4, 255))
+	TEST_ASSERT(deep_compare_list(film[SOUTH], expected), "A mud run crossed a row, a patch of haze or a patch of soot.")
+
+	// A stronger deposit can hide the first shot. The next shot must still keep its distance from that shot.
+	var/datum/dirt_pixels/cover = new(2, 1)
+	var/datum/dirt_pixels/hidden = new(2, 1)
+	var/datum/dirt_pixels/beside = new(2, 1)
+	cover.put_index(1, DIRT_ROLE_CORE, 0.9)
+	hidden.put_index(1, DIRT_ROLE_FILM, DIRT_FILM_T)
+	beside.put_index(2, DIRT_ROLE_FILM, DIRT_FILM_T)
+	var/datum/dirt_pixels/together = dirt_merge(list(cover, hidden, beside), list(DIRT_MATERIAL_MUD, DIRT_MATERIAL_MESS, DIRT_MATERIAL_MESS))
+	TEST_ASSERT_NULL(together.roles[2], "The next shot ignored mess under mud.")
+
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
 	var/obj/item/clothing/under/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
 	TEST_ASSERT(body.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING), "Couldn't dress the body in a jumpsuit.")

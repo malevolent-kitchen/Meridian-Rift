@@ -1509,14 +1509,16 @@
 	if(materials)
 		merged_materials = new /list(length(merged_roles))
 		merged.materials = merged_materials
-	var/alist/taken = alist()
+	// For mess alone the merged roles already mark every pixel taken. A mix needs separate marks,
+	// since even mess that loses a pixel to another material keeps later mess away.
+	var/list/taken
 	for(var/position in 1 to length(pixel_maps))
 		var/datum/dirt_pixels/pixel_map = pixel_maps[position]
 		var/material = materials ? materials[position] : DIRT_MATERIAL_MESS
 		var/is_mess = material == DIRT_MATERIAL_MESS
 		var/drawn = istext(pixel_map) ? pixel_map : null
 		// mess that may leave pieces out reads them on its whole raster
-		if(drawn && is_mess && length(taken) && text2ascii(drawn, 1) != 49)
+		if(drawn && is_mess && taken && text2ascii(drawn, 1) != 49)
 			pixel_map = dirt_pixels_from_drawn(drawn, merged.width, merged.height)
 			drawn = null
 		var/list/roles
@@ -1530,9 +1532,12 @@
 			roles = pixel_map.roles
 			thicknesses = pixel_map.thicknesses
 			indexes = pixel_map.walk_indexes()
-			left_out = (!is_mess || pixel_map.covers || !length(taken)) ? null : dirt_pieces_near(pixel_map, taken)
+			left_out = (!is_mess || pixel_map.covers || !taken) ? null : dirt_pieces_near(pixel_map, taken)
+		var/mark_mess = is_mess && materials && position < length(pixel_maps)
+		if(mark_mess)
+			taken ||= new /list(length(merged_roles))
 		// a packed raster's runs never meet, so on a merge holding nothing yet every pixel they reach is blank
-		var/onto_blank = drawn && !flags_of && !is_mess && !length(merged_indexes)
+		var/onto_blank = drawn && !flags_of && !mark_mess && !length(merged_indexes)
 		// a packed raster's runs, or an unpacked raster's drawn pixels as runs of one
 		var/run_count = drawn ? DIRT_PACKED_COUNT(drawn) : length(indexes)
 		for(var/run in 1 to run_count)
@@ -1562,27 +1567,12 @@
 						merged_materials[index] = material
 				continue
 			var/rank = ranks[role]
-			// every limb kept, and not mess
-			if(!flags_of && !is_mess)
-				for(var/index in first_index to last_index)
-					var/held = merged_roles[index]
-					if(!held)
-						merged_indexes += index
-					else
-						var/held_rank = ranks[held]
-						if(!(rank > held_rank || (rank == held_rank && thickness > merged_thicknesses[index])))
-							continue
-					merged_roles[index] = role
-					merged_thicknesses[index] = thickness
-					if(merged_materials)
-						merged_materials[index] = material
-				continue
 			for(var/index in first_index to last_index)
 				if(flags_of)
 					var/limb = DIRT_PIXEL_LIMB(flags_of[index])
 					if(!(limb && (kept_limbs & DIRT_LIMB_BIT(limb))))
 						continue
-				if(is_mess)
+				if(mark_mess)
 					taken[index] = TRUE
 				var/held = merged_roles[index]
 				if(!held)
@@ -1595,6 +1585,8 @@
 				merged_thicknesses[index] = thickness
 				if(merged_materials)
 					merged_materials[index] = material
+		if(!materials && length(merged_indexes))
+			taken = merged_roles
 	return merged
 
 /**
@@ -1619,26 +1611,28 @@
 	RETURN_TYPE(/datum/dirt_pixels)
 	var/list/sources = under_parts + over_parts
 	var/list/maps = pixel_maps.Copy()
+	var/list/maps_materials = materials?.Copy()
 	var/list/limbs = list()
 	for(var/position in 1 to length(splats))
 		var/datum/dirt_splat/splat = splats[position]
 		limbs += splat.limbs
+		if(!splat.zone)
+			continue
 		for(var/datum/dirt_part_source/source as anything in sources)
-			if(!dirt_part_rounded(source.kind) || dirt_part_zone(source.kind) != splat.zone)
+			if(dirt_part_zone(source.kind) != splat.zone)
 				continue
-			var/datum/dirt_pixels/pixel_map = maps[position]
-			if(istext(pixel_map))
-				pixel_map = dirt_pixels_from_drawn(pixel_map, surface.width, surface.height, splat.limbs, surface)
-				maps[position] = pixel_map
-			for(var/index in owns[source])
-				pixel_map.roles[index] = null
-				pixel_map.thicknesses[index] = null
-	// the caller's, so each direction adds its parts' fields to its own copy
-	var/list/maps_materials = materials?.Copy()
-	for(var/datum/dirt_splat/splat as anything in splats)
-		for(var/datum/dirt_part_source/source as anything in under_parts)
 			var/list/own = owns[source]
-			if(length(own) && dirt_part_zone(source.kind) == splat.zone)
+			if(!length(own))
+				continue
+			if(dirt_part_rounded(source.kind))
+				var/datum/dirt_pixels/pixel_map = maps[position]
+				if(istext(pixel_map))
+					pixel_map = dirt_pixels_from_drawn(pixel_map, surface.width, surface.height, splat.limbs, surface)
+					maps[position] = pixel_map
+				for(var/index in own)
+					pixel_map.roles[index] = null
+					pixel_map.thicknesses[index] = null
+			if(source in under_parts)
 				maps += dirt_part_field(source.kind, own, splat.zone, splat.level, splat.variant, direction)
 				// a part's own share is mess
 				if(maps_materials)
@@ -1650,9 +1644,9 @@
  *
  * Arguments:
  * - pixel_map: The raster.
- * - taken: alist(index = TRUE), the pixels taken.
+ * - taken: Indexed by pixel, nonzero where earlier mess landed.
  */
-/proc/dirt_pieces_near(datum/dirt_pixels/pixel_map, alist/taken)
+/proc/dirt_pieces_near(datum/dirt_pixels/pixel_map, list/taken)
 	RETURN_TYPE(/list)
 	var/list/roles = pixel_map.roles
 	var/width = pixel_map.width

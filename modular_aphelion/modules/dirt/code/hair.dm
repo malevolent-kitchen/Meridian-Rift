@@ -22,16 +22,15 @@
 	return levels
 
 /**
- * Returns whether a person's hair takes a general cause's dirt in a material. It takes a cause that reaches the hair at
- * some level (dirt_hair_levels()) while the hair shows (dirt_hair_source()). It never takes dirt in a material that
- * wets cloth. A deposit under the cause's first hair level is taken all the same and draws nothing. Once another
- * deposit raises it, it draws as the body's does.
+ * Returns whether a person's hair takes a dry deposit. It takes a cause that reaches the hair at some level
+ * (dirt_hair_levels()) while the hair shows (dirt_hair_source()). A deposit below the cause's first hair level
+ * draws nothing until another deposit raises it.
  *
  * Arguments:
  * - cause: A DIRT_CAUSE_* define.
  */
-/proc/dirt_hair_takes(mob/living/carbon/human/target, cause, datum/dirt_material/material)
-	if((material.flags & DIRT_MATERIAL_WET) || !dirt_hair_levels()[cause])
+/proc/dirt_hair_takes(mob/living/carbon/human/target, cause)
+	if(!dirt_hair_levels()[cause])
 		return FALSE
 	var/obj/item/bodypart/head/head = target.get_bodypart(BODY_ZONE_HEAD)
 	return istype(head) && !!head.dirt_hair_source()

@@ -339,25 +339,19 @@
 	if(splat in mess_splats)
 		mess_splats -= splat
 		return null
-	// a part's mess, then its general deposits
-	for(var/alist/slots as anything in list(part_mess_splats, part_splats))
-		for(var/organ_slot, splats in slots)
-			var/list/slot_splats = splats
-			if(splat in slot_splats)
-				slot_splats -= splat
-				if(!length(slot_splats))
-					slots -= organ_slot
-				return organ_slot
-	for(var/key, splats in underclothes_splats)
-		var/list/piece_splats = splats
-		if(splat in piece_splats)
-			piece_splats -= splat
-			if(!length(piece_splats))
-				underclothes_splats -= key
-				var/datum/dirt_drawing/piece_drawing = underclothes_drawings?[key]
-				piece_drawing?.drop_jobs(parent)
-				LAZYREMOVE(underclothes_drawings, key)
-			return null
+	for(var/alist/slots as anything in list(part_mess_splats, part_splats, underclothes_splats))
+		for(var/key, splats in slots)
+			var/list/held = splats
+			if(!(splat in held))
+				continue
+			held -= splat
+			if(!length(held))
+				slots -= key
+				if(slots == underclothes_splats)
+					var/datum/dirt_drawing/drawing = underclothes_drawings?[key]
+					drawing?.drop_jobs(parent)
+					LAZYREMOVE(underclothes_drawings, key)
+			return slots == underclothes_splats ? null : key
 	return null
 
 /**
@@ -437,9 +431,10 @@
 
 /// Returns how many splats this carrier holds, parts and underclothes included.
 /datum/component/dirtiness/proc/mess_count()
-	. = 0
-	for(var/list/splats as anything in splat_lists())
-		. += length(splats)
+	. = length(mess_splats)
+	for(var/alist/slots as anything in list(part_mess_splats, part_splats, underclothes_splats))
+		for(var/key, splats in slots)
+			. += length(splats)
 
 /**
  * Returns whether this carrier holds nothing worth keeping it for: no splats, no drawing of any surface (blood below a
@@ -1267,11 +1262,9 @@
 /datum/component/dirtiness/proc/splat_lists()
 	RETURN_TYPE(/list)
 	. = list(mess_splats)
-	for(var/alist/slots as anything in list(part_mess_splats, part_splats))
-		for(var/organ_slot, splats in slots)
+	for(var/alist/slots as anything in list(part_mess_splats, part_splats, underclothes_splats))
+		for(var/key, splats in slots)
 			. += list(splats)
-	for(var/key, splats in underclothes_splats)
-		. += list(splats)
 
 /**
  * Clears this carrier's mess when it's washed as the floor's decals are.

@@ -654,14 +654,15 @@ SUBSYSTEM_DEF(dirt)
  * Returns `drawn`.
  */
 /datum/bulge_bounded_cache/dirt_rasters/proc/store_direction(key, direction, drawn)
-	var/list/drawn_by_direction = list()
-	for(var/kept_direction in dirt_mask_directions())
-		drawn_by_direction += kept_direction == direction ? drawn : (fetch_direction(key, kept_direction) || "")
-	var/packed = jointext(drawn_by_direction, DIRT_RASTER_SEPARATOR)
-	if(isnull(LAZYACCESS(entries, key)))
-		store_value(key, packed)
+	var/packed = LAZYACCESS(entries, key)
+	var/list/directions = dirt_mask_directions()
+	var/list/rasters = packed ? splittext(packed, DIRT_RASTER_SEPARATOR) : new /list(length(directions))
+	rasters[directions.Find(direction)] = drawn
+	var/updated = jointext(rasters, DIRT_RASTER_SEPARATOR)
+	if(packed)
+		entries[key] = updated
 	else
-		entries[key] = packed
+		store_value(key, updated)
 	return drawn
 
 /**

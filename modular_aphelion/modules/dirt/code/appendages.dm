@@ -306,46 +306,40 @@
 	key += "[DIRT_PRIVATE_KEY]dirt=[masks ? masks.key : "pending"]"
 
 /**
- * Returns whether a kind of drawn part takes a general cause's dirt in a material. It never takes dirt in a material
- * that wets cloth. A tail takes the ground's dirt along its underside, and smoke, wear, machine work and kneeling as a
- * sparse film. It takes the field causes too: falls, splashes and full coverage (a plunge, a blast, a douse). Wings
- * take the same, with the ground's dirt and kneeling as two drips at level 3. They take slime from above or lain in on
- * the back too. Any other part takes the field causes only.
+ * Returns whether a kind of drawn part takes a dry deposit. All three kinds take falls, splashes and full coverage.
+ * Tails and wings also take ground dirt, smoke, wear and machine work. Wings take slime from above and on the back.
  *
  * Arguments:
  * - kind: DIRT_SHAPE_TAIL, DIRT_SHAPE_WINGS or DIRT_SHAPE_PART.
  * - cause: A DIRT_CAUSE_* define.
  */
-/proc/dirt_shape_takes(kind, cause, datum/dirt_material/material)
-	var/static/list/field_causes = list(DIRT_CAUSE_FALL, DIRT_CAUSE_SPLASH, DIRT_CAUSE_PLUNGE, DIRT_CAUSE_BLAST, DIRT_CAUSE_DOUSE)
-	var/static/list/tail_causes = list(DIRT_CAUSE_FALL, DIRT_CAUSE_SPLASH, DIRT_CAUSE_PLUNGE, DIRT_CAUSE_BLAST, DIRT_CAUSE_DOUSE, DIRT_CAUSE_WALK, DIRT_CAUSE_CRAWL, DIRT_CAUSE_DUST, DIRT_CAUSE_KNEEL, DIRT_CAUSE_WEAR, DIRT_CAUSE_MACHINE, DIRT_CAUSE_SMOKE)
-	var/static/list/wing_causes = list(DIRT_CAUSE_FALL, DIRT_CAUSE_SPLASH, DIRT_CAUSE_PLUNGE, DIRT_CAUSE_BLAST, DIRT_CAUSE_DOUSE, DIRT_CAUSE_WALK, DIRT_CAUSE_CRAWL, DIRT_CAUSE_DUST, DIRT_CAUSE_KNEEL, DIRT_CAUSE_WEAR, DIRT_CAUSE_MACHINE, DIRT_CAUSE_SMOKE, DIRT_CAUSE_SLIMED, DIRT_CAUSE_SLIMED_BACK)
-	if(material.flags & DIRT_MATERIAL_WET)
-		return FALSE
-	switch(kind)
-		if(DIRT_SHAPE_TAIL)
-			return cause in tail_causes
-		if(DIRT_SHAPE_WINGS)
-			return cause in wing_causes
-		if(DIRT_SHAPE_PART)
-			return cause in field_causes
+/proc/dirt_shape_takes(kind, cause)
+	switch(cause)
+		if(DIRT_CAUSE_FALL, DIRT_CAUSE_SPLASH, DIRT_CAUSE_PLUNGE, DIRT_CAUSE_BLAST, DIRT_CAUSE_DOUSE)
+			return kind == DIRT_SHAPE_TAIL || kind == DIRT_SHAPE_WINGS || kind == DIRT_SHAPE_PART
+		if(DIRT_CAUSE_WALK, DIRT_CAUSE_CRAWL, DIRT_CAUSE_DUST, DIRT_CAUSE_KNEEL, DIRT_CAUSE_WEAR, DIRT_CAUSE_MACHINE, DIRT_CAUSE_SMOKE)
+			return kind == DIRT_SHAPE_TAIL || kind == DIRT_SHAPE_WINGS
+		if(DIRT_CAUSE_SLIMED, DIRT_CAUSE_SLIMED_BACK)
+			return kind == DIRT_SHAPE_WINGS
 	return FALSE
 
 /**
  * Returns the organ slots of a person's drawn parts that take a general cause's dirt in a material, each while it's
  * drawn. The taur body takes what reaches its lower half (dirt_taur_takes()). That's only when its kind has a back
  * (dirt_taur_takes_pools()) and no taur suit takes it in its place. Every other drawn part takes it by its kind's rules
- * (dirt_shape_takes()).
+ * (dirt_shape_takes()), followed by any visible hair that takes it. Wet materials stay on cloth.
  *
  * Arguments:
+ * - own: The target's carrier.
  * - cause: A DIRT_CAUSE_* define.
  * - taur_suited: Whether a taur suit takes the taur body's (dirt_taur_suit()).
  */
-/proc/dirt_shape_slots(mob/living/carbon/human/target, cause, datum/dirt_material/material, taur_suited)
+/proc/dirt_shape_slots(mob/living/carbon/human/target, datum/component/dirtiness/own, cause, datum/dirt_material/material, taur_suited)
 	RETURN_TYPE(/list)
 	. = list()
-	var/datum/component/dirtiness/own = target.GetComponent(/datum/component/dirtiness)
-	if(!taur_suited && own && dirt_taur_takes(cause, material) && dirt_taur_takes_pools(target, own))
+	if(material.flags & DIRT_MATERIAL_WET)
+		return
+	if(!taur_suited && dirt_taur_takes(cause, material) && dirt_taur_takes_pools(target, own))
 		. += ORGAN_SLOT_EXTERNAL_TAUR
 	for(var/obj/item/organ/organ as anything in target.organs)
 		var/datum/bodypart_overlay/mutant/overlay = organ.bodypart_overlay
@@ -353,8 +347,10 @@
 		if(!istype(overlay) || !limb || !overlay.dirt_shape_kind() || !overlay.can_draw_on_bodypart(limb, target))
 			continue
 		var/datum/dirt_shape_source/source = overlay.dirt_shape_source_of(limb)
-		if(source && dirt_shape_takes(source.kind, cause, material))
+		if(source && dirt_shape_takes(source.kind, cause))
 			. += organ.slot
+	if(dirt_hair_takes(target, cause))
+		. += DIRT_CARRIER_HAIR
 
 /**
  * Returns a general deposit on a drawn shape in one direction, by the shape's own rules, as the reference generator
