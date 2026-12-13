@@ -178,7 +178,7 @@
 	missing = bulge_missing(owner, penis, TRUE, 1)
 	TEST_ASSERT(!missing, "A hard covered penis drew no bulge: [missing]")
 	var/datum/bodypart_overlay/mutant/genital/penis/drawing = penis.bodypart_overlay
-	TEST_ASSERT(drawing.bulge_cloth && drawing.bulge_cloth != "#808080", "The jumpsuit's colour wasn't sampled.")
+	TEST_ASSERT(drawing.bulge_palette?[BULGE_KIND_CLOTH] && drawing.bulge_palette?[BULGE_KIND_CLOTH] != "#808080", "The jumpsuit's colour wasn't sampled.")
 	penis.set_size(12)
 	missing = bulge_missing(owner, penis, TRUE, 4)
 	TEST_ASSERT(!missing, "A long penis did not draw its size 4 bulge: [missing]")
@@ -252,10 +252,12 @@
 		return "no look"
 	if(drawing.bulge_template != shape)
 		return "the look's shape is [drawing.bulge_template?.key], not [shape.key]"
-	var/mask = shape.mask_cloth || shape.mask_light || shape.mask_highlight || shape.mask_shade || shape.mask_deep_shade
-	if(!mask)
+	var/list/missing = shape.masks?.Copy()
+	missing?.RemoveAll(FALSE)
+	if(!length(missing))
 		return "the shape has no kind masks"
 	for(var/image/drawn as anything in owner.drawn_limb_icons(BODY_ZONE_CHEST))
-		if(drawn.icon == mask)
-			return null
-	return "the chest does not draw the shape's masks; chest key [owner.icon_render_keys[BODY_ZONE_CHEST]]"
+		missing -= drawn.icon
+	if(length(missing))
+		return "the chest is missing [length(missing)] kind masks for chest key [owner.icon_render_keys[BODY_ZONE_CHEST]]"
+	return null

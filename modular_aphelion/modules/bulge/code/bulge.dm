@@ -119,16 +119,8 @@
 	var/bulge_patch
 	/// The precoloured patch a printed look draws past its family's small_cap (the heart boxers).
 	var/datum/bulge_sheet_state/bulge_sheet_patch
-	/// An adaptive look's palette: the cloth colour.
-	var/bulge_cloth
-	/// The light kind's colour.
-	var/bulge_light
-	/// The highlight kind's colour.
-	var/bulge_highlight
-	/// The shade kind's colour.
-	var/bulge_shade
-	/// The deep shade kind's colour.
-	var/bulge_deep_shade
+	/// The shared, read-only colours from get_bulge_palette(), indexed by BULGE_KIND_* like the template's masks.
+	var/list/bulge_palette
 	/// The mask restricting the anatomy drawn over the cloth (exposed or clearance), or null for none.
 	var/datum/bulge_sheet_state/bulge_anatomy_mask
 	/// Whether the look draws the anatomy behind its cover.
@@ -240,27 +232,16 @@
 /// palette, and one emissive blocker. The cloth carries no LIMB_OVERLAY_TEXTURED, so the textures a limb draws its skin
 /// with leave it alone, and is named BULGE_CLOTH_NAME.
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_cloth_images(obj/item/bodypart/limb, front)
-	if(bulge_patch)
-		var/mutable_appearance/patch = mutable_appearance(bulge_patch, "", front)
-		patch.alpha = bulge_alpha
+	if(bulge_patch || bulge_sheet_patch)
+		var/sprite = bulge_patch || bulge_sheet_patch.icon
+		var/state = bulge_patch ? "" : bulge_sheet_patch.icon_state
+		var/mutable_appearance/patch = mutable_appearance(sprite, state, front, null, FLOAT_PLANE, bulge_alpha)
+		var/mutable_appearance/blocker = emissive_blocker(sprite, state, limb, front, bulge_alpha)
 		patch.name = BULGE_CLOTH_NAME
-		. = list()
-		.[patch] = NONE
-		.[emissive_blocker(bulge_patch, "", limb, front, bulge_alpha)] = LIMB_OVERLAY_META
-		return
-	if(bulge_sheet_patch)
-		var/mutable_appearance/patch = mutable_appearance(bulge_sheet_patch.icon, bulge_sheet_patch.icon_state, front)
-		var/mutable_appearance/blocker = emissive_blocker(bulge_sheet_patch.icon, bulge_sheet_patch.icon_state, limb, front, bulge_alpha)
-		patch.alpha = bulge_alpha
-		patch.name = BULGE_CLOTH_NAME
-		patch.pixel_x = bulge_sheet_patch.pixel_x
-		patch.pixel_y = bulge_sheet_patch.pixel_y
-		blocker.pixel_x = bulge_sheet_patch.pixel_x
-		blocker.pixel_y = bulge_sheet_patch.pixel_y
-		. = list()
-		.[patch] = NONE
-		.[blocker] = LIMB_OVERLAY_META
-		return
+		if(bulge_sheet_patch)
+			patch.pixel_x = blocker.pixel_x = bulge_sheet_patch.pixel_x
+			patch.pixel_y = blocker.pixel_y = bulge_sheet_patch.pixel_y
+		return list((patch) = NONE, (blocker) = LIMB_OVERLAY_META)
 	if(!bulge_template?.mask_union)
 		return null
 	// A cover drawn through a colour treatment draws its cloth through it too: its colour filter as it is, or its colour
@@ -270,27 +251,17 @@
 	if(filter && isnull(filter["type"]))
 		filter = color_matrix_filter(color_to_full_rgba_matrix(filter), FILTER_COLOR_RGB)
 	. = list()
-	if(bulge_template.mask_cloth)
-		.[bulge_kind_image(bulge_template.mask_cloth, bulge_cloth, front, filter)] = NONE
-	if(bulge_template.mask_light)
-		.[bulge_kind_image(bulge_template.mask_light, bulge_light, front, filter)] = NONE
-	if(bulge_template.mask_highlight)
-		.[bulge_kind_image(bulge_template.mask_highlight, bulge_highlight, front, filter)] = NONE
-	if(bulge_template.mask_shade)
-		.[bulge_kind_image(bulge_template.mask_shade, bulge_shade, front, filter)] = NONE
-	if(bulge_template.mask_deep_shade)
-		.[bulge_kind_image(bulge_template.mask_deep_shade, bulge_deep_shade, front, filter)] = NONE
+	var/list/masks = bulge_template.masks
+	for(var/kind in BULGE_KIND_CLOTH to BULGE_KIND_DEEP_SHADE)
+		if(!masks[kind])
+			continue
+		var/mutable_appearance/cloth = mutable_appearance(masks[kind], "", front, null, FLOAT_PLANE, bulge_alpha)
+		cloth.color = bulge_palette[kind]
+		cloth.name = BULGE_CLOTH_NAME
+		if(filter)
+			cloth.add_filter(ATOM_PRIORITY_COLOR_FILTER, ATOM_PRIORITY_COLOR_FILTER_PRIORITY, filter)
+		.[cloth] = NONE
 	.[emissive_blocker(bulge_template.mask_union, "", limb, front, bulge_alpha)] = LIMB_OVERLAY_META
-
-/// One kind of an adaptive look: its white mask in its palette colour, through the cover's colour filter, if any.
-/datum/bodypart_overlay/mutant/genital/penis/proc/bulge_kind_image(mask, colour, front, list/filter)
-	var/mutable_appearance/kind = mutable_appearance(mask, "", front)
-	kind.color = colour
-	kind.alpha = bulge_alpha
-	kind.name = BULGE_CLOTH_NAME
-	if(filter)
-		kind.add_filter(ATOM_PRIORITY_COLOR_FILTER, ATOM_PRIORITY_COLOR_FILTER_PRIORITY, filter)
-	return kind
 
 /// The testicles' own images at `layer`, while they are hidden by the cover a look shows the penis behind.
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_testicle_images(obj/item/bodypart/limb, layer)
@@ -314,7 +285,6 @@
 	bulge_suit_drawn = null
 	bulge_uniform_drawn = null
 	bulge_body_drawn = null
-	bulge_anatomy = null
 	bulge_cover_type = null
 	bulge_cover_icon = null
 	bulge_cover_state = null
@@ -325,18 +295,19 @@
 	bulge_cover_x = null
 	bulge_cover_y = null
 	bulge_restraint = null
+	bulge_alpha = 255
+	bulge_clear_images()
+
+/// Discard the drawing without clearing the inputs that bulge_remember() replaces on a full resolve.
+/datum/bodypart_overlay/mutant/genital/penis/proc/bulge_clear_images()
 	bulge_key = null
+	bulge_anatomy = null
 	bulge_template = null
 	bulge_patch = null
 	bulge_sheet_patch = null
-	bulge_cloth = null
-	bulge_light = null
-	bulge_highlight = null
-	bulge_shade = null
-	bulge_deep_shade = null
+	bulge_palette = null
 	bulge_anatomy_mask = null
 	bulge_anatomy_behind = FALSE
 	bulge_hangs = FALSE
-	bulge_alpha = 255
 	bulge_over = null
 	bulge_redrawing = FALSE

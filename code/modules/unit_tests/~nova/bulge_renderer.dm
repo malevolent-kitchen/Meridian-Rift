@@ -221,12 +221,12 @@
 	TEST_ASSERT(penis.apply_arousal_label("Very aroused"), "The hard writer was unavailable.")
 	var/obj/item/clothing/under/color/grey/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
 	TEST_ASSERT(owner.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING), "Could not put the jumpsuit on.")
-	var/grey_cloth = overlay.bulge_cloth
+	var/grey_cloth = overlay.bulge_palette?[BULGE_KIND_CLOTH]
 	var/datum/bulge_print_template/shape = overlay.bulge_template
 	var/masks = shape?.mask_union
 	var/list/counts = derived_counts()
 	jumpsuit.set_greyscale("#2255aa")
-	TEST_ASSERT(overlay.bulge_cloth && overlay.bulge_cloth != grey_cloth, "Recolouring the jumpsuit left the bulge grey.")
+	TEST_ASSERT(overlay.bulge_palette?[BULGE_KIND_CLOTH] && overlay.bulge_palette?[BULGE_KIND_CLOTH] != grey_cloth, "Recolouring the jumpsuit left the bulge grey.")
 	TEST_ASSERT_EQUAL(overlay.bulge_template, shape, "Recolouring the jumpsuit changed its shape.")
 	TEST_ASSERT_EQUAL(shape?.mask_union, masks, "Recolouring the jumpsuit made new masks.")
 	TEST_ASSERT_EQUAL(json_encode(derived_counts()), json_encode(counts), "Recolouring an adaptive garment derived an icon.")
@@ -245,7 +245,7 @@
 	var/obj/item/clothing/under/color/grey/dyed = allocate(/obj/item/clothing/under/color/grey)
 	TEST_ASSERT(dyed.dye_item("red"), "The jumpsuit could not be dyed.")
 	TEST_ASSERT(owner.equip_to_slot_if_possible(dyed, ITEM_SLOT_ICLOTHING), "Could not put the dyed jumpsuit on.")
-	TEST_ASSERT(overlay.bulge_cloth && overlay.bulge_cloth != grey_cloth, "A dyed jumpsuit drew its bulge in the old colour.")
+	TEST_ASSERT(overlay.bulge_palette?[BULGE_KIND_CLOTH] && overlay.bulge_palette?[BULGE_KIND_CLOTH] != grey_cloth, "A dyed jumpsuit drew its bulge in the old colour.")
 
 	// An admin's refresh of the GAGS configs from disk (RefreshConfigsFromFile()) while the files on disk are the ones
 	// compiled in: the jumpsuit is still sampled, so its bulge keeps a cloth through a recolour. A config
@@ -253,14 +253,14 @@
 	// compiled files. The config is put back as initialisation left it before anything is asserted.
 	var/datum/greyscale_config/config = SSgreyscale.configurations["[dyed.greyscale_config_worn]"]
 	TEST_ASSERT(config && isnull(config.json_config_hash) && isnull(config.icon_file_hash), "The jumpsuit's worn config is missing, or was refreshed from disk before the test.")
-	var/before = overlay.bulge_cloth
+	var/before = overlay.bulge_palette?[BULGE_KIND_CLOTH]
 	config.Refresh(TRUE)
 	var/list/hashes = list(config.json_config_hash, md5(initial(config.json_config)))
 	dyed.set_greyscale("#2255aa")
-	var/recovered = overlay.bulge_cloth
+	var/recovered = overlay.bulge_palette?[BULGE_KIND_CLOTH]
 	config.json_config_hash = "changed on disk"
 	dyed.set_greyscale("#aa3311")
-	var/changed = overlay.bulge_cloth
+	var/changed = overlay.bulge_palette?[BULGE_KIND_CLOTH]
 	config.json_config_hash = null
 	config.icon_file_hash = null
 	config.json_config = initial(config.json_config)
@@ -270,7 +270,7 @@
 	TEST_ASSERT(hashes[1] == hashes[2], "Refreshed from an unchanged json, the config's hash ([hashes[1]]) is not its compiled json's ([hashes[2]]).")
 	TEST_ASSERT(recovered && recovered != before, "After a refresh from unchanged files, the recoloured jumpsuit's bulge has no cloth in its new colour.")
 	TEST_ASSERT_NULL(changed, "A jumpsuit whose config changed on disk is still sampled for its bulge.")
-	TEST_ASSERT(overlay.bulge_cloth, "With the config as initialisation left it, the jumpsuit's bulge has no cloth.")
+	TEST_ASSERT(overlay.bulge_palette?[BULGE_KIND_CLOTH], "With the config as initialisation left it, the jumpsuit's bulge has no cloth.")
 
 /// The derived icon caches' sizes.
 /datum/unit_test/portal_test/bulge_renderer/recolours/proc/derived_counts()
@@ -538,7 +538,7 @@
 	TEST_ASSERT(fit?.cut && overlay.bulge_cut_icon, "A hard Hemi's revealing skirt fit cuts nothing.")
 	TEST_ASSERT_EQUAL(drawn_leaf(owner, UNIFORM_LAYER)?.icon, overlay.bulge_cut_icon, "The seifuku is not drawn with its fitted cut.")
 	TEST_ASSERT(overlay.bulge_template == fit.template && overlay.bulge_anatomy_mask == fit.mask && overlay.bulge_anatomy_behind && !overlay.bulge_hangs, "The look is not the Hemi's fit.")
-	TEST_ASSERT(!fit.template || overlay.bulge_patch || overlay.bulge_cloth, "The fit's cloth is not drawn.")
+	TEST_ASSERT(!fit.template || overlay.bulge_patch || overlay.bulge_palette?[BULGE_KIND_CLOTH], "The fit's cloth is not drawn.")
 	TEST_ASSERT(owner.bulge_pokes_out() & BULGE_POKES_UNDER_COVER, "The shaft through the fitted skirt does not poke out.")
 	TEST_ASSERT_EQUAL(owner.bulge_testicles_out(), testicles, "The testicles behind the fitted cut are not out.")
 	var/old_cut = overlay.bulge_cut_icon

@@ -818,7 +818,7 @@ GLOBAL_LIST(bulge_sheet_states)
 
 /**
  * The flap a revealing skirt cuts away from its cover when hard, as a decoded mask (a /datum/bulge_print_template,
- * every pixel cloth) for bulge_cut_cover_flap(), or null when the family cuts none. Named as the skirt's hard shape,
+ * every pixel cloth) for bulge_cut_sprite(), or null when the family cuts none. Named as the skirt's hard shape,
  * in skirt_flaps.dmi.
  */
 /proc/bulge_flap(family, size, digi)

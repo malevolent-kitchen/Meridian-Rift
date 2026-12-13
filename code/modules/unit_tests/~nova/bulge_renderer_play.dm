@@ -126,10 +126,11 @@
 	var/obj/item/organ/genital/penis/penis = owner.get_organ_slot(ORGAN_SLOT_PENIS)
 	var/datum/bodypart_overlay/mutant/genital/penis/overlay = penis.bodypart_overlay
 	TEST_ASSERT(penis.apply_arousal_label("Very aroused"), "The hard writer was unavailable.")
-	TEST_ASSERT(overlay.bulge_key && overlay.bulge_anatomy_mask && overlay.bulge_cloth, "Hard jeans at size 6 drew no adaptive look with an exposed tip.")
+	TEST_ASSERT(overlay.bulge_key && overlay.bulge_anatomy_mask && overlay.bulge_palette?[BULGE_KIND_CLOTH], "Hard jeans at size 6 drew no adaptive look with an exposed tip.")
 	var/obj/item/bodypart/chest/chest = owner.get_bodypart(BODY_ZONE_CHEST)
 	chest.add_bodypart_texture(/datum/bodypart_texture/checkered)
-	var/list/palette = list(overlay.bulge_cloth, overlay.bulge_light, overlay.bulge_highlight, overlay.bulge_shade, overlay.bulge_deep_shade)
+	var/list/palette = overlay.bulge_palette
+	TEST_ASSERT_EQUAL(length(palette), BULGE_KIND_DEEP_SHADE, "Adaptive cloth needs all five palette colours.")
 	var/cloth = 0
 	var/anatomy = 0
 	for(var/image/part as anything in look_images(owner))
@@ -420,7 +421,7 @@
 		camo.add_atom_colour(colour, FIXED_COLOUR_PRIORITY)
 		TEST_ASSERT(islist(camo.color) || camo.cached_color_filter, "The camouflage did not take [how].")
 		TEST_ASSERT_NULL(overlay.bulge_patch, "Under [how], the printed camouflage kept its print.")
-		TEST_ASSERT(overlay.bulge_key && overlay.bulge_cloth && length(look_images(owner)), "Under [how], the camouflage drew no adaptive look.")
+		TEST_ASSERT(overlay.bulge_key && overlay.bulge_palette?[BULGE_KIND_CLOTH] && length(look_images(owner)), "Under [how], the camouflage drew no adaptive look.")
 		// Every piece of the look's cloth is drawn through the colour filter the camouflage itself is drawn through, as
 		// color_atom_overlay() names it.
 		var/image/leaf = drawn_leaf(owner, UNIFORM_LAYER)
