@@ -52,16 +52,13 @@
 	greyscale_config = greyscale_item_path::greyscale_config
 	greyscale_colors = greyscale_item_path::greyscale_colors
 
-// APHELION EDIT CHANGE START - Only map previews share an icon. Applying, previewing and clearing a skin still need its state.
-/datum/atom_skin/proc/uses_base_greyscale_preview()
-	return isnull(new_icon_state) || new_icon_state == greyscale_item_path::post_init_icon_state
-// APHELION EDIT CHANGE END
+	// APHELION EDIT REMOVAL - Keep new_icon_state for applying and clearing skins. USES_BASE_GREYSCALE_PREVIEW handles duplicate map icons.
 
 /// Returns the correct preview icon state for this atom skin, whether it be a map_preview or a normal icon. This is assumed from our var population above.
 /datum/atom_skin/proc/get_preview_icon_state()
 	if(isnull(greyscale_item_path)) // Not a GAGs icon
 		return new_icon_state
-	if(uses_base_greyscale_preview()) // APHELION EDIT CHANGE - ORIGINAL: if(isnull(new_icon_state))
+	if(USES_BASE_GREYSCALE_PREVIEW(src)) // APHELION EDIT CHANGE - ORIGINAL: if(isnull(new_icon_state))
 		return "[greyscale_item_path]"
 
 	return "[greyscale_item_path]--[new_icon_state]" // A GAGs reskin of the item icon

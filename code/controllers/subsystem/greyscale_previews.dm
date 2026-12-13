@@ -46,7 +46,7 @@ SUBSYSTEM_DEF(greyscale_previews)
 		var/atom/typepath = skin.greyscale_item_path
 		if (!GLOB.all_loadout_datums[typepath]) // We don't need reskin previews for non-loadout items
 			continue
-		if (skin.uses_base_greyscale_preview()) // APHELION EDIT CHANGE - Skip duplicate map icons only. ORIGINAL: if (isnull(skin.new_icon_state))
+		if (USES_BASE_GREYSCALE_PREVIEW(skin)) // APHELION EDIT CHANGE - ORIGINAL: if (isnull(skin.new_icon_state))
 			continue
 		if (!typepath::greyscale_config || !typepath::greyscale_colors)
 			continue
