@@ -5,11 +5,7 @@ import { Button, NoticeBox } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 import { iconMapStateAtom, retryIconMap } from '../iconMap';
 
-/**
- * Everything below the title bar - the icon notice, then the window's content.
- * The notice takes its room from the content's box, never from inside it, and
- * the content scrolls while it shows, so every row stays reachable.
- */
+// Keep the content mounted and give the notice its own space below the title bar.
 export function IconResourceNotice(props: PropsWithChildren) {
   const { children } = props;
   const failed = useAtomValue(iconMapStateAtom).status === 'error';

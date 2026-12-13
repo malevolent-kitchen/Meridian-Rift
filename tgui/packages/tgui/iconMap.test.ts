@@ -14,13 +14,10 @@ import { iconMapStateAtom, loadIconMap, retryIconMap } from './iconMap';
 const refs = { 'icons/obj/drinks.dmi': '[0xc000020]' };
 const newerRefs = { 'icons/obj/food.dmi': '[0xc000021]' };
 
-/** What the cdn gives for one fetch - a body, an HTTP error, or no answer */
 type Answer = { body: unknown } | { status: number } | 'stall';
 
-/** How each fetch was asked, in order */
-let asked: { url: string; cache?: RequestCache }[];
+let asked: (RequestInit & { url: string })[];
 
-/** Answers each fetch with the next of `answers`, and the last one after that */
 function stubFetch(...answers: Answer[]) {
   asked = [];
   spyOn(globalThis, 'fetch').mockImplementation(((
@@ -28,7 +25,7 @@ function stubFetch(...answers: Answer[]) {
     init?: RequestInit,
   ) => {
     const answer = answers[Math.min(asked.length, answers.length - 1)];
-    asked.push({ url, cache: init?.cache });
+    asked.push({ url, ...init });
     if (answer === 'stall') {
       // Like a real fetch, it only ends when it's aborted
       return new Promise((_resolve, reject) => {
@@ -86,7 +83,7 @@ describe('icon map loading', () => {
       url: 'map-a.json',
       status: 'ready',
     });
-    expect(asked).toEqual([{ url: 'map-a.json', cache: 'default' }]);
+    expect(asked).toMatchObject([{ url: 'map-a.json', cache: 'default' }]);
   });
 
   it('loads a url once, however often it is asked for', async () => {
@@ -100,11 +97,13 @@ describe('icon map loading', () => {
     expect(asked).toHaveLength(1);
   });
 
-  it('turns down an answer that is not a map, and takes the next one', async () => {
-    stubFetch(
-      { body: { error: 'Not Found', message: 'gone' } },
-      { body: refs },
-    );
+  it.each([
+    { error: 'Not Found', message: 'gone' },
+    { error: '[CDN] upstream unavailable' },
+    { ...refs, 'icons/obj/food.dmi': '[0xc00002g]' },
+    { 'icons/obj/food.dmi': '[0xc000021] extra' },
+  ])('retries an invalid map %j without using the cache', async (body) => {
+    stubFetch({ body }, { body: refs });
     const load = loadIconMap('map-c.json');
     await settle();
     expect(status()).toBe('loading');
@@ -113,7 +112,6 @@ describe('icon map loading', () => {
     await wait(1_000);
     await load;
     expect(Byond.iconRefMap).toEqual(refs);
-    // The second try doesn't trust the browser cache
     expect(asked.map((ask) => ask.cache)).toEqual(['default', 'reload']);
   });
 
@@ -127,6 +125,32 @@ describe('icon map loading', () => {
     await load;
     expect(status()).toBe('ready');
     expect(Byond.iconRefMap).toEqual(refs);
+  });
+
+  it('aborts the HTTP error response before waiting to retry', async () => {
+    stubFetch({ status: 503 }, { body: refs });
+    const load = loadIconMap('unavailable.json');
+    await settle();
+    expect(asked[0].signal?.aborted).toBe(true);
+
+    await wait(1_000);
+    await load;
+    expect(Byond.iconRefMap).toEqual(refs);
+  });
+
+  it('clears stale refs while a replacement loads and if it fails', async () => {
+    stubFetch({ body: refs }, { status: 503 });
+    await loadIconMap('original.json');
+    expect(Byond.iconRefMap).toEqual(refs);
+
+    const replacement = loadIconMap('replacement.json');
+    expect(Byond.iconRefMap).toEqual({});
+    await settle();
+    await wait(1_000);
+    await wait(3_000);
+    await replacement;
+    expect(status()).toBe('error');
+    expect(Byond.iconRefMap).toEqual({});
   });
 
   it('fails after three tries, and loads when asked to retry', async () => {
