@@ -139,7 +139,7 @@
 	VAR_PRIVATE/list/blacklisted_subtypes
 	/// Currently applied skin preview_name
 	VAR_PRIVATE/current_skin
-	// APHELION EDIT ADDITION START - Leave Alt-click available for items with a primary action.
+// APHELION EDIT ADDITION START - Leave Alt-click available for items with a primary action.
 	/// Which Alt-click opens the reskin menu.
 	var/click_signal = COMSIG_CLICK_ALT
 
