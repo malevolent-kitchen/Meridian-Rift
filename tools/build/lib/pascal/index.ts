@@ -134,7 +134,8 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
         continue;
       }
       const end = token.lastIndex;
-      const call = text[end] === '(' || (mixed.has(name) && /^[ \t]+\(/.test(text.slice(end, end + 64))) ||
+      const call = text[end] === '(' || (mixed.has(name) && (/[./]proc\/$/.test(before) ||
+        /^[ \t]+\(/.test(text.slice(end, end + 64)))) ||
         (/(?:\bPROC_REF\(\s*|\bTYPE_PROC_REF\([^(),\n]+,\s*)$/.test(before)
           && /^\s*\)/.test(text.slice(end, end + 16)));
       if (call) {

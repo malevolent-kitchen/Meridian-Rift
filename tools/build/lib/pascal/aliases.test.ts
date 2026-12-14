@@ -68,3 +68,9 @@ test('fails on unfinished literals and nested block comments', () => {
   expect(() => plan('var/test = "broken')).toThrow('code/base.dm');
   expect(() => plan('/* outer /* inner */')).toThrow('code/base.dm');
 });
+
+test('a variable with the same name does not hide a proc path', () => {
+  const source = '/datum/proc/ui_data()\n\tvar/ui_data = /datum/proc/ui_data\n\treturn nameof(.proc/ui_data)';
+  expect(plan(source).overlays.get('artifacts/pascal/code/base.dm')).toBe(
+    '/datum/proc/UiData()\n\tvar/ui_data = /datum/proc/UiData\n\treturn nameof(.proc/UiData)');
+});
