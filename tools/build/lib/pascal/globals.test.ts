@@ -56,6 +56,25 @@ test('only a callback can refer to a moved method by name', () => {
   expect(plan(slot, use.replace('PROC_REF(', 'TYPE_PROC_REF(/datum, ')).globals.size).toBe(0);
 });
 
+test('a stored or wrapped reference keeps the method on its object', () => {
+  for (const use of [
+    'var/hook = PROC_REF(get_material_slots)\n\tcall(src, hook)()',
+    'call(src, TYPE_PROC_REF(/atom, get_material_slots))()',
+    'INVOKE_ASYNC(src, PROC_REF(get_material_slots))',
+    'RegisterSignal(src, SIGNAL, PROC_REF(get_material_slots))',
+    'call_async(src, PROC_REF(get_material_slots), list())',
+    'CALLBACK(src, WRAP(PROC_REF(get_material_slots)))',
+    'CALLBACK(src, PROC_REF(get_material_slots) || fallback)',
+    '#define TARGET src, stored_name\n\tCALLBACK(TARGET, PROC_REF(get_material_slots))',
+    'CALLBACK(src, choice ? PROC_REF(get_material_slots) : PROC_REF(other))',
+    'var/path = /atom::get_material_slots()',
+    'call(src, .proc/get_material_slots)()',
+  ]) {
+    const result = plan(slot, call + '\t' + use);
+    expect(result.globals.has('get_material_slots'), use).toBeFalse();
+  }
+});
+
 test('one unsupported use anywhere keeps the method and every caller intact', () => {
   for (const use of [
     '/obj/get_material_slots()', '/obj/proc/get_material_slots()', '/obj\n\tget_material_slots()',

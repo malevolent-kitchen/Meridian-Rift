@@ -41,6 +41,21 @@ function allocate(names: Set<string>, reserved: Set<string>) {
 type Site = { name: string; offset: number };
 type Scope = { shadow: Set<string>; calls: Site[] };
 
+const callbackRef = /CALLBACK\([ \t]*([\w.]+),[ \t]*((?:TYPE_PROC_REF\((\/[\w/]+),[ \t]*|PROC_REF\()(\w+)\))(?=[ \t]*[,)])/y;
+
+function directCallback(text: string, source: string, offset: number, macros: ProcMacros) {
+  callbackRef.lastIndex = offset;
+  const match = callbackRef.exec(source);
+  if (!match) return;
+  const [, target, ref, owner, name] = match;
+  // A macro can add an argument before the proc reference.
+  if (macros.has(name) || target.split('.').some(part => macros.has(part))) return;
+  const line = text.lastIndexOf('\n', offset) + 1;
+  if (text[line - 2] === '\\' || /^\s*#/.test(text.slice(line, offset))) return;
+  const to = callbackRef.lastIndex;
+  return { name, owner: owner?.replace(/\/$/, ''), from: to - ref.length, to };
+}
+
 export function prepare(dme: string, files: Map<string, string>, moveGlobals = true) {
   const reserved = new Set(builtins.map(n => n.toLowerCase()));
   const excluded = new Set([
@@ -111,21 +126,32 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
   }
   for (const [file, text] of code) {
     const scope: Scope = { shadow: new Set(), calls: [] };
-    let canOverlay: boolean | undefined;
+    let delegateAt = -1;
+    let overlay: boolean | undefined;
+    const canOverlay = () => overlay ??= (direct.has(file) || tests.has(file)) && !/^\s*#\s*include\b/m.test(text);
     const token = /[a-zA-Z_]\w*/g;
     for (let hit = token.exec(text); hit; hit = token.exec(text)) {
       const name = hit[0];
       if (!name.includes('_')) {
         reserved.add(name.toLowerCase());
+        if (moveGlobals && name === 'CALLBACK' && text[token.lastIndex] === '(') {
+          const ref = directCallback(text, files.get(file)!, hit.index, macros);
+          if (ref && canOverlay()) {
+            const { name, owner, from, to } = ref;
+            const candidate = candidates.get(name);
+            if (candidate && (!owner || owner === reviewed[name][0])) {
+              candidate.callbacks.push({ file, from, to });
+              delegateAt = to - name.length - 1;
+            }
+          }
+        }
         if (!moveGlobals || !plainMethods.has(name)) continue;
       }
       if (name === 'ALL_PRONOUNS' || name === 'GET_TARGET_PRONOUN') pronouns?.checkUse(file, hit.index);
       if (!names.has(name)) continue;
       const candidate = candidates.get(name);
-      if (candidate || mixed.has(name)) {
-        canOverlay ??= (direct.has(file) || tests.has(file)) && !/^\s*#\s*include\b/m.test(text);
-      }
-      if (candidate && (!canOverlay || !candidate.accept(file, hit.index, name, text, files.get(file)!, macros))) {
+      if (candidate && hit.index !== delegateAt &&
+          (!canOverlay() || !candidate.accept(file, hit.index, name, text, files.get(file)!, macros))) {
         candidates.delete(name);
       }
       const before = text.slice(Math.max(0, hit.index - 160), hit.index);
@@ -140,7 +166,7 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
           && /^\s*\)/.test(text.slice(end, end + 16)));
       if (call) {
         if (mixed.has(name)) scope.calls.push({ name, offset: hit.index });
-      } else if (mixed.has(name) && direct.has(file) && canOverlay) {
+      } else if (mixed.has(name) && direct.has(file) && canOverlay()) {
         // A macro can use the same argument as a variable and as a proc name.
         if (/[,(][ \t\\\n]*$/.test(before) && macros.isProcArgument(text, hit.index)) names.delete(name);
         else scope.shadow.add(name);

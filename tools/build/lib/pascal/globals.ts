@@ -230,13 +230,6 @@ export class Candidate {
       this.def = definition(file, start, text, source, name);
       return !!this.def && !macros.usesReceiver(text.slice(this.def.params, this.def.end));
     }
-    // Only a datum callback can use the owner table for a deferred call.
-    const ref = source.slice(start, offset).match(/\bCALLBACK\(\s*[\w.]+,\s*((?:TYPE_PROC_REF\((\/[\w/]+),\s*|PROC_REF\(\s*))$/);
-    if (ref && source[offset + name.length] === ')' &&
-        (!ref[2] || ref[2].replace(/\/$/, '') === reviewed[name][0])) {
-      this.callbacks.push({ file, from: offset - ref[1].length, to: offset + name.length + 1 });
-      return true;
-    }
     const call = callSite(file, offset, name, text, source, macros);
     if (!call) return false;
     this.calls.push(call);
