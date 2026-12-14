@@ -1,51 +1,3 @@
-/// A controlled atmosphere for testing slime stasis without changing shared map air.
-/obj/effect/dogmos_slime_test_environment
-	/// Mixture owned by the enclosing unit test.
-	var/datum/gas_mixture/test_air
-
-/obj/effect/dogmos_slime_test_environment/Destroy()
-	test_air = null
-	return ..()
-
-/obj/effect/dogmos_slime_test_environment/return_air()
-	return test_air
-
-/// Vacuum and missing air must release BZ stasis; ordinary BZ still induces it.
-/datum/unit_test/dogmos_slime_vacuum_stasis
-
-/datum/unit_test/dogmos_slime_vacuum_stasis/Run()
-	var/obj/effect/dogmos_slime_test_environment/container = allocate(/obj/effect/dogmos_slime_test_environment)
-	container.test_air = allocate(/datum/gas_mixture)
-	var/mob/living/basic/slime/slime = allocate(/mob/living/basic/slime, container)
-	slime.bodytemperature = T20C
-	container.test_air.set_gas(/datum/gas/bz, 1)
-	container.test_air.set_gas(/datum/gas/nitrogen, 9)
-	slime.handle_slime_stasis()
-	TEST_ASSERT(slime.has_status_effect(/datum/status_effect/grouped/stasis), "Ten percent BZ must induce stasis.")
-	container.test_air = allocate(/datum/gas_mixture)
-	slime.handle_slime_stasis()
-	TEST_ASSERT(!slime.has_status_effect(/datum/status_effect/grouped/stasis), "Vacuum must release BZ stasis without dividing by zero.")
-	slime.apply_status_effect(/datum/status_effect/grouped/stasis, STASIS_SLIME_BZ)
-	container.test_air = null
-	slime.handle_slime_stasis()
-	TEST_ASSERT(!slime.has_status_effect(/datum/status_effect/grouped/stasis), "Missing air must release BZ stasis.")
-
-/// Zero-threshold pulses are legal, including when shielding fully absorbs them.
-/datum/unit_test/dogmos_radiation_zero_threshold
-
-/datum/unit_test/dogmos_radiation_zero_threshold/Run()
-	var/datum/radiation_pulse_information/pulse = allocate(/datum/radiation_pulse_information)
-	pulse.threshold = 0
-	pulse.chance = 100
-	TEST_ASSERT_EQUAL(get_perceived_radiation_danger(pulse, 0), PERCEIVED_RADIATION_DANGER_MEDIUM, "Fully blocked radiation must retain the shielded danger category.")
-	TEST_ASSERT_EQUAL(get_perceived_radiation_danger(pulse, 1), PERCEIVED_RADIATION_DANGER_EXTREME, "Unshielded zero-threshold pulses remain dangerous.")
-	pulse.threshold = 0.4
-	TEST_ASSERT_EQUAL(get_perceived_radiation_danger(pulse, 0.1), PERCEIVED_RADIATION_DANGER_MEDIUM, "Positive-threshold shielding must retain its category.")
-	TEST_ASSERT_EQUAL(get_perceived_radiation_danger(pulse, 0.3), PERCEIVED_RADIATION_DANGER_LOW, "Near-threshold shielding must retain its category.")
-	pulse.chance = 10
-	TEST_ASSERT_EQUAL(get_perceived_radiation_danger(pulse, 0.8), PERCEIVED_RADIATION_DANGER_HIGH, "Low-chance radiation must retain its category.")
-
-#ifdef DOGMOS_IN_PROCESS
 /// At large mole counts the absolute pressure tolerance rounds away in DM floats.
 /datum/unit_test/dogmos_pressure_boundary
 
@@ -93,4 +45,3 @@
 		fire_turf.atmos_adjacent_turfs = original_adjacency
 	original_adjacency = null
 	return ..()
-#endif

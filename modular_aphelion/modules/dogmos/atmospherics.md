@@ -22,7 +22,7 @@ Use the mixture API. Never store a second copy of live gas state or use `_extool
 | `aphelion-dogmos/src/turfs/` | Flow, pressure and heat transfer in Rust |
 
 The [ownership guide](../../../docs/agent/dogmos-integration.md) lists the exceptions for native files.
-Keep generated files intact. Use `python modular_aphelion/tools/update_module_includes.py --write` after a module file change.
+Keep generated files intact. When you add or remove a source file, update the sorted includes in `tgstation.dme`. Keep the replacements out of this list.
 The unit test index includes the fusion tests. Do not add them directly to the project file.
 
 ## One air cycle

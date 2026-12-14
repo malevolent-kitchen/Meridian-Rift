@@ -24,7 +24,7 @@ python -B tools/dogmos/sync_in_process.py --bundle <bundle> --native-root <nativ
 python -B tools/dogmos/verify_contract.py verify-installed --root .
 ```
 
-3. Build with `BUILD.cmd -DUSE_DOGMOS` or a Dogmos RIFT profile. `BUILD.cmd` alone builds stock atmos.
+3. Use `BUILD.cmd -DUSE_DOGMOS` for Dogmos. Use `BUILD.cmd` for stock atmos.
 4. Start a new world. Test initialization and the first gameplay effect separately.
 
 Read the [update guide](../../modular_aphelion/modules/dogmos/readme.md) for changes to the DM interface.

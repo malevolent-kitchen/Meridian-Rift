@@ -9,8 +9,8 @@ Rebuild and restart the world after each change. A live world keeps its engine.
 | --- | --- | --- |
 | Windows | `.\BUILD.cmd` | `.\BUILD.cmd -DUSE_DOGMOS` |
 | Build flag picker | Clear **Dogmos** | Select **Performance → Dogmos** |
-| RIFT compile | `.\RIFT.cmd compile --mode fast` | `.\RIFT.cmd compile --mode fast --profile dogmos` |
-| RIFT tests | `.\RIFT.cmd test --profile ci` | `.\RIFT.cmd test --profile dogmos-ci` |
+| RIFT compile (optional) | `.\RIFT.cmd compile --mode fast` | `.\RIFT.cmd compile --mode fast --profile dogmos` |
+| RIFT tests (optional) | `.\RIFT.cmd test --profile ci` | `.\RIFT.cmd test --profile dogmos-ci` |
 | Linux | `tools/build/build.sh dm` | `tools/build/build.sh dm -DUSE_DOGMOS` |
 | TGS | Leave `USE_DOGMOS` unset | Set `USE_DOGMOS=1` in the build environment |
 
@@ -98,7 +98,7 @@ The contract check finds mismatched files. Test the first gameplay caller to cat
 ## Engine details
 
 Read [the atmosphere guide](atmospherics.md), [ownership rules](../../../docs/agent/dogmos-integration.md) and [test guide](../../../docs/agent/dogmos-verification.md).
-The separate [performance guide](../../tools/dogmos_performance/README.md) covers comparisons.
+If you use RIFT, see `modular_aphelion/tools/dogmos_performance/README.md` for comparisons.
 
 The experimental `dogmos_mixture_fusion` startup flag is off by default.
 It requires native support. Keep it off until gameplay review and tests establish a useful range.

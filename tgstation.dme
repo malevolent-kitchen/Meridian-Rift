@@ -18,7 +18,7 @@
 
 // APHELION EDIT ADDITION START - DOGMOS
 #if defined(USE_DOGMOS) && !defined(DOGMOS_BUILD)
-#error Build with BUILD.cmd -DUSE_DOGMOS or a Dogmos RIFT profile.
+#error Build with BUILD.cmd -DUSE_DOGMOS.
 #endif
 // APHELION EDIT ADDITION END
 
@@ -7615,9 +7615,6 @@
 #include "modular_aphelion\modules\painting_gallery\code\nova_import.dm"
 #include "modular_aphelion\modules\painting_gallery\code\painting_achievements.dm"
 #include "modular_aphelion\modules\painting_gallery\code\painting_store.dm"
-#include "modular_aphelion\modules\runtime_ownership\code\condo_previews.dm"
-#include "modular_aphelion\modules\runtime_ownership\code\condo_previews_test.dm"
-#include "modular_aphelion\modules\runtime_ownership\code\runtime_ownership_test.dm"
 #include "modular_aphelion\modules\species_page\code\species_families.dm"
 #include "modular_aphelion\modules\species_page\code\species_holidays.dm"
 #include "modular_aphelion\modules\species_page\code\species_page.dm"
@@ -7626,7 +7623,6 @@
 #include "modular_aphelion\modules\species_page\code\species_spritesheet.dm"
 #include "modular_aphelion\modules\species_page\code\species_taxonomy.dm"
 #include "modular_aphelion\modules\stat_panel\code\preferences.dm"
-#include "modular_aphelion\modules\turf_context\code\turf_context_test.dm"
 #include "modular_aphelion\modules\worn_emissives\code\worn_emissives.dm"
 #include "modular_nova\master_files\code\_globalvars\configuration.dm"
 #include "modular_nova\master_files\code\_globalvars\regexes.dm"

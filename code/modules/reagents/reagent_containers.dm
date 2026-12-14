@@ -359,11 +359,6 @@
 	. += filling
 
 /obj/item/reagent_containers/proc/reagent_container_sound_chain(filled_sound, empty_sound, target, volume)
-	// APHELION EDIT ADDITION START - RUNTIME_OWNERSHIP
-	// A drop can occur after the container loses its reagent holder.
-	if(!reagents)
-		return FALSE
-	// APHELION EDIT ADDITION END
 	if(reagents.total_volume <= round((reagents.maximum_volume * 0.2), 1))
 		if(empty_sound)
 			playsound(target, empty_sound, volume, vary = sound_vary, ignore_walls = FALSE)
