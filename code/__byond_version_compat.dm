@@ -33,10 +33,11 @@
 	if(isnull(moved_owners)) { moved_owners = DEPLOY_GLOBAL_OWNERS; } \
 	var/moved_owner = moved_owners[NAME]; \
 	if(moved_owner) { \
-		if(!istype(TARGET, moved_owner) || !isnull(ARGS?[DEPLOY_GLOBAL_RECEIVER])) { return; } \
+		if(!istype(TARGET, moved_owner)) { return; } \
 		if(!length(ARGS)) { return call("/proc/[NAME]")(TARGET); } \
-		var/list/forwarded = ARGS.Copy(); \
-		forwarded.Insert(1, TARGET); \
+		var/list/forwarded = list(TARGET); \
+		forwarded += ARGS; \
+		if(!isnull(forwarded[DEPLOY_GLOBAL_RECEIVER])) { return; } \
 		return call("/proc/[NAME]")(arglist(forwarded)); \
 	}
 #else

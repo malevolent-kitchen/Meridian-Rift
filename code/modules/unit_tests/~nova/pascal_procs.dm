@@ -79,6 +79,12 @@
 		var/datum/callback/moved = CALLBACK(src, original, expected_filter["name"], FALSE)
 		TEST_ASSERT_EQUAL(moved.Invoke(), expected_filter, "Moved callback failed")
 		TEST_ASSERT_EQUAL(moved.InvokeAsync(), expected_filter, "Async callback failed")
+		var/datum/callback/lookup = CALLBACK(src, original)
+		var/datum/callback/partial = CALLBACK(src, original, expected_filter["name"])
+		TEST_ASSERT_EQUAL(partial.Invoke(FALSE), expected_filter, "Callback lost an argument at the call site")
+		TEST_ASSERT_EQUAL(length(partial.arguments), 1, "Callback changed its stored arguments")
+		expected_filter["name"] = DEPLOY_GLOBAL_RECEIVER
+		TEST_ASSERT_EQUAL(lookup.Invoke(DEPLOY_GLOBAL_RECEIVER, FALSE), expected_filter, "The receiver name is valid as a positional argument")
 		filter_data = null
 		var/global_trace = "proc name: [compiled] (/proc/[compiled])\n  source file: artifacts/pascal/code/test.dm,17\n  call stack:\n[compiled](null, \"[compiled]\")\n"
 		var/source_trace = "proc name: [original] (/datum/proc/[original])\n  source file: code/test.dm,17\n  call stack:\n[original](null, \"[compiled]\")\n"
