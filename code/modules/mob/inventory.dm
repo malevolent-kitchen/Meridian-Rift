@@ -260,8 +260,7 @@
 	if(get_item_for_held_index(hand_index))
 		dropItemToGround(get_item_for_held_index(hand_index), force = TRUE)
 	I.forceMove(src) //this has to come before has_equipped() is called
-	// @mod ADDITION START - RUNTIME_OWNERSHIP
-	// Movement listeners can transfer or delete the item before this pickup resumes.
+	// @mod ADDITION START
 	if(QDELETED(I) || I.loc != src)
 		return FALSE
 	// @mod ADDITION END

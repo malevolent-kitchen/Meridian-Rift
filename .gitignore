@@ -283,5 +283,3 @@ define_sanity_output.txt
 # Running OpenDream locally
 tgstation.json
 rust_g64.dll
-# @mod ADDITION - AGENT_DOCS
-CLAUDE.md

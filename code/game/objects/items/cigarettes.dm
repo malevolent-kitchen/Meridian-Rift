@@ -43,7 +43,7 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 
 /obj/item/match/fire_act(exposed_temperature, exposed_volume)
 	. = ..()
-	// @mod ADDITION START - MATCH_FIRE_ACT
+	// @mod ADDITION START
 	if(QDELETED(src))
 		return
 	// @mod ADDITION END

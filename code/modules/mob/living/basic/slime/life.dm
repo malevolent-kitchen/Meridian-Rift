@@ -18,15 +18,12 @@
 
 ///Handles if a slime's environment would cause it to enter stasis. Ignores TRAIT_STASIS
 /mob/living/basic/slime/proc/handle_slime_stasis()
-	var/datum/gas_mixture/environment = loc?.return_air() // @mod WAS - DOGMOS_PLAYTEST_REGRESSIONS: var/datum/gas_mixture/environment = loc.return_air()
+	var/datum/gas_mixture/environment = loc?.return_air() // @mod WAS: var/datum/gas_mixture/environment = loc.return_air()
 
-	/* // @mod REMOVAL START - DOGMOS_PLAYTEST_REGRESSIONS
-	var/bz_percentage = environment.moles[/datum/gas/bz] / environment.total_moles()
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - DOGMOS_PLAYTEST_REGRESSIONS
-	// Vacuum and missing air contain no BZ; continue so existing stasis can end.
+	// var/bz_percentage = environment.moles[/datum/gas/bz] / environment.total_moles() // @mod REMOVAL
+	// @mod ADDITION START
 	var/total_moles = environment?.total_moles()
-	var/bz_percentage = total_moles > 0 ? environment.moles[/datum/gas/bz] / total_moles : 0
+	var/bz_percentage = total_moles ? environment.moles[/datum/gas/bz] / total_moles : 0
 	// @mod ADDITION END
 
 	if(bz_percentage >= 0.05 && bodytemperature < (T0C + 100)) //Check if we should be in stasis

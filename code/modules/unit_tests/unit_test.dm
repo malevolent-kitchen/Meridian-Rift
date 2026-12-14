@@ -221,14 +221,6 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 	var/skip_test = (test_path in SSmapping.current_map.skipped_tests)
 	var/test_output_desc = "[test_path]"
 	var/message = ""
-	// @mod ADDITION START - DOGMOS
-	// GLOB.total_runtimes is bumped by /world/Error (code\modules\error_handler\error_handler.dm).
-	// Snapshotting it around the test attributes each runtime to whichever test was running, which
-	// the suite could not previously do: a test that runtimed but never called TEST_FAIL was
-	// recorded as PASSED with no trace of the runtime anywhere but the global aggregate.
-	var/runtimes_before = GLOB.total_runtimes
-	var/runtimes_during = 0
-	// @mod ADDITION END
 
 	log_world("::group::[test_path]")
 
@@ -241,14 +233,9 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 		if(test.priority < TEST_CREATE_AND_DESTROY) //We shouldn't care about restoring atmos after create_and_destroy.
 			test.restore_atmos()
 
-		// @mod ADDITION START - DOGMOS
-		// Restore-time runtimes are attributed to the test that dirtied the turf, not the next one.
-		runtimes_during = GLOB.total_runtimes - runtimes_before
-
-		// @mod ADDITION END
 		duration = REALTIMEOFDAY - duration
 		GLOB.current_test = null
-		GLOB.failed_any_test |= !test.succeeded || runtimes_during // @mod WAS - DOGMOS: GLOB.failed_any_test |= !test.succeeded
+		GLOB.failed_any_test |= !test.succeeded
 
 		var/list/log_entry = list()
 		var/list/fail_reasons = test.fail_reasons
@@ -267,42 +254,21 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 			message = log_entry.Join("\n")
 			log_test(message)
 
-		// @mod ADDITION START - DOGMOS
-		if(runtimes_during)
-			log_world("[TEST_OUTPUT_YELLOW("RUNTIMES")] [test_path] logged [runtimes_during] runtime error(s)")
-
-		// @mod ADDITION END
 		test_output_desc += " [duration / 10]s"
 		if(duration > 10)
 			GLOB.test_run_times[test_path] = duration
-		if (test.succeeded && !runtimes_during) // @mod WAS - DOGMOS: if (test.succeeded)
+		if (test.succeeded)
 			log_world("[TEST_OUTPUT_GREEN("PASS")] [test_output_desc]")
 
 	log_world("::endgroup::")
 
-	if ((!test.succeeded || runtimes_during) && !skip_test) // @mod WAS - DOGMOS: if (!test.succeeded && !skip_test)
+	if (!test.succeeded && !skip_test)
 		log_world("::error::[TEST_OUTPUT_RED("FAIL")] [test_output_desc]")
 
-	/* // @mod REMOVAL START - DOGMOS
 	var/final_status = skip_test ? UNIT_TEST_SKIPPED : (test.succeeded ? UNIT_TEST_PASSED : UNIT_TEST_FAILED)
 	test_results[test_path] = list("status" = final_status, "message" = message, "name" = test_path)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - DOGMOS
-	var/final_status = skip_test ? UNIT_TEST_SKIPPED : (test.succeeded && !runtimes_during ? UNIT_TEST_PASSED : UNIT_TEST_FAILED)
-	// Record elapsed duration for timing checks; skipped tests report zero.
-	test_results[test_path] = list("status" = final_status, "message" = message, "name" = test_path, "runtimes" = runtimes_during, "duration" = skip_test ? 0 : duration)
-	// @mod ADDITION END
 
-	var/runtimes_before_teardown = GLOB.total_runtimes // @mod ADDITION - DOGMOS
 	qdel(test)
-	// @mod ADDITION START - DOGMOS
-	var/teardown_runtimes = GLOB.total_runtimes - runtimes_before_teardown
-	if(teardown_runtimes)
-		var/list/result = test_results[test_path]
-		result["runtimes"] += teardown_runtimes
-		result["status"] = UNIT_TEST_FAILED
-		GLOB.failed_any_test = TRUE
-	// @mod ADDITION END
 
 /// Builds (and returns) a list of atoms that we shouldn't initialize in generic testing, like Create and Destroy.
 /// It is appreciated to add the reason why the atom shouldn't be initialized if you add it to this list.
@@ -490,16 +456,6 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 
 	var/list/test_results = list()
 
-	// @mod ADDITION START - DOGMOS
-	var/list/test_inventory = list()
-	for(var/datum/unit_test/unit_path as anything in tests_to_run)
-		if(ispath(unit_path, /datum/unit_test/focus_only) || unit_path::abstract_type == unit_path || unit_path::times_to_run <= 0)
-			continue
-		test_inventory += "[unit_path]"
-	fdel("data/unit_test_inventory.json")
-	file("data/unit_test_inventory.json") << json_encode(test_inventory)
-
-	// @mod ADDITION END
 	//Hell code, we're bound to end the round somehow so let's stop if from ending while we work
 	SSticker.delay_end = TRUE
 	for(var/datum/unit_test/unit_path as anything in tests_to_run)

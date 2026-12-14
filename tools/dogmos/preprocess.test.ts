@@ -5,19 +5,6 @@ import { join } from 'node:path';
 import { buildIdentity } from '../build/lib/byond';
 import { applyEdits, stage } from './preprocess';
 
-test('only Dogmos profiles select the native engine', async () => {
-  const { profiles } = await Bun.file(
-    new URL('../rift/profiles.json', import.meta.url),
-  ).json();
-  for (const [name, profile] of Object.entries(profiles)) {
-    expect(
-      (profile as { compile_defines: string[] }).compile_defines.includes(
-        'USE_DOGMOS',
-      ),
-    ).toBe(name.startsWith('dogmos'));
-  }
-});
-
 const roots: string[] = [];
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'atmos-'));

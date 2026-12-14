@@ -6,7 +6,6 @@
 	"forbidden_includes": [
 		"artifacts/dogmos/**/*.dm",
 		"modular/modules/dogmos/replacements/*.dm",
-		"modular/tools/dogmos_performance/shared_baseline_observer.dm",
 		"modular/modules/dogmos/code/shift_start_performance_test.dm",
 		"modular/modules/dogmos/code/mixture_fusion_tests.dm",
 		"code/modules/tgs/**/*.dm",
@@ -17,7 +16,6 @@
 		"tools/HubMigrator/HubMigrator.dm",
 		"tools/CatchUnescapedBrackets/*.dm",
 		"tools/SS13SmoothingCutter/*.dm",
-		"tools/ScrollAnimationAssembler/*.dm",
-		"modular/modules/customization_fixes/code/regressions.dm"
+		"tools/ScrollAnimationAssembler/*.dm"
 	]
 }

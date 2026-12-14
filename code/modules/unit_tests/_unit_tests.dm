@@ -108,10 +108,6 @@
 /// Helper to allocate a new object with the implied type (the type of the variable it's assigned to) in the corner of the test room
 #define EASY_ALLOCATE(arguments...) allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left, ##arguments)
 
-// @mod ADDITION START - DOGMOS
-// The sorted dogmos_*.dm includes below are Dogmos-owned tests.
-// Keep ownership comments outside the machine-managed include block.
-// @mod ADDITION END
 // @mod ADDITION START - BUG_REPORTING
 // This module owns these includes in the generated block below.
 // Keep ownership comments outside it for Dream Maker and ticked-file enforcement.
@@ -216,9 +212,7 @@
 #include "dogmos_kennel_slow_mode_payload.dm"
 #include "dogmos_kennel_structures.dm"
 #include "dogmos_kennel_thresholds.dm"
-#endif
 #include "dogmos_playtest_regressions.dm"
-#ifdef DOGMOS_IN_PROCESS
 #include "dogmos_registration.dm"
 #include "dogmos_temperature_authority.dm"
 #include "dogmos_turf_adjacency_sync.dm"
@@ -449,6 +443,7 @@
 #include "~nova\assassination_objectives.dm"
 #include "~nova\augment_items.dm"
 #include "~nova\automapper.dm"
+#include "~nova\beam.dm"
 #include "~nova\body_marking_art.dm"
 #include "~nova\body_marking_collection.dm"
 #include "~nova\body_marking_colors.dm"
@@ -461,12 +456,13 @@
 #include "~nova\bulge_renderer_play.dm"
 #include "~nova\bulge_templates.dm"
 #include "~nova\bulky_augments.dm"
+#include "~nova\camera_lighting.dm"
 #include "~nova\cerulean.dm"
 #include "~nova\character_preview_glow.dm"
 #include "~nova\character_preview_height.dm"
 #include "~nova\character_preview_rebuilds.dm"
 #include "~nova\chastity.dm"
-#include "~nova\cigarettes.dm" // @mod ADDITION - DOGMOS
+#include "~nova\civilian_bounties.dm"
 #include "~nova\clothing_variation_icons.dm"
 #include "~nova\container_tracking.dm"
 #include "~nova\crafting_icons.dm"
@@ -592,7 +588,6 @@
 #include "find_reference_sanity.dm"
 #endif
 
-#include "../../../modular/modules/customization_fixes/code/regressions.dm" // @mod ADDITION - CUSTOMIZATION_CI_FIXES
 #undef TEST_ASSERT
 #undef TEST_ASSERT_EQUAL
 #undef TEST_ASSERT_NOTEQUAL

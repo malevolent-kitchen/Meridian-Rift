@@ -662,7 +662,7 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 /obj/structure/sign/painting/atom_deconstruct(disassembled)
 	var/turf/drop_turf = drop_location()
 	current_canvas?.forceMove(drop_turf)
-	// @mod ADDITION START - RUNTIME_CORRECTNESS
+	// @mod ADDITION START
 	if(!disassembled)
 		return
 	// @mod ADDITION END
