@@ -26,6 +26,10 @@
 		to_chat(human_user, span_warning("You don't have a tongue!"))
 		return
 	. = ..()
+	// APHELION EDIT ADDITION START - TONGUE_EMOTE_OVERLAY
+	if(!istype(human_user))
+		return
+	// APHELION EDIT ADDITION END - TONGUE_EMOTE_OVERLAY
 	QDEL_IN(human_user.give_emote_overlay(/datum/bodypart_overlay/simple/emote/tongue), 5.2 SECONDS)
 
 /datum/emote/living/blush
