@@ -1,0 +1,16 @@
+{
+  "cg_coat1": [
+    {"type": "icon_state", "icon_state": "coat1_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_coat2": [
+    {"type": "icon_state", "icon_state": "coat2_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "coat2_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_winter1": [
+    {"type": "icon_state", "icon_state": "winter1_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_winter2": [
+    {"type": "icon_state", "icon_state": "winter2_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "winter2_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

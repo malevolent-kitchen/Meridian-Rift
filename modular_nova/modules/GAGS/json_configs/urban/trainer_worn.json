@@ -1,0 +1,10 @@
+{
+  "cg_sneakers": [
+    {"type": "icon_state", "icon_state": "sneakers_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "sneakers_upper", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_sneakers_red": [
+    {"type": "icon_state", "icon_state": "sneakers_red_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "sneakers_red_upper", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "cg_blackyellow_racejacket": [
+    {"type": "icon_state", "icon_state": "blackyellow_racejacket_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "blackyellow_racejacket_body", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "blackyellow_racejacket_panels", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_blackblue_racejacket": [
+    {"type": "icon_state", "icon_state": "blackblue_racejacket_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "blackyellow_racejacket_body", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "blackblue_racejacket_panels", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_whitered_racejacket": [
+    {"type": "icon_state", "icon_state": "whitered_racejacket_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "whitered_racejacket_body", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "whitered_racejacket_panels", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_whiteyellow_racejacket": [
+    {"type": "icon_state", "icon_state": "whiteyellow_racejacket_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "whitered_racejacket_body", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "blackyellow_racejacket_panels", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_bluewhite_racejacket": [
+    {"type": "icon_state", "icon_state": "bluewhite_racejacket_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "bluewhite_racejacket_body", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "bluewhite_racejacket_panels", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_redwhite_racejacket": [
+    {"type": "icon_state", "icon_state": "redwhite_racejacket_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "redwhite_racejacket_body", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "bluewhite_racejacket_panels", "blend_mode": "overlay", "color_ids": [2]}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "cg_baseball_red": [
+    {"type": "icon_state", "icon_state": "baseball_red_bill", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "baseball_red_crown", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_baseball_blue": [
+    {"type": "icon_state", "icon_state": "baseball_blue_bill", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "baseball_red_crown", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_baseball_green": [
+    {"type": "icon_state", "icon_state": "baseball_green_bill", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "baseball_red_crown", "blend_mode": "overlay", "color_ids": [2]}
+  ]
+}

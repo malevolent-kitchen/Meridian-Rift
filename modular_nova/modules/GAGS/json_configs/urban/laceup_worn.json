@@ -1,0 +1,13 @@
+{
+  "cg_jackboots": [
+    {"type": "icon_state", "icon_state": "jackboots_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "jackboots_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_daboots": [
+    {"type": "icon_state", "icon_state": "daboots_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "daboots_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_jackboots_work": [
+    {"type": "icon_state", "icon_state": "jackboots_work_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

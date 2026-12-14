@@ -1,0 +1,32 @@
+{
+  "cg_tripp1": [
+    {"type": "icon_state", "icon_state": "tripp1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "tripp1_denim", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "tripp1_straps", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_tripp1": [
+    {"type": "icon_state", "icon_state": "floor_tripp1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_tripp1_denim", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_tripp1_straps", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_tripp2": [
+    {"type": "icon_state", "icon_state": "tripp2_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "tripp2_denim", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "tripp2_straps", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_tripp2": [
+    {"type": "icon_state", "icon_state": "floor_tripp1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_tripp2_denim", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_tripp2_straps", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_tripp3": [
+    {"type": "icon_state", "icon_state": "tripp3_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "tripp3_denim", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "tripp3_straps", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_tripp3": [
+    {"type": "icon_state", "icon_state": "floor_tripp3_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_tripp3_denim", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_tripp3_straps", "blend_mode": "overlay", "color_ids": [2]}
+  ]
+}

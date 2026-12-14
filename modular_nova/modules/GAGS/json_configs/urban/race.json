@@ -1,0 +1,22 @@
+{
+  "cg_blue_racehelmet": [
+    {"type": "icon_state", "icon_state": "blue_racehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "blue_racehelmet_shell", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "blue_racehelmet_stripe", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_blue_racehelmet": [
+    {"type": "icon_state", "icon_state": "floor_blue_racehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_blue_racehelmet_shell", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_blue_racehelmet_stripe", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_white_racehelmet": [
+    {"type": "icon_state", "icon_state": "white_racehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "white_racehelmet_shell", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "white_racehelmet_stripe", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_white_racehelmet": [
+    {"type": "icon_state", "icon_state": "floor_white_racehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_white_racehelmet_shell", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_white_racehelmet_stripe", "blend_mode": "overlay", "color_ids": [2]}
+  ]
+}

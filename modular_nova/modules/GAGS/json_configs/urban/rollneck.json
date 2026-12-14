@@ -1,0 +1,26 @@
+{
+  "cg_turtleneck_navy": [
+    {"type": "icon_state", "icon_state": "turtleneck_navy_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "turtleneck_navy_sweater", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_turtleneck_navy": [
+    {"type": "icon_state", "icon_state": "floor_turtleneck_navy_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_turtleneck_navy_sweater", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_turtleneck_red": [
+    {"type": "icon_state", "icon_state": "turtleneck_navy_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "turtleneck_red_sweater", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_turtleneck_red": [
+    {"type": "icon_state", "icon_state": "floor_turtleneck_navy_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_turtleneck_red_sweater", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_turtleneck_white": [
+    {"type": "icon_state", "icon_state": "turtleneck_white_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "turtleneck_white_sweater", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_turtleneck_white": [
+    {"type": "icon_state", "icon_state": "floor_turtleneck_navy_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_turtleneck_white_sweater", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

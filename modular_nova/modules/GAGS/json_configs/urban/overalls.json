@@ -1,0 +1,18 @@
+{
+  "cg_mechanic": [
+    {"type": "icon_state", "icon_state": "mechanic_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "mechanic_denim", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_mechanic": [
+    {"type": "icon_state", "icon_state": "floor_mechanic_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_mechanic_denim", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_graveyard": [
+    {"type": "icon_state", "icon_state": "mechanic_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "graveyard_denim", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_graveyard": [
+    {"type": "icon_state", "icon_state": "floor_mechanic_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_graveyard_denim", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "cg_jesse": [
+    {"type": "icon_state", "icon_state": "jesse_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "jesse_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "jesse_sleeves", "blend_mode": "overlay", "color_ids": [2]},
+    {"type": "icon_state", "icon_state": "jesse_trousers", "blend_mode": "overlay", "color_ids": [3]}
+  ],
+  "floor_cg_jesse": [
+    {"type": "icon_state", "icon_state": "floor_jesse_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_jesse_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_jesse_sleeves", "blend_mode": "overlay", "color_ids": [2]},
+    {"type": "icon_state", "icon_state": "floor_jesse_trousers", "blend_mode": "overlay", "color_ids": [3]}
+  ],
+  "cg_jesse_blue": [
+    {"type": "icon_state", "icon_state": "jesse_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "jesse_blue_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "jesse_blue_sleeves", "blend_mode": "overlay", "color_ids": [2]},
+    {"type": "icon_state", "icon_state": "jesse_blue_trousers", "blend_mode": "overlay", "color_ids": [3]}
+  ],
+  "floor_cg_jesse_blue": [
+    {"type": "icon_state", "icon_state": "floor_jesse_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_jesse_blue_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_jesse_blue_sleeves", "blend_mode": "overlay", "color_ids": [2]},
+    {"type": "icon_state", "icon_state": "floor_jesse_blue_trousers", "blend_mode": "overlay", "color_ids": [3]}
+  ],
+  "cg_jesse_white": [
+    {"type": "icon_state", "icon_state": "jesse_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "jesse_white_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "jesse_white_sleeves", "blend_mode": "overlay", "color_ids": [2]},
+    {"type": "icon_state", "icon_state": "jesse_white_trousers", "blend_mode": "overlay", "color_ids": [3]}
+  ],
+  "floor_cg_jesse_white": [
+    {"type": "icon_state", "icon_state": "floor_jesse_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_jesse_white_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_jesse_white_sleeves", "blend_mode": "overlay", "color_ids": [2]},
+    {"type": "icon_state", "icon_state": "floor_jesse_white_trousers", "blend_mode": "overlay", "color_ids": [3]}
+  ],
+  "cg_jesse_brown": [
+    {"type": "icon_state", "icon_state": "jesse_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "jesse_brown_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "jesse_white_sleeves", "blend_mode": "overlay", "color_ids": [2]},
+    {"type": "icon_state", "icon_state": "jesse_brown_trousers", "blend_mode": "overlay", "color_ids": [3]}
+  ],
+  "floor_cg_jesse_brown": [
+    {"type": "icon_state", "icon_state": "floor_jesse_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_jesse_brown_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_jesse_white_sleeves", "blend_mode": "overlay", "color_ids": [2]},
+    {"type": "icon_state", "icon_state": "floor_jesse_brown_trousers", "blend_mode": "overlay", "color_ids": [3]}
+  ]
+}

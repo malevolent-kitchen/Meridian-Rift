@@ -1,0 +1,157 @@
+/**
+ * A style changes the sprites and colors of a garment. The item keeps its type, protection, and storage.
+ *
+ * Use an abstract subtype for each family. Set greyscale_item_path to the default garment for that family.
+ * Each preset can select a different garment or supply fixed sprites.
+ */
+/datum/atom_skin/garment
+	abstract_type = /datum/atom_skin/garment
+	change_base_icon_state = TRUE
+	/// Keep custom colors when only the design changes.
+	var/preserve_palette = FALSE
+
+// The inventory sprite shows the default colors of the preset.
+/datum/atom_skin/garment/get_preview_icon_state()
+	if(!greyscale_item_path)
+		return ..()
+	return greyscale_item_path::icon_state
+
+/datum/atom_skin/garment/get_preview_icon(atom/for_atom)
+	if(!greyscale_item_path)
+		return ..()
+	return image(icon = greyscale_item_path::icon, icon_state = greyscale_item_path::icon_state)
+
+/datum/atom_skin/garment/apply(obj/item/apply_to, mob/user)
+	if(!greyscale_item_path)
+		// The base procedure can change sprites only after we remove the GAGS configs.
+		apply_to.flags_1 &= ~IS_PLAYER_COLORABLE_1
+		apply_to.greyscale_config = null
+		apply_to.greyscale_config_worn = null
+		apply_to.greyscale_config_worn_digi = null
+		apply_to.greyscale_config_worn_vox = null
+		apply_to.greyscale_config_worn_better_vox = null
+		apply_to.greyscale_config_worn_teshari = null
+		apply_to.greyscale_config_inhand_left = null
+		apply_to.greyscale_config_inhand_right = null
+		apply_to.greyscale_colors = null
+	. = ..()
+	if(greyscale_item_path)
+		apply_garment_style(apply_to, greyscale_item_path, preserve_palette ? apply_to.greyscale_colors : null)
+
+/datum/atom_skin/garment/clear_skin(obj/item/clear_from, mob/user)
+	. = ..()
+	apply_garment_style(clear_from, clear_from.type, preserve_palette ? clear_from.greyscale_colors : null)
+
+/**
+ * Give a garment the appearance of another garment in the same family.
+ * Keep the state of the buttons and the hood.
+ *
+ * Arguments:
+ * * garment - The item that receives the style.
+ * * style_type - The item type that supplies the sprites, GAGS configs, and default colors.
+ * * kept_colors - The colors to keep on shared channels. Use null for the default colors.
+ */
+/datum/atom_skin/garment/proc/apply_garment_style(obj/item/garment, obj/item/style_type, kept_colors)
+	garment.icon = style_type::icon
+	garment.worn_icon = style_type::worn_icon
+	garment.worn_icon_state = style_type::worn_icon_state
+	garment.supports_variations_flags = style_type::supports_variations_flags
+	garment.bodyshapes_with_variations = style_type::bodyshapes_with_variations
+	garment.worn_icon_digi = style_type::worn_icon_digi
+	garment.worn_icon_vox = style_type::worn_icon_vox
+	garment.worn_icon_better_vox = style_type::worn_icon_better_vox
+	garment.worn_icon_teshari = style_type::worn_icon_teshari
+	garment.inhand_icon_state = style_type::inhand_icon_state
+	garment.lefthand_file = style_type::lefthand_file
+	garment.righthand_file = style_type::righthand_file
+	garment.flags_1 = (garment.flags_1 & ~IS_PLAYER_COLORABLE_1) | (style_type::flags_1 & IS_PLAYER_COLORABLE_1)
+	garment.greyscale_config = style_type::greyscale_config
+	garment.greyscale_config_worn = style_type::greyscale_config_worn
+	garment.greyscale_config_worn_digi = style_type::greyscale_config_worn_digi
+	garment.greyscale_config_worn_vox = style_type::greyscale_config_worn_vox
+	garment.greyscale_config_worn_better_vox = style_type::greyscale_config_worn_better_vox
+	garment.greyscale_config_worn_teshari = style_type::greyscale_config_worn_teshari
+	garment.greyscale_config_inhand_left = style_type::greyscale_config_inhand_left
+	garment.greyscale_config_inhand_right = style_type::greyscale_config_inhand_right
+	garment.greyscale_colors = garment_style_colors(style_type, kept_colors)
+	// toggle_icon restores the buttons on COMSIG_OBJ_RESKIN. Hoods have a separate deployment state.
+	garment.base_icon_state = INITIAL_ICON_STATE(style_type)
+	garment.icon_state = garment.base_icon_state
+	var/datum/component/toggle_attached_clothing/hood = garment.GetComponent(/datum/component/toggle_attached_clothing)
+	if(hood)
+		if(hood.currently_deployed)
+			garment.icon_state += hood.parent_icon_state_suffix
+		garment.worn_icon_state = garment.icon_state
+		apply_hood_style(garment, hood, style_type)
+	garment.update_greyscale()
+	garment.update_appearance()
+
+/**
+ * Get the hood type for a style. Garments with a different hood mechanism can override this procedure.
+ *
+ * Arguments:
+ * * style_type - The garment type that supplies the hood.
+ */
+/datum/atom_skin/garment/proc/get_hood_type(obj/item/clothing/suit/hooded/style_type)
+	if(ispath(style_type, /obj/item/clothing/suit/hooded))
+		return style_type::hoodtype
+
+/**
+ * Apply the selected style to the current hood and to each replacement hood.
+ *
+ * Arguments:
+ * * garment - The garment that supplies the colors.
+ * * hood - The component that controls the hood.
+ * * style_type - The garment type that supplies the hood design.
+ */
+/datum/atom_skin/garment/proc/apply_hood_style(obj/item/garment, datum/component/toggle_attached_clothing/hood, obj/item/style_type)
+	var/obj/item/hood_type = get_hood_type(style_type)
+	if(!hood_type)
+		return
+	hood.deployable_type = hood_type
+	var/obj/item/worn_hood = hood.deployable
+	if(!worn_hood)
+		return
+	if(!HAS_TRAIT(worn_hood, TRAIT_WAS_RENAMED))
+		worn_hood.name = hood_type::name
+		worn_hood.desc = hood_type::desc
+	apply_garment_style(worn_hood, hood_type, garment.greyscale_colors)
+	worn_hood.update_slot_icon()
+
+/**
+ * Return the palette for a style. Each family uses the same channel order.
+ * A new channel uses its default color. A fixed style has no palette.
+ *
+ * Arguments:
+ * * style_type - The garment type that supplies the default palette.
+ * * kept_colors - A color list, a GAGS color string, or null for the default palette.
+ */
+/proc/garment_style_colors(obj/item/style_type, kept_colors)
+	var/own_palette = style_type::greyscale_colors
+	if(!own_palette || !length(kept_colors))
+		return own_palette
+	var/list/result = SSgreyscale.ParseColorString(own_palette)
+	var/list/kept = islist(kept_colors) ? kept_colors : SSgreyscale.ParseColorString(kept_colors)
+	for(var/channel in 1 to min(length(result), length(kept)))
+		result[channel] = kept[channel]
+	return result.Join("")
+
+// Uniforms already use Alt-right-click to remove the top accessory.
+/datum/component/reskinable_item/secondary/adjustable_uniform/on_click_alt_reskin(obj/item/clothing/under/source, mob/user)
+	SIGNAL_HANDLER
+	if(length(source.attached_accessories))
+		return NONE
+	return ..()
+
+/datum/component/reskinable_item/secondary/adjustable_uniform/add_context(obj/item/clothing/under/source, list/context, obj/item/held_item, mob/user)
+	SIGNAL_HANDLER
+	if(length(source.attached_accessories))
+		return NONE
+	return ..()
+
+/datum/component/reskinable_item/secondary/adjustable_uniform/add_tags(obj/item/clothing/under/source, mob/user, list/tags)
+	SIGNAL_HANDLER
+	if(length(source.attached_accessories))
+		tags["reskinnable"] = "Remove the accessories before using Alt-right-click to change styles."
+		return
+	return ..()

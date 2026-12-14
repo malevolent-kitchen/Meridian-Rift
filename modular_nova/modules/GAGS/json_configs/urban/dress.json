@@ -1,0 +1,16 @@
+{
+  "cg_business": [
+    {"type": "icon_state", "icon_state": "business_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_business": [
+    {"type": "icon_state", "icon_state": "floor_business_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_business_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_toreador_female": [
+    {"type": "icon_state", "icon_state": "toreador_female_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_toreador_female": [
+    {"type": "icon_state", "icon_state": "floor_business_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_toreador_female_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

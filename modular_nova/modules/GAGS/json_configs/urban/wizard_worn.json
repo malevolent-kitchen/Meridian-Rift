@@ -1,0 +1,29 @@
+{
+  "cg_wizardhat_blue": [
+    {"type": "icon_state", "icon_state": "wizardhat_blue_felt", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_wizardhat_black": [
+    {"type": "icon_state", "icon_state": "wizardhat_black_felt", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_wizardhat_darkred": [
+    {"type": "icon_state", "icon_state": "wizardhat_darkred_felt", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_wizardhat_green": [
+    {"type": "icon_state", "icon_state": "wizardhat_green_felt", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_wizardhat_grey": [
+    {"type": "icon_state", "icon_state": "wizardhat_grey_felt", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_wizardhat_purple": [
+    {"type": "icon_state", "icon_state": "wizardhat_purple_felt", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_wizardhat_red": [
+    {"type": "icon_state", "icon_state": "wizardhat_red_felt", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_wizardhat_white": [
+    {"type": "icon_state", "icon_state": "wizardhat_white_felt", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_wizardhat_yellow": [
+    {"type": "icon_state", "icon_state": "wizardhat_yellow_felt", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

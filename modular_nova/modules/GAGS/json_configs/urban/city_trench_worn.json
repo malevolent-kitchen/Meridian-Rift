@@ -1,0 +1,12 @@
+{
+  "cg_trench1": [
+    {"type": "icon_state", "icon_state": "trench1_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_trench2": [
+    {"type": "icon_state", "icon_state": "trench2_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_trench3": [
+    {"type": "icon_state", "icon_state": "trench3_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "trench3_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

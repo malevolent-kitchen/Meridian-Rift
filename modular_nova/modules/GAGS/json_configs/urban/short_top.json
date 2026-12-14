@@ -1,0 +1,18 @@
+{
+  "cg_red": [
+    {"type": "icon_state", "icon_state": "red_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "red_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_red": [
+    {"type": "icon_state", "icon_state": "floor_red_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_red_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_black": [
+    {"type": "icon_state", "icon_state": "black_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "black_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_black": [
+    {"type": "icon_state", "icon_state": "floor_black_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_black_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

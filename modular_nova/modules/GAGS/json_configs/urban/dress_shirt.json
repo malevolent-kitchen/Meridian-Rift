@@ -1,0 +1,22 @@
+{
+  "cg_toreador_m": [
+    {"type": "icon_state", "icon_state": "toreador_m_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "toreador_m_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "toreador_m_trousers", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_toreador_m": [
+    {"type": "icon_state", "icon_state": "floor_toreador_m_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_toreador_m_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_toreador_m_trousers", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_brujah_m": [
+    {"type": "icon_state", "icon_state": "brujah_m_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "brujah_m_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "brujah_m_trousers", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_brujah_m": [
+    {"type": "icon_state", "icon_state": "floor_brujah_m_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_brujah_m_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_brujah_m_trousers", "blend_mode": "overlay", "color_ids": [2]}
+  ]
+}

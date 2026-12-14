@@ -1,0 +1,62 @@
+{
+  "cg_fur1": [
+    {"type": "icon_state", "icon_state": "fur1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "fur1_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "fur1_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_fur1": [
+    {"type": "icon_state", "icon_state": "floor_fur1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_fur1_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_fur1_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_fur1_t": [
+    {"type": "icon_state", "icon_state": "fur1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "fur1_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "fur1_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_fur1_t": [
+    {"type": "icon_state", "icon_state": "floor_fur1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_fur1_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_fur1_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_fur2": [
+    {"type": "icon_state", "icon_state": "fur2_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "fur2_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "fur2_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_fur2": [
+    {"type": "icon_state", "icon_state": "floor_fur2_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_fur2_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_fur2_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_fur2_t": [
+    {"type": "icon_state", "icon_state": "fur2_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "fur2_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "fur2_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_fur2_t": [
+    {"type": "icon_state", "icon_state": "floor_fur2_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_fur2_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_fur2_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_fur3": [
+    {"type": "icon_state", "icon_state": "fur1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "fur3_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "fur1_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_fur3": [
+    {"type": "icon_state", "icon_state": "floor_fur1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_fur3_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_fur1_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_fur3_t": [
+    {"type": "icon_state", "icon_state": "fur1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "fur3_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "fur1_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_fur3_t": [
+    {"type": "icon_state", "icon_state": "floor_fur1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_fur3_leather", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_fur1_collar", "blend_mode": "overlay", "color_ids": [2]}
+  ]
+}

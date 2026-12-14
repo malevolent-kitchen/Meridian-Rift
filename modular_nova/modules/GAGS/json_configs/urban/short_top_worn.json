@@ -1,0 +1,10 @@
+{
+  "cg_red": [
+    {"type": "icon_state", "icon_state": "red_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "red_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_black": [
+    {"type": "icon_state", "icon_state": "black_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "black_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

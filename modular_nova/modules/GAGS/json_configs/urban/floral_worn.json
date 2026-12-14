@@ -1,0 +1,6 @@
+{
+  "cg_hawaiian_shirt": [
+    {"type": "icon_state", "icon_state": "cg_hawaiian_shirt_cloth", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "cg_hawaiian_shirt_flowers", "blend_mode": "overlay", "color_ids": [2]}
+  ]
+}

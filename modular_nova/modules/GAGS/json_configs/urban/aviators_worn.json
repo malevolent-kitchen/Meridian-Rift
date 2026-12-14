@@ -1,0 +1,30 @@
+{
+  "cg_blue": [
+    {"type": "icon_state", "icon_state": "blue_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "blue_lenses", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_pink": [
+    {"type": "icon_state", "icon_state": "blue_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "pink_lenses", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_white": [
+    {"type": "icon_state", "icon_state": "white_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "white_lenses", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_green": [
+    {"type": "icon_state", "icon_state": "blue_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "green_lenses", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_redg": [
+    {"type": "icon_state", "icon_state": "blue_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "redg_lenses", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_yellow": [
+    {"type": "icon_state", "icon_state": "blue_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "yellow_lenses", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_perception": [
+    {"type": "icon_state", "icon_state": "blue_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "perception_lenses", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

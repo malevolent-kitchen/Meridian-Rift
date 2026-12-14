@@ -1,0 +1,11 @@
+{
+  "cg_bomber_classic": [
+    {"type": "icon_state", "icon_state": "bomber_classic_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "bomber_classic_jacket", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "bomber_classic_lining", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_bomber_gray": [
+    {"type": "icon_state", "icon_state": "bomber_gray_jacket", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "bomber_classic_lining", "blend_mode": "overlay", "color_ids": [2]}
+  ]
+}

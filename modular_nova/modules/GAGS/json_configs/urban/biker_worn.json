@@ -1,0 +1,10 @@
+{
+  "cg_jacket1": [
+    {"type": "icon_state", "icon_state": "jacket1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "jacket1_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_jacket3": [
+    {"type": "icon_state", "icon_state": "jacket3_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "jacket3_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

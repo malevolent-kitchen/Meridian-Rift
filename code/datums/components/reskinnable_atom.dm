@@ -104,8 +104,11 @@
  */
 /datum/atom_skin/proc/clear_skin(atom/clear_from, mob/user)
 	SHOULD_CALL_PARENT(TRUE)
-	RESET_INITIAL_IF_SET(clear_from, name, new_name)
-	RESET_INITIAL_IF_SET(clear_from, desc, new_desc)
+	// APHELION EDIT ADDITION START - Keep custom loadout text when a style changes.
+	if(!HAS_TRAIT(clear_from, TRAIT_WAS_RENAMED))
+		// APHELION EDIT ADDITION END
+		RESET_INITIAL_IF_SET(clear_from, name, new_name)
+		RESET_INITIAL_IF_SET(clear_from, desc, new_desc)
 	var/is_greyscale = clear_from.greyscale_config || clear_from.greyscale_colors
 	if(!is_greyscale)
 		RESET_INITIAL_IF_SET(clear_from, icon, new_icon)

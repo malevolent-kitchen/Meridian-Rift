@@ -1,0 +1,22 @@
+{
+  "cg_suit_f": [
+    {"type": "icon_state", "icon_state": "suit_f_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "suit_f_suit", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_sheriff_f": [
+    {"type": "icon_state", "icon_state": "sheriff_f_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "sheriff_f_suit", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_clerk_f": [
+    {"type": "icon_state", "icon_state": "clerk_f_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "clerk_f_suit", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_archivist_f": [
+    {"type": "icon_state", "icon_state": "archivist_f_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "archivist_f_suit", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_prince_f": [
+    {"type": "icon_state", "icon_state": "prince_f_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "prince_f_suit", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

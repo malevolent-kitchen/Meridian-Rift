@@ -1,0 +1,18 @@
+{
+  "cg_heels": [
+    {"type": "icon_state", "icon_state": "heels_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "heels_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_heels": [
+    {"type": "icon_state", "icon_state": "floor_heels_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_heels_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_heels_red": [
+    {"type": "icon_state", "icon_state": "heels_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "heels_red_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_heels_red": [
+    {"type": "icon_state", "icon_state": "floor_heels_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_heels_red_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}
