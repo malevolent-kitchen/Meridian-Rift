@@ -225,9 +225,9 @@ GLOBAL_LIST_INIT(worn_overlay_layers, list(
 		var/index = 0
 		for(var/mutable_appearance/child as anything in children)
 			index++
-			// An ordinary floating leaf is returned unchanged by the recursive case.
-			// Retain it when earlier siblings already caused a visible-tree copy.
-			if(child.plane == FLOAT_PLANE && !length(child.underlays) && !length(child.overlays))
+			// Strings and icons are valid floating leaves in mutable appearance lists.
+			// Retain them and ordinary appearance leaves when earlier siblings caused a copy.
+			if(istext(child) || isicon(child) || (child.plane == FLOAT_PLANE && !length(child.underlays) && !length(child.overlays)))
 				if(!isnull(visible_children))
 					visible_children += child
 				continue

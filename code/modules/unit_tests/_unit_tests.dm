@@ -451,6 +451,7 @@
 #include "~nova\teshari_worn_offsets.dm"
 #include "~nova\tgui_say_cut.dm"
 #include "~nova\world_topic_log_redaction.dm"
+#include "~nova\worn_emissives.dm"
 #include "~nova\worn_stain_fit.dm"
 #include "~nova\custom_sprites\appearance.dm"
 #include "~nova\custom_sprites\codec.dm"
