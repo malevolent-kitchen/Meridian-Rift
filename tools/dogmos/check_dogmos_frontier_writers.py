@@ -5,8 +5,10 @@ This lexical guard follows simple list aliases; dynamic calls/reflection still r
 source review. It does not replace DreamChecker, compilation or frontier runtime tests.
 """
 
+import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 
@@ -70,9 +72,15 @@ def check_source(path, source):
 
 
 def check_repository(root):
-    return [error for folder in ("code", "modular_aphelion", "modular_nova")
-            for path in sorted((root / folder).rglob("*.dm"))
-            for error in check_source(path.relative_to(root).as_posix(), path.read_text(encoding="utf-8-sig"))]
+    # Read the same files as an enabled build, including untouched callers.
+    changed = json.loads(subprocess.check_output(["bun", "tools/dogmos/preprocess.ts"], cwd=root))
+    errors = []
+    for folder in ("code", "modular_aphelion", "modular_nova"):
+        for path in sorted((root / folder).rglob("*.dm")):
+            name = path.relative_to(root).as_posix()
+            source = root / changed.get(name, name)
+            errors.extend(check_source(name, source.read_text(encoding="utf-8-sig")))
+    return errors
 
 
 def main():

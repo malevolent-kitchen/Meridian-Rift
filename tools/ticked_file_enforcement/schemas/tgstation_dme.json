@@ -4,6 +4,8 @@
 	"subdirectories": true,
 	"excluded_files": [],
 	"forbidden_includes": [
+		"artifacts/dogmos/**/*.dm",
+		"modular_aphelion/modules/dogmos/replacements/*.dm",
 		"modular_aphelion/tools/dogmos_performance/shared_baseline_observer.dm",
 		"modular_aphelion/modules/dogmos/code/shift_start_performance_test.dm",
 		"modular_aphelion/modules/dogmos/code/mixture_fusion_tests.dm",

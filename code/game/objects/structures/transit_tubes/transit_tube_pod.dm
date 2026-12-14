@@ -17,7 +17,7 @@
 	. = ..()
 	var/list/new_gases = list(/datum/gas/oxygen = MOLES_O2STANDARD, /datum/gas/nitrogen = MOLES_N2STANDARD)
 	air_contents.adjust_multiple_gases(new_gases)
-	air_contents.set_temperature(T20C) // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: air_contents.temperature = T20C
+	air_contents.temperature = T20C
 
 /obj/structure/transit_tube_pod/Destroy()
 	empty_pod()
@@ -202,7 +202,7 @@
 
 
 /obj/structure/transit_tube_pod/return_temperature()
-	return air_contents.return_temperature() // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: return air_contents.temperature
+	return air_contents.temperature
 
 //special pod made by the dispenser, it fizzles away when reaching a station.
 

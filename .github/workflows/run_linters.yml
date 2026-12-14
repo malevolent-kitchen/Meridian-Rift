@@ -87,7 +87,8 @@ jobs:
         run: |
           # APHELION EDIT ADDITION START - DOGMOS
           tools/bootstrap/python -B -m unittest discover -s tools/ci/tests -p test_ticked_file_markers.py -v
-          tools/bootstrap/python -B -m unittest discover -s tools/dogmos/tests -p test_dogmos_frontier_writers.py -v
+          bun test ./tools/dogmos
+          tools/bootstrap/python -B -m unittest discover -s tools/dogmos/tests -v
           tools/bootstrap/python tools/dogmos/check_dogmos_frontier_writers.py
           # APHELION EDIT ADDITION END
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/tgstation_dme.json

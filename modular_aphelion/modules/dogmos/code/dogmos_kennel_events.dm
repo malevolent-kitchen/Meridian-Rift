@@ -1,3 +1,11 @@
+#ifdef DOGMOS_IN_PROCESS
+/// The native reaction hook reads these two fields directly from SSair.
+/datum/controller/subsystem/air
+	/// Whether reaction calls are timed for high-cost Kennel entries.
+	var/kennel_profile_reactions = FALSE
+	/// Minimum reaction duration, in milliseconds, for a high-cost entry.
+	var/kennel_high_cost_ms_threshold = 0.5
+
 /** Bounded diagnostic histories, membership and policy, independent of simulation scheduling. */
 /datum/dogmos_diagnostics
 	/// Whether the Kennel UI uses its reduced payload and update cadence.
@@ -8,10 +16,6 @@
 	var/list/recent_fire_groups = list()
 	/// Recent high-cost reaction samples.
 	var/list/recent_high_cost_zones = list()
-	/// Whether reaction calls are timed for high-cost Kennel entries.
-	var/kennel_profile_reactions = FALSE
-	/// Minimum reaction duration, in milliseconds, for a high-cost entry.
-	var/kennel_high_cost_ms_threshold = 0.5
 	/// Recent explosions.
 	var/list/recent_explosions = list()
 	/// Recent reactions above the configured magnitude.
@@ -363,17 +367,15 @@ GLOBAL_LIST_EMPTY(kennel_overlay_images_by_category)
 /// Fire cycles between shared Dogmos Kennel UI updates while slow mode is enabled.
 #define KENNEL_SLOW_MODE_PUSH_INTERVAL 4
 
-/**
- * Cadence half of Kennel slow mode (payload half is in /datum/dogmos_kennel/ui_data()): pushed every
- * cycle when off, every KENNEL_SLOW_MODE_PUSH_INTERVAL-th cycle when on (~2s at wait = 0.5s) via a
- * small round-robin cursor, so multiple simultaneous viewers don't multiply real per-cycle push cost.
- */
+/// Keep pins current even if nobody has the panel open. Do this once for all viewers.
 /datum/controller/subsystem/air/proc/push_kennel_updates()
-	if(!diagnostics.kennel_slow_mode)
-		SStgui.update_uis(GLOB.dogmos_kennel)
-		return
-	diagnostics.kennel_push_cursor = (diagnostics.kennel_push_cursor + 1) % KENNEL_SLOW_MODE_PUSH_INTERVAL
-	if(!diagnostics.kennel_push_cursor)
-		SStgui.update_uis(GLOB.dogmos_kennel)
+	if(diagnostics.kennel_slow_mode)
+		diagnostics.kennel_push_cursor = (diagnostics.kennel_push_cursor + 1) % KENNEL_SLOW_MODE_PUSH_INTERVAL
+		if(diagnostics.kennel_push_cursor)
+			return
+	if(length(diagnostics.structures_of_interest))
+		diagnostics.kennel_prune_expired_pins()
+	SStgui.update_uis(GLOB.dogmos_kennel)
 
 #undef KENNEL_SLOW_MODE_PUSH_INTERVAL
+#endif

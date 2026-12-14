@@ -1,5 +1,8 @@
-#if defined(UNIT_TESTS) || defined(SPACEMAN_DMM)
-#include "shift_start_performance_test.dm"
+#ifdef DOGMOS_IN_PROCESS
+#if defined(OPENDREAM) && defined(CIBUILDING) && !defined(SPACEMAN_DMM)
+// Only the generated Dogmos bindings need this BYOND builtin during linting.
+/proc/load_ext(library, proc_name)
+	CRASH("load_ext is unavailable in OpenDream CI lint builds")
 #endif
 
 /// Runtime count captured after subsystem initialization.
@@ -83,3 +86,4 @@ SUBSYSTEM_DEF(dogmos)
 
 /turf/open/floor/plating/reinforced
 	decompression_floor_rip_resistant = TRUE
+#endif

@@ -19,7 +19,6 @@
 	// vents are more complex machinery and so are less resistant to damage
 	max_integrity = 100
 	interaction_flags_click = NEED_VENTCRAWL
-	wake_on_turf_atmos = TRUE // APHELION EDIT ADDITION - DOGMOS
 
 	///Direction of pumping the gas (ATMOS_DIRECTION_RELEASING or ATMOS_DIRECTION_SIPHONING)
 	var/pump_direction = ATMOS_DIRECTION_RELEASING
@@ -247,23 +246,18 @@
 
 	update_appearance(UPDATE_ICON)
 
-/** Transfers gas while a pressure bound permits work, then sleeps until an input changes. */ // APHELION EDIT ADDITION - DOGMOS
+/obj/machinery/atmospherics/components/unary/vent_pump/atom_destruction(damage_flag)
+	. = ..()
+	if(!damage_flag && fan_overclocked)
+		investigate_log("was destroyed as a result of overclocking", INVESTIGATE_ATMOS)
+
 /obj/machinery/atmospherics/components/unary/vent_pump/process_atmos()
 	if(!is_operational)
 		return
 	if(!nodes[1])
 		set_on(FALSE)
-		return PROCESS_KILL // APHELION EDIT ADDITION - DOGMOS
-	/* // APHELION EDIT REMOVAL START - DOGMOS
 	if(!on || welded)
 		return
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - DOGMOS
-	if(!on)
-		return PROCESS_KILL
-	if(welded)
-		return
-	// APHELION EDIT ADDITION END
 	var/turf/open/us = loc
 	if(!istype(us))
 		return
@@ -284,22 +278,21 @@
 			pressure_delta = min(pressure_delta, (air_contents.return_pressure() - internal_pressure_bound))
 
 		if(pressure_delta > 0)
-			if(air_contents.return_temperature() > 0) // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: if(air_contents.temperature > 0)
+			if(air_contents.temperature > 0)
 				if(!fan_overclocked && (environment_pressure >= 50 * ONE_ATMOSPHERE))
-					return PROCESS_KILL // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: return FALSE
+					return FALSE
 
-				var/transfer_moles = (pressure_delta * environment.return_volume()) / (air_contents.return_temperature() * R_IDEAL_GAS_EQUATION) // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: var/transfer_moles = (pressure_delta * environment.volume) / (air_contents.temperature * R_IDEAL_GAS_EQUATION)
-				if(!fan_overclocked && (percent_integrity < 1))
-					transfer_moles *= percent_integrity
+				var/transfer_moles = (pressure_delta * environment.volume) / (air_contents.temperature * R_IDEAL_GAS_EQUATION)
+				if(!fan_overclocked)
+					transfer_moles *= transfer_rate_modifier
 
 				var/datum/gas_mixture/removed = air_contents.remove(transfer_moles)
 
 				if(!removed || !removed.total_moles())
-					return fan_overclocked ? null : PROCESS_KILL // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: return
+					return
 
 				loc.assume_air(removed)
 				update_parents()
-				return // APHELION EDIT ADDITION - DOGMOS
 
 	else // external -> internal
 		var/pressure_delta = 10000
@@ -308,27 +301,21 @@
 		if(pressure_checks&ATMOS_INTERNAL_BOUND)
 			pressure_delta = min(pressure_delta, (internal_pressure_bound - air_contents.return_pressure()))
 
-		if(pressure_delta > 0 && environment.return_temperature() > 0) // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: if(pressure_delta > 0 && environment.temperature > 0)
+		if(pressure_delta > 0 && environment.temperature > 0)
 			if(!fan_overclocked && (air_contents.return_pressure() >= 50 * ONE_ATMOSPHERE))
-				return PROCESS_KILL // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: return FALSE
+				return FALSE
 
-			var/transfer_moles = (pressure_delta * air_contents.return_volume()) / (environment.return_temperature() * R_IDEAL_GAS_EQUATION) // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: var/transfer_moles = (pressure_delta * air_contents.volume) / (environment.temperature * R_IDEAL_GAS_EQUATION)
-			if(!fan_overclocked && (percent_integrity < 1))
-				transfer_moles *= percent_integrity
+			var/transfer_moles = (pressure_delta * air_contents.volume) / (environment.temperature * R_IDEAL_GAS_EQUATION)
+			if(!fan_overclocked)
+				transfer_moles *= transfer_rate_modifier
 
 			var/datum/gas_mixture/removed = loc.remove_air(transfer_moles)
 
 			if(!removed || !removed.total_moles()) //No venting from space 4head
-				return fan_overclocked ? null : PROCESS_KILL // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: return
+				return
 
 			air_contents.merge(removed)
 			update_parents()
-			// APHELION EDIT ADDITION START - DOGMOS
-			return
-
-	if(!fan_overclocked)
-		return PROCESS_KILL
-			// APHELION EDIT ADDITION END
 
 /obj/machinery/atmospherics/components/unary/vent_pump/update_name()
 	. = ..()
@@ -387,7 +374,7 @@
 /obj/machinery/atmospherics/components/unary/vent_pump/high_volume/Initialize(mapload)
 	. = ..()
 	var/datum/gas_mixture/air_contents = airs[1]
-	air_contents.set_volume(1000) // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: air_contents.volume = 1000
+	air_contents.volume = 1000
 
 // mapping
 

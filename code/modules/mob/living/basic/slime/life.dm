@@ -26,7 +26,7 @@
 	// APHELION EDIT ADDITION START - DOGMOS_PLAYTEST_REGRESSIONS
 	// Vacuum and missing air contain no BZ; continue so existing stasis can end.
 	var/total_moles = environment?.total_moles()
-	var/bz_percentage = total_moles > 0 ? environment.get_moles(/datum/gas/bz) / total_moles : 0
+	var/bz_percentage = total_moles > 0 ? environment.moles[/datum/gas/bz] / total_moles : 0
 	// APHELION EDIT ADDITION END
 
 	if(bz_percentage >= 0.05 && bodytemperature < (T0C + 100)) //Check if we should be in stasis

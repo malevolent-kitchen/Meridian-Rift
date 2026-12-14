@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 #if defined(UNIT_TESTS) && defined(DOGMOS_LEGACY_TRANSCRIPT_CAPTURE)
 
 #define DOGMOS_LEGACY_TRANSCRIPT_PATH "data/dogmos_legacy_mixture_transcript_v1.txt"
@@ -77,4 +78,5 @@
 
 #undef DOGMOS_LEGACY_TRANSCRIPT_PATH
 
+#endif
 #endif

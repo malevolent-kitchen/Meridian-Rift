@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Restores Dogmos continuation and diagnostic state after the inherited SSair recovery. */
 /datum/controller/subsystem/air/Recover()
 	. = ..()
@@ -52,7 +53,10 @@
 
 	dogmos_reactions = init_dogmos_reactions(gas_reactions)
 	QDEL_NULL(diagnostics)
+	kennel_profile_reactions = SSair.kennel_profile_reactions
+	kennel_high_cost_ms_threshold = SSair.kennel_high_cost_ms_threshold
 	diagnostics = SSair.diagnostics
 	SSair.diagnostics = null
 	RegisterSignal(SSdcs, COMSIG_GLOB_EXPLOSION, PROC_REF(on_kennel_explosion))
 	// SSdogmos owns the native atmosphere arena; recovery must not initialize it twice.
+#endif

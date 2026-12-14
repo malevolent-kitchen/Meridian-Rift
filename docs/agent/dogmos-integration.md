@@ -1,23 +1,32 @@
 # Dogmos integration and ownership
 
-Dogmos replaces the inherited gas-mixture representation and environmental atmosphere processing while preserving the public DM API and SS13 gameplay boundary.
+Dogmos changes how the game stores gas and processes the atmosphere. Keep the public DM interface and gameplay behavior.
 
 ## Ownership
 
-DM owns datum/turf identity, gas-mixture compatibility procs, SSair scheduling, machinery/pipenets, gameplay, logging and UI. The native in-process engine owns gas arrays, numerical kernels, graphs and workers within DreamDaemon. Do not duplicate authoritative gas state. Only main-thread callbacks may resolve game objects and perform gameplay effects; preserve order and deleted-target checks.
+DM owns game objects, turfs, mixture methods, the air schedule, machinery, pipe networks, logs and the user interface.
+The native library runs inside DreamDaemon. It owns gas amounts, calculations, graphs and workers.
+Keep one copy of the live gas state. Only the main thread can resolve game objects and apply gameplay effects.
+Keep the order of callbacks. Check for deleted targets after a delay.
 
 See [the build contract](dogmos-in-process.md) and [gameplay callbacks](dogmos-gameplay-events.md).
 
 ## Narrow fork-owned exception
 
-The forced gas-mixture implementation under `code/modules/atmospherics/gasmixtures/**` and environmental simulation under `code/modules/atmospherics/environmental/**` are Dogmos-owned because the representation change cannot be expressed as isolated overrides without copying large inherited procs. The only additional generated-file exceptions are `code/__DEFINES/dogmos_bindings.dm` and `code/__DEFINES/dogmos_contract.dm`.
+Stock builds use `code/modules/atmospherics/gasmixtures/**` and `code/modules/atmospherics/environmental/**` directly. Keep those directories in sync with upstream. Dogmos builds replace only the files listed in [rules.json](../../modular_aphelion/modules/dogmos/rules.json). Maintain their native equivalents under `modular_aphelion/modules/dogmos/replacements/`. The generated-file exceptions are `code/__DEFINES/dogmos_bindings.dm` and `code/__DEFINES/dogmos_contract.dm`.
 
-This exception does not cover `code/controllers/subsystem/air.dm`, `code/modules/atmospherics/machinery/**`, unrelated gameplay, turfs, UI, or deployment/build files. Existing inherited files outside the exception use `APHELION EDIT` for new Meridian work. Preserve inherited `NOVA EDIT`; do not convert it. Generated files remain generator-owned even when their path is exempt from inline markers.
+The exception excludes `code/controllers/subsystem/air.dm`, `code/modules/atmospherics/machinery/**`, gameplay, turfs, UI, build and deployment files.
+Use `APHELION EDIT` for Meridian changes to inherited files outside the exception.
+Keep existing `NOVA EDIT` markers. Use the generator for generated files.
 
-The module entry point and turf hooks live under [the Dogmos module](../../modular_aphelion/modules/dogmos/readme.md). The current processing overview is [Atmospherics](../../code/modules/atmospherics/Atmospherics.md).
+Read [the build and update guide](../../modular_aphelion/modules/dogmos/readme.md) and [the Dogmos overview](../../modular_aphelion/modules/dogmos/atmospherics.md). The [stock atmosphere guide](../../code/modules/atmospherics/Atmospherics.md) covers the default build.
 
 ## Change rules
 
-Preserve public proc behavior and test it at the first DM-visible consumer. Route pure math/invariants to Rust tests, lifecycle and gameplay consequences to focused DM tests, and generated proc changes to binding/contract drift checks. Validate handles, references, callback targets, numeric inputs, and authority after any input or asynchronous boundary.
+Test each changed proc at the first DM caller that uses its result.
+Test the math in Rust. Test object lifetime and gameplay in DM.
+Run the binding and contract checks after a change to a generated proc.
+After a delay or external input, check handles, references, callback targets, numbers and permissions again.
 
-Do not alter diffusion/equalization/heat gameplay coefficients as a performance optimization. Establish invariants, operation transcripts, and repeated measurements first.
+Keep the diffusion, pressure and heat coefficients when you improve speed.
+First record the results that must stay the same. Repeat the same workload before and after the change.

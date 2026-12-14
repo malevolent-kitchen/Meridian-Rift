@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Dogmos scheduling state and bounded active-turf helpers owned by SSair. */
 /datum/controller/subsystem/air
 	/// Native diffusion only, included in cost_turfs (never an additive stage).
@@ -130,13 +131,16 @@
 	// before invoking the existing DM wake path, including dormant machinery.
 	return __turf_settled(T)
 
-/** Initializes a bounded turf batch in order, preserving its cycle stamps. */
-/datum/controller/subsystem/air/proc/dogmos_initialize_turf_batch(list/batch, list/difference_check, time)
+/** Initializes a bounded turf batch in order, preserving its cycle stamps.
+ * Cold setup may defer source adjacency until its final full sync; other callers stay immediate.
+ */
+/datum/controller/subsystem/air/proc/dogmos_initialize_turf_batch(list/batch, list/difference_check, time, defer_dogmos_adjacency = FALSE)
 	for(var/turf/setup as anything in batch)
 		if(QDELETED(setup) || !setup.init_air)
 			continue
-		setup.Initalize_Atmos(time)
+		setup.Initalize_Atmos(time, defer_dogmos_adjacency)
 		difference_check += setup
 		if(CHECK_TICK)
 			time--
 	return time
+#endif

@@ -1,3 +1,31 @@
+/// The same ordinary caller must work in both atmos builds.
+/datum/unit_test/gas_mixture_caller/Run()
+	var/datum/gas_mixture/sample = allocate(/datum/gas_mixture)
+	sample.volume = 100
+	sample.temperature = 300
+	sample.temperature += 2
+	sample.set_gas(/datum/gas/oxygen, 4)
+	sample.moles[/datum/gas/oxygen] += 3
+	TEST_ASSERT_EQUAL(sample.volume, 100, "The volume write was lost.")
+	TEST_ASSERT_EQUAL(sample.temperature, 302, "The temperature change was lost.")
+	TEST_ASSERT_EQUAL(sample.moles[/datum/gas/oxygen], 7, "The oxygen change was lost.")
+
+/// Read a real member declared in another file. Both key and value must survive conversion.
+/datum/unit_test/gas_mixture_member/Run()
+	var/obj/item/tank/tank = allocate(/obj/item/tank)
+	tank.air_contents.assert_gas(/datum/gas/oxygen)
+	tank.air_contents.moles[/datum/gas/oxygen] = 7
+	tank.air_contents.temperature = max(
+		tank.air_contents.temperature,
+		350)
+	var/oxygen
+	for(var/gas_id, amount in tank.air_contents.moles)
+		if(gas_id == /datum/gas/oxygen)
+			oxygen = amount
+	TEST_ASSERT_EQUAL(oxygen, 7, "The loop lost the oxygen amount.")
+	TEST_ASSERT(tank.air_contents.return_temperature() >= 350, "The tank lost its temperature change.")
+
+#ifdef DOGMOS_IN_PROCESS
 /**
  * Golden-value tests for /datum/gas_mixture.
  *
@@ -222,3 +250,4 @@
 	oppressed.set_temperature(FIRE_MINIMUM_TEMPERATURE_TO_EXIST + 100)
 	TEST_ASSERT_EQUAL(oppressed.react(null), STOP_REACTIONS, "Hypernoblium above the oppression threshold should stop all reactions")
 	TEST_ASSERT_EQUAL(oppressed.__react(null), STOP_REACTIONS, "Dogmos' direct reaction hook must enforce Hypernoblium oppression")
+#endif

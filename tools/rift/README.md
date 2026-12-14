@@ -1,8 +1,9 @@
 # RIFT controller
 
-RIFT is the Meridian-owned Windows controller for repeatable compile, boot, unit-test, and bounded-soak workflows. It is a TypeScript program executed by the repository-pinned Bun runtime. It delegates the inherited build graph instead of replacing it and writes machine-readable evidence for every allocated run.
+RIFT runs the Windows build, starts the game, runs tests and records the results.
+It uses the version of Bun in the repository and the existing build tools.
 
-Run it from PowerShell at the repository root:
+Open PowerShell in the repository root. Start with this command.
 
 ```powershell
 .\RIFT.cmd doctor --network offline
@@ -18,7 +19,9 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 | `RIFT.cmd` | Non-interactive controller for agents and developers. It validates offline mode before Bun starts. |
 | `RIFT_BUILD.cmd` | No-argument Meridian-MCP compatibility shim. It delegates to `RIFT.cmd compile --mode full --format result`. |
 
-Rebuilding artifacts, regenerating bindings/contracts/manifests/artifact lock data, and synchronizing a verified matching artifact set into a local development or test checkout are included in authorized implementation and verification work. Necessary in-scope protocol, generator and synchronizer updates use the same authorization. Do not request a separate protected-artifact approval. The infrastructure rules in `AGENTS.md` still apply to unrelated changes to `BUILD.cmd`, `RUN_SERVER.cmd`, inherited bootstrap/build implementation, release/deployment scripts or CI, and to release publication and live production operations.
+For development and tests, you can rebuild native libraries and generate bindings, contracts, manifests and lock files.
+You can also update the tools that generate these files and install a matching set in a test checkout.
+Follow `AGENTS.md` for changes to build infrastructure, CI, release tools or production systems.
 
 ## Commands
 
@@ -40,7 +43,7 @@ RIFT.cmd soak --run-seconds <30-1800>
 RIFT.cmd report <run-id> [--format human|jsonl|result]
 ```
 
-Common workflow options are:
+## Common options
 
 ```text
 --network offline|allow
@@ -52,20 +55,28 @@ Common workflow options are:
 --keep-workspace
 ```
 
-Readiness timeouts are limited to 1-900 seconds. `--force` is valid only for a full compile. `report` accepts only `--format` and reads an existing run without allocating a new one or acquiring the workflow lock.
+Set the readiness timeout to 1 through 900 seconds. Use `--force` only for a full compile.
+`report` reads an existing run. It needs no workflow lock and accepts only `--format`.
 
-The checked-in profiles are:
+The `default` and `ci` profiles use stock atmos. The `dogmos` profiles enable `USE_DOGMOS` in fast, full and test builds. See [the engine guide](../../modular_aphelion/modules/dogmos/readme.md).
 
-- `default`: repository configuration, suitable for normal boot/soak work.
-- `ci`: `tools/ci/ci_config.txt`, `-close`, required clean-run and unit-test artifacts, and `_maps/map_jsons/metastation.json` by default.
-- `dogmos`: repository configuration, full RuntimeStation, Dogmos fatal rules, and native panic detection.
-- `dogmos-ci`: CI configuration, MetaStation with full CentCom, skipped Lavaland/space levels, Dogmos fatal rules, and native panic detection. `MINIMAL_CENTCOM` is incompatible with this representative-map profile.
+| Profile | Configuration | Default map |
+| --- | --- | --- |
+| `default` | Repository | Repository choice |
+| `ci` | `tools/ci/ci_config.txt` | MetaStation with all levels |
+| `dogmos` | Repository | RuntimeStation |
+| `dogmos-ci` | CI | MetaStation with full CentCom, without Lavaland or space levels |
 
-`test` selects `ci` when `--profile` is omitted; other commands select `default`. A test profile is rejected unless it uses the CI config, requests natural `-close` shutdown, and requires nonempty unit-test and clean-run artifacts.
+Dogmos profiles also check for a native panic. Keep `MINIMAL_CENTCOM` off for `dogmos-ci`.
+Use the same map levels for both engines in a performance test.
 
-Run, test, and soak commands enforce a representative map. The only accepted completion-evidence maps are `_maps/map_jsons/metastation.json` and `_maps/map_jsons/runtimestation.json`; `_maps/map_jsons/runtimestation_minimal.json` and other debug maps are rejected.
+By default, `test` uses `ci`. Other commands use `default`.
+A test profile must use the CI configuration and `-close`. It must require a test report and a clean run marker.
+Use `_maps/map_jsons/metastation.json` or `_maps/map_jsons/runtimestation.json` for a run, test or soak.
+The controller rejects debug maps such as `_maps/map_jsons/runtimestation_minimal.json`.
+The qualification profile also accepts Icebox.
 
-Examples:
+## Examples
 
 ```powershell
 .\RIFT.cmd compile --mode fast --network offline
@@ -77,17 +88,21 @@ Examples:
 
 ## Network modes and tool resolution
 
-`offline` is the default. The launcher requires the pinned Bun executable before it runs TypeScript. The controller then requires the pinned Python environment, matching requirements marker, icon cutter, Bun lockfiles, and successful offline frozen-lockfile dry runs. It sets Bun and pip offline controls for owned children. Missing prerequisites return exit 3 before the build workflow starts.
+`offline` is the default. The launcher looks for the pinned Bun executable first.
+RIFT checks the pinned Python environment, requirements marker, icon cutter and Bun lockfiles.
+It tests the lockfiles offline without installing packages. A missing prerequisite stops the build with exit code 3.
 
-Offline mode is cooperative process-local enforcement, not a firewall. A warm shared cache can be selected with `TG_BOOTSTRAP_CACHE`. No Docker installation or image is part of RIFT.
+RIFT sets the offline options for Bun and pip in child processes. It does not block other network traffic.
+Set `TG_BOOTSTRAP_CACHE` to use an existing cache. RIFT needs no Docker image.
 
-`allow` uses the existing repository bootstrap launcher and may fetch missing pinned dependencies. It does not weaken repository qualification, version checks, path containment, fixed build targets, process ownership, timeouts, or report redaction.
+`allow` lets the repository bootstrap tools download missing dependencies.
+The same rules for versions, paths, build targets, process ownership, timeouts and logs apply.
 
 BYOND resolution checks `DM_EXE`, the optional default entry in `tools/build/dm_versions.json`, standard install locations, documented registry locations, and `PATH`. The selected DreamMaker must report the exact `BYOND_MAJOR.BYOND_MINOR` pins and have a sibling `dreamdaemon.exe`.
 
 ## Workflow behavior
 
-`compile --mode fast` copies `tgstation.dme` to run-specific root scratch names, invokes pinned DreamMaker with `-DCBT` and profile defines, requires explicit zero-error diagnostics and new nonempty artifacts, copies hashes into the run directory, and removes only its exact scratch files. This is compiler evidence, not a full build.
+`compile --mode fast` creates a temporary copy of `tgstation.dme` and applies the selected engine. It runs pinned DreamMaker with `-DCBT` and the profile defines. It checks diagnostics and fresh artifacts, records hashes and removes its scratch files.
 
 `compile --mode full` validates the protected build contract and invokes the fixed inherited `tools/build/build.bat build` target. `--force` removes only canonical `tgstation.dmb` and `tgstation.rsc` immediately before the build and requires fresh replacements. Without `--force`, artifacts are classified as rebuilt or reused.
 
@@ -95,7 +110,8 @@ The MCP shim accepts validated `MERIDIAN_RIFT_WALL_TIMEOUT_SECONDS` and `MERIDIA
 
 `run`, `test`, and `soak` deploy required inputs into the run's `workspace` directory. Repository configuration and map files are copied; they are never rewritten for a run. DreamDaemon starts in that isolated directory, and readiness and fatal rules are monitored continuously until natural completion or requested stop. Process cleanup targets only descendants captured with matching PID, executable name, and creation time; a PID without verified instance identity is never force-killed. `run` returns `ready_then_stopped` after readiness or the requested bounded window.
 
-`test` performs a `CIBUILDING` compile and validates exact selected test identities, failures, profile artifacts, runtime logs and natural DreamDaemon termination. Nonzero exits require the narrow version-specific classification described below. The CI profile uses MetaStation by default. Database-backed game tests still require the configured MariaDB service; RIFT does not manage it.
+`test` compiles with `CIBUILDING`. It checks test names, results, logs, required files and the DreamDaemon exit status.
+Start the configured MariaDB service before database tests. RIFT does not start it for you.
 
 `soak` requires a bounded 30-1800 second window, monitors fatal logs and continuous child rules, samples private and working-set bytes by stable role, and records normalized runtime signatures. An optional native overlay is copied only into the isolated workspace.
 
@@ -105,7 +121,7 @@ Ctrl+C and Ctrl+Break mark the workflow cancelled, terminate only active owned p
 
 ## Run records
 
-Runs are stored below `data/rift-runs/<run-id>/`:
+Find the files in `data/rift-runs/<run-id>/`.
 
 ```text
 events.ndjson
@@ -118,7 +134,7 @@ workspace/        # only while running or with --keep-workspace
 
 `events.ndjson` is ordered and append-only. `summary.json` is written atomically at completion. It contains the command/status, evidence class, stable exit, Git revision/dirty state, tool versions, network mode, phase durations, supervised process results, test counts, runtime signatures, resource maxima, hashed run-relative artifacts, cleanup result, and failures. Structured events and summaries redact user-profile path segments recursively; environment blocks and arbitrary external paths are not serialized. Raw `stdout.log` and `stderr.log` preserve exact child output for debugging and must be handled as potentially sensitive local evidence.
 
-Cleanup distinguishes failures from intentional retention: `cleanup.leftovers` names paths that should have been removed, while `cleanup.retained` names paths kept by request such as `workspace` under `--keep-workspace`.
+`cleanup.leftovers` lists unexpected files. `cleanup.retained` lists files you asked RIFT to keep.
 
 Evidence labels are `inspection`, `compiler`, `full_build`, `boot`, `focused_test`, `full_test`, and `soak`. These scopes are intentionally distinct.
 
@@ -155,13 +171,15 @@ Leave the worktree uncommitted unless the user explicitly requests a commit. Pre
 The compiled test driver writes `data/unit_test_inventory.json` before execution.
 RIFT requires a fresh result for every concrete selected identity and rejects
 unexpected results. Focused requests must match the normalized selected inventory
-exactly. Full runs use that inventory rather than an arbitrary minimum count.
+exactly. A skipped test fails a focused request. Only tests that ran count toward the minimum.
+A full run must cover the complete inventory.
 Runtime errors fail their owning test, including synchronous teardown errors.
-Full Windows DreamDaemon exit 176 on BYOND 516.1687 is accepted only after complete passing results,
-required artifacts and clean runtime logs; other nonzero exits remain failures.
+On Windows, RIFT accepts exit 176 only for BYOND 516.1687 after all results, files and logs pass.
+Other nonzero exits fail the run, even if the game writes a success marker.
+Keep the result files and shutdown log when you investigate an exit on BYOND 516.1689.
 
 Wall/idle deadlines and cancellation run independently of process sampling.
-PowerShell helpers have a five-second bound; only one sample is in flight.
+Each PowerShell helper has five seconds. RIFT takes one sample at a time.
 A query-only Windows process handle preserves the full 32-bit exit status because
 the pinned Bun runtime truncates its reported exit code to one byte. The handle
 is captured synchronously after spawn and closed on every terminal path.
@@ -172,13 +190,11 @@ cleanup failures, including in the terminal report.
 
 `tools/dogmos/boot_probe.ps1`, `test_compile_check.ps1`, `run_tests.ps1`, and
 `run_liveness_soak.ps1` translate arguments to the pinned RIFT entry point.
-`-SkipCompile` is retired: a fresh RIFT build provides verifiable artifact identity.
-Select BYOND through `DM_EXE`/the wrapper's `DmPath`; DreamDaemon must be its sibling.
+The wrappers no longer accept `-SkipCompile`. Set `DM_EXE` or use the `DmPath` option on the wrapper.
+Keep DreamDaemon in the same directory as DreamMaker.
 The boot wrapper accepts `-CompileMode full` to exercise the authoritative build before booting.
 The `dogmos-test-compile` profile compiles the CIBUILDING configuration without running it.
 
-The explicitly selected `dogmos-qualification` profile permits Icebox and up to
-10,800 seconds of observation with a 12,600-second wall bound. Ordinary profiles
-retain their existing short-run limits. A long idle soak is still only a soak;
-the profile does not simulate players or confer qualification. Arrange any
-representative live workload and human review separately.
+Use `dogmos-qualification` for Icebox or a longer run. The maximum observation time is 10,800 seconds.
+The wall time limit is 12,600 seconds. These limits apply only to this profile.
+An idle soak cannot simulate players. Arrange a representative workload and a separate human review.

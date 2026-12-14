@@ -1,0 +1,268 @@
+--- a/code/modules/atmospherics/machinery/air_alarm/_air_alarm.dm
++++ b/code/modules/atmospherics/machinery/air_alarm/_air_alarm.dm
+@@ -289,5 +289,5 @@
+ 			data["envData"] += list(list(
+ 				"name" = GLOB.meta_gas_info[META_GAS_NAME][gas_path],
+-				"value" = "[round(moles, 0.01)] moles / [round(100 * portion, 0.01)] % / [round(portion * pressure, 0.01)] kPa",
++				"value" = "[round(moles, DOGMOS_MOLE_DISPLAY_PRECISION)] moles / [round(100 * portion, 0.01)] % / [round(portion * pressure, 0.01)] kPa",
+ 				"danger" = tlv_collection[gas_path].check_value(portion * pressure),
+ 			))
+--- a/code/modules/atmospherics/machinery/atmosmachinery.dm
++++ b/code/modules/atmospherics/machinery/atmosmachinery.dm
+@@ -52,4 +52,8 @@
+ 	///Check if the device should be on or off (mostly used in processing for machines)
+ 	var/on = FALSE
++	///Whether turf atmosphere activity should wake this machine after it becomes dormant.
++	var/wake_on_turf_atmos = FALSE
++	///Whether a dirty parent pipeline should wake this dormant pipe member.
++	var/wake_on_pipeline_atmos = FALSE
+ 
+ 	///Whether it can be painted
+@@ -187,6 +191,14 @@
+ 
+ 	on = active
++	if(on)
++		SSair.start_processing_machine(src)
+ 	update_appearance(UPDATE_ICON)
+ 	SEND_SIGNAL(src, COMSIG_ATMOS_MACHINE_SET_ON, on)
++
++/** Wakes enabled atmosphere machinery when it becomes operational. */
++/obj/machinery/atmospherics/on_set_is_operational(old_value)
++	. = ..()
++	if(is_operational && on)
++		SSair.start_processing_machine(src)
+ 
+ /// This should only be called by SSair as part of the rebuild queue.
+--- a/code/modules/atmospherics/machinery/datum_pipeline.dm
++++ b/code/modules/atmospherics/machinery/datum_pipeline.dm
+@@ -44,10 +44,19 @@
+ 	return ..()
+ 
++/** Reconciles a dirty pipeline and wakes machinery whose inputs may have changed. */
+ /datum/pipeline/process()
+ 	if(!update || building)
+ 		return
++	for(var/obj/machinery/atmospherics/components/atmos_machine as anything in other_atmos_machines)
++		SSair.start_processing_machine(atmos_machine)
++	for(var/obj/machinery/atmospherics/pipe/atmos_pipe as anything in members)
++		if(atmos_pipe.wake_on_pipeline_atmos)
++			SSair.start_processing_machine(atmos_pipe)
++		for(var/obj/machinery/meter/pipe_meter as anything in atmos_pipe.dogmos_pipeline_meters)
++			SSair.start_processing_machine(pipe_meter)
+ 	reconcile_air()
+ 	//Only react if the mix has changed, and don't keep updating if it hasn't
+ 	update = air.react(src)
++	update ||= air.dogmos_fusion_waiting(src)
+ 	//CalculateGasmixColor(air) // NOVA EDIT REMOVAL - Pipe gas visuals removed
+ 
+@@ -106,5 +115,5 @@
+ 					continue
+ 				var/obj/machinery/atmospherics/pipe/item = considered_device
+-				if(members.Find(item))
++				if(item.parent == src)
+ 					continue
+ 				if(item.parent)
+@@ -205,9 +214,6 @@
+ 
+ 	for(var/obj/machinery/atmospherics/pipe/member in members)
+-		member.air_temporary = new
+-		member.air_temporary.set_volume(member.volume)
+-		member.air_temporary.copy_from_ratio(air, member.volume / air.return_volume())
+-
+-		member.air_temporary.set_temperature(air.return_temperature())
++		member.air_temporary = new(member.volume)
++		member.air_temporary.equalize_with(air)
+ 
+ /datum/pipeline/proc/temperature_interact(turf/target, share_volume, thermal_conductivity)
+@@ -243,5 +249,5 @@
+ 
+ 		if(target.blocks_air)
+-			target.temperature_expose(air, target.temperature)
++			target.temperature_expose(air, target.return_temperature())
+ 		update = TRUE
+ 
+@@ -267,44 +273,5 @@
+ 			gas_mixture_list += atmos_machine.return_airs_for_reconcilation(src)
+ 
+-	var/total_thermal_energy = 0
+-	var/total_heat_capacity = 0
+-
+-	var/volume_sum = 0
+-
+-	var/static/process_id = 0
+-	process_id = WRAP_UID(process_id + 1)
+-	var/datum/gas_mixture/total_gas_mixture = new
+-	var/list/total_cached_moles = total_gas_mixture.moles
+-	var/list/cached_specific_heat = GAS_META[META_GAS_SPECIFIC_HEAT]
+-
+-	for(var/datum/gas_mixture/gas_mixture as anything in gas_mixture_list)
+-		// Ensure we never walk the same mix twice
+-		if(gas_mixture.pipeline_cycle == process_id)
+-			gas_mixture_list -= gas_mixture
+-			continue
+-		gas_mixture.pipeline_cycle = process_id
+-		volume_sum += gas_mixture.return_volume()
+-
+-		// This is sort of a combined merge + heat_capacity calculation
+-
+-		var/list/giver_cached_moles = gas_mixture.moles
+-		var/heat_capacity = values_dot(giver_cached_moles, cached_specific_heat)
+-		//gas transfer
+-		for(var/gas_id, amount in giver_cached_moles)
+-			total_cached_moles[gas_id] += amount
+-
+-		total_heat_capacity += heat_capacity
+-		total_thermal_energy += gas_mixture.return_temperature() * heat_capacity
+-
+-	if(volume_sum == 0)
+-		return
+-
+-	total_gas_mixture.set_volume(volume_sum)
+-	total_gas_mixture.set_temperature(total_heat_capacity ? (total_thermal_energy / total_heat_capacity) : TCMB)
+-	total_gas_mixture.garbage_collect()
+-
+-	//Update individual gas_mixtures by volume ratio
+-	for(var/datum/gas_mixture/gas_mixture as anything in gas_mixture_list)
+-		gas_mixture.copy_from_ratio(total_gas_mixture, gas_mixture.return_volume() / volume_sum)
++	dogmos_reconcile_pipeline_mixtures(gas_mixture_list)
+ 
+ //--------------------
+--- a/code/modules/atmospherics/machinery/other/meter.dm
++++ b/code/modules/atmospherics/machinery/other/meter.dm
+@@ -26,8 +26,11 @@
+ 	fire = 40
+ 
++/** Stops processing and releases target references for both pipe and turf meters. */
+ /obj/machinery/meter/Destroy()
+ 	SSair.stop_processing_machine(src)
+ 	if(!isnull(target))
+ 		UnregisterSignal(target, COMSIG_QDELETING)
++		if(istype(target, /obj/machinery/atmospherics/pipe))
++			LAZYREMOVE(target.dogmos_pipeline_meters, src)
+ 		target = null
+ 	return ..()
+@@ -55,4 +58,5 @@
+ 	if(candidate)
+ 		target = candidate
++		LAZYOR(target.dogmos_pipeline_meters, src)
+ 		RegisterSignal(target, COMSIG_QDELETING, PROC_REF(drop_meter))
+ 		setAttachLayer(candidate.piping_layer)
+@@ -145,4 +149,5 @@
+ 		button_value = new_button_value
+ 		update_appearance(UPDATE_OVERLAYS)
++	return PROCESS_KILL
+ 
+ /obj/machinery/meter/update_overlays()
+--- a/code/modules/atmospherics/machinery/pipes/heat_exchange/he_pipes.dm
++++ b/code/modules/atmospherics/machinery/pipes/heat_exchange/he_pipes.dm
+@@ -1,3 +1,5 @@
+ /obj/machinery/atmospherics/pipe/heat_exchanging
++	wake_on_pipeline_atmos = TRUE
++	wake_on_turf_atmos = TRUE
+ 	var/minimum_temperature_difference = 20
+ 	var/thermal_conductivity = WINDOW_HEAT_TRANSFER_COEFFICIENT
+@@ -26,11 +28,14 @@
+ /obj/machinery/atmospherics/pipe/heat_exchanging/post_buckle_mob(mob/living/buckled_mob)
+ 	has_mob_to_cook = TRUE
++	SSair.start_processing_machine(src)
+ 
+ /obj/machinery/atmospherics/pipe/heat_exchanging/post_unbuckle_mob(mob/living/unbuckled_mob)
+ 	has_mob_to_cook = has_buckled_mobs()
+ 
++/** Exchanges heat with the environment, sleeping after thermal convergence. */
+ /obj/machinery/atmospherics/pipe/heat_exchanging/process_atmos()
+ 	var/environment_temperature = 0
+ 	var/datum/gas_mixture/pipe_air = return_air()
++	var/temperature_interacted = FALSE
+ 
+ 	var/turf/local_turf = loc
+@@ -43,12 +48,13 @@
+ 		//NOVA EDIT END
+ 		else if(local_turf.blocks_air)
+-			environment_temperature = local_turf.temperature
++			environment_temperature = local_turf.get_dogmos_blocked_temperature()
+ 		else
+ 			var/turf/open/open_local = local_turf
+ 			environment_temperature = open_local.GetTemperature()
+ 	else
+-		environment_temperature = local_turf.temperature
++		return
+ 	if(abs(environment_temperature-pipe_air.return_temperature()) > minimum_temperature_difference)
+ 		parent.temperature_interact(local_turf, volume, thermal_conductivity)
++		temperature_interacted = TRUE
+ 
+ 
+@@ -62,4 +68,6 @@
+ 			buckled_mob.bodytemperature = avg_temp
+ 		pipe_air.set_temperature(avg_temp)
++	if(!temperature_interacted && !has_buckled_mobs())
++		return PROCESS_KILL
+ 
+ /obj/machinery/atmospherics/pipe/heat_exchanging/process(seconds_per_tick)
+--- a/code/modules/atmospherics/machinery/pipes/pipes.dm
++++ b/code/modules/atmospherics/machinery/pipes/pipes.dm
+@@ -12,4 +12,6 @@
+ 	/// The pipeline this pipe is a member of
+ 	var/datum/pipeline/parent = null
++	/// Pipe meters that wake when this pipe's pipeline reconciles.
++	var/list/obj/machinery/meter/dogmos_pipeline_meters
+ 
+ 	paintable = TRUE
+--- a/code/modules/atmospherics/machinery/portable/bluespace_scrubber.dm
++++ b/code/modules/atmospherics/machinery/portable/bluespace_scrubber.dm
+@@ -44,5 +44,5 @@
+ 		return
+ 
+-	var/list/cached_moles = air_contents.moles
++	var/list/cached_moles = air_contents.get_moles_list()
+ 
+ 	//contains all of the gas we're pulling out of our air_contents, gets merged into the receiver
+--- a/code/modules/atmospherics/machinery/portable/canister.dm
++++ b/code/modules/atmospherics/machinery/portable/canister.dm
+@@ -725,5 +725,5 @@
+ 	var/list/admin_output = list()
+ 	admin_output += "[ADMIN_LOOKUPFLW(user)] <b>opened</b> a canister[wire_pulsed ? " via wire pulse" : ""] that contains the following at [ADMIN_VERBOSEJMP(src)]:"
+-	var/list/cached_moles = air_contents.moles
++	var/list/cached_moles = air_contents.get_moles_list()
+ 	var/list/cached_gas_name = GAS_META[META_GAS_NAME]
+ 	var/list/cached_gas_danger = GAS_META[META_GAS_DANGER]
+--- a/code/modules/atmospherics/machinery/portable/pipe_scrubber.dm
++++ b/code/modules/atmospherics/machinery/portable/pipe_scrubber.dm
+@@ -93,9 +93,6 @@
+ 	filtered.set_temperature(filtering.return_temperature())
+ 	for(var/gas in filtering.get_gases() & scrubbing)
+-		filtered.add_gas(gas)
+-
+ 		filtered.set_moles(gas, filtering.get_moles(gas)) // Shuffle the "bad" gasses to the filtered mixture.
+ 		filtering.set_moles(gas, 0)
+-	filtering.garbage_collect() // Now that the gasses are set to 0, clean up the mixture.
+ 
+ 	internal_tank.air_contents.merge(filtered) // Store filtered out gasses.
+--- a/code/modules/atmospherics/machinery/portable/portable_atmospherics.dm
++++ b/code/modules/atmospherics/machinery/portable/portable_atmospherics.dm
+@@ -104,5 +104,5 @@
+ /obj/machinery/portable_atmospherics/process_atmos()
+ 	excited = (!suppress_reactions && (excited || air_contents.react(src)))
+-	if(!excited)
++	if(!excited && !air_contents.dogmos_fusion_waiting(src))
+ 		return PROCESS_KILL
+ 	excited = FALSE
+--- a/code/modules/atmospherics/machinery/portable/scrubber.dm
++++ b/code/modules/atmospherics/machinery/portable/scrubber.dm
+@@ -113,5 +113,5 @@
+ 		return FALSE
+ 
+-	var/list/cached_moles = environment.moles
++	var/list/cached_moles = environment.get_moles_list()
+ 
+ 	//contains all of the gas we're sucking out of the tile, gets put into our parent pipenet
+@@ -134,7 +134,6 @@
+ 
+ 		filtered_out.adjust_moles(gas_id, transferred_moles)
+-		cached_moles[gas_id] -= transferred_moles
+-
+-	environment.garbage_collect()
++		environment.adjust_moles(gas_id, -transferred_moles)
++
+ 	//Remix the resulting gases
+ 	air_contents.merge(filtered_out)

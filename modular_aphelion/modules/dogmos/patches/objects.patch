@@ -1,0 +1,294 @@
+--- a/code/game/machinery/computer/atmos_computers/_atmos_control.dm
++++ b/code/game/machinery/computer/atmos_computers/_atmos_control.dm
+@@ -204,5 +204,6 @@
+ 			target = clamp(target, 0, MAX_TRANSFER_RATE)
+ 
+-			input.volume_rate = clamp(target, 0, min(input.airs[1].return_volume(), MAX_TRANSFER_RATE))
++			var/datum/gas_mixture/input_air = input.airs[1]
++			input.volume_rate = clamp(target, 0, min(input_air.return_volume(), MAX_TRANSFER_RATE))
+ 			return TRUE
+ 
+--- a/code/game/machinery/doors/firedoor.dm
++++ b/code/game/machinery/doors/firedoor.dm
+@@ -2,5 +2,9 @@
+ #define CONSTRUCTION_PANEL_OPEN 2 //Circuit panel exposed for removal or securing
+ #define DEFAULT_STEP_TIME 20 /// default time for each step
+-#define REACTIVATION_DELAY (3 SECONDS) // Delay on reactivation, used to prevent dumb crowbar things. Just trust me
++#define REACTIVATION_DELAY (3 SECONDS) // Prevents repeated crowbar reactivation.
++/// How often an idle firelock re-checks atmos pressure and temperature.
++#define FIRELOCK_ATMOS_RECHECK_INTERVAL (4 SECONDS)
++/// Minimum alarm duration to prevent threshold flapping during pressure settling.
++#define FIRELOCK_MIN_ALARM_HOLD (2 SECONDS)
+ 
+ /obj/machinery/door/firedoor
+@@ -24,4 +28,8 @@
+ 	can_open_with_hands = FALSE
+ 	COOLDOWN_DECLARE(activation_cooldown)
++	/// See FIRELOCK_ATMOS_RECHECK_INTERVAL.
++	COOLDOWN_DECLARE(atmos_recheck_cooldown)
++	/// See FIRELOCK_MIN_ALARM_HOLD.
++	COOLDOWN_DECLARE(alarm_min_hold)
+ 
+ 	///X offset for the overlay lights, so that they line up with the thin border firelocks
+@@ -98,4 +106,5 @@
+ 	GetMergeGroup(merger_id, merger_typecache)
+ 	register_adjacent_turfs()
++	START_PROCESSING(SSmachines, src)
+ 
+ 	if(alarm_type) // Fucking subtypes fucking mappers fucking hhhhhhhh
+@@ -111,8 +120,29 @@
+ 
+ /obj/machinery/door/firedoor/Destroy()
++	STOP_PROCESSING(SSmachines, src)
+ 	remove_from_areas()
+ 	unregister_adjacent_turfs(loc)
+ 	QDEL_NULL(soundloop)
+ 	return ..()
++
++/**
++ * Periodic, active_turfs-independent atmos re-check - see FIRELOCK_ATMOS_RECHECK_INTERVAL. Cheap: at
++ * most 5 turf reads (this turf + 4 cardinal neighbors, the same set register_adjacent_turfs() already
++ * watches reactively), gated to once every FIRELOCK_ATMOS_RECHECK_INTERVAL regardless of how often
++ * SSmachines actually calls process().
++ */
++/obj/machinery/door/firedoor/process(seconds_per_tick)
++	if(!COOLDOWN_FINISHED(src, atmos_recheck_cooldown))
++		return
++	COOLDOWN_START(src, atmos_recheck_cooldown, FIRELOCK_ATMOS_RECHECK_INTERVAL)
++	var/turf/our_turf = get_turf(src)
++	if(!our_turf)
++		return
++	process_results(our_turf)
++	for(var/dir in GLOB.cardinals)
++		var/turf/checked_turf = get_step(our_turf, dir)
++		if(!checked_turf || !isopenturf(checked_turf))
++			continue
++		process_results(checked_turf)
+ 
+ /obj/machinery/door/firedoor/examine(mob/user)
+@@ -281,10 +311,10 @@
+ 		CRASH("We tried to check a gas_mixture that doesn't exist for its firetype, what are you DOING")
+ 
+-	var/pressure = environment?.return_pressure() //NOVA EDIT ADDITION - Micro optimisation
+-	if(environment.return_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST || pressure > WARNING_HIGH_PRESSURE) //NOVA EDIT CHANGE ADDITION - ORIGINAL: if(environment.temperature >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
++	var/pressure = environment.return_pressure()
++	if(environment.return_temperature() >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST || pressure > WARNING_HIGH_PRESSURE)
+ 		return FIRELOCK_ALARM_TYPE_HOT
+ 	if(environment.get_moles(/datum/gas/antinoblium) > MINIMUM_MOLE_COUNT)
+ 		return FIRELOCK_ALARM_TYPE_HOT
+-	if(environment.return_temperature() <= BODYTEMP_COLD_DAMAGE_LIMIT || pressure < WARNING_LOW_PRESSURE) //NOVA EDIT CHANGE ADDITION - ORIGINAL: if(environment.temperature <= BODYTEMP_COLD_DAMAGE_LIMIT)
++	if(environment.return_temperature() <= BODYTEMP_COLD_DAMAGE_LIMIT || pressure < WARNING_LOW_PRESSURE)
+ 		return FIRELOCK_ALARM_TYPE_COLD
+ 	return
+@@ -313,4 +343,6 @@
+ 		issue_turfs -= checked_turf
+ 		if(length(issue_turfs) && alarm_type != FIRELOCK_ALARM_TYPE_GENERIC)
++			return
++		if(!COOLDOWN_FINISHED(src, alarm_min_hold)) // still within FIRELOCK_MIN_ALARM_HOLD - see its define comment
+ 			return
+ 		alarm_type = null
+@@ -374,4 +406,5 @@
+ 	active = TRUE
+ 	alarm_type = code
++	COOLDOWN_START(src, alarm_min_hold, FIRELOCK_MIN_ALARM_HOLD)
+ 	reset_reopen_pending = FALSE // NOVA EDIT ADDITION - AESTHETICS - clear any leftover suppression from a previous reset, we're genuinely alarmed again
+ 	add_as_source()
+@@ -1026,2 +1059,4 @@
+ #undef REACTIVATION_DELAY
+ #undef DEFAULT_STEP_TIME
++#undef FIRELOCK_ATMOS_RECHECK_INTERVAL
++#undef FIRELOCK_MIN_ALARM_HOLD
+--- a/code/game/machinery/spaceheater.dm
++++ b/code/game/machinery/spaceheater.dm
+@@ -173,5 +173,5 @@
+ 	for(var/turf/open/turf in turfs)
+ 		var/datum/gas_mixture/turf_gasmix = turf.return_air()
+-		turf_gasmix.set_temperature(turf_gasmix.return_temperature() + (delta_energy / turf_gasmix.heat_capacity()))
++		turf_gasmix.set_temperature(turf_gasmix.return_temperature() + delta_energy / turf_gasmix.heat_capacity())
+ 		air_update_turf(FALSE, FALSE)
+ 	cell.use((required_energy * length(turfs)) / efficiency, force = TRUE)
+@@ -267,8 +267,5 @@
+ 	var/current_temperature
+ 	if(istype(local_turf))
+-		var/datum/gas_mixture/enviroment = local_turf.return_air()
+-		current_temperature = enviroment.return_temperature()
+-	else if(isturf(local_turf))
+-		current_temperature = local_turf.temperature
++		current_temperature = local_turf.GetTemperature()
+ 	if(isnull(current_temperature))
+ 		data["currentTemp"] = "N/A"
+--- a/code/game/objects/effects/effect_system/fluid_spread/effects_foam.dm
++++ b/code/game/objects/effects/effect_system/fluid_spread/effects_foam.dm
+@@ -299,9 +299,8 @@
+ 	if (air.get_moles(/datum/gas/plasma))
+ 		var/scrub_amt = min(30, air.get_moles(/datum/gas/plasma)) //Absorb some plasma
+-		air.adjust_gas(/datum/gas/plasma, -scrub_amt)
++		air.adjust_moles(/datum/gas/plasma, -scrub_amt)
+ 		absorbed_plasma += scrub_amt
+ 	if (air.return_temperature() > T20C)
+ 		air.set_temperature(max(air.return_temperature() / 2, T20C))
+-	air.garbage_collect()
+ 	location.air_update_turf(FALSE, FALSE)
+ 
+@@ -446,5 +445,5 @@
+ 
+ 	location.ClearWet()
+-	location.temperature = T20C
++	location.set_temperature(T20C)
+ 	if(location.air)
+ 		var/datum/gas_mixture/air = location.air
+@@ -453,9 +452,7 @@
+ 			qdel(fire)
+ 
+-		var/list/cached_moles = air.moles
+-		for(var/gas_id in cached_moles)
++		for(var/gas_id in air.get_gases())
+ 			if(!(ignored_gases[gas_id]))
+-				cached_moles[gas_id] = 0
+-		air.garbage_collect()
++				air.set_moles(gas_id, 0)
+ 
+ 	for(var/obj/machinery/atmospherics/components/unary/comp in location)
+--- a/code/game/objects/effects/effect_system/fluid_spread/effects_smoke.dm
++++ b/code/game/objects/effects/effect_system/fluid_spread/effects_smoke.dm
+@@ -303,5 +303,4 @@
+ 			air.adjust_gas(/datum/gas/nitrogen, mole_count)
+ 			air.adjust_gas(/datum/gas/plasma, -mole_count)
+-			air.garbage_collect()
+ 
+ 		for(var/obj/effect/hotspot/fire in chilly)
+--- a/code/game/objects/items/devices/scanners/gas_analyzer.dm
++++ b/code/game/objects/items/devices/scanners/gas_analyzer.dm
+@@ -258,5 +258,8 @@
+ 		if(airs.len != 1) //not a unary gas mixture
+ 			mix_name += " - Node [airs.Find(air)]"
+-		new_gasmix_data += list(gas_mixture_parser(air, mix_name))
++		var/list/parsed_mix = gas_mixture_parser(air, mix_name)
++		parsed_mix["fusion_status"] = air.dogmos_fusion_display_status(target)
++		parsed_mix["fusion_instability"] = parsed_mix["fusion_status"] == "active" ? air.dogmos_fusion?["instability"] : null
++		new_gasmix_data += list(parsed_mix)
+ 	last_gasmix_data = new_gasmix_data
+ 	last_scanned = WEAKREF(target)
+@@ -301,10 +304,10 @@
+ 
+ 		if(total_moles > 0)
+-			message += span_notice("Moles: [round(total_moles, 0.01)] mol")
++			message += span_notice("Moles: [round(total_moles, DOGMOS_MOLE_DISPLAY_PRECISION)] mol")
+ 
+ 			var/list/cached_gas_name = GAS_META[META_GAS_NAME]
+ 			for(var/id, amount in air.get_moles_list())
+ 				var/gas_concentration = amount / total_moles
+-				message += span_notice("[cached_gas_name[id]]: [round(amount, 0.01)] mol ([round(gas_concentration*100, 0.01)] %)")
++				message += span_notice("[cached_gas_name[id]]: [round(amount, DOGMOS_MOLE_DISPLAY_PRECISION)] mol ([round(gas_concentration*100, 0.01)] %)")
+ 			message += span_notice("Temperature: [round(temperature - T0C,0.01)] &deg;C ([round(temperature, 0.01)] K)")
+ 			message += span_notice("Volume: [volume] L")
+--- a/code/game/objects/items/tanks/tanks.dm
++++ b/code/game/objects/items/tanks/tanks.dm
+@@ -330,4 +330,5 @@
+ 	//Allow for reactions
+ 	excited = (excited | air_contents.react(src))
++	excited ||= air_contents.dogmos_fusion_waiting(src)
+ 	excited = (excited | handle_tolerances(seconds_per_tick))
+ 	excited = (excited | leaking)
+@@ -510,5 +511,4 @@
+ 	var/datum/gas_mixture/our_mix = return_air()
+ 	var/fuel_moles = our_mix.get_moles(/datum/gas/plasma) + our_mix.get_moles(/datum/gas/oxygen)/6
+-	our_mix.garbage_collect()
+ 	var/datum/gas_mixture/bomb_mixture = our_mix.copy()
+ 	var/strength = 1
+--- a/code/game/objects/items/weaponry/ranged/flamethrower.dm
++++ b/code/game/objects/items/weaponry/ranged/flamethrower.dm
+@@ -211,4 +211,7 @@
+ 	operating = TRUE
+ 	var/turf/previousturf = get_turf(src)
++	var/directional_start_tiles = 0
++	if(SSair.flamethrower_directional_spread && length(turflist) > 2 && turflist[1] == previousturf)
++		directional_start_tiles = DOGMOS_FLAMETHROWER_DIRECTIONAL_START_TILES
+ 	for(var/turf/T in turflist)
+ 		if(T == previousturf)
+@@ -217,4 +220,8 @@
+ 		if(!(T in turfs_sharing_with_prev))
+ 			break
++		if(directional_start_tiles)
++			directional_start_tiles--
++			previousturf = T
++			continue
+ 		if(igniter)
+ 			igniter.ignite_turf(src,T)
+@@ -236,5 +243,8 @@
+ 	target.assume_air(air_transfer)
+ 	//Burn it based on transferred gas
+-	target.hotspot_expose((tank_mix.return_temperature()*2) + 380,500)
++	var/hotspot_exposure_volume = DOGMOS_FLAMETHROWER_HOTSPOT_EXPOSURE_VOLUME
++	if(!SSair.flamethrower_directional_spread)
++		hotspot_exposure_volume = DOGMOS_FLAMETHROWER_LEGACY_HOTSPOT_EXPOSURE_VOLUME
++	target.hotspot_expose((tank_mix.return_temperature()*2) + 380, hotspot_exposure_volume)
+ 	//location.hotspot_expose(1000,500,1)
+ 
+--- a/code/game/objects/obj_defense.dm
++++ b/code/game/objects/obj_defense.dm
+@@ -1,5 +1,8 @@
+ 
++/** Applies thrown damage only while the target still has an intact damage lifecycle. */
+ /obj/hitby(atom/movable/hit_by, skipcatch, hitpush, blocked, datum/thrownthing/throwingdatum)
+ 	..()
++	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
++		return
+ 	var/damage_taken = hit_by.throwforce
+ 	if(isitem(hit_by))
+@@ -13,5 +16,5 @@
+ 
+ 	. = ..() //contents explosion
+-	if(QDELETED(src))
++	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
+ 		return TRUE
+ 	if(target == src)
+@@ -125,11 +128,15 @@
+ ///Called when the obj is exposed to fire.
+ /obj/fire_act(exposed_temperature, exposed_volume)
++	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
++		return
+ 	if(HAS_TRAIT(src, TRAIT_UNDERFLOOR))
+ 		return
+ 	SEND_SIGNAL(src, COMSIG_ATOM_PRE_FIRE_ACT, exposed_temperature, exposed_volume) // NOVA EDIT ADDITION
++	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
++		return
+ 	var/potential_damage = 0.02 * exposed_temperature
+ 	if(exposed_temperature && !(resistance_flags & FIRE_PROOF) && (potential_damage > damage_deflection))
+ 		take_damage(clamp(potential_damage, 0, 20), BURN, FIRE, 0)
+-	if(QDELETED(src)) // take_damage() can send our obj to an early grave, let's stop here if that happens
++	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
+ 		return
+ 	if(!(resistance_flags & ON_FIRE) && (resistance_flags & FLAMMABLE) && !(resistance_flags & FIRE_PROOF))
+--- a/code/game/objects/structures/crates_lockers/closets/bodybag.dm
++++ b/code/game/objects/structures/crates_lockers/closets/bodybag.dm
+@@ -295,6 +295,6 @@
+ 	air_contents.set_temperature(T20C)
+ 
+-	air_contents.adjust_gas(/datum/gas/oxygen, (ONE_ATMOSPHERE*50)/(R_IDEAL_GAS_EQUATION*T20C) * O2STANDARD)
+-	air_contents.adjust_gas(/datum/gas/nitrogen, (ONE_ATMOSPHERE*50)/(R_IDEAL_GAS_EQUATION*T20C) * N2STANDARD)
++	air_contents.adjust_moles(/datum/gas/oxygen, (ONE_ATMOSPHERE*50)/(R_IDEAL_GAS_EQUATION*T20C) * O2STANDARD)
++	air_contents.adjust_moles(/datum/gas/nitrogen, (ONE_ATMOSPHERE*50)/(R_IDEAL_GAS_EQUATION*T20C) * N2STANDARD)
+ 
+ /obj/structure/closet/body_bag/environmental/nanotrasen
+--- a/code/game/world.dm
++++ b/code/game/world.dm
+@@ -372,4 +372,5 @@
+ 		QDEL_NULL(Debugger)
+ 		TgsEndProcess()
++		SSdogmos?.shutdown_native()
+ 		return ..()
+ 
+@@ -382,4 +383,5 @@
+ 	TgsReboot() // TGS can decide to kill us right here, so it's important to do it last
+ 
++	SSdogmos?.shutdown_native()
+ 	..()
+ 	#endif
+@@ -388,4 +390,6 @@
+ 	QDEL_NULL(Tracy)
+ 	QDEL_NULL(Debugger)
++	// FinishTestRun yields once after subsystem shutdown; async map work still needs native gas until here.
++	SSdogmos?.shutdown_native()
+ 	. = ..()
+ 

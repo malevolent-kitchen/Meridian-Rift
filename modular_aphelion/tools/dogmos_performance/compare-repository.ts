@@ -37,21 +37,29 @@ const RIFT_PROFILE_FILE = path.resolve(
 
 type Arguments = {
   repository: string;
+  engine: 'stock' | 'dogmos' | 'auto';
   map: string;
   cacheMode: 'shared-pinned' | 'cold-isolated';
   cacheRoot: string | null;
 };
 
 const usage = () =>
-  'usage: bun compare-repository.ts --repository <root> [--map _maps/map_jsons/metastation.json|_maps/map_jsons/runtimestation.json] [--cache-mode shared-pinned|cold-isolated] [--cache-root <path>]';
+  'usage: bun compare-repository.ts --repository <root> [--engine stock|dogmos] [--map _maps/map_jsons/metastation.json|_maps/map_jsons/runtimestation.json] [--cache-mode shared-pinned|cold-isolated] [--cache-root <path>]';
 
 const parseArguments = (argv: string[]): Arguments => {
   let repository: string | null = null;
+  let engine: Arguments['engine'] = 'auto';
   let map = DEFAULT_MAP;
   let cacheMode: Arguments['cacheMode'] = 'shared-pinned';
   let cacheRoot: string | null = null;
   for (let index = 0; index < argv.length; index += 1) {
     const option = argv[index];
+    if (option === '--engine') {
+      const value = argv[++index];
+      if (value !== 'stock' && value !== 'dogmos') throw new Error(usage());
+      engine = value;
+      continue;
+    }
     if (option === '--repository') {
       repository = argv[++index] ?? null;
       continue;
@@ -90,7 +98,13 @@ const parseArguments = (argv: string[]): Arguments => {
       `${usage()}\n--cache-root requires --cache-mode cold-isolated`,
     );
   }
-  return { repository: path.resolve(repository), map, cacheMode, cacheRoot };
+  return {
+    repository: path.resolve(repository),
+    engine,
+    map,
+    cacheMode,
+    cacheRoot,
+  };
 };
 
 const environmentFromProcess = (): Record<string, string> =>
@@ -169,6 +183,8 @@ const makeDogmosComparisonProfile = (
   dogmosCi: RiftProfile,
 ): RiftProfile => ({
   ...structuredClone(ci),
+  // Both engines must load the same map levels for this comparison.
+  compile_defines: [...ci.compile_defines, 'USE_DOGMOS'],
   fatal_log_rules: mergeById(ci.fatal_log_rules, dogmosCi.fatal_log_rules),
   required_children: structuredClone(dogmosCi.required_children),
 });
@@ -200,14 +216,15 @@ const writeScratchDme = async (
   const source = await Bun.file(
     path.join(repositoryRoot, 'tgstation.dme'),
   ).text();
-  const includePath = OBSERVER_FILE.replaceAll('\\', '/');
+  // Use the same observer in both checkouts, without an external DM include.
+  const observer = await Bun.file(OBSERVER_FILE).text();
   let handle: Awaited<ReturnType<typeof fs.open>> | null = null;
   let created = false;
   let writeFailure: unknown = null;
   try {
     handle = await fs.open(scratch, 'wx');
     created = true;
-    await handle.writeFile(`${source}\n#include "${includePath}"\n`, 'utf8');
+    await handle.writeFile(`${source}\n${observer}\n`, 'utf8');
   } catch (error) {
     writeFailure = error;
   } finally {
@@ -267,7 +284,12 @@ export const runComparison = async (argv: string[]): Promise<number> => {
     throw new Error('RIFT ci profile is missing');
   }
   const selectedMap = validateMapPath(baseRepository.root, args.map, true);
-  const nativeLibrary = await detectDogmosNative(baseRepository.root);
+  const nativeLibrary =
+    args.engine === 'stock'
+      ? null
+      : await detectDogmosNative(baseRepository.root);
+  if (args.engine === 'dogmos' && !nativeLibrary)
+    throw new Error('The Dogmos comparison requires the native contract.');
   const profileName = nativeLibrary ? 'dogmos-comparison' : 'ci';
   const profile = nativeLibrary
     ? makeDogmosComparisonProfile(ciProfile, dogmosCiProfile)
@@ -285,6 +307,8 @@ export const runComparison = async (argv: string[]): Promise<number> => {
   let lock: Awaited<ReturnType<typeof acquireRunLock>> | null = null;
   let preflight: Awaited<ReturnType<typeof preflightOffline>> | null = null;
   let scratchDme: string | null = null;
+  let exitCode: number;
+  let cleanupFailure: string | undefined;
   let workflowFinished = false;
   const cancellation = createCancellationController();
   const onInterrupt = () => {
@@ -444,7 +468,7 @@ export const runComparison = async (argv: string[]): Promise<number> => {
     );
     workflowFinished = true;
     process.stdout.write(`${JSON.stringify(summary)}\n`);
-    return summary.exit_code;
+    exitCode = summary.exit_code;
   } catch (error) {
     if (!workflowFinished) {
       const message = error instanceof Error ? error.message : String(error);
@@ -482,9 +506,12 @@ export const runComparison = async (argv: string[]): Promise<number> => {
           : String(result.reason),
       );
     if (cleanupErrors.length > 0) {
-      throw new Error(`comparison cleanup failed: ${cleanupErrors.join('; ')}`);
+      cleanupFailure = `comparison cleanup failed: ${cleanupErrors.join('; ')}`;
+      if (!workflowFinished) console.error(cleanupFailure);
     }
   }
+  if (cleanupFailure) throw new Error(cleanupFailure);
+  return exitCode;
 };
 
 if (import.meta.main) {

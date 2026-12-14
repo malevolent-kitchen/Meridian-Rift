@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /turf
 	/// Monotonic identity for queued Dogmos callbacks; changes when ChangeTurf() replaces this turf ref.
 	var/dogmos_registration_generation
@@ -85,3 +86,4 @@
 		if(!isnull(rust_temperature))
 			return rust_temperature
 	return temperature
+#endif

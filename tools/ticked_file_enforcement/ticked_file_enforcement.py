@@ -27,10 +27,8 @@ def read_include_records(path):
     defines = set()
     reading = False
     branches = []
-    markers = {
-        "// APHELION EDIT ADDITION START", "// NOVA EDIT ADDITION START",
-        "// APHELION EDIT ADDITION END", "// NOVA EDIT ADDITION END",
-    }
+    # NOVA spellings kept so upstream ports don't break.
+    marker = re.compile(r"// (?:APHELION|NOVA) EDIT ADDITION (?:START(?: - [A-Z][A-Z0-9_]*)?|END)")
     with open(path) as source:
         for number, raw in enumerate(source, 1):
             line = raw.strip()
@@ -43,7 +41,7 @@ def read_include_records(path):
                 if branches:
                     raise ValueError(f"line {number}: unclosed conditional include block")
                 return records, sorted(defines), number - len(records)
-            if line in markers:
+            if marker.fullmatch(line):
                 continue
             inline_include = re.fullmatch(r'(#include "[^"]+") // APHELION EDIT ADDITION - [A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*', line)
             if inline_include:
@@ -170,11 +168,19 @@ for code_file in scannable_files:
     if subdirectories is True:
         dm_path = code_file.replace('/', '\\')
     else:
-        dm_path = os.path.basename(code_file)
-        # NOVA EDIT START - Modular unit tests - have to append this again after it gets removed; this was not designed upstream with subfolders for unit tests in mind so we must cope.
-        if("~nova/" in code_file.replace("\\", "/")):
-            dm_path = "~nova\\" + dm_path
-        # NOVA EDIT END
+        # APHELION EDIT REMOVAL START - Modular unit tests in nested folders
+        # dm_path = os.path.basename(code_file)
+        # # NOVA EDIT START - Modular unit tests - have to append this again after it gets removed; this was not designed upstream with subfolders for unit tests in mind so we must cope.
+        # if("~nova/" in code_file):
+        #     dm_path = "~nova\\" + dm_path
+        # # NOVA EDIT END
+        # APHELION EDIT REMOVAL END
+        # APHELION EDIT ADDITION START - Modular unit tests in nested folders
+        # Keep the path under the scannable directory (not just the basename) so nested folders such
+        # as ~nova/custom_sprites/ match their #include lines; upstream assumes a flat directory.
+        # Flat files are unaffected (relpath == basename).
+        dm_path = os.path.relpath(code_file, scannable_directory).replace(os.sep, '\\')
+        # APHELION EDIT ADDITION END
 
     included = f"#include \"{dm_path}\"" in lines
 

@@ -11,7 +11,7 @@
     "cpu_requirements": [],
     "flag_sha256": {},
     "linker": {
-      "artifact_pe_linker_version": "14.44",
+      "artifact_pe_linker_version": "14.51",
       "command": null,
       "selection": "cargo-rustc-configuration",
       "version": null

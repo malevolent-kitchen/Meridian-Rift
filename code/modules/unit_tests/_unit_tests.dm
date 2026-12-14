@@ -104,6 +104,11 @@
 // The sorted dogmos_*.dm includes below are Dogmos-owned tests.
 // Keep ownership comments outside the machine-managed include block.
 // APHELION EDIT ADDITION END
+// APHELION EDIT ADDITION START - BUG_REPORTING
+// This module owns these includes in the generated block below.
+// Keep ownership comments outside it for Dream Maker and ticked-file enforcement.
+// ~nova\tgui_say_cut.dm
+// APHELION EDIT ADDITION END - BUG_REPORTING
 // BEGIN_INCLUDE
 #include "aas_configs.dm"
 #include "abductor_baton_spell.dm"
@@ -178,6 +183,7 @@
 #include "dismemberment.dm"
 #include "dna_infusion.dm"
 // APHELION EDIT ADDITION START - DOGMOS
+#ifdef DOGMOS_IN_PROCESS
 #include "dogmos_active_turfs_bloat.dm"
 #include "dogmos_aphelion_reactions.dm"
 #include "dogmos_assimilate_air_temperature_sync.dm"
@@ -202,7 +208,9 @@
 #include "dogmos_kennel_slow_mode_payload.dm"
 #include "dogmos_kennel_structures.dm"
 #include "dogmos_kennel_thresholds.dm"
+#endif
 #include "dogmos_playtest_regressions.dm"
+#ifdef DOGMOS_IN_PROCESS
 #include "dogmos_registration.dm"
 #include "dogmos_temperature_authority.dm"
 #include "dogmos_turf_adjacency_sync.dm"
@@ -210,6 +218,7 @@
 #include "dogmos_turf_registration.dm"
 #include "dogmos_turf_temperature_setter.dm"
 #include "dogmos_volume_sites.dm"
+#endif
 // APHELION EDIT ADDITION END
 #include "door_access.dm"
 #include "door_control_assembly.dm"
@@ -430,11 +439,19 @@
 #include "~nova\body_marking_collection.dm"
 #include "~nova\body_marking_colors.dm"
 #include "~nova\body_marking_fixture.dm"
-#include "~nova\bodypart_dropped_icon.dm"
+#include "~nova\bulge_and_scent.dm"
+#include "~nova\bulge_interaction_framework.dm"
+#include "~nova\bulge_manifest.dm"
+#include "~nova\bulge_owned_dimensions.dm"
+#include "~nova\bulge_renderer.dm"
+#include "~nova\bulge_renderer_play.dm"
+#include "~nova\bulge_templates.dm"
+#include "~nova\bulky_augments.dm"
 #include "~nova\cerulean.dm"
-#include "~nova\character_preview_animation.dm"
 #include "~nova\character_preview_glow.dm"
+#include "~nova\character_preview_height.dm"
 #include "~nova\character_preview_rebuilds.dm"
+#include "~nova\chastity.dm"
 #include "~nova\cigarettes.dm" // APHELION EDIT ADDITION - DOGMOS
 #include "~nova\clothing_variation_icons.dm"
 #include "~nova\cyborg_appearance.dm"
@@ -503,17 +520,22 @@
 #include "~nova\graffiti\workspace.dm"
 // NOVA EDIT ADDITION END
 // END_INCLUDE
+#ifdef DOGMOS_IN_PROCESS // APHELION EDIT ADDITION - DOGMOS
 #include "../../../modular_aphelion/modules/dogmos/code/mixture_fusion_tests.dm" // APHELION EDIT ADDITION - DOGMOS
+#endif // APHELION EDIT ADDITION - DOGMOS
 // APHELION EDIT ADDITION START - Temporarily disabled: the unit test build hits the var cap. Also listed in forbidden_includes in tools/ticked_file_enforcement/schemas/unit_tests.json
 //#include "~nova\body_marking_content.dm"
 //#include "~nova\body_marking_features.dm"
 //#include "~nova\body_marking_fixes.dm"
 //#include "~nova\body_marking_merge.dm"
+//#include "~nova\liver_nova.dm"
 //#include "~nova\meridian_preferences.dm"
+//#include "~nova\neuroware_chips.dm"
 //#include "~nova\painting_gallery.dm"
 //#include "~nova\portal_device.dm"
 //#include "~nova\portal_lifecycle.dm"
 //#include "~nova\portal_routes.dm"
+//#include "~nova\symphony_moderation.dm"
 //#include "~nova\title_screen_settings.dm"
 //#include "~nova\custom_sprites\appendages.dm"
 //#include "~nova\custom_sprites\hardening.dm"

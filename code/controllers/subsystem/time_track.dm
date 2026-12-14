@@ -59,49 +59,18 @@ SUBSYSTEM_DEF(time_track)
 			"maptick",
 			"num_timers",
 			"air_turf_cost",
-			// APHELION EDIT ADDITION START - DOGMOS
-			"air_fdm_cost",
-			"air_mc_cost",
-			"air_atmos_machinery_cost",
-			"air_atoms_cost",
-			"air_adjacent_cost",
-			// APHELION EDIT ADDITION END
 			"air_eg_cost",
 			"air_highpressure_cost",
 			"air_hotspots_cost",
 			"air_superconductivity_cost",
 			"air_pipenets_cost",
-			// APHELION EDIT ADDITION START - DOGMOS
-			"air_pipenets_reconciled",
-			"air_pipenet_mixtures_reconciled",
-			// APHELION EDIT ADDITION END
 			"air_rebuilds_cost",
-			// APHELION EDIT ADDITION START - DOGMOS
-			"air_equalize_cost",
-			"air_post_process_cost",
-			// APHELION EDIT ADDITION END
 			"air_turf_count",
 			"air_eg_count",
 			"air_hotspot_count",
 			"air_network_count",
 			"air_delta_count",
 			"air_superconductive_count",
-			// APHELION EDIT ADDITION START - DOGMOS
-			"air_heat_edge_attempts",
-			"air_heat_edges_applied",
-			"air_heat_lock_contention",
-			"air_heat_registration_changes",
-			"air_heat_registration_total",
-			// Use Rust's per-cycle counters; the legacy DM lists are stale between samples.
-			"air_low_pressure_count",
-			"air_high_pressure_count",
-			"air_group_processed",
-			"air_equalize_processed",
-			"air_space_boundary_count",
-			"air_equalize_enabled",
-			"air_equalize_performance_profile",
-			"air_realistic_space_radiation",
-			// APHELION EDIT ADDITION END
 			"all_queries",
 			"queries_active",
 			"queries_standby"
@@ -165,51 +134,18 @@ SUBSYSTEM_DEF(time_track)
 			MAPTICK_LAST_INTERNAL_TICK_USAGE,
 			length(SStimer.timer_id_dict),
 			SSair.cost_turfs,
-			// APHELION EDIT ADDITION START - DOGMOS
-			SSair.cost_fdm,
-			SSair.cost,
-			SSair.cost_atmos_machinery,
-			SSair.cost_atoms,
-			SSair.cost_adjacent,
-			// APHELION EDIT ADDITION END
 			SSair.cost_groups,
 			SSair.cost_highpressure,
 			SSair.cost_hotspots,
 			SSair.cost_superconductivity,
 			SSair.cost_pipenets,
-			// APHELION EDIT ADDITION START - DOGMOS
-			SSair.dogmos_pipenets_reconciled,
-			SSair.dogmos_pipenet_mixtures_reconciled,
-			// APHELION EDIT ADDITION END
 			SSair.cost_rebuilds,
-			// APHELION EDIT ADDITION START - DOGMOS
-			SSair.cost_equalize,
-			SSair.cost_post_process,
-			// APHELION EDIT ADDITION END
 			length(SSair.active_turfs),
 			length(SSair.excited_groups),
 			length(SSair.hotspots),
 			length(SSair.networks),
 			length(SSair.high_pressure_delta),
-			/* // APHELION EDIT REMOVAL START - DOGMOS
 			length(SSair.active_super_conductivity),
-			*/ // APHELION EDIT REMOVAL END
-			// APHELION EDIT ADDITION START - DOGMOS
-			dogmos_heat_graph_count(),
-			SSair.dogmos_heat_edge_attempts,
-			SSair.dogmos_heat_edges_applied,
-			SSair.dogmos_heat_lock_contention,
-			SSair.dogmos_heat_registration_changes,
-			dogmos_heat_registration_total(),
-			SSair.low_pressure_turfs,
-			SSair.high_pressure_turfs,
-			SSair.num_group_turfs_processed,
-			SSair.num_equalize_processed,
-			dogmos_space_boundary_count(),
-			SSair.equalize_enabled,
-			SSair.dogmos_equalize_performance_profile,
-			SSair.realistic_space_radiation,
-			// APHELION EDIT ADDITION END
 			SSdbcore.all_queries_num,
 			SSdbcore.queries_active_num,
 			SSdbcore.queries_standby_num

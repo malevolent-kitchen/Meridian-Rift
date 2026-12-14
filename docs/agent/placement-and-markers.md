@@ -18,6 +18,6 @@ changed_line() // APHELION EDIT CHANGE - MODULE_ID - ORIGINAL: complete original
 
 Multi-line changes use a removal plus addition pair. A narrow marked edit is preferable to copying a large upstream proc whose future changes would silently diverge. New Nova markers are allowed only during an explicit reviewed Nova synchronization; they do not transfer ownership.
 
-Dogmos' forced atmosphere fork has a narrow exception because the Rust-backed gas representation replaces the inherited implementation across that subtree. Read [Dogmos integration](dogmos-integration.md) before relying on it. The exception is path-based, does not cover unrelated gameplay/machinery/UI, and does not authorize hand-editing generated files.
+The optional Dogmos build replaces selected atmosphere files at compile time. Keep those changes in the module. Read [Dogmos integration](dogmos-integration.md) for the scope of this exception and the rules for generated files.
 
 Fixes applicable to tgstation should be prepared upstream. If urgency requires a local patch, document its upstream issue/PR and removal condition.

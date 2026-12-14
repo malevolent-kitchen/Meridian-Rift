@@ -1,0 +1,23 @@
+{
+	"patches": [
+		"biology.patch",
+		"components.patch",
+		"engine.patch",
+		"gameplay.patch",
+		"machines.patch",
+		"nova.patch",
+		"objects.patch",
+		"power.patch",
+		"tests.patch",
+		"turfs.patch"
+	],
+	"replacements": {
+		"code/modules/atmospherics/environmental/LINDA_fire.dm": "0b403f6ef3436a8e6ce7c34cd76ee65385b9a44a9991da59e40217a5f0e9be52",
+		"code/modules/atmospherics/environmental/LINDA_system.dm": "31cfcf705daad0b06026ceb651fef3875a0b52f035ab82f283e958f0d45b3f35",
+		"code/modules/atmospherics/environmental/LINDA_turf_tile.dm": "cd4d07ba1a3ac0c344bda5bc6116cd40ea62bda12bdbaaa89d602b5767eb0b42",
+		"code/modules/atmospherics/gasmixtures/gas_mixture.dm": "6efe401a6a6c37a1309653ad81d6922023fd6484c836a4c74b4388a62f661f19",
+		"code/modules/atmospherics/gasmixtures/gas_types.dm": "acf498d475fb77492d90d3c4ad60ad2b833dcb63550205605b914e9949d93620",
+		"code/modules/atmospherics/gasmixtures/immutable_mixtures.dm": "dd035a2739b529d0d1757b7a13ea24d246b9cf8182247d1558d7604ac4a4f9bf",
+		"code/modules/atmospherics/gasmixtures/reactions.dm": "13c2dce3daa64d74393b5ed420be43befdc1b202c51cc2b855492ca189d3e445"
+	}
+}

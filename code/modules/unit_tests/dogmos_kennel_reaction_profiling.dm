@@ -1,6 +1,7 @@
 /** Verifies the opt-in Rust reaction profiler reaches Kennel telemetry. */
 /datum/unit_test/dogmos_kennel_reaction_profiling
 	parent_type = /datum/unit_test/dogmos_diagnostics_fixture
+
 /datum/unit_test/dogmos_kennel_reaction_profiling/proc/seed_plasmafire_mix()
 	var/datum/gas_mixture/mix = allocate(/datum/gas_mixture, CELL_VOLUME)
 	mix.set_moles(/datum/gas/plasma, 50)
@@ -9,14 +10,22 @@
 	return mix
 
 /datum/unit_test/dogmos_kennel_reaction_profiling/Run()
+	var/original_profile = SSair.kennel_profile_reactions
+	var/original_threshold = SSair.kennel_high_cost_ms_threshold
+	check_profiler()
+	SSair.kennel_profile_reactions = original_profile
+	SSair.kennel_high_cost_ms_threshold = original_threshold
+
+/// Keep the reset in Run() so a failed assertion cannot leave the profiler on.
+/datum/unit_test/dogmos_kennel_reaction_profiling/proc/check_profiler()
 	var/turf/open/T = run_loc_floor_bottom_left
 	TEST_ASSERT(istype(T), "run_loc_floor_bottom_left is not an open turf - this test needs one.")
 
 	SSair.diagnostics.recent_high_cost_zones = list()
-	SSair.diagnostics.kennel_high_cost_ms_threshold = 0
+	SSair.kennel_high_cost_ms_threshold = 0
 
 	// Profiling OFF: a real reaction still fires, but nothing should be recorded.
-	SSair.diagnostics.kennel_profile_reactions = FALSE
+	SSair.kennel_profile_reactions = FALSE
 	var/datum/gas_mixture/off_mix = seed_plasmafire_mix()
 	var/off_reacted = off_mix.react(T)
 	TEST_ASSERT(off_reacted, \
@@ -27,7 +36,7 @@
 
 	// Profiling ON, threshold 0 (any nonzero duration trips it): must record exactly one entry with
 	// the right reaction name, holder-derived area, and a real (nonzero) cost.
-	SSair.diagnostics.kennel_profile_reactions = TRUE
+	SSair.kennel_profile_reactions = TRUE
 	var/datum/gas_mixture/on_mix = seed_plasmafire_mix()
 	var/on_reacted = on_mix.react(T)
 	TEST_ASSERT(on_reacted, \
