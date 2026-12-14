@@ -18,36 +18,31 @@
  * - Past a family's small_cap: the bare part of the penis, inside the exposed mask, over the cloth.
  * - What the cover draws over its own sprite (its blood, its dirt), over the cloth too, kept to the cloth's pixels.
  * - Over underwear that holds the penis in (look.dm, bulge_held_size()): the cover's own shape at the size the underwear
- *   holds it to, and none of the penis, nor a cut; nothing at all over a chastity sprite.
+ *   holds it to, and none of the penis, nor a cut. A hard revealing skirt draws the closed-lift skirt's tent there
+ *   (held_shapes_of). Over a chastity sprite the look draws nothing at all.
  * Anatomy is the penis overlay's own images (and the testicles' behind a cover), restricted by masks where it shows
  * over the cloth; it keeps their colours, emissives, skin textures and LIMB_OVERLAY_* flags. The cloth is clothing: it
  * is drawn without LIMB_OVERLAY_TEXTURED, so the textures a limb draws its skin with leave it alone, and carries
  * BULGE_CLOTH_NAME.
  */
 
-/// The bulge size, 1 to 4, of a penis this long in inches.
-/proc/bulge_size_for_length(length_inches)
+/// Bulge sizes 1 to 8. From 37 inches on, each new sprite size also starts a new bulge size.
+/proc/bulge_size(length_inches)
 	if(length_inches < 5)
 		return 1
 	if(length_inches < 8)
 		return 2
 	if(length_inches < 11)
 		return 3
-	return 4
-
-/// The bulge size, 1 to 8, of a penis this long in inches: past 36 inches the penis sprite's own size thresholds
-/// (penis/get_sprite_size_string()) carry on, at 37, 49, 57 and 65 inches.
-/proc/bulge_size(length_inches)
-	var/measured = max(floor(length_inches), 1)
-	if(measured >= 65)
-		return 8
-	if(measured >= 57)
-		return 7
-	if(measured >= 49)
-		return 6
-	if(measured >= 37)
+	if(length_inches < 37)
+		return 4
+	if(length_inches < 49)
 		return 5
-	return bulge_size_for_length(length_inches)
+	if(length_inches < 57)
+		return 6
+	if(length_inches < 65)
+		return 7
+	return 8
 
 /// The size affix, 1 to 7, the game draws a penis this long with (penis/get_sprite_size_string()), within `cap`.
 /proc/bulge_sprite_size(length_inches, cap)
@@ -124,20 +119,15 @@
 	var/bulge_patch
 	/// The precoloured patch a printed look draws past its family's small_cap (the heart boxers).
 	var/datum/bulge_sheet_state/bulge_sheet_patch
-	/// An adaptive look's palette: the cloth colour.
-	var/bulge_cloth
-	/// The light kind's colour.
-	var/bulge_light
-	/// The highlight kind's colour.
-	var/bulge_highlight
-	/// The shade kind's colour.
-	var/bulge_shade
-	/// The deep shade kind's colour.
-	var/bulge_deep_shade
+	/// The shared, read-only colours from get_bulge_palette(), indexed by BULGE_KIND_* like the template's masks.
+	var/list/bulge_palette
 	/// The mask restricting the anatomy drawn over the cloth (exposed or clearance), or null for none.
 	var/datum/bulge_sheet_state/bulge_anatomy_mask
 	/// Whether the look draws the anatomy behind its cover.
 	var/bulge_anatomy_behind = FALSE
+	/// Whether a per-shape hem (hem.dm) leaves the cover whole and draws the penis behind it, as the penis hangs below
+	/// the hem or has no pixels facing east or west to lift it. The penis counts as out, not the testicles behind it.
+	var/bulge_hangs = FALSE
 	/// The alpha the cover is drawn with, for a printed patch.
 	var/bulge_alpha = 255
 	/// What the cover draws over its sprite, kept to the cloth's pixels and drawn over it: appearances, or null.
@@ -242,27 +232,16 @@
 /// palette, and one emissive blocker. The cloth carries no LIMB_OVERLAY_TEXTURED, so the textures a limb draws its skin
 /// with leave it alone, and is named BULGE_CLOTH_NAME.
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_cloth_images(obj/item/bodypart/limb, front)
-	if(bulge_patch)
-		var/mutable_appearance/patch = mutable_appearance(bulge_patch, "", front)
-		patch.alpha = bulge_alpha
+	if(bulge_patch || bulge_sheet_patch)
+		var/sprite = bulge_patch || bulge_sheet_patch.icon
+		var/state = bulge_patch ? "" : bulge_sheet_patch.icon_state
+		var/mutable_appearance/patch = mutable_appearance(sprite, state, front, null, FLOAT_PLANE, bulge_alpha)
+		var/mutable_appearance/blocker = emissive_blocker(sprite, state, limb, front, bulge_alpha)
 		patch.name = BULGE_CLOTH_NAME
-		. = list()
-		.[patch] = NONE
-		.[emissive_blocker(bulge_patch, "", limb, front, bulge_alpha)] = LIMB_OVERLAY_META
-		return
-	if(bulge_sheet_patch)
-		var/mutable_appearance/patch = mutable_appearance(bulge_sheet_patch.icon, bulge_sheet_patch.icon_state, front)
-		var/mutable_appearance/blocker = emissive_blocker(bulge_sheet_patch.icon, bulge_sheet_patch.icon_state, limb, front, bulge_alpha)
-		patch.alpha = bulge_alpha
-		patch.name = BULGE_CLOTH_NAME
-		patch.pixel_x = bulge_sheet_patch.pixel_x
-		patch.pixel_y = bulge_sheet_patch.pixel_y
-		blocker.pixel_x = bulge_sheet_patch.pixel_x
-		blocker.pixel_y = bulge_sheet_patch.pixel_y
-		. = list()
-		.[patch] = NONE
-		.[blocker] = LIMB_OVERLAY_META
-		return
+		if(bulge_sheet_patch)
+			patch.pixel_x = blocker.pixel_x = bulge_sheet_patch.pixel_x
+			patch.pixel_y = blocker.pixel_y = bulge_sheet_patch.pixel_y
+		return list((patch) = NONE, (blocker) = LIMB_OVERLAY_META)
 	if(!bulge_template?.mask_union)
 		return null
 	// A cover drawn through a colour treatment draws its cloth through it too: its colour filter as it is, or its colour
@@ -272,27 +251,17 @@
 	if(filter && isnull(filter["type"]))
 		filter = color_matrix_filter(color_to_full_rgba_matrix(filter), FILTER_COLOR_RGB)
 	. = list()
-	if(bulge_template.mask_cloth)
-		.[bulge_kind_image(bulge_template.mask_cloth, bulge_cloth, front, filter)] = NONE
-	if(bulge_template.mask_light)
-		.[bulge_kind_image(bulge_template.mask_light, bulge_light, front, filter)] = NONE
-	if(bulge_template.mask_highlight)
-		.[bulge_kind_image(bulge_template.mask_highlight, bulge_highlight, front, filter)] = NONE
-	if(bulge_template.mask_shade)
-		.[bulge_kind_image(bulge_template.mask_shade, bulge_shade, front, filter)] = NONE
-	if(bulge_template.mask_deep_shade)
-		.[bulge_kind_image(bulge_template.mask_deep_shade, bulge_deep_shade, front, filter)] = NONE
+	var/list/masks = bulge_template.masks
+	for(var/kind in BULGE_KIND_CLOTH to BULGE_KIND_DEEP_SHADE)
+		if(!masks[kind])
+			continue
+		var/mutable_appearance/cloth = mutable_appearance(masks[kind], "", front, null, FLOAT_PLANE, bulge_alpha)
+		cloth.color = bulge_palette[kind]
+		cloth.name = BULGE_CLOTH_NAME
+		if(filter)
+			cloth.add_filter(ATOM_PRIORITY_COLOR_FILTER, ATOM_PRIORITY_COLOR_FILTER_PRIORITY, filter)
+		.[cloth] = NONE
 	.[emissive_blocker(bulge_template.mask_union, "", limb, front, bulge_alpha)] = LIMB_OVERLAY_META
-
-/// One kind of an adaptive look: its white mask in its palette colour, through the cover's colour filter, if any.
-/datum/bodypart_overlay/mutant/genital/penis/proc/bulge_kind_image(mask, colour, front, list/filter)
-	var/mutable_appearance/kind = mutable_appearance(mask, "", front)
-	kind.color = colour
-	kind.alpha = bulge_alpha
-	kind.name = BULGE_CLOTH_NAME
-	if(filter)
-		kind.add_filter(ATOM_PRIORITY_COLOR_FILTER, ATOM_PRIORITY_COLOR_FILTER_PRIORITY, filter)
-	return kind
 
 /// The testicles' own images at `layer`, while they are hidden by the cover a look shows the penis behind.
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_testicle_images(obj/item/bodypart/limb, layer)
@@ -316,7 +285,6 @@
 	bulge_suit_drawn = null
 	bulge_uniform_drawn = null
 	bulge_body_drawn = null
-	bulge_anatomy = null
 	bulge_cover_type = null
 	bulge_cover_icon = null
 	bulge_cover_state = null
@@ -327,17 +295,19 @@
 	bulge_cover_x = null
 	bulge_cover_y = null
 	bulge_restraint = null
+	bulge_alpha = 255
+	bulge_clear_images()
+
+/// Discard the drawing without clearing the inputs that bulge_remember() replaces on a full resolve.
+/datum/bodypart_overlay/mutant/genital/penis/proc/bulge_clear_images()
 	bulge_key = null
+	bulge_anatomy = null
 	bulge_template = null
 	bulge_patch = null
 	bulge_sheet_patch = null
-	bulge_cloth = null
-	bulge_light = null
-	bulge_highlight = null
-	bulge_shade = null
-	bulge_deep_shade = null
+	bulge_palette = null
 	bulge_anatomy_mask = null
 	bulge_anatomy_behind = FALSE
-	bulge_alpha = 255
+	bulge_hangs = FALSE
 	bulge_over = null
 	bulge_redrawing = FALSE

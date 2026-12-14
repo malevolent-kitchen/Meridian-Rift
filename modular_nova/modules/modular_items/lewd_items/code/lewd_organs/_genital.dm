@@ -160,9 +160,11 @@
  * - human: The genital's owner.
  */
 /obj/item/organ/genital/proc/covered_by_outer_clothing(mob/living/carbon/human/human)
-	//Do they have a Uniform or Suit that covers them?
-	var/obj/item/worn_suit = human.wear_suit
-	if((human.w_uniform?.body_parts_covered | worn_suit?.body_parts_covered) & genital_location)
+	return (human.w_uniform?.body_parts_covered & genital_location) || covered_by_suit(human.wear_suit)
+
+/// Whether a suit worn over this genital covers it. The bulge asks too, so a suit that leaves it bare hides no bulge.
+/obj/item/organ/genital/proc/covered_by_suit(obj/item/worn_suit)
+	if(worn_suit?.body_parts_covered & genital_location)
 		return TRUE
 	//Do they have a Hospital Gown covering them? (The gown has no body_parts_covered so needs its own check)
 	return istype(worn_suit, /obj/item/clothing/suit/toggle/labcoat/nova/surgical_gown)

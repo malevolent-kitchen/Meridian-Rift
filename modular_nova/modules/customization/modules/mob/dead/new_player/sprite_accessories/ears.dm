@@ -28,7 +28,15 @@
 	color_src = USE_ONE_COLOR
 	has_inner = TRUE
 
-/datum/sprite_accessory/ears/fox
+// TG Fox infusion ears.
+/datum/sprite_accessory/ears/cat/fox
+	name = "Fox (Fox Infusion)"
+	color_src = USE_ONE_COLOR
+	has_inner = TRUE
+
+// TG Mouse infusion ears.
+/datum/sprite_accessory/ears/mouse
+	name = "Mouse (Mouse Infusion)"
 	color_src = USE_ONE_COLOR
 	has_inner = TRUE
 
@@ -245,6 +253,10 @@
 /datum/sprite_accessory/ears/external/cat/cat_alt
 	name = "Cat (Colorable Inner)"
 	icon_state = "cat_alt"
+
+/datum/sprite_accessory/ears/external/cat/cat_half
+	name = "Cat, Halves (Colorable Inner)"
+	icon_state = "cat_halves"
 
 /datum/sprite_accessory/ears/external/cat/cat_alt_behind_hair
 	name = "Cat (Colorable Inner, Behind Hair)"

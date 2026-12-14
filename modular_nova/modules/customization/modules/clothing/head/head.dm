@@ -243,6 +243,22 @@
 	. = ..()
 	AddComponent(/datum/component/toggle_icon, "switch side")
 
+/datum/atom_skin/large_bow
+	abstract_type = /datum/atom_skin/large_bow
+	greyscale_item_path = /obj/item/clothing/head/large_bow
+
+/datum/atom_skin/large_bow/default
+	preview_name = "Default"
+	new_icon_state = "large_bow"
+
+/datum/atom_skin/large_bow/back
+	preview_name = "Back"
+	new_icon_state = "back_bow"
+
+/datum/atom_skin/large_bow/sweet
+	preview_name = "Sweet"
+	new_icon_state = "sweet_bow"
+
 /obj/item/clothing/head/large_bow
 	name = "large bow"
 	desc = "A large bow that you can place on top of your head."
@@ -254,19 +270,8 @@
 	greyscale_colors = "#7b9ab5"
 	flags_1 = IS_PLAYER_COLORABLE_1
 
-/obj/item/clothing/head/large_bow/back_bow
-	name = "back bow"
-	desc = "A large bow that you can place on the back of your head."
-	greyscale_config = /datum/greyscale_config/back_bow
-	greyscale_config_worn = /datum/greyscale_config/back_bow/worn
-	flags_1 = IS_PLAYER_COLORABLE_1 | NO_NEW_GAGS_PREVIEW_1
-
-/obj/item/clothing/head/large_bow/sweet_bow
-	name = "sweet bow"
-	desc = "A sweet bow that you can place on the back of your head."
-	greyscale_config = /datum/greyscale_config/sweet_bow
-	greyscale_config_worn = /datum/greyscale_config/sweet_bow/worn
-	flags_1 = IS_PLAYER_COLORABLE_1 | NO_NEW_GAGS_PREVIEW_1
+/obj/item/clothing/head/large_bow/setup_reskins()
+	AddComponent(/datum/component/reskinable_item, /datum/atom_skin/large_bow, initial_skin = "Default")
 
 // Skrell chains
 /obj/item/clothing/head/skrell_chain

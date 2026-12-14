@@ -55,7 +55,8 @@
 	var/image/root = bulge_drawn_root(standing)
 	var/image/leaf = bulge_drawn_leaf(root)
 	// What the cover draws over its sprite (its blood), read once for the check and the record below.
-	var/over = bulge_over_signature(bulge_over_overlays(root, leaf))
+	var/list/overlays = bulge_over_overlays(root, leaf)
+	var/over = bulge_over_signature(overlays)
 	var/same_cover = bulge_cover_unchanged(wearer, cover, root, leaf, over)
 	if(same_penis && same_cover && bulge_restraint == restraint)
 		// Drawn again as it was: the look stands. (A cover that stopped being drawn, as underwear on a species that
@@ -64,12 +65,6 @@
 		bulge_uniform_drawn = drawn[UNIFORM_LAYER]
 		bulge_body_drawn = drawn[BODY_LAYER]
 		return !!bulge_key
-	// A cover drawn as before keeps the palette it was sampled for.
-	var/kept_cloth = same_cover ? bulge_cloth : null
-	var/kept_light = bulge_light
-	var/kept_highlight = bulge_highlight
-	var/kept_shade = bulge_shade
-	var/kept_deep_shade = bulge_deep_shade
 
 	// The identity the look is drawn for.
 	var/datum/bulge_family/family = bulge_cover_family(cover)
@@ -78,22 +73,30 @@
 	var/digi = isvox(wearer) || (wearer.bodyshape & BODYSHAPE_DIGITIGRADE)
 	var/shape = sprite_datum.type
 	var/toned = penis.uses_skintones
-	var/sprite_size = bulge_sprite_size(penis.genital_size, penis.max_sprite_size_affix)
 	// Underwear under the cover holding the penis in: at a size it caps, with none of the penis drawn and nothing cut.
 	var/held = restraint ? bulge_held_size(restraint, hard, size, digi, shape, toned) : null
 	if(held)
 		size = held
 	// A cover drawn with a cut the look no longer wants is drawn again first: the body update that follows resolves
 	// the look from the new drawing.
-	var/datum/cut = (hard && family && isnull(held)) ? bulge_cut_for(family, size, digi, shape, toned, sprite_size) : null
+	var/datum/cut
+	var/sprite_size
+	if(hard && family && isnull(held) && (initial(family.loincloth) || initial(family.flaps)))
+		sprite_size = bulge_sprite_size(penis.genital_size, penis.max_sprite_size_affix)
+		cut = bulge_cut_for(family, size, digi, shape, toned, sprite_size)
 	if(bulge_redraw_cuts(wearer, slot == UNIFORM_LAYER ? cut : null, slot == BODY_LAYER ? cut : null))
 		return !!bulge_key
 
-	bulge_clear()
+	var/list/palette = same_cover ? bulge_palette : null
+	bulge_clear_images()
 	bulge_remember(wearer, penis, cover, restraint, root, leaf, over)
 	if(!family || family == /datum/bulge_family/none || !standing || held == 0)
 		return FALSE // Nothing covers it with a bulge, the cover is not drawn, or the underwear holds it in completely.
-	bulge_layer = bulge_cover_layer(cover, standing)
+	if(slot == BODY_LAYER)
+		var/datum/sprite_accessory/clothing/accessory = cover
+		bulge_layer = accessory.layer
+	else
+		bulge_layer = root ? -root.layer : slot
 	var/printed = bulge_cover_printed(cover)
 	if(printed)
 		bulge_sheet_patch = bulge_printed_patch(family, hard, size, digi, shape, toned) // The heart boxers past size 4.
@@ -102,47 +105,63 @@
 		if(!held)
 			bulge_anatomy_mask = bulge_exposed(initial(family.large_shapes_of) || family, hard, size, digi, shape, toned)
 	else
-		if(hard && initial(family.loincloth))
-			// A hard loincloth: its drape over the penis, shown behind the cover cut away under it. Held in by underwear
-			// it is not lifted, and a loincloth has no hard shape of its own: no look.
-			if(!held)
-				bulge_template = bulge_drape(family, size, sprite_size, shape, toned)
-				bulge_anatomy_behind = !!bulge_template
+		// Both the fit and the print read the original garment, before the uniform's cut.
+		var/sprite = leaf?.icon
+		var/state = leaf?.icon_state
+		if(slot == UNIFORM_LAYER && bulge_cut_icon && sprite == bulge_cut_icon)
+			sprite = bulge_uncut_icon
+			state = bulge_uncut_state
+		var/datum/bulge_hem_fit/fit
+		if(hard && !held && initial(family.loincloth) && initial(family.shaped_hem))
+			fit = bulge_loin(family, size, sprite_size, shape, toned)
+		else if(slot == UNIFORM_LAYER && leaf && istype(cut, /datum/bulge_hem))
+			var/datum/bulge_hem/spec = cut
+			fit = spec.fit_for(sprite, state)
+		var/datum/bulge_family/shape_family = family
+		if(fit)
+			bulge_template = fit.template
+			printed = printed && !isnull(fit.spec) // Only skirts take a print over a fitted hem.
+			bulge_anatomy_mask = fit.mask
+			bulge_anatomy_behind = TRUE
+			bulge_hangs = !fit.cut
+		else if(hard && !held && initial(family.loincloth))
+			bulge_template = bulge_drape(family, size, sprite_size, shape, toned)
+			bulge_anatomy_behind = !!bulge_template
+			printed = FALSE
 		else
-			bulge_template = bulge_shape(family, hard, size, digi, shape, toned)
-			if(bulge_template)
-				if(printed && bulge_shape_size(family, hard, size, shape) <= initial(family.print_cap))
-					bulge_print(standing, slot)
-				if(!held)
-					bulge_anatomy_mask = bulge_exposed(family, hard, size, digi, shape, toned)
-					if(!bulge_anatomy_mask && initial(family.clearance))
-						// A skirt the shaft shows through: behind it, and over its cloth inside the clearance where that
-						// shows any of it (an empty clearance shows none, and nothing is derived for it).
-						var/datum/bulge_sheet_state/clearance = bulge_clearance(family, hard, size)
-						bulge_anatomy_behind = !!clearance
-						if(clearance && bulge_mask_shows(clearance))
-							bulge_anatomy_mask = clearance
-		if(bulge_template && !bulge_patch)
-			if(kept_cloth)
-				bulge_template_masks(bulge_template)
-				if(bulge_template.mask_union)
-					bulge_cloth = kept_cloth
-					bulge_light = kept_light
-					bulge_highlight = kept_highlight
-					bulge_shade = kept_shade
-					bulge_deep_shade = kept_deep_shade
+			// Held in, a loincloth uses its half-hard shape and a revealing skirt uses its closed shape.
+			if(held && hard)
+				if(initial(family.loincloth))
+					hard = FALSE
 				else
-					bulge_template = null
-			else if(!bulge_tint(wearer, cover, initial(family.finish)))
-				bulge_template = null // No colour to draw its cloth in: what it shows of the penis still draws.
-	if(!bulge_template && !bulge_patch && !bulge_sheet_patch && !bulge_anatomy_behind)
-		bulge_clear()
-		bulge_remember(wearer, penis, cover, restraint, root, leaf, over) // Nothing to draw for these inputs.
+					shape_family = initial(family.held_shapes_of) || family
+			bulge_template = bulge_shape(shape_family, hard, size, digi, shape, toned)
+			if(bulge_template && !held)
+				bulge_anatomy_mask = bulge_exposed(family, hard, size, digi, shape, toned)
+				if(!bulge_anatomy_mask && initial(family.clearance))
+					// Even an empty clearance draws the anatomy behind the skirt.
+					var/datum/bulge_sheet_state/clearance = bulge_clearance(family, hard, size)
+					bulge_anatomy_behind = !!clearance
+					if(clearance && bulge_mask_shows(clearance))
+						bulge_anatomy_mask = clearance
+
+		// Filters and matrices need adaptive cloth. A missing print falls back to that same palette.
+		if(bulge_template && printed && leaf && !bulge_cover_filtered && bulge_shape_size(shape_family, hard, size, shape) <= initial(shape_family.print_cap))
+			var/colour = (leaf.color && leaf.color != COLOR_WHITE && leaf.color != "#ffffff") ? leaf.color : null
+			bulge_patch = bulge_print_patch(sprite, state, bulge_template, colour, fit)
+		if(bulge_template && !bulge_patch)
+			palette ||= get_bulge_palette(wearer.bulge_cover_colour(cover), initial(family.finish))
+			if(length(palette) == BULGE_KIND_DEEP_SHADE && bulge_template_masks(bulge_template))
+				bulge_palette = palette
+			else
+				bulge_template = null
+	if(!bulge_template && !bulge_sheet_patch && !bulge_anatomy_behind)
+		bulge_anatomy_mask = null
 		return FALSE
 	if(bulge_cover_over && bulge_template)
-		bulge_over_cloth(bulge_over_overlays(root, leaf), root) // Blood or dirt on the cover: over the cloth too.
+		bulge_over_cloth(overlays, root)
 	var/kept = (bulge_anatomy_behind || bulge_anatomy_mask) ? bulge_anatomy_record(penis, wearer) : null
-	bulge_key = "bulge:[bulge_layer]:[bulge_patch ? ref(bulge_patch) : null]:[bulge_sheet_patch ? ref(bulge_sheet_patch) : null]:[bulge_template ? ref(bulge_template) : null]:[bulge_cloth][bulge_light][bulge_highlight][bulge_shade][bulge_deep_shade]:[bulge_anatomy_mask ? ref(bulge_anatomy_mask) : null]:[bulge_anatomy_behind]:[kept]:[bulge_alpha]:[bulge_cover_x],[bulge_cover_y]:[bulge_cover_over]:[bulge_cover_filtered ? json_encode(bulge_cover_filtered) : null]"
+	bulge_key = "bulge:[bulge_layer]:[bulge_patch ? ref(bulge_patch) : null]:[bulge_sheet_patch ? ref(bulge_sheet_patch) : null]:[bulge_template ? ref(bulge_template) : null]:[bulge_palette?.Join("")]:[bulge_anatomy_mask ? ref(bulge_anatomy_mask) : null]:[bulge_anatomy_behind][bulge_hangs]:[kept]:[bulge_alpha]:[bulge_cover_x],[bulge_cover_y]:[bulge_cover_over]:[bulge_cover_filtered ? json_encode(bulge_cover_filtered) : null]"
 	return TRUE
 
 /// Records what a look was resolved from (see bulge_resolve()): the penis, the slots as drawn, the cover and how it is
@@ -169,6 +188,9 @@
 		bulge_cover_state = wearer.physique
 		bulge_cover_tint = istype(cover, /datum/sprite_accessory/clothing/undershirt) ? wearer.undershirt_color : wearer.underwear_color
 		bulge_cover_alpha = root ? 255 : 0
+		bulge_alpha = 255
+		bulge_cover_filtered = null
+		bulge_cover_over = null
 		bulge_cover_x = 0
 		bulge_cover_y = 0
 		return
@@ -264,50 +286,15 @@
 	return TRUE
 
 /**
- * A printed look's patch: derived from the cover's drawn sprite (the sprite before its cut, for a revealing skirt), as
- * tinted by the garment's colour, drawn at the garment's alpha. A garment tinted by a colour matrix or filter, or whose
- * sprite gives no patch, is drawn adaptive instead.
- */
-/datum/bodypart_overlay/mutant/genital/penis/proc/bulge_print(standing, slot)
-	var/image/root = bulge_drawn_root(standing)
-	var/image/leaf = bulge_drawn_leaf(root)
-	if(!leaf || bulge_cover_filtered)
-		return
-	var/sprite = leaf.icon
-	var/state = leaf.icon_state
-	if(slot == UNIFORM_LAYER && bulge_cut_icon && sprite == bulge_cut_icon)
-		sprite = bulge_uncut_icon
-		state = bulge_uncut_state
-	var/colour = (leaf.color && leaf.color != COLOR_WHITE && leaf.color != "#ffffff") ? leaf.color : null
-	bulge_patch = bulge_print_patch(sprite, state, bulge_template, colour)
-
-/**
- * An adaptive look's palette, from the cover's cloth colour in the family's finish; FALSE when the cover has no colour
- * to sample: no cloth is drawn then.
- */
-/datum/bodypart_overlay/mutant/genital/penis/proc/bulge_tint(mob/living/carbon/human/wearer, datum/cover, finish)
-	var/list/palette = get_bulge_palette(wearer.bulge_cover_colour(cover), finish)
-	if(length(palette) != 5)
-		return FALSE
-	bulge_template_masks(bulge_template)
-	if(!bulge_template.mask_union)
-		return FALSE
-	bulge_cloth = palette[1]
-	bulge_light = palette[2]
-	bulge_highlight = palette[3]
-	bulge_shade = palette[4]
-	bulge_deep_shade = palette[5]
-	return TRUE
-
-/**
- * What the cover draws over its sprite (`overlays`, from bulge_over_overlays(): blood, dirt), over the look's cloth
- * too: each such overlay's sprite kept to the cloth's pixels (bulge_clipped_icon()), in its own colour and the alpha of
- * the cover's `root`, just above the cloth, as the garment draws its blood over itself. An overlay drawn off the tile
- * is left out, and so is a glow on it (the cloth's emissive blocker covers that glow beneath the cloth, as before).
+ * Draws what the cover draws over its sprite (`overlays`, from bulge_over_overlays(): blood, dirt) over the look's
+ * cloth too. Each such overlay's sprite is kept to the cloth's pixels (bulge_clipped_icon()), in its own colour, at
+ * its own alpha times the alpha of the cover's `root`. It keeps its blend (a sweat multiplier multiplies), but not an
+ * inset blend, as the sprite is already kept to the cloth. It's drawn just above the cloth, as the garment draws its
+ * blood over itself. An overlay drawn off the tile is left out, and so is a glow on it (the cloth's emissive blocker
+ * covers that glow beneath the cloth).
  */
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_over_cloth(list/overlays, image/root)
-	bulge_template_masks(bulge_template)
-	if(!bulge_template.mask_union)
+	if(!bulge_template_masks(bulge_template))
 		return
 	for(var/index in 2 to length(overlays))
 		var/image/over = overlays[index]
@@ -319,6 +306,9 @@
 		var/mutable_appearance/drawn = mutable_appearance(clipped, "", -(bulge_layer - BULGE_ABOVE_COVER))
 		drawn.color = over.color
 		drawn.alpha = round(root.alpha * over.alpha / 255)
+		// a multiplier (sweat) multiplies the cloth, but an inset is already clipped to the cloth
+		if(over.blend_mode != BLEND_INSET_OVERLAY)
+			drawn.blend_mode = over.blend_mode
 		drawn.name = BULGE_CLOTH_NAME
 		LAZYADD(bulge_over, drawn)
 
@@ -387,8 +377,8 @@
  * INTERACTION_REQUIRE_TARGET_POKES_OUT) and anything else: BULGE_POKES_PAST_CLOTH while the look draws some of it over
  * the cloth (the tip or head past the garment, what a printed patch leaves bare, the shaft over a revealing skirt), and
  * BULGE_POKES_UNDER_COVER while it draws it behind a cover cut or lifted for it (a revealing skirt or a loincloth,
- * hard); NONE with no look, or one that covers all of it. Any pixel the look draws counts, in any facing: the two-pixel
- * tip past a waistband facing east and west too.
+ * hard), or left whole as it hangs below the hem (bulge_hangs). NONE with no look, or one that covers all of it. Any
+ * pixel the look draws counts, in any facing: the two-pixel tip past a waistband facing east and west too.
  *
  * It reads the look as drawn (bulge_resolve()), so it follows the layering, Custom "Above underwear" and suits as the
  * renderer does, and is current as has_bulge() is: a few var reads, no icons. Two looks it does not answer exactly, as
@@ -397,13 +387,35 @@
  * the smallest Tentacled (Alt) penis under a hard loincloth counts as under the cover, though its drape hides all of it.
  */
 /mob/living/carbon/human/proc/bulge_pokes_out()
-	var/obj/item/organ/genital/penis/penis = get_organ_slot(ORGAN_SLOT_PENIS)
-	var/datum/bodypart_overlay/mutant/genital/penis/overlay = penis?.bodypart_overlay
-	if(!istype(overlay) || isnull(overlay.bulge_key) || overlay.bulge_wearer != src)
+	var/datum/bodypart_overlay/mutant/genital/penis/overlay = has_bulge()
+	if(!overlay)
 		return NONE
 	. = overlay.bulge_anatomy_mask ? BULGE_POKES_PAST_CLOTH : NONE
-	if(overlay.bulge_anatomy_behind && (overlay.bulge_uniform_cut || overlay.bulge_body_cut))
+	if(overlay.bulge_anatomy_behind && (overlay.bulge_uniform_cut || overlay.bulge_body_cut || overlay.bulge_hangs))
 		. |= BULGE_POKES_UNDER_COVER
+
+/// Returns the testicles a bulge look draws behind its cut cover with the penis (bulge_shown_testicles()), or null.
+/// It returns null behind a cover that a per-shape hem leaves whole (bulge_hangs).
+/mob/living/carbon/human/proc/bulge_testicles_out()
+	var/datum/bodypart_overlay/mutant/genital/penis/overlay = has_bulge()
+	if(!overlay?.bulge_anatomy_behind || !(overlay.bulge_uniform_cut || overlay.bulge_body_cut) || overlay.bulge_hangs)
+		return null
+	return overlay.bulge_shown_testicles(src)
+
+/// Counts the penis as out over the clothes while its bulge look shows any of it (bulge_pokes_out()). The look itself
+/// never asks, so this can't feed back into it.
+/obj/item/organ/genital/penis/is_shown_over_clothing()
+	if(..())
+		return TRUE
+	var/mob/living/carbon/human/wearer = owner
+	return istype(wearer) && !!wearer.bulge_pokes_out()
+
+/// Counts testicles as out too while they're drawn behind a cut cover with the penis (bulge_testicles_out()).
+/obj/item/organ/genital/testicles/is_shown_over_clothing()
+	if(..())
+		return TRUE
+	var/mob/living/carbon/human/wearer = owner
+	return istype(wearer) && wearer.bulge_testicles_out() == src
 
 /**
  * The cover garment a bulge shows through, outermost first: a suit unless it is reviewed to leave the groin clear,
@@ -449,11 +461,16 @@
 	return bottom
 
 /**
- * What a worn suit does to a bulge (BULGE_SUIT_*). A suit leaves the groin clear, or is itself the cover, only in the
- * cells its bulge_suit_rule names: its own unmodified appearance in its default or toggled worn state, on plain or
- * digitigrade legs, on a body its sprites fit (no Vox, custom, taur or Cerulean body), untinted and without offsets.
+ * What a worn suit does to a bulge (BULGE_SUIT_*). A suit that doesn't cover the penis, as examine and the menu read it
+ * (covered_by_suit()), hides no bulge. It's still drawn over the bulge wherever its sprite overlaps it. A suit that
+ * covers the penis leaves the groin clear, or is itself the cover, only in the cells its bulge_suit_rule names: its own
+ * unmodified appearance in its default or toggled worn state, on plain or digitigrade legs, on a body its sprites fit
+ * (no Vox, custom, taur or Cerulean body), untinted and without offsets.
  */
 /mob/living/carbon/human/proc/bulge_suit_verdict(obj/item/worn_suit)
+	var/obj/item/organ/genital/penis/penis = organs_slot[ORGAN_SLOT_PENIS]
+	if(penis && !penis.covered_by_suit(worn_suit))
+		return BULGE_SUIT_PASSES
 	if(!istype(worn_suit, /obj/item/clothing))
 		return BULGE_SUIT_HIDES
 	var/obj/item/clothing/suit = worn_suit
@@ -614,16 +631,6 @@
 		return BODY_LAYER
 	return null
 
-/// The layer a cover garment is drawn at: an underclothes accessory's own, else its drawn appearance's.
-/proc/bulge_cover_layer(datum/cover, standing)
-	if(istype(cover, /datum/sprite_accessory/clothing))
-		var/datum/sprite_accessory/clothing/accessory = cover
-		return accessory.layer
-	var/image/root = bulge_drawn_root(standing)
-	if(root)
-		return -root.layer
-	return istype(cover, /obj/item/clothing/under) ? UNIFORM_LAYER : SUIT_LAYER
-
 /**
  * The overlays of a worn cover's KEEP_TOGETHER root as the garment built them: the drawn sprite first, then what it
  * draws over that sprite (build_worn_icon()'s separate overlays: blood, dirt), uncut where the cover is drawn cut
@@ -672,11 +679,21 @@
 /**
  * The cut a cover of `family` is drawn with under a hard penis of this identity: a revealing skirt's flap (a
  * /datum/bulge_print_template) or a loincloth's derived cut (a /datum/bulge_sheet_state); null when it is drawn whole.
+ * For a family with a per-shape hem (shaped_hem, hem.dm) it's a loincloth's fitted cut (null where its penis hangs),
+ * or a skirt's spec (/datum/bulge_hem), which bulge_swap_cut() fits to the sprite it cuts.
  */
 /proc/bulge_cut_for(datum/bulge_family/family, size, digi, shape, toned, sprite_size)
 	if(initial(family.loincloth))
+		if(initial(family.shaped_hem))
+			var/datum/bulge_hem_fit/fit = bulge_loin(family, size, sprite_size, shape, toned)
+			if(fit)
+				return fit.cut
 		return bulge_loincloth_cut(family, size, sprite_size, shape, toned)
 	if(initial(family.flaps))
+		if(initial(family.shaped_hem))
+			var/datum/bulge_hem/spec = bulge_hem_spec(family, size, sprite_size, digi, shape, toned)
+			if(spec)
+				return spec
 		return bulge_flap(family, size, digi)
 	return null
 

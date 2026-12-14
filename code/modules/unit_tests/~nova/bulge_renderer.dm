@@ -25,7 +25,7 @@
 	return configure_test_penis(owner, sheath) ? owner : null
 
 /// Swaps a wearer's legs the way the legs preference does.
-/datum/unit_test/portal_test/bulge_renderer/proc/set_legs(mob/living/carbon/human/owner, legs)
+/datum/unit_test/proc/set_legs(mob/living/carbon/human/owner, legs)
 	var/datum/client_interface/mock_client = allocate(/datum/client_interface)
 	var/datum/preferences/preferences = allocate(/datum/preferences/preferences_import_test, mock_client)
 	preferences.write_preference(GLOB.preference_entries[/datum/preference/choiced/species], SPECIES_HUMAN)
@@ -163,9 +163,28 @@
 	TEST_ASSERT(!overlay.bulge_anatomy_mask && !overlay.bulge_anatomy_behind, "The penis was drawn through a skirt over briefs.")
 	TEST_ASSERT(isnull(overlay.bulge_uniform_cut) && drawn_leaf(owner, UNIFORM_LAYER)?.icon != cut_skirt, "A skirt over briefs is still drawn cut.")
 	TEST_ASSERT_EQUAL(owner.bulge_pokes_out(), NONE, "The penis poked out of a skirt over briefs.")
+	TEST_ASSERT(!penis.is_exposed(), "A penis held in under a skirt was out.")
+	// Nothing fills the lifted hem, so the skirt tents closed, printed from its own sprite
+	var/datum/sprite_accessory/genital/penis/shape = overlay.sprite_datum.type
+	TEST_ASSERT_EQUAL(overlay.bulge_template, bulge_shape(/datum/bulge_family/skirt/short_closed_lift, TRUE, 4, FALSE, shape, penis.uses_skintones), "A skirt over briefs drew a hollow lifted hem, not the closed tent.")
+	TEST_ASSERT(overlay.bulge_patch, "The closed tent over briefs did not carry the skirt's print.")
+	TEST_ASSERT(penis.apply_arousal_label("Partly aroused"), "The half-hard writer was unavailable.")
+	TEST_ASSERT_EQUAL(overlay.bulge_template, bulge_shape(skirt.bulge_family, FALSE, 4, FALSE, shape, penis.uses_skintones), "Half hard over briefs, the skirt left its own shape.")
+	TEST_ASSERT(penis.apply_arousal_label("Very aroused"), "The hard writer was unavailable.")
 	owner.underwear = "Nude"
 	owner.update_body()
 	TEST_ASSERT(overlay.bulge_anatomy_behind && drawn_leaf(owner, UNIFORM_LAYER)?.icon == cut_skirt, "The skirt was not cut again once the briefs came off under it.")
+
+	// A hard loincloth over a jockstrap isn't lifted but bumps out as half hard does, at the size the jockstrap holds
+	var/obj/item/clothing/under/costume/loincloth/loincloth = allocate(/obj/item/clothing/under/costume/loincloth)
+	owner.dropItemToGround(skirt)
+	TEST_ASSERT(owner.equip_to_slot_if_possible(loincloth, ITEM_SLOT_ICLOTHING), "Could not put the loincloth on.")
+	owner.underwear = /datum/sprite_accessory/clothing/underwear/male_kinky::name
+	owner.update_body()
+	TEST_ASSERT_EQUAL(overlay.bulge_template, bulge_shape(loincloth.bulge_family, FALSE, 4, FALSE, shape, penis.uses_skintones), "A hard loincloth over a jockstrap drew no half-hard bump.")
+	TEST_ASSERT(isnull(overlay.bulge_uniform_cut) && !overlay.bulge_anatomy_behind && !owner.bulge_pokes_out(), "A loincloth over a jockstrap was lifted.")
+	owner.dropItemToGround(loincloth)
+	TEST_ASSERT(owner.equip_to_slot_if_possible(skirt, ITEM_SLOT_ICLOTHING), "Could not put the skirt back on.")
 
 	owner.underwear = /datum/sprite_accessory/clothing/underwear/chastcage::name
 	owner.update_body()
@@ -202,12 +221,12 @@
 	TEST_ASSERT(penis.apply_arousal_label("Very aroused"), "The hard writer was unavailable.")
 	var/obj/item/clothing/under/color/grey/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
 	TEST_ASSERT(owner.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING), "Could not put the jumpsuit on.")
-	var/grey_cloth = overlay.bulge_cloth
+	var/grey_cloth = overlay.bulge_palette?[BULGE_KIND_CLOTH]
 	var/datum/bulge_print_template/shape = overlay.bulge_template
 	var/masks = shape?.mask_union
 	var/list/counts = derived_counts()
 	jumpsuit.set_greyscale("#2255aa")
-	TEST_ASSERT(overlay.bulge_cloth && overlay.bulge_cloth != grey_cloth, "Recolouring the jumpsuit left the bulge grey.")
+	TEST_ASSERT(overlay.bulge_palette?[BULGE_KIND_CLOTH] && overlay.bulge_palette?[BULGE_KIND_CLOTH] != grey_cloth, "Recolouring the jumpsuit left the bulge grey.")
 	TEST_ASSERT_EQUAL(overlay.bulge_template, shape, "Recolouring the jumpsuit changed its shape.")
 	TEST_ASSERT_EQUAL(shape?.mask_union, masks, "Recolouring the jumpsuit made new masks.")
 	TEST_ASSERT_EQUAL(json_encode(derived_counts()), json_encode(counts), "Recolouring an adaptive garment derived an icon.")
@@ -226,7 +245,7 @@
 	var/obj/item/clothing/under/color/grey/dyed = allocate(/obj/item/clothing/under/color/grey)
 	TEST_ASSERT(dyed.dye_item("red"), "The jumpsuit could not be dyed.")
 	TEST_ASSERT(owner.equip_to_slot_if_possible(dyed, ITEM_SLOT_ICLOTHING), "Could not put the dyed jumpsuit on.")
-	TEST_ASSERT(overlay.bulge_cloth && overlay.bulge_cloth != grey_cloth, "A dyed jumpsuit drew its bulge in the old colour.")
+	TEST_ASSERT(overlay.bulge_palette?[BULGE_KIND_CLOTH] && overlay.bulge_palette?[BULGE_KIND_CLOTH] != grey_cloth, "A dyed jumpsuit drew its bulge in the old colour.")
 
 	// An admin's refresh of the GAGS configs from disk (RefreshConfigsFromFile()) while the files on disk are the ones
 	// compiled in: the jumpsuit is still sampled, so its bulge keeps a cloth through a recolour. A config
@@ -234,14 +253,14 @@
 	// compiled files. The config is put back as initialisation left it before anything is asserted.
 	var/datum/greyscale_config/config = SSgreyscale.configurations["[dyed.greyscale_config_worn]"]
 	TEST_ASSERT(config && isnull(config.json_config_hash) && isnull(config.icon_file_hash), "The jumpsuit's worn config is missing, or was refreshed from disk before the test.")
-	var/before = overlay.bulge_cloth
+	var/before = overlay.bulge_palette?[BULGE_KIND_CLOTH]
 	config.Refresh(TRUE)
 	var/list/hashes = list(config.json_config_hash, md5(initial(config.json_config)))
 	dyed.set_greyscale("#2255aa")
-	var/recovered = overlay.bulge_cloth
+	var/recovered = overlay.bulge_palette?[BULGE_KIND_CLOTH]
 	config.json_config_hash = "changed on disk"
 	dyed.set_greyscale("#aa3311")
-	var/changed = overlay.bulge_cloth
+	var/changed = overlay.bulge_palette?[BULGE_KIND_CLOTH]
 	config.json_config_hash = null
 	config.icon_file_hash = null
 	config.json_config = initial(config.json_config)
@@ -251,7 +270,7 @@
 	TEST_ASSERT(hashes[1] == hashes[2], "Refreshed from an unchanged json, the config's hash ([hashes[1]]) is not its compiled json's ([hashes[2]]).")
 	TEST_ASSERT(recovered && recovered != before, "After a refresh from unchanged files, the recoloured jumpsuit's bulge has no cloth in its new colour.")
 	TEST_ASSERT_NULL(changed, "A jumpsuit whose config changed on disk is still sampled for its bulge.")
-	TEST_ASSERT(overlay.bulge_cloth, "With the config as initialisation left it, the jumpsuit's bulge has no cloth.")
+	TEST_ASSERT(overlay.bulge_palette?[BULGE_KIND_CLOTH], "With the config as initialisation left it, the jumpsuit's bulge has no cloth.")
 
 /// The derived icon caches' sizes.
 /datum/unit_test/portal_test/bulge_renderer/recolours/proc/derived_counts()
@@ -377,6 +396,11 @@
 	for(var/image/part as anything in look_images(owner, "behind"))
 		found ||= part.icon == testicles_overlay.sprite_datum.icon
 	TEST_ASSERT(found, "The testicles hidden by the loincloth are not drawn behind it.")
+	// Drawn out with the penis, they're out for everything that asks, but half hard the loincloth hides them again
+	TEST_ASSERT(testicles.is_exposed() && owner.has_balls(REQUIRE_GENITAL_EXPOSED), "Testicles drawn behind the cut loincloth were not out.")
+	TEST_ASSERT(penis.apply_arousal_label("Partly aroused"), "The half-hard writer was unavailable.")
+	TEST_ASSERT(!testicles.is_exposed() && !owner.has_balls(REQUIRE_GENITAL_EXPOSED), "Testicles under a whole loincloth were out.")
+	TEST_ASSERT(penis.apply_arousal_label("Very aroused"), "The hard writer was unavailable.")
 
 	// Testicles drawn in another colour redraw the chest.
 	var/chest_key = owner.icon_render_keys[BODY_ZONE_CHEST]
@@ -493,3 +517,71 @@
 	qdel(second)
 	TEST_ASSERT(QDELETED(second_penis), "A deleted wearer's penis survived.")
 	TEST_ASSERT_NULL(second_look.bulge_wearer, "A deleted wearer's overlay still holds them.")
+
+/**
+ * The per-shape reveal hem (hem.dm) as the renderer draws it. A hard Hemi under the green seifuku draws its fit (the
+ * seifuku cut to it, its cloth and mask) and follows a recolour. A hard Tentacled hangs below the hem, so the seifuku
+ * stays whole, and the penis counts as out but its testicles don't.
+ */
+/datum/unit_test/portal_test/bulge_renderer/hem
+
+/datum/unit_test/portal_test/bulge_renderer/hem/check()
+	var/mob/living/carbon/human/owner = hem_wearer("Hemi", TRUE)
+	TEST_ASSERT_NOTNULL(owner, "No Hemi wearer.")
+	var/obj/item/organ/genital/penis/penis = owner.get_organ_slot(ORGAN_SLOT_PENIS)
+	var/datum/bodypart_overlay/mutant/genital/penis/overlay = penis.bodypart_overlay
+	var/obj/item/organ/genital/testicles/testicles = owner.get_organ_slot(ORGAN_SLOT_TESTICLES)
+	var/obj/item/clothing/under/costume/seifuku/skirt = owner.w_uniform
+	TEST_ASSERT(istype(overlay.bulge_uniform_cut, /datum/bulge_hem), "A hard Hemi's revealing skirt was not cut to its shape.")
+	var/datum/bulge_hem/spec = overlay.bulge_uniform_cut
+	var/datum/bulge_hem_fit/fit = spec.fit_for(overlay.bulge_uncut_icon, overlay.bulge_uncut_state)
+	TEST_ASSERT(fit?.cut && overlay.bulge_cut_icon, "A hard Hemi's revealing skirt fit cuts nothing.")
+	TEST_ASSERT_EQUAL(drawn_leaf(owner, UNIFORM_LAYER)?.icon, overlay.bulge_cut_icon, "The seifuku is not drawn with its fitted cut.")
+	TEST_ASSERT(overlay.bulge_template == fit.template && overlay.bulge_anatomy_mask == fit.mask && overlay.bulge_anatomy_behind && !overlay.bulge_hangs, "The look is not the Hemi's fit.")
+	TEST_ASSERT(!fit.template || overlay.bulge_patch || overlay.bulge_palette?[BULGE_KIND_CLOTH], "The fit's cloth is not drawn.")
+	TEST_ASSERT(owner.bulge_pokes_out() & BULGE_POKES_UNDER_COVER, "The shaft through the fitted skirt does not poke out.")
+	TEST_ASSERT_EQUAL(owner.bulge_testicles_out(), testicles, "The testicles behind the fitted cut are not out.")
+	var/old_cut = overlay.bulge_cut_icon
+	var/old_patch = overlay.bulge_patch
+	skirt.set_greyscale("#3E8E2E#942737#EBEBEB")
+	owner.update_worn_undersuit()
+	owner.update_body()
+	TEST_ASSERT(overlay.bulge_cut_icon && overlay.bulge_cut_icon != old_cut, "The recoloured seifuku kept its old cut.")
+	TEST_ASSERT(!old_patch || (overlay.bulge_patch && overlay.bulge_patch != old_patch), "The recoloured seifuku kept its old cloth.")
+	owner = hem_wearer("Tentacled", FALSE)
+	TEST_ASSERT_NOTNULL(owner, "No Tentacled wearer.")
+	penis = owner.get_organ_slot(ORGAN_SLOT_PENIS)
+	overlay = penis.bodypart_overlay
+	TEST_ASSERT(overlay.bulge_key && overlay.bulge_anatomy_behind && overlay.bulge_hangs, "A hard Tentacled under a revealing skirt does not hang behind it.")
+	TEST_ASSERT_NULL(overlay.bulge_cut_icon, "The skirt a Tentacled hangs below was cut.")
+	TEST_ASSERT_EQUAL(owner.bulge_pokes_out(), BULGE_POKES_UNDER_COVER, "A penis hanging below the hem is not out.")
+	TEST_ASSERT_NULL(owner.bulge_testicles_out(), "The testicles behind a skirt left whole are out.")
+
+/// Returns a wearer of the green seifuku with testicles hidden by clothes and a hard penis of `shape` (its name), 12
+/// inches long (bulge size 4, sprite size 3), on digitigrade legs if `digitigrade`. Null on failure.
+/datum/unit_test/portal_test/bulge_renderer/hem/proc/hem_wearer(shape, digitigrade)
+	var/mob/living/carbon/human/consistent/owner = allocate(/mob/living/carbon/human/consistent)
+	if(digitigrade && !set_legs(owner, DIGITIGRADE_LEGS))
+		return null
+	owner.socks = "Nude"
+	var/obj/item/organ/genital/penis/penis = configure_test_penis(owner, shape_name = shape)
+	if(!penis)
+		return null
+	owner.dna.features["balls_size"] = 3
+	owner.dna.features["testicles_uses_skincolor"] = FALSE
+	owner.dna.features["testicles_uses_skintones"] = FALSE
+	owner.dna.mutant_bodyparts[ORGAN_SLOT_TESTICLES] = build_mutant_part("Pair", list("#FCCCB3"))
+	var/obj/item/organ/genital/testicles/testicles = allocate(/obj/item/organ/genital/testicles, owner.loc)
+	testicles.build_from_dna(owner.dna, ORGAN_SLOT_TESTICLES)
+	var/datum/bodypart_overlay/mutant/genital/testicles_overlay = testicles.bodypart_overlay
+	if(!testicles_overlay.set_appearance_from_dna(owner.dna) || !testicles.Insert(owner, special = TRUE) || !testicles.apply_visibility_label("Hidden by clothes"))
+		return null
+	var/obj/item/clothing/under/costume/seifuku/skirt = allocate(/obj/item/clothing/under/costume/seifuku)
+	skirt.set_greyscale("#942737#3E8E2E#EBEBEB")
+	if(!owner.equip_to_slot_if_possible(skirt, ITEM_SLOT_ICLOTHING))
+		return null
+	penis.set_size(12)
+	if(!penis.apply_arousal_label("Very aroused"))
+		return null
+	owner.setDir(EAST)
+	return owner

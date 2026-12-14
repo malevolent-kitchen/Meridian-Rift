@@ -610,6 +610,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_CLIENT_CONNECT, src)
 	fully_created = TRUE
 	set_fullscreen()
+	restore_chat_width() // APHELION EDIT ADDITION - CHAT_WIDTH
 
 //////////////
 //DISCONNECT//
@@ -1096,6 +1097,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 					else
 						winset(src, "default-[REF(key)]", "parent=default;name=[key];command=")
 	calculate_move_dir()
+	SEND_SIGNAL(mob, COMSIG_MOB_HOTKEYS_UPDATED)
 
 /client/proc/change_view(new_size)
 	if (isnull(new_size))

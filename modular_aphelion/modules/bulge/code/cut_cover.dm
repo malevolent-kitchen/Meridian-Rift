@@ -44,7 +44,7 @@
  * (bulge_held_size()). Decided as bulge_resolve() decides it, without the drawn appearance.
  */
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_wanted_cut(mob/living/carbon/human/wearer, slot)
-	var/obj/item/organ/genital/penis/penis = wearer.get_organ_slot(ORGAN_SLOT_PENIS)
+	var/obj/item/organ/genital/penis/penis = wearer.organs_slot[ORGAN_SLOT_PENIS]
 	var/obj/item/bodypart/chest = penis?.bodypart_owner
 	if(penis?.bodypart_overlay != src || penis.aroused != AROUSAL_FULL || !chest || chest.is_husked || hidden_by_device || device_state || isnull(sprite_datum))
 		return null
@@ -59,7 +59,7 @@
 	if(!cover || bulge_cover_slot(cover) != slot)
 		return null
 	var/datum/bulge_family/family = bulge_cover_family(cover)
-	if(!family)
+	if(!family || (!initial(family.loincloth) && !initial(family.flaps)))
 		return null
 	var/digi = isvox(wearer) || (wearer.bodyshape & BODYSHAPE_DIGITIGRADE)
 	var/size = bulge_size(penis.genital_size)
@@ -77,7 +77,8 @@
  *
  * Arguments:
  * * standing - the appearance build_worn_icon() or make_appearance() built.
- * * cut - the cut: a flap (/datum/bulge_print_template) or a loincloth's derived cut (/datum/bulge_sheet_state).
+ * * cut - the cut: a flap (/datum/bulge_print_template), a loincloth's derived cut (/datum/bulge_sheet_state), or a
+ *   per-shape hem's spec (/datum/bulge_hem). For a spec, the cut is its fit's cut on the drawn sprite.
  * * slot - UNIFORM_LAYER or BODY_LAYER.
  * * uniform - the uniform drawn, for a uniform: its accessories keep their pixels.
  */
@@ -90,7 +91,10 @@
 	var/state = leaf.icon_state
 	if(!isfile(sprite))
 		return
-	var/cut_icon = bulge_cut_sprite(sprite, state, cut)
+	cut = bulge_fitted_cut(cut, sprite, state)
+	if(!cut)
+		return
+	var/cut_icon = bulge_cut_sprite(sprite, state, cut, TRUE)
 	if(!cut_icon)
 		return
 	leaf.icon = cut_icon
@@ -102,12 +106,12 @@
 	if(children)
 		leaf.underlays = children
 	if(nested)
-		var/list/copied_overlays = standing.overlays.Copy()
-		var/list/siblings = bulge_cut_siblings(copied_overlays, cut) || copied_overlays.Copy()
-		siblings[1] = leaf
-		standing.overlays = siblings
 		if(slot == UNIFORM_LAYER)
-			bulge_uncut_over = copied_overlays
+			bulge_uncut_over = standing.overlays.Copy()
+		var/list/siblings = standing.overlays.Copy()
+		siblings[1] = leaf
+		bulge_cut_siblings(siblings, cut)
+		standing.overlays = siblings
 	if(slot == UNIFORM_LAYER)
 		bulge_uncut_icon = sprite
 		bulge_uncut_state = state
@@ -137,22 +141,16 @@
 		cut_children[index] = cut_child
 	return cut_children
 
-/**
- * The overlays of a nested worn appearance's root as they are drawn over its cut sprite, or null when none changes:
- * from the second on (the first is the drawn sprite), what the garment draws over its sprite (its blood), each on the
- * tile cut the same way, its own children cut as bulge_cut_children() cuts the sprite's (a stain's glow, drawn from the
- * stain's sprite, takes the stain's cut).
- */
-/datum/bodypart_overlay/mutant/genital/penis/proc/bulge_cut_siblings(list/overlays, datum/cut)
-	var/list/siblings
-	for(var/index in 2 to length(overlays))
-		var/image/over = overlays[index]
+/// Cut the remaining overlays (blood, dirt) in the private copy of the root. The first entry is already cut.
+/// A stain's glow takes the same cut as the stain.
+/datum/bodypart_overlay/mutant/genital/penis/proc/bulge_cut_siblings(list/siblings, datum/cut)
+	for(var/index in 2 to length(siblings))
+		var/image/over = siblings[index]
 		if(over.pixel_x || over.pixel_y || over.pixel_w || over.pixel_z)
 			continue // Drawn off the tile: the cut would not fit it.
 		var/child_cut = bulge_cut_sprite(over.icon, over.icon_state, cut)
 		if(!child_cut)
 			continue
-		siblings ||= overlays.Copy()
 		var/mutable_appearance/cut_child = new(over)
 		cut_child.icon = child_cut
 		cut_child.icon_state = ""
@@ -160,14 +158,6 @@
 		if(glow)
 			cut_child.overlays = glow
 		siblings[index] = cut_child
-	return siblings
-
-/// A sprite cut by a flap (/datum/bulge_print_template) or by a loincloth's derived cut (/datum/bulge_sheet_state),
-/// or null.
-/proc/bulge_cut_sprite(sprite, state, datum/cut)
-	if(istype(cut, /datum/bulge_print_template))
-		return bulge_cut_cover_flap(sprite, state, cut)
-	return bulge_cut_cover_patch(sprite, state, cut)
 
 /// Whether a child of a uniform's drawn sprite is one of its accessories (get_accessory_overlays()): drawn in the
 /// accessory's worn state, whichever file the wearer's species draws it from.

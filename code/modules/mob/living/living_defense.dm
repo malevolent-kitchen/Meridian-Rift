@@ -641,6 +641,7 @@
 		return FALSE
 	if(shock_damage < 1)
 		return FALSE
+	SEND_SIGNAL(src, COMSIG_LIVING_ELECTROCUTED, shock_damage, source, siemens_coeff, flags) // APHELION EDIT ADDITION - SYNTH_WOUNDS
 	if(!(flags & SHOCK_ILLUSION))
 		adjust_fire_loss(shock_damage)
 		if(get_fire_loss() > 100)

@@ -1,7 +1,6 @@
 ///Cooldown for the Reset Lobby Menu HUD verb
 #define RESET_HUD_INTERVAL 15 SECONDS
 /mob/dead/new_player
-	flags_1 = NONE
 	invisibility = INVISIBILITY_ABSTRACT
 	density = FALSE
 	stat = DEAD
@@ -107,7 +106,8 @@
 		observer.persistent_client.time_of_death = world.time
 
 	observer.update_appearance()
-	observer.stop_sound_channel(CHANNEL_LOBBYMUSIC)
+	if(observer.client?.prefs?.read_preference(/datum/preference/toggle/sound_lobby_join_continue))
+		observer.stop_sound_channel(CHANNEL_LOBBYMUSIC)
 	deadchat_broadcast(" has observed.", "<b>[observer.real_name]</b>", follow_target = observer, turf_target = get_turf(observer), message_type = DEADCHAT_DEATHRATTLE)
 	QDEL_NULL(mind)
 	qdel(src)
@@ -130,7 +130,11 @@
 /// Updates the ready report for this player
 /mob/dead/new_player/proc/update_ready_report()
 	if(ready != PLAYER_READY_TO_PLAY)
-		SSticker.ready_jobs -= ckey
+		if(SSticker.ready_jobs[ckey])
+			SSticker.ready_jobs -= ckey
+			// Everyone unreadies on Logout() as they spawn in, so we stop redoing it once the round is setting up
+			if(SSticker.current_state <= GAME_STATE_PREGAME)
+				SSticker.update_aggregate_ready_report()
 		return
 	if(SSticker.HasRoundStarted())
 		return
@@ -416,7 +420,8 @@
 	if(!.)
 		return
 	new_character.PossessByPlayer(key) //Manually transfer the key to log them in,
-	new_character.stop_sound_channel(CHANNEL_LOBBYMUSIC)
+	if(new_character.client?.prefs?.read_preference(/datum/preference/toggle/sound_lobby_join_continue))
+		new_character.stop_sound_channel(CHANNEL_LOBBYMUSIC)
 	var/area/joined_area = get_area(new_character.loc)
 	if(joined_area)
 		joined_area.on_joining_game(new_character)

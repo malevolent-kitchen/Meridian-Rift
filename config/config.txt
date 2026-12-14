@@ -209,7 +209,7 @@ IPINTEL_REJECT_BAD
 # RULESURL https://meridian-wiki.a13.info/wiki/Server_Policies
 
 ## Github address
-# GITHUBURL https://github.com/AphelionDevelopment/Meridian-Rift
+# GITHUBURL https://github.com/malevolent-kitchen/Meridian-Rift
 
 ## Discord bot command prefix, if the discord bot is used
 # DISCORDBOTCOMMANDPREFIX ?

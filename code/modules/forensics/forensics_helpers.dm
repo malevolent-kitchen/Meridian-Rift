@@ -152,7 +152,7 @@
 /obj/item/clothing/gloves/add_blood_DNA(list/blood_dna, list/datum/disease/diseases)
 	. = ..()
 	if (. && has_blood_flag(blood_dna, BLOOD_COVER_ITEMS))
-		transfer_blood = min(transfer_blood, rand(2, 4))
+		transfer_blood = max(transfer_blood, rand(2, 4)) // APHELION EDIT CHANGE - min() pinned clean gloves at 0, so they never passed blood on - ORIGINAL: transfer_blood = min(transfer_blood, rand(2, 4))
 
 /turf/add_blood_DNA(list/blood_dna, list/datum/disease/diseases)
 	var/obj/effect/decal/cleanable/blood/splatter/blood_splatter = locate() in src
@@ -223,10 +223,18 @@
 	if(dirty_hands || dirty_feet || !length(all_worn))
 		if(isnull(forensics))
 			forensics = new(src)
+		// APHELION EDIT ADDITION START - a sink must leave DNA also found on bare feet or skin
+		if(dirty_hands && !dirty_feet)
+			for(var/gene in blood_DNA_to_add)
+				if(!forensics.blood_DNA?[gene])
+					LAZYADD(hand_blood_dna, gene)
+		else
+			LAZYREMOVE(hand_blood_dna, blood_DNA_to_add)
+		// APHELION EDIT ADDITION END
 		forensics.inherit_new(blood_DNA = blood_DNA_to_add)
 
 	if(dirty_hands)
-		blood_in_hands = min(blood_in_hands, rand(2, 4))
+		blood_in_hands = max(blood_in_hands, rand(2, 4)) // APHELION EDIT CHANGE - min() pinned clean hands at 0, so they never passed blood on - ORIGINAL: blood_in_hands = min(blood_in_hands, rand(2, 4))
 
 	if(dirty_feet)
 		AddComponent(/datum/component/bloodysoles/feet, blood_DNA_to_add) // Add blood to our feet

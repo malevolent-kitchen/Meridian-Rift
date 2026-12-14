@@ -25,6 +25,12 @@
 	AddComponent(/datum/component/personal_crafting, ui_human_crafting)
 	AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 0.6, -6) // NOVA EDIT CHANGE - AESTHETICS - ORIGINAL: AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
 	AddComponent(/datum/component/bloodysoles/feet)
+	// APHELION EDIT ADDITION START - DIRT
+#ifdef DIRT_SOURCES
+	if(!isdummy(src))
+		AddComponent(/datum/component/dirt_sources)
+#endif
+	// APHELION EDIT ADDITION END
 	AddElement(/datum/element/ridable, /datum/component/riding/creature/human)
 	AddElement(/datum/element/strippable, GLOB.strippable_human_items, TYPE_PROC_REF(/mob/living/carbon/human/, should_strip))
 	var/static/list/loc_connections = list(
@@ -84,9 +90,14 @@
 	add_to_all_human_data_huds()
 
 /mob/living/carbon/human/reset_perspective(atom/new_eye, force_reset = FALSE)
-	if(dna?.species?.prevent_perspective_change && !force_reset) // This is in case a species needs to prevent perspective changes in certain cases, like Dullahans preventing perspective changes when they're looking through their head.
-		update_fullscreen()
-		return
+	if(!force_reset)
+		return ..()
+
+	var/potential_perspective_list = list()
+	var/result = SEND_SIGNAL(src, COMSIG_HUMAN_FORCED_PERSPECTIVE_MANAGEMENT, potential_perspective_list, new_eye, force_reset)
+	if(result & COMSIG_UPDATE_NEW_PERSPECTIVE)
+		return ..(potential_perspective_list[1])
+
 	return ..()
 
 /mob/living/carbon/human/Topic(href, href_list)
@@ -656,7 +667,14 @@
 
 	if(gloves)
 		gloves.wash(clean_types)
-	else if((clean_types & CLEAN_TYPE_BLOOD) && blood_in_hands > 0)
+	else if((clean_types & CLEAN_TYPE_BLOOD) && (blood_in_hands > 0 || hand_blood_dna)) // APHELION EDIT CHANGE - blood can outlast the transfer count - ORIGINAL: else if((clean_types & CLEAN_TYPE_BLOOD) && blood_in_hands > 0)
+		// APHELION EDIT ADDITION START - a later scrub must not pick up blood already washed off
+		if(hand_blood_dna)
+			LAZYREMOVE(forensics.blood_DNA, hand_blood_dna)
+			hand_blood_dna = null
+			cached_blood_color = null
+			cached_blood_emissive = null
+		// APHELION EDIT ADDITION END
 		blood_in_hands = 0
 		update_worn_gloves()
 
@@ -682,6 +700,10 @@
  */
 /mob/living/carbon/human/wash(clean_types)
 	. = ..()
+	// APHELION EDIT ADDITION START - a full wash already cleared the forensic record
+	if(clean_types & CLEAN_TYPE_BLOOD)
+		hand_blood_dna = null
+	// APHELION EDIT ADDITION END
 	if(!is_mouth_covered() && clean_lips())
 		. |= COMPONENT_CLEANED
 
@@ -756,6 +778,11 @@
 /mob/living/carbon/human/fully_heal(heal_flags = HEAL_ALL)
 	if(heal_flags & HEAL_NEGATIVE_MUTATIONS)
 		for(var/datum/mutation/existing_mutation in dna.mutations)
+			// APHELION EDIT ADDITION START - a heal never starts a genetic meltdown
+			// We keep a mutation that holds the genes stable, losing it would melt down someone who was fine
+			if(existing_mutation.instability < 0 && dna.stability + existing_mutation.instability * GET_MUTATION_STABILIZER(existing_mutation) <= 0)
+				continue
+			// APHELION EDIT ADDITION END
 			if(existing_mutation.quality != POSITIVE && existing_mutation.remove_on_aheal)
 				dna.remove_mutation(existing_mutation, GLOB.standard_mutation_sources)
 

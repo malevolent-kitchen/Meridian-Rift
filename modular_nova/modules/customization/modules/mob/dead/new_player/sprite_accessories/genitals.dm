@@ -56,15 +56,16 @@
 
 	switch(badonkers.visibility_preference)
 		if(GENITAL_HIDDEN_BY_CLOTHES)
-			// Single source of coverage truth, shared with is_exposed() - render
-			return badonkers.hidden_by_clothing(target_mob, !isnull(bodypart_overlay))
+			// Single source of coverage truth, shared with is_exposed() - render. Examine follows is_exposed() too, and
+			// describes a genital shown over its clothing like a bare one
+			return badonkers.hidden_by_clothing(target_mob, !isnull(bodypart_overlay)) && (bodypart_overlay || !badonkers.is_shown_over_clothing())
 		if(GENITAL_CUSTOM)
 			// get_effective_layer_mode(), inline: any custom layer but the normal one draws over clothing.
 			var/datum/bodypart_overlay/mutant/genital/overlay = badonkers.bodypart_overlay
 			var/layer_mode = overlay?.layer_mode
 			if(layer_mode && layer_mode != GENITAL_LAYER_NORMAL)
 				return FALSE
-			return badonkers.hidden_by_clothing(target_mob, !isnull(bodypart_overlay))
+			return badonkers.hidden_by_clothing(target_mob, !isnull(bodypart_overlay)) && (bodypart_overlay || !badonkers.is_shown_over_clothing())
 	//If not hidden-by-clothes or custom, it defaults to always hidden
 	return TRUE
 

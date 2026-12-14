@@ -7,6 +7,7 @@
 import { useAtomValue } from 'jotai';
 import { KitchenSink } from './debug/KitchenSink';
 import { backendStateAtom } from './events/store';
+import { readyIconMapUrlAtom } from './iconMap'; // APHELION EDIT ADDITION - ICON_MAP - tg #98320
 import { LoadingScreen } from './interfaces/common/LoadingScreen';
 import { Window } from './layouts';
 
@@ -99,6 +100,10 @@ export function getRoutedComponent(name: string) {
 
 export function RoutedComponent() {
   const { suspended, config, debug } = useAtomValue(backendStateAtom);
+  // APHELION EDIT ADDITION START - ICON_MAP - tg #98320
+  // DmIcon reads a global. Redraw only when a map becomes available or is cleared.
+  useAtomValue(readyIconMapUrlAtom);
+  // APHELION EDIT ADDITION END
 
   if (suspended) {
     return <SuspendedWindow />;

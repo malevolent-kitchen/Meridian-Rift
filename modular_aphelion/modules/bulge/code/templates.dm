@@ -99,6 +99,11 @@ BULGE_GLOBAL_ALIST(bulge_flap_memo)
 /// Precoloured printed patches by identity: family -> penis shape (or the family) -> BULGE_SHAPE_SLOT ->
 /// /datum/bulge_sheet_state or FALSE.
 BULGE_GLOBAL_ALIST(bulge_printed_patch_memo)
+/// Revealing skirts' per-shape hem specs by identity (hem.dm): family -> penis shape -> BULGE_HEM_SLOT (1-224: the
+/// drape slot, plus 112 on digitigrade legs) -> /datum/bulge_hem or FALSE.
+BULGE_GLOBAL_ALIST(bulge_hem_memo)
+/// Loincloths' per-shape hem fits by identity, keyed like bulge_hem_memo: a /datum/bulge_hem_fit or FALSE.
+BULGE_GLOBAL_ALIST(bulge_loin_memo)
 /// Sheet states by "[sheet]|[state]", a derived state's sheet left empty: one /datum/bulge_sheet_state per state however
 /// many identities draw it.
 GLOBAL_LIST(bulge_sheet_states)
@@ -149,6 +154,9 @@ GLOBAL_LIST(bulge_sheet_states)
 	var/pixel_y = 0
 	/// Whether the state has any opaque pixel, for a mask: null until bulge_mask_shows() reads it.
 	var/shows_any
+	/// A derived cut's moves (hem.dm): the cover's own pixels it copies to where a raised hem lifts them, facing south,
+	/// north, east and west, as flat (index, source index) pairs, or null. Only the cover's own sprite takes them.
+	var/list/moves
 
 /// The one /datum/bulge_sheet_state for a sheet's state, or null when the sheet has no such state; with no sheet
 /// (`icon_file` null), the one for the derived state of that name.
@@ -391,6 +399,13 @@ GLOBAL_LIST(bulge_sheet_states)
 	cache ||= alist()
 	cache[key] = found || FALSE
 	return found
+
+/// Returns a sprite's pixels (bulge_sprite_pixels()) as a list of 1024, TRUE by index. All null for a null state.
+/proc/bulge_sprite_grid(icon_file, icon_state, facing, whole)
+	. = new /list(1024)
+	var/list/found = icon_state ? bulge_sprite_pixels(icon_file, icon_state, facing, whole) : null
+	for(var/index = 1; index <= length(found); index += 2)
+		.[found[index]] = TRUE
 
 /**
  * The state of a penis shape's sprite a shape past small_cap is derived from, as the approved previews chose it: drawn
@@ -803,7 +818,7 @@ GLOBAL_LIST(bulge_sheet_states)
 
 /**
  * The flap a revealing skirt cuts away from its cover when hard, as a decoded mask (a /datum/bulge_print_template,
- * every pixel cloth) for bulge_cut_cover_flap(), or null when the family cuts none. Named as the skirt's hard shape,
+ * every pixel cloth) for bulge_cut_sprite(), or null when the family cuts none. Named as the skirt's hard shape,
  * in skirt_flaps.dmi.
  */
 /proc/bulge_flap(family, size, digi)
@@ -917,10 +932,7 @@ GLOBAL_LIST(bulge_sheet_states)
 	template = new
 	template.key = name
 	template.icon_state = name
-	var/list/garment = new /list(1024)
-	pixels = bulge_sprite_pixels(initial(family.worn_icon), initial(family.worn_icon_state), SOUTH, TRUE)
-	for(var/index = 1; index <= length(pixels); index += 2)
-		garment[pixels[index]] = TRUE
+	var/list/garment = bulge_sprite_grid(initial(family.worn_icon), initial(family.worn_icon_state), SOUTH, TRUE)
 	for(var/row in list(hem, BULGE_DRAPE_TOP))
 		for(var/column in initial(family.first_column) to initial(family.last_column))
 			if(garment[row * 32 + column + 1])
@@ -998,10 +1010,7 @@ GLOBAL_LIST(bulge_sheet_states)
 			var/edge_y = initial(family_type.start_y)
 			var/list/erased = list()
 			for(var/facing in facings)
-				var/list/kept = new /list(1024)
-				var/list/pixels = bulge_sprite_pixels(initial(family_type.worn_icon), initial(family_type.worn_icon_state), facing, TRUE)
-				for(var/index = 1; index <= length(pixels); index += 2)
-					kept[pixels[index]] = TRUE
+				var/list/kept = bulge_sprite_grid(initial(family_type.worn_icon), initial(family_type.worn_icon_state), facing, TRUE)
 				var/list/gone = list()
 				for(var/row in top to top + BULGE_LOINCLOTH_CUTS_SIZE - 1)
 					for(var/column in BULGE_LOINCLOTH_CUTS_X to BULGE_LOINCLOTH_CUTS_X + BULGE_LOINCLOTH_CUTS_SIZE - 1)

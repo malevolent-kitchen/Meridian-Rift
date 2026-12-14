@@ -196,11 +196,16 @@
  *
  * It stays current because whatever starts or ends a look (arousal, clothing, a device, layering, organs) ends in the
  * body update that resolves it; asked between such a change and its body update, it answers what is still drawn.
+ *
+ * Returns the penis overlay holding the look, or null.
  */
 /mob/living/carbon/human/proc/has_bulge()
+	RETURN_TYPE(/datum/bodypart_overlay/mutant/genital/penis)
 	var/obj/item/organ/genital/penis/penis = get_organ_slot(ORGAN_SLOT_PENIS)
 	var/datum/bodypart_overlay/mutant/genital/penis/overlay = penis?.bodypart_overlay
-	return istype(overlay) && !isnull(overlay.bulge_key) && overlay.bulge_wearer == src
+	if(!istype(overlay) || isnull(overlay.bulge_key) || overlay.bulge_wearer != src)
+		return null
+	return overlay
 
 /// The worn device closing off the genital in `slot`, like a chastity cage, or null.
 /mob/living/carbon/human/proc/get_blocking_device(slot)

@@ -27,11 +27,6 @@ map icebox
 	votable
 endmap
 
-map catwalkstation
-	minplayers 25
-	votable
-endmap
-
 map metastation
 	minplayers 25
 	#voteweight 0.5
@@ -99,5 +94,10 @@ map oceanpubby
     votable
 endmap
 
+map MetamorphicStation
+	votable
+endmap
+
 map runtimestation_minimal
 endmap
+

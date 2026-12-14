@@ -13,17 +13,18 @@
 
 /datum/quirk/system_shock/add(client/client_source)
 	if(issynthetic(quirk_holder))
-		RegisterSignals(quirk_holder, list(COMSIG_LIVING_ELECTROCUTE_ACT, COMSIG_LIVING_MINOR_SHOCK), PROC_REF(on_electrocute))
+		RegisterSignals(quirk_holder, list(COMSIG_LIVING_ELECTROCUTED, COMSIG_LIVING_MINOR_SHOCK), PROC_REF(try_system_shock))
 
 /datum/quirk/system_shock/remove()
-	UnregisterSignal(quirk_holder, list(COMSIG_LIVING_ELECTROCUTE_ACT, COMSIG_LIVING_MINOR_SHOCK))
+	UnregisterSignal(quirk_holder, list(COMSIG_LIVING_ELECTROCUTED, COMSIG_LIVING_MINOR_SHOCK))
 
 /datum/quirk/system_shock/is_species_appropriate(datum/species/mob_species)
 	if (!ispath(mob_species, /datum/species/synthetic))
 		return FALSE
 	return ..()
 
-/datum/quirk/system_shock/proc/on_electrocute()
+/// Reboot on a successful electrocution or a minor shock unless we're on cooldown.
+/datum/quirk/system_shock/proc/try_system_shock()
 	SIGNAL_HANDLER
 
 	if(COOLDOWN_FINISHED(src, system_shock_cooldown))

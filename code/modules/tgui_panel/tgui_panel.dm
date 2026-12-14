@@ -94,6 +94,14 @@
 		client.admin_music_volume = payload["volume"]
 		return TRUE
 
+	if(type == "audio/playing")
+		client.web_music_playing = payload["playing"]
+		if(client.web_music_playing && client.prefs.read_preference(/datum/preference/toggle/sound_ambience_mute_during_music))
+			client.mob?.stop_sound_channel(CHANNEL_AMBIENCE)
+			if(client in SSambience.ambience_listening_clients)
+				SSambience.ambience_listening_clients[client] = world.time
+		return TRUE
+
 	if(type == "audio/protected")
 		if(!admins_warned)
 			message_admins(span_notice("Audio returned a protected playback error, likely due to being copyrighted."))
@@ -105,6 +113,12 @@
 		analyze_telemetry(payload)
 		return TRUE
 
+	// APHELION EDIT ADDITION START - CHAT_WIDTH
+	if(type == "chatWidth/resized")
+		client.chat_width_resized()
+		return TRUE
+
+	// APHELION EDIT ADDITION END
 	if(type == "verbs/request_verbs")
 		client.init_verbs()
 		if(!client?.holder)

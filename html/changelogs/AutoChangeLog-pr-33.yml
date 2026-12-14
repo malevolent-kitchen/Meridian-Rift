@@ -1,0 +1,4 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - image: "moved tapered (alt) sprite down and over 1 px"

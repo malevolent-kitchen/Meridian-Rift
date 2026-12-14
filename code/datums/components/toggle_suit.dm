@@ -24,9 +24,11 @@
 	RegisterSignal(parent, COMSIG_CLICK_ALT, PROC_REF(on_click_alt))
 	RegisterSignal(parent, COMSIG_ATOM_EXAMINE, PROC_REF(on_examine))
 	RegisterSignal(parent, COMSIG_ATOM_REQUESTING_CONTEXT_FROM_ITEM, PROC_REF(on_adding_context))
+	RegisterSignal(parent, COMSIG_OBJ_RESKIN, PROC_REF(on_reskin)) // APHELION EDIT ADDITION - reskins keep the toggle
 
 /datum/component/toggle_icon/UnregisterFromParent()
 	UnregisterSignal(parent, list(COMSIG_CLICK_ALT, COMSIG_ATOM_EXAMINE, COMSIG_ATOM_REQUESTING_CONTEXT_FROM_ITEM))
+	UnregisterSignal(parent, COMSIG_OBJ_RESKIN) // APHELION EDIT ADDITION - reskins keep the toggle
 
 /*
  * Signal proc for COMSIG_CLICK_ALT.
@@ -98,3 +100,24 @@
 	if(isitem(source))
 		var/obj/item/item_source = source
 		item_source.update_slot_icon()
+// APHELION EDIT ADDITION START - Reskins keep the toggle
+/// A skin supplies the closed state. Restore the toggle before the caller redraws the slot.
+/datum/component/toggle_icon/proc/on_reskin(atom/source)
+	SIGNAL_HANDLER
+
+	var/closed_state = source.icon_state
+	if(toggled && closed_state == "[source.base_icon_state || inferred_base_icon_state]_t")
+		return // the skin left the icon alone
+
+	if(source.base_icon_state)
+		source.base_icon_state = closed_state
+	else
+		inferred_base_icon_state = closed_state
+
+	var/obj/item/item_source = astype(source, /obj/item)
+	if(item_source && item_source.worn_icon_state == closed_state)
+		item_source.worn_icon_state = null // otherwise the worn sprite stays closed
+
+	if(toggled)
+		source.icon_state = "[closed_state]_t"
+// APHELION EDIT ADDITION END

@@ -1,4 +1,4 @@
-https://github.com/AphelionDevelopment/Meridian-Rift/pull/
+https://github.com/malevolent-kitchen/Meridian-Rift/pull/
 
 ## Departmental OOC channels
 

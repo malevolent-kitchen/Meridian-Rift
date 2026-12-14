@@ -1,0 +1,6 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "toggleable clothing such as jackets can be opened and closed again after being reskinned, including skins picked in the loadout."
+  - rscdel: "the HoS parade jacket no longer offers the HoS coat reskins"
+  - qol: "Alt-click now opens or closes the croptop bomber jacket. Alt-right-click opens its reskin menu."

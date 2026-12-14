@@ -1,0 +1,78 @@
+2026-12-13:
+  FlufflesTheDog:
+  - bugfix: Modular stack recipes (such as smithing/glassblowing stuff) shows up in
+      the crafting menu
+  - rscadd: Lobby music now continues to the end of the track after joining the game.
+      There's a new config option to disable this behavior.
+  IsBannedFromArgo:
+  - rscadd: Workboots (Black) aka "tactical work boots" are now available in the loadout.
+  - bugfix: Chaps worn as a Uniform no longer incorrectly cover the Groin, now only
+      covering the legs.
+  - qol: The "Shorter Loincloth" is now a reskin on the default Loincloth
+  - rscadd: '"Halves" Cat Ears'
+  - rscadd: '"Sweet Bow" and "Back Bow" are now reskins on the "Large Bow"'
+  - rscdel: Removed "Sweet Bow" and "Back Bow"
+  - qol: Your voice will now only Soapbox when stood on a CLOSED crate (Being in an
+      open crate won't amplify your voice)
+  YuiY1997:
+  - map: adds new areas to the map, edits existing areas to fit a more fucked up and
+      evil setting
+  - config: adds map to the map rotation
+  vinylspiders:
+  - qol: adds a "Remember chat width" game preference. while it is on, the divider
+      between the map and the chat stays where you drag it across relogs
+  - rscadd: robotic limbs get tg's robotic blunt and burn wounds, with new surgeries
+      to realign a collapsed superstructure and secure detached fastenings
+  - rscadd: severe and critical robotic blunt and burn wounds leave metal scars
+  - rscadd: robotics on every station has a chilled dinitrogen plasmide spray
+  - rscdel: removed the old synth blunt and burn wounds, including chest oscillation,
+      job-based repair bonuses, hand-molding and the burn temperature readout
+  - balance: a collapsed superstructure can be repaired with surgery, an RCD, a plunger,
+      or heat and a crowbar
+  - balance: loosened screws can happen on robotic chests, and need 30 damage on any
+      limb
+  - balance: dinitrogen plasmide slows whoever has it in their body, and overdoses
+      at 60u
+  - balance: a shock that jumps to someone holding the shocked person respects their
+      own gloves and shock immunity
+  - balance: System Shock does not reboot you when your gloves or immunity block the
+      shock
+  - balance: teshari advanced augments are fully robotic, so they can get electrical
+      wounds and are harder to cut off
+  - bugfix: shock immunity reduces electrical wound effects instead of multiplying
+      them by 75
+  - bugfix: organic limbs can no longer get loosened screws
+  - bugfix: robotic burn wounds stop heating the body just under the point where it
+      rolls more burn wounds
+  - bugfix: a scanned robotic limb reboots faster with a multitool, not slower
+  - bugfix: prying open a robotic limb only shocks you when the limb can shock
+  - bugfix: repairing a robotic limb stops if the limb comes off partway
+  - bugfix: severe and critical pierce electrical wounds use their own status effect,
+      and severe ones leave the right scar
+  - bugfix: better sutures repair more electrical damage instead of less
+  - bugfix: electrical wounds show when you examine a detached limb
+  - bugfix: robofoam no longer always causes pain
+  - bugfix: the pierce bleeding help link works
+  - map: added a dinitrogen plasmide spray to robotics on VoidRaptor, Blueshift, Ouroboros,
+      Serenity, Snowglobe and Ocean Pubby
+  - code_imp: holosynth uses direct references with cleanup instead of weak references
+      where it can
+  - refactor: simplified the electrical damage wound code
+  - bugfix: you can no longer lick and smell people across time and space
+  - bugfix: removing a floor tile with the RTD no longer deletes a weakpoint crack
+      under it. it can be fixed via welding
+  - bugfix: fixes an issue where sometimes if you used a rag on an unrelated mess
+      it would come out bloody
+  - bugfix: improves the appearance of skirt bulges
+  - bugfix: fixed an issue that would result in the comms console opening up a new
+      prompt every second for admins
+  - bugfix: the reskin radial shows the default skin correctly on greyscale loadout
+      items that already have a skin, such as the Giant Scarf.
+  - bugfix: basic mobs with no stamina recovery of their own, like cockroaches, now
+      get their stamina back after the regen time
+  - bugfix: a camera's flash now lights whatever holds the camera at that moment,
+      not the container it was made in
+  - bugfix: the camera app no longer overwrites a PDA's flashlight colour and range
+  - bugfix: removing the Cursed quirk now removes its omen, and giving it back no
+      longer runtimes
+  - bugfix: a second omen on an already cursed mob now merges with the right values

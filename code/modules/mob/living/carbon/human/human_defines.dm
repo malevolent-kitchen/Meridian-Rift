@@ -12,7 +12,7 @@
 	mob_biotypes = NONE // The current mob biotypes of human mobs are dependent on the human species (and the organ set bonus)
 	can_be_shoved_into = TRUE
 	initial_language_holder = /datum/language_holder/empty // We get stuff from our species
-	flags_1 = PREVENT_CONTENTS_EXPLOSION_1
+	flags_1 = parent_type::flags_1 | PREVENT_CONTENTS_EXPLOSION_1
 	max_grab = GRAB_KILL
 	examine_thats = "This is"
 
@@ -85,6 +85,10 @@
 
 	/// How many "units of blood" we have on our hands
 	var/blood_in_hands = 0
+	// APHELION EDIT ADDITION START - washing bare hands
+	/// DNA found only on our hands. Bare feet and exposed skin share the same forensic record.
+	var/list/hand_blood_dna
+	// APHELION EDIT ADDITION END
 
 	/// The core temperature of the human compaired to the skin temp of the body
 	var/coretemperature = BODYTEMP_NORMAL

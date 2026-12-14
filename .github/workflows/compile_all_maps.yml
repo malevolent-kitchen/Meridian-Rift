@@ -16,6 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # APHELION EDIT ADDITION START - Sets the BYOND version before the parallel steps. Both of them wrote to GITHUB_ENV at once, which sometimes failed the runner.
+      - name: Configure BYOND version
+        uses: ./.github/actions/configure_byond_version
+
+      # APHELION EDIT ADDITION END
       - parallel:
         - name: Setup Bun
           uses: ./.github/actions/setup_bun
@@ -42,6 +47,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # APHELION EDIT ADDITION START - Sets the BYOND version before the parallel steps. Both of them wrote to GITHUB_ENV at once, which sometimes failed the runner.
+      - name: Configure BYOND version
+        uses: ./.github/actions/configure_byond_version
+
+      # APHELION EDIT ADDITION END
       - parallel:
         - name: Setup Bun
           uses: ./.github/actions/setup_bun

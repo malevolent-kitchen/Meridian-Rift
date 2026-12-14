@@ -49,16 +49,25 @@
 	var/picture_size_x = 2
 	///height of the picture
 	var/picture_size_y = 2
+	/* // APHELION EDIT REMOVAL START - The flash is its own short-lived light, see on_flash()
 	///Internal holder to apply camera light on
 	VAR_PRIVATE/atom/movable/light_holder
 
 /// Special type of component so it does not intefer with the modular computer default lighting system if any
 /datum/component/overlay_lighting/camera
 	dupe_mode = COMPONENT_DUPE_SOURCES
+	*/ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START
+/// The light of one camera flash, it deletes itself when the flash ends
+/obj/effect/dummy/lighting_obj/camera_flash
+	name = "camera flash"
+	light_system = OVERLAY_LIGHT_DIRECTIONAL
+// APHELION EDIT ADDITION END
 
 /obj/item/camera/Initialize(mapload)
 	. = ..()
 
+	/* // APHELION EDIT REMOVAL START - A camera can leave the container it was made in, and this kept hold of it
 	//we do this so if this camera is used as an internal component, the flash will still be visible
 	if(flash_enabled)
 		var/atom/movable/parent = loc
@@ -68,15 +77,18 @@
 			parent = light_holder.loc
 		light_holder.AddComponentFrom(REF(src), /datum/component/overlay_lighting/camera, light_range, light_power, light_color, FALSE, TRUE, FALSE, TRUE)
 
+	*/ // APHELION EDIT REMOVAL END
 	AddComponent(/datum/component/shell, list(new /obj/item/circuit_component/camera, new /obj/item/circuit_component/remotecam/polaroid), SHELL_CAPACITY_SMALL)
 	register_context()
 
+/* // APHELION EDIT REMOVAL START - Nothing of ours is left on a holder
 /obj/item/camera/Destroy(force)
 	if(light_holder)
 		light_holder.RemoveComponentSource(REF(src), /datum/component/overlay_lighting/camera)
 		light_holder = null
 	return ..()
 
+*/ // APHELION EDIT REMOVAL END
 /obj/item/camera/add_context(atom/source, list/context, obj/item/held_item, mob/living/user)
 	context[SCREENTIP_CONTEXT_ALT_LMB] = "Adjust Zoom"
 	context[SCREENTIP_CONTEXT_CTRL_LMB] = "Change Printer Mode"
@@ -150,12 +162,14 @@
 	icon_state = base_icon_state
 	on = TRUE
 
+/* // APHELION EDIT REMOVAL START - The flash light deletes itself
 /// Turns the light/flash off
 /obj/item/camera/proc/flash_end()
 	PRIVATE_PROC(TRUE)
 
 	light_holder.set_light_on(FALSE)
 
+*/ // APHELION EDIT REMOVAL END
 /**
  * Turns the flash quickly on and off when picture is taken
  * Arguments
@@ -171,8 +185,18 @@
 	addtimer(CALLBACK(src, PROC_REF(cooldown)), cooldown)
 	icon_state = "[base_icon_state]_off"
 	if(flash_enabled)
+		/* // APHELION EDIT REMOVAL START
 		light_holder.set_light_on(TRUE)
 		addtimer(CALLBACK(src, PROC_REF(flash_end)), FLASH_LIGHT_DURATION, TIMER_OVERRIDE|TIMER_UNIQUE)
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - We flash from beside the outermost thing we're inside of, so it shows when the camera is an internal component
+		var/atom/movable/flash_source = src
+		while(ismovable(flash_source.loc) && !ismob(flash_source.loc))
+			flash_source = flash_source.loc
+		if(flash_source.loc)
+			var/obj/effect/dummy/lighting_obj/camera_flash/flash = new(flash_source.loc, light_range, light_power, light_color, FLASH_LIGHT_DURATION)
+			flash.setDir(flash_source.dir)
+		// APHELION EDIT ADDITION END
 
 /**
  * Steal souls from all mobs captured in the image

@@ -1,3 +1,5 @@
+/// Sent after electrocute_act accepts a shock, with its adjusted damage, source, conductivity and flags.
+#define COMSIG_LIVING_ELECTROCUTED "living_electrocuted"
 ///from base of living/set_pull_offset(): (mob/living/pull_target, grab_state)
 #define COMSIG_LIVING_SET_PULL_OFFSET "living_set_pull_offset"
 ///from base of living/reset_pull_offsets(): (mob/living/pull_target, override)

@@ -88,7 +88,7 @@
 		qdel(source) //stop moving
 		return MOVELOOP_SKIP_STEP
 
-	source.delay = controller.movement_delay
+	source.set_delay(controller.movement_delay) // APHELION EDIT CHANGE - Keep the one-tick minimum when AI speed changes. ORIGINAL: source.delay = controller.movement_delay
 
 	if(allowed_to_move(source))
 		return NONE

@@ -25,9 +25,11 @@ underwear worn and drawn under that cover, in front of the penis as it is layere
 (`bulge_restraint()`, `bulge_held_size()` in `code/look.dm`):
 
 - The cover draws its own shape at the underwear family's cap for the arousal, where the bulge is bigger: a skirt over
-  briefs or a jockstrap still tents, and a jockstrap under the leotard keeps the leotard's bulge at size 4.
+  briefs or a jockstrap still tents, and a jockstrap under the leotard keeps the leotard's bulge at size 4. A revealing
+  skirt's hard shape is a lifted hem, which is empty while held in, so hard it draws the closed-lift skirt's tent
+  instead (`held_shapes_of`, `code/families.dm`), printed from its own sprite.
 - None of the penis is drawn: no exposed tip or head, no clearance or drape, and the cover is never cut. A hard
-  loincloth over underwear that holds the penis in is not lifted, and draws no bulge.
+  loincloth over underwear that holds the penis in is not lifted, and draws its half-hard bump at the held size.
 - Underwear whose family is `none` (the chastity belt and cage sprites, groin plating) holds it in completely: no bulge
   on any garment over it.
 - Underwear whose own look would show some of the penis at that size and arousal lets it out, and the cover's look is
@@ -44,12 +46,21 @@ that update on. `bulge_cover_name()` names the garment the look is drawn on.
 for it (`self_pokes_out`, `target_pokes_out`) and anything else: `BULGE_POKES_PAST_CLOTH` while some of it is drawn
 over the cloth (`bulge_anatomy_mask`: the tip or head past the garment, what a printed patch leaves bare, the shaft over
 a revealing skirt), `BULGE_POKES_UNDER_COVER` while it is drawn behind a cover cut or lifted for it
-(`bulge_anatomy_behind` on a cover drawn cut: a revealing skirt or a loincloth, hard), NONE otherwise. Any pixel the
+(`bulge_anatomy_behind` on a cover drawn cut: a revealing skirt or a loincloth, hard) or behind a cover a per-shape hem
+leaves whole (`bulge_hangs`, below), NONE otherwise. Any pixel the
 look draws counts, in any facing. It reads a few of the look's vars, so it follows the layering and suits as the
 renderer does. Two looks it does not answer exactly, as the look does not record what of them shows: a penis drawn
 behind a cover not cut for it (a skirt half hard, a long curtain skirt) shows wherever it reaches past the cover, below
 the hem or past the curtain, and is not counted; and the smallest Tentacled (Alt) penis under a hard loincloth counts as
 under the cover, though its drape hides all of it. Answering those exactly would take a test of each such look's pixels.
+
+If a look shows any of the penis, the penis is out, as if bare. Its `is_shown_over_clothing()` is then true
+(`code/look.dm`), so `is_exposed()`, `has_penis(REQUIRE_GENITAL_EXPOSED)` and whatever asks them
+reach it. Examine describes it too, because the genital accessory's `is_hidden()`, asked without an overlay, reads it.
+Testicles the look draws behind its cut cover (`bulge_testicles_out()`) are out the same way, but not behind a cover
+left whole (`bulge_hangs`). The look itself never asks, so this can't feed back into it, and the bulge stays drawn.
+Bulge interactions worded for the cloth alone also require `self_covered` or `target_covered`, so they step aside while
+it is out.
 
 Layered above the underwear, the penis is exposed instead: Nova's `covered_by_clothing()` (`lewd_organs/_genital.dm`)
 does not count the undershirt, underwear or bra over a genital set to Custom "Above underwear", which is drawn over
@@ -81,6 +92,45 @@ same `bulge_held_size()`, so a skirt over underwear that holds the penis in is d
 - **Revealing skirts and loincloths, when hard:** the cover is drawn with its lifted flap cut away (the uniform and
   underwear renders call `bulge_cut_worn()`), and the penis shows through it: under a loincloth's drape, or behind
   the skirt and over its cloth inside the skirt's clearance.
+- **Per-shape hem** (`code/hem.dm`): a family with `shaped_hem` (the revealing skirt classes, the leather and colourable
+  loincloths) fits its hard hem to the penis shape under it. `lab/bulge/hem_rule.py` runs the same rule and records
+  what it draws. Nothing is fitted while underwear holds the penis in. Facing east and west:
+  - today's print (what the family draws hard without a per-shape hem), where it already rests on the shaft
+  - else a strip: the lifted hem one pixel above the shaft, as far as today's print reaches, in the size 4 print's
+    tones, and climbing at most two rows more than that print
+  - else a raised hem (the cue): a shaft rising three rows or more above the skirt's top stands in front of it there,
+    the cloth gives way where the shaft shows above and below it, and the hem's three front columns rise one row
+  - if the penis is mostly below the hem, it hangs: nothing is cut, and it draws behind the whole cover (`bulge_hangs`).
+    Under a skirt the smallest Tentacled (Alt) does the same, as it has no pixels facing east or west to lift the hem.
+    Both count as out, but the testicles don't.
+
+  Facing south takes the east mode. On a skirt, hanging leaves it whole, a raised hem drops the band one row, and any
+  other mode keeps today's band. The shaft then stands in front wherever it rises above the band, and where it shows
+  above and below one or two rows of cloth. On a loincloth, hanging leaves it whole, a raised hem draws a band from the
+  reference drape's top row, and any other mode keeps today's band. The cloth gives way where the shaft shows above and
+  below it.
+
+  A skirt's raised hem is then lifted, so it reads as held up by the shaft (`/datum/bulge_hem_lift`). Facing east and
+  west the hem climbs to the shaft's root, and the cover under it is cut. Hemi, Knotted Hemi (both looks), Tapered
+  (Alt), Barbed Knotted and Flared swoop up a short way in the skirt's shade, over a pocket of its dark inside. The
+  other shapes climb high and long in its outline. Facing south the skirt on both sides of the shaft arches up to it,
+  and the skirt under it is cut. The lift draws only the skirt's own colours, copied off the cover, and never over the
+  shown shaft. Facing south it never draws a band across the shaft. On a side, the lifted edge can cross it. A cover
+  pixel counts as skirt when its colour is one of the skirt's, or within a few levels of one, so a textured skirt's
+  in-between shades are cut with the rest. A cut that leaves the skirt carrying on past it (cover right under it, or a
+  notch of one or two pixels between kept cover) is a hole, and gets its cover back unless the penis is there. A gap
+  the lift opens that the body closes in shows the skirt's dark inside.
+  To find those gaps it reads a reference body, a Human's limb sprites on those legs (`bulge_hem_body()`).
+
+  A loincloth decides on its penis sprite alone: hanging, upright (the raised hem), or its own drape, lifted with a
+  two-row belt stub where no strip fits.
+
+  A fit (`/datum/bulge_hem_fit`) is the rule run on one garment's uncut sprite. It gives the renderer a cut, cloth and
+  the penis drawn over that cloth. The cloth is kinds, or on a printed skirt a patch copied from today's and the size 4
+  print (`bulge_print_patch()`). The cut copies the cover pixels a fit moves, such as the raised hem's (its `moves`), so
+  they aren't drawn as cloth and keep the cover's tint, alpha and filters, worn as underwear too. Where a fit draws
+  exactly today's cut, cloth or mask, it hands back today's datum. A skirt's inputs (`/datum/bulge_hem`) and a
+  loincloth's fit are kept by identity, and a skirt's fits by sprite. Nothing is derived at init.
 - **Sizes 5 to 8:** the penis shows over the cloth inside the shape's exposed mask. Facing east and west, every penis
   shape but the human one takes amendments to the derived shape: no curtain under the tip, the head covered from the
   waistband down where it pokes out above it (but for its two outermost pixels on the waistband), a one-row dip of the
@@ -107,6 +157,7 @@ same `bulge_held_size()`, so a skirt over underwear that holds the penis in is d
   cut covers, a cover's blood kept to the cloth.
 - `code/templates.dm`: the template sheets, the derivation of everything past small_cap, and the accessors that find a
   shape, mask, flap, drape or cut by identity.
+- `code/hem.dm`: the per-shape hem: the rule and its lift, a skirt's inputs by identity, fits, a printed skirt's cloth.
 - `code/families.dm`: the families' data. `code/garment_families.dm`: each garment's family, print, suit rule and
   cloth layer.
 - `code/colour_cache.dm`, `code/adaptive_colour.dm`: the cloth colour sampler and the adaptive palette.
@@ -123,9 +174,9 @@ same `bulge_held_size()`, so a skirt over underwear that holds the penis in is d
   `bras.dm`) and the bra block adding only a built bra (`human_update_icons.dm`, inside Nova's markers);
   underclothes not covering a genital layered above them, in Nova's `covered_by_clothing()` (`_genital.dm`); and the
   bulge interaction requirements, `INTERACTION_REQUIRE_SELF_BULGE` and `INTERACTION_REQUIRE_TARGET_BULGE` and their
-  `_POKES_OUT` pair, in Nova's `~nova_defines/interactions.dm`, checked in Nova's `interaction_datum.dm`, which also
-  fills in the `%[role]_BULGE_COVER%` token, and relayed by Nova's gloryholes (`lewd_portals.dm`), which take a penis
-  that pokes out of its bulge. A wall-stuck body draws no bulge (`portal_hides_bulge()`, read in `bulge_resolve()`).
+  `_POKES_OUT` and `_COVERED` pairs, in `~nova_defines/interactions.dm`, checked in `interaction_datum.dm`, which also
+  fills in the `%[role]_BULGE_COVER%` token, and relayed by the gloryholes (`lewd_portals.dm`), which take a penis that
+  is out of its bulge. A wall-stuck body draws no bulge (`portal_hides_bulge()`, read in `bulge_resolve()`).
 
 ### Adding a garment
 
@@ -133,7 +184,9 @@ Give its type a block in `code/garment_families.dm` naming its family, and only 
 `bulge_printed = TRUE` when its own print should carry onto the bulge, `bulge_cloth_layer` when its cloth is not its
 first GAGS layer, `bulge_suit_rule` for a suit that leaves the groin clear. Subtypes inherit their parent's bulge, so
 a new subtype of a listed garment either keeps it or gets a block of its own. A revealing skirt's hem class is chosen
-by eye (`icons/README.md`). Then update the reviewed manifest (below).
+by eye (`icons/README.md`). A class with `shaped_hem` fits its hard hem to each penis shape on the garment's own
+sprite, but the tests fit only one garment per class, so look at a new one hard with a few shapes. Then update the
+reviewed manifest (below).
 
 Mind the type order: `garment_families.dm` lives in modular_aphelion, which compiles before modular_nova, so its
 blocks declare Nova's garment types before Nova does and move them earlier in BYOND's type order (`typesof()` lists
@@ -175,9 +228,10 @@ Under the large heart boxers it draws the human penis's patch, unless `printed_p
 icon state (and `_untoned` ones where its untoned sprites draw differently), hand-drawn for its profile
 (`icons/README.md`).
 
-The merge that adds it fails `bulge_derivation/pin`, `bulge_derivation` and `bulge_template_identities`, whose frozen
-records count every penis shape. Review its bulges; once they are approved, record the new values the tests print in
-`BULGE_DERIVATION_INPUTS`, `BULGE_DERIVATION_RECORD` and `BULGE_IDENTITIES_RECORD` in
+The merge that adds it fails `bulge_derivation/pin`, `bulge_derivation`, `bulge_template_identities`,
+`bulge_hem_derivation` and `bulge_loin_derivation`, whose frozen records count every penis shape. Review its bulges and
+hard hems. Once they are approved, record the new values the tests print in `BULGE_DERIVATION_INPUTS`,
+`BULGE_DERIVATION_RECORD`, `BULGE_IDENTITIES_RECORD`, `BULGE_HEM_RECORD` and `BULGE_LOIN_RECORD` in
 `code/modules/unit_tests/~nova/bulge_templates.dm`.
 
 ### When the compiler fails in a file you did not touch
@@ -213,6 +267,14 @@ The unit tests:
   states they replaced, which they matched pixel for pixel. `bulge_derivation/pin` pins what they are derived from:
   the penis and testicle sprites, the loincloths' own sprites and the penis shapes' data. Either failing means bulges
   past small_cap look different on screen.
+- `bulge_hem_derivation` fits every `shaped_hem` skirt class (on one garment each), and `bulge_loin_derivation` both
+  loincloths, for every penis shape, (size, sprite size), tone and (skirts only) legs, facing south, east and west. Both
+  hold the rule's invariants: no cloth the hem draws across a shown shaft, a hanging shaft not inside the cover, south in the
+  east mode, a skirt's shaft in front facing south in one piece with no band of one or two rows across it, and a
+  skirt's pixels copied off its cover in the skirt's own colours. Both also hold a frozen record (`BULGE_HEM_RECORD`,
+  `BULGE_LOIN_RECORD`: the facings by mode and a digest of every fitted facing's pixels). The Human skirt is pinned to
+  the pixels in `human_literals()`, and the Human loincloth to today's drape and cut. Either failing means hard hems
+  look different on screen.
 - `bulge_renderer/*` and `portal_test/bulge` test the renderer's behaviour.
 
 #### Reviewing a manifest change

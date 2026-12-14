@@ -165,7 +165,7 @@
 
 /mob/living/basic/Life(seconds_per_tick = SSMOBS_DT)
 	. = ..()
-	if(staminaloss > 0)
+	if(stamina_recovery && staminaloss > 0) // APHELION EDIT CHANGE - A heal of 0 restarted the stamina regen timer every tick - ORIGINAL: if(staminaloss > 0)
 		adjust_stamina_loss(-stamina_recovery * seconds_per_tick)
 
 /mob/living/basic/get_default_say_verb()

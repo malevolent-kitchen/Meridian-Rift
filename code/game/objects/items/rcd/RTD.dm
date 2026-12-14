@@ -377,7 +377,7 @@
 	//begin deconstruction
 	//find & collect all decals
 	var/list/all_decals = list()
-	for(var/obj/effect/decal in floor.contents)
+	for(var/obj/effect/decal/decal in floor.contents) // APHELION EDIT CHANGE - The RTD only deletes decals, not every effect on the tile - ORIGINAL: for(var/obj/effect/decal in floor.contents)
 		all_decals += decal
 	//delete all decals
 	for(var/obj/effect/decal in all_decals)

@@ -13,7 +13,7 @@
  * times a white mask, drawn in the penis's own colours (bulge_masked_icon()).
  *
  * A cut cover is the cover garment with its lifted part removed, for skirts and loincloths that reveal: by the skirt's
- * flap (bulge_cut_cover_flap()) or by a loincloth's derived cut, through its keep mask (bulge_cut_cover_patch()).
+ * flap or by a derived cut, through its keep mask (bulge_cut_sprite()).
  *
  * As tg's digitigrade leg mask (get_bodyshape_icon()) and Nova's species GAGS fallback do, a derived icon is built once,
  * registered with fcopy_rsc() and cached by its inputs; a second request is one keyed lookup. Nothing here is called
@@ -64,18 +64,9 @@ GLOBAL_LIST(bulge_mask_tiles)
 	var/icon
 	/// Its state in that sheet, or the name it was derived under.
 	var/icon_state
-	/// The white masks an adaptive bulge of this shape draws, one per kind, and of all its kinds together for its
-	/// emissive blocker: registered icons, FALSE for a kind it has no pixels of, null until bulge_template_masks().
-	var/mask_cloth
-	/// As mask_cloth, for BULGE_KIND_LIGHT.
-	var/mask_light
-	/// As mask_cloth, for BULGE_KIND_HIGHLIGHT.
-	var/mask_highlight
-	/// As mask_cloth, for BULGE_KIND_SHADE.
-	var/mask_shade
-	/// As mask_cloth, for BULGE_KIND_DEEP_SHADE.
-	var/mask_deep_shade
-	/// Every kind together.
+	/// White masks indexed by BULGE_KIND_*, like the palette. FALSE for absent kinds, null until bulge_template_masks().
+	var/list/masks
+	/// The emissive blocker and clipping mask for the whole shape, or FALSE for an empty template.
 	var/mask_union
 	/// What covers draw over their sprites kept to this shape's pixels (bulge_clipped_icon()): sprite -> state ->
 	/// registered icon, or FALSE when nothing could be kept. Lazy.
@@ -102,15 +93,19 @@ GLOBAL_LIST(bulge_mask_tiles)
  * * template - the bulge shape, from bulge_shape().
  * * colour - the colour the garment is drawn in ("#rrggbb"), or null: the print is read from the sprite as tinted,
  *   so the patch matches the garment drawn around it. The patch itself is drawn untinted.
+ * * fit - a printed skirt's fit on this sprite, if any. Its template key includes the pixel sources.
  */
-/proc/bulge_print_patch(sprite, state, datum/bulge_print_template/template, colour)
+/proc/bulge_print_patch(sprite, state, datum/bulge_print_template/template, colour, datum/bulge_hem_fit/fit)
 	SHOULD_NOT_SLEEP(TRUE)
 	if(!isfile(sprite) || isnull(state) || !template)
 		return null
 	var/key = colour ? "[ref(sprite)]|[state]|[template.key]|[colour]" : "[ref(sprite)]|[state]|[template.key]"
 	var/patch = GLOB.bulge_print_patches?[key]
 	if(isnull(patch))
-		patch = bulge_derive_print_patch(sprite, state, template, colour) || FALSE
+		if(fit && template != fit.spec.print)
+			patch = bulge_derive_hem_patch(sprite, state, fit, colour) || FALSE
+		else
+			patch = bulge_derive_print_patch(sprite, state, template, colour) || FALSE
 		LAZYSET(GLOB.bulge_print_patches, key, patch)
 	return patch || null
 
@@ -157,69 +152,65 @@ GLOBAL_LIST(bulge_mask_tiles)
 	return bulge_register_icon(patch)
 
 /**
- * Returns the cover garment with a flap cut away: its sprite with every pixel of the flap made transparent (the
- * lifted part of a revealing skirt's hem), as one registered icon whose state "" faces all four ways; nothing is cut
- * facing north. One flap serves every garment with that hem. Cached like a patch; null when the sprite is not a
- * 32x32 resource or has no such state.
- *
- * Arguments:
- * * sprite, state - the cover's worn icon (a resource file) and state, as its appearance draws them.
- * * flap - the flap, from bulge_flap().
+ * Cuts a garment and its overlays by the same flap or derived keep mask. Only the garment itself takes the
+ * raised hem's pixel moves, so its cache key distinguishes it from overlays using the same icon and state.
+ * Returns the registered four-direction icon, or null for an empty or non-32x32 sprite.
  */
-/proc/bulge_cut_cover_flap(sprite, state, datum/bulge_print_template/flap)
-	SHOULD_NOT_SLEEP(TRUE)
-	if(!isfile(sprite) || isnull(state) || !flap)
-		return null
-	var/key = "[ref(sprite)]|[state]|[flap.key]"
-	var/cover = GLOB.bulge_cut_covers?[key]
-	if(isnull(cover))
-		cover = bulge_derive_cut(sprite, state, bulge_flap_keep(flap)) || FALSE
-		LAZYSET(GLOB.bulge_cut_covers, key, cover)
-	return cover || null
-
-/**
- * Returns a loincloth with its lifted flap cut away: its sprite kept only where the cut's keep mask (bulge_patch_keep())
- * is opaque, as one registered icon whose state "" faces all four ways. Only the mask's alpha is used, so the wearer's
- * own garment pixels stay. Cached like a patch; null when the sprite is not a 32x32 resource or has no such state.
- *
- * Arguments:
- * * sprite, state - the cover's worn icon (a resource file) and state, as its appearance draws them.
- * * cut - the cut, from bulge_loincloth_cut().
- */
-/proc/bulge_cut_cover_patch(sprite, state, datum/bulge_sheet_state/cut)
+/proc/bulge_cut_sprite(sprite, state, datum/cut, own = FALSE)
 	SHOULD_NOT_SLEEP(TRUE)
 	if(!isfile(sprite) || isnull(state) || !cut)
 		return null
-	var/key = "[ref(sprite)]|[state]|[cut.icon]|[cut.icon_state]"
+	var/key
+	var/list/moves
+	var/datum/bulge_print_template/flap
+	var/datum/bulge_sheet_state/patch
+	if(istype(cut, /datum/bulge_print_template))
+		flap = cut
+		key = "[ref(sprite)]|[state]|[flap.key]"
+	else
+		patch = cut
+		moves = own ? patch.moves : null
+		key = "[ref(sprite)]|[state]|[patch.icon]|[patch.icon_state][moves ? "|moved" : ""]"
 	var/cover = GLOB.bulge_cut_covers?[key]
 	if(isnull(cover))
-		cover = bulge_derive_cut(sprite, state, bulge_patch_keep(cut)) || FALSE
+		var/icon/keep = flap ? bulge_flap_keep(flap) : bulge_patch_keep(patch)
+		var/icon/frames = bulge_four_way(sprite, state, keep, moves)
+		cover = frames ? bulge_register_icon(frames) : FALSE
 		LAZYSET(GLOB.bulge_cut_covers, key, cover)
 	return cover || null
 
-/// A sprite's state as an icon with four directions, frame 1: a state with one direction is its south view every way,
-/// as getFlatIcon() treats one. Null when the state is missing or not 32x32.
-/proc/bulge_four_way(sprite, state)
+/// Frame 1 in all four directions, optionally restricted to a keep mask. A raised hem also copies pixels from
+/// the uncut sprite using its target/source pairs per direction. Keep BYOND's fallback for unknown state names.
+/proc/bulge_four_way(sprite, state, icon/keep, list/moves)
 	var/static/list/facings = list(SOUTH, NORTH, EAST, WEST)
 	var/icon/frames = icon(sprite, state, null, 1, 0)
-	if(!length(icon_states(frames)) || frames.Width() != 32 || frames.Height() != 32)
+	if(frames.Width() != 32 || frames.Height() != 32)
 		return null
-	if(length(icon_states(icon(frames, null, EAST))))
+	// An east frame proves the icon has states. Only a one-way or empty icon needs a second check.
+	if(!length(icon_states(icon(frames, null, EAST))))
+		if(!length(icon_states(frames)))
+			return null
+		var/icon/south = icon(frames, null, SOUTH)
+		frames = icon()
+		for(var/facing in facings)
+			frames.Insert(south, "", facing)
+	if(!keep)
 		return frames
-	var/icon/south = icon(frames, null, SOUTH)
-	frames = icon()
-	for(var/facing in facings)
-		frames.Insert(south, "", facing)
-	return frames
-
-/// Cuts a cover by a keep mask (see bulge_cut_cover_flap() and bulge_cut_cover_patch()), uncached: the sprite times the
-/// keep mask.
-/proc/bulge_derive_cut(sprite, state, icon/keep)
-	var/icon/garment = bulge_four_way(sprite, state)
-	if(!garment)
-		return null
-	garment.Blend(keep, ICON_MULTIPLY)
-	return bulge_register_icon(garment)
+	var/icon/uncut = moves ? icon(frames) : null
+	frames.Blend(keep, ICON_MULTIPLY)
+	if(!moves)
+		return frames
+	var/icon/moved = icon()
+	for(var/index in 1 to length(facings))
+		var/facing = facings[index]
+		var/icon/frame = icon(frames, null, facing)
+		var/list/pairs = moves[index]
+		for(var/at = 1; at <= length(pairs); at += 2)
+			var/source = pairs[at + 1]
+			var/target = pairs[at]
+			frame.DrawBox(uncut.GetPixel(BULGE_HEM_COLUMN(source) + 1, 32 - BULGE_HEM_ROW(source), null, facing), BULGE_HEM_COLUMN(target) + 1, 32 - BULGE_HEM_ROW(target))
+		moved.Insert(frame, "", facing)
+	return moved
 
 /**
  * A flap's keep mask: opaque white over the whole 32x32 tile in all four directions except the flap's own pixels,
@@ -285,21 +276,23 @@ GLOBAL_LIST(bulge_mask_tiles)
 	return keep
 
 /**
- * Derives the white masks an adaptive bulge of a template draws (see /datum/bulge_print_template/var/mask_cloth), once
+ * Returns the union of the white masks an adaptive bulge draws. Builds the masks once
  * per template: one registered icon per kind it has pixels of, and one of all its kinds together. Their state "" faces
  * all four ways; north stays empty. The palette is the client's tint on them, so a recolour derives nothing.
  */
 /proc/bulge_template_masks(datum/bulge_print_template/template)
 	SHOULD_NOT_SLEEP(TRUE)
 	if(!isnull(template.mask_union))
-		return
+		return template.mask_union
 	var/static/list/facings = list(SOUTH, NORTH, EAST, WEST)
 	var/icon/blank_tile = bulge_blank_tile()
-	// Six transient icons, one per kind (BULGE_KIND_CLOTH to BULGE_KIND_DEEP_SHADE) and the union last.
-	var/list/masks = list(icon(), icon(), icon(), icon(), icon(), icon())
-	var/list/drawn = new /list(6)
+	// Build the emissive blocker alongside the five colour masks.
+	var/list/masks = list(icon(), icon(), icon(), icon(), icon())
+	var/list/drawn = new /list(BULGE_KIND_DEEP_SHADE)
+	var/icon/blocker = icon()
 	for(var/facing in facings)
-		var/list/frames = list(icon(blank_tile), icon(blank_tile), icon(blank_tile), icon(blank_tile), icon(blank_tile), icon(blank_tile))
+		var/list/frames = new /list(BULGE_KIND_DEEP_SHADE)
+		var/icon/combined = icon(blank_tile)
 		var/list/pixels = template.pixels_facing(facing)
 		for(var/index = 1; index <= length(pixels); index += 3)
 			var/x = pixels[index] + 1
@@ -309,20 +302,21 @@ GLOBAL_LIST(bulge_mask_tiles)
 				stack_trace("Bulge template [template.key] has kind [kind] at [x],[y].")
 				continue
 			var/icon/frame = frames[kind]
+			if(!frame)
+				frame = icon(blank_tile)
+				frames[kind] = frame
+				drawn[kind] = TRUE
 			frame.DrawBox("#ffffff", x, y)
-			frame = frames[6]
-			frame.DrawBox("#ffffff", x, y)
-			drawn[kind] = TRUE
-			drawn[6] = TRUE
-		for(var/index in 1 to 6)
-			var/icon/mask = masks[index]
-			mask.Insert(frames[index], "", facing)
-	template.mask_cloth = drawn[BULGE_KIND_CLOTH] ? bulge_register_icon(masks[BULGE_KIND_CLOTH]) : FALSE
-	template.mask_light = drawn[BULGE_KIND_LIGHT] ? bulge_register_icon(masks[BULGE_KIND_LIGHT]) : FALSE
-	template.mask_highlight = drawn[BULGE_KIND_HIGHLIGHT] ? bulge_register_icon(masks[BULGE_KIND_HIGHLIGHT]) : FALSE
-	template.mask_shade = drawn[BULGE_KIND_SHADE] ? bulge_register_icon(masks[BULGE_KIND_SHADE]) : FALSE
-	template.mask_deep_shade = drawn[BULGE_KIND_DEEP_SHADE] ? bulge_register_icon(masks[BULGE_KIND_DEEP_SHADE]) : FALSE
-	template.mask_union = drawn[6] ? bulge_register_icon(masks[6]) : FALSE
+			combined.DrawBox("#ffffff", x, y)
+		for(var/kind in BULGE_KIND_CLOTH to BULGE_KIND_DEEP_SHADE)
+			var/icon/mask = masks[kind]
+			mask.Insert(frames[kind] || blank_tile, "", facing)
+		blocker.Insert(combined, "", facing)
+	for(var/kind in BULGE_KIND_CLOTH to BULGE_KIND_DEEP_SHADE)
+		masks[kind] = drawn[kind] ? bulge_register_icon(masks[kind]) : FALSE
+	template.masks = masks
+	template.mask_union = (TRUE in drawn) ? bulge_register_icon(blocker) : FALSE
+	return template.mask_union
 
 /**
  * A mask placed on the 32x32 tile, in all four directions: transparent outside the mask. Built once per state
@@ -365,7 +359,7 @@ GLOBAL_LIST(bulge_mask_tiles)
  * Returns anatomy restricted to a mask: an icon state's frames kept only where a white mask is opaque (the bare
  * part of a penis past a family's small_cap, or what of it shows above a skirt), as one registered
  * icon whose state "" faces all four ways. The image drawing it keeps the anatomy's own colour, so one masked copy
- * serves every colouring. Cached by its inputs; null when the state is missing or not 32x32.
+ * serves every colouring. Cached by its inputs. Empty or non-32x32 sprites return null.
  *
  * Arguments:
  * * sprite, state - the anatomy's icon and state, as the penis overlay draws them.
@@ -379,12 +373,8 @@ GLOBAL_LIST(bulge_mask_tiles)
 	var/key = "[sprite_key]|[state]|[mask.icon]|[mask.icon_state]"
 	var/masked = GLOB.bulge_masked_icons?[key]
 	if(isnull(masked))
-		var/icon/frames = bulge_four_way(sprite, state)
-		if(frames)
-			frames.Blend(bulge_mask_tile(mask), ICON_MULTIPLY)
-			masked = bulge_register_icon(frames)
-		else
-			masked = FALSE
+		var/icon/frames = bulge_four_way(sprite, state, bulge_mask_tile(mask))
+		masked = frames ? bulge_register_icon(frames) : FALSE
 		LAZYSET(GLOB.bulge_masked_icons, key, masked)
 	return masked || null
 
@@ -392,7 +382,7 @@ GLOBAL_LIST(bulge_mask_tiles)
  * Returns a sprite kept only inside a shape's pixels (what a cover draws over itself, kept to a look's cloth): the
  * sprite's frames times the template's union mask (bulge_template_masks()), as one registered icon whose state ""
  * faces all four ways. The image drawing it keeps the sprite's own colour. Cached on the template by sprite and state;
- * null when the state is missing or not 32x32, or the template has no pixels.
+ * null when the sprite is empty or not 32x32, or the template has no pixels.
  *
  * Arguments:
  * * sprite, state - the overlay's icon (a resource file) and state, as the cover draws it.
@@ -405,12 +395,8 @@ GLOBAL_LIST(bulge_mask_tiles)
 	var/list/states = template.clipped?[sprite]
 	var/clipped = states?[state]
 	if(isnull(clipped))
-		var/icon/frames = bulge_four_way(sprite, state)
-		if(frames)
-			frames.Blend(icon(template.mask_union), ICON_MULTIPLY)
-			clipped = bulge_register_icon(frames)
-		else
-			clipped = FALSE
+		var/icon/frames = bulge_four_way(sprite, state, icon(template.mask_union))
+		clipped = frames ? bulge_register_icon(frames) : FALSE
 		if(!states)
 			states = list()
 			LAZYSET(template.clipped, sprite, states)
