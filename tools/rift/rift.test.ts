@@ -1394,7 +1394,7 @@ describe('Windows launchers', () => {
   ) => {
     return runProbeProcess(
       'cmd.exe',
-      ['/d', '/s', '/c', launcher, ...args],
+      ['/d', '/s', '/c', `.\\${launcher}`, ...args],
       root,
       {
         ...processSpec(path.join(root, 'unused.ts')).env,
@@ -1420,7 +1420,7 @@ describe('Windows launchers', () => {
     );
     await Bun.write(
       path.join(root, 'tools', 'rift', 'rift.ts'),
-      'console.log(JSON.stringify({ args: Bun.argv.slice(2), network: process.env.MERIDIAN_RIFT_BUILD_NETWORK ?? null }));\n',
+      'console.log(JSON.stringify({ args: Bun.argv.slice(2), network: process.env.MERIDIAN_RIFT_BUILD_NETWORK ?? null })); if (Bun.argv.includes("fail")) process.exit(7);\n',
     );
     const bunRoot = path.join(
       root,
@@ -1442,6 +1442,17 @@ describe('Windows launchers', () => {
     );
     return root;
   };
+
+  test('propagates a failed online bootstrap exit code', async () => {
+    await withTempDirectory(async (parent) => {
+      const root = await createLauncherFixture(parent);
+      const result = await runLauncher(root, 'RIFT.cmd', [
+        'fail',
+        '--network=allow',
+      ]);
+      expect(result.exitCode).toBe(7);
+    });
+  });
 
   test('selects offline before Bun and preserves quoted arguments', async () => {
     await withTempDirectory(async (parent) => {
@@ -3764,6 +3775,12 @@ describe('maintainability evidence contracts', () => {
       [name]: { name, duration: 1, message: '', runtimes: 0, status: 0 },
     });
     expect(() => assertTestCompleteness(tests, [name], [name])).not.toThrow();
+    const skipped = parseUnitTestResults({
+      [name]: { name, duration: 0, message: 'skipped', runtimes: 0, status: 2 },
+    });
+    expect(() => assertTestCompleteness(skipped, [name], [name])).toThrow(
+      'focus_skipped',
+    );
     expect(() =>
       assertTestCompleteness(tests, ['/datum/unit_test/two'], [name]),
     ).toThrow('focus_mismatch');
@@ -3823,6 +3840,11 @@ describe('maintainability evidence contracts', () => {
     ).toEqual([]);
     expect(authenticatedDescendants([child], known)).toEqual([]);
     expect(unresolvedDescendants([child], known, root.pid)).toEqual([child]);
+    const started = Date.parse(root.creationTime);
+    const stale = { ...child, creationTime: '2026-09-22T01:00:01Z' };
+    expect(
+      unresolvedDescendants([stale, child], new Map(), root.pid, started),
+    ).toEqual([child]);
     const reusedRoot = { ...root, creationTime: '2026-09-23T02:00:00Z' };
     expect(unresolvedDescendants([reusedRoot, child], known, root.pid)).toEqual(
       [child],

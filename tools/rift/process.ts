@@ -97,6 +97,8 @@ type CimProcess = {
   ParentProcessId: number;
   Name: string;
   CreationTime: string;
+  PrivatePageCount: number;
+  WorkingSetSize: number;
 };
 
 export type ProcessIdentity = {
@@ -106,33 +108,20 @@ export type ProcessIdentity = {
   creationTime: string;
 };
 
-type ResourceProcess = {
-  Id: number;
-  PrivateMemorySize64: number;
-  WorkingSet64: number;
-};
-
+// Collect identity and memory in the same snapshot. A second query can report
+// a different process if Windows reuses a PID between calls.
 const CIM_PROGRAM = `
 $ErrorActionPreference = 'Stop'
-@(Get-CimInstance Win32_Process | ForEach-Object {
+@(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name,CreationDate,PrivatePageCount,WorkingSetSize | ForEach-Object {
   [pscustomobject]@{
     ProcessId = $_.ProcessId
     ParentProcessId = $_.ParentProcessId
     Name = $_.Name
+    PrivatePageCount = [long]$_.PrivatePageCount
+    WorkingSetSize = [long]$_.WorkingSetSize
     CreationTime = if ($null -eq $_.CreationDate) { '' } else { $_.CreationDate.ToUniversalTime().ToString('O') }
   }
 }) |
-  ConvertTo-Json -Compress
-`;
-
-const RESOURCE_PROGRAM = `
-$ErrorActionPreference = 'Stop'
-$tokens = @($env:RIFT_PROCESS_IDS -split ',')
-$invalidTokens = @($tokens | Where-Object { $_ -notmatch '^[0-9]+$' })
-if ($tokens.Count -eq 0 -or $invalidTokens.Count -ne 0) { exit 2 }
-$ids = @($tokens | ForEach-Object { [int]$_ })
-@(Get-Process -Id $ids -ErrorAction SilentlyContinue |
-  Select-Object Id, PrivateMemorySize64, WorkingSet64) |
   ConvertTo-Json -Compress
 `;
 
@@ -140,7 +129,7 @@ const STOP_IDENTITIES_PROGRAM = `
 $ErrorActionPreference = 'Stop'
 $expected = $env:RIFT_PROCESS_IDENTITIES | ConvertFrom-Json
 $currentById = @{}
-Get-CimInstance Win32_Process | ForEach-Object { $currentById[[int]$_.ProcessId] = $_ }
+Get-CimInstance Win32_Process -Property ProcessId,Name,CreationDate | ForEach-Object { $currentById[[int]$_.ProcessId] = $_ }
 foreach ($identity in @($expected)) {
   $current = $currentById[[int]$identity.pid]
   if ($null -eq $current) { continue }
@@ -315,30 +304,13 @@ export const snapshotDescendants = async (
 ): Promise<ProcessSnapshot[]> => {
   if (!Number.isInteger(rootPid) || rootPid <= 0)
     throw new Error('root PID must be a positive integer');
-  const table = (await readProcessTable(signal)).map((row) =>
-    identityFromCim(row, rootPid),
-  );
+  const rows = await readProcessTable(signal);
+  const table = rows.map((row) => identityFromCim(row, rootPid));
   const root = table.find((row) => row.pid === rootPid);
   const seeds = known ?? new Map(root ? [[rootPid, root]] : []);
   const selected = authenticatedDescendants(table, seeds);
   if (selected.length === 0) return [];
-  const resourceResult = await runEncodedPowerShell(
-    RESOURCE_PROGRAM,
-    {
-      RIFT_PROCESS_IDS: selected.map(({ pid }) => pid).join(','),
-    },
-    signal,
-  );
-  if (resourceResult.exitCode !== 0)
-    throw new Error(
-      `resource snapshot failed: ${resourceResult.stderr.trim()}`,
-    );
-  const resources = new Map(
-    parseJsonArray<ResourceProcess>(resourceResult.stdout).map((entry) => [
-      entry.Id,
-      entry,
-    ]),
-  );
+  const resources = new Map(rows.map((row) => [row.ProcessId, row]));
   return selected
     .map((entry) => ({
       ...entry,
@@ -346,8 +318,8 @@ export const snapshotDescendants = async (
         entry.pid === rootPid
           ? rootRole
           : path.basename(entry.name, path.extname(entry.name)).toLowerCase(),
-      privateBytes: resources.get(entry.pid)?.PrivateMemorySize64 ?? 0,
-      workingSetBytes: resources.get(entry.pid)?.WorkingSet64 ?? 0,
+      privateBytes: resources.get(entry.pid)?.PrivatePageCount ?? 0,
+      workingSetBytes: resources.get(entry.pid)?.WorkingSetSize ?? 0,
     }))
     .sort((a, b) => a.pid - b.pid);
 };
@@ -357,12 +329,16 @@ export const unresolvedDescendants = (
   table: ProcessIdentity[],
   known: Map<number, ProcessIdentity>,
   rootPid: number,
+  startedAtMs = 0,
 ): ProcessIdentity[] => {
   const authenticated = new Set(
     authenticatedDescendants(table, known).map(({ pid }) => pid),
   );
   const observed = new Map(table.map((row) => [row.pid, row]));
   return table.filter((row) => {
+    // A live process can still list an older instance of our PID as its parent.
+    // It cannot be ours if it already existed before we launched the root.
+    if (Date.parse(row.creationTime) < startedAtMs) return false;
     if (
       authenticated.has(row.pid) ||
       (row.parentPid !== rootPid && !known.has(row.parentPid ?? -1))
@@ -391,6 +367,7 @@ export const stopOwnedProcessTree = async (
   child?: ReturnType<typeof Bun.spawn>,
   ownedIdentities: Map<number, ProcessIdentity> = new Map(),
   inspect = readProcessTable,
+  startedAtMs = 0,
 ) => {
   const owned = [...new Set(ownedPids)].filter(
     (pid) => Number.isInteger(pid) && pid > 0,
@@ -402,13 +379,29 @@ export const stopOwnedProcessTree = async (
     if (root && child?.exitCode === null && !ownedIdentities.has(rootPid)) {
       ownedIdentities.set(rootPid, root);
     }
-    const unresolved = unresolvedDescendants(table, ownedIdentities, rootPid);
+    const unresolved = unresolvedDescendants(
+      table,
+      ownedIdentities,
+      rootPid,
+      startedAtMs,
+    );
     if (unresolved.length) {
       errors.push(
         `cleanup ancestry unknown for unverified descendants: ${unresolved.map(({ pid }) => pid).join(',')}`,
       );
     }
-    for (const identity of authenticatedDescendants(table, ownedIdentities)) {
+    const live = authenticatedDescendants(table, ownedIdentities);
+    // The spawn handle already observed exit. If inspection confirms no
+    // survivors, there is nothing to stop or to inspect a second time.
+    if (
+      child &&
+      child.exitCode !== null &&
+      !live.length &&
+      !unresolved.length &&
+      owned.every((pid) => !table.some((entry) => entry.pid === pid))
+    )
+      return;
+    for (const identity of live) {
       ownedIdentities.set(identity.pid, identity);
       if (!owned.includes(identity.pid)) owned.push(identity.pid);
     }
@@ -519,6 +512,7 @@ export const startOwnedProcess = (
   spec: ProcessSpec,
   hooks: ProcessHooks,
 ): OwnedProcess => {
+  const startedAtMs = Date.now();
   const child = Bun.spawn({
     cmd: [spec.executable, ...spec.args],
     cwd: spec.cwd,
@@ -537,7 +531,6 @@ export const startOwnedProcess = (
   }
   const owned = new Set([rootPid]);
   const ownedIdentities = new Map<number, ProcessIdentity>();
-  const startedAtMs = Date.now();
   let lastActivityMs = startedAtMs;
   let requestedTermination: 'requested' | 'cancelled' | null = null;
   const activitySizes = new Map<string, number>();
@@ -666,7 +659,14 @@ export const startOwnedProcess = (
     if (sampling) await sampling;
     // Descendants must be stopped before draining inherited stdout/stderr handles.
     try {
-      await stopOwnedProcessTree(rootPid, owned, child, ownedIdentities);
+      await stopOwnedProcessTree(
+        rootPid,
+        owned,
+        child,
+        ownedIdentities,
+        readProcessTable,
+        startedAtMs,
+      );
     } catch (error) {
       cleanupErrors.push(errorMessage(error));
     }

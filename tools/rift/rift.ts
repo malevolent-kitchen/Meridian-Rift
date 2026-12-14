@@ -3135,6 +3135,7 @@ export const assertTestCompleteness = (
     if (JSON.stringify(focus) !== JSON.stringify(expected)) {
       throw new Error('unit_test_focus_mismatch');
     }
+    if (tests.skipped > 0) throw new Error('unit_test_focus_skipped');
   }
 };
 
@@ -3428,9 +3429,10 @@ export const runTestWorkflow = async (
       (command.focus.length > 0
         ? command.focus.length
         : context.profile.minimum_tests);
-    if (tests.recorded < minimum) {
+    const executed = tests.recorded - tests.skipped;
+    if (executed < minimum) {
       throw new Error(
-        `unit_test_count_below_minimum: ${tests.recorded} < ${minimum}`,
+        `unit_test_count_below_minimum: ${executed} < ${minimum}`,
       );
     }
     if (tests.failed > 0) {

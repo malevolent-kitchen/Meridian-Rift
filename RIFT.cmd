@@ -5,10 +5,7 @@ if not defined RIFT_NETWORK set "RIFT_NETWORK=offline"
 call :detect_network %*
 if errorlevel 1 exit /b %ERRORLEVEL%
 
-if /I "%RIFT_NETWORK%"=="allow" (
-	call "%~dp0tools\bootstrap\javascript.bat" "%~dp0tools\rift\rift.ts" %*
-	exit /b %ERRORLEVEL%
-)
+if /I "%RIFT_NETWORK%"=="allow" goto network_allow
 if /I not "%RIFT_NETWORK%"=="offline" (
 	>&2 echo [usage_error] network mode must be offline or allow
 	exit /b 2
@@ -27,6 +24,10 @@ if not exist "%RIFT_BUN%" (
 	exit /b 3
 )
 "%RIFT_BUN%" "%~dp0tools\rift\rift.ts" %*
+exit /b %ERRORLEVEL%
+
+:network_allow
+call "%~dp0tools\bootstrap\javascript.bat" "%~dp0tools\rift\rift.ts" %*
 exit /b %ERRORLEVEL%
 
 :detect_network
