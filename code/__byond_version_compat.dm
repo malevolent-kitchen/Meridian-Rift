@@ -28,6 +28,7 @@
 #define SOURCE_PROC_NAME(X) deployment_proc_name(X, 1)
 
 // Keep this dispatch inside the caller. A public helper can bypass the permission check.
+// The guard distinguishes a named null argument from the same text in a positional argument.
 #define CALL_MOVED_METHOD(TARGET, NAME, ARGS) \
 	var/static/alist/moved_owners; \
 	if(isnull(moved_owners)) { moved_owners = DEPLOY_GLOBAL_OWNERS; } \
@@ -37,7 +38,11 @@
 		if(!length(ARGS)) { return call("/proc/[NAME]")(TARGET); } \
 		var/list/forwarded = list(TARGET); \
 		forwarded += ARGS; \
-		if(!isnull(forwarded[DEPLOY_GLOBAL_RECEIVER])) { return; } \
+		if(DEPLOY_GLOBAL_RECEIVER in forwarded) { \
+			var/list/guard = list(DEPLOY_GLOBAL_RECEIVER = TRUE); \
+			guard += forwarded; \
+			if(!isnull(forwarded[DEPLOY_GLOBAL_RECEIVER]) || isnull(guard[DEPLOY_GLOBAL_RECEIVER])) { return; } \
+		} \
 		return call("/proc/[NAME]")(arglist(forwarded)); \
 	}
 #else

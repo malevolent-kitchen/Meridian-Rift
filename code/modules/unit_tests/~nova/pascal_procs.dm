@@ -76,6 +76,8 @@
 		TEST_ASSERT_EQUAL(length(named_args), 2, "Dynamic dispatch changed the argument list")
 		named_args[DEPLOY_GLOBAL_RECEIVER] = FALSE
 		TEST_ASSERT_NULL(HandleUserlessProcCall("global test", src, original, named_args), "A named argument replaced the receiver")
+		named_args[DEPLOY_GLOBAL_RECEIVER] = null
+		TEST_ASSERT_NULL(HandleUserlessProcCall("global test", src, original, named_args), "A null argument replaced the receiver")
 		var/datum/callback/moved = CALLBACK(src, original, expected_filter["name"], FALSE)
 		TEST_ASSERT_EQUAL(moved.Invoke(), expected_filter, "Moved callback failed")
 		TEST_ASSERT_EQUAL(moved.InvokeAsync(), expected_filter, "Async callback failed")
