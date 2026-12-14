@@ -84,3 +84,9 @@ test('nested reference macros keep ambiguous names intact', () => {
     }
   }
 });
+
+test('a global callback can take a variable that shares a method name', () => {
+  const source = '#define GLOBAL_PROC_REF(X) (/proc/##X)\n#define SAVE(X) CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(save), X)\n' +
+    '/datum/proc/can_use()\n\tvar/can_use = 1\n\treturn SAVE(can_use)';
+  expect(plan(source).aliases.get('can_use')).toBe('CanUse');
+});

@@ -27,7 +27,7 @@ export class ProcMacros {
     for (const [, name, params, body] of text.matchAll(/^[ \t]*#[ \t]*define[ \t]+(\w+)(\([^()\n]*\))?((?:[^\n]*\\\n)*[^\n]*)/gm)) {
       // Macro parameters can shadow members such as args.
       const parameters = new Set(params?.match(/\w+/g));
-      if (/\b(?:TYPE_)?PROC_REF\s*\(|[./]proc\/|::[ \t]*##/.test(body)) this.procRefs.add(name);
+      if (/\b(?:TYPE_)?PROC_REF\s*\(|(?:\.|\w\/)proc\/|::[ \t]*##/.test(body)) this.procRefs.add(name);
       // A typed proc reference has an explicit owner.
       const stripped = body.replace(/\bTYPE_PROC_REF\(\s*\/[\w/]+,\s*\w+\s*\)/g, '');
       const expansion = parameters.size ? stripped.replace(/\b\w+/g, word => parameters.has(word) ? '' : word) : stripped;
