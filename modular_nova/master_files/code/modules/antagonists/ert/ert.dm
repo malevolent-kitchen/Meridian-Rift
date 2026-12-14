@@ -1,12 +1,31 @@
+/// Some of our teams wear the plain ERT card, which calls everyone an intern
+/datum/id_trim/centcom/ert
+	honorifics = null
+
+/// Teams without a title on their ID go by their role, like "Rifleman Smith"
+/datum/antagonist/ert/equipERT()
+	. = ..()
+	if(!random_names || !ishuman(owner.current))
+		return
+
+	var/mob/living/carbon/human/member = owner.current
+	var/obj/item/card/id/worn_id = member.wear_id?.GetID()
+	if(!worn_id || worn_id.chosen_honorific)
+		return
+
+	worn_id.registered_name = member.real_name
+	worn_id.chosen_honorific = role
+	worn_id.honorific_position = rip_and_tear ? HONORIFIC_POSITION_FIRST_FULL : HONORIFIC_POSITION_LAST // commando names only work in full
+	worn_id.update_label()
+
 /datum/antagonist/ert/asset_protection
 	name = "Asset Protection Specialist"
 	outfit = /datum/outfit/centcom/asset_protection
 	role = "Specialist"
 	rip_and_tear = TRUE
 
-/datum/antagonist/ert/asset_protection/New()
-	. = ..()
-	name_source = GLOB.commando_names
+/datum/antagonist/ert/asset_protection/get_random_name()
+	return pick(GLOB.commando_names)
 
 /datum/antagonist/ert/asset_protection/leader
 	name = "Asset Protection Officer"
@@ -37,10 +56,6 @@
 	name = "SolFed Espatier"
 	outfit = /datum/outfit/solfed/espatier
 	role = "Rifleman"
-
-/datum/antagonist/ert/solfed/espatier/New()
-	. = ..()
-	name_source = GLOB.last_names
 
 /datum/antagonist/ert/solfed/espatier/engineer
 	name = "SolFed Espatier Engineer"
