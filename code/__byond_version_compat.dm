@@ -27,15 +27,25 @@
 #define COMPILED_PROC_NAME(X) deployment_proc_name(X)
 #define SOURCE_PROC_NAME(X) deployment_proc_name(X, 1)
 
-// Keep this dispatch inside the caller. A public helper can bypass the permission check.
-// The guard distinguishes a named null argument from the same text in a positional argument.
+// Keep this code in the caller. A public proc can bypass CanProcCall().
+// Only text can name an argument. DM needs a list to match the names.
+// A named null removes the guard value. The same text in a positional argument leaves it intact.
 #define CALL_MOVED_METHOD(TARGET, NAME, ARGS) \
 	var/static/alist/moved_owners; \
-	if(isnull(moved_owners)) { moved_owners = DEPLOY_GLOBAL_OWNERS; } \
-	var/moved_owner = moved_owners[NAME]; \
+	var/moved_owner = (moved_owners ||= DEPLOY_GLOBAL_OWNERS)[NAME]; \
 	if(moved_owner) { \
 		if(!istype(TARGET, moved_owner)) { return; } \
-		if(!length(ARGS)) { return call("/proc/[NAME]")(TARGET); } \
+		var/static/alist/moved_paths; \
+		moved_paths ||= alist(); \
+		var/moved_path = (moved_paths[NAME] ||= text2path("/proc/[NAME]")); \
+		if(!length(ARGS)) { return call(moved_path)(TARGET); } \
+		if(istype(ARGS, /list)) { \
+			switch(length(ARGS)) { \
+				if(1) { if(!istext(ARGS[1])) { return call(moved_path)(TARGET, ARGS[1]); } } \
+				if(2) { if(!istext(ARGS[1]) && !istext(ARGS[2])) { return call(moved_path)(TARGET, ARGS[1], ARGS[2]); } } \
+				if(3) { if(!istext(ARGS[1]) && !istext(ARGS[2]) && !istext(ARGS[3])) { return call(moved_path)(TARGET, ARGS[1], ARGS[2], ARGS[3]); } } \
+			} \
+		} \
 		var/list/forwarded = list(TARGET); \
 		forwarded += ARGS; \
 		if(DEPLOY_GLOBAL_RECEIVER in forwarded) { \
@@ -43,7 +53,7 @@
 			guard += forwarded; \
 			if(!isnull(forwarded[DEPLOY_GLOBAL_RECEIVER]) || isnull(guard[DEPLOY_GLOBAL_RECEIVER])) { return; } \
 		} \
-		return call("/proc/[NAME]")(arglist(forwarded)); \
+		return call(moved_path)(arglist(forwarded)); \
 	}
 #else
 #define COMPILED_PROC_NAME(X) (X)

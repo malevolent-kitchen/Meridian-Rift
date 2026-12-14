@@ -20,6 +20,9 @@
 	call_count++
 	return "child [..()]"
 
+/datum/unit_test/pascal_procs/proc/CallbackUser()
+	return usr
+
 /datum/unit_test/pascal_procs/Run()
 	// Make the name at runtime. The preprocessor skips literal proc names.
 	var/original = "p_" + "they"
@@ -45,6 +48,43 @@
 		TEST_ASSERT_EQUAL(call_count, previous_calls + 1, "Wrong dispatch count")
 	var/datum/callback/cb = CALLBACK(src, original)
 	TEST_ASSERT_EQUAL(cb.Invoke(), "child it", "Callback did not translate its delegate")
+	var/stored = PROC_REF(p_they)
+	TEST_ASSERT_EQUAL(call(src, stored)(), "child it", "A stored reference missed the override")
+	TEST_ASSERT_EQUAL(call(src, /datum::p_they())(), "it", "A proc path must call the specified implementation")
+	TEST_ASSERT_EQUAL(call_async(src, stored, list()), "child it", "The async wrapper missed the override")
+	var/before_async = call_count
+	INVOKE_ASYNC(src, stored)
+	TEST_ASSERT_EQUAL(call_count, before_async + 1, "INVOKE_ASYNC lost the stored reference")
+
+	var/datum/callback/direct = CALLBACK(src, TYPE_PROC_REF(/datum, p_they))
+	TEST_ASSERT_EQUAL(direct.InvokeAsync(), "child it", "A typed callback missed the override")
+	var/timer = addtimer(cb, 1 MINUTES, TIMER_UNIQUE | TIMER_STOPPABLE)
+	var/duplicate = addtimer(direct, 1 MINUTES, TIMER_UNIQUE | TIMER_STOPPABLE)
+	deltimer(timer)
+	if(duplicate != timer)
+		deltimer(duplicate)
+	TEST_ASSERT(timer && duplicate == timer, "A source name and a typed reference must share a timer")
+	direct.datum_flags |= DF_VAR_EDITED
+	allow_call = FALSE
+	checked_name = null
+	TEST_ASSERT_NULL(direct.Invoke(), "An edited callback bypassed CanProcCall")
+	TEST_ASSERT_EQUAL(checked_name, original, "An edited callback lost the source name")
+	allow_call = TRUE
+
+	var/mob/saved_user = allocate(/mob/living/carbon/human)
+	var/mob/initial_user = usr
+	usr = saved_user
+	var/datum/callback/with_user = CALLBACK(src, PROC_REF(CallbackUser))
+	usr = GLOB.AdminProcCallHandler
+	TEST_ASSERT_EQUAL(with_user.Invoke(), usr, "Callback replaced the active user")
+	usr = null
+	TEST_ASSERT_EQUAL(with_user.Invoke(), saved_user, "Callback lost its user")
+	TEST_ASSERT_NULL(usr, "Callback changed the caller's user")
+	TEST_ASSERT_EQUAL(with_user.InvokeAsync(), saved_user, "Async callback lost its user")
+	TEST_ASSERT_NULL(usr, "Async callback changed the caller's user")
+	qdel(saved_user)
+	TEST_ASSERT_NULL(with_user.Invoke(), "Callback restored a deleted user")
+	usr = initial_user
 	TEST_ASSERT_EQUAL(p_they(), "child it", "Direct call missed the override")
 	TEST_ASSERT_EQUAL(p_They(), "Child it", "Capitalization helper missed the override")
 	var/frame = "/datum (/datum): [compiled](\"[compiled]\")"
@@ -61,8 +101,9 @@
 	if(deployment_proc_owner(compiled))
 		TEST_ASSERT(!hascall(src, compiled), "Expected a global implementation")
 		TEST_ASSERT(_hascall(src, original), "Source method not discoverable")
+		TEST_ASSERT(_hascall(src, compiled), "Compiled method not discoverable")
 		TEST_ASSERT(!_hascall(src, "get_" + "clamped_volume"), "Item method exposed on a datum")
-		// Request the original list. A copy cannot show that the call used the correct object and arguments.
+		// Compare the original list by reference to detect a call on the wrong object.
 		var/list/expected_filter = list("name" = "deployment test")
 		filter_data = list(expected_filter)
 		var/list/named_args = list("copy_data" = FALSE, "name" = expected_filter["name"])
@@ -73,12 +114,17 @@
 		TEST_ASSERT_NULL(HandleUserlessProcCall("global test", GLOBAL_PROC, compiled, list(src, expected_filter["name"], FALSE)), "Moved proc bypassed permission checks")
 		allow_call = TRUE
 		TEST_ASSERT_EQUAL(HandleUserlessProcCall("global test", src, original, named_args), expected_filter, "Named call lost its receiver or arguments")
+		#ifndef DISABLE_DREAMLUAU
+		TEST_ASSERT_EQUAL(wrap_lua_datum_proc_call(src, original, named_args), expected_filter, "Lua lost the receiver or named arguments")
+		#endif
 		TEST_ASSERT_EQUAL(length(named_args), 2, "Dynamic dispatch changed the argument list")
 		named_args[DEPLOY_GLOBAL_RECEIVER] = FALSE
 		TEST_ASSERT_NULL(HandleUserlessProcCall("global test", src, original, named_args), "A named argument replaced the receiver")
 		named_args[DEPLOY_GLOBAL_RECEIVER] = null
 		TEST_ASSERT_NULL(HandleUserlessProcCall("global test", src, original, named_args), "A null argument replaced the receiver")
 		var/datum/callback/moved = CALLBACK(src, original, expected_filter["name"], FALSE)
+		TEST_ASSERT_EQUAL(moved.object, src, "The callback changed the timer target")
+		TEST_ASSERT_EQUAL(moved.delegate, compiled, "The timer needs the compiled name for both spellings")
 		TEST_ASSERT_EQUAL(moved.Invoke(), expected_filter, "Moved callback failed")
 		TEST_ASSERT_EQUAL(moved.InvokeAsync(), expected_filter, "Async callback failed")
 		var/datum/callback/lookup = CALLBACK(src, original)

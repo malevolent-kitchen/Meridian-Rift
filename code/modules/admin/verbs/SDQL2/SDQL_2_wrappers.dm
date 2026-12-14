@@ -56,10 +56,16 @@
 	#ifdef DEPLOY_PASCAL_PROCS
 	if(hascall(object, procname))
 		return TRUE
-	procname = COMPILED_PROC_NAME(procname)
-	var/owner = deployment_proc_owner(procname)
+	var/static/alist/owners
+	if(isnull(owners))
+		owners = alist()
+		for(var/compiled, original_type in DEPLOY_GLOBAL_OWNERS)
+			owners[compiled] = original_type
+			owners[SOURCE_PROC_NAME(compiled)] = original_type
+	var/owner = owners[procname]
 	if(owner)
 		return istype(object, owner)
+	procname = COMPILED_PROC_NAME(procname)
 	#endif
 	// APHELION EDIT ADDITION END
 	return hascall(object, procname)

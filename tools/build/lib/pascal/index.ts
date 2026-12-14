@@ -117,6 +117,7 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
   }
 
   const scopes = new Map<string, Scope>();
+  const callbacks: (Site & { file: string })[] = [];
   const candidates = new Map<string, Candidate>();
   const pronouns = moveGlobals ? new Pronouns(files, direct) : undefined;
   if (moveGlobals) {
@@ -138,6 +139,7 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
           const ref = directCallback(text, files.get(file)!, hit.index, macros);
           if (ref && canOverlay()) {
             const { name, owner, from, to } = ref;
+            callbacks.push({ file, name, offset: hit.index });
             const candidate = candidates.get(name);
             if (candidate && (!owner || owner === reviewed[name][0])) {
               candidate.callbacks.push({ file, from, to });
@@ -180,6 +182,11 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
   const receiver = reserveName('PascalReceiver', reserved);
   const invoke = reserveName('PascalInvoke', reserved);
   const { globals, edits } = planGlobals(candidates, names, code, receiver, invoke, pronouns);
+  for (const { file, name, offset } of callbacks) {
+    if (globals.has(name)) continue;
+    if (!edits.has(file)) edits.set(file, []);
+    edits.get(file)!.push({ from: offset, to: offset + 'CALLBACK'.length, value: 'new /datum/callback/compiled' });
+  }
   // A method without underscores can keep its name as a global proc.
   for (const name of plainMethods) names.delete(name);
   const aliases = allocate(names, reserved);

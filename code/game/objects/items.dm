@@ -1251,9 +1251,9 @@ GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", null)
 				mineral_scan_pulse(get_turf(user), SKILL_LEVEL_JOURNEYMAN - 2, scanner = src) //SKILL_LEVEL_JOURNEYMAN = 3 So to get range of 1+ we have to subtract 2 from it,.
 
 	//NOVA EDIT ADDITION START: Construction Skill
-	var/construction_tools = list(TOOL_CROWBAR, TOOL_MULTITOOL, TOOL_SCREWDRIVER, TOOL_WIRECUTTER, TOOL_WRENCH, TOOL_WELDER)
-	for(var/checking_behavior in construction_tools)
-		if(tool_behaviour == checking_behavior)
+	#define CONSTRUCTION_SKILL_TOOLS TOOL_CROWBAR, TOOL_MULTITOOL, TOOL_SCREWDRIVER, TOOL_WIRECUTTER, TOOL_WRENCH, TOOL_WELDER
+	switch(tool_behaviour)
+		if(CONSTRUCTION_SKILL_TOOLS)
 			skill_modifier = user.mind?.get_skill_modifier(/datum/skill/construction, SKILL_SPEED_MODIFIER)
 	//NOVA EDIT ADDITION END
 	delay *= toolspeed * skill_modifier
@@ -1284,9 +1284,10 @@ GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", null)
 	if(delay >= MIN_TOOL_SOUND_DELAY)
 		play_tool_sound(target, volume)
 	//NOVA EDIT ADDITION START: Construction Skill
-	for(var/checking_behavior in construction_tools)
-		if(tool_behaviour == checking_behavior)
+	switch(tool_behaviour)
+		if(CONSTRUCTION_SKILL_TOOLS)
 			user.mind?.adjust_experience(/datum/skill/construction, 2)
+	#undef CONSTRUCTION_SKILL_TOOLS
 	//NOVA EDIT STOP: Construction Skill
 	return TRUE
 

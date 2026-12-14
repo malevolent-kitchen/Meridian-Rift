@@ -56,6 +56,28 @@ test('only a callback can refer to a moved method by name', () => {
   expect(plan(slot, use.replace('PROC_REF(', 'TYPE_PROC_REF(/datum, ')).globals.size).toBe(0);
 });
 
+test('only direct method references can skip callback name resolution', () => {
+  const refs = [
+    'CALLBACK(src, PROC_REF(after_smash), victim)',
+    'CALLBACK(table, TYPE_PROC_REF(/obj/structure, after_smash))',
+  ];
+  const generic = [
+    'CALLBACK(src, stored_name)', 'CALLBACK(src, WRAP(after_smash))',
+    'CALLBACK(TARGET, PROC_REF(after_smash))', 'CALLBACK(src, PROC_REF(HOOK))',
+    'CALLBACK(src, use_first ? PROC_REF(after_smash) : PROC_REF(other))',
+    'CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(done))', 'CALLBACK(arglist(args))',
+    'VERB_CALLBACK(src, PROC_REF(after_smash))', 'new /datum/callback(src, stored_name)',
+    'CALLBACK(src, PROC_REF(after_smash) || fallback)', '// CALLBACK(src, PROC_REF(after_smash))',
+    'var/message = "CALLBACK(src, PROC_REF(after_smash))"',
+  ];
+  const source = (direct: string[]) => '#define WRAPPED(X) CALLBACK(src, PROC_REF(X))\n' +
+    '#define TARGET src, stored_name\n#define HOOK after_smash\n' +
+    '/datum/proc/after_smash(victim)\n/obj/after_smash(victim)\n/obj/read()\n\t' +
+    [...direct, ...generic].join('\n\t');
+  const expected = source(refs.map(ref => ref.replace('CALLBACK', 'new /datum/callback/compiled')));
+  expect(plan(slot, source(refs)).overlays.get(stagedOther)).toBe(expected);
+});
+
 test('a stored or wrapped reference keeps the method on its object', () => {
   for (const use of [
     'var/hook = PROC_REF(get_material_slots)\n\tcall(src, hook)()',
