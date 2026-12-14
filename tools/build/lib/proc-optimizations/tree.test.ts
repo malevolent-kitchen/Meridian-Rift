@@ -8,7 +8,7 @@ const base = '\t<object file="code/base.dm:1">datum\n' +
   '\t\t\t<proc file="modular_nova/test.dm:2">do_this</proc>\n';
 const aliases = { do_this: 'DoThis' };
 const staged = base.replaceAll('do_this</proc>', 'DoThis</proc>')
-  .replaceAll('code/base.dm', 'artifacts\\pascal\\code\\base.dm');
+  .replaceAll('code/base.dm', 'artifacts\\proc-optimizations\\code\\base.dm');
 
 test('only proc names and the staging prefix can change', () => {
   expect(checkTrees(base, staged, aliases)).toBe(5);
@@ -43,7 +43,7 @@ test('allows only the deployment trace helpers in the error handler', () => {
 
 test('each listed move needs one global at the original source location', () => {
   const before = '\t<object>datum\n\t\t<proc file="src.dm:1">do_this</proc>\n';
-  const after = '\t<object>datum\n\t<proc file="artifacts/pascal/src.dm:1">DoThis</proc>\n';
+  const after = '\t<object>datum\n\t<proc file="artifacts/proc-optimizations/src.dm:1">DoThis</proc>\n';
   const moves = { do_this: '/datum' };
   expect(checkTrees(before, after, aliases, moves)).toBe(2);
   expect(() => checkTrees(before, after, aliases)).toThrow();

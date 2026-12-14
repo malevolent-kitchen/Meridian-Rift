@@ -17,7 +17,7 @@
 	/// When bloopers are queued, this gets passed to the blooper proc. If blooper_current_blooper doesn't match the args passed to the blooper proc (if passed at all), then the blooper simply doesn't play. Basic curtailing of spam~
 	var/blooper_current_blooper
 
-/// Sets thee blooper's ID on `speaker`
+/// Set the voice sound and its ID on the speaker.
 /proc/set_blooper(atom/movable/speaker, id)
 	if(!id)
 		return FALSE
@@ -28,7 +28,7 @@
 	speaker.blooper_id = id
 	return speaker.blooper
 
-/// Plays one queued voice sound. Keep the speaker as the timer owner so deletion cancels pending sounds.
+/// The speaker owns the timer. If the speaker disappears, the timer stops.
 /proc/play_voice_blooper(atom/movable/speaker, list/listeners, distance, volume, pitch, queue_time)
 	if(!GLOB.blooper_allowed)
 		return

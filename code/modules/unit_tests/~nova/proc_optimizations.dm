@@ -6,24 +6,33 @@
 	TEST_ASSERT(created.datum_flags & DF_VAR_EDITED, "Lua did not mark the callback as edited")
 #endif
 
-#ifdef DEPLOY_PASCAL_PROCS
-/datum/unit_test/pascal_procs
+#ifdef DEPLOY_PROC_OPTIMIZATIONS
+/datum/unit_test/proc_optimizations
 	var/allow_call = FALSE
 	var/checked_name
 	var/call_count = 0
 
-/datum/unit_test/pascal_procs/CanProcCall(procname)
+/datum/unit_test/proc_optimizations/CanProcCall(procname)
 	checked_name = procname
 	return allow_call
 
-/datum/unit_test/pascal_procs/p_they(temp_gender)
+/datum/unit_test/proc_optimizations/p_they(temp_gender)
 	call_count++
 	return "child [..()]"
 
-/datum/unit_test/pascal_procs/proc/CallbackUser()
+/datum/unit_test/proc_optimizations/proc/CallbackUser()
 	return usr
 
-/datum/unit_test/pascal_procs/Run()
+/datum/unit_test/proc_optimizations/proc/CallbackArguments(first = "default", second = "default")
+	return "[first]|[second]"
+
+/datum/unit_test/proc_optimizations/proc/CallbackSleep()
+	call_count++
+	sleep(world.tick_lag)
+	call_count++
+	return TRUE
+
+/datum/unit_test/proc_optimizations/Run()
 	// Make the name at runtime. The preprocessor skips literal proc names.
 	var/original = "p_" + "they"
 	var/compiled = TYPE_PROC_REF(/datum, p_they)
@@ -71,7 +80,29 @@
 	TEST_ASSERT_EQUAL(checked_name, original, "An edited callback lost the source name")
 	allow_call = TRUE
 
-	var/mob/saved_user = allocate(/mob/living/carbon/human)
+	var/datum/callback/compiled/unbound = new(src, PROC_REF(CallbackArguments))
+	TEST_ASSERT_EQUAL(unbound.Invoke(), "default|default", "The callback lost the default arguments")
+	TEST_ASSERT_EQUAL(unbound.InvokeAsync("first", FALSE), "first|0", "The callback lost the arguments from InvokeAsync")
+	unbound.object = null
+	TEST_ASSERT_EQUAL(unbound.Invoke(), null, "The callback ran without a target")
+	unbound.object = src
+	unbound.datum_flags |= DF_VAR_EDITED
+	TEST_ASSERT_EQUAL(unbound.Invoke("edited"), "edited|default", "The admin call lost an argument")
+	TEST_ASSERT_EQUAL(checked_name, PROC_REF(CallbackArguments), "The edited callback bypassed CanProcCall")
+	var/datum/callback/compiled/bound = new(src, PROC_REF(CallbackArguments), "stored")
+	TEST_ASSERT_EQUAL(bound.Invoke("extra"), "stored|extra", "The callback changed the argument order")
+	TEST_ASSERT_EQUAL(bound.InvokeAsync(), "stored|default", "The callback kept an argument from the previous call")
+	var/datum/callback/compiled/global_call = new(GLOBAL_PROC, GLOBAL_PROC_REF(reverse_text))
+	TEST_ASSERT_EQUAL(global_call.InvokeAsync("abc"), "cba", "The global call lost its argument")
+
+	var/datum/callback/compiled/sleeper = new(src, PROC_REF(CallbackSleep))
+	var/before_sleep = call_count
+	TEST_ASSERT_EQUAL(sleeper.InvokeAsync(), null, "InvokeAsync waited for the proc to finish")
+	TEST_ASSERT_EQUAL(call_count, before_sleep + 1, "InvokeAsync did not return at the first sleep")
+	sleep(2 * world.tick_lag)
+	TEST_ASSERT_EQUAL(call_count, before_sleep + 2, "The proc did not resume after sleep")
+
+	var/mob/saved_user = allocate(/mob/living/carbon/human/consistent)
 	var/mob/initial_user = usr
 	usr = saved_user
 	var/datum/callback/with_user = CALLBACK(src, PROC_REF(CallbackUser))
@@ -89,7 +120,7 @@
 	TEST_ASSERT_EQUAL(p_They(), "Child it", "Capitalization helper missed the override")
 	var/frame = "/datum (/datum): [compiled](\"[compiled]\")"
 	var/expected_frame = "/datum (/datum): [original](\"[compiled]\")"
-	for(var/owner in list("/datum/proc", "/datum/unit_test/pascal_procs"))
+	for(var/owner in list("/datum/proc", "/datum/unit_test/proc_optimizations"))
 		var/trace = "proc name: [compiled] ([owner]/[compiled])\n  src: [compiled]()\n  call stack:\n[frame]\n[frame]\nworld: New()\n"
 		var/expected = "proc name: [original] ([owner]/[original])\n  src: [compiled]()\n  call stack:\n[expected_frame]\n[expected_frame]\nworld: New()\n"
 		TEST_ASSERT_EQUAL(decode_proc_trace(trace), expected, "Wrong proc path, stack frame, or argument")
@@ -134,7 +165,7 @@
 		expected_filter["name"] = DEPLOY_GLOBAL_RECEIVER
 		TEST_ASSERT_EQUAL(lookup.Invoke(DEPLOY_GLOBAL_RECEIVER, FALSE), expected_filter, "The receiver name is valid as a positional argument")
 		filter_data = null
-		var/global_trace = "proc name: [compiled] (/proc/[compiled])\n  source file: artifacts/pascal/code/test.dm,17\n  call stack:\n[compiled](null, \"[compiled]\")\n"
+		var/global_trace = "proc name: [compiled] (/proc/[compiled])\n  source file: artifacts/proc-optimizations/code/test.dm,17\n  call stack:\n[compiled](null, \"[compiled]\")\n"
 		var/source_trace = "proc name: [original] (/datum/proc/[original])\n  source file: code/test.dm,17\n  call stack:\n[original](null, \"[compiled]\")\n"
 		TEST_ASSERT_EQUAL(decode_proc_trace(global_trace), source_trace, "Lost the source type or changed a stack argument")
 		TEST_ASSERT_EQUAL(decode_proc_trace(source_trace), source_trace, "Source stack was translated twice")

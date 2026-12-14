@@ -215,19 +215,19 @@ export async function DreamMaker(
     Juke.logger.info('Using defines:', defines.join(', '));
   }
 
-  /* // APHELION EDIT REMOVAL START - PASCAL_PROCS
+  /* // APHELION EDIT REMOVAL START - PROC_OPTIMIZATIONS
   await runWithWarningChecks(dmPath, [
     ...defines.map((def) => `-D${def}`),
     dmeFile,
   ]);
   */ // APHELION EDIT REMOVAL END
-  // APHELION EDIT ADDITION START - PASCAL_PROCS
-  const flags = defines.filter(def => def !== 'DEPLOY_PASCAL_PROCS');
+  // APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+  const flags = defines.filter(def => def !== 'DEPLOY_PROC_OPTIMIZATIONS');
   const compile = async (file: string) => {
     await runWithWarningChecks(dmPath, [...flags.map(def => '-D' + def), file]);
   };
   if (flags.length !== defines.length) {
-    const { compileLocal } = await import('./pascal');
+    const { compileLocal } = await import('./proc-optimizations');
     await compileLocal(dmeFile, compile);
   } else {
     await compile(dmeFile);

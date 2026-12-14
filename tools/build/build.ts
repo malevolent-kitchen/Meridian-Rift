@@ -15,7 +15,7 @@ import { bun } from './lib/bun';
 import { DreamDaemon, DreamMaker, NamedVersionFile } from './lib/byond';
 import { downloadFile } from './lib/download';
 import { formatDeps } from './lib/helpers';
-import { prepareTgs } from './lib/tgs'; // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: import { prependDefines } from './lib/tgs';
+import { prepareTgs } from './lib/tgs'; // APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: import { prependDefines } from './lib/tgs';
 
 export const TGS_MODE = process.env.CBT_BUILD_MODE === 'TGS';
 
@@ -47,9 +47,9 @@ const cutter_path = getCutterPath();
 
 const define_params_file = 'data/last_define_params.json';
 
-// APHELION EDIT ADDITION START - PASCAL_PROCS
+// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
 function compileKey(defines: string[]) {
-  if (defines.includes('DEPLOY_PASCAL_PROCS')) {
+  if (defines.includes('DEPLOY_PROC_OPTIMIZATIONS')) {
     return JSON.stringify({ defines, globals: process.env.DEPLOY_GLOBAL_PROCS !== '0' });
   }
   return JSON.stringify(defines);
@@ -58,7 +58,7 @@ function compileKey(defines: string[]) {
 // APHELION EDIT ADDITION END
 // Have compilation defines changed since last build?
 async function defineParametersChanged(defines: string[]): Promise<boolean> {
-  /* // APHELION EDIT REMOVAL START - PASCAL_PROCS
+  /* // APHELION EDIT REMOVAL START - PROC_OPTIMIZATIONS
   const defines_string = JSON.stringify(defines);
   const params_file = Bun.file(define_params_file);
   if (!(await params_file.exists())) {
@@ -69,7 +69,7 @@ async function defineParametersChanged(defines: string[]): Promise<boolean> {
   await params_file.write(defines_string);
   return last_params !== defines_string;
   */ // APHELION EDIT REMOVAL END
-  // APHELION EDIT ADDITION START - PASCAL_PROCS
+  // APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
   const params_file = Bun.file(define_params_file);
   return !(await params_file.exists()) || (await params_file.text()) !== compileKey(defines);
   // APHELION EDIT ADDITION END
@@ -423,10 +423,10 @@ export const DmTarget = new Juke.Target({
     !get(SkipIconCutter) && IconCutterTarget,
     BehaviorTreeCompilerTarget,
   ],
-  inputs: ({ get }) => [ // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: inputs: [
-    // APHELION EDIT ADDITION START - PASCAL_PROCS
-    ...(get(DefineParameter).includes('DEPLOY_PASCAL_PROCS')
-      ? ['tools/build/lib/pascal/*.ts', 'tools/build/lib/byond.ts', 'lua/**/*.lua']
+  inputs: ({ get }) => [ // APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: inputs: [
+    // APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+    ...(get(DefineParameter).includes('DEPLOY_PROC_OPTIMIZATIONS')
+      ? ['tools/build/lib/proc-optimizations/*.ts', 'tools/build/lib/byond.ts', 'lua/**/*.lua']
       : []),
     // APHELION EDIT ADDITION END
     '_maps/map_files/generic/**',
@@ -459,7 +459,7 @@ export const DmTarget = new Juke.Target({
       ignoreWarningCodes: get(NoWarningParameter),
       namedDmVersion: get(DmVersionParameter),
     });
-    // APHELION EDIT ADDITION START - PASCAL_PROCS
+    // APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
     // Save the options after DreamMaker writes the new binary.
     await Bun.write(define_params_file, compileKey(get(DefineParameter)));
     // APHELION EDIT ADDITION END
@@ -695,7 +695,7 @@ export const TgsTarget = new Juke.Target({
   dependsOn: [TguiTarget, TgFontTarget, PaintingStoreTarget], // APHELION EDIT CHANGE - ORIGINAL: dependsOn: [TguiTarget, TgFontTarget],
   executes: async () => {
     Juke.logger.info('Prepending TGS define');
-    await prepareTgs(`${DME_NAME}.dme`, TGS_MODE, process.env.DEPLOY_PASCAL_PROCS); // APHELION EDIT CHANGE - PASCAL_PROCS - ORIGINAL: prependDefines('TGS');
+    await prepareTgs(`${DME_NAME}.dme`, TGS_MODE, process.env.DEPLOY_PROC_OPTIMIZATIONS); // APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: prependDefines('TGS');
   },
 });
 

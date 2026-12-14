@@ -15,7 +15,7 @@ export function checkTrees(base: string, staged: string, aliases: Record<string,
       let file = location.replaceAll('\\', '/');
       let name = spelling;
       if (optimized) {
-        file = file.replace(/^artifacts\/pascal\//, '');
+        file = file.replace(/^artifacts\/proc-optimizations\//, '');
         if (kind === 'proc' && depth === 1 && (
           ((name === 'deployment_proc_name' || name === 'deployment_proc_owner') &&
             file.startsWith('code/modules/admin/callproc/callproc.dm:')) ||
@@ -62,7 +62,7 @@ export function checkTrees(base: string, staged: string, aliases: Record<string,
 }
 
 if (import.meta.main) {
-  const [, , base, staged, map = 'artifacts/pascal/aliases.json', moves = 'artifacts/pascal/globals.json'] = process.argv;
+  const [, , base, staged, map = 'artifacts/proc-optimizations/aliases.json', moves = 'artifacts/proc-optimizations/globals.json'] = process.argv;
   const globals = await Bun.file(moves).json();
   if (!Object.keys(globals).length) throw new Error('CI did not exercise any global proc moves');
   const total = checkTrees(await Bun.file(base).text(), await Bun.file(staged).text(), await Bun.file(map).json(), globals);

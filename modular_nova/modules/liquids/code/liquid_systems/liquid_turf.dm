@@ -76,88 +76,54 @@
 	SSliquids.add_active_turf(src)
 
 /**
- * Adds liquid to a turf from a given reagents list.
- *
- * Tries to add liquid to an atom's turf location. The atom could also be the turf itself.
- * Calls add_liquid_list() on this turf if it exists.
- *
- * Arguments:
- * * atom/spill_on - the atom the liquid is added at
- * * datum/reagents/giver - the reagents to add to the liquid_turf
- * * no_react - whether or not we want to react immediately upon adding the reagents
- * * reagent_multiplier - multiplies the individual reagents' volumes by this value
- * * atom/thrown_from - the atom that the liquid is being thrown from (like a beaker). Null by default.
- * * atom/thrown_target - the atom that the liquid is being thrown at. Null by default.
- *
+ * Add the reagents from `giver` to the turf at `spill_on`.
+ * The volume of each reagent depends on `reagent_multiplier`.
+ * If `no_react` is true, the turf skips the reaction and exposure.
+ * If the liquid bounces, expose `thrown_to` before the liquid reaches the next turf.
  */
 /proc/add_liquid_from_reagents(atom/spill_on, datum/reagents/giver, no_react = FALSE, reagent_multiplier = 1, atom/thrown_from = null, atom/thrown_to = null)
-	// if we are throwing something, see if we should bounce the liquid off the target atom
 	if(thrown_from)
 		var/turf/bounced_to = throw_back_liquid(spill_on, thrown_from)
 		if(bounced_to)
-			giver.expose(thrown_to, TOUCH) // make sure we expose the hit target, since we aren't directly adding liquid there
+			giver.expose(thrown_to, TOUCH)
 			add_liquid_from_reagents(bounced_to, giver, no_react, reagent_multiplier)
 			return
 
-	// otherwise business as usual
 	var/list/compiled_list = list()
-	// The blood type's colour lives on the reagent instance, which the type to volume list drops.
+	// The volume list does not store the blood color.
 	var/added_blood_color
 	for(var/r in giver.reagent_list)
 		var/datum/reagent/R = r
 		compiled_list[R.type] = R.volume * reagent_multiplier
 		if(R.type == /datum/reagent/blood)
 			added_blood_color = R.color
-	if(!compiled_list.len) //No reagents to add, don't bother going further
+	if(!compiled_list.len)
 		return
 
-	// is this a turf?
 	var/turf/add_location = spill_on
 	if(!isturf(add_location))
 		add_location = spill_on.loc
 
-	// still can't find a turf? get out of here
 	if(!isturf(add_location))
 		return
 
 	add_location.add_liquid_list(compiled_list, no_react, giver.chem_temp, added_blood_color)
 
-/**
- * Bounces a thrown liquid off of a some object that has density.
- *
- * Finds an adjacent turf to bounce the liquid to.
- *
- * Arguments:
- * * hit_atom - the atom the liquid hit. Required.
- * * thrown_by - the mob throwing the atom that is doing the liquid spilling. Required.
- *
- * Returns: the found turf if there was one, null otherwise.
- */
+/// Find an open turf near the impact. Try the direction of the thrower first.
 /proc/throw_back_liquid(atom/hit_atom, atom/thrown_from)
 	if(!thrown_from || !hit_atom.density)
 		return
 
-	// first check the direction the throw came from
 	var/found_adjacent_turf = get_open_turf_in_dir(hit_atom, get_dir(hit_atom, thrown_from.loc))
 
 	if(found_adjacent_turf)
 		return found_adjacent_turf
 
-	// there might not be an open turf in that direction (someone stuck in a wall perhaps?) so try to get any adjacent open turf nearby
 	var/alternate_adjacent_turfs = get_adjacent_open_turfs(hit_atom)
 	if(!length(alternate_adjacent_turfs))
 		return
 
 	return pick(alternate_adjacent_turfs)
-
-/**
- * Can liquid spills on this atom?
- *
- * Arguments:
- * * hit_atom - the atom the liquid hit
- *
- * Returns: TRUE or FALSE
- */
 /proc/can_liquid_spill_on_hit(atom/hit_atom)
 	return isturf(hit_atom) || (hit_atom.flags_ricochet & RICOCHET_HARD) || !hit_atom.density
 

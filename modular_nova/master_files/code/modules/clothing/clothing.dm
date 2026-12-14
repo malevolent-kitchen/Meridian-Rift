@@ -63,7 +63,7 @@ GLOBAL_LIST_EMPTY(taur_clothing_icons)
 		overlay.pixel_w -= worn_x_offset
 	return rider_overlays
 
-/// The code which handles generating a greyscale icon for `worn_item` on big leg (taur) legs, for human_update_icons.dm
+/// Make a greyscale icon for a taur with large legs.
 /proc/generate_big_legs_icons(obj/item/worn_item, icon/base_icon, greyscale_colors, bodyshape)
 	var/greyscale_config = /datum/greyscale_config/digitigrade/big_leg
 	if(bodyshape & BODYSHAPE_TAUR_BIG_LEGS_STANCED)

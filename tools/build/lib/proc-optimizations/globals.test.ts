@@ -6,8 +6,8 @@ const call = '/obj/read()\n\treturn get_material_slots()\n';
 const dme = '#include "code\\base.dm"\n#include "modular_nova\\other.dm"\n';
 const base = 'code/base.dm';
 const other = 'modular_nova/other.dm';
-const stagedBase = 'artifacts/pascal/' + base;
-const stagedOther = 'artifacts/pascal/' + other;
+const stagedBase = 'artifacts/proc-optimizations/' + base;
+const stagedOther = 'artifacts/proc-optimizations/' + other;
 
 async function readDm(path: string) {
   const source = await Bun.file(new URL('../../../../' + path, import.meta.url)).text();
@@ -27,7 +27,7 @@ test('moves a reviewed method and its callers without changing line numbers', ()
   expect(result.dme).toContain('"GetMaterialSlots" = /atom');
   expect(result.dme).toContain('F((astype(O, T) || call(O, #F)(A)), ##A)');
   expect(result.overlays.get(stagedBase)).toBe(
-    '/proc/get_material_slots(atom/PascalReceiver)\n\treturn PascalReceiver.material_slots?.Copy()\n');
+    '/proc/get_material_slots(atom/DeployReceiver)\n\treturn DeployReceiver.material_slots?.Copy()\n');
   expect(result.overlays.get(stagedOther)).toBe(
     caller.replace('return get_material_slots()', 'return get_material_slots(src)')
       .replace('a.get_material_slots()', 'get_material_slots(astype(a, /atom) || call(a, "get_material_slots")())'));
@@ -150,7 +150,7 @@ test('simple optional calls keep arguments lazy and member chains stay intact', 
     '\treturn owner.item?.get_material_slots(side_effect(")") /* ) */)\n');
   const output = result.overlays.get(stagedOther);
   expect(output).toContain('\tget_material_slots(astype(owner.item, /atom) || call(owner.item, "get_material_slots")())\n');
-  expect(output).toContain('return (isnull(owner.item) ? null : PascalInvoke(get_material_slots, owner.item, /atom, side_effect(")") /* ) */))');
+  expect(output).toContain('return (isnull(owner.item) ? null : DeployInvoke(get_material_slots, owner.item, /atom, side_effect(")") /* ) */))');
 });
 
 test('a continued ternary is distinct from dynamic dispatch', () => {
@@ -166,10 +166,10 @@ test('the unit test index keeps its guards and redirects only the changed test',
   const files = new Map([[base, slot], [index, source], [dir + '~nova/test.dm', call], [dir + 'other.dm', '']]);
   const input = dme + '#include "' + index + '"\n';
   const result = prepare(input, files);
-  expect(result.dme).toContain('artifacts\\pascal\\code\\modules\\unit_tests\\_unit_tests.dm');
-  expect(result.overlays.get('artifacts/pascal/' + dir + '~nova/test.dm')).toContain('get_material_slots(src)');
-  expect(result.overlays.get('artifacts/pascal/' + index)).toContain('#ifdef UNIT_TESTS\n#include "~nova\\test.dm"');
-  expect(result.overlays.get('artifacts/pascal/' + index)).toContain('code\\modules\\unit_tests\\other.dm"');
+  expect(result.dme).toContain('artifacts\\proc-optimizations\\code\\modules\\unit_tests\\_unit_tests.dm');
+  expect(result.overlays.get('artifacts/proc-optimizations/' + dir + '~nova/test.dm')).toContain('get_material_slots(src)');
+  expect(result.overlays.get('artifacts/proc-optimizations/' + index)).toContain('#ifdef UNIT_TESTS\n#include "~nova\\test.dm"');
+  expect(result.overlays.get('artifacts/proc-optimizations/' + index)).toContain('code\\modules\\unit_tests\\other.dm"');
   expect(files.get(index)).toBe(source);
   files.set(index, source + '#include TEST_FILE\n');
   expect(prepare(input, files).globals.size).toBe(0);
@@ -198,8 +198,8 @@ test('pronoun overrides keep their methods and a second reader prevents the rewr
   const result = prepare(input, files);
   expect(result.globals.get('p_They')).toBe('/datum');
   expect(result.globals.has('p_Their')).toBeFalse();
-  const output = result.overlays.get('artifacts/pascal/' + helpers);
-  expect(output).toContain('PascalInvoke(p_They, target, /datum, gender)');
+  const output = result.overlays.get('artifacts/proc-optimizations/' + helpers);
+  expect(output).toContain('DeployInvoke(p_They, target, /datum, gender)');
   expect(output).toContain('target.p_Their(gender)');
   files.set(other, '/obj/dynamic()\n\treturn ALL_PRONOUNS\n');
   expect(prepare(input, files).globals.has('p_They')).toBeFalse();
@@ -210,14 +210,14 @@ test('pronoun overrides keep their methods and a second reader prevents the rewr
 
 test('recursive interpolation passes the current receiver once', async () => {
   const result = plan(await readDm('code/__HELPERS/string_assoc_nested_lists.dm'), '');
-  expect(result.overlays.get(stagedBase)).toContain('ASSLIST([string_assoc_nested_list(PascalReceiver, assoc)])');
+  expect(result.overlays.get(stagedBase)).toContain('ASSLIST([string_assoc_nested_list(DeployReceiver, assoc)])');
 });
 
 test('reserves receiver and global names and composes with mixed aliases', () => {
   const result = plan(slot + '/atom/proc/ui_data()\n',
-    '/obj/proc/GetMaterialSlots()\n/obj/read()\n\tvar/PascalReceiver\n\tvar/ui_data = ui_data(get_material_slots())');
+    '/obj/proc/GetMaterialSlots()\n/obj/read()\n\tvar/DeployReceiver\n\tvar/ui_data = ui_data(get_material_slots())');
   expect(result.dme).toContain('"GetMaterialSlots2" = /atom');
-  expect(result.overlays.get(stagedBase)).toContain('atom/PascalReceiver2');
+  expect(result.overlays.get(stagedBase)).toContain('atom/DeployReceiver2');
   expect(result.overlays.get(stagedOther)).toContain('var/ui_data = UiData(get_material_slots(src))');
 });
 
@@ -232,8 +232,8 @@ test('calls from one moved method can still dispatch to an object method', () =>
   const caller = '/obj/test()\n\tset_light_range_power_color(1, 2, 3)\n';
   const both = plan(wrapper + power, caller);
   expect(both.globals.size).toBe(2);
-  expect(both.overlays.get(stagedBase)).toContain('set_light_power(PascalReceiver, power)');
+  expect(both.overlays.get(stagedBase)).toContain('set_light_power(DeployReceiver, power)');
   const one = plan(wrapper + power, caller + '/obj/set_light_power(level)\n');
   expect(one.globals.size).toBe(1);
-  expect(one.overlays.get(stagedBase)).toContain('PascalReceiver.set_light_power(power)');
+  expect(one.overlays.get(stagedBase)).toContain('DeployReceiver.set_light_power(power)');
 });

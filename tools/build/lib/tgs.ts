@@ -1,4 +1,4 @@
-// APHELION EDIT REMOVAL START - PASCAL_PROCS
+// APHELION EDIT REMOVAL START - PROC_OPTIMIZATIONS
 // import { DME_NAME } from "../build";
 //
 // /**
@@ -15,7 +15,7 @@
 //   await file.write(`${textToWrite.join("")}\n${dmeContents}`);
 // }
 // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START - PASCAL_PROCS
+// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
 import { dirname, join } from 'node:path';
 
 // Write the DME last so that a preprocessor error stops the deployment.
@@ -26,7 +26,7 @@ export async function prepareTgs(dme: string, tgs: boolean, flag?: string) {
     throw new Error('TGS needs a fresh, unprepared DME');
   }
   if (tgs && flag !== '0') {
-    const { stage } = await import('./pascal');
+    const { stage } = await import('./proc-optimizations');
     source = await stage(dirname(dme), source);
   }
   await file.write('#define TGS\n' + source);
@@ -34,7 +34,7 @@ export async function prepareTgs(dme: string, tgs: boolean, flag?: string) {
 
 // CI needs the deployment DME only.
 if (import.meta.main) {
-  if (process.env.CI !== 'true') throw new Error('Use -DDEPLOY_PASCAL_PROCS for local builds');
+  if (process.env.CI !== 'true') throw new Error('Use -DDEPLOY_PROC_OPTIMIZATIONS for local builds');
   await prepareTgs(join(process.cwd(), 'tgstation.dme'), true);
 // APHELION EDIT ADDITION END
 }

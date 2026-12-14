@@ -50,10 +50,28 @@
 	var/list/arguments
 	///A weak reference to the user who triggered this callback
 	var/datum/weakref/user
-// APHELION EDIT ADDITION START - PASCAL_PROCS
+// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
 
 /// The preprocessor uses this type only if the method stays on the object.
 /datum/callback/compiled
+
+// Only this type skips the alias lookup in New(). Subtypes use the parent proc.
+#define INVOKE_COMPILED_CALLBACK(...) \
+	if((datum_flags & DF_VAR_EDITED) || object == GLOBAL_PROC || type != /datum/callback/compiled) { return ..(); } \
+	if(user && !usr) { usr = user.resolve(); } \
+	if(!object) { return; } \
+	if(!length(args)) { return call(object, delegate)(arglist(arguments)); } \
+	if(length(arguments)) { return call(object, delegate)(arglist(arguments + args)); } \
+	return call(object, delegate)(arglist(args))
+
+/datum/callback/compiled/Invoke(...)
+	INVOKE_COMPILED_CALLBACK()
+
+/datum/callback/compiled/InvokeAsync(...)
+	set waitfor = FALSE
+	INVOKE_COMPILED_CALLBACK()
+
+#undef INVOKE_COMPILED_CALLBACK
 // APHELION EDIT ADDITION END
 
 /**
@@ -69,14 +87,14 @@
 	if (thingtocall)
 		object = thingtocall
 	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - PASCAL_PROCS
+	// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
 	object = thingtocall || GLOBAL_PROC
-	#ifdef DEPLOY_PASCAL_PROCS
+	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	if(type != /datum/callback/compiled && object != GLOBAL_PROC)
 		var/static/alist/aliases
 		if(isnull(aliases))
 			aliases = alist()
-			for(var/original, compiled in json_decode(file2text('artifacts/pascal/aliases.json')))
+			for(var/original, compiled in json_decode(file2text('artifacts/proc-optimizations/aliases.json')))
 				aliases[original] = compiled
 		proctocall = aliases[proctocall] || proctocall
 	#endif
@@ -144,10 +162,9 @@
 		return WrapAdminProcCall(object, delegate, calling_arguments)
 	if (object == GLOBAL_PROC)
 		return call(delegate)(arglist(calling_arguments))
-	// APHELION EDIT ADDITION START - PASCAL_PROCS
-	#ifdef DEPLOY_PASCAL_PROCS
-	if(type != /datum/callback/compiled)
-		CALL_MOVED_METHOD(object, delegate, calling_arguments)
+	// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+	#ifdef DEPLOY_PROC_OPTIMIZATIONS
+	CALL_MOVED_METHOD(object, delegate, calling_arguments)
 	#endif
 	if(isnull(calling_arguments))
 		return call(object, delegate)()
@@ -198,10 +215,9 @@
 		return WrapAdminProcCall(object, delegate, calling_arguments)
 	if (object == GLOBAL_PROC)
 		return call(delegate)(arglist(calling_arguments))
-	// APHELION EDIT ADDITION START - PASCAL_PROCS
-	#ifdef DEPLOY_PASCAL_PROCS
-	if(type != /datum/callback/compiled)
-		CALL_MOVED_METHOD(object, delegate, calling_arguments)
+	// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+	#ifdef DEPLOY_PROC_OPTIMIZATIONS
+	CALL_MOVED_METHOD(object, delegate, calling_arguments)
 	#endif
 	if(isnull(calling_arguments))
 		return call(object, delegate)()

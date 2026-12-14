@@ -21,9 +21,9 @@
 // We use wrappers for this in case some part of the api ever changes, and to make their function more clear
 // For the record: GLOBAL_VERB_REF would be useless as verbs can't be global.
 
-// APHELION EDIT ADDITION START - PASCAL_PROCS
+// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
 // Admin tools use source names. DM calls use compiled names.
-#ifdef DEPLOY_PASCAL_PROCS
+#ifdef DEPLOY_PROC_OPTIMIZATIONS
 #define COMPILED_PROC_NAME(X) deployment_proc_name(X)
 #define SOURCE_PROC_NAME(X) deployment_proc_name(X, 1)
 

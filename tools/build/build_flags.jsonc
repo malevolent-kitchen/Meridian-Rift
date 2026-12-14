@@ -118,13 +118,13 @@
 			"category": "Testing",
 			"description": "Runs all unit tests, then shuts down.",
 		},
-		// APHELION EDIT ADDITION START - PASCAL_PROCS
+		// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
 		{
-			"id": "DEPLOY_PASCAL_PROCS",
-			"define": "DEPLOY_PASCAL_PROCS",
-			"label": "PascalCase proc names",
+			"id": "DEPLOY_PROC_OPTIMIZATIONS",
+			"define": "DEPLOY_PROC_OPTIMIZATIONS",
+			"label": "Optimize procs",
 			"category": "Performance",
-			"description": "Use PascalCase aliases and global procs to reduce memory use. TGS selects both options automatically.",
+			"description": "Reduce memory use with proc aliases and global procs. Skip name lookups for direct callbacks. TGS enables these changes automatically.",
 		},
 		// APHELION EDIT ADDITION END
 		{

@@ -9,10 +9,10 @@ const initial = '#include "code\\test.dm"\n';
 const previous = process.env.DEPLOY_GLOBAL_PROCS;
 let root: string, dme: string, file: string;
 const read = (path: string) => readFileSync(path, 'utf8');
-const manifest = (name: string) => JSON.parse(read(join(root, 'artifacts/pascal', name)));
+const manifest = (name: string) => JSON.parse(read(join(root, 'artifacts/proc-optimizations', name)));
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'pascal-'));
+  root = mkdtempSync(join(tmpdir(), 'proc-optimizations-'));
   dme = join(root, 'tgstation.dme');
   file = join(root, 'code/test.dm');
   mkdirSync(join(root, 'code'));
@@ -60,7 +60,7 @@ test('TGS regenerates aliases from a fresh DME and leaves the source intact', as
   writeFileSync(file, src);
   await prepareTgs(dme, true);
   expect(read(dme)).toContain('#define test_name TestName\n');
-  expect(read(dme)).toContain('#define DEPLOY_PASCAL_PROCS\n');
+  expect(read(dme)).toContain('#define DEPLOY_PROC_OPTIMIZATIONS\n');
   expect(manifest('aliases.json')).toEqual({ test_name: 'TestName' });
   expect(read(file)).toBe(src);
   await expect(prepareTgs(dme, true, '1')).rejects.toThrow();
@@ -98,6 +98,6 @@ test('TGS and local builds share the global pass and discard stale moves', async
   await prepareTgs(dme, true);
   expect(manifest('globals.json')).toEqual({});
   expect(read(dme)).toContain('#define get_material_slots GetMaterialSlots');
-  expect(read(dme)).not.toContain('artifacts\\pascal\\code\\test.dm');
+  expect(read(dme)).not.toContain('artifacts\\proc-optimizations\\code\\test.dm');
   expect(read(file)).toBe(src);
 });

@@ -4,13 +4,13 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 #ifdef USE_CUSTOM_ERROR_HANDLER
 #define ERROR_USEFUL_LEN 2
 
-// APHELION EDIT ADDITION START - PASCAL_PROCS
-#ifdef DEPLOY_PASCAL_PROCS
+// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+#ifdef DEPLOY_PROC_OPTIMIZATIONS
 /// Restore the original proc names and paths. Keep the argument values and line breaks.
 /proc/decode_proc_trace(trace)
 	// A declaration ends in /proc/Name. An override ends in /Name. The name must match the label.
 	var/static/regex/frame = regex(@"^([ \t]*proc name: |.+? \(/[\w/]+\): |world: )?([A-Za-z]\w*)(?: \((/[\w/]+/)\2\)(?=\r?$)|(?=\())", "gm")
-	var/static/regex/source_file = regex(@"^([ \t]*source file: )artifacts[/\\]pascal[/\\]", "m")
+	var/static/regex/source_file = regex(@"^([ \t]*source file: )artifacts[/\\]proc-optimizations[/\\]", "m")
 	if(!frame || !source_file || !istext(trace)) // Errors can occur before DM initializes the regexes.
 		return trace
 	trace = source_file.Replace(trace, "$1")
@@ -93,11 +93,11 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 		E.line = data[2]
 		E.name = stack_workaround.Replace(E.name, "")
 
-// APHELION EDIT ADDITION START - PASCAL_PROCS
-#ifdef DEPLOY_PASCAL_PROCS
+// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	// The handlers for recursion and memory errors cannot call helper procs.
 	if(istext(E.file))
-		E.file = replacetextEx(replacetextEx(E.file, "artifacts\\pascal\\", ""), "artifacts/pascal/", "")
+		E.file = replacetextEx(replacetextEx(E.file, "artifacts\\proc-optimizations\\", ""), "artifacts/proc-optimizations/", "")
 #endif
 // APHELION EDIT ADDITION END
 	var/erroruid = "[E.file][E.line]"
@@ -159,8 +159,8 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 		if(locinfo)
 			usrinfo += "  usr.loc: [locinfo]"
 	// The proceeding mess will almost definitely break if error messages are ever changed
-	// APHELION EDIT ADDITION START - PASCAL_PROCS
-	#ifdef DEPLOY_PASCAL_PROCS
+	// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	E.desc = decode_proc_trace(E.desc)
 	#endif
 	// APHELION EDIT ADDITION END
@@ -176,12 +176,12 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 #endif
 	if(LAZYLEN(splitlines) > ERROR_USEFUL_LEN) // If there aren't at least three lines, there's no info
 		for(var/line in splitlines)
-			/* // APHELION EDIT REMOVAL START - PASCAL_PROCS
+			/* // APHELION EDIT REMOVAL START - PROC_OPTIMIZATIONS
 			if(LAZYLEN(line) < 3 || findtext(line, "source file:") || findtext(line, "usr.loc:"))
 				continue
 			if(findtext(line, "usr:"))
 			*/ // APHELION EDIT REMOVAL END
-			// APHELION EDIT ADDITION START - PASCAL_PROCS
+			// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
 			// Compare the three labels in lowercase. Show the original line.
 			var/search_line = LOWER_TEXT(line)
 			if(LAZYLEN(line) < 3 || findtextEx(search_line, "source file:") || findtextEx(search_line, "usr.loc:"))

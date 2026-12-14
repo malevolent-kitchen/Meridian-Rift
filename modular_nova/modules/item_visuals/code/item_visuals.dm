@@ -4,19 +4,17 @@
 	/// Current rotation angle of the item
 	var/our_angle = 0
 
-/// Randomly rotates and pixel shifts `messy_item` for a messy appearance. Has a 35% chance to actually trigger.
+/// Give each eligible item a 35% chance of a random angle and pixel offset.
 /proc/do_messy(obj/item/messy_item, pixel_variation = 8, angle_variation = 360, duration = 0)
 	if(messy_item.item_flags & NO_PIXEL_RANDOM_DROP)
 		return
-	if(!prob(35)) // 35% chance to actually rotate - reduces visual spam
+	if(!prob(35))
 		return
 
-	// Undo old angle if present
 	var/matrix/our_matrix = messy_item.transform
 	if(messy_item.our_angle)
 		our_matrix = our_matrix.Turn(-messy_item.our_angle)
 
-	// Pick new position + angle variation
 	var/new_x = messy_item.base_pixel_x + rand(-pixel_variation, pixel_variation)
 	var/new_y = messy_item.base_pixel_y + rand(-pixel_variation, pixel_variation)
 
@@ -31,7 +29,7 @@
 		flags = ANIMATION_PARALLEL
 	)
 
-/// Unrotates and resets pixel position of `messy_item`
+/// Restore the original angle and pixel position.
 /proc/undo_messy(obj/item/messy_item, duration = 0)
 	var/matrix/new_transform = messy_item.transform
 	if (messy_item.our_angle)

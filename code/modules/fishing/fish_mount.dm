@@ -114,12 +114,13 @@
 		return
 	if(mounted_fish)
 		mounted_fish.forceMove(loc)
-	// APHELION EDIT CHANGE START - Restored trophies already spawn here. A same-location move still calls Moved(). - ORIGINAL: fish.forceMove(src)
+	// fish.forceMove(src) // APHELION EDIT REMOVAL
+	// APHELION EDIT ADDITION START - A move to the same mount still calls Moved().
 	if(fish.loc != src)
 		fish.forceMove(src)
 		if(QDELETED(fish)) // Dead tadpoles delete themselves when they leave a mount.
 			return
-	// APHELION EDIT CHANGE END
+	// APHELION EDIT ADDITION END
 	vis_contents += fish
 	fish.vis_flags |= (VIS_INHERIT_PLANE|VIS_INHERIT_LAYER)
 	fish.interaction_flags_item &= ~INTERACT_ITEM_ATTACK_HAND_PICKUP

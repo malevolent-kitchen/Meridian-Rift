@@ -5,7 +5,7 @@ import { scanDm } from './dm-source';
 import { Candidate, planGlobals, Pronouns, ProcMacros } from './globals';
 import { reviewed } from './reviewed';
 
-const output = 'artifacts/pascal';
+const output = 'artifacts/proc-optimizations';
 const normalize = (file: string) => file.replaceAll('\\', '/');
 const testIndex = 'code/modules/unit_tests/_unit_tests.dm';
 const plainMethods = new Set(Object.keys(reviewed).filter(name => !name.includes('_')));
@@ -179,8 +179,8 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
     if (scope.shadow.size) scopes.set(file, scope);
   }
 
-  const receiver = reserveName('PascalReceiver', reserved);
-  const invoke = reserveName('PascalInvoke', reserved);
+  const receiver = reserveName('DeployReceiver', reserved);
+  const invoke = reserveName('DeployInvoke', reserved);
   const { globals, edits } = planGlobals(candidates, names, code, receiver, invoke, pronouns);
   for (const { file, name, offset } of callbacks) {
     if (globals.has(name)) continue;
@@ -244,7 +244,7 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
 // Keep the temporary DME beside the original so relative paths stay valid.
 export async function compileLocal(dme: string, compile: (file: string) => Promise<void>) {
   const base = dme.slice(0, -4);
-  const temp = base + '.pascal-' + process.pid + '.m';
+  const temp = base + '.proc-optimizations-' + process.pid + '.m';
   const source = await stage(dirname(dme), await Bun.file(dme).text());
   try {
     await Bun.write(temp + '.dme', source);
@@ -293,7 +293,7 @@ export async function stage(root: string, dme: string) {
   await Bun.write(join(root, output, 'aliases.json'), json);
   await Bun.write(join(root, output, 'globals.json'), JSON.stringify(Object.fromEntries([...globals].sort())));
 
-  console.log('PascalCase:', aliases.size, 'aliases,', globals.size, 'globals,', overlays.size, 'files in',
+  console.log('Deployment proc optimizations:', aliases.size, 'aliases,', globals.size, 'globals,', overlays.size, 'files in',
     Math.round(performance.now() - start), 'ms');
-  return '#define DEPLOY_PASCAL_PROCS\n' + result.dme;
+  return '#define DEPLOY_PROC_OPTIMIZATIONS\n' + result.dme;
 }

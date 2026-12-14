@@ -147,7 +147,7 @@ function definition(file: string, start: number, text: string, source: string, n
   const raw = source.slice(start, end < 0 ? undefined : end).trimEnd();
   const actual = fingerprint(raw);
   if (actual !== digest) {
-    console.warn('PascalCase kept ' + owner + '/proc/' + name + ' in ' + file +
+    console.warn('The proc optimizer kept ' + owner + '/proc/' + name + ' in ' + file +
       '. Review the changed definition and its members before you use hash ' + actual + '.');
     return;
   }

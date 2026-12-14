@@ -1,4 +1,4 @@
-# Proc names and memory use on deployments
+# Deployment Proc Optimizations
 
 ## Memory use at startup
 
@@ -6,14 +6,14 @@ DreamDaemon uses **12 bytes per type** for each proc name. This includes names t
 
 If a name contains one or more underscores, BYOND adds a second entry for [legacy verbs](https://www.byond.com/forum/post/2993498). The two entries use **24 bytes per type**. A PascalCase name has no underscores. The new name saves 12 bytes per type. For example, one `/datum` proc on 65,536 types saves **768 KiB**.
 
-The deployment build used **394.1 MiB (38.2%)** less private memory than master at startup. It used 4,269 PascalCase aliases and moved 229 methods to global procs. The comparison includes the modular changes on this branch.
+At startup, the deployment build used **393.0 MiB less private memory** than master. This was a **38.1% decrease**. The build used 4,269 PascalCase aliases and moved 229 methods to global procs.
 
-We measured private memory before the subsystems started on Windows with BYOND 516.1689. The table shows the median of three starts per build.
+We measured both builds on Windows with BYOND 516.1689 before the subsystems started. The table shows the median of two starts per build. The comparison includes the modular changes. It does not predict peak memory use in a round.
 
 | Configuration | Private memory |
 | --- | ---: |
-| Master (`cd23083f7da`) | 1,030.76 MiB |
-| Deployment | 636.62 MiB |
+| Master (`cd23083f7da`) | 1,030.61 MiB |
+| Deployment | 637.63 MiB |
 
 In a separate test, the PascalCase aliases alone saved **289.5 MiB**.
 
@@ -23,7 +23,7 @@ The [preprocessor](index.ts) reads the game code and both modular source trees. 
 
 For example, `ui_act` becomes `UiAct`. If `GetTemperature` already exists, the preprocessor tries `GetTemperature2` for `get_temperature`. It increases the number until it finds a free name.
 
-Most aliases use `#define`. If a variable shares a proc name, the preprocessor changes only the proc references in a temporary file.
+Most aliases use `#define`. If a variable shares a proc name, the preprocessor changes only the proc references in a temporary file. If a macro makes the reference ambiguous, the proc keeps its source name.
 
 The native pathfinder calls `get_nav_cost_flags`, `nav_blocker_can_pass` and `nav_bake` by name. These three procs keep their source names.
 
@@ -37,15 +37,13 @@ The preprocessor examines all three source trees and the unit tests. It moves a 
 - No type overrides the method.
 - The preprocessor can change all uses of the method.
 
-Each record lists the owner, a hash and the members that the method uses without an explicit `src`. The preprocessor converts line breaks to LF and takes the first 16 hexadecimal digits of the SHA-256 hash of the definition.
+Each record lists the owner, a hash and the members that the method uses without an explicit `src`. The preprocessor converts line breaks to LF before it calculates the SHA-256 hash of the definition. It compares the first 16 hexadecimal digits with the record.
 
 If the hash changes, the build prints the new hash and keeps the method on the object. Examine the members, macros and default arguments before you update the record. A nested macro, a literal proc name or an unsupported reference can also prevent a move.
 
 The preprocessor adds line continuations to calls that span several lines. It keeps the method on the object if a comment or a multiline string makes this change unsafe.
 
 If `tool` is null, `tool?.play_tool_sound(owner)` skips the argument. An ordinary call on null evaluates the arguments once and raises an error in the caller. The preprocessor leaves `find_tool()?.play_tool_sound(owner)` intact so that `find_tool()` runs only once.
-
-A callback uses the original object and its arguments. The build records the owner of each moved method so that DM can reject a call on the wrong type.
 
 Only one helper reads the pronoun table. The preprocessor can replace that lookup with direct calls. If the table changes or another reader uses it, the original lookup stays in place.
 
@@ -58,16 +56,25 @@ flowchart LR
   wrapper --> color["Global set_light_color(receiver, color)"]
 ```
 
+## Callbacks and source names
+
+For a direct `PROC_REF` or `TYPE_PROC_REF`, the preprocessor can select `/datum/callback/compiled` at the call site. This subtype skips both table lookups if the method stays on the object. BYOND still selects the override when the callback runs.
+
+Dynamic names and moved methods use the general callback. The owner table prevents a call on the wrong type. A moved method can take up to three non-text arguments directly. For text or longer argument lists, the callback uses a separate list to preserve named arguments.
+
+A callback keeps the original object and arguments. With `TIMER_UNIQUE`, the source name and the compiled name give the same timer ID. If an admin edits a callback, the game uses the source name for the permission check.
+
 Atom ProcCall, SDQL2, Lua and callbacks accept source names. The runtime log shows the original method name, type, file and line number.
 
 Continuous integration compares the two compiler trees. It also runs the unit tests on the deployment build.
 
 ## Build options
 
-TGS uses both optimizations automatically. A local build uses neither optimization by default. The preprocessor writes its files to `artifacts/pascal`. The original DM files do not change.
+TGS enables proc optimizations by default. Local builds leave them off. The preprocessor writes its files to `artifacts/proc-optimizations`. The original DM files do not change.
 
 | Task | Instruction |
 | --- | --- |
-| Use both optimizations in the local build menu | Select **Performance → PascalCase proc names**. |
-| Use both optimizations from the command line | Run `tools\build\build.bat dm -DDEPLOY_PASCAL_PROCS`. |
-| Use only PascalCase on a deployment or in a local PascalCase build | Set the environment variable `DEPLOY_GLOBAL_PROCS=0` before the build. |
+| Optimize procs in the local build menu | Select **Performance → Optimize procs**. |
+| Optimize procs from the command line | Run `tools\build\build.bat dm -DDEPLOY_PROC_OPTIMIZATIONS`. |
+| Use only PascalCase aliases | Set `DEPLOY_GLOBAL_PROCS=0` before a deployment or a local build with proc optimizations. |
+| Disable proc optimizations on TGS | Set `DEPLOY_PROC_OPTIMIZATIONS=0` before the deployment. |

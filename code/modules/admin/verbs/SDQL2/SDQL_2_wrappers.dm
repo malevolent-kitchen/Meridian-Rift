@@ -52,8 +52,8 @@
 	return get_step(Ref, Dir)
 
 /proc/_hascall(object, procname)
-	// APHELION EDIT ADDITION START - PASCAL_PROCS
-	#ifdef DEPLOY_PASCAL_PROCS
+	// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	if(hascall(object, procname))
 		return TRUE
 	var/static/alist/owners
