@@ -8,11 +8,11 @@
 	if(!isnull(requires_organ_damage) && (organ.damage < requires_organ_damage))
 		return FALSE
 
-// This is so that you can do organ surgeries multiple times on slimepeople.
+// A surgeon can repair the same slime lungs again after 30 seconds.
 /datum/surgery_operation/organ/repair/on_success(obj/item/organ/organ, mob/living/surgeon, obj/item/tool, list/operation_args)
 	. = ..()
 	if(istype(organ, /obj/item/organ/lungs/slime))
-		addtimer(CALLBACK(PROC_REF(make_operable), organ, surgeon, tool, operation_args), 30 SECONDS, TIMER_STOPPABLE | TIMER_DELETE_ME)
+		addtimer(CALLBACK(organ, TYPE_PROC_REF(/datum, remove_traits), list(TRAIT_ORGAN_OPERATED_ON), TRAIT_GENERIC), 30 SECONDS)
 
 /datum/surgery_operation/organ/repair/lobectomy/mechanic
 	blocked_organ_flag = ORGAN_SYNTHETIC_FROM_SPECIES

@@ -5,10 +5,6 @@
 	if(!(HAS_TRAIT(patient, TRAIT_ANALGESIA) || IS_UNCONSCIOUS(patient)))
 		patient.balloon_alert(surgeon, "not numbed!")
 
-/// Makes the organ operable again
-/datum/surgery_operation/organ/proc/make_operable(obj/item/organ/organ)
-	REMOVE_TRAIT(organ, TRAIT_ORGAN_OPERATED_ON, TRAIT_GENERIC)
-
 /datum/surgery_operation/basic
 	/// Body type blocked from performing this operation
 	var/blocked_bodytype = NONE
