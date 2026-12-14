@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Adopts the existing native arena; controller recovery must not initialize it twice. */
 /datum/controller/subsystem/dogmos/Recover()
 	ss_flags |= SS_NO_INIT
@@ -60,3 +61,4 @@
 /** Reconciles unique native mixtures in one call, preserving gas, energy and member volumes. */
 /proc/dogmos_reconcile_pipeline_mixtures(list/datum/gas_mixture/gas_mixture_list)
 	equalize_all_gases_in_list(gas_mixture_list)
+#endif

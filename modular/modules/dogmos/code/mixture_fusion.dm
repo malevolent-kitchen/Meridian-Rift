@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Default-off commissioning switch; read only while building the startup registry. */
 /datum/config_entry/flag/dogmos_mixture_fusion
 
@@ -6,13 +7,9 @@
 	var/mixture_fusion_enabled = FALSE
 
 /datum/gas_mixture
-	/// HFR-owned internal mixtures cannot run ordinary mixture fusion.
-	var/dogmos_fusion_excluded = FALSE
-	/// Last admitted opportunity; set only after an eligible owned mixture reaches dispatch.
-	var/dogmos_fusion_last_step
-	/// Last acknowledged completion, independent of per-call reaction_results clearing.
-	var/dogmos_fusion_last_completion
-	var/dogmos_fusion_instability
+	/// Allocate history only for HFR exclusions or a mixture that actually entered fusion.
+	/// The admission time limits retries. Only a completed step supplies analyzer data.
+	var/alist/dogmos_fusion
 
 /** Normal Meridian reaction with a selective Aphelion native implementation. */
 /datum/gas_reaction/standard/meridian_fusion
@@ -49,7 +46,7 @@
 
 /** Resolve an actual supported owner, rather than inferring ownership from composition. */
 /datum/gas_mixture/proc/dogmos_fusion_location(datum/holder)
-	if(dogmos_fusion_excluded || QDELETED(holder))
+	if(dogmos_fusion?["excluded"] || QDELETED(holder))
 		return null
 	if(istype(holder, /turf/open))
 		var/turf/open/location = holder
@@ -82,7 +79,13 @@
 	#if !DOGMOS_FUSION_NATIVE_AVAILABLE
 	return "unavailable"
 	#endif
-	if(is_immutable() || !dogmos_fusion_location(holder))
+	if(is_immutable())
+		return "unsupported holder"
+	if(!dogmos_fusion_location(holder))
+		// A suppressed canister is still the owner. It cannot receive reaction effects.
+		var/obj/machinery/portable_atmospherics/container = holder
+		if(istype(container) && !QDELETED(container) && !dogmos_fusion?["excluded"] && container.suppress_reactions && container.air_contents == src && get_turf(container))
+			return "suppressed"
 		return "unsupported holder"
 	if(get_moles(/datum/gas/hypernoblium) >= REACTION_OPPRESSION_THRESHOLD && return_temperature() > REACTION_OPPRESSION_MIN_TEMP)
 		return "suppressed"
@@ -90,13 +93,14 @@
 		return "not eligible"
 	if(get_moles(/datum/gas/plasma) < DOGMOS_FUSION_MIN_MOLES || get_moles(/datum/gas/carbon_dioxide) < DOGMOS_FUSION_MIN_MOLES || get_moles(/datum/gas/tritium) < DOGMOS_FUSION_FUEL_PER_STEP)
 		return "not eligible"
-	if(!isnull(dogmos_fusion_last_completion) && world.time - dogmos_fusion_last_completion < DOGMOS_FUSION_STEP_DECISECONDS)
+	var/completed = dogmos_fusion?["completed"]
+	if(!isnull(completed) && world.time - completed < DOGMOS_FUSION_STEP_DECISECONDS)
 		return "active"
 	return "eligible"
 
 /** Retain an existing processing owner while a due fusion opportunity is deferred. */
 /datum/gas_mixture/proc/dogmos_fusion_waiting(datum/holder)
-	if(!SSdogmos.mixture_fusion_enabled || isnull(dogmos_fusion_last_step))
+	if(!SSdogmos.mixture_fusion_enabled || isnull(dogmos_fusion?["admitted"]))
 		return FALSE
 	var/status = dogmos_fusion_status(holder)
 	return status == "eligible" || status == "active"
@@ -105,16 +109,19 @@
 /datum/gas_mixture/proc/dogmos_fusion_admit(datum/holder)
 	if(dogmos_fusion_status(holder) != "eligible")
 		return FALSE
-	if(!isnull(dogmos_fusion_last_step) && world.time - dogmos_fusion_last_step < DOGMOS_FUSION_STEP_DECISECONDS)
+	var/admitted = dogmos_fusion?["admitted"]
+	if(!isnull(admitted) && world.time - admitted < DOGMOS_FUSION_STEP_DECISECONDS)
 		return FALSE
-	dogmos_fusion_last_step = world.time
+	if(!dogmos_fusion)
+		dogmos_fusion = alist()
+	dogmos_fusion["admitted"] = world.time
 	return TRUE
 
 /** Publish bounded status and apply effects only after numerical locks are released. */
 /datum/gas_mixture/proc/dogmos_fusion_finish(datum/holder, instability, energy_delta, temperature)
 	reaction_results[/datum/gas_reaction/standard/meridian_fusion] = instability
-	dogmos_fusion_last_completion = world.time
-	dogmos_fusion_instability = instability
+	dogmos_fusion["completed"] = world.time
+	dogmos_fusion["instability"] = instability
 	var/turf/location = dogmos_fusion_location(holder)
 	if(!location)
 		return TRUE // Stale owner: numerical step is settled, obsolete effects are discarded.
@@ -198,3 +205,4 @@
 		if(pipe.parent?.air == src)
 			return dogmos_fusion_status(pipe.parent)
 	return dogmos_fusion_status(target)
+#endif

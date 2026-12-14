@@ -330,7 +330,7 @@ const KennelControls = () => {
             icon="gauge-high"
             checked={data.kennel_slow_mode}
             onClick={() => act('toggle_kennel_slow_mode')}
-            tooltip="ON (default): gates only the large machinery browse and throttles refresh cadence. All bounded event histories remain available. OFF: refreshes the machinery browse every cycle."
+            tooltip="Slow mode updates the panel every fourth air cycle. The machine list updates when you search, change pages, or select the tab."
           >
             Slow Mode
           </Button.Checkbox>

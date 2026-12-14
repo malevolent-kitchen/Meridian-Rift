@@ -56,10 +56,20 @@ jobs:
 
       # @mod ADDITION END
       - name: Compile
+        # @mod REMOVAL START
+        # run: |
+        #   source $HOME/BYOND/byond/bin/byondsetup
+        #   tools/build/build.sh --ci dm -DCIBUILDING -DANSICOLORS -Werror -ITG0001 -I"loop_checks"
+        #
+        # @mod REMOVAL END
+        # @mod ADDITION START
         run: |
           source $HOME/BYOND/byond/bin/byondsetup
           tools/build/build.sh --ci dm -DCIBUILDING -DANSICOLORS -Werror -ITG0001 -I"loop_checks"
+          # Keep the stock compile above. Package the native build for the game tests.
+          tools/build/build.sh --ci dm -DUSE_DOGMOS -DCIBUILDING -DANSICOLORS -Werror -ITG0001 -I"loop_checks"
 
+        # @mod ADDITION END
       # @mod ADDITION START - PROC_OPTIMIZATIONS
       - name: Compare production compiler trees
         if: inputs.proc_optimizations

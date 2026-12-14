@@ -16,6 +16,12 @@
 #define DEBUG
 // END_PREFERENCES
 
+// @mod ADDITION START - DOGMOS
+#if defined(USE_DOGMOS) && !defined(DOGMOS_BUILD)
+#error Build with BUILD.cmd -DUSE_DOGMOS or a Dogmos RIFT profile.
+#endif
+// @mod ADDITION END
+
 // @mod ADDITION START - BUG_REPORTING
 // This module owns these includes in the generated block below.
 // Keep ownership comments outside it for Dream Maker and ticked-file enforcement.
@@ -120,9 +126,11 @@
 #include "code\__DEFINES\DNA.dm"
 #include "code\__DEFINES\dna_infuser_defines.dm"
 #include "code\__DEFINES\do_afters.dm"
+#ifdef DOGMOS_BUILD
 #include "code\__DEFINES\dogmos_bindings.dm"
 #include "code\__DEFINES\dogmos_contract.dm"
 #include "code\__DEFINES\dogmos_defines.dm"
+#endif
 #include "code\__DEFINES\door.dm"
 #include "code\__DEFINES\drone.dm"
 #include "code\__DEFINES\dye_keys.dm"
@@ -9772,7 +9780,6 @@
 #include "modular\modules\stone\code\stone.dm"
 #include "modular\modules\stone\code\structures.dm"
 #include "modular\modules\storage\code\boxes.dm"
-#include "modular\modules\storage_navigation\code\storage_exit.dm"
 #include "modular\modules\stormtrooper\code\stormtrooper_clothes.dm"
 #include "modular\modules\structures\code\medieval_deco.dm"
 #include "modular\modules\structures\code\pride_flags.dm"
@@ -9929,7 +9936,6 @@
 #include "modular\modules\tums\code\belly_prefs.dm"
 #include "modular\modules\tums\code\belly_quirk.dm"
 #include "modular\modules\tums\code\belly_ui.dm"
-#include "modular\modules\turf_context\code\turf_context.dm"
 #include "modular\modules\turf_context\code\turf_context_test.dm"
 #include "modular\modules\turretid\code\turret_id_system.dm"
 #include "modular\modules\underworld_connections\code\black_market_uplink.dm"

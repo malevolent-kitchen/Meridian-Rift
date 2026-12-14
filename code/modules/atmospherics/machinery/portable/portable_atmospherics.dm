@@ -57,14 +57,8 @@
 		air_contents = SSair.parse_gas_string(initial_gas_mix)
 	else
 		air_contents = new
-		/* // @mod REMOVAL START - DOGMOS
 		air_contents.temperature = T20C
 	air_contents.volume = volume
-		*/ // @mod REMOVAL END
-		// @mod ADDITION START - DOGMOS
-		air_contents.set_temperature(T20C)
-	air_contents.set_volume(volume)
-		// @mod ADDITION END
 	SSair.start_processing_machine(src)
 	AddElement(/datum/element/climbable, climb_time = 3 SECONDS, climb_stun = 3 SECONDS)
 	AddElement(/datum/element/elevation, pixel_shift = 8)
@@ -109,7 +103,7 @@
 
 /obj/machinery/portable_atmospherics/process_atmos()
 	excited = (!suppress_reactions && (excited || air_contents.react(src)))
-	if(!excited && !air_contents.dogmos_fusion_waiting(src)) // @mod WAS - DOGMOS: if(!excited)
+	if(!excited)
 		return PROCESS_KILL
 	excited = FALSE
 
@@ -146,7 +140,7 @@
 	var/pressure_damage = 1
 
 	if(temp_limit != PORTABLE_ATMOS_IGNORE_ATMOS_LIMIT)
-		temp_damage = air_contents.return_temperature() / temp_limit // @mod WAS - DOGMOS: temp_damage = air_contents.temperature / temp_limit
+		temp_damage = air_contents.temperature / temp_limit
 		taking_damage = temp_damage > 1
 
 	if(pressure_limit != PORTABLE_ATMOS_IGNORE_ATMOS_LIMIT)

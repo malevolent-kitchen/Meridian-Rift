@@ -292,17 +292,11 @@
 /obj/structure/closet/body_bag/environmental/proc/refresh_air()
 	air_contents = null
 	air_contents = new(50) //liters
-	air_contents.set_temperature(T20C) // @mod WAS - DOGMOS: air_contents.temperature = T20C
+	air_contents.temperature = T20C
 
-	/* // @mod REMOVAL START - DOGMOS
 	air_contents.assert_gases(/datum/gas/oxygen, /datum/gas/nitrogen)
 	air_contents.adjust_gas(/datum/gas/oxygen, (ONE_ATMOSPHERE*50)/(R_IDEAL_GAS_EQUATION*T20C) * O2STANDARD)
 	air_contents.adjust_gas(/datum/gas/nitrogen, (ONE_ATMOSPHERE*50)/(R_IDEAL_GAS_EQUATION*T20C) * N2STANDARD)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - DOGMOS
-	air_contents.adjust_moles(/datum/gas/oxygen, (ONE_ATMOSPHERE*50)/(R_IDEAL_GAS_EQUATION*T20C) * O2STANDARD)
-	air_contents.adjust_moles(/datum/gas/nitrogen, (ONE_ATMOSPHERE*50)/(R_IDEAL_GAS_EQUATION*T20C) * N2STANDARD)
-	// @mod ADDITION END
 
 /obj/structure/closet/body_bag/environmental/nanotrasen
 	name = "elite environmental protection bag"
@@ -428,9 +422,9 @@
 /obj/structure/closet/body_bag/environmental/prisoner/pressurized/syndicate/refresh_air()
 	air_contents = null
 	air_contents = new(50) //liters
-	air_contents.set_temperature(T20C) // @mod WAS - DOGMOS: air_contents.temperature = T20C
+	air_contents.temperature = T20C
 
-	// air_contents.assert_gases(/datum/gas/oxygen, /datum/gas/nitrous_oxide) // @mod REMOVAL - DOGMOS
+	air_contents.assert_gases(/datum/gas/oxygen, /datum/gas/nitrous_oxide)
 	air_contents.adjust_gas(/datum/gas/oxygen, (ONE_ATMOSPHERE*50)/(R_IDEAL_GAS_EQUATION*T20C) * O2STANDARD)
 	air_contents.adjust_gas(/datum/gas/nitrous_oxide, (ONE_ATMOSPHERE*50)/(R_IDEAL_GAS_EQUATION*T20C) * N2STANDARD)
 

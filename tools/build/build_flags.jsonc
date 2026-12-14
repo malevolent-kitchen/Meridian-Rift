@@ -4,6 +4,13 @@
 	"categories": ["Map", "Testing", "Debugging", "Performance", "Misc"],
 	"flags": [
 		{
+			"id": "USE_DOGMOS",
+			"define": "USE_DOGMOS",
+			"label": "Dogmos",
+			"category": "Performance",
+			"description": "Build with the native Dogmos atmosphere engine. Rebuild and restart to switch engines.",
+		},
+		{
 			"id": "AUTOSTART_GAME",
 			"define": "AUTOSTART_GAME",
 			"label": "Auto Start",

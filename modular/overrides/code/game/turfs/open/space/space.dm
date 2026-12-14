@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Registers a touched space turf as an immutable Dogmos graph boundary. */
 /turf/open/space/register_dogmos_air(remove_uninitialized)
 	if(!DOGMOS)
@@ -18,3 +19,4 @@
 		return
 	register_dogmos_air()
 	__update_auxtools_turf_adjacency_info(world.maxx, world.maxy)
+#endif

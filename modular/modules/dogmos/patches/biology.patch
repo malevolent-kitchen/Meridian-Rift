@@ -1,0 +1,247 @@
+--- a/code/modules/mob/living/basic/guardian/guardian_types/gaseous.dm
++++ b/code/modules/mob/living/basic/guardian/guardian_types/gaseous.dm
+@@ -159,5 +159,4 @@
+ 
+ 	var/datum/gas_mixture/mix_to_spawn = new()
+-	mix_to_spawn.add_gas(active_gas)
+ 	mix_to_spawn.set_moles(active_gas, possible_gases[active_gas] * seconds_per_tick)
+ 	mix_to_spawn.set_temperature(T20C)
+--- a/code/modules/mob/living/basic/space_fauna/regal_rat/regal_rat.dm
++++ b/code/modules/mob/living/basic/space_fauna/regal_rat/regal_rat.dm
+@@ -100,5 +100,5 @@
+ /mob/living/basic/regal_rat/handle_environment(datum/gas_mixture/environment)
+ 	. = ..()
+-	if(stat == DEAD || isnull(environment) || isnull(environment.get_moles(/datum/gas/miasma)))
++	if(stat == DEAD || isnull(environment) || !environment.get_moles(/datum/gas/miasma))
+ 		return
+ 	var/miasma_percentage = environment.get_moles(/datum/gas/miasma) / environment.total_moles()
+--- a/code/modules/mob/living/carbon/alien/life.dm
++++ b/code/modules/mob/living/carbon/alien/life.dm
+@@ -19,15 +19,13 @@
+ 	var/plas_detect_threshold = 0.02
+ 	var/breath_pressure = (breath.total_moles()*R_IDEAL_GAS_EQUATION*breath.return_temperature())/BREATH_VOLUME
+-	var/list/breath_moles = breath.moles
+-
+ 
+ 	//Partial pressure of the plasma in our breath
+-	var/plasma_pp = (breath_moles[/datum/gas/plasma] / breath.total_moles()) * breath_pressure
++	var/plasma_pp = (breath.get_moles(/datum/gas/plasma) / breath.total_moles()) * breath_pressure
+ 
+ 	if(plasma_pp > plas_detect_threshold) // Detect plasma in air
+-		adjustPlasma(breath_moles[/datum/gas/plasma] * 250)
++		adjustPlasma(breath.get_moles(/datum/gas/plasma) * 250)
+ 		throw_alert(ALERT_XENO_PLASMA, /atom/movable/screen/alert/alien_plas)
+ 
+-		plasma_used = breath_moles[/datum/gas/plasma]
++		plasma_used = breath.get_moles(/datum/gas/plasma)
+ 
+ 	else
+@@ -35,8 +33,6 @@
+ 
+ 	//Breathe in plasma and out oxygen
+-	breath_moles[/datum/gas/plasma] -= plasma_used
+-	breath_moles[/datum/gas/oxygen] += plasma_used
+-
+-	breath.garbage_collect()
++	breath.adjust_moles(/datum/gas/plasma, -plasma_used)
++	breath.adjust_moles(/datum/gas/oxygen, plasma_used)
+ 
+ 	//BREATH TEMPERATURE
+--- a/code/modules/mob/living/carbon/life.dm
++++ b/code/modules/mob/living/carbon/life.dm
+@@ -191,12 +191,10 @@
+ 	// Breath may be null, so use a fallback "empty breath" for convenience.
+ 	if(!breath)
+-		/// Fallback "empty breath" for convenience.
+-		var/static/datum/gas_mixture/immutable/empty_breath = new(BREATH_VOLUME)
++		var/static/datum/gas_mixture/immutable/empty_breath
++		// Lazy construction ensures Dogmos is initialized before the fallback registers.
++		if(isnull(empty_breath))
++			empty_breath = new(BREATH_VOLUME)
+ 		breath = empty_breath
+ 
+-	// Ensure gas volumes are present.
+-
+-	/// The list of gases in the breath.
+-	var/list/breath_moles = breath.moles
+ 	/// Indicates if there are moles of gas in the breath.
+ 	var/has_moles = breath.total_moles() != 0
+@@ -243,14 +241,14 @@
+ 		// Breath has more than 0 moles of gas.
+ 		// Partial pressures of "main gases".
+-		pluoxium_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/pluoxium])
+-		o2_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/oxygen] + (PLUOXIUM_PROPORTION * pluoxium_pp))
+-		plasma_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/plasma])
+-		co2_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/carbon_dioxide])
++		pluoxium_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/pluoxium))
++		o2_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/oxygen) + (PLUOXIUM_PROPORTION * pluoxium_pp))
++		plasma_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/plasma))
++		co2_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/carbon_dioxide))
+ 		// Partial pressures of "trace" gases.
+-		bz_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/bz])
+-		freon_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/freon])
+-		miasma_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/miasma])
+-		n2o_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/nitrous_oxide])
+-		nitrium_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/nitrium])
++		bz_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/bz))
++		freon_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/freon))
++		miasma_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/miasma))
++		n2o_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/nitrous_oxide))
++		nitrium_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/nitrium))
+ 
+ 	// Breath has 0 moles of gas.
+@@ -270,5 +268,5 @@
+ 	if(pluoxium_pp)
+ 		// Inhale Pluoxium. Exhale nothing.
+-		breath_moles[/datum/gas/pluoxium] = 0
++		breath.set_moles(/datum/gas/pluoxium, 0)
+ 		// Metabolize to reagent.
+ 		if(pluoxium_pp > gas_stimulation_min)
+@@ -282,5 +280,5 @@
+ 	if(!can_breathe_vacuum && (o2_pp < safe_oxygen_min))
+ 		// Breathe insufficient amount of O2.
+-		oxygen_used = handle_suffocation(o2_pp, safe_oxygen_min, breath_moles[/datum/gas/oxygen])
++		oxygen_used = handle_suffocation(o2_pp, safe_oxygen_min, breath.get_moles(/datum/gas/oxygen))
+ 		if(!HAS_TRAIT(src, TRAIT_ANOSMIA))
+ 			throw_alert(ALERT_NOT_ENOUGH_OXYGEN, /atom/movable/screen/alert/not_enough_oxy)
+@@ -291,5 +289,5 @@
+ 		if(o2_pp)
+ 			// Inhale O2.
+-			oxygen_used = breath_moles[/datum/gas/oxygen]
++			oxygen_used = breath.get_moles(/datum/gas/oxygen)
+ 			// Heal mob if not in crit.
+ 			if(health >= crit_threshold)
+@@ -297,6 +295,6 @@
+ 	// Exhale equivalent amount of CO2.
+ 	if(o2_pp)
+-		breath_moles[/datum/gas/oxygen] -= oxygen_used
+-		breath_moles[/datum/gas/carbon_dioxide] += oxygen_used
++		breath.adjust_moles(/datum/gas/oxygen, -oxygen_used)
++		breath.adjust_moles(/datum/gas/carbon_dioxide, oxygen_used)
+ 
+ 	//-- CARBON DIOXIDE --//
+@@ -328,5 +326,5 @@
+ 	if(plasma_pp > safe_plas_max)
+ 		// Plasma side-effects.
+-		var/ratio = (breath_moles[/datum/gas/plasma] / safe_plas_max) * 10
++		var/ratio = (breath.get_moles(/datum/gas/plasma) / safe_plas_max) * 10
+ 		adjust_tox_loss(clamp(ratio, MIN_TOXIC_GAS_DAMAGE, MAX_TOXIC_GAS_DAMAGE))
+ 		if(!HAS_TRAIT(src, TRAIT_ANOSMIA))
+@@ -429,6 +427,4 @@
+ 		handle_breath_temperature(breath)
+ 
+-	breath.garbage_collect()
+-
+ /// Applies suffocation side-effects to a given Human, scaling based on ratio of required pressure VS "true" pressure.
+ /// If pressure is greater than 0, the return value will represent the amount of gas successfully breathed.
+--- a/code/modules/mob/living/living.dm
++++ b/code/modules/mob/living/living.dm
+@@ -1427,5 +1427,5 @@
+ 	else if(isspaceturf(get_turf(src)))
+ 		var/turf/heat_turf = get_turf(src)
+-		loc_temp = heat_turf.temperature
++		loc_temp = heat_turf.GetTemperature()
+ 	if(ismovable(loc))
+ 		var/atom/movable/occupied_space = loc
+--- a/code/modules/surgery/organs/internal/lungs/_lungs.dm
++++ b/code/modules/surgery/organs/internal/lungs/_lungs.dm
+@@ -39,7 +39,7 @@
+ 	var/alist/breathe_always = alist()
+ 
+-	/// Gas mixture to breath out when we're done processing a breath
+-	/// Will get emptied out when it's all done
+-	var/datum/gas_mixture/immutable/breath_out
++	/// Mutable scratch mixture for gases exhaled during breath processing.
++
++	var/datum/gas_mixture/breath_out
+ 
+ 	//Breath damage
+@@ -174,5 +174,8 @@
+ 	// This is very "manual" I realize, but it's useful to ensure cleanup for gases we're removing happens
+ 	// Avoids stuck alerts and such
+-	var/static/datum/gas_mixture/immutable/dummy = new(BREATH_VOLUME)
++	// Lazy construction ensures Dogmos is initialized before the fallback registers.
++	var/static/datum/gas_mixture/immutable/dummy
++	if(isnull(dummy))
++		dummy = new(BREATH_VOLUME)
+ 	for(var/gas_id, partial_pressure in last_partial_pressures)
+ 		var/on_loss = breath_lost[gas_id]
+@@ -181,5 +184,4 @@
+ 
+ 		call(src, on_loss)(organ_owner, dummy, partial_pressure)
+-	dummy.garbage_collect()
+ 
+ /**
+@@ -648,5 +650,8 @@
+ 	// If the breath is falsy or "null", we can use the backup empty_breath.
+ 	if(!breath)
+-		var/static/datum/gas_mixture/immutable/empty_breath = new(BREATH_VOLUME)
++		// Lazy construction ensures Dogmos is initialized before the fallback registers.
++		var/static/datum/gas_mixture/immutable/empty_breath
++		if(isnull(empty_breath))
++			empty_breath = new(BREATH_VOLUME)
+ 		breath = empty_breath
+ 
+@@ -678,6 +683,6 @@
+ 		breather.failed_last_breath = TRUE
+ 
+-	// The list of gases in the breath.
+-	var/list/breath_moles = breath.moles
++	// The list of gases in the breath. Snapshot - nothing in this proc writes back through it.
++	var/list/breath_moles = breath.get_moles_list()
+ 	// Copy the breath's temperature into breath_out to avoid cooling the output breath down unfairly
+ 	breath_out.set_temperature(breath.return_temperature())
+@@ -751,8 +756,9 @@
+ 		// But that time has passed
+ 		breath.merge(breath_out)
+-		// Resets immutable gas_mixture to empty.
+-		breath_out.garbage_collect()
+-
+-	breath.garbage_collect()
++		// Empty breath_out back out, or its gases would get merged again next breath on top of
++		// whatever accumulates fresh. Its temperature isn't reset here because the top of this proc
++		// unconditionally overwrites it from breath's temperature before anything reads it again.
++		breath_out.clear()
++
+ 	// Returning FALSE indicates the breath failed.
+ 	if(!breather.failed_last_breath)
+@@ -763,7 +769,6 @@
+ /// Returns the amount of gas theoretically removed.
+ /obj/item/organ/lungs/proc/breathe_gas_volume(datum/gas_mixture/breath, remove_id, exchange_id = null, volume = INFINITY)
+-	var/list/breath_moles = breath.moles
+-	volume = min(volume, breath_moles[remove_id])
+-	breath_moles[remove_id] -= volume
++	volume = min(volume, breath.get_moles(remove_id))
++	breath.adjust_moles(remove_id, -volume)
+ 	if(exchange_id)
+ 		breath_out.adjust_moles(exchange_id, volume)
+@@ -1080,21 +1085,12 @@
+ 	var/datum/gas_mixture/breath = volumed_mix.remove(volumed_mix.total_moles() * BREATH_PERCENTAGE)
+ 
+-	var/list/breath_moles = breath.moles
+-
+-	breath.assert_gases(
+-		/datum/gas/oxygen,
+-		/datum/gas/plasma,
+-		/datum/gas/carbon_dioxide,
+-		/datum/gas/nitrogen,
+-		/datum/gas/bz,
+-		/datum/gas/miasma,
+-	)
+-
+-	var/oxygen_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/oxygen])
+-	var/nitrogen_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/nitrogen])
+-	var/plasma_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/plasma])
+-	var/carbon_dioxide_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/carbon_dioxide])
+-	var/bz_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/bz])
+-	var/miasma_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/miasma])
++	// assert_gases() isn't needed here anymore - it existed so breath_moles[gas] wouldn't read null
++	// for an unset gas. get_moles() always returns a number, never null, for any gas id.
++	var/oxygen_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/oxygen))
++	var/nitrogen_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/nitrogen))
++	var/plasma_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/plasma))
++	var/carbon_dioxide_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/carbon_dioxide))
++	var/bz_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/bz))
++	var/miasma_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/miasma))
+ 
+ 	safe_oxygen_min = max(0, oxygen_pp - GAS_TOLERANCE)

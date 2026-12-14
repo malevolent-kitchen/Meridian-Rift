@@ -9,6 +9,7 @@
 	SSair.start_processing_machine(fake_gas_leaker)
 	TEST_ASSERT(fake_gas_leaker in SSair.atmos_machinery, \
 		"SSair rejected the real gas-leaker component type from atmosphere processing.")
+	TEST_ASSERT_NULL(GLOB.dogmos_kennel.resolve_machine(REF(fake_gas_leaker)), "A component was accepted as a machine.")
 	SSair.stop_processing_machine(fake_gas_leaker)
 	TEST_ASSERT(!(fake_gas_leaker in SSair.atmos_machinery), \
 		"SSair did not remove a gas-leaker component from atmosphere processing.")
@@ -82,6 +83,7 @@
 	var/obj/machinery/one = allocate(/obj/machinery, first)
 	var/obj/machinery/two = allocate(/obj/machinery, first)
 	var/datum/dogmos_diagnostics/owner = SSair.diagnostics
+	owner.kennel_slow_mode = FALSE
 	owner.kennel_pin_structure(one, "one", null)
 	owner.kennel_pin_structure(two, "two", null)
 	var/list/slots = GLOB.kennel_overlay_turfs[KENNEL_OVERLAY_STRUCTURE]
@@ -90,16 +92,16 @@
 	TEST_ASSERT(first.vis_contents.Find(slots[GET_Z_PLANE_OFFSET(first.z) + 1]), "Removing one pin hid the other pin's overlay.")
 	owner.kennel_pin_structure(one, "one", null)
 	one.forceMove(second)
-	owner.kennel_prune_expired_pins()
+	SSair.push_kennel_updates()
 	TEST_ASSERT(first.vis_contents.Find(slots[GET_Z_PLANE_OFFSET(first.z) + 1]), "Moving one pin hid the stationary pin.")
 	TEST_ASSERT(second.vis_contents.Find(slots[GET_Z_PLANE_OFFSET(second.z) + 1]), "Moved pin did not acquire its new overlay.")
 	owner.kennel_unpin_structure(REF(two))
 	owner.kennel_pin_structure(two, "expires", 1)
 	owner.structures_of_interest[1]["expires"] = world.time - 1
-	owner.kennel_prune_expired_pins()
+	SSair.push_kennel_updates()
 	TEST_ASSERT(!(first.vis_contents.Find(slots[GET_Z_PLANE_OFFSET(first.z) + 1])), "Expired final pin left an overlay.")
 	TEST_ASSERT(second.vis_contents.Find(slots[GET_Z_PLANE_OFFSET(second.z) + 1]), "Unrelated expiry hid the moved pin.")
 	qdel(one)
-	owner.kennel_prune_expired_pins()
+	SSair.push_kennel_updates()
 	TEST_ASSERT(!(second.vis_contents.Find(slots[GET_Z_PLANE_OFFSET(second.z) + 1])), "Deleted final target left an overlay.")
 	TEST_ASSERT_EQUAL(length(owner.kennel_pinned_targets), 0, "Deleted targets remained indexed.")

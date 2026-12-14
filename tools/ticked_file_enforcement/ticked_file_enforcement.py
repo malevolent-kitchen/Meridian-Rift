@@ -32,10 +32,6 @@ def read_include_records(path):
     defines = set()
     reading = False
     branches = []
-    markers = {
-        "// @mod ADDITION START", "// @mod ADDITION START",
-        "// @mod ADDITION END", "// @mod ADDITION END",
-    }
     with open(path, encoding='utf-8-sig') as source:
         content = source.read()
         lines = content.splitlines()
@@ -56,8 +52,6 @@ def read_include_records(path):
                 if branches:
                     raise ValueError(f"line {number}: unclosed conditional include block")
                 return records, sorted(defines), number - len(records)
-            if line in markers:
-                continue
             inline_include = re.fullmatch(
                 r'(#include "[^"]+") // (?:@mod (?:ADDITION(?: - .+)?|WAS(?: - .+)?: .+|- .+ - WAS: .+)'
                 r'|APHELION EDIT ADDITION - [A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)', line,

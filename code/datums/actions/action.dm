@@ -396,8 +396,8 @@
 	for(var/datum/action/action in owner.actions)
 		if(action == src) // This could be us, which is dumb
 			continue
-		var/atom/movable/screen/movable/action_button/button = action.viewers[owner.hud_used]
-		if(action.name == name && button?.id) // @mod WAS - HUD_LIFECYCLE: if(action.name == name && button.id)
+		var/atom/movable/screen/movable/action_button/button = LAZYACCESS(action.viewers, owner.hud_used)
+		if(action.name == name && button?.id)
 			bitfield |= button.id
 
 	bitfield = ~bitfield // Flip our possible ids, so we can check if we've found a unique one

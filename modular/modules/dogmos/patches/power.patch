@@ -1,0 +1,25 @@
+--- a/code/modules/power/supermatter/supermatter.dm
++++ b/code/modules/power/supermatter/supermatter.dm
+@@ -354,5 +354,4 @@
+ 	merged_gasmix.adjust_moles(/datum/gas/plasma, max(device_energy * waste_multiplier / PLASMA_RELEASE_MODIFIER, 0))
+ 	merged_gasmix.adjust_moles(/datum/gas/oxygen, max(((device_energy + merged_gasmix.return_temperature() * waste_multiplier) - T0C) / OXYGEN_RELEASE_MODIFIER, 0))
+-	merged_gasmix.garbage_collect()
+ 	env.merge(merged_gasmix)
+ 	air_update_turf(FALSE, FALSE)
+@@ -686,5 +685,6 @@
+ 	if(total_moles < MINIMUM_MOLE_COUNT) //it's not worth processing small amounts like these, total_moles can also be 0 in vacuume
+ 		return
+-	for (var/gas_path, mole_count in absorbed_gasmix.get_moles_list())
++	for (var/gas_path in absorbed_gasmix.get_gases())
++		var/mole_count = absorbed_gasmix.get_moles(gas_path)
+ 		if(mole_count < MINIMUM_MOLE_COUNT) //save processing power from small amounts like these
+ 			continue
+--- a/code/modules/power/turbine/turbine_computer.dm
++++ b/code/modules/power/turbine/turbine_computer.dm
+@@ -75,5 +75,5 @@
+ 	.["max_rpm"] = main_control.max_allowed_rpm
+ 	.["max_temperature"] = main_control.max_allowed_temperature
+-	.["temp"] = main_control.compressor.input_turf?.air.temperature || 0
++	.["temp"] = main_control.compressor.input_turf?.air.return_temperature() || 0
+ 	.["regulator"] = main_control.compressor.intake_regulator
+ 

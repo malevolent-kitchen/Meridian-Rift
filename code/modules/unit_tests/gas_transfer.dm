@@ -22,32 +22,14 @@
 	var/datum/gas_mixture/first_mix = allocate(/datum/gas_mixture)
 	var/datum/gas_mixture/second_mix = allocate(/datum/gas_mixture)
 
-	/* // @mod REMOVAL START - DOGMOS
 	first_mix.volume = 200
 	second_mix.volume = 200
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - DOGMOS
-	first_mix.set_volume(200)
-	second_mix.set_volume(200)
-	// @mod ADDITION END
 
-	/* // @mod REMOVAL START - DOGMOS
 	first_mix.moles[/datum/gas/hypernoblium] = nob_moles
 	first_mix.temperature = nob_temp
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - DOGMOS
-	first_mix.set_moles(/datum/gas/hypernoblium, nob_moles)
-	first_mix.set_temperature(nob_temp)
-	// @mod ADDITION END
 
-	/* // @mod REMOVAL START - DOGMOS
 	second_mix.moles[/datum/gas/tritium] = trit_moles
 	second_mix.temperature = trit_temp
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - DOGMOS
-	second_mix.set_moles(/datum/gas/tritium, trit_moles)
-	second_mix.set_temperature(trit_temp)
-	// @mod ADDITION END
 
 	var/initial_pressure = second_mix.return_pressure()
 	// A fixed number would mean transfer is too small for high temps. So we make it scaled.

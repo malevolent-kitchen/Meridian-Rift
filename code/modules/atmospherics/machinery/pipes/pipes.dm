@@ -11,10 +11,6 @@
 	can_unwrench = 1
 	/// The pipeline this pipe is a member of
 	var/datum/pipeline/parent = null
-	// @mod ADDITION START - DOGMOS
-	/// Pipe meters that wake when this pipe's pipeline reconciles.
-	var/list/obj/machinery/meter/dogmos_pipeline_meters
-	// @mod ADDITION END
 
 	paintable = TRUE
 
@@ -37,7 +33,7 @@
 		return
 	var/datum/gas_mixture/gasmix = parent?.air
 	if(gasmix)
-		gasmix.set_volume(gasmix.return_volume() + new_volume - volume) // @mod WAS - DOGMOS: gasmix.volume = gasmix.volume + new_volume - volume
+		gasmix.volume = gasmix.volume + new_volume - volume
 	volume = new_volume
 
 /obj/machinery/atmospherics/pipe/setup_hiding()

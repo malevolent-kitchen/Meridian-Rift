@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { stage } from '../dogmos/preprocess';
 import {
   type OwnedProcess,
   type ProcessHooks,
@@ -1566,11 +1567,13 @@ const executeCompilePlan = async (
   const output: string[] = [];
   let ownsScratch = false;
   try {
-    await fs.copyFile(
-      request.repository.dme,
-      scratchDme,
-      fsSync.constants.COPYFILE_EXCL,
+    const dme = await fs.readFile(request.repository.dme, 'utf8');
+    const project = await stage(
+      request.repository.root,
+      dme,
+      plan.defines.includes('USE_DOGMOS'),
     );
+    await fs.writeFile(scratchDme, project, { flag: 'wx' });
     ownsScratch = true;
     if (plan.focus.length > 0) {
       await fs.appendFile(
@@ -1709,7 +1712,7 @@ export const compileFull = async (
   const result = await invokeBuildTarget(
     request.repository,
     'build',
-    [],
+    request.defines.map((define) => `-D${define}`),
     {
       role: 'full_build',
       env: request.environment,

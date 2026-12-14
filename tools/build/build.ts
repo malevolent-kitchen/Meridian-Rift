@@ -14,7 +14,12 @@ import Bun from 'bun';
 import { isProtectedDmi, writeCutterOutput } from '../dmi/optimize.cjs'; // @mod ADDITION - DMI compression
 import Juke from './juke/index.js';
 import { bun } from './lib/bun';
-import { DreamDaemon, DreamMaker, NamedVersionFile } from './lib/byond';
+// @mod REMOVAL START
+// import { DreamDaemon, DreamMaker, NamedVersionFile } from './lib/byond';
+// @mod REMOVAL END
+// @mod ADDITION START - DOGMOS
+import { DreamDaemon, DreamMaker, NamedVersionFile, verifyDogmos } from './lib/byond';
+// @mod ADDITION END
 import { downloadFile } from './lib/download';
 import { formatDeps } from './lib/helpers';
 import { prepareTgs } from './lib/tgs'; // @mod WAS - PROC_OPTIMIZATIONS: import { prependDefines } from './lib/tgs';
@@ -460,6 +465,11 @@ export const DmTarget = new Juke.Target({
         ]
       : []),
     // @mod ADDITION END
+    // @mod ADDITION START - DOGMOS
+    ...(get(DefineParameter).includes('USE_DOGMOS')
+      ? ['tools/dogmos/*.ts', 'tools/dogmos/verify_contract.py', 'tools/build/lib/byond.ts', 'dogmos*.lock.json', 'dogmos.dll', 'libdogmos_in_process.so']
+      : []),
+    // @mod ADDITION END
     '_maps/map_files/generic/**',
     'maps/**/*.dm',
     'code/**',
@@ -480,6 +490,10 @@ export const DmTarget = new Juke.Target({
       // Always rebuild when a dm version is provided or CLI defines have changed from last run
       return [];
     }
+    // @mod ADDITION START - DOGMOS
+    // A removed native library has no timestamp for Juke to compare.
+    if (get(DefineParameter).includes('USE_DOGMOS')) await verifyDogmos();
+    // @mod ADDITION END
     return [`${DME_NAME}.dmb`, `${DME_NAME}.rsc`];
   },
   executes: async ({ get }) => {

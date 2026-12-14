@@ -18,11 +18,11 @@
 	container.test_air = allocate(/datum/gas_mixture)
 	var/mob/living/basic/slime/slime = allocate(/mob/living/basic/slime, container)
 	slime.bodytemperature = T20C
-	container.test_air.set_moles(/datum/gas/bz, 1)
-	container.test_air.set_moles(/datum/gas/nitrogen, 9)
+	container.test_air.set_gas(/datum/gas/bz, 1)
+	container.test_air.set_gas(/datum/gas/nitrogen, 9)
 	slime.handle_slime_stasis()
 	TEST_ASSERT(slime.has_status_effect(/datum/status_effect/grouped/stasis), "Ten percent BZ must induce stasis.")
-	container.test_air.clear()
+	container.test_air = allocate(/datum/gas_mixture)
 	slime.handle_slime_stasis()
 	TEST_ASSERT(!slime.has_status_effect(/datum/status_effect/grouped/stasis), "Vacuum must release BZ stasis without dividing by zero.")
 	slime.apply_status_effect(/datum/status_effect/grouped/stasis, STASIS_SLIME_BZ)
@@ -45,6 +45,7 @@
 	pulse.chance = 10
 	TEST_ASSERT_EQUAL(get_perceived_radiation_danger(pulse, 0.8), PERCEIVED_RADIATION_DANGER_HIGH, "Low-chance radiation must retain its category.")
 
+#ifdef DOGMOS_IN_PROCESS
 /// At large mole counts the absolute pressure tolerance rounds away in DM floats.
 /datum/unit_test/dogmos_pressure_boundary
 
@@ -92,3 +93,4 @@
 		fire_turf.atmos_adjacent_turfs = original_adjacency
 	original_adjacency = null
 	return ..()
+#endif

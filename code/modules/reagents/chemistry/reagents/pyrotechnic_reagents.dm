@@ -503,14 +503,8 @@
 	var/obj/effect/hotspot/hotspot = (locate(/obj/effect/hotspot) in exposed_turf)
 	if(hotspot && !isspaceturf(exposed_turf) && exposed_turf.air)
 		var/datum/gas_mixture/air = exposed_turf.air
-		/* // @mod REMOVAL START - DOGMOS
 		if(air.temperature > T20C)
 			air.temperature = max(air.temperature/2,T20C)
-		*/ // @mod REMOVAL END
-		// @mod ADDITION START - DOGMOS
-		if(air.return_temperature() > T20C)
-			air.set_temperature(max(air.return_temperature()/2,T20C))
-		// @mod ADDITION END
 		air.react(src)
 		qdel(hotspot)
 

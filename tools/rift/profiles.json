@@ -81,7 +81,7 @@
 		"dogmos": {
 			"config_source": "repository",
 			"default_map": "_maps/map_jsons/runtimestation.json",
-			"compile_defines": [],
+			"compile_defines": ["USE_DOGMOS"],
 			"dreamdaemon_flags": ["-trusted", "-verbose"],
 			"readiness_rule": {
 				"id": "initialization_complete",
@@ -121,7 +121,7 @@
 		"dogmos-ci": {
 			"config_source": "ci",
 			"default_map": "_maps/map_jsons/metastation.json",
-			"compile_defines": ["SKIP_LAVALAND", "SKIP_SPACE_LEVELS"],
+			"compile_defines": ["USE_DOGMOS", "SKIP_LAVALAND", "SKIP_SPACE_LEVELS"],
 			"dreamdaemon_flags": ["-close", "-trusted", "-verbose"],
 			"readiness_rule": {
 				"id": "initialization_complete",
@@ -174,7 +174,7 @@
 		"dogmos-qualification": {
 			"config_source": "repository",
 			"default_map": "_maps/map_jsons/icebox.json",
-			"compile_defines": [],
+			"compile_defines": ["USE_DOGMOS"],
 			"dreamdaemon_flags": ["-trusted", "-verbose"],
 			"readiness_rule": {
 				"id": "initialization_complete",
@@ -214,7 +214,12 @@
 		"dogmos-test-compile": {
 			"config_source": "ci",
 			"default_map": "_maps/map_jsons/metastation.json",
-			"compile_defines": ["CIBUILDING", "SKIP_LAVALAND", "SKIP_SPACE_LEVELS"],
+			"compile_defines": [
+				"USE_DOGMOS",
+				"CIBUILDING",
+				"SKIP_LAVALAND",
+				"SKIP_SPACE_LEVELS"
+			],
 			"dreamdaemon_flags": ["-close", "-trusted", "-verbose"],
 			"readiness_rule": {
 				"id": "initialization_complete",

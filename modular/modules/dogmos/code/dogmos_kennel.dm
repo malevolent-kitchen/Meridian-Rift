@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Shared admin panel; diagnostics own histories and each UI session owns its browse request. */
 GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 
@@ -19,14 +20,13 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 	/// Shared cheap sample, refreshed at most once per second across all viewers.
 	var/list/process_metrics
 	var/process_metrics_sampled_at = -INFINITY
-	/// Number of process-metric snapshots requested by Kennel UI production.
-	var/producer_process_metric_samples = 0
-	/// Number of machinery candidates inspected by Kennel browse production.
-	var/producer_machinery_candidates_inspected = 0
-	/// Number of machinery browse pages built by Kennel UI production.
-	var/producer_browse_pages_built = 0
-	/// Number of open Kennel UI sessions at the latest data request.
-	var/producer_active_viewers = 0
+	/// Work done for all viewers. Each response gets its own copy.
+	var/list/producer_telemetry = list(
+		"process_metric_samples" = 0,
+		"machinery_candidates_inspected" = 0,
+		"browse_pages_built" = 0,
+		"active_viewers" = 0,
+	)
 
 /datum/dogmos_kennel/ui_state(mob/user)
 	return ADMIN_STATE(R_DEBUG)
@@ -68,7 +68,7 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 
 /** Builds one bounded machinery browse page without retaining or materializing the full result set. */
 /datum/dogmos_kennel/proc/build_machinery_browse_page(list/candidates, raw_search, raw_page)
-	producer_browse_pages_built = min(producer_browse_pages_built + 1, SHORT_REAL_LIMIT)
+	producer_telemetry["browse_pages_built"] = min(producer_telemetry["browse_pages_built"] + 1, SHORT_REAL_LIMIT)
 	var/candidates_inspected = 0
 	var/search = normalize_browse_search(raw_search)
 	var/requested_page = raw_page
@@ -93,12 +93,12 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 		if(length(search) && !findtext("[machine.name] [candidate_area?.name]", search))
 			continue
 		rows += list(list("ref" = REF(machine), "name" = machine.name, "area" = candidate_area?.name))
-	producer_machinery_candidates_inspected = min(producer_machinery_candidates_inspected + candidates_inspected, SHORT_REAL_LIMIT)
+	producer_telemetry["machinery_candidates_inspected"] = min(producer_telemetry["machinery_candidates_inspected"] + candidates_inspected, SHORT_REAL_LIMIT)
 	return list("rows" = rows, "page" = page, "pages" = total_pages, "total" = length(rows), "search" = search)
 
 /** Returns live Dogmos telemetry and bounded Kennel histories for the Overview tab. */
 /datum/dogmos_kennel/ui_data(mob/user)
-	producer_active_viewers = length(open_uis)
+	producer_telemetry["active_viewers"] = length(open_uis)
 	var/list/data = list()
 	data["reaction_explanation"] = user.client?.dogmos_reaction_explanation
 	data["active_size"] = SSair.active_turfs.len
@@ -143,7 +143,7 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 	if(world.time >= process_metrics_sampled_at + 1 SECONDS)
 		process_metrics = dogmos_process_metrics_snapshot()
 		process_metrics_sampled_at = world.time
-		producer_process_metric_samples = min(producer_process_metric_samples + 1, SHORT_REAL_LIMIT)
+		producer_telemetry["process_metric_samples"] = min(producer_telemetry["process_metric_samples"] + 1, SHORT_REAL_LIMIT)
 	data["process_metrics"] = process_metrics
 	data["event_counts"] = list(
 		"fire_groups" = length(SSair.diagnostics.recent_fire_groups),
@@ -154,7 +154,6 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 	)
 
 	// Histories are already bounded; browsing is produced only on an explicit viewer request.
-	SSair.diagnostics.kennel_prune_expired_pins()
 	data["recent_fire_groups"] = SSair.diagnostics.recent_fire_groups
 	data["recent_explosions"] = SSair.diagnostics.recent_explosions
 	data["recent_high_cost_zones"] = SSair.diagnostics.recent_high_cost_zones
@@ -167,33 +166,33 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 	if(kennel_ui?.selected_tab == "Structures/Machines")
 		if(!kennel_ui.browse_result)
 			kennel_ui.browse_result = build_machinery_browse_page(
-			SSair.atmos_machinery,
-			kennel_ui?.browse_search,
-			kennel_ui?.browse_page,
-		)
+				SSair.atmos_machinery,
+				kennel_ui.browse_search,
+				kennel_ui.browse_page,
+			)
 		var/list/browse_page = kennel_ui.browse_result
-		if(kennel_ui)
-			kennel_ui.browse_search = browse_page["search"]
-			kennel_ui.browse_page = browse_page["page"]
+		kennel_ui.browse_search = browse_page["search"]
+		kennel_ui.browse_page = browse_page["page"]
 		data["atmos_machinery_browse"] = browse_page["rows"]
 		data["atmos_machinery_browse_page"] = browse_page["page"]
 		data["atmos_machinery_browse_pages"] = browse_page["pages"]
 		data["atmos_machinery_browse_total"] = browse_page["total"]
 		data["atmos_machinery_browse_search"] = browse_page["search"]
 
-	data["producer_telemetry"] = list(
-		"process_metric_samples" = producer_process_metric_samples,
-		"machinery_candidates_inspected" = producer_machinery_candidates_inspected,
-		"browse_pages_built" = producer_browse_pages_built,
-		"active_viewers" = producer_active_viewers,
-	)
+	data["producer_telemetry"] = producer_telemetry.Copy()
 
 	data["kennel_fire_group_notable_size"] = SSair.diagnostics.kennel_fire_group_notable_size
 	data["kennel_reaction_magnitude_threshold"] = SSair.diagnostics.kennel_reaction_magnitude_threshold
 	data["kennel_machine_cost_ms_threshold"] = SSair.diagnostics.kennel_machine_cost_ms_threshold
-	data["kennel_profile_reactions"] = SSair.diagnostics.kennel_profile_reactions
-	data["kennel_high_cost_ms_threshold"] = SSair.diagnostics.kennel_high_cost_ms_threshold
+	data["kennel_profile_reactions"] = SSair.kennel_profile_reactions
+	data["kennel_high_cost_ms_threshold"] = SSair.kennel_high_cost_ms_threshold
 	return data
+
+/// The air subsystem also tracks components. Only machines can appear in the browser.
+/datum/dogmos_kennel/proc/resolve_machine(reference)
+	var/datum/target = locate(reference) in SSair.atmos_machinery
+	if(ismachinery(target) && !QDELETED(target))
+		return target
 
 /datum/dogmos_kennel/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
@@ -211,7 +210,7 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 		if("kennel_explain_reactions")
 			var/atom/target = get_turf(user)
 			if(params["ref"])
-				target = locate(params["ref"]) in SSair.atmos_machinery
+				target = resolve_machine(params["ref"])
 			if(QDELETED(target))
 				return
 			var/mixtures = target.return_analyzable_air()
@@ -249,7 +248,7 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 			SSair.diagnostics.kennel_slow_mode = !SSair.diagnostics.kennel_slow_mode
 			return TRUE
 		if("toggle_kennel_profile_reactions")
-			SSair.diagnostics.kennel_profile_reactions = !SSair.diagnostics.kennel_profile_reactions
+			SSair.kennel_profile_reactions = !SSair.kennel_profile_reactions
 			return TRUE
 		if("toggle_user_display")
 			user.hud_used.atmos_debug_overlays = !user.hud_used.atmos_debug_overlays
@@ -266,7 +265,7 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 						user.client.images |= dogmos_goggles.dogmos_overlay_images()
 			return TRUE
 		if("kennel_pin")
-			var/obj/machinery/target = locate(params["ref"]) in SSair.atmos_machinery
+			var/obj/machinery/target = resolve_machine(params["ref"])
 			if(!target)
 				return
 			SSair.diagnostics.kennel_pin_structure(target, "manually leashed", null)
@@ -302,10 +301,11 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 				if("machine_cost_ms_threshold")
 					SSair.diagnostics.kennel_machine_cost_ms_threshold = value
 				if("high_cost_ms_threshold")
-					SSair.diagnostics.kennel_high_cost_ms_threshold = value
+					SSair.kennel_high_cost_ms_threshold = value
 				else
 					return
 			return TRUE
 
 #undef KENNEL_BROWSE_PAGE_SIZE
 #undef KENNEL_BROWSE_SEARCH_MAX_LENGTH
+#endif

@@ -12,10 +12,6 @@
  */
 /turf/open/space/Initialize(mapload)
 	SHOULD_CALL_PARENT(FALSE)
-	// @mod ADDITION START - DOGMOS
-	if(isnull(space_gas))
-		space_gas = new
-	// @mod ADDITION END
 	air = space_gas
 
 	if (PERFORM_ALL_TESTS(focus_only/multiple_space_initialization))
