@@ -1,0 +1,10 @@
+{
+  "boots": [
+    {"type": "icon_state", "icon_state": "harness1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "harness1_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_boots": [
+    {"type": "icon_state", "icon_state": "floor_harness1_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_harness1_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

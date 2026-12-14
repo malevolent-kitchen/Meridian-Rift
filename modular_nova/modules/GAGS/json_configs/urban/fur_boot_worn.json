@@ -1,0 +1,9 @@
+{
+  "cg_furboots_black": [
+    {"type": "icon_state", "icon_state": "furboots_black_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "furboots_black_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_furboots_brown": [
+    {"type": "icon_state", "icon_state": "furboots_brown_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

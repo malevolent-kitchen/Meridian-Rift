@@ -1,0 +1,5 @@
+{
+  "gloves_worn": [
+    {"type": "icon_state", "icon_state": "leather_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

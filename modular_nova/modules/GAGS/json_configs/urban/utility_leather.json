@@ -1,0 +1,10 @@
+{
+  "gloves_worn": [
+    {"type": "icon_state", "icon_state": "leather_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "leather_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_gloves_worn": [
+    {"type": "icon_state", "icon_state": "floor_leather_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_leather_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

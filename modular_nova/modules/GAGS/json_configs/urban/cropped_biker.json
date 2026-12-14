@@ -1,0 +1,18 @@
+{
+  "cg_jacket1_cut": [
+    {"type": "icon_state", "icon_state": "jacket1_cut_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "jacket1_cut_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_jacket1_cut": [
+    {"type": "icon_state", "icon_state": "floor_jacket1_cut_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_jacket1_cut_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_jacket3_cut": [
+    {"type": "icon_state", "icon_state": "jacket3_cut_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "jacket3_cut_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_jacket3_cut": [
+    {"type": "icon_state", "icon_state": "floor_jacket3_cut_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_jacket3_cut_leather", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

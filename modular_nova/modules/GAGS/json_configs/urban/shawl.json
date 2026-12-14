@@ -1,0 +1,16 @@
+{
+  "cg_shawl_black": [
+    {"type": "icon_state", "icon_state": "shawl_black_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "shawl_black_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_shawl_black": [
+    {"type": "icon_state", "icon_state": "floor_shawl_black_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_shawl_black_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_shawl_white": [
+    {"type": "icon_state", "icon_state": "shawl_white_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_shawl_white": [
+    {"type": "icon_state", "icon_state": "floor_shawl_white_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

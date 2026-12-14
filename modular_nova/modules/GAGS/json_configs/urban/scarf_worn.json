@@ -1,0 +1,17 @@
+{
+  "cg_scarf": [
+    {"type": "icon_state", "icon_state": "scarf_wool", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_scarf_white": [
+    {"type": "icon_state", "icon_state": "scarf_white_wool", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_scarf_red": [
+    {"type": "icon_state", "icon_state": "scarf_red_wool", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_scarf_blue": [
+    {"type": "icon_state", "icon_state": "scarf_blue_wool", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_scarf_green": [
+    {"type": "icon_state", "icon_state": "scarf_green_wool", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "gloves_worn": [
+    {"type": "icon_state", "icon_state": "satin_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "satin_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_gloves_worn": [
+    {"type": "icon_state", "icon_state": "floor_satin_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

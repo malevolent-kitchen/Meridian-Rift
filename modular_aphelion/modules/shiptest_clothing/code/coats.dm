@@ -1,7 +1,6 @@
 // Adapted from Shiptest PR #6985 by Erikafox and Imaginos
 // See ../readme.md for the source and credits
-/obj/item/clothing/suit/shiptest/toggle/trenchcoat/tan
-	parent_type = /obj/item/clothing/suit/toggle
+/obj/item/clothing/suit/toggle/cosmetic/trenchcoat/tan
 	name = "heavy trenchcoat"
 	desc = "A heavy coat made from durable fabrics."
 	icon = 'modular_aphelion/modules/shiptest_clothing/icons/item.dmi'
@@ -15,20 +14,20 @@
 	bodyshapes_with_variations = NONE
 	blood_overlay_type = "coat"
 
-/obj/item/clothing/suit/shiptest/toggle/trenchcoat/tan/Initialize(mapload)
+/obj/item/clothing/suit/toggle/cosmetic/trenchcoat/tan/Initialize(mapload)
 	. = ..()
-	create_storage(storage_type = /datum/storage/pockets/shiptest_trenchcoat)
+	create_storage(storage_type = /datum/storage/pockets/wardrobe_trenchcoat)
 
 // Alt-click buttons the coat, so we open the pockets by dragging the coat onto yourself and fill them by dragging
 // an item onto it
-/datum/storage/pockets/shiptest_trenchcoat
+/datum/storage/pockets/wardrobe_trenchcoat
 	max_slots = 3
 	click_alt_open = FALSE
 	attack_hand_interact = FALSE
 	do_rustle = TRUE
 
-/obj/item/clothing/suit/shiptest/toggle/trenchcoat/navy
-	parent_type = /obj/item/clothing/suit/shiptest/toggle/trenchcoat/tan
+/obj/item/clothing/suit/toggle/cosmetic/trenchcoat/navy
+	parent_type = /obj/item/clothing/suit/toggle/cosmetic/trenchcoat/tan
 	name = "heavy navy trenchcoat"
 	desc = "A hard-boiled private investigator's grey trenchcoat."
 	icon_state = "trenchcoat_navy"
@@ -37,8 +36,8 @@
 	greyscale_config_inhand_left = null
 	greyscale_config_inhand_right = null
 
-/obj/item/clothing/suit/shiptest/toggle/trenchcoat/fur_collared_black
-	parent_type = /obj/item/clothing/suit/shiptest/toggle/trenchcoat/tan
+/obj/item/clothing/suit/toggle/cosmetic/trenchcoat/fur_collared_black
+	parent_type = /obj/item/clothing/suit/toggle/cosmetic/trenchcoat/tan
 	name = "fur-collared black trenchcoat"
 	desc = "A heavy black trenchcoat with a plush collar and red iconography across the back."
 	icon_state = "trenchcoat_fur_collared_black"
@@ -46,8 +45,8 @@
 	greyscale_config_inhand_left = null
 	greyscale_config_inhand_right = null
 
-/obj/item/clothing/suit/shiptest/toggle/trenchcoat/deaf_mute
-	parent_type = /obj/item/clothing/suit/shiptest/toggle/trenchcoat/tan
+/obj/item/clothing/suit/toggle/cosmetic/trenchcoat/deaf_mute
+	parent_type = /obj/item/clothing/suit/toggle/cosmetic/trenchcoat/tan
 	name = "\improper deaf/mute trenchcoat"
 	desc = "A dark trenchcoat emblazoned with a roundel on the backside. \"I thought what I'd do was, I'd pretend I was one of those deaf-mutes.\""
 	icon_state = "trenchcoat_deaf_mute"
@@ -55,8 +54,7 @@
 	greyscale_config_inhand_left = null
 	greyscale_config_inhand_right = null
 
-/obj/item/clothing/suit/shiptest/toggle/capsule_jacket
-	parent_type = /obj/item/clothing/suit/toggle
+/obj/item/clothing/suit/toggle/cosmetic/capsule_jacket
 	name = "capsule jacket"
 	desc = "A poorly made jacket with a pill capsule resting on the backside. Good for your health, but not good for your education. Take only as prescribed."
 	icon = 'modular_aphelion/modules/shiptest_clothing/icons/item.dmi'

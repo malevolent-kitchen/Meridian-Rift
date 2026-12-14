@@ -1,0 +1,31 @@
+{
+  "cg_robes_hood": [
+    {"type": "icon_state", "icon_state": "robes_hood_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_black_hood": [
+    {"type": "icon_state", "icon_state": "robes_black_hood_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "robes_black_hood_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_grey_hood": [
+    {"type": "icon_state", "icon_state": "robes_grey_hood_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_darkred_hood": [
+    {"type": "icon_state", "icon_state": "robes_darkred_hood_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_yellow_hood": [
+    {"type": "icon_state", "icon_state": "robes_yellow_hood_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_green_hood": [
+    {"type": "icon_state", "icon_state": "robes_green_hood_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "robes_green_hood_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_red_hood": [
+    {"type": "icon_state", "icon_state": "robes_red_hood_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_purple_hood": [
+    {"type": "icon_state", "icon_state": "robes_purple_hood_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_blue_hood": [
+    {"type": "icon_state", "icon_state": "robes_blue_hood_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

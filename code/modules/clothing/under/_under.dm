@@ -559,11 +559,22 @@ GAME_VERB_SRC(/obj/item/clothing/under, jumpsuit_adjust, usr, "Adjust Jumpsuit S
 /obj/item/clothing/under/proc/adjust_to_normal()
 	adjusted = NORMAL_STYLE
 	female_sprite_flags = initial(female_sprite_flags)
+	/* APHELION EDIT REMOVAL START
 	if(alt_covers_chest && LAZYLEN(damage_by_parts))
 		// ugly check to make sure we don't reenable protection on a disabled part
 		for(var/zone in list(BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_R_ARM))
 			if(LAZYACCESS(damage_by_parts, zone) <= limb_integrity)
 				add_bodypart_coverage(body_zone2cover_flags(zone))
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Restore only intact parts that adjust_to_alt can uncover.
+	if(alt_covers_chest)
+		return
+	var/restored_coverage = initial(body_parts_covered) & (CHEST | ARMS)
+	for(var/zone in damage_by_parts)
+		if(damage_by_parts[zone] > limb_integrity)
+			restored_coverage &= ~body_zone2cover_flags(zone)
+	add_bodypart_coverage(restored_coverage)
+	// APHELION EDIT ADDITION END
 
 /// Helper to adjust to alt jumpsuit state
 /obj/item/clothing/under/proc/adjust_to_alt()

@@ -1,0 +1,42 @@
+{
+  "cg_black_bikehelmet": [
+    {"type": "icon_state", "icon_state": "black_bikehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "black_bikehelmet_shell", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_black_bikehelmet": [
+    {"type": "icon_state", "icon_state": "floor_black_bikehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_black_bikehelmet_shell", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_white_bikehelmet": [
+    {"type": "icon_state", "icon_state": "white_bikehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "white_bikehelmet_shell", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_white_bikehelmet": [
+    {"type": "icon_state", "icon_state": "floor_black_bikehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_white_bikehelmet_shell", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_yellow_bikehelmet": [
+    {"type": "icon_state", "icon_state": "yellow_bikehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "yellow_bikehelmet_shell", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_yellow_bikehelmet": [
+    {"type": "icon_state", "icon_state": "floor_black_bikehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_yellow_bikehelmet_shell", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_red_bikehelmet": [
+    {"type": "icon_state", "icon_state": "red_bikehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "red_bikehelmet_shell", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_red_bikehelmet": [
+    {"type": "icon_state", "icon_state": "floor_black_bikehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_red_bikehelmet_shell", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_blue_bikehelmet": [
+    {"type": "icon_state", "icon_state": "red_bikehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "blue_bikehelmet_shell", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_blue_bikehelmet": [
+    {"type": "icon_state", "icon_state": "floor_black_bikehelmet_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_blue_bikehelmet_shell", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

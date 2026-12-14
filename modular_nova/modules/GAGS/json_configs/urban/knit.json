@@ -1,0 +1,25 @@
+{
+  "cg_hat": [
+    {"type": "icon_state", "icon_state": "hat_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "hat_yarn", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_hat": [
+    {"type": "icon_state", "icon_state": "floor_hat_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_hat_yarn", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_hat_black": [
+    {"type": "icon_state", "icon_state": "hat_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "hat_black_yarn", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_hat_black": [
+    {"type": "icon_state", "icon_state": "floor_hat_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_hat_black_yarn", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_hat_homeless": [
+    {"type": "icon_state", "icon_state": "hat_homeless_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "hat_homeless_yarn", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_hat_homeless": [
+    {"type": "icon_state", "icon_state": "floor_hat_homeless_yarn", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "cg_fedora_grey": [
+    {"type": "icon_state", "icon_state": "fedora_grey_felt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "fedora_grey_band", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_fedora_tan": [
+    {"type": "icon_state", "icon_state": "fedora_tan_felt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "fedora_tan_band", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_fedora_sage": [
+    {"type": "icon_state", "icon_state": "fedora_sage_felt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "fedora_sage_band", "blend_mode": "overlay", "color_ids": [2]}
+  ]
+}

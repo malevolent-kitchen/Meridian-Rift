@@ -1,0 +1,89 @@
+{
+  "cg_robes": [
+    {"type": "icon_state", "icon_state": "robes_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_robes": [
+    {"type": "icon_state", "icon_state": "floor_robes_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_t": [
+    {"type": "icon_state", "icon_state": "robes_t_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_black": [
+    {"type": "icon_state", "icon_state": "robes_black_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "robes_black_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_robes_black": [
+    {"type": "icon_state", "icon_state": "floor_robes_black_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_robes_black_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_black_t": [
+    {"type": "icon_state", "icon_state": "robes_black_t_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "robes_black_t_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_grey": [
+    {"type": "icon_state", "icon_state": "robes_grey_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_robes_grey": [
+    {"type": "icon_state", "icon_state": "floor_robes_grey_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_grey_t": [
+    {"type": "icon_state", "icon_state": "robes_grey_t_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_darkred": [
+    {"type": "icon_state", "icon_state": "robes_darkred_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_robes_darkred": [
+    {"type": "icon_state", "icon_state": "floor_robes_darkred_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_darkred_t": [
+    {"type": "icon_state", "icon_state": "robes_darkred_t_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_yellow": [
+    {"type": "icon_state", "icon_state": "robes_yellow_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_robes_yellow": [
+    {"type": "icon_state", "icon_state": "floor_robes_yellow_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_yellow_t": [
+    {"type": "icon_state", "icon_state": "robes_yellow_t_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_green": [
+    {"type": "icon_state", "icon_state": "robes_black_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "robes_green_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_robes_green": [
+    {"type": "icon_state", "icon_state": "floor_robes_black_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_robes_green_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_green_t": [
+    {"type": "icon_state", "icon_state": "robes_black_t_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "robes_green_t_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_red": [
+    {"type": "icon_state", "icon_state": "robes_red_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_robes_red": [
+    {"type": "icon_state", "icon_state": "floor_robes_red_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_red_t": [
+    {"type": "icon_state", "icon_state": "robes_red_t_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_purple": [
+    {"type": "icon_state", "icon_state": "robes_purple_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_robes_purple": [
+    {"type": "icon_state", "icon_state": "floor_robes_purple_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_purple_t": [
+    {"type": "icon_state", "icon_state": "robes_purple_t_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_blue": [
+    {"type": "icon_state", "icon_state": "robes_blue_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_robes_blue": [
+    {"type": "icon_state", "icon_state": "floor_robes_blue_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_robes_blue_t": [
+    {"type": "icon_state", "icon_state": "robes_blue_t_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

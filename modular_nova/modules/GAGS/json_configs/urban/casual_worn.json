@@ -1,0 +1,13 @@
+{
+  "cg_shoes": [
+    {"type": "icon_state", "icon_state": "shoes_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "shoes_upper", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_shoes_brown": [
+    {"type": "icon_state", "icon_state": "shoes_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "shoes_brown_upper", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_shoes_white": [
+    {"type": "icon_state", "icon_state": "shoes_white_upper", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

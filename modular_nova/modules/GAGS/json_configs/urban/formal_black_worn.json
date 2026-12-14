@@ -1,0 +1,5 @@
+{
+  "gloves_worn": [
+    {"type": "icon_state", "icon_state": "operagloves_black_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

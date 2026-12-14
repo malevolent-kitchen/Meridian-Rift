@@ -1,0 +1,16 @@
+{
+  "cg_fancy_gray_jacket": [
+    {"type": "icon_state", "icon_state": "fancy_gray_jacket_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "fancy_gray_jacket_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_fancy_gray_jacket": [
+    {"type": "icon_state", "icon_state": "floor_fancy_gray_jacket_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_fancy_red_jacket": [
+    {"type": "icon_state", "icon_state": "fancy_gray_jacket_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "fancy_red_jacket_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "floor_cg_fancy_red_jacket": [
+    {"type": "icon_state", "icon_state": "floor_fancy_red_jacket_fabric", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}

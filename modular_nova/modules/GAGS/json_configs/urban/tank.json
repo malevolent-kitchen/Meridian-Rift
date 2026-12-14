@@ -1,0 +1,21 @@
+{
+  "cg_larry": [
+    {"type": "icon_state", "icon_state": "larry_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "larry_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "larry_trousers", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_larry": [
+    {"type": "icon_state", "icon_state": "floor_larry_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "floor_larry_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_larry_trousers", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "cg_bandit": [
+    {"type": "icon_state", "icon_state": "bandit_details", "blend_mode": "overlay"},
+    {"type": "icon_state", "icon_state": "bandit_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "bandit_trousers", "blend_mode": "overlay", "color_ids": [2]}
+  ],
+  "floor_cg_bandit": [
+    {"type": "icon_state", "icon_state": "floor_bandit_shirt", "blend_mode": "overlay", "color_ids": [1]},
+    {"type": "icon_state", "icon_state": "floor_bandit_trousers", "blend_mode": "overlay", "color_ids": [2]}
+  ]
+}

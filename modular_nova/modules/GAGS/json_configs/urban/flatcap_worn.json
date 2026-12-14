@@ -1,0 +1,11 @@
+{
+  "cg_flatcap_grey": [
+    {"type": "icon_state", "icon_state": "flatcap_grey_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_flatcap_tan": [
+    {"type": "icon_state", "icon_state": "flatcap_tan_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ],
+  "cg_flatcap_sage": [
+    {"type": "icon_state", "icon_state": "flatcap_sage_cloth", "blend_mode": "overlay", "color_ids": [1]}
+  ]
+}
