@@ -152,10 +152,22 @@
 	else if(pixel_y < -(ICON_SIZE_Y / 2))
 		pixel_direction |= SOUTH
 
+	/* // APHELION EDIT REMOVAL START
 	. = list()
 	if(pixel_direction != NONE)
 		. += get_step(src, pixel_direction)
+	*/ // APHELION EDIT REMOVAL END
+	. = pixel_direction != NONE ? get_mount_turfs_in_direction(pixel_direction) : list() // APHELION EDIT ADDITION
 	. += get_turf(src)
+// APHELION EDIT ADDITION START
+
+/obj/proc/get_mount_turfs_in_direction(direction)
+	PROTECTED_PROC(TRUE)
+	RETURN_TYPE(/list/turf)
+
+	var/turf/neighbor = get_step(src, direction)
+	return neighbor ? list(neighbor) : list()
+// APHELION EDIT ADDITION END
 
 /**
  * Checks if our object can mount on this turf

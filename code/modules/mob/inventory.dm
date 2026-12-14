@@ -245,6 +245,10 @@
 	if(get_item_for_held_index(hand_index))
 		dropItemToGround(get_item_for_held_index(hand_index), force = TRUE)
 	I.forceMove(src) //this has to come before has_equipped() is called
+	// APHELION EDIT ADDITION START
+	if(QDELETED(I) || I.loc != src)
+		return FALSE
+	// APHELION EDIT ADDITION END
 	held_items[hand_index] = I
 	SET_PLANE_EXPLICIT(I, ABOVE_HUD_PLANE, src)
 	if(I.pulledby)
@@ -314,6 +318,7 @@
 						to_chat(usr, span_notice("Your [inactive_stack.name] stack now contains [inactive_stack.get_amount()] [inactive_stack.singular_name]\s."))
 						return TRUE
 
+	/* // APHELION EDIT REMOVAL START
 	if(put_in_active_hand(I, forced, ignore_animation, visuals_only))
 		return TRUE
 
@@ -323,6 +328,16 @@
 	if(hand)
 		if(put_in_hand(I, hand, forced, ignore_animation, visuals_only))
 			return TRUE
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START
+	// Choose the hand before moving the item. A failed move may have handed it to someone else.
+	// The slot is already checked, so skip the second permission check in put_in_hand().
+	if(forced || can_put_in_hand(I, active_hand_index))
+		return !!put_in_active_hand(I, forced = TRUE, ignore_animation = ignore_animation, visuals_only = visuals_only)
+	var/hand = get_empty_held_index_for_side(LEFT_HANDS) || get_empty_held_index_for_side(RIGHT_HANDS)
+	if(hand && hand != active_hand_index && can_put_in_hand(I, hand))
+		return !!put_in_hand(I, hand, forced = TRUE, ignore_anim = ignore_animation, visuals_only = visuals_only)
+	// APHELION EDIT ADDITION END
 	if(del_on_fail)
 		qdel(I)
 		return FALSE
@@ -390,10 +405,25 @@
 /mob/proc/putItemFromInventoryInHandIfPossible(obj/item/I, hand_index, force_removal = FALSE)
 	if(!can_put_in_hand(I, hand_index))
 		return FALSE
+	var/atom/original_location = I.loc // APHELION EDIT ADDITION
 	if(!temporarilyRemoveItemFromInventory(I, force_removal))
 		return FALSE
-	I.remove_item_from_storage(src)
+	// I.remove_item_from_storage(src) // APHELION EDIT REMOVAL
+	// APHELION EDIT ADDITION START
+	if(QDELETED(I))
+		return FALSE
+	// An item can return to a bag the user is carrying when dropped.
+	var/datum/storage/storage = I.loc?.atom_storage
+	if(I.loc != original_location && !(storage && I.loc.loc == src))
+		return FALSE
+	if(storage && (!I.remove_item_from_storage(src) || QDELETED(I) || I.loc != src))
+		return FALSE
+	// APHELION EDIT ADDITION END
 	if(!put_in_hand(I, hand_index))
+		// APHELION EDIT ADDITION START
+		if(QDELETED(I) || I.loc != src)
+			return FALSE
+		// APHELION EDIT ADDITION END
 		qdel(I)
 		CRASH("Assertion failure: putItemFromInventoryInHandIfPossible") //should never be possible
 	return TRUE

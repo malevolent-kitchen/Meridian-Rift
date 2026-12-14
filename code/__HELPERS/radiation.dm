@@ -66,7 +66,7 @@
 			return PERCEIVED_RADIATION_DANGER_HIGH
 	else
 		// We're out of the threshold from being irradiated, but by how much?
-		if (insulation_to_target / pulse_information.threshold <= MEDIUM_RADIATION_THRESHOLD_RANGE)
+		if (insulation_to_target <= pulse_information.threshold * MEDIUM_RADIATION_THRESHOLD_RANGE) // APHELION EDIT CHANGE - ORIGINAL: if (insulation_to_target / pulse_information.threshold <= MEDIUM_RADIATION_THRESHOLD_RANGE)
 			return PERCEIVED_RADIATION_DANGER_MEDIUM
 		else
 			return PERCEIVED_RADIATION_DANGER_LOW

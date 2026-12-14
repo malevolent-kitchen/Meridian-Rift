@@ -590,7 +590,7 @@ GAME_VERB_SRC(/obj/item, move_to_top, oview(1), "Move To Top", null)
 			storage_turf = get_turf(loc)
 		if(!loc.atom_storage.remove_single(user, src, user, silent = TRUE))
 			return
-	if(QDELETED(src)) //moving it out of the storage destroyed it.
+	if(QDELETED(src) || (!outside_storage && loc != user)) // APHELION EDIT CHANGE - ORIGINAL: if(QDELETED(src)) //moving it out of the storage destroyed it.
 		return
 
 	if(storage_turf)
@@ -598,15 +598,25 @@ GAME_VERB_SRC(/obj/item, move_to_top, oview(1), "Move To Top", null)
 
 	if(throwing)
 		throwing.finalize(FALSE)
+	var/atom/pickup_location = loc // APHELION EDIT ADDITION
 	if(loc == user && outside_storage)
 		if(!can_mob_unequip(user) || !user.temporarilyRemoveItemFromInventory(src))
 			return
+		// APHELION EDIT ADDITION START
+		if(QDELETED(src) || loc != pickup_location)
+			return
+		// APHELION EDIT ADDITION END
 
 	. = FALSE
 	pickup(user)
+	// APHELION EDIT ADDITION START
+	if(QDELETED(src) || loc != pickup_location)
+		return TRUE
+	// APHELION EDIT ADDITION END
 	add_fingerprint(user)
 	if(!user.put_in_active_hand(src, ignore_animation = !outside_storage))
-		user.dropItemToGround(src)
+		if(!QDELETED(src) && loc == pickup_location) // APHELION EDIT ADDITION
+			user.dropItemToGround(src)
 		return TRUE
 
 /// Called when a mob is manually attempting to unequip the item

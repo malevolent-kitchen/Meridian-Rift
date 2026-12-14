@@ -6,6 +6,10 @@
 	var/list/traits
 	///List of sources we are using to reapply traits when turf changes
 	var/list/trait_sources = list()
+	// APHELION EDIT ADDITION START
+	/// Turf registered for each source. Its loc can change before Moved() updates the registration.
+	var/list/registered_turfs = list()
+	// APHELION EDIT ADDITION END
 
 /datum/element/give_turf_traits/Attach(atom/movable/target, list/traits)
 	. = ..()
@@ -20,8 +24,9 @@
 
 /datum/element/give_turf_traits/Detach(atom/movable/source)
 	UnregisterSignal(source, COMSIG_MOVABLE_MOVED)
-	if(isturf(source.loc))
-		remove_from_occupied_turfs(source.loc, source)
+	var/turf/registered_turf = registered_turfs[source] // APHELION EDIT ADDITION
+	if(registered_turf) // APHELION EDIT CHANGE - ORIGINAL: if(isturf(source.loc))
+		remove_from_occupied_turfs(registered_turf, source) // APHELION EDIT CHANGE - ORIGINAL: remove_from_occupied_turfs(source.loc, source)
 	return ..()
 
 /// Removes the trait from the old turf and adds it to the new one.
@@ -42,6 +47,7 @@
 	if(isnull(trait_sources) || isnull(trait_sources[location]))
 		RegisterSignal(location, COMSIG_TURF_CHANGE, PROC_REF(pre_change_turf))
 
+	registered_turfs[source] = location // APHELION EDIT ADDITION
 	LAZYADDASSOCLIST(trait_sources, location, trait_source)
 	var/update_movespeeds = (TRAIT_TURF_IGNORE_SLOWDOWN in traits) && !HAS_TRAIT(location, TRAIT_TURF_IGNORE_SLOWDOWN)
 	for(var/trait in traits)
@@ -56,6 +62,7 @@
  */
 /datum/element/give_turf_traits/proc/remove_from_occupied_turfs(turf/location, atom/movable/source)
 	var/trait_source = REF(source)
+	registered_turfs -= source // APHELION EDIT ADDITION
 	LAZYREMOVEASSOC(trait_sources, location, trait_source)
 	if(isnull(trait_sources) || isnull(trait_sources[location]))
 		UnregisterSignal(location, COMSIG_TURF_CHANGE)

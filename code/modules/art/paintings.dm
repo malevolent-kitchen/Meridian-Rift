@@ -662,6 +662,10 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 /obj/structure/sign/painting/atom_deconstruct(disassembled)
 	var/turf/drop_turf = drop_location()
 	current_canvas?.forceMove(drop_turf)
+	// APHELION EDIT ADDITION START
+	if(!disassembled)
+		return
+	// APHELION EDIT ADDITION END
 	var/obj/item/wallframe/frame = new wallframe_type(drop_turf)
 	frame.update_integrity(get_integrity()) //Transfer how damaged it is.
 
@@ -921,7 +925,7 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 			bound_height = 64
 
 /obj/structure/sign/painting/large/get_turfs_to_mount_on()
-	return (!pixel_x && !pixel_y) ? list(get_step(src, dir)) : ..()
+	return (!pixel_x && !pixel_y) ? get_mount_turfs_in_direction(dir) : ..() // APHELION EDIT CHANGE - ORIGINAL: return (!pixel_x && !pixel_y) ? list(get_step(src, dir)) : ..()
 
 /obj/structure/sign/painting/large/frame_canvas(mob/living/user, obj/item/canvas/new_canvas)
 	. = ..()

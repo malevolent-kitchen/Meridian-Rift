@@ -7,6 +7,10 @@
 	argument_hash_start_idx = 2
 	///The amount of pixel_z applied to the mob standing on the turf
 	var/pixel_shift
+	// APHELION EDIT ADDITION START
+	/// Turf registered for each source. Its loc can change before Moved() updates the registration.
+	var/list/registered_turfs = list()
+	// APHELION EDIT ADDITION END
 
 /datum/element/elevation/Attach(datum/target, pixel_shift)
 	. = ..()
@@ -17,16 +21,19 @@
 
 	src.pixel_shift = pixel_shift
 
+	/* // APHELION EDIT REMOVAL START
 	RegisterSignals(target, list(COMSIG_ATOM_ENTERING, COMSIG_MOVABLE_TURF_INITIALIZING), PROC_REF(on_source_entering))
 	RegisterSignal(target, COMSIG_ATOM_EXITING, PROC_REF(on_source_exiting))
 	RegisterSignal(target, COMSIG_ATOM_AFTER_SHUTTLE_MOVE, PROC_REF(on_source_after_shuttle_move))
+	*/ // APHELION EDIT REMOVAL END
+	RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_MOVABLE_TURF_INITIALIZING), PROC_REF(on_source_moved)) // APHELION EDIT ADDITION
 
 	var/atom/atom_target = target
 	register_turf(atom_target, atom_target.loc)
 
 /datum/element/elevation/Detach(atom/movable/source)
-	UnregisterSignal(source, list(COMSIG_ATOM_ENTERING, COMSIG_MOVABLE_TURF_INITIALIZING, COMSIG_ATOM_EXITING, COMSIG_ATOM_AFTER_SHUTTLE_MOVE))
-	unregister_turf(source, source.loc)
+	UnregisterSignal(source, list(COMSIG_MOVABLE_MOVED, COMSIG_MOVABLE_TURF_INITIALIZING)) // APHELION EDIT CHANGE - ORIGINAL: UnregisterSignal(source, list(COMSIG_ATOM_ENTERING, COMSIG_MOVABLE_TURF_INITIALIZING, COMSIG_ATOM_EXITING, COMSIG_ATOM_AFTER_SHUTTLE_MOVE))
+	unregister_turf(source, registered_turfs[source]) // APHELION EDIT CHANGE - ORIGINAL: unregister_turf(source, source.loc)
 	REMOVE_TRAIT(source, TRAIT_ELEVATING_OBJECT, ref(src))
 	return ..()
 
@@ -46,6 +53,7 @@
 	SIGNAL_HANDLER
 	current_values[ELEVATION_MAX_PIXEL_SHIFT] = max(current_values[ELEVATION_MAX_PIXEL_SHIFT], pixel_shift)
 
+/* // APHELION EDIT REMOVAL START
 /datum/element/elevation/proc/on_source_entering(atom/movable/source, atom/entering, atom/old_loc)
 	SIGNAL_HANDLER
 	register_turf(source, entering)
@@ -61,10 +69,22 @@
 		return
 	unregister_turf(source, old_turf)
 	register_turf(source, source.loc)
+*/ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START
+/// Ordinary and abstract moves both call Moved(). Turf initialization also restores elevation after ChangeTurf().
+/datum/element/elevation/proc/on_source_moved(atom/movable/source)
+	SIGNAL_HANDLER
+	var/turf/old_turf = registered_turfs[source]
+	if(old_turf == source.loc)
+		return
+	unregister_turf(source, old_turf)
+	register_turf(source, source.loc)
+// APHELION EDIT ADDITION END
 
 /datum/element/elevation/proc/register_turf(atom/movable/source, atom/location)
 	if(!isturf(location))
 		return
+	registered_turfs[source] = location // APHELION EDIT ADDITION
 	if(!HAS_TRAIT(location, TRAIT_TURF_HAS_ELEVATED_OBJ(pixel_shift)))
 		RegisterSignal(location, COMSIG_TURF_RESET_ELEVATION, PROC_REF(check_elevation))
 		reset_elevation(location) // This needs to go in the before COMSIG_TURF_CHANGE, or we can end up bouncing back into this and getting a runtime
@@ -74,19 +94,23 @@
 /datum/element/elevation/proc/unregister_turf(atom/movable/source, atom/location)
 	if(!isturf(location))
 		return
+	registered_turfs -= source // APHELION EDIT ADDITION
 	REMOVE_TRAIT(location, TRAIT_TURF_HAS_ELEVATED_OBJ(pixel_shift), ref(source))
 	if(!HAS_TRAIT(location, TRAIT_TURF_HAS_ELEVATED_OBJ(pixel_shift)))
 		UnregisterSignal(location, list(COMSIG_TURF_RESET_ELEVATION, COMSIG_TURF_CHANGE))
 		reset_elevation(location)
 
+/* // APHELION EDIT REMOVAL START
 /// When a turf with elevated objects changes, we need to unregister all the elevating objects on it. When a turf Initializes(),
 /// it calls Entered() on all of its moveable contents, which will invoke on_source_entering(), which will register each elevating
 /// object with the new turf. We need to do this because turfs do not keep their traits when changed, and so the check for
 /// TRAIT_TURF_HAS_ELEVATED_OBJ above will fail and cause override runtimes when we attempt to register the signals again.
+*/ // APHELION EDIT REMOVAL END
+/// A turf change removes traits but keeps signal handlers. Unregister the handlers before initialize_occupant() registers them again. // APHELION EDIT ADDITION
 /datum/element/elevation/proc/pre_change_turf(turf/changed, path, list/new_baseturfs, flags, list/post_change_callbacks)
 	SIGNAL_HANDLER
 	for (var/atom/movable/content as anything in changed)
-		if(HAS_TRAIT_FROM(content, TRAIT_ELEVATING_OBJECT, ref(src)))
+		if(registered_turfs[content] == changed) // APHELION EDIT CHANGE - ORIGINAL: if(HAS_TRAIT_FROM(content, TRAIT_ELEVATING_OBJECT, ref(src)))
 			unregister_turf(content, changed)
 
 #define ELEVATE_TIME 0.2 SECONDS

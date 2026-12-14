@@ -279,7 +279,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/sign/barber, 13)
 		find_and_mount_on_atom()
 
 /obj/structure/sign/barber/get_turfs_to_mount_on()
-	return list(get_step(src, dir))
+	return get_mount_turfs_in_direction(dir)
 
 /obj/item/storage/box/perfume
 	name = "box of perfumes"

@@ -267,6 +267,7 @@
 			//NOVA EDIT CHANGE START - liquid spills on non-mobs
 			if(target.can_liquid_spill_on_hit())
 				target.add_liquid_from_reagents(reagents, thrown_from = src, thrown_to = target)
+			// NOVA EDIT CHANGE END
 			log_combat(splasher, target, "splashed [english_list(reagents.reagent_list)]", src, "in [AREACOORD(target)] [was_thrown ? "(thrown)" : ""]")
 			message_admins("[ADMIN_LOOKUPFLW(splasher)] splashed (thrown) [english_list(reagents.reagent_list)] on [target] in [ADMIN_VERBOSEJMP(target)].")
 		visible_message(span_notice("[src] spills its contents all over [target]."))
@@ -359,6 +360,10 @@
 	. += filling
 
 /obj/item/reagent_containers/proc/reagent_container_sound_chain(filled_sound, empty_sound, target, volume)
+	// APHELION EDIT ADDITION START
+	if(!reagents)
+		return FALSE
+	// APHELION EDIT ADDITION END
 	if(reagents.total_volume <= round((reagents.maximum_volume * 0.2), 1))
 		if(empty_sound)
 			playsound(target, empty_sound, volume, vary = sound_vary, ignore_walls = FALSE)

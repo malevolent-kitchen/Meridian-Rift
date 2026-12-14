@@ -17,6 +17,10 @@
 	 * Needed so it stops listening the turf's signals ONLY when it has no movable with the element.
 	 */
 	var/list/occupied_turfs = list()
+	// APHELION EDIT ADDITION START
+	/// Turf registered for each source. Its loc can change before Moved() updates the registration.
+	var/list/registered_turfs = list()
+	// APHELION EDIT ADDITION END
 
 /datum/element/footstep_override/Attach(atom/movable/target, clawfootstep = FOOTSTEP_HARD_CLAW, barefootstep = FOOTSTEP_HARD_BAREFOOT, heavyfootstep = FOOTSTEP_GENERIC_HEAVY, footstep = FOOTSTEP_FLOOR, priority = STEP_SOUND_NO_PRIORITY)
 	. = ..()
@@ -35,8 +39,9 @@
 
 /datum/element/footstep_override/Detach(atom/movable/source)
 	UnregisterSignal(source, COMSIG_MOVABLE_MOVED)
-	if(isturf(source.loc))
-		vacate_turf(source, source.loc)
+	var/turf/registered_turf = registered_turfs[source] // APHELION EDIT ADDITION
+	if(registered_turf) // APHELION EDIT CHANGE - ORIGINAL: if(isturf(source.loc))
+		vacate_turf(source, registered_turf) // APHELION EDIT CHANGE - ORIGINAL: vacate_turf(source, source.loc)
 	return ..()
 
 /datum/element/footstep_override/proc/on_moved(atom/movable/source, atom/oldloc)
@@ -52,6 +57,7 @@
  * to it.
  */
 /datum/element/footstep_override/proc/occupy_turf(atom/movable/movable, turf/location)
+	registered_turfs[movable] = location // APHELION EDIT ADDITION
 	if(occupied_turfs[location])
 		occupied_turfs[location] |= movable
 		return
@@ -64,6 +70,7 @@
  * unregistered from it
  */
 /datum/element/footstep_override/proc/vacate_turf(atom/movable/movable, turf/location)
+	registered_turfs -= movable // APHELION EDIT ADDITION
 	LAZYREMOVE(occupied_turfs[location], movable)
 	if(!occupied_turfs[location])
 		occupied_turfs -= location

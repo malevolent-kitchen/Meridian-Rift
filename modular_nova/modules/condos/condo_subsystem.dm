@@ -2,6 +2,8 @@ SUBSYSTEM_DEF(condos)
 	name = "Condos"
 	ss_flags = SS_NO_FIRE
 	init_stage = INITSTAGE_LAST
+	var/previews_shutting_down = FALSE
+	var/active_preview_renders = 0
 	/// All possible condo templates.
 	var/list/condo_templates = list()
 	/// Active rooms: hidden id (string) -> /datum/condo_room.
@@ -44,9 +46,13 @@ SUBSYSTEM_DEF(condos)
 
 /datum/controller/subsystem/condos/Initialize()
 	preload_condo_templates()
-	// render the preview photos in the background so it doesn't hold up init
 	INVOKE_ASYNC(src, PROC_REF(prerender_previews))
 	return SS_INIT_SUCCESS
+
+/datum/controller/subsystem/condos/Shutdown()
+	previews_shutting_down = TRUE
+	UNTIL(!active_preview_renders)
+	return ..()
 
 /// Registers every /datum/map_template/condo subtype as a pickable interior.
 /datum/controller/subsystem/condos/proc/preload_condo_templates()
