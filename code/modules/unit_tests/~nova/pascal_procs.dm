@@ -1,3 +1,11 @@
+#ifndef DISABLE_DREAMLUAU
+/datum/unit_test/lua_new_without_user/Run()
+	var/datum/callback/created = wrap_lua_new(/datum/callback, list(src, PROC_REF(Run)))
+	TEST_ASSERT(istype(created), "Lua did not create the callback")
+	TEST_ASSERT_EQUAL(created.object, src, "Lua lost the constructor arguments")
+	TEST_ASSERT(created.datum_flags & DF_VAR_EDITED, "Lua did not mark the callback as edited")
+#endif
+
 #ifdef DEPLOY_PASCAL_PROCS
 /datum/unit_test/pascal_procs
 	var/allow_call = FALSE
