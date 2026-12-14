@@ -75,7 +75,7 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
     try {
       const text = scanDm(source, reserved, excluded, moveGlobals ? plainMethods : undefined);
       code.set(file, text);
-      if (moveGlobals && text.includes('#')) macros.collect(text);
+      if (text.includes('#')) macros.collect(text);
       for (const [, owner, name] of text.matchAll(/^\/([\w/]+)\/proc\/(_?[a-zA-Z]\w*)\(/gm)) {
         if ((name.includes('_') && !name.endsWith('_')) || (moveGlobals && plainMethods.has(name))) {
           declarations.push([owner, name]);
@@ -141,7 +141,9 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
       if (call) {
         if (mixed.has(name)) scope.calls.push({ name, offset: hit.index });
       } else if (mixed.has(name) && direct.has(file) && canOverlay) {
-        scope.shadow.add(name);
+        // A macro can use the same argument as a variable and as a proc name.
+        if (/[,(][ \t\\\n]*$/.test(before) && macros.isProcArgument(text, hit.index)) names.delete(name);
+        else scope.shadow.add(name);
       } else {
         names.delete(name);
       }

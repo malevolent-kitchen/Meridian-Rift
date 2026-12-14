@@ -21,11 +21,13 @@ const receiverNames = new Set([
 // A macro can use the current object. Include each branch of a conditional definition.
 export class ProcMacros {
   private bodies = new Map<string, string>();
+  private procRefs = new Set(['PROC_REF', 'TYPE_PROC_REF']);
 
   collect(text: string) {
     for (const [, name, params, body] of text.matchAll(/^[ \t]*#[ \t]*define[ \t]+(\w+)(\([^()\n]*\))?((?:[^\n]*\\\n)*[^\n]*)/gm)) {
       // Macro parameters can shadow members such as args.
       const parameters = new Set(params?.match(/\w+/g));
+      if (/\b(?:TYPE_)?PROC_REF\s*\(|[./]proc\/|::[ \t]*##/.test(body)) this.procRefs.add(name);
       // A typed proc reference has an explicit owner.
       const stripped = body.replace(/\bTYPE_PROC_REF\(\s*\/[\w/]+,\s*\w+\s*\)/g, '');
       const expansion = parameters.size ? stripped.replace(/\b\w+/g, word => parameters.has(word) ? '' : word) : stripped;
@@ -35,6 +37,36 @@ export class ProcMacros {
 
   has(name: string) {
     return this.bodies.has(name);
+  }
+
+  isProcArgument(text: string, offset: number) {
+    // An earlier argument can contain a call or a list.
+    let depth = 0;
+    for (let i = offset - 1; i >= 0; i--) {
+      if (text[i] === ')') depth++;
+      if (text[i] !== '(') continue;
+      if (depth) {
+        depth--;
+        continue;
+      }
+      let start = i;
+      while (start && /\w/.test(text[start - 1])) start--;
+      return start < i && this.wrapsProcRef(text.slice(start, i));
+    }
+    return false;
+  }
+
+  private wrapsProcRef(name: string) {
+    const pending = new Set([name]);
+    for (const token of pending) {
+      if (this.procRefs.has(token)) return true;
+      const body = this.bodies.get(token);
+      if (!body) continue;
+      for (const child of body.matchAll(/\b[a-zA-Z_]\w*/g)) {
+        if (this.bodies.has(child[0])) pending.add(child[0]);
+      }
+    }
+    return false;
   }
 
   usesReceiver(code: string) {

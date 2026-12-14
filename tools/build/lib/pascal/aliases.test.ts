@@ -74,3 +74,13 @@ test('a variable with the same name does not hide a proc path', () => {
   expect(plan(source).overlays.get('artifacts/pascal/code/base.dm')).toBe(
     '/datum/proc/UiData()\n\tvar/ui_data = /datum/proc/UiData\n\treturn nameof(.proc/UiData)');
 });
+
+test('nested reference macros keep ambiguous names intact', () => {
+  const source = '#define REFERENCE(X) TYPE_PROC_REF(/datum, X)\n#define WRAP(A, X) REFERENCE(X)\n' +
+    '#define PATH(X) /datum/proc/##X\n/datum/proc/ui_data()\n\tvar/ui_data = 1\n\treturn ';
+  for (const ref of ['WRAP(src, ui_data)', 'WRAP(list(1, 2), ui_data)', 'PATH(ui_data)']) {
+    for (const move of [false, true]) {
+      expect(prepare(dme, new Map([['code/base.dm', source + ref]]), move).aliases.has('ui_data'), ref).toBeFalse();
+    }
+  }
+});
