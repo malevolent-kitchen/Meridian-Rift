@@ -53,11 +53,14 @@ const fail = (screenshotName, newScreenshot, oldScreenshot, diff) => {
 };
 
 for (const filename of readdirSync(artifactsDirectory)) {
-  if (!filename.startsWith('test-artifact-')) {
+  // APHELION EDIT CHANGE START - download-artifact only adds per-artifact folders for multiple matches.
+  let fullPath = join(artifactsDirectory, filename);
+  if (filename.startsWith('test-artifact-')) {
+    fullPath = join(fullPath, 'screenshots_new');
+  } else if (filename !== 'screenshots_new') {
     continue;
   }
-
-  const fullPath = join(artifactsDirectory, filename, 'screenshots_new');
+  // APHELION EDIT CHANGE END
 
   const fullPathStat = statSync(fullPath);
   if (!fullPathStat.isDirectory()) {
