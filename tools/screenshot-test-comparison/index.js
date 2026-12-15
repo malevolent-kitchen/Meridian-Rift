@@ -31,6 +31,7 @@ if (!outputDirectory) {
 }
 
 const knownFailures = new Set();
+let screenshotCount = 0;
 
 const fail = (screenshotName, newScreenshot, oldScreenshot, diff) => {
   knownFailures.add(screenshotName);
@@ -52,7 +53,7 @@ const fail = (screenshotName, newScreenshot, oldScreenshot, diff) => {
 };
 
 for (const filename of readdirSync(artifactsDirectory)) {
-  if (!filename.startsWith('test_artifacts')) {
+  if (!filename.startsWith('test-artifact-')) {
     continue;
   }
 
@@ -64,6 +65,7 @@ for (const filename of readdirSync(artifactsDirectory)) {
   }
 
   for (const screenshotName of readdirSync(fullPath)) {
+    screenshotCount++;
     if (knownFailures.has(screenshotName)) {
       continue;
     }
@@ -121,6 +123,11 @@ for (const filename of readdirSync(artifactsDirectory)) {
       );
     }
   }
+}
+
+if (screenshotCount === 0) {
+  console.error('No screenshots found in the test artifacts');
+  exit(1);
 }
 
 if (knownFailures.size > 0) {
