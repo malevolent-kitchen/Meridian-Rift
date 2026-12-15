@@ -1133,7 +1133,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 		var/turf/T = humi.loc
 		if(T.liquids && T.liquids.liquid_state > LIQUID_STATE_PUDDLE)
 			var/submergment_percent = SUBMERGEMENT_PERCENT(humi, T.liquids)
-			area_temp = (area_temp*(1-submergment_percent)) + (T.liquids.temp * submergment_percent)
+			area_temp = (area_temp*(1-submergment_percent)) + (T.liquids.get_temperature() * submergment_percent)
 	// @mod ADDITION END
 	// Get the insulation value based on the area's temp
 	var/thermal_protection = humi.get_insulation_protection(area_temp)

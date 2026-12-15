@@ -58,19 +58,21 @@ All ShuttleMove procs go here
 	// @mod ADDITION START
 	if(new_turf.lgroup)
 		new_turf.lgroup.remove_from_group(new_turf)
-	if(new_turf.liquids)
+	if(new_turf.liquids && !liquids?.immutable)
 		if(new_turf.liquids.immutable)
-			new_turf.liquids.remove_turf(src)
+			new_turf.liquids.remove_turf(new_turf)
 		else
 			qdel(new_turf.liquids, TRUE)
 
 	if(lgroup)
 		lgroup.remove_from_group(src)
-	if(liquids)
+	// @mod ADDITION END
+	new_turf.CopyOnTop(src, 1, shuttle_depth, TRUE, ignore_area_change ? CHANGETURF_NO_AREA_CHANGE : NONE) // Don't automatically change space area to nearspace if we'll override it later
+	// @mod ADDITION START - CopyOnTop can replace the destination floor and discard its liquids.
+	if(liquids && !liquids.immutable)
 		liquids.ChangeToNewTurf(new_turf)
 		new_turf.reasses_liquids()
 	// @mod ADDITION END
-	new_turf.CopyOnTop(src, 1, shuttle_depth, TRUE, ignore_area_change ? CHANGETURF_NO_AREA_CHANGE : NONE) // Don't automatically change space area to nearspace if we'll override it later
 	new_turf.blocks_air = TRUE
 	new_turf.air_update_turf(TRUE, FALSE)
 	blocks_air = TRUE

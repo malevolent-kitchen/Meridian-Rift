@@ -159,6 +159,11 @@
 		var/mob/living/carbon/carbon_owner = owner
 		if (carbon_owner.internal || carbon_owner.external)
 			return
+		// @mod ADDITION START - Flooded swimming tiles must not drown a prone carbon twice.
+		var/datum/status_effect/water_affected/wading = carbon_owner.has_status_effect(/datum/status_effect/water_affected)
+		if(!isnull(wading?.breath_hold_until))
+			return
+		// @mod ADDITION END
 	if (isbasicmob(owner))
 		var/mob/living/basic/basic_owner = owner
 		if (basic_owner.unsuitable_atmos_damage == 0)

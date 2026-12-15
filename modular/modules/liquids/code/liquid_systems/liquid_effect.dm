@@ -23,27 +23,25 @@
 	canSmoothWith = SMOOTH_GROUP_WATER + SMOOTH_GROUP_WINDOW_FULLTILE + SMOOTH_GROUP_WALLS
 
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	/// Splash effects use the last visible height. Use get_depth() for the current level.
 	var/height = 1
-	var/only_big_diffs = 1
 	var/turf/my_turf
 	var/liquid_state = LIQUID_STATE_PUDDLE
-	var/has_cached_share = FALSE
-
-	var/attrition = 0
-
+	/// Pure water depth in reagent units. Zero retains the usual reagent tint.
+	var/depth_step = 0
+	/// Plane offset of the last displacement slice, or null if no slice exists.
+	var/refraction_offset
+	/// A new wet tile receives one dose after all transfers finish.
+	var/pending_exposure = FALSE
+	/// A state change forces a new overlay even if the tint stays the same.
+	var/pending_redraw = FALSE
 	var/immutable = FALSE
-
-	var/list/reagent_list = list()
-	var/total_reagents = 0
-	/// Volume-weighted liquid_opacity of reagent_list, from 0 (clear) to 1 (opaque).
-	var/reagent_opacity = 0
-	/// Colour of the blood in reagent_list, blended by blood volume as blood comes in. Null when no blood is tracked.
-	var/blood_color
+	/// Isolated effects and oceans own their mixtures. Pool members use my_turf.lgroup.
+	var/datum/liquid_mix/mix
 	/// The LIQUID_SURFACE_* look this pool draws, from get_liquid_surface().
 	var/surface_class = LIQUID_SURFACE_CLEAR
 	/// The marks this pool draws over its surface ("grit", "chunks" or "bumps"), or null.
 	var/surface_detail
-	var/temp = T20C
 
 	var/fire_state = LIQUID_FIRE_STATE_NONE
 	/// How far east of this tile the light it holds for its fire light block sits, in tiles.
@@ -257,10 +255,9 @@
 /**
  * Returns the fire state this liquid's mix supports.
  *
- * A mix burns only while more than REQUIRED_FIRE_FLAMMABLE_SHARE of it is flammable and its power per unit
- * beats REQUIRED_FIRE_POWER_PER_UNIT. Each state above small then needs both its LIQUID_FIRE_POWER_* power
- * per unit and its LIQUID_FIRE_UNITS_* flammable units. Power per unit caps how fierce the mix burns, and the
- * flammable units left shrink the fire as it burns out.
+ * Dissolved fuel must exceed REQUIRED_FIRE_FLAMMABLE_SHARE. A surface film uses its own concentration.
+ * Both require more than REQUIRED_FIRE_POWER_PER_UNIT. Larger fires also require enough fuel
+ * (LIQUID_FIRE_UNITS_*) and enough power per unit (LIQUID_FIRE_POWER_*). As fuel burns, the fire shrinks.
  *
  * Arguments:
  * - hotspotted: TRUE when something is igniting us. Without it, a liquid that isn't burning stays out.
@@ -271,17 +268,13 @@
 /obj/effect/abstract/liquid_turf/proc/get_fire_state(hotspotted = FALSE)
 	if(!hotspotted && !fire_state)
 		return LIQUID_FIRE_STATE_NONE
-	var/total_burn_power = 0
-	var/flammable_units = 0
-	for(var/reagent_type, volume in reagent_list)
-		var/datum/reagent/reagent_path = reagent_type
-		var/burn_power = initial(reagent_path.liquid_fire_power)
-		if(burn_power)
-			total_burn_power += burn_power * volume
-			flammable_units += volume
-	if(flammable_units <= total_reagents * REQUIRED_FIRE_FLAMMABLE_SHARE)
+	var/datum/liquid_mix/fuel = get_mix()
+	if(!fuel.film && fuel.flammable_share <= REQUIRED_FIRE_FLAMMABLE_SHARE)
 		return LIQUID_FIRE_STATE_NONE
-	var/power_per_unit = total_burn_power / total_reagents
+	var/flammable_units = surface_volume(fuel) * fuel.flammable_share
+	if(fuel.film && hotspotted && flammable_units < CHEMICAL_QUANTISATION_LEVEL)
+		return LIQUID_FIRE_STATE_NONE
+	var/power_per_unit = fuel.fire_power_per_unit
 	if(power_per_unit <= REQUIRED_FIRE_POWER_PER_UNIT)
 		return LIQUID_FIRE_STATE_NONE
 	if(power_per_unit >= LIQUID_FIRE_POWER_INFERNO && flammable_units >= LIQUID_FIRE_UNITS_INFERNO)
@@ -293,6 +286,14 @@
 	if(power_per_unit >= LIQUID_FIRE_POWER_MILD && flammable_units >= LIQUID_FIRE_UNITS_MILD)
 		return LIQUID_FIRE_STATE_MILD
 	return LIQUID_FIRE_STATE_SMALL
+
+/// A slick has the same thickness across all wet tiles, even above shallow ledges.
+/obj/effect/abstract/liquid_turf/proc/surface_volume(datum/liquid_mix/fuel)
+	PRIVATE_PROC(TRUE)
+	var/datum/liquid_group/pool = my_turf?.lgroup
+	if(fuel.film && pool)
+		return pool.get_stock().volume / length(pool.members)
+	return get_volume()
 
 /// Returns the temperature this liquid's fire exposes its tile and everything on it to.
 /obj/effect/abstract/liquid_turf/proc/get_fire_temperature()
@@ -315,6 +316,8 @@
  * So the fire steps down as it burns out, and leaves processing once it's out.
  */
 /obj/effect/abstract/liquid_turf/proc/process_fire()
+	if(my_turf.lgroup?.split)
+		my_turf.lgroup.resolve_split()
 	if(!fire_state || !check_fire())
 		SSliquids.processing_fire -= my_turf
 		return
@@ -323,82 +326,104 @@
 		var/obj/effect/abstract/liquid_turf/neighbour = adjacent_turf.liquids
 		if(neighbour && !neighbour.fire_state && neighbour.check_fire(TRUE))
 			SSliquids.processing_fire[adjacent_turf] = TRUE
-	//Burn our resources
-	for(var/reagent_type, volume in reagent_list)
+	// Each fire consumes at most the local share of each fuel.
+	isolate_mix()
+	var/datum/liquid_mix/fuel = get_mix()
+	var/units = surface_volume(fuel)
+	var/energy = 0
+	var/pure = length(fuel.fractions) == 1
+	var/list/burnt = pure ? null : list()
+	var/list/exposed = fuel.film || fuel.fractions
+	for(var/reagent_type, fraction in exposed)
 		var/datum/reagent/reagent_path = reagent_type
-		if(!initial(reagent_path.liquid_fire_power))
-			continue
-		var/burn_rate = initial(reagent_path.liquid_fire_burnrate)
-		if(burn_rate >= volume)
-			reagent_list -= reagent_type
-			total_reagents -= volume
-		else
-			reagent_list[reagent_type] = volume - burn_rate
-			total_reagents -= burn_rate
+		var/power = initial(reagent_path.liquid_fire_power)
+		if(power)
+			var/consumed = min(initial(reagent_path.liquid_fire_burnrate), fraction * units)
+			// Without a cutoff, a thin film on a shared pool can approach zero indefinitely.
+			if(fuel.film && fraction * fuel.volume - consumed < CHEMICAL_QUANTISATION_LEVEL)
+				consumed = fraction * fuel.volume
+			energy += consumed * power
+			if(pure)
+				// The composition and color of a single fuel stay constant as it burns.
+				fuel.remove_volume(consumed)
+			else
+				burnt[reagent_type] = consumed
+	var/all_fuel = pure || length(burnt) == length(fuel.fractions)
+	if(!pure)
+		fuel.remove_amounts(burnt)
 
 	var/fire_temperature = get_fire_temperature()
+	var/turf/open/floor = my_turf
+	if(istype(floor))
+		floor.heat_from_liquid_fire(energy * LIQUID_FIRE_HEAT, fire_temperature)
 	my_turf.hotspot_expose(fire_temperature, 125)
 	for(var/atom/content as anything in my_turf.contents)
 		if(!QDELETED(content))
 			content.fire_act(fire_temperature, 125)
 
-	if(reagent_list.len == 0)
-		qdel(src, TRUE)
+	// Each fractional withdrawal from a shared pool leaves some fuel.
+	if(!fuel.volume || (all_fuel && fuel.volume < CHEMICAL_QUANTISATION_LEVEL))
+		if(my_turf.lgroup)
+			my_turf.lgroup.dry_out()
+		else
+			qdel(src, TRUE)
 		return
-	has_cached_share = FALSE
-	if(my_turf.lgroup)
-		// The burn changed our mix, so the group reshares and remixes its colour.
-		my_turf.lgroup.dirty = TRUE
-		my_turf.lgroup.invalidate_cached_mix()
-	else
-		update_from_reagents()
-	// Step down now, so the smallest flames still show before the fuel is gone.
+	update_from_reagents()
 	if(!check_fire())
 		SSliquids.processing_fire -= my_turf
 
+/// Add only the heat from this tile. SSair distributes heat through its excited groups and keeps sealed
+/// rooms separate.
+/turf/open/proc/heat_from_liquid_fire(joules, flame_temperature)
+	if(!air || air.temperature >= flame_temperature || istype(air, /datum/gas_mixture/immutable))
+		return
+	// The turf version of heat_capacity() returns a positive value even in a vacuum.
+	var/capacity = values_dot(air.moles, GAS_META[META_GAS_SPECIFIC_HEAT])
+	if(capacity <= MINIMUM_HEAT_CAPACITY)
+		return
+	air.temperature = min(flame_temperature, air.temperature + joules / capacity)
+	SSair.add_to_active(src)
+
+/// The tile dries if all its liquid evaporates. A mixture leaves its residue in the pool.
 /obj/effect/abstract/liquid_turf/proc/process_evaporation()
-	if(immutable)
-		SSliquids.evaporation_queue -= my_turf
+	if(my_turf?.lgroup?.split)
+		my_turf.lgroup.resolve_split()
+	var/datum/liquid_group/pool = my_turf?.lgroup
+	if(!pool || !pool.mix.evaporating_share || !pool.is_puddle())
 		return
-	//We're in a group. dont try and evaporate
-	if(my_turf.lgroup)
-		SSliquids.evaporation_queue -= my_turf
+	var/units = get_volume()
+	if(!units)
 		return
-	if(liquid_state != LIQUID_STATE_PUDDLE)
-		SSliquids.evaporation_queue -= my_turf
-		return
-	//See if any of our reagents evaporates
-	var/any_change = FALSE
-	var/datum/reagent/R //Faster declaration
-	for(var/reagent_type in reagent_list)
-		R = reagent_type
-		//We evaporate. bye bye
-		if(initial(R.evaporates))
-			total_reagents -= reagent_list[reagent_type]
-			reagent_list -= reagent_type
-			any_change = TRUE
-	if(!any_change)
-		SSliquids.evaporation_queue -= my_turf
-		return
-	//No total reagents. Commit death
-	if(reagent_list.len == 0)
+	var/list/evaporated = list()
+	for(var/reagent_type, fraction in pool.mix.fractions)
+		var/datum/reagent/reagent_path = reagent_type
+		if(initial(reagent_path.evaporates))
+			evaporated[reagent_type] = units * fraction
+	// The sum of fractions can differ slightly from one even if every reagent evaporates.
+	if(length(evaporated) == length(pool.mix.fractions))
 		qdel(src, TRUE)
-	//Reagents still left. Recalculte height and color and remove us from the queue
-	else
-		has_cached_share = FALSE
-		SSliquids.evaporation_queue -= my_turf
-		update_from_reagents()
+		return
+	pool.isolate()
+	pool.mix.remove_amounts(evaporated)
+	pool.mark_dirty()
 
 /obj/effect/abstract/liquid_turf/forceMove(atom/destination, no_tp=FALSE, harderforce = FALSE)
 	if(harderforce)
 		. = ..()
 
-/// A depth band draws in the mix's own colour, undoing the base tint with the supplied matrix.
+/// Water adds a blue-green tint to objects below the surface. Other liquids cancel the base tint to show
+/// the mixture.
 /obj/effect/abstract/liquid_turf/proc/make_depth_band(state, band_layer, list/untint)
 	PRIVATE_PROC(TRUE)
 
 	var/mutable_appearance/band = mutable_appearance('modular/modules/liquids/icons/obj/effects/liquid_overlays.dmi', state, band_layer, src, GAME_PLANE)
-	if(untint)
+	if(depth_step)
+		// The waterline sets coverage. Use the floor alpha so more light scatters as the water rises.
+		band.appearance_flags |= RESET_COLOR
+		band.blend_mode = BLEND_OVERLAY
+		band.color = "#41d7d8"
+		band.alpha = 76
+	else if(untint)
 		band.color = untint
 	return band
 
@@ -421,9 +446,11 @@
  * Replacement art drops in by keeping these names, with no new plumbing:
  * - Base: "[base_icon_state]-[junction]" bitmask smoothing states in liquid.dmi, one light grey at full alpha.
  * - Depth: "stage[1-4]_bottom" and "stage[1-3]_top" in liquid_overlays.dmi, picked below from liquid_state.
- * - Code tints both with color (the reagent mix times the class's LIQUID_COLOR_FACTOR_*) and sets alpha from depth
- *   and reagent_opacity in SSliquids.get_pool_alpha(), so the art bakes in neither. The depth overlays undo the
- *   factor with a colour matrix, so they draw in the mix itself.
+ * - Deep water tints the floor and scatters light through the depth bands.
+ *   The gradient uses a base gray of 230. The bands average gray 190 at alpha 230.
+ * - Other liquids use the mixture color times LIQUID_COLOR_FACTOR_*.
+ *   SSliquids.get_pool_alpha() uses depth and opacity. The depth overlays cancel the factor
+ *   with a color matrix to show the original mixture.
  * - Surface, in liquid_surfaces.dmi, in its own colour and alpha over the base, by the pool's surface_class:
  *   - one edge piece per tile, "<edge>-[junction]": lip (clear), opaque (opaque, blood), oil (oil, fuel), mirror, tar;
  *   - up to two texture slices "<texture>_<row>_<column>", world-anchored (column = x % grid,
@@ -452,7 +479,7 @@
 	if(liquid_state > LIQUID_STATE_PUDDLE)
 		var/stage = liquid_state - LIQUID_STATE_PUDDLE
 		var/list/untint
-		if(!immutable)
+		if(!immutable && !depth_step)
 			var/inverse = 1 / get_liquid_color_factor(surface_class)
 			untint = list(inverse, 0, 0, 0, inverse, 0, 0, 0, inverse)
 		. += make_depth_band("stage[stage]_bottom", ABOVE_MOB_LAYER, untint)
@@ -460,9 +487,24 @@
 			. += make_depth_band("stage[stage]_top", TABLE_LAYER + 0.05, untint)
 
 	var/junction = smoothing_junction || NONE
+	// Keep refraction inside the pool. Each partial shore tile needs its own filter to clip the map.
+	if(depth_step && junction == ALL_SMOOTHING_JUNCTIONS)
+		set_refraction_offset(GET_TURF_PLANE_OFFSET(src))
+		var/mutable_appearance/ripples = mutable_appearance(
+			'modular/modules/liquids/icons/obj/effects/water_refraction.dmi',
+			"disp_[3 - (y % 4)]_[x % 4]", FLOAT_LAYER, src, WATER_REFRACTION_PLANE, 255, RESET_COLOR | RESET_ALPHA,
+		)
+		ripples.blend_mode = BLEND_OVERLAY
+		. += ripples
+	else if(!isnull(refraction_offset))
+		set_refraction_offset(null)
+
 	switch(surface_class)
 		if(LIQUID_SURFACE_CLEAR)
-			. += make_surface_piece("lip-[junction]")
+			var/mutable_appearance/lip = make_surface_piece("lip-[junction]")
+			if(depth_step)
+				lip.blend_mode = BLEND_OVERLAY
+			. += lip
 		if(LIQUID_SURFACE_OIL)
 			. += make_surface_piece("oil-[junction]")
 			. += make_surface_texture("sheen_oil", junction)
@@ -573,142 +615,175 @@
 		if(fire_flames)
 			set_fire_masks()
 
-//Takes a flat of our reagents and returns it, possibly qdeling our liquids
-/obj/effect/abstract/liquid_turf/proc/take_reagents_flat(flat_amount)
-	var/datum/reagents/tempr = new(10000)
-	if(flat_amount >= total_reagents)
-		tempr.add_noreact_reagent_list(reagent_list)
+/// Volume on this tile in reagent units. An ocean returns its nominal sample size.
+/obj/effect/abstract/liquid_turf/proc/get_volume()
+	if(mix)
+		var/datum/liquid_stock/stock = mix.holders?[src] || mix
+		return stock.volume
+	return my_turf.lgroup.units_at(my_turf)
+
+/obj/effect/abstract/liquid_turf/proc/get_mix()
+	RETURN_TYPE(/datum/liquid_mix)
+	return mix || my_turf.lgroup.mix
+
+/// Gameplay and transfers use the current local share, even during a pause in the repaint.
+/obj/effect/abstract/liquid_turf/proc/get_depth()
+	return get_volume() / LIQUID_HEIGHT_DIVISOR
+
+/// Surface height above the deck. Specify the turf because an ocean can span many turfs.
+/obj/effect/abstract/liquid_turf/proc/get_head(turf/at = my_turf)
+	if(mix)
+		return get_depth() + at?.liquid_height
+	// A rounded local depth gives an incorrect surface above a negative floor.
+	var/datum/liquid_group/pool = my_turf.lgroup
+	var/level = pool.get_level()
+	return pool.pressure && level >= LIQUID_HEIGHT_CONSIDER_FULL_TILE ? LIQUID_HEIGHT_CONSIDER_FULL_TILE + pool.pressure : level
+
+/obj/effect/abstract/liquid_turf/immutable/get_head(turf/at)
+	return default_level
+
+/obj/effect/abstract/liquid_turf/immutable/ocean/get_head(turf/at)
+	return at ? SSliquids.get_ocean_level(at.z, default_level) : default_level
+
+/obj/effect/abstract/liquid_turf/proc/get_temperature()
+	return get_mix().temperature
+
+/obj/effect/abstract/liquid_turf/proc/get_blood_color()
+	return get_mix().blood_color
+
+/// Return an independent list of reagent quantities. The caller can limit the result to one proportional
+/// sample.
+/obj/effect/abstract/liquid_turf/proc/get_reagent_amounts(units)
+	var/available = get_volume()
+	return get_mix().get_amounts(isnull(units) ? available : min(units, available))
+
+/// A pipe heats one tile. The whole pool shares the heat.
+/obj/effect/abstract/liquid_turf/proc/add_heat(joules)
+	if(immutable || !joules)
+		return
+	if(my_turf.lgroup?.split)
+		my_turf.lgroup.resolve_split()
+	isolate_mix()
+	var/datum/liquid_mix/owner = get_mix()
+	if(owner.volume)
+		owner.temperature += joules / (owner.volume * REAGENT_HEAT_CAPACITY)
+		my_turf.lgroup?.mark_dirty()
+
+/// A mop can dry one shallow tile. Deeper water fills the gap and lowers the entire pool.
+/obj/effect/abstract/liquid_turf/proc/remove_volume(units)
+	if(immutable || units <= 0)
+		return
+	if(my_turf.lgroup?.split)
+		my_turf.lgroup.resolve_split()
+	isolate_mix()
+	var/available = get_volume()
+	var/datum/liquid_mix/owner = get_mix()
+	units = min(units, available)
+	if(units >= owner.volume || (units == available && available <= LIQUID_SPREAD_MIN_DEPTH * LIQUID_HEIGHT_DIVISOR))
+		qdel(src, TRUE)
+		return
+	my_turf.lgroup?.record_opening(my_turf, -units)
+	owner.remove_volume(units)
+	update_from_reagents()
+
+/// Transfer one proportional sample. A full fall empties the source tile at any depth.
+/obj/effect/abstract/liquid_turf/proc/transfer_to(turf/target, fraction)
+	var/datum/liquid_mix/owner = get_mix()
+	var/units = get_volume() * fraction
+	var/list/amounts = owner.get_amounts(units)
+	var/temperature = owner.temperature
+	var/blood_color = owner.blood_color
+	if(fraction == 1)
 		qdel(src, TRUE)
 	else
-		var/fraction = flat_amount/total_reagents
-		var/passed_list = list()
-		for(var/reagent_type in reagent_list)
-			var/amount = fraction * reagent_list[reagent_type]
-			reagent_list[reagent_type] -= amount
-			total_reagents -= amount
-			passed_list[reagent_type] = amount
-		tempr.add_noreact_reagent_list(passed_list)
-		has_cached_share = FALSE
-	tempr.chem_temp = temp
-	return tempr
+		remove_volume(units)
+	target.add_liquid_list(amounts, TRUE, temperature, blood_color)
 
-/obj/effect/abstract/liquid_turf/immutable/take_reagents_flat(flat_amount)
-	return simulate_reagents_flat(flat_amount)
+/// Take the sample before the last withdrawal to preserve its temperature.
+/obj/effect/abstract/liquid_turf/proc/take_reagents_flat(flat_amount)
+	var/datum/reagents/sample = simulate_reagents_flat(flat_amount)
+	remove_volume(flat_amount)
+	return sample
 
-//Returns a reagents holder with all the reagents with a higher volume than the threshold
+/// Apply the exposure threshold to each reagent separately.
 /obj/effect/abstract/liquid_turf/proc/simulate_reagents_threshold(amount_threshold)
-	var/datum/reagents/tempr = new(10000)
-	var/passed_list = list()
-	for(var/reagent_type in reagent_list)
-		var/amount = reagent_list[reagent_type]
-		if(amount_threshold && amount < amount_threshold)
-			continue
-		passed_list[reagent_type] = amount
-	tempr.add_noreact_reagent_list(passed_list)
-	tempr.chem_temp = temp
-	return tempr
+	var/list/amounts = get_reagent_amounts()
+	for(var/reagent_type, volume in amounts)
+		if(volume < amount_threshold)
+			amounts -= reagent_type
+	return make_sample(amounts)
 
-//Returns a flat of our reagents without any effects on the liquids
+/// Return a sample and keep the tile contents intact.
 /obj/effect/abstract/liquid_turf/proc/simulate_reagents_flat(flat_amount)
-	var/datum/reagents/tempr = new(10000)
-	if(flat_amount >= total_reagents)
-		tempr.add_noreact_reagent_list(reagent_list)
-	else
-		var/fraction = flat_amount/total_reagents
-		var/passed_list = list()
-		for(var/reagent_type in reagent_list)
-			var/amount = fraction * reagent_list[reagent_type]
-			passed_list[reagent_type] = amount
-		tempr.add_noreact_reagent_list(passed_list)
-	tempr.chem_temp = temp
-	return tempr
+	return make_sample(get_reagent_amounts(flat_amount))
+
+/obj/effect/abstract/liquid_turf/proc/make_sample(list/amounts)
+	PRIVATE_PROC(TRUE)
+	var/datum/reagents/sample = new(max(10000, get_volume()))
+	sample.add_noreact_reagent_list(amounts)
+	sample.chem_temp = get_temperature()
+	if(amounts[/datum/reagent/blood])
+		var/datum/reagent/blood/blood = sample.has_reagent(/datum/reagent/blood)
+		if(blood)
+			blood.color = get_blood_color()
+	return sample
 
 /obj/effect/abstract/liquid_turf/fire_act(temperature, volume)
 	if(!fire_state && check_fire(TRUE))
 		SSliquids.processing_fire[my_turf] = TRUE
 
-/**
- * Tints the liquid to its reagent mix, sets its alpha from depth and opacity, and picks its surface.
- *
- * Arguments:
- * - redraw: FALSE leaves a changed surface for the caller to redraw.
- *
- * Returns:
- * - TRUE: The surface changed.
- */
-/obj/effect/abstract/liquid_turf/proc/set_reagent_color_for_liquid(redraw = TRUE)
-	if(!reagent_list[/datum/reagent/blood])
-		blood_color = null
-	if(length(reagent_list) == 1 && !blood_color)
-		// One reagent mixes to its own colour at any volume, so its look comes from the per-type cache.
-		var/reagent_type = reagent_list[1]
-		var/volume = reagent_list[reagent_type]
-		if(volume > 0)
-			var/datum/liquid_reagent_look/look = get_liquid_reagent_look(reagent_type)
-			if(isnull(look.lone_color))
-				look.lone_color = scale_liquid_color(look.color, look.surface_class)
-			color = look.lone_color
-			// The same sum mix_opacity_from_reagent_list() makes, to the last bit.
-			reagent_opacity = look.opacity * volume / volume
-			alpha = SSliquids.get_pool_alpha(liquid_state, reagent_opacity)
-			return set_surface(look.surface_class, look.surface_detail, redraw)
-	var/list/surface = get_liquid_surface(reagent_list)
-	color = scale_liquid_color(mix_liquid_color(reagent_list, blood_color), surface[1])
-	reagent_opacity = mix_opacity_from_reagent_list(reagent_list)
-	// Alpha after color: a colour with its own alpha, like water's, overwrites alpha too.
-	alpha = SSliquids.get_pool_alpha(liquid_state, reagent_opacity)
-	return set_surface(surface[1], surface[2], redraw)
+/// BYOND applies the alpha from the RGBA value and preserves the displacement map.
+/proc/liquid_water_tint(water_step)
+	var/static/alist/floor_colors = alist()
+	var/tint = floor_colors[water_step]
+	if(!tint)
+		tint = rgb_gradient(water_step, \
+			80, "#1fafd36e", 100, "#22add27d", 125, "#21a8ce91", 160, "#1ba0c8a7", \
+			185, "#199bc4b2", 215, "#1a98c1be", 265, "#128cb8cf", 315, "#0b80aedc", \
+			365, "#0876a6e6", 445, "#05699af0", 505, "#036193f5", 580, "#03588afa")
+		floor_colors[water_step] = tint
+	return tint
 
 /**
- * Sets the pool's surface class and detail.
- *
- * Arguments:
- * - new_class: A LIQUID_SURFACE_* define.
- * - new_detail: The class's detail, or null.
- * - redraw: FALSE leaves a change for the caller to redraw.
- *
- * Returns:
- * - TRUE: Either changed.
+ * Apply the tint to one tile or a pool. Only an overlay change requires a redraw.
+ * Water absorbs red light faster than blue light. The bands in make_depth_band() supply the scattered
+ * light.
  */
-/obj/effect/abstract/liquid_turf/proc/set_surface(new_class, new_detail, redraw = TRUE)
-	if(surface_class == new_class && surface_detail == new_detail)
-		return FALSE
+/obj/effect/abstract/liquid_turf/proc/set_surface(new_class, new_detail, mixed_color, pool_alpha, water_step, redraw = TRUE)
+	if(water_step)
+		if(depth_step != water_step)
+			color = liquid_water_tint(water_step)
+		if(depth_step && surface_class == new_class && surface_detail == new_detail)
+			// The caller also redraws the bands if the gameplay state changes.
+			depth_step = water_step
+			return FALSE
+		blend_mode = BLEND_MULTIPLY
+	else
+		if(depth_step)
+			blend_mode = initial(blend_mode)
+		// Set alpha after color because a color can supply its own alpha.
+		color = mixed_color
+		alpha = pool_alpha
+		if(!depth_step && surface_class == new_class && surface_detail == new_detail)
+			return FALSE
+	depth_step = water_step
 	surface_class = new_class
 	surface_detail = new_detail
 	if(redraw)
 		update_icon(UPDATE_OVERLAYS)
 	return TRUE
 
-/**
- * Works out this liquid's depth, colour, alpha and surface from reagent_list, and redraws its overlays once if its
- * depth or surface changed.
- *
- * Arguments:
- * - force_redraw: TRUE redraws even when neither changed, for a liquid that isn't drawn yet.
- */
+/// Pool members share one redraw pass. An isolated tile updates immediately.
 /obj/effect/abstract/liquid_turf/proc/update_from_reagents(force_redraw = FALSE)
-	var/state_changed = calculate_height(FALSE)
-	if(set_reagent_color_for_liquid(FALSE) || state_changed || force_redraw)
-		update_icon(UPDATE_OVERLAYS)
-
-/**
- * Blends blood coming into this liquid into blood_color, weighted by blood volume.
- *
- * Call it before the blood joins reagent_list, which must still hold the old blood volume.
- *
- * Arguments:
- * - added_color: Colour of the blood coming in. Null counts as the blood reagent's own colour.
- * - added_blood: Units of blood coming in.
- */
-/obj/effect/abstract/liquid_turf/proc/blend_blood_color(added_color, added_blood)
-	if(added_blood <= 0)
+	if(my_turf.lgroup)
+		my_turf.lgroup.mark_dirty()
 		return
-	var/list/blood_by_color = list()
-	blood_by_color[added_color || /datum/reagent/blood::color] = added_blood
-	var/old_blood = reagent_list[/datum/reagent/blood]
-	if(old_blood)
-		blood_by_color[blood_color || /datum/reagent/blood::color] += old_blood
-	blood_color = mix_colors_by_volume(blood_by_color)
+	var/state_changed = calculate_height(FALSE)
+	var/datum/liquid_reagent_look/look = mix.look
+	var/water_step = look.water_base ? SSliquids.get_water_depth_step(liquid_state, get_volume()) : 0
+	var/pool_alpha = SSliquids.get_pool_alpha(liquid_state, look.opacity)
+	if(set_surface(look.surface_class, look.surface_detail, look.scaled_color, pool_alpha, water_step, FALSE) || state_changed || force_redraw)
+		update_icon(UPDATE_OVERLAYS)
 
 /**
  * Sets the liquid's height from its volume, and its depth from that height.
@@ -720,29 +795,28 @@
  * - TRUE: The depth changed.
  */
 /obj/effect/abstract/liquid_turf/proc/calculate_height(redraw = TRUE)
-	var/new_height = ceil(total_reagents)/LIQUID_HEIGHT_DIVISOR
+	var/new_height = get_depth()
+	if(!immutable)
+		var/was_full = height + my_turf.liquid_height >= LIQUID_HEIGHT_CONSIDER_FULL_TILE
+		var/full = new_height + my_turf.liquid_height >= LIQUID_HEIGHT_CONSIDER_FULL_TILE
+		if(was_full != full)
+			SSliquids.invalidate_pressure(was_full)
+			// Wake the pool above this column when it loses support.
+			if(was_full && (open_sides & UP))
+				var/turf/above = GET_TURF_ABOVE(my_turf)
+				if(above?.lgroup)
+					SSliquids.add_active_turf(above)
 	set_height(new_height)
-	//We add the turf height if it's positive to state calculations
-	if(my_turf.turf_height > 0)
-		new_height += my_turf.turf_height
-	var/determined_new_state = get_liquid_state_for_height(new_height)
-	if(determined_new_state == liquid_state)
+	var/new_state = liquid_state_for_height(new_height)
+	if(new_state == liquid_state)
 		return FALSE
-	set_new_liquid_state(determined_new_state, redraw)
-	alpha = SSliquids.get_pool_alpha(liquid_state, reagent_opacity)
-	return TRUE
-
-/obj/effect/abstract/liquid_turf/immutable/calculate_height(redraw = TRUE)
-	var/new_height = ceil(total_reagents)/LIQUID_HEIGHT_DIVISOR
-	set_height(new_height)
-	var/determined_new_state = get_liquid_state_for_height(new_height)
-	if(determined_new_state == liquid_state)
-		return FALSE
-	set_new_liquid_state(determined_new_state, redraw)
+	set_new_liquid_state(new_state, redraw)
+	if(redraw && !immutable)
+		alpha = SSliquids.get_pool_alpha(liquid_state, get_mix().look.opacity)
 	return TRUE
 
 /// Returns the LIQUID_STATE_* depth for a liquid height, fractions included, from a puddle up to a full tile.
-/obj/effect/abstract/liquid_turf/proc/get_liquid_state_for_height(state_height)
+/proc/liquid_state_for_height(state_height)
 	if(state_height < LIQUID_ANKLES_LEVEL_HEIGHT)
 		return LIQUID_STATE_PUDDLE
 	if(state_height < LIQUID_WAIST_LEVEL_HEIGHT)
@@ -768,38 +842,8 @@
 			playsound(my_turf, sound_to_play, 60, 0)
 		var/obj/splashy = new /obj/effect/temp_visual/liquid_splash(my_turf)
 		// The mix itself: color carries the base art's class factor.
-		splashy.color = mix_liquid_color(reagent_list, blood_color)
-		splashy.alpha = alpha
-		if(height >= LIQUID_WAIST_LEVEL_HEIGHT)
-			//Push things into some direction, like space wind
-			var/turf/dest_turf
-			var/last_height = height
-			for(var/turf in my_turf.atmos_adjacent_turfs)
-				var/turf/T = turf
-				if(T.z != my_turf.z)
-					continue
-				if(!T.liquids) //Automatic winner
-					dest_turf = T
-					break
-				if(T.liquids.height < last_height)
-					dest_turf = T
-					last_height = T.liquids.height
-			if(dest_turf)
-				var/dir = get_dir(my_turf, dest_turf)
-				var/atom/movable/AM
-				for(var/thing in my_turf)
-					AM = thing
-					if(!AM.anchored && !AM.pulledby && !isobserver(AM) && (AM.move_resist < INFINITY))
-						var/mob/living/carbon/carbon = AM
-						if(istype(carbon))
-							var/obj/item/clothing/shoes/shoes = carbon.get_item_by_slot(ITEM_SLOT_FEET)
-							if(!(shoes && shoes.clothing_flags))
-								step(carbon, dir)
-								if(prob(60) && carbon.body_position != LYING_DOWN)
-									to_chat(carbon, span_userdanger("The current knocks you down!"))
-									carbon.Knockdown(1 SECONDS)
-						else
-							step(AM, dir)
+		splashy.color = get_mix().look.color
+		splashy.alpha = depth_step ? SSliquids.get_pool_alpha(liquid_state, get_mix().look.opacity) : alpha
 
 /obj/effect/abstract/liquid_turf/immutable/set_height(new_height)
 	height = new_height
@@ -818,15 +862,29 @@
 				'modular/modules/liquids/sound/effects/water_wade4.ogg'
 				))
 			playsound(T, sound_to_play, 50, 0)
-		if(iscarbon(AM))
-			var/mob/living/carbon/C = AM
-			C.apply_status_effect(/datum/status_effect/water_affected)
+		occupant_entered(T, AM)
 	else if (isliving(AM))
 		var/mob/living/L = AM
 		if(prob(7) && !(L.movement_type & FLYING))
 			L.slip(1 SECONDS, T, NO_SLIP_WHEN_WALKING, 2 SECONDS, TRUE)
 	if(fire_state)
 		AM.fire_act(get_fire_temperature(), 125)
+
+/// A new object on a wet tile gets no Entered() call. Use the same contact rules for both paths.
+/obj/effect/abstract/liquid_turf/proc/occupant_entered(turf/tile, atom/occupant)
+	SIGNAL_HANDLER
+	if(liquid_state < LIQUID_STATE_ANKLES)
+		return
+	if(isitem(occupant))
+		var/obj/item/item = occupant
+		item.enter_liquid(tile)
+	else if(isliving(occupant) && occupant.loc == tile && (!immutable || iscarbon(occupant)))
+		var/mob/living/wader = occupant
+		// Moved() keeps the effect with its owner, even on dry land.
+		if(!wader.has_status_effect(/datum/status_effect/water_affected))
+			wader.apply_status_effect(/datum/status_effect/water_affected)
+	else if(!immutable && (istype(occupant, /obj/structure/cable) || istype(occupant, /obj/machinery/power) || istype(occupant, /obj/machinery/door/airlock)))
+		tile.refresh_liquid_power()
 
 /obj/effect/abstract/liquid_turf/proc/mob_fall(datum/source, mob/M)
 	SIGNAL_HANDLER
@@ -841,7 +899,10 @@
 				return
 
 			var/obj/item/clothing/mask/wear_mask = falling_carbon.get_item_by_slot(ITEM_SLOT_MASK)
-			if(wear_mask && wear_mask.flags_cover & MASKCOVERSMOUTH)
+			// The fall signal precedes the change in posture. At waist depth or above, head immersion
+			// controls the breath timer and any liquid intake.
+			var/protected = (wear_mask?.flags_cover & MASKCOVERSMOUTH) || falling_carbon.internal || falling_carbon.external
+			if(liquid_state >= LIQUID_STATE_WAIST || protected || HAS_TRAIT(falling_carbon, TRAIT_NOBREATH) || HAS_TRAIT(falling_carbon, TRAIT_NODROWN))
 				to_chat(falling_carbon, span_userdanger("You fall in the [reagents_to_text()]!"))
 			else
 				var/datum/reagents/tempr = take_reagents_flat(CHOKE_REAGENTS_INGEST_ON_FALL_AMOUNT)
@@ -860,16 +921,19 @@
  * Arguments:
  * - draw_later: TRUE when the caller fills the new liquid and draws it once at the end; FALSE draws it now, empty.
  */
-/obj/effect/abstract/liquid_turf/Initialize(mapload, draw_later = FALSE)
+/obj/effect/abstract/liquid_turf/Initialize(mapload, draw_later = FALSE, datum/liquid_mix/initial_mix, datum/source_owner, incoming)
 	. = ..()
 	if(!SSliquids)
 		CRASH("Liquid Turf created with the liquids sybsystem not yet initialized!")
 	if(!immutable)
 		my_turf = loc
-		RegisterSignal(my_turf, COMSIG_ATOM_ENTERED, PROC_REF(movable_entered))
-		RegisterSignal(my_turf, COMSIG_TURF_MOB_FALL, PROC_REF(mob_fall))
-		RegisterSignal(my_turf, COMSIG_ATOM_EXAMINE, PROC_REF(examine_turf))
-		SSliquids.add_active_turf(my_turf)
+		mix = initial_mix
+		my_turf.liquids = src
+		if(source_owner)
+			mix.extend(source_owner, src, incoming)
+		read_sides(TRUE)
+		watch_turf(my_turf)
+		start_flow()
 		my_turf.set_fuel_pool_under_liquid(TRUE)
 
 		SEND_SIGNAL(my_turf, COMSIG_TURF_LIQUIDS_CREATION, src)
@@ -880,30 +944,54 @@
 		QUEUE_SMOOTH(src)
 		QUEUE_SMOOTH_NEIGHBORS(src)
 
-	/* //Cant do it immediately, hmhm
-	if(isspaceturf(my_turf))
-		qdel(src, TRUE)
-	*/
+/obj/effect/abstract/liquid_turf/proc/watch_turf(turf/tile)
+	RegisterSignal(tile, COMSIG_ATOM_ENTERED, PROC_REF(movable_entered))
+	RegisterSignal(tile, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, PROC_REF(occupant_entered))
+	RegisterSignal(tile, COMSIG_TURF_MOB_FALL, PROC_REF(mob_fall))
+	RegisterSignal(tile, COMSIG_TURF_CALCULATED_ADJACENT_ATMOS, PROC_REF(adjacency_changed))
+	if(!immutable)
+		RegisterSignal(tile, COMSIG_ATOM_EXAMINE, PROC_REF(examine_turf))
+
+/obj/effect/abstract/liquid_turf/proc/unwatch_turf(turf/tile)
+	var/static/list/signals = list(
+		COMSIG_ATOM_ENTERED,
+		COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON,
+		COMSIG_TURF_MOB_FALL,
+		COMSIG_TURF_CALCULATED_ADJACENT_ATMOS,
+		COMSIG_ATOM_EXAMINE,
+	)
+	UnregisterSignal(tile, signals)
+
+/// Release the old location before this finite effect moves or disappears.
+/obj/effect/abstract/liquid_turf/proc/clear_turf()
+	my_turf.liquids = null
+	my_turf.liquids_change(0)
+	my_turf.set_fuel_pool_under_liquid(FALSE)
+	if(fire_state)
+		SSliquids.release_fire_light(src)
 
 /obj/effect/abstract/liquid_turf/Destroy(force)
-	if(force)
-		UnregisterSignal(my_turf, list(COMSIG_ATOM_ENTERED, COMSIG_TURF_MOB_FALL, COMSIG_ATOM_EXAMINE))
-		if(my_turf.lgroup)
-			my_turf.lgroup.remove_from_group(my_turf)
-		if(SSliquids.evaporation_queue[my_turf])
-			SSliquids.evaporation_queue -= my_turf
+	if(force && !immutable)
+		if(!isnull(refraction_offset))
+			set_refraction_offset(null)
+		unwatch_turf(my_turf)
+		if(my_turf.lgroup && my_turf.liquids == src)
+			my_turf.lgroup.remove_from_group(my_turf, discard = TRUE)
+		forget_flow()
+		end_flow()
+		if(mix?.holders)
+			mix.queue_disconnect()
+			mix.separate(src)
+		QDEL_NULL(mix)
 		if(SSliquids.processing_fire[my_turf])
 			SSliquids.processing_fire -= my_turf
 		clear_fire_visuals()
-		//Is added because it could invoke a change to neighboring liquids
+		// The loss of this tile can expose a new shore.
 		SSliquids.add_active_turf(my_turf)
-		my_turf.liquids = null
-		my_turf.set_fuel_pool_under_liquid(FALSE)
-		if(fire_state)
-			SSliquids.release_fire_light(src)
+		clear_turf()
 		my_turf = null
 		QUEUE_SMOOTH_NEIGHBORS(src)
-	else
+	else if(!force)
 		return QDEL_HINT_LETMELIVE
 	return ..()
 
@@ -923,26 +1011,44 @@
 	if(NewT.liquids)
 		stack_trace("Liquids tried to change to a new turf, that already had liquids on it!")
 
-	UnregisterSignal(my_turf, list(COMSIG_ATOM_ENTERED, COMSIG_TURF_MOB_FALL))
+	unwatch_turf(my_turf)
 	if(SSliquids.active_turfs[my_turf])
 		SSliquids.active_turfs -= my_turf
 		SSliquids.active_turfs[NewT] = TRUE
-	if(SSliquids.evaporation_queue[my_turf])
-		SSliquids.evaporation_queue -= my_turf
-		SSliquids.evaporation_queue[NewT] = TRUE
 	if(SSliquids.processing_fire[my_turf])
 		SSliquids.processing_fire -= my_turf
 		SSliquids.processing_fire[NewT] = TRUE
-	my_turf.liquids = null
-	if(fire_state)
-		SSliquids.release_fire_light(src)
+	forget_flow()
+	clear_turf()
 	my_turf = NewT
 	NewT.liquids = src
+	flow_revision++
+	get_mix().queue_disconnect()
+	read_sides(TRUE)
+	SSliquids.add_active_turf(NewT)
+	NewT.liquids_change(liquid_state)
+	NewT.set_fuel_pool_under_liquid(TRUE)
 	loc = NewT
+	if(depth_step)
+		update_icon(UPDATE_OVERLAYS)
 	if(fire_state)
 		SSliquids.mark_fire_block(my_turf)
-	RegisterSignal(my_turf, COMSIG_ATOM_ENTERED, PROC_REF(movable_entered))
-	RegisterSignal(my_turf, COMSIG_TURF_MOB_FALL, PROC_REF(mob_fall))
+	watch_turf(my_turf)
+
+/// Connections can change outside air_update_turf(), even on the far side of a door that closes.
+/obj/effect/abstract/liquid_turf/proc/adjacency_changed(turf/tile)
+	SIGNAL_HANDLER
+	if(!immutable)
+		read_sides()
+		tile.refresh_liquid_power()
+		tile.lgroup?.queue_cut(tile)
+		// A new pane behind a second seal can leave all open sides unchanged.
+		if(tile.lgroup && (open_sides & ALL_CARDINALS) != ALL_CARDINALS)
+			if(tile.lgroup.pressure && !SSliquids.pressure_dirty)
+				SSliquids.collect_pressure_windows(tile, SSliquids.pressure_windows)
+			if(SSliquids.pressure_scan?.reached[tile.lgroup])
+				SSliquids.collect_pressure_windows(tile, SSliquids.pressure_scan.windows)
+	SSliquids.add_active_turf(tile)
 
 /**
  * Handles COMSIG_ATOM_EXAMINE for the turf.
@@ -956,30 +1062,31 @@
 /obj/effect/abstract/liquid_turf/proc/examine_turf(turf/source, mob/examiner, list/examine_list)
 	SIGNAL_HANDLER
 
+	var/list/amounts = get_reagent_amounts()
 	// This should always have reagents if this effect object exists, but as a sanity check...
-	if(!length(reagent_list))
+	if(!length(amounts))
 		return
 
 	var/liquid_state_template = liquid_state_messages["[liquid_state]"]
 
 	if(examiner.can_see_reagents())
-		if(length(reagent_list) == 1)
+		if(length(amounts) == 1)
 			// Single reagent text.
-			var/datum/reagent/reagent_type = reagent_list[1]
+			var/datum/reagent/reagent_type = amounts[1]
 			var/reagent_name = initial(reagent_type.name)
-			var/volume = round(reagent_list[reagent_type], 0.01)
+			var/volume = round(amounts[reagent_type], 0.01)
 
 			examine_list += span_notice("There is [replacetext(liquid_state_template, "$", "[volume] units of [reagent_name]")] here.")
 		else
 			// Show each individual reagent
 			examine_list += "There is [replacetext(liquid_state_template, "$", "the following")] here:"
 
-			for(var/datum/reagent/reagent_type as anything in reagent_list)
+			for(var/datum/reagent/reagent_type as anything in amounts)
 				var/reagent_name = initial(reagent_type.name)
-				var/volume = round(reagent_list[reagent_type], 0.01)
+				var/volume = round(amounts[reagent_type], 0.01)
 				examine_list += "&bull; [volume] units of [reagent_name]"
 
-		examine_list += span_notice("The solution has a temperature of [temp]K.[EXAMINE_SECTION_BREAK]")
+		examine_list += span_notice("The solution has a temperature of [get_temperature()]K.[EXAMINE_SECTION_BREAK]")
 		return
 
 	// Otherwise, just show the total volume
@@ -993,32 +1100,8 @@
  * Returns the reagents list string or a generic "liquid" if there are no reagents somehow
  *  */
 /obj/effect/abstract/liquid_turf/proc/reagents_to_text()
-	/// the total amount of different types of reagents in the liquid
-	var/total_reagents = length(reagent_list)
-	/// the amount of different types of reagents that have not been listed yet
-	var/reagents_remaining = total_reagents
-	/// the final string to be returned
-	var/reagents_string = ""
-	if(!reagents_remaining)
-		return reagents_string += "liquid"
-
-	do
-		for(var/datum/reagent/reagent_type as anything in reagent_list)
-			reagents_string += "[initial(reagent_type.name)]"
-			reagents_remaining--
-			if(!reagents_remaining)
-				break
-			// if we are at the last reagent in the list, preface its name with 'and'.
-			// do not use a comma if there were only two reagents in the list
-			if(total_reagents == 2)
-				reagents_string += " and "
-			else
-				reagents_string += ", "
-				if(reagents_remaining == 1)
-					reagents_string += "and "
-	while(reagents_remaining)
-
-	return LOWER_TEXT(reagents_string)
+	var/names = type_english_list(get_reagent_amounts(), nothing_text = "liquid", final_comma_text = ",")
+	return LOWER_TEXT(names)
 
 /obj/effect/temp_visual/liquid_splash
 	icon = 'modular/modules/liquids/icons/obj/effects/splash.dmi'
@@ -1043,22 +1126,28 @@
 
 /obj/effect/abstract/liquid_turf/immutable
 	immutable = TRUE
+	/// Absolute water level. The sample volume in the shared mixture does not determine this value.
+	var/default_level = 60
 	var/list/starting_mixture = list(/datum/reagent/water = 600)
 	var/starting_temp = T20C
 
-//STRICTLY FOR IMMUTABLES DESPITE NOT BEING /immutable
+/// Shared ocean effects use one reference per turf.
 /obj/effect/abstract/liquid_turf/proc/add_turf(turf/T)
+	T.lgroup?.remove_from_group(T)
 	T.liquids = src
+	T.liquids_change(liquid_state)
 	T.vis_contents += src
-	SSliquids.active_immutables[T] = TRUE
-	RegisterSignal(T, COMSIG_ATOM_ENTERED, PROC_REF(movable_entered))
-	RegisterSignal(T, COMSIG_TURF_MOB_FALL, PROC_REF(mob_fall))
+	SSliquids.add_active_turf(T)
+	refresh_shore(T)
+	watch_turf(T)
 
 /obj/effect/abstract/liquid_turf/proc/remove_turf(turf/T)
-	SSliquids.active_immutables -= T
 	T.liquids = null
+	refresh_shore(T)
+	T.liquids_change(0)
 	T.vis_contents -= src
-	UnregisterSignal(T, list(COMSIG_ATOM_ENTERED, COMSIG_TURF_MOB_FALL))
+	unwatch_turf(T)
+	SSliquids.add_active_turf(T)
 
 /obj/effect/abstract/liquid_turf/immutable/ocean
 	smoothing_flags = NONE
@@ -1077,20 +1166,17 @@
 	// Only mapload goes up: the parent's second argument is draw_later.
 	. = ..(mapload)
 	SET_PLANE_W_SCALAR(src, initial(plane), plane_offset)
-	reagent_list = starting_mixture.Copy()
-	total_reagents = 0
-	for(var/key in reagent_list)
-		total_reagents += reagent_list[key]
-	temp = starting_temp
+	mix = new
+	mix.blend_in(starting_mixture, starting_temp)
 	calculate_height()
-	color = mix_liquid_color(reagent_list)
-	// Alpha after color. Immutables take the alpha their reagents' colours carry; the ocean art is tuned for it.
+	color = mix.look.color
+	// Set alpha last. Ocean art uses the alpha of the reagent colors.
 	var/alpha_volume = 0
-	for(var/reagent_type, volume in reagent_list)
+	for(var/reagent_type, volume in starting_mixture)
 		var/datum/reagent/reagent_path = reagent_type
 		var/list/channels = rgb2num(initial(reagent_path.color))
 		alpha_volume += (length(channels) > 3 ? channels[4] : 255) * volume
-	alpha = round(alpha_volume / total_reagents, 1)
+	alpha = round(alpha_volume / mix.volume, 1)
 
 #undef LIQUID_SURFACES_DMI
 #undef LIQUID_FIRE_DMI

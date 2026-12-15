@@ -40,9 +40,9 @@
 
 	if(isturf(OldLoc))
 		var/turf/old_turf = OldLoc
-		old_turf.liquid_height += height_applied
+		old_turf.liquid_height -= height_applied
 		old_turf.reasses_liquids()
 	if(isturf(source.loc))
 		var/turf/new_turf = source.loc
-		new_turf.liquid_height -= height_applied
+		new_turf.liquid_height += height_applied
 		new_turf.reasses_liquids()

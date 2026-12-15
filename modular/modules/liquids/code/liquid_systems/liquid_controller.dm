@@ -1,17 +1,45 @@
 SUBSYSTEM_DEF(liquids)
 	name = "Liquid Turfs"
-	wait = 1 SECONDS
+	wait = LIQUID_STEP_INTERVAL
 	ss_flags = SS_KEEP_TIMING | SS_NO_INIT
 	runlevels = RUNLEVEL_GAME | RUNLEVEL_POSTGAME
 
+	/// Show the debug color of each pool at its next share.
+	var/liquid_debug_colors = FALSE
+	/// The count includes inactive pools. It holds no references to them.
+	var/pool_count = 0
 	var/list/active_turfs = list()
-	var/list/currentrun_active_turfs = list()
+	/// Active fronts and new connections between separate sources of liquid.
+	var/list/fronts = list()
+	var/list/cut_mixes = list()
+	var/datum/liquid_flow_step/current_flow
+	/// Each exchange uses one snapshot. Momentum requires consecutive samples in the same direction.
+	var/list/currentrun_drift
+	var/drift_step = 1
+	var/volume_discarded = 0
+	var/external_in = 0
+	var/external_out = 0
+	var/list/ports = list()
+	/// Only these pools need more flow samples.
+	var/list/funnel_pools = list()
 
+	/// Only pools that need a share enter this queue.
 	var/list/active_groups = list()
+	var/list/currentrun_groups = list()
+	/// Separate queues hold partial searches, floor updates and visual changes.
+	var/list/split_groups = list()
+	var/list/repaint_queue = list()
+	var/list/visual_queue = list()
 
-	var/list/active_immutables = list()
+	/// Number of full tiles with refraction at each plane offset.
+	var/alist/refracting_tiles = alist()
 
-	var/list/evaporation_queue = list()
+	/// A shared ocean effect can span decks with different sea levels.
+	var/list/ocean_level_by_z = list()
+
+	var/list/evaporation_pools = list()
+	var/list/currentrun_evaporation_pools = list()
+	var/list/currentrun_evaporation_members = list()
 	var/evaporation_counter = 0 //Only process evaporation on intervals
 
 	var/list/processing_fire = list()
@@ -43,7 +71,7 @@ SUBSYSTEM_DEF(liquids)
 	// format: list[path, list[str, instance]]
 	var/list/singleton_immutables = list()
 
-	var/run_type = SSLIQUIDS_RUN_TYPE_TURFS
+	var/run_type = SSLIQUIDS_RUN_TYPE_EDGES
 
 	/// Alpha of a clear liquid pool at each liquid state, puddle to full tile.
 	var/list/clear_alpha_by_state = list(70, 100, 125, 145, 160)
@@ -62,6 +90,21 @@ SUBSYSTEM_DEF(liquids)
 	var/clear_alpha = clear_alpha_by_state[liquid_state || LIQUID_STATE_PUDDLE]
 	return round(clear_alpha + (255 - clear_alpha) * opacity, 1)
 
+/// Use steps of 5 u for color. The waterline uses the rounded height for gameplay.
+/datum/controller/subsystem/liquids/proc/get_water_depth_step(liquid_state, volume)
+	if(liquid_state <= LIQUID_STATE_PUDDLE)
+		return 0
+	return round(clamp(volume, LIQUID_ANKLES_LEVEL_HEIGHT * LIQUID_HEIGHT_DIVISOR, LIQUID_WATER_MAX_STEP), 5)
+
+/// Zero is a valid map level. Use the default only if the trait is absent or nonnumeric.
+/datum/controller/subsystem/liquids/proc/get_ocean_level(z, default_level)
+	if(length(ocean_level_by_z) < z)
+		ocean_level_by_z.len = z
+	if(isnull(ocean_level_by_z[z]))
+		var/level = SSmapping.level_trait(z, ZTRAIT_LIQUID_OCEAN_LEVEL)
+		ocean_level_by_z[z] = isnum(level) ? level : default_level
+	return ocean_level_by_z[z]
+
 /datum/controller/subsystem/liquids/proc/get_immutable(type, turf/reference_turf)
 	if(isnull(singleton_immutables[type]))
 		singleton_immutables[type] = list()
@@ -76,65 +119,86 @@ SUBSYSTEM_DEF(liquids)
 
 
 /datum/controller/subsystem/liquids/stat_entry(msg)
-	msg += "AT:[active_turfs.len]|AG:[active_groups.len]|AIM:[active_immutables.len]|EQ:[evaporation_queue.len]|PF:[processing_fire.len]"
+	var/edges = active_turfs.len
+	if(current_flow?.phase == SSLIQUIDS_RUN_TYPE_EDGES)
+		edges += length(current_flow.edges) - current_flow.index + 1
+	var/jobs = split_groups.len + cut_mixes.len + repaint_queue.len + !!pressure_scan
+	msg += "F:[fronts.len]|P:[pool_count]|E:[edges]|J:[jobs]|V:[visual_queue.len]|PF:[processing_fire.len]"
+	msg += "|Phase:[current_flow?.phase || run_type]|Batch:[current_flow?.batch_size || 0]/[LIQUID_FRONT_BATCH]"
+	msg += "|Ports:[ports.len]|FP:[funnel_pools.len]|AG:[active_groups.len]|S:[split_groups.len]|R:[repaint_queue.len]|PR:[pressurized_pools.len]|EQ:[evaporation_pools.len]"
 	return ..()
 
 
 /datum/controller/subsystem/liquids/fire(resumed = FALSE)
 	// Only burn_fire_run() sets it, for the tiles it burns; a runtime there must not leave it set.
 	in_fire_run = FALSE
-	if(run_type == SSLIQUIDS_RUN_TYPE_TURFS)
+	if(!run_splits(TRUE))
+		return
+	if(run_type == SSLIQUIDS_RUN_TYPE_EDGES)
+		if(!current_flow)
+			// After a pause, complete the transfer with the original pressure snapshot.
+			if(!run_pressure(TRUE))
+				return
+			current_flow = new
+		// The master controller can change the time budget within the same tick.
+		while(!current_flow.advance_batch(TICK_DELTA_TO_MS(Master.current_ticklimit - TICK_USAGE)))
+			if(MC_TICK_CHECK)
+				return
+		currentrun_drift = current_flow.drifters
+		current_flow = null
+		resumed = FALSE
+		run_type = SSLIQUIDS_RUN_TYPE_GROUPS
+	if(run_type == SSLIQUIDS_RUN_TYPE_GROUPS)
 		if(!resumed)
-			src.currentrun_active_turfs = active_turfs.Copy()
-		// cache for speed
-		var/list/currentrun_active_turfs = src.currentrun_active_turfs
-		while(currentrun_active_turfs.len)
-			var/turf/turf = currentrun_active_turfs[currentrun_active_turfs.len]
-			turf.process_liquid_cell()
-			currentrun_active_turfs.Remove(turf)
+			currentrun_groups = active_groups.Copy()
+		while(length(currentrun_groups))
+			var/datum/liquid_group/pool = currentrun_groups[length(currentrun_groups)]
+			currentrun_groups.len--
+			if(active_groups[pool] && !pool.split)
+				pool.share(TRUE)
 			if(MC_TICK_CHECK)
-				break
+				return
 		resumed = FALSE
-		if(!currentrun_active_turfs.len)
-			run_type = SSLIQUIDS_RUN_TYPE_GROUPS
-	if (run_type == SSLIQUIDS_RUN_TYPE_GROUPS)
-		for(var/g in active_groups)
-			var/datum/liquid_group/LG = g
-			if(LG.dirty)
-				LG.share()
-				LG.dirty = FALSE
-			else if(!LG.amount_of_active_turfs)
-				LG.decay_counter++
-				if(LG.decay_counter >= LIQUID_GROUP_DECAY_TIME)
-					//Perhaps check if any turfs in here can spread before removing it? It's not unlikely they would
-					LG.break_group()
-			if(MC_TICK_CHECK)
-				run_type = SSLIQUIDS_RUN_TYPE_IMMUTABLES //No currentrun here for now
-				break
-		resumed = FALSE
-		run_type = SSLIQUIDS_RUN_TYPE_IMMUTABLES
-	if(run_type == SSLIQUIDS_RUN_TYPE_IMMUTABLES)
-		for(var/t in active_immutables)
-			var/turf/T = t
-			T.process_immutable_liquid()
-			/*
-			if(MC_TICK_CHECK)
-				break
-			*/
+		run_type = SSLIQUIDS_RUN_TYPE_POOL_JOBS
+	if(run_type == SSLIQUIDS_RUN_TYPE_POOL_JOBS)
+		if(!run_pool_jobs(TRUE))
+			return
+		run_type = SSLIQUIDS_RUN_TYPE_WINDOWS
+	if(run_type == SSLIQUIDS_RUN_TYPE_WINDOWS)
+		if(!run_window_pressure(TRUE))
+			return
+		run_type = SSLIQUIDS_RUN_TYPE_CURRENTS
+	if(run_type == SSLIQUIDS_RUN_TYPE_CURRENTS)
+		if(!run_currents(currentrun_drift, TRUE))
+			return
+		currentrun_drift = null
+		run_type = SSLIQUIDS_RUN_TYPE_ELECTRICITY
+	if(run_type == SSLIQUIDS_RUN_TYPE_ELECTRICITY)
+		if(!run_electricity(TRUE))
+			return
 		resumed = FALSE
 		run_type = SSLIQUIDS_RUN_TYPE_EVAPORATION
 
 	if(run_type == SSLIQUIDS_RUN_TYPE_EVAPORATION)
-		evaporation_counter++
-		if(evaporation_counter >= REQUIRED_EVAPORATION_PROCESSES)
-			for(var/t in evaporation_queue)
-				var/turf/T = t
-				if(prob(EVAPORATION_CHANCE))
-					T.liquids.process_evaporation()
-				if(MC_TICK_CHECK)
-					break
-			resumed = FALSE
-			evaporation_counter = 0
+		if(!resumed)
+			evaporation_counter++
+			if(evaporation_counter >= REQUIRED_EVAPORATION_PROCESSES)
+				evaporation_counter = 0
+				currentrun_evaporation_pools = evaporation_pools.Copy()
+		while(length(currentrun_evaporation_pools) || length(currentrun_evaporation_members))
+			if(length(currentrun_evaporation_members))
+				var/turf/member = currentrun_evaporation_members[length(currentrun_evaporation_members)]
+				currentrun_evaporation_members.len--
+				if(evaporation_pools[member.lgroup] && prob(EVAPORATION_CHANCE))
+					member.liquids.process_evaporation()
+			else
+				var/datum/liquid_group/pool = currentrun_evaporation_pools[length(currentrun_evaporation_pools)]
+				currentrun_evaporation_pools.len--
+				if(evaporation_pools[pool])
+					currentrun_evaporation_members = pool.members.Copy()
+			if(MC_TICK_CHECK)
+				return
+		resumed = FALSE
 		run_type = SSLIQUIDS_RUN_TYPE_FIRE
 
 	if(run_type == SSLIQUIDS_RUN_TYPE_FIRE)
@@ -153,7 +217,76 @@ SUBSYSTEM_DEF(liquids)
 		// Tick checked: a pass that runs out of tick carries on next fire.
 		if(!update_fire_lights(TRUE))
 			return
-		run_type = SSLIQUIDS_RUN_TYPE_TURFS
+		run_type = SSLIQUIDS_RUN_TYPE_EDGES
+
+/// Resolve cuts before the next exchange. An edge change restarts the search so the saved path cannot
+/// cross a new wall.
+/datum/controller/subsystem/liquids/proc/run_splits(tick_checked = FALSE)
+	while(length(split_groups))
+		var/datum/liquid_group/pool = split_groups[length(split_groups)]
+		pool.resolve_split(16)
+		if(tick_checked && MC_TICK_CHECK)
+			return FALSE
+	return TRUE
+
+/// After a pause, the floor keeps the rest of its members. A new change replaces the snapshot. The draw
+/// queue keeps one entry per effect.
+/datum/controller/subsystem/liquids/proc/run_pool_jobs(tick_checked = FALSE, budget = INFINITY)
+	while(length(repaint_queue))
+		var/datum/liquid_floor/bucket = repaint_queue[length(repaint_queue)]
+		var/datum/liquid_group/pool = repaint_queue[bucket]
+		var/list/remaining = bucket.repaint
+		var/index = length(remaining)
+		var/depth = bucket.drawn_units / LIQUID_HEIGHT_DIVISOR
+		var/step = bucket.water_step
+		var/shade = bucket.shade_only ? liquid_water_tint(step) : null
+		while(index)
+			var/turf/member = remaining[index--]
+			if(pool.members[member] == bucket)
+				var/obj/effect/abstract/liquid_turf/liquid = member.liquids
+				// A refill after a small loss can restore the last visible height exactly.
+				if(depth && (shade || liquid.height != depth) && !active_turfs[member])
+					add_active_turf(member)
+				if(!depth)
+					// New water can reach a ledge before the dry pass resumes.
+					if(!pool.units_at(member))
+						qdel(liquid, TRUE)
+				else if(shade && liquid.depth_step && !liquid.pending_redraw && abs(depth - liquid.height) <= WATER_HEIGH_DIFFERENCE_DELTA_SPLASH)
+					// All tiles on this floor have the same waterline and no splash. One lookup suffices.
+					liquid.height = depth
+					if(liquid.depth_step != step)
+						liquid.color = shade
+						liquid.depth_step = step
+				else
+					if(liquid.height != depth)
+						liquid.set_height(depth)
+					if(liquid.liquid_state != bucket.state)
+						liquid.pending_redraw = TRUE
+						liquid.set_new_liquid_state(bucket.state, FALSE)
+					if(!QDELETED(liquid) && member.lgroup == pool)
+						visual_queue[liquid] = bucket
+						if(liquid.pending_exposure)
+							liquid.pending_exposure = FALSE
+							liquid.pending_redraw = TRUE
+							liquid.ExposeMyTurf()
+			if(--budget <= 0 || (tick_checked && MC_TICK_CHECK))
+				remaining.len = index
+				return FALSE
+		repaint_queue -= bucket
+		bucket.repaint = null
+
+	while(length(visual_queue))
+		var/obj/effect/abstract/liquid_turf/liquid = visual_queue[length(visual_queue)]
+		var/datum/liquid_floor/bucket = visual_queue[liquid]
+		visual_queue.len--
+		if(!QDELETED(liquid) && liquid.my_turf.lgroup?.members[liquid.my_turf] == bucket)
+			var/datum/liquid_reagent_look/look = bucket.look
+			if(liquid.set_surface(look.surface_class, look.surface_detail, bucket.tint, bucket.pool_alpha, bucket.water_step, FALSE) || liquid.pending_redraw)
+				liquid.pending_redraw = FALSE
+				liquid.update_icon(UPDATE_OVERLAYS)
+		if(--budget <= 0 || (tick_checked && MC_TICK_CHECK))
+			return FALSE
+	return run_pressure(tick_checked, budget)
 
 /**
  * Burns the fire run's tiles, as many as the tick allows.
@@ -201,11 +334,39 @@ SUBSYSTEM_DEF(liquids)
 		update_fire_block(block, burning_by_block)
 
 /datum/controller/subsystem/liquids/Recover()
+	liquid_debug_colors = SSliquids.liquid_debug_colors
+	pool_count = SSliquids.pool_count
 	active_turfs = SSliquids.active_turfs
-	currentrun_active_turfs = SSliquids.currentrun_active_turfs
+	fronts = SSliquids.fronts
+	cut_mixes = SSliquids.cut_mixes
+	current_flow = SSliquids.current_flow
+	currentrun_drift = SSliquids.currentrun_drift
+	power_tiles = SSliquids.power_tiles
+	waders = SSliquids.waders
+	currentrun_power = SSliquids.currentrun_power
+	drift_step = SSliquids.drift_step
+	volume_discarded = SSliquids.volume_discarded
+	external_in = SSliquids.external_in
+	external_out = SSliquids.external_out
+	ports = SSliquids.ports
+	funnel_pools = SSliquids.funnel_pools
 	active_groups = SSliquids.active_groups
-	active_immutables = SSliquids.active_immutables
-	evaporation_queue = SSliquids.evaporation_queue
+	currentrun_groups = SSliquids.currentrun_groups
+	split_groups = SSliquids.split_groups
+	repaint_queue = SSliquids.repaint_queue
+	visual_queue = SSliquids.visual_queue
+	refracting_tiles = SSliquids.refracting_tiles
+	ocean_level_by_z = SSliquids.ocean_level_by_z
+	high_shores = SSliquids.high_shores
+	pressurized_pools = SSliquids.pressurized_pools
+	pressurized_fronts = SSliquids.pressurized_fronts
+	pressure_windows = SSliquids.pressure_windows
+	currentrun_windows = SSliquids.currentrun_windows
+	pressure_revision = SSliquids.pressure_revision
+	pressure_dirty = TRUE
+	evaporation_pools = SSliquids.evaporation_pools
+	currentrun_evaporation_pools = SSliquids.currentrun_evaporation_pools
+	currentrun_evaporation_members = SSliquids.currentrun_evaporation_members
 	evaporation_counter = SSliquids.evaporation_counter
 	processing_fire = SSliquids.processing_fire
 	fire_counter = SSliquids.fire_counter
@@ -452,14 +613,37 @@ SUBSYSTEM_DEF(liquids)
 /datum/controller/subsystem/liquids/proc/add_active_turf(turf/T)
 	if(can_fire && !active_turfs[T])
 		active_turfs[T] = TRUE
-		if(T.lgroup)
-			T.lgroup.amount_of_active_turfs++
 
 /datum/controller/subsystem/liquids/proc/remove_active_turf(turf/T)
-	if(active_turfs[T])
-		active_turfs -= T
-		if(T.lgroup)
-			T.lgroup.amount_of_active_turfs--
+	active_turfs -= T
 
 ADMIN_VERB(toggle_liquid_debug, R_DEBUG, "Liquid Groups Color Debug", "Liquid Groups Color Debug.", ADMIN_CATEGORY_DEBUG)
-	GLOB.liquid_debug_colors = !GLOB.liquid_debug_colors
+	SSliquids.liquid_debug_colors = !SSliquids.liquid_debug_colors
+
+#if defined(UNIT_TESTS) || defined(SPACEMAN_DMM)
+/// Advance a sealed room. Leave other fires, oceans and the pending snapshot alone.
+/datum/controller/subsystem/liquids
+	var/datum/liquid_flow_step/test_flow
+
+/datum/controller/subsystem/liquids/proc/prepare_flow(list/region)
+	run_splits()
+	run_pressure()
+	test_flow = new(region)
+	test_flow.advance(INFINITY, TRUE)
+
+/datum/controller/subsystem/liquids/proc/run_cycle_now(list/region)
+	run_splits()
+	if(!test_flow)
+		run_pressure()
+		test_flow = new(region)
+	test_flow.advance(INFINITY)
+	var/list/drifters = test_flow.drifters
+	test_flow = null
+	run_splits()
+	for(var/turf/tile as anything in region)
+		if(tile.lgroup?.dirty)
+			tile.lgroup.share(TRUE)
+	run_pool_jobs()
+	run_window_pressure()
+	run_currents(drifters)
+#endif

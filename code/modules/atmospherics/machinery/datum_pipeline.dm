@@ -258,8 +258,8 @@
 	*/ // @mod REMOVAL END
 	// @mod ADDITION START
 	if(target.liquids?.liquid_state >= LIQUID_STATE_FOR_HEAT_EXCHANGERS)
-		turf_temperature = target.liquids.temp
-		turf_heat_capacity = target.liquids.total_reagents * REAGENT_HEAT_CAPACITY
+		turf_temperature = target.liquids.get_temperature()
+		turf_heat_capacity = target.liquids.get_volume() * REAGENT_HEAT_CAPACITY
 		var/delta_temperature = (air.temperature - turf_temperature)
 
 		if(turf_heat_capacity <= 0 || partial_heat_capacity <= 0)
@@ -268,8 +268,7 @@
 		var/heat = CALCULATE_CONDUCTION_ENERGY(thermal_conductivity * delta_temperature, turf_heat_capacity, partial_heat_capacity)
 
 		air.temperature -= heat / total_heat_capacity
-		if(!target.liquids.immutable)
-			target.liquids.temp += heat / turf_heat_capacity
+		target.liquids.add_heat(heat)
 	else
 		if(turf_heat_capacity <= 0 || partial_heat_capacity <= 0)
 			return TRUE

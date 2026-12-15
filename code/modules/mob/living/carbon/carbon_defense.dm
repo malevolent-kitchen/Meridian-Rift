@@ -188,6 +188,7 @@
 	if(!(flags & SHOCK_ILLUSION))
 		if(undergoing_cardiac_arrest())
 			set_heartattack(FALSE)
+	if(!(flags & (SHOCK_ILLUSION | SHOCK_NO_CHAIN))) // @mod ADDITION - Pool shocks already reach every wader.
 		var/list/shocking_queue = list()
 		if(iscarbon(pulling) && source != pulling)
 			shocking_queue += pulling

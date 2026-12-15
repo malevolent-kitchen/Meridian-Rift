@@ -32,3 +32,29 @@ ADMIN_VERB_AND_CONTEXT_MENU(remove_liquid, R_ADMIN, "Remove liquids", "Removes a
 
 	message_admins("[key_name_admin(user)] removed liquids with range [range] in [epicenter.loc.name]")
 	log_game("[key_name_admin(user)] removed liquids with range [range] in [epicenter.loc.name]")
+
+ADMIN_VERB_AND_CONTEXT_MENU(flood_here, R_ADMIN, "Flood Here to Level", "Raise water across a connected room to a fixed surface level.", ADMIN_CATEGORY_GAME, /turf)
+	VERB_ARG_TYPED(epicenter, VERB_ARG_TYPE_TURF, VERB_ARG_SOURCE_WORLD, /turf)
+	if(!SSliquids.region_tile(epicenter, LIQUID_HEIGHT_CONSIDER_FULL_TILE))
+		to_chat(user, span_warning("Select an open floor below the maximum water level."))
+		return
+	var/level = tgui_input_number(user, "Surface height above deck. This floor is at [epicenter.liquid_height]. Waist height is [LIQUID_WAIST_LEVEL_HEIGHT] on a flat deck.", "Flood Here to Level", max(epicenter.liquid_height + 1, LIQUID_WAIST_LEVEL_HEIGHT), LIQUID_HEIGHT_CONSIDER_FULL_TILE, epicenter.liquid_height + 1)
+	if(isnull(level))
+		return
+	var/count = SSliquids.flood_region(epicenter, level)
+	if(!count)
+		to_chat(user, span_warning("Flood cancelled. Check the room size, liquid type and existing water level. Wait for any pool splits to finish."))
+		return
+	message_admins("[key_name_admin(user)] flooded [count] tiles to level [level] at [ADMIN_VERBOSEJMP(epicenter)].")
+	log_admin("[key_name(user)] flooded [count] tiles to level [level] at [AREACOORD(epicenter)].")
+
+ADMIN_VERB_AND_CONTEXT_MENU(drain_area, R_ADMIN, "Drain Area", "Remove connected liquid on this deck.", ADMIN_CATEGORY_GAME, /turf)
+	VERB_ARG_TYPED(epicenter, VERB_ARG_TYPE_TURF, VERB_ARG_SOURCE_WORLD, /turf)
+	if(tgui_alert(user, "Remove all connected liquid on this deck at [AREACOORD(epicenter)]? This includes chemicals and fuel.", "Drain Area", list("Drain", "Cancel")) != "Drain")
+		return
+	var/count = SSliquids.drain_region(epicenter)
+	if(!count)
+		to_chat(user, span_warning("Drain cancelled. Select a wet floor in a smaller room or wait for any pool splits to finish."))
+		return
+	message_admins("[key_name_admin(user)] drained [count] tiles at [ADMIN_VERBOSEJMP(epicenter)].")
+	log_admin("[key_name(user)] drained [count] tiles at [AREACOORD(epicenter)].")

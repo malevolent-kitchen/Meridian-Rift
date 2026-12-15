@@ -186,10 +186,10 @@
 	return reagents.total_volume < reagents.maximum_volume
 
 /obj/machinery/plumbing/floor_pump/input/should_regulator_permit(turf/affected_turf)
-	return affected_turf.liquids && affected_turf.liquids.height > height_regulator
+	return affected_turf.liquids && affected_turf.liquids.get_depth() > height_regulator
 
 /obj/machinery/plumbing/floor_pump/input/pump_turf(turf/affected_turf, seconds_per_tick, multiplier)
-	var/target_value = seconds_per_tick * (drain_flat + (affected_turf.liquids.total_reagents * drain_percent)) * multiplier
+	var/target_value = seconds_per_tick * (drain_flat + (affected_turf.liquids.get_volume() * drain_percent)) * multiplier
 	//Free space handling
 	var/free_space = reagents.maximum_volume - reagents.total_volume
 	if(target_value > free_space)
@@ -227,7 +227,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/plumbing/floor_pump/input/on/waste, 0
 
 	/// Is the turf too full to pump more?
 	var/over_volume = FALSE
-	/// Max liquid volume on the turf before we stop pumping.
+	/// The pump stops at this absolute surface height. The local depth regulator uses a separate limit.
 	var/max_ext_volume = LIQUID_HEIGHT_CONSIDER_FULL_TILE
 
 	/// Is the turf too high-pressured to pump more?
@@ -251,7 +251,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/plumbing/floor_pump/input/on/waste, 0
 
 /obj/machinery/plumbing/floor_pump/output/should_regulator_permit(turf/affected_turf)
 	// 0 means keep pumping forever.
-	return (height_regulator == 0) || (affected_turf.liquids?.height < height_regulator)
+	return (height_regulator == 0) || (affected_turf.liquids?.get_depth() < height_regulator)
 
 /obj/machinery/plumbing/floor_pump/output/process()
 	over_pressure = FALSE
@@ -262,7 +262,8 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/plumbing/floor_pump/input/on/waste, 0
 	if(!.)
 		return FALSE
 
-	if(affected_turf.liquids?.height >= max_ext_volume)
+	var/head = affected_turf.liquids ? affected_turf.liquids.get_head(affected_turf) : affected_turf.liquid_height
+	if(head >= max_ext_volume)
 		return FALSE
 	var/turf/open/open_turf = affected_turf
 	var/datum/gas_mixture/gas_mix = open_turf?.return_air()

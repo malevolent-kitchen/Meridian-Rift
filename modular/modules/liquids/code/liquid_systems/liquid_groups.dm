@@ -1,308 +1,408 @@
-/***************************************************/
-/********************PROPER GROUPING**************/
+/// All members at one elevation share a local volume and appearance.
+/datum/liquid_floor
+	var/elevation
+	var/list/tiles = list()
+	var/units = 0
+	var/drawn_units
+	var/datum/liquid_reagent_look/look
+	var/state
+	var/water_step = 0
+	var/tint
+	var/pool_alpha
+	var/list/repaint
+	/// A visible slice can accept a new tint in one pass over its effects.
+	var/shade_only = FALSE
 
-//Whenever you add a liquid cell add its contents to the group, have the group hold the reference to total reagents for processing sake
-//Have the liquid turfs point to a partial liquids reference in the group for any interactions
-//Have the liquid group handle the total reagents datum, and reactions too (apply fraction?)
-
-GLOBAL_VAR_INIT(liquid_debug_colors, FALSE)
-
+/// A pool has one surface and one mixture across all floor heights.
 /datum/liquid_group
+	/// Each turf maps to a floor by its previous elevation. A table can move before this lookup.
 	var/list/members = list()
+	var/alist/floors = alist()
+	var/list/sorted_floors = list()
+	var/datum/liquid_mix/mix
 	var/color
-	var/next_share = 0
-	var/dirty = TRUE
-	var/amount_of_active_turfs = 0
-	var/decay_counter = 0
-	var/expected_turf_height = 0
-	var/cached_color
-	/// Volume-weighted liquid_opacity of the shared reagents, cached alongside cached_color.
-	var/cached_opacity
-	/// Blood-volume-weighted blood colour of the members, remixed alongside cached_color. Null when the group holds no blood.
-	var/cached_blood_color
-	/// LIQUID_SURFACE_* class of the shared reagents, cached alongside cached_color. Null until the next share picks it.
-	var/cached_surface_class
-	/// Detail of cached_surface_class, or null.
-	var/cached_surface_detail
-	var/list/last_cached_fraction_share
-	var/last_cached_total_volume = 0
-	var/last_cached_thermal = 0
-	var/last_cached_overlay_state = LIQUID_STATE_PUDDLE
+	var/dirty = FALSE
+	/// Null from the last edit until the first request for the new surface.
+	var/level
+	var/datum/liquid_split/split
+	/// A change to the footprint cancels earlier offers.
+	var/revision = 0
 
-/datum/liquid_group/proc/add_to_group(turf/T)
-	members[T] = TRUE
-	T.lgroup = src
-	if(SSliquids.active_turfs[T])
-		amount_of_active_turfs++
-	if(T.liquids)
-		T.liquids.has_cached_share = FALSE
-		invalidate_cached_mix()
-
-/// Drops the cached colours, opacity and surface once new reagents join the group, so the next share remixes them.
-/datum/liquid_group/proc/invalidate_cached_mix()
-	cached_color = null
-	cached_opacity = null
-	cached_blood_color = null
-	cached_surface_class = null
-	cached_surface_detail = null
-
-/datum/liquid_group/proc/remove_from_group(turf/T)
-	members -= T
-	T.lgroup = null
-	if(SSliquids.active_turfs[T])
-		amount_of_active_turfs--
-	if(!members.len)
-		qdel(src)
-
-/datum/liquid_group/New(height)
-	SSliquids.active_groups[src] = TRUE
+/datum/liquid_group/New()
+	SSliquids.pool_count++
 	color = "#[random_short_color()]"
-	expected_turf_height = height
 
-/datum/liquid_group/proc/can_merge_group(datum/liquid_group/otherg)
-	if(expected_turf_height == otherg.expected_turf_height)
-		return TRUE
-	return FALSE
+/datum/liquid_group/proc/mark_dirty()
+	level = null
+	// The last shore can disappear while a pressure scan visits old borders.
+	if(length(SSliquids.high_shores) || SSliquids.pressure_scan)
+		SSliquids.invalidate_pressure()
+	if(!dirty)
+		dirty = TRUE
+		SSliquids.active_groups[src] = TRUE
 
-/datum/liquid_group/proc/merge_group(datum/liquid_group/otherg)
-	amount_of_active_turfs += otherg.amount_of_active_turfs
-	for(var/t in otherg.members)
-		var/turf/T = t
-		T.lgroup = src
-		members[T] = TRUE
-		if(T.liquids)
-			T.liquids.has_cached_share = FALSE
-	otherg.members = list()
-	qdel(otherg)
-	invalidate_cached_mix()
-	share()
+/// Use the physical surface for equilibrium and pressure, independent of the head at an outlet.
+/datum/liquid_group/proc/get_level()
+	if(isnull(level))
+		solve_level()
+	return level
 
-/datum/liquid_group/proc/break_group()
-	//Flag puddles to the evaporation queue
-	for(var/t in members)
-		var/turf/T = t
-		if(T.liquids && T.liquids.liquid_state >= LIQUID_STATE_PUDDLE)
-			SSliquids.evaporation_queue[T] = TRUE
+/datum/liquid_group/proc/get_stock()
+	RETURN_TYPE(/datum/liquid_stock)
+	return mix.holders?[src] || mix
 
-	share(TRUE)
+/datum/liquid_group/proc/isolate()
+	if(mix?.holders)
+		mix.separate(src)
+
+/// Fill the lowest floor first. At each ledge, raise only the wet area. Keep the volume in reagent units
+/// until the final division.
+/datum/liquid_group/proc/solve_level()
+	var/count = 0
+	var/datum/liquid_stock/stock = mix.holders?[src] || mix
+	var/remaining = stock.volume
+	var/base = 0
+	for(var/datum/liquid_floor/bucket as anything in sorted_floors)
+		var/cost = (bucket.elevation - base) * LIQUID_HEIGHT_DIVISOR * count
+		if(remaining <= cost && count)
+			break
+		remaining -= cost
+		base = bucket.elevation
+		count += length(bucket.tiles)
+	var/extra = remaining / count
+	level = base + extra / LIQUID_HEIGHT_DIVISOR
+	for(var/datum/liquid_floor/bucket as anything in sorted_floors)
+		bucket.units = max(0, extra + (base - bucket.elevation) * LIQUID_HEIGHT_DIVISOR)
+
+/datum/liquid_group/proc/units_at(turf/tile)
+	if(length(sorted_floors) == 1)
+		var/datum/liquid_stock/stock = mix.holders?[src] || mix
+		return stock.volume / length(members)
+	if(isnull(level))
+		solve_level()
+	var/datum/liquid_floor/bucket = members[tile]
+	return bucket.units
+
+/datum/liquid_group/proc/floor_at(elevation)
+	RETURN_TYPE(/datum/liquid_floor)
+	var/datum/liquid_floor/bucket = floors[elevation]
+	if(!bucket)
+		bucket = new
+		bucket.elevation = elevation
+		floors[bucket.elevation] = bucket
+		var/index = 1
+		for(var/datum/liquid_floor/existing as anything in sorted_floors)
+			if(existing.elevation > bucket.elevation)
+				break
+			index++
+		sorted_floors.Insert(index, bucket)
+	return bucket
+
+/datum/liquid_group/proc/remove_floor(datum/liquid_floor/bucket)
+	floors -= bucket.elevation
+	sorted_floors -= bucket
+	SSliquids.repaint_queue -= bucket
+
+/datum/liquid_group/proc/insert_member(turf/tile)
+	revision++
+	var/datum/liquid_floor/bucket = floor_at(tile.liquid_height)
+	bucket.tiles[tile] = TRUE
+	bucket.drawn_units = null
+	members[tile] = bucket
+	tile.lgroup = src
+	track_border(tile)
+
+/datum/liquid_group/proc/unlink_member(turf/tile)
+	revision++
+	var/datum/liquid_floor/bucket = members[tile]
+	bucket.tiles -= tile
+	if(!length(bucket.tiles))
+		remove_floor(bucket)
+	members -= tile
+	borders -= tile
+	for(var/turf/next as anything in tile.atmos_adjacent_turfs)
+		if(next.lgroup == src)
+			borders[next] = TRUE
+	if(openings)
+		openings -= tile
+	tile.lgroup = null
+
+/// A front and a pool transfer their stock to the same owner when they join this pool.
+/datum/liquid_group/proc/absorb(datum/owner, datum/liquid_mix/incoming)
+	if(!mix)
+		mix = incoming
+	else if(mix.holders || incoming.holders)
+		mix = mix.connect(src, owner, incoming)
+	else
+		mix.merge_from(incoming)
+		return
+	mix.fold(owner, src)
+
+/datum/liquid_group/proc/add_to_group(turf/tile)
+	var/obj/effect/abstract/liquid_turf/liquid = tile.liquids
+	absorb(liquid, liquid.mix)
+	liquid.mix = null
+	liquid.end_flow()
+	insert_member(tile)
+	mark_dirty()
+
+/// A table displaces water into the rest of the pool. An isolated spill stays on its tile.
+/datum/liquid_group/proc/floor_changed(turf/tile)
+	if(length(members) == 1)
+		remove_from_group(tile)
+		return
+	unlink_member(tile)
+	insert_member(tile)
+	mark_dirty()
+	if(!units_at(tile))
+		qdel(tile.liquids, TRUE)
+
+/// A tile that moves takes its share. A tile that disappears releases that share once.
+/datum/liquid_group/proc/remove_from_group(turf/tile, discard = FALSE)
+	var/units = units_at(tile)
+	unlink_member(tile)
+	if(discard)
+		mix.queue_disconnect()
+		isolate()
+		mix.remove_volume(units)
+	else
+		var/obj/effect/abstract/liquid_turf/liquid = tile.liquids
+		if(length(members))
+			if(mix.holders)
+				mix.extend(src, liquid, units)
+				liquid.mix = mix
+			else
+				liquid.mix = mix.copy_for(units)
+		else
+			liquid.mix = mix
+			mix.fold(src, liquid)
+			mix = null
+		liquid.start_flow()
+	if(!length(members))
+		qdel(src)
+		return
+	mark_dirty()
+	queue_cut(tile)
+
+/// Move the entire connected section. Change only the owner and floor references on each tile. A split or
+/// merge creates no new air path.
+/datum/liquid_group/proc/adopt_floor(list/tiles, elevation)
+	revision++
+	var/datum/liquid_floor/bucket = floor_at(elevation)
+	bucket.drawn_units = null
+	bucket.tiles += tiles
+	for(var/turf/member as anything in tiles)
+		members[member] = bucket
+		member.lgroup = src
+
+/// Move only the smaller set of members. Old floor snapshots must no longer redraw them.
+/datum/liquid_group/proc/merge_group(datum/liquid_group/other)
+	if(length(members) < length(other.members))
+		return other.merge_group(src)
+	absorb(other, other.mix)
+	other.mix = null
+	for(var/datum/liquid_floor/bucket as anything in other.sorted_floors)
+		adopt_floor(bucket.tiles, bucket.elevation)
+	borders += other.borders
+	for(var/turf/tile, units in other.openings)
+		record_opening(tile, units)
+	other.members.Cut()
+	qdel(other)
+	mark_dirty()
+
+/// Remove all effects together when no share remains.
+/datum/liquid_group/proc/dry_out()
+	isolate()
+	for(var/turf/member as anything in members)
+		member.lgroup = null
+		qdel(member.liquids, TRUE)
+	members.Cut()
 	qdel(src)
 
 /datum/liquid_group/Destroy()
+	SSliquids.pool_count--
+	isolate()
 	SSliquids.active_groups -= src
-	for(var/turf/turf as anything in members)
-		turf.lgroup = null
-	members.Cut()
+	SSliquids.funnel_pools -= src
+	SSliquids.evaporation_pools -= src
+	SSliquids.split_groups -= src
+	SSliquids.pressurized_pools -= src
+	SSliquids.invalidate_pressure(TRUE)
+	borders.Cut()
+	split = null
+	for(var/datum/liquid_floor/bucket as anything in sorted_floors)
+		SSliquids.repaint_queue -= bucket
+	// After explicit cleanup, the wet effects can still hold liquid independently.
+	if(length(members))
+		solve_level()
+		var/remaining = length(members)
+		for(var/turf/member as anything in members)
+			var/datum/liquid_floor/bucket = members[member]
+			var/units = bucket.units
+			member.lgroup = null
+			if(--remaining)
+				member.liquids.mix = mix.copy_for(units)
+			else
+				member.liquids.mix = mix
+				mix = null
+			member.liquids.start_flow()
+		members.Cut()
+	floors.Cut()
+	sorted_floors.Cut()
+	QDEL_NULL(mix)
 	return ..()
 
-/datum/liquid_group/proc/check_adjacency(turf/T)
-	var/list/recursive_adjacent = list()
-	var/list/current_adjacent = list()
-	current_adjacent[T] = TRUE
-	recursive_adjacent[T] = TRUE
-	var/getting_new_turfs = TRUE
-	var/indef_loop_safety = 0
-	while(getting_new_turfs && indef_loop_safety < LIQUID_RECURSIVE_LOOP_SAFETY)
-		indef_loop_safety++
-		getting_new_turfs = FALSE
-		var/list/new_adjacent = list()
-		for(var/t in current_adjacent)
-			var/turf/T2 = t
-			for(var/y in T2.get_atmos_adjacent_turfs())
-				if(!recursive_adjacent[y])
-					new_adjacent[y] = TRUE
-					recursive_adjacent[y] = TRUE
-					getting_new_turfs = TRUE
-		current_adjacent = new_adjacent
-	//All adjacent, somehow
-	if(recursive_adjacent.len == members.len)
-		return
-	var/datum/liquid_group/new_group = new(expected_turf_height)
-	for(var/t in members)
-		if(!recursive_adjacent[t])
-			remove_from_group(t)
-			new_group.add_to_group(t)
+/// A cut can leave four branches. Compare two seeds at a time. Each search advances one tile per turn
+/// until the paths meet or the smaller search ends.
+/datum/liquid_split
+	var/list/seeds = list()
+	var/list/first
+	var/list/second
+	var/index
 
-/datum/liquid_group/proc/share(use_liquids_color = FALSE)
-	var/any_share = FALSE
-	var/cached_shares = 0
-	var/list/cached_add = list()
-	var/cached_volume = 0
-	var/cached_thermal = 0
-	// Members' blood is weighed only when the colours get remixed.
-	var/list/blood_by_color = (use_liquids_color || isnull(cached_color)) ? list() : null
-
-	for(var/turf/member as anything in members)
-		var/obj/effect/abstract/liquid_turf/cached_liquids = member.liquids
-		if(cached_liquids)
-			any_share = TRUE
-
-			if(blood_by_color)
-				var/member_blood = cached_liquids.reagent_list[/datum/reagent/blood]
-				if(member_blood)
-					blood_by_color[cached_liquids.blood_color || /datum/reagent/blood::color] += member_blood
-
-			if(cached_liquids.has_cached_share && last_cached_fraction_share)
-				cached_shares++
-				continue
-
-			for(var/reagent_type, volume in cached_liquids.reagent_list)
-				cached_add[reagent_type] += volume
-			cached_volume += cached_liquids.total_reagents
-			cached_thermal += cached_liquids.total_reagents * cached_liquids.temp
-	if(!any_share)
-		return
-
-	decay_counter = 0
-
-	if(cached_shares)
-		for(var/reagent_type, volume in last_cached_fraction_share)
-			cached_add[reagent_type] += volume * cached_shares
-		cached_volume += last_cached_total_volume * cached_shares
-		cached_thermal += cached_shares * last_cached_thermal
-
-	var/member_count = length(members)
-	for(var/reagent_type, volume in cached_add)
-		cached_add[reagent_type] = volume / member_count
-	cached_volume /= member_count
-	cached_thermal /= member_count
-	var/temp_to_set
-	if(cached_volume)
-		temp_to_set = cached_thermal / cached_volume
-	last_cached_thermal = cached_thermal
-	last_cached_fraction_share = cached_add
-	last_cached_total_volume = cached_volume
-	if(blood_by_color)
-		cached_blood_color = mix_colors_by_volume(blood_by_color)
-	if(use_liquids_color || isnull(cached_surface_class))
-		var/list/surface = get_liquid_surface(cached_add)
-		cached_surface_class = surface[1]
-		cached_surface_detail = surface[2]
-	var/mixed_color
-	if(use_liquids_color)
-		mixed_color = scale_liquid_color(mix_liquid_color(cached_add, cached_blood_color), cached_surface_class)
-	else if (GLOB.liquid_debug_colors)
-		mixed_color = color
+/datum/liquid_group/proc/queue_cut(turf/tile)
+	var/list/sides = list()
+	if(tile.lgroup == src)
+		sides[tile] = TRUE
+	for(var/direction in GLOB.cardinals)
+		var/turf/side = get_step(tile, direction)
+		if(side?.lgroup == src && (tile.lgroup != src || !tile.atmos_adjacent_turfs?[side]))
+			sides[side] = TRUE
+	if(!split)
+		if(length(sides) < 2)
+			return
+		split = new
+		SSliquids.split_groups[src] = TRUE
 	else
-		if(!cached_color)
-			cached_color = scale_liquid_color(mix_liquid_color(cached_add, cached_blood_color), cached_surface_class)
-		mixed_color = cached_color
-	if(use_liquids_color || isnull(cached_opacity))
-		cached_opacity = mix_opacity_from_reagent_list(cached_add)
+		// Old paths can disappear. Examine each unresolved endpoint again.
+		split.first = null
+		split.second = null
+		split.seeds -= tile
+	for(var/turf/side as anything in sides)
+		split.seeds[side] = TRUE
+	// Resolve small cuts in the signal handler. SSliquids resumes long searches.
+	resolve_split(8)
 
-	var/height = ceil(cached_volume/LIQUID_HEIGHT_DIVISOR)
+/datum/liquid_split/proc/grow(list/seen, list/opposite)
+	var/turf/current = seen[index]
+	for(var/turf/next as anything in current.atmos_adjacent_turfs)
+		if(next.lgroup != current.lgroup || seen[next] || !IS_LIQUID_SIDE(current, next))
+			continue
+		if(opposite[next])
+			return TRUE
+		seen[next] = TRUE
+	return FALSE
 
-	var/determined_new_state
-	var/state_height = height
-	if(expected_turf_height > 0)
-		state_height += expected_turf_height
-	switch(state_height)
-		if(0 to LIQUID_ANKLES_LEVEL_HEIGHT-1)
-			determined_new_state = LIQUID_STATE_PUDDLE
-		if(LIQUID_ANKLES_LEVEL_HEIGHT to LIQUID_WAIST_LEVEL_HEIGHT-1)
-			determined_new_state = LIQUID_STATE_ANKLES
-		if(LIQUID_WAIST_LEVEL_HEIGHT to LIQUID_SHOULDERS_LEVEL_HEIGHT-1)
-			determined_new_state = LIQUID_STATE_WAIST
-		if(LIQUID_SHOULDERS_LEVEL_HEIGHT to LIQUID_FULLTILE_LEVEL_HEIGHT-1)
-			determined_new_state = LIQUID_STATE_SHOULDERS
-		if(LIQUID_FULLTILE_LEVEL_HEIGHT to INFINITY)
-			determined_new_state = LIQUID_STATE_FULLTILE
-	var/pool_alpha = SSliquids.get_pool_alpha(determined_new_state, cached_opacity)
+/// Resolve pending cuts before a pour, a scoop or a fire changes the pool. The change must stay on this
+/// side of a closed door.
+/datum/liquid_group/proc/resolve_split(budget = INFINITY)
+	while(length(split.seeds) > 1)
+		if(!split.first)
+			split.first = list()
+			split.second = list()
+			split.first[split.seeds[1]] = TRUE
+			split.second[split.seeds[2]] = TRUE
+			split.index = 1
 
-	for(var/turf/member as anything in members)
-		var/obj/effect/abstract/liquid_turf/cached_liquids = member.liquids
-		var/new_liquids = !cached_liquids
-		if(new_liquids)
-			cached_liquids = new(member, TRUE)
-			member.liquids = cached_liquids
+		if(split.grow(split.first, split.second) || split.grow(split.second, split.first))
+			split.seeds -= split.seeds[2]
+			split.first = null
+		else
+			split.index++
+			if(split.index > min(length(split.first), length(split.second)))
+				var/list/component = split.index > length(split.first) ? split.first : split.second
+				split_off(component)
+				split.first = null
+		if(--budget <= 0 && length(split.seeds) > 1)
+			return FALSE
+	split = null
+	SSliquids.split_groups -= src
+	// A pressure pass can skip this pool during a pause. Repeat the pass even if another path keeps all
+	// members together.
+	SSliquids.invalidate_pressure()
+	return TRUE
 
-		cached_liquids.reagent_list = cached_add.Copy()
-		cached_liquids.total_reagents = cached_volume
-		if(temp_to_set)
-			cached_liquids.temp = temp_to_set
+/// Move one complete section in a single operation. Use the same local shares for both totals.
+/datum/liquid_group/proc/split_off(list/component)
+	mix.queue_disconnect()
+	isolate()
+	if(isnull(level))
+		solve_level()
+	var/datum/liquid_group/piece = new
+	var/whole = 0
+	var/carry = 0
+	revision++
+	split.seeds -= component
+	piece.borders = component & borders
+	borders -= component
+	members -= component
+	if(openings)
+		for(var/turf/opening as anything in openings & component)
+			piece.record_opening(opening, openings[opening])
+		openings -= component
 
-		cached_liquids.has_cached_share = TRUE
-		cached_liquids.attrition = 0
+	// No open edge joins the two sections after a cut. Each shore stays with its section. No new search
+	// is necessary.
+	var/flat = length(sorted_floors) == 1
+	for(var/datum/liquid_floor/bucket as anything in sorted_floors.Copy())
+		var/list/moved = flat ? component : (component & bucket.tiles)
+		if(!length(moved))
+			continue
+		var/integer = round(bucket.units)
+		whole += integer * length(moved)
+		carry += (bucket.units - integer) * length(moved)
+		piece.adopt_floor(moved, bucket.elevation)
+		bucket.tiles -= moved
+		if(!length(bucket.tiles))
+			remove_floor(bucket)
+	piece.mix = mix.copy_for(whole, carry)
+	if(SSliquids.evaporation_pools[src])
+		SSliquids.evaporation_pools[piece] = TRUE
+	piece.mark_dirty()
+	mark_dirty()
 
-		cached_liquids.blood_color = cached_blood_color
-		cached_liquids.color = mixed_color
-		// Alpha after color: a colour with its own alpha, like water's, overwrites alpha too.
-		cached_liquids.alpha = pool_alpha
-		cached_liquids.reagent_opacity = cached_opacity
-		// One redraw for a new liquid or any change of surface and depth together.
-		var/redraw = cached_liquids.set_surface(cached_surface_class, cached_surface_detail, FALSE) || new_liquids
-		cached_liquids.set_height(height)
+/// A pool can evaporate only if its deepest tile is a puddle.
+/datum/liquid_group/proc/is_puddle()
+	if(isnull(level))
+		solve_level()
+	var/datum/liquid_floor/lowest = sorted_floors[1]
+	return lowest.units < LIQUID_ANKLES_LEVEL_HEIGHT * LIQUID_HEIGHT_DIVISOR
 
-		if(determined_new_state != cached_liquids.liquid_state)
-			cached_liquids.set_new_liquid_state(determined_new_state, FALSE)
-			redraw = TRUE
-		if(redraw)
-			cached_liquids.update_icon(UPDATE_OVERLAYS)
+/// A manual share completes the same work as several subsystem ticks.
+/datum/liquid_group/proc/share(deferred = FALSE)
+	dirty = FALSE
+	SSliquids.active_groups -= src
+	if(isnull(level))
+		solve_level()
+	if(mix.evaporating_share && is_puddle())
+		SSliquids.evaporation_pools[src] = TRUE
+	else
+		SSliquids.evaporation_pools -= src
 
-		//Only simulate a turf exposure when we had to create a new liquid tile
-		if(new_liquids)
-			cached_liquids.ExposeMyTurf()
-
-/datum/liquid_group/proc/process_cell(turf/T)
-	if(T.liquids.height <= 1) //Causes a bug when the liquid hangs in the air and is supposed to fall down a level
-		return FALSE
-	for(var/tur in T.get_atmos_adjacent_turfs())
-		var/turf/T2 = tur
-		//Immutable check thing
-		if(T2.liquids && T2.liquids.immutable)
-			if(T.z != T2.z)
-				var/turf/Z_turf_below = GET_TURF_BELOW(T)
-				if(T2 == Z_turf_below)
-					qdel(T.liquids, TRUE)
-					return
-				else
+	var/datum/liquid_reagent_look/look = mix.look
+	var/tint = SSliquids.liquid_debug_colors ? color : look?.scaled_color
+	for(var/datum/liquid_floor/bucket as anything in sorted_floors)
+		var/same_look = !isnull(bucket.drawn_units) && bucket.look == look && bucket.tint == tint
+		if(same_look && bucket.drawn_units == bucket.units)
+			continue
+		bucket.shade_only = FALSE
+		if(bucket.units > 0)
+			var/state = liquid_state_for_height(bucket.units / LIQUID_HEIGHT_DIVISOR)
+			var/step = !SSliquids.liquid_debug_colors && look.water_base ? SSliquids.get_water_depth_step(state, bucket.units) : 0
+			bucket.shade_only = step && bucket.water_step && state == bucket.state && same_look && !bucket.repaint
+			// A surface that falls below the ceiling cannot wet a new shore or restart a fall. Keep the
+			// exact level without a full floor update at each step.
+			if(same_look && bucket.shade_only && step == bucket.water_step && step < LIQUID_WATER_MAX_STEP && bucket.units < bucket.drawn_units)
+				if(bucket.drawn_units < (LIQUID_HEIGHT_CONSIDER_FULL_TILE - bucket.elevation) * LIQUID_HEIGHT_DIVISOR)
+					bucket.drawn_units = bucket.units
 					continue
-
-			//CHECK DIFFERENT TURF HEIGHT THING
-			if(T.liquid_height != T2.liquid_height)
-				var/my_liquid_height = T.liquid_height + T.liquids.height
-				var/target_liquid_height = T2.liquid_height + T2.liquids.height
-				if(my_liquid_height > target_liquid_height+2)
-					var/coeff = (T.liquids.height / (T.liquids.height + abs(T.liquid_height)))
-					var/height_diff = min(0.4,abs((target_liquid_height / my_liquid_height)-1)*coeff)
-					T.liquid_fraction_delete(height_diff)
-					. = TRUE
-				continue
-
-			if(T2.liquids.height > T.liquids.height + 1)
-				SSliquids.active_immutables[T2] = TRUE
-				. = TRUE
-				continue
-		//END OF IMMUTABLE MADNESS
-
-		if(T.z != T2.z)
-			var/turf/Z_turf_below = GET_TURF_BELOW(T)
-			if(T2 == Z_turf_below)
-				if(!(T2.liquids && T2.liquids.height + T2.liquid_height >= LIQUID_HEIGHT_CONSIDER_FULL_TILE))
-					T.liquid_fraction_share(T2, 1)
-					qdel(T.liquids, TRUE)
-					. = TRUE
-			continue
-		//CHECK DIFFERENT TURF HEIGHT THING
-		if(T.liquid_height != T2.liquid_height)
-			var/my_liquid_height = T.liquid_height + T.liquids.height
-			var/target_liquid_height = T2.liquid_height + (T2.liquids ? T2.liquids.height : 0)
-			if(my_liquid_height > target_liquid_height+1)
-				var/coeff = (T.liquids.height / (T.liquids.height + abs(T.liquid_height)))
-				var/height_diff = min(0.4,abs((target_liquid_height / my_liquid_height)-1)*coeff)
-				T.liquid_fraction_share(T2, height_diff)
-				. = TRUE
-			continue
-		//END OF TURF HEIGHT
-		if(!T.can_share_liquids_with(T2))
-			continue
-		if(!T2.lgroup)
-			add_to_group(T2)
-		//Try merge groups if possible
-		else if(T2.lgroup != T.lgroup && T.lgroup.can_merge_group(T2.lgroup))
-			T.lgroup.merge_group(T2.lgroup)
-		. = TRUE
-		SSliquids.add_active_turf(T2)
-	if(.)
-		dirty = TRUE
-			//return //Do we want it to spread once per process or many times?
-	//Make sure to handle up/down z levels on adjacency properly
+			bucket.state = state
+			bucket.pool_alpha = SSliquids.get_pool_alpha(state, look.opacity)
+			bucket.water_step = step
+		bucket.drawn_units = bucket.units
+		bucket.look = look
+		bucket.tint = tint
+		bucket.repaint = bucket.tiles.Copy()
+		SSliquids.repaint_queue[bucket] = src
+	if(!deferred)
+		SSliquids.run_pool_jobs()

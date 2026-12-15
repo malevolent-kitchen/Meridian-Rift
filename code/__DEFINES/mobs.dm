@@ -488,6 +488,7 @@
 #define SHOCK_DELAY_STUN (1 << 7)
 /// Makes the paralyze into a knockdown
 #define SHOCK_KNOCKDOWN (1 << 8)
+#define SHOCK_NO_CHAIN (1 << 9) // @mod ADDITION - The source already handles every exposed mob.
 
 #define INCORPOREAL_MOVE_BASIC 1 /// normal movement, see: [/mob/living/var/incorporeal_move]
 #define INCORPOREAL_MOVE_SHADOW 2 /// leaves a trail of shadows

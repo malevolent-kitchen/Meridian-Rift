@@ -94,7 +94,7 @@
 
 /datum/chemical_reaction/food/on_reaction(datum/reagents/holder, datum/equilibrium/reaction, created_volume)
 	if(resulting_food_path)
-		var/atom/location = holder.my_atom.drop_location()
+		var/atom/location = isturf(holder.my_atom) ? holder.my_atom : holder.my_atom.drop_location() // @mod WAS - A spill already reacts on its destination turf: var/atom/location = holder.my_atom.drop_location()
 		for(var/i in 1 to created_volume)
 			var/obj/item/food/result = new resulting_food_path(location)
 			if(ispath(resulting_food_path, /obj/item/food) && !isnull(resulting_reagent_purity))

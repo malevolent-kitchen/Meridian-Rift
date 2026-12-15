@@ -45,10 +45,35 @@
 /obj/effect/spawner/liquids_spawner/Initialize(mapload)
 	. = ..()
 
-	if(!isturf(loc))
-		return
-	var/turf/T = loc
-	T.add_liquid_list(reagent_list, FALSE, temp)
+	if(isturf(loc))
+		return place_liquid(loc)
+
+/obj/effect/spawner/liquids_spawner/proc/place_liquid(turf/tile)
+	tile.add_liquid_list(reagent_list, FALSE, temp)
+	return INITIALIZE_HINT_QDEL
+
+/obj/effect/spawner/liquids_spawner/region
+	name = "Standing water (connected region)"
+	/// Surface height above deck level. Raised floors receive less water.
+	var/level = LIQUID_WAIST_LEVEL_HEIGHT
+
+/obj/effect/spawner/liquids_spawner/region/place_liquid(turf/tile)
+	if(!SSair.initialized)
+		RegisterSignal(SSair, COMSIG_SUBSYSTEM_POST_INITIALIZE, PROC_REF(fill_region))
+	else
+		// Map templates restore air paths after LateInitialize.
+		addtimer(CALLBACK(src, PROC_REF(fill_region)), 1)
+	return INITIALIZE_HINT_NORMAL
+
+/obj/effect/spawner/liquids_spawner/region/proc/fill_region()
+	SIGNAL_HANDLER
+	if(!SSliquids.flood_region(loc, level))
+		log_mapping("Standing water at [AREACOORD(src)] could not fill its region to level [level].")
+	qdel(src)
+
+/obj/effect/spawner/liquids_spawner/region/Destroy(force)
+	UnregisterSignal(SSair, COMSIG_SUBSYSTEM_POST_INITIALIZE)
+	return ..()
 
 /obj/effect/spawner/liquids_spawner/puddle
 	name = "Liquids Spawner (Water, Puddle)"

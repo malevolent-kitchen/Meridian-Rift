@@ -20,8 +20,12 @@
 	///Marks drawn over the pool's surface while this is its class's largest reagent: "grit", "chunks", "bumps" or null.
 	var/liquid_surface_detail
 
-/// What liquids read off one reagent type, from get_liquid_reagent_look().
+/// Appearance of a reagent or a mixture by volume.
 /datum/liquid_reagent_look
+	/// TRUE for pure water with or without a surface film.
+	var/water_base = FALSE
+	/// A single reagent uses its type as the cache key. A mixture or custom blood color uses null.
+	var/single_type
 	/// The type's liquid_surface.
 	var/surface_class
 	/// The type's liquid_surface_detail.
@@ -30,8 +34,8 @@
 	var/opacity
 	/// The type's colour as "#rrggbb", with the "#" a few gas reagents leave out.
 	var/color
-	/// The colour of a pool of only this reagent, from scale_liquid_color(). Null until a lone pool first asks for it.
-	var/lone_color
+	/// Color after the surface class adjustment. The first request stores the result.
+	var/scaled_color
 
 /**
  * Returns what liquids read off a reagent type, worked out once per type.
@@ -46,6 +50,8 @@
 	if(.)
 		return
 	var/datum/liquid_reagent_look/look = new
+	look.single_type = reagent_type
+	look.water_base = reagent_type == /datum/reagent/water
 	look.surface_class = initial(reagent_type.liquid_surface)
 	look.surface_detail = initial(reagent_type.liquid_surface_detail)
 	look.opacity = initial(reagent_type.liquid_opacity)
