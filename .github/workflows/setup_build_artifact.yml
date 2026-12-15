@@ -69,6 +69,27 @@ jobs:
           DreamMaker -o optimized-tgs.dme > artifacts/optimized.xml
           bun tools/build/lib/proc-optimizations/tree.ts artifacts/plain.xml artifacts/optimized.xml
 
+      - name: Report lost proc optimizations and new global candidates
+        if: inputs.proc_optimizations
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          base=""
+          if [[ -n "$BASE_SHA" && "$BASE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            base=artifacts/proc-base
+            mkdir -p "$base"
+            git archive "$BASE_SHA" -- '*.dm' '*.dme' '*.lua' | tar -x -C "$base"
+          fi
+          bun tools/build/lib/proc-optimizations/report.ts "$base" plain-tgs.dme artifacts/plain.xml
+
+      - name: Upload the proc report
+        if: inputs.proc_optimizations
+        uses: actions/upload-artifact@v7
+        with:
+          name: proc-optimization-report
+          path: artifacts/proc-optimizations/report.json
+
       # APHELION EDIT ADDITION END
       - name: Setup variable for output path
         run: |

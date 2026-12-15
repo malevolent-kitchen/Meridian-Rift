@@ -27,6 +27,20 @@ Most aliases use `#define`. If a variable shares a proc name, the preprocessor c
 
 The native pathfinder calls `get_nav_cost_flags`, `nav_blocker_can_pass` and `nav_bake` by name. These three procs keep their source names.
 
+## Maintenance
+
+New methods need no alias list. The preprocessor selects names with underscores on `/datum`, `/atom`, `/atom/movable` and types with at least 50 type paths. A variable or a type path can share a method name. In that file, the preprocessor changes only the proc references.
+
+If external code calls a method by name, add the name to `excluded` in [index.ts](index.ts). Add a regression test to [aliases.test.ts](aliases.test.ts). For DM calls, use `PROC_REF` or `TYPE_PROC_REF` when possible. The preprocessor cannot find all names that code assembles at runtime.
+
+CI compares both revisions with the same preprocessor. It lists only names that occur in the production compiler tree. The job summary shows lost optimizations, their causes and new candidates for global procs. The `proc-optimization-report` artifact contains the full list.
+
+The estimates use source paths. Conditional code and changes to `parent_type` can affect the actual savings.
+
+To list all candidates locally, run `bun tools/build/lib/proc-optimizations/report.ts`. To compare two revisions, append the path to the base checkout. The command writes `artifacts/proc-optimizations/report.json`. The report does not change the deployment plan.
+
+Before you approve a global proc, examine the definition, implicit members, macros, default arguments and callers. Only [reviewed.ts](reviewed.ts) permits a move.
+
 ## How a method becomes a global proc
 
 A PascalCase method still costs 12 bytes per type. The [preprocessor](globals.ts) removes this entry when it moves the method to a global proc. The first argument supplies the original object.

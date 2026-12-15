@@ -1,5 +1,6 @@
 // Hide comments and literal text. Keep code inside strings at its original position.
-export function scanDm(source: string, reserve: Set<string>, exclude: Set<string>, plainMethods?: Set<string>) {
+export function scanDm(source: string, reserve: Set<string>, exclude: (name: string) => void,
+  plainMethods?: Set<string> | 'all') {
   const code = /["'@\/{\[\]]|#(?=(?:warn|error)\b)/g;
   const quoted = /[\\\["'\n]/g;
   const block = /\/\*|\*\//g;
@@ -17,13 +18,13 @@ export function scanDm(source: string, reserve: Set<string>, exclude: Set<string
         const name = match[0];
         if (!name.includes('_')) {
           reserve.add(name.toLowerCase());
-          if (!plainMethods?.has(name)) continue;
+          if (plainMethods !== 'all' && !plainMethods?.has(name)) continue;
         }
         if (!text.startsWith('@') && text !== '"' + name + '"' && text !== '{"' + name + '"}' &&
             !text.endsWith('/proc/' + name + '"')) continue;
         const prefix = source.slice(source.lastIndexOf('\n', from) + 1, from).trim();
         if (/^#define\s+COMSIG_\w+$/.test(prefix) || prefix === 'if(') continue;
-        exclude.add(name);
+        exclude(name);
       }
     }
     const blank = text.includes('\n') ? text.replace(/[^\n]+/g, s => ' '.repeat(s.length)) : ' '.repeat(text.length);

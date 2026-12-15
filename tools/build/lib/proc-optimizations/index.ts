@@ -3,6 +3,7 @@ import { dirname, join, posix } from 'node:path';
 import { builtins } from './dm-builtins';
 import { scanDm } from './dm-source';
 import { Candidate, planGlobals, Pronouns, ProcMacros } from './globals';
+import type { Audit } from './report';
 import { reviewed } from './reviewed';
 
 const output = 'artifacts/proc-optimizations';
@@ -10,17 +11,7 @@ const normalize = (file: string) => file.replaceAll('\\', '/');
 const testIndex = 'code/modules/unit_tests/_unit_tests.dm';
 const plainMethods = new Set(Object.keys(reviewed).filter(name => !name.includes('_')));
 const testInclude = /^#include "([\w~\\/-]+\.dm)"/gm;
-
-// Variables and type paths also use these names. Change only proc tokens in those files.
-const mixed = new Set([
-  'transition_filter', 'ui_data', 'update_static_data', 'ui_state', 'smooth_icon',
-  'log_message', 'manual_emote', 'in_contents_of', 'drop_location', 'has_gravity',
-  'update_icon', 'update_icon_state', 'update_overlays', 'update_greyscale',
-  'can_atmos_pass', 'balloon_alert', 'visible_message', 'fire_nuclear_particle',
-  'stop_pulling', 'throw_at', 'has_ally', 'can_speak', 'say_mod', 'translate_language',
-  'custom_fire_overlay', 'grind_results', 'modify_fantasy_variable', 'remove_id',
-  'worn_overlays', 'adjust_visor', 'can_use', 'use_energy', 'charge_cell', 'examine_status',
-]);
+const batch = 32;
 
 function reserveName(stem: string, reserved: Set<string>) {
   let name = stem;
@@ -41,6 +32,16 @@ function allocate(names: Set<string>, reserved: Set<string>) {
 type Site = { name: string; offset: number };
 type Scope = { shadow: Set<string>; calls: Site[] };
 
+function isProcUse(text: string, before: string, end: number) {
+  if (text[end] === '(' || /^[ \t]+\(/.test(text.slice(end, end + 64))) {
+    // A constructor can end in the same name as a method.
+    return !before.includes('new') || !/\bnew[ \t]+[\w./]*$/.test(before);
+  }
+  if (/[./]proc\/$/.test(before)) return true;
+  return /(?:\bPROC_REF\(\s*|\bTYPE_PROC_REF\([^(),\n]+,\s*)$/.test(before)
+    && /^\s*\)/.test(text.slice(end, end + 16));
+}
+
 const callbackRef = /CALLBACK\([ \t]*([\w.]+),[ \t]*((?:TYPE_PROC_REF\((\/[\w/]+),[ \t]*|PROC_REF\()(\w+)\))(?=[ \t]*[,)])/y;
 
 function directCallback(text: string, source: string, offset: number, macros: ProcMacros) {
@@ -56,7 +57,7 @@ function directCallback(text: string, source: string, offset: number, macros: Pr
   return { name, owner: owner?.replace(/\/$/, ''), from: to - ref.length, to };
 }
 
-export function prepare(dme: string, files: Map<string, string>, moveGlobals = true) {
+export function prepare(dme: string, files: Map<string, string>, moveGlobals = true, audit?: Audit) {
   const reserved = new Set(builtins.map(n => n.toLowerCase()));
   const excluded = new Set([
     ...builtins,
@@ -66,6 +67,7 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
   ]);
   const code = new Map<string, string>();
   const macros = new ProcMacros();
+  const plain = audit ? 'all' : moveGlobals ? plainMethods : undefined;
   const declarations: [string, string][] = [];
   const paths = new Set<string>();
   const direct = new Set([...dme.matchAll(/^#include "([^"]+)"/gm)].map(m => normalize(m[1])));
@@ -80,19 +82,24 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
   }
 
   for (const [file, source] of files) {
-    if (file.endsWith('.lua')) {
+    const lua = file.endsWith('.lua');
+    const exclude = (name: string) => {
+      if (audit && !excluded.has(name)) audit.blocked.set(name, (lua ? 'Lua reference in ' : 'DM literal in ') + file);
+      excluded.add(name);
+    };
+    if (lua) {
       for (const [token] of source.matchAll(/[a-zA-Z_]\w*/g)) {
-        excluded.add(token);
+        exclude(token);
         reserved.add(token.toLowerCase());
       }
       continue;
     }
     try {
-      const text = scanDm(source, reserved, excluded, moveGlobals ? plainMethods : undefined);
+      const text = scanDm(source, reserved, exclude, plain);
       code.set(file, text);
       if (text.includes('#')) macros.collect(text);
       for (const [, owner, name] of text.matchAll(/^\/([\w/]+)\/proc\/(_?[a-zA-Z]\w*)\(/gm)) {
-        if ((name.includes('_') && !name.endsWith('_')) || (moveGlobals && plainMethods.has(name))) {
+        if (!name.endsWith('_') && (name.includes('_') || plain === 'all' || plain?.has(name))) {
           declarations.push([owner, name]);
         }
       }
@@ -112,8 +119,12 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
   }
   const names = new Set<string>();
   for (const [owner, name] of declarations) {
-    if (!excluded.has(name) && (owner === 'atom' || owner === 'atom/movable' ||
-        owner === 'datum' || (widths.get(owner) ?? 0) >= 50)) names.add(name);
+    audit?.count(name, owner, widths);
+    if (excluded.has(name)) {
+      if (audit && !audit.blocked.has(name)) audit.blocked.set(name, 'reserved name');
+    } else if (owner === 'atom' || owner === 'atom/movable' || owner === 'datum' || (widths.get(owner) ?? 0) >= 50) {
+      names.add(name);
+    }
   }
 
   const scopes = new Map<string, Scope>();
@@ -122,7 +133,12 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
   const pronouns = moveGlobals ? new Pronouns(files, direct) : undefined;
   if (moveGlobals) {
     for (const name of Object.keys(reviewed)) {
-      if (names.has(name) && !mixed.has(name)) candidates.set(name, new Candidate());
+      if (names.has(name)) candidates.set(name, new Candidate(reviewed[name][0]));
+    }
+    if (audit) {
+      for (const [owner, name] of declarations) {
+        if (names.has(name) && !candidates.has(name)) candidates.set(name, new Candidate('/' + owner));
+      }
     }
   }
   for (const [file, text] of code) {
@@ -141,38 +157,43 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
             const { name, owner, from, to } = ref;
             callbacks.push({ file, name, offset: hit.index });
             const candidate = candidates.get(name);
-            if (candidate && (!owner || owner === reviewed[name][0])) {
+            if (candidate && (!owner || owner === candidate.owner)) {
               candidate.callbacks.push({ file, from, to });
               delegateAt = to - name.length - 1;
             }
           }
         }
-        if (!moveGlobals || !plainMethods.has(name)) continue;
+        if (plain !== 'all' && !plain?.has(name)) continue;
       }
       if (name === 'ALL_PRONOUNS' || name === 'GET_TARGET_PRONOUN') pronouns?.checkUse(file, hit.index);
       if (!names.has(name)) continue;
       const candidate = candidates.get(name);
-      if (candidate && hit.index !== delegateAt &&
-          (!canOverlay() || !candidate.accept(file, hit.index, name, text, files.get(file)!, macros))) {
-        candidates.delete(name);
+      if (candidate && hit.index !== delegateAt) {
+        const reason = canOverlay() ? candidate.accept(file, hit.index, name, text, files.get(file)!, macros)
+          : 'nested or indirect include';
+        if (reason) {
+          audit?.blocked.set(name, reason + ' in ' + file);
+          candidates.delete(name);
+        }
       }
-      const before = text.slice(Math.max(0, hit.index - 160), hit.index);
+      const line = text.lastIndexOf('\n', hit.index) + 1;
+      const before = text.slice(Math.max(0, Math.min(line, hit.index - 160)), hit.index);
       if (/\/verb\/$|(?:^|\n)\s*\/?proc\/$|#\s*(?:define|undef|ifn?def)\s+$/.test(before)) {
+        audit?.blocked.set(name, 'verb, global proc or macro in ' + file);
         names.delete(name);
         continue;
       }
-      const end = token.lastIndex;
-      const call = text[end] === '(' || (mixed.has(name) && (/[./]proc\/$/.test(before) ||
-        /^[ \t]+\(/.test(text.slice(end, end + 64)))) ||
-        (/(?:\bPROC_REF\(\s*|\bTYPE_PROC_REF\([^(),\n]+,\s*)$/.test(before)
-          && /^\s*\)/.test(text.slice(end, end + 16)));
-      if (call) {
-        if (mixed.has(name)) scope.calls.push({ name, offset: hit.index });
-      } else if (mixed.has(name) && direct.has(file) && canOverlay()) {
+      if (isProcUse(text, before, token.lastIndex)) {
+        // A variable can occur after the first call. Keep offsets only for this file.
+        scope.calls.push({ name, offset: hit.index });
+      } else if (direct.has(file) && canOverlay()) {
         // A macro can use the same argument as a variable and as a proc name.
-        if (/[,(][ \t\\\n]*$/.test(before) && macros.isProcArgument(text, hit.index)) names.delete(name);
-        else scope.shadow.add(name);
+        if (/[,(][ \t\\\n]*$/.test(before) && macros.isProcArgument(text, hit.index)) {
+          audit?.blocked.set(name, 'ambiguous macro argument in ' + file);
+          names.delete(name);
+        } else scope.shadow.add(name);
       } else {
+        audit?.blocked.set(name, 'ambiguous use in ' + file);
         names.delete(name);
       }
     }
@@ -182,13 +203,20 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
   const receiver = reserveName('DeployReceiver', reserved);
   const invoke = reserveName('DeployInvoke', reserved);
   const { globals, edits } = planGlobals(candidates, names, code, receiver, invoke, pronouns);
+  if (audit) {
+    for (const [name, { def, inPronouns }] of candidates) {
+      if (!def || !names.has(name)) continue;
+      if (inPronouns && !globals.has(name)) audit.blocked.set(name, 'pronoun table or reader changed');
+      else if (!Object.hasOwn(reviewed, name)) audit.suggestions.set(name, def.owner);
+    }
+  }
   for (const { file, name, offset } of callbacks) {
     if (globals.has(name)) continue;
     if (!edits.has(file)) edits.set(file, []);
     edits.get(file)!.push({ from: offset, to: offset + 'CALLBACK'.length, value: 'new /datum/callback/compiled' });
   }
   // A method without underscores can keep its name as a global proc.
-  for (const name of plainMethods) names.delete(name);
+  for (const name of names) if (!name.includes('_')) names.delete(name);
   const aliases = allocate(names, reserved);
   const define = (name: string) => '#define ' + name + ' ' + aliases.get(name) + '\n';
   const overlays = new Map<string, string>();
@@ -256,8 +284,7 @@ export async function compileLocal(dme: string, compile: (file: string) => Promi
   }
 }
 
-export async function stage(root: string, dme: string) {
-  const start = performance.now();
+export async function readSources(root: string, dme: string) {
   const files = new Map<string, string>([['tgstation.dme', dme]]);
   const paths: string[] = [];
   const sources = new Bun.Glob('**/*.{dm,dme,lua}');
@@ -271,17 +298,22 @@ export async function stage(root: string, dme: string) {
   for (const file of ['__odlint.dm', '_maps/_basemap.dm']) {
     if (existsSync(join(root, file))) paths.push(file);
   }
-  // Read the files in groups to limit the number of open files.
-  const batch = 32;
+  // Use a stable order so that the report always shows the same first conflict.
+  paths.sort();
   for (let i = 0; i < paths.length; i += batch) {
-    await Promise.all(paths.slice(i, i + batch).map(async path => {
-      const source = await Bun.file(join(root, path)).text();
-      files.set(path, source.replaceAll('\r\n', '\n'));
-    }));
+    const slice = paths.slice(i, i + batch);
+    const contents = await Promise.all(slice.map(path => Bun.file(join(root, path)).text()));
+    slice.forEach((path, j) => files.set(path, contents[j].replaceAll('\r\n', '\n')));
   }
   for (const [, path] of dme.matchAll(/^#include "([^"]+\.dme?)"/gm)) {
     if (!files.has(normalize(path))) throw new Error('Unscanned DM input: ' + path);
   }
+  return files;
+}
+
+export async function stage(root: string, dme: string) {
+  const start = performance.now();
+  const files = await readSources(root, dme);
   const result = prepare(dme, files, process.env.DEPLOY_GLOBAL_PROCS !== '0');
   const { aliases, globals, overlays } = result;
   if (!aliases.size) throw new Error('No proc aliases generated');

@@ -28,6 +28,12 @@ export class ProcMacros {
       // Macro parameters can shadow members such as args.
       const parameters = new Set(params?.match(/\w+/g));
       if (/\b(?:TYPE_)?PROC_REF\s*\(|(?:\.|\w\/)proc\/|::[ \t]*##/.test(body)) this.procRefs.add(name);
+      // A macro can call a parameter or pass its name to call(). Ignore variable expressions such as #X || obj.##X.
+      if (parameters.size) {
+        for (const [, callee, quoted] of body.matchAll(/\b(\w+)\s*\(|(?<!#)#\s*(\w+)(?=\s*[,)]|\s*$)/g)) {
+          if (parameters.has(callee ?? quoted)) this.procRefs.add(name);
+        }
+      }
       // A typed proc reference has an explicit owner.
       const stripped = body.replace(/\bTYPE_PROC_REF\(\s*\/[\w/]+,\s*\w+\s*\)/g, '');
       const expansion = parameters.size ? stripped.replace(/\b\w+/g, word => parameters.has(word) ? '' : word) : stripped;
@@ -49,9 +55,13 @@ export class ProcMacros {
         depth--;
         continue;
       }
-      let start = i;
+      let end = i;
+      while (end && /[ \t]/.test(text[end - 1])) end--;
+      let start = end;
       while (start && /\w/.test(text[start - 1])) start--;
-      return start < i && this.wrapsProcRef(text.slice(start, i));
+      const name = text.slice(start, end);
+      // A macro from an external include can supply a proc reference.
+      return this.has(name) ? this.wrapsProcRef(name) : /^[A-Z][A-Z_0-9]*$/.test(name);
     }
     return false;
   }
@@ -130,8 +140,8 @@ export class Pronouns {
 }
 
 // Hash the original definition. The scanner masks strings and comments.
-function definition(file: string, start: number, text: string, source: string, name: string) {
-  const [owner, digest, members] = reviewed[name];
+function definition(file: string, start: number, text: string, source: string, name: string, owner: string) {
+  const record = Object.hasOwn(reviewed, name) ? reviewed[name] : undefined;
   const next = /\n(?=\S)/g;
   next.lastIndex = start;
   const boundary = next.exec(text)?.index;
@@ -145,15 +155,15 @@ function definition(file: string, start: number, text: string, source: string, n
   if (!block.includes('\n')) return;
   const end = source.indexOf('\n', start + block.length);
   const raw = source.slice(start, end < 0 ? undefined : end).trimEnd();
-  const actual = fingerprint(raw);
-  if (actual !== digest) {
+  const actual = record && fingerprint(raw);
+  if (record && actual !== record[1]) {
     console.warn('The proc optimizer kept ' + owner + '/proc/' + name + ' in ' + file +
       '. Review the changed definition and its members before you use hash ' + actual + '.');
     return;
   }
   const body = start + block.indexOf('\n') + 1;
   const params = start + block.indexOf('(') + 1;
-  return { file, owner, start, params, end: start + raw.length, body, members: new Set(members?.split(' ')) };
+  return { file, owner, start, params, end: start + raw.length, body, members: new Set(record?.[2]?.split(' ')) };
 }
 
 // A multiline declaration can end with a separate line for the closing parenthesis.
@@ -212,6 +222,8 @@ function callSite(file: string, offset: number, name: string, text: string, sour
 
 // One unsupported use keeps the method and all its calls on the object.
 export class Candidate {
+  constructor(readonly owner: string) {}
+
   def?: Definition;
   calls: Call[] = [];
   callbacks: { file: string; from: number; to: number }[] = [];
@@ -221,19 +233,24 @@ export class Candidate {
     const start = text.lastIndexOf('\n', offset) + 1;
     const prefix = text.slice(start, offset);
     if (file === tableFile && prefix.endsWith('TYPE_PROC_REF(/datum, ')) {
-      if (this.inPronouns) return false;
+      if (this.inPronouns) return 'second pronoun reference';
       this.inPronouns = true;
-      return true;
+      return;
     }
-    if (prefix === reviewed[name][0] + '/proc/') {
-      if (this.def) return false;
-      this.def = definition(file, start, text, source, name);
-      return !!this.def && !macros.usesReceiver(text.slice(this.def.params, this.def.end));
+    if (prefix === this.owner + '/proc/' && !this.def) {
+      this.def = definition(file, start, text, source, name, this.owner);
+      if (!this.def) return 'changed or unsupported definition';
+      const body = text.slice(this.def.params, this.def.end);
+      if (macros.usesReceiver(body)) return 'macro uses the receiver';
+      if (!Object.hasOwn(reviewed, name) && /\.\.\s*\(|\b(?:args|__PROC__|__TYPE__|__IMPLIED_TYPE__)\b/.test(body)) {
+        return 'method needs its original context';
+      }
+      return;
     }
     const call = callSite(file, offset, name, text, source, macros);
-    if (!call) return false;
+    if (!call) return /^\/[\w/]+\/$/.test(prefix) && text[offset + name.length] === '('
+      ? 'override or second definition' : 'unsupported call or reference';
     this.calls.push(call);
-    return true;
   }
 }
 
@@ -255,7 +272,7 @@ export function planGlobals(
 
   let rewritePronouns = false;
   for (const [name, { def, callbacks, inPronouns }] of candidates) {
-    if (!names.has(name) || !def) continue;
+    if (!Object.hasOwn(reviewed, name) || !names.has(name) || !def) continue;
     if (inPronouns) {
       if (!pronouns?.canMove(name) ||
           candidates.get('REPLACE_PRONOUNS')?.def?.file !== helperFile) continue;
