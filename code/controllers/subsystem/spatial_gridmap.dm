@@ -501,7 +501,7 @@ SUBSYSTEM_DEF(spatial_grid)
 	if(!initialized)
 		return FALSE
 
-	var/datum/spatial_grid_cell/loc_cell = get_cell_of(movable_to_check)
+	var/datum/spatial_grid_cell/loc_cell = get_cell_of(movable_to_check.get_loc_before_move()) // APHELION EDIT CHANGE - Grid membership changes in Moved().
 	var/list/containing_cells = find_hanging_cell_refs_for_movable(movable_to_check, remove_from_cells=FALSE)
 	//if we're in multiple cells, throw an error.
 	//if we're in 1 cell but it cant be deduced by our location, throw an error.
@@ -578,6 +578,16 @@ SUBSYSTEM_DEF(spatial_grid)
 		return
 #endif
 
+	// APHELION EDIT ADDITION START - Entered() or Exited() can delete a mover before Moved() transfers its grid contents.
+	var/atom/grid_loc = to_remove.get_loc_before_move()
+	if(grid_loc != to_remove.loc)
+		var/turf/old_turf = get_turf(grid_loc)
+		if(old_turf)
+			exit_cell(to_remove, old_turf)
+		// The interrupted move still finishes on the way to nullspace. It must not re-register the deleted mover.
+		to_remove.spatial_grid_key = null
+		return
+	// APHELION EDIT ADDITION END
 	var/datum/spatial_grid_cell/loc_cell = get_cell_of(to_remove)
 
 	if(loc_cell)
