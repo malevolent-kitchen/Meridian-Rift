@@ -412,6 +412,7 @@
  * to the Human literals in human_literals().
  */
 /datum/unit_test/bulge_hem_derivation
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_EXPENSIVE
 	priority = TEST_LONGER
 	/// Facings fitted, by mode.
 	var/list/counts = list()

@@ -410,10 +410,20 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 
 	var/list/tests_to_run = list()
 	var/list/focused_tests = list()
+	// APHELION EDIT ADDITION START - CI splits the unit test map across two runners.
+#ifndef RUNNING_LOCAL_TESTS
+	var/test_group = world.params["unit-test-group"]
+#endif
+	// APHELION EDIT ADDITION END
 	for (var/datum/unit_test/potential_test as anything in subtypesof(/datum/unit_test))
 // if you're doing this locally, do ALL of it
 // otherwise, we gotta split em up
 #ifndef RUNNING_LOCAL_TESTS
+		// APHELION EDIT ADDITION START - Keep the existing map and priority rules within each group.
+		var/is_expensive = potential_test::test_flags & UNIT_TEST_EXPENSIVE
+		if((test_group == "main" && is_expensive) || (test_group == "expensive" && !is_expensive))
+			continue
+		// APHELION EDIT ADDITION END
 		// If the test has [UNIT_TEST_DEBUG_MAP_ONLY] and we aren't the primary unit test map, skip it.
 		// HOWEVER, some unit tests are incompatible with the primary testing map, so we must offload them a secondary one with no blacklisted tests.
 		// If we didn't find a primary unit test map then we are likely a solo runner.

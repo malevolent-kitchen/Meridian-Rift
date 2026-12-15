@@ -16,6 +16,7 @@
 
 /datum/unit_test/dirt_manifest
 	// every case is generated, and the body cases rasterise mess at every level up to their own
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_EXPENSIVE
 	priority = TEST_LONGER
 
 /datum/unit_test/dirt_manifest/Run()

@@ -26,7 +26,7 @@ jobs:
     outputs:
       maps: ${{ steps.map_finder.outputs.maps }}
       map_config: ${{ steps.map_finder.outputs.map_config }}
-      alternate_tests: ${{ steps.alternate_test_finder.outputs.alternate_tests }}
+      alternate_tests: ${{ steps.setup_required_build_versions.outputs.alternate_tests }}
       max_required_byond_client: ${{ steps.max_required_byond_client.outputs.max_required_byond_client }}
       required_build_versions: ${{ steps.setup_required_build_versions.outputs.required_build_versions }}
 
@@ -81,25 +81,26 @@ jobs:
         with:
           avoid_downloading: true
 
-      - name: Find alternate tests
-        id: alternate_test_finder
-        background: true
-        run: |
-          ALTERNATE_TESTS_JSON=$(jq -nRc '[inputs | capture("^(?<major>[0-9]+)\\.(?<minor>[0-9]+): (?<map>[^;]+);?(?<max_client_version>[0-9]+)?$")]' .github/alternate_byond_versions.txt)
-          echo "alternate_tests=$ALTERNATE_TESTS_JSON" >> $GITHUB_OUTPUT
-
+      # APHELION EDIT CHANGE START - Skip alternate runs that the regular tests cover.
       - name: Wait for build information
-        wait: [restore_or_install_byond, alternate_test_finder]
+        wait: [restore_or_install_byond, map_finder, max_required_byond_client]
 
-      - name: Set up required build versions
+      - name: Select alternate tests and build versions
         id: setup_required_build_versions
+        env:
+          MAPS: ${{ steps.map_finder.outputs.maps }}
+          MAX_CLIENT: ${{ steps.max_required_byond_client.outputs.max_required_byond_client }}
         run: |
-          DEFAULT_VERSION='[{"major": "${{ env.BYOND_MAJOR }}","minor": "${{ env.BYOND_MINOR }}"}]'
-          ALTERNATE_VERSIONS='${{ steps.alternate_test_finder.outputs.alternate_tests }}'
-
-          REQUIRED_BUILD_VERSIONS=$(jq -nc \
-            --argjson alternate "$ALTERNATE_VERSIONS" \
-            --argjson default "$DEFAULT_VERSION" '
-            ($alternate + $default) | map({major, minor}) | unique
-          ')
-          echo "required_build_versions=$REQUIRED_BUILD_VERSIONS" >> $GITHUB_OUTPUT
+          jq -nRr --argjson maps "$MAPS" '
+            {major: env.BYOND_MAJOR, minor: env.BYOND_MINOR} as $default
+            | [inputs
+              | capture("^(?<major>[0-9]+)[.](?<minor>[0-9]+): (?<map>[^;]+);?(?<max_client_version>[0-9]+)?$")
+              | .map as $map
+              | select({major, minor} != $default
+                  or (.max_client_version // env.MAX_CLIENT) != env.MAX_CLIENT
+                  or ($maps.paths | index($map) == null))
+            ] as $alternate
+            | "alternate_tests=\($alternate | @json)",
+              "required_build_versions=\(([$default] + $alternate) | map({major, minor}) | unique | @json)"
+          ' .github/alternate_byond_versions.txt >> "$GITHUB_OUTPUT"
+      # APHELION EDIT CHANGE END

@@ -33,7 +33,13 @@ jobs:
     #
     # Otherwise, it will output `Run Tests (map; max)`.
     # For example, `Run Tests (runtimestation; 515)`.
-    name: ${{ inputs.map }} ${{ inputs.major && format('({0}.{1})', inputs.major, inputs.minor) || '' }} (${{ inputs.max_required_byond_client }})
+    # APHELION EDIT CHANGE START - Both builds split the unit test map. Other maps keep their usual tests.
+    name: ${{ inputs.map }} ${{ inputs.major && format('({0}.{1})', inputs.major, inputs.minor) || '' }} (${{ inputs.max_required_byond_client }}) ${{ matrix.group }}
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(inputs.map == 'runtimestation_minimal' && '["main","expensive"]' || '["all"]') }}
+    # APHELION EDIT CHANGE END
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -98,13 +104,20 @@ jobs:
 
       - name: Run unit tests
         id: run_tests
+        env:
+          MAP: ${{ inputs.map }}
+          MAP_CONFIG: ${{ inputs.map_config }}
         run: |
-          source $HOME/BYOND/byond/bin/byondsetup
-          bash tools/ci/run_server.sh "${{ inputs.map }}" "${{ inputs.map_config }}"
+          source "$HOME/BYOND/byond/bin/byondsetup"
+          bash tools/ci/run_server.sh "$MAP" "$MAP_CONFIG" "${{ matrix.group }}"
+
+      - name: Make sure the expensive tests ran
+        if: matrix.group == 'expensive'
+        run: jq -e 'any(.[]; .status == 0)' data/unit_tests.json
 
       # APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
       - name: Make sure the deployment proc test passed
-        if: inputs.proc_optimizations
+        if: inputs.proc_optimizations && matrix.group != 'expensive'
         run: |
           jq -e 'any(.[]; .name == "/datum/unit_test/proc_optimizations" and .status == 0)' data/unit_tests.json
 
@@ -113,7 +126,7 @@ jobs:
         if: always() && !inputs.proc_optimizations # APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}
+          name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}-${{ inputs.max_required_byond_client }}-${{ matrix.group }}
           path: data/screenshots_new/
           retention-days: 1
           if-no-files-found: ignore
