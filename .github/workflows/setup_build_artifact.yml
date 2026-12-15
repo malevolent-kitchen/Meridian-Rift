@@ -61,21 +61,20 @@ jobs:
           tools/build/build.sh --ci dm -DCIBUILDING -DANSICOLORS -Werror -ITG0001 -I"loop_checks"
 
       # APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
-      - parallel:
-        - name: Export the plain compiler tree
-          if: inputs.proc_optimizations
-          run: |
-            source "$HOME/BYOND/byond/bin/byondsetup"
-            DreamMaker -o plain-tgs.dme > artifacts/plain.xml
-        - name: Export the optimized compiler tree
-          if: inputs.proc_optimizations
-          run: |
-            source "$HOME/BYOND/byond/bin/byondsetup"
-            DreamMaker -o optimized-tgs.dme > artifacts/optimized.xml
-
       - name: Compare production compiler trees
         if: inputs.proc_optimizations
-        run: bun tools/build/lib/proc-optimizations/tree.ts artifacts/plain.xml artifacts/optimized.xml
+        run: |
+          source "$HOME/BYOND/byond/bin/byondsetup"
+          # Wait for both exports even if one fails.
+          status=0
+          DreamMaker -o plain-tgs.dme > artifacts/plain.xml &
+          plain_pid=$!
+          DreamMaker -o optimized-tgs.dme > artifacts/optimized.xml || status=$?
+          wait "$plain_pid" || status=$?
+          if (( status != 0 )); then
+            exit "$status"
+          fi
+          bun tools/build/lib/proc-optimizations/tree.ts artifacts/plain.xml artifacts/optimized.xml
 
       - name: Report lost proc optimizations and new global candidates
         if: inputs.proc_optimizations
