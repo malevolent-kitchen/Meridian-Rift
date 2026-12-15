@@ -119,7 +119,7 @@
 		find_and_mount_on_atom(mark_for_late_init = TRUE)
 
 /obj/machinery/light/get_turfs_to_mount_on()
-	return list(get_step(src, dir))
+	return get_mount_turfs_in_direction(dir) // APHELION EDIT CHANGE - ORIGINAL: return list(get_step(src, dir))
 
 /obj/machinery/light/find_and_mount_on_atom(mark_for_late_init, late_init)
 	if(break_if_moved)

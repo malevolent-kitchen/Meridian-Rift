@@ -1,0 +1,73 @@
+/datum/unit_test/slime_vacuum_stasis/Run()
+	var/mob/living/basic/slime/slime = EASY_ALLOCATE()
+	slime.apply_status_effect(/datum/status_effect/grouped/stasis, STASIS_SLIME_BZ)
+	slime.moveToNullspace()
+	slime.handle_slime_stasis()
+	TEST_ASSERT(!slime.has_status_effect(/datum/status_effect/grouped/stasis), "The slime stayed in BZ stasis without air.")
+
+/datum/unit_test/radiation_zero_threshold/Run()
+	var/datum/radiation_pulse_information/pulse = allocate(__IMPLIED_TYPE__)
+	pulse.threshold = 0
+	pulse.chance = 100
+	TEST_ASSERT_EQUAL(get_perceived_radiation_danger(pulse, 0), PERCEIVED_RADIATION_DANGER_MEDIUM, "A blocked pulse gave the wrong reading.")
+	TEST_ASSERT_EQUAL(get_perceived_radiation_danger(pulse, 1), PERCEIVED_RADIATION_DANGER_EXTREME, "An unshielded pulse gave the wrong reading.")
+
+/datum/unit_test/spraycan_exposure
+	var/dose = 0
+
+/datum/unit_test/spraycan_exposure/Run()
+	var/mob/living/carbon/human/consistent/user = EASY_ALLOCATE()
+	var/mob/living/carbon/human/consistent/target = EASY_ALLOCATE()
+	var/obj/item/toy/crayon/spraycan/can = EASY_ALLOCATE()
+	can.is_capped = FALSE
+	RegisterSignal(target, COMSIG_ATOM_EXPOSE_REAGENTS, PROC_REF(record_dose))
+	can.use_on(target, user, list())
+	TEST_ASSERT_EQUAL(dose, 10, "The spray dose must match the ten charges that the can used.")
+	can.charges_left = 3
+	dose = 0
+	can.use_on(target, user, list())
+	TEST_ASSERT_EQUAL(dose, 3, "The last spray must use only the remaining charges.")
+
+/datum/unit_test/spraycan_exposure/proc/record_dose(atom/target, list/reagents)
+	SIGNAL_HANDLER
+	for(var/reagent in reagents)
+		dose += reagents[reagent]
+	return COMPONENT_NO_EXPOSE_REAGENTS
+
+/datum/unit_test/painting_destruction/Run()
+	var/obj/structure/sign/painting/painting = EASY_ALLOCATE()
+	var/turf/location = get_turf(painting)
+	var/obj/item/canvas/canvas = allocate(/obj/item/canvas, painting)
+	painting.current_canvas = canvas
+	painting.take_damage(INFINITY, BRUTE, BOMB, sound_effect = FALSE)
+	TEST_ASSERT(QDELETED(painting), "The painting survived destruction.")
+	TEST_ASSERT_EQUAL(canvas.loc, location, "The frame did not release the canvas.")
+	TEST_ASSERT_NULL(locate(/obj/item/wallframe/painting) in location, "The destroyed painting dropped a broken frame.")
+
+	var/obj/structure/sign/painting/intact = EASY_ALLOCATE()
+	intact.update_integrity(10)
+	intact.deconstruct(TRUE)
+	var/obj/item/wallframe/painting/frame = locate() in location
+	TEST_ASSERT_NOTNULL(frame, "Disassembly did not return the frame.")
+	TEST_ASSERT_EQUAL(frame.get_integrity(), 10, "Disassembly changed the integrity of the frame.")
+
+/datum/unit_test/wallmount_map_edge/Run()
+	var/turf/edge = locate(1, world.maxy, run_loc_floor_bottom_left.z)
+	var/obj/structure/sign/painting/large/frame = allocate(__IMPLIED_TYPE__, edge)
+	frame.setDir(NORTH)
+	var/list/candidates = call(frame, TYPE_PROC_REF(/obj, get_turfs_to_mount_on))()
+	TEST_ASSERT(islist(candidates) && !length(candidates), "An outward-facing frame returned a nonexistent neighbor.")
+
+	frame.pixel_y = 29
+	candidates = call(frame, TYPE_PROC_REF(/obj, get_turfs_to_mount_on))()
+	TEST_ASSERT_EQUAL(length(candidates), 1, "Only the frame's own turf should remain at the map edge.")
+	TEST_ASSERT_EQUAL(candidates[1], edge, "The frame lost its fallback turf.")
+
+/datum/unit_test/wall_healer_user_deletion/Run()
+	var/mob/living/carbon/human/consistent/user = EASY_ALLOCATE()
+	var/obj/machinery/wall_healer/free/healer = EASY_ALLOCATE()
+	healer.set_using_mob(user)
+	var/datum/progressbar/bar = user.progressbars[healer][1]
+	TEST_ASSERT_NOTNULL(bar, "The wall healer did not start a progress bar.")
+	qdel(user)
+	TEST_ASSERT(QDELETED(bar), "The progress bar survived its user.")

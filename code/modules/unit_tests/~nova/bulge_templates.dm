@@ -11,18 +11,18 @@
 /// The hash of what the shapes past small_cap are derived from (bulge_derivation/pin): change it only with approval.
 /// It was e9c65cbf69fa29aaca40e9a9858bb5d0 until the pin sorted its lines before hashing them, so that the order
 /// the types are defined in no longer changes it: what it pins did not change.
-#define BULGE_DERIVATION_INPUTS "0364ce1abfeb2cce921ca59c264e523c"
+#define BULGE_DERIVATION_INPUTS "d2b843a5f6f425c3b9673150111754cd"
 /// What bulge_derivation derives: its states by kind, the shapes that cover the whole penis, and the digest of every
 /// pixel derived. Frozen when the sheets those states lived in were deleted, after it had matched them pixel for pixel
 /// (0 differed): change it only with approval, after checking the bulges it changes. Recorded again for the amended
 /// shapes past small_cap and the Alt shapes capped in every family; it was 630 shapes, 577 bare, 53 covering, digest
 /// b60eb5968107a3f0418b2b301e126c5a.
-#define BULGE_DERIVATION_RECORD "{\"shape\":561,\"bare\":513,\"drape\":353,\"cut\":16}; 48 covering; digest 6f0323cde0d61593ca605e8ed72d3649"
+#define BULGE_DERIVATION_RECORD "{\"shape\":561,\"bare\":513,\"drape\":353,\"cut\":16}; 48 covering; digest dfc190031779069ae027dfd413010498"
 /// What bulge_hem_derivation fits: its facings by mode, and the digest of every record. The DM fits match
 /// lab/bulge/hem_rule.py record for record. Change it only with approval.
-#define BULGE_HEM_RECORD "{\"south raised hem +front\":3953,\"cue-hemline\":8360,\"south hanging\":1199,\"hanging\":2392,\"south no penis\":64,\"no penis\":128,\"south lifted +front\":3620,\"today 4\":72,\"strip 3\":592,\"today 6\":288,\"strip 5\":938,\"strip 6\":2860,\"strip 2\":1440,\"south lifted\":124,\"strip 4\":850}; digest 168eb51b1c954ca8c6f3e2b22a2a66de"
+#define BULGE_HEM_RECORD "{\"south raised hem +front\":3925,\"cue-hemline\":8304,\"south hanging\":1199,\"hanging\":2392,\"south no penis\":64,\"no penis\":128,\"south lifted +front\":3648,\"today 4\":72,\"strip 3\":592,\"today 6\":288,\"strip 5\":938,\"strip 6\":2860,\"strip 2\":1496,\"south lifted\":124,\"strip 4\":850}; digest 5894426ff73ed4f94f7ca8db8a1a59c9"
 /// What bulge_loin_derivation fits, in the same form as BULGE_HEM_RECORD.
-#define BULGE_LOIN_RECORD "{\"south lifted\":406,\"today 4\":32,\"today 6\":510,\"today 3\":4,\"south hanging\":80,\"hanging\":160,\"south raised hem\":74,\"cue-hemline\":148,\"lifted, no strip\":40,\"today 7\":112,\"strip 3\":40,\"strip 2\":24,\"today 5\":34,\"strip 4\":4,\"strip 5\":4,\"strip 6\":8}; digest 49288a4b428bacbd145d03bcc88ed5a2"
+#define BULGE_LOIN_RECORD "{\"south lifted\":406,\"today 4\":28,\"today 6\":516,\"today 3\":4,\"south hanging\":80,\"hanging\":160,\"south raised hem\":74,\"cue-hemline\":148,\"lifted, no strip\":40,\"today 7\":116,\"strip 3\":40,\"strip 2\":24,\"today 5\":28,\"strip 4\":4,\"strip 5\":4,\"strip 6\":8}; digest 7efe9d19464210aaabeca8b80b013f53"
 /// The identities bulge_template_identities resolves, by kind, and the states of the sheets they reach.
 #define BULGE_IDENTITIES_RECORD "{\"shape\":3438,\"exposed\":2576,\"patch\":214,\"covering shape\":196,\"drape\":840,\"cut\":840,\"clearance\":200,\"flap\":256}; 658 states in 5 sheets"
 

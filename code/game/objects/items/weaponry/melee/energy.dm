@@ -123,7 +123,7 @@
 	else
 		heat = initial(heat)
 		STOP_PROCESSING(SSobj, src)
-	tool_behaviour = (active ? TOOL_SAW : NONE) //Lets energy weapons cut trees. Also lets them do bonecutting surgery, which is kinda metal!
+	tool_behaviour = active ? TOOL_SAW : initial(tool_behaviour) // APHELION EDIT CHANGE - ORIGINAL: tool_behaviour = (active ? TOOL_SAW : NONE) //Lets energy weapons cut trees. Also lets them do bonecutting surgery, which is kinda metal!
 	if(user)
 		balloon_alert(user, "[name] [active ? "enabled":"disabled"]")
 	playsound(src, active ? 'sound/items/weapons/saberon.ogg' : 'sound/items/weapons/saberoff.ogg', 35, TRUE)

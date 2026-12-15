@@ -76,3 +76,15 @@
   - bugfix: removing the Cursed quirk now removes its omen, and giving it back no
       longer runtimes
   - bugfix: a second omen on an already cursed mob now merges with the right values
+2026-12-14:
+  vinylspiders:
+  - bugfix: toggleable clothing such as jackets can be opened and closed again after
+      being reskinned, including skins picked in the loadout.
+  - rscdel: the HoS parade jacket no longer offers the HoS coat reskins
+  - qol: Alt-click now opens or closes the croptop bomber jacket. Alt-right-click
+      opens its reskin menu.
+  - bugfix: tgui icons now recover when the icon map fails to load, and a notice with
+      a retry button shows if it keeps failing
+  - image: moved tapered (alt) sprite down and over 1 px
+  - bugfix: Fixed several issues with item pickup, storage, and turf effects.
+  - bugfix: Fixed incorrect spray paint doses and condo exits.

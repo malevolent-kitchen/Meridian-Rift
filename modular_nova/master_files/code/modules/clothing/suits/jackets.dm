@@ -16,16 +16,7 @@
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 
 /obj/item/clothing/suit/toggle/jacket/croptop_bomber_jacket/setup_reskins()
-	AddComponent(/datum/component/reskinable_item, /datum/atom_skin/croptop_bomber_jacket)
-
-/datum/atom_skin/croptop_bomber_jacket/apply(atom/apply_to, mob/user)
-	. = ..()
-	if(isitem(apply_to)) // The toggle_icon component is evil. that's all.
-		var/obj/item/item_applied_to = apply_to
-		var/obj/item/greyscale_item = greyscale_item_path
-		item_applied_to.icon_state = greyscale_item::post_init_icon_state
-		item_applied_to.post_init_icon_state = greyscale_item::post_init_icon_state
-		item_applied_to.base_icon_state = greyscale_item::base_icon_state
+	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/croptop_bomber_jacket)
 
 /obj/item/clothing/suit/toggle/jacket/croptop_bomber_jacket/stripe
 	icon_state = "/obj/item/clothing/suit/toggle/jacket/croptop_bomber_jacket/stripe"

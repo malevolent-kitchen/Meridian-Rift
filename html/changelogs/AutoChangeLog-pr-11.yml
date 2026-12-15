@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "tgui icons now recover when the icon map fails to load, and a notice with a retry button shows if it keeps failing"

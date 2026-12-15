@@ -923,8 +923,16 @@
 		if(ishuman(carbon_target) && actually_paints)
 			var/mob/living/carbon/human/human_target = carbon_target
 			human_target.AddComponent(/datum/component/face_decal, "spray", list(EXTERNAL_ADJACENT = BODY_ADJ_LAYER), paint_color)
+		/* // APHELION EDIT REMOVAL START
 		use_charges(user, 10, FALSE)
 		var/fraction = min(1, . / reagents.maximum_volume)
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START
+		var/used = min(charges_left, 10)
+		if(!use_charges(user, used))
+			return ITEM_INTERACT_BLOCKING
+		var/fraction = used / reagents.maximum_volume
+		// APHELION EDIT ADDITION END
 		reagents.expose(carbon_target, VAPOR, fraction * volume_multiplier)
 
 	else if(actually_paints && target.is_atom_colour(paint_color, min_priority_index = WASHABLE_COLOUR_PRIORITY))

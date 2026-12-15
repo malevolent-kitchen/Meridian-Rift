@@ -175,7 +175,7 @@
 /obj/item/mod/module/drill/on_deactivation(mob/activator, display_message = TRUE, deleting = FALSE)
 	if (ballin)
 		return
-	tool_behaviour = NONE
+	tool_behaviour = initial(tool_behaviour) // APHELION EDIT CHANGE - ORIGINAL: tool_behaviour = NONE
 	UnregisterSignal(mod.wearer, COMSIG_MOVABLE_BUMP)
 
 /obj/item/mod/module/drill/on_select_use(atom/target)

@@ -41,7 +41,7 @@
 	return ..()
 
 /obj/structure/light_construct/get_turfs_to_mount_on()
-	return list(get_step(src, dir))
+	return get_mount_turfs_in_direction(dir) // APHELION EDIT CHANGE - ORIGINAL: return list(get_step(src, dir))
 
 /obj/structure/light_construct/get_cell()
 	return cell

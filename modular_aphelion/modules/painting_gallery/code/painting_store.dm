@@ -21,6 +21,8 @@
 	var/list/paintings_by_id
 	/// Enabled only after the native helper recovers and validates the live store.
 	var/store_writable = FALSE
+	/// A failed snapshot can leave the worker running even when writes are disabled.
+	var/store_connected = FALSE
 	/// Initialization or recovery failure explaining why painting writes are disabled.
 	var/store_error
 	/// One queue worker owns mutations until every pending request completes.
@@ -64,6 +66,16 @@
 	catch(var/exception/error)
 		return painting_store_failure("Painting store unavailable: [error]")
 
+/** Finish accepted painting transactions before BYOND unloads the library on exit or reboot. */
+/world/Del()
+	if(SSpersistent_paintings?.store_connected)
+		SSpersistent_paintings.store_writable = FALSE
+		SSpersistent_paintings.store_connected = FALSE
+		var/list/result = SSpersistent_paintings.store_call(list("op" = "shutdown"))
+		if(!result["ok"])
+			world.log << "Painting store shutdown failed: [SSpersistent_paintings.store_result_message(result)]"
+	return ..()
+
 /// Poll asynchronous native work cooperatively and release its caller lease after a failed response.
 /datum/controller/subsystem/persistent_paintings/proc/store_request(list/request)
 	var/list/result = store_call(request)
@@ -95,6 +107,7 @@
 	if(!info["ok"] || info["api"] != 1)
 		store_error = store_result_message(info)
 	else
+		store_connected = TRUE
 		var/list/result = store_request(list("op" = "snapshot", "source" = "live"))
 		if(result["ok"])
 			store_writable = TRUE

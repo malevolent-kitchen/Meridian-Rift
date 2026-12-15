@@ -432,6 +432,7 @@
 #include "~nova\mod_accessories.dm"
 #include "~nova\opposing_force.dm"
 #include "~nova\pecs.dm"
+#include "~nova\playtest_regressions.dm"
 #include "~nova\portal_test_helpers.dm"
 #include "~nova\preference_apply_page.dm"
 #include "~nova\preferences_import.dm"

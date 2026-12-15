@@ -710,6 +710,12 @@
 	loc = new_loc
 	Moved(old_loc, direction, TRUE, momentum_change = FALSE)
 
+// APHELION EDIT ADDITION START
+/// During turf Exited() and Entered(), loc has changed but Moved() listeners still refer to the old location.
+/atom/movable/proc/get_loc_before_move()
+	return active_movement ? active_movement[ACTIVE_MOVEMENT_OLDLOC] : loc
+
+// APHELION EDIT ADDITION END
 /// Finishes a movement of ours that something in its callbacks interrupted with another one.
 /atom/movable/proc/finish_interrupted_movement()
 	var/list/movement = active_movement

@@ -1127,6 +1127,7 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 	if(to_hide.active_storage == src)
 		to_hide.active_storage = null
 
+	LAZYREMOVE(is_using, to_hide) // APHELION EDIT ADDITION
 	if(!LAZYLEN(is_using) && ismovable(real_location))
 		var/atom/movable/movable_loc = real_location
 		movable_loc.lose_active_storage(src)
@@ -1134,13 +1135,15 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 	if (!LAZYLEN(storage_interfaces) || isnull(storage_interfaces[to_hide]))
 		return TRUE
 
+	/* // APHELION EDIT REMOVAL START
 	if(LAZYLEN(is_using))
 		is_using -= to_hide
+	*/ // APHELION EDIT REMOVAL END
 
 	if(to_hide.client)
 		to_hide.client.screen -= storage_interfaces[to_hide].list_ui_elements()
 		to_hide.client.screen -= real_location.contents
-	if(to_hide.hud_used.screen_groups[HUD_GROUP_STORAGE])
+	if(to_hide.hud_used?.screen_groups[HUD_GROUP_STORAGE]) // APHELION EDIT CHANGE - ORIGINAL: if(to_hide.hud_used.screen_groups[HUD_GROUP_STORAGE])
 		to_hide.hud_used.screen_groups[HUD_GROUP_STORAGE] -= storage_interfaces[to_hide].list_ui_elements()
 		to_hide.hud_used.screen_groups[HUD_GROUP_STORAGE] -= real_location.contents
 	QDEL_NULL(storage_interfaces[to_hide])

@@ -439,7 +439,7 @@
 /obj/item/switchblade/proc/on_transform(obj/item/source, mob/user, active)
 	SIGNAL_HANDLER
 
-	tool_behaviour = (active ? TOOL_KNIFE : NONE)
+	tool_behaviour = active ? TOOL_KNIFE : initial(tool_behaviour) // APHELION EDIT CHANGE - ORIGINAL: tool_behaviour = (active ? TOOL_KNIFE : NONE)
 
 /obj/item/switchblade/suicide_act(mob/living/user)
 	user.visible_message(span_suicide("[user] is slitting [user.p_their()] own throat with [src]! It looks like [user.p_theyre()] trying to commit suicide!"))
@@ -501,7 +501,7 @@
 	SIGNAL_HANDLER
 
 	playsound(src, 'sound/items/boxcutter_activate.ogg', 50)
-	tool_behaviour = (active ? TOOL_KNIFE : NONE)
+	tool_behaviour = active ? TOOL_KNIFE : initial(tool_behaviour) // APHELION EDIT CHANGE - ORIGINAL: tool_behaviour = (active ? TOOL_KNIFE : NONE)
 	if(active)
 		AddElement(/datum/element/cuffsnapping, snap_time_weak_handcuffs, snap_time_strong_handcuffs)
 	else

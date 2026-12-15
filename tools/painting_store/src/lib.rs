@@ -5,20 +5,23 @@ use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::ffi::{c_char, c_int, CStr, CString};
-use std::sync::{mpsc, Mutex, OnceLock};
+use std::sync::{mpsc, LazyLock, Mutex};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 const MAX_JOBS: usize = 4;
 const JOB_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const RESULT_TIMEOUT: Duration = Duration::from_secs(300);
 
+type Job = (String, Value);
+
+#[derive(Default)]
 struct Jobs {
     next: u64,
     /// Pending leases renewed by polling; completed results occupy no active slot.
     active: HashMap<String, Instant>,
     /// Bounded responses retained briefly for collection, including expired jobs.
     results: VecDeque<(String, Instant, Value)>,
-    sender: mpsc::SyncSender<(String, Value)>,
 }
 
 /// Tell a caller to refresh its snapshot because an abandoned job may have committed.
@@ -40,7 +43,7 @@ impl Jobs {
     }
 
     /// Queue work without blocking BYOND; failed sends release their reserved active slot.
-    fn submit(&mut self, value: Value, now: Instant) -> Value {
+    fn submit(&mut self, sender: &mpsc::SyncSender<Job>, value: Value, now: Instant) -> Value {
         self.expire(now);
         if self.active.len() >= MAX_JOBS {
             return store::Error::new("busy", "Collect pending jobs before submitting more")
@@ -49,7 +52,7 @@ impl Jobs {
         self.next += 1;
         let id = self.next.to_string();
         self.active.insert(id.clone(), now);
-        if self.sender.try_send((id.clone(), value)).is_err() {
+        if sender.try_send((id.clone(), value)).is_err() {
             self.active.remove(&id);
             return store::Error::new("busy", "Worker queue is full").value();
         }
@@ -112,19 +115,25 @@ impl Jobs {
     }
 }
 
-static JOBS: OnceLock<Mutex<Jobs>> = OnceLock::new();
+static JOBS: LazyLock<Mutex<Jobs>> = LazyLock::new(Mutex::default);
+// Only callers take this lock. The worker can still finish a write while shutdown waits.
+static WORKER: Mutex<Option<Worker>> = Mutex::new(None);
 
-/// Initialize the shared job registry and its single filesystem worker on first use.
-fn jobs() -> &'static Mutex<Jobs> {
-    JOBS.get_or_init(|| {
-        let (sender, receiver) = mpsc::sync_channel::<(String, Value)>(MAX_JOBS);
-        std::thread::Builder::new()
+struct Worker {
+    sender: mpsc::SyncSender<Job>,
+    thread: JoinHandle<()>,
+}
+
+impl Worker {
+    fn start() -> std::io::Result<Self> {
+        let (sender, receiver) = mpsc::sync_channel::<Job>(MAX_JOBS);
+        let thread = std::thread::Builder::new()
             .name("painting-store".into())
             .spawn(move || {
                 // Resolve the trusted game working directory once, never from a request.
                 let store = store::Store::production();
                 for (id, request) in receiver {
-                    if !jobs()
+                    if !JOBS
                         .lock()
                         .is_ok_and(|mut jobs| jobs.start(&id, Instant::now()))
                     {
@@ -147,19 +156,29 @@ fn jobs() -> &'static Mutex<Jobs> {
                         )
                         .value(),
                     };
-                    if let Ok(mut jobs) = jobs().lock() {
+                    if let Ok(mut jobs) = JOBS.lock() {
                         jobs.complete(id, value, Instant::now());
                     }
                 }
-            })
-            .expect("painting worker thread");
-        Mutex::new(Jobs {
-            next: 0,
-            active: HashMap::new(),
-            results: VecDeque::new(),
-            sender,
-        })
-    })
+            })?;
+        Ok(Self { sender, thread })
+    }
+}
+
+/// Disconnect the queue, finish accepted work and wait for the thread before DLL unload.
+fn shutdown() -> Value {
+    let mut worker = WORKER.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some(Worker { sender, thread }) = worker.take() {
+        drop(sender);
+        let joined = thread.join();
+        let mut jobs = JOBS.lock().unwrap_or_else(|error| error.into_inner());
+        jobs.active.clear();
+        jobs.results.clear();
+        if joined.is_err() {
+            return store::Error::new("worker", "Painting worker exited unexpectedly").value();
+        }
+    }
+    json!({"ok":true})
 }
 
 /// Validate the API version and dispatch synchronous control or asynchronous store work.
@@ -169,11 +188,12 @@ fn request(value: Value) -> Value {
     }
     match value.get("op").and_then(Value::as_str) {
         Some("info") => json!({"ok":true,"api":1,"version":env!("CARGO_PKG_VERSION")}),
+        Some("shutdown") => shutdown(),
         Some("poll" | "cancel") => {
             let Some(id) = value.get("job").and_then(Value::as_str) else {
                 return store::Error::new("request", "Missing job identifier").value();
             };
-            let Ok(mut jobs) = jobs().lock() else {
+            let Ok(mut jobs) = JOBS.lock() else {
                 return store::Error::new("worker", "Worker state unavailable").value();
             };
             if value["op"] == "cancel" {
@@ -183,10 +203,22 @@ fn request(value: Value) -> Value {
             }
         }
         Some("snapshot" | "submit_commit") => {
-            let Ok(mut jobs) = jobs().lock() else {
+            let Ok(mut worker) = WORKER.lock() else {
                 return store::Error::new("worker", "Worker state unavailable").value();
             };
-            jobs.submit(value, Instant::now())
+            let worker = match worker.as_ref() {
+                Some(running) => running,
+                None => match Worker::start() {
+                    Ok(started) => worker.insert(started),
+                    Err(_) => {
+                        return store::Error::new("worker", "Cannot start painting worker").value()
+                    }
+                },
+            };
+            let Ok(mut jobs) = JOBS.lock() else {
+                return store::Error::new("worker", "Worker state unavailable").value();
+            };
+            jobs.submit(&worker.sender, value, Instant::now())
         }
         _ => store::Error::new("request", "Unknown operation").value(),
     }
@@ -228,23 +260,35 @@ pub unsafe extern "C" fn painting_store_call(
 mod tests {
     use super::*;
 
+    /// Shutdown must drain accepted writes, allow a second call and leave the next world clean.
+    #[test]
+    fn shutdown_drains_the_worker_and_can_run_twice() {
+        let stop = || request(json!({"api":1, "op":"shutdown"}));
+        assert_eq!(stop()["ok"], true);
+        for _ in 0..2 {
+            let job = request(json!({"api":1, "op":"snapshot", "source":"nova"}));
+            assert_eq!(job["ok"], true);
+            assert_eq!(stop()["ok"], true);
+            assert_eq!(stop()["ok"], true);
+            let poll = request(json!({"api":1, "op":"poll", "job":job["job"]}));
+            assert_eq!(poll["error"]["code"], "expired");
+        }
+    }
+
     /// Create an isolated job registry whose queue the test can drain explicitly.
-    fn fixture() -> (Jobs, mpsc::Receiver<(String, Value)>) {
+    fn fixture() -> (Jobs, mpsc::SyncSender<Job>, mpsc::Receiver<Job>) {
         let (sender, receiver) = mpsc::sync_channel(MAX_JOBS);
-        (
-            Jobs {
-                next: 0,
-                active: HashMap::new(),
-                results: VecDeque::new(),
-                sender,
-            },
-            receiver,
-        )
+        (Jobs::default(), sender, receiver)
     }
 
     /// Submit and dequeue one test job, checking that the caller receives its identifier.
-    fn submit(jobs: &mut Jobs, receiver: &mpsc::Receiver<(String, Value)>, now: Instant) -> String {
-        let response = jobs.submit(json!({"op":"snapshot","source":"live"}), now);
+    fn submit(
+        jobs: &mut Jobs,
+        sender: &mpsc::SyncSender<Job>,
+        receiver: &mpsc::Receiver<Job>,
+        now: Instant,
+    ) -> String {
+        let response = jobs.submit(sender, json!({"op":"snapshot","source":"live"}), now);
         assert_eq!(response["ok"], true);
         let (id, _) = receiver.try_recv().unwrap();
         assert_eq!(response["job"], id);
@@ -254,15 +298,15 @@ mod tests {
     /// Check that retained results consume no active capacity and cannot be collected twice.
     #[test]
     fn completed_jobs_do_not_block_submissions_and_are_collected_once() {
-        let (mut jobs, receiver) = fixture();
+        let (mut jobs, sender, receiver) = fixture();
         let now = Instant::now();
         let mut completed = Vec::new();
         for _ in 0..MAX_JOBS {
-            let id = submit(&mut jobs, &receiver, now);
+            let id = submit(&mut jobs, &sender, &receiver, now);
             jobs.complete(id.clone(), json!({"ok":true,"pending":false}), now);
             completed.push(id);
         }
-        let pending = submit(&mut jobs, &receiver, now);
+        let pending = submit(&mut jobs, &sender, &receiver, now);
         assert_eq!(jobs.active.len(), 1);
         assert_eq!(jobs.results.len(), MAX_JOBS);
         assert_eq!(jobs.poll(&completed[0], now)["ok"], true);
@@ -275,14 +319,17 @@ mod tests {
     /// Check that expired callers free capacity even if their worker later reports success.
     #[test]
     fn abandoned_jobs_expire_and_late_completion_does_not_resurrect_them() {
-        let (mut jobs, receiver) = fixture();
+        let (mut jobs, sender, receiver) = fixture();
         let now = Instant::now();
         let ids: Vec<_> = (0..MAX_JOBS)
-            .map(|_| submit(&mut jobs, &receiver, now))
+            .map(|_| submit(&mut jobs, &sender, &receiver, now))
             .collect();
-        assert_eq!(jobs.submit(json!({}), now)["error"]["code"], "busy");
+        assert_eq!(
+            jobs.submit(&sender, json!({}), now)["error"]["code"],
+            "busy"
+        );
         let later = now + JOB_IDLE_TIMEOUT;
-        let pending = submit(&mut jobs, &receiver, later);
+        let pending = submit(&mut jobs, &sender, &receiver, later);
         assert_eq!(jobs.active.len(), 1);
         jobs.complete(ids[0].clone(), json!({"ok":true,"changed":true}), later);
         assert_eq!(jobs.poll(&ids[0], later)["error"]["code"], "expired");
@@ -293,9 +340,9 @@ mod tests {
     /// Check that regular polls preserve a result beyond the original submission lease.
     #[test]
     fn polling_keeps_a_long_running_transaction_collectible() {
-        let (mut jobs, receiver) = fixture();
+        let (mut jobs, sender, receiver) = fixture();
         let now = Instant::now();
-        let id = submit(&mut jobs, &receiver, now);
+        let id = submit(&mut jobs, &sender, &receiver, now);
         assert!(jobs.start(&id, now));
         let before_expiry = now + JOB_IDLE_TIMEOUT - Duration::from_secs(1);
         assert_eq!(jobs.poll(&id, before_expiry)["pending"], true);
@@ -307,9 +354,9 @@ mod tests {
     /// Check that cancellation prevents work which has not started from executing.
     #[test]
     fn cancelling_a_queued_job_skips_its_transaction() {
-        let (mut jobs, receiver) = fixture();
+        let (mut jobs, sender, receiver) = fixture();
         let now = Instant::now();
-        let id = submit(&mut jobs, &receiver, now);
+        let id = submit(&mut jobs, &sender, &receiver, now);
         assert_eq!(jobs.cancel(&id, now)["error"]["code"], "expired");
         assert!(jobs.active.is_empty());
         assert!(!jobs.start(&id, now));
@@ -319,9 +366,9 @@ mod tests {
     /// Check that finishing an authorized write cannot restore a cancelled caller lease.
     #[test]
     fn cancelling_a_running_job_keeps_late_completion_expired() {
-        let (mut jobs, receiver) = fixture();
+        let (mut jobs, sender, receiver) = fixture();
         let now = Instant::now();
-        let id = submit(&mut jobs, &receiver, now);
+        let id = submit(&mut jobs, &sender, &receiver, now);
         assert!(jobs.start(&id, now));
         jobs.cancel(&id, now);
         jobs.complete(id.clone(), json!({"ok":true,"changed":true}), now);
@@ -332,11 +379,11 @@ mod tests {
     /// Check both count and age bounds on results whose callers never collect them.
     #[test]
     fn uncollected_results_are_bounded_and_expire() {
-        let (mut jobs, receiver) = fixture();
+        let (mut jobs, sender, receiver) = fixture();
         let now = Instant::now();
         let mut ids = Vec::new();
         for _ in 0..MAX_JOBS + 1 {
-            let id = submit(&mut jobs, &receiver, now);
+            let id = submit(&mut jobs, &sender, &receiver, now);
             jobs.complete(id.clone(), json!({"ok":true}), now);
             ids.push(id);
         }
@@ -353,16 +400,19 @@ mod tests {
     /// Check that a saturated worker queue releases rejected submissions for later retry.
     #[test]
     fn full_worker_queue_does_not_leak_active_slots() {
-        let (mut jobs, receiver) = fixture();
+        let (mut jobs, sender, receiver) = fixture();
         let now = Instant::now();
         for _ in 0..MAX_JOBS {
-            let response = jobs.submit(json!({}), now);
+            let response = jobs.submit(&sender, json!({}), now);
             assert_eq!(response["ok"], true);
             jobs.cancel(response["job"].as_str().unwrap(), now);
         }
-        assert_eq!(jobs.submit(json!({}), now)["error"]["code"], "busy");
+        assert_eq!(
+            jobs.submit(&sender, json!({}), now)["error"]["code"],
+            "busy"
+        );
         assert!(jobs.active.is_empty());
         while receiver.try_recv().is_ok() {}
-        submit(&mut jobs, &receiver, now);
+        submit(&mut jobs, &sender, &receiver, now);
     }
 }

@@ -91,6 +91,11 @@
 /datum/progressbar/proc/on_user_delete(datum/source)
 	SIGNAL_HANDLER
 
+	// APHELION EDIT ADDITION START
+	// Another listener can delete the bar before this callback runs.
+	if(!user)
+		return
+	// APHELION EDIT ADDITION END
 	user.progressbars = null //We can simply nuke the list and stop worrying about updating other prog bars if the user itself is gone.
 	user = null
 	qdel(src)

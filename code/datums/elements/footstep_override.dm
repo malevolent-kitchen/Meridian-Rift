@@ -35,8 +35,9 @@
 
 /datum/element/footstep_override/Detach(atom/movable/source)
 	UnregisterSignal(source, COMSIG_MOVABLE_MOVED)
-	if(isturf(source.loc))
-		vacate_turf(source, source.loc)
+	var/atom/location = source.get_loc_before_move() // APHELION EDIT ADDITION
+	if(isturf(location)) // APHELION EDIT CHANGE - ORIGINAL: if(isturf(source.loc))
+		vacate_turf(source, location) // APHELION EDIT CHANGE - ORIGINAL: vacate_turf(source, source.loc)
 	return ..()
 
 /datum/element/footstep_override/proc/on_moved(atom/movable/source, atom/oldloc)

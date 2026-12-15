@@ -410,6 +410,10 @@
 /obj/item/clothing/suit/armor/hos/trenchcoat/winter/setup_reskins()
 	return
 
+// The coat skins have no open states
+/obj/item/clothing/suit/armor/hos/hos_formal/setup_reskins()
+	return
+
 /obj/item/clothing/suit/armor/bulletproof
 	desc = "A Type-III-NT-P heavy bulletproof vest that excels in protecting the wearer against traditional projectile weaponry and explosives to a minor extent."
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON

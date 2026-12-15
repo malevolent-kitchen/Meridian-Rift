@@ -6,6 +6,10 @@ GLOBAL_LIST_EMPTY_TYPED(atom_skins, /datum/atom_skin)
 		GLOB.atom_skins = init_subtypes_w_path_keys(/datum/atom_skin)
 	return GLOB.atom_skins
 
+// APHELION EDIT ADDITION START - Greyscale reskins
+/// Reuse the item's map preview when the skin has no distinct icon state.
+#define USES_BASE_GREYSCALE_PREVIEW(skin) (isnull(skin.new_icon_state) || skin.new_icon_state == skin.greyscale_item_path::post_init_icon_state)
+// APHELION EDIT ADDITION END
 /// Sets the atom's varname to newvalue if newvalue is not null, otherwise resets it to its initial value if resetcondition is true
 #define APPLY_VAR_OR_RESET_INITIAL(atom, varname, newvalue, resetcondition) \
 	if(newvalue) {atom.##varname = (##newvalue) } else if(resetcondition) { atom.##varname = initial(atom.##varname) }

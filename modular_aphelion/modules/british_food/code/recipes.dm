@@ -139,5 +139,9 @@
 	dish_category = DISH_PASTRY
 	meal_category = MEAL_SNACK
 
+/datum/crafting_recipe/food/reaction/beerbatter
+	reaction = /datum/chemical_reaction/drink/beerbatter
+	dish_category = DISH_BREAD
+
 /datum/crafting_recipe/food/reaction/soup/welsh_cawl
 	reaction = /datum/chemical_reaction/food/soup/welsh_cawl

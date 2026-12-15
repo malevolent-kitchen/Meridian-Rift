@@ -5,7 +5,7 @@
 	icon_state = "elwelder"
 	light_power = 1
 	light_color = LIGHT_COLOR_HALOGEN
-	tool_behaviour = NONE
+	tool_behaviour = null // APHELION EDIT CHANGE - ORIGINAL: tool_behaviour = NONE
 	toolspeed = 0.2
 	power_use_amount = POWER_CELL_USE_LOW
 	// We don't use fuel
@@ -50,7 +50,7 @@
 	force = initial(force)
 	damtype = BRUTE
 	set_light_on(powered)
-	tool_behaviour = NONE
+	tool_behaviour = initial(tool_behaviour) // APHELION EDIT CHANGE - ORIGINAL: tool_behaviour = NONE
 	update_appearance()
 	STOP_PROCESSING(SSobj, src)
 
