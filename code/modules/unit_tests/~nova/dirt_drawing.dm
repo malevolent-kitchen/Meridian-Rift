@@ -2580,7 +2580,7 @@
 	TEST_ASSERT_EQUAL(length(serials), DIRT_MAX_SPLATS, "Past the cap the body holds [length(serials)] splats, not [DIRT_MAX_SPLATS].")
 	TEST_ASSERT(min(serials) > last_mess && (SSdirt.serial in serials), "Past the cap the body holds splats [min(serials)] to [max(serials)], not the newest: the mess, landed first (up to [last_mess]), should go first.")
 	var/drawn_overlays = length(body.overlays)
-	TEST_NOTICE(src, "Dressed, with a tail, wings, horns, braided hair and a butt, the body draws [clean_overlays] overlays clean and [drawn_overlays] dirty at the cap, of the [MAX_ATOM_OVERLAYS] it may.")
+	log_test("Dressed, with a tail, wings, horns, braided hair and a butt, the body draws [clean_overlays] overlays clean and [drawn_overlays] dirty at the cap, of the [MAX_ATOM_OVERLAYS] it may.")
 	// room for whatever else a round puts on a body
 	TEST_ASSERT(drawn_overlays < MAX_ATOM_OVERLAYS - 40, "A body dirty everywhere at the cap draws [drawn_overlays] overlays, within 40 of MAX_ATOM_OVERLAYS ([MAX_ATOM_OVERLAYS]).")
 	check_surfaces(body, parts)

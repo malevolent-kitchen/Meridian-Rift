@@ -112,7 +112,7 @@
 				if(bad <= 20)
 					TEST_FAIL("[sheet_name] [state]: [problem]")
 	var/identities = "[json_encode(counts)]; [length(visited)] states in [length(sheets)] sheets"
-	TEST_NOTICE(src, "Identities resolved: [identities] visited.")
+	log_test("Identities resolved: [identities] visited.")
 	TEST_ASSERT_EQUAL(identities, BULGE_IDENTITIES_RECORD, "Identities resolved, by kind, and sheet states reached")
 
 /**
@@ -308,7 +308,7 @@
 					check(bulge_patch_keep(cut), null, "[cut.icon_state] keep mask")
 	sortTim(raw, GLOBAL_PROC_REF(cmp_text_asc))
 	var/derivation = "[json_encode(counts)]; [length(covering)] covering; digest [md5(jointext(raw, "\n"))]"
-	TEST_NOTICE(src, "Derived [derivation]; [errors] errors, in [round(rustg_time_microseconds("bulge_derivation") / 1000)] ms.")
+	log_test("Derived [derivation]; [errors] errors, in [round(rustg_time_microseconds("bulge_derivation") / 1000)] ms.")
 	TEST_ASSERT_EQUAL(errors, 0, "States derived as nothing, or masks drawn otherwise than their pixels")
 	TEST_ASSERT_EQUAL(derivation, BULGE_DERIVATION_RECORD, "What is derived past small_cap: a change to it needs approval (check the bulges it changes), then a new record")
 
@@ -488,7 +488,7 @@
 							check_human(spec, fit, cover, legs, length_inches, literals)
 	sortTim(raw, GLOBAL_PROC_REF(cmp_text_asc))
 	var/derivation = "[json_encode(counts)]; digest [md5(jointext(raw, "\n"))]"
-	TEST_NOTICE(src, "Fitted [derivation]; [errors] errors, in [round(rustg_time_microseconds("bulge_hem_derivation") / 1000)] ms.")
+	log_test("Fitted [derivation]; [errors] errors, in [round(rustg_time_microseconds("bulge_hem_derivation") / 1000)] ms.")
 	TEST_ASSERT_EQUAL(errors, 0, "Fits that break the rule's invariants")
 	TEST_ASSERT_EQUAL(derivation, BULGE_HEM_RECORD, "What the per-shape reveal hem fits: a change to it needs approval (check the bulges it changes), then a new record")
 
@@ -630,7 +630,7 @@
 						TEST_FAIL("[what]: the Human loincloth is not today's.")
 	sortTim(raw, GLOBAL_PROC_REF(cmp_text_asc))
 	var/derivation = "[json_encode(counts)]; digest [md5(jointext(raw, "\n"))]"
-	TEST_NOTICE(src, "Fitted [derivation]; [errors] errors, in [round(rustg_time_microseconds("bulge_loin_derivation") / 1000)] ms.")
+	log_test("Fitted [derivation]; [errors] errors, in [round(rustg_time_microseconds("bulge_loin_derivation") / 1000)] ms.")
 	TEST_ASSERT_EQUAL(errors, 0, "Fits that break the rule's invariants")
 	TEST_ASSERT_EQUAL(derivation, BULGE_LOIN_RECORD, "What the per-shape loincloth hem fits: a change to it needs approval (check the bulges it changes), then a new record")
 

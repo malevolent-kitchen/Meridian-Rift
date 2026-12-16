@@ -297,7 +297,7 @@
 		var/list/payload = editor.ui_data(null)["cyborg_customization"]
 		TEST_ASSERT_NULL(payload["body"], "Ordinary UI updates must not retransmit chassis images.")
 		if(cycle == 1)
-			TEST_NOTICE(src, "Creator payload JSON characters: dynamic [length(json_encode(payload))], private resources [length(json_encode(editor.preview_resources))]. Closed gallery, Drake north, default parts.")
+			log_test("Creator payload JSON characters: dynamic [length(json_encode(payload))], private resources [length(json_encode(editor.preview_resources))]. Closed gallery, Drake north, default parts.")
 			TEST_ASSERT(payload["save_status"]["session_only"], "A memory-only sidecar claimed durable saving.")
 		payload += editor.ui_static_data(null)["cyborg_resources"]
 		if(cycle == 1)
