@@ -29,6 +29,13 @@
 // modular_aphelion\modules\bug_reporting\code\bug_reporting_screenshot.dm
 // modular_aphelion\modules\bug_reporting\code\bug_reporting_view.dm
 // APHELION EDIT ADDITION END - BUG_REPORTING
+// APHELION EDIT ADDITION START - POWER_MONITOR
+// Keep ownership outside the generated includes so Dream Maker preserves it.
+// modular_aphelion\modules\power_monitor\code\power_allocation.dm
+// modular_aphelion\modules\power_monitor\code\power_map.dm
+// modular_aphelion\modules\power_monitor\code\power_meter.dm
+// modular_aphelion\modules\power_monitor\code\power_monitor.dm
+// APHELION EDIT ADDITION END - POWER_MONITOR
 // BEGIN_INCLUDE
 #include "__odlint.dm"
 #include "_maps\_basemap.dm"
@@ -7590,6 +7597,10 @@
 #include "modular_aphelion\modules\painting_gallery\code\nova_import.dm"
 #include "modular_aphelion\modules\painting_gallery\code\painting_achievements.dm"
 #include "modular_aphelion\modules\painting_gallery\code\painting_store.dm"
+#include "modular_aphelion\modules\power_monitor\code\power_allocation.dm"
+#include "modular_aphelion\modules\power_monitor\code\power_map.dm"
+#include "modular_aphelion\modules\power_monitor\code\power_meter.dm"
+#include "modular_aphelion\modules\power_monitor\code\power_monitor.dm"
 #include "modular_aphelion\modules\species_page\code\species_families.dm"
 #include "modular_aphelion\modules\species_page\code\species_holidays.dm"
 #include "modular_aphelion\modules\species_page\code\species_page.dm"
