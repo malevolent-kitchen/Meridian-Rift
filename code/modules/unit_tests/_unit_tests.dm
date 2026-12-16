@@ -73,10 +73,6 @@
 #define UNIT_TEST_FOCUS (1<<0)
 /// This unit test only runs on specially designated unit test maps (Should only ever be one).
 #define UNIT_TEST_DEBUG_MAP_ONLY (1<<1)
-// APHELION EDIT ADDITION START - Run expensive tests in parallel with the main suite.
-/// Use this flag for independent tests that take several minutes on the unit test map.
-#define UNIT_TEST_EXPENSIVE (1<<2)
-// APHELION EDIT ADDITION END
 
 #define UNIT_TEST_BASIC (UNIT_TEST_DEBUG_MAP_ONLY)
 #define UNIT_TEST_MAP_TEST (NONE)

@@ -3,9 +3,8 @@ set -euo pipefail
 
 MAP=$1
 MAP_CONFIG=${2:-""}
-TEST_GROUP=${3:-all}
 
-echo "Testing $MAP ($TEST_GROUP)"
+echo "Testing $MAP"
 
 tools/deploy.sh ci_test
 
@@ -22,7 +21,7 @@ fi
 cp "_maps/map_jsons/$MAP.json" ci_test/data/next_map.json
 
 cd ci_test
-DreamDaemon tgstation.dmb -close -trusted -verbose -params "log-directory=ci&unit-test-group=$TEST_GROUP"
+DreamDaemon tgstation.dmb -close -trusted -verbose -params "log-directory=ci"
 
 cd ..
 

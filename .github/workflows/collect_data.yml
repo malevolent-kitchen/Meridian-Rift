@@ -81,25 +81,20 @@ jobs:
         with:
           avoid_downloading: true
 
-      # APHELION EDIT CHANGE START - Skip alternate runs that the regular tests cover.
+      # APHELION EDIT CHANGE START - Alternate runs omit maps.txt and select different unit tests. Only collapse identical alternates.
       - name: Wait for build information
         wait: [restore_or_install_byond, map_finder, max_required_byond_client]
 
       - name: Select alternate tests and build versions
         id: setup_required_build_versions
         env:
-          MAPS: ${{ steps.map_finder.outputs.maps }}
           MAX_CLIENT: ${{ steps.max_required_byond_client.outputs.max_required_byond_client }}
         run: |
-          jq -nRr --argjson maps "$MAPS" '
+          jq -nRr '
             {major: env.BYOND_MAJOR, minor: env.BYOND_MINOR} as $default
             | [inputs
               | capture("^(?<major>[0-9]+)[.](?<minor>[0-9]+): (?<map>[^;]+);?(?<max_client_version>[0-9]+)?$")
-              | .map as $map
-              | select({major, minor} != $default
-                  or (.max_client_version // env.MAX_CLIENT) != env.MAX_CLIENT
-                  or ($maps.paths | index($map) == null))
-            ] as $alternate
+            ] | unique_by(.major, .minor, .map, (.max_client_version // env.MAX_CLIENT)) as $alternate
             | "alternate_tests=\($alternate | @json)",
               "required_build_versions=\(([$default] + $alternate) | map({major, minor}) | unique | @json)"
           ' .github/alternate_byond_versions.txt >> "$GITHUB_OUTPUT"
