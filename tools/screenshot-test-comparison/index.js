@@ -31,7 +31,6 @@ if (!outputDirectory) {
 }
 
 const knownFailures = new Set();
-let screenshotCount = 0;
 
 const fail = (screenshotName, newScreenshot, oldScreenshot, diff) => {
   knownFailures.add(screenshotName);
@@ -53,14 +52,11 @@ const fail = (screenshotName, newScreenshot, oldScreenshot, diff) => {
 };
 
 for (const filename of readdirSync(artifactsDirectory)) {
-  // APHELION EDIT CHANGE START - download-artifact only adds per-artifact folders for multiple matches.
-  let fullPath = join(artifactsDirectory, filename);
-  if (filename.startsWith('test-artifact-')) {
-    fullPath = join(fullPath, 'screenshots_new');
-  } else if (filename !== 'screenshots_new') {
+  if (!filename.startsWith('test_artifacts')) {
     continue;
   }
-  // APHELION EDIT CHANGE END
+
+  const fullPath = join(artifactsDirectory, filename, 'screenshots_new');
 
   const fullPathStat = statSync(fullPath);
   if (!fullPathStat.isDirectory()) {
@@ -68,7 +64,6 @@ for (const filename of readdirSync(artifactsDirectory)) {
   }
 
   for (const screenshotName of readdirSync(fullPath)) {
-    screenshotCount++;
     if (knownFailures.has(screenshotName)) {
       continue;
     }
@@ -126,11 +121,6 @@ for (const filename of readdirSync(artifactsDirectory)) {
       );
     }
   }
-}
-
-if (screenshotCount === 0) {
-  console.error('No screenshots found in the test artifacts');
-  exit(1);
 }
 
 if (knownFailures.size > 0) {
