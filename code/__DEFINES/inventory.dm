@@ -218,6 +218,11 @@ DEFINE_BITFIELD(body_parts_covered, list(
 #define CLOTHING_BIG_LEGS_VARIATION (1<<17)
 /// The sprite mask particularly for the big legs type taur bodyshape
 #define CLOTHING_BIG_LEGS_MASK (1<<18)
+// APHELION EDIT ADDITION START - BIG_LEGS
+/// Use the skirt hem instead of trousers. Keep this with the variation flags so disguises copy it.
+#define CLOTHING_BIG_LEGS_SKIRT (1<<19)
+#define CLOTHING_BIG_LEGS_SKIRT_MASK (CLOTHING_BIG_LEGS_MASK|CLOTHING_BIG_LEGS_SKIRT)
+// APHELION EDIT ADDITION END
 // NOVA EDIT ADDITION END
 
 //flags for covering body parts

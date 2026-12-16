@@ -62,6 +62,9 @@
 		target_bodypart.limb_id        = initial(target_bodypart.limb_id)
 		target_bodypart.is_dimorphic   = initial(target_bodypart.is_dimorphic)
 		target_bodypart.current_style  = null
+		// Taur legs get their specific shape in on_adding(). A reused preview also needs the current choice.
+		if(target_bodypart.bodyshape & BODYSHAPE_TAUR_GENERIC)
+			target_bodypart.bodyshape = (target_bodypart.bodyshape & ~BODYSHAPE_TAUR_GENERIC) | target.get_taur_mode()
 		target_bodypart.clear_augment_finish()
 		if(should_greyscale_limbs)
 			target_bodypart.change_appearance(icon = BODYPART_ICON_HUMANOID, id = SPECIES_HUMANOID, greyscale = TRUE, update_owner = FALSE)

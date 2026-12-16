@@ -26,6 +26,14 @@
 		check_snouted(item_path, icon_state)
 		check_species_files(item_path, icon_state, variants)
 
+	// The first color belongs to the jacket. The trousers use the second.
+	var/datum/greyscale_config/naval = SSgreyscale.configurations["[/datum/greyscale_config/officersnaval/worn]"]
+	TEST_ASSERT_EQUAL(naval.leg_color_id("officersnaval"), 2, "Naval trousers took their jacket's color.")
+	var/datum/greyscale_config/jester = SSgreyscale.configurations["[/datum/greyscale_config/jester_suit/worn]"]
+	TEST_ASSERT_EQUAL(jester.leg_color_id("jester_map"), NONE, "The jester's two legs have different colors.")
+	check_big_legs_loadout()
+	check_vox_trousers()
+
 /// Creates a blacklist of items that get their variation icons at runtime, so whatever they're compiled with is meaningless.
 /// MOD parts get theirs from the theme (mod_theme.dm); the sleeping bag is the same kind of item.
 /// There's probably going to be more like this, add as needed when they start failing.
@@ -158,6 +166,9 @@
 	var/flags = initial(item_path.supports_variations_flags)
 	var/wants_variation = (flags & CLOTHING_BIG_LEGS_VARIATION)
 
+	if((flags & CLOTHING_BIG_LEGS_SKIRT) && !(flags & CLOTHING_BIG_LEGS_MASK))
+		TEST_FAIL("[item_path] sets CLOTHING_BIG_LEGS_SKIRT without CLOTHING_BIG_LEGS_MASK. Use CLOTHING_BIG_LEGS_SKIRT_MASK.")
+
 	if(wants_variation && (flags & CLOTHING_BIG_LEGS_MASK))
 		TEST_FAIL("[item_path] sets both CLOTHING_BIG_LEGS_MASK and CLOTHING_BIG_LEGS_VARIATION - the variation wins and the mask never applies.")
 
@@ -172,6 +183,58 @@
 		TEST_FAIL("[item_path] sets CLOTHING_BIG_LEGS_VARIATION but \"[icon_state]\" is missing from '[BIG_LEGS_UNIFORM_FILE]'.")
 	if(!icon_exists(BIG_LEGS_STANCED_UNIFORM_FILE, icon_state))
 		TEST_FAIL("[item_path] sets CLOTHING_BIG_LEGS_VARIATION but \"[icon_state]\" is missing from '[BIG_LEGS_STANCED_UNIFORM_FILE]'.")
+
+/// The menu and Ghost Cafe should draw the same Big Legs hem, tinted once with the selected skirt color.
+/datum/unit_test/clothing_variation_icons/proc/check_big_legs_loadout()
+	var/datum/preferences/prefs = allocate(/datum/preferences/preferences_import_test, allocate(/datum/client_interface))
+	prefs.write_preference(GLOB.preference_entries[/datum/preference/choiced/species], SPECIES_HUMAN)
+	prefs.write_preference(GLOB.preference_entries[/datum/preference/toggle/allow_mismatched_parts], TRUE)
+	prefs.write_preference(GLOB.preference_entries[/datum/preference/toggle/mutant_toggle/taur], TRUE)
+	var/skirt_color = "#9950CA"
+	var/list/loadout = list(
+		/obj/item/clothing/under/suit/nova/recolorable/skirt = list(INFO_GREYSCALE = "[skirt_color]#FFFFFF#FFFFFF#743299"),
+	)
+	prefs.write_preference(GLOB.preference_entries[/datum/preference/loadout], list("Default" = loadout))
+	prefs.preview_pref = PREVIEW_PREF_LOADOUT
+
+	var/mob/living/carbon/human/dummy/consistent/preview = allocate(/mob/living/carbon/human/dummy/consistent)
+	var/list/templates = list(
+		/datum/sprite_accessory/taur/biglegs = /datum/greyscale_config/digitigrade/big_leg,
+		/datum/sprite_accessory/taur/biglegs/stanced = /datum/greyscale_config/digitigrade/big_leg_stanced,
+	)
+	for(var/datum/sprite_accessory/taur/legs as anything in templates)
+		prefs.write_preference(GLOB.preference_entries[/datum/preference/choiced/mutant_choice/taur], legs::name)
+		preview.wipe_state()
+		prefs.render_new_preview_appearance(preview)
+		var/mob/living/carbon/human/consistent/visitor = allocate(/mob/living/carbon/human/consistent)
+		visitor.mind_initialize()
+		prefs.safe_transfer_prefs_to(visitor)
+		visitor.equip_outfit_and_loadout(/datum/outfit/ghostcafe, prefs, allow_mechanical_loadout_items = FALSE)
+
+		var/expected = leg_template_hem(SSgreyscale.GetColoredIconByType(templates[legs], skirt_color), "skirt_worn")
+		for(var/mob/living/carbon/human/wearer as anything in list(preview, visitor))
+			TEST_ASSERT_EQUAL(wearer.bodyshape & BODYSHAPE_TAUR_BIG_LEGS_ALL, legs::taur_mode, "[wearer.type] lost [legs::name].")
+			var/image/uniform = bulge_drawn_leaf(bulge_drawn_root(wearer.overlays_standing[UNIFORM_LAYER]))
+			TEST_ASSERT_NOTNULL(uniform, "[wearer.type] did not draw the suitskirt.")
+			TEST_ASSERT_EQUAL(leg_template_hem(uniform.icon, uniform.icon_state), expected, "[wearer.type] did not draw the [legs::name] skirt in [skirt_color].")
+
+/// The buckle and belt use the first two colors. Both cuts of the trousers use the third.
+/datum/unit_test/clothing_variation_icons/proc/check_vox_trousers()
+	var/datum/species/vox/vox = allocate(/datum/species/vox)
+	var/obj/item/clothing/under/pants/slacks/slacks = allocate(/obj/item/clothing/under/pants/slacks)
+	var/trouser_color = "#9950CA"
+	slacks.set_greyscale("#FFFFFF#333333[trouser_color]")
+	var/vox_icon = vox.generate_vox_clothing_icon(LOADOUT_ITEM_UNIFORM, slacks, /datum/greyscale_config/vox_pants)
+	TEST_ASSERT_NOTNULL(vox_icon, "Vox slacks had no generated icon.")
+	var/expected = leg_template_hem(SSgreyscale.GetColoredIconByType(/datum/greyscale_config/vox_pants, trouser_color), "pants")
+	for(var/state in list("slacks", "slacks_d"))
+		TEST_ASSERT_EQUAL(leg_template_hem(vox_icon, state), expected, "Vox [state] did not use the trouser color.")
+
+/// Compare the rows replaced by replace_icon_legs() in every direction.
+/datum/unit_test/clothing_variation_icons/proc/leg_template_hem(file, state)
+	var/icon/hem = icon(file, state)
+	hem.Crop(1, 1, hem.Width(), 11)
+	return markings_baseline_signature(hem)["pixels_md5"]
 
 /*
  * Snouted

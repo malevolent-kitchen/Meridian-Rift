@@ -376,7 +376,7 @@
 		wearer.update_clothing(equipped_slot)
 	return CLICK_ACTION_SUCCESS
 
-/obj/item/clothing/head/cone_of_shame/equipped(mob/living/user, slot)
+/obj/item/clothing/head/cone_of_shame/visual_equipped(mob/living/user, slot)
 	if(slot & slot_flags)
 		update_layer(user)
 		RegisterSignal(user, COMSIG_ATOM_POST_DIR_CHANGE, PROC_REF(on_dir_change))
@@ -399,9 +399,9 @@
 	// renders behind hair only when facing exactly south, and above pretty much anything on the head any other direction
 	// diagonals render as east/west first so only need the exact cardinal
 	if(wearer.dir == SOUTH)
-		alternate_worn_layer = HAIR_LAYER + 0.1
+		alternate_worn_layer = BENEATH_HAIR_LAYER
 	else
-		alternate_worn_layer = ABOVE_BODY_FRONT_HEAD_LAYER - 0.1
+		alternate_worn_layer = initial(alternate_worn_layer)
 	wearer.update_clothing(wearer.get_slot_by_item(src))
 
 /obj/item/clothing/head/cone_of_shame/update_icon_state()

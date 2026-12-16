@@ -143,26 +143,31 @@
 	if(cached_icon)
 		return cached_icon
 
-	var/icon/base_icon = icon(source_file, source_state)
-	// Match digitigrade masks: keep a single GAGS color, otherwise sample the source.
-	var/template_color = template_color_override || item.greyscale_colors
-	if(isnull(template_color) || length(SSgreyscale.ParseColorString(template_color)) != 1)
-		if(item_slot == LOADOUT_ITEM_GLOVES)
-			template_color = get_vox_glove_color(base_icon)
-		else
-			template_color = item.get_general_color(base_icon)
-	var/icon/replacement = icon(SSgreyscale.GetColoredIconByType(template_config, template_color), template_state)
 	var/icon/result = icon()
 	if(item_slot == LOADOUT_ITEM_UNIFORM)
 		// build_worn_icon can request the item state even when worn_icon_state differs.
-		var/list/states = list(source_state, "[source_state]_d", item.icon_state, "[item.icon_state]_d")
+		var/list/states = list(source_state, "[source_state]_d")
+		if(item.icon_state != source_state)
+			states += list(item.icon_state, "[item.icon_state]_d")
 		for(var/state in states)
 			var/state_to_copy = state
 			if(!icon_exists(source_file, state_to_copy))
 				state_to_copy = (state == "[item.icon_state]_d") ? "[source_state]_d" : source_state
-			if(icon_exists(source_file, state_to_copy))
-				result.Insert(replace_icon_legs(icon(source_file, state_to_copy), replacement), state)
+				if(!icon_exists(source_file, state_to_copy))
+					continue
+			var/icon/uniform = icon(source_file, state_to_copy)
+			var/leg_color = template_color_override || item.get_leg_template_color(uniform, item.greyscale_colors, state_to_copy)
+			var/icon/legs = icon(SSgreyscale.GetColoredIconByType(template_config, leg_color), template_state)
+			result.Insert(replace_icon_legs(uniform, legs), state)
 	else
+		var/template_color = template_color_override || item.greyscale_colors
+		if(isnull(template_color) || length(SSgreyscale.ParseColorString(template_color)) != 1)
+			var/icon/base_icon = icon(source_file, source_state)
+			if(item_slot == LOADOUT_ITEM_GLOVES)
+				template_color = get_vox_glove_color(base_icon)
+			else
+				template_color = item.get_general_color(base_icon)
+		var/icon/replacement = icon(SSgreyscale.GetColoredIconByType(template_config, template_color), template_state)
 		result.Insert(replacement, source_state)
 	// Like GAGS GenerateBundle(), finish lazy icon operations before caching the file.
 	result.GetPixel(1, 1)

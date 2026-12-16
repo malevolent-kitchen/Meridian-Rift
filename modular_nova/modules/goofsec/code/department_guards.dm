@@ -79,105 +79,105 @@
 	name = "customs agent skirt"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/skirt/cargo"
 	greyscale_colors = "#39393F#ba832f#ba832f#39393F"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/skirt/engineering
 	worn_icon_digi = null
 	name = "engineering guard skirt"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/skirt/engineering"
 	greyscale_colors = "#ee7900#a78962#FFE12F#FFE12F"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/skirt/science
 	worn_icon_digi = null
 	name = "science guard skirt"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/skirt/science"
 	greyscale_colors = "#daeaf0#66748c#830085#830085"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/skirt/medical
 	worn_icon_digi = null
 	name = "orderly skirt"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/skirt/medical"
 	greyscale_colors = "#CBCDD1#39393F#16313D#16313D"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/skirt/service
 	worn_icon_digi = null
 	name = "bouncer skirt"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/skirt/service"
 	greyscale_colors = "#39393F#57852A#57852A#EBEBEB"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/plainskirt/cargo
 	worn_icon_digi = null
 	name = "customs agent plain skirt"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/plainskirt/cargo"
 	greyscale_colors = "#39393F#ba832f#ba832f#39393F"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/plainskirt/engineering
 	worn_icon_digi = null
 	name = "engineering guard plain skirt"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/plainskirt/engineering"
 	greyscale_colors = "#ee7900#a78962#FFE12F#FFE12F"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/plainskirt/science
 	worn_icon_digi = null
 	name = "science guard plain skirt"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/plainskirt/science"
 	greyscale_colors = "#daeaf0#66748c#830085#830085"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/plainskirt/medical
 	worn_icon_digi = null
 	name = "orderly plain skirt"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/plainskirt/medical"
 	greyscale_colors = "#CBCDD1#39393F#16313D#16313D"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/plainskirt/service
 	worn_icon_digi = null
 	name = "bouncer plain skirt"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/plainskirt/service"
 	greyscale_colors = "#39393F#57852A#57852A#EBEBEB"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/dress/cargo
 	worn_icon_digi = null
 	name = "customs agent dress"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/dress/cargo"
 	greyscale_colors = "#ba832f#39393F#ba832f"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/dress/engineering
 	worn_icon_digi = null
 	name = "engineering guard dress"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/dress/engineering"
 	greyscale_colors = "#ee7900#a78962#FFE12F"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/dress/science
 	worn_icon_digi = null
 	name = "science guard dress"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/dress/science"
 	greyscale_colors = "#daeaf0#66748c#830085"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/dress/medical
 	worn_icon_digi = null
 	name = "orderly dress"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/dress/medical"
 	greyscale_colors = "#CBCDD1#39393F#16313D"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/dress/service
 	worn_icon_digi = null
 	name = "bouncer dress"
 	icon_state = "/obj/item/clothing/under/rank/security/nova/dress/service"
 	greyscale_colors = "#57852A#39393F#EBEBEB"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/rank/security/nova/shorts/cargo
 	name = "customs agent shorts"

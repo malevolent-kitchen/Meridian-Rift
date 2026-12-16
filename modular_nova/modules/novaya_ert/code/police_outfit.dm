@@ -14,6 +14,7 @@
 	AddElement(/datum/element/manufacturer_examine, COMPANY_ZCM)
 
 /obj/item/clothing/under/colonial/hc_police/skirt
+	supports_variations_flags = parent_type::supports_variations_flags | CLOTHING_BIG_LEGS_SKIRT
 	name = "coalition police skirt outfit"
 	desc = "Fancy blue durathread shirt and a cotton-blend pencil skirt. A time-tested design first employed by the HC police's \
 		precursor organisation, Rim-world Colonial Militia, now utilised by them as a tribute."
