@@ -16,6 +16,12 @@
 #define DEBUG
 // END_PREFERENCES
 
+// APHELION EDIT ADDITION START - DOGMOS
+#if defined(USE_DOGMOS) && !defined(DOGMOS_BUILD)
+#error Build with BUILD.cmd -DUSE_DOGMOS.
+#endif
+// APHELION EDIT ADDITION END
+
 // APHELION EDIT ADDITION START - BUG_REPORTING
 // This module owns these includes in the generated block below.
 // Keep ownership comments outside it for Dream Maker and ticked-file enforcement.
@@ -106,6 +112,11 @@
 #include "code\__DEFINES\DNA.dm"
 #include "code\__DEFINES\dna_infuser_defines.dm"
 #include "code\__DEFINES\do_afters.dm"
+#ifdef DOGMOS_BUILD
+#include "code\__DEFINES\dogmos_bindings.dm"
+#include "code\__DEFINES\dogmos_contract.dm"
+#include "code\__DEFINES\dogmos_defines.dm"
+#endif
 #include "code\__DEFINES\door.dm"
 #include "code\__DEFINES\drone.dm"
 #include "code\__DEFINES\dye_keys.dm"
@@ -7379,6 +7390,7 @@
 #include "code\modules\zombie\organs.dm"
 #include "interface\interface.dm"
 #include "interface\stylesheet.dm"
+#include "modular_aphelion\master_files\code\game\turfs\turf.dm"
 #include "interface\skin.dmf"
 #include "interface\fonts\fonts_datum.dm"
 #include "interface\fonts\grand_9k.dm"
@@ -7386,11 +7398,16 @@
 #include "interface\fonts\spess_font.dm"
 #include "interface\fonts\tiny_unicode.dm"
 #include "interface\fonts\vcr_osd_mono.dm"
+#include "modular_aphelion\master_files\code\controllers\configuration\entries\config_entries.dm"
+#include "modular_aphelion\master_files\code\controllers\subsystem\air.dm"
 #include "modular_aphelion\master_files\code\datums\wires\_wires.dm"
 #include "modular_aphelion\master_files\code\game\objects\objs.dm"
 #include "modular_aphelion\master_files\code\game\objects\effects\landmarks.dm"
 #include "modular_aphelion\master_files\code\game\objects\items\plushes.dm"
 #include "modular_aphelion\master_files\code\game\objects\structures\signs\signs_misc.dm"
+#include "modular_aphelion\master_files\code\game\turfs\open\_open.dm"
+#include "modular_aphelion\master_files\code\game\turfs\open\lava.dm"
+#include "modular_aphelion\master_files\code\game\turfs\open\space\space.dm"
 #include "modular_aphelion\master_files\code\modules\admin\admin.dm"
 #include "modular_aphelion\master_files\code\modules\asset_cache\assets\fontawesome.dm"
 #include "modular_aphelion\master_files\code\modules\client\preferences\species_features\basic.dm"
@@ -7542,6 +7559,14 @@
 #include "modular_aphelion\modules\dirt\code\taur_coat.dm"
 #include "modular_aphelion\modules\dirt\code\taur_overlay.dm"
 #include "modular_aphelion\modules\dirt\code\worn.dm"
+#include "modular_aphelion\modules\dogmos\code\air.dm"
+#include "modular_aphelion\modules\dogmos\code\dogmos.dm"
+#include "modular_aphelion\modules\dogmos\code\dogmos_goggles.dm"
+#include "modular_aphelion\modules\dogmos\code\dogmos_kennel.dm"
+#include "modular_aphelion\modules\dogmos\code\dogmos_kennel_events.dm"
+#include "modular_aphelion\modules\dogmos\code\in_process_backend.dm"
+#include "modular_aphelion\modules\dogmos\code\legacy_mixture_transcript.dm"
+#include "modular_aphelion\modules\dogmos\code\mixture_fusion.dm"
 #include "modular_aphelion\modules\edible_vermin\code\edible_vermin.dm"
 #include "modular_aphelion\modules\fitness\code\female_cut.dm"
 #include "modular_aphelion\modules\fitness\code\fitness_body.dm"

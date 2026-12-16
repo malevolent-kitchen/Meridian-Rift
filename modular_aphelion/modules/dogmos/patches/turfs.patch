@@ -1,0 +1,172 @@
+--- a/code/game/turfs/change_turf.dm
++++ b/code/game/turfs/change_turf.dm
+@@ -54,4 +54,5 @@
+ // Creates a new turf
+ // new_baseturfs can be either a single type or list of types, formated the same as baseturfs. see turf.dm
++/** Replaces a turf while carrying surviving subscriptions and persistent tile state forward. */
+ /turf/proc/ChangeTurf(path, list/new_baseturfs, flags)
+ 	switch(path)
+@@ -280,4 +281,6 @@
+ 	levelupdate()
+ 	nav_dirty()
++	mark_dogmos_turf_replacement()
++	register_dogmos_air(remove_uninitialized = TRUE)
+ 	if(flags & CHANGETURF_RECALC_ADJACENT)
+ 		immediate_calculate_adjacent_turfs()
+@@ -290,5 +293,11 @@
+ 	..()
+ 	RemoveLattice()
+-	if(!(flags & (CHANGETURF_IGNORE_AIR | CHANGETURF_INHERIT_AIR)))
++	if(flags & CHANGETURF_IGNORE_AIR)
++		// IGNORE_AIR reuses turf references. An existing TurfHeat node preserves temperature during
++		// re-registration, so reset it through the setter; unregistered map-load turfs are registered
++		// later and must wait for that registration.
++		if(air)
++			set_temperature(temperature)
++	else if(!(flags & CHANGETURF_INHERIT_AIR))
+ 		Assimilate_Air()
+ 
+@@ -319,10 +328,11 @@
+ 
+ 	total.set_temperature(energy / heat_cap)
+-	var/list/cached_total_moles = total.moles
+-	for(var/id in cached_total_moles)
+-		cached_total_moles[id] /= turflen
+-
++	for(var/id in total.get_gases())
++		total.set_moles(id, total.get_moles(id) / turflen)
++
++	// Keep the averaged gas temperature and the turf's separate TurfHeat temperature synchronized.
+ 	for(var/turf/open/turf in turf_list)
+ 		turf.air.copy_from(total)
++		turf.set_temperature(total.return_temperature())
+ 		turf.update_visuals()
+ 		SSair.add_to_active(turf)
+--- a/code/game/turfs/open/_open.dm
++++ b/code/game/turfs/open/_open.dm
+@@ -5,4 +5,6 @@
+ 	///negative for faster, positive for slower
+ 	var/slowdown = 0
++	/// Last observed reaction invocation's list identity; equal yields in a new invocation still log.
++	var/list/kennel_last_reaction_results
+ 
+ 	var/footstep = null
+@@ -526,10 +528,10 @@
+ 	name = /turf/open/floor/stone::name
+ 
+-/turf/open/Initalize_Atmos(time)
++/turf/open/Initalize_Atmos(time, defer_dogmos_adjacency = FALSE)
+ 	excited = FALSE
+ 	update_visuals()
+ 
+ 	current_cycle = time
+-	init_immediate_calculate_adjacent_turfs()
++	init_immediate_calculate_adjacent_turfs(defer_dogmos_adjacency)
+ 
+ /turf/open/GetHeatCapacity()
+@@ -537,5 +539,5 @@
+ 
+ /turf/open/GetTemperature()
+-	. = air.return_temperature()
++	. = blocks_air ? get_dogmos_blocked_temperature() : air.return_temperature()
+ 
+ /turf/open/TakeTemperature(temp)
+--- a/code/game/turfs/open/space/space.dm
++++ b/code/game/turfs/open/space/space.dm
+@@ -56,5 +56,12 @@
+ 	heat_capacity = 700000
+ 
+-	var/static/datum/gas_mixture/immutable/space/space_gas = new
++	// Deliberately NOT constructed here (`= new`). A type-level static initializer runs at world
++	// load, before Master exists and before any subsystem - almost certainly the first-ever call
++	// into Dogmos, at a point BYOND itself may not be ready to service an external FFI call from.
++	// That silently left _extools_pointer_gasmixture unset (register_mix() never actually ran),
++	// so every space tile's later gas comparisons read a null gas mixture pointer. Constructed lazily
++	// on first Initialize() instead - see space_EXPENSIVE.dm - which runs during normal subsystem-
++	// driven boot, the same point every other gas mixture in the game is safely constructed at.
++	var/static/datum/gas_mixture/immutable/space/space_gas
+ 	// We do NOT want atmos adjacent turfs
+ 	init_air = FALSE
+--- a/code/game/turfs/open/space/space_EXPENSIVE.dm
++++ b/code/game/turfs/open/space/space_EXPENSIVE.dm
+@@ -13,4 +13,6 @@
+ /turf/open/space/Initialize(mapload)
+ 	SHOULD_CALL_PARENT(FALSE)
++	if(isnull(space_gas))
++		space_gas = new
+ 	air = space_gas
+ 
+--- a/code/game/turfs/turf.dm
++++ b/code/game/turfs/turf.dm
+@@ -208,5 +208,5 @@
+ 
+ /// Initializes our adjacent turfs. If you want to avoid this, do not override it, instead set init_air to FALSE
+-/turf/proc/Initalize_Atmos(time)
++/turf/proc/Initalize_Atmos(time, defer_dogmos_adjacency = FALSE)
+ 	CALCULATE_ADJACENT_TURFS(src, NORMAL_TURF)
+ 
+@@ -803,8 +803,11 @@
+ 
+ /turf/proc/GetTemperature()
+-	. = temperature
++	. = blocks_air ? get_dogmos_blocked_temperature() : temperature
+ 
+ /turf/proc/TakeTemperature(temp)
+-	temperature += temp
++	// set_temperature(), not a direct var write - a blocks_air turf (e.g. a wall an H/E pipe runs
++	// through, datum_pipeline.dm's temperature_interact()) reaches this base version, and a direct
++	// write here would silently desync Rust's TurfHeat copy of that turf's temperature.
++	set_temperature(temperature + temp)
+ 
+ // I'm sorry, this is the only way that both makes sense and is cheap
+--- a/code/modules/mapping/map_template.dm
++++ b/code/modules/mapping/map_template.dm
+@@ -53,4 +53,5 @@
+ 	return bounds
+ 
++/// Initializes loaded atoms and refreshes atmosphere and underfloor state across the template border.
+ /datum/map_template/proc/initTemplateBounds(list/bounds)
+ 	if (!bounds) //something went wrong
+@@ -108,7 +109,5 @@
+ 		bounds[MAP_MAXX]+1, bounds[MAP_MAXY]+1, bounds[MAP_MAXZ]
+ 	)
+-	for(var/turf/affected_turf as anything in template_and_bordering_turfs)
+-		affected_turf.air_update_turf(TRUE, TRUE)
+-		affected_turf.levelupdate()
++	SSdogmos.update_template_border(template_and_bordering_turfs)
+ 
+ /datum/map_template/proc/load_new_z(secret = FALSE)
+--- a/code/modules/shuttle/mobile_port/shuttle_move.dm
++++ b/code/modules/shuttle/mobile_port/shuttle_move.dm
+@@ -226,4 +226,10 @@
+ 		underlying_area.lateShuttleMove()
+ 
++	// lateShuttleMove() -> air_update_turf(TRUE, ...) -> immediate_calculate_adjacent_turfs()
++	// synchronously rebuilds and flushes each turf's Dogmos adjacency one at a time, unbatched -
++	// the same nested per-neighbor registration cost the startup path already avoids by wrapping
++	// its own equivalent loop (SSair.process_adjacent_rebuild()) in runtime_topology_batching.
++	// Unnoticeable for a single turf; a shuttle's whole tile set doing this unbatched at every
++	// dock/undock (including the shuttles docking at round start) was seconds of real time.
+ 	for(var/i in 1 to old_turfs.len)
+ 		CHECK_TICK
+--- a/code/modules/shuttle/mobile_port/shuttle_move_callbacks.dm
++++ b/code/modules/shuttle/mobile_port/shuttle_move_callbacks.dm
+@@ -72,8 +72,5 @@
+ 	//NOVA EDIT END
+ 	new_turf.CopyOnTop(src, 1, shuttle_depth, TRUE, ignore_area_change ? CHANGETURF_NO_AREA_CHANGE : NONE) // Don't automatically change space area to nearspace if we'll override it later
+-	new_turf.blocks_air = TRUE
+-	new_turf.air_update_turf(TRUE, FALSE)
+-	blocks_air = TRUE
+-	air_update_turf(TRUE, TRUE)
++	SSdogmos.block_shuttle_turfs(src, new_turf)
+ 	if(isopenturf(new_turf))
+ 		var/turf/open/new_open = new_turf
+--- a/code/modules/shuttle/mobile_port/variants/supply.dm
++++ b/code/modules/shuttle/mobile_port/variants/supply.dm
+@@ -388,5 +388,5 @@
+ 			var/datum/gas_mixture/GM = SSair.parse_gas_string(shuttle_floor.initial_gas_mix, /datum/gas_mixture/turf)
+ 			shuttle_floor.copy_air(GM)
+-			shuttle_floor.temperature = initial(shuttle_floor.temperature)
++			shuttle_floor.set_temperature(initial(shuttle_floor.temperature))
+ 			shuttle_floor.update_visuals()
+ 

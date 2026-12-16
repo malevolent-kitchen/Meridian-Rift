@@ -1,0 +1,2 @@
+# Keep the context prefix and the original DM indentation in a unified diff.
+*.patch text eol=lf whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab

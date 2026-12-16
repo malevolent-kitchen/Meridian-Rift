@@ -1,0 +1,185 @@
+--- a/modular_nova/master_files/code/modules/reagents/chemistry/reagents/other_reagents.dm
++++ b/modular_nova/master_files/code/modules/reagents/chemistry/reagents/other_reagents.dm
+@@ -10,12 +10,10 @@
+ 	var/turf/open/open_exposed_turf = exposed_turf
+ 	var/datum/gas_mixture/turf/air = open_exposed_turf.air
+-	var/list/moles = air.moles
+-	var/miasma_moles = moles[/datum/gas/miasma]
++	var/miasma_moles = air.get_moles(/datum/gas/miasma)
+ 
+ 	if(!miasma_moles)
+ 		return
+ 
+-	moles[/datum/gas/miasma] -= miasma_moles
+-	moles[/datum/gas/oxygen] += miasma_moles
+-	air.garbage_collect()
++	air.adjust_moles(/datum/gas/miasma, -miasma_moles)
++	air.adjust_moles(/datum/gas/oxygen, miasma_moles)
+ 	exposed_turf.air_update_turf(FALSE, FALSE)
+--- a/modular_nova/modules/RBMK2/code/reactor.dm
++++ b/modular_nova/modules/RBMK2/code/reactor.dm
+@@ -444,7 +444,7 @@
+ 	data["rod_pressure_limit"] = stored_rod?.pressure_limit || 0
+ 	// Look for specifically tritium, don't need to show moderators.
+-	data["rod_trit_moles"] = stored_rod?.air_contents.moles[/datum/gas/tritium] || 0
++	data["rod_trit_moles"] = stored_rod?.air_contents.get_moles(/datum/gas/tritium) || 0
+ 	// rod temperature
+-	data["rod_mix_temperature"] = stored_rod?.air_contents.temperature || 0
++	data["rod_mix_temperature"] = stored_rod?.air_contents.return_temperature() || 0
+ 
+ 	// This variable and the next allows our limits in the UI to change based on part tiers.
+@@ -583,5 +583,5 @@
+ 
+ 	rod_mix.set_temperature(rod_mix.return_temperature() - (temperature_change*0.85))
+-	gas_source.set_temperature(gas_source.return_temperature() + temperature_change)
++	gas_source.set_temperature(gas_source.return_temperature() + (temperature_change))
+ 
+ 	return TRUE
+--- a/modular_nova/modules/RBMK2/code/reactor_processing.dm
++++ b/modular_nova/modules/RBMK2/code/reactor_processing.dm
+@@ -8,5 +8,5 @@
+ 
+ 	var/datum/gas_mixture/rod_mix = stored_rod.air_contents
+-	if(!rod_mix || !rod_mix.moles)
++	if(!rod_mix)
+ 		return
+ 
+@@ -31,5 +31,5 @@
+ 
+ 	//Do power generation here.
+-	if(consumed_mix.moles && consumed_mix.get_moles(/datum/gas/tritium))
++	if(consumed_mix.get_moles(/datum/gas/tritium))
+ 		last_tritium_consumption = consumed_mix.get_moles(/datum/gas/tritium)
+ 		last_power_generation = last_tritium_consumption * power_efficiency * base_power_generation * (overclocked ? 0.9 : 1) * seconds_per_tick * 0.5 //Overclocked consumes more, but generates less.
+@@ -132,5 +132,5 @@
+ 				continue
+ 			var/datum/gas_mixture/ion_turf_mix = ion_turf.return_air()
+-			if(!ion_turf_mix || !ion_turf_mix.moles || !ion_turf_mix.get_moles(/datum/gas/oxygen) || !ion_turf_mix.get_moles(/datum/gas/oxygen))
++			if(!ion_turf_mix || !ion_turf_mix.get_moles(/datum/gas/oxygen))
+ 				continue
+ 			var/gas_to_convert = max(0, min(ionize_air_amount, ion_turf_mix.get_moles(/datum/gas/oxygen) - rand(20, 30)))
+--- a/modular_nova/modules/ashwalkers/code/buildings/planttank.dm
++++ b/modular_nova/modules/ashwalkers/code/buildings/planttank.dm
+@@ -110,7 +110,6 @@
+ 		return
+ 
+-
+ 	var/gas_amt = min(co2 * seconds_per_tick, (MAX_OXYGEN_PRODUCED /2) * seconds_per_tick)
+-	env.adjust_moles(/datum/gas/carbon_dioxide, -(min(co2, gas_amt)))
++	env.adjust_moles(/datum/gas/carbon_dioxide, -min(co2, gas_amt))
+ 	src_turf.atmos_spawn_air("[GAS_O2]=[gas_amt]")
+ 	var/add_n = gas_amt * 0.7 // 70% of CO2 becomes nitrogen
+--- a/modular_nova/modules/bluespace_miner/code/bluespace_miner.dm
++++ b/modular_nova/modules/bluespace_miner/code/bluespace_miner.dm
+@@ -198,5 +198,5 @@
+ 		merger.set_moles(/datum/gas/tritium, MOLES_CELLSTANDARD)
+ 
+-	merger.set_temperature((T20C + gas_temp))
++	merger.set_temperature(T20C + gas_temp)
+ 	var/turf/src_turf = get_turf(src)
+ 	src_turf.assume_air(merger)
+--- a/modular_nova/modules/colony_fabricator/code/appliances/co2_cracker.dm
++++ b/modular_nova/modules/colony_fabricator/code/appliances/co2_cracker.dm
+@@ -27,5 +27,4 @@
+ /datum/cracker_reaction/proc/reaction_check(datum/gas_mixture/air_mixture)
+ 	var/temp = air_mixture.return_temperature()
+-	var/list/cached_gases = air_mixture.moles
+ 	if((requirements["MIN_TEMP"] && temp < requirements["MIN_TEMP"]) || (requirements["MAX_TEMP"] && temp > requirements["MAX_TEMP"]))
+ 		return FALSE
+@@ -33,5 +32,5 @@
+ 		if(id == "MIN_TEMP" || id == "MAX_TEMP")
+ 			continue
+-		if(cached_gases[id] < requirements[id])
++		if(air_mixture.get_moles(id) < requirements[id])
+ 			return FALSE
+ 	return TRUE
+@@ -53,5 +52,5 @@
+ 	var/old_heat_capacity = air_mixture.heat_capacity()
+ 	var/proportion = min(air_mixture.get_moles(/datum/gas/carbon_dioxide) * INVERSE(2), (2.5 * (working_power ** 2)))
+-	air_mixture.adjust_moles(/datum/gas/carbon_dioxide, -(proportion))
++	air_mixture.adjust_moles(/datum/gas/carbon_dioxide, -proportion)
+ 	air_mixture.adjust_moles(/datum/gas/oxygen, proportion)
+ 	var/new_heat_capacity = air_mixture.heat_capacity()
+@@ -96,6 +95,4 @@
+ 		current_reaction.react(loc, env, working_power)
+ 
+-	env.garbage_collect()
+-
+ /obj/machinery/electrolyzer/co2_cracker/RefreshParts()
+ 	. = ..()
+--- a/modular_nova/modules/delam_emergency_stop/code/scram.dm
++++ b/modular_nova/modules/delam_emergency_stop/code/scram.dm
+@@ -254,5 +254,4 @@
+ 	. = ..()
+ 	var/datum/gas_mixture/delam_juice = new
+-	delam_juice.add_gases(/datum/gas/freon)
+ 	delam_juice.set_moles(/datum/gas/freon, SM_COOLING_MIXTURE_MOLES)
+ 	delam_juice.set_temperature(SM_COOLING_MIXTURE_TEMP)
+--- a/modular_nova/modules/primitive_catgirls/code/organs.dm
++++ b/modular_nova/modules/primitive_catgirls/code/organs.dm
+@@ -20,21 +20,10 @@
+ 	var/datum/gas_mixture/breath = mix.remove(mix.total_moles() * BREATH_PERCENTAGE)
+ 
+-	var/list/breath_moles = breath.moles
+-
+-	breath.assert_gases(
+-		/datum/gas/oxygen,
+-		/datum/gas/plasma,
+-		/datum/gas/carbon_dioxide,
+-		/datum/gas/nitrogen,
+-		/datum/gas/bz,
+-		/datum/gas/miasma,
+-	)
+-
+-	var/oxygen_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/oxygen])
+-	var/nitrogen_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/nitrogen])
+-	var/plasma_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/plasma])
+-	var/carbon_dioxide_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/carbon_dioxide])
+-	var/bz_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/bz])
+-	var/miasma_pp = breath.get_breath_partial_pressure(breath_moles[/datum/gas/miasma])
++	var/oxygen_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/oxygen))
++	var/nitrogen_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/nitrogen))
++	var/plasma_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/plasma))
++	var/carbon_dioxide_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/carbon_dioxide))
++	var/bz_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/bz))
++	var/miasma_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/miasma))
+ 
+ 	safe_oxygen_min = max(0, oxygen_pp - GAS_TOLERANCE)
+--- a/modular_nova/modules/space_vines/vine_mutations.dm
++++ b/modular_nova/modules/space_vines/vine_mutations.dm
+@@ -97,5 +97,4 @@
+ 	var/moles_to_replace = GAS_MUTATION_REMOVAL_MULTIPLIER * vine_object.growth_stage
+ 	gas_mix.set_moles(/datum/gas/carbon_dioxide, max(gas_mix.get_moles(/datum/gas/carbon_dioxide) - moles_to_replace, 0))
+-	gas_mix.garbage_collect()
+ 
+ 	var/happy_atmos = "oxygen=[moles_to_replace];TEMP=296"
+--- a/modular_nova/modules/xenoarchartifacts/artifacts/artifact_machine.dm
++++ b/modular_nova/modules/xenoarchartifacts/artifacts/artifact_machine.dm
+@@ -235,5 +235,4 @@
+ 		var/turf/our_turf = get_turf(src)
+ 		var/datum/gas_mixture/env = our_turf.return_air()
+-		var/loc_gases = env.moles
+ 		if(env)
+ 			//COLD ACTIVATION
+@@ -247,17 +246,17 @@
+ 			//PLASMA GAS ACTIVATION.
+ 			//Update 07.05.2024. No one remembers phoron anymore :( People say "plasma"
+-			if(loc_gases[/datum/gas/plasma] >= 10)
++			if(env.get_moles(/datum/gas/plasma) >= 10)
+ 				toggle_effects_on(TRIGGER_PLASMA)
+ 			else toggle_effects_off(TRIGGER_PLASMA)
+ 			//OXYGEN GAS ACTIVATION
+-			if(loc_gases[/datum/gas/oxygen] >= 10)
++			if(env.get_moles(/datum/gas/oxygen) >= 10)
+ 				toggle_effects_on(TRIGGER_OXY)
+ 			else toggle_effects_off(TRIGGER_OXY)
+ 			//CO2 GAS ACTIVATION
+-			if(loc_gases[/datum/gas/carbon_dioxide] >= 10)
++			if(env.get_moles(/datum/gas/carbon_dioxide) >= 10)
+ 				toggle_effects_on(TRIGGER_CO2)
+ 			else toggle_effects_off(TRIGGER_CO2)
+ 			//NITROGEN GAS ACTIVATION
+-			if(loc_gases[/datum/gas/nitrogen] >= 10)
++			if(env.get_moles(/datum/gas/nitrogen) >= 10)
+ 				toggle_effects_on(TRIGGER_NITRO)
+ 			else toggle_effects_off(TRIGGER_NITRO)

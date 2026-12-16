@@ -1,0 +1,415 @@
+--- a/code/modules/atmospherics/machinery/components/binary_devices/pump.dm
++++ b/code/modules/atmospherics/machinery/components/binary_devices/pump.dm
+@@ -56,6 +56,9 @@
+ 	icon_state = (on && is_operational) ? "pump_on-[set_overlay_offset(piping_layer)]" : "pump_off-[set_overlay_offset(piping_layer)]"
+ 
++/** Transfers gas toward the configured output pressure while work remains. */
+ /obj/machinery/atmospherics/components/binary/pump/process_atmos()
+-	if(!on || !is_operational)
++	if(!on)
++		return PROCESS_KILL
++	if(!is_operational)
+ 		return
+ 
+@@ -66,4 +69,6 @@
+ 	if(input_air.pump_gas_to(output_air, target_pressure, output_pipenet_air = output_pipenet_air))
+ 		update_parents()
++		return
++	return PROCESS_KILL
+ 
+ /obj/machinery/atmospherics/components/binary/pump/ui_interact(mob/user, datum/tgui/ui)
+--- a/code/modules/atmospherics/machinery/components/components_base.dm
++++ b/code/modules/atmospherics/machinery/components/components_base.dm
+@@ -291,5 +291,5 @@
+ 		if(inside_air.total_moles() > 0 || internal_pressure)
+ 			filled_pipe = TRUE
+-		if(!nodes[i] || (istype(nodes[i], /obj/machinery/atmospherics/components/unary/portables_connector) && !portable_device_connected(i)))
++		if(!nodes[i] || !parents[i] || (istype(nodes[i], /obj/machinery/atmospherics/components/unary/portables_connector) && !portable_device_connected(i)))
+ 			internal_pressure = internal_pressure > airs[i].return_pressure() ? internal_pressure : airs[i].return_pressure()
+ 
+--- a/code/modules/atmospherics/machinery/components/electrolyzer/electrolyzer_reactions.dm
++++ b/code/modules/atmospherics/machinery/components/electrolyzer/electrolyzer_reactions.dm
+@@ -39,5 +39,5 @@
+ /datum/gas_reaction/electrolyzer/proc/reaction_check(datum/gas_mixture/air_mixture, list/electrolyzer_args = list())
+ 	var/temp = air_mixture.return_temperature()
+-	var/list/cached_moles = air_mixture.moles
++	var/list/cached_moles = air_mixture.get_moles_list()
+ 	if((requirements["MIN_TEMP"] && temp < requirements["MIN_TEMP"]) || (requirements["MAX_TEMP"] && temp > requirements["MAX_TEMP"]))
+ 		return FALSE
+@@ -95,7 +95,6 @@
+ 	/// The supermatter zap power_level.
+ 	var/supermatter_power = electrolyzer_args[ELECTROLYSIS_ARGUMENT_SUPERMATTER_POWER]
+-	var/list/cached_moles = air_mixture.moles
+ 	var/old_heat_capacity = air_mixture.heat_capacity()
+-	var/electrolysed = cached_moles[/datum/gas/hypernoblium] * clamp(supermatter_power - POWER_PENALTY_THRESHOLD, 0, CRITICAL_POWER_PENALTY_THRESHOLD - POWER_PENALTY_THRESHOLD) / (CRITICAL_POWER_PENALTY_THRESHOLD - POWER_PENALTY_THRESHOLD)
++	var/electrolysed = air_mixture.get_moles(/datum/gas/hypernoblium) * clamp(supermatter_power - POWER_PENALTY_THRESHOLD, 0, CRITICAL_POWER_PENALTY_THRESHOLD - POWER_PENALTY_THRESHOLD) / (CRITICAL_POWER_PENALTY_THRESHOLD - POWER_PENALTY_THRESHOLD)
+ 
+ 	air_mixture.adjust_gas(/datum/gas/hypernoblium, -electrolysed)
+--- a/code/modules/atmospherics/machinery/components/fusion/hfr_core.dm
++++ b/code/modules/atmospherics/machinery/components/fusion/hfr_core.dm
+@@ -163,6 +163,8 @@
+ 	. = ..()
+ 	internal_fusion = new
++	internal_fusion.dogmos_fusion = alist("excluded" = TRUE)
+ 	internal_fusion.set_volume(5000)
+ 	moderator_internal = new
++	moderator_internal.dogmos_fusion = alist("excluded" = TRUE)
+ 	moderator_internal.set_volume(10000)
+ 
+--- a/code/modules/atmospherics/machinery/components/fusion/hfr_main_processes.dm
++++ b/code/modules/atmospherics/machinery/components/fusion/hfr_main_processes.dm
+@@ -17,6 +17,4 @@
+ 		deactivate()
+ 		return
+-
+-	assert_gases()
+ 
+ 	// Run the reaction if it is either live or being started
+@@ -95,5 +93,6 @@
+ 	/// Scaled down moles of gases, no less than 0
+ 	var/list/scaled_moderator_list = list()
+-	for(var/gas_id, amount in moderator_internal.get_moles_list())
++	for(var/gas_id in moderator_internal.get_gases())
++		var/amount = moderator_internal.get_moles(gas_id)
+ 		moderator_list[gas_id] = amount
+ 		scaled_moderator_list[gas_id] = max((amount - FUSION_MOLE_THRESHOLD) / scale_factor, 0)
+@@ -107,6 +106,6 @@
+ 	//Calculation of the gas power, only for theoretical instability calculations
+ 	var/list/cached_fusion_power = GAS_META[META_GAS_FUSION_POWER]
+-	var/gas_power = values_dot(cached_fusion_power, internal_fusion.moles)
+-	gas_power += 0.75 * values_dot(cached_fusion_power, moderator_internal.moles)
++	var/gas_power = values_dot(cached_fusion_power, internal_fusion.get_moles_list())
++	gas_power += 0.75 * values_dot(cached_fusion_power, moderator_internal.get_moles_list())
+ 
+ 	instability = MODULUS((gas_power * INSTABILITY_GAS_POWER_FACTOR)**2, toroidal_size) + (current_damper * 0.01) - iron_content * 0.05
+@@ -518,6 +517,4 @@
+ 				internal_remove = internal_fusion.remove_specific(gas_id, internal_fusion.get_moles(gas_id) * (1 - (1 - 0.25) ** seconds_per_tick))
+ 				linked_output.airs[1].merge(internal_remove)
+-	internal_fusion.garbage_collect()
+-	moderator_internal.garbage_collect()
+ 
+ /obj/machinery/atmospherics/components/unary/hypertorus/core/proc/process_internal_cooling(seconds_per_tick)
+--- a/code/modules/atmospherics/machinery/components/fusion/hfr_parts.dm
++++ b/code/modules/atmospherics/machinery/components/fusion/hfr_parts.dm
+@@ -219,34 +219,18 @@
+ 	//Internal Fusion gases
+ 	var/list/fusion_gasdata = list()
+-	if(connected_core.internal_fusion.total_moles())
+-		for(var/gas_type in connected_core.internal_fusion.moles)
+-			var/datum/gas/gas = gas_type
+-			fusion_gasdata.Add(list(list(
+-			"id"= initial(gas.id),
+-			"amount" = round(connected_core.internal_fusion.moles[gas], 0.01),
+-			)))
+-	else
+-		for(var/gas_type in connected_core.internal_fusion.moles)
+-			var/datum/gas/gas = gas_type
+-			fusion_gasdata.Add(list(list(
+-				"id"= initial(gas.id),
+-				"amount" = 0,
+-				)))
++	for(var/gas_type in connected_core.internal_fusion.get_gases())
++		var/datum/gas/gas = gas_type
++		fusion_gasdata.Add(list(list(
++		"id"= initial(gas.id),
++		"amount" = round(connected_core.internal_fusion.get_moles(gas), DOGMOS_MOLE_DISPLAY_PRECISION),
++		)))
+ 	//Moderator gases
+ 	var/list/moderator_gasdata = list()
+-	if(connected_core.moderator_internal.total_moles())
+-		for(var/gas_type in connected_core.moderator_internal.moles)
+-			var/datum/gas/gas = gas_type
+-			moderator_gasdata.Add(list(list(
+-			"id"= initial(gas.id),
+-			"amount" = round(connected_core.moderator_internal.moles[gas], 0.01),
+-			)))
+-	else
+-		for(var/gas_type in connected_core.moderator_internal.moles)
+-			var/datum/gas/gas = gas_type
+-			moderator_gasdata.Add(list(list(
+-				"id"= initial(gas.id),
+-				"amount" = 0,
+-				)))
++	for(var/gas_type in connected_core.moderator_internal.get_gases())
++		var/datum/gas/gas = gas_type
++		moderator_gasdata.Add(list(list(
++		"id"= initial(gas.id),
++		"amount" = round(connected_core.moderator_internal.get_moles(gas), DOGMOS_MOLE_DISPLAY_PRECISION),
++		)))
+ 
+ 	data["fusion_gases"] = fusion_gasdata
+@@ -297,5 +281,6 @@
+ 		))
+ 
+-	data["cooling_volume"] = connected_core.airs[1].volume
++	var/datum/gas_mixture/core_coolant = connected_core.airs[1]
++	data["cooling_volume"] = core_coolant.return_volume()
+ 	data["mod_filtering_rate"] = connected_core.moderator_filtering_rate
+ 
+@@ -376,5 +361,6 @@
+ 			var/cooling_volume = text2num(params["cooling_volume"])
+ 			if(cooling_volume != null)
+-				connected_core.airs[1].volume = clamp(cooling_volume, 50, 2000)
++				var/datum/gas_mixture/core_coolant = connected_core.airs[1]
++				core_coolant.set_volume(clamp(cooling_volume, 50, 2000))
+ 				. = TRUE
+ 
+--- a/code/modules/atmospherics/machinery/components/fusion/hfr_procs.dm
++++ b/code/modules/atmospherics/machinery/components/fusion/hfr_procs.dm
+@@ -163,15 +163,4 @@
+ 	QDEL_NULL(soundloop)
+ 
+-/obj/machinery/atmospherics/components/unary/hypertorus/core/proc/assert_gases()
+-	//Assert the gases that will be used/created during the process
+-
+-
+-	moderator_internal.assert_gases(arglist(GLOB.meta_gas_info[META_GAS_ID]))
+-
+-	if (!selected_fuel)
+-		return
+-
+-	internal_fusion.assert_gases(arglist(selected_fuel.requirements | selected_fuel.primary_products))
+-
+ /**
+  * Updates all related pipenets from all connected components
+@@ -191,5 +180,5 @@
+ 	coolant_temperature = airs[1].return_temperature()
+ 	output_temperature_archived = output_temperature
+-	output_temperature = linked_output.airs[1].temperature
++	output_temperature = linked_output.airs[1].return_temperature()
+ 	temperature_period = seconds_per_tick
+ 
+@@ -268,6 +257,4 @@
+ 	var/datum/gas_mixture/remove = internal_fusion.remove(internal_fusion.total_moles())
+ 	linked_output.airs[1].merge(remove)
+-	internal_fusion.garbage_collect()
+-	linked_input.airs[1].garbage_collect()
+ 
+ /**
+--- a/code/modules/atmospherics/machinery/components/gas_recipe_machines/crystallizer.dm
++++ b/code/modules/atmospherics/machinery/components/gas_recipe_machines/crystallizer.dm
+@@ -163,5 +163,4 @@
+ 	var/datum/gas_mixture/remove = internal.remove(internal.total_moles())
+ 	airs[2].merge(remove)
+-	internal.garbage_collect()
+ 
+ /obj/machinery/atmospherics/components/binary/crystallizer/process_atmos()
+@@ -261,9 +260,10 @@
+ 	var/list/cached_gas_id = GAS_META[META_GAS_ID]
+ 	if(internal.total_moles())
+-		for(var/gasid, amount in internal.get_moles_list())
++		for(var/gasid in internal.get_gases())
++			var/amount = internal.get_moles(gasid)
+ 			internal_gas_data.Add(list(list(
+ 			"name"= cached_gas_name[gasid],
+ 			"id" = cached_gas_id[gasid],
+-			"amount" = round(amount, 0.01),
++			"amount" = round(amount, DOGMOS_MOLE_DISPLAY_PRECISION),
+ 			)))
+ 	else
+--- a/code/modules/atmospherics/machinery/components/tank.dm
++++ b/code/modules/atmospherics/machinery/components/tank.dm
+@@ -149,9 +149,12 @@
+ 	air_contents.archive()
+ 
++/** Processes gas reactions and pressure damage, sleeping while the tank is stable. */
+ /obj/machinery/atmospherics/components/tank/process_atmos()
+-	if(air_contents.react(src))
++	var/reaction_occurred = air_contents.react(src)
++	if(reaction_occurred)
+ 		update_parents()
+ 
+-	if(air_contents.return_pressure() > max_pressure)
++	var/overpressure = air_contents.return_pressure() > max_pressure
++	if(overpressure)
+ 		take_damage(0.1, BRUTE, sound_effect = FALSE)
+ 		if(prob(40))
+@@ -159,4 +162,6 @@
+ 
+ 	refresh_window()
++	if(!reaction_occurred && !overpressure && !air_contents.dogmos_fusion_waiting(src))
++		return PROCESS_KILL
+ 
+ ///////////////////////////////////////////////////////////////////
+--- a/code/modules/atmospherics/machinery/components/trinary_devices/filter.dm
++++ b/code/modules/atmospherics/machinery/components/trinary_devices/filter.dm
+@@ -55,7 +55,10 @@
+ 	icon_state = "filter_[on_state ? "on" : "off"]-[set_overlay_offset(piping_layer)][flipped ? "_f" : ""]"
+ 
++/** Transfers filtered gas, sleeping when no transfer can occur until a known wake event. */
+ /obj/machinery/atmospherics/components/trinary/filter/process_atmos()
+ 	..()
+-	if(!on || !(nodes[1] && nodes[2] && nodes[3]) || !is_operational)
++	if(!on || !is_operational)
++		return PROCESS_KILL
++	if(!(nodes[1] && nodes[2] && nodes[3]))
+ 		return
+ 
+@@ -63,5 +66,5 @@
+ 	var/datum/gas_mixture/air1 = airs[1]
+ 	if(!air1 || air1.return_temperature() <= 0)
+-		return
++		return PROCESS_KILL
+ 
+ 	var/datum/gas_mixture/air2 = airs[2]
+@@ -84,10 +87,11 @@
+ 	// If both output ports are full, there's nothing we can do. Don't bother removing anything from the input.
+ 	if (side_output_full && main_output_full)
+-		return
++		return PROCESS_KILL
+ 
+ 	var/datum/gas_mixture/removed = air1.remove_ratio(transfer_ratio)
+ 
+ 	if(!removed || !removed.total_moles())
+-		return
++		qdel(removed)
++		return PROCESS_KILL
+ 
+ 	var/filtering = TRUE
+@@ -110,6 +114,4 @@
+ 		else
+ 			air2.merge(filtered_out)
+-		// Make sure we don't send any now-empty gas entries to the main output
+-		removed.garbage_collect()
+ 
+ 	// Send things to the main output if we can, return them to the input if we can't.
+--- a/code/modules/atmospherics/machinery/components/unary_devices/cryo.dm
++++ b/code/modules/atmospherics/machinery/components/unary_devices/cryo.dm
+@@ -446,5 +446,5 @@
+ 
+ 	//check for workable conditions
+-	if(!internal_connector.gas_connector.nodes[1] || !air1 || !air1.moles.len || air1.total_moles() < CRYO_MIN_GAS_MOLES) // Turn off if the machine won't work.
++	if(!internal_connector.gas_connector.nodes[1] || !air1 || air1.total_moles() < CRYO_MIN_GAS_MOLES) // Turn off if the machine won't work.
+ 		set_on(FALSE)
+ 		aas_config_announce(/datum/aas_config_entry/medical_cryo_announcements, list("EJECTING" = autoeject), src, list(broadcast_channel), "Insufficient Gas")
+--- a/code/modules/atmospherics/machinery/components/unary_devices/machine_connector.dm
++++ b/code/modules/atmospherics/machinery/components/unary_devices/machine_connector.dm
+@@ -14,5 +14,6 @@
+ 	gas_connector = new(connected_machine.loc)
+ 	gas_connector.dir = connected_machine.dir
+-	gas_connector.airs[1].volume = gas_volume
++	var/datum/gas_mixture/connector_air = gas_connector.airs[1]
++	connector_air.set_volume(gas_volume)
+ 
+ 	SSair.start_processing_machine(connected_machine)
+--- a/code/modules/atmospherics/machinery/components/unary_devices/vent_pump.dm
++++ b/code/modules/atmospherics/machinery/components/unary_devices/vent_pump.dm
+@@ -20,4 +20,5 @@
+ 	max_integrity = 100
+ 	interaction_flags_click = NEED_VENTCRAWL
++	wake_on_turf_atmos = TRUE
+ 
+ 	///Direction of pumping the gas (ATMOS_DIRECTION_RELEASING or ATMOS_DIRECTION_SIPHONING)
+@@ -252,4 +253,5 @@
+ 		investigate_log("was destroyed as a result of overclocking", INVESTIGATE_ATMOS)
+ 
++/** Transfers gas while a pressure bound permits work, then sleeps until an input changes. */
+ /obj/machinery/atmospherics/components/unary/vent_pump/process_atmos()
+ 	if(!is_operational)
+@@ -257,5 +259,8 @@
+ 	if(!nodes[1])
+ 		set_on(FALSE)
+-	if(!on || welded)
++		return PROCESS_KILL
++	if(!on)
++		return PROCESS_KILL
++	if(welded)
+ 		return
+ 	var/turf/open/us = loc
+@@ -281,5 +286,5 @@
+ 			if(air_contents.return_temperature() > 0)
+ 				if(!fan_overclocked && (environment_pressure >= 50 * ONE_ATMOSPHERE))
+-					return FALSE
++					return PROCESS_KILL
+ 
+ 				var/transfer_moles = (pressure_delta * environment.return_volume()) / (air_contents.return_temperature() * R_IDEAL_GAS_EQUATION)
+@@ -290,8 +295,9 @@
+ 
+ 				if(!removed || !removed.total_moles())
+-					return
++					return fan_overclocked ? null : PROCESS_KILL
+ 
+ 				loc.assume_air(removed)
+ 				update_parents()
++				return
+ 
+ 	else // external -> internal
+@@ -304,5 +310,5 @@
+ 		if(pressure_delta > 0 && environment.return_temperature() > 0)
+ 			if(!fan_overclocked && (air_contents.return_pressure() >= 50 * ONE_ATMOSPHERE))
+-				return FALSE
++				return PROCESS_KILL
+ 
+ 			var/transfer_moles = (pressure_delta * air_contents.return_volume()) / (environment.return_temperature() * R_IDEAL_GAS_EQUATION)
+@@ -313,8 +319,12 @@
+ 
+ 			if(!removed || !removed.total_moles()) //No venting from space 4head
+-				return
++				return fan_overclocked ? null : PROCESS_KILL
+ 
+ 			air_contents.merge(removed)
+ 			update_parents()
++			return
++
++	if(!fan_overclocked)
++		return PROCESS_KILL
+ 
+ /obj/machinery/atmospherics/components/unary/vent_pump/update_name()
+--- a/code/modules/atmospherics/machinery/components/unary_devices/vent_scrubber.dm
++++ b/code/modules/atmospherics/machinery/components/unary_devices/vent_scrubber.dm
+@@ -187,8 +187,5 @@
+ 		return FALSE
+ 
+-	if(!air.moles)
+-		return FALSE
+-
+-	if(scrubbing == ATMOS_DIRECTION_SIPHONING || length(filter_types & air.moles))
++	if(scrubbing == ATMOS_DIRECTION_SIPHONING || length(filter_types & air.get_gases()))
+ 		return TRUE
+ 
+@@ -224,5 +221,5 @@
+ 	var/datum/gas_mixture/environment = tile.return_air()
+ 	var/datum/gas_mixture/air_contents = airs[1]
+-	var/list/env_cached_moles = environment.moles
++	var/list/env_gases = environment.get_gases()
+ 
+ 	if(air_contents.return_pressure() >= 50 * ONE_ATMOSPHERE)
+@@ -230,8 +227,7 @@
+ 
+ 	if(scrubbing == ATMOS_DIRECTION_SCRUBBING)
+-		if(length(env_cached_moles & filter_types))
++		if(length(env_gases & filter_types))
+ 			///contains all of the gas we're sucking out of the tile, gets put into our parent pipenet
+ 			var/datum/gas_mixture/filtered_out = new
+-			var/list/filtered_out_cached_moles = filtered_out.moles
+ 			filtered_out.set_temperature(environment.return_temperature())
+ 
+@@ -240,20 +236,17 @@
+ 
+ 			var/total_moles_to_remove = 0
+-			for(var/gas_id in filter_types & env_cached_moles)
+-				total_moles_to_remove += env_cached_moles[gas_id]
++			for(var/gas_id in filter_types & env_gases)
++				total_moles_to_remove += environment.get_moles(gas_id)
+ 
+ 			if(total_moles_to_remove == 0)//sometimes this gets non gc'd values
+-				environment.garbage_collect()
+ 				return FALSE
+ 
+-			for(var/gas_id in filter_types & env_cached_moles)
+-				filtered_out.add_gas(gas_id)
++			for(var/gas_id in filter_types & env_gases)
++				var/gas_amount = environment.get_moles(gas_id)
+ 				//take this gases portion of removal_ratio of the turfs air, or all of that gas_id if less than or equal to MINIMUM_MOLES_TO_SCRUB
+-				var/transferred_moles = max(QUANTIZE(env_cached_moles[gas_id] * removal_ratio * (env_cached_moles[gas_id] / total_moles_to_remove)), min(MINIMUM_MOLES_TO_SCRUB, env_cached_moles[gas_id]))
+-
+-				filtered_out_cached_moles[gas_id] = transferred_moles
+-				env_cached_moles[gas_id] -= transferred_moles
+-
+-			environment.garbage_collect()
++				var/transferred_moles = max(QUANTIZE(gas_amount * removal_ratio * (gas_amount / total_moles_to_remove)), min(MINIMUM_MOLES_TO_SCRUB, gas_amount))
++
++				filtered_out.set_moles(gas_id, transferred_moles)
++				environment.adjust_moles(gas_id, -transferred_moles)
+ 
+ 			// NOVA EDIT ADDITION

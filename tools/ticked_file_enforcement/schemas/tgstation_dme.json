@@ -4,6 +4,10 @@
 	"subdirectories": true,
 	"excluded_files": [],
 	"forbidden_includes": [
+		"artifacts/dogmos/**/*.dm",
+		"modular_aphelion/modules/dogmos/replacements/*.dm",
+		"modular_aphelion/modules/dogmos/code/shift_start_performance_test.dm",
+		"modular_aphelion/modules/dogmos/code/mixture_fusion_tests.dm",
 		"code/modules/tgs/**/*.dm",
 		"code/modules/unit_tests/[!_]*.dm",
 		"code/modules/unit_tests/~nova/[!_]*.dm",

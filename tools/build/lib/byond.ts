@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Bun from 'bun';
+import { stage } from '../../dogmos/preprocess'; // APHELION EDIT ADDITION - DOGMOS
 import Juke from '../juke/index.js';
 import { regQuery } from './winreg';
 
@@ -215,11 +216,59 @@ export async function DreamMaker(
     Juke.logger.info('Using defines:', defines.join(', '));
   }
 
-  await runWithWarningChecks(dmPath, [
-    ...defines.map((def) => `-D${def}`),
-    dmeFile,
+  // APHELION EDIT ADDITION START - DOGMOS
+  const args = defines.map((def) => `-D${def}`);
+  if (!defines.includes('USE_DOGMOS')) {
+    await runWithWarningChecks(dmPath, [...args, dmeFile]);
+    return;
+  }
+
+  const project = await prepareDogmos(dmeFile);
+  const scratch = `.dogmos-${crypto.randomUUID()}.test`;
+  fs.writeFileSync(`${scratch}.dme`, project, { flag: 'wx' });
+  try {
+    await runWithWarningChecks(dmPath, [...args, `${scratch}.dme`]);
+    for (const ext of ['rsc', 'dmb']) {
+      fs.renameSync(`${scratch}.${ext}`, `${dmeBaseName}.${ext}`);
+    }
+  } finally {
+    for (const ext of ['dme', 'dmb', 'rsc']) {
+      fs.rmSync(`${scratch}.${ext}`, { force: true });
+    }
+  }
+}
+
+// A direct DreamMaker build can replace either file without updating Juke.
+// Stream the pair so the check does not load the entire resource file into RAM.
+export async function buildIdentity(base: string, defines: string[]) {
+  const hashes: string[] = [];
+  for (const ext of ['dmb', 'rsc']) {
+    const hash = new Bun.CryptoHasher('sha256');
+    for await (const bytes of Bun.file(`${base}.${ext}`).stream()) {
+      hash.update(bytes);
+    }
+    hashes.push(hash.digest('hex'));
+  }
+  return JSON.stringify({ defines, hashes });
+}
+
+export async function verifyDogmos() {
+  const python =
+    process.platform === 'win32' ? 'tools/bootstrap/python.bat' : 'python3';
+  await Juke.exec(python, [
+    '-B',
+    'tools/dogmos/verify_contract.py',
+    'verify-installed',
+    '--root',
+    '.',
   ]);
 }
+
+export async function prepareDogmos(dmeFile: string): Promise<string> {
+  await verifyDogmos();
+  return stage(process.cwd(), await Bun.file(dmeFile).text(), true);
+}
+// APHELION EDIT ADDITION END
 
 type DDOptions = {
   dmbFile: string;

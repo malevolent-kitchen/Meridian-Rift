@@ -12,7 +12,13 @@ import path from 'node:path';
 import Bun from 'bun';
 import Juke from './juke/index.js';
 import { bun } from './lib/bun';
-import { DreamDaemon, DreamMaker, NamedVersionFile } from './lib/byond';
+import {
+  buildIdentity, // APHELION EDIT ADDITION - DOGMOS
+  DreamDaemon,
+  DreamMaker,
+  NamedVersionFile,
+  verifyDogmos, // APHELION EDIT ADDITION - DOGMOS
+} from './lib/byond';
 import { downloadFile } from './lib/download';
 import { formatDeps } from './lib/helpers';
 import { prependDefines } from './lib/tgs';
@@ -47,18 +53,22 @@ const cutter_path = getCutterPath();
 
 const define_params_file = 'data/last_define_params.json';
 
-// Have compilation defines changed since last build?
-async function defineParametersChanged(defines: string[]): Promise<boolean> {
-  const defines_string = JSON.stringify(defines);
-  const params_file = Bun.file(define_params_file);
-  if (!(await params_file.exists())) {
-    await params_file.write(defines_string);
-    return true;
-  }
-  const last_params = await params_file.text();
-  await params_file.write(defines_string);
-  return last_params !== defines_string;
+// APHELION EDIT ADDITION START - DOGMOS
+async function canReuseBuild(defines: string[]): Promise<boolean> {
+  const saved = Bun.file(define_params_file);
+  if (
+    !(await saved.exists()) ||
+    !fs.existsSync(`${DME_NAME}.dmb`) ||
+    !fs.existsSync(`${DME_NAME}.rsc`)
+  )
+    return false;
+  if ((await saved.text()) !== (await buildIdentity(DME_NAME, defines)))
+    return false;
+  // A removed library has no timestamp for Juke to compare.
+  if (defines.includes('USE_DOGMOS')) await verifyDogmos();
+  return true;
 }
+// APHELION EDIT ADDITION END
 
 export const DefineParameter = new Juke.Parameter({
   type: 'string[]',
@@ -419,15 +429,23 @@ export const DmTarget = new Juke.Target({
     'tgui/public/tgui.html',
     "modular_nova/**", ///NOVA EDIT ADDITION - Making the CBT work
     'modular_aphelion/**', // APHELION EDIT ADDITION - Invalidate DM builds for Aphelion changes
+    // APHELION EDIT ADDITION START - DOGMOS
+    'tools/dogmos/*.ts',
+    'tools/dogmos/verify_contract.py',
+    'tools/build/lib/byond.ts',
+    'dogmos*.lock.json',
+    'dogmos.dll',
+    'libdogmos_in_process.so',
+    // APHELION EDIT ADDITION END
     `${DME_NAME}.dme`,
     NamedVersionFile,
   ],
   outputs: async ({ get }) => {
     if (
       get(DmVersionParameter) ||
-      (await defineParametersChanged(get(DefineParameter)))
+      !(await canReuseBuild(get(DefineParameter)))
     ) {
-      // Always rebuild when a dm version is provided or CLI defines have changed from last run
+      // A version override or a different output pair requires a fresh build.
       return [];
     }
     return [`${DME_NAME}.dmb`, `${DME_NAME}.rsc`];
@@ -439,6 +457,10 @@ export const DmTarget = new Juke.Target({
       ignoreWarningCodes: get(NoWarningParameter),
       namedDmVersion: get(DmVersionParameter),
     });
+    await Bun.write(
+      define_params_file,
+      await buildIdentity(DME_NAME, get(DefineParameter)),
+    ); // APHELION EDIT ADDITION - DOGMOS
   },
 });
 
@@ -671,7 +693,7 @@ export const TgsTarget = new Juke.Target({
   dependsOn: [TguiTarget, TgFontTarget, PaintingStoreTarget], // APHELION EDIT CHANGE - ORIGINAL: dependsOn: [TguiTarget, TgFontTarget],
   executes: async () => {
     Juke.logger.info('Prepending TGS define');
-    prependDefines('TGS');
+    await prependDefines('TGS'); // APHELION EDIT CHANGE - DOGMOS - ORIGINAL: prependDefines('TGS');
   },
 });
 

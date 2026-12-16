@@ -1,0 +1,234 @@
+--- a/code/datums/atmosphere/_atmosphere.dm
++++ b/code/datums/atmosphere/_atmosphere.dm
+@@ -29,7 +29,6 @@
+ 	var/datum/gas_mixture/gasmix = new
+ 	gasmix.set_temperature(rand(minimum_temp, maximum_temp))
+-	var/list/cached_moles = gasmix.moles
+ 	for(var/i in base_gases)
+-		cached_moles[i] = base_gases[i]
++		gasmix.set_moles(i, base_gases[i])
+ 
+ 	// Now let the random choices begin
+@@ -49,19 +48,18 @@
+ 		amount = CEILING(amount, 0.1)
+ 
+-		cached_moles[gastype] += amount
++		gasmix.adjust_moles(gastype, amount)
+ 
+ 	// Ensure that minimum_pressure is actually a hard lower limit
+-	target_pressure = clamp(target_pressure, minimum_pressure + (cached_moles[gastype] * 0.1), maximum_pressure)
++	target_pressure = clamp(target_pressure, minimum_pressure + (gasmix.get_moles(gastype) * 0.1), maximum_pressure)
+ 
+ 	// That last one put us over the limit, remove some of it
+ 	while(gasmix.return_pressure() > target_pressure)
+-		cached_moles[gastype] -= cached_moles[gastype] * 0.1
+-	cached_moles[gastype] = FLOOR(cached_moles[gastype], 0.1)
+-	gasmix.garbage_collect()
++		gasmix.adjust_moles(gastype, -gasmix.get_moles(gastype) * 0.1)
++	gasmix.set_moles(gastype, FLOOR(gasmix.get_moles(gastype), 0.1))
+ 
+ 	// Now finally lets make that string
+ 	var/list/gas_string_builder = list()
+ 	var/list/cached_gas_id = GAS_META[META_GAS_ID]
+-	for(var/gas_id, gas_amount in cached_moles)
++	for(var/gas_id, gas_amount in gasmix.get_moles_list())
+ 		gas_string_builder += "[cached_gas_id[gas_id]]=[gas_amount]"
+ 	gas_string_builder += "TEMP=[gasmix.return_temperature()]"
+--- a/code/datums/elements/atmos_requirements.dm
++++ b/code/datums/elements/atmos_requirements.dm
+@@ -78,13 +78,9 @@
+ 
+ /datum/element/atmos_requirements/proc/get_atmos_req_list(turf/open/open_turf)
+-	var/open_turf_moles = open_turf.air.moles
+-
+ 	var/list/return_gases = list()
+-	return_gases["plas"] = open_turf_moles[/datum/gas/plasma]
+-	return_gases["oxy"] = open_turf_moles[/datum/gas/oxygen] + (open_turf_moles[/datum/gas/pluoxium] * PLUOXIUM_PROPORTION)
+-	return_gases["n2"] = open_turf_moles[/datum/gas/nitrogen]
+-	return_gases["co2"] = open_turf_moles[/datum/gas/carbon_dioxide]
+-
+-	open_turf.air.garbage_collect()
++	return_gases["plas"] = open_turf.air.get_moles(/datum/gas/plasma)
++	return_gases["oxy"] = open_turf.air.get_moles(/datum/gas/oxygen) + (open_turf.air.get_moles(/datum/gas/pluoxium) * PLUOXIUM_PROPORTION)
++	return_gases["n2"] = open_turf.air.get_moles(/datum/gas/nitrogen)
++	return_gases["co2"] = open_turf.air.get_moles(/datum/gas/carbon_dioxide)
+ 
+ 	return return_gases
+--- a/code/datums/elements/death_gases.dm
++++ b/code/datums/elements/death_gases.dm
+@@ -30,6 +30,5 @@
+ 	SIGNAL_HANDLER
+ 	var/datum/gas_mixture/mix_to_spawn = new()
+-	mix_to_spawn.add_gas(gas_type)
+-	mix_to_spawn.set_gas(gas_type, amount_of_gas)
++	mix_to_spawn.set_moles(gas_type, amount_of_gas)
+ 	mix_to_spawn.set_temperature(T20C)
+ 	var/turf/open/our_turf = get_turf(target)
+--- a/code/datums/helper_datums/teleport.dm
++++ b/code/datums/helper_datums/teleport.dm
+@@ -152,5 +152,4 @@
+  */
+ /proc/find_safe_turf(zlevel_or_levels, extended_safety_checks = FALSE, dense_atoms = FALSE) as /turf/open/floor
+-	SHOULD_BE_PURE(TRUE)
+ 	RETURN_TYPE(/turf/open/floor)
+ 
+@@ -187,5 +186,4 @@
+  */
+ /proc/is_safe_turf(turf/random_location, extended_safety_checks = FALSE, dense_atoms = FALSE, no_teleport = FALSE)
+-	SHOULD_BE_PURE(TRUE)
+ 
+ 	. = FALSE
+--- a/code/modules/admin/admin_verbs.dm
++++ b/code/modules/admin/admin_verbs.dm
+@@ -318,4 +318,7 @@
+ 	SSair.ui_interact(user.mob)
+ 
++ADMIN_VERB(dogmos_kennel, R_DEBUG|R_SERVER, "Dogmos Kennel", "Open the Dogmos Kennel - where the subsystem keeps all its data heeled.", ADMIN_CATEGORY_DEBUG)
++	GLOB.dogmos_kennel.ui_interact(user.mob)
++
+ ADMIN_VERB(reload_cards, R_DEBUG, "Reload Cards", "Reload all TCG cards.", ADMIN_CATEGORY_DEBUG)
+ 	if(!SStrading_card_game.loaded)
+--- a/code/modules/admin/verbs/fix_air.dm
++++ b/code/modules/admin/verbs/fix_air.dm
+@@ -13,5 +13,5 @@
+ 		var/datum/gas_mixture/GM = SSair.parse_gas_string(valid_range_turf.initial_gas_mix, /datum/gas_mixture/turf)
+ 		valid_range_turf.copy_air(GM)
+-		valid_range_turf.temperature = initial(valid_range_turf.temperature)
++		valid_range_turf.set_temperature(initial(valid_range_turf.temperature))
+ 		valid_range_turf.update_visuals()
+ 		//NOVA EDIT ADDITION START
+--- a/code/modules/cargo/exports/large_objects.dm
++++ b/code/modules/cargo/exports/large_objects.dm
+@@ -130,5 +130,4 @@
+ 	if(!canister_mix.total_moles())
+ 		return 0
+-	var/cached_moles = canister_mix.moles
+ 
+ 	var/worth = cost
+@@ -136,6 +135,7 @@
+ 		if(!(initial(gas.cargo_flags) & GAS_EXPORTABLE))
+ 			continue
+-		if(cached_moles[gas] > 0)
+-			worth += get_gas_value(gas, cached_moles[gas])
++		var/moles = canister_mix.get_moles(gas)
++		if(moles > 0)
++			worth += get_gas_value(gas, moles)
+ 			if(worth > MAX_GAS_CREDITS)
+ 				worth = MAX_GAS_CREDITS
+--- a/code/modules/error_handler/error_handler.dm
++++ b/code/modules/error_handler/error_handler.dm
+@@ -1,4 +1,6 @@
+ GLOBAL_VAR_INIT(total_runtimes, GLOB.total_runtimes || 0)
+ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
++// runtimes_at_init_complete lives in modular_aphelion/modules/dogmos/code/dogmos.dm - it exists
++// solely to support /datum/unit_test/no_runtimes_during_init, so it moved with the rest of that module.
+ 
+ #ifdef USE_CUSTOM_ERROR_HANDLER
+@@ -9,5 +11,13 @@
+ 
+ 	if(!istype(E)) //Something threw an unusual exception
+-		log_world("uncaught runtime error: [E]")
++		var/list/throw_stack = list()
++		try
++			var/callee/frame = caller
++			while(frame && length(throw_stack) < 32)
++				throw_stack += "[frame.proc]"
++				frame = frame.caller
++		catch
++			throw_stack += "<stack unavailable>"
++		log_world("uncaught runtime error: [E]; source: [e_src?.type]; stack: [jointext(throw_stack, " -> ")]")
+ 		return ..()
+ 
+--- a/code/modules/events/space_vines/vine_mutations.dm
++++ b/code/modules/events/space_vines/vine_mutations.dm
+@@ -332,6 +332,5 @@
+ 		return
+ 
+-	gas_mix.set_gas(gas_type, max(gas_mix.get_moles(gas_type) - GAS_MUTATION_REMOVAL_MULTIPLIER * vine.growth_stage, 0))
+-	gas_mix.garbage_collect()
++	gas_mix.set_moles(gas_type, max(gas_mix.get_moles(gas_type) - GAS_MUTATION_REMOVAL_MULTIPLIER * vine.growth_stage, 0))
+ 
+ /datum/spacevine_mutation/gas_eater/oxy_eater
+--- a/code/modules/fishing/fish/types/rift.dm
++++ b/code/modules/fishing/fish/types/rift.dm
+@@ -397,5 +397,5 @@
+ 	forceMove(user)
+ 	var/datum/gas_mixture/environment = user.loc.return_air()
+-	var/oxygen_in_air = locate(/datum/gas/oxygen) in environment.moles
++	var/oxygen_in_air = environment.get_moles(/datum/gas/oxygen)
+ 	if(!oxygen_in_air || (status == FISH_DEAD))
+ 		visible_message(span_suicide("[user] chokes and dies! (Wait, from the fish or from lack of air?)"))
+--- a/code/modules/holodeck/holo_effect.dm
++++ b/code/modules/holodeck/holo_effect.dm
+@@ -38,5 +38,5 @@
+ 	if(T)
+ 		do_sparks(3, TRUE, T)
+-		T.temperature = 5000 //Why? not quite sure to be honest with you
++		T.set_temperature(5000) //Why? not quite sure to be honest with you
+ 		T.hotspot_expose(50000,50000,1)
+ 
+--- a/code/modules/mapfluff/ruins/spaceruin_code/atmos_asteroid.dm
++++ b/code/modules/mapfluff/ruins/spaceruin_code/atmos_asteroid.dm
+@@ -2,5 +2,9 @@
+ 
+ /// Define of the specific gas mix we want across all of the turfs.
+-#define CO2_PRESSURIZED_MIX GAS_O2 + "=22;" + GAS_N2 + "=82;" + GAS_CO2 + "=500;TEMP=T20C"
++// TEMP=T20C was a literal string, not the T20C define - text2num() on it always returned null,
++// so these turfs were never actually room temperature. initial_gas_mix must be a compile-time
++// constant, so the define can't be concatenated in (DM won't fold string+number or "[T20C]" as
++// constant); this is T20C's literal value (code/__DEFINES/atmospherics/atmos_core.dm).
++#define CO2_PRESSURIZED_MIX GAS_O2 + "=22;" + GAS_N2 + "=82;" + GAS_CO2 + "=500;TEMP=293.15"
+ 
+ /turf/open/floor/iron/co2_pressurized
+--- a/code/modules/reagents/chemistry/reagents/other_reagents.dm
++++ b/code/modules/reagents/chemistry/reagents/other_reagents.dm
+@@ -151,6 +151,9 @@
+ 		if(exposed_turf.air)
+ 			var/datum/gas_mixture/air = exposed_turf.air
++			// Open-turf temperature consumers use the gas mixture, but this value must be captured before
++			// the cooling write below.
++			var/exposed_turf_temperature = exposed_turf.GetTemperature()
+ 			air.set_temperature(min(max(min(air.return_temperature()-(cool_temp*1000), air.return_temperature()/cool_temp), T0C), air.return_temperature())) // the outer min temperature check is for weird phenomena like freon combustion
+-			exposed_turf.temperature = clamp(min(exposed_turf.temperature-(cool_temp*1000), exposed_turf.temperature/cool_temp), T20C, exposed_turf.temperature) // turfs normally don't go below T20C so I'll just clamp it to that in case of weird phenomena.
++			exposed_turf.set_temperature(clamp(min(exposed_turf_temperature-(cool_temp*1000), exposed_turf_temperature/cool_temp), T20C, exposed_turf_temperature))
+ 			air.react(src)
+ 			qdel(hotspot)
+--- a/code/modules/reagents/chemistry/recipes.dm
++++ b/code/modules/reagents/chemistry/recipes.dm
+@@ -489,5 +489,5 @@
+ 		var/turf/open/open_turf = any_turf
+ 		open_turf.MakeSlippery(TURF_WET_PERMAFROST, freeze_duration, freeze_duration, freeze_duration)
+-		open_turf.temperature = temp
++		open_turf.set_temperature(temp)
+ 		if(prob(snowball_chance))
+ 			new /obj/item/toy/snowball(open_turf)
+--- a/code/modules/research/techweb/nodes/engi_nodes.dm
++++ b/code/modules/research/techweb/nodes/engi_nodes.dm
+@@ -173,4 +173,5 @@
+ 		/datum/design/welding_goggles,
+ 		/datum/design/tray_goggles,
++		/datum/design/dogmos_goggles,
+ 		/datum/design/geiger,
+ 	)
+--- a/code/modules/research/xenobiology/crossbreeding/chilling.dm
++++ b/code/modules/research/xenobiology/crossbreeding/chilling.dm
+@@ -115,5 +115,4 @@
+ 			G.set_moles(/datum/gas/plasma, 0)
+ 			filtered = TRUE
+-			G.garbage_collect()
+ 			T.air_update_turf(FALSE, FALSE)
+ 	if(filtered)
+--- a/code/modules/vehicles/mecha/equipment/tools/air_tank.dm
++++ b/code/modules/vehicles/mecha/equipment/tools/air_tank.dm
+@@ -33,9 +33,9 @@
+ 	. = ..()
+ 	internal_tank = new(src)
+-	internal_tank.air_contents.volume = volume
++	internal_tank.air_contents.set_volume(volume)
+ 	internal_tank.maximum_pressure = maximum_pressure
+ 	if(start_full)
+ 		internal_tank.air_contents.set_temperature(T20C)
+-		internal_tank.air_contents.set_gas(/datum/gas/oxygen, maximum_pressure * volume / (R_IDEAL_GAS_EQUATION * internal_tank.air_contents.temperature))
++		internal_tank.air_contents.set_moles(/datum/gas/oxygen, maximum_pressure * volume / (R_IDEAL_GAS_EQUATION * internal_tank.air_contents.return_temperature()))
+ 
+ /obj/item/mecha_parts/mecha_equipment/air_tank/Destroy()
