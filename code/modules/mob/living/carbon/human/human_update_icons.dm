@@ -719,7 +719,6 @@ There are several things that need to be remembered:
 			if(cached)
 				return icon(cached)
 		// APHELION EDIT ADDITION END
-
 		var/used_greyscale = greyscale_colors
 		if(isnull(used_greyscale) || length(SSgreyscale.ParseColorString(used_greyscale)) > 1)
 			used_greyscale = get_general_color(base_icon)

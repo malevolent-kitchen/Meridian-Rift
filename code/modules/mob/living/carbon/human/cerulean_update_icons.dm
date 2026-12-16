@@ -28,7 +28,6 @@
 		if(isnull(greyscale_colors) || length(SSgreyscale.ParseColorString(greyscale_colors)) > 1)
 			greyscale_colors = get_general_color(base_icon)
 	// APHELION EDIT ADDITION END
-
 	if(is_modsuit) // APHELION EDIT CHANGE - BIG_LEGS - ORIGINAL: if(istype(modsuit_item))
 		cerulean_clothing_icon = modsuit_item.handle_cerulean_modsuit(base_icon, key, greyscale_colors, physique)
 	// go to work
