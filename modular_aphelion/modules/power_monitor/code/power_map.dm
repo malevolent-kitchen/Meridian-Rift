@@ -83,7 +83,7 @@
 		"id" = id,
 		"history" = history,
 		"areas" = areas,
-		"sources" = source_pins,
+		"sources" = source_pins || list(),
 		"wires" = include_map ? cable_overlays(network) : list(),
 	)
 
@@ -95,7 +95,7 @@
 	var/x = source.x
 	var/y = source.y
 	if(members)
-		sources[source] = members
+		LAZYSET(sources, source, members)
 		if(istype(source, /obj/machinery/power/energy_accumulator))
 			label = "Supermatter Engine"
 			sprite = /obj/machinery/power/supermatter_crystal::icon
@@ -114,8 +114,8 @@
 			x = round(x / length(members), 1)
 			y = round(y / length(members), 1)
 	else
-		sources += source
-	source_pins += list(list(label, x, y, source.z, get_area_name(source), "[sprite]", state, source.dir))
+		LAZYADD(sources, source)
+	LAZYADD(source_pins, list(list(label, x, y, source.z, get_area_name(source), "[sprite]", state, source.dir)))
 
 /// Grid IDs identify both ends of a SMES even when several banks run in parallel.
 /obj/machinery/power/smes/proc/monitor_layout()

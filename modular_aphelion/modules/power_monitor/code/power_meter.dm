@@ -34,12 +34,12 @@
 	VAR_PRIVATE/list/sources
 	/// Source positions and labels in the same order as the generation readings.
 	VAR_PRIVATE/list/source_pins
-	/// Energy entering newavail this tick, by generator.
-	var/list/generating = list()
+	/// Energy entering newavail this tick, by generator. Each buffer is allocated on its first contribution.
+	var/list/generating
 	/// Energy now available for loads, by generator.
-	VAR_PRIVATE/list/supplying = list()
+	VAR_PRIVATE/list/supplying
 	/// Energy supplied during the last completed tick, by generator.
-	VAR_PRIVATE/list/output = list()
+	VAR_PRIVATE/list/output
 	/// Last output after refunds, keyed by the SMES feeding this grid.
 	var/list/settled_outputs
 	/// Cable images by station level, built when the first viewer opens the map.
@@ -57,9 +57,9 @@
 /// Drop device references on disconnect. An unrelated change must preserve the last delivery.
 /datum/power_meter/proc/devices_changed(obj/machinery/power/removed)
 	if(removed)
-		generating -= removed
-		supplying -= removed
-		output -= removed
+		LAZYREMOVE(generating, removed)
+		LAZYREMOVE(supplying, removed)
+		LAZYREMOVE(output, removed)
 		LAZYREMOVE(settled_outputs, removed)
 	controllers = null
 	storage = null
@@ -90,8 +90,6 @@
 		/obj/machinery/power/crystal,
 	))
 	controllers = list()
-	sources = list()
-	source_pins = list()
 	var/list/collectors
 	var/list/reactors
 	for(var/obj/machinery/power/device as anything in network.nodes)
@@ -175,7 +173,7 @@
 	output = supplying
 	supplying = generating
 	generating = previous
-	generating.Cut()
+	LAZYCLEARLIST(generating)
 	cached_readings = null
 	power = list(round(energy_to_power(network.avail)), round(energy_to_power(network.load)))
 	if(world.time < next_sample)
@@ -208,9 +206,9 @@
 		var/joules = 0
 		if(members)
 			for(var/obj/machinery/power/device as anything in members)
-				joules += output[device]
+				joules += output?[device]
 		else
-			joules = output[source] || 0
+			joules = output?[source] || 0
 		generation[++index] = round(joules * watts_per_joule)
 	read_at = world.time
 	cached_readings = list(
