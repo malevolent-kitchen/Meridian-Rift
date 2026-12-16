@@ -76,27 +76,6 @@ jobs:
           fi
           bun tools/build/lib/proc-optimizations/tree.ts artifacts/plain.xml artifacts/optimized.xml
 
-      - name: Report lost proc optimizations and new global candidates
-        if: inputs.proc_optimizations
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-        run: |
-          base=""
-          if [[ -n "$BASE_SHA" && "$BASE_SHA" != "0000000000000000000000000000000000000000" ]]; then
-            git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE_SHA"
-            base=artifacts/proc-base
-            mkdir -p "$base"
-            git archive "$BASE_SHA" -- '*.dm' '*.dme' '*.lua' | tar -x -C "$base"
-          fi
-          bun tools/build/lib/proc-optimizations/report.ts "$base" plain-tgs.dme artifacts/plain.xml
-
-      - name: Upload the proc report
-        if: inputs.proc_optimizations
-        uses: actions/upload-artifact@v7
-        with:
-          name: proc-optimization-report
-          path: artifacts/proc-optimizations/report.json
-
       # APHELION EDIT ADDITION END
       - name: Setup variable for output path
         run: |
@@ -114,3 +93,31 @@ jobs:
           name: build-artifact-${{ inputs.proc_optimizations && 'proc-optimizations' || format('{0}-{1}', inputs.major, inputs.minor) }} # APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: name: build-artifact-${{ inputs.major }}-${{ inputs.minor }}
           path: ${{ env.OUTPUT_DIR }}
           retention-days: 1
+
+      # APHELION EDIT ADDITION START - The proc report is advisory. Publish the required build first.
+      - name: Report lost proc optimizations and new global candidates
+        id: proc_report
+        if: inputs.proc_optimizations
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          base=""
+          if [[ -n "$BASE_SHA" && "$BASE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            base=artifacts/proc-base
+            mkdir -p "$base"
+            git archive "$BASE_SHA" -- '*.dm' '*.dme' '*.lua' | tar -x -C "$base"
+          fi
+          bun tools/build/lib/proc-optimizations/report.ts "$base" plain-tgs.dme artifacts/plain.xml
+
+      - name: Upload the proc report
+        if: inputs.proc_optimizations && steps.proc_report.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/upload-artifact@v7
+        with:
+          name: proc-optimization-report
+          path: artifacts/proc-optimizations/report.json
+      # APHELION EDIT ADDITION END

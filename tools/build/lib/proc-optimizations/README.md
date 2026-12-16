@@ -33,7 +33,7 @@ New methods need no alias list. The preprocessor selects names with underscores 
 
 If external code calls a method by name, add the name to `excluded` in [index.ts](index.ts). Add a regression test to [aliases.test.ts](aliases.test.ts). For DM calls, use `PROC_REF` or `TYPE_PROC_REF` when possible. The preprocessor cannot find all names that code assembles at runtime.
 
-CI compares both revisions with the same preprocessor. It lists only names that occur in the production compiler tree. The job summary shows lost optimizations, their causes and new candidates for global procs. The `proc-optimization-report` artifact contains the full list.
+CI compares both revisions with the same preprocessor. It lists only names that occur in the production compiler tree. The job summary shows lost optimizations, their causes and new candidates for global procs. The `proc-optimization-report` artifact contains the full list. If the report or its upload fails, CI still tests the deployment build. Compilation, the compiler tree comparison and the deployment tests remain required.
 
 The estimates use source paths. Conditional code and changes to `parent_type` can affect the actual savings.
 
