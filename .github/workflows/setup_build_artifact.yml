@@ -93,7 +93,6 @@ jobs:
           name: build-artifact-${{ inputs.proc_optimizations && 'proc-optimizations' || format('{0}-{1}', inputs.major, inputs.minor) }} # APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: name: build-artifact-${{ inputs.major }}-${{ inputs.minor }}
           path: ${{ env.OUTPUT_DIR }}
           retention-days: 1
-
       # APHELION EDIT ADDITION START - The proc report is advisory. Publish the required build first.
       - name: Report lost proc optimizations and new global candidates
         id: proc_report
