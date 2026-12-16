@@ -35,6 +35,7 @@
 		tapedeck.forceMove(drop_location())
 
 /obj/item/boombox/Destroy(force)
+	stream?.stop_track() // APHELION EDIT ADDITION - ITEM_MUSIC
 	QDEL_NULL(boombox_audio)
 	return ..()
 
@@ -61,7 +62,10 @@
 			balloon_alert(user, "eject first!")
 			return ITEM_INTERACT_BLOCKING
 		var/obj/item/music_tape/tunes = tool
-		user.transferItemToLoc(tunes, src)
+		// APHELION EDIT CHANGE START - ITEM_MUSIC
+		if(!user.transferItemToLoc(tunes, src))
+			return ITEM_INTERACT_BLOCKING
+		// APHELION EDIT CHANGE END - ITEM_MUSIC
 		tapedeck = tunes
 		balloon_alert(user, "tape inserted")
 		playsound(src, 'sound/items/taperecorder/taperecorder_close.ogg', 50, FALSE)
@@ -106,34 +110,30 @@
 /obj/item/boombox/proc/display_radial_menu(mob/living/user)
 	if(!user)
 		return FALSE
+	var/obj/item/music_tape/loaded_tape = tapedeck // APHELION EDIT ADDITION - ITEM_MUSIC
 	var/choice = show_radial_menu(user, src, boombox_acts, radius = 36, require_near = TRUE)
-	if(!choice)
+	if(!choice || !check_menu(user) || tapedeck != loaded_tape) // APHELION EDIT CHANGE - ITEM_MUSIC - Recheck the user and tape.
 		return FALSE
 	switch(choice)
 		if("Play")
 			if(!tapedeck)
 				balloon_alert(user, "no tape!")
 				return
-			boombox_audio = tapedeck.song_inside
-			music_particles = new (src, /particles/musical_notes, PARTICLE_ATTACH_MOB)
-			boombox_audio.start()
-			icon_state = "boombox_on"
-			update_appearance()
-			active = TRUE
+			// APHELION EDIT CHANGE START - ITEM_MUSIC
+			if(!play_tape(user))
+				return
+			// APHELION EDIT CHANGE END - ITEM_MUSIC
 
 		if("Stop")
-			if(!boombox_audio)
+			if(!active) // APHELION EDIT CHANGE - ITEM_MUSIC
 				balloon_alert(user, "nothing playing!")
 				return
-			stop_music(user)
-			active = FALSE
+			stop_music(user) // APHELION EDIT CHANGE - ITEM_MUSIC - both players reset their controls.
 
 		if("Eject")
-			stop_music(user)
-			user.transferItemToLoc(tapedeck, drop_location())
-			tapedeck = null
-			update_available_icons()
-			active = FALSE
+			// APHELION EDIT CHANGE START - ITEM_MUSIC - Exited handles tape removal.
+			tapedeck?.forceMove(drop_location())
+			// APHELION EDIT CHANGE END - ITEM_MUSIC
 
 	playsound(src, 'sound/machines/click.ogg', 40, TRUE)
 
@@ -157,12 +157,14 @@
 
 /// Stops looping audio, handles particles
 /obj/item/boombox/proc/stop_music(mob/user)
+	// APHELION EDIT ADDITION START - ITEM_MUSIC
+	if(stream?.track)
+		stream.stop_track()
+		return
+	// APHELION EDIT ADDITION END - ITEM_MUSIC
 	if(!boombox_audio)
 		return
 	boombox_audio.stop()
 	boombox_audio = null
 
-	if(music_particles)
-		QDEL_NULL(music_particles)
-	icon_state = "boombox"
-	update_appearance()
+	on_item_music_end() // APHELION EDIT CHANGE - ITEM_MUSIC

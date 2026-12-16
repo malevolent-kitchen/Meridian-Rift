@@ -230,6 +230,9 @@
 #include "interaction_door.dm"
 #include "interaction_silicon.dm"
 #include "interaction_structures.dm"
+// APHELION EDIT ADDITION START
+#include "item_music.dm"
+// APHELION EDIT ADDITION END
 #include "job_display_order.dm"
 #include "job_icons.dm"
 #include "json_savefile_importing.dm"
