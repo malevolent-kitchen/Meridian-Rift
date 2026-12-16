@@ -6,8 +6,11 @@
 	for(var/i in 1 to 4)
 		var/datum/liquid_transfer_cell/donor = allocate(/datum/liquid_transfer_cell, 100)
 		donors += donor
-		batch.request(donor, center, 20)
-	batch.reserve()
+		batch.request(donor, center, 4)
+	// The first request fits. A later one forces the first offer to be scaled back too.
+	TEST_ASSERT(!batch.reserve(1), "One request consumed the remaining reservations")
+	TEST_ASSERT_EQUAL(center.volume, 520, "Partial reservation already moved water")
+	TEST_ASSERT(batch.reserve(), "A contested reservation did not resume")
 	TEST_ASSERT(!batch.commit(1), "A one-edge budget should leave three reservations outstanding")
 	TEST_ASSERT_EQUAL(center.volume, 521.25, "The first donor took another side's share")
 	TEST_ASSERT(batch.commit(), "Did not finish the remaining transfers")
@@ -84,6 +87,10 @@
 	TEST_ASSERT_EQUAL(low.horizontal_flux(high, 100), 0, "Stale flux carried water uphill onto a dry floor")
 	TEST_ASSERT_EQUAL(low.horizontal_flux(dry, 100), 20, "A side took more than one fifth of its donor")
 	TEST_ASSERT_EQUAL(dry.horizontal_flux(low), -10, "A reversed edge produced a different direction")
+	// Momentum can make the shallower side donate. Its own volume sets the limit in either order.
+	var/datum/liquid_transfer_cell/shallow = allocate(/datum/liquid_transfer_cell, 10)
+	TEST_ASSERT_EQUAL(low.horizontal_flux(shallow, -100), -2, "Reverse momentum overdrew the shallow side")
+	TEST_ASSERT_EQUAL(shallow.horizontal_flux(low, 100), 2, "Reversing the edge changed the donor limit")
 	low.volume = 500
 	TEST_ASSERT_EQUAL(dry.vertical_flux(low), 0, "Unpressurised water rose a deck")
 	var/datum/liquid_transfer_step/batch = allocate(/datum/liquid_transfer_step)

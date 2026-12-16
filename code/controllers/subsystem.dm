@@ -84,6 +84,14 @@
 	/// How much of a tick (in percents of a tick) do we get allocated by the mc on avg.
 	var/tick_allocation_avg = 0
 
+	// @mod ADDITION START - Optional limit across all resumes in one tick.
+	/// Percent of a tick available to this subsystem. Zero leaves allocation entirely to the MC.
+	var/current_tick_budget = 0
+	/// Only tracked for subsystems with a budget. Refill it on their first run in a new tick.
+	var/last_run = -1
+	var/tick_remaining
+
+	// @mod ADDITION END
 	/// Tracks the current execution state of the subsystem. Used to handle subsystems that sleep in fire so the mc doesn't run them again while they are sleeping
 	var/state = SS_IDLE
 

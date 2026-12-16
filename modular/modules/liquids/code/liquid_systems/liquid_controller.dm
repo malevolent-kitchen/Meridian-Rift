@@ -1,7 +1,9 @@
 SUBSYSTEM_DEF(liquids)
 	name = "Liquid Turfs"
 	wait = LIQUID_STEP_INTERVAL
-	ss_flags = SS_KEEP_TIMING | SS_NO_INIT
+	// Time the next step from enqueue. A long transfer already spent part of the interval.
+	ss_flags = SS_NO_INIT
+	current_tick_budget = 45
 	runlevels = RUNLEVEL_GAME | RUNLEVEL_POSTGAME
 
 	/// Show the debug color of each pool at its next share.
@@ -90,11 +92,13 @@ SUBSYSTEM_DEF(liquids)
 	var/clear_alpha = clear_alpha_by_state[liquid_state || LIQUID_STATE_PUDDLE]
 	return round(clear_alpha + (255 - clear_alpha) * opacity, 1)
 
-/// Use steps of 5 u for color. The waterline uses the rounded height for gameplay.
-/datum/controller/subsystem/liquids/proc/get_water_depth_step(liquid_state, volume)
-	if(liquid_state <= LIQUID_STATE_PUDDLE)
+/// A fresh film starts at the palest shade. Keep a chemical slick's shallow surface intact.
+/datum/controller/subsystem/liquids/proc/get_water_depth_step(datum/liquid_reagent_look/look, volume)
+	if(!look.water_base || liquid_debug_colors || volume <= 0)
 		return 0
-	return round(clamp(volume, LIQUID_ANKLES_LEVEL_HEIGHT * LIQUID_HEIGHT_DIVISOR, LIQUID_WATER_MAX_STEP), 5)
+	if(look.surface_class != LIQUID_SURFACE_CLEAR && volume < LIQUID_ANKLES_LEVEL_HEIGHT * LIQUID_HEIGHT_DIVISOR)
+		return 0
+	return LIQUID_WATER_VOLUME_STEP(volume)
 
 /// Zero is a valid map level. Use the default only if the trait is absent or nonnumeric.
 /datum/controller/subsystem/liquids/proc/get_ocean_level(z, default_level)
@@ -128,6 +132,12 @@ SUBSYSTEM_DEF(liquids)
 	msg += "|Ports:[ports.len]|FP:[funnel_pools.len]|AG:[active_groups.len]|S:[split_groups.len]|R:[repaint_queue.len]|PR:[pressurized_pools.len]|EQ:[evaporation_pools.len]"
 	return ..()
 
+
+/// Include paused work in the interval and keep postponed cycles one full step apart.
+/datum/controller/subsystem/liquids/update_nextfire(reset_time = FALSE)
+	if(reset_time)
+		return ..()
+	next_fire = (queued_time || world.time) + wait
 
 /datum/controller/subsystem/liquids/fire(resumed = FALSE)
 	// Only burn_fire_run() sets it, for the tiles it burns; a runtime there must not leave it set.
@@ -239,7 +249,7 @@ SUBSYSTEM_DEF(liquids)
 		var/index = length(remaining)
 		var/depth = bucket.drawn_units / LIQUID_HEIGHT_DIVISOR
 		var/step = bucket.water_step
-		var/shade = bucket.shade_only ? liquid_water_tint(step) : null
+		var/shade = bucket.shade_only ? liquid_water_tint(step, bucket.look.surface_class) : null
 		while(index)
 			var/turf/member = remaining[index--]
 			if(pool.members[member] == bucket)
@@ -252,11 +262,13 @@ SUBSYSTEM_DEF(liquids)
 					if(!pool.units_at(member))
 						qdel(liquid, TRUE)
 				else if(shade && liquid.depth_step && !liquid.pending_redraw && abs(depth - liquid.height) <= WATER_HEIGH_DIFFERENCE_DELTA_SPLASH)
-					// All tiles on this floor have the same waterline and no splash. One lookup suffices.
+					// A single tint lookup serves the whole floor. Fine waterlines can move within a depth band.
 					liquid.height = depth
 					if(liquid.depth_step != step)
-						liquid.color = shade
+						var/moved = liquid.apply_water_tint(shade, step)
 						liquid.depth_step = step
+						if(moved)
+							liquid.update_icon(UPDATE_OVERLAYS)
 				else
 					if(liquid.height != depth)
 						liquid.set_height(depth)

@@ -15,8 +15,37 @@ A raised floor holds less water than a lower floor under the same surface.
 | 290 u | Shoulder depth |
 | 390 u | Full immersion for a person on foot |
 
-Water changes tint between these thresholds. To see floor ripples, enable **Deep water refraction**
-under **Gameplay**. The default is off. The preference affects the client only.
+Water changes tint between these thresholds. Ripples and currents are visible by default. To also
+distort the submerged floor, enable **Deep water refraction** under **Gameplay**. This client setting
+defaults to off.
+
+Finite clear water uses [the animated surface](icons/obj/effects/water_motion.dmi) on any floor.
+The client loops a 4 × 4 field of ripples. Moving water adds one of two directional 3 × 3 fields of
+crests and foam. The floor retains its detail under a faint haze from scattered light. Shallow
+water uses one-unit shades. The tint blends independently toward each open neighbor on the
+same floor height. A separate animated waterline uses inset
+blending on the game plane to shade only the submerged pixels of objects and people. A changing
+current can turn or stop at constant depth. Chemical films retain their surface art and shared
+ocean turfs keep their own sprites.
+
+Water tiles share finished appearances for each layer. A one-unit rise can change the tint and
+ripple strength while keeping the same waterline. A steady shallow current checks the depths
+of its open neighbors before redrawing the blends. Connected tiles read their shares directly
+from the mixture, so the drawing order cannot affect the shade. Ripples first appear at 7 units
+and directional crests at 9. Thinner films still animate the tint and advancing edge.
+
+When water spreads onto a dry tile, the incoming flow moves a temporary [edge mask](icons/obj/effects/water_front.dmi)
+across it. A short crest follows the mask even before the water is fast enough to splash.
+The rate of rise determines the reveal time and the size of any spray. Animated shore masks
+clip the surface and the waterline. Each gradient fits in one half of a tile. The waterline also
+fits in the bottom half through level 15. When replacing the art, keep those bounds and keep
+that half opaque in every shore frame with both of its corners filled. The renderer skips
+clipping there. The nearest facing light fixture can cast an animated reflection
+up to four tiles along its axis. Changes in the lighting system also reach settled water.
+
+`COMSIG_LIQUID_PORT_TRANSFER` reports the actual amount committed at a port each step.
+After all ports and funnels finish, `SSliquids` sends `COMSIG_LIQUID_PORTS_FINISHED` with the completed flow step.
+The [sewer junction](../../../modular/modules/sewers/readme.md) uses its port snapshot to count paired valve cycles once, even when a step spans multiple ticks.
 
 #### Map setup and admin controls
 
@@ -46,6 +75,15 @@ Each step records volumes before it reserves space. All outlets of a pool share 
 A transfer moves volume, composition, heat and blood color together. A port supplies or removes
 liquid at a fixed rate. Only an ocean can sustain pressure above the physical surface.
 
+Parallel currents reuse a horizontal flow calculation when both volumes, floor elevation and
+momentum match. An equal-level neighbor needs no lateral transfer if that edge has no impulse.
+Every opening still checks its own endpoints before payment. When all requests fit, one pass
+reserves the entire wave. A contested balance or a supply port triggers proportional allocation.
+
+The master controller limits liquids to 45% of each server tick across all resumptions.
+The check runs between batches, so a costly operation can overshoot. A step retains its
+snapshot until it finishes. Its one-second interval starts when the subsystem enters the queue.
+
 Air paths control flow. A closed door can divide a pool. Water falls through open space.
 A current can move loose items, swimmers and waders. Depth and posture determine head immersion.
 The breath code examines internals before it applies oxygen loss.
@@ -56,6 +94,7 @@ A breaker can trip in an empty room. A mob has a three-second interval between s
 
 ### TG Proc/File Changes
 
+- The master controller tracks the remaining tick allowance for subsystems that opt in.
 - Turf and shuttle replacement preserve liquid ownership and release old signals.
 - Atmosphere pipelines and heat exchange pipes use the liquid heat and volume accessors.
 - Food reactions and reagent containers use the local share of a pool.

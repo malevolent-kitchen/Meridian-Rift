@@ -898,6 +898,20 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 
 			tick_precentage = max(tick_precentage*0.5, tick_precentage-queue_node.tick_overrun)
 
+			// @mod ADDITION START - Keep paused work queued without spending the same allowance twice.
+			if (queue_node.current_tick_budget)
+				if (queue_node.last_run != world.time)
+					queue_node.last_run = world.time
+					queue_node.tick_remaining = queue_node.current_tick_budget
+				// The MC rounds its deadline down to whole percent. A smaller remainder
+				// would keep resuming single items against an already expired deadline.
+				else if (queue_node.tick_remaining < 1)
+					current_tick_budget -= queue_node_priority
+					queue_node = queue_node.queue_next
+					continue
+				tick_precentage = min(tick_precentage, queue_node.tick_remaining)
+
+			// @mod ADDITION END
 			current_ticklimit = round(TICK_USAGE + tick_precentage)
 
 			ran = TRUE
@@ -930,6 +944,10 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 
 			if (tick_usage < 0)
 				tick_usage = 0
+			// @mod ADDITION START - Charge the actual work, including partial slices.
+			if (queue_node.current_tick_budget)
+				queue_node.tick_remaining -= tick_usage
+			// @mod ADDITION END
 			queue_node.tick_overrun = max(0, MC_AVG_FAST_UP_SLOW_DOWN(queue_node.tick_overrun, tick_usage-tick_precentage))
 			queue_node.state = state
 

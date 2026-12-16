@@ -20,17 +20,20 @@
 /// Signed proposal between two fronts. Only a positive difference in depth can wet a dry shore.
 /datum/liquid_transfer_cell/proc/horizontal_flux(datum/liquid_transfer_cell/other, last_flux = 0, step_seconds = 1, pipe_cap = LIQUID_PIPE_CAP)
 	var/first_head = isnull(surface_units) ? floor_height * LIQUID_HEIGHT_DIVISOR + volume : surface_units
-	var/second_head = isnull(other.surface_units) ? other.floor_height * LIQUID_HEIGHT_DIVISOR + other.volume : other.surface_units
+	var/other_surface = other.surface_units
+	var/other_volume = other.volume
+	var/second_head = isnull(other_surface) ? other.floor_height * LIQUID_HEIGHT_DIVISOR + other_volume : other_surface
 	var/difference = first_head - second_head
-	if(!other.volume && (volume <= LIQUID_HEIGHT_DIVISOR || difference <= 0))
+	if(!other_volume && (volume <= LIQUID_HEIGHT_DIVISOR || difference <= 0))
 		return 0
-	if(!volume && (other.volume <= LIQUID_HEIGHT_DIVISOR || difference >= 0))
+	if(!volume && (other_volume <= LIQUID_HEIGHT_DIVISOR || difference >= 0))
 		return 0
 	var/flux = LIQUID_PIPE_DAMP * last_flux + LIQUID_PIPE_GAIN * difference
 	var/cap = pipe_cap * step_seconds
-	var/first_limit = isnull(surface_units) ? min(cap, volume * LIQUID_PIPE_MAX_SHARE) : cap
-	var/second_limit = isnull(other.surface_units) ? min(cap, other.volume * LIQUID_PIPE_MAX_SHARE) : cap
-	return clamp(flux, -second_limit, first_limit)
+	// Only the donor's share can limit a signed proposal. A pool shares its supply at reservation.
+	if(flux > 0)
+		return isnull(surface_units) ? min(flux, cap, volume * LIQUID_PIPE_MAX_SHARE) : min(flux, cap)
+	return isnull(other_surface) ? max(flux, -cap, -other_volume * LIQUID_PIPE_MAX_SHARE) : max(flux, -cap)
 
 /// The upper cell owns this edge. Only pressure from an immutable source below can reverse a fall.
 /datum/liquid_transfer_cell/proc/vertical_flux(datum/liquid_transfer_cell/below, immutable_pressure = 0, step_seconds = 1, last_flux = 0)
@@ -68,6 +71,8 @@
 	var/list/demand = list()
 	var/list/incoming = list()
 	var/list/from_ports = list()
+	/// A free-flowing wave can accept every request at once. Only contested cells and rate sources need scaling.
+	var/needs_scaling = FALSE
 
 /// Add one request per open edge. A source has a finite supply for this step.
 /datum/liquid_transfer_step/proc/request(datum/liquid_transfer_cell/first, datum/liquid_transfer_cell/second, units, rate_source = FALSE)
@@ -96,10 +101,26 @@
 			return FALSE
 		var/datum/liquid_transfer/transfer = transfers[reserve_index++]
 		transfer.moved = 0
-		if(QDELETED(transfer.donor) || QDELETED(transfer.receiver))
+		var/datum/liquid_transfer_cell/donor = transfer.donor
+		var/datum/liquid_transfer_cell/receiver = transfer.receiver
+		if(QDELETED(donor) || QDELETED(receiver))
 			transfer.cancel()
-		else
-			demand[transfer.donor] += transfer.requested
+			continue
+		var/units = transfer.requested
+		demand[donor] += units
+		if(needs_scaling)
+			continue
+		incoming[receiver] += units
+		if(transfer.rate_source || (!donor.unlimited && demand[donor] > donor.volume) || incoming[receiver] > receiver.capacity - receiver.volume)
+			// A later edge can contest an earlier offer. Rebuild the incoming totals after limiting donors.
+			needs_scaling = TRUE
+			incoming.Cut()
+			continue
+		transfer.offer = units
+
+	if(!needs_scaling)
+		next_transfer = 1
+		return TRUE
 
 	while(offer_index <= length(transfers))
 		if(limit-- <= 0)
@@ -172,6 +193,7 @@
 	offer_index = 1
 	receiver_index = 1
 	scale_index = 1
+	needs_scaling = FALSE
 	demand.Cut()
 	incoming.Cut()
 	from_ports.Cut()

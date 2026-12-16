@@ -1,0 +1,1363 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aJ" = (
+/obj/structure/lattice/sewer,
+/obj/structure/railing/sewer{
+	dir = 8
+	},
+/turf/open/floor/plating/sewer/channel/ledge,
+/area/misc/sewer)
+"aL" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping29"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"aV" = (
+/obj/effect/turf_decal/sewer/gutter,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"bh" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping35"
+	},
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"bk" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping32"
+	},
+/obj/structure/sewer_pipe{
+	icon_state = "piping26";
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"bH" = (
+/obj/effect/decal/cleanable/sewer/litter{
+	icon_state = "paper1"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"bY" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/effect/decal/sewer/graffiti/large{
+	icon_state = "graffiti2"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"cw" = (
+/obj/effect/turf_decal/sewer{
+	dir = 1
+	},
+/obj/structure/fluff/sewer/grate/round/rusty,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"cx" = (
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"cM" = (
+/obj/structure/mineral_door/sewer/prison,
+/turf/open/floor/plating/sewer/grate/dirty,
+/area/misc/sewer)
+"cV" = (
+/obj/structure/fluff/sewer/barrel{
+	icon_state = "barrel4"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"dp" = (
+/turf/open/floor/plating/sewer{
+	variant = 2
+	},
+/area/misc/sewer)
+"dW" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/effect/decal/cleanable/sewer/litter{
+	icon_state = "paper3"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"ed" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping35"
+	},
+/obj/structure/sewer_pipe{
+	icon_state = "piping41"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"eI" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping31"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 3
+	},
+/area/misc/sewer)
+"fw" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping32"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"fH" = (
+/obj/machinery/light/small/directional/south{
+	allow_break_on_init = 0
+	},
+/turf/open/floor/plating/sewer/concrete{
+	variant = 3
+	},
+/area/misc/sewer)
+"fN" = (
+/obj/effect/spawner/liquids_spawner/region{
+	level = -8
+	},
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"gk" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping9";
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"gy" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping35"
+	},
+/turf/open/floor/plating/sewer/channel/ledge,
+/area/misc/sewer)
+"gO" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping40"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"ha" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping2";
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer{
+	variant = 3
+	},
+/area/misc/sewer)
+"hy" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping5";
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/structure/fluff/sewer/fusebox,
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"hz" = (
+/obj/structure/fluff/sewer/grate/round/rusty,
+/obj/structure/fluff/sewer/sprinkler,
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"hJ" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping9";
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/structure/fluff/sewer/pallet_stack,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"hO" = (
+/obj/effect/turf_decal/sewer/gutter,
+/obj/effect/decal/cleanable/sewer/trash{
+	icon_state = "trash14"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"is" = (
+/obj/structure/sewer_pipe/valve/flush,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"jG" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping32"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"jN" = (
+/obj/structure/fluff/sewer/sprinkler,
+/turf/open/floor/plating/sewer/concrete{
+	variant = 4
+	},
+/area/misc/sewer)
+"jT" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping32"
+	},
+/obj/machinery/light/small/red/directional/west{
+	allow_break_on_init = 0
+	},
+/turf/open/floor/plating/sewer{
+	variant = 3
+	},
+/area/misc/sewer)
+"lo" = (
+/obj/effect/turf_decal/sewer/gutter,
+/turf/open/floor/plating/sewer{
+	variant = 3
+	},
+/area/misc/sewer)
+"lq" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping35"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"ls" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"mn" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping3";
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"mt" = (
+/obj/effect/turf_decal/sewer{
+	dir = 1
+	},
+/obj/effect/decal/cleanable/sewer/trash{
+	icon_state = "trash12"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"mu" = (
+/turf/open/floor/plating/sewer/cave{
+	variant = 1
+	},
+/area/misc/sewer)
+"mN" = (
+/obj/structure/liquid_pump/sewer,
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"ni" = (
+/obj/effect/turf_decal/sewer/gutter,
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"oj" = (
+/obj/effect/turf_decal/sewer{
+	dir = 1
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"oY" = (
+/obj/effect/turf_decal/sewer{
+	dir = 1
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"pi" = (
+/obj/structure/sewer_pipe/valve/outlet,
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"pC" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping7";
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"pM" = (
+/turf/open/floor/plating/sewer{
+	variant = 3
+	},
+/area/misc/sewer)
+"qf" = (
+/obj/effect/turf_decal/sewer{
+	dir = 1
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"qh" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping32"
+	},
+/obj/structure/sewer_pipe{
+	icon_state = "piping38"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"qi" = (
+/turf/open/floor/plating/sewer/concrete{
+	variant = 4
+	},
+/area/misc/sewer)
+"qq" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/structure/fluff/sewer/tank,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"rG" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping32"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"rM" = (
+/obj/effect/turf_decal/sewer/gutter,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"rP" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping43"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"rW" = (
+/obj/effect/decal/cleanable/sewer/trash{
+	icon_state = "trash26"
+	},
+/turf/open/floor/plating/sewer/concrete{
+	variant = 2
+	},
+/area/misc/sewer)
+"rY" = (
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"sn" = (
+/obj/effect/decal/sewer/pallet,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"sv" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping35"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"tO" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/machinery/light/small/directional/north{
+	allow_break_on_init = 0
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"uq" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping32"
+	},
+/obj/machinery/light/small/directional/west{
+	allow_break_on_init = 0
+	},
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"us" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/structure/sewer_controls,
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"uS" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping22"
+	},
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"vp" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping31"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"vH" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping32"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 3
+	},
+/area/misc/sewer)
+"wy" = (
+/obj/structure/fluff/sewer/grate/round/rusty,
+/turf/open/floor/plating/sewer/concrete{
+	variant = 1
+	},
+/area/misc/sewer)
+"wA" = (
+/turf/open/floor/plating/sewer/channel/ledge,
+/area/misc/sewer)
+"wH" = (
+/obj/structure/fluff/sewer/manhole,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"xc" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/machinery/light/small/red/directional/north{
+	allow_break_on_init = 0
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"xG" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping35"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 2
+	},
+/area/misc/sewer)
+"xH" = (
+/obj/effect/decal/cleanable/sewer/trash/big{
+	icon_state = "bigtrash4"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"yG" = (
+/turf/open/floor/plating/sewer/rough,
+/area/misc/sewer)
+"yO" = (
+/turf/open/floor/plating/sewer/concrete{
+	variant = 3
+	},
+/area/misc/sewer)
+"zi" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping31"
+	},
+/obj/effect/decal/cleanable/sewer/litter{
+	icon_state = "paper5"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"zj" = (
+/obj/effect/decal/cleanable/sewer/trash{
+	icon_state = "trash8"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 2
+	},
+/area/misc/sewer)
+"Ax" = (
+/turf/closed/wall/sewer/junk,
+/area/misc/sewer)
+"AI" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping30"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"AO" = (
+/turf/closed/wall/sewer/rustbad,
+/area/misc/sewer)
+"Bb" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping29"
+	},
+/obj/structure/fluff/sewer/trash_bags,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"Bm" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping35"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"Bp" = (
+/obj/effect/turf_decal/sewer/gutter,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"BU" = (
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"BV" = (
+/obj/effect/turf_decal/sewer{
+	dir = 1
+	},
+/obj/effect/decal/cleanable/sewer/trash{
+	icon_state = "trash20"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"Dg" = (
+/obj/effect/decal/cleanable/sewer/litter{
+	icon_state = "paper2"
+	},
+/turf/open/floor/plating/sewer/concrete{
+	variant = 4
+	},
+/area/misc/sewer)
+"Dx" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/machinery/light/small/directional/north{
+	allow_break_on_init = 0
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/structure/fluff/sewer/barrel/rusty{
+	icon_state = "rustybarrels4"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"Dy" = (
+/turf/closed/wall/sewer/metal,
+/area/misc/sewer)
+"EE" = (
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"EQ" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping30"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"EU" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping35"
+	},
+/obj/structure/sewer_pipe{
+	icon_state = "piping25";
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"EX" = (
+/obj/structure/fluff/sewer/fire_barrel,
+/turf/open/floor/plating/sewer/cave{
+	variant = 6
+	},
+/area/misc/sewer)
+"Gp" = (
+/turf/closed/wall/sewer/rock,
+/area/misc/sewer)
+"GF" = (
+/turf/closed/wall/sewer,
+/area/misc/sewer)
+"Hv" = (
+/obj/structure/lattice/sewer,
+/obj/structure/railing/sewer{
+	dir = 4
+	},
+/turf/open/floor/plating/sewer/channel/ledge,
+/area/misc/sewer)
+"Hz" = (
+/obj/structure/fluff/sewer/barrel,
+/turf/open/floor/plating/sewer/rough,
+/area/misc/sewer)
+"HF" = (
+/obj/effect/turf_decal/sewer{
+	dir = 1
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"JV" = (
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"KL" = (
+/obj/structure/lattice/sewer,
+/obj/structure/railing/sewer{
+	dir = 4
+	},
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"KQ" = (
+/obj/effect/sewer_mist,
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"Ld" = (
+/obj/structure/fluff/sewer/barrel/plural,
+/turf/open/floor/plating/sewer/concrete{
+	variant = 4
+	},
+/area/misc/sewer)
+"Lx" = (
+/obj/structure/fluff/sewer/grate/round/rusty,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"LV" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping35"
+	},
+/obj/machinery/light/small/directional/east{
+	allow_break_on_init = 0
+	},
+/turf/open/floor/plating/sewer/channel/ledge,
+/area/misc/sewer)
+"Mh" = (
+/obj/structure/mineral_door/sewer/old,
+/turf/open/floor/plating/sewer/lining,
+/area/misc/sewer)
+"Ny" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/effect/decal/sewer/pallet,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"NE" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/machinery/light/small/directional/north{
+	allow_break_on_init = 0
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"NG" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping32"
+	},
+/turf/open/floor/plating/sewer/channel/ledge,
+/area/misc/sewer)
+"NN" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/turf/open/floor/plating/sewer{
+	variant = 3
+	},
+/area/misc/sewer)
+"Ow" = (
+/obj/structure/sewer_pipe/valve/flush,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"OS" = (
+/obj/structure/fluff/sewer/manhole/open,
+/turf/open/floor/plating/sewer/concrete{
+	variant = 1
+	},
+/area/misc/sewer)
+"QM" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping31"
+	},
+/obj/machinery/light/small/directional/south{
+	allow_break_on_init = 0
+	},
+/obj/structure/fluff/sewer/trash_bags,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 2
+	},
+/area/misc/sewer)
+"Rk" = (
+/obj/effect/decal/cleanable/sewer/cardboard,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"RZ" = (
+/obj/structure/sewer_pipe/valve,
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"TV" = (
+/obj/structure/lattice/sewer,
+/obj/structure/railing/sewer{
+	dir = 8
+	},
+/turf/open/floor/plating/sewer/channel,
+/area/misc/sewer)
+"Ua" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping7";
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/effect/decal/cleanable/sewer/trash{
+	icon_state = "trash4"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"UM" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping31"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 1
+	},
+/area/misc/sewer)
+"Vf" = (
+/obj/effect/turf_decal/sewer/gutter,
+/turf/open/floor/plating/sewer{
+	variant = 2
+	},
+/area/misc/sewer)
+"VI" = (
+/turf/closed/wall/sewer/junk/alt,
+/area/misc/sewer)
+"VK" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping31"
+	},
+/obj/machinery/light/small/directional/south{
+	allow_break_on_init = 0
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"Wo" = (
+/obj/structure/sewer_pipe{
+	icon_state = "piping6";
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/structure/fluff/sewer/trash_bags,
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"Yl" = (
+/obj/machinery/light/small/red/directional/south{
+	allow_break_on_init = 0
+	},
+/obj/effect/decal/cleanable/sewer/cardboard,
+/turf/open/floor/plating/sewer/rough,
+/area/misc/sewer)
+"YH" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/effect/decal/sewer/graffiti{
+	icon_state = "graffiti4"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 3
+	},
+/area/misc/sewer)
+"YO" = (
+/turf/open/floor/plating/sewer/tiles{
+	variant = 1
+	},
+/area/misc/sewer)
+"Zj" = (
+/obj/structure/sewer_pipe{
+	pixel_y = 32
+	},
+/obj/effect/decal/sewer/wall_shadow/low,
+/obj/effect/decal/sewer/graffiti{
+	icon_state = "graffiti10"
+	},
+/turf/open/floor/plating/sewer/tiles{
+	variant = 4
+	},
+/area/misc/sewer)
+"Zx" = (
+/obj/structure/fluff/sewer/ladder,
+/turf/open/floor/plating/sewer/concrete{
+	variant = 2
+	},
+/area/misc/sewer)
+"ZZ" = (
+/obj/effect/decal/cleanable/sewer/litter{
+	icon_state = "paper4"
+	},
+/turf/open/floor/plating/sewer{
+	variant = 3
+	},
+/area/misc/sewer)
+
+(1,1,1) = {"
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+"}
+(2,1,1) = {"
+Gp
+GF
+GF
+GF
+GF
+Dy
+Dy
+Dy
+Dy
+GF
+GF
+GF
+Gp
+Gp
+Gp
+"}
+(3,1,1) = {"
+Gp
+Ax
+bk
+fw
+jG
+NG
+RZ
+uq
+NG
+fw
+qh
+VI
+Ax
+Ax
+Ax
+"}
+(4,1,1) = {"
+Gp
+Ax
+Dx
+BU
+cx
+wA
+EE
+EE
+wA
+HF
+Bb
+VI
+jN
+Ld
+Ax
+"}
+(5,1,1) = {"
+Gp
+Ax
+Ua
+cV
+rM
+wA
+EE
+EE
+wA
+HF
+xH
+Ax
+qi
+rW
+Ax
+"}
+(6,1,1) = {"
+Gp
+GF
+YH
+Lx
+aV
+wA
+KQ
+EE
+wA
+oY
+is
+Mh
+wy
+fH
+Ax
+"}
+(7,1,1) = {"
+Gp
+GF
+dW
+JV
+wH
+wA
+EE
+EE
+wA
+JV
+BU
+Ax
+yO
+OS
+Ax
+"}
+(8,1,1) = {"
+Gp
+GF
+gk
+BU
+JV
+aJ
+TV
+TV
+aJ
+BU
+EQ
+VI
+Dg
+Zx
+Ax
+"}
+(9,1,1) = {"
+Gp
+GF
+mn
+cx
+YO
+Hv
+KL
+KL
+Hv
+qf
+vp
+VI
+Ax
+Ax
+Ax
+"}
+(10,1,1) = {"
+Gp
+GF
+tO
+YO
+BU
+wA
+EE
+EE
+wA
+mt
+VK
+GF
+Gp
+Gp
+Gp
+"}
+(11,1,1) = {"
+Gp
+GF
+ls
+zj
+ni
+wA
+EE
+EE
+wA
+rY
+UM
+GF
+GF
+GF
+GF
+"}
+(12,1,1) = {"
+Gp
+GF
+us
+rY
+lo
+wA
+EE
+EE
+wA
+dp
+gO
+vH
+jT
+rG
+GF
+"}
+(13,1,1) = {"
+Gp
+GF
+hy
+dp
+dp
+wA
+EE
+EE
+wA
+wA
+wA
+wA
+wA
+wA
+GF
+"}
+(14,1,1) = {"
+Gp
+GF
+NN
+hz
+rY
+wA
+fN
+EE
+EE
+EE
+EE
+KQ
+mN
+uS
+GF
+"}
+(15,1,1) = {"
+Gp
+GF
+bY
+dp
+dp
+wA
+EE
+EE
+wA
+wA
+wA
+wA
+wA
+wA
+GF
+"}
+(16,1,1) = {"
+Gp
+GF
+ha
+pM
+dp
+wA
+EE
+EE
+wA
+ZZ
+rP
+lq
+lq
+xG
+GF
+"}
+(17,1,1) = {"
+Gp
+GF
+NE
+dp
+Vf
+wA
+EE
+EE
+wA
+rY
+eI
+GF
+GF
+GF
+GF
+"}
+(18,1,1) = {"
+Gp
+GF
+pC
+cx
+hO
+wA
+EE
+KQ
+wA
+oY
+QM
+GF
+Gp
+Gp
+Gp
+"}
+(19,1,1) = {"
+Gp
+GF
+qq
+JV
+Bp
+wA
+EE
+EE
+wA
+oY
+zi
+AO
+AO
+AO
+AO
+"}
+(20,1,1) = {"
+Gp
+GF
+Ny
+JV
+YO
+wA
+EE
+EE
+wA
+cw
+aL
+AO
+mu
+EX
+AO
+"}
+(21,1,1) = {"
+Gp
+Ax
+hJ
+JV
+bH
+wA
+EE
+EE
+wA
+JV
+cx
+AO
+yG
+yG
+AO
+"}
+(22,1,1) = {"
+Gp
+Ax
+Zj
+YO
+rM
+wA
+EE
+EE
+wA
+JV
+Ow
+cM
+yG
+Yl
+AO
+"}
+(23,1,1) = {"
+Gp
+Ax
+xc
+YO
+rM
+wA
+EE
+EE
+wA
+oj
+sn
+AO
+yG
+yG
+AO
+"}
+(24,1,1) = {"
+Gp
+Ax
+Wo
+Rk
+cx
+wA
+EE
+EE
+wA
+BV
+AI
+AO
+Hz
+yG
+AO
+"}
+(25,1,1) = {"
+Gp
+Ax
+EU
+sv
+Bm
+LV
+pi
+bh
+gy
+sv
+ed
+AO
+AO
+AO
+AO
+"}
+(26,1,1) = {"
+Gp
+GF
+GF
+GF
+GF
+Dy
+Dy
+Dy
+Dy
+GF
+GF
+GF
+Gp
+Gp
+Gp
+"}
+(27,1,1) = {"
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+Gp
+"}

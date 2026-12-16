@@ -47,19 +47,19 @@
 		return
 
 	var/datum/liquid_contact/point = contact(tile)
-	point.prepare_cell()
+	var/datum/liquid_transfer_cell/cell = point.reservoir || point
 	// A blocked inlet cannot drive a current. Let the full room reach equilibrium.
-	if(supplying && point.cell.volume >= point.cell.ceiling)
+	if(supplying && cell.volume >= cell.ceiling)
 		return
 	point.has_port = TRUE
 	var/datum/liquid_transfer_cell/outside = new(supplying ? units : 0)
 	var/datum/liquid_transfer/transfer
 	if(supplying)
-		transfer = request(outside, point.cell, units, rate_source = TRUE)
+		transfer = request(outside, cell, units, rate_source = TRUE)
 		transfer.target = point
 	else
 		outside.capacity = INFINITY
-		transfer = request(point.cell, outside, units)
+		transfer = request(cell, outside, units)
 		transfer.source = point
 	transfer.port = port
 
@@ -74,7 +74,7 @@
 		amount = min(amount, port.remaining)
 	if(point.liquid)
 		var/available = point.stock().volume
-		amount = min(amount, transfer.rate_source ? point.cell.ceiling - available : available)
+		amount = min(amount, transfer.rate_source ? transfer.receiver.ceiling - available : available)
 	if(amount <= 0)
 		return 0
 	if(!isnull(port.remaining))
@@ -92,4 +92,5 @@
 		SSliquids.external_out += amount
 	if(!QDELETED(point.liquid))
 		point.record(null, transfer.rate_source ? -amount : amount, FALSE)
+	SEND_SIGNAL(port, COMSIG_LIQUID_PORT_TRANSFER, amount)
 	return amount

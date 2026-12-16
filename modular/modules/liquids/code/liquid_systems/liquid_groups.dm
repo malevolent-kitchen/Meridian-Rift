@@ -388,7 +388,7 @@
 		bucket.shade_only = FALSE
 		if(bucket.units > 0)
 			var/state = liquid_state_for_height(bucket.units / LIQUID_HEIGHT_DIVISOR)
-			var/step = !SSliquids.liquid_debug_colors && look.water_base ? SSliquids.get_water_depth_step(state, bucket.units) : 0
+			var/step = SSliquids.get_water_depth_step(look, bucket.units)
 			bucket.shade_only = step && bucket.water_step && state == bucket.state && same_look && !bucket.repaint
 			// A surface that falls below the ceiling cannot wet a new shore or restart a fall. Keep the
 			// exact level without a full floor update at each step.

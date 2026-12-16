@@ -20,13 +20,20 @@
 
 /obj/effect/abstract/liquid_turf/proc/end_flow()
 	SSliquids.fronts -= src
+	clear_current()
+	still_steps = 0
+	hold_steps = 0
+	flow_revision++
+
+/// Closing a side or joining a pool can stop a current without another front update.
+/obj/effect/abstract/liquid_turf/proc/clear_current()
+	var/was_moving = flow_speed
 	out_flux = null
 	flow_dir = NONE
 	flow_speed = LIQUID_FLOW_STILL
 	flow_falling = FALSE
-	still_steps = 0
-	hold_steps = 0
-	flow_revision++
+	if(was_moving && depth_step && surface_class == LIQUID_SURFACE_CLEAR && !QDELETED(src))
+		update_icon(UPDATE_OVERLAYS)
 
 /// A new effect on this turf must start without the previous impulse.
 /obj/effect/abstract/liquid_turf/proc/forget_flow()
@@ -69,10 +76,7 @@
 		flow_revision++
 		new_openings = (new_openings | (current & ~open_sides)) & current
 		if(open_sides & ~current)
-			out_flux = null
-			flow_dir = NONE
-			flow_speed = LIQUID_FLOW_STILL
-			flow_falling = FALSE
+			clear_current()
 			get_mix()?.queue_disconnect()
 	// A duplicate notice must preserve border order during a pressure scan.
 	if(current != open_sides)
@@ -82,26 +86,23 @@
 /// One contact represents one location. Several contacts can share a reservoir. Discard stale
 /// reservations after a pause or turf change.
 /datum/liquid_contact
+	parent_type = /datum/liquid_transfer_cell
 	var/turf/tile
 	var/tile_type
-	var/floor_height
 	var/obj/effect/abstract/liquid_turf/liquid
 	var/datum/liquid_group/pool
 	var/pool_revision
 	var/revision
-	/// Save the volume at first contact. Equal fronts need no transfer cell.
-	var/volume
-	var/datum/liquid_transfer_cell/cell
+	/// The inherited balance changes during commit. Keep the original depth for the advancing crest.
+	var/starting_volume
+	/// Only a pooled contact needs a separate cell, shared by every opening into that pool.
+	var/datum/liquid_transfer_cell/reservoir
 	var/list/moved
 	var/x_flow = 0
 	var/y_flow = 0
 	var/throughput = 0
 	var/falling = FALSE
 	var/has_port = FALSE
-
-/datum/liquid_contact/proc/prepare_cell()
-	if(!cell)
-		cell = new(volume, floor_height)
 
 /datum/liquid_contact/proc/valid()
 	if(!tile || tile.type != tile_type || tile.liquid_height != floor_height || tile.liquids != liquid || tile.lgroup != pool)
@@ -193,6 +194,13 @@
 	var/list/drifters = list()
 	var/list/pools = list()
 	var/index = 1
+	/// Adjacent lanes across a broad wave often have the exact same two heads and momentum.
+	/// Share only the signed solution. Each opening still owns its own reservation.
+	var/wave_floor
+	var/wave_from
+	var/wave_to
+	var/wave_history
+	var/wave_flux
 
 /datum/liquid_flow_step/New(list/region)
 	src.region = region
@@ -210,29 +218,27 @@
 	var/datum/liquid_contact/point = contacts[tile]
 	if(point)
 		return point
-	point = new
+	var/obj/effect/abstract/liquid_turf/liquid = tile.liquids
+	var/datum/liquid_group/pool = tile.lgroup
+	point = new((liquid && !pool) ? liquid.get_volume() : 0, tile.liquid_height)
 	contacts[tile] = point
 	ordered_contacts += point
 	point.tile = tile
 	point.tile_type = tile.type
-	point.floor_height = tile.liquid_height
-	var/obj/effect/abstract/liquid_turf/liquid = tile.liquids
 	point.liquid = liquid
 	point.revision = liquid?.flow_revision
-	var/datum/liquid_group/pool = tile.lgroup
 	if(!pool)
-		point.volume = liquid ? liquid.get_volume() : 0
+		point.starting_volume = point.volume
 		if(liquid?.immutable)
-			point.prepare_cell()
-			point.cell.unlimited = TRUE
-			point.cell.surface_units = liquid.get_head(tile) * LIQUID_HEIGHT_DIVISOR
-			point.cell.capacity = INFINITY
-			point.cell.ceiling = INFINITY
+			point.unlimited = TRUE
+			point.surface_units = liquid.get_head(tile) * LIQUID_HEIGHT_DIVISOR
+			point.capacity = INFINITY
+			point.ceiling = INFINITY
 		return point
 	point.pool = pool
 	point.pool_revision = pool.revision
-	point.cell = pools[pool]
-	if(!point.cell)
+	point.reservoir = pools[pool]
+	if(!point.reservoir)
 		var/datum/liquid_stock/stock = pool.get_stock()
 		var/datum/liquid_transfer_cell/reservoir = new(stock.volume)
 		reservoir.surface_units = liquid.get_head() * LIQUID_HEIGHT_DIVISOR
@@ -244,7 +250,7 @@
 			reservoir.ceiling += max(0, height) * area_units
 			reservoir.capacity += max(0, height + LIQUID_OVERFILL_HEAD) * area_units
 		pools[pool] = reservoir
-		point.cell = reservoir
+		point.reservoir = reservoir
 	return point
 
 /// A dry tile or an active neighbor cannot form an empty pool. A stable edge becomes active only at an
@@ -350,6 +356,7 @@
 	// The air graph has only cardinal and vertical links. A reserved shaft can share this z level.
 	var/vertical_sides = front.open_sides & (UP | DOWN)
 	var/from_z = tile.z
+	var/depth
 	for(var/turf/next as anything in tile.atmos_adjacent_turfs)
 		var/datum/liquid_group/pool = next.lgroup
 		if(pool?.split)
@@ -360,32 +367,40 @@
 			continue
 		var/obj/effect/abstract/liquid_turf/other = next.liquids
 		if(!other)
-			if(istype(next, /turf/open/space) || front.get_depth() <= LIQUID_SPREAD_MIN_DEPTH || front.get_head() <= next.liquid_height)
+			// A visit cannot yield or transfer water between sides. Read the live depth once,
+			// even when the contact was taken before a pause.
+			if(isnull(depth))
+				depth = front.get_depth()
+			if(istype(next, /turf/open/space) || depth <= LIQUID_SPREAD_MIN_DEPTH || depth + tile.liquid_height <= next.liquid_height)
 				continue
 		else if(!pool && !other.immutable && (get_dir(tile, next) & (WEST|SOUTH)))
 			continue
-		// Equal fronts with the same mixture and no momentum still publish a result. They need no
-		// transfer proposal.
 		var/datum/liquid_contact/there = by_tile[next] || contact(next)
 		var/obj/effect/abstract/liquid_turf/right = there.liquid
-		if(left?.mix && left.mix == right?.mix && !left.out_flux && !right.out_flux && here.floor_height == there.floor_height && here.volume == there.volume)
-			continue
+		// A wave can move along a corridor without flowing sideways. Only momentum through
+		// this particular edge matters. Preserve both contacts for publication and settling.
+		if(left?.mix && left.mix == right?.mix && here.floor_height == there.floor_height && here.volume == there.volume)
+			if(!left.out_flux && !right.out_flux)
+				continue
+			if(!left.new_openings && !right.new_openings && !left.out_flux?[next] && !right.out_flux?[tile])
+				continue
 		propose(here, there, FALSE)
 
 /datum/liquid_flow_step/proc/propose(datum/liquid_contact/a, datum/liquid_contact/b, vertical)
+	var/datum/liquid_transfer_cell/first_cell = a.reservoir || a
+	var/datum/liquid_transfer_cell/second_cell = b.reservoir || b
+	if(first_cell == second_cell || !a.valid() || !b.valid())
+		return
 	var/obj/effect/abstract/liquid_turf/left = a.liquid
 	var/obj/effect/abstract/liquid_turf/right = b.liquid
-	a.prepare_cell()
-	b.prepare_cell()
-	if(a.cell == b.cell || !a.valid() || !b.valid())
-		return
 	var/flux
 	var/surge = FALSE
 	if(vertical)
 		var/pressure = b.pool?.pressure_immutable ? b.pool.pressure : 0
-		flux = a.cell.vertical_flux(b.cell, pressure, LIQUID_STEP_SECONDS, a.liquid?.out_flux?[b.tile] || 0)
+		flux = first_cell.vertical_flux(second_cell, pressure, LIQUID_STEP_SECONDS, left?.out_flux?[b.tile] || 0)
 	else
-		if(right && !left.immutable && !right.immutable)
+		var/breach = left.immutable || right?.immutable
+		if(right && !breach)
 			var/datum/liquid_mix/first = left.mix || a.pool.mix
 			var/datum/liquid_mix/second = right.mix || b.pool.mix
 			if(first != second)
@@ -397,11 +412,21 @@
 			var/cap = LIQUID_PIPE_CAP * LIQUID_STEP_SECONDS
 			history = clamp(LIQUID_SURGE_GAIN * difference * LIQUID_HEIGHT_DIVISOR, -cap, cap)
 			surge = TRUE
-		var/pipe_cap = left.immutable || right?.immutable ? LIQUID_BREACH_CAP : LIQUID_PIPE_CAP
-		flux = a.cell.horizontal_flux(b.cell, history, LIQUID_STEP_SECONDS, pipe_cap)
+		if(!breach && !a.pool && !b.pool && a.floor_height == b.floor_height)
+			if(wave_from == a.volume && wave_to == b.volume && wave_floor == a.floor_height && wave_history == history)
+				flux = wave_flux
+			else
+				wave_floor = a.floor_height
+				wave_from = a.volume
+				wave_to = b.volume
+				wave_history = history
+				flux = first_cell.horizontal_flux(second_cell, history, LIQUID_STEP_SECONDS)
+				wave_flux = flux
+		else
+			flux = first_cell.horizontal_flux(second_cell, history, LIQUID_STEP_SECONDS, breach ? LIQUID_BREACH_CAP : LIQUID_PIPE_CAP)
 	if(!flux)
 		return
-	var/datum/liquid_transfer/edge = request(a.cell, b.cell, flux)
+	var/datum/liquid_transfer/edge = request(first_cell, second_cell, flux)
 	edge.source = flux > 0 ? a : b
 	edge.target = flux > 0 ? b : a
 	edge.vertical = vertical
@@ -416,37 +441,53 @@
 		return book_port(transfer, amount)
 	// A seal anywhere on the pressure path stops a rise, even if the direct air path between decks stays
 	// open.
-	var/rising = transfer.vertical && source.pool
+	var/vertical = transfer.vertical
+	var/rising = vertical && source.pool
 	var/lost_pressure = rising && (pressure_revision != SSliquids.pressure_revision || !source.pool.pressure_immutable)
-	if(lost_pressure || !source.valid() || !target.valid() || !source.tile.atmos_adjacent_turfs?[target.tile] || !target.tile.atmos_adjacent_turfs?[source.tile])
-		SSliquids.add_active_turf(source.tile)
-		SSliquids.add_active_turf(target.tile)
+	var/turf/origin = source.tile
+	var/turf/destination = target.tile
+	if(lost_pressure || !source.valid() || !target.valid() || !origin.atmos_adjacent_turfs?[destination] || !destination.atmos_adjacent_turfs?[origin])
+		SSliquids.add_active_turf(origin)
+		SSliquids.add_active_turf(destination)
 		return 0
 	var/obj/effect/abstract/liquid_turf/giver = source.liquid
 	var/obj/effect/abstract/liquid_turf/receiver = target.liquid
+	var/datum/liquid_mix/mix = giver.mix || source.pool.mix
+	var/datum/from = source.pool || giver
+	var/datum/liquid_stock/supply
+	var/datum/liquid_stock/recipient
+	var/datum/liquid_mix/other_mix
+	var/datum/into
 	if(!giver.immutable)
-		var/available = source.stock().volume
+		supply = mix.holders?[from] || mix
+		var/available = supply.volume
 		// A manual withdrawal during a pause can empty the column. The snapshot also deducts earlier
-		// transfers from source.cell.volume.
-		if(rising && available < source.cell.ceiling && available < source.cell.volume)
-			SSliquids.add_active_turf(source.tile)
+		// transfers from the shared reservoir.
+		if(rising && available < transfer.donor.ceiling && available < transfer.donor.volume)
+			SSliquids.add_active_turf(origin)
 			return 0
 		amount = min(amount, available)
 	if(receiver && !receiver.immutable)
-		amount = min(amount, target.cell.capacity - target.stock().volume)
+		other_mix = receiver.mix || target.pool.mix
+		into = target.pool || receiver
+		recipient = other_mix.holders?[into] || other_mix
+		amount = min(amount, transfer.receiver.capacity - recipient.volume)
 	if(amount <= 0)
 		return 0
 
-	var/datum/liquid_mix/mix = giver.get_mix()
-	var/datum/from = source.pool || giver
-	if(!transfer.vertical && !giver.immutable && !receiver?.immutable)
+	if(!vertical && !giver.immutable && !receiver?.immutable)
 		if(!receiver)
 			target.wet(mix, from, amount)
 			receiver = target.liquid
 		else
-			mix.connect(from, target.pool || receiver, receiver.get_mix())
-			source.stock().adjust_volume(-amount)
-			target.stock().adjust_volume(amount)
+			// Most neighbors already connected during proposal. Only a merge can replace
+			// the local stocks between checking capacity and paying this transfer.
+			if(mix != other_mix)
+				mix = mix.connect(from, into, other_mix)
+				supply = mix.holders[from]
+				recipient = mix.holders[into]
+			supply.adjust_volume(-amount)
+			recipient.adjust_volume(amount)
 	else
 		// A vertical pipe carries a proportional dose in one direction. Shared oceans keep their own
 		// supply.
@@ -464,13 +505,15 @@
 	if(!QDELETED(receiver))
 		if(transfer.surge && !receiver.immutable)
 			receiver.surge_until = world.time + 2 SECONDS
-		target.record(source.tile, -amount, transfer.vertical)
-	source.record(target.tile, amount, transfer.vertical)
+		target.record(origin, -amount, vertical)
+	source.record(destination, amount, vertical)
 	return amount
 
 /// Net flow controls appearance and movement. Total flow keeps a tile active even if opposite currents
 /// cancel each other.
 /obj/effect/abstract/liquid_turf/proc/publish_flow(datum/liquid_contact/point)
+	var/previous_dir = flow_dir
+	var/previous_speed = flow_speed
 	out_flux = point.moved
 	new_openings = NONE
 	flow_falling = point.falling
@@ -493,10 +536,16 @@
 		SSliquids.volume_discarded += units
 		qdel(src, TRUE)
 		return
+	// A steady trickle can keep its own depth while its neighbors fill.
+	var/clear_water = depth_step && surface_class == LIQUID_SURFACE_CLEAR
+	var/repaint_current = clear_water && (flow_dir != previous_dir || flow_speed != previous_speed)
+	var/check_edges = clear_water && liquid_state == LIQUID_STATE_PUDDLE && point.throughput
 	// A stationary interior can stay in the snapshot while the edge moves. Compare the tint too. A
 	// repaint can pause after the height changes.
-	if(pending_exposure || pending_redraw || !depth_step || !mix.look.water_base || surface_class != mix.look.surface_class || height != units / LIQUID_HEIGHT_DIVISOR || depth_step != SSliquids.get_water_depth_step(liquid_state, units))
-		update_from_reagents(pending_exposure)
+	if(repaint_current || check_edges || pending_exposure || pending_redraw || !depth_step || surface_class != mix.look.surface_class || height != units / LIQUID_HEIGHT_DIVISOR || depth_step != SSliquids.get_water_depth_step(mix.look, units))
+		update_from_reagents(pending_exposure || repaint_current, check_edges, units)
+	if(point.starting_volume < 25 && units > point.starting_volume && depth_step && surface_class == LIQUID_SURFACE_CLEAR && !point.has_port && (point.x_flow || point.y_flow))
+		animate_front(point, units - point.starting_volume)
 	if(pending_exposure)
 		pending_exposure = FALSE
 		ExposeMyTurf()
@@ -510,6 +559,43 @@
 		return
 	if(++still_steps >= LIQUID_SETTLE_STEPS)
 		try_settle()
+
+/// Reveal the new film from the incoming side. Slower seepage takes longer to
+/// cross the tile. The client moves the mask while the solver keeps the full volume.
+/obj/effect/abstract/liquid_turf/proc/animate_front(datum/liquid_contact/point, gain)
+	PRIVATE_PROC(TRUE)
+	var/direction = flow_dir || angle2dir(delta_to_angle(point.x_flow, point.y_flow))
+	var/speed = gain / LIQUID_STEP_SECONDS
+	if(!point.starting_volume && !point.falling)
+		var/static/icon/front = icon('modular/modules/liquids/icons/obj/effects/water_front.dmi', "advance")
+		var/start_x = direction & EAST ? -48 : (direction & WEST ? 48 : 0)
+		var/start_y = direction & NORTH ? -48 : (direction & SOUTH ? 48 : 0)
+		// These lengths are shared with the non-looping advancing crest sprites.
+		var/duration = speed >= 20 ? 7 : (speed >= 8 ? 12 : (speed >= 3 ? 18 : 27))
+		add_filter("water_front", 1, alpha_mask_filter(start_x, start_y, front))
+		transition_filter("water_front", list("x" = 0, "y" = 0), duration, SINE_EASING)
+		var/obj/effect/abstract/water_crest/crest = new(null)
+		crest.plane = plane
+		crest.setDir(direction)
+		vis_contents += crest
+		flick("advance[duration]", crest)
+		addtimer(CALLBACK(src, PROC_REF(end_water_front)), duration, TIMER_UNIQUE | TIMER_OVERRIDE)
+
+	// set_height() already splashes on large jumps.
+	if(gain > WATER_HEIGH_DIFFERENCE_DELTA_SPLASH * LIQUID_HEIGHT_DIVISOR)
+		return
+	if(speed < 2 || (speed < 8 && point.starting_volume >= 3))
+		return
+	var/strength = speed >= 20 ? 3 : (speed >= 8 ? 2 : 1)
+	new /obj/effect/temp_visual/liquid_splash/wave(my_turf, icon, strength, direction)
+
+/// Both the mask and the leading line belong to the water. Neither can outlive a spill.
+/obj/effect/abstract/liquid_turf/proc/end_water_front()
+	remove_filter("water_front")
+	var/obj/effect/abstract/water_crest/crest = locate() in vis_contents
+	if(crest)
+		vis_contents -= crest
+		qdel(crest)
 
 /// A still front can join a compatible pool or form one with still neighbors. Exclude drain paths and
 /// active falls.
@@ -629,4 +715,9 @@
 					collect_drifters(point)
 		funnel_pools = SSliquids.funnel_pools.Copy()
 		phase = SSLIQUIDS_RUN_TYPE_FUNNELS
-	return run_funnels(limit)
+	if(!run_funnels(limit))
+		return FALSE
+	if(ports)
+		SEND_SIGNAL(SSliquids, COMSIG_LIQUID_PORTS_FINISHED, src)
+		ports = null
+	return TRUE

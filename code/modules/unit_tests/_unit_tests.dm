@@ -336,6 +336,9 @@
 #include "security_levels.dm"
 #include "security_officer_distribution.dm"
 #include "serving_tray.dm"
+// @mod ADDITION START
+#include "sewer.dm"
+// @mod ADDITION END
 #include "simple_animal_freeze.dm"
 #include "siunit.dm"
 #include "slapcrafting.dm"

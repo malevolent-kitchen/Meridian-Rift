@@ -442,7 +442,7 @@
 	TEST_ASSERT_EQUAL(deck.liquids.liquid_state, LIQUID_STATE_SHOULDERS, "The deck should be shoulder deep")
 	TEST_ASSERT_EQUAL(ledge.liquids.liquid_state, LIQUID_STATE_PUDDLE, "The ledge used absolute water height")
 	TEST_ASSERT_EQUAL(deck.liquids.depth_step, 350, "The tint missed the deep end")
-	TEST_ASSERT_EQUAL(ledge.liquids.depth_step, 0, "The ledge acquired a deep-water tint")
+	TEST_ASSERT_EQUAL(ledge.liquids.depth_step, 50, "The shallow tint must use the ledge depth")
 	deck.liquids.remove_volume(100)
 	pool.share()
 	TEST_ASSERT_NULL(ledge.liquids, "At the exact floor boundary the ledge should dry")
@@ -562,7 +562,7 @@
 	SSliquids.run_pool_jobs()
 	TEST_ASSERT_EQUAL(first.liquids.liquid_state, LIQUID_STATE_WAIST, "The gameplay update was lost")
 	TEST_ASSERT_EQUAL(first.liquids.depth_step, 200, "An earlier tint won over the last edit")
-	TEST_ASSERT_EQUAL(second.liquids.depth_step, 0, "An old repaint reached a replacement tile")
+	TEST_ASSERT_EQUAL(second.liquids.depth_step, 40, "An old repaint reached a replacement tile")
 
 /// A split and merge must preserve fractions below the precision of a large flood volume.
 /datum/unit_test/liquid_pool/carry/Run()
@@ -797,10 +797,16 @@
 			break
 	TEST_ASSERT_EQUAL(flow.phase, SSLIQUIDS_RUN_TYPE_COMMIT, "The last reservation spent the commit's budget too")
 	TEST_ASSERT_EQUAL(start.liquids.get_volume(), 300, "A reservation changed the donor before commit")
+	// A local chemistry change can separate the holders while the transfer is paused.
+	var/turf/neighbor = tiles[2]
+	neighbor.liquids.isolate_mix()
+	TEST_ASSERT_NOTEQUAL(start.liquids.mix, neighbor.liquids.mix, "The pause did not separate the stocks")
 	TEST_ASSERT(!flow.advance_batch(0), "Committing one transfer should not publish the contacts")
 	TEST_ASSERT_EQUAL(flow.phase, SSLIQUIDS_RUN_TYPE_PUBLISH, "The last debit lost its publication cursor")
 	TEST_ASSERT_EQUAL(flow.index, 1, "The commit also published its first contact")
 	TEST_ASSERT_EQUAL(start.liquids.get_volume(), 280, "The donor should pay its neighbour once")
+	TEST_ASSERT_EQUAL(neighbor.liquids.get_volume(), 120, "The reconnected receiver lost its share")
+	TEST_ASSERT_EQUAL(start.liquids.mix, neighbor.liquids.mix, "The payment did not reconnect the mixture")
 	for(var/iteration in 1 to 64)
 		if(flow.advance_batch(2 * LIQUID_FRONT_COST_MS))
 			break
@@ -811,6 +817,40 @@
 	TEST_ASSERT_EQUAL(flow.ordered_contacts[2], flow.contacts[tiles[2]], "The receiver lost its original snapshot")
 	TEST_ASSERT_EQUAL(start.liquids.flow_dir, EAST, "The paid transfer was not published")
 	check_inventory(tiles, 400)
+
+/// Equal-height lanes can share a solution without sharing momentum or an invalidated endpoint.
+/datum/unit_test/liquid_pool/parallel_currents/Run()
+	var/turf/lower_west = run_loc_floor_bottom_left
+	var/turf/middle_west = get_step(lower_west, NORTH)
+	var/turf/upper_west = get_step(middle_west, NORTH)
+	var/turf/lower_east = get_step(lower_west, EAST)
+	var/turf/middle_east = get_step(middle_west, EAST)
+	var/turf/upper_east = get_step(upper_west, EAST)
+	var/list/tiles = list(lower_west, lower_east, middle_west, middle_east, upper_west, upper_east)
+	isolate(tiles)
+	for(var/turf/tile as anything in tiles)
+		tile.add_liquid(/datum/reagent/water, 200, no_react = TRUE)
+	SSliquids.run_cycle_now(tiles)
+	// Two identical eastbound currents, a reverse one, and a lateral impulse recorded only by its receiver.
+	lower_west.liquids.out_flux = list()
+	lower_west.liquids.out_flux[lower_east] = 20
+	middle_west.liquids.out_flux = list()
+	middle_west.liquids.out_flux[middle_east] = 20
+	upper_west.liquids.out_flux = list()
+	upper_west.liquids.out_flux[upper_east] = -10
+	upper_west.liquids.out_flux[middle_west] = -5
+	SSliquids.prepare_flow(tiles)
+	TEST_ASSERT_EQUAL(length(SSliquids.test_flow.transfers), 4, "A transverse current was lost or duplicated")
+	// Only the first lane goes stale between reservation and payment.
+	lower_east.liquids.start_flow()
+	SSliquids.run_cycle_now(tiles)
+	TEST_ASSERT_EQUAL(lower_west.liquids.get_volume(), 200, "The stale lane charged its donor")
+	TEST_ASSERT_EQUAL(lower_east.liquids.get_volume(), 200, "The stale lane copied its neighbor's receipt")
+	TEST_ASSERT_EQUAL(middle_west.liquids.get_volume(), 185, "The lateral impulse did not debit the middle lane")
+	TEST_ASSERT_EQUAL(middle_east.liquids.get_volume(), 212, "One stale lane stopped the wave")
+	TEST_ASSERT_EQUAL(upper_west.liquids.get_volume(), 209, "The reverse current did not combine with the lateral one")
+	TEST_ASSERT_EQUAL(upper_east.liquids.get_volume(), 194, "The reverse current copied the eastbound impulse")
+	check_inventory(tiles, 1200)
 
 /// T8. The four sides of a nearly full tile must reserve capacity before any donor supplies liquid.
 /datum/unit_test/liquid_pool/inflow/Run()

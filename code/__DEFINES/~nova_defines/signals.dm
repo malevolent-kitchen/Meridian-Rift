@@ -55,6 +55,12 @@
 #define COMSIG_TURF_LIQUIDS_CREATION "turf_liquids_creation"
 /// From base of /turf/proc/liquids_change(new_state)
 #define COMSIG_TURF_LIQUIDS_CHANGE "turf_liquids_change"
+// @mod ADDITION START
+/// Sent to a liquid port after the solver commits a transfer (amount in reagent units).
+#define COMSIG_LIQUID_PORT_TRANSFER "liquid_port_transfer"
+/// Sent by SSliquids once the entire port snapshot has been published, including resumed batches.
+#define COMSIG_LIQUID_PORTS_FINISHED "liquid_ports_finished"
+// @mod ADDITION END
 
 /// listens to wet_stacks, if wetting a mob above 10 stacks it will signal the akula race trait to apply its buffs and nerfs
 #define COMSIG_MOB_TRIGGER_WET_SKIN "mob_trigger_wet_skin"

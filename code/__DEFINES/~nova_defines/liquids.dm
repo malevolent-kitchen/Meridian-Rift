@@ -132,6 +132,8 @@
 // @mod ADDITION START
 /// One tint can cover several depths above this point on the pure water ramp.
 #define LIQUID_WATER_MAX_STEP 580
+/// Positive water volumes need single-unit shading in a thin film, then five-unit steps.
+#define LIQUID_WATER_VOLUME_STEP(units) ((units) < LIQUID_ANKLES_LEVEL_HEIGHT * LIQUID_HEIGHT_DIVISOR ? max(1, round(units)) : round(min(units, LIQUID_WATER_MAX_STEP), 5))
 /// At this depth or less, a puddle cannot spread or fill a container.
 #define LIQUID_SPREAD_MIN_DEPTH 1
 /// Wet tiles on a step form one pool when their surface levels differ by at most 0.25.

@@ -103,6 +103,10 @@
 		)
 
 	affected_turf.luminosity = set_luminosity
+	// @mod ADDITION START - Refresh stationary water when a light changes.
+	if(affected_turf.liquids?.depth_step)
+		affected_turf.liquids.refresh_water_reflection()
+	// @mod ADDITION END
 
 // Variety of overrides so the overlays don't get affected by weird things.
 
