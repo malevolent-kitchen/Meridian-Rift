@@ -182,6 +182,8 @@ export const reviewed: Record<string, [owner: string, digest: string, members?: 
   is_valid_reassign_target: ['/datum/antagonist', '56a575e9dbca2507', 'owner enabled_in_preferences is_banned can_be_owned pref_flag'],
   get_text_color: ['/datum/mood_event', '84913f3a83a2601e', 'screentext_color mood_change'],
   get_cached_icon: ['/datum/sprite_accessory/hair', '109e1aff48bf55bf', 'type hair_appendages_inner icon icon_state y_offset get_cached_icon'],
+  wire_shock: ['/datum/wires', '62c8bb2fa262e3dc', 'holder'],
+  is_tk_focused_tool_quality: ['/mob', 'a4fea1d0ba34d443', 'held_items'],
   send_item_attack_message: ['/mob/living', '554159711e37eefd', 'get_bodypart get_hit_area_message p_themselves is_blind'],
   bleed_rate_changed: ['/mob/living/carbon', 'b0fb928bfc909199', 'get_total_bleed_rate clear_mood_event mob_mood'],
   heal_radiation: ['/mob/living/carbon', '8a18397445228a10', 'adjust_tox_loss organs'],
