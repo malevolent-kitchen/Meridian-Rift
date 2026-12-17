@@ -404,7 +404,7 @@
 			var/calculated_spread = round((rand(0, 1) - 0.5) * DUALWIELD_PENALTY_EXTRA_MULTIPLIER * total_random_spread)
 			before_firing(target,user)
 			process_microfusion()
-			if(!chambered.fire_casing(target, user, params, , suppressed, zone_override, calculated_spread, src))
+			if(!chambered.fire_casing(target, user, params = params, quiet = suppressed, zone_override = zone_override, spread = calculated_spread, fired_from = src))
 				shoot_with_empty_chamber(user)
 				return
 			else
@@ -474,7 +474,7 @@
 			calculated_spread = round((((burst_spread_mult/burst_size) * iteration) - (0.5 + (burst_spread_mult * 0.25))) * (random_spread))
 		before_firing(target,user)
 		process_microfusion()
-		if(!chambered.fire_casing(target, user, params, ,suppressed, zone_override, calculated_spread, src))
+		if(!chambered.fire_casing(target, user, params = params, quiet = suppressed, zone_override = zone_override, spread = calculated_spread, fired_from = src))
 			shoot_with_empty_chamber(user)
 			firing_burst = FALSE
 			return FALSE
