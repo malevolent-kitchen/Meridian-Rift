@@ -452,9 +452,9 @@ GAME_VERB_PROC(/mob, Cell, "Cell", "Admin")
 			// APHELION EDIT CHANGE START - Use the span macros so the attack_self proc can be aliased.
 			var/defender_message = defender_is_blind ? to_blind_defender : to_defender
 			if(blocked)
-				to_chat(defender, dangerous ? span_attack_self_major(defender_message) : span_attack_blocked(defender_message))
+				to_chat(defender, dangerous ? span_attack_blocked_major(defender_message) : span_attack_blocked(defender_message))
 			else
-				to_chat(defender, dangerous ? span_attack_blocked_major(defender_message) : span_attack_self(defender_message))
+				to_chat(defender, dangerous ? span_attack_self_major(defender_message) : span_attack_self(defender_message))
 			// APHELION EDIT CHANGE END
 
 /// Gets a linked mob, letting atoms act as proxies for actions that rely on hearing sensitivity.
