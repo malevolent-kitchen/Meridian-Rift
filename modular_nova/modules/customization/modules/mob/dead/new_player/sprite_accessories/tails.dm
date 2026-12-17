@@ -531,6 +531,11 @@
 	name = "Acrador (Narrow and Very Long)"
 	icon_state = "acrador_5"
 
+/datum/sprite_accessory/tails/mammal/wagging/umbreon
+	name = "Umbreon"
+	icon_state = "umbretail"
+	color_src = USE_MATRIXED_COLORS
+
 /*
 *	TESHARI
 */
