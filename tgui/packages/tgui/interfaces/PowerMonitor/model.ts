@@ -37,7 +37,8 @@ export type Grid = {
   id: number;
   areas: AreaPin[];
   sources: Pin[];
-  wires: Record<string, string>;
+  // Per deck, a PNG mask or a flat list of x, y, directions triples.
+  wires: Record<string, string | number[]>;
   history: Sample[];
 };
 export type Readings = {
@@ -64,7 +65,12 @@ export type MonitorData = {
 };
 export const tabs = ['Sources', 'SMES', 'Subnetworks', 'APCs'] as const;
 export type Tab = (typeof tabs)[number];
-export type Target = { position: Position; name: string };
+export type Target = {
+  position: Position;
+  name: string;
+  // Original index on this grid, independent of APC name, sort and search.
+  areaIndex?: number;
+};
 export type SelectGrid = (id: number, target?: Target, tab?: Tab) => void;
 
 export type Network = ReturnType<typeof connections>;
@@ -108,8 +114,11 @@ export function bankTarget(bank: Bank): Target {
   return { name: bank.name, position: [bank.x, bank.y, bank.z] };
 }
 
-export function pinTarget([name, x, y, z]: Pin | AreaPin): Target {
-  return { name, position: [x, y, z] };
+export function pinTarget(
+  [name, x, y, z]: Pin | AreaPin,
+  areaIndex?: number,
+): Target {
+  return { name, position: [x, y, z], areaIndex };
 }
 
 export function shortName(name: string) {

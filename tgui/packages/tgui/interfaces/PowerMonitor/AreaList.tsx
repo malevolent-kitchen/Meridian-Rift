@@ -1,4 +1,11 @@
-import { memo, useState } from 'react';
+import {
+  memo,
+  type Ref,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Button, Input, Table, Tooltip } from 'tgui-core/components';
 import { formatPower } from 'tgui-core/format';
 import { createSearch } from 'tgui-core/string';
@@ -17,6 +24,7 @@ import { DeviceIcon } from './PowerIcons';
 type Props = {
   grid: Grid;
   readings: Readings;
+  focus: Target | null;
   locate: (target: Target) => void;
 };
 
@@ -38,7 +46,10 @@ const sorts = [
   draw,
 ];
 
-type RowProps = Omit<AreaEntry, 'index'> & Pick<Props, 'locate'>;
+type RowProps = AreaEntry &
+  Pick<Props, 'locate'> & {
+    selectedRef?: Ref<HTMLButtonElement>;
+  };
 const Charge = memo(AreaCharge);
 
 const Channels = memo(function Channels({ modes }: { modes: number }) {
@@ -49,40 +60,68 @@ const Channels = memo(function Channels({ modes }: { modes: number }) {
 
 // The server sends fresh arrays even for APCs whose readings have not changed.
 const AreaRow = memo(function AreaRow({
+  index,
   pin,
+  selectedRef,
   charge,
   watts,
   modes,
   locate,
 }: RowProps) {
   return (
-    <Table.Row className="candystripe">
-      <Table.Cell>
+    <tr
+      className={
+        selectedRef ? 'Table__row is-selected' : 'Table__row candystripe'
+      }
+    >
+      <td className="Table__cell">
         <button
+          ref={selectedRef}
+          aria-current={selectedRef ? 'true' : undefined}
           className="PowerMonitor__link"
-          onClick={() => locate(pinTarget(pin))}
+          onClick={() => locate(pinTarget(pin, index))}
         >
           <DeviceIcon kind="APC" />
           {pin[0]}
         </button>
-      </Table.Cell>
-      <Table.Cell textAlign="right" nowrap>
+      </td>
+      <td className="Table__cell text-right text-nowrap">
         <Charge charge={charge} charging={modes & 3} />
-      </Table.Cell>
-      <Table.Cell textAlign="right" nowrap>
+      </td>
+      <td className="Table__cell text-right text-nowrap">
         {formatPower(watts)}
-      </Table.Cell>
+      </td>
       <Channels modes={modes >> 2} />
-    </Table.Row>
+    </tr>
   );
 });
 
-export function AreaList({ grid, readings, locate }: Props) {
+export function AreaList({ grid, readings, focus, locate }: Props) {
   const [sort, setSort] = useState(draw);
   const [query, setQuery] = useState('');
-  const areas = areaRows(grid, readings)
-    .filter(createSearch(query, ({ pin }) => pin[0]))
-    .sort(sort.compare);
+  const selected = useRef<HTMLButtonElement>(null);
+  const revealed = useRef<Target | null>(null);
+
+  // Reveal a selection once. Live readings can reorder the table while the user scrolls.
+  useLayoutEffect(() => {
+    if (focus?.areaIndex === undefined || revealed.current === focus) return;
+    if (!selected.current) {
+      setQuery('');
+      return;
+    }
+    if (selected.current !== document.activeElement) {
+      selected.current.scrollIntoView({ block: 'center' });
+    }
+    revealed.current = focus;
+  }, [focus, query]);
+
+  const areas = useMemo(() => {
+    const rows = areaRows(grid, readings);
+    const matches = query
+      ? rows.filter(createSearch(query, ({ pin }) => pin[0]))
+      : rows;
+    return matches.sort(sort.compare);
+  }, [grid, readings, query, sort]);
   return (
     <>
       <div className="PowerMonitor__filters">
@@ -118,6 +157,8 @@ export function AreaList({ grid, readings, locate }: Props) {
         {areas.map(({ index, pin, charge, watts, modes }) => (
           <AreaRow
             key={index}
+            index={index}
+            selectedRef={focus?.areaIndex === index ? selected : undefined}
             pin={pin}
             charge={charge}
             watts={watts}

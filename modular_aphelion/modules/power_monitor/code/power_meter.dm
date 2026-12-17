@@ -42,7 +42,7 @@
 	VAR_PRIVATE/list/output
 	/// Last output after refunds, keyed by the SMES feeding this grid.
 	var/list/settled_outputs
-	/// Cable images by station level, built when the first viewer opens the map.
+	/// Cable overlays by station level, built when the first viewer opens the map.
 	VAR_PRIVATE/list/wiring
 	/// One live packet shared by every viewer in the same world tick.
 	VAR_PRIVATE/list/cached_readings

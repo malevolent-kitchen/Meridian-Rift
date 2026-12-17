@@ -273,6 +273,21 @@
       padding: 2px 3px;
     }
   }
+  // Draw each channel on its cell to avoid three extra boxes per APC.
+  &__channel {
+    --channel-color: var(--color-bad);
+    &.is-on {
+      --channel-color: var(--color-good);
+    }
+    background: linear-gradient(
+      hsl(from var(--channel-color) h s calc(l - var(--adjust-color)))
+    ) center / 1em 1em no-repeat;
+  }
+  &__apcs .is-selected {
+    background: #355a46;
+    box-shadow: inset 3px 0 #92dd80;
+    color: #fff;
+  }
   &__apcs .Table__row--header {
     position: sticky;
     top: 0;
@@ -344,7 +359,51 @@
       linear-gradient(to bottom, var(--pm-line) 1px, transparent 1px),
       linear-gradient(to right, var(--pm-line) 1px, transparent 1px);
     background-size: 20% 33.333%;
-    overflow: hidden;
+  }
+  &__cursor {
+    position: absolute;
+    inset: 0;
+    cursor: crosshair;
+    // Keep the moving guide and readout on their own layer while inspecting.
+    &:hover {
+      z-index: 2;
+      transform: translateZ(0);
+    }
+    > * {
+      pointer-events: none;
+    }
+  }
+  &__guide {
+    position: absolute;
+    height: 100%;
+    width: 1px;
+    background: #fff;
+    transform: translateX(-50%);
+  }
+  &__sample {
+    position: absolute;
+    top: 100%;
+    z-index: 2;
+    padding: 5px 8px;
+    border: 1px solid #676770;
+    background: #101013;
+    box-shadow: 0 2px 6px #0008;
+    font-size: 12px;
+    white-space: nowrap;
+    > div {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      > span {
+        width: 8px;
+        height: 8px;
+      }
+    }
+    strong {
+      margin-left: auto;
+      padding-left: 6px;
+      font-family: var(--font-family-mono);
+    }
   }
 }
 .PowerMap {
@@ -447,13 +506,9 @@
       cursor: grabbing;
     }
   }
-  &__pan {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
   &__sheet {
     position: absolute;
+    pointer-events: none;
   }
   button.PowerMap__marker {
     pointer-events: auto;
@@ -472,13 +527,15 @@
       z-index: 3;
     }
     &.is-active,
+    &:focus-visible,
     &:hover {
       z-index: 6;
       border-radius: 50%;
       outline: 1px solid white;
       outline-offset: 1px;
     }
-    b {
+    b,
+    &.is-APCs:is(:hover, :focus-visible):not(:has(b))::after {
       position: absolute;
       transform: translate(-50%, -50%);
       background: #030b0fe6;
@@ -489,6 +546,11 @@
         sans-serif;
       white-space: nowrap;
       pointer-events: none;
+    }
+    &.is-APCs:is(:hover, :focus-visible):not(:has(b))::after {
+      content: attr(aria-label);
+      left: 50%;
+      top: calc(50% - 23px);
     }
     &.is-active b {
       color: #fff !important;

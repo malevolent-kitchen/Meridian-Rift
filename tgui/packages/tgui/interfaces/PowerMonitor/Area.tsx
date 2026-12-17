@@ -1,4 +1,4 @@
-import { Box, ColorBox, Icon } from 'tgui-core/components';
+import { Box, Icon } from 'tgui-core/components';
 import { toFixed } from 'tgui-core/math';
 
 export function powerRank(str: string): number {
@@ -41,13 +41,10 @@ export function AreaStatusCell({ status }: { status: number }) {
   const mode = Boolean(status & 1);
   return (
     <td
-      className="Table__cell text-center"
+      className={`Table__cell text-center PowerMonitor__channel ${power ? 'is-on' : 'is-off'}`}
       title={`${power ? 'On' : 'Off'} [${mode ? 'auto' : 'manual'}]`}
     >
-      <ColorBox
-        color={power ? 'good' : 'bad'}
-        content={mode ? undefined : 'M'}
-      />
+      {!mode && 'M'}
     </td>
   );
 }

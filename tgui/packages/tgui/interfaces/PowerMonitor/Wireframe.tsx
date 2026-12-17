@@ -72,38 +72,66 @@ async function floorPlan(deck: Deck) {
   return { floors, edges, hatch, doors };
 }
 
-async function cablePaths(deck: Deck, grid: Network['main'], network: Network) {
+// Short feeds arrive as (world x, world y, directions) triples. Clip them
+// before indexing so a tile beyond one edge can't wrap onto another row.
+function cableTiles(deck: Deck, tiles: number[], occupied: number[]) {
+  const { width, height } = deck;
+  const data = new Uint8Array(width * height);
+  for (let i = 0; i < tiles.length; i += 3) {
+    const x = tiles[i] - deck.x;
+    const y = deck.y + height - 1 - tiles[i + 1];
+    if (x >= 0 && x < width && y >= 0 && y < height) {
+      const index = y * width + x;
+      data[index] = tiles[i + 2];
+      occupied.push(index);
+    }
+  }
+  return data;
+}
+
+export async function cablePaths(
+  deck: Deck,
+  grid: Network['main'],
+  network: Network,
+) {
   const result = { id: grid.id, paths: ['', '', ''] };
   const mask = grid.wires[deck.z];
   if (!mask) return result;
-  const data = await pixels(mask);
+  const sparse = Array.isArray(mask);
+  const occupied: number[] = [];
+  const data = sparse ? cableTiles(deck, mask, occupied) : await pixels(mask);
+  const stride = sparse ? 1 : 4;
   const { width, height } = deck;
   const main = grid === network.main;
   const role = main ? 1 : grid.branch ? 2 : 0;
-  const links = (i: number) => data[i * 4] & 15;
+  const links = (i: number) => data[i * stride] & 15;
   const branches = new Set<number>();
 
   // Only color the spur up to the first fork. A shared trunk can feed several APCs.
   if (main) {
     for (const [, x, y, z] of grid.areas) {
-      if (z !== deck.z) continue;
+      if (z !== deck.z || x < deck.x || x >= deck.x + width) continue;
       let i = (height + deck.y - y - 1) * width + x - deck.x;
       let back = 0;
       while (!branches.has(i)) {
         const next = links(i) & ~back;
         if (!next || next & (next - 1)) break;
         branches.add(i);
+        if (next === 4 && i % width === width - 1) break;
+        if (next === 8 && i % width === 0) break;
         i += next === 1 ? -width : next === 2 ? width : next === 4 ? 1 : -1;
         back = next === 1 ? 2 : next === 2 ? 1 : next === 4 ? 8 : 4;
       }
     }
   }
 
-  for (let i = 0; i < width * height; i++) {
+  const count = sparse ? occupied.length : width * height;
+  for (let j = 0; j < count; j++) {
+    const i = sparse ? occupied[j] : j;
     const dirs = links(i);
     if (!dirs) continue;
     const point = `M${i % width} ${Math.floor(i / width)}`;
-    if (dirs & 4 && links(i + 1) & 8) {
+    if (dirs & 4 && i % width !== width - 1 && links(i + 1) & 8) {
       result.paths[branches.has(i) || branches.has(i + 1) ? 2 : role] +=
         `${point}h1`;
     }

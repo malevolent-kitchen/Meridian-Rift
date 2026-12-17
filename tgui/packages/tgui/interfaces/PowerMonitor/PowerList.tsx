@@ -137,7 +137,7 @@ export function Subnetworks(props: SubnetworkProps) {
               className="PowerMonitor__feed"
               aria-pressed={grid.id === feed.id}
               title={feed.name}
-              onClick={() => select(feed.id, target, 'Sources')}
+              onClick={() => select(feed.id, target)}
             >
               <DeviceIcon kind="Source" source={source} feedName={feed.name} />
               <span className="PowerMonitor__name">
@@ -166,9 +166,7 @@ function BranchLinks({ grid, network, live, select, showAreas }: BranchProps) {
             key={bank.index}
             title={`${bank.name} · ${bank.x}, ${bank.y}`}
             disabled={!supply}
-            onClick={() =>
-              supply && select(supply.id, bankTarget(bank), 'Sources')
-            }
+            onClick={() => supply && select(supply.id, bankTarget(bank))}
           >
             <FlowArrow supply />
             <DeviceIcon kind="SMES" />
@@ -191,7 +189,7 @@ function BranchLinks({ grid, network, live, select, showAreas }: BranchProps) {
           <button
             key={index}
             title={`${pin[0]} APC`}
-            onClick={() => select(id, pinTarget(pin), 'APCs')}
+            onClick={() => select(id, pinTarget(pin, index), 'APCs')}
           >
             <FlowArrow />
             <DeviceIcon kind="APC" />

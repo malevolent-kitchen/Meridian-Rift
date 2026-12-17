@@ -125,7 +125,10 @@ function Monitor({
             </button>
           ))}
         </div>
-        <div className="PowerMonitor__list" key={tab + selected}>
+        <div
+          className="PowerMonitor__list"
+          key={tab === 'Subnetworks' ? tab : tab + selected}
+        >
           {tab === 'Subnetworks' && (
             <Subnetworks
               {...list}
@@ -139,6 +142,7 @@ function Monitor({
             <AreaList
               grid={grid}
               readings={live.grids[grid.index]}
+              focus={focus}
               locate={setFocus}
             />
           )}

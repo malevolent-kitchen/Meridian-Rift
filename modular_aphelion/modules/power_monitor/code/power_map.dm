@@ -40,22 +40,41 @@
 		)
 	return power_floor
 
-/// Each pixel stores the union of cable directions for this grid at one tile.
+/// Above this many tiles, compress the wiring instead of sending more than about 2 KB of coordinates.
+#define POWER_MONITOR_TILE_LIMIT 200
+
+/// Combine overlapping cables on the same grid before sending their directions.
 /datum/power_meter/proc/cable_overlays(datum/powernet/network)
 	if(wiring)
 		return wiring
 
+	var/list/station_levels = SSmapping.levels_by_trait(ZTRAIT_STATION)
 	var/alist/links = alist()
 	for(var/obj/structure/cable/cable as anything in network.cables)
-		if(!is_station_level(cable.z))
+		if(!(cable.z in station_levels))
 			continue
 		var/turf/position = get_turf(cable)
 		var/area/room = position.loc
-		if(position.skip_minimap_rendering || room.skip_minimap_rendering || isshuttleturf(position))
+		if(isshuttleturf(position))
 			continue
+		// Array floors and catwalks can carry cables beyond the visible floor plan.
+		// Allow bridges through ordinary space, but keep deliberately hidden areas off the map.
+		if(room.skip_minimap_rendering || position.skip_minimap_rendering)
+			if(room.skip_minimap_rendering && room.type != /area/space && room.type != /area/space/nearstation)
+				continue
+			if(!istype(position, /turf/open/floor/iron/solarpanel) && !(locate(/obj/structure/lattice/catwalk) in position))
+				continue
 		links[position] |= cable.linked_dirs & ALL_CARDINALS
 
-	// One sparse PNG per deck compresses long cable runs without sending thousands of coordinates.
+	// Short feeds skip encoding and decoding an almost empty deck-sized PNG.
+	if(length(links) <= POWER_MONITOR_TILE_LIMIT)
+		wiring = list()
+		for(var/turf/position, directions in links)
+			var/list/tiles = (wiring["[position.z]"] ||= list())
+			tiles.Add(position.x, position.y, directions)
+		return wiring
+
+	// Large grids use one pixel per tile, with directions in the red channel.
 	var/alist/layers = alist()
 	for(var/turf/position, directions in links)
 		var/icon/layer = layers[position.z]
@@ -73,6 +92,8 @@
 		wiring["[z]"] = icon2base64(layer)
 	return wiring
 
+#undef POWER_MONITOR_TILE_LIMIT
+
 /// Keep static positions and names out of live packets.
 /datum/power_meter/proc/layout(datum/powernet/network, include_map)
 	var/list/areas = new/list(length(controllers))
@@ -89,9 +110,21 @@
 
 /// The crystal marks its collectors. Other groups use their centre tile.
 /datum/power_meter/proc/add_source(obj/machinery/power/source, list/members, obj/machinery/power/supermatter_crystal/engine)
-	var/label = istype(source, /obj/machinery/power/turbine/core_rotor) ? "Gas turbine" : source.name
+	var/label
+	var/state
 	var/sprite = initial(source.icon)
-	var/state = initial(source.icon_state)
+	if(istype(source, /obj/machinery/power/solar))
+		// Maps often name panels after the array. The location already includes that information.
+		var/obj/machinery/power/solar/panel = source
+		label = "Solar panel"
+		state = "solar_panel_glass"
+		if(panel.material_type != /datum/material/glass)
+			var/glass = panel.material_type.name
+			label += " ([glass])"
+			state = "solar_panel_[glass]"
+	else
+		label = istype(source, /obj/machinery/power/turbine/core_rotor) ? "Gas turbine" : source.name
+		state = initial(source.icon_state)
 	var/x = source.x
 	var/y = source.y
 	if(members)
@@ -115,7 +148,8 @@
 			y = round(y / length(members), 1)
 	else
 		LAZYADD(sources, source)
-	LAZYADD(source_pins, list(list(label, x, y, source.z, get_area_name(source), "[sprite]", state, source.dir)))
+	var/area/room = get_area(source)
+	LAZYADD(source_pins, list(list(label, x, y, source.z, room?.name, "[sprite]", state, source.dir)))
 
 /// Grid IDs identify both ends of a SMES even when several banks run in parallel.
 /obj/machinery/power/smes/proc/monitor_layout()

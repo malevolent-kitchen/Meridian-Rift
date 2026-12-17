@@ -1,6 +1,7 @@
 import { memo, useState } from 'react';
 import { Chart, ProgressBar } from 'tgui-core/components';
 import { formatPower } from 'tgui-core/format';
+import { clamp01 } from 'tgui-core/math';
 import type { Layout, Readings, Sample } from './model';
 
 const series = [
@@ -77,6 +78,46 @@ const Graph = memo(function Graph({
           fillColor={`rgba(${rgb},0.25)`}
         />
       ))}
+      <SampleCursor samples={samples} />
     </div>
   );
 });
+
+// Keep pointer updates local so scrubbing never redraws the two chart lines.
+function SampleCursor({ samples }: { samples: Sample[] }) {
+  const [position, setPosition] = useState<number>();
+  const last = samples.length - 1;
+  const index = Math.round((position ?? 0) * last);
+  const x = last ? (index / last) * 100 : 0;
+
+  return (
+    <div
+      className="PowerTrend__cursor"
+      onPointerMove={(event) => {
+        const { left, width } = event.currentTarget.getBoundingClientRect();
+        if (width) setPosition(clamp01((event.clientX - left) / width));
+      }}
+      onPointerLeave={() => setPosition(undefined)}
+      onPointerCancel={() => setPosition(undefined)}
+    >
+      {position !== undefined && (
+        <>
+          <div className="PowerTrend__guide" style={{ left: `${x}%` }} />
+          <div
+            className="PowerTrend__sample"
+            role="tooltip"
+            style={{ left: `${x}%`, transform: `translateX(-${x}%)` }}
+          >
+            {series.map(({ label, rgb }, i) => (
+              <div key={label}>
+                <span style={{ backgroundColor: `rgb(${rgb})` }} />
+                {label}
+                <strong>{samples[index][i].toLocaleString('en-US')} W</strong>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

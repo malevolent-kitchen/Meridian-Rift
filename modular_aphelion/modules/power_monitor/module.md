@@ -8,7 +8,7 @@ The engineering console and AmpCheck share one meter per reachable powernet. Eac
 
 Both hosts follow the SMES connections in either direction. The console's grid comes first in the packet. The map labels the reachable grid with the most APCs as Main and breaks ties by meter ID.
 
-- Each station minimap stores one floor plan. The meter caches cable images until the wiring changes.
+- Each station minimap stores one floor plan. The meter caches cable routes until the wiring changes. Short runs use coordinate triples and larger grids use compressed PNG masks. Catwalks and solar floors can carry visible cables even where the floor plan is blank.
 - `ui_static_data()` sends the layout, device positions and up to 60 graph samples per grid. A wiring refresh reuses the window's floor plans.
 - `ui_data()` sends the layout version, live readings and the latest graph sample. Viewers share a grid's readings within a world tick. Each graph advances every five seconds.
 - A meter expires after five minutes without a connected console. Only metered grids track individual generators. The Supermatter Engine row combines its chamber's Tesla coils on that grid. Each contiguous RB-MK2 array has one row.

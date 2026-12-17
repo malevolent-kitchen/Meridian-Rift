@@ -2,7 +2,7 @@ import { memo, useMemo, useRef, useState } from 'react';
 import { clamp } from 'tgui-core/math';
 import { classes } from 'tgui-core/react';
 import { useDimensions } from '../common/SpriteEditor/helpers';
-import { markers, placeMarkers } from './markers';
+import { markers, type PlacedMarker, placeMarkers } from './markers';
 import type { Deck, Grid, Network, SelectGrid, Tab, Target } from './model';
 import { MapSymbol, MapToggle } from './PowerIcons';
 import { Wireframe } from './Wireframe';
@@ -45,13 +45,26 @@ export const PowerMap = memo(function PowerMap({
     () => markers(network, grid, tab, focus),
     [grid, tab, network, focus],
   );
+  const target = focus?.position ?? network.origin;
+  const level = view?.level ?? target[2];
+  const deck = decks.find((d) => d.z === level) ?? decks[0];
+  const unit = deck
+    ? Math.max(
+        0.1,
+        Math.min((width - 28) / deck.width, (height - 28) / deck.height),
+      )
+    : 0;
+  const closeUp = grid.areas.length > 0 && grid.areas.length < 4;
+  const zoom = view?.zoom ?? (focus ? (closeUp ? 6 : 4) : initialZoom);
+  const scale = unit * zoom;
+  const pins = useMemo(
+    () => (deck ? placeMarkers(points, deck, scale, focus, labels) : []),
+    [points, deck, scale, focus, labels],
+  );
   if (view && view.focus !== focus) {
     setView(undefined);
     return null;
   }
-  const target = focus?.position ?? network.origin;
-  const level = view?.level ?? target[2];
-  const deck = decks.find((d) => d.z === level) ?? decks[0];
   if (!deck) {
     return (
       <div className="PowerMonitor__empty">
@@ -60,13 +73,6 @@ export const PowerMap = memo(function PowerMap({
     );
   }
 
-  const unit = Math.max(
-    0.1,
-    Math.min((width - 28) / deck.width, (height - 28) / deck.height),
-  );
-  const closeUp = grid.areas.length > 0 && grid.areas.length < 4;
-  const zoom = view?.zoom ?? (focus ? (closeUp ? 6 : 4) : initialZoom);
-  const scale = unit * zoom;
   const centerX = (deck.width - 1) / 2;
   const centerY = (deck.height - 1) / 2;
   const limitX = Math.max(0, centerX - width / (2 * scale));
@@ -77,17 +83,7 @@ export const PowerMap = memo(function PowerMap({
   const y = view?.y ?? (focus ? dy : clamp(dy, -limitY, limitY));
   const left = (width - deck.width * scale) / 2 + x * scale;
   const top = (height - deck.height * scale) / 2 + y * scale;
-  // Composite one layer during drags. At rest the SVG snaps fine lines to the pixel grid.
-  const panX = drag ? left : 0;
-  const panY = drag ? top : 0;
   const markerSize = clamp(4.8 * Math.sqrt(scale), 12, 24);
-  const pins = placeMarkers(
-    points,
-    deck,
-    { width, height, left, top, scale },
-    focus,
-    labels,
-  );
 
   function move({ zoom, x, y }: typeof fit, deckLevel = level) {
     setView({ zoom, x, y, level: deckLevel, focus });
@@ -155,71 +151,44 @@ export const PowerMap = memo(function PowerMap({
         onLostPointerCapture={() => setDrag(null)}
       >
         <div
-          className="PowerMap__pan"
+          className="PowerMap__sheet"
           style={{
-            transform: drag ? `translate3d(${panX}px,${panY}px,0)` : undefined,
+            // Composite the deck during drags. At rest snap fine SVG lines to the pixel grid.
+            transform: drag ? `translate3d(${left}px,${top}px,0)` : undefined,
+            left: drag ? 0 : left,
+            top: drag ? 0 : top,
+            width: scale * deck.width,
+            height: scale * deck.height,
           }}
         >
-          <div
-            className="PowerMap__sheet"
-            style={{
-              left: left - panX,
-              top: top - panY,
-              width: scale * deck.width,
-              height: scale * deck.height,
-            }}
-          >
-            <Wireframe
-              network={network}
-              deck={deck}
-              scale={scale}
-              selected={grid.id}
-              visible={visible}
-            />
-          </div>
-          {pins.map(({ point, px, py, active, label }) => {
-            const { target, kind, grid: gridId, color } = point;
-            const { name, position } = target;
-            const tiny =
-              ((kind === 'APCs' && tab !== 'APCs') || kind === 'Sources') &&
-              scale < 4 &&
-              !active;
-            const next =
-              kind === 'Console' ||
-              kind === 'Substation' ||
-              (kind === 'SMES' && tab !== 'SMES')
-                ? 'Subnetworks'
-                : kind;
+          <Wireframe
+            network={network}
+            deck={deck}
+            scale={scale}
+            selected={grid.id}
+            visible={visible}
+          />
+          {pins.map((pin) => {
+            const { px, py, point } = pin;
+            if (
+              px + left < 0 ||
+              px + left > width ||
+              py + top < 0 ||
+              py + top > height
+            )
+              return null;
             return (
-              <button
-                key={kind + position.join() + name}
-                title={`${name} · ${position[0]}, ${position[1]}`}
-                aria-label={name}
-                className={classes([
-                  'PowerMap__marker',
-                  `is-${kind}`,
-                  active && 'is-active',
-                ])}
-                style={{
-                  left: px - panX,
-                  top: py - panY,
-                  width: tiny ? 9 : markerSize,
-                }}
-                onClick={() => select(gridId, target, next)}
-              >
-                <MapSymbol kind={kind} />
-                {label && (
-                  <b
-                    style={{
-                      color,
-                      left: `calc(50% + ${label.x}px)`,
-                      top: `calc(50% + ${label.y}px)`,
-                    }}
-                  >
-                    {label.caption}
-                  </b>
-                )}
-              </button>
+              <MapPin
+                key={
+                  point.target.areaIndex ??
+                  point.kind + point.target.position.join() + point.target.name
+                }
+                pin={pin}
+                tab={tab}
+                size={markerSize}
+                small={scale < 4}
+                select={select}
+              />
             );
           })}
         </div>
@@ -247,5 +216,63 @@ export const PowerMap = memo(function PowerMap({
         </div>
       </div>
     </div>
+  );
+});
+
+// During a drag only pins entering or leaving the viewport need DOM work.
+const MapPin = memo(function MapPin({
+  pin: { point, px, py, active, label },
+  tab,
+  size,
+  small,
+  select,
+}: {
+  pin: PlacedMarker;
+  tab: Tab;
+  size: number;
+  small: boolean;
+  select: SelectGrid;
+}) {
+  const { target, kind, grid: gridId, color } = point;
+  const { name, position } = target;
+  const tiny =
+    ((kind === 'APCs' && tab !== 'APCs') || kind === 'Sources') &&
+    small &&
+    !active;
+  const next =
+    kind === 'Console' ||
+    kind === 'Substation' ||
+    (kind === 'SMES' && tab !== 'SMES')
+      ? 'Subnetworks'
+      : kind;
+  return (
+    <button
+      title={`${name} · ${position[0]}, ${position[1]}`}
+      aria-label={name}
+      className={classes([
+        'PowerMap__marker',
+        `is-${kind}`,
+        active && 'is-active',
+      ])}
+      style={{
+        left: px,
+        top: py,
+        width: tiny ? 9 : size,
+      }}
+      onClick={() => select(gridId, target, next)}
+    >
+      <MapSymbol kind={kind} />
+      {label && (
+        <b
+          style={{
+            color,
+            left: `calc(50% + ${label.x}px)`,
+            top: `calc(50% + ${label.y}px)`,
+          }}
+        >
+          {label.caption}
+        </b>
+      )}
+    </button>
   );
 });
