@@ -25,9 +25,14 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	var/now = REALTIMEOFDAY
 	for(var/datum/item_music_source/source as anything in sources)
 		var/turf/position = get_turf(source.device)
-		if(!position || now - source.started_at >= source.track["duration_ds"])
+		if(!position)
 			source.stop_track()
-		else if(position != source.source_turf)
+			continue
+		if(now - source.started_at >= source.track["duration_ds"])
+			source.advance_playlist(now)
+			if(!source.track)
+				continue
+		if(position != source.source_turf)
 			source.source_turf = position
 			revision++
 
@@ -95,7 +100,9 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 
 /// Delivery state belongs to the panel. Never hold a mob or source reference.
 /datum/item_music_listener
-	/// Session that the panel receives. Zero means silence.
+	/// Selection that wins close distance comparisons across playlist transitions.
+	var/current_session = 0
+	/// Track that the panel receives. Zero means silence.
 	var/current_id = 0
 	/// Last volume sent to the panel, in whole percent.
 	var/last_volume = 0
@@ -123,6 +130,7 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	if(!current_id)
 		return
 	current_id = 0
+	current_session = 0
 	last_revision = null
 	/// All panels use the same stop packet.
 	var/static/stop_packet = TGUI_CREATE_MESSAGE("audio/itemMusic", list("id" = 0))
@@ -139,8 +147,7 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	if(preference && listener)
 		for(var/datum/item_music_source/source as anything in sources)
 			var/turf/origin = source.source_turf
-			var/id = source.playback_id
-			if(origin.z != listener.z || id <= suppress_through)
+			if(origin.z != listener.z || source.session_id <= suppress_through)
 				continue
 			// BYOND returns -1 for two references to the same turf.
 			var/distance = listener == origin ? 0 : get_dist(listener, origin)
@@ -149,7 +156,7 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 			if(distance < best_distance)
 				nearest = source
 				best_distance = distance
-			if(id == current_id)
+			if(source.session_id == current_session)
 				current = source
 				current_distance = distance
 
@@ -157,7 +164,7 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	if(current && (current_distance <= best_distance + 1 || now < next_start))
 		nearest = current
 		best_distance = current_distance
-	if(!nearest || (!current && now < next_start))
+	if(!nearest || (nearest.playback_id != current_id && now < next_start))
 		return stop()
 
 	var/volume = ceil(preference * (ITEM_MUSIC_RANGE + 1 - best_distance) / (2 * (ITEM_MUSIC_RANGE + 1)))
@@ -171,6 +178,7 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 		return nearest.gain_packets[volume]
 	resync = FALSE
 	next_start = now + 1 SECONDS
+	current_session = nearest.session_id
 	current_id = nearest.playback_id
 	last_volume = volume
 	return nearest.start_message(now, volume)

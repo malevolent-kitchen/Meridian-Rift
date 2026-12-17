@@ -1,11 +1,18 @@
 /// A removable cassette holds a reference to the selected catalog entry.
 /obj/item/music_tape/server
 	name = "recordable music cassette"
-	desc = "Use the cassette in hand to select a library track. Insert it into a Nanomusic boombox to play it."
+	desc = "Use the cassette in hand to select a track or playlist. Insert it into a Nanomusic boombox to play it."
 	song_inside = null
 	song_name = null
-	/// Selected server track. A new cassette is blank.
+	/// Optional catalog ID for a prerecorded cassette. The player can still record over it.
+	var/initial_music_id
+	/// Selected track or playlist. An unavailable preset leaves the cassette blank.
 	var/list/recording
+
+/obj/item/music_tape/server/Initialize(mapload)
+	. = ..()
+	if(initial_music_id)
+		recording = item_music_by_id(initial_music_id)
 
 /obj/item/music_tape/server/attack_self(mob/user, modifiers)
 	if(..() || !user.is_holding(src))
@@ -14,7 +21,7 @@
 	if(!song)
 		return
 	recording = song
-	balloon_alert(user, "track selected")
+	balloon_alert(user, recording["tracks"] ? "playlist selected" : "track selected")
 	return TRUE
 
 /obj/item/music_tape/server/examine(mob/user)
@@ -34,7 +41,7 @@
 	if(istype(tapedeck, /obj/item/music_tape/server))
 		var/obj/item/music_tape/server/tape = tapedeck
 		if(!tape.recording)
-			balloon_alert(user, "select a track on the tape first!")
+			balloon_alert(user, "record the tape first!")
 			return FALSE
 		if(!stream)
 			stream = new

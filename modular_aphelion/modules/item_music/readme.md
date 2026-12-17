@@ -2,20 +2,20 @@
 
 Module ID `ITEM_MUSIC`
 
-The Nanomusic boombox plays server tracks from a removable cassette. The operator selects the available music. Players cannot supply a URL or upload audio.
+The Nanomusic boombox plays server tracks and ordered playlists from a removable cassette. The operator selects the available music. Players cannot supply a URL or upload audio.
 
 Server music is off by default. It needs a local catalog and an HTTPS file server. This module adds no cassettes to maps or vendors. Ordinary music tapes still use the native sound loop and need no server configuration.
 
 ## Player controls
 
 1. Hold a recordable music cassette (`/obj/item/music_tape/server`).
-2. Use it in hand to select a library track. Examine the cassette to read its label.
+2. Use it in hand to select a track or playlist. Examine the cassette to read its label.
 3. Insert the cassette into a Nanomusic boombox (`/obj/item/boombox`).
 4. Open the boombox menu and select **Play**.
 5. Select **Stop** to leave the cassette in place. Select **Eject** to remove it and stop playback.
-6. To change the track, use the cassette in hand again.
+6. To change the selection, use the cassette in hand again.
 
-The boombox keeps playing on the floor or in a bag. Playback ends when the track finishes. Each device can start one server track every 10 seconds. Up to four devices can play server tracks at once.
+The boombox keeps playing on the floor or in a bag. A playlist plays in order once. Stop and Eject cancel the rest of the playlist. Each device can start a selection every 10 seconds. A playlist uses one of four playback slots and advances automatically, even if a song lasts less than 10 seconds.
 
 A player hears one source within 12 tiles on the same Z level. Walls do not block the music. A second source must be at least two tiles closer to replace a source that is still audible. A new listener joins at the current position in the track.
 
@@ -23,12 +23,12 @@ A player hears one source within 12 tiles on the same Z level. Walls do not bloc
 | --- | --- |
 | Jukebox volume | The maximum volume is half the jukebox volume. Volume decreases with distance. |
 | Jukebox volume at zero | The panel stops the music. The server sends no new tracks to this listener. |
-| OOC → Stop Sounds | Mute all current sessions for this listener. New sessions can play. |
+| OOC → Stop Sounds | Mute active selections for this listener, including their remaining songs. New selections can play. |
 | Admin → Stop All Playing Sounds | All devices stop playback. |
 
-Deaf characters and players in the lobby hear no server music. The server limits each listener to one new track request per second. This limit prevents repeated starts at the edge of the range.
+Deaf characters and players in the lobby hear no server music. The server limits each listener to one new track request per second. This limit prevents repeated starts at the edge of the range. A listener can miss a very short clip during the cooldown.
 
-For tests, `/obj/item/streaming_radio` plays a track without a cassette. Use it in hand to select a track. Use it again to stop. The test device shares the same limits as the boombox.
+For tests, `/obj/item/streaming_radio` plays a selection without a cassette. Use it in hand to choose a track or playlist. Use it again to stop. The test device shares the same limits as the boombox.
 
 ## Server files
 
@@ -67,6 +67,33 @@ The catalog accepts 1–256 tracks. Each file name without its extension becomes
 - To decrease the bitrate of new encodes, add `--bitrate 96` or `--bitrate 64`. Use the original master for each encode. The tool copies compatible Opus files even with this option.
 - If the game uses a different config directory, set `--output` to its `item_music` subdirectory. Change the file server root to the corresponding `audio` subdirectory.
 
+## Stable IDs and playlists
+
+The optional `--library` input maps script IDs to exact source file stems and defines named playlists. Keep it private and pass it each time you build the catalog. Without this input the tool builds a title-only catalog. Existing catalogs still work.
+
+```json
+{
+  "tracks": {
+    "opening": "First",
+    "finale": "Second song"
+  },
+  "playlists": [
+    {"id": "concert", "title": "Short concert", "tracks": ["opening", "finale"]}
+  ]
+}
+```
+
+```powershell
+python tools/item_music/prepare.py --library config/item_music/library.json --base-url https://music.example.org/ config/item_music/originals/First.flac "config/item_music/originals/Second song.opus"
+```
+
+- IDs start with a lowercase ASCII letter and contain up to 64 lowercase letters, digits or underscores. Use unique IDs and unique menu titles across tracks and playlists.
+- A track may have one ID or none. Each playlist needs an ID, a title and 1–256 track IDs. Repeats are allowed. Unknown IDs, nested playlists and more than 256 playlists are invalid.
+- To replace a track, keep its ID and change its source title in the mapping. The tool writes the IDs and playlists into `streams.json`. DreamDaemon needs only that catalog. The menu displays titles and the panel receives one song at a time.
+- Call `radio.play_by_id("opening")` for one track or `radio.play_by_id("concert")` for the whole playlist on an `/obj/item/streaming_radio`. Both return false if the ID is unavailable or playback cannot start. A failed request leaves current playback alone.
+- For another item, keep one `/datum/item_music_source` per device. Call `stream.start_by_id(src, music_id)` to play and `stream.stop_track()` to stop or clean up on destruction. The device needs a turf. The same range, volume and cooldown limits apply.
+- Set `initial_music_id` on a server cassette subtype or map instance to preload a selection. An unavailable ID leaves it blank. A player can record over the preset.
+
 ## Serve the audio on the same machine
 
 The [Caddy example](../../../tools/item_music/Caddyfile.example) uses a separate host name on the game server. An existing HTTPS server can supply the same route. DreamDaemon sends only playback commands. No runtime encoder or external music service is necessary.
@@ -104,7 +131,7 @@ curl.exe --range 0-65535 --dump-header - --output NUL $url
 
 DreamDaemon reads the catalog once, on first use. If the catalog is absent or invalid, playback stays off. The preparation tool replaces the catalog only after it prepares all tracks.
 
-To change the selection, run the tool with the complete list of tracks. Restart the game server. Keep old audio files until the previous sessions end. Remove obsolete files from the audio directory when they are no longer necessary.
+To change the selection, run the tool with the complete list of tracks and any library file. Restart the game server. Keep old audio files until the previous sessions end. Remove obsolete files from the audio directory when they are no longer necessary.
 
 To disable new playback, move `streams.json` out of the config directory. Restart the game server. To stop file access, also disable the HTTPS route. A browser can keep a copy of a track in its cache.
 

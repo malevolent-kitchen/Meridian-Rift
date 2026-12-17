@@ -29,6 +29,114 @@
 	track["sha256"] = "../[digest]"
 	TEST_ASSERT_EQUAL(length(parse_item_music_catalog(json_encode(config_data))), 0, "Accepted a path instead of a digest")
 
+/// Display titles and scripted IDs are separate namespaces. Both refer to the same song.
+/datum/unit_test/item_music_track_ids/Run()
+	var/list/first = list("title" = "Opening", "id" = "scene_1", "sha256" = repeat_string(64, "a"), "duration_ds" = 235)
+	var/list/second = list("title" = "scene_1", "sha256" = repeat_string(64, "b"), "duration_ds" = 600)
+	var/list/config_data = list("base_url" = "https://media.example.org/music/", "tracks" = list(first, second))
+	var/list/ids = list()
+	var/list/songs = parse_item_music_catalog(json_encode(config_data), ids)
+	TEST_ASSERT_EQUAL(length(songs), 2, "A track without an ID disappeared from the menu")
+	TEST_ASSERT_EQUAL(length(ids), 1, "The ID index must contain only mapped tracks")
+	TEST_ASSERT(ids["scene_1"] == songs["Opening"], "A matching display title overrode the ID")
+	TEST_ASSERT_NULL(ids["Opening"], "A display title became a scripted ID")
+	TEST_ASSERT_NULL(songs["Opening"]["id"], "The private ID leaked into the menu entry")
+
+	first["title"] = "Replacement"
+	first["sha256"] = repeat_string(64, "c")
+	config_data["tracks"] = list(second, first)
+	var/list/replacement_ids = list()
+	var/list/replacements = parse_item_music_catalog(json_encode(config_data), replacement_ids)
+	TEST_ASSERT(replacement_ids["scene_1"] == replacements["Replacement"], "A rename or reorder changed the ID")
+	TEST_ASSERT(replacement_ids["scene_1"]["url"] != ids["scene_1"]["url"], "The replacement kept the old URL")
+
+	config_data["tracks"] = list(first, second)
+	for(var/invalid in list("scene_1", "", "Upper", "9track", "two words", "a/b", "end\n", repeat_string(65, "a"), 1, null))
+		second["id"] = invalid
+		var/list/rejected_ids = list()
+		TEST_ASSERT_EQUAL(length(parse_item_music_catalog(json_encode(config_data), rejected_ids)), 0, "Accepted an invalid or duplicate ID")
+		TEST_ASSERT_EQUAL(length(rejected_ids), 0, "A rejected catalog left a playable ID")
+	second["id"] = repeat_string(64, "b")
+	var/list/boundary_ids = list()
+	TEST_ASSERT_EQUAL(length(parse_item_music_catalog(json_encode(config_data), boundary_ids)), 2, "Rejected a 64-character ID")
+	TEST_ASSERT_EQUAL(length(boundary_ids), 2, "The valid ID index is incomplete")
+
+/// A playlist shares validated tracks. Playback state belongs to each device.
+/datum/unit_test/item_music_playlist/Run()
+	var/list/first = list("title" = "One", "id" = "one", "sha256" = repeat_string(64, "a"), "duration_ds" = 30)
+	var/list/second = list("title" = "Two", "id" = "two", "sha256" = repeat_string(64, "b"), "duration_ds" = 50)
+	var/list/sequence = list("id" = "set_1", "title" = "Small set", "tracks" = list("one", "two", "two"))
+	var/list/config_data = list("base_url" = "https://media.example.org/music/", "tracks" = list(first, second), "playlists" = list(sequence))
+	var/list/ids = list()
+	var/list/menu = parse_item_music_catalog(json_encode(config_data), ids)
+	TEST_ASSERT_EQUAL(length(menu), 3, "The playlist was missing from the menu")
+	TEST_ASSERT(ids["set_1"] == menu["Small set"], "The scripted playlist differs from the menu selection")
+	var/list/order = ids["set_1"]["tracks"]
+	TEST_ASSERT(order[1] == ids["one"] && order[2] == ids["two"] && order[3] == ids["two"], "Wrong track order or repeats")
+
+	var/obj/item/streaming_radio/radio = allocate(/obj/item/streaming_radio, run_loc_floor_bottom_left)
+	var/obj/item/streaming_radio/other = allocate(/obj/item/streaming_radio, run_loc_floor_bottom_left)
+	var/datum/item_music_source/channel = radio.stream
+	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
+	TEST_ASSERT(channel.start_track(radio, ids["set_1"]), "Playlist failed to start")
+	TEST_ASSERT(other.stream.start_track(other, ids["set_1"]), "A second device could not start the same playlist")
+	var/original_id = channel.playback_id
+	var/list/sources = list(channel)
+	var/datum/item_music_listener/listener = new
+	var/datum/item_music_listener/muted = new
+	muted.suppress_through = mixer.last_id
+	var/turf/origin = get_turf(radio)
+	var/now = REALTIMEOFDAY
+	TEST_ASSERT(listener.update(sources, origin, 100, now), "First track was silent")
+	listener.update(sources, origin, 50, now + 1)
+	var/datum/item_music_listener/throttled = new
+	throttled.update(sources, origin, 100, now)
+	channel.started_at = now - 35
+	mixer.process()
+	TEST_ASSERT(channel.track == ids["two"] && other.stream.track == ids["one"], "One player's progress affected the other")
+	TEST_ASSERT_EQUAL(channel.started_at, now - 5, "A late tick moved the scheduled start")
+	TEST_ASSERT_EQUAL(length(mixer.sources), 2, "Transition changed the number of sources")
+	TEST_ASSERT(channel.playback_id != original_id, "The new track reused a panel ID")
+	TEST_ASSERT_NULL(muted.update(sources, origin, 100, now + 12), "Stop Sounds did not cover the playlist")
+	// An equally close competitor comes first in the cell on this pass.
+	var/list/overlap = list(other.stream, channel)
+	var/list/start = json_decode(url_decode(listener.update(overlap, origin, 100, now + 12)))
+	TEST_ASSERT_EQUAL(start["payload"]["id"], channel.playback_id, "A tie switched devices between tracks")
+	var/list/stop = json_decode(url_decode(throttled.update(sources, origin, 100, now + 1)))
+	TEST_ASSERT_EQUAL(stop["payload"]["id"], 0, "A transition bypassed the listener download limit")
+	TEST_ASSERT(throttled.update(sources, origin, 100, now + 10), "The listener could not rejoin after the throttle")
+	TEST_ASSERT_EQUAL(start["payload"]["url"], ids["two"]["url"], "Sent a stale start packet")
+	TEST_ASSERT_EQUAL(start["payload"]["offset"], 1.7, "Wrong late join offset")
+	var/list/gain = json_decode(url_decode(listener.update(sources, origin, 50, now + 13)))
+	TEST_ASSERT_EQUAL(gain["payload"]["id"], channel.playback_id, "Sent the previous track's volume packet")
+	var/second_id = channel.playback_id
+	channel.started_at = now - 51
+	mixer.process()
+	TEST_ASSERT(channel.track == ids["two"] && channel.playback_id != second_id, "A repeated track did not restart")
+	TEST_ASSERT_NULL(muted.update(sources, origin, 100, now + 24), "A repeat bypassed mute")
+	other.stream.started_at = now - 82
+	mixer.process()
+	TEST_ASSERT_EQUAL(other.stream.playlist_index, 3, "A delayed tick failed to skip an expired song")
+	other.stream.stop_track()
+	TEST_ASSERT(!other.stream.playlist && !other.stream.start_track(other, ids["one"]), "Stop kept the queue or bypassed cooldown")
+	channel.started_at = now - 50
+	mixer.process()
+	TEST_ASSERT(!channel.track && !channel.playlist && !length(mixer.sources), "The playlist did not finish cleanly")
+
+	for(var/list/bad_order as anything in list(list(), list("missing"), list("set_1"), list(1), new /list(257)))
+		sequence["tracks"] = bad_order
+		var/list/rejected_ids = list()
+		TEST_ASSERT(!length(parse_item_music_catalog(json_encode(config_data), rejected_ids)) && !length(rejected_ids), "Accepted an invalid playlist")
+	sequence["tracks"] = list("one")
+	sequence["id"] = "two"
+	TEST_ASSERT(!length(parse_item_music_catalog(json_encode(config_data))), "Playlist shadowed a track ID")
+	sequence["id"] = "set_1"
+	sequence["title"] = "One"
+	TEST_ASSERT(!length(parse_item_music_catalog(json_encode(config_data))), "Playlist shadowed a menu title")
+	sequence["title"] = "Small set"
+	config_data["playlists"] = list(sequence, list("id" = "nested", "title" = "Nested", "tracks" = list("set_1")))
+	TEST_ASSERT(!length(parse_item_music_catalog(json_encode(config_data))), "Accepted a nested playlist")
+
 /datum/client_interface/item_music
 	/// TGUI stores the test panel window here until the test releases it.
 	var/list/tgui_windows = list()

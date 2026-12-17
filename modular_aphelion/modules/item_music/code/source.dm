@@ -2,7 +2,12 @@
 /datum/item_music_source
 	/// The device that emits the current track. A stopped channel has no device.
 	var/obj/item/device
-	/// Unique session number, even if the device repeats the same song.
+	/// Stop Sounds suppresses the complete selection, including later tracks.
+	var/session_id = 0
+	/// Shared, read-only sequence of entries. Each device owns its position.
+	var/list/playlist
+	var/playlist_index = 0
+	/// Each track needs a distinct panel ID, even on consecutive repeats.
 	var/playback_id = 0
 	/// The current entry from the server catalog.
 	var/list/track
@@ -19,24 +24,49 @@
 	/// The earliest game time when this device can start another track.
 	COOLDOWN_DECLARE(start_cooldown)
 
+/// Scripted playback uses the same channel, limits and listener routing as a manual selection.
+/datum/item_music_source/proc/start_by_id(obj/item/player, music_id)
+	return start_track(player, item_music_by_id(music_id))
+
 /// Start a catalog entry only if the device has a position and a channel is available.
-/datum/item_music_source/proc/start_track(obj/item/player, list/song)
+/datum/item_music_source/proc/start_track(obj/item/player, list/selection)
 	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
-	if(track || !COOLDOWN_FINISHED(src, start_cooldown) || length(mixer.sources) >= 4)
+	if(!selection || track || !COOLDOWN_FINISHED(src, start_cooldown) || length(mixer.sources) >= 4)
 		return FALSE
 	source_turf = get_turf(player)
 	if(!source_turf)
 		return FALSE
 	device = player
-	track = song
-	gain_packets = new /list(50)
-	started_at = REALTIMEOFDAY
-	playback_id = ++mixer.last_id
+	playlist = selection["tracks"]
+	playlist_index = playlist ? 1 : 0
+	begin_track(playlist ? playlist[1] : selection, REALTIMEOFDAY)
+	session_id = playback_id
 	mixer.sources += src
-	mixer.revision++
 	START_PROCESSING(SSfastprocess, mixer)
 	COOLDOWN_START(src, start_cooldown, 10 SECONDS)
 	return TRUE
+
+/// A transition keeps the device, mixer slot, manual cooldown and personal mute.
+/datum/item_music_source/proc/begin_track(list/song, start_time)
+	track = song
+	started_at = start_time
+	gain_packets = new /list(50)
+	start_packets = null
+	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
+	playback_id = ++mixer.last_id
+	mixer.revision++
+
+/// Advance from the scheduled end so a late mixer tick cannot accumulate drift.
+/datum/item_music_source/proc/advance_playlist(now)
+	var/next_start = started_at + track["duration_ds"]
+	while(playlist_index < length(playlist))
+		playlist_index++
+		var/list/song = playlist[playlist_index]
+		if(now < next_start + song["duration_ds"])
+			begin_track(song, next_start)
+			return
+		next_start += song["duration_ds"]
+	stop_track()
 
 /// Release all session data before the device resets its controls.
 /datum/item_music_source/proc/stop_track()
@@ -48,6 +78,9 @@
 	var/obj/item/player = device
 	device = null
 	track = null
+	playlist = null
+	playlist_index = 0
+	session_id = 0
 	gain_packets = null
 	start_packets = null
 	source_turf = null

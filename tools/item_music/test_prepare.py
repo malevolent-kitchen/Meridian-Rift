@@ -25,6 +25,56 @@ class CatalogTests(unittest.TestCase):
             wav.setparams((2, 2, 48000, 0, "NONE", ""))
             wav.writeframes(bytes(48000 * 4))
 
+    def test_library_validation(self):
+        library = self.root / "library.json"
+        playlist = {"id": "set_1", "title": "Small set", "tracks": ["one"]}
+        tracks = {"one": "First song"}
+        invalid = [
+            [], {"track": tracks}, {"tracks": []}, {"playlists": {}},
+            {"tracks": {"one": "Unknown"}}, {"tracks": {"one": "First song", "two": "First song"}},
+            *({"tracks": {key: "First song"}} for key in ("", "X", "1a", "a/b", "one\n", "a" * 65)),
+            *({"tracks": tracks, "playlists": [playlist | changes]} for changes in (
+                {"id": "one"}, {"id": None}, {"title": "First song"}, {"title": "<bad>"},
+                {"tracks": []}, {"tracks": [1]}, {"tracks": ["missing"]}, {"tracks": ["set_1"]},
+                {"tracks": ["one"] * 257}, {"extra": "value"},
+            )),
+            {"tracks": tracks, "playlists": [playlist, playlist | {"id": "set_2"}]},
+            {"tracks": tracks, "playlists": [playlist, playlist | {"title": "Second set"}]},
+        ]
+        for data in invalid:
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                library.write_text(json.dumps(data), encoding="utf-8")
+                prepare(self.base, self.out, [self.track], library=library)
+        library.write_text('{"tracks":{"one":"First song","one":"First song"}}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            prepare(self.base, self.out, [self.track], library=library)
+        self.assertFalse(self.out.exists())
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs FFmpeg")
+    def test_library_reuses_audio_and_keeps_order(self):
+        prepare(self.base, self.out, [self.track])
+        original = json.loads((self.out / "streams.json").read_text(encoding="utf-8"))
+        self.assertNotIn("playlists", original)
+        self.assertNotIn("id", original["tracks"][0])
+        digest = original["tracks"][0]["sha256"]
+        files = [self.root / (name + ".opus") for name in ("First", "Second", "Other")]
+        for file in files:
+            shutil.copyfile(self.out / "audio" / (digest + ".ogg"), file)
+        library = self.root / "library.json"
+        data = {"tracks": {"one": "First", "two": "Second"},
+                "playlists": [{"id": "set_1", "title": "Small set", "tracks": ["two", "one", "two"]}]}
+        library.write_text(json.dumps(data), encoding="utf-8-sig")
+        prepare(self.base, self.out, files, library=library)
+        catalog = self.out / "streams.json"
+        result = json.loads(catalog.read_text(encoding="utf-8"))
+        self.assertEqual([x.get("id") for x in result["tracks"]], ["one", "two", None])
+        self.assertEqual({x["sha256"] for x in result["tracks"]}, {digest})
+        self.assertEqual(result["playlists"], data["playlists"])
+        self.assertEqual(len(list((self.out / "audio").iterdir())), 1)
+        with self.assertRaises(ValueError):
+            prepare(self.base, self.out, files[1:], library=library)
+        self.assertEqual(json.loads(catalog.read_text(encoding="utf-8")), result)
+
     def test_blank_menu_label(self):
         for name in ("   .wav", "\U0001f3b5.wav", "\ud55c\uae00.wav"):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "title"):

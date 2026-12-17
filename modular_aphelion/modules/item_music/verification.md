@@ -146,14 +146,14 @@ bun run tgui:tsc
 bun run tgui:build
 ```
 
-Use the [DM test instructions](../../../code/modules/unit_tests/README.md) for `item_music_catalog`, `item_music_routing`, `item_music_lifetime` and `item_music_tape`. The lab simulation used a separate test copy. It adds no benchmark code to the game.
+Use the [DM test instructions](../../../code/modules/unit_tests/README.md) for `item_music_catalog`, `item_music_track_ids`, `item_music_playlist`, `item_music_routing`, `item_music_lifetime` and `item_music_tape`. The lab simulation used a separate test copy. It adds no benchmark code to the game.
 
 ## Before public use
 
 1. Use Dream Seeker with the intended HTTPS host.
 2. Examine autoplay, personal mute, body changes, reconnects and panel reloads.
 3. Cross the range boundary several times with two boomboxes nearby.
-4. Eject a cassette before the download finishes. Verify that an ordinary tape still plays.
+4. Eject a cassette before the download finishes. Verify that an ordinary tape still plays. Try a playlist with a repeated song, mute it during the first track and check that later tracks stay silent.
 5. Repeat with delayed downloads, a missing track and a round restart.
 6. Compare matched rounds with the feature off and on at 100 and 150 listeners.
 7. Measure whole-game p95 and p99 tick times, uplink traffic, startup delay, position error and stalls.
