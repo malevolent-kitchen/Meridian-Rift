@@ -23,7 +23,7 @@ type View = typeof fit & { level: number; focus: Target | null };
 const devices = [
   ['Sources', 'Sources'],
   ['SMES', 'SMES'],
-  ['Substation', 'Subnetwork'],
+  ['Subnetwork', 'Subnetwork'],
   ['APCs', 'APC'],
 ] as const;
 
@@ -241,7 +241,7 @@ const MapPin = memo(function MapPin({
     !active;
   const next =
     kind === 'Console' ||
-    kind === 'Substation' ||
+    kind === 'Subnetwork' ||
     (kind === 'SMES' && tab !== 'SMES')
       ? 'Subnetworks'
       : kind;

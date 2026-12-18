@@ -112,3 +112,30 @@
 			var/datum/minimap/map = get_minimap_for_z(z)
 			decks += list(map.power_floor_data())
 	return list("powerLayout" = result, "powerDecks" = decks)
+
+/// Use the same representative sprites in AmpCheck and the console. Live values belong to the row.
+/datum/asset/spritesheet_batched/power_monitor
+	name = "power_monitor"
+
+/datum/asset/spritesheet_batched/power_monitor/create_spritesheets()
+	var/datum/universal_icon/junction = get_display_icon_for(/obj/structure/cable)
+	junction.blend_icon(get_display_icon_for(/obj/machinery/power/terminal), ICON_OVERLAY)
+	insert_icon("Grid", junction)
+	insert_icon("SMES", get_display_icon_for(/obj/machinery/power/smes))
+
+	var/datum/universal_icon/controller = get_display_icon_for(/obj/machinery/power/apc)
+	for(var/state in list(
+		"apcox-1",
+		"apco3-[APC_FULLY_CHARGED]",
+		"apco0-[APC_CHANNEL_AUTO_ON]",
+		"apco1-[APC_CHANNEL_AUTO_ON]",
+		"apco2-[APC_CHANNEL_AUTO_ON]",
+	))
+		controller.blend_icon(uni_icon(controller.icon_file, state, frame = 1), ICON_OVERLAY)
+	insert_icon("APC", controller)
+
+/obj/machinery/computer/monitor/ui_assets(mob/user)
+	return list(get_asset_datum(/datum/asset/spritesheet_batched/power_monitor))
+
+/datum/computer_file/program/power_monitor/ui_assets(mob/user)
+	return list(get_asset_datum(/datum/asset/spritesheet_batched/power_monitor))

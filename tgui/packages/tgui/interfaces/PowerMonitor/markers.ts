@@ -4,7 +4,7 @@ import { bankTarget, pinTarget, shortName } from './model';
 export type Marker = {
   target: Target;
   grid: number;
-  kind: 'SMES' | 'Substation' | 'APCs' | 'Sources' | 'Console';
+  kind: 'SMES' | 'Subnetwork' | 'APCs' | 'Sources' | 'Console';
   caption?: string;
   color?: string;
   priority?: number;
@@ -48,7 +48,7 @@ export function markers(
     const branch = bank.output !== null && bank.output !== main;
     all.push({
       target,
-      kind: branch && tab !== 'SMES' ? 'Substation' : 'SMES',
+      kind: branch && tab !== 'SMES' ? 'Subnetwork' : 'SMES',
       grid: bank.output ?? bank.input ?? grid.id,
       caption: duplicate ? undefined : shortName(bank.name),
       priority: 3,
@@ -136,7 +136,7 @@ export function placeMarkers(
   pins.sort((a, b) => b.priority - a.priority);
   for (const pin of pins) {
     const { point, px, py, active, priority } = pin;
-    const bank = point.kind === 'SMES' || point.kind === 'Substation';
+    const bank = point.kind === 'SMES' || point.kind === 'Subnetwork';
     const caption = active
       ? bank
         ? `${point.target.name.replace(/ SMES$/, '')} SMES`

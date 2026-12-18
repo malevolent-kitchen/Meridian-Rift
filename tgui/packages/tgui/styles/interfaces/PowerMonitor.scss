@@ -130,10 +130,8 @@
     > img {
       max-width: 100%;
       max-height: 100%;
-    }
-    &.is-APC {
-      background: url('tgui/styles/interfaces/PowerMonitor/apc.svg') center /
-        contain no-repeat;
+      // DmIcon sets pixelated inline, which can shift pixels on repaint at fractional zoom.
+      image-rendering: auto !important;
     }
   }
   &__row,
@@ -280,8 +278,9 @@
       --channel-color: var(--color-good);
     }
     background: linear-gradient(
-      hsl(from var(--channel-color) h s calc(l - var(--adjust-color)))
-    ) center / 1em 1em no-repeat;
+        hsl(from var(--channel-color) h s calc(l - var(--adjust-color)))
+      )
+      center / 1em 1em no-repeat;
   }
   &__apcs .is-selected {
     background: #355a46;
@@ -520,7 +519,7 @@
       height: 100%;
     }
     &.is-SMES,
-    &.is-Substation {
+    &.is-Subnetwork {
       z-index: 2;
     }
     &.is-Console {

@@ -105,7 +105,7 @@ export function Subnetworks(props: SubnetworkProps) {
                   : () => select(id, main ? undefined : bankTarget(feeding[0]))
               }
             >
-              <DeviceIcon kind="Substation" />
+              <DeviceIcon kind="Grid" />
               <div className="PowerMonitor__name">
                 <strong>{name}</strong>
                 {main && (
@@ -255,7 +255,7 @@ function StorageUnit({ monitor, bank, supply }: UnitProps) {
           >
             <FlowArrow supply={supply} />
             <DeviceIcon
-              kind={linked && !linked.branch ? 'Source' : 'Substation'}
+              kind={linked && !linked.branch ? 'Source' : 'Grid'}
               source={linked?.sources[0]}
               feedName={linked?.name}
             />

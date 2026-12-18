@@ -35,6 +35,6 @@ Search for `APHELION EDIT` and `POWER_MONITOR` to locate the changes. The projec
 
 ## Related files
 
-The UI components live in `tgui/packages/tgui/interfaces/PowerMonitor/`. Styles and the APC icon live under `tgui/packages/tgui/styles/interfaces/PowerMonitor`. The bundled Noto Sans font is distributed under the [SIL Open Font License](../../../tgui/packages/tgui/styles/interfaces/PowerMonitor/OFL.txt).
+The UI components live in `tgui/packages/tgui/interfaces/PowerMonitor/`. Both hosts use the `power_monitor` spritesheet for cable junctions, SMES units and APCs. Generator icons come from the source pins. The bundled Noto Sans font is distributed under the [SIL Open Font License](../../../tgui/packages/tgui/styles/interfaces/PowerMonitor/OFL.txt).
 
 The console builds on the original SS13 power monitor. Wolfgate's power console inspired the map and connection views.

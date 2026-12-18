@@ -46,7 +46,7 @@ export const MapSymbol = memo(function MapSymbol({ kind }: { kind: PinKind }) {
           fill="#ff4500"
         />
       )}
-      {kind === 'Substation' && (
+      {kind === 'Subnetwork' && (
         <rect x="1" y="1" width="14" height="14" rx="1.5" fill="#ffff00" />
       )}
       {kind === 'APCs' && (
@@ -83,35 +83,7 @@ export function FlowArrow({ supply = false }: { supply?: boolean }) {
   );
 }
 
-function Switchgear() {
-  return (
-    <svg viewBox="0 0 32 32" shapeRendering="crispEdges">
-      <path
-        fill="#151618"
-        d="M2 5h28v26H2zM5 1h3v5H5zm9 0h3v5h-3zm9 0h3v5h-3z"
-      />
-      <path fill="#e1e1dc" d="M3 6h26v23H3z" />
-      <path fill="#8a8b8b" d="M4 7h24v7H4zm1 8h22v11H5z" />
-      <path fill="#464445" d="M5 8h22v5H5zM6 16h10v9H6zm11 0h9v9h-9z" />
-      <path
-        fill="#d9dad9"
-        d="M4 2h5v1H4zm9 0h5v1h-5zm9 0h5v1h-5zM6 9h20v1H6zm0 2h20v1H6zM7 17h8v7H7zm11 0h7v7h-7z"
-      />
-      <path
-        fill="#494b4e"
-        d="M6 3h1v7H6zm9 0h1v7h-1zm9 0h1v7h-1zM8 18h6v4H8zm11 0h5v1h-5zm0 2h5v1h-5zm0 2h5v1h-5z"
-      />
-      <path fill="#ff7628" d="M9 19h4v2H9z" />
-      <path fill="#151618" d="M3 26h26v3H3z" />
-      <path
-        fill="#ffde22"
-        d="M3 29l2-3h3l-2 3zm6 0 2-3h3l-2 3zm6 0 2-3h3l-2 3zm6 0 2-3h3l-2 3z"
-      />
-    </svg>
-  );
-}
-
-type Device = 'SMES' | 'APC' | 'Substation' | 'Source';
+type Device = 'SMES' | 'APC' | 'Grid' | 'Source';
 
 function sourceSprite(pin?: Pin, feedName?: string) {
   if (pin) return { icon: pin[5], icon_state: pin[6] };
@@ -132,18 +104,19 @@ export function DeviceIcon({
   source?: Pin;
   feedName?: string;
 }) {
-  if (kind === 'APC')
-    return <span className="PowerMonitor__device is-APC" aria-hidden="true" />;
-  const sprite =
-    kind === 'SMES'
-      ? { icon: 'icons/obj/machines/engine/other.dmi', icon_state: 'smes' }
-      : sourceSprite(source, feedName);
-  const fallback = <MapSymbol kind={kind === 'SMES' ? 'SMES' : 'Sources'} />;
+  if (kind !== 'Source') {
+    return (
+      <span
+        className={`PowerMonitor__device power_monitor32x32 ${kind}`}
+        aria-hidden="true"
+      />
+    );
+  }
+  const sprite = sourceSprite(source, feedName);
+  const fallback = <MapSymbol kind="Sources" />;
   return (
     <span className="PowerMonitor__device" aria-hidden="true">
-      {kind === 'Substation' ? (
-        <Switchgear />
-      ) : sprite ? (
+      {sprite ? (
         <DmIcon
           icon={sprite.icon}
           icon_state={sprite.icon_state}
