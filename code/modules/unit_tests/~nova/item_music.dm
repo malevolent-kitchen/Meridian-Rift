@@ -35,6 +35,13 @@
 	var/list/ids = list()
 	songs = parse_item_music_catalog(json_encode(config_data), ids)
 	TEST_ASSERT(length(songs) == 2 && ids["extended"] == songs["Extended"], "The extended catalog lost a song")
+	for(var/mode in list("personal", "shared"))
+		extra["ambient_mode"] = mode
+		parse_item_music_catalog(json_encode(config_data), ids)
+		TEST_ASSERT_EQUAL(ids["extended"]["ambient_mode"], mode, "Lost the ambient mode")
+	extra["ambient_mode"] = "typo"
+	TEST_ASSERT(!length(parse_item_music_catalog(json_encode(config_data), ids)) && !length(ids), "Accepted an invalid ambient mode")
+	extra -= "ambient_mode"
 	extra["duration_ds"] = 4 HOURS + 1
 	TEST_ASSERT(!length(parse_item_music_catalog(json_encode(config_data), ids)) && !length(ids), "An invalid long track left a partial catalog")
 	config_data -= "long_tracks"
@@ -396,6 +403,49 @@
 	TEST_ASSERT_EQUAL(start["payload"]["volume"], 0.15, "The loop restarted at the wrong volume")
 	TEST_ASSERT_NULL(muted.update(mixer.sources, center, 100, now + 110 * 10), "Looping undid Stop Sounds")
 	background.stop_track()
+
+/// The client owns a personal playhead. Only the current visit can resume it.
+/datum/unit_test/item_music_personal/Run()
+	var/turf/center = run_loc_floor_bottom_left
+	var/area/region = center.loc
+	var/obj/item/streaming_radio/anchor = allocate(/obj/item/streaming_radio, center)
+	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
+	var/datum/item_music_source/ambient/background = new(region.type)
+	var/list/song = list("url" = "https://media.example.org/loop.ogg", "duration_ds" = 300, "ambient_mode" = "personal")
+	TEST_ASSERT(background.start_track(anchor, song) && background.personal, "Catalog did not opt in to personal timing")
+	var/session = background.session_id
+	var/revision = mixer.revision
+	background.started_at -= 93 SECONDS
+	mixer.process()
+	TEST_ASSERT(background.playback_id == session && mixer.revision == revision, "The server restarted a client loop")
+	var/now = REALTIMEOFDAY
+	var/datum/item_music_listener/early = new
+	var/datum/item_music_listener/late = new
+	var/first = early.update(mixer.sources, center, 100, now)
+	var/list/start = json_decode(url_decode(first))
+	TEST_ASSERT_EQUAL(start["payload"]["personal"], "start", "New listener resumed another visit")
+	TEST_ASSERT_EQUAL(start["payload"]["offset"], 0, "A new listener skipped the intro")
+	TEST_ASSERT_EQUAL(late.update(mixer.sources, center, 100, now + 17 SECONDS), first, "A late listener joined the server clock")
+	TEST_ASSERT_NULL(early.update(mixer.sources, center, 100, now + 2), "Moving within the area restarted playback")
+	TEST_ASSERT(anchor.stream.start_track(anchor, song) && !anchor.stream.personal, "A catalog option changed a portable device")
+	var/list/pause = json_decode(url_decode(early.update(mixer.sources, center, 100, now + 3)))
+	TEST_ASSERT(pause["payload"]["suspend"] && !early.current_id, "A throttled switch lost the playhead")
+	var/list/radio = json_decode(url_decode(early.update(mixer.sources, center, 100, now + 10)))
+	TEST_ASSERT_NULL(radio["payload"]["personal"], "A portable source started a local loop")
+	anchor.stream.stop_track()
+	var/list/resume = json_decode(url_decode(early.update(mixer.sources, center, 100, now + 20)))
+	TEST_ASSERT_EQUAL(resume["payload"]["personal"], "resume", "The radio reset the listener")
+	TEST_ASSERT_EQUAL(resume["payload"]["id"], session, "Interruption changed the loop ID")
+	early.stop()
+	TEST_ASSERT_EQUAL(early.update(mixer.sources, center, 100, now + 30), first, "A new visit reused a resume packet")
+	background.stop_track()
+	var/datum/item_music_source/ambient/opt_in = new(region.type, personal_by_default = TRUE)
+	song["ambient_mode"] = "shared"
+	TEST_ASSERT(opt_in.start_track(anchor, song) && !opt_in.personal, "A shared override did not take priority")
+	opt_in.stop_track()
+	COOLDOWN_RESET(opt_in, start_cooldown)
+	TEST_ASSERT(opt_in.start_track(anchor, list("tracks" = list(song, song))) && !opt_in.personal, "An ordered playlist stopped advancing")
+	opt_in.stop_track()
 
 /// An area score takes precedence over portable players, which themselves replace ambience.
 /datum/unit_test/item_music_priority/Run()

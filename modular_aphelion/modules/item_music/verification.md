@@ -18,7 +18,7 @@ Meridian uses the existing TGUI panel and an operator catalog. The measurements 
 
 [The cassette](code/boombox.dm) keeps a reference to one catalog entry. The boombox creates a playback channel only when it first needs one. Ejecting the cassette, removing it by force or deleting it stops playback. [The test radio](code/radio.dm) uses the same channel.
 
-[The channel](code/source.dm) assigns a new session ID to each start, even for a repeat of the same song. It uses the wall clock for playback and expiry. An item in a bag follows the position of the bag.
+[The channel](code/source.dm) assigns a session ID to a selection. Shared playback uses the server clock and gets a new playback ID at each track change. A personal loop keeps one playback ID and has no server-side expiry. An item in a bag follows the position of the bag.
 
 [The mixer](code/mixer.dm) runs at 5 Hz during playback. Each pass samples the position of each device once. A start, a stop or a change of position invalidates the list of nearby cells.
 
@@ -28,7 +28,7 @@ Meridian uses the existing TGUI panel and an operator catalog. The measurements 
 - The mixer tests the exact distance and Z level of each portable source. Each listener keeps the last turf, mixer revision and volume preference. For unchanged inputs, the mixer skips the source search. A panel reload or a delayed start forces another check.
 - The mixer remembers which panels heard music. If a listener leaves all nearby cells, the panel still gets a stop. The final pass releases the cells and panels before processing ends.
 
-[ZeWaka's DM measurements](https://gist.github.com/ZeWaka/d0cd97abc9085e7a75b12212cae2c690) informed the loop and packet design. The mixer uses typed `as anything` loops over known lists. Listeners can share a start packet at the same time and volume. They can share a volume packet for the same session. Each cache has 50 slots. All listeners use the same stop packet.
+[ZeWaka's DM measurements](https://gist.github.com/ZeWaka/d0cd97abc9085e7a75b12212cae2c690) informed the loop and packet design. The mixer uses typed `as anything` loops over known lists. Listeners can share a start packet at the same time and volume. They can share a volume packet for the same session. Volume and shared start caches each hold 50 slots. A personal loop caches 50 starts and 50 resumes across ticks. The mixer retains one loop ID per listener during a visit. Only the panel knows the position.
 
 ### Panel
 
@@ -37,13 +37,15 @@ Meridian uses the existing TGUI panel and an operator catalog. The measurements 
 | Message | Payload | Result |
 | --- | --- | --- |
 | `audio/itemMusic` | `id, url, offset, volume` | Start at the supplied offset in seconds plus the local load time. |
+| `audio/itemMusic` | Start fields with `personal = "start"` or `"resume"` | Loop locally from zero or the matching saved position. |
+| `audio/itemMusic` | `id = 0, suspend = 1` | Release the audio while keeping the position during a throttled source change. |
 | `audio/itemMusic` | `id, volume` | Change only the volume of the current session. |
 | `audio/itemMusic` | `id = 0` | Stop playback and release the URL, even during a load. |
 | `audio/itemMusicResync` | None | Request a fresh offset after a slow panel start. |
 
 The panel discards old music commands from the initial queue. It requests one update only if it discards a command. Repeated starts for the same session do not restart a live player or retry a failed download.
 
-The media clock can start late. After a start or a stall, the player waits for the clock to advance. It corrects an error of more than 350 ms once. This limit prevents a loop of repeated seeks. The client clock excludes the network delay of the original command.
+Personal loops use the browser media clock directly. Shared playback compensates for slow starts and stalls. After a start or a stall, the player waits for the clock to advance. It corrects an error of more than 350 ms once. This limit prevents a loop of repeated seeks. The client clock excludes the network delay of the original command.
 
 ## Capacity
 

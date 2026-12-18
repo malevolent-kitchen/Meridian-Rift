@@ -28,7 +28,7 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 		if(!position)
 			source.stop_track()
 			continue
-		if(now - source.started_at >= source.track["duration_ds"])
+		if(!source.personal && now - source.started_at >= source.track["duration_ds"])
 			source.advance_playlist(now)
 			if(!source.track)
 				continue
@@ -75,13 +75,13 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 				var/message = delivery.update(sources, position, preference, now)
 				if(message)
 					panel.window.send_raw_message(message)
-			if(delivery.current_id)
+			if(delivery.current_id || delivery.personal_id)
 				heard += panel
 
 	// A listener can leave all cells in one move, or stay still while the device moves.
 	audience -= heard
 	for(var/datum/tgui_panel/panel as anything in audience)
-		if(panel?.item_music?.current_id)
+		if(panel?.item_music?.current_id || panel?.item_music?.personal_id)
 			panel.window.send_raw_message(panel.item_music.stop())
 	audience = heard
 	if(!length(sources))
@@ -120,7 +120,7 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	if(!item_music)
 		item_music = new
 	item_music.suppress_through = GLOB.item_music_mixer.last_id
-	if(item_music.current_id)
+	if(item_music.current_id || item_music.personal_id)
 		window.send_raw_message(item_music.stop())
 
 /// Delivery state belongs to the panel. Never hold a mob or source reference.
@@ -129,6 +129,8 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	var/current_session = 0
 	/// Track that the panel receives. Zero means silence.
 	var/current_id = 0
+	/// The panel keeps the playhead. Only resume a loop heard during this visit.
+	var/personal_id = 0
 	/// Last volume sent to the panel, in whole percent.
 	var/last_volume = 0
 	/// Earliest wall clock time in deciseconds for a new download.
@@ -151,22 +153,28 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	last_revision = null
 
 /// A forced exit can bypass the position check. Invalidate it so reentry can start at the same turf.
-/datum/item_music_listener/proc/stop()
-	if(!current_id)
+/datum/item_music_listener/proc/stop(suspend = FALSE)
+	if(!current_id && !personal_id)
 		return
 	current_id = 0
 	current_session = 0
 	last_revision = null
+	if(suspend && personal_id)
+		// A rapid source change may need silence until the download throttle expires.
+		var/static/pause_packet = TGUI_CREATE_MESSAGE("audio/itemMusic", list("id" = 0, "suspend" = TRUE))
+		return pause_packet
+	personal_id = 0
 	/// All panels use the same stop packet.
 	var/static/stop_packet = TGUI_CREATE_MESSAGE("audio/itemMusic", list("id" = 0))
 	return stop_packet
 
 /// Return a serialized TGUI packet only when the listener's state changes.
 /datum/item_music_listener/proc/update(list/sources, turf/listener, preference, now)
-	if(!current_id && now < next_start)
+	if(!current_id && !personal_id && now < next_start)
 		return
 	var/datum/item_music_source/ambient/background
 	var/datum/item_music_source/nearest
+	var/datum/item_music_source/encounter
 	var/best_distance = ITEM_MUSIC_RANGE + 1
 	var/datum/item_music_source/current
 	var/current_distance
@@ -182,10 +190,11 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 					background = source
 					continue
 				// The encounter wins even over a radio carried by this listener.
-				nearest = source
-				current = null
-				best_distance = 0
-				break
+				encounter = source
+				if(!personal_id || background)
+					break
+				// The encounter may have started before the personal source.
+				continue
 			// BYOND returns -1 for two references to the same turf.
 			var/distance = listener == origin ? 0 : get_dist(listener, origin)
 			if(distance > ITEM_MUSIC_RANGE)
@@ -198,14 +207,23 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 				current_distance = distance
 
 	// Keep a still-audible winner on ties or while another start is throttled.
-	if(current && (current_distance <= best_distance + 1 || now < next_start))
+	if(encounter)
+		nearest = encounter
+		best_distance = 0
+	else if(current && (current_distance <= best_distance + 1 || now < next_start))
 		nearest = current
 		best_distance = current_distance
 	if(!nearest && background)
 		nearest = background
 		best_distance = 0
-	if(!nearest || (nearest.playback_id != current_id && now < next_start))
+	if(!nearest)
 		return stop()
+	if(personal_id && background?.playback_id != personal_id)
+		personal_id = 0
+	if(nearest.playback_id != current_id && now < next_start)
+		if(current_id)
+			return stop(suspend = TRUE)
+		return
 
 	var/volume = ceil(preference * (ITEM_MUSIC_RANGE + 1 - best_distance) / (2 * (ITEM_MUSIC_RANGE + 1)))
 	if(nearest.playback_id == current_id && (!resync || now < next_start))
@@ -221,6 +239,10 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	current_session = nearest.session_id
 	current_id = nearest.playback_id
 	last_volume = volume
+	if(nearest.personal)
+		var/resume = personal_id == current_id
+		personal_id = current_id
+		return nearest.start_message(now, volume, resume)
 	return nearest.start_message(now, volume)
 
 #undef ITEM_MUSIC_RANGE

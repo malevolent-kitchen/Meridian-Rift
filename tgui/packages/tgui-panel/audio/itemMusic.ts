@@ -5,14 +5,23 @@ const logger = createLogger('ItemMusic');
 const driftLimit = 0.35;
 
 type MusicMessage =
-  | { id: 0 }
+  | { id: 0; suspend?: boolean }
   | { id: number; volume: number }
-  | { id: number; volume: number; url: string; offset: number };
+  | {
+      id: number;
+      volume: number;
+      url: string;
+      offset: number;
+      personal?: 'start' | 'resume';
+    };
 
 let current: HTMLAudioElement | null = null;
 let session = 0;
+// Only one ambient position is needed, even through multiple boss phases.
+let bookmark: { id: number; seconds: number } | null = null;
 
 export function stopItemMusic() {
+  bookmark = null;
   session = 0;
   releaseAudio();
 }
@@ -21,6 +30,10 @@ export function stopItemMusic() {
 function releaseAudio() {
   const audio = current;
   if (!audio) return;
+  // A second interruption during loading must preserve the previous position.
+  if (bookmark?.id === session && audio.currentTime > 0) {
+    bookmark.seconds = audio.currentTime;
+  }
   current = null;
   audio.onloadedmetadata = null;
   audio.onplaying = null;
@@ -36,7 +49,12 @@ function releaseAudio() {
 /** One item channel, independent of the admin music player. */
 export function itemMusic(message: MusicMessage) {
   if (!('volume' in message)) {
-    stopItemMusic();
+    if (message.suspend) {
+      releaseAudio();
+      session = 0;
+    } else {
+      stopItemMusic();
+    }
     return;
   }
   // The server can repeat a start when a live panel reports its status.
@@ -50,8 +68,6 @@ export function itemMusic(message: MusicMessage) {
   const audio = new Audio();
   current = audio;
   session = message.id;
-  const received = performance.now();
-  const position = () => message.offset + (performance.now() - received) / 1000;
   const fail = () => {
     if (current !== audio) return;
     logger.log('Item music could not play');
@@ -59,6 +75,26 @@ export function itemMusic(message: MusicMessage) {
   };
 
   audio.volume = message.volume;
+  audio.onerror = fail;
+  audio.preload = 'auto';
+  if (message.personal) {
+    if (message.personal === 'start' || bookmark?.id !== session) {
+      bookmark = { id: session, seconds: 0 };
+    }
+    // Local playback never skips the intro or seeks past buffering time.
+    const seconds = bookmark.seconds;
+    audio.loop = true;
+    audio.onloadedmetadata = () => {
+      if (current !== audio) return;
+      if (seconds > 0 && seconds < audio.duration) audio.currentTime = seconds;
+      audio.play().catch(fail);
+    };
+    audio.src = message.url;
+    return;
+  }
+
+  const received = performance.now();
+  const position = () => message.offset + (performance.now() - received) / 1000;
   audio.onloadedmetadata = () => {
     if (current !== audio) return;
     const target = position();
@@ -89,10 +125,8 @@ export function itemMusic(message: MusicMessage) {
       }
     };
   };
-  audio.onerror = fail;
   audio.onended = () => {
     if (current === audio) releaseAudio();
   };
-  audio.preload = 'auto';
   audio.src = message.url;
 }

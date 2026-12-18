@@ -11,6 +11,8 @@
 	var/playback_id = 0
 	/// The current entry from the server catalog.
 	var/list/track
+	/// A personal ambient loop runs on each panel, independent of the source clock.
+	var/personal = FALSE
 	/// Volume packets for this session, indexed by volume from 1 to 50.
 	var/list/gain_packets
 	/// Start packets for listeners at the same offset, indexed by volume.
@@ -108,29 +110,35 @@
 /datum/item_music_source/proc/panel_volume(volume)
 	return volume / 100
 
-/// Listeners at the same volume can share a start only at the same offset.
-/datum/item_music_source/proc/start_message(now, volume)
-	if(!start_packets || start_packet_time != now)
+/// Shared starts are valid for one instant. Personal starts and resumes stay cached until stop.
+/datum/item_music_source/proc/start_message(now, volume, resume = FALSE)
+	if(!start_packets || (!personal && start_packet_time != now))
 		start_packet_time = now
-		start_packets = new /list(50)
-	if(!start_packets[volume])
+		start_packets = new /list(personal ? 100 : 50)
+	var/index = volume + (resume ? 50 : 0)
+	if(!start_packets[index])
 		var/list/start = list(
 			"id" = playback_id,
 			"url" = track["url"],
-			"offset" = max(0, now - started_at) / 10,
+			"offset" = personal ? 0 : max(0, now - started_at) / 10,
 			"volume" = panel_volume(volume),
 		)
-		start_packets[volume] = TGUI_CREATE_MESSAGE("audio/itemMusic", start)
-	return start_packets[volume]
+		if(personal)
+			start["personal"] = resume ? "resume" : "start"
+		start_packets[index] = TGUI_CREATE_MESSAGE("audio/itemMusic", start)
+	return start_packets[index]
 
 /// Area ambience is the fallback beneath nearby devices and area-specific encounter music.
 /datum/item_music_source/ambient
 	/// Duration of one full cycle, including repeated entries.
 	var/cycle_duration
+	/// Default for a single track when its catalog entry has no ambient_mode.
+	var/personal_by_default
 
-/datum/item_music_source/ambient/New(target_area)
+/datum/item_music_source/ambient/New(target_area, personal_by_default = FALSE)
 	..()
 	area_type = target_area
+	src.personal_by_default = personal_by_default
 
 /datum/item_music_source/ambient/panel_volume(volume)
 	return ..() * 0.6
@@ -138,6 +146,9 @@
 /datum/item_music_source/ambient/start_track(obj/player, list/selection)
 	if(!ispath(area_type, /area) || !..())
 		return FALSE
+	// Ordered playlists keep their shared transitions. The panel only needs one URL.
+	var/mode = selection["ambient_mode"]
+	personal = !playlist && (isnull(mode) ? personal_by_default : mode == "personal")
 	cycle_duration = 0
 	if(playlist)
 		for(var/list/song as anything in playlist)
