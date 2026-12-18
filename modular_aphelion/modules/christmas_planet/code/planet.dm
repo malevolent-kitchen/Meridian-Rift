@@ -26,7 +26,7 @@
 		visitor.stop_sound_channel(CHANNEL_AMBIENCE)
 
 /area/christmas_planet/lodge
-	name = "Pinewood Lodge"
+	name = "Baking Lodge"
 	icon_state = "lounge"
 	outdoors = FALSE
 	base_lighting_alpha = 150
@@ -37,7 +37,7 @@
 	icon_state = "yellow"
 
 /area/christmas_planet/spring
-	name = "Snowbell Hot Spring"
+	name = "Christmas Hot Spring"
 
 /// The village has a single station entrance, even when approached from the other side.
 GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)

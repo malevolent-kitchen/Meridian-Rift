@@ -7,7 +7,7 @@
 
 /// The only way to fish these waters is to visit the hole in the clearing.
 /datum/fish_source/ice_fishing/christmas_lake
-	catalog_description = "The fishing hole north of Glasstide Pond on Christmas Planet"
+	catalog_description = null
 	fish_source_flags = FISH_SOURCE_FLAG_FIXED_TABLE | FISH_SOURCE_FLAG_NO_BLUESPACE_ROD | FISH_SOURCE_FLAG_EXPLOSIVE_NONE
 	fishing_difficulty = FISHING_DEFAULT_DIFFICULTY + 15
 	wait_time_range = list(20 SECONDS, 45 SECONDS)

@@ -54,7 +54,7 @@
 
 /// A continuous sheet of ice beneath the bitmasked snow lip. No permanent slip component.
 /turf/open/floor/christmas_lake
-	name = "Glasstide Pond"
+	name = "icy pond"
 	desc = "Watch out, it's slippery!"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/shore.dmi'
 	icon_state = MAP_SWITCH("shore-255", "pond")

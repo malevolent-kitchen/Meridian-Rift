@@ -8,7 +8,7 @@
 	var/turf/arrival = gate.linked.loc
 	var/turf/start = locate(arrival.x - 3, arrival.y + 2, arrival.z)
 	var/obj/structure/christmas_sleigh/parked = locate() in start
-	TEST_ASSERT(parked, "Missing the sleigh outside Pinewood Lodge.")
+	TEST_ASSERT(parked, "Missing the sleigh outside the Baking Lodge.")
 	// Use a separate sleigh so the map fixture stays intact for later tests.
 	start = get_step(start, EAST)
 	var/obj/structure/christmas_sleigh/sled = allocate(/obj/structure/christmas_sleigh, start)

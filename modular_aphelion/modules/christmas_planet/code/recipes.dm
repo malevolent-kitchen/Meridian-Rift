@@ -215,6 +215,6 @@
 /datum/crafting_recipe/food/forage_cranberries
 	result = /obj/item/food/cranberries
 	result_amount = 3
-	steps = list("Search frosted cranberry vines by Glasstide Pond on Christmas Planet with an empty hand.")
+	steps = list("Find the frosted cranberry vines outside by the lake. Search them with an empty hand.")
 	non_craftable = TRUE
 	meal_category = MEAL_COMPONENT

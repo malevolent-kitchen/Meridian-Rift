@@ -174,7 +174,7 @@
 
 /datum/crafting_recipe/food/reaction/gingerbread_syrup
 	reaction = /datum/chemical_reaction/drink/gingerbread_syrup
-	steps = list("Find the gingerbread spice beside the cocktail shaker on the bar at Pinewood Lodge. Combine the spice with sugar and water.")
+	steps = list("Combine gingerbread spice with sugar and water.")
 
 /datum/reagent/consumable/ethanol/christmas/gingerbread_snap
 	name = "Gingerbread Snap"

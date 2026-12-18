@@ -1,4 +1,4 @@
-/// Make French toast in Pinewood Lodge using the supplies guests can reach.
+/// Make French toast in the Baking Lodge using the supplies guests can reach.
 /datum/unit_test/christmas_kitchen/Run()
 	var/datum/turf_reservation/reservation = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
 	var/turf/start = reservation.bottom_left_turfs[1]
@@ -334,7 +334,7 @@
 		/obj/item/food/no_raisin,
 		/obj/item/food/grown/citrus/orange,
 	))
-		TEST_ASSERT(supplies[item_type], "Pinewood Lodge is missing [item_type] on its counters.")
+		TEST_ASSERT(supplies[item_type], "The Baking Lodge is missing [item_type] on its counters.")
 	TEST_ASSERT_EQUAL(supplies[/obj/item/reagent_containers/cup/glass/drinkingglass], 4, "Missing empty bar glasses.")
 	TEST_ASSERT_EQUAL(supplies[/obj/item/food/butter], 3, "Missing butter.")
 	var/turf/counter = run_loc_floor_bottom_left
