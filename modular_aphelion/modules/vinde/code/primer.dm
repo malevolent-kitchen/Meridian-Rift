@@ -419,14 +419,14 @@
 /// Each 96px animation has its ground contact 24px below center. Play once at 20 fps.
 /obj/effect/temp_visual/rift_cast
 	icon = 'modular_aphelion/modules/vinde/icons/invocations.dmi'
-	icon_state = "spark"
+	icon_state = "ferry"
 	pixel_x = -32
 	pixel_y = -16
 	duration = 2.2 SECONDS
 	randomdir = FALSE
 	blocks_emissive = EMISSIVE_BLOCK_NONE
 
-/obj/effect/temp_visual/rift_cast/Initialize(mapload, effect_state = "spark")
+/obj/effect/temp_visual/rift_cast/Initialize(mapload, effect_state = icon_state)
 	. = ..()
 	icon_state = effect_state
 
@@ -444,6 +444,7 @@
 
 /obj/effect/temp_visual/rift_cast/bridge
 	icon = 'modular_aphelion/modules/vinde/icons/charge_bloom.dmi'
+	icon_state = "spark"
 	duration = 1.4 SECONDS
 
 /obj/effect/temp_visual/rift_cast/guide
