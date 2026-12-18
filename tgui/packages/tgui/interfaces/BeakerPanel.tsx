@@ -117,6 +117,9 @@ const ContainerSection = (props: ContainerProps) => {
         <Stack.Item>
           <Dropdown
             fluid
+            searchInput // APHELION EDIT ADDITION
+            styledInput // APHELION EDIT ADDITION
+            width="100%" // APHELION EDIT ADDITION
             options={containers.map((container) => ({
               displayText: readableContainerType(container),
               value: container.id,
@@ -174,6 +177,9 @@ const ContainerSection = (props: ContainerProps) => {
             <Stack.Item grow>
               <Dropdown
                 fluid
+                searchInput // APHELION EDIT ADDITION
+                styledInput // APHELION EDIT ADDITION
+                width="100%" // APHELION EDIT ADDITION
                 options={reagents.map((reagent) => ({
                   displayText: readableReagentType(reagent),
                   value: reagent.id,
