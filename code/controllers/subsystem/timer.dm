@@ -336,6 +336,8 @@ SUBSYSTEM_DEF(timer)
 	// Find the current timer sub-subsystem in global and recover its buckets etc
 	var/datum/controller/subsystem/timer/timerSS = null
 	for(var/global_var in global.vars)
+		if(isnull(global_var)) // APHELION EDIT ADDITION - BYOND 516.1692 can return a null name when iterating global.vars.
+			continue
 		if (istype(global.vars[global_var],src.type))
 			timerSS = global.vars[global_var]
 
