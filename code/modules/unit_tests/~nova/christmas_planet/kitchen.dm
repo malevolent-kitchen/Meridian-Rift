@@ -122,6 +122,78 @@
 			QDEL_LIST(batch)
 	TEST_ASSERT_EQUAL(length(seen), 26, "Two shapes or flavours share a decoration.")
 
+/// Right-click starts a draft. Only a finished decoration should spend icing.
+/datum/unit_test/peppermint_icing/Run()
+	var/turf/counter = run_loc_floor_bottom_left
+	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(counter, NORTH))
+	ADD_TRAIT(cook, TRAIT_PRESERVE_UI_WITHOUT_CLIENT, TRAIT_SOURCE_UNIT_TESTS)
+	var/obj/item/food/cookie/christmas/cookie = allocate(/obj/item/food/cookie/christmas, counter)
+	var/obj/item/reagent_containers/cup/icing_bag/bag = allocate(/obj/item/reagent_containers/cup/icing_bag)
+	cook.put_in_hands(bag)
+	bag.reagents.add_reagent(/datum/reagent/consumable/icing, 4)
+	bag.melee_attack_chain(cook, cookie, list(RIGHT_CLICK = TRUE))
+	TEST_ASSERT_EQUAL(bag.reagents.total_volume, 4, "Opening the editor used icing.")
+	TEST_ASSERT_NULL(cookie.icing_editor, "A failed window open left the cookie locked.")
+
+	// The test cook has no client. Drive the same draft and UI actions as an open window.
+	var/datum/tgui/ui = allocate(/datum/tgui, cook, cookie, "CookieIcing")
+	cookie.icing_editor = new(cookie, bag)
+	var/list/frame = cookie.icing_editor.get_first_layer_pixel_data()
+	var/list/stroke = list("type" = "pencil", "layer" = 1, "dir" = "2", "color" = "#ffffffff", "points" = list(list(15, 15), list(0, 0)))
+	cookie.ui_act("spriteEditorCommand", list("command" = "transaction", "transaction" = stroke), ui)
+	TEST_ASSERT_EQUAL(frame[16][16], "#ffffffff", "A stroke missed the tree.")
+	TEST_ASSERT_EQUAL(frame[1][1], "#00000000", "A stroke escaped the cookie.")
+	var/list/erase = list("type" = "eraser", "layer" = 1, "dir" = "2", "points" = list(list(15, 15)))
+	cookie.ui_act("spriteEditorCommand", list("command" = "transaction", "transaction" = erase.Copy()), ui)
+	TEST_ASSERT_EQUAL(frame[16][16], "#00000000", "The eraser left icing behind.")
+	cookie.ui_act("spriteEditorCommand", list("command" = "undo"), ui)
+	TEST_ASSERT_EQUAL(frame[16][16], "#ffffffff", "Undo didn't restore the icing.")
+	cookie.ui_act("spriteEditorCommand", list("command" = "redo"), ui)
+	TEST_ASSERT_EQUAL(frame[16][16], "#00000000", "Redo didn't erase the icing.")
+	cookie.ui_act("finish", list(), ui)
+	TEST_ASSERT_EQUAL(bag.reagents.total_volume, 4, "An empty drawing cost icing.")
+
+	// Compact strokes use a separate path. Try to cover the entire tile with one.
+	var/full = "[repeat_string(170, copytext(CUSTOM_SPRITE_INDEX_ALPHABET, 64, 65))][copytext(CUSTOM_SPRITE_INDEX_ALPHABET, 16, 17)]"
+	var/list/paint = list("type" = "pencil", "layer" = 1, "dir" = "2", "color" = "#e63946ff", "mask" = full)
+	cookie.ui_act("spriteEditorCommand", list("command" = "transaction", "transaction" = paint), ui)
+	TEST_ASSERT_EQUAL(frame[16][16], "#e63946ff", "Compact strokes didn't reach the tree.")
+	TEST_ASSERT_EQUAL(frame[1][1], "#00000000", "A compact stroke painted outside the cookie.")
+	cookie.ui_act("spriteEditorCommand", list("command" = "undo"), ui)
+
+	var/plain = cookie.icon_state
+	var/list/fill = list("type" = "bucket", "layer" = 1, "dir" = "2", "color" = "#ffffffff", "point" = list(15, 15))
+	cookie.ui_act("spriteEditorCommand", list("command" = "transaction", "transaction" = fill), ui)
+	bag.melee_attack_chain(cook, cookie)
+	TEST_ASSERT_EQUAL(cookie.icon_state, plain, "Preset icing overwrote an open draft.")
+	cookie.ui_act("finish", list(), ui)
+	TEST_ASSERT_EQUAL(bag.reagents.total_volume, 2, "Finishing didn't charge exactly one portion.")
+	TEST_ASSERT_EQUAL(cookie.reagents.get_reagent_amount(/datum/reagent/consumable/icing), 2, "Icing didn't reach the cookie.")
+	TEST_ASSERT_EQUAL(cookie.icon_state, plain, "Custom icing replaced the plain sprite.")
+	var/icon/base = icon(cookie.icon, plain)
+	for(var/y in 1 to 32)
+		for(var/x in 1 to 32)
+			TEST_ASSERT_EQUAL(!!cookie.icing_overlay.GetPixel(x, y), !!base.GetPixel(x, y), "Fill missed the tree or crossed its edge at [x], [y].")
+
+	cookie.ui_close(cook)
+	ui = allocate(/datum/tgui, cook, cookie, "CookieIcing")
+	cookie.icing_editor = new(cookie, bag)
+	frame = cookie.icing_editor.get_first_layer_pixel_data()
+	TEST_ASSERT_EQUAL(frame[16][16], "#ffffffff", "Reopening lost the design.")
+	cookie.ui_act("spriteEditorCommand", list("command" = "transaction", "transaction" = erase.Copy()), ui)
+	cookie.ui_act("finish", list(), ui)
+	TEST_ASSERT_NULL(cookie.icing_overlay.GetPixel(16, 17), "A touch-up didn't remove the original icing.")
+	TEST_ASSERT_EQUAL(bag.reagents.total_volume, 2, "A touch-up used a second portion.")
+	cookie.ui_close(cook)
+
+	ui = allocate(/datum/tgui, cook, cookie, "CookieIcing")
+	cookie.icing_editor = new(cookie, bag)
+	cookie.ui_act("spriteEditorCommand", list("command" = "transaction", "transaction" = paint), ui)
+	cook.dropItemToGround(bag)
+	cookie.ui_act("finish", list(), ui)
+	TEST_ASSERT_NULL(cookie.icing_overlay.GetPixel(16, 17), "A queued Finish painted after the cook dropped the bag.")
+	cookie.ui_close(cook)
+
 /datum/unit_test/peppermint_pantry
 	/// Test humans complete timed actions instantly, so observe the start signal.
 	var/searches = 0

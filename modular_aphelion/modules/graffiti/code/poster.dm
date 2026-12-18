@@ -188,13 +188,17 @@
  * - null: The poster shows no pixels.
  */
 /proc/graffiti_poster_look(obj/structure/sign/poster/poster)
+	return graffiti_sprite_look(poster.icon, poster.icon_state)
+
+/// One tile of artwork and its exact paintable silhouette, shared by posters and cookie icing.
+/proc/graffiti_sprite_look(icon_file, state)
 	// Icon resource and state -> look. An icon an atom was given at runtime, as a wanted poster's, is a resource of its
 	// own, with no file name, so resources go by their ref.
 	var/static/list/looks = list()
-	var/key = isfile(poster.icon) ? "\ref[poster.icon]|[poster.icon_state]" : null
+	var/key = isfile(icon_file) ? "\ref[icon_file]|[state]" : null
 	if(key && (key in looks))
 		return looks[key]
-	var/icon/source = icon(poster.icon, poster.icon_state, SOUTH, 1)
+	var/icon/source = icon(icon_file, state, SOUTH, 1)
 	var/list/rows = list()
 	var/list/outside = list()
 	var/list/colors = list()

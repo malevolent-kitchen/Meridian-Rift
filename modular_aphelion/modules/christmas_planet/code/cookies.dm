@@ -58,7 +58,7 @@
 
 /obj/item/reagent_containers/cup/icing_bag
 	name = "icing bag"
-	desc = "Right-click a mixing bowl to draw up just the icing. A full bag decorates 20 baked cookies at 2 units each."
+	desc = "Right-click a bowl to draw up just the icing. Click a baked cookie to decorate it or right-click to draw your own design. A full bag covers 20 cookies at 2 units each."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/baking_tools.dmi'
 	icon_state = "icing_bag"
 	fill_icon = 'modular_aphelion/modules/christmas_planet/icons/baking_tools.dmi'
@@ -190,6 +190,12 @@
 	tastes = list("buttery sugar cookie" = 1)
 	/// The matching decoration to pipe on, cleared once iced.
 	var/shape = "tree"
+	/// The editable icing layer and its rendered appearance live only on this cookie.
+	var/list/icing_design
+	/// A single direction, so turning the cookie never hides its icing.
+	var/icon/icing_overlay
+	/// Only one cook can decorate this cookie at a time. Closing drops the draft and history.
+	var/datum/sprite_editor_workspace/custom_sprite/icing/icing_editor
 
 /obj/item/food/cookie/christmas/gingerbread
 	name = "gingerbread cookie"
@@ -200,21 +206,132 @@
 /obj/item/food/cookie/christmas/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(!istype(tool, /obj/item/reagent_containers/cup/icing_bag))
 		return ..()
-	if(!shape)
-		balloon_alert(user, "already iced!")
+	if(icing_editor)
+		balloon_alert(user, "being decorated!")
 		return ITEM_INTERACT_BLOCKING
-	// The holder rounds its free space to hundredths when topping up a partial bag.
-	if(round(tool.reagents.get_reagent_amount(/datum/reagent/consumable/icing), CHEMICAL_VOLUME_ROUNDING) < 2)
-		balloon_alert(user, "need 2 units of icing!")
+	if(!can_ice(user, tool))
 		return ITEM_INTERACT_BLOCKING
-	if(reagents.maximum_volume - reagents.total_volume < 2)
-		balloon_alert(user, "cookie is full!")
-		return ITEM_INTERACT_BLOCKING
-	tool.reagents.trans_to(src, 2, target_id = /datum/reagent/consumable/icing, transferred_by = user)
 	icon_state = "[base_icon_state]_[shape]"
 	if(icon_state == "gingerbreadcookie_gingerbread_man")
 		icon_state = "gingerbread_man"
+	apply_icing(user, tool)
+	return ITEM_INTERACT_SUCCESS
+
+/// Recheck both containers at Finish. A cook can empty the bag or dunk the cookie while drawing.
+/obj/item/food/cookie/christmas/proc/can_ice(mob/living/user, obj/item/reagent_containers/cup/icing_bag/bag)
+	if(!shape)
+		balloon_alert(user, "already iced!")
+		return FALSE
+	// The holder rounds its free space to hundredths when topping up a partial bag.
+	if(round(bag.reagents.get_reagent_amount(/datum/reagent/consumable/icing), CHEMICAL_VOLUME_ROUNDING) < 2)
+		balloon_alert(user, "need 2 units of icing!")
+		return FALSE
+	if(reagents.maximum_volume - reagents.total_volume < 2)
+		balloon_alert(user, "cookie is full!")
+		return FALSE
+	return TRUE
+
+/obj/item/food/cookie/christmas/proc/apply_icing(mob/living/user, obj/item/reagent_containers/cup/icing_bag/bag)
+	bag.reagents.trans_to(src, 2, target_id = /datum/reagent/consumable/icing, transferred_by = user)
 	shape = null
 	name = "iced [name]"
 	desc = "A crisp Christmas cookie decorated with royal icing."
+
+/obj/item/food/cookie/christmas/update_overlays()
+	. = ..()
+	if(icing_overlay)
+		. += mutable_appearance(icing_overlay)
+
+/obj/item/food/cookie/christmas/item_interaction_secondary(mob/living/user, obj/item/tool, list/modifiers)
+	if(!istype(tool, /obj/item/reagent_containers/cup/icing_bag))
+		return ..()
+	if(icing_editor)
+		balloon_alert(user, "being decorated!")
+		return ITEM_INTERACT_BLOCKING
+	if(!icing_design && !can_ice(user, tool))
+		return ITEM_INTERACT_BLOCKING
+	icing_editor = new(src, tool)
+	var/datum/tgui/ui = new(user, src, "CookieIcing", "Cookie icing")
+	ui.set_autoupdate(FALSE)
+	if(!ui.open())
+		QDEL_NULL(icing_editor)
+		qdel(ui)
+		return ITEM_INTERACT_BLOCKING
 	return ITEM_INTERACT_SUCCESS
+
+/// A single transparent layer over the baked sprite. No graffiti sessions, library or autosave.
+/datum/sprite_editor_workspace/custom_sprite/icing
+	dirs = 1
+	/// The bag used to start the draft must still be in hand to finish it.
+	var/obj/item/reagent_containers/cup/icing_bag/bag
+	/// The cookie's sprite and mask are immutable, even while icing is erased.
+	var/list/look
+
+/datum/sprite_editor_workspace/custom_sprite/icing/New(obj/item/food/cookie/christmas/cookie, obj/item/reagent_containers/cup/icing_bag/bag)
+	src.bag = bag
+	look = graffiti_sprite_look(cookie.icon, cookie.icon_state)
+	var/static/list/colors = list("#ffffff", "#e63946", "#ff86ac", "#ff9933", "#ffdc55", "#29995b", "#51c8e8", "#7467d6", "#693921", "#301b20")
+	..(cookie.icing_design, null, look["bounds"], look["mask"])
+	// Keep white first on touch-ups, regardless of the colours already used.
+	palette = colors
+	tool_flags &= ~SPRITE_EDITOR_TOOL_SELECT
+
+/datum/sprite_editor_workspace/custom_sprite/icing/stroke_mask_slots()
+	return look["mask_bits"]
+
+/// Compact strokes were clipped while decoding. Point lists still need the usual bounds check.
+/datum/sprite_editor_workspace/custom_sprite/icing/all_points_allowed(direction)
+	return mask_stroke && stroke_mask_slots()
+
+/obj/item/food/cookie/christmas/ui_status(mob/user, datum/ui_state/state)
+	if(QDELETED(icing_editor?.bag) || !user.is_holding(icing_editor.bag) || !user.Adjacent(src))
+		return UI_CLOSE
+	return ..() == UI_INTERACTIVE ? UI_INTERACTIVE : UI_CLOSE
+
+/obj/item/food/cookie/christmas/ui_interact(mob/user, datum/tgui/ui)
+	SStgui.try_update_ui(user, src, ui)
+
+/obj/item/food/cookie/christmas/ui_static_data(mob/user)
+	return list("cookie" = icing_editor.look["art"], "drawMask" = icing_editor.draw_mask["2"], "palette" = icing_editor.palette)
+
+/obj/item/food/cookie/christmas/ui_data(mob/user)
+	return icing_editor.sprite_editor_ui_data()
+
+/obj/item/food/cookie/christmas/ui_close(mob/user)
+	QDEL_NULL(icing_editor)
+	return ..()
+
+/obj/item/food/cookie/christmas/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(. || !icing_editor)
+		return
+	var/mob/living/user = ui.user
+	switch(action)
+		if("spriteEditorCommand")
+			switch(params["command"])
+				if("transaction")
+					return icing_editor.new_transaction(params["transaction"])
+				if("undo")
+					icing_editor.undo()
+				if("redo")
+					icing_editor.redo()
+			return TRUE
+		if("cancel")
+			ui.close()
+		if("finish")
+			// The action can wait in the verb queue after tgui checked the cook's reach.
+			if(ui_status(user, ui.state) != UI_INTERACTIVE)
+				ui.close()
+				return
+			var/list/design = icing_editor.serialize_drawing()
+			if(!design)
+				balloon_alert(user, "add some icing first!")
+				return
+			if(!icing_design)
+				if(!can_ice(user, icing_editor.bag))
+					return
+				apply_icing(user, icing_editor.bag)
+			icing_design = design
+			icing_overlay = icon(custom_sprite_paint_icon(design, cache = FALSE), "", SOUTH)
+			update_appearance(UPDATE_OVERLAYS)
+			ui.close()

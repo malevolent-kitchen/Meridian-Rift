@@ -9,6 +9,7 @@
 	<p><b>Sugar cookies</b> &middot; Mix 15u flour and 10u water for dough. In the food menu, combine it with a slice of butter, an egg and 5u sugar. For <b>gingerbread cookies</b>, include 5u Sol Dry.</p>
 	<p>Roll the dough on a table, press in a cutter and bake the six cookies for 20 seconds. Save one gingerbread cookie for the bartender!</p>
 	<p><b>White icing</b> &middot; Crack an egg into a bowl with 10u sugar and 1u lemon juice. Right-click the bowl with the icing bag to draw up the icing and leave the yolk behind. A full bag covers 20 cookies.</p>
+	<p>Click a baked cookie with the bag for a ready-made design, or right-click to draw your own. Right-click again to touch up your work for free.</p>
 	<center><font color="#21583E"><b>From the kitchen</b></font></center>
 	<p><b>Roast chestnuts</b> &middot; Combine a handful of chestnuts with a slice of butter. Roast for 45 seconds.</p>
 	<p><b>Panettone</b> &middot; Dough, an egg, a slice of butter, a box of raisins and an orange. Bake for 45 seconds.</p>
@@ -112,7 +113,7 @@
 		"Roll the dough flat with a rolling pin on a table.",
 		"Use any cutter from a cookie decorating kit to cut out six cookies.",
 		"Bake the cutouts in the oven for 20 seconds.",
-		"Fill an icing bag with white icing and use it on the baked cookies (2 units each).",
+		"Fill an icing bag with white icing. Click a baked cookie for a preset or right-click to draw your own design (2 units each).",
 	)
 	dish_category = DISH_COOKIE
 	meal_category = MEAL_DESSERT
