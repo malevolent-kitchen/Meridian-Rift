@@ -262,8 +262,8 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	return portal.linked
 
 /obj/effect/portal/wind_rift/peppermint
-	name = "Christmas Planet"
-	desc = "Powder snow spills through a ribbon of red and evergreen."
+	name = "mysterious rift"
+	desc = "What is this?? You can just barely make out something on the other side..."
 	light_color = COLOR_WHITE
 	passive = TRUE
 	/// The station's powder fades independently of the rim and the loose flakes.
@@ -287,8 +287,7 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	return ..()
 
 /obj/effect/portal/wind_rift/peppermint/examine(mob/user)
-	. = ..()
-	. += span_notice("The station end opens when someone approaches either side.")
+	return list("<i>[desc]</i>")
 
 /obj/effect/portal/wind_rift/peppermint/process(seconds_per_tick)
 	. = ..()
