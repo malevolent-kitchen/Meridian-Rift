@@ -1,4 +1,4 @@
-# Server music cassettes
+# Server music cassettes and area music
 
 Module ID `ITEM_MUSIC`
 
@@ -15,16 +15,16 @@ Server music is off by default. It needs a local catalog and an HTTPS file serve
 5. Select **Stop** to leave the cassette in place. Select **Eject** to remove it and stop playback.
 6. To change the selection, use the cassette in hand again.
 
-The boombox keeps playing on the floor or in a bag. A playlist plays in order once. Stop and Eject cancel the rest of the playlist. Each device can start a selection every 10 seconds. A playlist uses one of four playback slots and advances automatically, even if a song lasts less than 10 seconds.
+The boombox keeps playing on the floor or in a bag. A playlist plays in order once. Stop and Eject cancel the rest of the playlist. Each device can start a selection every 10 seconds. A portable playlist uses one of four device slots and advances automatically, even if a song lasts less than 10 seconds.
 
-A player hears one source within 12 tiles on the same Z level. Walls do not block the music. A second source must be at least two tiles closer to replace a source that is still audible. A new listener joins at the current position in the track.
+A player hears one portable source within 12 tiles on the same Z level. Walls do not block the music. A second source must be at least two tiles closer to replace a source that is still audible. A new listener joins at the current position in the track.
 
 | Control | Effect on server music |
 | --- | --- |
-| Jukebox volume | The maximum volume is half the jukebox volume. Volume decreases with distance. |
+| Jukebox volume | The maximum volume is half the jukebox volume. Portable music fades with distance. Area music stays at the same volume throughout the area. |
 | Jukebox volume at zero | The panel stops the music. The server sends no new tracks to this listener. |
 | OOC → Stop Sounds | Mute active selections for this listener, including their remaining songs. New selections can play. |
-| Admin → Stop All Playing Sounds | All devices stop playback. |
+| Admin → Stop All Playing Sounds | All devices, ambient loops and encounter scores stop playback. |
 
 Deaf characters and players in the lobby hear no server music. The server limits each listener to one new track request per second. This limit prevents repeated starts at the edge of the range. A listener can miss a very short clip during the cooldown.
 
@@ -93,6 +93,40 @@ python tools/item_music/prepare.py --library config/item_music/library.json --ba
 - Call `radio.play_by_id("opening")` for one track or `radio.play_by_id("concert")` for the whole playlist on an `/obj/item/streaming_radio`. Both return false if the ID is unavailable or playback cannot start. A failed request leaves current playback alone.
 - For another item, keep one `/datum/item_music_source` per device. Call `stream.start_by_id(src, music_id)` to play and `stream.stop_track()` to stop or clean up on destruction. The device needs a turf. The same range, volume and cooldown limits apply.
 - Set `initial_music_id` on a server cassette subtype or map instance to preload a selection. An unavailable ID leaves it blank. A player can record over the preset.
+
+## Area music
+
+A fixed object can play a looping track or an ordered playlist across an area type and its subtypes. Listeners share one timeline on the same Z level and in the same map reservation. Leaving stops playback for that listener. Returning joins the current song at its current position. Transitions may include a short loading delay.
+
+A listener hears one selection at a time. An active area score takes priority over nearby devices. A nearby device takes priority over background music. The background keeps its place during an encounter. Area sources leave all four portable slots available. Stop Sounds covers the whole loop, including repeats.
+
+Create one channel when the map loads, after the anchor has a turf. Call `stop_track()` when its owner is destroyed. Keep the area type fixed during playback.
+
+```dm
+// On a fixed object in the target area, with a matching operator catalog entry.
+var/datum/item_music_source/ambient/ambience = new /datum/item_music_source/ambient(get_area(src).type)
+ambience.start_by_id(src, "example_ambient")
+```
+
+For an encounter, set `area_type` on a separate `/datum/item_music_source` subtype to the arena's area path. Start and stop that source with the encounter. An absent catalog entry leaves the other sources alone.
+
+### Christmas Planet
+
+The village looks up `christmas_ambient` once when the map loads. Assign that ID to a single track or to an ordered playlist. Omit the entry until the tracks are ready. Keep the existing boss entries in the same library. The North Clearing switches to the boss score until the final notes finish or the encounter stops.
+
+For multiple songs, merge these placeholder entries into the private library. Replace the example titles with exact source file stems and rebuild the complete catalog.
+
+```json
+{
+  "tracks": {
+    "christmas_ambient_1": "Winter One",
+    "christmas_ambient_2": "Winter Two"
+  },
+  "playlists": [
+    {"id": "christmas_ambient", "title": "Winter ambience", "tracks": ["christmas_ambient_1", "christmas_ambient_2"]}
+  ]
+}
+```
 
 ## Serve the audio on the same machine
 

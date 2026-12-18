@@ -1,10 +1,32 @@
 /// The boss owns the transitions. A playlist must not outrun a missed final volley.
 /datum/unit_test/peppermint_music/Run()
-	var/turf/center = run_loc_floor_bottom_left
-	var/obj/effect/abstract/wind_breeze/hollow/weather = allocate(/obj/effect/abstract/wind_breeze/hollow, center)
-	var/obj/structure/hollow_squall/giant = allocate(/obj/structure/hollow_squall, center, weather)
+	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
+	TEST_ASSERT(gate, "No entrance to the winter village.")
+	allocated += gate
+	var/turf/arrival = gate.linked.loc
+	var/turf/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
+	var/obj/structure/hollow_squall/giant = locate() in center
+	TEST_ASSERT(giant, "The arena has no boss.")
 	var/datum/item_music_source/peppermint/stream = giant.stream
 	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
+	var/datum/item_music_source/ambient/background = giant.breeze.ambience
+	TEST_ASSERT(background, "The village has no ambience channel.")
+	// The reservation can have been loaded by another test with its own catalog.
+	background.stop_track()
+	COOLDOWN_RESET(background, start_cooldown)
+	COOLDOWN_RESET(stream, start_cooldown)
+	var/list/song = list("url" = "https://media.example.org/ambient.ogg", "duration_ds" = 600)
+	TEST_ASSERT(background.start_track(giant.breeze, song), "The village loop did not start.")
+	mixer.process()
+	var/turf/lodge = locate(arrival.x + 41, arrival.y + 20, arrival.z)
+	TEST_ASSERT(SSspatial_grid.get_cell_of(lodge) in mixer.cells, "The distant guesthouse is outside the mixer search.")
+	var/datum/item_music_listener/visitor = new
+	var/datum/item_music_listener/rider = new
+	var/arrival_time = background.started_at
+	TEST_ASSERT(visitor.update(mixer.sources, lodge, 80, arrival_time), "The guesthouse was silent.")
+	TEST_ASSERT(rider.update(mixer.sources, center, 80, arrival_time), "The sleeping clearing was silent.")
+	TEST_ASSERT_EQUAL(rider.current_id, background.playback_id, "The clearing did not share the village loop.")
+	TEST_ASSERT_NULL(rider.update(mixer.sources, arrival, 80, arrival_time), "Crossing the village restarted the song.")
 	var/list/first = list("url" = "https://media.example.org/one.ogg", "duration_ds" = 1266)
 	var/list/second = list("url" = "https://media.example.org/two.ogg", "duration_ds" = 1822)
 	var/list/ids = list("boss_phase_1" = first, "boss_phase_2" = second)
@@ -18,17 +40,21 @@
 	var/datum/item_music_listener/muted = new
 	muted.suppress_through = mixer.last_id
 
-	// The 19x19 clearing includes the diagonal corners. Only the last three tiles fade.
-	var/datum/item_music_listener/rider = new
-	var/now = stream.started_at
+	// The music boundary is the actual mapped clearing, even in a shared grid cell.
+	var/now = stream.started_at + 1 SECONDS
 	var/turf/corner = locate(center.x + 9, center.y + 9, center.z)
+	var/turf/beyond = locate(center.x + 10, center.y, center.z)
 	TEST_ASSERT(rider.update(mixer.sources, center, 80, now), "The center was silent.")
+	TEST_ASSERT_EQUAL(rider.current_id, stream.playback_id, "The boss failed to replace the loop.")
 	TEST_ASSERT_NULL(rider.update(mixer.sources, corner, 80, now), "The score changed at the corner of the clearing.")
-	for(var/distance in 10 to 12)
-		var/turf/beyond = locate(center.x + distance, center.y, center.z)
-		var/list/gain = json_decode(url_decode(rider.update(mixer.sources, beyond, 80, now)))
-		TEST_ASSERT_EQUAL(gain["payload"]["volume"], (13 - distance) / 10, "Unexpected fade at [distance] tiles.")
-		TEST_ASSERT_NULL(gain["payload"]["url"], "Moving outside the clearing restarted playback.")
+	TEST_ASSERT_NULL(visitor.update(mixer.sources, beyond, 80, now), "The score leaked across the clearing boundary.")
+	var/list/resume = json_decode(url_decode(rider.update(mixer.sources, beyond, 80, now + 1 SECONDS)))
+	TEST_ASSERT_EQUAL(resume["payload"]["url"], song["url"], "Leaving the clearing kept the score.")
+	TEST_ASSERT_EQUAL(resume["payload"]["offset"], (now + 1 SECONDS - arrival_time) / 10, "Leaving restarted the loop.")
+	TEST_ASSERT(rider.update(mixer.sources, center, 80, now + 2 SECONDS), "Returning missed the score.")
+	TEST_ASSERT_EQUAL(rider.current_id, stream.playback_id, "The loop followed a rider back into battle.")
+	var/list/exit_message = json_decode(url_decode(visitor.update(mixer.sources, run_loc_floor_bottom_left, 80, now)))
+	TEST_ASSERT_EQUAL(exit_message["payload"]["id"], 0, "Village music escaped through the rift.")
 
 	// Let the mixer see the file end before the fight processes its last recovery tick.
 	giant.phase = 1
@@ -74,12 +100,15 @@
 	tiny.startle()
 	tiny.settle()
 	TEST_ASSERT(!stream.track && !(stream in mixer.sources), "The score continued after the snowman settled.")
+	TEST_ASSERT(rider.update(mixer.sources, center, 80, now + 3 SECONDS), "The clearing stayed silent after the reveal.")
+	TEST_ASSERT_EQUAL(rider.current_id, background.playback_id, "The reveal did not return to the shared loop.")
 	giant.reset_clearing()
 	TEST_ASSERT(QDELETED(tiny) && !giant.snowman && giant.alpha, "Reset left the snowman or hid the sleeping drift.")
 
 	COOLDOWN_RESET(stream, start_cooldown)
 	TEST_ASSERT(stream.start_score(giant, ids), "Could not start another encounter.")
 	mixer.stop_all()
+	TEST_ASSERT(!background.track, "An admin stop left the village loop playing.")
 	giant.phase = 1
 	giant.begin_breath(world.time, TRUE)
 	TEST_ASSERT(!stream.track, "A retry restarted music after an admin stop.")

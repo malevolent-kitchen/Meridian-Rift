@@ -183,8 +183,8 @@
 	alpha = 255
 
 /datum/item_music_source/peppermint
-	// The clearing is a 19x19 square centered on the drift.
-	full_volume_radius = 9
+	// Only replace the village loop inside the clearing, including the last notes of the reveal.
+	area_type = /area/christmas_planet/clearing
 
 /// Both recordings must match the order of the cue sheet.
 /datum/item_music_source/peppermint/proc/start_score(obj/structure/hollow_squall/giant, list/ids)

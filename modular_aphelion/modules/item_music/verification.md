@@ -24,7 +24,8 @@ Meridian uses the existing TGUI panel and an operator catalog. The measurements 
 
 - The mixer uses the game's existing 17 × 17 tile client grid. Overlapping devices share cells. A player in a shared cell needs only one check per pass.
 - Each pass reads the current occupants. A player can cross the 12-tile boundary without changing cells. With one device, the mixer skips new listeners outside that range before it reads their preferences.
-- The mixer tests the exact distance and Z level of each candidate source. Each listener keeps the last turf, mixer revision and volume preference. For unchanged inputs, the mixer skips the source search. A panel reload or a delayed start forces another check.
+- Area sources use the same grid. The mixer checks the area type, Z level and map reservation before giving an encounter priority. Ambient music keeps its original session across repeats.
+- The mixer tests the exact distance and Z level of each portable source. Each listener keeps the last turf, mixer revision and volume preference. For unchanged inputs, the mixer skips the source search. A panel reload or a delayed start forces another check.
 - The mixer remembers which panels heard music. If a listener leaves all nearby cells, the panel still gets a stop. The final pass releases the cells and panels before processing ends.
 
 [ZeWaka's DM measurements](https://gist.github.com/ZeWaka/d0cd97abc9085e7a75b12212cae2c690) informed the loop and packet design. The mixer uses typed `as anything` loops over known lists. Listeners can share a start packet at the same time and volume. They can share a volume packet for the same session. Each cache has 50 slots. All listeners use the same stop packet.
@@ -146,7 +147,7 @@ bun run tgui:tsc
 bun run tgui:build
 ```
 
-Use the [DM test instructions](../../../code/modules/unit_tests/README.md) for `item_music_catalog`, `item_music_track_ids`, `item_music_playlist`, `item_music_routing`, `item_music_lifetime` and `item_music_tape`. The lab simulation used a separate test copy. It adds no benchmark code to the game.
+Use the [DM test instructions](../../../code/modules/unit_tests/README.md) for `item_music_catalog`, `item_music_track_ids`, `item_music_playlist`, `item_music_routing`, `item_music_lifetime`, `item_music_tape`, `item_music_ambient` and `item_music_priority`. The lab simulation used a separate test copy. It adds no benchmark code to the game.
 
 ## Before public use
 

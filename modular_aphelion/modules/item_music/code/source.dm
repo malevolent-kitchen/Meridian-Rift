@@ -21,8 +21,10 @@
 	var/started_at
 	/// Device position on the last mixer pass, including nested containers.
 	var/turf/source_turf
-	/// Tiles at center volume before the fade to silence. Must be within the mixer range.
-	var/full_volume_radius = 0
+	/// A mapped area and its subtypes on this level. Null keeps the usual positional sound.
+	var/area_type
+	/// Cached for a fixed anchor so a moving radio never rescans a mapped area.
+	var/list/area_cells
 	/// The earliest game time when this device can start another track.
 	COOLDOWN_DECLARE(start_cooldown)
 
@@ -33,8 +35,14 @@
 /// Start a catalog entry only if the device has a position and a channel is available.
 /datum/item_music_source/proc/start_track(obj/player, list/selection)
 	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
-	if(!selection || track || !COOLDOWN_FINISHED(src, start_cooldown) || length(mixer.sources) >= 4)
+	if(!selection || track || !COOLDOWN_FINISHED(src, start_cooldown))
 		return FALSE
+	// Area music leaves all four portable slots available, even during an encounter.
+	if(!area_type && length(mixer.sources) >= 4)
+		var/portable_count = 0
+		for(var/datum/item_music_source/other as anything in mixer.sources)
+			if(!other.area_type && ++portable_count >= 4)
+				return FALSE
 	source_turf = get_turf(player)
 	if(!source_turf)
 		return FALSE
@@ -44,6 +52,7 @@
 	begin_track(playlist ? playlist[1] : selection, REALTIMEOFDAY)
 	session_id = playback_id
 	mixer.sources += src
+	mixer.cells_dirty = TRUE
 	START_PROCESSING(SSfastprocess, mixer)
 	COOLDOWN_START(src, start_cooldown, 10 SECONDS)
 	return TRUE
@@ -76,6 +85,7 @@
 		return
 	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
 	mixer.sources -= src
+	mixer.cells_dirty = TRUE
 	mixer.revision++
 	var/obj/player = device
 	device = null
@@ -86,6 +96,7 @@
 	gain_packets = null
 	start_packets = null
 	source_turf = null
+	area_cells = null
 	if(!QDELING(player))
 		player.on_item_music_end()
 
@@ -107,3 +118,33 @@
 		)
 		start_packets[volume] = TGUI_CREATE_MESSAGE("audio/itemMusic", start)
 	return start_packets[volume]
+
+/// Area ambience is the fallback beneath nearby devices and area-specific encounter music.
+/datum/item_music_source/ambient
+	/// Duration of one full cycle, including repeated entries.
+	var/cycle_duration
+
+/datum/item_music_source/ambient/New(target_area)
+	..()
+	area_type = target_area
+
+/datum/item_music_source/ambient/start_track(obj/player, list/selection)
+	if(!ispath(area_type, /area) || !..())
+		return FALSE
+	cycle_duration = 0
+	if(playlist)
+		for(var/list/song as anything in playlist)
+			cycle_duration += song["duration_ds"]
+	else
+		cycle_duration = track["duration_ds"]
+	return TRUE
+
+/// Skip whole cycles in constant time. A delayed tick sends only the song audible now.
+/datum/item_music_source/ambient/advance_playlist(now)
+	var/elapsed = (now - started_at) % cycle_duration
+	var/list/song = track
+	while(elapsed >= song["duration_ds"])
+		elapsed -= song["duration_ds"]
+		playlist_index = playlist_index % length(playlist) + 1
+		song = playlist[playlist_index]
+	begin_track(song, now - elapsed)
