@@ -9,19 +9,19 @@
 	for(var/i in 1 to 4)
 		ground = get_step(ground, EAST)
 		ground.immediate_calculate_adjacent_turfs()
-	var/obj/effect/portal/wind_rift/peppermint/gate = open_christmas_planet(entry)
+	var/obj/effect/portal/wind_rift/christmas_planet/gate = open_christmas_planet(entry)
 	TEST_ASSERT(gate, "Could not open the winter village.")
 	allocated += gate
-	var/obj/effect/portal/wind_rift/peppermint/other = gate.linked
+	var/obj/effect/portal/wind_rift/christmas_planet/other = gate.linked
 	TEST_ASSERT_EQUAL(open_christmas_planet(get_step(entry, EAST)), gate, "The village must have a single return point.")
 	TEST_ASSERT(gate.narrow && !gate.transitioning && !other.narrow, "The unattended station mouth should start narrow.")
 	TEST_ASSERT(!gate.vent_timer && !other.vent_timer, "A passive rift scheduled a blast.")
 	other.finish_transition()
-	var/particles/weather/hollow_snow/spill/snow = gate.particles
+	var/particles/weather/christmas_snow/spill/snow = gate.particles
 	var/obj/effect/abstract/rift_strand/trail = gate.trail
 	TEST_ASSERT(istype(snow) && snow.spawning > 0, "The station crack should leak a few flakes.")
 	ground = get_step(entry, EAST)
-	TEST_ASSERT(trail && !trail.alpha && !(locate(/obj/effect/decal/hollow_snow) in ground), "The idle crack started with a full plume or settled snow.")
+	TEST_ASSERT(trail && !trail.alpha && !(locate(/obj/effect/decal/christmas_snow) in ground), "The idle crack started with a full plume or settled snow.")
 	TEST_ASSERT(!other.particles && !other.trail, "The village end should not spray snow.")
 	var/datum/sound_token/hiss = gate.crack_hiss
 	var/datum/sound_token/wind = gate.open_wind
@@ -56,7 +56,7 @@
 	TEST_ASSERT(bystander.bodytemperature < bystander.get_body_temp_cold_damage_limit(), "The draft never chilled exposed skin.")
 	TEST_ASSERT(bystander.has_alert(ALERT_TEMPERATURE) && bystander.mob_mood.has_mood_of_category("cold"), "Missing the normal cold warning or moodlet.")
 	TEST_ASSERT(bystander.coretemperature >= bystander.get_body_temp_cold_damage_limit() && !bystander.get_fire_loss(), "Prolonged exposure caused hypothermia.")
-	TEST_ASSERT(!bystander.has_movespeed_modifier(/datum/movespeed_modifier/status_effect/hollow_chill), "The draft counted as a direct hit.")
+	TEST_ASSERT(!bystander.has_movespeed_modifier(/datum/movespeed_modifier/status_effect/christmas_chill), "The draft counted as a direct hit.")
 	TEST_ASSERT_EQUAL(entry.return_air().temperature, temperature, "The rift cooled the station atmosphere.")
 	bystander.forceMove(get_ranged_target_turf(entry, NORTH, 4))
 	for(var/i in 1 to 30)
@@ -77,8 +77,8 @@
 	TEST_ASSERT(gate.trail == trail && trail.alpha && (trail in gate.vis_contents), "Opening lost the powder plume.")
 	TEST_ASSERT(gate.edge.icon_state == "rim" && other.edge.icon_state == "rim", "Both ends should show the open rim.")
 	visitor.forceMove(entry)
-	var/obj/effect/decal/hollow_snow/first = locate() in ground
-	TEST_ASSERT(first && !(locate(/obj/effect/decal/hollow_snow) in get_step(door, EAST)), "The floor dusting should stop before a closed door.")
+	var/obj/effect/decal/christmas_snow/first = locate() in ground
+	TEST_ASSERT(first && !(locate(/obj/effect/decal/christmas_snow) in get_step(door, EAST)), "The floor dusting should stop before a closed door.")
 	ground = door.loc
 	qdel(door)
 	ground.immediate_calculate_adjacent_turfs()
@@ -86,11 +86,11 @@
 	ground = entry
 	for(var/i in 1 to 4)
 		ground = get_step(ground, EAST)
-		var/obj/effect/decal/hollow_snow/deposit = locate() in ground
+		var/obj/effect/decal/christmas_snow/deposit = locate() in ground
 		TEST_ASSERT(deposit && deposit.icon_state == "snow-[i]", "The dusting should taper across consecutive floor tiles.")
 		TEST_ASSERT(deposit.icon_state in icon_states(deposit.icon), "Missing floor snow artwork.")
-	var/obj/effect/decal/hollow_snow/last = locate() in ground
-	TEST_ASSERT(gate.teleport(visitor), "Could not enter the hollow.")
+	var/obj/effect/decal/christmas_snow/last = locate() in ground
+	TEST_ASSERT(gate.teleport(visitor), "Could not enter the village.")
 	var/turf/open/arrival = other.loc
 	TEST_ASSERT_EQUAL(visitor.loc, arrival, "The visitor arrived on the wrong side.")
 	TEST_ASSERT(visitor.get_temperature(arrival.return_air()) < T0C - 15, "The village was missing its cold air.")
@@ -116,20 +116,20 @@
 	TEST_ASSERT(!gate.narrow && gate.transitioning && !gate.vent_timer, "An approaching traveler could not wake the return route.")
 	gate.finish_transition()
 	TEST_ASSERT(snow.bound2[1] < 1.5 * ICON_SIZE_X && !QDELETED(last), "A closed door should stop fresh spray without removing settled snow.")
-	for(var/obj/effect/decal/hollow_snow/patch in ground)
+	for(var/obj/effect/decal/christmas_snow/patch in ground)
 		TEST_ASSERT_EQUAL(patch, first, "Reopening the rift stacked snow on an existing patch.")
 	TEST_ASSERT(other.teleport(visitor), "Could not return to the station.")
 	TEST_ASSERT_EQUAL(visitor.loc, entry, "The rift has no way home.")
 	TEST_ASSERT(visitor.get_temperature(entry.return_air()) < T0C, "A returning visitor escaped the station draft.")
 	var/turf/place = locate(arrival.x - 11, arrival.y + 11, arrival.z)
-	var/obj/structure/fireplace/peppermint/fire = locate() in place
+	var/obj/structure/fireplace/christmas_planet/fire = locate() in place
 	var/area/room = place.loc
 	TEST_ASSERT(fire?.lit && !room.outdoors, "The lodge must be sheltered with a lit fire.")
 	var/area/christmas_planet/outside = arrival.loc
 	var/span_count = length(outside.cables)
-	var/obj/structure/hollow_lantern/lamp = new(arrival)
-	var/obj/structure/hollow_lantern/east_post = locate() in locate(arrival.x + 1, arrival.y - 1, arrival.z)
-	var/obj/effect/hollow_lights/test_strand = new(arrival, lamp, east_post)
+	var/obj/structure/christmas_lantern/lamp = new(arrival)
+	var/obj/structure/christmas_lantern/east_post = locate() in locate(arrival.x + 1, arrival.y - 1, arrival.z)
+	var/obj/effect/christmas_lights/test_strand = new(arrival, lamp, east_post)
 	TEST_ASSERT(test_strand in outside.cables, "A fresh span was not registered.")
 	qdel(lamp)
 	TEST_ASSERT(QDELETED(test_strand) && length(outside.cables) == span_count, "A deleted post left a floating cable.")
@@ -140,10 +140,10 @@
 	var/turf/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
 	TEST_ASSERT(istype(center.loc, /area/christmas_planet/clearing), "Could not find the arena.")
 	var/turf/source = locate(arrival.x + 1, arrival.y + 17, arrival.z)
-	var/obj/effect/abstract/wind_breeze/hollow/breeze = locate() in source
+	var/obj/effect/abstract/wind_breeze/christmas_planet/breeze = locate() in source
 	TEST_ASSERT_EQUAL(length(breeze?.patches), 99, "The wind did not find every outdoor patch.")
 	var/turf/hearth = locate(arrival.x + 41, arrival.y + 20, arrival.z)
-	var/obj/structure/fireplace/peppermint/guest_fire = locate() in hearth
+	var/obj/structure/fireplace/christmas_planet/guest_fire = locate() in hearth
 	TEST_ASSERT(guest_fire?.lit && istype(hearth.loc, /area/christmas_planet/lodge/guesthouse), "Snowbell Lodge needs a lit hearth.")
 	// The sleigh trail crosses the approach to the porch. Keep both paths open.
 	for(var/dx in 29 to 35)
@@ -175,18 +175,18 @@
 	bystander.forceMove(center)
 	TEST_ASSERT(bystander.get_temperature(center.return_air()) < T0C, "The clearing should feel cold.")
 	var/bodytemperature = bystander.bodytemperature
-	bystander.apply_hollow_chill(1 SECONDS)
-	var/datum/status_effect/hollow_chill/chill = bystander.has_status_effect(/datum/status_effect/hollow_chill)
-	TEST_ASSERT(chill && !chill.linked_alert && bystander.has_movespeed_modifier(/datum/movespeed_modifier/status_effect/hollow_chill), "A direct hit should slow without a separate alert.")
+	bystander.apply_christmas_chill(1 SECONDS)
+	var/datum/status_effect/christmas_chill/chill = bystander.has_status_effect(/datum/status_effect/christmas_chill)
+	TEST_ASSERT(chill && !chill.linked_alert && bystander.has_movespeed_modifier(/datum/movespeed_modifier/status_effect/christmas_chill), "A direct hit should slow without a separate alert.")
 	TEST_ASSERT(bystander.bodytemperature < bodytemperature, "A direct hit did not chill exposed skin.")
 	bodytemperature = bystander.bodytemperature
 	ADD_TRAIT(bystander, TRAIT_RESISTCOLD, TRAIT_SOURCE_UNIT_TESTS)
-	bystander.apply_hollow_chill()
+	bystander.apply_christmas_chill()
 	REMOVE_TRAIT(bystander, TRAIT_RESISTCOLD, TRAIT_SOURCE_UNIT_TESTS)
 	TEST_ASSERT_EQUAL(bystander.bodytemperature, bodytemperature, "A repeat hit ignored cold resistance.")
 	TEST_ASSERT_EQUAL(chill.duration, 3 SECONDS, "A repeat hit should refresh the existing chill.")
 	chill.process(3)
-	TEST_ASSERT(QDELETED(chill) && !bystander.has_movespeed_modifier(/datum/movespeed_modifier/status_effect/hollow_chill), "The direct hit left a permanent slowdown.")
+	TEST_ASSERT(QDELETED(chill) && !bystander.has_movespeed_modifier(/datum/movespeed_modifier/status_effect/christmas_chill), "The direct hit left a permanent slowdown.")
 	bystander.metabolism_efficiency = 0.8
 	for(var/i in 1 to 60)
 		bystander.dna.species.handle_body_temperature(bystander, SSMOBS_DT)
@@ -203,15 +203,15 @@
 		var/turf/lookout = locate(arrival.x + dx, arrival.y + 49, arrival.z)
 		flyer.forceMove(lookout)
 		var/turf/rail = get_step(lookout, NORTH)
-		TEST_ASSERT(istype(rail, /turf/closed/indestructible/peppermint_valley) && !rail.opacity && (flyer.movement_type & FLYING), "Missing an open view from the overlook.")
+		TEST_ASSERT(istype(rail, /turf/closed/indestructible/christmas_valley) && !rail.opacity && (flyer.movement_type & FLYING), "Missing an open view from the overlook.")
 		TEST_ASSERT(!flyer.Move(rail, NORTH) && flyer.loc == lookout, "A visitor flew through the lookout rail.")
 		var/turf/sky = get_ranged_target_turf(lookout, NORTH, 6)
-		TEST_ASSERT(istype(sky, /turf/closed/indestructible/peppermint_valley/sky/edge) && sky.opacity && sky.density, "The sky must seal the map boundary.")
+		TEST_ASSERT(istype(sky, /turf/closed/indestructible/christmas_valley/sky/edge) && sky.opacity && sky.density, "The sky must seal the map boundary.")
 	qdel(flyer)
 	for(var/side in list(-1, 1))
 		for(var/row in list(7, 13, 19, 33, 39, 45))
 			var/turf/threshold = locate(arrival.x + 47 + side * 2, arrival.y + row - 9, arrival.z)
-			var/obj/structure/mineral_door/wood/peppermint/bedroom = locate() in threshold
+			var/obj/structure/mineral_door/wood/christmas_planet/bedroom = locate() in threshold
 			TEST_ASSERT(bedroom && bedroom.dir == (side < 0 ? WEST : EAST), "A room is missing its inside latch at [COORD(threshold)].")
 			var/turf/inside = get_step(bedroom, bedroom.dir)
 			var/turf/hallway = get_step(bedroom, turn(bedroom.dir, 180))
@@ -226,9 +226,9 @@
 	var/list/nearby = breeze.nearby_snow(list(visitor))
 	TEST_ASSERT(length(nearby) && length(nearby) <= 20, "The clearing should update only local snow.")
 	var/obj/structure/powder_bank/gust_bank = outside.landings[1]
-	var/obj/effect/abstract/hollow_snow/snow_patch = nearby[1]
+	var/obj/effect/abstract/christmas_snow/snow_patch = nearby[1]
 	TEST_ASSERT_EQUAL(PLANE_TO_TRUE(snow_patch.plane), ABOVE_GAME_PLANE, "Snowflakes bypassed terrain visibility.")
-	TEST_ASSERT_EQUAL(/obj/effect/temp_visual/hollow_crosswind::plane, ABOVE_GAME_PLANE, "Blowing snow bypassed terrain visibility.")
+	TEST_ASSERT_EQUAL(/obj/effect/temp_visual/christmas_crosswind::plane, ABOVE_GAME_PLANE, "Blowing snow bypassed terrain visibility.")
 	TEST_ASSERT_NULL(arrival.wind_surface(), "Loose powder should only lift from banks.")
 	TEST_ASSERT(!gust_bank.particles.spawning, "The snowbank sheds powder without a gust.")
 	breeze.blow_snow(nearby, -2)
@@ -243,7 +243,7 @@
 	breeze.blow_snow(nearby, 0)
 	TEST_ASSERT_EQUAL(snow_patch.particles.gravity[2], normal_fall, "Vertical wind did not return to gentle snowfall.")
 	var/health = visitor.health
-	TEST_ASSERT(hollow_fling(visitor), "The first flight failed to start.")
+	TEST_ASSERT(christmas_fling(visitor), "The first flight failed to start.")
 	qdel(visitor.loc)
 	TEST_ASSERT_EQUAL(visitor.loc, center, "An interrupted flight stranded the visitor.")
 	var/obj/structure/statue/snow/snowman/squall/snowman = locate() in get_step(source, NORTH)
@@ -253,7 +253,7 @@
 	TEST_ASSERT_EQUAL(snowman.icon_state, initial(snowman.icon_state), "The dressing kit changed the flight instructor.")
 	var/turf/origin = visitor.loc
 	snowman.attack_hand(visitor)
-	var/obj/effect/hollow_flight/flight = visitor.loc
+	var/obj/effect/christmas_flight/flight = visitor.loc
 	TEST_ASSERT(istype(flight) && !flight.encounter, "The practice snowman must offer an independent flight.")
 	var/turf/destination = flight.destination
 	TEST_ASSERT(get_dist(origin, destination) >= 12 && !(locate(/obj/structure/powder_bank/rim) in destination), "Practice selected a clearing bank.")
@@ -270,13 +270,13 @@
 	TEST_ASSERT(QDELETED(hiss) && QDELETED(wind), "The draft outlived the rift.")
 	TEST_ASSERT(QDELETED(other), "A stranded portal remains on the map.")
 
-/datum/unit_test/peppermint_banks/Run()
+/datum/unit_test/christmas_banks/Run()
 	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
 	TEST_ASSERT(gate, "No entrance to the village.")
 	allocated += gate
 	var/turf/arrival = gate.linked.loc
 	var/turf/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
-	var/obj/structure/hollow_squall/storm = locate() in center
+	var/obj/structure/christmas_squall/storm = locate() in center
 	var/mob/living/carbon/human/consistent/rider = allocate(/mob/living/carbon/human/consistent, center)
 	var/health = rider.health
 	for(var/list/offset as anything in list(list(7, 7), list(10, 3), list(3, 10)))
@@ -287,8 +287,8 @@
 				var/turf/bank = locate(center.x + dx, center.y + dy, center.z)
 				TEST_ASSERT(locate(/obj/structure/powder_bank/rim) in bank, "Missing drift at [dx], [dy].")
 				rider.forceMove(get_step_towards(bank, center))
-				TEST_ASSERT(hollow_fling(rider, encounter = storm), "Failed to launch toward [dx], [dy].")
-				var/obj/effect/hollow_flight/flight = rider.loc
+				TEST_ASSERT(christmas_fling(rider, encounter = storm), "Failed to launch toward [dx], [dy].")
+				var/obj/effect/christmas_flight/flight = rider.loc
 				TEST_ASSERT_EQUAL(flight.destination, bank, "Flight missed the nearest drift.")
 				flight.advance(flight.started + 0.85 SECONDS)
 				TEST_ASSERT(flight.loc == bank && rider.loc == flight && !(rider in storm.powder), "Rider did not land in the drift.")
@@ -301,14 +301,14 @@
 				TEST_ASSERT((rider in storm.powder) && storm.tree_safe(rider) && !length(storm.bank_flights), "Missing powder, grace or carrier cleanup.")
 	var/turf/start = get_ranged_target_turf(storm, EAST, 8)
 	rider.forceMove(start)
-	TEST_ASSERT(hollow_fling(rider, encounter = storm), "No flight for obstruction check.")
-	var/obj/effect/hollow_flight/blocked = rider.loc
+	TEST_ASSERT(christmas_fling(rider, encounter = storm), "No flight for obstruction check.")
+	var/obj/effect/christmas_flight/blocked = rider.loc
 	var/turf/obstacle = blocked.destination
 	allocate(/obj/machinery/door/airlock/public, obstacle)
 	blocked.advance(blocked.started + 0.85 SECONDS)
 	TEST_ASSERT_EQUAL(rider.loc, start, "A blocked destination stranded the rider.")
-	TEST_ASSERT(hollow_fling(rider, encounter = storm), "An obstructed bank prevented all flights.")
-	var/obj/effect/hollow_flight/alternate = rider.loc
+	TEST_ASSERT(christmas_fling(rider, encounter = storm), "An obstructed bank prevented all flights.")
+	var/obj/effect/christmas_flight/alternate = rider.loc
 	TEST_ASSERT_NOTEQUAL(alternate.destination, obstacle, "Selected an obstructed bank.")
 	alternate.advance(alternate.started + 0.85 SECONDS)
 	rider.forceMove(center)
@@ -317,20 +317,20 @@
 	TEST_ASSERT_EQUAL(rider.health, health, "A drift injured a rider.")
 	storm.reset_clearing()
 
-/datum/unit_test/peppermint_skating/Run()
+/datum/unit_test/christmas_skating/Run()
 	var/turf/open/entry = run_loc_floor_bottom_left
 	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(entry)
 	TEST_ASSERT(gate, "The winter rift is unavailable.")
 	allocated += gate
 	var/turf/arrival = gate.linked.loc
 	// The first southern tile has ice to its northwest, even though its west side is snow.
-	var/turf/open/floor/peppermint_ice/edge = locate(arrival.x + 8, arrival.y, arrival.z)
+	var/turf/open/floor/christmas_lake/edge = locate(arrival.x + 8, arrival.y, arrival.z)
 	edge.smooth_icon()
 	TEST_ASSERT_EQUAL(edge.smoothing_junction, NORTH_JUNCTION | EAST_JUNCTION | NORTHEAST_JUNCTION | NORTHWEST_JUNCTION, "Stepped shore lost its diagonal.")
 	TEST_ASSERT(edge.icon_state in icon_states(edge.icon), "Missing a shoreline sprite.")
 	TEST_ASSERT("bank-[edge.smoothing_junction]" in icon_states(edge.icon), "Missing the snow texture mask.")
 	var/turf/open/bank = get_step(edge, SOUTH)
-	TEST_ASSERT(istype(bank, /turf/open/misc/snow/actually_safe/peppermint), "Missing the snowy bank.")
+	TEST_ASSERT(istype(bank, /turf/open/misc/snow/actually_safe/christmas_planet), "Missing the snowy bank.")
 	var/turf/start = locate(arrival.x + 8, arrival.y + 5, arrival.z)
 	// A real slip should keep moving a fallen visitor without starting the blade loop.
 	for(var/intent in list(MOVE_INTENT_RUN, MOVE_INTENT_WALK))
@@ -355,7 +355,7 @@
 	var/obj/structure/skate_rack/rack = locate() in locate(arrival.x - 7, arrival.y + 6, arrival.z)
 	TEST_ASSERT_NOTNULL(rack, "Missing the lodge skate rack.")
 	var/mob/living/carbon/human/guest = allocate(/mob/living/carbon/human/consistent, get_step(rack, SOUTH))
-	guest.ckey = "peppermintskater"
+	guest.ckey = "christmasskater"
 	rack.attack_hand(guest)
 	var/obj/item/clothing/shoes/ice_skates/loaner_skates = guest.get_active_held_item()
 	TEST_ASSERT(istype(loaner_skates), "The rack did not give the guest skates.")
@@ -368,11 +368,11 @@
 	guest.dropItemToGround(loaner_skates)
 	rack.attack_hand(guest)
 	TEST_ASSERT_NULL(guest.get_active_held_item(), "One guest took a second pair.")
-	guest.ckey = "peppermintvisitor"
+	guest.ckey = "christmasvisitor"
 	rack.attack_hand(guest)
 	TEST_ASSERT(istype(guest.get_active_held_item(), /obj/item/clothing/shoes/ice_skates), "A second guest could not get skates.")
 	guest.ckey = null
-	rack.borrowers -= list("peppermintskater", "peppermintvisitor")
+	rack.borrowers -= list("christmasskater", "christmasvisitor")
 	allocated += loaner_skates
 	loaner_skates.forceMove(start)
 	TEST_ASSERT(skater.equip_to_slot_if_possible(loaner_skates, ITEM_SLOT_FEET), "Could not put on skates.")
@@ -475,19 +475,19 @@
 	TEST_ASSERT(QDELETED(glide) && QDELETED(blades) && !HAS_TRAIT(skater, TRAIT_SILENT_FOOTSTEPS), "Removing skates left the rider coasting.")
 
 /// Fire the next step synchronously without leaving a second callback queued.
-/datum/unit_test/peppermint_skating/proc/advance(datum/component/pond_glide/glide)
+/datum/unit_test/christmas_skating/proc/advance(datum/component/pond_glide/glide)
 	deltimer(glide.timer)
 	glide.glide()
 
 /// Drive the encounter without a client or sleeps. A tornado only protects
 /// riders. A separate low current and a timed release produce the impact.
-/datum/unit_test/peppermint_squall/Run()
+/datum/unit_test/christmas_squall/Run()
 	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
 	TEST_ASSERT(gate, "No entrance to the winter village.")
 	allocated += gate
 	var/turf/arrival = gate.linked.loc
 	var/turf/open/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
-	var/obj/structure/hollow_squall/giant = locate() in center
+	var/obj/structure/christmas_squall/giant = locate() in center
 	TEST_ASSERT(giant && !giant.phase, "The clearing must start with a sleeping giant.")
 	// Establish immediate air paths on the freshly loaded reservation.
 	for(var/turf/open/ground in range(9, center))
@@ -509,22 +509,22 @@
 	TEST_ASSERT_EQUAL(giant.icon_state, "ice", "The shell replayed the rise during a sweep.")
 	giant.advance(list(first))
 	TEST_ASSERT_EQUAL(length(giant.snowballs), 1, "Missing opening snowball.")
-	var/obj/effect/hollow_snowball/ball = giant.snowballs[1]
-	var/obj/effect/hollow_target/mark = ball.spot
+	var/obj/effect/christmas_snowball/ball = giant.snowballs[1]
+	var/obj/effect/christmas_target/mark = ball.spot
 	first.forceMove(far)
 	giant.advance_snowballs(ball.launch_at + ball.travel)
-	TEST_ASSERT(QDELETED(mark) && !length(giant.snowballs) && !length(giant.shoves) && !first.has_status_effect(/datum/status_effect/hollow_chill), "The snowball tracked a dodging rider or left a shadow.")
+	TEST_ASSERT(QDELETED(mark) && !length(giant.snowballs) && !length(giant.shoves) && !first.has_status_effect(/datum/status_effect/christmas_chill), "The snowball tracked a dodging rider or left a shadow.")
 	giant.throw_snowballs(list(first))
 	ball = giant.snowballs[1]
 	first.forceMove(get_ranged_target_turf(center, NORTH, 3))
 	giant.advance_snowballs(ball.launch_at)
 	TEST_ASSERT(!length(giant.shoves), "The windup hit the rider.")
 	giant.advance_snowballs(ball.launch_at + ball.travel)
-	TEST_ASSERT(first.has_status_effect(/datum/status_effect/hollow_chill) && !first.IsKnockdown(), "An intercepted snowball should chill without flooring the rider.")
+	TEST_ASSERT(first.has_status_effect(/datum/status_effect/christmas_chill) && !first.IsKnockdown(), "An intercepted snowball should chill without flooring the rider.")
 	giant.advance_shoves()
 	giant.advance_shoves()
 	TEST_ASSERT(first.loc == far && !length(giant.shoves) && first.health == health, "The intercepted snowball should push two tiles without injury.")
-	first.remove_status_effect(/datum/status_effect/hollow_chill)
+	first.remove_status_effect(/datum/status_effect/christmas_chill)
 	first.forceMove(near)
 	giant.attack_hand(first)
 	for(var/tick in 1 to 4)
@@ -558,7 +558,7 @@
 	TEST_ASSERT(first.loc == blocked && !length(giant.shoves), "Wind ignored a new obstacle or retained a departed rider.")
 	TEST_ASSERT(!(SEND_SIGNAL(first, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE, get_step(first, WEST), WEST) & COMSIG_MOB_CLIENT_BLOCK_PRE_LIVING_MOVE), "Movement stayed blocked after the gust stopped.")
 	second.forceMove(arrival)
-	var/obj/effect/hollow_spinner/tree = giant.trees[1]
+	var/obj/effect/christmas_spinner/tree = giant.trees[1]
 	TEST_ASSERT(!tree.position, "The emerging tree should not strike riders.")
 	tree.rooted_until = world.time
 	giant.move_trees()
@@ -566,7 +566,7 @@
 	giant.push_player(first, EAST, 4)
 	giant.advance(list(first))
 	giant.advance(list(first))
-	var/obj/effect/hollow_flight/flight = first.loc
+	var/obj/effect/christmas_flight/flight = first.loc
 	TEST_ASSERT(istype(flight) && !length(giant.shoves), "The spinning tree missed a rider passing through its branches.")
 	flight.advance(flight.started + 0.85 SECONDS)
 	flight.return_at = world.time
@@ -577,24 +577,24 @@
 	giant.advance(list(first))
 	first.forceMove(near)
 	giant.set_powder(first)
-	giant.falls += new /obj/effect/hollow_fall(get_ranged_target_turf(center, NORTH, 3), 1)
-	giant.falls += new /obj/effect/hollow_fall(center, 1)
+	giant.falls += new /obj/effect/christmas_fall(get_ranged_target_turf(center, NORTH, 3), 1)
+	giant.falls += new /obj/effect/christmas_fall(center, 1)
 	giant.ice_blast(first)
 	for(var/tick in 1 to 5)
 		giant.advance(list(first))
 		TEST_ASSERT_EQUAL(first.loc, get_ranged_target_turf(near, NORTH, tick), "A glancing ice blast skipped step [tick].")
 	TEST_ASSERT_EQUAL(first.loc, get_ranged_target_turf(center, NORTH, 6), "Only the nearest burst should push, away from its shadow.")
-	TEST_ASSERT((first in giant.powder) && !first.IsKnockdown() && !first.has_status_effect(/datum/status_effect/hollow_chill), "A glancing gust applied the effects of a direct hit.")
+	TEST_ASSERT((first in giant.powder) && !first.IsKnockdown() && !first.has_status_effect(/datum/status_effect/christmas_chill), "A glancing gust applied the effects of a direct hit.")
 	giant.stage = "spin"
 	first.forceMove(center)
 	giant.ice_blast(first)
-	TEST_ASSERT(first.IsKnockdown() && first.has_status_effect(/datum/status_effect/hollow_chill), "The icicle failed to knock down and chill its target.")
+	TEST_ASSERT(first.IsKnockdown() && first.has_status_effect(/datum/status_effect/christmas_chill), "The icicle failed to knock down and chill its target.")
 	for(var/tick in 1 to 5)
 		giant.advance(list(first))
 		TEST_ASSERT(!(first in giant.powder), "A direct hit immediately replenished powder.")
 	TEST_ASSERT_EQUAL(get_dist(center, first), 5, "A direct hit should push five tiles.")
 	first.SetKnockdown(0)
-	first.remove_status_effect(/datum/status_effect/hollow_chill)
+	first.remove_status_effect(/datum/status_effect/christmas_chill)
 	first.forceMove(get_ranged_target_turf(center, SOUTH, 4))
 	giant.ice_blast(first)
 	for(var/tick in 1 to 4)
@@ -616,7 +616,7 @@
 	giant.set_powder(first)
 	giant.ice_blast(first)
 	giant.advance(list(first))
-	var/obj/effect/hollow_lift/caught = first.loc
+	var/obj/effect/christmas_lift/caught = first.loc
 	TEST_ASSERT(istype(caught) && caught.whirl == giant.whirls[1] && !length(giant.shoves), "A glancing blast overshot the first whirlwind.")
 	qdel(caught)
 	giant.push_player(first, NORTH, 3)
@@ -631,7 +631,7 @@
 	first.forceMove(near)
 	giant.attack_hand(first)
 	var/list/crew = pair.Copy()
-	var/atom/movable/screen/hollow_meter/meter = allocate(/atom/movable/screen/hollow_meter)
+	var/atom/movable/screen/christmas_meter/meter = allocate(/atom/movable/screen/christmas_meter)
 	meter.show(first)
 	var/list/shell_states = icon_states(meter.icon)
 	var/mob/living/spectator = allocate(/mob/living/carbon/human/consistent, center)
@@ -657,8 +657,8 @@
 		TEST_ASSERT_EQUAL(giant.stage, "raise", "No warning ahead of the slam.")
 		TEST_ASSERT_EQUAL(length(giant.columns), giant.phase == 1 ? 4 : 3, "Wrong number of moving tornadoes.")
 		// Use the northernmost column to stay clear of both trees flanking the center.
-		var/obj/effect/temp_visual/wind_vortex/column/hollow/column
-		for(var/obj/effect/temp_visual/wind_vortex/column/hollow/option as anything in giant.columns)
+		var/obj/effect/temp_visual/wind_vortex/column/christmas_planet/column
+		for(var/obj/effect/temp_visual/wind_vortex/column/christmas_planet/option as anything in giant.columns)
 			if(!column || option.y > column.y)
 				column = option
 		TEST_ASSERT(column.start != column.destination, "The updraft was stationary.")
@@ -666,7 +666,7 @@
 			member.forceMove(column.loc)
 		giant.advance(team)
 		TEST_ASSERT_EQUAL(length(giant.lifts), count, "Missing a passenger on [attempt].")
-		var/obj/effect/hollow_lift/ride = first.loc
+		var/obj/effect/christmas_lift/ride = first.loc
 		SEND_SIGNAL(first, COMSIG_MOB_CLICKON, giant, click)
 		TEST_ASSERT(!ride.launched && !ride.whirl, "An updraft became a launcher.")
 		giant.stage_start = world.time - 1
@@ -677,7 +677,7 @@
 		giant.advance(team)
 		TEST_ASSERT_EQUAL(giant.stage, "scatter", "Missing icicle volley.")
 		TEST_ASSERT(isturf(first.loc) && length(giant.falls) <= (giant.phase == 1 ? 1 : 3), "The same landing produced multiple icicles.")
-		var/obj/effect/hollow_fall/marked = giant.falls[1]
+		var/obj/effect/christmas_fall/marked = giant.falls[1]
 		var/turf/shadow = first.loc
 		for(var/mob/living/member as anything in players)
 			member.forceMove(center)
@@ -693,8 +693,8 @@
 			var/end = giant.deadline
 			giant.next_stage(players)
 			TEST_ASSERT(giant.stage == "spin" && abs(giant.deadline - end - window / 2) < 0.1, "Later volleys should give riders another half passage.")
-		var/obj/effect/hollow_whirl/whirl
-		for(var/obj/effect/hollow_whirl/option as anything in giant.whirls)
+		var/obj/effect/christmas_whirl/whirl
+		for(var/obj/effect/christmas_whirl/option as anything in giant.whirls)
 			if(!whirl || option.y > whirl.y)
 				whirl = option
 		for(var/mob/living/member as anything in team)
@@ -756,14 +756,14 @@
 		TEST_ASSERT(isturf(first.loc), "A rider was stranded in the air.")
 		if(attempt <= 3)
 			TEST_ASSERT(giant.snow == 6 && giant.heading != heading && !length(giant.hits), "A miss should restart the same phrase with new winds.")
-	var/obj/structure/hollow_snowman/tiny = locate() in center
+	var/obj/structure/christmas_snowman/tiny = locate() in center
 	TEST_ASSERT(tiny && !giant.phase && !length(giant.trees) && !length(giant.lifts) && !length(giant.listeners), "The giant didn't leave a tiny snowman and clear its hazards.")
 	TEST_ASSERT(!length(giant.participants) && !length(giant.whirls) && !length(giant.falls), "Winners or hazards remained registered after reset.")
 	TEST_ASSERT(length(tiny.winners) == length(crew) && !(spectator in tiny.winners) && !length(crew - tiny.winners), "The reveal lost riders or included a spectator.")
 	tiny.settle()
 	TEST_ASSERT(tiny.anchored && length(tiny.winners), "A premature callback awarded the medal.")
 	tiny.startle()
-	TEST_ASSERT(tiny.icon_state == "up" && (locate(/obj/effect/temp_visual/hollow_surprise) in center), "The snowman didn't react to the reveal.")
+	TEST_ASSERT(tiny.icon_state == "up" && (locate(/obj/effect/temp_visual/christmas_surprise) in center), "The snowman didn't react to the reveal.")
 	tiny.settle()
 	TEST_ASSERT_NULL(tiny.winners, "The same riders could earn the medal twice.")
 	tiny.settle()

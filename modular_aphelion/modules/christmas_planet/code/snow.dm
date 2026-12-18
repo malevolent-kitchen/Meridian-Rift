@@ -1,24 +1,24 @@
 /// Soft drifts tile across the ground without repeating at every step.
-/turf/open/misc/snow/actually_safe/peppermint
+/turf/open/misc/snow/actually_safe/christmas_planet
 	icon = 'modular_aphelion/modules/christmas_planet/icons/snow.dmi'
 	icon_state = "snow-0-0"
 	// Cover any blade strokes that extend past the pond at a skater's feet.
 	layer = MID_TURF_LAYER
 
-/turf/open/misc/snow/actually_safe/peppermint/Initialize(mapload)
+/turf/open/misc/snow/actually_safe/christmas_planet/Initialize(mapload)
 	icon_state = "snow-[x % 8]-[y % 8]"
 	return ..()
 
 /// The shovel still yields snow, but the village sits on a bottomless snowfield.
-/turf/open/misc/snow/actually_safe/peppermint/ScrapeAway(amount, flags)
+/turf/open/misc/snow/actually_safe/christmas_planet/ScrapeAway(amount, flags)
 	return src
 
 /// The clearings support wooden floors without a metal foundation.
-/turf/open/misc/snow/actually_safe/peppermint/packed
+/turf/open/misc/snow/actually_safe/christmas_planet/packed
 	name = "packed snow"
 	desc = "This snow is packed tight here."
 
-/turf/open/misc/snow/actually_safe/peppermint/packed/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+/turf/open/misc/snow/actually_safe/christmas_planet/packed/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	. = ..()
 	if((. & ITEM_INTERACT_ANY_BLOCKER) || !istype(tool, /obj/item/stack/tile/wood))
 		return
@@ -31,14 +31,14 @@
 	return ITEM_INTERACT_SUCCESS
 
 /// Only snowbanks shed loose powder here. Suppress Vinde's per-tile snow sprites.
-/turf/open/misc/snow/actually_safe/peppermint/wind_surface()
+/turf/open/misc/snow/actually_safe/christmas_planet/wind_surface()
 	. = ..()
 	if(. == "snow")
 		return null
 
 /// Vinde's gust and funnel use the same eight shades. Map their green
 /// channel from the snowbank's blue shadows up to white without the ochre.
-/proc/hollow_wind_tint()
+/proc/christmas_wind_tint()
 	return list(
 		0, 0, 0, 0,
 		0.95, 0.70, 0.40, 0,
@@ -48,11 +48,11 @@
 	)
 
 /// Preserve loose deposits on top of either surface.
-/turf/open/misc/snow/actually_safe/peppermint/wind_tint(material = wind_surface())
-	return material ? ..() : hollow_wind_tint()
+/turf/open/misc/snow/actually_safe/christmas_planet/wind_tint(material = wind_surface())
+	return material ? ..() : christmas_wind_tint()
 
-/turf/open/floor/peppermint_ice/wind_tint(material = wind_surface())
-	return material ? ..() : hollow_wind_tint()
+/turf/open/floor/christmas_lake/wind_tint(material = wind_surface())
+	return material ? ..() : christmas_wind_tint()
 
 /// The game world's ambient occlusion adds a dark outline to every grain.
 /// Keep the wide plume in terrain lighting without casting a solid shadow.
@@ -60,16 +60,16 @@
 	particles.color = "#effaff99"
 	SET_PLANE_EXPLICIT(src, MASSIVE_OBJ_PLANE, ground)
 
-/turf/open/misc/snow/actually_safe/peppermint/style_wind_dust(obj/effect/temp_visual/wind_dust/cloud, material)
+/turf/open/misc/snow/actually_safe/christmas_planet/style_wind_dust(obj/effect/temp_visual/wind_dust/cloud, material)
 	if(!material)
 		cloud.blow_powder(src)
 
-/turf/open/floor/peppermint_ice/style_wind_dust(obj/effect/temp_visual/wind_dust/cloud, material)
+/turf/open/floor/christmas_lake/style_wind_dust(obj/effect/temp_visual/wind_dust/cloud, material)
 	if(!material)
 		cloud.blow_powder(src)
 
 /// The same client-side wind controls as ash storms, confined to outdoor 7x5 patches.
-/particles/weather/hollow_snow
+/particles/weather/christmas_snow
 	icon = 'icons/effects/particles/generic.dmi'
 	icon_state = list("dot" = 5, "curl" = 2, "cross" = 1)
 	color = "#e5f6ff"
@@ -92,7 +92,7 @@
 
 /// A single emitter stays on the same point of the seam through both width changes.
 /// The rift's eye is 26 pixels above the tile, the streaks leave it ten pixels lower.
-/particles/weather/hollow_snow/spill
+/particles/weather/christmas_snow/spill
 	width = 320
 	height = 128
 	bound2 = list(160, 64, 64)
@@ -116,7 +116,7 @@
 	alpha = 0
 
 /// Each floor sprite continues the same windblown patch on the preceding tile.
-/obj/effect/decal/hollow_snow
+/obj/effect/decal/christmas_snow
 	name = "dusting of snow"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/dusting.dmi'
 	icon_state = "snow-1"
@@ -125,7 +125,7 @@
 	blocks_emissive = EMISSIVE_BLOCK_NONE
 
 /// A fine spray rolls off the crest and settles within a few tiles.
-/particles/weather/hollow_snow/powder
+/particles/weather/christmas_snow/powder
 	width = 192
 	height = 64
 	icon_state = list("dot" = 6, "curl" = 1)
@@ -144,10 +144,10 @@
 
 /datum/turf_reservation/christmas_planet
 	// Dismantling the lodge or a cabin should uncover buildable snow.
-	turf_type = /turf/open/misc/snow/actually_safe/peppermint/packed
+	turf_type = /turf/open/misc/snow/actually_safe/christmas_planet/packed
 	var/list/snow_patches = list()
 
-/obj/effect/abstract/hollow_snow
+/obj/effect/abstract/christmas_snow
 	name = "powder snow"
 	invisibility = 0
 	// A visible emitter can span hidden tiles. Apply the terrain visibility
@@ -161,64 +161,64 @@
 	// Mapped on the west edge of the strip. Center the particle canvas over its seven tiles.
 	pixel_w = 96
 
-/obj/effect/abstract/hollow_snow/Initialize(mapload)
+/obj/effect/abstract/christmas_snow/Initialize(mapload)
 	. = ..()
-	particles = new /particles/weather/hollow_snow
+	particles = new /particles/weather/christmas_snow
 	var/datum/turf_reservation/christmas_planet/village = SSmapping.get_reservation_from_turf(loc)
 	if(istype(village))
 		village.snow_patches += src
 
-/obj/effect/abstract/hollow_snow/Destroy()
+/obj/effect/abstract/christmas_snow/Destroy()
 	var/datum/turf_reservation/christmas_planet/village = SSmapping.get_reservation_from_turf(loc)
 	if(istype(village))
 		village.snow_patches -= src
 	return ..()
 
 /// One Vinde clock for the entire village. The marker sits at its center.
-/obj/effect/abstract/wind_breeze/hollow
+/obj/effect/abstract/wind_breeze/christmas_planet
 	/// Outdoor emitters shared with this reservation.
 	var/list/patches
 	/// The clearing takes over gust timing only while the encounter is running.
-	var/obj/structure/hollow_squall/giant
+	var/obj/structure/christmas_squall/giant
 	/// One ambient source covers the entire village, including the indoor areas.
 	var/datum/item_music_source/ambient/ambience
 
-/datum/item_music_source/ambient/peppermint/panel_volume(volume)
+/datum/item_music_source/ambient/christmas_planet/panel_volume(volume)
 	return ..() * 0.25
 
-/obj/effect/abstract/wind_breeze/hollow/Initialize(mapload)
+/obj/effect/abstract/wind_breeze/christmas_planet/Initialize(mapload)
 	. = ..()
 	return INITIALIZE_HINT_LATELOAD
 
-/obj/effect/abstract/wind_breeze/hollow/LateInitialize()
+/obj/effect/abstract/wind_breeze/christmas_planet/LateInitialize()
 	// Include the trail east of the pond without reaching into a neighboring reservation.
 	var/datum/turf_reservation/christmas_planet/village = SSmapping.get_reservation_from_turf(loc)
 	if(istype(village))
 		patches = village.snow_patches
-		ambience = new /datum/item_music_source/ambient/peppermint(/area/christmas_planet, personal_by_default = TRUE)
+		ambience = new /datum/item_music_source/ambient/christmas_planet(/area/christmas_planet, personal_by_default = TRUE)
 		ambience.start_by_id(src, "christmas_ambient")
 	// The weather marker sits twelve tiles south of the clearing's center.
 	var/turf/center = get_ranged_target_turf(src, NORTH, 12)
 	if(istype(center.loc, /area/christmas_planet/clearing))
 		giant = new(center, src)
 
-/obj/effect/abstract/wind_breeze/hollow/Destroy()
+/obj/effect/abstract/wind_breeze/christmas_planet/Destroy()
 	ambience?.stop_track()
 	QDEL_NULL(giant)
 	return ..()
 
-/obj/effect/abstract/wind_breeze/hollow/proc/nearby_snow(list/viewers)
+/obj/effect/abstract/wind_breeze/christmas_planet/proc/nearby_snow(list/viewers)
 	var/list/nearby
 	for(var/mob/player as anything in viewers)
 		var/turf/center = get_turf(player)
 		if(!istype(center?.loc, /area/christmas_planet))
 			continue
-		for(var/obj/effect/abstract/hollow_snow/patch as anything in patches)
+		for(var/obj/effect/abstract/christmas_snow/patch as anything in patches)
 			if(abs(patch.x + 3 - center.x) <= 13 && abs(patch.y - center.y) <= 12)
 				LAZYOR(nearby, patch)
 	return nearby
 
-/obj/effect/abstract/wind_breeze/hollow/sweep(reverse = FALSE, strength = 1, turf/open/origin = loc)
+/obj/effect/abstract/wind_breeze/christmas_planet/sweep(reverse = FALSE, strength = 1, turf/open/origin = loc)
 	if(giant?.phase)
 		return
 	var/list/nearby = nearby_snow(SSmobs.clients_by_zlevel[z])
@@ -230,33 +230,33 @@
 		blow_snow(nearby, reverse ? -strength : strength, gust_duration = 1.3 SECONDS)
 	var/wind_clip = strength ? 'modular_aphelion/modules/christmas_planet/sound/pine_gust.ogg' : 'modular_aphelion/modules/christmas_planet/sound/pine_breeze.ogg'
 	for(var/i in 1 to min(3, length(nearby)))
-		var/obj/effect/abstract/hollow_snow/patch = pick_n_take(nearby)
+		var/obj/effect/abstract/christmas_snow/patch = pick_n_take(nearby)
 		..(reverse, strength, patch.loc, wind_clip)
 
 /// The village alternates east and west. The clearing can push in all eight
 /// directions. Zero restores the gentle snowfall between gusts.
-/obj/effect/abstract/wind_breeze/hollow/proc/blow_snow(list/nearby, wind, direction, gust_duration)
+/obj/effect/abstract/wind_breeze/christmas_planet/proc/blow_snow(list/nearby, wind, direction, gust_duration)
 	if(!length(nearby))
 		return
 	var/area/christmas_planet/woods = get_area(src)
 	var/severity = abs(wind) / 2
 	var/list/offset = dir2offset(direction || (wind < 0 ? WEST : EAST))
 	if(direction)
-		new /obj/effect/temp_visual/hollow_crosswind(giant.loc, direction, severity)
+		new /obj/effect/temp_visual/christmas_crosswind(giant.loc, direction, severity)
 	if(gust_duration)
 		addtimer(CALLBACK(src, PROC_REF(blow_snow), nearby.Copy(), 0), gust_duration, TIMER_DELETE_ME)
-	for(var/obj/effect/hollow_lights/cable as anything in woods.cables)
+	for(var/obj/effect/christmas_lights/cable as anything in woods.cables)
 		cable.bend_in_wind(abs(wind) * offset[1])
 	for(var/obj/structure/powder_bank/bank as anything in woods.landings)
-		var/particles/weather/hollow_snow/drift = bank.particles
+		var/particles/weather/christmas_snow/drift = bank.particles
 		drift.catch_wind(severity, offset)
-	for(var/obj/effect/abstract/hollow_snow/patch as anything in nearby)
+	for(var/obj/effect/abstract/christmas_snow/patch as anything in nearby)
 		if(QDELETED(patch))
 			continue
-		var/particles/weather/hollow_snow/weather = patch.particles
+		var/particles/weather/christmas_snow/weather = patch.particles
 		weather.catch_wind(wind ? severity : 0.032, offset)
 
-/particles/weather/hollow_snow/proc/catch_wind(severity, list/offset)
+/particles/weather/christmas_snow/proc/catch_wind(severity, list/offset)
 	if(isnull(fall_gravity))
 		fall_gravity = gravity[2]
 	animate_severity(severity, offset[1])
@@ -264,7 +264,7 @@
 
 /// Fast foreground flakes cross the entire clearing, even between the
 /// small outdoor weather patches. The bright tips point along the shove.
-/particles/hollow_crosswind
+/particles/christmas_crosswind
 	icon = 'modular_aphelion/modules/christmas_planet/icons/snow_wind.dmi'
 	icon_state = list("flake" = 3, "short" = 3, "long" = 2)
 	// Keep the tapered streaks readable against the snow at normal zoom.
@@ -280,24 +280,24 @@
 	friction = 0.08
 	drift = generator(GEN_BOX, list(-0.9, -0.9, 0), list(0.9, 0.9, 0))
 
-/obj/effect/temp_visual/hollow_crosswind
+/obj/effect/temp_visual/christmas_crosswind
 	name = "blowing snow"
 	plane = ABOVE_GAME_PLANE
 	blocks_emissive = EMISSIVE_BLOCK_NONE
 	duration = 1.55 SECONDS
 	randomdir = FALSE
 
-/obj/effect/temp_visual/hollow_crosswind/Initialize(mapload, direction, severity)
+/obj/effect/temp_visual/christmas_crosswind/Initialize(mapload, direction, severity)
 	. = ..()
 	var/list/offset = dir2offset(direction)
 	var/dx = offset[1] * severity
 	var/dy = offset[2] * severity
-	particles = new /particles/hollow_crosswind
+	particles = new /particles/christmas_crosswind
 	particles.rotation = dir2angle(direction) - 90
 	particles.velocity = generator(GEN_VECTOR, list(32 * dx, 32 * dy), list(58 * dx, 58 * dy))
 	animate(src, alpha = 0, time = duration, easing = QUAD_EASING | EASE_IN)
 
-/obj/effect/temp_visual/hollow_crosswind/Destroy()
+/obj/effect/temp_visual/christmas_crosswind/Destroy()
 	QDEL_NULL(particles)
 	return ..()
 
@@ -318,7 +318,7 @@
 	// The clearing and the woods share the village weather controller.
 	var/area/christmas_planet/woods = GLOB.areas_by_type[/area/christmas_planet]
 	if(woods && istype(get_area(src), /area/christmas_planet))
-		particles = new /particles/weather/hollow_snow/powder
+		particles = new /particles/weather/christmas_snow/powder
 		LAZYADD(woods.landings, src)
 
 /obj/structure/powder_bank/Destroy()
@@ -331,11 +331,11 @@
 	. = ..()
 	if(. || !istype(user) || !user.can_perform_action(src))
 		return
-	var/obj/effect/abstract/wind_breeze/hollow/breeze = locate() in range(26, src)
+	var/obj/effect/abstract/wind_breeze/christmas_planet/breeze = locate() in range(26, src)
 	if(breeze)
 		var/turf/landing = get_ranged_target_turf(breeze, NORTH, 3)
 		if(istype(landing.loc, /area/christmas_planet/clearing) && !landing.is_blocked_turf())
-			return hollow_fling(user, landing)
+			return christmas_fling(user, landing)
 
 /obj/structure/powder_bank/rim
 	desc = "A soft landing for riders blown off course. The powder feels springy underfoot."
@@ -360,22 +360,22 @@
 	. = ..()
 	if(. || !istype(user) || !user.can_perform_action(src))
 		return
-	if(!hollow_fling(user))
+	if(!christmas_fling(user))
 		to_chat(user, span_warning("There's no clear place to land."))
 	return TRUE
 
-/obj/structure/hollow_squall
+/obj/structure/christmas_squall
 	/// Includes riders waiting in a drift on the rim of the clearing.
 	var/list/bank_flights = list()
 	/// Time until each returning rider can collide with another tree.
 	var/list/tree_grace = list()
 
-/obj/structure/hollow_squall/proc/tree_safe(mob/living/player)
+/obj/structure/christmas_squall/proc/tree_safe(mob/living/player)
 	return tree_grace[player] > world.time
 
 /// The snowman's practice flights use distant banks. During the fight the
 /// nearest clear rim bank wins, including when the first choice is obstructed.
-/proc/hollow_fling(mob/living/rider, turf/return_to, obj/structure/hollow_squall/encounter)
+/proc/christmas_fling(mob/living/rider, turf/return_to, obj/structure/christmas_squall/encounter)
 	if(!isturf(rider.loc) || rider.buckled || rider.anchored || rider.throwing || rider.incapacitated)
 		return FALSE
 	var/area/christmas_planet/woods = get_area(rider)
@@ -403,10 +403,10 @@
 			destination = pick(targets)
 	if(!destination)
 		return FALSE
-	new /obj/effect/hollow_flight(rider.loc, rider, destination, encounter)
-	return istype(rider.loc, /obj/effect/hollow_flight)
+	new /obj/effect/christmas_flight(rider.loc, rider, destination, encounter)
+	return istype(rider.loc, /obj/effect/christmas_flight)
 
-/obj/effect/hollow_flight
+/obj/effect/christmas_flight
 	name = "swirling snow"
 	anchored = TRUE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
@@ -419,7 +419,7 @@
 	/// The only passenger. All animation stays on this carrier.
 	var/mob/living/rider
 	/// Null for the village snowman's test flight.
-	var/obj/structure/hollow_squall/encounter
+	var/obj/structure/christmas_squall/encounter
 	/// Absolute takeoff time keeps the arc in sync with its animation.
 	var/started
 	/// Set on landing, cleared when the rider leaves the drift.
@@ -427,7 +427,7 @@
 	/// The rider is springing out of the bank.
 	var/returning = FALSE
 
-/obj/effect/hollow_flight/Initialize(mapload, mob/living/passenger, turf/landing, obj/structure/hollow_squall/storm)
+/obj/effect/christmas_flight/Initialize(mapload, mob/living/passenger, turf/landing, obj/structure/christmas_squall/storm)
 	. = ..()
 	origin = loc
 	destination = landing
@@ -444,10 +444,10 @@
 	take_off()
 
 /// The normal relay would complain about being buckled while the rider is in flight.
-/obj/effect/hollow_flight/relaymove(mob/living/user, direction)
+/obj/effect/christmas_flight/relaymove(mob/living/user, direction)
 	return FALSE
 
-/obj/effect/hollow_flight/proc/take_off()
+/obj/effect/christmas_flight/proc/take_off()
 	started = world.time
 	origin.wind_sound(EAST, 3, "breeze", 'modular_aphelion/modules/christmas_planet/sound/pine_gust.ogg')
 	origin.lift_wind_debris(EAST, 2, "snow")
@@ -468,7 +468,7 @@
 		animate(transform = matrix(), pixel_z = 0, time = 0.5 SECONDS, easing = SINE_EASING | EASE_IN)
 	addtimer(CALLBACK(src, PROC_REF(advance)), 1, TIMER_DELETE_ME)
 
-/obj/effect/hollow_flight/proc/advance(now = world.time)
+/obj/effect/christmas_flight/proc/advance(now = world.time)
 	if(QDELETED(rider) || rider.loc != src || !istype(destination, /turf/open/misc/snow/actually_safe))
 		qdel(src)
 		return
@@ -484,7 +484,7 @@
 		qdel(src)
 		return
 	destination.lift_wind_debris(EAST, 2, "snow")
-	new /obj/effect/temp_visual/hollow_puff(destination)
+	new /obj/effect/temp_visual/christmas_puff(destination)
 	if(encounter && !returning)
 		animate(src)
 		pixel_x = 0
@@ -507,7 +507,7 @@
 		to_chat(passenger, span_notice("Pat the drift to fly back."))
 	qdel(src)
 
-/obj/effect/hollow_flight/proc/try_return(mob/living/player)
+/obj/effect/christmas_flight/proc/try_return(mob/living/player)
 	if(player != rider || player.loc != src || !encounter)
 		return FALSE
 	if(!return_at || world.time < return_at)
@@ -528,7 +528,7 @@
 	take_off()
 	return TRUE
 
-/obj/effect/hollow_flight/Exited(atom/movable/gone, direction)
+/obj/effect/christmas_flight/Exited(atom/movable/gone, direction)
 	. = ..()
 	vis_contents -= gone
 	if(gone == rider && !QDELETED(src))
@@ -538,7 +538,7 @@
 		rider = null
 		QDEL_IN(src, 0)
 
-/obj/effect/hollow_flight/Destroy()
+/obj/effect/christmas_flight/Destroy()
 	if(encounter)
 		encounter.bank_flights -= src
 		encounter = null

@@ -1,29 +1,29 @@
 /// Known rays from the opening south whirlwind at zero tree travel. Keep
 /// tree movement in the prediction even though this test never sleeps.
-/datum/unit_test/peppermint_trajectory/Run()
+/datum/unit_test/christmas_trajectory/Run()
 	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
 	TEST_ASSERT(gate, "No entrance to the winter village.")
 	allocated += gate
 	var/turf/arrival = gate.linked.loc
 	var/turf/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
-	var/obj/structure/hollow_squall/giant = locate() in center
+	var/obj/structure/christmas_squall/giant = locate() in center
 	TEST_ASSERT(giant && !giant.phase, "Missing dormant anomaly.")
 	var/mob/living/player = allocate(/mob/living/carbon/human/consistent, get_step(center, SOUTH))
 	giant.attack_hand(player)
 	giant.update_players(list(player))
 	giant.call_updrafts()
-	var/obj/effect/temp_visual/wind_vortex/column/hollow/column = giant.columns[1]
+	var/obj/effect/temp_visual/wind_vortex/column/christmas_planet/column = giant.columns[1]
 	// The lazy reservation has not had an atmos tick yet.
 	for(var/turf/open/foot in range(2, column))
 		foot.immediate_calculate_adjacent_turfs()
 	player.forceMove(column.loc)
 	var/count = length(player.vis_contents)
-	var/obj/effect/hollow_lift/ride = new(player.loc, player, giant, null, null, column)
+	var/obj/effect/christmas_lift/ride = new(player.loc, player, giant, null, null, column)
 	TEST_ASSERT(ride in giant.lifts, "The updraft didn't register its rider.")
 	TEST_ASSERT(player.get_temperature(ride.loc.return_air()) < T0C, "The updraft sheltered its rider from the cold.")
-	var/obj/effect/overlay/hollow_powder/flakes = giant.powder[player]
+	var/obj/effect/overlay/christmas_powder/flakes = giant.powder[player]
 	TEST_ASSERT(flakes && (flakes in player.vis_contents), "The circling snow did not attach to the rider.")
-	var/atom/movable/screen/hollow_meter/meter = allocate(/atom/movable/screen/hollow_meter)
+	var/atom/movable/screen/christmas_meter/meter = allocate(/atom/movable/screen/christmas_meter)
 	meter.show(player)
 	giant.meters[player] = meter
 	meter.refresh(giant)
@@ -34,7 +34,7 @@
 	var/turf/start = ride.loc
 	column.drift(0.2, 4 SECONDS)
 	ride.advance(world.time + 0.4 SECONDS)
-	var/obj/effect/overlay/hollow_shade/shadow = ride.shade
+	var/obj/effect/overlay/christmas_shade/shadow = ride.shade
 	TEST_ASSERT(shadow.loc == ride.loc && ride.pixel_z - shadow.pixel_z > 30, "The rider's shadow left the ground.")
 	TEST_ASSERT(ride.loc == column.loc && ride.loc != start, "The rising wind left its rider behind.")
 	TEST_ASSERT(ride.pixel_z - column.pixel_z >= 74 && ride.pixel_w == column.pixel_w, "The rider did not stay above the crown of the updraft.")
@@ -73,16 +73,16 @@
 	TEST_ASSERT(!length(giant.powder) && QDELETED(flakes) && length(player.vis_contents) == count, "Powder remained after clearing.")
 	giant.stage = "spin"
 	giant.scale_volley(list(player), opening = TRUE)
-	var/datum/hollow_shot/graze = giant.trace_shot(vector(-3, 1.65), vector(13, 0))
-	var/datum/hollow_shot/wide = giant.trace_shot(vector(-3, 1.8), vector(13, 0))
+	var/datum/christmas_shot/graze = giant.trace_shot(vector(-3, 1.65), vector(13, 0))
+	var/datum/christmas_shot/wide = giant.trace_shot(vector(-3, 1.8), vector(13, 0))
 	TEST_ASSERT(graze.finish == "hit" && wide.finish != "hit", "A slight graze should count without pulling wide shots into the core.")
-	for(var/obj/effect/hollow_spinner/pine as anything in giant.trees)
+	for(var/obj/effect/christmas_spinner/pine as anything in giant.trees)
 		pine.rooted_until = world.time
 	giant.move_trees()
 	giant.start_whirls()
 	giant.pitch_snow(1)
 	TEST_ASSERT(giant.example?.shade && !length(giant.hits) && !length(giant.lifts) && !length(giant.participants), "The demonstration snowball was missing or acted like a rider.")
-	var/obj/effect/hollow_whirl/south = giant.whirls[1]
+	var/obj/effect/christmas_whirl/south = giant.whirls[1]
 	TEST_ASSERT_EQUAL(south.loc, get_ranged_target_turf(giant, SOUTH, 5), "Wrong starting whirlwind.")
 	player.forceMove(south.loc)
 	TEST_ASSERT(!giant.catch_wind(player), "A rider without powder was lifted.")
@@ -117,7 +117,7 @@
 
 	ride.angle = 157
 	ride.aim_shot(0)
-	var/datum/hollow_shot/path = ride.shot
+	var/datum/christmas_shot/path = ride.shot
 	TEST_ASSERT_EQUAL(path.finish, "catch", "Expected a transfer to the northwest.")
 	TEST_ASSERT(ride.launch() && ride.shot == path, "Release changed the transfer path.")
 	TEST_ASSERT(!ride.launch(), "A launched rider fired twice.")
@@ -139,7 +139,7 @@
 	TEST_ASSERT_EQUAL(ride.shot.finish, "out", "The outward shot should miss.")
 	ride.launch()
 	ride.advance(world.time + 1 SECONDS)
-	var/obj/effect/hollow_flight/flight = player.loc
+	var/obj/effect/christmas_flight/flight = player.loc
 	TEST_ASSERT(istype(flight) && !length(giant.hits) && !south.spent, "A wide shot spent the wind or missed the bank.")
 	flight.advance(flight.started + 0.85 SECONDS)
 	flight.return_at = world.time
@@ -166,12 +166,12 @@
 	TEST_ASSERT(player.pixel_w == initial_w && player.pixel_z == initial_z, "The impact arc shifted the rider's sprite after landing.")
 	TEST_ASSERT(giant.snow == 5 && giant.icon_state == "ice", "A solo hit must close the core and break one layer.")
 	TEST_ASSERT_EQUAL(length(giant.snowballs), 1, "A successful ram should trigger one retaliation.")
-	var/obj/effect/hollow_snowball/counter = giant.snowballs[1]
+	var/obj/effect/christmas_snowball/counter = giant.snowballs[1]
 	TEST_ASSERT(counter.spot.loc == player.loc, "The retaliation missed the recoil landing tile.")
 	counter.launch_at = world.time - counter.travel
 	giant.deadline = world.time + 2 SECONDS
 	giant.advance(list(player))
-	TEST_ASSERT(QDELETED(counter) && player.has_status_effect(/datum/status_effect/hollow_chill), "The retaliation never hit during the launch window.")
+	TEST_ASSERT(QDELETED(counter) && player.has_status_effect(/datum/status_effect/christmas_chill), "The retaliation never hit during the launch window.")
 	giant.shoves.Cut()
 	meter.refresh(giant)
 	TEST_ASSERT(meter.icon_state == "layers5" && !meter.maptext, "One segment should disappear after a solo hit.")
@@ -180,10 +180,10 @@
 	giant.set_powder(player)
 	player.forceMove(south.loc)
 	TEST_ASSERT(south.spent && !giant.catch_wind(player), "A scoring bank left its whirlwind usable.")
-	var/obj/effect/hollow_whirl/northwest = giant.whirls[2]
+	var/obj/effect/christmas_whirl/northwest = giant.whirls[2]
 	TEST_ASSERT(!northwest.spent, "The hit spent a different whirlwind.")
 	giant.tree_grace -= player
-	var/obj/effect/hollow_spinner/tree = giant.trees[1]
+	var/obj/effect/christmas_spinner/tree = giant.trees[1]
 	player.forceMove(tree.loc)
 	TEST_ASSERT(giant.tree_contact(player), "A powdered rider walked through a tree.")
 	ride = player.loc
@@ -221,11 +221,11 @@
 	giant.stage = "recover"
 	QDEL_LIST(giant.whirls)
 	ride.advance(world.time + 1 SECONDS)
-	TEST_ASSERT(istype(player.loc, /obj/effect/hollow_flight) && !length(giant.hits), "A vanished whirlwind retained or scored a rider.")
+	TEST_ASSERT(istype(player.loc, /obj/effect/christmas_flight) && !length(giant.hits), "A vanished whirlwind retained or scored a rider.")
 	TEST_ASSERT(player in giant.participants, "The solo rider was lost before the finale.")
 	giant.finish()
 	TEST_ASSERT(QDELETED(meter) && !length(giant.meters), "The shell meter survived the reveal.")
-	var/obj/structure/hollow_snowman/tiny = locate() in center
+	var/obj/structure/christmas_snowman/tiny = locate() in center
 	TEST_ASSERT(tiny && (player in tiny.winners), "A solo win must still qualify for the medal.")
 	allocated += tiny
 	giant.reset_clearing()

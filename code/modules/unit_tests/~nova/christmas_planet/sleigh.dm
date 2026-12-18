@@ -1,17 +1,17 @@
-/datum/unit_test/peppermint_sleigh
+/datum/unit_test/christmas_sleigh
 	normal_floor_required = TRUE
 
-/datum/unit_test/peppermint_sleigh/Run()
+/datum/unit_test/christmas_sleigh/Run()
 	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
 	TEST_ASSERT(gate, "The winter rift is unavailable.")
 	allocated += gate
 	var/turf/arrival = gate.linked.loc
 	var/turf/start = locate(arrival.x - 3, arrival.y + 2, arrival.z)
-	var/obj/structure/peppermint_sleigh/parked = locate() in start
+	var/obj/structure/christmas_sleigh/parked = locate() in start
 	TEST_ASSERT(parked, "Missing the sleigh outside Pinewood Lodge.")
 	// Use a separate sleigh so the map fixture stays intact for later tests.
 	start = get_step(start, EAST)
-	var/obj/structure/peppermint_sleigh/sled = allocate(/obj/structure/peppermint_sleigh, start)
+	var/obj/structure/christmas_sleigh/sled = allocate(/obj/structure/christmas_sleigh, start)
 	var/mob/living/carbon/human/consistent/puller = allocate(/mob/living/carbon/human/consistent, get_step(start, EAST))
 	var/mob/living/carbon/human/consistent/front = allocate(/mob/living/carbon/human/consistent, get_step(start, NORTH))
 	var/mob/living/carbon/human/consistent/left = allocate(/mob/living/carbon/human/consistent, get_step(start, SOUTH))
@@ -122,7 +122,7 @@
 
 	// Close the gap behind the puller before the sled starts moving.
 	start = locate(arrival.x + 1, arrival.y + 2, arrival.z)
-	sled = allocate(/obj/structure/peppermint_sleigh, start)
+	sled = allocate(/obj/structure/christmas_sleigh, start)
 	puller.forceMove(get_step(start, EAST))
 	sled.click_alt(puller)
 	TEST_ASSERT(puller.Move(get_step(puller, EAST), EAST) && sled.puller == puller, "Could not take up slack before the obstruction.")
@@ -133,11 +133,11 @@
 	// Cross the southern bank onto the ice. The diagonal should leave no provisional corner.
 	var/turf/bank = locate(arrival.x + 8, arrival.y - 1, arrival.z)
 	start = get_step(bank, SOUTHWEST)
-	sled = allocate(/obj/structure/peppermint_sleigh, start)
+	sled = allocate(/obj/structure/christmas_sleigh, start)
 	TEST_ASSERT(sled.Move(bank, NORTHEAST), "Could not cross the bank diagonally.")
 	mark = locate() in start
 	TEST_ASSERT_EQUAL(mark?.icon_state, "track-0-[NORTHEAST]", "The runners cut a square corner.")
-	var/turf/open/floor/peppermint_ice/ice = get_step(bank, NORTH)
+	var/turf/open/floor/christmas_lake/ice = get_step(bank, NORTH)
 	ice.smooth_icon()
 	TEST_ASSERT(sled.Move(ice, NORTH), "Could not leave the snow.")
 	mark = locate() in bank
@@ -159,7 +159,7 @@
 
 	// A one-tile zigzag has room to sweep in and out, but neither arc can borrow the middle step.
 	start = locate(arrival.x + 11, arrival.y - 2, arrival.z)
-	sled = allocate(/obj/structure/peppermint_sleigh, start)
+	sled = allocate(/obj/structure/christmas_sleigh, start)
 	for(var/heading in list(WEST, NORTH, WEST, WEST))
 		TEST_ASSERT(sled.Move(get_step(sled, heading), heading), "Could not trace the zigzag.")
 	mark = locate() in get_step(start, WEST)

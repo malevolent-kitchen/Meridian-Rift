@@ -28,7 +28,7 @@
 	name = "Snowbell Hot Spring"
 
 /// The village has a single station entrance, even when approached from the other side.
-GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
+GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 
 /// Feed the draft into normal skin/core heat exchange. Clothing, alerts, mood and
 /// recovery all use the usual species code. No gas is replaced or pumped into the station.
@@ -37,16 +37,16 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	if(stat == DEAD || . > T20C + 5)
 		return
 	// A rider is still exposed while carried by the wind.
-	if(!isturf(loc) && !istype(loc, /obj/effect/hollow_lift) && !istype(loc, /obj/effect/hollow_flight))
+	if(!isturf(loc) && !istype(loc, /obj/effect/christmas_lift) && !istype(loc, /obj/effect/christmas_flight))
 		return
 	var/area/christmas_planet/village = get_area(src)
 	if(istype(village))
 		if(!village.outdoors || istype(village, /area/christmas_planet/spring))
 			return
-	else if(!GLOB.peppermint_entrance?.in_draft(src))
+	else if(!GLOB.christmas_entrance?.in_draft(src))
 		return
 
-	var/limit = hollow_cold_limit()
+	var/limit = christmas_cold_limit()
 	if(isnull(limit))
 		return
 	// Let skin chill below the warning threshold, but limit the initial shock
@@ -57,48 +57,48 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	return min(., max(T0C - 22, limit - min(safe_range, 6 * heat_reserve)))
 
 /// Keep the draft and snow impacts clear of the species' core damage threshold.
-/mob/living/carbon/human/proc/hollow_cold_limit()
+/mob/living/carbon/human/proc/christmas_cold_limit()
 	if(HAS_TRAIT(src, TRAIT_RESISTCOLD) || HAS_TRAIT(src, TRAIT_HYPOTHERMIC) || HAS_TRAIT(src, TRAIT_STASIS))
 		return null
 	return get_body_temp_cold_damage_limit() + (HAS_TRAIT(src, TRAIT_HULK) ? BODYTEMP_HULK_COLD_DAMAGE_LIMIT_MODIFIER : 0)
 
 /// Direct hits briefly slow the victim. Repeated hits refresh one modifier.
-/mob/living/proc/apply_hollow_chill(duration = 3 SECONDS)
-	apply_status_effect(/datum/status_effect/hollow_chill, duration)
+/mob/living/proc/apply_christmas_chill(duration = 3 SECONDS)
+	apply_status_effect(/datum/status_effect/christmas_chill, duration)
 
-/mob/living/carbon/human/apply_hollow_chill(duration = 3 SECONDS)
+/mob/living/carbon/human/apply_christmas_chill(duration = 3 SECONDS)
 	..()
-	var/limit = hollow_cold_limit()
+	var/limit = christmas_cold_limit()
 	if(!isnull(limit))
 		adjust_bodytemperature(-5, min_temp = limit + 5, use_insulation = TRUE)
 
-/datum/status_effect/hollow_chill
-	id = "hollow_chill"
+/datum/status_effect/christmas_chill
+	id = "christmas_chill"
 	status_type = STATUS_EFFECT_REFRESH
 	tick_interval = STATUS_EFFECT_NO_TICK
 	alert_type = null
 
-/datum/movespeed_modifier/status_effect/hollow_chill
+/datum/movespeed_modifier/status_effect/christmas_chill
 	multiplicative_slowdown = 0.5
 
-/datum/status_effect/hollow_chill/on_apply(set_duration)
+/datum/status_effect/christmas_chill/on_apply(set_duration)
 	duration = set_duration
-	owner.add_movespeed_modifier(/datum/movespeed_modifier/status_effect/hollow_chill)
+	owner.add_movespeed_modifier(/datum/movespeed_modifier/status_effect/christmas_chill)
 	RegisterSignal(owner, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(thaw))
 	return TRUE
 
-/datum/status_effect/hollow_chill/proc/thaw()
+/datum/status_effect/christmas_chill/proc/thaw()
 	SIGNAL_HANDLER
 	qdel(src)
 
-/datum/status_effect/hollow_chill/refresh(effect, set_duration)
+/datum/status_effect/christmas_chill/refresh(effect, set_duration)
 	duration = max(duration, set_duration)
 
-/datum/status_effect/hollow_chill/on_remove()
-	owner.remove_movespeed_modifier(/datum/movespeed_modifier/status_effect/hollow_chill)
+/datum/status_effect/christmas_chill/on_remove()
+	owner.remove_movespeed_modifier(/datum/movespeed_modifier/status_effect/christmas_chill)
 
 /// The distant scenery is visible through the whole drop, but the ridge is solid.
-/turf/closed/indestructible/peppermint_valley
+/turf/closed/indestructible/christmas_valley
 	name = "valley overlook"
 	desc = "Don't fall over!"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/valley.dmi'
@@ -106,15 +106,15 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	opacity = FALSE
 
 /// Light only the sky above the mountain silhouette. The foreground still takes local light.
-/turf/closed/indestructible/peppermint_valley/sky/Initialize(mapload)
+/turf/closed/indestructible/christmas_valley/sky/Initialize(mapload)
 	. = ..()
 	add_overlay(emissive_appearance('modular_aphelion/modules/christmas_planet/icons/valley_sky.dmi', icon_state, src, effect_type = EMISSIVE_NO_BLOOM))
 
 /// The last row fades to black and closes line of sight at the reservation boundary.
-/turf/closed/indestructible/peppermint_valley/sky/edge
+/turf/closed/indestructible/christmas_valley/sky/edge
 	opacity = TRUE
 
-/obj/structure/peppermint_waypost
+/obj/structure/christmas_waypost
 	name = "candy cane trail marker"
 	desc = "It's a big candy cane!"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/trail.dmi'
@@ -124,14 +124,14 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	anchored = TRUE
 	density = FALSE
 
-/obj/structure/fireplace/peppermint
+/obj/structure/fireplace/christmas_planet
 	fuel_added = 2 HOURS
 
-/obj/structure/fireplace/peppermint/Initialize(mapload)
+/obj/structure/fireplace/christmas_planet/Initialize(mapload)
 	. = ..()
 	ignite()
 
-/obj/structure/hollow_lantern
+/obj/structure/christmas_lantern
 	name = "festive lantern"
 	desc = "Looks like someone has tied a sprig of fir to the post. How festive!"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/winter.dmi'
@@ -144,36 +144,36 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	light_power = 0.86
 	light_color = "#ffbd62"
 
-/obj/structure/hollow_lantern/Initialize(mapload)
+/obj/structure/christmas_lantern/Initialize(mapload)
 	. = ..()
 	update_appearance(UPDATE_OVERLAYS)
 
-/obj/structure/hollow_lantern/update_overlays()
+/obj/structure/christmas_lantern/update_overlays()
 	. = ..()
 	. += emissive_appearance(icon, "post_e", src)
 
 /// Offset from the first socket to its partner in map tiles. Unpaired lamps have no cable.
-/obj/structure/hollow_lantern/strung
+/obj/structure/christmas_lantern/strung
 	/// Distance east to the other post.
 	var/x_offset = 7
 	/// Height difference on the map, in tiles north.
 	var/y_offset = 0
 
-/obj/structure/hollow_lantern/strung/Initialize(mapload)
+/obj/structure/christmas_lantern/strung/Initialize(mapload)
 	. = ..()
 	if(istype(get_area(src), /area/christmas_planet))
 		return INITIALIZE_HINT_LATELOAD
 
-/obj/structure/hollow_lantern/strung/LateInitialize()
-	var/obj/structure/hollow_lantern/other = locate() in locate(x + x_offset, y + y_offset, z)
+/obj/structure/christmas_lantern/strung/LateInitialize()
+	var/obj/structure/christmas_lantern/other = locate() in locate(x + x_offset, y + y_offset, z)
 	if(!other)
 		stack_trace("Unpaired holiday lights at [COORD(src)]")
 		return
 	var/turf/center = locate(x + round(x_offset / 2), y + round(y_offset / 2), z)
-	new /obj/effect/hollow_lights(center, src, other)
+	new /obj/effect/christmas_lights(center, src, other)
 
 /// One bowed wire and one emissive mask per span, even on the long side of the pond.
-/obj/effect/hollow_lights
+/obj/effect/christmas_lights
 	name = "festive lights"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/garlands.dmi'
 	icon_state = "short"
@@ -182,11 +182,11 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	layer = ABOVE_MOB_LAYER
 	blocks_emissive = EMISSIVE_BLOCK_NONE
 
-/obj/effect/hollow_lights/Initialize(mapload, obj/structure/hollow_lantern/start, obj/structure/hollow_lantern/end)
+/obj/effect/christmas_lights/Initialize(mapload, obj/structure/christmas_lantern/start, obj/structure/christmas_lantern/end)
 	. = ..()
 	if(!start || !end)
 		return INITIALIZE_HINT_QDEL
-	for(var/obj/structure/hollow_lantern/lamp in list(start, end))
+	for(var/obj/structure/christmas_lantern/lamp in list(start, end))
 		RegisterSignals(lamp, list(COMSIG_QDELETING, COMSIG_MOVABLE_MOVED), PROC_REF(detach))
 	// The two sockets lie on the horizontal centerline of the 448x96 sprite.
 	// Keep the midpoint on the half tile for odd spans.
@@ -200,24 +200,24 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	var/area/christmas_planet/woods = get_area(src)
 	LAZYADD(woods.cables, src)
 
-/obj/effect/hollow_lights/proc/detach()
+/obj/effect/christmas_lights/proc/detach()
 	SIGNAL_HANDLER
 	qdel(src)
 
-/obj/effect/hollow_lights/Destroy()
+/obj/effect/christmas_lights/Destroy()
 	var/area/christmas_planet/woods = get_area(src)
 	if(istype(woods))
 		LAZYREMOVE(woods.cables, src)
 	return ..()
 
-/obj/effect/hollow_lights/update_overlays()
+/obj/effect/christmas_lights/update_overlays()
 	. = ..()
 	. += emissive_appearance(icon, "[icon_state]_e", src)
 
 /// The sockets sit at local y = 0. Shear and lift only the hanging wire.
 /// The same damped swing works on both the gust and its release. Every new
 /// impulse replaces the previous animation, including any unfinished recoil.
-/obj/effect/hollow_lights/proc/bend_in_wind(wind)
+/obj/effect/christmas_lights/proc/bend_in_wind(wind)
 	var/matrix/rest = transform
 	var/matrix/target = matrix(rest)
 	var/depth = icon_state == "long" ? 30 : 21
@@ -234,10 +234,10 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	animate(transform = target, time = 0.3 SECONDS, easing = SINE_EASING, flags = ANIMATION_LINEAR_TRANSFORM)
 
 /// Wait until mapping has finished before requesting the reserved village.
-/obj/effect/landmark/peppermint_rift
+/obj/effect/landmark/christmas_rift
 	name = "Christmas Planet entrance"
 
-/obj/effect/landmark/peppermint_rift/Initialize(mapload)
+/obj/effect/landmark/christmas_rift/Initialize(mapload)
 	. = ..()
 	SSticker.OnRoundstart(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(open_christmas_planet), get_turf(src)))
 	return INITIALIZE_HINT_QDEL
@@ -250,19 +250,19 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	var/turf/start = reservation.bottom_left_turfs[1]
 	// The snow between the two lanterns at (20, 9) in the template.
 	var/turf/open/arrival = locate(start.x + 19, start.y + 8, start.z)
-	var/obj/effect/portal/wind_rift/peppermint/portal = locate() in arrival
+	var/obj/effect/portal/wind_rift/christmas_planet/portal = locate() in arrival
 	if(!portal)
 		if(!is_valid_teleport_turf(arrival, entry.loc) || !is_valid_teleport_turf(entry, arrival.loc) || (locate(/obj/effect/portal) in entry))
 			return
-		var/list/pair = create_portal_pair(entry, arrival, 0, newtype = /obj/effect/portal/wind_rift/peppermint)
+		var/list/pair = create_portal_pair(entry, arrival, 0, newtype = /obj/effect/portal/wind_rift/christmas_planet)
 		portal = pair[2]
-		GLOB.peppermint_entrance = portal.linked
+		GLOB.christmas_entrance = portal.linked
 	if(IsAdminAdvancedProcCall())
 		var/turf/return_turf = get_turf(portal.linked)
 		to_chat(usr, span_notice("Christmas Planet [ADMIN_COORDJMP(arrival)] · Return rift [ADMIN_COORDJMP(return_turf)]"))
 	return portal.linked
 
-/obj/effect/portal/wind_rift/peppermint
+/obj/effect/portal/wind_rift/christmas_planet
 	name = "mysterious rift"
 	desc = "What is this?? You can just barely make out something on the other side..."
 	light_color = COLOR_WHITE
@@ -275,22 +275,22 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	var/datum/sound_token/crack_hiss
 	var/datum/sound_token/open_wind
 
-/obj/effect/portal/wind_rift/peppermint/Initialize(mapload)
+/obj/effect/portal/wind_rift/christmas_planet/Initialize(mapload)
 	inward = istype(get_area(src), /area/christmas_planet)
 	narrow = !inward
 	. = ..()
 	// The shadowless holiday edge shares Vinde's mask and core timings.
 	edge.icon = 'modular_aphelion/modules/christmas_planet/icons/ribbon.dmi'
 
-/obj/effect/portal/wind_rift/peppermint/Destroy()
-	if(GLOB.peppermint_entrance == src)
-		GLOB.peppermint_entrance = null
+/obj/effect/portal/wind_rift/christmas_planet/Destroy()
+	if(GLOB.christmas_entrance == src)
+		GLOB.christmas_entrance = null
 	return ..()
 
-/obj/effect/portal/wind_rift/peppermint/examine(mob/user)
+/obj/effect/portal/wind_rift/christmas_planet/examine(mob/user)
 	return list("<i>[desc]</i>")
 
-/obj/effect/portal/wind_rift/peppermint/process(seconds_per_tick)
+/obj/effect/portal/wind_rift/christmas_planet/process(seconds_per_tick)
 	. = ..()
 	if(!inward && window && linked)
 		update_proximity(SSmobs.clients_by_zlevel[z], SSmobs.clients_by_zlevel[linked.z])
@@ -298,8 +298,8 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 			update_snow()
 
 /// Only the station mouth changes. A returning skater can also wake it from the village.
-/obj/effect/portal/wind_rift/peppermint/proc/update_proximity(list/nearby, list/remote)
-	var/obj/effect/portal/wind_rift/peppermint/other = linked
+/obj/effect/portal/wind_rift/christmas_planet/proc/update_proximity(list/nearby, list/remote)
+	var/obj/effect/portal/wind_rift/christmas_planet/other = linked
 	if(has_visitor(nearby) || other.has_visitor(remote))
 		next_pulse = world.time + 3 SECONDS
 		if(narrow && !transitioning)
@@ -307,24 +307,24 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	else if(!narrow && !transitioning && world.time >= next_pulse)
 		change_width(TRUE)
 
-/obj/effect/portal/wind_rift/peppermint/proc/has_visitor(list/viewers)
+/obj/effect/portal/wind_rift/christmas_planet/proc/has_visitor(list/viewers)
 	for(var/mob/living/visitor in viewers)
 		if(visitor.stat != DEAD && in_draft(visitor))
 			return TRUE
 	return FALSE
 
-/obj/effect/portal/wind_rift/peppermint/proc/in_draft(mob/living/visitor)
+/obj/effect/portal/wind_rift/christmas_planet/proc/in_draft(mob/living/visitor)
 	return visitor.z == z && get_dist(src, visitor) <= 3
 
 /// Keep the original flakes in flight. The denser ribbon follows their acceleration.
-/obj/effect/portal/wind_rift/peppermint/sync_rift()
+/obj/effect/portal/wind_rift/christmas_planet/sync_rift()
 	..()
 	if(!window || inward)
 		return
 	if(!trail)
 		trail = new
 		vis_contents += trail
-		particles = new /particles/weather/hollow_snow/spill
+		particles = new /particles/weather/christmas_snow/spill
 		// Keep the draft audible throughout the three-tile opening zone.
 		crack_hiss = new(src, 'modular_aphelion/modules/christmas_planet/sound/rift_crack.ogg', _range = 6, _volume = 22, _falloff_distance = 3, _falloff_exponent = 1, _repeating = TRUE)
 		open_wind = new(src, 'modular_aphelion/modules/christmas_planet/sound/rift_wind.ogg', _range = 7, _volume = 5, _falloff_distance = 3, _falloff_exponent = 1, _repeating = TRUE)
@@ -334,7 +334,7 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	update_snow()
 
 /// Keep Vinde's light streaks in place under the powder as the mouth widens.
-/obj/effect/portal/wind_rift/peppermint/current_appearance()
+/obj/effect/portal/wind_rift/christmas_planet/current_appearance()
 	var/mutable_appearance/current = ..()
 	if(!inward)
 		current.icon_state = "out"
@@ -344,8 +344,8 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 
 /// Follow the opening on Vinde's existing clock. Give the original flakes a head
 /// start before the heavier snowfall catches up, even on the first frame.
-/obj/effect/portal/wind_rift/peppermint/proc/update_snow()
-	var/particles/weather/hollow_snow/spill/drift = particles
+/obj/effect/portal/wind_rift/christmas_planet/proc/update_snow()
+	var/particles/weather/christmas_snow/spill/drift = particles
 	if(!drift)
 		return
 	var/elapsed = world.time - start_time
@@ -366,8 +366,8 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 		var/turf/open/floor/next = get_step(ground, EAST)
 		if(!istype(next) || !ground.atmos_adjacent_turfs?[next] || next.is_blocked_turf(exclude_mobs = TRUE))
 			break
-		if(!narrow && !(locate(/obj/effect/decal/hollow_snow) in next))
-			var/obj/effect/decal/hollow_snow/patch = new(next)
+		if(!narrow && !(locate(/obj/effect/decal/christmas_snow) in next))
+			var/obj/effect/decal/christmas_snow/patch = new(next)
 			patch.icon_state = "snow-[i]"
 			animate(patch, alpha = 255, delay = i * 0.35 SECONDS, time = 2 SECONDS, easing = SINE_EASING)
 		ground = next
@@ -382,7 +382,7 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 		trail.transform = matrix(scale, 0, 73 * (scale - 1), 0, 1, 0)
 		core.overlays = list(current_appearance())
 
-/obj/effect/portal/wind_rift/peppermint/close_view()
+/obj/effect/portal/wind_rift/christmas_planet/close_view()
 	QDEL_NULL(crack_hiss)
 	QDEL_NULL(open_wind)
 	QDEL_NULL(trail)

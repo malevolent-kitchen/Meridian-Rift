@@ -73,7 +73,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	if((turf_flags & RESERVATION_TURF) && (ispath(path, /turf/open/space) || ispath(path, /turf/open/openspace)))
 		var/datum/turf_reservation/village = SSmapping.get_reservation_from_turf(src)
 		if(istype(village, /datum/turf_reservation/christmas_planet))
-			if(istype(src, /turf/open/floor/peppermint_ice) || istype(src, /turf/open/misc/snow/actually_safe/peppermint))
+			if(istype(src, /turf/open/floor/christmas_lake) || istype(src, /turf/open/misc/snow/actually_safe/christmas_planet))
 				return src
 			path = village.turf_type
 			new_baseturfs = path

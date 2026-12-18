@@ -6,7 +6,7 @@
 	icon_state = "snow_big_deal"
 
 /// A visitor can hug the snowman until the storm gathers again.
-/obj/structure/hollow_snowman
+/obj/structure/christmas_snowman
 	name = "tiny snowman"
 	desc = "He stands with his twig arms wide open. Just the right size for a hug."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/snowdrop.dmi'
@@ -15,12 +15,12 @@
 	anchored = TRUE
 	density = FALSE
 	resistance_flags = INDESTRUCTIBLE | FIRE_PROOF | LAVA_PROOF | ACID_PROOF
-	var/obj/structure/hollow_squall/storm
+	var/obj/structure/christmas_squall/storm
 	/// Snapshot of the winning riders until the music resolves.
 	var/list/winners
 	var/ready = FALSE
 
-/obj/structure/hollow_snowman/Initialize(mapload, obj/structure/hollow_squall/giant, list/riders)
+/obj/structure/christmas_snowman/Initialize(mapload, obj/structure/christmas_squall/giant, list/riders)
 	. = ..()
 	storm = giant
 	transform = matrix().Scale(1.65)
@@ -33,7 +33,7 @@
 	addtimer(CALLBACK(src, PROC_REF(startle)), 1.5 SECONDS, TIMER_DELETE_ME)
 	addtimer(CALLBACK(src, PROC_REF(coalesce)), 10 MINUTES, TIMER_DELETE_ME)
 
-/obj/structure/hollow_snowman/Destroy()
+/obj/structure/christmas_snowman/Destroy()
 	if(storm?.snowman == src)
 		storm.stream.stop_track()
 		storm.snowman = null
@@ -42,17 +42,17 @@
 	winners = null
 	return ..()
 
-/obj/structure/hollow_snowman/proc/startle()
+/obj/structure/christmas_snowman/proc/startle()
 	if(ready || icon_state != "small")
 		return
 	icon_state = "up"
-	new /obj/effect/temp_visual/hollow_surprise(loc)
+	new /obj/effect/temp_visual/christmas_surprise(loc)
 	animate(src, pixel_w = 3, time = 0.05 SECONDS, loop = 5)
 	animate(pixel_w = -3, time = 0.1 SECONDS)
 	animate(pixel_w = 0, time = 0.05 SECONDS)
 	addtimer(CALLBACK(src, PROC_REF(settle)), 1 SECONDS, TIMER_DELETE_ME)
 
-/obj/structure/hollow_snowman/proc/settle()
+/obj/structure/christmas_snowman/proc/settle()
 	if(icon_state != "up" || ready)
 		return
 	ready = TRUE
@@ -65,7 +65,7 @@
 		if(!QDELETED(rider) && rider.stat == STABLE && rider.client && rider.client.ckey == eligible[rider])
 			rider.client.give_award(/datum/award/achievement/boss/snow_big_deal, rider)
 
-/obj/structure/hollow_snowman/attack_hand(mob/living/user, list/modifiers)
+/obj/structure/christmas_snowman/attack_hand(mob/living/user, list/modifiers)
 	. = ..()
 	if(. || !ready || !user.can_perform_action(src) || !Adjacent(user))
 		return
@@ -75,13 +75,13 @@
 	return TRUE
 
 /// Fade the sleeping drift back in around the snowman. All timers die with him.
-/obj/structure/hollow_snowman/proc/coalesce()
+/obj/structure/christmas_snowman/proc/coalesce()
 	ready = FALSE
 	animate(src, transform = matrix().Scale(0.45), alpha = 0, time = 1 SECONDS, easing = SINE_EASING)
 	animate(storm, alpha = 255, time = 1 SECONDS, easing = SINE_EASING)
 	QDEL_IN(src, 1 SECONDS)
 
-/obj/effect/temp_visual/hollow_surprise
+/obj/effect/temp_visual/christmas_surprise
 	icon = 'modular_aphelion/modules/christmas_planet/icons/snow_wake.dmi'
 	icon_state = "surprise"
 	pixel_x = -16
@@ -90,7 +90,7 @@
 	duration = 1 SECONDS
 	randomdir = FALSE
 
-/obj/effect/temp_visual/hollow_surprise/Initialize(mapload)
+/obj/effect/temp_visual/christmas_surprise/Initialize(mapload)
 	. = ..()
 	animate(src, pixel_y = 20, time = 0.15 SECONDS, easing = QUAD_EASING | EASE_OUT)
 	animate(pixel_y = 15, time = 0.2 SECONDS, easing = SINE_EASING)

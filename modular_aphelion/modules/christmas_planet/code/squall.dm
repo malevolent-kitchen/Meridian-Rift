@@ -1,5 +1,5 @@
 /// One layer comes away per breath if enough riders hit it before the snow returns.
-/obj/structure/hollow_squall
+/obj/structure/christmas_squall
 	name = "suspicious snowdrift"
 	desc = "Do snowdrifts usually move?"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/anomaly.dmi'
@@ -14,15 +14,15 @@
 	light_color = "#a7dfff"
 	resistance_flags = INDESTRUCTIBLE | FIRE_PROOF | LAVA_PROOF | ACID_PROOF
 	/// Village wind controller and permanent floor art.
-	var/obj/effect/abstract/wind_breeze/hollow/breeze
+	var/obj/effect/abstract/wind_breeze/christmas_planet/breeze
 	/// The etching stays when the anomaly melts.
-	var/obj/effect/hollow_snowflake/etching
+	var/obj/effect/christmas_snowflake/etching
 	/// The anomaly remains dormant while its smaller form is out.
-	var/obj/structure/hollow_snowman/snowman
+	var/obj/structure/christmas_snowman/snowman
 	/// The twelve faster phrases follow the six slow ones. Times are in seconds.
 	var/static/list/score
 	/// One mixer session covers both recordings and every repeated phrase.
-	var/datum/item_music_source/peppermint/stream = new
+	var/datum/item_music_source/christmas_planet/stream = new
 	/// Start of the current recording in world time, adjusted for repeated phrases.
 	var/music_epoch
 	/// Zero when asleep.
@@ -80,7 +80,7 @@
 	/// Low whirlwinds for this volley, including spent orbits still carrying riders.
 	var/list/whirls = list()
 	/// A harmless snowball demonstrates the moving trees' deflections.
-	var/obj/effect/temp_visual/hollow_example/example
+	var/obj/effect/temp_visual/christmas_example/example
 	var/pitches = 0
 	/// Riders who launched during this encounter.
 	var/list/participants = list()
@@ -89,7 +89,7 @@
 	/// Everyone hearing the encounter, including lifted players.
 	var/list/listeners = list()
 
-/obj/structure/hollow_squall/Initialize(mapload, obj/effect/abstract/wind_breeze/hollow/weather)
+/obj/structure/christmas_squall/Initialize(mapload, obj/effect/abstract/wind_breeze/christmas_planet/weather)
 	. = ..()
 	breeze = weather
 	if(!breeze)
@@ -98,7 +98,7 @@
 		score = json_decode(file2text('modular_aphelion/modules/christmas_planet/breaths.json'))
 	etching = new(loc)
 
-/obj/structure/hollow_squall/Destroy()
+/obj/structure/christmas_squall/Destroy()
 	reset_clearing()
 	QDEL_NULL(etching)
 	if(breeze?.giant == src)
@@ -106,7 +106,7 @@
 	breeze = null
 	return ..()
 
-/obj/structure/hollow_squall/attack_hand(mob/living/user, list/modifiers)
+/obj/structure/christmas_squall/attack_hand(mob/living/user, list/modifiers)
 	. = ..()
 	if(. || !istype(user) || !user.can_perform_action(src))
 		return
@@ -130,24 +130,24 @@
 	START_PROCESSING(SSfastprocess, src)
 	return TRUE
 
-/obj/structure/hollow_squall/attacked_by(obj/item/attacking_item, mob/living/user, list/modifiers, list/attack_modifiers)
+/obj/structure/christmas_squall/attacked_by(obj/item/attacking_item, mob/living/user, list/modifiers, list/attack_modifiers)
 	if(!phase || !alpha)
 		return ..()
 	repel(user)
 	return ATTACK_FAILED
 
-/obj/structure/hollow_squall/proc/repel(mob/living/user)
+/obj/structure/christmas_squall/proc/repel(mob/living/user)
 	var/direction = get_dir(src, user) || SOUTH
-	new /obj/effect/temp_visual/hollow_puff(loc, direction)
+	new /obj/effect/temp_visual/christmas_puff(loc, direction)
 	push_player(user, direction, 4)
 
 /// The original throw is still finalizing. Move the incoming item back along
 /// its path without starting another throw or applying any more impact damage.
-/obj/structure/hollow_squall/hitby(atom/movable/hit_by, skipcatch, hitpush, blocked, datum/thrownthing/throwingdatum)
+/obj/structure/christmas_squall/hitby(atom/movable/hit_by, skipcatch, hitpush, blocked, datum/thrownthing/throwingdatum)
 	if(!phase || !alpha || !isitem(hit_by) || hit_by.anchored || hit_by.loc != loc || throwingdatum?.thrownthing != hit_by)
 		return ..()
 	var/turf/origin = throwingdatum.starting_turf
-	new /obj/effect/temp_visual/hollow_puff(loc, get_dir(src, origin))
+	new /obj/effect/temp_visual/christmas_puff(loc, get_dir(src, origin))
 	for(var/turf/open/next in get_line(loc, origin))
 		if(next == loc)
 			continue
@@ -158,7 +158,7 @@
 			break
 	return TRUE
 
-/obj/structure/hollow_squall/proc/reset_clearing(keep_music = FALSE)
+/obj/structure/christmas_squall/proc/reset_clearing(keep_music = FALSE)
 	STOP_PROCESSING(SSfastprocess, src)
 	QDEL_NULL(snowman)
 	shoves.Cut()
@@ -184,16 +184,16 @@
 	reset_pose()
 	alpha = 255
 
-/datum/item_music_source/peppermint
+/datum/item_music_source/christmas_planet
 	// Carry the score three tiles past the snowbanks without enlarging the fight.
 	area_type = /area/christmas_planet
 	area_radius = 12
 
-/datum/item_music_source/peppermint/panel_volume(volume)
+/datum/item_music_source/christmas_planet/panel_volume(volume)
 	return ..() * 0.25
 
 /// Both recordings must match the order of the cue sheet.
-/datum/item_music_source/peppermint/proc/start_score(obj/structure/hollow_squall/giant, list/ids)
+/datum/item_music_source/christmas_planet/proc/start_score(obj/structure/christmas_squall/giant, list/ids)
 	var/list/selection = ids["boss_battle"]
 	var/list/order = selection?["tracks"]
 	if(length(order) != 2 || order[1] != ids["boss_phase_1"] || order[2] != ids["boss_phase_2"])
@@ -201,17 +201,17 @@
 	return start_track(giant, selection)
 
 /// A recording may end on a missed volley. Only the fight can decide whether to advance.
-/datum/item_music_source/peppermint/advance_playlist(now)
+/datum/item_music_source/christmas_planet/advance_playlist(now)
 	return
 
 /// Translate the encounter clock to the mixer's wall clock, including a late processing tick.
-/datum/item_music_source/peppermint/proc/seek_phrase(index, epoch)
+/datum/item_music_source/christmas_planet/proc/seek_phrase(index, epoch)
 	if(!track)
 		return
 	playlist_index = index
 	begin_track(playlist[index], REALTIMEOFDAY - (world.time - epoch))
 
-/obj/structure/hollow_squall/proc/update_players(list/players)
+/obj/structure/christmas_squall/proc/update_players(list/players)
 	var/list/departed = listeners - players
 	for(var/mob/living/player as anything in departed)
 		UnregisterSignal(player, list(COMSIG_MOB_CLICKON, COMSIG_MOB_KEYDOWN, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE))
@@ -231,41 +231,41 @@
 		scale_volley(players)
 	listeners = players
 
-/obj/structure/hollow_squall/proc/on_click(mob/living/player, atom/aimed_at, list/modifiers)
+/obj/structure/christmas_squall/proc/on_click(mob/living/player, atom/aimed_at, list/modifiers)
 	SIGNAL_HANDLER
 	if(modifiers[LEFT_CLICK] && release_rider(player))
 		return COMSIG_MOB_CANCEL_CLICKON
 
-/obj/structure/hollow_squall/proc/on_key(mob/living/player, key)
+/obj/structure/christmas_squall/proc/on_key(mob/living/player, key)
 	SIGNAL_HANDLER
 	if(key == "Space")
 		release_rider(player)
 
 /// Allow sidesteps, including perpendicular diagonals, without fighting the forced glide.
-/obj/structure/hollow_squall/proc/against_wind(mob/living/player, turf/destination, direction)
+/obj/structure/christmas_squall/proc/against_wind(mob/living/player, turf/destination, direction)
 	SIGNAL_HANDLER
-	var/datum/hollow_shove/shove = shoves[player]
+	var/datum/christmas_shove/shove = shoves[player]
 	if(!shove || !isturf(player.loc))
 		return
 	var/wind = shove.steps[1]
 	if((direction & REVERSE_DIR(wind)) && !(direction & wind))
 		return COMSIG_MOB_CLIENT_BLOCK_PRE_LIVING_MOVE
 
-/obj/structure/hollow_squall/proc/release_rider(mob/living/player)
+/obj/structure/christmas_squall/proc/release_rider(mob/living/player)
 	if(player.stat != STABLE || player.incapacitated)
 		return FALSE
 	if(player.loc in bank_flights)
-		var/obj/effect/hollow_flight/flight = player.loc
+		var/obj/effect/christmas_flight/flight = player.loc
 		return flight.try_return(player)
 	if(stage != "spin" || world.time >= deadline || !(player.loc in lifts))
 		return FALSE
-	var/obj/effect/hollow_lift/ride = player.loc
+	var/obj/effect/christmas_lift/ride = player.loc
 	if(ride.rider != player || !ride.whirl || ride.launched)
 		return FALSE
 	ride.launch()
 	return TRUE
 
-/obj/structure/hollow_squall/proc/begin_breath(start, restart_music)
+/obj/structure/christmas_squall/proc/begin_breath(start, restart_music)
 	attempt++
 	shoves.Cut()
 	hits.Cut()
@@ -290,7 +290,7 @@
 	deadline = slam_at - (phase == 1 ? 4 : phase == 2 ? 3.25 : 2.6) SECONDS
 	pose()
 
-/obj/structure/hollow_squall/process(seconds_per_tick)
+/obj/structure/christmas_squall/process(seconds_per_tick)
 	var/list/players = list()
 	for(var/mob/living/player in SSmobs.clients_by_zlevel[z])
 		if(player.stat != STABLE)
@@ -300,7 +300,7 @@
 	. = advance(players)
 	refresh_displays()
 
-/obj/structure/hollow_squall/proc/throw_snowballs(list/players)
+/obj/structure/christmas_squall/proc/throw_snowballs(list/players)
 	var/list/targets = list()
 	for(var/mob/living/player as anything in players)
 		if(can_ride(player))
@@ -308,10 +308,10 @@
 	if(length(targets))
 		playsound(src, 'sound/items/handling/materials/snow_pick_up.ogg', 55, TRUE, falloff_distance = stream.area_radius)
 	for(var/turf/aim as anything in targets)
-		snowballs += new /obj/effect/hollow_snowball(loc, aim)
+		snowballs += new /obj/effect/christmas_snowball(loc, aim)
 
-/obj/structure/hollow_squall/proc/advance_snowballs(now = world.time)
-	for(var/obj/effect/hollow_snowball/ball as anything in snowballs)
+/obj/structure/christmas_squall/proc/advance_snowballs(now = world.time)
+	for(var/obj/effect/christmas_snowball/ball as anything in snowballs)
 		var/progress = (now - ball.launch_at) / ball.travel
 		if(progress <= 0)
 			continue
@@ -329,19 +329,19 @@
 				if(!(victim in listeners) || !can_ride(victim))
 					continue
 				if(!(victim in shoves))
-					victim.apply_hollow_chill()
+					victim.apply_christmas_chill()
 					push_player(victim, get_dir(src, victim) || SOUTH, 2)
 				impact = next
 				break
 			if(ball.checked == last)
 				impact = next
 		if(impact)
-			new /obj/effect/temp_visual/hollow_rebound(impact, vector(0, 0), 8)
+			new /obj/effect/temp_visual/christmas_rebound(impact, vector(0, 0), 8)
 			playsound(impact, 'modular_aphelion/modules/christmas_planet/sound/snow_hit.ogg', 44, TRUE, extrarange = SHORT_RANGE_SOUND_EXTRARANGE, falloff_distance = 2)
 			snowballs -= ball
 			qdel(ball)
 
-/obj/structure/hollow_squall/proc/crosswind(list/players, direction, steps, impact_at)
+/obj/structure/christmas_squall/proc/crosswind(list/players, direction, steps, impact_at)
 	if(world.time < impact_at - 0.8 SECONDS)
 		return
 	if(!wind_rising)
@@ -359,7 +359,7 @@
 	for(var/mob/living/player as anything in players)
 		push_player(player, direction, steps)
 
-/obj/structure/hollow_squall/proc/advance(list/players)
+/obj/structure/christmas_squall/proc/advance(list/players)
 	update_players(players)
 	if(length(players))
 		abandoned = world.time + 20 SECONDS
@@ -380,7 +380,7 @@
 			crosswind(players, turn(heading, -135 + 2 * rotation * (beat - 1)), phase + 1, stage_start + delay)
 	if(stage == "raise")
 		var/progress = clamp((world.time - stage_start) / (deadline - stage_start), 0, 1)
-		for(var/obj/effect/temp_visual/wind_vortex/column/hollow/column as anything in columns)
+		for(var/obj/effect/temp_visual/wind_vortex/column/christmas_planet/column as anything in columns)
 			if(!QDELETED(column))
 				column.drift(progress, deadline - stage_start)
 		if(phase == 3 && !beat)
@@ -396,23 +396,23 @@
 			beat++
 			breeze.blow_snow(breeze.nearby_snow(players), 0.9, turn(heading, -135), 0.8 SECONDS)
 			playsound(src, 'modular_aphelion/modules/christmas_planet/sound/crosswind.ogg', 38, TRUE, falloff_distance = stream.area_radius)
-	for(var/obj/effect/hollow_lift/ride as anything in lifts)
+	for(var/obj/effect/christmas_lift/ride as anything in lifts)
 		ride.advance()
 	for(var/mob/living/player as anything in players)
 		if(!can_ride(player) || (player in hits) || tree_contact(player))
 			continue
 		if(stage == "raise")
-			for(var/obj/effect/temp_visual/wind_vortex/column/hollow/column as anything in columns)
+			for(var/obj/effect/temp_visual/wind_vortex/column/christmas_planet/column as anything in columns)
 				if(QDELETED(column) || get_dist(column, player) > 1)
 					continue
 				var/turf/open/foot = column.loc
 				if(foot.wind_path_to(player.loc))
-					new /obj/effect/hollow_lift(player.loc, player, src, null, null, column)
+					new /obj/effect/christmas_lift(player.loc, player, src, null, null, column)
 					break
 		if(stage == "spin")
 			// A direct hit must carry the rider clear before the pile can refill their sail.
 			if(!(player in powder) && !(player in shoves))
-				for(var/obj/effect/hollow_fall/fall as anything in falls)
+				for(var/obj/effect/christmas_fall/fall as anything in falls)
 					if(get_dist(player, fall) <= 1)
 						set_powder(player)
 						break
@@ -422,7 +422,7 @@
 		. = next_stage(players)
 	advance_shoves()
 
-/obj/structure/hollow_squall/proc/next_stage(list/players)
+/obj/structure/christmas_squall/proc/next_stage(list/players)
 	// Replay just the launch passage. Keep riders, spent funnels and partial hits intact.
 	if(stage == "spin" && length(hits) < required_hits && spin_repeats < (phase == 1 ? 2 : 1))
 		var/passage = deadline - stage_start
@@ -463,7 +463,7 @@
 					var/direction = turn(heading, side)
 					targets |= get_ranged_target_turf(src, direction, ISDIAGONALDIR(direction) ? 4 : 5)
 			for(var/turf/target as anything in targets)
-				falls += new /obj/effect/hollow_fall(target, deadline - world.time)
+				falls += new /obj/effect/christmas_fall(target, deadline - world.time)
 		if("scatter")
 			stage = "spin"
 			spin_repeats = 0
@@ -474,7 +474,7 @@
 			// Simultaneous icicles share one crash, regardless of crowd size.
 			if(length(falls))
 				playsound(src, 'modular_aphelion/modules/christmas_planet/sound/ice_crash.ogg', 59, TRUE, falloff_distance = stream.area_radius)
-			for(var/obj/effect/hollow_fall/fall as anything in falls)
+			for(var/obj/effect/christmas_fall/fall as anything in falls)
 				fall.land()
 			for(var/mob/living/player as anything in players)
 				if(can_ride(player))
@@ -484,7 +484,7 @@
 			clear_powder()
 			deadline = round_end
 			QDEL_NULL(example)
-			for(var/obj/effect/hollow_lift/ride as anything in lifts)
+			for(var/obj/effect/christmas_lift/ride as anything in lifts)
 				if(!ride.launched)
 					qdel(ride)
 					continue
@@ -508,12 +508,12 @@
 			return
 	pose()
 
-/obj/structure/hollow_squall/proc/can_ride(mob/living/player)
+/obj/structure/christmas_squall/proc/can_ride(mob/living/player)
 	return isturf(player.loc) && !player.buckled && !player.anchored && !player.throwing && !player.incapacitated
 
 /// Start with one hit per pair of active riders. Late arrivals can't raise the
 /// target. If riders leave, keep every hit and only trim an unreachable target.
-/obj/structure/hollow_squall/proc/scale_volley(list/players, opening = FALSE)
+/obj/structure/christmas_squall/proc/scale_volley(list/players, opening = FALSE)
 	if(!opening && (required_hits == 1 || length(hits) >= required_hits))
 		return
 	var/possible = length(hits)
@@ -535,29 +535,29 @@
 		if(length(hits) == required_hits)
 			break_layer()
 
-/obj/structure/hollow_squall/proc/tree_contact(mob/living/player)
+/obj/structure/christmas_squall/proc/tree_contact(mob/living/player)
 	if(tree_safe(player))
 		return FALSE
-	var/obj/effect/hollow_spinner/tree = tree_near(player)
+	var/obj/effect/christmas_spinner/tree = tree_near(player)
 	if(!tree)
 		return FALSE
 	if(stage == "spin" && (player in powder))
 		return catch_wind(player, tree)
-	return hollow_fling(player, encounter = src)
+	return christmas_fling(player, encounter = src)
 
 /// Only the wind from an icicle can carry a rider into a rim bank.
-/datum/hollow_shove
+/datum/christmas_shove
 	var/list/steps = list()
 	var/ice = FALSE
 
 /// Store directions so a rider can steer between gust steps.
 /// Radial bursts follow the rounded distance along the original ray.
-/obj/structure/hollow_squall/proc/push_player(mob/living/player, direction, distance, radial_angle)
+/obj/structure/christmas_squall/proc/push_player(mob/living/player, direction, distance, radial_angle)
 	if(!can_ride(player))
 		return
 	var/turf/start = player.loc
 	var/turf/previous = start
-	var/datum/hollow_shove/shove = new
+	var/datum/christmas_shove/shove = new
 	shove.ice = !isnull(radial_angle)
 	for(var/i in 1 to distance)
 		if(shove.ice)
@@ -571,22 +571,22 @@
 
 /// Take one step even on a late tick. Recheck airflow, obstacles and catches
 /// on the live map before letting the player continue on the next beat.
-/obj/structure/hollow_squall/proc/advance_shoves()
+/obj/structure/christmas_squall/proc/advance_shoves()
 	for(var/mob/living/player as anything in shoves)
-		var/datum/hollow_shove/shove = shoves[player]
+		var/datum/christmas_shove/shove = shoves[player]
 		if(!(player in listeners) || !can_ride(player) || !wind_step(player, shove.steps[1], shove.ice) || length(shove.steps) == 1)
 			shoves -= player
 			continue
 		shove.steps.Cut(1, 2)
 
-/obj/structure/hollow_squall/proc/wind_step(mob/living/player, direction, ice)
+/obj/structure/christmas_squall/proc/wind_step(mob/living/player, direction, ice)
 	var/turf/open/ground = player.loc
 	var/turf/open/next = get_step(ground, direction)
 	if(!istype(next) || !ground.wind_path_to(next) || next.is_blocked_turf())
 		return FALSE
 	if(ice)
 		var/radius = get_dist_euclidean(src, next)
-		if(radius >= 9 && radius > get_dist_euclidean(src, ground) && hollow_fling(player, encounter = src))
+		if(radius >= 9 && radius > get_dist_euclidean(src, ground) && christmas_fling(player, encounter = src))
 			return FALSE
 	if(next.loc != loc.loc || get_dist(src, next) > 9)
 		return FALSE
@@ -595,10 +595,10 @@
 	return (player in hits) || (!tree_contact(player) && !catch_wind(player))
 
 /// Resolve all shadows against the original position before the first shove.
-/obj/structure/hollow_squall/proc/ice_blast(mob/living/player)
-	var/obj/effect/hollow_fall/nearest
+/obj/structure/christmas_squall/proc/ice_blast(mob/living/player)
+	var/obj/effect/christmas_fall/nearest
 	var/distance
-	for(var/obj/effect/hollow_fall/fall as anything in falls)
+	for(var/obj/effect/christmas_fall/fall as anything in falls)
 		var/range_squared = (player.x - fall.x) ** 2 + (player.y - fall.y) ** 2
 		if(range_squared <= fall.blast_radius ** 2 && (!nearest || range_squared < distance))
 			nearest = fall
@@ -609,12 +609,12 @@
 	if(!distance)
 		set_powder(player, FALSE)
 		player.Knockdown(1 SECONDS)
-		player.apply_hollow_chill()
+		player.apply_christmas_chill()
 		source = src
 	var/angle = player.loc == source.loc ? 0 : arctan(player.x - source.x, player.y - source.y)
 	push_player(player, NONE, distance < 1.5 ** 2 ? 5 : 4, angle)
 
-/obj/structure/hollow_squall/proc/call_updrafts()
+/obj/structure/christmas_squall/proc/call_updrafts()
 	stage = "raise"
 	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/updraft.ogg', 46, TRUE, falloff_distance = stream.area_radius)
 	deadline = slam_at
@@ -625,20 +625,20 @@
 		var/turf/start = get_ranged_target_turf(src, direction, ISDIAGONALDIR(direction) ? 5 : radius)
 		var/end_direction = turn(direction, i % 2 ? rotation : -rotation)
 		var/turf/end = get_ranged_target_turf(src, end_direction, ISDIAGONALDIR(end_direction) ? 4 : 5)
-		var/obj/effect/temp_visual/wind_vortex/column/hollow/column = new(start)
+		var/obj/effect/temp_visual/wind_vortex/column/christmas_planet/column = new(start)
 		column.start = start
 		column.destination = end
 		columns += column
 
-/obj/structure/hollow_squall/proc/shockwave(list/players)
-	new /obj/effect/temp_visual/hollow_wave(loc)
+/obj/structure/christmas_squall/proc/shockwave(list/players)
+	new /obj/effect/temp_visual/christmas_wave(loc)
 	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/whirl_launch.ogg', 49, TRUE, frequency = 32000, falloff_distance = stream.area_radius)
 	for(var/mob/living/player as anything in players)
 		push_player(player, get_dir(src, player) || SOUTH, 4)
 
 /// Accept only a live flight owned by this encounter. Keep the rider's hit
 /// through transfers, interruptions and re-entry until the next phrase.
-/obj/structure/hollow_squall/proc/impact(obj/effect/hollow_lift/ride)
+/obj/structure/christmas_squall/proc/impact(obj/effect/christmas_lift/ride)
 	if((stage != "spin" && stage != "recover") || !(ride in lifts) || ride.target != src || !ride.launched || ride.shot?.finish != "hit")
 		return
 	var/mob/living/player = ride.rider
@@ -651,7 +651,7 @@
 		ride.whirl.invisibility = INVISIBILITY_ABSTRACT
 	// The carrier has reached its landing tile. Mark it through the 0.55s recoil.
 	if(alpha)
-		snowballs += new /obj/effect/hollow_snowball(loc, ride.loc, 0.65 SECONDS)
+		snowballs += new /obj/effect/christmas_snowball(loc, ride.loc, 0.65 SECONDS)
 	if(length(hits) > required_hits)
 		return
 	for(var/direction in GLOB.cardinals)
@@ -667,25 +667,25 @@
 		return
 	break_layer()
 
-/obj/structure/hollow_squall/proc/break_layer()
+/obj/structure/christmas_squall/proc/break_layer()
 	snow--
 	if(!snow && phase == 3)
 		QDEL_LIST(snowballs)
 		alpha = 0
 		reset_pose()
-		new /obj/effect/temp_visual/hollow_wave(loc)
+		new /obj/effect/temp_visual/christmas_wave(loc)
 	else
 		pose()
 		recoil()
 
-/obj/structure/hollow_squall/proc/finish()
+/obj/structure/christmas_squall/proc/finish()
 	var/list/winners = practice ? null : participants & listeners
 	reset_clearing(keep_music = TRUE)
 	alpha = 0
 	snowman = new(loc, src, winners)
 
 /// Keep Vinde's airflow and sound. Ribbons of loose flakes mark the lift.
-/obj/effect/temp_visual/wind_vortex/column/hollow
+/obj/effect/temp_visual/wind_vortex/column/christmas_planet
 	duration = 5 SECONDS
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	animate_movement = NO_STEPS
@@ -696,19 +696,19 @@
 	/// Last tile reached when the giant slams.
 	var/turf/destination
 
-/obj/effect/temp_visual/wind_vortex/column/hollow/spin_up(turf/open/center)
+/obj/effect/temp_visual/wind_vortex/column/christmas_planet/spin_up(turf/open/center)
 	..()
 	color = null
 	add_overlay(mutable_appearance('modular_aphelion/modules/christmas_planet/icons/rising_snow.dmi', "rise"))
 
-/obj/effect/temp_visual/wind_vortex/column/hollow/proc/drift(progress, travel_time)
+/obj/effect/temp_visual/wind_vortex/column/christmas_planet/proc/drift(progress, travel_time)
 	var/ahead = min(1, progress + SSfastprocess.wait / travel_time)
 	var/dx = destination.x - start.x
 	var/dy = destination.y - start.y
 	// Replacing a running glide can replay the last step after a tile crossing.
 	// End just that track before rebasing so the Vinde fade keeps running.
-	animate(src, tag = "hollow_glide")
-	hollow_rebase(src, locate(start.x + round(progress * dx, 1), start.y + round(progress * dy, 1), z))
+	animate(src, tag = "christmas_glide")
+	christmas_rebase(src, locate(start.x + round(progress * dx, 1), start.y + round(progress * dy, 1), z))
 	var/px = round((start.x + ahead * dx - x) * ICON_SIZE_X, 1)
 	var/py = round((start.y + ahead * dy - y) * ICON_SIZE_Y, 1)
-	animate(src, pixel_w = px, pixel_z = py, time = SSfastprocess.wait, tag = "hollow_glide")
+	animate(src, pixel_w = px, pixel_z = py, time = SSfastprocess.wait, tag = "christmas_glide")

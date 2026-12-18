@@ -1,11 +1,11 @@
 /// The 32-frame rise plays over the opening sweep. The floor stays at y=108
 /// in that sprite, then the orbit and shell can hover independently of it.
-/obj/structure/hollow_squall/proc/finish_rise(start)
+/obj/structure/christmas_squall/proc/finish_rise(start)
 	if(icon_state == "rise" && stage_start == start)
 		pose()
 
 /// The shell turns client-side. Only its size, height and core change on a beat.
-/obj/structure/hollow_squall/proc/pose()
+/obj/structure/christmas_squall/proc/pose()
 	if(!alpha)
 		return
 	if(stage == "sweep" && icon_state == "drift")
@@ -58,15 +58,15 @@
 			animate(pixel_z = 7, time = 1.08 SECONDS, easing = SINE_EASING)
 
 /// A quick horizontal shudder leaves the vertical hover running.
-/obj/structure/hollow_squall/proc/recoil()
-	animate(src, pixel_w = 3, time = 0.05 SECONDS, flags = ANIMATION_PARALLEL, tag = "hollow_recoil")
+/obj/structure/christmas_squall/proc/recoil()
+	animate(src, pixel_w = 3, time = 0.05 SECONDS, flags = ANIMATION_PARALLEL, tag = "christmas_recoil")
 	animate(pixel_w = -3, time = 0.08 SECONDS)
 	animate(pixel_w = 1, time = 0.06 SECONDS)
 	animate(pixel_w = 0, time = 0.05 SECONDS)
-	var/obj/effect/temp_visual/hollow_spray/spray = new(loc)
+	var/obj/effect/temp_visual/christmas_spray/spray = new(loc)
 	spray.pixel_y += pixel_y + 52
 
-/obj/structure/hollow_squall/proc/reset_pose()
+/obj/structure/christmas_squall/proc/reset_pose()
 	animate(src)
 	icon = initial(icon)
 	icon_state = initial(icon_state)
@@ -80,7 +80,7 @@
 	etching?.cut_overlays()
 
 /// Both the etching and the shadow remain on the ground during the lift.
-/obj/effect/hollow_snowflake
+/obj/effect/christmas_snowflake
 	name = "snowflake"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/clearing.dmi'
 	icon_state = "etched"
@@ -91,7 +91,7 @@
 	anchored = TRUE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
-/obj/effect/hollow_snowflake/proc/cast_shadow(scale)
+/obj/effect/christmas_snowflake/proc/cast_shadow(scale)
 	cut_overlays()
 	var/mutable_appearance/shade = mutable_appearance('modular_aphelion/modules/christmas_planet/icons/shadow.dmi', "core")
 	shade.pixel_x = 176
@@ -101,7 +101,7 @@
 
 /// Each ball swells over the core, then travels to a fixed mark. Keep the
 /// visual and the collision tests on the same clock, even on late ticks.
-/obj/effect/hollow_snowball
+/obj/effect/christmas_snowball
 	name = "packed snowball"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/bank_example.dmi'
 	icon_state = "snowball"
@@ -115,9 +115,9 @@
 	var/checked = 0
 	var/launch_at
 	var/const/travel = 0.6 SECONDS
-	var/obj/effect/hollow_target/spot
+	var/obj/effect/christmas_target/spot
 
-/obj/effect/hollow_snowball/Initialize(mapload, turf/aim, windup = 0.4 SECONDS)
+/obj/effect/christmas_snowball/Initialize(mapload, turf/aim, windup = 0.4 SECONDS)
 	. = ..()
 	if(!aim)
 		return INITIALIZE_HINT_QDEL
@@ -131,13 +131,13 @@
 	animate(pixel_w = (aim.x - x) * ICON_SIZE_X, pixel_z = (aim.y - y) * ICON_SIZE_Y + 10, time = travel)
 	animate(spot, transform = matrix().Scale(0.5), time = windup + travel)
 
-/obj/effect/hollow_snowball/Destroy()
+/obj/effect/christmas_snowball/Destroy()
 	QDEL_NULL(spot)
 	return ..()
 
 /// Snow blows around the edge of the blast radius. Only the dark
 /// spot under the icicle grows. The landing tile never follows the rider.
-/obj/effect/hollow_fall
+/obj/effect/christmas_fall
 	name = "icicle shadow"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/warning.dmi'
 	icon_state = "scatter"
@@ -147,13 +147,13 @@
 	anchored = TRUE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	/// Moving point above the marker.
-	var/obj/effect/hollow_clump/clump
+	var/obj/effect/christmas_clump/clump
 	/// Growing shadow at the center.
-	var/obj/effect/hollow_target/spot
+	var/obj/effect/christmas_target/spot
 	/// Radius in tiles, shared by the wind and its warning ring.
 	var/const/blast_radius = 4.5
 
-/obj/effect/hollow_fall/Initialize(mapload, hang_time)
+/obj/effect/christmas_fall/Initialize(mapload, hang_time)
 	. = ..()
 	// The original warning is five tiles wide.
 	transform = matrix().Scale(blast_radius / 2.5)
@@ -169,14 +169,14 @@
 	animate(pixel_z = 84, time = max(0, hang_time - 0.77 SECONDS))
 	animate(pixel_z = 0, time = 0.48 SECONDS, easing = QUAD_EASING | EASE_IN)
 
-/obj/effect/hollow_fall/proc/land()
+/obj/effect/christmas_fall/proc/land()
 	QDEL_NULL(spot)
 	cut_overlays()
 	// The tip sticks just below the snow for a moment.
 	animate(clump, pixel_z = -10, time = 0, flags = ANIMATION_END_NOW)
 	QDEL_IN(clump, 0.09 SECONDS)
 	clump = null
-	var/obj/effect/temp_visual/hollow_puff/burst = new(loc)
+	var/obj/effect/temp_visual/christmas_puff/burst = new(loc)
 	burst.transform = matrix().Scale(blast_radius / 3.5)
 	name = "loose powder"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/winter.dmi'
@@ -189,12 +189,12 @@
 	gleam.pixel_y = 12
 	add_overlay(gleam)
 
-/obj/effect/hollow_fall/Destroy()
+/obj/effect/christmas_fall/Destroy()
 	QDEL_NULL(spot)
 	QDEL_NULL(clump)
 	return ..()
 
-/obj/effect/hollow_target
+/obj/effect/christmas_target
 	name = "shadow"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/target.dmi'
 	icon_state = "shadow"
@@ -205,7 +205,7 @@
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
 /// The tip at (24,111) lands at the center of the 32-pixel tile.
-/obj/effect/hollow_clump
+/obj/effect/christmas_clump
 	name = "falling icicle"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/icicle.dmi'
 	icon_state = "tremble"
@@ -218,7 +218,7 @@
 
 /// The burst and the wind shield both start at #bedef9. Stretch the
 /// shading to the snowbank's #91adcf, keeping the white crests and alpha.
-/proc/hollow_burst_tint()
+/proc/christmas_burst_tint()
 	return list(
 		1.83, 1.37, 0.80, 0,
 		0, 0, 0, 0,
@@ -229,7 +229,7 @@
 
 /// A landing scatters the village powder in all directions. The wind shield
 /// instead sends a narrow stream back along the incoming attack.
-/obj/effect/temp_visual/hollow_puff
+/obj/effect/temp_visual/christmas_puff
 	name = "blowing powder"
 	// These broad translucent sprites should receive lighting without
 	// casting the game plane's dark contact shadow across the snow.
@@ -242,8 +242,8 @@
 	duration = 0.75 SECONDS
 	randomdir = FALSE
 
-/obj/effect/temp_visual/hollow_puff/Initialize(mapload, direction)
-	color = hollow_burst_tint()
+/obj/effect/temp_visual/christmas_puff/Initialize(mapload, direction)
+	color = christmas_burst_tint()
 	if(direction)
 		duration = 0.55 SECONDS
 		icon = 'modular_aphelion/modules/christmas_planet/icons/powder.dmi'
@@ -255,7 +255,7 @@
 		animate(src, alpha = 0, time = duration, easing = QUAD_EASING | EASE_IN)
 	return ..()
 
-/obj/effect/temp_visual/hollow_spray
+/obj/effect/temp_visual/christmas_spray
 	name = "flying snow"
 	plane = MASSIVE_OBJ_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
@@ -266,7 +266,7 @@
 	duration = 0.6 SECONDS
 	randomdir = FALSE
 
-/obj/effect/temp_visual/hollow_wave
+/obj/effect/temp_visual/christmas_wave
 	name = "snow shockwave"
 	plane = MASSIVE_OBJ_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
@@ -277,15 +277,15 @@
 	duration = 0.8 SECONDS
 	randomdir = FALSE
 
-/obj/effect/temp_visual/hollow_wave/Initialize(mapload)
+/obj/effect/temp_visual/christmas_wave/Initialize(mapload)
 	. = ..()
-	color = hollow_burst_tint()
-	new /obj/effect/temp_visual/hollow_puff(loc)
-	new /obj/effect/temp_visual/hollow_spray(loc)
+	color = christmas_burst_tint()
+	new /obj/effect/temp_visual/christmas_puff(loc)
+	new /obj/effect/temp_visual/christmas_spray(loc)
 	transform = matrix().Scale(0.6)
 	animate(src, transform = matrix().Scale(3.6), alpha = 0, time = duration)
 
-/obj/effect/hollow_spinner
+/obj/effect/christmas_spinner
 	name = "spinning Christmas tree"
 	desc = "It spins menacingly!"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/fir.dmi'
@@ -301,7 +301,7 @@
 	/// Mirror the entire tree, including its branch trails, for the opposite bank.
 	var/spin_direction = 1
 
-/obj/effect/hollow_spinner/proc/set_spin(spin, active)
+/obj/effect/christmas_spinner/proc/set_spin(spin, active)
 	if(spin != spin_direction)
 		spin_direction = spin
 		transform = matrix().Scale(spin, 1)
@@ -317,7 +317,7 @@
 	add_overlay(streaks)
 
 /// Short, fading tracks mark which way the trunk is crossing the clearing.
-/obj/effect/temp_visual/hollow_track
+/obj/effect/temp_visual/christmas_track
 	icon = 'modular_aphelion/modules/christmas_planet/icons/snow_wind.dmi'
 	icon_state = "track"
 	randomdir = FALSE
@@ -325,6 +325,6 @@
 	layer = BELOW_MOB_LAYER
 	blocks_emissive = EMISSIVE_BLOCK_NONE
 
-/obj/effect/temp_visual/hollow_track/Initialize(mapload)
+/obj/effect/temp_visual/christmas_track/Initialize(mapload)
 	. = ..()
 	animate(src, alpha = 0, time = duration)

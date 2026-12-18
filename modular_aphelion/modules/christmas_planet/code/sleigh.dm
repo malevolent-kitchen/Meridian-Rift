@@ -1,5 +1,5 @@
 /// The harness uses normal pulling. The first buckle is the front seat, followed by two places on the bench.
-/obj/structure/peppermint_sleigh
+/obj/structure/christmas_sleigh
 	name = "holiday sleigh"
 	desc = "It's a sleigh! Room for three."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/sleigh.dmi'
@@ -22,13 +22,13 @@
 	/// A parked sleigh must not keep its fading track alive.
 	var/datum/weakref/last_track
 
-/obj/structure/peppermint_sleigh/Initialize(mapload)
+/obj/structure/christmas_sleigh/Initialize(mapload)
 	. = ..()
 	register_context()
 	harness = mutable_appearance('modular_aphelion/modules/christmas_planet/icons/reins.dmi', "harness")
 	add_overlay(mutable_appearance(icon, "rail", ABOVE_MOB_LAYER))
 
-/obj/structure/peppermint_sleigh/add_context(atom/source, list/context, obj/item/held_item, mob/user)
+/obj/structure/christmas_sleigh/add_context(atom/source, list/context, obj/item/held_item, mob/user)
 	. = ..()
 	if(!held_item && ishuman(user) && !user.buckled && user != puller && length(buckled_mobs) < max_buckled_mobs)
 		context[SCREENTIP_CONTEXT_RMB] = "Board sleigh"
@@ -44,13 +44,13 @@
 	return CONTEXTUAL_SCREENTIP_SET
 
 /// A seated rider can obscure much of the drop target. Use the same buckle checks either way.
-/obj/structure/peppermint_sleigh/attack_hand_secondary(mob/user, list/modifiers)
+/obj/structure/christmas_sleigh/attack_hand_secondary(mob/user, list/modifiers)
 	. = ..()
 	if(. != SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN && ishuman(user) && user.can_perform_action(src))
 		user_buckle_mob(user, user)
 	return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 
-/obj/structure/peppermint_sleigh/click_alt(mob/user)
+/obj/structure/christmas_sleigh/click_alt(mob/user)
 	if(!ishuman(user) || !Adjacent(user))
 		return NONE
 	if(user == puller)
@@ -91,11 +91,11 @@
 	. = ..()
 	check_pulling(only_pulling = TRUE)
 
-/obj/structure/peppermint_sleigh/can_be_pulled(atom/movable/user, force)
+/obj/structure/christmas_sleigh/can_be_pulled(atom/movable/user, force)
 	return istype(user, /obj/effect/abstract/sleigh_hitch) && !pulledby && ..()
 
 /// Changing pull targets, separation and deletion of either end all release the harness.
-/obj/structure/peppermint_sleigh/set_pulledby(new_pulledby)
+/obj/structure/christmas_sleigh/set_pulledby(new_pulledby)
 	if(new_pulledby == pulledby)
 		return FALSE
 	if(puller)
@@ -110,17 +110,17 @@
 	face_puller()
 	take_reins()
 
-/obj/structure/peppermint_sleigh/is_buckle_possible(mob/living/target, force, check_loc)
+/obj/structure/christmas_sleigh/is_buckle_possible(mob/living/target, force, check_loc)
 	return target != puller && ishuman(target) && ..()
 
-/obj/structure/peppermint_sleigh/post_buckle_mob(mob/living/buckled_mob)
+/obj/structure/christmas_sleigh/post_buckle_mob(mob/living/buckled_mob)
 	. = ..()
 	RegisterSignal(buckled_mob, COMSIG_ATOM_TRIED_PASS, PROC_REF(pass_rider))
 	seat_riders()
 	if(puller && length(buckled_mobs) == 1)
 		take_reins()
 
-/obj/structure/peppermint_sleigh/post_unbuckle_mob(mob/living/unbuckled_mob)
+/obj/structure/christmas_sleigh/post_unbuckle_mob(mob/living/unbuckled_mob)
 	. = ..()
 	UnregisterSignal(unbuckled_mob, COMSIG_ATOM_TRIED_PASS)
 	unbuckled_mob.remove_offsets(type, animate = FALSE)
@@ -132,12 +132,12 @@
 		take_reins()
 
 /// Like the golf cart bench, riders share a turf during Move and must pass each other.
-/obj/structure/peppermint_sleigh/proc/pass_rider(mob/living/source, atom/movable/mover)
+/obj/structure/christmas_sleigh/proc/pass_rider(mob/living/source, atom/movable/mover)
 	SIGNAL_HANDLER
 	if(mover in buckled_mobs)
 		return COMSIG_COMPONENT_PERMIT_PASSAGE
 
-/obj/structure/peppermint_sleigh/proc/seat_riders()
+/obj/structure/christmas_sleigh/proc/seat_riders()
 	var/static/list/seats = list(
 		TEXT_SOUTH = list(vector(0, 8), vector(-8, 18), vector(8, 18)),
 		TEXT_NORTH = list(vector(0, 13), vector(8, 1), vector(-8, 1)),
@@ -153,7 +153,7 @@
 		if(rider.dir != dir)
 			rider.setDir(dir)
 
-/obj/structure/peppermint_sleigh/proc/face_puller()
+/obj/structure/christmas_sleigh/proc/face_puller()
 	var/facing = get_dir(src, pulledby)
 	if(ISDIAGONALDIR(facing))
 		facing &= EAST | WEST
@@ -161,7 +161,7 @@
 		setDir(facing)
 	seat_riders()
 
-/obj/structure/peppermint_sleigh/proc/take_reins()
+/obj/structure/christmas_sleigh/proc/take_reins()
 	if(length(buckled_mobs))
 		var/mob/living/rider = buckled_mobs[1]
 		var/obj/item/hand_item/sleigh_reins/grip = new(src)
@@ -173,17 +173,17 @@
 			balloon_alert(rider, "free a hand for the reins!")
 	draw_reins()
 
-/obj/structure/peppermint_sleigh/proc/change_hand(obj/item/source, mob/holder, hand_index)
+/obj/structure/christmas_sleigh/proc/change_hand(obj/item/source, mob/holder, hand_index)
 	SIGNAL_HANDLER
 	for(var/datum/beam/held/leash/sleigh/line as anything in lines)
 		line.set_hand(hand_index)
 
-/obj/structure/peppermint_sleigh/proc/release_reins()
+/obj/structure/christmas_sleigh/proc/release_reins()
 	SIGNAL_HANDLER
 	reins = null
 	draw_reins()
 
-/obj/structure/peppermint_sleigh/proc/draw_reins()
+/obj/structure/christmas_sleigh/proc/draw_reins()
 	QDEL_LIST(lines)
 	if(!pulledby || QDELETED(src))
 		return
@@ -220,12 +220,12 @@
 	inhand_icon_state = null
 
 /obj/item/hand_item/sleigh_reins/attack_self(mob/living/user)
-	var/obj/structure/peppermint_sleigh/sleigh = user.buckled
+	var/obj/structure/christmas_sleigh/sleigh = user.buckled
 	if(istype(sleigh) && sleigh.reins == src && sleigh.puller)
 		sleigh.puller.balloon_alert(sleigh.puller, "a tug on the reins!")
 
 /// Only the outer Move sees the actual endpoints of a two-step diagonal, including a blocked second half.
-/obj/structure/peppermint_sleigh/Move(atom/newloc, direct, glide_size_override = 0, update_dir = TRUE)
+/obj/structure/christmas_sleigh/Move(atom/newloc, direct, glide_size_override = 0, update_dir = TRUE)
 	var/turf/start = loc
 	. = ..()
 	if(moving_diagonally || loc == start)
@@ -247,9 +247,9 @@
 	last_track = WEAKREF(next)
 
 /// Edge tiles include snow. Skip steps wholly inside the pond and moves off the trail onto other floors.
-/obj/structure/peppermint_sleigh/proc/crosses_snow(turf/start, turf/end)
-	var/from_ice = istype(start, /turf/open/floor/peppermint_ice)
-	var/to_ice = istype(end, /turf/open/floor/peppermint_ice)
+/obj/structure/christmas_sleigh/proc/crosses_snow(turf/start, turf/end)
+	var/from_ice = istype(start, /turf/open/floor/christmas_lake)
+	var/to_ice = istype(end, /turf/open/floor/christmas_lake)
 	if(from_ice && to_ice)
 		return start.smoothing_junction != ALL_SMOOTHING_JUNCTIONS || end.smoothing_junction != ALL_SMOOTHING_JUNCTIONS
 	return (from_ice || istype(start, /turf/open/misc/snow)) && (to_ice || istype(end, /turf/open/misc/snow))
@@ -270,7 +270,7 @@
 /obj/effect/temp_visual/skate_mark/sleigh/Initialize(mapload, from, to_dir = 0)
 	. = ..()
 	var/icon/snow
-	for(var/turf/open/floor/peppermint_ice/ice in RANGE_TURFS(1, src))
+	for(var/turf/open/floor/christmas_lake/ice in RANGE_TURFS(1, src))
 		if(!snow)
 			snow = icon(icon, icon_state)
 			snow.DrawBox(COLOR_WHITE, 1, 1, snow.Width(), snow.Height())

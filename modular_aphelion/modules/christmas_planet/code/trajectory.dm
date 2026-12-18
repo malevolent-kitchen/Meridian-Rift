@@ -1,9 +1,9 @@
 // Paths use tiles east and south of the anomaly, with positive clockwise angles.
 // Time on a path is in deciseconds, like world.time.
-#define HOLLOW_SHOT_STEPS 145
-#define HOLLOW_SHOT_STEP (0.01 SECONDS)
+#define CHRISTMAS_SHOT_STEPS 145
+#define CHRISTMAS_SHOT_STEP (0.01 SECONDS)
 
-/obj/effect/hollow_spinner
+/obj/effect/christmas_spinner
 	/// The one-shot sprite rises, settles and spins up before the branches can hit.
 	var/rooted_until
 	/// Each fir starts its own path, including the one that joins in phase three.
@@ -13,26 +13,26 @@
 	/// Future positions sampled lazily and shared by every rider this tick.
 	var/list/future = list()
 
-/obj/structure/hollow_squall/proc/plant_tree()
+/obj/structure/christmas_squall/proc/plant_tree()
 	var/index = length(trees) + 1
 	var/vector/start = tree_at(index, 0)
-	var/obj/effect/hollow_spinner/tree = new(locate(x + round(start.x, 1), y - round(start.y, 1), z))
+	var/obj/effect/christmas_spinner/tree = new(locate(x + round(start.x, 1), y - round(start.y, 1), z))
 	trees += tree
-	hollow_anchor(tree, x + start.x, y - start.y)
+	christmas_anchor(tree, x + start.x, y - start.y)
 	tree.set_spin(index % 2 ? 1 : -1, FALSE)
 	tree.icon_state = "rise"
 	tree.rooted_until = world.time + 3.8 SECONDS
 
 /// Integrate a linear acceleration over the first second of travel. Use the
 /// same clock for the trunk, the client frames and the next server update.
-/obj/effect/hollow_spinner/proc/travel_time(now)
+/obj/effect/christmas_spinner/proc/travel_time(now)
 	var/age = max(0, now - rooted_until)
 	return age < 1 SECONDS ? age * age / (2 SECONDS) : age - 0.5 SECONDS
 
-/obj/structure/hollow_squall/proc/tree_speed()
+/obj/structure/christmas_squall/proc/tree_speed()
 	return TODEGREES(phase == 1 ? 0.32 : phase == 2 ? 0.42 : 0.51) / (1 SECONDS)
 
-/obj/structure/hollow_squall/proc/tree_at(index, travel)
+/obj/structure/christmas_squall/proc/tree_at(index, travel)
 	if(index == 3)
 		return vector(6.7 * cos(TODEGREES(0.6) - travel), 4.9 * sin(TODEGREES(1.2) - 2 * travel))
 	var/angle = travel + (index - 1) * 180
@@ -41,13 +41,13 @@
 		radius -= 2.45 * max(0, cos(3 * travel + (index - 1) * 180))
 	return vector(radius * cos(angle), radius * sin(angle))
 
-/obj/structure/hollow_squall/proc/move_trees()
+/obj/structure/christmas_squall/proc/move_trees()
 	var/speed = tree_speed()
 	// Sample the sharp inward turns at the fir sprite's 20 fps.
 	var/frames = ceil(SSfastprocess.wait / (0.05 SECONDS))
 	var/frame_time = SSfastprocess.wait / frames
 	for(var/i in 1 to length(trees))
-		var/obj/effect/hollow_spinner/tree = trees[i]
+		var/obj/effect/christmas_spinner/tree = trees[i]
 		if(world.time < tree.rooted_until)
 			continue
 		if(!tree.position)
@@ -59,9 +59,9 @@
 		tree.future.Cut()
 		var/vector/point = tree_at(i, tree.orbit)
 		tree.position = point
-		hollow_anchor(tree, x + point.x, y - point.y)
+		christmas_anchor(tree, x + point.x, y - point.y)
 		if(elapsed)
-			var/obj/effect/temp_visual/hollow_track/track = new(tree.loc)
+			var/obj/effect/temp_visual/christmas_track/track = new(tree.loc)
 			track.pixel_w = tree.pixel_w
 			track.pixel_z = tree.pixel_z
 		for(var/frame in 1 to frames)
@@ -77,15 +77,15 @@
 
 /// Keep the server on the current tile while the client glides to the next
 /// sample. Rebase both ends on that tile, including when the anchor changes.
-/proc/hollow_anchor(atom/movable/part, px, py)
+/proc/christmas_anchor(atom/movable/part, px, py)
 	var/turf/anchor = locate(round(px, 1), round(py, 1), part.z)
 	if(part.loc != anchor)
 		part.forceMove(anchor)
 	part.pixel_w = round((px - anchor.x) * ICON_SIZE_X, 1)
 	part.pixel_z = round((py - anchor.y) * ICON_SIZE_Y, 1)
 
-/obj/structure/hollow_squall/proc/tree_near(mob/living/player)
-	for(var/obj/effect/hollow_spinner/tree as anything in trees)
+/obj/structure/christmas_squall/proc/tree_near(mob/living/player)
+	for(var/obj/effect/christmas_spinner/tree as anything in trees)
 		if(!tree.position)
 			continue
 		var/dx = player.x - x - tree.position.x
@@ -93,7 +93,7 @@
 		if(dx * dx + dy * dy < 0.96 * 0.96)
 			return tree
 
-/obj/effect/hollow_whirl
+/obj/effect/christmas_whirl
 	name = "low whirlwind"
 	desc = "Round and round..."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/whirl.dmi'
@@ -112,7 +112,7 @@
 	/// Riders already in orbit keep their turn after the funnel disappears.
 	var/spent = FALSE
 
-/obj/effect/hollow_whirl/Initialize(mapload)
+/obj/effect/christmas_whirl/Initialize(mapload)
 	. = ..()
 	var/mutable_appearance/streamers = mutable_appearance('modular_aphelion/modules/christmas_planet/icons/streamers.dmi', "curl")
 	// Draw at the foot of the funnel. The parent mirrors both for reverse spins.
@@ -120,7 +120,7 @@
 	add_overlay(streamers)
 
 /// Keep the circling flakes attached through clothing changes and wind rides.
-/obj/effect/overlay/hollow_powder
+/obj/effect/overlay/christmas_powder
 	icon = 'modular_aphelion/modules/christmas_planet/icons/snow_wake.dmi'
 	icon_state = "powder"
 	pixel_x = -16
@@ -129,8 +129,8 @@
 	layer = ABOVE_ALL_MOB_LAYER
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
-/obj/structure/hollow_squall/proc/set_powder(mob/living/player, enabled = TRUE)
-	var/obj/effect/overlay/hollow_powder/flakes = powder[player]
+/obj/structure/christmas_squall/proc/set_powder(mob/living/player, enabled = TRUE)
+	var/obj/effect/overlay/christmas_powder/flakes = powder[player]
 	if(enabled)
 		if(!flakes)
 			flakes = new
@@ -141,11 +141,11 @@
 		player.vis_contents -= flakes
 		qdel(flakes)
 
-/obj/structure/hollow_squall/proc/clear_powder()
+/obj/structure/christmas_squall/proc/clear_powder()
 	for(var/mob/living/player as anything in powder)
 		set_powder(player, FALSE)
 
-/obj/effect/temp_visual/hollow_rebound
+/obj/effect/temp_visual/christmas_rebound
 	icon = 'modular_aphelion/modules/christmas_planet/icons/snow_wake.dmi'
 	icon_state = "burst"
 	pixel_x = -16
@@ -154,20 +154,20 @@
 	randomdir = FALSE
 	duration = 0.5 SECONDS
 
-/obj/effect/temp_visual/hollow_rebound/Initialize(mapload, vector/point, height)
+/obj/effect/temp_visual/christmas_rebound/Initialize(mapload, vector/point, height)
 	. = ..()
 	if(!point)
 		return INITIALIZE_HINT_QDEL
 	pixel_x += round((point.x - round(point.x, 1)) * ICON_SIZE_X, 1)
 	pixel_y += round(height - (point.y - round(point.y, 1)) * ICON_SIZE_Y, 1)
 
-/obj/structure/hollow_squall/proc/start_whirls()
+/obj/structure/christmas_squall/proc/start_whirls()
 	var/count = max(3, required_hits)
 	for(var/i in 0 to count - 1)
 		var/angle = dir2angle(heading) - 90 + i * 360 / count
 		var/radius = 4.6 + 0.35 * sin(TODEGREES(attempt + i))
 		var/vector/point = vector(radius * cos(angle), radius * sin(angle))
-		var/obj/effect/hollow_whirl/whirl = new(locate(x + round(point.x, 1), y - round(point.y, 1), z))
+		var/obj/effect/christmas_whirl/whirl = new(locate(x + round(point.x, 1), y - round(point.y, 1), z))
 		whirl.position = point
 		whirl.spin = sign(rotation) * (i % 2 ? 1 : -1)
 		whirl.transform = matrix().Scale(whirl.spin, 0.72)
@@ -176,13 +176,13 @@
 		whirls += whirl
 
 /// Powdered riders can also take a running start off a passing branch.
-/obj/structure/hollow_squall/proc/catch_wind(mob/living/player, obj/effect/hollow_spinner/tree)
+/obj/structure/christmas_squall/proc/catch_wind(mob/living/player, obj/effect/christmas_spinner/tree)
 	if(stage != "spin" || !(player in powder) || !isturf(player.loc))
 		return FALSE
 	var/vector/point = vector(player.x - x, y - player.y)
-	var/obj/effect/hollow_whirl/caught
+	var/obj/effect/christmas_whirl/caught
 	if(!tree)
-		for(var/obj/effect/hollow_whirl/whirl as anything in whirls)
+		for(var/obj/effect/christmas_whirl/whirl as anything in whirls)
 			if(whirl.spent)
 				continue
 			var/vector/delta = point - whirl.position
@@ -191,26 +191,26 @@
 				break
 		if(!caught)
 			return FALSE
-	var/obj/effect/hollow_lift/ride = new(player.loc, player, src, caught, tree)
+	var/obj/effect/christmas_lift/ride = new(player.loc, player, src, caught, tree)
 	return !QDELETED(ride)
 
 /// A shot stores only the launch, each bank and the final point. The z
 /// component of each node is the time of contact relative to release.
-/datum/hollow_shot
+/datum/christmas_shot
 	var/list/nodes = list()
 	var/finish = "out"
-	var/obj/effect/hollow_whirl/destination
+	var/obj/effect/christmas_whirl/destination
 	var/segment = 1
 
 /// The leading branch kicks slightly outward from its tangent.
-/proc/hollow_bat(index, vector/delta)
+/proc/christmas_bat(index, vector/delta)
 	var/angle = arctan(delta.x, delta.y) + (index % 2 ? 1 : -1) * TODEGREES(1.28)
 	return vector(15 * cos(angle), 15 * sin(angle))
 
 /// Sample collisions every hundredth of a second, even on slow server ticks.
 /// A tree can only bat us again after we clear its branches.
-/obj/structure/hollow_squall/proc/trace_shot(vector/start, vector/velocity, obj/effect/hollow_whirl/from, last_tree = 0)
-	var/datum/hollow_shot/shot = new
+/obj/structure/christmas_squall/proc/trace_shot(vector/start, vector/velocity, obj/effect/christmas_whirl/from, last_tree = 0)
+	var/datum/christmas_shot/shot = new
 	var/px = start.x
 	var/py = start.y
 	var/elapsed = 0
@@ -218,17 +218,17 @@
 	// Allow another five pixels at the shell's edge, including on bank shots.
 	var/core = 1.7 - (phase - 1) * 0.12
 	var/rate = tree_speed()
-	var/vector/step_delta = velocity * (HOLLOW_SHOT_STEP / (1 SECONDS))
-	for(var/sample in 1 to HOLLOW_SHOT_STEPS)
+	var/vector/step_delta = velocity * (CHRISTMAS_SHOT_STEP / (1 SECONDS))
+	for(var/sample in 1 to CHRISTMAS_SHOT_STEPS)
 		px += step_delta.x
 		py += step_delta.y
-		elapsed = sample * HOLLOW_SHOT_STEP
+		elapsed = sample * CHRISTMAS_SHOT_STEP
 		if(px * px + py * py <= core * core)
 			shot.finish = "hit"
 			break
 		if(max(abs(px), abs(py)) >= 9.25)
 			break
-		for(var/obj/effect/hollow_whirl/whirl as anything in whirls)
+		for(var/obj/effect/christmas_whirl/whirl as anything in whirls)
 			if(whirl == from || whirl.spent)
 				continue
 			var/wx = px - whirl.position.x
@@ -240,9 +240,9 @@
 		if(shot.destination)
 			break
 		for(var/i in 1 to length(trees))
-			var/obj/effect/hollow_spinner/tree = trees[i]
+			var/obj/effect/christmas_spinner/tree = trees[i]
 			if(!length(tree.future))
-				tree.future.len = HOLLOW_SHOT_STEPS
+				tree.future.len = CHRISTMAS_SHOT_STEPS
 			if(!tree.future[sample])
 				tree.future[sample] = tree_at(i, tree.orbit + rate * elapsed)
 			var/vector/branch = tree.future[sample]
@@ -255,7 +255,7 @@
 			if(last_tree == i)
 				continue
 			shot.nodes += vector(px, py, elapsed)
-			step_delta = hollow_bat(i, vector(dx, dy)) * (HOLLOW_SHOT_STEP / (1 SECONDS))
+			step_delta = christmas_bat(i, vector(dx, dy)) * (CHRISTMAS_SHOT_STEP / (1 SECONDS))
 			last_tree = i
 			from = null
 			break
@@ -264,23 +264,23 @@
 
 /// Lead the branch by the travel time to contact. This uses the same moving
 /// targets as a rider without taking a seat, registering a launch or scoring.
-/obj/structure/hollow_squall/proc/pitch_snow(index)
-	var/obj/effect/hollow_spinner/fir = trees[index]
+/obj/structure/christmas_squall/proc/pitch_snow(index)
+	var/obj/effect/christmas_spinner/fir = trees[index]
 	var/vector/tree = tree_at(index, fir.orbit + tree_speed() * 0.32 SECONDS)
 	var/angle = arctan(-tree.x, -tree.y) - (index % 2 ? 1 : -1) * TODEGREES(1.28)
 	var/vector/offset = vector(cos(angle), sin(angle))
-	var/datum/hollow_shot/path = trace_shot(tree + offset * 4.25, offset * -9.5, null)
+	var/datum/christmas_shot/path = trace_shot(tree + offset * 4.25, offset * -9.5, null)
 	example = new(loc, path)
 
-/obj/effect/temp_visual/hollow_example
+/obj/effect/temp_visual/christmas_example
 	name = "loose snow"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/bank_example.dmi'
 	icon_state = "snowball"
 	layer = ABOVE_MOB_LAYER
 	randomdir = FALSE
-	var/obj/effect/overlay/hollow_shade/shade
+	var/obj/effect/overlay/christmas_shade/shade
 
-/obj/effect/temp_visual/hollow_example/Initialize(mapload, datum/hollow_shot/path)
+/obj/effect/temp_visual/christmas_example/Initialize(mapload, datum/christmas_shot/path)
 	if(!path)
 		..()
 		return INITIALIZE_HINT_QDEL
@@ -298,12 +298,12 @@
 		animate(shade, pixel_w = px, pixel_z = py, time = step_time, flags = chain)
 		previous = point.z
 
-/obj/effect/temp_visual/hollow_example/Destroy()
+/obj/effect/temp_visual/christmas_example/Destroy()
 	QDEL_NULL(shade)
 	return ..()
 
 /// A separate ground mark shows where the rider will land.
-/obj/effect/overlay/hollow_shade
+/obj/effect/overlay/christmas_shade
 	icon = 'modular_aphelion/modules/christmas_planet/icons/bank_example.dmi'
 	icon_state = "shade"
 	layer = BELOW_MOB_LAYER
@@ -314,23 +314,23 @@
 
 /// The carrier owns all visual offsets. Dropping out of the wind never
 /// changes the rider's speed, posture or transform.
-/obj/effect/hollow_lift
+/obj/effect/christmas_lift
 	name = "rising snow"
 	anchored = TRUE
 	animate_movement = NO_STEPS
 	layer = ABOVE_MOB_LAYER
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	movement_type = FLOATING
-	var/obj/structure/hollow_squall/target
+	var/obj/structure/christmas_squall/target
 	var/mob/living/rider
-	var/obj/effect/overlay/hollow_shade/shade
+	var/obj/effect/overlay/christmas_shade/shade
 	/// The current orbit or the source of the last launch, including tree banks.
-	var/obj/effect/hollow_whirl/whirl
+	var/obj/effect/christmas_whirl/whirl
 	/// All passengers share the same moving turf. Steering only shifts their sprites.
-	var/obj/effect/temp_visual/wind_vortex/column/hollow/column
+	var/obj/effect/temp_visual/wind_vortex/column/christmas_planet/column
 	var/next_steer = 0
 	/// Releasing uses the same shot that lit the core.
-	var/datum/hollow_shot/shot
+	var/datum/christmas_shot/shot
 	var/launched = FALSE
 	var/links = 0
 	var/angle
@@ -341,7 +341,7 @@
 	var/image/core_glow
 	var/client/viewer
 
-/obj/effect/hollow_lift/Initialize(mapload, mob/living/player, obj/structure/hollow_squall/giant, obj/effect/hollow_whirl/caught, obj/effect/hollow_spinner/tree, obj/effect/temp_visual/wind_vortex/column/hollow/column)
+/obj/effect/christmas_lift/Initialize(mapload, mob/living/player, obj/structure/christmas_squall/giant, obj/effect/christmas_whirl/caught, obj/effect/christmas_spinner/tree, obj/effect/temp_visual/wind_vortex/column/christmas_planet/column)
 	. = ..()
 	if(!player || !giant || !player.forceMove(src) || player.loc != src)
 		return INITIALIZE_HINT_QDEL
@@ -355,7 +355,7 @@
 	var/vector/point = vector(x - giant.x, giant.y - y)
 	if(tree)
 		var/index = giant.trees.Find(tree)
-		shot = giant.trace_shot(point, hollow_bat(index, point - tree.position), null, index)
+		shot = giant.trace_shot(point, christmas_bat(index, point - tree.position), null, index)
 		rebound(point, 0)
 		launch()
 	else if(caught)
@@ -369,7 +369,7 @@
 /// Keep input on its own animation track, within half a tile of the wind.
 /// Project diagonal and tangential movement onto the rim so riders can turn
 /// there without ever moving the column, its pickup zone or other riders.
-/obj/effect/hollow_lift/relaymove(mob/living/user, direction)
+/obj/effect/christmas_lift/relaymove(mob/living/user, direction)
 	if(user != rider || QDELETED(column) || world.time < next_steer || user.incapacitated || !(direction in GLOB.alldirs))
 		return FALSE
 	var/bearing = dir2angle(direction)
@@ -387,15 +387,15 @@
 	steer(px, py)
 	return TRUE
 
-/obj/effect/hollow_lift/proc/steer(px, py)
-	animate(src, pixel_x = px, pixel_y = py, time = 0.1 SECONDS, flags = ANIMATION_PARALLEL, tag = "hollow_steer")
-	animate(shade, pixel_x = px, pixel_y = py - 12, time = 0.1 SECONDS, flags = ANIMATION_PARALLEL, tag = "hollow_steer")
+/obj/effect/christmas_lift/proc/steer(px, py)
+	animate(src, pixel_x = px, pixel_y = py, time = 0.1 SECONDS, flags = ANIMATION_PARALLEL, tag = "christmas_steer")
+	animate(shade, pixel_x = px, pixel_y = py - 12, time = 0.1 SECONDS, flags = ANIMATION_PARALLEL, tag = "christmas_steer")
 
 /// A faded column still protects its passengers until touchdown.
-/obj/effect/hollow_lift/proc/soar(now)
+/obj/effect/christmas_lift/proc/soar(now)
 	// Start from the same endpoint as the column without interrupting steering.
-	animate(src, tag = "hollow_glide")
-	animate(shade, tag = "hollow_glide")
+	animate(src, tag = "christmas_glide")
+	animate(shade, tag = "christmas_glide")
 	if(column)
 		var/turf/open/next = column.loc
 		var/turf/open/ground = loc
@@ -409,7 +409,7 @@
 	var/drift_y = column?.pixel_z || 0
 	var/mid_x = (pixel_w + drift_x) / 2
 	var/mid_y = (shade.pixel_z + drift_y) / 2
-	animate(shade, pixel_w = drift_x, pixel_z = drift_y, time = SSfastprocess.wait, tag = "hollow_glide")
+	animate(shade, pixel_w = drift_x, pixel_z = drift_y, time = SSfastprocess.wait, tag = "christmas_glide")
 	for(var/step in 1 to 2)
 		var/at = now + step * interval
 		var/age = at - started
@@ -421,11 +421,11 @@
 		var/height = rise * (79 + 3 * sin(turn_angle) + 2 * sin(2 * turn_angle))
 		var/matrix/lean = turn(matrix(), 22 * rise * sin(turn_angle))
 		if(step == 1)
-			animate(src, pixel_w = round(mid_x, 1), pixel_z = round(mid_y + height, 1), transform = lean, time = interval, tag = "hollow_glide")
+			animate(src, pixel_w = round(mid_x, 1), pixel_z = round(mid_y + height, 1), transform = lean, time = interval, tag = "christmas_glide")
 		else
 			animate(pixel_w = drift_x, pixel_z = round(drift_y + height, 1), transform = lean, time = interval)
 
-/obj/effect/hollow_lift/proc/capture(obj/effect/hollow_whirl/caught, vector/point, now)
+/obj/effect/christmas_lift/proc/capture(obj/effect/christmas_whirl/caught, vector/point, now)
 	if(launched)
 		links++
 		rebound(point, 18)
@@ -438,11 +438,11 @@
 	last_update = now
 	aim_shot(0)
 
-/obj/effect/hollow_lift/proc/orbit_position(bearing = angle)
+/obj/effect/christmas_lift/proc/orbit_position(bearing = angle)
 	var/radius = 1.14 + 0.12 * min(2, links)
 	return whirl.position + vector(cos(bearing), sin(bearing)) * radius
 
-/obj/effect/hollow_lift/proc/aim_shot(age, brake = FALSE)
+/obj/effect/christmas_lift/proc/aim_shot(age, brake = FALSE)
 	var/vector/point = orbit_position()
 	var/speed = whirl.spin * min(18, 10.5 + 2.3 * min(1, age) + 2 * links)
 	shot = target.trace_shot(point, vector(-sin(angle), cos(angle)) * speed, whirl)
@@ -457,7 +457,7 @@
 	fly_to(orbit_position(ahead), 14 + 3 * sin(2 * ahead), 25 * cos(ahead) * whirl.spin, SSfastprocess.wait / 2, ANIMATION_CONTINUE)
 
 /// Only the rider whose shot will connect sees the gold core.
-/obj/effect/hollow_lift/proc/show_core(client/recipient)
+/obj/effect/christmas_lift/proc/show_core(client/recipient)
 	if(viewer == recipient)
 		return
 	if(viewer)
@@ -471,7 +471,7 @@
 	viewer.images += core_glow
 
 /// Slow through the inward firing arc and grant extra time on a bank shot.
-/obj/effect/hollow_lift/proc/orbit_pace(bearing)
+/obj/effect/christmas_lift/proc/orbit_pace(bearing)
 	if(length(shot.nodes) > 2)
 		return shot.finish == "hit" ? 0.27 : 0.66
 	var/vector/point = orbit_position(bearing)
@@ -479,7 +479,7 @@
 		return 1
 	return abs(point.x * cos(bearing) + point.y * sin(bearing)) < 0.36 * point.size ? 0.57 : 1
 
-/obj/effect/hollow_lift/proc/orbit_angle(age, elapsed, brake)
+/obj/effect/christmas_lift/proc/orbit_angle(age, elapsed, brake)
 	// At full speed one fastprocess tick can skip the entire firing arc.
 	// Sample the slowdown at 20 Hz, but trace only once per update.
 	var/steps = clamp(ceil(elapsed * 20), 1, 8)
@@ -490,30 +490,30 @@
 		bearing += turn_step * min(brake ? 0.31 : 1, orbit_pace(bearing))
 	return bearing
 
-/obj/effect/hollow_lift/proc/orbit_step(age, elapsed, brake)
+/obj/effect/christmas_lift/proc/orbit_step(age, elapsed, brake)
 	angle = orbit_angle(age, elapsed, brake)
 	aim_shot(age, brake)
 
-/obj/effect/hollow_lift/proc/ground_at(vector/point)
+/obj/effect/christmas_lift/proc/ground_at(vector/point)
 	return locate(target.x + round(point.x, 1), target.y - round(point.y, 1), target.z)
 
-/obj/effect/hollow_lift/proc/rebound(vector/point, height)
-	new /obj/effect/temp_visual/hollow_rebound(ground_at(point), point, height)
+/obj/effect/christmas_lift/proc/rebound(vector/point, height)
+	new /obj/effect/temp_visual/christmas_rebound(ground_at(point), point, height)
 
 /// Preserve the previous client endpoint across turf changes. Both the wind
 /// and its passengers glide from there, even if the next tick arrives late.
-/proc/hollow_rebase(atom/movable/part, turf/next)
+/proc/christmas_rebase(atom/movable/part, turf/next)
 	if(next == part.loc)
 		return
 	part.pixel_w += (part.x - next.x) * ICON_SIZE_X
 	part.pixel_z += (part.y - next.y) * ICON_SIZE_Y
 	part.forceMove(next)
 
-/obj/effect/hollow_lift/proc/anchor(turf/next)
-	hollow_rebase(shade, next)
-	hollow_rebase(src, next)
+/obj/effect/christmas_lift/proc/anchor(turf/next)
+	christmas_rebase(shade, next)
+	christmas_rebase(src, next)
 
-/obj/effect/hollow_lift/proc/fly_to(vector/point, height, tilt, interval, flags = ANIMATION_END_NOW)
+/obj/effect/christmas_lift/proc/fly_to(vector/point, height, tilt, interval, flags = ANIMATION_END_NOW)
 	var/dx = round((target.x - x + point.x) * ICON_SIZE_X, 1)
 	var/dy = round((target.y - y - point.y) * ICON_SIZE_Y + height, 1)
 	animate(src, pixel_w = dx, pixel_z = dy, transform = turn(matrix(), tilt), time = interval, flags = flags)
@@ -521,7 +521,7 @@
 
 /// Animate ahead to the next fastprocess tick, preserving every bank between
 /// ticks. The authoritative segment advances only after actual contact.
-/obj/effect/hollow_lift/proc/animate_shot(elapsed)
+/obj/effect/christmas_lift/proc/animate_shot(elapsed)
 	var/vector/end = shot.nodes[length(shot.nodes)]
 	var/stop = min(end.z, elapsed + SSfastprocess.wait)
 	var/segment = shot.segment
@@ -537,7 +537,7 @@
 		if(at >= next.z)
 			segment++
 
-/obj/effect/hollow_lift/proc/launch()
+/obj/effect/christmas_lift/proc/launch()
 	if(!shot || launched || target.stage != "spin" || rider.stat != STABLE || rider.incapacitated)
 		return FALSE
 	show_core(null)
@@ -548,7 +548,7 @@
 	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/whirl_launch.ogg', 45, TRUE, falloff_distance = 2)
 	return TRUE
 
-/obj/effect/hollow_lift/proc/advance(now = world.time)
+/obj/effect/christmas_lift/proc/advance(now = world.time)
 	if(QDELETED(rider) || rider.loc != src || rider.stat != STABLE || QDELETED(target))
 		qdel(src)
 		return
@@ -585,13 +585,13 @@
 		return
 	anchor(ground_at(end))
 	var/mob/living/player = rider
-	var/obj/structure/hollow_squall/giant = target
+	var/obj/structure/christmas_squall/giant = target
 	qdel(src)
-	hollow_fling(player, encounter = giant)
+	christmas_fling(player, encounter = giant)
 
 /// Hand movement back immediately. An additive arc from the point of impact
 /// to the landing tile leaves the rider's own transform and offsets intact.
-/obj/effect/hollow_lift/proc/recoil(vector/end)
+/obj/effect/christmas_lift/proc/recoil(vector/end)
 	var/angle_out = arctan(end.x, end.y)
 	var/turf/landing = ground_at(vector(3.5 * cos(angle_out), 3.5 * sin(angle_out)))
 	var/mob/living/player = rider
@@ -611,7 +611,7 @@
 		last_x = px
 		last_y = py
 
-/obj/effect/hollow_lift/Exited(atom/movable/gone, direction)
+/obj/effect/christmas_lift/Exited(atom/movable/gone, direction)
 	. = ..()
 	if(gone == rider)
 		vis_contents -= gone
@@ -622,7 +622,7 @@
 			rider = null
 			QDEL_IN(src, 0)
 
-/obj/effect/hollow_lift/Destroy()
+/obj/effect/christmas_lift/Destroy()
 	show_core(null)
 	QDEL_NULL(shade)
 	if(rider?.loc == src)
@@ -636,5 +636,5 @@
 	column = null
 	return ..()
 
-#undef HOLLOW_SHOT_STEP
-#undef HOLLOW_SHOT_STEPS
+#undef CHRISTMAS_SHOT_STEP
+#undef CHRISTMAS_SHOT_STEPS

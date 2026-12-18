@@ -1,5 +1,5 @@
 /// Make French toast in Pinewood Lodge using the supplies guests can reach.
-/datum/unit_test/peppermint_kitchen/Run()
+/datum/unit_test/christmas_kitchen/Run()
 	var/datum/turf_reservation/reservation = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
 	var/turf/start = reservation.bottom_left_turfs[1]
 	var/turf/counter = locate(start.x + 2, start.y + 13, start.z)
@@ -51,7 +51,7 @@
 	allocated += toast
 
 /// Exercise both doughs and every cutter through the same interactions used in the kitchen.
-/datum/unit_test/peppermint_cookies/Run()
+/datum/unit_test/christmas_cookies/Run()
 	var/turf/counter = run_loc_floor_bottom_left
 	allocate(/obj/structure/table, counter)
 	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(counter, NORTH))
@@ -135,7 +135,7 @@
 	TEST_ASSERT_EQUAL(length(seen), 26, "Two shapes or flavours share a decoration.")
 
 /// Right-click starts a draft. Only a finished decoration should spend icing.
-/datum/unit_test/peppermint_icing/Run()
+/datum/unit_test/christmas_icing/Run()
 	var/turf/counter = run_loc_floor_bottom_left
 	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(counter, NORTH))
 	ADD_TRAIT(cook, TRAIT_PRESERVE_UI_WITHOUT_CLIENT, TRAIT_SOURCE_UNIT_TESTS)
@@ -207,7 +207,7 @@
 	cookie.ui_close(cook)
 
 /// The cookie stores its own pixels, so a cook can mix more colours than a saved sprite supports.
-/datum/unit_test/peppermint_icing_colors/Run()
+/datum/unit_test/christmas_icing_colors/Run()
 	var/turf/counter = run_loc_floor_bottom_left
 	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(counter, NORTH))
 	ADD_TRAIT(cook, TRAIT_PRESERVE_UI_WITHOUT_CLIENT, TRAIT_SOURCE_UNIT_TESTS)
@@ -264,16 +264,16 @@
 	TEST_ASSERT_NULL(cookie.icing_overlay.GetPixel(16, 17), "A touch-up couldn't erase the last of the icing.")
 	cookie.ui_close(cook)
 
-/datum/unit_test/peppermint_pantry
+/datum/unit_test/christmas_pantry
 	/// Test humans complete timed actions instantly, so observe the start signal.
 	var/searches = 0
 
 /// Check the local cupboard and harvest from copies so the shared village stays stocked.
-/datum/unit_test/peppermint_pantry/Run()
+/datum/unit_test/christmas_pantry/Run()
 	var/datum/turf_reservation/reservation = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
 	var/turf/start = reservation.bottom_left_turfs[1]
 	var/turf/storage = locate(start.x + 2, start.y + 17, start.z)
-	var/obj/structure/closet/secure_closet/freezer/kitchen/all_access/pinewood/locker = locate() in storage
+	var/obj/structure/closet/secure_closet/freezer/kitchen/all_access/baking_lodge/locker = locate() in storage
 	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(storage, EAST))
 	TEST_ASSERT(locker?.open(cook, special_effects = FALSE), "A visitor could not open the baking cupboard.")
 	for(var/item_type in list(
@@ -315,7 +315,7 @@
 			continue
 		var/obj/structure/trash_pile/winter/sample = allocate(patch.type, counter)
 		searches = 0
-		cook.ckey = "peppermintforager"
+		cook.ckey = "christmasforager"
 		RegisterSignal(cook, COMSIG_DO_AFTER_BEGAN, PROC_REF(on_timed_search))
 		sample.attack_hand(cook)
 		var/first_searches = searches
@@ -345,12 +345,12 @@
 	TEST_ASSERT_EQUAL(harvest[/obj/item/gift], 1, "The overturned sleigh should yield one present.")
 	TEST_ASSERT(harvest[/obj/item/food/chestnuts] >= 1 && harvest[/obj/item/food/cranberries] >= 7, "Not enough forage to make every recipe.")
 
-/datum/unit_test/peppermint_pantry/proc/on_timed_search()
+/datum/unit_test/christmas_pantry/proc/on_timed_search()
 	SIGNAL_HANDLER
 	searches++
 
 /// Bake the three oven dishes and check that the Christmas cakes and loaf serve five.
-/datum/unit_test/peppermint_baking/Run()
+/datum/unit_test/christmas_baking/Run()
 	var/turf/counter = run_loc_floor_bottom_left
 	allocate(/obj/structure/table, counter)
 	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(counter, NORTH))
@@ -393,7 +393,7 @@
 		TEST_ASSERT_EQUAL(count, 5, "Wrong yield for [food_type].")
 
 /// A bite and a sip grant separate mood events. A splash should grant neither.
-/datum/unit_test/peppermint_holiday_spirit/Run()
+/datum/unit_test/christmas_holiday_spirit/Run()
 	var/mob/living/carbon/human/guest = allocate(/mob/living/carbon/human/consistent, run_loc_floor_bottom_left)
 	var/obj/item/food/cookie/christmas/cookie = allocate(/obj/item/food/cookie/christmas)
 	var/datum/component/edible/edible = cookie.GetComponent(/datum/component/edible)

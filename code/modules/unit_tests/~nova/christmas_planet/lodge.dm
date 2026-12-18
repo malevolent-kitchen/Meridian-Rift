@@ -1,9 +1,9 @@
-/datum/unit_test/peppermint_lodge
+/datum/unit_test/christmas_lodge
 	normal_floor_required = TRUE
 
-/datum/unit_test/peppermint_lodge/Run()
+/datum/unit_test/christmas_lodge/Run()
 	var/turf/threshold = get_step(run_loc_floor_bottom_left, NORTHEAST)
-	var/obj/structure/mineral_door/wood/peppermint/door = allocate(/obj/structure/mineral_door/wood/peppermint, threshold)
+	var/obj/structure/mineral_door/wood/christmas_planet/door = allocate(/obj/structure/mineral_door/wood/christmas_planet, threshold)
 	door.setDir(WEST)
 	var/mob/living/carbon/human/consistent/guest = allocate(/mob/living/carbon/human/consistent, get_step(door, WEST))
 	var/mob/living/carbon/human/consistent/visitor = allocate(/mob/living/carbon/human/consistent, get_step(door, EAST))

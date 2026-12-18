@@ -71,7 +71,7 @@
 /turf/open/floor/carpet/red,
 /area/christmas_planet/lodge)
 "at" = (
-/obj/structure/fireplace/peppermint,
+/obj/structure/fireplace/christmas_planet,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "au" = (
@@ -124,7 +124,7 @@
 /turf/open/floor/carpet/green,
 /area/christmas_planet/lodge/guesthouse/bedroom)
 "aF" = (
-/turf/open/floor/peppermint_ice,
+/turf/open/floor/christmas_lake,
 /area/christmas_planet)
 "aG" = (
 /obj/structure/chair/comfy/brown{
@@ -133,8 +133,8 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse/bedroom)
 "aH" = (
-/obj/effect/abstract/hollow_snow,
-/turf/open/floor/peppermint_ice,
+/obj/effect/abstract/christmas_snow,
+/turf/open/floor/christmas_lake,
 /area/christmas_planet)
 "aI" = (
 /obj/structure/chair/comfy/teal{
@@ -198,7 +198,7 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse)
 "aU" = (
-/obj/structure/fireplace/peppermint,
+/obj/structure/fireplace/christmas_planet,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse)
 "aV" = (
@@ -244,7 +244,7 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse/bedroom)
 "bd" = (
-/obj/structure/mineral_door/wood/peppermint{
+/obj/structure/mineral_door/wood/christmas_planet{
 	dir = 8
 	},
 /turf/open/floor/wood,
@@ -255,7 +255,7 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse)
 "bf" = (
-/obj/structure/mineral_door/wood/peppermint{
+/obj/structure/mineral_door/wood/christmas_planet{
 	dir = 4
 	},
 /turf/open/floor/wood,
@@ -318,7 +318,7 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "bs" = (
-/obj/structure/closet/secure_closet/freezer/kitchen/all_access/pinewood{
+/obj/structure/closet/secure_closet/freezer/kitchen/all_access/baking_lodge{
 	locked = 0
 	},
 /turf/open/floor/wood,
@@ -383,488 +383,488 @@
 /turf/open/floor/carpet/red,
 /area/christmas_planet/lodge)
 "bG" = (
-/obj/structure/peppermint_waypost,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/structure/christmas_waypost,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "bH" = (
-/obj/structure/peppermint_waypost,
-/obj/effect/abstract/hollow_snow,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/structure/christmas_waypost,
+/obj/effect/abstract/christmas_snow,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "bI" = (
-/obj/effect/abstract/hollow_snow,
+/obj/effect/abstract/christmas_snow,
 /obj/structure/flora/bush/snow/style_random,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "bJ" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-0"
 	},
 /area/christmas_planet)
 "bK" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-0-0"
 	},
 /area/christmas_planet)
 "bL" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-0-1"
 	},
 /area/christmas_planet)
 "bM" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-0-2"
 	},
 /area/christmas_planet)
 "bN" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-0-3"
 	},
 /area/christmas_planet)
 "bO" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-0-4"
 	},
 /area/christmas_planet)
 "bP" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-1"
 	},
 /area/christmas_planet)
 "bQ" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-1-0"
 	},
 /area/christmas_planet)
 "bR" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-1-1"
 	},
 /area/christmas_planet)
 "bS" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-1-2"
 	},
 /area/christmas_planet)
 "bT" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-1-3"
 	},
 /area/christmas_planet)
 "bU" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-1-4"
 	},
 /area/christmas_planet)
 "bV" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-2"
 	},
 /area/christmas_planet)
 "bW" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-2-0"
 	},
 /area/christmas_planet)
 "bX" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-2-1"
 	},
 /area/christmas_planet)
 "bY" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-2-2"
 	},
 /area/christmas_planet)
 "bZ" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-2-3"
 	},
 /area/christmas_planet)
 "ca" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-2-4"
 	},
 /area/christmas_planet)
 "cb" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-3"
 	},
 /area/christmas_planet)
 "cc" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-3-0"
 	},
 /area/christmas_planet)
 "cd" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-3-1"
 	},
 /area/christmas_planet)
 "ce" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-3-2"
 	},
 /area/christmas_planet)
 "cf" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-3-3"
 	},
 /area/christmas_planet)
 "cg" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-3-4"
 	},
 /area/christmas_planet)
 "ch" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-4"
 	},
 /area/christmas_planet)
 "ci" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-4-0"
 	},
 /area/christmas_planet)
 "cj" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-4-1"
 	},
 /area/christmas_planet)
 "ck" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-4-2"
 	},
 /area/christmas_planet)
 "cl" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-4-3"
 	},
 /area/christmas_planet)
 "cm" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-4-4"
 	},
 /area/christmas_planet)
 "cn" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-5"
 	},
 /area/christmas_planet)
 "co" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-5-0"
 	},
 /area/christmas_planet)
 "cp" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-5-1"
 	},
 /area/christmas_planet)
 "cq" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-5-2"
 	},
 /area/christmas_planet)
 "cr" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-5-3"
 	},
 /area/christmas_planet)
 "cs" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-5-4"
 	},
 /area/christmas_planet)
 "ct" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-6"
 	},
 /area/christmas_planet)
 "cu" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-6-0"
 	},
 /area/christmas_planet)
 "cv" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-6-1"
 	},
 /area/christmas_planet)
 "cw" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-6-2"
 	},
 /area/christmas_planet)
 "cx" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-6-3"
 	},
 /area/christmas_planet)
 "cy" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-6-4"
 	},
 /area/christmas_planet)
 "cz" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-7"
 	},
 /area/christmas_planet)
 "cA" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-7-0"
 	},
 /area/christmas_planet)
 "cB" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-7-1"
 	},
 /area/christmas_planet)
 "cC" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-7-2"
 	},
 /area/christmas_planet)
 "cD" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-7-3"
 	},
 /area/christmas_planet)
 "cE" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-7-4"
 	},
 /area/christmas_planet)
 "cF" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-8"
 	},
 /area/christmas_planet)
 "cG" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-8-0"
 	},
 /area/christmas_planet)
 "cH" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-8-1"
 	},
 /area/christmas_planet)
 "cI" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-8-2"
 	},
 /area/christmas_planet)
 "cJ" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-8-3"
 	},
 /area/christmas_planet)
 "cK" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-8-4"
 	},
 /area/christmas_planet)
 "cL" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-9"
 	},
 /area/christmas_planet)
 "cM" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-9-0"
 	},
 /area/christmas_planet)
 "cN" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-9-1"
 	},
 /area/christmas_planet)
 "cO" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-9-2"
 	},
 /area/christmas_planet)
 "cP" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-9-3"
 	},
 /area/christmas_planet)
 "cQ" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-9-4"
 	},
 /area/christmas_planet)
 "cR" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-10"
 	},
 /area/christmas_planet)
 "cS" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-10-0"
 	},
 /area/christmas_planet)
 "cT" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-10-1"
 	},
 /area/christmas_planet)
 "cU" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-10-2"
 	},
 /area/christmas_planet)
 "cV" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-10-3"
 	},
 /area/christmas_planet)
 "cW" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-10-4"
 	},
 /area/christmas_planet)
 "cX" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-11"
 	},
 /area/christmas_planet)
 "cY" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-11-0"
 	},
 /area/christmas_planet)
 "cZ" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-11-1"
 	},
 /area/christmas_planet)
 "da" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-11-2"
 	},
 /area/christmas_planet)
 "db" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-11-3"
 	},
 /area/christmas_planet)
 "dc" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-11-4"
 	},
 /area/christmas_planet)
 "dd" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-12"
 	},
 /area/christmas_planet)
 "de" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-12-0"
 	},
 /area/christmas_planet)
 "df" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-12-1"
 	},
 /area/christmas_planet)
 "dg" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-12-2"
 	},
 /area/christmas_planet)
 "dh" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-12-3"
 	},
 /area/christmas_planet)
 "di" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-12-4"
 	},
 /area/christmas_planet)
 "dj" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-13"
 	},
 /area/christmas_planet)
 "dk" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-13-0"
 	},
 /area/christmas_planet)
 "dl" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-13-1"
 	},
 /area/christmas_planet)
 "dm" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-13-2"
 	},
 /area/christmas_planet)
 "dn" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-13-3"
 	},
 /area/christmas_planet)
 "do" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-13-4"
 	},
 /area/christmas_planet)
 "dp" = (
-/turf/closed/indestructible/peppermint_valley/sky/edge{
+/turf/closed/indestructible/christmas_valley/sky/edge{
 	icon_state = "sky-14"
 	},
 /area/christmas_planet)
 "dq" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-14-0"
 	},
 /area/christmas_planet)
 "dr" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-14-1"
 	},
 /area/christmas_planet)
 "ds" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "ridge-14-2"
 	},
 /area/christmas_planet)
 "dt" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-14-3"
 	},
 /area/christmas_planet)
 "du" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "ridge-14-4"
 	},
 /area/christmas_planet)
 "dv" = (
 /obj/item/gift,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "dw" = (
 /obj/structure/flora/rock/pile/icy/style_random,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "dx" = (
 /turf/open/water/hot_spring,
 /area/christmas_planet/spring)
 "dy" = (
 /obj/structure/trash_pile/winter/sleigh,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "dz" = (
 /obj/item/gift,
-/obj/effect/abstract/hollow_snow,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/effect/abstract/christmas_snow,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "dA" = (
 /obj/structure/table/wood,
@@ -876,7 +876,7 @@
 /turf/open/water/hot_spring,
 /area/christmas_planet/spring)
 "dC" = (
-/obj/effect/abstract/hollow_snow,
+/obj/effect/abstract/christmas_snow,
 /turf/open/water/hot_spring,
 /area/christmas_planet/spring)
 "dD" = (
@@ -888,7 +888,7 @@
 /area/christmas_planet/spring)
 "dF" = (
 /obj/structure/flora/tree/pine/xmas,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "dG" = (
 /obj/structure/chair/sofa/bamboo/right,
@@ -899,377 +899,377 @@
 /turf/open/floor/wood,
 /area/christmas_planet/spring)
 "dI" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-0-0"
 	},
 /area/christmas_planet)
 "dJ" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-0-1"
 	},
 /area/christmas_planet)
 "dK" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-0-2"
 	},
 /area/christmas_planet)
 "dL" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-0-3"
 	},
 /area/christmas_planet)
 "dM" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-0-4"
 	},
 /area/christmas_planet)
 "dN" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-1-0"
 	},
 /area/christmas_planet)
 "dO" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-1-1"
 	},
 /area/christmas_planet)
 "dP" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-1-2"
 	},
 /area/christmas_planet)
 "dQ" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-1-3"
 	},
 /area/christmas_planet)
 "dR" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-1-4"
 	},
 /area/christmas_planet)
 "dS" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-2-0"
 	},
 /area/christmas_planet)
 "dT" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-2-1"
 	},
 /area/christmas_planet)
 "dU" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-2-2"
 	},
 /area/christmas_planet)
 "dV" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-2-3"
 	},
 /area/christmas_planet)
 "dW" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-2-4"
 	},
 /area/christmas_planet)
 "dX" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-3-0"
 	},
 /area/christmas_planet)
 "dY" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-3-1"
 	},
 /area/christmas_planet)
 "dZ" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-3-2"
 	},
 /area/christmas_planet)
 "ea" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-3-3"
 	},
 /area/christmas_planet)
 "eb" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-3-4"
 	},
 /area/christmas_planet)
 "ec" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-4-0"
 	},
 /area/christmas_planet)
 "ed" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-4-1"
 	},
 /area/christmas_planet)
 "ee" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-4-2"
 	},
 /area/christmas_planet)
 "ef" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-4-3"
 	},
 /area/christmas_planet)
 "eg" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-4-4"
 	},
 /area/christmas_planet)
 "eh" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-5-0"
 	},
 /area/christmas_planet)
 "ei" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-5-1"
 	},
 /area/christmas_planet)
 "ej" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-5-2"
 	},
 /area/christmas_planet)
 "ek" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-5-3"
 	},
 /area/christmas_planet)
 "el" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-5-4"
 	},
 /area/christmas_planet)
 "em" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-6-0"
 	},
 /area/christmas_planet)
 "en" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-6-1"
 	},
 /area/christmas_planet)
 "eo" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-6-2"
 	},
 /area/christmas_planet)
 "ep" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-6-3"
 	},
 /area/christmas_planet)
 "eq" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-6-4"
 	},
 /area/christmas_planet)
 "er" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-7-0"
 	},
 /area/christmas_planet)
 "es" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-7-1"
 	},
 /area/christmas_planet)
 "et" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-7-2"
 	},
 /area/christmas_planet)
 "eu" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-7-3"
 	},
 /area/christmas_planet)
 "ev" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-7-4"
 	},
 /area/christmas_planet)
 "ew" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-8-0"
 	},
 /area/christmas_planet)
 "ex" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-8-1"
 	},
 /area/christmas_planet)
 "ey" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-8-2"
 	},
 /area/christmas_planet)
 "ez" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-8-3"
 	},
 /area/christmas_planet)
 "eA" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-8-4"
 	},
 /area/christmas_planet)
 "eB" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-9-0"
 	},
 /area/christmas_planet)
 "eC" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-9-1"
 	},
 /area/christmas_planet)
 "eD" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-9-2"
 	},
 /area/christmas_planet)
 "eE" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-9-3"
 	},
 /area/christmas_planet)
 "eF" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-9-4"
 	},
 /area/christmas_planet)
 "eG" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-10-0"
 	},
 /area/christmas_planet)
 "eH" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-10-1"
 	},
 /area/christmas_planet)
 "eI" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-10-2"
 	},
 /area/christmas_planet)
 "eJ" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-10-3"
 	},
 /area/christmas_planet)
 "eK" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-10-4"
 	},
 /area/christmas_planet)
 "eL" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-11-0"
 	},
 /area/christmas_planet)
 "eM" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-11-1"
 	},
 /area/christmas_planet)
 "eN" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-11-2"
 	},
 /area/christmas_planet)
 "eO" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-11-3"
 	},
 /area/christmas_planet)
 "eP" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-11-4"
 	},
 /area/christmas_planet)
 "eQ" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-12-0"
 	},
 /area/christmas_planet)
 "eR" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-12-1"
 	},
 /area/christmas_planet)
 "eS" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-12-2"
 	},
 /area/christmas_planet)
 "eT" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-12-3"
 	},
 /area/christmas_planet)
 "eU" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-12-4"
 	},
 /area/christmas_planet)
 "eV" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-13-0"
 	},
 /area/christmas_planet)
 "eW" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-13-1"
 	},
 /area/christmas_planet)
 "eX" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-13-2"
 	},
 /area/christmas_planet)
 "eY" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-13-3"
 	},
 /area/christmas_planet)
 "eZ" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-13-4"
 	},
 /area/christmas_planet)
 "fa" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-14-0"
 	},
 /area/christmas_planet)
 "fb" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-14-1"
 	},
 /area/christmas_planet)
 "fc" = (
-/turf/closed/indestructible/peppermint_valley/sky{
+/turf/closed/indestructible/christmas_valley/sky{
 	icon_state = "lake-14-2"
 	},
 /area/christmas_planet)
 "fd" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-14-3"
 	},
 /area/christmas_planet)
 "fe" = (
-/turf/closed/indestructible/peppermint_valley{
+/turf/closed/indestructible/christmas_valley{
 	icon_state = "lake-14-4"
 	},
 /area/christmas_planet)
@@ -1278,19 +1278,19 @@
 /obj/item/stack/sheet/mineral/snow{
 	amount = 20
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fj" = (
 /obj/structure/table/wood,
 /obj/item/snowman_decorations,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fk" = (
 /obj/structure/statue/snow/snowman{
 	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
 	icon_state = "cat"
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fl" = (
 /obj/structure/table/wood,
@@ -1302,211 +1302,211 @@
 	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
 	icon_state = "caroler"
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fr" = (
 /obj/structure/statue/snow/snowman{
 	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
 	icon_state = "king"
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fs" = (
 /obj/structure/statue/snow/snowman{
 	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
 	icon_state = "reindeer"
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "ft" = (
 /obj/structure/chair/wood,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fu" = (
 /obj/structure/table/wood,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fv" = (
 /obj/structure/chair/wood{
 	dir = 1
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fw" = (
 /obj/item/flashlight/flare/candle/infinite{
 	pixel_x = 6;
 	pixel_y = -6
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fx" = (
 /obj/item/reagent_containers/cup/glass/mug/coco{
 	pixel_x = 5;
 	pixel_y = -3
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fy" = (
 /obj/structure/chair/sofa/bench/left{
 	dir = 1
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fz" = (
 /obj/item/food/cookie/snickerdoodle{
 	pixel_y = -6
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fA" = (
-/obj/effect/decal/peppermint_picnic,
+/obj/effect/decal/christmas_picnic,
 /obj/item/reagent_containers/cup/glass/mug/coco{
 	pixel_y = -3
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fB" = (
 /obj/structure/chair/sofa/bench/right{
 	dir = 1
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fC" = (
 /obj/item/flashlight/flare/candle/infinite{
 	pixel_x = -6;
 	pixel_y = -6
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fD" = (
 /obj/item/food/cookie/snickerdoodle{
 	pixel_x = -6;
 	pixel_y = -4
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "kv" = (
 /obj/structure/flora/tree/pine,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "ob" = (
 /obj/structure/flora/bush/snow/style_random,
-/obj/effect/abstract/hollow_snow,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/effect/abstract/christmas_snow,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "td" = (
-/obj/effect/abstract/hollow_snow,
+/obj/effect/abstract/christmas_snow,
 /obj/structure/flora/tree/pine/style_random,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "yK" = (
 /obj/structure/flora/bush/snow/style_random,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "Ba" = (
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/clearing)
 "Ch" = (
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "Db" = (
 /obj/structure/powder_bank,
-/obj/effect/abstract/hollow_snow,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/effect/abstract/christmas_snow,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "GO" = (
 /obj/structure/statue/snow/snowman/squall,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "HA" = (
-/obj/effect/abstract/wind_breeze/hollow,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/effect/abstract/wind_breeze/christmas_planet,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "Rj" = (
-/obj/structure/hollow_lantern/strung{
+/obj/structure/christmas_lantern/strung{
 	x_offset = 8
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "Sl" = (
-/obj/structure/peppermint_sleigh,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/structure/christmas_sleigh,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "Sz" = (
 /obj/structure/flora/tree/pine/style_random,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "SQ" = (
 /obj/structure/flora/tree/pine/xmas/presentless,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "TT" = (
-/obj/effect/abstract/hollow_snow,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/effect/abstract/christmas_snow,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/clearing)
 "UY" = (
-/obj/structure/hollow_lantern/strung{
+/obj/structure/christmas_lantern/strung{
 	x_offset = 14
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "VY" = (
-/obj/structure/hollow_lantern/strung{
+/obj/structure/christmas_lantern/strung{
 	y_offset = 2
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "WM" = (
-/obj/structure/hollow_lantern,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/structure/christmas_lantern,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "XP" = (
-/obj/effect/abstract/hollow_snow,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/effect/abstract/christmas_snow,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "YG" = (
-/obj/structure/hollow_lantern/strung{
+/obj/structure/christmas_lantern/strung{
 	x_offset = 4;
 	y_offset = 4
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "Zs" = (
 /obj/structure/powder_bank,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "Zu" = (
 /obj/structure/powder_bank/rim,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/clearing)
 "Zv" = (
-/obj/structure/hollow_lantern/strung{
+/obj/structure/christmas_lantern/strung{
 	x_offset = 6
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "Zw" = (
-/obj/structure/hollow_lantern,
-/turf/open/misc/snow/actually_safe/peppermint,
+/obj/structure/christmas_lantern,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/clearing)
 "Zx" = (
-/obj/structure/hollow_lantern/strung{
+/obj/structure/christmas_lantern/strung{
 	x_offset = 6
 	},
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/clearing)
 "Zy" = (
-/obj/structure/hollow_lantern,
+/obj/structure/christmas_lantern,
 /obj/structure/flora/bush/snow/style_random,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "ZN" = (
 /obj/structure/trash_pile/winter/chestnuts,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "ZO" = (
 /obj/structure/trash_pile/winter/cranberries,
-/turf/open/misc/snow/actually_safe/peppermint,
+/turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 
 (1,1,1) = {"

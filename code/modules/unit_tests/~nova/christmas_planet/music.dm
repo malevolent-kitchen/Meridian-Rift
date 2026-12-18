@@ -1,13 +1,13 @@
 /// The boss owns the transitions. A playlist must not outrun a missed final volley.
-/datum/unit_test/peppermint_music/Run()
+/datum/unit_test/christmas_music/Run()
 	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
 	TEST_ASSERT(gate, "No entrance to the winter village.")
 	allocated += gate
 	var/turf/arrival = gate.linked.loc
 	var/turf/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
-	var/obj/structure/hollow_squall/giant = locate() in center
+	var/obj/structure/christmas_squall/giant = locate() in center
 	TEST_ASSERT(giant, "The arena has no boss.")
-	var/datum/item_music_source/peppermint/stream = giant.stream
+	var/datum/item_music_source/christmas_planet/stream = giant.stream
 	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
 	var/datum/item_music_source/ambient/background = giant.breeze.ambience
 	TEST_ASSERT(background, "The village has no ambience channel.")
@@ -111,7 +111,7 @@
 	giant.begin_breath(world.time, TRUE)
 	TEST_ASSERT(stream.playback_id != second_id && abs(REALTIMEOFDAY - stream.started_at - 95.20 SECONDS) < 2, "A third-phase miss sought to the wrong phrase.")
 	giant.finish()
-	var/obj/structure/hollow_snowman/tiny = locate() in center
+	var/obj/structure/christmas_snowman/tiny = locate() in center
 	TEST_ASSERT(tiny && stream.track == second, "The reveal cut off the last notes.")
 	tiny.startle()
 	tiny.settle()

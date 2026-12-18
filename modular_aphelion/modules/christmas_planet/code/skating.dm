@@ -43,7 +43,7 @@
 		qdel(user.GetComponent(/datum/component/pond_glide))
 
 /// A continuous sheet of ice beneath the bitmasked snow lip. No permanent slip component.
-/turf/open/floor/peppermint_ice
+/turf/open/floor/christmas_lake
 	name = "Glasstide Pond"
 	desc = "Watch out, it's slippery!"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/shore.dmi'
@@ -57,17 +57,17 @@
 	tiled_turf = FALSE
 	floor_tile = null
 
-/turf/open/floor/peppermint_ice/Initialize(mapload)
+/turf/open/floor/christmas_lake/Initialize(mapload)
 	. = ..()
 	// The reflection spans eight tiles in both directions, independent of shoreline changes.
 	underlays += mutable_appearance(icon, "ice-[x % 8]-[y % 8]", LOW_FLOOR_LAYER, src, FLOOR_PLANE)
 
 /// Ordinary bitmasks omit a diagonal if a side is missing. Retain those corners
 /// so the lip draws one continuous slope across a stepped bank.
-/turf/open/floor/peppermint_ice/set_smoothed_icon_state(new_junction)
+/turf/open/floor/christmas_lake/set_smoothed_icon_state(new_junction)
 	if((new_junction & CARDINAL_SMOOTHING_JUNCTIONS) != CARDINAL_SMOOTHING_JUNCTIONS)
 		for(var/direction in GLOB.diagonals)
-			if(istype(get_step(src, direction), /turf/open/floor/peppermint_ice))
+			if(istype(get_step(src, direction), /turf/open/floor/christmas_lake))
 				new_junction |= dir_to_junction(direction)
 	. = ..(new_junction)
 	if(. != smoothing_junction)
@@ -75,7 +75,7 @@
 
 /// Feather the same sheet used on surrounding snow into the lip. A flat fill
 /// on the outside of the curve would leave visible square patches.
-/turf/open/floor/peppermint_ice/update_overlays()
+/turf/open/floor/christmas_lake/update_overlays()
 	. = ..()
 	if(isnull(smoothing_junction) || smoothing_junction == ALL_SMOOTHING_JUNCTIONS)
 		return
@@ -83,7 +83,7 @@
 	bank.Blend(icon(icon, "bank-[smoothing_junction]"), ICON_MULTIPLY)
 	. += mutable_appearance(bank, layer = HIGH_TURF_LAYER, offset_spokesman = src, plane = FLOOR_PLANE)
 
-/turf/open/floor/peppermint_ice/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
+/turf/open/floor/christmas_lake/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	. = ..()
 	if(!isliving(arrived) || arrived.loc != src || !isturf(old_loc) || old_loc.z != z || get_dist(old_loc, src) != 1)
 		return
@@ -103,10 +103,10 @@
 			QDEL_NULL(glide.blades)
 			REMOVE_TRAIT(skater, TRAIT_SILENT_FOOTSTEPS, REF(glide))
 
-/turf/open/floor/peppermint_ice/Exited(atom/movable/gone, direction)
+/turf/open/floor/christmas_lake/Exited(atom/movable/gone, direction)
 	. = ..()
 	// End the glide before the first footstep on shore.
-	if(isliving(gone) && !istype(gone.loc, /turf/open/floor/peppermint_ice))
+	if(isliving(gone) && !istype(gone.loc, /turf/open/floor/christmas_lake))
 		qdel(gone.GetComponent(/datum/component/pond_glide))
 
 /// The normal movement signal follows Entered. New strides steer and restart the coast timer.
@@ -160,7 +160,7 @@
 /datum/component/pond_glide/proc/can_glide(mob/living/skater)
 	if(skater.body_position == LYING_DOWN || (skating && skater.move_intent != MOVE_INTENT_RUN))
 		return FALSE
-	return istype(skater.loc, /turf/open/floor/peppermint_ice) && !skater.buckled && !skater.throwing && !skater.pulledby && !skater.incapacitated && (skater.mobility_flags & MOBILITY_MOVE) && !(skater.movement_type & (FLYING | FLOATING))
+	return istype(skater.loc, /turf/open/floor/christmas_lake) && !skater.buckled && !skater.throwing && !skater.pulledby && !skater.incapacitated && (skater.mobility_flags & MOBILITY_MOVE) && !(skater.movement_type & (FLYING | FLOATING))
 
 /datum/component/pond_glide/proc/stride(mob/living/skater, atom/old_loc, direction, forced)
 	SIGNAL_HANDLER
@@ -186,7 +186,7 @@
 	else
 		heading = get_dir(old_loc, skater)
 	corner = null
-	if(istype(old_loc, /turf/open/floor/peppermint_ice))
+	if(istype(old_loc, /turf/open/floor/christmas_lake))
 		// Move has already set the client's glide size, including diagonals and slowing coast steps.
 		var/glide_time = (skater.animate_movement && skater.glide_size) ? world.tick_lag * ICON_SIZE_X / skater.glide_size : 0
 		if(last)
@@ -211,7 +211,7 @@
 	timer = null
 	var/mob/living/skater = parent
 	var/turf/next = get_step(skater, heading)
-	if(!remaining || !can_glide(skater) || !istype(next, /turf/open/floor/peppermint_ice) || next.is_blocked_turf())
+	if(!remaining || !can_glide(skater) || !istype(next, /turf/open/floor/christmas_lake) || next.is_blocked_turf())
 		qdel(src)
 		return
 	// Input runs before timers. A held or queued turn that couldn't move
@@ -239,7 +239,7 @@
 		pilot.move_delay = max(pilot.move_delay, world.time + skater.cached_multiplicative_slowdown)
 
 /obj/effect/temp_visual/skate_mark
-	icon = 'modular_aphelion/modules/christmas_planet/icons/hollow.dmi'
+	icon = 'modular_aphelion/modules/christmas_planet/icons/skate_tracks.dmi'
 	icon_state = "track-0-1"
 	// The runners are two pixels below the 32px mob's soles.
 	// Keep the blade cuts above the ice sheet but below the actual snow and lip.
