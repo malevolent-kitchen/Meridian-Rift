@@ -336,3 +336,78 @@
 	TEST_ASSERT(box.play_tape(user), "The replacement did not play")
 	qdel(box)
 	TEST_ASSERT_EQUAL(length(mixer.sources), 0, "Destroyed boombox left playback active")
+
+/// Repeats keep a single session. A listener joins the current song, even after a delayed tick.
+/datum/unit_test/item_music_ambient/Run()
+	var/turf/center = run_loc_floor_bottom_left
+	var/area/region = center.loc
+	var/obj/item/streaming_radio/anchor = allocate(/obj/item/streaming_radio, center)
+	var/datum/item_music_source/ambient/background = new(region.type)
+	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
+	var/list/first = list("url" = "https://media.example.org/first.ogg", "duration_ds" = 30)
+	var/list/second = list("url" = "https://media.example.org/second.ogg", "duration_ds" = 50)
+	TEST_ASSERT(!background.start_track(anchor, null), "A missing entry started a loop")
+	TEST_ASSERT(background.start_track(anchor, first), "Single track failed to start")
+	mixer.process()
+	TEST_ASSERT(SSspatial_grid.get_cell_of(center) in mixer.cells, "Missing the anchor's mapped area")
+	var/list/original_cells = background.area_cells
+	var/session = background.session_id
+	var/now = background.started_at
+	background.advance_playlist(now + 95)
+	TEST_ASSERT(background.track == first && background.started_at == now + 90, "A single song failed to wrap")
+	TEST_ASSERT(background.session_id == session && background.playback_id != session, "Replay lost the session or reused a packet ID")
+	TEST_ASSERT_EQUAL(background.listener_cells(), original_cells, "A repeat rebuilt the map search")
+	background.stop_track()
+	TEST_ASSERT_NULL(background.area_cells, "The stopped loop kept its grid cells")
+	COOLDOWN_RESET(background, start_cooldown)
+	TEST_ASSERT(background.start_track(anchor, list("tracks" = list(first, second, first))), "Playlist failed to start")
+	session = background.session_id
+	now = background.started_at
+	background.advance_playlist(now + 30)
+	TEST_ASSERT(background.track == second && background.started_at == now + 30, "The second song missed its boundary")
+	background.advance_playlist(now + 110 * 9 + 12)
+	TEST_ASSERT(background.playlist_index == 1 && background.started_at == now + 110 * 9, "Skipping cycles shifted the playlist")
+	var/datum/item_music_listener/listener = new
+	var/list/start = json_decode(url_decode(listener.update(mixer.sources, center, 100, now + 110 * 9 + 12)))
+	TEST_ASSERT_EQUAL(start["payload"]["offset"], 1.2, "Late arrival restarted the loop")
+	TEST_ASSERT_EQUAL(start["payload"]["volume"], 0.5, "Incorrect area volume")
+	var/datum/item_music_listener/muted = new
+	muted.suppress_through = mixer.last_id
+	background.advance_playlist(now + 110 * 10)
+	TEST_ASSERT_EQUAL(background.session_id, session, "Looping opened a new session")
+	TEST_ASSERT_NULL(muted.update(mixer.sources, center, 100, now + 110 * 10), "Looping undid Stop Sounds")
+	background.stop_track()
+
+/// An area score takes precedence over portable players, which themselves replace ambience.
+/datum/unit_test/item_music_priority/Run()
+	var/turf/center = run_loc_floor_bottom_left
+	var/area/region = center.loc
+	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
+	var/obj/item/streaming_radio/anchor = allocate(/obj/item/streaming_radio, center)
+	var/list/song = list("url" = "https://media.example.org/music.ogg", "duration_ds" = 600)
+	var/datum/item_music_source/ambient/background = new(region.type)
+	TEST_ASSERT(background.start_track(anchor, song), "No background")
+	var/datum/item_music_listener/listener = new
+	var/now = background.started_at
+	TEST_ASSERT(listener.update(mixer.sources, center, 100, now), "Area was silent")
+	var/obj/item/streaming_radio/first
+	for(var/index in 1 to 5)
+		var/obj/item/streaming_radio/radio = allocate(/obj/item/streaming_radio, center)
+		if(index == 1)
+			first = radio
+		TEST_ASSERT_EQUAL(radio.stream.start_track(radio, song), index <= 4, "Area music changed the portable limit")
+	listener.update(mixer.sources, center, 100, now + 10)
+	TEST_ASSERT_EQUAL(listener.current_id, first.stream.playback_id, "A nearby device did not replace ambience")
+	var/datum/item_music_source/score = new
+	score.area_type = region.type
+	TEST_ASSERT(score.start_track(anchor, song), "Portable players blocked the area score")
+	listener.update(mixer.sources, center, 100, now + 11)
+	TEST_ASSERT(!listener.current_id, "The previous selection continued under a pending score")
+	listener.update(mixer.sources, center, 100, now + 20)
+	TEST_ASSERT_EQUAL(listener.current_id, score.playback_id, "A carried device drowned out the area score")
+	score.stop_track()
+	listener.update(mixer.sources, center, 100, now + 30)
+	TEST_ASSERT_EQUAL(listener.current_id, first.stream.playback_id, "The area score did not release its listener")
+	mixer.stop_all()
+	TEST_ASSERT(!length(mixer.sources) && !background.track, "An admin stop left a loop behind")
+	TEST_ASSERT_EQUAL(mixer.process(), PROCESS_KILL, "The mixer did not go idle")

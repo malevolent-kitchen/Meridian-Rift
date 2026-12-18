@@ -1,6 +1,6 @@
 #define ITEM_MUSIC_RANGE 12
 
-/// Shared mixer for server tapes and portable test devices. It runs only during playback.
+/// Shared mixer for devices and area music. It runs only during playback.
 GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 
 /datum/item_music_mixer
@@ -12,8 +12,8 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	var/revision = 0
 	/// Unique spatial cells that intersect the active sources.
 	var/list/datum/spatial_grid_cell/cells = list()
-	/// Source revision that supplied the current cells.
-	var/cell_revision
+	/// Track changes invalidate listener choices but do not change the search area.
+	var/cells_dirty = TRUE
 	/// The panels that need a stop if they leave the search area on the next pass.
 	var/list/datum/tgui_panel/audience = list()
 
@@ -34,18 +34,20 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 				continue
 		if(position != source.source_turf)
 			source.source_turf = position
+			source.area_cells = null
+			cells_dirty = TRUE
 			revision++
 
 	// Cache cell boundaries. Read the current occupants even if the sources stay still.
-	if(cell_revision != revision)
+	if(cells_dirty)
 		cells.Cut()
 		for(var/datum/item_music_source/source as anything in sources)
-			cells |= SSspatial_grid.get_cells_in_range(source.source_turf, ITEM_MUSIC_RANGE)
-		cell_revision = revision
+			cells |= source.listener_cells()
+		cells_dirty = FALSE
 
 	// The usual case has one device. Reject the outer parts of its cells before reading preferences.
 	var/datum/item_music_source/only_source = length(sources) == 1 ? sources[1] : null
-	var/turf/center = only_source?.source_turf
+	var/turf/center = only_source?.area_type ? null : only_source?.source_turf
 	var/list/heard = list()
 	for(var/datum/spatial_grid_cell/cell as anything in cells)
 		for(var/mob/listener as anything in cell.client_contents)
@@ -84,6 +86,29 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	audience = heard
 	if(!length(sources))
 		return PROCESS_KILL
+
+/// A reserved map has known bounds. Use its grid cells without walking every turf on the map.
+/datum/item_music_source/proc/listener_cells()
+	if(!area_type)
+		return SSspatial_grid.get_cells_in_range(source_turf, ITEM_MUSIC_RANGE)
+	if(area_cells)
+		return area_cells
+	var/datum/turf_reservation/reservation = SSmapping.get_reservation_from_turf(source_turf)
+	if(reservation)
+		for(var/turf/corner as anything in reservation.bottom_left_turfs)
+			if(corner.z == source_turf.z)
+				var/half_width = round(reservation.width / 2)
+				var/half_height = round(reservation.height / 2)
+				var/turf/center = locate(corner.x + half_width, corner.y + half_height, corner.z)
+				area_cells = SSspatial_grid.get_cells_in_bounds(center, half_width, half_height)
+				return area_cells
+
+	// Ordinary mapped areas can be disjoint. Only collect their occupied cells.
+	area_cells = list()
+	for(var/area/region as anything in get_areas(area_type))
+		for(var/turf/tile as anything in region.get_turfs_by_zlevel(source_turf.z))
+			area_cells |= SSspatial_grid.get_cell_of(tile)
+	return area_cells
 
 /// Panel delivery state for local music, independent of the admin audio player.
 /datum/tgui_panel/var/datum/item_music_listener/item_music
@@ -140,6 +165,7 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 /datum/item_music_listener/proc/update(list/sources, turf/listener, preference, now)
 	if(!current_id && now < next_start)
 		return
+	var/datum/item_music_source/ambient/background
 	var/datum/item_music_source/nearest
 	var/best_distance = ITEM_MUSIC_RANGE + 1
 	var/datum/item_music_source/current
@@ -149,6 +175,17 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 			var/turf/origin = source.source_turf
 			if(origin.z != listener.z || source.session_id <= suppress_through)
 				continue
+			if(source.area_type)
+				if(!istype(listener.loc, source.area_type) || SSmapping.get_reservation_from_turf(listener) != SSmapping.get_reservation_from_turf(origin))
+					continue
+				if(istype(source, /datum/item_music_source/ambient))
+					background = source
+					continue
+				// The encounter wins even over a radio carried by this listener.
+				nearest = source
+				current = null
+				best_distance = 0
+				break
 			// BYOND returns -1 for two references to the same turf.
 			var/distance = listener == origin ? 0 : get_dist(listener, origin)
 			if(distance > ITEM_MUSIC_RANGE)
@@ -164,6 +201,9 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 	if(current && (current_distance <= best_distance + 1 || now < next_start))
 		nearest = current
 		best_distance = current_distance
+	if(!nearest && background)
+		nearest = background
+		best_distance = 0
 	if(!nearest || (nearest.playback_id != current_id && now < next_start))
 		return stop()
 
