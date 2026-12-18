@@ -176,8 +176,7 @@ GLOBAL_LIST_INIT(specific_fish_icons, generate_specific_fish_icons())
 	if(!(challenge.special_effects & FISHING_MINIGAME_RULE_NO_EXP))
 		. += fisherman.mind?.get_skill_modifier(/datum/skill/fishing, SKILL_VALUE_MODIFIER)
 
-	if(challenge.special_effects & FISHING_MINIGAME_RULE_KILL)
-		challenge.RegisterSignal(src, COMSIG_FISH_SOURCE_REWARD_DISPENSED, TYPE_PROC_REF(/datum/fishing_challenge, hurt_fish))
+	// APHELION EDIT REMOVAL - The challenge registers jaw damage on its own rod once, when the fight starts.
 
 /**
  * Calculates the difficulty of the minigame:

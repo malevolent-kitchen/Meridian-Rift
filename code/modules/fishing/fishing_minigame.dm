@@ -119,6 +119,7 @@ GLOBAL_LIST_EMPTY(fishing_challenges_by_user)
 
 	///Keep track of the fish source from which we're pulling the reward
 	var/datum/fish_source/fish_source
+	var/skip_easy_fights = TRUE // APHELION EDIT ADDITION - Some encounters require reeling even at minimum difficulty.
 
 /datum/fishing_challenge/New(datum/component/fishing_spot/comp, obj/item/fishing_rod/rod, mob/living/user)
 	src.user = user
@@ -136,7 +137,10 @@ GLOBAL_LIST_EMPTY(fishing_challenges_by_user)
 	if(float.spin_frequency) //Using a fishing lure narrows the range a bit, for better or worse.
 		wait_time_range = list(wait_time_range[1] + 8 SECONDS, wait_time_range[2] - 8 SECONDS)
 	SEND_SIGNAL(user, COMSIG_MOB_BEGIN_FISHING, src)
-	SEND_SIGNAL(rod, COMSIG_ROD_BEGIN_FISHING, src)
+	// APHELION EDIT CHANGE START - Rod materials can replace the table or add extra rewards.
+	if(!(fish_source.fish_source_flags & FISH_SOURCE_FLAG_FIXED_TABLE))
+		SEND_SIGNAL(rod, COMSIG_ROD_BEGIN_FISHING, src)
+	// APHELION EDIT CHANGE END
 	GLOB.fishing_challenges_by_user[user] = src
 
 	/// Enable special parameters
@@ -233,6 +237,7 @@ GLOBAL_LIST_EMPTY(fishing_challenges_by_user)
 		RegisterSignal(float, COMSIG_MOVABLE_MOVED, PROC_REF(on_float_or_user_move))
 		RegisterSignal(user, SIGNAL_ADDTRAIT(TRAIT_HANDS_BLOCKED), PROC_REF(on_hands_blocked))
 	RegisterSignal(user, SIGNAL_REMOVETRAIT(TRAIT_PROFOUND_FISHER), PROC_REF(no_longer_fishing))
+	RegisterSignal(user, COMSIG_MOB_LOGOUT, PROC_REF(on_user_logout)) // APHELION EDIT ADDITION - Also interrupt while waiting for a bite.
 	active_effects = bitfield_to_list(special_effects & FISHING_MINIGAME_ACTIVE_EFFECTS)
 	// If fishing line breaks los / rod gets dropped / deleted
 	RegisterSignal(used_rod, COMSIG_ITEM_ATTACK_SELF, PROC_REF(on_attack_self))
@@ -310,9 +315,15 @@ GLOBAL_LIST_EMPTY(fishing_challenges_by_user)
 	//You need to be actively holding on the fishing rod to use it, unless you've the profound_fisher trait.
 	if(!HAS_TRAIT(source, TRAIT_PROFOUND_FISHER) && source.get_active_held_item() != used_rod)
 		return
+	// APHELION EDIT ADDITION START - Let the spot handle the click after normal rod and modifier checks.
+	handle_rod_click(target, modifiers, phase == BITING_PHASE)
+	return COMSIG_MOB_CANCEL_CLICKON
+
+/datum/fishing_challenge/proc/handle_rod_click(atom/target, list/modifiers, biting)
+	// APHELION EDIT ADDITION END
 	if(phase == WAIT_PHASE)
 		if(world.time < last_baiting_click + 0.25 SECONDS)
-			return COMSIG_MOB_CANCEL_CLICKON //Don't punish players if they accidentally double clicked.
+			return // APHELION EDIT CHANGE - handle_click already consumes the double click.
 		if(float.spin_frequency)
 			if(!float.spin_ready)
 				send_alert("too early!")
@@ -325,9 +336,9 @@ GLOBAL_LIST_EMPTY(fishing_challenges_by_user)
 		else
 			send_alert("miss!")
 			start_baiting_phase(TRUE) //Add in another 3 to 5 seconds for that blunder.
-	else if(phase == BITING_PHASE)
+	else if(biting) // APHELION EDIT CHANGE
 		start_minigame_phase()
-	return COMSIG_MOB_CANCEL_CLICKON
+	// APHELION EDIT REMOVAL - click consumed by handle_click
 
 /// Challenge interrupted by something external
 /datum/fishing_challenge/proc/interrupt()
@@ -422,6 +433,11 @@ GLOBAL_LIST_EMPTY(fishing_challenges_by_user)
 	SEND_SIGNAL(src, COMSIG_FISHING_CHALLENGE_ROLL_REWARD, used_rod, user, location, rewards)
 	if(length(rewards))
 		reward_path = pick(rewards)
+	// APHELION EDIT ADDITION START - Allow a private bite cue and response window.
+	notify_bite()
+
+/datum/fishing_challenge/proc/notify_bite()
+	// APHELION EDIT ADDITION END
 	playsound(location, 'sound/effects/fish_splash.ogg', 100)
 
 	if(HAS_MIND_TRAIT(user, TRAIT_REVEAL_FISH))
@@ -513,12 +529,16 @@ GLOBAL_LIST_EMPTY(fishing_challenges_by_user)
 		reward.damage_fish(damage)
 
 /datum/fishing_challenge/proc/get_difficulty()
-	var/new_difficulty = fish_source?.calculate_difficulty_minigame(src, reward_path, used_rod, user) || initial(difficulty)
+	// APHELION EDIT CHANGE START - An exact zero should still give the easiest mandatory fight.
+	var/new_difficulty = fish_source?.calculate_difficulty_minigame(src, reward_path, used_rod, user)
+	if(!new_difficulty && skip_easy_fights)
+		new_difficulty = initial(difficulty)
+	// APHELION EDIT CHANGE END
 	for(var/source, modifier in user?.fishing_difficulty_mods_by_source)
 		new_difficulty += modifier
 
 	//If you manage to be so well-equipped and skilled to completely crush the difficulty, just skip to the reward.
-	if(new_difficulty <= 0)
+	if(new_difficulty <= 0 && skip_easy_fights) // APHELION EDIT CHANGE - respect mandatory fights
 		complete(TRUE)
 		return FALSE
 
@@ -597,7 +617,12 @@ GLOBAL_LIST_EMPTY(fishing_challenges_by_user)
 
 	phase = MINIGAME_PHASE
 	deltimer(next_phase_timer)
-	if((FISHING_MINIGAME_RULE_KILL in special_effects) && ispath(reward_path,/obj/item/fish))
+	// APHELION EDIT CHANGE START - Only damage this rod's catch, even when other anglers share the source.
+	var/has_jaws = special_effects & FISHING_MINIGAME_RULE_KILL
+	if(has_jaws)
+		RegisterSignal(used_rod, COMSIG_FISHING_ROD_CAUGHT_FISH, PROC_REF(hurt_fish))
+	if(has_jaws && ispath(reward_path, /obj/item/fish))
+		// APHELION EDIT CHANGE END
 		var/obj/item/fish/fish = reward_path
 		var/wait_time = ((initial(fish.max_integrity) * (1 - initial(fish.integrity_failure))) / FISH_DAMAGE_PER_SECOND) SECONDS
 		addtimer(CALLBACK(src, PROC_REF(win_anyway)), wait_time, TIMER_DELETE_ME)
@@ -635,7 +660,7 @@ GLOBAL_LIST_EMPTY(fishing_challenges_by_user)
 	fishing_hud.prepare_minigame(src)
 	RegisterSignal(user.client, COMSIG_CLIENT_MOUSEDOWN, PROC_REF(start_reeling))
 	RegisterSignal(user.client, COMSIG_CLIENT_MOUSEUP, PROC_REF(stop_reeling))
-	RegisterSignal(user, COMSIG_MOB_LOGOUT, PROC_REF(on_user_logout))
+	// APHELION EDIT REMOVAL - Registered when the cast starts.
 	if(length(active_effects))
 		// Give the player a moment to prepare for active minigame effects
 		COOLDOWN_START(src, active_effect_cd, rand(5, 9) SECONDS)

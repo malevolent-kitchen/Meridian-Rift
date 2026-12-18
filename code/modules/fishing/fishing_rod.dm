@@ -108,9 +108,9 @@
 
 /obj/item/fishing_rod/add_item_context(obj/item/source, list/context, atom/target, mob/living/user)
 	. = ..()
-	var/gone_fishing = GLOB.fishing_challenges_by_user[user]
+	var/datum/fishing_challenge/gone_fishing = GLOB.fishing_challenges_by_user[user] // APHELION EDIT CHANGE
 	if(currently_hooked || gone_fishing)
-		context[SCREENTIP_CONTEXT_LMB] = (gone_fishing && spin_frequency) ? "Spin" : "Reel in"
+		context[SCREENTIP_CONTEXT_LMB] = gone_fishing?.float?.spin_frequency ? "Spin" : "Reel in" // APHELION EDIT CHANGE - Use the current cast's lure rules.
 		if(!gone_fishing)
 			context[SCREENTIP_CONTEXT_RMB] = "Unhook"
 		return CONTEXTUAL_SCREENTIP_SET
@@ -854,7 +854,15 @@
 		icon_state = owner.hook.icon_state
 	. = ..()
 	if(!QDELETED(src))
-		owner.create_fishing_line(src, firer)
+		// APHELION EDIT CHANGE START - Until impact the hook owns the line and handles interruptions.
+		RegisterSignal(firer, COMSIG_MOB_LOGOUT, TYPE_PROC_REF(/datum, selfdelete))
+		if(!owner.internal)
+			var/datum/beam/line = owner.create_fishing_line(src, firer)
+			if(!line)
+				qdel(src)
+				return
+			RegisterSignal(line, COMSIG_QDELETING, TYPE_PROC_REF(/datum, selfdelete))
+		// APHELION EDIT CHANGE END
 
 ///If the fishing line is phasing, we don't care about anything entering our turf
 /obj/projectile/fishing_cast/on_entered(datum/source, atom/movable/entered_atom)
@@ -871,6 +879,12 @@
 		qdel(src)
 
 /obj/projectile/fishing_cast/on_hit(atom/target, blocked = 0, pierce_hit)
+	// APHELION EDIT ADDITION START - Detach before replacing the flight line with the fishing line.
+	if(QDELETED(owner) || QDELETED(firer) || !firer.contains(owner))
+		return
+	if(owner.fishing_line)
+		UnregisterSignal(owner.fishing_line, COMSIG_QDELETING)
+	// APHELION EDIT ADDITION END
 	. = ..()
 	QDEL_NULL(owner.fishing_line) //we need to delete the old beam datum, otherwise it won't let you fish.
 	owner.casting = FALSE //set the casting value to false so we don't delete the new fishing line (different target) on Destroy()
