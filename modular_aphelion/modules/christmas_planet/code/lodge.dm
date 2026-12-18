@@ -74,50 +74,65 @@
 	pixel_y = -32
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
-/// The lodge has no vendors or hydroponics. Keep the extra baking supplies here.
-/obj/structure/closet/secure_closet/freezer/kitchen/all_access/baking_lodge
-	storage_capacity = 45 // Leave room for the kitchen's seasonal ingredients.
+/obj/structure/table/wood/baking_lodge
+	name = "pine kitchen counter"
+	desc = "A smooth wooden worktop with drawers underneath. Right-click to open a drawer or put something away."
+	can_flip = FALSE
 
-/obj/structure/closet/secure_closet/freezer/kitchen/all_access/baking_lodge/PopulateContents()
-	..()
-	new /obj/item/storage/box/cookie_cutters(src)
-	new /obj/item/reagent_containers/cup/glass/shaker(src)
-	new /obj/item/reagent_containers/cup/mortar(src)
-	new /obj/item/pestle(src)
-	new /obj/item/reagent_containers/condiment/gingerbread_spice(src)
-	new /obj/item/reagent_containers/cup/glass/bottle/vodka(src)
-	new /obj/item/reagent_containers/cup/glass/bottle/vermouth(src)
-	new /obj/item/reagent_containers/cup/glass/drinkingglass/filled/irish_cream(src)
-	new /obj/item/reagent_containers/cup/glass/drinkingglass/filled/vanilla_shake(src)
-	new /obj/item/reagent_containers/cup/glass/bottle/wine(src)
-	new /obj/item/reagent_containers/cup/glass/bottle/kahlua(src)
-	new /obj/item/reagent_containers/cup/glass/bottle/juice/eggnog(src)
-	new /obj/item/reagent_containers/cup/glass/bottle/juice/orangejuice(src)
-	new /obj/item/reagent_containers/cup/glass/bottle/juice/lemonjuice(src)
-	new /obj/item/reagent_containers/cup/glass/bottle/juice/cream(src)
-	new /obj/item/reagent_containers/cup/beaker(src)
-	new /obj/item/reagent_containers/dropper(src)
-	new /obj/item/reagent_containers/condiment/sugar(src)
-	new /obj/item/reagent_containers/condiment/flour(src)
-	new /obj/item/reagent_containers/cup/glass/drinkingglass(src)
-	for(var/i in 1 to 3)
-		new /obj/item/food/butter(src)
-		new /obj/item/reagent_containers/cup/glass/drinkingglass(src)
-		new /obj/item/reagent_containers/cup/soda_cans/sol_dry(src)
-	for(var/i in 1 to 2)
-		new /obj/item/food/chocolatebar(src)
-		new /obj/item/food/no_raisin(src)
-		new /obj/item/food/grown/citrus/orange(src)
+/obj/structure/table/wood/baking_lodge/Initialize(mapload, obj/structure/table_frame/frame_used, obj/item/stack/stack_used)
+	. = ..()
+	create_storage(max_slots = 6, max_specific_storage = WEIGHT_CLASS_NORMAL, max_total_storage = 12)
+	atom_storage.insert_on_attack = FALSE
+
+/obj/structure/table/wood/baking_lodge/set_smoothed_icon_state(new_junction)
+	. = ..()
+	update_appearance(UPDATE_OVERLAYS)
+
+/obj/structure/table/wood/baking_lodge/update_overlays()
+	. = ..()
+	if(smoothing_junction & SOUTH_JUNCTION)
+		return
+
+	// The wood tabletop's front lip ends three pixels inside each exposed edge.
+	var/left_inset = (smoothing_junction & WEST_JUNCTION) ? 0 : 3
+	var/right_inset = (smoothing_junction & EAST_JUNCTION) ? 0 : 3
+	var/width = 32 - left_inset - right_inset
+	var/static/list/fronts = list()
+	var/key = "[dir]-[width]"
+	if(!fronts[key])
+		var/icon/face = icon('modular_nova/modules/aesthetics/stationobjs/stationobjs.dmi', "dresser")
+		if(dir == SOUTH)
+			face.Crop(5, 4, 29, 19)
+		else
+			face.Crop(5, 21, 29, 27)
+		face.Scale(width, 16)
+		fronts[key] = face
+	var/mutable_appearance/front = mutable_appearance(fronts[key])
+	front.pixel_x = left_inset
+	front.pixel_y = -11
+	. += front
+
+/obj/structure/table/wood/baking_lodge/item_interaction_secondary(mob/living/user, obj/item/tool, list/modifiers)
+	return atom_storage.item_interact_insert(user, tool)
+
+/obj/structure/sink/kitchen/baking_lodge
+	pixel_z = -7
+
+/obj/structure/sink/kitchen/baking_lodge/Initialize(mapload)
+	. = ..()
+	// The drainpipe runs inside the cabinet.
+	var/icon/basin = icon(icon, icon_state)
+	basin.DrawBox(null, 1, 1, 32, 17)
+	icon = basin
 
 /obj/item/snowman_decorations
 	name = "snowman dressing kit"
-	desc = "Do you want to build a snowman? Use this!"
+	desc = "Do you want to build a snowman? Snow not included."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi'
 	icon_state = "basket"
 	w_class = WEIGHT_CLASS_SMALL
 
 /obj/item/snowman_decorations/interact_with_atom(atom/interacting_with, mob/living/user, list/modifiers)
-	// Leave special snowmen like the village flight instructor alone.
 	if(interacting_with.type != /obj/structure/statue/snow/snowman)
 		return ..()
 	var/obj/structure/statue/snow/snowman/figure = interacting_with

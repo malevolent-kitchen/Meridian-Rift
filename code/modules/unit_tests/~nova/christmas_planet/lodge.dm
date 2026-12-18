@@ -1,12 +1,16 @@
-/datum/unit_test/christmas_lodge
+/datum/unit_test/baking_lodge
 	normal_floor_required = TRUE
 
-/datum/unit_test/christmas_lodge/Run()
+/datum/unit_test/baking_lodge/Run()
 	var/turf/threshold = get_step(run_loc_floor_bottom_left, NORTHEAST)
 	var/obj/structure/mineral_door/wood/christmas_planet/door = allocate(/obj/structure/mineral_door/wood/christmas_planet, threshold)
 	door.setDir(WEST)
 	var/mob/living/carbon/human/consistent/guest = allocate(/mob/living/carbon/human/consistent, get_step(door, WEST))
 	var/mob/living/carbon/human/consistent/visitor = allocate(/mob/living/carbon/human/consistent, get_step(door, EAST))
+	var/obj/item/mistletoe/sprig = allocate(/obj/item/mistletoe, guest.loc)
+	guest.put_in_active_hand(sprig)
+	sprig.melee_attack_chain(guest, door)
+	TEST_ASSERT(sprig.anchored && sprig.loc == threshold && !door.door_opened, "Hanging mistletoe should leave the door closed.")
 	door.click_alt(visitor)
 	TEST_ASSERT(!door.latched, "A visitor locked the room from the hall.")
 	door.click_alt(guest)
@@ -23,6 +27,9 @@
 	TEST_ASSERT(door.door_opened && !door.latched, "Exiting should open the door and release the latch.")
 	door.click_alt(guest)
 	TEST_ASSERT(!door.latched, "The guest could lock an open door.")
+	TEST_ASSERT(sprig.door == door, "Opening the door knocked the mistletoe loose.")
+	sprig.attack_hand(guest)
+	TEST_ASSERT(!sprig.anchored && guest.is_holding(sprig) && !sprig.pixel_y, "Could not retrieve the sprig.")
 	door.Close()
 	TEST_ASSERT_EQUAL(door.dir, WEST, "Opening and closing the door moved the latch to another side.")
 	door.setDir(EAST)
@@ -32,3 +39,13 @@
 	TEST_ASSERT(door.latched, "The latch worked from the wrong side of an east-facing room.")
 	door.click_alt(visitor)
 	TEST_ASSERT(!door.latched && door.density, "The occupant could not unlock a closed door.")
+
+	var/obj/machinery/door/airlock/instant/airlock = allocate(/obj/machinery/door/airlock/instant, get_step(guest, NORTH))
+	sprig.melee_attack_chain(guest, airlock)
+	TEST_ASSERT(sprig.door == airlock && airlock.density, "Reusing mistletoe should leave the airlock closed.")
+	var/obj/item/mistletoe/second = allocate(/obj/item/mistletoe, guest.loc)
+	guest.put_in_active_hand(second)
+	second.melee_attack_chain(guest, airlock)
+	TEST_ASSERT(guest.is_holding(second), "A doorway should only take one sprig.")
+	qdel(airlock)
+	TEST_ASSERT(!sprig.door && !sprig.anchored && !sprig.pixel_y, "Deleting the door left mistletoe floating.")

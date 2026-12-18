@@ -2,17 +2,20 @@
 /datum/unit_test/christmas_kitchen/Run()
 	var/datum/turf_reservation/reservation = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
 	var/turf/start = reservation.bottom_left_turfs[1]
-	var/turf/counter = locate(start.x + 2, start.y + 13, start.z)
+	var/turf/counter = locate(start.x + 6, start.y + 28, start.z)
 	var/obj/item/food/bread/plain/loaf = locate() in counter
 	var/obj/item/knife/kitchen/knife = locate() in get_step(counter, NORTH)
 	TEST_ASSERT(loaf && knife && (locate(/obj/structure/table) in counter), "The kitchen needs bread, a knife and a cutting surface.")
-	var/obj/machinery/griddle/stone/griddle = locate() in locate(start.x + 6, start.y + 19, start.z)
+	var/obj/machinery/griddle/stone/griddle = locate() in locate(start.x + 13, start.y + 36, start.z)
 	TEST_ASSERT_NOTNULL(griddle, "Missing the stone griddle.")
+	TEST_ASSERT(locate(/obj/machinery/cauldron) in get_step(counter, SOUTH), "Missing the stone cauldron by the bread counter.")
 	var/obj/machinery/oven/primitive/oven = locate() in get_step(griddle, WEST)
-	var/obj/structure/sink/kitchen/sink = locate() in locate(start.x + 3, start.y + 19, start.z)
+	var/obj/structure/sink/kitchen/sink = locate() in locate(start.x + 10, start.y + 36, start.z)
 	TEST_ASSERT(oven?.used_tray && sink?.reagents.has_reagent(/datum/reagent/water), "The oven needs a tray and the sink needs water.")
+	var/obj/structure/table/wood/baking_lodge/cabinet = locate() in get_turf(sink)
+	TEST_ASSERT_NOTNULL(cabinet, "The sink needs a cabinet.")
 
-	var/turf/dairy = locate(start.x + 2, start.y + 18, start.z)
+	var/turf/dairy = locate(start.x + 6, start.y + 34, start.z)
 	var/obj/structure/closet/secure_closet/freezer/fridge/fridge = locate() in dairy
 	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(dairy, EAST))
 	TEST_ASSERT(fridge?.open(cook, special_effects = FALSE), "A guest could not open the fridge.")
@@ -20,6 +23,15 @@
 	var/obj/item/storage/fancy/egg_box/carton = locate() in dairy
 	fridge.close(cook)
 	TEST_ASSERT(milk?.reagents.has_reagent(/datum/reagent/consumable/milk, 5) && length(carton?.contents) >= 2, "Missing milk or eggs for French toast.")
+
+	cook.forceMove(get_step(sink, SOUTH))
+	var/obj/item/kitchen/spoon/spoon = allocate(/obj/item/kitchen/spoon)
+	cook.put_in_hands(spoon)
+	spoon.melee_attack_chain(cook, cabinet)
+	TEST_ASSERT_EQUAL(spoon.loc, get_turf(cabinet), "The worktop should still accept items.")
+	cook.put_in_hands(spoon)
+	spoon.melee_attack_chain(cook, cabinet, list(RIGHT_CLICK = "1"))
+	TEST_ASSERT_EQUAL(spoon.loc, cabinet, "Right-click should store items in the cabinet.")
 
 	// The lazy template is shared. Take test portions matching the stock so another run still has breakfast.
 	cook.forceMove(get_step(counter, NORTHEAST))
@@ -268,16 +280,34 @@
 	/// Test humans complete timed actions instantly, so observe the start signal.
 	var/searches = 0
 
-/// Check the local cupboard and harvest from copies so the shared village stays stocked.
+/// Check the counters and harvest from copies so the shared village stays stocked.
 /datum/unit_test/christmas_pantry/Run()
 	var/datum/turf_reservation/reservation = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
 	var/turf/start = reservation.bottom_left_turfs[1]
-	var/turf/storage = locate(start.x + 2, start.y + 17, start.z)
-	var/obj/structure/closet/secure_closet/freezer/kitchen/all_access/baking_lodge/locker = locate() in storage
-	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(storage, EAST))
-	TEST_ASSERT(locker?.open(cook, special_effects = FALSE), "A visitor could not open the baking cupboard.")
+	var/list/supplies = list()
+	var/free_tables = 0
+	for(var/turf/tile as anything in reservation.reserved_turfs)
+		if(tile.loc.type != /area/christmas_planet/lodge || !(locate(/obj/structure/table) in tile))
+			continue
+		if(!(locate(/obj/item) in tile))
+			free_tables++
+		for(var/obj/item/supply in tile)
+			supplies[supply.type]++
+	TEST_ASSERT(free_tables >= 4, "Leave space for rolling dough and mixing drinks.")
+	var/obj/item/storage/box/cookie_cutters/kit = locate() in locate(start.x + 9, start.y + 34, start.z)
+	TEST_ASSERT(length(kit?.contents) == 12 && (locate(/obj/item/reagent_containers/cup/icing_bag) in kit), "The open kit needs eleven cutters and the icing bag.")
+	var/turf/pastry_counter = get_step(kit, SOUTH)
+	var/turf/cutters = get_step(pastry_counter, EAST)
+	TEST_ASSERT(locate(/obj/item/reagent_containers/cup/mixing_bowl) in cutters, "Missing the mixing bowl behind the cookie cutters.")
+	TEST_ASSERT(locate(/obj/item/kitchen/rollingpin) in pastry_counter, "Missing the rolling pin beside the cutter kit.")
+	for(var/shape in list(/obj/item/kitchen/cookie_cutter/star, /obj/item/kitchen/cookie_cutter/gingerbread_man))
+		TEST_ASSERT((locate(shape) in cutters) && !(locate(shape) in kit), "[shape] should be unpacked beside the rolling pin.")
 	for(var/item_type in list(
+		/obj/item/paper/guides/christmas_recipes,
+		/obj/item/paper/guides/christmas_cocktails,
 		/obj/item/storage/box/cookie_cutters,
+		/obj/item/storage/box/drinkingglasses,
+		/obj/item/storage/bag/tray,
 		/obj/item/reagent_containers/cup/glass/shaker,
 		/obj/item/reagent_containers/cup/glass/drinkingglass,
 		/obj/item/reagent_containers/cup/mortar,
@@ -298,21 +328,26 @@
 		/obj/item/reagent_containers/dropper,
 		/obj/item/reagent_containers/condiment/sugar,
 		/obj/item/reagent_containers/condiment/flour,
+		/obj/item/reagent_containers/condiment/rice,
 		/obj/item/food/butter,
 		/obj/item/food/chocolatebar,
 		/obj/item/food/no_raisin,
 		/obj/item/food/grown/citrus/orange,
 	))
-		TEST_ASSERT(locate(item_type) in storage, "Pinewood Lodge is missing [item_type].")
-	locker.close(cook)
+		TEST_ASSERT(supplies[item_type], "Pinewood Lodge is missing [item_type] on its counters.")
+	TEST_ASSERT_EQUAL(supplies[/obj/item/reagent_containers/cup/glass/drinkingglass], 4, "Missing empty bar glasses.")
+	TEST_ASSERT_EQUAL(supplies[/obj/item/food/butter], 3, "Missing butter.")
 	var/turf/counter = run_loc_floor_bottom_left
-	cook.forceMove(get_step(counter, EAST))
+	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(counter, EAST))
 	var/list/harvest = list()
+	var/found_mushrooms = FALSE
 	var/obj/item/reagent_containers/cup/mortar/mortar = allocate(/obj/item/reagent_containers/cup/mortar, counter)
 	for(var/turf/tile as anything in block(start, reservation.top_right_turfs[1]))
 		var/obj/structure/trash_pile/winter/patch = locate() in tile
 		if(!patch)
 			continue
+		if(istype(patch, /obj/structure/trash_pile/winter/mushrooms))
+			found_mushrooms = TRUE
 		var/obj/structure/trash_pile/winter/sample = allocate(patch.type, counter)
 		searches = 0
 		cook.ckey = "christmasforager"
@@ -321,6 +356,10 @@
 		var/first_searches = searches
 		sample.attack_hand(cook)
 		UnregisterSignal(cook, COMSIG_DO_AFTER_BEGAN)
+		sample.searchedby[cook.ckey] = world.time - 30 MINUTES + 1
+		TEST_ASSERT(!sample.can_search(cook), "[patch] refreshed too early.")
+		sample.searchedby[cook.ckey]--
+		TEST_ASSERT(sample.can_search(cook), "[patch] did not refresh after 30 minutes.")
 		cook.ckey = null
 		TEST_ASSERT_EQUAL(first_searches, 1, "The first search of [patch] should start a brief wait.")
 		TEST_ASSERT_EQUAL(searches, 1, "An already searched patch started a second wait.")
@@ -340,8 +379,13 @@
 				TEST_ASSERT(mortar.reagents.has_reagent(/datum/reagent/consumable/cranberry_juice, 5), "One handful should make five units of juice.")
 			else
 				qdel(ingredient)
-		TEST_ASSERT_EQUAL(count, istype(patch, /obj/structure/trash_pile/winter/cranberries) ? 3 : 1, "Wrong yield from [patch].")
+		if(istype(patch, /obj/structure/trash_pile/winter/nest))
+			TEST_ASSERT(count == 1 || count == 2, "A nest should yield one or two eggs.")
+		else
+			TEST_ASSERT_EQUAL(count, istype(patch, /obj/structure/trash_pile/winter/cranberries) ? 3 : 1, "Wrong yield from [patch].")
 		qdel(sample)
+	TEST_ASSERT(harvest[/obj/item/mistletoe] && harvest[/obj/item/food/egg], "Missing mistletoe or nests.")
+	TEST_ASSERT(found_mushrooms && harvest[/obj/item/food/grown/mushroom/glowshroom], "Missing mushroom patches or glowing drifts.")
 	TEST_ASSERT_EQUAL(harvest[/obj/item/gift], 1, "The overturned sleigh should yield one present.")
 	TEST_ASSERT(harvest[/obj/item/food/chestnuts] >= 1 && harvest[/obj/item/food/cranberries] >= 7, "Not enough forage to make every recipe.")
 
