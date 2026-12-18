@@ -25,6 +25,22 @@ class CatalogTests(unittest.TestCase):
             wav.setparams((2, 2, 48000, 0, "NONE", ""))
             wav.writeframes(bytes(48000 * 4))
 
+    def test_long_track_limit(self):
+        # Exercise the Opus copy path without storing a multi-hour test recording.
+        info = {
+            "format": {"format_name": "ogg", "duration": "14400"},
+            "streams": [{"codec_name": "opus", "channels": 2}],
+        }
+        with patch("prepare.probe", return_value=info):
+            prepare(self.base, self.out, [self.track])
+            manifest = self.out / "streams.json"
+            original = manifest.read_bytes()
+            self.assertEqual(json.loads(original)["tracks"][0]["duration_ds"], 144000)
+            info["format"]["duration"] = "14400.1"
+            with self.assertRaisesRegex(ValueError, "Track duration"):
+                prepare(self.base, self.out, [self.track])
+            self.assertEqual(manifest.read_bytes(), original)
+
     def test_library_validation(self):
         library = self.root / "library.json"
         playlist = {"id": "set_1", "title": "Small set", "tracks": ["one"]}

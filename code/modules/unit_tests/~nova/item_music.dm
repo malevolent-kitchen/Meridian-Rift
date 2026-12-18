@@ -25,7 +25,19 @@
 	track["title"] = "Example"
 	track["duration_ds"] = 0
 	TEST_ASSERT_EQUAL(length(parse_item_music_catalog(json_encode(config_data))), 0, "Accepted a zero duration")
+	track["duration_ds"] = 4 HOURS
+	TEST_ASSERT_EQUAL(length(parse_item_music_catalog(json_encode(config_data))), 1, "Rejected a four-hour track")
+	track["duration_ds"]++
+	TEST_ASSERT_EQUAL(length(parse_item_music_catalog(json_encode(config_data))), 0, "Accepted a track over four hours")
 	track["duration_ds"] = 10
+	var/list/extra = list("title" = "Extended", "id" = "extended", "sha256" = repeat_string(64, "b"), "duration_ds" = 2 HOURS)
+	config_data["long_tracks"] = list(extra)
+	var/list/ids = list()
+	songs = parse_item_music_catalog(json_encode(config_data), ids)
+	TEST_ASSERT(length(songs) == 2 && ids["extended"] == songs["Extended"], "The extended catalog lost a song")
+	extra["duration_ds"] = 4 HOURS + 1
+	TEST_ASSERT(!length(parse_item_music_catalog(json_encode(config_data), ids)) && !length(ids), "An invalid long track left a partial catalog")
+	config_data -= "long_tracks"
 	track["sha256"] = "../[digest]"
 	TEST_ASSERT_EQUAL(length(parse_item_music_catalog(json_encode(config_data))), 0, "Accepted a path instead of a digest")
 
