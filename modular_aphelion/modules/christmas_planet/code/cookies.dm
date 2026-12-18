@@ -1,8 +1,12 @@
 /obj/item/kitchen/cookie_cutter
 	abstract_type = /obj/item/kitchen/cookie_cutter
-	desc = "Press into rolled sugar cookie or gingerbread dough to cut out some cookies."
+	desc = "Press into rolled sugar cookie or gingerbread dough to cut out one cookie."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/baking_tools.dmi'
 	w_class = WEIGHT_CLASS_TINY
+
+/obj/item/kitchen/cookie_cutter/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/clickbox)
 
 /obj/item/kitchen/cookie_cutter/tree
 	name = "tree cookie cutter"
@@ -56,9 +60,20 @@
 	name = "gingerbread man cookie cutter"
 	icon_state = "cookie_cutter_gingerbread_man"
 
+/obj/item/reagent_containers/cup/mixing_bowl
+	name = "mixing bowl"
+	desc = "A wide bowl for mixing ingredients. Holds up to 50 units."
+	icon = 'modular_aphelion/modules/christmas_planet/icons/baking_tools.dmi'
+	icon_state = "mixing_bowl"
+	fill_icon = 'modular_aphelion/modules/christmas_planet/icons/baking_tools.dmi'
+	fill_icon_thresholds = list(0, 20, 45, 70, 95)
+	w_class = WEIGHT_CLASS_NORMAL
+	pickup_sound = /datum/sound_effect/bowl_pickup
+	drop_sound = /datum/sound_effect/bowl_drop
+
 /obj/item/reagent_containers/cup/icing_bag
 	name = "icing bag"
-	desc = "Right-click a bowl to draw up just the icing. Click a baked cookie to decorate it or right-click to draw your own design. A full bag covers 20 cookies at 2 units each."
+	desc = "Hold it steady now..."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/baking_tools.dmi'
 	icon_state = "icing_bag"
 	fill_icon = 'modular_aphelion/modules/christmas_planet/icons/baking_tools.dmi'
@@ -79,7 +94,9 @@
 
 /obj/item/storage/box/cookie_cutters
 	name = "cookie decorating kit"
-	desc = "Thirteen steel cutters and a reusable icing bag."
+	desc = "Thirteen steel cookie cutters and a reusable icing bag. Good luck getting them all back in the box!"
+	/// Cutter types already on the worktop beside a mapped kit.
+	var/list/laid_out
 
 /obj/item/storage/box/cookie_cutters/Initialize(mapload)
 	. = ..()
@@ -89,12 +106,14 @@
 
 /obj/item/storage/box/cookie_cutters/PopulateContents()
 	for(var/tool_type in subtypesof(/obj/item/kitchen/cookie_cutter))
+		if(tool_type in laid_out)
+			continue
 		new tool_type(src)
 	new /obj/item/reagent_containers/cup/icing_bag(src)
 
 /obj/item/food/cookie_dough
 	name = "sugar cookie dough"
-	desc = "A ball of buttery dough. Roll it out on a table before cutting out cookies."
+	desc = "Roll it out on a table. Try to leave enough for a cookie."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi'
 	icon_state = "sugarcookie_ball"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 12, /datum/reagent/consumable/sugar = 6)
@@ -122,6 +141,8 @@
 	tastes = /obj/item/food/cookie_dough::tastes
 	/// The cutter supplies the shape, the dough supplies the flavour.
 	var/result_type = /obj/item/food/cookie_cutout
+	/// Every press can use a different cutter.
+	var/cuts_left = 6
 
 /obj/item/food/rolled_cookie_dough/gingerbread
 	name = "rolled gingerbread dough"
@@ -129,19 +150,37 @@
 	tastes = /obj/item/food/cookie_dough/gingerbread::tastes
 	result_type = /obj/item/food/cookie_cutout/gingerbread
 
+/obj/item/food/rolled_cookie_dough/examine(mob/user)
+	. = ..()
+	. += span_notice("There's enough dough for [cuts_left] more cookie[cuts_left == 1 ? "" : "s"].")
+
 /obj/item/food/rolled_cookie_dough/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(!istype(tool, /obj/item/kitchen/cookie_cutter))
 		return ..()
-	StartProcessingAtom(user, tool, list(
-		TOOL_PROCESSING_RESULT = result_type,
-		TOOL_PROCESSING_AMOUNT = 6,
-		TOOL_PROCESSING_TIME = 1 SECONDS,
-	))
+	if(!tool.use_tool(src, user, 1 SECONDS, volume = 50))
+		return ITEM_INTERACT_BLOCKING
+
+	// Edible processing copies a proportional share. Debit that share only after a successful press.
+	var/obj/item/food/cookie_cutout/cutout = new result_type(drop_location())
+	cutout.OnCreatedFromProcessing(user, tool, list(TOOL_PROCESSING_AMOUNT = cuts_left), src)
+	cutout.set_custom_materials(custom_materials, 1 / cuts_left)
+	cutout.pixel_x = pixel_x + rand(-8, 8)
+	cutout.pixel_y = pixel_y + rand(-8, 8)
+	SEND_SIGNAL(src, COMSIG_ATOM_PROCESSED, user, tool, list(cutout))
+	reagents.remove_all(reagents.total_volume / cuts_left)
+	reagents.maximum_volume -= reagents.maximum_volume / cuts_left
+	cuts_left--
+	if(!cuts_left)
+		qdel(src)
+	else
+		if(custom_materials)
+			set_custom_materials(custom_materials, cuts_left / (cuts_left + 1))
+		balloon_alert(user, "[cuts_left] left")
 	return ITEM_INTERACT_SUCCESS
 
 /obj/item/food/cookie_cutout
 	name = "unbaked sugar cookie"
-	desc = "Soft and a little floury. Give it twenty seconds in the oven."
+	desc = "Soft and a little floury."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi'
 	icon_state = "sugarcookie_raw_tree"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 2, /datum/reagent/consumable/sugar = 1)
@@ -233,7 +272,7 @@
 	bag.reagents.trans_to(src, 2, target_id = /datum/reagent/consumable/icing, transferred_by = user)
 	shape = null
 	name = "iced [name]"
-	desc = "A crisp Christmas cookie decorated with royal icing."
+	desc = "Someone's put a lot of work into icing this. You almost feel bad eating it."
 
 /obj/item/food/cookie/christmas/update_overlays()
 	. = ..()

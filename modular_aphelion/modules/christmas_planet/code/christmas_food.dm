@@ -1,6 +1,6 @@
 /obj/item/food/cake/yule_log
 	name = "Yule log"
-	desc = "Chocolate sponge rolled around a spiral of cream, with chocolate bark and a sprig of cranberries."
+	desc = "Someone's gone to a lot of trouble to make this chocolate cake look like a piece of wood."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi'
 	icon_state = "yule_log"
 	foodtypes = GRAIN | DAIRY | SUGAR | FRUIT
@@ -16,7 +16,7 @@
 
 /obj/item/food/cakeslice/yule_log
 	name = "slice of Yule log"
-	desc = "A cross section of a very sweet tree."
+	desc = "Count the rings, how old is this?"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi'
 	icon_state = "yule_log_slice"
 	foodtypes = /obj/item/food/cake/yule_log::foodtypes
@@ -24,7 +24,7 @@
 
 /obj/item/food/cake/bundt
 	name = "cranberry orange Bundt cake"
-	desc = "A ring of buttery citrus cake with tart cranberries tucked beneath the fluted crust."
+	desc = "A lovely cranberry orange cake. Looks like somebody's already helped themselves to the middle."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi'
 	icon_state = "bundt_cake"
 	foodtypes = GRAIN | DAIRY | SUGAR | FRUIT | ORANGES
@@ -33,7 +33,7 @@
 
 /obj/item/food/cakeslice/bundt
 	name = "slice of cranberry orange Bundt cake"
-	desc = "A soft wedge with a crisp golden ridge."
+	desc = "What is a bundt anyway?"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi'
 	icon_state = "bundt_slice"
 	foodtypes = /obj/item/food/cake/bundt::foodtypes
@@ -41,7 +41,7 @@
 
 /obj/item/food/bread/panettone
 	name = "panettone"
-	desc = "A tall Milanese Christmas loaf studded with raisins and orange peel."
+	desc = "A tall loaf of sweet bread dotted with raisins and orange peel. They keep getting more expensive every year..."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi'
 	icon_state = "panettone"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 20, /datum/reagent/consumable/nutriment/vitamin = 5, /datum/reagent/consumable/sugar = 5)
@@ -60,7 +60,7 @@
 
 /obj/item/food/christmas_pudding
 	name = "Christmas pudding"
-	desc = "A rich, dark fruit pudding with a snowy cap of royal icing."
+	desc = "It's got raisins!"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi'
 	icon_state = "christmas_pudding"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 8, /datum/reagent/consumable/icing = 5)
@@ -70,7 +70,7 @@
 
 /obj/item/food/roast_chestnuts
 	name = "roast chestnuts"
-	desc = "A paper cone of piping hot chestnuts, their glossy shells split to reveal the golden flesh."
+	desc = "Keep them away from open fires."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi'
 	icon_state = "roast_chestnuts"
 	food_reagents = list(/datum/reagent/consumable/nutriment = 7, /datum/reagent/consumable/nutriment/vitamin = 1)

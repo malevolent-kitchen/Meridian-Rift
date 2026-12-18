@@ -65,12 +65,15 @@
 	TEST_ASSERT_NOTNULL(bag, "Missing icing bag.")
 	bag.forceMove(counter)
 	allocated += bag
-	var/obj/item/reagent_containers/cup/bowl/bowl = allocate(/obj/item/reagent_containers/cup/bowl, counter)
+	var/obj/item/reagent_containers/cup/mixing_bowl/bowl = allocate(/obj/item/reagent_containers/cup/mixing_bowl, counter)
 	TEST_ASSERT_EQUAL(length(kit.contents), 13, "Missing cookie cutters.")
 	var/list/states = icon_states('modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi')
 	var/list/seen = list()
+	var/obj/item/kitchen/cookie_cutter/star/star = locate() in kit
+	star.toolspeed = 0
 	for(var/food_type in typesof(/obj/item/food/cookie_dough))
 		for(var/obj/item/kitchen/cookie_cutter/cutter in kit)
+			TEST_ASSERT(length(cutter.GetComponents(/datum/component/clickbox)), "The open center of [cutter] is hard to click.")
 			var/obj/item/food/cookie_dough/dough = allocate(food_type, counter)
 			TEST_ASSERT(IS_EDIBLE(dough) && (dough.icon_state in states), "Invalid [dough].")
 			pin.melee_attack_chain(cook, dough)
@@ -78,16 +81,26 @@
 			TEST_ASSERT(sheet && IS_EDIBLE(sheet) && (sheet.icon_state in states), "Could not roll [food_type].")
 			var/sheet_volume = sheet.reagents.total_volume
 			cutter.toolspeed = 0
-			cutter.melee_attack_chain(cook, sheet)
-			var/list/batch = list()
-			for(var/obj/item/food/cookie_cutout/cutout in counter)
-				batch += cutout
-			TEST_ASSERT_EQUAL(length(batch), 6, "Wrong yield for [cutter].")
-			var/obj/item/food/cookie_cutout/raw = batch[1]
-			TEST_ASSERT(IS_EDIBLE(raw) && (raw.icon_state in states), "Invalid cutout for [cutter].")
+			var/obj/item/food/cookie_cutout/raw
+			for(var/i in 1 to 6)
+				var/obj/item/kitchen/cookie_cutter/tool = i == 1 ? cutter : star
+				tool.melee_attack_chain(cook, sheet)
+				var/obj/item/food/cookie_cutout/cutout = locate() in counter
+				TEST_ASSERT(cutout && IS_EDIBLE(cutout) && (cutout.icon_state in states), "Invalid cutout for [tool].")
+				TEST_ASSERT_EQUAL("cookie_cutter_[cutout.shape]", tool.icon_state, "The dough kept the previous cutter's shape.")
+				TEST_ASSERT_EQUAL(cutout.reagents.total_volume, 3, "The size of a single cookie changed.")
+				if(i == 1)
+					raw = cutout
+					raw.forceMove(cook)
+				else
+					TEST_ASSERT_EQUAL(cutout.reagents.maximum_volume, raw.reagents.maximum_volume, "Later cutouts held more than the first.")
+					qdel(cutout)
+				TEST_ASSERT_NULL(locate(/obj/item/food/cookie_cutout) in counter, "A single press produced extra cookies.")
+				if(i < 6)
+					TEST_ASSERT(!QDELETED(sheet) && sheet.reagents.total_volume == sheet_volume - 3 * i, "Incorrect remaining dough after [i] cuts.")
+			TEST_ASSERT(QDELETED(sheet), "An empty sheet survived the sixth cut.")
+			raw.forceMove(counter)
 			var/portion = raw.reagents.total_volume
-			TEST_ASSERT_EQUAL(portion, 3, "The size of a single cookie changed.")
-			TEST_ASSERT_EQUAL(portion * length(batch), sheet_volume, "Cutting changed the amount of dough.")
 			oven.attack_hand(cook)
 			raw.melee_attack_chain(cook, tray, list(ICON_X = "16", ICON_Y = "16"))
 			oven.attack_hand(cook)
@@ -119,7 +132,6 @@
 			bag.melee_attack_chain(cook, cookie)
 			TEST_ASSERT_EQUAL(bag.reagents.total_volume, amount - 2, "Double icing consumed more than one portion.")
 			qdel(cookie)
-			QDEL_LIST(batch)
 	TEST_ASSERT_EQUAL(length(seen), 26, "Two shapes or flavours share a decoration.")
 
 /// Right-click starts a draft. Only a finished decoration should spend icing.

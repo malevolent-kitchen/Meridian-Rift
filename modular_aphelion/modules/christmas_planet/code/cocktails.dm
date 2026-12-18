@@ -42,7 +42,7 @@
 
 /datum/reagent/consumable/ethanol/christmas/snowbell_nog
 	name = "Snowbell Nog"
-	description = "Coffee liqueur swirled into thick eggnog with a float of cream and fresh cranberries."
+	description = "Eggnog, coffee liqueur, cream and a few cranberries bobbing about on top."
 	taste_description = "coffee, custard and nutmeg"
 	color = "#D9B484"
 	boozepwr = 12
@@ -76,7 +76,7 @@
 
 /datum/reagent/consumable/ethanol/christmas/sleigh_bell_punch
 	name = "Sleigh Bell Punch"
-	description = "A red wine punch with cranberry juice, sparkling ginger ale and a wheel of orange."
+	description = "Red wine, cranberry juice, ginger ale and a slice of orange."
 	taste_description = "red wine, tart cranberry, sweet orange and a tickle of ginger"
 	color = "#A82B48"
 	boozepwr = 18
@@ -103,7 +103,7 @@
 
 /datum/reagent/consumable/ethanol/christmas/cranberry_martini
 	name = "Cranberry Martini"
-	description = "A crisp vodka martini blushed red with cranberry juice and topped with fresh berries."
+	description = "Vodka and cranberry juice with a few fresh berries."
 	taste_description = "tart cranberry and dry vermouth"
 	color = "#C32147"
 	boozepwr = 45
@@ -140,7 +140,8 @@
 /obj/item/reagent_containers/condiment/gingerbread_spice
 	name = "gingerbread spice shaker"
 	desc = "Ground ginger, cinnamon and cloves."
-	icon_state = "peppermillsmall"
+	icon = 'modular_aphelion/modules/christmas_planet/icons/spice_shaker.dmi'
+	icon_state = "gingerbread_spice"
 	icon_empty = "emptyshaker"
 	inhand_icon_state = ""
 	possible_transfer_amounts = list(1, 5)
@@ -173,18 +174,18 @@
 
 /datum/crafting_recipe/food/reaction/gingerbread_syrup
 	reaction = /datum/chemical_reaction/drink/gingerbread_syrup
-	steps = list("Find the spice shaker in Pinewood Lodge's baking cupboard. Combine the spice with sugar and water.")
+	steps = list("Find the gingerbread spice beside the cocktail shaker on the bar at Pinewood Lodge. Combine the spice with sugar and water.")
 
 /datum/reagent/consumable/ethanol/christmas/gingerbread_snap
 	name = "Gingerbread Snap"
-	description = "A creamy vodka and coffee martini with spiced syrup and a gingerbread cookie perched on the rim."
+	description = "A creamy coffee and vodka martini. There's a little gingerbread cookie clinging to the rim for dear life!"
 	taste_description = "gingerbread, coffee and vanilla cream"
 	color = "#D7A675"
 	boozepwr = 30
 
 /datum/reagent/consumable/ethanol/christmas/gingerbread_snap/mix
 	name = "Gingerbread Snap Mix"
-	description = "Finish a glass of this spiced dessert martini with a baked gingerbread cookie."
+	description = "Perch a baked gingerbread cookie on the rim of the glass. He'll be fine."
 	garnish_type = /obj/item/food/cookie/christmas/gingerbread
 	result_type = /datum/reagent/consumable/ethanol/christmas/gingerbread_snap
 

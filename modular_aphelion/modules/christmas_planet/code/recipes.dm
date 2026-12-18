@@ -1,13 +1,13 @@
 /obj/item/paper/guides/christmas_recipes
 	name = "Holiday recipes"
-	desc = "A cream sheet of holiday recipes printed in pine green and cranberry red."
+	desc = "A sheet of some grandma's holiday recipes."
 	color = "#FFF9EB"
 	can_become_message_in_bottle = FALSE
 	default_raw_text = {"<div>
 	<center><font color="#92263A" size="4"><b>Holiday recipes</b></font></center>
 	<center><font color="#21583E"><b>Christmas cookies</b></font></center>
 	<p><b>Sugar cookies</b> &middot; Mix 15u flour and 10u water for dough. In the food menu, combine it with a slice of butter, an egg and 5u sugar. For <b>gingerbread cookies</b>, include 5u Sol Dry.</p>
-	<p>Roll the dough on a table, press in a cutter and bake the six cookies for 20 seconds. Save one gingerbread cookie for the bartender!</p>
+	<p>Roll the dough on a table. Cut six cookies one at a time, mixing shapes as you like, then bake them for 20 seconds. Save one gingerbread cookie for the bartender!</p>
 	<p><b>White icing</b> &middot; Crack an egg into a bowl with 10u sugar and 1u lemon juice. Right-click the bowl with the icing bag to draw up the icing and leave the yolk behind. A full bag covers 20 cookies.</p>
 	<p>Click a baked cookie with the bag for a ready-made design, or right-click to draw your own. Right-click again to touch up your work for free.</p>
 	<center><font color="#21583E"><b>From the kitchen</b></font></center>
@@ -21,7 +21,7 @@
 
 /obj/item/paper/guides/christmas_cocktails
 	name = "Holiday cocktails"
-	desc = "A cream sheet of festive drinks printed in pine green and cranberry red."
+	desc = "A sheet of festive drink recipes. Looks like someone used it as a cupholder... the ink's a bit runny."
 	color = "#FFF9EB"
 	can_become_message_in_bottle = FALSE
 	default_raw_text = {"<div>
@@ -37,7 +37,7 @@
 
 /datum/reagent/consumable/icing
 	name = "White Icing"
-	description = "Royal icing made from sugar, egg white and a little lemon juice."
+	description = "Royal icing. Dries quickly and makes for a satisfying snap."
 	color = "#FFFFFF"
 	taste_description = "sweet icing"
 	nutriment_factor = 2
@@ -111,7 +111,7 @@
 	result_amount = 6
 	steps = list(
 		"Roll the dough flat with a rolling pin on a table.",
-		"Use any cutter from a cookie decorating kit to cut out six cookies.",
+		"Cut six cookies one at a time. You can change cutters between presses.",
 		"Bake the cutouts in the oven for 20 seconds.",
 		"Fill an icing bag with white icing. Click a baked cookie for a preset or right-click to draw your own design (2 units each).",
 	)
