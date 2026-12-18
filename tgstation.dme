@@ -7581,6 +7581,7 @@
 #include "modular_aphelion\modules\meridian_ui\code\preferences.dm"
 #include "modular_aphelion\modules\meridian_ui\code\tgui.dm"
 #include "modular_aphelion\modules\metamorphicstation\metamorphic_turfs.dm"
+#include "modular_aphelion\modules\oven_tray\code\oven_tray.dm"
 #include "modular_aphelion\modules\painting_gallery\code\achievements.dm"
 #include "modular_aphelion\modules\painting_gallery\code\admin.dm"
 #include "modular_aphelion\modules\painting_gallery\code\art_galaxy.dm"
