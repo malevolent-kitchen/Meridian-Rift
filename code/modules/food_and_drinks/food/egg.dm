@@ -125,6 +125,10 @@ GLOBAL_VAR_INIT(chicks_from_eggs, 0)
 	return NONE
 
 /obj/item/food/egg/interact_with_atom_secondary(atom/interacting_with, mob/living/user, list/modifiers)
+	// APHELION EDIT ADDITION START - Separate eggs
+	if(is_egg_container(interacting_with))
+		return crack_top(interacting_with, user)
+	// APHELION EDIT ADDITION END
 	if(!istype(interacting_with, /obj/machinery/griddle))
 		return NONE
 

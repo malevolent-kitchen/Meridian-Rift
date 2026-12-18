@@ -174,10 +174,6 @@
 	return ITEM_INTERACT_SUCCESS
 
 /obj/item/reagent_containers/cup/soup_pot/item_interaction_secondary(mob/living/user, obj/item/tool, list/modifiers)
-	// APHELION EDIT ADDITION START - Separate eggs over the rim like other open containers.
-	if(istype(tool, /obj/item/food/egg))
-		return ..()
-	// APHELION EDIT ADDITION END
 	return transfer_from_container_to_pot(tool, user)
 
 /obj/item/reagent_containers/cup/soup_pot/attack_hand_secondary(mob/user, list/modifiers)
