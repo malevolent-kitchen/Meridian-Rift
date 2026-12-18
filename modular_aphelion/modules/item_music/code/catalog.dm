@@ -63,6 +63,11 @@
 		if(!IS_FINITE(duration) || duration < 1 || duration > 4 HOURS || duration != round(duration))
 			return list()
 		songs[title] = list("title" = title, "url" = "[base_url][digest].ogg", "duration_ds" = duration)
+		if("ambient_mode" in track)
+			var/mode = track["ambient_mode"]
+			if(mode != "personal" && mode != "shared")
+				return list()
+			songs[title]["ambient_mode"] = mode
 		if("id" in track)
 			var/music_id = track["id"]
 			if(!istext(music_id) || !valid_id.Find(music_id) || valid_id.match != music_id || ids[music_id])

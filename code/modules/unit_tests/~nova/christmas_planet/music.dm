@@ -23,9 +23,10 @@
 	var/datum/item_music_listener/visitor = new
 	var/datum/item_music_listener/rider = new
 	var/arrival_time = background.started_at
-	TEST_ASSERT(visitor.update(mixer.sources, lodge, 80, arrival_time), "The guesthouse was silent.")
+	var/list/intro = json_decode(url_decode(visitor.update(mixer.sources, lodge, 80, arrival_time)))
+	TEST_ASSERT_EQUAL(intro["payload"]["personal"], "start", "The village must start at the beginning for each visitor.")
 	TEST_ASSERT(rider.update(mixer.sources, center, 80, arrival_time), "The sleeping clearing was silent.")
-	TEST_ASSERT_EQUAL(rider.current_id, background.playback_id, "The clearing did not share the village loop.")
+	TEST_ASSERT_EQUAL(rider.current_id, background.playback_id, "The sleeping clearing missed the village ambience.")
 	TEST_ASSERT_NULL(rider.update(mixer.sources, arrival, 80, arrival_time), "Crossing the village restarted the song.")
 	var/list/first = list("url" = "https://media.example.org/one.ogg", "duration_ds" = 1266)
 	var/list/second = list("url" = "https://media.example.org/two.ogg", "duration_ds" = 1822)
@@ -45,6 +46,7 @@
 	var/turf/corner = locate(center.x + 9, center.y + 9, center.z)
 	var/turf/beyond = locate(center.x + 10, center.y, center.z)
 	var/list/battle = json_decode(url_decode(rider.update(mixer.sources, center, 80, now)))
+	TEST_ASSERT_NULL(battle["payload"]["personal"], "The boss score lost its shared clock.")
 	TEST_ASSERT_EQUAL(battle["payload"]["volume"], 0.4, "Ambience reduced the boss score.")
 	TEST_ASSERT_EQUAL(rider.current_id, stream.playback_id, "The boss failed to replace the loop.")
 	TEST_ASSERT_NULL(rider.update(mixer.sources, corner, 80, now), "The score changed at the corner of the clearing.")
@@ -52,12 +54,15 @@
 	var/list/resume = json_decode(url_decode(rider.update(mixer.sources, beyond, 80, now + 1 SECONDS)))
 	TEST_ASSERT_EQUAL(resume["payload"]["url"], song["url"], "Leaving the clearing kept the score.")
 	TEST_ASSERT_EQUAL(resume["payload"]["volume"], 0.24, "Leaving the clearing restored the wrong ambient volume.")
-	// JSON rounds sub-tick offsets to fewer significant digits than the server clock.
-	TEST_ASSERT(abs(resume["payload"]["offset"] - (now + 1 SECONDS - arrival_time) / 10) < 0.001, "Leaving restarted the loop.")
+	TEST_ASSERT_EQUAL(resume["payload"]["personal"], "resume", "Leaving the clearing discarded the visitor's playhead.")
+	TEST_ASSERT_EQUAL(resume["payload"]["offset"], 0, "The server imposed a shared offset on personal ambience.")
 	TEST_ASSERT(rider.update(mixer.sources, center, 80, now + 2 SECONDS), "Returning missed the score.")
 	TEST_ASSERT_EQUAL(rider.current_id, stream.playback_id, "The loop followed a rider back into battle.")
 	var/list/exit_message = json_decode(url_decode(visitor.update(mixer.sources, run_loc_floor_bottom_left, 80, now)))
 	TEST_ASSERT_EQUAL(exit_message["payload"]["id"], 0, "Village music escaped through the rift.")
+
+	var/list/reenter = json_decode(url_decode(visitor.update(mixer.sources, lodge, 80, now + 2 SECONDS)))
+	TEST_ASSERT_EQUAL(reenter["payload"]["personal"], "start", "Leaving the village kept an old playhead.")
 
 	// Let the mixer see the file end before the fight processes its last recovery tick.
 	giant.phase = 1
@@ -104,7 +109,7 @@
 	tiny.settle()
 	TEST_ASSERT(!stream.track && !(stream in mixer.sources), "The score continued after the snowman settled.")
 	TEST_ASSERT(rider.update(mixer.sources, center, 80, now + 3 SECONDS), "The clearing stayed silent after the reveal.")
-	TEST_ASSERT_EQUAL(rider.current_id, background.playback_id, "The reveal did not return to the shared loop.")
+	TEST_ASSERT_EQUAL(rider.current_id, background.playback_id, "The reveal did not return to the village loop.")
 	giant.reset_clearing()
 	TEST_ASSERT(QDELETED(tiny) && !giant.snowman && giant.alpha, "Reset left the snowman or hid the sleeping drift.")
 

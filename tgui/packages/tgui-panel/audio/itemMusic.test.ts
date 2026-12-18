@@ -19,6 +19,7 @@ class TestAudio {
   currentTime = 0;
   duration = 90;
   seeking = false;
+  loop = false;
   onloadedmetadata: (() => void) | null = null;
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
@@ -184,4 +185,83 @@ it('unloads audio on round restart', () => {
   roundrestart();
   expect(created[0].pause).toHaveBeenCalled();
   expect(created[0].src).toBe('');
+});
+
+const personal = { ...start, id: 2, offset: 0, personal: 'start' } as const;
+const resume = { ...personal, personal: 'resume' } as const;
+
+it('loops from zero without catching up on a slow load or a stall', () => {
+  itemMusic(personal);
+  const loop = created[1];
+  now += 4500;
+  loop.onloadedmetadata!();
+  expect(loop.loop).toBe(true);
+  expect(loop.currentTime).toBe(0);
+  expect(loop.play).toHaveBeenCalledTimes(1);
+  loop.currentTime = 3.25;
+  now += 8000;
+  loop.onwaiting?.();
+  loop.onplaying?.();
+  itemMusic({ id: 2, volume: 0.1 });
+  itemMusic({ ...resume, volume: 0.2 });
+  expect(loop.ontimeupdate).toBeNull();
+  expect(loop.volume).toBe(0.2);
+  expect(loop.currentTime).toBe(3.25);
+  expect(created).toHaveLength(2);
+});
+
+it('resumes at the actual playhead across multiple synchronized cues', () => {
+  itemMusic(personal);
+  const loop = created[1];
+  loop.onloadedmetadata!();
+  loop.currentTime = 27.75;
+  itemMusic(start);
+  expect(loop.src).toBe('');
+  now += 1300;
+  created[2].onloadedmetadata!();
+  expect(created[2].loop).toBe(false);
+  expect(created[2].currentTime).toBeCloseTo(16.3);
+  itemMusic({ ...start, id: 3 });
+  created[3].onloadedmetadata!();
+  now += 90000;
+  itemMusic(resume);
+  now += 3000;
+  created[4].onloadedmetadata!();
+  expect(created[4].currentTime).toBe(27.75);
+  expect(created[4].loop).toBe(true);
+  expect(created.filter((audio) => audio.src)).toHaveLength(1);
+});
+
+it('keeps the position across throttled starts and interrupted loads', () => {
+  itemMusic(personal);
+  created[1].onloadedmetadata!();
+  created[1].currentTime = 7.5;
+  itemMusic({ id: 0, suspend: true });
+  expect(created[1].src).toBe('');
+  itemMusic(start);
+  itemMusic(resume);
+  const late = created[3].onloadedmetadata!;
+  itemMusic(start);
+  late();
+  expect(created[3].play).not.toHaveBeenCalled();
+  itemMusic(resume);
+  created[5].onloadedmetadata!();
+  expect(created[5].currentTime).toBe(7.5);
+});
+
+it('starts fresh on a new visit, stop, session change or round restart', () => {
+  for (const reset of ['visit', 'stop', 'session', 'round']) {
+    itemMusic(personal);
+    const previous = created[created.length - 1];
+    previous.onloadedmetadata!();
+    previous.currentTime = 42;
+    itemMusic(start);
+    if (reset === 'stop') itemMusic({ id: 0 });
+    if (reset === 'round') roundrestart();
+    itemMusic(reset === 'visit' ? personal : { ...resume, id: reset === 'session' ? 4 : 2 });
+    const loop = created[created.length - 1];
+    loop.onloadedmetadata!();
+    expect(loop.currentTime).toBe(0);
+    stopItemMusic();
+  }
 });

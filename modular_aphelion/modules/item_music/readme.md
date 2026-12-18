@@ -98,9 +98,16 @@ python tools/item_music/prepare.py --library config/item_music/library.json --ba
 
 ## Area music
 
-A fixed object can play a looping track or an ordered playlist across an area type and its subtypes. Listeners share one timeline on the same Z level and in the same map reservation. Leaving stops playback for that listener. Returning joins the current song at its current position. Transitions may include a short loading delay.
+A fixed object can play a looping track or an ordered playlist across an area type and its subtypes. Listeners must be on the same Z level and in the same map reservation. Leaving the area stops playback.
 
-A listener hears one selection at a time. An active area score takes priority over nearby devices. A nearby device takes priority over background music. The background keeps its place during an encounter. Area sources leave all four portable slots available. Stop Sounds covers the whole loop, including repeats.
+For a single track, set `"ambient_mode": "personal"` or `"ambient_mode": "shared"` on its entry in `streams.json` after generating the catalog. This setting only applies to area ambience. The game reads the catalog once per round.
+
+- **Shared** follows the server clock. Everyone hears the same part of the song. Ordered playlists always use this mode.
+- **Personal** starts at the beginning on each visit. The panel loops the track locally. A boss score or nearby device interrupts playback, and the panel resumes at the saved position when the interruption ends. A new visit or a full panel reload starts from the beginning. Switching sources can take a moment to load.
+
+If the field is absent, the map's ambient source chooses the default. Most sources use shared timing. Pass `personal_by_default = TRUE` as the second constructor argument to opt in.
+
+A listener hears one selection at a time. An active area score takes priority over nearby devices. A nearby device takes priority over background music. Area sources leave all four portable slots available. Stop Sounds covers the whole loop, including repeats.
 
 Create one channel when the map loads, after the anchor has a turf. Call `stop_track()` when its owner is destroyed. Keep the area type fixed during playback.
 
@@ -114,7 +121,7 @@ For an encounter, set `area_type` on a separate `/datum/item_music_source` subty
 
 ### Christmas Planet
 
-The village looks up `christmas_ambient` once when the map loads. Assign that ID to a single track or to an ordered playlist. Omit the entry until the tracks are ready. Keep the existing boss entries in the same library. The North Clearing switches to the boss score until the final notes finish or the encounter stops.
+The village looks up `christmas_ambient` once when the map loads. A single track starts at the beginning for each visitor by default. To synchronize the village instead, set `"ambient_mode": "shared"` on the track. An ordered playlist always uses shared timing. Omit the entry until the tracks are ready. Keep the existing boss entries in the same library. The North Clearing switches to the boss score until the final notes finish or the encounter stops.
 
 For multiple songs, merge these placeholder entries into the private library. Replace the example titles with exact source file stems and rebuild the complete catalog.
 

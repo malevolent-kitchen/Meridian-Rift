@@ -145,7 +145,7 @@
 	var/list/patches = list()
 	/// The clearing takes over gust timing only while the encounter is running.
 	var/obj/structure/hollow_squall/giant
-	/// One shared playback clock for the entire village, including the indoor areas.
+	/// One ambient source covers the entire village, including the indoor areas.
 	var/datum/item_music_source/ambient/ambience
 
 /obj/effect/abstract/wind_breeze/hollow/Initialize(mapload)
@@ -159,7 +159,7 @@
 		for(var/obj/effect/abstract/hollow_snow/patch in ground)
 			patches += patch
 	if(village && istype(get_area(src), /area/christmas_planet))
-		ambience = new /datum/item_music_source/ambient(/area/christmas_planet)
+		ambience = new /datum/item_music_source/ambient(/area/christmas_planet, personal_by_default = TRUE)
 		ambience.start_by_id(src, "christmas_ambient")
 	// The weather marker is at (21,26), directly south of the center at (21,38).
 	var/turf/center = get_ranged_target_turf(src, NORTH, 12)
