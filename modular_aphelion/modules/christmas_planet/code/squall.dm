@@ -407,8 +407,7 @@
 					continue
 				var/turf/open/foot = column.loc
 				if(foot.wind_path_to(player.loc))
-					lifts += new /obj/effect/hollow_lift(player.loc, player, src, null, null, column)
-					set_powder(player)
+					new /obj/effect/hollow_lift(player.loc, player, src, null, null, column)
 					break
 		if(stage == "spin")
 			// A direct hit must carry the rider clear before the pile can refill their sail.

@@ -95,7 +95,7 @@
 
 /obj/effect/hollow_whirl
 	name = "low whirlwind"
-	desc = "A low spiral of wind whips loose powder into a tight ring."
+	desc = "Round and round..."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/whirl.dmi'
 	icon_state = "vortex"
 	pixel_x = -48
@@ -192,10 +192,7 @@
 		if(!caught)
 			return FALSE
 	var/obj/effect/hollow_lift/ride = new(player.loc, player, src, caught, tree)
-	if(QDELETED(ride))
-		return FALSE
-	lifts += ride
-	return TRUE
+	return !QDELETED(ride)
 
 /// A shot stores only the launch, each bank and the final point. The z
 /// component of each node is the time of contact relative to release.
@@ -346,9 +343,10 @@
 
 /obj/effect/hollow_lift/Initialize(mapload, mob/living/player, obj/structure/hollow_squall/giant, obj/effect/hollow_whirl/caught, obj/effect/hollow_spinner/tree, obj/effect/temp_visual/wind_vortex/column/hollow/column)
 	. = ..()
-	if(!player || !giant || !player.forceMove(src))
+	if(!player || !giant || !player.forceMove(src) || player.loc != src)
 		return INITIALIZE_HINT_QDEL
 	target = giant
+	target.lifts += src
 	rider = player
 	shade = new(loc)
 	shade.pixel_y = -12
@@ -364,6 +362,7 @@
 		capture(caught, point, world.time)
 	else
 		src.column = column
+		target.set_powder(player)
 		started = world.time
 		soar(started)
 

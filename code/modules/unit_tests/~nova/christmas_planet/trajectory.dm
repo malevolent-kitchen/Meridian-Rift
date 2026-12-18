@@ -17,11 +17,10 @@
 	for(var/turf/open/foot in range(2, column))
 		foot.immediate_calculate_adjacent_turfs()
 	player.forceMove(column.loc)
-	var/obj/effect/hollow_lift/ride = new(player.loc, player, giant, null, null, column)
-	giant.lifts += ride
-	TEST_ASSERT(player.get_temperature(ride.loc.return_air()) < T0C, "The updraft sheltered its rider from the cold.")
 	var/count = length(player.vis_contents)
-	giant.set_powder(player)
+	var/obj/effect/hollow_lift/ride = new(player.loc, player, giant, null, null, column)
+	TEST_ASSERT(ride in giant.lifts, "The updraft didn't register its rider.")
+	TEST_ASSERT(player.get_temperature(ride.loc.return_air()) < T0C, "The updraft sheltered its rider from the cold.")
 	var/obj/effect/overlay/hollow_powder/flakes = giant.powder[player]
 	TEST_ASSERT(flakes && (flakes in player.vis_contents), "The circling snow did not attach to the rider.")
 	var/atom/movable/screen/hollow_meter/meter = allocate(/atom/movable/screen/hollow_meter)
