@@ -216,10 +216,22 @@
 			TEST_ASSERT(cookie.icing_editor.new_transaction(list("type" = "pencil", "layer" = 1, "dir" = "2", "color" = "[color]ff", "points" = list(point))), "Custom colour [color] was refused.")
 			painted[color] = point
 	TEST_ASSERT(length(painted) > CUSTOM_SPRITE_MAX_COLORS, "This cookie no longer exercises the saved sprite colour limit.")
-	var/list/canvas = cookie.icing_editor.canvas_ui_data()
+	var/list/opening = cookie.ui_static_data(cook)
+	TEST_ASSERT_EQUAL(opening["toolFlags"], cookie.icing_editor.tool_flags, "Missing icing tools on open.")
+	TEST_ASSERT_EQUAL(opening["sprite"]["width"], base.Width(), "The cookie's canvas dimensions changed.")
+	cookie.icing_editor.undo(2)
+	var/list/reply = cookie.ui_data(cook)
+	TEST_ASSERT_EQUAL(length(reply["undoStack"]), 1, "Sent older undo labels.")
+	TEST_ASSERT_EQUAL(length(reply["redoStack"]), 1, "Sent older redo labels.")
+	TEST_ASSERT_NULL(reply["sprite"], "An edit resent the sprite settings.")
+	TEST_ASSERT_NULL(reply["toolFlags"], "An edit resent the tools.")
+	cookie.icing_editor.redo(2)
+	reply = cookie.ui_data(cook)
+	TEST_ASSERT_EQUAL(length(reply["redoStack"]), 0, "A stale redo label survived.")
+	var/list/canvas = reply["canvas"]
 	TEST_ASSERT_EQUAL(length(canvas["palette"]), length(painted) + 1, "The canvas lost custom colours or transparency.")
-	// Simulate a long session with more historical colours than the canvas can show at once.
-	cookie.icing_editor.canvas_palette.len = 1025
+	// Simulate a long session. Reclaim old colours well before an entire tile's worth accumulates.
+	cookie.icing_editor.canvas_palette.len = length(painted) + 128
 	canvas = cookie.icing_editor.canvas_ui_data()
 	TEST_ASSERT_EQUAL(length(canvas["palette"]), length(painted) + 1, "Unused colours accumulated in the canvas payload.")
 	cookie.ui_act("finish", list(), ui)

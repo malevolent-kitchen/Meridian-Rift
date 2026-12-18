@@ -28,7 +28,8 @@ type IcingData = Pick<
 > & {
   cookie: GraffitiArt;
   drawMask: string[];
-  sprite: CompactSprite;
+  sprite: Omit<CompactSprite, 'canvas'>;
+  canvas: CompactSprite['canvas'];
 };
 
 // A pooled window can still have a different sprite's direction and layer selected.
@@ -44,7 +45,8 @@ export const CookieIcing = () => (
 
 const IcingEditor = () => {
   const { act, data } = useBackend<IcingData>();
-  const { cookie, drawMask, sprite, toolFlags, undoStack, redoStack } = data;
+  const { cookie, drawMask, sprite, canvas, toolFlags, undoStack, redoStack } =
+    data;
   const setColor = useSetAtom(currentColorAtom);
 
   return (
@@ -70,7 +72,7 @@ const IcingEditor = () => {
         <SpriteEditor.Canvas
           width="100%"
           height="100%"
-          data={decodeCanvas(sprite)}
+          data={decodeCanvas({ ...sprite, canvas })}
           backgroundImage={artCanvas(cookie)}
           drawMask={drawMask}
           onSampleBackdrop={(x, y) => {
@@ -155,10 +157,10 @@ const IcingPalette = memo(() => {
           }}
         >
           {swatches.map((hex) => (
-            <Button
+            <button
               key={hex}
-              compact
-              className="SpriteEditor__plainSwatch"
+              type="button"
+              className="Button Button--compact Button--empty Button--color--default SpriteEditor__plainSwatch"
               aria-label={`Icing ${hex}`}
               aria-pressed={selected === hex}
               style={{

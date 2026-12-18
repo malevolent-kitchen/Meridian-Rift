@@ -284,9 +284,10 @@
 	if(length(color) != 9)
 		return COLOR_IS_INVALID
 
-/// A long session can mix more colours than there are pixels. Drop unused entries on the next encode.
+/// Keep room for every cookie pixel and transparency. Rebuild only after at least 64 colours are unused.
 /datum/sprite_editor_workspace/custom_sprite/icing/canvas_ui_data()
-	if(length(canvas_palette) > width * height)
+	var/paintable = width * height - length(look["outside"])
+	if(length(canvas_palette) > paintable + 64)
 		canvas_palette = null
 	return ..()
 
@@ -318,10 +319,28 @@
 	SStgui.try_update_ui(user, src, ui)
 
 /obj/item/food/cookie/christmas/ui_static_data(mob/user)
-	return list("cookie" = icing_editor.look["art"], "drawMask" = icing_editor.draw_mask["2"])
+	return list(
+		"cookie" = icing_editor.look["art"],
+		"drawMask" = icing_editor.draw_mask["2"],
+		"toolFlags" = icing_editor.tool_flags,
+		"sprite" = list(
+			"width" = icing_editor.width,
+			"height" = icing_editor.height,
+			"dirs" = icing_editor.dirs,
+			"backdrop" = icing_editor.backdrop,
+			"compactStrokes" = TRUE,
+		),
+	)
 
 /obj/item/food/cookie/christmas/ui_data(mob/user)
-	return icing_editor.sprite_editor_ui_data()
+	// The buttons display only the next undo and redo. The workspace keeps the full history.
+	var/list/undo = icing_editor.undo_names
+	var/list/redo = icing_editor.redo_names
+	return list(
+		"undoStack" = undo.Copy(max(1, length(undo))),
+		"redoStack" = redo.Copy(max(1, length(redo))),
+		"canvas" = icing_editor.canvas_ui_data(),
+	)
 
 /obj/item/food/cookie/christmas/ui_close(mob/user)
 	QDEL_NULL(icing_editor)
