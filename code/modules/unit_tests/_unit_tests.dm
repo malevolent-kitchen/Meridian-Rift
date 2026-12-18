@@ -404,6 +404,7 @@
 #include "~nova\bulge_renderer_play.dm"
 #include "~nova\bulge_templates.dm"
 #include "~nova\bulky_augments.dm"
+#include "~nova\camera_lighting.dm"
 #include "~nova\cerulean.dm"
 #include "~nova\character_preview_glow.dm"
 #include "~nova\character_preview_height.dm"
