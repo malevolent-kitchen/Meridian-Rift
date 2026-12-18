@@ -382,6 +382,9 @@
 #include "unit_test.dm"
 #include "verify_config_tags.dm"
 #include "verify_emoji_names.dm"
+// APHELION EDIT ADDITION START
+#include "vinde.dm"
+// APHELION EDIT ADDITION END
 #include "wallmount.dm"
 #include "washing.dm"
 #include "weird_food.dm"
@@ -422,6 +425,7 @@
 #include "~nova\dirt_taur_blood.dm"
 #include "~nova\dirt_test_helpers.dm"
 #include "~nova\fitness.dm"
+#include "~nova\item_music.dm"
 #include "~nova\language_understanding.dm"
 #include "~nova\limb_marking_cache.dm"
 #include "~nova\limb_markings.dm"
@@ -454,6 +458,14 @@
 #include "~nova\world_topic_log_redaction.dm"
 #include "~nova\worn_emissives.dm"
 #include "~nova\worn_stain_fit.dm"
+// APHELION EDIT ADDITION START
+#include "~nova\christmas_planet\area.dm"
+#include "~nova\christmas_planet\kitchen.dm"
+#include "~nova\christmas_planet\lodge.dm"
+#include "~nova\christmas_planet\music.dm"
+#include "~nova\christmas_planet\sleigh.dm"
+#include "~nova\christmas_planet\trajectory.dm"
+// APHELION EDIT ADDITION END
 #include "~nova\custom_sprites\appearance.dm"
 #include "~nova\custom_sprites\codec.dm"
 #include "~nova\custom_sprites\composite.dm"

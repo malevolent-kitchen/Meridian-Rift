@@ -19,6 +19,20 @@
 	icon = 'modular_nova/modules/primitive_cooking_additions/icons/cookware.dmi'
 	material_flags = MATERIAL_EFFECTS | MATERIAL_ADD_PREFIX | MATERIAL_COLOR | MATERIAL_AFFECT_STATISTICS
 	fragile = FALSE
+	/// Only undo the appearance flags this tray added to each item.
+	var/list/plating_flags = list()
+
+// Material colours and texture filters belong to the tray, not its vis_contents.
+/obj/item/plate/oven_tray/material/AddToPlate(obj/item/item_to_plate)
+	var/added_flags = (RESET_COLOR | KEEP_APART) & ~item_to_plate.appearance_flags
+	plating_flags[item_to_plate] = added_flags
+	item_to_plate.appearance_flags |= added_flags
+	return ..()
+
+/obj/item/plate/oven_tray/material/ItemRemovedFromPlate(obj/item/removed_item)
+	removed_item.appearance_flags &= ~plating_flags[removed_item]
+	plating_flags -= removed_item
+	return ..()
 
 // A few random preset types as well
 

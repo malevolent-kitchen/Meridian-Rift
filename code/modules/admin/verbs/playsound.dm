@@ -219,6 +219,7 @@ ADMIN_VERB(set_round_end_sound, R_SOUND, "Set Round End Sound", "Set the sound t
 ADMIN_VERB(stop_sounds, R_NONE, "Stop All Playing Sounds", "Stops all playing sounds for EVERYONE.", ADMIN_CATEGORY_DEBUG)
 	log_admin("[key_name(user)] stopped all currently playing sounds.")
 	message_admins("[key_name_admin(user)] stopped all currently playing sounds.")
+	GLOB.item_music_mixer.stop_all() // APHELION EDIT ADDITION - ITEM_MUSIC
 	for(var/mob/player as anything in GLOB.player_list)
 		SEND_SOUND(player, sound(null))
 		var/client/player_client = player.client

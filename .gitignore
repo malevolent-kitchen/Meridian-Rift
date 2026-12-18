@@ -225,6 +225,7 @@ Temporary Items
 
 # Ignore custom music and title screens (amend as appropriate)
 /config/jukebox_music/sounds/*
+/config/item_music/
 !/config/jukebox_music/sounds/exclude
 /config/title_music/sounds/*
 !/config/title_music/sounds/exclude

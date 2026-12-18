@@ -1,0 +1,7059 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/turf/closed/indestructible/rock/snow,
+/area/christmas_planet)
+"ab" = (
+/turf/closed/wall/mineral/wood,
+/area/christmas_planet/lodge/guesthouse)
+"ac" = (
+/obj/structure/window/reinforced/fulltile,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"ad" = (
+/obj/structure/mineral_door/wood,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"ae" = (
+/obj/structure/flora/tree/pine/xmas/presentless,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"af" = (
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"ag" = (
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge/guesthouse)
+"ah" = (
+/turf/closed/wall/mineral/wood,
+/area/christmas_planet/lodge)
+"ai" = (
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"aj" = (
+/obj/structure/flora/tree/pine/xmas/presentless,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"ak" = (
+/obj/structure/bookcase,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"al" = (
+/obj/structure/chair/wood/wings{
+	dir = 4
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"am" = (
+/obj/structure/window/reinforced/fulltile,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"an" = (
+/obj/structure/bookcase,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"ao" = (
+/obj/structure/window/reinforced/fulltile,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"ap" = (
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aq" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/lantern/on,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"ar" = (
+/obj/structure/skate_rack,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"as" = (
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge)
+"at" = (
+/obj/structure/fireplace/peppermint,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"au" = (
+/obj/structure/mineral_door/wood,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"av" = (
+/obj/structure/chair/sofa/corp/left,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"aw" = (
+/obj/structure/curtain/bounty/start_closed,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"ax" = (
+/obj/structure/chair/sofa/corp,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"ay" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/lantern/on,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"az" = (
+/obj/structure/chair/sofa/corp/right,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"aA" = (
+/obj/structure/chair/wood/wings{
+	dir = 8
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"aB" = (
+/obj/structure/chair/comfy/beige{
+	dir = 4
+	},
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge/guesthouse)
+"aC" = (
+/obj/structure/chair/comfy/beige{
+	dir = 4
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aD" = (
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aE" = (
+/turf/open/floor/carpet/green,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aF" = (
+/turf/open/floor/peppermint_ice,
+/area/christmas_planet)
+"aG" = (
+/obj/structure/chair/comfy/brown{
+	dir = 4
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aH" = (
+/obj/effect/abstract/hollow_snow,
+/turf/open/floor/peppermint_ice,
+/area/christmas_planet)
+"aI" = (
+/obj/structure/chair/comfy/teal{
+	dir = 4
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aJ" = (
+/turf/open/floor/carpet/royalblue,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aK" = (
+/obj/structure/bed/double,
+/obj/item/bedsheet/blue/double,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aL" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/cup/glass/mug/coco,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"aM" = (
+/obj/structure/chair/wood/wings,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"aN" = (
+/obj/structure/bed/double,
+/obj/item/bedsheet/purple/double,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aO" = (
+/turf/open/floor/carpet/purple,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aP" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/cup/glass/mug/coco,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aQ" = (
+/obj/structure/bed/double,
+/obj/item/bedsheet/red/double,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aR" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/lantern/on,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aS" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/cup/glass/mug/tea,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aT" = (
+/obj/structure/table/wood,
+/obj/item/food/cookie/snickerdoodle{
+	pixel_x = -9
+	},
+/obj/item/paper/guides/christmas_cocktails{
+	base_pixel_x = 6
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"aU" = (
+/obj/structure/fireplace/peppermint,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"aV" = (
+/obj/structure/bed/double,
+/obj/item/bedsheet/brown/double,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aW" = (
+/obj/structure/chair/comfy/beige{
+	dir = 8
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aX" = (
+/obj/structure/bed/double,
+/obj/item/bedsheet/green/double,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aY" = (
+/obj/structure/chair/comfy/brown{
+	dir = 8
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"aZ" = (
+/obj/structure/chair/comfy/teal{
+	dir = 8
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"ba" = (
+/obj/structure/chair/comfy/beige{
+	dir = 8
+	},
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge/guesthouse)
+"bb" = (
+/obj/structure/bookcase,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"bc" = (
+/obj/structure/dresser,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"bd" = (
+/obj/structure/mineral_door/wood/peppermint{
+	dir = 8
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"be" = (
+/obj/structure/table/wood,
+/obj/item/instrument/guitar,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"bf" = (
+/obj/structure/mineral_door/wood/peppermint{
+	dir = 4
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"bg" = (
+/obj/structure/table/wood,
+/obj/item/instrument/violin,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"bh" = (
+/turf/open/floor/carpet/green,
+/area/christmas_planet/lodge/guesthouse)
+"bi" = (
+/obj/structure/chair/comfy/brown{
+	dir = 4
+	},
+/turf/open/floor/carpet/green,
+/area/christmas_planet/lodge/guesthouse)
+"bj" = (
+/obj/structure/chair/sofa/corp/left,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"bk" = (
+/obj/structure/table/wood/fancy/red,
+/obj/item/toy/cards/deck,
+/turf/open/floor/carpet/green,
+/area/christmas_planet/lodge/guesthouse)
+"bl" = (
+/obj/structure/chair/sofa/corp,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"bm" = (
+/obj/structure/chair/comfy/brown{
+	dir = 8
+	},
+/turf/open/floor/carpet/green,
+/area/christmas_planet/lodge/guesthouse)
+"bn" = (
+/obj/structure/chair/sofa/corp/right,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"bo" = (
+/obj/structure/chair/comfy/teal{
+	dir = 4
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"bp" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/cup/glass/mug/tea,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"bq" = (
+/obj/structure/table/wood,
+/obj/item/food/cookie/shortbread,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"br" = (
+/obj/structure/closet/secure_closet/freezer/fridge/open,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bs" = (
+/obj/structure/closet/secure_closet/freezer/kitchen/all_access/pinewood{
+	locked = 0
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bt" = (
+/obj/structure/closet/secure_closet/freezer/meat/open,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bu" = (
+/obj/structure/sink/kitchen/directional/south,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bv" = (
+/obj/machinery/oven/primitive,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bw" = (
+/obj/machinery/griddle/stone,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bx" = (
+/obj/structure/table/wood,
+/obj/item/food/bread/plain,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"by" = (
+/obj/structure/table/wood,
+/obj/item/knife/kitchen,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bz" = (
+/obj/structure/table/wood,
+/obj/item/kitchen/rollingpin,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bA" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/cup/bowl,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bB" = (
+/obj/structure/table/wood,
+/obj/item/kitchen/tongs,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bC" = (
+/obj/structure/table/wood,
+/obj/item/plate/large,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bD" = (
+/obj/structure/table/wood,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"bE" = (
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"bF" = (
+/obj/structure/chair/wood/wings{
+	dir = 8
+	},
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge)
+"bG" = (
+/obj/structure/peppermint_waypost,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"bH" = (
+/obj/structure/peppermint_waypost,
+/obj/effect/abstract/hollow_snow,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"bI" = (
+/obj/effect/abstract/hollow_snow,
+/obj/structure/flora/bush/snow/style_random,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"bJ" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-0"
+	},
+/area/christmas_planet)
+"bK" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-0-0"
+	},
+/area/christmas_planet)
+"bL" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-0-1"
+	},
+/area/christmas_planet)
+"bM" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-0-2"
+	},
+/area/christmas_planet)
+"bN" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-0-3"
+	},
+/area/christmas_planet)
+"bO" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-0-4"
+	},
+/area/christmas_planet)
+"bP" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-1"
+	},
+/area/christmas_planet)
+"bQ" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-1-0"
+	},
+/area/christmas_planet)
+"bR" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-1-1"
+	},
+/area/christmas_planet)
+"bS" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-1-2"
+	},
+/area/christmas_planet)
+"bT" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-1-3"
+	},
+/area/christmas_planet)
+"bU" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-1-4"
+	},
+/area/christmas_planet)
+"bV" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-2"
+	},
+/area/christmas_planet)
+"bW" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-2-0"
+	},
+/area/christmas_planet)
+"bX" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-2-1"
+	},
+/area/christmas_planet)
+"bY" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-2-2"
+	},
+/area/christmas_planet)
+"bZ" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-2-3"
+	},
+/area/christmas_planet)
+"ca" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-2-4"
+	},
+/area/christmas_planet)
+"cb" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-3"
+	},
+/area/christmas_planet)
+"cc" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-3-0"
+	},
+/area/christmas_planet)
+"cd" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-3-1"
+	},
+/area/christmas_planet)
+"ce" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-3-2"
+	},
+/area/christmas_planet)
+"cf" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-3-3"
+	},
+/area/christmas_planet)
+"cg" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-3-4"
+	},
+/area/christmas_planet)
+"ch" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-4"
+	},
+/area/christmas_planet)
+"ci" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-4-0"
+	},
+/area/christmas_planet)
+"cj" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-4-1"
+	},
+/area/christmas_planet)
+"ck" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-4-2"
+	},
+/area/christmas_planet)
+"cl" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-4-3"
+	},
+/area/christmas_planet)
+"cm" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-4-4"
+	},
+/area/christmas_planet)
+"cn" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-5"
+	},
+/area/christmas_planet)
+"co" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-5-0"
+	},
+/area/christmas_planet)
+"cp" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-5-1"
+	},
+/area/christmas_planet)
+"cq" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-5-2"
+	},
+/area/christmas_planet)
+"cr" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-5-3"
+	},
+/area/christmas_planet)
+"cs" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-5-4"
+	},
+/area/christmas_planet)
+"ct" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-6"
+	},
+/area/christmas_planet)
+"cu" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-6-0"
+	},
+/area/christmas_planet)
+"cv" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-6-1"
+	},
+/area/christmas_planet)
+"cw" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-6-2"
+	},
+/area/christmas_planet)
+"cx" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-6-3"
+	},
+/area/christmas_planet)
+"cy" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-6-4"
+	},
+/area/christmas_planet)
+"cz" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-7"
+	},
+/area/christmas_planet)
+"cA" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-7-0"
+	},
+/area/christmas_planet)
+"cB" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-7-1"
+	},
+/area/christmas_planet)
+"cC" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-7-2"
+	},
+/area/christmas_planet)
+"cD" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-7-3"
+	},
+/area/christmas_planet)
+"cE" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-7-4"
+	},
+/area/christmas_planet)
+"cF" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-8"
+	},
+/area/christmas_planet)
+"cG" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-8-0"
+	},
+/area/christmas_planet)
+"cH" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-8-1"
+	},
+/area/christmas_planet)
+"cI" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-8-2"
+	},
+/area/christmas_planet)
+"cJ" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-8-3"
+	},
+/area/christmas_planet)
+"cK" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-8-4"
+	},
+/area/christmas_planet)
+"cL" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-9"
+	},
+/area/christmas_planet)
+"cM" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-9-0"
+	},
+/area/christmas_planet)
+"cN" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-9-1"
+	},
+/area/christmas_planet)
+"cO" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-9-2"
+	},
+/area/christmas_planet)
+"cP" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-9-3"
+	},
+/area/christmas_planet)
+"cQ" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-9-4"
+	},
+/area/christmas_planet)
+"cR" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-10"
+	},
+/area/christmas_planet)
+"cS" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-10-0"
+	},
+/area/christmas_planet)
+"cT" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-10-1"
+	},
+/area/christmas_planet)
+"cU" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-10-2"
+	},
+/area/christmas_planet)
+"cV" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-10-3"
+	},
+/area/christmas_planet)
+"cW" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-10-4"
+	},
+/area/christmas_planet)
+"cX" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-11"
+	},
+/area/christmas_planet)
+"cY" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-11-0"
+	},
+/area/christmas_planet)
+"cZ" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-11-1"
+	},
+/area/christmas_planet)
+"da" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-11-2"
+	},
+/area/christmas_planet)
+"db" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-11-3"
+	},
+/area/christmas_planet)
+"dc" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-11-4"
+	},
+/area/christmas_planet)
+"dd" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-12"
+	},
+/area/christmas_planet)
+"de" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-12-0"
+	},
+/area/christmas_planet)
+"df" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-12-1"
+	},
+/area/christmas_planet)
+"dg" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-12-2"
+	},
+/area/christmas_planet)
+"dh" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-12-3"
+	},
+/area/christmas_planet)
+"di" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-12-4"
+	},
+/area/christmas_planet)
+"dj" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-13"
+	},
+/area/christmas_planet)
+"dk" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-13-0"
+	},
+/area/christmas_planet)
+"dl" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-13-1"
+	},
+/area/christmas_planet)
+"dm" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-13-2"
+	},
+/area/christmas_planet)
+"dn" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-13-3"
+	},
+/area/christmas_planet)
+"do" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-13-4"
+	},
+/area/christmas_planet)
+"dp" = (
+/turf/closed/indestructible/peppermint_valley/sky/edge{
+	icon_state = "sky-14"
+	},
+/area/christmas_planet)
+"dq" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-14-0"
+	},
+/area/christmas_planet)
+"dr" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-14-1"
+	},
+/area/christmas_planet)
+"ds" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "ridge-14-2"
+	},
+/area/christmas_planet)
+"dt" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-14-3"
+	},
+/area/christmas_planet)
+"du" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "ridge-14-4"
+	},
+/area/christmas_planet)
+"dv" = (
+/obj/item/gift,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"dw" = (
+/obj/structure/flora/rock/pile/icy/style_random,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"dx" = (
+/turf/open/water/hot_spring,
+/area/christmas_planet/spring)
+"dy" = (
+/obj/structure/trash_pile/winter/sleigh,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"dz" = (
+/obj/item/gift,
+/obj/effect/abstract/hollow_snow,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"dA" = (
+/obj/structure/table/wood,
+/obj/item/towel,
+/turf/open/floor/wood,
+/area/christmas_planet/spring)
+"dB" = (
+/obj/structure/chair/sofa/bamboo/left,
+/turf/open/water/hot_spring,
+/area/christmas_planet/spring)
+"dC" = (
+/obj/effect/abstract/hollow_snow,
+/turf/open/water/hot_spring,
+/area/christmas_planet/spring)
+"dD" = (
+/turf/open/floor/wood,
+/area/christmas_planet/spring)
+"dE" = (
+/obj/structure/chair/sofa/bamboo,
+/turf/open/water/hot_spring,
+/area/christmas_planet/spring)
+"dF" = (
+/obj/structure/flora/tree/pine/xmas,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"dG" = (
+/obj/structure/chair/sofa/bamboo/right,
+/turf/open/water/hot_spring,
+/area/christmas_planet/spring)
+"dH" = (
+/obj/structure/towel_bin,
+/turf/open/floor/wood,
+/area/christmas_planet/spring)
+"dI" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-0-0"
+	},
+/area/christmas_planet)
+"dJ" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-0-1"
+	},
+/area/christmas_planet)
+"dK" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-0-2"
+	},
+/area/christmas_planet)
+"dL" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-0-3"
+	},
+/area/christmas_planet)
+"dM" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-0-4"
+	},
+/area/christmas_planet)
+"dN" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-1-0"
+	},
+/area/christmas_planet)
+"dO" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-1-1"
+	},
+/area/christmas_planet)
+"dP" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-1-2"
+	},
+/area/christmas_planet)
+"dQ" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-1-3"
+	},
+/area/christmas_planet)
+"dR" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-1-4"
+	},
+/area/christmas_planet)
+"dS" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-2-0"
+	},
+/area/christmas_planet)
+"dT" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-2-1"
+	},
+/area/christmas_planet)
+"dU" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-2-2"
+	},
+/area/christmas_planet)
+"dV" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-2-3"
+	},
+/area/christmas_planet)
+"dW" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-2-4"
+	},
+/area/christmas_planet)
+"dX" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-3-0"
+	},
+/area/christmas_planet)
+"dY" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-3-1"
+	},
+/area/christmas_planet)
+"dZ" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-3-2"
+	},
+/area/christmas_planet)
+"ea" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-3-3"
+	},
+/area/christmas_planet)
+"eb" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-3-4"
+	},
+/area/christmas_planet)
+"ec" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-4-0"
+	},
+/area/christmas_planet)
+"ed" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-4-1"
+	},
+/area/christmas_planet)
+"ee" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-4-2"
+	},
+/area/christmas_planet)
+"ef" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-4-3"
+	},
+/area/christmas_planet)
+"eg" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-4-4"
+	},
+/area/christmas_planet)
+"eh" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-5-0"
+	},
+/area/christmas_planet)
+"ei" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-5-1"
+	},
+/area/christmas_planet)
+"ej" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-5-2"
+	},
+/area/christmas_planet)
+"ek" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-5-3"
+	},
+/area/christmas_planet)
+"el" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-5-4"
+	},
+/area/christmas_planet)
+"em" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-6-0"
+	},
+/area/christmas_planet)
+"en" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-6-1"
+	},
+/area/christmas_planet)
+"eo" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-6-2"
+	},
+/area/christmas_planet)
+"ep" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-6-3"
+	},
+/area/christmas_planet)
+"eq" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-6-4"
+	},
+/area/christmas_planet)
+"er" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-7-0"
+	},
+/area/christmas_planet)
+"es" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-7-1"
+	},
+/area/christmas_planet)
+"et" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-7-2"
+	},
+/area/christmas_planet)
+"eu" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-7-3"
+	},
+/area/christmas_planet)
+"ev" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-7-4"
+	},
+/area/christmas_planet)
+"ew" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-8-0"
+	},
+/area/christmas_planet)
+"ex" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-8-1"
+	},
+/area/christmas_planet)
+"ey" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-8-2"
+	},
+/area/christmas_planet)
+"ez" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-8-3"
+	},
+/area/christmas_planet)
+"eA" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-8-4"
+	},
+/area/christmas_planet)
+"eB" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-9-0"
+	},
+/area/christmas_planet)
+"eC" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-9-1"
+	},
+/area/christmas_planet)
+"eD" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-9-2"
+	},
+/area/christmas_planet)
+"eE" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-9-3"
+	},
+/area/christmas_planet)
+"eF" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-9-4"
+	},
+/area/christmas_planet)
+"eG" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-10-0"
+	},
+/area/christmas_planet)
+"eH" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-10-1"
+	},
+/area/christmas_planet)
+"eI" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-10-2"
+	},
+/area/christmas_planet)
+"eJ" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-10-3"
+	},
+/area/christmas_planet)
+"eK" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-10-4"
+	},
+/area/christmas_planet)
+"eL" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-11-0"
+	},
+/area/christmas_planet)
+"eM" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-11-1"
+	},
+/area/christmas_planet)
+"eN" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-11-2"
+	},
+/area/christmas_planet)
+"eO" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-11-3"
+	},
+/area/christmas_planet)
+"eP" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-11-4"
+	},
+/area/christmas_planet)
+"eQ" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-12-0"
+	},
+/area/christmas_planet)
+"eR" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-12-1"
+	},
+/area/christmas_planet)
+"eS" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-12-2"
+	},
+/area/christmas_planet)
+"eT" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-12-3"
+	},
+/area/christmas_planet)
+"eU" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-12-4"
+	},
+/area/christmas_planet)
+"eV" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-13-0"
+	},
+/area/christmas_planet)
+"eW" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-13-1"
+	},
+/area/christmas_planet)
+"eX" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-13-2"
+	},
+/area/christmas_planet)
+"eY" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-13-3"
+	},
+/area/christmas_planet)
+"eZ" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-13-4"
+	},
+/area/christmas_planet)
+"fa" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-14-0"
+	},
+/area/christmas_planet)
+"fb" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-14-1"
+	},
+/area/christmas_planet)
+"fc" = (
+/turf/closed/indestructible/peppermint_valley/sky{
+	icon_state = "lake-14-2"
+	},
+/area/christmas_planet)
+"fd" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-14-3"
+	},
+/area/christmas_planet)
+"fe" = (
+/turf/closed/indestructible/peppermint_valley{
+	icon_state = "lake-14-4"
+	},
+/area/christmas_planet)
+"fi" = (
+/obj/structure/table/wood,
+/obj/item/stack/sheet/mineral/snow{
+	amount = 20
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fj" = (
+/obj/structure/table/wood,
+/obj/item/snowman_decorations,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fk" = (
+/obj/structure/statue/snow/snowman{
+	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
+	icon_state = "cat"
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fl" = (
+/obj/structure/table/wood,
+/obj/item/paper/guides/christmas_recipes,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"fo" = (
+/obj/structure/statue/snow/snowman{
+	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
+	icon_state = "caroler"
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fr" = (
+/obj/structure/statue/snow/snowman{
+	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
+	icon_state = "king"
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fs" = (
+/obj/structure/statue/snow/snowman{
+	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
+	icon_state = "reindeer"
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"ft" = (
+/obj/structure/chair/wood,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fu" = (
+/obj/structure/table/wood,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fv" = (
+/obj/structure/chair/wood{
+	dir = 1
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fw" = (
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_x = 6;
+	pixel_y = -6
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fx" = (
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_x = 5;
+	pixel_y = -3
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fy" = (
+/obj/structure/chair/sofa/bench/left{
+	dir = 1
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fz" = (
+/obj/item/food/cookie/snickerdoodle{
+	pixel_y = -6
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fA" = (
+/obj/effect/decal/peppermint_picnic,
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_y = -3
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fB" = (
+/obj/structure/chair/sofa/bench/right{
+	dir = 1
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fC" = (
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_x = -6;
+	pixel_y = -6
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"fD" = (
+/obj/item/food/cookie/snickerdoodle{
+	pixel_x = -6;
+	pixel_y = -4
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"kv" = (
+/obj/structure/flora/tree/pine,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"ob" = (
+/obj/structure/flora/bush/snow/style_random,
+/obj/effect/abstract/hollow_snow,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"td" = (
+/obj/effect/abstract/hollow_snow,
+/obj/structure/flora/tree/pine/style_random,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"yK" = (
+/obj/structure/flora/bush/snow/style_random,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"Ba" = (
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet/clearing)
+"Ch" = (
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"Db" = (
+/obj/structure/powder_bank,
+/obj/effect/abstract/hollow_snow,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"GO" = (
+/obj/structure/statue/snow/snowman/squall,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"HA" = (
+/obj/effect/abstract/wind_breeze/hollow,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"Rj" = (
+/obj/structure/hollow_lantern/strung{
+	x_offset = 8
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"Sl" = (
+/obj/structure/peppermint_sleigh,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"Sz" = (
+/obj/structure/flora/tree/pine/style_random,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"SQ" = (
+/obj/structure/flora/tree/pine/xmas/presentless,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"TT" = (
+/obj/effect/abstract/hollow_snow,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet/clearing)
+"UY" = (
+/obj/structure/hollow_lantern/strung{
+	x_offset = 14
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"VY" = (
+/obj/structure/hollow_lantern/strung{
+	y_offset = 2
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"WM" = (
+/obj/structure/hollow_lantern,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"XP" = (
+/obj/effect/abstract/hollow_snow,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"YG" = (
+/obj/structure/hollow_lantern/strung{
+	x_offset = 4;
+	y_offset = 4
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"Zs" = (
+/obj/structure/powder_bank,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"Zt" = (
+/obj/structure/powder_bank/rim,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"Zu" = (
+/obj/structure/powder_bank/rim,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet/clearing)
+"Zv" = (
+/obj/structure/hollow_lantern/strung{
+	x_offset = 6
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"Zw" = (
+/obj/structure/hollow_lantern,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet/clearing)
+"Zx" = (
+/obj/structure/hollow_lantern/strung{
+	x_offset = 6
+	},
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet/clearing)
+"Zy" = (
+/obj/structure/hollow_lantern,
+/obj/structure/flora/bush/snow/style_random,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"ZN" = (
+/obj/structure/trash_pile/winter/chestnuts,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+"ZO" = (
+/obj/structure/trash_pile/winter/cranberries,
+/turf/open/misc/snow/actually_safe/peppermint,
+/area/christmas_planet)
+
+(1,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(2,1,1) = {"
+aa
+Ch
+Sz
+yK
+yK
+XP
+Sz
+Sz
+Sz
+Sz
+td
+Sz
+Ch
+Sz
+Ch
+td
+Sz
+Sz
+Ch
+Sz
+bI
+Sz
+Sz
+Ch
+Ch
+td
+Sz
+Sz
+Sz
+Sz
+td
+Sz
+yK
+Sz
+Ch
+XP
+Ch
+Sz
+Sz
+Sz
+td
+Ch
+Sz
+ah
+ah
+ah
+ah
+ah
+ah
+ah
+ah
+ah
+ah
+yK
+Ch
+XP
+Sz
+Sz
+Sz
+Ch
+XP
+Sz
+Ch
+aa
+"}
+(3,1,1) = {"
+aa
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+yK
+Sz
+Sz
+yK
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+WM
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+ah
+aq
+br
+bs
+bt
+bz
+by
+bx
+ai
+ah
+yK
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+aa
+"}
+(4,1,1) = {"
+aa
+Ch
+Ch
+yK
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+yK
+Sz
+Sz
+yK
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+bG
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+ah
+bu
+bE
+bE
+bE
+bE
+ai
+ai
+ai
+ah
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+aa
+"}
+(5,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+yK
+yK
+Ch
+Ch
+Sz
+yK
+Ch
+Sz
+bG
+Ch
+Sz
+Sz
+SQ
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ah
+bA
+bE
+bE
+bE
+bE
+al
+ai
+ai
+am
+Ch
+Rj
+Ch
+Ch
+yK
+Ch
+Zs
+Ch
+Ch
+Sz
+aa
+"}
+(6,1,1) = {"
+aa
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Zs
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ah
+bv
+bE
+bE
+bE
+bE
+fl
+ai
+ai
+am
+Ch
+yK
+ZO
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+aa
+"}
+(7,1,1) = {"
+aa
+Sz
+yK
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Zv
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+bG
+yK
+Ch
+Ch
+Zv
+SQ
+Sz
+Ch
+bG
+Ch
+Zs
+Ch
+Ch
+ah
+bw
+ai
+bB
+bC
+bD
+as
+as
+ai
+ah
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Ch
+Sz
+Sz
+aa
+"}
+(8,1,1) = {"
+aa
+Ch
+Sz
+Sz
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Sz
+Ch
+Ch
+Zs
+Ch
+Ch
+yK
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+ah
+ai
+ai
+as
+bF
+as
+as
+as
+aj
+ah
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+yK
+Sz
+aa
+"}
+(9,1,1) = {"
+aa
+Ch
+Ch
+Sz
+Sz
+td
+Ch
+Ch
+yK
+Sz
+td
+WM
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+yK
+Ch
+XP
+Sz
+WM
+Sz
+Ch
+bI
+Ch
+Ch
+Ch
+Sz
+td
+Ch
+Ch
+Ch
+yK
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+ah
+at
+ai
+as
+as
+as
+as
+as
+ai
+au
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+td
+Ch
+yK
+aa
+"}
+(10,1,1) = {"
+aa
+Sz
+yK
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Ch
+Sz
+Ch
+Sz
+Ch
+yK
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+Ch
+yK
+ZO
+Ch
+Ch
+Ch
+Ch
+ah
+ai
+ai
+as
+as
+as
+as
+as
+ai
+ah
+Ch
+Ch
+Ch
+Ch
+ZN
+Sz
+Ch
+Ch
+Sz
+Sz
+aa
+"}
+(11,1,1) = {"
+aa
+Ch
+Ch
+Sz
+Ch
+yK
+Sz
+Sz
+yK
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+yK
+Ch
+yK
+Zt
+Ch
+Ch
+Ch
+Sz
+yK
+Zt
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ah
+ai
+ai
+as
+as
+as
+as
+as
+av
+ah
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+yK
+aa
+"}
+(12,1,1) = {"
+aa
+Ch
+Sz
+Sz
+yK
+yK
+Sz
+Sz
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ah
+ai
+ai
+ai
+ai
+ai
+ai
+ai
+ax
+am
+Ch
+Ch
+Ch
+Ch
+SQ
+Ch
+yK
+Ch
+Ch
+Sz
+aa
+"}
+(13,1,1) = {"
+aa
+Sz
+Sz
+yK
+Sz
+yK
+Ch
+yK
+Sz
+Ch
+Ch
+Ch
+bG
+Sz
+Sz
+Ch
+Zs
+Ba
+Zw
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Zw
+Ba
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+WM
+ah
+ak
+ai
+aq
+ai
+ai
+ar
+ai
+az
+am
+Ch
+WM
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Sz
+Ch
+aa
+"}
+(14,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+SQ
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ba
+Ba
+Zu
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Zu
+Ba
+Ba
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ah
+ak
+ai
+aA
+ai
+ai
+aA
+ai
+ai
+ah
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+aa
+"}
+(15,1,1) = {"
+aa
+Sz
+Ch
+yK
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+ah
+ah
+ah
+ah
+ah
+ah
+ah
+ah
+ah
+ah
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+aa
+"}
+(16,1,1) = {"
+aa
+Ch
+Sz
+Sz
+Ch
+XP
+Ch
+yK
+Ch
+Ch
+XP
+Ch
+Sz
+Ch
+Sz
+td
+Ch
+Ba
+Ba
+Ba
+TT
+Ba
+Ba
+Ba
+Ba
+TT
+Ba
+Ba
+Ba
+Ba
+TT
+Ba
+Ba
+Ba
+Ba
+TT
+Sz
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Sz
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+bH
+Ch
+kv
+Ch
+Zs
+XP
+Ch
+Sz
+aa
+"}
+(17,1,1) = {"
+aa
+Ch
+Sz
+Sz
+yK
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+ZN
+Sz
+Sz
+yK
+Sz
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ch
+Sz
+Ch
+ZN
+Ch
+Ch
+Ch
+bG
+Ch
+Ch
+yK
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Sl
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+aa
+"}
+(18,1,1) = {"
+aa
+Ch
+Sz
+yK
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Zt
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Zt
+Ch
+WM
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Ch
+bG
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+aa
+"}
+(19,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+WM
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+YG
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+aa
+"}
+(20,1,1) = {"
+aa
+Sz
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+yK
+Sz
+Ch
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+aa
+"}
+(21,1,1) = {"
+aa
+Ch
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ch
+GO
+HA
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+aa
+"}
+(22,1,1) = {"
+aa
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Sz
+bG
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ft
+fu
+fv
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+aa
+"}
+(23,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+XP
+Ch
+Sz
+yK
+Sz
+bI
+Ch
+Ba
+Ba
+Ba
+TT
+Ba
+Ba
+Ba
+Ba
+TT
+Ba
+Ba
+Ba
+Ba
+TT
+Ba
+Ba
+Ba
+Ba
+TT
+Ch
+Ch
+Ch
+Ch
+XP
+WM
+Ch
+Ch
+Ch
+XP
+ft
+fu
+fv
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+bH
+Sz
+Ch
+aa
+"}
+(24,1,1) = {"
+bJ
+bK
+bL
+bM
+bN
+bO
+WM
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Sz
+Ch
+Zt
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Zt
+Ch
+WM
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+UY
+ft
+fu
+fv
+Ch
+Ch
+Sz
+ZO
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+aa
+"}
+(25,1,1) = {"
+bP
+bQ
+bR
+bS
+bT
+bU
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Sz
+Sz
+Sz
+Ch
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Sz
+Ch
+Ch
+Ch
+yK
+WM
+Ch
+Ch
+aF
+aF
+aF
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+aa
+"}
+(26,1,1) = {"
+bV
+bW
+bX
+bY
+bZ
+ca
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+Ch
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+yK
+Ch
+Ch
+Ch
+Ch
+Sz
+ZN
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+aF
+aF
+aF
+aF
+aF
+aF
+Ch
+Sz
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+aa
+"}
+(27,1,1) = {"
+cb
+cc
+cd
+ce
+cf
+cg
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+yK
+Sz
+Ch
+Ch
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ch
+Ch
+yK
+Sz
+Ch
+Ch
+yK
+yK
+Ch
+Ch
+Ch
+Ch
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+aa
+"}
+(28,1,1) = {"
+ch
+ci
+cj
+ck
+cl
+cm
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+yK
+Ch
+Ch
+Ba
+Ba
+Zu
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Zu
+Ba
+Ba
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+ZO
+Ch
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+aa
+"}
+(29,1,1) = {"
+cn
+co
+cp
+cq
+cr
+cs
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Sz
+Sz
+Ch
+Zs
+Ba
+Zx
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Ba
+Zx
+Ba
+Ch
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+yK
+Ch
+Ch
+yK
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+aa
+"}
+(30,1,1) = {"
+ct
+cu
+cv
+cw
+cx
+cy
+Ch
+Ch
+Ch
+Ch
+XP
+Sz
+Sz
+Sz
+Sz
+XP
+Ch
+Ba
+Ba
+Ba
+TT
+Ba
+Ba
+Ba
+Ba
+TT
+Ba
+Ba
+Ba
+Ba
+TT
+Ba
+Ba
+Ba
+Ba
+TT
+Ch
+Ch
+Ch
+Sz
+XP
+yK
+Ch
+yK
+Ch
+XP
+aF
+aF
+aF
+aF
+aH
+aF
+aF
+aF
+aF
+aH
+Ch
+Ch
+Ch
+Zs
+XP
+yK
+Sz
+aa
+"}
+(31,1,1) = {"
+cz
+cA
+cB
+cC
+cD
+cE
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Ch
+yK
+Ch
+Ch
+Ch
+yK
+Ch
+Sz
+Zt
+Ch
+Sz
+Ch
+Ch
+Ch
+Zt
+Sz
+yK
+Ch
+Sz
+yK
+Ch
+Ch
+yK
+Ch
+yK
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+VY
+Ch
+Ch
+Ch
+bG
+Ch
+Ch
+aa
+"}
+(32,1,1) = {"
+cF
+cG
+cH
+cI
+cJ
+cK
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
+yK
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+Sz
+Sz
+yK
+Sz
+Ch
+yK
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+yK
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+aa
+"}
+(33,1,1) = {"
+cL
+cM
+cN
+cO
+cP
+cQ
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+yK
+Ch
+Ch
+yK
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+aa
+"}
+(34,1,1) = {"
+cR
+cS
+cT
+cU
+cV
+cW
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+yK
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Zs
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Sz
+aa
+"}
+(35,1,1) = {"
+cX
+cY
+cZ
+da
+db
+dc
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+Sz
+yK
+yK
+Ch
+WM
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Sz
+Ch
+yK
+yK
+Sz
+Ch
+Ch
+Ch
+Zy
+Ch
+Ch
+Ch
+yK
+Sz
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+yK
+aa
+"}
+(36,1,1) = {"
+dd
+de
+df
+dg
+dh
+di
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Zs
+Ch
+Ch
+Ch
+Sz
+Sz
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+Sz
+Sz
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ZO
+Ch
+aF
+aF
+aF
+aF
+aF
+aF
+yK
+yK
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+aa
+"}
+(37,1,1) = {"
+dj
+dk
+dl
+dm
+dn
+do
+Ch
+Ch
+Ch
+Ch
+XP
+ZO
+Sz
+Sz
+yK
+td
+Ch
+Ch
+Ch
+Ch
+ob
+Sz
+Sz
+Ch
+yK
+XP
+Ch
+Ch
+Ch
+yK
+XP
+Ch
+Ch
+yK
+Sz
+XP
+Sz
+Ch
+Sz
+Ch
+Db
+Ch
+Ch
+Sz
+Ch
+XP
+Ch
+Ch
+yK
+aF
+aH
+aF
+aF
+Sz
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Sz
+aa
+"}
+(38,1,1) = {"
+dp
+dq
+dr
+ds
+dt
+du
+WM
+Ch
+Ch
+Ch
+Ch
+Ch
+bG
+Ch
+Sz
+Sz
+Sz
+yK
+yK
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+yK
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+aa
+"}
+(39,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Ch
+Ch
+yK
+Ch
+Sz
+Ch
+Sz
+Sz
+Ch
+yK
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+yK
+yK
+yK
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+ZN
+Sz
+Ch
+WM
+Ch
+Ch
+Ch
+Zs
+Ch
+Ch
+Sz
+aa
+"}
+(40,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Sz
+bI
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+SQ
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Sz
+Sz
+Sz
+yK
+WM
+fi
+fj
+fk
+yK
+yK
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+yK
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Sz
+aa
+"}
+(41,1,1) = {"
+aa
+Ch
+yK
+Ch
+Ch
+Sz
+Ch
+Sz
+Sz
+WM
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+fo
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+aa
+"}
+(42,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+bG
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+aa
+"}
+(43,1,1) = {"
+aa
+yK
+Sz
+yK
+Sz
+Sz
+Sz
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+yK
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+WM
+Sz
+yK
+Ch
+fr
+Ch
+Ch
+Ch
+yK
+Sz
+ZN
+Ch
+Ch
+WM
+Sz
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Sz
+yK
+Ch
+Ch
+yK
+aa
+"}
+(44,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Ch
+Sz
+yK
+yK
+Sz
+Sz
+XP
+Ch
+Ch
+Sz
+Sz
+XP
+Ch
+yK
+Sz
+yK
+td
+Ch
+Ch
+bG
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Sz
+Ch
+Ch
+Ch
+XP
+yK
+Sz
+Ch
+Ch
+XP
+Ch
+Sz
+bG
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+td
+Sz
+Sz
+Sz
+Sz
+td
+Sz
+Sz
+aa
+"}
+(45,1,1) = {"
+aa
+Ch
+Sz
+Sz
+Ch
+Ch
+yK
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+yK
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+bG
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+yK
+fs
+Ch
+WM
+yK
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Sz
+Ch
+Ch
+Ch
+Ch
+aa
+"}
+(46,1,1) = {"
+aa
+Sz
+yK
+Ch
+Ch
+Sz
+Ch
+Sz
+Sz
+bG
+Ch
+Ch
+Ch
+Sz
+Sz
+yK
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+SQ
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+yK
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+yK
+Ch
+Sz
+Ch
+Sz
+Sz
+aa
+"}
+(47,1,1) = {"
+aa
+Sz
+Ch
+Ch
+Sz
+XP
+yK
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+WM
+yK
+Sz
+Ch
+Ch
+Ch
+yK
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+aa
+"}
+(48,1,1) = {"
+aa
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+dv
+WM
+Ch
+Ch
+Ch
+yK
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+aa
+aa
+aa
+aa
+Sz
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+aa
+"}
+(49,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Sz
+yK
+yK
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+dv
+Ch
+dv
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+aa
+aa
+aa
+dw
+yK
+dw
+Ch
+aa
+Sz
+Ch
+Sz
+Ch
+yK
+Sz
+Ch
+Sz
+aa
+"}
+(50,1,1) = {"
+aa
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+dv
+dv
+Ch
+Ch
+yK
+yK
+Ch
+Sz
+Sz
+Sz
+Sz
+bG
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+Sz
+aa
+WM
+dw
+dx
+dx
+dx
+dw
+WM
+aa
+Ch
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+aa
+"}
+(51,1,1) = {"
+aa
+Ch
+Sz
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+td
+Sz
+Sz
+dy
+Ch
+dz
+Ch
+Ch
+Sz
+Ch
+td
+yK
+yK
+yK
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+bI
+Sz
+aa
+dA
+dB
+dC
+dx
+dx
+dx
+yK
+XP
+aa
+yK
+yK
+Sz
+XP
+Ch
+Sz
+aa
+"}
+(52,1,1) = {"
+aa
+Sz
+yK
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+bG
+Ch
+Sz
+Sz
+Ch
+WM
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+SQ
+Sz
+Ch
+Ch
+Ch
+Ch
+SQ
+Sz
+Sz
+Ch
+ZO
+aa
+aa
+dD
+dE
+dx
+dx
+dx
+dx
+dw
+aa
+aa
+Sz
+Sz
+yK
+Ch
+Sz
+Sz
+aa
+"}
+(53,1,1) = {"
+aa
+Ch
+Sz
+Ch
+Sz
+yK
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Sz
+Ch
+yK
+Ch
+Sz
+Sz
+dF
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+aa
+aa
+dD
+dG
+dx
+dx
+dx
+dx
+dF
+aa
+Sz
+Ch
+yK
+Sz
+Ch
+Sz
+Ch
+aa
+"}
+(54,1,1) = {"
+aa
+Ch
+Sz
+Sz
+yK
+bI
+bG
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+SQ
+Ch
+Sz
+Sz
+yK
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+Ch
+Ch
+Ch
+aa
+dD
+dD
+dD
+dx
+dx
+dx
+dw
+aa
+aa
+Ch
+Sz
+yK
+Ch
+Ch
+yK
+Sz
+aa
+"}
+(55,1,1) = {"
+aa
+Sz
+Sz
+yK
+yK
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+WM
+dD
+dH
+dD
+dD
+dx
+dw
+aa
+yK
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+aa
+"}
+(56,1,1) = {"
+aa
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+WM
+Ch
+Ch
+Ch
+Sz
+Ch
+yK
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+yK
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+ab
+ab
+ac
+ab
+ad
+ab
+ac
+ab
+ab
+Sz
+Ch
+Sz
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+aa
+"}
+(57,1,1) = {"
+aa
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+ab
+an
+af
+af
+ag
+af
+af
+ae
+ab
+Ch
+Ch
+yK
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+yK
+yK
+yK
+Ch
+yK
+yK
+aa
+"}
+(58,1,1) = {"
+aa
+yK
+Sz
+yK
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+Ch
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+af
+af
+af
+ag
+af
+af
+af
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+yK
+Sz
+aa
+"}
+(59,1,1) = {"
+aa
+yK
+Sz
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+bG
+Sz
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+af
+ag
+aB
+ag
+af
+af
+ay
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+Ch
+Sz
+aa
+"}
+(60,1,1) = {"
+aa
+Sz
+Ch
+Sz
+Ch
+yK
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ab
+aC
+aO
+aO
+aO
+aN
+ab
+ap
+aE
+aE
+aE
+aC
+ab
+aG
+aD
+aD
+aD
+ap
+ab
+af
+ag
+ag
+ag
+af
+aM
+aL
+ab
+aK
+aJ
+aJ
+aJ
+aI
+ab
+aG
+aE
+aE
+aE
+ap
+ab
+ap
+aD
+aD
+aD
+aC
+ab
+Sz
+Sz
+aa
+"}
+(61,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Ch
+Sz
+yK
+Sz
+bG
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ab
+aS
+aO
+aO
+aO
+aR
+ab
+aR
+aE
+aE
+aE
+aP
+ab
+aP
+aD
+aD
+aD
+aV
+ab
+aU
+ag
+ag
+ag
+af
+af
+aT
+ab
+aR
+aJ
+aJ
+aJ
+aS
+ab
+aS
+aE
+aE
+aE
+aR
+ab
+aQ
+aD
+aD
+aD
+aP
+ab
+Sz
+Ch
+aa
+"}
+(62,1,1) = {"
+aa
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+ab
+aW
+aO
+aO
+aO
+ap
+ab
+aX
+aE
+aE
+aE
+aW
+ab
+aY
+aD
+aD
+aD
+aR
+ab
+af
+ag
+ag
+ag
+af
+aM
+aL
+ab
+ap
+aJ
+aJ
+aJ
+aZ
+ab
+aY
+aE
+aE
+aE
+aX
+ab
+aR
+aD
+aD
+aD
+aW
+ab
+Ch
+Sz
+aa
+"}
+(63,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ab
+ap
+aO
+aO
+aO
+ap
+ab
+ap
+aE
+aE
+aE
+ap
+ab
+ap
+aD
+aD
+aD
+ap
+ab
+af
+ag
+ba
+ag
+af
+af
+af
+ab
+ap
+aJ
+aJ
+aJ
+ap
+ab
+ap
+aE
+aE
+aE
+ap
+ab
+ap
+aD
+aD
+aD
+ap
+ab
+Sz
+Sz
+aa
+"}
+(64,1,1) = {"
+bJ
+dI
+dJ
+dK
+dL
+dM
+WM
+Sz
+WM
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ab
+bb
+ap
+ap
+ap
+bc
+ab
+bc
+ap
+ap
+ap
+bb
+ab
+bb
+ap
+ap
+ap
+bc
+ab
+af
+af
+af
+ag
+af
+af
+af
+ab
+bc
+ap
+ap
+ap
+bb
+ab
+bb
+ap
+ap
+ap
+bc
+ab
+bc
+ap
+ap
+ap
+bb
+ab
+Ch
+Ch
+aa
+"}
+(65,1,1) = {"
+bP
+dN
+dO
+dP
+dQ
+dR
+fw
+fx
+fy
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+yK
+ab
+ab
+ab
+bd
+ab
+ab
+ab
+ab
+ab
+bd
+ab
+ab
+ab
+ab
+ab
+bd
+ab
+ab
+ab
+an
+af
+af
+ag
+af
+af
+be
+ab
+ab
+ab
+bd
+ab
+ab
+ab
+ab
+ab
+bd
+ab
+ab
+ab
+ab
+ab
+bd
+ab
+ab
+ab
+Sz
+Sz
+aa
+"}
+(66,1,1) = {"
+bV
+dS
+dT
+dU
+dV
+dW
+fz
+fA
+fB
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+ab
+an
+af
+af
+af
+af
+ay
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+ay
+af
+af
+af
+ag
+af
+af
+af
+af
+af
+af
+af
+af
+af
+ay
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+ay
+ab
+Sz
+Sz
+aa
+"}
+(67,1,1) = {"
+cb
+dX
+dY
+dZ
+ea
+eb
+fC
+fD
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+ac
+af
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+ag
+af
+ac
+Sz
+Sz
+aa
+"}
+(68,1,1) = {"
+ch
+ec
+ed
+ee
+ef
+eg
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+WM
+Sz
+ab
+ay
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+ay
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+ay
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+ay
+af
+af
+af
+af
+an
+ab
+Sz
+Sz
+aa
+"}
+(69,1,1) = {"
+cn
+eh
+ei
+ej
+ek
+el
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+ab
+ab
+ab
+bf
+ab
+ab
+ab
+ab
+ab
+bf
+ab
+ab
+ab
+ab
+ab
+bf
+ab
+ab
+ab
+ae
+af
+af
+af
+af
+af
+an
+ab
+ab
+ab
+bf
+ab
+ab
+ab
+ab
+ab
+bf
+ab
+ab
+ab
+ab
+ab
+bf
+ab
+ab
+ab
+Sz
+Sz
+aa
+"}
+(70,1,1) = {"
+ct
+em
+en
+eo
+ep
+eq
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+ab
+bc
+ap
+ap
+ap
+bb
+ab
+bb
+ap
+ap
+ap
+bc
+ab
+bc
+ap
+ap
+ap
+bb
+ab
+af
+af
+af
+af
+af
+af
+bg
+ab
+bb
+ap
+ap
+ap
+bc
+ab
+bc
+ap
+ap
+ap
+bb
+ab
+bb
+ap
+ap
+ap
+bc
+ab
+Sz
+Sz
+aa
+"}
+(71,1,1) = {"
+cz
+er
+es
+et
+eu
+ev
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+ab
+ap
+aJ
+aJ
+aJ
+ap
+ab
+ap
+aE
+aE
+aE
+ap
+ab
+ap
+aD
+aD
+aD
+ap
+ab
+ay
+bh
+bh
+bh
+bh
+bh
+af
+ab
+ap
+aO
+aO
+aO
+ap
+ab
+ap
+aE
+aE
+aE
+ap
+ab
+ap
+aD
+aD
+aD
+ap
+ab
+Sz
+Sz
+aa
+"}
+(72,1,1) = {"
+cF
+ew
+ex
+ey
+ez
+eA
+Ch
+Ch
+Ch
+Ch
+XP
+Sz
+Ch
+Ch
+Ch
+Sz
+ab
+aR
+aJ
+aJ
+aJ
+aI
+ab
+aG
+aE
+aE
+aE
+ap
+ab
+aQ
+aD
+aD
+aD
+aC
+ab
+bj
+bh
+bh
+bi
+bh
+bh
+af
+ab
+aC
+aO
+aO
+aO
+aR
+ab
+ap
+aE
+aE
+aE
+aC
+ab
+aG
+aD
+aD
+aD
+aV
+ab
+Sz
+Sz
+aa
+"}
+(73,1,1) = {"
+cL
+eB
+eC
+eD
+eE
+eF
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+ab
+aK
+aJ
+aJ
+aJ
+aS
+ab
+aS
+aE
+aE
+aE
+aR
+ab
+aR
+aD
+aD
+aD
+aP
+ab
+bl
+bh
+bh
+bk
+bh
+bh
+af
+ab
+aS
+aO
+aO
+aO
+aN
+ab
+aR
+aE
+aE
+aE
+aP
+ab
+aP
+aD
+aD
+aD
+aR
+ab
+Sz
+yK
+aa
+"}
+(74,1,1) = {"
+cR
+eG
+eH
+eI
+eJ
+eK
+Ch
+Ch
+Ch
+Ch
+Ch
+bG
+Ch
+Ch
+Ch
+Sz
+ab
+ap
+aJ
+aJ
+aJ
+aZ
+ab
+aY
+aE
+aE
+aE
+aX
+ab
+ap
+aD
+aD
+aD
+aW
+ab
+bn
+bh
+bh
+bm
+bh
+bh
+af
+ab
+aW
+aO
+aO
+aO
+ap
+ab
+aX
+aE
+aE
+aE
+aW
+ab
+aY
+aD
+aD
+aD
+ap
+ab
+Ch
+Sz
+aa
+"}
+(75,1,1) = {"
+cX
+eL
+eM
+eN
+eO
+eP
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+bp
+bh
+bh
+bh
+bh
+bh
+bo
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+ap
+aw
+aw
+aw
+ap
+ab
+Sz
+Ch
+aa
+"}
+(76,1,1) = {"
+dd
+eQ
+eR
+eS
+eT
+eU
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+an
+af
+af
+af
+af
+af
+bq
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+ab
+ab
+ao
+ab
+ab
+ab
+Sz
+Sz
+aa
+"}
+(77,1,1) = {"
+dj
+eV
+eW
+eX
+eY
+eZ
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+XP
+Ch
+yK
+yK
+Ch
+bI
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+yK
+Ch
+yK
+ab
+an
+af
+af
+af
+af
+af
+ay
+ab
+yK
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+yK
+Ch
+Ch
+Ch
+XP
+yK
+Ch
+Ch
+Ch
+bI
+Ch
+Ch
+aa
+"}
+(78,1,1) = {"
+dp
+fa
+fb
+fc
+fd
+fe
+WM
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+ab
+ab
+ac
+ac
+ab
+ac
+ac
+ab
+ab
+Ch
+Ch
+yK
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+yK
+yK
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+aa
+"}
+(79,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+WM
+Sz
+Ch
+Ch
+Sz
+Sz
+yK
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Sz
+yK
+Ch
+Sz
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Sz
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+yK
+Sz
+Ch
+Sz
+Ch
+Sz
+aa
+"}
+(80,1,1) = {"
+aa
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+yK
+Ch
+Sz
+Sz
+Ch
+Sz
+yK
+Sz
+Sz
+Sz
+Sz
+Ch
+yK
+SQ
+Ch
+Ch
+Sz
+Ch
+yK
+Ch
+yK
+Ch
+yK
+yK
+Ch
+Ch
+yK
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
+SQ
+Sz
+yK
+Sz
+yK
+yK
+Sz
+Sz
+Ch
+yK
+Sz
+Sz
+yK
+Sz
+Ch
+aa
+"}
+(81,1,1) = {"
+aa
+Sz
+Sz
+yK
+Sz
+Ch
+Sz
+yK
+Sz
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+yK
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+aa
+"}
+(82,1,1) = {"
+aa
+Ch
+Ch
+yK
+yK
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+yK
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+yK
+Ch
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+yK
+Sz
+yK
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+yK
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+yK
+Sz
+Sz
+Ch
+Sz
+Sz
+Ch
+aa
+"}
+(83,1,1) = {"
+aa
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+yK
+yK
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+yK
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Ch
+yK
+Ch
+Sz
+Sz
+Ch
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
+aa
+"}
+(84,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
