@@ -9,6 +9,27 @@
 	icon_state = "snow-[x % 8]-[y % 8]"
 	return ..()
 
+/// The shovel still yields snow, but the village sits on a bottomless snowfield.
+/turf/open/misc/snow/actually_safe/peppermint/ScrapeAway(amount, flags)
+	return src
+
+/// The clearings support wooden floors without a metal foundation.
+/turf/open/misc/snow/actually_safe/peppermint/packed
+	name = "packed snow"
+	desc = "This snow is packed tight here."
+
+/turf/open/misc/snow/actually_safe/peppermint/packed/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	. = ..()
+	if((. & ITEM_INTERACT_ANY_BLOCKER) || !istype(tool, /obj/item/stack/tile/wood))
+		return
+	var/obj/item/stack/tile/wood/tiles = tool
+	var/floor_type = tiles.turf_type
+	if(!tiles.use(1))
+		return ITEM_INTERACT_BLOCKING
+	playsound(src, 'sound/items/weapons/genhit.ogg', 50, TRUE)
+	place_on_top(floor_type, flags = CHANGETURF_INHERIT_AIR)
+	return ITEM_INTERACT_SUCCESS
+
 /// Only snowbanks shed loose powder here. Suppress Vinde's per-tile snow sprites.
 /turf/open/misc/snow/actually_safe/peppermint/wind_surface()
 	. = ..()
@@ -121,6 +142,11 @@
 	velocity = generator(GEN_BOX, list(-0.5, 0.2, 0), list(0.5, 2, 0))
 	gravity = list(0, -0.24)
 
+/datum/turf_reservation/christmas_planet
+	// Dismantling the lodge or a cabin should uncover buildable snow.
+	turf_type = /turf/open/misc/snow/actually_safe/peppermint/packed
+	var/list/snow_patches = list()
+
 /obj/effect/abstract/hollow_snow
 	name = "powder snow"
 	invisibility = 0
@@ -138,11 +164,20 @@
 /obj/effect/abstract/hollow_snow/Initialize(mapload)
 	. = ..()
 	particles = new /particles/weather/hollow_snow
+	var/datum/turf_reservation/christmas_planet/village = SSmapping.get_reservation_from_turf(loc)
+	if(istype(village))
+		village.snow_patches += src
+
+/obj/effect/abstract/hollow_snow/Destroy()
+	var/datum/turf_reservation/christmas_planet/village = SSmapping.get_reservation_from_turf(loc)
+	if(istype(village))
+		village.snow_patches -= src
+	return ..()
 
 /// One Vinde clock for the entire village. The marker sits at its center.
 /obj/effect/abstract/wind_breeze/hollow
-	/// All outdoor emitters in this reservation, collected once after map loading.
-	var/list/patches = list()
+	/// Outdoor emitters shared with this reservation.
+	var/list/patches
 	/// The clearing takes over gust timing only while the encounter is running.
 	var/obj/structure/hollow_squall/giant
 	/// One ambient source covers the entire village, including the indoor areas.
@@ -157,14 +192,12 @@
 
 /obj/effect/abstract/wind_breeze/hollow/LateInitialize()
 	// Include the trail east of the pond without reaching into a neighboring reservation.
-	var/datum/turf_reservation/village = SSmapping.get_reservation_from_turf(loc)
-	for(var/turf/ground as anything in village?.reserved_turfs)
-		for(var/obj/effect/abstract/hollow_snow/patch in ground)
-			patches += patch
-	if(village && istype(get_area(src), /area/christmas_planet))
+	var/datum/turf_reservation/christmas_planet/village = SSmapping.get_reservation_from_turf(loc)
+	if(istype(village))
+		patches = village.snow_patches
 		ambience = new /datum/item_music_source/ambient/peppermint(/area/christmas_planet, personal_by_default = TRUE)
 		ambience.start_by_id(src, "christmas_ambient")
-	// The weather marker is at (21,26), directly south of the center at (21,38).
+	// The weather marker sits twelve tiles south of the clearing's center.
 	var/turf/center = get_ranged_target_turf(src, NORTH, 12)
 	if(istype(center.loc, /area/christmas_planet/clearing))
 		giant = new(center, src)
@@ -218,6 +251,8 @@
 		var/particles/weather/hollow_snow/drift = bank.particles
 		drift.catch_wind(severity, offset)
 	for(var/obj/effect/abstract/hollow_snow/patch as anything in nearby)
+		if(QDELETED(patch))
+			continue
 		var/particles/weather/hollow_snow/weather = patch.particles
 		weather.catch_wind(wind ? severity : 0.032, offset)
 

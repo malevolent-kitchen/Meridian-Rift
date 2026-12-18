@@ -2,6 +2,7 @@
 /datum/lazy_template/christmas_planet
 	key = "christmas_planet"
 	map_name = "christmas_planet"
+	turf_reservation_type = /datum/turf_reservation/christmas_planet
 
 /area/christmas_planet
 	name = "Christmas Planet"
