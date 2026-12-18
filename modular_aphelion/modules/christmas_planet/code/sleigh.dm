@@ -1,7 +1,7 @@
 /// The harness uses normal pulling. The first buckle is the front seat, followed by two places on the bench.
 /obj/structure/peppermint_sleigh
-	name = "Pinewood sleigh"
-	desc = "A red lacquered sled with brass runners, a padded chest harness and room for three."
+	name = "holiday sleigh"
+	desc = "It's a sleigh! Room for three."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/sleigh.dmi'
 	icon_state = "sleigh"
 	pixel_x = -16
@@ -27,14 +27,6 @@
 	register_context()
 	harness = mutable_appearance('modular_aphelion/modules/christmas_planet/icons/reins.dmi', "harness")
 	add_overlay(mutable_appearance(icon, "rail", ABOVE_MOB_LAYER))
-
-/obj/structure/peppermint_sleigh/examine(mob/user)
-	. = ..()
-	. += span_notice("<b>Alt-click</b> to put on the harness. Walk to take up the slack. Stop pulling to unhitch.")
-	. += span_notice("Drag yourself onto the sleigh or <b>right-click</b> it with an empty hand to ride. The first rider takes the reins once someone is harnessed. Two more can sit behind them.")
-	. += span_notice("Use the reins to signal the puller, or <b>Alt-click</b> the sleigh to pick them back up.")
-	if(puller)
-		. += span_notice("[puller] is in the harness.")
 
 /obj/structure/peppermint_sleigh/add_context(atom/source, list/context, obj/item/held_item, mob/user)
 	. = ..()

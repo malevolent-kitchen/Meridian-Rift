@@ -218,7 +218,8 @@
 	var/py = start.y
 	var/elapsed = 0
 	shot.nodes += vector(px, py, elapsed)
-	var/core = 1.55 - (phase - 1) * 0.12
+	// Allow another five pixels at the shell's edge, including on bank shots.
+	var/core = 1.7 - (phase - 1) * 0.12
 	var/rate = tree_speed()
 	var/vector/step_delta = velocity * (HOLLOW_SHOT_STEP / (1 SECONDS))
 	for(var/sample in 1 to HOLLOW_SHOT_STEPS)
@@ -442,18 +443,21 @@
 	var/radius = 1.14 + 0.12 * min(2, links)
 	return whirl.position + vector(cos(bearing), sin(bearing)) * radius
 
-/obj/effect/hollow_lift/proc/aim_shot(age, previous = angle, interval = 0.2 SECONDS)
+/obj/effect/hollow_lift/proc/aim_shot(age, brake = FALSE)
 	var/vector/point = orbit_position()
 	var/speed = whirl.spin * min(18, 10.5 + 2.3 * min(1, age) + 2 * links)
 	shot = target.trace_shot(point, vector(-sin(angle), cos(angle)) * speed, whirl)
-	// Keep the carrier on the center turf to avoid re-centering the
-	// player's view as the orbit crosses four tile boundaries per turn.
-	var/midpoint = (angle + previous) / 2
-	fly_to(orbit_position(midpoint), 14 + 3 * sin(2 * midpoint), 25 * cos(midpoint) * whirl.spin, interval / 2)
-	fly_to(point, 14 + 3 * sin(2 * angle), 25 * cos(angle) * whirl.spin, interval / 2, ANIMATION_CONTINUE)
 	show_core(shot.finish == "hit" && length(target.hits) < target.required_hits ? rider.client : null)
 
-/// Only the rider whose shot will connect sees the red core.
+	// The glow and release use the position reached now. Animate ahead to the next
+	// sample so the rider doesn't trail the cue by an entire processing tick.
+	var/interval = SSfastprocess.wait / (1 SECONDS)
+	var/ahead = orbit_angle(age + interval, interval, brake)
+	var/midpoint = (angle + ahead) / 2
+	fly_to(orbit_position(midpoint), 14 + 3 * sin(2 * midpoint), 25 * cos(midpoint) * whirl.spin, SSfastprocess.wait / 2)
+	fly_to(orbit_position(ahead), 14 + 3 * sin(2 * ahead), 25 * cos(ahead) * whirl.spin, SSfastprocess.wait / 2, ANIMATION_CONTINUE)
+
+/// Only the rider whose shot will connect sees the gold core.
 /obj/effect/hollow_lift/proc/show_core(client/recipient)
 	if(viewer == recipient)
 		return
@@ -464,30 +468,32 @@
 		core_glow = null
 		return
 	core_glow = image(icon = target.icon, loc = target, icon_state = "open")
-	// Pull green out of the warm spiral while keeping the white snow neutral.
-	core_glow.color = list(1, -0.9, -0.25, 0, 0.3, 0, 0, 1.6, 1.25)
 	core_glow.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	viewer.images += core_glow
 
 /// Slow through the inward firing arc and grant extra time on a bank shot.
-/obj/effect/hollow_lift/proc/orbit_pace()
+/obj/effect/hollow_lift/proc/orbit_pace(bearing)
 	if(length(shot.nodes) > 2)
 		return shot.finish == "hit" ? 0.27 : 0.66
-	var/vector/point = orbit_position()
-	if(whirl.spin * (point.x * sin(angle) - point.y * cos(angle)) <= 0)
+	var/vector/point = orbit_position(bearing)
+	if(whirl.spin * (point.x * sin(bearing) - point.y * cos(bearing)) <= 0)
 		return 1
-	return abs(point.x * cos(angle) + point.y * sin(angle)) < 0.36 * point.size ? 0.57 : 1
+	return abs(point.x * cos(bearing) + point.y * sin(bearing)) < 0.36 * point.size ? 0.57 : 1
 
-/obj/effect/hollow_lift/proc/orbit_step(age, elapsed, brake)
+/obj/effect/hollow_lift/proc/orbit_angle(age, elapsed, brake)
 	// At full speed one fastprocess tick can skip the entire firing arc.
 	// Sample the slowdown at 20 Hz, but trace only once per update.
 	var/steps = clamp(ceil(elapsed * 20), 1, 8)
 	var/speed = 2.35 + (target.phase - 1) * 0.3 + min(1.3, age * 0.52) + 0.22 * links
 	var/turn_step = TODEGREES(elapsed * whirl.spin * speed / steps)
-	var/previous = angle
+	var/bearing = angle
 	for(var/i in 1 to steps)
-		angle += turn_step * min(brake ? 0.31 : 1, orbit_pace())
-	aim_shot(age, previous, min(elapsed, 0.2) SECONDS)
+		bearing += turn_step * min(brake ? 0.31 : 1, orbit_pace(bearing))
+	return bearing
+
+/obj/effect/hollow_lift/proc/orbit_step(age, elapsed, brake)
+	angle = orbit_angle(age, elapsed, brake)
+	aim_shot(age, brake)
 
 /obj/effect/hollow_lift/proc/ground_at(vector/point)
 	return locate(target.x + round(point.x, 1), target.y - round(point.y, 1), target.z)

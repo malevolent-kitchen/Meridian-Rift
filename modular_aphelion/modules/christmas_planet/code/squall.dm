@@ -188,6 +188,9 @@
 	// Only replace the village loop inside the clearing, including the last notes of the reveal.
 	area_type = /area/christmas_planet/clearing
 
+/datum/item_music_source/peppermint/panel_volume(volume)
+	return ..() * 0.25
+
 /// Both recordings must match the order of the cue sheet.
 /datum/item_music_source/peppermint/proc/start_score(obj/structure/hollow_squall/giant, list/ids)
 	var/list/selection = ids["boss_battle"]

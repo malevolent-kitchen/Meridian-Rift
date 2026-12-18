@@ -13,7 +13,9 @@
 /obj/structure/trash_pile/winter/attack_hand(mob/user)
 	if(!ishuman(user))
 		return ..()
-	if(user.can_perform_action(src))
+	if(!user.can_perform_action(src) || !can_search(user))
+		return
+	if(do_after(user, 0.5 SECONDS, target = src))
 		do_search(user)
 
 /obj/structure/trash_pile/winter/mouse_drop_receive(atom/dropping, mob/user, params)
@@ -27,7 +29,7 @@
 
 /obj/structure/trash_pile/winter/chestnuts
 	name = "snowy chestnut burrs"
-	desc = "They're already cracked open! Enticing!"
+	desc = "Look, nuts! And someone's already cracked them open..."
 	icon_state = "burrs"
 	loot_type = /obj/item/food/chestnuts
 

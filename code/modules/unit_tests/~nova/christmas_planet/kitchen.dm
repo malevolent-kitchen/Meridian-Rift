@@ -122,6 +122,10 @@
 			QDEL_LIST(batch)
 	TEST_ASSERT_EQUAL(length(seen), 26, "Two shapes or flavours share a decoration.")
 
+/datum/unit_test/peppermint_pantry
+	/// Test humans complete timed actions instantly, so observe the start signal.
+	var/searches = 0
+
 /// Check the local cupboard and harvest from copies so the shared village stays stocked.
 /datum/unit_test/peppermint_pantry/Run()
 	var/datum/turf_reservation/reservation = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
@@ -162,16 +166,22 @@
 	var/turf/counter = run_loc_floor_bottom_left
 	cook.forceMove(get_step(counter, EAST))
 	var/list/harvest = list()
-	cook.ckey = "peppermintforager"
 	var/obj/item/reagent_containers/cup/mortar/mortar = allocate(/obj/item/reagent_containers/cup/mortar, counter)
 	for(var/turf/tile as anything in block(start, reservation.top_right_turfs[1]))
 		var/obj/structure/trash_pile/winter/patch = locate() in tile
 		if(!patch)
 			continue
 		var/obj/structure/trash_pile/winter/sample = allocate(patch.type, counter)
+		searches = 0
+		cook.ckey = "peppermintforager"
 		RegisterSignal(cook, COMSIG_DO_AFTER_BEGAN, PROC_REF(on_timed_search))
 		sample.attack_hand(cook)
+		var/first_searches = searches
+		sample.attack_hand(cook)
 		UnregisterSignal(cook, COMSIG_DO_AFTER_BEGAN)
+		cook.ckey = null
+		TEST_ASSERT_EQUAL(first_searches, 1, "The first search of [patch] should start a brief wait.")
+		TEST_ASSERT_EQUAL(searches, 1, "An already searched patch started a second wait.")
 		var/count = 0
 		for(var/obj/item/ingredient in counter)
 			if(!istype(ingredient, patch.loot_type))
@@ -189,18 +199,13 @@
 			else
 				qdel(ingredient)
 		TEST_ASSERT_EQUAL(count, istype(patch, /obj/structure/trash_pile/winter/cranberries) ? 3 : 1, "Wrong yield from [patch].")
-		RegisterSignal(cook, COMSIG_DO_AFTER_BEGAN, PROC_REF(on_timed_search))
-		sample.attack_hand(cook)
-		UnregisterSignal(cook, COMSIG_DO_AFTER_BEGAN)
-		TEST_ASSERT_NULL(locate(patch.loot_type) in counter, "A visitor gathered from [patch] twice.")
 		qdel(sample)
-	cook.ckey = null
 	TEST_ASSERT_EQUAL(harvest[/obj/item/gift], 1, "The overturned sleigh should yield one present.")
 	TEST_ASSERT(harvest[/obj/item/food/chestnuts] >= 1 && harvest[/obj/item/food/cranberries] >= 7, "Not enough forage to make every recipe.")
 
 /datum/unit_test/peppermint_pantry/proc/on_timed_search()
 	SIGNAL_HANDLER
-	TEST_FAIL("Winter foraging should be immediate.")
+	searches++
 
 /// Bake the three oven dishes and check that the Christmas cakes and loaf serve five.
 /datum/unit_test/peppermint_baking/Run()

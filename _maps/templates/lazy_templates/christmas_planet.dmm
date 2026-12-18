@@ -1475,10 +1475,6 @@
 /obj/structure/powder_bank,
 /turf/open/misc/snow/actually_safe/peppermint,
 /area/christmas_planet)
-"Zt" = (
-/obj/structure/powder_bank/rim,
-/turf/open/misc/snow/actually_safe/peppermint,
-/area/christmas_planet)
 "Zu" = (
 /obj/structure/powder_bank/rim,
 /turf/open/misc/snow/actually_safe/peppermint,
@@ -2197,13 +2193,13 @@ Ch
 yK
 Ch
 yK
-Zt
+Zu
 Ch
 Ch
 Ch
 Sz
 yK
-Zt
+Zu
 Ch
 Sz
 Ch
@@ -2652,7 +2648,7 @@ Sz
 Sz
 Ch
 Ch
-Zt
+Zu
 Ba
 Ba
 Ba
@@ -2672,7 +2668,7 @@ Ba
 Ba
 Ba
 Ba
-Zt
+Zu
 Ch
 WM
 Ch
@@ -3048,7 +3044,7 @@ yK
 Ch
 Sz
 Ch
-Zt
+Zu
 Ba
 Ba
 Ba
@@ -3068,7 +3064,7 @@ Ba
 Ba
 Ba
 Ba
-Zt
+Zu
 Ch
 WM
 Ch
@@ -3517,13 +3513,13 @@ Ch
 yK
 Ch
 Sz
-Zt
+Zu
 Ch
 Sz
 Ch
 Ch
 Ch
-Zt
+Zu
 Sz
 yK
 Ch

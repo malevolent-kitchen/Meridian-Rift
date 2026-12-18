@@ -47,13 +47,16 @@
 	var/turf/beyond = locate(center.x + 10, center.y, center.z)
 	var/list/battle = json_decode(url_decode(rider.update(mixer.sources, center, 80, now)))
 	TEST_ASSERT_NULL(battle["payload"]["personal"], "The boss score lost its shared clock.")
-	TEST_ASSERT_EQUAL(battle["payload"]["volume"], 0.4, "Ambience reduced the boss score.")
+	TEST_ASSERT_EQUAL(battle["payload"]["volume"], 0.1, "Wrong boss volume.")
 	TEST_ASSERT_EQUAL(rider.current_id, stream.playback_id, "The boss failed to replace the loop.")
 	TEST_ASSERT_NULL(rider.update(mixer.sources, corner, 80, now), "The score changed at the corner of the clearing.")
+	var/area/christmas_planet/woods = GLOB.areas_by_type[/area/christmas_planet]
+	for(var/obj/structure/powder_bank/rim/bank in woods.landings)
+		TEST_ASSERT_NULL(rider.update(mixer.sources, bank.loc, 80, now + 1 SECONDS), "Landing in a rim drift interrupted the score.")
 	TEST_ASSERT_NULL(visitor.update(mixer.sources, beyond, 80, now), "The score leaked across the clearing boundary.")
 	var/list/resume = json_decode(url_decode(rider.update(mixer.sources, beyond, 80, now + 1 SECONDS)))
 	TEST_ASSERT_EQUAL(resume["payload"]["url"], song["url"], "Leaving the clearing kept the score.")
-	TEST_ASSERT_EQUAL(resume["payload"]["volume"], 0.24, "Leaving the clearing restored the wrong ambient volume.")
+	TEST_ASSERT_EQUAL(resume["payload"]["volume"], 0.06, "Leaving the clearing restored the wrong ambient volume.")
 	TEST_ASSERT_EQUAL(resume["payload"]["personal"], "resume", "Leaving the clearing discarded the visitor's playhead.")
 	TEST_ASSERT_EQUAL(resume["payload"]["offset"], 0, "The server imposed a shared offset on personal ambience.")
 	TEST_ASSERT(rider.update(mixer.sources, center, 80, now + 2 SECONDS), "Returning missed the score.")
@@ -93,7 +96,7 @@
 	var/datum/item_music_listener/late = new
 	var/list/message = json_decode(url_decode(late.update(mixer.sources, corner, 100, REALTIMEOFDAY + 5 SECONDS)))
 	TEST_ASSERT_EQUAL(message["payload"]["url"], second["url"], "The late listener got the wrong song.")
-	TEST_ASSERT_EQUAL(message["payload"]["volume"], 0.5, "A late arrival at the corner missed full volume.")
+	TEST_ASSERT_EQUAL(message["payload"]["volume"], 0.125, "A late arrival at the corner heard the wrong score volume.")
 	TEST_ASSERT(abs(message["payload"]["offset"] - 5.2) < 0.2, "The late listener missed the current cue.")
 	var/second_id = stream.playback_id
 	giant.phase = 3

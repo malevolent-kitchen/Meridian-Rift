@@ -121,7 +121,7 @@ For an encounter, set `area_type` on a separate `/datum/item_music_source` subty
 
 ### Christmas Planet
 
-The village looks up `christmas_ambient` once when the map loads. A single track starts at the beginning for each visitor by default. To synchronize the village instead, set `"ambient_mode": "shared"` on the track. An ordered playlist always uses shared timing. Omit the entry until the tracks are ready. Keep the existing boss entries in the same library. The North Clearing switches to the boss score until the final notes finish or the encounter stops.
+The village looks up `christmas_ambient` once when the map loads. A single track starts at the beginning for each visitor by default. To synchronize the village instead, set `"ambient_mode": "shared"` on the track. An ordered playlist always uses shared timing. Omit the entry until the tracks are ready. Keep the existing boss entries in the same library. The North Clearing, including the landing drifts, switches to the boss score until the final notes finish or the encounter stops. At full jukebox volume, village ambience plays at 7.5% and the boss score at 12.5%.
 
 For multiple songs, merge these placeholder entries into the private library. Replace the example titles with exact source file stems and rebuild the complete catalog.
 

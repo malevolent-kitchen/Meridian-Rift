@@ -74,6 +74,9 @@
 	TEST_ASSERT(!length(giant.powder) && QDELETED(flakes) && length(player.vis_contents) == count, "Powder remained after clearing.")
 	giant.stage = "spin"
 	giant.scale_volley(list(player), opening = TRUE)
+	var/datum/hollow_shot/graze = giant.trace_shot(vector(-3, 1.65), vector(13, 0))
+	var/datum/hollow_shot/wide = giant.trace_shot(vector(-3, 1.8), vector(13, 0))
+	TEST_ASSERT(graze.finish == "hit" && wide.finish != "hit", "A slight graze should count without pulling wide shots into the core.")
 	for(var/obj/effect/hollow_spinner/pine as anything in giant.trees)
 		pine.rooted_until = world.time
 	giant.move_trees()
@@ -103,8 +106,13 @@
 	ride.angle = 166
 	ride.aim_shot(3)
 	TEST_ASSERT(ride.shot.finish != "hit", "The rider started inside the firing arc.")
+	var/visible_x = ride.pixel_w
+	var/visible_y = ride.shade.pixel_z
 	ride.orbit_step(3.2, 0.2, FALSE)
 	TEST_ASSERT_EQUAL(ride.shot.finish, "hit", "One fastprocess tick skipped the late-phase firing arc.")
+	var/vector/release = ride.shot.nodes[1]
+	TEST_ASSERT_EQUAL(visible_x, round((giant.x - ride.x + release.x) * ICON_SIZE_X, 1), "The cue led the rider horizontally.")
+	TEST_ASSERT_EQUAL(visible_y, round((giant.y - ride.y - release.y) * ICON_SIZE_Y, 1), "The cue led the rider vertically.")
 	giant.phase = 1
 	giant.move_trees()
 

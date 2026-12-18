@@ -18,7 +18,7 @@
 		return
 	if(icon_state != "ice")
 		icon = initial(icon)
-		// Riders see the red core individually during their release window.
+		// Riders see the gold core individually during their release window.
 		icon_state = "ice"
 		pixel_x = initial(pixel_x)
 		var/mutable_appearance/flurries = mutable_appearance('modular_aphelion/modules/christmas_planet/icons/orbit.dmi', "behind")

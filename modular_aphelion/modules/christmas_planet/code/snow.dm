@@ -148,6 +148,9 @@
 	/// One ambient source covers the entire village, including the indoor areas.
 	var/datum/item_music_source/ambient/ambience
 
+/datum/item_music_source/ambient/peppermint/panel_volume(volume)
+	return ..() * 0.25
+
 /obj/effect/abstract/wind_breeze/hollow/Initialize(mapload)
 	. = ..()
 	return INITIALIZE_HINT_LATELOAD
@@ -159,7 +162,7 @@
 		for(var/obj/effect/abstract/hollow_snow/patch in ground)
 			patches += patch
 	if(village && istype(get_area(src), /area/christmas_planet))
-		ambience = new /datum/item_music_source/ambient(/area/christmas_planet, personal_by_default = TRUE)
+		ambience = new /datum/item_music_source/ambient/peppermint(/area/christmas_planet, personal_by_default = TRUE)
 		ambience.start_by_id(src, "christmas_ambient")
 	// The weather marker is at (21,26), directly south of the center at (21,38).
 	var/turf/center = get_ranged_target_turf(src, NORTH, 12)
@@ -327,7 +330,7 @@
 	return TRUE
 
 /obj/structure/hollow_squall
-	/// Includes riders waiting in a drift just outside the clearing.
+	/// Includes riders waiting in a drift on the rim of the clearing.
 	var/list/bank_flights = list()
 	/// Time until each returning rider can collide with another tree.
 	var/list/tree_grace = list()
