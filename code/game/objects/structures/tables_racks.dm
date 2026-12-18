@@ -350,7 +350,7 @@
 
 	if(istype(tool, /obj/item/toy/cards/deck))
 		. = deck_act(user, tool, modifiers, !!LAZYACCESS(modifiers, RIGHT_CLICK))
-	if(istype(tool, /obj/item/storage/bag/tray))
+	if(istype(tool.atom_storage, /datum/storage/bag/tray)) // APHELION EDIT CHANGE - Includes oven trays
 		. = tray_act(user, tool)
 
 	// Continue to placing if we don't do anything else
@@ -362,7 +362,7 @@
 
 	return NONE
 
-/obj/structure/table/proc/tray_act(mob/living/user, obj/item/storage/bag/tray/used_tray)
+/obj/structure/table/proc/tray_act(mob/living/user, obj/item/used_tray) // APHELION EDIT CHANGE - Includes oven trays
 	if(used_tray.contents.len <= 0)
 		return NONE // If the tray IS empty, continue on (tray will be placed on the table like other items)
 

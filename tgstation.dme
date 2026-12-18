@@ -7479,6 +7479,7 @@
 #include "modular_aphelion\modules\christmas_planet\code\hollow.dm"
 #include "modular_aphelion\modules\christmas_planet\code\hud.dm"
 #include "modular_aphelion\modules\christmas_planet\code\lodge.dm"
+#include "modular_aphelion\modules\christmas_planet\code\oven_tray.dm"
 #include "modular_aphelion\modules\christmas_planet\code\recipes.dm"
 #include "modular_aphelion\modules\christmas_planet\code\skating.dm"
 #include "modular_aphelion\modules\christmas_planet\code\sleigh.dm"
