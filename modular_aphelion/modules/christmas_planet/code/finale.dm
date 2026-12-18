@@ -8,7 +8,7 @@
 /// A visitor can hug the snowman until the storm gathers again.
 /obj/structure/christmas_snowman
 	name = "tiny snowman"
-	desc = "He stands with his twig arms wide open. Just the right size for a hug."
+	desc = "It looks like it's seen better days."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/snowdrop.dmi'
 	icon_state = "small"
 	layer = ABOVE_MOB_LAYER
@@ -22,8 +22,10 @@
 
 /obj/structure/christmas_snowman/Initialize(mapload, obj/structure/christmas_squall/giant, list/riders)
 	. = ..()
+	if(!giant)
+		return INITIALIZE_HINT_QDEL
 	storm = giant
-	transform = matrix().Scale(1.65)
+	transform = matrix().Scale(2)
 	pixel_z = 3
 	var/mutable_appearance/glow = mutable_appearance(icon, "warm")
 	glow.transform = matrix().Scale(1.3)

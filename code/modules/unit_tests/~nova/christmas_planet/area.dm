@@ -482,6 +482,8 @@
 /// Drive the encounter without a client or sleeps. A tornado only protects
 /// riders. A separate low current and a timed release produce the impact.
 /datum/unit_test/christmas_squall/Run()
+	var/obj/structure/christmas_snowman/orphan = allocate(/obj/structure/christmas_snowman, run_loc_floor_bottom_left)
+	TEST_ASSERT(QDELETED(orphan), "A snowman without a squall started the victory sequence.")
 	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
 	TEST_ASSERT(gate, "No entrance to the winter village.")
 	allocated += gate
@@ -768,6 +770,7 @@
 	TEST_ASSERT_NULL(tiny.winners, "The same riders could earn the medal twice.")
 	tiny.settle()
 	TEST_ASSERT(tiny.ready && tiny.anchored && tiny.icon_state == "small", "The snowman should be standing and ready for a hug.")
+	TEST_ASSERT(tiny.transform.a == round(tiny.transform.a) && tiny.transform.a == tiny.transform.e, "The snowman stretches its pixels unevenly.")
 	first.forceMove(near)
 	giant.attack_hand(first)
 	TEST_ASSERT(!giant.phase && !giant.alpha && giant.snowman == tiny, "The sleeping drift woke up during the snowman visit.")
