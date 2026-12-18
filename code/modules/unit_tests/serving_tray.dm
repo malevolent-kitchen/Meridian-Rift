@@ -58,6 +58,7 @@
 	tray.melee_attack_chain(cook, egg)
 	TEST_ASSERT(egg.loc == tray && (egg in tray.vis_contents), "The egg did not appear on the tray.")
 	TEST_ASSERT(egg.appearance_flags & RESET_COLOR, "The tray tinted the egg.")
+	TEST_ASSERT(!tray.atom_storage.attempt_insert(egg, cook), "The same egg was plated twice.")
 
 	var/obj/machinery/oven/oven = allocate(/obj/machinery/oven, get_step(cook, EAST))
 	oven.attack_hand(cook)
@@ -76,14 +77,21 @@
 	TEST_ASSERT(!length(tray.vis_contents), "The tray still displays unloaded food.")
 
 	var/obj/item/reagent_containers/cup/bowl/bowl = allocate(/obj/item/reagent_containers/cup/bowl, counter)
+	bowl.appearance_flags |= KEEP_APART
 	tray.melee_attack_chain(cook, bowl)
 	TEST_ASSERT_EQUAL(bowl.loc, tray, "Could not gather a bowl like a serving tray.")
 	tray.melee_attack_chain(cook, rack)
 	TEST_ASSERT_EQUAL(bowl.loc, rack.loc, "The bowl did not land on the rack.")
+	TEST_ASSERT(bowl.appearance_flags & KEEP_APART, "The tray cleared the bowl's own appearance flags.")
+
+	tray.atom_storage.collection_mode = COLLECT_EVERYTHING
+	var/turf/batch = get_step(cook, NORTH)
 	for(var/i in 1 to tray.max_items + 1)
-		var/obj/item/food/cookie/sugar/cookie = allocate(/obj/item/food/cookie/sugar, counter)
-		tray.melee_attack_chain(cook, cookie)
-	TEST_ASSERT_EQUAL(length(tray.contents), tray.max_items, "Quick gathering bypassed the tray limit.")
+		allocate(/obj/item/food/cookie/sugar, batch)
+	var/obj/item/food/cookie/sugar/cookie = locate() in batch
+	tray.melee_attack_chain(cook, cookie)
+	TEST_ASSERT_EQUAL(length(tray.contents), tray.max_items, "One click should gather a full tray of cookies.")
+	TEST_ASSERT_EQUAL(length(tray.vis_contents), tray.max_items, "The gathered batch was not fully visible.")
 	tray.melee_attack_chain(cook, table)
 	TEST_ASSERT(!length(tray.contents) && !length(tray.vis_contents), "The batch did not fully unload.")
 	tray.melee_attack_chain(cook, table)
