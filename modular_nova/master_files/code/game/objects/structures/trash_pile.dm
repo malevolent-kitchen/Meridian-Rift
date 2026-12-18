@@ -18,6 +18,8 @@
 
 /obj/structure/trash_pile/Initialize(mapload)
 	. = ..()
+	if(icon_state != "randompile") // APHELION EDIT ADDITION - Keep fixed sprites on forage patches.
+		return
 	icon_state = pick(
 		"pile1",
 		"pile2",
@@ -55,7 +57,7 @@
 	else
 		produce_alpha_item()
 		balloon_alert(user, "found something!")
-		searchedby += user.ckey
+		searchedby[user.ckey] = world.time // APHELION EDIT CHANGE - Winter forage regrows per visitor.
 
 /obj/structure/trash_pile/attack_hand(mob/user)
 	// Human mob
