@@ -68,6 +68,10 @@
 	if(. || user.combat_mode || tool.is_refillable())
 		return .
 
+	// APHELION EDIT ADDITION START - Let the egg handle separation before taking solid ingredients.
+	if(istype(tool, /obj/item/cracked_egg) || (istype(tool, /obj/item/food/egg) && LAZYACCESS(modifiers, RIGHT_CLICK)))
+		return NONE
+	// APHELION EDIT ADDITION END
 	if(istype(tool, /obj/item/storage/bag))
 		if(length(contents) >= maximum_contained_items)
 			balloon_alert(user, "already full!")

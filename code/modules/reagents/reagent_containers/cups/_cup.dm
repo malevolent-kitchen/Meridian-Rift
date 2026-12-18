@@ -288,6 +288,10 @@
 	if(!is_open_container())
 		return NONE
 
+	// APHELION EDIT ADDITION START - Pour before a mortar or soup pot takes the shell as an ingredient.
+	if(istype(tool, /obj/item/cracked_egg))
+		return tool.interact_with_atom(src, user, modifiers)
+	// APHELION EDIT ADDITION END
 	if(istype(tool, /obj/item/food/egg)) //breaking eggs
 		if(reagents.holder_full())
 			to_chat(user, span_notice("[src] is full."))

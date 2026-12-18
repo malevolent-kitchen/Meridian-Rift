@@ -1431,14 +1431,14 @@
 /datum/crafting_recipe/food/egg_yolk
 	reqs = list(/obj/item/food/egg = 1)
 	result = /datum/reagent/consumable/eggyolk
-	steps = list("Break the egg into a beaker or bowl")
+	steps = list("Right-click an open container with the egg to crack off the top", "Click a beaker or bowl to pour in the yolk") // APHELION EDIT CHANGE - Separate eggs
 	meal_category = MEAL_COMPONENT
 	non_craftable = TRUE
 
 /datum/crafting_recipe/food/egg_white
 	reqs = list(/obj/item/food/egg = 1)
 	result = /datum/reagent/consumable/eggwhite
-	steps = list("Break the egg into a beaker or bowl")
+	steps = list("Right-click an open container with the egg to crack off the top", "Click one container to pour out the yolk", "Click another to pour in the whites") // APHELION EDIT CHANGE - Separate eggs
 	meal_category = MEAL_COMPONENT
 	non_craftable = TRUE
 
