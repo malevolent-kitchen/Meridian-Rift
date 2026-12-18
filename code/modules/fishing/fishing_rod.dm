@@ -855,14 +855,20 @@
 	. = ..()
 	if(!QDELETED(src))
 		// APHELION EDIT CHANGE START - Until impact the hook owns the line and handles interruptions.
-		RegisterSignal(firer, COMSIG_MOB_LOGOUT, TYPE_PROC_REF(/datum, selfdelete))
+		RegisterSignal(firer, COMSIG_MOB_LOGOUT, PROC_REF(cancel_cast))
 		if(!owner.internal)
 			var/datum/beam/line = owner.create_fishing_line(src, firer)
 			if(!line)
 				qdel(src)
 				return
-			RegisterSignal(line, COMSIG_QDELETING, TYPE_PROC_REF(/datum, selfdelete))
-		// APHELION EDIT CHANGE END
+			RegisterSignal(line, COMSIG_QDELETING, PROC_REF(cancel_cast))
+
+/obj/projectile/fishing_cast/proc/cancel_cast()
+	SIGNAL_HANDLER
+	// Deleting the hook also deletes its beam.
+	if(!QDELETED(src))
+		qdel(src)
+// APHELION EDIT CHANGE END
 
 ///If the fishing line is phasing, we don't care about anything entering our turf
 /obj/projectile/fishing_cast/on_entered(datum/source, atom/movable/entered_atom)
