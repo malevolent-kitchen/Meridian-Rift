@@ -44,8 +44,13 @@
 		TEST_ASSERT(caster.buckled && pole.casting, "Could not cast from [COORD(seat)].")
 	var/mob/living/dropper = anglers[1]
 	var/mob/living/leaver = anglers[2]
+	var/obj/item/fishing_rod/rod_in_flight = anglers[leaver]
+	var/datum/beam/line = rod_in_flight.fishing_line
+	var/obj/projectile/fishing_cast/hook = line?.target
+	TEST_ASSERT(istype(hook), "The hook must still be in flight at logout.")
 	dropper.dropItemToGround(anglers[dropper])
 	SEND_SIGNAL(leaver, COMSIG_MOB_LOGOUT)
+	TEST_ASSERT(QDELETED(hook) && QDELETED(line) && !rod_in_flight.casting, "Logout did not immediately release the hook and line.")
 	sleep(2 SECONDS)
 	var/mob/living/carbon/human/consistent/visitor = allocate(__IMPLIED_TYPE__, get_step(hole, NORTH))
 	var/obj/item/crowbar/tool = allocate(__IMPLIED_TYPE__)

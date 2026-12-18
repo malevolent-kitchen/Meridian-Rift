@@ -855,19 +855,21 @@
 	. = ..()
 	if(!QDELETED(src))
 		// APHELION EDIT CHANGE START - Until impact the hook owns the line and handles interruptions.
-		RegisterSignal(firer, COMSIG_MOB_LOGOUT, PROC_REF(cancel_cast))
+		RegisterSignal(firer, COMSIG_MOB_LOGOUT, TYPE_PROC_REF(/datum, selfdelete))
 		if(!owner.internal)
 			var/datum/beam/line = owner.create_fishing_line(src, firer)
 			if(!line)
 				qdel(src)
 				return
-			RegisterSignal(line, COMSIG_QDELETING, PROC_REF(cancel_cast))
+			// Let finish_cast disconnect the line before the beam reacts to losing its target.
+			line.UnregisterSignal(src, COMSIG_QDELETING)
+			RegisterSignal(line, COMSIG_QDELETING, TYPE_PROC_REF(/datum, selfdelete))
 
-/obj/projectile/fishing_cast/proc/cancel_cast()
-	SIGNAL_HANDLER
-	// Deleting the hook also deletes its beam.
-	if(!QDELETED(src))
-		qdel(src)
+/obj/projectile/fishing_cast/proc/finish_cast()
+	owner.casting = FALSE
+	if(owner.fishing_line)
+		UnregisterSignal(owner.fishing_line, COMSIG_QDELETING)
+		QDEL_NULL(owner.fishing_line)
 // APHELION EDIT CHANGE END
 
 ///If the fishing line is phasing, we don't care about anything entering our turf
@@ -885,15 +887,12 @@
 		qdel(src)
 
 /obj/projectile/fishing_cast/on_hit(atom/target, blocked = 0, pierce_hit)
-	// APHELION EDIT ADDITION START - Detach before replacing the flight line with the fishing line.
+	// APHELION EDIT CHANGE START - Release the cast before attaching a new line to the catch.
 	if(QDELETED(owner) || QDELETED(firer) || !firer.contains(owner))
 		return
-	if(owner.fishing_line)
-		UnregisterSignal(owner.fishing_line, COMSIG_QDELETING)
-	// APHELION EDIT ADDITION END
+	finish_cast()
 	. = ..()
-	QDEL_NULL(owner.fishing_line) //we need to delete the old beam datum, otherwise it won't let you fish.
-	owner.casting = FALSE //set the casting value to false so we don't delete the new fishing line (different target) on Destroy()
+	// APHELION EDIT CHANGE END
 	if(blocked >= 100)
 		return
 	owner.hook_hit(target, firer)
@@ -914,7 +913,6 @@
 
 /obj/projectile/fishing_cast/Destroy()
 	if(owner?.casting)
-		owner.casting = FALSE
-		QDEL_NULL(owner.fishing_line)
+		finish_cast() // APHELION EDIT CHANGE - Disconnect before deleting the flight line.
 	owner = null
 	return ..()
