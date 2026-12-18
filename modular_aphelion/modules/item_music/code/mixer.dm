@@ -214,7 +214,7 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 		last_volume = volume
 		// Encode each volume once per song.
 		if(!nearest.gain_packets[volume])
-			nearest.gain_packets[volume] = TGUI_CREATE_MESSAGE("audio/itemMusic", list("id" = current_id, "volume" = volume / 100))
+			nearest.gain_packets[volume] = TGUI_CREATE_MESSAGE("audio/itemMusic", list("id" = current_id, "volume" = nearest.panel_volume(volume)))
 		return nearest.gain_packets[volume]
 	resync = FALSE
 	next_start = now + 1 SECONDS

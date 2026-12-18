@@ -21,7 +21,7 @@ A player hears one portable source within 12 tiles on the same Z level. Walls do
 
 | Control | Effect on server music |
 | --- | --- |
-| Jukebox volume | The maximum volume is half the jukebox volume. Portable music fades with distance. Area music stays at the same volume throughout the area. |
+| Jukebox volume | At full slider, ambient loops play at 30% volume and encounter scores at 50%. Portable music fades with distance from a maximum of 50%. |
 | Jukebox volume at zero | The panel stops the music. The server sends no new tracks to this listener. |
 | OOC → Stop Sounds | Mute active selections for this listener, including their remaining songs. New selections can play. |
 | Admin → Stop All Playing Sounds | All devices, ambient loops and encounter scores stop playback. |

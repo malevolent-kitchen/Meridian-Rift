@@ -104,6 +104,10 @@
 /obj/proc/on_item_music_end()
 	update_appearance(UPDATE_ICON_STATE)
 
+/// Scale only the value sent to the panel. Cache indices stay in whole percentages.
+/datum/item_music_source/proc/panel_volume(volume)
+	return volume / 100
+
 /// Listeners at the same volume can share a start only at the same offset.
 /datum/item_music_source/proc/start_message(now, volume)
 	if(!start_packets || start_packet_time != now)
@@ -114,7 +118,7 @@
 			"id" = playback_id,
 			"url" = track["url"],
 			"offset" = max(0, now - started_at) / 10,
-			"volume" = volume / 100,
+			"volume" = panel_volume(volume),
 		)
 		start_packets[volume] = TGUI_CREATE_MESSAGE("audio/itemMusic", start)
 	return start_packets[volume]
@@ -127,6 +131,9 @@
 /datum/item_music_source/ambient/New(target_area)
 	..()
 	area_type = target_area
+
+/datum/item_music_source/ambient/panel_volume(volume)
+	return ..() * 0.6
 
 /datum/item_music_source/ambient/start_track(obj/player, list/selection)
 	if(!ispath(area_type, /area) || !..())

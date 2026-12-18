@@ -382,11 +382,18 @@
 	var/datum/item_music_listener/listener = new
 	var/list/start = json_decode(url_decode(listener.update(mixer.sources, center, 100, now + 110 * 9 + 12)))
 	TEST_ASSERT_EQUAL(start["payload"]["offset"], 1.2, "Late arrival restarted the loop")
-	TEST_ASSERT_EQUAL(start["payload"]["volume"], 0.5, "Incorrect area volume")
+	TEST_ASSERT_EQUAL(start["payload"]["volume"], 0.3, "Ambient playback should use 60% of the usual volume")
+	var/list/gain = json_decode(url_decode(listener.update(mixer.sources, center, 50, now + 110 * 9 + 13)))
+	TEST_ASSERT_EQUAL(gain["payload"]["volume"], 0.15, "A volume change lost the ambient reduction")
+	TEST_ASSERT_NULL(gain["payload"]["url"], "Changing ambient volume restarted the song")
+	gain = json_decode(url_decode(listener.update(mixer.sources, center, 1, now + 110 * 9 + 14)))
+	TEST_ASSERT_EQUAL(gain["payload"]["volume"], 0.006, "Quiet ambience rounded to a whole percent")
 	var/datum/item_music_listener/muted = new
 	muted.suppress_through = mixer.last_id
 	background.advance_playlist(now + 110 * 10)
 	TEST_ASSERT_EQUAL(background.session_id, session, "Looping opened a new session")
+	start = json_decode(url_decode(listener.update(mixer.sources, center, 50, now + 110 * 10)))
+	TEST_ASSERT_EQUAL(start["payload"]["volume"], 0.15, "The loop restarted at the wrong volume")
 	TEST_ASSERT_NULL(muted.update(mixer.sources, center, 100, now + 110 * 10), "Looping undid Stop Sounds")
 	background.stop_track()
 

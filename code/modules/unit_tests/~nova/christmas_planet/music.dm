@@ -44,12 +44,14 @@
 	var/now = stream.started_at + 1 SECONDS
 	var/turf/corner = locate(center.x + 9, center.y + 9, center.z)
 	var/turf/beyond = locate(center.x + 10, center.y, center.z)
-	TEST_ASSERT(rider.update(mixer.sources, center, 80, now), "The center was silent.")
+	var/list/battle = json_decode(url_decode(rider.update(mixer.sources, center, 80, now)))
+	TEST_ASSERT_EQUAL(battle["payload"]["volume"], 0.4, "Ambience reduced the boss score.")
 	TEST_ASSERT_EQUAL(rider.current_id, stream.playback_id, "The boss failed to replace the loop.")
 	TEST_ASSERT_NULL(rider.update(mixer.sources, corner, 80, now), "The score changed at the corner of the clearing.")
 	TEST_ASSERT_NULL(visitor.update(mixer.sources, beyond, 80, now), "The score leaked across the clearing boundary.")
 	var/list/resume = json_decode(url_decode(rider.update(mixer.sources, beyond, 80, now + 1 SECONDS)))
 	TEST_ASSERT_EQUAL(resume["payload"]["url"], song["url"], "Leaving the clearing kept the score.")
+	TEST_ASSERT_EQUAL(resume["payload"]["volume"], 0.24, "Leaving the clearing restored the wrong ambient volume.")
 	// JSON rounds sub-tick offsets to fewer significant digits than the server clock.
 	TEST_ASSERT(abs(resume["payload"]["offset"] - (now + 1 SECONDS - arrival_time) / 10) < 0.001, "Leaving restarted the loop.")
 	TEST_ASSERT(rider.update(mixer.sources, center, 80, now + 2 SECONDS), "Returning missed the score.")
