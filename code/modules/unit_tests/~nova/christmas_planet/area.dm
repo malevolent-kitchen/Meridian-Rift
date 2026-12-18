@@ -464,6 +464,16 @@
 	TEST_ASSERT(skater.Move(bank, SOUTH) && !HAS_TRAIT(skater, TRAIT_SILENT_FOOTSTEPS), "Skates muted footsteps on the snowy bank.")
 	TEST_ASSERT(QDELETED(blades), "The blade loop followed the skater onto snow.")
 
+	TEST_ASSERT(skater.Move(edge, NORTH), "Could not return to the ice.")
+	glide = skater.GetComponent(/datum/component/pond_glide)
+	blades = glide.blades
+	var/obj/item/clothing/shoes/ice_skates/spare = allocate(/obj/item/clothing/shoes/ice_skates)
+	skater.put_in_hands(spare)
+	skater.dropItemToGround(spare)
+	TEST_ASSERT(!QDELETED(glide), "Dropping spare skates interrupted the worn pair.")
+	skater.dropItemToGround(loaner_skates)
+	TEST_ASSERT(QDELETED(glide) && QDELETED(blades) && !HAS_TRAIT(skater, TRAIT_SILENT_FOOTSTEPS), "Removing skates left the rider coasting.")
+
 /// Fire the next step synchronously without leaving a second callback queued.
 /datum/unit_test/peppermint_skating/proc/advance(datum/component/pond_glide/glide)
 	deltimer(glide.timer)

@@ -1,6 +1,6 @@
 /obj/structure/skate_rack
 	name = "ice skate rack"
-	desc = "Rows of fur-lined skates for Glasstide Pond. Take one pair per guest with an empty hand."
+	desc = "Ice skates lined up neatly in a row, ripe for taking."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/skates.dmi'
 	icon_state = "rack"
 	anchored = TRUE
@@ -21,7 +21,7 @@
 
 /obj/item/clothing/shoes/ice_skates
 	name = "ice skates"
-	desc = "Boots with the fur. And ice skates attached to the bottom, too!"
+	desc = "Boots with the fur! The whole rink was looking at her."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/skates.dmi'
 	icon_state = "ice_skates"
 	// Like roller skates, both worn fits need space below the boot soles.
@@ -37,10 +37,15 @@
 	cold_protection = FEET
 	min_cold_protection_temperature = SHOES_MIN_TEMP_PROTECT
 
+/obj/item/clothing/shoes/ice_skates/dropped(mob/user, silent = FALSE)
+	. = ..()
+	if(!istype(user.get_item_by_slot(ITEM_SLOT_FEET), /obj/item/clothing/shoes/ice_skates))
+		qdel(user.GetComponent(/datum/component/pond_glide))
+
 /// A continuous sheet of ice beneath the bitmasked snow lip. No permanent slip component.
 /turf/open/floor/peppermint_ice
 	name = "Glasstide Pond"
-	desc = "You'll slip without skates from Pinewood Lodge. With skates, run to glide and walk to brake."
+	desc = "Watch out, it's slippery!"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/shore.dmi'
 	icon_state = MAP_SWITCH("shore-255", "pond")
 	base_icon_state = "shore"
