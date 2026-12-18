@@ -52,7 +52,7 @@
 	&& beaker.reagents.total_volume < total_volume \
 	&& beaker.reagents.total_volume >= (sugar_required + flour_required)) // Make sure that we won't miss the reaction
 		var/obj/item/egg = egg_box.contents[1]
-		egg.melee_attack_chain(human, beaker, list(RIGHT_CLICK = TRUE))
+		egg.melee_attack_chain(human, beaker) // APHELION EDIT CHANGE - Left-click pours the whole egg
 		sanity++
 		if(sanity > 50)
 			TEST_FAIL("Failed to add egg to beaker!")

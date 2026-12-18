@@ -7473,6 +7473,7 @@
 #include "modular_aphelion\modules\christmas_planet\code\christmas_food.dm"
 #include "modular_aphelion\modules\christmas_planet\code\cocktails.dm"
 #include "modular_aphelion\modules\christmas_planet\code\cookies.dm"
+#include "modular_aphelion\modules\christmas_planet\code\eggs.dm"
 #include "modular_aphelion\modules\christmas_planet\code\finale.dm"
 #include "modular_aphelion\modules\christmas_planet\code\foraging.dm"
 #include "modular_aphelion\modules\christmas_planet\code\hollow.dm"
