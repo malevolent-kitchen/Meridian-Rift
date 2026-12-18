@@ -60,7 +60,9 @@ python tools/item_music/prepare.py --base-url https://music.example.org/ config/
 
 Use an HTTPS base URL with a final slash. The URL must point to the audio directory. If the URL has a path, use letters, numbers, underscores or hyphens in each directory name.
 
-The catalog accepts 1–256 tracks. Each file name without its extension becomes a unique title of up to 80 characters. Use at least one character that the TGUI list can display. Each track can last up to one hour.
+The catalog accepts 1–256 tracks. Each file name without its extension becomes a unique title of up to 80 characters. Use at least one character that the TGUI list can display. Each track can last up to four hours. Long files may take more bandwidth if a browser preloads them. Verify seeking near the end before deployment.
+
+Older game builds reject the entire catalog if any track exceeds one hour. Upgrade the game first when possible. For a mixed deployment, move the longer entries from the generated `tracks` array into an optional top-level `long_tracks` array in the installed copy. Keep the original short tracks and only playlists that use those short tracks during the transition. Old builds ignore the extra array. Updated builds validate both arrays together and apply the same 256-track limit. The preparation tool always writes the complete `tracks` array.
 
 - For new encodes, the tool uses **128 kb/s stereo Opus VBR**, 48 kHz and 20 ms frames. It removes source metadata.
 - A compatible mono or stereo Ogg Opus file with one stream keeps its exact bytes, bitrate and metadata. Examine the tags before use.

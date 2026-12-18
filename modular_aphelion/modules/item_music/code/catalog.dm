@@ -29,6 +29,13 @@
 		return list()
 	var/base_url = catalog["base_url"]
 	var/list/tracks = catalog["tracks"]
+	// During a rolling upgrade older builds can still load their original tracks and playlists.
+	if("long_tracks" in catalog)
+		var/list/long_tracks = catalog["long_tracks"]
+		if(!islist(tracks) || !islist(long_tracks) || length(tracks) + length(long_tracks) > 256)
+			return list()
+		tracks += long_tracks
+
 	/// The base URL contains a host and optional simple directory names.
 	var/static/regex/origin = regex(@"^https://[A-Za-z0-9]+(?:(?:-+|\.)[A-Za-z0-9]+)*/(?:[A-Za-z0-9_-]+/)*$")
 	if(!istext(base_url) || !origin.Find(base_url) || !islist(tracks) || !length(tracks) || length(tracks) > 256)
@@ -53,7 +60,7 @@
 			return list()
 		if(!istext(digest) || !valid_digest.Find(digest))
 			return list()
-		if(!IS_FINITE(duration) || duration < 1 || duration > 1 HOURS || duration != round(duration))
+		if(!IS_FINITE(duration) || duration < 1 || duration > 4 HOURS || duration != round(duration))
 			return list()
 		songs[title] = list("title" = title, "url" = "[base_url][digest].ogg", "duration_ds" = duration)
 		if("id" in track)

@@ -20,6 +20,7 @@ def probe(path):
 
 
 BITRATES = (64, 96, 128)
+MAX_TRACK_SECONDS = 4 * 60 * 60
 
 
 def encode(source, target, bitrate):
@@ -38,8 +39,8 @@ def encode(source, target, bitrate):
         ], check=True)
         info = probe(target)
     duration = round(float(info["format"]["duration"]) * 10)
-    if not 1 <= duration <= 36000:
-        raise ValueError(f"Track duration outside 0.1–3600 seconds: {source.name}")
+    if not 1 <= duration <= MAX_TRACK_SECONDS * 10:
+        raise ValueError(f"Track duration outside 0.1–{MAX_TRACK_SECONDS} seconds: {source.name}")
     return duration
 
 
