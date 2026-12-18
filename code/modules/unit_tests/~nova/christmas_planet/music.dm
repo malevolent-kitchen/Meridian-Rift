@@ -41,10 +41,14 @@
 	var/datum/item_music_listener/muted = new
 	muted.suppress_through = mixer.last_id
 
-	// The music boundary is the actual mapped clearing, even in a shared grid cell.
+	// Let riders hear the score for three tiles past the drifts, even in a shared grid cell.
 	var/now = stream.started_at + 1 SECONDS
 	var/turf/corner = locate(center.x + 9, center.y + 9, center.z)
-	var/turf/beyond = locate(center.x + 10, center.y, center.z)
+	var/turf/fringe = locate(center.x + 12, center.y, center.z)
+	var/turf/beyond = locate(center.x + 13, center.y, center.z)
+	var/list/score_cells = stream.listener_cells()
+	TEST_ASSERT(SSspatial_grid.get_cell_of(fringe) in score_cells, "The edge of the clearing missed the score.")
+	TEST_ASSERT(!(SSspatial_grid.get_cell_of(lodge) in score_cells), "The boss score scanned the distant lodge.")
 	var/list/battle = json_decode(url_decode(rider.update(mixer.sources, center, 80, now)))
 	TEST_ASSERT_NULL(battle["payload"]["personal"], "The boss score lost its shared clock.")
 	TEST_ASSERT_EQUAL(battle["payload"]["volume"], 0.1, "Wrong boss volume.")
@@ -53,7 +57,8 @@
 	var/area/christmas_planet/woods = GLOB.areas_by_type[/area/christmas_planet]
 	for(var/obj/structure/powder_bank/rim/bank in woods.landings)
 		TEST_ASSERT_NULL(rider.update(mixer.sources, bank.loc, 80, now + 1 SECONDS), "Landing in a rim drift interrupted the score.")
-	TEST_ASSERT_NULL(visitor.update(mixer.sources, beyond, 80, now), "The score leaked across the clearing boundary.")
+	TEST_ASSERT_NULL(rider.update(mixer.sources, fringe, 80, now + 1 SECONDS), "The score cut off just past the drifts.")
+	TEST_ASSERT_NULL(visitor.update(mixer.sources, beyond, 80, now), "The score carried too far past the drifts.")
 	var/list/resume = json_decode(url_decode(rider.update(mixer.sources, beyond, 80, now + 1 SECONDS)))
 	TEST_ASSERT_EQUAL(resume["payload"]["url"], song["url"], "Leaving the clearing kept the score.")
 	TEST_ASSERT_EQUAL(resume["payload"]["volume"], 0.06, "Leaving the clearing restored the wrong ambient volume.")

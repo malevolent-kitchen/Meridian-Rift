@@ -25,6 +25,8 @@
 	var/turf/source_turf
 	/// A mapped area and its subtypes on this level. Null keeps the usual positional sound.
 	var/area_type
+	/// Optional tile radius for a score covering only part of a mapped area.
+	var/area_radius
 	/// Cached for a fixed anchor so a moving radio never rescans a mapped area.
 	var/list/area_cells
 	/// The earliest game time when this device can start another track.

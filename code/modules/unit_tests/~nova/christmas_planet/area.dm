@@ -685,6 +685,11 @@
 		TEST_ASSERT_EQUAL(giant.required_hits, targets[length(players)], "Wrong target for [length(players)] riders.")
 		TEST_ASSERT_EQUAL(length(giant.whirls), max(3, giant.required_hits), "Too few launch points for independent hits.")
 		TEST_ASSERT_EQUAL(giant.deadline, giant.round_end - (giant.phase == 1 ? 0.5 : 1.5) SECONDS, "Wrong launch window.")
+		if(giant.phase > 1)
+			var/window = giant.deadline - giant.stage_start
+			var/end = giant.deadline
+			giant.next_stage(players)
+			TEST_ASSERT(giant.stage == "spin" && abs(giant.deadline - end - window / 2) < 0.1, "Later volleys should give riders another half passage.")
 		var/obj/effect/hollow_whirl/whirl
 		for(var/obj/effect/hollow_whirl/option as anything in giant.whirls)
 			if(!whirl || option.y > whirl.y)

@@ -89,8 +89,8 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 
 /// A reserved map has known bounds. Use its grid cells without walking every turf on the map.
 /datum/item_music_source/proc/listener_cells()
-	if(!area_type)
-		return SSspatial_grid.get_cells_in_range(source_turf, ITEM_MUSIC_RANGE)
+	if(!area_type || area_radius)
+		return SSspatial_grid.get_cells_in_range(source_turf, area_radius || ITEM_MUSIC_RANGE)
 	if(area_cells)
 		return area_cells
 	var/datum/turf_reservation/reservation = SSmapping.get_reservation_from_turf(source_turf)
@@ -184,6 +184,8 @@ GLOBAL_DATUM_INIT(item_music_mixer, /datum/item_music_mixer, new)
 			if(origin.z != listener.z || source.session_id <= suppress_through)
 				continue
 			if(source.area_type)
+				if(source.area_radius && get_dist(listener, origin) > source.area_radius)
+					continue
 				if(!istype(listener.loc, source.area_type) || SSmapping.get_reservation_from_turf(listener) != SSmapping.get_reservation_from_turf(origin))
 					continue
 				if(istype(source, /datum/item_music_source/ambient))

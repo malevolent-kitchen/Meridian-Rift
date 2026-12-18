@@ -45,7 +45,7 @@
 	var/slam_at
 	/// Mid-orbit musical cue.
 	var/reverse_at
-	/// Extra passes through the launch music while riders learn the first phase.
+	/// Extra passes through the launch music while the volley still needs hits.
 	var/spin_repeats = 0
 	/// End of this breath, including the last rider's landing.
 	var/round_end
@@ -116,7 +116,7 @@
 		repel(user)
 		return TRUE
 	name = "snow anomaly"
-	desc = "A shell of packed snow spins around a flickering core."
+	desc = "A shell of packed snow spins around a flickering core. It looks quite hungry."
 	snow = 6
 	phase = 1
 	attempt = 0
@@ -185,8 +185,9 @@
 	alpha = 255
 
 /datum/item_music_source/peppermint
-	// Only replace the village loop inside the clearing, including the last notes of the reveal.
-	area_type = /area/christmas_planet/clearing
+	// Carry the score three tiles past the snowbanks without enlarging the fight.
+	area_type = /area/christmas_planet
+	area_radius = 12
 
 /datum/item_music_source/peppermint/panel_volume(volume)
 	return ..() * 0.25
@@ -305,7 +306,7 @@
 		if(can_ride(player))
 			targets |= player.loc
 	if(length(targets))
-		playsound(src, 'sound/items/handling/materials/snow_pick_up.ogg', 55, TRUE)
+		playsound(src, 'sound/items/handling/materials/snow_pick_up.ogg', 55, TRUE, falloff_distance = stream.area_radius)
 	for(var/turf/aim as anything in targets)
 		snowballs += new /obj/effect/hollow_snowball(loc, aim)
 
@@ -345,7 +346,7 @@
 		return
 	if(!wind_rising)
 		wind_rising = TRUE
-		playsound(src, 'modular_aphelion/modules/christmas_planet/sound/crosswind.ogg', 47, FALSE, falloff_distance = 7)
+		playsound(src, 'modular_aphelion/modules/christmas_planet/sound/crosswind.ogg', 47, FALSE, falloff_distance = stream.area_radius)
 		breeze.blow_snow(breeze.nearby_snow(players), 2, direction, 1.3 SECONDS)
 		for(var/obj/structure/flora/tree/pine/pine in range(14, src))
 			pine.bend_in_wind(direction, 5)
@@ -394,7 +395,7 @@
 		if(!beat && world.time >= reverse_at)
 			beat++
 			breeze.blow_snow(breeze.nearby_snow(players), 0.9, turn(heading, -135), 0.8 SECONDS)
-			playsound(src, 'modular_aphelion/modules/christmas_planet/sound/crosswind.ogg', 38, TRUE, falloff_distance = 7)
+			playsound(src, 'modular_aphelion/modules/christmas_planet/sound/crosswind.ogg', 38, TRUE, falloff_distance = stream.area_radius)
 	for(var/obj/effect/hollow_lift/ride as anything in lifts)
 		ride.advance()
 	for(var/mob/living/player as anything in players)
@@ -424,15 +425,18 @@
 
 /obj/structure/hollow_squall/proc/next_stage(list/players)
 	// Replay just the launch passage. Keep riders, spent funnels and partial hits intact.
-	if(stage == "spin" && phase == 1 && length(hits) < required_hits && spin_repeats < 2)
+	if(stage == "spin" && length(hits) < required_hits && spin_repeats < (phase == 1 ? 2 : 1))
 		var/passage = deadline - stage_start
+		// Later phases repeat just the last half, keeping the recovery and next slam on cue.
+		if(phase > 1)
+			passage *= 0.5
 		spin_repeats++
 		stage_start = deadline
 		deadline += passage
 		round_end += passage
 		reverse_at += passage
 		music_epoch += passage
-		stream.seek_phrase(1, music_epoch)
+		stream.seek_phrase(phase == 1 ? 1 : 2, music_epoch)
 		beat = 0
 		pitches = 0
 		return
@@ -470,7 +474,7 @@
 			start_whirls()
 			// Simultaneous icicles share one crash, regardless of crowd size.
 			if(length(falls))
-				playsound(src, 'modular_aphelion/modules/christmas_planet/sound/ice_crash.ogg', 59, TRUE, falloff_distance = 8)
+				playsound(src, 'modular_aphelion/modules/christmas_planet/sound/ice_crash.ogg', 59, TRUE, falloff_distance = stream.area_radius)
 			for(var/obj/effect/hollow_fall/fall as anything in falls)
 				fall.land()
 			for(var/mob/living/player as anything in players)
@@ -613,7 +617,7 @@
 
 /obj/structure/hollow_squall/proc/call_updrafts()
 	stage = "raise"
-	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/updraft.ogg', 46, TRUE, falloff_distance = 7)
+	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/updraft.ogg', 46, TRUE, falloff_distance = stream.area_radius)
 	deadline = slam_at
 	var/list/offsets = phase == 1 ? list(0, 2, 4, 6) : list(0, 3, phase == 2 ? 5 : 6)
 	for(var/i in 1 to length(offsets))
@@ -629,7 +633,7 @@
 
 /obj/structure/hollow_squall/proc/shockwave(list/players)
 	new /obj/effect/temp_visual/hollow_wave(loc)
-	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/whirl_launch.ogg', 49, TRUE, frequency = 32000, falloff_distance = 7)
+	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/whirl_launch.ogg', 49, TRUE, frequency = 32000, falloff_distance = stream.area_radius)
 	for(var/mob/living/player as anything in players)
 		push_player(player, get_dir(src, player) || SOUTH, 4)
 
@@ -655,9 +659,9 @@
 		var/turf/edge = get_step(src, direction)
 		edge.lift_wind_debris(direction, 3, "snow")
 	if(soft_cry_next)
-		playsound(src, 'modular_aphelion/modules/christmas_planet/sound/shell_hurt_soft.ogg', 70, TRUE, frequency = get_rand_frequency_low_range())
+		playsound(src, 'modular_aphelion/modules/christmas_planet/sound/shell_hurt_soft.ogg', 70, TRUE, frequency = get_rand_frequency_low_range(), falloff_distance = stream.area_radius)
 	else
-		playsound(src, 'modular_aphelion/modules/christmas_planet/sound/shell_hurt.ogg', 70, TRUE)
+		playsound(src, 'modular_aphelion/modules/christmas_planet/sound/shell_hurt.ogg', 70, TRUE, falloff_distance = stream.area_radius)
 	soft_cry_next = !soft_cry_next
 	if(length(hits) < required_hits)
 		recoil()
