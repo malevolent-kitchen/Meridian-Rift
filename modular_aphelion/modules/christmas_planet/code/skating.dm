@@ -48,9 +48,9 @@
 	min_cold_protection_temperature = SHOES_MIN_TEMP_PROTECT
 
 /obj/item/clothing/shoes/ice_skates/dropped(mob/user, silent = FALSE)
-	. = ..()
-	if(!istype(user.get_item_by_slot(ITEM_SLOT_FEET), /obj/item/clothing/shoes/ice_skates))
+	if(user.get_item_by_slot(ITEM_SLOT_FEET) == src)
 		qdel(user.GetComponent(/datum/component/pond_glide))
+	return ..()
 
 /// A continuous sheet of ice beneath the bitmasked snow lip. No permanent slip component.
 /turf/open/floor/christmas_lake
