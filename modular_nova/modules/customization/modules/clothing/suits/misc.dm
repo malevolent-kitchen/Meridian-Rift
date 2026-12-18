@@ -387,7 +387,7 @@
 	body_parts_covered = CHEST|GROIN
 	cold_protection = CHEST|GROIN
 	gets_cropped_on_taurs = FALSE
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/suit/nova
 	icon = 'modular_nova/master_files/icons/obj/clothing/suits.dmi'

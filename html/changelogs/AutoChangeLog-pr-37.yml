@@ -1,0 +1,7 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "big legs taurs no longer have certain skirts turn into trousers after spawning."
+  - bugfix: "fixed recolourable clothing appearing too dark on big legs taurs."
+  - bugfix: "fixed the character preview sometimes showing the wrong taur leg shape."
+  - bugfix: "fixed the cone of shame layering incorrectly over hair in character previews."

@@ -61,6 +61,7 @@ ADMIN_VERB(debug_controller, R_DEBUG, "Debug Controller", "Debug the various per
 	var/list/controller_choices = list()
 
 	for (var/var_key in global.vars)
+		if(isnull(var_key)) continue // APHELION EDIT ADDITION - BYOND 516.1692 can yield null in global.vars
 		var/datum/controller/controller = global.vars[var_key]
 		if(!istype(controller) || istype(controller, /datum/controller/subsystem))
 			continue

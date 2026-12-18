@@ -578,6 +578,11 @@
 	name = "Tall Tipped Ears"
 	icon_state = "chemlight"
 
+/datum/sprite_accessory/ears/external/big/umbreon
+	name = "Umbreon"
+	icon_state = "umbreears"
+	color_src = USE_MATRIXED_COLORS
+
 /datum/sprite_accessory/ears/external/shade/
 	name = "Shade Ears"
 	icon_state = "shadekin"

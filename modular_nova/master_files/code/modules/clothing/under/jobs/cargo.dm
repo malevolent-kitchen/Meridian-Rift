@@ -53,7 +53,7 @@
 	female_sprite_flags = FEMALE_UNIFORM_TOP_ONLY
 	alt_covers_chest = TRUE
 	gets_cropped_on_taurs = FALSE
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	worn_icon_vox = 'modular_nova/master_files/icons/mob/clothing/under/cargo.dmi'
 	worn_icon_better_vox = 'modular_nova/master_files/icons/mob/clothing/under/cargo.dmi'
 

@@ -22,7 +22,7 @@
 	name = "\improper Agurkrral Oldblood's royal regalia"
 	icon_state = "oldblood_skirt"
 	female_sprite_flags = FEMALE_UNIFORM_TOP_ONLY
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	bodyshapes_with_variations = NONE
 	worn_icon_vox = 'modular_nova/master_files/icons/mob/clothing/under/centcom.dmi'
 	worn_icon_better_vox = 'modular_nova/master_files/icons/mob/clothing/under/centcom.dmi'
@@ -42,7 +42,7 @@
 	name = "\improper Agurkrral Upstart's noble getup"
 	icon_state = "upstart_skirt"
 	female_sprite_flags = FEMALE_UNIFORM_TOP_ONLY
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	bodyshapes_with_variations = NONE
 	worn_icon_vox = 'modular_nova/master_files/icons/mob/clothing/under/centcom.dmi'
 	worn_icon_better_vox = 'modular_nova/master_files/icons/mob/clothing/under/centcom.dmi'

@@ -87,7 +87,7 @@
 	worn_icon_digi = null
 
 /obj/item/clothing/under/rank/cargo/tech/skirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
 
@@ -109,35 +109,35 @@
 	worn_icon_digi = null
 
 /obj/item/clothing/under/rank/civilian/lawyer/black/skirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
 	worn_icon_vox = 'icons/mob/clothing/under/suits.dmi'
 	worn_icon_better_vox = 'icons/mob/clothing/under/suits.dmi'
 
 /obj/item/clothing/under/rank/civilian/lawyer/beige/skirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
 	worn_icon_vox = 'icons/mob/clothing/under/suits.dmi'
 	worn_icon_better_vox = 'icons/mob/clothing/under/suits.dmi'
 
 /obj/item/clothing/under/rank/civilian/lawyer/red/skirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
 	worn_icon_vox = 'icons/mob/clothing/under/suits.dmi'
 	worn_icon_better_vox = 'icons/mob/clothing/under/suits.dmi'
 
 /obj/item/clothing/under/rank/civilian/lawyer/blue/skirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
 	worn_icon_vox = 'icons/mob/clothing/under/suits.dmi'
 	worn_icon_better_vox = 'icons/mob/clothing/under/suits.dmi'
 
 /obj/item/clothing/under/rank/civilian/lawyer/bluesuit/skirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
 	greyscale_config_worn_digi = null
@@ -205,18 +205,18 @@
 	worn_icon_digi = null
 
 /obj/item/clothing/under/dress/skirt/turtleskirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
 
 /obj/item/clothing/under/syndicate/skirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	body_parts_covered = CHEST|GROIN|ARMS
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
 
 /obj/item/clothing/under/syndicate/tacticool/skirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	body_parts_covered = CHEST|GROIN|ARMS
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
@@ -227,7 +227,7 @@
 
 /obj/item/clothing/under/color/jumpskirt
 	greyscale_config_worn_digi = null
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	gets_cropped_on_taurs = FALSE
 
 /obj/item/clothing/under/changeling
@@ -235,13 +235,13 @@
 	bodyshapes_with_variations = BODYSHAPE_CERULEAN
 
 /obj/item/clothing/under/rank/rnd/research_director/alt/skirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
 	greyscale_config_worn_digi = null
 
 /obj/item/clothing/under/costume/buttondown/skirt
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	gets_cropped_on_taurs = FALSE
 	worn_icon_digi = null
 
@@ -336,11 +336,11 @@
 	worn_icon_digi = null
 
 /obj/item/clothing/under/dress/skirt
-	supports_variations_flags = CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/dress/skirt/plaid
 	female_sprite_flags = FEMALE_UNIFORM_TOP_ONLY
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_BIG_LEGS_SKIRT_MASK
 	greyscale_config_worn_teshari = /datum/greyscale_config/plaidskirt/worn/teshari
 	greyscale_config_worn_vox = /datum/greyscale_config/plaidskirt/worn/digi
 	greyscale_config_worn_better_vox = /datum/greyscale_config/plaidskirt/worn/digi

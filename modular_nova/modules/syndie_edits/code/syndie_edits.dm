@@ -131,7 +131,7 @@
 	worn_icon_digi = null
 	female_sprite_flags = FEMALE_UNIFORM_TOP_ONLY
 	dying_key = DYE_REGISTRY_JUMPSKIRT
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_MASK
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_BIG_LEGS_SKIRT_MASK
 	worn_icon_vox = 'modular_nova/master_files/icons/mob/clothing/under/syndicate.dmi'
 	worn_icon_better_vox = 'modular_nova/master_files/icons/mob/clothing/under/syndicate.dmi'
 

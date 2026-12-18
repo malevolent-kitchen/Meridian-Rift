@@ -7,19 +7,28 @@
 /obj/item/proc/generate_cerulean_icons(icon/base_icon, key, greyscale_colors, bodyshape)
 	var/static/list/cerulean_icon_cache = list()
 	var/mob/living/carbon/human/wearer = loc
-	var/physique = wearer?.physique == FEMALE ? "f" : NONE
+	var/physique = istype(wearer) && wearer.physique == FEMALE ? "f" : NONE // APHELION EDIT CHANGE - BIG_LEGS - ORIGINAL: var/physique = wearer?.physique == FEMALE ? "f" : NONE
 	var/index = "[key][physique ? "-[physique]" : ""]-[type]-[greyscale_colors]"
 	var/icon/cerulean_clothing_icon = cerulean_icon_cache[index]
 
 	if(cerulean_clothing_icon)
 		return icon(cerulean_clothing_icon)
 
+	/* // APHELION EDIT REMOVAL START - BIG_LEGS
 	if(isnull(greyscale_colors) || length(SSgreyscale.ParseColorString(greyscale_colors)) > 1)
 		greyscale_colors = get_general_color(base_icon)
 
 	// if we are generating for modsuits, we need to run through a bespoke proc!
+	*/ // APHELION EDIT REMOVAL END
 	var/obj/item/clothing/suit/mod/modsuit_item = src
-	if(istype(modsuit_item))
+	// APHELION EDIT ADDITION START - BIG_LEGS
+	var/is_modsuit = istype(modsuit_item)
+	// Cropping only removes pixels. MODsuits can also tint tail pieces.
+	if(is_modsuit || !(supports_variations_flags & CERULEAN_MASKING))
+		if(isnull(greyscale_colors) || length(SSgreyscale.ParseColorString(greyscale_colors)) > 1)
+			greyscale_colors = get_general_color(base_icon)
+	// APHELION EDIT ADDITION END
+	if(is_modsuit) // APHELION EDIT CHANGE - BIG_LEGS - ORIGINAL: if(istype(modsuit_item))
 		cerulean_clothing_icon = modsuit_item.handle_cerulean_modsuit(base_icon, key, greyscale_colors, physique)
 	// go to work
 	else if(bodyshapes_with_variations & BODYSHAPE_CERULEAN)

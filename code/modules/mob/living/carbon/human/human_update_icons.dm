@@ -703,16 +703,27 @@ There are several things that need to be remembered:
 #undef FEMALE_RELEVANT_BODYSHAPE
 
 /// Modifies a sprite to conform to custom body shapes
-/obj/item/proc/get_bodyshape_icon(icon/base_icon, key, greyscale_colors, bodyshape)
+/obj/item/proc/get_bodyshape_icon(icon/base_icon, key, greyscale_colors, bodyshape, worn_state, source_file) // APHELION EDIT CHANGE - BIG_LEGS - ORIGINAL: /obj/item/proc/get_bodyshape_icon(icon/base_icon, key, greyscale_colors, bodyshape)
 	ASSERT(istext(key), "get_bodyshape_icon: no key passed")
 	if(bodyshape & BODYSHAPE_CERULEAN)
 		if((bodyshapes_with_variations & BODYSHAPE_CERULEAN) || (supports_variations_flags & (CERULEAN_MASKING)))
 			return generate_cerulean_icons(base_icon, key, greyscale_colors, bodyshape)
 	if((bodyshape & BODYSHAPE_DIGITIGRADE) && (supports_variations_flags & CLOTHING_DIGITIGRADE_MASK) && !(supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION)) // NOVA EDIT CHANGE - ORIGINAL: if((bodyshape & BODYSHAPE_DIGITIGRADE) && (supports_variations_flags & CLOTHING_DIGITIGRADE_MASK))
+		// APHELION EDIT ADDITION START - BIG_LEGS
+		var/static/list/digitigrade_clothing_cache = list()
+		// Different runtime sprites can stringify to the same key.
+		var/index
+		if(isfile(source_file) && length("[source_file]"))
+			index = "[key]-[type]-[greyscale_colors]"
+			var/icon/cached = digitigrade_clothing_cache[index]
+			if(cached)
+				return icon(cached)
+		// APHELION EDIT ADDITION END
 		var/used_greyscale = greyscale_colors
 		if(isnull(used_greyscale) || length(SSgreyscale.ParseColorString(used_greyscale)) > 1)
 			used_greyscale = get_general_color(base_icon)
 
+		/* // APHELION EDIT REMOVAL START - BIG_LEGS
 		var/index = "[key]-[type]-[used_greyscale]"
 		var/static/list/digitigrade_clothing_cache = list()
 		var/icon/resulting_icon = digitigrade_clothing_cache[index]
@@ -722,7 +733,15 @@ There are several things that need to be remembered:
 				stack_trace("[type] is set to generate a masked digitigrade icon, but generate_digitigrade_icons was not implemented (or error'd).")
 				return base_icon
 			digitigrade_clothing_cache[index] = fcopy_rsc(resulting_icon)
-
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - BIG_LEGS
+		var/icon/resulting_icon = generate_digitigrade_icons(base_icon, used_greyscale)
+		if(!resulting_icon)
+			stack_trace("[type] is set to generate a masked digitigrade icon, but generate_digitigrade_icons was not implemented (or error'd).")
+			return base_icon
+		if(index)
+			digitigrade_clothing_cache[index] = fcopy_rsc(resulting_icon)
+		// APHELION EDIT ADDITION END
 		return icon(resulting_icon)
 	// NOVA EDIT ADDITION START - generated taur clothing icons
 
@@ -735,14 +754,21 @@ There are several things that need to be remembered:
 				taur_clothing_icon = generate_taur_clothing(index, base_icon, icon_state)
 			return taur_clothing_icon
 		if(TAUR_VARIATION_BIG_LEGS)
+			/* // APHELION EDIT REMOVAL START - BIG_LEGS
 			var/used_greyscale = greyscale_colors
 			if(isnull(used_greyscale) || length(SSgreyscale.ParseColorString(used_greyscale)) > 1)
 				used_greyscale = get_general_color(base_icon)
 			var/index = "[key]-[type]-[used_greyscale]-[bodyshape]"
+			*/ // APHELION EDIT REMOVAL END
+			// APHELION EDIT ADDITION START - BIG_LEGS
+			var/leg_state = (supports_variations_flags & CLOTHING_BIG_LEGS_SKIRT) ? "skirt_worn" : "jumpsuit_worn"
+			var/index = "[key]-[type]-[greyscale_colors]-[bodyshape]-[leg_state]"
+			// APHELION EDIT ADDITION END
 			var/static/list/big_legs_clothing_cache = list()
 			var/icon/resulting_icon = big_legs_clothing_cache[index]
 			if(!resulting_icon)
-				resulting_icon = generate_big_legs_icons(src, base_icon, used_greyscale, bodyshape)
+				var/leg_color = get_leg_template_color(base_icon, greyscale_colors, worn_state) // APHELION EDIT ADDITION - BIG_LEGS
+				resulting_icon = generate_big_legs_icons(base_icon, leg_color, bodyshape, leg_state) // APHELION EDIT CHANGE - BIG_LEGS - ORIGINAL: resulting_icon = generate_big_legs_icons(src, base_icon, used_greyscale, bodyshape)
 				if(!resulting_icon)
 					stack_trace("[type] is set to generate a masked big legs icon, but generate_big_legs_icons was not implemented (or error'd).")
 					return base_icon
@@ -887,6 +913,8 @@ There are several things that need to be remembered:
 	if(!isinhands && ((bodyshapes_with_variations & bodyshape) || gets_cropped_on_taurs && (bodyshape & BODYSHAPE_TAUR) || wants_big_legs_mask))
 	// NOVA EDIT ADDITION END
 		building_icon = get_bodyshape_icon(
+			worn_state = t_state, // APHELION EDIT ADDITION - BIG_LEGS
+			source_file = file2use, // APHELION EDIT ADDITION - BIG_LEGS
 			base_icon = building_icon || icon(file2use, t_state),
 			key = "[t_state]-[file2use]-[female_uniform]",
 			greyscale_colors = greyscale_colors,

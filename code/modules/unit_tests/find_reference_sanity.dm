@@ -175,6 +175,7 @@
 	//And global.vars is a really weird list
 	var/global_vars = list()
 	for(var/key in global.vars)
+		if(isnull(key)) continue // APHELION EDIT ADDITION - BYOND 516.1692 can yield null in global.vars
 		global_vars[key] = global.vars[key]
 
 	var/refcount = refcount(victim)

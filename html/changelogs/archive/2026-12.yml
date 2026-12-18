@@ -88,3 +88,16 @@
   - image: moved tapered (alt) sprite down and over 1 px
   - bugfix: Fixed several issues with item pickup, storage, and turf effects.
   - bugfix: Fixed incorrect spray paint doses and condo exits.
+2026-12-18:
+  FlufflesTheDog:
+  - rscadd: Added Umbreon ears & tail
+  IsBannedFromArgo:
+  - qol: economy news has been moved to a separate "Sector Economy Report" newscaster
+      channel, clearing up stocks-update spam from the Station Announcements channel
+  - bugfix: Bitey quirk will now apply correctly to non-felinid characters with feline
+      tongues
+  vinylspiders:
+  - code_imp: some under the hood changes to how procs are named have been made, please
+      report any issues!
+  - bugfix: surgeons can repair the same slime lungs again after 30 seconds.
+  - bugfix: beer batter recipe should now show in the recipes

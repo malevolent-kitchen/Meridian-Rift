@@ -135,6 +135,7 @@
 		CRASH("The json configuration [DebugName()] doesn't have any icon states.")
 
 	LAZYNULL(icon_cache)
+	LAZYNULL(leg_color_ids) // APHELION EDIT ADDITION - BIG_LEGS
 
 	ReadMetadata()
 

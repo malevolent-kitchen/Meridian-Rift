@@ -1,5 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - code_imp: "some under the hood changes to how procs are named have been made, please report any issues!"
-  - bugfix: "surgeons can repair the same slime lungs again after 30 seconds."
