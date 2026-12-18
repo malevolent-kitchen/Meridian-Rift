@@ -40,7 +40,7 @@
 /// A continuous sheet of ice beneath the bitmasked snow lip. No permanent slip component.
 /turf/open/floor/peppermint_ice
 	name = "Glasstide Pond"
-	desc = "Borrow skates from Pinewood Lodge to carve the ice. Run to glide, walk to brake."
+	desc = "You'll slip without skates from Pinewood Lodge. With skates, run to glide and walk to brake."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/shore.dmi'
 	icon_state = MAP_SWITCH("shore-255", "pond")
 	base_icon_state = "shore"
@@ -83,11 +83,13 @@
 	if(!isliving(arrived) || arrived.loc != src || !isturf(old_loc) || old_loc.z != z || get_dist(old_loc, src) != 1)
 		return
 	var/mob/living/skater = arrived
-	if(skater.move_intent != MOVE_INTENT_RUN)
+	if(skater.body_position == LYING_DOWN)
+		return
+	var/wearing_skates = istype(skater.get_item_by_slot(ITEM_SLOT_FEET), /obj/item/clothing/shoes/ice_skates)
+	if(wearing_skates && skater.move_intent != MOVE_INTENT_RUN)
 		return
 	// Footsteps run on MOVED before stride(), including the first step onto the pond.
 	var/datum/component/pond_glide/glide = skater.LoadComponent(/datum/component/pond_glide)
-	var/wearing_skates = istype(skater.get_item_by_slot(ITEM_SLOT_FEET), /obj/item/clothing/shoes/ice_skates)
 	if(glide.skating != wearing_skates)
 		glide.skating = wearing_skates
 		if(wearing_skates)
@@ -104,7 +106,7 @@
 
 /// The normal movement signal follows Entered. New strides steer and restart the coast timer.
 /datum/component/pond_glide
-	/// Whether the current step is on blades rather than an ordinary slide.
+	/// Whether the current step is on blades.
 	var/skating = FALSE
 	/// One continuous scrape follows the skater through strides, turns and coasting.
 	var/datum/sound_token/blades
@@ -151,14 +153,22 @@
 	qdel(src)
 
 /datum/component/pond_glide/proc/can_glide(mob/living/skater)
-	return istype(skater.loc, /turf/open/floor/peppermint_ice) && skater.move_intent == MOVE_INTENT_RUN && !skater.buckled && !skater.throwing && !skater.pulledby && !skater.incapacitated && (skater.mobility_flags & MOBILITY_MOVE) && !(skater.movement_type & (FLYING | FLOATING))
+	if(skater.body_position == LYING_DOWN || (skating && skater.move_intent != MOVE_INTENT_RUN))
+		return FALSE
+	return istype(skater.loc, /turf/open/floor/peppermint_ice) && !skater.buckled && !skater.throwing && !skater.pulledby && !skater.incapacitated && (skater.mobility_flags & MOBILITY_MOVE) && !(skater.movement_type & (FLYING | FLOATING))
 
 /datum/component/pond_glide/proc/stride(mob/living/skater, atom/old_loc, direction, forced)
 	SIGNAL_HANDLER
 	if(forced || !can_glide(skater) || !isturf(old_loc) || get_dist(old_loc, skater) != 1 || skater.z != old_loc.z)
 		qdel(src)
 		return
-	if(skating && !blades)
+	// Only a real stride can slip. Let the usual slip move the fallen visitor.
+	if(!skating)
+		qdel(src)
+		if(iscarbon(skater))
+			skater.slip(3 SECONDS, skater.loc, SLIDE | GALOSHES_DONT_HELP)
+		return
+	if(!blades)
 		blades = new(skater, 'modular_aphelion/modules/christmas_planet/sound/skate.ogg', _range = 5, _volume = 22, _repeating = TRUE)
 	// A blocked second step should still leave one valid cardinal stroke. If
 	// both succeed, replace the provisional corner with one true diagonal.
@@ -171,7 +181,7 @@
 	else
 		heading = get_dir(old_loc, skater)
 	corner = null
-	if(skating && istype(old_loc, /turf/open/floor/peppermint_ice))
+	if(istype(old_loc, /turf/open/floor/peppermint_ice))
 		// Move has already set the client's glide size, including diagonals and slowing coast steps.
 		var/glide_time = (skater.animate_movement && skater.glide_size) ? world.tick_lag * ICON_SIZE_X / skater.glide_size : 0
 		if(last)
@@ -184,7 +194,7 @@
 	else
 		last = null
 	if(!moving)
-		remaining = skating ? 3 : 1
+		remaining = 3
 		// Match /client/Move, including the longer stride across a diagonal.
 		step_delay = max(world.tick_lag, skater.cached_multiplicative_slowdown)
 		if(ISDIAGONALDIR(heading))

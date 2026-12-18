@@ -169,7 +169,9 @@
 		if(!patch)
 			continue
 		var/obj/structure/trash_pile/winter/sample = allocate(patch.type, counter)
-		sample.do_search(cook)
+		RegisterSignal(cook, COMSIG_DO_AFTER_BEGAN, PROC_REF(on_timed_search))
+		sample.attack_hand(cook)
+		UnregisterSignal(cook, COMSIG_DO_AFTER_BEGAN)
 		var/count = 0
 		for(var/obj/item/ingredient in counter)
 			if(!istype(ingredient, patch.loot_type))
@@ -187,7 +189,7 @@
 			else
 				qdel(ingredient)
 		TEST_ASSERT_EQUAL(count, istype(patch, /obj/structure/trash_pile/winter/cranberries) ? 3 : 1, "Wrong yield from [patch].")
-		RegisterSignal(cook, COMSIG_DO_AFTER_BEGAN, PROC_REF(on_repeat_search))
+		RegisterSignal(cook, COMSIG_DO_AFTER_BEGAN, PROC_REF(on_timed_search))
 		sample.attack_hand(cook)
 		UnregisterSignal(cook, COMSIG_DO_AFTER_BEGAN)
 		TEST_ASSERT_NULL(locate(patch.loot_type) in counter, "A visitor gathered from [patch] twice.")
@@ -196,9 +198,9 @@
 	TEST_ASSERT_EQUAL(harvest[/obj/item/gift], 1, "The overturned sleigh should yield one present.")
 	TEST_ASSERT(harvest[/obj/item/food/chestnuts] >= 1 && harvest[/obj/item/food/cranberries] >= 7, "Not enough forage to make every recipe.")
 
-/datum/unit_test/peppermint_pantry/proc/on_repeat_search()
+/datum/unit_test/peppermint_pantry/proc/on_timed_search()
 	SIGNAL_HANDLER
-	TEST_FAIL("A visitor started a timed search on a patch they already harvested.")
+	TEST_FAIL("Winter foraging should be immediate.")
 
 /// Bake the three oven dishes and check that the Christmas cakes and loaf serve five.
 /datum/unit_test/peppermint_baking/Run()

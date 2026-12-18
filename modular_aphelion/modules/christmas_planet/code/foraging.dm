@@ -10,6 +10,12 @@
 	. = ..()
 	icon_state = initial(icon_state)
 
+/obj/structure/trash_pile/winter/attack_hand(mob/user)
+	if(!ishuman(user))
+		return ..()
+	if(user.can_perform_action(src))
+		do_search(user)
+
 /obj/structure/trash_pile/winter/mouse_drop_receive(atom/dropping, mob/user, params)
 	return FALSE
 
