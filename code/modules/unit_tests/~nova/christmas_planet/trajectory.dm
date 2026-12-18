@@ -22,6 +22,8 @@
 	TEST_ASSERT(player.get_temperature(ride.loc.return_air()) < T0C, "The updraft sheltered its rider from the cold.")
 	var/count = length(player.vis_contents)
 	giant.set_powder(player)
+	var/obj/effect/overlay/hollow_powder/flakes = giant.powder[player]
+	TEST_ASSERT(flakes && (flakes in player.vis_contents), "The circling snow did not attach to the rider.")
 	var/atom/movable/screen/hollow_meter/meter = allocate(/atom/movable/screen/hollow_meter)
 	meter.show(player)
 	giant.meters[player] = meter
@@ -29,7 +31,7 @@
 	TEST_ASSERT(meter.icon_state == "layers6" && !meter.maptext, "The updraft should show only the six shell segments.")
 	giant.set_powder(player)
 	TEST_ASSERT(length(giant.powder) == 1 && (player in giant.powder), "Picking up powder twice should leave one charge.")
-	TEST_ASSERT_EQUAL(length(player.vis_contents), count, "Powder attached an effect to the player.")
+	TEST_ASSERT(giant.powder[player] == flakes && length(player.vis_contents) == count + 1, "Picking up powder twice duplicated the effect.")
 	var/turf/start = ride.loc
 	column.drift(0.2, 4 SECONDS)
 	ride.advance(world.time + 0.4 SECONDS)
@@ -69,7 +71,7 @@
 	qdel(ride)
 	TEST_ASSERT(QDELETED(shadow), "A rider's shadow remained after landing.")
 	giant.clear_powder()
-	TEST_ASSERT(!length(giant.powder), "Powder remained after clearing.")
+	TEST_ASSERT(!length(giant.powder) && QDELETED(flakes) && length(player.vis_contents) == count, "Powder remained after clearing.")
 	giant.stage = "spin"
 	giant.scale_volley(list(player), opening = TRUE)
 	for(var/obj/effect/hollow_spinner/pine as anything in giant.trees)
@@ -156,6 +158,14 @@
 	TEST_ASSERT((player in giant.hits) && !(player in giant.powder) && isturf(player.loc), "The bank shot did not land and score.")
 	TEST_ASSERT(player.pixel_w == initial_w && player.pixel_z == initial_z, "The impact arc shifted the rider's sprite after landing.")
 	TEST_ASSERT(giant.snow == 5 && giant.icon_state == "ice", "A solo hit must close the core and break one layer.")
+	TEST_ASSERT_EQUAL(length(giant.snowballs), 1, "A successful ram should trigger one retaliation.")
+	var/obj/effect/hollow_snowball/counter = giant.snowballs[1]
+	TEST_ASSERT(counter.spot.loc == player.loc, "The retaliation missed the recoil landing tile.")
+	counter.launch_at = world.time - counter.travel
+	giant.deadline = world.time + 2 SECONDS
+	giant.advance(list(player))
+	TEST_ASSERT(QDELETED(counter) && player.has_status_effect(/datum/status_effect/hollow_chill), "The retaliation never hit during the launch window.")
+	giant.shoves.Cut()
 	meter.refresh(giant)
 	TEST_ASSERT(meter.icon_state == "layers5" && !meter.maptext, "One segment should disappear after a solo hit.")
 
@@ -181,6 +191,7 @@
 	ride = player.loc
 	ride.angle = 257
 	ride.aim_shot(0)
+	giant.spin_repeats = 2
 	giant.round_end = world.time + 0.5 SECONDS
 	giant.deadline = world.time
 	TEST_ASSERT(ride.launch(), "Could not release a late shot.")

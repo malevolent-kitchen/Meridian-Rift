@@ -325,8 +325,9 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 		trail = new
 		vis_contents += trail
 		particles = new /particles/weather/hollow_snow/spill
-		crack_hiss = new(src, 'modular_aphelion/modules/christmas_planet/sound/rift_crack.ogg', _range = 5, _volume = 13, _repeating = TRUE)
-		open_wind = new(src, 'modular_aphelion/modules/christmas_planet/sound/rift_wind.ogg', _range = 7, _volume = 5, _repeating = TRUE)
+		// Keep the draft audible throughout the three-tile opening zone.
+		crack_hiss = new(src, 'modular_aphelion/modules/christmas_planet/sound/rift_crack.ogg', _range = 6, _volume = 22, _falloff_distance = 3, _falloff_exponent = 1, _repeating = TRUE)
+		open_wind = new(src, 'modular_aphelion/modules/christmas_planet/sound/rift_wind.ogg', _range = 7, _volume = 5, _falloff_distance = 3, _falloff_exponent = 1, _repeating = TRUE)
 	if(transitioning)
 		start_time = world.time
 		animate(trail, alpha = narrow ? 0 : 255, delay = narrow ? 0 : 0.15 SECONDS, time = 0.7 SECONDS, easing = SINE_EASING)
@@ -355,8 +356,8 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	if(drift.spawning != rate)
 		drift.spawning = rate
 		drift.gravity = list(LERP(0.08, 0.64, sqrt(strength)), -0.13)
-		crack_hiss.set_volume(LERP(13, 5, strength))
-		open_wind.set_volume(LERP(5, 28, strength))
+		crack_hiss.set_volume(LERP(22, 5, strength))
+		open_wind.set_volume(LERP(5, 43, strength))
 
 	// A closed door stops the spray. Snow already on the floor stays there
 	// through later openings and even removal of the rift.

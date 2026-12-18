@@ -26,6 +26,7 @@
 	var/datum/sound_token/hiss = gate.crack_hiss
 	var/datum/sound_token/wind = gate.open_wind
 	TEST_ASSERT(hiss?.repeating && wind?.repeating && !other.open_wind, "Only the station mouth should loop the draft.")
+	TEST_ASSERT(hiss.falloff_distance >= 3 && wind.falloff_distance >= 3, "The draft faded within the opening zone.")
 	var/idle_volume = wind.volume
 	TEST_ASSERT(hiss.volume > idle_volume, "The wind drowned out the narrow crack.")
 	var/strength = snow.gravity[1]
@@ -521,11 +522,14 @@
 	giant.push_player(second, EAST, 3)
 	giant.advance(pair)
 	TEST_ASSERT(first.loc == get_step(near, EAST) && second.loc == get_step(center, SOUTHEAST), "A gust didn't move both riders exactly once.")
+	TEST_ASSERT(SEND_SIGNAL(first, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE, near, WEST) & COMSIG_MOB_CLIENT_BLOCK_PRE_LIVING_MOVE, "Running into a gust could undo its last step.")
+	TEST_ASSERT(!(SEND_SIGNAL(first, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE, get_step(first, SOUTH), SOUTH) & COMSIG_MOB_CLIENT_BLOCK_PRE_LIVING_MOVE), "A gust blocked sideways movement.")
 	TEST_ASSERT(first.Move(get_step(first, SOUTH), SOUTH), "The gust prevented steering.")
 	var/turf/blocked = first.loc
 	second.forceMove(get_step(first, EAST))
 	giant.advance(list(first))
 	TEST_ASSERT(first.loc == blocked && !length(giant.shoves), "Wind ignored a new obstacle or retained a departed rider.")
+	TEST_ASSERT(!(SEND_SIGNAL(first, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE, get_step(first, WEST), WEST) & COMSIG_MOB_CLIENT_BLOCK_PRE_LIVING_MOVE), "Movement stayed blocked after the gust stopped.")
 	second.forceMove(arrival)
 	var/obj/effect/hollow_spinner/tree = giant.trees[1]
 	TEST_ASSERT(!tree.position, "The emerging tree should not strike riders.")
@@ -682,7 +686,7 @@
 				if(ride.shot?.finish == "hit")
 					break
 				ride.advance(world.time + tick)
-			TEST_ASSERT_EQUAL(ride.shot?.finish, "hit", "No gold trajectory on [attempt].")
+			TEST_ASSERT_EQUAL(ride.shot?.finish, "hit", "No scoring trajectory on [attempt].")
 			giant.impact(ride)
 			TEST_ASSERT(!(member in giant.hits), "An unlaunched preview scored.")
 			TEST_ASSERT_EQUAL(giant.soft_cry_next, scoring_impacts % 2, "A preview or new volley changed the next cry.")
@@ -704,6 +708,13 @@
 		TEST_ASSERT_EQUAL((3 - giant.phase) * 6 + giant.snow, layers - (attempt > 3), "Wrong layer damage.")
 		meter.refresh(giant)
 		TEST_ASSERT(meter.icon_state == "layers[giant.snow]" && (meter.icon_state in shell_states), "Wrong or missing shell sprite after round [attempt].")
+		if(attempt <= 3)
+			var/start = giant.stage_start
+			var/window = giant.deadline - start
+			giant.next_stage(players)
+			giant.next_stage(players)
+			TEST_ASSERT(giant.stage == "spin" && (whirl in giant.whirls) && length(giant.hits) == count, "The learning window reset the volley.")
+			TEST_ASSERT(abs(giant.deadline - start - 3 * window) < 0.1, "The first phase should allow three launch passages.")
 		giant.deadline = world.time
 		giant.advance(players)
 		TEST_ASSERT_EQUAL(giant.stage, "recover", "A late launch has no time to land.")

@@ -119,14 +119,31 @@
 	streamers.pixel_y = -28
 	add_overlay(streamers)
 
+/// Keep the circling flakes attached through clothing changes and wind rides.
+/obj/effect/overlay/hollow_powder
+	icon = 'modular_aphelion/modules/christmas_planet/icons/snow_wake.dmi'
+	icon_state = "powder"
+	pixel_x = -16
+	pixel_y = -16
+	vis_flags = VIS_INHERIT_PLANE
+	layer = ABOVE_ALL_MOB_LAYER
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+
 /obj/structure/hollow_squall/proc/set_powder(mob/living/player, enabled = TRUE)
+	var/obj/effect/overlay/hollow_powder/flakes = powder[player]
 	if(enabled)
-		powder |= player
-	else
+		if(!flakes)
+			flakes = new
+			powder[player] = flakes
+			player.vis_contents += flakes
+	else if(flakes)
 		powder -= player
+		player.vis_contents -= flakes
+		qdel(flakes)
 
 /obj/structure/hollow_squall/proc/clear_powder()
-	powder.Cut()
+	for(var/mob/living/player as anything in powder)
+		set_powder(player, FALSE)
 
 /obj/effect/temp_visual/hollow_rebound
 	icon = 'modular_aphelion/modules/christmas_planet/icons/snow_wake.dmi'
@@ -412,7 +429,7 @@
 	if(launched)
 		links++
 		rebound(point, 18)
-		playsound(src, 'modular_aphelion/modules/vinde/sound/release.ogg', 30, FALSE)
+	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/whirl_catch.ogg', 32, TRUE, extrarange = SHORT_RANGE_SOUND_EXTRARANGE)
 	launched = FALSE
 	whirl = caught
 	anchor(caught.loc)
@@ -436,7 +453,7 @@
 	fly_to(point, 14 + 3 * sin(2 * angle), 25 * cos(angle) * whirl.spin, interval / 2, ANIMATION_CONTINUE)
 	show_core(shot.finish == "hit" && length(target.hits) < target.required_hits ? rider.client : null)
 
-/// Attach the gold state to the shell so it shares the shell's hover and scale.
+/// Only the rider whose shot will connect sees the red core.
 /obj/effect/hollow_lift/proc/show_core(client/recipient)
 	if(viewer == recipient)
 		return
@@ -447,6 +464,8 @@
 		core_glow = null
 		return
 	core_glow = image(icon = target.icon, loc = target, icon_state = "open")
+	// Pull green out of the warm spiral while keeping the white snow neutral.
+	core_glow.color = list(1, -0.9, -0.25, 0, 0.3, 0, 0, 1.6, 1.25)
 	core_glow.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	viewer.images += core_glow
 
@@ -521,7 +540,7 @@
 	started = world.time
 	target.participants |= rider
 	animate_shot(0)
-	playsound(src, 'modular_aphelion/modules/vinde/sound/release.ogg', 45, FALSE)
+	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/whirl_launch.ogg', 45, TRUE, falloff_distance = 2)
 	return TRUE
 
 /obj/effect/hollow_lift/proc/advance(now = world.time)
@@ -556,7 +575,6 @@
 		capture(shot.destination, end, now)
 		return
 	if(shot.finish == "hit")
-		target.impact(src)
 		rebound(end, 18)
 		recoil(end)
 		return
@@ -575,6 +593,7 @@
 	var/dx = round((target.x - landing.x + end.x) * ICON_SIZE_X, 1)
 	var/dy = round((target.y - landing.y - end.y) * ICON_SIZE_Y + 18, 1)
 	anchor(landing)
+	target.impact(src)
 	qdel(src)
 	animate(player, pixel_w = dx, pixel_z = dy, time = 0, flags = ANIMATION_PARALLEL | ANIMATION_RELATIVE)
 	var/last_x = dx

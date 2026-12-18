@@ -18,7 +18,7 @@
 		return
 	if(icon_state != "ice")
 		icon = initial(icon)
-		// Riders see the gold core individually during their release window.
+		// Riders see the red core individually during their release window.
 		icon_state = "ice"
 		pixel_x = initial(pixel_x)
 		var/mutable_appearance/flurries = mutable_appearance('modular_aphelion/modules/christmas_planet/icons/orbit.dmi', "behind")
@@ -116,7 +116,7 @@
 	var/const/travel = 0.6 SECONDS
 	var/obj/effect/hollow_target/spot
 
-/obj/effect/hollow_snowball/Initialize(mapload, turf/aim)
+/obj/effect/hollow_snowball/Initialize(mapload, turf/aim, windup = 0.4 SECONDS)
 	. = ..()
 	if(!aim)
 		return INITIALIZE_HINT_QDEL
@@ -124,7 +124,6 @@
 	if(aim != loc)
 		path.Cut(1, 2)
 	spot = new(aim)
-	var/windup = 0.4 SECONDS
 	launch_at = world.time + windup
 	transform = matrix().Scale(0.4)
 	animate(src, transform = matrix().Scale(1.5), time = windup)

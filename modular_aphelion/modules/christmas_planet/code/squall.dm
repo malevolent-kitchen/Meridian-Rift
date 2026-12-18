@@ -45,6 +45,8 @@
 	var/slam_at
 	/// Mid-orbit musical cue.
 	var/reverse_at
+	/// Extra passes through the launch music while riders learn the first phase.
+	var/spin_repeats = 0
 	/// End of this breath, including the last rider's landing.
 	var/round_end
 	/// Beginning of the current stage, used for moving columns and wind pulses.
@@ -53,7 +55,7 @@
 	var/beat
 	/// The flakes lead the shove so riders can read its direction.
 	var/wind_rising = FALSE
-	/// Opening volley, aimed at the tiles occupied when the sweep starts.
+	/// Opening volleys and retaliations lock onto a tile at the start of the windup.
 	var/list/snowballs = list()
 	/// Remaining wind directions per rider, one tile per fast processing tick.
 	var/list/shoves = list()
@@ -208,7 +210,8 @@
 /obj/structure/hollow_squall/proc/update_players(list/players)
 	var/list/departed = listeners - players
 	for(var/mob/living/player as anything in departed)
-		UnregisterSignal(player, list(COMSIG_MOB_CLICKON, COMSIG_MOB_KEYDOWN))
+		UnregisterSignal(player, list(COMSIG_MOB_CLICKON, COMSIG_MOB_KEYDOWN, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE))
+		shoves -= player
 		qdel(meters[player])
 		meters -= player
 		set_powder(player, FALSE)
@@ -219,6 +222,7 @@
 	for(var/mob/living/player as anything in players - listeners)
 		RegisterSignal(player, COMSIG_MOB_CLICKON, PROC_REF(on_click))
 		RegisterSignal(player, COMSIG_MOB_KEYDOWN, PROC_REF(on_key))
+		RegisterSignal(player, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE, PROC_REF(against_wind))
 	if((stage == "spin" || stage == "recover") && (length(departed) || !length(listeners)) && length(players))
 		scale_volley(players)
 	listeners = players
@@ -232,6 +236,16 @@
 	SIGNAL_HANDLER
 	if(key == "Space")
 		release_rider(player)
+
+/// Allow sidesteps, including perpendicular diagonals, without fighting the forced glide.
+/obj/structure/hollow_squall/proc/against_wind(mob/living/player, turf/destination, direction)
+	SIGNAL_HANDLER
+	var/datum/hollow_shove/shove = shoves[player]
+	if(!shove || !isturf(player.loc))
+		return
+	var/wind = shove.steps[1]
+	if((direction & REVERSE_DIR(wind)) && !(direction & wind))
+		return COMSIG_MOB_CLIENT_BLOCK_PRE_LIVING_MOVE
 
 /obj/structure/hollow_squall/proc/release_rider(mob/living/player)
 	if(player.stat != STABLE || player.incapacitated)
@@ -319,7 +333,7 @@
 				impact = next
 		if(impact)
 			new /obj/effect/temp_visual/hollow_rebound(impact, vector(0, 0), 8)
-			playsound(impact, 'sound/items/handling/materials/snow_drop.ogg', 40, TRUE)
+			playsound(impact, 'modular_aphelion/modules/christmas_planet/sound/snow_hit.ogg', 44, TRUE, extrarange = SHORT_RANGE_SOUND_EXTRARANGE, falloff_distance = 2)
 			snowballs -= ball
 			qdel(ball)
 
@@ -328,6 +342,7 @@
 		return
 	if(!wind_rising)
 		wind_rising = TRUE
+		playsound(src, 'modular_aphelion/modules/christmas_planet/sound/crosswind.ogg', 47, FALSE, falloff_distance = 7)
 		breeze.blow_snow(breeze.nearby_snow(players), 2, direction, 1.3 SECONDS)
 		for(var/obj/structure/flora/tree/pine/pine in range(14, src))
 			pine.bend_in_wind(direction, 5)
@@ -348,13 +363,13 @@
 		reset_clearing()
 		return PROCESS_KILL
 	move_trees()
+	if(length(snowballs))
+		advance_snowballs()
 	if(stage == "sweep")
 		if(!beat)
 			beat++
 			if(world.time < stage_start + 0.5 SECONDS)
 				throw_snowballs(players)
-		if(length(snowballs))
-			advance_snowballs()
 		if(beat <= 2)
 			// Leave room to dodge the volley and finish both recoil steps before the gust.
 			var/delay = beat == 1 ? max(1.5 SECONDS, (deadline - stage_start) * 0.34) : max(2.3 SECONDS, (deadline - stage_start) * 0.76)
@@ -376,7 +391,7 @@
 		if(!beat && world.time >= reverse_at)
 			beat++
 			breeze.blow_snow(breeze.nearby_snow(players), 0.9, turn(heading, -135), 0.8 SECONDS)
-			playsound(src, 'modular_aphelion/modules/vinde/sound/release.ogg', 55, FALSE)
+			playsound(src, 'modular_aphelion/modules/christmas_planet/sound/crosswind.ogg', 38, TRUE, falloff_distance = 7)
 	for(var/obj/effect/hollow_lift/ride as anything in lifts)
 		ride.advance()
 	for(var/mob/living/player as anything in players)
@@ -405,6 +420,19 @@
 	advance_shoves()
 
 /obj/structure/hollow_squall/proc/next_stage(list/players)
+	// Replay just the launch passage. Keep riders, spent funnels and partial hits intact.
+	if(stage == "spin" && phase == 1 && length(hits) < required_hits && spin_repeats < 2)
+		var/passage = deadline - stage_start
+		spin_repeats++
+		stage_start = deadline
+		deadline += passage
+		round_end += passage
+		reverse_at += passage
+		music_epoch += passage
+		stream.seek_phrase(1, music_epoch)
+		beat = 0
+		pitches = 0
+		return
 	stage_start = deadline
 	beat = 0
 	switch(stage)
@@ -432,10 +460,14 @@
 				falls += new /obj/effect/hollow_fall(target, deadline - world.time)
 		if("scatter")
 			stage = "spin"
+			spin_repeats = 0
 			scale_volley(players, opening = TRUE)
 			deadline = round_end - (phase == 1 ? 0.5 : 1.5) SECONDS
 			pitches = 0
 			start_whirls()
+			// Simultaneous icicles share one crash, regardless of crowd size.
+			if(length(falls))
+				playsound(src, 'modular_aphelion/modules/christmas_planet/sound/ice_crash.ogg', 59, TRUE, falloff_distance = 8)
 			for(var/obj/effect/hollow_fall/fall as anything in falls)
 				fall.land()
 			for(var/mob/living/player as anything in players)
@@ -443,6 +475,7 @@
 					ice_blast(player)
 		if("spin")
 			stage = "recover"
+			clear_powder()
 			deadline = round_end
 			QDEL_NULL(example)
 			for(var/obj/effect/hollow_lift/ride as anything in lifts)
@@ -577,6 +610,7 @@
 
 /obj/structure/hollow_squall/proc/call_updrafts()
 	stage = "raise"
+	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/updraft.ogg', 46, TRUE, falloff_distance = 7)
 	deadline = slam_at
 	var/list/offsets = phase == 1 ? list(0, 2, 4, 6) : list(0, 3, phase == 2 ? 5 : 6)
 	for(var/i in 1 to length(offsets))
@@ -592,6 +626,7 @@
 
 /obj/structure/hollow_squall/proc/shockwave(list/players)
 	new /obj/effect/temp_visual/hollow_wave(loc)
+	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/whirl_launch.ogg', 49, TRUE, frequency = 32000, falloff_distance = 7)
 	for(var/mob/living/player as anything in players)
 		push_player(player, get_dir(src, player) || SOUTH, 4)
 
@@ -608,6 +643,9 @@
 	if(ride.whirl && !ride.whirl.spent)
 		ride.whirl.spent = TRUE
 		ride.whirl.invisibility = INVISIBILITY_ABSTRACT
+	// The carrier has reached its landing tile. Mark it through the 0.55s recoil.
+	if(alpha)
+		snowballs += new /obj/effect/hollow_snowball(loc, ride.loc, 0.65 SECONDS)
 	if(length(hits) > required_hits)
 		return
 	for(var/direction in GLOB.cardinals)
@@ -626,6 +664,7 @@
 /obj/structure/hollow_squall/proc/break_layer()
 	snow--
 	if(!snow && phase == 3)
+		QDEL_LIST(snowballs)
 		alpha = 0
 		reset_pose()
 		new /obj/effect/temp_visual/hollow_wave(loc)
