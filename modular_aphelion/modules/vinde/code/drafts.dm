@@ -135,7 +135,6 @@
 		if(gust.delay)
 			for(var/obj/leader as anything in groups)
 				targets -= groups[leader]
-		groups = null
 	for(var/obj/target in targets)
 		if(QDELETED(target) || target.loc != src)
 			continue
@@ -165,7 +164,7 @@
 			if(motion == "fan" && !current_for(target))
 				continue
 		if(gust)
-			target.ride_draft(direction, strength, direction, motion = motion, gust = gust, companions = groups?[target])
+			target.ride_draft(direction, strength, direction, motion, gust)
 			continue
 		// The first sheet follows the current. Trailing scraps peel off to alternate sides.
 		// One plume spans several neighboring tiles. Avoid repeating it on every pile.
@@ -179,9 +178,7 @@
 
 /// Fans wake resting sheets. Their force is sampled during flight, never once per machine pulse.
 /obj/proc/ride_draft(direction, strength, wind_direction, motion = "puff", datum/door_gust/gust, list/companions)
-	var/datum/component/wind_flight/flight = GetComponent(/datum/component/wind_flight)
-	if(!flight)
-		flight = AddComponent(/datum/component/wind_flight)
+	var/datum/component/wind_flight/flight = LoadComponent(/datum/component/wind_flight)
 	flight.landed = FALSE
 	if(companions)
 		flight.gather_scraps(companions)

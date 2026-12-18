@@ -255,9 +255,7 @@
 	for(var/obj/thing as anything in targets)
 		if(!isturf(thing.loc))
 			continue
-		var/datum/component/wind_flight/flight = thing.GetComponent(/datum/component/wind_flight)
-		if(!flight)
-			flight = thing.AddComponent(/datum/component/wind_flight)
+		var/datum/component/wind_flight/flight = thing.LoadComponent(/datum/component/wind_flight)
 		if(storm && (flight.tornado || storm.riders[flight]))
 			continue
 		flight.catch_wind(kind, src, bearing, inward, wide)
