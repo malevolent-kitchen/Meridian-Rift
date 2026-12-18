@@ -12,6 +12,9 @@
 	var/list/saved_pixels
 	/// Zone -> native marking records as saved, for regions that have native markings.
 	var/list/saved_markings
+	/// The immutable markings snapshot whose rows the window is showing.
+	var/list/rows_context
+	var/list/marking_rows
 	/// Direction -> the canvas as it stood when the draft opened or was last saved.
 	var/list/baseline
 	/// Direction -> row strings naming the region that owns each pixel.
@@ -346,10 +349,12 @@
 	.["focusRevision"] = focus_revision
 	.["regionEmissive"] = workspace.emissive
 	.["lockedRegions"] = current_locks()
-	var/list/markings = list()
-	for(var/zone in workspace.markings_context)
-		markings[zone] = region_marking_rows(zone)
-	.["regionMarkings"] = markings
+	if(rows_context != workspace.markings_context)
+		rows_context = workspace.markings_context
+		marking_rows = list()
+		for(var/zone in rows_context)
+			marking_rows[zone] = region_marking_rows(zone)
+	.["regionMarkings"] = marking_rows
 	if(candidate)
 		var/list/names = list()
 		for(var/zone in candidate["regions"])
