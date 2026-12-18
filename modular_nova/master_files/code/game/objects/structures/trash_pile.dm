@@ -18,8 +18,10 @@
 
 /obj/structure/trash_pile/Initialize(mapload)
 	. = ..()
-	if(icon_state != "randompile") // APHELION EDIT ADDITION - Keep fixed sprites on forage patches.
+	// APHELION EDIT ADDITION START - Keep fixed sprites on forage patches.
+	if(icon_state != "randompile")
 		return
+	// APHELION EDIT ADDITION END
 	icon_state = pick(
 		"pile1",
 		"pile2",
@@ -34,6 +36,7 @@
 		"brokecomp",
 	)
 
+// APHELION EDIT ADDITION START - Per-visitor forage
 /// Hidden items and people can still be found after a visitor has collected their loot.
 /obj/structure/trash_pile/proc/can_search(mob/user)
 	if(length(contents) || !(user.ckey in searchedby))
@@ -41,9 +44,12 @@
 	balloon_alert(user, "already searched!")
 	return FALSE
 
+// APHELION EDIT ADDITION END
 /obj/structure/trash_pile/proc/do_search(mob/user)
+	// APHELION EDIT ADDITION START - Recheck after the delay.
 	if(!can_search(user))
 		return
+	// APHELION EDIT ADDITION END
 	if(contents.len) // There's something hidden
 		var/atom/hidden_atom = contents[contents.len] // Get the most recent hidden thing
 		if(istype(hidden_atom, /mob/living))
@@ -55,15 +61,19 @@
 			balloon_alert(user, "found something!")
 			hidden_item.forceMove(src.loc)
 	else
+		// APHELION EDIT CHANGE START - Winter forage regrows per visitor.
 		produce_alpha_item()
 		balloon_alert(user, "found something!")
-		searchedby[user.ckey] = world.time // APHELION EDIT CHANGE - Winter forage regrows per visitor.
+		searchedby[user.ckey] = world.time
+		// APHELION EDIT CHANGE END
 
 /obj/structure/trash_pile/attack_hand(mob/user)
 	// Human mob
 	if(ishuman(user))
+		// APHELION EDIT ADDITION START - Check before the delay.
 		if(!can_search(user))
 			return
+		// APHELION EDIT ADDITION END
 		var/mob/living/carbon/human/human_user = user
 		human_user.visible_message("[user] searches through \the [src].", span_notice("You search through \the [src]."))
 		// Do the searching
@@ -91,7 +101,7 @@
 /obj/structure/trash_pile/proc/eject_mob(mob/living/hidden_mob)
 	hidden_mob.forceMove(src.loc)
 	playsound(hidden_mob.loc, 'sound/machines/chime.ogg', 50, FALSE, -5)
-	hidden_mob.do_alert_animation()
+	hidden_mob.do_alert_animation() // APHELION EDIT CHANGE - No arguments.
 
 /obj/structure/trash_pile/proc/do_dive(mob/user)
 	if(contents.len)

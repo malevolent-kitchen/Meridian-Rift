@@ -424,9 +424,13 @@
 #include "~nova\dirt_sources.dm"
 #include "~nova\dirt_taur_blood.dm"
 #include "~nova\dirt_test_helpers.dm"
+// APHELION EDIT ADDITION START
 #include "~nova\egg_separation.dm"
+// APHELION EDIT ADDITION END
 #include "~nova\fitness.dm"
+// APHELION EDIT ADDITION START
 #include "~nova\item_music.dm"
+// APHELION EDIT ADDITION END
 #include "~nova\language_understanding.dm"
 #include "~nova\limb_marking_cache.dm"
 #include "~nova\limb_markings.dm"
