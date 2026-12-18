@@ -441,3 +441,10 @@
 		TEST_ASSERT(guest.mob_mood.has_mood_of_category("holiday_spirit") && guest.mob_mood.has_mood_of_category("christmas_food"), "A sip of [drink] should complement the food mood.")
 		guest.clear_mood_event("holiday_spirit")
 		glass.reagents.clear_reagents()
+
+	glass.reagents.add_reagent(/datum/reagent/consumable/ethanol/christmas/snowbell_nog/mix, 5)
+	glass.reagents.add_reagent(/datum/reagent/consumable/ethanol/christmas/cranberry_martini/mix, 5)
+	var/obj/item/food/cranberries/berries = allocate(/obj/item/food/cranberries, guest.loc)
+	berries.melee_attack_chain(guest, glass)
+	TEST_ASSERT(QDELETED(berries) && glass.reagents.has_reagent(/datum/reagent/consumable/ethanol/christmas/snowbell_nog, 5), "The dominant mix missed its garnish.")
+	TEST_ASSERT(glass.reagents.has_reagent(/datum/reagent/consumable/ethanol/christmas/cranberry_martini/mix, 5), "One garnish finished two drinks.")

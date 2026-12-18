@@ -25,7 +25,7 @@
 
 /datum/reagent/consumable/ethanol/christmas/proc/garnish(obj/item/glass, mob/living/user, obj/item/food)
 	SIGNAL_HANDLER
-	if(!glass.is_open_container() || holder.get_master_reagent() != src)
+	if(QDELETED(food) || !glass.is_open_container() || holder.get_master_reagent() != src)
 		return NONE
 	if(!istype(food, garnish_type))
 		if(istype(food, /obj/item/food/cookie) || istype(food, /obj/item/food/cookie_cutout) || istype(food, /obj/item/food/cranberries))
