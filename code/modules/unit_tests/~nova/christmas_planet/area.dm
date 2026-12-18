@@ -418,6 +418,20 @@
 	TEST_ASSERT(!HAS_TRAIT(skater, TRAIT_SILENT_FOOTSTEPS), "Braking left footsteps muted.")
 	TEST_ASSERT(QDELETED(blades), "Braking left the blade loop playing.")
 
+	// A pull interrupts the glide during MOVED, before the blade sound's movement detector runs.
+	skater.forceMove(start)
+	TEST_ASSERT(skater.Move(next, EAST), "Could not start skating before the pull.")
+	glide = skater.GetComponent(/datum/component/pond_glide)
+	blades = glide?.blades
+	TEST_ASSERT_NOTNULL(blades, "The skater needs an active blade loop before the pull.")
+	guest.forceMove(get_step(next, NORTH))
+	guest.start_pulling(skater)
+	TEST_ASSERT_EQUAL(skater.pulledby, guest, "The guest could not pull the skater.")
+	TEST_ASSERT(skater.Move(start, WEST), "Could not step while being pulled.")
+	TEST_ASSERT(QDELETED(glide) && QDELETED(blades), "The interrupted glide left the blade loop running.")
+	TEST_ASSERT(!HAS_TRAIT(skater, TRAIT_SILENT_FOOTSTEPS), "The interrupted glide left footsteps muted.")
+	guest.stop_pulling()
+
 	skater.forceMove(start)
 	TEST_ASSERT(skater.Move(next, EAST), "Could not start a full glide.")
 	glide = skater.GetComponent(/datum/component/pond_glide)
