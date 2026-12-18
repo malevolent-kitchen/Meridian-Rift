@@ -33,16 +33,6 @@
 /obj/structure/flora/tree/pine/xmas/presentless,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
-"ak" = (
-/obj/structure/bookcase,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
-"al" = (
-/obj/structure/chair/wood/wings{
-	dir = 4
-	},
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
 "am" = (
 /obj/structure/window/reinforced/fulltile,
 /turf/open/floor/wood,
@@ -53,20 +43,16 @@
 /area/christmas_planet/lodge/guesthouse)
 "ao" = (
 /obj/structure/window/reinforced/fulltile,
+/obj/structure/curtain/bounty/start_closed,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse/bedroom)
 "ap" = (
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse/bedroom)
-"aq" = (
-/obj/structure/table/wood,
-/obj/item/flashlight/lantern/on,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
 "ar" = (
 /obj/structure/skate_rack,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
 "as" = (
 /turf/open/floor/carpet/red,
 /area/christmas_planet/lodge)
@@ -79,13 +65,9 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "av" = (
-/obj/structure/chair/sofa/corp/left,
+/obj/structure/chair/sofa/corp/right,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
-"aw" = (
-/obj/structure/curtain/bounty/start_closed,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
 "ax" = (
 /obj/structure/chair/sofa/corp,
 /turf/open/floor/wood,
@@ -96,7 +78,7 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse)
 "az" = (
-/obj/structure/chair/sofa/corp/right,
+/obj/structure/chair/sofa/corp/left,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "aA" = (
@@ -111,12 +93,6 @@
 	},
 /turf/open/floor/carpet/red,
 /area/christmas_planet/lodge/guesthouse)
-"aC" = (
-/obj/structure/chair/comfy/beige{
-	dir = 4
-	},
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
 "aD" = (
 /turf/open/floor/carpet/red,
 /area/christmas_planet/lodge/guesthouse/bedroom)
@@ -126,29 +102,12 @@
 "aF" = (
 /turf/open/floor/christmas_lake,
 /area/christmas_planet)
-"aG" = (
-/obj/structure/chair/comfy/brown{
-	dir = 4
-	},
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
 "aH" = (
 /obj/effect/abstract/christmas_snow,
 /turf/open/floor/christmas_lake,
 /area/christmas_planet)
-"aI" = (
-/obj/structure/chair/comfy/teal{
-	dir = 4
-	},
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
 "aJ" = (
 /turf/open/floor/carpet/royalblue,
-/area/christmas_planet/lodge/guesthouse/bedroom)
-"aK" = (
-/obj/structure/bed/double,
-/obj/item/bedsheet/blue/double,
-/turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse/bedroom)
 "aL" = (
 /obj/structure/table/wood,
@@ -159,41 +118,13 @@
 /obj/structure/chair/wood/wings,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse)
-"aN" = (
-/obj/structure/bed/double,
-/obj/item/bedsheet/purple/double,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
 "aO" = (
 /turf/open/floor/carpet/purple,
-/area/christmas_planet/lodge/guesthouse/bedroom)
-"aP" = (
-/obj/structure/table/wood,
-/obj/item/reagent_containers/cup/glass/mug/coco,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
-"aQ" = (
-/obj/structure/bed/double,
-/obj/item/bedsheet/red/double,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
-"aR" = (
-/obj/structure/table/wood,
-/obj/item/flashlight/lantern/on,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
-"aS" = (
-/obj/structure/table/wood,
-/obj/item/reagent_containers/cup/glass/mug/tea,
-/turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse/bedroom)
 "aT" = (
 /obj/structure/table/wood,
 /obj/item/food/cookie/snickerdoodle{
-	pixel_x = -9
-	},
-/obj/item/paper/guides/christmas_cocktails{
-	base_pixel_x = 6
+	pixel_y = 4
 	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse)
@@ -201,34 +132,6 @@
 /obj/structure/fireplace/christmas_planet,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse)
-"aV" = (
-/obj/structure/bed/double,
-/obj/item/bedsheet/brown/double,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
-"aW" = (
-/obj/structure/chair/comfy/beige{
-	dir = 8
-	},
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
-"aX" = (
-/obj/structure/bed/double,
-/obj/item/bedsheet/green/double,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
-"aY" = (
-/obj/structure/chair/comfy/brown{
-	dir = 8
-	},
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
-"aZ" = (
-/obj/structure/chair/comfy/teal{
-	dir = 8
-	},
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
 "ba" = (
 /obj/structure/chair/comfy/beige{
 	dir = 8
@@ -236,6 +139,8 @@
 /turf/open/floor/carpet/red,
 /area/christmas_planet/lodge/guesthouse)
 "bb" = (
+/obj/item/book/manual/chef_recipes,
+/obj/item/book/manual/fish_catalog,
 /obj/structure/bookcase,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse/bedroom)
@@ -275,7 +180,7 @@
 /turf/open/floor/carpet/green,
 /area/christmas_planet/lodge/guesthouse)
 "bj" = (
-/obj/structure/chair/sofa/corp/left,
+/obj/structure/chair/sofa/corp/right,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse)
 "bk" = (
@@ -294,7 +199,7 @@
 /turf/open/floor/carpet/green,
 /area/christmas_planet/lodge/guesthouse)
 "bn" = (
-/obj/structure/chair/sofa/corp/right,
+/obj/structure/chair/sofa/corp/left,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse)
 "bo" = (
@@ -318,17 +223,30 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "bs" = (
-/obj/structure/closet/secure_closet/freezer/kitchen/all_access/baking_lodge{
-	locked = 0
+/obj/structure/table/wood,
+/obj/item/reagent_containers/condiment/flour{
+	pixel_x = -4;
+	pixel_y = 11
+	},
+/obj/item/reagent_containers/condiment/flour{
+	pixel_x = 5;
+	pixel_y = 10
+	},
+/obj/item/reagent_containers/condiment/flour{
+	pixel_y = 5
+	},
+/obj/item/reagent_containers/condiment/rice{
+	pixel_x = -4;
+	pixel_y = -1
+	},
+/obj/item/reagent_containers/condiment/sugar{
+	pixel_x = 4;
+	pixel_y = -3
 	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "bt" = (
 /obj/structure/closet/secure_closet/freezer/meat/open,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
-"bu" = (
-/obj/structure/sink/kitchen/directional/south,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "bv" = (
@@ -339,48 +257,12 @@
 /obj/machinery/griddle/stone,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
-"bx" = (
-/obj/structure/table/wood,
-/obj/item/food/bread/plain,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
-"by" = (
-/obj/structure/table/wood,
-/obj/item/knife/kitchen,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
-"bz" = (
-/obj/structure/table/wood,
-/obj/item/kitchen/rollingpin,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
-"bA" = (
-/obj/structure/table/wood,
-/obj/item/reagent_containers/cup/bowl,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
-"bB" = (
-/obj/structure/table/wood,
-/obj/item/kitchen/tongs,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
-"bC" = (
-/obj/structure/table/wood,
-/obj/item/plate/large,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
 "bD" = (
-/obj/structure/table/wood,
+/obj/structure/table/wood/baking_lodge,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "bE" = (
 /turf/open/floor/wood/parquet,
-/area/christmas_planet/lodge)
-"bF" = (
-/obj/structure/chair/wood/wings{
-	dir = 8
-	},
-/turf/open/floor/carpet/red,
 /area/christmas_planet/lodge)
 "bG" = (
 /obj/structure/christmas_waypost,
@@ -1292,11 +1174,6 @@
 	},
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
-"fl" = (
-/obj/structure/table/wood,
-/obj/item/paper/guides/christmas_recipes,
-/turf/open/floor/wood,
-/area/christmas_planet/lodge)
 "fo" = (
 /obj/structure/statue/snow/snowman{
 	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
@@ -1414,10 +1291,6 @@
 /obj/effect/abstract/christmas_snow,
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
-"GO" = (
-/obj/structure/statue/snow/snowman/squall,
-/turf/open/misc/snow/actually_safe/christmas_planet,
-/area/christmas_planet)
 "HA" = (
 /obj/effect/abstract/wind_breeze/christmas_planet,
 /turf/open/misc/snow/actually_safe/christmas_planet,
@@ -1508,8 +1381,1339 @@
 /obj/structure/trash_pile/winter/cranberries,
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
+"ZP" = (
+/turf/open/floor/christmas_lake/fishing_hole,
+/area/christmas_planet)
+"ZQ" = (
+/obj/structure/chair/stool/christmas_lake{
+	dir = 4
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"ZR" = (
+/obj/structure/chair/stool/christmas_lake{
+	dir = 8
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"ZS" = (
+/obj/structure/christmas_lake_rod_rack,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"ZT" = (
+/obj/structure/christmas_lake_worm_bin,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"ZU" = (
+/obj/structure/christmas_chute/bin,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"ZV" = (
+/turf/open/misc/snow/actually_safe/christmas_planet/packed,
+/area/christmas_planet)
+"ZW" = (
+/obj/effect/abstract/christmas_snow,
+/turf/open/misc/snow/actually_safe/christmas_planet/packed,
+/area/christmas_planet)
+"ZX" = (
+/obj/structure/trash_pile/winter/glowshrooms,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"ZY" = (
+/obj/structure/trash_pile/winter/mistletoe,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"ZZ" = (
+/obj/structure/trash_pile/winter/nest,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"ZA" = (
+/obj/structure/trash_pile/winter/mushrooms,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Ja" = (
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jb" = (
+/obj/structure/christmas_chute/hole,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jc" = (
+/obj/effect/decal/chute_drift,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jd" = (
+/obj/structure/chair/wood/wings,
+/obj/item/toy/plush/ratplush{
+	pixel_y = 5
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Je" = (
+/obj/item/trash/raisins{
+	pixel_x = -4
+	},
+/obj/item/trash/candy{
+	pixel_x = 6;
+	pixel_y = 3
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jf" = (
+/obj/structure/table/wood,
+/obj/item/trash/can/food/beans{
+	pixel_x = -5
+	},
+/obj/item/trash/candle{
+	pixel_x = 7
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jg" = (
+/obj/item/clothing/head/costume/santa,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jh" = (
+/obj/item/storage/bag/trash/filled,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Ji" = (
+/obj/item/trash/chips{
+	pixel_x = -4;
+	pixel_y = 2
+	},
+/obj/item/fishing_hook/magnet{
+	pixel_x = 6;
+	pixel_y = -3
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jj" = (
+/obj/item/trash/can,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jk" = (
+/obj/item/trash/cheesie{
+	pixel_x = -2;
+	pixel_y = 4
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jl" = (
+/obj/item/trash/syndi_cakes{
+	pixel_x = 5
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jm" = (
+/obj/item/hatchet,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jn" = (
+/obj/item/trash/boritos,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jo" = (
+/obj/item/trash/can/food/peaches{
+	pixel_x = -4;
+	pixel_y = 2
+	},
+/obj/item/trash/candy{
+	pixel_x = 5;
+	pixel_y = -3
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jp" = (
+/obj/item/flashlight/lantern/on,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"Jx" = (
+/obj/structure/table/wood,
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"JC" = (
+/obj/structure/chair/wood/wings{
+	dir = 2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"JD" = (
+/obj/structure/chair/wood/wings{
+	dir = 1
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"JU" = (
+/obj/structure/chair/stool/bar,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"JV" = (
+/obj/item/book/manual/fish_catalog,
+/obj/structure/bookcase,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"JW" = (
+/obj/item/book/manual/chef_recipes,
+/obj/structure/bookcase,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"JX" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/flashlight/lantern/on{
+	pixel_x = -6;
+	pixel_y = 7
+	},
+/obj/item/reagent_containers/condiment/honey{
+	pixel_x = 7;
+	pixel_y = 7
+	},
+/obj/item/reagent_containers/condiment/saltshaker,
+/obj/item/reagent_containers/condiment/peppermill{
+	pixel_x = 7
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"JY" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/condiment/flour{
+	pixel_x = -6;
+	pixel_y = 10
+	},
+/obj/item/reagent_containers/condiment/flour{
+	pixel_x = 7;
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/condiment/sugar{
+	pixel_y = 2
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"JZ" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/condiment/sugar{
+	pixel_x = -9;
+	pixel_y = 10
+	},
+/obj/item/food/no_raisin{
+	pixel_x = 4;
+	pixel_y = 11
+	},
+/obj/item/food/no_raisin{
+	pixel_x = 10;
+	pixel_y = 3
+	},
+/obj/item/food/no_raisin{
+	pixel_x = -2;
+	pixel_y = 2
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"Ka" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/condiment/milk{
+	pixel_x = 6;
+	pixel_y = 10
+	},
+/obj/item/reagent_containers/condiment/honey{
+	pixel_x = -7;
+	pixel_y = 10
+	},
+/obj/item/food/chocolatebar{
+	pixel_x = -7;
+	pixel_y = 4
+	},
+/obj/item/food/chocolatebar{
+	pixel_x = 4
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"Kb" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/structure/sink/kitchen/baking_lodge,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Kd" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/condiment/milk{
+	pixel_x = -6;
+	pixel_y = 15
+	},
+/obj/item/reagent_containers/condiment/soymilk{
+	pixel_x = 5;
+	pixel_y = 14
+	},
+/obj/item/food/butter{
+	pixel_x = -4;
+	pixel_y = 7
+	},
+/obj/item/food/butter{
+	pixel_x = 5;
+	pixel_y = 4
+	},
+/obj/item/food/butter{
+	pixel_x = -3
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"Ke" = (
+/obj/structure/table/wood,
+/obj/item/food/grown/citrus/orange{
+	offset_at_init = 0;
+	pixel_x = -3;
+	pixel_y = 6
+	},
+/obj/item/food/grown/citrus/orange{
+	offset_at_init = 0;
+	pixel_x = 3;
+	pixel_y = 1
+	},
+/obj/item/food/grown/citrus/orange{
+	offset_at_init = 0;
+	pixel_x = -3;
+	pixel_y = -6
+	},
+/obj/item/food/grown/citrus/orange{
+	offset_at_init = 0;
+	pixel_x = 3;
+	pixel_y = -11
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"Kf" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/condiment/honey{
+	pixel_x = -5;
+	pixel_y = 7
+	},
+/obj/item/reagent_containers/condiment/milk{
+	pixel_x = 6;
+	pixel_y = 5
+	},
+/obj/item/reagent_containers/condiment/rice{
+	pixel_x = -4;
+	pixel_y = -2
+	},
+/obj/item/reagent_containers/condiment/sugar{
+	pixel_x = 4;
+	pixel_y = -8
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Kg" = (
+/obj/structure/table/wood,
+/obj/item/knife/kitchen{
+	pixel_x = 5;
+	pixel_y = -2
+	},
+/obj/item/reagent_containers/condiment/saltshaker{
+	pixel_x = -7;
+	pixel_y = 4
+	},
+/obj/item/reagent_containers/condiment/peppermill{
+	pixel_x = -1;
+	pixel_y = 3
+	},
+/obj/item/food/grown/citrus/orange{
+	offset_at_init = 0;
+	pixel_x = -3;
+	pixel_y = -9
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Ki" = (
+/obj/structure/table/wood,
+/obj/item/storage/box/cookie_cutters{
+	laid_out = list(/obj/item/kitchen/cookie_cutter/star, /obj/item/kitchen/cookie_cutter/gingerbread_man);
+	pixel_x = -4;
+	pixel_y = 6
+	},
+/obj/item/reagent_containers/condiment/flour{
+	pixel_x = 9;
+	pixel_y = 6
+	},
+/obj/item/reagent_containers/condiment/honey{
+	pixel_x = 14;
+	pixel_y = -3
+	},
+/obj/item/food/egg{
+	pixel_x = -7;
+	pixel_y = -5
+	},
+/obj/item/food/egg{
+	pixel_x = 2;
+	pixel_y = -5
+	},
+/obj/item/food/egg{
+	pixel_x = -2;
+	pixel_y = -11
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"Kj" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/cup/glass/bottle/juice/lemonjuice{
+	pixel_x = -7;
+	pixel_y = 10
+	},
+/obj/item/reagent_containers/cup/glass/bottle/juice/cream{
+	pixel_x = 4;
+	pixel_y = 11
+	},
+/obj/item/reagent_containers/cup/beaker{
+	pixel_x = -5;
+	pixel_y = 1
+	},
+/obj/item/reagent_containers/condiment/gingerbread_spice{
+	pixel_x = 6;
+	pixel_y = 2
+	},
+/obj/item/reagent_containers/dropper{
+	pixel_x = 1;
+	pixel_y = -7
+	},
+/obj/item/kitchen/spoon{
+	pixel_x = -15
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"Kk" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/cup/bowl{
+	pixel_x = -3;
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/cup/bowl{
+	pixel_x = -3;
+	pixel_y = 4
+	},
+/obj/item/kitchen/tongs{
+	pixel_x = -4;
+	pixel_y = -6
+	},
+/obj/item/kitchen/spoon{
+	pixel_x = 8;
+	pixel_y = 1
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"Kl" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/condiment/sugar{
+	pixel_x = -3;
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/condiment/saltshaker{
+	pixel_x = 10;
+	pixel_y = 14
+	},
+/obj/item/reagent_containers/condiment/gingerbread_spice{
+	pixel_x = 4;
+	pixel_y = 11
+	},
+/obj/item/kitchen/rollingpin{
+	pixel_x = 5;
+	pixel_y = 3
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"Km" = (
+/obj/structure/table/wood/baking_lodge,
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"Qa" = (
+/obj/machinery/cauldron,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Kn" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/plate/large{
+	pixel_x = -6;
+	pixel_y = 12
+	},
+/obj/item/plate/large{
+	pixel_x = -7;
+	pixel_y = 9
+	},
+/obj/item/plate/large{
+	pixel_x = -7;
+	pixel_y = 6
+	},
+/obj/item/storage/bag/tray{
+	pixel_x = -6;
+	pixel_y = 3
+	},
+/obj/item/kitchen/fork{
+	pixel_x = 8;
+	pixel_y = 8
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"Kp" = (
+/obj/structure/table/wood/fancy/red,
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_x = -10;
+	pixel_y = 5
+	},
+/obj/item/food/cookie/snickerdoodle{
+	pixel_x = 7;
+	pixel_y = 9
+	},
+/obj/item/food/cookie/snickerdoodle{
+	pixel_y = 3
+	},
+/obj/item/food/cookie/snickerdoodle{
+	pixel_x = 9;
+	pixel_y = 1
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Kq" = (
+/obj/structure/table/wood/fancy/red,
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_x = -3;
+	pixel_y = 8
+	},
+/obj/item/food/cookie/snickerdoodle{
+	pixel_x = -1
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Kr" = (
+/obj/structure/table/wood/fancy/red,
+/obj/item/reagent_containers/cup/glass/mug/tea{
+	pixel_x = -6;
+	pixel_y = 8
+	},
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_x = 8;
+	pixel_y = 5
+	},
+/obj/item/food/cookie/snickerdoodle{
+	pixel_x = -3
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Ks" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/flashlight/lantern/on{
+	pixel_x = -6;
+	pixel_y = 7
+	},
+/obj/item/reagent_containers/cup/glass/bottle/wine{
+	pixel_x = 9;
+	pixel_y = 14
+	},
+/obj/item/reagent_containers/cup/glass/bottle/gin{
+	pixel_x = 16;
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/cup/glass/drinkingglass/filled/irish_cream{
+	pixel_x = 5;
+	pixel_y = 2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Kx" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/cup/glass/bottle/juice/cream{
+	pixel_x = -9;
+	pixel_y = 10
+	},
+/obj/item/reagent_containers/cup/glass/drinkingglass/filled/irish_cream{
+	pixel_y = 6
+	},
+/obj/item/reagent_containers/cup/glass/drinkingglass/filled/vanilla_shake{
+	pixel_x = 6
+	},
+/obj/item/reagent_containers/cup/soda_cans/sol_dry{
+	pixel_x = -6;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Ky" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/cup/soda_cans/sol_dry{
+	pixel_x = -7;
+	pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/soda_cans/sol_dry{
+	pixel_x = 2;
+	pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/soda_cans/sol_dry{
+	pixel_x = 7;
+	pixel_y = 1
+	},
+/obj/item/reagent_containers/cup/soda_cans/sol_dry{
+	pixel_x = -6;
+	pixel_y = -3
+	},
+/obj/item/reagent_containers/cup/soda_cans/sol_dry{
+	pixel_x = 2;
+	pixel_y = -8
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Kz" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/cup/glass/drinkingglass{
+	pixel_x = -6;
+	pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/glass/drinkingglass{
+	pixel_x = 5;
+	pixel_y = 8
+	},
+/obj/item/paper/guides/christmas_cocktails{
+	base_pixel_x = -2;
+	base_pixel_y = -6
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"KB" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/cup/glass/shaker{
+	pixel_x = -11;
+	pixel_y = 6
+	},
+/obj/item/reagent_containers/condiment/gingerbread_spice{
+	pixel_x = -3;
+	pixel_y = 6
+	},
+/obj/item/paper/guides/christmas_cocktails{
+	base_pixel_x = 9;
+	base_pixel_y = 7
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"KC" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/cup/glass/drinkingglass{
+	pixel_x = -8;
+	pixel_y = 10
+	},
+/obj/item/reagent_containers/cup/glass/drinkingglass{
+	pixel_x = 2;
+	pixel_y = 11
+	},
+/obj/item/reagent_containers/cup/soda_cans/sol_dry{
+	pixel_x = 9;
+	pixel_y = 3
+	},
+/obj/item/reagent_containers/cup/soda_cans/sol_dry{
+	pixel_x = -3;
+	pixel_y = 2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Jq" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/kitchen/spoon{
+	pixel_x = -12;
+	pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/bowl{
+	pixel_y = 10
+	},
+/obj/item/food/egg{
+	pixel_x = -6
+	},
+/obj/item/food/egg{
+	pixel_x = 2
+	},
+/obj/item/food/egg{
+	pixel_x = 8;
+	pixel_y = 4
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Jr" = (
+/obj/structure/table/wood/fancy/red,
+/obj/item/paper/guides/christmas_recipes{
+	base_pixel_x = 2;
+	base_pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/glass/mug/tea{
+	pixel_x = 10;
+	pixel_y = 7
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Js" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/cup/glass/bottle/gin{
+	pixel_x = -10;
+	pixel_y = 17
+	},
+/obj/item/reagent_containers/cup/glass/bottle/sake{
+	pixel_y = 15
+	},
+/obj/item/reagent_containers/cup/glass/bottle/whiskey{
+	pixel_x = 11;
+	pixel_y = 17
+	},
+/obj/item/reagent_containers/cup/glass/bottle/vermouth{
+	pixel_x = -6;
+	pixel_y = 10
+	},
+/obj/item/reagent_containers/cup/glass/bottle/kahlua{
+	pixel_x = 4;
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/cup/glass/bottle/wine{
+	pixel_x = -11;
+	pixel_y = 6
+	},
+/obj/item/reagent_containers/cup/glass/bottle/cognac{
+	pixel_x = 12;
+	pixel_y = 6
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Jt" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/cup/glass/bottle/wine{
+	pixel_x = -10;
+	pixel_y = 18
+	},
+/obj/item/reagent_containers/cup/glass/bottle/tequila{
+	pixel_y = 16
+	},
+/obj/item/reagent_containers/cup/glass/bottle/patron{
+	pixel_x = 10;
+	pixel_y = 17
+	},
+/obj/item/reagent_containers/cup/glass/bottle/rum{
+	pixel_x = -6;
+	pixel_y = 10
+	},
+/obj/item/reagent_containers/cup/glass/bottle/hcider{
+	pixel_x = 7;
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/cup/glass/bottle/vodka{
+	pixel_y = 7
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Ju" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/cup/glass/bottle/vodka{
+	pixel_x = -12;
+	pixel_y = 18
+	},
+/obj/item/reagent_containers/cup/glass/bottle/wine{
+	pixel_x = -2;
+	pixel_y = 16
+	},
+/obj/item/reagent_containers/cup/glass/bottle/sake{
+	pixel_x = 9;
+	pixel_y = 14
+	},
+/obj/item/reagent_containers/cup/glass/bottle/whiskey{
+	pixel_x = -8;
+	pixel_y = 10
+	},
+/obj/item/reagent_containers/cup/glass/bottle/kahlua{
+	pixel_x = 3;
+	pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/glass/bottle/vermouth{
+	pixel_x = -14;
+	pixel_y = 6
+	},
+/obj/item/reagent_containers/cup/glass/bottle/gin{
+	pixel_x = 11;
+	pixel_y = 5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Jv" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/cup/glass/bottle/juice/eggnog{
+	pixel_x = -10;
+	pixel_y = 13
+	},
+/obj/item/reagent_containers/cup/glass/bottle/juice/cream{
+	pixel_y = 12
+	},
+/obj/item/reagent_containers/cup/glass/bottle/juice/orangejuice{
+	pixel_x = 10;
+	pixel_y = 11
+	},
+/obj/item/reagent_containers/cup/glass/bottle/juice/lemonjuice{
+	pixel_x = -6;
+	pixel_y = 3
+	},
+/obj/item/reagent_containers/cup/glass/bottle/juice/eggnog{
+	pixel_x = 5;
+	pixel_y = 5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Jw" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/food/grown/citrus/orange{
+	offset_at_init = 0;
+	pixel_x = -3;
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/cup/mortar{
+	pixel_x = 1;
+	pixel_y = 1
+	},
+/obj/item/pestle{
+	pixel_x = 12;
+	pixel_y = 5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Jy" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_x = 8;
+	pixel_y = 6
+	},
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_x = -10;
+	pixel_y = 10
+	},
+/obj/item/storage/box/drinkingglasses{
+	pixel_x = -2;
+	pixel_y = 4
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"Jz" = (
+/obj/structure/table/wood/baking_lodge{
+	dir = 4
+	},
+/obj/item/food/bread/plain{
+	pixel_y = 3
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
+"JA" = (
+/obj/structure/table/wood/baking_lodge,
+/obj/item/reagent_containers/cup/mixing_bowl{
+	pixel_x = -2;
+	pixel_y = 16
+	},
+/obj/item/kitchen/cookie_cutter/star{
+	pixel_x = -10;
+	pixel_y = 1
+	},
+/obj/item/kitchen/cookie_cutter/gingerbread_man{
+	pixel_x = 6
+	},
+/turf/open/floor/wood/parquet,
+/area/christmas_planet/lodge)
+"La" = (
+/obj/structure/bed/oversized/double{
+	dir = 4
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lb" = (
+/obj/item/fancy_pillow{
+	current_color = "pink";
+	current_form = "round";
+	pixel_x = 7;
+	pixel_y = -5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Le" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/lantern/on{
+	pixel_x = 6;
+	pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/glass/mug/tea{
+	pixel_x = -5;
+	pixel_y = 2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lf" = (
+/obj/item/kirbyplants/synthetic/plant29,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lh" = (
+/obj/structure/chair/comfy/beige{
+	dir = 4
+	},
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Li" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/cup/glass/mug/tea{
+	pixel_x = -7;
+	pixel_y = 5
+	},
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_x = 7;
+	pixel_y = 6
+	},
+/obj/item/food/cookie/snickerdoodle,
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lj" = (
+/obj/structure/chair/comfy/beige{
+	dir = 8
+	},
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lk" = (
+/obj/item/kirbyplants/organic/plant21,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lm" = (
+/obj/item/fancy_pillow{
+	current_color = "pink";
+	current_form = "round";
+	pixel_x = -7;
+	pixel_y = -5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lp" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/lantern/on{
+	pixel_x = -6;
+	pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/glass/mug/tea{
+	pixel_x = 5;
+	pixel_y = 2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lq" = (
+/obj/item/kirbyplants/synthetic/plant27,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lr" = (
+/obj/structure/chair/comfy/brown{
+	dir = 4
+	},
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Ls" = (
+/obj/structure/chair/comfy/brown{
+	dir = 8
+	},
+/turf/open/floor/carpet/red,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lt" = (
+/obj/item/fancy_pillow{
+	current_color = "teal";
+	current_form = "square";
+	pixel_x = 7;
+	pixel_y = -5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lw" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/lantern/on{
+	pixel_x = 6;
+	pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_x = -5;
+	pixel_y = 2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lx" = (
+/obj/structure/chair/comfy/brown{
+	dir = 4
+	},
+/turf/open/floor/carpet/green,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Ly" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/cup/glass/mug/tea{
+	pixel_x = -7;
+	pixel_y = 5
+	},
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_x = 7;
+	pixel_y = 6
+	},
+/obj/item/food/cookie/snickerdoodle,
+/turf/open/floor/carpet/green,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"Lz" = (
+/obj/structure/chair/comfy/brown{
+	dir = 8
+	},
+/turf/open/floor/carpet/green,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LA" = (
+/obj/item/fancy_pillow{
+	current_color = "teal";
+	current_form = "square";
+	pixel_x = -7;
+	pixel_y = -5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LD" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/lantern/on{
+	pixel_x = -6;
+	pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_x = 5;
+	pixel_y = 2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LE" = (
+/obj/structure/chair/comfy/beige{
+	dir = 4
+	},
+/turf/open/floor/carpet/green,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LF" = (
+/obj/structure/chair/comfy/beige{
+	dir = 8
+	},
+/turf/open/floor/carpet/green,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LG" = (
+/obj/item/fancy_pillow{
+	current_color = "teal";
+	current_form = "round";
+	pixel_x = 7;
+	pixel_y = -5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LJ" = (
+/obj/structure/chair/comfy/teal{
+	dir = 4
+	},
+/turf/open/floor/carpet/royalblue,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LK" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/cup/glass/mug/tea{
+	pixel_x = -7;
+	pixel_y = 5
+	},
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_x = 7;
+	pixel_y = 6
+	},
+/obj/item/food/cookie/snickerdoodle,
+/turf/open/floor/carpet/royalblue,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LL" = (
+/obj/structure/chair/comfy/teal{
+	dir = 8
+	},
+/turf/open/floor/carpet/royalblue,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LO" = (
+/obj/structure/chair/comfy/beige{
+	dir = 4
+	},
+/turf/open/floor/carpet/purple,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LP" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/cup/glass/mug/tea{
+	pixel_x = -7;
+	pixel_y = 5
+	},
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_x = 7;
+	pixel_y = 6
+	},
+/obj/item/food/cookie/snickerdoodle,
+/turf/open/floor/carpet/purple,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LQ" = (
+/obj/structure/chair/comfy/beige{
+	dir = 8
+	},
+/turf/open/floor/carpet/purple,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LR" = (
+/obj/item/fancy_pillow{
+	current_color = "pink";
+	current_form = "square";
+	pixel_x = 7;
+	pixel_y = -5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LT" = (
+/obj/item/fancy_pillow{
+	current_color = "pink";
+	current_form = "square";
+	pixel_x = -7;
+	pixel_y = -5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LV" = (
+/obj/item/fancy_pillow{
+	current_color = "teal";
+	current_form = "round";
+	pixel_x = -7;
+	pixel_y = -5
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"LY" = (
+/obj/structure/closet/crate/wooden{
+	name = "Christmas decorations"
+	},
+/obj/item/mistletoe,
+/obj/item/mistletoe,
+/obj/item/mistletoe,
+/obj/item/mistletoe,
+/obj/item/mistletoe,
+/obj/item/mistletoe,
+/obj/item/snowman_decorations,
+/obj/item/snowman_decorations,
+/obj/item/snowman_decorations,
+/obj/item/stack/wrapping_paper/xmas,
+/obj/item/stack/wrapping_paper/xmas,
+/obj/item/toy/xmas_cracker,
+/obj/item/toy/xmas_cracker,
+/obj/item/toy/xmas_cracker,
+/obj/item/toy/xmas_cracker,
+/obj/item/toy/xmas_cracker,
+/obj/item/toy/xmas_cracker,
+/obj/item/flashlight/flare/candle/infinite,
+/obj/item/flashlight/flare/candle/infinite,
+/obj/item/flashlight/flare/candle/infinite,
+/obj/item/flashlight/flare/candle/infinite,
+/obj/item/flashlight/flare/candle/infinite,
+/obj/item/flashlight/flare/candle/infinite,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"LZ" = (
+/obj/structure/closet/crate/wooden{
+	name = "Christmas outfits"
+	},
+/obj/item/clothing/head/costume/nova/christmas,
+/obj/item/clothing/head/costume/nova/christmas/green,
+/obj/item/clothing/suit/hooded/wintercoat/nova/christmas,
+/obj/item/clothing/suit/hooded/wintercoat/nova/christmas/green,
+/obj/item/clothing/shoes/winterboots/christmas,
+/obj/item/clothing/shoes/winterboots/christmas,
+/obj/item/clothing/neck/scarf/christmas,
+/obj/item/clothing/neck/scarf/christmas,
+/obj/item/clothing/head/costume/santa,
+/obj/item/clothing/under/costume/nova/christmas,
+/obj/item/clothing/under/costume/nova/christmas/croptop,
+/obj/item/clothing/head/beanie/christmas,
+/obj/item/clothing/head/costume/nova/christmas,
+/obj/item/clothing/head/costume/nova/christmas/green,
+/obj/item/clothing/suit/hooded/wintercoat/nova/christmas,
+/obj/item/clothing/suit/hooded/wintercoat/nova/christmas/green,
+/obj/item/clothing/shoes/winterboots/christmas,
+/obj/item/clothing/shoes/winterboots/christmas,
+/obj/item/clothing/neck/scarf/christmas,
+/obj/item/clothing/neck/scarf/christmas,
+/obj/item/clothing/head/costume/santa,
+/obj/item/clothing/under/costume/nova/christmas,
+/obj/item/clothing/under/costume/nova/christmas/croptop,
+/obj/item/clothing/head/beanie/christmas,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"Ma" = (
+/obj/structure/table/wood,
+/obj/item/stack/wrapping_paper/xmas{
+	pixel_x = -5;
+	pixel_y = 7
+	},
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_x = 8;
+	pixel_y = 8
+	},
+/obj/item/mistletoe{
+	pixel_x = 2;
+	pixel_y = 1
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"Mb" = (
+/obj/structure/table/wood,
+/obj/item/clothing/neck/scarf/christmas{
+	pixel_x = 4;
+	pixel_y = 9
+	},
+/obj/item/clothing/head/costume/santa{
+	pixel_x = -3;
+	pixel_y = 4
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"JB" = (
+/obj/item/bedsheet/red/double{
+	dir = 4;
+	pixel_x = -6;
+	pixel_y = -26
+	},
+/obj/item/toy/plush/beeplushie{
+	pixel_x = 3;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"JE" = (
+/obj/item/bedsheet/green/double{
+	dir = 4;
+	pixel_x = -6;
+	pixel_y = -26
+	},
+/obj/item/toy/plush/moth{
+	pixel_x = 3;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"JF" = (
+/obj/item/bedsheet/blue/double{
+	dir = 4;
+	pixel_x = -6;
+	pixel_y = -26
+	},
+/obj/item/toy/plush/lizard_plushie{
+	pixel_x = 3;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"JG" = (
+/obj/item/bedsheet/brown/double{
+	dir = 4;
+	pixel_x = -6;
+	pixel_y = -26
+	},
+/obj/item/toy/plush/beeplushie{
+	pixel_x = 3;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"JH" = (
+/obj/item/bedsheet/purple/double{
+	dir = 4;
+	pixel_x = -6;
+	pixel_y = -26
+	},
+/obj/item/toy/plush/lizard_plushie{
+	pixel_x = 3;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"JI" = (
+/obj/structure/bed/oversized/double{
+	dir = 8
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"JJ" = (
+/obj/item/bedsheet/brown/double{
+	dir = 8;
+	pixel_x = 6;
+	pixel_y = -26
+	},
+/obj/item/toy/plush/ratplush{
+	pixel_x = -3;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"JK" = (
+/obj/item/bedsheet/green/double{
+	dir = 8;
+	pixel_x = 6;
+	pixel_y = -26
+	},
+/obj/item/toy/plush/carpplushie{
+	pixel_x = -3;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"JL" = (
+/obj/item/bedsheet/purple/double{
+	dir = 8;
+	pixel_x = 6;
+	pixel_y = -26
+	},
+/obj/item/toy/plush/shark{
+	pixel_x = -3;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"JM" = (
+/obj/item/bedsheet/red/double{
+	dir = 8;
+	pixel_x = 6;
+	pixel_y = -26
+	},
+/obj/item/toy/plush/ratplush{
+	pixel_x = -3;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
+"JN" = (
+/obj/item/bedsheet/blue/double{
+	dir = 8;
+	pixel_x = 6;
+	pixel_y = -26
+	},
+/obj/item/toy/plush/shark{
+	pixel_x = -3;
+	pixel_y = -2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bedroom)
 
 (1,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
 aa
 aa
 aa
@@ -1577,6 +2781,573 @@ aa
 "}
 (2,1,1) = {"
 aa
+Sz
+Sz
+yK
+Sz
+XP
+yK
+yK
+Ch
+Sz
+td
+Sz
+Sz
+Sz
+Sz
+td
+Ch
+Ch
+Ch
+Ch
+td
+Sz
+Ch
+Ch
+Ch
+XP
+yK
+Sz
+Sz
+Ch
+td
+Sz
+Sz
+Ch
+Sz
+XP
+Ch
+Sz
+Sz
+Sz
+XP
+Ch
+Ch
+Sz
+Ch
+td
+Sz
+Sz
+yK
+Sz
+td
+Sz
+Ch
+yK
+Sz
+td
+Sz
+Ch
+Sz
+Sz
+XP
+Sz
+Sz
+yK
+Sz
+td
+Ch
+Sz
+Sz
+Sz
+XP
+Sz
+Sz
+Sz
+Sz
+td
+Sz
+Sz
+aa
+"}
+(3,1,1) = {"
+aa
+Ch
+yK
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+yK
+Ch
+Ch
+yK
+yK
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+yK
+Sz
+Sz
+Ch
+Ch
+yK
+Sz
+Ch
+Ch
+Sz
+Sz
+yK
+Sz
+Ch
+Sz
+Sz
+Sz
+yK
+Ch
+Ch
+Ch
+Sz
+Sz
+yK
+yK
+Sz
+Ch
+Ch
+Sz
+Ch
+yK
+Sz
+Sz
+Ch
+Ch
+yK
+Sz
+yK
+Ch
+Sz
+Ch
+Sz
+Ch
+aa
+"}
+(4,1,1) = {"
+aa
+Ch
+Sz
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+yK
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+ZO
+Sz
+Sz
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Ch
+yK
+Sz
+Ch
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+aa
+"}
+(5,1,1) = {"
+aa
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+yK
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+ZN
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+yK
+Sz
+Sz
+yK
+Sz
+yK
+Sz
+Sz
+Ch
+Sz
+yK
+Ch
+Sz
+aa
+"}
+(6,1,1) = {"
+aa
+yK
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
+Sz
+yK
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+ZN
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+ah
+ah
+am
+am
+ah
+ah
+ah
+am
+am
+ah
+ah
+ah
+Ch
+Ch
+Ch
+ZO
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+Sz
+yK
+yK
+Sz
+yK
+yK
+Ch
+Sz
+Sz
+aa
+"}
+(7,1,1) = {"
+aa
+Sz
+Ch
+yK
+yK
+Ch
+Ch
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+yK
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ah
+JX
+Kd
+br
+bt
+bs
+Ke
+Kf
+Kg
+Jz
+Qa
+ah
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+aa
+"}
+(8,1,1) = {"
+aa
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+ZX
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+am
+JY
+bE
+bE
+bE
+bE
+bE
+ai
+ai
+ai
+ai
+am
+Ch
+Ch
+Sz
+Sz
+Ch
+yK
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+aa
+"}
+(9,1,1) = {"
+aa
 Ch
 Sz
 yK
@@ -1589,9 +3360,9 @@ Sz
 td
 Sz
 Ch
-Sz
 Ch
-td
+Ch
+XP
 Sz
 Sz
 Ch
@@ -1614,34 +3385,49 @@ Ch
 XP
 Ch
 Sz
+Ch
+Ch
+XP
+am
+JZ
+bE
+bE
+bE
+bE
+bE
+ai
+ai
+ai
+ai
+am
+yK
+Ch
+XP
 Sz
+Sz
+Sz
+Ch
+XP
+Sz
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Sz
+yK
+td
+Ch
+yK
+Ch
 Sz
 td
 Ch
-Sz
-ah
-ah
-ah
-ah
-ah
-ah
-ah
-ah
-ah
-ah
-yK
-Ch
-XP
-Sz
-Sz
-Sz
-Ch
-XP
-Sz
 Ch
 aa
 "}
-(3,1,1) = {"
+(10,1,1) = {"
 aa
 Sz
 Ch
@@ -1655,9 +3441,9 @@ Ch
 Ch
 Ch
 Sz
-yK
-yK
-Sz
+Ch
+Ch
+Ch
 Sz
 yK
 Sz
@@ -1681,18 +3467,18 @@ Ch
 Sz
 Sz
 Sz
-yK
-Sz
-Sz
-Sz
+ZA
+Ch
 ah
-aq
-br
-bs
-bt
-bz
-by
-bx
+Ka
+bE
+Ki
+Kl
+bE
+JC
+Jr
+JD
+ai
 ai
 ah
 yK
@@ -1705,9 +3491,24 @@ Ch
 Ch
 Ch
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+yK
+Sz
+Sz
+yK
 aa
 "}
-(4,1,1) = {"
+(11,1,1) = {"
 aa
 Ch
 Ch
@@ -1721,9 +3522,9 @@ Sz
 Sz
 Ch
 yK
-Sz
-Sz
-yK
+Ch
+Ch
+Ch
 Ch
 Sz
 Sz
@@ -1748,15 +3549,15 @@ Ch
 Ch
 Ch
 Ch
-Sz
-Sz
-Sz
+Ch
 ah
-bu
+Kb
+bE
+Jx
+JA
 bE
 bE
-bE
-bE
+Kp
 ai
 ai
 ai
@@ -1770,10 +3571,25 @@ Ch
 Ch
 Ch
 yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+yK
+yK
+Sz
 Ch
 aa
 "}
-(5,1,1) = {"
+(12,1,1) = {"
 aa
 Sz
 Sz
@@ -1788,9 +3604,9 @@ yK
 Ch
 Ch
 Sz
-yK
 Ch
-Sz
+Ch
+Ch
 bG
 Ch
 Sz
@@ -1815,15 +3631,15 @@ Ch
 Ch
 Ch
 Ch
-Ch
-Ch
-ah
-bA
+am
+Jq
 bE
+Kj
+Km
 bE
-bE
-bE
-al
+JC
+Kq
+JD
 ai
 ai
 am
@@ -1837,9 +3653,24 @@ Zs
 Ch
 Ch
 Sz
+Sz
+Ch
+Ch
+Ch
+ZO
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+yK
 aa
 "}
-(6,1,1) = {"
+(13,1,1) = {"
 aa
 Sz
 Ch
@@ -1854,7 +3685,7 @@ Sz
 Sz
 Sz
 Sz
-Sz
+Ch
 Ch
 Ch
 Ch
@@ -1881,15 +3712,15 @@ Ch
 Ch
 Ch
 Ch
-Ch
-Ch
-ah
+am
 bv
 bE
+Kk
+Kn
 bE
 bE
-bE
-fl
+Kr
+ai
 ai
 ai
 am
@@ -1903,9 +3734,24 @@ Ch
 Ch
 yK
 Ch
+Sz
+Ch
+Ch
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Sz
+Sz
 aa
 "}
-(7,1,1) = {"
+(14,1,1) = {"
 aa
 Sz
 yK
@@ -1947,14 +3793,14 @@ Ch
 bG
 Ch
 Zs
-Ch
-Ch
 ah
 bw
+bE
+bE
+bE
 ai
-bB
-bC
-bD
+as
+as
 as
 as
 ai
@@ -1969,9 +3815,24 @@ Sz
 Ch
 Sz
 Sz
+Ch
+Ch
+Ch
+Sz
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
+Ch
 aa
 "}
-(8,1,1) = {"
+(15,1,1) = {"
 aa
 Ch
 Sz
@@ -2013,13 +3874,13 @@ Sz
 Ch
 Ch
 Ch
-Ch
-Ch
 ah
+at
+ai
+ai
 ai
 ai
 as
-bF
 as
 as
 as
@@ -2035,9 +3896,24 @@ Sz
 Sz
 yK
 Sz
+Ch
+Ch
+Ch
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
+Sz
 aa
 "}
-(9,1,1) = {"
+(16,1,1) = {"
 aa
 Ch
 Ch
@@ -2079,18 +3955,18 @@ Ch
 Ch
 Ch
 XP
-Ch
-Ch
 ah
-at
+Ks
+ai
+ai
+ai
 ai
 as
 as
 as
 as
-as
 ai
-au
+ah
 Ch
 Ch
 XP
@@ -2101,9 +3977,24 @@ Ch
 td
 Ch
 yK
+Ch
+Ch
+XP
+Sz
+ZV
+ZV
+ZV
+ZW
+ZV
+ZV
+ZV
+Ch
+XP
+Ch
+Sz
 aa
 "}
-(10,1,1) = {"
+(17,1,1) = {"
 aa
 Sz
 yK
@@ -2145,18 +4036,18 @@ yK
 ZO
 Ch
 Ch
-Ch
-Ch
 ah
+Js
 ai
 ai
-as
+Jw
+JU
 as
 as
 as
 as
 ai
-ah
+au
 Ch
 Ch
 Ch
@@ -2166,10 +4057,25 @@ Sz
 Ch
 Ch
 Sz
-Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+yK
+yK
 aa
 "}
-(11,1,1) = {"
+(18,1,1) = {"
 aa
 Ch
 Ch
@@ -2195,7 +4101,7 @@ Ch
 yK
 Zu
 Ch
-Ch
+ZZ
 Ch
 Sz
 yK
@@ -2211,12 +4117,12 @@ Ch
 Ch
 Ch
 Ch
-Ch
-Ch
-ah
+am
+Jt
 ai
 ai
-as
+KB
+ai
 as
 as
 as
@@ -2232,10 +4138,25 @@ Sz
 Ch
 Sz
 Ch
-yK
+Ch
+Ch
+Ch
+Ch
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
+Ch
 aa
 "}
-(12,1,1) = {"
+(19,1,1) = {"
 aa
 Ch
 Sz
@@ -2277,12 +4198,12 @@ Ch
 Ch
 Ch
 Ch
-Ch
-Ch
-ah
+am
+Ju
 ai
 ai
-ai
+bD
+JU
 ai
 ai
 ai
@@ -2298,10 +4219,25 @@ Ch
 yK
 Ch
 Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
 Sz
 aa
 "}
-(13,1,1) = {"
+(20,1,1) = {"
 aa
 Sz
 Sz
@@ -2342,16 +4278,16 @@ Ch
 Ch
 Ch
 Ch
-Ch
-Ch
 WM
 ah
-ak
-ai
-aq
+Jv
 ai
 ai
-ar
+KC
+ai
+ai
+ai
+ai
 ai
 az
 am
@@ -2365,9 +4301,24 @@ yK
 Sz
 Sz
 Ch
+Ch
+Ch
+yK
+Sz
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+yK
+Ch
+Sz
 aa
 "}
-(14,1,1) = {"
+(21,1,1) = {"
 aa
 Sz
 Sz
@@ -2409,14 +4360,14 @@ Ch
 Ch
 Ch
 Ch
-Ch
-Ch
 ah
-ak
-ai
-aA
-ai
-ai
+Kx
+Ky
+Kz
+Jy
+JU
+JW
+JV
 aA
 ai
 ai
@@ -2430,10 +4381,25 @@ Ch
 Ch
 Ch
 Sz
+ZY
 Ch
+Ch
+Ch
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Sz
+Sz
 aa
 "}
-(15,1,1) = {"
+(22,1,1) = {"
 aa
 Sz
 Ch
@@ -2475,16 +4441,16 @@ Sz
 Ch
 Ch
 Ch
-Ch
-Ch
 ah
 ah
+am
+am
 ah
 ah
+am
 ah
 ah
-ah
-ah
+am
 ah
 ah
 Ch
@@ -2497,9 +4463,24 @@ Ch
 Ch
 Ch
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+ZN
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
 aa
 "}
-(16,1,1) = {"
+(23,1,1) = {"
 aa
 Ch
 Sz
@@ -2551,7 +4532,7 @@ Sz
 Ch
 Ch
 XP
-Ch
+ar
 Ch
 Ch
 Ch
@@ -2563,9 +4544,24 @@ Zs
 XP
 Ch
 Sz
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Sz
+Ch
+td
+yK
+Sz
 aa
 "}
-(17,1,1) = {"
+(24,1,1) = {"
 aa
 Ch
 Sz
@@ -2629,9 +4625,24 @@ Ch
 Ch
 Ch
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Sz
+yK
+Ch
+Ch
+yK
 aa
 "}
-(18,1,1) = {"
+(25,1,1) = {"
 aa
 Ch
 Sz
@@ -2695,9 +4706,24 @@ Sz
 Sz
 Sz
 Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+yK
+Sz
+Sz
 aa
 "}
-(19,1,1) = {"
+(26,1,1) = {"
 aa
 Sz
 Sz
@@ -2746,6 +4772,10 @@ Ch
 YG
 Ch
 Ch
+ZA
+Ch
+Ch
+Ch
 Ch
 Ch
 Ch
@@ -2761,9 +4791,20 @@ Ch
 Ch
 Ch
 Sz
+Ch
+Sz
+Sz
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
 aa
 "}
-(20,1,1) = {"
+(27,1,1) = {"
 aa
 Sz
 Ch
@@ -2825,11 +4866,26 @@ Ch
 Ch
 Ch
 Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+yK
+Ch
 Sz
 Ch
 aa
 "}
-(21,1,1) = {"
+(28,1,1) = {"
 aa
 Ch
 Sz
@@ -2867,7 +4923,7 @@ Ba
 Ba
 Ba
 Ch
-GO
+Ch
 HA
 Ch
 Ch
@@ -2891,11 +4947,26 @@ Ch
 Ch
 Ch
 Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Sz
+Sz
+Sz
+yK
+Sz
+Ch
 Sz
 Sz
 aa
 "}
-(22,1,1) = {"
+(29,1,1) = {"
 aa
 Ch
 Ch
@@ -2959,9 +5030,24 @@ Ch
 Ch
 Sz
 Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
 aa
 "}
-(23,1,1) = {"
+(30,1,1) = {"
 aa
 Sz
 Sz
@@ -3025,9 +5111,24 @@ Ch
 bH
 Sz
 Ch
+Sz
+Ch
+XP
+Ch
+Ch
+Sz
+Sz
+td
+Ch
+Ch
+yK
+Sz
+td
+Sz
+yK
 aa
 "}
-(24,1,1) = {"
+(31,1,1) = {"
 bJ
 bK
 bL
@@ -3091,9 +5192,24 @@ Ch
 Ch
 yK
 Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+ZO
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
 aa
 "}
-(25,1,1) = {"
+(32,1,1) = {"
 bP
 bQ
 bR
@@ -3157,9 +5273,24 @@ Ch
 Ch
 Ch
 Sz
+yK
+Ch
+Ch
+Ch
+yK
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
 aa
 "}
-(26,1,1) = {"
+(33,1,1) = {"
 bV
 bW
 bX
@@ -3175,7 +5306,7 @@ Sz
 Ch
 Ch
 Sz
-Ch
+ZA
 Ch
 Ba
 Ba
@@ -3223,9 +5354,24 @@ Ch
 Ch
 Ch
 Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+yK
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
 aa
 "}
-(27,1,1) = {"
+(34,1,1) = {"
 cb
 cc
 cd
@@ -3289,9 +5435,24 @@ Ch
 Ch
 Sz
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+yK
+yK
 aa
 "}
-(28,1,1) = {"
+(35,1,1) = {"
 ch
 ci
 cj
@@ -3333,7 +5494,7 @@ Ch
 Ch
 Ch
 Ch
-Ch
+Sz
 Ch
 Ch
 Sz
@@ -3355,9 +5516,24 @@ Ch
 Ch
 Ch
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ZN
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
 aa
 "}
-(29,1,1) = {"
+(36,1,1) = {"
 cn
 co
 cp
@@ -3394,17 +5570,17 @@ Ba
 Ba
 Zx
 Ba
-Ch
-Ch
-Sz
-Ch
+ZY
 Ch
 Sz
 Ch
-yK
 Ch
 Ch
 yK
+yK
+yK
+Ch
+yK
 aF
 aF
 aF
@@ -3421,9 +5597,24 @@ Ch
 Ch
 Ch
 yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
 aa
 "}
-(30,1,1) = {"
+(37,1,1) = {"
 ct
 cu
 cv
@@ -3465,10 +5656,10 @@ Ch
 Ch
 Sz
 XP
-yK
+ZQ
 Ch
-yK
-Ch
+ZQ
+ZU
 XP
 aF
 aF
@@ -3487,9 +5678,24 @@ Zs
 XP
 yK
 Sz
+Ch
+Ch
+XP
+Ch
+Ch
+ZV
+ZV
+ZW
+ZV
+ZV
+ZV
+ZV
+XP
+Sz
+yK
 aa
 "}
-(31,1,1) = {"
+(38,1,1) = {"
 cz
 cA
 cB
@@ -3531,10 +5737,10 @@ yK
 Ch
 yK
 Sz
-Ch
-Ch
-Ch
-Ch
+aF
+aF
+aF
+WM
 Ch
 aF
 aF
@@ -3553,9 +5759,24 @@ Ch
 bG
 Ch
 Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
 aa
 "}
-(32,1,1) = {"
+(39,1,1) = {"
 cF
 cG
 cH
@@ -3596,11 +5817,11 @@ yK
 Ch
 Sz
 Sz
+aF
+aF
+ZP
+aF
 Ch
-Ch
-Ch
-Ch
-Sz
 Ch
 aF
 aF
@@ -3619,9 +5840,24 @@ Ch
 Sz
 Ch
 Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Sz
 aa
 "}
-(33,1,1) = {"
+(40,1,1) = {"
 cL
 cM
 cN
@@ -3662,10 +5898,10 @@ Ch
 Ch
 Ch
 Ch
-yK
-Ch
-Ch
-Ch
+aF
+aF
+aF
+aF
 Ch
 Ch
 aF
@@ -3685,9 +5921,24 @@ Ch
 yK
 Ch
 Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+yK
 aa
 "}
-(34,1,1) = {"
+(41,1,1) = {"
 cR
 cS
 cT
@@ -3728,11 +5979,11 @@ Sz
 Sz
 Ch
 yK
+yK
+ZR
 Ch
-Ch
-Ch
-Ch
-Ch
+ZR
+ZS
 Ch
 Ch
 aF
@@ -3750,10 +6001,25 @@ Ch
 Ch
 yK
 Sz
+ZZ
+Ch
+Ch
+yK
+Ch
 Sz
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+yK
 aa
 "}
-(35,1,1) = {"
+(42,1,1) = {"
 cX
 cY
 cZ
@@ -3794,13 +6060,13 @@ Ch
 Ch
 yK
 Sz
-Ch
-Ch
-Sz
-Ch
 Sz
 Ch
 Ch
+Ch
+ZT
+Ch
+Ch
 aF
 aF
 aF
@@ -3816,10 +6082,25 @@ Ch
 Ch
 Sz
 Sz
+Ch
+Ch
+Ch
 yK
+Ch
+Sz
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
 aa
 "}
-(36,1,1) = {"
+(43,1,1) = {"
 dd
 de
 df
@@ -3860,9 +6141,9 @@ Sz
 Ch
 yK
 Ch
+Sz
 Ch
-Ch
-Ch
+Sz
 Ch
 Ch
 Ch
@@ -3883,9 +6164,24 @@ Ch
 Sz
 Ch
 Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
 aa
 "}
-(37,1,1) = {"
+(44,1,1) = {"
 dj
 dk
 dl
@@ -3949,9 +6245,24 @@ Ch
 XP
 Ch
 Sz
+Ch
+Ch
+XP
+Ch
+Sz
+ZV
+ZV
+ZW
+ZV
+ZV
+ZV
+ZV
+XP
+yK
+Ch
 aa
 "}
-(38,1,1) = {"
+(45,1,1) = {"
 dp
 dq
 dr
@@ -4015,9 +6326,24 @@ Ch
 Ch
 Ch
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Sz
 aa
 "}
-(39,1,1) = {"
+(46,1,1) = {"
 aa
 Sz
 Sz
@@ -4080,10 +6406,25 @@ Ch
 Zs
 Ch
 Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
 Sz
 aa
 "}
-(40,1,1) = {"
+(47,1,1) = {"
 aa
 Sz
 Sz
@@ -4143,13 +6484,28 @@ Ch
 Ch
 Ch
 Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
 Sz
-Ch
-Ch
+Sz
 Sz
 aa
 "}
-(41,1,1) = {"
+(48,1,1) = {"
 aa
 Ch
 yK
@@ -4208,14 +6564,29 @@ Ch
 Ch
 Ch
 Ch
+Ch
 Sz
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+ZO
+Ch
 Sz
-Sz
+yK
+Ch
+yK
 Sz
 aa
 "}
-(42,1,1) = {"
+(49,1,1) = {"
 aa
 Sz
 Sz
@@ -4279,9 +6650,24 @@ Ch
 Sz
 Ch
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+yK
+yK
+Ch
+Sz
+Sz
 aa
 "}
-(43,1,1) = {"
+(50,1,1) = {"
 aa
 yK
 Sz
@@ -4291,7 +6677,7 @@ Sz
 Sz
 yK
 Ch
-Ch
+ZA
 Ch
 Ch
 Ch
@@ -4345,9 +6731,24 @@ yK
 Ch
 Ch
 yK
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+yK
+Sz
+Sz
+Ch
+Sz
+Sz
 aa
 "}
-(44,1,1) = {"
+(51,1,1) = {"
 aa
 Sz
 Sz
@@ -4411,9 +6812,24 @@ Sz
 td
 Sz
 Sz
+yK
+Sz
+XP
+Ch
+Ch
+Ch
+Ch
+td
+Ch
+Sz
+Ch
+yK
+td
+yK
+Sz
 aa
 "}
-(45,1,1) = {"
+(52,1,1) = {"
 aa
 Ch
 Sz
@@ -4467,7 +6883,7 @@ Ch
 Ch
 Ch
 Ch
-Ch
+ZA
 Ch
 Ch
 Sz
@@ -4477,9 +6893,24 @@ Ch
 Ch
 Ch
 Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+yK
+Sz
+Ch
+Sz
+Sz
+Ch
+Sz
 aa
 "}
-(46,1,1) = {"
+(53,1,1) = {"
 aa
 Sz
 yK
@@ -4543,9 +6974,24 @@ Sz
 Ch
 Sz
 Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+yK
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
 aa
 "}
-(47,1,1) = {"
+(54,1,1) = {"
 aa
 Sz
 Ch
@@ -4609,9 +7055,24 @@ Sz
 Sz
 Sz
 Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+yK
+Sz
+Ch
+Sz
+Ch
 aa
 "}
-(48,1,1) = {"
+(55,1,1) = {"
 aa
 Sz
 Sz
@@ -4675,9 +7136,24 @@ Sz
 Ch
 Sz
 Sz
+Sz
+ZN
+Ch
+Ch
+Ch
+yK
+yK
+Sz
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+Ch
 aa
 "}
-(49,1,1) = {"
+(56,1,1) = {"
 aa
 Sz
 Sz
@@ -4741,9 +7217,24 @@ yK
 Sz
 Ch
 Sz
+yK
+yK
+Ch
+Ch
+Ch
+Sz
+Sz
+yK
+Ch
+yK
+Sz
+Ch
+Sz
+Sz
+Ch
 aa
 "}
-(50,1,1) = {"
+(57,1,1) = {"
 aa
 Ch
 Sz
@@ -4807,9 +7298,24 @@ Ch
 Sz
 Sz
 Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+yK
+Ch
+yK
+Ch
+Sz
 aa
 "}
-(51,1,1) = {"
+(58,1,1) = {"
 aa
 Ch
 Sz
@@ -4873,9 +7379,24 @@ Sz
 XP
 Ch
 Sz
+Ch
+Ch
+XP
+Ch
+Ch
+Sz
+Ch
+XP
+Ch
+Sz
+Ch
+Sz
+XP
+Ch
+Ch
 aa
 "}
-(52,1,1) = {"
+(59,1,1) = {"
 aa
 Sz
 yK
@@ -4913,7 +7434,7 @@ Ch
 Ch
 SQ
 Sz
-Ch
+ZY
 Ch
 Ch
 Ch
@@ -4937,11 +7458,26 @@ Sz
 Sz
 yK
 Ch
+Ch
+Ch
 Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+yK
 Sz
 aa
 "}
-(53,1,1) = {"
+(60,1,1) = {"
 aa
 Ch
 Sz
@@ -5000,14 +7536,29 @@ dF
 aa
 Sz
 Ch
-yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+ZA
+Ch
+Sz
 Sz
 Ch
 Sz
-Ch
+Sz
 aa
 "}
-(54,1,1) = {"
+(61,1,1) = {"
 aa
 Ch
 Sz
@@ -5065,15 +7616,30 @@ dw
 aa
 aa
 Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
 Sz
-yK
-Ch
-Ch
-yK
+Sz
+Sz
+Sz
 Sz
 aa
 "}
-(55,1,1) = {"
+(62,1,1) = {"
 aa
 Sz
 Sz
@@ -5136,10 +7702,25 @@ Ch
 Ch
 Ch
 Sz
-Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+yK
+Ch
 aa
 "}
-(56,1,1) = {"
+(63,1,1) = {"
 aa
 Sz
 Ch
@@ -5170,7 +7751,7 @@ Ch
 yK
 Ch
 Ch
-Ch
+ZA
 Ch
 Ch
 yK
@@ -5203,9 +7784,24 @@ Ch
 yK
 Ch
 Ch
+Ch
+Ch
+ZO
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
+Sz
 aa
 "}
-(57,1,1) = {"
+(64,1,1) = {"
 aa
 Ch
 Sz
@@ -5220,7 +7816,7 @@ Sz
 Ch
 Ch
 Ch
-Ch
+ZZ
 Ch
 Ch
 Ch
@@ -5269,9 +7865,24 @@ yK
 Ch
 yK
 yK
+Ch
+Ch
+Ch
+Sz
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Sz
+yK
+Sz
 aa
 "}
-(58,1,1) = {"
+(65,1,1) = {"
 aa
 yK
 Sz
@@ -5307,7 +7918,7 @@ ao
 ab
 ab
 ab
-af
+Ma
 af
 af
 ag
@@ -5334,10 +7945,25 @@ ab
 ab
 ab
 yK
+Ch
+Ch
+Ch
+XP
 Sz
+ZV
+ZV
+ZV
+ZW
+ZV
+ZV
+ZV
+Ch
+XP
+Ch
+Ch
 aa
 "}
-(59,1,1) = {"
+(66,1,1) = {"
 aa
 yK
 Sz
@@ -5356,24 +7982,24 @@ bG
 Sz
 ab
 ap
-aw
-aw
-aw
 ap
+ap
+ap
+Lq
+ab
+Lq
+ap
+ap
+ap
+Lk
 ab
 ap
-aw
-aw
-aw
 ap
+ap
+ap
+Lf
 ab
-ap
-aw
-aw
-aw
-ap
-ab
-af
+LY
 ag
 aB
 ag
@@ -5381,29 +8007,44 @@ af
 af
 ay
 ab
+Lq
 ap
-aw
-aw
-aw
 ap
+ap
+Lk
 ab
 ap
-aw
-aw
-aw
 ap
+ap
+ap
+Lq
 ab
+Lf
 ap
-aw
-aw
-aw
 ap
+ap
+Lk
 ab
 Ch
-Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+yK
+Ch
 aa
 "}
-(60,1,1) = {"
+(67,1,1) = {"
 aa
 Sz
 Ch
@@ -5421,23 +8062,23 @@ Ch
 Ch
 Ch
 ab
-aC
+LO
 aO
 aO
-aO
-aN
+LR
+La
 ab
-ap
+LG
+La
 aE
 aE
-aE
-aC
+LE
 ab
-aG
+Lr
 aD
 aD
-aD
-ap
+LR
+La
 ab
 af
 ag
@@ -5447,29 +8088,44 @@ af
 aM
 aL
 ab
-aK
+LG
+La
 aJ
 aJ
-aJ
-aI
+LJ
 ab
-aG
+Lx
 aE
 aE
-aE
-ap
+Lt
+La
 ab
-ap
+Lb
+La
 aD
 aD
-aD
-aC
+Lh
 ab
 Sz
-Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
+Ch
 aa
 "}
-(61,1,1) = {"
+(68,1,1) = {"
 aa
 Sz
 Sz
@@ -5487,23 +8143,23 @@ Ch
 Ch
 Ch
 ab
-aS
+LP
 aO
 aO
-aO
-aR
+JH
+ap
 ab
-aR
+JE
+ap
 aE
 aE
-aE
-aP
+Ly
 ab
-aP
+Li
 aD
 aD
-aD
-aV
+JG
+ap
 ab
 aU
 ag
@@ -5513,29 +8169,44 @@ af
 af
 aT
 ab
-aR
+JF
+ap
 aJ
 aJ
-aJ
-aS
+LK
 ab
-aS
+Ly
 aE
 aE
-aE
-aR
+JE
+ap
 ab
-aQ
+JB
+ap
 aD
 aD
-aD
-aP
+Li
 ab
 Sz
 Ch
+Ch
+Ch
+Ch
+Sz
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
+Ch
 aa
 "}
-(62,1,1) = {"
+(69,1,1) = {"
 aa
 Ch
 Sz
@@ -5553,23 +8224,23 @@ Ch
 Ch
 yK
 ab
-aW
+LQ
 aO
 aO
 aO
-ap
+Lw
 ab
-aX
+Le
 aE
 aE
 aE
-aW
+LF
 ab
-aY
+Ls
 aD
 aD
 aD
-aR
+Lw
 ab
 af
 ag
@@ -5579,29 +8250,44 @@ af
 aM
 aL
 ab
-ap
+Le
 aJ
 aJ
 aJ
-aZ
+LL
 ab
-aY
+Lz
 aE
 aE
 aE
-aX
+Lw
 ab
-aR
+Le
 aD
 aD
 aD
-aW
+Lj
 ab
 Ch
+Ch
+Ch
+Ch
 Sz
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Ch
+Ch
 aa
 "}
-(63,1,1) = {"
+(70,1,1) = {"
 aa
 Sz
 Sz
@@ -5637,7 +8323,7 @@ aD
 aD
 ap
 ab
-af
+LZ
 ag
 ba
 ag
@@ -5664,10 +8350,25 @@ aD
 ap
 ab
 Sz
+Ch
+Ch
+Ch
+Ch
 Sz
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+yK
+Ch
+Ch
 aa
 "}
-(64,1,1) = {"
+(71,1,1) = {"
 bJ
 dI
 dJ
@@ -5703,7 +8404,7 @@ ap
 ap
 bc
 ab
-af
+Mb
 af
 af
 ag
@@ -5731,9 +8432,24 @@ bb
 ab
 Ch
 Ch
+Ch
+Ch
+Ch
+Ch
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+ZV
+Ch
+Ch
+Sz
+Sz
 aa
 "}
-(65,1,1) = {"
+(72,1,1) = {"
 bP
 dN
 dO
@@ -5797,9 +8513,24 @@ ab
 ab
 Sz
 Sz
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+ZN
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Sz
 aa
 "}
-(66,1,1) = {"
+(73,1,1) = {"
 bV
 dS
 dT
@@ -5863,9 +8594,24 @@ ay
 ab
 Sz
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
 aa
 "}
-(67,1,1) = {"
+(74,1,1) = {"
 cb
 dX
 dY
@@ -5929,9 +8675,24 @@ af
 ac
 Sz
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+yK
+Ch
+Sz
+Sz
 aa
 "}
-(68,1,1) = {"
+(75,1,1) = {"
 ch
 ec
 ed
@@ -5995,9 +8756,24 @@ an
 ab
 Sz
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
 aa
 "}
-(69,1,1) = {"
+(76,1,1) = {"
 cn
 eh
 ei
@@ -6061,9 +8837,24 @@ ab
 ab
 Sz
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+yK
+Sz
+Ch
+Ch
+Sz
+Ch
 aa
 "}
-(70,1,1) = {"
+(77,1,1) = {"
 ct
 em
 en
@@ -6076,7 +8867,7 @@ Ch
 Ch
 Ch
 Sz
-Ch
+ZY
 Ch
 Ch
 Ch
@@ -6127,9 +8918,24 @@ bc
 ab
 Sz
 Sz
+ZA
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Ch
+Ch
 aa
 "}
-(71,1,1) = {"
+(78,1,1) = {"
 cz
 er
 es
@@ -6193,9 +8999,24 @@ ap
 ab
 Sz
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+yK
+Ch
+Sz
+Sz
 aa
 "}
-(72,1,1) = {"
+(79,1,1) = {"
 cF
 ew
 ex
@@ -6213,23 +9034,23 @@ Ch
 Ch
 Sz
 ab
-aR
+LD
 aJ
 aJ
 aJ
-aI
+LJ
 ab
-aG
+Lx
 aE
 aE
 aE
-ap
+Lp
 ab
-aQ
+LD
 aD
 aD
 aD
-aC
+Lh
 ab
 bj
 bh
@@ -6239,29 +9060,44 @@ bh
 bh
 af
 ab
-aC
+LO
 aO
 aO
 aO
-aR
+Lp
 ab
-ap
+LD
 aE
 aE
 aE
-aC
+LE
 ab
-aG
+Lr
 aD
 aD
 aD
-aV
+Lp
 ab
+Sz
+Sz
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Sz
+Ch
+Ch
+td
 Sz
 Sz
 aa
 "}
-(73,1,1) = {"
+(80,1,1) = {"
 cL
 eB
 eC
@@ -6279,23 +9115,23 @@ Ch
 Ch
 Sz
 ab
-aK
+JN
+JI
 aJ
 aJ
-aJ
-aS
+LK
 ab
-aS
+Ly
 aE
 aE
-aE
-aR
+JK
+JI
 ab
-aR
+JM
+JI
 aD
 aD
-aD
-aP
+Li
 ab
 bl
 bh
@@ -6305,29 +9141,44 @@ bh
 bh
 af
 ab
-aS
+LP
 aO
 aO
-aO
-aN
+JL
+JI
 ab
-aR
+JK
+JI
 aE
 aE
-aE
-aP
+Ly
 ab
-aP
+Li
 aD
 aD
-aD
-aR
+JJ
+JI
 ab
 Sz
 yK
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+yK
+Sz
+Sz
 aa
 "}
-(74,1,1) = {"
+(81,1,1) = {"
 cR
 eG
 eH
@@ -6345,23 +9196,23 @@ Ch
 Ch
 Sz
 ab
-ap
+LA
 aJ
 aJ
 aJ
-aZ
+LL
 ab
-aY
+Lz
 aE
 aE
-aE
-aX
-ab
+LV
 ap
+ab
+LT
 aD
 aD
 aD
-aW
+Lj
 ab
 bn
 bh
@@ -6371,29 +9222,44 @@ bh
 bh
 af
 ab
-aW
+LQ
 aO
 aO
-aO
+Lm
 ap
 ab
-aX
+LA
 aE
 aE
 aE
-aW
+LF
 ab
-aY
+Ls
 aD
 aD
-aD
+Lm
 ap
 ab
 Ch
 Sz
+yK
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+yK
+yK
+Sz
+Sz
+Ch
 aa
 "}
-(75,1,1) = {"
+(82,1,1) = {"
 cX
 eL
 eM
@@ -6411,22 +9277,22 @@ Ch
 Ch
 Ch
 ab
+Lq
 ap
-aw
-aw
-aw
 ap
-ab
 ap
-aw
-aw
-aw
 ap
 ab
+Lk
 ap
-aw
-aw
-aw
+ap
+ap
+Lf
+ab
+Lq
+ap
+ap
+ap
 ap
 ab
 bp
@@ -6437,29 +9303,44 @@ bh
 bh
 bo
 ab
+Lk
 ap
-aw
-aw
-aw
+ap
+ap
+Lq
+ab
+Lf
+ap
+ap
+ap
 ap
 ab
+Lk
 ap
-aw
-aw
-aw
 ap
-ab
 ap
-aw
-aw
-aw
-ap
+Lq
 ab
 Sz
 Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
 aa
 "}
-(76,1,1) = {"
+(83,1,1) = {"
 dd
 eQ
 eR
@@ -6523,9 +9404,24 @@ ab
 ab
 Sz
 Sz
+ZX
+Ch
+Ch
+Ch
+Ch
+Sz
+ZO
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
 aa
 "}
-(77,1,1) = {"
+(84,1,1) = {"
 dj
 eV
 eW
@@ -6589,9 +9485,24 @@ Ch
 bI
 Ch
 Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Sz
+yK
+Sz
 aa
 "}
-(78,1,1) = {"
+(85,1,1) = {"
 dp
 fa
 fb
@@ -6655,9 +9566,24 @@ Ch
 Ch
 Ch
 Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
+Sz
 aa
 "}
-(79,1,1) = {"
+(86,1,1) = {"
 aa
 Sz
 Sz
@@ -6671,7 +9597,7 @@ Ch
 Ch
 Ch
 WM
-Sz
+Ch
 Ch
 Ch
 Sz
@@ -6687,11 +9613,6 @@ Sz
 yK
 Ch
 Sz
-Ch
-Ch
-yK
-Ch
-Ch
 Ch
 Ch
 yK
@@ -6699,6 +9620,11 @@ Ch
 Ch
 Ch
 Ch
+yK
+Ch
+Ch
+Ch
+Ch
 Ch
 Ch
 yK
@@ -6720,24 +9646,39 @@ Sz
 Ch
 Sz
 Ch
+Ch
+Ch
+Ch
+td
+Sz
+Ch
+yK
+Ch
+XP
+Ch
+Ch
+Sz
+yK
+td
+Sz
 Sz
 aa
 "}
-(80,1,1) = {"
+(87,1,1) = {"
 aa
 Sz
 Ch
 Sz
-Sz
-Sz
-Ch
-Sz
-Ch
+aa
+aa
+aa
+aa
+aa
 Sz
 yK
 Ch
-Sz
-Sz
+Ch
+Ch
 Ch
 Sz
 yK
@@ -6760,9 +9701,9 @@ yK
 yK
 Ch
 Ch
-yK
 Ch
-yK
+Ch
+Ch
 Ch
 Ch
 Ch
@@ -6787,88 +9728,202 @@ Sz
 yK
 Sz
 Ch
-aa
-"}
-(81,1,1) = {"
-aa
-Sz
-Sz
-yK
-Sz
 Ch
-Sz
-yK
-Sz
-Sz
-Sz
-yK
-Sz
-Sz
-Sz
-Sz
 Ch
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
 Ch
-Sz
-Ch
-Sz
-Sz
-yK
-Sz
-Sz
-Sz
-Sz
 Ch
 Sz
 Sz
 Ch
 Ch
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
+Ch
+Ch
 yK
 Ch
 Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Ch
-Ch
 Sz
 Sz
 aa
 "}
-(82,1,1) = {"
+(88,1,1) = {"
+aa
+Sz
+aa
+aa
+aa
+Ja
+Jb
+Ja
+aa
+aa
+aa
+yK
+Ch
+ZX
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+yK
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Ch
+yK
+aa
+"}
+(89,1,1) = {"
+aa
+aa
+aa
+Ja
+Jj
+Ja
+Ja
+Ja
+Ja
+Ja
+aa
+aa
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Sz
+yK
+Ch
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+ZZ
+Ch
+Sz
+Sz
+yK
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+yK
+Sz
+Sz
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Sz
+Sz
+Sz
+aa
+"}
+(90,1,1) = {"
+aa
+aa
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Jh
+Ja
 aa
 Ch
 Ch
-yK
-yK
-Sz
-Ch
-Sz
 Ch
 Ch
-Ch
-Sz
-yK
 Sz
 Sz
 Sz
@@ -6876,33 +9931,14 @@ Sz
 Sz
 Sz
 yK
-Ch
-Ch
-Sz
-Ch
-Sz
-Sz
-Sz
-Sz
-Sz
-Ch
-Sz
-Ch
-Sz
-Sz
-Sz
-Ch
-Sz
-Sz
 yK
 Sz
-yK
-Ch
 Sz
 Sz
 Sz
-Ch
-Ch
+Sz
+Sz
+Sz
 Sz
 Sz
 yK
@@ -6910,84 +9946,631 @@ Sz
 Ch
 Sz
 Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+yK
+Ch
+Sz
+Sz
+Ch
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+ZN
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Sz
+yK
+Ch
+aa
+"}
+(91,1,1) = {"
+aa
+aa
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Jk
+Ja
+Jl
+Ja
+Ch
+Sz
+Ch
+Ch
+Sz
+Ch
+Sz
+yK
+Sz
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+ZO
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Ch
+yK
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+yK
+Sz
+Sz
+yK
+yK
+Ch
+Sz
+aa
+"}
+(92,1,1) = {"
+aa
+Ja
+Je
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Jp
+aa
+Sz
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+aa
+"}
+(93,1,1) = {"
+aa
+Jd
+Jf
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+aa
+yK
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Ch
+Ch
+XP
+Ch
+Ch
+Sz
+Ch
+td
+Ch
+Ch
+Sz
+Ch
+td
+Sz
+yK
+aa
+"}
+(94,1,1) = {"
+aa
+Ja
+Jg
+Ja
+Ja
+Ja
+Jc
+Ja
+Ja
+Ja
+Jo
+Ja
+aa
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+yK
+Sz
+yK
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+aa
+"}
+(95,1,1) = {"
+aa
+aa
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Ja
+Jm
+Ja
+aa
+aa
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Ch
+yK
+Sz
+Sz
+Ch
+Ch
+yK
+Ch
+Sz
+Ch
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+ZN
+Sz
+Ch
+Ch
+Ch
+Ch
+yK
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+yK
+Ch
+Sz
+Ch
+Ch
+Sz
+Sz
+aa
+"}
+(96,1,1) = {"
+aa
+aa
+aa
+Jh
+Ji
+Ja
+Ja
+Ja
+Ja
+Jn
+Ja
+aa
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+Ch
+Ch
+Ch
+Ch
+Ch
+Sz
+Sz
+Ch
+Sz
 Sz
 Sz
 yK
 Sz
 Sz
+Sz
+Sz
 Ch
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+yK
+Sz
+Sz
+Sz
+Ch
+Sz
+Sz
+Ch
+yK
+Ch
+Sz
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+yK
+Ch
+Sz
+yK
+yK
+Sz
+Sz
+aa
+"}
+(97,1,1) = {"
+aa
+Ch
+aa
+Ja
+aa
+aa
+Ja
+Ja
+Ja
+aa
+aa
+aa
+Sz
+Sz
+Sz
+Ch
+Ch
+Sz
+Sz
+Ch
+Ch
+yK
+Sz
+Ch
+yK
+Sz
+Sz
+Sz
+Sz
+Ch
+Sz
+yK
+Sz
+Ch
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Sz
+Ch
+yK
+Sz
+Sz
+Ch
+Sz
+Ch
+Sz
+Ch
+Sz
+Sz
+Sz
+yK
+Sz
+Ch
+Ch
+Sz
+Sz
+yK
+Ch
+Sz
+Sz
+Ch
+yK
+yK
+Ch
+Ch
+Sz
+Ch
+Sz
+yK
+Sz
 Sz
 Sz
 Ch
 aa
 "}
-(83,1,1) = {"
+(98,1,1) = {"
 aa
-Ch
-Sz
-Ch
-Ch
-Sz
-Ch
-Sz
-Ch
-Sz
-Ch
-Sz
-Sz
-Ch
-Sz
-Ch
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-yK
-yK
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-Sz
-yK
-Sz
-Ch
-Sz
-Sz
-Sz
-Sz
-Ch
-Sz
-Ch
-Sz
-Sz
-Ch
-yK
-Ch
-Sz
-Sz
-Ch
-Sz
-Sz
-Ch
-Ch
-Sz
-Sz
-Ch
-Ch
-Sz
-Sz
-Ch
-Sz
 aa
-"}
-(84,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
 aa
 aa
 aa

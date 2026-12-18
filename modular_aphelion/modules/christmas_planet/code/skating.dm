@@ -1,23 +1,33 @@
-/obj/structure/skate_rack
-	name = "ice skate rack"
-	desc = "Ice skates lined up neatly in a row, ripe for taking."
-	icon = 'modular_aphelion/modules/christmas_planet/icons/skates.dmi'
-	icon_state = "rack"
+/obj/structure/winter_equipment_rack
+	abstract_type = /obj/structure/winter_equipment_rack
 	anchored = TRUE
 	density = TRUE
+	icon_state = "rack"
+	/// Equipment issued to each visitor.
+	var/loan_type
+	/// Shown when a visitor has already taken their equipment.
+	var/limit_message
 	/// Like the foraging spots, remember each visitor even if they change bodies.
 	var/list/borrowers = list()
 
-/obj/structure/skate_rack/attack_hand(mob/living/user, list/modifiers)
+/obj/structure/winter_equipment_rack/attack_hand(mob/living/user, list/modifiers)
 	. = ..()
 	if(. || !user.ckey || !user.can_perform_action(src))
 		return
 	if(borrowers[user.ckey])
-		balloon_alert(user, "one pair per guest!")
+		balloon_alert(user, limit_message)
 		return TRUE
 	borrowers[user.ckey] = TRUE
-	user.put_in_hands(new /obj/item/clothing/shoes/ice_skates(drop_location()))
+	user.put_in_hands(new loan_type(drop_location()))
 	return TRUE
+
+/obj/structure/skate_rack
+	parent_type = /obj/structure/winter_equipment_rack
+	name = "ice skate rack"
+	desc = "Ice skates lined up neatly in a row, ripe for taking."
+	icon = 'modular_aphelion/modules/christmas_planet/icons/skates.dmi'
+	loan_type = /obj/item/clothing/shoes/ice_skates
+	limit_message = "one pair per guest!"
 
 /obj/item/clothing/shoes/ice_skates
 	name = "ice skates"
@@ -55,7 +65,11 @@
 	smoothing_groups = SMOOTH_GROUP_TURF_OPEN + SMOOTH_GROUP_FLOOR_ICE
 	canSmoothWith = SMOOTH_GROUP_FLOOR_ICE
 	tiled_turf = FALSE
-	floor_tile = null
+	overfloor_placed = FALSE
+	rcd_proof = TRUE
+
+/turf/open/floor/christmas_lake/ScrapeAway(amount, flags)
+	return src
 
 /turf/open/floor/christmas_lake/Initialize(mapload)
 	. = ..()

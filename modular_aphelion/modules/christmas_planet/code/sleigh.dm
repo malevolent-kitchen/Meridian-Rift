@@ -214,7 +214,7 @@
 
 /obj/item/hand_item/sleigh_reins
 	name = "sleigh reins"
-	desc = "Two leather reins looped through a brass grip. Give them a shake to signal the puller."
+	desc = "Give the reins a shake to let whoever's pulling the sleigh know you're ready. A 'please' wouldn't hurt."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/reins.dmi'
 	icon_state = "reins"
 	inhand_icon_state = null

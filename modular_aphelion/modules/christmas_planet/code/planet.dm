@@ -12,6 +12,18 @@
 	base_lighting_alpha = 195
 	base_lighting_color = "#aacdfc"
 	outdoors = TRUE
+	ambient_buzz = null
+	ambience_index = null
+
+/// Stop any station sound already playing, including for visitors carried across the rift.
+/area/christmas_planet/Entered(atom/movable/arrived, area/old_area)
+	. = ..()
+	if(istype(old_area, /area/christmas_planet))
+		return
+	for(var/mob/visitor as anything in arrived.important_recursive_contents?[RECURSIVE_CONTENTS_CLIENT_MOBS])
+		if(visitor.ambience_tracked_area != src)
+			visitor.update_ambience_area(src)
+		visitor.stop_sound_channel(CHANNEL_AMBIENCE)
 
 /area/christmas_planet/lodge
 	name = "Pinewood Lodge"
@@ -97,6 +109,12 @@ GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 /datum/status_effect/christmas_chill/on_remove()
 	owner.remove_movespeed_modifier(/datum/movespeed_modifier/status_effect/christmas_chill)
 
+/// The village's soft wood breaks more easily, including logs left by felling a pine.
+/obj/item/grown/log/tree/Initialize(mapload, obj/item/seeds/new_seed)
+	. = ..()
+	if(istype(get_area(src), /area/christmas_planet))
+		modify_max_integrity(30)
+
 /// The distant scenery is visible through the whole drop, but the ridge is solid.
 /turf/closed/indestructible/christmas_valley
 	name = "valley overlook"
@@ -130,6 +148,11 @@ GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 /obj/structure/fireplace/christmas_planet/Initialize(mapload)
 	. = ..()
 	ignite()
+
+/// Keep the starting flame and light level. An infinite timer falls outside the fireplace's visual ranges.
+/obj/structure/fireplace/christmas_planet/process(seconds_per_tick)
+	flame_expiry_timer = world.time + initial(fuel_added)
+	return ..()
 
 /obj/structure/christmas_lantern
 	name = "festive lantern"
@@ -194,7 +217,8 @@ GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 	pixel_y = -16 + ((start.y + end.y) / 2 - y) * ICON_SIZE_Y
 	var/width = (end.x - start.x) > 10 ? 14 : 7
 	icon_state = width == 14 ? "long" : "short"
-	appearance_flags &= ~PIXEL_SCALE
+	// Keep the visible ends of the wire when its midpoint leaves view.
+	appearance_flags &= ~(TILE_BOUND | PIXEL_SCALE)
 	transform = matrix((end.x - start.x) / width, 0, 0, (end.y - start.y) / width, 1, 0)
 	update_appearance(UPDATE_OVERLAYS)
 	var/area/christmas_planet/woods = get_area(src)
@@ -248,8 +272,8 @@ GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 		return
 	var/datum/turf_reservation/reservation = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
 	var/turf/start = reservation.bottom_left_turfs[1]
-	// The snow between the two lanterns at (20, 9) in the template.
-	var/turf/open/arrival = locate(start.x + 19, start.y + 8, start.z)
+	// The snow between the two lanterns at (27, 24) in the template.
+	var/turf/open/arrival = locate(start.x + 26, start.y + 23, start.z)
 	var/obj/effect/portal/wind_rift/christmas_planet/portal = locate() in arrival
 	if(!portal)
 		if(!is_valid_teleport_turf(arrival, entry.loc) || !is_valid_teleport_turf(entry, arrival.loc) || (locate(/obj/effect/portal) in entry))
@@ -289,6 +313,17 @@ GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 
 /obj/effect/portal/wind_rift/christmas_planet/examine(mob/user)
 	return list("<i>[desc]</i>")
+
+/// Throws end on impact, before Bumped teleports the item. Let it emerge clear of the return portal.
+/obj/effect/portal/wind_rift/christmas_planet/teleport(atom/movable/moving, force = FALSE)
+	var/direction = get_dir(moving, src)
+	. = ..()
+	if(!. || !isitem(moving) || moving.anchored || moving.loc != linked?.loc)
+		return
+	for(var/way in list(direction, EAST, WEST, NORTH, SOUTH))
+		var/turf/open/landing = get_step(moving, way)
+		if(istype(landing) && !landing.is_blocked_turf() && !(locate(/obj/effect/portal) in landing) && moving.Move(landing, way))
+			break
 
 /obj/effect/portal/wind_rift/christmas_planet/process(seconds_per_tick)
 	. = ..()

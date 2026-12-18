@@ -1,3 +1,99 @@
+/// Dropped food is protected only while it is in the winter village.
+/datum/unit_test/christmas_food_storage/Run()
+	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
+	allocated += gate
+	var/obj/item/food/cookie/food = allocate(/obj/item/food/cookie, gate.linked.loc)
+	var/datum/component/germ_sensitive/germs = food.GetComponent(/datum/component/germ_sensitive)
+	TEST_ASSERT(germs && !germs.timer_id, "A cookie on snow started collecting germs.")
+	food.forceMove(run_loc_floor_top_right)
+	TEST_ASSERT(germs.timer_id, "Taking the cookie home did not restore floor exposure.")
+	food.forceMove(gate.linked.loc)
+	TEST_ASSERT_NULL(germs.timer_id, "Returning to the village did not cancel floor exposure.")
+
+/datum/unit_test/christmas_forest/Run()
+	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
+	allocated += gate
+	var/turf/snow = get_step(gate.linked, NORTH)
+	TEST_ASSERT(istype(snow, /turf/open/misc/snow/actually_safe/christmas_planet), "Missing snow beside the entrance.")
+	var/pressure = snow.return_air().return_pressure()
+	var/mob/living/carbon/human/visitor = allocate(/mob/living/carbon/human/consistent, gate.linked.loc)
+	var/obj/item/shovel/shovel = allocate(/obj/item/shovel, visitor)
+	for(var/i in 1 to 5)
+		SEND_SIGNAL(snow, COMSIG_ATOM_TOOL_ACT(TOOL_SHOVEL), visitor, shovel)
+		TEST_ASSERT(istype(snow, /turf/open/misc/snow/actually_safe/christmas_planet), "Dig [i] exposed [snow.type] under the village.")
+		TEST_ASSERT_EQUAL(snow.return_air().return_pressure(), pressure, "Digging changed the air pressure.")
+		var/obj/item/stack/sheet/mineral/snow/pile = locate() in snow
+		TEST_ASSERT(pile, "Digging stopped producing snow.")
+		qdel(pile)
+	for(var/obj/item/food/bait/worm/worm in snow)
+		qdel(worm)
+	var/obj/structure/flora/tree/pine/pine = allocate(/obj/structure/flora/tree/pine, snow)
+	var/obj/structure/flora/tree/pine/ordinary = allocate(/obj/structure/flora/tree/pine, run_loc_floor_top_right)
+	pine.take_damage(75)
+	ordinary.take_damage(75)
+	TEST_ASSERT(QDELETED(pine) && !QDELETED(ordinary), "Only village trees should break this easily.")
+	var/obj/structure/flora/tree/stump/stump = locate() in snow
+	TEST_ASSERT(stump && (locate(/obj/item/grown/log/tree) in snow), "Felling a pine should leave a stump and logs.")
+	stump.take_damage(30)
+	TEST_ASSERT(QDELETED(stump), "The village stump was too tough.")
+	for(var/obj/item/grown/log/tree/wood in snow)
+		wood.take_damage(30)
+		TEST_ASSERT(QDELETED(wood), "A village log was too tough.")
+
+/datum/unit_test/christmas_cabins/Run()
+	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
+	allocated += gate
+	var/turf/arrival = gate.linked.loc
+	var/mob/living/carbon/human/visitor = allocate(/mob/living/carbon/human/consistent, arrival)
+	var/obj/item/stack/tile/wood/tiles = allocate(/obj/item/stack/tile/wood, visitor, 3)
+	var/obj/item/stack/sheet/mineral/wood/planks = allocate(/obj/item/stack/sheet/mineral/wood, visitor, 10)
+	var/datum/element/uses_girder_wall_recipes/walls = SSdcs.GetElement(list(/datum/element/uses_girder_wall_recipes))
+	visitor.put_in_hands(tiles)
+	for(var/list/offset as anything in list(list(-10, -15), list(14, -16), list(40, -15)))
+		var/turf/center = locate(arrival.x + offset[1], arrival.y + offset[2], arrival.z)
+		for(var/turf/site in block(locate(center.x - 4, center.y - 3, center.z), locate(center.x + 4, center.y + 3, center.z)))
+			TEST_ASSERT(istype(site, /turf/open/misc/snow/actually_safe/christmas_planet/packed) && !site.is_blocked_turf(), "Cabin site obstructed at [COORD(site)].")
+		visitor.forceMove(center)
+		center.item_interaction(visitor, tiles)
+		TEST_ASSERT(istype(visitor.loc, /turf/open/floor/wood), "Couldn't lay a wooden floor for a cabin.")
+		visitor.forceMove(arrival)
+		var/obj/structure/barricade/wooden/frame = allocate(/obj/structure/barricade/wooden, center)
+		var/datum/girder_wall_recipe/wall = walls.get_main_recipe(frame, planks)
+		TEST_ASSERT(wall?.wall_type == /turf/closed/wall/mineral/wood/nonmetal && walls.check_recipe(frame, visitor, wall), "Cabin floor rejected a wooden wall.")
+		qdel(frame)
+		center.place_on_top(wall.wall_type)
+		center.ScrapeAway(2, CHANGETURF_INHERIT_AIR)
+		TEST_ASSERT(istype(center, /turf/open/misc/snow/actually_safe/christmas_planet/packed), "Removing a cabin exposed [center.type].")
+
+/datum/unit_test/christmas_foundation/Run()
+	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
+	allocated += gate
+	var/datum/turf_reservation/village = SSmapping.get_reservation_from_turf(gate.linked.loc)
+	var/turf/corner = village.bottom_left_turfs[1]
+	corner.ScrapeAway()
+	TEST_ASSERT(istype(corner, /turf/closed/indestructible), "Stripping the boundary exposed the outside of the reservation.")
+	for(var/turf/tile as anything in village.reserved_turfs)
+		var/base = islist(tile.baseturfs) ? tile.baseturfs[1] : tile.baseturfs
+		TEST_ASSERT(ispath(base, /turf/open/misc/snow/actually_safe/christmas_planet), "Unsafe foundation [base] at [COORD(tile)].")
+	var/turf/snow = locate(/turf/open/misc/snow/actually_safe/christmas_planet/packed) in village.reserved_turfs
+	TEST_ASSERT_NOTNULL(snow, "Missing the cabin clearings.")
+	for(var/path in list(/turf/open/space, /turf/open/openspace, /turf/baseturf_bottom))
+		snow.place_on_top(/turf/open/floor/wood, CHANGETURF_INHERIT_AIR)
+		snow.ChangeTurf(path, path)
+		TEST_ASSERT(istype(snow, /turf/open/misc/snow/actually_safe/christmas_planet/packed), "A direct change to [path] exposed [snow.type].")
+
+/datum/unit_test/christmas_rift_throw/Run()
+	var/turf/entry = run_loc_floor_bottom_left
+	var/obj/effect/portal/wind_rift/christmas_planet/gate = open_christmas_planet(entry)
+	allocated += gate
+	var/obj/effect/portal/wind_rift/exit = gate.linked
+	exit.finish_transition()
+	gate.change_width(FALSE)
+	gate.finish_transition()
+	var/obj/item/paper/sheet = allocate(/obj/item/paper, get_step(entry, NORTH))
+	sheet.throw_at(gate, 3, 2)
+	TEST_ASSERT(sheet.z == gate.linked.z && get_dist(sheet, gate.linked) == 1, "The thrown item did not land clear of the exit.")
+
 /// Load the real reserved map and exercise its two-way connection, including cleanup.
 /datum/unit_test/christmas_planet
 	normal_floor_required = TRUE
@@ -121,16 +217,22 @@
 	TEST_ASSERT(other.teleport(visitor), "Could not return to the station.")
 	TEST_ASSERT_EQUAL(visitor.loc, entry, "The rift has no way home.")
 	TEST_ASSERT(visitor.get_temperature(entry.return_air()) < T0C, "A returning visitor escaped the station draft.")
-	var/turf/place = locate(arrival.x - 11, arrival.y + 11, arrival.z)
+	var/turf/place = locate(arrival.x - 12, arrival.y + 13, arrival.z)
 	var/obj/structure/fireplace/christmas_planet/fire = locate() in place
 	var/area/room = place.loc
 	TEST_ASSERT(fire?.lit && !room.outdoors, "The lodge must be sheltered with a lit fire.")
+	fire.flame_expiry_timer -= 3 HOURS
+	fire.process(SSOBJ_DT)
+	TEST_ASSERT(fire.lit && fire.light_range > 0, "The lodge fire went dark after its starting fuel ran out.")
+	for(var/area/christmas_planet/region in GLOB.areas)
+		TEST_ASSERT(!region.ambient_buzz && !length(region.ambientsounds), "Station ambience leaked into [region].")
 	var/area/christmas_planet/outside = arrival.loc
 	var/span_count = length(outside.cables)
 	var/obj/structure/christmas_lantern/lamp = new(arrival)
 	var/obj/structure/christmas_lantern/east_post = locate() in locate(arrival.x + 1, arrival.y - 1, arrival.z)
 	var/obj/effect/christmas_lights/test_strand = new(arrival, lamp, east_post)
 	TEST_ASSERT(test_strand in outside.cables, "A fresh span was not registered.")
+	TEST_ASSERT(!(test_strand.appearance_flags & TILE_BOUND), "The whole strand disappears when its midpoint leaves view.")
 	qdel(lamp)
 	TEST_ASSERT(QDELETED(test_strand) && length(outside.cables) == span_count, "A deleted post left a floating cable.")
 	TEST_ASSERT_EQUAL(length(outside.landings), 24, "Expected twelve village banks and twelve around the clearing.")
@@ -141,10 +243,14 @@
 	TEST_ASSERT(istype(center.loc, /area/christmas_planet/clearing), "Could not find the arena.")
 	var/turf/source = locate(arrival.x + 1, arrival.y + 17, arrival.z)
 	var/obj/effect/abstract/wind_breeze/christmas_planet/breeze = locate() in source
-	TEST_ASSERT_EQUAL(length(breeze?.patches), 99, "The wind did not find every outdoor patch.")
+	TEST_ASSERT_EQUAL(length(breeze?.patches), 163, "The wind did not find every outdoor patch.")
 	var/turf/hearth = locate(arrival.x + 41, arrival.y + 20, arrival.z)
 	var/obj/structure/fireplace/christmas_planet/guest_fire = locate() in hearth
 	TEST_ASSERT(guest_fire?.lit && istype(hearth.loc, /area/christmas_planet/lodge/guesthouse), "Snowbell Lodge needs a lit hearth.")
+	var/obj/structure/closet/crate/wooden/decorations = locate() in get_ranged_target_turf(hearth, WEST, 2)
+	var/obj/structure/closet/crate/wooden/outfits = locate() in get_ranged_target_turf(hearth, EAST, 2)
+	TEST_ASSERT(decorations && (locate(/obj/item/mistletoe) in decorations) && (locate(/obj/item/snowman_decorations) in decorations), "Missing lobby decorations.")
+	TEST_ASSERT(outfits && (locate(/obj/item/clothing/suit/hooded/wintercoat/nova/christmas) in outfits) && (locate(/obj/item/clothing/shoes/winterboots/christmas) in outfits), "Missing lobby outfits.")
 	// The sleigh trail crosses the approach to the porch. Keep both paths open.
 	for(var/dx in 29 to 35)
 		var/turf/approach = locate(arrival.x + dx, arrival.y + 17, arrival.z)
@@ -216,6 +322,9 @@
 			var/turf/inside = get_step(bedroom, bedroom.dir)
 			var/turf/hallway = get_step(bedroom, turn(bedroom.dir, 180))
 			TEST_ASSERT(istype(inside.loc, /area/christmas_planet/lodge/guesthouse/bedroom) && !inside.is_blocked_turf(), "The bedroom entry is obstructed at [COORD(inside)].")
+			var/turf/room_center = get_ranged_target_turf(threshold, bedroom.dir, 3)
+			var/obj/structure/bed/oversized/double/bed = locate() in range(2, room_center)
+			TEST_ASSERT(bed?.max_buckled_mobs >= 2, "Missing a double bed in the room at [COORD(threshold)].")
 			bystander.forceMove(inside)
 			TEST_ASSERT(bystander.get_temperature(inside.return_air()) > T0C, "A guest room was frosty.")
 			TEST_ASSERT(hallway.loc == hearth.loc && !hallway.is_blocked_turf(), "Guests cannot reach [COORD(threshold)] from the hall.")
@@ -242,25 +351,22 @@
 	TEST_ASSERT(snow_patch.particles.gravity[2] > normal_fall, "A north gust failed to blow the flakes north.")
 	breeze.blow_snow(nearby, 0)
 	TEST_ASSERT_EQUAL(snow_patch.particles.gravity[2], normal_fall, "Vertical wind did not return to gentle snowfall.")
+	var/obj/effect/abstract/christmas_snow/extra = allocate(/obj/effect/abstract/christmas_snow, snow_patch.loc)
+	var/list/gust = breeze.nearby_snow(list(visitor))
+	TEST_ASSERT(extra in gust, "New snow missed the next gust.")
+	qdel(extra)
+	TEST_ASSERT(!(extra in breeze.patches), "A deleted snow emitter stayed in the weather list.")
+	breeze.blow_snow(gust, 0)
 	var/health = visitor.health
-	TEST_ASSERT(christmas_fling(visitor), "The first flight failed to start.")
+	var/turf/destination = get_ranged_target_turf(breeze, NORTH, 3)
+	TEST_ASSERT(christmas_fling(visitor, destination), "The first flight failed to start.")
 	qdel(visitor.loc)
 	TEST_ASSERT_EQUAL(visitor.loc, center, "An interrupted flight stranded the visitor.")
-	var/obj/structure/statue/snow/snowman/squall/snowman = locate() in get_step(source, NORTH)
-	TEST_ASSERT(snowman, "Missing the village's practice snowman.")
-	visitor.forceMove(get_step(snowman, EAST))
-	kit.interact_with_atom(snowman, visitor)
-	TEST_ASSERT_EQUAL(snowman.icon_state, initial(snowman.icon_state), "The dressing kit changed the flight instructor.")
-	var/turf/origin = visitor.loc
-	snowman.attack_hand(visitor)
+	TEST_ASSERT(christmas_fling(visitor, destination), "The flight back to the clearing failed to start.")
 	var/obj/effect/christmas_flight/flight = visitor.loc
-	TEST_ASSERT(istype(flight) && !flight.encounter, "The practice snowman must offer an independent flight.")
-	var/turf/destination = flight.destination
-	TEST_ASSERT(get_dist(origin, destination) >= 12 && !(locate(/obj/structure/powder_bank/rim) in destination), "Practice selected a clearing bank.")
 	flight.advance(flight.started + 1.5 SECONDS)
-	TEST_ASSERT_EQUAL(visitor.loc, destination, "The visitor missed the selected bank.")
+	TEST_ASSERT_EQUAL(visitor.loc, destination, "The visitor missed the clearing entrance.")
 	TEST_ASSERT_EQUAL(visitor.health, health, "The soft landing caused damage.")
-	TEST_ASSERT(visitor.IsKnockdown(), "The landing should briefly knock the visitor down.")
 	gate.update_proximity(list(bystander), list())
 	TEST_ASSERT(bystander.get_temperature(bystander.loc.return_air()) < T0C, "The returning visitor missed the station draft.")
 	qdel(gate)
@@ -352,7 +458,7 @@
 
 	var/mob/living/carbon/human/consistent/skater = allocate(/mob/living/carbon/human/consistent, start)
 	var/turf/next = get_step(start, EAST)
-	var/obj/structure/skate_rack/rack = locate() in locate(arrival.x - 7, arrival.y + 6, arrival.z)
+	var/obj/structure/skate_rack/rack = locate() in locate(arrival.x - 4, arrival.y + 4, arrival.z)
 	TEST_ASSERT_NOTNULL(rack, "Missing the lodge skate rack.")
 	var/mob/living/carbon/human/guest = allocate(/mob/living/carbon/human/consistent, get_step(rack, SOUTH))
 	guest.ckey = "christmasskater"
@@ -608,7 +714,7 @@
 		giant.advance(list(first))
 	flight = first.loc
 	TEST_ASSERT(istype(flight) && (flight in giant.bank_flights) && !length(giant.shoves), "An outward icicle gust stopped short of a bank.")
-	TEST_ASSERT(locate(/obj/structure/powder_bank/rim) in flight.destination, "Ice wind used a village practice bank.")
+	TEST_ASSERT(locate(/obj/structure/powder_bank/rim) in flight.destination, "Ice wind used a village bank.")
 	qdel(flight)
 	first.forceMove(locate(center.x + 3, center.y - 4, center.z))
 	giant.ice_blast(first)

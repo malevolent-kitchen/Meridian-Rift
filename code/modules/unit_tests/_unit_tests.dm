@@ -465,11 +465,13 @@
 #include "~nova\worn_stain_fit.dm"
 // APHELION EDIT ADDITION START
 #include "~nova\christmas_planet\area.dm"
+#include "~nova\christmas_planet\fishing.dm"
 #include "~nova\christmas_planet\kitchen.dm"
 #include "~nova\christmas_planet\lodge.dm"
 #include "~nova\christmas_planet\music.dm"
 #include "~nova\christmas_planet\sleigh.dm"
 #include "~nova\christmas_planet\trajectory.dm"
+#include "~nova\christmas_planet\trash_chute.dm"
 // APHELION EDIT ADDITION END
 #include "~nova\custom_sprites\appearance.dm"
 #include "~nova\custom_sprites\codec.dm"

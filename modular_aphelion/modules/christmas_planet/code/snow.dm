@@ -337,9 +337,6 @@
 		if(istype(landing.loc, /area/christmas_planet/clearing) && !landing.is_blocked_turf())
 			return christmas_fling(user, landing)
 
-/obj/structure/powder_bank/rim
-	desc = "A soft landing for riders blown off course. The powder feels springy underfoot."
-
 // The rider's own flight handles input. Passersby can't use these as shortcuts.
 /obj/structure/powder_bank/rim/attack_hand(mob/living/user, list/modifiers)
 	return TRUE
@@ -350,20 +347,6 @@
 	/// Each span shares the same gust as the powder.
 	var/list/cables
 
-/// Free practice flights remain available outside the clearing.
-/obj/structure/statue/snow/snowman/squall
-	name = "windswept snowman"
-	desc = "A little wooden sign reads, 'Shake my hand for a free flight. Snow landing guaranteed.'"
-	anchored = TRUE
-
-/obj/structure/statue/snow/snowman/squall/attack_hand(mob/living/user, list/modifiers)
-	. = ..()
-	if(. || !istype(user) || !user.can_perform_action(src))
-		return
-	if(!christmas_fling(user))
-		to_chat(user, span_warning("There's no clear place to land."))
-	return TRUE
-
 /obj/structure/christmas_squall
 	/// Includes riders waiting in a drift on the rim of the clearing.
 	var/list/bank_flights = list()
@@ -373,8 +356,7 @@
 /obj/structure/christmas_squall/proc/tree_safe(mob/living/player)
 	return tree_grace[player] > world.time
 
-/// The snowman's practice flights use distant banks. During the fight the
-/// nearest clear rim bank wins, including when the first choice is obstructed.
+/// Village banks send riders to the clearing. The encounter uses the nearest unobstructed rim bank.
 /proc/christmas_fling(mob/living/rider, turf/return_to, obj/structure/christmas_squall/encounter)
 	if(!isturf(rider.loc) || rider.buckled || rider.anchored || rider.throwing || rider.incapacitated)
 		return FALSE
@@ -382,25 +364,17 @@
 	if(!istype(woods) || !woods.outdoors)
 		return FALSE
 	var/turf/destination = return_to
-	var/area/christmas_planet/outside = GLOB.areas_by_type[/area/christmas_planet]
-	if(!destination)
-		var/list/targets = list()
+	if(encounter)
+		var/area/christmas_planet/outside = GLOB.areas_by_type[/area/christmas_planet]
 		var/closest = INFINITY
-		for(var/obj/structure/powder_bank/bank as anything in outside?.landings)
-			if(istype(bank, /obj/structure/powder_bank/rim) != !!encounter)
-				continue
+		for(var/obj/structure/powder_bank/rim/bank in outside?.landings)
 			var/turf/open/misc/snow/actually_safe/landing = bank.loc
 			if(!istype(landing) || landing.z != rider.z || landing.is_blocked_turf(source_atom = rider))
 				continue
-			if(encounter)
-				var/distance = get_dist_euclidean(rider, landing)
-				if(distance < closest)
-					destination = landing
-					closest = distance
-			else if(get_dist(rider, landing) >= 12)
-				targets += landing
-		if(length(targets))
-			destination = pick(targets)
+			var/distance = get_dist_euclidean(rider, landing)
+			if(distance < closest)
+				destination = landing
+				closest = distance
 	if(!destination)
 		return FALSE
 	new /obj/effect/christmas_flight(rider.loc, rider, destination, encounter)
@@ -418,7 +392,7 @@
 	var/turf/destination
 	/// The only passenger. All animation stays on this carrier.
 	var/mob/living/rider
-	/// Null for the village snowman's test flight.
+	/// Null for village bank and chute flights.
 	var/obj/structure/christmas_squall/encounter
 	/// Absolute takeoff time keeps the arc in sync with its animation.
 	var/started
@@ -426,6 +400,8 @@
 	var/return_at
 	/// The rider is springing out of the bank.
 	var/returning = FALSE
+	/// Height in pixels of the short spinning flight. Village banks use the long route instead.
+	var/arc_height = 0
 
 /obj/effect/christmas_flight/Initialize(mapload, mob/living/passenger, turf/landing, obj/structure/christmas_squall/storm)
 	. = ..()
@@ -439,6 +415,7 @@
 	vis_contents += rider
 	encounter = storm
 	if(encounter)
+		arc_height = 64
 		encounter.bank_flights += src
 		encounter.set_powder(rider, FALSE)
 	take_off()
@@ -451,14 +428,14 @@
 	started = world.time
 	origin.wind_sound(EAST, 3, "breeze", 'modular_aphelion/modules/christmas_planet/sound/pine_gust.ogg')
 	origin.lift_wind_debris(EAST, 2, "snow")
-	if(encounter)
+	if(arc_height)
 		var/start_angle = returning ? 180 : 0
 		// Move the rider and rotate on the same client timeline. Relocate the carrier once at touchdown.
 		var/dx = (destination.x - x) * ICON_SIZE_X
 		var/dy = (destination.y - y) * ICON_SIZE_Y
-		animate(src, pixel_x = dx * 0.15, pixel_y = dy * 0.15, transform = turn(matrix(), start_angle + 135), pixel_z = 48, time = 0.21 SECONDS)
-		animate(pixel_x = dx * 0.5, pixel_y = dy * 0.5, transform = turn(matrix(), start_angle + 270), pixel_z = 64, time = 0.21 SECONDS)
-		animate(pixel_x = dx * 0.85, pixel_y = dy * 0.85, transform = turn(matrix(), start_angle + 405), pixel_z = 48, time = 0.21 SECONDS)
+		animate(src, pixel_x = dx * 0.15, pixel_y = dy * 0.15, transform = turn(matrix(), start_angle + 135), pixel_z = arc_height * 0.75, time = 0.21 SECONDS)
+		animate(pixel_x = dx * 0.5, pixel_y = dy * 0.5, transform = turn(matrix(), start_angle + 270), pixel_z = arc_height, time = 0.21 SECONDS)
+		animate(pixel_x = dx * 0.85, pixel_y = dy * 0.85, transform = turn(matrix(), start_angle + 405), pixel_z = arc_height * 0.75, time = 0.21 SECONDS)
 		animate(pixel_x = dx, pixel_y = dy, transform = turn(matrix(), start_angle + 540), pixel_z = returning ? 0 : 12, time = 0.22 SECONDS)
 		addtimer(CALLBACK(src, PROC_REF(advance)), 0.85 SECONDS, TIMER_DELETE_ME)
 		return
@@ -472,9 +449,9 @@
 	if(QDELETED(rider) || rider.loc != src || !istype(destination, /turf/open/misc/snow/actually_safe))
 		qdel(src)
 		return
-	var/fraction = (now - started) / (encounter ? 0.85 SECONDS : 1.5 SECONDS)
+	var/fraction = (now - started) / (arc_height ? 0.85 SECONDS : 1.5 SECONDS)
 	if(fraction < 1)
-		if(encounter)
+		if(arc_height)
 			addtimer(CALLBACK(src, PROC_REF(advance)), 1 TICKS, TIMER_DELETE_ME)
 			return
 		forceMove(locate(round(origin.x + fraction * (destination.x - origin.x), 1), round(origin.y + fraction * (destination.y - origin.y), 1), origin.z))
@@ -502,9 +479,8 @@
 	if(encounter)
 		encounter.set_powder(passenger)
 		encounter.tree_grace[passenger] = world.time + 0.55 SECONDS
-	else if(locate(/obj/structure/powder_bank) in destination)
+	else if(arc_height)
 		passenger.Knockdown(1.5 SECONDS)
-		to_chat(passenger, span_notice("Pat the drift to fly back."))
 	qdel(src)
 
 /obj/effect/christmas_flight/proc/try_return(mob/living/player)
