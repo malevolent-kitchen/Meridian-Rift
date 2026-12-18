@@ -21,11 +21,12 @@
 		// Riders see the gold core individually during their release window.
 		icon_state = "ice"
 		pixel_x = initial(pixel_x)
-		var/mutable_appearance/flurries = mutable_appearance('modular_aphelion/modules/christmas_planet/icons/orbit.dmi', "behind")
-		flurries.pixel_x = -16
-		underlays += flurries
-		flurries.icon_state = "front"
-		add_overlay(flurries)
+		// Ordinary overlays share the shell's click target, including the distant flakes.
+		for(var/state in list("behind", "front"))
+			var/obj/effect/overlay/vis/flurries = SSvis_overlays.add_vis_overlay(src, 'modular_aphelion/modules/christmas_planet/icons/orbit.dmi', state, layer, plane, dir, unique = TRUE)
+			flurries.pixel_x = -16
+			if(state == "behind")
+				flurries.vis_flags |= VIS_UNDERLAY
 
 	// Keep the shell's lower edge just above the tile as it loses layers.
 	var/scale = 0.65 + 0.35 * ((3 - phase) * 6 + snow) / 18
@@ -74,8 +75,8 @@
 	pixel_y = initial(pixel_y)
 	pixel_z = initial(pixel_z)
 	transform = null
-	underlays.Cut()
-	cut_overlays()
+	if(managed_vis_overlays)
+		SSvis_overlays.remove_vis_overlay(src, managed_vis_overlays)
 	etching?.cut_overlays()
 
 /// Both the etching and the shadow remain on the ground during the lift.
@@ -286,7 +287,7 @@
 
 /obj/effect/hollow_spinner
 	name = "spinning Christmas tree"
-	desc = "There's a fast way to the snowbanks."
+	desc = "It spins menacingly!"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/fir.dmi'
 	icon_state = "whirl"
 	pixel_x = -16
