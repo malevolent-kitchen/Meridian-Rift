@@ -194,6 +194,52 @@
 	TEST_ASSERT_NULL(cookie.icing_overlay.GetPixel(16, 17), "A queued Finish painted after the cook dropped the bag.")
 	cookie.ui_close(cook)
 
+/// The cookie stores its own pixels, so a cook can mix more colours than a saved sprite supports.
+/datum/unit_test/peppermint_icing_colors/Run()
+	var/turf/counter = run_loc_floor_bottom_left
+	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(counter, NORTH))
+	ADD_TRAIT(cook, TRAIT_PRESERVE_UI_WITHOUT_CLIENT, TRAIT_SOURCE_UNIT_TESTS)
+	var/obj/item/food/cookie/christmas/cookie = allocate(/obj/item/food/cookie/christmas, counter)
+	var/obj/item/reagent_containers/cup/icing_bag/bag = allocate(/obj/item/reagent_containers/cup/icing_bag)
+	cook.put_in_hands(bag)
+	bag.reagents.add_reagent(/datum/reagent/consumable/icing, 2)
+	var/datum/tgui/ui = allocate(/datum/tgui, cook, cookie, "CookieIcing")
+	cookie.icing_editor = new(cookie, bag)
+	var/icon/base = icon(cookie.icon, cookie.icon_state)
+	var/list/painted = list()
+	for(var/y in 1 to 32)
+		for(var/x in 1 to 32)
+			if(!base.GetPixel(x, y))
+				continue
+			var/color = rgb(x, y, 123)
+			var/list/point = list(x - 1, 32 - y)
+			TEST_ASSERT(cookie.icing_editor.new_transaction(list("type" = "pencil", "layer" = 1, "dir" = "2", "color" = "[color]ff", "points" = list(point))), "Custom colour [color] was refused.")
+			painted[color] = point
+	TEST_ASSERT(length(painted) > CUSTOM_SPRITE_MAX_COLORS, "This cookie no longer exercises the saved sprite colour limit.")
+	var/list/canvas = cookie.icing_editor.canvas_ui_data()
+	TEST_ASSERT_EQUAL(length(canvas["palette"]), length(painted) + 1, "The canvas lost custom colours or transparency.")
+	// Simulate a long session with more historical colours than the canvas can show at once.
+	cookie.icing_editor.canvas_palette.len = 1025
+	canvas = cookie.icing_editor.canvas_ui_data()
+	TEST_ASSERT_EQUAL(length(canvas["palette"]), length(painted) + 1, "Unused colours accumulated in the canvas payload.")
+	cookie.ui_act("finish", list(), ui)
+	cookie.ui_close(cook)
+	TEST_ASSERT_NOTNULL(cookie.icing_overlay, "Failed to finish a multicoloured cookie.")
+	cookie.icing_editor = new(cookie, bag)
+	var/list/frame = cookie.icing_editor.get_first_layer_pixel_data()
+	var/list/points = list()
+	for(var/color, point in painted)
+		points += list(point)
+		TEST_ASSERT_EQUAL(LOWER_TEXT(frame[point[2] + 1][point[1] + 1]), LOWER_TEXT("[color]ff"), "Reopening changed [color].")
+	TEST_ASSERT_EQUAL(frame[1][1], "#00000000", "A clear pixel lost its transparency.")
+	TEST_ASSERT(!cookie.icing_editor.new_transaction(list("type" = "pencil", "layer" = 1, "dir" = "2", "color" = "#abcdef55", "points" = list(list(15, 15)))), "A translucent custom colour bypassed the opaque brush.")
+	TEST_ASSERT(!cookie.icing_editor.new_transaction(list("type" = "pencil", "layer" = 1, "dir" = "2", "color" = "#ff0000", "points" = list(list(15, 15)))), "A missing alpha byte could be mistaken for transparency.")
+	cookie.icing_editor.new_transaction(list("type" = "eraser", "layer" = 1, "dir" = "2", "points" = points))
+	ui = allocate(/datum/tgui, cook, cookie, "CookieIcing")
+	cookie.ui_act("finish", list(), ui)
+	TEST_ASSERT_NULL(cookie.icing_overlay.GetPixel(16, 17), "A touch-up couldn't erase the last of the icing.")
+	cookie.ui_close(cook)
+
 /datum/unit_test/peppermint_pantry
 	/// Test humans complete timed actions instantly, so observe the start signal.
 	var/searches = 0

@@ -23,7 +23,6 @@ test('icing strokes skip transparent pixels and finishing is explicit', () => {
     store.set(gameDataAtom, {
       cookie: { w: 32, pal: '', grid: '' },
       drawMask: ['010'],
-      palette: ['#ffffff', '#e63946'],
       toolFlags: 15,
       undoStack: [],
       redoStack: [],
@@ -44,6 +43,16 @@ test('icing strokes skip transparent pixels and finishing is explicit', () => {
         <CookieIcing />
       </Provider>,
     );
+    const swatches = view.getAllByLabelText(/^Icing #/);
+    expect(
+      new Set(swatches.map((s) => s.getAttribute('aria-label'))).size,
+    ).toBe(112);
+    fireEvent.click(view.getByLabelText('Icing #8cc8f0'));
+    const hex = view.getByRole('textbox');
+    expect((hex as HTMLInputElement).value).toBe('8CC8F0');
+    fireEvent.click(view.getByText('Custom'));
+    fireEvent.input(hex, { target: { value: '47B39F' } });
+    fireEvent.click(view.getByText('Palette'));
     const canvas = view.container.querySelector('canvas')!;
     canvas.getBoundingClientRect = () => new DOMRect(0, 0, 90, 30);
     fireEvent.mouseDown(canvas, { clientX: 5, clientY: 10 });
@@ -53,6 +62,7 @@ test('icing strokes skip transparent pixels and finishing is explicit', () => {
       command: 'transaction',
       transaction: expect.objectContaining({
         type: 'pencil',
+        color: '#47b39fff',
         mask: '2',
         dir: '2',
         layer: 1,

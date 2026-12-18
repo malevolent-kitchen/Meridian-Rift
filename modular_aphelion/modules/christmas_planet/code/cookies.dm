@@ -190,9 +190,7 @@
 	tastes = list("buttery sugar cookie" = 1)
 	/// The matching decoration to pipe on, cleared once iced.
 	var/shape = "tree"
-	/// The editable icing layer and its rendered appearance live only on this cookie.
-	var/list/icing_design
-	/// A single direction, so turning the cookie never hides its icing.
+	/// The finished layer doubles as the next draft's starting image. It lives only on this cookie.
 	var/icon/icing_overlay
 	/// Only one cook can decorate this cookie at a time. Closing drops the draft and history.
 	var/datum/sprite_editor_workspace/custom_sprite/icing/icing_editor
@@ -248,7 +246,7 @@
 	if(icing_editor)
 		balloon_alert(user, "being decorated!")
 		return ITEM_INTERACT_BLOCKING
-	if(!icing_design && !can_ice(user, tool))
+	if(!icing_overlay && !can_ice(user, tool))
 		return ITEM_INTERACT_BLOCKING
 	icing_editor = new(src, tool)
 	var/datum/tgui/ui = new(user, src, "CookieIcing", "Cookie icing")
@@ -270,11 +268,39 @@
 /datum/sprite_editor_workspace/custom_sprite/icing/New(obj/item/food/cookie/christmas/cookie, obj/item/reagent_containers/cup/icing_bag/bag)
 	src.bag = bag
 	look = graffiti_sprite_look(cookie.icon, cookie.icon_state)
-	var/static/list/colors = list("#ffffff", "#e63946", "#ff86ac", "#ff9933", "#ffdc55", "#29995b", "#51c8e8", "#7467d6", "#693921", "#301b20")
-	..(cookie.icing_design, null, look["bounds"], look["mask"])
-	// Keep white first on touch-ups, regardless of the colours already used.
-	palette = colors
+	..(null, null, look["bounds"], look["mask"])
 	tool_flags &= ~SPRITE_EDITOR_TOOL_SELECT
+	if(cookie.icing_overlay)
+		var/list/frame = get_first_layer_pixel_data()
+		fill_grid_from_icon(frame, cookie.icing_overlay)
+		for(var/list/row as anything in frame)
+			for(var/x in 1 to width)
+				row[x] ||= "#00000000"
+		update_edited_direction("2")
+		pixels_changed()
+
+/// Allow every RGB colour. Require the brush's explicit alpha byte so e.g. red never ends in a false "00" alpha.
+/datum/sprite_editor_workspace/custom_sprite/icing/validate_palette_color(datum/source, color)
+	if(length(color) != 9)
+		return COLOR_IS_INVALID
+
+/// A long session can mix more colours than there are pixels. Drop unused entries on the next encode.
+/datum/sprite_editor_workspace/custom_sprite/icing/canvas_ui_data()
+	if(length(canvas_palette) > width * height)
+		canvas_palette = null
+	return ..()
+
+/// Paint straight onto a transparent icon, without the saved sprite format's 63-colour limit.
+/datum/sprite_editor_workspace/custom_sprite/icing/proc/icing_icon()
+	var/icon/paint = graffiti_blank_icon(width)
+	var/list/frame = get_first_layer_pixel_data()
+	for(var/y in 1 to height)
+		var/list/row = frame[y]
+		var/icon_y = height + 1 - y
+		for(var/x in 1 to width)
+			if(row[x] != "#00000000")
+				paint.DrawBox(row[x], x, icon_y, x, icon_y)
+	return paint
 
 /datum/sprite_editor_workspace/custom_sprite/icing/stroke_mask_slots()
 	return look["mask_bits"]
@@ -292,7 +318,7 @@
 	SStgui.try_update_ui(user, src, ui)
 
 /obj/item/food/cookie/christmas/ui_static_data(mob/user)
-	return list("cookie" = icing_editor.look["art"], "drawMask" = icing_editor.draw_mask["2"], "palette" = icing_editor.palette)
+	return list("cookie" = icing_editor.look["art"], "drawMask" = icing_editor.draw_mask["2"])
 
 /obj/item/food/cookie/christmas/ui_data(mob/user)
 	return icing_editor.sprite_editor_ui_data()
@@ -323,15 +349,14 @@
 			if(ui_status(user, ui.state) != UI_INTERACTIVE)
 				ui.close()
 				return
-			var/list/design = icing_editor.serialize_drawing()
-			if(!design)
-				balloon_alert(user, "add some icing first!")
-				return
-			if(!icing_design)
+			// A touch-up can erase the last dot. Keep the clear layer so the portion stays paid for.
+			if(!icing_overlay)
+				if(!icing_editor.layer_painted(1))
+					balloon_alert(user, "add some icing first!")
+					return
 				if(!can_ice(user, icing_editor.bag))
 					return
 				apply_icing(user, icing_editor.bag)
-			icing_design = design
-			icing_overlay = icon(custom_sprite_paint_icon(design, cache = FALSE), "", SOUTH)
+			icing_overlay = icing_editor.icing_icon()
 			update_appearance(UPDATE_OVERLAYS)
 			ui.close()
