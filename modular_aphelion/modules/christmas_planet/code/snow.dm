@@ -15,6 +15,7 @@
 
 /// The clearings support wooden floors without a metal foundation.
 /turf/open/misc/snow/actually_safe/christmas_planet/packed
+	baseturfs = /turf/open/misc/snow/actually_safe/christmas_planet/packed
 	name = "packed snow"
 	desc = "This snow is packed tight here."
 
