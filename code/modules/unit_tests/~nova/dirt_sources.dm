@@ -266,7 +266,7 @@
 
 /datum/unit_test/dirt_sources/proc/check_bodytemp_quirk()
 	var/datum/client_interface/player = allocate(/datum/client_interface)
-	player.prefs = allocate(/datum/preferences, player)
+	player.prefs = allocate(/datum/preferences/preferences_import_test, player)
 	player.prefs.write_preference(GLOB.preference_entries[/datum/preference/numeric/bodytemp_customization/bodytemp], -30)
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
 	TEST_ASSERT(body.add_quirk(/datum/quirk/bodytemp, player), "Couldn't apply the body temperature quirk.")
