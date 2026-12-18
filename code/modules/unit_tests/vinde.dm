@@ -1086,6 +1086,29 @@
 	QDEL_LIST(patches)
 	TEST_ASSERT(!QDELETED(fog), "Clearing area fog deleted a mapped patch.")
 
+/// Worn sprites use negative layers for their order relative to the body.
+/datum/unit_test/vinde_rift_clothes/Run()
+	var/obj/effect/abstract/rift_view/window = allocate(/obj/effect/abstract/rift_view)
+	var/mob/living/carbon/human/visitor = allocate(/mob/living/carbon/human/consistent, run_loc_floor_bottom_left)
+	// Simulate a late body rebuild with the clothing already equipped.
+	visitor.overlays = list(
+		mutable_appearance(icon_state = "uniform", layer = -UNIFORM_LAYER),
+		mutable_appearance(icon_state = "underwear", layer = -UNDER_UNIFORM_LAYER),
+		mutable_appearance(icon_state = "body", layer = -BODYPARTS_LAYER),
+	)
+	window.display(visitor.loc)
+	var/image/picture = window.overlays[1]
+	for(var/image/subject as anything in picture.overlays)
+		if(length(subject.overlays) != 3)
+			continue
+		var/list/order = list()
+		for(var/image/part as anything in subject.overlays)
+			order += part.icon_state
+		if("uniform" in order)
+			TEST_ASSERT_EQUAL(jointext(order, ","), "body,underwear,uniform", "The body obscured clothes in the rift.")
+			return
+	TEST_FAIL("The rift lost the visitor's worn layers.")
+
 /// A window samples the same tile as travel, without exposing remote atoms as click targets.
 /datum/unit_test/vinde_rift/proc/layers(obj/effect/abstract/rift_view/window)
 	var/image/picture = window.overlays[1]
@@ -1112,6 +1135,8 @@
 	TEST_ASSERT(!entry.pixel_x && !entry.pixel_y && entry.transform.c == -48 && entry.transform.f == -22, "Keep placement in the transform so the mask and rim share their origin.")
 	entry.set_rift_tint("#ff8833")
 	var/obj/effect/abstract/rift_strand/edge = entry.edge
+	TEST_ASSERT(!(edge.vis_flags & VIS_INHERIT_ID), "The glow widened the portal's click target.")
+	TEST_ASSERT(!(entry.core.vis_flags & VIS_INHERIT_ID) && length(entry.core.overlays), "The streaks should stay on the non-interactive core.")
 	TEST_ASSERT(edge.icon_state == "rim" && edge.color == "#ff8833" && entry.light_color == edge.color, "The rim and light did not change together.")
 	TEST_ASSERT(!entry.color && !window.color && !(window.appearance_flags & KEEP_APART), "The view inherited the tint or detached from the rim.")
 	TEST_ASSERT(!entry.inward && other.inward && entry.core.icon_state == "rim-light", "The two ends lost their direction or highlight.")

@@ -333,14 +333,13 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 	update_snow()
 
 /// Keep Vinde's light streaks in place under the powder as the mouth widens.
-/obj/effect/portal/wind_rift/peppermint/update_overlays()
-	. = ..()
+/obj/effect/portal/wind_rift/peppermint/current_appearance()
+	var/mutable_appearance/current = ..()
 	if(!inward)
-		for(var/mutable_appearance/current as anything in .)
-			if(current.icon == 'modular_aphelion/modules/vinde/icons/seep.dmi')
-				current.icon_state = "out"
-				if(particles && particles.bound2[1] < ICON_SIZE_X)
-					current.alpha = 0
+		current.icon_state = "out"
+		if(particles && particles.bound2[1] < ICON_SIZE_X)
+			current.alpha = 0
+	return current
 
 /// Follow the opening on Vinde's existing clock. Give the original flakes a head
 /// start before the heavier snowfall catches up, even on the first frame.
@@ -380,7 +379,7 @@ GLOBAL_DATUM(peppermint_entrance, /obj/effect/portal/wind_rift/peppermint)
 		drift.bound2 = list(limit, 64, 64)
 		var/scale = (limit - 5) / 148
 		trail.transform = matrix(scale, 0, 73 * (scale - 1), 0, 1, 0)
-		update_appearance(UPDATE_OVERLAYS)
+		core.overlays = list(current_appearance())
 
 /obj/effect/portal/wind_rift/peppermint/close_view()
 	QDEL_NULL(crack_hiss)

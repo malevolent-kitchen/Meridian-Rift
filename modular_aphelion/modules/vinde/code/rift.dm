@@ -73,16 +73,15 @@
 	edge.icon_state = state
 	edge.color = light_color
 	core.icon_state = "[state]-light"
-	update_appearance(UPDATE_OVERLAYS)
+	core.overlays = list(current_appearance())
 
-/obj/effect/portal/wind_rift/update_overlays()
-	. = ..()
+/// The drifting streaks belong to the non-interactive light, outside the portal's click target.
+/obj/effect/portal/wind_rift/proc/current_appearance()
 	var/mutable_appearance/current = mutable_appearance('modular_aphelion/modules/vinde/icons/seep.dmi', "[inward ? "in" : "out"][window && !narrow ? "-wide" : ""]")
 	current.color = inward ? "#ffd5a9" : "#b7ecff"
 	current.pixel_x = 60
 	current.pixel_y = 16
-	current.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-	. += current
+	return current
 
 /obj/effect/portal/wind_rift/examine(mob/user)
 	. = ..()
@@ -398,7 +397,8 @@
 /obj/effect/abstract/rift_strand
 	icon = 'modular_aphelion/modules/vinde/icons/rift.dmi'
 	icon_state = "clear"
-	vis_flags = VIS_INHERIT_PLANE | VIS_INHERIT_LAYER | VIS_INHERIT_ID
+	// Inheriting the portal's ID would make the faint outer glow intercept clicks.
+	vis_flags = VIS_INHERIT_PLANE | VIS_INHERIT_LAYER
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	blocks_emissive = EMISSIVE_BLOCK_NONE
 
@@ -441,7 +441,7 @@
 	sortTim(scene, GLOBAL_PROC_REF(cmp_atom_layer_asc))
 	var/list/layers = list()
 	for(var/atom/subject as anything in scene)
-		var/mutable_appearance/display = local_copy(subject.appearance)
+		var/mutable_appearance/display = local_copy(subject.appearance, sort_worn = ismob(subject))
 		if(!display)
 			continue
 		display.pixel_w += (subject.x - center.x) * ICON_SIZE_X + 48
@@ -459,7 +459,7 @@
 
 /// Remove lighting, HUD and render relays at every depth. A single KEEP_APART child
 /// would otherwise draw outside the rim. Never modify the source's appearance.
-/obj/effect/abstract/rift_view/proc/local_copy(source)
+/obj/effect/abstract/rift_view/proc/local_copy(source, sort_worn = FALSE)
 	var/mutable_appearance/copy = new(source)
 	switch(PLANE_TO_TRUE(copy.plane))
 		if(FLOAT_PLANE, PLANE_SPACE, FLOOR_PLANE, WALL_PLANE, GAME_PLANE, ABOVE_GAME_PLANE, SEETHROUGH_PLANE)
@@ -468,6 +468,10 @@
 			return
 	if(copy.render_source)
 		return
+	// Mobs can equip clothes before their body is rebuilt. Preserve the resulting draw order
+	// before flattening their negative layers into the window's single masked scene.
+	if(sort_worn && length(copy.overlays) > 1)
+		copy.overlays = sortTim(copy.overlays.Copy(), GLOBAL_PROC_REF(cmp_atom_layer_asc))
 	copy.layer = FLOAT_LAYER
 	copy.appearance_flags &= ~KEEP_APART
 	copy.render_target = null
