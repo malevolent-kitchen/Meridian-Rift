@@ -106,8 +106,14 @@
 	user_overlay.override = TRUE
 
 	if(clickthrough)
-		//Special plane so we can click through the overlay
-		SET_PLANE_EXPLICIT(user_overlay, SEETHROUGH_PLANE, atom_parent)
+		// APHELION EDIT CHANGE START - Keep overlapping village pines in their original draw order.
+		if(istype(atom_parent, /obj/structure/flora/tree/pine) && istype(get_area(atom_parent), /area/christmas_planet))
+			// An override inherits the tree's click target. A separate visual lets clicks through.
+			user_overlay.icon = null
+			SSvis_overlays.add_vis_overlay(user_overlay, atom_parent.icon, atom_parent.icon_state, FLOAT_LAYER, FLOAT_PLANE, atom_parent.dir)
+		else
+			SET_PLANE_EXPLICIT(user_overlay, SEETHROUGH_PLANE, atom_parent)
+		// APHELION EDIT CHANGE END
 
 	//These are inherited, but we already use the atom's loc so we end up at double the pixel offset
 	user_overlay.pixel_x = 0

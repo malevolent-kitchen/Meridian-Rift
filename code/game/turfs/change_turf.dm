@@ -69,13 +69,14 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 			// no warning though because this can happen naturaly as a result of it being built on top of
 			path = /turf/open/space
 
-	// APHELION EDIT ADDITION START - Direct replacements bypass the foundation. Release clears the reservation first.
-	if((turf_flags & RESERVATION_TURF) && (ispath(path, /turf/open/space) || ispath(path, /turf/open/openspace)))
-		var/datum/turf_reservation/village = SSmapping.get_reservation_from_turf(src)
-		if(istype(village, /datum/turf_reservation/christmas_planet))
+	// APHELION EDIT ADDITION START - Keep the village sealed until the reservation is released.
+	if((turf_flags & RESERVATION_TURF) && istype(SSmapping.get_reservation_from_turf(src), /datum/turf_reservation/christmas_planet))
+		if(istype(src, /turf/closed/indestructible))
+			return src
+		if(ispath(path, /turf/open/space) || ispath(path, /turf/open/openspace))
 			if(istype(src, /turf/open/floor/christmas_lake) || istype(src, /turf/open/misc/snow/actually_safe/christmas_planet))
 				return src
-			path = village.turf_type
+			path = /datum/turf_reservation/christmas_planet::turf_type
 			new_baseturfs = path
 	// APHELION EDIT ADDITION END
 	if(!GLOB.use_preloader && path == type && !(flags & CHANGETURF_FORCEOP) && (baseturfs == new_baseturfs)) // Don't no-op if the map loader requires it to be reconstructed, or if this is a new set of baseturfs

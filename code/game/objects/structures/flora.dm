@@ -314,6 +314,10 @@
 
 /obj/structure/flora/tree/Initialize(mapload)
 	. = ..()
+	// APHELION EDIT ADDITION START - Christmas Planet timber
+	if(istype(get_area(src), /area/christmas_planet))
+		modify_max_integrity(istype(src, /obj/structure/flora/tree/stump) ? 30 : 75)
+	// APHELION EDIT ADDITION END
 	if(get_seethrough_map())
 		AddComponent(/datum/component/seethrough, get_seethrough_map())
 
