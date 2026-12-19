@@ -21,11 +21,8 @@
 	icon = 'modular_aphelion/modules/christmas_planet/icons/figgy.dmi'
 	icon_state = "pudding"
 
-/mob/living/basic/pet/figgy
-	name = "Figgy"
-	desc = "A winter stoat in a pair of tiny red mittens."
-	gender = MALE
-	anchored = TRUE
+/mob/living/basic/pet/winter_stoat
+	abstract_type = /mob/living/basic/pet/winter_stoat
 	icon = 'modular_aphelion/modules/christmas_planet/icons/figgy.dmi'
 	icon_state = "figgy"
 	icon_living = "figgy"
@@ -39,6 +36,40 @@
 	response_help_simple = "pet"
 	ai_controller = /datum/ai_controller/basic_controller/figgy
 	var/obj/effect/temp_visual/figgy_thought/thought
+
+/mob/living/basic/pet/winter_stoat/Destroy()
+	QDEL_NULL(thought)
+	return ..()
+
+/mob/living/basic/pet/winter_stoat/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
+	. = ..()
+	QDEL_NULL(thought)
+	if(icon_state == "curled")
+		icon_state = icon_living
+
+/mob/living/basic/pet/winter_stoat/proc/ready()
+	return !client && stat == STABLE && isturf(loc) && !buckled && !pulledby && (mobility_flags & MOBILITY_MOVE)
+
+/mob/living/basic/pet/winter_stoat/proc/set_stoat_emotes(list/actions)
+	ai_controller.set_blackboard_key(BB_BASIC_MOB_SPEAK_LINES, list(
+		BB_EMOTE_HEAR = list("chirps softly."),
+		BB_EMOTE_SOUND = list('sound/mobs/non-humanoids/stoat/stoat_sounds.ogg'),
+		BB_EMOTE_SEE = actions,
+		BB_SPEAK_CHANCE = 3,
+	))
+
+/mob/living/basic/pet/winter_stoat/proc/follow_family(mob/living/basic/pet/winter_stoat/relative)
+	ai_controller.set_blackboard_key(BB_CURRENT_PET_TARGET, relative)
+	ai_controller.set_behavior_tree_override(SUBPLAN_ID_PET_COMMAND, /datum/bt_node/subtree/pet_command/follow)
+	ai_controller.ai_traits |= RUN_WHILE_UNWATCHED
+	ai_controller.reset_ai_status()
+
+/mob/living/basic/pet/figgy
+	parent_type = /mob/living/basic/pet/winter_stoat
+	name = "Figgy"
+	desc = "A winter stoat in a pair of tiny red mittens."
+	gender = MALE
+	anchored = TRUE
 	/// Shared by everyone feeding him. A full stoat has no more requests.
 	var/obj/item/food/craving = /obj/item/food/cookie/christmas/gingerbread
 	/// Remember the cooks until he is ready to follow them.
@@ -55,24 +86,12 @@
 	. = ..()
 	home = get_turf(src)
 	addtimer(CALLBACK(src, PROC_REF(settle_down)), 10 SECONDS, TIMER_LOOP | TIMER_DELETE_ME)
-	ai_controller.set_blackboard_key(BB_BASIC_MOB_SPEAK_LINES, list(
-		BB_EMOTE_HEAR = list("chirps softly."),
-		BB_EMOTE_SOUND = list('sound/mobs/non-humanoids/stoat/stoat_sounds.ogg'),
-		BB_EMOTE_SEE = list("rubs his mittens together.", "sniffs the air.", "sweeps the snow with his tail."),
-		BB_SPEAK_CHANCE = 3,
-	))
+	set_stoat_emotes(list("rubs his mittens together.", "sniffs the air.", "sweeps the snow with his tail."))
 	addtimer(CALLBACK(src, PROC_REF(peek)), 5 MINUTES, TIMER_DELETE_ME)
 
 /mob/living/basic/pet/figgy/Destroy()
-	QDEL_NULL(thought)
 	home = null
 	return ..()
-
-/mob/living/basic/pet/figgy/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
-	. = ..()
-	QDEL_NULL(thought)
-	if(icon_state == "curled")
-		icon_state = icon_living
 
 /mob/living/basic/pet/figgy/proc/peek()
 	if(!craving)
@@ -264,9 +283,7 @@
 		INVOKE_ASYNC(src, PROC_REF(chase_snow), flight?.get_thrower(), ball.loc)
 
 /mob/living/basic/pet/figgy/proc/can_play_with(mob/living/friend, require_follow = TRUE)
-	if(client || stat != STABLE || buckled || pulledby || !(mobility_flags & MOBILITY_MOVE) || !isturf(loc))
-		return FALSE
-	if(!friend || !isturf(friend.loc) || z != friend.z)
+	if(!ready() || !friend || !isturf(friend.loc) || z != friend.z)
 		return FALSE
 	return !require_follow || friend == ai_controller.blackboard[BB_CURRENT_PET_TARGET]
 
@@ -351,9 +368,9 @@
 	pixel_x = 9
 	alpha = 0
 	appearance_flags = KEEP_TOGETHER
-	var/mob/living/basic/pet/figgy/owner
+	var/mob/living/basic/pet/winter_stoat/owner
 
-/obj/effect/temp_visual/figgy_thought/Initialize(mapload, mob/living/basic/pet/figgy/stoat, obj/item/wanted, obj/item/food/rejected)
+/obj/effect/temp_visual/figgy_thought/Initialize(mapload, mob/living/basic/pet/winter_stoat/stoat, obj/item/wanted, obj/item/food/rejected)
 	owner = stoat
 	pixel_y = 21 + stoat.pixel_z
 	if(rejected)

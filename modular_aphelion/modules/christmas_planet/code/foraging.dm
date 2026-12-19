@@ -131,22 +131,29 @@
 	// Catch the click before the door tries to open.
 	RegisterSignal(src, COMSIG_ITEM_INTERACTING_WITH_ATOM, PROC_REF(hang))
 
+/proc/get_hanging_mistletoe(turf/doorway)
+	for(var/obj/item/mistletoe/sprig in doorway)
+		if(sprig.door)
+			return sprig
+
 /obj/item/mistletoe/proc/hang(datum/source, mob/living/user, atom/movable/target)
 	SIGNAL_HANDLER
 	if(!istype(target, /obj/structure/mineral_door) && !istype(target, /obj/machinery/door))
 		return NONE
-	for(var/obj/item/mistletoe/other in target.loc)
-		if(other.door)
-			target.balloon_alert(user, "already decorated!")
-			return ITEM_INTERACT_BLOCKING
+	if(get_hanging_mistletoe(target.loc))
+		target.balloon_alert(user, "already decorated!")
+		return ITEM_INTERACT_BLOCKING
 	if(!user.transferItemToLoc(src, target.loc))
 		return ITEM_INTERACT_BLOCKING
+	hang_on(target)
+	return ITEM_INTERACT_SUCCESS
+
+/obj/item/mistletoe/proc/hang_on(atom/movable/target)
 	door = target
 	RegisterSignals(door, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(unhang))
 	set_anchored(TRUE)
 	pixel_y = 13
 	layer = ABOVE_MOB_LAYER
-	return ITEM_INTERACT_SUCCESS
 
 /obj/item/mistletoe/proc/unhang()
 	SIGNAL_HANDLER

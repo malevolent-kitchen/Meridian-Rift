@@ -7495,6 +7495,7 @@
 #include "modular_aphelion\modules\christmas_planet\code\snow_anomaly.dm"
 #include "modular_aphelion\modules\christmas_planet\code\trajectory.dm"
 #include "modular_aphelion\modules\christmas_planet\code\trash_chute.dm"
+#include "modular_aphelion\modules\christmas_planet\code\twiggy.dm"
 #include "modular_aphelion\modules\christmas_planet\code\visuals.dm"
 #include "modular_aphelion\modules\custom_sprites\code\achievements.dm"
 #include "modular_aphelion\modules\custom_sprites\code\appearance.dm"

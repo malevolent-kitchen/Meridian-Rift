@@ -61,7 +61,7 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "au" = (
-/obj/structure/mineral_door/wood,
+/obj/structure/mineral_door/wood/baking_lodge,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "av" = (
@@ -2906,6 +2906,18 @@
 /obj/item/kirbyplants/synthetic/plant27,
 /turf/open/floor/iron/white/small,
 /area/christmas_planet/lodge/guesthouse/bathroom)
+"Tu" = (
+/obj/structure/valley_viewer,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Tv" = (
+/mob/living/basic/pet/twiggy,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Tw" = (
+/obj/structure/twiggy_stash,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
 
 (1,1,1) = {"
 aa
@@ -3642,7 +3654,7 @@ Sz
 Ch
 Ch
 Ch
-Sz
+Ch
 Sz
 Sz
 Ch
@@ -3719,13 +3731,13 @@ aa
 "}
 (11,1,1) = {"
 aa
-Ch
-Ch
-yK
-Sz
 Sz
 Ch
+Tw
 Ch
+Ch
+Ch
+Sz
 Sz
 Sz
 Sz
@@ -3801,10 +3813,10 @@ aa
 (12,1,1) = {"
 aa
 Sz
-Sz
-Sz
-Sz
-Sz
+Ch
+Ch
+Ch
+Ch
 Sz
 Ch
 Sz
@@ -3885,7 +3897,7 @@ Sz
 Ch
 Sz
 Sz
-Sz
+Ch
 Sz
 Sz
 Ch
@@ -3966,8 +3978,8 @@ Sz
 yK
 Sz
 Ch
-Sz
 Ch
+Sz
 Ch
 Ch
 Ch
@@ -4047,8 +4059,8 @@ Ch
 Sz
 Sz
 Sz
+Ch
 Sz
-yK
 Sz
 Sz
 Sz
@@ -4128,7 +4140,7 @@ Ch
 Ch
 Sz
 Sz
-td
+XP
 Ch
 Ch
 yK
@@ -4211,7 +4223,7 @@ Sz
 Ch
 Ch
 Ch
-Sz
+Ch
 Sz
 Sz
 Ch
@@ -4292,7 +4304,7 @@ Sz
 Ch
 yK
 Sz
-Sz
+Ch
 yK
 Sz
 Ch
@@ -4373,7 +4385,7 @@ Sz
 yK
 yK
 Sz
-Sz
+Ch
 yK
 Ch
 Ch
@@ -4454,8 +4466,8 @@ yK
 Sz
 yK
 Ch
-yK
-Sz
+Ch
+Ch
 Ch
 Ch
 Ch
@@ -5830,7 +5842,7 @@ cv
 cw
 cx
 cy
-Ch
+Tv
 Ch
 Ch
 Ch
@@ -5911,7 +5923,7 @@ cB
 cC
 cD
 cE
-Ch
+Tu
 Ch
 Ch
 Ch

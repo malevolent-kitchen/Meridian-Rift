@@ -467,6 +467,7 @@
 #include "~nova\christmas_planet\sleigh.dm"
 #include "~nova\christmas_planet\trajectory.dm"
 #include "~nova\christmas_planet\trash_chute.dm"
+#include "~nova\christmas_planet\twiggy.dm"
 #include "~nova\custom_sprites\appearance.dm"
 #include "~nova\custom_sprites\codec.dm"
 #include "~nova\custom_sprites\composite.dm"
