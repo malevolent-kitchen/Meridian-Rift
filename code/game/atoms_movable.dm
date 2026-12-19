@@ -481,6 +481,11 @@
 		return FALSE
 	if(z_move_flags & ZMOVE_FALL_CHECKS && (throwing || (movement_type & (FLYING|FLOATING)) || !has_gravity(start)))
 		return FALSE
+	// APHELION EDIT ADDITION START - Reverse gravity
+	// A surface that stops a downward fall also stops an upward fall, even if it allows flight from below.
+	if(direction == UP && (z_move_flags & ZMOVE_FALL_CHECKS) && !(z_move_flags & ZMOVE_IGNORE_OBSTACLES) && !destination.zPassOut(DOWN))
+		return FALSE
+	// APHELION EDIT ADDITION END
 	if(z_move_flags & ZMOVE_CAN_FLY_CHECKS && !(movement_type & (FLYING|FLOATING)) && has_gravity(start))
 		if(z_move_flags & ZMOVE_FEEDBACK)
 			if(rider)

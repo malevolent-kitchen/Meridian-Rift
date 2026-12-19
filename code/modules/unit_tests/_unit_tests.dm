@@ -390,6 +390,7 @@
 #include "~nova\accessory_layers.dm"
 #include "~nova\adult_items_kill_switch.dm"
 #include "~nova\ai_movement.dm"
+#include "~nova\atrocinator.dm"
 #include "~nova\augment_items.dm"
 #include "~nova\automapper.dm"
 #include "~nova\body_marking_art.dm"
