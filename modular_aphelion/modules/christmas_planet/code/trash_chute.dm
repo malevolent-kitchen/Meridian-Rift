@@ -45,7 +45,12 @@
 	if(!do_after(user, 1 SECONDS, target = src) || !other || user.buckled || user.anchored || user.throwing)
 		return FALSE
 	user.stop_pulling()
-	return emerge(user)
+	if(!emerge(user))
+		return FALSE
+	for(var/mob/living/basic/pet/figgy/figgy in range(10, src))
+		if(get_area(figgy) == get_area(src) && figgy.ready() && figgy.ai_controller.blackboard[BB_CURRENT_PET_TARGET] == user)
+			emerge(figgy, 17)
+	return TRUE
 
 /// The returning visitor stands on the bin tile until they walk out.
 /obj/structure/christmas_chute/proc/emerge(mob/living/user, height = 5)
@@ -94,7 +99,6 @@
 	// A normal transfer would animate the item flying across the village.
 	if(!user.transferItemToLoc(tool, get_step(other, EAST), animated = FALSE))
 		return ITEM_INTERACT_BLOCKING
-	balloon_alert(user, "gone!")
 	return ITEM_INTERACT_SUCCESS
 
 /obj/structure/christmas_chute/bin/mouse_drop_receive(atom/dropping, mob/living/user, params)
@@ -137,11 +141,3 @@
 		if(other)
 			other.other = src
 			break
-
-/obj/structure/christmas_chute/hole/climb(mob/living/user)
-	. = ..()
-	if(!.)
-		return
-	for(var/mob/living/basic/pet/figgy/figgy in range(6, src))
-		if(get_area(figgy) == get_area(src) && figgy.ready() && figgy.ai_controller.blackboard[BB_CURRENT_PET_TARGET] == user)
-			emerge(figgy, 17)

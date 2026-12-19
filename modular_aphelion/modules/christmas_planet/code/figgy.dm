@@ -1,14 +1,3 @@
-/obj/structure/figgy_lost_found
-	name = "lost and found"
-	desc = "Someone has carefully matched up the mittens. One green mitten is still waiting for its mate."
-	icon = 'modular_aphelion/modules/christmas_planet/icons/figgy_den.dmi'
-	icon_state = "lost_found"
-	anchored = TRUE
-
-/obj/structure/figgy_lost_found/Initialize(mapload)
-	. = ..()
-	create_storage(max_slots = 7, max_specific_storage = WEIGHT_CLASS_NORMAL, max_total_storage = 14)
-
 /datum/ai_controller/basic_controller/figgy
 	behavior_tree_json = "modular_aphelion/modules/christmas_planet/code/figgy.bt.json"
 	ai_movement = /datum/ai_movement/basic_avoidance
@@ -172,6 +161,7 @@
 	name = "Figgy"
 	desc = "A winter stoat in a pair of tiny red mittens."
 	gender = MALE
+	speed = 0
 	/// Shared by everyone feeding him. A full stoat has no more requests.
 	var/obj/item/food/craving = /obj/item/food/cookie/christmas/gingerbread
 	/// Remember the cooks until he is ready to follow them.
@@ -510,10 +500,10 @@
 	duration = 4 SECONDS
 	pixel_x = 9
 	alpha = 0
-	appearance_flags = KEEP_TOGETHER
 	var/mob/living/basic/pet/winter_stoat/owner
 
-/obj/effect/temp_visual/figgy_thought/Initialize(mapload, mob/living/basic/pet/winter_stoat/stoat, obj/item/wanted, obj/item/food/rejected)
+/obj/effect/temp_visual/figgy_thought/Initialize(mapload, mob/living/basic/pet/winter_stoat/stoat, obj/item/wanted, obj/item/food/rejected, show_for)
+	duration = max(duration, show_for)
 	if(rejected)
 		duration += 2 SECONDS
 	. = ..()
@@ -521,17 +511,19 @@
 		return INITIALIZE_HINT_QDEL
 	owner = stoat
 	pixel_y = 21 + stoat.pixel_z
-	var/state = wanted == /obj/item/food/cookie/christmas/gingerbread ? "gingerbreadcookie_star" : initial(wanted.icon_state)
-	var/mutable_appearance/request = mutable_appearance(initial(wanted.icon), state)
+	// Fade a single sprite so the item can't disappear behind the bubble.
+	var/static/list/requests = list()
+	var/icon/request = requests[wanted]
+	if(!request)
+		var/state = wanted == /obj/item/food/cookie/christmas/gingerbread ? "gingerbreadcookie_star" : initial(wanted.icon_state)
+		request = bubble(icon(initial(wanted.icon), state))
+		requests[wanted] = request
 	if(!rejected)
-		display(request)
+		display(request, duration)
 		return
-	var/mutable_appearance/offered = new(rejected.appearance)
-	offered.pixel_x = 0
-	offered.pixel_y = 0
-	offered.plane = FLOAT_PLANE
-	offered.layer = FLOAT_LAYER
-	display(offered, TRUE)
+	var/icon/offered = bubble(getFlatIcon(rejected, no_anim = TRUE))
+	offered.Blend(icon('modular_aphelion/modules/christmas_planet/icons/figgy.dmi', "wrong"), ICON_OVERLAY)
+	display(offered, 2 SECONDS)
 	addtimer(CALLBACK(src, PROC_REF(display), request), 2 SECONDS, TIMER_DELETE_ME)
 
 /obj/effect/temp_visual/figgy_thought/Destroy()
@@ -540,12 +532,14 @@
 	owner = null
 	return ..()
 
-/obj/effect/temp_visual/figgy_thought/proc/display(mutable_appearance/food, rejected = FALSE)
-	cut_overlays()
-	food.pixel_y = 2
-	add_overlay(food)
-	if(rejected)
-		add_overlay(mutable_appearance('modular_aphelion/modules/christmas_planet/icons/figgy.dmi', "wrong"))
+/obj/effect/temp_visual/figgy_thought/proc/bubble(icon/food)
+	var/icon/cloud = icon(initial(icon), initial(icon_state))
+	cloud.Blend(food, ICON_OVERLAY, 1, 3)
+	return cloud
+
+/obj/effect/temp_visual/figgy_thought/proc/display(icon/request, show_for = initial(duration))
+	icon = request
+	icon_state = ""
 	animate(src, alpha = 255, time = 0.2 SECONDS)
-	animate(time = rejected ? 1.3 SECONDS : 3.3 SECONDS)
+	animate(time = show_for - 0.7 SECONDS)
 	animate(alpha = 0, time = 0.5 SECONDS)

@@ -472,7 +472,7 @@
 		forceMove(locate(round(origin.x + fraction * (destination.x - origin.x), 1), round(origin.y + fraction * (destination.y - origin.y), 1), origin.z))
 		addtimer(CALLBACK(src, PROC_REF(advance)), 1, TIMER_DELETE_ME)
 		return
-	if(destination.is_blocked_turf())
+	if(destination.is_blocked_turf(exclude_mobs = !encounter && !rider.density))
 		qdel(src)
 		return
 	destination.lift_wind_debris(EAST, 2, "snow")
