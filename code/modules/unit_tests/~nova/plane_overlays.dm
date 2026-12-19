@@ -32,7 +32,8 @@
 	var/mutable_appearance/outside = mutable_appearance('icons/blanks/32x32.dmi', "nothing", layer = 10)
 	outside.pixel_w = 2
 	wearer.overlays_standing[1] = outer
-	wearer.overlays_standing[2] = list(plain, null, plain.appearance)
+	wearer.overlays_standing[2] = list(plain, null)
+	wearer.overlays_standing[3] = plain.appearance
 	wearer.add_overlay(list(plain, outer, outside, plain))
 	var/image/mirror = image(null, wearer)
 	var/datum/atom_hud/alternate_appearance/basic/plane_test/listener = wearer.add_alt_appearance(
@@ -64,6 +65,7 @@
 	TEST_ASSERT_EQUAL(marker.plane, GAME_PLANE, "The shared source was changed.")
 	wearer.remove_overlay(1)
 	wearer.remove_overlay(2)
+	wearer.remove_overlay(3)
 	TEST_ASSERT_EQUAL(length(wearer.overlays), 1, "Cached appearances no longer match their applied versions.")
 	TEST_ASSERT_EQUAL(wearer.overlays[1], outside.appearance, "Removing cached slots removed an unrelated root.")
 	wearer.remove_alt_appearance("plane_test")
@@ -121,3 +123,57 @@
 	var/mutable_appearance/branch = applied.overlays[2]
 	var/mutable_appearance/descendant = branch.overlays[1]
 	TEST_ASSERT_EQUAL(descendant.plane, GET_NEW_PLANE(GAME_PLANE, 1), "A fixed grandchild stayed on the previous deck.")
+
+/// The visibility of a cached slot is independent of its plane.
+/datum/unit_test/plane_hidden_slot/Run()
+	var/mob/living/carbon/human/consistent/wearer = allocate(/mob/living/carbon/human/consistent)
+	wearer.overlays_standing = new /list(TOTAL_LAYERS)
+	wearer.cut_overlays()
+	var/mutable_appearance/hidden = mutable_appearance('icons/blanks/32x32.dmi', "nothing", layer = -BACK_LAYER, plane = GAME_PLANE, offset_const = 0)
+	wearer.overlays_standing[BACK_LAYER] = hidden
+	wearer.add_overlay(hidden)
+	wearer.cut_overlay(wearer.overlays_standing[BACK_LAYER])
+	wearer.update_z_overlays(1, TRUE)
+	TEST_ASSERT_EQUAL(length(wearer.overlays), 0, "A deliberately hidden accessory reappeared on a deck change.")
+	wearer.add_overlay(wearer.overlays_standing[BACK_LAYER])
+	var/mutable_appearance/restored = wearer.overlays[1]
+	TEST_ASSERT_EQUAL(restored.plane, GET_NEW_PLANE(GAME_PLANE, 1), "Restoring the accessory used its old plane.")
+
+/// The normal statue appearance update is responsible for adding the model.
+/datum/unit_test/plane_statue_content/Run()
+	var/obj/structure/statue/custom/statue = allocate(/obj/structure/statue/custom)
+	var/mutable_appearance/model = mutable_appearance('icons/blanks/32x32.dmi', "nothing", plane = GAME_PLANE, offset_const = 0)
+	var/count_before = length(statue.overlays)
+	statue.set_visuals(model.appearance)
+	TEST_ASSERT_EQUAL(length(statue.overlays), count_before + 1, "The statue added its model more than once.")
+	model.pixel_w = 7
+	statue.set_visuals(model.appearance)
+	TEST_ASSERT_EQUAL(length(statue.overlays), count_before + 1, "Replacing the model left stale statue content.")
+	TEST_ASSERT(statue.content_ma.appearance in statue.overlays, "The statue lost its current model.")
+
+	var/turf/start = get_turf(statue)
+	var/turf/destination = GET_TURF_ABOVE(start) || GET_TURF_BELOW(start)
+	if(destination && GET_TURF_PLANE_OFFSET(start) != GET_TURF_PLANE_OFFSET(destination))
+		statue.forceMove(destination)
+		TEST_ASSERT_EQUAL(statue.plane, GET_NEW_PLANE(PLANE_TO_TRUE(initial(statue.plane)), GET_TURF_PLANE_OFFSET(destination)), "The statue stayed on the previous deck.")
+		TEST_ASSERT_EQUAL(statue.content_ma.plane, GET_NEW_PLANE(GAME_PLANE, GET_TURF_PLANE_OFFSET(destination)), "The model stayed on the previous deck.")
+		TEST_ASSERT_EQUAL(length(statue.overlays), count_before + 1, "The deck change duplicated the model.")
+
+/// The number of roots can stay the same even though the plane of the copied inset has changed.
+/datum/unit_test/plane_matching_inset/Run()
+	var/mob/living/carbon/human/consistent/wearer = allocate(/mob/living/carbon/human/consistent)
+	wearer.overlays_standing = new /list(TOTAL_LAYERS)
+	wearer.cut_overlays()
+	var/mutable_appearance/marker = mutable_appearance('icons/blanks/32x32.dmi', "nothing", layer = 10, plane = GAME_PLANE, offset_const = 0)
+	wearer.overlays_standing[BACK_LAYER] = marker
+	wearer.add_overlay(marker)
+	var/obj/item/belly_function/belly = allocate(/obj/item/belly_function, wearer)
+	belly.apply_to_user(wearer)
+	belly.refresh_overlays(wearer, 1)
+	var/datum/atom_hud/alternate_appearance/erp/belly/north = wearer.alternate_appearances["erp_belly_north-1"]
+	TEST_ASSERT_NOTNULL(north, "The north-facing inset was not created.")
+	TEST_ASSERT_EQUAL(length(north.image.overlays), 2, "Expected the marker and the base sprite.")
+	wearer.update_z_overlays(1, TRUE)
+	var/mutable_appearance/inset = north.image.overlays[1]
+	TEST_ASSERT_EQUAL(inset.plane, GET_NEW_PLANE(GAME_PLANE, 1), "An unchanged root count hid the plane change from the inset.")
+	belly.remove_from_user(wearer)

@@ -234,47 +234,50 @@
 */ // APHELION EDIT REMOVAL END
 // APHELION EDIT ADDITION START - MULTIZ_OVERLAYS
 /// Replay the standing slots on a single snapshot. Equal-layer sprites draw in insertion order, including
-/// sprites outside the standing cache. Even an unchanged root must move to its place in the final stack.
+/// sprites outside the standing cache. Keep replacements separate so later slots cannot remove them.
 /mob/living/carbon/proc/update_z_overlays(new_offset, rebuild = FALSE)
-	var/list/stack
+	var/list/remaining
+	var/list/replacements
 	for(var/index in 1 to length(overlays_standing))
 		var/group = overlays_standing[index]
 		if(!group || (islist(group) && !length(group)))
 			continue
-		stack ||= overlays.Copy()
-		overlays_standing[index] = update_appearance_planes(group, new_offset, stack)
-	if(stack)
-		apply_plane_overlays(src, stack)
+		if(!remaining)
+			remaining = overlays.Copy()
+			replacements = list()
+		overlays_standing[index] = update_appearance_planes(group, new_offset, remaining, replacements)
+	if(length(replacements))
+		remaining += replacements
+		apply_plane_overlays(src, remaining)
 
-/// Replace one group in draw order and return its new mutable roots. Custom statues call this directly.
-/// Carbon mobs pass a working stack so matching alternate appearances only see the finished result.
-/atom/proc/update_appearance_planes(list/mutable_appearance/appearances, new_offset, list/stack)
+/// Remap one group and return its mutable cache roots. Direct calls install the group immediately.
+/// A standing cache can include hidden clothing. Only replace roots that were actually on the mob.
+/atom/proc/update_appearance_planes(list/mutable_appearance/appearances, new_offset, list/remaining, list/replacements)
 	if(!appearances || (islist(appearances) && !length(appearances)))
 		return appearances
-	var/publish = isnull(stack)
-	stack ||= overlays.Copy()
+	var/publish = isnull(remaining)
+	if(publish)
+		remaining = overlays.Copy()
+		replacements = list()
 	var/list/roots = islist(appearances) ? appearances.Copy() : list(appearances)
 	build_appearance_list(roots)
-
-	// A plain list holds frozen appearances. Remove the exact old values before adding any replacements.
-	for(var/index in length(roots) to 1 step -1)
+	for(var/index in 1 to length(roots))
 		var/image/root = roots[index]
 		var/frozen = root.appearance
-		stack -= frozen
-		roots[index] = frozen
-
-	for(var/index in 1 to length(roots))
-		var/mutable_appearance/updated = offset_overlay_tree(roots[index], new_offset)
+		var/visible = remaining.Remove(frozen)
+		var/mutable_appearance/updated = offset_overlay_tree(frozen, new_offset)
 		// The cache owns mutable roots even when all descendants can be reused.
-		updated ||= new(roots[index])
+		updated ||= new(frozen)
 		roots[index] = updated
-		stack += updated.appearance
+		if(visible || publish)
+			replacements += updated.appearance
 		// Keep the BYOND workaround for cached roots whose nested overlays can otherwise stick.
 		var/list/children = updated.overlays.Copy()
 		pass(children)
 
-	if(publish && length(roots))
-		apply_plane_overlays(src, stack)
+	if(publish && length(replacements))
+		remaining += replacements
+		apply_plane_overlays(src, remaining)
 	return roots
 
 /// Copy only changed branches. A floating or unoffset parent can still contain a fixed-plane child.
