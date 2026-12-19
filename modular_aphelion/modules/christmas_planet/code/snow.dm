@@ -359,6 +359,13 @@
 /obj/structure/christmas_snow_anomaly/proc/tree_safe(mob/living/player)
 	return tree_grace[player] > world.time
 
+/// A wall or door can occupy a landing tile while a rider is airborne. Riders can share a tile.
+/obj/structure/christmas_snow_anomaly/proc/landing_turf(turf/preferred)
+	if(!preferred.is_blocked_turf(exclude_mobs = TRUE))
+		return preferred
+	var/turf/nearby = find_obstruction_free_location(1, preferred, /area/christmas_planet/clearing)
+	return nearby || find_obstruction_free_location(9, src, /area/christmas_planet/clearing) || loc
+
 /// Village banks send riders to the clearing. The encounter uses the nearest unobstructed rim bank.
 /proc/christmas_fling(mob/living/rider, turf/return_to, obj/structure/christmas_snow_anomaly/encounter)
 	if(!isturf(rider.loc) || rider.buckled || rider.anchored || rider.throwing || rider.incapacitated)
@@ -410,11 +417,11 @@
 	. = ..()
 	origin = loc
 	destination = landing
+	if(!passenger || !destination || !istype(origin))
+		return INITIALIZE_HINT_QDEL
+	if(!passenger.forceMove(src) || passenger.loc != src)
+		return INITIALIZE_HINT_QDEL
 	rider = passenger
-	if(!rider || !destination || !istype(origin))
-		return INITIALIZE_HINT_QDEL
-	if(!rider.forceMove(src))
-		return INITIALIZE_HINT_QDEL
 	vis_contents += rider
 	encounter = storm
 	if(encounter)
@@ -429,8 +436,10 @@
 
 /obj/effect/christmas_flight/proc/take_off()
 	started = world.time
-	origin.wind_sound(EAST, 3, "breeze", 'modular_aphelion/modules/christmas_planet/sound/pine_gust.ogg')
-	origin.lift_wind_debris(EAST, 2, "snow")
+	var/turf/open/ground = loc
+	if(istype(ground))
+		ground.wind_sound(EAST, 3, "breeze", 'modular_aphelion/modules/christmas_planet/sound/pine_gust.ogg')
+		ground.lift_wind_debris(EAST, 2, "snow")
 	if(arc_height)
 		var/start_angle = returning ? 180 : 0
 		// Move the rider and rotate on the same client timeline. Relocate the carrier once at touchdown.
@@ -479,11 +488,12 @@
 	var/mob/living/passenger = rider
 	rider = null
 	passenger.forceMove(destination)
-	if(encounter)
-		encounter.set_powder(passenger)
-		encounter.tree_grace[passenger] = world.time + 0.55 SECONDS
-	else if(arc_height)
-		passenger.Knockdown(1.5 SECONDS)
+	if(passenger.loc == destination)
+		if(encounter)
+			encounter.set_powder(passenger)
+			encounter.tree_grace[passenger] = world.time + 0.55 SECONDS
+		else if(arc_height)
+			passenger.Knockdown(1.5 SECONDS)
 	qdel(src)
 
 /obj/effect/christmas_flight/proc/try_return(mob/living/player)
@@ -500,6 +510,7 @@
 				landing = nearby
 				break
 	if(!landing)
+		qdel(src)
 		return TRUE
 	return_at = null
 	returning = TRUE
@@ -520,9 +531,9 @@
 /obj/effect/christmas_flight/Destroy()
 	if(encounter)
 		encounter.bank_flights -= src
-		encounter = null
 	if(rider?.loc == src)
-		rider.forceMove(origin)
+		rider.forceMove(encounter ? encounter.landing_turf(origin) : origin)
+	encounter = null
 	rider = null
 	origin = null
 	destination = null

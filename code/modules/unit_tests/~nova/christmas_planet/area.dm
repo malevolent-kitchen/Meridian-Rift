@@ -425,8 +425,22 @@
 	rider.forceMove(center)
 	TEST_ASSERT(!alternate.rider && !length(storm.bank_flights), "Forced movement left a registered carrier.")
 	TEST_ASSERT(!SSspatial_grid.untracked_movable_error(rider), "Leaving a drift left a stale hearing cell.")
+	var/obj/effect/christmas_flight/trapped = new(center, rider, get_ranged_target_turf(center, NORTHEAST, 7), storm)
+	trapped.advance(trapped.started + 0.85 SECONDS)
+	trapped.return_at = world.time
+	for(var/turf/tile in range(1, get_ranged_target_turf(center, NORTHEAST, 5)))
+		allocate(/obj/structure/table/wood, tile)
+	TEST_ASSERT(trapped.try_return(rider) && rider.loc == center && !length(storm.bank_flights), "Blocked return tiles trapped the rider in a drift.")
+	storm.set_powder(rider)
+	RegisterSignal(rider, COMSIG_MOVABLE_MOVED, PROC_REF(interrupt_boarding))
+	TEST_ASSERT(!christmas_fling(rider, encounter = storm) && !length(storm.bank_flights) && (rider in storm.powder), "Interrupted boarding left a flight or spent powder.")
 	TEST_ASSERT_EQUAL(rider.health, health, "A drift injured a rider.")
 	storm.reset_clearing()
+
+/datum/unit_test/christmas_banks/proc/interrupt_boarding(mob/living/rider, atom/old_loc)
+	SIGNAL_HANDLER
+	UnregisterSignal(rider, COMSIG_MOVABLE_MOVED)
+	rider.forceMove(old_loc)
 
 /datum/unit_test/christmas_skating/Run()
 	var/turf/open/entry = run_loc_floor_bottom_left
@@ -638,6 +652,16 @@
 	giant.advance_shoves()
 	TEST_ASSERT(first.loc == far && !length(giant.shoves) && first.health == health, "The intercepted snowball should push two tiles without injury.")
 	first.remove_status_effect(/datum/status_effect/christmas_chill)
+	first.forceMove(get_ranged_target_turf(center, EAST, 6))
+	giant.throw_snowballs(list(first))
+	ball = giant.snowballs[1]
+	giant.advance_snowballs(ball.launch_at + ball.travel / 2)
+	var/turf/under_ball = ball.path[ball.checked]
+	under_ball.place_on_top(/turf/closed/wall)
+	giant.advance_snowballs(ball.launch_at + ball.travel)
+	under_ball.ScrapeAway()
+	under_ball.immediate_calculate_adjacent_turfs()
+	TEST_ASSERT(QDELETED(ball) && !length(giant.shoves), "A wall built mid-flight failed to stop the snowball.")
 	first.forceMove(near)
 	giant.attack_hand(first)
 	for(var/tick in 1 to 4)

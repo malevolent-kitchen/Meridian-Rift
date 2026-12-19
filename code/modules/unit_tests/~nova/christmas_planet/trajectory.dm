@@ -90,6 +90,14 @@
 	TEST_ASSERT(giant.catch_wind(player), "The low whirlwind failed to take a rider.")
 	ride = player.loc
 	TEST_ASSERT(!ride.relaymove(player, NORTH), "Air steering escaped a low whirlwind.")
+	var/turf/blocked = ride.ground_at(ride.orbit_position())
+	var/obj/structure/table/obstacle = allocate(/obj/structure/table/wood, blocked)
+	qdel(ride)
+	TEST_ASSERT(isturf(player.loc) && get_dist(player, blocked) == 1, "Dropping out of orbit put the rider inside an obstacle.")
+	qdel(obstacle)
+	player.forceMove(south.loc)
+	TEST_ASSERT(giant.catch_wind(player), "Couldn't remount after a blocked landing.")
+	ride = player.loc
 	ride.angle = 0
 	ride.aim_shot(0)
 	TEST_ASSERT_EQUAL(ride.shot.finish, "out", "The outward shot should miss.")

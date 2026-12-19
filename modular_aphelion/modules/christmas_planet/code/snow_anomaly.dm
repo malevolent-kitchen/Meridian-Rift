@@ -318,7 +318,7 @@
 			var/turf/open/previous = ball.checked ? ball.path[ball.checked] : loc
 			ball.checked++
 			var/turf/open/next = ball.path[ball.checked]
-			if(!previous.wind_path_to(next) || next.is_blocked_turf(exclude_mobs = TRUE))
+			if(!istype(previous) || !previous.wind_path_to(next) || next.is_blocked_turf(exclude_mobs = TRUE))
 				impact = previous
 				break
 			for(var/mob/living/victim in next)
@@ -351,7 +351,8 @@
 	wind_rising = FALSE
 	beat++
 	var/turf/open/center = loc
-	center.cast_wind("gust", get_ranged_target_turf(src, direction, 7))
+	if(istype(center))
+		center.cast_wind("gust", get_ranged_target_turf(src, direction, 7))
 	for(var/mob/living/player as anything in players)
 		push_player(player, direction, steps)
 
@@ -402,7 +403,7 @@
 				if(QDELETED(column) || get_dist(column, player) > 1)
 					continue
 				var/turf/open/foot = column.loc
-				if(foot.wind_path_to(player.loc))
+				if(istype(foot) && foot.wind_path_to(player.loc))
 					new /obj/effect/christmas_lift(player.loc, player, src, null, null, column)
 					break
 		if(stage == "spin")
@@ -505,7 +506,7 @@
 	pose()
 
 /obj/structure/christmas_snow_anomaly/proc/can_ride(mob/living/player)
-	return isturf(player.loc) && !player.buckled && !player.anchored && !player.throwing && !player.incapacitated
+	return isopenturf(player.loc) && !player.buckled && !player.anchored && !player.throwing && !player.incapacitated
 
 /// Start with one hit per pair of active riders. Late arrivals can't raise the
 /// target. If riders leave, keep every hit and only trim an unreachable target.

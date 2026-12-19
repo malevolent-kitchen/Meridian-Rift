@@ -399,7 +399,7 @@
 	if(column)
 		var/turf/open/next = column.loc
 		var/turf/open/ground = loc
-		if(QDELETED(column) || (next != ground && (!ground.wind_path_to(next) || next.is_blocked_turf(exclude_mobs = TRUE))))
+		if(QDELETED(column) || !istype(ground) || (next != ground && (!ground.wind_path_to(next) || next.is_blocked_turf(exclude_mobs = TRUE))))
 			column = null
 			steer(0, 0)
 		else
@@ -592,7 +592,7 @@
 /// to the landing tile leaves the rider's own transform and offsets intact.
 /obj/effect/christmas_lift/proc/recoil(vector/end)
 	var/angle_out = arctan(end.x, end.y)
-	var/turf/landing = ground_at(vector(3.5 * cos(angle_out), 3.5 * sin(angle_out)))
+	var/turf/landing = target.landing_turf(ground_at(vector(3.5 * cos(angle_out), 3.5 * sin(angle_out))))
 	var/mob/living/player = rider
 	var/dx = round((target.x - landing.x + end.x) * ICON_SIZE_X, 1)
 	var/dy = round((target.y - landing.y - end.y) * ICON_SIZE_Y + 18, 1)
@@ -625,7 +625,8 @@
 	show_core(null)
 	QDEL_NULL(shade)
 	if(rider?.loc == src)
-		rider.forceMove(whirl && !launched ? ground_at(orbit_position()) : loc)
+		var/turf/landing = whirl && !launched ? ground_at(orbit_position()) : loc
+		rider.forceMove(target.landing_turf(landing))
 	if(target)
 		target.lifts -= src
 	rider = null
