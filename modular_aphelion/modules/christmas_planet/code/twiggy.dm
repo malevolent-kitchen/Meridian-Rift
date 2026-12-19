@@ -360,9 +360,7 @@
 	visible_message(span_notice("A tiny nose pokes out from under Figgy's tail. Then another!"))
 	new /mob/living/basic/pet/stoat_kit(get_step(porch, WEST), figgy)
 	new /mob/living/basic/pet/stoat_kit/bud(get_step(porch, EAST), src)
-	for(var/client/player as anything in GLOB.clients)
-		if(player.mob)
-			player.give_award(/datum/award/achievement/misc/mistlestoat, player.mob)
+	award_christmas_visitors(/datum/award/achievement/misc/mistlestoat)
 
 /mob/living/basic/pet/twiggy/proc/ambush()
 	if(!COOLDOWN_FINISHED(src, playtime))
