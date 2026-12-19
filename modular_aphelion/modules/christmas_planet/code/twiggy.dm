@@ -44,12 +44,6 @@
 	panorama = new
 	vis_contents += panorama
 	mouse_opacity = MOUSE_OPACITY_OPAQUE
-	var/mutable_appearance/hint = mutable_appearance()
-	hint.maptext_width = 480
-	hint.maptext_height = 14
-	hint.maptext_y = 90
-	hint.maptext = MAPTEXT("<div align='center' style='color: #b7c8d1'>Click either lens to pan. Click the crosshair to leave.</div>")
-	overlays += hint
 	animate(src, transform = matrix(transform).Scale(1.12), time = 0.6 SECONDS, easing = SINE_EASING | EASE_OUT)
 
 /atom/movable/screen/fullscreen/valley_viewer/Click(location, control, params)

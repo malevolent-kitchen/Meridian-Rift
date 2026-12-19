@@ -120,7 +120,7 @@
 	usr = visitor
 	lenses.Click(null, null, "icon-x=120;icon-y=90")
 	usr = old_usr
-	TEST_ASSERT_EQUAL(scene.pixel_w, 0, "Clicking the instructions panned the view.")
+	TEST_ASSERT_EQUAL(scene.pixel_w, 0, "Clicking below the lenses panned the view.")
 	var/visitor_key = REF(visitor)
 	TEST_ASSERT(scene.pan(WEST, visitor_key), "The first pan west didn't open the rift.")
 	var/left = scene.pixel_w
