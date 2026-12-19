@@ -12,7 +12,6 @@
 	icon_state = "drift_tracks"
 	pixel_x = -16
 	pixel_y = -8
-	layer = BELOW_MOB_LAYER
 
 /obj/effect/christmas_flight/chute
 	arc_height = 16
@@ -49,19 +48,19 @@
 	return emerge(user)
 
 /// The returning visitor stands on the bin tile until they walk out.
-/obj/structure/christmas_chute/proc/emerge(mob/living/user)
+/obj/structure/christmas_chute/proc/emerge(mob/living/user, height = 5)
 	if(!user.forceMove(other.loc))
 		return FALSE
-	user.AddElement(/datum/element/peeking_from_bin)
-	to_chat(user, span_notice("You poke your head out of the trash. Take a step to climb out."))
+	user.AddElement(/datum/element/peeking_from_bin, height)
+	to_chat(user, span_notice("You climb your way through the hole, and poke your head out...huh."))
 	return TRUE
 
-/datum/element/peeking_from_bin/Attach(mob/living/visitor)
+/datum/element/peeking_from_bin/Attach(mob/living/visitor, height)
 	. = ..()
 	if(!isliving(visitor))
 		return ELEMENT_INCOMPATIBLE
 	// Keep boots above the barrel's tapered bottom until the visitor steps out.
-	visitor.add_offsets(type, z_add = 5, animate = FALSE)
+	visitor.add_offsets(type, z_add = height, animate = FALSE)
 	RegisterSignal(visitor, COMSIG_MOVABLE_MOVED, PROC_REF(step_out))
 
 /datum/element/peeking_from_bin/proc/step_out(mob/living/visitor)
@@ -121,6 +120,7 @@
 	icon = 'modular_aphelion/modules/christmas_planet/icons/chute.dmi'
 	icon_state = "hole"
 	pixel_x = -22
+	layer = ON_EDGED_TURF_LAYER
 	light_range = 3
 	light_power = 0.8
 	light_color = /obj/structure/christmas_lantern::light_color

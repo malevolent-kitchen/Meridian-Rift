@@ -55,7 +55,7 @@
 			balloon_alert(user, "found something!")
 			hidden_item.forceMove(src.loc)
 	else
-		produce_alpha_item()
+		produce_alpha_item(user)
 		balloon_alert(user, "found something!")
 		searchedby[user.ckey] = world.time
 
@@ -74,7 +74,7 @@
 		return ..()
 
 // Random lists
-/obj/structure/trash_pile/proc/produce_alpha_item()
+/obj/structure/trash_pile/proc/produce_alpha_item(mob/user)
 	var/lootspawn = pick_weight(GLOB.maintenance_loot)
 	while(islist(lootspawn))
 		lootspawn = pick_weight(lootspawn)

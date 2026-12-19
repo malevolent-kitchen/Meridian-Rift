@@ -59,7 +59,7 @@
 	tastes = /obj/item/food/bread/panettone::tastes
 
 /obj/item/food/christmas_pudding
-	name = "Christmas pudding"
+	name = "figgy pudding"
 	desc = "It's got raisins!"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi'
 	icon_state = "christmas_pudding"

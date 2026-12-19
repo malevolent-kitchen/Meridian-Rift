@@ -7479,6 +7479,7 @@
 #include "modular_aphelion\modules\christmas_planet\code\christmas_food.dm"
 #include "modular_aphelion\modules\christmas_planet\code\cocktails.dm"
 #include "modular_aphelion\modules\christmas_planet\code\cookies.dm"
+#include "modular_aphelion\modules\christmas_planet\code\figgy.dm"
 #include "modular_aphelion\modules\christmas_planet\code\finale.dm"
 #include "modular_aphelion\modules\christmas_planet\code\fish.dm"
 #include "modular_aphelion\modules\christmas_planet\code\fishing.dm"

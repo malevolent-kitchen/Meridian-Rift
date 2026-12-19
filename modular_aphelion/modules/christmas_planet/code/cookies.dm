@@ -175,7 +175,7 @@
 	else
 		if(custom_materials)
 			set_custom_materials(custom_materials, cuts_left / (cuts_left + 1))
-		balloon_alert(user, "[cuts_left] left")
+		balloon_alert(user, "[cuts_left] left!")
 	return ITEM_INTERACT_SUCCESS
 
 /obj/item/food/cookie_cutout
@@ -227,8 +227,9 @@
 	food_reagents = list(/datum/reagent/consumable/nutriment = 4, /datum/reagent/consumable/nutriment/vitamin = 1, /datum/reagent/consumable/sugar = 1)
 	foodtypes = GRAIN | DAIRY | SUGAR | EGG
 	tastes = list("buttery sugar cookie" = 1)
-	/// The matching decoration to pipe on, cleared once iced.
+	/// Preserve the cutter shape through both kinds of icing.
 	var/shape = "tree"
+	var/iced = FALSE
 	/// The finished layer doubles as the next draft's starting image. It lives only on this cookie.
 	var/icon/icing_overlay
 	/// Only one cook can decorate this cookie at a time. Closing drops the draft and history.
@@ -256,7 +257,7 @@
 
 /// Recheck both containers at Finish. A cook can empty the bag or dunk the cookie while drawing.
 /obj/item/food/cookie/christmas/proc/can_ice(mob/living/user, obj/item/reagent_containers/cup/icing_bag/bag)
-	if(!shape)
+	if(iced)
 		balloon_alert(user, "already iced!")
 		return FALSE
 	// The holder rounds its free space to hundredths when topping up a partial bag.
@@ -270,7 +271,7 @@
 
 /obj/item/food/cookie/christmas/proc/apply_icing(mob/living/user, obj/item/reagent_containers/cup/icing_bag/bag)
 	bag.reagents.trans_to(src, 2, target_id = /datum/reagent/consumable/icing, transferred_by = user)
-	shape = null
+	iced = TRUE
 	name = "iced [name]"
 	desc = "Someone's put a lot of work into icing this. You almost feel bad eating it."
 

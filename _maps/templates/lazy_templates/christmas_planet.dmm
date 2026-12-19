@@ -1534,7 +1534,15 @@
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/lost_property)
 "Jp" = (
-/obj/item/flashlight/lantern/on,
+/obj/effect/realistic_fog/dense/strong,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"JO" = (
+/obj/structure/figgy_lost_found,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"JM" = (
+/mob/living/basic/pet/figgy,
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/lost_property)
 "Jx" = (
@@ -10112,7 +10120,7 @@ aa
 aa
 aa
 Ja
-Ja
+JO
 Ja
 Ja
 Ja
@@ -10121,8 +10129,8 @@ Ja
 Jh
 Ja
 aa
-Ch
-Ch
+yK
+Sz
 Ch
 Ch
 Sz
@@ -10196,12 +10204,12 @@ Ja
 Ja
 Ja
 Ja
-Ja
+Jp
 Ja
 Jk
 Ja
 Jl
-Ja
+aa
 Ch
 Sz
 Ch
@@ -10282,7 +10290,7 @@ Ja
 Ja
 Ja
 Ja
-Jp
+aa
 aa
 Sz
 Ch
@@ -10355,8 +10363,8 @@ aa
 aa
 Jd
 Jf
-Ja
-Ja
+JM
+Jp
 Ja
 Ja
 Ja
@@ -10365,7 +10373,7 @@ Ja
 Ja
 Ja
 aa
-yK
+Sz
 Ch
 XP
 Ch
@@ -10441,12 +10449,12 @@ Ja
 Ja
 Jc
 Ja
-Ja
+Jp
 Ja
 Jo
 Ja
 aa
-Ch
+Sz
 Sz
 Ch
 Ch
@@ -10525,10 +10533,10 @@ Ja
 Ja
 Jm
 Ja
+Ja
+Ja
 aa
-aa
-Ch
-Ch
+Sz
 Ch
 Ch
 Ch
@@ -10607,10 +10615,10 @@ Ja
 Jn
 Ja
 aa
-Sz
+Ja
+aa
 Sz
 Ch
-Sz
 Sz
 Sz
 Ch
@@ -10688,9 +10696,9 @@ Ja
 aa
 aa
 aa
-Sz
-Sz
-Sz
+Ch
+Ch
+Ch
 Ch
 Ch
 Sz

@@ -15,7 +15,7 @@
 	<p><b>Panettone</b> &middot; Dough, an egg, a slice of butter, a box of raisins and an orange. Bake for 45 seconds.</p>
 	<p><b>Cranberry orange Bundt cake</b> &middot; Cake batter, a handful of cranberries, an orange, a slice of butter and 5u sugar. Bake for 45 seconds.</p>
 	<p><b>Yule log</b> &middot; Combine a plain cake, two chocolate bars, a handful of cranberries and 10u cream.</p>
-	<p><b>Christmas pudding</b> &middot; Two slices of plain bread, a handful of cranberries, a box of raisins, a slice of butter and 5u white icing.</p>
+	<p><b>Figgy pudding</b> &middot; Two slices of plain bread, a handful of cranberries, a box of raisins, a slice of butter and 5u white icing.</p>
 	<p><i>For cake batter, mix 15u flour, 5u sugar and three cracked eggs. Bake it for 70 to 90 seconds for a plain cake.</i></p>
 	</div>"}
 
@@ -137,7 +137,7 @@
 	meal_category = MEAL_DESSERT
 
 /datum/crafting_recipe/food/christmas_pudding
-	name = "Christmas pudding"
+	name = "Figgy pudding"
 	reqs = list(
 		/obj/item/food/breadslice/plain = 2,
 		/obj/item/food/cranberries = 1,

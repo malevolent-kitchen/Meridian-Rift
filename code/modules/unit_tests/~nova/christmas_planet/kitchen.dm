@@ -140,6 +140,7 @@
 			bag.melee_attack_chain(cook, cookie)
 			TEST_ASSERT(cookie.icon_state != plain && (cookie.icon_state in states), "Missing decoration on [cookie].")
 			TEST_ASSERT_EQUAL(round(cookie.reagents.get_reagent_amount(/datum/reagent/consumable/icing), CHEMICAL_VOLUME_ROUNDING), 2, "No icing on [cookie].")
+			TEST_ASSERT_EQUAL(cookie.shape, replacetext(cutter.icon_state, "cookie_cutter_", ""), "Icing changed the cutter shape.")
 			seen |= cookie.icon_state
 			bag.melee_attack_chain(cook, cookie)
 			TEST_ASSERT_EQUAL(bag.reagents.total_volume, amount - 2, "Double icing consumed more than one portion.")
@@ -363,6 +364,17 @@
 		cook.ckey = null
 		TEST_ASSERT_EQUAL(first_searches, 1, "The first search of [patch] should start a brief wait.")
 		TEST_ASSERT_EQUAL(searches, 1, "An already searched patch started a second wait.")
+		TEST_ASSERT(istype(cook.get_active_held_item(), patch.loot_type), "Searching [patch] should fill the active hand first.")
+		if(istype(patch, /obj/structure/trash_pile/winter/cranberries))
+			TEST_ASSERT(istype(cook.get_inactive_held_item(), patch.loot_type), "The second handful should go in the other hand.")
+			TEST_ASSERT(locate(/obj/item/food/cranberries) in counter, "The extra berries should stay on the patch.")
+		for(var/obj/item/pickup as anything in cook.get_held_items())
+			cook.transferItemToLoc(pickup, counter)
+		var/crackers = 0
+		for(var/obj/item/toy/xmas_cracker/cracker in counter)
+			crackers++
+			qdel(cracker)
+		TEST_ASSERT(crackers <= 1, "Searching [patch] yielded multiple crackers.")
 		var/count = 0
 		for(var/obj/item/ingredient in counter)
 			if(!istype(ingredient, patch.loot_type))
@@ -381,6 +393,7 @@
 				qdel(ingredient)
 		if(istype(patch, /obj/structure/trash_pile/winter/nest))
 			TEST_ASSERT(count == 1 || count == 2, "A nest should yield one or two eggs.")
+			TEST_ASSERT_EQUAL(crackers, 1, "A nest should always yield a Christmas cracker.")
 		else
 			TEST_ASSERT_EQUAL(count, istype(patch, /obj/structure/trash_pile/winter/cranberries) ? 3 : 1, "Wrong yield from [patch].")
 		qdel(sample)
