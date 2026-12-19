@@ -5,6 +5,20 @@
 	icon = 'modular_aphelion/modules/christmas_planet/icons/twiggy_badge.dmi'
 	icon_state = "mistlestoat"
 
+/datum/award/achievement/misc/stoat_contraband
+	name = "Emotional Support Contraband"
+	desc = "Got Figgy, Twiggy, Pip and Bud together on the station."
+	database_id = "Stoat Contraband"
+	icon = 'modular_aphelion/modules/christmas_planet/icons/twiggy_badge.dmi'
+	icon_state = "stoat_contraband"
+
+/datum/award/achievement/misc/stoat_contraband/get_ui_data(list/award_data, datum/achievement_data/holder)
+	. = ..()
+	if(!award_data["value"])
+		award_data["name"] = "Hidden achievement"
+		award_data["desc"] = "???"
+		award_data["icon_class"] = null
+
 /obj/structure/mineral_door/wood/baking_lodge/Initialize(mapload)
 	. = ..()
 	var/obj/item/mistletoe/sprig = new(loc)
@@ -169,6 +183,7 @@
 	var/friendly = FALSE
 	var/datum/weakref/sweetheart
 	var/has_kits = FALSE
+	var/family_reunited = FALSE
 	var/nesting_at
 	COOLDOWN_DECLARE(mischief)
 	COOLDOWN_DECLARE(at_home)
@@ -309,15 +324,28 @@
 
 /mob/living/basic/pet/twiggy/examine(mob/user)
 	. = ..()
-	if(friendly)
+	var/turf/here = get_turf(src)
+	if(friendly && here && is_station_level(here.z))
+		. += span_notice("She's eyeing the cutlery.")
+	else if(friendly)
 		. += span_notice("She's waiting outside the Baking Lodge for scraps.")
 	else if(!loot && !COOLDOWN_FINISHED(src, mischief))
 		. += span_notice("She'd love a slice of pizza. Any kind will do.")
 
 /mob/living/basic/pet/twiggy/attack_hand(mob/living/user, list/modifiers)
 	. = ..()
-	if(ready() && !friendly && !loot && !user.combat_mode)
+	if(!ready() || user.combat_mode)
+		return
+	if(friendly && is_station_level(z))
+		icon_state = icon_living
+		COOLDOWN_START(src, playtime, 8 SECONDS)
+	else if(!friendly && !loot)
 		want_pizza()
+
+/mob/living/basic/pet/twiggy/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
+	. = ..()
+	if(isturf(loc) && is_station_level(z))
+		COOLDOWN_START(src, playtime, 8 SECONDS)
 
 /mob/living/basic/pet/twiggy/proc/destination()
 	if(loot)
@@ -336,6 +364,15 @@
 	if(friendly && !sweetheart?.resolve())
 		meet_figgy()
 	if(travelling)
+		return
+	var/on_station = is_station_level(z)
+	if(on_station || !lookout || z != lookout.z)
+		nesting_at = null
+		if(loot)
+			drop_loot()
+		if(friendly && on_station && COOLDOWN_FINISHED(src, playtime))
+			COOLDOWN_START(src, playtime, 10 SECONDS)
+			settle_on_station()
 		return
 	if(loc != destination() || loot)
 		nesting_at = null
@@ -380,6 +417,7 @@
 		if(guest)
 			befriend(guest)
 		friendly = TRUE
+		AddElement(/datum/element/can_be_held)
 		ai_controller.set_blackboard_key(BB_TAMED, TRUE)
 		new /obj/effect/temp_visual/heart(loc)
 		qdel(loot)
@@ -394,9 +432,75 @@
 	COOLDOWN_START(src, at_home, 15 SECONDS)
 	want_pizza()
 
+/mob/living/basic/pet/twiggy/proc/settle_on_station()
+	if(has_kits && !family_reunited && family_together())
+		for(var/mob/living/carbon/human/guest in view(4, src))
+			if(guest.client && guest.stat != DEAD && !guest.client.get_award_status(/datum/award/achievement/misc/stoat_contraband))
+				family_reunited = TRUE
+				guest.client.give_award(/datum/award/achievement/misc/stoat_contraband, guest)
+	if(COOLDOWN_FINISHED(src, mischief) && stash_trinket())
+		COOLDOWN_START(src, mischief, 2 MINUTES)
+		return
+	icon_state = "curled"
+
+/mob/living/basic/pet/twiggy/proc/family_together()
+	var/mob/living/basic/pet/figgy/figgy = sweetheart?.resolve()
+	if(!figgy || !isturf(figgy.loc) || figgy.stat != STABLE || figgy.family_leader?.resolve() != src || !Adjacent(figgy))
+		return FALSE
+	var/found_pip = FALSE
+	var/found_bud = FALSE
+	for(var/mob/living/basic/pet/stoat_kit/kit in view(2, src))
+		if(kit.stat != STABLE || !isturf(kit.loc))
+			continue
+		if(istype(kit, /mob/living/basic/pet/stoat_kit/bud))
+			if(kit.family_leader?.resolve() == src)
+				found_bud = TRUE
+		else if(kit.family_leader?.resolve() == figgy)
+			found_pip = TRUE
+	return found_pip && found_bud
+
+/// Slide one loose item to her feet beside a table or pet bed. Nothing goes into storage.
+/mob/living/basic/pet/twiggy/proc/stash_trinket()
+	var/static/list/trinkets = list(
+		/obj/item/kitchen/fork,
+		/obj/item/kitchen/fork/plastic,
+		/obj/item/kitchen/spoon,
+		/obj/item/kitchen/spoon/plastic,
+		/obj/item/trash/candy,
+		/obj/item/trash/energybar,
+		/obj/item/trash/fleet_ration,
+	)
+	var/turf/floor = loc
+	if(!isfloorturf(floor) || !floor.can_cross_safely(src) || (locate(/obj/effect/portal) in floor))
+		return FALSE
+	var/obj/structure/cover
+	for(var/obj/structure/nearby in view(1, src))
+		if((istype(nearby, /obj/structure/table) || istype(nearby, /obj/structure/bed/dogbed)) && Adjacent(nearby))
+			cover = nearby
+			break
+	if(!cover)
+		return FALSE
+	for(var/obj/item/item in oview(1, src))
+		if(!(item.type in trinkets) || !isturf(item.loc) || item.anchored || item.pulledby || item.throwing)
+			continue
+		var/direction = get_dir(item, floor)
+		if(ISDIAGONALDIR(direction) || !Adjacent(item))
+			continue
+		if(item.reagents?.total_volume || length(item.contents) || HAS_TRAIT(item, TRAIT_NODROP) || HAS_TRAIT(item, TRAIT_TELEKINESIS_CONTROLLED))
+			continue
+		var/obj/item/kitchen/fork/fork = item
+		if(istype(fork) && fork.forkload)
+			continue
+		face_atom(item)
+		if(item.Move(floor, direction) && item.loc == floor)
+			icon_state = icon_living
+			visible_message(span_notice("Twiggy hooks a paw around [item] and tucks it beside [cover]."))
+			return TRUE
+	return FALSE
+
 /mob/living/basic/pet/twiggy/proc/meet_figgy()
 	for(var/mob/living/basic/pet/figgy/figgy in view(6, src))
-		if(figgy.craving || figgy.playing || figgy.client || figgy.stat != STABLE || !isturf(figgy.loc))
+		if(figgy.craving || figgy.playing || !figgy.ready())
 			continue
 		sweetheart = WEAKREF(figgy)
 		qdel(figgy.GetComponent(/datum/component/obeys_commands))
@@ -467,10 +571,19 @@
 
 /mob/living/basic/pet/stoat_kit/Life(seconds_per_tick = SSMOBS_DT)
 	. = ..()
-	if(!. || client || stat != STABLE || !isturf(loc) || !COOLDOWN_FINISHED(src, playtime))
+	if(!. || !ready() || !COOLDOWN_FINISHED(src, playtime))
 		return
-	var/mob/living/basic/pet/winter_stoat/parent = ai_controller.blackboard[BB_CURRENT_PET_TARGET]
-	if(!parent || !Adjacent(parent))
+	var/mob/living/leader = ai_controller.blackboard[BB_CURRENT_PET_TARGET]
+	if(!family_leader && !station_carrier)
+		COOLDOWN_START(src, playtime, 10 SECONDS)
+		for(var/mob/living/basic/pet/winter_stoat/adult in view(5, src))
+			if(istype(adult, /mob/living/basic/pet/stoat_kit) || !adult.ready())
+				continue
+			follow_family(adult)
+			return
+		icon_state = "asleep"
+		return
+	if(!is_station_level(z) && (!leader || !Adjacent(leader)))
 		return
 	COOLDOWN_START(src, playtime, 45 SECONDS)
 	icon_state = icon_living
