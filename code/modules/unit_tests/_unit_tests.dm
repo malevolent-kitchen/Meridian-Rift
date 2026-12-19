@@ -292,6 +292,7 @@
 #include "placing_on_space.dm"
 #include "plane_double_transform.dm"
 #include "plane_dupe_detector.dm"
+#include "plane_overlays.dm"
 #include "plane_sanity.dm"
 #include "plantgrowth_tests.dm"
 #include "preference_species.dm"

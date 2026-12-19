@@ -65,170 +65,96 @@
 		update_z_overlays(0, rebuild)
 		sleep(0.3 SECONDS)
 
-#define NEXT_PARENT_COMMAND "next_parent"
-/// Takes a list of mutable appearances
-/// Returns a list in the form:
-/// 1 - a list of all mutable appearances that would need to be updated to change planes in the event of a z layer change, alnongside the commands required
-/// 	to properly track parents to update
-/// 2 - a list of all parents that will require updating
-/proc/build_planeed_apperance_queue(list/mutable_appearance/appearances)
-	var/list/queue
-	if(islist(appearances))
-		queue = appearances.Copy()
-	else
-		queue = list(appearances)
-	var/queue_index = 0
-	var/list/parent_queue = list()
-
-	// We are essentially going to unroll apperance overlays into a flattened list here, so we can filter out floating planes laster
-	// It will look like "overlay overlay overlay (change overlay parent), overlay overlay etc"
-	// We can use this list to dynamically update these non floating planes, later
-	while(queue_index < length(queue))
-		queue_index++
-		// If it's not a command, we assert that it's an appearance
-		var/mutable_appearance/appearance = queue[queue_index]
-		if(!appearance || appearance == NEXT_PARENT_COMMAND) // Who fucking adds nulls to their sublists god you people are the worst
-			continue
-
-		var/mutable_appearance/new_appearance = new /mutable_appearance()
-		new_appearance.appearance = appearance
-		// Now check its children
-		if(length(appearance.overlays))
-			queue += NEXT_PARENT_COMMAND
-			parent_queue += appearance
-			for(var/mutable_appearance/child_appearance as anything in appearance.overlays)
-				queue += child_appearance
-
-	// Now we have a flattened list of parents and their children
-	// Setup such that walking the list backwards will allow us to properly update overlays
-	// (keeping in mind that overlays only update if an apperance is removed and added, and this pattern applies in a nested fashion)
-
-	// If we found no results, return null
-	if(!length(queue))
-		return null
-
-	// ALRIGHT MOTHERFUCKER
-	// SO
-	// DID YOU KNOW THAT OVERLAY RENDERING BEHAVIOR DEPENDS PARTIALLY ON THE ORDER IN WHICH OVERLAYS ARE ADDED?
-	// WHAT WE'RE DOING HERE ENDS UP REVERSING THE OVERLAYS ADDITION ORDER (when it's walked back to front)
-	// SO GUESS WHAT I'VE GOTTA DO, I'VE GOTTA SWAP ALLLL THE MEMBERS OF THE SUBLISTS
-	// I HATE IT HERE
-	var/lower_parent = 0
-	var/upper_parent = 0
-	var/queue_size = length(queue)
-	while(lower_parent <= queue_size)
-		// Let's reorder our "lists" (spaces between parent changes)
-		// We've got a delta index, and we're gonna essentially use it to get "swap" positions from the top and bottom
-		// We only need to loop over half the deltas to swap all the entries, any more and it'd be redundant
-		// We floor so as to avoid over flipping, and ending up flipping "back" a delta
-		// etc etc
-		var/target = FLOOR((upper_parent - lower_parent) / 2, 1)
-		for(var/delta_index in 1 to target)
-			var/old_lower = queue[lower_parent + delta_index]
-			queue[lower_parent + delta_index] = queue[upper_parent - delta_index]
-			queue[upper_parent - delta_index] = old_lower
-
-		// lower bound moves to the old upper, upper bound finds a new home
-		// Note that the end of the list is a valid upper bound
-		lower_parent = upper_parent // our old upper bound is now our lower bound
-		while(upper_parent <= queue_size)
-			upper_parent += 1
-			if(length(queue) < upper_parent) // Parent found
-				break
-			if(queue[upper_parent] == NEXT_PARENT_COMMAND) // We found em lads
-				break
-
-	// One more thing to do
-	// It's much more convinient for the parent queue to be a list of indexes pointing at queue locations
-	// Rather then a list of copied appearances
-	// Let's turn what we have now into that yeah?
-	// This'll require a loop over both queues
-	// We're using an assoc list here rather then several find()s because I feel like that's more sane
-	var/list/apperance_to_position = list()
-	for(var/i in 1 to length(queue))
-		apperance_to_position[queue[i]] = i
-
-	var/list/parent_indexes = list()
-	for(var/mutable_appearance/parent as anything in parent_queue)
-		parent_indexes += apperance_to_position[parent]
-
-	// Alright. We should now have two queues, a command/appearances one, and a parents queue, which contain no fluff
-	// And when walked backwards allow for proper plane updating
-	var/list/return_pack = list(queue, parent_indexes)
-	return return_pack
-
-// Rebuilding is a hack. We should really store a list of indexes into our existing overlay list or SOMETHING
-// IDK. will work for now though, which is a lot better then not working at all
+// APHELION EDIT CHANGE START - Multiz overlays. Originally build_planeed_apperance_queue() rebuilt every node and redrew each root separately.
+/// Replay the standing slots on a single snapshot. Equal-layer sprites draw in insertion order, including
+/// sprites outside the standing cache. Even an unchanged root must move to its place in the final stack.
 /mob/living/carbon/proc/update_z_overlays(new_offset, rebuild = FALSE)
-	// Null entries will be filtered here
-	for(var/i in 1 to length(overlays_standing))
-		var/list/cache_grouping = overlays_standing[i]
-		if(cache_grouping && !islist(cache_grouping))
-			cache_grouping = list(cache_grouping)
-		// Need this so we can have an index, could build index into the list if we need to tho, check
-		if(!length(cache_grouping))
+	var/list/stack
+	for(var/index in 1 to length(overlays_standing))
+		var/group = overlays_standing[index]
+		if(!group || (islist(group) && !length(group)))
 			continue
-		overlays_standing[i] = update_appearance_planes(cache_grouping, new_offset)
+		stack ||= overlays.Copy()
+		overlays_standing[index] = update_appearance_planes(group, new_offset, stack)
+	if(stack)
+		apply_plane_overlays(src, stack)
 
-/atom/proc/update_appearance_planes(list/mutable_appearance/appearances, new_offset)
-	var/list/build_list = build_planeed_apperance_queue(appearances)
-
-	if(!length(build_list))
+/// Replace one group in draw order and return its new mutable roots. Custom statues call this directly.
+/// Carbon mobs pass a working stack so matching alternate appearances only see the finished result.
+/atom/proc/update_appearance_planes(list/mutable_appearance/appearances, new_offset, list/stack)
+	if(!appearances || (islist(appearances) && !length(appearances)))
 		return appearances
+	var/publish = isnull(stack)
+	stack ||= overlays.Copy()
+	var/list/roots = islist(appearances) ? appearances.Copy() : list(appearances)
+	build_appearance_list(roots)
 
-	// hand_back contains a new copy of the passed in list, with updated values
-	var/list/hand_back = list()
+	// A plain list holds frozen appearances. Remove the exact old values before adding any replacements.
+	for(var/index in length(roots) to 1 step -1)
+		var/image/root = roots[index]
+		var/frozen = root.appearance
+		stack -= frozen
+		roots[index] = frozen
 
-	var/list/processing_queue = build_list[1]
-	var/list/parents_queue = build_list[2]
-	// Now that we have our queues, we're going to walk them forwards to remove, and backwards to add
-	// Note, we need to do this separately because you can only remove a mutable appearance when it
-	// Exactly matches the appearance it had when it was first "made static" (by being added to the overlays list)
-	var/parents_index = 0
-	for(var/item in processing_queue)
-		if(item == NEXT_PARENT_COMMAND)
-			parents_index++
+	for(var/index in 1 to length(roots))
+		var/mutable_appearance/updated = offset_overlay_tree(roots[index], new_offset)
+		// The cache owns mutable roots even when all descendants can be reused.
+		updated ||= new(roots[index])
+		roots[index] = updated
+		stack += updated.appearance
+		// Keep the BYOND workaround for cached roots whose nested overlays can otherwise stick.
+		var/list/children = updated.overlays.Copy()
+		pass(children)
+
+	if(publish && length(roots))
+		apply_plane_overlays(src, stack)
+	return roots
+
+/// Copy only changed branches. A floating or unoffset parent can still contain a fixed-plane child.
+/// Returning null means the caller can keep the original frozen appearance at this exact position.
+/proc/offset_overlay_tree(mutable_appearance/source, new_offset)
+	var/mutable_appearance/updated
+	var/old_plane = source.plane
+	if(old_plane != FLOAT_PLANE)
+		var/base_plane = PLANE_TO_TRUE(old_plane)
+		var/new_plane = GET_NEW_PLANE(base_plane, new_offset)
+		if(old_plane != new_plane)
+			updated = new(source)
+			updated.plane = new_plane
+
+	for(var/use_underlays in FALSE to TRUE)
+		var/list/children = use_underlays ? source.underlays : source.overlays
+		if(!length(children))
 			continue
-		var/mutable_appearance/iter_apper = item
-		if(parents_index)
-			var/parent_src_index = parents_queue[parents_index]
-			var/mutable_appearance/parent = processing_queue[parent_src_index]
-			parent.overlays -= iter_apper.appearance
-		else // Otherwise, we're at the end of the list, and our parent is the mob
-			cut_overlay(iter_apper)
-
-	// Now the back to front stuff, to readd the updated appearances
-	var/queue_index = length(processing_queue)
-	parents_index = length(parents_queue)
-	while(queue_index >= 1)
-		var/item = processing_queue[queue_index]
-		if(item == NEXT_PARENT_COMMAND)
-			parents_index--
-			queue_index--
+		var/list/changed
+		var/index = 0
+		for(var/image/child as anything in children)
+			index++
+			if(!child || (child.plane == FLOAT_PLANE && !length(child.overlays) && !length(child.underlays)))
+				continue
+			var/mutable_appearance/replacement = offset_overlay_tree(child, new_offset)
+			if(!replacement)
+				continue
+			changed ||= children.Copy()
+			changed[index] = replacement.appearance
+		if(!changed)
 			continue
-		var/mutable_appearance/new_iter = new /mutable_appearance()
-		new_iter.appearance = item
-		if(new_iter.plane != FLOAT_PLANE)
-			// Here, finally, is where we actually update the plane offsets
-			SET_PLANE_W_SCALAR(new_iter, PLANE_TO_TRUE(new_iter.plane), new_offset)
-		if(parents_index)
-			var/parent_src_index = parents_queue[parents_index]
-			var/mutable_appearance/parent = processing_queue[parent_src_index]
-			parent.overlays += new_iter.appearance
+		updated ||= new(source)
+		if(use_underlays)
+			updated.underlays = changed
 		else
-			add_overlay(new_iter)
-			// chant a protective overlays.Copy to prevent appearance theft and overlay sticking
-			// I'm not joking without this overlays can corrupt and be replaced by other appearances
-			// the compiler might call it useless but I swear it works
-			// we conjure the spirits of the computer with our spells, we conjur- (Hey lemon make a damn issue report already)
-			var/list/does_nothing = new_iter.overlays.Copy()
-			pass(does_nothing)
-			hand_back += new_iter
+			updated.overlays = changed
+	return updated
 
-		queue_index--
-	return hand_back
-
-#undef NEXT_PARENT_COMMAND
+/// Apply the same overlay limits, observer notifications and accounting as add_overlay() once per stack.
+/proc/apply_plane_overlays(atom/target, list/stack)
+	STAT_START_STOPWATCH
+	target.overlays = stack
+	VALIDATE_OVERLAY_LIMIT(target)
+	POST_OVERLAY_CHANGE(target)
+	STAT_STOP_STOPWATCH
+	STAT_LOG_ENTRY(SSoverlays.stats, target.type)
+// APHELION EDIT CHANGE END
 
 /mob/living/carbon/regenerate_icons()
 	if(HAS_TRAIT(src, TRAIT_NO_TRANSFORM))

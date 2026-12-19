@@ -111,7 +111,7 @@ export const reviewed: Record<string, [owner: string, digest: string, members?: 
   transfer_fingerprints_to: ['/atom', 'd391b1039786f59a', 'fingerprintslast'],
   transfer_observers_to: ['/atom', '8c2b6fcbd38ad09e', 'orbiters'],
   undebug_lights: ['/atom', '191c418af56e8718', 'light remove_filter cut_overlay light_flags'],
-  update_appearance_planes: ['/atom', '13958ff9d3b496e9', 'cut_overlay add_overlay'],
+  update_appearance_planes: ['/atom', 'a5ae1c02103cec83', 'overlays build_appearance_list'],
   update_inhand_icon: ['/atom', '5813b4d609cffad2', 'loc'],
   update_integrity: ['/atom', '8aed2cacbee27cd4', 'uses_integrity atom_integrity on_update_integrity'],
   _reset_transformation_animation: ['/atom/movable', 'dbe2bfb35fe10ccf', 'vis_contents filters'],
