@@ -775,14 +775,18 @@
 	var/mob/living/distant = allocate(/mob/living/carbon/human/consistent, get_ranged_target_turf(center, SOUTH, 13))
 	for(var/i in 3 to 9)
 		crew += allocate(/mob/living/carbon/human/consistent, center)
-	// Miss once, then test solo, simultaneous, capped and phase-ending volleys.
-	var/list/volleys = list(0, 1, 2, 3, 4, 2, 5, 7, 9)
+	var/list/volleys = list(
+		0, 1, 2, 3, 1, 4, // Miss once, then send four riders at the last half-layer.
+		2, 2, 2, 2,
+		5, 7, 9,
+	)
+	var/list/damage_by_hit = list(1, 0.5, 0.5)
 	var/scoring_impacts = 0
 	for(var/attempt in 1 to length(volleys))
 		var/count = volleys[attempt]
 		var/list/players = crew.Copy(1, max(count, 1) + 1)
-		var/damage = min(giant.snow, count, 3)
-		var/layers = giant.snow
+		var/remaining = giant.snow
+		var/retaliations = 0
 		var/heading = giant.heading
 		TEST_ASSERT_EQUAL(giant.stage, "sweep", "Expected a crosswind on round [attempt].")
 		meter.refresh(giant)
@@ -869,13 +873,15 @@
 				giant.impact(ride)
 			ride.advance(world.time + 1.5 SECONDS)
 			TEST_ASSERT(whirl.spent && whirl.invisibility == INVISIBILITY_ABSTRACT, "A hit left the launch point open.")
-			if(index <= damage)
+			if(remaining && index <= length(damage_by_hit))
+				remaining = max(0, remaining - damage_by_hit[index])
+				retaliations++
 				scoring_impacts++
+			TEST_ASSERT_EQUAL(giant.snow, remaining, "Wrong shell damage on hit [index] of round [attempt].")
 			TEST_ASSERT_EQUAL(giant.soft_cry_next, scoring_impacts % 2, "Only scoring impacts should alternate the cry.")
 		TEST_ASSERT_EQUAL(length(giant.hits), count, "Each player must get just one impact.")
-		TEST_ASSERT_EQUAL(giant.snow, layers - damage, "Wrong layer damage for [count] riders.")
-		TEST_ASSERT_EQUAL(length(giant.snowballs), giant.alpha ? damage : 0, "Only scoring hits should trigger retaliation.")
-		TEST_ASSERT_EQUAL(giant.core_open(), (count < 3 && layers > damage), "The aim cue disagrees with the damage limit.")
+		TEST_ASSERT_EQUAL(length(giant.snowballs), giant.alpha ? retaliations : 0, "Only scoring hits should trigger retaliation.")
+		TEST_ASSERT_EQUAL(giant.core_open(), (count < 3 && remaining > 0), "The aim cue disagrees with the damage limit.")
 		meter.refresh(giant)
 		TEST_ASSERT(meter.icon_state == "layers[giant.snow]" && (meter.icon_state in shell_states), "Wrong or missing shell sprite after round [attempt].")
 		if(!count)

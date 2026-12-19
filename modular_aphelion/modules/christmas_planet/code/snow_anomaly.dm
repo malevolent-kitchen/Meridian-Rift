@@ -1,4 +1,4 @@
-/// Up to three different riders can each knock off a layer in one breath.
+/// The first rider breaks a layer. Two more riders can each break half a layer in the same breath.
 /obj/structure/christmas_snow_anomaly
 	name = "suspicious snowdrift"
 	desc = "Do snowdrifts usually move?"
@@ -271,7 +271,7 @@
 	clear_powder()
 	var/part = phase == 1 ? "first" : "second"
 	var/list/rows = score[part]
-	var/index = (phase == 3 ? 13 : 7) - snow
+	var/index = (phase == 3 ? 13 : 7) - CEILING(snow, 1)
 	var/list/marks = rows[index]
 	// Anchor the attack schedule to this round. Retrying never moves the music.
 	var/epoch = start - marks[1] SECONDS
@@ -638,7 +638,7 @@
 	else
 		playsound(src, 'modular_aphelion/modules/christmas_planet/sound/shell_hurt.ogg', 70, TRUE, falloff_distance = stream.area_radius)
 	soft_cry_next = !soft_cry_next
-	snow--
+	snow = max(0, snow - (length(hits) == 1 ? 1 : 0.5))
 	if(!snow && phase == 3)
 		QDEL_LIST(snowballs)
 		alpha = 0

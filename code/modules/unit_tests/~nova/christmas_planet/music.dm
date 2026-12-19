@@ -81,7 +81,7 @@
 
 	// Retry a volley twice and then repeat the round, without replacing the audio.
 	giant.phase = 1
-	giant.snow = 1
+	giant.snow = 0.5
 	giant.abandoned = world.time + 20 SECONDS
 	giant.begin_breath(world.time - 22.89 SECONDS)
 	TEST_ASSERT(abs(giant.round_end - world.time) < 0.1 && stream.playback_id == session, "The switch cue shifted or a normal round restarted playback.")
