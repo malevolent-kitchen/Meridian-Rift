@@ -114,7 +114,8 @@
 					loaded_atmospherics += thing
 				loaded_atom_movables |= thing
 
-	SSatoms.InitializeAtoms(loaded_areas + loaded_atom_movables + loaded_turfs)
+	// APHELION EDIT CHANGE - Initialize turf air before mapped mobs check their surroundings, as in map_template.
+	SSatoms.InitializeAtoms(loaded_areas + loaded_turfs + loaded_atom_movables)
 	for(var/turf/turf as anything in loaded_turfs)
 		CALCULATE_ADJACENT_TURFS(turf, NORMAL_TURF)
 		CHECK_TICK
