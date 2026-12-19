@@ -33,6 +33,10 @@
 /obj/structure/flora/tree/pine/xmas/presentless,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
+"ak" = (
+/obj/structure/window/reinforced/fulltile/baking_lodge,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
 "am" = (
 /obj/structure/window/reinforced/fulltile,
 /turf/open/floor/wood,
@@ -3528,7 +3532,7 @@ Ch
 Ch
 Ch
 Ch
-am
+ak
 JY
 bE
 bE
@@ -3609,7 +3613,7 @@ Sz
 Ch
 Ch
 Se
-am
+ak
 JZ
 bE
 bE
@@ -3852,7 +3856,7 @@ Ch
 Ch
 Ch
 Sp
-am
+ak
 Jq
 bE
 Kj
@@ -3933,7 +3937,7 @@ Ch
 Ch
 Ch
 Ch
-am
+ak
 bv
 bE
 Kk
@@ -4338,7 +4342,7 @@ Ch
 Ch
 Ch
 Ch
-am
+ak
 Jt
 ai
 ai
@@ -4419,7 +4423,7 @@ Ch
 Ch
 Ch
 Ch
-am
+ak
 Ju
 ai
 ai
