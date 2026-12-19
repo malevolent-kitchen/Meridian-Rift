@@ -23,8 +23,6 @@
 	var/static/list/score
 	/// One mixer session covers both recordings and every repeated phrase.
 	var/datum/item_music_source/christmas_planet/stream = new
-	/// Start of the current recording in world time, adjusted for repeated phrases.
-	var/music_epoch
 	/// Zero when asleep.
 	var/phase = 0
 	/// Six layers per phase.
@@ -41,11 +39,11 @@
 	var/stage
 	/// Next stage transition, in deciseconds.
 	var/deadline
-	/// Absolute timings keep processing jitter from accumulating across the song.
+	/// Absolute timings keep processing jitter from accumulating between attacks.
 	var/slam_at
-	/// Mid-orbit musical cue.
+	/// Time to reverse the wind mid-orbit.
 	var/reverse_at
-	/// Extra passes through the launch music while the volley still needs hits.
+	/// Extra launch windows while the volley still needs hits.
 	var/spin_repeats = 0
 	/// End of this breath, including the last rider's landing.
 	var/round_end
@@ -123,7 +121,7 @@
 	abandoned = world.time + 20 SECONDS
 	plant_tree()
 	plant_tree()
-	begin_breath(world.time, TRUE)
+	begin_breath(world.time)
 	stream.start_score(src, item_music_catalog(by_id = TRUE))
 	START_PROCESSING(SSfastprocess, src)
 	return TRUE
@@ -206,16 +204,16 @@
 		return FALSE
 	return start_track(giant, selection)
 
-/// A recording may end on a missed volley. Only the fight can decide whether to advance.
+/// The panel loops each recording locally. A file ending never advances the fight.
 /datum/item_music_source/christmas_planet/advance_playlist(now)
 	return
 
-/// Translate the encounter clock to the mixer's wall clock, including a late processing tick.
-/datum/item_music_source/christmas_planet/proc/seek_phrase(index, epoch)
-	if(!track)
+/// Switch once when the first shell breaks. Phases two and three share a recording.
+/datum/item_music_source/christmas_planet/proc/start_second_recording(start)
+	if(playlist_index != 1)
 		return
-	playlist_index = index
-	begin_track(playlist[index], REALTIMEOFDAY - (world.time - epoch))
+	playlist_index = 2
+	begin_track(playlist[2], REALTIMEOFDAY - (world.time - start))
 
 /obj/structure/christmas_snow_anomaly/proc/update_players(list/players)
 	var/list/departed = listeners - players
@@ -270,7 +268,7 @@
 	ride.launch()
 	return TRUE
 
-/obj/structure/christmas_snow_anomaly/proc/begin_breath(start, restart_music)
+/obj/structure/christmas_snow_anomaly/proc/begin_breath(start)
 	attempt++
 	shoves.Cut()
 	hits.Cut()
@@ -279,13 +277,12 @@
 	var/list/rows = score[part]
 	var/index = (phase == 3 ? 13 : 7) - snow
 	var/list/marks = rows[index]
-	if(restart_music)
-		music_epoch = start - marks[1] SECONDS
-		stream.seek_phrase(phase == 1 ? 1 : 2, music_epoch)
-	slam_at = music_epoch + marks[2] SECONDS
-	reverse_at = music_epoch + marks[3] SECONDS
+	// Anchor the attack schedule to this round. Retrying never moves the music.
+	var/epoch = start - marks[1] SECONDS
+	slam_at = epoch + marks[2] SECONDS
+	reverse_at = epoch + marks[3] SECONDS
 	var/end_time = index < length(rows) ? rows[index + 1][1] : score[phase == 1 ? "switch_at" : "reveal_at"]
-	round_end = music_epoch + end_time SECONDS
+	round_end = epoch + end_time SECONDS
 	heading = turn(EAST, -45 * ((attempt * 3 + FLOOR(attempt / 3, 1) + phase - 2) % 8))
 	rotation = attempt % 3 ? -45 : 45
 	stage = "sweep"
@@ -429,7 +426,7 @@
 	advance_shoves()
 
 /obj/structure/christmas_snow_anomaly/proc/next_stage(list/players)
-	// Replay just the launch passage. Keep riders, spent funnels and partial hits intact.
+	// Extend the launch window. Keep riders, spent funnels and partial hits intact.
 	if(stage == "spin" && length(hits) < required_hits && spin_repeats < (phase == 1 ? 2 : 1))
 		var/passage = deadline - stage_start
 		// Later phases repeat just the last half, keeping the recovery and next slam on cue.
@@ -440,8 +437,6 @@
 		deadline += passage
 		round_end += passage
 		reverse_at += passage
-		music_epoch += passage
-		stream.seek_phrase(phase == 1 ? 1 : 2, music_epoch)
 		beat = 0
 		pitches = 0
 		return
@@ -494,7 +489,7 @@
 				if(!ride.launched)
 					qdel(ride)
 					continue
-				// Let a last-second bank land without shifting the next music cue.
+				// Let a last-second bank land without shifting the next attack.
 				var/vector/end = ride.shot.nodes[length(ride.shot.nodes)]
 				deadline = max(deadline, ride.started + end.z)
 				ride.whirl = null
@@ -508,9 +503,11 @@
 					return PROCESS_KILL
 				phase++
 				snow = 6
-				if(phase == 3)
+				if(phase == 2)
+					stream.start_second_recording(round_end)
+				else
 					plant_tree()
-			begin_breath(round_end, length(hits) < required_hits || (phase == 2 && snow == 6))
+			begin_breath(round_end)
 			return
 	pose()
 
