@@ -399,7 +399,7 @@
 	var/new_color = base_color
 	if(color_with_uniform && user.w_uniform)
 		new_color = uniform_color(user.w_uniform) || base_color
-	var/skintone = use_skintone && lowertext(new_color) == lowertext(base_color)
+	var/skintone = use_skintone && cmptext(new_color, base_color)
 	var/facing_layer = layer_options[layer_mode]
 	var/species = user.dna.species.type
 	if(draw_color != new_color || rendered_skintone != skintone || rendered_layer != facing_layer || rendered_species != species)
