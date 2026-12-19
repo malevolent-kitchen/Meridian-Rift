@@ -215,7 +215,6 @@
 	TEST_ASSERT_NOTNULL(viewer.hud_list?["erp_belly_south-4"], "Leaving someone else's HUD removed the viewer's own sprite")
 	second.remove_from_user(viewer)
 	belly.remove_from_user(wearer)
-	viewer.mock_client = null
 
 /// A recolored item can generate a different sheet for every change. It must not be retained in the round-wide mask cache.
 /datum/unit_test/tums_masks/Run()

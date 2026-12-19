@@ -244,6 +244,11 @@
 	var/incapacitate_host = FALSE
 	var/list/prompted = list()
 
+/// Let go of everyone we asked, so a deleted participant isn't kept referenced.
+/obj/item/belly_function/tums_query_test/Destroy(force)
+	prompted = null
+	return ..()
+
 /obj/item/belly_function/tums_query_test/ask_nom(mob/participant, question)
 	prompted += participant
 	if(move_to)

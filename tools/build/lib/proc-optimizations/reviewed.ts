@@ -82,7 +82,7 @@ export const reviewed: Record<string, [owner: string, digest: string, members?: 
   propagate_radiation_pulse: ['/atom', '752920961e9611d9'],
   ranged_item_interaction_secondary: ['/atom', '6c22fc713a1b6a97', 'ranged_item_interaction'],
   RecalculateInvisibility: ['/atom', '74faa85a1004ba20', 'invisibility_sources current_invisibility_priority invisibility'],
-  register_context: ['/atom', '3cf8b996575cb3bf', 'flags_1 RegisterSignal'],
+  register_context: ['/atom', 'f0db131865b23131', 'flags_1 RegisterSignal'],
   relaydrive: ['/atom', 'df75e8c782df2e9f'],
   remove_alt_appearance: ['/atom', '91244c2f2f01a210', 'alternate_appearances'],
   remove_digital_aura: ['/atom', '160576057c59fe56', 'cut_overlay alpha set_light update_appearance get_digital_overlays'],
