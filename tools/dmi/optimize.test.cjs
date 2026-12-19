@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 const { crc32, deflateSync, inflateSync } = require('node:zlib');
-const { optimize, replace } = require('./optimize.cjs');
+const { optimize, replace, writeCutterOutput } = require('./optimize.cjs');
 
 function chunk(type, bytes) {
     const data = Buffer.from(bytes);
@@ -131,6 +131,66 @@ function workspace(t) {
 function run(cwd, ...args) {
     return spawnSync(process.execPath, [require.resolve('./optimize.cjs'), ...args], { cwd, encoding: 'utf8' });
 }
+
+const padded = Buffer.concat([header, palette, ...Array(24).fill(chunk('IDAT', [])), data, indexed.suffix]);
+
+test('skips map previews in directory scans, explicit writes, and cutter output', t => {
+    const dir = workspace(t);
+    assert.equal(spawnSync('git', ['init', '-q'], { cwd: dir }).status, 0);
+    const icons = path.join(dir, 'icons', 'obj', 'fluff');
+    const previews = [
+        path.join(icons, 'map_previews.dmi'),
+        path.join(icons, 'MAP_PREVIEWS_TEMPLATE.DMI'),
+        path.join(dir, 'icons', 'map_icons', 'objects.dmi'),
+        path.join(dir, 'icons', 'map_icons', 'clothing', 'head', 'beret.dmi'),
+        path.join(dir, 'tmp', 'greyscale_previews.dmi'),
+    ];
+    const other = path.join(icons, 'map_previews_extra.dmi');
+    for (const file of previews) {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, padded);
+    }
+    fs.writeFileSync(other, padded);
+    assert.match(run(dir, '.', '--write').stdout, /Updated 1\/1 files/);
+    assert.match(run(dir, ...previews, '--write').stdout, /Updated 0\/0 files/);
+    for (const file of previews) {
+        writeCutterOutput(file, indexed.input);
+        assert.deepEqual(fs.readFileSync(file), padded);
+    }
+    assert.deepEqual(fs.readFileSync(other), optimize(padded));
+});
+
+test('keeps identical recuts, matching compressed DMIs, and unmodified PNG output', t => {
+    const dir = workspace(t);
+    const file = path.join(dir, 'icon.dmi');
+    fs.writeFileSync(file, padded);
+    writeCutterOutput(file, padded);
+    assert.deepEqual(fs.readFileSync(file), padded);
+    const previous = Buffer.concat([header, palette, data, indexed.suffix]);
+    assert.ok(previous.length > optimize(padded).length);
+    fs.writeFileSync(file, previous);
+    writeCutterOutput(file, padded);
+    assert.deepEqual(fs.readFileSync(file), previous);
+    const png = path.join(dir, 'icon.png');
+    writeCutterOutput(png, padded);
+    assert.deepEqual(fs.readFileSync(png), padded);
+});
+
+test('recuts missing, broken, or stale DMIs when metadata or pixels change', t => {
+    const file = path.join(workspace(t), 'icon.dmi');
+    const changed = Buffer.from(indexed.rows);
+    changed[1] ^= 1;
+    for (const old of [
+        undefined,
+        Buffer.from('broken'),
+        Buffer.concat([header, palette, data, description('state = "old"'), end]),
+        Buffer.concat([header, palette, chunk('IDAT', deflateSync(changed)), indexed.suffix]),
+    ]) {
+        if (old) fs.writeFileSync(file, old);
+        writeCutterOutput(file, padded);
+        assert.deepEqual(fs.readFileSync(file), optimize(padded));
+    }
+});
 
 test('counts errors once and preserves failed files during a partial write', t => {
     const dir = workspace(t);

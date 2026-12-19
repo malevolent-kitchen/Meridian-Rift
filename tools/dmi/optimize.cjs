@@ -11,6 +11,13 @@ const descriptionKey = Buffer.from('Description\0');
 const root = path.resolve(__dirname, '../..');
 const bulkSavings = 256;
 
+// Both map preview subsystems compare generated files byte for byte on startup.
+function isMapPreview(file) {
+    const name = path.resolve(file).replaceAll('\\', '/').toLowerCase();
+    return (name.includes('/icons/map_icons/') && name.endsWith('.dmi'))
+        || /\/(?:map_previews(?:_template)?|greyscale_previews)\.dmi$/.test(name);
+}
+
 function inflate(data, maxOutputLength) {
     const { buffer, engine } = inflateSync(data, { info: true, maxOutputLength });
     if (engine.bytesWritten !== data.length) throw Error('Trailing compressed data');
@@ -189,7 +196,7 @@ function matchesRows(rows, candidate, stride, bpp) {
     return true;
 }
 
-function optimize(png, minSavings = 1) {
+function optimize(png, minSavings = 1, previous) {
     const { prefix, data, suffix } = parse(png);
     const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
     const depth = png[24], type = png[25];
@@ -207,6 +214,21 @@ function optimize(png, minSavings = 1) {
     if (rows.length !== size) throw Error('Unexpected image data length');
     const plain = unfilter(rows, stride, bpp);
 
+    function matches(candidate) {
+        const check = parse(candidate);
+        return check.prefix.equals(prefix) && check.suffix.equals(suffix)
+            && matchesRows(rows, inflate(check.data, size), stride, bpp);
+    }
+
+    // Bun and Node can compress identical pixels differently. Keep a verified smaller recut.
+    if (previous && previous.length < png.length) {
+        try {
+            if (matches(previous)) return previous;
+        } catch {
+            // A damaged output can be rebuilt from the cutter source.
+        }
+    }
+
     // Pixel art often compresses better without filters. Keep the original as a candidate too.
     let best = data;
     for (const input of rows.equals(plain) ? [rows] : [rows, plain]) {
@@ -220,13 +242,19 @@ function optimize(png, minSavings = 1) {
     best.copy(chunk, 8);
     chunk.writeUInt32BE(crc32(chunk.subarray(4, -4)), chunk.length - 4);
     const result = Buffer.concat([prefix, chunk, suffix]);
-    const check = parse(result);
-    const decoded = inflate(check.data, size);
-    if (!check.prefix.equals(prefix) || !check.suffix.equals(suffix)
-        || !matchesRows(rows, decoded, stride, bpp)) {
-        throw Error('Verification failed');
-    }
+    if (!matches(result)) throw Error('Verification failed');
     return result;
+}
+
+function writeCutterOutput(file, data) {
+    if (isMapPreview(file)) return;
+    const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+    if (stat && !stat.isFile()) throw Error('Expected a regular file');
+    const previous = stat && fs.readFileSync(file);
+    if (previous?.equals(data)) return;
+    const result = /\.dmi$/i.test(file) ? optimize(data, bulkSavings, previous) : data;
+    if (!previous) fs.writeFileSync(file, result, { flag: 'wx' });
+    else if (!previous.equals(result)) replace(file, previous, result, stat.mode);
 }
 
 function replace(file, original, result, mode) {
@@ -294,9 +322,13 @@ function main(args) {
     if (targets.includes('--help')) return console.log(usage);
     const scope = targets[0];
     const files = new Map();
+    function addFile(file, minSavings) {
+        if (isMapPreview(file)) return;
+        files.set(file, Math.min(files.get(file) ?? minSavings, minSavings));
+    }
     function addDirectory(dir, changed = false) {
         for (const file of gitFiles(dir, changed)) {
-            if (!files.has(file)) files.set(file, changed ? 1 : bulkSavings);
+            addFile(file, changed ? 1 : bulkSavings);
         }
     }
     if (targets.length === 1 && ['--all', '--changed'].includes(scope)) {
@@ -305,7 +337,7 @@ function main(args) {
         if (!targets.length || targets.some(arg => arg.startsWith('-'))) throw Error(usage);
         for (const target of targets) {
             if (fs.lstatSync(target, { throwIfNoEntry: false })?.isDirectory()) addDirectory(target);
-            else files.set(path.resolve(target), 1);
+            else addFile(path.resolve(target), 1);
         }
     }
 
@@ -344,4 +376,4 @@ if (require.main === module) {
         process.exitCode = 1;
     }
 }
-module.exports = { optimize, replace };
+module.exports = { isMapPreview, optimize, replace, writeCutterOutput };

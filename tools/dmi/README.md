@@ -2,6 +2,11 @@
 
 The optimizer makes DMI files smaller without changing the pixels or animations.
 
+The game compares the map previews it generates at startup with the saved files byte for byte.
+The optimizer and the icon cutter both skip the DMI files in `icons/map_icons/`,
+`map_previews.dmi`, `map_previews_template.dmi`, and `greyscale_previews.dmi`.
+This also applies when you name a file on the command line.
+
 Run these commands from the root of the Git repository with Node.js 22.2 or later.
 You do not need to run `npm install`.
 
@@ -39,6 +44,13 @@ To include an ignored file, give its path.
 
 For a directory or `--all`, the optimizer skips files that save less than 256 bytes each.
 For `--changed` or an explicit file path, it keeps any savings.
+
+## Build with the icon cutter
+
+The `icon-cutter` build step compresses new and changed DMI files.
+It uses Bun and the same 256-byte cutoff as `--all`.
+It leaves identical files alone.
+It also keeps a smaller saved file if its pixels and metadata still match the new output.
 
 ## If a file fails
 
