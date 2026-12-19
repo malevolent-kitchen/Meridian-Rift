@@ -15,12 +15,12 @@
 	anchored = TRUE
 	density = FALSE
 	resistance_flags = INDESTRUCTIBLE | FIRE_PROOF | LAVA_PROOF | ACID_PROOF
-	var/obj/structure/christmas_squall/storm
-	/// Snapshot of the winning riders until the music resolves.
+	var/obj/structure/christmas_snow_anomaly/storm
+	/// Snapshot of nearby visitors until the music resolves.
 	var/list/winners
 	var/ready = FALSE
 
-/obj/structure/christmas_snowman/Initialize(mapload, obj/structure/christmas_squall/giant, list/riders)
+/obj/structure/christmas_snowman/Initialize(mapload, obj/structure/christmas_snow_anomaly/giant, list/riders)
 	. = ..()
 	if(!giant)
 		return INITIALIZE_HINT_QDEL
@@ -64,7 +64,7 @@
 	var/list/eligible = winners
 	winners = null
 	for(var/mob/living/rider as anything in eligible)
-		if(!QDELETED(rider) && rider.stat == STABLE && rider.client && rider.client.ckey == eligible[rider])
+		if(!QDELETED(rider) && rider.stat != DEAD && rider.client && rider.client.ckey == eligible[rider])
 			rider.client.give_award(/datum/award/achievement/boss/snow_big_deal, rider)
 
 /obj/structure/christmas_snowman/attack_hand(mob/living/user, list/modifiers)

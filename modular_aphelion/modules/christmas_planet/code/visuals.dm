@@ -1,11 +1,11 @@
 /// The 32-frame rise plays over the opening sweep. The floor stays at y=108
 /// in that sprite, then the orbit and shell can hover independently of it.
-/obj/structure/christmas_squall/proc/finish_rise(start)
+/obj/structure/christmas_snow_anomaly/proc/finish_rise(start)
 	if(icon_state == "rise" && stage_start == start)
 		pose()
 
 /// The shell turns client-side. Only its size, height and core change on a beat.
-/obj/structure/christmas_squall/proc/pose()
+/obj/structure/christmas_snow_anomaly/proc/pose()
 	if(!alpha)
 		return
 	if(stage == "sweep" && icon_state == "drift")
@@ -58,7 +58,7 @@
 			animate(pixel_z = 7, time = 1.08 SECONDS, easing = SINE_EASING)
 
 /// A quick horizontal shudder leaves the vertical hover running.
-/obj/structure/christmas_squall/proc/recoil()
+/obj/structure/christmas_snow_anomaly/proc/recoil()
 	animate(src, pixel_w = 3, time = 0.05 SECONDS, flags = ANIMATION_PARALLEL, tag = "christmas_recoil")
 	animate(pixel_w = -3, time = 0.08 SECONDS)
 	animate(pixel_w = 1, time = 0.06 SECONDS)
@@ -66,7 +66,7 @@
 	var/obj/effect/temp_visual/christmas_spray/spray = new(loc)
 	spray.pixel_y += pixel_y + 52
 
-/obj/structure/christmas_squall/proc/reset_pose()
+/obj/structure/christmas_snow_anomaly/proc/reset_pose()
 	animate(src)
 	icon = initial(icon)
 	icon_state = initial(icon_state)

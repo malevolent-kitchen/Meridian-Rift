@@ -382,7 +382,7 @@
 	allocated += gate
 	var/turf/arrival = gate.linked.loc
 	var/turf/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
-	var/obj/structure/christmas_squall/storm = locate() in center
+	var/obj/structure/christmas_snow_anomaly/storm = locate() in center
 	var/mob/living/carbon/human/consistent/rider = allocate(/mob/living/carbon/human/consistent, center)
 	var/health = rider.health
 	for(var/list/offset as anything in list(list(7, 7), list(10, 3), list(3, 10)))
@@ -587,15 +587,15 @@
 
 /// Drive the encounter without a client or sleeps. A tornado only protects
 /// riders. A separate low current and a timed release produce the impact.
-/datum/unit_test/christmas_squall/Run()
+/datum/unit_test/christmas_snow_anomaly/Run()
 	var/obj/structure/christmas_snowman/orphan = allocate(/obj/structure/christmas_snowman, run_loc_floor_bottom_left)
-	TEST_ASSERT(QDELETED(orphan), "A snowman without a squall started the victory sequence.")
+	TEST_ASSERT(QDELETED(orphan), "A snowman without a snow anomaly started the victory sequence.")
 	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
 	TEST_ASSERT(gate, "No entrance to the winter village.")
 	allocated += gate
 	var/turf/arrival = gate.linked.loc
 	var/turf/open/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
-	var/obj/structure/christmas_squall/giant = locate() in center
+	var/obj/structure/christmas_snow_anomaly/giant = locate() in center
 	TEST_ASSERT(giant && !giant.phase, "The clearing must start with a sleeping giant.")
 	// Establish immediate air paths on the freshly loaded reservation.
 	for(var/turf/open/ground in range(9, center))
@@ -649,7 +649,7 @@
 	tool.throw_at(giant, 1, 2, first, quickstart = FALSE)
 	tool.throwing.tick()
 	TEST_ASSERT(!tool.throwing && tool.loc == near && first.loc == near, "Only the incoming wrench should rebound.")
-	TEST_ASSERT(!length(giant.hits) && !length(giant.participants) && giant.snow == 6, "A ground attack scored.")
+	TEST_ASSERT(!length(giant.hits) && giant.snow == 6, "A ground attack scored.")
 	// Both riders move on the same tick. A rider can still steer and block another's path.
 	var/mob/living/second = allocate(/mob/living/carbon/human/consistent, get_step(center, SOUTH))
 	var/list/pair = list(first, second)
@@ -742,7 +742,8 @@
 	var/atom/movable/screen/christmas_meter/meter = allocate(/atom/movable/screen/christmas_meter)
 	meter.show(first)
 	var/list/shell_states = icon_states(meter.icon)
-	var/mob/living/spectator = allocate(/mob/living/carbon/human/consistent, center)
+	var/mob/living/spectator = allocate(/mob/living/carbon/human/consistent, get_ranged_target_turf(center, SOUTH, 12))
+	var/mob/living/distant = allocate(/mob/living/carbon/human/consistent, get_ranged_target_turf(center, SOUTH, 13))
 	for(var/i in 3 to 9)
 		crew += allocate(/mob/living/carbon/human/consistent, center)
 	// A five-rider clearing misses with one or two hits. Then play two rounds of each group size.
@@ -813,7 +814,7 @@
 			TEST_ASSERT(istype(ride), "The first rider missed the low whirlwind.")
 			SEND_SIGNAL(first, COMSIG_MOB_KEYDOWN, "Space")
 			giant.advance(list())
-			TEST_ASSERT(QDELETED(ride) && isturf(first.loc) && !length(giant.participants) && !length(giant.hits) && !whirl.spent, "A disconnected flight survived, scored or spent a whirlwind.")
+			TEST_ASSERT(QDELETED(ride) && isturf(first.loc) && !length(giant.hits) && !whirl.spent, "A disconnected flight survived, scored or spent a whirlwind.")
 			first.forceMove(shadow)
 			giant.advance(players)
 			TEST_ASSERT(first in giant.powder, "The fallen pile did not replenish powder.")
@@ -834,7 +835,7 @@
 				SEND_SIGNAL(member, COMSIG_MOB_KEYDOWN, "Space")
 			else
 				SEND_SIGNAL(member, COMSIG_MOB_CLICKON, center, click)
-			TEST_ASSERT(ride.launched && (member in giant.participants), "The launch input did not register.")
+			TEST_ASSERT(ride.launched, "The launch input did not register.")
 			SEND_SIGNAL(member, COMSIG_MOB_CLICKON, giant, click)
 			if(count == 2)
 				giant.impact(ride)
@@ -860,14 +861,17 @@
 		TEST_ASSERT_EQUAL(giant.stage, "recover", "A late launch has no time to land.")
 		TEST_ASSERT(!length(giant.whirls), "A whirlwind survived the launch window.")
 		giant.deadline = world.time
-		giant.advance(players + spectator)
+		var/list/visitors = SSmobs.clients_by_zlevel[center.z]
+		visitors += list(spectator, distant)
+		giant.advance(players)
+		visitors -= list(spectator, distant)
 		TEST_ASSERT(isturf(first.loc), "A rider was stranded in the air.")
 		if(attempt <= 3)
 			TEST_ASSERT(giant.snow == 6 && giant.heading != heading && !length(giant.hits), "A miss should restart the same phrase with new winds.")
 	var/obj/structure/christmas_snowman/tiny = locate() in center
 	TEST_ASSERT(tiny && !giant.phase && !length(giant.trees) && !length(giant.lifts) && !length(giant.listeners), "The giant didn't leave a tiny snowman and clear its hazards.")
-	TEST_ASSERT(!length(giant.participants) && !length(giant.whirls) && !length(giant.falls), "Winners or hazards remained registered after reset.")
-	TEST_ASSERT(length(tiny.winners) == length(crew) && !(spectator in tiny.winners) && !length(crew - tiny.winners), "The reveal lost riders or included a spectator.")
+	TEST_ASSERT(!length(giant.whirls) && !length(giant.falls), "Hazards remained registered after reset.")
+	TEST_ASSERT(!length(crew - tiny.winners) && (spectator in tiny.winners) && !(distant in tiny.winners), "The reveal should reward riders and spectators through the twelfth tile.")
 	tiny.settle()
 	TEST_ASSERT(tiny.anchored && length(tiny.winners), "A premature callback awarded the medal.")
 	tiny.startle()
@@ -916,7 +920,6 @@
 	giant.hits.Cut()
 	giant.scale_volley(crew, opening = TRUE)
 	TEST_ASSERT_EQUAL(giant.required_hits, 1, "Practice should always require one hit.")
-	giant.participants += first
 	giant.finish()
 	TEST_ASSERT(giant.snowman && !length(giant.snowman.winners), "Practice awarded medal eligibility.")
 	giant.practice = FALSE

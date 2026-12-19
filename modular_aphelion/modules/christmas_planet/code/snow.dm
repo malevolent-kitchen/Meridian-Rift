@@ -69,7 +69,7 @@
 	if(!material)
 		cloud.blow_powder(src)
 
-/// The same client-side wind controls as ash storms, confined to outdoor 7x5 patches.
+/// The same client-side wind controls as ash storms, confined to outdoor patches up to seven by five tiles.
 /particles/weather/christmas_snow
 	icon = 'icons/effects/particles/generic.dmi'
 	icon_state = list("dot" = 5, "curl" = 2, "cross" = 1)
@@ -159,12 +159,14 @@
 	icon = MAP_SWITCH(null, 'icons/effects/landmarks_static.dmi')
 	layer = ABOVE_MOB_LAYER
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-	// Mapped on the west edge of the strip. Center the particle canvas over its seven tiles.
+	// Map on the west edge. Reduce pixel_w to trim the east side or raise pixel_z to trim the south side.
 	pixel_w = 96
 
 /obj/effect/abstract/christmas_snow/Initialize(mapload)
 	. = ..()
 	particles = new /particles/weather/christmas_snow
+	particles.width = ICON_SIZE_X + 2 * pixel_w
+	particles.height -= 2 * pixel_z
 	var/datum/turf_reservation/christmas_planet/village = SSmapping.get_reservation_from_turf(loc)
 	if(istype(village))
 		village.snow_patches += src
@@ -180,7 +182,7 @@
 	/// Outdoor emitters shared with this reservation.
 	var/list/patches
 	/// The clearing takes over gust timing only while the encounter is running.
-	var/obj/structure/christmas_squall/giant
+	var/obj/structure/christmas_snow_anomaly/giant
 	/// One ambient source covers the entire village, including the indoor areas.
 	var/datum/item_music_source/ambient/ambience
 
@@ -215,7 +217,7 @@
 		if(!istype(center?.loc, /area/christmas_planet))
 			continue
 		for(var/obj/effect/abstract/christmas_snow/patch as anything in patches)
-			if(abs(patch.x + 3 - center.x) <= 13 && abs(patch.y - center.y) <= 12)
+			if(abs(patch.x + patch.pixel_w / ICON_SIZE_X - center.x) <= 13 && abs(patch.y + patch.pixel_z / ICON_SIZE_Y - center.y) <= 12)
 				LAZYOR(nearby, patch)
 	return nearby
 
@@ -348,17 +350,17 @@
 	/// Each span shares the same gust as the powder.
 	var/list/cables
 
-/obj/structure/christmas_squall
+/obj/structure/christmas_snow_anomaly
 	/// Includes riders waiting in a drift on the rim of the clearing.
 	var/list/bank_flights = list()
 	/// Time until each returning rider can collide with another tree.
 	var/list/tree_grace = list()
 
-/obj/structure/christmas_squall/proc/tree_safe(mob/living/player)
+/obj/structure/christmas_snow_anomaly/proc/tree_safe(mob/living/player)
 	return tree_grace[player] > world.time
 
 /// Village banks send riders to the clearing. The encounter uses the nearest unobstructed rim bank.
-/proc/christmas_fling(mob/living/rider, turf/return_to, obj/structure/christmas_squall/encounter)
+/proc/christmas_fling(mob/living/rider, turf/return_to, obj/structure/christmas_snow_anomaly/encounter)
 	if(!isturf(rider.loc) || rider.buckled || rider.anchored || rider.throwing || rider.incapacitated)
 		return FALSE
 	var/area/christmas_planet/woods = get_area(rider)
@@ -394,7 +396,7 @@
 	/// The only passenger. All animation stays on this carrier.
 	var/mob/living/rider
 	/// Null for village bank and chute flights.
-	var/obj/structure/christmas_squall/encounter
+	var/obj/structure/christmas_snow_anomaly/encounter
 	/// Absolute takeoff time keeps the arc in sync with its animation.
 	var/started
 	/// Set on landing, cleared when the rider leaves the drift.
@@ -404,7 +406,7 @@
 	/// Height in pixels of the short spinning flight. Village banks use the long route instead.
 	var/arc_height = 0
 
-/obj/effect/christmas_flight/Initialize(mapload, mob/living/passenger, turf/landing, obj/structure/christmas_squall/storm)
+/obj/effect/christmas_flight/Initialize(mapload, mob/living/passenger, turf/landing, obj/structure/christmas_snow_anomaly/storm)
 	. = ..()
 	origin = loc
 	destination = landing

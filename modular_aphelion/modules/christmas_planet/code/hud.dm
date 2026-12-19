@@ -21,16 +21,16 @@
 	viewer = null
 	return ..()
 
-/atom/movable/screen/christmas_meter/proc/refresh(obj/structure/christmas_squall/storm)
+/atom/movable/screen/christmas_meter/proc/refresh(obj/structure/christmas_snow_anomaly/storm)
 	if(displayed_layers != storm.snow)
 		displayed_layers = storm.snow
 		icon_state = "layers[displayed_layers]"
 
-/obj/structure/christmas_squall
+/obj/structure/christmas_snow_anomaly
 	/// The personal display for each connected rider in the clearing.
 	var/list/atom/movable/screen/christmas_meter/meters = list()
 
-/obj/structure/christmas_squall/proc/refresh_displays()
+/obj/structure/christmas_snow_anomaly/proc/refresh_displays()
 	for(var/mob/living/player as anything in listeners)
 		var/atom/movable/screen/christmas_meter/meter = meters[player]
 		if(meter && meter.viewer != player.client)

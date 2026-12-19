@@ -7491,7 +7491,7 @@
 #include "modular_aphelion\modules\christmas_planet\code\skating.dm"
 #include "modular_aphelion\modules\christmas_planet\code\sleigh.dm"
 #include "modular_aphelion\modules\christmas_planet\code\snow.dm"
-#include "modular_aphelion\modules\christmas_planet\code\squall.dm"
+#include "modular_aphelion\modules\christmas_planet\code\snow_anomaly.dm"
 #include "modular_aphelion\modules\christmas_planet\code\trajectory.dm"
 #include "modular_aphelion\modules\christmas_planet\code\trash_chute.dm"
 #include "modular_aphelion\modules\christmas_planet\code\visuals.dm"
