@@ -1,4 +1,5 @@
 /obj/effect/appearance_clone
+/obj/effect/appearance_clone/lighting // APHELION EDIT ADDITION - Identifies the turf lighting mask among the sorted clones.
 
 /obj/effect/appearance_clone/New(loc, atom/our_atom) //Intentionally not Initialize(), to make sure the clone assumes the intended appearance in time for the camera getFlatIcon.
 	if(!istype(our_atom))
@@ -40,7 +41,7 @@
 		if(T.loc.icon_state)
 			atoms += new /obj/effect/appearance_clone(newT, T.loc)
 		if(T.lighting_object)
-			var/obj/effect/appearance_clone/lighting_overlay = new(newT)
+			var/obj/effect/appearance_clone/lighting/lighting_overlay = new(newT) // APHELION EDIT CHANGE - ORIGINAL: var/obj/effect/appearance_clone/lighting_overlay = new(newT)
 			lighting_overlay.appearance = T.lighting_object.appearance
 			lighting_overlay.underlays += backdrop
 			lighting_overlay.blend_mode = BLEND_MULTIPLY
@@ -123,7 +124,16 @@
 	else
 		for(var/X in sorted) //these are clones
 			var/obj/effect/appearance_clone/clone = X
-			var/icon/img = getFlatIcon(clone, no_anim = TRUE)
+			// APHELION EDIT CHANGE START - ORIGINAL: var/icon/img = getFlatIcon(clone, no_anim = TRUE)
+			var/icon/img
+			var/list/light_matrix = istype(clone, /obj/effect/appearance_clone/lighting) ? clone.color : null
+			if(islist(light_matrix))
+				// Turf lights use the alpha channel for the northeast corner. getFlatIcon sees zero alpha and discards the whole mask.
+				img = icon(clone.icon, clone.icon_state, clone.dir, 1)
+				img.MapColors(arglist(light_matrix))
+			else
+				img = getFlatIcon(clone, no_anim = TRUE)
+			// APHELION EDIT CHANGE END
 			if(!img)
 				CHECK_TICK
 				continue

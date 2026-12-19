@@ -303,6 +303,7 @@
 
 	disconnect_from_area()
 	area = target_area
+	terminal?.powernet?.meter?.devices_changed() // APHELION EDIT ADDITION - POWER_MONITOR
 	update_area_power_usage(TRUE)
 	area.apc = src
 	auto_name = TRUE
@@ -702,8 +703,20 @@
 
 // charge until the battery is full or to the treshold of the provided channel
 /obj/machinery/power/apc/proc/charge_channel(channel = null, seconds_per_tick)
-	if(!cell || shorted || !operating || !chargemode || !surplus() || !cell.used_charge())
+	if(!cell || shorted || !operating || !chargemode || !cell.used_charge()) // APHELION EDIT CHANGE - POWER_MONITOR - ORIGINAL: if(!cell || shorted || !operating || !chargemode || !surplus() || !cell.used_charge())
 		return
+
+	// APHELION EDIT ADDITION START - POWER_MONITOR
+	var/available = surplus()
+	if(available <= 0)
+		return
+	// Environmental recovery can use half of the SMES reserve too. Actual area demand remains unrestricted.
+	var/reserved = terminal.powernet.smes_reserve
+	if(reserved)
+		available -= channel == SSMACHINES_APCS_ENVIRONMENT ? reserved * 0.5 : reserved
+		if(available <= 0)
+			return
+	// APHELION EDIT ADDITION END - POWER_MONITOR
 
 	// no overcharge past the next treshold
 	var/need_charge_for_channel
@@ -719,10 +732,17 @@
 
 	var/charging_used = area ? area.energy_usage[AREA_USAGE_APC_CHARGE] : 0
 	var/remaining_charge_rate = min(cell.chargerate, cell.maxcharge * CHARGELEVEL) - charging_used
+	/* // APHELION EDIT REMOVAL START - POWER_MONITOR
 	var/need_charge = min(need_charge_for_channel, remaining_charge_rate) * seconds_per_tick
 	//check if we can charge the battery
 	if(need_charge < 0)
 		return
+	*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
+	// APHELION EDIT ADDITION START - POWER_MONITOR
+	var/need_charge = min(available, min(need_charge_for_channel, remaining_charge_rate) * seconds_per_tick)
+	if(need_charge <= 0)
+		return
+	// APHELION EDIT ADDITION END - POWER_MONITOR
 
 	charge_cell(need_charge, cell = cell, grid_only = TRUE, channel = AREA_USAGE_APC_CHARGE)
 

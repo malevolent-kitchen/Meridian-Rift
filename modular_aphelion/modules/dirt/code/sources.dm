@@ -228,6 +228,8 @@
 	SHOULD_NOT_SLEEP(TRUE)
 	if(!ishuman(target) || QDELETED(target) || target.dna?.species?.type == /datum/species/monkey)
 		return 0
+	if(!(target.mob_biotypes & MOB_ORGANIC) && ispath(source_type, /datum/dirt_source/sweat))
+		return 0
 	var/datum/component/dirt_sources/sources = target.GetComponent(/datum/component/dirt_sources)
 	var/cooldown = initial(source_type.cooldown)
 	var/deferred = initial(source_type.deferred)

@@ -69,7 +69,7 @@
 	if(!terminal)
 		atom_break()
 		return
-	terminal.master = src
+	terminal.set_master(src) // APHELION EDIT CHANGE - POWER_MONITOR - ORIGINAL: terminal.master = src
 	update_appearance(UPDATE_OVERLAYS)
 
 /obj/machinery/power/smes/get_cell()
@@ -88,7 +88,7 @@
 
 /obj/machinery/power/smes/disconnect_terminal()
 	if(terminal)
-		terminal.master = null
+		terminal.set_master(null) // APHELION EDIT CHANGE - POWER_MONITOR - ORIGINAL: terminal.master = null
 		terminal = null
 		atom_break()
 
@@ -142,13 +142,22 @@
 	if(panel_open || !is_operational)
 		return
 
+	// APHELION EDIT ADDITION START - POWER_MONITOR
+	displayed_charge = chargedisplay()
+	// APHELION EDIT ADDITION END - POWER_MONITOR
 	if(show_display_lights)
 		. += "smes-op[outputting ? 1 : 0]"
 		. += "smes-oc[inputting ? 1 : 0]"
 
+		/* // APHELION EDIT REMOVAL START - POWER_MONITOR
 		var/clevel = chargedisplay()
 		if(clevel > 0)
 			. += "smes-og[clevel]"
+		*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
+		// APHELION EDIT ADDITION START - POWER_MONITOR
+		if(displayed_charge > 0)
+			. += "smes-og[displayed_charge]"
+		// APHELION EDIT ADDITION END - POWER_MONITOR
 
 		. += emissive_appearance(icon, light_mask, src, alpha = src.alpha)
 
@@ -282,7 +291,7 @@
 
 		//build the terminal and link it to the network
 		terminal = new(turf)
-		terminal.master = src
+		terminal.set_master(src) // APHELION EDIT CHANGE - POWER_MONITOR - ORIGINAL: terminal.master = src
 		terminal.cable_layer = terminal_cable_layer
 		terminal.setDir(get_dir(turf, src))
 		terminal.connect_to_network()
@@ -324,7 +333,7 @@
 		for(var/obj/machinery/power/terminal/term in get_step(src, dir))
 			if(term && term.dir == REVERSE_DIR(dir))
 				terminal = term
-				terminal.master = src
+				terminal.set_master(src) // APHELION EDIT CHANGE - POWER_MONITOR - ORIGINAL: terminal.master = src
 				to_chat(user, span_notice("Terminal found."))
 				set_machine_stat(machine_stat & ~BROKEN)
 				update_appearance(UPDATE_OVERLAYS)
@@ -349,19 +358,27 @@
 	return clamp(round(5 * (total_charge() / total_capacity)), 0, 5)
 
 /obj/machinery/power/smes/process(seconds_per_tick)
+	output_used = 0 // APHELION EDIT ADDITION - POWER_MONITOR
 	if(!is_operational)
 		return
 
+	/* // APHELION EDIT REMOVAL START - POWER_MONITOR
 	//store machine state to see if we need to update the icon overlays
 	var/last_disp = chargedisplay()
 	var/last_chrg = inputting
 	var/last_onln = outputting
+	*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
+	// APHELION EDIT ADDITION START - POWER_MONITOR
+	previous_outputting = outputting
+	// APHELION EDIT ADDITION END - POWER_MONITOR
 
 	//outputting
 	if(output_attempt && powernet)
-		var/output_energy = power_to_energy(output_level)
+		var/output_energy = power_to_energy(min(output_level, output_level_max)) // APHELION EDIT CHANGE - POWER_MONITOR - ORIGINAL: var/output_energy = power_to_energy(output_level)
 
+		/* // APHELION EDIT REMOVAL START - POWER_MONITOR
 		output_used = 0
+		*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
 		if(output_energy <= 0)
 			outputting = FALSE
 		else
@@ -371,6 +388,10 @@
 			output_used = adjust_charge(-output_energy)
 			if(output_used)
 				add_avail(output_used)
+				// APHELION EDIT ADDITION START - POWER_MONITOR
+				if(powernet.avail - powernet.load > powernet.minimum_smes_refund && !istype(src, /obj/machinery/power/smes/magical))
+					LAZYSET(powernet.smes_offers, src, output_used)
+				// APHELION EDIT ADDITION END - POWER_MONITOR
 
 				// either from no charge or set to 0
 				if(output_used < 0.1)
@@ -381,6 +402,7 @@
 	else
 		outputting = FALSE
 
+	/* // APHELION EDIT REMOVAL START - POWER_MONITOR - Input shares depend on all connected banks.
 	//inputting
 	if(input_attempt && terminal)
 		var/input_energy = power_to_energy(input_level)
@@ -403,9 +425,11 @@
 	// only update icon if state changed
 	if(last_disp != chargedisplay() || last_chrg != inputting || last_onln != outputting)
 		update_appearance(UPDATE_OVERLAYS)
+	*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
 
 // called after all power processes are finished
 // restores charge level to smes if there was excess this ptick
+/* // APHELION EDIT REMOVAL START - POWER_MONITOR
 /obj/machinery/power/smes/proc/restore()
 	if(!is_operational)
 		return
@@ -426,6 +450,20 @@
 
 	if(clev != chargedisplay()) //if needed updates the icons overlay
 		update_appearance(UPDATE_OVERLAYS)
+*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
+// APHELION EDIT ADDITION START - POWER_MONITOR
+/// Return unused energy after the bank has covered its share of the load.
+/obj/machinery/power/smes/proc/restore(share)
+	var/excess = min(output_used - share, powernet.netexcess)
+	if(excess > 0)
+		var/restored = adjust_charge(excess)
+		powernet.netexcess -= restored
+		output_used -= restored
+
+	// Another load can spend the entire expected refund. The final level still needs to be drawn.
+	if(displayed_charge != chargedisplay())
+		update_appearance(UPDATE_OVERLAYS)
+// APHELION EDIT ADDITION END - POWER_MONITOR
 
 /obj/machinery/power/smes/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)

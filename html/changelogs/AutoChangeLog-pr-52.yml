@@ -1,0 +1,4 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "fixed mech RCDs occasionally building their own menu icons when switching designs mid-construction."

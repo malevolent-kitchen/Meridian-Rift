@@ -9,6 +9,7 @@
 	use_power = ACTIVE_POWER_USE
 	circuit = /obj/item/circuitboard/computer/powermonitor
 
+	/* // APHELION EDIT REMOVAL START - POWER_MONITOR
 	var/datum/weakref/attached_wire_ref
 	var/datum/weakref/local_apc_ref
 
@@ -16,19 +17,27 @@
 	var/record_size = 60
 	var/record_interval = 50
 	var/next_record = 0
+	*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
+	// APHELION EDIT ADDITION START - POWER_MONITOR
+	/// Tracks which grid layout the open windows have received.
+	var/datum/power_monitor/grid = new
+	// APHELION EDIT ADDITION END - POWER_MONITOR
 
 /obj/machinery/computer/monitor/Initialize(mapload)
 	. = ..()
 	//Add to the late process queue to record the accurate power usage data
 	SSmachines.processing_late += src
+	/* // APHELION EDIT REMOVAL START - POWER_MONITOR
 	search()
 	history["supply"] = list()
 	history["demand"] = list()
+	*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
 
 /obj/machinery/computer/monitor/Destroy(force)
 	SSmachines.processing_late -= src
 	return ..()
 
+/* // APHELION EDIT REMOVAL START - POWER_MONITOR - Both consoles share grid discovery and history.
 /obj/machinery/computer/monitor/process_late()
 	if(!get_powernet())
 		update_use_power(IDLE_POWER_USE)
@@ -76,6 +85,11 @@
 			demand += energy_to_power(connected_powernet.load)
 		if(demand.len > record_size)
 			demand.Cut(1, 2)
+*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
+// APHELION EDIT ADDITION START - POWER_MONITOR
+/obj/machinery/computer/monitor/process_late()
+	update_use_power(grid.update_grid(src) ? ACTIVE_POWER_USE : IDLE_POWER_USE)
+// APHELION EDIT ADDITION END - POWER_MONITOR
 
 /obj/machinery/computer/monitor/ui_interact(mob/user, datum/tgui/ui)
 	. = ..()
@@ -84,6 +98,7 @@
 		ui = new(user, src, "PowerMonitor", name)
 		ui.open()
 
+/* // APHELION EDIT REMOVAL START - POWER_MONITOR
 /obj/machinery/computer/monitor/ui_data()
 	var/datum/powernet/connected_powernet = get_powernet()
 	var/list/data = list()
@@ -115,3 +130,11 @@
 				))
 
 	return data
+*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
+// APHELION EDIT ADDITION START - POWER_MONITOR
+/obj/machinery/computer/monitor/ui_data(mob/user)
+	return power_monitor_data(src)
+
+/obj/machinery/computer/monitor/ui_static_data(mob/user)
+	return grid.layout(src)
+// APHELION EDIT ADDITION END - POWER_MONITOR
