@@ -6,7 +6,7 @@
 	default_raw_text = {"<div>
 	<center><font color="#92263A" size="4"><b>Holiday recipes</b></font></center>
 	<center><font color="#21583E"><b>Christmas cookies</b></font></center>
-	<p><b>Sugar cookies</b> &middot; Mix 15u flour and 10u water for dough. In the food menu, combine it with a slice of butter, an egg and 5u sugar. For <b>gingerbread cookies</b>, include 5u Sol Dry.</p>
+	<p><b>Sugar cookies</b> &middot; Mix 15u flour and 10u water for dough. In the food menu, combine it with a slice of butter, an egg and 5u sugar. For <b>gingerbread cookies</b>, add 1u gingerbread spice.</p>
 	<p>Roll the dough on a table. Cut six cookies one at a time, mixing shapes as you like, then bake them for 20 seconds. Save one gingerbread cookie for the bartender!</p>
 	<p><b>White icing</b> &middot; Crack an egg into a bowl with 10u sugar and 1u lemon juice. Right-click the bowl with the icing bag to draw up the icing and leave the yolk behind. A full bag covers 20 cookies.</p>
 	<p>Click a baked cookie with the bag for a ready-made design, or right-click to draw your own. Right-click again to touch up your work for free.</p>
@@ -100,7 +100,7 @@
 		/obj/item/food/butterslice = 1,
 		/obj/item/food/egg = 1,
 		/datum/reagent/consumable/sugar = 5,
-		/datum/reagent/consumable/sol_dry = 5,
+		/datum/reagent/consumable/gingerbread_spice = 1,
 	)
 	result = /obj/item/food/cookie_dough/gingerbread
 
