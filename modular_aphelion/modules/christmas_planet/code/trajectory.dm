@@ -13,7 +13,7 @@
 	/// Future positions sampled lazily and shared by every rider this tick.
 	var/list/future = list()
 
-/obj/structure/christmas_squall/proc/plant_tree()
+/obj/structure/christmas_snow_anomaly/proc/plant_tree()
 	var/index = length(trees) + 1
 	var/vector/start = tree_at(index, 0)
 	var/obj/effect/christmas_spinner/tree = new(locate(x + round(start.x, 1), y - round(start.y, 1), z))
@@ -29,10 +29,10 @@
 	var/age = max(0, now - rooted_until)
 	return age < 1 SECONDS ? age * age / (2 SECONDS) : age - 0.5 SECONDS
 
-/obj/structure/christmas_squall/proc/tree_speed()
+/obj/structure/christmas_snow_anomaly/proc/tree_speed()
 	return TODEGREES(phase == 1 ? 0.32 : phase == 2 ? 0.42 : 0.51) / (1 SECONDS)
 
-/obj/structure/christmas_squall/proc/tree_at(index, travel)
+/obj/structure/christmas_snow_anomaly/proc/tree_at(index, travel)
 	if(index == 3)
 		return vector(6.7 * cos(TODEGREES(0.6) - travel), 4.9 * sin(TODEGREES(1.2) - 2 * travel))
 	var/angle = travel + (index - 1) * 180
@@ -41,7 +41,7 @@
 		radius -= 2.45 * max(0, cos(3 * travel + (index - 1) * 180))
 	return vector(radius * cos(angle), radius * sin(angle))
 
-/obj/structure/christmas_squall/proc/move_trees()
+/obj/structure/christmas_snow_anomaly/proc/move_trees()
 	var/speed = tree_speed()
 	// Sample the sharp inward turns at the fir sprite's 20 fps.
 	var/frames = ceil(SSfastprocess.wait / (0.05 SECONDS))
@@ -84,7 +84,7 @@
 	part.pixel_w = round((px - anchor.x) * ICON_SIZE_X, 1)
 	part.pixel_z = round((py - anchor.y) * ICON_SIZE_Y, 1)
 
-/obj/structure/christmas_squall/proc/tree_near(mob/living/player)
+/obj/structure/christmas_snow_anomaly/proc/tree_near(mob/living/player)
 	for(var/obj/effect/christmas_spinner/tree as anything in trees)
 		if(!tree.position)
 			continue
@@ -129,7 +129,7 @@
 	layer = ABOVE_ALL_MOB_LAYER
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
-/obj/structure/christmas_squall/proc/set_powder(mob/living/player, enabled = TRUE)
+/obj/structure/christmas_snow_anomaly/proc/set_powder(mob/living/player, enabled = TRUE)
 	var/obj/effect/overlay/christmas_powder/flakes = powder[player]
 	if(enabled)
 		if(!flakes)
@@ -141,7 +141,7 @@
 		player.vis_contents -= flakes
 		qdel(flakes)
 
-/obj/structure/christmas_squall/proc/clear_powder()
+/obj/structure/christmas_snow_anomaly/proc/clear_powder()
 	for(var/mob/living/player as anything in powder)
 		set_powder(player, FALSE)
 
@@ -161,7 +161,7 @@
 	pixel_x += round((point.x - round(point.x, 1)) * ICON_SIZE_X, 1)
 	pixel_y += round(height - (point.y - round(point.y, 1)) * ICON_SIZE_Y, 1)
 
-/obj/structure/christmas_squall/proc/start_whirls()
+/obj/structure/christmas_snow_anomaly/proc/start_whirls()
 	var/count = max(3, required_hits)
 	for(var/i in 0 to count - 1)
 		var/angle = dir2angle(heading) - 90 + i * 360 / count
@@ -176,7 +176,7 @@
 		whirls += whirl
 
 /// Powdered riders can also take a running start off a passing branch.
-/obj/structure/christmas_squall/proc/catch_wind(mob/living/player, obj/effect/christmas_spinner/tree)
+/obj/structure/christmas_snow_anomaly/proc/catch_wind(mob/living/player, obj/effect/christmas_spinner/tree)
 	if(stage != "spin" || !(player in powder) || !isturf(player.loc))
 		return FALSE
 	var/vector/point = vector(player.x - x, y - player.y)
@@ -209,7 +209,7 @@
 
 /// Sample collisions every hundredth of a second, even on slow server ticks.
 /// A tree can only bat us again after we clear its branches.
-/obj/structure/christmas_squall/proc/trace_shot(vector/start, vector/velocity, obj/effect/christmas_whirl/from, last_tree = 0)
+/obj/structure/christmas_snow_anomaly/proc/trace_shot(vector/start, vector/velocity, obj/effect/christmas_whirl/from, last_tree = 0)
 	var/datum/christmas_shot/shot = new
 	var/px = start.x
 	var/py = start.y
@@ -264,7 +264,7 @@
 
 /// Lead the branch by the travel time to contact. This uses the same moving
 /// targets as a rider without taking a seat, registering a launch or scoring.
-/obj/structure/christmas_squall/proc/pitch_snow(index)
+/obj/structure/christmas_snow_anomaly/proc/pitch_snow(index)
 	var/obj/effect/christmas_spinner/fir = trees[index]
 	var/vector/tree = tree_at(index, fir.orbit + tree_speed() * 0.32 SECONDS)
 	var/angle = arctan(-tree.x, -tree.y) - (index % 2 ? 1 : -1) * TODEGREES(1.28)
@@ -321,7 +321,7 @@
 	layer = ABOVE_MOB_LAYER
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	movement_type = FLOATING
-	var/obj/structure/christmas_squall/target
+	var/obj/structure/christmas_snow_anomaly/target
 	var/mob/living/rider
 	var/obj/effect/overlay/christmas_shade/shade
 	/// The current orbit or the source of the last launch, including tree banks.
@@ -341,7 +341,7 @@
 	var/image/core_glow
 	var/client/viewer
 
-/obj/effect/christmas_lift/Initialize(mapload, mob/living/player, obj/structure/christmas_squall/giant, obj/effect/christmas_whirl/caught, obj/effect/christmas_spinner/tree, obj/effect/temp_visual/wind_vortex/column/christmas_planet/column)
+/obj/effect/christmas_lift/Initialize(mapload, mob/living/player, obj/structure/christmas_snow_anomaly/giant, obj/effect/christmas_whirl/caught, obj/effect/christmas_spinner/tree, obj/effect/temp_visual/wind_vortex/column/christmas_planet/column)
 	. = ..()
 	if(!player || !giant || !player.forceMove(src) || player.loc != src)
 		return INITIALIZE_HINT_QDEL
@@ -543,7 +543,6 @@
 	show_core(null)
 	launched = TRUE
 	started = world.time
-	target.participants |= rider
 	animate_shot(0)
 	playsound(src, 'modular_aphelion/modules/christmas_planet/sound/whirl_launch.ogg', 45, TRUE, falloff_distance = 2)
 	return TRUE
@@ -585,7 +584,7 @@
 		return
 	anchor(ground_at(end))
 	var/mob/living/player = rider
-	var/obj/structure/christmas_squall/giant = target
+	var/obj/structure/christmas_snow_anomaly/giant = target
 	qdel(src)
 	christmas_fling(player, encounter = giant)
 

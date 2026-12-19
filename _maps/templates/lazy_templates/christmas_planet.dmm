@@ -61,15 +61,19 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "au" = (
-/obj/structure/mineral_door/wood,
+/obj/structure/mineral_door/wood/baking_lodge,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "av" = (
-/obj/structure/chair/sofa/corp/right,
+/obj/structure/chair/sofa/corp/left{
+	dir = 1
+	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "ax" = (
-/obj/structure/chair/sofa/corp,
+/obj/structure/chair/sofa/corp{
+	dir = 1
+	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "ay" = (
@@ -78,7 +82,9 @@
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse)
 "az" = (
-/obj/structure/chair/sofa/corp/left,
+/obj/structure/chair/sofa/corp/right{
+	dir = 1
+	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "aA" = (
@@ -749,8 +755,23 @@
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "dA" = (
-/obj/structure/table/wood,
-/obj/item/towel,
+/obj/structure/rack/wooden,
+/obj/item/towel{
+	pixel_x = -5;
+	pixel_y = 8
+	},
+/obj/item/towel{
+	pixel_x = 5;
+	pixel_y = 8
+	},
+/obj/item/towel{
+	pixel_x = -5;
+	pixel_y = -5
+	},
+/obj/item/towel{
+	pixel_x = 5;
+	pixel_y = -5
+	},
 /turf/open/floor/wood,
 /area/christmas_planet/spring)
 "dB" = (
@@ -1223,12 +1244,6 @@
 	},
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
-"fy" = (
-/obj/structure/chair/sofa/bench/left{
-	dir = 1
-	},
-/turf/open/misc/snow/actually_safe/christmas_planet,
-/area/christmas_planet)
 "fz" = (
 /obj/item/food/cookie/snickerdoodle{
 	pixel_y = -6
@@ -1239,12 +1254,6 @@
 /obj/effect/decal/christmas_picnic,
 /obj/item/reagent_containers/cup/glass/mug/coco{
 	pixel_y = -3
-	},
-/turf/open/misc/snow/actually_safe/christmas_planet,
-/area/christmas_planet)
-"fB" = (
-/obj/structure/chair/sofa/bench/right{
-	dir = 1
 	},
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
@@ -1525,7 +1534,15 @@
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/lost_property)
 "Jp" = (
-/obj/item/flashlight/lantern/on,
+/obj/effect/realistic_fog/dense/strong,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"JO" = (
+/obj/structure/figgy_lost_found,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet/lost_property)
+"JM" = (
+/mob/living/basic/pet/figgy,
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/lost_property)
 "Jx" = (
@@ -2466,15 +2483,6 @@
 	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse/bedroom)
-"LT" = (
-/obj/item/fancy_pillow{
-	current_color = "pink";
-	current_form = "square";
-	pixel_x = -7;
-	pixel_y = -5
-	},
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
 "LV" = (
 /obj/item/fancy_pillow{
 	current_color = "teal";
@@ -2488,12 +2496,6 @@
 /obj/structure/closet/crate/wooden{
 	name = "Christmas decorations"
 	},
-/obj/item/mistletoe,
-/obj/item/mistletoe,
-/obj/item/mistletoe,
-/obj/item/mistletoe,
-/obj/item/mistletoe,
-/obj/item/mistletoe,
 /obj/item/snowman_decorations,
 /obj/item/snowman_decorations,
 /obj/item/snowman_decorations,
@@ -2515,7 +2517,8 @@
 /area/christmas_planet/lodge/guesthouse)
 "LZ" = (
 /obj/structure/closet/crate/wooden{
-	name = "Christmas outfits"
+	name = "Christmas outfits";
+	opened = 1
 	},
 /obj/item/clothing/head/costume/nova/christmas,
 /obj/item/clothing/head/costume/nova/christmas/green,
@@ -2673,18 +2676,6 @@
 	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse/bedroom)
-"JM" = (
-/obj/item/bedsheet/red/double{
-	dir = 8;
-	pixel_x = 6;
-	pixel_y = -26
-	},
-/obj/item/toy/plush/ratplush{
-	pixel_x = -3;
-	pixel_y = -2
-	},
-/turf/open/floor/wood,
-/area/christmas_planet/lodge/guesthouse/bedroom)
 "JN" = (
 /obj/item/bedsheet/blue/double{
 	dir = 8;
@@ -2697,6 +2688,236 @@
 	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge/guesthouse/bedroom)
+"Sa" = (
+/obj/item/shovel/spade,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Sb" = (
+/obj/effect/abstract/christmas_snow{
+	pixel_w = 48
+	},
+/obj/structure/flora/tree/pine/style_random,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Se" = (
+/obj/effect/abstract/christmas_snow{
+	pixel_z = 32
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Sc" = (
+/obj/effect/turf_decal/siding/wood,
+/turf/open/floor/wood,
+/area/christmas_planet/spring)
+"Sd" = (
+/obj/effect/turf_decal/siding/wood{
+	dir = 8
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/spring)
+"Sf" = (
+/obj/effect/turf_decal/siding/wood{
+	dir = 10
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/spring)
+"Sg" = (
+/obj/effect/turf_decal/siding/wood{
+	dir = 6
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/spring)
+"Sh" = (
+/obj/structure/chair/sofa/bamboo/left{
+	dir = 1
+	},
+/turf/open/water/hot_spring,
+/area/christmas_planet/spring)
+"Si" = (
+/obj/structure/chair/sofa/bamboo/right{
+	dir = 1
+	},
+/turf/open/water/hot_spring,
+/area/christmas_planet/spring)
+"Sj" = (
+/obj/structure/flora/rock/icy/style_random,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Sk" = (
+/obj/structure/christmas_lantern,
+/turf/open/floor/wood,
+/area/christmas_planet/spring)
+"Sm" = (
+/obj/effect/realistic_fog/dense,
+/turf/open/water/hot_spring,
+/area/christmas_planet/spring)
+"Sn" = (
+/obj/item/flashlight/flare/candle/infinite,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"So" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_y = 8
+	},
+/obj/item/reagent_containers/cup/glass/mug/tea{
+	pixel_x = -7;
+	pixel_y = -3
+	},
+/obj/item/reagent_containers/cup/glass/mug/coco{
+	pixel_x = 7;
+	pixel_y = -3
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/spring)
+"Sp" = (
+/obj/structure/christmas_sleigh{
+	dir = 4
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Sq" = (
+/obj/structure/signpost{
+	desc = "South: Hot Springs"
+	},
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Bb" = (
+/obj/machinery/vending/dorms,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"Bc" = (
+/obj/structure/sign/departments/restroom/directional/east,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"Bd" = (
+/obj/structure/fish_mount{
+	dir = 1;
+	pixel_y = 31
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"Be" = (
+/obj/structure/fish_mount{
+	dir = 4;
+	pixel_x = 31
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"Bf" = (
+/obj/structure/fish_mount{
+	dir = 8;
+	pixel_x = -31
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse)
+"Bg" = (
+/obj/structure/mineral_door/wood/christmas_planet{
+	dir = 4;
+	name = "bathroom door"
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bh" = (
+/obj/structure/window/reinforced/fulltile,
+/obj/structure/curtain/bounty/start_closed,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bi" = (
+/obj/item/kirbyplants/organic/plant21,
+/turf/open/floor/iron/white/small,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bj" = (
+/obj/structure/sink/directional/south{
+	pixel_y = 4
+	},
+/obj/structure/mirror/directional/north{
+	pixel_y = 33
+	},
+/turf/open/floor/iron/white/small,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bk" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/lantern/on{
+	pixel_x = 6;
+	pixel_y = 8
+	},
+/obj/item/soap/deluxe{
+	pixel_x = -6;
+	pixel_y = -2
+	},
+/turf/open/floor/iron/white/small,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bl" = (
+/obj/machinery/shower/directional/south,
+/obj/structure/drain,
+/turf/open/floor/iron/dark/small,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bm" = (
+/turf/open/floor/iron/white/small,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bn" = (
+/obj/structure/curtain{
+	alpha = 255;
+	color = "#8CC5B1";
+	opaque_closed = 1
+	},
+/turf/open/floor/iron/dark/small,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bo" = (
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bp" = (
+/obj/structure/towel_bin,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bq" = (
+/obj/structure/rack/wooden,
+/obj/item/towel{
+	pixel_x = -5;
+	pixel_y = 6
+	},
+/obj/item/towel{
+	pixel_x = 5;
+	pixel_y = -3
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Br" = (
+/obj/structure/table/wood,
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_x = -6;
+	pixel_y = 7
+	},
+/obj/item/flashlight/flare/candle/infinite{
+	pixel_x = 6;
+	pixel_y = 2
+	},
+/turf/open/floor/wood,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bs" = (
+/obj/structure/toilet{
+	dir = 8;
+	pixel_x = 8
+	},
+/turf/open/floor/iron/white/small,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Bt" = (
+/obj/item/kirbyplants/synthetic/plant27,
+/turf/open/floor/iron/white/small,
+/area/christmas_planet/lodge/guesthouse/bathroom)
+"Tu" = (
+/obj/structure/valley_viewer,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Tv" = (
+/mob/living/basic/pet/twiggy,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
+"Tw" = (
+/obj/structure/twiggy_stash,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
 
 (1,1,1) = {"
 aa
@@ -2820,17 +3041,17 @@ Ch
 Sz
 Sz
 Sz
-XP
+Se
 Ch
 Ch
 Sz
 Ch
-td
+Sb
 Sz
 Sz
 yK
 Sz
-td
+Sb
 Sz
 Ch
 yK
@@ -3387,7 +3608,7 @@ Ch
 Sz
 Ch
 Ch
-XP
+Se
 am
 JZ
 bE
@@ -3433,7 +3654,7 @@ Sz
 Ch
 Ch
 Ch
-Sz
+Ch
 Sz
 Sz
 Ch
@@ -3510,13 +3731,13 @@ aa
 "}
 (11,1,1) = {"
 aa
-Ch
-Ch
-yK
-Sz
 Sz
 Ch
+Tw
 Ch
+Ch
+Ch
+Sz
 Sz
 Sz
 Sz
@@ -3592,10 +3813,10 @@ aa
 (12,1,1) = {"
 aa
 Sz
-Sz
-Sz
-Sz
-Sz
+Ch
+Ch
+Ch
+Ch
 Sz
 Ch
 Sz
@@ -3630,7 +3851,7 @@ Ch
 Ch
 Ch
 Ch
-Ch
+Sp
 am
 Jq
 bE
@@ -3676,7 +3897,7 @@ Sz
 Ch
 Sz
 Sz
-Sz
+Ch
 Sz
 Sz
 Ch
@@ -3757,8 +3978,8 @@ Sz
 yK
 Sz
 Ch
-Sz
 Ch
+Sz
 Ch
 Ch
 Ch
@@ -3838,8 +4059,8 @@ Ch
 Sz
 Sz
 Sz
+Ch
 Sz
-yK
 Sz
 Sz
 Sz
@@ -3919,7 +4140,7 @@ Ch
 Ch
 Sz
 Sz
-td
+XP
 Ch
 Ch
 yK
@@ -3954,7 +4175,7 @@ Ch
 Ch
 Ch
 Ch
-XP
+Se
 ah
 Ks
 ai
@@ -4002,7 +4223,7 @@ Sz
 Ch
 Ch
 Ch
-Sz
+Ch
 Sz
 Sz
 Ch
@@ -4083,7 +4304,7 @@ Sz
 Ch
 yK
 Sz
-Sz
+Ch
 yK
 Sz
 Ch
@@ -4164,7 +4385,7 @@ Sz
 yK
 yK
 Sz
-Sz
+Ch
 yK
 Ch
 Ch
@@ -4245,8 +4466,8 @@ yK
 Sz
 yK
 Ch
-yK
-Sz
+Ch
+Ch
 Ch
 Ch
 Ch
@@ -4603,7 +4824,7 @@ Sz
 Ch
 ZN
 Ch
-Ch
+Sp
 Ch
 bG
 Ch
@@ -4611,7 +4832,7 @@ Ch
 yK
 Ch
 yK
-Ch
+Sp
 Ch
 Ch
 Ch
@@ -5621,7 +5842,7 @@ cv
 cw
 cx
 cy
-Ch
+Tv
 Ch
 Ch
 Ch
@@ -5702,7 +5923,7 @@ cB
 cC
 cD
 cE
-Ch
+Tu
 Ch
 Ch
 Ch
@@ -6545,7 +6766,7 @@ Sz
 Ch
 fo
 Ch
-Ch
+Sa
 Ch
 Ch
 yK
@@ -6959,13 +7180,13 @@ Ch
 Ch
 Ch
 Ch
-Ch
-Ch
-Ch
-Ch
-Ch
+aa
+aa
+aa
+aa
+aa
 Sz
-Sz
+Ch
 Sz
 Sz
 yK
@@ -7039,15 +7260,15 @@ Ch
 Ch
 Ch
 Ch
-Ch
-Ch
-Ch
+aa
+aa
+aa
 WM
-yK
+dx
+dw
+aa
+aa
 Sz
-Ch
-Ch
-Ch
 yK
 Sz
 Ch
@@ -7119,16 +7340,16 @@ Ch
 Ch
 Ch
 Ch
-Ch
-Ch
-Sz
-Sz
 aa
 aa
 aa
+dw
+dx
+dx
+dx
+Sh
+dw
 aa
-Sz
-Ch
 Ch
 Sz
 Ch
@@ -7200,17 +7421,17 @@ Ch
 Ch
 Ch
 Ch
-Ch
 aa
 aa
-aa
-dw
+dF
+dx
+dx
+dx
+dx
+Si
 yK
-dw
-Ch
 aa
 Sz
-Ch
 Sz
 Ch
 yK
@@ -7283,15 +7504,15 @@ Ch
 Ch
 Sz
 aa
-WM
-dw
+yK
 dx
 dx
+Sm
 dx
-dw
+dx
 WM
 aa
-Ch
+aa
 Sz
 Sz
 Ch
@@ -7364,13 +7585,13 @@ Ch
 bI
 Sz
 aa
-dA
+Sc
 dB
 dC
 dx
 dx
-dx
-yK
+dw
+Sj
 XP
 aa
 yK
@@ -7444,15 +7665,15 @@ Sz
 Ch
 ZO
 aa
-aa
-dD
+dA
+Sc
 dE
 dx
+Sm
 dx
-dx
-dx
+Sn
 dw
-aa
+dw
 aa
 Sz
 Sz
@@ -7525,16 +7746,16 @@ Ch
 Sz
 Sz
 aa
-aa
-dD
+Sk
+Sc
 dG
 dx
 dx
 dx
 dx
-dF
+Sh
+yK
 aa
-Sz
 Ch
 Ch
 Ch
@@ -7608,14 +7829,14 @@ Ch
 aa
 dD
 dD
-dD
+Sd
+Sd
+Sf
 dx
 dx
-dx
-dw
+Si
 aa
-aa
-Ch
+yK
 Ch
 Ch
 Ch
@@ -7679,7 +7900,7 @@ Ch
 Ch
 Ch
 Ch
-Ch
+Sq
 Ch
 Ch
 Sz
@@ -7690,13 +7911,13 @@ WM
 dD
 dH
 dD
-dD
-dx
+So
+Sg
 dw
+aa
 aa
 yK
 Sz
-Ch
 Ch
 Ch
 Ch
@@ -7774,9 +7995,9 @@ aa
 aa
 aa
 aa
-Ch
+aa
+yK
 Sz
-Ch
 Ch
 Ch
 Ch
@@ -8080,7 +8301,7 @@ aD
 LR
 La
 ab
-af
+Bd
 ag
 ag
 ag
@@ -8242,7 +8463,7 @@ aD
 aD
 Lw
 ab
-af
+Bd
 ag
 ag
 ag
@@ -8458,7 +8679,7 @@ dQ
 dR
 fw
 fx
-fy
+Ch
 Ch
 XP
 Ch
@@ -8539,7 +8760,7 @@ dV
 dW
 fz
 fA
-fB
+Ch
 Ch
 Ch
 Sz
@@ -8551,7 +8772,7 @@ ab
 an
 af
 af
-af
+Bb
 af
 ay
 af
@@ -8585,7 +8806,7 @@ af
 af
 af
 af
-af
+Bf
 af
 af
 af
@@ -8715,6 +8936,20 @@ af
 af
 af
 af
+Be
+af
+af
+af
+af
+af
+ay
+af
+Bc
+af
+af
+af
+af
+af
 af
 af
 af
@@ -8733,23 +8968,9 @@ af
 af
 af
 af
-af
-af
 ay
 af
-af
-af
-af
-af
-af
-af
-af
-af
-af
-af
-ay
-af
-af
+Bb
 af
 af
 an
@@ -8805,7 +9026,7 @@ ab
 ab
 ab
 ab
-bf
+Bg
 ab
 ab
 ab
@@ -8884,11 +9105,11 @@ ap
 ap
 bc
 ab
-bc
-ap
-ap
-ap
-bb
+Bi
+Bm
+Bo
+Bo
+Bp
 ab
 af
 af
@@ -8965,11 +9186,11 @@ aE
 aE
 ap
 ab
-ap
-aD
-aD
-aD
-ap
+Bj
+Bm
+Bo
+Bo
+Bq
 ab
 ay
 bh
@@ -9046,11 +9267,11 @@ aE
 aE
 Lp
 ab
-LD
-aD
-aD
-aD
-Lh
+Bk
+Bm
+Bo
+Bo
+Br
 ab
 bj
 bh
@@ -9127,11 +9348,11 @@ aE
 JK
 JI
 ab
-JM
-JI
-aD
-aD
-Li
+ab
+ab
+Bo
+ab
+ab
 ab
 bl
 bh
@@ -9208,11 +9429,11 @@ aE
 LV
 ap
 ab
-LT
-aD
-aD
-aD
-Lj
+Bl
+Bn
+Bo
+Bm
+Bt
 ab
 bn
 bh
@@ -9289,11 +9510,11 @@ ap
 ap
 Lf
 ab
-Lq
-ap
-ap
-ap
-ap
+Bl
+Bn
+Bo
+Bm
+Bs
 ab
 bp
 bh
@@ -9372,7 +9593,7 @@ ab
 ab
 ab
 ab
-ao
+Bh
 ab
 ab
 ab
@@ -9911,7 +10132,7 @@ aa
 aa
 aa
 Ja
-Ja
+JO
 Ja
 Ja
 Ja
@@ -9920,8 +10141,8 @@ Ja
 Jh
 Ja
 aa
-Ch
-Ch
+yK
+Sz
 Ch
 Ch
 Sz
@@ -9995,12 +10216,12 @@ Ja
 Ja
 Ja
 Ja
-Ja
+Jp
 Ja
 Jk
 Ja
 Jl
-Ja
+aa
 Ch
 Sz
 Ch
@@ -10081,7 +10302,7 @@ Ja
 Ja
 Ja
 Ja
-Jp
+aa
 aa
 Sz
 Ch
@@ -10154,8 +10375,8 @@ aa
 aa
 Jd
 Jf
-Ja
-Ja
+JM
+Jp
 Ja
 Ja
 Ja
@@ -10164,7 +10385,7 @@ Ja
 Ja
 Ja
 aa
-yK
+Sz
 Ch
 XP
 Ch
@@ -10240,12 +10461,12 @@ Ja
 Ja
 Jc
 Ja
-Ja
+Jp
 Ja
 Jo
 Ja
 aa
-Ch
+Sz
 Sz
 Ch
 Ch
@@ -10324,10 +10545,10 @@ Ja
 Ja
 Jm
 Ja
+Ja
+Ja
 aa
-aa
-Ch
-Ch
+Sz
 Ch
 Ch
 Ch
@@ -10406,10 +10627,10 @@ Ja
 Jn
 Ja
 aa
-Sz
+Ja
+aa
 Sz
 Ch
-Sz
 Sz
 Sz
 Ch
@@ -10487,9 +10708,9 @@ Ja
 aa
 aa
 aa
-Sz
-Sz
-Sz
+Ch
+Ch
+Ch
 Ch
 Ch
 Sz

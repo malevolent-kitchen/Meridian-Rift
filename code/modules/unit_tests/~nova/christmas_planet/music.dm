@@ -5,7 +5,7 @@
 	allocated += gate
 	var/turf/arrival = gate.linked.loc
 	var/turf/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
-	var/obj/structure/christmas_squall/giant = locate() in center
+	var/obj/structure/christmas_snow_anomaly/giant = locate() in center
 	TEST_ASSERT(giant, "The arena has no boss.")
 	var/datum/item_music_source/christmas_planet/stream = giant.stream
 	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer

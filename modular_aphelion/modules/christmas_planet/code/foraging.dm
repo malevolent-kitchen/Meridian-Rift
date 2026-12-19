@@ -26,8 +26,18 @@
 /obj/structure/trash_pile/winter/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	return NONE
 
-/obj/structure/trash_pile/winter/produce_alpha_item()
-	return new loot_type(drop_location())
+/obj/structure/trash_pile/winter/produce_alpha_item(mob/user)
+	. = forage(user)
+	if(istype(src, /obj/structure/trash_pile/winter/nest) || prob(10))
+		gather(user, new /obj/item/toy/xmas_cracker(drop_location()))
+
+/obj/structure/trash_pile/winter/proc/forage(mob/user)
+	return gather(user, new loot_type(drop_location()))
+
+/obj/structure/trash_pile/winter/proc/gather(mob/user, obj/item/item)
+	if(length(user?.get_empty_held_indexes()))
+		user.put_in_hands(item)
+	return item
 
 /obj/structure/trash_pile/winter/chestnuts
 	name = "snowy chestnut burrs"
@@ -41,7 +51,7 @@
 	icon_state = "vines"
 	loot_type = /obj/item/food/cranberries
 
-/obj/structure/trash_pile/winter/cranberries/produce_alpha_item()
+/obj/structure/trash_pile/winter/cranberries/forage(mob/user)
 	for(var/i in 1 to 3)
 		. = ..()
 
@@ -52,7 +62,7 @@
 	icon_state = "caps"
 	loot_type = /obj/item/food/grown/mushroom
 
-/obj/structure/trash_pile/winter/mushrooms/produce_alpha_item()
+/obj/structure/trash_pile/winter/mushrooms/forage(mob/user)
 	var/mushroom_type = pick_weight(list(
 		/obj/item/food/grown/mushroom/chanterelle = 50,
 		/obj/item/food/grown/mushroom/plumphelmet = 20,
@@ -65,10 +75,10 @@
 	if(mushroom_type == /obj/item/food/grown/mushroom/chanterelle && prob(5))
 		var/obj/item/seeds/chanter/giant = new
 		giant.adjust_potency(100 - giant.potency)
-		. = new mushroom_type(drop_location(), giant)
+		. = gather(user, new mushroom_type(drop_location(), giant))
 		qdel(giant)
 		return
-	return new mushroom_type(drop_location())
+	return gather(user, new mushroom_type(drop_location()))
 
 /obj/structure/trash_pile/winter/glowshrooms
 	name = "glowing snowdrift"
@@ -87,10 +97,10 @@
 	icon_state = "nest"
 	loot_type = /obj/item/food/egg
 
-/obj/structure/trash_pile/winter/nest/produce_alpha_item()
+/obj/structure/trash_pile/winter/nest/forage(mob/user)
 	. = ..()
 	if(prob(50))
-		new loot_type(drop_location())
+		..()
 	if(prob(20))
 		var/treasure = pick_weight(list(
 			/obj/item/food/bait/worm = 10,
@@ -98,7 +108,7 @@
 			/obj/item/coin/gold = 3,
 			/obj/item/clothing/gloves/ring/silver = 1,
 		))
-		new treasure(drop_location())
+		gather(user, new treasure(drop_location()))
 
 /obj/structure/trash_pile/winter/mistletoe
 	name = "fallen mistletoe branch"
@@ -121,22 +131,29 @@
 	// Catch the click before the door tries to open.
 	RegisterSignal(src, COMSIG_ITEM_INTERACTING_WITH_ATOM, PROC_REF(hang))
 
+/proc/get_hanging_mistletoe(turf/doorway)
+	for(var/obj/item/mistletoe/sprig in doorway)
+		if(sprig.door)
+			return sprig
+
 /obj/item/mistletoe/proc/hang(datum/source, mob/living/user, atom/movable/target)
 	SIGNAL_HANDLER
 	if(!istype(target, /obj/structure/mineral_door) && !istype(target, /obj/machinery/door))
 		return NONE
-	for(var/obj/item/mistletoe/other in target.loc)
-		if(other.door)
-			target.balloon_alert(user, "already decorated!")
-			return ITEM_INTERACT_BLOCKING
+	if(get_hanging_mistletoe(target.loc))
+		target.balloon_alert(user, "already decorated!")
+		return ITEM_INTERACT_BLOCKING
 	if(!user.transferItemToLoc(src, target.loc))
 		return ITEM_INTERACT_BLOCKING
+	hang_on(target)
+	return ITEM_INTERACT_SUCCESS
+
+/obj/item/mistletoe/proc/hang_on(atom/movable/target)
 	door = target
 	RegisterSignals(door, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(unhang))
 	set_anchored(TRUE)
 	pixel_y = 13
 	layer = ABOVE_MOB_LAYER
-	return ITEM_INTERACT_SUCCESS
 
 /obj/item/mistletoe/proc/unhang()
 	SIGNAL_HANDLER

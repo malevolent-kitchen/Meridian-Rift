@@ -5,7 +5,10 @@
 	name = "Snowbell Lodge Guest Room"
 	base_lighting_alpha = 145
 
-/// Map with dir pointing into the bedroom. Each door has its own inside latch.
+/area/christmas_planet/lodge/guesthouse/bathroom
+	name = "Snowbell Lodge Bathroom"
+
+/// Map with dir pointing into the room. Each door has its own inside latch.
 /obj/structure/mineral_door/wood/christmas_planet
 	name = "guest room door"
 	desc = "A heavy pine door with a brass privacy latch."

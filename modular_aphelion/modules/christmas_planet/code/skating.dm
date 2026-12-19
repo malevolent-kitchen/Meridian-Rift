@@ -27,7 +27,7 @@
 	desc = "Ice skates lined up neatly in a row, ripe for taking."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/skates.dmi'
 	loan_type = /obj/item/clothing/shoes/ice_skates
-	limit_message = "one pair per guest!"
+	limit_message = "already got a pair!"
 
 /obj/item/clothing/shoes/ice_skates
 	name = "ice skates"

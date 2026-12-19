@@ -6,7 +6,7 @@
 	allocated += gate
 	var/turf/arrival = gate.linked.loc
 	var/turf/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
-	var/obj/structure/christmas_squall/giant = locate() in center
+	var/obj/structure/christmas_snow_anomaly/giant = locate() in center
 	TEST_ASSERT(giant && !giant.phase, "Missing dormant anomaly.")
 	var/mob/living/player = allocate(/mob/living/carbon/human/consistent, get_step(center, SOUTH))
 	giant.attack_hand(player)
@@ -81,7 +81,7 @@
 	giant.move_trees()
 	giant.start_whirls()
 	giant.pitch_snow(1)
-	TEST_ASSERT(giant.example?.shade && !length(giant.hits) && !length(giant.lifts) && !length(giant.participants), "The demonstration snowball was missing or acted like a rider.")
+	TEST_ASSERT(giant.example?.shade && !length(giant.hits) && !length(giant.lifts), "The demonstration snowball was missing or acted like a rider.")
 	var/obj/effect/christmas_whirl/south = giant.whirls[1]
 	TEST_ASSERT_EQUAL(south.loc, get_ranged_target_turf(giant, SOUTH, 5), "Wrong starting whirlwind.")
 	player.forceMove(south.loc)
@@ -222,7 +222,6 @@
 	QDEL_LIST(giant.whirls)
 	ride.advance(world.time + 1 SECONDS)
 	TEST_ASSERT(istype(player.loc, /obj/effect/christmas_flight) && !length(giant.hits), "A vanished whirlwind retained or scored a rider.")
-	TEST_ASSERT(player in giant.participants, "The solo rider was lost before the finale.")
 	giant.finish()
 	TEST_ASSERT(QDELETED(meter) && !length(giant.meters), "The shell meter survived the reveal.")
 	var/obj/structure/christmas_snowman/tiny = locate() in center

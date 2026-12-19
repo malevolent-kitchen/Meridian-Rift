@@ -55,14 +55,14 @@
 		return NONE
 	if(user == puller)
 		user.stop_pulling()
-		balloon_alert(user, "harness released")
+		balloon_alert(user, "harness released!")
 	else if(!pulledby && !user.buckled)
 		var/obj/effect/abstract/sleigh_hitch/hitch = new(user.loc)
 		user.start_pulling(hitch)
 		if(user.pulling != hitch || !hitch.start_pulling(src))
 			qdel(hitch)
 			return CLICK_ACTION_BLOCKING
-		balloon_alert(user, "harness fastened")
+		balloon_alert(user, "harness fastened!")
 	else if(pulledby && !reins && length(buckled_mobs) && user == buckled_mobs[1])
 		take_reins()
 	else
