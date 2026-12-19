@@ -140,6 +140,83 @@
 	reopened.pan(EAST, visitor_key)
 	TEST_ASSERT(reopened.pan(WEST, REF(viewer)), "One visitor consumed another visitor's sighting.")
 
+/datum/unit_test/christmas_stoat_floor_food/Run()
+	var/turf/start = run_loc_floor_bottom_left
+	var/turf/landing = get_ranged_target_turf(start, EAST, 3)
+	var/mob/living/basic/pet/figgy/figgy = allocate(__IMPLIED_TYPE__, get_step(landing, NORTH))
+	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, landing)
+	var/mob/living/carbon/human/guest = allocate(/mob/living/carbon/human/consistent, start)
+	var/obj/item/food/cookie/christmas/gingerbread/star = allocate(__IMPLIED_TYPE__)
+	star.shape = "star"
+	cook.put_in_active_hand(star)
+	cook.dropItemToGround(star)
+	sleep(1 SECONDS)
+	TEST_ASSERT_EQUAL(star.loc, landing, "Figgy ate an unfrosted star off the floor.")
+	star.iced = TRUE
+	cook.put_in_active_hand(star)
+	cook.dropItemToGround(star)
+	var/obj/item/food/cookie/other = allocate(__IMPLIED_TYPE__)
+	cook.put_in_active_hand(other)
+	cook.dropItemToGround(other)
+	var/deadline = world.time + 3 SECONDS
+	UNTIL(QDELETED(star) || world.time >= deadline)
+	TEST_ASSERT(QDELETED(star) && other.loc == landing && figgy.craving == /obj/item/food/cakeslice/bundt, "A second drop displaced Figgy's iced star.")
+	var/obj/item/food/cakeslice/bundt/slice = allocate(__IMPLIED_TYPE__)
+	cook.forceMove(get_step(figgy, EAST))
+	guest.put_in_active_hand(slice)
+	guest.throw_item(landing)
+	deadline = world.time + 3 SECONDS
+	UNTIL(QDELETED(slice) || world.time >= deadline)
+	TEST_ASSERT(QDELETED(slice) && figgy.craving == /obj/item/food/christmas_pudding, "Figgy ignored the thrown cake.")
+	cook.death()
+	var/obj/item/food/christmas_pudding/pudding = allocate(__IMPLIED_TYPE__, start)
+	pudding.forceMove(landing)
+	deadline = world.time + 3 SECONDS
+	UNTIL(QDELETED(pudding) || world.time >= deadline)
+	TEST_ASSERT(!figgy.craving && figgy.has_ally(cook) && figgy.has_ally(guest), "Figgy forgot the dropper or thrower.")
+	TEST_ASSERT_EQUAL(figgy.ai_controller.blackboard[BB_CURRENT_PET_TARGET], guest, "Figgy should follow the surviving cook after an anonymous dessert.")
+
+/datum/unit_test/christmas_stoat_anonymous_food/Run()
+	var/turf/start = run_loc_floor_bottom_left
+	var/turf/landing = get_step(start, EAST)
+	var/mob/living/basic/pet/figgy/figgy = allocate(__IMPLIED_TYPE__, landing)
+	figgy.craving = /obj/item/food/christmas_pudding
+	var/obj/item/food/christmas_pudding/pudding = allocate(__IMPLIED_TYPE__, start)
+	pudding.forceMove(landing)
+	var/deadline = world.time + 3 SECONDS
+	UNTIL(QDELETED(pudding) || world.time >= deadline)
+	TEST_ASSERT(QDELETED(pudding) && figgy.craving && !figgy.ai_controller.blackboard[BB_TAMED], "Figgy finished dinner without anyone to follow.")
+	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, start)
+	cook.set_stat(SOFT_CRIT)
+	figgy.cooks |= WEAKREF(cook)
+	figgy.finish_dinner(null)
+	TEST_ASSERT(figgy.craving, "Figgy finished dinner with only a critical cook to follow.")
+	cook.set_stat(STABLE)
+	var/mob/living/basic/pet/twiggy/thief = allocate(__IMPLIED_TYPE__, landing)
+	thief.stash = allocate(/obj/structure/twiggy_stash, get_step(landing, NORTH))
+	thief.porch = start
+	var/obj/item/food/pizzaslice/meat/slice = allocate(__IMPLIED_TYPE__, start)
+	slice.forceMove(landing)
+	deadline = world.time + 6 SECONDS
+	UNTIL(thief.friendly || world.time >= deadline)
+	TEST_ASSERT(thief.friendly && QDELETED(slice) && thief.destination() == start, "Twiggy needed a named giver to head to the lodge.")
+
+/datum/unit_test/christmas_twiggy_floor_pizza/Run()
+	var/turf/start = run_loc_floor_bottom_left
+	var/mob/living/basic/pet/twiggy/thief = allocate(__IMPLIED_TYPE__, start)
+	thief.stash = allocate(/obj/structure/twiggy_stash, get_step(start, NORTH))
+	thief.porch = start
+	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human/consistent, start)
+	var/mob/living/carbon/human/second = allocate(/mob/living/carbon/human/consistent, get_step(start, EAST))
+	var/obj/item/food/pizzaslice/meat/slice = allocate(__IMPLIED_TYPE__)
+	first.put_in_active_hand(slice)
+	first.dropItemToGround(slice)
+	second.put_in_active_hand(slice)
+	second.dropItemToGround(slice)
+	var/deadline = world.time + 5 SECONDS
+	UNTIL(thief.friendly || world.time >= deadline)
+	TEST_ASSERT(thief.friendly && thief.has_ally(second) && !thief.has_ally(first), "Twiggy didn't credit the last person to drop the pizza.")
+
 /datum/unit_test/christmas_twiggy_gift/Run()
 	var/mob/living/basic/pet/twiggy/thief = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
 	thief.stash = allocate(/obj/structure/twiggy_stash, get_step(thief, NORTH))

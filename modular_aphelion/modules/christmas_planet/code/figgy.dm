@@ -15,8 +15,8 @@
 	ai_traits = PASSIVE_AI_FLAGS
 
 /datum/pet_command/follow/start_active/figgy/add_new_friend(mob/living/tamer)
-	var/mob/living/stoat = weak_parent.resolve()
-	if(isturf(tamer.loc) && tamer.stat == STABLE && tamer.z == stoat?.z)
+	var/mob/living/basic/pet/figgy/stoat = weak_parent.resolve()
+	if(stoat?.can_follow_cook(tamer))
 		return ..()
 
 /datum/pet_command/follow/start_active/figgy/execute_action(datum/ai_controller/controller)
@@ -59,6 +59,9 @@
 	/// Follow the person who brought us aboard until the family catches up.
 	var/datum/weakref/station_carrier
 
+	/// Latest giver per item while it settles on the floor.
+	var/list/food_offers
+
 /mob/living/basic/pet/winter_stoat/Destroy()
 	QDEL_NULL(thought)
 	return ..()
@@ -71,6 +74,32 @@
 
 /mob/living/basic/pet/winter_stoat/proc/ready()
 	return ai_controller && !client && stat == STABLE && isturf(loc) && !buckled && !pulledby && (mobility_flags & MOBILITY_MOVE)
+
+/mob/living/basic/pet/winter_stoat/proc/watch_for_food()
+	var/static/list/connections = list(COMSIG_ATOM_ENTERED = PROC_REF(on_food_entered))
+	AddComponent(/datum/component/connect_range, tracked = src, connections = connections, range = 1, works_in_containers = FALSE)
+
+/mob/living/basic/pet/winter_stoat/proc/on_food_entered(turf/source, atom/movable/food, atom/old_loc)
+	SIGNAL_HANDLER
+	if(!istype(food, /obj/item/food) || old_loc == src)
+		return
+	// Throwing starts with a drop. Wait until the item stops moving before taking it.
+	var/mob/living/giver = food.throwing ? food.throwing.get_thrower() : old_loc
+	var/datum/weakref/offer = WEAKREF(food)
+	if(!LAZYFIND(food_offers, offer))
+		addtimer(CALLBACK(src, PROC_REF(check_food), offer), 0.5 SECONDS, TIMER_DELETE_ME)
+	LAZYSET(food_offers, offer, istype(giver) ? WEAKREF(giver) : null)
+
+/mob/living/basic/pet/winter_stoat/proc/check_food(datum/weakref/offer)
+	var/datum/weakref/giver = food_offers[offer]
+	LAZYREMOVE(food_offers, offer)
+	var/obj/item/food/food = offer.resolve()
+	if(!food || !isturf(food.loc) || food.throwing || food.anchored || food.pulledby || !ready() || !Adjacent(food))
+		return
+	take_floor_food(food, giver?.resolve())
+
+/mob/living/basic/pet/winter_stoat/proc/take_floor_food(obj/item/food/food, mob/living/giver)
+	return
 
 /mob/living/basic/pet/winter_stoat/proc/set_stoat_emotes(list/actions)
 	ai_controller.set_blackboard_key(BB_BASIC_MOB_SPEAK_LINES, list(
@@ -157,6 +186,7 @@
 
 /mob/living/basic/pet/figgy/Initialize(mapload)
 	. = ..()
+	watch_for_food()
 	move_resist = INFINITY
 	home = get_turf(src)
 	addtimer(CALLBACK(src, PROC_REF(settle_down)), 10 SECONDS, TIMER_LOOP | TIMER_DELETE_ME)
@@ -230,16 +260,29 @@
 		return ..()
 	if(playing || !isturf(loc))
 		return ITEM_INTERACT_BLOCKING
-	if(!craving && !istype(tool, /obj/item/food/christmas_pudding))
-		balloon_alert(user, "all full!")
-		return ITEM_INTERACT_BLOCKING
-	var/obj/item/food/cookie/christmas/gingerbread/cookie = tool
-	if(craving && (!istype(tool, craving) || (istype(cookie) && (cookie.shape != "star" || !cookie.iced))))
+	if(!wants_food(tool))
+		if(!craving)
+			balloon_alert(user, "all full!")
+			return ITEM_INTERACT_BLOCKING
 		show_food(tool)
 		to_chat(user, span_notice("Figgy shakes his head. He wants [wish()]."))
 		return ITEM_INTERACT_BLOCKING
 	if(!user.temporarilyRemoveItemFromInventory(tool))
 		return ITEM_INTERACT_BLOCKING
+	eat_course(tool, user)
+	return ITEM_INTERACT_SUCCESS
+
+/mob/living/basic/pet/figgy/proc/wants_food(obj/item/food/food)
+	if(!istype(food, craving || /obj/item/food/christmas_pudding))
+		return FALSE
+	var/obj/item/food/cookie/christmas/gingerbread/cookie = food
+	return !istype(cookie) || (cookie.shape == "star" && cookie.iced)
+
+/mob/living/basic/pet/figgy/take_floor_food(obj/item/food/food, mob/living/giver)
+	if(!playing && wants_food(food))
+		eat_course(food, giver)
+
+/mob/living/basic/pet/figgy/proc/eat_course(obj/item/food/tool, mob/living/user)
 	visible_message(span_notice("Figgy takes [tool] in his mittens and nibbles it up."))
 	playsound(src, 'sound/mobs/non-humanoids/stoat/stoat_sounds.ogg', 45, TRUE)
 	qdel(tool)
@@ -253,10 +296,10 @@
 			if(first_pudding)
 				finish_dinner(user)
 			pudding_dance(first_pudding)
-			return ITEM_INTERACT_SUCCESS
-	cooks |= WEAKREF(user)
+			return
+	if(user)
+		cooks |= WEAKREF(user)
 	show_food()
-	return ITEM_INTERACT_SUCCESS
 
 /mob/living/basic/pet/figgy/proc/pudding_dance(first_pudding)
 	start_play()
@@ -267,7 +310,21 @@
 	animate(pixel_z = 0, time = 2, easing = QUAD_EASING | EASE_IN)
 	addtimer(CALLBACK(src, PROC_REF(end_play), first_pudding), 1.3 SECONDS, TIMER_DELETE_ME)
 
+/mob/living/basic/pet/figgy/proc/can_follow_cook(mob/living/cook)
+	return isturf(cook?.loc) && cook.stat == STABLE && cook.z == z
+
 /mob/living/basic/pet/figgy/proc/finish_dinner(mob/living/user)
+	if(!can_follow_cook(user))
+		if(user)
+			cooks |= WEAKREF(user)
+		user = null
+		for(var/datum/weakref/cook as anything in cooks)
+			var/mob/living/candidate = cook.resolve()
+			if(can_follow_cook(candidate))
+				user = candidate
+				break
+		if(!user)
+			return
 	craving = null
 	move_resist = initial(move_resist)
 	if(peeking)

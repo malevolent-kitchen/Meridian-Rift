@@ -191,6 +191,7 @@
 
 /mob/living/basic/pet/twiggy/Initialize(mapload)
 	. = ..()
+	watch_for_food()
 	lookout = get_turf(src)
 	set_stoat_emotes(list("twitches her nose.", "washes her face with both paws.", "pounces on her own tail."))
 	if(mapload)
@@ -305,12 +306,19 @@
 	carry_home(tool, user)
 	return ITEM_INTERACT_SUCCESS
 
+/mob/living/basic/pet/twiggy/take_floor_food(obj/item/food/food, mob/living/giver)
+	if(friendly || loot || !stash || !istype(food, /obj/item/food/pizzaslice))
+		return
+	food.forceMove(src)
+	if(!QDELETED(food) && food.loc == src)
+		carry_home(food, giver)
+
 /mob/living/basic/pet/twiggy/proc/carry_home(obj/item/item, mob/living/guest)
 	QDEL_NULL(thought)
 	loot = item
 	if(istype(item, /obj/item/food/pizzaslice))
 		provider = WEAKREF(guest)
-		setDir(get_cardinal_dir(src, guest) || SOUTH)
+		setDir(get_cardinal_dir(src, guest || src) || SOUTH)
 		visible_message(span_notice("Twiggy gets her teeth into the crust and starts dragging [item] home."))
 	icon_state = icon_living
 	update_appearance(UPDATE_OVERLAYS)
@@ -416,6 +424,7 @@
 		var/mob/living/guest = provider?.resolve()
 		if(guest)
 			befriend(guest)
+		qdel(GetComponent(/datum/component/connect_range))
 		friendly = TRUE
 		AddElement(/datum/element/can_be_held)
 		ai_controller.set_blackboard_key(BB_TAMED, TRUE)
