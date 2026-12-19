@@ -180,7 +180,7 @@
 /mob/living/basic/pet/twiggy/proc/steal(mob/living/carbon/human/guest)
 	if(!ready() || friendly || loot || loc != lookout || !COOLDOWN_FINISHED(src, mischief) || !stash)
 		return FALSE
-	var/list/choices = list(guest.get_active_held_item()) | guest.held_items
+	var/list/choices = list(guest.get_active_held_item()) | guest.get_held_items()
 	choices += list(guest.l_store, guest.r_store)
 	var/datum/storage/pack
 	if(istype(guest.back, /obj/item/storage/backpack) && guest.back.atom_storage && !guest.back.atom_storage.locked)
