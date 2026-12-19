@@ -11,7 +11,8 @@
 
 /turf/open/floor/christmas_lake/fishing_hole/examine(mob/user)
 	. = ..()
-	. += span_info("Cast here and listen for the bell. You have 15 seconds to [EXAMINE_HINT("click the hole")] with your rod. Miss a bite and another will come along.")
+	. += span_info("Cast here and listen for a plop. When the ! appears over your head, you have 15 seconds to respond. Miss a bite? Not to worry, there'll be more.")
+	. += span_info("With your rod in your active hand, [EXAMINE_HINT("left-click")] anywhere in the world to hook a bite or [EXAMINE_HINT("right-click")] to reel in and stop fishing.")
 	. += span_info("The local trout love [EXAMINE_HINT("cranberries")]. Look for frosted vines by the pond.")
 
 /obj/structure/chair/stool/christmas_lake

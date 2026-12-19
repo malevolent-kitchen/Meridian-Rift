@@ -44,12 +44,24 @@
 	var/obj/effect/temp_visual/christmas_surprise/bite = new
 	bite.vis_flags = VIS_INHERIT_PLANE
 	user.vis_contents += bite
-	user.playsound_local(get_turf(location), 'sound/machines/ding.ogg', 25, FALSE)
-	send_alert("bite! click the hole")
+	user.playsound_local(get_turf(location), 'modular_aphelion/modules/christmas_planet/sound/fish_bite.ogg', 25, FALSE)
 	next_phase_timer = addtimer(CALLBACK(src, PROC_REF(start_baiting_phase)), 15 SECONDS, TIMER_STOPPABLE|TIMER_DELETE_ME)
 
+/datum/fishing_challenge/christmas_lake/handle_click(mob/living/source, atom/target, list/modifiers)
+	if(istype(target, /atom/movable/screen) || (!isturf(target) && !isturf(target?.loc)))
+		return
+	if(!LAZYACCESS(modifiers, LEFT_CLICK) && !LAZYACCESS(modifiers, RIGHT_CLICK))
+		return
+	// Integrated rods have no active hand. Keep their original click on the hole.
+	if(used_rod.internal && (target != location || !LAZYACCESS(modifiers, LEFT_CLICK)))
+		return
+	return ..()
+
 /datum/fishing_challenge/christmas_lake/handle_rod_click(atom/target, list/modifiers, biting)
-	if(!biting || target != location || !LAZYACCESS(modifiers, LEFT_CLICK))
+	if(LAZYACCESS(modifiers, RIGHT_CLICK))
+		interrupt()
+		return
+	if(!biting)
 		return
 	if(reward_path != /obj/item/fish/aurora_trout && reward_path != /obj/item/fish/yule_log)
 		complete(TRUE)

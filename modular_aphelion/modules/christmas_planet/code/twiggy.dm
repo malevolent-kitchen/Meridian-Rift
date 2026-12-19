@@ -165,7 +165,6 @@
 	icon_state = "viewer"
 	pixel_y = 16
 	anchored = TRUE
-	density = TRUE
 
 /obj/structure/valley_viewer/attack_hand(mob/living/user, list/modifiers)
 	. = ..()

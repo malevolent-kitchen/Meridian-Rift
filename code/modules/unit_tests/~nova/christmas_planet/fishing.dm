@@ -150,11 +150,17 @@
 	sleep(1.2 SECONDS) // Let the cue fade and give ordinary auto-reel time to respond.
 	TEST_ASSERT_NULL(locate(/obj/effect/temp_visual/christmas_surprise) in second.vis_contents, "The bite cue stayed over the angler.")
 	TEST_ASSERT(!QDELETED(b) && !b.fishing_hud, "Auto-reel took a bite without a click.")
-	SEND_SIGNAL(second, COMSIG_MOB_CLICKON, first, click)
-	TEST_ASSERT(!b.completed, "Clicking another player reeled in a fish.")
+	var/atom/movable/screen/button = allocate(__IMPLIED_TYPE__)
+	for(var/list/buttons as anything in list(click, list(RIGHT_CLICK = TRUE)))
+		TEST_ASSERT(!(SEND_SIGNAL(second, COMSIG_MOB_CLICKON, button, buttons) & COMSIG_MOB_CANCEL_CLICKON), "Fishing intercepted a HUD click.")
+		TEST_ASSERT(!(SEND_SIGNAL(second, COMSIG_MOB_CLICKON, other_rod, buttons) & COMSIG_MOB_CANCEL_CLICKON), "Fishing intercepted an inventory click.")
+		second.swap_hand(second.get_inactive_hand_index())
+		TEST_ASSERT(!(SEND_SIGNAL(second, COMSIG_MOB_CLICKON, first, buttons) & COMSIG_MOB_CANCEL_CLICKON), "The inactive rod intercepted a click.")
+		second.swap_hand(second.get_held_index_of_item(other_rod))
+	TEST_ASSERT(!b.completed, "A HUD, inventory or inactive-hand click ended the cast.")
 	TEST_ASSERT_EQUAL(a.float.mouse_opacity, MOUSE_OPACITY_TRANSPARENT, "A float blocked clicks on the hole.")
-	second.ClickOn(hole, "left=1")
-	TEST_ASSERT(QDELETED(b) && !QDELETED(a), "Clicking the shared hole disturbed another angler.")
+	second.ClickOn(first, "left=1")
+	TEST_ASSERT(QDELETED(b) && !QDELETED(a), "Clicking another angler should only reel in your own catch.")
 	TEST_ASSERT(istype(second.get_inactive_held_item(), /obj/item/fish/perch), "One click didn't land the perch.")
 	SEND_SIGNAL(second, COMSIG_MOB_CLICKON, hole, click)
 	TEST_ASSERT_NULL(locate(/obj/item/fish) in second.loc, "A duplicate click paid out twice.")
@@ -181,6 +187,29 @@
 	fishing_hud = new
 	fishing_hud.hud_bait = new
 	return TRUE
+
+/datum/unit_test/christmas_lake_reel_in/Run()
+	var/turf/hole = run_loc_floor_bottom_left
+	var/datum/component/fishing_spot/spot = hole.AddComponent(/datum/component/fishing_spot/christmas_lake, GLOB.preset_fish_sources[/datum/fish_source/ice_fishing/christmas_lake])
+	allocated += spot
+	spot.challenge_type = /datum/fishing_challenge/christmas_lake/unit_test
+	var/mob/living/carbon/human/consistent/angler = allocate(__IMPLIED_TYPE__, get_step(hole, EAST))
+	var/obj/item/fishing_rod/christmas_lake/rod = allocate(__IMPLIED_TYPE__)
+	angler.put_in_hands(rod)
+	for(var/stage in list("waiting", "biting", "fighting"))
+		spot.try_start_fishing(rod, angler)
+		var/datum/fishing_challenge/cast = GLOB.fishing_challenges_by_user[angler]
+		TEST_ASSERT_NOTNULL(cast, "Could not cast before testing [stage].")
+		if(stage != "waiting")
+			deltimer(cast.next_phase_timer)
+			cast.start_biting_phase()
+			cast.reward_path = /obj/item/fish/aurora_trout
+		if(stage == "fighting")
+			SEND_SIGNAL(angler, COMSIG_MOB_CLICKON, run_loc_floor_top_right, list(LEFT_CLICK = TRUE))
+			TEST_ASSERT(cast.fishing_hud, "A distant click didn't start the fight.")
+		TEST_ASSERT(SEND_SIGNAL(angler, COMSIG_MOB_CLICKON, run_loc_floor_top_right, list(RIGHT_CLICK = TRUE)) & COMSIG_MOB_CANCEL_CLICKON, "The right-click passed through while [stage].")
+		TEST_ASSERT(QDELETED(cast) && !rod.fishing_line && !GLOB.fishing_challenges_by_user[angler], "Right-clicking while [stage] left a cast running.")
+		TEST_ASSERT(rod.bait && !angler.get_inactive_held_item(), "Right-clicking while [stage] consumed bait or landed a catch.")
 
 /datum/unit_test/christmas_lake_rewards/Run()
 	var/turf/hole = run_loc_floor_bottom_left
