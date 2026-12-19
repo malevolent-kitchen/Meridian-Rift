@@ -1,4 +1,5 @@
 // THIS IS A NOVA SECTOR UI FILE
+import type { ComponentProps } from 'react';
 import {
   Button,
   ColorBox,
@@ -11,11 +12,12 @@ import {
   Tooltip,
 } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
-import { useBackend, useSharedState } from '../backend';
+import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
 type NovaTumsPrefsData = {
-  ckeyTab: string;
+  tab: 'local' | 'character' | 'global';
+  slot: number;
   title: string;
   color: string;
   use_skintone: BooleanLike;
@@ -52,60 +54,97 @@ type NovaTumsPrefsData = {
   global_sound_move_sloshes: BooleanLike;
 };
 
-const SOUND_TOOLTIPS = {
-  groans:
-    'Full groans emit over time with high fullness; fullness comes from the ' +
-    'base cosmetic full size, cosmetic stuffed size, nommed guests, and high ' +
-    'nutrition.',
-  gurgles:
-    'Stuffed gurgles emit over time with high stuffedness; stuffedness comes ' +
-    'from the base cosmetic stuffed size, and high nutrition.',
-  creaks:
-    'Full creaks emit while moving on high fullness; fullness comes from the ' +
-    'base cosmetic full size, cosmetic stuffed size, nommed guests, and high ' +
-    'nutrition.',
-  sloshes:
-    'Stuffed sloshes emit while moving on high stuffedness; stuffedness comes ' +
-    'from the base cosmetic stuffed size, and high nutrition.',
+type SettingsProps = {
+  data: NovaTumsPrefsData;
+  change: (key: string, value?: number | string) => void;
 };
 
-type SoundToggleProps = {
-  label: string;
-  checked: BooleanLike;
-  action: string;
-  tooltip: string;
-  text: string;
-  tab: number;
-};
+// Pair each sound the wearer can make with the independent viewer preference.
+const SOUNDS = [
+  {
+    label: 'Full Groans',
+    wearer: 'allow_sound_groans',
+    wearerKey: 'erp_bellyquirk_sound_groans',
+    viewer: 'global_sound_groans',
+    viewerKey: 'erp_belly_sound_groans',
+    tooltip:
+      'Groans play at intervals when full. Fullness includes full and stuffed size, guests and excess nutrition.',
+  },
+  {
+    label: 'Stuffed Gurgles',
+    wearer: 'allow_sound_gurgles',
+    wearerKey: 'erp_bellyquirk_sound_gurgles',
+    viewer: 'global_sound_gurgles',
+    viewerKey: 'erp_belly_sound_gurgles',
+    tooltip:
+      'Gurgles play at intervals when stuffed. Stuffed size includes the base setting and excess nutrition.',
+  },
+  {
+    label: 'Movement Creaks',
+    wearer: 'allow_sound_move_creaks',
+    wearerKey: 'erp_bellyquirk_sound_move_creaks',
+    viewer: 'global_sound_move_creaks',
+    viewerKey: 'erp_belly_sound_move_creaks',
+    tooltip:
+      'Creaks play when moving while full. Fullness includes full and stuffed size, guests and excess nutrition.',
+  },
+  {
+    label: 'Movement Sloshes',
+    wearer: 'allow_sound_move_sloshes',
+    wearerKey: 'erp_bellyquirk_sound_move_sloshes',
+    viewer: 'global_sound_move_sloshes',
+    viewerKey: 'erp_belly_sound_move_sloshes',
+    tooltip:
+      'Sloshes play when moving while stuffed. Stuffed size includes the base setting and excess nutrition.',
+  },
+] as const;
 
-const SoundToggle = (props: SoundToggleProps) => {
-  const { act } = useBackend<NovaTumsPrefsData>();
+const SoundSettings = ({ data, change }: SettingsProps) => {
+  const viewer = data.tab === 'global';
   return (
-    <LabeledList.Item label={props.label}>
-      <Button.Checkbox
-        checked={props.checked}
-        fluid
-        onClick={() => act(props.action, { tab: props.tab })}
-        tooltip={props.tooltip}
-      >
-        {props.text}
-      </Button.Checkbox>
-    </LabeledList.Item>
+    <LabeledList>
+      {SOUNDS.map((sound) => (
+        <LabeledList.Item key={sound.label} label={`Allow ${sound.label}`}>
+          <Button.Checkbox
+            checked={data[viewer ? sound.viewer : sound.wearer]}
+            fluid
+            onClick={() => change(viewer ? sound.viewerKey : sound.wearerKey)}
+            tooltip={sound.tooltip}
+          >
+            {`Allow ${viewer ? 'hearing' : 'emitting'} ${sound.label.toLowerCase()}?`}
+          </Button.Checkbox>
+        </LabeledList.Item>
+      ))}
+    </LabeledList>
   );
 };
 
+type SizeSliderProps = Pick<
+  ComponentProps<typeof Slider>,
+  'maxValue' | 'onChange' | 'step' | 'unit' | 'value'
+> & {
+  label: string;
+  tooltip: string;
+};
+
+const SizeSlider = ({
+  label,
+  tooltip,
+  step = 1,
+  ...slider
+}: SizeSliderProps) => (
+  <LabeledList.Item label={label}>
+    <Tooltip content={tooltip}>
+      <Slider my={1} minValue={0} step={step} {...slider} />
+    </Tooltip>
+  </LabeledList.Item>
+);
+
 export const NovaTumsPrefs = () => {
   const { act, data } = useBackend<NovaTumsPrefsData>();
-  const [storedTab, changeTab] = useSharedState(data.ckeyTab, 1);
-
-  // Derive the tab actually shown. If there's no player, tab 1 is meaningless,
-  // so it resolves to 2 without touching state or firing effects.
-  const currentTab = !data.has_player && storedTab === 1 ? 2 : storedTab;
-
-  const selectTab = (tab: number) => {
-    changeTab(tab);
-    act(`setTab${tab}`);
-  };
+  const change: SettingsProps['change'] = (key, value) =>
+    act('change', { tab: data.tab, slot: data.slot, key, value });
+  const selectTab = (tab: NovaTumsPrefsData['tab']) => act('setTab', { tab });
 
   return (
     <Window title={data.title} width={920} height={780}>
@@ -117,9 +156,9 @@ export const NovaTumsPrefs = () => {
                 <Button
                   fluid
                   textAlign="center"
-                  onClick={() => selectTab(1)}
+                  onClick={() => selectTab('local')}
                   disabled={!data.has_player}
-                  selected={currentTab === 1}
+                  selected={data.tab === 'local'}
                 >
                   Local Prefs
                 </Button>
@@ -128,8 +167,8 @@ export const NovaTumsPrefs = () => {
                 <Button
                   fluid
                   textAlign="center"
-                  onClick={() => selectTab(2)}
-                  selected={currentTab === 2}
+                  onClick={() => selectTab('character')}
+                  selected={data.tab === 'character'}
                 >
                   Character Prefs
                 </Button>
@@ -138,34 +177,44 @@ export const NovaTumsPrefs = () => {
                 <Button
                   fluid
                   textAlign="center"
-                  onClick={() => selectTab(3)}
-                  selected={currentTab === 3}
+                  onClick={() => selectTab('global')}
+                  selected={data.tab === 'global'}
                 >
                   Global Prefs
                 </Button>
               </Stack.Item>
             </Stack>
           </Stack.Item>
-          {(currentTab === 1 || currentTab === 2) && <NovaTumsPrefsCharacter />}
-          {currentTab === 3 && <NovaTumsPrefsGlobal />}
+          <Stack.Item grow>
+            {data.tab === 'global' ? (
+              <NovaTumsPrefsGlobal data={data} change={change} />
+            ) : (
+              <NovaTumsPrefsCharacter
+                data={data}
+                change={change}
+                editCharacter={() => selectTab('character')}
+              />
+            )}
+          </Stack.Item>
         </Stack>
       </Window.Content>
     </Window>
   );
 };
 
-const NovaTumsPrefsCharacter = () => {
-  const { act, data } = useBackend<NovaTumsPrefsData>();
-  const [currentTab] = useSharedState(data.ckeyTab, 1);
-
+const NovaTumsPrefsCharacter = ({
+  data,
+  change,
+  editCharacter,
+}: SettingsProps & { editCharacter: () => void }) => {
   return (
-    <Section fill>
-      {currentTab === 1 && (
+    <Section fill scrollable>
+      {data.tab === 'local' && (
         <NoticeBox danger>
-          These are in-round preferences; they will not be saved!
+          Local changes apply only to your current body for this round.
         </NoticeBox>
       )}
-      {!!data.has_belly && <NovaTumsPrefsBelly />}
+      {!!data.has_belly && <NovaTumsPrefsBelly data={data} change={change} />}
       {!data.has_belly && (
         <NoticeBox>
           Endosoma settings - ignore if you're not into nomming/being nommed!
@@ -173,43 +222,38 @@ const NovaTumsPrefsCharacter = () => {
       )}
       <LabeledList>
         <LabeledList.Item label="Prey Mode">
-          <Tooltip
-            content="Whether or not you want to engage in endosoma as prey on
-            this character.  Query asks first, Always will always consent."
-          >
-            <Dropdown
-              options={data.prey_options}
-              selected={data.prey_mode}
-              onSelected={(e) =>
-                act('changePreyMode', {
-                  newPreyMode: e,
-                  tab: currentTab,
-                })
-              }
-              width="100%"
-            />
-          </Tooltip>
+          {data.tab === 'local' ? (
+            <Button fluid onClick={editCharacter}>
+              {data.prey_mode} (edit in Character Prefs)
+            </Button>
+          ) : (
+            <Tooltip
+              content="This choice is saved for this character. Never also
+              releases you immediately. Query asks first. Always consents
+              automatically."
+            >
+              <Dropdown
+                options={data.prey_options}
+                selected={data.prey_mode}
+                onSelected={(e) => change('erp_belly_vore_prey', e)}
+                width="100%"
+              />
+            </Tooltip>
+          )}
         </LabeledList.Item>
       </LabeledList>
     </Section>
   );
 };
 
-const NovaTumsPrefsBelly = () => {
-  const { act, data } = useBackend<NovaTumsPrefsData>();
-  const [currentTab] = useSharedState(data.ckeyTab, 1);
-
+const NovaTumsPrefsBelly = ({ data, change }: SettingsProps) => {
   return (
     <>
       <NoticeBox>Belly sprite color & variant selection</NoticeBox>
       <LabeledList>
         <LabeledList.Item label="Main Sprite Color">
           <Button
-            onClick={() =>
-              act('changeColor', {
-                tab: currentTab,
-              })
-            }
+            onClick={() => change('erp_bellyquirk_color')}
             tooltip="Brings up a color picker to change the main sprite color."
           >
             <Stack align="center" fill>
@@ -224,11 +268,7 @@ const NovaTumsPrefsBelly = () => {
           <Button.Checkbox
             checked={data.use_skintone}
             fluid
-            onClick={() =>
-              act('changeUseSkintone', {
-                tab: currentTab,
-              })
-            }
+            onClick={() => change('erp_bellyquirk_skintone')}
             tooltip="The skintone sprite palette matches up with skintone
               parts; humans, felinids, et al.  You can use a distinct color
               from your selected skintone while the palette is active!"
@@ -240,11 +280,7 @@ const NovaTumsPrefsBelly = () => {
           <Button.Checkbox
             checked={data.hide_with_uniform}
             fluid
-            onClick={() =>
-              act('changeUniformHide', {
-                tab: currentTab,
-              })
-            }
+            onClick={() => change('erp_bellyquirk_hide_with_uniform')}
             tooltip="Hides your belly if you're wearing a uniform or suit that
             would hide your torso.  Not always reliable due to inconsistent
             bitflag application across undersuits!"
@@ -256,11 +292,7 @@ const NovaTumsPrefsBelly = () => {
           <Button.Checkbox
             checked={data.color_with_uniform}
             fluid
-            onClick={() =>
-              act('changeUniformColor', {
-                tab: currentTab,
-              })
-            }
+            onClick={() => change('erp_bellyquirk_color_with_uniform')}
             tooltip="Tries to color your belly to match your equipped
             undersuit.  This won't always be reliable- not all uniforms provide
             colors for fallback generation!"
@@ -273,12 +305,7 @@ const NovaTumsPrefsBelly = () => {
             <Dropdown
               options={data.layer_options}
               selected={data.layer_mode}
-              onSelected={(e) =>
-                act('changeLayerMode', {
-                  newLayerMode: e,
-                  tab: currentTab,
-                })
-              }
+              onSelected={(e) => change('erp_bellyquirk_layer_mode', e)}
               width="100%"
             />
           </Tooltip>
@@ -286,259 +313,110 @@ const NovaTumsPrefsBelly = () => {
       </LabeledList>
       <NoticeBox>{data.calculated_size}</NoticeBox>
       <LabeledList>
-        <LabeledList.Item label="Max Sprite Size">
-          <Tooltip
-            content="Max sprite size for this belly to be capable of
-          reaching, agnostic of actual rendered sprites for other users.  Can't
-          go above this value, even with higher max rendering prefs!"
-          >
-            <Slider
-              step={1}
-              my={1}
-              value={data.maxsize}
-              minValue={0}
-              maxValue={16}
-              unit="u"
-              onChange={(e, value) =>
-                act('changeMaxsize', {
-                  newMaxsize: value,
-                  tab: currentTab,
-                })
-              }
-            />
-          </Tooltip>
-        </LabeledList.Item>
-        <LabeledList.Item label="Base Size">
-          <Tooltip
-            content="Purely cosmetic belly size; adds visual size.
-          Final size = base size + full size + stuffed size.  Note that the
-          final size calculation is volumetric- it takes exponentially more
-          to increase the sprite size the bigger you go!"
-          >
-            <Slider
-              step={0.1}
-              my={1}
-              value={data.base_size_cosmetic}
-              minValue={0}
-              maxValue={data.base_size_max}
-              unit="u^3"
-              onChange={(e, value) =>
-                act('changeBaseCosmetic', {
-                  newBaseCosmetic: value,
-                  tab: currentTab,
-                })
-              }
-            />
-          </Tooltip>
-        </LabeledList.Item>
-        <LabeledList.Item label="Full Size">
-          <Tooltip
-            content="Purely cosmetic fullness size; adds additional base size
-            and full creaks/groans, if you have them enabled.
-            Final contribution to fullness sounds = full size + stuffed size."
-          >
-            <Slider
-              step={0.1}
-              my={1}
-              value={data.base_size_full}
-              minValue={0}
-              maxValue={data.base_size_max}
-              unit="u^3"
-              onChange={(e, value) =>
-                act('changeBaseFull', {
-                  newBaseFull: value,
-                  tab: currentTab,
-                })
-              }
-            />
-          </Tooltip>
-        </LabeledList.Item>
-        <LabeledList.Item label="Stuffed Size">
-          <Tooltip
-            content="Purely cosmetic stuffed size; adds additional fullness
-          size, and stuffed gurgles/churns, if you have them enabled."
-          >
-            <Slider
-              step={0.1}
-              my={1}
-              value={data.base_size_stuffed}
-              minValue={0}
-              maxValue={data.base_size_max}
-              unit="u^3"
-              onChange={(e, value) =>
-                act('changeBaseStuffed', {
-                  newBaseStuffed: value,
-                  tab: currentTab,
-                })
-              }
-            />
-          </Tooltip>
-        </LabeledList.Item>
+        <SizeSlider
+          label="Max Sprite Size"
+          tooltip="Caps the size of your own belly. Each viewer can set a lower limit for what they see."
+          value={data.maxsize}
+          maxValue={16}
+          unit="u"
+          onChange={(_, value) => change('erp_bellyquirk_maxsize', value)}
+        />
+        <SizeSlider
+          label="Base Size"
+          tooltip="Adds visual size without affecting sounds. Base, full and stuffed sizes add together. Larger sprites take more volume to grow."
+          value={data.base_size_cosmetic}
+          maxValue={data.base_size_max}
+          unit="u^3"
+          onChange={(_, value) => change('erp_bellyquirk_size_base', value)}
+        />
+        <SizeSlider
+          label="Full Size"
+          tooltip="Adds size and fullness. Fullness can produce groans and movement creaks when enabled."
+          value={data.base_size_full}
+          maxValue={data.base_size_max}
+          unit="u^3"
+          onChange={(_, value) => change('erp_bellyquirk_size_full', value)}
+        />
+        <SizeSlider
+          label="Stuffed Size"
+          tooltip="Adds size and fullness. Stuffed size can also produce gurgles and movement sloshes when enabled."
+          value={data.base_size_stuffed}
+          maxValue={data.base_size_max}
+          unit="u^3"
+          onChange={(_, value) => change('erp_bellyquirk_size_stuffed', value)}
+        />
       </LabeledList>
       <NoticeBox>Size Modifiers</NoticeBox>
       <LabeledList>
-        <LabeledList.Item label="Visual Size Modifier">
-          <Tooltip
-            content="This is a multiplier applied to all size sources when
-            calculating the sprite size.  Good if you're playing a shorter
-            critter who should be more heavily impacted- or vice-versa.  Stacks
-            multiplicatively with the nutrition size mod."
-          >
-            <Slider
-              step={0.01}
-              my={1}
-              value={data.sizemod}
-              minValue={0}
-              maxValue={10}
-              unit="x"
-              onChange={(e, value) =>
-                act('changeSizemod', {
-                  newSizemod: value,
-                  tab: currentTab,
-                })
-              }
-            />
-          </Tooltip>
-        </LabeledList.Item>
-        <LabeledList.Item label="Sound Size Modifier">
-          <Tooltip
-            content="This is a multiplier applied to all size sources when
-            calculating how intense belly sounds should be.  Applied separate
-            from the visual size modifier, for fine tuning.  Good if you're
-            playing a critter with a particularly cranky *or* calm belly."
-          >
-            <Slider
-              step={0.01}
-              my={1}
-              value={data.sizemod_audio}
-              minValue={0}
-              maxValue={10}
-              unit="x"
-              onChange={(e, value) =>
-                act('changeSizemodAudio', {
-                  newSizemodAudio: value,
-                  tab: currentTab,
-                })
-              }
-            />
-          </Tooltip>
-        </LabeledList.Item>
-        <LabeledList.Item label="Nutrition Size Modifier">
-          <Tooltip
-            content="Contributions to the Stuffed Size from your Nutrition and
-            stomach contents are multiplied by this.  Good if you'd rather have
-            manual control for a scene, or don't want to suddenly look stuffed
-            from taking the average veteran chemist's heal-all pill."
-          >
-            <Slider
-              step={0.01}
-              my={1}
-              value={data.sizemod_nutrition}
-              minValue={0}
-              maxValue={10}
-              unit="x"
-              onChange={(e, value) =>
-                act('changeSizemodNutrition', {
-                  newSizemodNutrition: value,
-                  tab: currentTab,
-                })
-              }
-            />
-          </Tooltip>
-        </LabeledList.Item>
+        <SizeSlider
+          label="Visual Size Modifier"
+          tooltip="Scales all contributions to sprite size, including nutrition. Set this to zero to hide the sprite."
+          step={0.01}
+          value={data.sizemod}
+          maxValue={10}
+          unit="x"
+          onChange={(_, value) => change('erp_bellyquirk_sizemod', value)}
+        />
+        <SizeSlider
+          label="Sound Size Modifier"
+          tooltip="Scales the intensity of belly sounds independently of sprite size. Set this to zero to silence them."
+          step={0.01}
+          value={data.sizemod_audio}
+          maxValue={10}
+          unit="x"
+          onChange={(_, value) => change('erp_bellyquirk_sizemod_audio', value)}
+        />
+        <SizeSlider
+          label="Nutrition Size Modifier"
+          tooltip="Scales the contribution from nutrition and stomach contents. Set this to zero to control size manually."
+          step={0.01}
+          value={data.sizemod_nutrition}
+          maxValue={10}
+          unit="x"
+          onChange={(_, value) =>
+            change('erp_bellyquirk_sizemod_nutrition', value)
+          }
+        />
       </LabeledList>
       <NoticeBox>
         Belly sound toggles - these affect what sounds your belly can make,
         distinct from what sounds you're opted into hearing (see Global Prefs)
       </NoticeBox>
-      <LabeledList>
-        <SoundToggle
-          label="Allow Full Groans"
-          checked={data.allow_sound_groans}
-          action="changeSoundGroans"
-          tooltip={SOUND_TOOLTIPS.groans}
-          text="Allow emitting full groans?"
-          tab={currentTab}
-        />
-        <SoundToggle
-          label="Allow Stuffed Gurgles"
-          checked={data.allow_sound_gurgles}
-          action="changeSoundGurgles"
-          tooltip={SOUND_TOOLTIPS.gurgles}
-          text="Allow emitting stuffed gurgles?"
-          tab={currentTab}
-        />
-        <SoundToggle
-          label="Allow Movement Creaks"
-          checked={data.allow_sound_move_creaks}
-          action="changeSoundMoveCreaks"
-          tooltip={SOUND_TOOLTIPS.creaks}
-          text="Allow emitting movement groans?"
-          tab={currentTab}
-        />
-        <SoundToggle
-          label="Allow Movement Sloshes"
-          checked={data.allow_sound_move_sloshes}
-          action="changeSoundMoveSloshes"
-          tooltip={SOUND_TOOLTIPS.sloshes}
-          text="Allow emitting movement sloshes?"
-          tab={currentTab}
-        />
-      </LabeledList>
+      <SoundSettings data={data} change={change} />
       <NoticeBox>
         Endosoma settings - ignore if you're not into nomming/being nommed!
       </NoticeBox>
       <LabeledList>
         <LabeledList.Item label="Pred Mode">
           <Tooltip
-            content="Whether or not you want to engage in endosoma as a pred
-            on this character.  Query asks first, Always will always try."
+            content="Setting your active mode to Never releases all guests.
+            Query asks first. Always skips your own prompt. The other player
+            still controls their consent."
           >
             <Dropdown
               options={data.pred_options}
               selected={data.pred_mode}
-              onSelected={(e) =>
-                act('changePredMode', {
-                  newPredMode: e,
-                  tab: currentTab,
-                })
-              }
+              onSelected={(e) => change('erp_bellyquirk_pred', e)}
               width="100%"
             />
           </Tooltip>
         </LabeledList.Item>
-        <LabeledList.Item label={data.endo_size_label}>
-          <Tooltip
-            content="The default size for a new bellyguest.  You can change
-            their present size in-game using the belly settings verb."
-          >
-            <Slider
-              step={0.1}
-              my={1}
-              value={data.endo_size}
-              minValue={0}
-              maxValue={data.base_size_max}
-              unit="u^3"
-              onChange={(e, value) =>
-                act('changeEndoSize', {
-                  newEndoSize: value,
-                  tab: currentTab,
-                })
-              }
-            />
-          </Tooltip>
-        </LabeledList.Item>
+        <SizeSlider
+          label={data.endo_size_label}
+          tooltip="Sets the initial size of each new guest. You can adjust individual guests in the in-game belly settings."
+          value={data.endo_size}
+          maxValue={data.base_size_max}
+          unit="u^3"
+          onChange={(_, value) => change('erp_bellyquirk_size_endo', value)}
+        />
       </LabeledList>
     </>
   );
 };
 
-const NovaTumsPrefsGlobal = () => {
-  const { act, data } = useBackend<NovaTumsPrefsData>();
-  const [currentTab] = useSharedState(data.ckeyTab, 1);
-
+const NovaTumsPrefsGlobal = ({ data, change }: SettingsProps) => {
   return (
-    <Section fill>
+    <Section fill scrollable>
       <NoticeBox>
         Belly sprite visibility - these affect what you can see.
       </NoticeBox>
@@ -547,77 +425,26 @@ const NovaTumsPrefsGlobal = () => {
           <Button.Checkbox
             checked={data.global_belly_visibility}
             fluid
-            onClick={() =>
-              act('changeGlobalVisibility', {
-                tab: currentTab,
-              })
-            }
-            tooltip="The master visibility toggle disables being able to see
-            belly sprites, period.  If you have a belly, it can have a sprite;
-            you just won't see it!"
+            onClick={() => change('erp_belly_base')}
+            tooltip="Shows or hides belly sprites on your screen. Other
+            players choose their own visibility and sound settings."
           >
             Allow seeing bellies at all?
           </Button.Checkbox>
         </LabeledList.Item>
-        <LabeledList.Item label="Max Sprite Size">
-          <Tooltip
-            content="Max sprite size to render locally.  If you have a belly,
-            it can go above this size; you just won't see it!"
-          >
-            <Slider
-              step={1}
-              my={1}
-              value={data.global_maxsize}
-              minValue={0}
-              maxValue={16}
-              unit="u"
-              onChange={(e, value) =>
-                act('changeGlobalMaxsize', {
-                  newGlobalMaxsize: value,
-                  tab: currentTab,
-                })
-              }
-            />
-          </Tooltip>
-        </LabeledList.Item>
+        <SizeSlider
+          label="Max Sprite Size"
+          tooltip="Limits the size of sprites on your screen, including your own. A zero limit hides all belly sprites."
+          value={data.global_maxsize}
+          maxValue={16}
+          unit="u"
+          onChange={(_, value) => change('erp_belly_maxsize', value)}
+        />
       </LabeledList>
       <NoticeBox>
         Belly sound toggles - these affect what your client actually can hear.
       </NoticeBox>
-      <LabeledList>
-        <SoundToggle
-          label="Allow Full Groans"
-          checked={data.global_sound_groans}
-          action="changeGlobalSoundGroans"
-          tooltip={SOUND_TOOLTIPS.groans}
-          text="Allow hearing full groans?"
-          tab={currentTab}
-        />
-        <SoundToggle
-          label="Allow Stuffed Gurgles"
-          checked={data.global_sound_gurgles}
-          action="changeGlobalSoundGurgles"
-          tooltip={SOUND_TOOLTIPS.gurgles}
-          text="Allow hearing stuffed gurgles?"
-          tab={currentTab}
-        />
-        <SoundToggle
-          label="Allow Movement Creaks"
-          checked={data.global_sound_move_creaks}
-          action="changeGlobalSoundMoveCreaks"
-          tooltip={SOUND_TOOLTIPS.creaks}
-          text="Allow hearing movement groans?"
-          tab={currentTab}
-        />
-        <SoundToggle
-          label="Allow Movement Sloshes"
-          checked={data.global_sound_move_sloshes}
-          action="changeGlobalSoundMoveSloshes"
-          tooltip={SOUND_TOOLTIPS.sloshes}
-          text="Allow hearing movement sloshes?"
-          tab={currentTab}
-        />
-      </LabeledList>
+      <SoundSettings data={data} change={change} />
     </Section>
   );
 };

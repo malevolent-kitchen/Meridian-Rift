@@ -1,128 +1,121 @@
-/// This isn't where the magic happens for doing the overlays.
-/// See the /erp/ alt_appearance subtype for more info.
-/obj/item/belly_function/proc/do_alt_appearance(mob/living/carbon/human/target, do_cut, size)
-	/// Don't do anything on null targets.
-	if(isnull(target))
+// APHELION EDIT CHANGE START - Tums rendering
+/// Previews draw directly on the dummy. Live wearers have one HUD per facing and size.
+/obj/item/belly_function/proc/clear_belly_overlays(mob/living/carbon/human/user)
+	if(!user || !overlay_south)
 		return
-	/// Dummies use normal overlays instead of alt_appearance for correct chargen behaviour.
-	/// If an admin puts a belly on a dummy in tdome for some reason & you get flashbanged, yell at them!
-	else if(isdummy(target))
-		if(do_cut == TRUE)
-			target.cut_overlay(overlay_south)
-			target.cut_overlay(overlay_north)
-			target.cut_overlay(overlay_horizontal)
-			last_size = -1
-			/// Overlay_south is used as an indicator that overlays are present, so axe it.
-			overlay_south = null
-		else
-			target.add_overlay(overlay_south)
-			target.add_overlay(overlay_north)
-			target.add_overlay(overlay_horizontal)
-	/// Normal players use alt_appearance for the proper ability to hide bellies from nonconsenting viewers.
-	else
-		if(do_cut)
-			for(var/ticker in 1 to size)
-				target.remove_alt_appearance("erp_belly_south-[ticker]")
-				target.remove_alt_appearance("erp_belly_north-[ticker]")
-				target.remove_alt_appearance("erp_belly_horizontal-[ticker]")
-			last_size = -1
-			/// Overlay_south is used as an indicator that overlays are present, so axe it.
-			overlay_south = null
-		else
-			/// TODO: We might need to migrate handtype from user.dna.species.id to a bespoke check.
-			/// Depending on how scrungly people are willing to make their blorbos, generating entirely bespoke masks might become necessary.
-			target.add_alt_appearance(/datum/atom_hud/alternate_appearance/erp/belly, "erp_belly_south-[size]", image(overlay_south, loc=target, layer=overlay_south.layer), AA_TARGET_SEE_APPEARANCE | AA_MATCH_TARGET_OVERLAYS, target, "erp_belly_south-", size, target.dna.species.id)
-			target.add_alt_appearance(/datum/atom_hud/alternate_appearance/erp/belly, "erp_belly_north-[size]", image(overlay_north, loc=target, layer=overlay_north.layer), AA_TARGET_SEE_APPEARANCE | AA_MATCH_TARGET_OVERLAYS, target, "erp_belly_north-", size, target.dna.species.id)
-			target.add_alt_appearance(/datum/atom_hud/alternate_appearance/erp/belly, "erp_belly_horizontal-[size]", image(overlay_horizontal, loc=target, layer=overlay_horizontal.layer), AA_TARGET_SEE_APPEARANCE | AA_MATCH_TARGET_OVERLAYS, target, "erp_belly_horizontal-", size, target.dna.species.id)
 
-/// Helper function that handles rebuilding overlays.
-/obj/item/belly_function/proc/refresh_overlays(mob/living/carbon/human/user, inbound_size)
-	/// Cut out-of-date overlays.
-	if(overlay_south != null)
-		do_alt_appearance(user, TRUE, last_size)
-	overlay_horizontal_all.Cut()
-	overlay_south_all.Cut()
-	overlay_north_all.Cut()
-
-	var/oldstate = worn_icon_state
-
-	/// Pick the icon file pair once - none of this depends on per-layer counter.
-	var/icon/base_file = worn_icon
-	var/icon/base_file_64x = worn_icon_64x
-	var/is_teshari = istype(user.dna.species, /datum/species/teshari)
-	if(use_skintone && draw_color == color)
-		base_file = skintone_worn_icon
-		base_file_64x = skintone_worn_icon_64x
-	else if(is_teshari)
-		base_file = worn_icon_teshari
-		base_file_64x = worn_icon_teshari_64x
-
-
-	/// Size counts down from maximum to minimum to ensure correct layering.
-	var/counter = inbound_size
-	var/max = inbound_size
-	/// Dummies don't need advanced layering, as they directly use add_overlay.
 	if(isdummy(user))
-		max = 1
-		/// Manually clamp to maxsize.
-		if(maxsize < counter)
-			counter = maxsize
+		user.cut_overlay(list(overlay_south, overlay_north, overlay_horizontal))
+	else
+		for(var/size in 1 to last_size)
+			user.remove_alt_appearance("erp_belly_south-[size]")
+			user.remove_alt_appearance("erp_belly_north-[size]")
+			user.remove_alt_appearance("erp_belly_horizontal-[size]")
 
-	/// Slimes need translucency
+	overlay_south = null
+	overlay_north = null
+	overlay_horizontal = null
+	last_size = 0
+
+/// Keep the item's worn offsets and layering when positioning a facing on the torso.
+/obj/item/belly_function/proc/build_belly_facing(mob/living/carbon/human/user, sheet, state, facing_layer, offset_w, offset_z)
+	var/mutable_appearance/sprite = build_worn_icon(default_layer = facing_layer, override_file = sheet, override_state = state)
+	sprite.pixel_w += offset_w
+	sprite.pixel_z += offset_z
+	return image(sprite, loc = user, layer = sprite.layer)
+
+/// Draw the largest size first so each smaller HUD can check whether its viewer already sees a larger one.
+/obj/item/belly_function/proc/refresh_overlays(mob/living/carbon/human/user, inbound_size)
+	clear_belly_overlays(user)
+	last_size = clamp(round(inbound_size), 0, min(maxsize, 16))
+	if(!last_size)
+		return
+
+	var/is_teshari = istype(user.dna.species, /datum/species/teshari)
+	var/small_sheet = worn_icon
+	var/large_sheet = worn_icon_64x
+	if(use_skintone && draw_color == color)
+		small_sheet = skintone_worn_icon
+		large_sheet = skintone_worn_icon_64x
+	else if(is_teshari)
+		small_sheet = worn_icon_teshari
+		large_sheet = worn_icon_teshari_64x
+
+	var/old_color = color
+	var/old_alpha = alpha
+	color = draw_color
 	if(istype(user.dna.species, /datum/species/jelly))
 		alpha = 155
 
-	var/oldcolor = color
-	color = draw_color
+	var/is_preview = isdummy(user)
+	var/min_size = is_preview ? last_size : 1
+	var/list/inset_groups = is_preview ? null : list()
+	var/options = AA_TARGET_SEE_APPEARANCE | AA_MATCH_TARGET_OVERLAYS
+	var/bodytype = user.dna.species.id
+	for(var/size in last_size to min_size step -1)
+		// Center the 64px sheets over a 32px body. Teshari chests sit three pixels lower.
+		var/large = size > 10
+		var/sheet = large ? large_sheet : small_sheet
+		var/offset_w = large ? -16 : 0
+		var/offset_z = offset_w - (is_teshari ? 3 : 0)
+		var/state = "[base_icon_state]-[size]"
+		overlay_horizontal = build_belly_facing(user, sheet, "[state]_HORIZONTAL", horizontal_layer, offset_w, offset_z)
+		overlay_south = build_belly_facing(user, sheet, "[state]_FRONT", south_layer, offset_w, offset_z)
+		overlay_north = build_belly_facing(user, sheet, "[state]_BACK", north_layer, offset_w, offset_z)
 
-	for(var/cycles in 1 to max)
-		var/icon/iconfile = counter > 10 ? base_file_64x : base_file
+		if(is_preview)
+			user.add_overlay(list(overlay_south, overlay_north, overlay_horizontal))
+			continue
 
-		/// Generate appearances.
-		var/icon_state_wew = "[base_icon_state]-[counter]"
-		worn_icon_state = "[icon_state_wew]_HORIZONTAL"
-		overlay_horizontal = build_worn_icon(default_layer = horizontal_layer, default_icon_file = iconfile, isinhands = FALSE, override_file = iconfile)
-		worn_icon_state = "[icon_state_wew]_FRONT"
-		overlay_south = build_worn_icon(default_layer = south_layer, default_icon_file = iconfile, isinhands = FALSE, override_file = iconfile)
-		worn_icon_state = "[icon_state_wew]_BACK"
-		overlay_north = build_worn_icon(default_layer = north_layer, default_icon_file = iconfile, isinhands = FALSE, override_file = iconfile)
+		user.add_alt_appearance(/datum/atom_hud/alternate_appearance/erp/belly, "erp_belly_south-[size]", overlay_south, options, user, "erp_belly_south-", size, bodytype, inset_groups)
+		user.add_alt_appearance(/datum/atom_hud/alternate_appearance/erp/belly, "erp_belly_north-[size]", overlay_north, options, user, "erp_belly_north-", size, bodytype, inset_groups)
+		user.add_alt_appearance(/datum/atom_hud/alternate_appearance/erp/belly, "erp_belly_horizontal-[size]", overlay_horizontal, options, user, "erp_belly_horizontal-", size, bodytype, inset_groups)
 
-		/// Sizes above 10 use the 64x icon file, and therefore need offsets.
-		if(counter > 10)
-			overlay_horizontal.pixel_w -= 16
-			overlay_horizontal.pixel_z -= 16
-			overlay_south.pixel_w -= 16
-			overlay_south.pixel_z -= 16
-			overlay_north.pixel_w -= 16
-			overlay_north.pixel_z -= 16
+	color = old_color
+	alpha = old_alpha
 
-		/// Teshari chests sit ~3px lower, keeping size variety without flattening out.
-		if(is_teshari)
-			overlay_horizontal.pixel_z -= 3
-			overlay_south.pixel_z -= 3
-			overlay_north.pixel_z -= 3
-
-		/// Final image() instances suitable for alt_appearance, logged for later cutting.
-		overlay_horizontal = image(overlay_horizontal, loc = user, layer = overlay_horizontal.layer)
-		overlay_south = image(overlay_south, loc = user, layer = overlay_south.layer)
-		overlay_north = image(overlay_north, loc = user, layer = overlay_north.layer)
-		overlay_horizontal_all += overlay_horizontal
-		overlay_south_all += overlay_south
-		overlay_north_all += overlay_north
-
-		/// Add this layer.
-		do_alt_appearance(user, FALSE, counter)
-		counter -= 1
-
-	worn_icon_state = oldstate
-	color = oldcolor
-
-/// Belly AAERP setup - use the belly_maxsize pref.
+/// Zero hides every size, including the wearer's own sprite.
 /datum/atom_hud/alternate_appearance/erp/belly/get_max_size(mob/viewer)
-	return viewer.client?.prefs?.read_preference(/datum/preference/numeric/erp_belly_maxsize)
+	if(!viewer)
+		return 0
+	var/datum/client_interface/viewer_client = GET_CLIENT(viewer)
+	var/datum/preferences/prefs = viewer_client?.prefs
+	if(!prefs?.tums_enabled() || !prefs.read_preference(/datum/preference/toggle/erp/belly))
+		return 0
+	return prefs.read_preference(/datum/preference/numeric/erp_belly_maxsize) || 0
 
-/// Belly AAERP setup - only show if the viewer has already opted in to see bellies whatsoever.
-/datum/atom_hud/alternate_appearance/erp/belly/mobShouldSee(mob/viewer)
-	if(viewer.client?.prefs?.read_preference(/datum/preference/toggle/erp/belly))
+/// The base HUD removes the viewer at their body's Z. Looking up or using a camera can
+/// leave them registered on a different level, even after moving their body again.
+/datum/atom_hud/alternate_appearance/erp/belly/hide_from(mob/former_viewer, absolute)
+	var/was_subscribed = !QDELETED(src) && hud_users_all_z_levels[former_viewer]
+	. = ..()
+	if(!was_subscribed || hud_users_all_z_levels[former_viewer])
+		return
+
+	var/was_remote = FALSE
+	for(var/list/viewers as anything in hud_users)
+		if(viewers[former_viewer])
+			viewers -= former_viewer
+			was_remote = TRUE
+	if(was_remote)
+		remove_atom_from_single_hud(former_viewer, target)
+
+/// A plane change cuts and restores each standing overlay separately. Only the final stack is visible.
+/// Pause the belly subscriptions while the parent updates planes. Other alternate appearances still run.
+/mob/living/carbon/human/update_z_overlays(new_offset, rebuild = FALSE)
+	if(!alternate_appearances)
 		return ..()
-	return FALSE
+
+	var/list/deferred
+	for(var/key, appearance_datum in alternate_appearances)
+		var/datum/atom_hud/alternate_appearance/erp/belly/belly = appearance_datum
+		if(istype(belly) && belly.transfer_overlays)
+			belly.transfer_overlays = FALSE
+			LAZYADD(deferred, belly)
+
+	. = ..()
+	for(var/datum/atom_hud/alternate_appearance/erp/belly/belly as anything in deferred)
+		if(!QDELETED(belly))
+			belly.transfer_overlays = AA_MATCH_TARGET_OVERLAYS
+			belly.copy_overlays(src, TRUE)
+// APHELION EDIT CHANGE END

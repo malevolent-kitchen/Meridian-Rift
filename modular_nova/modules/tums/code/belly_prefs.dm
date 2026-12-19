@@ -1,3 +1,61 @@
+// APHELION EDIT ADDITION START - Tums master settings and viewer refresh
+/// Read stored settings unchanged. Check both master switches before using them.
+/datum/preferences/proc/tums_enabled()
+	if(!read_preference(/datum/preference/toggle/erp/belly_master) || !read_preference(/datum/preference/toggle/master_erp_preferences))
+		return FALSE
+	return !CONFIG_GET(flag/disable_erp_preferences) && !CONFIG_GET(flag/disable_tums_preferences)
+
+/// Recheck only this viewer when their visibility or size limit changes.
+/datum/preferences/proc/refresh_belly_visibility()
+	var/mob/viewer = parent?.mob
+	if(QDELETED(viewer))
+		return
+	for(var/datum/atom_hud/alternate_appearance/erp/belly/appearance in GLOB.active_alternate_appearances)
+		appearance.check_hud(viewer)
+
+/// Prey consent is character-wide, including for characters without the quirk.
+/datum/preferences/proc/leave_belly()
+	var/mob/living/carbon/human/guest = parent?.mob
+	if(istype(guest) && istype(guest.loc, /obj/item/belly_function))
+		var/obj/item/belly_function/host = guest.loc
+		host.free_target(guest)
+
+/// A slot change replaces saved guest consent. The host's local settings stay on their body.
+/datum/preference_middleware/tums/on_new_character(mob/user)
+	var/mob/player = preferences.parent?.mob
+	if(QDELETED(player))
+		return
+	if(istype(player.loc, /obj/item/belly_function) && !preferences.tums_prey_mode())
+		preferences.leave_belly()
+	SStgui.get_open_ui(player, GLOB.erp_belly_prefshelper)?.send_update()
+
+/// Update active participation as well as viewing, without changing saved child settings.
+/datum/preferences/proc/tums_master_changed()
+	var/mob/living/carbon/human/wearer = parent?.mob
+	if(istype(wearer))
+		if(!tums_enabled())
+			leave_belly()
+		var/datum/quirk/belly/quirk = wearer.get_quirk(/datum/quirk/belly)
+		quirk?.process(0)
+	if(/datum/quirk/belly::name in all_quirks)
+		character_preview_view?.update_body()
+	refresh_belly_visibility()
+
+/datum/preference/toggle/master_erp_preferences/apply_to_client_updated(client/client, value)
+	. = ..()
+	if(client?.prefs?.read_preference(/datum/preference/toggle/erp/belly_master))
+		client.prefs.tums_master_changed()
+
+/// The parent ERP deserializer would cache FALSE when loading with ERP off.
+/datum/preference/toggle/erp/belly_master/deserialize(input, datum/preferences/preferences)
+	return !!input
+
+/datum/preference/toggle/erp/belly_master/apply_to_client_updated(client/client, value)
+	. = ..()
+	client?.prefs?.tums_master_changed()
+
+// APHELION EDIT ADDITION END
+
 /// Master visibility preference.  If this is off, everything else is.
 /datum/preference/toggle/erp/belly_master
 	savefile_key = "erp_enable_belly"
@@ -17,18 +75,10 @@
 	savefile_key = "erp_belly_base"
 
 /datum/preference/toggle/erp/belly/is_accessible(datum/preferences/preferences)
-	if (!..(preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_tums_preferences))
-		return FALSE
-
-	return preferences.read_preference(/datum/preference/toggle/erp/belly_master)
+	return ..() && preferences.tums_enabled() // APHELION EDIT CHANGE - Respect both master switches
 
 /datum/preference/toggle/erp/belly/deserialize(input, datum/preferences/preferences)
-	if(!preferences.read_preference(/datum/preference/toggle/erp/belly_master))
-		return FALSE
-	return ..()
+	return !!input // APHELION EDIT CHANGE - Keep saved viewer choices while either switch is off.
 
 /// Sound pref (full but not stuffed sounds)
 /datum/preference/toggle/erp/belly/sound_groans
@@ -56,16 +106,7 @@
 	return FALSE
 
 /datum/preference/toggle/erp_vore_button/is_accessible(datum/preferences/preferences)
-	if (!..(preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_erp_preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_tums_preferences))
-		return FALSE
-
-	return preferences.read_preference(/datum/preference/toggle/erp/belly_master)
+	return ..() && preferences.tums_enabled() // APHELION EDIT CHANGE - Respect both master switches
 
 /datum/preference/toggle/erp_vore_button/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	return FALSE
@@ -89,22 +130,9 @@
 /datum/preference/choiced/erp_vore_prey_pref/create_default_value()
 	return "Never"
 
-/datum/preference/choiced/erp_vore_prey_pref/deserialize(input, datum/preferences/preferences)
-	if(!preferences.read_preference(/datum/preference/toggle/erp/belly_master))
-		return create_default_value()
-	return ..()
-
+// APHELION EDIT REMOVAL - Use normal choice validation even when the editor is disabled.
 /datum/preference/choiced/erp_vore_prey_pref/is_accessible(datum/preferences/preferences)
-	if (!..(preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_erp_preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_tums_preferences))
-		return FALSE
-
-	return preferences.read_preference(/datum/preference/toggle/erp/belly_master)
+	return ..() && preferences.tums_enabled() // APHELION EDIT CHANGE - Respect both master switches
 
 /datum/preference/choiced/erp_vore_prey_pref/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	return FALSE
@@ -124,16 +152,7 @@
 	return 3
 
 /datum/preference/numeric/erp_belly_maxsize/is_accessible(datum/preferences/preferences)
-	if (!..(preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_erp_preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_tums_preferences))
-		return FALSE
-
-	return preferences.read_preference(/datum/preference/toggle/erp/belly)
+	return ..() && preferences.tums_enabled() && preferences.read_preference(/datum/preference/toggle/erp/belly) // APHELION EDIT CHANGE - Respect both master switches
 
 /// Per-character pref, main sprite color.
 /// This should be migrated to tricolor down the line, if spriters are interested in making alternate patterns of belly.
@@ -246,7 +265,7 @@
 	step = 1
 	minimum = 0
 	maximum = 10000
-	should_update_preview = FALSE
+	should_update_preview = TRUE // APHELION EDIT CHANGE - Full size contributes to the preview sprite
 
 /datum/preference/numeric/erp_bellyquirk_size_full/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	return FALSE
@@ -328,22 +347,9 @@
 /datum/preference/choiced/erp_bellyquirk_pred_pref/create_default_value()
 	return "Never"
 
-/datum/preference/choiced/erp_bellyquirk_pred_pref/deserialize(input, datum/preferences/preferences)
-	if(!preferences.read_preference(/datum/preference/toggle/erp/belly_master))
-		return create_default_value()
-	return ..()
-
+// APHELION EDIT REMOVAL - Use normal choice validation even when the editor is disabled.
 /datum/preference/choiced/erp_bellyquirk_pred_pref/is_accessible(datum/preferences/preferences)
-	if (!..(preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_erp_preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_tums_preferences))
-		return FALSE
-
-	return preferences.read_preference(/datum/preference/toggle/erp/belly_master)
+	return ..() && preferences.tums_enabled() // APHELION EDIT CHANGE - Respect both master switches
 
 /datum/preference/choiced/erp_bellyquirk_pred_pref/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	return FALSE
@@ -366,22 +372,9 @@
 /datum/preference/choiced/erp_bellyquirk_layer_mode/create_default_value()
 	return "Standard"
 
-/datum/preference/choiced/erp_bellyquirk_layer_mode/deserialize(input, datum/preferences/preferences)
-	if(!preferences.read_preference(/datum/preference/toggle/erp/belly_master))
-		return create_default_value()
-	return ..()
-
+// APHELION EDIT REMOVAL - Use normal choice validation even when the editor is disabled.
 /datum/preference/choiced/erp_bellyquirk_layer_mode/is_accessible(datum/preferences/preferences)
-	if (!..(preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_erp_preferences))
-		return FALSE
-
-	if(CONFIG_GET(flag/disable_tums_preferences))
-		return FALSE
-
-	return preferences.read_preference(/datum/preference/toggle/erp/belly_master)
+	return ..() && preferences.tums_enabled() // APHELION EDIT CHANGE - Respect both master switches
 
 /datum/preference/choiced/erp_bellyquirk_layer_mode/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	return FALSE

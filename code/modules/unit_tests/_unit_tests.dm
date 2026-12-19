@@ -451,6 +451,11 @@
 #include "~nova\taur_tails.dm"
 #include "~nova\teshari_worn_offsets.dm"
 #include "~nova\tgui_say_cut.dm"
+// APHELION EDIT ADDITION START
+#include "~nova\tums_gameplay.dm"
+#include "~nova\tums_preferences.dm"
+#include "~nova\tums_rendering.dm"
+// APHELION EDIT ADDITION END
 #include "~nova\world_topic_log_redaction.dm"
 #include "~nova\worn_emissives.dm"
 #include "~nova\worn_stain_fit.dm"

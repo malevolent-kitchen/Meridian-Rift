@@ -60,6 +60,10 @@
 
 /mob/living/proc/readjust_atom_huds(animate_time = null)
 	for (var/hud_key in hud_list)
+		// APHELION EDIT ADDITION START - Tums - preserve the sprite offsets relative to the torso
+		if(alternate_appearances && istype(alternate_appearances[hud_key], /datum/atom_hud/alternate_appearance/erp/belly))
+			continue
+		// APHELION EDIT ADDITION END
 		var/image/hud_image = hud_list[hud_key]
 		if (istype(hud_image))
 			adjust_hud_position(hud_image, animate_time = animate_time)

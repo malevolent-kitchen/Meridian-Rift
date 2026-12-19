@@ -66,10 +66,18 @@
 		if(below_turf && istransparentturf(turf_source))
 			listeners += get_hearers_in_view(maxdistance, below_turf)
 
+	// APHELION EDIT ADDITION START - A cached Tums sound selection is subordinate to both master switches.
+	var/check_tums = ispath(pref_to_check, /datum/preference/toggle/erp/belly)
+	// APHELION EDIT ADDITION END
 	for(var/mob/listening_mob in listeners)
 		var/checked_pref = listening_mob?.client?.prefs?.read_preference(pref_to_check)
 		if(!checked_pref) // pref is disabled or 0 in the case of volume
 			continue
+
+		// APHELION EDIT ADDITION START
+		if(check_tums && !listening_mob.client.prefs.tums_enabled())
+			continue
+		// APHELION EDIT ADDITION END
 
 		/// volume modifier--for radio noise only currently--can be different for each client based on their radio sound pref.
 		var/vol_modifier = 1

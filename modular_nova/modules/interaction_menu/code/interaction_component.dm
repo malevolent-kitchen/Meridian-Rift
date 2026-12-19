@@ -174,24 +174,15 @@
 		if(label != interaction.name)
 			LAZYSET(labels, interaction.name, label)
 
-	// Main check to see if the user is even opted into bellies on this character.
-	if(ishuman(user) && ishuman(self) && (TRAIT_PREDATORY in user._status_traits))
+	// APHELION EDIT CHANGE START - Offer the same in-person interaction that try_nom can authorize.
+	if(ishuman(user) && ishuman(self) && HAS_TRAIT(user, TRAIT_PREDATORY))
 		var/mob/living/carbon/human/human_user = user
-		// Pull the belly helper from the pred's belly quirk, if present.
-		var/datum/quirk/belly/bellyquirk = locate() in human_user.quirks
-		var/obj/item/belly_function/a_belly = bellyquirk?.the_bwelly
-		var/pred_mode = a_belly?.pred_mode || "Never"
-		// Targets currently use prefs rather than having a dedicated on-character object or datum.
-		var/prey_mode = self.client?.prefs?.read_preference(/datum/preference/choiced/erp_vore_prey_pref) || "Never"
-
-		// Don't offer vore if either party opts out, you're targeting yourself,
-		// or one of you is already inside the other.
-		var/already_nested = (self.loc in user.contents) || (user.loc in self.contents) || (self.loc?.loc == user) || (user.loc?.loc == self)
-		if(pred_mode != "Never" && prey_mode != "Never" && user != self && !already_nested && self.Adjacent(user))
+		var/datum/quirk/belly/bellyquirk = human_user.get_quirk(/datum/quirk/belly)
+		if(bellyquirk?.the_bwelly?.guest_consent_mode(self, human_user))
 			LAZYADD(categories[MECHANICAL_CATEGORY], VORE_ACT)
-			categories[MECHANICAL_CATEGORY] = sort_list(categories[MECHANICAL_CATEGORY])
 			descriptions[VORE_ACT] = "Put someone in your belly - if they're cool with it."
 			colors[VORE_ACT] = "red"
+	// APHELION EDIT CHANGE END
 
 	// Sort category contents once
 	for (var/category in categories)
@@ -349,19 +340,13 @@
 		var/interaction_id = params["interaction"]
 		// Vore is a bespoke interaction added programmatically until such time as a better setup is figured out.
 		if(interaction_id == VORE_ACT)
+			// APHELION EDIT CHANGE START - Recheck eligibility inside try_nom after any prompts.
 			if(!actor.Adjacent(target))
 				actor.show_message(span_warning("You can't eat someone with your mind- get next to them!"))
 				return FALSE
-			// Pull the belly object from the pred's belly quirk.
-			var/datum/quirk/belly/bellyquirk = locate() in actor.quirks
-			var/obj/item/belly_function/a_belly = bellyquirk?.the_bwelly
-			// And if the belly object is there as expected, we move to the next phase: actually trying to nom.
-			if(a_belly != null)
-				a_belly.try_nom(target, actor)
-				return TRUE
-			else
-				actor.show_message(span_warning("Couldn't find the belly helper to try to do vore with- yell at an admin!"))
-				return
+			var/datum/quirk/belly/bellyquirk = actor.get_quirk(/datum/quirk/belly)
+			return bellyquirk?.the_bwelly?.try_nom(target, actor)
+			// APHELION EDIT CHANGE END
 		else
 			var/datum/interaction/interaction = GLOB.interaction_instances[interaction_id]
 			if(!interaction || !can_interact(interaction, actor))
