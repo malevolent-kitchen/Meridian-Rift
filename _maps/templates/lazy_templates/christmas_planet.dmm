@@ -1546,7 +1546,13 @@
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/lost_property)
 "JO" = (
-/obj/structure/figgy_lost_found,
+/obj/item/clothing/under/shorts/purple{
+	desc = "Who lost these?";
+	greyscale_config = null;
+	icon = 'modular_aphelion/modules/christmas_planet/icons/figgy.dmi';
+	icon_state = "shorts";
+	name = "purple shorts"
+	},
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet/lost_property)
 "JM" = (
@@ -1916,12 +1922,17 @@
 /area/christmas_planet/lodge)
 "Kq" = (
 /obj/structure/table/wood/fancy/red,
+/obj/item/reagent_containers/cup/icing_bag{
+	pixel_x = 9;
+	pixel_y = 5
+	},
 /obj/item/reagent_containers/cup/glass/mug/coco{
-	pixel_x = -3;
+	pixel_x = -8;
 	pixel_y = 8
 	},
 /obj/item/food/cookie/snickerdoodle{
-	pixel_x = -1
+	pixel_x = -10;
+	pixel_y = 1
 	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)

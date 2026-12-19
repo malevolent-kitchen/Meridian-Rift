@@ -310,6 +310,7 @@
 		TEST_ASSERT((locate(shape) in cutters) && !(locate(shape) in kit), "[shape] should be unpacked beside the rolling pin.")
 	for(var/item_type in list(
 		/obj/item/paper/guides/christmas_recipes,
+		/obj/item/reagent_containers/cup/icing_bag,
 		/obj/item/paper/guides/christmas_cocktails,
 		/obj/item/storage/box/cookie_cutters,
 		/obj/item/storage/box/drinkingglasses,
