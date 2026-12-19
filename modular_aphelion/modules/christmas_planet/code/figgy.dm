@@ -14,6 +14,18 @@
 	ai_movement = /datum/ai_movement/basic_avoidance
 	ai_traits = PASSIVE_AI_FLAGS
 
+/datum/pet_command/follow/start_active/figgy/execute_action(datum/ai_controller/controller)
+	. = ..()
+	controller.ai_traits |= RUN_WHILE_UNWATCHED
+	controller.reset_ai_status()
+
+/datum/pet_command/follow/start_active/figgy/command_ended(datum/ai_controller/controller)
+	// Stop the active movement before the command removes its follow subtree.
+	controller.cancel_current_plan()
+	controller.ai_traits &= ~RUN_WHILE_UNWATCHED
+	controller.reset_ai_status()
+	return ..()
+
 /datum/award/achievement/misc/figgy_pudding
 	name = "Bring Me a Figgy Pudding"
 	desc = "Helped Figgy polish off a three-course Christmas dinner."
@@ -199,7 +211,7 @@
 	if(peeking)
 		peeking = FALSE
 		forceMove(get_step(src, SOUTH))
-	AddComponent(/datum/component/obeys_commands, list(/datum/pet_command/follow/start_active, /datum/pet_command/idle, /datum/pet_command/free))
+	AddComponent(/datum/component/obeys_commands, list(/datum/pet_command/follow/start_active/figgy, /datum/pet_command/idle, /datum/pet_command/free))
 	AddElement(/datum/element/can_be_held)
 	ai_controller.set_blackboard_key(BB_TAMED, TRUE)
 	befriend(user)
