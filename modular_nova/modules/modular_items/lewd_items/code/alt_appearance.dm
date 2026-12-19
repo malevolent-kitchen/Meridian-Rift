@@ -142,9 +142,11 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 /// This means you don't get duplicate parts or pixels that then render over your actual appearance.overlays.
 /datum/atom_hud/alternate_appearance/erp/copy_overlays(atom/other, cut_old)
 	var/list/cached_other = target.overlays
+	/* // APHELION EDIT REMOVAL START - MULTIZ_OVERLAYS - Plane changes can keep the same number of roots.
 	if(length(image.overlays) == length(cached_other) + 1)
 		return
 
+	*/ // APHELION EDIT REMOVAL END
 	image.overlays -= image.overlays
 	for(var/an_overlay in cached_other)
 		var/arm_check = an_overlay:layer == -BODYPARTS_LAYER && findtextEx(an_overlay:icon_state, "_arm")
