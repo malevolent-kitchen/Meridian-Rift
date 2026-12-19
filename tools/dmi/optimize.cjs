@@ -11,10 +11,12 @@ const descriptionKey = Buffer.from('Description\0');
 const root = path.resolve(__dirname, '../..');
 const bulkSavings = 256;
 
-// Both map preview subsystems compare generated files byte for byte on startup.
-function isMapPreview(file) {
+// The map preview checks and the reviewed bulge manifest compare whole-file hashes.
+function isProtectedDmi(file) {
     const name = path.resolve(file).replaceAll('\\', '/').toLowerCase();
-    return (name.includes('/icons/map_icons/') && name.endsWith('.dmi'))
+    if (!name.endsWith('.dmi')) return false;
+    return name.includes('/icons/map_icons/')
+        || name.includes('/modular_aphelion/modules/bulge/icons/templates/')
         || /\/(?:map_previews(?:_template)?|greyscale_previews)\.dmi$/.test(name);
 }
 
@@ -247,7 +249,7 @@ function optimize(png, minSavings = 1, previous) {
 }
 
 function writeCutterOutput(file, data) {
-    if (isMapPreview(file)) return;
+    if (isProtectedDmi(file)) return;
     const stat = fs.lstatSync(file, { throwIfNoEntry: false });
     if (stat && !stat.isFile()) throw Error('Expected a regular file');
     const previous = stat && fs.readFileSync(file);
@@ -323,7 +325,7 @@ function main(args) {
     const scope = targets[0];
     const files = new Map();
     function addFile(file, minSavings) {
-        if (isMapPreview(file)) return;
+        if (isProtectedDmi(file)) return;
         files.set(file, Math.min(files.get(file) ?? minSavings, minSavings));
     }
     function addDirectory(dir, changed = false) {
@@ -376,4 +378,4 @@ if (require.main === module) {
         process.exitCode = 1;
     }
 }
-module.exports = { isMapPreview, optimize, replace, writeCutterOutput };
+module.exports = { isProtectedDmi, optimize, replace, writeCutterOutput };

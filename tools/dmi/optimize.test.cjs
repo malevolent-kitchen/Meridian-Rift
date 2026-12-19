@@ -134,26 +134,28 @@ function run(cwd, ...args) {
 
 const padded = Buffer.concat([header, palette, ...Array(24).fill(chunk('IDAT', [])), data, indexed.suffix]);
 
-test('skips map previews in directory scans, explicit writes, and cutter output', t => {
+test('skips previews and reviewed sheets in directory scans, explicit writes, and cutter output', t => {
     const dir = workspace(t);
     assert.equal(spawnSync('git', ['init', '-q'], { cwd: dir }).status, 0);
     const icons = path.join(dir, 'icons', 'obj', 'fluff');
-    const previews = [
+    const protectedFiles = [
         path.join(icons, 'map_previews.dmi'),
         path.join(icons, 'MAP_PREVIEWS_TEMPLATE.DMI'),
         path.join(dir, 'icons', 'map_icons', 'objects.dmi'),
         path.join(dir, 'icons', 'map_icons', 'clothing', 'head', 'beret.dmi'),
         path.join(dir, 'tmp', 'greyscale_previews.dmi'),
+        path.join(dir, 'modular_aphelion', 'modules', 'bulge', 'icons', 'templates', 'printed_patches.dmi'),
+        path.join(dir, 'modular_aphelion', 'modules', 'bulge', 'icons', 'templates', 'new_sheet.dmi'),
     ];
     const other = path.join(icons, 'map_previews_extra.dmi');
-    for (const file of previews) {
+    for (const file of protectedFiles) {
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, padded);
     }
     fs.writeFileSync(other, padded);
     assert.match(run(dir, '.', '--write').stdout, /Updated 1\/1 files/);
-    assert.match(run(dir, ...previews, '--write').stdout, /Updated 0\/0 files/);
-    for (const file of previews) {
+    assert.match(run(dir, ...protectedFiles, '--write').stdout, /Updated 0\/0 files/);
+    for (const file of protectedFiles) {
         writeCutterOutput(file, indexed.input);
         assert.deepEqual(fs.readFileSync(file), padded);
     }

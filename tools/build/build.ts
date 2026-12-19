@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os'; // APHELION EDIT ADDITION - DMI compression
 import path from 'node:path';
 import Bun from 'bun';
-import { isMapPreview, writeCutterOutput } from '../dmi/optimize.cjs'; // APHELION EDIT ADDITION - DMI compression
+import { isProtectedDmi, writeCutterOutput } from '../dmi/optimize.cjs'; // APHELION EDIT ADDITION - DMI compression
 import Juke from './juke/index.js';
 import { bun } from './lib/bun';
 import { DreamDaemon, DreamMaker, NamedVersionFile } from './lib/byond';
@@ -219,7 +219,7 @@ export const IconCutterTarget = new Juke.Target({
     return folders
       .map((file) => file.replace(`.png.toml`, '.dmi'))
       .map((file) => file.replace(`.dmi.toml`, '.png'))
-      .filter((file) => !isMapPreview(file)); // APHELION EDIT ADDITION - Juke touches or creates every declared output.
+      .filter((file) => !isProtectedDmi(file)); // APHELION EDIT ADDITION - Juke touches or creates every declared output.
   },
   executes: async () => {
     // APHELION EDIT ADDITION START - Check and compress only files the cutter generated.
