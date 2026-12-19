@@ -1,4 +1,4 @@
-/// Make French toast in the Baking Lodge using the supplies guests can reach.
+/// Check the pizza supplies and make French toast in the Baking Lodge.
 /datum/unit_test/christmas_kitchen/Run()
 	var/datum/turf_reservation/reservation = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
 	var/turf/start = reservation.bottom_left_turfs[1]
@@ -23,6 +23,8 @@
 	var/obj/item/storage/fancy/egg_box/carton = locate() in dairy
 	fridge.close(cook)
 	TEST_ASSERT(milk?.reagents.has_reagent(/datum/reagent/consumable/milk, 5) && length(carton?.contents) >= 2, "Missing milk or eggs for French toast.")
+	var/obj/structure/closet/secure_closet/freezer/meat/meat_fridge = locate() in get_step(dairy, SOUTH)
+	TEST_ASSERT(meat_fridge && count_by_type(meat_fridge.contents, /obj/item/food/pizzaslice/margherita) == 4, "The meat fridge needs four slices of pizza.")
 
 	cook.forceMove(get_step(sink, SOUTH))
 	var/obj/item/kitchen/spoon/spoon = allocate(/obj/item/kitchen/spoon)
@@ -33,8 +35,12 @@
 	spoon.melee_attack_chain(cook, cabinet, list(RIGHT_CLICK = "1"))
 	TEST_ASSERT_EQUAL(spoon.loc, cabinet, "Right-click should store items in the cabinet.")
 
-	// The lazy template is shared. Take test portions matching the stock so another run still has breakfast.
 	cook.forceMove(get_step(counter, NORTHEAST))
+	var/datum/component/personal_crafting/crafting = cook.GetComponent(__IMPLIED_TYPE__)
+	var/datum/crafting_recipe/food/pizza/margherita/pizza = locate() in GLOB.cooking_recipes
+	TEST_ASSERT(pizza && crafting.check_contents(cook, pizza, crafting.get_surroundings(cook, pizza.blacklist)), "A guest by the knife should have everything in reach for a Margherita pizza.")
+
+	// The lazy template is shared. Take test portions matching the stock so another run still has breakfast.
 	var/obj/item/food/bread/plain/portion = allocate(loaf.type, counter)
 	knife.melee_attack_chain(cook, portion)
 	for(var/obj/item/food/breadslice/plain/slice in counter)
@@ -46,7 +52,6 @@
 		TEST_ASSERT(istype(egg), "The carton did not contain eggs.")
 		allocate(egg.type, counter)
 	var/datum/crafting_recipe/food/frenchtoast/recipe = locate() in GLOB.cooking_recipes
-	var/datum/component/personal_crafting/crafting = cook.GetComponent(__IMPLIED_TYPE__)
 	var/obj/item/food/raw_frenchtoast/raw = crafting.construct_item(cook, recipe)
 	TEST_ASSERT(istype(raw), "Could not prepare raw French toast from the kitchen supplies.")
 	allocated += raw

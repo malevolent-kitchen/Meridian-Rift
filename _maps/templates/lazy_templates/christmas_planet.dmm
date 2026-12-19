@@ -257,6 +257,10 @@
 /area/christmas_planet/lodge)
 "bt" = (
 /obj/structure/closet/secure_closet/freezer/meat/open,
+/obj/item/food/pizzaslice/margherita,
+/obj/item/food/pizzaslice/margherita,
+/obj/item/food/pizzaslice/margherita,
+/obj/item/food/pizzaslice/margherita,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
 "bv" = (
@@ -1681,43 +1685,59 @@
 /obj/structure/table/wood,
 /obj/item/food/grown/citrus/orange{
 	offset_at_init = 0;
-	pixel_x = -3;
-	pixel_y = 6
+	pixel_x = -7;
+	pixel_y = 10
 	},
 /obj/item/food/grown/citrus/orange{
 	offset_at_init = 0;
-	pixel_x = 3;
-	pixel_y = 1
+	pixel_x = -5;
+	pixel_y = 3
 	},
 /obj/item/food/grown/citrus/orange{
 	offset_at_init = 0;
-	pixel_x = -3;
-	pixel_y = -6
+	pixel_x = -7;
+	pixel_y = -4
 	},
 /obj/item/food/grown/citrus/orange{
 	offset_at_init = 0;
-	pixel_x = 3;
+	pixel_x = -5;
 	pixel_y = -11
+	},
+/obj/item/reagent_containers/condiment/honey{
+	pixel_x = 6;
+	pixel_y = 7
+	},
+/obj/item/reagent_containers/condiment/milk{
+	pixel_x = 6;
+	pixel_y = -7
 	},
 /turf/open/floor/wood/parquet,
 /area/christmas_planet/lodge)
 "Kf" = (
 /obj/structure/table/wood,
-/obj/item/reagent_containers/condiment/honey{
-	pixel_x = -5;
+/obj/item/reagent_containers/condiment/rice{
+	pixel_x = -6;
 	pixel_y = 7
 	},
-/obj/item/reagent_containers/condiment/milk{
-	pixel_x = 6;
-	pixel_y = 5
-	},
-/obj/item/reagent_containers/condiment/rice{
-	pixel_x = -4;
-	pixel_y = -2
-	},
 /obj/item/reagent_containers/condiment/sugar{
-	pixel_x = 4;
-	pixel_y = -8
+	pixel_x = -6;
+	pixel_y = -7
+	},
+/obj/item/food/cheese/wedge{
+	pixel_x = 6;
+	pixel_y = 10
+	},
+/obj/item/food/cheese/wedge{
+	pixel_x = 6;
+	pixel_y = 3
+	},
+/obj/item/food/cheese/wedge{
+	pixel_x = 6;
+	pixel_y = -4
+	},
+/obj/item/food/cheese/wedge{
+	pixel_x = 6;
+	pixel_y = -11
 	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
@@ -1737,7 +1757,12 @@
 	},
 /obj/item/food/grown/citrus/orange{
 	offset_at_init = 0;
-	pixel_x = -3;
+	pixel_x = -7;
+	pixel_y = -8
+	},
+/obj/item/food/grown/tomato{
+	offset_at_init = 0;
+	pixel_x = 4;
 	pixel_y = -9
 	},
 /turf/open/floor/wood,
@@ -2211,8 +2236,11 @@
 /obj/structure/table/wood/baking_lodge{
 	dir = 4
 	},
+/obj/item/food/flatdough{
+	pixel_y = 12
+	},
 /obj/item/food/bread/plain{
-	pixel_y = 3
+	pixel_y = 1
 	},
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
