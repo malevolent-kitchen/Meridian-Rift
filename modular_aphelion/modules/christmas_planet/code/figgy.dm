@@ -69,7 +69,6 @@
 	name = "Figgy"
 	desc = "A winter stoat in a pair of tiny red mittens."
 	gender = MALE
-	anchored = TRUE
 	/// Shared by everyone feeding him. A full stoat has no more requests.
 	var/obj/item/food/craving = /obj/item/food/cookie/christmas/gingerbread
 	/// Remember the cooks until he is ready to follow them.
@@ -84,6 +83,7 @@
 
 /mob/living/basic/pet/figgy/Initialize(mapload)
 	. = ..()
+	move_resist = INFINITY
 	home = get_turf(src)
 	addtimer(CALLBACK(src, PROC_REF(settle_down)), 10 SECONDS, TIMER_LOOP | TIMER_DELETE_ME)
 	set_stoat_emotes(list("rubs his mittens together.", "sniffs the air.", "sweeps the snow with his tail."))
@@ -195,7 +195,7 @@
 
 /mob/living/basic/pet/figgy/proc/finish_dinner(mob/living/user)
 	craving = null
-	set_anchored(FALSE)
+	move_resist = initial(move_resist)
 	if(peeking)
 		peeking = FALSE
 		forceMove(get_step(src, SOUTH))
@@ -371,11 +371,13 @@
 	var/mob/living/basic/pet/winter_stoat/owner
 
 /obj/effect/temp_visual/figgy_thought/Initialize(mapload, mob/living/basic/pet/winter_stoat/stoat, obj/item/wanted, obj/item/food/rejected)
-	owner = stoat
-	pixel_y = 21 + stoat.pixel_z
 	if(rejected)
 		duration += 2 SECONDS
 	. = ..()
+	if(!stoat || !wanted)
+		return INITIALIZE_HINT_QDEL
+	owner = stoat
+	pixel_y = 21 + stoat.pixel_z
 	var/state = wanted == /obj/item/food/cookie/christmas/gingerbread ? "gingerbreadcookie_star" : initial(wanted.icon_state)
 	var/mutable_appearance/request = mutable_appearance(initial(wanted.icon), state)
 	if(!rejected)

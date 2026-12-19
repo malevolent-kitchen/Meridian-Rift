@@ -40,6 +40,7 @@
 	stoat.settle_down()
 	TEST_ASSERT_EQUAL(stoat.icon_state, "curled", "Figgy did not curl up in his den.")
 	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(den, WEST))
+	TEST_ASSERT(!stoat.can_be_pulled(cook, cook.pull_force), "Figgy could be dragged out of his den before dinner.")
 	var/obj/item/food/cookie/christmas/gingerbread/cookie = allocate(__IMPLIED_TYPE__)
 	cookie.iced = TRUE
 	cook.put_in_hands(cookie)
@@ -82,7 +83,8 @@
 	TEST_ASSERT(QDELETED(slice) && stoat.craving == /obj/item/food/christmas_pudding, "Figgy didn't ask for pudding.")
 	pudding.melee_attack_chain(guest, stoat)
 	stoat.retreat()
-	TEST_ASSERT(QDELETED(pudding) && !stoat.craving && stoat.playing && !stoat.anchored && !stoat.pixel_z && stoat.loc != den, "A full Figgy got stuck in the bin or went back into hiding.")
+	TEST_ASSERT(QDELETED(pudding) && !stoat.craving && stoat.playing && !stoat.pixel_z && stoat.loc != den, "A full Figgy got stuck in the bin or went back into hiding.")
+	TEST_ASSERT(stoat.can_be_pulled(guest, guest.pull_force), "Figgy still resisted being pulled after dinner.")
 	TEST_ASSERT(stoat.has_ally(cook) && stoat.has_ally(guest) && stoat.ai_controller.blackboard_key_exists(BB_ACTIVE_PET_COMMAND), "Figgy didn't befriend the cooks and start following.")
 	var/datum/bt_node/subtree/commands = stoat.ai_controller.override_slots[SUBPLAN_ID_PET_COMMAND]
 	TEST_ASSERT(istype(commands?.override_node, /datum/bt_node/subtree/pet_command/follow) && stoat.ai_controller.blackboard[BB_CURRENT_PET_TARGET] == guest, "Figgy recorded Follow without installing it.")
