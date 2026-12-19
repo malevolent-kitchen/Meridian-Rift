@@ -2,8 +2,8 @@
 	name = "Yule Never Believe What I Caught"
 	desc = "Reeled in a Yule Log."
 	database_id = "Yule Log Caught"
-	icon = /obj/item/fish/yule_log::icon
-	icon_state = /obj/item/fish/yule_log::icon_state
+	icon = 'modular_aphelion/modules/christmas_planet/icons/fish.dmi'
+	icon_state = "yule_log"
 
 /// The only way to fish these waters is to visit the hole in the clearing.
 /datum/fish_source/ice_fishing/christmas_lake
