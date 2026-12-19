@@ -14,6 +14,11 @@
 	ai_movement = /datum/ai_movement/basic_avoidance
 	ai_traits = PASSIVE_AI_FLAGS
 
+/datum/pet_command/follow/start_active/figgy/add_new_friend(mob/living/tamer)
+	var/mob/living/stoat = weak_parent.resolve()
+	if(isturf(tamer.loc) && tamer.stat == STABLE && tamer.z == stoat?.z)
+		return ..()
+
 /datum/pet_command/follow/start_active/figgy/execute_action(datum/ai_controller/controller)
 	. = ..()
 	controller.ai_traits |= RUN_WHILE_UNWATCHED
@@ -47,7 +52,12 @@
 	response_help_continuous = "pets"
 	response_help_simple = "pet"
 	ai_controller = /datum/ai_controller/basic_controller/figgy
+	inhand_holder_type = /obj/item/mob_holder/winter_stoat
 	var/obj/effect/temp_visual/figgy_thought/thought
+	/// Keep the bond while the active follow target is out of reach.
+	var/datum/weakref/family_leader
+	/// Follow the person who brought us aboard until the family catches up.
+	var/datum/weakref/station_carrier
 
 /mob/living/basic/pet/winter_stoat/Destroy()
 	QDEL_NULL(thought)
@@ -60,7 +70,7 @@
 		icon_state = icon_living
 
 /mob/living/basic/pet/winter_stoat/proc/ready()
-	return !client && stat == STABLE && isturf(loc) && !buckled && !pulledby && (mobility_flags & MOBILITY_MOVE)
+	return ai_controller && !client && stat == STABLE && isturf(loc) && !buckled && !pulledby && (mobility_flags & MOBILITY_MOVE)
 
 /mob/living/basic/pet/winter_stoat/proc/set_stoat_emotes(list/actions)
 	ai_controller.set_blackboard_key(BB_BASIC_MOB_SPEAK_LINES, list(
@@ -70,8 +80,60 @@
 		BB_SPEAK_CHANCE = 3,
 	))
 
-/mob/living/basic/pet/winter_stoat/proc/follow_family(mob/living/basic/pet/winter_stoat/relative)
-	ai_controller.set_blackboard_key(BB_CURRENT_PET_TARGET, relative)
+/mob/living/basic/pet/winter_stoat/Life(seconds_per_tick = SSMOBS_DT)
+	. = ..()
+	if(. && (family_leader || station_carrier))
+		update_family_follow()
+
+/obj/item/mob_holder/winter_stoat/update_visuals(mob/living/contained)
+	. = ..()
+	lefthand_file = contained.icon
+	righthand_file = contained.icon
+
+/obj/item/mob_holder/winter_stoat/get_worn_offsets(hand_index, bodyshape)
+	var/vector/offsets = ..()
+	if(hand_index)
+		offsets.x += IS_LEFT_INDEX(hand_index) ? 5 : -5
+		offsets.y += 6
+	return offsets
+
+/obj/item/mob_holder/winter_stoat/equipped(mob/user, slot, initial)
+	. = ..()
+	var/mob/living/basic/pet/winter_stoat/stoat = held_mob
+	if(!(slot & ITEM_SLOT_HANDS) || !istype(stoat) || stoat.GetComponent(/datum/component/obeys_commands))
+		return
+	stoat.station_carrier = WEAKREF(user)
+	stoat.update_family_follow()
+
+/mob/living/basic/pet/winter_stoat/proc/follow_family(mob/living/basic/pet/winter_stoat/leader)
+	family_leader = WEAKREF(leader)
+	update_family_follow()
+
+/mob/living/basic/pet/winter_stoat/proc/update_family_follow()
+	if(!ai_controller)
+		return
+	var/mob/living/leader = family_leader?.resolve()
+	if(family_leader && (!leader || leader.stat == DEAD))
+		family_leader = null
+		station_carrier = null
+		leader = null
+	if(station_carrier && isturf(loc))
+		var/mob/living/carrier = station_carrier.resolve()
+		if(!carrier || carrier.stat == DEAD || !is_station_level(z) || leader?.z == z)
+			station_carrier = null
+		else
+			leader = carrier
+	if(!leader || !ready() || !isturf(leader.loc) || leader.stat != STABLE || leader.z != z)
+		if(ai_controller.ai_traits & RUN_WHILE_UNWATCHED)
+			ai_controller.cancel_current_plan()
+			ai_controller.set_behavior_tree_override(SUBPLAN_ID_PET_COMMAND, null)
+			ai_controller.clear_blackboard_key(BB_CURRENT_PET_TARGET)
+			ai_controller.ai_traits &= ~RUN_WHILE_UNWATCHED
+			ai_controller.reset_ai_status()
+		return
+	if(ai_controller.blackboard[BB_CURRENT_PET_TARGET] == leader)
+		return
+	ai_controller.set_blackboard_key(BB_CURRENT_PET_TARGET, leader)
 	ai_controller.set_behavior_tree_override(SUBPLAN_ID_PET_COMMAND, /datum/bt_node/subtree/pet_command/follow)
 	ai_controller.ai_traits |= RUN_WHILE_UNWATCHED
 	ai_controller.reset_ai_status()
@@ -211,7 +273,7 @@
 	if(peeking)
 		peeking = FALSE
 		forceMove(get_step(src, SOUTH))
-	AddComponent(/datum/component/obeys_commands, list(/datum/pet_command/follow/start_active/figgy, /datum/pet_command/idle, /datum/pet_command/free))
+	learn_commands()
 	AddElement(/datum/element/can_be_held)
 	ai_controller.set_blackboard_key(BB_TAMED, TRUE)
 	befriend(user)
@@ -222,13 +284,27 @@
 	cooks = null
 	award_christmas_visitors(/datum/award/achievement/misc/figgy_pudding)
 
+/mob/living/basic/pet/figgy/proc/learn_commands()
+	var/datum/component/obeys_commands/commands = AddComponent(/datum/component/obeys_commands, list(/datum/pet_command/follow/start_active/figgy, /datum/pet_command/idle, /datum/pet_command/free))
+	for(var/mob/living/cook as anything in ai_controller.blackboard[BB_FRIENDS_LIST])
+		commands.add_friend(src, cook)
+
+/mob/living/basic/pet/figgy/update_family_follow()
+	. = ..()
+	if(!family_leader && !station_carrier)
+		learn_commands()
+
 /// Wake on movement or interaction. Never put the mob to sleep mechanically.
 /mob/living/basic/pet/figgy/proc/settle_down()
-	if(stat != STABLE || !isturf(loc) || peeking || playing || thought || client)
+	if(!ai_controller || stat != STABLE || !isturf(loc) || peeking || playing || thought || client)
 		return
 	if(craving)
 		if(loc == home)
 			icon_state = "curled"
+		return
+	var/mob/living/basic/pet/twiggy/partner = ai_controller.blackboard[BB_CURRENT_PET_TARGET]
+	if(istype(partner) && is_station_level(z) && ready() && Adjacent(partner))
+		icon_state = "curled"
 		return
 	for(var/obj/structure/fireplace/fire in range(1, src))
 		if(fire.lit && Adjacent(fire))
