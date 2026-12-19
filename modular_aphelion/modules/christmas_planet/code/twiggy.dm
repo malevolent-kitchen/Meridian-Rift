@@ -2,8 +2,8 @@
 	name = "Under the Mistlestoat"
 	desc = "Figgy and Twiggy started a family."
 	database_id = "Under the Mistlestoat"
-	icon = 'modular_aphelion/modules/christmas_planet/icons/twiggy.dmi'
-	icon_state = "award"
+	icon = 'modular_aphelion/modules/christmas_planet/icons/twiggy_badge.dmi'
+	icon_state = "mistlestoat"
 
 /obj/structure/mineral_door/wood/baking_lodge/Initialize(mapload)
 	. = ..()
@@ -43,7 +43,7 @@
 /obj/structure/valley_viewer
 	name = "scenic viewer"
 	desc = "Free of charge. Keep an eye on your belongings."
-	icon = 'modular_aphelion/modules/christmas_planet/icons/twiggy.dmi'
+	icon = 'modular_aphelion/modules/christmas_planet/icons/viewer.dmi'
 	icon_state = "viewer"
 	pixel_y = 16
 	anchored = TRUE
