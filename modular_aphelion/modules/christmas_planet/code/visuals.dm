@@ -69,6 +69,7 @@
 	var/rise = max(0, stage_start + freeze_snap - world.time)
 	var/hold = max(0, stage_start + freeze_crash - world.time - rise)
 	var/drop = max(0, deadline - world.time - rise - hold)
+	ice_sheet.spread_ice(rise, hold, drop)
 	pixel_z = 7
 	animate(src, pixel_z = 67, time = rise, easing = SINE_EASING | EASE_OUT)
 	animate(time = hold)
@@ -125,6 +126,11 @@
 	blocks_emissive = EMISSIVE_BLOCK_NONE
 	/// Radius in tiles, matching the circular edge in the sprite.
 	var/const/radius = 9.5
+	var/obj/effect/christmas_ice_light/frost_light
+
+/obj/effect/christmas_frozen_clearing/Destroy()
+	QDEL_NULL(frost_light)
+	return ..()
 
 /// A stride has traction when the center of the tile is beyond the ice.
 /obj/effect/christmas_frozen_clearing/proc/covers(turf/tile)
@@ -146,13 +152,43 @@
 		0, 0, 0, offset,
 	)
 
-/obj/effect/christmas_frozen_clearing/proc/spread_ice(duration)
+/// The floor and light share the boss's remaining animation times, even on a late tick.
+/obj/effect/christmas_frozen_clearing/proc/spread_ice(rise, hold, drop)
+	if(frost_light)
+		return
 	color = ice_color(-8)
-	animate(src, color = ice_color(0), time = duration)
+	animate(src, color = ice_color(0), time = rise)
+	frost_light = new(loc)
+	// Cool the clearing up to the snap, brighten the cracks until the crash,
+	// then settle into a softer blue as the shell lands.
+	animate(frost_light, alpha = 165, time = rise, easing = SINE_EASING | EASE_IN)
+	animate(color = "#d4faff", alpha = 210, time = hold, easing = QUAD_EASING | EASE_IN)
+	animate(color = "#70baff", alpha = 125, time = drop, easing = SINE_EASING | EASE_OUT)
 
 /obj/effect/christmas_frozen_clearing/proc/thaw()
-	animate(src, color = ice_color(-8), time = 1.2 SECONDS)
-	QDEL_IN(src, 1.2 SECONDS)
+	var/duration = 1.2 SECONDS
+	animate(src, color = ice_color(-8), time = duration)
+	if(frost_light)
+		animate(frost_light, alpha = 0, time = duration)
+	QDEL_IN(src, duration)
+
+/// Reuse the sheet's radial alpha on the lighting plane. One fading circle
+/// lights everyone on the ice without changing the village's ambient light.
+/obj/effect/christmas_ice_light
+	name = "glacial light"
+	icon = /obj/effect/christmas_frozen_clearing::icon
+	icon_state = /obj/effect/christmas_frozen_clearing::icon_state
+	pixel_x = /obj/effect/christmas_frozen_clearing::pixel_x
+	pixel_y = /obj/effect/christmas_frozen_clearing::pixel_y
+	plane = LIGHTING_PLANE
+	layer = LIGHTING_ABOVE_ALL
+	blend_mode = BLEND_OVERLAY
+	appearance_flags = PIXEL_SCALE
+	anchored = TRUE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	blocks_emissive = EMISSIVE_BLOCK_NONE
+	color = "#549fff"
+	alpha = 0
 
 /obj/effect/overlay/christmas_ice_prison
 	name = "ice crystal"

@@ -300,7 +300,6 @@
 	clear_powder()
 	plant_tree()
 	ice_sheet = new(loc)
-	ice_sheet.spread_ice(max(0, start + freeze_snap - world.time))
 	pose()
 	for(var/mob/living/player as anything in listeners)
 		enter_ice(player)

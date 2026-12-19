@@ -627,6 +627,9 @@
 	giant.push_player(runner, EAST, 2)
 	break_shell(giant, players)
 	TEST_ASSERT(giant.phase == 3 && giant.stage == "freeze" && giant.icon != initial(giant.icon), "The anomaly skipped its spinning rise.")
+	var/obj/effect/christmas_ice_light/frost_light = giant.ice_sheet?.frost_light
+	TEST_ASSERT(frost_light && frost_light.loc == center && PLANE_TO_TRUE(frost_light.plane) == LIGHTING_PLANE, "The clearing did not light up with the freeze.")
+	TEST_ASSERT(!frost_light.mouse_opacity && !(frost_light.appearance_flags & TILE_BOUND), "The light can intercept clicks or vanish at the edge of view.")
 	TEST_ASSERT_EQUAL(giant.deadline, world.time - 2 + 5.3 SECONDS, "A late tick moved the release off the recording.")
 	TEST_ASSERT(!length(giant.shoves) && !length(giant.snowballs) && runner.loc == start, "A retaliation continued into the freeze.")
 	var/obj/effect/overlay/christmas_ice_prison/crystal = giant.prisons[runner]
@@ -670,6 +673,8 @@
 	var/obj/effect/christmas_frozen_clearing/ice = giant.ice_sheet
 	TEST_ASSERT(ice && ice.loc == center && !(ice.appearance_flags & TILE_BOUND), "The sheet vanishes when the center leaves view.")
 	TEST_ASSERT(giant.etching == etching && etching.loc == center && ice.plane == etching.plane && ice.layer < etching.layer, "The ice covered or replaced the snowflake.")
+	TEST_ASSERT(ice.frost_light == frost_light && frost_light.icon == ice.icon && frost_light.icon_state == ice.icon_state, "The light changed or lost its circular mask on release.")
+	TEST_ASSERT(frost_light.pixel_x == ice.pixel_x && frost_light.pixel_y == ice.pixel_y, "The light missed the edge of the ice.")
 	var/icon/sheet = icon(ice.icon, ice.icon_state)
 	for(var/turf/tile in range(10, center))
 		var/px = (tile.x - center.x) * ICON_SIZE_X - ice.pixel_x + 17
@@ -734,6 +739,7 @@
 	TEST_ASSERT(timeleft(pending), "No momentum to cancel at victory.")
 	giant.finish()
 	TEST_ASSERT(!giant.ice_sheet && !QDELETED(ice) && !timeleft(pending) && !length(giant.coasts), "Victory must stop sliding while the ice melts.")
+	TEST_ASSERT(!QDELETED(frost_light), "The light should fade with the ice on victory.")
 	allocated += ice
 	giant.reset_clearing()
 
@@ -741,8 +747,10 @@
 	break_shell(giant, players)
 	ice = giant.ice_sheet
 	TEST_ASSERT(ice && length(giant.prisons) == 2, "A new encounter skipped the freeze.")
+	frost_light = ice.frost_light
 	giant.reset_clearing()
 	giant.advance_freeze()
+	TEST_ASSERT(QDELETED(frost_light), "Reset left the clearing tinted blue.")
 	TEST_ASSERT(QDELETED(ice) && !length(giant.prisons) && !HAS_TRAIT(runner, TRAIT_IMMOBILIZED), "Reset left ice or a frozen rider.")
 	TEST_ASSERT(giant.icon_state == "drift" && !giant.pixel_z && giant.transform.a == 1 && !giant.transform.b && !length(giant.managed_vis_overlays), "Reset left a floating or spinning boss.")
 	TEST_ASSERT(giant.etching == etching && etching.loc == center && stride(runner, WEST) && !length(giant.coasts), "The clearing did not return to snow.")
