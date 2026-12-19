@@ -313,11 +313,17 @@
 
 	..() // do this now because the do_after can take a while
 
+	/* // APHELION EDIT REMOVAL START
 	var/construction_mode = internal_rcd.mode
 	if(deconstruct_active) // deconstruct isn't in the RCD menu so switch it to deconstruct mode and set it back when it's done
 		internal_rcd.mode = RCD_DECONSTRUCT
 	internal_rcd.rcd_create(target, source)
 	internal_rcd.mode = construction_mode
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - The pilot can change designs during rcd_create().
+	internal_rcd.mode = deconstruct_active ? RCD_DECONSTRUCT : internal_rcd.construction_mode
+	internal_rcd.rcd_create(target, source)
+	// APHELION EDIT ADDITION END
 	return TRUE
 
 /obj/item/mecha_parts/mecha_equipment/rcd/interact_with_atom(obj/item/attacking_item, mob/living/user, list/modifiers, list/attack_modifiers)

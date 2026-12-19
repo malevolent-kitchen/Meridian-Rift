@@ -15,7 +15,7 @@
 		terminal = new /obj/machinery/power/terminal(loc)
 	terminal.cable_layer = terminal_cable_layer
 	terminal.setDir(dir)
-	terminal.master = src
+	terminal.set_master(src) // APHELION EDIT CHANGE - POWER_MONITOR - ORIGINAL: terminal.master = src
 
 /obj/machinery/power/apc/proc/toggle_nightshift_lights(mob/user)
 	if(low_power_nightshift_lights)
@@ -124,7 +124,7 @@
 
 /obj/machinery/power/apc/disconnect_terminal()
 	if(terminal)
-		terminal.master = null
+		terminal.set_master(null) // APHELION EDIT CHANGE - POWER_MONITOR - ORIGINAL: terminal.master = null
 		terminal = null
 
 /**
