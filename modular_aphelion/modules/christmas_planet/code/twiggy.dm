@@ -337,6 +337,7 @@
 /mob/living/basic/pet/twiggy/Life(seconds_per_tick = SSMOBS_DT)
 	. = ..()
 	if(!. || !ready())
+		nesting_at = null
 		return
 	if(friendly && !sweetheart?.resolve())
 		meet_figgy()

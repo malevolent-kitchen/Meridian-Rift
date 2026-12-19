@@ -21,15 +21,34 @@
 	visitor.SetKnockdown(0 SECONDS)
 	visitor.get_up(instant = TRUE)
 	visitor.forceMove(get_step(hole, EAST))
+	var/mob/living/basic/pet/figgy/resident = locate() in range(6, hole)
+	TEST_ASSERT(resident, "Figgy's den is out of reach of the cave exit.")
+	var/mob/living/basic/pet/figgy/follower = allocate(__IMPLIED_TYPE__, resident.home)
+	follower.finish_dinner(visitor)
+	follower.pudding_dance(TRUE)
+	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human/consistent, visitor.loc)
+	hole.attack_hand(other)
+	TEST_ASSERT_EQUAL(follower.loc, follower.home, "Figgy left with the wrong visitor.")
 	var/standing_z = visitor.pixel_z
 	hole.attack_hand(visitor)
 	TEST_ASSERT_EQUAL(visitor.loc, bin.loc, "Climbing through the hole didn't bring the visitor back.")
+	TEST_ASSERT(follower.Adjacent(visitor), "Figgy couldn't follow his cook out of the cave.")
 	TEST_ASSERT(visitor.pixel_z >= standing_z + 5, "The visitor's boots stick out below the barrel.")
 	TEST_ASSERT(visitor.Move(approach, SOUTH), "The visitor couldn't step out of the bin.")
 	TEST_ASSERT_EQUAL(visitor.pixel_z, standing_z, "The visitor stayed raised after stepping out.")
 	allocate(/obj/structure/table/wood, drift)
 	bin.attack_hand(visitor)
 	TEST_ASSERT_EQUAL(visitor.loc, approach, "The chute launched a rider onto an obstructed landing.")
+	visitor.forceMove(get_ranged_target_turf(approach, WEST, 8))
+	var/deadline = world.time + 5 SECONDS
+	UNTIL(follower.loc != bin.loc || world.time >= deadline)
+	TEST_ASSERT(follower.loc != bin.loc && !follower.pixel_z, "Figgy didn't climb out of the bin to follow his cook.")
+	var/datum/component/obeys_commands/commands = follower.GetComponent(/datum/component/obeys_commands)
+	var/datum/pet_command/idle/stay = commands.available_commands[/datum/pet_command/idle::command_name]
+	var/turf/stopped = follower.loc
+	TEST_ASSERT(stay.try_activate_command(visitor), "Couldn't tell Figgy to stay.")
+	sleep(1 SECONDS)
+	TEST_ASSERT_EQUAL(follower.loc, stopped, "Figgy kept following after being told to stay.")
 
 /datum/unit_test/christmas_figgy/Run()
 	var/datum/turf_reservation/village = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
@@ -125,10 +144,13 @@
 	UNTIL(!stoat.playing || world.time >= deadline)
 	var/obj/item/present = locate() in path
 	TEST_ASSERT(present && stoat.Adjacent(guest) && !stoat.playing && !HAS_TRAIT(stoat, TRAIT_AI_PAUSED), "Figgy didn't bring his find back.")
-	allocated += present
+	qdel(present)
+	deadline = world.time + 5 SECONDS
 	stoat.chase_snow(guest, landing)
-	sleep(1.5 SECONDS)
-	TEST_ASSERT(!stoat.playing && stoat.loc == landing, "Figgy should pounce again without digging up another present.")
+	UNTIL(stoat.loc == landing || world.time >= deadline)
+	TEST_ASSERT_EQUAL(stoat.loc, landing, "Figgy didn't pounce again.")
+	UNTIL(!stoat.playing || world.time >= deadline)
+	TEST_ASSERT(!stoat.playing && !(locate(/obj/item) in path), "Figgy dug up a second present before the cooldown ended.")
 	stoat.chase_snow(guest, path)
 	var/turf/stopped = stoat.loc
 	stoat.ai_controller.clear_blackboard_key(BB_CURRENT_PET_TARGET)

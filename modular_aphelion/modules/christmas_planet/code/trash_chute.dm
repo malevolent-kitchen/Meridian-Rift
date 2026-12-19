@@ -137,3 +137,11 @@
 		if(other)
 			other.other = src
 			break
+
+/obj/structure/christmas_chute/hole/climb(mob/living/user)
+	. = ..()
+	if(!.)
+		return
+	for(var/mob/living/basic/pet/figgy/figgy in range(6, src))
+		if(get_area(figgy) == get_area(src) && figgy.ready() && figgy.ai_controller.blackboard[BB_CURRENT_PET_TARGET] == user)
+			emerge(figgy, 17)
