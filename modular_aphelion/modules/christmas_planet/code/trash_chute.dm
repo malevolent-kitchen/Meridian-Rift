@@ -24,10 +24,16 @@
 	var/obj/structure/christmas_chute/other
 
 /obj/structure/christmas_chute/Destroy()
-	if(other)
-		other.other = null
-		other = null
+	other = null
 	return ..()
+
+/obj/structure/christmas_chute/proc/link_to(obj/structure/christmas_chute/destination)
+	other = destination
+	RegisterSignal(destination, COMSIG_QDELETING, PROC_REF(clear_destination))
+
+/obj/structure/christmas_chute/proc/clear_destination()
+	SIGNAL_HANDLER
+	other = null
 
 /obj/structure/christmas_chute/attack_hand(mob/living/user, list/modifiers)
 	. = ..()
@@ -85,6 +91,10 @@
 	density = TRUE
 	layer = BELOW_MOB_LAYER
 
+/// Extra village entrances share the cave, but only the original bin receives returning visitors.
+/obj/structure/christmas_chute/bin/one_way
+	desc = "A wooden bin with a black bag inside. A little arrow points down the chute."
+
 /obj/structure/christmas_chute/bin/Initialize(mapload)
 	. = ..()
 	add_overlay(mutable_appearance(icon, "front", ABOVE_MOB_LAYER))
@@ -137,7 +147,9 @@
 /obj/structure/christmas_chute/hole/LateInitialize()
 	var/datum/turf_reservation/village = SSmapping.get_reservation_from_turf(loc)
 	for(var/turf/ground as anything in village?.reserved_turfs)
-		other = locate(/obj/structure/christmas_chute/bin) in ground
-		if(other)
-			other.other = src
-			break
+		var/obj/structure/christmas_chute/bin/bin = locate() in ground
+		if(!bin)
+			continue
+		bin.link_to(src)
+		if(!istype(bin, /obj/structure/christmas_chute/bin/one_way))
+			link_to(bin)

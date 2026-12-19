@@ -69,6 +69,28 @@
 	bin.attack_hand(visitor)
 	TEST_ASSERT(istype(visitor.loc, /obj/effect/christmas_flight/chute) && follower.loc == stopped, "The chute overrode Stay.")
 
+/datum/unit_test/christmas_chute_one_way/Run()
+	var/datum/turf_reservation/village = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
+	var/turf/start = village.bottom_left_turfs[1]
+	var/obj/structure/christmas_chute/bin/one_way/lodge = locate() in locate(start.x + 9, start.y + 27, start.z)
+	var/obj/structure/christmas_chute/bin/original = locate() in locate(start.x + 36, start.y + 34, start.z)
+	var/obj/structure/christmas_chute/hole/hole = lodge?.other
+	TEST_ASSERT(istype(hole) && original && hole.other == original && original.other == hole, "The lodge bin must share the original cave exit.")
+	var/mob/living/carbon/human/visitor = allocate(/mob/living/carbon/human/consistent, get_step(lodge, NORTH))
+	var/obj/item/trash/candy/wrapper = allocate(__IMPLIED_TYPE__)
+	visitor.put_in_hands(wrapper)
+	wrapper.melee_attack_chain(visitor, lodge)
+	TEST_ASSERT_EQUAL(wrapper.loc, get_step(hole, EAST), "The lodge bin lost the discarded wrapper.")
+	lodge.attack_hand(visitor)
+	var/obj/effect/christmas_flight/chute/flight = visitor.loc
+	TEST_ASSERT(istype(flight) && flight.origin == hole.loc, "The lodge bin didn't launch the visitor into the cave.")
+	flight.advance(flight.started + 1 SECONDS)
+	visitor.SetKnockdown(0 SECONDS)
+	visitor.get_up(instant = TRUE)
+	visitor.forceMove(get_step(hole, EAST))
+	hole.attack_hand(visitor)
+	TEST_ASSERT_EQUAL(visitor.loc, original.loc, "The visitor didn't emerge from the original bin.")
+
 /datum/unit_test/christmas_figgy/Run()
 	var/datum/turf_reservation/village = SSmapping.lazy_load_template(/datum/lazy_template/christmas_planet::key)
 	var/turf/start = village.bottom_left_turfs[1]

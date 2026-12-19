@@ -1873,6 +1873,10 @@
 /obj/structure/table/wood/baking_lodge,
 /turf/open/floor/wood/parquet,
 /area/christmas_planet/lodge)
+"Qb" = (
+/obj/structure/christmas_chute/bin/one_way,
+/turf/open/floor/wood,
+/area/christmas_planet/lodge)
 "Qa" = (
 /obj/machinery/cauldron,
 /turf/open/floor/wood,
@@ -3743,7 +3747,7 @@ JC
 Jr
 JD
 ai
-ai
+Qb
 ah
 yK
 Ch
