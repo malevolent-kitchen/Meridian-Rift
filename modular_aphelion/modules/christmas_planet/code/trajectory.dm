@@ -161,8 +161,7 @@
 	pixel_x += round((point.x - round(point.x, 1)) * ICON_SIZE_X, 1)
 	pixel_y += round(height - (point.y - round(point.y, 1)) * ICON_SIZE_Y, 1)
 
-/obj/structure/christmas_snow_anomaly/proc/start_whirls()
-	var/count = max(3, required_hits)
+/obj/structure/christmas_snow_anomaly/proc/start_whirls(count = 3)
 	for(var/i in 0 to count - 1)
 		var/angle = dir2angle(heading) - 90 + i * 360 / count
 		var/radius = 4.6 + 0.35 * sin(TODEGREES(attempt + i))
@@ -446,7 +445,7 @@
 	var/vector/point = orbit_position()
 	var/speed = whirl.spin * min(18, 10.5 + 2.3 * min(1, age) + 2 * links)
 	shot = target.trace_shot(point, vector(-sin(angle), cos(angle)) * speed, whirl)
-	show_core(shot.finish == "hit" && length(target.hits) < target.required_hits ? rider.client : null)
+	show_core(shot.finish == "hit" && target.core_open() ? rider.client : null)
 
 	// The glow and release use the position reached now. Animate ahead to the next
 	// sample so the rider doesn't trail the cue by an entire processing tick.

@@ -72,7 +72,6 @@
 	giant.clear_powder()
 	TEST_ASSERT(!length(giant.powder) && QDELETED(flakes) && length(player.vis_contents) == count, "Powder remained after clearing.")
 	giant.stage = "spin"
-	giant.scale_volley(list(player), opening = TRUE)
 	var/datum/christmas_shot/graze = giant.trace_shot(vector(-3, 1.65), vector(13, 0))
 	var/datum/christmas_shot/wide = giant.trace_shot(vector(-3, 1.8), vector(13, 0))
 	TEST_ASSERT(graze.finish == "hit" && wide.finish != "hit", "A slight graze should count without pulling wide shots into the core.")
@@ -161,7 +160,7 @@
 	path = ride.shot
 	TEST_ASSERT_EQUAL(length(path.nodes), 3, "The moving eastern pine failed to intercept the rider.")
 	TEST_ASSERT_EQUAL(path.finish, "hit", "A bank off the eastern pine should reach the core.")
-	TEST_ASSERT(!giant.practice && giant.required_hits == 1, "A solo rider should be able to win a normal encounter.")
+	TEST_ASSERT(!giant.practice && giant.core_open(), "A solo rider should be able to win a normal encounter.")
 	meter.refresh(giant)
 	TEST_ASSERT_EQUAL(meter.icon_state, "layers6", "A bank shot before release should leave the shell intact.")
 	var/initial_w = player.pixel_w
@@ -172,7 +171,7 @@
 	ride.advance(world.time + 1 SECONDS)
 	TEST_ASSERT((player in giant.hits) && !(player in giant.powder) && isturf(player.loc), "The bank shot did not land and score.")
 	TEST_ASSERT(player.pixel_w == initial_w && player.pixel_z == initial_z, "The impact arc shifted the rider's sprite after landing.")
-	TEST_ASSERT(giant.snow == 5 && giant.icon_state == "ice", "A solo hit must close the core and break one layer.")
+	TEST_ASSERT(giant.snow == 5 && giant.icon_state == "ice", "A solo hit must break one layer.")
 	TEST_ASSERT_EQUAL(length(giant.snowballs), 1, "A successful ram should trigger one retaliation.")
 	var/obj/effect/christmas_snowball/counter = giant.snowballs[1]
 	TEST_ASSERT(counter.spot.loc == player.loc, "The retaliation missed the recoil landing tile.")

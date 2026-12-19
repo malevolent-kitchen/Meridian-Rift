@@ -1,4 +1,4 @@
-/// One layer comes away per breath if enough riders hit it before the snow returns.
+/// Up to three different riders can each knock off a layer in one breath.
 /obj/structure/christmas_snow_anomaly
 	name = "suspicious snowdrift"
 	desc = "Do snowdrifts usually move?"
@@ -31,9 +31,7 @@
 	var/list/hits = list()
 	/// Alternate cries on scoring impacts, even across volleys with one rider.
 	var/soft_cry_next = FALSE
-	/// Distinct hits needed for this volley, set when the whirlwinds appear.
-	var/required_hits = 1
-	/// The local practice world always needs one hit and never awards medals.
+	/// The local practice world never awards medals.
 	var/practice = FALSE
 	/// Attack stage and telegraph visible to riders.
 	var/stage
@@ -43,7 +41,7 @@
 	var/slam_at
 	/// Time to reverse the wind mid-orbit.
 	var/reverse_at
-	/// Extra launch windows while the volley still needs hits.
+	/// Extra launch windows after a miss.
 	var/spin_repeats = 0
 	/// End of this breath, including the last rider's landing.
 	var/round_end
@@ -230,8 +228,6 @@
 		RegisterSignal(player, COMSIG_MOB_CLICKON, PROC_REF(on_click))
 		RegisterSignal(player, COMSIG_MOB_KEYDOWN, PROC_REF(on_key))
 		RegisterSignal(player, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE, PROC_REF(against_wind))
-	if((stage == "spin" || stage == "recover") && (length(departed) || !length(listeners)) && length(players))
-		scale_volley(players)
 	listeners = players
 
 /obj/structure/christmas_snow_anomaly/proc/on_click(mob/living/player, atom/aimed_at, list/modifiers)
@@ -426,8 +422,7 @@
 	advance_shoves()
 
 /obj/structure/christmas_snow_anomaly/proc/next_stage(list/players)
-	// Extend the launch window. Keep riders, spent funnels and partial hits intact.
-	if(stage == "spin" && length(hits) < required_hits && spin_repeats < (phase == 1 ? 2 : 1))
+	if(stage == "spin" && !length(hits) && spin_repeats < (phase == 1 ? 2 : 1))
 		var/passage = deadline - stage_start
 		// Later phases repeat just the last half, keeping the recovery and next slam on cue.
 		if(phase > 1)
@@ -468,10 +463,9 @@
 		if("scatter")
 			stage = "spin"
 			spin_repeats = 0
-			scale_volley(players, opening = TRUE)
 			deadline = round_end - (phase == 1 ? 0.5 : 1.5) SECONDS
 			pitches = 0
-			start_whirls()
+			start_whirls(length(players) >= 7 ? 4 : 3)
 			// Simultaneous icicles share one crash, regardless of crowd size.
 			if(length(falls))
 				playsound(src, 'modular_aphelion/modules/christmas_planet/sound/ice_crash.ogg', 59, TRUE, falloff_distance = stream.area_radius)
@@ -514,29 +508,8 @@
 /obj/structure/christmas_snow_anomaly/proc/can_ride(mob/living/player)
 	return isopenturf(player.loc) && !player.buckled && !player.anchored && !player.throwing && !player.incapacitated
 
-/// Start with one hit per pair of active riders. Late arrivals can't raise the
-/// target. If riders leave, keep every hit and only trim an unreachable target.
-/obj/structure/christmas_snow_anomaly/proc/scale_volley(list/players, opening = FALSE)
-	if(!opening && (required_hits == 1 || length(hits) >= required_hits))
-		return
-	var/possible = length(hits)
-	var/present = FALSE
-	for(var/mob/living/player as anything in players)
-		// The arena roster includes riders in flight. A brief stun or throw during
-		// the volley shouldn't lower the target when another rider leaves.
-		if(player.client?.is_afk() || player.buckled || player.anchored || (opening && player.incapacitated))
-			continue
-		present = TRUE
-		if(!(player in hits))
-			possible++
-		if(!opening && possible >= required_hits)
-			return
-	if(opening)
-		required_hits = practice ? 1 : clamp(CEILING(possible / 2, 1), 1, 4)
-	else if(present)
-		required_hits = possible
-		if(length(hits) == required_hits)
-			break_layer()
+/obj/structure/christmas_snow_anomaly/proc/core_open()
+	return snow > 0 && length(hits) < 3
 
 /obj/structure/christmas_snow_anomaly/proc/tree_contact(mob/living/player)
 	if(tree_safe(player))
@@ -647,16 +620,16 @@
 	var/mob/living/player = ride.rider
 	if(!(player in listeners) || player.loc != ride || player.stat != STABLE || (player in hits))
 		return
+	var/scoring = core_open()
 	hits += player
 	set_powder(player, FALSE)
 	if(ride.whirl && !ride.whirl.spent)
 		ride.whirl.spent = TRUE
 		ride.whirl.invisibility = INVISIBILITY_ABSTRACT
-	// The carrier has reached its landing tile. Mark it through the 0.55s recoil.
-	if(alpha)
-		snowballs += new /obj/effect/christmas_snowball(loc, ride.loc, 0.65 SECONDS)
-	if(length(hits) > required_hits)
+	if(!scoring)
 		return
+	// The carrier has reached its landing tile. Mark it through the 0.55s recoil.
+	snowballs += new /obj/effect/christmas_snowball(loc, ride.loc, 0.65 SECONDS)
 	for(var/direction in GLOB.cardinals)
 		var/turf/edge = get_step(src, direction)
 		edge.lift_wind_debris(direction, 3, "snow")
@@ -665,12 +638,6 @@
 	else
 		playsound(src, 'modular_aphelion/modules/christmas_planet/sound/shell_hurt.ogg', 70, TRUE, falloff_distance = stream.area_radius)
 	soft_cry_next = !soft_cry_next
-	if(length(hits) < required_hits)
-		recoil()
-		return
-	break_layer()
-
-/obj/structure/christmas_snow_anomaly/proc/break_layer()
 	snow--
 	if(!snow && phase == 3)
 		QDEL_LIST(snowballs)
