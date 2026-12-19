@@ -19,6 +19,8 @@
 	SSmachines.powernets += src
 
 /datum/powernet/Destroy()
+	meter = null // APHELION EDIT ADDITION - POWER_MONITOR
+	smes_offers = null // APHELION EDIT ADDITION - POWER_MONITOR
 	//Go away references, you suck!
 	for(var/obj/structure/cable/C in cables)
 		cables -= C
@@ -39,6 +41,7 @@
 /datum/powernet/proc/remove_cable(obj/structure/cable/C)
 	SEND_SIGNAL(C, COMSIG_CABLE_REMOVED_FROM_POWERNET)
 	cables -= C
+	meter?.wiring_changed() // APHELION EDIT ADDITION - POWER_MONITOR
 	C.powernet = null
 	if(is_empty())//the powernet is now empty...
 		qdel(src)///... delete it
@@ -53,6 +56,7 @@
 			C.powernet.remove_cable(C) //..remove it
 	C.powernet = src
 	cables +=C
+	meter?.wiring_changed() // APHELION EDIT ADDITION - POWER_MONITOR
 	SEND_SIGNAL(C, COMSIG_CABLE_ADDED_TO_POWERNET)
 
 //remove a power machine from the current powernet
@@ -60,6 +64,7 @@
 //Warning : this proc DON'T check if the machine exists
 /datum/powernet/proc/remove_machine(obj/machinery/power/M)
 	nodes -=M
+	meter?.devices_changed(M) // APHELION EDIT ADDITION - POWER_MONITOR
 	M.powernet = null
 	if(is_empty())//the powernet is now empty...
 		qdel(src)///... delete it
@@ -75,6 +80,13 @@
 			M.disconnect_from_network()//..remove it
 	M.powernet = src
 	nodes[M] = M
+	// APHELION EDIT ADDITION START - POWER_MONITOR
+	if(istype(M, /obj/machinery/power/smes))
+		// A bank can change grids between its output offer and the meter reading.
+		var/obj/machinery/power/smes/bank = M
+		bank.output_used = 0
+	meter?.devices_changed()
+	// APHELION EDIT ADDITION END - POWER_MONITOR
 
 //handles the power changes in the powernet
 //called every ticks by the powernet controller
@@ -82,11 +94,19 @@
 	//see if there's a surplus of power remaining in the powernet and stores unused power in the SMES
 	netexcess = avail - load
 
+	/* // APHELION EDIT REMOVAL START - POWER_MONITOR
 	if(netexcess > 100 && length(nodes)) // if there was excess power last cycle
 		for(var/obj/machinery/power/smes/S in nodes) // find the SMESes in the network
 			S.restore() // and restore some of the power that was used
+	*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
+	// APHELION EDIT ADDITION START - POWER_MONITOR
+	if(smes_offers)
+		restore_smes_charge()
+	// APHELION EDIT ADDITION END - POWER_MONITOR
 
+	meter?.finish_tick(src) // APHELION EDIT ADDITION - POWER_MONITOR
 	// reset the powernet
+	smes_reserve = 0 // APHELION EDIT ADDITION - POWER_MONITOR
 	load = delayedload
 	delayedload = 0
 	avail = newavail

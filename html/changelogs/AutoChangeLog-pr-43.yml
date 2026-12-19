@@ -1,0 +1,4 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "lobby music now stops when joining or observing unless you have \"Lobby music persists after joining\" enabled."

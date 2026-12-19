@@ -1,0 +1,6 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "plasmamen and other non-organic species no longer produce sweat."
+  - bugfix: "characters now spawn at the correct body temperature for their species and Abnormal Body Temperature quirk."
+  - bugfix: "fixes an issue where you would start off sweaty at the roundstart"

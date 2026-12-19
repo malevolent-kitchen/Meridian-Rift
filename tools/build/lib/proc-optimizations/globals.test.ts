@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { prepare } from './index';
+import { reviewed } from './reviewed';
 
 const slot = '/atom/proc/get_material_slots()\n\treturn material_slots?.Copy()\n';
 const call = '/obj/read()\n\treturn get_material_slots()\n';
@@ -208,9 +209,17 @@ test('pronoun overrides keep their methods and a second reader prevents the rewr
   expect(prepare(input, files).globals.has('p_They')).toBeFalse();
 });
 
-test('recursive interpolation passes the current receiver once', async () => {
-  const result = plan(await readDm('code/__HELPERS/string_assoc_nested_lists.dm'), '');
-  expect(result.overlays.get(stagedBase)).toContain('ASSLIST([string_assoc_nested_list(DeployReceiver, assoc)])');
+test('recursive interpolation passes the current receiver once', () => {
+  const source = '/datum/proc/test_format_nested(value)\n' +
+    '\treturn "[islist(value) ? "list([test_format_nested(value[1])])" : value]"';
+  const digest = Bun.SHA256.hash(source, 'hex').slice(0, 16);
+  reviewed.test_format_nested = ['/datum', digest, 'test_format_nested'];
+  try {
+    const result = plan(source, '');
+    expect(result.overlays.get(stagedBase)).toContain('list([test_format_nested(DeployReceiver, value[1])])');
+  } finally {
+    delete reviewed.test_format_nested;
+  }
 });
 
 test('reserves receiver and global names and composes with mixed aliases', () => {

@@ -104,7 +104,7 @@ GLOBAL_LIST_EMPTY(body_marking_sets_by_type)
 	for(var/marking_key, species_ids in gathered)
 		var/datum/body_marking/marking = marking_key
 		// Interned, so markings of the same sets share one list, and a marking of one set shares that set's.
-		marking.recommended_species = unrestricted[marking] ? null : marking.string_assoc_list(species_ids)
+		marking.recommended_species = unrestricted[marking] ? null : string_assoc_list(species_ids)
 
 /proc/make_robotic_style_references()
 	for(var/path in valid_subtypesof(/datum/robotic_style))

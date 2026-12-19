@@ -7,8 +7,8 @@
 	lose_text = span_notice("Your body temperature is feeling right.")
 	medical_record_text = "Patient's body has an abnormal temperature for their species."
 	icon = FA_ICON_THERMOMETER_HALF
-	/// The number that will be added to the original quirk_holder's bodytemp_normal
-	var/bodytemp_modifier = 0
+	/// Temperature offset in kelvins. A transfer can happen without a connected client.
+	var/bodytemp_modifier
 
 /datum/quirk_constant_data/bodytemp
 	associated_typepath = /datum/quirk/bodytemp
@@ -33,21 +33,39 @@
 /datum/preference/numeric/bodytemp_customization/bodytemp
 	savefile_key = "bodytemp"
 
-/datum/quirk/bodytemp/add_unique(client/client_source)
+/datum/quirk/bodytemp/add(client/client_source)
 	. = ..()
-
-	bodytemp_modifier = client_source?.prefs?.read_preference(/datum/preference/numeric/bodytemp_customization/bodytemp) || 0
-	var/mob/living/carbon/human/user = quirk_holder
-	user.dna.species.bodytemp_normal += bodytemp_modifier
-	user.dna.species.bodytemp_heat_damage_limit += bodytemp_modifier
-	user.dna.species.bodytemp_cold_damage_limit += bodytemp_modifier
+	if(isnull(bodytemp_modifier))
+		bodytemp_modifier = client_source?.prefs?.read_preference(/datum/preference/numeric/bodytemp_customization/bodytemp) || 0
+	shift_temperature(bodytemp_modifier)
 
 /datum/quirk/bodytemp/remove()
 	. = ..()
+	if(!QDELETED(quirk_holder))
+		shift_temperature(-bodytemp_modifier)
 
-	if(QDELETED(quirk_holder))
+/datum/quirk/bodytemp/proc/shift_temperature(offset)
+	if(!offset)
 		return
 	var/mob/living/carbon/human/user = quirk_holder
-	user.dna.species.bodytemp_normal -= bodytemp_modifier
-	user.dna.species.bodytemp_heat_damage_limit -= bodytemp_modifier
-	user.dna.species.bodytemp_cold_damage_limit -= bodytemp_modifier
+	user.dna.species.shift_temperature_limits(offset)
+	user.bodytemperature = max(0, user.bodytemperature + offset)
+	user.adjust_coretemperature(offset)
+
+/datum/species/proc/shift_temperature_limits(offset)
+	bodytemp_normal += offset
+	bodytemp_heat_damage_limit += offset
+	bodytemp_cold_damage_limit += offset
+
+/datum/species/on_species_gain(mob/living/carbon/human/body, datum/species/old_species, pref_load, regenerate_icons = TRUE, replace_missing = TRUE)
+	var/old_normal = old_species.properly_gained ? old_species.bodytemp_normal : BODYTEMP_NORMAL
+	// A temporary transformation can restore the same species datum later.
+	for(var/datum/quirk/bodytemp/quirk in body.quirks)
+		old_species.shift_temperature_limits(-quirk.bodytemp_modifier)
+		shift_temperature_limits(quirk.bodytemp_modifier)
+
+	var/at_old_normal = body.coretemperature == old_normal && body.bodytemperature == old_normal
+	if(bodytemp_normal != old_normal && (pref_load || at_old_normal))
+		body.bodytemperature = bodytemp_normal
+		body.set_coretemperature(bodytemp_normal)
+	return ..()
