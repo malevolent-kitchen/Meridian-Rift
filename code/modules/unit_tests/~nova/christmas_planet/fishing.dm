@@ -137,13 +137,17 @@
 	TEST_ASSERT_EQUAL(a.next_phase_timer, original_timer, "An early click delayed the bite.")
 	deltimer(a.next_phase_timer)
 	a.start_biting_phase()
+	TEST_ASSERT(locate(/obj/effect/temp_visual/christmas_surprise) in first.vis_contents, "The bite didn't appear over the angler.")
+	TEST_ASSERT_NULL(locate(/obj/effect/temp_visual/christmas_surprise) in second.vis_contents, "The other angler got a bite cue too.")
 	TEST_ASSERT_EQUAL(timeleft(a.next_phase_timer), 15 SECONDS, "Wrong bite window.")
 	a.start_baiting_phase()
 	TEST_ASSERT(!a.reward_path && rod.bait && !a.completed, "A missed bite took bait or ended the cast.")
 	deltimer(b.next_phase_timer)
 	b.start_biting_phase()
+	TEST_ASSERT(locate(/obj/effect/temp_visual/christmas_surprise) in second.vis_contents, "The second angler didn't get their own bite cue.")
 	b.reward_path = /obj/item/fish/perch
-	sleep(0.5 SECONDS) // Ordinary auto-reel responds after 0.2 seconds.
+	sleep(1.2 SECONDS) // Let the cue fade and give ordinary auto-reel time to respond.
+	TEST_ASSERT_NULL(locate(/obj/effect/temp_visual/christmas_surprise) in second.vis_contents, "The bite cue stayed over the angler.")
 	TEST_ASSERT(!QDELETED(b) && !b.fishing_hud, "Auto-reel took a bite without a click.")
 	SEND_SIGNAL(second, COMSIG_MOB_CLICKON, first, click)
 	TEST_ASSERT(!b.completed, "Clicking another player reeled in a fish.")

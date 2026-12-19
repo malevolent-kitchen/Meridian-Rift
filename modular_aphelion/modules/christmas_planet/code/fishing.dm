@@ -41,6 +41,9 @@
 	return ..()
 
 /datum/fishing_challenge/christmas_lake/notify_bite()
+	var/obj/effect/temp_visual/christmas_surprise/bite = new
+	bite.vis_flags = VIS_INHERIT_PLANE
+	user.vis_contents += bite
 	user.playsound_local(get_turf(location), 'sound/machines/ding.ogg', 25, FALSE)
 	send_alert("bite! click the hole")
 	next_phase_timer = addtimer(CALLBACK(src, PROC_REF(start_baiting_phase)), 15 SECONDS, TIMER_STOPPABLE|TIMER_DELETE_ME)
