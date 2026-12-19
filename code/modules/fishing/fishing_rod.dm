@@ -108,9 +108,9 @@
 
 /obj/item/fishing_rod/add_item_context(obj/item/source, list/context, atom/target, mob/living/user)
 	. = ..()
-	var/datum/fishing_challenge/gone_fishing = GLOB.fishing_challenges_by_user[user] // APHELION EDIT CHANGE
+	var/datum/fishing_challenge/gone_fishing = GLOB.fishing_challenges_by_user[user] // APHELION EDIT CHANGE - ORIGINAL: var/gone_fishing = GLOB.fishing_challenges_by_user[user]
 	if(currently_hooked || gone_fishing)
-		context[SCREENTIP_CONTEXT_LMB] = gone_fishing?.float?.spin_frequency ? "Spin" : "Reel in" // APHELION EDIT CHANGE - Use the current cast's lure rules.
+		context[SCREENTIP_CONTEXT_LMB] = gone_fishing?.float?.spin_frequency ? "Spin" : "Reel in" // APHELION EDIT CHANGE - ORIGINAL: context[SCREENTIP_CONTEXT_LMB] = (gone_fishing && spin_frequency) ? "Spin" : "Reel in"
 		if(!gone_fishing)
 			context[SCREENTIP_CONTEXT_RMB] = "Unhook"
 		return CONTEXTUAL_SCREENTIP_SET
@@ -854,7 +854,8 @@
 		icon_state = owner.hook.icon_state
 	. = ..()
 	if(!QDELETED(src))
-		// APHELION EDIT CHANGE START - Until impact the hook owns the line and handles interruptions.
+		// owner.create_fishing_line(src, firer) // APHELION EDIT REMOVAL
+		// APHELION EDIT ADDITION START - Until impact the hook owns the line and handles interruptions.
 		RegisterSignal(firer, COMSIG_MOB_LOGOUT, TYPE_PROC_REF(/datum, selfdelete))
 		if(!owner.internal)
 			var/datum/beam/line = owner.create_fishing_line(src, firer)
@@ -870,7 +871,7 @@
 	if(owner.fishing_line)
 		UnregisterSignal(owner.fishing_line, COMSIG_QDELETING)
 		QDEL_NULL(owner.fishing_line)
-// APHELION EDIT CHANGE END
+// APHELION EDIT ADDITION END
 
 ///If the fishing line is phasing, we don't care about anything entering our turf
 /obj/projectile/fishing_cast/on_entered(datum/source, atom/movable/entered_atom)
@@ -887,12 +888,16 @@
 		qdel(src)
 
 /obj/projectile/fishing_cast/on_hit(atom/target, blocked = 0, pierce_hit)
-	// APHELION EDIT CHANGE START - Release the cast before attaching a new line to the catch.
+	// APHELION EDIT ADDITION START - Release the cast before attaching a new line to the catch.
 	if(QDELETED(owner) || QDELETED(firer) || !firer.contains(owner))
 		return
 	finish_cast()
+	// APHELION EDIT ADDITION END
 	. = ..()
-	// APHELION EDIT CHANGE END
+	/* // APHELION EDIT REMOVAL START
+	QDEL_NULL(owner.fishing_line) //we need to delete the old beam datum, otherwise it won't let you fish.
+	owner.casting = FALSE //set the casting value to false so we don't delete the new fishing line (different target) on Destroy()
+	*/ // APHELION EDIT REMOVAL END
 	if(blocked >= 100)
 		return
 	owner.hook_hit(target, firer)
@@ -913,6 +918,10 @@
 
 /obj/projectile/fishing_cast/Destroy()
 	if(owner?.casting)
-		finish_cast() // APHELION EDIT CHANGE - Disconnect before deleting the flight line.
+		/* // APHELION EDIT REMOVAL START
+		owner.casting = FALSE
+		QDEL_NULL(owner.fishing_line)
+		*/ // APHELION EDIT REMOVAL END
+		finish_cast() // APHELION EDIT ADDITION - Disconnect before deleting the flight line.
 	owner = null
 	return ..()

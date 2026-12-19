@@ -424,13 +424,9 @@
 #include "~nova\dirt_sources.dm"
 #include "~nova\dirt_taur_blood.dm"
 #include "~nova\dirt_test_helpers.dm"
-// APHELION EDIT ADDITION START
 #include "~nova\egg_separation.dm"
-// APHELION EDIT ADDITION END
 #include "~nova\fitness.dm"
-// APHELION EDIT ADDITION START
 #include "~nova\item_music.dm"
-// APHELION EDIT ADDITION END
 #include "~nova\language_understanding.dm"
 #include "~nova\limb_marking_cache.dm"
 #include "~nova\limb_markings.dm"
@@ -463,7 +459,6 @@
 #include "~nova\world_topic_log_redaction.dm"
 #include "~nova\worn_emissives.dm"
 #include "~nova\worn_stain_fit.dm"
-// APHELION EDIT ADDITION START
 #include "~nova\christmas_planet\area.dm"
 #include "~nova\christmas_planet\fishing.dm"
 #include "~nova\christmas_planet\kitchen.dm"
@@ -472,7 +467,6 @@
 #include "~nova\christmas_planet\sleigh.dm"
 #include "~nova\christmas_planet\trajectory.dm"
 #include "~nova\christmas_planet\trash_chute.dm"
-// APHELION EDIT ADDITION END
 #include "~nova\custom_sprites\appearance.dm"
 #include "~nova\custom_sprites\codec.dm"
 #include "~nova\custom_sprites\composite.dm"

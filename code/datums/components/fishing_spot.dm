@@ -65,7 +65,7 @@
 		return COMPONENT_NO_AFTERATTACK
 	// In case the fishing source has anything else to do before beginning to fish.
 	fish_source.on_start_fishing(rod, user, parent)
-	var/datum/fishing_challenge/challenge = new challenge_type(src, rod, user) // APHELION EDIT CHANGE - spot-specific challenge
+	var/datum/fishing_challenge/challenge = new challenge_type(src, rod, user) // APHELION EDIT CHANGE - ORIGINAL: var/datum/fishing_challenge/challenge = new(src, rod, user)
 	fish_source.pre_challenge_started(rod, user, challenge)
 	challenge.start(user)
 	return COMPONENT_NO_AFTERATTACK

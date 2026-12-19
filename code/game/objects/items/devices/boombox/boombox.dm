@@ -62,10 +62,11 @@
 			balloon_alert(user, "eject first!")
 			return ITEM_INTERACT_BLOCKING
 		var/obj/item/music_tape/tunes = tool
-		// APHELION EDIT CHANGE START - ITEM_MUSIC
+		// user.transferItemToLoc(tunes, src) // APHELION EDIT REMOVAL - ITEM_MUSIC
+		// APHELION EDIT ADDITION START - ITEM_MUSIC
 		if(!user.transferItemToLoc(tunes, src))
 			return ITEM_INTERACT_BLOCKING
-		// APHELION EDIT CHANGE END - ITEM_MUSIC
+		// APHELION EDIT ADDITION END - ITEM_MUSIC
 		tapedeck = tunes
 		balloon_alert(user, "tape inserted")
 		playsound(src, 'sound/items/taperecorder/taperecorder_close.ogg', 50, FALSE)
@@ -112,28 +113,42 @@
 		return FALSE
 	var/obj/item/music_tape/loaded_tape = tapedeck // APHELION EDIT ADDITION - ITEM_MUSIC
 	var/choice = show_radial_menu(user, src, boombox_acts, radius = 36, require_near = TRUE)
-	if(!choice || !check_menu(user) || tapedeck != loaded_tape) // APHELION EDIT CHANGE - ITEM_MUSIC - Recheck the user and tape.
+	if(!choice || !check_menu(user) || tapedeck != loaded_tape) // APHELION EDIT CHANGE - ITEM_MUSIC - ORIGINAL: if(!choice)
 		return FALSE
 	switch(choice)
 		if("Play")
 			if(!tapedeck)
 				balloon_alert(user, "no tape!")
 				return
-			// APHELION EDIT CHANGE START - ITEM_MUSIC
+			/* // APHELION EDIT REMOVAL START - ITEM_MUSIC
+			boombox_audio = tapedeck.song_inside
+			music_particles = new (src, /particles/musical_notes, PARTICLE_ATTACH_MOB)
+			boombox_audio.start()
+			icon_state = "boombox_on"
+			update_appearance()
+			active = TRUE
+			*/ // APHELION EDIT REMOVAL END - ITEM_MUSIC
+			// APHELION EDIT ADDITION START - ITEM_MUSIC
 			if(!play_tape(user))
 				return
-			// APHELION EDIT CHANGE END - ITEM_MUSIC
+			// APHELION EDIT ADDITION END - ITEM_MUSIC
 
 		if("Stop")
-			if(!active) // APHELION EDIT CHANGE - ITEM_MUSIC
+			if(!active) // APHELION EDIT CHANGE - ITEM_MUSIC - ORIGINAL: if(!boombox_audio)
 				balloon_alert(user, "nothing playing!")
 				return
-			stop_music(user) // APHELION EDIT CHANGE - ITEM_MUSIC - both players reset their controls.
+			stop_music(user)
+			// active = FALSE // APHELION EDIT REMOVAL - ITEM_MUSIC - Both players reset their controls.
 
 		if("Eject")
-			// APHELION EDIT CHANGE START - ITEM_MUSIC - Exited handles tape removal.
-			tapedeck?.forceMove(drop_location())
-			// APHELION EDIT CHANGE END - ITEM_MUSIC
+			/* // APHELION EDIT REMOVAL START - ITEM_MUSIC
+			stop_music(user)
+			user.transferItemToLoc(tapedeck, drop_location())
+			tapedeck = null
+			update_available_icons()
+			active = FALSE
+			*/ // APHELION EDIT REMOVAL END - ITEM_MUSIC
+			tapedeck?.forceMove(drop_location()) // APHELION EDIT ADDITION - ITEM_MUSIC - Exited handles tape removal.
 
 	playsound(src, 'sound/machines/click.ogg', 40, TRUE)
 
@@ -167,4 +182,10 @@
 	boombox_audio.stop()
 	boombox_audio = null
 
-	on_item_music_end() // APHELION EDIT CHANGE - ITEM_MUSIC
+	/* // APHELION EDIT REMOVAL START - ITEM_MUSIC
+	if(music_particles)
+		QDEL_NULL(music_particles)
+	icon_state = "boombox"
+	update_appearance()
+	*/ // APHELION EDIT REMOVAL END - ITEM_MUSIC
+	on_item_music_end() // APHELION EDIT ADDITION - ITEM_MUSIC

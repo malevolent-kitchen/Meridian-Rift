@@ -389,8 +389,9 @@
 			if (!moving_atom.anchored && !moving_atom.pulledby)
 				moving_atom.experience_pressure_difference(pressure_difference, pressure_direction)
 			else
-				if(SEND_SIGNAL(moving_atom, COMSIG_MOVABLE_RESISTED_SPACEWIND, pressure_difference, pressure_direction) & COMPONENT_WIND_DEBRIS) // APHELION EDIT CHANGE - VINDE - ORIGINAL: SEND_SIGNAL(moving_atom, COMSIG_MOVABLE_RESISTED_SPACEWIND, pressure_difference, pressure_direction)
-					// APHELION EDIT ADDITION START - VINDE
+				// SEND_SIGNAL(moving_atom, COMSIG_MOVABLE_RESISTED_SPACEWIND, pressure_difference, pressure_direction) // APHELION EDIT REMOVAL - VINDE
+				// APHELION EDIT ADDITION START - VINDE
+				if(SEND_SIGNAL(moving_atom, COMSIG_MOVABLE_RESISTED_SPACEWIND, pressure_difference, pressure_direction) & COMPONENT_WIND_DEBRIS)
 					LAZYADD(wind_debris, moving_atom)
 	if(wind_debris)
 		apply_draft(pressure_direction, 3, wind_debris, "spacewind")
