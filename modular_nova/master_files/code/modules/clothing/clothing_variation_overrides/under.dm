@@ -6,7 +6,7 @@
 
 /obj/item/clothing/under/costume/maid
 	gets_cropped_on_taurs = FALSE
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION
+	worn_icon_digi = null
 
 /obj/item/clothing/under/rank/civilian/janitor/maid
 	bodyshapes_with_variations = BODYSHAPE_CERULEAN
@@ -385,10 +385,6 @@
 	supports_variations_flags = CLOTHING_DIGITIGRADE_MASK | CLOTHING_BIG_LEGS_MASK | CLOTHING_CERULEAN_MASK_LEGS
 	bodyshapes_with_variations = BODYSHAPE_DIGITIGRADE | BODYSHAPE_CERULEAN
 
-/obj/item/clothing/under/costume/gamberson
-	supports_variations_flags = CLOTHING_DIGITIGRADE_MASK | CLOTHING_BIG_LEGS_MASK | CLOTHING_CERULEAN_MASK_LEGS
-	bodyshapes_with_variations = BODYSHAPE_DIGITIGRADE | BODYSHAPE_CERULEAN
-
 /obj/item/clothing/under/costume/head_of_personnel
 	supports_variations_flags = CLOTHING_DIGITIGRADE_MASK | CLOTHING_BIG_LEGS_MASK | CLOTHING_CERULEAN_MASK_LEGS
 	bodyshapes_with_variations = BODYSHAPE_DIGITIGRADE | BODYSHAPE_CERULEAN
@@ -450,14 +446,6 @@
  * NO NEW ICON
  * Skirts, robes and coats, etc
  */
-/obj/item/clothing/under/costume/dutch/syndicate
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_CERULEAN_MASK_LEGS
-	worn_icon_digi = null
-
-/obj/item/clothing/under/costume/gi
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_CERULEAN_MASK_LEGS
-	worn_icon_digi = null
-
 /obj/item/clothing/under/costume/henchmen
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_CERULEAN_MASK_LEGS
 	worn_icon_digi = null
@@ -470,7 +458,7 @@
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 	worn_icon_digi = null
 
-/obj/item/clothing/under/costume/singer/red
+/obj/item/clothing/under/costume/singer
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_CERULEAN_MASK_LEGS
 	worn_icon_digi = null
 
@@ -546,10 +534,6 @@
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 
 /obj/item/clothing/under/costume/roman
-	worn_icon_digi = null
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_CERULEAN_MASK_LEGS
-
-/obj/item/clothing/under/costume/singer/yellow
 	worn_icon_digi = null
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON | CLOTHING_CERULEAN_MASK_LEGS
 

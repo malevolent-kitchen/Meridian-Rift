@@ -11,8 +11,8 @@
  * a redrawn sheet changes a line, and fails here until someone has reviewed what it changes on screen (the module
  * readme says how).
  *
- * To accept a reviewed change, copy the manifest this test writes whenever the two differ, data/bulge_manifest.txt,
- * over code/modules/unit_tests/~nova/bulge_manifest.txt, and compile again: the reviewed manifest is compiled in.
+ * To accept a reviewed change, apply the edits in the failure message or copy data/bulge_manifest.txt over
+ * code/modules/unit_tests/~nova/bulge_manifest.txt. Recompile to pick up the new manifest.
  */
 // compiled in, since CI's test world is deployed without code/
 #define BULGE_MANIFEST_REVIEWED 'code/modules/unit_tests/~nova/bulge_manifest.txt'
@@ -26,25 +26,32 @@
 	for(var/line in manifest_lines())
 		var/list/fields = splittext(line, " ")
 		current["[fields[1]] [fields[2]]"] = line
-	var/list/expected = list()
+	var/list/line_numbers = list()
 	var/file_text = file2text(BULGE_MANIFEST_REVIEWED) || ""
-	for(var/line in splittext(file_text, regex(@"\r?\n")))
+	var/list/reviewed = splittext(file_text, regex(@"\r?\n"))
+	for(var/i in 1 to length(reviewed))
+		var/line = reviewed[i]
 		if(!length(line) || copytext(line, 1, 2) == "#")
 			continue
 		var/list/fields = splittext(line, " ")
-		expected["[fields[1]] [fields[2]]"] = line
-	if(!length(expected))
+		line_numbers["[fields[1]] [fields[2]]"] = i
+	if(!length(line_numbers))
 		TEST_FAIL("[BULGE_MANIFEST_REVIEWED] is empty.")
 	var/list/changes = list()
+	// Work upwards so removing an entry keeps the remaining line numbers valid.
+	for(var/i in length(line_numbers) to 1 step -1)
+		var/key = line_numbers[i]
+		var/line_number = line_numbers[key]
+		var/line = current[key]
+		if(isnull(line))
+			changes += "Delete line [line_number] ([key])"
+		else if(reviewed[line_number] != line)
+			changes += "Replace line [line_number] with\n[line]"
+	var/previous_key = "the header"
 	for(var/key, line in current)
-		var/old = expected[key]
-		if(isnull(old))
-			changes += "new: [line]"
-		else if(old != line)
-			changes += "changed: [old]\n    now: [line]"
-	for(var/key, line in expected)
-		if(isnull(current[key]))
-			changes += "gone: [line]"
+		if(isnull(line_numbers[key]))
+			changes += "Insert after [previous_key]\n[line]"
+		previous_key = key
 	if(!length(changes))
 		return
 	var/list/written = list(
@@ -61,9 +68,11 @@
 	for(var/key, line in current)
 		written += line
 	rustg_file_write(jointext(written, "\n") + "\n", BULGE_MANIFEST_CURRENT)
-	var/shown = jointext(changes.Copy(1, min(length(changes), 40) + 1), "\n")
-	TEST_FAIL("[length(changes)] line\s of the bulge data differ from the reviewed manifest:\n[shown]\n\
-		Review what each changes on screen, then copy [BULGE_MANIFEST_CURRENT] over [BULGE_MANIFEST_REVIEWED].")
+	TEST_FAIL("The sprites or settings used by the bulge renderer differ from the reviewed manifest.\n\
+		Check the affected outfits in game (modular_aphelion/modules/bulge/readme.md). Fix unexpected changes at the source.\n\
+		To accept the changes, update [BULGE_MANIFEST_REVIEWED] and commit the diff.\n\
+		Apply the [length(changes)] edit\s below in order or copy [BULGE_MANIFEST_CURRENT] over it after a local dm-test run.\n\n\
+		[jointext(changes, "\n\n")]\n")
 
 /**
  * The manifest's lines in order: families, sheets, garments. The base family's line lists every var a family has, and
