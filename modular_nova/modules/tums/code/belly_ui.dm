@@ -1,6 +1,5 @@
 GLOBAL_DATUM_INIT(erp_belly_prefshelper, /datum/erp_belly_prefshelper, new)
 
-// APHELION EDIT CHANGE START - Keep viewer, character and in-round edits separate
 /datum/preferences
 	/// The helper is shared, but each player controls a separate window.
 	var/tums_tab
@@ -243,4 +242,3 @@ GLOBAL_DATUM_INIT(erp_belly_prefshelper, /datum/erp_belly_prefshelper, new)
 		belly.vars[field] = value
 		if(entry.type == /datum/preference/choiced/erp_bellyquirk_pred_pref && value == "Never")
 			belly.release_guests()
-// APHELION EDIT CHANGE END

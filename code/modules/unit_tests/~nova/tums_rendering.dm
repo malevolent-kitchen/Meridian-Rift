@@ -1,4 +1,3 @@
-// APHELION EDIT ADDITION START - Tums appearance regressions
 /// Replacing an overlay at the same depth must immediately change the matching inset.
 /datum/unit_test/tums_overlay_replacement/Run()
 	var/mob/living/carbon/human/consistent/wearer = allocate(/mob/living/carbon/human/consistent)
@@ -299,4 +298,3 @@
 	TEST_ASSERT_EQUAL(inset.pixel_w, 4, "A shifted holder lost its offset")
 	TEST_ASSERT_EQUAL(length(inset.overlays), 2, "A shifted holder lost its children")
 	belly.remove_from_user(wearer)
-// APHELION EDIT ADDITION END

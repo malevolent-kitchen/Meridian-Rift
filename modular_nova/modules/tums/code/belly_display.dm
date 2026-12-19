@@ -1,4 +1,3 @@
-// APHELION EDIT CHANGE START - Tums rendering
 /// Previews draw directly on the dummy. Live wearers have one HUD per facing and size.
 /obj/item/belly_function/proc/clear_belly_overlays(mob/living/carbon/human/user)
 	if(!user || !overlay_south)
@@ -118,4 +117,3 @@
 		if(!QDELETED(belly))
 			belly.transfer_overlays = AA_MATCH_TARGET_OVERLAYS
 			belly.copy_overlays(src, TRUE)
-// APHELION EDIT CHANGE END

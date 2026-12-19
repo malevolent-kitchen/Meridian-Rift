@@ -174,7 +174,6 @@
 		if(label != interaction.name)
 			LAZYSET(labels, interaction.name, label)
 
-	// APHELION EDIT CHANGE START - Offer the same in-person interaction that try_nom can authorize.
 	if(ishuman(user) && ishuman(self) && HAS_TRAIT(user, TRAIT_PREDATORY))
 		var/mob/living/carbon/human/human_user = user
 		var/datum/quirk/belly/bellyquirk = human_user.get_quirk(/datum/quirk/belly)
@@ -182,7 +181,6 @@
 			LAZYADD(categories[MECHANICAL_CATEGORY], VORE_ACT)
 			descriptions[VORE_ACT] = "Put someone in your belly - if they're cool with it."
 			colors[VORE_ACT] = "red"
-	// APHELION EDIT CHANGE END
 
 	// Sort category contents once
 	for (var/category in categories)
@@ -340,13 +338,11 @@
 		var/interaction_id = params["interaction"]
 		// Vore is a bespoke interaction added programmatically until such time as a better setup is figured out.
 		if(interaction_id == VORE_ACT)
-			// APHELION EDIT CHANGE START - Recheck eligibility inside try_nom after any prompts.
 			if(!actor.Adjacent(target))
 				actor.show_message(span_warning("You can't eat someone with your mind- get next to them!"))
 				return FALSE
 			var/datum/quirk/belly/bellyquirk = actor.get_quirk(/datum/quirk/belly)
 			return bellyquirk?.the_bwelly?.try_nom(target, actor)
-			// APHELION EDIT CHANGE END
 		else
 			var/datum/interaction/interaction = GLOB.interaction_instances[interaction_id]
 			if(!interaction || !can_interact(interaction, actor))

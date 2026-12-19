@@ -1,10 +1,8 @@
-// APHELION EDIT CHANGE START - Share the original rounding-sensitive curve with preferences.
 /// Radius used by sprites and sounds after applying the relevant size multiplier.
 /proc/tums_volume(scaled_size)
 	if(scaled_size <= 0)
 		return 0
 	return ((scaled_size ** 1.5) / (4/3) / PI) ** (1/3)
-// APHELION EDIT CHANGE END
 
 /obj/item/belly_function
 	name = "bwelly"
@@ -36,7 +34,6 @@
 
 	var/mob/living/carbon/human/lastuser = null
 
-	// APHELION EDIT CHANGE START - Tums guest, sound and sprite state.
 	/// Each guest maps to their escape action.
 	var/list/datum/action/item_action/belly_menu/escape/escape_helpers
 	/// Player who accepted these guests. Cleared on the last departure.
@@ -105,9 +102,6 @@
 	var/sampled_x
 	var/sampled_y
 	var/sampled_color
-	// APHELION EDIT CHANGE END
-
-	// APHELION EDIT CHANGE START - Bundle each sound in the compiled resources for packaged deployments.
 
 	/// Full creaks, groans & similar (allow_sound_groans, full_cooldown)
 	var/static/list/full_sounds = list(
@@ -183,17 +177,12 @@
 		'modular_nova/modules/tums/sounds/sloshes/slosh2.ogg',
 	)
 
-	// APHELION EDIT CHANGE END
-
-	// APHELION EDIT CHANGE START - Only the front and sides share the selected layer.
 	var/horizontal_layer = UNIFORM_LAYER
 	var/south_layer = UNIFORM_LAYER
 	var/north_layer = BODY_BEHIND_LAYER
 	var/layer_mode = "Standard"
 	var/static/list/layer_options = list("Standard" = UNIFORM_LAYER, "Above Most Genitals" = UNIFORM_LAYER - 0.05, "Beneath Undersuit" = BODY_ADJ_LAYER)
-	// APHELION EDIT CHANGE END
 
-// APHELION EDIT CHANGE START - Tums guest and wearer lifetimes.
 /obj/item/belly_function/item_action_slot_check(slot, mob/user, datum/action/action)
 	if(!ishuman(user))
 		return FALSE
@@ -408,11 +397,9 @@
 	rendered_layer = horizontal_layer
 	rendered_species = species
 	refresh_overlays(user, size)
-// APHELION EDIT CHANGE END
 
 /// Refresh the sprite and advance sound cooldowns using the current fullness.
 /obj/item/belly_function/proc/belly_process(seconds_per_tick)
-	// APHELION EDIT CHANGE START - Only sample nutrition and appearance inputs when needed.
 	var/mob/living/carbon/human/user = loc
 	if(!istype(user) || QDELETED(user) || !user.dna?.species)
 		return
@@ -431,7 +418,6 @@
 	else
 		total_fullness = (tums_volume(fullness / 10 * sizemod_audio) / 3) + (fullness / 1000)
 		stuffed_temp = stuffed == fullness ? total_fullness : (tums_volume(stuffed / 10 * sizemod_audio) / 3) + (stuffed / 1000)
-	// APHELION EDIT CHANGE END
 
 	// Automatic sounds use separate cooldowns for each category.
 	if(allow_sound_groans && total_fullness >= 1)
@@ -449,7 +435,6 @@
 		if(stuff_major_cooldown < 0)
 			stuff_major_cooldown = rand(9, 60)
 			playsound_if_pref(user, pick(stuff_major), min(20 + round(total_fullness / 32, 1), 50), TRUE, frequency = rand(40000, 50000), pref_to_check = /datum/preference/toggle/erp/belly/sound_gurgles)
-	// APHELION EDIT CHANGE START - Discard a pending step if this sound no longer applies.
 	if(move_creak_cooldown < 0)
 		if(allow_sound_move_creaks && total_fullness >= 3)
 			move_creak_cooldown = rand(15, 60)
@@ -462,13 +447,10 @@
 			play_slosh()
 		else
 			move_slosh_cooldown = initial(move_slosh_cooldown)
-	// APHELION EDIT CHANGE END
 
-// APHELION EDIT CHANGE START - Keep the source mixture independent of each consumed breath.
 /obj/item/belly_function/handle_internal_lifeform(mob/lifeform_inside_me, breath_request)
 	var/datum/action/item_action/belly_menu/escape/helper = LAZYACCESS(escape_helpers, lifeform_inside_me)
 	if(!helper)
 		return ..()
 	if(breath_request > 0)
 		return helper.breath_template.copy()
-// APHELION EDIT CHANGE END

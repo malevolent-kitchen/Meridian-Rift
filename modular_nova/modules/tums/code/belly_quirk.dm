@@ -15,7 +15,6 @@
 	/// Local reference to our connected belly helper object.
 	var/obj/item/belly_function/the_bwelly
 
-// APHELION EDIT CHANGE START - One initialization path for spawn, previews and transfers.
 /// The active character must still have the quirk, even if a body swap kept the original helper.
 /datum/preferences/proc/belly_quirk_enabled()
 	return (/datum/quirk/belly::name in all_quirks) && tums_enabled()
@@ -81,4 +80,3 @@
 /datum/quirk/belly/Destroy()
 	. = ..()
 	QDEL_NULL(the_bwelly)
-// APHELION EDIT CHANGE END

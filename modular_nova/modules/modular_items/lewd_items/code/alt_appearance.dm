@@ -12,7 +12,6 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 	var/base_key = ""
 	/// The size of this ERP part.  Used for bellies, et al, so people can disable hyper stuff.
 	var/size
-	// APHELION EDIT CHANGE START - Tums - share static lookups and group the matching HUDs
 	/// HUDs on this target with the same layer, offsets and masks. Only the first subscribes to overlay changes.
 	var/list/inset_group
 
@@ -39,9 +38,7 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 		COMSIG_MOB_MIND_TRANSFERRED_INTO,
 		COMSIG_MOB_MIND_TRANSFERRED_OUT_OF,
 	)
-	// APHELION EDIT CHANGE END
 
-// APHELION EDIT CHANGE START - Tums - share the inset stack within a single rebuild
 /datum/atom_hud/alternate_appearance/erp/New(key, image/base_image, options = AA_TARGET_SEE_APPEARANCE, in_target, in_basekey, in_size, in_bodytype, list/inset_groups)
 	// Parent New checks visibility before this HUD is registered on its wearer.
 	target = in_target
@@ -124,7 +121,6 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 	QDEL_NULL(image)
 	target = null
 	return ..()
-// APHELION EDIT CHANGE END
 
 /datum/atom_hud/alternate_appearance/erp/track_mob(mob/new_viewer)
 	RegisterSignals(new_viewer, signals_registering, PROC_REF(check_hud), override = TRUE)
@@ -139,7 +135,6 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 
 /datum/atom_hud/alternate_appearance/erp/remove_atom_from_hud(atom/target_atom)
 	. = ..()
-	// APHELION EDIT ADDITION START - Tums
 	// unregister_atom also calls this for a departing viewer. Their own HUD can use the same key.
 	if(!.)
 		return FALSE
@@ -147,9 +142,7 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 	target_atom.set_hud_image_inactive(appearance_key)
 	if(!QDELETED(src))
 		qdel(src)
-	// APHELION EDIT ADDITION END
 
-// APHELION EDIT ADDITION START - Tums
 /// Keep only named, immutable sheets in the shared cache. Generated icons can change, and retaining
 /// every fitted or recolored variant here would keep its whole sheet alive for the rest of the round.
 /datum/atom_hud/alternate_appearance/erp/proc/get_masked_icon(image/source_overlay, mask_iconstate)
@@ -231,4 +224,3 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 			continue
 		parts[length(parts)] = peer.original_image
 		peer.image.overlays = parts
-// APHELION EDIT ADDITION END

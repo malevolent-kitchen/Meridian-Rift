@@ -4,7 +4,6 @@
 	desc = "You shouldn't see this! Yell at an admin!"
 	button_icon = 'modular_nova/modules/tums/icons/helpers.dmi'
 	button_icon_state = "bwelly"
-	// APHELION EDIT CHANGE START - Use the item action's target, ownership and trigger checks.
 	can_be_shared = FALSE
 
 /// The host can configure the helper or interact with all current guests.
@@ -223,4 +222,3 @@
 		var/pressure = maximum ? min(minimum + 5, (minimum + maximum) / 2) : minimum + 5
 		breath.set_gas(gas_type, pressure * BREATH_VOLUME / (R_IDEAL_GAS_EQUATION * breath.temperature))
 	return breath
-// APHELION EDIT CHANGE END

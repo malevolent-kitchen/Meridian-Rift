@@ -1,4 +1,3 @@
-// APHELION EDIT ADDITION START - Tums guest, quirk and consent regressions.
 /// Air and escape actions belong to one stay. Movement, deletion and release must all end it.
 /datum/unit_test/tums_guest_lifecycle/Run()
 	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human/consistent)
@@ -358,4 +357,3 @@
 	TEST_ASSERT_EQUAL(guest.loc, prompt, "The guest was not moved after mutual consent.")
 	qdel(host)
 	TEST_ASSERT(!QDELETED(guest) && guest.loc == run_loc_floor_bottom_left, "Deleting the host must leave the guest alive and free.")
-// APHELION EDIT ADDITION END

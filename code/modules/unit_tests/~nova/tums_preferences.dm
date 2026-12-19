@@ -1,4 +1,3 @@
-// APHELION EDIT ADDITION START - Tums preferences
 /// Use the real in-memory save tree and UI actions without opening a native window.
 /datum/tgui/tums_preferences
 	var/updates = 0
@@ -258,4 +257,3 @@
 		menu.ui_close(user)
 		TEST_ASSERT(prefs.load_character(1), "Could not reload the edited character.")
 		TEST_ASSERT_EQUAL(prefs.read_preference(/datum/preference/choiced/erp_vore_prey_pref), "Never", "Reloading restored withdrawn consent.")
-// APHELION EDIT ADDITION END

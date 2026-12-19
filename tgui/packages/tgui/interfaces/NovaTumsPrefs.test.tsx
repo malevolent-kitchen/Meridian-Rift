@@ -1,4 +1,3 @@
-// THIS IS AN APHELION UI FILE
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
