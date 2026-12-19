@@ -619,6 +619,7 @@ Moving interrupts
 	update_content_planes()
 	update_appearance()
 
+/* // APHELION EDIT REMOVAL START - MULTIZ_OVERLAYS
 /obj/structure/statue/custom/on_changed_z_level(turf/old_turf, turf/new_turf, same_z_layer, notify_contents)
 	if(same_z_layer)
 		return ..()
@@ -634,6 +635,21 @@ Moving interrupts
 	var/list/created = update_appearance_planes(list(content_ma), GET_TURF_PLANE_OFFSET(our_turf))
 	content_ma = created[1]
 
+*/ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START - MULTIZ_OVERLAYS
+/obj/structure/statue/custom/on_changed_z_level(turf/old_turf, turf/new_turf, same_z_layer, notify_contents)
+	if(!same_z_layer)
+		update_content_planes()
+	return ..()
+
+/obj/structure/statue/custom/proc/update_content_planes()
+	if(!content_ma)
+		return
+	// update_appearance installs the managed model. Only remap its planes here.
+	var/turf/our_turf = get_turf(src)
+	content_ma = offset_overlay_tree(content_ma.appearance, GET_TURF_PLANE_OFFSET(our_turf)) || content_ma
+
+// APHELION EDIT ADDITION END
 /obj/structure/statue/custom/update_overlays()
 	. = ..()
 	if(content_ma)

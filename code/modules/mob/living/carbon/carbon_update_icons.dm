@@ -65,6 +65,7 @@
 		update_z_overlays(0, rebuild)
 		sleep(0.3 SECONDS)
 
+/* // APHELION EDIT REMOVAL START - MULTIZ_OVERLAYS
 #define NEXT_PARENT_COMMAND "next_parent"
 /// Takes a list of mutable appearances
 /// Returns a list in the form:
@@ -230,6 +231,101 @@
 
 #undef NEXT_PARENT_COMMAND
 
+*/ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START - MULTIZ_OVERLAYS
+/// Replay the standing slots on a single snapshot. Equal-layer sprites draw in insertion order, including
+/// sprites outside the standing cache. Keep replacements separate so later slots cannot remove them.
+/mob/living/carbon/proc/update_z_overlays(new_offset, rebuild = FALSE)
+	var/list/remaining
+	var/list/replacements
+	for(var/index in 1 to length(overlays_standing))
+		var/group = overlays_standing[index]
+		if(!group || (islist(group) && !length(group)))
+			continue
+		if(!remaining)
+			remaining = overlays.Copy()
+			replacements = list()
+		overlays_standing[index] = update_appearance_planes(group, new_offset, remaining, replacements)
+	if(length(replacements))
+		remaining += replacements
+		apply_plane_overlays(src, remaining)
+
+/// Remap one group and return its mutable cache roots. Direct calls install the group immediately.
+/// A standing cache can include hidden clothing. Only replace roots that were actually on the mob.
+/atom/proc/update_appearance_planes(list/mutable_appearance/appearances, new_offset, list/remaining, list/replacements)
+	if(!appearances || (islist(appearances) && !length(appearances)))
+		return appearances
+	var/publish = isnull(remaining)
+	if(publish)
+		remaining = overlays.Copy()
+		replacements = list()
+	var/list/roots = islist(appearances) ? appearances.Copy() : list(appearances)
+	build_appearance_list(roots)
+	for(var/index in 1 to length(roots))
+		var/image/root = roots[index]
+		var/frozen = root.appearance
+		var/visible = remaining.Remove(frozen)
+		var/mutable_appearance/updated = offset_overlay_tree(frozen, new_offset)
+		// The cache owns mutable roots even when all descendants can be reused.
+		updated ||= new(frozen)
+		roots[index] = updated
+		if(visible || publish)
+			replacements += updated.appearance
+		// Keep the BYOND workaround for cached roots whose nested overlays can otherwise stick.
+		var/list/children = updated.overlays.Copy()
+		pass(children)
+
+	if(publish && length(replacements))
+		remaining += replacements
+		apply_plane_overlays(src, remaining)
+	return roots
+
+/// Copy only changed branches. A floating or unoffset parent can still contain a fixed-plane child.
+/// Returning null means the caller can keep the original frozen appearance at this exact position.
+/proc/offset_overlay_tree(mutable_appearance/source, new_offset)
+	var/mutable_appearance/updated
+	var/old_plane = source.plane
+	if(old_plane != FLOAT_PLANE)
+		var/base_plane = PLANE_TO_TRUE(old_plane)
+		var/new_plane = GET_NEW_PLANE(base_plane, new_offset)
+		if(old_plane != new_plane)
+			updated = new(source)
+			updated.plane = new_plane
+
+	for(var/use_underlays in FALSE to TRUE)
+		var/list/children = use_underlays ? source.underlays : source.overlays
+		if(!length(children))
+			continue
+		var/list/changed
+		var/index = 0
+		for(var/image/child as anything in children)
+			index++
+			if(!child || (child.plane == FLOAT_PLANE && !length(child.overlays) && !length(child.underlays)))
+				continue
+			var/mutable_appearance/replacement = offset_overlay_tree(child, new_offset)
+			if(!replacement)
+				continue
+			changed ||= children.Copy()
+			changed[index] = replacement.appearance
+		if(!changed)
+			continue
+		updated ||= new(source)
+		if(use_underlays)
+			updated.underlays = changed
+		else
+			updated.overlays = changed
+	return updated
+
+/// Apply the same overlay limits, observer notifications and accounting as add_overlay() once per stack.
+/proc/apply_plane_overlays(atom/target, list/stack)
+	STAT_START_STOPWATCH
+	target.overlays = stack
+	VALIDATE_OVERLAY_LIMIT(target)
+	POST_OVERLAY_CHANGE(target)
+	STAT_STOP_STOPWATCH
+	STAT_LOG_ENTRY(SSoverlays.stats, target.type)
+
+// APHELION EDIT ADDITION END
 /mob/living/carbon/regenerate_icons()
 	if(HAS_TRAIT(src, TRAIT_NO_TRANSFORM))
 		return
