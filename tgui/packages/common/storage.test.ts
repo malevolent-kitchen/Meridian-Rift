@@ -242,6 +242,7 @@ describe('the settings backup in byondstorage', () => {
   const ready = IFrameIndexedDbBackend.prototype.ready;
   const destroy = IFrameIndexedDbBackend.prototype.destroy;
   const BACKUP = 'meridian-panel-settings';
+  const TABS = 'meridian-chat-state';
 
   afterEach(() => {
     byond.storageCdn = cdn;
@@ -358,6 +359,85 @@ describe('the settings backup in byondstorage', () => {
     expect(await pump(proxy.get('panel-settings'))).toEqual({ fontSize: 16 });
     expect(seen.saved['panel-settings']).toEqual({ fontSize: 16 });
     expect(file.on).toBe(false);
+  });
+
+  it('recovers both settings and tabs after losing the iframe store', async () => {
+    const { file } = fakeByondStorage({});
+    const settings = { fontSize: 18, highlightText: 'engine' };
+    const tabs = { pages: ['main', 'radio'] };
+    const first = await proxyOver(migratedWith(settings));
+    await pump(first.proxy.get('panel-settings'));
+    await pump(first.proxy.get('chat-state'));
+    await first.proxy.set('chat-state', tabs);
+    await afterBackupDelay();
+    expect(file.on).toBe(false);
+
+    Object.assign(window, { hubStorage: undefined });
+    const { proxy, seen } = await proxyOver(() => ({}));
+    expect(await pump(proxy.get('panel-settings'))).toEqual(settings);
+    expect(await pump(proxy.get('chat-state'))).toEqual(tabs);
+    expect(seen.saved['chat-state']).toEqual(tabs);
+  });
+
+  it('keeps a failed tab backup read from authorizing a default save', async () => {
+    const tabs = { pages: ['main', 'radio'] };
+    const { file, saved } = fakeByondStorage({ [TABS]: tabs });
+    const { proxy, seen } = await proxyOver(migratedWith());
+    file.failOnce = TABS;
+    expect(await pump(proxy.get('chat-state'))).toBeUndefined();
+    await proxy.set('chat-state', { pages: ['main'] });
+    await afterBackupDelay();
+    expect(seen.writes).toEqual([]);
+    expect(saved(TABS)).toEqual(tabs);
+  });
+
+  it('keeps Meridian tabs separate from shared tabs during a CDN outage', async () => {
+    const tabs = { pages: ['main', 'radio'] };
+    const shared = { pages: ['main', 'other'] };
+    const { saved } = fakeByondStorage({ [TABS]: tabs, 'chat-state': shared });
+    const { proxy } = await proxyOver(() => ({}), false);
+    expect(await proxy.get('chat-state')).toEqual(tabs);
+    await proxy.set('chat-state', { pages: ['main'] });
+    expect(saved(TABS)).toEqual({ pages: ['main'] });
+    expect(saved('chat-state')).toEqual(shared);
+  });
+
+  it('preserves a different tab backup until an explicit import', async () => {
+    const recent = { pages: ['main', 'radio'] };
+    const old = { pages: ['main'] };
+    const { saved } = fakeByondStorage({ [TABS]: recent });
+    const { proxy } = await proxyOver((key) => ({
+      value: key === 'chat-state' ? old : true,
+    }));
+    const loaded = await proxy.get('chat-state');
+    await proxy.set('chat-state', loaded);
+    await afterBackupDelay();
+    await proxy.set('chat-state', { ...old });
+    await afterBackupDelay();
+    expect(saved(TABS)).toEqual(recent);
+
+    await proxy.allowSaving('chat-state');
+    await proxy.set('chat-state', old);
+    await afterBackupDelay();
+    expect(saved(TABS)).toEqual(old);
+  });
+
+  it('keeps the final tab layout when a save is still pending', async () => {
+    const { saved } = fakeByondStorage({});
+    const { proxy } = await proxyOver(migratedWith());
+    await pump(proxy.get('chat-state'));
+    const old = { pages: ['main'] };
+    const edited = { pages: ['main', 'ooc'] };
+    await proxy.set('chat-state', old);
+    await afterBackupDelay();
+    await proxy.set('chat-state', edited);
+    await proxy.set('chat-state', old);
+    await afterBackupDelay();
+    expect(saved(TABS)).toEqual(old);
+
+    await proxy.set('chat-state', edited);
+    await afterBackupDelay();
+    expect(saved(TABS)).toEqual(edited);
   });
 
   it('never imports legacy preferences when reading the backup throws', async () => {

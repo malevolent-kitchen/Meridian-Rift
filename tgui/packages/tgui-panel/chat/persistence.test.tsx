@@ -79,7 +79,12 @@ async function mount(data: Record<string, unknown>, pendingKey?: string) {
     },
   });
   const proxy = new StorageProxy();
-  for (const method of ['get', 'set', 'allowSaving'] as const) {
+  for (const method of [
+    'get',
+    'set',
+    'allowSaving',
+    'preventSaving',
+  ] as const) {
     spyOn(storage, method).mockImplementation(proxy[method].bind(proxy));
   }
   await act(async () => {
@@ -172,6 +177,23 @@ describe('chat startup and persistence', () => {
     expect(store.get(chatPagesAtom)).toEqual(['main', 'radio']);
     expect(saved('chat-state').pages).toEqual(['main', 'radio']);
   });
+
+  for (const rejected of [
+    { ...tabs, version: tabs.version + 1 },
+    { ...tabs, scrollTracking: 'invalid' },
+  ]) {
+    it(`preserves rejected version ${rejected.version} tabs across autosave and restart`, async () => {
+      spyOn(console, 'error').mockImplementation(() => {});
+      const { saved } = await mount({ 'chat-state': rejected });
+      expect(store.get(chatPagesAtom)).toEqual(['main']);
+      await act(async () => {
+        jest.advanceTimersByTime(MESSAGE_SAVE_INTERVAL);
+        roundrestart();
+      });
+      expect(saved('chat-state')).toEqual(rejected);
+      expect(saved('chat-messages')).toEqual([]);
+    });
+  }
 
   it('keeps an import when a panel read finishes late', async () => {
     const { saved, release } = await mount(

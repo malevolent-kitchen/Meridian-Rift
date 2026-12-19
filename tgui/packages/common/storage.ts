@@ -6,6 +6,8 @@
  * @license MIT
  */
 
+import { isEqual } from 'es-toolkit'; // APHELION EDIT ADDITION - CHAT_SETTINGS
+
 export const IMPL_UNAVAILABLE = 0; // APHELION EDIT ADDITION - CHAT_SETTINGS
 export const IMPL_HUB_STORAGE = 1;
 export const IMPL_IFRAME_INDEXED_DB = 2;
@@ -52,6 +54,11 @@ const SETTINGS_KEY = 'panel-settings';
  * and the iframe's store is in there, so every so often it comes back empty. byondstorage is kept outside of that folder
  */
 const SETTINGS_BACKUP_KEY = 'meridian-panel-settings';
+const TAB_BACKUP_KEY = 'meridian-chat-state';
+const backupKeys = new Map([
+  [SETTINGS_KEY, SETTINGS_BACKUP_KEY],
+  ['chat-state', TAB_BACKUP_KEY],
+]);
 /** How long byondstorage gets to turn on */
 const HUB_STORAGE_TIMEOUT = 2000;
 /** How long the settings have to sit unchanged before they're backed up, so dragging a slider is one save */
@@ -273,6 +280,8 @@ export class StorageProxy {
   // BYOND leaves a handle behind after disabling storage. Check it only at startup.
   private readonly hubStartedOn = testHubStorage();
   private settingsBackupTimer?: ReturnType<typeof setTimeout>;
+  private loadedTabs?: unknown;
+  private lastTabs?: unknown;
   // APHELION EDIT ADDITION END
 
   private log(level: StorageDiagnostic['level'], message: string) {
@@ -394,30 +403,40 @@ export class StorageProxy {
     const backend = await this.backendPromise;
     if (!backend) return undefined;
     try {
-      const panel = key === SETTINGS_KEY;
-      let value =
-        panel && Byond.storageCdn && backend instanceof HubStorageBackend
-          ? await readHubSettings(backend)
-          : await backend.get(key);
+      const backupKey = backupKeys.get(key);
+      let value: unknown;
+      if (
+        backupKey &&
+        Byond.storageCdn &&
+        backend instanceof HubStorageBackend
+      ) {
+        value =
+          key === SETTINGS_KEY
+            ? await readHubSettings(backend)
+            : await backend.get(backupKey);
+      } else {
+        value = await backend.get(key);
+      }
 
       if (backend instanceof IFrameIndexedDbBackend) {
         if (backend.isUnread(key)) return undefined;
-        if (panel && value !== undefined) {
+        if (key === SETTINGS_KEY && value !== undefined) {
           this.backUpSettings(value, true);
-        } else if (panel) {
+        } else if (backupKey && value === undefined) {
           // An unavailable backup must not authorize saving defaults.
-          value = await this.withHubStorage((hub) =>
-            hub.get(SETTINGS_BACKUP_KEY),
-          );
+          value = await this.withHubStorage((hub) => hub.get(backupKey));
           if (value === NO_ANSWER) {
             this.log(
               'warn',
-              "Couldn't check your backup. Settings won't be saved this session.",
+              key === SETTINGS_KEY
+                ? "Couldn't check your backup. Settings won't be saved this session."
+                : "Couldn't check your tab backup. Tab changes won't be saved this session.",
             );
             return undefined;
           }
           if (value !== undefined) await backend.set(key, value);
         }
+        if (backupKey === TAB_BACKUP_KEY) this.loadedTabs = value;
       }
 
       if (persistedStorageKeys.includes(key)) this.writable.add(key);
@@ -428,17 +447,36 @@ export class StorageProxy {
     }
   }
 
-  /** A load can fill an absent backup. Only an edit can replace one. */
   private backUpSettings(settings: unknown, onlyFilling = false): void {
     clearTimeout(this.settingsBackupTimer);
     this.settingsBackupTimer = setTimeout(() => {
-      this.withHubStorage(async (hub) => {
-        const backup = await hub.get(SETTINGS_BACKUP_KEY);
-        if (onlyFilling && backup !== undefined) return;
-        if (JSON.stringify(backup) === JSON.stringify(settings)) return;
-        await hub.set(SETTINGS_BACKUP_KEY, settings);
-      });
+      this.backUp(SETTINGS_BACKUP_KEY, settings, onlyFilling);
     }, SETTINGS_BACKUP_DELAY);
+  }
+
+  // Migration saves the loaded tabs, then chat autosaves every ten seconds.
+  private async backUpTabs(tabs: unknown): Promise<void> {
+    if (isEqual(tabs, this.lastTabs)) return;
+    const onlyFilling = isEqual(tabs, this.loadedTabs);
+    if (!onlyFilling) this.loadedTabs = undefined;
+    this.lastTabs = tabs;
+    const result = await this.backUp(TAB_BACKUP_KEY, tabs, onlyFilling);
+    if (result === NO_ANSWER && this.lastTabs === tabs) {
+      this.lastTabs = undefined;
+    }
+  }
+
+  /** A load can fill an absent backup. Only an edit can replace one. */
+  private backUp(key: string, value: unknown, onlyFilling: boolean) {
+    return this.withHubStorage(async (hub) => {
+      const backup = await hub.get(key);
+      if (onlyFilling && backup !== undefined) return;
+      if (!isEqual(backup, value)) await hub.set(key, value);
+    });
+  }
+
+  preventSaving(key: string): void {
+    this.writable.delete(key);
   }
 
   /** Apply an import after startup so a late read cannot undo it. */
@@ -447,6 +485,10 @@ export class StorageProxy {
     const backend = await this.backendPromise;
     for (const key of keys) {
       if (backend instanceof IFrameIndexedDbBackend) backend.markRead(key);
+      if (key === 'chat-state') {
+        this.loadedTabs = undefined;
+        this.lastTabs = undefined;
+      }
       this.writable.add(key);
     }
   }
@@ -455,16 +497,14 @@ export class StorageProxy {
     if (persistedStorageKeys.includes(key) && !this.writable.has(key)) return;
     const backend = await this.backendPromise;
     if (!backend) return;
-    if (
-      key === SETTINGS_KEY &&
-      Byond.storageCdn &&
-      backend instanceof HubStorageBackend
-    ) {
-      return backend.set(SETTINGS_BACKUP_KEY, value);
+    const backupKey = backupKeys.get(key);
+    if (backupKey && Byond.storageCdn && backend instanceof HubStorageBackend) {
+      return backend.set(backupKey, value);
     }
     await backend.set(key, value);
-    if (key === SETTINGS_KEY && backend instanceof IFrameIndexedDbBackend) {
-      this.backUpSettings(value);
+    if (backend instanceof IFrameIndexedDbBackend) {
+      if (key === SETTINGS_KEY) this.backUpSettings(value);
+      if (backupKey === TAB_BACKUP_KEY) this.backUpTabs(value);
     }
   }
   // APHELION EDIT ADDITION END

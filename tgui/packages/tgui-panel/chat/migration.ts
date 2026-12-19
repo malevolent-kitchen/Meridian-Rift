@@ -183,8 +183,8 @@ export function normalizeChatSettings(loaded: StoredChatSettings): {
 export function startChatStateMigration(state: StoredChatSettings): void {
   const parsed = storedSettingsSchema.safeParse(state);
   if (!parsed.success) {
-    console.error('Failed to parse stored chat settings:', parsed.error);
-    return;
+    // console.error('Failed to parse stored chat settings:', parsed.error); // APHELION EDIT REMOVAL - CHAT_SETTINGS
+    throw parsed.error; // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: return;
   }
   const { settings: loaded, dirty: wasInconsistent } = normalizeChatSettings(
     parsed.data,
