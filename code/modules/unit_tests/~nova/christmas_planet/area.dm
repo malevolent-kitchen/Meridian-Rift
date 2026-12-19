@@ -1114,8 +1114,18 @@
 		TEST_ASSERT(isturf(first.loc), "A rider was stranded in the air.")
 		if(!count)
 			TEST_ASSERT(giant.snow == 6 && giant.heading != heading && !length(giant.hits), "A miss should restart the same phrase with new winds.")
+	var/list/cone_targets = list()
+	var/list/missing_flavors = list(/obj/item/food/snowcones/lime, /obj/item/food/snowcones/red, /obj/item/food/snowcones)
+	for(var/obj/item/food/snowcones/cone in center)
+		allocated += cone
+		TEST_ASSERT(cone.throwing?.gentle && cone.throwing.target_turf != center, "Each snowcone should fly harmlessly away from the shell.")
+		cone_targets |= cone.throwing.target_turf
+		missing_flavors -= cone.type
+	TEST_ASSERT_EQUAL(length(cone_targets), 10, "The final hit should scatter ten snowcones in different directions.")
+	TEST_ASSERT(!length(missing_flavors), "The burst should include lime, cherry and flavorless snowcones.")
 	var/obj/structure/christmas_snowman/tiny = locate() in center
 	TEST_ASSERT(tiny && !giant.phase && !length(giant.trees) && !length(giant.lifts) && !length(giant.listeners), "The giant didn't leave a tiny snowman and clear its hazards.")
+	TEST_ASSERT_EQUAL("[tiny.transform]", "[matrix()]", "The snowman should appear upright at his original pixel size.")
 	TEST_ASSERT(!length(giant.whirls) && !length(giant.falls), "Hazards remained registered after reset.")
 	TEST_ASSERT(!length(crew - tiny.winners) && (spectator in tiny.winners) && !(distant in tiny.winners), "The reveal should reward riders and spectators through the twelfth tile.")
 	tiny.settle()
@@ -1125,8 +1135,8 @@
 	tiny.settle()
 	TEST_ASSERT_NULL(tiny.winners, "The same riders could earn the medal twice.")
 	tiny.settle()
-	TEST_ASSERT(tiny.ready && tiny.anchored && tiny.icon_state == "small", "The snowman should be standing and ready for a hug.")
-	TEST_ASSERT(tiny.transform.a == round(tiny.transform.a) && tiny.transform.a == tiny.transform.e, "The snowman stretches its pixels unevenly.")
+	TEST_ASSERT(tiny.ready && tiny.anchored && tiny.icon_state == "small", "The snowman should be ready for a hug.")
+	TEST_ASSERT_EQUAL("[tiny.transform]", "[matrix().Turn(LYING_ANGLE_EAST)]", "The snowman should fall onto his side without stretching.")
 	first.forceMove(near)
 	giant.attack_hand(first)
 	TEST_ASSERT(!giant.phase && !giant.alpha && giant.snowman == tiny, "The sleeping drift woke up during the snowman visit.")

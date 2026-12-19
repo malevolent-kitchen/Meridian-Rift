@@ -5,6 +5,17 @@
 	icon = 'modular_aphelion/modules/christmas_planet/icons/achievements.dmi'
 	icon_state = "snow_big_deal"
 
+/obj/structure/christmas_snow_anomaly/proc/scatter_snowcones()
+	var/list/flavors = list(/obj/item/food/snowcones/lime, /obj/item/food/snowcones/red, /obj/item/food/snowcones)
+	var/count = max(10, length(listeners))
+	var/start_angle = rand(0, 359)
+	for(var/i in 0 to count - 1)
+		var/cone_type = flavors[i % length(flavors) + 1]
+		var/obj/item/food/snowcones/cone = new cone_type(loc)
+		var/angle = start_angle + i * 360 / count
+		var/turf/target = get_turf_in_angle(angle, loc, rand(4, cone.throw_range))
+		cone.throw_at(target, cone.throw_range, 1, gentle = TRUE, quickstart = FALSE)
+
 /// A visitor can hug the snowman until the storm gathers again.
 /obj/structure/christmas_snowman
 	name = "tiny snowman"
@@ -25,7 +36,6 @@
 	if(!giant)
 		return INITIALIZE_HINT_QDEL
 	storm = giant
-	transform = matrix().Scale(2)
 	pixel_z = 3
 	var/mutable_appearance/glow = mutable_appearance(icon, "warm")
 	glow.transform = matrix().Scale(1.3)
@@ -48,7 +58,8 @@
 	if(ready || icon_state != "small")
 		return
 	icon_state = "up"
-	new /obj/effect/temp_visual/christmas_surprise(loc)
+	var/obj/effect/temp_visual/christmas_surprise/surprise = new(loc)
+	surprise.pixel_z = -7
 	animate(src, pixel_w = 3, time = 0.05 SECONDS, loop = 5)
 	animate(pixel_w = -3, time = 0.1 SECONDS)
 	animate(pixel_w = 0, time = 0.05 SECONDS)
@@ -60,6 +71,7 @@
 	ready = TRUE
 	icon_state = "small"
 	underlays.Cut()
+	animate(src, transform = matrix().Turn(LYING_ANGLE_EAST), pixel_z = 0, time = UPDATE_TRANSFORM_ANIMATION_TIME, easing = SINE_EASING)
 	storm.stream.stop_track()
 	var/list/eligible = winners
 	winners = null
@@ -79,7 +91,7 @@
 /// Fade the sleeping drift back in around the snowman. All timers die with him.
 /obj/structure/christmas_snowman/proc/coalesce()
 	ready = FALSE
-	animate(src, transform = matrix().Scale(0.45), alpha = 0, time = 1 SECONDS, easing = SINE_EASING)
+	animate(src, transform = transform.Scale(0.45), alpha = 0, time = 1 SECONDS, easing = SINE_EASING)
 	animate(storm, alpha = 255, time = 1 SECONDS, easing = SINE_EASING)
 	QDEL_IN(src, 1 SECONDS)
 

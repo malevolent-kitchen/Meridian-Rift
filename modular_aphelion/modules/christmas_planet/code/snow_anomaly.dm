@@ -773,6 +773,7 @@
 		alpha = 0
 		reset_pose()
 		new /obj/effect/temp_visual/christmas_wave(loc)
+		scatter_snowcones()
 	else
 		pose()
 		recoil()
