@@ -112,7 +112,6 @@
 	// Succeed on the retry, with the server a tick late.
 	giant.stage = "recover"
 	giant.snow = 0
-	giant.hits = new /list(giant.required_hits)
 	giant.round_end = world.time - 2
 	giant.deadline = giant.round_end
 	giant.advance(list())
@@ -128,7 +127,6 @@
 	var/second_id = stream.playback_id
 	giant.stage = "recover"
 	giant.snow = 0
-	giant.hits = new /list(giant.required_hits)
 	giant.next_stage(list())
 	TEST_ASSERT_EQUAL(giant.phase, 3, "The second shell did not break.")
 	TEST_ASSERT_EQUAL(stream.playback_id, second_id, "The third phase restarted the second recording.")

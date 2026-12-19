@@ -775,23 +775,23 @@
 	var/mob/living/distant = allocate(/mob/living/carbon/human/consistent, get_ranged_target_turf(center, SOUTH, 13))
 	for(var/i in 3 to 9)
 		crew += allocate(/mob/living/carbon/human/consistent, center)
-	// A five-rider clearing misses with one or two hits. Then play two rounds of each group size.
-	var/list/targets = list(1, 1, 2, 2, 3, 3, 4, 4, 4)
+	// Miss once, then test solo, simultaneous, capped and phase-ending volleys.
+	var/list/volleys = list(0, 1, 2, 3, 4, 2, 5, 7, 9)
 	var/scoring_impacts = 0
-	for(var/attempt in 1 to 21)
-		var/count = attempt <= 3 ? min(attempt, 2) : 1 + ((attempt - 4) % 9)
-		var/list/team = crew.Copy(1, count + 1)
-		var/list/players = attempt <= 3 ? crew.Copy(1, 6) : team
-		var/layers = (3 - giant.phase) * 6 + giant.snow
+	for(var/attempt in 1 to length(volleys))
+		var/count = volleys[attempt]
+		var/list/players = crew.Copy(1, max(count, 1) + 1)
+		var/damage = min(giant.snow, count, 3)
+		var/layers = giant.snow
 		var/heading = giant.heading
 		TEST_ASSERT_EQUAL(giant.stage, "sweep", "Expected a crosswind on round [attempt].")
 		meter.refresh(giant)
 		TEST_ASSERT_EQUAL(meter.icon_state, "layers[giant.snow]", "Wrong shell at the start of round [attempt].")
 		TEST_ASSERT_EQUAL(length(giant.trees), giant.phase == 3 ? 3 : 2, "Wrong tree count.")
-		for(var/mob/living/member as anything in team)
+		for(var/mob/living/member as anything in players)
 			member.forceMove(center)
 		giant.deadline = world.time
-		giant.advance(team)
+		giant.advance(players)
 		TEST_ASSERT_EQUAL(giant.stage, "raise", "No warning ahead of the slam.")
 		TEST_ASSERT_EQUAL(length(giant.columns), giant.phase == 1 ? 4 : 3, "Wrong number of moving tornadoes.")
 		// Use the northernmost column to stay clear of both trees flanking the center.
@@ -800,19 +800,19 @@
 			if(!column || option.y > column.y)
 				column = option
 		TEST_ASSERT(column.start != column.destination, "The updraft was stationary.")
-		for(var/mob/living/member as anything in team)
+		for(var/mob/living/member as anything in players)
 			member.forceMove(column.loc)
-		giant.advance(team)
-		TEST_ASSERT_EQUAL(length(giant.lifts), count, "Missing a passenger on [attempt].")
+		giant.advance(players)
+		TEST_ASSERT_EQUAL(length(giant.lifts), length(players), "Missing a passenger on [attempt].")
 		var/obj/effect/christmas_lift/ride = first.loc
 		SEND_SIGNAL(first, COMSIG_MOB_CLICKON, giant, click)
 		TEST_ASSERT(!ride.launched && !ride.whirl, "An updraft became a launcher.")
 		giant.stage_start = world.time - 1
 		giant.deadline = world.time
-		giant.advance(team)
+		giant.advance(players)
 		TEST_ASSERT_EQUAL(giant.stage, "slam", "Missing shockwave.")
 		giant.deadline = world.time
-		giant.advance(team)
+		giant.advance(players)
 		TEST_ASSERT_EQUAL(giant.stage, "scatter", "Missing icicle volley.")
 		TEST_ASSERT(isturf(first.loc) && length(giant.falls) <= (giant.phase == 1 ? 1 : 3), "The same landing produced multiple icicles.")
 		var/obj/effect/christmas_fall/marked = giant.falls[1]
@@ -823,8 +823,7 @@
 		giant.advance(players)
 		TEST_ASSERT_EQUAL(marked.loc, shadow, "An icicle followed a rider.")
 		TEST_ASSERT_EQUAL(giant.stage, "spin", "Missing launch window.")
-		TEST_ASSERT_EQUAL(giant.required_hits, targets[length(players)], "Wrong target for [length(players)] riders.")
-		TEST_ASSERT_EQUAL(length(giant.whirls), max(3, giant.required_hits), "Too few launch points for independent hits.")
+		TEST_ASSERT_EQUAL(length(giant.whirls), count >= 7 ? 4 : 3, "Wrong number of launch points.")
 		TEST_ASSERT_EQUAL(giant.deadline, giant.round_end - (giant.phase == 1 ? 0.5 : 1.5) SECONDS, "Wrong launch window.")
 		if(giant.phase > 1)
 			var/window = giant.deadline - giant.stage_start
@@ -835,10 +834,10 @@
 		for(var/obj/effect/christmas_whirl/option as anything in giant.whirls)
 			if(!whirl || option.y > whirl.y)
 				whirl = option
-		for(var/mob/living/member as anything in team)
+		for(var/mob/living/member as anything in players)
 			member.forceMove(whirl.loc)
 		giant.advance(players)
-		if(attempt == 1)
+		if(!count)
 			ride = first.loc
 			TEST_ASSERT(istype(ride), "The first rider missed the low whirlwind.")
 			SEND_SIGNAL(first, COMSIG_MOB_KEYDOWN, "Space")
@@ -847,9 +846,8 @@
 			first.forceMove(shadow)
 			giant.advance(players)
 			TEST_ASSERT(first in giant.powder, "The fallen pile did not replenish powder.")
-			first.forceMove(whirl.loc)
-			giant.advance(players)
-		for(var/mob/living/member as anything in team)
+		for(var/index in 1 to count)
+			var/mob/living/member = players[index]
 			ride = member.loc
 			TEST_ASSERT(istype(ride) && ride.whirl == whirl && !ride.launched, "A rider missed the low wind.")
 			for(var/tick in 1 to 50)
@@ -871,14 +869,16 @@
 				giant.impact(ride)
 			ride.advance(world.time + 1.5 SECONDS)
 			TEST_ASSERT(whirl.spent && whirl.invisibility == INVISIBILITY_ABSTRACT, "A hit left the launch point open.")
-			if(length(giant.hits) <= giant.required_hits)
+			if(index <= damage)
 				scoring_impacts++
 			TEST_ASSERT_EQUAL(giant.soft_cry_next, scoring_impacts % 2, "Only scoring impacts should alternate the cry.")
 		TEST_ASSERT_EQUAL(length(giant.hits), count, "Each player must get just one impact.")
-		TEST_ASSERT_EQUAL((3 - giant.phase) * 6 + giant.snow, layers - (attempt > 3), "Wrong layer damage.")
+		TEST_ASSERT_EQUAL(giant.snow, layers - damage, "Wrong layer damage for [count] riders.")
+		TEST_ASSERT_EQUAL(length(giant.snowballs), giant.alpha ? damage : 0, "Only scoring hits should trigger retaliation.")
+		TEST_ASSERT_EQUAL(giant.core_open(), (count < 3 && layers > damage), "The aim cue disagrees with the damage limit.")
 		meter.refresh(giant)
 		TEST_ASSERT(meter.icon_state == "layers[giant.snow]" && (meter.icon_state in shell_states), "Wrong or missing shell sprite after round [attempt].")
-		if(attempt <= 3)
+		if(!count)
 			var/start = giant.stage_start
 			var/window = giant.deadline - start
 			giant.next_stage(players)
@@ -895,7 +895,7 @@
 		giant.advance(players)
 		visitors -= list(spectator, distant)
 		TEST_ASSERT(isturf(first.loc), "A rider was stranded in the air.")
-		if(attempt <= 3)
+		if(!count)
 			TEST_ASSERT(giant.snow == 6 && giant.heading != heading && !length(giant.hits), "A miss should restart the same phrase with new winds.")
 	var/obj/structure/christmas_snowman/tiny = locate() in center
 	TEST_ASSERT(tiny && !giant.phase && !length(giant.trees) && !length(giant.lifts) && !length(giant.listeners), "The giant didn't leave a tiny snowman and clear its hazards.")
@@ -923,32 +923,7 @@
 	TEST_ASSERT_EQUAL(giant.phase, 1, "Couldn't restart the encounter after the snowman left.")
 	TEST_ASSERT_EQUAL(first.health, health, "The dance caused damage.")
 
-	// A late join can't raise the bar and departures can only remove impossible hits.
-	giant.stage = "scatter"
-	giant.update_players(crew)
-	giant.next_stage(crew)
-	TEST_ASSERT_EQUAL(giant.required_hits, 4, "The new encounter did not count the whole crew.")
-	giant.update_players(pair)
-	TEST_ASSERT(giant.required_hits == 2 && giant.snow == 6, "Departures left an impossible target or broke a layer without a hit.")
-	giant.update_players(crew)
-	TEST_ASSERT_EQUAL(giant.required_hits, 2, "Late arrivals raised the target before the next volley.")
-	giant.hits += first
-	second.Stun(1 SECONDS)
-	giant.update_players(pair)
-	TEST_ASSERT(giant.required_hits == 2 && giant.snow == 6, "A temporary stun counted as a departure.")
-	second.SetStun(0)
-	giant.update_players(list())
-	TEST_ASSERT_EQUAL(giant.snow, 6, "An empty clearing awarded damage.")
-	giant.update_players(list(first))
-	TEST_ASSERT(giant.required_hits == 1 && giant.snow == 5, "The returning rider lost their earlier hit.")
-	giant.update_players(crew)
-	giant.update_players(list(first))
-	TEST_ASSERT_EQUAL(giant.snow, 5, "Re-entering the clearing broke a second layer.")
-
 	giant.practice = TRUE
-	giant.hits.Cut()
-	giant.scale_volley(crew, opening = TRUE)
-	TEST_ASSERT_EQUAL(giant.required_hits, 1, "Practice should always require one hit.")
 	giant.finish()
 	TEST_ASSERT(giant.snowman && !length(giant.snowman.winners), "Practice awarded medal eligibility.")
 	giant.practice = FALSE
