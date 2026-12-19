@@ -31,7 +31,7 @@
 	desc = "Free fishing rods, all lined up for the borrowing."
 	icon = 'modular_aphelion/modules/christmas_planet/icons/fishing_nook.dmi'
 	loan_type = /obj/item/fishing_rod
-	limit_message = "one rod per guest!"
+	limit_message = "you got one already!"
 
 /obj/structure/christmas_lake_worm_bin
 	name = "worm bin"
@@ -46,7 +46,7 @@
 	if(. || !user.can_perform_action(src))
 		return
 	if(TIMER_COOLDOWN_RUNNING(user, type))
-		balloon_alert(user, "wait a bit")
+		balloon_alert(user, "wait a bit!")
 		return TRUE
 	TIMER_COOLDOWN_START(user, type, /obj/item/bait_can/worm::cooldown_time)
 	user.put_in_hands(new /obj/item/food/bait/worm(drop_location()))
