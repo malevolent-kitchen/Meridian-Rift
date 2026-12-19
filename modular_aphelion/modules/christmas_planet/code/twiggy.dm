@@ -23,22 +23,89 @@
 	create_storage(max_slots = 30, max_specific_storage = WEIGHT_CLASS_BULKY, max_total_storage = 120)
 
 /atom/movable/screen/fullscreen/valley_viewer
-	icon = 'modular_aphelion/modules/christmas_planet/icons/viewfinder.dmi'
-	icon_state = "lenses"
+	icon = 'icons/blanks/480x480.dmi'
+	icon_state = "nothing"
+	plane = HUD_PLANE
+	appearance_flags = APPEARANCE_UI | KEEP_TOGETHER
 	alpha = 0
+	var/atom/movable/screen/valley_panorama/panorama
+
+/atom/movable/screen/fullscreen/valley_viewer/Initialize(mapload)
+	. = ..()
+	// Keep the mask and scenery under the same transform, including on widescreen.
+	overlays += mutable_appearance('modular_aphelion/modules/christmas_planet/icons/viewfinder.dmi', "lenses")
+
+/atom/movable/screen/fullscreen/valley_viewer/Destroy()
+	QDEL_NULL(panorama)
+	return ..()
 
 /// Only show the magnified ridge if nobody interrupted the view.
 /atom/movable/screen/fullscreen/valley_viewer/proc/focus()
-	var/list/scenery = list()
-	for(var/column in 4 to 10)
-		for(var/row in 0 to 4)
-			var/mutable_appearance/tile = mutable_appearance('modular_aphelion/modules/christmas_planet/icons/valley.dmi', "ridge-[column]-[row]")
-			tile.transform = matrix().Scale(2)
-			tile.pixel_x = 224 + (column - 7) * 64
-			tile.pixel_y = 204 + (2 - row) * 64
-			scenery += tile
-	underlays = scenery
+	panorama = new
+	vis_contents += panorama
+	mouse_opacity = MOUSE_OPACITY_OPAQUE
+	var/mutable_appearance/hint = mutable_appearance()
+	hint.maptext_width = 480
+	hint.maptext_height = 14
+	hint.maptext_y = 90
+	hint.maptext = MAPTEXT("<div align='center' style='color: #b7c8d1'>Click either lens to pan. Click the crosshair to leave.</div>")
+	overlays += hint
 	animate(src, transform = matrix(transform).Scale(1.12), time = 0.6 SECONDS, easing = SINE_EASING | EASE_OUT)
+
+/atom/movable/screen/fullscreen/valley_viewer/Click(location, control, params)
+	if(usr.screens["valley_viewer"] != src || !panorama)
+		return
+	var/list/click = params2list(params)
+	var/x_pos = text2num(click[ICON_X])
+	var/y_pos = text2num(click[ICON_Y])
+	if(!x_pos || y_pos < 112 || y_pos > 368)
+		return
+	if(abs(x_pos - 240) <= 16)
+		if(abs(y_pos - 240) <= 16)
+			usr.clear_fullscreen("valley_viewer", FALSE)
+		return
+	panorama.pan(x_pos < 240 ? WEST : EAST, usr.ckey)
+
+/// Share the ridge art, but let each viewer slide it independently behind the lenses.
+/atom/movable/screen/valley_panorama
+	icon = 'modular_aphelion/modules/christmas_planet/icons/valley_rift.dmi'
+	icon_state = "clear"
+	pixel_x = -64
+	pixel_y = 298
+	appearance_flags = PIXEL_SCALE
+	vis_flags = VIS_INHERIT_PLANE | VIS_INHERIT_LAYER | VIS_UNDERLAY
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	var/sighting_ends_at = 0
+
+/atom/movable/screen/valley_panorama/Initialize(mapload)
+	. = ..()
+	var/static/list/scenery
+	if(!scenery)
+		scenery = list()
+		var/matrix/zoom = matrix().Scale(2)
+		for(var/column in 2 to 12)
+			for(var/row in 0 to 3)
+				var/mutable_appearance/tile = mutable_appearance('modular_aphelion/modules/christmas_planet/icons/valley.dmi', "ridge-[column]-[row]")
+				tile.transform = zoom
+				tile.pixel_x = 224 + (column - 7) * 64 - pixel_x
+				tile.pixel_y = 320 - row * 64 - pixel_y
+				scenery += tile
+	underlays = scenery
+
+/// Only the first pan west starts the sighting. The client plays it through even if the viewer turns away.
+/atom/movable/screen/valley_panorama/proc/pan(direction, viewer_key)
+	var/static/list/witnesses = list()
+	var/const/pan_step = 144
+	var/offset = clamp(pixel_w + (direction == WEST ? pan_step : -pan_step), -pan_step, pan_step)
+	if(offset == pixel_w)
+		return FALSE
+	animate(src, pixel_w = offset, time = 0.6 SECONDS, easing = SINE_EASING)
+	if(offset <= 0 || !viewer_key || witnesses[viewer_key])
+		return FALSE
+	witnesses[viewer_key] = TRUE
+	sighting_ends_at = world.time + 10 SECONDS
+	flick("sighting", src)
+	return TRUE
 
 /obj/structure/valley_viewer
 	name = "scenic viewer"
@@ -76,8 +143,16 @@
 			user.clear_fullscreen("valley_viewer", FALSE)
 			return
 		lenses.focus()
-		do_after(user, 3 SECONDS, target = src, show_progress = FALSE)
-	if(!QDELETED(user) && user.screens["valley_viewer"] == lenses)
+		var/list/targets = list(src, lenses)
+		if(do_after(user, 20 SECONDS, target = targets, timed_action_flags = IGNORE_SLOWDOWNS, show_progress = FALSE) && !QDELETED(lenses))
+			// Give a late discovery time to finish without extending the view on every pan.
+			var/remaining = lenses.panorama.sighting_ends_at - world.time
+			if(remaining > 0)
+				do_after(user, remaining, target = targets, timed_action_flags = IGNORE_SLOWDOWNS, show_progress = FALSE)
+	if(QDELETED(user))
+		qdel(lenses)
+	else if(!QDELETED(lenses) && user.screens["valley_viewer"] == lenses)
+		lenses.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 		user.clear_fullscreen("valley_viewer", 0.3 SECONDS)
 
 /mob/living/basic/pet/twiggy

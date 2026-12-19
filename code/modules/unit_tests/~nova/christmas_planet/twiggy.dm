@@ -99,6 +99,42 @@
 	TEST_ASSERT_EQUAL(kits, 2, "Expected one pair of winter kits.")
 	TEST_ASSERT(!COOLDOWN_FINISHED(thief, playtime), "Twiggy stopped ambushing visitors after the kits arrived.")
 
+/datum/unit_test/christmas_valley_viewer/Run()
+	var/obj/structure/valley_viewer/viewer = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	var/mob/living/carbon/human/visitor = allocate(/mob/living/carbon/human/consistent, get_step(viewer, NORTH))
+	// The sanity bonus can reduce a slow test dummy's action delay to zero and close the viewer before the click.
+	visitor.add_or_update_variable_actionspeed_modifier(/datum/actionspeed_modifier/base, multiplicative_slowdown = 1)
+	INVOKE_ASYNC(viewer, TYPE_PROC_REF(/obj/structure/valley_viewer, look_out), visitor)
+	var/atom/movable/screen/fullscreen/valley_viewer/lenses = visitor.screens["valley_viewer"]
+	TEST_ASSERT(lenses && !lenses.panorama, "The valley appeared before the viewer focused.")
+	var/deadline = world.time + 5 SECONDS
+	UNTIL(lenses?.panorama || world.time >= deadline)
+	var/atom/movable/screen/valley_panorama/scene = lenses?.panorama
+	TEST_ASSERT(scene && !scene.pixel_w, "The view should start centered.")
+	var/old_usr = usr
+	usr = visitor
+	lenses.Click(null, null, "icon-x=120;icon-y=90")
+	usr = old_usr
+	TEST_ASSERT_EQUAL(scene.pixel_w, 0, "Clicking the instructions panned the view.")
+	var/visitor_key = REF(visitor)
+	TEST_ASSERT(scene.pan(WEST, visitor_key), "The first pan west didn't open the rift.")
+	var/left = scene.pixel_w
+	TEST_ASSERT(left > 0, "Panning left didn't reveal the western sky.")
+	TEST_ASSERT(!scene.pan(WEST, visitor_key), "Panning at the edge restarted the sighting.")
+	TEST_ASSERT_EQUAL(scene.pixel_w, left, "The view went beyond the ridge.")
+	usr = visitor
+	lenses.Click(null, null, "icon-x=360;icon-y=240")
+	usr = old_usr
+	TEST_ASSERT_EQUAL(scene.pixel_w, 0, "Panning back didn't recenter the view.")
+	TEST_ASSERT(!scene.pan(WEST, visitor_key), "Panning back to the rift replayed it.")
+	qdel(visitor)
+	sleep(2)
+	TEST_ASSERT(QDELETED(lenses) && QDELETED(scene), "The viewer outlived its visitor.")
+	var/atom/movable/screen/valley_panorama/reopened = allocate(__IMPLIED_TYPE__)
+	TEST_ASSERT(!reopened.pan(WEST, visitor_key), "Looking again replayed the sighting.")
+	reopened.pan(EAST, visitor_key)
+	TEST_ASSERT(reopened.pan(WEST, REF(viewer)), "One visitor consumed another visitor's sighting.")
+
 /datum/unit_test/christmas_twiggy_gift/Run()
 	var/mob/living/basic/pet/twiggy/thief = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
 	thief.stash = allocate(/obj/structure/twiggy_stash, get_step(thief, NORTH))
