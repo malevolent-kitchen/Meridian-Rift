@@ -79,26 +79,35 @@
 	var/list/reenter = json_decode(url_decode(visitor.update(mixer.sources, lodge, 80, now + 2 SECONDS)))
 	TEST_ASSERT_EQUAL(reenter["payload"]["personal"], "start", "Leaving the village kept an old playhead.")
 
-	// Let the mixer see the file end before the fight processes its last recovery tick.
+	// Retry a volley twice and then repeat the round, without replacing the audio.
 	giant.phase = 1
 	giant.snow = 1
 	giant.abandoned = world.time + 20 SECONDS
-	giant.music_epoch = world.time - 126.52 SECONDS
-	giant.begin_breath(world.time - 22.89 SECONDS, FALSE)
-	TEST_ASSERT(abs(giant.round_end - world.time) < 0.1 && stream.playback_id == session, "The switch cue shifted or a normal phrase restarted playback.")
-	stream.started_at -= first["duration_ds"]
+	giant.begin_breath(world.time - 22.89 SECONDS)
+	TEST_ASSERT(abs(giant.round_end - world.time) < 0.1 && stream.playback_id == session, "The switch cue shifted or a normal round restarted playback.")
+	giant.stage = "spin"
+	giant.spin_repeats = 0
+	giant.stage_start = world.time - 4 SECONDS
+	giant.deadline = world.time
+	var/opening_start = stream.started_at
+	for(var/repeat in 1 to 2)
+		giant.next_stage(list())
+		TEST_ASSERT(giant.spin_repeats == repeat && abs(giant.round_end - world.time - repeat * 4 SECONDS) < 0.1, "The extra launch window changed.")
+		TEST_ASSERT(stream.playback_id == session && stream.started_at == opening_start, "A missed launch rewound the recording.")
+		TEST_ASSERT_NULL(rider.update(mixer.sources, center, 80, now + repeat * 4 SECONDS), "A missed launch interrupted a listener.")
+
+	// The panel loops at the actual file boundary, even during a long fight.
+	stream.started_at -= first["duration_ds"] * 2
 	mixer.process()
 	TEST_ASSERT(stream.track == first && stream.playback_id == session, "The mixer changed tracks before the volley resolved.")
 	giant.stage = "recover"
 	giant.deadline = world.time
+	giant.round_end = world.time
 	giant.advance(list())
-	TEST_ASSERT(stream.track == first && stream.playback_id != session, "Missing the last volley did not seek back into the first recording.")
-	TEST_ASSERT(abs(REALTIMEOFDAY - stream.started_at - 103.63 SECONDS) < 2, "The retry missed the start of the sixth phrase.")
+	TEST_ASSERT(abs(giant.round_end - world.time - 22.89 SECONDS) < 0.1, "The sixth round did not repeat on schedule.")
+	TEST_ASSERT(stream.track == first && stream.playback_id == session, "A failed round restarted the music.")
 	TEST_ASSERT_NULL(muted.update(mixer.sources, center, 100, REALTIMEOFDAY), "A retry undid Stop Sounds.")
-	var/list/retry = json_decode(url_decode(rider.update(mixer.sources, center, 80, now + 4 SECONDS)))
-	var/list/repeated = retry["payload"]["snowMusic"]
-	TEST_ASSERT(retry["payload"]["id"] == stream.playback_id && retry["payload"]["url"] == first["url"], "The retry did not issue a fresh start for the same recording.")
-	TEST_ASSERT(repeated["session"] == session && repeated["part"] == 1, "The retry changed encounters or recordings.")
+	TEST_ASSERT_NULL(rider.update(mixer.sources, center, 80, now + 12 SECONDS), "A failed round interrupted playback.")
 
 	// Succeed on the retry, with the server a tick late.
 	giant.stage = "recover"
@@ -117,13 +126,24 @@
 	TEST_ASSERT_EQUAL(message["payload"]["volume"], 0.125, "A late arrival at the corner heard the wrong score volume.")
 	TEST_ASSERT(abs(message["payload"]["offset"] - 5.2) < 0.2, "The late listener missed the current cue.")
 	var/second_id = stream.playback_id
-	giant.phase = 3
-	giant.snow = 6
-	giant.begin_breath(world.time, FALSE)
+	giant.stage = "recover"
+	giant.snow = 0
+	giant.hits = new /list(giant.required_hits)
+	giant.next_stage(list())
+	TEST_ASSERT_EQUAL(giant.phase, 3, "The second shell did not break.")
 	TEST_ASSERT_EQUAL(stream.playback_id, second_id, "The third phase restarted the second recording.")
 	TEST_ASSERT_NULL(late.update(mixer.sources, corner, 100, REALTIMEOFDAY + 7 SECONDS), "The third phase sent an unnecessary start.")
-	giant.begin_breath(world.time, TRUE)
-	TEST_ASSERT(stream.playback_id != second_id && abs(REALTIMEOFDAY - stream.started_at - 95.20 SECONDS) < 2, "A third-phase miss sought to the wrong phrase.")
+	giant.stage = "spin"
+	giant.spin_repeats = 0
+	giant.stage_start = world.time - 4 SECONDS
+	giant.deadline = world.time
+	var/second_start = stream.started_at
+	giant.next_stage(list())
+	TEST_ASSERT_EQUAL(giant.deadline, world.time + 2 SECONDS, "The shorter launch retry changed.")
+	giant.stage = "recover"
+	giant.next_stage(list())
+	TEST_ASSERT(stream.playback_id == second_id && stream.started_at == second_start, "A third-phase miss rewound the music.")
+	TEST_ASSERT_NULL(late.update(mixer.sources, corner, 100, REALTIMEOFDAY + 10 SECONDS), "A third-phase retry sent a playback change.")
 	giant.finish()
 	var/obj/structure/christmas_snowman/tiny = locate() in center
 	TEST_ASSERT(tiny && stream.track == second, "The reveal cut off the last notes.")
@@ -140,8 +160,10 @@
 	mixer.stop_all()
 	TEST_ASSERT(!background.track, "An admin stop left the village loop playing.")
 	giant.phase = 1
-	giant.begin_breath(world.time, TRUE)
-	TEST_ASSERT(!stream.track, "A retry restarted music after an admin stop.")
+	giant.snow = 0
+	giant.stage = "recover"
+	giant.next_stage(list())
+	TEST_ASSERT(giant.phase == 2 && !stream.track, "A phase change restarted music after an admin stop.")
 	COOLDOWN_RESET(stream, start_cooldown)
 	TEST_ASSERT(stream.start_score(giant, ids), "Could not start the empty-clearing check.")
 	giant.abandoned = world.time

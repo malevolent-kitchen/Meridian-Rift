@@ -3,8 +3,7 @@ import { createLogger } from 'tgui/logging';
 
 const logger = createLogger('ItemMusic');
 const driftLimit = 0.35;
-const retryFade = 75;
-const maxRetryTail = 150;
+const fadeGrace = 75;
 
 type SnowMusic = {
   part: 0 | 1 | 2;
@@ -78,7 +77,9 @@ function transition(from?: SnowMusic, to?: SnowMusic) {
   if (!from || !to) return 0;
   if (!from.part) return to.part ? 500 : 0;
   if (!to.part) return 750;
-  return from.session === to.session && from.part === to.part ? retryFade : 0;
+  return from.session === to.session && from.part === 1 && to.part === 2
+    ? 750
+    : 0;
 }
 
 /** Give a cold decoder a bounded head start. The outgoing deadline is
@@ -89,12 +90,13 @@ function crossfade(
   previousId: number,
   duration: number,
   received: number,
-  target: number,
+  startVolume: number,
 ) {
   const initial = outgoing?.volume ?? 0;
-  // If the load stalls, begin fading the old passage after one retry window.
-  let start = received + retryFade;
-  let deadline = received + (duration === retryFade ? maxRetryTail : duration);
+  let target = startVolume;
+  let tailVolume = initial;
+  let start = received + fadeGrace;
+  const deadline = received + duration;
   let playingAt: number | undefined;
   let cancelled = false;
   let timer: number | undefined;
@@ -120,13 +122,13 @@ function crossfade(
       Math.max(0, (now - start) / (deadline - start)),
     );
     if (outgoing) {
-      outgoing.volume = initial * (1 - progress);
+      outgoing.volume = tailVolume * (1 - progress);
       if (progress === 1) retire();
     }
     if (playingAt !== undefined) {
       const gain = Math.min(
         1,
-        (now - playingAt) / Math.max(retryFade, deadline - playingAt),
+        (now - playingAt) / Math.max(fadeGrace, deadline - playingAt),
       );
       incoming.volume = target * gain;
       if (gain === 1) {
@@ -149,10 +151,12 @@ function crossfade(
       playingAt = performance.now();
       window.clearTimeout(timer);
       start = Math.min(start, playingAt);
-      deadline = Math.min(deadline, start + duration);
       step();
     },
     volume(value: number) {
+      // The two tracks can have different base gains. Scale the fading track
+      // by the slider change without boosting it above its original level.
+      tailVolume = startVolume ? initial * Math.min(1, value / startVolume) : 0;
       target = value;
       window.clearTimeout(timer);
       step();
@@ -165,28 +169,33 @@ function crossfade(
   };
 }
 
-/** A speculative load never plays, and must yield its slot to a real retry. */
-function prepareNext(cue: SnowMusic, seconds: number) {
-  if (
-    cue.part !== 1 ||
-    !cue.nextUrl ||
-    cue.warmAt === undefined ||
-    seconds < cue.warmAt ||
-    warmedSession === cue.session ||
-    fade
-  )
-    return;
-  warmedSession = cue.session;
-  const audio = new Audio();
-  standby = audio;
-  audio.volume = 0;
-  audio.preload = 'auto';
-  audio.onerror = () => {
-    if (standby !== audio) return;
-    standby = null;
-    release(audio);
+/** Prepare the second recording once. Only the server can start it. */
+function prepareNext(
+  currentTrack: HTMLAudioElement,
+  cue: SnowMusic,
+  elapsed: () => number,
+) {
+  const { nextUrl, warmAt, session } = cue;
+  if (!nextUrl || warmAt === undefined || warmedSession === session) return;
+
+  const warm = () => {
+    // A listener can join on a later loop, close to the phase change.
+    if (currentTrack !== current || elapsed() < warmAt || fade) return;
+    currentTrack.ontimeupdate = null;
+    warmedSession = session;
+    const audio = new Audio();
+    standby = audio;
+    audio.volume = 0;
+    audio.preload = 'auto';
+    audio.onerror = () => {
+      if (standby !== audio) return;
+      standby = null;
+      release(audio);
+    };
+    audio.src = nextUrl;
   };
-  audio.src = cue.nextUrl;
+  currentTrack.ontimeupdate = warm;
+  warm();
 }
 
 /** One item channel, independent of the admin music player. */
@@ -201,19 +210,21 @@ export function itemMusic(message: MusicMessage) {
     return;
   }
   if (selection?.id === message.id) {
-    // Mute must silence the outgoing passage as well as the new track.
-    if (!message.volume && selection.snowMusic) {
-      stopItemMusic();
-      return;
-    }
-    if (fade) fade.volume(message.volume);
+    if (selection.snowMusic && !message.volume) stopItemMusic();
+    else if (fade) fade.volume(message.volume);
     else if (current) current.volume = message.volume;
     return;
   }
-  if (!('url' in message)) return;
+  if ('url' in message) startTrack(message);
+}
 
-  const received = performance.now();
+function startTrack(message: Start) {
   const cue = message.snowMusic;
+  if (cue && !message.volume) {
+    stopItemMusic();
+    return;
+  }
+  const received = performance.now();
   const previous = selection;
   const duration = transition(previous?.snowMusic, cue);
   fade?.cancel();
@@ -233,6 +244,8 @@ export function itemMusic(message: MusicMessage) {
       ? current
       : null;
   if (!old) release(current, previous?.id);
+  // A fading boss track may finish, but must never start another lap.
+  else if (previous?.snowMusic?.part) old.loop = false;
   playing = false;
   const audio = prepared ?? new Audio();
   selection = message;
@@ -256,20 +269,29 @@ export function itemMusic(message: MusicMessage) {
   };
   audio.onerror = fail;
   audio.preload = 'auto';
+
+  const position = () => message.offset + (performance.now() - received) / 1000;
+  audio.loop = !!(message.personal || cue?.part);
+  let sync = true;
+  audio.onwaiting = () => {
+    if (current !== audio) return;
+    playing = false;
+    if (!audio.seeking) sync = true;
+  };
+  audio.onplaying = () => {
+    if (current !== audio) return;
+    playing = true;
+    if (!audio.loop && sync) {
+      sync = false;
+      followClock(audio, position);
+    }
+    fade?.play();
+  };
   if (message.personal) {
-    audio.onwaiting = () => {
-      if (current === audio) playing = false;
-    };
     if (message.personal === 'start' || bookmark?.id !== message.id) {
       bookmark = { id: message.id, seconds: 0 };
     }
     const seconds = bookmark.seconds;
-    audio.loop = true;
-    audio.onplaying = () => {
-      if (current !== audio) return;
-      playing = true;
-      fade?.play();
-    };
     audio.onloadedmetadata = () => {
       if (current !== audio) return;
       if (seconds > 0 && seconds < audio.duration) audio.currentTime = seconds;
@@ -279,7 +301,6 @@ export function itemMusic(message: MusicMessage) {
     return;
   }
 
-  const position = () => message.offset + (performance.now() - received) / 1000;
   const ended = () => {
     if (current !== audio) return;
     fade?.cancel();
@@ -290,56 +311,39 @@ export function itemMusic(message: MusicMessage) {
   const load = () => {
     if (current !== audio) return;
     audio.onloadedmetadata = null;
-    const target = position();
-    if (target >= audio.duration) {
+    // A long battle can span several loops. Join at the shared offset once,
+    // then let the decoder run uninterrupted through retries and buffering.
+    const target = audio.loop ? position() % audio.duration : position();
+    if (!Number.isFinite(target) || target >= audio.duration) {
       ended();
       return;
     }
     audio.currentTime = target;
+    if (cue?.part === 1) prepareNext(audio, cue, position);
     audio.play().catch(fail);
-  };
-  // The playing event can precede decoder output. Correct a stall once,
-  // after the media clock advances, without triggering a seek loop.
-  let sync = true;
-  const boss = !!cue?.part;
-  audio.onwaiting = () => {
-    if (current !== audio) return;
-    playing = false;
-    if (!audio.seeking) sync = true;
-  };
-  audio.onplaying = () => {
-    if (current !== audio) return;
-    playing = true;
-    fade?.play();
-    if (!sync) return;
-    sync = false;
-    const started = audio.currentTime;
-    if (cue) prepareNext(cue, started);
-    let needsCorrection = true;
-    audio.ontimeupdate = () => {
-      if (current !== audio || !playing || audio.seeking) return;
-      const target = position();
-      const drift = target - audio.currentTime;
-      if (needsCorrection) {
-        if (audio.currentTime <= started) return;
-        needsCorrection = false;
-        if (!boss) audio.ontimeupdate = null;
-        if (Math.abs(drift) > driftLimit) {
-          audio.currentTime = Math.min(target, audio.duration);
-          return;
-        }
-      }
-      if (!boss) return;
-      if (cue) prepareNext(cue, audio.currentTime);
-      // A loaded decoder can lose time without a waiting event. Catch up
-      // gently instead of skipping a beat on an uninterrupted recording.
-      if (drift > 0.12 && audio.playbackRate === 1) audio.playbackRate = 1.02;
-      if (drift < 0.06 && audio.playbackRate !== 1) audio.playbackRate = 1;
-    };
   };
   audio.onended = ended;
   // A prepared element may have delivered loadedmetadata before confirmation.
   if (prepared && audio.readyState > 0) load();
   else audio.onloadedmetadata = load;
   if (!prepared) audio.src = message.url;
+}
+
+// A corrective seek for shared, non-looping music must not start another seek.
+function followClock(audio: HTMLAudioElement, position: () => number) {
+  const started = audio.currentTime;
+  audio.ontimeupdate = () => {
+    if (
+      current !== audio ||
+      !playing ||
+      audio.seeking ||
+      audio.currentTime <= started
+    )
+      return;
+    audio.ontimeupdate = null;
+    const target = position();
+    if (Math.abs(audio.currentTime - target) > driftLimit) {
+      audio.currentTime = Math.min(target, audio.duration);
+    }
+  };
 }

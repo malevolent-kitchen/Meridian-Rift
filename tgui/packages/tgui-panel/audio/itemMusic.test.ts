@@ -121,6 +121,21 @@ it('corrects a stall once and avoids a seek loop', () => {
   expect(audio.ontimeupdate).toBeNull();
 });
 
+it('waits for shared playback to resume before correcting a stall', () => {
+  const audio = created[0];
+  audio.onloadedmetadata!();
+  audio.onplaying!();
+  audio.onwaiting!();
+  now += 900;
+  audio.currentTime += 0.1;
+  audio.ontimeupdate!();
+  expect(audio.currentTime).toBeCloseTo(15.1);
+  audio.onplaying!();
+  audio.currentTime += 0.1;
+  audio.ontimeupdate!();
+  expect(audio.currentTime).toBeCloseTo(15.9);
+});
+
 it('corrects a slow initial seek once after the audio clock advances', () => {
   const audio = created[0];
   audio.onloadedmetadata!();
@@ -328,62 +343,67 @@ function clock() {
   };
 }
 
-it('blends each confirmed retry once, advancing the new clock through the overlap', () => {
+it('joins either boss loop at the decoded offset, including a slow load across the end', () => {
+  const tick = clock();
+  for (const track of [first, second]) {
+    itemMusic({ ...track, offset: 3 * 126.52 - 0.1 });
+    const loop = created.at(-1)!;
+    loop.duration = 126.52;
+    tick(350);
+    loop.onloadedmetadata!();
+    loop.onplaying!();
+    expect(loop.loop).toBe(true);
+    expect(loop.currentTime).toBeCloseTo(0.25);
+    expect(loop.play).toHaveBeenCalledTimes(1);
+    stopItemMusic();
+  }
+});
+
+it('keeps the same playhead and speed through a stall, duplicate start and natural wrap', () => {
+  const tick = clock();
+  for (const track of [first, second]) {
+    itemMusic(track);
+    const loop = playing(created.at(-1)!);
+    tick(600);
+    loop.currentTime += 0.1;
+    loop.ontimeupdate?.();
+    expect(loop.currentTime).toBeCloseTo(track.offset + 0.1);
+    loop.onwaiting!();
+    tick(1500);
+    loop.onplaying!();
+    loop.currentTime += 0.2;
+    loop.ontimeupdate?.();
+    expect(loop.currentTime).toBeCloseTo(track.offset + 0.3);
+    itemMusic({ ...track, volume: 0.03, offset: 35 });
+    loop.currentTime = 0.05;
+    tick(180000);
+    loop.ontimeupdate?.();
+    expect(loop.currentTime).toBe(0.05);
+    expect(loop.volume).toBe(0.03);
+    expect(loop.playbackRate).toBe(1);
+    expect(loop.pause).not.toHaveBeenCalled();
+    expect(loop.play).toHaveBeenCalledTimes(1);
+    stopItemMusic();
+  }
+});
+
+it('blends the two recordings once even when the first is mid-loop', () => {
   const tick = clock();
   itemMusic(first);
   const old = playing(created[1]);
-  itemMusic({ ...first, id: 4 });
-  const next = created[2];
+  itemMusic(second);
   tick(60);
-  playing(next);
-  expect(next.currentTime).toBeCloseTo(13.21);
+  const next = playing(created[2]);
+  expect(next.currentTime).toBeCloseTo(0.06);
   expect(next.volume).toBe(0);
-  next.currentTime += 0.0375;
-  tick(37.5);
+  tick(345);
   expect(next.volume).toBeCloseTo(0.05);
   expect(old.volume).toBeCloseTo(0.05);
-  itemMusic({ ...first, id: 4, volume: 0.08 });
-  next.onplaying?.();
-  expect(next.volume).toBeCloseTo(0.04);
-  tick(37.5);
+  itemMusic({ ...second, volume: 0.08 });
+  tick(345);
   expect(old.src).toBe('');
   expect(next.volume).toBeCloseTo(0.08);
-  expect(next.currentTime).toBeCloseTo(13.2475);
   expect(next.play).toHaveBeenCalledTimes(1);
-  itemMusic({ ...first, id: 6 });
-  const again = playing(created[3]);
-  tick(75);
-  expect(next.src).toBe('');
-  expect(again.volume).toBeCloseTo(0.1);
-  expect(again.play).toHaveBeenCalledTimes(1);
-});
-
-it('bounds a cold retry even without metadata and corrects a slow seek once', () => {
-  const tick = clock();
-  itemMusic(second);
-  const old = playing(created[1]);
-  itemMusic({ ...second, id: 6, offset: 12.245 });
-  tick(150);
-  expect(old.src).toBe('');
-  tick(350);
-  const late = playing(created[2]);
-  expect(late.currentTime).toBeCloseTo(12.745);
-  tick(600);
-  late.currentTime += 0.1;
-  late.ontimeupdate?.();
-  expect(late.currentTime).toBeCloseTo(13.345);
-  expect(late.volume).toBeCloseTo(0.1);
-});
-
-it('never adds the load delay to the retry cutoff', () => {
-  const tick = clock();
-  itemMusic(first);
-  const old = playing(created[1]);
-  itemMusic({ ...first, id: 6 });
-  tick(100);
-  playing(created[2]);
-  tick(50);
-  expect(old.src).toBe('');
 });
 
 it('bookmarks the outgoing village at release and fades back from that position', () => {
@@ -409,6 +429,37 @@ it('bookmarks the outgoing village at release and fades back from that position'
   expect(returned.volume).toBeCloseTo(0.06);
 });
 
+it('scales both sides of the village return when the listener turns the volume down', () => {
+  const tick = clock();
+  itemMusic(first);
+  const boss = playing(created[1]);
+  itemMusic(village);
+  const loop = playing(created[2]);
+  tick(375);
+  itemMusic({ id: village.id, volume: 0.006 });
+  expect(boss.volume).toBeCloseTo(0.005, 5);
+  expect(loop.volume).toBeCloseTo(0.003, 5);
+  itemMusic({ id: village.id, volume: village.volume });
+  expect(boss.volume).toBeCloseTo(0.05, 5);
+  expect(loop.volume).toBeCloseTo(0.03, 5);
+  tick(375);
+  expect(boss.src).toBe('');
+  expect(loop.volume).toBe(village.volume);
+});
+
+it('reduces the old track even before the next track can play', () => {
+  const tick = clock();
+  itemMusic(village);
+  const loop = playing(created[1]);
+  itemMusic(first);
+  tick(50);
+  itemMusic({ id: first.id, volume: 0.01 });
+  expect(loop.volume).toBeCloseTo(0.006, 5);
+  expect(created[2].volume).toBe(0);
+  tick(450);
+  expect(loop.src).toBe('');
+});
+
 it('releases stalled village transitions on schedule and preserves a suspended bookmark', () => {
   const tick = clock();
   itemMusic(village);
@@ -426,7 +477,7 @@ it('releases stalled village transitions on schedule and preserves a suspended b
   expect(playing(created[4]).currentTime).toBe(42);
 });
 
-it('prepares only after the threshold and waits for confirmation even at natural end', () => {
+it('keeps the spare silent across loops until the server changes recordings', () => {
   const tick = clock();
   itemMusic({ ...first, offset: 103 });
   const one = playing(created[1]);
@@ -434,6 +485,7 @@ it('prepares only after the threshold and waits for confirmation even at natural
   one.currentTime = 103.2;
   one.ontimeupdate?.();
   expect(created).toHaveLength(2);
+  tick(500);
   one.currentTime = 103.7;
   one.ontimeupdate?.();
   const standby = created[2];
@@ -441,42 +493,57 @@ it('prepares only after the threshold and waits for confirmation even at natural
   expect(standby.volume).toBe(0);
   standby.readyState = 1;
   standby.duration = 182;
-  standby.onloadedmetadata?.();
-  one.onended!();
-  tick(20000);
+  one.currentTime = 0.1;
+  tick(180000);
+  one.ontimeupdate?.();
+  expect(one.loop).toBe(true);
+  expect(one.play).toHaveBeenCalledTimes(1);
+  expect(one.pause).not.toHaveBeenCalled();
   expect(standby.play).not.toHaveBeenCalled();
   itemMusic({ ...second, offset: 0.2 });
   expect(created).toHaveLength(3);
   expect(standby.play).toHaveBeenCalledTimes(1);
   expect(standby.currentTime).toBeCloseTo(0.2);
+  standby.onplaying!();
+  tick(750);
   itemMusic({ ...second, offset: 95.2 });
+  expect(standby.loop).toBe(true);
   expect(standby.play).toHaveBeenCalledTimes(1);
   expect(standby.volume).toBe(0.1);
-  standby.onended!();
-  tick(2500);
-  expect(created).toHaveLength(3);
-  itemMusic(village);
-  const loop = playing(created[3]);
-  tick(375);
-  expect(loop.volume).toBeCloseTo(0.03);
+  expect(one.src).toBe('');
 });
 
-it('evicts the silent preload for a last-phrase miss and never warms twice', () => {
+it('warms immediately for a late arrival on a later loop', () => {
+  clock();
+  itemMusic({ ...first, offset: 130 });
+  const loop = created[1];
+  loop.duration = 126.52;
+  loop.onloadedmetadata!();
+  loop.onplaying!();
+  expect(loop.currentTime).toBeCloseTo(3.48);
+  expect(created[2].src).toBe(second.url);
+  expect(created[2].play).not.toHaveBeenCalled();
+});
+
+it('lets the outgoing boss recording end without looping into the next track', () => {
   const tick = clock();
-  itemMusic({ ...first, offset: 115 });
-  const old = playing(created[1]);
-  const standby = created[2];
-  old.onended!();
-  itemMusic({ ...first, id: 4, offset: 103.63 });
-  expect(standby.src).toBe('');
-  expect(standby.play).not.toHaveBeenCalled();
-  const retry = playing(created[3]);
-  tick(250);
-  retry.ontimeupdate?.();
-  expect(created).toHaveLength(4);
-  expect(retry.src).toBe(first.url);
-  itemMusic(second);
-  expect(playing(created[4]).src).toBe(second.url);
+  for (const track of [second, village]) {
+    itemMusic(first);
+    const old = playing(created.at(-1)!);
+    old.currentTime = old.duration - 0.1;
+    itemMusic(track);
+    const next = playing(created.at(-1)!);
+    expect(old.loop).toBe(false);
+    expect(next.loop).toBe(true);
+    tick(100);
+    old.onended!();
+    tick(650);
+    expect(old.src).toBe('');
+    expect(next.src).toBe(track.url);
+    expect(next.volume).toBe(track.volume);
+    expect(next.pause).not.toHaveBeenCalled();
+    stopItemMusic();
+  }
 });
 
 it('matches a preload by both encounter and URL and handles unready metadata', () => {
@@ -501,7 +568,7 @@ it('matches a preload by both encounter and URL and handles unready metadata', (
 });
 
 it('drops failed speculation without disturbing the live track or retrying the preload', () => {
-  clock();
+  const tick = clock();
   itemMusic({ ...first, offset: 110 });
   const live = playing(created[1]);
   const spare = created[2];
@@ -511,7 +578,9 @@ it('drops failed speculation without disturbing the live track or retrying the p
   expect(spare.src).toBe('');
   expect(created).toHaveLength(3);
   itemMusic(second);
-  expect(playing(created[3]).volume).toBe(0.1);
+  const next = playing(created[3]);
+  tick(750);
+  expect(next.volume).toBe(0.1);
 });
 
 it('ignores stale callbacks on another interruption, including a rejected play', async () => {
@@ -525,14 +594,14 @@ it('ignores stale callbacks on another interruption, including a rejected play',
   playing(boss);
   tick(200);
   const stale = boss.onplaying!;
-  itemMusic({ ...first, id: 4 });
-  const retry = playing(created[3]);
+  itemMusic(second);
+  const next = playing(created[3]);
   expect(loop.src).toBe('');
   expect(boss.volume).toBeCloseTo(0.04);
   stale();
   await Promise.resolve();
-  tick(75);
-  expect(retry.volume).toBe(0.1);
+  tick(750);
+  expect(next.volume).toBe(0.1);
   expect(boss.src).toBe('');
   itemMusic({ ...village, personal: 'resume' });
   expect(playing(created[4]).currentTime).toBe(12);
@@ -578,15 +647,24 @@ it('clears the outgoing passage on mute and ignores an obsolete volume packet', 
   const tick = clock();
   itemMusic(first);
   const old = playing(created[1]);
-  itemMusic({ ...first, id: 4 });
+  itemMusic(second);
   const next = playing(created[2]);
   tick(30);
   itemMusic({ id: 3, volume: 0 });
   expect(old.src).toBe(first.url);
-  itemMusic({ id: 4, volume: 0 });
+  itemMusic({ id: second.id, volume: 0 });
   tick(80);
   expect(old.src).toBe('');
   expect(next.src).toBe('');
+});
+
+it('does not leave an audible tail on a muted replacement start', () => {
+  clock();
+  itemMusic(first);
+  const old = playing(created[1]);
+  itemMusic({ ...village, volume: 0 });
+  expect(old.src).toBe('');
+  expect(created).toHaveLength(2);
 });
 
 it('defers a late preload until the village has let go of the spare', () => {
@@ -655,26 +733,4 @@ it('retires an outgoing decoder that stalls during the overlap', () => {
   playing(created[2]);
   old.onwaiting?.();
   expect(old.src).toBe('');
-});
-
-it('recovers gradual boss clock loss without a second seek or a new start', () => {
-  const tick = clock();
-  itemMusic(second);
-  const boss = playing(created[1]);
-  tick(200);
-  boss.currentTime = 0.18;
-  boss.ontimeupdate?.();
-  expect(boss.playbackRate).toBe(1);
-  tick(20000);
-  boss.currentTime = 19.8;
-  boss.ontimeupdate?.();
-  expect(boss.currentTime).toBe(19.8);
-  expect(boss.playbackRate).toBeGreaterThan(1);
-  expect(boss.playbackRate).toBeLessThanOrEqual(1.02);
-  tick(20000);
-  boss.currentTime = 40.15;
-  boss.ontimeupdate?.();
-  expect(boss.playbackRate).toBe(1);
-  expect(boss.play).toHaveBeenCalledTimes(1);
-  expect(boss.volume).toBe(0.1);
 });

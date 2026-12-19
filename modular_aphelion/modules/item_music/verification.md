@@ -46,11 +46,9 @@ Meridian uses the existing TGUI panel and an operator catalog. The measurements 
 
 The panel discards old music commands from the initial queue. It requests one update only if it discards a command. Repeated starts for the same playback ID update volume without restarting playback or retrying a failed download.
 
-For snow music, the first recording can include a catalog URL and a time to prepare the next recording. The spare stays silent until a matching start arrives. A retry takes priority over that preload. A natural end never advances the score. Village transitions take 500 ms into battle and 750 ms on return. A retry blends for 75 ms and retires the old passage within 150 ms of receiving the cue. A stop releases both elements. Suspension keeps the personal bookmark.
+Each boss recording loops locally from start to finish. A late listener joins at the elapsed time modulo the decoded duration. Once playback starts, attack retries, clock drift and buffering never trigger a seek or a speed change. The attack schedule runs independently. Ordinary shared tracks still compensate for slow starts and stalls.
 
-Personal loops use the browser media clock directly. Shared playback compensates for slow starts and stalls. After a start or a stall, the player waits for the clock to advance. It corrects an error of more than 350 ms once. This limit prevents a loop of repeated seeks. The client clock excludes the network delay of the original command.
-
-During a boss recording, the media clock can also fall behind without a stall event. If the delay exceeds 120 ms, the panel temporarily plays at 1.02× speed with the browser's pitch correction. It returns to normal below 60 ms. This keeps the recording continuous. It does not change the server's attack deadlines or affect other music.
+The first recording can include a catalog URL and a time to prepare the second. The spare stays silent until a matching start arrives. The switch to the second recording takes 750 ms. It keeps playing through the third phase. Village transitions take 500 ms into battle and 750 ms on return. Lowering the volume during a fade reduces both tracks. A stop releases both elements. Suspension keeps the personal bookmark.
 
 ## Capacity
 
