@@ -29,7 +29,7 @@
 	TEST_ASSERT(istype(spot, /datum/component/fishing_spot/christmas_lake), "Missing the local fishing spot.")
 	var/datum/fish_source/pond = spot.fish_source
 	TEST_ASSERT_EQUAL(length(pond.fish_table), 8, "Unexpected catch table.")
-	TEST_ASSERT_EQUAL(pond.fish_table[/obj/item/fish/yule_log], 2, "Wrong log weight.")
+	TEST_ASSERT_EQUAL(pond.fish_table[/obj/item/fish/yule_log], 3, "Wrong log weight.")
 	TEST_ASSERT_EQUAL(pond.fish_table[/obj/item/fish/aurora_trout], 6, "Wrong trout weight.")
 	TEST_ASSERT_EQUAL(pond.fish_table[/obj/item/fish/candlefin_smelt], 20, "Wrong smelt weight.")
 	var/list/anglers = list()
@@ -103,6 +103,7 @@
 	TEST_ASSERT_NULL(weights[/obj/item/fish/pike], "A carnivore took fruit.")
 	var/obj/item/fish/candlefin_smelt/smelt = allocate(__IMPLIED_TYPE__)
 	TEST_ASSERT(HAS_TRAIT(smelt, TRAIT_FISHING_BAIT), "Smelt can't be used as bait.")
+	TEST_ASSERT_EQUAL(smelt.check_bait(/obj/item/fish/yule_log), 2, "Yule Logs should favor candlefin smelt.")
 	var/obj/item/fish/yule_log/log_fish = allocate(__IMPLIED_TYPE__)
 	log_fish.update_size_and_weight(10, 100)
 	TEST_ASSERT(HAS_TRAIT(log_fish, TRAIT_NEEDS_TWO_HANDS), "A small log could be carried one-handed.")

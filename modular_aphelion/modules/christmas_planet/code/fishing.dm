@@ -19,7 +19,7 @@
 		/obj/item/fish/pike = 8,
 		FISHING_DUD = 8,
 		/obj/item/fish/aurora_trout = 6,
-		/obj/item/fish/yule_log = 2,
+		/obj/item/fish/yule_log = 3,
 	)
 
 /datum/fish_source/ice_fishing/christmas_lake/dispense_reward(reward_path, mob/fisherman, atom/fishing_spot, obj/item/fishing_rod/rod)

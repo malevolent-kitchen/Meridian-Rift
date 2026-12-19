@@ -61,6 +61,7 @@
 	average_size = 165
 	average_weight = 4000
 	beauty = FISH_BEAUTY_GREAT
+	favorite_bait = list(/obj/item/fish/candlefin_smelt)
 	fish_movement_type = /datum/fish_movement/slow
 
 /obj/item/fish/yule_log/update_size_and_weight(new_size = average_size, new_weight = average_weight, update_materials = TRUE)
