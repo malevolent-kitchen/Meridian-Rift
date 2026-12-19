@@ -26,7 +26,8 @@
 		return
 	if(istype(player.loc, /obj/item/belly_function) && !preferences.tums_prey_mode())
 		preferences.leave_belly()
-	SStgui.get_open_ui(player, GLOB.erp_belly_prefshelper)?.send_update()
+	var/datum/tgui/editor = SStgui.get_open_ui(player, GLOB.erp_belly_prefshelper)
+	editor?.send_update()
 
 /// Update active participation as well as viewing, without changing saved child settings.
 /datum/preferences/proc/tums_master_changed()
@@ -36,8 +37,9 @@
 			leave_belly()
 		var/datum/quirk/belly/quirk = wearer.get_quirk(/datum/quirk/belly)
 		quirk?.process(0)
-	if(/datum/quirk/belly::name in all_quirks)
-		character_preview_view?.update_body()
+	// Preview rendering can open the AI portrait picker. Preference callbacks must never wait for it.
+	if(character_preview_view && (/datum/quirk/belly::name in all_quirks))
+		INVOKE_ASYNC(character_preview_view, TYPE_PROC_REF(/atom/movable/screen/map_view/char_preview, update_body))
 	refresh_belly_visibility()
 
 /datum/preference/toggle/master_erp_preferences/apply_to_client_updated(client/client, value)
