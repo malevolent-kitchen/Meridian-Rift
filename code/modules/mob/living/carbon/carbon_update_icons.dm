@@ -269,7 +269,13 @@
 	STAT_LOG_ENTRY(SSoverlays.stats, type)
 
 /**
- * A floating parent can contain children on explicit planes.
+ * A floating parent can contain children on explicit planes. 
+ * Walks through all those nested overlays and underlays, correcting their planes wherever necessary.
+
+ * The optimization is that it only rebuilds the parts that actually need changing. Everything else is reused. It also leaves the original appearances untouched, since other sprites might be sharing them.
+
+ * Previously, the code would flatten and rebuild the entire structure. Now it can surgically replace just the affected branches.
+ * This relatively cheaply makes sure every part of a sprite renders on the correct floor when moving between Z-levels.
  *
  * Arguments:
  * * source - Frozen appearance to inspect, including its overlays and underlays.
