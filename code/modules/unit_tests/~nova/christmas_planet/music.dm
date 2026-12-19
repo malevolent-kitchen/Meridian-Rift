@@ -25,6 +25,8 @@
 	var/arrival_time = background.started_at
 	var/list/intro = json_decode(url_decode(visitor.update(mixer.sources, lodge, 80, arrival_time)))
 	TEST_ASSERT_EQUAL(intro["payload"]["personal"], "start", "The village must start at the beginning for each visitor.")
+	var/list/village = intro["payload"]["snowMusic"]
+	TEST_ASSERT(village && village["part"] == 0 && village["session"] == background.session_id && length(village) == 2, "Wrong village cue.")
 	TEST_ASSERT(rider.update(mixer.sources, center, 80, arrival_time), "The sleeping clearing was silent.")
 	TEST_ASSERT_EQUAL(rider.current_id, background.playback_id, "The sleeping clearing missed the village ambience.")
 	TEST_ASSERT_NULL(rider.update(mixer.sources, arrival, 80, arrival_time), "Crossing the village restarted the song.")
@@ -52,6 +54,10 @@
 	var/list/battle = json_decode(url_decode(rider.update(mixer.sources, center, 80, now)))
 	TEST_ASSERT_NULL(battle["payload"]["personal"], "The boss score lost its shared clock.")
 	TEST_ASSERT_EQUAL(battle["payload"]["volume"], 0.1, "Wrong boss volume.")
+	var/list/opening = battle["payload"]["snowMusic"]
+	TEST_ASSERT(opening && opening["part"] == 1 && opening["session"] == session, "Wrong opening cue.")
+	TEST_ASSERT_EQUAL(opening["nextUrl"], second["url"], "The standby was not the second recording.")
+	TEST_ASSERT_EQUAL(opening["warmAt"], 103.63, "The standby missed the last phrase.")
 	TEST_ASSERT_EQUAL(rider.current_id, stream.playback_id, "The boss failed to replace the loop.")
 	TEST_ASSERT_NULL(rider.update(mixer.sources, corner, 80, now), "The score changed at the corner of the clearing.")
 	var/area/christmas_planet/woods = GLOB.areas_by_type[/area/christmas_planet]
@@ -63,6 +69,7 @@
 	TEST_ASSERT_EQUAL(resume["payload"]["url"], song["url"], "Leaving the clearing kept the score.")
 	TEST_ASSERT_EQUAL(resume["payload"]["volume"], 0.06, "Leaving the clearing restored the wrong ambient volume.")
 	TEST_ASSERT_EQUAL(resume["payload"]["personal"], "resume", "Leaving the clearing discarded the visitor's playhead.")
+	TEST_ASSERT_EQUAL(resume["payload"]["snowMusic"]["session"], background.session_id, "Leaving the clearing changed the village session.")
 	TEST_ASSERT_EQUAL(resume["payload"]["offset"], 0, "The server imposed a shared offset on personal ambience.")
 	TEST_ASSERT(rider.update(mixer.sources, center, 80, now + 2 SECONDS), "Returning missed the score.")
 	TEST_ASSERT_EQUAL(rider.current_id, stream.playback_id, "The loop followed a rider back into battle.")
@@ -88,6 +95,10 @@
 	TEST_ASSERT(stream.track == first && stream.playback_id != session, "Missing the last volley did not seek back into the first recording.")
 	TEST_ASSERT(abs(REALTIMEOFDAY - stream.started_at - 103.63 SECONDS) < 2, "The retry missed the start of the sixth phrase.")
 	TEST_ASSERT_NULL(muted.update(mixer.sources, center, 100, REALTIMEOFDAY), "A retry undid Stop Sounds.")
+	var/list/retry = json_decode(url_decode(rider.update(mixer.sources, center, 80, now + 4 SECONDS)))
+	var/list/repeated = retry["payload"]["snowMusic"]
+	TEST_ASSERT(retry["payload"]["id"] == stream.playback_id && retry["payload"]["url"] == first["url"], "The retry did not issue a fresh start for the same recording.")
+	TEST_ASSERT(repeated["session"] == session && repeated["part"] == 1, "The retry changed encounters or recordings.")
 
 	// Succeed on the retry, with the server a tick late.
 	giant.stage = "recover"
@@ -101,6 +112,8 @@
 	var/datum/item_music_listener/late = new
 	var/list/message = json_decode(url_decode(late.update(mixer.sources, corner, 100, REALTIMEOFDAY + 5 SECONDS)))
 	TEST_ASSERT_EQUAL(message["payload"]["url"], second["url"], "The late listener got the wrong song.")
+	var/list/finale = message["payload"]["snowMusic"]
+	TEST_ASSERT(finale && finale["part"] == 2 && finale["session"] == session && length(finale) == 2, "The second recording had the wrong cue or another standby.")
 	TEST_ASSERT_EQUAL(message["payload"]["volume"], 0.125, "A late arrival at the corner heard the wrong score volume.")
 	TEST_ASSERT(abs(message["payload"]["offset"] - 5.2) < 0.2, "The late listener missed the current cue.")
 	var/second_id = stream.playback_id
@@ -108,6 +121,7 @@
 	giant.snow = 6
 	giant.begin_breath(world.time, FALSE)
 	TEST_ASSERT_EQUAL(stream.playback_id, second_id, "The third phase restarted the second recording.")
+	TEST_ASSERT_NULL(late.update(mixer.sources, corner, 100, REALTIMEOFDAY + 7 SECONDS), "The third phase sent an unnecessary start.")
 	giant.begin_breath(world.time, TRUE)
 	TEST_ASSERT(stream.playback_id != second_id && abs(REALTIMEOFDAY - stream.started_at - 95.20 SECONDS) < 2, "A third-phase miss sought to the wrong phrase.")
 	giant.finish()
@@ -116,7 +130,7 @@
 	tiny.startle()
 	tiny.settle()
 	TEST_ASSERT(!stream.track && !(stream in mixer.sources), "The score continued after the snowman settled.")
-	TEST_ASSERT(rider.update(mixer.sources, center, 80, now + 3 SECONDS), "The clearing stayed silent after the reveal.")
+	TEST_ASSERT(rider.update(mixer.sources, center, 80, now + 6 SECONDS), "The clearing stayed silent after the reveal.")
 	TEST_ASSERT_EQUAL(rider.current_id, background.playback_id, "The reveal did not return to the village loop.")
 	giant.reset_clearing()
 	TEST_ASSERT(QDELETED(tiny) && !giant.snowman && giant.alpha, "Reset left the snowman or hid the sleeping drift.")

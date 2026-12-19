@@ -18,7 +18,10 @@ class TestAudio {
   volume = 1;
   currentTime = 0;
   duration = 90;
+  readyState = 0;
   seeking = false;
+  paused = false;
+  playbackRate = 1;
   loop = false;
   onloadedmetadata: (() => void) | null = null;
   onended: (() => void) | null = null;
@@ -258,10 +261,420 @@ it('starts fresh on a new visit, stop, session change or round restart', () => {
     itemMusic(start);
     if (reset === 'stop') itemMusic({ id: 0 });
     if (reset === 'round') roundrestart();
-    itemMusic(reset === 'visit' ? personal : { ...resume, id: reset === 'session' ? 4 : 2 });
+    itemMusic(
+      reset === 'visit'
+        ? personal
+        : { ...resume, id: reset === 'session' ? 4 : 2 },
+    );
     const loop = created[created.length - 1];
     loop.onloadedmetadata!();
     expect(loop.currentTime).toBe(0);
     stopItemMusic();
   }
+});
+
+// Snow music uses the same server messages as a radio, with an optional cue.
+const village = {
+  ...personal,
+  volume: 0.06,
+  snowMusic: { part: 0, session: 2 },
+} as const;
+const first = {
+  ...start,
+  id: 3,
+  volume: 0.1,
+  offset: 13.15,
+  snowMusic: {
+    part: 1,
+    session: 3,
+    warmAt: 103.63,
+    nextUrl: 'https://media.example.org/next.ogg',
+  },
+} as const;
+const second = {
+  ...first,
+  id: 5,
+  url: first.snowMusic.nextUrl,
+  offset: 0,
+  snowMusic: { part: 2, session: 3 },
+} as const;
+
+function playing(audio: TestAudio) {
+  audio.duration = 180;
+  audio.onloadedmetadata!();
+  audio.onplaying?.();
+  return audio;
+}
+
+function clock() {
+  let id = 0;
+  const timers = new Map<number, { at: number; fn: () => void }>();
+  spyOn(window, 'setTimeout').mockImplementation(((
+    fn: () => void,
+    delay = 0,
+  ) => {
+    timers.set(++id, { at: now + delay, fn });
+    return id;
+  }) as typeof window.setTimeout);
+  spyOn(window, 'clearTimeout').mockImplementation(((key: number) => {
+    timers.delete(key);
+  }) as typeof window.clearTimeout);
+  return (elapsed: number) => {
+    now += elapsed;
+    for (const [key, timer] of Array.from(timers)) {
+      if (timer.at > now || !timers.delete(key)) continue;
+      timer.fn();
+    }
+  };
+}
+
+it('blends each confirmed retry once, advancing the new clock through the overlap', () => {
+  const tick = clock();
+  itemMusic(first);
+  const old = playing(created[1]);
+  itemMusic({ ...first, id: 4 });
+  const next = created[2];
+  tick(60);
+  playing(next);
+  expect(next.currentTime).toBeCloseTo(13.21);
+  expect(next.volume).toBe(0);
+  next.currentTime += 0.0375;
+  tick(37.5);
+  expect(next.volume).toBeCloseTo(0.05);
+  expect(old.volume).toBeCloseTo(0.05);
+  itemMusic({ ...first, id: 4, volume: 0.08 });
+  next.onplaying?.();
+  expect(next.volume).toBeCloseTo(0.04);
+  tick(37.5);
+  expect(old.src).toBe('');
+  expect(next.volume).toBeCloseTo(0.08);
+  expect(next.currentTime).toBeCloseTo(13.2475);
+  expect(next.play).toHaveBeenCalledTimes(1);
+  itemMusic({ ...first, id: 6 });
+  const again = playing(created[3]);
+  tick(75);
+  expect(next.src).toBe('');
+  expect(again.volume).toBeCloseTo(0.1);
+  expect(again.play).toHaveBeenCalledTimes(1);
+});
+
+it('bounds a cold retry even without metadata and corrects a slow seek once', () => {
+  const tick = clock();
+  itemMusic(second);
+  const old = playing(created[1]);
+  itemMusic({ ...second, id: 6, offset: 12.245 });
+  tick(150);
+  expect(old.src).toBe('');
+  tick(350);
+  const late = playing(created[2]);
+  expect(late.currentTime).toBeCloseTo(12.745);
+  tick(600);
+  late.currentTime += 0.1;
+  late.ontimeupdate?.();
+  expect(late.currentTime).toBeCloseTo(13.345);
+  expect(late.volume).toBeCloseTo(0.1);
+});
+
+it('never adds the load delay to the retry cutoff', () => {
+  const tick = clock();
+  itemMusic(first);
+  const old = playing(created[1]);
+  itemMusic({ ...first, id: 6 });
+  tick(100);
+  playing(created[2]);
+  tick(50);
+  expect(old.src).toBe('');
+});
+
+it('bookmarks the outgoing village at release and fades back from that position', () => {
+  const tick = clock();
+  itemMusic(village);
+  const loop = playing(created[1]);
+  loop.currentTime = 27;
+  itemMusic(first);
+  const boss = playing(created[2]);
+  tick(250);
+  expect(loop.volume).toBeCloseTo(0.03);
+  expect(boss.volume).toBeCloseTo(0.05);
+  loop.currentTime = 27.5;
+  tick(250);
+  expect(loop.src).toBe('');
+  itemMusic({ ...village, personal: 'resume' });
+  const returned = playing(created[3]);
+  expect(returned.currentTime).toBe(27.5);
+  tick(375);
+  expect(returned.volume).toBeCloseTo(0.03);
+  tick(375);
+  expect(boss.src).toBe('');
+  expect(returned.volume).toBeCloseTo(0.06);
+});
+
+it('releases stalled village transitions on schedule and preserves a suspended bookmark', () => {
+  const tick = clock();
+  itemMusic(village);
+  const loop = playing(created[1]);
+  loop.currentTime = 42;
+  itemMusic(first);
+  tick(500);
+  expect(loop.src).toBe('');
+  playing(created[2]);
+  itemMusic({ ...village, personal: 'resume' });
+  tick(750);
+  expect(created[2].src).toBe('');
+  itemMusic({ id: 0, suspend: true });
+  itemMusic({ ...village, personal: 'resume' });
+  expect(playing(created[4]).currentTime).toBe(42);
+});
+
+it('prepares only after the threshold and waits for confirmation even at natural end', () => {
+  const tick = clock();
+  itemMusic({ ...first, offset: 103 });
+  const one = playing(created[1]);
+  tick(200);
+  one.currentTime = 103.2;
+  one.ontimeupdate?.();
+  expect(created).toHaveLength(2);
+  one.currentTime = 103.7;
+  one.ontimeupdate?.();
+  const standby = created[2];
+  expect(standby.src).toBe(second.url);
+  expect(standby.volume).toBe(0);
+  standby.readyState = 1;
+  standby.duration = 182;
+  standby.onloadedmetadata?.();
+  one.onended!();
+  tick(20000);
+  expect(standby.play).not.toHaveBeenCalled();
+  itemMusic({ ...second, offset: 0.2 });
+  expect(created).toHaveLength(3);
+  expect(standby.play).toHaveBeenCalledTimes(1);
+  expect(standby.currentTime).toBeCloseTo(0.2);
+  itemMusic({ ...second, offset: 95.2 });
+  expect(standby.play).toHaveBeenCalledTimes(1);
+  expect(standby.volume).toBe(0.1);
+  standby.onended!();
+  tick(2500);
+  expect(created).toHaveLength(3);
+  itemMusic(village);
+  const loop = playing(created[3]);
+  tick(375);
+  expect(loop.volume).toBeCloseTo(0.03);
+});
+
+it('evicts the silent preload for a last-phrase miss and never warms twice', () => {
+  const tick = clock();
+  itemMusic({ ...first, offset: 115 });
+  const old = playing(created[1]);
+  const standby = created[2];
+  old.onended!();
+  itemMusic({ ...first, id: 4, offset: 103.63 });
+  expect(standby.src).toBe('');
+  expect(standby.play).not.toHaveBeenCalled();
+  const retry = playing(created[3]);
+  tick(250);
+  retry.ontimeupdate?.();
+  expect(created).toHaveLength(4);
+  expect(retry.src).toBe(first.url);
+  itemMusic(second);
+  expect(playing(created[4]).src).toBe(second.url);
+});
+
+it('matches a preload by both encounter and URL and handles unready metadata', () => {
+  const tick = clock();
+  for (const change of [
+    { url: start.url },
+    { snowMusic: { ...second.snowMusic, session: 9 } },
+    {},
+  ]) {
+    itemMusic({ ...first, offset: 110 });
+    playing(created.at(-1)!);
+    const spare = created.at(-1)!;
+    tick(5000);
+    itemMusic({ ...second, ...change });
+    const incoming = created.at(-1)!;
+    expect(incoming === spare).toBe(!Object.keys(change).length);
+    tick(80);
+    playing(incoming);
+    expect(incoming.currentTime).toBeCloseTo(0.08);
+    stopItemMusic();
+  }
+});
+
+it('drops failed speculation without disturbing the live track or retrying the preload', () => {
+  clock();
+  itemMusic({ ...first, offset: 110 });
+  const live = playing(created[1]);
+  const spare = created[2];
+  spare.onerror!();
+  live.ontimeupdate?.();
+  expect(live.src).toBe(first.url);
+  expect(spare.src).toBe('');
+  expect(created).toHaveLength(3);
+  itemMusic(second);
+  expect(playing(created[3]).volume).toBe(0.1);
+});
+
+it('ignores stale callbacks on another interruption, including a rejected play', async () => {
+  const tick = clock();
+  itemMusic(village);
+  const loop = playing(created[1]);
+  loop.currentTime = 12;
+  itemMusic(first);
+  const boss = created[2];
+  boss.play.mockRejectedValueOnce(new Error('interrupted'));
+  playing(boss);
+  tick(200);
+  const stale = boss.onplaying!;
+  itemMusic({ ...first, id: 4 });
+  const retry = playing(created[3]);
+  expect(loop.src).toBe('');
+  expect(boss.volume).toBeCloseTo(0.04);
+  stale();
+  await Promise.resolve();
+  tick(75);
+  expect(retry.volume).toBe(0.1);
+  expect(boss.src).toBe('');
+  itemMusic({ ...village, personal: 'resume' });
+  expect(playing(created[4]).currentTime).toBe(12);
+});
+
+it('cancels both sides of a fade on failure, stop, suspension or round restart', () => {
+  const tick = clock();
+  for (const action of ['error', 'stop', 'suspend', 'restart']) {
+    itemMusic(village);
+    playing(created.at(-1)!);
+    itemMusic(first);
+    const incoming = playing(created.at(-1)!);
+    tick(80);
+    if (action === 'error') incoming.onerror!();
+    if (action === 'stop') itemMusic({ id: 0 });
+    if (action === 'suspend') itemMusic({ id: 0, suspend: true });
+    if (action === 'restart') roundrestart();
+    tick(1200);
+    expect(created.every((audio) => !audio.src)).toBe(true);
+    stopItemMusic();
+  }
+});
+
+it('never fades radios, unrelated encounters or shared village playlist changes', () => {
+  const tick = clock();
+  itemMusic(first);
+  playing(created[1]);
+  itemMusic({ ...first, id: 4, snowMusic: { ...first.snowMusic, session: 4 } });
+  expect(created[1].src).toBe('');
+  playing(created[2]);
+  itemMusic(start);
+  expect(created[2].src).toBe('');
+  const shared = { ...start, id: 6, snowMusic: village.snowMusic };
+  itemMusic(shared);
+  expect(created[3].src).toBe('');
+  tick(1500);
+  expect(playing(created[4]).currentTime).toBeCloseTo(16.5);
+  itemMusic({ ...shared, id: 7 });
+  expect(created[4].src).toBe('');
+});
+
+it('clears the outgoing passage on mute and ignores an obsolete volume packet', () => {
+  const tick = clock();
+  itemMusic(first);
+  const old = playing(created[1]);
+  itemMusic({ ...first, id: 4 });
+  const next = playing(created[2]);
+  tick(30);
+  itemMusic({ id: 3, volume: 0 });
+  expect(old.src).toBe(first.url);
+  itemMusic({ id: 4, volume: 0 });
+  tick(80);
+  expect(old.src).toBe('');
+  expect(next.src).toBe('');
+});
+
+it('defers a late preload until the village has let go of the spare', () => {
+  const tick = clock();
+  itemMusic(village);
+  playing(created[1]);
+  itemMusic({ ...first, offset: 110 });
+  const boss = playing(created[2]);
+  tick(200);
+  boss.currentTime += 0.2;
+  boss.ontimeupdate?.();
+  expect(created).toHaveLength(3);
+  tick(300);
+  boss.currentTime += 0.3;
+  boss.ontimeupdate?.();
+  expect(created[1].src).toBe('');
+  expect(created[3].src).toBe(second.url);
+  const stale = created[3].onerror!;
+  roundrestart();
+  stale();
+  expect(created.every((audio) => !audio.src)).toBe(true);
+});
+
+it('does not lose the saved position when a village return interrupts its own fade', () => {
+  const tick = clock();
+  itemMusic(village);
+  const loop = playing(created[1]);
+  itemMusic(first);
+  playing(created[2]);
+  tick(200);
+  loop.currentTime = 31.7;
+  itemMusic({ ...village, personal: 'resume' });
+  const back = playing(created[3]);
+  expect(back.currentTime).toBeCloseTo(31.7);
+  tick(750);
+  expect(back.volume).toBeCloseTo(0.06);
+  expect(created.filter((audio) => audio.src)).toHaveLength(1);
+});
+
+it('releases an inaudible boss immediately on leaving the clearing', () => {
+  const tick = clock();
+  for (const reason of ['loading', 'waiting', 'seeking', 'paused']) {
+    itemMusic(first);
+    const old = created.at(-1)!;
+    old.onloadedmetadata!();
+    if (reason !== 'loading') old.onplaying!();
+    if (reason === 'waiting') old.onwaiting!();
+    if (reason === 'seeking') old.seeking = true;
+    if (reason === 'paused') old.paused = true;
+    const stale = old.onplaying!;
+    itemMusic(village);
+    expect(old.src).toBe('');
+    stale();
+    const loop = playing(created.at(-1)!);
+    tick(750);
+    expect(loop.volume).toBeCloseTo(0.06);
+    stopItemMusic();
+  }
+});
+
+it('retires an outgoing decoder that stalls during the overlap', () => {
+  clock();
+  itemMusic(first);
+  const old = playing(created[1]);
+  itemMusic(village);
+  playing(created[2]);
+  old.onwaiting?.();
+  expect(old.src).toBe('');
+});
+
+it('recovers gradual boss clock loss without a second seek or a new start', () => {
+  const tick = clock();
+  itemMusic(second);
+  const boss = playing(created[1]);
+  tick(200);
+  boss.currentTime = 0.18;
+  boss.ontimeupdate?.();
+  expect(boss.playbackRate).toBe(1);
+  tick(20000);
+  boss.currentTime = 19.8;
+  boss.ontimeupdate?.();
+  expect(boss.currentTime).toBe(19.8);
+  expect(boss.playbackRate).toBeGreaterThan(1);
+  expect(boss.playbackRate).toBeLessThanOrEqual(1.02);
+  tick(20000);
+  boss.currentTime = 40.15;
+  boss.ontimeupdate?.();
+  expect(boss.playbackRate).toBe(1);
+  expect(boss.play).toHaveBeenCalledTimes(1);
+  expect(boss.volume).toBe(0.1);
 });
