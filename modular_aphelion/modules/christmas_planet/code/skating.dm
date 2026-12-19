@@ -252,6 +252,56 @@
 	if(pilot)
 		pilot.move_delay = max(pilot.move_delay, world.time + skater.cached_multiplicative_slowdown)
 
+/obj/structure/christmas_snow_anomaly
+	/// One pending step per runner. Turns and renewed strides replace it.
+	var/list/coasts = list()
+
+/// Dusted ice has traction at a walk. Blades give full control even at a run.
+/obj/structure/christmas_snow_anomaly/proc/can_coast(mob/living/player)
+	if(!ice_sheet || !can_ride(player) || (player in shoves) || player.pulledby || player.stat != STABLE)
+		return FALSE
+	if(player.move_intent != MOVE_INTENT_RUN || player.body_position == LYING_DOWN || !(player.mobility_flags & MOBILITY_MOVE) || (player.movement_type & (FLYING | FLOATING)))
+		return FALSE
+	return ice_sheet.covers(player.loc) && !istype(player.get_item_by_slot(ITEM_SLOT_FEET), /obj/item/clothing/shoes/ice_skates)
+
+/obj/structure/christmas_snow_anomaly/proc/cancel_coast(mob/living/player)
+	SIGNAL_HANDLER
+	if(player in coasts)
+		deltimer(coasts[player])
+		coasts -= player
+
+/// Only client strides impart momentum. The wind, a landing and the extra
+/// step itself must never start another slide.
+/obj/structure/christmas_snow_anomaly/proc/ice_stride(mob/living/player, direction, old_dir, atom/old_loc)
+	SIGNAL_HANDLER
+	cancel_coast(player)
+	if(!can_coast(player) || !ice_sheet.covers(old_loc) || get_dist(old_loc, player) != 1)
+		return
+	// A partly blocked diagonal can finish on a cardinal tile.
+	direction = get_dir(old_loc, player)
+	var/delay = player.client ? player.client.move_delay - world.time : player.cached_multiplicative_slowdown
+	coasts[player] = addtimer(CALLBACK(src, PROC_REF(coast), player, player.loc, direction), max(world.tick_lag, CEILING(delay, world.tick_lag)), TIMER_STOPPABLE | TIMER_DELETE_ME)
+
+/obj/structure/christmas_snow_anomaly/proc/coast(mob/living/player, turf/start, direction)
+	if(!(player in coasts))
+		return
+	coasts -= player
+	if(QDELETED(player) || player.loc != start || !can_coast(player))
+		return
+	var/client/pilot = player.client
+	if(pilot && (pilot.movement_locked || pilot.intended_direction || pilot.next_move_dir_add))
+		return
+	var/turf/open/next = get_step(start, direction)
+	if(!istype(next) || !ice_sheet.covers(next) || next.is_blocked_turf())
+		return
+	// Carry the last stride's glide size through this tile. No slip or knockdown.
+	if(player.Move(next, direction) && pilot)
+		// Match /client/Move so a new stride cannot cut a diagonal coast short.
+		var/delay = player.cached_multiplicative_slowdown
+		if(ISDIAGONALDIR(direction) && player.loc == next)
+			delay = FLOOR(delay * sqrt(2), world.tick_lag)
+		pilot.move_delay = max(pilot.move_delay, world.time + delay)
+
 /obj/effect/temp_visual/skate_mark
 	icon = 'modular_aphelion/modules/christmas_planet/icons/skate_tracks.dmi'
 	icon_state = "track-0-1"

@@ -604,6 +604,170 @@
 	deltimer(glide.timer)
 	glide.glide()
 
+/// Use the actual reservation with a disposable encounter so failed assertions
+/// cannot leave the shared boss running or visitors frozen in later tests.
+/datum/unit_test/christmas_freeze/Run()
+	var/obj/effect/portal/wind_rift/gate = open_christmas_planet(run_loc_floor_bottom_left)
+	TEST_ASSERT(gate, "No entrance to the winter village.")
+	allocated += gate
+	var/turf/arrival = gate.linked.loc
+	var/turf/center = locate(arrival.x + 1, arrival.y + 29, arrival.z)
+	var/obj/structure/christmas_snow_anomaly/dormant = locate() in center
+	TEST_ASSERT(dormant && !dormant.phase, "Missing dormant anomaly.")
+	var/obj/structure/christmas_snow_anomaly/giant = allocate(/obj/structure/christmas_snow_anomaly, center, dormant.breeze)
+	var/obj/effect/christmas_snowflake/etching = giant.etching
+	var/turf/start = get_step(center, SOUTH)
+	var/mob/living/runner = allocate(/mob/living/carbon/human/consistent, start)
+	var/mob/living/skater = allocate(/mob/living/carbon/human/consistent, get_step(center, NORTH))
+	var/obj/item/clothing/shoes/ice_skates/skates = allocate(/obj/item/clothing/shoes/ice_skates, skater.loc)
+	TEST_ASSERT(skater.equip_to_slot_if_possible(skates, ITEM_SLOT_FEET), "Could not equip the skater.")
+	var/list/players = list(runner, skater)
+	var/health = runner.health
+	giant.throw_snowballs(players)
+	giant.push_player(runner, EAST, 2)
+	break_shell(giant, players)
+	TEST_ASSERT(giant.phase == 3 && giant.stage == "freeze" && giant.icon != initial(giant.icon), "The anomaly skipped its spinning rise.")
+	TEST_ASSERT_EQUAL(giant.deadline, world.time - 2 + 5.3 SECONDS, "A late tick moved the release off the recording.")
+	TEST_ASSERT(!length(giant.shoves) && !length(giant.snowballs) && runner.loc == start, "A retaliation continued into the freeze.")
+	var/obj/effect/overlay/christmas_ice_prison/crystal = giant.prisons[runner]
+	TEST_ASSERT(crystal && crystal.icon_state == "freeze" && (crystal in runner.vis_contents), "The ice crystal did not form around the rider.")
+	TEST_ASSERT(HAS_TRAIT_FROM(runner, TRAIT_IMMOBILIZED, REF(giant)) && !(runner.mobility_flags & MOBILITY_MOVE), "The frozen rider could still steer.")
+	TEST_ASSERT(!runner.Move(get_step(start, EAST), EAST), "A pull could drag the rider out of the crystal.")
+	TEST_ASSERT(HAS_TRAIT_FROM(skater, TRAIT_IMMOBILIZED, REF(giant)), "Skates let a rider skip the opening freeze.")
+
+	// The outer drifts are part of the fight even though they remain snowy.
+	skater.forceMove(locate(center.x + 3, center.y + 10, center.z))
+	TEST_ASSERT(skater in giant.prisons, "A rider in a rim drift escaped the freeze.")
+	// A forced departure frees the rider without clearing an unrelated immobilization.
+	ADD_TRAIT(skater, TRAIT_IMMOBILIZED, TRAIT_SOURCE_UNIT_TESTS)
+	skater.forceMove(get_ranged_target_turf(center, SOUTH, 11))
+	TEST_ASSERT(!(skater in giant.prisons) && !HAS_TRAIT_FROM(skater, TRAIT_IMMOBILIZED, REF(giant)) && HAS_TRAIT_FROM(skater, TRAIT_IMMOBILIZED, TRAIT_SOURCE_UNIT_TESTS), "Leaving the clearing removed the wrong movement lock.")
+	REMOVE_TRAIT(skater, TRAIT_IMMOBILIZED, TRAIT_SOURCE_UNIT_TESTS)
+	TEST_ASSERT(stride(skater, EAST), "A rider taken outside was trapped until the next process tick.")
+	skater.forceMove(get_step(center, NORTH))
+	seek(giant, players, 3.9 SECONDS)
+	var/obj/effect/overlay/christmas_ice_prison/returning = giant.prisons[skater]
+	TEST_ASSERT(crystal.icon_state == "freeze" && returning?.icon_state == "held", "The ice cracked early or a late arrival replayed its growth.")
+	var/icon/held = icon(returning.icon, returning.icon_state)
+	var/list/center_pixel = rgb2num(held.GetPixel(40, 40))
+	TEST_ASSERT(length(center_pixel) == 4 && center_pixel[4] > 0 && center_pixel[4] < 255, "The crystal must leave the rider visible through the ice.")
+	seek(giant, players, 4 SECONDS)
+	TEST_ASSERT(crystal.icon_state == "crack" && returning.icon_state == "crack", "The ice missed the four-second snap.")
+	SEND_SIGNAL(skater, COMSIG_MOB_LOGOUT)
+	TEST_ASSERT(QDELETED(returning) && !HAS_TRAIT(skater, TRAIT_IMMOBILIZED), "Logout left a rider frozen.")
+	giant.advance(players)
+	returning = giant.prisons[skater]
+	TEST_ASSERT_EQUAL(returning?.icon_state, "crack", "A reconnect missed the current crack.")
+	seek(giant, players, 4.8 SECONDS)
+	TEST_ASSERT_EQUAL(crystal.icon_state, "shatter", "The crystal missed the crash.")
+	seek(giant, players, 5.2 SECONDS)
+	TEST_ASSERT(HAS_TRAIT(runner, TRAIT_IMMOBILIZED) && !giant.can_ride(runner), "A rider could move before 5.3 seconds.")
+	seek(giant, players, 5.3 SECONDS)
+	TEST_ASSERT(giant.stage == "sweep" && giant.stage_start == world.time && giant.icon == initial(giant.icon), "The first attack missed the release.")
+	TEST_ASSERT(!length(giant.prisons) && QDELETED(crystal) && QDELETED(returning) && (runner.mobility_flags & MOBILITY_MOVE) && giant.tree_safe(runner), "A rider stayed frozen or was exposed to a passing tree on release.")
+
+	// The circle reaches the sides of the 19-tile clearing and leaves the corners snowy.
+	var/obj/effect/christmas_frozen_clearing/ice = giant.ice_sheet
+	TEST_ASSERT(ice && ice.loc == center && !(ice.appearance_flags & TILE_BOUND), "The sheet vanishes when the center leaves view.")
+	TEST_ASSERT(giant.etching == etching && etching.loc == center && ice.plane == etching.plane && ice.layer < etching.layer, "The ice covered or replaced the snowflake.")
+	var/icon/sheet = icon(ice.icon, ice.icon_state)
+	for(var/turf/tile in range(10, center))
+		var/px = (tile.x - center.x) * ICON_SIZE_X - ice.pixel_x + 17
+		var/py = (tile.y - center.y) * ICON_SIZE_Y - ice.pixel_y + 17
+		var/on_ice = get_dist_euclidean(center, tile) <= 9.5
+		TEST_ASSERT_EQUAL(!!sheet.GetPixel(px, py), on_ice, "The ice sprite missed the circular outline at [COORD(tile)].")
+		TEST_ASSERT_EQUAL(!!ice.covers(tile), on_ice, "The slippery surface disagrees with the ice at [COORD(tile)].")
+
+	// Trigger the post-client-move signal only on voluntary strides.
+	skater.set_move_intent(MOVE_INTENT_RUN)
+	TEST_ASSERT(stride(skater, EAST) && !(skater in giant.coasts), "The skater lost traction at a run.")
+	runner.set_move_intent(MOVE_INTENT_WALK)
+	TEST_ASSERT(stride(runner, WEST) && !(runner in giant.coasts), "Walking on the dusted ice started a slide.")
+	runner.set_move_intent(MOVE_INTENT_RUN)
+	TEST_ASSERT(stride(runner, EAST) && timeleft(giant.coasts[runner]), "A running stride had no momentum.")
+	deltimer(giant.coasts[runner])
+	giant.coast(runner, start, EAST)
+	TEST_ASSERT(runner.loc == get_step(start, EAST) && !(runner in giant.coasts), "A runner should coast exactly one extra tile.")
+	TEST_ASSERT(!runner.IsKnockdown() && runner.body_position != LYING_DOWN && runner.health == health, "The clearing's ice injured or floored a rider.")
+	TEST_ASSERT(stride(runner, WEST) && timeleft(giant.coasts[runner]), "The runner could not turn back.")
+	skater.forceMove(get_step(start, WEST))
+	deltimer(giant.coasts[runner])
+	giant.coast(runner, start, WEST)
+	TEST_ASSERT_EQUAL(runner.loc, start, "A coast crossed a new obstruction.")
+
+	// A brief interruption must cancel the queued step even if it ends before the timer.
+	TEST_ASSERT(stride(runner, EAST) && timeleft(giant.coasts[runner]), "Missing stride before braking.")
+	var/pending = giant.coasts[runner]
+	runner.set_move_intent(MOVE_INTENT_WALK)
+	runner.set_move_intent(MOVE_INTENT_RUN)
+	TEST_ASSERT(!timeleft(pending) && !(runner in giant.coasts), "A quick walk toggle left momentum.")
+	TEST_ASSERT(stride(runner, WEST) && timeleft(giant.coasts[runner]), "Missing stride before a pull.")
+	skater.start_pulling(runner)
+	TEST_ASSERT_EQUAL(runner.pulledby, skater, "Could not interrupt the runner with a pull.")
+	skater.stop_pulling()
+	TEST_ASSERT(!(runner in giant.coasts), "A released rider kept sliding.")
+	TEST_ASSERT(stride(runner, EAST) && timeleft(giant.coasts[runner]), "Missing stride before logout.")
+	SEND_SIGNAL(runner, COMSIG_MOB_LOGOUT)
+	TEST_ASSERT(!(runner in giant.coasts), "Logout left a pending slide.")
+	giant.update_players(players)
+	TEST_ASSERT(stride(runner, EAST) && timeleft(giant.coasts[runner]), "The rider could not slide after reconnecting.")
+	var/turf/stop = runner.loc
+	var/obj/item/clothing/shoes/ice_skates/spare = allocate(/obj/item/clothing/shoes/ice_skates, stop)
+	TEST_ASSERT(runner.equip_to_slot_if_possible(spare, ITEM_SLOT_FEET), "Could not put on skates during a slide.")
+	deltimer(giant.coasts[runner])
+	giant.coast(runner, stop, EAST)
+	TEST_ASSERT_EQUAL(runner.loc, stop, "A pending step ignored newly equipped skates.")
+	runner.dropItemToGround(spare)
+
+	// Both tiles are still in the arena. Only the inner one has ice.
+	var/turf/edge = locate(center.x + 8, center.y + 4, center.z)
+	runner.forceMove(get_step(edge, WEST))
+	TEST_ASSERT(stride(runner, EAST), "Could not run to the edge of the ice.")
+	if(runner in giant.coasts)
+		deltimer(giant.coasts[runner])
+		giant.coast(runner, edge, EAST)
+	TEST_ASSERT_EQUAL(runner.loc, edge, "Momentum carried a rider onto the snow.")
+	TEST_ASSERT(stride(runner, EAST) && !(runner in giant.coasts), "Running off the circle started a slide.")
+	TEST_ASSERT(stride(runner, WEST) && !(runner in giant.coasts), "The snowy approach gave a rider momentum.")
+	TEST_ASSERT(stride(runner, WEST), "The rider could not run before the thaw.")
+	pending = giant.coasts[runner]
+	TEST_ASSERT(timeleft(pending), "No momentum to cancel at victory.")
+	giant.finish()
+	TEST_ASSERT(!giant.ice_sheet && !QDELETED(ice) && !timeleft(pending) && !length(giant.coasts), "Victory must stop sliding while the ice melts.")
+	allocated += ice
+	giant.reset_clearing()
+
+	// An abort removes the sheet immediately and late cues cannot revive it.
+	break_shell(giant, players)
+	ice = giant.ice_sheet
+	TEST_ASSERT(ice && length(giant.prisons) == 2, "A new encounter skipped the freeze.")
+	giant.reset_clearing()
+	giant.advance_freeze()
+	TEST_ASSERT(QDELETED(ice) && !length(giant.prisons) && !HAS_TRAIT(runner, TRAIT_IMMOBILIZED), "Reset left ice or a frozen rider.")
+	TEST_ASSERT(giant.icon_state == "drift" && !giant.pixel_z && giant.transform.a == 1 && !giant.transform.b && !length(giant.managed_vis_overlays), "Reset left a floating or spinning boss.")
+	TEST_ASSERT(giant.etching == etching && etching.loc == center && stride(runner, WEST) && !length(giant.coasts), "The clearing did not return to snow.")
+
+/datum/unit_test/christmas_freeze/proc/break_shell(obj/structure/christmas_snow_anomaly/giant, list/players)
+	giant.phase = 2
+	giant.stage = "recover"
+	giant.snow = 0
+	giant.round_end = world.time - 2
+	giant.deadline = giant.round_end
+	giant.advance(players)
+
+/datum/unit_test/christmas_freeze/proc/seek(obj/structure/christmas_snow_anomaly/giant, list/players, elapsed)
+	giant.stage_start = world.time - elapsed
+	giant.deadline = giant.stage_start + giant.freeze_release
+	giant.advance(players)
+
+/datum/unit_test/christmas_freeze/proc/stride(mob/living/player, direction)
+	var/turf/old = player.loc
+	var/old_dir = player.dir
+	if(!player.Move(get_step(old, direction), direction))
+		return FALSE
+	SEND_SIGNAL(player, COMSIG_MOB_CLIENT_MOVED, direction, old_dir, old)
+	return TRUE
+
 /// Drive the encounter without a client or sleeps. A tornado only protects
 /// riders. A separate low current and a timed release produce the impact.
 /datum/unit_test/christmas_snow_anomaly/Run()
@@ -879,6 +1043,8 @@
 				scoring_impacts++
 			TEST_ASSERT_EQUAL(giant.snow, remaining, "Wrong shell damage on hit [index] of round [attempt].")
 			TEST_ASSERT_EQUAL(giant.soft_cry_next, scoring_impacts % 2, "Only scoring impacts should alternate the cry.")
+		if(giant.phase == 3)
+			TEST_ASSERT_EQUAL(!!giant.ice_sheet, !!remaining, "The ice should melt on the final scoring hit.")
 		TEST_ASSERT_EQUAL(length(giant.hits), count, "Each player must get just one impact.")
 		TEST_ASSERT_EQUAL(length(giant.snowballs), giant.alpha ? retaliations : 0, "Only scoring hits should trigger retaliation.")
 		TEST_ASSERT_EQUAL(giant.core_open(), (count < 3 && remaining > 0), "The aim cue disagrees with the damage limit.")
@@ -900,6 +1066,10 @@
 		visitors += list(spectator, distant)
 		giant.advance(players)
 		visitors -= list(spectator, distant)
+		if(giant.stage == "freeze")
+			giant.stage_start = world.time - giant.freeze_release
+			giant.deadline = world.time
+			giant.advance(players)
 		TEST_ASSERT(isturf(first.loc), "A rider was stranded in the air.")
 		if(!count)
 			TEST_ASSERT(giant.snow == 6 && giant.heading != heading && !length(giant.hits), "A miss should restart the same phrase with new winds.")

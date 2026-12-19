@@ -21,6 +21,7 @@
 		// Riders see the gold core individually during their release window.
 		icon_state = "ice"
 		pixel_x = initial(pixel_x)
+	if(!managed_vis_overlays)
 		// Ordinary overlays share the shell's click target, including the distant flakes.
 		for(var/state in list("behind", "front"))
 			var/obj/effect/overlay/vis/flurries = SSvis_overlays.add_vis_overlay(src, 'modular_aphelion/modules/christmas_planet/icons/orbit.dmi', state, layer, plane, dir, unique = TRUE)
@@ -35,6 +36,8 @@
 	pixel_y = -48 + round(46 * scale)
 	etching.cast_shadow(scale)
 	switch(stage)
+		if("freeze")
+			freeze_pose(scale)
 		if("raise")
 			var/rise_time = max(0, deadline - world.time - 0.15 SECONDS)
 			pixel_z = 10
@@ -56,6 +59,33 @@
 			pixel_z = 7
 			animate(src, pixel_z = 13, time = 1.08 SECONDS, easing = SINE_EASING, loop = -1)
 			animate(pixel_z = 7, time = 1.08 SECONDS, easing = SINE_EASING)
+
+/// The usual ice sprite spins on its own. Turn a single frame instead so
+/// the shell stops dead on the snap, hangs there, then drops with the crash.
+/obj/structure/christmas_snow_anomaly/proc/freeze_pose(scale)
+	var/static/icon/still = icon('modular_aphelion/modules/christmas_planet/icons/anomaly.dmi', "ice", SOUTH, 1)
+	icon = still
+	icon_state = ""
+	var/rise = max(0, stage_start + freeze_snap - world.time)
+	var/hold = max(0, stage_start + freeze_crash - world.time - rise)
+	var/drop = max(0, deadline - world.time - rise - hold)
+	pixel_z = 7
+	animate(src, pixel_z = 67, time = rise, easing = SINE_EASING | EASE_OUT)
+	animate(time = hold)
+	animate(pixel_z = 7, time = drop, easing = QUAD_EASING | EASE_IN)
+	if(!rise)
+		return
+	// Four accelerating revolutions. Keep each arc under 180 degrees so
+	// the client always interpolates in the same direction.
+	var/previous = 0
+	for(var/arc in 1 to 12)
+		var/at = rise * sqrt(arc / 12)
+		var/matrix/turning = turn(matrix().Scale(scale), arc * 120)
+		if(arc == 1)
+			animate(src, transform = turning, time = at, flags = ANIMATION_PARALLEL)
+		else
+			animate(transform = turning, time = at - previous)
+		previous = at
 
 /// A quick horizontal shudder leaves the vertical hover running.
 /obj/structure/christmas_snow_anomaly/proc/recoil()
@@ -79,11 +109,68 @@
 		SSvis_overlays.remove_vis_overlay(src, managed_vis_overlays)
 	etching?.cut_overlays()
 
+/// One continuous sheet sits between the mapped snow and the permanent
+/// snowflake. Its edges must stay visible when the center leaves the view.
+/obj/effect/christmas_frozen_clearing
+	name = "snow-dusted ice"
+	icon = 'modular_aphelion/modules/christmas_planet/icons/frozen_clearing.dmi'
+	icon_state = "ice"
+	pixel_x = -320
+	pixel_y = -320
+	plane = FLOOR_PLANE
+	layer = MID_TURF_LAYER + 0.5
+	appearance_flags = PIXEL_SCALE
+	anchored = TRUE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	blocks_emissive = EMISSIVE_BLOCK_NONE
+	/// Radius in tiles, matching the circular edge in the sprite.
+	var/const/radius = 9.5
+
+/// A stride has traction when the center of the tile is beyond the ice.
+/obj/effect/christmas_frozen_clearing/proc/covers(turf/tile)
+	if(!isturf(tile) || tile.z != z || tile.loc != loc.loc)
+		return FALSE
+	var/dx = tile.x - x
+	var/dy = tile.y - y
+	return dx * dx + dy * dy <= radius * radius
+
+/// The sprite's alpha encodes when each crystal grows, from 255 at the
+/// center down to 32 at the rim. Eightfold gain leaves all the ice opaque
+/// at full reach and the snow beyond the circle visible throughout.
+/obj/effect/christmas_frozen_clearing/proc/ice_color(offset)
+	return list(
+		1, 0, 0, 0,
+		0, 1, 0, 0,
+		0, 0, 1, 0,
+		0, 0, 0, 8,
+		0, 0, 0, offset,
+	)
+
+/obj/effect/christmas_frozen_clearing/proc/spread_ice(duration)
+	color = ice_color(-8)
+	animate(src, color = ice_color(0), time = duration)
+
+/obj/effect/christmas_frozen_clearing/proc/thaw()
+	animate(src, color = ice_color(-8), time = 1.2 SECONDS)
+	QDEL_IN(src, 1.2 SECONDS)
+
+/obj/effect/overlay/christmas_ice_prison
+	name = "ice crystal"
+	icon = 'modular_aphelion/modules/christmas_planet/icons/ice_prison.dmi'
+	icon_state = "freeze"
+	pixel_x = -24
+	pixel_y = -16
+	vis_flags = VIS_INHERIT_PLANE
+	appearance_flags = TILE_BOUND | PIXEL_SCALE | RESET_COLOR | RESET_TRANSFORM | KEEP_APART
+	layer = ABOVE_ALL_MOB_LAYER
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+
 /// Both the etching and the shadow remain on the ground during the lift.
 /obj/effect/christmas_snowflake
 	name = "snowflake"
 	icon = 'modular_aphelion/modules/christmas_planet/icons/clearing.dmi'
 	icon_state = "etched"
+	appearance_flags = PIXEL_SCALE
 	pixel_x = -208
 	pixel_y = -208
 	plane = FLOOR_PLANE

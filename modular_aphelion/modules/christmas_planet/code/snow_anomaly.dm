@@ -17,6 +17,14 @@
 	var/obj/effect/abstract/wind_breeze/christmas_planet/breeze
 	/// The etching stays when the anomaly melts.
 	var/obj/effect/christmas_snowflake/etching
+	/// The third recording starts with a snap, shattering ice and a downbeat.
+	var/const/freeze_snap = 4 SECONDS
+	var/const/freeze_crash = 4.8 SECONDS
+	var/const/freeze_release = 5.3 SECONDS
+	/// One sheet beneath the permanent etching. Null as soon as the ice starts melting.
+	var/obj/effect/christmas_frozen_clearing/ice_sheet
+	/// Each rider's crystal lasts only until release or departure.
+	var/list/prisons = list()
 	/// The anomaly remains dormant while its smaller form is out.
 	var/obj/structure/christmas_snowman/snowman
 	/// The twelve faster phrases follow the six slow ones. Times are in seconds.
@@ -155,6 +163,7 @@
 /obj/structure/christmas_snow_anomaly/proc/reset_clearing(keep_music = FALSE)
 	STOP_PROCESSING(SSfastprocess, src)
 	QDEL_NULL(snowman)
+	QDEL_NULL(ice_sheet)
 	shoves.Cut()
 	QDEL_LIST(snowballs)
 	QDEL_LIST(columns)
@@ -220,7 +229,12 @@
 /obj/structure/christmas_snow_anomaly/proc/update_players(list/players)
 	var/list/departed = listeners - players
 	for(var/mob/living/player as anything in departed)
-		UnregisterSignal(player, list(COMSIG_MOB_CLICKON, COMSIG_MOB_KEYDOWN, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE))
+		UnregisterSignal(player, list(
+			COMSIG_MOB_CLICKON, COMSIG_MOB_KEYDOWN, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE,
+			COMSIG_MOB_CLIENT_MOVED, COMSIG_MOB_LOGOUT, COMSIG_MOVE_INTENT_TOGGLED, COMSIG_LIVING_GET_PULLED,
+		))
+		release_prison(player)
+		cancel_coast(player)
 		shoves -= player
 		qdel(meters[player])
 		meters -= player
@@ -232,6 +246,8 @@
 		RegisterSignal(player, COMSIG_MOB_CLICKON, PROC_REF(on_click))
 		RegisterSignal(player, COMSIG_MOB_KEYDOWN, PROC_REF(on_key))
 		RegisterSignal(player, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE, PROC_REF(against_wind))
+		if(ice_sheet)
+			enter_ice(player)
 	listeners = players
 
 /obj/structure/christmas_snow_anomaly/proc/on_click(mob/living/player, atom/aimed_at, list/modifiers)
@@ -247,6 +263,8 @@
 /// Allow sidesteps, including perpendicular diagonals, without fighting the forced glide.
 /obj/structure/christmas_snow_anomaly/proc/against_wind(mob/living/player, turf/destination, direction)
 	SIGNAL_HANDLER
+	if(player in prisons)
+		return COMSIG_MOB_CLIENT_BLOCK_PRE_LIVING_MOVE
 	var/datum/christmas_shove/shove = shoves[player]
 	if(!shove || !isturf(player.loc))
 		return
@@ -267,6 +285,89 @@
 		return FALSE
 	ride.launch()
 	return TRUE
+
+/// The intro plays once, outside the repeating attack phrases. Land any riders
+/// still in a bank and clear the final retaliation before locking movement.
+/obj/structure/christmas_snow_anomaly/proc/begin_freeze(start)
+	stage = "freeze"
+	stage_start = start
+	deadline = start + freeze_release
+	beat = 0
+	QDEL_LIST(bank_flights)
+	QDEL_LIST(snowballs)
+	shoves.Cut()
+	hits.Cut()
+	clear_powder()
+	plant_tree()
+	ice_sheet = new(loc)
+	ice_sheet.spread_ice(max(0, start + freeze_snap - world.time))
+	pose()
+	for(var/mob/living/player as anything in listeners)
+		enter_ice(player)
+	// The fast processing tick can straddle a cue. Schedule the exact beats
+	// independently of it and catch up immediately on a late transition.
+	for(var/cue in list(freeze_snap, freeze_crash, freeze_release))
+		var/delay = start + cue - world.time
+		if(delay > 0)
+			addtimer(CALLBACK(src, PROC_REF(advance_freeze)), CEILING(delay, world.tick_lag), TIMER_DELETE_ME)
+	advance_freeze()
+
+/obj/structure/christmas_snow_anomaly/proc/enter_ice(mob/living/player)
+	RegisterSignal(player, COMSIG_MOB_CLIENT_MOVED, PROC_REF(ice_stride))
+	RegisterSignal(player, COMSIG_MOB_LOGOUT, PROC_REF(on_ice_departure))
+	RegisterSignals(player, list(COMSIG_MOVE_INTENT_TOGGLED, COMSIG_LIVING_GET_PULLED), PROC_REF(cancel_coast))
+	if(stage != "freeze")
+		return
+	var/obj/effect/overlay/christmas_ice_prison/crystal = new
+	if(beat)
+		crystal.icon_state = beat == 1 ? "crack" : "shatter"
+	else if(world.time > stage_start + 0.5 SECONDS)
+		crystal.icon_state = "held"
+	prisons[player] = crystal
+	player.vis_contents += crystal
+	ADD_TRAIT(player, TRAIT_IMMOBILIZED, REF(src))
+	RegisterSignal(player, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(hold_in_ice))
+	RegisterSignal(player, COMSIG_MOVABLE_MOVED, PROC_REF(on_ice_departure))
+
+/// Logout supplies no old location. A forced move within the same clearing
+/// keeps the crystal attached, but anyone taken outside can move immediately.
+/obj/structure/christmas_snow_anomaly/proc/on_ice_departure(mob/living/player, atom/old_loc)
+	SIGNAL_HANDLER
+	if(old_loc && isturf(player.loc) && player.z == z && get_dist(src, player) <= 10 && player.loc.loc == loc.loc)
+		return
+	update_players(listeners - player)
+
+/// Also resist pulling. Administrative forceMove still works and departure
+/// releases our own movement lock without affecting any other source.
+/obj/structure/christmas_snow_anomaly/proc/hold_in_ice(mob/living/player)
+	SIGNAL_HANDLER
+	return COMPONENT_MOVABLE_BLOCK_PRE_MOVE
+
+/obj/structure/christmas_snow_anomaly/proc/release_prison(mob/living/player)
+	if(!(player in prisons))
+		return
+	var/obj/effect/overlay/christmas_ice_prison/crystal = prisons[player]
+	prisons -= player
+	if(!QDELETED(player))
+		UnregisterSignal(player, list(COMSIG_MOVABLE_PRE_MOVE, COMSIG_MOVABLE_MOVED))
+		REMOVE_TRAIT(player, TRAIT_IMMOBILIZED, REF(src))
+		player.vis_contents -= crystal
+	qdel(crystal)
+
+/obj/structure/christmas_snow_anomaly/proc/advance_freeze()
+	if(stage != "freeze")
+		return
+	if(world.time >= deadline)
+		next_stage(listeners)
+		return
+	var/elapsed = world.time - stage_start
+	var/current_beat = elapsed >= freeze_crash ? 2 : elapsed >= freeze_snap ? 1 : 0
+	if(current_beat == beat)
+		return
+	beat = current_beat
+	for(var/player, prison in prisons)
+		var/obj/effect/overlay/christmas_ice_prison/crystal = prison
+		crystal.icon_state = beat == 1 ? "crack" : "shatter"
 
 /obj/structure/christmas_snow_anomaly/proc/begin_breath(start)
 	attempt++
@@ -293,11 +394,14 @@
 	pose()
 
 /obj/structure/christmas_snow_anomaly/process(seconds_per_tick)
+	// Eight navigable rim banks extend one tile past the combat square.
+	// Include their occupants for the freeze, then restore the attack radius.
+	var/include_rim = stage == "freeze" || (phase == 2 && !snow && stage == "recover" && world.time >= deadline)
 	var/list/players = list()
 	for(var/mob/living/player in SSmobs.clients_by_zlevel[z])
 		if(player.stat != STABLE)
 			continue
-		if((player.loc in lifts) || (player.loc in bank_flights) || (isturf(player.loc) && get_dist(src, player) <= 9 && get_area(player) == loc.loc))
+		if((player.loc in lifts) || (player.loc in bank_flights) || (isturf(player.loc) && get_dist(src, player) <= (include_rim ? 10 : 9) && get_area(player) == loc.loc))
 			players += player
 	. = advance(players)
 	refresh_displays()
@@ -370,6 +474,9 @@
 		reset_clearing()
 		return PROCESS_KILL
 	move_trees()
+	if(stage == "freeze")
+		advance_freeze()
+		return
 	if(length(snowballs))
 		advance_snowballs()
 	if(stage == "sweep")
@@ -442,6 +549,13 @@
 	stage_start = deadline
 	beat = 0
 	switch(stage)
+		if("freeze")
+			for(var/mob/living/player as anything in prisons)
+				release_prison(player)
+				// Give riders a chance to dodge a tree that passed over their crystal.
+				tree_grace[player] = world.time + 0.55 SECONDS
+			begin_breath(deadline)
+			return
 		if("sweep")
 			QDEL_LIST(snowballs)
 			call_updrafts()
@@ -503,13 +617,14 @@
 				snow = 6
 				stream.start_recording(phase, round_end)
 				if(phase == 3)
-					plant_tree()
+					begin_freeze(round_end)
+					return
 			begin_breath(round_end)
 			return
 	pose()
 
 /obj/structure/christmas_snow_anomaly/proc/can_ride(mob/living/player)
-	return isopenturf(player.loc) && !player.buckled && !player.anchored && !player.throwing && !player.incapacitated
+	return stage != "freeze" && isopenturf(player.loc) && !player.buckled && !player.anchored && !player.throwing && !player.incapacitated
 
 /obj/structure/christmas_snow_anomaly/proc/core_open()
 	return snow > 0 && length(hits) < 3
@@ -643,6 +758,7 @@
 	soft_cry_next = !soft_cry_next
 	snow = max(0, snow - (length(hits) == 1 ? 1 : 0.5))
 	if(!snow && phase == 3)
+		thaw_clearing()
 		QDEL_LIST(snowballs)
 		alpha = 0
 		reset_pose()
@@ -651,7 +767,16 @@
 		pose()
 		recoil()
 
+/obj/structure/christmas_snow_anomaly/proc/thaw_clearing()
+	if(!ice_sheet)
+		return
+	for(var/mob/living/player as anything in coasts)
+		cancel_coast(player)
+	ice_sheet.thaw()
+	ice_sheet = null
+
 /obj/structure/christmas_snow_anomaly/proc/finish()
+	thaw_clearing()
 	var/list/winners = list()
 	if(!practice)
 		// Include onlookers out to the edge of the music without scaling the fight for them.

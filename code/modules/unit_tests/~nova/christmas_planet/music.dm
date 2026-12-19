@@ -143,11 +143,16 @@
 	TEST_ASSERT_EQUAL(message["payload"]["url"], third["url"], "The listener missed the third recording.")
 	TEST_ASSERT(abs(message["payload"]["offset"] - 7.2) < 0.2, "The third recording lost the scheduled phase change.")
 	var/third_id = stream.playback_id
+	var/third_start = stream.started_at
+	TEST_ASSERT(giant.stage == "freeze" && giant.stage_start == giant.round_end, "The ice and recording started on different beats.")
+	giant.stage_start = world.time - giant.freeze_release
+	giant.deadline = world.time
+	giant.advance(list())
+	TEST_ASSERT(giant.stage == "sweep" && stream.playback_id == third_id && stream.started_at == third_start, "The first attack restarted the intro.")
 	giant.stage = "spin"
 	giant.spin_repeats = 0
 	giant.stage_start = world.time - 4 SECONDS
 	giant.deadline = world.time
-	var/third_start = stream.started_at
 	giant.next_stage(list())
 	TEST_ASSERT_EQUAL(giant.deadline, world.time + 2 SECONDS, "The shorter launch retry changed.")
 	giant.stage = "recover"
