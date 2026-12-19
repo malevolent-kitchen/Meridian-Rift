@@ -421,6 +421,9 @@
 		workspace.new_transaction(list("type" = "pencil", "layer" = 1, "dir" = "2", "color" = "[second[i]]ff", "points" = list(list((i - 1) % 32, 20 + round((i - 1) / 32)))))
 	TEST_ASSERT_NULL(custom_sprite_test_canvas_mismatch(workspace), "Codes widened past 64 values must encode every view")
 	TEST_ASSERT_EQUAL(workspace.canvas_digits, 2, "Past 64 values the canvas must take two characters a pixel")
+	workspace.sprite_editor_ui_data()
+	TEST_ASSERT_EQUAL(workspace.canvas_digits, 1, "Forgotten colours alone must not keep the window's codes wide")
+	TEST_ASSERT_NULL(custom_sprite_test_canvas_mismatch(workspace), "Dropping forgotten colours must preserve every view")
 	// A selection moved over other paint, then moved back by undo.
 	TEST_ASSERT(workspace.new_transaction(list("type" = "move", "layer" = 1, "dir" = "2", "rect" = list(0, 20, 7, 20), "offset" = list(1, 1))), "The selection must move")
 	TEST_ASSERT_NULL(custom_sprite_test_canvas_mismatch(workspace), "A move must encode to its pixels")

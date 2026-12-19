@@ -1,13 +1,23 @@
-import { useState } from 'react';
 import {
+  IMPL_HUB_STORAGE,
+  IMPL_IFRAME_INDEXED_DB,
+  IMPL_UNAVAILABLE,
+  type StorageImplementation,
+  storage,
+} from 'common/storage';
+import { useEffect, useState } from 'react';
+import {
+  Box,
   Button,
   Collapsible,
   Divider,
+  Icon,
   Input,
   LabeledList,
   Section,
   Slider,
   Stack,
+  Tooltip,
 } from 'tgui-core/components';
 import { toFixed } from 'tgui-core/math';
 import { capitalize } from 'tgui-core/string';
@@ -170,6 +180,9 @@ export function SettingsGeneral(props) {
             Show suggestions while typing
           </Button.Checkbox>
         </LabeledList.Item>
+        <LabeledList.Item label="Storage">
+          <StorageIndicator />
+        </LabeledList.Item>
       </LabeledList>
       <Divider />
       <Stack fill>
@@ -213,4 +226,51 @@ export function SettingsGeneral(props) {
       </Stack>
     </Section>
   );
+}
+
+function StorageIndicator() {
+  const [impl, setImpl] = useState<StorageImplementation | null>(null);
+
+  useEffect(() => {
+    storage.getImpl().then(setImpl);
+  }, []);
+
+  switch (impl) {
+    case IMPL_UNAVAILABLE:
+      return (
+        <Box inline color="bad">
+          Storage unavailable
+        </Box>
+      );
+    case IMPL_IFRAME_INDEXED_DB:
+      return (
+        <Tooltip content={`Browser storage for ${Byond.storageCdn}`}>
+          <Box inline color="good">
+            <Icon mr={0.5} name="cloud" />
+            Storage CDN
+          </Box>
+        </Tooltip>
+      );
+    case IMPL_HUB_STORAGE:
+      return (
+        <Tooltip
+          content={
+            Byond.storageCdn
+              ? 'Using BYOND storage. When the CDN returns, its saved settings take priority.'
+              : "Using BYOND's built-in storage."
+          }
+        >
+          <Box inline color="average">
+            <Icon mr={0.5} name="hard-drive" />
+            byondstorage (fallback)
+          </Box>
+        </Tooltip>
+      );
+    default:
+      return (
+        <Box inline color="label">
+          Checking...
+        </Box>
+      );
+  }
 }

@@ -91,6 +91,10 @@
 	var/datum/preferences/preferences
 	/// Editable pixels, palette and undo history for this draft.
 	var/datum/sprite_editor_workspace/custom_sprite/workspace
+	/// Layer and direction -> list(last codes sent, serial). Empty on a fresh window or a resync.
+	var/list/sent_views
+	/// Each change of codes gets a fresh serial so the window can detect skipped updates.
+	var/view_serial = 0
 	/// Private dummy used to build guides and previews; released on close.
 	var/mob/living/carbon/human/dummy/preview_body
 	/// Drawing kind: hair, facial_hair or markings. Also this editor's key in the preferences editor registry.
@@ -751,6 +755,7 @@
 			bring_to_front(user, ui)
 		return
 	var/static/list/interfaces = list("hair" = "CustomHairEditor", "facial_hair" = "CustomFacialHairEditor")
+	sent_views = null
 	ui = new(user, src, interfaces[target] || "CustomMarkingsEditor", window_title())
 	ui.set_autoupdate(FALSE)
 	static_dirty = FALSE
@@ -767,6 +772,11 @@
 	if(can_change_hair())
 		.["hairStyles"] = available_hairstyles()
 		.["hairStyleIcons"] = hairstyle_icons()
+	.["context"] = context
+	.["maxCustomColors"] = CUSTOM_SPRITE_MAX_CUSTOM_COLORS
+	if(target == "hair")
+		.["maxAppendages"] = CUSTOM_SPRITE_MAX_APPENDAGES
+		.["maxAppendageName"] = CUSTOM_SPRITE_MAX_APPENDAGE_NAME
 	.["backgrounds"] = custom_sprite_background_tiles()
 	.["defaultBackground"] = preferences?.read_preference(/datum/preference/choiced/background_state)
 	var/list/copy_look = target == "hair" && resources_ready && resources_hair ? json_decode(resources_hair) : null
@@ -780,6 +790,29 @@
 		var/datum/sprite_accessory/hair/hairstyle = custom_style_hair_accessories(target)[workspace.hair_context?["style"]]
 		.["tryOnHats"] = custom_hair_try_on_ui_data(workspace.height, guide_lift, hairstyle?.y_offset || 0)
 
+/// Omit unchanged codes. Only the base views belong to the workspace cache, so copy them first.
+/datum/custom_sprite_editor/proc/send_changed_views(list/canvas)
+	var/list/sent = list()
+	var/list/serials = list()
+	var/base_id = workspace.layers[1]["id"]
+	canvas["viewsLayer"] = base_id
+	var/list/base_views = canvas["views"]
+	canvas["views"] = base_views.Copy()
+	for(var/list/layer as anything in workspace.layers)
+		var/id = layer["id"]
+		var/list/views = id == base_id ? canvas["views"] : canvas["appendages"][id]
+		for(var/direction, codes in views)
+			var/key = "[id]|[direction]"
+			var/list/last = sent_views?[key]
+			if(last && last[1] == codes)
+				views[direction] = null
+			else
+				last = list(codes, ++view_serial)
+			sent[key] = last
+			serials[key] = last[2]
+	canvas["viewSerials"] = serials
+	sent_views = sent
+
 /datum/custom_sprite_editor/ui_data(mob/user)
 	sync_locked_views(push = FALSE)
 	// A lock change found here moved the mask, which only a full update carries. One being built takes it along.
@@ -788,12 +821,13 @@
 	// Appendage layers send only the view the window shows.
 	workspace.visible_view = visible_direction
 	var/list/editor_data = workspace.sprite_editor_ui_data()
+	send_changed_views(editor_data["sprite"]["canvas"])
 	var/list/custom_palette = preferences?.read_preference(/datum/preference/custom_sprite_palette) || list()
 	// Paint/history admission must not add swatches; only style shades and explicit guide picks do.
 	editor_data["serverPalette"] = (sampled_palette | guide_palette) & workspace.palette
 	editor_data["serverSelectedColor"] = selected_color
 	editor_data["sprite"]["selectionPreview"] = TRUE
-	var/list/data = list("editorData" = editor_data, "context" = context, "customTint" = custom_tint, "displayTint" = custom_palette_tint(), "colorMode" = color_mode, "emissive" = workspace.emissive, "emissiveAllowed" = emissives_allowed(), "saveRevision" = save_revision, "saveError" = save_error, "customPalette" = custom_palette, "availableColors" = workspace.palette, "maxCustomColors" = CUSTOM_SPRITE_MAX_CUSTOM_COLORS, "previews" = preview_urls, "edited" = workspace.edited_directions, "drawBounds" = workspace.draw_bounds, "resourcesReady" = resources_ready, "transferError" = transfer_error, "transferNotice" = transfer_notice, "noticeRevision" = notice_revision, "visibleView" = visible_direction, "strokeNotice" = stroke_notice)
+	var/list/data = list("editorData" = editor_data, "customTint" = custom_tint, "displayTint" = custom_palette_tint(), "colorMode" = color_mode, "emissive" = workspace.emissive, "emissiveAllowed" = emissives_allowed(), "saveRevision" = save_revision, "saveError" = save_error, "customPalette" = custom_palette, "availableColors" = length(custom_palette) ? workspace.palette : list(), "previews" = preview_urls, "edited" = workspace.edited_directions, "drawBounds" = workspace.draw_bounds, "resourcesReady" = resources_ready, "transferError" = transfer_error, "transferNotice" = transfer_notice, "noticeRevision" = notice_revision, "visibleView" = visible_direction, "strokeNotice" = stroke_notice)
 	if(custom_style_hair_target(target))
 		data["hairStyle"] = pending_hairstyle || workspace.hair_context?["style"]
 		data["hairColor"] = workspace.hair_context?["color"]
@@ -802,8 +836,6 @@
 		data["showGradient"] = show_gradient
 	if(target == "hair")
 		data["appendages"] = appendage_ui_data()
-		data["maxAppendages"] = CUSTOM_SPRITE_MAX_APPENDAGES
-		data["maxAppendageName"] = CUSTOM_SPRITE_MAX_APPENDAGE_NAME
 		data["tryOn"] = try_on
 		// Sent once, so the window switches to a layer it was just given.
 		data["focusLayer"] = focus_layer
@@ -824,6 +856,11 @@
 	. = ..()
 	if(. || !can_edit(ui.user))
 		return
+	if(action == "canvasResync")
+		// A reload or dropped update left the window without a view. Queued strokes defer push() until the drain.
+		sent_views = null
+		push()
+		return FALSE
 	// Strokes over the budget go in first, in order. Until they have, the window can only send more strokes, switch views and turn its preview's lights off or on: anything else is ignored, and the drain's update shows where things stand.
 	if(length(stroke_queue) && action != "setView" && action != "previewLights" && !(action == "spriteEditorCommand" && params["command"] == "transaction"))
 		return FALSE

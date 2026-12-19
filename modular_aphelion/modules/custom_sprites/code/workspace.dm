@@ -194,7 +194,9 @@
 	var/list/canvas_codes
 	/// Every pixel value the window's canvas uses, in first-use order. Null until built.
 	var/list/canvas_palette
-	/// Direction -> that view as codes. A null entry is rebuilt on the next update.
+	/// Reclaim obsolete codes after the palette grows well beyond the last full encoding.
+	var/canvas_palette_limit = 64
+	/// Layer id -> direction -> that view as codes. A null entry is rebuilt on the next update.
 	var/list/canvas_views
 	/// Layer id -> direction -> that view's codes a pixel each, row by row, which canvas_views joins. A step's pixels are
 	/// written into it, so a stroke encodes only what it painted.
@@ -981,14 +983,25 @@
 	for(var/layer in 2 to length(layers))
 		var/id = layers[layer]["id"]
 		appendage_views[id] = list("[visible_view]" = canvas_views[id]?["[visible_view]"])
-	return list("palette" = canvas_palette, "digits" = canvas_digits, "views" = canvas_views["hair"], "appendages" = appendage_views)
+	var/base_id = layers[1]["id"]
+	return list("palette" = canvas_palette, "digits" = canvas_digits, "views" = canvas_views[base_id], "appendages" = appendage_views)
 
 /// The window gets the canvas as palette indexes rather than a color string per pixel.
 /datum/sprite_editor_workspace/custom_sprite/sprite_editor_ui_data()
 	. = ..()
+	// History buttons show only the next action in either direction.
+	.["undoStack"] = undo_names.Copy(max(1, length(undo_names)))
+	.["redoStack"] = redo_names.Copy(max(1, length(redo_names)))
+	. -= "colorMode"
 	var/list/sprite = .["sprite"]
 	sprite -= "layers"
+	// Rebuild rarely even when a drawing really needs more than one digit (alpha variants or multiple regions).
+	if(length(canvas_palette) > canvas_palette_limit)
+		canvas_palette = null
+	var/rebuilding = isnull(canvas_palette)
 	sprite["canvas"] = canvas_ui_data()
+	if(rebuilding)
+		canvas_palette_limit = max(64, length(canvas_palette) + 32)
 	sprite["compactStrokes"] = TRUE
 
 /// The draft as a canonical drawing, cached until pixels change; null when empty or over the colour limit.

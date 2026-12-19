@@ -1,6 +1,7 @@
 import { loadStyleSheet } from 'common/assets';
 import { EventBus } from 'tgui-core/eventbus';
 import { playMusic, stopMusic } from '../audio/handlers';
+import { itemMusic } from '../audio/itemMusic'; // APHELION EDIT ADDITION - ITEM_MUSIC
 import { chatMessage } from '../chat/handlers';
 import { pingReply, pingSoft } from '../ping/handlers';
 import {
@@ -33,6 +34,7 @@ const listeners = {
   'asset/mappings': handleLoadAssets,
   'audio/playMusic': playMusic,
   'audio/stopMusic': stopMusic,
+  'audio/itemMusic': itemMusic, // APHELION EDIT ADDITION - ITEM_MUSIC
   'chat/message': chatMessage,
   'player/set': playerSet,
   'ping/reply': pingReply,

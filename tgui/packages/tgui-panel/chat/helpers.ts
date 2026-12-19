@@ -5,7 +5,6 @@ import {
   chatLoadedAtom,
   chatPagesAtom,
   chatPagesRecordAtom,
-  chatReadAtom, // APHELION EDIT ADDITION - CHAT_SETTINGS
   currentPageAtom,
   scrollTrackingAtom,
 } from './atom';
@@ -65,10 +64,8 @@ function updateMessageCount(countByType: Record<string, number>): void {
 }
 
 export function saveChatToStorage(): void {
-  // APHELION EDIT ADDITION START - CHAT_SETTINGS
-  // Only once the saved chat is read. See chatReadAtom.
-  if (!store.get(chatReadAtom)) return;
-  // APHELION EDIT ADDITION END
+  // A round restart can arrive between the two reads and applying the tabs.
+  if (!store.get(chatLoadedAtom)) return; // APHELION EDIT ADDITION - CHAT_SETTINGS
   saveChatMessages();
   const allChat = store.get(allChatAtom);
   saveChatState(allChat);
