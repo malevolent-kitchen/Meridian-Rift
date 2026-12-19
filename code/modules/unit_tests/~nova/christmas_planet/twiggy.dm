@@ -42,6 +42,8 @@
 	var/deadline = world.time + 30 SECONDS
 	UNTIL(!thief.loot || world.time >= deadline)
 	TEST_ASSERT(cookie.loc == thief.stash && thief.thought && !thief.friendly, "Twiggy at [COORD(thief)] didn't hide the cookie ([cookie.loc]) and ask for pizza.")
+	TEST_ASSERT_EQUAL(thief.thought.duration, 1 MINUTES, "Twiggy's pizza request should last the whole wait at the log.")
+	guest.forceMove(get_step(thief.stash, SOUTH))
 	TEST_ASSERT(thief.stash.atom_storage.attempt_remove(cookie, guest.loc), "Could not retrieve the cookie.")
 	COOLDOWN_RESET(thief, at_home)
 	deadline = world.time + 25 SECONDS
@@ -112,16 +114,26 @@
 	INVOKE_ASYNC(viewer, TYPE_PROC_REF(/obj/structure/valley_viewer, look_out), visitor)
 	var/atom/movable/screen/fullscreen/valley_viewer/lenses = visitor.screens["valley_viewer"]
 	TEST_ASSERT(lenses && !lenses.panorama, "The valley appeared before the viewer focused.")
+	SEND_SIGNAL(visitor, COMSIG_MOB_KEYDOWN, "Escape")
+	TEST_ASSERT(QDELETED(lenses), "Escape didn't cancel focus.")
+	INVOKE_ASYNC(viewer, TYPE_PROC_REF(/obj/structure/valley_viewer, look_out), visitor)
+	lenses = visitor.screens["valley_viewer"]
 	var/deadline = world.time + 5 SECONDS
 	UNTIL(lenses?.panorama || world.time >= deadline)
 	var/atom/movable/screen/valley_panorama/scene = lenses?.panorama
 	TEST_ASSERT(scene && !scene.pixel_w, "The view should start centered.")
+	TEST_ASSERT(SEND_SIGNAL(visitor, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE, viewer.loc, SOUTH) & COMSIG_MOB_CLIENT_BLOCK_PRE_LIVING_MOVE, "Walking wasn't intercepted while looking.")
 	var/old_usr = usr
 	usr = visitor
 	lenses.Click(null, null, "icon-x=120;icon-y=90")
 	usr = old_usr
 	TEST_ASSERT_EQUAL(scene.pixel_w, 0, "Clicking below the lenses panned the view.")
 	var/visitor_key = REF(visitor)
+	var/center = scene.pixel_z
+	scene.pan(SOUTH, visitor_key)
+	TEST_ASSERT(scene.pixel_z > center && !scene.pixel_w, "Looking down shifted the ridge sideways.")
+	scene.pan(NORTH, visitor_key)
+	TEST_ASSERT_EQUAL(scene.pixel_z, center, "Looking up didn't return to the horizon.")
 	TEST_ASSERT(scene.pan(WEST, visitor_key), "The first pan west didn't open the rift.")
 	var/left = scene.pixel_w
 	TEST_ASSERT(left > 0, "Panning left didn't reveal the western sky.")
@@ -132,9 +144,13 @@
 	usr = old_usr
 	TEST_ASSERT_EQUAL(scene.pixel_w, 0, "Panning back didn't recenter the view.")
 	TEST_ASSERT(!scene.pan(WEST, visitor_key), "Panning back to the rift replayed it.")
+	SEND_SIGNAL(visitor, COMSIG_MOB_KEYDOWN, "Escape")
+	TEST_ASSERT(!visitor.screens["valley_viewer"] && QDELETED(lenses) && QDELETED(scene), "Escape didn't close the viewer.")
+	TEST_ASSERT(!(SEND_SIGNAL(visitor, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE, viewer.loc, SOUTH) & COMSIG_MOB_CLIENT_BLOCK_PRE_LIVING_MOVE), "The viewer still blocks walking after Escape.")
+	INVOKE_ASYNC(viewer, TYPE_PROC_REF(/obj/structure/valley_viewer, look_out), visitor)
+	lenses = visitor.screens["valley_viewer"]
 	qdel(visitor)
-	sleep(2)
-	TEST_ASSERT(QDELETED(lenses) && QDELETED(scene), "The viewer outlived its visitor.")
+	TEST_ASSERT(QDELETED(lenses), "The viewer outlived its visitor.")
 	var/atom/movable/screen/valley_panorama/reopened = allocate(__IMPLIED_TYPE__)
 	TEST_ASSERT(!reopened.pan(WEST, visitor_key), "Looking again replayed the sighting.")
 	reopened.pan(EAST, visitor_key)

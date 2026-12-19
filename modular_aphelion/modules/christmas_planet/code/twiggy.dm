@@ -36,12 +36,18 @@
 	. = ..()
 	create_storage(max_slots = 30, max_specific_storage = WEIGHT_CLASS_BULKY, max_total_storage = 120)
 
+/obj/structure/twiggy_stash/attack_hand(mob/living/user, list/modifiers)
+	. = ..()
+	if(!. && !user.combat_mode)
+		return atom_storage.open_storage(user)
+
 /atom/movable/screen/fullscreen/valley_viewer
 	icon = 'icons/blanks/480x480.dmi'
 	icon_state = "nothing"
 	plane = HUD_PLANE
 	appearance_flags = APPEARANCE_UI | KEEP_TOGETHER
 	alpha = 0
+	var/mob/living/visitor
 	var/atom/movable/screen/valley_panorama/panorama
 
 /atom/movable/screen/fullscreen/valley_viewer/Initialize(mapload)
@@ -50,14 +56,49 @@
 	overlays += mutable_appearance('modular_aphelion/modules/christmas_planet/icons/viewfinder.dmi', "lenses")
 
 /atom/movable/screen/fullscreen/valley_viewer/Destroy()
+	if(visitor?.client && !visitor.screens["valley_viewer"])
+		winset(visitor.client, "default-[REF("Escape")]", "command=[SSinput.macro_set["Escape"]]")
+		visitor.client.reset_held_keys()
+		visitor.client.next_move_dir_add = NONE
+	visitor = null
 	QDEL_NULL(panorama)
 	return ..()
+
+/atom/movable/screen/fullscreen/valley_viewer/proc/watch(mob/living/user, obj/structure/valley_viewer/viewer)
+	visitor = user
+	RegisterSignals(viewer, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(leave))
+	RegisterSignals(user, list(COMSIG_MOVABLE_MOVED, COMSIG_MOB_LOGOUT, COMSIG_MOB_INCAPACITATE_CHANGED, COMSIG_QDELETING), PROC_REF(leave))
+	RegisterSignal(user, COMSIG_MOB_CLIENT_PRE_LIVING_MOVE, PROC_REF(block_walk))
+	RegisterSignal(user, COMSIG_MOB_KEYDOWN, PROC_REF(on_key))
+	// Escape normally opens the menu without reaching the mob's key handler.
+	if(user.client)
+		winset(user.client, "default-[REF("Escape")]", "command=\"KeyDown \\\"Escape\\\" 0 0 0 0\"")
+
+/atom/movable/screen/fullscreen/valley_viewer/proc/leave()
+	SIGNAL_HANDLER
+	if(visitor.screens["valley_viewer"] == src)
+		visitor.clear_fullscreen("valley_viewer", FALSE)
+
+/atom/movable/screen/fullscreen/valley_viewer/proc/block_walk()
+	SIGNAL_HANDLER
+	return COMSIG_MOB_CLIENT_BLOCK_PRE_LIVING_MOVE
+
+/atom/movable/screen/fullscreen/valley_viewer/proc/on_key(mob/living/user, key, client/controller)
+	SIGNAL_HANDLER
+	if(key == "Escape")
+		leave()
+		return
+	var/direction = controller?.movement_keys[key]
+	if(direction && panorama)
+		panorama.pan(direction, user.ckey)
 
 /// Only show the magnified ridge if nobody interrupted the view.
 /atom/movable/screen/fullscreen/valley_viewer/proc/focus()
 	panorama = new
 	vis_contents += panorama
 	mouse_opacity = MOUSE_OPACITY_OPAQUE
+	if(visitor.client?.intended_direction)
+		panorama.pan(visitor.client.intended_direction, visitor.ckey)
 	animate(src, transform = matrix(transform).Scale(1.12), time = 0.6 SECONDS, easing = SINE_EASING | EASE_OUT)
 
 /atom/movable/screen/fullscreen/valley_viewer/Click(location, control, params)
@@ -70,7 +111,7 @@
 		return
 	if(abs(x_pos - 240) <= 16)
 		if(abs(y_pos - 240) <= 16)
-			usr.clear_fullscreen("valley_viewer", FALSE)
+			leave()
 		return
 	panorama.pan(x_pos < 240 ? WEST : EAST, usr.ckey)
 
@@ -80,10 +121,10 @@
 	icon_state = "clear"
 	pixel_x = -64
 	pixel_y = 298
+	pixel_z = 32
 	appearance_flags = PIXEL_SCALE
 	vis_flags = VIS_INHERIT_PLANE | VIS_INHERIT_LAYER | VIS_UNDERLAY
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-	var/sighting_ends_at = 0
 
 /atom/movable/screen/valley_panorama/Initialize(mapload)
 	. = ..()
@@ -92,7 +133,7 @@
 		scenery = list()
 		var/matrix/zoom = matrix().Scale(2)
 		for(var/column in 2 to 12)
-			for(var/row in 0 to 3)
+			for(var/row in 0 to 4)
 				var/mutable_appearance/tile = mutable_appearance('modular_aphelion/modules/christmas_planet/icons/valley.dmi', "ridge-[column]-[row]")
 				tile.transform = zoom
 				tile.pixel_x = 224 + (column - 7) * 64 - pixel_x
@@ -104,14 +145,16 @@
 /atom/movable/screen/valley_panorama/proc/pan(direction, viewer_key)
 	var/static/list/witnesses = list()
 	var/const/pan_step = 144
-	var/offset = clamp(pixel_w + (direction == WEST ? pan_step : -pan_step), -pan_step, pan_step)
-	if(offset == pixel_w)
+	var/list/offset = dir2offset(direction)
+	var/horizontal = clamp(pixel_w - offset[1] * pan_step, -pan_step, pan_step)
+	var/vertical = clamp(pixel_z - offset[2] * 32, 0, 64)
+	if(horizontal == pixel_w && vertical == pixel_z)
 		return FALSE
-	animate(src, pixel_w = offset, time = 0.6 SECONDS, easing = SINE_EASING)
-	if(offset <= 0 || !viewer_key || witnesses[viewer_key])
+	var/discover = horizontal > 0 && pixel_w == 0 && viewer_key && !witnesses[viewer_key]
+	animate(src, pixel_w = horizontal, pixel_z = discover ? 0 : vertical, time = 0.6 SECONDS, easing = SINE_EASING)
+	if(!discover)
 		return FALSE
 	witnesses[viewer_key] = TRUE
-	sighting_ends_at = world.time + 10 SECONDS
 	flick("sighting", src)
 	return TRUE
 
@@ -142,26 +185,18 @@
 	user.face_atom(src)
 	user.playsound_local(src, 'sound/items/weapons/scope.ogg', 40, TRUE)
 	var/atom/movable/screen/fullscreen/valley_viewer/lenses = user.overlay_fullscreen("valley_viewer", /atom/movable/screen/fullscreen/valley_viewer)
+	lenses.watch(user, src)
 	var/matrix/focused = matrix(lenses.transform)
 	lenses.transform = matrix(focused).Scale(1.5)
 	animate(lenses, alpha = 255, transform = focused, time = 0.7 SECONDS, easing = QUAD_EASING | EASE_OUT)
-	if(do_after(user, 1.2 SECONDS, target = src, show_progress = FALSE) && user.Adjacent(src) && !QDELETED(lenses))
-		var/mob/living/basic/pet/twiggy/thief = locate() in range(1, src)
-		if(thief?.steal(user))
-			user.clear_fullscreen("valley_viewer", FALSE)
-			return
-		lenses.focus()
-		var/list/targets = list(src, lenses)
-		if(do_after(user, 20 SECONDS, target = targets, timed_action_flags = IGNORE_SLOWDOWNS, show_progress = FALSE) && !QDELETED(lenses))
-			// Give a late discovery time to finish without extending the view on every pan.
-			var/remaining = lenses.panorama.sighting_ends_at - world.time
-			if(remaining > 0)
-				do_after(user, remaining, target = targets, timed_action_flags = IGNORE_SLOWDOWNS, show_progress = FALSE)
-	if(QDELETED(user))
-		qdel(lenses)
-	else if(!QDELETED(lenses) && user.screens["valley_viewer"] == lenses)
-		lenses.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-		user.clear_fullscreen("valley_viewer", 0.3 SECONDS)
+	var/focused_ok = do_after(user, 1.2 SECONDS, target = lenses, show_progress = FALSE)
+	if(QDELETED(lenses) || user.screens["valley_viewer"] != lenses)
+		return
+	var/mob/living/basic/pet/twiggy/thief = locate() in range(1, src)
+	if(!focused_ok || !user.Adjacent(src) || thief?.steal(user))
+		lenses.leave()
+		return
+	lenses.focus()
 
 /mob/living/basic/pet/twiggy
 	parent_type = /mob/living/basic/pet/winter_stoat
@@ -328,7 +363,7 @@
 /mob/living/basic/pet/twiggy/proc/want_pizza()
 	QDEL_NULL(thought)
 	icon_state = icon_living
-	thought = new(loc, src, /obj/item/food/pizzaslice/margherita)
+	thought = new(loc, src, /obj/item/food/pizzaslice/margherita, null, COOLDOWN_TIMELEFT(src, at_home))
 
 /mob/living/basic/pet/twiggy/examine(mob/user)
 	. = ..()
@@ -438,7 +473,7 @@
 			visible_message(span_notice("Twiggy tucks [treasure] under the pine needles."))
 		else
 			visible_message(span_notice("Twiggy leaves [treasure] beside the log."))
-	COOLDOWN_START(src, at_home, 15 SECONDS)
+	COOLDOWN_START(src, at_home, 1 MINUTES)
 	want_pizza()
 
 /mob/living/basic/pet/twiggy/proc/settle_on_station()
@@ -576,6 +611,7 @@
 	AddElement(/datum/element/can_be_held)
 	if(parent)
 		follow_family(parent)
+		new /obj/effect/temp_visual/small_smoke/halfsecond(loc)
 	COOLDOWN_START(src, playtime, 10 SECONDS)
 
 /mob/living/basic/pet/stoat_kit/Life(seconds_per_tick = SSMOBS_DT)
