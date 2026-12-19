@@ -26,7 +26,6 @@
 		// The same fixed set of fields drives live edits. In particular, zero is a valid multiplier.
 		for(var/preference, field in GLOB.erp_belly_prefshelper.belly_fields)
 			the_bwelly.vars[field] = prefs.read_preference(preference)
-		the_bwelly.update_layer_mode(the_bwelly.layer_mode, notify = FALSE)
 	else
 		// Without character settings, a new helper starts invisible, silent and opted out.
 		the_bwelly.sizemod = 0
@@ -41,6 +40,7 @@
 	if(!QDELETED(the_bwelly))
 		attach(client_source?.prefs)
 
+/// Reuse the local settings when this quirk transfers to another body.
 /datum/quirk/belly/proc/attach(datum/preferences/prefs)
 	if(!ishuman(quirk_holder) || QDELETED(quirk_holder))
 		return

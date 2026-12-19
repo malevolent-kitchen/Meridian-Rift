@@ -1,19 +1,21 @@
-GLOBAL_LIST_EMPTY(aaerp_maskcache)
-
-// == EXPANDED MIRROR OF ALT_APPEARANCE/BASIC ==
 /datum/atom_hud/alternate_appearance/erp
+	reposition_with_holder = FALSE
 	/// Target atom that this alt_appearance is applied to.
 	var/atom/target
 	/// The final mixdown image actually displayed in client.images, including layered overlays via BLEND_INSET_OVERLAY.
 	var/image/image
 	/// The original image that was provided for this overlay, before edits for BLEND_INSET_OVERLAY support.
 	var/image/original_image
-	/// The base key for this ERP part's series of appearances.  Used for finding other related alt_appearances.
-	var/base_key = ""
+	/// A larger variant takes priority when the viewer can see it
+	var/next_size_key
+	/// Shared only during a synchronous rebuild so each viewer's preferences are read once
+	var/list/initial_caps
 	/// The size of this ERP part.  Used for bellies, et al, so people can disable hyper stuff.
 	var/size
 	/// HUDs on this target with the same layer, offsets and masks. Only the first subscribes to overlay changes.
 	var/list/inset_group
+	/// Frozen foreground appearances used by this group's most recent stack
+	var/list/inset_cache
 
 	/// Icon state used for the off-hand mask.  Some unique hand types will require overriding this.
 	var/offhand_iconstate = "offhand_clip"
@@ -39,11 +41,12 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 		COMSIG_MOB_MIND_TRANSFERRED_OUT_OF,
 	)
 
-/datum/atom_hud/alternate_appearance/erp/New(key, image/base_image, options = AA_TARGET_SEE_APPEARANCE, in_target, in_basekey, in_size, in_bodytype, list/inset_groups)
-	// Parent New checks visibility before this HUD is registered on its wearer.
+/datum/atom_hud/alternate_appearance/erp/New(key, image/base_image, options = AA_TARGET_SEE_APPEARANCE, in_target, in_basekey, in_size, in_bodytype, list/inset_groups, list/viewer_caps)
+	// Parent New checks visibility before registering this HUD on the wearer
 	target = in_target
-	base_key = in_basekey
 	size = in_size
+	next_size_key = "[in_basekey][size + 1]"
+	initial_caps = viewer_caps
 	if(in_bodytype in supported_offhands)
 		offhand_iconstate = supported_offhands[in_bodytype]
 	if(in_bodytype in supported_shoes)
@@ -72,13 +75,14 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 	target.set_hud_image_active(appearance_key, exclusive_hud = src)
 	if((options & AA_TARGET_SEE_APPEARANCE) && ismob(target))
 		apply_to_new_mob(target)
+	initial_caps = null
 
 /// All facings in one rebuild use the same wearer and masks. Layer and sheet offsets decide
 /// which foreground sprites to include and where they land on each image.
 /datum/atom_hud/alternate_appearance/erp/proc/join_inset_group(list/inset_groups)
 	var/group_key = "[num2text(image.layer, 12)]/[image.pixel_w]/[image.pixel_z]"
 	inset_group = inset_groups[group_key]
-	if(!inset_group)
+	if(!length(inset_group))
 		inset_group = list(src)
 		inset_groups[group_key] = inset_group
 		return
@@ -94,33 +98,36 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 /datum/atom_hud/alternate_appearance/erp/mobShouldSee(mob/viewer)
 	if(!target || !size)
 		return FALSE
-	var/maxsize = get_max_size(viewer)
+	var/maxsize = initial_caps?[viewer]
+	if(isnull(maxsize))
+		maxsize = get_max_size(viewer)
+		if(initial_caps)
+			initial_caps[viewer] = maxsize
 	if(size > maxsize)
 		return FALSE
 
-	// Larger variants register first. The largest may be this target's very first HUD.
-	if(size + 1 <= maxsize && target.alternate_appearances?["[base_key][size + 1]"])
-		return FALSE
-	return TRUE
+	return size == maxsize || !target.alternate_appearances?[next_size_key]
 
 /// Return zero to hide this series from the viewer.
 /datum/atom_hud/alternate_appearance/erp/proc/get_max_size(mob/viewer)
 	return 0
 
 /datum/atom_hud/alternate_appearance/erp/Destroy(force)
+	. = ..()
 	if(inset_group)
 		var/was_first = inset_group[1] == src
 		inset_group -= src
 		if(was_first && length(inset_group))
 			var/datum/atom_hud/alternate_appearance/erp/next = inset_group[1]
 			next.transfer_overlays = AA_MATCH_TARGET_OVERLAYS
+			next.inset_cache = inset_cache
 		inset_group = null
+	inset_cache = null
 	original_image = null
 	if(target)
 		LAZYREMOVE(target.update_on_z, image)
-	QDEL_NULL(image)
+	image = null
 	target = null
-	return ..()
 
 /datum/atom_hud/alternate_appearance/erp/track_mob(mob/new_viewer)
 	RegisterSignals(new_viewer, signals_registering, PROC_REF(check_hud), override = TRUE)
@@ -143,29 +150,13 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 	if(!QDELETED(src))
 		qdel(src)
 
-/// Keep only named, immutable sheets in the shared cache. Generated icons can change, and retaining
-/// every fitted or recolored variant here would keep its whole sheet alive for the rest of the round.
-/datum/atom_hud/alternate_appearance/erp/proc/get_masked_icon(image/source_overlay, mask_iconstate)
-	var/source_icon = source_overlay.icon
-	if(!source_icon)
-		return null
-	var/list/icon_cache
-	if(isfile(source_icon) && length("[source_icon]"))
-		icon_cache = GLOB.aaerp_maskcache[source_icon]
-		var/icon/cached = icon_cache?[mask_iconstate]
-		if(cached)
-			return cached
-		if(!icon_cache)
-			icon_cache = list()
-			GLOB.aaerp_maskcache[source_icon] = icon_cache
-
+/// Only the fixed species masks live beyond the current stack.
+/datum/atom_hud/alternate_appearance/erp/proc/get_masked_icon(source_icon, mask_iconstate)
 	var/static/list/mask_icons = list()
 	if(!mask_icons[mask_iconstate])
 		mask_icons[mask_iconstate] = icon('modular_nova/modules/tums/icons/helpers.dmi', mask_iconstate)
 	var/icon/masked_iconfile = icon(source_icon)
 	masked_iconfile.Blend(mask_icons[mask_iconstate], ICON_MULTIPLY)
-	if(icon_cache)
-		icon_cache[mask_iconstate] = masked_iconfile
 	return masked_iconfile
 
 /// prepare_bodypart_overlays groups plain limbs at the same layer. Compare the entire holder
@@ -184,7 +175,12 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 	return limbs
 
 /// Only arms move above the belly. A chest in the same holder keeps its own layer.
-/datum/atom_hud/alternate_appearance/erp/proc/add_inset(list/parts, mutable_appearance/part)
+/datum/atom_hud/alternate_appearance/erp/proc/add_inset(list/parts, list/current, mutable_appearance/part)
+	var/cached = inset_cache?[part]
+	if(cached)
+		current[part] = cached
+		parts += cached
+		return
 	var/is_arm = part.layer == -BODYPARTS_LAYER && findtextEx(part.icon_state, "_arm")
 	if(part.layer < image.layer && !is_arm)
 		return
@@ -195,28 +191,33 @@ GLOBAL_LIST_EMPTY(aaerp_maskcache)
 
 	if(inset.icon)
 		if(inset.layer == -HANDS_LAYER || inset.layer == -GLOVES_LAYER || inset.layer == -BODYPARTS_HIGH_LAYER)
-			inset.icon = get_masked_icon(inset, offhand_iconstate)
+			inset.icon = get_masked_icon(inset.icon, offhand_iconstate)
 		else if(inset.layer == -SHOES_LAYER)
-			inset.icon = get_masked_icon(inset, shoe_iconstate)
+			inset.icon = get_masked_icon(inset.icon, shoe_iconstate)
 	inset.blend_mode = BLEND_INSET_OVERLAY
 	inset.pixel_w -= image.pixel_w
 	inset.pixel_z -= image.pixel_z
+	current[part] = inset.appearance
 	parts += inset.appearance
 
 /// Layer the wearer's foreground over this sprite using BLEND_INSET_OVERLAY.
 /// Build in order and assign once. Replacing a held item can change every pixel without changing the length.
 /datum/atom_hud/alternate_appearance/erp/copy_overlays(atom/other, cut_old)
 	var/list/parts = list()
+	var/list/current = list()
 	for(var/mutable_appearance/part as anything in target.overlays)
 		if(!part.icon && (part.layer == -BODYPARTS_LAYER || part.layer == -BODYPARTS_HIGH_LAYER))
 			var/list/limbs = grouped_limbs(part)
 			if(limbs)
 				for(var/mutable_appearance/limb as anything in limbs)
-					add_inset(parts, limb)
+					add_inset(parts, current, limb)
 				continue
-		add_inset(parts, part)
+		add_inset(parts, current, part)
 
-	parts += original_image
+	inset_cache = current
+	parts += original_image.appearance
+	if(parts ~= image.overlays)
+		return
 	image.overlays = parts
 	// Assigning to image.overlays snapshots the list. Keep each client image and its own final sprite.
 	for(var/datum/atom_hud/alternate_appearance/erp/peer as anything in inset_group)

@@ -13,6 +13,8 @@ beforeEach(() => {
   previousData = store.get(gameDataAtom);
   previousStaticData = store.get(gameStaticDataAtom);
   store.set(gameStaticDataAtom, {
+    modifier: { minimum: 0, maximum: 10, step: 0.01 },
+    sprite_limit: 16,
     layer_options: ['Standard'],
     pred_options: ['Never', 'Query', 'Always'],
     prey_options: ['Never', 'Query', 'Always'],
@@ -20,7 +22,11 @@ beforeEach(() => {
   store.set(gameDataAtom, {
     tab: 'character',
     slot: 2,
-    has_player: false,
+    helper: null,
+    name: 'Casey',
+    radius: 0,
+    sprite_size: 0,
+    guest_radius: 0,
     has_belly: true,
     color: '#ffffff',
     layer_mode: 'Standard',
@@ -62,6 +68,7 @@ function checkSoundSettings(tab: 'character' | 'local' | 'global') {
     expect(sendAct).toHaveBeenLastCalledWith('change', {
       key: `${prefix}_${setting}`,
       slot: 2,
+      helper: tab === 'local' ? 'current-body' : null,
       tab,
       value: undefined,
     });
@@ -72,7 +79,7 @@ function checkSoundSettings(tab: 'character' | 'local' | 'global') {
 describe('NovaTumsPrefs', () => {
   it('uses the saved slot for lobby edits without a live body', () => {
     render(<NovaTumsPrefs />);
-    expect(screen.queryByText(/Local changes/)).toBeNull();
+    expect(screen.getByText(/0\/16 clamped\) or N\/A nutrition/)).toBeTruthy();
     checkSoundSettings('character');
   });
 
@@ -80,13 +87,36 @@ describe('NovaTumsPrefs', () => {
     store.set(gameDataAtom, (data) => ({
       ...data,
       tab: 'local',
-      has_player: true,
+      helper: 'current-body',
     }));
     render(<NovaTumsPrefs />);
     checkSoundSettings('local');
     fireEvent.click(screen.getByText('Query (edit in Character Prefs)'));
     expect(sendAct).toHaveBeenLastCalledWith('setTab', { tab: 'character' });
     expect(sendAct).toHaveBeenCalledTimes(sounds.length + 1);
+  });
+
+  it('uses the new slot and keeps static limits after a partial update', () => {
+    const view = render(<NovaTumsPrefs />);
+    store.set(gameDataAtom, (data) => ({
+      ...data,
+      slot: 3,
+      sprite_size: 4,
+      radius: 4.2,
+      nutrition: 0,
+    }));
+    view.rerender(<NovaTumsPrefs />);
+    expect(
+      screen.getByText(/4.2\/16 \(4\/16 clamped\) or 0 nutrition/),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByText('Hide belly with uniform?'));
+    expect(sendAct).toHaveBeenCalledWith('change', {
+      tab: 'character',
+      slot: 3,
+      helper: null,
+      key: 'erp_bellyquirk_hide_with_uniform',
+      value: undefined,
+    });
   });
 
   it('changes viewer settings without touching the wearer', () => {

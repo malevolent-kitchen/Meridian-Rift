@@ -54,7 +54,7 @@
 	button_icon_state = "escape_icon"
 	// Leaving must remain available while restrained or incapacitated.
 	check_flags = NONE
-	/// This guest's contribution to total_endo_size.
+	/// This guest's contribution to fullness
 	var/guest_size
 	/// Each breath takes a fresh copy.
 	var/datum/gas_mixture/breath_template
@@ -111,9 +111,9 @@
 
 /// Both participants must be directly reachable, including after a prompt.
 /obj/item/belly_function/proc/can_reach_guest(mob/living/carbon/human/target, mob/living/carbon/human/user)
-	if(QDELETED(src) || !ishuman(user) || !ishuman(target) || QDELETED(user) || QDELETED(target))
+	if(QDELETED(src) || !participants_are_actionable(user, target))
 		return FALSE
-	if(loc != user || user == target || IS_UNCONSCIOUS_OR_CRIT(user) || user.incapacitated || target.stat == DEAD || (target in escape_helpers))
+	if(loc != user || user == target || (target in escape_helpers))
 		return FALSE
 	return isturf(user.loc) && isturf(target.loc) && user.Adjacent(target)
 
@@ -169,7 +169,7 @@
 
 	return do_nom(target, user)
 
-/// Called only after mutual consent, or directly in isolated mechanics tests.
+/// Recheck reach before moving the guest and granting their escape action.
 /obj/item/belly_function/proc/do_nom(mob/living/carbon/human/target, mob/living/carbon/human/user)
 	if(!can_reach_guest(target, user))
 		return FALSE
@@ -188,8 +188,8 @@
 	helper.guest_ckey = guest_client?.ckey
 	helper.entry_turf = entry
 	RegisterSignal(target, COMSIG_MOB_LOGIN, PROC_REF(on_guest_login))
+	RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(on_guest_moved))
 	LAZYSET(escape_helpers, target, helper)
-	total_endo_size += helper.guest_size
 	helper.Grant(target)
 	to_chat(target, span_danger("[user] gulps you down!"))
 	to_chat(user, span_danger("You gulp down [target]!"))

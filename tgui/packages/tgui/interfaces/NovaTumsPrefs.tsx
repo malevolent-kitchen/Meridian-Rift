@@ -1,5 +1,5 @@
 // THIS IS A NOVA SECTOR UI FILE
-import type { ComponentProps } from 'react';
+import { type ComponentProps, memo, useCallback } from 'react';
 import {
   Button,
   ColorBox,
@@ -18,7 +18,7 @@ import { Window } from '../layouts';
 type NovaTumsPrefsData = {
   tab: 'local' | 'character' | 'global';
   slot: number;
-  title: string;
+  name: string;
   color: string;
   use_skintone: BooleanLike;
   hide_with_uniform: BooleanLike;
@@ -31,7 +31,11 @@ type NovaTumsPrefsData = {
   allow_sound_gurgles: BooleanLike;
   allow_sound_move_creaks: BooleanLike;
   allow_sound_move_sloshes: BooleanLike;
-  calculated_size: string;
+  radius: number;
+  sprite_size: number;
+  sprite_limit: number;
+  nutrition?: number;
+  modifier: { minimum: number; maximum: number; step: number };
   maxsize: number;
   base_size_max: number;
   base_size_cosmetic: number;
@@ -39,12 +43,12 @@ type NovaTumsPrefsData = {
   base_size_stuffed: number;
   pred_options: string[];
   pred_mode: string;
-  endo_size_label: string;
+  guest_radius: number;
   endo_size: number;
   has_belly: BooleanLike;
   prey_options: string[];
   prey_mode: string;
-  has_player: BooleanLike;
+  helper: string | null;
   layer_options: string[];
   global_belly_visibility: BooleanLike;
   global_maxsize: number;
@@ -121,33 +125,52 @@ const SoundSettings = ({ data, change }: SettingsProps) => {
 
 type SizeSliderProps = Pick<
   ComponentProps<typeof Slider>,
-  'maxValue' | 'onChange' | 'step' | 'unit' | 'value'
+  'maxValue' | 'step' | 'unit' | 'value'
 > & {
   label: string;
   tooltip: string;
+  setting: string;
+  change: SettingsProps['change'];
 };
 
-const SizeSlider = ({
-  label,
-  tooltip,
-  step = 1,
-  ...slider
-}: SizeSliderProps) => (
-  <LabeledList.Item label={label}>
-    <Tooltip content={tooltip}>
-      <Slider my={1} minValue={0} step={step} {...slider} />
-    </Tooltip>
-  </LabeledList.Item>
+const SizeSlider = memo(
+  ({
+    label,
+    setting,
+    change,
+    tooltip,
+    step = 1,
+    ...slider
+  }: SizeSliderProps) => (
+    <LabeledList.Item label={label}>
+      <Tooltip content={tooltip}>
+        <Slider
+          my={1}
+          minValue={0}
+          step={step}
+          onChange={(_, value) => change(setting, value)}
+          {...slider}
+        />
+      </Tooltip>
+    </LabeledList.Item>
+  ),
 );
 
 export const NovaTumsPrefs = () => {
   const { act, data } = useBackend<NovaTumsPrefsData>();
-  const change: SettingsProps['change'] = (key, value) =>
-    act('change', { tab: data.tab, slot: data.slot, key, value });
+  const { tab, slot, helper } = data;
+  const change = useCallback<SettingsProps['change']>(
+    (key, value) => act('change', { tab, slot, helper, key, value }),
+    [act, tab, slot, helper],
+  );
+  const title =
+    tab === 'global'
+      ? 'Global belly prefs'
+      : `${tab === 'local' ? 'Local' : 'Character'} belly prefs: ${data.name}`;
   const selectTab = (tab: NovaTumsPrefsData['tab']) => act('setTab', { tab });
 
   return (
-    <Window title={data.title} width={920} height={780}>
+    <Window title={title} width={920} height={780}>
       <Window.Content>
         <Stack vertical fill>
           <Stack.Item>
@@ -157,7 +180,7 @@ export const NovaTumsPrefs = () => {
                   fluid
                   textAlign="center"
                   onClick={() => selectTab('local')}
-                  disabled={!data.has_player}
+                  disabled={!data.helper}
                   selected={data.tab === 'local'}
                 >
                   Local Prefs
@@ -235,7 +258,7 @@ const NovaTumsPrefsCharacter = ({
               <Dropdown
                 options={data.prey_options}
                 selected={data.prey_mode}
-                onSelected={(e) => change('erp_belly_vore_prey', e)}
+                onSelected={(choice) => change('erp_belly_vore_prey', choice)}
                 width="100%"
               />
             </Tooltip>
@@ -305,21 +328,28 @@ const NovaTumsPrefsBelly = ({ data, change }: SettingsProps) => {
             <Dropdown
               options={data.layer_options}
               selected={data.layer_mode}
-              onSelected={(e) => change('erp_bellyquirk_layer_mode', e)}
+              onSelected={(choice) =>
+                change('erp_bellyquirk_layer_mode', choice)
+              }
               width="100%"
             />
           </Tooltip>
         </LabeledList.Item>
       </LabeledList>
-      <NoticeBox>{data.calculated_size}</NoticeBox>
+      <NoticeBox>
+        Base cosmetic sizes: sprite size of {data.radius}/{data.sprite_limit} (
+        {data.sprite_size}/{data.maxsize} clamped) or {data.nutrition ?? 'N/A'}{' '}
+        nutrition.
+      </NoticeBox>
       <LabeledList>
         <SizeSlider
           label="Max Sprite Size"
           tooltip="Caps the size of your own belly. Each viewer can set a lower limit for what they see."
           value={data.maxsize}
-          maxValue={16}
+          maxValue={data.sprite_limit}
           unit="u"
-          onChange={(_, value) => change('erp_bellyquirk_maxsize', value)}
+          setting="erp_bellyquirk_maxsize"
+          change={change}
         />
         <SizeSlider
           label="Base Size"
@@ -327,7 +357,8 @@ const NovaTumsPrefsBelly = ({ data, change }: SettingsProps) => {
           value={data.base_size_cosmetic}
           maxValue={data.base_size_max}
           unit="u^3"
-          onChange={(_, value) => change('erp_bellyquirk_size_base', value)}
+          setting="erp_bellyquirk_size_base"
+          change={change}
         />
         <SizeSlider
           label="Full Size"
@@ -335,7 +366,8 @@ const NovaTumsPrefsBelly = ({ data, change }: SettingsProps) => {
           value={data.base_size_full}
           maxValue={data.base_size_max}
           unit="u^3"
-          onChange={(_, value) => change('erp_bellyquirk_size_full', value)}
+          setting="erp_bellyquirk_size_full"
+          change={change}
         />
         <SizeSlider
           label="Stuffed Size"
@@ -343,7 +375,8 @@ const NovaTumsPrefsBelly = ({ data, change }: SettingsProps) => {
           value={data.base_size_stuffed}
           maxValue={data.base_size_max}
           unit="u^3"
-          onChange={(_, value) => change('erp_bellyquirk_size_stuffed', value)}
+          setting="erp_bellyquirk_size_stuffed"
+          change={change}
         />
       </LabeledList>
       <NoticeBox>Size Modifiers</NoticeBox>
@@ -351,31 +384,32 @@ const NovaTumsPrefsBelly = ({ data, change }: SettingsProps) => {
         <SizeSlider
           label="Visual Size Modifier"
           tooltip="Scales all contributions to sprite size, including nutrition. Set this to zero to hide the sprite."
-          step={0.01}
+          step={data.modifier.step}
           value={data.sizemod}
-          maxValue={10}
+          maxValue={data.modifier.maximum}
           unit="x"
-          onChange={(_, value) => change('erp_bellyquirk_sizemod', value)}
+          setting="erp_bellyquirk_sizemod"
+          change={change}
         />
         <SizeSlider
           label="Sound Size Modifier"
           tooltip="Scales the intensity of belly sounds independently of sprite size. Set this to zero to silence them."
-          step={0.01}
+          step={data.modifier.step}
           value={data.sizemod_audio}
-          maxValue={10}
+          maxValue={data.modifier.maximum}
           unit="x"
-          onChange={(_, value) => change('erp_bellyquirk_sizemod_audio', value)}
+          setting="erp_bellyquirk_sizemod_audio"
+          change={change}
         />
         <SizeSlider
           label="Nutrition Size Modifier"
           tooltip="Scales the contribution from nutrition and stomach contents. Set this to zero to control size manually."
-          step={0.01}
+          step={data.modifier.step}
           value={data.sizemod_nutrition}
-          maxValue={10}
+          maxValue={data.modifier.maximum}
           unit="x"
-          onChange={(_, value) =>
-            change('erp_bellyquirk_sizemod_nutrition', value)
-          }
+          setting="erp_bellyquirk_sizemod_nutrition"
+          change={change}
         />
       </LabeledList>
       <NoticeBox>
@@ -396,18 +430,19 @@ const NovaTumsPrefsBelly = ({ data, change }: SettingsProps) => {
             <Dropdown
               options={data.pred_options}
               selected={data.pred_mode}
-              onSelected={(e) => change('erp_bellyquirk_pred', e)}
+              onSelected={(choice) => change('erp_bellyquirk_pred', choice)}
               width="100%"
             />
           </Tooltip>
         </LabeledList.Item>
         <SizeSlider
-          label={data.endo_size_label}
+          label={`Default new guest size (sprite size ${data.guest_radius})`}
           tooltip="Sets the initial size of each new guest. You can adjust individual guests in the in-game belly settings."
           value={data.endo_size}
           maxValue={data.base_size_max}
           unit="u^3"
-          onChange={(_, value) => change('erp_bellyquirk_size_endo', value)}
+          setting="erp_bellyquirk_size_endo"
+          change={change}
         />
       </LabeledList>
     </>
@@ -436,9 +471,10 @@ const NovaTumsPrefsGlobal = ({ data, change }: SettingsProps) => {
           label="Max Sprite Size"
           tooltip="Limits the size of sprites on your screen, including your own. A zero limit hides all belly sprites."
           value={data.global_maxsize}
-          maxValue={16}
+          maxValue={data.sprite_limit}
           unit="u"
-          onChange={(_, value) => change('erp_belly_maxsize', value)}
+          setting="erp_belly_maxsize"
+          change={change}
         />
       </LabeledList>
       <NoticeBox>

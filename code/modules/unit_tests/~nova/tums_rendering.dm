@@ -10,7 +10,6 @@
 	wearer.add_overlay(marker)
 	belly.refresh_overlays(wearer, 12)
 	var/datum/atom_hud/alternate_appearance/erp/belly/large = wearer.alternate_appearances["erp_belly_south-12"]
-	TEST_ASSERT_NOTNULL(large, "Missing the largest sprite")
 	var/image/display = large.image
 	TEST_ASSERT_EQUAL(length(display.overlays), 2, "Expected the marker and the original sprite")
 	var/obj/item/other = allocate(/obj/item)
@@ -44,7 +43,7 @@
 			inset = holder.overlays[1]
 			TEST_ASSERT_EQUAL(inset.pixel_w, 9 - holder.pixel_w, "Wrong inset offset on [key]")
 			var/mutable_appearance/sprite = holder.overlays[2]
-			TEST_ASSERT_EQUAL(sprite.icon_state, "belly-[size]_[suffix]", "Unexpected sprite on [key]")
+			TEST_ASSERT_EQUAL(sprite.icon_state, "[belly.base_icon_state]-[size]_[suffix]", "Unexpected sprite on [key]")
 			TEST_ASSERT_EQUAL(sprite.icon, size > 10 ? belly.worn_icon_64x : belly.worn_icon, "Unexpected sheet on [key]")
 			TEST_ASSERT_EQUAL(sprite.pixel_w, 0, "Base sprite has a horizontal offset on [key]")
 			TEST_ASSERT_EQUAL(sprite.pixel_z, 0, "Base sprite has a vertical offset on [key]")
@@ -63,7 +62,9 @@
 
 /// Count actual copies so the test catches a return to one rebuild per intermediate cut and add.
 /datum/atom_hud/alternate_appearance/erp/belly/tums_counter
+	/// Times this HUD received a published stack
 	var/copies = 0
+	/// Requests to remove the target image
 	var/removals = 0
 
 /// Mock clients have no image list. Observe the actual HUD removal request instead.
@@ -114,6 +115,9 @@
 	wearer.update_z_overlays(1, TRUE)
 	TEST_ASSERT_EQUAL(counter.copies, 1, "A deck change should copy the final stack once per group")
 	wearer.remove_alt_appearance("tums_counter-1")
+	qdel(small)
+	TEST_ASSERT_NULL(wearer.hud_list?["erp_belly_horizontal-10"], "Deleting a HUD left its image behind.")
+	TEST_ASSERT_NULL(wearer.active_hud_list?["erp_belly_horizontal-10"], "Deleting a HUD left its image active.")
 	TEST_ASSERT_EQUAL(length(basic.overlays), length(wearer.overlays), "An unrelated matching HUD missed the deck change")
 	var/found = FALSE
 	for(var/mutable_appearance/part as anything in large.image.overlays)
@@ -125,6 +129,8 @@
 	for(var/mutable_appearance/part as anything in large.image.overlays)
 		TEST_ASSERT(part.icon_state != "nothing" || part.pixel_z != 26, "Updates did not resume after the plane change")
 	wearer.remove_alt_appearance("tums_test_basic")
+	belly.refresh_overlays(wearer, 10)
+	TEST_ASSERT_NOTNULL(wearer.alternate_appearances["erp_belly_horizontal-10"], "Shrinking retained a missing facing.")
 	belly.remove_from_user(wearer)
 
 /// Previews draw only the selected size. Clearing it must leave the rest of the dummy alone.
@@ -138,22 +144,19 @@
 	TEST_ASSERT_EQUAL(length(preview.overlays), before + 3, "Refreshing duplicated preview facings")
 	belly.refresh_overlays(preview, 0)
 	TEST_ASSERT_EQUAL(length(preview.overlays), before, "A zero-size preview kept the previous sprite")
-	TEST_ASSERT_NULL(belly.overlay_south, "South preview should be cleared")
-	TEST_ASSERT_NULL(belly.overlay_north, "North preview should be cleared")
-	TEST_ASSERT_NULL(belly.overlay_horizontal, "Horizontal preview should be cleared")
+	TEST_ASSERT_NULL(belly.preview_facings, "The preview retained the three images.")
 
 /// Each viewer sees exactly their own capped size, or nothing after opting out.
+/datum/unit_test/tums_visibility
+	parent_type = /datum/unit_test/mock_player_preferences
+
 /datum/unit_test/tums_visibility/Run()
 	if(CONFIG_GET(flag/disable_erp_preferences) || CONFIG_GET(flag/disable_tums_preferences))
 		TEST_NOTICE(src, "Tums preferences disabled by configuration.")
 		return
 	var/mob/living/carbon/human/consistent/wearer = allocate(/mob/living/carbon/human/consistent)
 	var/mob/living/carbon/human/consistent/viewer = allocate(/mob/living/carbon/human/consistent)
-	var/datum/client_interface/connection = allocate(/datum/client_interface)
-	var/datum/preferences/prefs = allocate(/datum/preferences/preferences_import_test, connection)
-	connection.prefs = prefs
-	connection.mob = viewer
-	viewer.mock_client = connection
+	var/datum/preferences/prefs = create_preferences(viewer)
 	prefs.write_preference(GLOB.preference_entries[/datum/preference/toggle/master_erp_preferences], TRUE)
 	prefs.write_preference(GLOB.preference_entries[/datum/preference/toggle/erp/belly_master], TRUE)
 	prefs.write_preference(GLOB.preference_entries[/datum/preference/toggle/erp/belly], TRUE)
@@ -182,6 +185,12 @@
 	var/obj/item/belly_function/second = allocate(/obj/item/belly_function, viewer)
 	second.apply_to_user(viewer)
 	second.refresh_overlays(viewer, 4)
+	var/datum/atom_hud/alternate_appearance/erp/belly/retained = viewer.alternate_appearances["erp_belly_south-4"]
+	second.refresh_overlays(viewer, 5)
+	TEST_ASSERT_EQUAL(viewer.alternate_appearances["erp_belly_south-4"], retained, "Growth rebuilt a smaller sprite.")
+	TEST_ASSERT(!retained.hud_users_all_z_levels[viewer], "Growth left two visible sizes.")
+	second.refresh_overlays(viewer, 4)
+	TEST_ASSERT_EQUAL(viewer.alternate_appearances["erp_belly_south-4"], retained, "Shrink rebuilt a retained sprite.")
 	for(var/facing in list("south", "north", "horizontal"))
 		var/datum/atom_hud/alternate_appearance/erp/belly/own = viewer.alternate_appearances["erp_belly_[facing]-4"]
 		TEST_ASSERT_EQUAL(own.hud_users_all_z_levels[viewer], 1, "The wearer needs one subscription for [facing]")
@@ -216,7 +225,7 @@
 	second.remove_from_user(viewer)
 	belly.remove_from_user(wearer)
 
-/// A recolored item can generate a different sheet for every change. It must not be retained in the round-wide mask cache.
+/// Recoloring a generated sheet must replace the masked pixels immediately.
 /datum/unit_test/tums_masks/Run()
 	var/mob/living/carbon/human/consistent/wearer = allocate(/mob/living/carbon/human/consistent)
 	var/obj/item/belly_function/belly = allocate(/obj/item/belly_function, wearer)
@@ -224,28 +233,28 @@
 	wearer.cut_overlays()
 	belly.refresh_overlays(wearer, 3)
 	var/datum/atom_hud/alternate_appearance/erp/belly/variant = wearer.alternate_appearances["erp_belly_south-3"]
-	var/before = length(GLOB.aaerp_maskcache)
 	var/icon/canvas = icon('icons/blanks/32x32.dmi', "nothing")
 	canvas.DrawBox("#ff0000", 1, 1, 32, 32)
-	var/image/item = image(canvas)
-	var/icon/red = variant.get_masked_icon(item, variant.offhand_iconstate)
+	var/mutable_appearance/item = mutable_appearance(canvas, layer = -HANDS_LAYER)
+	wearer.add_overlay(item)
+	var/mutable_appearance/inset = variant.image.overlays[1]
+	var/icon/red = icon(inset.icon)
+	wearer.cut_overlay(item)
 	canvas.DrawBox("#00ff00", 1, 1, 32, 32)
 	item.icon = canvas
-	var/icon/green = variant.get_masked_icon(item, variant.offhand_iconstate)
-	TEST_ASSERT_EQUAL(length(GLOB.aaerp_maskcache), before, "A generated sheet was retained for the rest of the round")
+	wearer.add_overlay(item)
+	inset = variant.image.overlays[1]
+	var/icon/green = icon(inset.icon)
 	var/different = FALSE
-	for(var/x in 1 to 32)
-		for(var/y in 1 to 32)
-			if(red.GetPixel(x, y) != green.GetPixel(x, y))
+	for(var/column in 1 to 32)
+		for(var/row in 1 to 32)
+			if(red.GetPixel(column, row) != green.GetPixel(column, row))
 				different = TRUE
 				break
 		if(different)
 			break
 	TEST_ASSERT(different, "The new color reused the previous mask")
 
-	var/image/named = image('icons/blanks/32x32.dmi')
-	var/icon/cached = variant.get_masked_icon(named, variant.offhand_iconstate)
-	TEST_ASSERT_EQUAL(variant.get_masked_icon(named, variant.offhand_iconstate), cached, "A named sheet should reuse its mask")
 	belly.remove_from_user(wearer)
 
 /// The body renderer may place arms and hands directly on the mob or in shared holders.
@@ -276,9 +285,9 @@
 	for(var/datum/atom_hud/alternate_appearance/erp/belly/facing as anything in list(variant, back))
 		var/list/expected = facing == back ? list(arm, chest, left, right) : list(arm, left, right)
 		TEST_ASSERT_EQUAL(length(facing.image.overlays), length(expected) + 1, "Grouped bodypart visibility changed")
-		for(var/i in 1 to length(expected))
-			var/mutable_appearance/source = expected[i]
-			inset = facing.image.overlays[i]
+		for(var/index in 1 to length(expected))
+			var/mutable_appearance/source = expected[index]
+			inset = facing.image.overlays[index]
 			TEST_ASSERT_EQUAL(inset.icon_state, source.icon_state, "Grouped bodyparts changed order")
 			TEST_ASSERT_EQUAL(inset.blend_mode, BLEND_INSET_OVERLAY, "Missing grouped inset blend")
 			if(source != chest)

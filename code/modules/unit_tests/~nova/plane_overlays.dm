@@ -1,5 +1,6 @@
 /// Matching HUDs should see the final deck change exactly once.
 /datum/atom_hud/alternate_appearance/basic/plane_test
+	/// Number of published stacks
 	var/copies = 0
 
 /datum/atom_hud/alternate_appearance/basic/plane_test/copy_overlays(atom/other, cut_old)
@@ -44,8 +45,8 @@
 	TEST_ASSERT_EQUAL(listener.copies, 1, "The HUD should only receive the finished stack.")
 	TEST_ASSERT_EQUAL(length(wearer.overlays), 4, "Lost a duplicate or left a stale overlay.")
 	TEST_ASSERT_EQUAL(length(mirror.overlays), 4, "The mirror lost a root.")
-	for(var/i in 1 to 4)
-		TEST_ASSERT_EQUAL(mirror.overlays[i], wearer.overlays[i], "The HUD disagrees with the wearer at index [i].")
+	for(var/index in 1 to 4)
+		TEST_ASSERT_EQUAL(mirror.overlays[index], wearer.overlays[index], "The HUD disagrees with the wearer at index [index].")
 	TEST_ASSERT_EQUAL(wearer.overlays[1], outside.appearance, "The unrelated overlay must precede the rebuilt slots.")
 	TEST_ASSERT_EQUAL(wearer.overlays[3], plain.appearance, "The first duplicate changed.")
 	TEST_ASSERT_EQUAL(wearer.overlays[4], plain.appearance, "The second duplicate changed.")
@@ -66,14 +67,35 @@
 	wearer.remove_overlay(1)
 	wearer.remove_overlay(2)
 	wearer.remove_overlay(3)
+	listener.copies = 0
+	wearer.update_z_overlays(0)
+	TEST_ASSERT_EQUAL(listener.copies, 0, "Empty standing slots should not publish another stack.")
 	TEST_ASSERT_EQUAL(length(wearer.overlays), 1, "Cached appearances no longer match their applied versions.")
 	TEST_ASSERT_EQUAL(wearer.overlays[1], outside.appearance, "Removing cached slots removed an unrelated root.")
 	wearer.remove_alt_appearance("plane_test")
 
+/// A circuit's pixel offsets belong to the image while a regular HUD follows the wearer.
+/datum/unit_test/plane_hud_offsets/Run()
+	var/mob/living/carbon/human/consistent/wearer = allocate(/mob/living/carbon/human/consistent)
+	var/image/fixed = image('icons/hud/screen_bci.dmi', wearer, "hud_numbers")
+	var/datum/atom_hud/alternate_appearance/basic/one_person/circuit = wearer.add_alt_appearance(
+		/datum/atom_hud/alternate_appearance/basic/one_person, "plane_counter", fixed, NONE, wearer,
+	)
+	circuit.reposition_with_holder = FALSE
+	fixed.pixel_w = 9
+	fixed.pixel_z = 23
+	var/image/regular = image('icons/blanks/32x32.dmi', wearer)
+	wearer.add_alt_appearance(/datum/atom_hud/alternate_appearance/basic, "plane_regular", regular, NONE)
+	regular.pixel_z = 90
+	wearer.readjust_atom_huds()
+	TEST_ASSERT_EQUAL(regular.pixel_z, wearer.get_hud_y_offset(), "The regular HUD stopped following its holder.")
+	TEST_ASSERT_EQUAL(fixed.pixel_w, 9, "The circuit's column was reset.")
+	TEST_ASSERT_EQUAL(fixed.pixel_z, 23, "The circuit's height was reset.")
+	wearer.remove_alt_appearance("plane_counter")
+	wearer.remove_alt_appearance("plane_regular")
+
 /// Statues can set their content before it has ever been added to the atom.
 /datum/unit_test/plane_detached_overlay/Run()
-	var/obj/item/target = allocate(/obj/item)
-	target.cut_overlays()
 	var/mutable_appearance/source = new()
 	source.plane = GAME_PLANE
 	var/mutable_appearance/branch = new()
@@ -82,11 +104,9 @@
 	source.underlays += branch
 	source.filters += filter(type = "alpha", render_source = branch.render_target)
 	var/original = source.appearance
-	var/list/updated = target.update_appearance_planes(list(source), 1)
-	TEST_ASSERT_EQUAL(length(updated), 1, "One detached root must yield one cached root.")
-	TEST_ASSERT_EQUAL(length(target.overlays), 1, "The detached root was never attached.")
-	var/mutable_appearance/result = updated[1]
-	TEST_ASSERT_EQUAL(result.appearance, target.overlays[1], "The cached root must match the installed appearance.")
+	TEST_ASSERT_NULL(offset_overlay_tree(original, 0), "A visit on the current deck copied an unchanged tree.")
+	var/mutable_appearance/result = offset_overlay_tree(original, 1) || source
+	TEST_ASSERT_NULL(offset_overlay_tree(result.appearance, 1), "A second visit copied an unchanged tree.")
 	TEST_ASSERT_EQUAL(result.plane, GET_NEW_PLANE(GAME_PLANE, 1), "The statue kept its old plane.")
 	var/mutable_appearance/underlay = result.underlays[1]
 	TEST_ASSERT_EQUAL(underlay.plane, GET_NEW_PLANE(FLOOR_PLANE, 1), "The statue underlay stayed on the previous deck.")
@@ -95,32 +115,27 @@
 	TEST_ASSERT_EQUAL(underlay.render_target, branch.render_target, "The filter lost its render target.")
 	TEST_ASSERT_EQUAL(length(result.filters), 1, "The root lost its filter.")
 	if(SSmapping.max_plane_offset)
-		target.update_appearance_planes(updated, 0)
-		TEST_ASSERT_EQUAL(target.overlays[1], original, "A round trip changed the original appearance.")
+		var/mutable_appearance/restored = offset_overlay_tree(result.appearance, 0)
+		TEST_ASSERT_EQUAL(restored.appearance, original, "A round trip changed the original appearance.")
 
 /// A cached child may already be frozen. Its parent must receive the updated branch at the same index.
 /datum/unit_test/plane_nested_overlay/Run()
-	var/obj/item/target = allocate(/obj/item)
-	target.cut_overlays()
 	var/mutable_appearance/root = new()
 	root.plane = FLOAT_PLANE
 	var/mutable_appearance/middle = new()
-	middle.plane = FLOAT_PLANE
+	middle.plane = 30000 // Outside the plane master table
 	var/mutable_appearance/leaf = new()
 	leaf.plane = GAME_PLANE
 	middle.overlays += leaf
 	var/mutable_appearance/edge = new()
 	edge.plane = FLOAT_PLANE
 	root.overlays = list(edge, middle.appearance, edge)
-	target.add_overlay(root)
-
-	target.update_appearance_planes(list(root), 1)
-	TEST_ASSERT_EQUAL(length(target.overlays), 1, "The original root remained attached.")
-	var/mutable_appearance/applied = target.overlays[1]
+	var/mutable_appearance/applied = offset_overlay_tree(root.appearance, 1) || root
 	TEST_ASSERT_EQUAL(length(applied.overlays), 3, "The repeated sibling was lost.")
 	TEST_ASSERT_EQUAL(applied.overlays[1], edge.appearance, "The first sibling moved.")
 	TEST_ASSERT_EQUAL(applied.overlays[3], edge.appearance, "The last sibling moved.")
 	var/mutable_appearance/branch = applied.overlays[2]
+	TEST_ASSERT_EQUAL(branch.plane, middle.plane, "A plane with no deck mapping was overwritten.")
 	var/mutable_appearance/descendant = branch.overlays[1]
 	TEST_ASSERT_EQUAL(descendant.plane, GET_NEW_PLANE(GAME_PLANE, 1), "A fixed grandchild stayed on the previous deck.")
 
@@ -158,6 +173,7 @@
 		TEST_ASSERT_EQUAL(statue.plane, GET_NEW_PLANE(PLANE_TO_TRUE(initial(statue.plane)), GET_TURF_PLANE_OFFSET(destination)), "The statue stayed on the previous deck.")
 		TEST_ASSERT_EQUAL(statue.content_ma.plane, GET_NEW_PLANE(GAME_PLANE, GET_TURF_PLANE_OFFSET(destination)), "The model stayed on the previous deck.")
 		TEST_ASSERT_EQUAL(length(statue.overlays), count_before + 1, "The deck change duplicated the model.")
+		TEST_ASSERT(statue.content_ma.appearance in statue.overlays, "The installed model stayed on the old deck.")
 
 /// The number of roots can stay the same even though the plane of the copied inset has changed.
 /datum/unit_test/plane_matching_inset/Run()

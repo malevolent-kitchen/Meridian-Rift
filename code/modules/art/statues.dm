@@ -645,7 +645,7 @@ Moving interrupts
 /obj/structure/statue/custom/proc/update_content_planes()
 	if(!content_ma)
 		return
-	// update_appearance installs the managed model. Only remap its planes here.
+	// update_appearance installs the managed model
 	var/turf/our_turf = get_turf(src)
 	content_ma = offset_overlay_tree(content_ma.appearance, GET_TURF_PLANE_OFFSET(our_turf)) || content_ma
 

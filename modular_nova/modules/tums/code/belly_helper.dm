@@ -20,7 +20,8 @@
 
 	w_class = WEIGHT_CLASS_TINY
 	color = "#ffffff"
-	var/draw_color = "#ffffff"
+	/// Color used on the last rendered sprite
+	var/draw_color = COLOR_WHITE
 
 	/// Whether or not to use the skintone spritesheet.
 	var/use_skintone = FALSE
@@ -32,14 +33,13 @@
 		/datum/action/item_action/belly_menu/access,
 	)
 
-	var/mob/living/carbon/human/lastuser = null
+	/// Wearer who currently owns the helper and its actions
+	var/mob/living/carbon/human/lastuser
 
 	/// Each guest maps to their escape action.
 	var/list/datum/action/item_action/belly_menu/escape/escape_helpers
 	/// Player who accepted these guests. Cleared on the last departure.
 	var/host_ckey
-	/// Sum of the current guests' individual sizes.
-	var/total_endo_size = 0
 
 	/// Default size copied to each guest at entry.
 	var/endo_size = 1000
@@ -60,8 +60,11 @@
 
 	/// Sound categories enabled by this wearer. Listeners apply their own preferences separately.
 	var/allow_sound_groans = TRUE
+	/// Allow digestion sounds
 	var/allow_sound_gurgles = TRUE
+	/// Allow movement creaks
 	var/allow_sound_move_creaks = TRUE
+	/// Allow movement sloshes
 	var/allow_sound_move_sloshes = TRUE
 	/// Hide the sprite while clothing covers the chest.
 	var/hide_with_uniform = FALSE
@@ -72,10 +75,13 @@
 
 	/// Automatic cooldowns advance with time and fullness.
 	var/full_cooldown = 6
+	/// Time left before the next minor gurgle
 	var/stuff_minor_cooldown = 3
+	/// Time left before the next major gurgle
 	var/stuff_major_cooldown = 9
 	/// Movement cooldowns advance with each step.
 	var/move_creak_cooldown = 6
+	/// Steps remaining before a slosh
 	var/move_slosh_cooldown = 6
 	/// Sound intensity from guests, base fullness and stuffing.
 	var/total_fullness = 0
@@ -84,23 +90,21 @@
 
 	/// Size of the displayed sprite. Zero means no active sprite.
 	var/last_size = 0
-	/// Radius before rounding or clamping.
-	var/current_size_unclamped = 0
-	/// Front, back and side overlays. A null front indicates no active sprite.
-	var/image/overlay_south
-	var/image/overlay_north
-	var/image/overlay_horizontal
 	/// Skintone depends on both the toggle and whether the uniform changed the chosen color.
 	var/rendered_skintone
 	/// Species drives offsets, opacity and alternate appearance masks.
 	var/rendered_species
 	/// Front and side share the same layer setting.
-	var/rendered_layer
+	var/rendered_layer = UNIFORM_LAYER
 	/// Cache one pixel from a named sheet. Generated icons can change in place.
 	var/sampled_file
+	/// Last uniform state sampled
 	var/sampled_state
+	/// Sample column
 	var/sampled_x
+	/// Sample row
 	var/sampled_y
+	/// Pixel at the last sampled position
 	var/sampled_color
 
 	/// Full creaks, groans & similar (allow_sound_groans, full_cooldown)
@@ -177,10 +181,9 @@
 		'modular_nova/modules/tums/sounds/sloshes/slosh2.ogg',
 	)
 
-	var/horizontal_layer = UNIFORM_LAYER
-	var/south_layer = UNIFORM_LAYER
-	var/north_layer = BODY_BEHIND_LAYER
+	/// Saved layer choice for the side and front sprites
 	var/layer_mode = "Standard"
+	/// Layer values indexed by the editor choices
 	var/static/list/layer_options = list("Standard" = UNIFORM_LAYER, "Above Most Genitals" = UNIFORM_LAYER - 0.05, "Beneath Undersuit" = BODY_ADJ_LAYER)
 
 /obj/item/belly_function/item_action_slot_check(slot, mob/user, datum/action/action)
@@ -197,27 +200,26 @@
 		release_guests()
 	return ..()
 
-/// The action and the breath template only live as long as this stay.
-/obj/item/belly_function/Exited(atom/movable/gone, direction)
-	. = ..()
-	if(gone in escape_helpers)
-		forget_guest(gone)
+/// Admin jumps call Moved without calling the old location's Exited.
+/obj/item/belly_function/proc/on_guest_moved(mob/living/carbon/human/guest)
+	SIGNAL_HANDLER
+	if(guest.loc != src)
+		forget_guest(guest)
 
+/// Retire only the action for the current stay.
 /obj/item/belly_function/proc/forget_guest(mob/living/carbon/human/guest)
 	var/datum/action/item_action/belly_menu/escape/helper = escape_helpers[guest]
-	UnregisterSignal(guest, COMSIG_MOB_LOGIN)
-	total_endo_size -= helper.guest_size
+	UnregisterSignal(guest, list(COMSIG_MOB_LOGIN, COMSIG_MOVABLE_MOVED))
 	LAZYREMOVE(escape_helpers, guest)
 	if(!length(escape_helpers))
 		host_ckey = null
-		total_endo_size = 0
 	if(!QDELETED(helper))
 		qdel(helper)
 
-/// Exited owns cleanup, including unrelated force moves and deletion. Never pull a former guest back.
+/// Never move a former guest back to the host.
 /obj/item/belly_function/proc/free_target(mob/living/carbon/human/guest)
 	var/datum/action/item_action/belly_menu/escape/helper = LAZYACCESS(escape_helpers, guest)
-	// During action destruction the entry remains valid until Remove finishes.
+	// During action destruction the entry remains valid until Remove finishes
 	if(!helper)
 		return FALSE
 	if(QDELETED(guest) || guest.loc != src)
@@ -248,9 +250,11 @@
 	if(stuffed_temp > 1 && allow_sound_move_sloshes)
 		play_slosh()
 
+/// Scale movement creaks with total fullness.
 /obj/item/belly_function/proc/play_creak()
 	playsound_if_pref(lastuser || src, pick(move_creaks), min(10 + round(total_fullness / 40, 1), 30), TRUE, frequency = rand(40000, 50000), pref_to_check = /datum/preference/toggle/erp/belly/sound_move_creaks)
 
+/// Scale sloshing with the food contribution.
 /obj/item/belly_function/proc/play_slosh()
 	playsound_if_pref(lastuser || src, pick(slosh_sounds), min(20 + round(total_fullness / 32, 1), 50), TRUE, frequency = rand(40000, 50000), pref_to_check = /datum/preference/toggle/erp/belly/sound_move_sloshes)
 
@@ -289,12 +293,12 @@
 	if(choice in releases)
 		free_target(guest)
 		return
-	var/new_size = tgui_input_number(user, "What size should [guest.name] be? (0-10000, 1000 is typical)", "Endo Size", helper.guest_size, max_value = 10000, min_value = 0)
-	if(!IS_FINITE(new_size) || !ISINRANGE(new_size, 0, 10000))
+	var/maximum = /datum/preference/numeric/erp_bellyquirk_size_endo::maximum
+	var/new_size = tgui_input_number(user, "What size should [guest.name] be? (0-[maximum], 1000 is typical)", "Endo Size", helper.guest_size, max_value = maximum, min_value = 0)
+	if(!IS_FINITE(new_size))
 		return
 	if(!owns_config_menu(user, host_client) || !owns_guest_action(helper))
 		return
-	total_endo_size += new_size - helper.guest_size
 	helper.guest_size = new_size
 
 /// Actions and signals apply even at sprite size zero.
@@ -330,6 +334,7 @@
 	SIGNAL_HANDLER
 	qdel(src)
 
+/// Release guests before detaching the helper from the old wearer.
 /obj/item/belly_function/proc/remove_from_user(mob/user)
 	if(!user || user != lastuser)
 		return
@@ -341,20 +346,23 @@
 	UnregisterSignal(user, list(COMSIG_GENERAL_STEP_ACTION, COMSIG_MOB_LOGIN, COMSIG_QDELETING))
 	lastuser = null
 
-/obj/item/belly_function/proc/update_layer_mode(new_layer_mode, notify = TRUE)
-	if(!(new_layer_mode in layer_options))
-		return
-	layer_mode = new_layer_mode
-	horizontal_layer = layer_options[layer_mode]
-	south_layer = horizontal_layer
-	if(notify && lastuser)
-		to_chat(lastuser, span_notice("Setting belly layer mode to [layer_mode], with calculated layer [horizontal_layer]"))
+/// Read each guest's current size so changing or ending a stay cannot leave a stale total.
+/obj/item/belly_function/proc/guest_size_total()
+	var/total = 0
+	for(var/guest, action in escape_helpers)
+		var/datum/action/item_action/belly_menu/escape/helper = action
+		total += helper.guest_size
+	return total
+
+/// Use the same nearest available sprite in the editor and on the wearer.
+/proc/tums_sprite_size(radius, maximum)
+	return clamp(round(radius, 1), 0, min(maximum, /datum/preference/numeric/erp_bellyquirk_maxsize::maximum))
 
 /// The first greyscale channel or the first configured sample pixel of a non-greyscale uniform.
 /obj/item/belly_function/proc/uniform_color(obj/item/clothing/under/uniform)
 	if(uniform.greyscale_colors)
-		var/colors = uniform.greyscale_colors
-		return copytext(colors, 1, findtext(colors, "#", 2))
+		var/list/colors = SSgreyscale.ParseColorString(uniform.greyscale_colors)
+		return length(colors) ? colors[1] : null
 
 	var/list/coord = LAZYACCESS(uniform.species_clothing_color_coords, 1)
 	if(length(coord) < 2)
@@ -365,9 +373,12 @@
 		return
 	if(sampled_file == file && sampled_state == state && sampled_x == coord[1] && sampled_y == coord[2])
 		return sampled_color
-	var/icon/sprite = icon(file, state, SOUTH, 1)
-	var/pixel = sprite?.GetPixel(coord[1], coord[2])
-	if(isfile(file) && length("[file]"))
+	var/named = isfile(file) && length("[file]")
+	var/pixel
+	if(named ? icon_exists(file, state) : (state in icon_states(file)))
+		var/icon/sprite = icon(file, state, SOUTH, 1)
+		pixel = sprite?.GetPixel(coord[1], coord[2])
+	if(named)
 		sampled_file = file
 		sampled_state = state
 		sampled_x = coord[1]
@@ -384,19 +395,21 @@
 			refresh_overlays(user, 0)
 		return
 
-	var/new_color = color
+	var/base_color = color || COLOR_WHITE
+	var/new_color = base_color
 	if(color_with_uniform && user.w_uniform)
-		new_color = uniform_color(user.w_uniform) || color
-	var/skintone = use_skintone && new_color == color
+		new_color = uniform_color(user.w_uniform) || base_color
+	var/skintone = use_skintone && lowertext(new_color) == lowertext(base_color)
+	var/facing_layer = layer_options[layer_mode]
 	var/species = user.dna.species.type
-	if(size == last_size && draw_color == new_color && rendered_skintone == skintone && rendered_layer == horizontal_layer && rendered_species == species)
-		return
-
-	draw_color = new_color
-	rendered_skintone = skintone
-	rendered_layer = horizontal_layer
-	rendered_species = species
-	refresh_overlays(user, size)
+	if(draw_color != new_color || rendered_skintone != skintone || rendered_layer != facing_layer || rendered_species != species)
+		clear_belly_overlays(user)
+		draw_color = new_color
+		rendered_skintone = skintone
+		rendered_layer = facing_layer
+		rendered_species = species
+	if(size != last_size)
+		refresh_overlays(user, size)
 
 /// Refresh the sprite and advance sound cooldowns using the current fullness.
 /obj/item/belly_function/proc/belly_process(seconds_per_tick)
@@ -407,19 +420,19 @@
 	var/stuffed = base_size_stuffed
 	if(sizemod_nutrition)
 		stuffed += max(0, (user.get_fullness() - (user.nutrition * 0.6) - 500) * sizemod_nutrition)
-	var/fullness = base_size_full + total_endo_size + stuffed
-	current_size_unclamped = tums_volume((fullness + base_size_cosmetic) / 10 * sizemod)
-	update_belly_sprite(user, clamp(round(current_size_unclamped, 1), 0, min(maxsize, 16)))
+	var/fullness = base_size_full + guest_size_total() + stuffed
+	var/radius = tums_volume((fullness + base_size_cosmetic) / 10 * sizemod)
+	update_belly_sprite(user, tums_sprite_size(radius, maxsize))
 
-	// Preserve the linear contribution at positive multipliers. Zero silences both contributions.
+	// Preserve the linear contribution at positive multipliers. Zero silences both contributions
 	if(!fullness || !sizemod_audio)
 		total_fullness = 0
 		stuffed_temp = 0
 	else
 		total_fullness = (tums_volume(fullness / 10 * sizemod_audio) / 3) + (fullness / 1000)
-		stuffed_temp = stuffed == fullness ? total_fullness : (tums_volume(stuffed / 10 * sizemod_audio) / 3) + (stuffed / 1000)
+		stuffed_temp = (tums_volume(stuffed / 10 * sizemod_audio) / 3) + (stuffed / 1000)
 
-	// Automatic sounds use separate cooldowns for each category.
+	// Automatic sounds use separate cooldowns for each category
 	if(allow_sound_groans && total_fullness >= 1)
 		full_cooldown -= seconds_per_tick * total_fullness
 		if(full_cooldown < 0)

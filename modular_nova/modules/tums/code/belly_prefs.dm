@@ -24,7 +24,7 @@
 	var/mob/player = preferences.parent?.mob
 	if(QDELETED(player))
 		return
-	if(istype(player.loc, /obj/item/belly_function) && !preferences.tums_prey_mode())
+	if(!preferences.tums_prey_mode())
 		preferences.leave_belly()
 	var/datum/tgui/editor = SStgui.get_open_ui(player, GLOB.erp_belly_prefshelper)
 	editor?.send_update()
@@ -79,6 +79,11 @@
 /datum/preference/toggle/erp/belly/deserialize(input, datum/preferences/preferences)
 	return !!input
 
+/// Sound toggles inherit this hook but never change sprite visibility.
+/datum/preference/toggle/erp/belly/apply_to_client_updated(client/client, value)
+	if(type == /datum/preference/toggle/erp/belly)
+		client?.prefs?.refresh_belly_visibility()
+
 /// Sound pref (full but not stuffed sounds)
 /datum/preference/toggle/erp/belly/sound_groans
 	savefile_key = "erp_belly_sound_groans"
@@ -129,6 +134,12 @@
 /datum/preference/choiced/erp_vore_prey_pref/create_default_value()
 	return "Never"
 
+/// Withdrawal applies through both the character editor and normal preference updates.
+/datum/preference/choiced/erp_vore_prey_pref/post_write(value, datum/preferences/preferences)
+	. = ..()
+	if(value == "Never")
+		preferences.leave_belly()
+
 /datum/preference/choiced/erp_vore_prey_pref/is_accessible(datum/preferences/preferences)
 	return ..() && preferences.tums_enabled()
 
@@ -148,6 +159,9 @@
 
 /datum/preference/numeric/erp_belly_maxsize/create_default_value()
 	return 3
+
+/datum/preference/numeric/erp_belly_maxsize/apply_to_client_updated(client/client, value)
+	client?.prefs?.refresh_belly_visibility()
 
 /datum/preference/numeric/erp_belly_maxsize/is_accessible(datum/preferences/preferences)
 	return ..() && preferences.tums_enabled() && preferences.read_preference(/datum/preference/toggle/erp/belly)

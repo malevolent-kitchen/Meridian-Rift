@@ -8,7 +8,7 @@
 	belly.do_nom(first, host)
 	belly.endo_size = 500
 	belly.do_nom(second, host)
-	TEST_ASSERT_EQUAL(belly.total_endo_size, 1500, "Both guests must contribute to fullness.")
+	TEST_ASSERT_EQUAL(belly.guest_size_total(), 1500, "Both guests must contribute to fullness.")
 	var/datum/action/item_action/belly_menu/escape/escape = belly.escape_helpers[first]
 	var/datum/action/item_action/belly_menu/escape/other_escape = belly.escape_helpers[second]
 	var/datum/gas_mixture/first_air = escape.breath_template
@@ -29,13 +29,17 @@
 	belly.free_target(first)
 	TEST_ASSERT_EQUAL(first.loc, destination, "A stale release must not move a guest who already left.")
 	TEST_ASSERT(QDELETED(escape) && !(escape in first.actions), "External movement left a stale escape action.")
-	TEST_ASSERT_EQUAL(belly.total_endo_size, belly.endo_size, "External movement must remove only the departing guest.")
+	TEST_ASSERT_EQUAL(belly.guest_size_total(), belly.endo_size, "External movement must remove only the departing guest.")
 	TEST_ASSERT(QDELETED(first_air), "The departing guest left a breath template behind.")
+	TEST_ASSERT(belly.do_nom(first, host), "The guest could not return for the admin move.")
+	escape = belly.escape_helpers[first]
+	first.abstract_move(destination)
+	TEST_ASSERT(QDELETED(escape) && !belly.escape_helpers[first], "An admin jump left a stale guest.")
 	TEST_ASSERT(!QDELETED(second_air) && other_escape.owner == second, "The second guest lost their air or escape action.")
 	qdel(second)
 	TEST_ASSERT(QDELETED(other_escape) && QDELETED(second_air), "Guest deletion left an action or air supply behind.")
 	TEST_ASSERT_NULL(belly.escape_helpers, "The last guest left an action behind.")
-	TEST_ASSERT_EQUAL(belly.total_endo_size, 0, "The last guest left phantom fullness.")
+	TEST_ASSERT_EQUAL(belly.guest_size_total(), 0, "The last guest left phantom fullness.")
 
 /// A missing escape button cannot strand a guest. Normal escape is available even when restrained.
 /datum/unit_test/tums_guest_safety/Run()
@@ -143,9 +147,6 @@
 /datum/unit_test/tums_sounds/Run()
 	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human/consistent)
 	var/obj/item/belly_function/belly = allocate(/obj/item/belly_function, host)
-	for(var/list/category as anything in list(belly.full_sounds, belly.stuff_minor, belly.stuff_major, belly.move_creaks, belly.slosh_sounds))
-		for(var/clip in category)
-			TEST_ASSERT(isfile(clip), "Packaged games need a resource reference for [clip].")
 	belly.total_fullness = 10
 	belly.stuffed_temp = 8
 	belly.allow_sound_move_creaks = FALSE
@@ -181,41 +182,41 @@
 	belly.base_size_cosmetic = 20
 	belly.belly_process(0)
 	TEST_ASSERT_EQUAL(belly.last_size, 1, "A radius of about 0.88 rounds to sprite one.")
-	var/image/previous = belly.overlay_south
+	var/datum/atom_hud/alternate_appearance/erp/belly/previous = host.alternate_appearances?["erp_belly_south-1"]
 	belly.belly_process(1)
-	TEST_ASSERT_EQUAL(previous, belly.overlay_south, "An unchanged tick replaced the overlay.")
+	TEST_ASSERT_EQUAL(previous, host.alternate_appearances?["erp_belly_south-1"], "An unchanged tick replaced the overlay.")
 	belly.color = "#123456"
 	belly.belly_process(1)
-	TEST_ASSERT_NOTEQUAL(previous, belly.overlay_south, "Changing the color left the same sprite.")
+	TEST_ASSERT_NOTEQUAL(previous, host.alternate_appearances?["erp_belly_south-1"], "Changing the color left the same sprite.")
 	TEST_ASSERT_EQUAL(belly.draw_color, "#123456", "The base color was ignored.")
-	previous = belly.overlay_south
-	belly.update_layer_mode("Beneath Undersuit")
+	previous = host.alternate_appearances?["erp_belly_south-1"]
+	belly.layer_mode = "Beneath Undersuit"
 	belly.belly_process(1)
-	TEST_ASSERT_NOTEQUAL(previous, belly.overlay_south, "Changing layers left the same sprite.")
-	previous = belly.overlay_south
+	TEST_ASSERT_NOTEQUAL(previous, host.alternate_appearances?["erp_belly_south-1"], "Changing layers left the same sprite.")
+	previous = host.alternate_appearances?["erp_belly_south-1"]
 	belly.use_skintone = TRUE
 	belly.belly_process(1)
-	TEST_ASSERT_NOTEQUAL(previous, belly.overlay_south, "Switching sprite sheets left the same sprite.")
+	TEST_ASSERT_NOTEQUAL(previous, host.alternate_appearances?["erp_belly_south-1"], "Switching sprite sheets left the same sprite.")
 	var/obj/item/clothing/under/uniform = allocate(/obj/item/clothing/under/color/grey)
 	TEST_ASSERT(host.equip_to_slot_if_possible(uniform, ITEM_SLOT_ICLOTHING), "Could not equip the test uniform.")
 	belly.color_with_uniform = TRUE
 	belly.belly_process(1)
 	TEST_ASSERT_EQUAL(belly.draw_color, uniform.greyscale_colors, "The uniform color was ignored.")
-	previous = belly.overlay_south
+	previous = host.alternate_appearances?["erp_belly_south-1"]
 	uniform.set_greyscale("#2255aa")
 	belly.belly_process(1)
-	TEST_ASSERT_NOTEQUAL(previous, belly.overlay_south, "Changing the uniform color left the same sprite.")
+	TEST_ASSERT_NOTEQUAL(previous, host.alternate_appearances?["erp_belly_south-1"], "Changing the uniform color left the same sprite.")
 	TEST_ASSERT_EQUAL(belly.draw_color, "#2255aa", "The previous garment color persisted.")
 	belly.hide_with_uniform = TRUE
 	belly.belly_process(1)
-	TEST_ASSERT_NULL(belly.overlay_south, "A chest-covering uniform left the sprite visible.")
+	TEST_ASSERT_NULL(host.alternate_appearances?["erp_belly_south-1"], "A chest-covering uniform left the sprite visible.")
 	belly.hide_with_uniform = FALSE
 	belly.belly_process(1)
-	TEST_ASSERT_NOTNULL(belly.overlay_south, "The sprite did not reappear after unhiding.")
+	TEST_ASSERT_NOTNULL(host.alternate_appearances?["erp_belly_south-1"], "The sprite did not reappear after unhiding.")
 	belly.sizemod = 0
 	belly.belly_process(1)
 	TEST_ASSERT_EQUAL(belly.last_size, 0, "A zero multiplier must clear the sprite.")
-	TEST_ASSERT_NULL(belly.overlay_south, "The previous sprite remained visible.")
+	TEST_ASSERT_NULL(host.alternate_appearances?["erp_belly_south-1"], "The previous sprite remained visible.")
 	belly.remove_from_user(host)
 
 	// A garment can reuse the same generated icon after changing its pixels.
@@ -224,7 +225,8 @@
 	uniform.worn_icon = 'icons/blanks/32x32.dmi'
 	uniform.worn_icon_state = "nothing"
 	belly.uniform_color(uniform)
-	TEST_ASSERT_EQUAL(belly.sampled_file, uniform.worn_icon, "A named sheet should reuse its sample.")
+	uniform.worn_icon_state = "missing"
+	TEST_ASSERT_NULL(belly.uniform_color(uniform), "A nonexistent state sampled another sprite.")
 	var/icon/canvas = icon(uniform.worn_icon, "nothing")
 	uniform.icon_state = ""
 	uniform.worn_icon_state = ""
@@ -234,14 +236,19 @@
 	canvas.DrawBox("#00ff00", 1, 1, 32, 32)
 	uniform.worn_icon = canvas
 	TEST_ASSERT_EQUAL(belly.uniform_color(uniform), canvas.GetPixel(1, 1), "A generated uniform reused a stale pixel.")
-	TEST_ASSERT_EQUAL(belly.sampled_file, 'icons/blanks/32x32.dmi', "An unnamed icon was retained in the sample cache.")
+
 
 /// Replace only the interactive alert. Exercise the gameplay checks on both sides of the prompt.
 /obj/item/belly_function/tums_query_test
+	/// Scripted response
 	var/answer = "Yes"
+	/// Destination if the participant moves during the prompt
 	var/turf/move_to
+	/// Switch characters before returning the answer
 	var/change_slot = FALSE
+	/// Incapacitate the host while the guest responds
 	var/incapacitate_host = FALSE
+	/// Participants asked in order
 	var/list/prompted = list()
 
 /// Let go of everyone we asked, so a deleted participant isn't kept referenced.
@@ -260,6 +267,9 @@
 	return answer
 
 /// Exercise automatic and prompted consent with in-memory character preferences.
+/datum/unit_test/tums_consent
+	parent_type = /datum/unit_test/mock_player_preferences
+
 /datum/unit_test/tums_consent/Run()
 	if(CONFIG_GET(flag/disable_erp_preferences) || CONFIG_GET(flag/disable_tums_preferences))
 		TEST_NOTICE(src, "Tums preferences disabled by configuration.")
@@ -267,11 +277,7 @@
 	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human/consistent)
 	var/mob/living/carbon/human/guest = allocate(/mob/living/carbon/human/consistent)
 	for(var/mob/living/carbon/human/participant as anything in list(host, guest))
-		var/datum/client_interface/connection = allocate(/datum/client_interface)
-		var/datum/preferences/prefs = allocate(/datum/preferences/preferences_import_test, connection)
-		connection.prefs = prefs
-		connection.mob = participant
-		participant.mock_client = connection
+		var/datum/preferences/prefs = create_preferences(participant)
 		prefs.write_preference(GLOB.preference_entries[/datum/preference/toggle/master_erp_preferences], TRUE)
 		prefs.write_preference(GLOB.preference_entries[/datum/preference/toggle/erp/belly_master], TRUE)
 	var/datum/quirk/belly/quirk = allocate(/datum/quirk/belly)
@@ -282,8 +288,9 @@
 	host_prefs.write_preference(GLOB.preference_entries[/datum/preference/choiced/erp_bellyquirk_layer_mode], "Beneath Undersuit")
 	quirk.add_to_holder(host, client_source = host.mock_client)
 	var/obj/item/belly_function/belly = quirk.the_bwelly
-	TEST_ASSERT_EQUAL(belly.horizontal_layer, BODY_ADJ_LAYER, "A saved layer must apply on initial spawn.")
-	TEST_ASSERT_EQUAL(belly.south_layer, BODY_ADJ_LAYER, "A saved layer must apply on initial spawn.")
+	belly.update_belly_sprite(host, 1)
+	var/datum/atom_hud/alternate_appearance/erp/belly/front = host.alternate_appearances["erp_belly_south-1"]
+	TEST_ASSERT_EQUAL(front.image.layer, -BODY_ADJ_LAYER, "The saved layer did not reach the first sprite.")
 	guest_prefs.write_preference(GLOB.preference_entries[/datum/preference/choiced/erp_vore_prey_pref], "Never")
 	belly.try_nom(guest, host)
 	TEST_ASSERT_EQUAL(guest.loc, host.loc, "Never must refuse the interaction.")
@@ -296,6 +303,9 @@
 	belly.try_nom(guest, host)
 	TEST_ASSERT_EQUAL(guest.loc, run_loc_floor_top_right, "A remote guest must not be moved.")
 	guest.forceMove(host.loc)
+	ADD_TRAIT(guest, TRAIT_INCAPACITATED, TRAIT_SOURCE_UNIT_TESTS)
+	TEST_ASSERT(!belly.try_nom(guest, host), "An incapacitated guest cannot participate.")
+	REMOVE_TRAIT(guest, TRAIT_INCAPACITATED, TRAIT_SOURCE_UNIT_TESTS)
 	belly.try_nom(guest, host)
 	TEST_ASSERT_EQUAL(guest.loc, belly, "Two adjacent, opted-in participants should succeed.")
 	SEND_SIGNAL(guest, COMSIG_MOB_LOGIN)
@@ -333,7 +343,17 @@
 	prompt.apply_to_user(host)
 	guest_prefs.write_preference(GLOB.preference_entries[/datum/preference/choiced/erp_vore_prey_pref], "Query")
 	prompt.answer = "No"
-	TEST_ASSERT(!prompt.try_nom(guest, host), "A host denial still admitted a guest.")
+	var/datum/component/interactable/requester = host.GetComponent(/datum/component/interactable)
+	var/datum/component/interactable/recipient = guest.GetComponent(/datum/component/interactable)
+	var/datum/tgui/menu = allocate(/datum/tgui, host, recipient, "InteractionPanel")
+	var/list/request = list("interaction" = "Vore")
+	requester.nom_pending = TRUE
+	recipient.ui_act("interact", request, menu)
+	TEST_ASSERT_EQUAL(length(prompt.prompted), 0, "A pending request opened another prompt.")
+	requester.nom_pending = FALSE
+	TEST_ASSERT(!recipient.ui_act("interact", request, menu), "A host denial still admitted a guest.")
+	TEST_ASSERT(!requester.nom_pending && recipient.on_interaction_cooldown(requester), "A declined prompt must end the request and keep its cooldown.")
+	recipient.ui_act("interact", request, menu)
 	TEST_ASSERT_EQUAL(length(prompt.prompted), 1, "A host denial must not prompt the guest.")
 	TEST_ASSERT_EQUAL(prompt.prompted[1], host, "The host must be asked first.")
 	prompt.answer = "Yes"

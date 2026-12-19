@@ -8,6 +8,8 @@
 	var/list/datum/interaction/interactions
 	var/interact_last = 0
 	var/interact_next = 0
+	/// A consent prompt can outlast the interaction cooldown
+	var/nom_pending = FALSE
 	/// Whether or not we are using subtler for lewd interactions.
 	var/use_subtler = TRUE
 	/// Whether or not we have an erp interaction available to us right now
@@ -336,30 +338,32 @@
 
 	if(params["interaction"])
 		var/interaction_id = params["interaction"]
-		// Vore is a bespoke interaction added programmatically until such time as a better setup is figured out.
+		var/datum/component/interactable/interaction_component = actor.GetComponent(/datum/component/interactable)
+		if(QDELETED(interaction_component) || on_interaction_cooldown(interaction_component))
+			return FALSE
 		if(interaction_id == VORE_ACT)
-			if(!actor.Adjacent(target))
-				actor.show_message(span_warning("You can't eat someone with your mind- get next to them!"))
-				return FALSE
 			var/datum/quirk/belly/bellyquirk = actor.get_quirk(/datum/quirk/belly)
-			return bellyquirk?.the_bwelly?.try_nom(target, actor)
-		else
-			var/datum/interaction/interaction = GLOB.interaction_instances[interaction_id]
-			if(!interaction || !can_interact(interaction, actor))
-				return FALSE
-			var/datum/component/interactable/interaction_component = actor.GetComponent(/datum/component/interactable)
-			if(QDELETED(interaction_component) || on_interaction_cooldown(interaction_component))
-				return FALSE
-			var/datum/interaction_route/route = get_interaction_route(interaction, actor)
-			if(!interaction.act(
-				actor,
-				target,
-				use_subtler = use_subtler,
-				route = route,
-			))
+			if(interaction_component.nom_pending || !bellyquirk?.the_bwelly?.guest_consent_mode(target, actor))
 				return FALSE
 			start_interaction_cooldown(interaction_component)
-			return TRUE
+			interaction_component.nom_pending = TRUE
+			. = bellyquirk.the_bwelly.try_nom(target, actor)
+			interaction_component.nom_pending = FALSE
+			return
+
+		var/datum/interaction/interaction = GLOB.interaction_instances[interaction_id]
+		if(!interaction || !can_interact(interaction, actor))
+			return FALSE
+		var/datum/interaction_route/route = get_interaction_route(interaction, actor)
+		if(!interaction.act(
+			actor,
+			target,
+			use_subtler = use_subtler,
+			route = route,
+		))
+			return FALSE
+		start_interaction_cooldown(interaction_component)
+		return TRUE
 
 	if(params["item_slot"])
 		// This code should be easy enough to follow... I hope.

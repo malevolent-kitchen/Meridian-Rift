@@ -233,61 +233,57 @@
 
 */ // APHELION EDIT REMOVAL END
 // APHELION EDIT ADDITION START - MULTIZ_OVERLAYS
-/// Replay the standing slots on a single snapshot. Equal-layer sprites draw in insertion order, including
-/// sprites outside the standing cache. Keep replacements separate so later slots cannot remove them.
+/// Replay visible standing slots in draw order, keeping replacements out of later slots' searches.
 /mob/living/carbon/proc/update_z_overlays(new_offset, rebuild = FALSE)
 	var/list/remaining
 	var/list/replacements
 	for(var/index in 1 to length(overlays_standing))
-		var/group = overlays_standing[index]
+		var/list/group = overlays_standing[index]
 		if(!group || (islist(group) && !length(group)))
 			continue
 		if(!remaining)
 			remaining = overlays.Copy()
 			replacements = list()
-		overlays_standing[index] = update_appearance_planes(group, new_offset, remaining, replacements)
-	if(length(replacements))
-		remaining += replacements
-		apply_plane_overlays(src, remaining)
+		var/list/roots = build_appearance_list(islist(group) ? group.Copy() : list(group))
+		for(var/position in 1 to length(roots))
+			var/image/root = roots[position]
+			var/frozen = root.appearance
+			// Face offsets can later edit even an unchanged root
+			var/mutable_appearance/updated = offset_overlay_tree(frozen, new_offset) || new /mutable_appearance(frozen)
+			roots[position] = updated
+			if(remaining.Remove(frozen))
+				replacements += updated.appearance
+			// BYOND can leave nested appearances stuck without this copy
+			var/list/children = updated.overlays.Copy()
+			pass(children)
+		overlays_standing[index] = roots
 
-/// Remap one group and return its mutable cache roots. Direct calls install the group immediately.
-/// A standing cache can include hidden clothing. Only replace roots that were actually on the mob.
-/atom/proc/update_appearance_planes(list/mutable_appearance/appearances, new_offset, list/remaining, list/replacements)
-	if(!appearances || (islist(appearances) && !length(appearances)))
-		return appearances
-	var/publish = isnull(remaining)
-	if(publish)
-		remaining = overlays.Copy()
-		replacements = list()
-	var/list/roots = islist(appearances) ? appearances.Copy() : list(appearances)
-	build_appearance_list(roots)
-	for(var/index in 1 to length(roots))
-		var/image/root = roots[index]
-		var/frozen = root.appearance
-		var/visible = remaining.Remove(frozen)
-		var/mutable_appearance/updated = offset_overlay_tree(frozen, new_offset)
-		// The cache owns mutable roots even when all descendants can be reused.
-		updated ||= new(frozen)
-		roots[index] = updated
-		if(visible || publish)
-			replacements += updated.appearance
-		// Keep the BYOND workaround for cached roots whose nested overlays can otherwise stick.
-		var/list/children = updated.overlays.Copy()
-		pass(children)
+	if(!length(replacements))
+		return
+	remaining += replacements
+	STAT_START_STOPWATCH
+	overlays = remaining
+	VALIDATE_OVERLAY_LIMIT(src)
+	POST_OVERLAY_CHANGE(src)
+	STAT_STOP_STOPWATCH
+	STAT_LOG_ENTRY(SSoverlays.stats, type)
 
-	if(publish && length(replacements))
-		remaining += replacements
-		apply_plane_overlays(src, remaining)
-	return roots
-
-/// Copy only changed branches. A floating or unoffset parent can still contain a fixed-plane child.
-/// Returning null means the caller can keep the original frozen appearance at this exact position.
+/**
+ * A floating parent can contain children on explicit planes.
+ *
+ * Arguments:
+ * * source - Frozen appearance to inspect, including its overlays and underlays.
+ * * new_offset - Destination deck's plane offset.
+ *
+ * Returns a mutable copy of the changed branch, or null to reuse the original.
+ */
 /proc/offset_overlay_tree(mutable_appearance/source, new_offset)
 	var/mutable_appearance/updated
 	var/old_plane = source.plane
 	if(old_plane != FLOAT_PLANE)
 		var/base_plane = PLANE_TO_TRUE(old_plane)
-		var/new_plane = GET_NEW_PLANE(base_plane, new_offset)
+		// Unregistered planes have no deck mapping. Their children still can.
+		var/new_plane = isnull(base_plane) ? old_plane : GET_NEW_PLANE(base_plane, new_offset)
 		if(old_plane != new_plane)
 			updated = new(source)
 			updated.plane = new_plane
@@ -315,15 +311,6 @@
 		else
 			updated.overlays = changed
 	return updated
-
-/// Apply the same overlay limits, observer notifications and accounting as add_overlay() once per stack.
-/proc/apply_plane_overlays(atom/target, list/stack)
-	STAT_START_STOPWATCH
-	target.overlays = stack
-	VALIDATE_OVERLAY_LIMIT(target)
-	POST_OVERLAY_CHANGE(target)
-	STAT_STOP_STOPWATCH
-	STAT_LOG_ENTRY(SSoverlays.stats, target.type)
 
 // APHELION EDIT ADDITION END
 /mob/living/carbon/regenerate_icons()
