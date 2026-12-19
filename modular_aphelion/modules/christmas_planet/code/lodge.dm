@@ -77,6 +77,10 @@
 	pixel_y = -32
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
+/// Tall items on the north counter overlap the sill.
+/obj/structure/window/reinforced/fulltile/baking_lodge
+	layer = BELOW_OBJ_LAYER
+
 /obj/structure/table/wood/baking_lodge
 	name = "pine kitchen counter"
 	desc = "A smooth wooden worktop with drawers underneath. Right-click to open a drawer or put something away."
