@@ -19,6 +19,11 @@ class TestAudio {
   currentTime = 0;
   duration = 90;
   readyState = 0;
+  buffered: TimeRanges = {
+    length: 1,
+    start: () => 0,
+    end: () => this.duration,
+  };
   seeking = false;
   paused = false;
   playbackRate = 1;
@@ -398,6 +403,107 @@ it('keeps the same playhead and speed through a stall, duplicate start and natur
     expect(loop.playbackRate).toBe(1);
     expect(loop.pause).not.toHaveBeenCalled();
     expect(loop.play).toHaveBeenCalledTimes(1);
+    stopItemMusic();
+  }
+});
+
+it('recovers in the quiet lead-ins without skipping the snap or the crash', () => {
+  const tick = clock();
+  itemMusic(third);
+  const audio = playing(created[1]);
+  audio.currentTime = 1.3;
+  tick(3851);
+  expect(audio.currentTime).toBeCloseTo(3.97);
+  audio.currentTime = 4.18;
+  tick(800);
+  expect(audio.currentTime).toBeCloseTo(4.77);
+  tick(60000);
+  expect(audio.currentTime).toBeCloseTo(4.77);
+  expect(audio.playbackRate).toBe(1);
+  expect(audio.play).toHaveBeenCalledTimes(1);
+});
+
+it('protects the crash and only rescues a still-late downbeat after recovery', () => {
+  const tick = clock();
+  for (const [atCrash, atBeat, expected] of [
+    [4.1, 4.87, 4.985],
+    [4.1, 4.81, 4.81],
+    [4.1, 4.84, 4.985],
+    [4.1, 4.96, 4.96],
+    [4.55, 4.87, 4.87],
+  ]) {
+    itemMusic(third);
+    const audio = playing(created.at(-1)!);
+    audio.currentTime = 3.8;
+    tick(3851);
+    audio.currentTime = atCrash;
+    tick(800);
+    audio.currentTime = atBeat;
+    tick(450);
+    expect(audio.currentTime).toBeCloseTo(expected);
+    stopItemMusic();
+  }
+});
+
+it('leaves normal playback and the opening on subsequent loops alone', () => {
+  const tick = clock();
+  for (const offset of [0, 180]) {
+    itemMusic({ ...third, offset });
+    const audio = playing(created.at(-1)!);
+    audio.currentTime = offset ? 1 : 3.74;
+    tick(3851);
+    expect(audio.currentTime).toBe(offset ? 1 : 3.74);
+    audio.currentTime = offset ? 4.07 : 4.55;
+    tick(800);
+    expect(audio.currentTime).toBe(offset ? 4.07 : 4.55);
+    stopItemMusic();
+  }
+});
+
+it('does not jump over a missed snap or seek into a buffer gap', () => {
+  const tick = clock();
+  itemMusic(third);
+  const audio = playing(created[1]);
+  audio.currentTime = 2;
+  audio.buffered = {
+    length: 2,
+    start: (i) => (i ? 4.1 : 0),
+    end: (i) => (i ? 180 : 3.99),
+  };
+  tick(3851);
+  expect(audio.currentTime).toBe(2);
+  audio.currentTime = 3.94;
+  tick(800);
+  expect(audio.currentTime).toBe(3.94);
+});
+
+it('accounts for a late arrival and ignores stale freeze timers', () => {
+  const tick = clock();
+  itemMusic({ ...third, offset: 2 });
+  const audio = playing(created[1]);
+  audio.currentTime = 3;
+  tick(1851);
+  expect(audio.currentTime).toBeCloseTo(3.97);
+  audio.currentTime = 4.12;
+  itemMusic(village);
+  playing(created[2]);
+  tick(800);
+  expect(audio.currentTime).toBe(4.12);
+  expect(created[2].currentTime).toBe(0);
+});
+
+it('never seeks a paused, waiting or seeking track, or after the intro', () => {
+  const tick = clock();
+  for (const state of ['paused', 'waiting', 'seeking', 'late', 'stopped']) {
+    itemMusic(third);
+    const audio = playing(created.at(-1)!);
+    audio.currentTime = 1;
+    if (state === 'paused') audio.paused = true;
+    if (state === 'waiting') audio.onwaiting!();
+    if (state === 'seeking') audio.seeking = true;
+    if (state === 'stopped') stopItemMusic();
+    tick(state === 'late' ? 6000 : 3851);
+    expect(audio.currentTime).toBe(1);
     stopItemMusic();
   }
 });

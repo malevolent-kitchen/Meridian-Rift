@@ -31,6 +31,7 @@ type MusicMessage =
 let selection: Start | null = null;
 let current: HTMLAudioElement | null = null;
 let playing = false;
+const freezeTimers: number[] = [];
 let bookmark: { id: number; seconds: number } | null = null;
 let standby: HTMLAudioElement | null = null;
 let failedPreload: SnowMusic | null = null;
@@ -58,6 +59,7 @@ function release(audio: HTMLAudioElement | null, id?: number) {
 }
 
 function clearPlayers() {
+  cancelFreezeTimers();
   fade?.cancel();
   fade = null;
   release(standby);
@@ -229,6 +231,7 @@ function startTrack(message: Start) {
     stopItemMusic();
     return;
   }
+  cancelFreezeTimers();
   const received = performance.now();
   const previous = selection;
   const duration = transition(previous?.snowMusic, cue);
@@ -318,8 +321,8 @@ function startTrack(message: Start) {
   const load = () => {
     if (current !== audio) return;
     audio.onloadedmetadata = null;
-    // A long battle can span several loops. Join at the shared offset once,
-    // then let the decoder run uninterrupted through retries and buffering.
+    // A long battle can span several loops. Join at the shared offset
+    // without restarting the opening cues on a later lap.
     const target = audio.loop ? position() % audio.duration : position();
     if (!Number.isFinite(target) || target >= audio.duration) {
       ended();
@@ -328,7 +331,8 @@ function startTrack(message: Start) {
     // A prepared track is already at zero. Seeking for a few milliseconds
     // of dispatch time makes the decoder discard its ready opening.
     if (!prepared || target >= 0.01) audio.currentTime = target;
-    if (cue?.nextUrl) prepareNext(audio, cue, position);
+    if (cue?.part === 3) alignFreeze(audio, position);
+    else if (cue?.nextUrl) prepareNext(audio, cue, position);
     audio.play().catch(fail);
   };
   audio.onended = ended;
@@ -336,6 +340,55 @@ function startTrack(message: Start) {
   if (prepared && audio.readyState > 0) load();
   else audio.onloadedmetadata = load;
   if (!prepared) audio.src = message.url;
+}
+
+// The recording has brief dips before the snap and crash. Only a decoder
+// that has fallen well behind should skip ahead into one of those dips.
+function alignFreeze(audio: HTMLAudioElement, position: () => number) {
+  // The downbeat is just 200 ms after the crash. Only shorten that tail
+  // if we already rescued the crash and the decoder is still struggling.
+  let recoveredCrash = false;
+  for (const cue of [4, 4.8, 5]) {
+    const downbeat = cue === 5;
+    const delay = (downbeat ? 5.1 : cue - 0.15) - position();
+    if (delay <= 0) continue;
+    const timer = window.setTimeout(() => {
+      const elapsed = position();
+      const target = downbeat ? 4.985 : cue - 0.03;
+      const playhead = audio.currentTime;
+      if (
+        audio !== current ||
+        !playing ||
+        audio.seeking ||
+        audio.paused ||
+        elapsed > cue + driftLimit ||
+        playhead >= target ||
+        (downbeat
+          ? !recoveredCrash || playhead < 4.83 || playhead > 4.91
+          : elapsed - playhead <= driftLimit) ||
+        // Don't skip the snap if the first check couldn't recover it.
+        (cue === 4.8 && playhead < 4.05)
+      ) {
+        return;
+      }
+
+      // Preserve the attack, and never turn a clock correction into a fetch.
+      const buffered = audio.buffered;
+      for (let i = 0; i < buffered.length; i++) {
+        if (buffered.start(i) <= target && buffered.end(i) >= cue + 0.2) {
+          audio.currentTime = target;
+          if (cue === 4.8) recoveredCrash = true;
+          break;
+        }
+      }
+    }, delay * 1000);
+    freezeTimers.push(timer);
+  }
+}
+
+function cancelFreezeTimers() {
+  for (const timer of freezeTimers) window.clearTimeout(timer);
+  freezeTimers.length = 0;
 }
 
 // A corrective seek for shared, non-looping music must not start another seek.
