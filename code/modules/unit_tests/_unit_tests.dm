@@ -415,6 +415,7 @@
 #include "~nova\character_preview_rebuilds.dm"
 #include "~nova\chastity.dm"
 #include "~nova\clothing_variation_icons.dm"
+#include "~nova\crafting_icons.dm"
 #include "~nova\cyborg_appearance.dm"
 #include "~nova\cyborg_customization.dm"
 #include "~nova\cyborg_storage.dm"
