@@ -189,6 +189,9 @@
 /datum/item_music_source/ambient/christmas_planet/panel_volume(volume)
 	return ..() * 0.25
 
+/datum/item_music_source/ambient/christmas_planet/add_start_fields(list/start)
+	start["snowMusic"] = list("part" = 0, "session" = session_id)
+
 /obj/effect/abstract/wind_breeze/christmas_planet/Initialize(mapload)
 	. = ..()
 	return INITIALIZE_HINT_LATELOAD

@@ -17,6 +17,8 @@
 	var/list/gain_packets
 	/// Start packets for listeners at the same offset, indexed by volume.
 	var/list/start_packets
+	/// Encoded shared start for this instant. Only the listener gain varies.
+	var/start_template
 	/// Wall clock time in deciseconds for the cached start packets.
 	var/start_packet_time
 	/// Wall clock time in deciseconds when the track started.
@@ -67,6 +69,7 @@
 	started_at = start_time
 	gain_packets = new /list(50)
 	start_packets = null
+	start_template = null
 	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
 	playback_id = ++mixer.last_id
 	mixer.revision++
@@ -99,6 +102,7 @@
 	session_id = 0
 	gain_packets = null
 	start_packets = null
+	start_template = null
 	source_turf = null
 	area_cells = null
 	if(!QDELING(player))
@@ -112,22 +116,37 @@
 /datum/item_music_source/proc/panel_volume(volume)
 	return volume / 100
 
+/// Scripted sources can supply panel cues once per cached start.
+/datum/item_music_source/proc/add_start_fields(list/start)
+	return
+
 /// Shared starts are valid for one instant. Personal starts and resumes stay cached until stop.
 /datum/item_music_source/proc/start_message(now, volume, resume = FALSE)
 	if(!start_packets || (!personal && start_packet_time != now))
 		start_packet_time = now
 		start_packets = new /list(personal ? 100 : 50)
+		start_template = null
 	var/index = volume + (resume ? 50 : 0)
-	if(!start_packets[index])
+	if(start_packets[index])
+		return start_packets[index]
+
+	// Encode long catalog URLs and cues once across all listener volumes.
+	// Match a complete JSON string so a URL containing the same text is safe.
+	var/static/gain_token = url_encode(json_encode("listener_gain"))
+	if(!start_template)
 		var/list/start = list(
 			"id" = playback_id,
 			"url" = track["url"],
 			"offset" = personal ? 0 : max(0, now - started_at) / 10,
-			"volume" = panel_volume(volume),
+			"volume" = personal ? panel_volume(volume) : "listener_gain",
 		)
+		add_start_fields(start)
 		if(personal)
 			start["personal"] = resume ? "resume" : "start"
-		start_packets[index] = TGUI_CREATE_MESSAGE("audio/itemMusic", start)
+			start_packets[index] = TGUI_CREATE_MESSAGE("audio/itemMusic", start)
+			return start_packets[index]
+		start_template = TGUI_CREATE_MESSAGE("audio/itemMusic", start)
+	start_packets[index] = replacetextEx(start_template, gain_token, json_encode(panel_volume(volume)))
 	return start_packets[index]
 
 /// Area ambience is the fallback beneath nearby devices and area-specific encounter music.

@@ -189,6 +189,15 @@
 /datum/item_music_source/christmas_planet/panel_volume(volume)
 	return ..() * 0.25
 
+/datum/item_music_source/christmas_planet/add_start_fields(list/start)
+	var/list/cue = list("part" = playlist_index, "session" = session_id)
+	if(playlist_index == 1)
+		var/obj/structure/christmas_snow_anomaly/giant = device
+		var/list/phrases = giant.score["first"]
+		cue["nextUrl"] = playlist[2]["url"]
+		cue["warmAt"] = phrases[length(phrases)][1]
+	start["snowMusic"] = cue
+
 /// Both recordings must match the order of the cue sheet.
 /datum/item_music_source/christmas_planet/proc/start_score(obj/structure/christmas_snow_anomaly/giant, list/ids)
 	var/list/selection = ids["boss_battle"]

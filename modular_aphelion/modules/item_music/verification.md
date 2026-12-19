@@ -32,20 +32,25 @@ Meridian uses the existing TGUI panel and an operator catalog. The measurements 
 
 ### Panel
 
-[The player](../../../tgui/packages/tgui-panel/audio/itemMusic.ts) owns one audio element. It leaves the admin player and native sounds alone.
+[The player](../../../tgui/packages/tgui-panel/audio/itemMusic.ts) normally uses one audio element. A snow encounter can use one more for a fade or silent preload. The admin player and native sounds remain independent.
 
 | Message | Payload | Result |
 | --- | --- | --- |
 | `audio/itemMusic` | `id, url, offset, volume` | Start at the supplied offset in seconds plus the local load time. |
+| `audio/itemMusic` | Start with optional `snowMusic` | Identify the village (0) or recording (1 or 2) and the source session. Only a new playback ID authorizes a transition. |
 | `audio/itemMusic` | Start fields with `personal = "start"` or `"resume"` | Loop locally from zero or the matching saved position. |
 | `audio/itemMusic` | `id = 0, suspend = 1` | Release the audio while keeping the position during a throttled source change. |
 | `audio/itemMusic` | `id, volume` | Change only the volume of the current session. |
 | `audio/itemMusic` | `id = 0` | Stop playback and release the URL, even during a load. |
 | `audio/itemMusicResync` | None | Request a fresh offset after a slow panel start. |
 
-The panel discards old music commands from the initial queue. It requests one update only if it discards a command. Repeated starts for the same session do not restart a live player or retry a failed download.
+The panel discards old music commands from the initial queue. It requests one update only if it discards a command. Repeated starts for the same playback ID update volume without restarting playback or retrying a failed download.
+
+For snow music, the first recording can include a catalog URL and a time to prepare the next recording. The spare stays silent until a matching start arrives. A retry takes priority over that preload. A natural end never advances the score. Village transitions take 500 ms into battle and 750 ms on return. A retry blends for 75 ms and retires the old passage within 150 ms of receiving the cue. A stop releases both elements. Suspension keeps the personal bookmark.
 
 Personal loops use the browser media clock directly. Shared playback compensates for slow starts and stalls. After a start or a stall, the player waits for the clock to advance. It corrects an error of more than 350 ms once. This limit prevents a loop of repeated seeks. The client clock excludes the network delay of the original command.
+
+During a boss recording, the media clock can also fall behind without a stall event. If the delay exceeds 120 ms, the panel temporarily plays at 1.02× speed with the browser's pitch correction. It returns to normal below 60 ms. This keeps the recording continuous. It does not change the server's attack deadlines or affect other music.
 
 ## Capacity
 

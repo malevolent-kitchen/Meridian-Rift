@@ -121,6 +121,11 @@
 	var/list/overlap = list(other.stream, channel)
 	var/list/start = json_decode(url_decode(listener.update(overlap, origin, 100, now + 12)))
 	TEST_ASSERT_EQUAL(start["payload"]["id"], channel.playback_id, "A tie switched devices between tracks")
+	var/list/quiet = json_decode(url_decode(channel.start_message(now + 12, 1)))
+	TEST_ASSERT_EQUAL(quiet["payload"]["volume"], 0.01, "Another listener inherited the first gain")
+	TEST_ASSERT_EQUAL(quiet["payload"]["url"], start["payload"]["url"], "The cached recording changed with volume")
+	TEST_ASSERT_EQUAL(quiet["payload"]["offset"], start["payload"]["offset"], "The cached offset changed with volume")
+	TEST_ASSERT_EQUAL(length(start["payload"]), 4, "A radio sent encounter fields")
 	var/list/stop = json_decode(url_decode(throttled.update(sources, origin, 100, now + 1)))
 	TEST_ASSERT_EQUAL(stop["payload"]["id"], 0, "A transition bypassed the listener download limit")
 	TEST_ASSERT(throttled.update(sources, origin, 100, now + 10), "The listener could not rejoin after the throttle")
@@ -128,6 +133,7 @@
 	TEST_ASSERT_EQUAL(start["payload"]["offset"], 1.7, "Wrong late join offset")
 	var/list/gain = json_decode(url_decode(listener.update(sources, origin, 50, now + 13)))
 	TEST_ASSERT_EQUAL(gain["payload"]["id"], channel.playback_id, "Sent the previous track's volume packet")
+	TEST_ASSERT_EQUAL(length(gain["payload"]), 2, "A gain update sent start fields")
 	var/second_id = channel.playback_id
 	channel.started_at = now - 51
 	mixer.process()
@@ -424,6 +430,7 @@
 	var/first = early.update(mixer.sources, center, 100, now)
 	var/list/start = json_decode(url_decode(first))
 	TEST_ASSERT_EQUAL(start["payload"]["personal"], "start", "New listener resumed another visit")
+	TEST_ASSERT_EQUAL(length(start["payload"]), 5, "An ordinary ambient loop sent encounter fields")
 	TEST_ASSERT_EQUAL(start["payload"]["offset"], 0, "A new listener skipped the intro")
 	TEST_ASSERT_EQUAL(late.update(mixer.sources, center, 100, now + 17 SECONDS), first, "A late listener joined the server clock")
 	TEST_ASSERT_NULL(early.update(mixer.sources, center, 100, now + 2), "Moving within the area restarted playback")
