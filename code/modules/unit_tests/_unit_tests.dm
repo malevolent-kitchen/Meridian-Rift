@@ -428,6 +428,7 @@
 #include "~nova\liquid_blood_color.dm"
 #include "~nova\liquid_fire_burnout.dm"
 #include "~nova\matrixed_accessories.dm"
+#include "~nova\mech_rcd.dm"
 #include "~nova\meridian_runtime_lifetimes.dm"
 #include "~nova\mod_accessories.dm"
 #include "~nova\opposing_force.dm"
