@@ -21,7 +21,7 @@
 	var/obj/structure/christmas_snowman/snowman
 	/// The twelve faster phrases follow the six slow ones. Times are in seconds.
 	var/static/list/score
-	/// One mixer session covers both recordings and every repeated phrase.
+	/// One mixer session covers every recording and repeated phrase.
 	var/datum/item_music_source/christmas_planet/stream = new
 	/// Zero when asleep.
 	var/phase = 0
@@ -187,31 +187,35 @@
 
 /datum/item_music_source/christmas_planet/add_start_fields(list/start)
 	var/list/cue = list("part" = playlist_index, "session" = session_id)
-	if(playlist_index == 1)
+	if(playlist_index < length(playlist))
 		var/obj/structure/christmas_snow_anomaly/giant = device
-		var/list/phrases = giant.score["first"]
-		cue["nextUrl"] = playlist[2]["url"]
-		cue["warmAt"] = phrases[length(phrases)][1]
+		var/list/phrases = giant.score[playlist_index == 1 ? "first" : "second"]
+		cue["nextUrl"] = playlist[playlist_index + 1]["url"]
+		// Three riders can break the second shell in just three volleys.
+		cue["warmAt"] = phrases[playlist_index == 1 ? length(phrases) : 3][1]
 	start["snowMusic"] = cue
 
-/// Both recordings must match the order of the cue sheet.
+/// Keep the two-track catalog playlist intact for other devices and older rounds.
 /datum/item_music_source/christmas_planet/proc/start_score(obj/structure/christmas_snow_anomaly/giant, list/ids)
 	var/list/selection = ids["boss_battle"]
 	var/list/order = selection?["tracks"]
 	if(length(order) != 2 || order[1] != ids["boss_phase_1"] || order[2] != ids["boss_phase_2"])
 		return FALSE
+	var/list/third = ids["boss_phase_3"]
+	if(third?["url"])
+		selection = list("tracks" = list(order[1], order[2], third))
 	return start_track(giant, selection)
 
 /// The panel loops each recording locally. A file ending never advances the fight.
 /datum/item_music_source/christmas_planet/advance_playlist(now)
 	return
 
-/// Switch once when the first shell breaks. Phases two and three share a recording.
-/datum/item_music_source/christmas_planet/proc/start_second_recording(start)
-	if(playlist_index != 1)
+/// A missing third recording leaves the second playing. An admin stop stays stopped.
+/datum/item_music_source/christmas_planet/proc/start_recording(part, start)
+	if(playlist_index != part - 1 || part > length(playlist))
 		return
-	playlist_index = 2
-	begin_track(playlist[2], REALTIMEOFDAY - (world.time - start))
+	playlist_index = part
+	begin_track(playlist[part], REALTIMEOFDAY - (world.time - start))
 
 /obj/structure/christmas_snow_anomaly/proc/update_players(list/players)
 	var/list/departed = listeners - players
@@ -497,9 +501,8 @@
 					return PROCESS_KILL
 				phase++
 				snow = 6
-				if(phase == 2)
-					stream.start_second_recording(round_end)
-				else
+				stream.start_recording(phase, round_end)
+				if(phase == 3)
 					plant_tree()
 			begin_breath(round_end)
 			return

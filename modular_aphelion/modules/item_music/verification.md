@@ -37,7 +37,7 @@ Meridian uses the existing TGUI panel and an operator catalog. The measurements 
 | Message | Payload | Result |
 | --- | --- | --- |
 | `audio/itemMusic` | `id, url, offset, volume` | Start at the supplied offset in seconds plus the local load time. |
-| `audio/itemMusic` | Start with optional `snowMusic` | Identify the village (0) or recording (1 or 2) and the source session. Only a new playback ID authorizes a transition. |
+| `audio/itemMusic` | Start with optional `snowMusic` | Identify the village (0) or recording (1, 2 or 3) and the source session. Only a new playback ID authorizes a transition. |
 | `audio/itemMusic` | Start fields with `personal = "start"` or `"resume"` | Loop locally from zero or the matching saved position. |
 | `audio/itemMusic` | `id = 0, suspend = 1` | Release the audio while keeping the position during a throttled source change. |
 | `audio/itemMusic` | `id, volume` | Change only the volume of the current session. |
@@ -48,7 +48,7 @@ The panel discards old music commands from the initial queue. It requests one up
 
 Each boss recording loops locally from start to finish. A late listener joins at the elapsed time modulo the decoded duration. Once playback starts, attack retries, clock drift and buffering never trigger a seek or a speed change. The attack schedule runs independently. Ordinary shared tracks still compensate for slow starts and stalls.
 
-The first recording can include a catalog URL and a time to prepare the second. The spare stays silent until a matching start arrives. The switch to the second recording takes 750 ms. It keeps playing through the third phase. Village transitions take 500 ms into battle and 750 ms on return. Lowering the volume during a fade reduces both tracks. A stop releases both elements. Suspension keeps the personal bookmark.
+The first two recordings can each include a catalog URL and a time to prepare the next one. The spare stays silent until a matching start arrives. The switch to the second recording takes 750 ms. A shorter 200 ms fade keeps the intake of breath at the beginning of the third recording audible. Without a third track the second recording continues through the freeze. Village transitions take 500 ms into battle and 750 ms on return. Lowering the volume during a fade reduces both tracks. A stop releases both elements. Suspension keeps the personal bookmark.
 
 ## Capacity
 

@@ -6,7 +6,7 @@ const driftLimit = 0.35;
 const fadeGrace = 75;
 
 type SnowMusic = {
-  part: 0 | 1 | 2;
+  part: 0 | 1 | 2 | 3;
   session: number;
   nextUrl?: string;
   warmAt?: number;
@@ -33,7 +33,7 @@ let current: HTMLAudioElement | null = null;
 let playing = false;
 let bookmark: { id: number; seconds: number } | null = null;
 let standby: HTMLAudioElement | null = null;
-let warmedSession = 0;
+let warmed: SnowMusic | null = null;
 let fade: ReturnType<typeof crossfade> | null = null;
 
 function detach(audio: HTMLAudioElement) {
@@ -69,7 +69,7 @@ function clearPlayers() {
 export function stopItemMusic() {
   clearPlayers();
   selection = null;
-  warmedSession = 0;
+  warmed = null;
   bookmark = null;
 }
 
@@ -77,9 +77,9 @@ function transition(from?: SnowMusic, to?: SnowMusic) {
   if (!from || !to) return 0;
   if (!from.part) return to.part ? 500 : 0;
   if (!to.part) return 750;
-  return from.session === to.session && from.part === 1 && to.part === 2
-    ? 750
-    : 0;
+  if (from.session !== to.session || to.part !== from.part + 1) return 0;
+  // Let the intake of breath at the start of the freeze come through.
+  return to.part === 3 ? 200 : 750;
 }
 
 /** Give a cold decoder a bounded head start. The outgoing deadline is
@@ -169,20 +169,21 @@ function crossfade(
   };
 }
 
-/** Prepare the second recording once. Only the server can start it. */
+/** Prepare the next recording once per phase. Only the server can start it. */
 function prepareNext(
   currentTrack: HTMLAudioElement,
   cue: SnowMusic,
   elapsed: () => number,
 ) {
   const { nextUrl, warmAt, session } = cue;
-  if (!nextUrl || warmAt === undefined || warmedSession === session) return;
+  if (!nextUrl || warmAt === undefined) return;
+  if (warmed?.session === session && warmed.part === cue.part) return;
 
   const warm = () => {
     // A listener can join on a later loop, close to the phase change.
     if (currentTrack !== current || elapsed() < warmAt || fade) return;
     currentTrack.ontimeupdate = null;
-    warmedSession = session;
+    warmed = cue;
     const audio = new Audio();
     standby = audio;
     audio.volume = 0;
@@ -231,8 +232,9 @@ function startTrack(message: Start) {
   fade = null;
   const prepared =
     standby &&
-    cue?.part === 2 &&
-    cue.session === warmedSession &&
+    cue &&
+    warmed?.session === cue.session &&
+    warmed.part + 1 === cue.part &&
     previous?.snowMusic?.nextUrl === message.url
       ? standby
       : null;
@@ -319,7 +321,7 @@ function startTrack(message: Start) {
       return;
     }
     audio.currentTime = target;
-    if (cue?.part === 1) prepareNext(audio, cue, position);
+    if (cue?.nextUrl) prepareNext(audio, cue, position);
     audio.play().catch(fail);
   };
   audio.onended = ended;

@@ -32,12 +32,14 @@
 	TEST_ASSERT_NULL(rider.update(mixer.sources, arrival, 80, arrival_time), "Crossing the village restarted the song.")
 	var/list/first = list("url" = "https://media.example.org/one.ogg", "duration_ds" = 1266)
 	var/list/second = list("url" = "https://media.example.org/two.ogg", "duration_ds" = 1822)
-	var/list/ids = list("boss_phase_1" = first, "boss_phase_2" = second)
+	var/list/third = list("url" = "https://media.example.org/three.ogg", "duration_ds" = 960)
+	var/list/ids = list("boss_phase_1" = first, "boss_phase_2" = second, "boss_phase_3" = third)
 	TEST_ASSERT(!stream.start_score(giant, ids), "Individual recordings played without a playlist.")
 	ids["boss_battle"] = list("tracks" = list(second, first))
 	TEST_ASSERT(!stream.start_score(giant, ids), "A reversed playlist played against the cue sheet.")
 	ids["boss_battle"] = list("tracks" = list(first, second))
 	TEST_ASSERT(stream.start_score(giant, ids), "The boss playlist did not start.")
+	TEST_ASSERT_EQUAL(length(ids["boss_battle"]["tracks"]), 2, "Starting the encounter changed the shared catalog.")
 	TEST_ASSERT(stream.track == first && stream.device == giant, "The opening recording or emitter was wrong.")
 	var/session = stream.session_id
 	var/datum/item_music_listener/muted = new
@@ -120,31 +122,41 @@
 	var/datum/item_music_listener/late = new
 	var/list/message = json_decode(url_decode(late.update(mixer.sources, corner, 100, REALTIMEOFDAY + 5 SECONDS)))
 	TEST_ASSERT_EQUAL(message["payload"]["url"], second["url"], "The late listener got the wrong song.")
-	var/list/finale = message["payload"]["snowMusic"]
-	TEST_ASSERT(finale && finale["part"] == 2 && finale["session"] == session && length(finale) == 2, "The second recording had the wrong cue or another standby.")
+	var/list/middle = message["payload"]["snowMusic"]
+	TEST_ASSERT(middle && middle["part"] == 2 && middle["session"] == session, "The second recording had the wrong cue.")
+	TEST_ASSERT_EQUAL(middle["nextUrl"], third["url"], "The third track did not preload during phase two.")
+	TEST_ASSERT_EQUAL(middle["warmAt"], 32, "The standby missed the third phrase of phase two.")
 	TEST_ASSERT_EQUAL(message["payload"]["volume"], 0.125, "A late arrival at the corner heard the wrong score volume.")
 	TEST_ASSERT(abs(message["payload"]["offset"] - 5.2) < 0.2, "The late listener missed the current cue.")
 	var/second_id = stream.playback_id
 	giant.stage = "recover"
 	giant.snow = 0
-	giant.next_stage(list())
+	giant.round_end = world.time - 2
+	giant.deadline = giant.round_end
+	giant.advance(list())
 	TEST_ASSERT_EQUAL(giant.phase, 3, "The second shell did not break.")
-	TEST_ASSERT_EQUAL(stream.playback_id, second_id, "The third phase restarted the second recording.")
-	TEST_ASSERT_NULL(late.update(mixer.sources, corner, 100, REALTIMEOFDAY + 7 SECONDS), "The third phase sent an unnecessary start.")
+	TEST_ASSERT(stream.playback_id != second_id && stream.track == third && stream.session_id == session, "Phase three needs its own recording in the same encounter.")
+	TEST_ASSERT_NULL(muted.update(mixer.sources, center, 100, REALTIMEOFDAY), "The third recording undid Stop Sounds.")
+	message = json_decode(url_decode(late.update(mixer.sources, corner, 100, REALTIMEOFDAY + 7 SECONDS)))
+	var/list/finale = message["payload"]["snowMusic"]
+	TEST_ASSERT(finale && finale["part"] == 3 && finale["session"] == session && length(finale) == 2, "The final recording had the wrong cue or another standby.")
+	TEST_ASSERT_EQUAL(message["payload"]["url"], third["url"], "The listener missed the third recording.")
+	TEST_ASSERT(abs(message["payload"]["offset"] - 7.2) < 0.2, "The third recording lost the scheduled phase change.")
+	var/third_id = stream.playback_id
 	giant.stage = "spin"
 	giant.spin_repeats = 0
 	giant.stage_start = world.time - 4 SECONDS
 	giant.deadline = world.time
-	var/second_start = stream.started_at
+	var/third_start = stream.started_at
 	giant.next_stage(list())
 	TEST_ASSERT_EQUAL(giant.deadline, world.time + 2 SECONDS, "The shorter launch retry changed.")
 	giant.stage = "recover"
 	giant.next_stage(list())
-	TEST_ASSERT(stream.playback_id == second_id && stream.started_at == second_start, "A third-phase miss rewound the music.")
+	TEST_ASSERT(stream.playback_id == third_id && stream.started_at == third_start, "A third-phase miss rewound the music.")
 	TEST_ASSERT_NULL(late.update(mixer.sources, corner, 100, REALTIMEOFDAY + 10 SECONDS), "A third-phase retry sent a playback change.")
 	giant.finish()
 	var/obj/structure/christmas_snowman/tiny = locate() in center
-	TEST_ASSERT(tiny && stream.track == second, "The reveal cut off the last notes.")
+	TEST_ASSERT(tiny && stream.track == third, "The reveal cut off the last notes.")
 	tiny.startle()
 	tiny.settle()
 	TEST_ASSERT(!stream.track && !(stream in mixer.sources), "The score continued after the snowman settled.")
@@ -162,8 +174,23 @@
 	giant.stage = "recover"
 	giant.next_stage(list())
 	TEST_ASSERT(giant.phase == 2 && !stream.track, "A phase change restarted music after an admin stop.")
+	// Existing catalogs can still play the second recording through the last shell.
+	ids -= "boss_phase_3"
 	COOLDOWN_RESET(stream, start_cooldown)
-	TEST_ASSERT(stream.start_score(giant, ids), "Could not start the empty-clearing check.")
+	TEST_ASSERT(stream.start_score(giant, ids), "The original two-recording catalog stopped working.")
+	giant.phase = 1
+	giant.snow = 0
+	giant.stage = "recover"
+	giant.round_end = world.time
+	giant.next_stage(list())
+	second_id = stream.playback_id
+	message = json_decode(url_decode(stream.start_message(stream.started_at, 50)))
+	TEST_ASSERT_EQUAL(length(message["payload"]["snowMusic"]), 2, "A missing third recording queued a standby.")
+	giant.snow = 0
+	giant.stage = "recover"
+	giant.round_end = world.time
+	giant.next_stage(list())
+	TEST_ASSERT(giant.phase == 3 && stream.track == second && stream.playback_id == second_id, "The two-recording fallback interrupted the second loop.")
 	giant.abandoned = world.time
 	giant.advance(list())
 	TEST_ASSERT(!stream.track && !(stream in mixer.sources), "Abandoning the clearing held the mixer slot.")

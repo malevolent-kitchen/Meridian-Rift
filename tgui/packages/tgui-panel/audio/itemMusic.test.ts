@@ -314,6 +314,21 @@ const second = {
   snowMusic: { part: 2, session: 3 },
 } as const;
 
+const secondWithFinale = {
+  ...second,
+  snowMusic: {
+    ...second.snowMusic,
+    warmAt: 32,
+    nextUrl: 'https://media.example.org/three.ogg',
+  },
+} as const;
+const third = {
+  ...second,
+  id: 6,
+  url: secondWithFinale.snowMusic.nextUrl,
+  snowMusic: { part: 3, session: 3 },
+} as const;
+
 function playing(audio: TestAudio) {
   audio.duration = 180;
   audio.onloadedmetadata!();
@@ -343,9 +358,9 @@ function clock() {
   };
 }
 
-it('joins either boss loop at the decoded offset, including a slow load across the end', () => {
+it('joins each boss loop at the decoded offset, including a slow load across the end', () => {
   const tick = clock();
-  for (const track of [first, second]) {
+  for (const track of [first, second, third]) {
     itemMusic({ ...track, offset: 3 * 126.52 - 0.1 });
     const loop = created.at(-1)!;
     loop.duration = 126.52;
@@ -361,7 +376,7 @@ it('joins either boss loop at the decoded offset, including a slow load across t
 
 it('keeps the same playhead and speed through a stall, duplicate start and natural wrap', () => {
   const tick = clock();
-  for (const track of [first, second]) {
+  for (const track of [first, second, third]) {
     itemMusic(track);
     const loop = playing(created.at(-1)!);
     tick(600);
@@ -511,6 +526,43 @@ it('keeps the spare silent across loops until the server changes recordings', ()
   expect(standby.play).toHaveBeenCalledTimes(1);
   expect(standby.volume).toBe(0.1);
   expect(one.src).toBe('');
+});
+
+it('preloads both successors in one fight and starts the freeze on the shared clock', () => {
+  const tick = clock();
+  itemMusic({ ...first, offset: 104 });
+  const opening = playing(created[1]);
+  const middle = created[2];
+  expect(middle.src).toBe(second.url);
+  itemMusic({ ...secondWithFinale, offset: 31 });
+  playing(middle);
+  tick(750);
+  middle.ontimeupdate?.();
+  expect(opening.src).toBe('');
+  expect(created).toHaveLength(3);
+  tick(250);
+  middle.ontimeupdate?.();
+  const finale = created[3];
+  expect(finale.src).toBe(third.url);
+  expect(finale.volume).toBe(0);
+  finale.readyState = 1;
+  tick(180000);
+  middle.ontimeupdate?.();
+  expect(finale.play).not.toHaveBeenCalled();
+
+  itemMusic({ ...third, offset: 0.2 });
+  expect(created).toHaveLength(4);
+  expect(finale.currentTime).toBeCloseTo(0.2);
+  finale.onplaying!();
+  tick(100);
+  expect(middle.volume).toBeCloseTo(0.05);
+  expect(finale.volume).toBeCloseTo(0.05);
+  tick(100);
+  expect(middle.src).toBe('');
+  expect(finale.volume).toBe(third.volume);
+  itemMusic({ ...third, offset: 5.3 });
+  expect(finale.play).toHaveBeenCalledTimes(1);
+  expect(finale.currentTime).toBeCloseTo(0.2);
 });
 
 it('warms immediately for a late arrival on a later loop', () => {
