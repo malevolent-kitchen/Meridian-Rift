@@ -66,9 +66,10 @@
 	var/static/icon/still = icon('modular_aphelion/modules/christmas_planet/icons/anomaly.dmi', "ice", SOUTH, 1)
 	icon = still
 	icon_state = ""
-	var/rise = max(0, stage_start + freeze_snap - world.time)
-	var/hold = max(0, stage_start + freeze_crash - world.time - rise)
-	var/drop = max(0, deadline - world.time - rise - hold)
+	var/elapsed = REALTIMEOFDAY - freeze_started_at
+	var/rise = max(0, freeze_snap - elapsed)
+	var/hold = max(0, freeze_crash - elapsed - rise)
+	var/drop = max(0, freeze_release - elapsed - rise - hold)
 	ice_sheet.spread_ice(rise, hold, drop)
 	pixel_z = 7
 	animate(src, pixel_z = 67, time = rise, easing = SINE_EASING | EASE_OUT)
@@ -200,6 +201,7 @@
 	appearance_flags = TILE_BOUND | PIXEL_SCALE | RESET_COLOR | RESET_TRANSFORM | KEEP_APART
 	layer = ABOVE_ALL_MOB_LAYER
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	blocks_emissive = EMISSIVE_BLOCK_NONE
 
 /// Both the etching and the shadow remain on the ground during the lift.
 /obj/effect/christmas_snowflake

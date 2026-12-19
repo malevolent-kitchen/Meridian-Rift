@@ -282,6 +282,9 @@
 	var/delay = player.client ? player.client.move_delay - world.time : player.cached_multiplicative_slowdown
 	coasts[player] = addtimer(CALLBACK(src, PROC_REF(coast), player, player.loc, direction), max(world.tick_lag, CEILING(delay, world.tick_lag)), TIMER_STOPPABLE | TIMER_DELETE_ME)
 
+/obj/effect/christmas_frozen_clearing/proc/clear_for_coast(turf/open/tile)
+	return istype(tile) && covers(tile) && !tile.is_blocked_turf()
+
 /obj/structure/christmas_snow_anomaly/proc/coast(mob/living/player, turf/start, direction)
 	if(!(player in coasts))
 		return
@@ -292,10 +295,15 @@
 	if(pilot && (pilot.movement_locked || pilot.intended_direction || pilot.next_move_dir_add))
 		return
 	var/turf/open/next = get_step(start, direction)
-	if(!istype(next) || !ice_sheet.covers(next) || next.is_blocked_turf())
+	if(!ice_sheet.clear_for_coast(next))
 		return
-	// Carry the last stride's glide size through this tile. No slip or knockdown.
-	if(player.Move(next, direction) && pilot)
+	// Move tries either cardinal step first. Don't slide across a snowy or blocked corner.
+	if(ISDIAGONALDIR(direction))
+		if(!ice_sheet.clear_for_coast(get_step(start, direction & (NORTH|SOUTH))) || !ice_sheet.clear_for_coast(get_step(start, direction & (EAST|WEST))))
+			return
+	player.Move(next, direction)
+	// A partial diagonal can move one tile even when Move returns false.
+	if(pilot && player?.client == pilot && player.loc != start)
 		// Match /client/Move so a new stride cannot cut a diagonal coast short.
 		var/delay = player.cached_multiplicative_slowdown
 		if(ISDIAGONALDIR(direction) && player.loc == next)

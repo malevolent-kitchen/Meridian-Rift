@@ -663,6 +663,7 @@
 	TEST_ASSERT_EQUAL(returning?.icon_state, "crack", "A reconnect missed the current crack.")
 	seek(giant, players, 4.8 SECONDS)
 	TEST_ASSERT_EQUAL(crystal.icon_state, "shatter", "The crystal missed the crash.")
+	TEST_ASSERT(!length(crystal.overlays) && !length(returning.overlays), "An intact ice mask still covered the riders after shattering.")
 	seek(giant, players, 5.2 SECONDS)
 	TEST_ASSERT(HAS_TRAIT(runner, TRAIT_IMMOBILIZED) && !giant.can_ride(runner), "A rider could move before 5.3 seconds.")
 	seek(giant, players, 5.3 SECONDS)
@@ -724,6 +725,20 @@
 	TEST_ASSERT_EQUAL(runner.loc, stop, "A pending step ignored newly equipped skates.")
 	runner.dropItemToGround(spare)
 
+	// A diagonal stride can put both endpoints on ice but take a cardinal step through snow.
+	runner.forceMove(locate(center.x + 7, center.y + 6, center.z))
+	TEST_ASSERT(stride(runner, NORTHWEST) && timeleft(giant.coasts[runner]), "Missing diagonal stride near the rim.")
+	stop = runner.loc
+	deltimer(giant.coasts[runner])
+	giant.coast(runner, stop, NORTHWEST)
+	TEST_ASSERT_EQUAL(runner.loc, stop, "A diagonal coast cut across the snowy rim.")
+	runner.forceMove(start)
+	TEST_ASSERT(stride(runner, NORTHEAST) && timeleft(giant.coasts[runner]), "Missing diagonal stride on clear ice.")
+	stop = runner.loc
+	deltimer(giant.coasts[runner])
+	giant.coast(runner, stop, NORTHEAST)
+	TEST_ASSERT_EQUAL(runner.loc, get_step(stop, NORTHEAST), "An unobstructed diagonal coast stopped short.")
+
 	// Both tiles are still in the arena. Only the inner one has ice.
 	var/turf/edge = locate(center.x + 8, center.y + 4, center.z)
 	runner.forceMove(get_step(edge, WEST))
@@ -755,6 +770,25 @@
 	TEST_ASSERT(giant.icon_state == "drift" && !giant.pixel_z && giant.transform.a == 1 && !giant.transform.b && !length(giant.managed_vis_overlays), "Reset left a floating or spinning boss.")
 	TEST_ASSERT(giant.etching == etching && etching.loc == center && stride(runner, WEST) && !length(giant.coasts), "The clearing did not return to snow.")
 
+	// The last rider hits on the recovery deadline. Include a stationary rim
+	// spectator before the next process tick, even though the shell was intact.
+	giant.phase = 2
+	giant.stage = "recover"
+	giant.snow = 1
+	giant.round_end = world.time
+	giant.deadline = world.time
+	skater.forceMove(locate(center.x + 3, center.y + 10, center.z))
+	var/obj/effect/christmas_lift/ride = new(start, runner, giant)
+	ride.shot = giant.trace_shot(vector(0, 3), vector(0, -12), null)
+	ride.launched = TRUE
+	ride.started = world.time - 1 SECONDS
+	var/list/visitors = SSmobs.clients_by_zlevel[center.z]
+	visitors += players
+	giant.process(SSfastprocess.wait / (1 SECONDS))
+	visitors -= players
+	TEST_ASSERT(giant.stage == "freeze" && (runner in giant.prisons) && (skater in giant.prisons), "The last hit left a rider or rim spectator free.")
+	giant.reset_clearing()
+
 /datum/unit_test/christmas_freeze/proc/break_shell(obj/structure/christmas_snow_anomaly/giant, list/players)
 	giant.phase = 2
 	giant.stage = "recover"
@@ -764,8 +798,8 @@
 	giant.advance(players)
 
 /datum/unit_test/christmas_freeze/proc/seek(obj/structure/christmas_snow_anomaly/giant, list/players, elapsed)
-	giant.stage_start = world.time - elapsed
-	giant.deadline = giant.stage_start + giant.freeze_release
+	// Hold game time still while the recording crosses each cue.
+	giant.freeze_started_at = REALTIMEOFDAY - elapsed
 	giant.advance(players)
 
 /datum/unit_test/christmas_freeze/proc/stride(mob/living/player, direction)
@@ -1075,8 +1109,7 @@
 		giant.advance(players)
 		visitors -= list(spectator, distant)
 		if(giant.stage == "freeze")
-			giant.stage_start = world.time - giant.freeze_release
-			giant.deadline = world.time
+			giant.freeze_started_at = REALTIMEOFDAY - giant.freeze_release
 			giant.advance(players)
 		TEST_ASSERT(isturf(first.loc), "A rider was stranded in the air.")
 		if(!count)

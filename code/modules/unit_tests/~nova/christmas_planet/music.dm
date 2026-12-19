@@ -59,7 +59,7 @@
 	var/list/opening = battle["payload"]["snowMusic"]
 	TEST_ASSERT(opening && opening["part"] == 1 && opening["session"] == session, "Wrong opening cue.")
 	TEST_ASSERT_EQUAL(opening["nextUrl"], second["url"], "The standby was not the second recording.")
-	TEST_ASSERT_EQUAL(opening["warmAt"], 103.63, "The standby missed the last phrase.")
+	TEST_ASSERT_EQUAL(opening["warmAt"], 41.61, "A three-volley opening can end before the second track is ready.")
 	TEST_ASSERT_EQUAL(rider.current_id, stream.playback_id, "The boss failed to replace the loop.")
 	TEST_ASSERT_NULL(rider.update(mixer.sources, corner, 80, now), "The score changed at the corner of the clearing.")
 	var/area/christmas_planet/woods = GLOB.areas_by_type[/area/christmas_planet]
@@ -145,8 +145,8 @@
 	var/third_id = stream.playback_id
 	var/third_start = stream.started_at
 	TEST_ASSERT(giant.stage == "freeze" && giant.stage_start == giant.round_end, "The ice and recording started on different beats.")
-	giant.stage_start = world.time - giant.freeze_release
-	giant.deadline = world.time
+	TEST_ASSERT_EQUAL(giant.freeze_started_at, third_start, "The recording and ice used different start times.")
+	giant.freeze_started_at = REALTIMEOFDAY - giant.freeze_release
 	giant.advance(list())
 	TEST_ASSERT(giant.stage == "sweep" && stream.playback_id == third_id && stream.started_at == third_start, "The first attack restarted the intro.")
 	giant.stage = "spin"

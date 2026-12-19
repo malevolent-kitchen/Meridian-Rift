@@ -302,7 +302,7 @@ const first = {
   snowMusic: {
     part: 1,
     session: 3,
-    warmAt: 103.63,
+    warmAt: 41.61,
     nextUrl: 'https://media.example.org/next.ogg',
   },
 } as const;
@@ -494,14 +494,14 @@ it('releases stalled village transitions on schedule and preserves a suspended b
 
 it('keeps the spare silent across loops until the server changes recordings', () => {
   const tick = clock();
-  itemMusic({ ...first, offset: 103 });
+  itemMusic({ ...first, offset: 41 });
   const one = playing(created[1]);
   tick(200);
-  one.currentTime = 103.2;
+  one.currentTime = 41.2;
   one.ontimeupdate?.();
   expect(created).toHaveLength(2);
   tick(500);
-  one.currentTime = 103.7;
+  one.currentTime = 41.7;
   one.ontimeupdate?.();
   const standby = created[2];
   expect(standby.src).toBe(second.url);
@@ -563,6 +563,45 @@ it('preloads both successors in one fight and starts the freeze on the shared cl
   itemMusic({ ...third, offset: 5.3 });
   expect(finale.play).toHaveBeenCalledTimes(1);
   expect(finale.currentTime).toBeCloseTo(0.2);
+});
+
+it('replaces a discarded preload when the listener rejoins phase two', () => {
+  const tick = clock();
+  const late = { ...secondWithFinale, offset: 35 };
+  for (const interruption of [village, { id: 0, suspend: true }] as const) {
+    itemMusic(late);
+    playing(created.at(-1)!);
+    const discarded = created.at(-1)!;
+    expect(discarded.src).toBe(third.url);
+    itemMusic(interruption);
+    expect(discarded.src).toBe('');
+    if (interruption === village) playing(created.at(-1)!);
+    tick(750);
+    itemMusic(late);
+    const returned = playing(created.at(-1)!);
+    tick(500);
+    returned.ontimeupdate?.();
+    const spare = created.at(-1)!;
+    expect(spare.src).toBe(third.url);
+    expect(spare.play).not.toHaveBeenCalled();
+    spare.readyState = 4;
+    itemMusic(third);
+    expect(spare.play).toHaveBeenCalledTimes(1);
+    stopItemMusic();
+  }
+});
+
+it('starts the prepared freeze at zero without flushing the decoder with a seek', () => {
+  clock();
+  itemMusic({ ...secondWithFinale, offset: 35 });
+  playing(created[1]);
+  const spare = created[2];
+  spare.readyState = 4;
+  const seek = mock(() => {});
+  Object.defineProperty(spare, 'currentTime', { get: () => 0, set: seek });
+  itemMusic(third);
+  expect(spare.play).toHaveBeenCalledTimes(1);
+  expect(seek).not.toHaveBeenCalled();
 });
 
 it('warms immediately for a late arrival on a later loop', () => {
@@ -633,6 +672,20 @@ it('drops failed speculation without disturbing the live track or retrying the p
   const next = playing(created[3]);
   tick(750);
   expect(next.volume).toBe(0.1);
+});
+
+it('does not retry a failed preload when the listener rejoins the same phase', () => {
+  clock();
+  const late = { ...secondWithFinale, offset: 35 };
+  itemMusic(late);
+  playing(created[1]);
+  created[2].onerror!();
+  itemMusic({ id: 0, suspend: true });
+  itemMusic(late);
+  playing(created[3]);
+  expect(created).toHaveLength(4);
+  itemMusic(third);
+  expect(created[4].src).toBe(third.url);
 });
 
 it('ignores stale callbacks on another interruption, including a rejected play', async () => {

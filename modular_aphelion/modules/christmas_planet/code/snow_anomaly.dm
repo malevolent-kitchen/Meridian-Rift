@@ -21,6 +21,8 @@
 	var/const/freeze_snap = 4 SECONDS
 	var/const/freeze_crash = 4.8 SECONDS
 	var/const/freeze_release = 5.3 SECONDS
+	/// Wall-clock start shared by the freeze and recording, even if the score is muted.
+	var/freeze_started_at
 	/// One sheet beneath the permanent etching. Null as soon as the ice starts melting.
 	var/obj/effect/christmas_frozen_clearing/ice_sheet
 	/// Each rider's crystal lasts only until release or departure.
@@ -200,8 +202,8 @@
 		var/obj/structure/christmas_snow_anomaly/giant = device
 		var/list/phrases = giant.score[playlist_index == 1 ? "first" : "second"]
 		cue["nextUrl"] = playlist[playlist_index + 1]["url"]
-		// Three riders can break the second shell in just three volleys.
-		cue["warmAt"] = phrases[playlist_index == 1 ? length(phrases) : 3][1]
+		// Three riders can break either shell in three volleys.
+		cue["warmAt"] = phrases[3][1]
 	start["snowMusic"] = cue
 
 /// Keep the two-track catalog playlist intact for other devices and older rounds.
@@ -220,11 +222,11 @@
 	return
 
 /// A missing third recording leaves the second playing. An admin stop stays stopped.
-/datum/item_music_source/christmas_planet/proc/start_recording(part, start)
+/datum/item_music_source/christmas_planet/proc/start_recording(part, recording_start)
 	if(playlist_index != part - 1 || part > length(playlist))
 		return
 	playlist_index = part
-	begin_track(playlist[part], REALTIMEOFDAY - (world.time - start))
+	begin_track(playlist[part], recording_start)
 
 /obj/structure/christmas_snow_anomaly/proc/update_players(list/players)
 	var/list/departed = listeners - players
@@ -288,10 +290,11 @@
 
 /// The intro plays once, outside the repeating attack phrases. Land any riders
 /// still in a bank and clear the final retaliation before locking movement.
-/obj/structure/christmas_snow_anomaly/proc/begin_freeze(start)
+/obj/structure/christmas_snow_anomaly/proc/begin_freeze(recording_start)
 	stage = "freeze"
-	stage_start = start
-	deadline = start + freeze_release
+	freeze_started_at = recording_start
+	stage_start = round_end
+	deadline = stage_start + freeze_release
 	beat = 0
 	QDEL_LIST(bank_flights)
 	QDEL_LIST(snowballs)
@@ -306,9 +309,9 @@
 	// The fast processing tick can straddle a cue. Schedule the exact beats
 	// independently of it and catch up immediately on a late transition.
 	for(var/cue in list(freeze_snap, freeze_crash, freeze_release))
-		var/delay = start + cue - world.time
+		var/delay = freeze_started_at + cue - REALTIMEOFDAY
 		if(delay > 0)
-			addtimer(CALLBACK(src, PROC_REF(advance_freeze)), CEILING(delay, world.tick_lag), TIMER_DELETE_ME)
+			addtimer(CALLBACK(src, PROC_REF(advance_freeze)), delay, TIMER_CLIENT_TIME | TIMER_DELETE_ME)
 	advance_freeze()
 
 /obj/structure/christmas_snow_anomaly/proc/enter_ice(mob/living/player)
@@ -320,7 +323,7 @@
 	var/obj/effect/overlay/christmas_ice_prison/crystal = new
 	if(beat)
 		crystal.icon_state = beat == 1 ? "crack" : "shatter"
-	else if(world.time > stage_start + 0.5 SECONDS)
+	else if(REALTIMEOFDAY > freeze_started_at + 0.5 SECONDS)
 		crystal.icon_state = "held"
 	prisons[player] = crystal
 	player.vis_contents += crystal
@@ -356,10 +359,12 @@
 /obj/structure/christmas_snow_anomaly/proc/advance_freeze()
 	if(stage != "freeze")
 		return
-	if(world.time >= deadline)
+	var/elapsed = REALTIMEOFDAY - freeze_started_at
+	if(elapsed >= freeze_release)
+		// Resume on the game clock so a late release never shortens the first attack.
+		deadline = world.time
 		next_stage(listeners)
 		return
-	var/elapsed = world.time - stage_start
 	var/current_beat = elapsed >= freeze_crash ? 2 : elapsed >= freeze_snap ? 1 : 0
 	if(current_beat == beat)
 		return
@@ -393,17 +398,22 @@
 	pose()
 
 /obj/structure/christmas_snow_anomaly/process(seconds_per_tick)
-	// Eight navigable rim banks extend one tile past the combat square.
-	// Include their occupants for the freeze, then restore the attack radius.
-	var/include_rim = stage == "freeze" || (phase == 2 && !snow && stage == "recover" && world.time >= deadline)
+	var/freezing = stage == "freeze"
+	. = advance(nearby_riders(freezing ? 10 : 9))
+	// The last shot can land during advance(). Freeze spectators on the rim
+	// banks in this same tick, without expanding the normal attack radius.
+	if(!freezing && stage == "freeze")
+		update_players(nearby_riders(10))
+	refresh_displays()
+
+/obj/structure/christmas_snow_anomaly/proc/nearby_riders(radius)
 	var/list/players = list()
 	for(var/mob/living/player in SSmobs.clients_by_zlevel[z])
 		if(player.stat != STABLE)
 			continue
-		if((player.loc in lifts) || (player.loc in bank_flights) || (isturf(player.loc) && get_dist(src, player) <= (include_rim ? 10 : 9) && get_area(player) == loc.loc))
+		if((player.loc in lifts) || (player.loc in bank_flights) || (isturf(player.loc) && get_dist(src, player) <= radius && get_area(player) == loc.loc))
 			players += player
-	. = advance(players)
-	refresh_displays()
+	return players
 
 /obj/structure/christmas_snow_anomaly/proc/throw_snowballs(list/players)
 	var/list/targets = list()
@@ -614,9 +624,10 @@
 					return PROCESS_KILL
 				phase++
 				snow = 6
-				stream.start_recording(phase, round_end)
+				var/recording_start = REALTIMEOFDAY - (world.time - round_end)
+				stream.start_recording(phase, recording_start)
 				if(phase == 3)
-					begin_freeze(round_end)
+					begin_freeze(recording_start)
 					return
 			begin_breath(round_end)
 			return

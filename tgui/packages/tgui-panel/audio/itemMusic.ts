@@ -33,7 +33,7 @@ let current: HTMLAudioElement | null = null;
 let playing = false;
 let bookmark: { id: number; seconds: number } | null = null;
 let standby: HTMLAudioElement | null = null;
-let warmed: SnowMusic | null = null;
+let failedPreload: SnowMusic | null = null;
 let fade: ReturnType<typeof crossfade> | null = null;
 
 function detach(audio: HTMLAudioElement) {
@@ -69,7 +69,7 @@ function clearPlayers() {
 export function stopItemMusic() {
   clearPlayers();
   selection = null;
-  warmed = null;
+  failedPreload = null;
   bookmark = null;
 }
 
@@ -169,7 +169,7 @@ function crossfade(
   };
 }
 
-/** Prepare the next recording once per phase. Only the server can start it. */
+/** Prepare the next recording while in range. Only the server can start it. */
 function prepareNext(
   currentTrack: HTMLAudioElement,
   cue: SnowMusic,
@@ -177,19 +177,23 @@ function prepareNext(
 ) {
   const { nextUrl, warmAt, session } = cue;
   if (!nextUrl || warmAt === undefined) return;
-  if (warmed?.session === session && warmed.part === cue.part) return;
+  // Leaving the clearing discards the spare. A failed request, however,
+  // should not be retried on every trip across the boundary.
+  if (failedPreload?.session === session && failedPreload.part === cue.part) {
+    return;
+  }
 
   const warm = () => {
     // A listener can join on a later loop, close to the phase change.
     if (currentTrack !== current || elapsed() < warmAt || fade) return;
     currentTrack.ontimeupdate = null;
-    warmed = cue;
     const audio = new Audio();
     standby = audio;
     audio.volume = 0;
     audio.preload = 'auto';
     audio.onerror = () => {
       if (standby !== audio) return;
+      failedPreload = cue;
       standby = null;
       release(audio);
     };
@@ -230,12 +234,13 @@ function startTrack(message: Start) {
   const duration = transition(previous?.snowMusic, cue);
   fade?.cancel();
   fade = null;
+  const from = previous?.snowMusic;
   const prepared =
     standby &&
     cue &&
-    warmed?.session === cue.session &&
-    warmed.part + 1 === cue.part &&
-    previous?.snowMusic?.nextUrl === message.url
+    from?.session === cue.session &&
+    from.part + 1 === cue.part &&
+    from.nextUrl === message.url
       ? standby
       : null;
   if (!prepared) release(standby);
@@ -320,7 +325,9 @@ function startTrack(message: Start) {
       ended();
       return;
     }
-    audio.currentTime = target;
+    // A prepared track is already at zero. Seeking for a few milliseconds
+    // of dispatch time makes the decoder discard its ready opening.
+    if (!prepared || target >= 0.01) audio.currentTime = target;
     if (cue?.nextUrl) prepareNext(audio, cue, position);
     audio.play().catch(fail);
   };
