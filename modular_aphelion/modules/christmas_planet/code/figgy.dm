@@ -208,9 +208,7 @@
 		if(helper && helper != user)
 			befriend(helper)
 	cooks = null
-	for(var/mob/visitor in GLOB.player_list)
-		if(istype(get_area(visitor), /area/christmas_planet))
-			visitor.client?.give_award(/datum/award/achievement/misc/figgy_pudding, visitor)
+	award_christmas_visitors(/datum/award/achievement/misc/figgy_pudding)
 
 /// Wake on movement or interaction. Never put the mob to sleep mechanically.
 /mob/living/basic/pet/figgy/proc/settle_down()

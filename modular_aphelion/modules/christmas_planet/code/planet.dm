@@ -39,6 +39,11 @@
 /area/christmas_planet/spring
 	name = "Christmas Hot Spring"
 
+/proc/award_christmas_visitors(achievement_type)
+	for(var/mob/visitor in GLOB.player_list)
+		if(istype(get_area(visitor), /area/christmas_planet))
+			visitor.client?.give_award(achievement_type, visitor)
+
 /// The village has a single station entrance, even when approached from the other side.
 GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 
