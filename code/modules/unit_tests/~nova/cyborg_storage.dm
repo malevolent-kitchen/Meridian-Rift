@@ -1,6 +1,6 @@
 /// Staged save text keeps edits, failures and slot lifecycles apart, and holds each character to its byte limit.
 /datum/unit_test/cyborg_storage_fixture
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 	abstract_type = /datum/unit_test/cyborg_storage_fixture
 	/// Catalog id of the engineering Drake chassis, set by make_editor()
 	var/model_a

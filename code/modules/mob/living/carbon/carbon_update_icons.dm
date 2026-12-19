@@ -65,6 +65,7 @@
 		update_z_overlays(0, rebuild)
 		sleep(0.3 SECONDS)
 
+/* // APHELION EDIT REMOVAL START - MULTIZ_OVERLAYS
 #define NEXT_PARENT_COMMAND "next_parent"
 /// Takes a list of mutable appearances
 /// Returns a list in the form:
@@ -230,6 +231,94 @@
 
 #undef NEXT_PARENT_COMMAND
 
+*/ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START - MULTIZ_OVERLAYS
+/// Replay visible standing slots in draw order, keeping replacements out of later slots' searches.
+/mob/living/carbon/proc/update_z_overlays(new_offset, rebuild = FALSE)
+	var/list/remaining
+	var/list/replacements
+	for(var/index in 1 to length(overlays_standing))
+		var/list/group = overlays_standing[index]
+		if(!group || (islist(group) && !length(group)))
+			continue
+		if(!remaining)
+			remaining = overlays.Copy()
+			replacements = list()
+		var/list/roots = build_appearance_list(islist(group) ? group.Copy() : list(group))
+		for(var/position in 1 to length(roots))
+			var/image/root = roots[position]
+			var/frozen = root.appearance
+			// Face offsets can later edit even an unchanged root
+			var/mutable_appearance/updated = offset_overlay_tree(frozen, new_offset) || new /mutable_appearance(frozen)
+			roots[position] = updated
+			if(remaining.Remove(frozen))
+				replacements += updated.appearance
+			// BYOND can leave nested appearances stuck without this copy
+			var/list/children = updated.overlays.Copy()
+			pass(children)
+		overlays_standing[index] = roots
+
+	if(!length(replacements))
+		return
+	remaining += replacements
+	STAT_START_STOPWATCH
+	overlays = remaining
+	VALIDATE_OVERLAY_LIMIT(src)
+	POST_OVERLAY_CHANGE(src)
+	STAT_STOP_STOPWATCH
+	STAT_LOG_ENTRY(SSoverlays.stats, type)
+
+/**
+ * A floating parent can contain children on explicit planes. 
+ * Walks through all those nested overlays and underlays, correcting their planes wherever necessary.
+
+ * The optimization is that it only rebuilds the parts that actually need changing. Everything else is reused. It also leaves the original appearances untouched, since other sprites might be sharing them.
+
+ * Previously, the code would flatten and rebuild the entire structure. Now it can surgically replace just the affected branches.
+ * This relatively cheaply makes sure every part of a sprite renders on the correct floor when moving between Z-levels.
+ *
+ * Arguments:
+ * * source - Frozen appearance to inspect, including its overlays and underlays.
+ * * new_offset - Destination deck's plane offset.
+ *
+ * Returns a mutable copy of the changed branch, or null to reuse the original.
+ */
+/proc/offset_overlay_tree(mutable_appearance/source, new_offset)
+	var/mutable_appearance/updated
+	var/old_plane = source.plane
+	if(old_plane != FLOAT_PLANE)
+		var/base_plane = PLANE_TO_TRUE(old_plane)
+		// Unregistered planes have no deck mapping. Their children still can.
+		var/new_plane = isnull(base_plane) ? old_plane : GET_NEW_PLANE(base_plane, new_offset)
+		if(old_plane != new_plane)
+			updated = new(source)
+			updated.plane = new_plane
+
+	for(var/use_underlays in FALSE to TRUE)
+		var/list/children = use_underlays ? source.underlays : source.overlays
+		if(!length(children))
+			continue
+		var/list/changed
+		var/index = 0
+		for(var/image/child as anything in children)
+			index++
+			if(!child || (child.plane == FLOAT_PLANE && !length(child.overlays) && !length(child.underlays)))
+				continue
+			var/mutable_appearance/replacement = offset_overlay_tree(child, new_offset)
+			if(!replacement)
+				continue
+			changed ||= children.Copy()
+			changed[index] = replacement.appearance
+		if(!changed)
+			continue
+		updated ||= new(source)
+		if(use_underlays)
+			updated.underlays = changed
+		else
+			updated.overlays = changed
+	return updated
+
+// APHELION EDIT ADDITION END
 /mob/living/carbon/regenerate_icons()
 	if(HAS_TRAIT(src, TRAIT_NO_TRANSFORM))
 		return
