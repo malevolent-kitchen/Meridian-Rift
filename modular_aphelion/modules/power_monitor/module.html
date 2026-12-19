@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="../../../"><link rel="stylesheet" href="dmdoc.css"><title>modular_aphelion/modules/power_monitor/module.md - /tg/ Station 13</title></head><body><header><a href="index.html">/tg/ Station 13</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a></header><main><h1>Engineering power monitoring and SMES allocation <aside>modular_aphelion/modules/power_monitor/module.md</aside> <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/f400d69ece2f771abd415436707f0c3a7c233446/modular_aphelion/modules/power_monitor/module.md"><img src="git.png" width="16" height="16" title="modular_aphelion/modules/power_monitor/module.md"></a></h1><table class="summary" cellspacing="0"><tr><td colspan="2"><p>Module ID <code>POWER_MONITOR</code></p>
+<p>The engineering console and AmpCheck share one meter per reachable powernet. Each meter keeps its own supply and draw history. SMES inputs share spare energy after active loads, and banks on the same output grid share the load that remains after generation.</p>
+<h2 id="data-lifetime">Data lifetime</h2>
+<p>Both hosts follow the SMES connections in either direction. The console's grid comes first in the packet. The map labels the reachable grid with the most APCs as Main and breaks ties by meter ID.</p>
+<ul>
+<li>Each station minimap stores one floor plan. The meter caches cable routes until the wiring changes. Short runs use coordinate triples and larger grids use compressed PNG masks. Catwalks and solar floors can carry visible cables even where the floor plan is blank.</li>
+<li><code>ui_static_data()</code> sends the layout, device positions and up to 60 graph samples per grid. A wiring refresh reuses the window's floor plans.</li>
+<li><code>ui_data()</code> sends the layout version, live readings and the latest graph sample. Viewers share a grid's readings within a world tick. Each graph advances every five seconds.</li>
+<li>A meter expires after five minutes without a connected console. Only metered grids track individual generators. The Supermatter Engine row combines its chamber's Tesla coils on that grid. Each contiguous RB-MK2 array has one row.</li>
+</ul>
+<h2 id="upstream-integration">Upstream integration</h2>
+<p>Search for <code>APHELION EDIT</code> and <code>POWER_MONITOR</code> to locate the changes. The project file lists the module's paths above the generated includes so Dream Maker preserves the edit markers.</p>
+<table><thead><tr><th>File</th><th>Why it changes</th></tr></thead><tbody>
+<tr><td><code>code/controllers/subsystem/machines.dm</code></td><td>All SMES requests must compete for the same tick's surplus.</td></tr>
+<tr><td><code>code/modules/power/apc/apc_main.dm</code></td><td>APC charging must leave room for depleted branches. Changing an APC's area also invalidates the displayed layout.</td></tr>
+<tr><td><code>code/modules/power/apc/apc_power_proc.dm</code></td><td>An APC terminal can change owners without a cable change.</td></tr>
+<tr><td><code>code/modules/power/cable.dm</code></td><td>Cutting a link changes the directions drawn at both ends.</td></tr>
+<tr><td><code>code/modules/power/power.dm</code></td><td>Metered grids need each generator's contribution separately from storage.</td></tr>
+<tr><td><code>code/modules/power/powernet.dm</code></td><td>Connections invalidate cached maps and readings. Output refunds must settle before the meter records the tick.</td></tr>
+<tr><td><code>code/modules/power/smes.dm</code></td><td>The shared allocation pass needs the input terminal and output offer for each bank. Charge indicators must reflect settled output.</td></tr>
+<tr><td><code>code/modules/power/monitor.dm</code></td><td>The standalone console uses the shared meter.</td></tr>
+<tr><td><code>code/modules/modular_computers/file_system/programs/powermonitor.dm</code></td><td>The NTOS program uses the same readings and layout.</td></tr>
+<tr><td><code>tgui/packages/tgui/interfaces/PowerMonitor.tsx</code></td><td>Both hosts share the grid view. The CE console still imports its APC display helpers here.</td></tr>
+<tr><td><code>tgui/packages/tgui/interfaces/NtosPowerMonitor.tsx</code></td><td>The NTOS window needs room for the same map and readings.</td></tr>
+<tr><td><code>tgui/packages/tgui/styles/main.scss</code></td><td>The shared stylesheet loads the monitor's scoped styles.</td></tr>
+<tr><td><code>tgstation.dme</code></td><td>Registers the four DM files in this module.</td></tr>
+</tbody></table>
+<h2 id="related-files">Related files</h2>
+<p>The UI components live in <code>tgui/packages/tgui/interfaces/PowerMonitor/</code>. Both hosts use the <code>power_monitor</code> spritesheet for cable junctions, SMES units and APCs. Generator icons come from the source pins. The bundled Noto Sans font is distributed under the <a href="../../../tgui/packages/tgui/styles/interfaces/PowerMonitor/OFL.txt">SIL Open Font License</a>.</p>
+<p>The console builds on the original SS13 power monitor. Wolfgate's power console inspired the map and connection views.</p></td></tr></table></main><footer>tgstation.dme <a href="https://github.com/malevolent-kitchen/Meridian-Rift/tree/f400d69ece2f771abd415436707f0c3a7c233446">f400d69</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>

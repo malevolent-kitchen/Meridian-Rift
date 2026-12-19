@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="../../"><link rel="stylesheet" href="dmdoc.css"><title>/obj/item/fur_dyer - /tg/ Station 13</title></head><body><header><a href="index.html">/tg/ Station 13</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a> — <a href="obj/item/fur_dyer.html#proc">Proc Details</a></header><main><h1>fur_dyer <aside>/<a href="obj.html">obj</a>/<a href="obj/item.html">item</a>/<a href="obj/item/fur_dyer.html">fur_dyer</a></aside> <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/f400d69ece2f771abd415436707f0c3a7c233446/modular_nova/modules/salon/code/fur_dyer.dm#L4"><img src="git.png" width="16" height="16" title="modular_nova/modules/salon/code/fur_dyer.dm 4"></a></h1><table class="summary" cellspacing="0"><tr><td colspan="2"><h2>Procs</h2></td></tr><tr><th><a href="obj/item/fur_dyer.html#proc/finish_marking_dye">finish_marking_dye</a></th><td>Recolours one marking on a body once its painting has finished.</td></tr></table><h2 id="proc">Proc Details</h2><h3 id="proc/finish_marking_dye"><aside class="declaration">proc </aside>finish_marking_dye<aside>(/<a href="mob.html">mob</a>/<a href="mob/living.html">living</a>/<a href="mob/living/carbon.html">carbon</a>/<a href="mob/living/carbon/human.html">human</a>/target_human, zone, marking_name, color)  <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/f400d69ece2f771abd415436707f0c3a7c233446/modular_nova/modules/salon/code/fur_dyer.dm#L143"><img src="git.png" width="16" height="16" title="modular_nova/modules/salon/code/fur_dyer.dm 143"></a></aside></h3><p>Recolours one marking on a body once its painting has finished.</p>
+<p>The marking is looked up among the body's markings as they are now, which may have changed while it was
+being painted, and nothing is written when it is gone. The body's markings are its own, so the colour never
+reaches its player's saved character.</p>
+<p>Arguments:</p>
+<ul>
+<li>target_human: the painted body.</li>
+<li>zone: the marking zone painted.</li>
+<li>marking_name: the name of the marking painted.</li>
+<li>color: the new colour.</li>
+</ul>
+<p>Returns:</p>
+<ul>
+<li>TRUE if the marking was recoloured. A locked marking takes no dye.</li>
+</ul></main><footer>tgstation.dme <a href="https://github.com/malevolent-kitchen/Meridian-Rift/tree/f400d69ece2f771abd415436707f0c3a7c233446">f400d69</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>

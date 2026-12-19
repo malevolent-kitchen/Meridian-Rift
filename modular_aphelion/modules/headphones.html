@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="../../"><link rel="stylesheet" href="dmdoc.css"><title>modular_aphelion/modules/headphones/readme.md - /tg/ Station 13</title></head><body><header><a href="index.html">/tg/ Station 13</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a></header><main><h1>modular_aphelion/modules/headphones/readme.md <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/f400d69ece2f771abd415436707f0c3a7c233446/modular_aphelion/modules/headphones/readme.md"><img src="git.png" width="16" height="16" title="modular_aphelion/modules/headphones/readme.md"></a></h1><table class="summary" cellspacing="0"><tr><td colspan="2"><h2 id="headphones">Headphones</h2>
+<p>Module ID: HEADPHONES</p>
+<h3 id="description">Description:</h3>
+<p>tg's headphones also go on the neck, with a neck sprite of their own, and six recolourable (GAGS) sets join them:
+studio headphones, Streetjack Cans, Raid Headset, Raid Headphones, Halo Phones and Sakura Halo Phones.</p>
+<ul>
+<li><strong>Neck.</strong> Every pair with a neck sprite (<code>neck_icon_state</code>) takes the neck slot. There the band sits under hair
+(<code>HEADPHONES_NECK_UNDER_HAIR_LAYER</code>, between hair and the backpack, so backpack straps don't cover the cups) or,
+after an <strong>alt-click</strong>, over it (<code>HEADPHONES_NECK_OVER_HAIR_LAYER</code>, between hair and masks). The
+switch only moves the neck: <code>build_worn_icon()</code> picks the neck's state and layer when it is asked for the neck
+layer, so the head and ears keep theirs. Examine shows the band's position.</li>
+<li><strong>Notes.</strong> An item action, <strong>Toggle Music Notes</strong>, hides the floating notes while a song plays; the song and any
+light animation go on. The notes are one overlay, tg's own (<code>notes</code>, and <code>notes_neck</code> 5 px lower round the cups),
+drawn behind the headphones, whose sprites leave room for them. Lit neon sets colour them in their light, and they
+glow under the sprite's emissive blocker. tg's head and ears sprites keep their notes drawn in.</li>
+<li><strong>Lights.</strong> <strong>Alt-right-click</strong> switches the lights. The neon sets start lit: a steady glow worn, held or on the
+floor, with their light animation and notes in the light colour while a song plays. Switched off they show dark
+glass, no animation and tg's own notes: Streetjack Cans and the Raid sets redraw their sprites with the light
+colours darkened (the chosen colours stay), Halo and Sakura Halo Phones have dark copies (<code>_unlit</code>). The studio
+headphones' badge glow starts off.</li>
+<li><strong>Raid.</strong> Raid Headphones are the Raid Headset without its boom mic. The headset draws the mic over its worn sprites
+and the item from a GAGS config of its own (<code>headphones_raid_mic</code>, in the pads colour), with an emissive blocker,
+so both share every other config and glow mask. Its map icon is <code>raid_headset</code>, the item with the mic.</li>
+<li><strong>Space pods and Nova's cat-ear headphones</strong> have no neck sprite (<code>neck_icon_state = null</code>) and keep tg's behaviour.</li>
+<li><strong>Loadout.</strong> Every new set is under Ears, next to tg's headphones. Being wearable on the neck doesn't earn them a
+Neck entry. The Raid is one entry, Raid Headphones, with the Raid Headset as its reskin
+(<code>/datum/atom_skin/raid_headphones</code>), which puts the boom mic on.</li>
+<li><strong>ClothesMate.</strong> The clothing vendor sells the loadout's five sets under Accessories, five of each, at tg's
+headphone price (<code>custom_price</code>). Its Raid is Raid Headphones; the Raid Headset stays the loadout's reskin.</li>
+<li><strong>Icons.</strong> <code>headphones_gags.dmi</code> holds every GAGS template, <code>headphones_emissive.dmi</code> every glow mask and
+<code>headphones.dmi</code> the static sprites (tg's neck sprite and the notes). The lab's export script writes them and the
+json from the approved art.</li>
+</ul>
+<h3 id="modular-overrides">Modular Overrides:</h3>
+<ul>
+<li><code>/obj/item/instrument/piano_synth/headphones</code>: <code>slot_flags</code> adds the neck; <code>Initialize()</code>, <code>examine()</code>,
+<code>add_context()</code>, <code>click_alt()</code>, <code>ui_action_click()</code>, <code>build_worn_icon()</code> and <code>worn_overlays()</code>.</li>
+<li><code>/obj/item/instrument/piano_synth/headphones/spacepods</code> and <code>/catear_headphone</code>: <code>neck_icon_state = null</code>.</li>
+</ul>
+<h3 id="defines">Defines:</h3>
+<ul>
+<li><code>code/__DEFINES/mobs.dm</code> (APHELION EDIT ADDITION blocks in the mob layer list): <code>HEADPHONES_NECK_OVER_HAIR_LAYER</code> under <code>FACEMASK_LAYER</code>, <code>HEADPHONES_NECK_UNDER_HAIR_LAYER</code> under <code>BENEATH_HAIR_LAYER</code>.</li>
+</ul>
+<h3 id="included-files-that-are-not-contained-in-this-module">Included files that are not contained in this module:</h3>
+<ul>
+<li><code>modular_nova/modules/GAGS/json_configs/head/headphones/</code>: the GAGS json.</li>
+<li><code>modular_nova/modules/modular_vending/code/clothesmate.dm</code>: the five sets in the ClothesMate's Accessories.</li>
+</ul></td></tr></table></main><footer>tgstation.dme <a href="https://github.com/malevolent-kitchen/Meridian-Rift/tree/f400d69ece2f771abd415436707f0c3a7c233446">f400d69</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>

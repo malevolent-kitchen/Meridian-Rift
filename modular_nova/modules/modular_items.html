@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="../../"><link rel="stylesheet" href="dmdoc.css"><title>modular_nova/modules/modular_items/readme.md - /tg/ Station 13</title></head><body><header><a href="index.html">/tg/ Station 13</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a></header><main><h1>modular_nova/modules/modular_items/readme.md <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/f400d69ece2f771abd415436707f0c3a7c233446/modular_nova/modules/modular_items/readme.md"><img src="git.png" width="16" height="16" title="modular_nova/modules/modular_items/readme.md"></a></h1><table class="summary" cellspacing="0"><tr><td colspan="2"><p>https://github.com/Skyrat-SS13/Skyrat-tg/pull/248</p>
+<h2 id="title-modular-items">Title: Modular Items</h2>
+<p>MODULE ID: MODULAR_ITEMS</p>
+<h3 id="description">Description:</h3>
+<p>A modular folder for various single-item additions that don't deserve their own folder, be it new ones or old-skyrat ported items.</p>
+<p>See <a href="lewd_items/readme.md">portal devices</a> for their controls, ownership, configuration, and tests.</p>
+<h3 id="tg-proc-changes">TG Proc Changes:</h3>
+<ul>
+<li>
+<p><code>code/game/objects/items/wall_mounted.dm</code>: <code>requires_floor</code> and <code>consume_after_attach</code> default to <code>TRUE</code>, preserving ordinary wallframe placement and consumption. Portal bores set both to <code>FALSE</code>: they allow the user to stand on a non-floor turf and remain as controllers after mounting either endpoint. Support selection, cardinal alignment, occupancy checks, and the <code>atom_mounted</code> lifecycle use the standard wallframe path.</p>
+</li>
+<li>
+<p><code>code/__HELPERS/global_lists.dm</code>: wall portals belong to <code>WALLITEMS_INTERIOR</code>, so the shared placement checks reject an occupied wall position.</p>
+</li>
+</ul>
+<h3 id="defines">Defines:</h3>
+<ul>
+<li>N/A</li>
+</ul>
+<h3 id="master-file-additions">Master file additions</h3>
+<ul>
+<li>N/A</li>
+</ul>
+<h3 id="included-files-that-are-not-contained-in-this-module">Included files that are not contained in this module:</h3>
+<ul>
+<li>N/A</li>
+</ul>
+<h3 id="credits">Credits:</h3>
+<p>Ranged66 - Material pouch ported
+KathrinBailey - Pretty much a whole bunch of clothes.
+mel-byond - Ported Baystation12 Aviators
+RimiNosha - Fixing up code no one else would touch.</p></td></tr></table></main><footer>tgstation.dme <a href="https://github.com/malevolent-kitchen/Meridian-Rift/tree/f400d69ece2f771abd415436707f0c3a7c233446">f400d69</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>
