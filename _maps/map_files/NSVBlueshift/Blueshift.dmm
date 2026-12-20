@@ -1,4 +1,9 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aaa" = (
+/obj/effect/landmark/christmas_rift,
+/obj/effect/turf_decal/tile/neutral,
+/turf/open/floor/iron,
+/area/station/hallway/primary/central/aft)
 "aad" = (
 /obj/structure/table,
 /obj/item/soap,
@@ -152393,7 +152398,7 @@ hPq
 bTF
 nVl
 gVe
-uXF
+aaa
 jze
 hza
 crI

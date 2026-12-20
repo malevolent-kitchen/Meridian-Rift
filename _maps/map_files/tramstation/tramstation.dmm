@@ -29216,6 +29216,7 @@
 /turf/open/floor/iron,
 /area/station/hallway/primary/tram/center)
 "jff" = (
+/obj/effect/landmark/christmas_rift,
 /obj/effect/turf_decal/trimline/neutral/filled/line{
 	dir = 1
 	},

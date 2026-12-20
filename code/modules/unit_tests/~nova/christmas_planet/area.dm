@@ -82,6 +82,32 @@
 		snow.ChangeTurf(path, path)
 		TEST_ASSERT(istype(snow, /turf/open/misc/snow/actually_safe/christmas_planet/packed), "A direct change to [path] exposed [snow.type].")
 
+/// Only Christmas should open a mapped entrance. Direct calls still work for admins and tests.
+/datum/unit_test/christmas_rift_holiday/Run()
+	var/turf/entry = run_loc_floor_bottom_left
+	var/list/previous_holidays = GLOB.holidays
+	var/previous_setting = CONFIG_GET(flag/allow_holidays)
+	GLOB.holidays = list()
+	GLOB.holidays[FESTIVE_SEASON] = allocate(/datum/holiday/festive_season)
+	CONFIG_SET(flag/allow_holidays, TRUE)
+	new /obj/effect/landmark/christmas_rift(get_step(entry, NORTH))
+	GLOB.holidays[CHRISTMAS] = allocate(/datum/holiday/xmas)
+	CONFIG_SET(flag/allow_holidays, FALSE)
+	new /obj/effect/landmark/christmas_rift(get_step(entry, EAST))
+	CONFIG_SET(flag/allow_holidays, TRUE)
+	new /obj/effect/landmark/christmas_rift(entry)
+	CONFIG_SET(flag/allow_holidays, previous_setting)
+	GLOB.holidays = previous_holidays
+
+	// The first successful landmark owns the village's single return point.
+	var/deadline = world.time + 10 SECONDS
+	UNTIL(GLOB.christmas_entrance || world.time >= deadline)
+	var/obj/effect/portal/wind_rift/christmas_planet/gate = GLOB.christmas_entrance
+	TEST_ASSERT_NOTNULL(gate, "The Christmas landmark did not open a rift.")
+	allocated += gate
+	TEST_ASSERT_EQUAL(gate.loc, entry, "A rift opened outside Christmas or with holidays disabled.")
+	TEST_ASSERT_EQUAL(gate.linked?.linked, gate, "The Christmas rift did not link back to the station.")
+
 /datum/unit_test/christmas_rift_throw/Run()
 	var/turf/entry = run_loc_floor_bottom_left
 	var/obj/effect/portal/wind_rift/christmas_planet/gate = open_christmas_planet(entry)

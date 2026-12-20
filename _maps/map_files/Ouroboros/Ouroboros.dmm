@@ -4,6 +4,15 @@
 /obj/machinery/vending/imported/luvvits,
 /turf/open/floor/iron/checker,
 /area/station/service/kitchen/diner)
+"aab" = (
+/obj/effect/landmark/christmas_rift,
+/obj/effect/turf_decal/tile/yellow{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/side{
+	dir = 1
+	},
+/area/station/hallway/primary/port)
 "aal" = (
 /obj/effect/turf_decal/lunar_sand/plating,
 /obj/effect/decal/cleanable/dirt/dust,
@@ -108036,7 +108045,7 @@ xaP
 yip
 quI
 tht
-lVI
+aab
 cEu
 tJE
 hDR

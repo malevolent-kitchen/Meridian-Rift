@@ -268,7 +268,8 @@ GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 
 /obj/effect/landmark/christmas_rift/Initialize(mapload)
 	. = ..()
-	SSticker.OnRoundstart(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(open_christmas_planet), get_turf(src)))
+	if(check_holidays(CHRISTMAS))
+		SSticker.OnRoundstart(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(open_christmas_planet), get_turf(src)))
 	return INITIALIZE_HINT_QDEL
 
 /// Advanced ProcCall with zero arguments opens the station end on the caller's tile.

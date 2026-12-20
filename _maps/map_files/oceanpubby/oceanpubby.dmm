@@ -4,6 +4,15 @@
 	dir = 1
 	},
 /area/station/science/ordnance/bomb/planet)
+"aab" = (
+/obj/effect/landmark/christmas_rift,
+/obj/effect/turf_decal/tile/red{
+	dir = 1
+	},
+/turf/open/floor/iron/white/corner{
+	dir = 4
+	},
+/area/station/hallway/primary/central/fore)
 "aak" = (
 /obj/machinery/airalarm/directional/north,
 /turf/open/floor/engine,
@@ -96931,7 +96940,7 @@ aNm
 aGi
 biS
 ujN
-vBZ
+aab
 krA
 eJq
 aKO

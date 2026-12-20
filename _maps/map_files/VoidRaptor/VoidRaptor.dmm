@@ -10,6 +10,13 @@
 	},
 /turf/open/floor/iron/large,
 /area/station/hallway/primary/fore)
+"aab" = (
+/obj/effect/landmark/christmas_rift,
+/obj/effect/turf_decal/trimline/green/filled/line{
+	dir = 1
+	},
+/turf/open/floor/iron/smooth_edge,
+/area/station/hallway/primary/aft)
 "aal" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/spawner/random/maintenance/two,
@@ -122019,7 +122026,7 @@ gDa
 inm
 rjP
 bTo
-lRB
+aab
 gwM
 vKU
 vOe
