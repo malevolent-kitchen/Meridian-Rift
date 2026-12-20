@@ -3,6 +3,7 @@ import { createLogger } from 'tgui/logging';
 
 const logger = createLogger('ItemMusic');
 const driftLimit = 0.35;
+const freezeRelease = 5.3; // Matches freeze_release in snow_anomaly.dm.
 const fadeGrace = 75;
 
 type SnowMusic = {
@@ -345,6 +346,9 @@ function startTrack(message: Start) {
 // The recording has brief dips before the snap and crash. Only a decoder
 // that has fallen well behind should skip ahead into one of those dips.
 function alignFreeze(audio: HTMLAudioElement, position: () => number) {
+  // A shorter recording could wrap before a delayed check fires.
+  if (audio.duration < freezeRelease) return;
+
   // The downbeat is just 200 ms after the crash. Only shorten that tail
   // if we already rescued the crash and the decoder is still struggling.
   let recoveredCrash = false;
@@ -361,15 +365,22 @@ function alignFreeze(audio: HTMLAudioElement, position: () => number) {
         !playing ||
         audio.seeking ||
         audio.paused ||
-        elapsed > cue + driftLimit ||
-        playhead >= target ||
-        (downbeat
-          ? !recoveredCrash || playhead < 4.83 || playhead > 4.91
-          : elapsed - playhead <= driftLimit) ||
-        // Don't skip the snap if the first check couldn't recover it.
-        (cue === 4.8 && playhead < 4.05)
+        elapsed >= freezeRelease ||
+        playhead >= target
       ) {
         return;
+      }
+
+      if (downbeat) {
+        if (!recoveredCrash || playhead < 4.83 || playhead > 4.91) return;
+      } else {
+        // Subtracting fractional seconds can put exactly 350 ms over the limit.
+        const driftUs = Math.round((elapsed - playhead) * 1_000_000);
+        if (driftUs <= driftLimit * 1_000_000 || elapsed > cue + driftLimit) {
+          return;
+        }
+        // Don't skip the snap if the first check couldn't recover it.
+        if (cue === 4.8 && playhead < 4.05) return;
       }
 
       // Preserve the attack, and never turn a clock correction into a fetch.

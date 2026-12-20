@@ -445,6 +445,58 @@ it('protects the crash and only rescues a still-late downbeat after recovery', (
   }
 });
 
+it('only skips to an impact when drift exceeds 350 ms', () => {
+  const tick = clock();
+  for (const [snap, crash, expectedSnap, expectedCrash] of [
+    [3.501, 4.301, 3.501, 4.301],
+    [3.5, 4.3, 3.5, 4.3],
+    [3.499999, 4.299999, 3.97, 4.77],
+  ]) {
+    itemMusic(third);
+    const audio = playing(created.at(-1)!);
+    audio.currentTime = snap;
+    tick(3850);
+    expect(audio.currentTime).toBeCloseTo(expectedSnap, 6);
+    audio.currentTime = crash;
+    tick(800);
+    expect(audio.currentTime).toBeCloseTo(expectedCrash, 6);
+    stopItemMusic();
+  }
+});
+
+it('expires a delayed downbeat check exactly when movement unlocks', () => {
+  const tick = clock();
+  for (const [elapsed, expected] of [
+    [5299, 4.985],
+    [5300, 4.84],
+    [5320, 4.84],
+  ]) {
+    itemMusic(third);
+    const audio = playing(created.at(-1)!);
+    audio.currentTime = 3.8;
+    tick(3850);
+    audio.currentTime = 4.1;
+    tick(800);
+    expect(audio.currentTime).toBeCloseTo(4.77);
+    audio.currentTime = 4.84;
+    tick(elapsed - 4650);
+    expect(audio.currentTime).toBe(expected);
+    stopItemMusic();
+  }
+});
+
+it('leaves a short replacement recording alone when it loops during the freeze', () => {
+  const tick = clock();
+  itemMusic(third);
+  const audio = created.at(-1)!;
+  audio.duration = 4.3;
+  audio.onloadedmetadata!();
+  audio.onplaying!();
+  audio.currentTime = 0.04;
+  tick(4340);
+  expect(audio.currentTime).toBe(0.04);
+});
+
 it('leaves normal playback and the opening on subsequent loops alone', () => {
   const tick = clock();
   for (const offset of [0, 180]) {
