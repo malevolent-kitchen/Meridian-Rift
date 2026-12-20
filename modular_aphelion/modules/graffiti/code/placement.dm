@@ -397,7 +397,7 @@
 	if(paid)
 		return
 	paid = TRUE
-	can.use_charges(user, GRAFFITI_COST * (HAS_TRAIT(user, TRAIT_TAGGER) ? 0.5 : 1), FALSE)
+	can.use_graffiti_paint(user)
 
 /// Marks each tile the finished piece is on as the painter's work (graffiti_credit_painter()).
 /datum/graffiti_paint_job/proc/credit_surface()

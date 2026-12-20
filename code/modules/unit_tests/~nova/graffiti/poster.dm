@@ -18,7 +18,7 @@
  * Freehand on a poster: the armed can opens the editor on the poster itself, whose canvas takes paint only on the
  * poster's own pixels, as the hair and markings editors keep paint to the body, with the poster beneath it. Closing it
  * charges the can, leaves the paint and keeps the piece as a plain draft. Taken down with wirecutters, the poster keeps
- * its graffiti out of sight, shows it again once hung, and washes it off.
+ * its graffiti out of sight, shows it again once hung, and lets a janitor scrub it off.
  */
 /datum/unit_test/graffiti_poster_freehand/Run()
 	graffiti_editor_test_begin()
@@ -73,7 +73,13 @@
 	var/obj/structure/sign/poster/hung = locate() in floor
 	TEST_ASSERT(hung == carried && hung.graffiti && !hung.graffiti["rolled"] && hung.graffiti["key"] == key, "Hung again, the poster must show the same graffiti.")
 	hung.wash(CLEAN_WASH)
-	TEST_ASSERT_NULL(hung.graffiti, "Washing the poster must take the graffiti off.")
+	hung.wash(CLEAN_ALL)
+	TEST_ASSERT_EQUAL(hung.graffiti?["key"], key, "Automatic washing must leave the re-hung poster's paint intact.")
+	var/obj/item/soap/soap = allocate(/obj/item/soap)
+	var/mob/living/carbon/human/consistent/janitor = allocate(/mob/living/carbon/human/consistent, floor)
+	janitor.put_in_active_hand(soap, forced = TRUE)
+	click_wrapper(janitor, hung)
+	TEST_ASSERT_NULL(hung.graffiti, "Scrubbing the poster with soap must take the graffiti off.")
 	qdel(hung)
 
 /**
@@ -110,6 +116,10 @@
 	TEST_ASSERT_EQUAL(graffiti_art_pixels(first.graffiti["art"]), 1024 - length(look["outside"]), "The piece must cover the poster's own pixels and nothing else.")
 	TEST_ASSERT_EQUAL(can.charges_left, charges - 2 * GRAFFITI_COST, "Each finished job must charge the can once.")
 	TEST_ASSERT(second.graffiti["key"] == first.graffiti["key"] && SSgraffiti.art_icons[first.graffiti["key"]], "Two posters showing the same art must share its icon.")
+	ADD_TRAIT(painter, TRAIT_TAGGER, TRAIT_SOURCE_UNIT_TESTS)
+	var/datum/graffiti_paint_job/poster/tagger_job = allocate(/datum/graffiti_paint_job/poster, painter, can, first.loc, graffiti_copy_piece(piece), null, null, first)
+	TEST_ASSERT(tagger_job.start() && QDELETED(tagger_job), "A Tagger must still be able to paint the poster.")
+	TEST_ASSERT_EQUAL(can.charges_left, charges - 2 * GRAFFITI_COST, "A Tagger's poster job must use no paint.")
 
 /**
  * Puts the registry and the library back.

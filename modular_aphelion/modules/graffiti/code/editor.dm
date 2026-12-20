@@ -265,8 +265,8 @@
 		"kind" = kind,
 		"width" = canvas.width,
 		"layers" = canvas.layer_entries(),
-		// Infinite cans (crayons.dm's INFINITE_CHARGES) never run out.
-		"charges" = can && can.charges >= 0 ? can.charges_left : null,
+		// Show the remaining charges only when this session uses paint.
+		"charges" = can && can.charges >= 0 && !can.has_free_paint(user) ? can.charges_left : null,
 		"canSave" = length(used) && length(used) <= GRAFFITI_MAX_COLORS && library && ((piece_id in library.pieces) || length(library.pieces) < GRAFFITI_LIBRARY_CAP) ? TRUE : FALSE,
 		"full" = length(used) >= GRAFFITI_MAX_COLORS,
 		"libraryCount" = length(library?.pieces),
@@ -664,7 +664,7 @@
 		return
 	// A resumed draft that this session left as it was has been paid for.
 	if(draft_revision)
-		can?.use_charges(user, GRAFFITI_COST * (HAS_TRAIT(user, TRAIT_TAGGER) ? 0.5 : 1), FALSE)
+		can?.use_graffiti_paint(user)
 	for(var/packed in .)
 		var/obj/effect/decal/cleanable/crayon/custom/decal = SSgraffiti.shown[packed]
 		if(decal)

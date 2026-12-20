@@ -1,6 +1,6 @@
 /datum/quirk/item_quirk/tagger
 	name = "Tagger"
-	desc = "You're an experienced artist. People will actually be impressed by your graffiti, and you can get twice as many uses out of drawing supplies in half the time."
+	desc = "You're an experienced artist. Your graffiti impresses people. You draw twice as fast and use half as much crayon. Ordinary spray cans never run out when you paint graffiti, stencils or objects." // APHELION EDIT CHANGE
 	icon = FA_ICON_SPRAY_CAN
 	value = 4
 	mob_trait = TRAIT_TAGGER

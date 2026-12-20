@@ -1,7 +1,7 @@
 /**
  * A paint job places nothing while its steps reveal no paint, then shows layer 1 from the left a few strips a step. A
  * step waits in SScustom_sprite_work's queue while its overrun budget is spent, or every painter's composite share, and
- * steps that came meanwhile land together. The first step to show paint charges the can GRAFFITI_COST, half that for a
+ * steps that came meanwhile land together. The first step to show paint charges the can GRAFFITI_COST, waived for a
  * tagger, and the last strip waits for the finish, which charges nothing more. A slowed painter's steps spread over
  * their slower do_after. The job is driven step by step: a test human's do_after ends at once, so start() would finish
  * it.
@@ -63,7 +63,8 @@
 	ADD_TRAIT(painter, TRAIT_TAGGER, TRAIT_SOURCE_UNIT_TESTS)
 	job = allocate(/datum/graffiti_paint_job, painter, can, wall, piece)
 	job.finish()
-	TEST_ASSERT_EQUAL(can.charges_left, charges - GRAFFITI_COST * 1.5, "A tagger's job must cost half as much.")
+	TEST_ASSERT_EQUAL(length(decal.stack), 2, "A Tagger's job must still paint its piece.")
+	TEST_ASSERT_EQUAL(can.charges_left, charges - GRAFFITI_COST, "A Tagger must spend no paint on a saved piece.")
 	painter.add_or_update_variable_actionspeed_modifier(/datum/actionspeed_modifier/base, multiplicative_slowdown = 2)
 	job = allocate(/datum/graffiti_paint_job, painter, can, wall, piece)
 	var/time = CEILING(job.reveal["total"] / job.reveal["per_step"], 1) * job.reveal["delay"]
@@ -170,7 +171,7 @@
 
 /**
  * A full-tile window fastened down takes graffiti on its glass, drawn over the window and under closed shutters, and
- * the graffiti goes for good when the window is deleted or washed. A pane loosened under a paint job drops the job's
+ * the graffiti goes for good when the window is deleted or scrubbed by hand. A pane loosened under a paint job drops the job's
  * paint, while finished graffiti stays, and the job keeps nothing to resume; carried off its tile, the pane takes the
  * finished graffiti too. A directional window leaves its floor a floor.
  */
@@ -192,12 +193,24 @@
 	TEST_ASSERT(decal.plane == window.plane && decal.layer > window.layer && decal.layer < SHUTTER_LAYER, "Graffiti on a window must draw over the glass and under closed shutters: plane [decal.plane], layer [decal.layer].")
 	qdel(window)
 	TEST_ASSERT(QDELETED(decal) && !(packed in SSgraffiti.placements), "Graffiti must go for good with its window.")
+	var/under_glass = SSgraffiti.add_placement(floor, graffiti_test_art(4), "graffiti_test", "Jane Doe")
+	TEST_ASSERT(SSgraffiti.shown[under_glass], "The floor must start with its own artwork.")
 	window = allocate(/obj/structure/window/fulltile, floor)
 	packed = SSgraffiti.add_placement(floor, graffiti_test_art(2), "graffiti_test", "Jane Doe")
 	decal = graffiti_tile_decal(floor)
 	window.wash(CLEAN_WASH)
-	TEST_ASSERT(decal && QDELETED(decal) && !(packed in SSgraffiti.placements), "Washing a window must wash its graffiti off for good.")
+	window.wash(CLEAN_ALL)
+	TEST_ASSERT(!QDELETED(decal) && SSgraffiti.shown[packed] == decal, "Automatic washing must leave graffiti on the glass.")
+	var/obj/item/rag/rag = allocate(/obj/item/rag)
+	var/mob/living/carbon/human/consistent/janitor = allocate(/mob/living/carbon/human/consistent, get_step(floor, SOUTH))
+	janitor.put_in_active_hand(rag, forced = TRUE)
+	click_wrapper(janitor, window)
+	TEST_ASSERT(QDELETED(decal) && !(packed in SSgraffiti.placements), "Scrubbing the window with a rag must remove its graffiti.")
+	TEST_ASSERT(SSgraffiti.shown[under_glass], "Scrubbing the window must leave the floor beneath it alone.")
 	var/finished = SSgraffiti.add_placement(floor, graffiti_test_art(3), "graffiti_test", "Jane Doe")
+	var/datum/component/cleaner/scrub = rag.GetComponent(/datum/component/cleaner)
+	floor.wash(scrub.cleaning_strength)
+	TEST_ASSERT(!(under_glass in SSgraffiti.placements) && SSgraffiti.shown[finished], "Scrubbing the floor must spare the glass.")
 	var/list/held = graffiti_editor_test_painter(src, floor)
 	var/mob/living/carbon/human/consistent/painter = held[1]
 	var/datum/graffiti_paint_job/job = allocate(/datum/graffiti_paint_job, painter, held[2], floor, graffiti_validate_piece(graffiti_test_piece(GRAFFITI_WIDTH)))
@@ -224,3 +237,86 @@
 /datum/unit_test/graffiti_window_surface/Destroy()
 	graffiti_editor_test_end()
 	return ..()
+
+/// Free paint belongs to the painter. It doesn't refill the can or pay for attacks.
+/datum/unit_test/graffiti_tagger/Run()
+	graffiti_editor_test_begin()
+	var/turf/wall = graffiti_test_walls(1)[1]
+	var/list/held = graffiti_editor_test_painter(src, wall)
+	var/mob/living/carbon/human/consistent/painter = held[1]
+	var/obj/item/toy/crayon/spraycan/can = held[2]
+	var/charges = can.charges_left
+	ADD_TRAIT(painter, TRAIT_TAGGER, TRAIT_SOURCE_UNIT_TESTS)
+	var/obj/item/crowbar/tool = allocate(/obj/item/crowbar, painter.loc)
+	TEST_ASSERT_EQUAL(can.use_on(tool, painter, list()), ITEM_INTERACT_SUCCESS, "A Tagger must still color objects.")
+	TEST_ASSERT_EQUAL(can.charges_left, charges, "Object painting must be free for a Tagger.")
+	var/mob/living/carbon/human/consistent/target = allocate(/mob/living/carbon/human/consistent, painter.loc)
+	can.use_on(target, painter, list())
+	TEST_ASSERT_EQUAL(can.charges_left, charges - 10, "Spraying a face must still use paint.")
+	can.charges_left = 0
+	var/obj/item/cardboard_cutout/cutout = allocate(/obj/item/cardboard_cutout, painter.loc)
+	TEST_ASSERT(cutout.check_menu(painter, can), "An empty can must still let a Tagger paint a cutout.")
+	var/obj/item/clothing/under/dress/striped/dress = allocate(/obj/item/clothing/under/dress/striped, painter.loc)
+	var/datum/element/gags_recolorable/recolorable = SSdcs.GetElement(list(/datum/element/gags_recolorable))
+	var/datum/greyscale_modify_menu/menu = allocate(/datum/greyscale_modify_menu, dress, null, list("[dress.greyscale_config]"))
+	menu.split_colors = list("#0088ff", "#111111", "#aaaaaa")
+	recolorable.recolor(painter, can, dress, menu)
+	TEST_ASSERT_EQUAL(dress.greyscale_colors, "#0088ff#111111#aaaaaa", "A Tagger's empty can must apply the selected colors.")
+	can.is_capped = TRUE
+	TEST_ASSERT_EQUAL(can.use_on(wall, painter, list()), ITEM_INTERACT_BLOCKING, "Taggers still have to uncap the can.")
+	can.is_capped = FALSE
+	can.graffiti_armed = "freehand"
+	TEST_ASSERT_EQUAL(can.use_on(wall, painter, list()), ITEM_INTERACT_SUCCESS, "A Tagger must be able to paint with an empty can.")
+	var/datum/custom_sprite_editor/graffiti/editor = SSgraffiti.editors[painter.ckey]
+	TEST_ASSERT(editor, "Freehand must open for a Tagger.")
+	TEST_ASSERT_NULL(editor.ui_data(painter)["graffiti"]["charges"], "Free paint must not display an empty charge counter.")
+	var/datum/tgui/ui = allocate(/datum/tgui, painter, editor, "GraffitiEditor")
+	editor.ui_act("spriteEditorCommand", graffiti_editor_test_stroke(1), ui, null)
+	editor.ui_close(painter)
+	TEST_ASSERT(graffiti_tile_decal(wall) && !can.charges_left, "Painting must leave the graffiti and no extra charges.")
+	TEST_ASSERT_EQUAL(can.use_on(target, painter, list()), ITEM_INTERACT_BLOCKING, "An empty can must still refuse attacks.")
+	REMOVE_TRAIT(painter, TRAIT_TAGGER, TRAIT_SOURCE_UNIT_TESTS)
+	TEST_ASSERT(!cutout.check_menu(painter, can), "Without Tagger, a cutout must require paint.")
+	can.graffiti_armed = "freehand"
+	TEST_ASSERT_NULL(SSgraffiti.editors[painter.ckey], "The Tagger's editor must be closed.")
+	SSgraffiti.start_cooldowns -= painter.ckey
+	TEST_ASSERT_EQUAL(can.use_on(wall, painter, list()), ITEM_INTERACT_BLOCKING, "Losing Tagger must restore the empty-can check.")
+
+/datum/unit_test/graffiti_tagger/Destroy()
+	graffiti_editor_test_end()
+	return ..()
+
+/// The drawing discount on special spray cans must never turn into unlimited chemicals.
+/datum/unit_test/graffiti_stencil
+	normal_floor_required = TRUE
+
+/datum/unit_test/graffiti_stencil/Run()
+	var/mob/living/carbon/human/consistent/painter = EASY_ALLOCATE()
+	ADD_TRAIT(painter, TRAIT_TAGGER, TRAIT_SOURCE_UNIT_TESTS)
+	var/turf/floor = get_turf(painter)
+	var/obj/item/toy/crayon/spraycan/can = EASY_ALLOCATE()
+	can.is_capped = FALSE
+	can.drawtype = "heart"
+	var/charges = can.charges_left
+	TEST_ASSERT_EQUAL(can.use_on(floor, painter, list()), ITEM_INTERACT_SUCCESS, "The can must draw a stencil on a floor.")
+	var/obj/effect/decal/cleanable/crayon/stencil = locate() in floor
+	TEST_ASSERT(stencil && can.charges_left == charges, "A Tagger's stencil must use no paint.")
+	can.set_painting_tool_color("#0088ff")
+	TEST_ASSERT_EQUAL(can.use_on(stencil, painter, list()), ITEM_INTERACT_SUCCESS, "The stencil must accept another color.")
+	TEST_ASSERT_EQUAL(can.charges_left, charges, "Recoloring the stencil must also be free.")
+	qdel(stencil)
+	var/obj/item/toy/crayon/spraycan/mimecan/special = EASY_ALLOCATE()
+	special.is_capped = FALSE
+	special.drawtype = "heart"
+	TEST_ASSERT_EQUAL(special.use_on(floor, painter, list()), ITEM_INTERACT_SUCCESS, "The special can must draw a stencil too.")
+	TEST_ASSERT(special.charges_left < special.charges, "Special cans must still consume charges.")
+	stencil = locate() in floor
+	qdel(stencil)
+
+	// A cyborg tool draws power even though it has unlimited paint.
+	var/mob/living/silicon/robot/borg = EASY_ALLOCATE()
+	var/obj/item/toy/crayon/spraycan/borg/powered = EASY_ALLOCATE()
+	ADD_TRAIT(borg, TRAIT_TAGGER, TRAIT_SOURCE_UNIT_TESTS)
+	var/power = borg.cell.charge
+	TEST_ASSERT(powered.use_graffiti_paint(borg), "A powered can should pay from the cyborg's cell.")
+	TEST_ASSERT_EQUAL(borg.cell.charge, power - GRAFFITI_COST * 0.5 * 25, "Tagger must preserve the cyborg tool's drawing discount.")

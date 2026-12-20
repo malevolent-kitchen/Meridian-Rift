@@ -48,7 +48,7 @@
 	var/cost = spraycan.all_drawables[icon_state] || CRAYON_COST_DEFAULT
 	if (HAS_TRAIT(user, TRAIT_TAGGER))
 		cost *= 0.5
-	spraycan.use_charges(user, cost, requires_full = FALSE)
+	spraycan.use_paint(user, cost) // APHELION EDIT CHANGE - recoloring a stencil
 	return DONT_USE_SPRAYCAN_CHARGES
 
 /**
