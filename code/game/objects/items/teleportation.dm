@@ -185,23 +185,29 @@
 	if(user.get_active_held_item() != src || user.incapacitated)
 		return
 
-	// Not always a datum, but needed for IS_WEAKREF_OF to cast properly.
-	var/datum/teleport_location = locations[teleport_location_key]
+	var/teleport_location = locations[teleport_location_key] // APHELION EDIT CHANGE - A console or the dangerous destination.
 	if (!try_create_portal_to(user, teleport_location))
 		return
 
-	if (teleport_location == PORTAL_LOCATION_DANGEROUS)
-		last_portal_location = PORTAL_LOCATION_DANGEROUS
-	else if (!IS_WEAKREF_OF(teleport_location, last_portal_location))
-		if (isweakref(teleport_location))
-			var/datum/weakref/about_to_replace_location_ref = last_portal_location
-			var/obj/machinery/computer/teleporter/about_to_replace_location = about_to_replace_location_ref.resolve()
-			if (about_to_replace_location)
-				UnregisterSignal(about_to_replace_location, COMSIG_TELEPORTER_NEW_TARGET)
+	remember_destination(teleport_location) // APHELION EDIT CHANGE - Track only the selected console.
 
-		RegisterSignal(teleport_location, COMSIG_TELEPORTER_NEW_TARGET, PROC_REF(on_teleporter_new_target))
+// APHELION EDIT ADDITION START
+/obj/item/hand_tele/proc/remember_destination(datum/destination)
+	if(isweakref(last_portal_location))
+		var/datum/weakref/previous_ref = last_portal_location
+		var/datum/previous = previous_ref.resolve()
+		if(previous == destination)
+			return
+		if(previous)
+			UnregisterSignal(previous, COMSIG_TELEPORTER_NEW_TARGET)
 
-		last_portal_location = WEAKREF(teleport_location)
+	if(destination == PORTAL_LOCATION_DANGEROUS)
+		last_portal_location = destination
+		return
+
+	RegisterSignal(destination, COMSIG_TELEPORTER_NEW_TARGET, PROC_REF(on_teleporter_new_target))
+	last_portal_location = WEAKREF(destination)
+// APHELION EDIT ADDITION END
 
 /// Takes either PORTAL_LOCATION_DANGEROUS or an /obj/machinery/computer/teleport/computer.
 /obj/item/hand_tele/proc/try_create_portal_to(mob/user, teleport_location)

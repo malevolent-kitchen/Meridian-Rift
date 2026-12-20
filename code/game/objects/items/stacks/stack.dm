@@ -121,9 +121,20 @@
 	. = ..()
 	maptext = (ismob(loc) || loc?.atom_storage) ? MAPTEXT("<font color='white'>[get_amount()]</font>") : ""
 
+// APHELION EDIT ADDITION START
+/// Dropping a stack to start a throw moves it onto the floor before throw_at sets throwing.
+/obj/item/stack/var/starting_throw = FALSE
+
+/obj/item/stack/on_thrown(mob/living/carbon/user, atom/target)
+	starting_throw = TRUE
+	. = ..()
+	starting_throw = FALSE
+	if(!. && !QDELETED(src) && isturf(loc))
+		merge_with_loc()
+// APHELION EDIT ADDITION END
 /obj/item/stack/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
 	. = ..()
-	if((!throwing || throwing.target_turf == loc) && old_loc != loc && (flags_1 & INITIALIZED_1))
+	if(!starting_throw && (!throwing || throwing.target_turf == loc) && old_loc != loc && (flags_1 & INITIALIZED_1)) // APHELION EDIT CHANGE - Merge when the stack lands.
 		merge_with_loc(merge_into_ourselves = !isnull(pulledby))
 	if(ismob(loc) || ismob(old_loc) || loc?.atom_storage || old_loc?.atom_storage)
 		update_appearance(UPDATE_NAME)

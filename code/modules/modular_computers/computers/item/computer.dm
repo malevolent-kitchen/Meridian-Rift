@@ -987,6 +987,11 @@
 
 /obj/item/modular_computer/proc/photo_act(mob/user, obj/item/photo/scanned_photo)
 	var/datum/picture/source_picture = scanned_photo.picture
+	// APHELION EDIT ADDITION START - A blank photo has no image to store.
+	if(!source_picture?.picture_image)
+		balloon_alert(user, "blank photo!")
+		return ITEM_INTERACT_BLOCKING
+	// APHELION EDIT ADDITION END
 	var/datum/computer_file/image/image_file = new /datum/computer_file/image(source_picture.picture_image, display_name = source_picture.picture_name, source_photo_or_painting = source_picture)
 	if(!store_file(image_file, user))
 		balloon_alert(user, "no space!")

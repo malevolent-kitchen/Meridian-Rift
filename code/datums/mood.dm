@@ -39,6 +39,10 @@
 
 	/// List of mood events currently active on this datum
 	var/list/mood_events = list()
+	// APHELION EDIT ADDITION START
+	/// The area whose beauty we are watching, including when a container moves us.
+	var/area/beauty_area
+	// APHELION EDIT ADDITION END
 
 /datum/mood/New(mob/living/mob_to_make_moody)
 	if (!istype(mob_to_make_moody))
@@ -73,9 +77,10 @@
 	unmodify_hud()
 	mob_parent.lose_area_sensitivity(MOOD_DATUM_TRAIT)
 	UnregisterSignal(mob_parent, list(COMSIG_MOB_HUD_CREATED, COMSIG_ENTER_AREA, COMSIG_EXIT_AREA, COMSIG_LIVING_REVIVE, COMSIG_MOB_STATCHANGE, COMSIG_QDELETING))
-	var/area/our_area = get_area(mob_parent)
-	if(our_area)
-		UnregisterSignal(our_area, COMSIG_AREA_BEAUTY_UPDATED)
+	// APHELION EDIT CHANGE START - Stop watching the actual subscription.
+	if(beauty_area)
+		exit_area(mob_parent, beauty_area)
+	// APHELION EDIT CHANGE END
 
 	mob_parent = null
 
@@ -520,7 +525,13 @@
 /datum/mood/proc/check_area_mood(datum/source, area/new_area)
 	SIGNAL_HANDLER
 
-	RegisterSignal(new_area, COMSIG_AREA_BEAUTY_UPDATED, PROC_REF(update_beauty))
+	// APHELION EDIT CHANGE START
+	if(beauty_area != new_area)
+		if(beauty_area)
+			UnregisterSignal(beauty_area, COMSIG_AREA_BEAUTY_UPDATED)
+		beauty_area = new_area
+		RegisterSignal(new_area, COMSIG_AREA_BEAUTY_UPDATED, PROC_REF(update_beauty))
+	// APHELION EDIT CHANGE END
 
 	update_beauty(new_area)
 	if (new_area.mood_bonus && (!new_area.mood_trait || HAS_TRAIT(source, new_area.mood_trait)))
@@ -577,6 +588,10 @@
 /datum/mood/proc/exit_area(datum/source, area/old_area)
 	SIGNAL_HANDLER
 	UnregisterSignal(old_area, COMSIG_AREA_BEAUTY_UPDATED)
+	// APHELION EDIT ADDITION START
+	if(beauty_area == old_area)
+		beauty_area = null
+	// APHELION EDIT ADDITION END
 
 /// Called when parent is ahealed.
 /datum/mood/proc/on_revive(datum/source, full_heal)

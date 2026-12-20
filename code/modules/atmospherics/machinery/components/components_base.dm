@@ -224,7 +224,11 @@
 	return parents[nodes.Find(target_component)]
 
 /obj/machinery/atmospherics/components/replace_pipenet(datum/pipeline/Old, datum/pipeline/New)
-	parents[parents.Find(Old)] = New
+	// APHELION EDIT CHANGE START - A loop can connect more than one port to the same network.
+	for(var/port in 1 to length(parents))
+		if(parents[port] == Old)
+			parents[port] = New
+	// APHELION EDIT CHANGE END
 
 // Helpers
 

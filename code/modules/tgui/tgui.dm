@@ -104,6 +104,13 @@
 			assets = list(
 				get_asset_datum(/datum/asset/simple/tgui),
 			))
+		// APHELION EDIT ADDITION START - The window can close or the player can disconnect during winexists().
+		if(closing || window.locked_by != src)
+			return FALSE
+		if(!user?.client || user.client != window.client || QDELETED(src_object))
+			close(FALSE)
+			return FALSE
+		// APHELION EDIT ADDITION END
 	else
 		initialization_deadline = world.time + TGUI_PING_TIMEOUT
 		window.send_message("ping")
@@ -146,10 +153,10 @@
 		// the error message properly.
 		window.release_lock()
 		window.close(can_be_suspended)
-		src_object.ui_close(user)
+		src_object?.ui_close(user) // APHELION EDIT CHANGE - The source can disappear while the window opens.
 		SStgui.on_close(src)
 
-		if(user.client)
+		if(user?.client) // APHELION EDIT CHANGE - The user can disappear too.
 			terminate_byondui_elements()
 
 	state = null

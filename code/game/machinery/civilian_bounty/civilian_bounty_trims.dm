@@ -48,8 +48,13 @@
 /// Returns a /datum/bounty typepath for a given bounty type
 /datum/id_trim/proc/get_random_bounty_type(input_bounty_type)
 	if(!input_bounty_type || input_bounty_type == CIV_JOB_RANDOM)
-		input_bounty_type = rand(1, MAXIMUM_BOUNTY_JOBS)
+		input_bounty_type = rand(CIV_JOB_BASIC, CIV_JOB_BITRUN) // APHELION EDIT CHANGE - Use the same station jobs as the public bounty board.
 
+	// APHELION EDIT ADDITION START - ID trims and cargo share the same job definitions.
+	return job_bounty_type(input_bounty_type)
+
+/proc/job_bounty_type(input_bounty_type)
+// APHELION EDIT ADDITION END
 	switch(input_bounty_type)
 		if(CIV_JOB_BASIC)
 			return pick(subtypesof(/datum/bounty/item/assistant))
@@ -94,5 +99,25 @@
 			return pick(subtypesof(/datum/bounty/virus))
 		// NOVA EDIT ADDITION END
 
+		// APHELION EDIT ADDITION START - Explicit off-station IDs.
+		if(DS2_JOB_ENFORCER)
+			return pick(subtypesof(/datum/bounty/item/ds2))
+		if(DS2_JOB_ENGINEER)
+			return pick(subtypesof(/datum/bounty/item/ds2_engie) + subtypesof(/datum/bounty/item/ds2))
+		if(DS2_JOB_SERVICE)
+			return pick(subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/shared_botany) + subtypesof(/datum/bounty/item/ds2))
+		if(DS2_JOB_MECHANICAL)
+			return pick(subtypesof(/datum/bounty/item/mech) + subtypesof(/datum/bounty/item/ds2))
+		if(DS2_JOB_COMMAND)
+			return pick(subtypesof(/datum/bounty/item/ds2) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/ds2))
+		if(DYNE_JOB_MINING)
+			return pick(subtypesof(/datum/bounty/item/mining) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
+		if(DYNE_JOB_SCIENCE)
+			return pick(subtypesof(/datum/bounty/item/interdyne_med) + subtypesof(/datum/bounty/item/interdyne_slime) + subtypesof(/datum/bounty/interdyne_pill/simple_pill) + subtypesof(/datum/bounty/interdyne_reagent/chemical_simple) + subtypesof(/datum/bounty/interdyne_reagent/chemical_complex) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
+		if(DYNE_JOB_COMMAND)
+			return pick(subtypesof(/datum/bounty/item/interdyne_med) + subtypesof(/datum/bounty/item/interdyne_slime) + subtypesof(/datum/bounty/interdyne_pill/simple_pill) + subtypesof(/datum/bounty/interdyne_reagent/chemical_simple) + subtypesof(/datum/bounty/interdyne_reagent/chemical_complex) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/mining))
+		if(TARKON_JOB_CREW, TARKON_JOB_COMMAND)
+			return pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
+		// APHELION EDIT ADDITION END
 	stack_trace("Failed to get random bounty type for input type [input_bounty_type]")
 	return null

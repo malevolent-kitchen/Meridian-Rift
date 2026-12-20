@@ -62,10 +62,7 @@
 		RegisterSignal(mob, COMSIG_MOB_LOGIN, PROC_REF(trick_mob))
 		return
 
-	if(mob in tricked_mobs)
-		return
-
-	trick_mob(mob)
+	trick_mob(mob) // APHELION EDIT CHANGE - Entry and login use the same checks.
 
 ///Remove the screen object and make us appear solid to the client again
 /datum/component/seethrough/proc/on_exited(atom/source, atom/movable/exited, direction)
@@ -96,6 +93,11 @@
 
 ///Apply the trickery image and animation
 /datum/component/seethrough/proc/trick_mob(mob/fool)
+	// APHELION EDIT ADDITION START - The perimeter can move while a player logs in.
+	UnregisterSignal(fool, COMSIG_MOB_LOGIN)
+	if((fool in tricked_mobs) || !(fool.loc in watched_turfs))
+		return
+	// APHELION EDIT ADDITION END
 	var/datum/hud/our_hud = fool.hud_used
 	for(var/atom/movable/screen/plane_master/seethrough in our_hud.get_true_plane_masters(SEETHROUGH_PLANE))
 		seethrough.unhide_plane(fool)
@@ -127,6 +129,10 @@
 
 	for(var/turf in watched_turfs)
 		UnregisterSignal(turf, list(COMSIG_ATOM_ENTERED, COMSIG_ATOM_EXITED))
+		// APHELION EDIT ADDITION START - Stop waiting for logins behind the old location.
+		for(var/mob/occupant in turf)
+			UnregisterSignal(occupant, COMSIG_MOB_LOGIN)
+		// APHELION EDIT ADDITION END
 
 	watched_turfs = null
 	clear_all_images()

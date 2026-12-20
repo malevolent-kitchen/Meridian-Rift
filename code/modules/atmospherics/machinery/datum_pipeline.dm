@@ -149,6 +149,7 @@
 	other_airs |= returned_airs
 
 /datum/pipeline/proc/add_member(obj/machinery/atmospherics/reference_device, obj/machinery/atmospherics/device_to_add)
+	update = TRUE // APHELION EDIT ADDITION - Reconcile new members even if the network was idle.
 	if(!istype(reference_device, /obj/machinery/atmospherics/pipe))
 		reference_device.set_pipenet(src, device_to_add)
 		add_machinery_member(reference_device)
@@ -159,13 +160,18 @@
 		reference_pipe.replace_pipenet(reference_pipe.parent, src)
 		var/list/adjacent = reference_pipe.pipeline_expansion()
 		for(var/obj/machinery/atmospherics/pipe/adjacent_pipe in adjacent)
-			if(adjacent_pipe.parent == src)
+			if(!adjacent_pipe.parent || adjacent_pipe.parent == src) // APHELION EDIT CHANGE - SSair joins pending pipes during expansion.
 				continue
 			var/datum/pipeline/parent_pipeline = adjacent_pipe.parent
 			merge(parent_pipeline)
 		if(!members.Find(reference_pipe))
 			members += reference_pipe
 			air.volume += reference_pipe.volume
+			// APHELION EDIT ADDITION START - A reconfigured pipe can be holding its share of the old network.
+			if(reference_pipe.air_temporary)
+				air.merge(reference_pipe.air_temporary)
+				reference_pipe.air_temporary = null
+			// APHELION EDIT ADDITION END
 
 /datum/pipeline/proc/merge(datum/pipeline/parent_pipeline)
 	if(parent_pipeline == src)
@@ -181,6 +187,10 @@
 			require_custom_reconcilation |= reference_component
 	other_atmos_machines |= parent_pipeline.other_atmos_machines
 	other_airs |= parent_pipeline.other_airs
+	// APHELION EDIT ADDITION START - Finish visiting its remaining connections.
+	if(parent_pipeline.building)
+		SSair.remove_from_expansion(parent_pipeline, src)
+	// APHELION EDIT ADDITION END
 	parent_pipeline.members.Cut()
 	parent_pipeline.other_atmos_machines.Cut()
 	parent_pipeline.require_custom_reconcilation.Cut()
@@ -191,12 +201,24 @@
 	return
 
 /obj/machinery/atmospherics/pipe/add_member(obj/machinery/atmospherics/considered_device)
+	// APHELION EDIT ADDITION START - A neighbor can still be waiting for SSair after a disconnect.
+	if(!parent)
+		SSair.add_to_rebuild_queue(src)
+		return
+	// APHELION EDIT ADDITION END
 	parent.add_member(considered_device, src)
 
 /obj/machinery/atmospherics/components/add_member(obj/machinery/atmospherics/considered_device)
 	var/datum/pipeline/device_pipeline = return_pipenet(considered_device)
 	if(!device_pipeline)
-		CRASH("null.add_member() called by [type] on [COORD(src)]")
+		// APHELION EDIT CHANGE START - Reconnect this port to the new pipe if it already has a network.
+		var/obj/machinery/atmospherics/pipe/pipe = considered_device
+		if(istype(pipe) && pipe.parent)
+			pipe.parent.add_member(src, pipe)
+		else
+			SSair.add_to_rebuild_queue(src)
+		return
+		// APHELION EDIT CHANGE END
 	device_pipeline.add_member(considered_device, src)
 
 

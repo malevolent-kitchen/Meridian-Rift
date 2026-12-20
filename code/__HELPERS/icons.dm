@@ -1255,6 +1255,10 @@ GLOBAL_LIST_EMPTY(transformation_animation_objects)
 	var/list/cached_metadata = icon_metadata_cache[file_string]
 	if(islist(cached_metadata))
 		return cached_metadata
+	// APHELION EDIT ADDITION START - An uploaded icon has a resource name but no file on disk.
+	if(!istext(file) && !fexists(file_string))
+		return null
+	// APHELION EDIT ADDITION END
 	var/list/metadata_result = rustg_dmi_read_metadata(file_string)
 	if(!islist(metadata_result) || !length(metadata_result))
 		CRASH("Error while reading DMI metadata for path '[file_string]': [metadata_result]")

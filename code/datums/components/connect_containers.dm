@@ -33,7 +33,11 @@
 /datum/component/connect_containers/proc/set_tracked(atom/movable/new_tracked)
 	if(tracked)
 		UnregisterSignal(tracked, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
-		unregister_signals(tracked)
+		// APHELION EDIT CHANGE START - We may be detached mid-move, before on_moved sees the old containers.
+		for(var/atom/movable/container in _signal_procs)
+			UnregisterSignal(container, COMSIG_MOVABLE_MOVED)
+			parent.UnregisterSignal(container, connections)
+		// APHELION EDIT CHANGE END
 	tracked = new_tracked
 	if(!tracked)
 		return
@@ -64,7 +68,7 @@
 
 /datum/component/connect_containers/proc/on_moved(atom/movable/listener, atom/old_loc)
 	SIGNAL_HANDLER
-	if(QDELETED(src))
+	if(QDELETED(src) || !_signal_procs?[listener]?[COMSIG_MOVABLE_MOVED]) // APHELION EDIT CHANGE - An earlier listener may have switched targets.
 		return
 	unregister_signals(old_loc)
 	update_signals(listener)

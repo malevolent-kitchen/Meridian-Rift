@@ -79,7 +79,10 @@
 
 /obj/structure/chair/atom_deconstruct(disassembled)
 	if(buildstacktype)
-		new buildstacktype(loc,buildstackamount)
+		// APHELION EDIT ADDITION START - Some mapped chairs give no sheets back.
+		if(buildstackamount > 0)
+			new buildstacktype(loc, buildstackamount)
+		// APHELION EDIT ADDITION END
 	else
 		for(var/datum/material/mat as anything in custom_materials)
 			new mat.sheet_type(loc, FLOOR(custom_materials[mat] / SHEET_MATERIAL_AMOUNT, 1))
