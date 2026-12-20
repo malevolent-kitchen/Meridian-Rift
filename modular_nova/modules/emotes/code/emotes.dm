@@ -72,13 +72,7 @@
 	message_param = "sniffs %t."
 
 /datum/emote/living/sniff/run_emote(mob/user, params, type_override, intentional)
-	// With nothing after the key, sniff whoever you're pulling or facing, and smell them like the Smell verb does.
-	var/mob/living/carbon/human/target = params ? null : get_sniff_target(user)
-	. = ..(user, target ? "[target]" : params, type_override, intentional)
-	if(target && intentional)
-		var/mob/living/carbon/human/sniffer = user
-		if(sniffer.can_see_erp_flavor(target) && !HAS_TRAIT(target, TRAIT_QUICKREFLEXES))
-			sniffer.smell_human(target)
+	. = ..()
 	var/turf/open/current_turf = get_turf(user)
 	if(istype(current_turf) && current_turf.pollution)
 		if(iscarbon(user))
@@ -88,16 +82,29 @@
 			carbon_user.next_smell = world.time + SMELL_COOLDOWN
 		current_turf.pollution.smell_act(user)
 
-/// The human a bare *sniff is aimed at: the one [sniffer] is pulling, or the one they face, if adjacent.
-/datum/emote/living/sniff/proc/get_sniff_target(mob/living/sniffer)
-	if(!ishuman(sniffer))
-		return null
-	var/mob/living/carbon/human/pulled = sniffer.pulling
-	if(istype(pulled) && sniffer.Adjacent(pulled))
+/datum/emote/living/sniff/smell
+	key = "smell"
+	key_third_person = "smells"
+	mob_type_allowed_typecache = /mob/living/carbon/human
+
+/datum/emote/living/sniff/smell/run_emote(mob/living/carbon/human/user, params, type_override, intentional)
+	if(!intentional || !ishuman(user))
+		return
+	var/mob/living/carbon/human/target = params ? null : get_smell_target(user)
+	if(!target)
+		to_chat(user, span_notice("Face someone or pull them close, then use *smell without a name."))
+		return
+	if(!user.can_use_erp_flavor_verb(target, "doesn't feel like being approached that close right now."))
+		return
+	. = ..(user, "[target]", type_override, intentional)
+	user.smell_human(target)
+
+/// Prefer the person being pulled over anyone directly ahead.
+/datum/emote/living/sniff/smell/proc/get_smell_target(mob/living/carbon/human/user)
+	var/mob/living/carbon/human/pulled = user.pulling
+	if(istype(pulled) && user.Adjacent(pulled))
 		return pulled
-	for(var/mob/living/carbon/human/faced in get_step(sniffer, sniffer.dir))
-		return faced
-	return null
+	return locate(/mob/living/carbon/human) in get_step(user, user.dir)
 
 
 /datum/emote/living/peep

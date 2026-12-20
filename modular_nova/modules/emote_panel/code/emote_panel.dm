@@ -94,6 +94,7 @@
 		/mob/living/carbon/human/proc/emote_raise,
 		/mob/living/carbon/human/proc/emote_salute,
 		/mob/living/carbon/human/proc/emote_shrug,
+		/mob/living/carbon/human/proc/emote_smell,
 		/mob/living/carbon/human/proc/emote_wag,
 		/mob/living/carbon/human/proc/emote_wing
 	)
@@ -498,6 +499,9 @@ GAME_VERB_PROC(/mob/living/carbon/human, emote_salute, "~ Salute", "Emotes")
 
 GAME_VERB_PROC(/mob/living/carbon/human, emote_shrug, "~ Shrug", "Emotes")
 	src.emote("shrug", intentional = TRUE)
+
+GAME_VERB_PROC_DESC(/mob/living/carbon/human, emote_smell, "> Smell", "Smell the person you are pulling or facing.", "Emotes")
+	src.emote("smell", intentional = TRUE)
 
 GAME_VERB_PROC(/mob/living/carbon/human, emote_wag, "| Wag |", "Emotes")
 	src.emote("wag", intentional = TRUE)
