@@ -1,0 +1,5 @@
+/datum/unit_test/blank_photo_scan/Run()
+	var/obj/item/modular_computer/pda/crew/assistant/pda = EASY_ALLOCATE()
+	var/obj/item/photo/blank = EASY_ALLOCATE()
+	var/mob/living/carbon/human/consistent/user = EASY_ALLOCATE()
+	TEST_ASSERT_EQUAL(pda.photo_act(user, blank), ITEM_INTERACT_BLOCKING, "A blank print should not create a file.")

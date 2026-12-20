@@ -1,0 +1,6 @@
+/datum/unit_test/mood_area_reentry/Run()
+	var/mob/living/carbon/human/consistent/passenger = EASY_ALLOCATE()
+	var/area/current = get_area(passenger)
+	SEND_SIGNAL(passenger, COMSIG_ENTER_AREA, current)
+	SEND_SIGNAL(passenger, COMSIG_ENTER_AREA, current)
+	SEND_SIGNAL(current, COMSIG_AREA_BEAUTY_UPDATED)
