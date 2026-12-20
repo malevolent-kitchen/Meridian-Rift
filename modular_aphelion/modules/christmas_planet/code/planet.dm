@@ -262,15 +262,91 @@ GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 	animate(transform = recoil, time = 0.35 SECONDS, easing = SINE_EASING, flags = ANIMATION_LINEAR_TRANSFORM)
 	animate(transform = target, time = 0.3 SECONDS, easing = SINE_EASING, flags = ANIMATION_LINEAR_TRANSFORM)
 
-/// Wait until mapping has finished before requesting the reserved village.
-/obj/effect/landmark/christmas_rift
-	name = "Christmas Planet entrance"
+/// The length checked at round start must match the snow deposited when the rift opens.
+#define CHRISTMAS_SNOW_REACH 4
 
-/obj/effect/landmark/christmas_rift/Initialize(mapload)
-	. = ..()
-	if(check_holidays(CHRISTMAS))
-		SSticker.OnRoundstart(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(open_christmas_planet), get_turf(src)))
-	return INITIALIZE_HINT_QDEL
+/// Called by the Christmas holiday once the station and its atmos connections are ready.
+/proc/spawn_christmas_rift()
+	if(GLOB.christmas_entrance || !check_holidays(CHRISTMAS))
+		return
+	var/turf/open/floor/entry = find_christmas_rift_site()
+	if(!entry || !open_christmas_planet(entry))
+		message_admins("Christmas Planet could not open a station rift on [SSmapping.current_map.map_name].")
+
+/// Rank halls on the same deck as auxiliary tools, then primary tools. If neither
+/// has a usable hall, search the remaining decks from the station center out.
+/proc/find_christmas_rift_site()
+	var/list/halls = get_areas(/area/station/hallway)
+	var/list/levels = SSmapping.levels_by_trait(ZTRAIT_STATION)
+	for(var/storage_type in list(/area/station/commons/storage/tools, /area/station/commons/storage/primary, null))
+		var/turf/open/floor/best
+		var/best_distance = INFINITY
+		for(var/level in levels)
+			var/center_x = world.maxx / 2
+			var/center_y = world.maxy / 2
+			if(storage_type)
+				var/list/storage = get_area_turfs(storage_type, level)
+				if(!length(storage))
+					continue
+				center_x = 0
+				center_y = 0
+				for(var/turf/tile as anything in storage)
+					center_x += tile.x
+					center_y += tile.y
+				center_x /= length(storage)
+				center_y /= length(storage)
+
+			for(var/area/station/hallway/hall as anything in halls)
+				if(hall.area_flags & (NOTELEPORT | LOCAL_TELEPORT))
+					continue
+				for(var/turf/open/floor/entry in hall.get_turfs_by_zlevel(level))
+					var/distance = (entry.x - center_x) ** 2 + (entry.y - center_y) ** 2
+					if(distance > best_distance)
+						continue
+					// Break ties by position, independent of map load order.
+					if(distance == best_distance)
+						if(entry.z > best.z || (entry.z == best.z && entry.y > best.y))
+							continue
+						if(entry.z == best.z && entry.y == best.y && entry.x >= best.x)
+							continue
+					if(!can_place_christmas_rift(entry))
+						continue
+					best = entry
+					best_distance = distance
+		if(best)
+			return best
+
+/// Keep doorways clear even when open. A stool can otherwise look like free floor.
+/proc/christmas_rift_clear_floor(turf/open/floor/tile)
+	if(!istype(tile) || !istype(tile.loc, /area/station/hallway) || tile.is_blocked_turf(exclude_mobs = TRUE))
+		return FALSE
+	return !(locate(/obj/machinery/door) in tile) && !(locate(/obj/structure/chair) in tile) && !(locate(/obj/effect/portal) in tile)
+
+/proc/can_place_christmas_rift(turf/open/floor/entry)
+	if(!christmas_rift_clear_floor(entry) || HAS_TRAIT(entry, TRAIT_NO_TELEPORT) || entry.is_transition_turf())
+		return FALSE
+	for(var/direction in GLOB.cardinals)
+		if(locate(/obj/machinery/door/airlock) in get_step(entry, direction))
+			return FALSE
+
+	var/turf/open/floor/ground = entry
+	for(var/i in 1 to CHRISTMAS_SNOW_REACH)
+		var/turf/open/floor/next = get_step(ground, EAST)
+		if(!christmas_rift_clear_floor(next))
+			return FALSE
+		// Round-start decay can replace flooring before the queued air update runs.
+		if(!ground.atmos_adjacent_turfs?[next])
+			ground.immediate_calculate_adjacent_turfs()
+			if(!ground.atmos_adjacent_turfs?[next])
+				return FALSE
+		ground = next
+
+	// The open rift is dense. Leave a walkable detour around it on at least one side.
+	for(var/side in list(NORTH, SOUTH))
+		var/turf/beside = get_step(entry, side)
+		if(christmas_rift_clear_floor(beside) && christmas_rift_clear_floor(get_step(beside, WEST)) && christmas_rift_clear_floor(get_step(beside, EAST)))
+			return TRUE
+	return FALSE
 
 /// Advanced ProcCall with zero arguments opens the station end on the caller's tile.
 /proc/open_christmas_planet(turf/open/entry = get_turf(usr))
@@ -403,7 +479,7 @@ GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 	// through later openings and even removal of the rift.
 	var/turf/open/ground = loc
 	var/reach = 0
-	for(var/i in 1 to 4)
+	for(var/i in 1 to CHRISTMAS_SNOW_REACH)
 		var/turf/open/floor/next = get_step(ground, EAST)
 		if(!istype(next) || !ground.atmos_adjacent_turfs?[next] || next.is_blocked_turf(exclude_mobs = TRUE))
 			break
@@ -429,3 +505,5 @@ GLOBAL_DATUM(christmas_entrance, /obj/effect/portal/wind_rift/christmas_planet)
 	QDEL_NULL(trail)
 	QDEL_NULL(particles)
 	return ..()
+
+#undef CHRISTMAS_SNOW_REACH

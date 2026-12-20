@@ -922,6 +922,7 @@ GLOBAL_LIST_INIT(holiday_mail, list())
 
 	var/datum/supply_pack/pack = SSshuttle.supply_packs[/datum/supply_pack/costumes_toys/christmas]
 	pack.order_flags |= ORDER_SPECIAL_ENABLED
+	spawn_christmas_rift() // APHELION EDIT ADDITION - CHRISTMAS_PLANET
 
 /datum/holiday/boxing
 	name = "Boxing Day"

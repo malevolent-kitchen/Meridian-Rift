@@ -82,30 +82,53 @@
 		snow.ChangeTurf(path, path)
 		TEST_ASSERT(istype(snow, /turf/open/misc/snow/actually_safe/christmas_planet/packed), "A direct change to [path] exposed [snow.type].")
 
-/// Only Christmas should open a mapped entrance. Direct calls still work for admins and tests.
-/datum/unit_test/christmas_rift_holiday/Run()
-	var/turf/entry = run_loc_floor_bottom_left
+/// Each station must have room for the full plume, even if the preferred lane is obstructed.
+/datum/unit_test/maptest_christmas_rift
+	test_flags = UNIT_TEST_MAP_TEST
+
+/datum/unit_test/maptest_christmas_rift/Run()
+	if(SSmapping.current_map.map_path == "map_files/debug")
+		return
+	var/turf/entry = find_christmas_rift_site()
+	TEST_ASSERT_NOTNULL(entry, "No station hallway has room for the Christmas rift.")
+	TEST_ASSERT_EQUAL(find_christmas_rift_site(), entry, "Repeated searches chose different halls.")
+	TEST_ASSERT(is_station_level(entry.z) && istype(entry.loc, /area/station/hallway), "Rift outside a station hall.")
+	// Simulate a floor replaced after atmos initialization but before the next air tick.
+	var/turf/first = get_step(entry, EAST)
+	entry.atmos_adjacent_turfs -= first
+	first.atmos_adjacent_turfs -= entry
+	var/turf/pending_air = find_christmas_rift_site()
+	entry.immediate_calculate_adjacent_turfs()
+	TEST_ASSERT_EQUAL(pending_air, entry, "A pending air update displaced the entrance.")
+
+	var/turf/last = get_ranged_target_turf(entry, EAST, 4)
+	var/obj/structure/barricade/wooden/blocker = allocate(/obj/structure/barricade/wooden, last)
+	var/turf/alternate = find_christmas_rift_site()
+	TEST_ASSERT(alternate && alternate != entry, "Blocking the fourth snow tile did not select another site.")
+	qdel(blocker)
+	TEST_ASSERT_EQUAL(find_christmas_rift_site(), entry, "Removing the obstruction did not restore the preferred site.")
+
+	if(GLOB.christmas_entrance)
+		return
 	var/list/previous_holidays = GLOB.holidays
 	var/previous_setting = CONFIG_GET(flag/allow_holidays)
 	GLOB.holidays = list()
 	GLOB.holidays[FESTIVE_SEASON] = allocate(/datum/holiday/festive_season)
 	CONFIG_SET(flag/allow_holidays, TRUE)
-	new /obj/effect/landmark/christmas_rift(get_step(entry, NORTH))
+	spawn_christmas_rift()
 	GLOB.holidays[CHRISTMAS] = allocate(/datum/holiday/xmas)
 	CONFIG_SET(flag/allow_holidays, FALSE)
-	new /obj/effect/landmark/christmas_rift(get_step(entry, EAST))
+	spawn_christmas_rift()
+	var/early_gate = GLOB.christmas_entrance
 	CONFIG_SET(flag/allow_holidays, TRUE)
-	new /obj/effect/landmark/christmas_rift(entry)
+	spawn_christmas_rift()
 	CONFIG_SET(flag/allow_holidays, previous_setting)
 	GLOB.holidays = previous_holidays
-
-	// The first successful landmark owns the village's single return point.
-	var/deadline = world.time + 10 SECONDS
-	UNTIL(GLOB.christmas_entrance || world.time >= deadline)
 	var/obj/effect/portal/wind_rift/christmas_planet/gate = GLOB.christmas_entrance
-	TEST_ASSERT_NOTNULL(gate, "The Christmas landmark did not open a rift.")
 	allocated += gate
-	TEST_ASSERT_EQUAL(gate.loc, entry, "A rift opened outside Christmas or with holidays disabled.")
+	TEST_ASSERT_NULL(early_gate, "A rift opened outside Christmas or with holidays disabled.")
+	TEST_ASSERT_NOTNULL(gate, "Christmas did not open a station rift.")
+	TEST_ASSERT_EQUAL(gate.loc, entry, "The Christmas rift missed the selected hall.")
 	TEST_ASSERT_EQUAL(gate.linked?.linked, gate, "The Christmas rift did not link back to the station.")
 
 /datum/unit_test/christmas_rift_throw/Run()

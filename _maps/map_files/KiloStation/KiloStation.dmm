@@ -2,17 +2,6 @@
 "aaa" = (
 /turf/open/space/basic,
 /area/space)
-"aab" = (
-/obj/effect/landmark/christmas_rift,
-/obj/structure/cable,
-/obj/effect/turf_decal/tile/yellow/half/contrasted{
-	dir = 1
-	},
-/obj/effect/turf_decal/tile/neutral{
-	dir = 1
-	},
-/turf/open/floor/iron,
-/area/station/hallway/primary/aft)
 "aac" = (
 /obj/structure/cable,
 /obj/machinery/power/smes/full,
@@ -111244,7 +111233,7 @@ iHq
 rbT
 dtS
 scX
-aab
+xsJ
 iuH
 jFS
 tWM

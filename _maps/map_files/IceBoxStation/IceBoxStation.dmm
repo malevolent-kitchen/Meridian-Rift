@@ -1,8 +1,4 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
-"aaa" = (
-/obj/effect/landmark/christmas_rift,
-/turf/open/floor/iron,
-/area/station/hallway/primary/port)
 "aab" = (
 /obj/effect/spawner/random/vending/snackvend,
 /obj/effect/turf_decal/tile/neutral/fourcorners,
@@ -240478,7 +240474,7 @@ iFj
 hDU
 abL
 ons
-aaa
+gpp
 bXm
 bXm
 bXm

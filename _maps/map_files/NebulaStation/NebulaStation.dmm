@@ -1,9 +1,4 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
-"aaa" = (
-/obj/effect/landmark/christmas_rift,
-/obj/effect/turf_decal/stripes/line,
-/turf/open/floor/iron,
-/area/station/hallway/primary/central)
 "aab" = (
 /obj/machinery/computer/atmos_control/air_tank{
 	dir = 1
@@ -264773,7 +264768,7 @@ qTE
 exD
 ixw
 cGG
-aaa
+kRF
 kME
 qZd
 cvQ
