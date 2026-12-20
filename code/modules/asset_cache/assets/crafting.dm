@@ -32,6 +32,17 @@
 		var/datum/reagent/reagent = ingredient_typepath
 		preview_item = initial(reagent.default_container)
 		var/datum/glass_style/style = GLOB.glass_style_singletons[preview_item]?[reagent]
+		// APHELION EDIT ADDITION START - Many drinks inherit the same beer or reagent bottle.
+		var/generic_bottle = preview_item == /obj/item/reagent_containers/cup/glass/bottle/beer || preview_item == /obj/item/reagent_containers/cup/bottle
+		if(!style && generic_bottle && ispath(reagent, /datum/reagent/consumable))
+			var/datum/glass_style/drink = GLOB.glass_style_singletons[/obj/item/reagent_containers/cup/glass/drinkingglass][reagent]
+			if(!drink?.icon_state)
+				drink = GLOB.glass_style_singletons[/obj/item/reagent_containers/cup/glass/bottle/juice/smallcarton][reagent]
+			if(drink?.icon && drink.icon_state)
+				style = drink
+			else
+				preview_item = /obj/item/reagent_containers/cup/bottle
+		// APHELION EDIT ADDITION END
 		if(istype(style))
 			icon_file = style.icon
 			icon_state = style.icon_state
