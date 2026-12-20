@@ -528,7 +528,12 @@ GAME_VERB_SRC(/obj/item/paper, rename, usr, "Rename paper", null)
 			add_writer(user, writing_info, update = FALSE)
 
 		ui = new(user, src, "PaperSheet", name)
-		// APHELION EDIT CHANGE START - open() can sleep before the UI is registered.
+		/* // APHELION EDIT REMOVAL START
+		if(!ui.open())
+			ui_close(user)
+			return
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - open() can sleep before the UI is registered.
 		LAZYADD(opening_readers, user)
 		var/opened = ui.open()
 		LAZYREMOVE(opening_readers, user)
@@ -536,7 +541,7 @@ GAME_VERB_SRC(/obj/item/paper, rename, usr, "Rename paper", null)
 			if(user && !ui?.closing)
 				ui_close(user)
 			return
-		// APHELION EDIT CHANGE END
+		// APHELION EDIT ADDITION END
 		/**
 		 * these signals are for checking whether the ui viewer is holding a writing tool.
 		 * (whether they are holding a writing tool matters for the state of the ui)

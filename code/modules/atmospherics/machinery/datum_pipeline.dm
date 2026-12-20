@@ -160,7 +160,7 @@
 		reference_pipe.replace_pipenet(reference_pipe.parent, src)
 		var/list/adjacent = reference_pipe.pipeline_expansion()
 		for(var/obj/machinery/atmospherics/pipe/adjacent_pipe in adjacent)
-			if(!adjacent_pipe.parent || adjacent_pipe.parent == src) // APHELION EDIT CHANGE - SSair joins pending pipes during expansion.
+			if(!adjacent_pipe.parent || adjacent_pipe.parent == src) // APHELION EDIT CHANGE - SSair joins pending pipes during expansion. ORIGINAL: if(adjacent_pipe.parent == src)
 				continue
 			var/datum/pipeline/parent_pipeline = adjacent_pipe.parent
 			merge(parent_pipeline)
@@ -211,14 +211,17 @@
 /obj/machinery/atmospherics/components/add_member(obj/machinery/atmospherics/considered_device)
 	var/datum/pipeline/device_pipeline = return_pipenet(considered_device)
 	if(!device_pipeline)
-		// APHELION EDIT CHANGE START - Reconnect this port to the new pipe if it already has a network.
+		/* // APHELION EDIT REMOVAL START
+		CRASH("null.add_member() called by [type] on [COORD(src)]")
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Reconnect this port to the new pipe if it already has a network.
 		var/obj/machinery/atmospherics/pipe/pipe = considered_device
 		if(istype(pipe) && pipe.parent)
 			pipe.parent.add_member(src, pipe)
 		else
 			SSair.add_to_rebuild_queue(src)
 		return
-		// APHELION EDIT CHANGE END
+		// APHELION EDIT ADDITION END
 	device_pipeline.add_member(considered_device, src)
 
 

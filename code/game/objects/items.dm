@@ -1389,10 +1389,13 @@ GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", null)
 /obj/item/proc/on_thrown(mob/living/carbon/user, atom/target)
 	if((item_flags & ABSTRACT) || HAS_TRAIT(src, TRAIT_NODROP))
 		return
-	// APHELION EDIT CHANGE START - Only throw an item that left the hand intact.
+	/* // APHELION EDIT REMOVAL START
+	user.dropItemToGround(src, silent = TRUE)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Only throw an item that left the hand intact.
 	if(!user.dropItemToGround(src, silent = TRUE))
 		return
-	// APHELION EDIT CHANGE END
+	// APHELION EDIT ADDITION END
 	if(throwforce && (HAS_TRAIT(user, TRAIT_PACIFISM)) || HAS_TRAIT(user, TRAIT_NO_THROWING))
 		to_chat(user, span_notice("You set [src] down gently on the ground."))
 		return

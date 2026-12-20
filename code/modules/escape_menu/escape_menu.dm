@@ -81,7 +81,7 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 		"serverTime" = server_timestamp(format = "hh:mm:ss"),
 		"shiftTime" = (SSticker.round_start_time == 0) ? "Pre-Game" : round_timestamp(),
 		"timeDilation" = "[round(SStime_track.time_dilation_current, 1)]",
-		"admins" = admins, // APHELION EDIT CHANGE - ORIGINAL: build_admin_list()
+		"admins" = admins, // APHELION EDIT CHANGE - ORIGINAL: "admins" = build_admin_list(),
 		"players" = build_player_list(),
 		"ignoredOffline" = build_ignored_offline(),
 	))
@@ -165,7 +165,7 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 		"canAdminHelp" = (/client/verb/adminhelp in client?.verbs),
 		"canSeeNotes" = CONFIG_GET(flag/see_own_notes),
 		"hasTicketNotification" = !isnull(client?.current_ticket) && !client.current_ticket.player_replied,
-		"admins" = admins, // APHELION EDIT CHANGE - ORIGINAL: build_admin_list()
+		"admins" = admins, // APHELION EDIT CHANGE - ORIGINAL: "admins" = build_admin_list(),
 		"players" = build_player_list(),
 		"ignoredOffline" = build_ignored_offline(),
 		"resources" = resources,
@@ -175,7 +175,11 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 /datum/escape_menu/proc/build_admin_list()
 	var/list/result = list()
 	for(var/client/admin as anything in GLOB.admins)
-		// APHELION EDIT CHANGE START - The admin may disconnect or change identity during the query.
+		/* // APHELION EDIT REMOVAL START
+		if(admin.holder?.fakekey && !client?.holder)
+			continue
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - The admin may disconnect or change identity during the query.
 		var/datum/admins/holder = admin?.holder
 		if(!holder || (holder.fakekey && !client?.holder))
 			continue
@@ -184,14 +188,19 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 			return
 		if(admin?.holder != holder || (holder.fakekey && !client?.holder))
 			continue
-		// APHELION EDIT CHANGE END
+		// APHELION EDIT ADDITION END
 		result += list(list(
 			"ckey" = admin.ckey,
-			// APHELION EDIT CHANGE START
+			/* // APHELION EDIT REMOVAL START
+			"displayName" = admin.holder?.fakekey || admin.ckey,
+			"rank" = admin.holder?.rank_names(),
+			"feedbackLink" = admin.holder?.feedback_link(),
+			*/ // APHELION EDIT REMOVAL END
+			// APHELION EDIT ADDITION START
 			"displayName" = holder.fakekey || admin.ckey,
 			"rank" = holder.rank_names(),
 			"feedbackLink" = feedback_link,
-			// APHELION EDIT CHANGE END
+			// APHELION EDIT ADDITION END
 			"ping" = round(admin.avgping, 1),
 			"ignored" = (admin.ckey in client?.prefs?.ignoring),
 			"isSelf" = (admin.ckey == client?.ckey),

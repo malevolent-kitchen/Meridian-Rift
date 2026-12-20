@@ -42,13 +42,18 @@ SUBSYSTEM_DEF(achievements)
 	 * Thanks to Jordie for the query.
 	 */
 	var/datum/db_query/query = SSdbcore.NewQuery(
-		// APHELION EDIT CHANGE START - Count only unlocked achievements using the configured table prefix.
+		/* // APHELION EDIT REMOVAL START
+		"SELECT a.achievement_key, COUNT(a.achievement_key) AS count FROM achievements a \
+		JOIN achievement_metadata m ON a.achievement_key = m.achievement_key AND m.achievement_type = 'achievement' \
+		GROUP BY a.achievement_key ORDER BY count DESC"
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Count only unlocked achievements using the configured table prefix.
 		"SELECT a.achievement_key, COUNT(*) AS count \
 		FROM [format_table_name("achievements")] a \
 		JOIN [format_table_name("achievement_metadata")] m ON a.achievement_key = m.achievement_key \
 		WHERE m.achievement_type = 'achievement' AND a.value > 0 \
 		GROUP BY a.achievement_key ORDER BY count DESC"
-		// APHELION EDIT CHANGE END
+		// APHELION EDIT ADDITION END
 	)
 	if(query.Execute(async = TRUE))
 		while(query.NextRow())

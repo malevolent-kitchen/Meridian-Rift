@@ -80,7 +80,10 @@
 			if(!saved_channel)
 				saved_channel = SAY_CHANNEL
 
-		// APHELION EDIT CHANGE START - Injury can interrupt speech outside player input.
+		/* // APHELION EDIT REMOVAL START
+		handle_entry("force", list("type" = "force", "entry" = saved_text, "channel" = saved_channel))
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Injury can interrupt speech outside player input.
 		if(!GLOB.say_disabled)
 			var/message = alter_entry(list("entry" = saved_text, "channel" = saved_channel))
 			if(message)
@@ -89,7 +92,7 @@
 				ASYNC
 					usr = speaker
 					speaker.say(spoken)
-		// APHELION EDIT CHANGE END
+		// APHELION EDIT ADDITION END
 		window.send_message("close")
 	else
 		window.send_message("force")

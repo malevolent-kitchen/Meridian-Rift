@@ -62,7 +62,12 @@
 		RegisterSignal(mob, COMSIG_MOB_LOGIN, PROC_REF(trick_mob))
 		return
 
-	trick_mob(mob) // APHELION EDIT CHANGE - Entry and login use the same checks.
+	/* // APHELION EDIT REMOVAL START - Entry and login use the same checks.
+	if(mob in tricked_mobs)
+		return
+
+	*/ // APHELION EDIT REMOVAL END
+	trick_mob(mob)
 
 ///Remove the screen object and make us appear solid to the client again
 /datum/component/seethrough/proc/on_exited(atom/source, atom/movable/exited, direction)

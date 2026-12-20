@@ -48,7 +48,7 @@
 /// Returns a /datum/bounty typepath for a given bounty type
 /datum/id_trim/proc/get_random_bounty_type(input_bounty_type)
 	if(!input_bounty_type || input_bounty_type == CIV_JOB_RANDOM)
-		input_bounty_type = rand(CIV_JOB_BASIC, CIV_JOB_BITRUN) // APHELION EDIT CHANGE - Use the same station jobs as the public bounty board.
+		input_bounty_type = rand(CIV_JOB_BASIC, CIV_JOB_BITRUN) // APHELION EDIT CHANGE - Use the same station jobs as the public bounty board. ORIGINAL: input_bounty_type = rand(1, MAXIMUM_BOUNTY_JOBS)
 
 	// APHELION EDIT ADDITION START - ID trims and cargo share the same job definitions.
 	return job_bounty_type(input_bounty_type)

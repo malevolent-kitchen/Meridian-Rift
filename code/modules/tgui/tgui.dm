@@ -153,10 +153,10 @@
 		// the error message properly.
 		window.release_lock()
 		window.close(can_be_suspended)
-		src_object?.ui_close(user) // APHELION EDIT CHANGE - The source can disappear while the window opens.
+		src_object?.ui_close(user) // APHELION EDIT CHANGE - The source can disappear while the window opens. ORIGINAL: src_object.ui_close(user)
 		SStgui.on_close(src)
 
-		if(user?.client) // APHELION EDIT CHANGE - The user can disappear too.
+		if(user?.client) // APHELION EDIT CHANGE - The user can disappear too. ORIGINAL: if(user.client)
 			terminate_byondui_elements()
 
 	state = null

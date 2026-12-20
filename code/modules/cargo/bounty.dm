@@ -83,7 +83,79 @@ GLOBAL_LIST_EMPTY(shared_crew_bounties)
 			bounty_num = category
 		else
 			bounty_num = rand(1, MAXIMUM_BOUNTY_JOBS)
-		chosen_type = job_bounty_type(bounty_num) // APHELION EDIT CHANGE - Share the ID trim selector.
+		/* // APHELION EDIT REMOVAL START
+		switch(bounty_num)
+			if(CIV_JOB_BASIC)
+				chosen_type = pick(subtypesof(/datum/bounty/item/assistant))
+			if(CIV_JOB_ROBO)
+				chosen_type = pick(subtypesof(/datum/bounty/item/mech))
+			if(CIV_JOB_CHEF)
+				chosen_type = pick(subtypesof(/datum/bounty/item/chef) + subtypesof(/datum/bounty/reagent/chef))
+			if(CIV_JOB_SEC)
+				if(prob(75))
+					chosen_type = /datum/bounty/patrol
+				else
+					chosen_type = /datum/bounty/item/contraband
+			if(CIV_JOB_DRINK)
+				if(prob(50))
+					chosen_type = /datum/bounty/reagent/simple_drink
+				else
+					chosen_type = /datum/bounty/reagent/complex_drink
+			if(CIV_JOB_CHEM)
+				if(prob(50))
+					chosen_type = /datum/bounty/reagent/chemical_simple
+				else
+					chosen_type = /datum/bounty/reagent/chemical_complex
+			if(CIV_JOB_MED_VIRO)
+				if(prob(75))
+					chosen_type = pick(subtypesof(/datum/bounty/item/medical))
+				else
+					chosen_type = pick(subtypesof(/datum/bounty/virus))
+			if(CIV_JOB_SCI)
+				if(prob(50))
+					chosen_type = pick(subtypesof(/datum/bounty/item/science))
+				else
+					chosen_type = pick(subtypesof(/datum/bounty/item/slime))
+			if(CIV_JOB_ENG)
+				chosen_type = pick(subtypesof(/datum/bounty/item/engineering))
+			if(CIV_JOB_MINE)
+				chosen_type = pick(subtypesof(/datum/bounty/item/mining))
+			if(CIV_JOB_MED)
+				chosen_type = pick(subtypesof(/datum/bounty/item/medical))
+			if(CIV_JOB_GROW)
+				chosen_type = pick(subtypesof(/datum/bounty/item/botany))
+			if(CIV_JOB_ATMOS)
+				chosen_type = pick(subtypesof(/datum/bounty/item/atmospherics))
+			if(CIV_JOB_BITRUN)
+				chosen_type = pick(subtypesof(/datum/bounty/item/bitrunning))
+			// NOVA EDIT ADDITION START - GHOST BOUNTIES #5738
+			if(CIV_JOB_VIRO)
+				return pick(subtypesof(/datum/bounty/virus))
+			if(DS2_JOB_ENFORCER)
+				chosen_type = pick(subtypesof(/datum/bounty/item/ds2))
+			if(DS2_JOB_ENGINEER)
+				chosen_type = pick(subtypesof(/datum/bounty/item/ds2_engie) + subtypesof(/datum/bounty/item/ds2))
+			if(DS2_JOB_SERVICE)
+				chosen_type = pick(subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/shared_botany) + subtypesof(/datum/bounty/item/ds2))
+			if(DS2_JOB_MECHANICAL)
+				chosen_type = pick(subtypesof(/datum/bounty/item/mech) + subtypesof(/datum/bounty/item/ds2))
+			if(DS2_JOB_COMMAND)
+				chosen_type = pick(subtypesof(/datum/bounty/item/ds2) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/ds2))
+			if(DYNE_JOB_MINING)
+				chosen_type = pick(subtypesof(/datum/bounty/item/mining) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
+			if(DYNE_JOB_SCIENCE)
+				chosen_type = pick(subtypesof(/datum/bounty/item/interdyne_med) + subtypesof(/datum/bounty/item/interdyne_slime) + subtypesof(/datum/bounty/interdyne_pill/simple_pill) + subtypesof(/datum/bounty/interdyne_reagent/chemical_simple) + subtypesof(/datum/bounty/interdyne_reagent/chemical_complex) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
+			if(DYNE_JOB_COMMAND)
+				chosen_type = pick(subtypesof(/datum/bounty/item/interdyne_med) + subtypesof(/datum/bounty/item/interdyne_slime) + subtypesof(/datum/bounty/interdyne_pill/simple_pill) + subtypesof(/datum/bounty/interdyne_reagent/chemical_simple) + subtypesof(/datum/bounty/interdyne_reagent/chemical_complex) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/mining))
+			if(TARKON_JOB_CREW)
+				chosen_type = pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
+			if(TARKON_JOB_COMMAND)
+				chosen_type = pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
+			// NOVA EDIT ADDITION END #5738
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Share the ID trim selector.
+		chosen_type = job_bounty_type(bounty_num)
+		// APHELION EDIT ADDITION END
 		bounty_ref = new chosen_type
 		if(bounty_ref.can_get())
 			bounty_succeeded = TRUE

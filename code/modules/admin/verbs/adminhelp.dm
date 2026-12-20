@@ -530,6 +530,9 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	state = AHELP_RESOLVED
 	GLOB.ahelp_tickets.ListInsert(src)
 
+	/* // APHELION EDIT REMOVAL START
+	addtimer(CALLBACK(initiator, TYPE_PROC_REF(/client, giveadminhelpverb)), 5 SECONDS)
+	*/ // APHELION EDIT REMOVAL END
 	// APHELION EDIT ADDITION START - Logout clears the ticket's client.
 	if(initiator)
 		addtimer(CALLBACK(initiator, TYPE_PROC_REF(/client, giveadminhelpverb)), 5 SECONDS)
