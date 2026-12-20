@@ -37,6 +37,10 @@
 /obj/structure/window/reinforced/fulltile/baking_lodge,
 /turf/open/floor/wood,
 /area/christmas_planet/lodge)
+"al" = (
+/obj/machinery/telecomms/relay/preset/auto,
+/turf/open/misc/snow/actually_safe/christmas_planet,
+/area/christmas_planet)
 "am" = (
 /obj/structure/window/reinforced/fulltile,
 /turf/open/floor/wood,
@@ -10744,7 +10748,7 @@ aa
 "}
 (97,1,1) = {"
 aa
-Ch
+al
 aa
 Ja
 aa
