@@ -24,7 +24,7 @@
 	name = "Bring Me a Figgy Pudding"
 	desc = "Helped Figgy polish off a three-course Christmas dinner."
 	database_id = "Figgy Pudding"
-	icon = 'modular_aphelion/modules/christmas_planet/icons/figgy.dmi'
+	icon = 'modular_aphelion/modules/christmas_planet/icons/achievements.dmi'
 	icon_state = "pudding"
 
 /mob/living/basic/pet/winter_stoat
