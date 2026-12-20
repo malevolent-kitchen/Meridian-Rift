@@ -1,6 +1,10 @@
 /// The Atrocinator should stop under a lattice, but still lift its wearer through an open shaft.
 /datum/unit_test/atrocinator_lattice/Run()
-	var/datum/turf_reservation/shaft = SSmapping.request_turf_block_reservation(1, 1, 3, turf_type_override = /turf/open/indestructible)
+	var/datum/turf_reservation/shaft = SSmapping.request_turf_block_reservation(
+		1, 1, 3,
+		reservation_type = /datum/turf_reservation/atrocinator_test,
+		turf_type_override = /turf/open/indestructible,
+	)
 	TEST_ASSERT_NOTNULL(shaft, "Could not reserve three connected levels.")
 	allocated += shaft
 	var/turf/lower = shaft.bottom_left_turfs[3]
@@ -40,3 +44,10 @@
 	TEST_ASSERT_EQUAL(wearer.can_z_move(UP, z_move_flags = ZMOVE_FALL_FLAGS|ZMOVE_IGNORE_OBSTACLES), upper, "Ignoring obstacles should allow passage through the lattice.")
 	module.deactivate(wearer)
 	TEST_ASSERT_EQUAL(wearer.loc, lower, "The wearer did not fall back through the open shaft.")
+
+/// Atmos can run at CHECK_TICK while the next level of a reservation is being found.
+/datum/turf_reservation/atrocinator_test/_reserve_area(width, height, zlevel)
+	. = ..()
+	if(. && length(bottom_left_turfs) == 1)
+		var/turf/first_level = bottom_left_turfs[1]
+		first_level.immediate_calculate_adjacent_turfs()
