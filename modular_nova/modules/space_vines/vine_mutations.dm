@@ -90,16 +90,22 @@
 	if(!istype(current_turf))
 		return
 
-	var/datum/gas_mixture/gas_mix = current_turf.air
-	if(!gas_mix.moles[/datum/gas/carbon_dioxide])
+	var/available_co2 = current_turf.air?.moles[/datum/gas/carbon_dioxide]
+	if(!available_co2)
 		return
 
-	var/moles_to_replace = GAS_MUTATION_REMOVAL_MULTIPLIER * vine_object.growth_stage
-	gas_mix.moles[/datum/gas/carbon_dioxide] = max(gas_mix.moles[/datum/gas/carbon_dioxide] - moles_to_replace, 0)
-	gas_mix.garbage_collect()
+	var/moles_to_replace = min(available_co2, GAS_MUTATION_REMOVAL_MULTIPLIER * vine_object.growth_stage)
+	if(moles_to_replace <= 0)
+		return
 
-	var/happy_atmos = "oxygen=[moles_to_replace];TEMP=296"
-	current_turf.atmos_spawn_air(happy_atmos)
+	current_turf.air.set_gas(/datum/gas/carbon_dioxide, available_co2 - moles_to_replace)
+	// Merge oxygen at 296 K without caching a gas string for every fractional amount.
+	var/datum/gas_mixture/oxygen = new
+	oxygen.temperature = 296
+	oxygen.moles[/datum/gas/oxygen] = moles_to_replace
+	current_turf.air.merge(oxygen)
+	current_turf.archive()
+	SSair.add_to_active(current_turf)
 
 #undef MUTATION_HEAL_AMOUNT_CROSS
 #undef MUTATION_HEAL_AMOUNT_EAT

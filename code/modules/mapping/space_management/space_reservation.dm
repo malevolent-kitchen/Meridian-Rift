@@ -39,6 +39,7 @@
 	pre_cordon_distance = 7
 
 /datum/turf_reservation/proc/Release()
+	z_size = 0 // APHELION EDIT ADDITION - no levels remain after release
 	bottom_left_turfs.Cut()
 	top_right_turfs.Cut()
 
@@ -198,7 +199,7 @@
 	return TRUE
 
 /datum/turf_reservation/proc/reserve(width, height, z_size, z_reservation)
-	src.z_size = z_size
+	// src.z_size = z_size // APHELION EDIT REMOVAL - Wait until every level has bounds.
 	var/failed_reservation = FALSE
 	for(var/_ in 1 to z_size)
 		if(!_reserve_area(width, height, z_reservation))
@@ -209,6 +210,7 @@
 		Release()
 		return FALSE
 
+	src.z_size = z_size // APHELION EDIT ADDITION - Atmos can run between calls to _reserve_area().
 	generate_cordon()
 	return TRUE
 
