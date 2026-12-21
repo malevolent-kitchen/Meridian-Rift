@@ -5,6 +5,8 @@
 #define BEAM_MAX_SETUPS_WITH_POOLED_VISUALS 64
 /// Max visuals we pool per setup
 #define BEAM_MAX_POOLED_VISUALS_PER_SETUP 4
+/// Covers an eight-tile diagonal. Longer lines keep separate sprites for visibility outside the middle tile's view.
+#define BEAM_MAX_STRIP_TILES 12
 // APHELION EDIT ADDITION END
 
 /** # Beam Datum and Effect
@@ -44,7 +46,7 @@
 	// APHELION EDIT CHANGE START - BEAMS - ORIGINAL: var/obj/effect/ebeam/visuals
 	///Private: they go to the next beam with our setup (see Destroy()), so a holder would end up showing that beam
 	VAR_PRIVATE/obj/effect/ebeam/visuals
-	///TRUE once fade_out() changed our visuals, so they can't be pooled
+	///TRUE once a fade or a continuous strip changed our visuals, so they can't be pooled
 	VAR_PRIVATE/visuals_changed = FALSE
 	///TRUE while relay_clicks() has us registered on our visuals (see Destroy())
 	VAR_PRIVATE/relaying_clicks = FALSE
@@ -114,6 +116,8 @@
 	var/allowed_reuse_flags = BEAM_REUSE_ALL
 	///Which BEAM_REUSE_* flags we use, worked out in Start() from our beam type and segment type
 	VAR_PRIVATE/reuse_flags = NONE
+	/// Middle segment showing the continuous sprite. All segments still participate in crossing checks.
+	VAR_PRIVATE/obj/effect/ebeam/strip_anchor
 	// APHELION EDIT ADDITION END
 
 /datum/beam/New(
@@ -277,6 +281,7 @@
 /datum/beam/Destroy()
 	QDEL_LIST(elements)
 	// APHELION EDIT CHANGE START - BEAMS - ORIGINAL: QDEL_NULL(visuals)
+	strip_anchor = null
 	// Our own relay holds them too, and the refcount below has to read 1
 	if(relaying_clicks)
 		UnregisterSignal(visuals, COMSIG_CLICK)
@@ -324,40 +329,77 @@
 	visuals_changed = TRUE
 	animate(visuals, alpha = 0, time = time)
 
-/// Round the two corners of each joint once. Rounding sprite centers independently can leave a gap.
-/// The transform fits each sprite between joints without moving its turf or changing its pixel offsets.
-/datum/beam/proc/get_segment_transforms(angle, dir_x, dir_y, beam_length)
+/// Fade the last four visible rows, or fewer for a short tip.
+/datum/beam/proc/fade_beam_tip(icon/sprite, cut_row)
 	PRIVATE_PROC(TRUE)
-	var/static/list/by_angle = list()
-	var/key = num2text(angle, 9)
-	var/list/transforms = by_angle[key]
-	var/count = ceil(beam_length / 32)
-	if(!transforms)
-		if(length(by_angle) >= 64)
-			by_angle.Cut(1, 2)
-		transforms = list()
-		by_angle[key] = transforms
-	else if(length(transforms) >= count)
-		return transforms
+	var/fade_height = min(4, cut_row - 1)
+	if(fade_height <= 0)
+		return
+	var/icon/alpha_mask = cut_row > ICON_SIZE_Y ? new /icon(sprite) : new /icon(icon, icon_state)
+	alpha_mask.DrawBox(rgb(255, 255, 255, 255), 1, 1, ICON_SIZE_X, max(ICON_SIZE_Y, cut_row - 1))
+	for(var/row in cut_row - fade_height to cut_row - 1)
+		var/row_alpha = round(255 * (cut_row - row) / (fade_height + 1), 1)
+		alpha_mask.DrawBox(rgb(255, 255, 255, row_alpha), 1, row, ICON_SIZE_X, row)
+	if(cut_row <= ICON_SIZE_Y)
+		alpha_mask.DrawBox(null, 1, cut_row, ICON_SIZE_X, ICON_SIZE_Y)
+	sprite.Blend(alpha_mask, ICON_MULTIPLY)
 
-	// The beam starts one pixel past the origin. Snap its half-width once along the perpendicular.
-	var/width_x = round(16 * dir_y, 1) / 16
-	var/width_y = -round(16 * dir_x, 1) / 16
-	var/start = length(transforms) * 32
-	var/joint_x = round((start + 1) * dir_x, 1)
-	var/joint_y = round((start + 1) * dir_y, 1)
-	for(var/offset in start to beam_length - 1 step 32)
-		var/next_x = round((offset + 33) * dir_x, 1)
-		var/next_y = round((offset + 33) * dir_y, 1)
-		var/center_x = round(dir_x + dir_x * (offset + 16), 1)
-		var/center_y = round(dir_y + dir_y * (offset + 16), 1)
-		transforms += matrix(
-			width_x, (next_x - joint_x) / 32, (joint_x + next_x) / 2 - center_x,
-			width_y, (next_y - joint_y) / 32, (joint_y + next_y) / 2 - center_y,
-		)
-		joint_x = next_x
-		joint_y = next_y
-	return transforms
+/// Cache whole repeats of the animated DMI. Drawing them as one image keeps joints closed even mid-glide.
+/datum/beam/proc/get_strip_icon(tiles, fade_tip)
+	PRIVATE_PROC(TRUE)
+	var/static/list/strips = list()
+	var/key = "[icon_state]|[tiles]|[fade_tip]"
+	if(strips[key])
+		return strips[key]
+
+	var/icon/tile = new(icon, icon_state)
+	var/icon/strip = new(tile)
+	var/height = tiles * ICON_SIZE_Y
+	strip.Crop(1, 1, ICON_SIZE_X, height)
+	for(var/row in ICON_SIZE_Y + 1 to height step ICON_SIZE_Y)
+		strip.Blend(tile, ICON_OVERLAY, 1, row)
+	if(fade_tip)
+		fade_beam_tip(strip, height + 1)
+	strips[key] = fcopy_rsc(strip)
+	return strips[key]
+
+/// Show the entire strip on the middle segment so its visual and its emissive move together.
+/datum/beam/proc/show_strip(obj/effect/ebeam/anchor, tiles, beam_length)
+	PRIVATE_PROC(TRUE)
+	if(strip_anchor != anchor)
+		if(!QDELETED(strip_anchor))
+			strip_anchor.vis_contents -= visuals
+		strip_anchor = anchor
+		anchor.layer = beam_layer
+		anchor.vis_contents += visuals
+
+	var/height = tiles * ICON_SIZE_Y
+	var/fade_tip = !!(beam_length % ICON_SIZE_Y)
+	var/strip_icon = get_strip_icon(tiles, fade_tip)
+	var/plane_offset = GET_TURF_PLANE_OFFSET(anchor)
+	if(visuals.icon != strip_icon || plane_offset != shared_emissives_plane_offset)
+		visuals_changed = TRUE
+		visuals.icon = strip_icon
+		visuals.icon_state = ""
+		visuals.pixel_y = (ICON_SIZE_Y - height) / 2
+		if(emissive)
+			visuals.cut_overlays()
+			visuals.add_overlay(emissive_appearance(strip_icon, "", anchor, alpha = alpha * emissive_alpha / 255, effect_type = emissive))
+		shared_emissives_plane_offset = plane_offset
+
+	if(anim_duration)
+		animate(visuals)
+	anchor.alpha = alpha
+
+/// A full tile starts one pixel past the origin. A cropped tip ends one pixel earlier.
+/datum/beam/proc/strip_transform(height, beam_length, start_x, start_y, dir_x, dir_y)
+	PRIVATE_PROC(TRUE)
+	var/span = beam_length - !!(beam_length % ICON_SIZE_Y)
+	var/center = 1 + span / 2
+	return matrix(
+		dir_y, dir_x * span / height, start_x - strip_anchor.x * ICON_SIZE_X + dir_x * center,
+		-dir_x, dir_y * span / height, start_y - strip_anchor.y * ICON_SIZE_Y + dir_y * center,
+	)
 
 // These are macros instead of procs to save a proc call per segment, since Draw() runs a lot
 
@@ -367,11 +409,6 @@
 	var/segment_pixel_x_on_turf = (delta_x == 0) ? 0 : round(sin_angle + sin_angle * (segment_start + 16), 1);\
 	var/segment_pixel_y_on_turf = (delta_y == 0) ? 0 : round(cos_angle + cos_angle * (segment_start + 16), 1);\
 	var/segment_index = segment_start / 32 + 1;\
-	var/matrix/segment_transform = transforms ? transforms[segment_index] : rot_matrix;\
-	var/matrix/from_transform = old_rot_matrix;\
-	if(old_transforms && segment_start < old_length) {\
-		from_transform = old_transforms[segment_index];\
-	}\
 	var/final_x = start_atom.x;\
 	var/final_y = start_atom.y;\
 	if(abs(segment_pixel_x_on_turf) > 32) {\
@@ -391,7 +428,7 @@
 	var/new_pixel_x = origin_px + segment_pixel_x_on_turf;\
 	var/new_pixel_y = origin_py + segment_pixel_y_on_turf;\
 	if(animate_time) {\
-		var/old_distance = (old_transforms && segment_start < old_length) ? segment_start + 17 : min(segment_start + 16, old_length);\
+		var/old_distance = min(segment_start + 16, old_length);\
 		segment.pixel_x = round(old_origin_world_x + old_sin * old_distance, 1) - final_x * ICON_SIZE_X;\
 		segment.pixel_y = round(old_origin_world_y + old_cos * old_distance, 1) - final_y * ICON_SIZE_Y;\
 		if(segment_start >= old_length) {\
@@ -399,7 +436,7 @@
 			animate(segment, alpha = alpha, time = animate_time, flags = ANIMATION_PARALLEL);\
 		}\
 		if(old_rot_matrix) {\
-			animate(segment, pixel_x = new_pixel_x, pixel_y = new_pixel_y, transform = segment_transform, time = animate_time, flags = ANIMATION_PARALLEL);\
+			animate(segment, pixel_x = new_pixel_x, pixel_y = new_pixel_y, transform = rot_matrix, time = animate_time, flags = ANIMATION_PARALLEL);\
 		} else {\
 			animate(segment, pixel_x = new_pixel_x, pixel_y = new_pixel_y, time = animate_time, flags = ANIMATION_PARALLEL);\
 		}\
@@ -512,13 +549,23 @@
 	var/angle = delta_to_angle(delta_x, delta_y)
 	var/sin_angle = sin(angle)
 	var/cos_angle = cos(angle)
-	var/continuous = icon == 'icons/effects/beam.dmi' && (icon_state == "medbeam" || icon_state == "b_beam")
-	var/list/transforms
-	var/list/old_transforms
-	if(continuous && delta_x && delta_y && beam_length > 32)
-		transforms = get_segment_transforms(angle, sin_angle, cos_angle, beam_length)
-	var/matrix/rot_matrix = matrix()
-	rot_matrix.Turn(angle)
+	var/strip_tiles = 0
+	if(beam_length > ICON_SIZE_Y && beam_length <= BEAM_MAX_STRIP_TILES * ICON_SIZE_Y && type == /datum/beam && icon == 'icons/effects/beam.dmi')
+		if((icon_state == "medbeam" && beam_type == /obj/effect/ebeam/medical) || (icon_state == "b_beam" && beam_type == /obj/effect/ebeam))
+			strip_tiles = round(beam_length / ICON_SIZE_Y, 1)
+	var/was_strip = !isnull(strip_anchor)
+	var/matrix/rot_matrix
+	if(!strip_tiles)
+		rot_matrix = matrix()
+		rot_matrix.Turn(angle)
+		if(was_strip)
+			animate(visuals)
+			visuals.cut_overlays()
+			visuals.transform = null
+			visuals.pixel_y = 0
+			set_up_effect(visuals, icon_state)
+			strip_anchor = null
+			shared_emissives = null
 	var/turf/origin_turf = get_turf(origin)
 
 	var/old_origin_world_x
@@ -538,10 +585,11 @@
 		// Snap sharp turns instead of interpolating through a collapsed matrix.
 		var/angle_delta = abs(angle - old_angle)
 		if(min(angle_delta, 360 - angle_delta) < 90)
-			old_rot_matrix = matrix()
-			old_rot_matrix.Turn(old_angle)
-			if(continuous && old_beam_delta.x && old_beam_delta.y && old_length > 32)
-				old_transforms = get_segment_transforms(old_angle, old_sin, old_cos, old_length)
+			if(!strip_tiles)
+				old_rot_matrix = matrix()
+				old_rot_matrix.Turn(old_angle)
+		else if(strip_tiles)
+			animate_time = 0
 	// APHELION EDIT ADDITION END
 
 	var/list/old_elements = elements
@@ -622,7 +670,7 @@
 	*/ // APHELION EDIT REMOVAL END
 	// APHELION EDIT ADDITION START - BEAMS
 	// Use the shared emissives for our emissive setup if our types allow it, instead of building an emissive overlay for every segment every Draw()
-	if(emissive && (reuse_flags & BEAM_REUSE_SHARED_EMISSIVES))
+	if(!strip_tiles && emissive && (reuse_flags & BEAM_REUSE_SHARED_EMISSIVES))
 		var/origin_plane_offset = GET_TURF_PLANE_OFFSET(origin_turf)
 		if(isnull(shared_emissives) || origin_plane_offset != shared_emissives_plane_offset)
 			shared_emissives_plane_offset = origin_plane_offset
@@ -631,10 +679,11 @@
 	var/reused_prefix = 0
 	var/list/reused_old_segment_indexes
 	// If our types allow it, reuse an old segment when a new one lands on its turf
-	if(old_count && (reuse_flags & BEAM_REUSE_OLD_SEGMENTS))
+	var/same_renderer = was_strip == !!strip_tiles
+	if(old_count && same_renderer && (reuse_flags & BEAM_REUSE_OLD_SEGMENTS))
 		var/reusable_old_segment_count = old_count
 		// If the beam got shorter, its old tail fades out further down. Only reuse segments the new beam still covers, so the tail is left to fade
-		if(animate_time && progress >= 1)
+		if(!strip_tiles && animate_time && progress >= 1)
 			reusable_old_segment_count = min(old_count, ceil(beam_length / 32))
 		var/list/old_segment_index_by_turf
 
@@ -676,7 +725,9 @@
 			var/is_reused_old_segment = !isnull(segment)
 			// TRUE if it still shows our visuals from the last Draw()
 			var/is_showing_our_visuals = FALSE
-			if(is_reused_old_segment)
+			if(!is_reused_old_segment)
+				segment = new beam_type(origin_turf, src)
+			else if(!strip_tiles)
 				// Undo what the last Draw() did to a reused segment so it ends up exactly like a new one
 				if(anim_duration)
 					animate(segment)
@@ -689,9 +740,11 @@
 					segment.color = initial(segment.color)
 				else
 					is_showing_our_visuals = TRUE
-			else
-				segment = new beam_type(origin_turf, src)
 			new_elements += segment
+			if(strip_tiles)
+				if(!is_reused_old_segment)
+					segment.forceMove(destination_turf)
+				continue
 
 			var/terminal_icon = null
 			if(segment_start + 32 > beam_length)
@@ -702,7 +755,7 @@
 				segment.color = beam_color
 			else if(!is_showing_our_visuals)
 				set_subsegment_appearance(segment)
-			segment.transform = from_transform || segment_transform
+			segment.transform = old_rot_matrix || rot_matrix
 
 			if(!is_reused_old_segment)
 				segment.forceMove(destination_turf)
@@ -726,6 +779,10 @@
 				break
 			var/obj/effect/ebeam/segment = new beam_type(origin_turf, src)
 			new_elements += segment
+			if(strip_tiles)
+				BEAM_DECLARE_SEGMENT_POSITION(origin_turf)
+				segment.forceMove(locate(final_x, final_y, origin_turf.z))
+				continue
 
 			var/terminal_icon = null
 			if(segment_start + 32 > beam_length)
@@ -735,7 +792,7 @@
 			else
 				set_subsegment_appearance(segment)
 			BEAM_DECLARE_SEGMENT_POSITION(segment)
-			segment.transform = from_transform || segment_transform
+			segment.transform = old_rot_matrix || rot_matrix
 
 			segment.forceMove(locate(final_x, final_y, segment.z))
 			BEAM_PLACE_AND_ANIMATE_SEGMENT()
@@ -756,7 +813,18 @@
 	// Fade out extra segments before deleting them so shrinking the beam does not pop the tail.
 	// var/old_count = length(old_elements) // APHELION EDIT REMOVAL - BEAMS
 	var/new_count = length(new_elements)
-	if(animate_time && old_count > new_count && progress >= 1)
+	// APHELION EDIT ADDITION START - BEAMS
+	if(strip_tiles)
+		show_strip(new_elements[ceil(new_count / 2)], strip_tiles, beam_length)
+		var/height = strip_tiles * ICON_SIZE_Y
+		var/matrix/destination = strip_transform(height, beam_length, origin_world.x, origin_world.y, sin_angle, cos_angle)
+		if(animate_time && old_length)
+			visuals.transform = strip_transform(height, old_length, old_origin_world_x, old_origin_world_y, old_sin, old_cos)
+			animate(visuals, transform = destination, time = animate_time, flags = ANIMATION_LINEAR_TRANSFORM)
+		else
+			visuals.transform = destination
+	// APHELION EDIT ADDITION END
+	if(!strip_tiles && !was_strip && animate_time && old_count > new_count && progress >= 1) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: if(animate_time && old_count > new_count && progress >= 1)
 		/* // APHELION EDIT REMOVAL START - BEAMS
 		for(var/i in 1 to new_count)
 			qdel(old_elements[i])
@@ -863,17 +931,7 @@
 			return terminal_icons_for_state[cut_row]
 	var/icon/terminal_icon = new(icon, icon_state)
 	terminal_icon.DrawBox(null, 1, cut_row, 32, 32)
-	var/fade_height = min(4, cut_row - 1)
-	if(fade_height > 0)
-		var/icon/alpha_mask = new(icon, icon_state)
-		alpha_mask.DrawBox(rgb(255, 255, 255, 255), 1, 1, 32, 32)
-		var/band_start = cut_row - fade_height
-		for(var/row in band_start to cut_row - 1)
-			var/from_tip = (cut_row - 1) - row // 0 at the tip row, fade_height-1 furthest back
-			var/row_alpha = round(255 * (from_tip + 1) / (fade_height + 1), 1)
-			alpha_mask.DrawBox(rgb(255, 255, 255, row_alpha), 1, row, 32, row)
-		alpha_mask.DrawBox(null, 1, cut_row, 32, 32)
-		terminal_icon.Blend(alpha_mask, ICON_MULTIPLY)
+	fade_beam_tip(terminal_icon, cut_row)
 	var/cropped_icon = fcopy_rsc(terminal_icon)
 	if(!icon_file_key)
 		return cropped_icon
@@ -1183,4 +1241,5 @@
 #undef BEAM_FULL_SEGMENT_EMISSIVE_INDEX
 #undef BEAM_MAX_SETUPS_WITH_POOLED_VISUALS
 #undef BEAM_MAX_POOLED_VISUALS_PER_SETUP
+#undef BEAM_MAX_STRIP_TILES
 // APHELION EDIT ADDITION END

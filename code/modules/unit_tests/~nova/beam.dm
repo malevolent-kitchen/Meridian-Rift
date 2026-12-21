@@ -67,26 +67,44 @@
 	qdel(tool)
 	TEST_ASSERT(QDELETED(beam) && QDELETED(first), "Deleting an endpoint left a reused segment behind.")
 
-/// Adjacent sprites must share both corners of their common edge, even on shallow diagonals.
+/// Keep a crossing target on every beam tile while drawing just one continuous sprite.
 /datum/unit_test/beam_diagonal_joints/Run()
 	var/obj/item/wrench/start = EASY_ALLOCATE()
 	var/obj/item/wrench/end = allocate(/obj/item/wrench, get_step(run_loc_floor_bottom_left, EAST))
 	for(var/state in list("medbeam", "b_beam"))
-		var/datum/beam/line = new(start, end, icon_state = state, animate = FALSE)
+		var/segment_type = state == "medbeam" ? /obj/effect/ebeam/medical : /obj/effect/ebeam
+		var/datum/beam/line = new(start, end, icon_state = state, beam_type = segment_type, animate = FALSE)
 		line.Start()
-		for(var/list/offset as anything in list(list(256, 64), list(256, -32), list(-128, 128), list(75, 100)))
+		for(var/list/offset as anything in list(list(256, 64), list(64, 0), list(256, -32), list(-128, 128), list(75, 100), list(384, 0)))
 			end.pixel_x = offset[1] - ICON_SIZE_X
 			end.pixel_y = offset[2]
 			line.Draw()
-			TEST_ASSERT(length(line.elements) > 1, "Missing segments for [state].")
-			var/matrix/previous
+			var/distance = round(sqrt(offset[1] ** 2 + offset[2] ** 2))
+			TEST_ASSERT_EQUAL(length(line.elements), ceil(distance / ICON_SIZE_Y), "[state] lost crossing checks.")
+			var/shown = 0
 			for(var/obj/effect/ebeam/part as anything in line.elements)
-				var/matrix/current = part.transform
-				current.c += part.x * ICON_SIZE_X + part.pixel_x
-				current.f += part.y * ICON_SIZE_Y + part.pixel_y
-				if(previous)
-					for(var/side in list(-16, 16))
-						TEST_ASSERT_EQUAL(previous.c + side * previous.a + 16 * previous.b, current.c + side * current.a - 16 * current.b, "[state] has a horizontal seam.")
-						TEST_ASSERT_EQUAL(previous.f + side * previous.d + 16 * previous.e, current.f + side * current.d - 16 * current.e, "[state] has a vertical seam.")
-				previous = current
+				TEST_ASSERT(istype(part, segment_type) && part.owner == line && isturf(part.loc), "[state] lost a crossing target.")
+				shown += length(part.vis_contents)
+			TEST_ASSERT_EQUAL(shown, 1, "[state] must have one continuous sprite.")
+			var/obj/effect/ebeam/middle = line.elements[ceil(length(line.elements) / 2)]
+			var/obj/effect/ebeam/sprite = middle.vis_contents[1]
+			var/matrix/pose = sprite.transform
+			var/icon/strip = icon(sprite.icon)
+			var/half = strip.Height() / 2
+			var/center_x = pose.c + (middle.x - start.x) * ICON_SIZE_X
+			var/center_y = pose.f + (middle.y - start.y) * ICON_SIZE_Y + sprite.pixel_y + half - ICON_SIZE_Y / 2
+			TEST_ASSERT(abs(center_x - pose.b * half) < 1.1 && abs(center_y - pose.e * half) < 1.1, "[state] detached from its origin.")
+			TEST_ASSERT(abs(center_x + pose.b * half - offset[1]) < 1.1 && abs(center_y + pose.e * half - offset[2]) < 1.1, "[state] missed its target.")
+
+		end.pixel_x = 12 * ICON_SIZE_X
+		end.pixel_y = 0
+		line.Draw()
+		for(var/obj/effect/ebeam/part as anything in line.elements)
+			TEST_ASSERT_EQUAL(length(part.vis_contents), 1, "A long [state] should be visible beyond the middle tile's view.")
+		end.pixel_x = 0
+		line.Draw()
+		var/obj/effect/ebeam/first = line.elements[1]
+		var/obj/effect/ebeam/restored = first.vis_contents[1]
+		TEST_ASSERT_EQUAL(restored.icon_state, state, "A single tile retained the strip.")
+		TEST_ASSERT_EQUAL(restored.pixel_y, 0, "A single tile retained the strip offset.")
 		qdel(line)
