@@ -75,12 +75,19 @@
 		temperature = initial_temperature
 		gas -= "TEMP"
 	mix.Cut()
-	// APHELION EDIT CHANGE START - Only store registered gases. gas_id2path also accepts gas paths.
+	/* // APHELION EDIT REMOVAL START
+	for(var/id, value in gas)
+		var/path = id
+		if(!ispath(path))
+			path = gas_id2path(path) //a lot of these strings can't have embedded expressions (especially for mappers), so support for IDs needs to stick around
+		mix[path] = text2num(value)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Only store registered gases.
 	for(var/id, value in gas)
 		var/path = gas_id2path(id)
 		if(path)
 			mix[path] = text2num(value)
-	// APHELION EDIT CHANGE END
+	// APHELION EDIT ADDITION END
 
 	var/list/cached_moles = moles
 	var/list/cached_moles_archive = moles_archive
