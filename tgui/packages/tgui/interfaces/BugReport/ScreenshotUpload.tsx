@@ -1,17 +1,16 @@
 // THIS IS AN APHELION UI FILE
 
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from 'tgui-core/components';
 import {
-  type CaptureRequest,
-  requestUiSnapshot,
+  offerPastedImage,
+  withdrawPastedImage,
 } from '../../capture/controller';
 import { MAX_SIDE } from '../../capture/dom-snapshot';
 import type { PictureActions } from './pictures';
 import { ReportButton } from './ReportButton';
 import { say } from './strings';
-
-let pasteId = 0;
+import type { ReportLimits, ReportPicture } from './types';
 
 /** Decode only the image from the paste event. A copied URL or file path is never fetched. */
 async function clipboardImage(file: File) {
@@ -32,95 +31,81 @@ async function clipboardImage(file: File) {
 
 export function ScreenshotUpload(props: {
   actions: PictureActions;
-  hasFile: boolean;
+  pictures: ReportPicture[];
   uploadsLeft: number;
-  uploads: number;
+  limits: ReportLimits;
   limitId: string;
   fullId?: string;
   busy: boolean;
 }) {
-  const { actions, hasFile, uploadsLeft, uploads, limitId, fullId, busy } =
+  const { actions, pictures, uploadsLeft, limits, limitId, fullId, busy } =
     props;
+  const { uploads, uploadBytes } = limits;
+  const maxMB = uploadBytes / (1024 * 1024);
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
-  const pending = useRef<{ id: number; canvas?: HTMLCanvasElement } | null>(
-    null,
+  const hasFile = pictures.some((picture) => picture.source === 'file');
+  const pasting = pictures.some(
+    (picture) =>
+      picture.source === 'file' &&
+      (picture.state === 'waiting' || picture.state === 'uploading'),
   );
   const preparing = reading || actions.working('paste');
   const canAdd = !fullId && uploadsLeft > 0;
   const locked = !canAdd || busy || preparing || actions.working('file');
 
-  // Let the browser paste, but keep the V key out of the game's key bindings.
-  useEffect(() => {
+  // The listener lives for the page, but the form can change while an image decodes.
+  const latest = useRef({ actions, locked });
+  latest.current = { actions, locked };
+  useLayoutEffect(() => {
+    let left = false;
+    let decoding = false;
+
+    // Let the browser paste, but keep the V key out of the game's key bindings.
     function keepPaste(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.code === 'KeyV') {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v') {
         event.stopPropagation();
       }
     }
-    window.addEventListener('keydown', keepPaste, true);
-    return () => {
-      pending.current = null;
-      window.removeEventListener('keydown', keepPaste, true);
-    };
-  }, []);
 
-  // A late reply must never open the preview for a different paste.
-  useEffect(() => {
-    return Byond.subscribeTo(
-      'bug-report/paste',
-      (request: CaptureRequest & { pasteId: number }) => {
-        const image = pending.current;
-        if (!image?.canvas || image.id !== request.pasteId) {
-          Byond.sendMessage('bug-report/capture-cancel', {
-            nonce: request.nonce,
-          });
-          return;
-        }
-        pending.current = null;
-        requestUiSnapshot(request, image.canvas);
-      },
-    );
-  }, []);
-
-  useEffect(() => {
-    if (locked) return;
-    pending.current = null;
     async function paste(event: ClipboardEvent) {
+      if (latest.current.locked || decoding) return;
       const files = event.clipboardData?.files;
-      if (pending.current) return;
-      if (!files?.length) {
-        setError(say('p2.invalid'));
-        return;
-      }
-      event.preventDefault();
-      const file = files[0];
+      if (files?.length) event.preventDefault();
       if (
-        files.length !== 1 ||
-        !/^image\/(png|jpeg|webp)$/.test(file.type) ||
-        file.size > 10 * 1024 * 1024
+        files?.length !== 1 ||
+        !/^image\/(png|jpeg|webp)$/.test(files[0].type) ||
+        files[0].size > uploadBytes
       ) {
-        setError(say('p2.invalid'));
+        setError(say('p2.invalid', { maxMB }));
         return;
       }
       setError('');
-      const id = ++pasteId;
-      pending.current = { id };
+      decoding = true;
       setReading(true);
       try {
-        const canvas = await clipboardImage(file);
-        if (pending.current?.id !== id) return;
-        pending.current.canvas = canvas;
+        const canvas = await clipboardImage(files[0]);
+        if (left) return;
+        const { actions } = latest.current;
         actions.pressed('paste');
-        actions.paste(id);
+        actions.paste(offerPastedImage(canvas));
       } catch {
         setError(say('p2.unreadable'));
       } finally {
+        decoding = false;
         setReading(false);
       }
     }
+
+    window.addEventListener('keydown', keepPaste, true);
     document.addEventListener('paste', paste);
-    return () => document.removeEventListener('paste', paste);
-  }, [actions, locked]);
+    return () => {
+      left = true;
+      withdrawPastedImage();
+      window.removeEventListener('keydown', keepPaste, true);
+      document.removeEventListener('paste', paste);
+    };
+  }, [uploadBytes, maxMB]);
 
   return (
     <div className="BugReport__card BugReport__upload">
@@ -150,7 +135,9 @@ export function ScreenshotUpload(props: {
           {say(hasFile ? 'p2.another' : 'p2.file')}
         </ReportButton>
       </div>
-      {canAdd && <div className="BugReport__hint">{say('p2.hint')}</div>}
+      {canAdd && (
+        <div className="BugReport__hint">{say('p2.hint', { maxMB })}</div>
+      )}
       <div className="BugReport__limitLine" id={limitId} aria-live="polite">
         <Icon name="clock" />
         {uploadsLeft > 0
@@ -160,8 +147,14 @@ export function ScreenshotUpload(props: {
       {uploadsLeft > 0 && (
         <div className="BugReport__hint">{say('p2.cost')}</div>
       )}
-      {preparing && <span>{say('p2.preparing')}</span>}
-      {canAdd && error && <span role="alert">{error}</span>}
+      {preparing && !pasting && (
+        <span className="BugReport__hint">{say('p2.preparing')}</span>
+      )}
+      {canAdd && error && (
+        <span className="BugReport__error" role="alert">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

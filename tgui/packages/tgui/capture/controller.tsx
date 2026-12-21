@@ -29,7 +29,7 @@ import { type StringId, say } from './strings';
 import { SnapshotTransfer } from './transfer';
 
 /** What the server asks a window for - the capture's nonce, and how it wants the image sent */
-export type CaptureRequest = { nonce: string; chunk: number; limit: number };
+type CaptureRequest = { nonce: string; chunk: number; limit: number };
 
 /** How long this window gives a capture before it gives up, a little under the server's three minutes */
 const DEADLINE = 170000;
@@ -40,6 +40,7 @@ let current:
       request: CaptureRequest;
       deadline: ReturnType<typeof setTimeout>;
       host?: HTMLDivElement;
+      returnFocus?: HTMLElement;
       root?: Root;
       transfer?: SnapshotTransfer;
       /** Why its drawing failed, which is what the server hears however the overlay closes */
@@ -58,7 +59,9 @@ function close() {
   clearTimeout(current.deadline);
   current.root?.unmount();
   current.host?.remove();
+  const { returnFocus } = current;
   current = undefined;
+  if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
 }
 
 /** Turns a capture down before anything is drawn, saying why */
@@ -91,7 +94,34 @@ export function abortUiSnapshot(payload: { nonce: string }) {
   if (payload?.nonce === current?.request.nonce) close();
 }
 
-/** Only a window the server picked from this client's own gets this, and nothing outside the window opens */
+// The server may answer after a form update, or even after the player left Pictures.
+let pasteId = 0;
+let pastedImage: HTMLCanvasElement | undefined;
+
+/** Keep one image until the server asks for it, a new paste replaces it or the player leaves Pictures. */
+export function offerPastedImage(canvas: HTMLCanvasElement) {
+  pastedImage = canvas;
+  return ++pasteId;
+}
+
+export function withdrawPastedImage() {
+  pastedImage = undefined;
+}
+
+/** A late reply must release its own slot without taking a newer image. */
+export function requestPastedPreview(
+  payload: CaptureRequest & { pasteId: number },
+) {
+  if (typeof payload?.nonce !== 'string' || payload.nonce.length > 128) return;
+  if (!pastedImage || payload.pasteId !== pasteId) {
+    return refuse(payload.nonce, 'cancelled');
+  }
+  const canvas = pastedImage;
+  withdrawPastedImage();
+  return requestUiSnapshot(payload, canvas);
+}
+
+/** Preview a pasted image in the report, or draw the other window the reporter picked. */
 export async function requestUiSnapshot(
   payload: CaptureRequest,
   pasted?: HTMLCanvasElement,
@@ -115,7 +145,8 @@ export async function requestUiSnapshot(
     return;
   }
   // A report can only preview the image the player pasted. Never draw the report itself.
-  if (!name || (name === 'BugReport') !== !!pasted) {
+  const report = name === 'BugReport';
+  if (!name || report !== !!pasted) {
     refuse(request.nonce, 'not_allowed');
     return;
   }
@@ -140,6 +171,9 @@ export async function requestUiSnapshot(
   }
   if (current?.request.nonce !== request.nonce) return;
   current.failure = failure;
+  if (pasted && document.activeElement instanceof HTMLElement) {
+    current.returnFocus = document.activeElement;
+  }
   current.host = document.createElement('div');
   document.body.appendChild(current.host);
   current.root = createRoot(current.host);
@@ -151,7 +185,8 @@ export async function requestUiSnapshot(
       pasted={!!pasted}
     />,
   );
-  Byond.winset(Byond.windowId, { focus: true });
+  // Only a capture in another window needs to bring that window forward.
+  if (!pasted) Byond.winset(Byond.windowId, { focus: true });
 }
 
 /** The overlay's element ids, for its name, its description and where focus goes */
@@ -176,7 +211,7 @@ function SnapshotPreview(props: {
   request: CaptureRequest;
   pasted: boolean;
 }) {
-  const { canvas, failure, request } = props;
+  const { canvas, failure, request, pasted } = props;
   // Dragging lives in refs and moves the box by hand, so a drag never re-renders
   const selection = useRef<HTMLDivElement>(null);
   const pivot = useRef<Point | undefined>(undefined);
@@ -264,7 +299,11 @@ function SnapshotPreview(props: {
       setPhase('preview');
       setNote({
         text: say(
-          reasonOf(error) === 'too_big' ? 'ov.tooBigCrop' : 'cap.failed',
+          reasonOf(error) === 'too_big'
+            ? 'ov.tooBigCrop'
+            : pasted
+              ? 'ov.pasteFailed'
+              : 'cap.failed',
         ),
         failed: true,
       });
@@ -307,12 +346,12 @@ function SnapshotPreview(props: {
     >
       <div className="BugReportCapture__panel">
         <h2 id={TITLE_ID} className="BugReportCapture__title">
-          {say(props.pasted ? 'ov.pasteTitle' : 'ov.title')}
+          {say(pasted ? 'ov.pasteTitle' : 'ov.title')}
         </h2>
         {canvas ? (
           <>
             <p id={ABOUT_ID} className="BugReportCapture__text">
-              {say(props.pasted ? 'ov.pasteText' : 'ov.text')}
+              {say(pasted ? 'ov.pasteText' : 'ov.text')}
             </p>
             <div
               className="BugReportCapture__stage"

@@ -8,7 +8,7 @@ export const STRINGS = {
   'ov.title': 'Capture for your bug report',
   'ov.pasteTitle': 'Pasted screenshot',
   'ov.pasteText':
-    'Drag to crop or add the whole image. Once added, it uses one upload. Pictures go on GitHub unless you mark them private.',
+    'Drag to crop or add the whole image. Sending it uses one upload. Pictures go on GitHub unless you mark them private.',
   'ov.text':
     'Drag to crop or add the whole window. Pictures go on GitHub unless you mark them private.',
   'ov.add': 'Add to report',
@@ -19,7 +19,9 @@ export const STRINGS = {
   'ov.preparing': 'Getting it ready…',
   'ov.sending': 'Sending… {n}%',
   'ov.sent': 'Added. Go back to the report window to see it.',
-  'ov.stopped': 'Sending stopped. Go back to the report and try again.',
+  'ov.stopped': 'Sending stopped. Try again.',
+  'ov.pasteFailed':
+    'Couldn’t prepare this screenshot. Try a smaller crop or choose a file.',
   'ov.tooBigCrop':
     'The image is too large to send. Crop it smaller or use Choose file.',
   'cap.too_big':

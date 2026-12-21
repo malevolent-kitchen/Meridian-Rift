@@ -56,16 +56,20 @@
 	title = istext(title) ? format_text(title) : null
 	return length(title) ? title : "Untitled window"
 
-/// Only the report itself can send a pasted image. Window captures always exclude reports.
-/datum/bug_report/proc/capture_window_allowed(datum/tgui_window/window, datum/tgui/paste_ui)
+/// A visible window still showing one of the reporter's own live UIs.
+/datum/bug_report/proc/window_live(datum/tgui_window/window)
 	if(!valid_owner() || window?.client != owner || !window.visible || window.status != TGUI_WINDOW_READY || !window.locked)
 		return FALSE
 	var/datum/tgui/ui = window.locked_by
-	if(!ui || ui.closing || ui.user != owner.mob)
-		return FALSE
-	if(paste_ui)
-		return ui == paste_ui && ui.interface == "BugReport" && ui.src_object == src && ui.window == window && (ui in open_uis)
-	return ui.interface != "BugReport"
+	return ui && !ui.closing && ui.user == owner.mob
+
+/// The reporter can capture another window, never a report.
+/datum/bug_report/proc/capture_window_allowed(datum/tgui_window/window)
+	return window_live(window) && window.locked_by.interface != "BugReport"
+
+/// A paste must come from this report's original UI and window, even after saving yields.
+/datum/bug_report/proc/paste_allowed(datum/tgui_window/window, datum/tgui/ui)
+	return ui && window_live(window) && window.locked_by == ui && ui.window == window && ui.interface == "BugReport" && ui.src_object == src && (ui in open_uis)
 
 /**
  * Asks one of the reporter's other TGUI windows for a snapshot of itself.
@@ -100,7 +104,7 @@
 
 /// Reserve a file slot for a clipboard preview. Only a completed transfer spends an upload.
 /datum/bug_report/proc/begin_paste(datum/tgui/ui, paste_id)
-	if(busy || capture_nonce || sealed_results[result?["kind"]] || !isnum(paste_id) || !capture_window_allowed(ui?.window, ui))
+	if(busy || capture_nonce || sealed_results[result?["kind"]] || !isnum(paste_id) || !paste_allowed(ui?.window, ui))
 		return
 	if(!take_allowance("uploads", spend = FALSE))
 		return finish_action()
@@ -110,7 +114,7 @@
 	var/datum/tgui_window/window = ui.window
 	busy = TRUE
 	push_update()
-	if(!save_fields() || !capture_window_allowed(window, ui))
+	if(!save_fields() || !paste_allowed(window, ui))
 		return finish_action()
 	start_image_transfer(window, picture, paste_id)
 
@@ -158,8 +162,18 @@
  * A new picture goes with it, a retake keeps the image it had.
  * Arguments:
  * * reason - why it ended, ours (no_answer, expired, closed, interrupted, not_saved) or the window's own
+ * * reloading - a fresh page will get its full data from the ready handler
  */
-/datum/bug_report/proc/cancel_ui_capture(reason = "cancelled")
+/datum/bug_report/proc/cancel_ui_capture(reason = "cancelled", reloading = FALSE)
+	var/static/list/paste_messages = list(
+		"cancelled" = "Paste cancelled",
+		"no_answer" = "The preview didn't open. Paste the screenshot again.",
+		"expired" = "The preview timed out. Paste the screenshot again.",
+		"timed_out" = "The preview timed out. Paste the screenshot again.",
+		"closed" = "The report closed or reloaded before the screenshot was added.",
+		"busy" = "Another preview is open. Close it and paste again.",
+		"failed" = "Couldn't add the pasted screenshot. Paste it again or choose a file.",
+	)
 	var/static/list/messages = list(
 		"cancelled" = "Capture cancelled",
 		"no_answer" = "That window didn't answer. Reopen it and try again.",
@@ -174,7 +188,10 @@
 		"busy" = "That window is busy with another capture. Try again in a moment.",
 		"not_allowed" = "That window can't be captured. Add your own screenshot instead.",
 	)
-	if(capture_nonce)
+	var/pasting = capture_picture?.source == "file"
+	var/list/reasons = pasting ? paste_messages : messages
+	var/message = (istext(reason) && reasons[reason]) || reasons["failed"]
+	if(capture_nonce && !reloading)
 		capture_window?.send_message("bug-report/capture-abort", list("nonce" = capture_nonce))
 	if(capture_path)
 		fdel(capture_path)
@@ -185,8 +202,12 @@
 	capture_window = null
 	capture_ui = null
 	capture_picture = null
-	// A reason we don't know, or one that isn't text at all, reads as the capture failing
-	finish_action((istext(reason) && messages[reason]) || messages["failed"], targets = TRUE)
+	// The reloaded report needs the full form before it can process partial updates.
+	if(reloading && pasting)
+		status = message
+		busy = FALSE
+		return
+	finish_action(message, targets = TRUE)
 
 /**
  * Takes one message of a capture from its window - its preview showing, a chunk to stage, or the reporter cancelling.
@@ -204,7 +225,8 @@
 	if(world.time >= capture_until)
 		cancel_ui_capture("expired")
 		return FALSE
-	if(window.locked_by != capture_ui || !capture_window_allowed(window, capture_picture.source == "file" ? capture_ui : null))
+	var/allowed = capture_picture.source == "file" ? paste_allowed(window, capture_ui) : capture_window_allowed(window)
+	if(!allowed || window.locked_by != capture_ui)
 		cancel_ui_capture("closed")
 		return FALSE
 	if(type == "bug-report/capture-ready")
@@ -244,7 +266,7 @@
 	capture_picture = null
 	// The upload owns the file now, including deleting it, so nothing the report window does next can strand it
 	INVOKE_ASYNC(src, PROC_REF(upload_picture), picture, path, "base64")
-	// The last one says whether the report window came forward, so the overlay knows it can close
+	// The paste preview is already in the report. Don't take focus back from another window.
 	ack["forward"] = picture.source == "file" || bring_forward()
 	window.send_message("bug-report/capture-ack", ack)
 	return TRUE

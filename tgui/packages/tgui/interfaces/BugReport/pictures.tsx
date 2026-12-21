@@ -175,7 +175,7 @@ function Card(props: {
   const removeLocked = busy && picture.state !== 'waiting';
   const retakeLabel =
     picture.source === 'file'
-      ? say('btn.pickAnother')
+      ? say('btn.replaceFile')
       : picture.state === 'failed' && picture.source === 'view'
         ? say('btn.tryCapture')
         : say('btn.retake');
@@ -315,13 +315,17 @@ export function PicturePage(props: {
         </span>
       </div>
       {top}
-      {full && <div id={MAX_ID}>{say('p2.max', { max })}</div>}
+      {full && (
+        <div className="BugReport__hint" id={MAX_ID}>
+          {say('p2.max', { max })}
+        </div>
+      )}
       <ScreenshotUpload
         key={data.reportId}
         actions={actions}
-        hasFile={pictures.some((picture) => picture.source === 'file')}
+        pictures={pictures}
         uploadsLeft={uploadsLeft}
-        uploads={data.limits.uploads}
+        limits={data.limits}
         limitId={UPLOADS_ID}
         fullId={full ? MAX_ID : undefined}
         busy={busy}

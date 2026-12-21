@@ -21,17 +21,19 @@ export const STRINGS = {
   count: '{n} of {max}',
 
   'p2.heading': 'Add pictures',
-  'p2.count': '{n} of {max} attached',
+  'p2.count': '{n} of {max} slots used',
   'p2.uploads': '{n} of {max} uploads left this hour',
   'p2.paste': 'Paste a screenshot with',
   'p2.files': 'Screenshot uploads',
   'p2.file': 'Choose file',
   'p2.another': 'Add another file',
-  'p2.hint': 'Add one at a time. Choose a PNG, JPEG, WebP or GIF up to 10 MB.',
-  'p2.cost': 'Each file or paste counts, even if you replace or remove it.',
+  'p2.hint':
+    'Add one at a time. Choose a PNG, JPEG, WebP or GIF up to {maxMB} MB.',
+  'p2.cost':
+    'Each file or paste counts once sent. Replacing uses another upload. Removing one won’t refund it.',
   'p2.preparing': 'Opening preview…',
   'p2.invalid':
-    'Copy one PNG, JPEG or WebP image up to 10 MB, then paste again.',
+    'Copy one PNG, JPEG or WebP image up to {maxMB} MB, then paste again.',
   'p2.unreadable':
     'Couldn’t open that image. Try copying a smaller screenshot or choose a file.',
   'p2.view': 'In-game capture',
@@ -71,11 +73,11 @@ export const STRINGS = {
   'shot.alt.file': 'Your own screenshot',
   'shot.private': 'Keep this picture private',
   'shot.private.hint':
-    '(Use for anything that might be sensitive, otherwise leave unticked)',
+    'Tick for staff only. Otherwise this picture goes on GitHub.',
   'shot.private.locked': 'You can make this public once the picture shows.',
   'shot.gone': 'Remove it and tick another window.',
   'btn.retake': 'Retake',
-  'btn.pickAnother': 'Replace file',
+  'btn.replaceFile': 'Replace file',
   'btn.remove': 'Remove',
   'btn.remove.aria': 'Remove {caption}',
   'view.failed':
