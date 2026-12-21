@@ -64,7 +64,7 @@
 		computer.say("Requesting ID card has no job assignment registered!")
 		return FALSE
 
-	var/list/datum/bounty/crumbs = computer.stored_id.trim.generate_bounty_list()
+	var/list/datum/bounty/crumbs = computer.stored_id.trim.generate_bounty_list(account_job = id_account.account_job) // APHELION EDIT CHANGE - An off-station ID's trim has no job. ORIGINAL: var/list/datum/bounty/crumbs = computer.stored_id.trim.generate_bounty_list()
 	COOLDOWN_START(id_account, bounty_timer, (5 MINUTES) - cooldown_reduction)
 	id_account.bounties = crumbs
 

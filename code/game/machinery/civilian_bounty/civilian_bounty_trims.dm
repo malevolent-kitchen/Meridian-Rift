@@ -2,12 +2,16 @@
 /**
  * Generates a list of bounties for use with the civilian bounty pad.
  *
- * @param bounty_types the define taken from a job for selection of a random_bounty() proc.
+ * @param account_job A jobless trim can use its account's off-station pool. // APHELION EDIT CHANGE - ORIGINAL: @param bounty_types the define taken from a job for selection of a random_bounty() proc.
  * @param bounty_rolls the number of bounties to be selected from.
  * @param assistant_failsafe Do we guarentee one assistant bounty per generated list? Used for non-assistant jobs to give an easier alternative to that job's default bounties.
  */
-/datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE)
+/datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE, datum/job/account_job) // APHELION EDIT CHANGE - ORIGINAL: /datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE)
 	var/datum/job/our_job = find_job()
+	// APHELION EDIT ADDITION START - Other jobless cards still roll a random station job.
+	if(!our_job && istype(account_job) && (account_job.bounty_types in DS2_JOB_ENFORCER to MAXIMUM_BOUNTY_JOBS))
+		our_job = account_job
+	// APHELION EDIT ADDITION END
 	var/bounty_type = our_job?.bounty_types || CIV_JOB_RANDOM
 
 	var/list/rolling_list = list()
@@ -112,10 +116,19 @@
 			return pick(subtypesof(/datum/bounty/item/ds2) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/ds2))
 		if(DYNE_JOB_MINING)
 			return pick(subtypesof(/datum/bounty/item/mining) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
-		if(DYNE_JOB_SCIENCE)
-			return pick(subtypesof(/datum/bounty/item/interdyne_med) + subtypesof(/datum/bounty/item/interdyne_slime) + subtypesof(/datum/bounty/interdyne_pill/simple_pill) + subtypesof(/datum/bounty/interdyne_reagent/chemical_simple) + subtypesof(/datum/bounty/interdyne_reagent/chemical_complex) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
-		if(DYNE_JOB_COMMAND)
-			return pick(subtypesof(/datum/bounty/item/interdyne_med) + subtypesof(/datum/bounty/item/interdyne_slime) + subtypesof(/datum/bounty/interdyne_pill/simple_pill) + subtypesof(/datum/bounty/interdyne_reagent/chemical_simple) + subtypesof(/datum/bounty/interdyne_reagent/chemical_complex) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/mining))
+		if(DYNE_JOB_SCIENCE, DYNE_JOB_COMMAND)
+			var/list/bounties = list(
+				/datum/bounty/interdyne_pill/simple_pill,
+				/datum/bounty/interdyne_reagent/chemical_simple,
+				/datum/bounty/interdyne_reagent/chemical_complex,
+			)
+			bounties += subtypesof(/datum/bounty/item/interdyne_med)
+			bounties += subtypesof(/datum/bounty/item/interdyne_slime)
+			bounties += subtypesof(/datum/bounty/item/shared_chef)
+			bounties += subtypesof(/datum/bounty/reagent/shared_chef)
+			if(input_bounty_type == DYNE_JOB_COMMAND)
+				bounties += subtypesof(/datum/bounty/item/mining)
+			return pick(bounties)
 		if(TARKON_JOB_CREW, TARKON_JOB_COMMAND)
 			return pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
 		// APHELION EDIT ADDITION END

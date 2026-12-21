@@ -1,33 +1,7 @@
 
-/// You may be asking why we need copies of /datum/bounty/reagent, its because the main system is looking for SUBTYPES of reagent, and I want to avoid the system accidentally giving NT, Interdyne bounties.
-
+/// The job selector offers these explicitly to Interdyne.
 /datum/bounty/interdyne_reagent
-	/// How much of a reagent is needed complete the bounty.
-	var/required_volume = 10
-	/// How much the player has shipped in the bounty.
-	var/shipped_volume = 0
-	/// Which reagent is required for the bounty's completion.
-	var/datum/reagent/wanted_reagent
-
-/datum/bounty/interdyne_reagent/can_claim()
-	return ..() && shipped_volume >= required_volume
-
-/datum/bounty/interdyne_reagent/applies_to(obj/shipped)
-	if(!is_reagent_container(shipped))
-		return FALSE
-	if(!shipped.reagents || !shipped.reagents.has_reagent(wanted_reagent.type))
-		return FALSE
-	if(shipped.flags_1 & HOLOGRAM_1)
-		return FALSE
-	return shipped_volume < required_volume
-
-/datum/bounty/interdyne_reagent/ship(obj/shipped)
-	if(!applies_to(shipped))
-		return FALSE
-	shipped_volume += shipped.reagents.get_reagent_amount(wanted_reagent.type)
-	if(shipped_volume > required_volume)
-		shipped_volume = required_volume
-	return TRUE
+	parent_type = /datum/bounty/reagent
 
 /datum/bounty/interdyne_reagent/simple_drink
 	name = "Simple Drink"
@@ -191,38 +165,22 @@
 	reward += (rand(0, 5) * (PAYCHECK_COMMAND * 7.5)) //6000 to 9750 credits
 
 /datum/bounty/interdyne_pill
-	/// quantity of the pills needed, this value acts as minimum, gets randomized on new()
-	var/required_amount = 80
-	/// counter for pills sent
-	var/shipped_amount = 0
-	/// reagent requested
+	parent_type = /datum/bounty/item
+	wanted_types = list(/obj/item/reagent_containers/applicator/pill = TRUE)
+	/// Reagent required in each pill.
 	var/datum/reagent/wanted_reagent
-	/// minimum volume of chemical needed, gets randomized on new()
-	var/wanted_vol = 30
-
-/datum/bounty/interdyne_pill/can_claim()
-	return ..() && shipped_amount >= required_amount
+	/// Minimum units per pill.
+	var/wanted_vol
 
 /datum/bounty/interdyne_pill/applies_to(obj/shipped)
-	if(!istype(shipped, /obj/item/reagent_containers/applicator/pill))
-		return FALSE
-	if(shipped?.reagents.get_reagent_amount(wanted_reagent.type) >= wanted_vol)
-		return TRUE
-	return FALSE
-
-/datum/bounty/interdyne_pill/ship(obj/shipped)
-	if(!applies_to(shipped))
-		return FALSE
-	shipped_amount += 1
-	if(shipped_amount > required_amount)
-		shipped_amount = required_amount
-	return TRUE
+	return ..() && shipped.reagents?.has_reagent(wanted_reagent.type, wanted_vol)
 
 /datum/bounty/interdyne_pill/simple_pill
 	name = "Simple Pill"
 	reward = CARGO_CRATE_VALUE * 20
 
 /datum/bounty/interdyne_pill/simple_pill/New()
+	. = ..()
 	//reagent that are possible to be chem factory'd
 	var/static/list/possible_reagents = list(\
 		/datum/reagent/medicine/spaceacillin,\
@@ -244,7 +202,7 @@
 	var/datum/reagent/reagent_type = pick(possible_reagents)
 	wanted_reagent = new reagent_type
 	name = "[wanted_reagent.name] pills"
-	required_amount += rand(1,60)
-	wanted_vol += rand(1,20)
-	description = "Special Request from someone out of your paygrade, they need [required_amount] of [name] containing at least [wanted_vol] each. Ship a container of it to be rewarded."
+	required_count = rand(81, 140)
+	wanted_vol = rand(31, 50)
+	description = "Ship [required_count] loose [name] containing at least [wanted_vol] units each. Place the pills directly on the bounty pad."
 	reward += rand(1, 5) * (CARGO_CRATE_VALUE * 6)
