@@ -82,30 +82,6 @@
 			carbon_user.next_smell = world.time + SMELL_COOLDOWN
 		current_turf.pollution.smell_act(user)
 
-/datum/emote/living/sniff/smell
-	key = "smell"
-	key_third_person = "smells"
-	mob_type_allowed_typecache = /mob/living/carbon/human
-
-/datum/emote/living/sniff/smell/run_emote(mob/living/carbon/human/user, params, type_override, intentional)
-	if(!intentional || !ishuman(user))
-		return
-	var/mob/living/carbon/human/target = params ? null : get_smell_target(user)
-	if(!target)
-		to_chat(user, span_notice("Face someone or pull them close, then use *smell without a name."))
-		return
-	if(!user.can_use_erp_flavor_verb(target, "doesn't feel like being approached that close right now."))
-		return
-	. = ..(user, "[target]", type_override, intentional)
-	user.smell_human(target)
-
-/// Prefer the person being pulled over anyone directly ahead.
-/datum/emote/living/sniff/smell/proc/get_smell_target(mob/living/carbon/human/user)
-	var/mob/living/carbon/human/pulled = user.pulling
-	if(istype(pulled) && user.Adjacent(pulled))
-		return pulled
-	return locate(/mob/living/carbon/human) in get_step(user, user.dir)
-
 
 /datum/emote/living/peep
 	key = "peep"
