@@ -512,10 +512,22 @@ $classic-roles: (
     }
   }
 
+  .BugReport__pictureRow,
   .BugReport__limitLine {
     display: flex;
     gap: var(--space-s);
-    padding-left: var(--space-m);
+    align-items: center;
+  }
+
+  .BugReport__pictureRow {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .BugReport__upload kbd {
+    padding: 1px 5px;
+    border: 1px solid;
+    border-radius: 3px;
   }
 
   .BugReport__shots {
@@ -566,8 +578,8 @@ $classic-roles: (
 
   .BugReport__cards {
     display: grid;
-    // A card needs about this much for its tick and its two buttons, so a narrow window shows one a row
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    // Fit three previews in the default window and wrap the cards when it gets narrower.
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
     gap: var(--space-l);
     margin: 0;
     padding: 0;

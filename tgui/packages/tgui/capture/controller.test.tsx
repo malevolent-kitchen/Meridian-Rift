@@ -289,6 +289,25 @@ test('a stuck drawing that finishes late while a newer one draws sends nothing, 
   ]);
 });
 
+test('the report previews only the pasted pixels and cancellation sends no chunks', async () => {
+  store.set(configAtom, {
+    ...store.get(configAtom),
+    interface: { name: 'BugReport' } as Config['interface'],
+  });
+  const image = sized();
+  await act(async () => {
+    await requestUiSnapshot({ nonce: 'paste', chunk: 4, limit: 64 }, image);
+  });
+  expect(render).not.toHaveBeenCalled();
+  expect(document.querySelector('[role=dialog] canvas') === image).toBe(true);
+  expect(shown().includes(say('ov.pasteText'))).toBe(true);
+  press('Escape');
+  expect(sent.mock.calls).toEqual([
+    ['bug-report/capture-ready', { nonce: 'paste' }],
+    ['bug-report/capture-cancel', { nonce: 'paste', reason: 'cancelled' }],
+  ]);
+});
+
 test('the report window itself, or a window with no interface, is not allowed', async () => {
   for (const name of ['BugReport', '']) {
     store.set(configAtom, {

@@ -5,6 +5,7 @@ import { Icon } from 'tgui-core/components';
 import { clockText, onTheWay, pictureLine } from './form';
 import { HEADING_ID, previewKey } from './ids';
 import { ReportButton } from './ReportButton';
+import { ScreenshotUpload } from './ScreenshotUpload';
 import { say } from './strings';
 import type { BugReportData, CaptureTarget, ReportPicture } from './types';
 
@@ -13,6 +14,7 @@ export type PictureActions = {
     source: ReportPicture['source'],
     extra?: Record<string, unknown>,
   ) => void;
+  paste: (id: number) => void;
   remove: (picture: ReportPicture) => void;
   share: (picture: ReportPicture) => void;
   reload: (picture: ReportPicture) => void;
@@ -163,7 +165,7 @@ function Card(props: {
   const gone = picture.source === 'window' && !windowId;
   const noUploads = picture.source === 'file' && uploadsLeft <= 0;
   const retakeLocked = busy || onTheWay(picture) || gone || noUploads;
-  // The page already says the upload limit, so Pick another points at those words
+  // The replacement button points to the same limit as the file picker.
   const retakeWhy = gone
     ? `${shareId}-why`
     : noUploads
@@ -280,7 +282,6 @@ export function PicturePage(props: {
   const busy = data.busy;
   const uploadsLeft = data.uploadsLeft;
   const view = pictures.find((picture) => picture.source === 'view');
-  const file = pictures.find((picture) => picture.source === 'file');
 
   /** Whether a tick can't be used right now, and the words that say why */
   function lockFor(picture: ReportPicture | undefined, key: string) {
@@ -303,21 +304,28 @@ export function PicturePage(props: {
   }
 
   const viewLock = lockFor(view, 'view');
-  const fileLock = lockFor(file, 'file');
-  const countLine = full
-    ? say('p2.max', { max })
-    : pictures.length
-      ? max - pictures.length === 1
-        ? say('p2.more.one')
-        : say('p2.more', { n: max - pictures.length })
-      : null;
   return (
     <div className="BugReport__pageBody">
-      <h2 className="BugReport__heading" id={HEADING_ID} tabIndex={-1}>
-        {say('p2.heading')}
-      </h2>
+      <div className="BugReport__pictureRow">
+        <h2 className="BugReport__heading" id={HEADING_ID} tabIndex={-1}>
+          {say('p2.heading')}
+        </h2>
+        <span className="BugReport__badge" aria-live="polite">
+          {say('p2.count', { n: pictures.length, max })}
+        </span>
+      </div>
       {top}
-      <div className="BugReport__hint">{say('p2.intro')}</div>
+      {full && <div id={MAX_ID}>{say('p2.max', { max })}</div>}
+      <ScreenshotUpload
+        key={data.reportId}
+        actions={actions}
+        hasFile={pictures.some((picture) => picture.source === 'file')}
+        uploadsLeft={uploadsLeft}
+        uploads={data.limits.uploads}
+        limitId={UPLOADS_ID}
+        fullId={full ? MAX_ID : undefined}
+        busy={busy}
+      />
       <div className="BugReport__ticks">
         <Tick
           id="bug-report-tick-view"
@@ -381,40 +389,6 @@ export function PicturePage(props: {
             </ReportButton>
           </div>
         </fieldset>
-        {uploadsLeft > 0 || file ? (
-          <Tick
-            id="bug-report-tick-file"
-            icon="image"
-            label={say('p2.file')}
-            hint={fileLock.why ?? say('p2.file.hint')}
-            hintId="bug-report-tick-file-hint"
-            describedBy={`bug-report-tick-file-hint${full && !file ? ` ${MAX_ID}` : ''}`}
-            checked={!!file || actions.working('file')}
-            locked={fileLock.locked}
-            onToggle={() => toggle(file, 'file', 'file')}
-          />
-        ) : null}
-        {uploadsLeft <= 0 ? (
-          <div className="BugReport__hint BugReport__limitLine" id={UPLOADS_ID}>
-            <Icon name="clock" />
-            <span>
-              {say('st.limit.pictures', { uploads: data.limits.uploads })}
-            </span>
-          </div>
-        ) : (
-          uploadsLeft <= 3 && (
-            <div className="BugReport__hint BugReport__limitLine">
-              {uploadsLeft === 1
-                ? say('p2.left.one')
-                : say('p2.left', { n: uploadsLeft })}
-            </div>
-          )
-        )}
-        {countLine && (
-          <div className="BugReport__hint" id={MAX_ID}>
-            {countLine}
-          </div>
-        )}
       </div>
       <div className="BugReport__shots">
         <button

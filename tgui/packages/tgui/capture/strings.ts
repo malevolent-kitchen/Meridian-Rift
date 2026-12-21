@@ -6,8 +6,11 @@
  */
 export const STRINGS = {
   'ov.title': 'Capture for your bug report',
+  'ov.pasteTitle': 'Pasted screenshot',
+  'ov.pasteText':
+    'Drag to crop or add the whole image. Adding it uses one upload. Cancel is free. Pictures go on GitHub unless you mark them private.',
   'ov.text':
-    'This is a copy of this window. Drag a box to crop it, or add it as it is. Only staff see it unless you make it public in the report.',
+    'Drag to crop or add the whole window. Pictures go on GitHub unless you mark them private.',
   'ov.add': 'Add to report',
   'ov.clear': 'Clear crop',
   'ov.cancel': 'Cancel',
@@ -18,7 +21,7 @@ export const STRINGS = {
   'ov.sent': 'Added. Go back to the report window to see it.',
   'ov.stopped': 'Sending stopped. Go back to the report and try again.',
   'ov.tooBigCrop':
-    "It's too big to send. Crop it smaller, or add your own screenshot instead.",
+    'The image is too large to send. Crop it smaller or use Choose file.',
   'cap.too_big':
     "That window's too big to capture. Add your own screenshot instead.",
   'cap.empty': 'That window has nothing on screen to capture.',

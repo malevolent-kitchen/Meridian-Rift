@@ -893,6 +893,11 @@ GAME_VERB_DESC(/client, report_upstream_issue, "Report a /tg/station bug", "Open
  * The waits and ages in a key count from the update that sent it, so they aren't part of what it's made from.
  */
 /datum/bug_report/proc/data_sources()
+	// The form doesn't poll. Refresh the counter when the oldest upload leaves the rolling hour.
+	var/uploads_left = bug_report_uses_left(context["ckey"], "uploads")
+	if(uploads_left < BUG_REPORT_UPLOADS_PER_HOUR && valid_owner() && !sealed_results[result?["kind"]])
+		var/list/uploads = GLOB.bug_report_budgets["[context["ckey"]]:uploads"]
+		addtimer(CALLBACK(src, PROC_REF(push_update)), uploads[1] + 1 HOURS - world.time, TIMER_UNIQUE | TIMER_NO_HASH_WAIT)
 	var/cards
 	for(var/datum/bug_report_picture/picture as anything in pictures)
 		cards = "[cards][picture.card_source()]\n"
@@ -907,7 +912,7 @@ GAME_VERB_DESC(/client, report_upstream_issue, "Report a /tg/station bug", "Open
 		"refreshAnswered" = answered,
 		"limit" = limit_source(),
 		"pictures" = cards,
-		"uploadsLeft" = bug_report_uses_left(context["ckey"], "uploads"),
+		"uploadsLeft" = uploads_left,
 	)
 
 /// The window's keys that changed since it was last sent, or null with none, noting that it holds them now
@@ -1032,9 +1037,11 @@ GAME_VERB_DESC(/client, report_upstream_issue, "Report a /tg/station bug", "Open
 	if(busy)
 		return
 	switch(action)
-		if("submit", "screenshot", "capture_ui", "capture_view", "keep")
+		if("submit", "screenshot", "paste_screenshot", "capture_ui", "capture_view", "keep")
 			// These reach the bridge or check every line of the text, so a page can't fire them faster than one a second
 			if(!COOLDOWN_FINISHED(src, action_cooldown))
+				if(action == "paste_screenshot" || action == "screenshot")
+					status = "Wait a second before adding another screenshot."
 				return TRUE
 			COOLDOWN_START(src, action_cooldown, 1 SECONDS)
 			// Never take report ids, context or identity from the page, only its text and choices
@@ -1051,6 +1058,8 @@ GAME_VERB_DESC(/client, report_upstream_issue, "Report a /tg/station bug", "Open
 					INVOKE_ASYNC(src, PROC_REF(submit_fields))
 				if("screenshot")
 					INVOKE_ASYNC(src, PROC_REF(choose_screenshot), params["replace"])
+				if("paste_screenshot")
+					INVOKE_ASYNC(src, PROC_REF(begin_paste), ui, params["pasteId"])
 				if("capture_ui")
 					INVOKE_ASYNC(src, PROC_REF(begin_ui_capture), params["windowId"], params["replace"])
 				if("capture_view")
