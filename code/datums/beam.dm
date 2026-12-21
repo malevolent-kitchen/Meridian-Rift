@@ -324,8 +324,6 @@
 	visuals_changed = TRUE
 	animate(visuals, alpha = 0, time = time)
 
-// These are macros instead of procs to save a proc call per segment, since Draw() runs a lot
-
 /// Round the two corners of each joint once. Rounding sprite centers independently can leave a gap.
 /// The transform fits each sprite between joints without moving its turf or changing its pixel offsets.
 /datum/beam/proc/get_segment_transforms(angle, dir_x, dir_y, beam_length)
@@ -360,6 +358,8 @@
 		joint_x = next_x
 		joint_y = next_y
 	return transforms
+
+// These are macros instead of procs to save a proc call per segment, since Draw() runs a lot
 
 /// Declares final_x and final_y, the coordinates of the turf the segment lands on, and segment_pixel_x_on_turf and segment_pixel_y_on_turf, its pixel offset on that turf
 // No sideways offset for a beam running straight along an axis. Whole tiles of offset move the segment from start_atom's turf to another one (rounded toward start_atom), and the rest stays as pixel offset
@@ -628,7 +628,7 @@
 			shared_emissives_plane_offset = origin_plane_offset
 			shared_emissives = get_shared_emissives_for_setup()
 	var/old_count = length(old_elements)
-	// TRUE at the index of each old segment we're reusing
+	var/reused_prefix = 0
 	var/list/reused_old_segment_indexes
 	// If our types allow it, reuse an old segment when a new one lands on its turf
 	if(old_count && (reuse_flags & BEAM_REUSE_OLD_SEGMENTS))
@@ -636,12 +636,7 @@
 		// If the beam got shorter, its old tail fades out further down. Only reuse segments the new beam still covers, so the tail is left to fade
 		if(animate_time && progress >= 1)
 			reusable_old_segment_count = min(old_count, ceil(beam_length / 32))
-		var/list/old_segment_index_by_turf = list()
-		// Backwards, so each turf points at the first old segment on it
-		for(var/old_index in reusable_old_segment_count to 1 step -1)
-			var/obj/effect/ebeam/old_segment = old_elements[old_index]
-			if(!QDELETED(old_segment) && old_segment.loc)
-				old_segment_index_by_turf[old_segment.loc] = old_index
+		var/list/old_segment_index_by_turf
 
 		for(var/segment_start in 0 to beam_length - 1 step 32)
 			if(QDELETED(src))
@@ -649,24 +644,39 @@
 			BEAM_DECLARE_SEGMENT_POSITION(origin_turf)
 			var/turf/destination_turf = locate(final_x, final_y, origin_turf.z)
 
-			var/obj/effect/ebeam/segment = null
-			var/matching_old_segment_index = destination_turf ? old_segment_index_by_turf[destination_turf] : null
-			if(matching_old_segment_index)
-				segment = old_elements[matching_old_segment_index]
-				// Diagonal beams can put two segments in a row on one turf, so point the turf at the next old segment if it's there too
-				var/obj/effect/ebeam/next_old_segment = matching_old_segment_index < reusable_old_segment_count ? old_elements[matching_old_segment_index + 1] : null
-				old_segment_index_by_turf[destination_turf] = (next_old_segment?.loc == destination_turf) ? matching_old_segment_index + 1 : null
-				// It got deleted or moved, or we already reused it, so we make a new one instead
-				if(QDELETED(segment) || segment.loc != destination_turf || reused_old_segment_indexes?[matching_old_segment_index])
+			var/obj/effect/ebeam/segment
+			var/matching_old_segment_index
+			// Most small moves leave the first few segments on the same turfs, in order.
+			if(!old_segment_index_by_turf && segment_index <= reusable_old_segment_count)
+				segment = old_elements[segment_index]
+				if(destination_turf && !QDELETED(segment) && segment.loc == destination_turf)
+					matching_old_segment_index = segment_index
+					reused_prefix = segment_index
+				else
 					segment = null
+					// From the first mismatch on, match the remaining segments by turf.
+					old_segment_index_by_turf = list()
+					reused_old_segment_indexes = new /list(reusable_old_segment_count)
+					for(var/old_index in reusable_old_segment_count to segment_index step -1)
+						var/obj/effect/ebeam/old_segment = old_elements[old_index]
+						if(!QDELETED(old_segment) && old_segment.loc)
+							old_segment_index_by_turf[old_segment.loc] = old_index
+			if(old_segment_index_by_turf && destination_turf)
+				matching_old_segment_index = old_segment_index_by_turf[destination_turf]
+				if(matching_old_segment_index)
+					segment = old_elements[matching_old_segment_index]
+					// Two consecutive diagonal segments can share a turf.
+					var/obj/effect/ebeam/next_old_segment = matching_old_segment_index < reusable_old_segment_count ? old_elements[matching_old_segment_index + 1] : null
+					old_segment_index_by_turf[destination_turf] = (next_old_segment?.loc == destination_turf) ? matching_old_segment_index + 1 : null
+					if(QDELETED(segment) || segment.loc != destination_turf || reused_old_segment_indexes[matching_old_segment_index])
+						segment = null
+					else
+						reused_old_segment_indexes[matching_old_segment_index] = TRUE
 			// TRUE if this is an old segment we're reusing. Reused segments never leave their turf
 			var/is_reused_old_segment = !isnull(segment)
 			// TRUE if it still shows our visuals from the last Draw()
 			var/is_showing_our_visuals = FALSE
 			if(is_reused_old_segment)
-				if(!reused_old_segment_indexes)
-					reused_old_segment_indexes = new /list(reusable_old_segment_count)
-				reused_old_segment_indexes[matching_old_segment_index] = TRUE
 				// Undo what the last Draw() did to a reused segment so it ends up exactly like a new one
 				if(anim_duration)
 					animate(segment)
@@ -755,12 +765,8 @@
 		*/ // APHELION EDIT REMOVAL END
 		// APHELION EDIT ADDITION START - BEAMS
 		// Old segments we reused are part of the new beam now, so don't delete them
-		if(reused_old_segment_indexes)
-			for(var/old_index in 1 to new_count)
-				if(!reused_old_segment_indexes[old_index])
-					qdel(old_elements[old_index])
-		else
-			for(var/old_index in 1 to new_count)
+		for(var/old_index in reused_prefix + 1 to new_count)
+			if(!reused_old_segment_indexes?[old_index])
 				qdel(old_elements[old_index])
 		var/list/fading_segments_to_delete = new /list(old_count - new_count)
 		// Every segment past the new end slides to the same tip.
@@ -786,9 +792,9 @@
 	// APHELION EDIT ADDITION START - BEAMS
 			fading_segments_to_delete[old_count - old_index + 1] = dying
 		QDEL_LIST_IN(fading_segments_to_delete, animate_time)
-	else if(reused_old_segment_indexes)
-		for(var/old_index in 1 to old_count)
-			if(!reused_old_segment_indexes[old_index])
+	else if(reused_prefix || reused_old_segment_indexes)
+		for(var/old_index in reused_prefix + 1 to old_count)
+			if(!reused_old_segment_indexes?[old_index])
 				qdel(old_elements[old_index])
 		old_elements.Cut()
 	// APHELION EDIT ADDITION END
