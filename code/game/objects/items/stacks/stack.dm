@@ -129,12 +129,27 @@
 	starting_throw = TRUE
 	. = ..()
 	starting_throw = FALSE
-	if(!. && !QDELETED(src) && isturf(loc))
-		merge_with_loc()
+	if(!.)
+		merge_after_throw()
+
+/// Rejected throws never invoke after_throw().
+/obj/item/stack/safe_throw_at(atom/target, range, speed, atom/thrower, spin = TRUE, diagonals_first = FALSE, datum/callback/callback, force = MOVE_FORCE_STRONG, gentle = FALSE)
+	. = ..()
+	if(!.)
+		merge_after_throw()
+
+/obj/item/stack/after_throw(datum/callback/callback)
+	. = ..()
+	merge_after_throw()
+
+/// The callback may have caught, deleted or thrown the stack again.
+/obj/item/stack/proc/merge_after_throw()
+	if(!QDELETED(src) && !throwing && isturf(loc))
+		merge_with_loc(merge_into_ourselves = !isnull(pulledby))
 // APHELION EDIT ADDITION END
 /obj/item/stack/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
 	. = ..()
-	if(!starting_throw && (!throwing || throwing.target_turf == loc) && old_loc != loc && (flags_1 & INITIALIZED_1)) // APHELION EDIT CHANGE - Merge when the stack lands. ORIGINAL: if((!throwing || throwing.target_turf == loc) && old_loc != loc && (flags_1 & INITIALIZED_1))
+	if(!starting_throw && !throwing && old_loc != loc && (flags_1 & INITIALIZED_1)) // APHELION EDIT CHANGE - Wait for the actual landing. ORIGINAL: if((!throwing || throwing.target_turf == loc) && old_loc != loc && (flags_1 & INITIALIZED_1))
 		merge_with_loc(merge_into_ourselves = !isnull(pulledby))
 	if(ismob(loc) || ismob(old_loc) || loc?.atom_storage || old_loc?.atom_storage)
 		update_appearance(UPDATE_NAME)

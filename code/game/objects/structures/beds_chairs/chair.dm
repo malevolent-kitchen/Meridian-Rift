@@ -87,8 +87,11 @@
 			new buildstacktype(loc, buildstackamount)
 		// APHELION EDIT ADDITION END
 	else
+		/* // APHELION EDIT REMOVAL START
 		for(var/datum/material/mat as anything in custom_materials)
 			new mat.sheet_type(loc, FLOOR(custom_materials[mat] / SHEET_MATERIAL_AMOUNT, 1))
+		*/ // APHELION EDIT REMOVAL END
+		drop_custom_materials() // APHELION EDIT ADDITION - Some materials only have an ore type.
 
 /obj/structure/chair/attack_paw(mob/user, list/modifiers)
 	return attack_hand(user, modifiers)

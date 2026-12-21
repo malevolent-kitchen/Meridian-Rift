@@ -8,6 +8,14 @@
 	var/obj/item/stack/sheet/iron/sheets = locate() in run_loc_floor_bottom_left
 	TEST_ASSERT_EQUAL(sheets?.amount, 2, "A normal chair should return two sheets.")
 
+/// Sand has no sheet type, so a chair made of sand gives its sand back as a pile.
+/datum/unit_test/sand_chair_material_return/Run()
+	var/obj/structure/chair/greyscale/chair = EASY_ALLOCATE()
+	chair.set_custom_materials(list(SSmaterials.get_material(/datum/material/sand) = SHEET_MATERIAL_AMOUNT))
+	chair.deconstruct(TRUE)
+	var/obj/item/stack/ore/glass/sand = locate() in run_loc_floor_bottom_left
+	TEST_ASSERT_EQUAL(sand?.amount, 1, "A sand chair should return one pile of sand.")
+
 /datum/unit_test/throw_stack_from_pile
 	var/drops = 0
 
@@ -26,3 +34,26 @@
 	TEST_ASSERT_EQUAL(drops, 1, "A throw must only drop the held item once.")
 	TEST_ASSERT_EQUAL(pile.amount, 1, "The thrown snow merged before leaving the thrower's tile.")
 	TEST_ASSERT(!QDELETED(snow) && (snow.throwing || snow.loc == destination), "The snow did not leave the thrower's tile.")
+
+/// These throws finish without ever moving the stack past the initial drop.
+/datum/unit_test/throw_stack_onto_own_tile/Run()
+	var/mob/living/carbon/human/consistent/thrower = EASY_ALLOCATE()
+	var/obj/item/stack/sheet/mineral/snow/snow = EASY_ALLOCATE()
+	thrower.put_in_active_hand(snow)
+	var/obj/item/stack/sheet/mineral/snow/pile = EASY_ALLOCATE()
+	thrower.throw_item(run_loc_floor_bottom_left)
+	TEST_ASSERT_EQUAL(pile.amount, 2, "A stack thrown onto the thrower's own tile did not join the pile there.")
+	snow = allocate(/obj/item/stack/sheet/mineral/snow, thrower)
+	thrower.put_in_active_hand(snow)
+	RegisterSignal(snow, COMSIG_MOVABLE_PRE_THROW, PROC_REF(cancel_throw))
+	thrower.throw_item(get_step(run_loc_floor_bottom_left, EAST))
+	TEST_ASSERT_EQUAL(pile.amount, 3, "A refused throw left a loose stack.")
+	snow = allocate(/obj/item/stack/sheet/mineral/snow, thrower)
+	thrower.put_in_active_hand(snow)
+	ADD_TRAIT(thrower, TRAIT_PACIFISM, TRAIT_SOURCE_UNIT_TESTS)
+	thrower.throw_item(get_step(run_loc_floor_bottom_left, EAST))
+	TEST_ASSERT_EQUAL(pile.amount, 4, "A pacifist setting the stack down left a loose stack.")
+
+/datum/unit_test/throw_stack_onto_own_tile/proc/cancel_throw()
+	SIGNAL_HANDLER
+	return COMPONENT_CANCEL_THROW
