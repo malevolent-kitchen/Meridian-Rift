@@ -42,9 +42,12 @@
 	var/max_distance = 0
 	///the objects placed in the elements list
 	var/beam_type = /obj/effect/ebeam
+	/* // APHELION EDIT REMOVAL START - BEAMS
 	///This is used as the visual_contents of beams, so you can apply one effect to this and the whole beam will look like that. never gets deleted on redrawing.
-	// APHELION EDIT CHANGE START - BEAMS - ORIGINAL: var/obj/effect/ebeam/visuals
-	///Private: they go to the next beam with our setup (see Destroy()), so a holder would end up showing that beam
+	var/obj/effect/ebeam/visuals
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - BEAMS
+	/// Shared by our segments. A finished beam can pass these visuals to the next beam with the same setup.
 	VAR_PRIVATE/obj/effect/ebeam/visuals
 	///TRUE once a fade or a continuous strip changed our visuals, so they can't be pooled
 	VAR_PRIVATE/visuals_changed = FALSE
@@ -54,7 +57,7 @@
 	VAR_PRIVATE/visuals_setup_key
 	///Pooled visuals by setup key
 	VAR_PRIVATE/static/list/pooled_visuals_by_setup
-	// APHELION EDIT CHANGE END
+	// APHELION EDIT ADDITION END
 	///The color of the beam we're drawing.
 	var/beam_color
 	///If we use an emissive appearance, and if so, what type?
@@ -165,6 +168,7 @@
 	/* // APHELION EDIT REMOVAL START - BEAMS
 	visuals = new beam_type()
 	set_up_effect(visuals, icon_state)
+	Draw()
 	*/ // APHELION EDIT REMOVAL END
 	// APHELION EDIT ADDITION START - BEAMS
 	var/obj/effect/ebeam/segment_type = beam_type
@@ -187,9 +191,9 @@
 		visuals = new beam_type()
 		set_up_effect(visuals, icon_state)
 	// APHELION EDIT ADDITION END
-	// Draw() // APHELION EDIT REMOVAL - BEAMS
 	RegisterSignals(origin, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
-	// APHELION EDIT CHANGE START - BEAMS - ORIGINAL: RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
+	// RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing)) // APHELION EDIT REMOVAL - BEAMS
+	// APHELION EDIT ADDITION START - BEAMS
 	if(target != origin)
 		RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
 	// A tool doesn't send movement signals when its holder moves.
@@ -199,7 +203,7 @@
 				RegisterSignal(holder, COMSIG_MOVABLE_MOVED, PROC_REF(redrawing))
 	// Placing a segment can move or delete either end on the first draw.
 	Draw()
-	// APHELION EDIT CHANGE END
+	// APHELION EDIT ADDITION END
 
 /**
  * Triggered by signals set up when the beam is set up. If it's still sane to create a beam, it removes the old beam, creates a new one. Otherwise it kills the beam.
@@ -213,11 +217,12 @@
 	SIGNAL_HANDLER
 	if(QDELING(src))
 		return
-	// APHELION EDIT CHANGE START - BEAMS - ORIGINAL: if(QDELETED(origin) || QDELETED(target) || get_dist(origin, target) >= max_distance || origin.z != target.z)
+	// if(QDELETED(origin) || QDELETED(target) || get_dist(origin, target) >= max_distance || origin.z != target.z) // APHELION EDIT REMOVAL - BEAMS
+	// APHELION EDIT ADDITION START - BEAMS
 	var/turf/start = get_turf(origin)
 	var/turf/end = get_turf(target)
 	if(QDELETED(origin) || QDELETED(target) || ismovable(mover?.loc) || !start || !end || start.z != end.z || get_dist(start, end) >= max_distance)
-	// APHELION EDIT CHANGE END
+	// APHELION EDIT ADDITION END
 		qdel(src)
 		return
 	// APHELION EDIT ADDITION START - BEAMS
@@ -280,7 +285,8 @@
 
 /datum/beam/Destroy()
 	QDEL_LIST(elements)
-	// APHELION EDIT CHANGE START - BEAMS - ORIGINAL: QDEL_NULL(visuals)
+	// QDEL_NULL(visuals) // APHELION EDIT REMOVAL - BEAMS
+	// APHELION EDIT ADDITION START - BEAMS
 	strip_anchor = null
 	// Our own relay holds them too, and the refcount below has to read 1
 	if(relaying_clicks)
@@ -292,7 +298,7 @@
 		visuals = null
 	else
 		QDEL_NULL(visuals)
-	// APHELION EDIT CHANGE END
+	// APHELION EDIT ADDITION END
 	UnregisterSignal(origin, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
 	UnregisterSignal(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
 	target = null
@@ -825,6 +831,16 @@
 	// Fade out extra segments before deleting them so shrinking the beam does not pop the tail.
 	// var/old_count = length(old_elements) // APHELION EDIT REMOVAL - BEAMS
 	var/new_count = length(new_elements)
+	/* // APHELION EDIT REMOVAL START - BEAMS
+	if(animate_time && old_count > new_count && progress >= 1)
+		for(var/i in 1 to new_count)
+			qdel(old_elements[i])
+		for(var/i in new_count + 1 to old_count)
+			var/obj/effect/ebeam/dying = old_elements[i]
+			// Project the dying segment onto the new beam and clamp it to the tip.
+			var/proj_pos = clamp((i - 1) * ICON_SIZE_ALL + 16, 0, length)
+			var/vector/proj_world = origin_world + beam_direction * proj_pos
+	*/ // APHELION EDIT REMOVAL END
 	// APHELION EDIT ADDITION START - BEAMS
 	if(strip_tiles)
 		show_strip(new_elements[ceil(new_count / 2)], strip_tiles, beam_length)
@@ -835,15 +851,7 @@
 			animate(visuals, transform = destination, time = animate_time, flags = ANIMATION_LINEAR_TRANSFORM)
 		else
 			visuals.transform = destination
-	// APHELION EDIT ADDITION END
-	if(!strip_tiles && !was_strip && animate_time && old_count > new_count && progress >= 1) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: if(animate_time && old_count > new_count && progress >= 1)
-		/* // APHELION EDIT REMOVAL START - BEAMS
-		for(var/i in 1 to new_count)
-			qdel(old_elements[i])
-		for(var/i in new_count + 1 to old_count)
-			var/obj/effect/ebeam/dying = old_elements[i]
-		*/ // APHELION EDIT REMOVAL END
-		// APHELION EDIT ADDITION START - BEAMS
+	if(!strip_tiles && !was_strip && animate_time && old_count > new_count && progress >= 1)
 		// Old segments we reused are part of the new beam now, so don't delete them
 		for(var/old_index in reused_prefix + 1 to new_count)
 			if(!reused_old_segment_indexes?[old_index])
@@ -853,12 +861,7 @@
 		var/vector/proj_world = origin_world + vector(sin_angle, cos_angle) * beam_length
 		for(var/old_index in new_count + 1 to old_count)
 			var/obj/effect/ebeam/dying = old_elements[old_index]
-		// APHELION EDIT ADDITION END
-			/* // APHELION EDIT REMOVAL START - BEAMS
-			// Project the dying segment onto the new beam and clamp it to the tip.
-			var/proj_pos = clamp((i - 1) * ICON_SIZE_ALL + 16, 0, length)
-			var/vector/proj_world = origin_world + beam_direction * proj_pos
-			*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION END
 			var/dying_world_x = dying.x * ICON_SIZE_X
 			var/dying_world_y = dying.y * ICON_SIZE_Y
 			var/target_px_anim = round(proj_world.x - dying_world_x, 1)
@@ -1015,9 +1018,6 @@
 	//how many variants do we have in addition to the unnumbered state we use as a base icon state and terminal segment
 	var/icon_state_variants = 1
 
-// APHELION EDIT ADDITION START - BEAMS
-/// Beam() passes these by position, so they have to stay in the same order as /datum/beam/New()'s, with icon_state_variants at the end
-// APHELION EDIT ADDITION END
 /datum/beam/varied/New(
 	origin,
 	target,
@@ -1028,7 +1028,7 @@
 	beam_type = /obj/effect/ebeam,
 	beam_color = null,
 	emissive = TRUE,
-	emissive_alpha = 255, // APHELION EDIT ADDITION - BEAMS
+	emissive_alpha = 255, // APHELION EDIT ADDITION - BEAMS - Keep positional arguments aligned with /datum/beam/New().
 	animate = TRUE,
 	override_origin_pixel_x = null,
 	override_origin_pixel_y = null,

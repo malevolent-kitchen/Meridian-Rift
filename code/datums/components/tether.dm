@@ -57,10 +57,11 @@
 	RegisterSignal(tether_target, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(check_tether))
 	RegisterSignal(tether_target, COMSIG_MOVABLE_MOVED, PROC_REF(check_snap))
 	RegisterSignal(tether_target, COMSIG_QDELETING, PROC_REF(on_delete))
-	// APHELION EDIT CHANGE START - BEAMS - ORIGINAL: RegisterSignal(tether_beam.visuals, COMSIG_CLICK, PROC_REF(beam_click))
+	// RegisterSignal(tether_beam.visuals, COMSIG_CLICK, PROC_REF(beam_click)) // APHELION EDIT REMOVAL - BEAMS
+	// APHELION EDIT ADDITION START - BEAMS
 	tether_beam.relay_clicks()
 	RegisterSignal(tether_beam, COMSIG_BEAM_CLICKED, PROC_REF(beam_click))
-	// APHELION EDIT CHANGE END
+	// APHELION EDIT ADDITION END
 	// Also snap if the beam gets deleted, more of a backup check than anything
 	RegisterSignal(tether_beam, COMSIG_QDELETING, PROC_REF(on_delete)) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: RegisterSignal(tether_beam.visuals, COMSIG_QDELETING, PROC_REF(on_delete))
 

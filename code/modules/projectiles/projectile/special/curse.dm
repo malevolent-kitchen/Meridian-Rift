@@ -48,13 +48,13 @@
 	var/turf/T = get_step(src, dir)
 	var/obj/effect/temp_visual/dir_setting/curse/hand/leftover = new(T, dir)
 	leftover.icon_state = icon_state
-	for(var/obj/effect/temp_visual/dir_setting/curse/grasp_portal/portal in starting) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: for(var/obj/effect/temp_visual/dir_setting/curse/grasp_portal/G in starting)
-		qdel(portal) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: qdel(G)
+	for(var/obj/effect/temp_visual/dir_setting/curse/grasp_portal/G in starting)
+		qdel(G)
 	if(!T) //T can be in nullspace when src is set to QDEL
 		return
 	new /obj/effect/temp_visual/dir_setting/curse/grasp_portal/fading(starting, dir)
-	var/datum/beam/arm_beam = starting.Beam(T, icon_state = "curse[handedness]", time = 32, beam_type=/obj/effect/ebeam/curse_arm) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: var/datum/beam/D = starting.Beam(T, icon_state = "curse[handedness]", time = 32, beam_type=/obj/effect/ebeam/curse_arm)
-	arm_beam.fade_out(3.2 SECONDS) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: animate(D.visuals, alpha = 0, time = 32)
+	var/datum/beam/D = starting.Beam(T, icon_state = "curse[handedness]", time = 32, beam_type=/obj/effect/ebeam/curse_arm)
+	D.fade_out(3.2 SECONDS) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: animate(D.visuals, alpha = 0, time = 32)
 
 /obj/projectile/curse_hand/on_range()
 	finale()
