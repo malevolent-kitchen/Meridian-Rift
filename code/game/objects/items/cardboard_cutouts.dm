@@ -129,11 +129,15 @@
 	if(!check_menu(user, crayon))
 		return FALSE
 	user.visible_message(span_notice("[user] gives [src] a new look."), span_notice("Voila! You give [src] a new look."))
-	// APHELION EDIT CHANGE START - Tagger object color
+	/* // APHELION EDIT REMOVAL START
+	crayon.use_charges(1)
+	crayon.check_empty(user)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START
 	if(!crayon.has_free_paint(user))
 		crayon.use_charges(user)
 		crayon.check_empty(user)
-	// APHELION EDIT CHANGE END
+	// APHELION EDIT ADDITION END
 	alpha = 255
 	icon = initial(icon)
 	if(!deceptive)
@@ -159,7 +163,7 @@
 		return FALSE
 	if(!crayon || !user.is_holding(crayon))
 		return FALSE
-	if(!crayon.has_free_paint(user) && crayon.check_empty(user)) // APHELION EDIT CHANGE
+	if(!crayon.has_free_paint(user) && crayon.check_empty(user)) // APHELION EDIT CHANGE - ORIGINAL: if(crayon.check_empty(user))
 		return FALSE
 	if(crayon.is_capped)
 		to_chat(user, span_warning("Take the cap off first!"))

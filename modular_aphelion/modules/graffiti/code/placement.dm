@@ -182,12 +182,11 @@
 	var/list/layer_records
 	/// When the last spray sound ends.
 	COOLDOWN_DECLARE(spray_cooldown)
-	/// Whether the can has paid for the piece: once its paint has shown, this job's or the stopped job's it resumes.
+	/// Tracks whether the first strip was painted, including before an interruption. Resuming uses no extra paint.
 	var/paid = FALSE
 
 /**
- * Sets a job up, continuing a stopped one where `resume` is for this surface and the paint it left is still there,
- * which paid for the piece.
+ * Resume a piece only if its paint is still on the same surface. Otherwise start from the beginning.
  *
  * The job takes GRAFFITI_REVEAL_BASE plus GRAFFITI_REVEAL_PER_PIXEL for each painted pixel, half that for taggers, at the
  * painter's action speed as its do_after does. Its steps come about every GRAFFITI_REVEAL_MIN_STEP at most, a quick piece
@@ -369,9 +368,8 @@
 	return TRUE
 
 /**
- * Completes the job: the whole piece on the surface, the can charged unless it has paid (charge()), each tile's
- * graffiti counted as the painter's art and the painter given the graffiti achievement. A piece painted from the
- * Unfinished slot leaves it.
+ * Finish the piece and credit the artist on each tile. If the piece came from the Unfinished slot,
+ * clear that slot once the work is complete.
  */
 /datum/graffiti_paint_job/proc/finish()
 	reveal["progress"] = reveal["total"]
@@ -392,7 +390,7 @@
 	release_surface()
 	qdel(src)
 
-/// Charges the can for the piece once, never refused, as its paint first shows, so a job stopped short of its last strip pays too.
+/// Use paint when the first strip appears. Finishing or resuming the piece uses no extra paint.
 /datum/graffiti_paint_job/proc/charge()
 	if(paid)
 		return

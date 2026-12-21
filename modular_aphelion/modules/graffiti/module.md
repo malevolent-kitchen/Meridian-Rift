@@ -49,9 +49,9 @@ graffiti too, over their own pixels only, for the round.
 
 #### The spray can
 
-- **Tagger.** With an ordinary spray can, Taggers spend no charges on custom graffiti, stencils or object color.
-  Even an empty can works for painting. Spraying a mob still needs charges. Special sprays and cyborg tools keep
-  their own costs. A saved piece takes half the normal time for a Tagger.
+- **Tagger.** Taggers can paint custom graffiti, use stencils and recolor objects without using up the paint in
+  an ordinary spray can. Even an empty can works. Spraying someone still uses paint. Special sprays still use
+  charges and cyborg tools still draw power. Taggers finish a saved piece in half the usual time.
 
 - Every spray can that paints has **Stencils** and **Custom Graffiti** tabs in its Crayon window, except the hellcan,
   lubecan and mimecan (`graffiti_enabled()`). Custom Graffiti shows the Unfinished slot (**Resume**, **Keep**,
@@ -117,11 +117,11 @@ graffiti too, over their own pixels only, for the round.
   session's last composite and a job's finish never wait but count (`spend_composite()`). So with many painters each
   one's composites come further apart, in turn, instead of time dilating. The tile's older graffiti shows under the
   canvas. A session ends when its window closes, after `GRAFFITI_SESSION_LIMIT` (15 minutes), or when the painter no
-  longer holds the uncapped can, walks away or can't act, or the surface or the paint on it is gone. Ending charges the
-  can once, `GRAFFITI_COST` (5) charges, waived for Taggers, when paint is left on the surface; a resumed draft left
-  unchanged costs nothing. Paint left on the surface also marks each of its tiles as the painter's work, as a finished
-  paint job does: their hidden print, and the art element once. It also gives the painter the Tagging Up Turf
-  achievement (`custom_graffiti_painted`). The editor's Stencils and Custom Graffiti tabs end the session the same way
+  longer holds the uncapped can, walks away or can't act, or the surface or the paint on it is gone.
+  If the painter leaves new paint on the surface, the can normally uses five charges (`GRAFFITI_COST`) when the session
+  ends. Taggers with ordinary cans use none. Reopening a draft and leaving it unchanged also uses no paint.
+  Each painted tile gets the painter's hidden print and the art element. The painter earns Tagging Up Turf
+  (`custom_graffiti_painted`). The editor's Stencils and Custom Graffiti tabs end the session the same way
   and reopen the can's window on that tab. A surface session can turn two tiles wide only before its first placement.
 - **Unfinished.** A piece that changed since it was opened or last saved goes in the library's one Unfinished slot when
   its session ends. A freehand draft resumes only on its own tile, while every tile it painted still shows its paint
@@ -166,14 +166,12 @@ graffiti too, over their own pixels only, for the round.
   ends. Each step counts against the painter's `GRAFFITI_COMPOSITE_BUDGET` as a freehand composite does, though only
   freehand composites slow down once it is spent, and waits, as they do, while every painter's composites together leave
   no room (`GRAFFITI_COMPOSITE_SHARE`).
-- The can pays any paint cost once when the piece first shows (`charge()`), so a job stopped short of its
-  last strip pays too and the job resuming it doesn't pay again. Finishing gives each decal `/datum/element/art`
-  (`GOOD_ART`) once and the painter's hidden print, and the painter the Tagging Up Turf achievement. Stopping early keeps
-  the paint revealed so far and puts the piece in the Unfinished slot with
-  where to resume it: on the same map and tile, while that paint is still there, and a click on another surface is then
-  refused (see Arming). Once that paint is gone it starts over wherever it is clicked. A job stopped by a pane loosened
-  under it drops the paint it revealed for good, both halves of a two-tile piece, and its piece goes in the slot with
-  nowhere to resume (`graffiti_drop_loose_paint()`).
+- The can uses paint when the first strip appears (`charge()`). Resuming the piece uses no extra paint.
+  Finishing adds `/datum/element/art` (`GOOD_ART`) and the painter's hidden print to each decal and awards Tagging Up Turf.
+  If the painter stops early, the visible strips stay put and the Unfinished slot records where to resume.
+  While the paint is still there, the painter must return to the same tile on the same map. Once the paint is gone,
+  they can start over anywhere. Loosening a window during painting removes the unfinished work, including both halves
+  of a two-tile piece. The Unfinished slot keeps the design without a location (`graffiti_drop_loose_paint()`).
 
 #### Posters
 
@@ -502,7 +500,7 @@ may come late but are never dropped.
 ### TG Proc/File Changes:
 
 - `crayons.dm` and `decals/crayon.dm` distinguish painting from attacking with a spray can. The color menu in
-  `gags_recolorable.dm` and the cutout picker in `cardboard_cutouts.dm` also respect free paint. The Tagger
+  `gags_recolorable.dm` and the cutout picker in `cardboard_cutouts.dm` both check whether the painter has Tagger. The Tagger
   description in `positive_quirks/tagger.dm` explains the benefit.
 - `__DEFINES/cleaning.dm` separates hand scrubbing from the types of dirt a wash can remove. Soap in
   `clown_items.dm` and rags in `rag.dm` opt in. `cleanbot_ai.dm` skips custom decals when picking targets.

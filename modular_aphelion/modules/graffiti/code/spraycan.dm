@@ -54,19 +54,19 @@
 		"defaultPalette" = graffiti_default_palette(),
 	)
 
-/// Ordinary crayons keep their existing drawing discount.
+/// Taggers still use half as much crayon when drawing.
 /obj/item/toy/crayon/proc/has_free_paint(mob/user)
 	return FALSE
 
-/// Only ordinary paint is free. Special sprays and powered cyborg tools keep their own costs.
+/// Taggers can keep painting with an empty ordinary spray can. Special sprays and cyborg tools are excluded.
 /obj/item/toy/crayon/spraycan/has_free_paint(mob/user)
 	return !QDELETED(src) && charges >= 0 && HAS_TRAIT(user, TRAIT_TAGGER) && graffiti_enabled()
 
-/// Pay for art and object color. Spraying a mob always goes through use_charges() directly.
+/// Use paint for graffiti, stencils and recoloring objects. Spraying someone calls use_charges() directly.
 /obj/item/toy/crayon/spraycan/proc/use_paint(mob/user, amount, requires_full = FALSE)
 	return has_free_paint(user) || use_charges(user, amount, requires_full)
 
-/// Ordinary paint is free for Taggers. A powered tool still gets its original half-price drawing rate.
+/// Taggers use no paint from ordinary cans and half the usual power from cyborg tools.
 /obj/item/toy/crayon/spraycan/proc/use_graffiti_paint(mob/user)
 	return use_paint(user, GRAFFITI_COST * (HAS_TRAIT(user, TRAIT_TAGGER) ? 0.5 : 1))
 

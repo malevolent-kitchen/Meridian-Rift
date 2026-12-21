@@ -32,7 +32,7 @@
 	clean_sig_caught = 0
 	var/clean_types = CLEAN_ALL | CLEAN_BY_HAND // APHELION EDIT ADDITION - include decals that require a hand scrub
 	RegisterSignal(to_clean, COMSIG_COMPONENT_CLEAN_ACT, PROC_REF(clean_caught))
-	. = run_loc_floor_bottom_left.wash(clean_types) // APHELION EDIT CHANGE
+	. = run_loc_floor_bottom_left.wash(clean_types) // APHELION EDIT CHANGE - ORIGINAL: . = run_loc_floor_bottom_left.wash(CLEAN_ALL)
 	// mopables are cleaned when their turf is cleaned
 	if(mopable)
 		if(clean_sig_caught == 0)
@@ -43,7 +43,7 @@
 	else
 		if(clean_sig_caught != 0)
 			TEST_FAIL("[clean_type] was cleaned when its turf was cleaned (cleaning only mopables)!")
-		. = run_loc_floor_bottom_left.wash(clean_types, TRUE) // APHELION EDIT CHANGE
+		. = run_loc_floor_bottom_left.wash(clean_types, TRUE) // APHELION EDIT CHANGE - ORIGINAL: . = run_loc_floor_bottom_left.wash(CLEAN_ALL, TRUE)
 		if(clean_sig_caught == 0)
 			TEST_FAIL("[clean_type] was not cleaned when its turf was cleaned (cleaning all contents)!")
 		if(clean_sig_caught > 1)

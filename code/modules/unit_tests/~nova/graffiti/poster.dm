@@ -15,10 +15,8 @@
 	return list("command" = "transaction", "transaction" = list("type" = "pencil", "layer" = 1, "layerId" = "l1", "dir" = "2", "color" = "#ff0000", "points" = list(list(column, row))))
 
 /**
- * Freehand on a poster: the armed can opens the editor on the poster itself, whose canvas takes paint only on the
- * poster's own pixels, as the hair and markings editors keep paint to the body, with the poster beneath it. Closing it
- * charges the can, leaves the paint and keeps the piece as a plain draft. Taken down with wirecutters, the poster keeps
- * its graffiti out of sight, shows it again once hung, and lets a janitor scrub it off.
+ * Freehand painting stays within the poster's outline. Closing the editor leaves the paint on the poster and
+ * saves a draft. The art should survive rolling up and rehanging the poster until someone scrubs it off.
  */
 /datum/unit_test/graffiti_poster_freehand/Run()
 	graffiti_editor_test_begin()
@@ -62,7 +60,7 @@
 	var/key = poster.graffiti["key"]
 	TEST_ASSERT(SSgraffiti.art_icons[key], "The poster must draw its graffiti from the shared art icons.")
 	editor.ui_close(painter)
-	TEST_ASSERT_EQUAL(can.charges_left, charges - GRAFFITI_COST, "Ending the session must charge the can once.")
+	TEST_ASSERT_EQUAL(can.charges_left, charges - GRAFFITI_COST, "Closing the editor should use the usual amount of paint for one piece.")
 	TEST_ASSERT(poster.graffiti?["key"] == key && !poster.graffiti_painter, "The paint must stay on the poster, which no one paints now.")
 	var/datum/graffiti_library/library = graffiti_library(painter.ckey)
 	TEST_ASSERT(library.unfinished?["piece"] && isnull(library.unfinished["resume"]), "The unsaved piece must be kept as a plain draft, with nowhere to resume.")
@@ -90,8 +88,7 @@
 	return ..()
 
 /**
- * A paint job on a poster sprays a saved piece over the poster's own pixels only, and charges the can once. The same
- * art on two posters is one art, drawn from one icon.
+ * A saved design should stay within the poster's outline. Reusing the design on another poster should reuse its icon.
  */
 /datum/unit_test/graffiti_poster_paint_job/Run()
 	graffiti_editor_test_begin()
@@ -114,12 +111,12 @@
 	TEST_ASSERT(first.graffiti && second.graffiti, "Both posters must show the piece.")
 	var/list/look = graffiti_poster_look(first)
 	TEST_ASSERT_EQUAL(graffiti_art_pixels(first.graffiti["art"]), 1024 - length(look["outside"]), "The piece must cover the poster's own pixels and nothing else.")
-	TEST_ASSERT_EQUAL(can.charges_left, charges - 2 * GRAFFITI_COST, "Each finished job must charge the can once.")
+	TEST_ASSERT_EQUAL(can.charges_left, charges - 2 * GRAFFITI_COST, "Painting two posters should use twice as much paint as one.")
 	TEST_ASSERT(second.graffiti["key"] == first.graffiti["key"] && SSgraffiti.art_icons[first.graffiti["key"]], "Two posters showing the same art must share its icon.")
 	ADD_TRAIT(painter, TRAIT_TAGGER, TRAIT_SOURCE_UNIT_TESTS)
 	var/datum/graffiti_paint_job/poster/tagger_job = allocate(/datum/graffiti_paint_job/poster, painter, can, first.loc, graffiti_copy_piece(piece), null, null, first)
 	TEST_ASSERT(tagger_job.start() && QDELETED(tagger_job), "A Tagger must still be able to paint the poster.")
-	TEST_ASSERT_EQUAL(can.charges_left, charges - 2 * GRAFFITI_COST, "A Tagger's poster job must use no paint.")
+	TEST_ASSERT_EQUAL(can.charges_left, charges - 2 * GRAFFITI_COST, "Taggers should use no paint when spraying a poster.")
 
 /**
  * Puts the registry and the library back.
