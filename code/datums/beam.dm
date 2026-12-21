@@ -330,13 +330,12 @@
 	animate(visuals, alpha = 0, time = time)
 
 /// Fade the last four visible rows, or fewer for a short tip.
-/datum/beam/proc/fade_beam_tip(icon/sprite, cut_row)
-	PRIVATE_PROC(TRUE)
+/proc/fade_beam_tip(icon/sprite, cut_row, source_icon, state)
 	var/fade_height = min(4, cut_row - 1)
 	if(fade_height <= 0)
 		return
-	var/icon/alpha_mask = cut_row > ICON_SIZE_Y ? new /icon(sprite) : new /icon(icon, icon_state)
-	alpha_mask.DrawBox(rgb(255, 255, 255, 255), 1, 1, ICON_SIZE_X, max(ICON_SIZE_Y, cut_row - 1))
+	var/icon/alpha_mask = new(source_icon, state)
+	alpha_mask.DrawBox(rgb(255, 255, 255, 255), 1, 1, ICON_SIZE_X, ICON_SIZE_Y)
 	for(var/row in cut_row - fade_height to cut_row - 1)
 		var/row_alpha = round(255 * (cut_row - row) / (fade_height + 1), 1)
 		alpha_mask.DrawBox(rgb(255, 255, 255, row_alpha), 1, row, ICON_SIZE_X, row)
@@ -344,28 +343,30 @@
 		alpha_mask.DrawBox(null, 1, cut_row, ICON_SIZE_X, ICON_SIZE_Y)
 	sprite.Blend(alpha_mask, ICON_MULTIPLY)
 
-/// Cache whole repeats of the animated DMI. Drawing them as one image keeps joints closed even mid-glide.
-/datum/beam/proc/get_strip_icon(tiles, fade_tip)
-	PRIVATE_PROC(TRUE)
-	var/static/list/strips = list()
-	var/key = "[icon_state]|[tiles]|[fade_tip]"
-	if(strips[key])
-		return strips[key]
-
-	var/icon/tile = new(icon, icon_state)
-	var/icon/strip = new(tile)
-	var/height = tiles * ICON_SIZE_Y
-	strip.Crop(1, 1, ICON_SIZE_X, height)
-	for(var/row in ICON_SIZE_Y + 1 to height step ICON_SIZE_Y)
-		strip.Blend(tile, ICON_OVERLAY, 1, row)
-	if(fade_tip)
-		fade_beam_tip(strip, height + 1)
-	strips[key] = fcopy_rsc(strip)
-	return strips[key]
+/// Build each length from the previous one at startup. Fading a whole animated strip during Draw can stall a tick.
+/proc/build_beam_strips()
+	var/list/strips = list()
+	for(var/state in list("medbeam", "b_beam"))
+		var/icon/tile = icon('icons/effects/beam.dmi', state)
+		var/icon/tip = new(tile)
+		fade_beam_tip(tip, ICON_SIZE_Y + 1, 'icons/effects/beam.dmi', state)
+		var/icon/strip = new(tile)
+		strips["[state]|1|0"] = fcopy_rsc(tile)
+		strips["[state]|1|1"] = fcopy_rsc(tip)
+		for(var/tiles in 2 to BEAM_MAX_STRIP_TILES)
+			var/height = tiles * ICON_SIZE_Y
+			strip.Crop(1, 1, ICON_SIZE_X, height)
+			var/icon/faded = new(strip)
+			faded.Blend(tip, ICON_OVERLAY, 1, height - ICON_SIZE_Y + 1)
+			strip.Blend(tile, ICON_OVERLAY, 1, height - ICON_SIZE_Y + 1)
+			strips["[state]|[tiles]|0"] = fcopy_rsc(strip)
+			strips["[state]|[tiles]|1"] = fcopy_rsc(faded)
+	return strips
 
 /// Show the entire strip on the middle segment so its visual and its emissive move together.
 /datum/beam/proc/show_strip(obj/effect/ebeam/anchor, tiles, beam_length)
 	PRIVATE_PROC(TRUE)
+	var/static/list/strips = build_beam_strips()
 	if(strip_anchor != anchor)
 		if(!QDELETED(strip_anchor))
 			strip_anchor.vis_contents -= visuals
@@ -375,7 +376,7 @@
 
 	var/height = tiles * ICON_SIZE_Y
 	var/fade_tip = !!(beam_length % ICON_SIZE_Y)
-	var/strip_icon = get_strip_icon(tiles, fade_tip)
+	var/strip_icon = strips["[icon_state]|[tiles]|[fade_tip]"]
 	var/plane_offset = GET_TURF_PLANE_OFFSET(anchor)
 	if(visuals.icon != strip_icon || plane_offset != shared_emissives_plane_offset)
 		visuals_changed = TRUE
@@ -931,7 +932,7 @@
 			return terminal_icons_for_state[cut_row]
 	var/icon/terminal_icon = new(icon, icon_state)
 	terminal_icon.DrawBox(null, 1, cut_row, 32, 32)
-	fade_beam_tip(terminal_icon, cut_row)
+	fade_beam_tip(terminal_icon, cut_row, icon, icon_state)
 	var/cropped_icon = fcopy_rsc(terminal_icon)
 	if(!icon_file_key)
 		return cropped_icon
