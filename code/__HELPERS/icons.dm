@@ -911,6 +911,7 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
 /proc/generate_asset_name(file)
 	return "asset.[md5(fcopy_rsc(file))]"
 
+/* // APHELION EDIT REMOVAL START - Reusing filenames can erase a savefile while BYOND still holds a reference.
 /// Gets a dummy savefile for usage in icon generation.
 /// Savefiles generated from this proc will be empty.
 /proc/get_dummy_savefile(from_failure = FALSE)
@@ -927,16 +928,20 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
 		if(from_failure) // this *is* the retry, something fucked up
 			CRASH("get_dummy_savefile failed to create a dummy savefile: '[error]'")
 		return get_dummy_savefile(from_failure = TRUE)
-
-/**
+*/ // APHELION EDIT REMOVAL END
+/* // APHELION EDIT REMOVAL START
  * Converts an icon to base64. Operates by putting the icon in the iconCache savefile,
  * exporting it as text, and then parsing the base64 from that.
  * (This relies on byond automatically storing icons in savefiles as base64)
- */
+*/ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START
+
+/// BYOND encodes icons as base64 when exporting a savefile as text.
+// APHELION EDIT ADDITION END
 /proc/icon2base64(icon/icon)
 	if (!isicon(icon))
 		return FALSE
-	var/savefile/dummySave = get_dummy_savefile()
+	var/savefile/dummySave = new() // APHELION EDIT CHANGE - ORIGINAL: var/savefile/dummySave = get_dummy_savefile()
 	WRITE_FILE(dummySave["dummy"], icon)
 	var/iconData = dummySave.ExportText("dummy")
 	var/list/partial = splittext(iconData, "{")
