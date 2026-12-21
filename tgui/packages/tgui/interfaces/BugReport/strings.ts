@@ -35,7 +35,7 @@ export const STRINGS = {
   'p2.unreadable':
     'Couldn’t open that image. Try copying a smaller screenshot or choose a file.',
   'p2.view': 'In-game capture',
-  'p2.view.hint': "A picture of what's around you in the game",
+  'p2.view.hint': 'Tick this box to attach a picture of your surroundings.',
   'p2.windows': 'Capture an in-game window',
   'p2.windows.hint':
     'Select a window below, then click “Add to report” in its preview.',
