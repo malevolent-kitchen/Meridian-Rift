@@ -71,3 +71,18 @@
 	TEST_ASSERT_NOTNULL(bar, "The wall healer did not start a progress bar.")
 	qdel(user)
 	TEST_ASSERT(QDELETED(bar), "The progress bar survived its user.")
+
+/datum/unit_test/circuit_multitool_radial/Run()
+	var/mob/living/carbon/human/consistent/user = EASY_ALLOCATE()
+	var/mob/living/carbon/human/consistent/target = EASY_ALLOCATE()
+	var/obj/item/multitool/circuit/tool = EASY_ALLOCATE()
+	var/obj/item/crowbar/crowbar = EASY_ALLOCATE()
+	user.put_in_active_hand(tool)
+	target.put_in_active_hand(crowbar)
+
+	tool.mark_mob_or_contents(user, target)
+	TEST_ASSERT_NULL(tool.marked_atom, "The multitool marked a target without a selection.")
+
+	target.dropItemToGround(crowbar)
+	tool.mark_mob_or_contents(user, target)
+	TEST_ASSERT_EQUAL(tool.marked_atom, target, "The multitool should mark the mob when it is the only choice.")
