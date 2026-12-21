@@ -116,7 +116,13 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	var/list/old_signal_procs = _signal_procs?.Copy()
 	var/carryover_turf_flags = (RESERVATION_TURF | UNUSED_RESERVATION_TURF) & turf_flags
 	// Turf references survive replacement, but their signal lists must be set before Initialize.
-	var/turf/new_turf = new path(src, old_listen_lookup, old_signal_procs, carryover_turf_flags) // APHELION EDIT CHANGE - Initialize needs the reservation flags
+	/* // APHELION EDIT REMOVAL START
+	var/turf/new_turf = new path(src, old_listen_lookup, old_signal_procs)
+	new_turf.turf_flags |= carryover_turf_flags
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Pass reservation flags before the new turf initializes.
+	var/turf/new_turf = new path(src, old_listen_lookup, old_signal_procs, carryover_turf_flags)
+	// APHELION EDIT ADDITION END
 
 	for(var/datum/callback/callback as anything in post_change_callbacks)
 		callback.InvokeAsync(new_turf)
