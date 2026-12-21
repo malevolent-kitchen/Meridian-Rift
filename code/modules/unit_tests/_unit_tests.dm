@@ -430,6 +430,7 @@
 #include "~nova\egg_separation.dm"
 #include "~nova\fitness.dm"
 #include "~nova\hand_teleporter.dm"
+#include "~nova\icon_metadata.dm"
 #include "~nova\language_understanding.dm"
 #include "~nova\limb_marking_cache.dm"
 #include "~nova\limb_markings.dm"

@@ -1261,6 +1261,10 @@ GLOBAL_LIST_EMPTY(transformation_animation_objects)
 	// APHELION EDIT ADDITION END
 	var/list/metadata_result = rustg_dmi_read_metadata(file_string)
 	if(!islist(metadata_result) || !length(metadata_result))
+		// APHELION EDIT ADDITION START - Saved paintings are plain images without DMI metadata.
+		if(!endswith(file_string, ".dmi"))
+			return null
+		// APHELION EDIT ADDITION END
 		CRASH("Error while reading DMI metadata for path '[file_string]': [metadata_result]")
 	else
 		icon_metadata_cache[file_string] = metadata_result
