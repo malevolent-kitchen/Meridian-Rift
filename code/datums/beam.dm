@@ -50,7 +50,7 @@
 	VAR_PRIVATE/relaying_clicks = FALSE
 	///Key for our visuals setup: the segment type and the vars set_up_effect() sets. Null if we can't pool
 	VAR_PRIVATE/visuals_setup_key
-	///Pooled visuals, setup key -> list(the setup's appearance, then the visuals)
+	///Pooled visuals by setup key
 	VAR_PRIVATE/static/list/pooled_visuals_by_setup
 	// APHELION EDIT CHANGE END
 	///The color of the beam we're drawing.
@@ -169,30 +169,33 @@
 	if((reuse_flags & BEAM_REUSE_POOLED_VISUALS) && isfile(icon) && istext(icon_state) && (isnull(beam_color) || istext(beam_color)))
 		// The segment type is in the key, so visuals only go to beams made of the same one. The layer gets 9 digits because "[beam_layer]" keeps 6, and two close layers can then share a key
 		visuals_setup_key = "[beam_type]|[icon]|[icon_state]|[beam_color]|[emissive]|[num2text(beam_layer, 9)]"
-		var/list/appearance_and_pool = LAZYACCESS(pooled_visuals_by_setup, visuals_setup_key)
-		var/obj/effect/ebeam/taken_visuals = null
-		// Index 1 is the setup's appearance, the pooled visuals come after
-		for(var/pooled_index in length(appearance_and_pool) to 2 step -1)
-			taken_visuals = appearance_and_pool[pooled_index]
-			appearance_and_pool.Cut(pooled_index)
+		var/list/pool = LAZYACCESS(pooled_visuals_by_setup, visuals_setup_key)
+		while(length(pool))
+			visuals = pool[length(pool)]
+			pool.Cut(length(pool))
 			// An admin mass delete (Del-All, SDQL) still reaches it in nullspace
-			if(!QDELETED(taken_visuals))
+			if(!QDELETED(visuals))
 				break
-			taken_visuals = null
-		if(taken_visuals)
-			visuals = taken_visuals
-		else
-			visuals = new beam_type()
-			set_up_effect(visuals, icon_state)
-			if(!appearance_and_pool)
-				add_setup_to_visuals_pool()
-	else
+			visuals = null
+		if(!pool)
+			add_setup_to_visuals_pool()
+	if(!visuals)
 		visuals = new beam_type()
 		set_up_effect(visuals, icon_state)
 	// APHELION EDIT ADDITION END
-	Draw()
+	// Draw() // APHELION EDIT REMOVAL - BEAMS
 	RegisterSignals(origin, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
-	RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
+	// APHELION EDIT CHANGE START - BEAMS - ORIGINAL: RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
+	if(target != origin)
+		RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
+	// A tool doesn't send movement signals when its holder moves.
+	if(ismovable(origin.loc) || ismovable(target.loc))
+		for(var/atom/movable/holder in (get_nested_locs(origin) | get_nested_locs(target)))
+			if(holder != origin && holder != target)
+				RegisterSignal(holder, COMSIG_MOVABLE_MOVED, PROC_REF(redrawing))
+	// Placing a segment can move or delete either end on the first draw.
+	Draw()
+	// APHELION EDIT CHANGE END
 
 /**
  * Triggered by signals set up when the beam is set up. If it's still sane to create a beam, it removes the old beam, creates a new one. Otherwise it kills the beam.
@@ -206,9 +209,20 @@
 	SIGNAL_HANDLER
 	if(QDELING(src))
 		return
-	if(QDELETED(origin) || QDELETED(target) || get_dist(origin, target) >= max_distance || origin.z != target.z)
+	// APHELION EDIT CHANGE START - BEAMS - ORIGINAL: if(QDELETED(origin) || QDELETED(target) || get_dist(origin, target) >= max_distance || origin.z != target.z)
+	var/turf/start = get_turf(origin)
+	var/turf/end = get_turf(target)
+	if(QDELETED(origin) || QDELETED(target) || ismovable(mover?.loc) || !start || !end || start.z != end.z || get_dist(start, end) >= max_distance)
+	// APHELION EDIT CHANGE END
 		qdel(src)
 		return
+	// APHELION EDIT ADDITION START - BEAMS
+	// Stop tracking a former holder unless the other end still needs it.
+	for(var/atom/holder = oldloc, ismovable(holder), holder = holder.loc)
+		if(holder == origin || holder == target || holder.contains(origin) || holder.contains(target))
+			break
+		UnregisterSignal(holder, COMSIG_MOVABLE_MOVED)
+	// APHELION EDIT ADDITION END
 	var/queued_time = 0
 	if(animate && istype(mover))
 		queued_time = ICON_SIZE_ALL / max(mover.glide_size, MIN_GLIDE_SIZE) * world.tick_lag
@@ -266,11 +280,10 @@
 	// Our own relay holds them too, and the refcount below has to read 1
 	if(relaying_clicks)
 		UnregisterSignal(visuals, COMSIG_CLICK)
-	var/list/appearance_and_pool = visuals_setup_key ? LAZYACCESS(pooled_visuals_by_setup, visuals_setup_key) : null
-	// Index 1 is the setup's appearance, so this leaves room for BEAM_MAX_POOLED_VISUALS_PER_SETUP
+	var/list/pool = visuals_setup_key ? LAZYACCESS(pooled_visuals_by_setup, visuals_setup_key) : null
 	// Read visuals straight from the var: a local copy adds a reference and refcount() never reads 1
-	if(appearance_and_pool && length(appearance_and_pool) <= BEAM_MAX_POOLED_VISUALS_PER_SETUP && !QDELETED(visuals) && refcount(visuals) == 1 && !visuals_changed && !(visuals.datum_flags & DF_VAR_EDITED))
-		appearance_and_pool += visuals
+	if(pool && length(pool) < BEAM_MAX_POOLED_VISUALS_PER_SETUP && !QDELETED(visuals) && refcount(visuals) == 1 && !visuals_changed && !(visuals.datum_flags & DF_VAR_EDITED))
+		pool += visuals
 		visuals = null
 	else
 		QDEL_NULL(visuals)
@@ -346,7 +359,7 @@
 			segment.alpha = 0;\
 			animate(segment, alpha = alpha, time = animate_time, flags = ANIMATION_PARALLEL);\
 		}\
-		if(animate_rotation) {\
+		if(old_rot_matrix) {\
 			animate(segment, pixel_x = new_pixel_x, pixel_y = new_pixel_y, transform = rot_matrix, time = animate_time, flags = ANIMATION_PARALLEL);\
 		} else {\
 			animate(segment, pixel_x = new_pixel_x, pixel_y = new_pixel_y, time = animate_time, flags = ANIMATION_PARALLEL);\
@@ -364,15 +377,22 @@
  * Creates the beam effects and places them in a line from the origin to the target. Sets their rotation to make the beams face the target, too.
  */
 /datum/beam/proc/Draw(atom/movable/mover = null, atom/oldloc = null)
+	/* // APHELION EDIT REMOVAL START - BEAMS
+	if(SEND_SIGNAL(src, COMSIG_BEAM_BEFORE_DRAW) & BEAM_CANCEL_DRAW)
+		return
+	*/ // APHELION EDIT REMOVAL END
 	// APHELION EDIT ADDITION START - BEAMS
-	// Placing a segment can set off something that moves the beam's ends mid-Draw(). Rather than drawing inside our own Draw(), we redraw once we're done
+	// Placing a segment can move an endpoint. Finish this draw before handling that move.
 	if(draw_start_time == world.time)
 		redraw_requested_mid_draw = TRUE
 		return
-	// APHELION EDIT ADDITION END
-	if((SEND_SIGNAL(src, COMSIG_BEAM_BEFORE_DRAW) & BEAM_CANCEL_DRAW) || QDELETED(src)) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: if(SEND_SIGNAL(src, COMSIG_BEAM_BEFORE_DRAW) & BEAM_CANCEL_DRAW)
+	if((SEND_SIGNAL(src, COMSIG_BEAM_BEFORE_DRAW) & BEAM_CANCEL_DRAW) || QDELETED(src))
 		return
-	// APHELION EDIT ADDITION START - BEAMS
+	// Draw at visible holders. Keep the actual endpoints for deletion, drops and callers.
+	var/atom/origin = ismovable(src.origin?.loc) ? get_atom_on_turf(src.origin) : src.origin
+	var/atom/target = ismovable(src.target?.loc) ? get_atom_on_turf(src.target) : src.target
+	if(!origin?.z || origin.z != target?.z)
+		return
 	// If draw_start_time is still set from an earlier tick, that Draw() runtimed and never finished, so we go ahead anyway
 	draw_start_time = world.time
 	redraw_requested_mid_draw = FALSE
@@ -407,57 +427,73 @@
 	// Endpoints in absolute world-pixel coordinates.
 	var/vector/origin_world = vector(origin.x * ICON_SIZE_X + origin_px, origin.y * ICON_SIZE_Y + origin_py)
 	var/vector/target_world = vector(target.x * ICON_SIZE_X + target_px, target.y * ICON_SIZE_Y + target_py)
+	/* // APHELION EDIT REMOVAL START - BEAMS
 	var/vector/old_origin_world = vector(old_origin_x_f * ICON_SIZE_X + old_origin_px_f, old_origin_y_f * ICON_SIZE_Y + old_origin_py_f)
 	var/vector/old_target_world = vector(old_target_x_f * ICON_SIZE_X + old_target_px_f, old_target_y_f * ICON_SIZE_Y + old_target_py_f)
 
-	/* // APHELION EDIT REMOVAL START - BEAMS
 	var/Angle = get_angle_raw(origin.x, origin.y, origin_px, origin_py, target.x, target.y, target_px, target_py)
 	var/vector/beam_direction = vector(sin(Angle), cos(Angle))
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - BEAMS
-	var/angle = get_angle_raw(origin.x, origin.y, origin_px, origin_py, target.x, target.y, target_px, target_py)
-	var/sin_angle = sin(angle)
-	var/cos_angle = cos(angle)
-	var/vector/beam_direction = vector(sin_angle, cos_angle)
-	// APHELION EDIT ADDITION END
 	// Old angle from the interpolated endpoints.
 	var/vector/old_beam_delta = old_target_world - old_origin_world
-	var/old_delta_x = old_beam_delta.x // APHELION EDIT CHANGE - BEAMS - ORIGINAL: var/OLD_DX_F = old_beam_delta.x
-	var/old_delta_y = old_beam_delta.y // APHELION EDIT CHANGE - BEAMS - ORIGINAL: var/OLD_DY_F = old_beam_delta.y
+	var/OLD_DX_F = old_beam_delta.x
+	var/OLD_DY_F = old_beam_delta.y
 	var/old_angle
-	if(!old_delta_y) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: if(!OLD_DY_F)
-		old_angle = (old_delta_x >= 0) ? 90 : 270 // APHELION EDIT CHANGE - BEAMS - ORIGINAL: old_angle = (OLD_DX_F >= 0) ? 90 : 270
+	if(!OLD_DY_F)
+		old_angle = (OLD_DX_F >= 0) ? 90 : 270
 	else
-		old_angle = arctan(old_delta_x / old_delta_y) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: old_angle = arctan(OLD_DX_F / OLD_DY_F)
-		if(old_delta_y < 0) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: if(OLD_DY_F < 0)
+		old_angle = arctan(OLD_DX_F / OLD_DY_F)
+		if(OLD_DY_F < 0)
 			old_angle += 180
-		else if(old_delta_x < 0) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: else if(OLD_DX_F < 0)
+		else if(OLD_DX_F < 0)
 			old_angle += 360
 	var/matrix/rot_matrix = matrix()
 	var/matrix/old_rot_matrix = matrix()
 	var/turf/origin_turf = get_turf(origin)
-	rot_matrix.Turn(angle) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: rot_matrix.Turn(Angle)
+	rot_matrix.Turn(Angle)
 	old_rot_matrix.Turn(old_angle)
-	var/raw_angle_delta = abs(angle - old_angle) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: var/raw_angle_delta = abs(Angle - old_angle)
+	var/raw_angle_delta = abs(Angle - old_angle)
 	if(raw_angle_delta > 180) // Normalize to shortest-path angle across the 0/360 seam.
 		raw_angle_delta = 360 - raw_angle_delta
 	// Byond doesn't handle 180 degree rotations well
 	var/animate_rotation = animate_time && raw_angle_delta < 90
 
 	var/vector/beam_delta = target_world - origin_world
-	/* // APHELION EDIT REMOVAL START - BEAMS
 	var/DX = beam_delta.x
 	var/DY = beam_delta.y
 	var/N = 0
 	var/length = round(beam_delta.size)
+	var/old_length = round(old_beam_delta.size)
+	var/vector/old_beam_direction = vector(sin(old_angle), cos(old_angle))
 	*/ // APHELION EDIT REMOVAL END
 	// APHELION EDIT ADDITION START - BEAMS
+	var/vector/beam_delta = target_world - origin_world
 	var/delta_x = beam_delta.x
 	var/delta_y = beam_delta.y
 	var/beam_length = round(beam_delta.size)
+	var/angle = delta_to_angle(delta_x, delta_y)
+	var/sin_angle = sin(angle)
+	var/cos_angle = cos(angle)
+	var/matrix/rot_matrix = matrix()
+	rot_matrix.Turn(angle)
+	var/turf/origin_turf = get_turf(origin)
+
+	var/vector/old_origin_world
+	var/vector/old_beam_direction
+	var/old_length
+	var/matrix/old_rot_matrix
+	if(animate_time)
+		old_origin_world = vector(old_origin_x_f * ICON_SIZE_X + old_origin_px_f, old_origin_y_f * ICON_SIZE_Y + old_origin_py_f)
+		var/vector/old_target_world = vector(old_target_x_f * ICON_SIZE_X + old_target_px_f, old_target_y_f * ICON_SIZE_Y + old_target_py_f)
+		var/vector/old_beam_delta = old_target_world - old_origin_world
+		old_length = round(old_beam_delta.size)
+		var/old_angle = delta_to_angle(old_beam_delta.x, old_beam_delta.y)
+		old_beam_direction = vector(sin(old_angle), cos(old_angle))
+		// Snap sharp turns instead of interpolating through a collapsed matrix.
+		var/angle_delta = abs(angle - old_angle)
+		if(min(angle_delta, 360 - angle_delta) < 90)
+			old_rot_matrix = matrix()
+			old_rot_matrix.Turn(old_angle)
 	// APHELION EDIT ADDITION END
-	var/old_length = round(old_beam_delta.size)
-	var/vector/old_beam_direction = vector(sin(old_angle), cos(old_angle))
 
 	var/list/old_elements = elements
 	var/list/new_elements = list()
@@ -586,7 +622,7 @@
 				if(anim_duration)
 					animate(segment)
 				// Keep its shared emissive, since we swap it further down if it needs a different one
-				if(!segment.shared_emissive)
+				if(!segment.shared_emissive && length(segment.overlays))
 					segment.cut_overlays()
 				// If it was the last segment in the last Draw(), it has a cut-short icon and our color, so reset those
 				if(matching_old_segment_index == old_count && segment.icon != initial(segment.icon))
@@ -607,7 +643,7 @@
 				segment.color = beam_color
 			else if(!is_showing_our_visuals)
 				set_subsegment_appearance(segment)
-			if(animate_rotation)
+			if(old_rot_matrix)
 				segment.transform = old_rot_matrix
 			else
 				segment.transform = rot_matrix
@@ -642,7 +678,7 @@
 				segment.color = beam_color
 			else
 				set_subsegment_appearance(segment)
-			if(animate_rotation)
+			if(old_rot_matrix)
 				segment.transform = old_rot_matrix
 			else
 				segment.transform = rot_matrix
@@ -684,18 +720,22 @@
 			for(var/old_index in 1 to new_count)
 				qdel(old_elements[old_index])
 		var/list/fading_segments_to_delete = new /list(old_count - new_count)
+		// Every segment past the new end slides to the same tip.
+		var/vector/proj_world = origin_world + vector(sin_angle, cos_angle) * beam_length
 		for(var/old_index in new_count + 1 to old_count)
 			var/obj/effect/ebeam/dying = old_elements[old_index]
 		// APHELION EDIT ADDITION END
+			/* // APHELION EDIT REMOVAL START - BEAMS
 			// Project the dying segment onto the new beam and clamp it to the tip.
-			var/proj_pos = clamp((old_index - 1) * ICON_SIZE_ALL + 16, 0, beam_length) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: var/proj_pos = clamp((i - 1) * ICON_SIZE_ALL + 16, 0, length)
+			var/proj_pos = clamp((i - 1) * ICON_SIZE_ALL + 16, 0, length)
 			var/vector/proj_world = origin_world + beam_direction * proj_pos
+			*/ // APHELION EDIT REMOVAL END
 			var/dying_world_x = dying.x * ICON_SIZE_X
 			var/dying_world_y = dying.y * ICON_SIZE_Y
 			var/target_px_anim = round(proj_world.x - dying_world_x, 1)
 			var/target_py_anim = round(proj_world.y - dying_world_y, 1)
 			dying.cut_overlays() // Remove emissive overlay so it doesn't glow while the segment fades out.
-			if(animate_rotation)
+			if(old_rot_matrix) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: if(animate_rotation)
 				animate(dying, pixel_x = target_px_anim, pixel_y = target_py_anim, transform = rot_matrix, alpha = 0, time = animate_time, flags = ANIMATION_PARALLEL)
 			else
 				animate(dying, pixel_x = target_px_anim, pixel_y = target_py_anim, alpha = 0, time = animate_time, flags = ANIMATION_PARALLEL)
@@ -808,16 +848,15 @@
 		LAZYSET(shared_emissives_by_setup, emissives_setup_key, emissives_for_setup)
 	return emissives_for_setup
 
-/// Saves our new visuals' appearance as our setup's, so finished beams with our setup can pool theirs (see Destroy())
+/// Reserve space for this setup, evicting the oldest if needed.
 /datum/beam/proc/add_setup_to_visuals_pool()
 	PRIVATE_PROC(TRUE)
 	if(length(pooled_visuals_by_setup) >= BEAM_MAX_SETUPS_WITH_POOLED_VISUALS)
 		// Player-picked and random colors can make endless setups, so the oldest setup and its pool get dropped
-		var/list/oldest_appearance_and_pool = pooled_visuals_by_setup[pooled_visuals_by_setup[1]]
-		for(var/pooled_index in 2 to length(oldest_appearance_and_pool))
-			qdel(oldest_appearance_and_pool[pooled_index])
+		var/list/oldest_pool = pooled_visuals_by_setup[pooled_visuals_by_setup[1]]
+		QDEL_LIST(oldest_pool)
 		pooled_visuals_by_setup.Cut(1, 2)
-	LAZYSET(pooled_visuals_by_setup, visuals_setup_key, list(visuals.appearance))
+	LAZYSET(pooled_visuals_by_setup, visuals_setup_key, list())
 
 /**
  * Builds one of our shared emissives, the emissive overlay every segment with our emissive setup shares
@@ -1016,6 +1055,10 @@
 /datum/beam/held/Start()
 	update_offsets(origin.dir)
 	. = ..()
+	// APHELION EDIT ADDITION START - BEAMS
+	if(QDELETED(src))
+		return
+	// APHELION EDIT ADDITION END
 	RegisterSignal(origin, COMSIG_ATOM_DIR_CHANGE, PROC_REF(handle_dir_change))
 
 /datum/beam/held/Destroy()

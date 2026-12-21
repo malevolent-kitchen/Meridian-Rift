@@ -389,6 +389,7 @@
 #include "~nova\adult_items_kill_switch.dm"
 #include "~nova\augment_items.dm"
 #include "~nova\automapper.dm"
+#include "~nova\beam.dm"
 #include "~nova\body_marking_art.dm"
 #include "~nova\body_marking_collection.dm"
 #include "~nova\body_marking_colors.dm"
