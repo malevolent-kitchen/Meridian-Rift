@@ -25,6 +25,10 @@ GLOBAL_LIST_EMPTY(active_alternate_appearances)
 /datum/atom_hud/alternate_appearance
 	var/appearance_key
 	var/transfer_overlays = FALSE
+	// APHELION EDIT ADDITION START
+	/// Align this image with the holder's data HUDs when their transform changes
+	var/reposition_with_holder = TRUE
+	// APHELION EDIT ADDITION END
 
 /datum/atom_hud/alternate_appearance/New(key)
 	// We use hud_icons to register our hud, so we need to do this before the parent call
@@ -65,7 +69,7 @@ GLOBAL_LIST_EMPTY(active_alternate_appearances)
 
 /datum/atom_hud/alternate_appearance/hide_from(mob/former_viewer, absolute)
 	. = ..()
-	if(!former_viewer || hud_atoms_all_z_levels[former_viewer] >= 1)
+	if(!former_viewer || hud_users_all_z_levels[former_viewer]) // APHELION EDIT CHANGE - Keep tracking until the last subscription ends - ORIGINAL: if(!former_viewer || hud_atoms_all_z_levels[former_viewer] >= 1)
 		return
 	untrack_mob(former_viewer)
 
@@ -151,6 +155,10 @@ GLOBAL_LIST_EMPTY(active_alternate_appearances)
 
 /datum/atom_hud/alternate_appearance/basic/remove_atom_from_hud(atom/A)
 	. = ..()
+	// APHELION EDIT ADDITION START - A departing viewer can have a different HUD under the same key
+	if(!.)
+		return FALSE
+	// APHELION EDIT ADDITION END
 	LAZYREMOVE(A.hud_list, appearance_key)
 	A.set_hud_image_inactive(appearance_key)
 	if(. && !QDELETED(src))

@@ -149,7 +149,18 @@
 					var/base_w = img.Width()
 					var/base_h = img.Height()
 					// scale_x can be negative
+					/* APHELION EDIT REMOVAL START
 					img.Scale(base_w * abs(decompose.scale_x), base_h * decompose.scale_y)
+					*/ // APHELION EDIT REMOVAL END
+					// APHELION EDIT ADDITION START
+					var/scaled_width = base_w * abs(decompose.scale_x)
+					var/scaled_height = base_h * decompose.scale_y
+					// A sprite that shrinks below one pixel on either axis has nothing to draw.
+					if(scaled_width < 1 || scaled_height < 1)
+						CHECK_TICK
+						continue
+					img.Scale(scaled_width, scaled_height)
+					// APHELION EDIT ADDITION END
 					if(decompose.scale_x < 0)
 						img.Flip(EAST)
 					xo -= base_w * (decompose.scale_x - sign(decompose.scale_x)) / 2 * sign(decompose.scale_x)

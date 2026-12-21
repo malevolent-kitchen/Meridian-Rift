@@ -17,6 +17,7 @@
 	. = ..()
 	create_reagents(5, OPENCONTAINER)
 	AddComponent(/datum/component/cleaner, 3 SECONDS, \
+		cleaning_strength = CLEAN_HAND_SCRUB, /* APHELION EDIT ADDITION */ \
 		pre_clean_callback = CALLBACK(src, PROC_REF(should_clean)), \
 		on_cleaned_callback = CALLBACK(src, PROC_REF(on_cleaned)), \
 	)

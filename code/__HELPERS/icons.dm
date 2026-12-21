@@ -614,10 +614,16 @@ world
 			grown_origin[2] = flatY1
 		// APHELION EDIT ADDITION END
 		if(no_anim)
+			/* APHELION EDIT REMOVAL START
 			//Clean up repeated frames
 			var/icon/cleaned = new /icon()
 			cleaned.Insert(flat, "", SOUTH, 1, 0)
 			return cleaned
+			*/ // APHELION EDIT REMOVAL END
+			// APHELION EDIT ADDITION START
+			// Inserting into an empty icon leaves Width() and Height() at zero on BYOND 516.
+			return icon(flat, "", SOUTH, 1, FALSE)
+			// APHELION EDIT ADDITION END
 		else
 			return icon(flat, "", SOUTH)
 	else if (render_icon) // There's no overlays.
