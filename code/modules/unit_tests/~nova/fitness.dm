@@ -158,6 +158,12 @@
 	wearer.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING)
 	var/sheet = jumpsuit.worn_icon
 	TEST_ASSERT_EQUAL(drawn_worn_sprite(wearer, UNIFORM_LAYER)?.icon, sheet, "A Normal body's jumpsuit isn't drawn straight from its sheet.")
+	swap_limb(wearer, /obj/item/bodypart/chest/humanoid/fitness/muscular)
+	SSgarment_fitting.finish_all()
+	var/mutable_appearance/chest_fit = drawn_worn_sprite(wearer, UNIFORM_LAYER)
+	TEST_ASSERT(chest_fit && chest_fit.icon != sheet, "The jumpsuit didn't fit the muscular chest.")
+	swap_limb(wearer, /obj/item/bodypart/chest)
+	TEST_ASSERT_EQUAL(drawn_worn_sprite(wearer, UNIFORM_LAYER)?.icon, sheet, "The jumpsuit didn't return to its original fit after the chest swap.")
 	swap_limb(wearer, /obj/item/bodypart/arm/right/fitness/muscular)
 	SSgarment_fitting.finish_all()
 	TEST_ASSERT_NOTEQUAL(drawn_worn_sprite(wearer, UNIFORM_LAYER)?.icon, sheet, "A Muscular arm put on didn't refit the jumpsuit.")
