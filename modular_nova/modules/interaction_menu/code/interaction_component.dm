@@ -8,6 +8,8 @@
 	var/list/datum/interaction/interactions
 	var/interact_last = 0
 	var/interact_next = 0
+	/// A consent prompt can outlast the interaction cooldown
+	var/nom_pending = FALSE
 	/// Whether or not we are using subtler for lewd interactions.
 	var/use_subtler = TRUE
 	/// Whether or not we have an erp interaction available to us right now
@@ -174,22 +176,11 @@
 		if(label != interaction.name)
 			LAZYSET(labels, interaction.name, label)
 
-	// Main check to see if the user is even opted into bellies on this character.
-	if(ishuman(user) && ishuman(self) && (TRAIT_PREDATORY in user._status_traits))
+	if(ishuman(user) && ishuman(self) && HAS_TRAIT(user, TRAIT_PREDATORY))
 		var/mob/living/carbon/human/human_user = user
-		// Pull the belly helper from the pred's belly quirk, if present.
-		var/datum/quirk/belly/bellyquirk = locate() in human_user.quirks
-		var/obj/item/belly_function/a_belly = bellyquirk?.the_bwelly
-		var/pred_mode = a_belly?.pred_mode || "Never"
-		// Targets currently use prefs rather than having a dedicated on-character object or datum.
-		var/prey_mode = self.client?.prefs?.read_preference(/datum/preference/choiced/erp_vore_prey_pref) || "Never"
-
-		// Don't offer vore if either party opts out, you're targeting yourself,
-		// or one of you is already inside the other.
-		var/already_nested = (self.loc in user.contents) || (user.loc in self.contents) || (self.loc?.loc == user) || (user.loc?.loc == self)
-		if(pred_mode != "Never" && prey_mode != "Never" && user != self && !already_nested && self.Adjacent(user))
+		var/datum/quirk/belly/bellyquirk = human_user.get_quirk(/datum/quirk/belly)
+		if(bellyquirk?.the_bwelly?.guest_consent_mode(self, human_user))
 			LAZYADD(categories[MECHANICAL_CATEGORY], VORE_ACT)
-			categories[MECHANICAL_CATEGORY] = sort_list(categories[MECHANICAL_CATEGORY])
 			descriptions[VORE_ACT] = "Put someone in your belly - if they're cool with it."
 			colors[VORE_ACT] = "red"
 
@@ -347,38 +338,32 @@
 
 	if(params["interaction"])
 		var/interaction_id = params["interaction"]
-		// Vore is a bespoke interaction added programmatically until such time as a better setup is figured out.
+		var/datum/component/interactable/interaction_component = actor.GetComponent(/datum/component/interactable)
+		if(QDELETED(interaction_component) || on_interaction_cooldown(interaction_component))
+			return FALSE
 		if(interaction_id == VORE_ACT)
-			if(!actor.Adjacent(target))
-				actor.show_message(span_warning("You can't eat someone with your mind- get next to them!"))
-				return FALSE
-			// Pull the belly object from the pred's belly quirk.
-			var/datum/quirk/belly/bellyquirk = locate() in actor.quirks
-			var/obj/item/belly_function/a_belly = bellyquirk?.the_bwelly
-			// And if the belly object is there as expected, we move to the next phase: actually trying to nom.
-			if(a_belly != null)
-				a_belly.try_nom(target, actor)
-				return TRUE
-			else
-				actor.show_message(span_warning("Couldn't find the belly helper to try to do vore with- yell at an admin!"))
-				return
-		else
-			var/datum/interaction/interaction = GLOB.interaction_instances[interaction_id]
-			if(!interaction || !can_interact(interaction, actor))
-				return FALSE
-			var/datum/component/interactable/interaction_component = actor.GetComponent(/datum/component/interactable)
-			if(QDELETED(interaction_component) || on_interaction_cooldown(interaction_component))
-				return FALSE
-			var/datum/interaction_route/route = get_interaction_route(interaction, actor)
-			if(!interaction.act(
-				actor,
-				target,
-				use_subtler = use_subtler,
-				route = route,
-			))
+			var/datum/quirk/belly/bellyquirk = actor.get_quirk(/datum/quirk/belly)
+			if(interaction_component.nom_pending || !bellyquirk?.the_bwelly?.guest_consent_mode(target, actor))
 				return FALSE
 			start_interaction_cooldown(interaction_component)
-			return TRUE
+			interaction_component.nom_pending = TRUE
+			. = bellyquirk.the_bwelly.try_nom(target, actor)
+			interaction_component.nom_pending = FALSE
+			return
+
+		var/datum/interaction/interaction = GLOB.interaction_instances[interaction_id]
+		if(!interaction || !can_interact(interaction, actor))
+			return FALSE
+		var/datum/interaction_route/route = get_interaction_route(interaction, actor)
+		if(!interaction.act(
+			actor,
+			target,
+			use_subtler = use_subtler,
+			route = route,
+		))
+			return FALSE
+		start_interaction_cooldown(interaction_component)
+		return TRUE
 
 	if(params["item_slot"])
 		// This code should be easy enough to follow... I hope.

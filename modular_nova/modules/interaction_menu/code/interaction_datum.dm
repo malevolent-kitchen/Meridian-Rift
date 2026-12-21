@@ -183,7 +183,7 @@ GLOBAL_LIST_INIT(interaction_pec_words, list(
 	return TRUE
 
 /// Returns TRUE only while both participants can consciously take part in an interaction.
-/datum/interaction/proc/participants_are_actionable(mob/living/carbon/human/user, mob/living/carbon/human/target)
+/proc/participants_are_actionable(mob/living/carbon/human/user, mob/living/carbon/human/target)
 	return ishuman(user) \
 		&& ishuman(target) \
 		&& !QDELETED(user) \
