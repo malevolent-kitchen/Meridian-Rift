@@ -54,6 +54,22 @@
 		"defaultPalette" = graffiti_default_palette(),
 	)
 
+/// Taggers still use half as much crayon when drawing.
+/obj/item/toy/crayon/proc/has_free_paint(mob/user)
+	return FALSE
+
+/// Taggers can keep painting with an empty ordinary spray can. Special sprays and cyborg tools are excluded.
+/obj/item/toy/crayon/spraycan/has_free_paint(mob/user)
+	return !QDELETED(src) && charges >= 0 && HAS_TRAIT(user, TRAIT_TAGGER) && graffiti_enabled()
+
+/// Use paint for graffiti, stencils and recoloring objects. Spraying someone calls use_charges() directly.
+/obj/item/toy/crayon/spraycan/proc/use_paint(mob/user, amount, requires_full = FALSE)
+	return has_free_paint(user) || use_charges(user, amount, requires_full)
+
+/// Taggers use no paint from ordinary cans and half the usual power from cyborg tools.
+/obj/item/toy/crayon/spraycan/proc/use_graffiti_paint(mob/user)
+	return use_paint(user, GRAFFITI_COST * (HAS_TRAIT(user, TRAIT_TAGGER) ? 0.5 : 1))
+
 /**
  * Adds the can's graffiti state to the window's data.
  *
@@ -201,7 +217,7 @@
  * session there, continues a freehand draft on its own tile, or starts a paint job of the armed piece. A session that
  * starts uses the arming up, and a job keeps it. An Unfinished piece whose paint still shows goes on only there: a click on
  * another surface is refused ("wrong wall!") and starts no cooldown. Each attempt waits out GRAFFITI_START_COOLDOWN
- * from the last, refused or not, and is refused before any costly work: by an empty can, a paint job already running,
+ * from the last, refused or not, and is refused before any costly work: by an empty can when paint is required, a job already running,
  * or a two-tile piece without a surface like this one to the right. A two-tile piece that paints nothing on its right
  * tile paints one tile. A click on a poster that isn't ripped paints over the poster itself, one painter at a time, and
  * only on its own pixels; it takes no two-tile piece ("too wide!"), and nothing resumes there. A click on anything else
@@ -252,7 +268,7 @@
 		balloon_alert(user, "wait a moment!")
 		return ITEM_INTERACT_BLOCKING
 	SSgraffiti.start_cooldowns[user.ckey] = world.time + GRAFFITI_START_COOLDOWN
-	if(check_empty(user))
+	if(!has_free_paint(user) && check_empty(user))
 		return ITEM_INTERACT_BLOCKING
 	if(SSgraffiti.paint_jobs[user.ckey])
 		balloon_alert(user, "already painting!")
@@ -329,6 +345,8 @@
  */
 /obj/item/toy/crayon/spraycan/examine(mob/user)
 	. = ..()
+	if(has_free_paint(user))
+		. += span_notice("As a Tagger, you can still paint with an empty can.")
 	if(!graffiti_enabled() || !graffiti_armed)
 		return
 	if(!user.is_holding(src))

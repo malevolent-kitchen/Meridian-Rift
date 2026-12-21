@@ -31,7 +31,7 @@
 	return ..()
 
 /datum/unit_test/cyborg_save_failure_retains_draft
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// A failed sidecar write keeps the draft for retry, layouts stay out of preferences.json and slots don't leak
 /datum/unit_test/cyborg_save_failure_retains_draft/Run()
@@ -121,8 +121,8 @@
 	TEST_ASSERT_NULL(cyborg_layout_action(next, command, model_id)["store"], "A nudge accepted a non-position field.")
 
 /// Keep mock connections out of real registries and detach them on every exit path.
-/datum/unit_test/cyborg_mock_preferences
-	abstract_type = /datum/unit_test/cyborg_mock_preferences
+/datum/unit_test/mock_player_preferences
+	abstract_type = /datum/unit_test/mock_player_preferences
 	/// GLOB.preferences_datums from before the test, so we can put it back
 	var/list/previous_preferences
 	/// GLOB.directory from before the test, so we can put it back
@@ -133,7 +133,7 @@
 	var/list/previous_persistent_client_list
 
 /// Swaps in empty preference and client globals, so tests never meet real players
-/datum/unit_test/cyborg_mock_preferences/New()
+/datum/unit_test/mock_player_preferences/New()
 	..()
 	previous_preferences = GLOB.preferences_datums
 	previous_directory = GLOB.directory
@@ -145,7 +145,7 @@
 	GLOB.persistent_clients = list()
 
 /// Unlinks the mock clients and puts the globals back
-/datum/unit_test/cyborg_mock_preferences/Destroy()
+/datum/unit_test/mock_player_preferences/Destroy()
 	// A deleted mob keeps its mock_client field; unlike a real /client this is
 	// a strong datum reference. Detach before either side enters the GC queue.
 	for(var/mob/mob in allocated)
@@ -163,27 +163,27 @@
 	previous_persistent_clients = null
 	previous_persistent_client_list = null
 
-/// Returns memory-only preferences on a mock client, linked to robot when given
-/datum/unit_test/cyborg_mock_preferences/proc/create_preferences(mob/living/silicon/robot/robot, preference_type = /datum/preferences/preferences_import_test)
+/// Returns memory-only preferences on a mock client, linked to the given mob
+/datum/unit_test/mock_player_preferences/proc/create_preferences(mob/participant, preference_type = /datum/preferences/preferences_import_test)
 	var/datum/client_interface/mock_client = allocate(/datum/client_interface)
 	// Reuse the native memory-only preference fixture and its parent-link teardown.
 	var/datum/preferences/preferences = allocate(preference_type, mock_client)
 	mock_client.prefs = preferences
-	if(robot)
-		robot.mock_client = mock_client
-		mock_client.mob = robot
+	if(participant)
+		participant.mock_client = mock_client
+		mock_client.mob = participant
 	return preferences
 
 /datum/unit_test/cyborg_interaction_and_runtime_owner_gate
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// Exercise the creator protocol and sidecar writes, without a UI client.
 /// Removing either the slot guard or the window-close flush must break this regression.
 /datum/unit_test/cyborg_creator_draft_lifecycle
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /datum/unit_test/cyborg_model_default_parts_and_runtime_usage
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// A model default keeps its sprites, a new body spawns with them turned on, and runtime data lists the parts
 /datum/unit_test/cyborg_model_default_parts_and_runtime_usage/Run()
@@ -365,7 +365,7 @@
 
 /// Previewing a model default must not replace or mutate the active draft.
 /datum/unit_test/cyborg_creator_model_default_preview
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /datum/unit_test/cyborg_creator_model_default_preview/Run()
 	var/datum/preferences/preferences = create_preferences()
@@ -436,7 +436,7 @@
 
 /// Rejected creator requests must leave the draft/context intact and skip save preparation.
 /datum/unit_test/cyborg_creator_admission
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /datum/unit_test/cyborg_creator_admission/Run()
 	var/datum/preferences/cyborg_save_failure_test/preferences = create_preferences(preference_type = /datum/preferences/cyborg_save_failure_test)
@@ -811,7 +811,7 @@
 				TEST_ASSERT(length(cyborg_accessory_color_channels(direct_slot, direct_choice, authored_size, "none")), "Authored [direct_slot] size [authored_size] had no available color channel for [direct_choice].")
 
 /datum/unit_test/cyborg_live_coordinates_and_spawn_snapshot
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// A spawned body keeps only what it needs from its snapshot, ignores later edits, and layers its parts and mask right
 /datum/unit_test/cyborg_live_coordinates_and_spawn_snapshot/Run()
@@ -971,7 +971,7 @@
 	TEST_ASSERT_EQUAL(first["penis"]["pixel_x"], 7, "Normalization mutated the imported input.")
 
 /datum/unit_test/cyborg_slot_deletion_clears_layout
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// Deleting a character takes its layout and any pending write for it
 /datum/unit_test/cyborg_slot_deletion_clears_layout/Run()
@@ -1002,7 +1002,7 @@
 
 /// Job spawns, ghost cafe and mapped ghost roles, mind transfers and admin direct control all reach transfer_silicon_prefs().
 /datum/unit_test/cyborg_customization_applies_through_silicon_prefs
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /datum/unit_test/cyborg_customization_applies_through_silicon_prefs/Run()
 	var/mob/living/silicon/robot/robot = EASY_ALLOCATE()
@@ -1061,7 +1061,7 @@
 	return TRUE
 
 /datum/unit_test/cyborg_review_failed_slot_write_retry
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// A retry after a slot switch writes the first slot's edit and leaves the second slot alone
 /datum/unit_test/cyborg_review_failed_slot_write_retry/Run()
@@ -1083,7 +1083,7 @@
 	TEST_ASSERT_NULL(store.last_written["character2"], "Retry wrote an untouched second slot.")
 
 /datum/unit_test/cyborg_review_forced_model_identity
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// A forced stock model install gets its appearance id and shows its parts
 /datum/unit_test/cyborg_review_forced_model_identity/Run()
@@ -1101,7 +1101,7 @@
 	TEST_ASSERT(length(robot.cyborg_appearance_holder?.render_layers), "A configured forced stock model rendered no custom parts.")
 
 /datum/unit_test/cyborg_review_backend_ui_close
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// Closing character setup closes the editor, drops its preview and saves its edits
 /datum/unit_test/cyborg_review_backend_ui_close/Run()
@@ -1120,7 +1120,7 @@
 	TEST_ASSERT_EQUAL(preferences.read_cyborg_layout()["active"]["penis"]["pixel_x"], 17, "Closing character setup lost the accepted layout.")
 
 /datum/unit_test/cyborg_idempotent_save_and_account_write_pacing
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// Saves go through the queue, an identical save writes nothing and writes keep their spacing
 /datum/unit_test/cyborg_idempotent_save_and_account_write_pacing/Run()
@@ -1181,7 +1181,7 @@
 	TEST_ASSERT_EQUAL(store.write_attempts, named_writes, "Identical named preset overwrites repeated account writes.")
 
 /datum/unit_test/cyborg_failed_retry_is_paced_across_slots
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// Failed writes retry at the account's pace across slot changes, without encoding again, until storage recovers
 /datum/unit_test/cyborg_failed_retry_is_paced_across_slots/Run()
@@ -1230,7 +1230,7 @@
 	TEST_ASSERT_EQUAL(layer["x"], 7 + anchor["x"], "Cached pixels changed shared placement geometry.")
 
 /datum/unit_test/cyborg_latest_pixel_refresh
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// A second image edit inside the interval waits on one timer, then the latest draft shows
 /datum/unit_test/cyborg_latest_pixel_refresh/Run()
@@ -1284,7 +1284,7 @@
 	TEST_ASSERT(!length(editor.ui_data(null)) && !editor.preview_resources, "A stale deferred callback resurrected a closed preview.")
 
 /datum/unit_test/cyborg_color_refresh_reuses_unaffected_resources
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// A color edit rebuilds only the part it changed
 /datum/unit_test/cyborg_color_refresh_reuses_unaffected_resources/Run()
@@ -1321,7 +1321,7 @@
 	TEST_ASSERT_EQUAL(size_entry["icon"], neutral["base64"], "Size thumbnails no longer use stable neutral artwork.")
 
 /datum/unit_test/cyborg_metadata_refresh_keeps_placement_live
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// Metadata-only work keeps to the interval and never holds back placement
 /datum/unit_test/cyborg_metadata_refresh_keeps_placement_live/Run()
@@ -1388,7 +1388,7 @@
 	TEST_ASSERT_EQUAL(thumbnail_models, length(catalog), "Department assets duplicated or omitted catalog models.")
 
 /datum/unit_test/cyborg_shared_asset_wait_rechecks_owner
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// A shared asset wait publishes nothing to a closed or revoked editor, and nothing stale
 /datum/unit_test/cyborg_shared_asset_wait_rechecks_owner/Run()
@@ -1424,7 +1424,7 @@
 
 /// UI assignment projection must not expose or mutate unrelated saved chassis assignments.
 /datum/unit_test/cyborg_ui_assignment_projection
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /datum/unit_test/cyborg_ui_assignment_projection/Run()
 	var/datum/preferences/preferences = create_preferences()
@@ -1463,7 +1463,7 @@
 
 /// Availability is sufficient until the user opens the saved-appearance view.
 /datum/unit_test/cyborg_ui_default_layout_projection
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /datum/unit_test/cyborg_ui_default_layout_projection/Run()
 	var/datum/preferences/preferences = create_preferences()
@@ -1535,7 +1535,7 @@
 
 /// Only a pixel wait needs a second wire stage; keep its server snapshot coherent.
 /datum/unit_test/cyborg_ui_pending_stage_projection
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /datum/unit_test/cyborg_ui_pending_stage_projection/Run()
 	var/datum/preferences/preferences = create_preferences()
@@ -1623,7 +1623,7 @@
 	return TRUE
 
 /datum/unit_test/cyborg_gallery_acquisition_rechecks_owner
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /// A gallery send that waits publishes nothing to a closed, reopened or revoked editor
 /datum/unit_test/cyborg_gallery_acquisition_rechecks_owner/Run()
@@ -1677,7 +1677,7 @@
 
 /// Wire omission must resolve to the exact original animation, including moving frames.
 /datum/unit_test/cyborg_ui_animation_projection
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /datum/unit_test/cyborg_ui_animation_projection/Run()
 	var/datum/preferences/preferences = create_preferences()
@@ -1718,7 +1718,7 @@
 /// Job spawns apply prefs before the player enters the body. The snapshot still belongs to that player, so entering the
 /// body again keeps it, and its runtime controls answer to them.
 /datum/unit_test/cyborg_job_spawn_snapshot_owner
-	parent_type = /datum/unit_test/cyborg_mock_preferences
+	parent_type = /datum/unit_test/mock_player_preferences
 
 /datum/unit_test/cyborg_job_spawn_snapshot_owner/Run()
 	var/mob/living/silicon/robot/robot = EASY_ALLOCATE()

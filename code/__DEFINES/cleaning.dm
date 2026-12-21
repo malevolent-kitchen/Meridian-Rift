@@ -40,7 +40,12 @@
 #define CLEAN_WASH (CLEAN_TYPE_BLOOD | CLEAN_TYPE_DISEASE | CLEAN_TYPE_ACID | CLEAN_TYPE_LIGHT_DECAL)
 #define CLEAN_SCRUB (CLEAN_WASH | CLEAN_TYPE_FINGERPRINTS | CLEAN_TYPE_FIBERS | CLEAN_TYPE_HARD_DECAL)
 #define CLEAN_RAD CLEAN_TYPE_RADIATION
-#define CLEAN_ALL ALL
+#define CLEAN_ALL (CLEAN_SCRUB | CLEAN_RAD) // APHELION EDIT CHANGE - ORIGINAL: #define CLEAN_ALL ALL
+// APHELION EDIT ADDITION START
+// Rain uses CLEAN_ALL. Keep the tool's hand-scrubbing flag separate from the types of dirt it can remove.
+#define CLEAN_BY_HAND (1 << 8)
+#define CLEAN_HAND_SCRUB (CLEAN_SCRUB | CLEAN_BY_HAND)
+// APHELION EDIT ADDITION END
 
 // Footprint sprites to use when making footprints in blood, oil, etc.
 #define FOOTPRINT_SPRITE_SHOES "shoes"

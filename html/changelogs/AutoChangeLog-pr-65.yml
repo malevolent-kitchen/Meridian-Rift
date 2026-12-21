@@ -1,0 +1,5 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - balance: "taggers can now paint with an empty spray can. Spraying someone still uses paint."
+  - qol: "cleanbots, mops and cleaning chemicals leave custom graffiti alone. Use soap or a rag to scrub it off."

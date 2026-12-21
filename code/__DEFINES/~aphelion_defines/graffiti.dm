@@ -21,7 +21,7 @@
 #define GRAFFITI_LIBRARY_CAP 50
 /// Most pieces stacked on one tile. A full stack refuses new paint.
 #define GRAFFITI_STACK_CAP 5
-/// Spraycan charges a finished piece costs, halved for taggers.
+/// Number of spray can charges used per piece. Taggers use none with an ordinary can.
 #define GRAFFITI_COST 5
 /// How many ms of composites may build up for a burst.
 #define GRAFFITI_COMPOSITE_SHARE_BURST 100

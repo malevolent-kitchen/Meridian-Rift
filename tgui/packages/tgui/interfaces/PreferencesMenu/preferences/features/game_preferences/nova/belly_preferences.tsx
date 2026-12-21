@@ -7,9 +7,10 @@ import {
 } from '../../base';
 
 export const erp_enable_belly: FeatureToggle = {
-  name: 'Show/Hide Belly Preferences',
+  name: 'Enable Belly Preferences',
   category: 'ERP',
-  description: 'This shows/hides belly-kink content specific preferences.',
+  description:
+    'Enables the belly system. Turning this off stops participation, releases guests and hides belly sprites and sounds.',
   component: CheckboxInput,
 };
 

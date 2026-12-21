@@ -205,6 +205,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		if(next_time_allowed[former_viewer])
 			next_time_allowed -= former_viewer
 
+		/* // APHELION EDIT REMOVAL START - Camera and body registrations can be on different decks
 		var/turf/their_turf = get_turf(former_viewer)
 		if(their_turf)
 			hud_users[their_turf.z] -= former_viewer
@@ -214,6 +215,17 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		else if (their_turf)
 			for(var/atom/hud_atom as anything in get_hud_atoms_for_z_level(their_turf.z))
 				remove_atom_from_single_hud(former_viewer, hud_atom)
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Remove images from each deck this viewer subscribed to
+		queued_to_see -= former_viewer
+		for(var/level in 1 to length(hud_users))
+			var/list/viewers = hud_users[level]
+			if(!viewers[former_viewer])
+				continue
+			viewers -= former_viewer
+			for(var/atom/hud_atom as anything in get_hud_atoms_for_z_level(level))
+				remove_atom_from_single_hud(former_viewer, hud_atom)
+		// APHELION EDIT ADDITION END
 
 /// add new_hud_atom to this hud
 /datum/atom_hud/proc/add_atom_to_hud(atom/new_hud_atom)

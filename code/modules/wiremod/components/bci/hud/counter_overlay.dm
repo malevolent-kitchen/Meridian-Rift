@@ -79,6 +79,7 @@
 		null,
 		owner,
 	)
+	alt_appearance.reposition_with_holder = FALSE // APHELION EDIT ADDITION - Preserve the circuit's offsets
 	alt_appearance.show_to(owner)
 
 	counter_appearance = WEAKREF(alt_appearance)
@@ -105,6 +106,7 @@
 			null,
 			owner,
 		)
+		number_alt_appearance.reposition_with_holder = FALSE // APHELION EDIT ADDITION - Preserve the digit's offsets
 		number_alt_appearance.show_to(owner)
 
 		numbers += WEAKREF(number_alt_appearance)
