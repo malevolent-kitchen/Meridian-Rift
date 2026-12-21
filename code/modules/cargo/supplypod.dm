@@ -161,8 +161,14 @@
 /obj/structure/closet/supplypod/Initialize(mapload, customStyle = FALSE)
 	. = ..()
 	if (!loc)
+		/* // APHELION EDIT REMOVAL START
 		var/shippingLane = GLOB.areas_by_type[/area/centcom/central_command_areas/supplypod/supplypod_temp_holding] //temporary holder for supplypods mid-transit
 		forceMove(shippingLane)
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Passing the area itself makes doMove call its Entered twice.
+		var/area/shippingLane = GLOB.areas_by_type[/area/centcom/central_command_areas/supplypod/supplypod_temp_holding]
+		forceMove(pick(shippingLane.get_turfs_from_all_zlevels()))
+		// APHELION EDIT ADDITION END
 	if (customStyle)
 		style = customStyle
 	set_style(style) //Upon initialization, give the supplypod an iconstate, name, and description based on the "style" variable. This system is important for the centcom_podlauncher to function correctly
@@ -303,8 +309,14 @@
 	if (holder != src)
 		contents |= holder.contents
 		qdel(holder)
+	/* // APHELION EDIT REMOVAL START
 	var/shippingLane = GLOB.areas_by_type[/area/centcom/central_command_areas/supplypod/supplypod_temp_holding]
 	forceMove(shippingLane) //Move to the centcom-z-level until the pod_landingzone says we can drop back down again
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Passing the area itself makes doMove call its Entered twice.
+	var/area/shippingLane = GLOB.areas_by_type[/area/centcom/central_command_areas/supplypod/supplypod_temp_holding]
+	forceMove(pick(shippingLane.get_turfs_from_all_zlevels()))
+	// APHELION EDIT ADDITION END
 	if (!reverse_dropoff_coords) //If we're centcom-launched, the reverse dropoff turf will be a centcom loading bay. If we're an extraction pod, it should be the ninja jail. Thus, this shouldn't ever really happen.
 		var/obj/error_landmark = locate(/obj/effect/landmark/error) in GLOB.landmarks_list
 		var/turf/error_landmark_turf = get_turf(error_landmark)
