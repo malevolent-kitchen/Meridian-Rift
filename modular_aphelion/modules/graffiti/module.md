@@ -49,6 +49,10 @@ graffiti too, over their own pixels only, for the round.
 
 #### The spray can
 
+- **Tagger.** Taggers can paint custom graffiti, use stencils and recolor objects without using up the paint in
+  an ordinary spray can. Even an empty can works. Spraying someone still uses paint. Special sprays still use
+  charges and cyborg tools still draw power. Taggers finish a saved piece in half the usual time.
+
 - Every spray can that paints has **Stencils** and **Custom Graffiti** tabs in its Crayon window, except the hellcan,
   lubecan and mimecan (`graffiti_enabled()`). Custom Graffiti shows the Unfinished slot (**Resume**, **Keep**,
   **Discard**), then the saved pieces, searchable and sortable, each with **Paint**, **Edit**, Export and Delete, and
@@ -73,7 +77,7 @@ graffiti too, over their own pixels only, for the round.
   one: a click on any other surface is refused with "wrong wall!" ("wrong floor!", "wrong window!", "wrong poster!"),
   keeps the can armed and starts no cooldown.
   Each attempt waits out `GRAFFITI_START_COOLDOWN` (3 s) from the last, refused or not, and is refused before any costly
-  work: by an empty can, a paint job already running, or a two-tile piece without a matching tile to its right (the can
+  work: by an empty can when paint is required, a job already running, or a wide piece without a matching tile (the can
   stays armed); a two-tile piece that paints nothing on its right tile paints one tile (`graffiti_trim_wide()`). A
   freehand session that starts uses the arming up. A paint job keeps it, so the next surface clicked gets the piece too,
   until a finished Unfinished piece disarms the can. A click on anything else disarms the can ("graffiti disarmed") and
@@ -113,11 +117,11 @@ graffiti too, over their own pixels only, for the round.
   session's last composite and a job's finish never wait but count (`spend_composite()`). So with many painters each
   one's composites come further apart, in turn, instead of time dilating. The tile's older graffiti shows under the
   canvas. A session ends when its window closes, after `GRAFFITI_SESSION_LIMIT` (15 minutes), or when the painter no
-  longer holds the uncapped can, walks away or can't act, or the surface or the paint on it is gone. Ending charges the
-  can once, `GRAFFITI_COST` (5) charges, half for taggers, when paint is left on the surface; a resumed draft left
-  unchanged costs nothing. Paint left on the surface also marks each of its tiles as the painter's work, as a finished
-  paint job does: their hidden print, and the art element once. It also gives the painter the Tagging Up Turf
-  achievement (`custom_graffiti_painted`). The editor's Stencils and Custom Graffiti tabs end the session the same way
+  longer holds the uncapped can, walks away or can't act, or the surface or the paint on it is gone.
+  If the painter leaves new paint on the surface, the can normally uses five charges (`GRAFFITI_COST`) when the session
+  ends. Taggers with ordinary cans use none. Reopening a draft and leaving it unchanged also uses no paint.
+  Each painted tile gets the painter's hidden print and the art element. The painter earns Tagging Up Turf
+  (`custom_graffiti_painted`). The editor's Stencils and Custom Graffiti tabs end the session the same way
   and reopen the can's window on that tab. A surface session can turn two tiles wide only before its first placement.
 - **Unfinished.** A piece that changed since it was opened or last saved goes in the library's one Unfinished slot when
   its session ends. A freehand draft resumes only on its own tile, while every tile it painted still shows its paint
@@ -130,7 +134,7 @@ graffiti too, over their own pixels only, for the round.
   than it lifts or covers. Surface sessions disable the selection tool altogether, and the window
   hides Ctrl+V (`noPaste`). The staged reveal can't be enforced against a modified client, whose stroke masks may carry
   any pixels, so prepared art can be drawn in a few strokes, one per colour. That is bounded by the stroke budget and
-  the composite pacing, and the charge is taken regardless (accepted).
+  the composite pacing, and the usual paint cost applies.
 - **Colours.** The workspace counts the pixels of each colour as they change (`color_counts`), so checking a stroke
   against the 63-colour cap never reads the canvas. Paint whose alpha is 00 is refused, and a stroke, fill or paste
   lands its colours in `graffiti_color()`'s form, so one colour never takes two pixel values. The palette panel lists
@@ -162,14 +166,12 @@ graffiti too, over their own pixels only, for the round.
   ends. Each step counts against the painter's `GRAFFITI_COMPOSITE_BUDGET` as a freehand composite does, though only
   freehand composites slow down once it is spent, and waits, as they do, while every painter's composites together leave
   no room (`GRAFFITI_COMPOSITE_SHARE`).
-- The can is charged once, never refused, as the piece's paint first shows (`charge()`), so a job stopped short of its
-  last strip pays too and the job resuming it doesn't pay again. Finishing gives each decal `/datum/element/art`
-  (`GOOD_ART`) once and the painter's hidden print, and the painter the Tagging Up Turf achievement. Stopping early keeps
-  the paint revealed so far and puts the piece in the Unfinished slot with
-  where to resume it: on the same map and tile, while that paint is still there, and a click on another surface is then
-  refused (see Arming). Once that paint is gone it starts over wherever it is clicked. A job stopped by a pane loosened
-  under it drops the paint it revealed for good, both halves of a two-tile piece, and its piece goes in the slot with
-  nowhere to resume (`graffiti_drop_loose_paint()`).
+- The can uses paint when the first strip appears (`charge()`). Resuming the piece uses no extra paint.
+  Finishing adds `/datum/element/art` (`GOOD_ART`) and the painter's hidden print to each decal and awards Tagging Up Turf.
+  If the painter stops early, the visible strips stay put and the Unfinished slot records where to resume.
+  While the paint is still there, the painter must return to the same tile on the same map. Once the paint is gone,
+  they can start over anywhere. Loosening a window during painting removes the unfinished work, including both halves
+  of a two-tile piece. The Unfinished slot keeps the design without a location (`graffiti_drop_loose_paint()`).
 
 #### Posters
 
@@ -198,8 +200,8 @@ graffiti too, over their own pixels only, for the round.
 - **Taken down and hung again.** Ripping the poster or taking down its wall deletes it with its graffiti. Taking it down
   with wirecutters rolls it up with the graffiti finished on it, out of sight (`"rolled"`), and hanging it again shows
   the graffiti once the poster is up (`on_placed_poster()`), clipped to the pixels the poster shows then. A piece still
-  being painted stays behind, and its session or job ends. Cleaning washes poster graffiti off
-  (`CLEAN_TYPE_LIGHT_DECAL`), which ends a painter's work there.
+  being painted stays behind, and its session or job ends. Scrubbing a poster with soap or a rag
+  removes its graffiti and ends any painting in progress.
 
 #### Tiles and stacks
 
@@ -215,7 +217,7 @@ graffiti too, over their own pixels only, for the round.
 - **Windows.** Graffiti on a window is drawn on the game plane at `GRAFFITI_WINDOW_LAYER` (3.25), over the glass and
   under closed shutters and blast doors, which share tiles with full-tile windows at 3.3, and follows its window: it
   goes for good when the window is deleted or leaves its tile, which is judged once the move is over, so a shuttle
-  carries both, and it washes off with the window, which soap and sprays reach instead of its tile. Unfastening the
+  carries both. Scrubbing the glass and scrubbing the floor each clear only their own paint. Unfastening the
   window keeps finished graffiti, but a session or paint job painting the pane stops and its piece in progress goes for
   good, both halves of a two-tile one, as a cleaning takes it, with nothing to resume.
 - At `GRAFFITI_STACK_CAP` (5) the tile refuses new pieces, preserving its existing paint. While someone paints a tile, its decal
@@ -230,11 +232,9 @@ graffiti too, over their own pixels only, for the round.
   icon, one with mixed paint an emissive blocker with an emissive of its glow mask just above it (the sheet's
   `<stack key>_g` state), and one that doesn't glow a blocker. The overlays take the decal's own layer, over the glass
   on a window; a floor's moves onto the emissive plane as `emissive_appearance()` moves topdown layers.
-- **Cleaning.** Soap and other cleaning remove the decal, and the registry drops its placements for good. A decal also
-  goes when its turf changes and the surface it was made on is gone (`NeverShouldHaveComeHere()`), as when a wall turns
-  into a floor or a floor into space: a floor's needs only its floor, so it lasts under a window fastened over it later,
-  and a window's goes with its window. Cleanbots set to clean drawings erase graffiti too (accepted: it is cleaning,
-  behind an explicit bot setting).
+- **Cleaning.** Scrubbing with soap or a rag removes the whole stack from that surface and the registry. Sprays, vapor,
+  rain, mops and cleanbots leave custom graffiti alone. Ordinary stencils still wash off. Losing the surface itself
+  removes its paint, for instance when a wall becomes a floor, a floor becomes space or a window moves away.
 - Decals loaded from the map file get no art element and no hidden prints: both belong to the round the paint went on.
 
 #### The map registry (`SSgraffiti`)
@@ -499,7 +499,14 @@ may come late but are never dropped.
 
 ### TG Proc/File Changes:
 
-One tg proc gains a branch, inside the custom sprites module's existing `APHELION EDIT ADDITION` block:
+- `crayons.dm` and `decals/crayon.dm` distinguish painting from attacking with a spray can. The color menu in
+  `gags_recolorable.dm` and the cutout picker in `cardboard_cutouts.dm` both check whether the painter has Tagger. The Tagger
+  description in `positive_quirks/tagger.dm` explains the benefit.
+- `__DEFINES/cleaning.dm` separates hand scrubbing from the types of dirt a wash can remove. Soap in
+  `clown_items.dm` and rags in `rag.dm` opt in. `cleanbot_ai.dm` skips custom decals when picking targets.
+  The general washing test includes hand scrubbing.
+
+The sprite workspace gains a branch inside the custom sprites module's existing `APHELION EDIT ADDITION` block:
 `code/modules/sprite_editing/workspace.dm`'s `can_transact()` checks no point of a compact stroke mask on a canvas that
 takes every pixel (`all_points_allowed()`), as graffiti's does. Upstream tgui files carry `APHELION EDIT` markers:
 

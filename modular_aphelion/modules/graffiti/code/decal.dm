@@ -36,6 +36,8 @@
 /obj/effect/decal/cleanable/crayon/custom/Initialize(mapload)
 	// Set first: the decal base asks NeverShouldHaveComeHere() during ..().
 	kind = graffiti_surface_kind(loc)
+	// A hand scrub on the floor must not reach a separate stack on the glass above it.
+	is_mopped = kind != GRAFFITI_KIND_WINDOW
 	. = ..(mapload)
 	flags_1 |= UNPAINTABLE_1
 	desc = null
@@ -48,8 +50,14 @@
 	var/obj/structure/window/window = graffiti_window_of(loc)
 	RegisterSignal(window, COMSIG_QDELETING, PROC_REF(window_gone))
 	RegisterSignal(window, COMSIG_MOVABLE_MOVED, PROC_REF(window_moved))
-	// Soap and sprays reach the window, which keeps them off its tile.
+	// Scrubbing the glass reaches its own graffiti, not the floor underneath.
 	RegisterSignal(window, COMSIG_COMPONENT_CLEAN_ACT, PROC_REF(window_washed))
+
+/// The parent deletes the entire stack even if only an attached component was cleaned.
+/obj/effect/decal/cleanable/crayon/custom/wash(clean_types)
+	if(!(clean_types & CLEAN_BY_HAND))
+		return NONE
+	return ..()
 
 /**
  * Drops the decal's placements from the registry for good: its surface was cleaned or is gone.
@@ -134,6 +142,7 @@
 	if(!count)
 		return
 	. += "A piece of graffiti."
+	. += span_notice("Scrub with soap or a rag to remove all graffiti on this surface.")
 	if(SSgraffiti.placement_info[stack[count]][GRAFFITI_INFO_ROUND_ONLY])
 		. += span_notice("It won't outlast the shift.")
 	if(count < 2 || !render_cache)

@@ -44,6 +44,7 @@
 	if(!length(final_hunt_list))
 		return list()
 	var/list/type_filter = typecacheof(final_hunt_list)
+	type_filter -= /obj/effect/decal/cleanable/crayon/custom // APHELION EDIT ADDITION - bots cannot scrub custom graffiti
 	return typecache_filter_list(oview(range, pawn), type_filter)
 
 ///clean that shit bro fr fr 67
