@@ -1,9 +1,9 @@
-/// Overlapping breezes share a quiet bed. A pressure release or cast
+/// Overlapping fans and weather share a quiet bed. A pressure release or spell
 /// can still cut through it. No timers or sound channels are held by the turf.
 /client
-	/// This cooldown ends 2.3 seconds after the client hears a breeze.
+	/// This cooldown ends 2.3 seconds after the client hears a fan or breeze.
 	COOLDOWN_DECLARE(wind_ambience_cooldown)
-	/// This cooldown ends 1.4 seconds after the client hears a gust, pressure release or cast.
+	/// This cooldown ends 1.4 seconds after the client hears a gust, pressure release or spell.
 	COOLDOWN_DECLARE(wind_gust_cooldown)
 
 /// A one-tile throat resonates only along an open axis. Sample the current
@@ -14,9 +14,13 @@
 			return strength > 1 ? 'modular/modules/vinde/sound/squall.ogg' : 'modular/modules/vinde/sound/breeze.ogg'
 		if("draw")
 			return 'modular/modules/vinde/sound/draw.ogg'
+		if("vortex")
+			return 'modular/modules/vinde/sound/vortex.ogg'
 	var/narrow = (direction in GLOB.cardinals) && atmos_adjacent_turfs?[get_step(src, direction)] \
 		&& !atmos_adjacent_turfs[get_step(src, turn(direction, 90))] \
 		&& !atmos_adjacent_turfs[get_step(src, turn(direction, -90))]
+	if(kind == "fan")
+		return narrow ? 'modular/modules/vinde/sound/duct.ogg' : 'modular/modules/vinde/sound/fan.ogg'
 	if(narrow)
 		return 'modular/modules/vinde/sound/whistle.ogg'
 	if(kind == "door")
@@ -28,7 +32,7 @@
 /turf/open/proc/wind_sound(direction, strength, kind, sound_file)
 	if(strength <= 0 || air?.return_pressure() <= SOUND_MINIMUM_PRESSURE)
 		return
-	var/ambient = kind == "breeze"
+	var/ambient = kind == "fan" || kind == "breeze"
 	var/reach = ambient ? 8 : 6 + strength
 	var/sound/clip
 	var/channel

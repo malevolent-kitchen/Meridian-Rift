@@ -1,4 +1,5 @@
-// Small piles fly independently. Larger groups share a path within one tile.
+/// Leave an ordinary handful (including the 17-sheet focus demo) completely
+/// independent. A crowded cast can share trajectories, never across a tile edge.
 #define WIND_FREE_SHEETS 17
 #define WIND_GROUP_SIZE 10
 
@@ -9,14 +10,15 @@
 		return
 	var/list/kinds
 	for(var/obj/effect/decal/cleanable/litter/sheet in targets)
-		if(sheet.type != /obj/effect/decal/cleanable/litter || !isturf(sheet.loc) || length(sheet.contents))
-			continue
 		var/kind
-		if(sheet.paper_shape)
-			kind = sheet.wind_height == 52 ? "loose" : "base"
-		else if(split && sheet.icon_state)
-			kind = "pile"
-		else
+		if(sheet.type == /obj/effect/decal/cleanable/litter/scrap)
+			kind = "scrap"
+		else if(sheet.type == /obj/effect/decal/cleanable/litter)
+			if(sheet.paper_shape)
+				kind = sheet.wind_height == 52 ? "loose" : "base"
+			else if(split && sheet.icon_state)
+				kind = "pile"
+		if(!kind || !isturf(sheet.loc) || length(sheet.contents))
 			continue
 		if(!sheet.catches_wind() || sheet.GetComponent(/datum/component/wind_flight) || QDELETED(sheet))
 			continue
@@ -80,9 +82,16 @@
 	var/index = passengers.Find(leaving)
 	if(!index)
 		return
-	leader.vis_contents -= motes[index]
+	if(!bundle)
+		leader.vis_contents -= motes[index]
 	motes.Cut(index, index + 1)
 	passengers.Cut(index, index + 1)
+	if(bundle)
+		// A single departure breaks the nine-piece loop. Retain the exact
+		// remaining sprites, including their original landing anchors.
+		leader.vis_contents -= bundle
+		bundle = null
+		leader.vis_contents += motes
 
 /// Restore the very same decals. Each stays on the flight's last legal turf.
 /// On a normal skid, use the visible anchors at the beginning of the batch.

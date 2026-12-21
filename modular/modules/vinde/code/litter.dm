@@ -10,12 +10,6 @@
 		/obj/effect/decal/cleanable/litter/cardboard = 1,
 	)
 
-/// Storage can only empty items. Reroll loose decals there, but keep them in trash carts.
-/obj/effect/spawner/random/trash/garbage/can_spawn(loot)
-	if(loot == /obj/effect/spawner/random/trash/litter && loc?.atom_storage)
-		return FALSE
-	return ..()
-
 /obj/effect/decal/cleanable/litter
 	name = "paper scraps"
 	desc = "Loose sheets covered in faded print."
@@ -28,7 +22,7 @@
 	appearance_flags = LONG_GLIDE
 	/// This reference height in pixels sets the lift profile of the litter. Higher values give lighter pieces.
 	var/wind_height = 32
-	/// Sprite key for one of the twelve cutouts from six paper piles.
+	/// This key selects one of five loose shapes or one of twelve masks from six torn piles.
 	var/paper_shape
 
 /obj/effect/decal/cleanable/litter/Initialize(mapload)
@@ -43,12 +37,12 @@
 		return
 	last_high_pressure_movement_air_cycle = SSair.times_fired
 	// Wait until LINDA has signalled every decal before moving any into a group.
-	if(type == /obj/effect/decal/cleanable/litter)
+	if(type == /obj/effect/decal/cleanable/litter/scrap || type == /obj/effect/decal/cleanable/litter)
 		return COMPONENT_WIND_DEBRIS
 	ride_draft(direction, 3, direction, "spacewind")
 
 /// Peel off a visible sheet on the first gust. Both pieces use the original tile canvas
-/// and offsets. Their new icon states are empty, so a later gust can never subdivide them again.
+/// and offsets. Their new icon states are empty, so a fan can never subdivide them again.
 /obj/effect/decal/cleanable/litter/ride_draft(direction, strength, wind_direction, motion = "puff", datum/door_gust/gust, list/companions)
 	var/turf/open/origin = loc
 	// Pressure fronts split the pile at contact, after checking the path again.
@@ -124,8 +118,9 @@
 	var/icon/canvas = icon(base)
 	canvas.DrawBox(null, 1, 1, 32, 32)
 	canvas.Blend(sheet, ICON_OVERLAY, bounds[1], bounds[2])
-	// Each paper1 through paper6 state has adjacent keys for its base and loose sheet.
-	cache[icon_state] = list(base, canvas, 2 * text2num(copytext(icon_state, 6)) - 1)
+	// The six source states are paper1 through paper6. Reserve adjacent
+	// sprite keys for the base and its lighter half, starting at six.
+	cache[icon_state] = list(base, canvas, 4 + 2 * text2num(copytext(icon_state, 6)))
 	return cache[icon_state]
 
 /obj/effect/decal/cleanable/litter/newsprint
@@ -141,3 +136,48 @@
 	desc = "A flattened box, creased along its old folds."
 	icon_state = "cardboard1"
 	random_icon_states = list("cardboard1", "cardboard2", "cardboard3", "cardboard4", "cardboard5")
+
+/// The five individual newsprint fragments used in The Crossing, centered on their pivots.
+/obj/effect/decal/cleanable/litter/scrap
+	name = "loose paper scrap"
+	icon = 'modular/modules/vinde/icons/kinetic.dmi'
+	icon_state = "sheet1"
+	random_icon_states = null
+	wind_height = 52
+	/// This index selects a shape and gives the scrap the same flutter pattern on each flight.
+	var/sequence
+	/// The scrap keeps this relative mass across flights so that its size and response stay consistent.
+	var/mass
+	/// The scrap keeps its final angle in radians until the next flight.
+	var/roll
+
+/obj/effect/decal/cleanable/litter/scrap/Initialize(mapload, index)
+	. = ..()
+	sequence = isnull(index) ? rand(0, 16) : index
+	paper_shape = sequence % 5 + 1
+	icon_state = "sheet[paper_shape]"
+	mass = rand(580, 1200) / 1000
+	roll = rand(0, 5000) / 1000
+	transform = turn(matrix(0.8 + mass * 0.16, 0.95, MATRIX_SCALE), TODEGREES(roll))
+
+/// Same count, footprint and fragment sequence as the prototype, centered on the aim point.
+/obj/effect/spawner/wind_scraps
+	name = "windblown scraps"
+	icon = 'modular/modules/vinde/icons/kinetic.dmi'
+	icon_state = "sheet1"
+
+/obj/effect/spawner/wind_scraps/Initialize(mapload)
+	. = ..()
+	var/turf/open/center = get_turf(src)
+	if(!istype(center))
+		return INITIALIZE_HINT_QDEL
+	for(var/i in 0 to 16)
+		var/dx = rand(-44, 61)
+		var/dy = rand(-22, 19)
+		var/turf/open/ground = locate(x + round(dx / 32, 1), y + round(dy / 32, 1), z)
+		if(!istype(ground) || !center.wind_path_to(ground))
+			continue
+		var/obj/effect/decal/cleanable/litter/scrap/piece = new(ground, i)
+		piece.pixel_x = dx - (ground.x - x) * 32
+		piece.pixel_y = dy - (ground.y - y) * 32
+	return INITIALIZE_HINT_QDEL

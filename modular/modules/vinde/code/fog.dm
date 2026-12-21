@@ -29,6 +29,11 @@
 	alpha_lower = 20
 	alpha_upper = 80
 
+/obj/effect/realistic_fog/dense/extreme
+	name = "extremely dense fog"
+	alpha_lower = 60
+	alpha_upper = 252
+
 /obj/effect/realistic_fog/Initialize(mapload)
 	. = ..()
 	var/turf/center = get_turf(src)
@@ -46,9 +51,6 @@
 			if(!reach)
 				break
 	clearance = (reach + 0.5) * ICON_SIZE_X
-	start_drift()
-
-/obj/effect/realistic_fog/proc/start_drift()
 	var/matrix/rest = matrix() * (clearance * 0.68 / 128)
 	transform = rest
 	var/matrix/drift = turn(matrix() * (clearance * 0.58 / 128), rand(-18, 18))
@@ -80,3 +82,15 @@
 	animate(src, transform = pose, color = tint ? BlendRGB("#ffffff", tint, 0.35) : rest_color, time = strength ? 0.7 SECONDS : 1.1 SECONDS, easing = SINE_EASING, flags = ANIMATION_LINEAR_TRANSFORM | ANIMATION_PARALLEL, tag = "wind_fog")
 	animate(transform = rest, color = rest_color, time = 1.6 SECONDS, easing = SINE_EASING, flags = ANIMATION_LINEAR_TRANSFORM)
 	return direction
+
+/// Optional area coverage. Only patches created by this call belong to the returned list.
+/// Pass a spacing of one for the original density, or qdel the returned patches to clear it.
+/area/proc/fog_setup(spacing = 2)
+	var/list/patches = list()
+	spacing = max(1, round(spacing))
+	for(var/turf/open/floor in get_turfs_from_all_zlevels())
+		if(floor.x % spacing || floor.y % spacing || (locate(/obj/effect/realistic_fog) in floor))
+			continue
+		patches += new /obj/effect/realistic_fog(floor)
+		CHECK_TICK
+	return patches

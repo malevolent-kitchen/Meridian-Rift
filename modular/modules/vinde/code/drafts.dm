@@ -72,7 +72,7 @@
 	var/power
 	/// The pulse takes this many seconds to reach the tile.
 	var/delay
-	/// Sheets wait on the floor until the pressure wave reaches their leader.
+	/// Each leader maps to the sheets that wait on the floor until the pulse arrives.
 	var/list/groups
 	/// The jet uses zero at its center, minus one on its left and one on its right.
 	var/side
@@ -123,7 +123,7 @@
 		/obj/item/trash/energybar,
 		/obj/item/trash/shrimp_chips,
 	))
-	// A hidden object must not produce a visible shadow or split.
+	// A hidden object must not produce a visible shadow, split or passenger.
 	return light_objects[type] && !invisibility && alpha && !(vis_flags & VIS_HIDE) && !pulledby && !throwing && (istype(src, /obj/effect/decal/cleanable/litter) || (!anchored && move_resist != INFINITY))
 
 /// Snapshot before splitting piles so a new sheet receives only one impulse.
@@ -138,25 +138,37 @@
 	for(var/obj/target in targets)
 		if(QDELETED(target) || target.loc != src)
 			continue
-		if(istype(target, /obj/effect/realistic_fog))
+		// Opposite branches have no net direction for fixed scenery or a dust plume.
+		if(direction && istype(target, /obj/effect/realistic_fog))
 			var/obj/effect/realistic_fog/fog = target
 			fog.catch_draft(direction, strength)
 			continue
-		if(istype(target, /obj/structure/flora))
+		if(direction && istype(target, /obj/structure/flora))
 			var/obj/structure/flora/plant = target
 			plant.bend_in_wind(direction, strength)
 			continue
 		if(!target.catches_wind())
+			// An occupied duct can lift grit even with no paper to raise a plume.
+			// The outdoor front has its own one-cluster-per-row budget.
+			if(motion == "fan" && direction && strength >= 2 && istype(target, /obj/effect/decal/cleanable) && dirt_decal_materials()[target.type])
+				lift_wind_debris(direction, strength)
 			continue
-		// A passing front must not hit the same sheet again.
-		if(motion == "breeze" && target.GetComponent(/datum/component/wind_flight))
-			continue
+		if(motion == "breeze" || motion == "fan")
+			var/datum/component/wind_flight/flight = target.GetComponent(/datum/component/wind_flight)
+			// A passing front must not hit the same sheet again. Active sheets
+			// sample all fans themselves, unless a stronger jet can now split a pile.
+			if(flight)
+				var/can_split = strength >= 2 && target.type == /obj/effect/decal/cleanable/litter && target.icon_state
+				if(motion == "breeze" || (!flight.landed && !can_split))
+					continue
+			if(motion == "fan" && !current_for(target))
+				continue
 		if(gust)
 			target.ride_draft(direction, strength, direction, motion, gust)
 			continue
 		// The first sheet follows the current. Trailing scraps peel off to alternate sides.
 		// One plume spans several neighboring tiles. Avoid repeating it on every pile.
-		if(motion != "spacewind" && !side && strength >= 2 && !(locate(/obj/effect/temp_visual/wind_dust) in range(1, src)))
+		if(direction && motion != "swirl" && motion != "spacewind" && !side && strength >= 2 && !(locate(/obj/effect/temp_visual/wind_dust) in range(1, src)))
 			new /obj/effect/temp_visual/wind_dust(src, direction)
 		var/travel = direction
 		if(motion == "puff" && side && LAZYACCESS(atmos_adjacent_turfs, get_step(src, turn(direction, side))))
@@ -164,7 +176,7 @@
 		side = side ? -side : pick(90, -90)
 		target.ride_draft(travel, strength, direction, motion, companions = groups?[target])
 
-/// Wake a resting sheet, then let a door's pulse or a single push carry it.
+/// Fans wake resting sheets. Their force is sampled during flight, never once per machine pulse.
 /obj/proc/ride_draft(direction, strength, wind_direction, motion = "puff", datum/door_gust/gust, list/companions)
 	var/datum/component/wind_flight/flight = LoadComponent(/datum/component/wind_flight)
 	flight.landed = FALSE
@@ -175,7 +187,7 @@
 		flight.gust_age = -gust.delay
 		if(!gust.delay)
 			flight.push_gust()
-	else
+	else if(motion != "fan")
 		flight.push_draft(direction, strength)
 
 /// LINDA has already checked the pressure, resistance, force and veto signals.

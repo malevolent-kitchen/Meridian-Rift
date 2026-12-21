@@ -7,7 +7,7 @@
 // The remaining ground steps form a geometric series, starting at v * drag * dt.
 #define WIND_SKID (WIND_DT * WIND_GROUND_DRAG / (1 - WIND_GROUND_DRAG))
 
-/// A short-lived flight shared by all wind sources. A second cast changes the forces
+/// A short-lived flight shared by all wind powers. A second cast changes the forces
 /// on the current sheet, preserving its momentum, spin, height and floor position.
 /datum/component/wind_flight
 	dupe_mode = COMPONENT_DUPE_UNIQUE
@@ -43,28 +43,38 @@
 	var/tilt = 0
 	/// This angular velocity in radians per second drives the turn and the fold.
 	var/spin = 0
-	/// This relative mass sets the lift. A standard sheet has a mass of one.
+	/// This relative mass sets the lift and the orbit radius. A standard sheet has a mass of one.
 	var/mass = 1
 	/// The inverse square root of the mass scales the effect of a draft on the sheet.
 	var/response
-	/// This value gives each sheet a repeatable flutter pattern.
+	/// This value gives each sheet a repeatable flutter pattern and a choice of branch at a fork.
 	var/seed
 	/// This value selects the force for the current wind action. A sheet without an action can still coast.
 	var/mode
 	/// The action uses the time in seconds since the last cast to vary its force.
 	var/age = 0
+	/// The start time of the cast in seconds sets the phase of the orbit.
+	var/phase
 	/// The wind action uses this map X coordinate in tiles as its center.
 	var/focus_x
 	/// The wind action uses this map Y coordinate in tiles as its center.
 	var/focus_y
-	/// This column holds the sheet until it escapes or another cast takes control.
-	var/obj/effect/temp_visual/wind_vortex/column/column
+	/// Outward flow uses one. Inward flow uses minus one to reverse the initial push or the orbit.
+	var/flow
+	/// This wind effect steers the sheet until it escapes or another cast takes control.
+	var/obj/effect/temp_visual/wind_vortex/tornado
 	/// The horizontal component of the wind direction is positive toward the east.
 	var/axis_x
 	/// The vertical component of the wind direction on the screen is positive toward the south.
 	var/axis_y
+	/// This speed in pixels per second sets the initial push from Gust before the mass correction.
+	var/impulse
 	/// When this flag is set, the same gust front cannot strike the sheet again.
 	var/exposed
+	/// The first two entries give the local fan current along the screen axes. The third gives its strength.
+	var/list/airflow
+	/// This time in seconds scales with fan strength. A new cast keeps the same flutter phase.
+	var/air_time = 0
 	/// A door can apply this pressure pulse without a change to the active wind action.
 	var/datum/door_gust/gust
 	/// This time in seconds is negative until the pressure pulse reaches the sheet.
@@ -91,7 +101,13 @@
 	offset_x = paper.pixel_x
 	offset_y = -paper.pixel_y
 	seed = rand(0, 16)
-	if(istype(paper, /obj/effect/decal/cleanable/litter/cardboard))
+	if(istype(paper, /obj/effect/decal/cleanable/litter/scrap))
+		var/obj/effect/decal/cleanable/litter/scrap/sheet = paper
+		mass = sheet.mass
+		seed = sheet.sequence
+		roll = sheet.roll
+		rest = matrix(0.8 + 0.16 * mass, 0.95, MATRIX_SCALE)
+	else if(istype(paper, /obj/effect/decal/cleanable/litter/cardboard))
 		mass = 2.8
 	else if(istype(paper, /obj/effect/decal/cleanable/litter))
 		var/obj/effect/decal/cleanable/litter/pile = paper
@@ -138,21 +154,38 @@
 		if(istype(paper, /obj/effect/decal/cleanable/litter))
 			paper.pixel_x = round(offset_x, 1)
 			paper.pixel_y = -round(offset_y, 1)
+		if(istype(paper, /obj/effect/decal/cleanable/litter/scrap))
+			var/obj/effect/decal/cleanable/litter/scrap/sheet = paper
+			sheet.roll = roll
+			rest = turn(rest, TODEGREES(roll))
 		set_depth(paper, FALSE)
 		animate(paper, pixel_w = rest_w, pixel_z = rest_layer >= TOPDOWN_LAYER ? -rest_z : rest_z, transform = rest, time = 0, flags = ANIMATION_END_NOW)
 	QDEL_NULL(shadow)
 	return ..()
 
-/datum/component/wind_flight/proc/catch_wind(kind, turf/focus, bearing)
-	column = null
+/datum/component/wind_flight/proc/catch_wind(kind, turf/focus, bearing, inward, wide)
+	tornado = null
 	mode = kind
 	focus_x = focus.x
 	focus_y = focus.y
 	axis_x = cos(bearing)
 	axis_y = sin(bearing)
+	flow = inward ? -1 : 1
+	impulse = wide ? 147 : 107
+	phase = world.time * 0.1
 	age = 0
 	landed = FALSE
 	exposed = FALSE
+	if(mode == "opening")
+		vx += flow * 71 / mass
+		vy += 16 * sin(TODEGREES(seed))
+		vz += 42 / mass
+		spin += flow * 6
+		exposed = TRUE
+	else if(mode == "draw")
+		vz = 39 / mass
+		spin = (seed % 2 ? 4 : -4)
+		exposed = TRUE
 
 /// A puff adds momentum without restarting a cast or changing the current pose.
 /// A weak gust ruffles cardboard but cannot carry it off the floor.
@@ -227,8 +260,8 @@
 	vx += (gust.axis_x * forward - gust.axis_y * across - vx) * drag
 	vy += (gust.axis_y * forward + gust.axis_x * across - vy) * drag
 
-/// The moving front only strikes once. A column holds the sheet at a
-/// mass-dependent height until it lets go.
+/// The moving front only strikes once. Draw is a damped spring. A vortex
+/// simultaneously steers toward a mass-dependent orbit and a moving lift target.
 /datum/component/wind_flight/proc/integrate(dx, dy)
 	age += WIND_DT
 	if(gust)
@@ -240,27 +273,83 @@
 			turn_in_eddy()
 	var/suspended = FALSE
 	switch(mode)
+		if("draw")
+			if(age < 1.25)
+				var/strength = (1 + cos(180 * clamp((age - 0.78) / 0.47, 0, 1))) / 2
+				vx += (-dx * 18 - vx * 5.3) * strength * WIND_DT
+				vy += (-dy * 1.25 * 15 - vy * 5.1) * strength * WIND_DT
+				suspended = TRUE
 		if("gust")
 			if(!exposed && age < 1.45)
 				var/distance = dx * axis_x + dy * axis_y
 				var/slip = dy * axis_x - dx * axis_y
 				if(distance >= -13 && age * 229 >= distance && abs(slip) < 25 + 0.3 * distance)
 					var/spread = sin(TODEGREES(seed * 17 + 0.4)) * 33
-					vx += 107 / mass * axis_x - spread * axis_y
-					vy += 107 / mass * axis_y * 0.65 + spread * axis_x
+					vx += impulse / mass * axis_x - spread * axis_y
+					vy += impulse / mass * axis_y * 0.65 + spread * axis_x
 					vz = 52 / mass + 16 * cos(TODEGREES(seed))
 					spin = spread * 0.29
 					exposed = TRUE
-		if("updraft")
+		if("updraft", "wall")
 			// A rising column rocks each sheet about its own resting point.
+			// A crosswind carries the same flutter along a horizontal jet.
 			var/flutter = sin(TODEGREES(seed + age * 4))
 			var/lift = (45 + 6 * flutter) * response
+			var/speed = 0
+			if(mode == "wall")
+				lift *= 0.42
+				speed = 84 * response
 			var/drag = 8 * WIND_DT * response
-			vx += (12 * flutter - vx) * drag
-			vy += (9 * cos(TODEGREES(seed + age * 3)) - vy) * drag
+			vx += (axis_x * speed + 12 * flutter - vx) * drag
+			vy += (axis_y * speed + 9 * cos(TODEGREES(seed + age * 3)) - vy) * drag
 			vz += ((lift - height) * 29 - vz * 7) * WIND_DT
 			spin += ((seed % 2 ? 1 : -1) * (3 + flutter) * response - spin) * drag
 			suspended = TRUE
+		if("vortex")
+			if(age < 3.64)
+				dy *= 1.25
+				if(!dx && !dy)
+					dx = 0.5
+				var/radius = sqrt(dx * dx + dy * dy) + 0.1
+				var/speed = (1 - cos(180 * min(age / 0.55, 1))) * (1 + cos(180 * clamp((age - 2.83) / 0.86, 0, 1))) / 4
+				var/orbit = 14 + 17 * mass + 6 * sin(TODEGREES(seed + (phase + age) * 4))
+				var/angular = flow * (3 + 1.3 / mass) * speed
+				var/radial = clamp((orbit - radius) * 4, -195, 98)
+				// A competing jet weakens the orbit. Once carried clear of the
+				// column the sheet is free, even if the current ends immediately.
+				var/grip = airflow ? 1 - airflow[3] : 1
+				if(airflow && radius > orbit + 24)
+					mode = null
+				// Orbit in the moving air mass so the eye does not outrun its riders.
+				vx += ((dx * radial - dy * angular * orbit) / radius + tornado?.drift_x - vx) * WIND_DT * 10 * grip
+				vy += ((dy * radial + dx * angular * orbit) * 0.8 / radius + tornado?.drift_y - vy) * WIND_DT * 10 * grip
+				var/lift = (55 / mass + 9 * sin(TODEGREES(seed * 12 + age * 5))) * speed
+				vz += ((lift - height) * 29 - vz * 7) * WIND_DT * grip
+				spin += (angular * 1.5 - spin) * grip
+				suspended = TRUE
+	if(airflow)
+		var/jet_x = airflow[1]
+		var/jet_y = airflow[2]
+		var/strength = airflow[3]
+		air_time += strength * WIND_DT
+		var/flutter = sin(TODEGREES(seed + air_time * 6))
+		// A slower eddy and the sheet's flutter shift its path by up to ten pixels.
+		// Project onto the normal so crossing a straight tile keeps the same offset.
+		var/sway = 8 * sin(TODEGREES(seed * 4 + air_time * 3)) + 2 * flutter
+		var/across = jet_x * offset_y - jet_y * offset_x
+		var/steer = (strength * sway - across) / 19
+		// Rotate the jet without adding speed. At a bend the remaining sideways
+		// momentum also rolls the sheet into the turn as it catches the new current.
+		var/speed = 76 * response / sqrt(1 + steer * steer)
+		var/drag = 10 * response * WIND_DT
+		var/bank = (jet_y * vx - jet_x * vy) / ICON_SIZE_X
+		vx += ((jet_x - jet_y * steer) * speed - vx) * drag
+		vy += ((jet_y + jet_x * steer) * speed - vy) * drag
+		var/lift = (17 + 5 * flutter) * strength / mass
+		vz += ((lift - height) * 29 - vz * 7) * WIND_DT
+		var/tumble = (seed % 2 ? 1 : -1) * (5 + flutter) * response * strength
+		spin += (tumble + bank - spin) * drag
+		suspended = TRUE
 	if(!suspended)
 		var/drag = height > 0 ? WIND_AIR_DRAG : WIND_GROUND_DRAG
 		vx *= drag
@@ -276,9 +365,9 @@
 		vz = 0
 	tilt += WIND_DT * spin * 1.4
 	roll += WIND_DT * spin
-	// Torn masks can be a long way off their pivot, so ease into a
-	// bounded turn as the last fold opens.
-	if(!suspended && height < 4 && vz <= 0)
+	// Loose cutouts keep their roll. Torn masks can be a long way off
+	// their pivot, so ease into a bounded turn as the last fold opens.
+	if(!suspended && height < 4 && vz <= 0 && !istype(parent, /obj/effect/decal/cleanable/litter/scrap))
 		var/angle = round(roll, TORADIANS(360)) - roll
 		roll += clamp(angle * 12, -5, 5) * (1 - height / 4) * WIND_DT
 		// A blocked item can be almost a whole tile from its original
@@ -307,6 +396,14 @@
 				release_scraps(here)
 			qdel(src)
 			return FALSE
+		if(paper.loc == next)
+			airflow = next.current_for(paper)
+	// A crosswind cannot keep lifting against a solid end stop. Release on
+	// the forward hit only, retaining the normal rebound and fall below.
+	if(paper.loc != next && mode == "wall" && direction == tornado?.dir)
+		tornado.riders -= src
+		tornado = null
+		mode = null
 	if(direction & (EAST|WEST))
 		if(paper.loc == next)
 			offset_x -= (next.x - here.x) * ICON_SIZE_X
@@ -375,6 +472,7 @@
 	var/start_x = paper.x
 	var/start_y = paper.y
 	var/turf/open/floor = paper.loc
+	airflow = floor.current_for(paper)
 	// Pickable items keep the original high-resolution glide at any distance.
 	var/frames = isitem(paper) ? 4 : sample_count(floor.wind_eye_distance())
 	var/substeps = 24 / frames
@@ -437,7 +535,7 @@
 /// Hand back the passengers during the last skid. Once the batch is over
 /// there is less than one pixel of travel left on this same legal tile.
 /datum/component/wind_flight/proc/settle_pose(obj/paper, list/first, list/last)
-	if(gust || column || mode == "gust" && !exposed && age < 1.45)
+	if(gust || airflow || tornado || mode == "vortex" && age < 3.64 || mode == "gust" && !exposed && age < 1.45)
 		return FALSE
 	var/speed = abs(vx) + abs(vy)
 	var/stopped = speed < 1 && abs(spin) < 0.1
@@ -449,11 +547,12 @@
 		return FALSE
 	// A stalled page can still be turning flat or returning to its pivot.
 	// Animate the exact resting pose so cleanup has no residual motion.
-	var/angle = round(roll, TORADIANS(360))
-	if(abs(roll - angle) > 0.01)
-		return FALSE
-	roll = angle
-	last[4] = rest
+	if(!istype(paper, /obj/effect/decal/cleanable/litter/scrap))
+		var/angle = round(roll, TORADIANS(360))
+		if(abs(roll - angle) > 0.01)
+			return FALSE
+		roll = angle
+		last[4] = rest
 	if(istype(paper, /obj/effect/decal/cleanable/litter))
 		last[1] = round(offset_x, 1)
 		last[2] = -round(offset_y, 1)

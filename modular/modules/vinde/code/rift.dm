@@ -1,4 +1,4 @@
-/// A paired portal with a view onto its actual exit. A subtype decides when each mouth opens and closes.
+/// A paired portal with a view onto its actual exit. For mapped pairs give both ends the same rift_id.
 /obj/effect/portal/wind_rift
 	name = "wind rift"
 	desc = "A seam of cold light. The air along its edge smells of somewhere else."
@@ -9,22 +9,34 @@
 	light_color = "#62ff98"
 	wibbles = FALSE
 	density = FALSE
+	/// Two rifts on the map use the same ID to form a pair.
+	var/rift_id
 	/// The window shows local copies of visible objects at the exit.
 	var/obj/effect/abstract/rift_view/window
 	/// The outer edge takes its tint from the light of this rift.
 	var/obj/effect/abstract/rift_strand/edge
 	/// The inner edge stays bright when the outer edge changes color.
 	var/obj/effect/abstract/rift_strand/core
-	/// If this flag is true, the light streaks run into the seam instead of out of it.
+	/// If this flag is true, this end draws air into the rift.
 	var/inward = FALSE
 	/// A narrow rift blocks travel but keeps the exit view.
 	var/narrow = FALSE
 	/// The rift blocks travel until the animation for the width change ends.
 	var/transitioning = FALSE
+	/// This timer starts the gust or gas transfer as the rift opens.
+	var/vent_timer
 	/// This timer ends the width change and sets the density of the rift.
 	var/transition_timer
-	/// An open mouth may narrow again after this time in deciseconds.
+	/// Both ends share this mode. The exhaust controls the automatic pulses.
+	var/rift_mode = "normal"
+	/// The exhaust uses this time in deciseconds to start the next pulse or width change.
 	var/next_pulse = 0
+	/// Automatic gas transfer stops at this time in deciseconds.
+	var/flow_until = 0
+	/// This flag lets a rift on the map continue its visual cycle after gas transfer stops.
+	var/ambient = FALSE
+	/// A passive seam controls its own width, without manual controls or an opening blast.
+	var/passive = FALSE
 	/// The last search counted this many clients within 12 tiles of this end.
 	var/viewed = FALSE
 
@@ -38,6 +50,13 @@
 		show_exit()
 	else if(!window)
 		sync_rift()
+	if(rift_id && !linked && !hard_target)
+		return INITIALIZE_HINT_LATELOAD
+
+/// The grayscale crack and rim take the same tint as the light they cast.
+/obj/effect/portal/wind_rift/proc/set_rift_tint(tint)
+	set_light(l_color = tint)
+	edge.color = light_color
 
 /// The mask and both passes of the contour use the same curve on every frame.
 /// The pale core and drifting pinpricks stay bright under any rim tint.
@@ -64,7 +83,71 @@
 	current.pixel_y = 16
 	return current
 
+/obj/effect/portal/wind_rift/examine(mob/user)
+	. = ..()
+	. += span_notice("The current flows [inward ? "into" : "out of"] the seam.")
+	if(!passive && istype(linked, /obj/effect/portal/wind_rift))
+		switch(rift_mode)
+			if("leak")
+				. += span_notice("A hairline crack leaks air but is too narrow for travel.")
+			if("unstable")
+				. += span_notice("The seam is unstable. Cross while the rim is fully open.")
+			if("steady")
+				. += span_notice("A steady current runs between the two mouths.")
+		. += span_notice("Alt-click to [narrow ? "widen" : "narrow"] both ends[rift_mode != "normal" ? " and return to manual control" : ""].")
+	if(user.client)
+		var/image/reading = image(icon, loc, "reading", ABOVE_MOB_LAYER)
+		reading.pixel_x = -48
+		reading.pixel_y = -22
+		reading.color = light_color
+		reading.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+		flick_overlay_global(reading, list(user.client), 4 SECONDS)
+		animate(reading, transform = turn(matrix(), -69), time = 4 SECONDS)
+
+/obj/effect/portal/wind_rift/click_alt(mob/user)
+	var/obj/effect/portal/wind_rift/other = linked
+	if(!can_interact(user) || transitioning || !istype(other) || other.transitioning || !set_rift_mode("normal"))
+		return CLICK_ACTION_BLOCKING
+	other.change_width(!narrow)
+	change_width(!narrow)
+	return CLICK_ACTION_SUCCESS
+
+/// An episode starts once, even if both mouths receive the same command.
+/// Returning to manual control holds the current width without a fresh gust.
+/obj/effect/portal/wind_rift/proc/set_rift_mode(mode)
+	var/obj/effect/portal/wind_rift/other = linked
+	if(passive || !istype(other) || other.passive || other.linked != src || other.inward == inward || !window || !other.window)
+		return FALSE
+	if(inward)
+		return other.set_rift_mode(mode)
+	if(!(mode in list("normal", "leak", "unstable", "steady")))
+		return FALSE
+	if(rift_mode == mode)
+		return TRUE
+	rift_mode = mode
+	other.rift_mode = mode
+	ambient = FALSE
+	// A mode can be assigned immediately after create_portal_pair(), before
+	// the intake's original local opening callback has fired.
+	deltimer(other.vent_timer)
+	other.vent_timer = null
+	if(mode == "normal")
+		next_pulse = 0
+		flow_until = 0
+		deltimer(vent_timer)
+		vent_timer = null
+		return TRUE
+	flow_until = world.time + 24 SECONDS
+	next_pulse = world.time + 1.2 SECONDS
+	var/close = mode != "steady"
+	if(narrow != close)
+		other.change_width(close)
+		change_width(close)
+	return TRUE
+
 /obj/effect/portal/wind_rift/proc/cancel_transition()
+	deltimer(vent_timer)
+	vent_timer = null
 	deltimer(transition_timer)
 	transition_timer = null
 	transitioning = FALSE
@@ -75,7 +158,96 @@
 	transitioning = TRUE
 	set_density(FALSE)
 	sync_rift()
+	if(!passive && !close && (!inward || rift_mode == "normal"))
+		vent_timer = addtimer(CALLBACK(src, PROC_REF(vent)), 0.42 SECONDS, TIMER_STOPPABLE | TIMER_DELETE_ME)
 	transition_timer = addtimer(CALLBACK(src, PROC_REF(finish_transition)), 0.85 SECONDS, TIMER_STOPPABLE | TIMER_DELETE_ME)
+
+/// Ordinary openings keep their independent local gusts, including a hard
+/// destination or a blocked remote mouth. Only the exhaust can transfer gas.
+/obj/effect/portal/wind_rift/proc/vent()
+	var/turf/open/here = loc
+	if(!vent_timer || !istype(here) || !window || !transitioning || narrow)
+		return
+	deltimer(vent_timer)
+	vent_timer = null
+	if(rift_mode == "normal")
+		here.cast_wind("opening", here, inward)
+		var/turf/open/front = get_step(here, EAST)
+		if(!inward && here.atmos_adjacent_turfs?[front])
+			new /obj/effect/temp_visual/wind_dust(front, EAST)
+	if(inward)
+		return
+	if(rift_mode == "steady")
+		next_pulse = world.time + 1 SECONDS
+	exchange()
+
+/// Both east-facing lips must still be open. Cap each packet by a fraction of
+/// the source and a pressure drop. Automatic flow also respects backpressure
+/// and leaves at least 85% of one standard atmosphere at the intake.
+/obj/effect/portal/wind_rift/proc/exchange()
+	var/obj/effect/portal/wind_rift/other = linked
+	if(inward || !window || !istype(other) || !other.window || other.linked != src || narrow != other.narrow || narrow != (rift_mode == "leak"))
+		return
+	var/turf/open/here = loc
+	var/turf/open/there = other.loc
+	if(!istype(here) || !istype(there))
+		return
+	var/turf/open/front = get_step(here, EAST)
+	var/turf/open/intake = get_step(there, EAST)
+	if(intake == front || !here.atmos_adjacent_turfs?[front] || !there.atmos_adjacent_turfs?[intake])
+		return
+	if(istype(intake.air, /datum/gas_mixture/immutable) || istype(front.air, /datum/gas_mixture/immutable))
+		return
+	var/pressure = intake.air.return_pressure()
+	if(pressure < 1)
+		return
+	var/active = rift_mode == "normal" || world.time < flow_until
+	if(!active && !viewed && !other.viewed)
+		return
+	if(active)
+		var/limit = 2
+		switch(rift_mode)
+			if("leak")
+				limit = 0.1
+			if("steady")
+				limit = 0.4
+			if("unstable")
+				limit = 1
+		var/drop = min(limit, pressure * limit / 100)
+		if(rift_mode != "normal")
+			drop = min(drop, pressure - 0.85 * ONE_ATMOSPHERE, (pressure + 2 - front.air.return_pressure()) / 2)
+		if(drop <= 0)
+			return
+		var/datum/gas_mixture/packet = intake.remove_air(intake.air.total_moles() * drop / pressure)
+		if(!packet?.total_moles())
+			return
+		front.assume_air(packet)
+
+	if(rift_mode == "normal")
+		return
+	if(rift_mode == "unstable")
+		if(active)
+			here.cast_wind("opening", here)
+			there.cast_wind("opening", there, TRUE)
+		if(!(locate(/obj/effect/temp_visual/wind_dust) in front))
+			new /obj/effect/temp_visual/wind_dust(front, EAST)
+		intake.lift_wind_debris(WEST, 2)
+		return
+
+	// A hairline leak only flutters a sheet in place. A steady stream carries
+	// fresh material through the next tile, without relaunching active flights.
+	var/strength = narrow ? 1 : 2
+	for(var/turf/open/lip as anything in list(front, intake))
+		var/direction = lip == front ? EAST : WEST
+		new /obj/effect/temp_visual/rift_breath(lip, direction, narrow)
+		lip.lift_wind_debris(direction, narrow ? 0 : strength)
+		if(!active)
+			continue
+		lip.wind_sound(direction, 1, "breeze")
+		lip.apply_draft(direction, strength, motion = "breeze")
+		var/turf/open/next = get_step(lip, EAST)
+		if(!narrow && lip.atmos_adjacent_turfs?[next])
+			next.apply_draft(direction, strength, motion = "breeze")
 
 /obj/effect/portal/wind_rift/proc/finish_transition()
 	cancel_transition()
@@ -101,9 +273,40 @@
 		arrival.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 		flick_overlay_global(arrival, list(traveler.client), 1.15 SECONDS)
 
+/obj/effect/portal/wind_rift/LateInitialize()
+	if(!rift_id || linked)
+		return
+	for(var/obj/effect/portal/wind_rift/other in GLOB.portals)
+		if(other == src || other.rift_id != rift_id || other.linked || other.hard_target)
+			continue
+		// Resolve both roles before either end builds its opening. Honor the
+		// sole explicit intake, breaking ties by map position, not load order.
+		if(inward == other.inward)
+			inward = z != other.z ? z > other.z : (y != other.y ? y > other.y : x > other.x)
+			other.inward = !inward
+		var/obj/effect/portal/wind_rift/exhaust = inward ? other : src
+		var/obj/effect/portal/wind_rift/intake = inward ? src : other
+		var/mode = exhaust.rift_mode != "normal" ? exhaust.rift_mode : intake.rift_mode
+		rift_mode = "normal"
+		other.rift_mode = "normal"
+		if(mode == "leak" || mode == "unstable")
+			narrow = TRUE
+			other.narrow = TRUE
+		link_portal(other)
+		other.link_portal(src)
+		hardlinked = TRUE
+		other.hardlinked = TRUE
+		if(mode != "normal" && exhaust.set_rift_mode(mode))
+			exhaust.ambient = TRUE
+		break
+
 /obj/effect/portal/wind_rift/link_portal(obj/effect/portal/newlink)
 	. = ..()
 	if(newlink)
+		if(istype(newlink, /obj/effect/portal/wind_rift))
+			var/obj/effect/portal/wind_rift/other = newlink
+			if(inward == other.inward)
+				inward = !other.inward
 		show_exit()
 	else if(window)
 		close_view()
@@ -149,6 +352,45 @@
 	viewed = length(SSspatial_grid.orthogonal_range_search(src, SPATIAL_GRID_CONTENTS_TYPE_CLIENTS, 12))
 	if(viewed)
 		show_exit()
+	if(inward || rift_mode == "normal" || !window)
+		return
+	if(!ambient && world.time >= flow_until)
+		set_rift_mode("normal")
+		return
+	var/obj/effect/portal/wind_rift/other = linked
+	if(world.time < next_pulse || transitioning || !istype(other) || other.linked != src || !other.window || other.transitioning)
+		return
+	// No catch-up burst after a busy tick. An unstable pair has one short
+	// travel window per cycle, with the gust tied to the actual opening.
+	if(rift_mode == "unstable")
+		var/close = !narrow
+		next_pulse = world.time + (close ? 2.2 : 3.2) SECONDS
+		other.change_width(close)
+		change_width(close)
+	else
+		next_pulse = world.time + (narrow ? 2.8 : 1) SECONDS
+		exchange()
+
+/// One short second pass of the existing streaks follows a pressure beat.
+/// Its center starts 44 pixels east and ten above the base of the seam.
+/obj/effect/temp_visual/rift_breath
+	icon = 'modular/modules/vinde/icons/seep.dmi'
+	icon_state = "out"
+	pixel_x = -20
+	pixel_y = -6
+	duration = 0.9 SECONDS
+	randomdir = FALSE
+	blocks_emissive = EMISSIVE_BLOCK_NONE
+
+/obj/effect/temp_visual/rift_breath/Initialize(mapload, direction, narrow)
+	. = ..()
+	var/inward = direction == WEST
+	icon_state = "[inward ? "in" : "out"][narrow ? "" : "-wide"]"
+	color = inward ? "#ffd5a9" : "#b7ecff"
+	alpha = 0
+	pixel_w = inward ? 12 : -8
+	animate(src, pixel_w = 0, pixel_z = 4, alpha = 195, time = 0.25 SECONDS, easing = SINE_EASING)
+	animate(pixel_w = inward ? -8 : 12, pixel_z = 8, alpha = 0, time = 0.65 SECONDS, easing = SINE_EASING)
 
 /// Mutable overlays can already be on their last frame when attached. These
 /// local layers restart their own playback whenever the aperture changes.

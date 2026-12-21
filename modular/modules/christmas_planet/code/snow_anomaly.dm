@@ -471,7 +471,7 @@
 	beat++
 	var/turf/open/center = loc
 	if(istype(center))
-		center.cast_gust(get_ranged_target_turf(src, direction, 7))
+		center.cast_wind("gust", get_ranged_target_turf(src, direction, 7))
 	for(var/mob/living/player as anything in players)
 		push_player(player, direction, steps)
 
