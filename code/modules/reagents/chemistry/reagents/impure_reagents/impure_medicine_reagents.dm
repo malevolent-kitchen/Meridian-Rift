@@ -1216,8 +1216,15 @@ Basically, we fill the time between now and 2s from now with hands based off the
 	return ..()
 
 /datum/reagent/inverse/colorful_reagent/Destroy()
+	/* // APHELION EDIT REMOVAL START
 	LAZYREMOVE(SSticker.round_end_events, color_callback)
 	color_callback = null
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Cancel the pending OnRoundstart callback before it can retain the reagent.
+	if(color_callback)
+		LAZYREMOVE(SSticker.round_start_events, color_callback)
+		color_callback = null
+	// APHELION EDIT ADDITION END
 	return ..()
 
 /datum/reagent/inverse/colorful_reagent/overdose_start(mob/living/affected_mob)

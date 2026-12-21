@@ -448,3 +448,30 @@
 	drawing.start_answer()
 	TEST_ASSERT_NOTNULL(drawing.preview, "The reopened window must still draw its own preview.")
 	TEST_ASSERT_EQUAL(drawing.updates_sent, 1, "The reopened window must receive its own completed answer.")
+
+/// Deleting a reagent in the lobby must cancel only its own round-start color update.
+/datum/unit_test/colorful_reagent_roundstart/Run()
+	// Tests run after round start. Use a private queue and restore the ticker even if construction fails.
+	var/previous_state = SSticker.current_state
+	var/list/previous_events = SSticker.round_start_events
+	var/exception/caught
+	try
+		SSticker.current_state = GAME_STATE_PREGAME
+		SSticker.round_start_events = null
+		var/datum/reagent/colorful_reagent/colorful = new
+		var/datum/reagent/inverse/colorful_reagent/dulling = new
+		var/list/events = SSticker.round_start_events
+		if(length(events) != 2 || !(colorful.color_callback in events) || !(dulling.color_callback in events))
+			TEST_FAIL("Both reagents should have queued a round-start color update.")
+		qdel(colorful)
+		if(colorful.color_callback || length(SSticker.round_start_events) != 1 || SSticker.round_start_events[1] != dulling.color_callback)
+			TEST_FAIL("Deleting Colorful Reagent should leave only the Dulling Reagent callback.")
+		qdel(dulling)
+		if(dulling.color_callback || length(SSticker.round_start_events))
+			TEST_FAIL("Deleting Dulling Reagent left a pending color update.")
+	catch(var/exception/error)
+		caught = error
+	SSticker.current_state = previous_state
+	SSticker.round_start_events = previous_events
+	if(caught)
+		throw caught
