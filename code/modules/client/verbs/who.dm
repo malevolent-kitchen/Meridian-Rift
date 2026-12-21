@@ -108,7 +108,17 @@ GAME_VERB(/client, adminwho, "Adminwho", "Admin")
 
 /// Proc that will return the applicable display name, linkified or not, based on the input client reference.
 /proc/get_linked_admin_name(client/admin)
+	/* // APHELION EDIT REMOVAL START
 	var/feedback_link = admin.holder.feedback_link()
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - The owner can disconnect or deadmin during the query.
+	var/datum/admins/holder = admin?.holder
+	if(!holder)
+		return null
+	var/feedback_link = holder.feedback_link()
+	if(admin?.holder != holder)
+		return null
+	// APHELION EDIT ADDITION END
 	return isnull(feedback_link) ? admin : "<a href=[feedback_link]>[admin]</a>"
 
 /// Proc that gathers adminwho information for a general player, which will only give information if an admin isn't AFK, and handles potential fakekeying.
@@ -117,10 +127,17 @@ GAME_VERB(/client, adminwho, "Adminwho", "Admin")
 	var/returnable_list = list()
 
 	for(var/client/admin in checkable_admins)
-		if(admin.is_afk() || !isnull(admin.holder.fakekey))
+		if(!admin.holder || admin.is_afk() || !isnull(admin.holder.fakekey)) // APHELION EDIT CHANGE - ORIGINAL: if(admin.is_afk() || !isnull(admin.holder.fakekey))
 			continue //Don't show afk or fakekeyed admins to adminwho
 
+		/* // APHELION EDIT REMOVAL START
 		returnable_list += "• [get_linked_admin_name(admin)] is a [admin.holder.rank_names()]"
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START
+		var/display_name = get_linked_admin_name(admin)
+		if(display_name && !admin.is_afk() && isnull(admin.holder.fakekey))
+			returnable_list += "• [display_name] is a [admin.holder.rank_names()]"
+		// APHELION EDIT ADDITION END
 
 	return returnable_list
 
@@ -132,7 +149,15 @@ GAME_VERB(/client, adminwho, "Adminwho", "Admin")
 	for(var/client/admin in checkable_admins)
 		var/list/admin_strings = list()
 
+		/* // APHELION EDIT REMOVAL START
 		admin_strings += "• [get_linked_admin_name(admin)] is a [admin.holder.rank_names()]"
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START
+		var/display_name = get_linked_admin_name(admin)
+		if(!display_name)
+			continue
+		admin_strings += "• [display_name] is a [admin.holder.rank_names()]"
+		// APHELION EDIT ADDITION END
 
 		if(admin.holder.fakekey)
 			admin_strings += "<i>(as [admin.holder.fakekey])</i>"

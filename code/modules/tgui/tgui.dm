@@ -105,16 +105,17 @@
 				get_asset_datum(/datum/asset/simple/tgui),
 			))
 		// APHELION EDIT ADDITION START - The window can close or the player can disconnect during winexists().
-		if(closing || window.locked_by != src)
-			return FALSE
-		if(!user?.client || user.client != window.client || QDELETED(src_object))
-			close(FALSE)
+		if(!validate_window())
 			return FALSE
 		// APHELION EDIT ADDITION END
 	else
 		initialization_deadline = world.time + TGUI_PING_TIMEOUT
 		window.send_message("ping")
 	send_assets()
+	// APHELION EDIT ADDITION START - Asset delivery can sleep even for an already loaded window.
+	if(!validate_window())
+		return FALSE
+	// APHELION EDIT ADDITION END
 	window.send_message("update", get_payload(
 		with_data = TRUE,
 		with_static_data = TRUE))
@@ -122,6 +123,17 @@
 
 	return TRUE
 
+// APHELION EDIT ADDITION START
+/// After a wait, close an orphaned UI without touching a window that has been reused.
+/datum/tgui/proc/validate_window()
+	if(closing || window?.locked_by != src)
+		return FALSE
+	if(!user?.client || user.client != window.client || QDELETED(src_object))
+		close(FALSE)
+		return FALSE
+	return TRUE
+
+// APHELION EDIT ADDITION END
 /datum/tgui/proc/send_assets()
 	var/flush_queue = window.send_asset(get_asset_datum(
 		/datum/asset/simple/namespaced/fontawesome))
@@ -129,10 +141,18 @@
 		/datum/asset/simple/namespaced/tgfont))
 	flush_queue |= window.send_asset(get_asset_datum(
 		/datum/asset/json/icon_ref_map))
+	// APHELION EDIT ADDITION START - Preparing a shared asset can outlive the source.
+	if(!validate_window())
+		return
+	// APHELION EDIT ADDITION END
 	for(var/datum/asset/asset in src_object.ui_assets(user))
+		// APHELION EDIT ADDITION START
+		if(!validate_window())
+			return
+		// APHELION EDIT ADDITION END
 		flush_queue |= window.send_asset(asset)
 	if (flush_queue)
-		user.client.browse_queue_flush()
+		window.client?.browse_queue_flush() // APHELION EDIT CHANGE - Flush the client we sent assets to. ORIGINAL: user.client.browse_queue_flush()
 
 /**
  * public

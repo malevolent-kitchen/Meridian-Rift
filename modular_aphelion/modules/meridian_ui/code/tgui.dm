@@ -20,8 +20,10 @@
 /// the window draws, as tgui's own assets are.
 /datum/tgui/send_assets()
 	. = ..()
-	if(window?.send_asset(meridian_theme_art(user.client?.prefs?.read_preference(/datum/preference/choiced/meridian_theme))))
-		user.client.browse_queue_flush()
+	if(!validate_window())
+		return
+	if(window.send_asset(meridian_theme_art(user.client.prefs.read_preference(/datum/preference/choiced/meridian_theme))))
+		window.client?.browse_queue_flush()
 
 /// The lobby gets the art of its player's theme that isn't in its bundle (art_stylesheet.dm) once it has started.
 /datum/lobby_menu/initialize_browser()
