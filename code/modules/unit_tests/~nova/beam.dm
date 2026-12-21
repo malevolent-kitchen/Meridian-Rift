@@ -66,3 +66,27 @@
 	TEST_ASSERT_EQUAL(length(first.vis_contents), 1, "The full segment didn't recover its visuals.")
 	qdel(tool)
 	TEST_ASSERT(QDELETED(beam) && QDELETED(first), "Deleting an endpoint left a reused segment behind.")
+
+/// Adjacent sprites must share both corners of their common edge, even on shallow diagonals.
+/datum/unit_test/beam_diagonal_joints/Run()
+	var/obj/item/wrench/start = EASY_ALLOCATE()
+	var/obj/item/wrench/end = allocate(/obj/item/wrench, get_step(run_loc_floor_bottom_left, EAST))
+	for(var/state in list("medbeam", "b_beam"))
+		var/datum/beam/line = new(start, end, icon_state = state, animate = FALSE)
+		line.Start()
+		for(var/list/offset as anything in list(list(256, 64), list(256, -32), list(-128, 128), list(75, 100)))
+			end.pixel_x = offset[1] - ICON_SIZE_X
+			end.pixel_y = offset[2]
+			line.Draw()
+			TEST_ASSERT(length(line.elements) > 1, "Missing segments for [state].")
+			var/matrix/previous
+			for(var/obj/effect/ebeam/part as anything in line.elements)
+				var/matrix/current = part.transform
+				current.c += part.x * ICON_SIZE_X + part.pixel_x
+				current.f += part.y * ICON_SIZE_Y + part.pixel_y
+				if(previous)
+					for(var/side in list(-16, 16))
+						TEST_ASSERT_EQUAL(previous.c + side * previous.a + 16 * previous.b, current.c + side * current.a - 16 * current.b, "[state] has a horizontal seam.")
+						TEST_ASSERT_EQUAL(previous.f + side * previous.d + 16 * previous.e, current.f + side * current.d - 16 * current.e, "[state] has a vertical seam.")
+				previous = current
+		qdel(line)

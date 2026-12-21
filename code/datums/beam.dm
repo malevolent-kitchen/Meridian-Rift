@@ -326,11 +326,52 @@
 
 // These are macros instead of procs to save a proc call per segment, since Draw() runs a lot
 
+/// Round the two corners of each joint once. Rounding sprite centers independently can leave a gap.
+/// The transform fits each sprite between joints without moving its turf or changing its pixel offsets.
+/datum/beam/proc/get_segment_transforms(angle, dir_x, dir_y, beam_length)
+	PRIVATE_PROC(TRUE)
+	var/static/list/by_angle = list()
+	var/key = num2text(angle, 9)
+	var/list/transforms = by_angle[key]
+	var/count = ceil(beam_length / 32)
+	if(!transforms)
+		if(length(by_angle) >= 64)
+			by_angle.Cut(1, 2)
+		transforms = list()
+		by_angle[key] = transforms
+	else if(length(transforms) >= count)
+		return transforms
+
+	// The beam starts one pixel past the origin. Snap its half-width once along the perpendicular.
+	var/width_x = round(16 * dir_y, 1) / 16
+	var/width_y = -round(16 * dir_x, 1) / 16
+	var/start = length(transforms) * 32
+	var/joint_x = round((start + 1) * dir_x, 1)
+	var/joint_y = round((start + 1) * dir_y, 1)
+	for(var/offset in start to beam_length - 1 step 32)
+		var/next_x = round((offset + 33) * dir_x, 1)
+		var/next_y = round((offset + 33) * dir_y, 1)
+		var/center_x = round(dir_x + dir_x * (offset + 16), 1)
+		var/center_y = round(dir_y + dir_y * (offset + 16), 1)
+		transforms += matrix(
+			width_x, (next_x - joint_x) / 32, (joint_x + next_x) / 2 - center_x,
+			width_y, (next_y - joint_y) / 32, (joint_y + next_y) / 2 - center_y,
+		)
+		joint_x = next_x
+		joint_y = next_y
+	return transforms
+
 /// Declares final_x and final_y, the coordinates of the turf the segment lands on, and segment_pixel_x_on_turf and segment_pixel_y_on_turf, its pixel offset on that turf
 // No sideways offset for a beam running straight along an axis. Whole tiles of offset move the segment from start_atom's turf to another one (rounded toward start_atom), and the rest stays as pixel offset
 #define BEAM_DECLARE_SEGMENT_POSITION(start_atom) \
 	var/segment_pixel_x_on_turf = (delta_x == 0) ? 0 : round(sin_angle + sin_angle * (segment_start + 16), 1);\
 	var/segment_pixel_y_on_turf = (delta_y == 0) ? 0 : round(cos_angle + cos_angle * (segment_start + 16), 1);\
+	var/segment_index = segment_start / 32 + 1;\
+	var/matrix/segment_transform = transforms ? transforms[segment_index] : rot_matrix;\
+	var/matrix/from_transform = old_rot_matrix;\
+	if(old_transforms && segment_start < old_length) {\
+		from_transform = old_transforms[segment_index];\
+	}\
 	var/final_x = start_atom.x;\
 	var/final_y = start_atom.y;\
 	if(abs(segment_pixel_x_on_turf) > 32) {\
@@ -350,17 +391,15 @@
 	var/new_pixel_x = origin_px + segment_pixel_x_on_turf;\
 	var/new_pixel_y = origin_py + segment_pixel_y_on_turf;\
 	if(animate_time) {\
-		var/vector/old_visual = old_origin_world + old_beam_direction * clamp(segment_start + 16, 0, old_length);\
-		var/new_visual_x = final_x * ICON_SIZE_X + new_pixel_x;\
-		var/new_visual_y = final_y * ICON_SIZE_Y + new_pixel_y;\
-		segment.pixel_x = new_pixel_x + round(old_visual.x - new_visual_x, 1);\
-		segment.pixel_y = new_pixel_y + round(old_visual.y - new_visual_y, 1);\
+		var/old_distance = (old_transforms && segment_start < old_length) ? segment_start + 17 : min(segment_start + 16, old_length);\
+		segment.pixel_x = round(old_origin_world_x + old_sin * old_distance, 1) - final_x * ICON_SIZE_X;\
+		segment.pixel_y = round(old_origin_world_y + old_cos * old_distance, 1) - final_y * ICON_SIZE_Y;\
 		if(segment_start >= old_length) {\
 			segment.alpha = 0;\
 			animate(segment, alpha = alpha, time = animate_time, flags = ANIMATION_PARALLEL);\
 		}\
 		if(old_rot_matrix) {\
-			animate(segment, pixel_x = new_pixel_x, pixel_y = new_pixel_y, transform = rot_matrix, time = animate_time, flags = ANIMATION_PARALLEL);\
+			animate(segment, pixel_x = new_pixel_x, pixel_y = new_pixel_y, transform = segment_transform, time = animate_time, flags = ANIMATION_PARALLEL);\
 		} else {\
 			animate(segment, pixel_x = new_pixel_x, pixel_y = new_pixel_y, time = animate_time, flags = ANIMATION_PARALLEL);\
 		}\
@@ -473,26 +512,36 @@
 	var/angle = delta_to_angle(delta_x, delta_y)
 	var/sin_angle = sin(angle)
 	var/cos_angle = cos(angle)
+	var/continuous = icon == 'icons/effects/beam.dmi' && (icon_state == "medbeam" || icon_state == "b_beam")
+	var/list/transforms
+	var/list/old_transforms
+	if(continuous && delta_x && delta_y && beam_length > 32)
+		transforms = get_segment_transforms(angle, sin_angle, cos_angle, beam_length)
 	var/matrix/rot_matrix = matrix()
 	rot_matrix.Turn(angle)
 	var/turf/origin_turf = get_turf(origin)
 
-	var/vector/old_origin_world
-	var/vector/old_beam_direction
+	var/old_origin_world_x
+	var/old_origin_world_y
+	var/old_sin
+	var/old_cos
 	var/old_length
 	var/matrix/old_rot_matrix
 	if(animate_time)
-		old_origin_world = vector(old_origin_x_f * ICON_SIZE_X + old_origin_px_f, old_origin_y_f * ICON_SIZE_Y + old_origin_py_f)
-		var/vector/old_target_world = vector(old_target_x_f * ICON_SIZE_X + old_target_px_f, old_target_y_f * ICON_SIZE_Y + old_target_py_f)
-		var/vector/old_beam_delta = old_target_world - old_origin_world
+		old_origin_world_x = old_origin_x_f * ICON_SIZE_X + old_origin_px_f
+		old_origin_world_y = old_origin_y_f * ICON_SIZE_Y + old_origin_py_f
+		var/vector/old_beam_delta = vector(old_target_x_f * ICON_SIZE_X + old_target_px_f - old_origin_world_x, old_target_y_f * ICON_SIZE_Y + old_target_py_f - old_origin_world_y)
 		old_length = round(old_beam_delta.size)
 		var/old_angle = delta_to_angle(old_beam_delta.x, old_beam_delta.y)
-		old_beam_direction = vector(sin(old_angle), cos(old_angle))
+		old_sin = sin(old_angle)
+		old_cos = cos(old_angle)
 		// Snap sharp turns instead of interpolating through a collapsed matrix.
 		var/angle_delta = abs(angle - old_angle)
 		if(min(angle_delta, 360 - angle_delta) < 90)
 			old_rot_matrix = matrix()
 			old_rot_matrix.Turn(old_angle)
+			if(continuous && old_beam_delta.x && old_beam_delta.y && old_length > 32)
+				old_transforms = get_segment_transforms(old_angle, old_sin, old_cos, old_length)
 	// APHELION EDIT ADDITION END
 
 	var/list/old_elements = elements
@@ -643,10 +692,7 @@
 				segment.color = beam_color
 			else if(!is_showing_our_visuals)
 				set_subsegment_appearance(segment)
-			if(old_rot_matrix)
-				segment.transform = old_rot_matrix
-			else
-				segment.transform = rot_matrix
+			segment.transform = from_transform || segment_transform
 
 			if(!is_reused_old_segment)
 				segment.forceMove(destination_turf)
@@ -678,12 +724,9 @@
 				segment.color = beam_color
 			else
 				set_subsegment_appearance(segment)
-			if(old_rot_matrix)
-				segment.transform = old_rot_matrix
-			else
-				segment.transform = rot_matrix
-
 			BEAM_DECLARE_SEGMENT_POSITION(segment)
+			segment.transform = from_transform || segment_transform
+
 			segment.forceMove(locate(final_x, final_y, segment.z))
 			BEAM_PLACE_AND_ANIMATE_SEGMENT()
 			if(shared_emissives && segment.loc)
