@@ -217,6 +217,8 @@
 	// APHELION EDIT ADDITION START
 	/// The eye can follow a movable or look at a fixed turf.
 	var/atom/perspective
+	/// The tracker deletes itself when its current eye is deleted.
+	var/datum/weakref/eye_tracker
 	// APHELION EDIT ADDITION END
 	/// The turf we are currently displaying "from"
 	var/turf/current_turf
@@ -257,15 +259,15 @@
 	if(perspective == new_perspective)
 		return
 	var/old_perspective = perspective
-	if(old_perspective)
+	if(ismovable(old_perspective)) // APHELION EDIT CHANGE - ORIGINAL: if(old_perspective)
 		UnregisterSignal(old_perspective, list(COMSIG_MOVABLE_MOVED, COMSIG_MOVABLE_Z_CHANGED))
-		// APHELION EDIT ADDITION START - A fixed eye should no longer follow the old carrier.
-		if(!ismovable(new_perspective))
-			for(var/datum/component/connect_containers/tracker as anything in GetComponents(/datum/component/connect_containers))
-				if(tracker.tracked == old_perspective)
-					qdel(tracker)
-		// APHELION EDIT ADDITION END
 	perspective = new_perspective
+	// APHELION EDIT ADDITION START - Keep the tracker idle while looking at a fixed turf.
+	var/atom/movable/moving_eye = ismovable(perspective) ? perspective : null
+	var/datum/component/connect_containers/tracker = eye_tracker?.resolve()
+	if(tracker)
+		tracker.set_tracked(moving_eye)
+	// APHELION EDIT ADDITION END
 
 	if(!perspective)
 		SEND_SIGNAL(src, COMSIG_PARALLAX_PERSPECTIVE_CHANGED, old_perspective, new_perspective)
@@ -279,11 +281,12 @@
 	RegisterSignal(perspective, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(perspective_z_changed))
 	*/ // APHELION EDIT REMOVAL END
 	// APHELION EDIT ADDITION START
-	if(ismovable(perspective))
-		var/static/list/container_connections = list(
-			COMSIG_MOVABLE_MOVED = PROC_REF(perspective_loc_moved),
-		)
-		AddComponent(/datum/component/connect_containers, perspective, container_connections)
+	if(moving_eye)
+		if(!tracker)
+			var/static/list/container_connections = list(
+				COMSIG_MOVABLE_MOVED = PROC_REF(perspective_loc_moved),
+			)
+			eye_tracker = WEAKREF(AddComponent(/datum/component/connect_containers, moving_eye, container_connections))
 		RegisterSignal(perspective, COMSIG_MOVABLE_MOVED, PROC_REF(perspective_moved))
 		RegisterSignal(perspective, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(perspective_z_changed))
 	// APHELION EDIT ADDITION END

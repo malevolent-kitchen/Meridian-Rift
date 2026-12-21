@@ -33,8 +33,7 @@
 /datum/component/connect_containers/proc/set_tracked(atom/movable/new_tracked)
 	if(tracked)
 		UnregisterSignal(tracked, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
-		// unregister_signals(tracked) // APHELION EDIT REMOVAL
-		unregister_signals(_signal_procs) // APHELION EDIT ADDITION - The eye can move before we detach from its old containers.
+		unregister_signals(_signal_procs) // APHELION EDIT CHANGE - The eye may already have left its old containers. ORIGINAL: unregister_signals(tracked)
 	tracked = new_tracked
 	if(!tracked)
 		return
@@ -42,8 +41,12 @@
 	RegisterSignal(tracked, COMSIG_QDELETING, PROC_REF(handle_tracked_qdel))
 	update_signals(tracked)
 
-/datum/component/connect_containers/proc/handle_tracked_qdel()
+/datum/component/connect_containers/proc/handle_tracked_qdel(atom/movable/source) // APHELION EDIT CHANGE - ORIGINAL: /datum/component/connect_containers/proc/handle_tracked_qdel()
 	SIGNAL_HANDLER
+	// APHELION EDIT ADDITION START - An earlier deletion listener may have switched targets.
+	if(source != tracked)
+		return
+	// APHELION EDIT ADDITION END
 	qdel(src)
 
 /datum/component/connect_containers/proc/update_signals(atom/movable/listener)
@@ -73,10 +76,17 @@
 
 /datum/component/connect_containers/proc/on_moved(atom/movable/listener, atom/old_loc)
 	SIGNAL_HANDLER
-	if(QDELETED(src) || !_signal_procs?[listener]?[COMSIG_MOVABLE_MOVED]) // APHELION EDIT CHANGE - An earlier listener may have switched targets. ORIGINAL: if(QDELETED(src))
+	/* // APHELION EDIT REMOVAL START
+	if(QDELETED(src))
 		return
-	// unregister_signals(old_loc) // APHELION EDIT REMOVAL
-	// APHELION EDIT ADDITION START
+	unregister_signals(old_loc)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Moving between turfs leaves the container chain unchanged.
+	if(!ismovable(old_loc) && !ismovable(listener.loc))
+		return
+	// An earlier listener may have switched targets.
+	if(QDELETED(src) || !_signal_procs?[listener]?[COMSIG_MOVABLE_MOVED])
+		return
 	if(ismovable(old_loc))
 		unregister_signals(get_nested_locs(old_loc) + old_loc)
 	// APHELION EDIT ADDITION END
