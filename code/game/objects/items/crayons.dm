@@ -1003,13 +1003,16 @@
 
 	if(!(SEND_SIGNAL(target, COMSIG_OBJ_PAINTED, user, src, color_is_dark) & DONT_USE_SPRAYCAN_CHARGES))
 		use_charges(user, 2, requires_full = FALSE)
-	// APHELION EDIT CHANGE START - ORIGINAL: reagents.trans_to(target, ., volume_multiplier, transferred_by = user, methods = VAPOR)
+	/* APHELION EDIT REMOVAL START
+	reagents.trans_to(target, ., volume_multiplier, transferred_by = user, methods = VAPOR)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START
 	// Spray can coat a sealed item without mixing with its contents.
 	if(target.is_refillable())
 		reagents.trans_to(target, 1, volume_multiplier, transferred_by = user, methods = VAPOR)
 	else if(target.reagents && reagents.total_volume)
 		reagents.expose(target, VAPOR, volume_multiplier / reagents.total_volume)
-	// APHELION EDIT CHANGE END
+	// APHELION EDIT ADDITION END
 
 	if(pre_noise || post_noise)
 		playsound(user.loc, 'sound/effects/spray.ogg', 5, TRUE, 5)
