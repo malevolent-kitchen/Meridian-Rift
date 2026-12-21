@@ -560,6 +560,8 @@
 		rot_matrix = matrix()
 		rot_matrix.Turn(angle)
 		if(was_strip)
+			if(!QDELETED(strip_anchor))
+				strip_anchor.vis_contents -= visuals
 			animate(visuals)
 			visuals.cut_overlays()
 			visuals.transform = null
@@ -680,8 +682,7 @@
 	var/reused_prefix = 0
 	var/list/reused_old_segment_indexes
 	// If our types allow it, reuse an old segment when a new one lands on its turf
-	var/same_renderer = was_strip == !!strip_tiles
-	if(old_count && same_renderer && (reuse_flags & BEAM_REUSE_OLD_SEGMENTS))
+	if(old_count && (reuse_flags & BEAM_REUSE_OLD_SEGMENTS))
 		var/reusable_old_segment_count = old_count
 		// If the beam got shorter, its old tail fades out further down. Only reuse segments the new beam still covers, so the tail is left to fade
 		if(!strip_tiles && animate_time && progress >= 1)
@@ -728,12 +729,15 @@
 			var/is_showing_our_visuals = FALSE
 			if(!is_reused_old_segment)
 				segment = new beam_type(origin_turf, src)
-			else if(!strip_tiles)
+			else if(!was_strip)
 				// Undo what the last Draw() did to a reused segment so it ends up exactly like a new one
 				if(anim_duration)
 					animate(segment)
-				// Keep its shared emissive, since we swap it further down if it needs a different one
-				if(!segment.shared_emissive && length(segment.overlays))
+				// A strip has a single emissive on its visual. Individual segments only keep shared emissives.
+				if(segment.shared_emissive && strip_tiles)
+					segment.cut_overlays()
+					segment.shared_emissive = null
+				else if(!segment.shared_emissive && length(segment.overlays))
 					segment.cut_overlays()
 				// If it was the last segment in the last Draw(), it has a cut-short icon and our color, so reset those
 				if(matching_old_segment_index == old_count && segment.icon != initial(segment.icon))
@@ -745,6 +749,13 @@
 			if(strip_tiles)
 				if(!is_reused_old_segment)
 					segment.forceMove(destination_turf)
+				else if(!was_strip)
+					// The strip positions itself relative to its anchor's turf.
+					if(is_showing_our_visuals)
+						segment.vis_contents -= visuals
+					segment.transform = null
+					segment.pixel_x = 0
+					segment.pixel_y = 0
 				continue
 
 			var/terminal_icon = null

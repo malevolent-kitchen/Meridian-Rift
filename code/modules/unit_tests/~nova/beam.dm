@@ -96,14 +96,22 @@
 			TEST_ASSERT(abs(center_x - pose.b * half) < 1.1 && abs(center_y - pose.e * half) < 1.1, "[state] detached from its origin.")
 			TEST_ASSERT(abs(center_x + pose.b * half - offset[1]) < 1.1 && abs(center_y + pose.e * half - offset[2]) < 1.1, "[state] missed its target.")
 
+		var/obj/effect/ebeam/first = line.elements[1]
 		end.pixel_x = 12 * ICON_SIZE_X
 		end.pixel_y = 0
 		line.Draw()
+		TEST_ASSERT_EQUAL(line.elements[1], first, "Switching to individual sprites replaced an unmoved segment.")
 		for(var/obj/effect/ebeam/part as anything in line.elements)
 			TEST_ASSERT_EQUAL(length(part.vis_contents), 1, "A long [state] should be visible beyond the middle tile's view.")
+		end.pixel_x = 11 * ICON_SIZE_X
+		line.Draw()
+		TEST_ASSERT_EQUAL(line.elements[1], first, "Switching back to a strip replaced an unmoved segment.")
+		TEST_ASSERT(!length(first.vis_contents) && !first.shared_emissive, "The strip retained a separate segment's visual or emissive.")
+		var/obj/effect/ebeam/anchor = line.elements[6]
+		TEST_ASSERT(!anchor.pixel_x && !anchor.pixel_y && length(anchor.vis_contents) == 1, "The strip inherited the previous segment's position.")
 		end.pixel_x = 0
 		line.Draw()
-		var/obj/effect/ebeam/first = line.elements[1]
+		TEST_ASSERT_EQUAL(line.elements[1], first, "Shrinking to one tile replaced an unmoved segment.")
 		var/obj/effect/ebeam/restored = first.vis_contents[1]
 		TEST_ASSERT_EQUAL(restored.icon_state, state, "A single tile retained the strip.")
 		TEST_ASSERT_EQUAL(restored.pixel_y, 0, "A single tile retained the strip offset.")
