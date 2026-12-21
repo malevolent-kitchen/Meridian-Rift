@@ -382,6 +382,9 @@
 #include "unit_test.dm"
 #include "verify_config_tags.dm"
 #include "verify_emoji_names.dm"
+// APHELION EDIT ADDITION START
+#include "vinde.dm"
+// APHELION EDIT ADDITION END
 #include "wallmount.dm"
 #include "washing.dm"
 #include "weird_food.dm"

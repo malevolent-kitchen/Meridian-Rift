@@ -1,0 +1,1005 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/turf/closed/indestructible,
+/area/misc/testroom/wind_lab)
+"ab" = (
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab/pressure)
+"ac" = (
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"ad" = (
+/turf/open/floor/iron/white,
+/area/misc/testroom/wind_lab)
+"ae" = (
+/obj/structure/sign/departments/engineering/directional/south,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"af" = (
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab)
+"ag" = (
+/obj/structure/window/reinforced/fulltile,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"ah" = (
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 1
+	},
+/turf/open/floor/iron/white,
+/area/misc/testroom/wind_lab)
+"ai" = (
+/obj/effect/turf_decal/arrows/white,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"aj" = (
+/obj/machinery/button/door/directional/east{
+	id = "vinde_lab_damper";
+	name = "North Damper"
+	},
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"ak" = (
+/obj/machinery/button/wind_lab/duct,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"al" = (
+/obj/effect/turf_decal/arrows/white{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab/pressure)
+"am" = (
+/obj/machinery/ventilation_fan/ducted{
+	dir = 4;
+	switched_on = 0
+	},
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab)
+"an" = (
+/obj/structure/window/reinforced/fulltile,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab/pressure)
+"ao" = (
+/obj/machinery/door/airlock/public/glass{
+	name = "Pressure Partition"
+	},
+/obj/effect/turf_decal/stripes/box,
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab/pressure)
+"ap" = (
+/obj/effect/turf_decal/arrows/white{
+	dir = 4
+	},
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab)
+"aq" = (
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab/pressure)
+"ar" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab/pressure)
+"as" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/obj/effect/turf_decal/arrows/white{
+	dir = 4
+	},
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab/pressure)
+"at" = (
+/obj/machinery/button/wind_lab/spill,
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab/pressure)
+"au" = (
+/obj/effect/turf_decal/stripes/line,
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab/pressure)
+"av" = (
+/obj/effect/turf_decal/arrows/white{
+	dir = 4
+	},
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab)
+"aw" = (
+/obj/effect/turf_decal/arrows/white{
+	dir = 4
+	},
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab/pressure)
+"ax" = (
+/obj/structure/sign/departments/atmospherics/directional/north,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"ay" = (
+/obj/machinery/door/poddoor/shutters/window/preopen{
+	id = "vinde_lab_damper";
+	name = "North Damper"
+	},
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab)
+"az" = (
+/obj/effect/turf_decal/box/white/corners,
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab)
+"aA" = (
+/obj/machinery/door/airlock/public/glass{
+	name = "Pressure Chamber"
+	},
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab/pressure)
+"aB" = (
+/obj/effect/turf_decal/arrows/white{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"aC" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/obj/item/paper,
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab/pressure)
+"aD" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/effect/decal/cleanable/litter,
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab/pressure)
+"aE" = (
+/obj/effect/turf_decal/arrows/white{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"aF" = (
+/obj/effect/turf_decal/box/white/corners,
+/turf/open/floor/iron/white,
+/area/misc/testroom/wind_lab)
+"aG" = (
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"aH" = (
+/obj/structure/flora/grass/green/style_2,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"aI" = (
+/obj/effect/abstract/wind_breeze,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"aJ" = (
+/obj/machinery/button/wind_lab/cyclone,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"aK" = (
+/turf/open/floor/iron/dark/textured,
+/area/misc/testroom/wind_lab)
+"aL" = (
+/obj/machinery/button/wind_lab/rift,
+/turf/open/floor/iron/dark/textured,
+/area/misc/testroom/wind_lab)
+"aM" = (
+/obj/structure/flora/tree/pine,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"aN" = (
+/obj/structure/flora/tree/pine/style_3,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"aO" = (
+/obj/structure/flora/bush/grassy,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"aP" = (
+/obj/effect/decal/cleanable/litter,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"aQ" = (
+/obj/structure/flora/grass/green,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"aR" = (
+/obj/structure/sign/departments/botany/directional/north,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"aS" = (
+/obj/structure/sign/departments/science/directional/south,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"aT" = (
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"aU" = (
+/obj/effect/turf_decal/stripes/white/line,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"aV" = (
+/obj/machinery/door/airlock/public/glass{
+	name = "Wind Garden"
+	},
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab)
+"aW" = (
+/obj/machinery/door/airlock/public/glass{
+	name = "Rift Chamber"
+	},
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab)
+"aX" = (
+/obj/effect/portal/wind_rift{
+	rift_id = "vinde_wind_lab"
+	},
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"aY" = (
+/obj/structure/flora/tree/pine/style_2,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"aZ" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"ba" = (
+/obj/structure/flora/bush/grassy/style_3,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"bb" = (
+/obj/effect/decal/cleanable/rubble,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"bc" = (
+/obj/effect/realistic_fog/dense,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"bd" = (
+/obj/structure/table/reinforced,
+/obj/item/wind_focus,
+/turf/open/floor/iron/dark/textured,
+/area/misc/testroom/wind_lab)
+"be" = (
+/obj/effect/decal/cleanable/litter/newsprint,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"bf" = (
+/obj/structure/table/reinforced,
+/obj/item/rift_primer,
+/turf/open/floor/iron/dark/textured,
+/area/misc/testroom/wind_lab)
+"bg" = (
+/obj/structure/flora/grass/green/style_3,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"bh" = (
+/obj/effect/portal/wind_rift{
+	inward = 1;
+	rift_id = "vinde_wind_lab"
+	},
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"bi" = (
+/obj/effect/decal/cleanable/litter,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"bj" = (
+/obj/effect/decal/cleanable/litter/cardboard,
+/turf/open/floor/iron/dark,
+/area/misc/testroom/wind_lab)
+"bk" = (
+/obj/structure/flora/bush/grassy/style_2,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"bl" = (
+/obj/machinery/button/door/directional/north{
+	id = "vinde_lab_damper";
+	name = "North Damper"
+	},
+/turf/open/floor/iron,
+/area/misc/testroom/wind_lab)
+"bm" = (
+/obj/effect/decal/cleanable/ash,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"bn" = (
+/obj/effect/decal/cleanable/rubble,
+/turf/open/misc/grass,
+/area/misc/testroom/wind_lab/garden)
+"bo" = (
+/turf/open/misc/snow/actually_safe,
+/area/misc/testroom/wind_lab/garden)
+"bp" = (
+/obj/structure/table/reinforced,
+/obj/item/reagent_containers/cup/beaker,
+/turf/open/floor/iron/dark/textured,
+/area/misc/testroom/wind_lab)
+"bq" = (
+/obj/structure/table/reinforced,
+/obj/item/stock_parts/power_store/cell,
+/turf/open/floor/iron/dark/textured,
+/area/misc/testroom/wind_lab)
+"br" = (
+/obj/item/stock_parts/power_store/cell/empty,
+/turf/open/floor/iron/dark/textured,
+/area/misc/testroom/wind_lab)
+"bs" = (
+/obj/structure/table/reinforced,
+/obj/item/stack/sheet/mineral/sandstone/thirty,
+/turf/open/floor/iron/dark/textured,
+/area/misc/testroom/wind_lab)
+"bt" = (
+/obj/structure/reagent_dispensers/watertank,
+/turf/open/floor/iron/dark/textured,
+/area/misc/testroom/wind_lab)
+
+(1,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(2,1,1) = {"
+aa
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+aa
+ac
+ad
+ae
+aa
+ac
+ac
+ac
+af
+ac
+ac
+ac
+aa
+"}
+(3,1,1) = {"
+aa
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ag
+ac
+ah
+ai
+af
+ac
+ac
+aj
+af
+ak
+ac
+ac
+aa
+"}
+(4,1,1) = {"
+aa
+ab
+ab
+ab
+al
+ab
+ab
+ab
+ag
+ac
+ad
+ac
+ag
+aa
+ag
+aa
+am
+aa
+ag
+aa
+aa
+"}
+(5,1,1) = {"
+aa
+aa
+an
+an
+ao
+aa
+an
+aa
+aa
+ac
+ad
+ac
+aa
+aa
+ag
+ag
+ap
+ag
+ag
+aa
+aa
+"}
+(6,1,1) = {"
+aa
+aq
+ar
+aq
+as
+at
+au
+aq
+ag
+ac
+ad
+ac
+ag
+aa
+ag
+ag
+af
+ag
+ag
+aa
+aa
+"}
+(7,1,1) = {"
+aa
+aq
+ar
+aq
+aq
+aq
+au
+aq
+ag
+ac
+ad
+ac
+ag
+aa
+ag
+ag
+av
+ag
+ag
+aa
+aa
+"}
+(8,1,1) = {"
+aa
+aq
+ar
+aq
+aw
+aq
+au
+aq
+aa
+ax
+ah
+ac
+aa
+ag
+af
+ay
+az
+af
+af
+ag
+aa
+"}
+(9,1,1) = {"
+aa
+aq
+ar
+aq
+aq
+aq
+au
+aq
+aA
+aB
+ad
+ac
+aa
+ag
+av
+ag
+ag
+ag
+av
+ag
+aa
+"}
+(10,1,1) = {"
+aa
+aq
+aC
+aq
+aw
+aq
+au
+aq
+ag
+ac
+ad
+ac
+ag
+aa
+bl
+ag
+ag
+ag
+af
+ag
+aa
+"}
+(11,1,1) = {"
+aa
+aq
+ar
+aq
+aq
+aq
+aD
+aq
+ag
+ac
+ad
+ac
+ag
+ag
+af
+ay
+az
+af
+af
+ag
+aa
+"}
+(12,1,1) = {"
+aa
+aq
+aq
+aq
+aq
+aq
+aq
+aq
+aa
+ac
+ah
+ac
+aa
+ag
+ag
+ag
+aE
+ag
+ag
+ag
+aa
+"}
+(13,1,1) = {"
+aa
+aa
+ag
+ag
+aa
+aa
+ag
+aa
+aa
+ac
+ad
+ac
+aa
+aa
+ag
+ag
+ac
+ag
+ag
+aa
+aa
+"}
+(14,1,1) = {"
+aa
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ad
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+aa
+"}
+(15,1,1) = {"
+aa
+ad
+ad
+ad
+ad
+ad
+ad
+ad
+ad
+ad
+aF
+ad
+ad
+ad
+ad
+ad
+ad
+ad
+ad
+ad
+aa
+"}
+(16,1,1) = {"
+aa
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ad
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+aa
+"}
+(17,1,1) = {"
+aa
+aa
+ag
+ag
+aa
+aa
+ag
+aa
+aa
+ac
+ad
+ac
+aa
+aa
+ag
+ag
+aa
+ag
+ag
+aa
+aa
+"}
+(18,1,1) = {"
+aa
+aG
+aG
+aH
+aI
+aJ
+aG
+aG
+aa
+ac
+ah
+ac
+aa
+aK
+aK
+aK
+aL
+aK
+aK
+aK
+aa
+"}
+(19,1,1) = {"
+aa
+aG
+aM
+aG
+aG
+aG
+aG
+aN
+ag
+ac
+ad
+ac
+ag
+aK
+ac
+ac
+ac
+ac
+ac
+aK
+aa
+"}
+(20,1,1) = {"
+aa
+aG
+aO
+bm
+aP
+aQ
+aG
+aG
+ag
+aR
+ad
+aS
+ag
+aK
+ac
+aT
+ac
+aU
+ac
+aK
+aa
+"}
+(21,1,1) = {"
+aa
+aG
+aG
+bn
+aG
+aG
+aG
+aG
+aV
+aB
+ad
+ai
+aW
+aK
+ac
+aT
+aX
+aU
+ac
+aK
+aa
+"}
+(22,1,1) = {"
+aa
+aY
+aG
+aG
+aZ
+aG
+ba
+aG
+ag
+ac
+ah
+ac
+ag
+bp
+ac
+aT
+bb
+aU
+ac
+aK
+aa
+"}
+(23,1,1) = {"
+aa
+aG
+bc
+aH
+aG
+bo
+aG
+aG
+ag
+ac
+ad
+ac
+ag
+bd
+aT
+ac
+ac
+ac
+aU
+aK
+aa
+"}
+(24,1,1) = {"
+aa
+aG
+aG
+aG
+be
+bo
+aG
+aG
+aa
+ac
+ad
+ac
+aa
+bf
+aT
+ac
+ac
+ac
+aU
+aK
+aa
+"}
+(25,1,1) = {"
+aa
+aG
+aN
+aG
+aG
+aG
+aO
+aG
+aa
+ac
+ad
+ac
+aa
+bq
+aT
+ac
+ac
+ac
+aU
+aK
+aa
+"}
+(26,1,1) = {"
+aa
+aG
+aG
+aG
+aG
+bg
+aG
+bh
+ag
+ac
+ad
+ac
+ag
+br
+aT
+bi
+ac
+bj
+aU
+aK
+aa
+"}
+(27,1,1) = {"
+aa
+aG
+bk
+aG
+aG
+aG
+aQ
+aG
+ag
+ac
+ah
+ac
+ag
+bs
+aT
+ac
+ac
+ac
+aU
+aK
+aa
+"}
+(28,1,1) = {"
+aa
+aY
+aG
+aG
+aG
+aG
+aG
+aG
+aa
+ac
+ad
+ac
+aa
+bt
+aK
+aK
+aK
+aK
+aK
+aK
+aa
+"}
+(29,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
