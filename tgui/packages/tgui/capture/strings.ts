@@ -8,7 +8,7 @@ export const STRINGS = {
   'ov.title': 'Capture for your bug report',
   'ov.pasteTitle': 'Pasted screenshot',
   'ov.pasteText':
-    'Drag to crop or add the whole image. Adding it uses one upload. Cancel is free. Pictures go on GitHub unless you mark them private.',
+    'Drag to crop or add the whole image. Once added, it uses one upload. Pictures go on GitHub unless you mark them private.',
   'ov.text':
     'Drag to crop or add the whole window. Pictures go on GitHub unless you mark them private.',
   'ov.add': 'Add to report',

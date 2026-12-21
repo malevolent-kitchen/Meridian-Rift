@@ -36,8 +36,9 @@ export const STRINGS = {
     'Couldn’t open that image. Try copying a smaller screenshot or choose a file.',
   'p2.view': 'In-game capture',
   'p2.view.hint': "A picture of what's around you in the game",
-  'p2.windows': 'Your windows',
-  'p2.windows.hint': "You check it in that window before it's added.",
+  'p2.windows': 'Capture an in-game window',
+  'p2.windows.hint':
+    'Select a window below, then click “Add to report” in its preview.',
   'p2.windows.none':
     'No other windows are open. Open the one with the problem, then look again.',
   'p2.windows.again': 'Look again',
@@ -53,7 +54,7 @@ export const STRINGS = {
   'shot.file': 'Your own screenshot · {time}',
   'shot.rendering': 'Taking the in-game capture…',
   'shot.paste': 'Check the pasted screenshot, then add it.',
-  'shot.waiting': 'Check it in {window}, then add it.',
+  'shot.waiting': 'Click “Add to report” in {window} to attach the screenshot.',
   'shot.uploading': 'Adding your picture…',
   'shot.checking': 'Checking the picture…',
   'shot.loading': 'Loading the picture…',
@@ -70,7 +71,7 @@ export const STRINGS = {
   'shot.alt.file': 'Your own screenshot',
   'shot.private': 'Keep this picture private',
   'shot.private.hint':
-    'Check to share only with staff. Otherwise it goes on GitHub.',
+    '(Use for anything that might be sensitive, otherwise leave unticked)',
   'shot.private.locked': 'You can make this public once the picture shows.',
   'shot.gone': 'Remove it and tick another window.',
   'btn.retake': 'Retake',
