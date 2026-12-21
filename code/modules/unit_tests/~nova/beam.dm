@@ -67,6 +67,18 @@
 	qdel(tool)
 	TEST_ASSERT(QDELETED(beam) && QDELETED(first), "Deleting an endpoint left a reused segment behind.")
 
+/// Pixel offsets can put the center of a cropped tip beyond the last turf.
+/datum/unit_test/beam_map_edge/Run()
+	var/turf/edge = locate(1, run_loc_floor_bottom_left.y, run_loc_floor_bottom_left.z)
+	var/datum/beam/line = new(edge, edge, icon_state = "lightning1", override_origin_pixel_x = 20, override_target_pixel_x = -20, animate = FALSE)
+	line.Start()
+	var/obj/effect/ebeam/tip = line.elements[2]
+	TEST_ASSERT_EQUAL(tip.loc, edge, "The tip must stay on the edge turf.")
+	TEST_ASSERT_EQUAL(tip.pixel_x, -29, "Moving the marker onto the map shifted the sprite.")
+	line.Draw()
+	TEST_ASSERT_EQUAL(line.elements[2], tip, "The redraw lost a marker sharing the edge turf.")
+	qdel(line)
+
 /// Keep a crossing target on every beam tile while drawing just one continuous sprite.
 /datum/unit_test/beam_diagonal_joints/Run()
 	var/obj/item/wrench/start = EASY_ALLOCATE()
