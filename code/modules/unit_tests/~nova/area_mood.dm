@@ -4,3 +4,6 @@
 	SEND_SIGNAL(passenger, COMSIG_ENTER_AREA, current)
 	SEND_SIGNAL(passenger, COMSIG_ENTER_AREA, current)
 	SEND_SIGNAL(current, COMSIG_AREA_BEAUTY_UPDATED)
+	TEST_ASSERT_EQUAL(passenger.mob_mood.beauty_area, current, "Repeated entry lost the area subscription.")
+	SEND_SIGNAL(passenger, COMSIG_EXIT_AREA, current)
+	TEST_ASSERT_NULL(passenger.mob_mood.beauty_area, "The passenger still tracks the area after leaving.")
