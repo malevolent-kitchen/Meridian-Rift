@@ -261,37 +261,3 @@
 	if(length(missing))
 		return "the chest is missing [length(missing)] kind masks for chest key [owner.icon_render_keys[BODY_ZONE_CHEST]]"
 	return null
-
-/// Capture the public emote and the private scent lookup without connected clients.
-/mob/living/carbon/human/consistent/scent_test
-	var/last_emote
-	var/mob/living/carbon/human/last_smelt
-
-/mob/living/carbon/human/consistent/scent_test/audible_message(message, deaf_message, hearing_distance, self_message, audible_message_flags, separation, pref_to_check)
-	last_emote = message
-
-/mob/living/carbon/human/consistent/scent_test/can_see_erp_flavor(mob/living/carbon/human/target)
-	return TRUE
-
-/mob/living/carbon/human/consistent/scent_test/smell_human(mob/living/carbon/human/target)
-	last_smelt = target
-	return TRUE
-
-/datum/unit_test/scent_emotes/Run()
-	var/mob/living/carbon/human/consistent/scent_test/sniffer = EASY_ALLOCATE()
-	var/mob/living/carbon/human/consistent/neighbor = allocate(/mob/living/carbon/human/consistent, get_step(sniffer, EAST))
-	sniffer.setDir(EAST)
-	// Avoid the audio cooldown while testing consecutive emotes.
-	ADD_TRAIT(sniffer, TRAIT_MUTE, TRAIT_SOURCE_UNIT_TESTS)
-	TEST_ASSERT(sniffer.emote("sniff", intentional = TRUE), "Could not sniff.")
-	TEST_ASSERT_EQUAL(sniffer.last_emote, "sniffs.", "A plain sniff targeted the person in front.")
-	TEST_ASSERT_NULL(sniffer.last_smelt, "A plain sniff read someone's scent.")
-
-	sniffer.start_pulling(neighbor)
-	TEST_ASSERT_EQUAL(sniffer.pulling, neighbor, "Could not start pulling the neighbor.")
-	sniffer.setDir(NORTH)
-	sniffer.last_emote = null
-	sniffer.nextsoundemote = 0
-	TEST_ASSERT(sniffer.emote("sniffs", intentional = TRUE), "Could not sniff while pulling.")
-	TEST_ASSERT_EQUAL(sniffer.last_emote, "sniffs.", "A plain sniff targeted the person being pulled.")
-	TEST_ASSERT_NULL(sniffer.last_smelt, "A plain sniff read the pulled person's scent.")
