@@ -443,7 +443,6 @@
 #include "~nova\taur_height_stretch.dm"
 #include "~nova\taur_tails.dm"
 #include "~nova\teshari_worn_offsets.dm"
-#include "~nova\tether.dm"
 #include "~nova\tgui_say_cut.dm"
 #include "~nova\world_topic_log_redaction.dm"
 #include "~nova\worn_stain_fit.dm"
