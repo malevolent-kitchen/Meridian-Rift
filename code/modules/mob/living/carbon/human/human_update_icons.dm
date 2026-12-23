@@ -60,7 +60,7 @@ There are several things that need to be remembered:
 	update_worn_head()
 	update_worn_belt()
 	update_worn_back()
-	update_worn_oversuit()
+	update_worn_oversuit(!wear_suit && !overlays_standing[SUIT_LAYER] && !HAS_TRAIT(src, TRAIT_NO_TRANSFORM)) // APHELION EDIT CHANGE - SINGLE_LIMB_PASS - ORIGINAL: update_worn_oversuit()
 	update_pockets()
 	update_worn_neck()
 	update_transform()
@@ -484,7 +484,7 @@ There are several things that need to be remembered:
 
 	apply_overlay(BELT_LAYER)
 
-/mob/living/carbon/human/update_worn_oversuit()
+/mob/living/carbon/human/update_worn_oversuit(limbs_current = FALSE) // APHELION EDIT CHANGE - SINGLE_LIMB_PASS - ORIGINAL: /mob/living/carbon/human/update_worn_oversuit()
 	remove_overlay(SUIT_LAYER)
 	hud_used?.update_inventory_slot(ITEM_SLOT_OCLOTHING)
 
@@ -531,7 +531,14 @@ There are several things that need to be remembered:
 		if(!mutant_override) my_chest?.worn_suit_offset?.apply_offset(suit_overlay) // NOVA EDIT CHANGE - ORIGINAL: my_chest?.worn_suit_offset?.apply_offset(suit_overlay)
 		overlays_standing[SUIT_LAYER] = suit_overlay
 
-	update_body_parts()
+	// APHELION EDIT CHANGE START - SINGLE_LIMB_PASS - ORIGINAL: update_body_parts()
+	// a full redraw has just drawn the limbs, and no suit went on or off since
+	if(limbs_current && !wear_suit)
+		update_damage_overlays()
+		update_wound_overlays()
+	else
+		update_body_parts()
+	// APHELION EDIT CHANGE END
 	apply_overlay(SUIT_LAYER)
 
 /mob/living/carbon/human/update_pockets()
