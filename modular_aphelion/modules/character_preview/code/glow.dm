@@ -73,9 +73,9 @@
 	holder.layer = look.layer
 	holder.dir = look.dir
 	if(length(over))
-		holder.overlays = over
+		holder.overlays += over
 	if(length(under))
-		holder.underlays = under
+		holder.underlays += under
 	return holder
 
 /**

@@ -1456,7 +1456,7 @@ GLOBAL_LIST_EMPTY(runtime_icon_dimensions)
 		real.appearance = special_overlay
 		if(PLANE_TO_TRUE(real.plane) in plane_whitelist)
 			overlays_to_keep += real
-	copy.overlays = overlays_to_keep
+	copy.overlays.Splice(1, 0, overlays_to_keep) // APHELION EDIT CHANGE - MUTABLE_APPEARANCE_LISTS - A direct write loses a list reference (SET_FILTERS() in datum.dm) - ORIGINAL: copy.overlays = overlays_to_keep
 
 	var/list/underlays_to_keep = list()
 	for(var/mutable_appearance/special_underlay as anything in copy.underlays)
@@ -1466,7 +1466,7 @@ GLOBAL_LIST_EMPTY(runtime_icon_dimensions)
 		real.appearance = special_underlay
 		if(PLANE_TO_TRUE(real.plane) in plane_whitelist)
 			underlays_to_keep += real
-	copy.underlays = underlays_to_keep
+	copy.underlays.Splice(1, 0, underlays_to_keep) // APHELION EDIT CHANGE - MUTABLE_APPEARANCE_LISTS - ORIGINAL: copy.underlays = underlays_to_keep
 
 	return copy
 
