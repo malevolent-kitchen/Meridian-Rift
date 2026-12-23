@@ -218,8 +218,6 @@
 	if(!old_tongue || !get_bodypart(BODY_ZONE_HEAD))
 		return
 	tongue_type ||= dna.species.mutanttongue
-	if(!tongue_type)
-		return
 	var/obj/item/organ/tongue/new_tongue = new tongue_type
 	new_tongue.copy_traits_from(old_tongue, src)
 	new_tongue.Insert(src, special = TRUE, movement_flags = DELETE_IF_REPLACED)

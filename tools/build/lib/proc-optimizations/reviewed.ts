@@ -175,7 +175,7 @@ export const reviewed: Record<string, [owner: string, digest: string, members?: 
   TakeComponent: ['/datum', '4d1ebb160cdd72eb', 'type AddComponent'],
   TransferComponents: ['/datum', '721e417055379ea1', '_datum_components'],
   update_data_for_all_viewers: ['/datum', '59624610ba3fb793', 'open_uis'],
-  replace_aspect_tongue: ['/mob/living/carbon/human', '1dacd57d69e56d6e', 'get_organ_slot get_bodypart dna'],
+  replace_aspect_tongue: ['/mob/living/carbon/human', '619d008bbfb0274e', 'get_organ_slot get_bodypart dna'],
   collision_damage: ['/obj', 'ae9420e56dab638a', 'move_resist take_damage'],
   GetExplosionBlock: ['/obj', '2db0386296218c7c'],
   pipe_eject: ['/obj', 'd5e27f252c0a2312', 'loc'],
