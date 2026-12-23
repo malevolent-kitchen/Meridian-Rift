@@ -185,13 +185,8 @@
 	if(user.get_active_held_item() != src || user.incapacitated)
 		return
 
-	/* // APHELION EDIT REMOVAL START
 	// Not always a datum, but needed for IS_WEAKREF_OF to cast properly.
 	var/datum/teleport_location = locations[teleport_location_key]
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - A console or the dangerous destination.
-	var/teleport_location = locations[teleport_location_key]
-	// APHELION EDIT ADDITION END
 	if (!try_create_portal_to(user, teleport_location))
 		return
 
@@ -215,18 +210,14 @@
 // APHELION EDIT ADDITION START
 
 /obj/item/hand_tele/proc/remember_destination(datum/destination)
-	if(isweakref(last_portal_location))
-		var/datum/weakref/previous_ref = last_portal_location
-		var/datum/previous = previous_ref.resolve()
-		if(previous == destination)
-			return
-		if(previous)
-			UnregisterSignal(previous, COMSIG_TELEPORTER_NEW_TARGET)
-
+	var/datum/previous = astype(last_portal_location, /datum/weakref)?.resolve()
+	if(previous == destination)
+		return
+	if(previous)
+		UnregisterSignal(previous, COMSIG_TELEPORTER_NEW_TARGET)
 	if(destination == PORTAL_LOCATION_DANGEROUS)
 		last_portal_location = destination
 		return
-
 	RegisterSignal(destination, COMSIG_TELEPORTER_NEW_TARGET, PROC_REF(on_teleporter_new_target))
 	last_portal_location = WEAKREF(destination)
 // APHELION EDIT ADDITION END
