@@ -34,11 +34,19 @@
 	alpha_lower = 60
 	alpha_upper = 252
 
-/obj/effect/realistic_fog/Initialize(mapload)
+/obj/effect/realistic_fog/Initialize(mapload, open_air = FALSE)
 	. = ..()
 	var/turf/center = get_turf(src)
 	if(!center)
 		return INITIALIZE_HINT_QDEL
+	if(open_air)
+		layer = EDGED_TURF_LOWER_LAYER
+		start_full_drift()
+		return
+	clearance = measure_clearance(center)
+	start_drift()
+
+/obj/effect/realistic_fog/proc/measure_clearance(turf/center)
 	// Reserve room for rotation, drift and gust together. Even open doors
 	// count here, since they can shut at any time during the idle animation.
 	var/reach = min(5, center.x - 1, world.maxx - center.x, center.y - 1, world.maxy - center.y)
@@ -50,7 +58,13 @@
 			reach = distance - 1
 			if(!reach)
 				break
-	clearance = (reach + 0.5) * ICON_SIZE_X
+	return (reach + 0.5) * ICON_SIZE_X
+
+/obj/effect/realistic_fog/proc/start_full_drift()
+	animate(src, pixel_x = rand(-96, 96), pixel_y = rand(-96, 96), transform = turn(matrix(), rand(0, 360)), alpha = rand(alpha_lower, alpha_upper), time = rand(10, 20) SECONDS, loop = -1)
+	animate(pixel_x = 0, pixel_y = 0, transform = null, alpha = rand(alpha_lower, alpha_upper), time = rand(10, 20) SECONDS)
+
+/obj/effect/realistic_fog/proc/start_drift()
 	var/matrix/rest = matrix() * (clearance * 0.68 / 128)
 	transform = rest
 	var/matrix/drift = turn(matrix() * (clearance * 0.58 / 128), rand(-18, 18))
@@ -72,6 +86,9 @@
 				return
 		direction = side
 	var/list/offset = dir2offset(direction)
+	// Open-air patches only need clearance when a gust first reaches them.
+	if(isnull(clearance))
+		clearance = measure_clearance(ground)
 	var/distance = clearance * (0.04 + 0.03 * min(strength, 3))
 	var/matrix/rest = transform
 	var/matrix/pose = matrix(rest)
@@ -85,12 +102,16 @@
 
 /// Optional area coverage. Only patches created by this call belong to the returned list.
 /// Pass a spacing of one for the original density, or qdel the returned patches to clear it.
-/area/proc/fog_setup(spacing = 2)
+/// Open-air fog uses staggered rows and full-size drift. Only use it where fog can cross the edges.
+/area/proc/fog_setup(spacing = 2, open_air = FALSE)
 	var/list/patches = list()
 	spacing = max(1, round(spacing))
 	for(var/turf/open/floor in get_turfs_from_all_zlevels())
-		if(floor.x % spacing || floor.y % spacing || (locate(/obj/effect/realistic_fog) in floor))
+		if(floor.y % spacing)
 			continue
-		patches += new /obj/effect/realistic_fog(floor)
+		var/offset = open_air && (floor.y % (2 * spacing)) ? round(spacing / 2) : 0
+		if(floor.x % spacing != offset || (locate(/obj/effect/realistic_fog) in floor))
+			continue
+		patches += new /obj/effect/realistic_fog(floor, open_air)
 		CHECK_TICK
 	return patches
