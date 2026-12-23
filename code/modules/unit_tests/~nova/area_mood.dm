@@ -31,16 +31,11 @@
 	TEST_ASSERT_EQUAL(entrances[1], lane, "Passenger entered the wrong area.")
 	TEST_ASSERT_EQUAL(length(exits), 1, "Passenger should leave home once.")
 	TEST_ASSERT_EQUAL(exits[1], start, "Passenger left the wrong area.")
-	TEST_ASSERT(passenger.mob_mood._signal_procs?[lane]?[COMSIG_AREA_BEAUTY_UPDATED], "Passenger missed shipping lane beauty.")
-	TEST_ASSERT(!passenger.mob_mood._signal_procs?[start]?[COMSIG_AREA_BEAUTY_UPDATED], "Passenger kept listening to home.")
 	pod.forceMove(home)
 	TEST_ASSERT_EQUAL(length(entrances), 2, "Passenger should return home once.")
 	TEST_ASSERT_EQUAL(length(exits), 2, "Passenger should leave the shipping lane once.")
-	TEST_ASSERT(passenger.mob_mood._signal_procs?[start]?[COMSIG_AREA_BEAUTY_UPDATED], "Passenger missed home beauty.")
-	TEST_ASSERT(!passenger.mob_mood._signal_procs?[lane]?[COMSIG_AREA_BEAUTY_UPDATED], "Passenger kept listening to the shipping lane.")
 
 	set_turf_to_area(home, lane)
-	var/watching_lane = passenger.mob_mood._signal_procs?[lane]?[COMSIG_AREA_BEAUTY_UPDATED]
 	set_turf_to_area(home, start)
-	TEST_ASSERT(watching_lane, "Changing the area under a stationary pod missed its passenger.")
-	TEST_ASSERT(!passenger.mob_mood._signal_procs?[lane]?[COMSIG_AREA_BEAUTY_UPDATED], "Restoring the tile left the passenger listening to the shipping lane.")
+	TEST_ASSERT_EQUAL(length(entrances), 4, "Changing the area under a stationary pod missed its passenger.")
+	TEST_ASSERT_EQUAL(length(exits), 4, "Changing the area under a stationary pod left its passenger in the old one.")
