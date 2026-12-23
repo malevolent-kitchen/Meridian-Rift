@@ -112,7 +112,7 @@ GAME_VERB(/client, adminwho, "Adminwho", "Admin")
 	var/feedback_link = admin.holder.feedback_link()
 	*/ // APHELION EDIT REMOVAL END
 	// APHELION EDIT ADDITION START - The owner can disconnect or deadmin during the query.
-	var/datum/admins/holder = admin?.holder
+	var/datum/admins/holder = admin.holder
 	if(!holder)
 		return null
 	var/feedback_link = holder.feedback_link()
@@ -127,17 +127,11 @@ GAME_VERB(/client, adminwho, "Adminwho", "Admin")
 	var/returnable_list = list()
 
 	for(var/client/admin in checkable_admins)
-		if(!admin.holder || admin.is_afk() || !isnull(admin.holder.fakekey)) // APHELION EDIT CHANGE - ORIGINAL: if(admin.is_afk() || !isnull(admin.holder.fakekey))
+		var/display_name = get_linked_admin_name(admin) // APHELION EDIT ADDITION - This can wait on a query, so look before filtering.
+		if(!display_name || admin.is_afk() || !isnull(admin.holder.fakekey)) // APHELION EDIT CHANGE - ORIGINAL: if(admin.is_afk() || !isnull(admin.holder.fakekey))
 			continue //Don't show afk or fakekeyed admins to adminwho
 
-		/* // APHELION EDIT REMOVAL START
-		returnable_list += "• [get_linked_admin_name(admin)] is a [admin.holder.rank_names()]"
-		*/ // APHELION EDIT REMOVAL END
-		// APHELION EDIT ADDITION START
-		var/display_name = get_linked_admin_name(admin)
-		if(display_name && !admin.is_afk() && isnull(admin.holder.fakekey))
-			returnable_list += "• [display_name] is a [admin.holder.rank_names()]"
-		// APHELION EDIT ADDITION END
+		returnable_list += "• [display_name] is a [admin.holder.rank_names()]" // APHELION EDIT CHANGE - ORIGINAL: returnable_list += "• [get_linked_admin_name(admin)] is a [admin.holder.rank_names()]"
 
 	return returnable_list
 

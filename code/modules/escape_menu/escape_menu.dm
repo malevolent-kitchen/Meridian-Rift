@@ -181,12 +181,8 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 		*/ // APHELION EDIT REMOVAL END
 		// APHELION EDIT ADDITION START - The admin may disconnect or change identity during the query.
 		var/datum/admins/holder = admin?.holder
-		if(!holder || (holder.fakekey && !client?.holder))
-			continue
-		var/feedback_link = holder.feedback_link()
-		if(QDELETED(src))
-			return
-		if(admin?.holder != holder || (holder.fakekey && !client?.holder))
+		var/feedback_link = holder?.feedback_link()
+		if(!holder || admin?.holder != holder || (holder.fakekey && !client?.holder))
 			continue
 		// APHELION EDIT ADDITION END
 		result += list(list(
