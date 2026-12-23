@@ -1,3 +1,13 @@
+// APHELION EDIT ADDITION START - BEAMS
+/// Shared emissives list index for full-length segments. 1 to 31 are for the last segment, one for each length it can be cut to
+#define BEAM_FULL_SEGMENT_EMISSIVE_INDEX ICON_SIZE_Y
+/// Max visuals setups we keep a pool for
+#define BEAM_MAX_SETUPS_WITH_POOLED_VISUALS 64
+/// Max visuals we pool per setup
+#define BEAM_MAX_POOLED_VISUALS_PER_SETUP 4
+/// Covers an eight-tile diagonal. Longer lines keep separate sprites for visibility outside the middle tile's view.
+#define BEAM_MAX_STRIP_TILES 12
+// APHELION EDIT ADDITION END
 
 /** # Beam Datum and Effect
  * **IF YOU ARE LAZY AND DO NOT WANT TO READ, GO TO THE BOTTOM OF THE FILE AND USE THAT PROC!**
@@ -22,14 +32,30 @@
 	var/icon
 	///icon state of the main segments of the beam
 	var/icon_state = ""
+	// APHELION EDIT ADDITION START - BEAMS
+	///Cache of the last segment's icon cut short to fit, "[icon]" -> icon_state -> icon per cut row (1 to 31). See get_terminal_icon_cut_at()
+	VAR_PRIVATE/static/list/cached_terminal_icons
+	// APHELION EDIT ADDITION END
 	///Our beam's alpha
 	var/alpha = 255
 	///The beam will qdel if it's longer than this many tiles.
 	var/max_distance = 0
 	///the objects placed in the elements list
 	var/beam_type = /obj/effect/ebeam
+	/* // APHELION EDIT REMOVAL START - BEAMS
 	///This is used as the visual_contents of beams, so you can apply one effect to this and the whole beam will look like that. never gets deleted on redrawing.
 	var/obj/effect/ebeam/visuals
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - BEAMS
+	/// Shared by our segments. A finished beam can pass these visuals to the next beam with the same setup.
+	VAR_PRIVATE/obj/effect/ebeam/visuals
+	///TRUE while relay_clicks() has us registered on our visuals (see Destroy())
+	VAR_PRIVATE/relaying_clicks = FALSE
+	/// Pool key for this setup. Clear it if a fade or strip changes the visuals.
+	VAR_PRIVATE/visuals_setup_key
+	///Pooled visuals by setup key
+	VAR_PRIVATE/static/list/pooled_visuals_by_setup
+	// APHELION EDIT ADDITION END
 	///The color of the beam we're drawing.
 	var/beam_color
 	///If we use an emissive appearance, and if so, what type?
@@ -76,6 +102,24 @@
 	var/anim_start_time = 0
 	///Duration of the last animation, in deciseconds (matches the time= passed to animate()).
 	var/anim_duration = 0
+	// APHELION EDIT ADDITION START - BEAMS
+	///world.time our current Draw() started, null when not drawing. Stored as a time so if Draw() runtimes we're only stuck for the rest of that tick
+	VAR_PRIVATE/draw_start_time
+	///Something asked for a Draw() while we were already drawing, so we draw again once we're done
+	VAR_PRIVATE/redraw_requested_mid_draw = FALSE
+	///Emissive overlays shared by every beam with our emissive setup (see BEAM_FULL_SEGMENT_EMISSIVE_INDEX for the layout)
+	VAR_PRIVATE/list/shared_emissives
+	///Plane offset our shared emissives were made for. Changes with the z-level, so we grab a new list when it does
+	VAR_PRIVATE/shared_emissives_plane_offset
+	///All the shared emissives lists, by emissive setup "[icon]|[icon_state]|[emissive]|[alpha]|[emissive_alpha]|[plane offset]"
+	VAR_PRIVATE/static/list/shared_emissives_by_setup
+	///Which BEAM_REUSE_* flags beams of our type can use. Subtypes inherit it, so drop what yours can't take (see the BEAM_REUSE_* defines in [code/__DEFINES/~aphelion_defines/beams.dm])
+	var/allowed_reuse_flags = BEAM_REUSE_ALL
+	///Which BEAM_REUSE_* flags we use, worked out in Start() from our beam type and segment type
+	VAR_PRIVATE/reuse_flags = NONE
+	/// Middle segment showing the continuous sprite. All segments still participate in crossing checks.
+	VAR_PRIVATE/obj/effect/ebeam/strip_anchor
+	// APHELION EDIT ADDITION END
 
 /datum/beam/New(
 	origin,
@@ -119,11 +163,45 @@
  * Proc called by the atom Beam() proc. Sets up signals, and draws the beam for the first time.
  */
 /datum/beam/proc/Start()
+	/* // APHELION EDIT REMOVAL START - BEAMS
 	visuals = new beam_type()
 	set_up_effect(visuals, icon_state)
 	Draw()
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - BEAMS
+	var/obj/effect/ebeam/segment_type = beam_type
+	reuse_flags = allowed_reuse_flags & initial(segment_type.allowed_reuse_flags)
+	// Take a pooled visuals from a finished beam with our setup (see Destroy()). Runtime icons and color matrices interpolate alike, so beams using them make their own
+	if((reuse_flags & BEAM_REUSE_POOLED_VISUALS) && isfile(icon) && istext(icon_state) && (isnull(beam_color) || istext(beam_color)))
+		// The segment type is in the key, so visuals only go to beams made of the same one. The layer gets 9 digits because "[beam_layer]" keeps 6, and two close layers can then share a key
+		visuals_setup_key = "[beam_type]|[icon]|[icon_state]|[beam_color]|[emissive]|[num2text(beam_layer, 9)]"
+		var/list/pool = LAZYACCESS(pooled_visuals_by_setup, visuals_setup_key)
+		while(length(pool))
+			visuals = pool[length(pool)]
+			pool.Cut(length(pool))
+			// An admin mass delete (Del-All, SDQL) still reaches it in nullspace
+			if(!QDELETED(visuals))
+				break
+			visuals = null
+		if(!pool)
+			add_setup_to_visuals_pool()
+	if(!visuals)
+		visuals = new beam_type()
+		set_up_effect(visuals, icon_state)
+	// APHELION EDIT ADDITION END
 	RegisterSignals(origin, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
-	RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
+	// RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing)) // APHELION EDIT REMOVAL - BEAMS
+	// APHELION EDIT ADDITION START - BEAMS
+	if(target != origin)
+		RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
+	// A tool doesn't send movement signals when its holder moves.
+	if(ismovable(origin.loc) || ismovable(target.loc))
+		for(var/atom/movable/holder in (get_nested_locs(origin) | get_nested_locs(target)))
+			if(holder != origin && holder != target)
+				RegisterSignal(holder, COMSIG_MOVABLE_MOVED, PROC_REF(redrawing))
+	// Placing a segment can move or delete either end on the first draw.
+	Draw()
+	// APHELION EDIT ADDITION END
 
 /**
  * Triggered by signals set up when the beam is set up. If it's still sane to create a beam, it removes the old beam, creates a new one. Otherwise it kills the beam.
@@ -137,9 +215,21 @@
 	SIGNAL_HANDLER
 	if(QDELING(src))
 		return
-	if(QDELETED(origin) || QDELETED(target) || get_dist(origin, target) >= max_distance || origin.z != target.z)
+	// if(QDELETED(origin) || QDELETED(target) || get_dist(origin, target) >= max_distance || origin.z != target.z) // APHELION EDIT REMOVAL - BEAMS
+	// APHELION EDIT ADDITION START - BEAMS
+	var/turf/start = get_turf(origin)
+	var/turf/end = get_turf(target)
+	if(QDELETED(origin) || QDELETED(target) || ismovable(mover?.loc) || !start || !end || start.z != end.z || get_dist(start, end) >= max_distance)
+	// APHELION EDIT ADDITION END
 		qdel(src)
 		return
+	// APHELION EDIT ADDITION START - BEAMS
+	// Stop tracking a former holder unless the other end still needs it.
+	for(var/atom/holder = oldloc, ismovable(holder), holder = holder.loc)
+		if(holder == origin || holder == target || holder.contains(origin) || holder.contains(target))
+			break
+		UnregisterSignal(holder, COMSIG_MOVABLE_MOVED)
+	// APHELION EDIT ADDITION END
 	var/queued_time = 0
 	if(animate && istype(mover))
 		queued_time = ICON_SIZE_ALL / max(mover.glide_size, MIN_GLIDE_SIZE) * world.tick_lag
@@ -193,19 +283,221 @@
 
 /datum/beam/Destroy()
 	QDEL_LIST(elements)
-	QDEL_NULL(visuals)
+	// QDEL_NULL(visuals) // APHELION EDIT REMOVAL - BEAMS
+	// APHELION EDIT ADDITION START - BEAMS
+	strip_anchor = null
+	// Our own relay holds them too, and the refcount below has to read 1
+	if(relaying_clicks)
+		UnregisterSignal(visuals, COMSIG_CLICK)
+	var/list/pool = visuals_setup_key ? LAZYACCESS(pooled_visuals_by_setup, visuals_setup_key) : null
+	// Read visuals straight from the var: a local copy adds a reference and refcount() never reads 1
+	if(pool && length(pool) < BEAM_MAX_POOLED_VISUALS_PER_SETUP && !QDELETED(visuals) && refcount(visuals) == 1 && !(visuals.datum_flags & DF_VAR_EDITED))
+		pool += visuals
+		visuals = null
+	else
+		QDEL_NULL(visuals)
+	// APHELION EDIT ADDITION END
 	UnregisterSignal(origin, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
 	UnregisterSignal(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
 	target = null
 	origin = null
 	return ..()
 
+// APHELION EDIT ADDITION START - BEAMS
+/**
+ * Relays clicks on our visuals to us as COMSIG_BEAM_CLICKED, so callers never need our visuals
+ *
+ * Off unless asked for: most beams are never clicked, and a registration per beam isn't free
+ */
+/datum/beam/proc/relay_clicks()
+	if(QDELETED(visuals) || relaying_clicks)
+		return
+	relaying_clicks = TRUE
+	RegisterSignal(visuals, COMSIG_CLICK, PROC_REF(on_visuals_clicked))
+
+/datum/beam/proc/on_visuals_clicked(atom/source, atom/location, control, params, mob/user)
+	SIGNAL_HANDLER
+	PRIVATE_PROC(TRUE)
+	SEND_SIGNAL(src, COMSIG_BEAM_CLICKED, location, control, params, user)
+
+/**
+ * Fades our visuals out, for beams that end by disappearing rather than being cut off
+ *
+ * Arguments:
+ * * time - how long the fade takes, in deciseconds
+ */
+/datum/beam/proc/fade_out(time)
+	if(QDELETED(visuals))
+		return
+	visuals_setup_key = null
+	animate(visuals, alpha = 0, time = time)
+
+/// Fade the last four visible rows, or fewer for a short tip.
+/proc/fade_beam_tip(icon/sprite, cut_row, source_icon, state)
+	var/fade_height = min(4, cut_row - 1)
+	if(fade_height <= 0)
+		return
+	var/icon/alpha_mask = new(source_icon, state)
+	alpha_mask.DrawBox(rgb(255, 255, 255, 255), 1, 1, ICON_SIZE_X, ICON_SIZE_Y)
+	for(var/row in cut_row - fade_height to cut_row - 1)
+		var/row_alpha = round(255 * (cut_row - row) / (fade_height + 1), 1)
+		alpha_mask.DrawBox(rgb(255, 255, 255, row_alpha), 1, row, ICON_SIZE_X, row)
+	if(cut_row <= ICON_SIZE_Y)
+		alpha_mask.DrawBox(null, 1, cut_row, ICON_SIZE_X, ICON_SIZE_Y)
+	sprite.Blend(alpha_mask, ICON_MULTIPLY)
+
+/// Build each length from the previous one at startup. Fading a whole animated strip during Draw can stall a tick.
+/proc/build_beam_strips()
+	var/list/strips = list()
+	for(var/state in list("medbeam", "b_beam"))
+		var/icon/tile = icon('icons/effects/beam.dmi', state)
+		var/icon/tip = new(tile)
+		fade_beam_tip(tip, ICON_SIZE_Y + 1, 'icons/effects/beam.dmi', state)
+		var/icon/strip = new(tile)
+		var/list/by_length = new /list(BEAM_MAX_STRIP_TILES)
+		strips[state] = by_length
+		by_length[1] = list(fcopy_rsc(tile), fcopy_rsc(tip))
+		for(var/tiles in 2 to BEAM_MAX_STRIP_TILES)
+			var/height = tiles * ICON_SIZE_Y
+			strip.Crop(1, 1, ICON_SIZE_X, height)
+			var/icon/faded = new(strip)
+			faded.Blend(tip, ICON_OVERLAY, 1, height - ICON_SIZE_Y + 1)
+			strip.Blend(tile, ICON_OVERLAY, 1, height - ICON_SIZE_Y + 1)
+			by_length[tiles] = list(fcopy_rsc(strip), fcopy_rsc(faded))
+	return strips
+
+/// Show the entire strip on the middle segment so its visual and its emissive move together.
+/datum/beam/proc/show_strip(obj/effect/ebeam/anchor, tiles, beam_length)
+	PRIVATE_PROC(TRUE)
+	var/static/list/strips = build_beam_strips()
+	if(strip_anchor != anchor)
+		if(!QDELETED(strip_anchor))
+			strip_anchor.vis_contents -= visuals
+		strip_anchor = anchor
+		anchor.layer = beam_layer
+		anchor.vis_contents += visuals
+
+	var/strip_icon = strips[icon_state][tiles][beam_length % ICON_SIZE_Y ? 2 : 1]
+	var/plane_offset = GET_TURF_PLANE_OFFSET(anchor)
+	if(visuals.icon != strip_icon || plane_offset != shared_emissives_plane_offset)
+		visuals_setup_key = null
+		visuals.icon = strip_icon
+		visuals.icon_state = ""
+		visuals.pixel_y = (1 - tiles) * ICON_SIZE_Y / 2
+		if(emissive)
+			visuals.cut_overlays()
+			visuals.add_overlay(emissive_appearance(strip_icon, "", anchor, alpha = alpha * emissive_alpha / 255, effect_type = emissive))
+		shared_emissives_plane_offset = plane_offset
+
+	if(anim_duration)
+		animate(visuals)
+	anchor.alpha = alpha
+
+/// A full tile starts one pixel past the origin. A cropped tip ends one pixel earlier.
+/datum/beam/proc/strip_transform(height, beam_length, start_x, start_y, dir_x, dir_y)
+	PRIVATE_PROC(TRUE)
+	var/span = beam_length - !!(beam_length % ICON_SIZE_Y)
+	var/center = 1 + span / 2
+	return matrix(
+		dir_y, dir_x * span / height, start_x - strip_anchor.x * ICON_SIZE_X + dir_x * center,
+		-dir_x, dir_y * span / height, start_y - strip_anchor.y * ICON_SIZE_Y + dir_y * center,
+	)
+
+// These are macros instead of procs to save a proc call per segment, since Draw() runs a lot
+
+/// A tip's center can fall off the map. Keep the marker on the nearest turf and carry any excess in its pixel offset.
+#define BEAM_DECLARE_SEGMENT_POSITION(start_atom) \
+	var/segment_center = segment_start + ICON_SIZE_Y / 2;\
+	var/segment_pixel_x_on_turf = delta_x ? round(sin_angle + sin_angle * segment_center, 1) : 0;\
+	var/segment_pixel_y_on_turf = delta_y ? round(cos_angle + cos_angle * segment_center, 1) : 0;\
+	var/final_x = start_atom.x;\
+	var/final_y = start_atom.y;\
+	if(abs(segment_pixel_x_on_turf) > ICON_SIZE_X) {\
+		final_x += segment_pixel_x_on_turf > 0 ? round(segment_pixel_x_on_turf / ICON_SIZE_X) : ceil(segment_pixel_x_on_turf / ICON_SIZE_X);\
+		segment_pixel_x_on_turf %= ICON_SIZE_X;\
+	}\
+	if(abs(segment_pixel_y_on_turf) > ICON_SIZE_Y) {\
+		final_y += segment_pixel_y_on_turf > 0 ? round(segment_pixel_y_on_turf / ICON_SIZE_Y) : ceil(segment_pixel_y_on_turf / ICON_SIZE_Y);\
+		segment_pixel_y_on_turf %= ICON_SIZE_Y;\
+	}\
+	var/turf/destination_turf = locate(final_x, final_y, start_atom.z);\
+	if(!destination_turf) {\
+		destination_turf = locate(clamp(final_x, 1, world.maxx), clamp(final_y, 1, world.maxy), origin_turf.z);\
+		segment_pixel_x_on_turf += (final_x - destination_turf.x) * ICON_SIZE_X;\
+		segment_pixel_y_on_turf += (final_y - destination_turf.y) * ICON_SIZE_Y;\
+		final_x = destination_turf.x;\
+		final_y = destination_turf.y;\
+	}
+
+/// Sets a segment's alpha, layer and pixel offsets in Draw(). When we animate, it slides over from where the old beam had it
+// Segments start as far along the old beam (where it is mid-animation) as they end up along the new one, so redraws don't snap. Segments past the old beam's end fade in
+#define BEAM_PLACE_AND_ANIMATE_SEGMENT(...) \
+	segment.alpha = alpha;\
+	segment.layer = beam_layer;\
+	var/new_pixel_x = origin_px + segment_pixel_x_on_turf;\
+	var/new_pixel_y = origin_py + segment_pixel_y_on_turf;\
+	if(animate_time) {\
+		var/old_distance = min(segment_center, old_length);\
+		segment.pixel_x = round(old_origin_world_x + old_sin * old_distance, 1) - final_x * ICON_SIZE_X;\
+		segment.pixel_y = round(old_origin_world_y + old_cos * old_distance, 1) - final_y * ICON_SIZE_Y;\
+		if(segment_start >= old_length) {\
+			segment.alpha = 0;\
+			animate(segment, alpha = alpha, time = animate_time, flags = ANIMATION_PARALLEL);\
+		}\
+		if(old_rot_matrix) {\
+			animate(segment, pixel_x = new_pixel_x, pixel_y = new_pixel_y, transform = rot_matrix, time = animate_time, flags = ANIMATION_PARALLEL);\
+		} else {\
+			animate(segment, pixel_x = new_pixel_x, pixel_y = new_pixel_y, time = animate_time, flags = ANIMATION_PARALLEL);\
+		}\
+	} else {\
+		segment.pixel_x = new_pixel_x;\
+		segment.pixel_y = new_pixel_y;\
+	}
+
+/// Only rebuild a glow when we encounter a new tip length or can't share this segment's overlay.
+#define BEAM_SEGMENT_EMISSIVE(segment, terminal_icon) emissive_appearance(terminal_icon ? terminal_icon : icon, terminal_icon ? "" : icon_state, segment, alpha = segment.alpha * emissive_alpha / 255, effect_type = emissive)
+
+/// A reused segment can keep the same glow through a move. Nullspace has no shared plane offset.
+#define BEAM_APPLY_SEGMENT_EMISSIVE(segment, terminal_icon) \
+	if(shared_emissives && segment.loc) {\
+		var/emissive_index = terminal_icon ? beam_length - segment_start : BEAM_FULL_SEGMENT_EMISSIVE_INDEX;\
+		var/mutable_appearance/glow = shared_emissives[emissive_index] || (shared_emissives[emissive_index] = BEAM_SEGMENT_EMISSIVE(segment, terminal_icon));\
+		if(segment.shared_emissive != glow) {\
+			if(segment.shared_emissive) {\
+				segment.cut_overlays();\
+			}\
+			segment.shared_emissive = glow;\
+			segment.add_overlay(glow);\
+		}\
+	} else if(emissive) {\
+		segment.add_overlay(BEAM_SEGMENT_EMISSIVE(segment, terminal_icon));\
+	}
+
+// APHELION EDIT ADDITION END
 /**
  * Creates the beam effects and places them in a line from the origin to the target. Sets their rotation to make the beams face the target, too.
  */
 /datum/beam/proc/Draw(atom/movable/mover = null, atom/oldloc = null)
+	/* // APHELION EDIT REMOVAL START - BEAMS
 	if(SEND_SIGNAL(src, COMSIG_BEAM_BEFORE_DRAW) & BEAM_CANCEL_DRAW)
 		return
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - BEAMS
+	// Placing a segment can move an endpoint. Finish this draw before handling that move.
+	if(draw_start_time == world.time)
+		redraw_requested_mid_draw = TRUE
+		return
+	if((SEND_SIGNAL(src, COMSIG_BEAM_BEFORE_DRAW) & BEAM_CANCEL_DRAW) || QDELETED(src))
+		return
+	// Draw at visible holders. Keep the actual endpoints for deletion, drops and callers.
+	var/atom/origin = ismovable(src.origin?.loc) ? get_atom_on_turf(src.origin) : src.origin
+	var/atom/target = ismovable(src.target?.loc) ? get_atom_on_turf(src.target) : src.target
+	if(!origin?.z || origin.z != target?.z)
+		return
+	// If draw_start_time is still set from an earlier tick, that Draw() runtimed and never finished, so we go ahead anyway
+	draw_start_time = world.time
+	redraw_requested_mid_draw = FALSE
+	// APHELION EDIT ADDITION END
 	var/animate_time = pending_animate_time
 	pending_animate_time = 0
 	if(!animate)
@@ -236,6 +528,7 @@
 	// Endpoints in absolute world-pixel coordinates.
 	var/vector/origin_world = vector(origin.x * ICON_SIZE_X + origin_px, origin.y * ICON_SIZE_Y + origin_py)
 	var/vector/target_world = vector(target.x * ICON_SIZE_X + target_px, target.y * ICON_SIZE_Y + target_py)
+	/* // APHELION EDIT REMOVAL START - BEAMS
 	var/vector/old_origin_world = vector(old_origin_x_f * ICON_SIZE_X + old_origin_px_f, old_origin_y_f * ICON_SIZE_Y + old_origin_py_f)
 	var/vector/old_target_world = vector(old_target_x_f * ICON_SIZE_X + old_target_px_f, old_target_y_f * ICON_SIZE_Y + old_target_py_f)
 
@@ -272,9 +565,63 @@
 	var/length = round(beam_delta.size)
 	var/old_length = round(old_beam_delta.size)
 	var/vector/old_beam_direction = vector(sin(old_angle), cos(old_angle))
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - BEAMS
+	var/vector/beam_delta = target_world - origin_world
+	var/delta_x = beam_delta.x
+	var/delta_y = beam_delta.y
+	var/beam_length = round(beam_delta.size)
+	var/angle = delta_to_angle(delta_x, delta_y)
+	var/sin_angle = sin(angle)
+	var/cos_angle = cos(angle)
+	var/strip_tiles = 0
+	if(beam_length > ICON_SIZE_Y && beam_length <= BEAM_MAX_STRIP_TILES * ICON_SIZE_Y && type == /datum/beam && icon == 'icons/effects/beam.dmi')
+		if((icon_state == "medbeam" && beam_type == /obj/effect/ebeam/medical) || (icon_state == "b_beam" && beam_type == /obj/effect/ebeam))
+			strip_tiles = round(beam_length / ICON_SIZE_Y, 1)
+	var/was_strip = !isnull(strip_anchor)
+	var/matrix/rot_matrix
+	if(!strip_tiles)
+		rot_matrix = matrix()
+		rot_matrix.Turn(angle)
+		if(was_strip)
+			if(!QDELETED(strip_anchor))
+				strip_anchor.vis_contents -= visuals
+			animate(visuals)
+			visuals.cut_overlays()
+			visuals.transform = null
+			visuals.pixel_y = 0
+			set_up_effect(visuals, icon_state)
+			strip_anchor = null
+			shared_emissives = null
+	var/turf/origin_turf = get_turf(origin)
+
+	var/old_origin_world_x
+	var/old_origin_world_y
+	var/old_sin
+	var/old_cos
+	var/old_length
+	var/matrix/old_rot_matrix
+	if(animate_time)
+		old_origin_world_x = old_origin_x_f * ICON_SIZE_X + old_origin_px_f
+		old_origin_world_y = old_origin_y_f * ICON_SIZE_Y + old_origin_py_f
+		var/vector/old_beam_delta = vector(old_target_x_f * ICON_SIZE_X + old_target_px_f - old_origin_world_x, old_target_y_f * ICON_SIZE_Y + old_target_py_f - old_origin_world_y)
+		old_length = round(old_beam_delta.size)
+		var/old_angle = delta_to_angle(old_beam_delta.x, old_beam_delta.y)
+		old_sin = sin(old_angle)
+		old_cos = cos(old_angle)
+		// Snap sharp turns instead of interpolating through a collapsed matrix.
+		var/angle_delta = abs(angle - old_angle)
+		if(min(angle_delta, 360 - angle_delta) < 90)
+			if(!strip_tiles)
+				old_rot_matrix = matrix()
+				old_rot_matrix.Turn(old_angle)
+		else if(strip_tiles)
+			animate_time = 0
+	// APHELION EDIT ADDITION END
 
 	var/list/old_elements = elements
 	var/list/new_elements = list()
+	/* // APHELION EDIT REMOVAL START - BEAMS
 
 	for(N in 0 to length-1 step 32)
 		if(QDELETED(src))
@@ -347,10 +694,146 @@
 		if(emissive)
 			segment.add_overlay(emissive_appearance(terminal_icon ? terminal_icon : icon, terminal_icon ? "" : icon_state, segment, alpha = segment.alpha * emissive_alpha / 255, effect_type = emissive))
 
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - BEAMS
+	// Use the shared emissives for our emissive setup if our types allow it, instead of building an emissive overlay for every segment every Draw()
+	if(!strip_tiles && emissive && (reuse_flags & BEAM_REUSE_SHARED_EMISSIVES))
+		var/origin_plane_offset = GET_TURF_PLANE_OFFSET(origin_turf)
+		if(isnull(shared_emissives) || origin_plane_offset != shared_emissives_plane_offset)
+			shared_emissives_plane_offset = origin_plane_offset
+			shared_emissives = get_shared_emissives_for_setup()
+	var/old_count = length(old_elements)
+	var/reused_prefix = 0
+	var/list/reused_old_segment_indexes
+	// If our types allow it, reuse an old segment when a new one lands on its turf
+	if(old_count && (reuse_flags & BEAM_REUSE_OLD_SEGMENTS))
+		var/reusable_old_segment_count = old_count
+		// If the beam got shorter, its old tail fades out further down. Only reuse segments the new beam still covers, so the tail is left to fade
+		if(!strip_tiles && animate_time && progress >= 1)
+			reusable_old_segment_count = min(old_count, ceil(beam_length / ICON_SIZE_Y))
+		var/list/old_segment_index_by_turf
+
+		for(var/segment_start in 0 to beam_length - 1 step ICON_SIZE_Y)
+			if(QDELETED(src))
+				break
+			BEAM_DECLARE_SEGMENT_POSITION(origin_turf)
+
+			var/obj/effect/ebeam/segment
+			var/matching_old_segment_index
+			// Most small moves leave the first few segments on the same turfs, in order.
+			if(!old_segment_index_by_turf && reused_prefix < reusable_old_segment_count)
+				var/segment_index = reused_prefix + 1
+				segment = old_elements[segment_index]
+				if(!QDELETED(segment) && segment.loc == destination_turf)
+					matching_old_segment_index = segment_index
+					reused_prefix = segment_index
+				else
+					segment = null
+					// From the first mismatch on, match the remaining segments by turf.
+					old_segment_index_by_turf = list()
+					reused_old_segment_indexes = new /list(reusable_old_segment_count)
+					for(var/old_index in reusable_old_segment_count to segment_index step -1)
+						var/obj/effect/ebeam/old_segment = old_elements[old_index]
+						if(!QDELETED(old_segment) && old_segment.loc)
+							old_segment_index_by_turf[old_segment.loc] = old_index
+			if(old_segment_index_by_turf)
+				matching_old_segment_index = old_segment_index_by_turf[destination_turf]
+				if(matching_old_segment_index)
+					segment = old_elements[matching_old_segment_index]
+					// Two consecutive diagonal segments can share a turf.
+					var/obj/effect/ebeam/next_old_segment = matching_old_segment_index < reusable_old_segment_count ? old_elements[matching_old_segment_index + 1] : null
+					old_segment_index_by_turf[destination_turf] = (next_old_segment?.loc == destination_turf) ? matching_old_segment_index + 1 : null
+					if(QDELETED(segment) || segment.loc != destination_turf || reused_old_segment_indexes[matching_old_segment_index])
+						segment = null
+					else
+						reused_old_segment_indexes[matching_old_segment_index] = TRUE
+			// TRUE if this is an old segment we're reusing. Reused segments never leave their turf
+			var/is_reused_old_segment = !isnull(segment)
+			// TRUE if it still shows our visuals from the last Draw()
+			var/is_showing_our_visuals = FALSE
+			if(!is_reused_old_segment)
+				segment = new beam_type(origin_turf, src)
+			else if(!was_strip)
+				// Undo what the last Draw() did to a reused segment so it ends up exactly like a new one
+				if(anim_duration)
+					animate(segment)
+				// A strip has a single emissive on its visual. Individual segments only keep shared emissives.
+				if(segment.shared_emissive && strip_tiles)
+					segment.cut_overlays()
+					segment.shared_emissive = null
+				else if(!segment.shared_emissive && length(segment.overlays))
+					segment.cut_overlays()
+				// If it was the last segment in the last Draw(), it has a cut-short icon and our color, so reset those
+				if(matching_old_segment_index == old_count && segment.icon != initial(segment.icon))
+					segment.icon = initial(segment.icon)
+					segment.color = initial(segment.color)
+				else
+					is_showing_our_visuals = TRUE
+			new_elements += segment
+			if(strip_tiles)
+				if(!is_reused_old_segment)
+					segment.forceMove(destination_turf)
+				else if(!was_strip)
+					// The strip positions itself relative to its anchor's turf.
+					if(is_showing_our_visuals)
+						segment.vis_contents -= visuals
+					segment.transform = null
+					segment.pixel_x = 0
+					segment.pixel_y = 0
+				continue
+
+			var/terminal_icon = null
+			if(segment_start + ICON_SIZE_Y > beam_length)
+				terminal_icon = get_terminal_icon_cut_at(beam_length - segment_start)
+				if(is_showing_our_visuals)
+					segment.vis_contents -= visuals
+				segment.icon = terminal_icon
+				segment.color = beam_color
+			else if(!is_showing_our_visuals)
+				set_subsegment_appearance(segment)
+			segment.transform = old_rot_matrix || rot_matrix
+
+			if(!is_reused_old_segment)
+				segment.forceMove(destination_turf)
+			BEAM_PLACE_AND_ANIMATE_SEGMENT()
+			BEAM_APPLY_SEGMENT_EMISSIVE(segment, terminal_icon)
+	else
+		// Nothing to reuse (first Draw(), or a beam that doesn't reuse segments), so every segment is new
+		for(var/segment_start in 0 to beam_length - 1 step ICON_SIZE_Y)
+			if(QDELETED(src))
+				break
+			var/obj/effect/ebeam/segment = new beam_type(origin_turf, src)
+			new_elements += segment
+			if(strip_tiles)
+				BEAM_DECLARE_SEGMENT_POSITION(origin_turf)
+				segment.forceMove(destination_turf)
+				continue
+
+			var/terminal_icon = null
+			if(segment_start + ICON_SIZE_Y > beam_length)
+				terminal_icon = get_terminal_icon_cut_at(beam_length - segment_start)
+				segment.icon = terminal_icon
+				segment.color = beam_color
+			else
+				set_subsegment_appearance(segment)
+			BEAM_DECLARE_SEGMENT_POSITION(segment)
+			segment.transform = old_rot_matrix || rot_matrix
+
+			segment.forceMove(destination_turf)
+			BEAM_PLACE_AND_ANIMATE_SEGMENT()
+			BEAM_APPLY_SEGMENT_EMISSIVE(segment, terminal_icon)
+
+	// Something our segments set off deleted the beam. Destroy() already deleted the old segments, so we delete the new ones
+	if(QDELETED(src))
+		QDEL_LIST(new_elements)
+		draw_start_time = null
+		return
+	// APHELION EDIT ADDITION END
 	elements = new_elements
 	// Fade out extra segments before deleting them so shrinking the beam does not pop the tail.
-	var/old_count = length(old_elements)
+	// var/old_count = length(old_elements) // APHELION EDIT REMOVAL - BEAMS
 	var/new_count = length(new_elements)
+	/* // APHELION EDIT REMOVAL START - BEAMS
 	if(animate_time && old_count > new_count && progress >= 1)
 		for(var/i in 1 to new_count)
 			qdel(old_elements[i])
@@ -359,18 +842,55 @@
 			// Project the dying segment onto the new beam and clamp it to the tip.
 			var/proj_pos = clamp((i - 1) * ICON_SIZE_ALL + 16, 0, length)
 			var/vector/proj_world = origin_world + beam_direction * proj_pos
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - BEAMS
+	if(strip_tiles)
+		show_strip(new_elements[ceil(new_count / 2)], strip_tiles, beam_length)
+		var/height = strip_tiles * ICON_SIZE_Y
+		var/matrix/destination = strip_transform(height, beam_length, origin_world.x, origin_world.y, sin_angle, cos_angle)
+		if(animate_time && old_length)
+			visuals.transform = strip_transform(height, old_length, old_origin_world_x, old_origin_world_y, old_sin, old_cos)
+			animate(visuals, transform = destination, time = animate_time, flags = ANIMATION_LINEAR_TRANSFORM)
+		else
+			visuals.transform = destination
+	if(!strip_tiles && !was_strip && animate_time && old_count > new_count && progress >= 1)
+		// Old segments we reused are part of the new beam now, so don't delete them
+		for(var/old_index in reused_prefix + 1 to new_count)
+			if(!reused_old_segment_indexes?[old_index])
+				qdel(old_elements[old_index])
+		var/list/fading_segments_to_delete = new /list(old_count - new_count)
+		// Every segment past the new end slides to the same tip.
+		var/vector/proj_world = origin_world + vector(sin_angle, cos_angle) * beam_length
+		for(var/old_index in new_count + 1 to old_count)
+			var/obj/effect/ebeam/dying = old_elements[old_index]
+	// APHELION EDIT ADDITION END
 			var/dying_world_x = dying.x * ICON_SIZE_X
 			var/dying_world_y = dying.y * ICON_SIZE_Y
 			var/target_px_anim = round(proj_world.x - dying_world_x, 1)
 			var/target_py_anim = round(proj_world.y - dying_world_y, 1)
 			dying.cut_overlays() // Remove emissive overlay so it doesn't glow while the segment fades out.
-			if(animate_rotation)
+			if(old_rot_matrix) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: if(animate_rotation)
 				animate(dying, pixel_x = target_px_anim, pixel_y = target_py_anim, transform = rot_matrix, alpha = 0, time = animate_time, flags = ANIMATION_PARALLEL)
 			else
 				animate(dying, pixel_x = target_px_anim, pixel_y = target_py_anim, alpha = 0, time = animate_time, flags = ANIMATION_PARALLEL)
-			QDEL_IN(dying, animate_time)
+			// QDEL_IN(dying, animate_time) // APHELION EDIT REMOVAL - BEAMS
+	// APHELION EDIT ADDITION START - BEAMS
+			fading_segments_to_delete[old_count - old_index + 1] = dying
+		QDEL_LIST_IN(fading_segments_to_delete, animate_time)
+	else if(reused_prefix || reused_old_segment_indexes)
+		for(var/old_index in reused_prefix + 1 to old_count)
+			if(!reused_old_segment_indexes?[old_index])
+				qdel(old_elements[old_index])
+		old_elements.Cut()
+	// APHELION EDIT ADDITION END
 	else
 		QDEL_LIST(old_elements)
+	// APHELION EDIT ADDITION START - BEAMS
+	// Deleting old segments can set off something that deletes the beam too, and then Destroy() already deleted the new ones
+	if(QDELETED(src))
+		draw_start_time = null
+		return
+	// APHELION EDIT ADDITION END
 
 	// Cache this draw's seed and destination so the next Draw() can lerp mid-animation.
 	anim_from_origin_x = old_origin_x_f
@@ -392,7 +912,78 @@
 	anim_start_time = world.time
 	anim_duration = animate_time
 	last_draw_valid = TRUE
+	// APHELION EDIT ADDITION START - BEAMS
+	draw_start_time = null
+	// Something asked for a Draw() while we were drawing, so draw again from where the ends are now
+	if(redraw_requested_mid_draw)
+		redraw_requested_mid_draw = FALSE
+		Draw()
+	// APHELION EDIT ADDITION END
 
+// APHELION EDIT ADDITION START - BEAMS
+#undef BEAM_DECLARE_SEGMENT_POSITION
+#undef BEAM_PLACE_AND_ANIMATE_SEGMENT
+#undef BEAM_SEGMENT_EMISSIVE
+#undef BEAM_APPLY_SEGMENT_EMISSIVE
+
+/**
+ * Returns the icon for the beam's last segment, cut short so the beam ends right at its target
+ *
+ * We draw beams in 32 pixel segments. If a beam's length isn't a multiple of 32, its last segment pokes out past the target.
+ * To stop that, we copy our sprite and clear every pixel row from cut_row up. Then we fade out the few rows just below the cut, so the end isn't a hard line.
+ *
+ * That's a fair bit of icon work, so for sprites loaded from a file we only build each cut once and keep it in cached_terminal_icons.
+ * Keeping them costs nothing extra: BYOND holds every icon in the resource cache for the rest of the round anyway, and stores identical ones once.
+ * Icons made at runtime all read as "" when turned into text. We can't tell them apart in the cache, so we build their cuts every time.
+ *
+ * Arguments:
+ * * cut_row - the first pixel row to clear, 1 to 31. Everything below it stays
+ */
+/datum/beam/proc/get_terminal_icon_cut_at(cut_row)
+	PRIVATE_PROC(TRUE)
+	var/icon_file_key = (isfile(icon) && istext(icon_state)) ? "[icon]" : null
+	var/list/terminal_icons_for_state = null
+	if(icon_file_key)
+		terminal_icons_for_state = cached_terminal_icons?[icon_file_key]?[icon_state]
+		if(terminal_icons_for_state?[cut_row])
+			return terminal_icons_for_state[cut_row]
+	var/icon/terminal_icon = new(icon, icon_state)
+	terminal_icon.DrawBox(null, 1, cut_row, ICON_SIZE_X, ICON_SIZE_Y)
+	fade_beam_tip(terminal_icon, cut_row, icon, icon_state)
+	var/cropped_icon = fcopy_rsc(terminal_icon)
+	if(!icon_file_key)
+		return cropped_icon
+	if(!terminal_icons_for_state)
+		terminal_icons_for_state = new /list(ICON_SIZE_Y - 1)
+		LAZYINITLIST(cached_terminal_icons)
+		LAZYSET(cached_terminal_icons[icon_file_key], icon_state, terminal_icons_for_state)
+	terminal_icons_for_state[cut_row] = cropped_icon
+	return cropped_icon
+
+/// Returns the shared emissives list for our emissive setup, or null if our icon can't be a text key (runtime icons all turn into "")
+/datum/beam/proc/get_shared_emissives_for_setup()
+	PRIVATE_PROC(TRUE)
+	var/icon_file_key = (isfile(icon) && istext(icon_state)) ? "[icon]" : null
+	if(!icon_file_key)
+		return null
+	var/emissives_setup_key = "[icon_file_key]|[icon_state]|[emissive]|[alpha]|[emissive_alpha]|[shared_emissives_plane_offset]"
+	var/list/emissives_for_setup = LAZYACCESS(shared_emissives_by_setup, emissives_setup_key)
+	if(!emissives_for_setup)
+		emissives_for_setup = new /list(BEAM_FULL_SEGMENT_EMISSIVE_INDEX)
+		LAZYSET(shared_emissives_by_setup, emissives_setup_key, emissives_for_setup)
+	return emissives_for_setup
+
+/// Reserve space for this setup, evicting the oldest if needed.
+/datum/beam/proc/add_setup_to_visuals_pool()
+	PRIVATE_PROC(TRUE)
+	if(length(pooled_visuals_by_setup) >= BEAM_MAX_SETUPS_WITH_POOLED_VISUALS)
+		// Player-picked and random colors can make endless setups, so the oldest setup and its pool get dropped
+		var/list/oldest_pool = pooled_visuals_by_setup[pooled_visuals_by_setup[1]]
+		QDEL_LIST(oldest_pool)
+		pooled_visuals_by_setup.Cut(1, 2)
+	LAZYSET(pooled_visuals_by_setup, visuals_setup_key, list())
+
+// APHELION EDIT ADDITION END
 /datum/beam/proc/set_up_effect(obj/effect/ebeam/beam_effect, effect_icon_state)
 	beam_effect.icon = icon
 	beam_effect.icon_state = effect_icon_state
@@ -409,6 +1000,10 @@
 
 //for when you don't want each segment to look identital
 /datum/beam/varied
+	// APHELION EDIT ADDITION START - BEAMS
+	// Every segment rolls its own icon state, so we don't reuse old ones
+	allowed_reuse_flags = BEAM_REUSE_SHARED_EMISSIVES | BEAM_REUSE_POOLED_VISUALS
+	// APHELION EDIT ADDITION END
 	//how many variants do we have in addition to the unnumbered state we use as a base icon state and terminal segment
 	var/icon_state_variants = 1
 
@@ -422,6 +1017,7 @@
 	beam_type = /obj/effect/ebeam,
 	beam_color = null,
 	emissive = TRUE,
+	emissive_alpha = 255, // APHELION EDIT ADDITION - BEAMS - Keep positional arguments aligned with /datum/beam/New().
 	animate = TRUE,
 	override_origin_pixel_x = null,
 	override_origin_pixel_y = null,
@@ -446,6 +1042,12 @@
 	blocks_emissive = EMISSIVE_BLOCK_NONE
 	var/emissive = TRUE
 	var/datum/beam/owner
+	// APHELION EDIT ADDITION START - BEAMS
+	///The shared emissive we're showing, if our beam uses shared emissives (see /datum/beam/var/shared_emissives)
+	var/mutable_appearance/shared_emissive
+	///Which BEAM_REUSE_* flags beams made of us can use. Subtypes inherit it, so drop what yours can't take (see the BEAM_REUSE_* defines in [code/__DEFINES/~aphelion_defines/beams.dm])
+	var/allowed_reuse_flags = BEAM_REUSE_ALL
+	// APHELION EDIT ADDITION END
 
 /obj/effect/ebeam/Initialize(mapload, beam_owner)
 	owner = beam_owner
@@ -466,6 +1068,10 @@
 
 /// A beam subtype used for advanced beams, to react to atoms entering the beam
 /obj/effect/ebeam/reacting
+	// APHELION EDIT ADDITION START - BEAMS
+	// A reused segment doesn't react to being placed again, and connect_loc holds on to our visuals so they can't be pooled. Subtypes can opt back in where it's safe for them
+	allowed_reuse_flags = NONE
+	// APHELION EDIT ADDITION END
 	/// If TRUE, atoms that exist in the beam's loc when inited count as "entering" the beam
 	var/react_on_init = FALSE
 
@@ -525,6 +1131,7 @@
 
 /// For beams that might be from a held item.
 /datum/beam/held
+	allowed_reuse_flags = BEAM_REUSE_OLD_SEGMENTS | BEAM_REUSE_POOLED_VISUALS // APHELION EDIT ADDITION - BEAMS
 	// Is the fishing rod held in left side hand
 	var/lefthand = FALSE
 
@@ -556,6 +1163,10 @@
 /datum/beam/held/Start()
 	update_offsets(origin.dir)
 	. = ..()
+	// APHELION EDIT ADDITION START - BEAMS
+	if(QDELETED(src))
+		return
+	// APHELION EDIT ADDITION END
 	RegisterSignal(origin, COMSIG_ATOM_DIR_CHANGE, PROC_REF(handle_dir_change))
 
 /datum/beam/held/Destroy()
@@ -626,3 +1237,10 @@
 	newbeam.inherit_glide(glide_seed, glide_time)
 	INVOKE_ASYNC(newbeam, TYPE_PROC_REF(/datum/beam/, Start))
 	return newbeam
+// APHELION EDIT ADDITION START - BEAMS
+
+#undef BEAM_FULL_SEGMENT_EMISSIVE_INDEX
+#undef BEAM_MAX_SETUPS_WITH_POOLED_VISUALS
+#undef BEAM_MAX_POOLED_VISUALS_PER_SETUP
+#undef BEAM_MAX_STRIP_TILES
+// APHELION EDIT ADDITION END
