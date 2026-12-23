@@ -92,7 +92,11 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 /datum/unit_test/Destroy()
 	QDEL_LIST(allocated)
 	// clear the test area
-	for (var/turf/turf in Z_TURFS(run_loc_floor_bottom_left.z))
+	for (var/turf/turf as anything in Z_TURFS(run_loc_floor_bottom_left.z)) // APHELION EDIT CHANGE - ORIGINAL: for (var/turf/turf in Z_TURFS(run_loc_floor_bottom_left.z))
+		// APHELION EDIT ADDITION START - Nearly all of these turfs are empty
+		if (!length(turf.contents))
+			continue
+		// APHELION EDIT ADDITION END
 		for (var/content in turf.contents)
 			if (istype(content, /obj/effect/landmark))
 				continue

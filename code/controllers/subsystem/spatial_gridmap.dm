@@ -620,7 +620,7 @@ SUBSYSTEM_DEF(spatial_grid)
 	for(var/list/z_level_grid as anything in grids_by_z_level)
 		for(var/list/cell_row as anything in z_level_grid)
 			for(var/datum/spatial_grid_cell/cell as anything in cell_row)
-				if(to_remove in (cell.hearing_contents | cell.client_contents | cell.atmos_contents))
+				if((to_remove in cell.hearing_contents) || (to_remove in cell.client_contents) || (to_remove in cell.atmos_contents)) // APHELION EDIT CHANGE - Merging the lists made two new ones for every cell in the world - ORIGINAL: if(to_remove in (cell.hearing_contents | cell.client_contents | cell.atmos_contents))
 					containing_cells += cell
 					if(remove_from_cells)
 						force_remove_from_cell(to_remove, cell)

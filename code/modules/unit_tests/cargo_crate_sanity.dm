@@ -38,6 +38,7 @@
 			stuff = null
 
 		qdel(results)
+		qdel(crate_type) // APHELION EDIT ADDITION - Don't leave hundreds of crates on one turf
 		results =  null
 		new_crate = null
 		minimum_cost = null

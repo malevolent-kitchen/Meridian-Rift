@@ -317,8 +317,8 @@
 
 	// into the hole they go
 	for(var/mob/mob_spawned in mobs_spawned)
-		the_hole.drop(mob_spawned)
-		sleep(0.2 SECONDS) // we have to WAIT because the drop() proc sleeps.
+		INVOKE_ASYNC(the_hole, TYPE_PROC_REF(/turf/open/chasm, drop), mob_spawned) // APHELION EDIT CHANGE - They can all fall at once - ORIGINAL: the_hole.drop(mob_spawned)
+	sleep(1.5 SECONDS) // we have to WAIT because the drop() proc sleeps. // APHELION EDIT CHANGE - ORIGINAL: sleep(0.2 SECONDS)
 
 	// our 'fisherman' where we expect the item to be moved to after fishing it up
 	var/mob/living/carbon/human/consistent/a_fisherman = allocate(/mob/living/carbon/human/consistent, run_loc_floor_top_right)

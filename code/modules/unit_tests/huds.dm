@@ -22,12 +22,16 @@
 /datum/unit_test/verify_basic_huds
 
 /datum/unit_test/verify_basic_huds/Run()
+	var/list/huds_by_type = list() // APHELION EDIT ADDITION - Mobs of the same HUD type share one
 	for(var/mob/living/basic/mobs as anything in subtypesof(/mob/living/basic))
 		if(mobs::abstract_type == mobs)
 			continue
 		var/mob/living/basic/dummy = allocate(mobs)
 		var/mob_hud_type = mobs::hud_type
-		var/datum/hud/initialized_hud = new mob_hud_type(dummy)
+		// APHELION EDIT CHANGE START - ORIGINAL: var/datum/hud/initialized_hud = new mob_hud_type(dummy)
+		huds_by_type[mob_hud_type] ||= new mob_hud_type(dummy)
+		var/datum/hud/initialized_hud = huds_by_type[mob_hud_type]
+		// APHELION EDIT CHANGE END
 		//mobs that don't use combat mode don't need it.
 		var/atom/movable/screen/action_intent = initialized_hud.screen_objects[HUD_MOB_INTENTS]
 		if(!HAS_TRAIT(dummy, TRAIT_COMBAT_MODE_LOCK) && isnull(action_intent))
@@ -37,5 +41,5 @@
 		var/atom/movable/screen/healths/healths = initialized_hud.screen_objects[HUD_MOB_HEALTH]
 		if(initialized_hud.needs_health_indicator && isnull(healthdoll) && isnull(healths))
 			TEST_FAIL("[dummy] using [initialized_hud.type] does not have a Health Doll or Health HUD.")
-		//Because we're not setting hud_used, the HUD doesn't delete with the mob, let's clear it here.
-		qdel(initialized_hud)
+	//Because we're not setting hud_used, the HUD doesn't delete with the mob, let's clear it here.
+	QDEL_LIST_ASSOC_VAL(huds_by_type) // APHELION EDIT CHANGE - ORIGINAL: qdel(initialized_hud)

@@ -85,6 +85,12 @@
 	// Required for language quirks to function properly
 	// Assigning this manually as config is empty
 	GLOB.uncommon_roundstart_languages = list(/datum/language/uncommon)
+	// APHELION EDIT ADDITION START - Making preferences is slow, so every quirk shares these
+	var/datum/client_interface/roundstart_mock_client = new()
+	roundstart_mock_client.prefs = new(roundstart_mock_client)
+	var/datum/client_interface/latejoin_mock_client = new()
+	latejoin_mock_client.prefs = new(latejoin_mock_client)
+	// APHELION EDIT ADDITION END
 
 	for (var/datum/quirk/quirk_type as anything in valid_subtypesof(/datum/quirk))
 		// NOVA EDIT ADDITION START
@@ -92,9 +98,9 @@
 			continue
 		// NOVA EDIT ADDITION END
 		var/mob/dead/new_player/abstract_player = allocate(/mob/dead/new_player)
-		var/datum/client_interface/roundstart_mock_client = new()
+		// var/datum/client_interface/roundstart_mock_client = new() // APHELION EDIT REMOVAL
 		abstract_player.mock_client = roundstart_mock_client
-		roundstart_mock_client.prefs = new(roundstart_mock_client)
+		// roundstart_mock_client.prefs = new(roundstart_mock_client) // APHELION EDIT REMOVAL
 		var/mob/living/carbon/human/new_character = allocate(/mob/living/carbon/human/consistent)
 		new_character.mind_initialize()
 		abstract_player.new_character = new_character
@@ -102,8 +108,8 @@
 			TEST_FAIL("Failed to initialize quirk [quirk_type] on a roundstart character!")
 
 		var/mob/living/carbon/human/latejoin_character = allocate(/mob/living/carbon/human/consistent)
-		var/datum/client_interface/latejoin_mock_client = new()
-		latejoin_mock_client.prefs = new(latejoin_mock_client)
+		// var/datum/client_interface/latejoin_mock_client = new() // APHELION EDIT REMOVAL
+		// latejoin_mock_client.prefs = new(latejoin_mock_client) // APHELION EDIT REMOVAL
 		latejoin_character.mock_client = latejoin_mock_client
 		latejoin_character.mind_initialize()
 		if (!latejoin_character.add_quirk(quirk_type, latejoin_mock_client))

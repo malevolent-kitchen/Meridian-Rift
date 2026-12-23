@@ -436,9 +436,17 @@ GLOBAL_LIST_INIT(binary, list("0","1"))
 	// APHELION EDIT ADDITION END
 
 /proc/repeat_string(times, string="")
+	/* APHELION EDIT REMOVAL START
 	. = ""
 	for(var/i in 1 to times)
 		. += string
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - One join, not a new string per repeat
+	var/list/repeats = list()
+	for(var/i in 1 to times)
+		repeats += string
+	return jointext(repeats, "")
+	// APHELION EDIT ADDITION END
 
 /proc/random_short_color()
 	return random_string(3, GLOB.hex_characters)

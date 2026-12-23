@@ -1113,7 +1113,8 @@
 	var/list/sprites = list()
 	var/list/sprite_frames = list()
 	for(var/image/sprite as anything in body.drawn_limb_icons(zone))
-		if(!findtextEx("[sprite.icon_state]", "wagging"))
+		// an emissive blocker repeats its sprite
+		if(sprite.plane != FLOAT_PLANE || !findtextEx("[sprite.icon_state]", "wagging"))
 			continue
 		sprites += icon(sprite.icon, sprite.icon_state)
 		var/list/delays

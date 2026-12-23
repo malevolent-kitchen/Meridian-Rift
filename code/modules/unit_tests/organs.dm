@@ -10,6 +10,10 @@
 	var/static/list/species_changing_organs = typecacheof(list(
 		/obj/item/organ/brain/shadow/nightmare,
 	))
+	// APHELION EDIT ADDITION START
+	/// Inappropriate mob (Dog) which will hopefully reject every organ.
+	var/mob/living/basic/pet/dog/lab_dog
+	// APHELION EDIT ADDITION END
 
 /datum/unit_test/organ_sanity/Run()
 	for(var/obj/item/organ/organ_type as anything in subtypesof(/obj/item/organ) - GLOB.prototype_organs)
@@ -21,7 +25,7 @@
 	var/obj/item/organ/test_organ = new organ_type()
 
 	// Inappropriate mob (Dog) which will hopefully reject organ.
-	var/mob/living/basic/pet/dog/lab_dog = allocate(/mob/living/basic/pet/dog/corgi)
+	lab_dog ||= allocate(/mob/living/basic/pet/dog/corgi) // APHELION EDIT CHANGE - One dog can reject them all - ORIGINAL: var/mob/living/basic/pet/dog/lab_dog = allocate(/mob/living/basic/pet/dog/corgi)
 	var/obj/item/organ/reject_organ = new organ_type()
 
 	TEST_ASSERT(test_organ.Insert(lab_rat, special = TRUE, movement_flags = DELETE_IF_REPLACED), TEST_ORGAN_INSERT_MESSAGE(test_organ, "should return TRUE to indicate success."))

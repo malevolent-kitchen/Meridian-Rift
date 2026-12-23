@@ -31,6 +31,7 @@
 		object.apply_fantasy_bonuses(bonus = -500)
 		object.remove_fantasy_bonuses(bonus = -500)
 		TEST_ASSERT(TEST_SUCCESS, generate_failure_message(object))
+		qdel(object) // APHELION EDIT ADDITION - Don't leave every item in the game on one turf
 
 /// Returns a string that we use to describe the failure of the test.
 /datum/unit_test/modify_fantasy_variable/proc/generate_failure_message(obj/item/failed_object)

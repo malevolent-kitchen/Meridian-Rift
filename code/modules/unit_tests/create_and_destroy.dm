@@ -93,7 +93,7 @@ GLOBAL_VAR_INIT(running_create_and_destroy, FALSE)
 	//Now that we've qdel'd everything, let's sleep until the gc has processed all the shit we care about
 	// + 2 seconds to ensure that everything gets in the queue.
 	var/time_needed = 2 SECONDS
-	for(var/index in queues_we_care_about)
+	for(var/index in queues_we_care_about - GC_QUEUE_HARDDELETE) // APHELION EDIT CHANGE - Usually nothing gets this far, and the loop below waits if something does - ORIGINAL: for(var/index in queues_we_care_about)
 		time_needed += SSgarbage.collection_timeout[index]
 
 	var/start_time = world.time
@@ -128,7 +128,7 @@ GLOBAL_VAR_INIT(running_create_and_destroy, FALSE)
 		//Immediately fire the gc right after
 		SSgarbage.next_fire = 1
 		//Unless you've seriously fucked up, queue processing shouldn't take "that" long. Let her run for a bit, see if anything's changed
-		sleep(20 SECONDS)
+		sleep(1 SECONDS) // APHELION EDIT CHANGE - ORIGINAL: sleep(20 SECONDS)
 
 	//Alright, time to see if anything messed up
 	var/list/cache_for_sonic_speed = SSgarbage.items
