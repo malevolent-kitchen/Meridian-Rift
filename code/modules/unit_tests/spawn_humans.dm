@@ -1,3 +1,8 @@
+// APHELION EDIT ADDITION START - Once is enough
+/datum/unit_test/spawn_humans
+	ci_job = CI_JOB_OPTIMIZED
+
+// APHELION EDIT ADDITION END
 /datum/unit_test/spawn_humans/Run()
 	var/locs = block(run_loc_floor_bottom_left, run_loc_floor_top_right)
 

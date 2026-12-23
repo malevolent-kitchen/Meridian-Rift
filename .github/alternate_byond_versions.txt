@@ -6,5 +6,6 @@
 # Example:
 # 500.1337: runtimestation
 # 516.1638: runtimestation;516
+# APHELION EDIT ADDITION - monkey_business only runs in the Alternate Tests job, so give it another ci_job before taking out the last version
 # Lowest supported version
 516.1692: runtimestation

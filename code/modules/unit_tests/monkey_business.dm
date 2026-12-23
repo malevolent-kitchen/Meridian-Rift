@@ -9,6 +9,7 @@
  */
 /datum/unit_test/monkey_business
 	priority = TEST_LONGER
+	ci_job = CI_JOB_ALTERNATE // APHELION EDIT ADDITION - It makes a monkey per station area, and the unit test map only has one
 	var/monkey_timer = 30 SECONDS
 	var/monkey_angry_nth = 5 // every nth monkey will be angry
 	var/monkey_weapon_index = 1 // which weapon to give the next angry monkey

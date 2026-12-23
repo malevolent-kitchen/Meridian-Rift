@@ -41,6 +41,10 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 	var/priority = TEST_DEFAULT
 	/// How many times this unit test will run. Use the TEST_REPEAT() macro
 	var/times_to_run = 1
+	// APHELION EDIT ADDITION START
+	/// The only CI job this runs in, for a test that doesn't need more than one. Uses the CI_JOB_ defines
+	var/ci_job
+	// APHELION EDIT ADDITION END
 
 	// internal shit
 	/// If this test has passed or not
@@ -414,6 +418,7 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 
 	var/list/tests_to_run = list()
 	var/list/focused_tests = list()
+	var/ci_job = world.params["ci-job"] // APHELION EDIT ADDITION - Only CI sets this, so a local run does everything
 	for (var/datum/unit_test/potential_test as anything in subtypesof(/datum/unit_test))
 // if you're doing this locally, do ALL of it
 // otherwise, we gotta split em up
@@ -431,6 +436,10 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 		if (potential_test::test_flags & UNIT_TEST_FOCUS)
 			focused_tests += potential_test
 			continue
+		// APHELION EDIT ADDITION START - Leave it to the job it's meant for
+		if (ci_job && potential_test::ci_job && potential_test::ci_job != ci_job)
+			continue
+		// APHELION EDIT ADDITION END
 		tests_to_run += potential_test
 	if(length(focused_tests))
 		tests_to_run = focused_tests
