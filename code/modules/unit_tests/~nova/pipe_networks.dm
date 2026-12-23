@@ -1,3 +1,8 @@
+/// Runs the rebuilds SSair has pending.
+/proc/finish_pipe_rebuilds()
+	while(length(SSair.rebuild_queue) || length(SSair.expansion_queue))
+		SSair.process_rebuilds()
+
 /// Joining a dismantled network to an intact one before SSair runs must preserve both gas shares.
 /datum/unit_test/pipe_rebuild_bridge/Run()
 	var/turf/start = run_loc_floor_bottom_left
@@ -6,15 +11,13 @@
 	var/obj/machinery/atmospherics/pipe/smart/last = allocate(/obj/machinery/atmospherics/pipe/smart, get_step(middle, NORTH))
 	first.on_construction()
 	last.on_construction()
-	while(length(SSair.rebuild_queue) || length(SSair.expansion_queue))
-		SSair.process_rebuilds()
+	finish_pipe_rebuilds()
 	first.parent.air.moles[/datum/gas/oxygen] = 3
 	last.parent.air.moles[/datum/gas/oxygen] = 7
 	first.destroy_network()
 	var/obj/machinery/atmospherics/pipe/smart/bridge = allocate(/obj/machinery/atmospherics/pipe/smart, middle)
 	bridge.on_construction()
-	while(length(SSair.rebuild_queue) || length(SSair.expansion_queue))
-		SSair.process_rebuilds()
+	finish_pipe_rebuilds()
 	TEST_ASSERT_EQUAL(first.parent, last.parent, "The two sides did not reconnect.")
 	TEST_ASSERT_EQUAL(first.parent, bridge.parent, "The bridge is on a different network.")
 	TEST_ASSERT_EQUAL(length(first.parent.members), 3, "The network should contain each pipe once.")
@@ -68,8 +71,7 @@
 	live.air.moles[/datum/gas/oxygen] = 3
 	pending.air.moles[/datum/gas/oxygen] = 7
 	second.add_member(first)
-	while(length(SSair.rebuild_queue) || length(SSair.expansion_queue))
-		SSair.process_rebuilds()
+	finish_pipe_rebuilds()
 	TEST_ASSERT(!QDELETED(live) && first.parent == live, "A stale rebuild replaced the live network.")
 	TEST_ASSERT_EQUAL(vent.parents[1], live, "The remaining vent was not connected.")
 	TEST_ASSERT(!live.building, "The joined network did not finish rebuilding.")
@@ -84,8 +86,7 @@
 	qdel(pending)
 	for(var/list/packet as anything in SSair.expansion_queue)
 		TEST_ASSERT(packet[SSAIR_REBUILD_PIPELINE] != pending, "A deleted network was left in the expansion queue.")
-	while(length(SSair.rebuild_queue) || length(SSair.expansion_queue))
-		SSair.process_rebuilds()
+	finish_pipe_rebuilds()
 	TEST_ASSERT(!QDELETED(pipe.parent), "The pipe was not rebuilt onto a new network.")
 
 /// A pipe that still holds its share of a deleted network hands that gas over when it joins a live one.
@@ -107,8 +108,7 @@
 	TEST_ASSERT_NULL(joining_pipe.air_temporary, "The pipe kept its stored gas after joining a network.")
 	TEST_ASSERT_EQUAL(live.air.total_moles(), 5, "The stored gas did not reach the network.")
 	TEST_ASSERT_EQUAL(live.air.volume, live_pipe.volume + joining_pipe.volume, "Joining changed the pipe volume.")
-	while(length(SSair.rebuild_queue) || length(SSair.expansion_queue))
-		SSair.process_rebuilds()
+	finish_pipe_rebuilds()
 
 /// A shuttle move can leave a machine port with no network. The pipe that reconnects next to it has to bring it back.
 /datum/unit_test/pipe_shuttle_reconnect/Run()
@@ -121,8 +121,7 @@
 	station_network.build_pipeline_blocking(station_pipe)
 	// The pipe has landed with no nodes and no network, as after a move that tore its old network down. The vent's port has none either.
 	shuttle_pipe.lateShuttleMove(middle)
-	while(length(SSair.rebuild_queue) || length(SSair.expansion_queue))
-		SSair.process_rebuilds()
+	finish_pipe_rebuilds()
 	TEST_ASSERT_NOTNULL(shuttle_pipe.parent, "The landed pipe has no network.")
 	TEST_ASSERT_EQUAL(shuttle_pipe.parent, station_pipe.parent, "The landed pipe did not join the station's network.")
 	TEST_ASSERT_EQUAL(vent.parents[1], shuttle_pipe.parent, "The vent next to the landed pipe was left with no network.")

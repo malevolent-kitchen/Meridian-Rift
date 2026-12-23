@@ -312,7 +312,6 @@ SUBSYSTEM_DEF(air)
 			replacement.building = TRUE
 		else
 			expansion_queue -= list(packet)
-		line.building = FALSE
 		return
 // APHELION EDIT ADDITION END
 
