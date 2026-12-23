@@ -397,6 +397,10 @@
 	if(on == was_on)
 		return
 	SEND_SIGNAL(src, COMSIG_LIGHT_FIXTURE_TOGGLED, on)
+	// @mod ADDITION START - Battery power can keep the light source alive across a switch.
+	if(light)
+		refresh_water_reflections()
+	// @mod ADDITION END
 	update()
 
 /obj/machinery/light/get_cell()

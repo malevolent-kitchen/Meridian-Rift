@@ -9,6 +9,11 @@
 	/// Null above water. Movement between flooded tiles must preserve the timer.
 	var/breath_hold_until
 	var/previous_sound_environment
+	/// Only occupied water needs to report changes within a gameplay depth band.
+	var/obj/effect/abstract/liquid_turf/watched_water
+	var/waterline
+	/// The same mixture can span many tiles. Only switch emitters when the colour changes.
+	var/current_color
 	/// Register once per mob. The same callbacks apply on each wet tile.
 	var/static/list/contact_changes = list(
 		COMSIG_MOVABLE_MOVED,
@@ -26,12 +31,9 @@
 	)
 
 /datum/status_effect/water_affected/on_apply()
-	if(iscarbon(owner))
-		RegisterSignals(owner, contact_changes, PROC_REF(update_depth))
-	else
-		// Other living mobs leave the electrical contact list when they move.
+	RegisterSignals(owner, contact_changes, PROC_REF(update_depth))
+	if(!iscarbon(owner))
 		tick_interval = STATUS_EFFECT_NO_TICK
-		RegisterSignal(owner, COMSIG_MOVABLE_MOVED, PROC_REF(update_depth))
 	update_depth()
 	return !QDELETED(src)
 
@@ -41,13 +43,15 @@
 	return ..()
 
 /datum/status_effect/water_affected/on_remove()
-	UnregisterSignal(owner, iscarbon(owner) ? contact_changes : COMSIG_MOVABLE_MOVED)
+	UnregisterSignal(owner, contact_changes)
+	watch_water(null)
 	if(iscarbon(owner))
 		set_depth(NONE)
 
-/datum/status_effect/water_affected/proc/touching_liquid()
-	var/above_water = (owner.movement_type & (MOVETYPES_NOT_TOUCHING_GROUND | PHASING)) || HAS_TRAIT(owner, TRAIT_MOB_ELEVATED)
-	return owner.stat != DEAD && !above_water && !owner.throwing && !isvehicle(owner.buckled) && !ismob(owner.buckled)
+/// Can this mob touch liquid on the floor beneath it?
+/mob/living/proc/touching_liquid()
+	var/above_water = (movement_type & (MOVETYPES_NOT_TOUCHING_GROUND | PHASING)) || HAS_TRAIT(src, TRAIT_MOB_ELEVATED)
+	return stat != DEAD && !above_water && !throwing && !isvehicle(buckled) && !ismob(buckled)
 
 /datum/status_effect/water_affected/proc/update_depth()
 	SIGNAL_HANDLER
@@ -62,8 +66,85 @@
 		SSliquids.waders -= src
 	else
 		SSliquids.waders[src] = TRUE
+	var/in_contact = owner.touching_liquid()
+	watch_water(in_contact && !tile.liquids.immutable ? tile.liquids : null)
 	if(iscarbon(owner))
-		set_depth(touching_liquid() ? tile.liquids.liquid_state : NONE)
+		set_depth(in_contact ? tile.liquids.liquid_state : NONE)
+
+/datum/status_effect/water_affected/proc/watch_water(obj/effect/abstract/liquid_turf/water)
+	if(water != watched_water)
+		if(watched_water)
+			UnregisterSignal(watched_water, COMSIG_ATOM_UPDATED_ICON)
+		watched_water = water
+		if(water)
+			RegisterSignal(water, COMSIG_ATOM_UPDATED_ICON, PROC_REF(update_waterline))
+	update_waterline()
+
+/datum/status_effect/water_affected/proc/update_waterline()
+	SIGNAL_HANDLER
+	var/datum/liquid_reagent_look/look = watched_water?.get_mix().look
+	var/tint = look?.color
+	if(current_color != tint)
+		current_color = tint
+		owner.update_liquid_drips(wading = !!look, look = look)
+	var/line = watched_water?.water_contact(wader = owner)
+	if(waterline == line)
+		return
+	if(waterline)
+		owner.cut_overlay(waterline)
+	waterline = line
+	if(line)
+		owner.add_overlay(line)
+
+/// Visual only. Wading through blood or fuel must not grant water's fire protection.
+/datum/status_effect/liquid_drips
+	id = "liquid_drips"
+	alert_type = null
+	tick_interval = STATUS_EFFECT_NO_TICK
+	on_remove_on_mob_delete = TRUE
+	var/particle_key
+	var/wet = FALSE
+	var/wading = FALSE
+
+/datum/status_effect/liquid_drips/on_remove()
+	owner.remove_shared_particles(particle_key)
+
+/// Each colour has its own shared emitters. Plain water uses the usual blue droplets.
+/datum/status_effect/liquid_drips/proc/set_tint(datum/liquid_reagent_look/look)
+	var/tint = look?.single_type == /datum/reagent/water ? null : look?.color
+	var/key = tint ? "liquid_drips_[tint]" : /particles/droplets
+	if(particle_key == key)
+		return
+	owner.remove_shared_particles(particle_key)
+	particle_key = key
+	var/obj/effect/abstract/shared_particle_holder/holder = owner.add_shared_particles(/particles/droplets, key)
+	if(tint)
+		holder.particles.color = tint
+
+/// Wading supplies the colour. Wet stacks keep it after stepping out, until the usual drying threshold.
+/mob/living/proc/update_liquid_drips(wet, wading, datum/liquid_reagent_look/look)
+	var/datum/status_effect/liquid_drips/drips = has_status_effect(/datum/status_effect/liquid_drips)
+	if(!drips)
+		if(!wet && !wading)
+			return
+		drips = apply_status_effect(/datum/status_effect/liquid_drips)
+	if(!isnull(wet))
+		drips.wet = wet
+	if(!isnull(wading))
+		drips.wading = wading
+	if(!drips.wet && !drips.wading)
+		if(!isnull(wading))
+			// A non-water liquid leaves a short trail without adding any wet stacks.
+			drips.duration = 4 SECONDS
+			drips.start_processing()
+		else
+			qdel(drips)
+		return
+	if(drips.duration != STATUS_EFFECT_PERMANENT)
+		drips.stop_processing()
+		drips.duration = STATUS_EFFECT_PERMANENT
+	if(wading || !drips.particle_key || istype(loc, /turf/open/water))
+		drips.set_tint(look)
 
 /// The swim effect controls stamina. This status tracks contact. The breathe() proc controls oxygen loss.
 /datum/status_effect/water_affected/proc/set_depth(new_depth)

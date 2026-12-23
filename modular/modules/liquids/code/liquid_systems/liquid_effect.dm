@@ -8,6 +8,8 @@
 /// First visible pixels are one unit above these depths.
 #define WATER_RIPPLE_START 6
 #define WATER_FLOW_START 8
+/// Length of the lamp streak, excluding the tile under the fixture.
+#define WATER_REFLECTION_RANGE 4
 /// With both bottom corners filled, the shore never enters the lower half of the tile.
 #define WATER_SOUTH_HALF (SOUTH_JUNCTION | SOUTHWEST_JUNCTION | SOUTHEAST_JUNCTION | EAST_JUNCTION | WEST_JUNCTION)
 
@@ -36,8 +38,10 @@
 	var/height = 1
 	var/turf/my_turf
 	var/liquid_state = LIQUID_STATE_PUDDLE
-	/// Pure water depth in reagent units. Zero retains the usual reagent tint.
+	/// Last published surface depth in reagent units. Zero before publication and on shared oceans.
 	var/depth_step = 0
+	/// Mixture color for the animated contact line. Water uses the sprite's own color.
+	var/line_color
 	/// Plane offset of the last displacement slice, or null if no slice exists.
 	var/refraction_offset
 	/// Cached light streak for this tile, rebuilt when the local lighting changes.
@@ -424,24 +428,39 @@
 	if(harderforce)
 		. = ..()
 
-/// Share finished appearances. The inset waterline must follow the game plane's z offset.
-/// The inset colors pixels on the game plane, leaving the separate floor plane clear.
-/obj/effect/abstract/liquid_turf/proc/water_contact(junction)
-	PRIVATE_PROC(TRUE)
+/// Objects get a shore-clipped inset below mobs. A wader carries the same line through
+/// a glide, so the next tile's inset cannot sweep across their head.
+/obj/effect/abstract/liquid_turf/proc/water_contact(junction, mob/living/wader)
+	if(!depth_step)
+		return
 	var/static/list/lines = list()
 	var/level = waterline_pixels(depth_step)
 	// The line can crest one pixel above its level. Reuse the unfiltered
 	// appearance only while the entire animation fits in the covered half.
-	if(level <= 15 && (junction & WATER_SOUTH_HALF) == WATER_SOUTH_HALF)
+	if(!wader && level <= 15 && (junction & WATER_SOUTH_HALF) == WATER_SOUTH_HALF)
 		junction = ALL_SMOOTHING_JUNCTIONS
-	var/key = "[GET_TURF_PLANE_OFFSET(src)]:[junction]:[level]"
+	var/key = wader ? "mob:[wader.body_position]:[level]:[line_color]" : "[GET_TURF_PLANE_OFFSET(src)]:[junction]:[level]:[line_color]"
 	if(lines[key])
 		return lines[key]
 	var/state = "level[level]_bottom"
-	var/mutable_appearance/contact = mutable_appearance(LIQUID_WATER_DMI, state, ABOVE_MOB_LAYER, src, GAME_PLANE, appearance_flags = RESET_COLOR | RESET_ALPHA)
+	var/mutable_appearance/contact
+	if(wader)
+		// A prone human rotates the whole KEEP_TOGETHER group, including its insets.
+		var/flags = RESET_TRANSFORM
+		if(wader.body_position == LYING_DOWN)
+			flags |= KEEP_APART
+		contact = mutable_appearance(LIQUID_WATER_DMI, state, appearance_flags = flags)
+	else
+		contact = mutable_appearance(LIQUID_WATER_DMI, state, BELOW_MOB_LAYER, src, GAME_PLANE, appearance_flags = RESET_COLOR | RESET_ALPHA)
+		if(junction != ALL_SMOOTHING_JUNCTIONS)
+			contact.filters = get_alpha_filter(icon, "[base_icon_state]-[junction]")
 	contact.blend_mode = BLEND_INSET_OVERLAY
-	if(junction != ALL_SMOOTHING_JUNCTIONS)
-		contact.filters = get_alpha_filter(icon, "[base_icon_state]-[junction]")
+	if(line_color)
+		// The blue channel shades the submerged pixels. The crest has a bright red channel.
+		var/list/rgb = rgb2num(line_color)
+		contact.color = list(1, 1, 1, 0, 0, 0, rgb[1] / 255, rgb[2] / 255, rgb[3] / 255)
+	if(length(lines) >= WATER_LAYER_CACHE_LIMIT)
+		lines.Cut()
 	lines[key] = contact.appearance
 	return lines[key]
 
@@ -460,19 +479,6 @@
 	ripples.blend_mode = BLEND_OVERLAY
 	slices[key] = ripples.appearance
 	return slices[key]
-
-/// A film over water keeps the underlying depth shade. Other liquids cancel the base tint.
-/obj/effect/abstract/liquid_turf/proc/make_depth_band(state, band_layer, list/untint)
-	PRIVATE_PROC(TRUE)
-	var/mutable_appearance/band = mutable_appearance('modular/modules/liquids/icons/obj/effects/liquid_overlays.dmi', state, band_layer, src, GAME_PLANE)
-	if(depth_step)
-		band.appearance_flags |= RESET_COLOR
-		band.blend_mode = BLEND_OVERLAY
-		band.color = "#41d7d8"
-		band.alpha = 76
-	else if(untint)
-		band.color = untint
-	return band
 
 /// Match the original sprites at ankles (8 px), waist (16), shoulders (23) and full immersion (32).
 /obj/effect/abstract/liquid_turf/proc/waterline_pixels(step)
@@ -501,17 +507,14 @@
  * LIQUID ART CONTRACT
  * Replacement art drops in by keeping these names, with no new plumbing:
  * - Base: "[base_icon_state]-[junction]" bitmask smoothing states in liquid.dmi, one light grey at full alpha.
- * - Depth: "stage[1-4]_bottom" and "stage[1-3]_top" in liquid_overlays.dmi, picked below from liquid_state.
- * - Clear water adds light to the floor. Its level*_bottom sprite draws a moving contact line
- *   and shades only the submerged parts of objects on GAME_PLANE.
- * - Other liquids use the mixture color times LIQUID_COLOR_FACTOR_*.
- *   SSliquids.get_pool_alpha() uses depth and opacity. The depth overlays cancel the factor
- *   with a color matrix to show the original mixture.
+ * - Finite liquids use the animated level*_bottom inset. Shared oceans keep the stage sprites.
+ * - Clear water adds light to the floor. Other liquids use the mixture color times LIQUID_COLOR_FACTOR_*.
+ *   SSliquids.get_pool_alpha() uses depth and opacity. The inset takes the original mixture color.
  * - Surface, in liquid_surfaces.dmi, in its own colour and alpha over the base, by the pool's surface_class:
- *   - one edge piece per tile, "<edge>-[junction]": lip (clear), opaque (opaque, blood), oil (oil, fuel), mirror, tar;
+ *   - one edge piece per tile, "<edge>-[junction]": bank (clear, blood), opaque, oil (oil, fuel), mirror, tar;
  *   - up to two texture slices "<texture>_<row>_<column>", world-anchored (column = x % grid,
  *     row = (grid - 1) - (y % grid)) and clipped to the base by an alpha filter: sheen_oil (oil), sheen_fuel under
- *     "fuel_weight-[junction]" (fuel), mirror (mirror), tone (opaque, blood, tar) and the reagent's detail (grit,
+ *     "fuel_weight-[junction]" (fuel), mirror (mirror), tone (opaque, tar) and the reagent's detail (grit,
  *     chunks, bumps). A lone puddle (junction 0) takes a fixed sheen or mirror slice. make_surface_texture() holds
  *     the grids and the lone slices.
  * - RULE: the fire, tone, grit and chunks art must keep every partly clear pixel at 0 or 255 per colour channel, at
@@ -529,10 +532,11 @@
 /obj/effect/abstract/liquid_turf/update_overlays()
 	. = ..()
 
-	if(no_effects)
+	// Smoothing can run before the first tint. Don't add an untinted lip with RESET_ALPHA.
+	if(no_effects || !alpha)
 		return
 
-	var/motion_sheet = depth_step && surface_class == LIQUID_SURFACE_CLEAR && !immutable ? LIQUID_WATER_DMI : null
+	var/motion_sheet = depth_step && LIQUID_HAS_WAVES(surface_class) && !immutable ? LIQUID_WATER_DMI : null
 	var/base_sheet = motion_sheet || initial(icon)
 	if(icon != base_sheet)
 		icon = base_sheet
@@ -542,29 +546,26 @@
 			water_reflection = null
 			water_edges = null
 	var/junction = smoothing_junction || NONE
-	if(motion_sheet)
+	if(depth_step)
 		. += water_contact(junction)
-	else if(liquid_state > LIQUID_STATE_PUDDLE)
+	else if(immutable && liquid_state > LIQUID_STATE_PUDDLE)
 		var/stage = "stage[liquid_state - LIQUID_STATE_PUDDLE]"
-		var/list/untint
-		if(!immutable && !depth_step)
-			var/inverse = 1 / get_liquid_color_factor(surface_class)
-			untint = list(inverse, 0, 0, 0, inverse, 0, 0, 0, inverse)
-		. += make_depth_band("[stage]_bottom", ABOVE_MOB_LAYER, untint)
+		. += mutable_appearance('modular/modules/liquids/icons/obj/effects/liquid_overlays.dmi', "[stage]_bottom", ABOVE_MOB_LAYER, src, GAME_PLANE)
 		if(liquid_state < LIQUID_STATE_FULLTILE)
-			. += make_depth_band("[stage]_top", TABLE_LAYER + 0.05, untint)
+			. += mutable_appearance('modular/modules/liquids/icons/obj/effects/liquid_overlays.dmi', "[stage]_top", TABLE_LAYER + 0.05, src, GAME_PLANE)
 
 	// Keep refraction inside the pool. Each partial shore tile needs its own filter to clip the map.
-	if(depth_step && liquid_state > LIQUID_STATE_PUDDLE && junction == ALL_SMOOTHING_JUNCTIONS)
+	if(motion_sheet && liquid_state > LIQUID_STATE_PUDDLE && junction == ALL_SMOOTHING_JUNCTIONS)
 		set_refraction_offset(GET_TURF_PLANE_OFFSET(src))
 		. += water_refraction()
 	else if(!isnull(refraction_offset))
 		set_refraction_offset(null)
 
 	switch(surface_class)
-		if(LIQUID_SURFACE_CLEAR)
+		if(LIQUID_SURFACE_CLEAR, LIQUID_SURFACE_BLOOD)
 			if(motion_sheet)
-				add_water_shading(., junction)
+				if(blend_mode == BLEND_ADD)
+					add_water_shading(., junction)
 				// Caustics continue under the travelling crests. Both grids line up in world coordinates.
 				if(depth_step > WATER_RIPPLE_START)
 					. += water_motion(junction, FALSE)
@@ -575,10 +576,7 @@
 				if(junction != ALL_SMOOTHING_JUNCTIONS)
 					. += water_bank(junction)
 			else
-				var/mutable_appearance/lip = make_surface_piece("lip-[junction]")
-				if(depth_step)
-					lip.blend_mode = BLEND_OVERLAY
-				. += lip
+				. += make_surface_piece("lip-[junction]")
 		if(LIQUID_SURFACE_OIL)
 			. += make_surface_piece("oil-[junction]")
 			. += make_surface_texture("sheen_oil", junction)
@@ -590,22 +588,32 @@
 			// The reflection lies under the bead's rim.
 			. += make_surface_texture("mirror", junction)
 			. += make_surface_piece("mirror-[junction]")
-		if(LIQUID_SURFACE_OPAQUE, LIQUID_SURFACE_BLOOD, LIQUID_SURFACE_TAR)
+		if(LIQUID_SURFACE_OPAQUE, LIQUID_SURFACE_TAR)
 			. += make_surface_piece("[surface_class == LIQUID_SURFACE_TAR ? "tar" : "opaque"]-[junction]")
 			. += make_surface_texture("tone", junction)
 			if(surface_detail)
 				. += make_surface_texture(surface_detail, junction)
 
-/// Follow the closest facing fixture already reaching this turf. The lighting
-/// system handles visibility, power and color. There is no search of nearby turfs.
+/// Switching to the battery can leave the old beam in place until the next machinery tick.
+/// Recheck only the tiles along the tube's streak, including the one under it.
+/obj/machinery/light/proc/refresh_water_reflections()
+	var/turf/tile = get_turf(src)
+	var/direction = REVERSE_DIR(dir)
+	for(var/distance in 0 to WATER_REFLECTION_RANGE)
+		if(!tile)
+			break
+		tile.liquids?.refresh_water_reflection()
+		tile = get_step(tile, direction)
+
+/// Only a lit tube casts a streak. A backup cell can still light the corner with the tube off.
 /obj/effect/abstract/liquid_turf/proc/refresh_water_reflection(redraw = TRUE)
 	if(icon != LIQUID_WATER_DMI)
 		return
 	var/datum/light_source/nearest
-	var/distance = 5
+	var/distance = WATER_REFLECTION_RANGE + 1
 	for(var/datum/light_source/beam as anything in my_turf.lighting_corner_NE?.affecting)
 		var/obj/machinery/light/lamp = beam.source_atom
-		if(!istype(lamp) || lamp.z != z || (lamp.x != x && lamp.y != y))
+		if(!istype(lamp) || !lamp.on || lamp.z != z || (lamp.x != x && lamp.y != y))
 			continue
 		var/range_to_lamp = get_dist(src, lamp)
 		if(range_to_lamp >= distance || (range_to_lamp && get_dir(src, lamp) != lamp.dir))
@@ -1024,15 +1032,19 @@
  * Apply the tint to one tile or a pool. Only an overlay change requires a redraw.
  * A water-based slick uses the original multiply pass. Clear water preserves floor detail.
  */
-/obj/effect/abstract/liquid_turf/proc/set_surface(new_class, new_detail, mixed_color, pool_alpha, water_step, redraw = TRUE)
-	if(depth_step && (!water_step || new_class != LIQUID_SURFACE_CLEAR) && get_filter("water_front"))
+/obj/effect/abstract/liquid_turf/proc/set_surface(datum/liquid_reagent_look/look, mixed_color, pool_alpha, water_step, redraw = TRUE)
+	var/new_class = look.surface_class
+	var/new_detail = look.surface_detail
+	if(depth_step && surface_class == LIQUID_SURFACE_CLEAR && new_class != LIQUID_SURFACE_CLEAR && get_filter("water_front"))
 		end_water_front()
+	var/step = water_step || LIQUID_WATER_VOLUME_STEP(height * LIQUID_HEIGHT_DIVISOR)
 	if(water_step)
 		var/moved = FALSE
 		var/blend = new_class == LIQUID_SURFACE_CLEAR ? BLEND_ADD : BLEND_MULTIPLY
 		if(depth_step && blend != blend_mode)
 			animate(src, tag = "water_tint")
 			color = liquid_water_tint(water_step, new_class)
+			moved = TRUE
 		else if(depth_step != water_step)
 			moved = apply_water_tint(liquid_water_tint(water_step, new_class), water_step)
 		if(!moved && depth_step && surface_class == new_class && surface_detail == new_detail)
@@ -1040,16 +1052,19 @@
 			depth_step = water_step
 			return FALSE
 		blend_mode = blend
+		line_color = null
 	else
-		if(depth_step)
+		if(blend_mode != initial(blend_mode))
 			animate(src, tag = "water_tint")
 			blend_mode = initial(blend_mode)
+			water_edges = null
 		// Set alpha after color because a color can supply its own alpha.
 		color = mixed_color
 		alpha = pool_alpha
-		if(!depth_step && surface_class == new_class && surface_detail == new_detail)
+		if(depth_step == step && line_color == look.color && surface_class == new_class && surface_detail == new_detail)
 			return FALSE
-	depth_step = water_step
+		line_color = look.color
+	depth_step = step
 	surface_class = new_class
 	surface_detail = new_detail
 	if(redraw)
@@ -1070,7 +1085,7 @@
 	var/datum/liquid_reagent_look/look = mix.look
 	var/water_step = SSliquids.get_water_depth_step(look, units)
 	var/pool_alpha = SSliquids.get_pool_alpha(liquid_state, look.opacity)
-	if(set_surface(look.surface_class, look.surface_detail, look.scaled_color, pool_alpha, water_step, FALSE) || state_changed || force_redraw || (check_edges && water_edges != water_blends()))
+	if(set_surface(look, look.scaled_color, pool_alpha, water_step, FALSE) || state_changed || force_redraw || (check_edges && water_edges != water_blends()))
 		update_icon(UPDATE_OVERLAYS)
 
 /**
@@ -1131,7 +1146,8 @@
 		var/obj/splashy = new /obj/effect/temp_visual/liquid_splash(my_turf)
 		// The mix itself: color carries the base art's class factor.
 		splashy.color = get_mix().look.color
-		splashy.alpha = depth_step ? SSliquids.get_pool_alpha(liquid_state, get_mix().look.opacity) : alpha
+		// A newly wet tile can splash before its first tint is published.
+		splashy.alpha = depth_step ? SSliquids.get_pool_alpha(liquid_state, get_mix().look.opacity) : (alpha || initial(alpha))
 
 /obj/effect/abstract/liquid_turf/immutable/set_height(new_height)
 	height = new_height
@@ -1141,6 +1157,12 @@
 	var/turf/T = source
 	if(isobserver(AM))
 		return //ghosts, camera eyes, etc. don't make water splashy splashy
+	// Puddles and shared oceans have no moving waterline to retint an existing drip.
+	if((liquid_state < LIQUID_STATE_ANKLES || immutable) && isliving(AM))
+		var/mob/living/wader = AM
+		var/datum/status_effect/liquid_drips/drips = wader.has_status_effect(/datum/status_effect/liquid_drips)
+		if(drips && wader.touching_liquid())
+			drips.set_tint(get_mix().look)
 	if(liquid_state >= LIQUID_STATE_ANKLES)
 		if(prob(30))
 			var/sound_to_play = pick(list(
@@ -1213,6 +1235,10 @@
 	. = ..()
 	if(!SSliquids)
 		CRASH("Liquid Turf created with the liquids sybsystem not yet initialized!")
+	// A transfer can yield between creating the tile and publishing its surface.
+	// set_surface supplies the first alpha together with the tint.
+	if(draw_later)
+		alpha = 0
 	if(!immutable)
 		my_turf = loc
 		mix = initial_mix
@@ -1494,3 +1520,4 @@
 #undef LIQUID_FIRE_DMI
 #undef LIQUID_MASKS_DMI
 #undef LIQUID_WATER_DMI
+#undef WATER_REFLECTION_RANGE

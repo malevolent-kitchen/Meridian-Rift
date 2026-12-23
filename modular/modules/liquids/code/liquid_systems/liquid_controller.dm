@@ -261,7 +261,7 @@ SUBSYSTEM_DEF(liquids)
 					// New water can reach a ledge before the dry pass resumes.
 					if(!pool.units_at(member))
 						qdel(liquid, TRUE)
-				else if(shade && liquid.depth_step && !liquid.pending_redraw && abs(depth - liquid.height) <= WATER_HEIGH_DIFFERENCE_DELTA_SPLASH)
+				else if(shade && liquid.depth_step && !liquid.line_color && !liquid.pending_redraw && abs(depth - liquid.height) <= WATER_HEIGH_DIFFERENCE_DELTA_SPLASH)
 					// A single tint lookup serves the whole floor. Fine waterlines can move within a depth band.
 					liquid.height = depth
 					if(liquid.depth_step != step)
@@ -293,7 +293,7 @@ SUBSYSTEM_DEF(liquids)
 		visual_queue.len--
 		if(!QDELETED(liquid) && liquid.my_turf.lgroup?.members[liquid.my_turf] == bucket)
 			var/datum/liquid_reagent_look/look = bucket.look
-			if(liquid.set_surface(look.surface_class, look.surface_detail, bucket.tint, bucket.pool_alpha, bucket.water_step, FALSE) || liquid.pending_redraw)
+			if(liquid.set_surface(look, bucket.tint, bucket.pool_alpha, bucket.water_step, FALSE) || liquid.pending_redraw)
 				liquid.pending_redraw = FALSE
 				liquid.update_icon(UPDATE_OVERLAYS)
 		if(--budget <= 0 || (tick_checked && MC_TICK_CHECK))

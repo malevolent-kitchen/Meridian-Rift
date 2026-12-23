@@ -32,7 +32,7 @@
 	flow_dir = NONE
 	flow_speed = LIQUID_FLOW_STILL
 	flow_falling = FALSE
-	if(was_moving && depth_step && surface_class == LIQUID_SURFACE_CLEAR && !QDELETED(src))
+	if(was_moving && depth_step && LIQUID_HAS_WAVES(surface_class) && !QDELETED(src))
 		update_icon(UPDATE_OVERLAYS)
 
 /// A new effect on this turf must start without the previous impulse.
@@ -537,14 +537,13 @@
 		qdel(src, TRUE)
 		return
 	// A steady trickle can keep its own depth while its neighbors fill.
-	var/clear_water = depth_step && surface_class == LIQUID_SURFACE_CLEAR
-	var/repaint_current = clear_water && (flow_dir != previous_dir || flow_speed != previous_speed)
-	var/check_edges = clear_water && liquid_state == LIQUID_STATE_PUDDLE && point.throughput
-	// A stationary interior can stay in the snapshot while the edge moves. Compare the tint too. A
-	// repaint can pause after the height changes.
-	if(repaint_current || check_edges || pending_exposure || pending_redraw || !depth_step || surface_class != mix.look.surface_class || height != units / LIQUID_HEIGHT_DIVISOR || depth_step != SSliquids.get_water_depth_step(mix.look, units))
+	var/repaint_current = depth_step && LIQUID_HAS_WAVES(surface_class) && (flow_dir != previous_dir || flow_speed != previous_speed)
+	var/check_edges = blend_mode == BLEND_ADD && liquid_state == LIQUID_STATE_PUDDLE && point.throughput
+	// Only the water palette is determined by depth alone. An exchange can change a reagent's
+	// tint at the same depth, and a repaint can pause after the height changes.
+	if(repaint_current || check_edges || pending_exposure || pending_redraw || !depth_step || line_color || surface_class != mix.look.surface_class || height != units / LIQUID_HEIGHT_DIVISOR || depth_step != SSliquids.get_water_depth_step(mix.look, units))
 		update_from_reagents(pending_exposure || repaint_current, check_edges, units)
-	if(point.starting_volume < 25 && units > point.starting_volume && depth_step && surface_class == LIQUID_SURFACE_CLEAR && !point.has_port && (point.x_flow || point.y_flow))
+	if(point.starting_volume < 25 && units > point.starting_volume && !point.has_port && (point.x_flow || point.y_flow))
 		animate_front(point, units - point.starting_volume)
 	if(pending_exposure)
 		pending_exposure = FALSE
@@ -574,15 +573,17 @@
 		var/duration = speed >= 20 ? 7 : (speed >= 8 ? 12 : (speed >= 3 ? 18 : 27))
 		add_filter("water_front", 1, alpha_mask_filter(start_x, start_y, front))
 		transition_filter("water_front", list("x" = 0, "y" = 0), duration, SINE_EASING)
+		addtimer(CALLBACK(src, PROC_REF(end_water_front)), duration, TIMER_UNIQUE | TIMER_OVERRIDE)
+		if(surface_class != LIQUID_SURFACE_CLEAR)
+			return
 		var/obj/effect/abstract/water_crest/crest = new(null)
 		crest.plane = plane
 		crest.setDir(direction)
 		vis_contents += crest
 		flick("advance[duration]", crest)
-		addtimer(CALLBACK(src, PROC_REF(end_water_front)), duration, TIMER_UNIQUE | TIMER_OVERRIDE)
 
 	// set_height() already splashes on large jumps.
-	if(gain > WATER_HEIGH_DIFFERENCE_DELTA_SPLASH * LIQUID_HEIGHT_DIVISOR)
+	if(surface_class != LIQUID_SURFACE_CLEAR || gain > WATER_HEIGH_DIFFERENCE_DELTA_SPLASH * LIQUID_HEIGHT_DIVISOR)
 		return
 	if(speed < 2 || (speed < 8 && point.starting_volume >= 3))
 		return

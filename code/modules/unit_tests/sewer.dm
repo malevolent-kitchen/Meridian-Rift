@@ -18,7 +18,7 @@
 		// The front band must cover each standing prop's base. Flat debris belongs beneath the liquid.
 		for(var/obj/structure/fluff/sewer/prop in tile)
 			if(istype(prop, /obj/structure/fluff/sewer/barrel) || istype(prop, /obj/structure/fluff/sewer/trash_bags) || istype(prop, /obj/structure/fluff/sewer/pallet_stack))
-				TEST_ASSERT(prop.layer > TABLE_LAYER + 0.05 && prop.layer < ABOVE_MOB_LAYER, "[prop.type] is outside the waterline layers")
+				TEST_ASSERT(prop.layer > TABLE_LAYER + 0.05 && prop.layer < BELOW_MOB_LAYER, "[prop.type] is outside the waterline layers")
 		for(var/obj/effect/decal/sewer/pallet/pallet in tile)
 			TEST_ASSERT(pallet.layer < ABOVE_OPEN_TURF_LAYER, "The flat pallet should be on the floor")
 		var/obj/structure/sewer_pipe/valve/valve = locate() in tile
@@ -271,11 +271,26 @@
 	bed.add_liquid(/datum/reagent/water, 60, no_react = TRUE)
 	TEST_ASSERT_EQUAL(water.alpha, 216, "Easing must preserve the final 300 u tint")
 	bed.add_liquid(/datum/reagent/consumable/ethanol, 10, no_react = TRUE)
-	TEST_ASSERT(!motion_overlay(water, "ripple_") && !water.get_filter("water_front"), "The water animation survived a change to a mixed liquid")
-	TEST_ASSERT_NULL(locate(/obj/effect/abstract/water_crest) in water.vis_contents, "The mixture kept the advancing crest")
-	TEST_ASSERT_EQUAL(water.icon, initial(water.icon), "The mixture kept the water shore masks")
+	TEST_ASSERT(motion_overlay(water, "ripple_"), "A small addition to clear water erased its animation")
+	bed.add_liquid(/datum/reagent/consumable/milk, 500, no_react = TRUE)
+	TEST_ASSERT(!motion_overlay(water, "ripple_") && !water.get_filter("water_front"), "An opaque liquid kept the clear surface")
+	TEST_ASSERT_NULL(locate(/obj/effect/abstract/water_crest) in water.vis_contents, "The opaque mixture kept the advancing crest")
+	TEST_ASSERT_EQUAL(water.icon, initial(water.icon), "The opaque mixture kept the clear shore masks")
+	clear_liquid_test_tiles(tiles)
+
+	bed.add_liquid(/datum/reagent/blood, 120, no_react = TRUE)
+	var/obj/effect/abstract/liquid_turf/blood = bed.liquids
+	point = new
+	point.has_port = TRUE
+	point.x_flow = 80
+	blood.publish_flow(point)
+	TEST_ASSERT(motion_overlay(blood, "ripple_") && motion_overlay(blood, "flow"), "Flowing blood lost its waves")
+	blood.clear_current()
+	TEST_ASSERT_NULL(motion_overlay(blood, "flow"), "The blood current kept moving after the flow stopped")
+	TEST_ASSERT(motion_overlay(blood, "ripple_"), "Settled blood lost its ripples")
 
 /datum/unit_test/liquid_pool/water_motion/proc/motion_overlay(obj/effect/abstract/liquid_turf/water, prefix)
+	RETURN_TYPE(/mutable_appearance)
 	for(var/overlay as anything in water.overlays)
 		var/mutable_appearance/part = new(overlay)
 		// The emissive blocker uses the same water-* state as the absorption layer.

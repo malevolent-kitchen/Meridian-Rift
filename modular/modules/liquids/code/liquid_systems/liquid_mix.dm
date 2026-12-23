@@ -164,6 +164,9 @@
 		var/list/surface = get_liquid_surface(film || fractions)
 		look.surface_class = surface[1]
 		look.surface_detail = surface[2]
+		// Adding a trace of another reagent should not replace a whole pool's water tint.
+		if(!film && look.surface_class == LIQUID_SURFACE_CLEAR && fractions[/datum/reagent/water] > 0.5)
+			look.water_base = TRUE
 		look.color = mix_liquid_color(fractions, blood_color)
 		look.opacity = mix_opacity_from_reagent_list(fractions)
 	if(isnull(look.scaled_color))

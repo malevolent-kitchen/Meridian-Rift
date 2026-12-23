@@ -19,14 +19,21 @@ Water changes tint between these thresholds. Ripples and currents are visible by
 distort the submerged floor, enable **Deep water refraction** under **Gameplay**. This client setting
 defaults to off.
 
-Finite clear water uses [the animated surface](icons/obj/effects/water_motion.dmi) on any floor.
-The client loops a 4 × 4 field of ripples. Moving water adds one of two directional 3 × 3 fields of
-crests and foam. The floor retains its detail under a faint haze from scattered light. Shallow
-water uses one-unit shades. The tint blends independently toward each open neighbor on the
-same floor height. A separate animated waterline uses inset
-blending on the game plane to shade only the submerged pixels of objects and people. A changing
-current can turn or stop at constant depth. Chemical films retain their surface art and shared
-ocean turfs keep their own sprites.
+All finite liquids use an [animated waterline](icons/obj/effects/water_motion.dmi) to shade the
+submerged parts of objects. From ankle depth onward, waders carry their own line so it glides
+with them. Opaque liquids and surface films keep their own textures. Shared ocean turfs use
+their own sprites.
+
+Droplets take the colour of the last mixture touched, including custom blood colours. Plain water
+restores blue droplets. Ankle-deep liquid starts the effect and shallow puddles recolour existing
+drips. Wet characters keep dripping until they dry. Without wet stacks, the animation lasts four
+seconds after stepping out. Cosmetic droplets do not grant fire protection.
+
+Clear surfaces and translucent blood show ripples, directional currents, lamp reflections and optional refraction.
+The client loops a 4 × 4 field of ripples and two speeds of directional 3 × 3 crests. A current
+can turn or stop at constant depth. Clear mixtures that are more than half water keep the water
+tint. Shallow water uses one-unit shades that blend independently toward each open neighbor
+at the same floor height.
 
 Water tiles share finished appearances for each layer. A one-unit rise can change the tint and
 ripple strength while keeping the same waterline. A steady shallow current checks the depths
@@ -34,14 +41,16 @@ of its open neighbors before redrawing the blends. Connected tiles read their sh
 from the mixture, so the drawing order cannot affect the shade. Ripples first appear at 7 units
 and directional crests at 9. Thinner films still animate the tint and advancing edge.
 
-When water spreads onto a dry tile, the incoming flow moves a temporary [edge mask](icons/obj/effects/water_front.dmi)
-across it. A short crest follows the mask even before the water is fast enough to splash.
+When liquid spreads onto a dry tile, the tile stays transparent until its first tint is ready.
+The incoming flow moves a temporary [edge mask](icons/obj/effects/water_front.dmi) across it.
+On clear surfaces, a short crest follows the mask even before the liquid is fast enough to splash.
 The rate of rise determines the reveal time and the size of any spray. Animated shore masks
 clip the surface and the waterline. Each gradient fits in one half of a tile. The waterline also
 fits in the bottom half through level 15. When replacing the art, keep those bounds and keep
 that half opaque in every shore frame with both of its corners filled. The renderer skips
-clipping there. The nearest facing light fixture can cast an animated reflection
-up to four tiles along its axis. Changes in the lighting system also reach settled water.
+clipping there. The nearest facing light fixture with its tube on can cast an animated
+reflection up to four tiles along its axis. Switching to battery power removes the streak
+even in settled water.
 
 `COMSIG_LIQUID_PORT_TRANSFER` reports the actual amount committed at a port each step.
 After all ports and funnels finish, `SSliquids` sends `COMSIG_LIQUID_PORTS_FINISHED` with the completed flow step.

@@ -182,6 +182,10 @@
 #define LIQUID_SURFACE_TAR 7
 /// How many LIQUID_SURFACE_* classes there are.
 #define LIQUID_SURFACE_COUNT 7
+// @mod ADDITION START
+/// Surfaces that show ripples, reflected lights and the distorted floor beneath them.
+#define LIQUID_HAS_WAVES(surface) ((surface) == LIQUID_SURFACE_CLEAR || (surface) == LIQUID_SURFACE_BLOOD)
+// @mod ADDITION END
 
 // The pool's base art is one light grey, and each class's look was drawn over its own fill, so a pool's colour is its
 // reagent mix times its class's factor.

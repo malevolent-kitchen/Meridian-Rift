@@ -323,6 +323,7 @@
 
 /datum/status_effect/fire_handler/wet_stacks/on_remove()
 	. = ..()
+	owner.update_liquid_drips(wet = FALSE) // @mod ADDITION - Forced removal skips the final decay tick.
 	REMOVE_TRAIT(owner, TRAIT_IS_WET, TRAIT_STATUS_EFFECT(id))
 	if(HAS_TRAIT(owner, TRAIT_SLIPPERY_WHEN_WET))
 		no_longer_slippery()
@@ -351,10 +352,15 @@
 
 /datum/status_effect/fire_handler/wet_stacks/cache_stacks()
 	. = ..()
+	/* // @mod REMOVAL START - Keep the last liquid's colour while drying.
 	if(stacks > WET_STACKS_MINIMUM_VFX)
 		owner.add_shared_particles(/particles/droplets)
 	if(stacks <= WET_STACKS_MINIMUM_VFX)
 		owner.remove_shared_particles(/particles/droplets)
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	owner.update_liquid_drips(wet = stacks > WET_STACKS_MINIMUM_VFX)
+	// @mod ADDITION END
 
 /datum/status_effect/fire_handler/wet_stacks/tick(seconds_between_ticks)
 	var/decay = HAS_TRAIT(owner, TRAIT_WET_FOR_LONGER) ? -0.035 : -0.5

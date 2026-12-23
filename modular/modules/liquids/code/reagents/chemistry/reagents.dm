@@ -22,7 +22,7 @@
 
 /// Appearance of a reagent or a mixture by volume.
 /datum/liquid_reagent_look
-	/// TRUE for pure water with or without a surface film.
+	/// Use the water depth palette for water, a film on water, or a clear mixture of mostly water.
 	var/water_base = FALSE
 	/// A single reagent uses its type as the cache key. A mixture or custom blood color uses null.
 	var/single_type
@@ -445,13 +445,14 @@
 	liquid_fire_power = 4
 	liquid_fire_burnrate = LIQUID_FIRE_BURNRATE_HEAVY
 
+/// Blood darkens the floor but still lets the submerged pattern show through.
+/datum/reagent/blood
+	liquid_opacity = 0.6
+	liquid_surface = LIQUID_SURFACE_BLOOD
+
 /*
 *	OPAQUE REAGENTS
 */
-/datum/reagent/blood
-	liquid_opacity = 1
-	liquid_surface = LIQUID_SURFACE_BLOOD
-
 /datum/reagent/consumable/liquidgibs
 	liquid_opacity = 1
 	liquid_surface = LIQUID_SURFACE_OPAQUE

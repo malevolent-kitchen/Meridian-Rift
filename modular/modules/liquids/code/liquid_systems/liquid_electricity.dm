@@ -110,7 +110,7 @@
 /datum/status_effect/water_affected/proc/shock_circuit()
 	if(QDELETED(owner) || !isturf(owner.loc) || owner.incorporeal_move || HAS_TRAIT(owner, TRAIT_GODMODE))
 		return
-	if(!touching_liquid() || TIMER_COOLDOWN_RUNNING(owner, COOLDOWN_LIQUID_SHOCK))
+	if(!owner.touching_liquid() || TIMER_COOLDOWN_RUNNING(owner, COOLDOWN_LIQUID_SHOCK))
 		return
 	var/turf/tile = owner.loc
 	return tile.liquid_circuit()
