@@ -88,6 +88,12 @@ function saveChatMessages(): void {
 }
 */ // APHELION EDIT REMOVAL END
 // APHELION EDIT ADDITION START - CHAT_SETTINGS
+/** Save the completed edit without waiting for the next history autosave. */
+export function saveTabEdits(): void {
+  if (!store.get(chatLoadedAtom)) return;
+  saveChatState(store.get(allChatAtom));
+}
+
 /** The same history is used for periodic saves and a confirmed replacement. */
 export function chatHistorySnapshot() {
   return chatRenderer.messages

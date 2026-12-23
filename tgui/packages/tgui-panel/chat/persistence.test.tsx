@@ -20,6 +20,7 @@ import {
   highlightsAtom,
   settingsAtom,
   settingsLoadedAtom,
+  settingsVisibleAtom,
 } from '../settings/atoms';
 import { SettingsGeneral } from '../settings/SettingsGeneral';
 import { importChatSettings } from '../settings/settingsImExport';
@@ -31,6 +32,8 @@ import {
   currentPageIdAtom,
   mainPage,
 } from './atom';
+import { ChatPageSettings } from './ChatPageSettings';
+import { ChatTabs } from './ChatTabs';
 import { MAX_PERSISTED_MESSAGES, MESSAGE_SAVE_INTERVAL } from './constants';
 import { chatRenderer } from './renderer';
 import { useChatPersistence } from './use-chat-persistence';
@@ -120,12 +123,92 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  store.set(settingsVisibleAtom, false);
   mock.restore();
   Object.assign(window, { hubStorage: undefined });
   jest.useRealTimers();
 });
 
+function tabEditor() {
+  const view = render(
+    <Provider store={store}>
+      <ChatTabs />
+      <ChatPageSettings />
+    </Provider>,
+  );
+  const click = (element: Element) =>
+    act(async () => {
+      fireEvent.click(element);
+    });
+  return {
+    add: () => click(view.container.querySelector('.fa-plus')!),
+    click: (label: string) => click(view.getByText(label)),
+    move: (direction: 'left' | 'right') =>
+      click(view.container.querySelector(`.fa-angles-${direction}`)!),
+  };
+}
+
 describe('chat startup and persistence', () => {
+  it('saves channel clicks while the tab editor is still open between autosaves', async () => {
+    const { saved } = await mount({});
+    const editor = tabEditor();
+    await editor.add();
+    await act(async () => {
+      jest.advanceTimersByTime(MESSAGE_SAVE_INTERVAL);
+    });
+    const id = store.get(currentPageIdAtom);
+    const filters = () => saved('chat-state').pageById[id].acceptedTypes;
+    expect(filters().radio).toBe(false);
+
+    chatRenderer.messages.push({ type: 'ooc', text: 'New message' });
+    await editor.click('Radio');
+    expect(filters().radio).toBe(true);
+    await editor.click('OOC');
+    await editor.click('Local');
+    await editor.click('Radio');
+    expect(store.get(settingsVisibleAtom)).toBe(true);
+    expect(filters()).toMatchObject({
+      radio: false,
+      ooc: true,
+      localchat: true,
+    });
+    expect(saved('chat-messages')).toEqual([]);
+  });
+
+  it('saves a new tab, mute, reordering and removal without waiting for autosave', async () => {
+    const { saved } = await mount({ 'chat-state': tabs });
+    const editor = tabEditor();
+    await editor.add();
+    const id = store.get(currentPageIdAtom);
+    expect(saved('chat-state').pages).toEqual(['main', 'radio', id]);
+    await editor.click('Mute');
+    expect(saved('chat-state').pageById[id].hideUnreadCount).toBe(true);
+    await editor.move('left');
+    expect(saved('chat-state').pages).toEqual(['main', id, 'radio']);
+    await editor.move('right');
+    expect(saved('chat-state').pages).toEqual(['main', 'radio', id]);
+    await editor.click('Remove');
+    expect(saved('chat-state').pages).toEqual(['main', 'radio']);
+    expect(saved('chat-state').pageById[id]).toBeUndefined();
+    expect(saved('chat-state').currentPageId).toBe('main');
+    expect(saved('chat-messages')).toBeUndefined();
+  });
+
+  it('keeps the previous tabs safe when history is still loading during an edit', async () => {
+    const { saved, release } = await mount(
+      { 'chat-state': tabs },
+      'chat-messages',
+    );
+    const editor = tabEditor();
+    await editor.add();
+    await editor.click('OOC');
+    expect(saved('chat-state')).toEqual(tabs);
+    await act(async () => {
+      release();
+    });
+    expect(store.get(chatPagesAtom)).toEqual(['main', 'radio']);
+  });
+
   it('restores the panel and tabs and enables periodic saves', async () => {
     const { saved } = await mount({
       'panel-settings': settings,
@@ -259,6 +342,8 @@ describe('chat startup and persistence', () => {
       spyOn(console, 'error').mockImplementation(() => {});
       const { saved } = await mount({ 'chat-state': rejected });
       expect(store.get(chatPagesAtom)).toEqual(['main']);
+      await tabEditor().click('OOC');
+      expect(saved('chat-state')).toEqual(rejected);
       await act(async () => {
         jest.advanceTimersByTime(MESSAGE_SAVE_INTERVAL);
         roundrestart();
