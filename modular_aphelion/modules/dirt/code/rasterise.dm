@@ -63,13 +63,14 @@
  * "b" body, "c" core, "k" fleck, "g" glint.
  */
 /datum/dirt_pixels/proc/grid_text()
-	var/static/list/role_glyphs = list("h", "f", "b", "c", "k", "g")
-	var/list/glyphs = list()
-	for(var/role in roles)
-		glyphs += role ? role_glyphs[role] : "."
+	var/static/glyphs = ".hfbckg"
 	var/list/lines = list()
 	for(var/row in 0 to height - 1)
-		lines += jointext(glyphs, "", row * width + 1, (row + 1) * width + 1)
+		var/list/glyph_row = list()
+		for(var/column in 0 to width - 1)
+			var/role = roles[row * width + column + 1] || DIRT_ROLE_NONE
+			glyph_row += copytext(glyphs, role + 1, role + 2)
+		lines += jointext(glyph_row, "")
 	return jointext(lines, "\n")
 
 /// Returns list(1, 2, ... count), made once for each count. You should NEVER modify it.

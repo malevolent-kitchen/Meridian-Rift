@@ -3,11 +3,6 @@
 	test_flags = UNIT_TEST_MAP_TEST
 
 /datum/unit_test/cable_powernets/Run()
-	// APHELION EDIT ADDITION START - SMES output from the first machine cycle becomes available at the next powernet reset.
-	var/deadline = world.time + 30 SECONDS
-	UNTIL(SSmachines.times_fired >= 2 || world.time >= deadline)
-	TEST_ASSERT(SSmachines.times_fired >= 2, "Timed out waiting for roundstart power. SSmachines completed [SSmachines.times_fired] of 2 cycles.")
-	// APHELION EDIT ADDITION END
 	for(var/datum/powernet/powernets as anything in SSmachines.powernets)
 
 		//nodes (machines, which includes APCs and SMES)

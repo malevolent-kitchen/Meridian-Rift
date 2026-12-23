@@ -30,7 +30,7 @@
 	))
 
 	// We aren't planetary, so let's check area placements and ensure stuff lines up.
-	for(var/turf/open/space/iterated_turf in ALL_TURFS()) // APHELION EDIT CHANGE - Only space turfs matter here - ORIGINAL: for(var/turf/iterated_turf in ALL_TURFS())
+	for(var/turf/iterated_turf in ALL_TURFS())
 		var/area/turf_area = get_area(iterated_turf)
 		if(!isspaceturf(iterated_turf) || is_type_in_typecache(turf_area, excluded_area_typecache))
 			continue // Alright, so let's assume we have intended behavior. If something yorks, we'll get a bare `/area` (maploader?) or a mapper is doing something they shouldn't be doing.

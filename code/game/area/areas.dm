@@ -342,23 +342,7 @@ GLOBAL_LIST_EMPTY(teleportlocs)
 	// Do your damndest to keep turfs out of /area/space as a stepping stone
 	// That sucker gets HUGE and will make this take actual seconds
 	if (zlevel_to_clean <= length(turfs_by_zlevel) && zlevel_to_clean <= length(turfs_to_uncontain_by_zlevel))
-		// APHELION EDIT CHANGE START - ORIGINAL: turfs_by_zlevel[zlevel_to_clean] -= turfs_to_uncontain_by_zlevel[zlevel_to_clean]
-		var/list/contained = turfs_by_zlevel[zlevel_to_clean]
-		var/list/uncontained = turfs_to_uncontain_by_zlevel[zlevel_to_clean]
-		if (length(uncontained) < 100)
-			contained -= uncontained
-		else // Taking them out one by one searches the whole list every time, so go through it once instead
-			var/list/times_to_remove = list()
-			for (var/turf/leaving as anything in uncontained)
-				times_to_remove[leaving]++
-			var/kept = 0
-			for (var/turf/contained_turf as anything in contained)
-				if (times_to_remove[contained_turf])
-					times_to_remove[contained_turf]--
-				else
-					contained[++kept] = contained_turf
-			contained.len = kept
-		// APHELION EDIT CHANGE END
+		turfs_by_zlevel[zlevel_to_clean] -= turfs_to_uncontain_by_zlevel[zlevel_to_clean]
 
 	if (!_autoclean) // Removes empty lists from the end of this list
 		turfs_to_uncontain_by_zlevel[zlevel_to_clean] = list()
