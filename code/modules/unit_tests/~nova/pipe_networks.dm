@@ -126,3 +126,15 @@
 	TEST_ASSERT_NOTNULL(shuttle_pipe.parent, "The landed pipe has no network.")
 	TEST_ASSERT_EQUAL(shuttle_pipe.parent, station_pipe.parent, "The landed pipe did not join the station's network.")
 	TEST_ASSERT_EQUAL(vent.parents[1], shuttle_pipe.parent, "The vent next to the landed pipe was left with no network.")
+
+/// An unanchored circulator has no port for the pipe beside it, so the pipe must not connect to it either.
+/datum/unit_test/pipe_unanchored_circulator/Run()
+	var/obj/machinery/atmospherics/components/binary/circulator/circulator = EASY_ALLOCATE()
+	var/obj/machinery/atmospherics/pipe/smart/pipe = allocate(/obj/machinery/atmospherics/pipe/smart, get_step(run_loc_floor_bottom_left, EAST))
+	circulator.set_anchored(FALSE)
+	pipe.atmos_init()
+	TEST_ASSERT(!(circulator in pipe.nodes), "The pipe connected to an unanchored circulator.")
+	circulator.set_anchored(TRUE)
+	circulator.atmos_init()
+	pipe.atmos_init()
+	TEST_ASSERT(circulator in pipe.nodes, "The pipe did not connect to an anchored circulator.")
