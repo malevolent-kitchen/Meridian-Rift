@@ -5,6 +5,7 @@ import {
   type StorageImplementation,
   storage,
 } from 'common/storage';
+import { atom, useAtom, useAtomValue } from 'jotai'; // APHELION EDIT ADDITION - CHAT_SETTINGS
 import { useEffect, useState } from 'react';
 import {
   Box,
@@ -21,6 +22,10 @@ import {
 } from 'tgui-core/components';
 import { toFixed } from 'tgui-core/math';
 import { capitalize } from 'tgui-core/string';
+// APHELION EDIT ADDITION START - CHAT_SETTINGS
+import { chatLoadedAtom } from '../chat/atom';
+import { chatHistorySnapshot } from '../chat/helpers';
+// APHELION EDIT ADDITION END
 import { chatRenderer } from '../chat/renderer';
 import { FONTS, THEMES } from './constants';
 import { resetPaneSplitters, setEditPaneSplitters } from './scaling';
@@ -182,6 +187,9 @@ export function SettingsGeneral(props) {
         </LabeledList.Item>
         <LabeledList.Item label="Storage">
           <StorageIndicator />
+          {/* APHELION EDIT ADDITION START - CHAT_SETTINGS */}
+          <HistoryRecovery />
+          {/* APHELION EDIT ADDITION END */}
         </LabeledList.Item>
       </LabeledList>
       <Divider />
@@ -228,6 +236,47 @@ export function SettingsGeneral(props) {
   );
 }
 
+// APHELION EDIT ADDITION START - CHAT_SETTINGS
+// Keep the verification state if the player closes and reopens Settings.
+const recoveryAtom = atom<'idle' | 'saving' | 'failed' | 'saved'>('idle');
+
+function HistoryRecovery() {
+  const loaded = useAtomValue(chatLoadedAtom);
+  const [status, setStatus] = useAtom(recoveryAtom);
+  if (!loaded) return null;
+  if (status === 'saving') return <Box>Checking saved history...</Box>;
+  if (status === 'saved') {
+    return <Box color="good">Chat history saving resumed.</Box>;
+  }
+  if (!storage.canReplaceChatHistory()) return null;
+
+  return (
+    <Box mt={0.5} color="average" maxWidth="max(12em, 100vw - 17em)">
+      {status === 'failed'
+        ? "Couldn't verify the new history. Saving is still paused."
+        : 'Replace the old log with messages from this session? This cannot be undone. Tabs and settings stay unchanged.'}
+      <Box mt={0.5}>
+        <Button.Confirm
+          icon="save"
+          confirmContent="Overwrite old history?"
+          onClick={async (event) => {
+            // Holding Enter or Space must not confirm an overwrite.
+            if (event.repeat) return;
+            setStatus('saving');
+            const saved = await storage.replaceChatHistory(
+              chatHistorySnapshot(),
+            );
+            setStatus(saved ? 'saved' : 'failed');
+          }}
+        >
+          Replace saved history
+        </Button.Confirm>
+      </Box>
+    </Box>
+  );
+}
+
+// APHELION EDIT ADDITION END
 function StorageIndicator() {
   const [impl, setImpl] = useState<StorageImplementation | null>(null);
 

@@ -9,7 +9,7 @@ import {
   mock,
   spyOn,
 } from 'bun:test';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { StorageProxy, storage } from 'common/storage';
 import { Provider } from 'jotai';
 import { roundrestart } from '../events/handlers/roundrestart';
@@ -21,6 +21,7 @@ import {
   settingsAtom,
   settingsLoadedAtom,
 } from '../settings/atoms';
+import { SettingsGeneral } from '../settings/SettingsGeneral';
 import { importChatSettings } from '../settings/settingsImExport';
 import { useSettings } from '../settings/use-settings';
 import {
@@ -30,7 +31,7 @@ import {
   currentPageIdAtom,
   mainPage,
 } from './atom';
-import { MESSAGE_SAVE_INTERVAL } from './constants';
+import { MAX_PERSISTED_MESSAGES, MESSAGE_SAVE_INTERVAL } from './constants';
 import { chatRenderer } from './renderer';
 import { useChatPersistence } from './use-chat-persistence';
 
@@ -137,6 +138,78 @@ describe('chat startup and persistence', () => {
     });
     expect(saved('chat-messages')).toEqual([]);
     expect(saved('chat-state').pages).toEqual(['main', 'radio']);
+  });
+
+  it('restores saved messages and the divider without replaying old storage warnings', async () => {
+    const line = { type: 'ooc', text: 'hello' };
+    await mount({
+      'chat-state': tabs,
+      'chat-messages': [
+        { type: 'internal/storage', html: '<div>Old warning</div>' },
+        line,
+      ],
+    });
+    expect(chatRenderer.queue).toEqual([
+      line,
+      expect.objectContaining({ type: 'internal/reconnected' }),
+    ]);
+  });
+
+  it('keeps new storage warnings out of autosaves and restart saves', async () => {
+    const { saved } = await mount({ 'chat-state': tabs });
+    const line = { type: 'ooc', text: 'hello', createdAt: 1 };
+    const history = Array.from({ length: MAX_PERSISTED_MESSAGES }, (_, i) => ({
+      ...line,
+      createdAt: i,
+    }));
+    chatRenderer.messages.push(...history, {
+      type: 'internal/storage',
+      text: 'Current warning',
+      createdAt: 2,
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(MESSAGE_SAVE_INTERVAL);
+    });
+    expect(saved('chat-messages')).toEqual(history);
+    await act(async () => {
+      roundrestart();
+    });
+    expect(saved('chat-messages')).toEqual(history);
+    expect(chatRenderer.messages).toHaveLength(history.length + 1);
+  });
+
+  it('requires a separate confirmation to replace history with this session', async () => {
+    await mount({ 'chat-state': tabs });
+    spyOn(storage, 'canReplaceChatHistory').mockReturnValue(true);
+    const replace = spyOn(storage, 'replaceChatHistory').mockResolvedValue(
+      true,
+    );
+    chatRenderer.messages.push(
+      { type: 'internal/storage', text: 'Warning' },
+      { type: 'ooc', text: 'New line' },
+    );
+    const menu = render(
+      <Provider store={store}>
+        <SettingsGeneral />
+      </Provider>,
+    );
+    const button = () => menu.getByText('Replace saved history');
+    fireEvent.keyDown(button(), { key: 'Enter' });
+    fireEvent.keyDown(menu.getByText('Overwrite old history?'), {
+      key: 'Enter',
+      repeat: true,
+    });
+    expect(replace).not.toHaveBeenCalled();
+    fireEvent.click(button());
+    expect(replace).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(menu.getByText('Overwrite old history?'));
+    });
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith([
+      expect.objectContaining({ type: 'ooc', text: 'New line' }),
+    ]);
+    expect(menu.queryByText('Chat history saving resumed.')).toBeTruthy();
   });
 
   it('keeps defaults in memory until the player chooses settings', async () => {

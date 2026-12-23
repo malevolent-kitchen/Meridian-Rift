@@ -45,11 +45,20 @@ const testHubStorage = testGeneric(
 );
 
 const STORAGE_CDN_TIMEOUT = 5000;
-const persistedStorageKeys = ['panel-settings', 'chat-state', 'chat-messages'];
+// APHELION EDIT CHANGE START - CHAT_SETTINGS
+// ORIGINAL: const persistedStorageKeys = ['panel-settings', 'chat-state', 'chat-messages'];
+const chatDataLabels = new Map([
+  ['panel-settings', 'chat settings'],
+  ['chat-state', 'chat tabs'],
+  ['chat-messages', 'chat history'],
+]);
+const persistedStorageKeys = [...chatDataLabels.keys()];
+// APHELION EDIT CHANGE END
 // const legacyHubMigrationKeys = ['panel-settings']; // APHELION EDIT REMOVAL - CHAT_SETTINGS
 // APHELION EDIT ADDITION START - CHAT_SETTINGS
-/** What one try at a read returns if the iframe errored or didn't answer in time */
+/** A missing reply and an explicit read error are both different from an empty key. */
 const NO_ANSWER = Symbol('no answer');
+const READ_ERROR = Symbol('read error');
 /** A damaged Meridian save can be replaced, but must never trigger a legacy import. */
 const INVALID_JSON = Symbol('invalid JSON');
 /** The key the panel's settings are saved under */
@@ -145,18 +154,24 @@ export class IFrameIndexedDbBackend implements StorageBackend {
 
   private documentElement: HTMLIFrameElement;
   private iframeWindow: Window;
+  /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
   private onReadTimeout: (key: string) => void;
   // keys we asked for but never heard back about. this is like, so we can differientate them from "keys that just had no value at all"
   private unreadKeys = new Set<string>();
-  // APHELION EDIT ADDITION START - CHAT_SETTINGS
-  /** Whether a failed read gets a second try. Turned off after a read fails twice, since the store's likely down */
-  private retryReads = true;
-  // APHELION EDIT ADDITION END
 
   constructor(onReadTimeout: (key: string) => void) {
     this.impl = IMPL_IFRAME_INDEXED_DB;
     this.onReadTimeout = onReadTimeout;
   }
+  */ // APHELION EDIT REMOVAL END
+  // APHELION EDIT ADDITION START - CHAT_SETTINGS
+  private unreadKeys = new Map<string, 'pending' | 'timeout' | 'error'>();
+  private nextRequestId = 0;
+
+  constructor() {
+    this.impl = IMPL_IFRAME_INDEXED_DB;
+  }
+  // APHELION EDIT ADDITION END
 
   async ready(): Promise<boolean | null> {
     const iframe = document.createElement('iframe');
@@ -212,19 +227,20 @@ export class IFrameIndexedDbBackend implements StorageBackend {
   // APHELION EDIT ADDITION START - CHAT_SETTINGS
   /** Returns the saved value, or undefined if nothing's saved or the store didn't answer */
   async get(key: string): Promise<any> {
-    // the key counts as unread until we get an answer, so nothing saves over it while we wait
-    this.unreadKeys.add(key);
-    let value = await this.ask(key);
-    // a store that was only slow usually answers the second time
-    if (value === NO_ANSWER && this.retryReads) value = await this.ask(key);
-    if (value === NO_ANSWER) {
-      // warn only the first time a read fails both tries
-      if (this.retryReads) this.onReadTimeout(key);
-      this.retryReads = false;
-      return undefined;
+    // A failed migration check or unrelated read must not cost chat its retry.
+    this.unreadKeys.set(key, 'pending');
+    let previousId: number | undefined;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const requestId = ++this.nextRequestId;
+      const value = await this.ask(key, requestId, previousId);
+      if (value !== NO_ANSWER && value !== READ_ERROR) {
+        this.unreadKeys.delete(key);
+        return value;
+      }
+      if (value === NO_ANSWER) previousId = requestId;
+      this.unreadKeys.set(key, value === NO_ANSWER ? 'timeout' : 'error');
     }
-    this.unreadKeys.delete(key);
-    return value;
+    return undefined;
   }
 
   /** Lets `key` be saved even though it couldn't be read */
@@ -232,9 +248,8 @@ export class IFrameIndexedDbBackend implements StorageBackend {
     this.unreadKeys.delete(key);
   }
 
-  /** Whether we asked for `key` and the store didn't answer */
-  isUnread(key: string): boolean {
-    return this.unreadKeys.has(key);
+  unreadReason(key: string) {
+    return this.unreadKeys.get(key);
   }
 
   /** Throws out the iframe that didn't load and tries a new one */
@@ -243,19 +258,36 @@ export class IFrameIndexedDbBackend implements StorageBackend {
     return this.ready();
   }
 
-  private async ask(key: string): Promise<any> {
+  private async ask(
+    key: string,
+    requestId: number,
+    previousId?: number,
+  ): Promise<any> {
     // APHELION EDIT ADDITION END
     const promise = new Promise((resolve) => {
       const listener = (message: MessageEvent) => {
+        /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
         if (
           message.source === this.iframeWindow &&
           message.data.key &&
           message.data.key === key
         ) {
+        */ // APHELION EDIT REMOVAL END
+        // APHELION EDIT ADDITION START - CHAT_SETTINGS
+        const reply = message.data;
+        if (message.source !== this.iframeWindow || reply?.key !== key) return;
+        // A slow success can still complete this read during its retry. A late
+        // error cannot fail the retry. Older hosted iframes only echo the key.
+        if (
+          reply.requestId === undefined ||
+          reply.requestId === requestId ||
+          (reply.requestId === previousId && !('error' in reply))
+        ) {
+          // APHELION EDIT ADDITION END
           clearTimeout(timeout);
           window.removeEventListener('message', listener);
           // this.unreadKeys.delete(key); // APHELION EDIT REMOVAL - CHAT_SETTINGS
-          resolve('error' in message.data ? NO_ANSWER : message.data.value); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: resolve(message.data.value);
+          resolve('error' in reply ? READ_ERROR : reply.value); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: resolve(message.data.value);
         }
       };
       const timeout = setTimeout(() => {
@@ -270,7 +302,7 @@ export class IFrameIndexedDbBackend implements StorageBackend {
       window.addEventListener('message', listener);
     });
 
-    this.iframeWindow.postMessage({ type: 'get', key: key }, '*');
+    this.iframeWindow.postMessage({ type: 'get', key, requestId }, '*'); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: this.iframeWindow.postMessage({ type: 'get', key: key }, '*');
     return promise;
   }
 
@@ -313,6 +345,8 @@ export class StorageProxy {
   // BYOND leaves a handle behind after disabling storage. Check it only at startup.
   private readonly hubStartedOn = testHubStorage();
   private settingsBackupTimer?: ReturnType<typeof setTimeout>;
+  /** Only a failed history load can offer a player-confirmed replacement. */
+  private unreadHistory?: IFrameIndexedDbBackend;
   private loadedTabs?: unknown;
   private lastTabs?: unknown;
   // APHELION EDIT ADDITION END
@@ -348,12 +382,7 @@ export class StorageProxy {
         if ((await iframe.ready()) === true) {
         */ // APHELION EDIT REMOVAL END
         // APHELION EDIT ADDITION START - CHAT_SETTINGS
-        const iframe = new IFrameIndexedDbBackend(() =>
-          this.log(
-            'warn',
-            "Some of your saved chat data didn't load in time. Using defaults for now, and not saving over what you had.",
-          ),
-        );
+        const iframe = new IFrameIndexedDbBackend();
 
         if (
           (await iframe.ready()) === true ||
@@ -502,12 +531,12 @@ export class StorageProxy {
   /** Only a completely empty, readable store can inherit the old shared key. */
   private async migrate(iframe: IFrameIndexedDbBackend): Promise<void> {
     const marker = 'byondstorage-migrated';
-    if ((await iframe.get(marker)) || iframe.isUnread(marker)) return;
+    if ((await iframe.get(marker)) || iframe.unreadReason(marker)) return;
 
     const values = await Promise.all(
       persistedStorageKeys.map((key) => iframe.get(key)),
     );
-    if (persistedStorageKeys.some((key) => iframe.isUnread(key))) return;
+    if (persistedStorageKeys.some((key) => iframe.unreadReason(key))) return;
 
     if (values.every((value) => value === undefined)) {
       const settings = await this.withHubStorage(readHubSettings);
@@ -549,6 +578,7 @@ export class StorageProxy {
     if (pending) return pending;
 
     this.writable.delete(key);
+    if (key === 'chat-messages') this.unreadHistory = undefined;
     const read = this.getStored(key).finally(() => this.loading.delete(key));
     this.loading.set(key, read);
     return read;
@@ -574,7 +604,13 @@ export class StorageProxy {
       }
 
       if (backend instanceof IFrameIndexedDbBackend) {
-        if (backend.isUnread(key)) return undefined;
+        // Only a failed load affects the player. Migration probes are advisory.
+        const reason = backend.unreadReason(key);
+        if (reason) {
+          if (key === 'chat-messages') this.unreadHistory = backend;
+          this.reportReadFailure(key, reason === 'timeout');
+          return undefined;
+        }
         if (key === SETTINGS_KEY && value !== undefined) {
           this.backUpSettings(value, true);
         } else if (backupKey && value === undefined) {
@@ -594,19 +630,38 @@ export class StorageProxy {
       }
 
       if (value === INVALID_JSON) {
-        this.log(
-          'warn',
-          'Some of your saved chat data was unreadable, so that part is starting fresh.',
-        );
+        const label = chatDataLabels.get(key);
+        if (label) {
+          this.log(
+            'warn',
+            `Your saved copy of ${label} was unreadable. Starting fresh.`,
+          );
+        }
         value = undefined;
       }
       if (backupKey === TAB_BACKUP_KEY) this.loadedTabs = value;
       if (persistedStorageKeys.includes(key)) this.writable.add(key);
       return value;
     } catch {
-      this.log('warn', `Couldn't read '${key}'. Your saved copy will be kept.`);
+      this.reportReadFailure(key);
       return undefined;
     }
+  }
+
+  private reportReadFailure(key: string, timedOut = false): void {
+    const label = chatDataLabels.get(key);
+    if (!label) return;
+    const problem = timedOut
+      ? `Timed out loading your ${label}.`
+      : `Couldn't load your ${label}.`;
+    let effect =
+      'Your saved copy is protected. Changes will only last this session.';
+    if (key === 'chat-messages') {
+      effect = this.unreadHistory
+        ? 'Saving was paused to protect your old log. See Settings > General.'
+        : "New messages won't be saved this session.";
+    }
+    this.log('warn', `${problem} ${effect}`);
   }
 
   private backUpSettings(settings: unknown, onlyFilling = false): void {
@@ -635,6 +690,32 @@ export class StorageProxy {
       if (onlyFilling && hasSavedValue(backup)) return;
       if (!isEqual(backup, value)) await hub.set(key, value);
     });
+  }
+
+  canReplaceChatHistory(): boolean {
+    return !!this.unreadHistory;
+  }
+
+  /** Called only after the player confirms replacing the history that failed to load. */
+  async replaceChatHistory(messages: unknown[]): Promise<boolean> {
+    const iframe = this.unreadHistory;
+    if (!iframe) return false;
+    this.unreadHistory = undefined;
+    const key = 'chat-messages';
+    try {
+      // Send one replacement without enabling periodic saves or deleting first.
+      // Posting a write does not confirm that IndexedDB committed it.
+      iframe.markRead(key);
+      await iframe.set(key, messages);
+      if (isEqual(await iframe.get(key), messages)) {
+        this.writable.add(key);
+        return true;
+      }
+    } catch {
+      // An unavailable iframe can also reject the request before it is sent.
+    }
+    this.unreadHistory = iframe;
+    return false;
   }
 
   preventSaving(key: string): void {

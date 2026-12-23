@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { store } from '../events/store';
 import { settingsLoadedAtom } from '../settings/atoms';
 import { chatLoadedAtom, currentPageAtom, versionAtom } from './atom';
-import { MESSAGE_SAVE_INTERVAL } from './constants';
+import { MESSAGE_SAVE_INTERVAL, MESSAGE_TYPE_STORAGE } from './constants'; // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: import { MESSAGE_SAVE_INTERVAL } from './constants';
 import { saveChatToStorage } from './helpers';
 import { startChatStateMigration } from './migration';
 import { createMessage } from './model';
@@ -26,7 +26,7 @@ function showStorageProblem(message: string): void {
   chatRenderer.processBatch(
     [
       createMessage({
-        type: 'internal/storage',
+        type: MESSAGE_TYPE_STORAGE, // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: type: 'internal/storage',
         html: box.outerHTML,
       }),
     ],
@@ -99,7 +99,10 @@ export function useChatPersistence() {
       // handleMessages(messages); // APHELION EDIT REMOVAL - CHAT_SETTINGS
       // APHELION EDIT ADDITION START - CHAT_SETTINGS - A corrupt history must not stop valid tabs from loading.
       try {
-        handleMessages(messages);
+        // Older clients saved storage warnings as part of chat history.
+        handleMessages(
+          messages.filter((message) => message.type !== MESSAGE_TYPE_STORAGE),
+        );
       } catch {
         showStorageProblem("Couldn't restore your chat history.");
       }

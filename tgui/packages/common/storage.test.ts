@@ -1,5 +1,5 @@
 // THIS IS AN APHELION UI FILE
-import { afterEach, describe, expect, it, jest, mock, spyOn } from 'bun:test';
+import { afterEach, describe, expect, it, jest, spyOn } from 'bun:test';
 import {
   IFrameIndexedDbBackend,
   IMPL_IFRAME_INDEXED_DB,
@@ -31,6 +31,7 @@ function fakeIframe(answer: (key: string) => Reply | Promise<Reply>) {
     postMessage: async (message: {
       type: string;
       key: string;
+      requestId?: number;
       value?: unknown;
     }) => {
       if (message.type === 'set') {
@@ -42,7 +43,7 @@ function fakeIframe(answer: (key: string) => Reply | Promise<Reply>) {
       const reply = await answer(message.key);
       window.dispatchEvent(
         new MessageEvent('message', {
-          data: { key: message.key, ...reply },
+          data: { key: message.key, requestId: message.requestId, ...reply },
           source: frame as unknown as Window,
         }),
       );
@@ -52,11 +53,10 @@ function fakeIframe(answer: (key: string) => Reply | Promise<Reply>) {
 }
 
 function backendOver(answer: (key: string) => Reply | Promise<Reply>) {
-  const onReadTimeout = mock(() => {});
-  const backend = new IFrameIndexedDbBackend(onReadTimeout);
+  const backend = new IFrameIndexedDbBackend();
   const frame = fakeIframe(answer);
   Object.assign(backend, { iframeWindow: frame });
-  return { backend, seen: frame.seen, onReadTimeout };
+  return { backend, seen: frame.seen };
 }
 
 /** Moves the fake clock past each read timeout until `read` settles */
@@ -84,7 +84,7 @@ describe('iframe storage reads', () => {
     const head = spyOn(globalThis, 'fetch').mockRejectedValue(
       new Error('HEAD unavailable'),
     );
-    const backend = new IFrameIndexedDbBackend(() => {});
+    const backend = new IFrameIndexedDbBackend();
     try {
       const ready = backend.ready();
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -123,7 +123,7 @@ describe('iframe storage reads', () => {
   });
 
   it('asks again when a read fails once', async () => {
-    const { backend, seen, onReadTimeout } = backendOver(() =>
+    const { backend, seen } = backendOver(() =>
       seen.gets === 1
         ? { error: 'InvalidStateError' }
         : { value: { fontSize: 16 } },
@@ -131,26 +131,88 @@ describe('iframe storage reads', () => {
 
     expect(await backend.get('panel-settings')).toEqual({ fontSize: 16 });
     expect(seen.gets).toBe(2);
-    expect(onReadTimeout).not.toHaveBeenCalled();
+    expect(backend.unreadReason('panel-settings')).toBeUndefined();
     await backend.set('panel-settings', {});
     expect(seen.writes).toEqual(['panel-settings']);
   });
 
-  it('never saves over a key the store did not answer for, and warns once', async () => {
+  it('ignores a late error from a timed-out attempt while retrying', async () => {
     jest.useFakeTimers();
-    const { backend, seen, onReadTimeout } = backendOver(
-      () => new Promise(() => {}),
+    const replies: Array<(reply: Reply) => void> = [];
+    const { backend } = backendOver(
+      () => new Promise((resolve) => replies.push(resolve)),
     );
+    const read = backend.get('chat-state');
+    jest.advanceTimersByTime(5000);
+    for (let tick = 0; tick < 10; tick++) await Promise.resolve();
+    expect(replies).toHaveLength(2);
+    replies[0]({ error: 'InvalidStateError' });
+    replies[1]({ value: { pages: ['main', 'radio'] } });
+    expect(await read).toEqual({ pages: ['main', 'radio'] });
+  });
+
+  it('accepts a slow first success while the same read is retrying', async () => {
+    jest.useFakeTimers();
+    const { backend, seen } = backendOver(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve({ value: 42 }), 6000),
+        ),
+    );
+    const read = backend.get('chat-messages');
+    jest.advanceTimersByTime(5000);
+    for (let tick = 0; tick < 10; tick++) await Promise.resolve();
+    jest.advanceTimersByTime(1000);
+    for (let tick = 0; tick < 10; tick++) await Promise.resolve();
+    jest.advanceTimersByTime(4000);
+    expect(await read).toBe(42);
+    expect(seen.gets).toBe(2);
+  });
+
+  it('does not accept an old probe reply as an answer to a new read', async () => {
+    jest.useFakeTimers();
+    const replies: Array<(reply: Reply) => void> = [];
+    const { backend, seen } = backendOver(
+      () => new Promise((resolve) => replies.push(resolve)),
+    );
+    expect(await timeOut(backend.get('chat-state'))).toBeUndefined();
+    const read = backend.get('chat-state');
+    replies[0]({ value: undefined });
+    replies[1]({ value: undefined });
+    replies[2]({ value: 'current' });
+    expect(await read).toBe('current');
+    expect(seen.gets).toBe(3);
+  });
+
+  it('still reads from a hosted iframe that only echoes the key', async () => {
+    const backend = new IFrameIndexedDbBackend();
+    const frame = {
+      postMessage: ({ key }: { key: string }) =>
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            source: frame as unknown as Window,
+            data: { key, value: 'legacy' },
+          }),
+        ),
+    };
+    Object.assign(backend, { iframeWindow: frame });
+    expect(await backend.get('chat-state')).toBe('legacy');
+  });
+
+  it('protects each unanswered key and retries it once', async () => {
+    jest.useFakeTimers();
+    const { backend, seen } = backendOver(() => new Promise(() => {}));
 
     expect(await timeOut(backend.get('panel-settings'))).toBeUndefined();
     expect(seen.gets).toBe(2);
     await backend.set('panel-settings', {});
     expect(seen.writes).toEqual([]);
 
-    // after that, a store that's down only gets one try per read
     expect(await timeOut(backend.get('chat-state'))).toBeUndefined();
-    expect(seen.gets).toBe(3);
-    expect(onReadTimeout).toHaveBeenCalledTimes(1);
+    expect(seen.gets).toBe(4);
+    expect(backend.unreadReason('chat-state')).toBe('timeout');
+    await backend.set('chat-state', {});
+    expect(seen.writes).toEqual([]);
   });
 });
 
@@ -169,7 +231,7 @@ describe('importing settings from byondstorage', () => {
    * A proxy over an iframe store that answers like `answer`. byondstorage
    * holds another server's settings, left from when all servers shared it.
    */
-  async function proxyOver(answer: (key: string) => Reply) {
+  async function proxyOver(answer: (key: string) => Reply | Promise<Reply>) {
     byond.storageCdn = 'https://cdn.invalid/iframe.html';
     Object.assign(window, {
       hubStorage: {
@@ -192,7 +254,12 @@ describe('importing settings from byondstorage', () => {
     const warnings = warningsFrom(proxy);
     // resolves once the backend is picked, and picking it runs the byondstorage import
     await proxy.getImpl();
-    return { proxy, writes: frame.seen.writes, warnings };
+    return {
+      proxy,
+      writes: frame.seen.writes,
+      saved: frame.seen.saved,
+      warnings,
+    };
   }
 
   it('does not import into a store that did not answer', async () => {
@@ -200,8 +267,58 @@ describe('importing settings from byondstorage', () => {
       error: 'InvalidStateError',
     }));
     expect(writes).toEqual([]);
-    expect(warnings).toHaveLength(1);
+    expect(warnings).toEqual([]);
   });
+
+  it('does not warn about a failed probe when the actual load succeeds', async () => {
+    let historyReads = 0;
+    const { proxy, writes, warnings } = await proxyOver((key) => {
+      if (key !== 'chat-messages') return {};
+      if (++historyReads <= 2) return { error: 'InvalidStateError' };
+      return { value: [{ text: 'hello' }] };
+    });
+    expect(writes).toEqual([]);
+    expect(await proxy.get('chat-messages')).toEqual([{ text: 'hello' }]);
+    expect(warnings).toEqual([]);
+  });
+
+  for (const other of [
+    'byondstorage-migrated',
+    'telemetry',
+    'tgui-commandbar-mode',
+  ]) {
+    it(`keeps the tab retry after a failed ${other} read`, async () => {
+      let tries = 0;
+      const { proxy, warnings } = await proxyOver((key) => {
+        if (key === other) return { error: 'InvalidStateError' };
+        if (key === 'byondstorage-migrated') return { value: true };
+        if (++tries === 1) return { error: 'InvalidStateError' };
+        return { value: { pages: ['main', 'radio'] } };
+      });
+      if (other !== 'byondstorage-migrated') await proxy.get(other);
+      expect(await proxy.get('chat-state')).toEqual({
+        pages: ['main', 'radio'],
+      });
+      expect(warnings).toEqual([]);
+    });
+  }
+
+  for (const [failed, label] of [
+    ['panel-settings', 'settings'],
+    ['chat-state', 'tabs'],
+    ['chat-messages', 'history'],
+  ]) {
+    it(`names only the failed ${label} read and keeps that key protected`, async () => {
+      const { proxy, writes, warnings } = await proxyOver((key) =>
+        key === failed ? { error: 'InvalidStateError' } : { value: true },
+      );
+      const keys = ['panel-settings', 'chat-state', 'chat-messages'];
+      await Promise.all(keys.map((key) => proxy.get(key)));
+      for (const key of keys) await proxy.set(key, {});
+      expect(writes).toEqual(keys.filter((key) => key !== failed));
+      expect(warnings).toEqual([expect.stringContaining(label)]);
+    });
+  }
 
   for (const missing of [
     'byondstorage-migrated',
@@ -216,6 +333,72 @@ describe('importing settings from byondstorage', () => {
       expect(writes).toEqual([]);
     });
   }
+
+  it('only offers replacement after an actual failed history load', async () => {
+    const { proxy, writes } = await proxyOver((key) =>
+      key === 'chat-state' ? { error: 'InvalidStateError' } : {},
+    );
+    expect(await proxy.replaceChatHistory([])).toBe(false);
+    await proxy.get('chat-state');
+    await proxy.get('chat-messages');
+    expect(proxy.canReplaceChatHistory()).toBe(false);
+    expect(await proxy.replaceChatHistory([])).toBe(false);
+    expect(writes).toEqual([]);
+  });
+
+  it('resumes history saves only after verifying the confirmed replacement', async () => {
+    const key = 'chat-messages';
+    const current = [{ text: 'this session' }];
+    let verify: (reply: Reply) => void = () => {};
+    let failed = true;
+    const { proxy, writes, saved } = await proxyOver((readKey) => {
+      if (readKey !== key) return { value: true };
+      if (failed) return { error: 'InvalidStateError' };
+      return new Promise((resolve) => {
+        verify = resolve;
+      });
+    });
+    await proxy.get(key);
+    expect(proxy.canReplaceChatHistory()).toBe(true);
+    await proxy.set(key, []);
+    expect(writes).toEqual([]);
+    failed = false;
+    const attempt = proxy.replaceChatHistory(current);
+    expect(await proxy.replaceChatHistory([])).toBe(false);
+    await proxy.set(key, []);
+    expect(saved[key]).toEqual(current);
+    verify({ value: [{ text: 'old log' }] });
+    expect(await attempt).toBe(false);
+    await proxy.set(key, []);
+    expect(writes).toEqual([key]);
+    expect(proxy.canReplaceChatHistory()).toBe(true);
+
+    const retry = proxy.replaceChatHistory(current);
+    await proxy.set(key, []);
+    verify({ value: structuredClone(saved[key]) });
+    expect(await retry).toBe(true);
+    expect(proxy.canReplaceChatHistory()).toBe(false);
+    await proxy.set(key, [{ text: 'next message' }]);
+    expect(writes).toEqual([key, key, key]);
+    const reconnect = await proxyOver((readKey) => ({ value: saved[readKey] }));
+    expect(await reconnect.proxy.get(key)).toEqual([{ text: 'next message' }]);
+    expect(reconnect.warnings).toEqual([]);
+  });
+
+  it('keeps history protected if replacement verification times out', async () => {
+    jest.useFakeTimers();
+    const { proxy, writes, warnings } = await proxyOver((key) =>
+      key === 'chat-messages' ? new Promise(() => {}) : { value: true },
+    );
+    await timeOut(proxy.get('chat-messages'));
+    expect(warnings).toEqual([
+      expect.stringContaining('Timed out loading your chat history'),
+    ]);
+    expect(await timeOut(proxy.replaceChatHistory([]))).toBe(false);
+    await proxy.set('chat-messages', []);
+    expect(writes).toEqual(['chat-messages']);
+    expect(proxy.canReplaceChatHistory()).toBe(true);
+  });
 
   it('imports into a store that answered it is empty', async () => {
     const { writes, warnings } = await proxyOver(() => ({ value: undefined }));

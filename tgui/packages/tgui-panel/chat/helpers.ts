@@ -8,7 +8,7 @@ import {
   currentPageAtom,
   scrollTrackingAtom,
 } from './atom';
-import { MAX_PERSISTED_MESSAGES } from './constants';
+import { MAX_PERSISTED_MESSAGES, MESSAGE_TYPE_STORAGE } from './constants'; // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: import { MAX_PERSISTED_MESSAGES } from './constants';
 import { canPageAcceptType, serializeMessage } from './model';
 import { chatRenderer } from './renderer';
 import type { StoredChatSettings } from './types';
@@ -68,11 +68,12 @@ export function saveChatToStorage(): void {
   // A round restart can arrive between the two reads and applying the tabs.
   if (!store.get(chatLoadedAtom)) return;
   // APHELION EDIT ADDITION END
-  saveChatMessages();
+  storage.set('chat-messages', chatHistorySnapshot()); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: saveChatMessages();
   const allChat = store.get(allChatAtom);
   saveChatState(allChat);
 }
 
+/* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
 function saveChatMessages(): void {
   const fromIndex = Math.max(
     0,
@@ -85,6 +86,16 @@ function saveChatMessages(): void {
 
   storage.set('chat-messages', messages);
 }
+*/ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START - CHAT_SETTINGS
+/** The same history is used for periodic saves and a confirmed replacement. */
+export function chatHistorySnapshot() {
+  return chatRenderer.messages
+    .filter((message) => message.type !== MESSAGE_TYPE_STORAGE)
+    .slice(-MAX_PERSISTED_MESSAGES)
+    .map((message) => serializeMessage(message));
+}
+// APHELION EDIT ADDITION END
 
 export function saveChatState(state: StoredChatSettings): void {
   // Avoid persisting frequently-changing unread counts.
