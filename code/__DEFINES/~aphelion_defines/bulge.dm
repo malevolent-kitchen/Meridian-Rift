@@ -50,6 +50,10 @@
 /// The name the cloth a bulge draws carries, which tells it apart from the anatomy drawn with it. Its flags, without
 /// LIMB_OVERLAY_TEXTURED, keep the textures a limb draws its skin with off it (/obj/item/bodypart/proc/get_limb_icon()).
 #define BULGE_CLOTH_NAME "bulge cloth"
+/// The name of everything else a bulge draws, for players who hide it (SScharacter_visibility.part_names).
+#define BULGE_PART_NAME "bulge part"
+/// The name of testicles drawn with a bulge, which a player can hide on their own too.
+#define BULGE_TESTICLES_NAME "bulge testicles"
 
 // What of a penis drawn as a bulge still shows, as bits (/mob/living/carbon/human/proc/bulge_pokes_out()).
 /// Some of it is drawn over the cloth: the tip or head past the garment, what a printed patch leaves bare, the shaft

@@ -352,6 +352,19 @@
 /datum/bodypart_overlay/mutant/genital/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
 	return !hidden_by_device && ..()
 
+/// The name everything it draws carries, so a player can hide it. Null if no player can.
+/datum/bodypart_overlay/mutant/genital/proc/part_name()
+	return drawn_part_name(organ_slot)
+
+/datum/bodypart_overlay/mutant/genital/get_all_overlays(obj/item/bodypart/limb)
+	. = ..()
+	var/part_name = part_name()
+	if(!part_name)
+		return
+	for(var/mutable_appearance/drawn as anything in .)
+		if(!SScharacter_visibility.part_names[drawn.name])
+			drawn.name = part_name
+
 /datum/bodypart_overlay/mutant/genital/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	if(is_custom_layered(layer_index, limb))
 		switch(layer_mode)

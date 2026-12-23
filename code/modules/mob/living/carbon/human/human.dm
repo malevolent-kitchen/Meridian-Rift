@@ -31,6 +31,10 @@
 		AddComponent(/datum/component/dirt_sources)
 #endif
 	// APHELION EDIT ADDITION END
+	// APHELION EDIT ADDITION START - CHARACTER_VISIBILITY
+	if(!isdummy(src))
+		AddComponent(/datum/component/character_visibility)
+	// APHELION EDIT ADDITION END
 	AddElement(/datum/element/ridable, /datum/component/riding/creature/human)
 	AddElement(/datum/element/strippable, GLOB.strippable_human_items, TYPE_PROC_REF(/mob/living/carbon/human/, should_strip))
 	var/static/list/loc_connections = list(

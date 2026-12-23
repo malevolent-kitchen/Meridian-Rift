@@ -366,6 +366,8 @@
 #define DIRT_REDRAW_EARS (1<<14)
 /// The suit storage slot's item (update_suit_storage()).
 #define DIRT_REDRAW_SUIT_STORE (1<<15)
+/// Not masks: the views without climax residue, for players who hide it (/datum/component/character_visibility).
+#define DIRT_REDRAW_VIEWS (1<<16)
 
 /// How many pixels skin dirt fades out over before what's worn over it, rather than cut off at its edge.
 #define DIRT_FADE_RINGS 2

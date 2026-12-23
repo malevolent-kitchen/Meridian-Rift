@@ -1,0 +1,141 @@
+/**
+ * Shows characters to each player without the parts they hide (/datum/preference/toggle/character_overlay).
+ *
+ * A body with parts that someone near it hides gets a look (/datum/character_look): an image drawn in its place, for
+ * those players alone. Players who hide the same of its parts share one. Everyone else sees the body itself.
+ *
+ * What draws a part is found by its name (part_names). An overlay's name is part of its appearance, so it's kept through
+ * every copy, group and plane change.
+ *
+ * A body's component (/datum/component/character_visibility) queues it when it draws something new, and the queue is
+ * done before the tick's changes are sent (flush()), so a hidden part never shows for a moment. Anything else that
+ * changes how a body looks is noticed here, by comparing its appearance every tick. Cameras are read every tick too
+ * (/datum/character_viewer).
+ */
+SUBSYSTEM_DEF(character_visibility)
+	name = "Character Visibility"
+	// in ticks
+	wait = 1
+	ss_flags = SS_TICKER | SS_NO_INIT
+	runlevels = RUNLEVEL_LOBBY | RUNLEVELS_DEFAULT
+	can_fire = FALSE
+	/// Every player who hides something.
+	var/list/datum/character_viewer/viewers = list()
+	/// The cells holding a body, by key (cell_of()).
+	var/alist/cells = alist()
+	/// The bodies such a player could see.
+	var/list/datum/component/character_visibility/watched = list()
+	/// The bodies to bring up to date before this tick ends.
+	var/list/datum/component/character_visibility/queue = list()
+	/// Whether flush() is about to run.
+	var/flush_due = FALSE
+	/// What hides an overlay, by its name: HIDE_DRAWN_* bits, any one of which is enough.
+	var/alist/part_names = alist(
+		DRAWN_PENIS_NAME = HIDE_DRAWN_PENIS,
+		DRAWN_TESTICLES_NAME = HIDE_DRAWN_TESTICLES,
+		DRAWN_VAGINA_NAME = HIDE_DRAWN_VAGINA,
+		DRAWN_BREASTS_NAME = HIDE_DRAWN_BREASTS,
+		DRAWN_BUTT_NAME = HIDE_DRAWN_BUTT,
+		DRAWN_ANUS_NAME = HIDE_DRAWN_ANUS,
+		BULGE_CLOTH_NAME = HIDES_BULGE,
+		BULGE_PART_NAME = HIDES_BULGE,
+		BULGE_TESTICLES_NAME = HIDE_DRAWN_TESTICLES | HIDE_DRAWN_BULGES,
+	)
+	/// The sprites cut for a bulge as they were before, by the name each carries since (cut_name()).
+	var/datum/bulge_bounded_cache/whole_sprites/whole_sprites = new
+
+/// Takes everything over from the subsystem it replaces.
+/datum/controller/subsystem/character_visibility/Recover()
+	viewers = SScharacter_visibility.viewers
+	cells = SScharacter_visibility.cells
+	watched = SScharacter_visibility.watched
+	queue = SScharacter_visibility.queue
+	whole_sprites = SScharacter_visibility.whole_sprites
+	can_fire = length(viewers) > 0
+
+/// Refuses admin edits of what the looks are kept by. A list replaced would leave images on players' screens for good.
+/datum/controller/subsystem/character_visibility/vv_edit_var(var_name, var_value)
+	var/static/list/banned_edits = list(
+		NAMEOF_STATIC(src, viewers),
+		NAMEOF_STATIC(src, cells),
+		NAMEOF_STATIC(src, watched),
+		NAMEOF_STATIC(src, queue),
+		NAMEOF_STATIC(src, part_names),
+		NAMEOF_STATIC(src, whole_sprites),
+	)
+	if(var_name in banned_edits)
+		return FALSE
+	return ..()
+
+/datum/controller/subsystem/character_visibility/stat_entry(msg)
+	msg = "V:[length(viewers)]|C:[length(cells)]|B:[length(watched)]"
+	return ..()
+
+/datum/controller/subsystem/character_visibility/fire(resumed)
+	flush_due = TRUE
+	for(var/datum/character_viewer/viewer as anything in viewers)
+		viewer.check_camera()
+	for(var/datum/component/character_visibility/character as anything in watched)
+		var/atom/movable/body = character.parent
+		if(character.seen != body.appearance)
+			character.queue_update()
+	flush()
+
+/// Brings every queued body up to date, then puts back on top the disguises their new looks were drawn over.
+/datum/controller/subsystem/character_visibility/proc/flush()
+	flush_due = FALSE
+	var/list/datum/component/character_visibility/bodies = queue
+	queue = list()
+	for(var/datum/component/character_visibility/character as anything in bodies)
+		character.update()
+	for(var/datum/character_viewer/viewer as anything in viewers)
+		if(viewer.new_looks)
+			viewer.raise_disguises()
+
+/**
+ * Queues a body for flush(). That runs once everything running now is done, before the tick's changes are sent.
+ *
+ * Arguments:
+ * - character: The body's component, which only queues itself once (queue_update()).
+ */
+/datum/controller/subsystem/character_visibility/proc/queue_body(datum/component/character_visibility/character)
+	queue += character
+	if(flush_due)
+		return
+	flush_due = TRUE
+	spawn(0)
+		flush()
+
+/**
+ * Reads again what a player hides, and shows them characters that way. A new mob needs it too, as Login() clears the
+ * client's images.
+ */
+/datum/controller/subsystem/character_visibility/proc/refresh_viewer(client/client)
+	if(!istype(client))
+		return
+	QDEL_NULL(client.character_viewer)
+	var/hidden = client.prefs?.hidden_character_parts()
+	if(hidden)
+		client.character_viewer = new(hidden, client.images, client)
+	refresh_stripped_images(client)
+
+/// Returns the z-level that stands for every level stacked with this turf's: the bottom one.
+/datum/controller/subsystem/character_visibility/proc/deck_of(turf/place)
+	var/list/stack = SSmapping.get_connected_levels(place)
+	return length(stack) ? stack[length(stack)] : place.z
+
+/**
+ * Returns the cell something is in, which it makes if there's none. What's inside something else is in a cell of its
+ * own, for the whole deck. A screen object is on no deck. Anything else that's nowhere has no cell.
+ */
+/datum/controller/subsystem/character_visibility/proc/cell_of(atom/movable/body)
+	RETURN_TYPE(/datum/character_cell)
+	var/turf/place = get_turf(body)
+	if(!place && !istype(body, /atom/movable/screen))
+		return null
+	var/deck = place ? deck_of(place) : CHARACTER_DECK_NONE
+	var/in_open = place && body.loc == place
+	var/column = in_open ? CHARACTER_CELL(place.x) : 0
+	var/row = in_open ? CHARACTER_CELL(place.y) : 0
+	var/key = "[deck]:[column]:[row]"
+	return cells[key] || new /datum/character_cell(key, deck, column, row)

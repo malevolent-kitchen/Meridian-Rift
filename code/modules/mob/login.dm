@@ -40,6 +40,7 @@
 	world.update_status()
 	client.clear_screen() //remove hud items just in case
 	client.images = list()
+	SScharacter_visibility.refresh_viewer(client) // APHELION EDIT ADDITION - CHARACTER_VISIBILITY
 	client.set_right_click_menu_mode(shift_to_open_context_menu)
 	// Draws to the default map
 	client.eye_parallax = client.create_parallax("")

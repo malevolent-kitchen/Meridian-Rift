@@ -183,6 +183,10 @@
 		return ..()
 	return bulge_key
 
+/// A look is hidden whole, with the penis or with bulges. Its cloth and testicles have names of their own.
+/datum/bodypart_overlay/mutant/genital/penis/part_name()
+	return bulge_key ? BULGE_PART_NAME : ..()
+
 /datum/bodypart_overlay/mutant/genital/penis/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	if(!bulge_key)
 		return ..()
@@ -263,13 +267,16 @@
 		.[cloth] = NONE
 	.[emissive_blocker(bulge_template.mask_union, "", limb, front, bulge_alpha)] = LIMB_OVERLAY_META
 
-/// The testicles' own images at `layer`, while they are hidden by the cover a look shows the penis behind.
+/// The testicles' own images at `layer`, named BULGE_TESTICLES_NAME, while they are hidden by the cover a look shows the
+/// penis behind.
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_testicle_images(obj/item/bodypart/limb, layer)
 	var/obj/item/organ/genital/testicles/testicles = bulge_shown_testicles(bulge_wearer)
 	if(!testicles)
 		return null
 	var/datum/bodypart_overlay/mutant/genital/testicles_overlay = testicles.bodypart_overlay
-	return testicles_overlay.bulge_front_images(limb, layer)
+	. = testicles_overlay.bulge_front_images(limb, layer)
+	for(var/mutable_appearance/drawn as anything in .)
+		drawn.name = BULGE_TESTICLES_NAME
 
 /// The genital's own front images at `layer`, each to its LIMB_OVERLAY_* flags, for a bulge drawing it behind a cover,
 /// whatever layer it is set to draw at.

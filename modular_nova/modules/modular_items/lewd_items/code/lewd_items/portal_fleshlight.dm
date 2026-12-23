@@ -432,6 +432,7 @@
 	if(!is_portal_open())
 		return
 
+	AddComponent(/datum/component/character_visibility)
 	var/mob/living/carbon/human/target_wearer = linked_panties.get_equipped_wearer()
 	var/target_slot = linked_panties.current_target
 	var/obj/item/organ/genital/target_organ = target_wearer.get_organ_slot(target_slot)
@@ -504,9 +505,11 @@
 	if(!organ)
 		return
 
+	organ.name = drawn_part_name(target_slot)
 	// The penis config sits proud of the device, so it's the only target without a sleeve around it.
 	if(target_slot != ORGAN_SLOT_PENIS)
 		var/mutable_appearance/sleeve = mutable_appearance(PORTAL_DEVICE_ICON, sleeve_state_for(target_wearer))
+		sleeve.name = organ.name
 		sleeve.color = target_slot == ORGAN_SLOT_ANUS ? portal_organ_color(target_organ) : portal_skin_color(target_wearer)
 		. += sleeve
 	if(extra_overlay)

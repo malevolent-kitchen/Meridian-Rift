@@ -9,6 +9,7 @@
 /atom/proc/RecalculateInvisibility()
 	PRIVATE_PROC(TRUE)
 
+	SEND_SIGNAL(src, COMSIG_ATOM_RECALCULATE_INVISIBILITY) // APHELION EDIT ADDITION - CHARACTER_VISIBILITY
 	if(!invisibility_sources)
 		current_invisibility_priority = -INFINITY
 		invisibility = initial(invisibility)

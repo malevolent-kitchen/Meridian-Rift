@@ -57,6 +57,7 @@
 
 	examine_panel_screen.cut_overlays()
 	examine_panel_screen.add_overlay(current_mob_appearance)
+	examine_panel_screen.AddComponent(/datum/component/character_visibility, holder)
 
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)

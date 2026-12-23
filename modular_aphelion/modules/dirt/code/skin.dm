@@ -150,9 +150,12 @@
 	if(!clipped)
 		return
 	var/mutable_appearance/container = mutable_appearance(layer = -(look.bulge_layer - BULGE_ABOVE_COVER), appearance_flags = KEEP_TOGETHER)
+	container.name = BULGE_PART_NAME
 	container.overlays += mutable_appearance(clipped)
 	.[container] = NONE
-	.[dirt_emissive_blocker(clipped, limb, container)] = LIMB_OVERLAY_META
+	var/mutable_appearance/blocker = dirt_emissive_blocker(clipped, limb, container)
+	blocker.name = BULGE_PART_NAME
+	.[blocker] = LIMB_OVERLAY_META
 
 /**
  * Returns the container, unless every piece drawn holds sweat alone, which bakes no colour. After it comes the

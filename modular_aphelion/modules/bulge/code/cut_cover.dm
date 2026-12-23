@@ -97,6 +97,7 @@
 	var/cut_icon = bulge_cut_sprite(sprite, state, cut, TRUE)
 	if(!cut_icon)
 		return
+	leaf.name = SScharacter_visibility.cut_name(leaf)
 	leaf.icon = cut_icon
 	leaf.icon_state = ""
 	var/list/children = bulge_cut_children(leaf.overlays, sprite, state, cut, cut_icon, uniform)
@@ -136,6 +137,7 @@
 			continue
 		cut_children ||= children.Copy()
 		var/mutable_appearance/cut_child = new(child)
+		cut_child.name = SScharacter_visibility.cut_name(child)
 		cut_child.icon = child_cut
 		cut_child.icon_state = ""
 		cut_children[index] = cut_child
@@ -152,6 +154,7 @@
 		if(!child_cut)
 			continue
 		var/mutable_appearance/cut_child = new(over)
+		cut_child.name = SScharacter_visibility.cut_name(over)
 		cut_child.icon = child_cut
 		cut_child.icon_state = ""
 		var/list/glow = bulge_cut_children(cut_child.overlays, over.icon, over.icon_state, cut, child_cut, null)
