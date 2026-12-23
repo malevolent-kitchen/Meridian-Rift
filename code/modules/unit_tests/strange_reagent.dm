@@ -63,6 +63,7 @@
 		pre_allocated.revive(ALL) // for some reason HEAL_ADMIN doesn't work?
 		return pre_allocated
 
+	qdel(pre_allocated) // APHELION EDIT ADDITION - Each mob left on the turf slows down the next one
 	pre_allocated = allocate(type)
 	target_max_health = pre_allocated.getMaxHealth()
 	update_amounts(pre_allocated)

@@ -17,6 +17,11 @@
 	/// List of areas that should absolutely not be encountered
 	var/list/area/forbidden_areas
 
+	// APHELION EDIT ADDITION START
+	/// Pipelines already crawled, as most areas are on the same few
+	var/list/datum/pipeline/crawled_pipelines = list()
+
+	// APHELION EDIT ADDITION END
 	/// We run this test in parallel, so we need to keep track of how many crawls are running
 	/// This is to prevent stack overflow mostly
 	var/crawls = 0
@@ -176,6 +181,11 @@
 
 /// Crawls through a pipeline, iterating over all connected machines and their connected areas
 /datum/unit_test/atmospherics_sanity/proc/crawl_pipeline(datum/pipeline/pipeline)
+	// APHELION EDIT ADDITION START
+	if(crawled_pipelines[pipeline])
+		return
+	crawled_pipelines[pipeline] = TRUE
+	// APHELION EDIT ADDITION END
 	for(var/obj/machinery/atmospherics/machinery in pipeline.other_atmos_machines)
 		var/area/other_area = get_area(machinery)
 		remaining_areas -= other_area

@@ -114,6 +114,7 @@
 		latejoin_character.mind_initialize()
 		if (!latejoin_character.add_quirk(quirk_type, latejoin_mock_client))
 			TEST_FAIL("Failed to initialize quirk [quirk_type] on a latejoin character!")
+		QDEL_LIST(allocated) // APHELION EDIT ADDITION - Each mob left on the turf slows down the next one
 
 	// Clean up after ourselves
 	GLOB.uncommon_roundstart_languages.Cut()

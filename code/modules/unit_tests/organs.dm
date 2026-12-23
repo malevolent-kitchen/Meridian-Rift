@@ -11,6 +11,8 @@
 		/obj/item/organ/brain/shadow/nightmare,
 	))
 	// APHELION EDIT ADDITION START
+	/// Appropriate mob (Human) which will receive the organ, a new one for each.
+	var/mob/living/carbon/human/lab_rat
 	/// Inappropriate mob (Dog) which will hopefully reject every organ.
 	var/mob/living/basic/pet/dog/lab_dog
 	// APHELION EDIT ADDITION END
@@ -18,10 +20,11 @@
 /datum/unit_test/organ_sanity/Run()
 	for(var/obj/item/organ/organ_type as anything in subtypesof(/obj/item/organ) - GLOB.prototype_organs)
 		organ_test_insert(organ_type)
+		qdel(lab_rat) // APHELION EDIT ADDITION - Each mob left on the turf slows down the next one
 
 /datum/unit_test/organ_sanity/proc/organ_test_insert(obj/item/organ/organ_type)
 	// Appropriate mob (Human) which will receive organ.
-	var/mob/living/carbon/human/lab_rat = allocate(/mob/living/carbon/human/consistent)
+	lab_rat = allocate(/mob/living/carbon/human/consistent) // APHELION EDIT CHANGE - ORIGINAL: var/mob/living/carbon/human/lab_rat = allocate(/mob/living/carbon/human/consistent)
 	var/obj/item/organ/test_organ = new organ_type()
 
 	// Inappropriate mob (Dog) which will hopefully reject organ.
