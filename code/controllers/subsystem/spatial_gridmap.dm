@@ -238,7 +238,7 @@ SUBSYSTEM_DEF(spatial_grid)
 	var/turf/center_turf = get_turf(center)
 
 	// APHELION EDIT ADDITION START - Lobby speech can arrive before this level's grid exists.
-	if(!center_turf || center_turf.z > length(grids_by_z_level))
+	if(center_turf.z > length(grids_by_z_level))
 		return list()
 	// APHELION EDIT ADDITION END
 	var/center_x = center_turf.x//used inside the macros
