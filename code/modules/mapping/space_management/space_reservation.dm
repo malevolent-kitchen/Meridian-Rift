@@ -190,9 +190,12 @@
 		var/turf/T = i
 		reserved_turfs |= T
 		SSmapping.unused_turfs["[T.z]"] -= T
-		SSmapping.used_turfs[T] = src
-		T.turf_flags = (T.turf_flags | RESERVATION_TURF) & ~UNUSED_RESERVATION_TURF
-		T.empty(turf_type, turf_type_is_baseturf ? turf_type : null)
+		// APHELION EDIT REMOVAL START - Activate turfs in reserve() once all levels have bounds.
+		// SSmapping.used_turfs[T] = src
+		// T.turf_flags = (T.turf_flags | RESERVATION_TURF) & ~UNUSED_RESERVATION_TURF
+		// T.empty(turf_type, turf_type_is_baseturf ? turf_type : null)
+		// APHELION EDIT REMOVAL END
+		T.turf_flags &= ~UNUSED_RESERVATION_TURF // APHELION EDIT ADDITION - Keep other reservations from claiming this turf.
 
 	bottom_left_turfs += BL
 	top_right_turfs += TR
@@ -210,7 +213,13 @@
 		Release()
 		return FALSE
 
-	src.z_size = z_size // APHELION EDIT ADDITION - Atmos can run between calls to _reserve_area().
+	// APHELION EDIT ADDITION START - Searching for the next level can yield to atmos. Only queue adjacency rebuilds once the stack is complete.
+	src.z_size = z_size
+	for(var/turf/reserved_turf as anything in reserved_turfs)
+		SSmapping.used_turfs[reserved_turf] = src
+		reserved_turf.turf_flags |= RESERVATION_TURF
+		reserved_turf.empty(turf_type, turf_type_is_baseturf ? turf_type : null)
+	// APHELION EDIT ADDITION END
 	generate_cordon()
 	return TRUE
 

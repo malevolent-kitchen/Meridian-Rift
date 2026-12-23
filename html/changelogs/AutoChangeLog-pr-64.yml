@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "carbon-recycling space vines now produce oxygen. They no longer cause blank scanner readings or crash air alarms."

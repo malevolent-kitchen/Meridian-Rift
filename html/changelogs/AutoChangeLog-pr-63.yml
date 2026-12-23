@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "scaled sprites no longer break photos or bug report screenshots."

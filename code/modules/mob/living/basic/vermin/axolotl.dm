@@ -14,6 +14,7 @@
 	mob_size = MOB_SIZE_TINY
 	mob_biotypes = MOB_ORGANIC|MOB_BEAST|MOB_AQUATIC
 	gold_core_spawnable = FRIENDLY_SPAWN
+	faction = list(FACTION_NEUTRAL, FACTION_MAINT_CREATURES) // APHELION EDIT ADDITION
 
 	response_help_continuous = "pets"
 	response_help_simple = "pet"

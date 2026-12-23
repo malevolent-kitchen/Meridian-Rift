@@ -16,7 +16,7 @@ The list clears on disconnect. **Report a /tg/station bug** (OOC) opens /tg/stat
 bridge, the reporting service and their limits are documented with the backend; this module is the
 game's side.
 
-- **Four short pages**: Report title, Picture, Steps (numbered, with what should have happened, what
+- **Four short pages**: Report title, Pictures, Steps (numbered, with what should have happened, what
   it's about and how much it gets in the way) and Review report, then whatever the service answers:
   checking, sent back to the page it's about, too many this hour, couldn't reach the server, or sent
   with the GitHub link. The title, the steps and what should have happened are required, and the
@@ -34,14 +34,17 @@ game's side.
   focus and when a window capture ends. One poll timer runs while the report waits on the service,
   backing off from 2 s to a minute, and on the sent page at the receipt's own next try; it stops when
   the window closes.
-- **Hourly allowances mirror the service**, per ckey for the round, so a reconnect doesn't refill them:
-  5 accepted reports, 10 submissions with new text, 20 new reports (the service allows 30, and
-  refusing one there stalls everyone's registration), 5 uploads of your own screenshots (spent once
-  the file prompt gives one back), 30 captures and 60 saves of changed text. Acts that reach the
-  bridge or check the text wait a second between them, Try again five, a picture's preview and a
-  window capture ten, and an in-game capture thirty. Guests get the GitHub issue form instead, since
-  every guest login is a new key with every allowance full again.
-- **Pictures**, up to three a report (`BUG_REPORT_MAX_PICTURES`, the service's cap), each a tick box:
+- **Hourly allowances** apply to each player across reports. Reconnecting does not reset them.
+  The game allows 5 accepted reports, 10 submissions with new text, 20 new reports, 5 screenshot
+  uploads, 30 captures and 60 saves of changed text each hour. The service allows 30 new reports.
+  The game keeps that limit lower because a refusal there stalls registration for everyone.
+  A file counts when the picker returns it. A paste counts when its last chunk arrives.
+  The form updates the counter as each upload expires.
+  Actions that contact the bridge or validate the text have a one-second cooldown. The cooldown
+  is five seconds for Try again, ten for picture previews and window captures, and thirty for
+  in-game captures. Guests use the GitHub issue form because each
+  guest login gets a new identity and a fresh allowance.
+- **Pictures** are optional. A report can hold three in total (`BUG_REPORT_MAX_PICTURES`).
   - **In-game capture**: the server develops the reporter's view at its default size (a ghost's view
     range would cost several times more) the way the photo camera
     does (`/obj/item/camera/bug_report`, through tg's `camera_get_icon`, which yields between turfs
@@ -51,8 +54,14 @@ game's side.
     an overlay in its own theme: drag to crop, Enter adds it, Esc cancels. The report window comes
     forward when the picture arrives, which goes back in 32 KiB acknowledged chunks that DM appends
     to a generated file with rust-g.
-  - **Your own screenshot**: BYOND's file prompt, PNG, JPEG, WebP or GIF to 10 MiB (`AllowUpload`
-    lifts the limit for that one image).
+  - **Your own screenshots** can be added one at a time. Choose file opens BYOND's picker for
+    a PNG, JPEG, WebP or GIF up to 10 MiB. Add another file keeps the previous pictures.
+    On the Pictures step, Ctrl+V previews a PNG, JPEG or WebP up to 10 MiB. The browser scales
+    images wider or taller than 4096 pixels to fit and lets the reporter crop before sending.
+    Each paste has an ID so a delayed reply can only open its own image. Leaving Pictures
+    before the preview opens cancels the paste. Pasted images use the window capture transfer
+    and its 2 MiB image limit. Cancelling the preview costs nothing. Removing a picture frees a report
+    slot without refunding an upload.
 
   DM never decodes a file or a window's snapshot, it only stages their bytes; the in-game capture is
   the one picture it draws, and the bridge decodes and checks them all. The private preview comes
@@ -112,7 +121,7 @@ and the WOFF2 font override from `c80237473df`, all included in `2402f986f0a` (A
 | `code/modules/client/client_procs.dm` | `AllowUpload` takes one report screenshot past the upload limit |
 | `code/modules/photography/camera/camera_image_capturing.dm` | `camera_get_icon` is protected, and can yield between turfs, for the in-game capture camera |
 | `code/modules/tgui/external.dm` | capture messages are bounded before their JSON is decoded, and any message over 128 KiB is dropped |
-| `code/modules/tgui/tgui_window.dm` | capture messages skip ui_act, closing the window ends its capture, and a chunked act past 128 KiB or with broken JSON is dropped |
+| `code/modules/tgui/tgui_window.dm` | capture messages skip ui_act, closing or reloading the window ends its capture, and a chunked act past 128 KiB or with broken JSON is dropped |
 | `code/modules/tgui_input/say_modal/speech.dm` | tgui-say counts letters, not bytes |
 | `tgui/packages/tgui/events/listeners.ts`, `handlers/suspense.ts` | capture messages, and a suspended window cancels its capture |
 | `tgui/packages/tgui-setup/helpers.js`, `tgui/public/helpers.min.js` | `Byond.call` posts every URL through WebView2's `postMessage` and sets `Byond.POST_MESSAGE`; the minified copy comes from the package's `build:helpers` |

@@ -4,6 +4,7 @@ import { EventBus } from 'tgui-core/eventbus';
 import {
   abortUiSnapshot,
   acknowledgeUiSnapshot,
+  requestPastedPreview,
   requestUiSnapshot,
 } from '../capture/controller';
 // APHELION EDIT ADDITION END - BUG_REPORTING
@@ -33,6 +34,7 @@ const listeners = {
   acknowledgePayloadChunk,
   // APHELION EDIT ADDITION START - BUG_REPORTING - bug report captures of this window
   'bug-report/capture': requestUiSnapshot,
+  'bug-report/paste': requestPastedPreview,
   'bug-report/capture-ack': acknowledgeUiSnapshot,
   'bug-report/capture-abort': abortUiSnapshot,
   // APHELION EDIT ADDITION END - BUG_REPORTING

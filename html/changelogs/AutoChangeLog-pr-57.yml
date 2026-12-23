@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "Using *sniff no longer automatically sniffs someone you're facing or pulling."
