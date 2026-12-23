@@ -62,11 +62,9 @@
 		RegisterSignal(mob, COMSIG_MOB_LOGIN, PROC_REF(trick_mob))
 		return
 
-	/* // APHELION EDIT REMOVAL START - Entry and login use the same checks.
 	if(mob in tricked_mobs)
 		return
 
-	*/ // APHELION EDIT REMOVAL END
 	trick_mob(mob)
 
 ///Remove the screen object and make us appear solid to the client again
@@ -100,7 +98,7 @@
 /datum/component/seethrough/proc/trick_mob(mob/fool)
 	// APHELION EDIT ADDITION START - The perimeter can move while a player logs in.
 	UnregisterSignal(fool, COMSIG_MOB_LOGIN)
-	if((fool in tricked_mobs) || !(fool.loc in watched_turfs))
+	if(!(fool.loc in watched_turfs))
 		return
 	// APHELION EDIT ADDITION END
 	var/datum/hud/our_hud = fool.hud_used
