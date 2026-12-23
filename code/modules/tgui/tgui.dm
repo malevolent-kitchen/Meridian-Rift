@@ -104,10 +104,6 @@
 			assets = list(
 				get_asset_datum(/datum/asset/simple/tgui),
 			))
-		// APHELION EDIT ADDITION START - The window can close or the player can disconnect during winexists().
-		if(!validate_window())
-			return FALSE
-		// APHELION EDIT ADDITION END
 	else
 		initialization_deadline = world.time + TGUI_PING_TIMEOUT
 		window.send_message("ping")
@@ -135,6 +131,10 @@
 
 // APHELION EDIT ADDITION END
 /datum/tgui/proc/send_assets()
+	// APHELION EDIT ADDITION START - The window can close or the player can disconnect while it initializes.
+	if(!validate_window())
+		return
+	// APHELION EDIT ADDITION END
 	var/flush_queue = window.send_asset(get_asset_datum(
 		/datum/asset/simple/namespaced/fontawesome))
 	flush_queue |= window.send_asset(get_asset_datum(
@@ -142,17 +142,14 @@
 	flush_queue |= window.send_asset(get_asset_datum(
 		/datum/asset/json/icon_ref_map))
 	// APHELION EDIT ADDITION START - Preparing a shared asset can outlive the source.
+	var/list/assets = src_object.ui_assets(user)
 	if(!validate_window())
 		return
 	// APHELION EDIT ADDITION END
-	for(var/datum/asset/asset in src_object.ui_assets(user))
-		// APHELION EDIT ADDITION START
-		if(!validate_window())
-			return
-		// APHELION EDIT ADDITION END
+	for(var/datum/asset/asset in assets) // APHELION EDIT CHANGE - ORIGINAL: for(var/datum/asset/asset in src_object.ui_assets(user))
 		flush_queue |= window.send_asset(asset)
 	if (flush_queue)
-		window.client?.browse_queue_flush() // APHELION EDIT CHANGE - Flush the client we sent assets to. ORIGINAL: user.client.browse_queue_flush()
+		user.client.browse_queue_flush()
 
 /**
  * public
