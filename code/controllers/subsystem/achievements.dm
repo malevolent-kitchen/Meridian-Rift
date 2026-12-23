@@ -47,11 +47,9 @@ SUBSYSTEM_DEF(achievements)
 		JOIN achievement_metadata m ON a.achievement_key = m.achievement_key AND m.achievement_type = 'achievement' \
 		GROUP BY a.achievement_key ORDER BY count DESC"
 		*/ // APHELION EDIT REMOVAL END
-		// APHELION EDIT ADDITION START - Count only unlocked achievements using the configured table prefix.
-		"SELECT a.achievement_key, COUNT(*) AS count \
-		FROM [format_table_name("achievements")] a \
-		JOIN [format_table_name("achievement_metadata")] m ON a.achievement_key = m.achievement_key \
-		WHERE m.achievement_type = 'achievement' AND a.value > 0 \
+		// APHELION EDIT ADDITION START - Read the configured tables. This is upstream's current text.
+		"SELECT a.achievement_key, COUNT(a.achievement_key) AS count FROM [format_table_name("achievements")] a \
+		JOIN [format_table_name("achievement_metadata")] m ON a.achievement_key = m.achievement_key AND m.achievement_type = 'achievement' \
 		GROUP BY a.achievement_key ORDER BY count DESC"
 		// APHELION EDIT ADDITION END
 	)
