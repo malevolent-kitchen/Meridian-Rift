@@ -150,11 +150,11 @@
 	if(!clipped)
 		return
 	var/mutable_appearance/container = mutable_appearance(layer = -(look.bulge_layer - BULGE_ABOVE_COVER), appearance_flags = KEEP_TOGETHER)
-	container.name = BULGE_PART_NAME
+	container.name = BULGE_CLOTH_NAME
 	container.overlays += mutable_appearance(clipped)
 	.[container] = NONE
 	var/mutable_appearance/blocker = dirt_emissive_blocker(clipped, limb, container)
-	blocker.name = BULGE_PART_NAME
+	blocker.name = BULGE_CLOTH_NAME
 	.[blocker] = LIMB_OVERLAY_META
 
 /**

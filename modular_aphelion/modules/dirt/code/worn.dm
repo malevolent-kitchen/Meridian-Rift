@@ -751,6 +751,8 @@
 	var/key
 	/// The masks drawn: the request's once made, and until then the ones before them, if any.
 	var/datum/dirt_masks/masks
+	/// The request the masks drawn were made from, or null.
+	var/datum/dirt_mask_request/masks_request
 	/// Whether the surface isn't drawn now (underclothes off or hidden, or a taur suit's upper part with nothing to
 	/// draw). It stays set until the next forget() or start(), so draws meanwhile don't look for it again.
 	var/absent = FALSE
@@ -804,8 +806,11 @@
 	parts_key = null
 	if(drop_masks)
 		masks = null
+		masks_request = null
 		wet = null
 		wet_key = null
+		free_of_climax = null
+		versions = null
 
 /**
  * Drops the queued jobs of the masks this drawing asked for, as it's let go, while no other body waits for them
@@ -839,7 +844,10 @@
 		superseded_key = null
 	if(!request || masks?.key == key)
 		return masks
-	masks = SSdirt.masks_for(request, body, redraw_flags, masks, key) || masks
+	var/datum/dirt_masks/made = SSdirt.masks_for(request, body, redraw_flags, masks, key)
+	if(made)
+		masks = made
+		masks_request = request
 	return masks
 
 /// Returns what to draw again on a body for an item in a slot (ITEM_SLOT_*): a DIRT_REDRAW_* flag, or NONE.

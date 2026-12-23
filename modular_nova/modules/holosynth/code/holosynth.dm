@@ -261,7 +261,7 @@
 	name = "holosynth scanline effect"
 	icon = 'modular_nova/modules/holosynth/icons/scanline_mask.dmi'
 	icon_state = "scanline"
-	appearance_flags = parent_type::appearance_flags | RESET_TRANSFORM
+	appearance_flags = parent_type::appearance_flags | KEEP_APART | RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	vis_flags = VIS_INHERIT_LAYER | VIS_INHERIT_PLANE
 	blocks_emissive = EMISSIVE_BLOCK_NONE

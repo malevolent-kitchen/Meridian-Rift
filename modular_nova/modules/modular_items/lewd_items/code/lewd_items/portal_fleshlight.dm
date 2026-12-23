@@ -432,8 +432,8 @@
 	if(!is_portal_open())
 		return
 
-	AddComponent(/datum/component/character_visibility)
 	var/mob/living/carbon/human/target_wearer = linked_panties.get_equipped_wearer()
+	AddComponent(/datum/component/character_visibility, target_wearer)
 	var/target_slot = linked_panties.current_target
 	var/obj/item/organ/genital/target_organ = target_wearer.get_organ_slot(target_slot)
 

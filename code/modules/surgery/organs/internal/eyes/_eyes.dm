@@ -601,6 +601,7 @@
 	icon = 'icons/mob/human/human_eyes.dmi'
 	layer = -EYES_LAYER
 	vis_flags = VIS_INHERIT_DIR | VIS_INHERIT_PLANE | VIS_INHERIT_ID
+	appearance_flags = parent_type::appearance_flags | KEEP_APART | RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM // APHELION EDIT ADDITION - CHARACTER_VISIBILITY - One in the body's group would take a look out of a cryo tube's mask
 
 /obj/effect/abstract/eyelid_effect/Initialize(mapload, new_state)
 	. = ..()

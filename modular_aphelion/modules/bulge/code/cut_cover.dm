@@ -28,8 +28,9 @@
 		return standing
 	var/datum/cut = overlay.bulge_wanted_cut(src, slot)
 	if(slot == UNIFORM_LAYER)
+		if(!overlay.bulge_body_cut) // else it's the underwear's
+			overlay.bulge_cut_icon = null
 		overlay.bulge_uniform_cut = cut
-		overlay.bulge_cut_icon = null
 		overlay.bulge_uncut_over = null
 	else
 		overlay.bulge_body_cut = cut
@@ -97,35 +98,28 @@
 	var/cut_icon = bulge_cut_sprite(sprite, state, cut, TRUE)
 	if(!cut_icon)
 		return
-	leaf.name = SScharacter_visibility.cut_name(leaf)
 	leaf.icon = cut_icon
 	leaf.icon_state = ""
-	var/list/children = bulge_cut_children(leaf.overlays, sprite, state, cut, cut_icon, uniform)
-	if(children)
-		leaf.overlays = children
-	children = bulge_cut_children(leaf.underlays, sprite, state, cut, cut_icon, uniform)
-	if(children)
-		leaf.underlays = children
+	bulge_cut_children(leaf.overlays, sprite, state, cut, cut_icon, uniform)
+	bulge_cut_children(leaf.underlays, sprite, state, cut, cut_icon, uniform)
 	if(nested)
+		var/list/siblings = standing.overlays
 		if(slot == UNIFORM_LAYER)
-			bulge_uncut_over = standing.overlays.Copy()
-		var/list/siblings = standing.overlays.Copy()
+			bulge_uncut_over = siblings.Copy()
 		siblings[1] = leaf
 		bulge_cut_siblings(siblings, cut)
-		standing.overlays = siblings
+	bulge_cut_icon = cut_icon
 	if(slot == UNIFORM_LAYER)
 		bulge_uncut_icon = sprite
 		bulge_uncut_state = state
-		bulge_cut_icon = cut_icon
 
 /**
- * A cut sprite's children (its overlays or its underlays) as they are drawn over the cut, or null when none changes:
- * its emissive blocker, which draws the same sprite, takes the sprite's cut; any other child is cut the same way (the
+ * Cuts a cut sprite's children (its overlays or its underlays) in place, as they are drawn over the cut: its emissive
+ * blocker, which draws the same sprite, takes the sprite's cut; any other child is cut the same way (the
  * damaged-clothes overlay, a glow), except a uniform's accessories, worn over the garment, and a child drawn off the
  * tile, which the cut would not fit. A child's own children are drawn as they are.
  */
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_cut_children(list/children, sprite, state, datum/cut, cut_icon, obj/item/clothing/under/uniform)
-	var/list/cut_children
 	for(var/index in 1 to length(children))
 		var/image/child = children[index]
 		var/child_cut
@@ -135,15 +129,12 @@
 			child_cut = bulge_cut_sprite(child.icon, child.icon_state, cut)
 		if(!child_cut)
 			continue
-		cut_children ||= children.Copy()
 		var/mutable_appearance/cut_child = new(child)
-		cut_child.name = SScharacter_visibility.cut_name(child)
 		cut_child.icon = child_cut
 		cut_child.icon_state = ""
-		cut_children[index] = cut_child
-	return cut_children
+		children[index] = cut_child
 
-/// Cut the remaining overlays (blood, dirt) in the private copy of the root. The first entry is already cut.
+/// Cut the remaining overlays (blood, dirt) of the root in place. The first entry is already cut.
 /// A stain's glow takes the same cut as the stain.
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_cut_siblings(list/siblings, datum/cut)
 	for(var/index in 2 to length(siblings))
@@ -154,12 +145,9 @@
 		if(!child_cut)
 			continue
 		var/mutable_appearance/cut_child = new(over)
-		cut_child.name = SScharacter_visibility.cut_name(over)
 		cut_child.icon = child_cut
 		cut_child.icon_state = ""
-		var/list/glow = bulge_cut_children(cut_child.overlays, over.icon, over.icon_state, cut, child_cut, null)
-		if(glow)
-			cut_child.overlays = glow
+		bulge_cut_children(cut_child.overlays, over.icon, over.icon_state, cut, child_cut, null)
 		siblings[index] = cut_child
 
 /// Whether a child of a uniform's drawn sprite is one of its accessories (get_accessory_overlays()): drawn in the

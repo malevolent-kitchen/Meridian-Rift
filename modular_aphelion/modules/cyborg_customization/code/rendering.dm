@@ -246,6 +246,7 @@ GLOBAL_LIST_EMPTY(cyborg_customization_holders)
 	regenerate_image()
 	update_occlusion(descriptor)
 	animation_image = replace_image(animation_image, build_animation())
+	stripped_images?.redraw()
 
 /// Called after a preference changes - puts a new part sprite in the draft, updates the borg's permissions and viewers, then refreshes the window
 /datum/preference_middleware/cyborg_character/post_set_preference(mob/user, preference, value)

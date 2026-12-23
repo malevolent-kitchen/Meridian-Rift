@@ -7,7 +7,7 @@ function visibleOverlay(name: string, description: string): FeatureToggle {
 
 export const show_penis_overlay = visibleOverlay(
   'Show penises',
-  'Show penises and allow clothing bulges. This affects only your view.',
+  'Show penises on characters. This affects only your view.',
 );
 
 export const show_testicles_overlay = visibleOverlay(
@@ -17,7 +17,7 @@ export const show_testicles_overlay = visibleOverlay(
 
 export const show_bulges_overlay = visibleOverlay(
   'Show clothing bulges',
-  'Show clothing bulges and their cutouts when the penis is visible to you.',
+  'Show clothing bulges, and what sticks out of clothing because of them. This affects only your view.',
 );
 
 export const show_vagina_overlay = visibleOverlay(

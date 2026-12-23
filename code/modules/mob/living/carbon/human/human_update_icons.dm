@@ -612,9 +612,11 @@ There are several things that need to be remembered:
 	if(held_left)
 		held_left.overlays.Cut()
 		held_left.underlays.Cut()
+		vis_contents -= held_left // an empty one would take a look out of a cryo tube's mask
 	if(held_right)
 		held_right.overlays.Cut()
 		held_right.underlays.Cut()
+		vis_contents -= held_right
 	// NOVA EDIT ADDITION END
 	for(var/held_index in get_active_held_indexes())
 		var/obj/item/worn_item = get_item_for_held_index(held_index)
@@ -634,18 +636,17 @@ There are several things that need to be remembered:
 				held_left = new(src)
 				held_left.render_target = "*[REF(src)]_hover_left"
 				held_left.RegisterSignal(src, COMSIG_ATOM_DIR_CHANGE, TYPE_PROC_REF(/obj/effect/abstract/held_tk_effect, on_parent_dir_change))
-				src.vis_contents += held_left
 			if(!held_right)
 				held_right = new(src)
 				held_right.render_target = "*[REF(src)]_hover_right"
 				held_right.RegisterSignal(src, COMSIG_ATOM_DIR_CHANGE, TYPE_PROC_REF(/obj/effect/abstract/held_tk_effect, on_parent_dir_change))
-				src.vis_contents += held_right
 			if(held_index % 2 == 0)
 				held_right.overlays.Cut()
 				held_right.underlays.Cut()
 				held_right.pixel_y = 0
 				held_right.pixel_x = 0
 				held_right.overlays += hand_overlay
+				vis_contents |= held_right
 				var/mutable_appearance/hover_effect = mutable_appearance(held_left.icon, "hover_right", HANDS_LAYER)
 				if(held_hover_color)
 					hover_effect.color = held_hover_color
@@ -664,6 +665,7 @@ There are several things that need to be remembered:
 				held_left.pixel_y = 0
 				held_left.pixel_x = 0
 				held_left.overlays += hand_overlay
+				vis_contents |= held_left
 				var/mutable_appearance/hover_effect = mutable_appearance(held_left.icon, "hover_left", HANDS_LAYER)
 				if(held_hover_color)
 					hover_effect.color = held_hover_color

@@ -1,9 +1,9 @@
 // What a player can hide on characters, one bit each (/datum/preferences/proc/hidden_character_parts()).
-/// Penises, and the bulges they make in clothing.
+/// Penises. The bulges they make in clothing stay.
 #define HIDE_DRAWN_PENIS (1<<0)
 /// Testicles.
 #define HIDE_DRAWN_TESTICLES (1<<1)
-/// Clothing bulges. A penis in the open stays.
+/// Clothing bulges, and what only shows because of them. A penis in the open stays.
 #define HIDE_DRAWN_BULGES (1<<2)
 /// Vaginas.
 #define HIDE_DRAWN_VAGINA (1<<3)
@@ -17,8 +17,8 @@
 #define HIDE_DRAWN_CLIMAX (1<<7)
 /// Everything above.
 #define HIDE_DRAWN_ALL ((1<<8)-1)
-/// Hiding either one takes a bulge away, and makes the clothing cut for it whole again.
-#define HIDES_BULGE (HIDE_DRAWN_PENIS|HIDE_DRAWN_BULGES)
+/// Hiding either one makes clothing cut for a bulge whole again.
+#define HIDES_CUTS (HIDE_DRAWN_PENIS|HIDE_DRAWN_BULGES)
 
 // Names for the overlays a player can hide (SScharacter_visibility.part_names). An overlay keeps its name in every copy,
 // so whatever groups, splits or moves overlays needn't know about them.

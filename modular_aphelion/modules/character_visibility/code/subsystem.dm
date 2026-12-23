@@ -37,12 +37,12 @@ SUBSYSTEM_DEF(character_visibility)
 		DRAWN_BREASTS_NAME = HIDE_DRAWN_BREASTS,
 		DRAWN_BUTT_NAME = HIDE_DRAWN_BUTT,
 		DRAWN_ANUS_NAME = HIDE_DRAWN_ANUS,
-		BULGE_CLOTH_NAME = HIDES_BULGE,
-		BULGE_PART_NAME = HIDES_BULGE,
+		BULGE_CLOTH_NAME = HIDE_DRAWN_BULGES,
+		BULGE_PENIS_NAME = HIDE_DRAWN_PENIS | HIDE_DRAWN_BULGES,
 		BULGE_TESTICLES_NAME = HIDE_DRAWN_TESTICLES | HIDE_DRAWN_BULGES,
 	)
-	/// The sprites cut for a bulge as they were before, by the name each carries since (cut_name()).
-	var/datum/bulge_bounded_cache/whole_sprites/whole_sprites = new
+	/// The sprites cut for a bulge: cut icon -> list(its icon before, its icon state before) (register_cut()).
+	var/list/whole_sprites = list()
 
 /// Takes everything over from the subsystem it replaces.
 /datum/controller/subsystem/character_visibility/Recover()
@@ -77,8 +77,9 @@ SUBSYSTEM_DEF(character_visibility)
 		viewer.check_camera()
 	for(var/datum/component/character_visibility/character as anything in watched)
 		var/atom/movable/body = character.parent
-		if(character.seen != body.appearance)
-			character.queue_update()
+		if(!character.queued && character.seen != body.appearance)
+			character.queued = TRUE
+			queue += character
 	flush()
 
 /// Brings every queued body up to date, then puts back on top the disguises their new looks were drawn over.
@@ -118,6 +119,17 @@ SUBSYSTEM_DEF(character_visibility)
 	if(hidden)
 		client.character_viewer = new(hidden, client.images, client)
 	refresh_stripped_images(client)
+
+/// Returns something as a player sees it, to make a picture of: a copy with the overlays of its look, or the thing itself.
+/datum/controller/subsystem/character_visibility/proc/as_seen_by(client/client, atom/thing)
+	var/datum/component/character_visibility/character = client.character_viewer && thing.GetComponent(/datum/component/character_visibility)
+	var/datum/character_look/look = character?.looks[client.character_viewer.hidden & character.drawn_parts]
+	if(!look)
+		return thing
+	var/mutable_appearance/seen = new(thing)
+	seen.overlays.Cut()
+	seen.overlays += look.image.overlays
+	return seen
 
 /// Returns the z-level that stands for every level stacked with this turf's: the bottom one.
 /datum/controller/subsystem/character_visibility/proc/deck_of(turf/place)

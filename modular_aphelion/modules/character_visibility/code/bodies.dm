@@ -4,7 +4,7 @@
  */
 /datum/component/character_visibility
 	dupe_mode = COMPONENT_DUPE_UNIQUE_PASSARGS
-	/// Whose climax residue it draws: its own, or that of the person it draws a copy of.
+	/// Whose stains it draws: its own, or those of the person it draws a copy of.
 	var/mob/living/carbon/human/person
 	/// The cell it's in, or null while it's nowhere.
 	var/datum/character_cell/cell
@@ -16,6 +16,10 @@
 	var/regroup = FALSE
 	/// Its appearance at the last update.
 	var/seen
+	/// The same without its overlays and direction. The looks only copy the rest again once this changed (match()).
+	var/frame
+	/// Whether something draws it in itself, at the last update: a cryo tube, or a closet seen from inside.
+	var/held = FALSE
 	/// Its invisibility at the last update.
 	var/invisibility = 0
 	/// Its overlays at the last update.
@@ -28,11 +32,12 @@
 	var/alist/leftovers = alist()
 	/// Its looks: HIDE_DRAWN_* bits -> /datum/character_look.
 	var/alist/looks = alist()
-	/// The icons that hold climax residue -> each without it, or FALSE (climax_icons()). Null if there are none, or while
-	/// nobody near hides it.
-	var/list/residue
-	/// Whether `residue` was read for the overlays drawn now.
-	var/residue_read = FALSE
+	/// The stain icons a choice changes -> HIDE_DRAWN_* bits (drawn_stains()). Null if there are none.
+	var/list/stains
+	/// Whether `stains` was read for the overlays drawn now.
+	var/stains_read = FALSE
+	/// What choices leave of them, once it was needed: HIDE_DRAWN_* bits -> list(icon = another, or FALSE for nothing).
+	var/alist/clean_stains = alist()
 
 /datum/component/character_visibility/Initialize(mob/living/carbon/human/person)
 	if(!ismovable(parent))
@@ -56,7 +61,7 @@
 	set_person(null)
 	return ..()
 
-/// Sets whose climax residue it draws. Only people have any.
+/// Sets whose stains it draws. Only people have any that a choice changes.
 /datum/component/character_visibility/proc/set_person(mob/living/carbon/human/new_person)
 	if(person == new_person)
 		return
@@ -113,8 +118,10 @@
 	looks = alist()
 	forget_overlays()
 	seen = null
-	residue = null
-	residue_read = FALSE
+	frame = null
+	stains = null
+	stains_read = FALSE
+	clean_stains = alist()
 
 /// Lets go of what its overlays were read as, so the next update reads them all.
 /datum/component/character_visibility/proc/forget_overlays()
@@ -131,80 +138,151 @@
 	queued = TRUE
 	SScharacter_visibility.queue_body(src)
 
-/// The bake of the person's dirt without their climax residue is done, or was dropped.
-/datum/component/character_visibility/proc/on_residue_changed()
-	residue_read = FALSE
+/// What a player sees in place of the person's stains or lifted cloth has changed.
+/datum/component/character_visibility/proc/on_stains_changed()
+	stains_read = FALSE
 	queue_update()
+
+/// Returns what some choices leave of the person's stains: list(icon = another, or FALSE for nothing), or null for no stains.
+/datum/component/character_visibility/proc/stains_without(hidden)
+	RETURN_TYPE(/list)
+	if(!stains)
+		return null
+	if(!clean_stains[hidden])
+		clean_stains[hidden] = person?.drawn_stains(hidden) || list()
+	return clean_stains[hidden]
 
 /// Reads the body again, and brings its looks and who sees them up to date.
 /datum/component/character_visibility/proc/update()
+	var/static/image/copy = new
 	if(!queued)
 		return
 	queued = FALSE
 	var/atom/movable/body = parent
 	seen = body.appearance
 	var/redrawn = read_overlays(body)
-	if(regroup || invisibility != body.invisibility)
+	var/regrouped = regroup || invisibility != body.invisibility
+	if(regrouped)
 		hand_out_looks(body)
+	var/old_frame = frame
+	copy.appearance = seen
+	copy.overlays.Cut()
+	copy.dir = SOUTH
+	frame = copy.appearance
+	var/was_held = held
+	held = length(body.vis_locs) > 0
+	var/reframed = frame != old_frame || held != was_held
 	for(var/hidden, value in looks)
 		var/datum/character_look/look = value
-		if(redrawn || !look.drawn)
-			look.image.overlays = overlays_without(hidden)
-			look.drawn = TRUE
-		look.match(body)
-	if(redrawn && body.alternate_appearances)
+		if(redrawn || !look.overlays)
+			look.overlays ||= overlays_without(hidden)
+			look.image.overlays = look.overlays
+		if(reframed)
+			look.match(body)
+	if((redrawn || regrouped || reframed) && body.alternate_appearances)
 		redraw_bellies(body)
 
 /**
- * Reads the body's overlays, and the climax residue on them if someone near hides it. Only new overlays are looked
- * through, as most redraws draw the same ones again.
+ * Reads the body's overlays, and the stains on them. Only new overlays are looked through, as most redraws draw the same
+ * ones again. The looks follow what came and went, unless a choice changes some of it: then their overlays are dropped, to
+ * be worked out again.
  *
  * Returns:
  * - TRUE/FALSE: Whether what the looks draw may have changed.
  */
 /datum/component/character_visibility/proc/read_overlays(atom/movable/body)
-	. = !(drawn ~= body.overlays)
+	var/list/now_drawn = body.overlays.Copy()
+	. = !(drawn ~= now_drawn)
 	var/old_parts = drawn_parts
-	if(!(cell.hidden & HIDE_DRAWN_CLIMAX))
-		residue_read = residue_read && !.
-	else if(. || !residue_read)
-		residue_read = TRUE
-		var/list/now_residue = person?.climax_icons()
+	var/list/gone = list()
+	var/list/added = list()
+	var/can_follow = FALSE
+	if(.)
+		gone = drawn - now_drawn
+		var/list/stayed = drawn - gone
+		added = now_drawn.Copy(length(stayed) + 1)
+		can_follow = (stayed + added) ~= now_drawn
+		if(!can_follow) // the new ones aren't the last ones
+			added = now_drawn - drawn
+	if(!stains_read || may_hold_stains(added))
+		var/list/now_stains = person?.drawn_stains()
 		// a copy that wasn't drawn again still draws the icons its person had then
-		if(person != parent && !.)
-			for(var/icon, clean in residue)
-				LAZYINITLIST(now_residue)
-				now_residue[icon] ||= clean
-		if(!(now_residue ~= residue))
-			residue = now_residue
+		var/old_ones = person != parent && !.
+		if(old_ones)
+			now_stains = add_old_stains(now_stains, stains)
+		if(!stains_read || !(now_stains ~= stains))
+			stains_read = TRUE
+			stains = now_stains
+			for(var/hidden, value in clean_stains)
+				var/list/now_clean = person?.drawn_stains(hidden)
+				clean_stains[hidden] = (old_ones ? add_old_stains(now_clean, value) : now_clean) || list()
 			forget_overlays()
+			gone = list()
+			added = now_drawn
+			can_follow = FALSE
 			. = TRUE
 	if(!.)
 		return
-	var/list/now_drawn = body.overlays.Copy()
-	for(var/overlay in drawn - now_drawn)
+	for(var/overlay in gone)
+		if(!hideable[overlay])
+			continue
+		can_follow = FALSE
 		// one of two alike may be left
-		if(!hideable[overlay] || now_drawn.Find(overlay))
+		if(now_drawn.Find(overlay))
 			continue
 		hideable -= overlay
 		for(var/hidden, value in leftovers)
 			var/list/kept = value
 			kept -= overlay
-	for(var/overlay in now_drawn - drawn)
-		var/parts = SScharacter_visibility.parts_in(overlay, residue)
+	for(var/overlay in added)
+		var/parts = SScharacter_visibility.parts_in(overlay, stains)
 		if(parts)
+			can_follow = FALSE
 			hideable[overlay] = parts
 	drawn = now_drawn
+	for(var/hidden, value in looks)
+		var/datum/character_look/look = value
+		if(!can_follow)
+			look.overlays = null
+			continue
+		look.overlays -= gone
+		look.overlays += added
+		for(var/overlay in gone)
+			// if one alike is left, it's not known which of them went
+			if(look.overlays.Find(overlay))
+				look.overlays = null
+				break
+	if(can_follow)
+		return
 	drawn_parts = NONE
 	for(var/overlay, parts in hideable)
 		drawn_parts |= parts
 	if(drawn_parts != old_parts)
 		regroup = TRUE
 
+/// Adds the old stains that aren't in a new list to it, and returns it.
+/datum/component/character_visibility/proc/add_old_stains(list/new_stains, list/old_stains)
+	for(var/icon, value in old_stains)
+		LAZYINITLIST(new_stains)
+		new_stains[icon] ||= value
+	return new_stains
+
+/// Returns whether some of these overlays may hold stains that weren't read yet. A stain's icon is made while the game runs, so
+/// it's in no file.
+/datum/component/character_visibility/proc/may_hold_stains(list/overlays)
+	for(var/image/overlay as anything in overlays)
+		var/icon = overlay.icon
+		if(icon && !"[icon]" && isnull(stains?[icon]))
+			return TRUE
+		if((length(overlay.overlays) && may_hold_stains(overlay.overlays)) || (length(overlay.underlays) && may_hold_stains(overlay.underlays)))
+			return TRUE
+	return FALSE
+
 /// Returns the body's overlays, in order, without what these choices hide (HIDE_DRAWN_* bits).
 /datum/component/character_visibility/proc/overlays_without(hidden)
 	RETURN_TYPE(/list)
 	var/list/kept = drawn.Copy()
+	var/list/clean = stains_without(hidden)
 	var/list/known = leftovers[hidden]
 	if(!known)
 		known = list()
@@ -214,7 +292,7 @@
 			continue
 		var/left = known[overlay]
 		if(isnull(left))
-			left = SScharacter_visibility.strip_overlay(overlay, hidden, residue) || FALSE
+			left = SScharacter_visibility.strip_overlay(overlay, hidden, clean) || FALSE
 			known[overlay] = left
 		var/index = kept.Find(overlay)
 		while(index)
@@ -252,6 +330,7 @@
 			kept[parts] = look
 		else
 			leftovers -= parts
+			clean_stains -= parts
 	for(var/parts, value in wanted)
 		if(!length(value))
 			continue
@@ -261,14 +340,14 @@
 	looks = kept
 
 /**
- * What some players see in place of a body: an override image without the parts they all hide. The body hands its
- * colour, opacity, size, turn, place and animations on to it. match() copies the rest.
+ * What some players see in place of a body: an override image without the parts they all hide. The body hands its place
+ * on to it, and if it's kept apart, its colour, opacity, size, turn and animations. match() copies the rest.
  */
 /datum/character_look
 	/// The image.
 	var/image/image
-	/// Whether its overlays were drawn yet.
-	var/drawn = FALSE
+	/// What it draws, or null while that has to be worked out.
+	var/list/overlays
 	/// The players who see it.
 	var/list/datum/character_viewer/viewers = list()
 
@@ -277,6 +356,7 @@
 	image.override = TRUE
 	image.mouse_drag_pointer = body.mouse_drag_pointer
 	image.mouse_drop_zone = body.mouse_drop_zone
+	match(body)
 
 /// Shows it to these players, and to nobody else.
 /datum/character_look/proc/show_only_to(list/datum/character_viewer/new_viewers)
@@ -289,9 +369,13 @@
 	if(!length(viewers))
 		image.loc = null
 
-/// Copies what a body doesn't hand on to an image. It only hands anything on to one with KEEP_APART.
+/// Copies what a body doesn't hand on to an image. What holds a body masks it, and that doesn't reach an image kept apart.
 /datum/character_look/proc/match(atom/movable/body)
-	image.appearance_flags = body.appearance_flags | KEEP_APART
+	var/held = length(body.vis_locs)
+	image.appearance_flags = held ? body.appearance_flags : body.appearance_flags | KEEP_APART
+	image.color = held ? body.color : null
+	image.alpha = held ? body.alpha : 255
+	image.transform = held ? body.transform : null
 	image.layer = body.layer
 	image.icon = body.icon
 	image.icon_state = body.icon_state

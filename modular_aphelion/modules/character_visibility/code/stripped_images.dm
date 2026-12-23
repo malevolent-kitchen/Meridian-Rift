@@ -45,10 +45,16 @@
 /datum/stripped_images/proc/redraw_copy(image/copy, hidden)
 	copy.appearance = original.appearance
 	copy.dir = original.dir // an appearance leaves it as it was
-	copy.appearance_flags |= KEEP_APART // so it turns with a body that a look is drawn in place of
 	var/atom/body = original.loc
 	var/datum/component/character_visibility/character = body?.GetComponent(/datum/component/character_visibility)
-	var/list/stripped = SScharacter_visibility.strip_overlays(original.overlays, hidden, character?.residue)
+	var/parts = hidden & character?.drawn_parts
+	var/datum/character_look/look = character?.looks[parts]
+	if(look) // the body doesn't hand anything on to it now, so it's drawn as the look is
+		copy.appearance_flags |= look.image.appearance_flags & (KEEP_APART | PIXEL_SCALE)
+		copy.color = look.image.color
+		copy.alpha *= look.image.alpha / 255
+		copy.transform = look.image.transform
+	var/list/stripped = SScharacter_visibility.strip_overlays(original.overlays, hidden, character?.stains_without(parts))
 	if(stripped)
 		copy.overlays = stripped
 
@@ -80,10 +86,6 @@
 	. = ..()
 	if(hide_from.client)
 		stripped_images?.take_away(hide_from.client)
-
-/obj/effect/client_image_holder/cyborg_customization/regenerate_image()
-	. = ..()
-	stripped_images?.redraw()
 
 /obj/effect/client_image_holder/cyborg_customization/Destroy(force)
 	. = ..()

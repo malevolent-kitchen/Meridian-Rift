@@ -564,7 +564,7 @@ SUBSYSTEM_DEF(dirt)
 	var/datum/bulge_bounded_cache/kept = request.kind == DIRT_MASKS_WET ? SSdirt.wet_icons : SSdirt.masks
 	var/made = (failed || !masks) ? FALSE : masks
 	if(made && request.kind != DIRT_MASKS_WET)
-		masks.note_climax(request)
+		masks.note_shape(request)
 	kept.store_value(key, made)
 	if(masks && !failed && sprite_frames && !sprite_frames_kept)
 		var/datum/dirt_wag_source/wag = request.shape_source
@@ -676,7 +676,7 @@ SUBSYSTEM_DEF(dirt)
  */
 /mob/living/carbon/human/proc/redraw_dirt(redraw_flags)
 	if(redraw_flags & DIRT_REDRAW_VIEWS)
-		SScharacter_visibility.on_residue_changed(src)
+		SScharacter_visibility.on_stains_changed(src)
 	if(redraw_flags & (DIRT_REDRAW_COVER|DIRT_REDRAW_PARTS))
 		var/datum/component/dirtiness/carrier = GetComponent(/datum/component/dirtiness)
 		if(!carrier && (redraw_flags & DIRT_REDRAW_COVER) && dirt_taur_blood_inputs(src))

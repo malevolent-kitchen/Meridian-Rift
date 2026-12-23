@@ -142,7 +142,7 @@
 	var/bulge_uncut_icon
 	/// Its state.
 	var/bulge_uncut_state
-	/// The cut swapped in for it.
+	/// The cut swapped in for it, or for the underwear's sprite.
 	var/bulge_cut_icon
 	/// The overlays of the uniform's KEEP_TOGETHER root as built, before the cut also cut what it draws over its sprite
 	/// (its blood): the look's cloth carries them uncut. Null when the uniform is not drawn cut or holds no such root.
@@ -183,9 +183,9 @@
 		return ..()
 	return bulge_key
 
-/// A look is hidden whole, with the penis or with bulges. Its cloth and testicles have names of their own.
+/// Everything a look draws is the penis, but for its cloth and testicles, which have names of their own.
 /datum/bodypart_overlay/mutant/genital/penis/part_name()
-	return bulge_key ? BULGE_PART_NAME : ..()
+	return bulge_key ? BULGE_PENIS_NAME : ..()
 
 /datum/bodypart_overlay/mutant/genital/penis/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
 	if(!bulge_key)
@@ -233,15 +233,15 @@
 	return images
 
 /// The cloth a look draws at `front`, each image to its LIMB_OVERLAY_* flags: its patch, or its kinds tinted with its
-/// palette, and one emissive blocker. The cloth carries no LIMB_OVERLAY_TEXTURED, so the textures a limb draws its skin
-/// with leave it alone, and is named BULGE_CLOTH_NAME.
+/// palette, and one emissive blocker, all named BULGE_CLOTH_NAME. The cloth carries no LIMB_OVERLAY_TEXTURED, so the
+/// textures a limb draws its skin with leave it alone.
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_cloth_images(obj/item/bodypart/limb, front)
 	if(bulge_patch || bulge_sheet_patch)
 		var/sprite = bulge_patch || bulge_sheet_patch.icon
 		var/state = bulge_patch ? "" : bulge_sheet_patch.icon_state
 		var/mutable_appearance/patch = mutable_appearance(sprite, state, front, null, FLOAT_PLANE, bulge_alpha)
 		var/mutable_appearance/blocker = emissive_blocker(sprite, state, limb, front, bulge_alpha)
-		patch.name = BULGE_CLOTH_NAME
+		patch.name = blocker.name = BULGE_CLOTH_NAME
 		if(bulge_sheet_patch)
 			patch.pixel_x = blocker.pixel_x = bulge_sheet_patch.pixel_x
 			patch.pixel_y = blocker.pixel_y = bulge_sheet_patch.pixel_y
@@ -265,7 +265,9 @@
 		if(filter)
 			cloth.add_filter(ATOM_PRIORITY_COLOR_FILTER, ATOM_PRIORITY_COLOR_FILTER_PRIORITY, filter)
 		.[cloth] = NONE
-	.[emissive_blocker(bulge_template.mask_union, "", limb, front, bulge_alpha)] = LIMB_OVERLAY_META
+	var/mutable_appearance/blocker = emissive_blocker(bulge_template.mask_union, "", limb, front, bulge_alpha)
+	blocker.name = BULGE_CLOTH_NAME
+	.[blocker] = LIMB_OVERLAY_META
 
 /// The testicles' own images at `layer`, named BULGE_TESTICLES_NAME, while they are hidden by the cover a look shows the
 /// penis behind.

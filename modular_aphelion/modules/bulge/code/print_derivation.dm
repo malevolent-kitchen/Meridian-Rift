@@ -109,6 +109,21 @@ GLOBAL_LIST(bulge_mask_tiles)
 		LAZYSET(GLOB.bulge_print_patches, key, patch)
 	return patch || null
 
+/// The lifted hem has no cloth of its own. Give its shade and blocker distinct keys for add_closed_cover().
+/proc/bulge_empty_hem()
+	RETURN_TYPE(/datum/bulge_print_template)
+	var/datum/bulge_print_template/empty = GLOB.bulge_print_templates?["empty hem"]
+	if(!empty)
+		empty = new
+		empty.key = "empty hem"
+		var/icon/blank = icon(bulge_blank_tile())
+		blank.Insert(bulge_blank_tile(), "empty hem")
+		empty.masks = list(bulge_register_icon(blank), FALSE, FALSE, FALSE, FALSE)
+		blank.Insert(bulge_blank_tile(), "empty blocker")
+		empty.mask_union = bulge_register_icon(blank)
+		LAZYSET(GLOB.bulge_print_templates, empty.key, empty)
+	return empty
+
 /// A transparent 32x32 tile in one direction, loaded once; copy it with icon() before drawing on it.
 /proc/bulge_blank_tile()
 	var/static/icon/blank_tile
@@ -175,7 +190,7 @@ GLOBAL_LIST(bulge_mask_tiles)
 	if(isnull(cover))
 		var/icon/keep = flap ? bulge_flap_keep(flap) : bulge_patch_keep(patch)
 		var/icon/frames = bulge_four_way(sprite, state, keep, moves)
-		cover = frames ? bulge_register_icon(frames) : FALSE
+		cover = frames ? SScharacter_visibility.register_cut(frames, sprite, state) : FALSE
 		LAZYSET(GLOB.bulge_cut_covers, key, cover)
 	return cover || null
 
@@ -312,10 +327,16 @@ GLOBAL_LIST(bulge_mask_tiles)
 			var/icon/mask = masks[kind]
 			mask.Insert(frames[kind] || blank_tile, "", facing)
 		blocker.Insert(combined, "", facing)
+	var/shades = 0
 	for(var/kind in BULGE_KIND_CLOTH to BULGE_KIND_DEEP_SHADE)
+		if(drawn[kind])
+			shades++
 		masks[kind] = drawn[kind] ? bulge_register_icon(masks[kind]) : FALSE
+	// A single shade and its blocker have identical pixels. add_closed_cover() replaces them separately by icon.
+	if(shades == 1)
+		blocker.Insert(blank_tile, "blocker")
 	template.masks = masks
-	template.mask_union = (TRUE in drawn) ? bulge_register_icon(blocker) : FALSE
+	template.mask_union = shades ? bulge_register_icon(blocker) : FALSE
 	return template.mask_union
 
 /**
@@ -396,6 +417,8 @@ GLOBAL_LIST(bulge_mask_tiles)
 	var/clipped = states?[state]
 	if(isnull(clipped))
 		var/icon/frames = bulge_four_way(sprite, state, icon(template.mask_union))
+		// Its own icon even if nothing is left in it: players who hide penises get another by it (add_closed_cover()).
+		frames?.Insert(icon('icons/blanks/32x32.dmi', "nothing"), "[ref(sprite)]|[state]|[template.key]")
 		clipped = frames ? bulge_register_icon(frames) : FALSE
 		if(!states)
 			states = list()

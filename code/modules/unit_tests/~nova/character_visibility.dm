@@ -7,11 +7,46 @@
 			return shown
 
 /// Returns whether any of these overlays draws a part these choices hide (HIDE_DRAWN_* bits).
-/datum/unit_test/proc/draws_hidden_part(list/overlays, hidden, list/residue)
+/datum/unit_test/proc/draws_hidden_part(list/overlays, hidden, list/stains)
 	for(var/overlay in overlays)
-		if(SScharacter_visibility.parts_in(overlay, residue) & hidden)
+		if(SScharacter_visibility.parts_in(overlay, stains) & hidden)
 			return TRUE
 	return FALSE
+
+/// Returns how many times these overlays, and anything drawn in them, draw each icon: list(icon = times).
+/datum/unit_test/proc/drawn_icons(list/overlays, list/times = list())
+	RETURN_TYPE(/list)
+	for(var/image/overlay as anything in overlays)
+		if(overlay.icon)
+			times[overlay.icon]++
+		drawn_icons(overlay.overlays, times)
+		drawn_icons(overlay.underlays, times)
+	return times
+
+/// Gives a test human bare testicles, built from DNA as a real character's.
+/datum/unit_test/dirt_test/proc/make_testicles(mob/living/carbon/human/owner)
+	RETURN_TYPE(/obj/item/organ/genital/testicles)
+	return make_genital(owner, /obj/item/organ/genital/testicles, ORGAN_SLOT_TESTICLES, /datum/sprite_accessory/genital/testicles/pair::name, list("balls_size" = 3, "testicles_uses_skincolor" = FALSE, "testicles_uses_skintones" = FALSE))
+
+/// Drawing a limb again can put it after clothes on another layer, so only overlays on one layer have to keep their order.
+/datum/unit_test/dirt_test/proc/same_draw_order(list/filtered, list/control)
+	if(length(filtered) != length(control))
+		return FALSE
+	var/list/left = control.Copy()
+	for(var/image/root as anything in filtered)
+		var/index = left.Find(root)
+		// sprites on one layer share a holder, which adds nothing to the last one left in it (prepare_bodypart_overlays())
+		if(!index && !root.icon && root.plane == FLOAT_PLANE && !length(root.underlays) && length(root.overlays) == 1)
+			root = root.overlays[1]
+			index = left.Find(root)
+		if(!index)
+			return FALSE
+		for(var/before in 1 to index - 1)
+			var/image/earlier = left[before]
+			if(earlier.layer == root.layer && earlier.plane == root.plane)
+				return FALSE
+		left.Cut(index, index + 1)
+	return TRUE
 
 /**
  * What players see of a skirt cut for the penis under it. Players who hide the bulge get the whole skirt back, and share
@@ -139,16 +174,18 @@
 		marks += mark.appearance
 	var/mutable_appearance/hidden = mutable_appearance('icons/testing/greyscale_error.dmi')
 	hidden.name = DRAWN_PENIS_NAME
-	for(var/list/order as anything in list(list(1, 2, 1), list(2, 1, 2), list(3, 1, 3), list(1, 1, 2)))
-		var/list/added = list()
-		var/list/left = list()
-		for(var/index in order)
-			added += marks[index]
-			added += hidden.appearance
-			left += marks[index]
-		body.overlays = drawn + added
-		SScharacter_visibility.fire()
-		TEST_ASSERT(shown.overlays ~= (kept + left), "Drawing [json_encode(order)] put the look out of order.")
+	for(var/part in list(hidden.appearance, null))
+		for(var/list/order as anything in list(list(1, 2, 1), list(2, 1, 2), list(3, 1, 3), list(1, 1, 2), list(1, 1, 2, 3), list(1, 2, 3)))
+			var/list/added = list()
+			var/list/left = list()
+			for(var/index in order)
+				added += marks[index]
+				if(part)
+					added += part
+				left += marks[index]
+			body.overlays = drawn + added
+			SScharacter_visibility.fire()
+			TEST_ASSERT(shown.overlays ~= (kept + left), "Drawing [json_encode(order)] put the look out of order.")
 
 /**
  * A look follows what a body changes as a whole. It's taken back at once from a player who can't see the body, and other
@@ -171,6 +208,34 @@
 	TEST_ASSERT_EQUAL(shown.maptext, body.maptext, "The look lost the body's text.")
 	TEST_ASSERT_EQUAL(length(shown.filters), length(body.filters), "The look lost the body's filters.")
 	TEST_ASSERT(shown.appearance_flags & KEEP_APART, "The body doesn't hand its colour and size on to the look.")
+
+	var/datum/stripped_images_client/player = allocate(/datum/stripped_images_client, HIDE_DRAWN_PENIS, image(loc = body))
+	player.character_viewer.set_eye(body)
+	SScharacter_visibility.flush()
+	var/mutable_appearance/pictured = SScharacter_visibility.as_seen_by(player, body)
+	TEST_ASSERT(pictured != body && pictured.overlays ~= shown.overlays, "A picture of the body doesn't show what the player sees.")
+	TEST_ASSERT_EQUAL(SScharacter_visibility.as_seen_by(player, body.loc), body.loc, "A picture of something without parts isn't of the thing itself.")
+	QDEL_NULL(player.character_viewer)
+	TEST_ASSERT_EQUAL(SScharacter_visibility.as_seen_by(player, body), body, "A picture for a player who hides nothing isn't of the body itself.")
+
+	body.color = COLOR_RED
+	body.alpha = 128
+	body.transform = body.transform.Scale(1.5)
+	ADD_TRAIT(body, TRAIT_FLOATING_HELD, TRAIT_SOURCE_UNIT_TESTS)
+	var/obj/item/held = allocate(/obj/item/crowbar)
+	body.put_in_active_hand(held)
+	body.dropItemToGround(held)
+	for(var/atom/movable/attached as anything in body.vis_contents)
+		TEST_ASSERT(attached.appearance_flags & KEEP_APART, "[attached.type] keeps a cryo tube's window from cutting the look.")
+	var/obj/machinery/cryo_cell/tube = allocate(/obj/machinery/cryo_cell)
+	tube.open_machine()
+	tube.close_machine(body)
+	shown = viewer.look_of(body)
+	TEST_ASSERT(shown && !(shown.appearance_flags & KEEP_APART), "A cryo tube's window doesn't cut the look.")
+	TEST_ASSERT(shown.color == body.color && shown.alpha == body.alpha && shown.transform ~= body.transform, "The look lost the body's colour, opacity or size in a cryo tube.")
+	tube.open_machine()
+	shown = viewer.look_of(body)
+	TEST_ASSERT(shown && (shown.appearance_flags & KEEP_APART) && !shown.color && shown.alpha == 255 && shown.transform ~= matrix(), "The look has the body's colour, opacity and size twice, out of the cryo tube.")
 
 	body.SetInvisibility(INVISIBILITY_OBSERVER, type)
 	TEST_ASSERT_NULL(viewer.look_of(body), "A player sees a look of a body they can't see.")
@@ -213,6 +278,44 @@
 	preferences.write_preference(GLOB.preference_entries[/datum/preference/toggle/master_erp_preferences], FALSE)
 	TEST_ASSERT_EQUAL(preferences.hidden_character_parts(), HIDE_DRAWN_ALL, "Turning ERP off left something shown.")
 
+/// A player who hides penises sees a loincloth that one lifts drawn closed. That follows a length that changes nothing for
+/// everyone else, and a harness over it changes nothing when it's drawn again.
+/datum/unit_test/dirt_test/loincloth_visibility/Run()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/organ/genital/penis/penis = configure_test_penis(body)
+	TEST_ASSERT(penis && make_testicles(body), "Could not give the body its parts.")
+	penis.set_size(4)
+	body.underwear = /datum/sprite_accessory/clothing/underwear/loincloth::name
+	TEST_ASSERT(penis.apply_arousal_label("Very aroused"), "Could not lift the loincloth.")
+	var/list/drawn = body.overlays.Copy()
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, HIDE_DRAWN_PENIS, list())
+	viewer.set_eye(body)
+	var/image/shown = viewer.look_of(body)
+	var/list/shorter = shown.overlays.Copy()
+	penis.set_size(5)
+	TEST_ASSERT(drawn ~= body.overlays, "The longer penis changed what everyone sees, so the test needs two other lengths.")
+	shown = viewer.look_of(body)
+	var/list/kept = shown.overlays.Copy()
+	qdel(viewer)
+	var/list/closed = seen_anew(body)
+	TEST_ASSERT(!(closed ~= shorter), "The closed loincloth has one shape for both lengths, so the test needs two others.")
+	TEST_ASSERT(kept ~= closed, "The closed loincloth kept its shape when the penis grew.")
+	TEST_ASSERT(body.equip_to_slot_if_possible(allocate(/obj/item/clothing/under/misc/nova/gear_harness), ITEM_SLOT_ICLOTHING), "Could not put on the harness.")
+	body.update_worn_undersuit()
+	var/list/icons = drawn_icons(seen_anew(body))
+	for(var/icon, times in drawn_icons(closed))
+		TEST_ASSERT_EQUAL(icons[icon], times, "A harness drawn again changed the closed loincloth under it.")
+
+/// Returns what a player who hides penises sees of a body once they come near.
+/datum/unit_test/dirt_test/loincloth_visibility/proc/seen_anew(mob/living/carbon/human/body)
+	RETURN_TYPE(/list)
+	SScharacter_visibility.flush()
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, HIDE_DRAWN_PENIS, list())
+	viewer.set_eye(body)
+	var/image/shown = viewer.look_of(body)
+	. = shown.overlays.Copy()
+	qdel(viewer)
+
 /**
  * Hiding climax residue leaves other dirt. Residue on its own is left out. What's baked together with mud is baked again
  * without it, and the look draws that once it's done.
@@ -221,16 +324,15 @@
 	SSdirt.finish_all()
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
 	TEST_ASSERT_NOTNULL(configure_test_penis(body), "Could not give the body a penis.")
-	TEST_ASSERT(dirt_mess_land(body, DIRT_ZONE_CHEST), "Could not land climax residue.")
+	right_sided(body)
+	dirt_mess_place_variant(body, DIRT_ZONE_CHEST, 1, 0)
 	SSdirt.finish_all()
 	var/datum/component/dirtiness/carrier = body.GetComponent(/datum/component/dirtiness)
-	var/datum/dirt_masks/alone = carrier.skin.masks
-	TEST_ASSERT(alone.has_climax && length(body.climax_icons()) && !alone.without_climax, "Residue on its own was baked a second time.")
+	TEST_ASSERT(length(body.drawn_stains()) && !carrier.skin.versions, "Residue was baked a second time with nobody to see it.")
 	TEST_ASSERT(dirt_land_variant(body, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0), "Could not land mud.")
 	SSdirt.finish_all()
-	var/datum/dirt_masks/mixed = carrier.skin.masks
 	// an earlier test may have baked the same mud
-	var/datum/dirt_mask_request/mud = carrier.skin.request.without_climax()
+	var/datum/dirt_mask_request/mud = carrier.skin.request.without(HIDE_DRAWN_CLIMAX)
 	SSdirt.masks.forget(mud.mask_key())
 	var/list/drawn = body.overlays.Copy()
 	var/datum/character_viewer/other = allocate(/datum/character_viewer, HIDE_DRAWN_PENIS, list())
@@ -244,14 +346,219 @@
 	TEST_ASSERT_EQUAL(viewer.look_of(body), shown, "A finished bake gave the player another image.")
 	TEST_ASSERT(!(waiting ~= shown.overlays) && !(shown.overlays ~= drawn), "The look didn't draw the mud without the residue.")
 	TEST_ASSERT(drawn ~= body.overlays, "Hiding the residue changed the body itself.")
-	var/datum/dirt_masks/clean = mixed.without_climax?.masks
-	TEST_ASSERT(clean && length(clean.baked_by_limb) && !clean.has_climax, "The mud was lost.")
-	TEST_ASSERT_EQUAL(length(mixed.without_climax.request.splats), 1, "The wrong number of deposits was kept.")
-	var/datum/dirt_splat/kept = mixed.without_climax.request.splats[1]
+	var/datum/dirt_drawing/clean = carrier.skin.versions[HIDE_DRAWN_CLIMAX]
+	TEST_ASSERT(length(clean?.masks?.baked_by_limb) && !clean.masks.shaped_by, "The mud was lost.")
+	TEST_ASSERT_EQUAL(length(clean.request.splats), 1, "The wrong number of deposits was kept.")
+	var/datum/dirt_splat/kept = clean.request.splats[1]
 	TEST_ASSERT_EQUAL(kept.material, DIRT_MATERIAL_MUD, "The wrong deposit was kept.")
 	qdel(viewer)
 	TEST_ASSERT(other.look_of(body) && !length(viewer.images), "The look without residue was kept with nobody left to see it.")
+	check_other_dirt(DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, /obj/item/clothing/suit/armor/vest)
+	check_other_dirt(DIRT_CAUSE_SWEAT, DIRT_MATERIAL_SWEAT, /obj/item/clothing/under/color/grey)
 	check_boxers()
+	check_garment(/obj/item/clothing/under/costume/seifuku, ITEM_SLOT_ICLOTHING)
+	check_garment(/obj/item/clothing/suit/apron/overalls, ITEM_SLOT_OCLOTHING)
+	check_part_over_clothes()
+	check_cut_underwear()
+
+/// Hiding penises, testicles or bulges leaves the other two. Both parts are behind a skirt a bulge lifts, and a tip is over jeans.
+/datum/unit_test/dirt_test/bulge_visibility/Run()
+	check_garment(/obj/item/clothing/under/dress/skirt/plaid, 12)
+	check_garment(/obj/item/clothing/under/dress/skirt/plaid, 12, tinted = TRUE)
+	check_garment(/obj/item/clothing/under/dress/skirt/nova/swept, 6)
+	check_garment(/obj/item/clothing/under/dress/skirt/nova/swept, 12, tinted = TRUE, digitigrade = TRUE)
+	check_garment(/obj/item/clothing/under/pants/jeans, 49)
+	check_mess()
+
+/datum/unit_test/dirt_test/bulge_visibility/proc/check_garment(garment, length, tinted = FALSE, digitigrade = FALSE)
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	if(digitigrade)
+		TEST_ASSERT(set_legs(body, DIGITIGRADE_LEGS), "Could not give the wearer digitigrade legs.")
+	var/obj/item/organ/genital/penis/penis = configure_test_penis(body)
+	var/obj/item/organ/genital/testicles/testicles = make_testicles(body)
+	TEST_ASSERT(penis && testicles, "Could not give the body its parts.")
+	penis.set_size(length)
+	penis.bodypart_overlay.set_dye_color("#112233", penis)
+	testicles.bodypart_overlay.set_dye_color("#445566", testicles)
+	var/obj/item/clothing/under/uniform = allocate(garment)
+	if(tinted)
+		uniform.add_atom_colour(list(0.7,0.1,0.1, 0.1,0.8,0.1, 0.2,0.1,0.6, 0,0,0), FIXED_COLOUR_PRIORITY)
+	TEST_ASSERT(body.equip_to_slot_if_possible(uniform, ITEM_SLOT_ICLOTHING) && penis.apply_arousal_label("Very aroused"), "Could not draw a bulge in [garment].")
+	uniform.add_blood_DNA(list("Test DNA" = get_blood_type(/datum/blood_type/human/o_minus)))
+
+	// briefs hold the penis in, so over them the skirt tents closed
+	body.underwear = /datum/sprite_accessory/clothing/underwear/male_briefs::name
+	body.update_body()
+	var/list/closed_cloth = cloth_icons(body)
+	var/list/closed = drawn_icons(body.overlays) - drawn_icons(standing_images(body.overlays_standing[BODY_LAYER]))
+	body.underwear = "Nude"
+	body.update_body()
+
+	var/list/drawn = drawn_icons(body.overlays)
+	var/list/cloth = cloth_icons(body)
+	var/list/penis_icons = list()
+	var/list/testicle_icons = list()
+	var/image/behind
+	for(var/image/part as anything in body.drawn_limb_icons(BODY_ZONE_CHEST))
+		if(part.color == "#112233")
+			penis_icons |= part.icon
+		else if(part.color == "#445566")
+			testicle_icons |= part.icon
+			behind = part
+	TEST_ASSERT(length(penis_icons), "The bulge in [garment] shows no penis.")
+	var/datum/bodypart_overlay/mutant/genital/penis/look = penis.bodypart_overlay
+	var/cut = look.bulge_cut_icon
+	TEST_ASSERT_EQUAL(!!cut, garment != /obj/item/clothing/under/pants/jeans, "Unexpected cut on [garment].")
+	TEST_ASSERT(length(cut ? closed_cloth : cloth), "No cloth to check on [garment].")
+	if(tinted)
+		TEST_ASSERT(look.bulge_palette, "The tinted skirt needs to draw its cloth in separate shades.")
+		garment = "tinted [garment]"
+	var/list/without_penis = cut ? closed : drawn - penis_icons
+	check_look(body, HIDE_DRAWN_PENIS, without_penis, "[garment] without penises", behind, cut)
+	check_look(body, HIDE_DRAWN_TESTICLES, drawn - testicle_icons, "[garment] without testicles")
+	check_look(body, HIDE_DRAWN_PENIS | HIDE_DRAWN_TESTICLES, without_penis - testicle_icons, "[garment] without penises and testicles")
+	check_look(body, HIDE_DRAWN_BULGES, without_penis - (cut ? closed_cloth : cloth), "[garment] without bulges")
+
+/// Returns the icons of a bulge's cloth (drawn_icons()).
+/datum/unit_test/dirt_test/bulge_visibility/proc/cloth_icons(mob/living/carbon/human/body)
+	RETURN_TYPE(/list)
+	var/list/cloth = list()
+	for(var/image/part as anything in body.drawn_limb_icons(BODY_ZONE_CHEST))
+		if(part.name == BULGE_CLOTH_NAME)
+			cloth += part
+	return drawn_icons(cloth)
+
+/// Fails unless a player who hides these parts sees these icons, as many times each.
+/datum/unit_test/dirt_test/bulge_visibility/proc/check_look(mob/living/carbon/human/body, hidden, list/expected, what, image/behind, cut)
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, hidden, list())
+	viewer.set_eye(body)
+	var/image/shown = viewer.look_of(body)
+	var/list/seen = drawn_icons(shown ? shown.overlays : body.overlays)
+	if(cut)
+		// The closed skirt keeps only the pixels the cut left uncovered, on a new sprite and its blocker.
+		TEST_ASSERT(behind && shown, "[what] needs testicles behind the skirt and a separate look.")
+		var/image/kept
+		for(var/image/part as anything in drawn_appearances(shown.overlays))
+			if(part.color == behind.color)
+				kept = part
+				break
+		TEST_ASSERT(kept && kept.layer > -UNIFORM_LAYER && kept.layer < -UNIFORM_LAYER + BULGE_ABOVE_COVER, "[what] lost or misplaced the testicles.")
+		var/icon/original = icon(behind.icon, behind.icon_state)
+		for(var/facing in GLOB.cardinals)
+			var/list/open = mask_pixels(original, facing) - mask_pixels(cut, facing)
+			TEST_ASSERT(mask_pixels(kept.icon, facing) ~= open, "[what] shows the wrong pixels facing [dir2text(facing)].")
+		TEST_ASSERT_EQUAL(seen[kept.icon], drawn_icons(body.overlays)[behind.icon], "[what] lost the blocker.")
+		seen -= kept.icon
+	TEST_ASSERT_EQUAL(length(seen), length(expected), "[what] draws the wrong number of icons.")
+	for(var/icon, times in expected)
+		TEST_ASSERT_EQUAL(seen[icon], times, "[what] draws the wrong icons.")
+
+/// Mess on testicles behind a lifted skirt shows only where they do, for a player who hides penises.
+/datum/unit_test/dirt_test/bulge_visibility/proc/check_mess()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/organ/genital/penis/penis = configure_test_penis(body)
+	TEST_ASSERT(penis && make_testicles(body), "Could not give the body its parts.")
+	penis.set_size(12)
+	TEST_ASSERT(body.equip_to_slot_if_possible(allocate(/obj/item/clothing/under/dress/skirt/plaid), ITEM_SLOT_ICLOTHING) && penis.apply_arousal_label("Very aroused"), "Could not lift the skirt.")
+	var/datum/component/dirtiness/carrier = body.LoadComponent(/datum/component/dirtiness)
+	add_mess_variant(carrier, DIRT_ZONE_GROIN, ORGAN_SLOT_TESTICLES, 2, 0)
+	carrier.mess_changed(ORGAN_SLOT_TESTICLES)
+	SSdirt.finish_all()
+	var/datum/dirt_drawing/share = carrier.part_drawings[ORGAN_SLOT_TESTICLES]
+	var/stain = share.masks.baked
+	TEST_ASSERT(drawn_icons(body.overlays)[stain], "The testicles behind the skirt don't draw their mess.")
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, HIDE_DRAWN_PENIS, list())
+	viewer.set_eye(body)
+	var/image/shown = viewer.look_of(body)
+	var/image/mess
+	for(var/image/part as anything in drawn_appearances(shown.overlays))
+		if(part.name == BULGE_TESTICLES_NAME && !part.icon)
+			mess = part.overlays[1]
+	TEST_ASSERT(mess, "A player who hides penises sees the testicles without their mess.")
+	var/datum/bodypart_overlay/mutant/genital/penis/look = penis.bodypart_overlay
+	var/covered = 0
+	for(var/facing in GLOB.cardinals)
+		var/list/whole = mask_pixels(stain, facing)
+		var/list/open = whole - mask_pixels(look.bulge_cut_icon, facing)
+		covered += length(whole) - length(open)
+		TEST_ASSERT(mask_pixels(mess.icon, facing) ~= open, "Mess on testicles shows over a closed skirt facing [dir2text(facing)].")
+	TEST_ASSERT(covered, "The skirt covers none of the mess, so nothing was checked.")
+
+/// Residue on a garment has a hole where breasts lie over it.
+/datum/unit_test/dirt_test/character_visibility/proc/check_part_over_clothes()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/organ/genital/breasts/breasts = make_breasts(body, 7)
+	var/obj/item/clothing/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
+	TEST_ASSERT(body.equip_to_slot_if_possible(jumpsuit, ITEM_SLOT_ICLOTHING), "Could not dress the body.")
+	TEST_ASSERT(breasts?.apply_visibility_label("Custom") && breasts.apply_layering_label("Above all clothing"), "Could not draw the breasts over the jumpsuit.")
+	dirt_mess_place_variant(body, DIRT_ZONE_CHEST, 2, 0)
+	dirt_mess_place_variant(body, DIRT_ZONE_GROIN, 2, 0)
+	SSdirt.finish_all()
+	var/datum/component/dirtiness/carrier = jumpsuit.GetComponent(/datum/component/dirtiness)
+	var/list/seen = hide_for_one_and_all(body, breasts, HIDE_DRAWN_BREASTS)
+	check_reshaped(seen, carrier.cloth.masks.baked, "Residue around breasts over a jumpsuit")
+
+/// Dirt on underwear keeps to its sprite, which is cut for a bulge.
+/datum/unit_test/dirt_test/character_visibility/proc/check_cut_underwear()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/organ/genital/penis/organ = configure_test_penis(body)
+	TEST_ASSERT_NOTNULL(organ, "Could not give the body a penis.")
+	organ.set_size(12)
+	body.underwear = /datum/sprite_accessory/clothing/underwear/loincloth::name
+	body.update_body()
+	TEST_ASSERT(organ.apply_arousal_label("Very aroused"), "Could not arouse the wearer.")
+	right_sided(body)
+	dirt_land_variant(body, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 1, 0)
+	SSdirt.finish_all()
+	var/datum/component/dirtiness/carrier = body.GetComponent(/datum/component/dirtiness)
+	var/list/seen = hide_for_one_and_all(body, organ, HIDE_DRAWN_BULGES)
+	var/datum/dirt_drawing/loincloth = carrier.underclothes_drawings[dirt_underclothes_key(DIRT_UNDERCLOTHES_UNDERWEAR, body.underwear)]
+	check_reshaped(seen, loincloth.masks.baked, "Mud on a cut loincloth")
+
+/**
+ * Hides a part for one player, then sets it to "Never show".
+ *
+ * Returns:
+ * - list(what the body drew before, what the player saw then)
+ */
+/datum/unit_test/dirt_test/character_visibility/proc/hide_for_one_and_all(mob/living/carbon/human/body, obj/item/organ/genital/part, hidden)
+	var/list/drawn = body.overlays.Copy()
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, hidden, list())
+	viewer.set_eye(body)
+	for(var/step in 1 to 2) // wet cloth is made from finished stains
+		viewer.look_of(body)
+		SSdirt.finish_all()
+	var/image/shown = viewer.look_of(body)
+	var/list/visible = shown?.overlays.Copy()
+	qdel(viewer)
+	TEST_ASSERT(part.apply_visibility_label("Never show"), "Could not hide [part] for everyone.")
+	SSdirt.finish_all()
+	return list(drawn, visible)
+
+/// Checks that only the player saw a stain that's drawn now that everyone's view lacks the part (hide_for_one_and_all()).
+/datum/unit_test/dirt_test/character_visibility/proc/check_reshaped(list/seen, stain, what)
+	TEST_ASSERT(stain && !stamp_count(seen[1], stain), "[what] doesn't take the shape of the part.")
+	TEST_ASSERT(stamp_count(seen[2], stain), "[what] keeps the shape of a hidden part.")
+
+/// A player who hides residue sees no trace of it in other dirt: no holes in mud on a part or in sweat on a garment, and
+/// nothing that's gone while the dirt is baked again.
+/datum/unit_test/dirt_test/character_visibility/proc/check_other_dirt(cause, material, garment)
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(configure_test_penis(body) && make_breasts(body, 7) && make_butt(body), "Could not give the body its parts.")
+	TEST_ASSERT(body.equip_to_appropriate_slot(allocate(garment)), "Could not dress the body.")
+	right_sided(body)
+	TEST_ASSERT(dirt_land_variant(body, cause, material, 3, 0), "Could not land [material].")
+	SSdirt.finish_all()
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, HIDE_DRAWN_CLIMAX, list())
+	viewer.set_eye(body)
+	TEST_ASSERT_NULL(viewer.look_of(body), "A player was given a look of a body without residue.")
+	var/list/before = body.overlays.Copy()
+	for(var/zone in dirt_mess_zones())
+		dirt_mess_place_variant(body, zone, 2, 0)
+	for(var/rounds in list(1, INFINITY))
+		SSdirt.finish_all(rounds)
+		var/image/shown = viewer.look_of(body)
+		TEST_ASSERT(shown && same_draw_order(shown.overlays, before), "Residue on [material] [rounds == 1 ? "changed it while it was baked again" : "left a trace"].")
 
 /// Residue on boxers draws a second time over the cloth of the bulge in them, and on its blocker.
 /datum/unit_test/dirt_test/character_visibility/proc/check_boxers()
@@ -278,6 +585,35 @@
 	without_bulges.set_eye(body)
 	shown = without_bulges.look_of(body)
 	TEST_ASSERT(shown && stamp_count(shown.overlays, stamp) && !stamp_count(shown.overlays, clipped), "Hiding the bulge hid the residue on the boxers, or left it hanging.")
+	var/datum/character_viewer/without_penises = allocate(/datum/character_viewer, HIDE_DRAWN_PENIS, list())
+	without_penises.set_eye(body)
+	TEST_ASSERT_NULL(without_penises.look_of(body), "Hiding penises changed a bulge that shows none.")
+
+/// Residue on a garment draws a second time over the cloth of a bulge in it. A skirt that's cut to the shape under it has
+/// its residue cut too.
+/datum/unit_test/dirt_test/character_visibility/proc/check_garment(path, slot)
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/organ/genital/penis/organ = configure_test_penis(body, shape_name = "Hemi")
+	TEST_ASSERT_NOTNULL(organ, "Could not give the body a penis.")
+	organ.set_size(12)
+	var/obj/item/clothing/garment = allocate(path)
+	TEST_ASSERT(body.equip_to_slot_if_possible(garment, slot), "Could not put on [garment].")
+	TEST_ASSERT(organ.apply_arousal_label("Very aroused"), "Could not arouse the wearer.")
+	dirt_mess_place_variant(body, DIRT_ZONE_GROIN, 2, 0)
+	SSdirt.finish_all()
+	var/datum/component/dirtiness/carrier = garment.GetComponent(/datum/component/dirtiness)
+	var/stain = carrier?.cloth?.masks?.baked
+	var/datum/bodypart_overlay/mutant/genital/penis/look = organ.bodypart_overlay
+	var/list/stamps = list(bulge_clipped_icon(stain, "", look.bulge_template))
+	if(slot == ITEM_SLOT_ICLOTHING)
+		TEST_ASSERT(istype(look.bulge_uniform_cut, /datum/bulge_hem), "[garment] wasn't cut to the shape under it.")
+		stamps += bulge_cut_sprite(stain, "", bulge_fitted_cut(look.bulge_uniform_cut, look.bulge_uncut_icon, look.bulge_uncut_state))
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, HIDE_DRAWN_CLIMAX, list())
+	viewer.set_eye(body)
+	var/image/shown = viewer.look_of(body)
+	for(var/stamp in stamps)
+		TEST_ASSERT(stamp && stamp_count(body.overlays, stamp), "Residue on [garment] wasn't drawn with the bulge.")
+		TEST_ASSERT(shown && !stamp_count(shown.overlays, stamp), "Some residue on [garment] was left.")
 
 /datum/unit_test/dirt_test/character_visibility/proc/stamp_count(list/roots, stamp)
 	. = 0
@@ -287,7 +623,33 @@
 		. += stamp_count(root.overlays, stamp)
 		. += stamp_count(root.underlays, stamp)
 
-/// Hiding a part draws a character as setting it to "Never show" on them does: aroused, and beside something that glows.
+/// A player who hides residue sees the same mud whether or not it was being baked again as they came.
+/datum/unit_test/dirt_test/late_visibility/Run()
+	SSdirt.finish_all()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	right_sided(body)
+	TEST_ASSERT(dirt_land_variant(body, DIRT_CAUSE_WALK, DIRT_MATERIAL_MUD, 3, 0), "Could not land mud.")
+	dirt_mess_place_variant(body, DIRT_ZONE_CHEST, 2, 0)
+	SSdirt.finish_all()
+	TEST_ASSERT(body.equip_to_slot_if_possible(allocate(/obj/item/clothing/head/soft), ITEM_SLOT_HEAD), "Could not put on the cap.")
+	SSdirt.redraw_next()
+	var/datum/component/dirtiness/carrier = body.GetComponent(/datum/component/dirtiness)
+	TEST_ASSERT(carrier.skin.key != carrier.skin.masks.key, "The cap didn't have the dirt baked again.")
+	var/list/seen = list()
+	for(var/turn in 1 to 2)
+		var/datum/character_viewer/viewer = allocate(/datum/character_viewer, HIDE_DRAWN_CLIMAX, list())
+		viewer.set_eye(body)
+		for(var/step in 1 to 2) // the mud alone is baked again after the body
+			viewer.look_of(body)
+			SSdirt.finish_all()
+		var/image/shown = viewer.look_of(body)
+		seen += list(shown.overlays.Copy())
+		qdel(viewer)
+		SScharacter_visibility.flush()
+	TEST_ASSERT(seen[1] ~= seen[2], "A player who hides residue came while mud was baked again, and doesn't see it.")
+
+/// Hiding a part draws a character as setting it to "Never show" on them does: aroused, beside something that glows, and with
+/// residue that lies on it, thins beside it or has a hole for it.
 /datum/unit_test/dirt_test/individual_visibility/Run()
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
 	var/list/organs = list()
@@ -295,7 +657,7 @@
 	organs[ORGAN_SLOT_BREASTS] = make_breasts(body, 7)
 	organs[ORGAN_SLOT_BUTT] = make_butt(body)
 	organs[ORGAN_SLOT_VAGINA] = make_genital(body, /obj/item/organ/genital/vagina, ORGAN_SLOT_VAGINA, /datum/sprite_accessory/genital/vagina/human::name, list("vagina_uses_skincolor" = FALSE, "vagina_uses_skintones" = FALSE))
-	organs[ORGAN_SLOT_TESTICLES] = make_genital(body, /obj/item/organ/genital/testicles, ORGAN_SLOT_TESTICLES, /datum/sprite_accessory/genital/testicles/pair::name, list("balls_size" = 3, "testicles_uses_skincolor" = FALSE, "testicles_uses_skintones" = FALSE))
+	organs[ORGAN_SLOT_TESTICLES] = make_testicles(body)
 	compare_all(body, organs, "bare")
 	for(var/slot, part in organs)
 		var/obj/item/organ/genital/organ = part
@@ -305,6 +667,10 @@
 	body.equip_to_slot_if_possible(glowing, ITEM_SLOT_GLOVES)
 	body.add_overlay(emissive_appearance('icons/testing/greyscale_error.dmi', "", body))
 	compare_all(body, organs, "glowing")
+	for(var/zone in dirt_mess_zones())
+		dirt_mess_place_variant(body, zone, 2, 0)
+	SSdirt.finish_all()
+	compare_all(body, organs, "messy")
 
 /datum/unit_test/dirt_test/individual_visibility/proc/compare_all(mob/living/carbon/human/body, list/organs, state)
 	for(var/slot, part in organs)
@@ -312,37 +678,17 @@
 		TEST_ASSERT_NOTNULL(organ, "Could not give the body \a [slot].")
 		var/datum/character_viewer/viewer = allocate(/datum/character_viewer, SScharacter_visibility.part_names[drawn_part_name(slot)], list())
 		viewer.set_eye(body)
+		viewer.look_of(body)
+		SSdirt.finish_all()
 		var/image/shown = viewer.look_of(body)
 		TEST_ASSERT(shown && !(shown.overlays ~= body.overlays), "[state]: hiding the [slot] changed nothing.")
 		var/list/visible = shown.overlays.Copy()
 		qdel(viewer)
 		TEST_ASSERT(organ.apply_visibility_label("Never show"), "[state]: could not hide the [slot].")
+		SSdirt.finish_all()
 		TEST_ASSERT(same_draw_order(visible, body.overlays), "[state]: hiding the [slot] didn't match its own \"Never show\".")
 		TEST_ASSERT(organ.apply_visibility_label("Hidden by clothes"), "[state]: could not show the [slot] again.")
-
-/// Drawing a limb again can put it after clothes on another layer, so only overlays on one layer have to keep their order.
-/datum/unit_test/dirt_test/individual_visibility/proc/same_draw_order(list/filtered, list/control)
-	if(length(filtered) != length(control))
-		return FALSE
-	var/list/left = control.Copy()
-	for(var/image/root as anything in unwrapped(filtered))
-		var/index = left.Find(root)
-		if(!index)
-			return FALSE
-		for(var/before in 1 to index - 1)
-			var/image/earlier = left[before]
-			if(earlier.layer == root.layer && earlier.plane == root.plane)
-				return FALSE
-		left.Cut(index, index + 1)
-	return TRUE
-
-/// Returns the overlays with what's alone in a holder in its place. Sprites on one layer share a holder, which adds nothing
-/// to them (prepare_bodypart_overlays()).
-/datum/unit_test/dirt_test/individual_visibility/proc/unwrapped(list/overlays)
-	. = list()
-	for(var/image/root as anything in overlays)
-		var/is_holder = !root.icon && root.plane == FLOAT_PLANE && !length(root.underlays) && length(root.overlays) == 1
-		. += is_holder ? root.overlays[1] : root
+		SSdirt.finish_all()
 
 /// Whatever draws a copy of a person hides the same parts: a portal device, a wall portal's relay, and the examine panel on
 /// its second map.
@@ -350,14 +696,7 @@
 	var/mob/living/carbon/human/consistent/wearer = allocate(/mob/living/carbon/human/consistent)
 	TEST_ASSERT_NOTNULL(make_genital(wearer, /obj/item/organ/genital/anus, ORGAN_SLOT_ANUS, /datum/sprite_accessory/genital/anus/donut::name, list()), "Could not give the wearer an anus.")
 	TEST_ASSERT_NOTNULL(make_butt(wearer), "Could not give the wearer a butt.")
-	var/obj/item/clothing/sextoy/portal_fleshlight/device = allocate(/obj/item/clothing/sextoy/portal_fleshlight)
-	var/obj/item/clothing/sextoy/portal_panties/receiver = allocate(/obj/item/clothing/sextoy/portal_panties)
-	receiver.forceMove(wearer)
-	TEST_ASSERT(wearer.set_lewd_slot_item(ORGAN_SLOT_ANUS, receiver), "Could not wear the receiver.")
-	receiver.update_target(wearer, ORGAN_SLOT_ANUS)
-	receiver.linked_fleshlight = device
-	device.linked_panties = receiver
-	device.update_appearance()
+	var/obj/item/clothing/sextoy/portal_fleshlight/device = make_device(wearer, ORGAN_SLOT_ANUS)
 	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, HIDE_DRAWN_ANUS | HIDE_DRAWN_BUTT, list())
 	viewer.set_eye(wearer)
 	var/image/shown = viewer.look_of(device)
@@ -383,6 +722,31 @@
 	shown = viewer.look_of(panel)
 	TEST_ASSERT(shown && length(shown.overlays) && !draws_hidden_part(shown.overlays, HIDE_DRAWN_BUTT), "The panel still shows the butt.")
 
+	TEST_ASSERT_NOTNULL(configure_test_penis(wearer), "Could not give the wearer a penis.")
+	device = make_device(wearer, ORGAN_SLOT_PENIS)
+	dirt_mess_place_variant(wearer, DIRT_ZONE_COCK, 3, 0)
+	SSdirt.finish_all()
+	device.update_appearance()
+	var/list/stains = wearer.drawn_stains()
+	TEST_ASSERT(draws_hidden_part(device.overlays, HIDE_DRAWN_CLIMAX, stains), "The portal device doesn't draw the residue.")
+	var/datum/character_viewer/without_climax = allocate(/datum/character_viewer, HIDE_DRAWN_CLIMAX, list())
+	without_climax.set_eye(wearer)
+	shown = without_climax.look_of(device)
+	TEST_ASSERT(shown && length(shown.overlays) && !draws_hidden_part(shown.overlays, HIDE_DRAWN_CLIMAX, stains), "The portal device still shows the residue.")
+
+/// Returns a portal device linked to a receiver worn in this slot.
+/datum/unit_test/dirt_test/portal_visibility/proc/make_device(mob/living/carbon/human/wearer, slot)
+	RETURN_TYPE(/obj/item/clothing/sextoy/portal_fleshlight)
+	var/obj/item/clothing/sextoy/portal_fleshlight/device = allocate(/obj/item/clothing/sextoy/portal_fleshlight)
+	var/obj/item/clothing/sextoy/portal_panties/receiver = allocate(/obj/item/clothing/sextoy/portal_panties)
+	receiver.forceMove(wearer)
+	wearer.set_lewd_slot_item(slot, receiver)
+	receiver.update_target(wearer, slot)
+	receiver.linked_fleshlight = device
+	device.linked_panties = receiver
+	device.update_appearance()
+	return device
+
 /// Stands in for a client.
 /datum/stripped_images_client
 	/// The images it's shown.
@@ -398,32 +762,46 @@
 	QDEL_NULL(character_viewer)
 	return ..()
 
-/// A cyborg's parts lose the hidden ones and keep the rest where they were, also when they're drawn again.
+/// A cyborg's parts lose the hidden ones and keep the rest as they are, also once it turns.
 /datum/unit_test/cyborg_character_visibility/Run()
 	var/mob/living/silicon/robot/robot = EASY_ALLOCATE()
-	var/obj/effect/client_image_holder/cyborg_customization/holder = allocate(/obj/effect/client_image_holder/cyborg_customization, robot, list())
-	var/icon/art = icon('icons/testing/greyscale_error.dmi')
-	holder.render_layers = list()
-	for(var/slot in list(ORGAN_SLOT_TESTICLES, ORGAN_SLOT_PENIS))
-		holder.render_layers += list(list("slot" = slot, "resource" = art, "priority" = length(holder.render_layers), "rotation" = 0, "scale" = 1, "x" = 0, "y" = 0))
-	holder.regenerate_image()
+	var/model_id = cyborg_appearance_model_id(/obj/item/robot_model/engineering, "Drake")
+	var/list/descriptor = cyborg_model_catalog()[model_id]
+	QDEL_NULL(robot.model)
+	robot.model = new /obj/item/robot_model/engineering(robot)
+	robot.model.cyborg_customization_skin = "Drake"
+	robot.model.cyborg_base_icon = descriptor["icon_state"]
+	robot.icon = descriptor["icon"]
+	robot.icon_state = descriptor["icon_state"]
+	robot.cyborg_appearance_model = model_id
+	robot.cyborg_appearance_allowed = TRUE
+	robot.cyborg_appearance_layout = cyborg_layout_default()["active"]
+	robot.cyborg_appearance_choices = list("penis" = "Dogborg Knotted", "testicles" = "Dogborg Pair")
+	robot.cyborg_appearance_active = list("penis" = TRUE, "testicles" = TRUE)
+	robot.cyborg_customization_update_render()
+	var/obj/effect/client_image_holder/cyborg_customization/holder = robot.cyborg_appearance_holder
 	var/image/original = holder.shown_image
-	TEST_ASSERT_EQUAL(length(original.overlays), 2, "The cyborg doesn't draw both parts.")
 	var/datum/stripped_images_client/player = allocate(/datum/stripped_images_client, HIDE_DRAWN_TESTICLES, original)
 	holder.swap_in_copy(player)
 	var/image/copy = player.images[1]
 	TEST_ASSERT(length(player.images) == 1 && copy != original, "The player wasn't given a copy in place of the parts.")
-	TEST_ASSERT(copy.overlays ~= list(original.overlays[2]), "The copy hid the wrong part or moved the other.")
-	holder.render_layers.Cut(1, 2)
-	holder.regenerate_image()
-	TEST_ASSERT(copy.overlays ~= original.overlays, "The copy didn't follow the parts.")
+	for(var/direction in GLOB.cardinals)
+		robot.setDir(direction)
+		var/list/shown = list()
+		for(var/mutable_appearance/part as anything in original.overlays)
+			if(part.name != DRAWN_TESTICLES_NAME)
+				shown += part
+		TEST_ASSERT_EQUAL(length(shown), length(original.overlays) - 1, "The cyborg doesn't draw both parts facing [dir2text(direction)].")
+		TEST_ASSERT(copy.overlays ~= shown, "The copy doesn't draw the other parts as they are facing [dir2text(direction)].")
+		TEST_ASSERT_EQUAL(length(copy.filters), length(original.filters), "The copy moves differently facing [dir2text(direction)].")
 	holder.stripped_images.swap_out(player)
 	TEST_ASSERT(player.images ~= list(original), "The player wasn't given the parts back.")
 
 /// A belly draws what's worn over it again, so players who hide some of that get a copy without it.
 /datum/unit_test/dirt_test/belly_visibility/Run()
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
-	TEST_ASSERT_NOTNULL(make_breasts(body, 7), "Could not give the body breasts.")
+	var/obj/item/organ/genital/breasts/breasts = make_breasts(body, 7)
+	TEST_ASSERT_NOTNULL(breasts, "Could not give the body breasts.")
 	var/image/sprite = image('icons/testing/greyscale_error.dmi', body, layer = -BODYPARTS_LAYER)
 	var/datum/atom_hud/alternate_appearance/erp/belly = body.add_alt_appearance(/datum/atom_hud/alternate_appearance/erp, "erp_test-1", sprite, AA_MATCH_TARGET_OVERLAYS, body, "erp_test-", 1, SPECIES_HUMAN)
 	TEST_ASSERT(draws_hidden_part(belly.image.overlays, HIDE_DRAWN_BREASTS), "The belly doesn't draw the breasts over it.")
@@ -436,7 +814,11 @@
 			copy = shown
 	TEST_ASSERT(copy && copy != belly.image && !draws_hidden_part(copy.overlays, HIDE_DRAWN_BREASTS), "The belly still shows the breasts.")
 	SScharacter_visibility.flush()
+	TEST_ASSERT(copy.appearance_flags & KEEP_APART, "The copy doesn't turn with the look.")
 	var/drawn_before = length(copy.overlays)
 	body.add_overlay(image('icons/testing/greyscale_error.dmi', layer = -HANDS_LAYER + 0.1))
 	SScharacter_visibility.fire()
 	TEST_ASSERT_EQUAL(length(copy.overlays), drawn_before + 1, "The copy didn't follow what's worn.")
+	TEST_ASSERT(breasts.apply_visibility_label("Never show"), "Could not hide the breasts.")
+	SScharacter_visibility.fire()
+	TEST_ASSERT(!(copy.appearance_flags & KEEP_APART), "The copy is kept apart from a body without a look.")

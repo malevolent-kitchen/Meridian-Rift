@@ -90,6 +90,8 @@
 	var/list/palette = same_cover ? bulge_palette : null
 	bulge_clear_images()
 	bulge_remember(wearer, penis, cover, restraint, root, leaf, over)
+	// what it lifts can stay the same while its closed shape changes
+	SScharacter_visibility.on_stains_changed(wearer)
 	if(!family || family == /datum/bulge_family/none || !standing || held == 0)
 		return FALSE // Nothing covers it with a bulge, the cover is not drawn, or the underwear holds it in completely.
 	if(slot == BODY_LAYER)
@@ -145,8 +147,12 @@
 					if(clearance && bulge_mask_shows(clearance))
 						bulge_anatomy_mask = clearance
 
-		// Filters and matrices need adaptive cloth. A missing print falls back to that same palette.
-		if(bulge_template && printed && leaf && !bulge_cover_filtered && bulge_shape_size(shape_family, hard, size, shape) <= initial(shape_family.print_cap))
+		// A hem made entirely of moved garment pixels still needs a place for the closed cloth and its blocker.
+		if(fit?.cut && !bulge_template)
+			bulge_template = bulge_empty_hem()
+			if(printed && !bulge_cover_filtered)
+				bulge_patch = bulge_template.mask_union
+		else if(bulge_template && printed && leaf && !bulge_cover_filtered && bulge_shape_size(shape_family, hard, size, shape) <= initial(shape_family.print_cap))
 			var/colour = (leaf.color && leaf.color != COLOR_WHITE && leaf.color != "#ffffff") ? leaf.color : null
 			bulge_patch = bulge_print_patch(sprite, state, bulge_template, colour, fit)
 		if(bulge_template && !bulge_patch)
@@ -311,6 +317,19 @@
 			drawn.blend_mode = over.blend_mode
 		drawn.name = BULGE_CLOTH_NAME
 		LAZYADD(bulge_over, drawn)
+
+/// Returns the shape of a lifted cover's cloth for players who hide penises: the one it draws while underwear holds the penis
+/// in (bulge_resolve()), as nothing fills the lifted one for them either. Null while the look lifts no cover.
+/datum/bodypart_overlay/mutant/genital/penis/proc/bulge_closed_shape()
+	RETURN_TYPE(/datum/bulge_print_template)
+	if(bulge_hangs || (!bulge_uniform_cut && !bulge_body_cut))
+		return null
+	var/datum/bulge_family/family = bulge_cover_family(bulge_uniform_cut ? bulge_wearer.w_uniform : SSaccessories.underwear_list[bulge_wearer.underwear])
+	if(!family)
+		return null
+	var/obj/item/organ/genital/penis/penis = bulge_wearer.organs_slot[ORGAN_SLOT_PENIS]
+	var/digi = isvox(bulge_wearer) || (bulge_bodyshape & BODYSHAPE_DIGITIGRADE)
+	return bulge_shape(initial(family.held_shapes_of) || family, !initial(family.loincloth), bulge_size(bulge_length), digi, bulge_accessory.type, penis.uses_skintones)
 
 /// The testicles a look shows behind its cover with the penis: present, hidden by that cover, and not closed off.
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_shown_testicles(mob/living/carbon/human/wearer)
