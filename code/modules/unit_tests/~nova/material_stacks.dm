@@ -57,3 +57,15 @@
 /datum/unit_test/throw_stack_onto_own_tile/proc/cancel_throw()
 	SIGNAL_HANDLER
 	return COMPONENT_CANCEL_THROW
+
+/// A bat ends a throw early, so a stack can merge into a pile before the bat sends it back.
+/datum/unit_test/bat_merged_stack/Run()
+	var/mob/living/carbon/human/consistent/batter = EASY_ALLOCATE()
+	var/obj/item/melee/baseball_bat/bat = EASY_ALLOCATE()
+	var/obj/item/stack/sheet/mineral/snow/snow = EASY_ALLOCATE()
+	snow.throw_at(get_step(run_loc_floor_bottom_left, EAST), 1, 1)
+	allocate(/obj/item/stack/sheet/mineral/snow, get_turf(snow), 1, FALSE)
+	TEST_ASSERT(bat.try_launch(snow, batter), "The bat missed the thrown stack.")
+	TEST_ASSERT(QDELETED(snow), "The stack did not merge when the bat ended its throw.")
+	bat.launch_back(snow, batter, run_loc_floor_bottom_left, 1)
+	TEST_ASSERT(!length(bat.thrown_datums), "The bat threw a stack that no longer exists.")
