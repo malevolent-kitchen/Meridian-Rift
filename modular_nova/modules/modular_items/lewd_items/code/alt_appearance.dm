@@ -166,7 +166,7 @@
 	if(holder.plane != FLOAT_PLANE || length(limbs) < 2)
 		return
 	var/mutable_appearance/neutral = mutable_appearance(layer = holder.layer)
-	neutral.overlays = limbs
+	neutral.overlays += limbs
 	if(neutral.appearance != holder)
 		return
 	for(var/mutable_appearance/limb as anything in limbs)

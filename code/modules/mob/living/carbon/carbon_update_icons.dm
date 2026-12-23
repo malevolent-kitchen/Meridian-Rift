@@ -307,15 +307,10 @@
 			var/mutable_appearance/replacement = offset_overlay_tree(child, new_offset)
 			if(!replacement)
 				continue
-			changed ||= children.Copy()
+			if(!changed)
+				updated ||= new(source)
+				changed = use_underlays ? updated.underlays : updated.overlays
 			changed[index] = replacement.appearance
-		if(!changed)
-			continue
-		updated ||= new(source)
-		if(use_underlays)
-			updated.underlays = changed
-		else
-			updated.overlays = changed
 	return updated
 
 // APHELION EDIT ADDITION END
