@@ -228,5 +228,5 @@ export const reviewed: Record<string, [owner: string, digest: string, members?: 
   tool_start_check: ['/obj/item', '7b826dc360a5c333', 'tool_use_check'],
   update_item_action_buttons: ['/obj/item', 'bd9d9c05df184bf5', 'actions'],
   update_weight_class: ['/obj/item', 'e0a0e429f4339d2a', 'w_class loc'],
-  merge_after_throw: ['/obj/item/stack', 'afdb4dc68764de84', 'throwing loc merge_with_loc pulledby'],
+  merge_after_throw: ['/obj/item/stack', 'a52f5464753e0882', 'throwing loc merge_with_loc'],
 };

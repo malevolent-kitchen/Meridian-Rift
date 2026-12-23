@@ -144,8 +144,8 @@
 
 /// The callback may have caught, deleted or thrown the stack again.
 /obj/item/stack/proc/merge_after_throw()
-	if(!QDELETED(src) && !throwing && isturf(loc))
-		merge_with_loc(merge_into_ourselves = !isnull(pulledby))
+	if(!throwing && isturf(loc))
+		merge_with_loc()
 // APHELION EDIT ADDITION END
 /obj/item/stack/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
 	. = ..()
