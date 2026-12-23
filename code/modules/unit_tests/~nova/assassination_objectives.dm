@@ -60,3 +60,8 @@
 	TEST_ASSERT(objective.completed, "A target who died while shapeshifted was not counted.")
 	qdel(shift)
 	qdel(objective)
+
+/// Admins pick objectives by name, and other assassinations share the standard one's name.
+/datum/unit_test/assassination_admin_list/Run()
+	generate_admin_objective_list()
+	TEST_ASSERT_EQUAL(GLOB.admin_objective_list["assassinate"], /datum/objective/assassinate, "Admins cannot add or edit a standard assassination objective.")
