@@ -202,6 +202,8 @@ GLOBAL_LIST_INIT(worn_overlay_layers, list(
  * Nested cross-plane masks escape the mob's KEEP_TOGETHER group. Moving the plane boundary to a
  * sibling root lets BYOND inherit the mob transform normally, without baking a pose into the cache.
  * Only floating equipment masks are moved; absolute-layer effects and other planes retain their behavior.
+ * Edit the lists in place, never assign them: BYOND drops a list reference on every direct write to a mutable
+ * appearance, and once they run out DreamDaemon crashes on shutdown.
  */
 /proc/split_worn_emissive_branches(mutable_appearance/source, list/visible_result)
 	visible_result[WORN_EMISSIVE_VISIBLE_RESULT] = source
@@ -239,7 +241,8 @@ GLOBAL_LIST_INIT(worn_overlay_layers, list(
 				if(!(source.appearance_flags & KEEP_TOGETHER) && child.plane != FLOAT_PLANE && child.icon == source.icon && child.icon_state == source.icon_state)
 					// A base mask includes filters added AFTER build_worn_icon. Replace its
 					// propagated filters instead of applying height displacement twice.
-					child_mask.filters = source.filters
+					child_mask.filters.Cut()
+					child_mask.filters += source.filters
 				mask_children += child_mask
 			if(!isnull(visible_children) && visible_result[WORN_EMISSIVE_VISIBLE_RESULT])
 				visible_children += visible_result[WORN_EMISSIVE_VISIBLE_RESULT]
@@ -254,18 +257,20 @@ GLOBAL_LIST_INIT(worn_overlay_layers, list(
 			mask_parent.render_target = null
 			mask_parent.color = null
 			mask_parent.alpha = source.alpha
-			mask_parent.underlays = null
-			mask_parent.overlays = null
+			mask_parent.underlays.Cut()
+			mask_parent.overlays.Cut()
 			// Keep existing group boundaries: ungrouped icons put filters on their base mask;
 			// KEEP_TOGETHER wrappers apply filters to the composite instead.
 			if(!(source.appearance_flags & KEEP_TOGETHER))
-				mask_parent.filters = null
+				mask_parent.filters.Cut()
 		if(child_set == WORN_EMISSIVE_UNDERLAYS)
-			visible.underlays = visible_children
-			mask_parent.underlays = mask_children
+			visible.underlays.Cut()
+			visible.underlays += visible_children
+			mask_parent.underlays += mask_children
 		else
-			visible.overlays = visible_children
-			mask_parent.overlays = mask_children
+			visible.overlays.Cut()
+			visible.overlays += visible_children
+			mask_parent.overlays += mask_children
 	visible_result[WORN_EMISSIVE_VISIBLE_RESULT] = visible || source
 	return mask_parent
 
