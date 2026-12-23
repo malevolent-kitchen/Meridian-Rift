@@ -107,3 +107,28 @@
 	target.dropItemToGround(crowbar)
 	tool.mark_mob_or_contents(user, target)
 	TEST_ASSERT_EQUAL(tool.marked_atom, target, "The multitool should mark the mob when it is the only choice.")
+
+/datum/turf_reservation/atmos_test
+	turf_type = /turf/open/indestructible
+	var/exposed_early = FALSE
+
+/// Run the atmos rebuild that can happen when the search for the next level yields.
+/datum/turf_reservation/atmos_test/_reserve_area(width, height, zlevel)
+	if(length(bottom_left_turfs))
+		var/turf/upper = bottom_left_turfs[1]
+		exposed_early = !isnull(SSmapping.get_reservation_from_turf(upper))
+		upper.immediate_calculate_adjacent_turfs()
+	return ..()
+
+/datum/unit_test/reservation_multiz/Run()
+	var/datum/turf_reservation/atmos_test/stack = SSmapping.request_turf_block_reservation(2, 2, 2, reservation_type = /datum/turf_reservation/atmos_test)
+	TEST_ASSERT_NOTNULL(stack, "Could not reserve two levels.")
+	allocated += stack
+	TEST_ASSERT(!stack.exposed_early, "Mapping exposed the upper floor before the lower level had bounds.")
+
+	var/turf/upper = stack.top_right_turfs[1]
+	var/turf/lower = stack.top_right_turfs[2]
+	TEST_ASSERT_EQUAL(get_step_multiz(upper, DOWN), lower, "Stepping down lost the offset within the reservation.")
+	TEST_ASSERT_EQUAL(get_step_multiz(lower, UP), upper, "Stepping up did not return to the same tile.")
+	TEST_ASSERT_NULL(get_step_multiz(upper, UP), "The top level links past the reservation.")
+	TEST_ASSERT_NULL(get_step_multiz(lower, DOWN), "The bottom level links past the reservation.")

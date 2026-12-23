@@ -95,6 +95,11 @@ GLOBAL_LIST_EMPTY(bug_report_budgets)
 		GLOB.bug_report_budgets -= key
 	return caps[kind] - length(uses)
 
+/// Time until the oldest remaining use expires, after bug_report_uses_left has dropped expired entries.
+/proc/bug_report_refill_delay(ckey, kind)
+	var/list/uses = GLOB.bug_report_budgets["[ckey]:[kind]"]
+	return length(uses) ? uses[1] + 1 HOURS - world.time : 0
+
 /**
  * Spends one of a ckey's hourly allowances, mirroring the reporting service's own caps.
  *
@@ -106,12 +111,10 @@ GLOBAL_LIST_EMPTY(bug_report_budgets)
  * * spend - FALSE to only check
  */
 /proc/bug_report_budget(ckey, kind, spend = TRUE)
-	var/key = "[ckey]:[kind]"
 	if(bug_report_uses_left(ckey, kind) <= 0)
-		var/list/uses = GLOB.bug_report_budgets[key]
-		return uses[1] + 1 HOURS - world.time
+		return bug_report_refill_delay(ckey, kind)
 	if(spend)
-		LAZYADDASSOCLIST(GLOB.bug_report_budgets, key, world.time)
+		LAZYADDASSOCLIST(GLOB.bug_report_budgets, "[ckey]:[kind]", world.time)
 	return 0
 
 /**
@@ -887,6 +890,14 @@ GAME_VERB_DESC(/client, report_upstream_issue, "Report a /tg/station bug", "Open
 		if(!ui.initialized)
 			shown = null
 
+/// Show the current allowance and refresh it when the oldest upload expires. The form doesn't poll.
+/datum/bug_report/proc/watch_uploads()
+	var/remaining = bug_report_uses_left(context["ckey"], "uploads")
+	if(remaining < BUG_REPORT_UPLOADS_PER_HOUR && valid_owner() && !sealed_results[result?["kind"]])
+		var/wait = bug_report_refill_delay(context["ckey"], "uploads")
+		addtimer(CALLBACK(src, PROC_REF(push_update)), wait, TIMER_UNIQUE | TIMER_NO_HASH_WAIT)
+	return remaining
+
 /**
  * What each of the window's keys is made from, which changes whenever the key does.
  *
@@ -907,7 +918,7 @@ GAME_VERB_DESC(/client, report_upstream_issue, "Report a /tg/station bug", "Open
 		"refreshAnswered" = answered,
 		"limit" = limit_source(),
 		"pictures" = cards,
-		"uploadsLeft" = bug_report_uses_left(context["ckey"], "uploads"),
+		"uploadsLeft" = watch_uploads(),
 	)
 
 /// The window's keys that changed since it was last sent, or null with none, noting that it holds them now
@@ -985,6 +996,7 @@ GAME_VERB_DESC(/client, report_upstream_issue, "Report a /tg/station bug", "Open
 		"reports" = BUG_REPORT_ACCEPTED_PER_HOUR,
 		"sends" = BUG_REPORT_SUBMITS_PER_HOUR,
 		"uploads" = BUG_REPORT_UPLOADS_PER_HOUR,
+		"uploadBytes" = BUG_REPORT_UPLOAD_LIMIT,
 	)
 	var/list/page_fields = fields.Copy()
 	page_fields -= "incidentAt"
@@ -1032,9 +1044,11 @@ GAME_VERB_DESC(/client, report_upstream_issue, "Report a /tg/station bug", "Open
 	if(busy)
 		return
 	switch(action)
-		if("submit", "screenshot", "capture_ui", "capture_view", "keep")
+		if("submit", "screenshot", "paste_screenshot", "capture_ui", "capture_view", "keep")
 			// These reach the bridge or check every line of the text, so a page can't fire them faster than one a second
 			if(!COOLDOWN_FINISHED(src, action_cooldown))
+				if(action == "paste_screenshot" || action == "screenshot")
+					status = "Wait a second before adding another screenshot."
 				return TRUE
 			COOLDOWN_START(src, action_cooldown, 1 SECONDS)
 			// Never take report ids, context or identity from the page, only its text and choices
@@ -1051,6 +1065,8 @@ GAME_VERB_DESC(/client, report_upstream_issue, "Report a /tg/station bug", "Open
 					INVOKE_ASYNC(src, PROC_REF(submit_fields))
 				if("screenshot")
 					INVOKE_ASYNC(src, PROC_REF(choose_screenshot), params["replace"])
+				if("paste_screenshot")
+					INVOKE_ASYNC(src, PROC_REF(begin_paste), ui, params["pasteId"])
 				if("capture_ui")
 					INVOKE_ASYNC(src, PROC_REF(begin_ui_capture), params["windowId"], params["replace"])
 				if("capture_view")
