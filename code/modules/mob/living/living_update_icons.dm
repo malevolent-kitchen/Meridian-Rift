@@ -60,6 +60,11 @@
 
 /mob/living/proc/readjust_atom_huds(animate_time = null)
 	for (var/hud_key in hud_list)
+		// APHELION EDIT ADDITION START - Some images supply their own offsets
+		var/datum/atom_hud/alternate_appearance/appearance_hud = alternate_appearances?[hud_key]
+		if(appearance_hud && !appearance_hud.reposition_with_holder)
+			continue
+		// APHELION EDIT ADDITION END
 		var/image/hud_image = hud_list[hud_key]
 		if (istype(hud_image))
 			adjust_hud_position(hud_image, animate_time = animate_time)

@@ -40,6 +40,7 @@ let current:
       request: CaptureRequest;
       deadline: ReturnType<typeof setTimeout>;
       host?: HTMLDivElement;
+      returnFocus?: HTMLElement;
       root?: Root;
       transfer?: SnapshotTransfer;
       /** Why its drawing failed, which is what the server hears however the overlay closes */
@@ -58,7 +59,9 @@ function close() {
   clearTimeout(current.deadline);
   current.root?.unmount();
   current.host?.remove();
+  const { returnFocus } = current;
   current = undefined;
+  if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
 }
 
 /** Turns a capture down before anything is drawn, saying why */
@@ -91,8 +94,38 @@ export function abortUiSnapshot(payload: { nonce: string }) {
   if (payload?.nonce === current?.request.nonce) close();
 }
 
-/** Only a window the server picked from this client's own gets this, and nothing outside the window opens */
-export async function requestUiSnapshot(payload: CaptureRequest) {
+// The server may answer after a form update, or even after the player left Pictures.
+let pasteId = 0;
+let pastedImage: HTMLCanvasElement | undefined;
+
+/** Keep one image until the server asks for it, a new paste replaces it or the player leaves Pictures. */
+export function offerPastedImage(canvas: HTMLCanvasElement) {
+  pastedImage = canvas;
+  return ++pasteId;
+}
+
+export function withdrawPastedImage() {
+  pastedImage = undefined;
+}
+
+/** A late reply must release its own slot without taking a newer image. */
+export function requestPastedPreview(
+  payload: CaptureRequest & { pasteId: number },
+) {
+  if (typeof payload?.nonce !== 'string' || payload.nonce.length > 128) return;
+  if (!pastedImage || payload.pasteId !== pasteId) {
+    return refuse(payload.nonce, 'cancelled');
+  }
+  const canvas = pastedImage;
+  withdrawPastedImage();
+  return requestUiSnapshot(payload, canvas);
+}
+
+/** Preview a pasted image in the report, or draw the other window the reporter picked. */
+export async function requestUiSnapshot(
+  payload: CaptureRequest,
+  pasted?: HTMLCanvasElement,
+) {
   if (typeof payload?.nonce !== 'string' || payload.nonce.length > 128) return;
   const request = {
     nonce: payload.nonce,
@@ -111,7 +144,9 @@ export async function requestUiSnapshot(payload: CaptureRequest) {
     refuse(request.nonce, 'busy');
     return;
   }
-  if (!name || name === 'BugReport') {
+  // A report can only preview the image the player pasted. Never draw the report itself.
+  const report = name === 'BugReport';
+  if (!name || report !== !!pasted) {
     refuse(request.nonce, 'not_allowed');
     return;
   }
@@ -127,7 +162,7 @@ export async function requestUiSnapshot(payload: CaptureRequest) {
   drawingSince = started;
   try {
     // Drawn before the preview exists, so the preview can never be in it
-    canvas = await renderUiSnapshot(document.body);
+    canvas = pasted ?? (await renderUiSnapshot(document.body));
   } catch (error) {
     failure = reasonOf(error);
   } finally {
@@ -136,13 +171,22 @@ export async function requestUiSnapshot(payload: CaptureRequest) {
   }
   if (current?.request.nonce !== request.nonce) return;
   current.failure = failure;
+  if (pasted && document.activeElement instanceof HTMLElement) {
+    current.returnFocus = document.activeElement;
+  }
   current.host = document.createElement('div');
   document.body.appendChild(current.host);
   current.root = createRoot(current.host);
   current.root.render(
-    <SnapshotPreview canvas={canvas} failure={failure} request={request} />,
+    <SnapshotPreview
+      canvas={canvas}
+      failure={failure}
+      request={request}
+      pasted={!!pasted}
+    />,
   );
-  Byond.winset(Byond.windowId, { focus: true });
+  // Only a capture in another window needs to bring that window forward.
+  if (!pasted) Byond.winset(Byond.windowId, { focus: true });
 }
 
 /** The overlay's element ids, for its name, its description and where focus goes */
@@ -165,8 +209,9 @@ function SnapshotPreview(props: {
   canvas?: HTMLCanvasElement;
   failure?: Reason;
   request: CaptureRequest;
+  pasted: boolean;
 }) {
-  const { canvas, failure, request } = props;
+  const { canvas, failure, request, pasted } = props;
   // Dragging lives in refs and moves the box by hand, so a drag never re-renders
   const selection = useRef<HTMLDivElement>(null);
   const pivot = useRef<Point | undefined>(undefined);
@@ -254,7 +299,11 @@ function SnapshotPreview(props: {
       setPhase('preview');
       setNote({
         text: say(
-          reasonOf(error) === 'too_big' ? 'ov.tooBigCrop' : 'cap.failed',
+          reasonOf(error) === 'too_big'
+            ? 'ov.tooBigCrop'
+            : pasted
+              ? 'ov.pasteFailed'
+              : 'cap.failed',
         ),
         failed: true,
       });
@@ -297,12 +346,12 @@ function SnapshotPreview(props: {
     >
       <div className="BugReportCapture__panel">
         <h2 id={TITLE_ID} className="BugReportCapture__title">
-          {say('ov.title')}
+          {say(pasted ? 'ov.pasteTitle' : 'ov.title')}
         </h2>
         {canvas ? (
           <>
             <p id={ABOUT_ID} className="BugReportCapture__text">
-              {say('ov.text')}
+              {say(pasted ? 'ov.pasteText' : 'ov.text')}
             </p>
             <div
               className="BugReportCapture__stage"

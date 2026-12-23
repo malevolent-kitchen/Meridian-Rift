@@ -101,3 +101,62 @@
       report any issues!
   - bugfix: surgeons can repair the same slime lungs again after 30 seconds.
   - bugfix: beer batter recipe should now show in the recipes
+2026-12-21:
+  IsBannedFromArgo:
+  - image: added digitigrade icons for Mech Suits, the Gi, and the Gamberson, as well
+      as updating a few out-of-date ones
+  Melbert:
+  - qol: Right clicking when placing floor tiles reapplies the tile's original decals
+  vinylspiders:
+  - bugfix: lobby music now stops when joining or observing unless you have "Lobby
+      music persists after joining" enabled.
+  - bugfix: fixed mech RCDs occasionally building their own menu icons when switching
+      designs mid-construction.
+  - bugfix: the MOD Atrocinator no longer pulls you through lattices and leaves you
+      stuck above them.
+  - qol: you can now separate whites from yolks with nothing but the egg by right
+      clicking a reagent container
+  - qol: you can now use an oven tray like a serving platter to pick up and drop items
+  - bugfix: fixed handheld cameras and PDAs taking black photos in lit rooms.
+  - bugfix: plasmamen and other non-organic species no longer produce sweat.
+  - bugfix: characters now spawn at the correct body temperature for their species
+      and Abnormal Body Temperature quirk.
+  - bugfix: fixes an issue where you would start off sweaty at the roundstart
+  - bugfix: big legs taurs no longer have certain skirts turn into trousers after
+      spawning.
+  - bugfix: fixed recolourable clothing appearing too dark on big legs taurs.
+  - bugfix: fixed the character preview sometimes showing the wrong taur leg shape.
+  - bugfix: fixed the cone of shame layering incorrectly over hair in character previews.
+  - rscadd: Redesigned the power monitoring console and AmpCheck with an interactive
+      station map, color-coded power networks and individual network graphs.
+  - rscadd: Power monitoring consoles can now see connected networks on both sides
+      of SMES units.
+  - qol: Engineers can locate power equipment on the map and trace connections between
+      networks.
+  - qol: Supermatter generation and RB-MK2 reactor output are now grouped by engine.
+  - bugfix: SMES units now share available power instead of charging in processing
+      order.
+  - balance: SMES units can now charge alongside APCs during power recovery, allowing
+      disconnected departments to regain power sooner.
+  - balance: taggers can now paint with an empty spray can. Spraying someone still
+      uses paint.
+  - qol: cleanbots, mops and cleaning chemicals leave custom graffiti alone. Use soap
+      or a rag to scrub it off.
+  - bugfix: fixes an issue where spray painting a power cell would rig it to explode.
+  - code_imp: significantly reduced the cost of updating Tums sprites.
+  - code_imp: optimized character overlay updates when moving between z levels.
+  - bugfix: fixed some nested overlays, underlays and custom statues rendering incorrectly
+      after changing z levels.
+  - bugfix: fixed hidden clothing becoming visible again after changing z levels.
+  - bugfix: fixed several Tums sprite positioning, masking and character preview issues.
+  - bugfix: fixed several issues with Tums preferences, consent checks, guest breathing
+      and escape actions.
+  - bugfix: fixed Tums sound settings being ignored in some circumstances.
+  - qol: disabling belly preferences now stops participation and releases guests without
+      resetting your saved settings.
+  - map: reopened SerenityStation's orbital dock and restored space ruins. take the
+      planetary ferry or the public mining shuttle to reach orbit.
+  - bugfix: scaled sprites no longer break photos or bug report screenshots.
+  - bugfix: Using *sniff no longer automatically sniffs someone you're facing or pulling.
+  - bugfix: carbon-recycling space vines now produce oxygen. They no longer cause
+      blank scanner readings or crash air alarms.

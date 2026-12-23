@@ -54,7 +54,7 @@
 		return
 	new /obj/effect/temp_visual/dir_setting/curse/grasp_portal/fading(starting, dir)
 	var/datum/beam/D = starting.Beam(T, icon_state = "curse[handedness]", time = 32, beam_type=/obj/effect/ebeam/curse_arm)
-	animate(D.visuals, alpha = 0, time = 32)
+	D.fade_out(3.2 SECONDS) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: animate(D.visuals, alpha = 0, time = 32)
 
 /obj/projectile/curse_hand/on_range()
 	finale()

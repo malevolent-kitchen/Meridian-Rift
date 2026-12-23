@@ -32,3 +32,28 @@
 	var/list/lit = rgb2num(photo.GetPixel(2 * ICON_SIZE_X, 2 * ICON_SIZE_Y))
 	TEST_ASSERT(lit[1] > 0 && !lit[2] && !lit[3], "The northeast corner should be lit red.")
 	TEST_ASSERT_EQUAL(photo.GetPixel(ICON_SIZE_X + 1, ICON_SIZE_Y + 1), COLOR_BLACK, "The southwest corner should stay dark.")
+
+/datum/unit_test/camera_scaling/Run()
+	var/turf/target = get_step(run_loc_floor_bottom_left, NORTHEAST)
+	var/obj/item/camera/bug_report/camera = EASY_ALLOCATE()
+	var/obj/effect/dummy/marker = allocate(/obj/effect/dummy, target)
+	marker.icon = 'icons/hud/screen_gen.dmi'
+	marker.icon_state = "flash"
+	marker.color = COLOR_RED
+	marker.invisibility = 0
+	// Draw into the empty tile to the east so the floor and its lighting cannot affect the pixels.
+	marker.pixel_x = ICON_SIZE_X
+	marker.transform = matrix().Scale(-0.5, 0.5)
+
+	var/obj/effect/dummy/hidden = allocate(/obj/effect/dummy, target)
+	hidden.appearance = marker.appearance
+	hidden.color = COLOR_BLUE
+	hidden.layer = marker.layer + 1
+	for(var/matrix/scale as anything in list(matrix().Scale(0, 0), matrix().Scale(0.01, 1), matrix().Scale(1, 0.01)))
+		hidden.transform = scale
+		var/icon/photo = camera.render_turfs(list(target), target, 3, 3, FALSE)
+		TEST_ASSERT_NOTNULL(photo, "The camera failed to render a scaled sprite.")
+		TEST_ASSERT_EQUAL(photo.Width(), 3 * ICON_SIZE_X, "Unexpected photo width.")
+		TEST_ASSERT_EQUAL(photo.Height(), 3 * ICON_SIZE_Y, "Unexpected photo height.")
+		TEST_ASSERT_EQUAL(photo.GetPixel(2.5 * ICON_SIZE_X, 1.5 * ICON_SIZE_Y), LOWER_TEXT(COLOR_RED), "The scaled red marker should be visible.")
+		TEST_ASSERT_EQUAL(photo.GetPixel(2 * ICON_SIZE_X + 1, ICON_SIZE_Y + 1), COLOR_BLACK, "The half-size marker should leave the corner clear.")

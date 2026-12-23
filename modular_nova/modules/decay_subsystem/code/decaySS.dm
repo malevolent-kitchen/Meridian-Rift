@@ -100,14 +100,19 @@ SUBSYSTEM_DEF(decay)
 					qdel(spawned_web)
 
 			if(!CONFIG_GET(flag/ssdecay_disable_nests) && prob(nest_percent_chance * severity_modifier))
-				var/spawner_to_spawn = pick(possible_nests)
-				var/obj/structure/mob_spawner/spawned_spawner = new spawner_to_spawn(iterating_floor)
-				if(!iterating_floor.Enter(spawned_spawner))
-					qdel(spawned_spawner)
+				spawn_nest(iterating_floor, pick(possible_nests))
 
 		for(var/obj/machinery/light/iterating_light in iterating_maintenance)
 			if(prob(light_flicker_percent_chance))
 				iterating_light.start_flickering()
+
+/datum/controller/subsystem/decay/proc/spawn_nest(turf/open/location, nest_type)
+	var/obj/structure/mob_spawner/nest = new nest_type(location)
+	if(!location.Enter(nest))
+		qdel(nest)
+		return
+	nest.add_faction(FACTION_MAINT_CREATURES)
+	return nest
 
 /datum/controller/subsystem/decay/proc/do_engineering()
 	var/floor_blood_percent_chance = CONFIG_GET(number/ssdecay_floor_blood_percent_chance)

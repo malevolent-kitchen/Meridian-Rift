@@ -40,7 +40,7 @@
 	var/piece_desc
 	/// The wall, floor or window tile a surface session paints: the left tile of a two-tile piece.
 	var/turf/surface
-	/// The spray can the session was opened from. A surface session paints with it and charges it.
+	/// The spray can used to open the editor. Only painting on a surface uses paint.
 	var/obj/item/toy/crayon/spraycan/can
 	/// The piece's placement on the surface, packed as SSgraffiti keeps it, or null until it has one. The left half of a two-tile piece.
 	var/placement
@@ -265,8 +265,8 @@
 		"kind" = kind,
 		"width" = canvas.width,
 		"layers" = canvas.layer_entries(),
-		// Infinite cans (crayons.dm's INFINITE_CHARGES) never run out.
-		"charges" = can && can.charges >= 0 ? can.charges_left : null,
+		// Show the remaining charges only when this session uses paint.
+		"charges" = can && can.charges >= 0 && !can.has_free_paint(user) ? can.charges_left : null,
 		"canSave" = length(used) && length(used) <= GRAFFITI_MAX_COLORS && library && ((piece_id in library.pieces) || length(library.pieces) < GRAFFITI_LIBRARY_CAP) ? TRUE : FALSE,
 		"full" = length(used) >= GRAFFITI_MAX_COLORS,
 		"libraryCount" = length(library?.pieces),
@@ -623,7 +623,7 @@
 /datum/custom_sprite_editor/graffiti/proc/end_surface(mob/user, list/piece, keep)
 	var/datum/sprite_editor_workspace/custom_sprite/graffiti/canvas = workspace
 	if(keep)
-		// Before the last composite, which a loose pane skips: it would place a half that has none yet and charge for it.
+		// Before the last composite, which a loose pane skips: it could use paint to draw the missing half of the piece.
 		var/loose = graffiti_drop_loose_paint(surface, canvas.width, list(placement, placement2))
 		var/list/kept = leave_surface(user, loose ? null : piece)
 		// progress -1 marks a freehand draft rather than a stopped paint job. The width is the piece's: one tile when
@@ -662,9 +662,9 @@
 	if(!length(.))
 		log_game("[key_name(user)] ended a freehand graffiti session at [AREACOORD(surface)] without leaving paint")
 		return
-	// A resumed draft that this session left as it was has been paid for.
+	// Resuming a draft without changing it uses no extra paint.
 	if(draft_revision)
-		can?.use_charges(user, GRAFFITI_COST * (HAS_TRAIT(user, TRAIT_TAGGER) ? 0.5 : 1), FALSE)
+		can?.use_graffiti_paint(user)
 	for(var/packed in .)
 		var/obj/effect/decal/cleanable/crayon/custom/decal = SSgraffiti.shown[packed]
 		if(decal)

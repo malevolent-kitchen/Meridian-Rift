@@ -1,0 +1,5 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - rscadd: "paste and crop screenshots in bug reports with Ctrl+V."
+  - bugfix: "adding another file keeps earlier screenshots."

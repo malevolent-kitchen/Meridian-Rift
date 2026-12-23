@@ -337,9 +337,10 @@
 		if("bug-report/capture-ready", "bug-report/capture-chunk", "bug-report/capture-cancel")
 			client?.bug_report_draft?.receive_ui_capture(src, type, payload)
 			return
-		if("close", "suspend")
+		// A reload also discards the preview and any transfer still in progress.
+		if("close", "suspend", "ready")
 			if(client?.bug_report_draft?.capture_window == src)
-				client.bug_report_draft.cancel_ui_capture("closed")
+				client.bug_report_draft.cancel_ui_capture("closed", reloading = type == "ready")
 	// APHELION EDIT ADDITION END - BUG_REPORTING
 	// Status can be READY if user has refreshed the window.
 	if(type == "ready" && status == TGUI_WINDOW_READY)

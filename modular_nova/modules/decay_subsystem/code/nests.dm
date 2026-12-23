@@ -79,16 +79,10 @@
 		return
 	if(spawn_delay > world.time)
 		return
+	if(!isliving(AM) || faction_check_atom(AM))
+		return
+
 	spawn_delay = world.time + spawn_cooldown
-
-	if(!isliving(AM))
-		return
-
-	var/mob/living/entered_mob = AM
-
-	if((entered_mob.has_faction(NEST_FACTION)))
-		return
-
 	spawn_mob()
 
 /obj/structure/mob_spawner/proc/spawn_mob()

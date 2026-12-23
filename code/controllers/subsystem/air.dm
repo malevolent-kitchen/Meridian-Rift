@@ -797,11 +797,19 @@ GLOBAL_LIST_EMPTY(colored_images)
 	else // if we do not have a temp in the new gas mix lets assume room temp.
 		canonical_mix.temperature = T20C
 	var/list/cached_moles = canonical_mix.moles
+	/* // APHELION EDIT REMOVAL START
 	for(var/id in gas)
 		var/path = id
 		if(!ispath(path))
 			path = gas_id2path(path) //a lot of these strings can't have embedded expressions (especially for mappers), so support for IDs needs to stick around
 		cached_moles[path] = text2num(gas[id])
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Only store registered gases.
+	for(var/id, value in gas)
+		var/path = gas_id2path(id)
+		if(path)
+			cached_moles[path] = text2num(value)
+	// APHELION EDIT ADDITION END
 
 	if(istype(canonical_mix, /datum/gas_mixture/immutable))
 		return canonical_mix

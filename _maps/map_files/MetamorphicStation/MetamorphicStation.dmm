@@ -39180,7 +39180,7 @@
 /turf/open/floor/iron/dark/brick,
 /area/station/hallway/primary/port)
 "mSi" = (
-/obj/effect/spawner/random/maintenance,
+/obj/effect/spawner/random/maintenance/no_decals,
 /turf/open/water,
 /area/station/maintenance/port/aft)
 "mSt" = (

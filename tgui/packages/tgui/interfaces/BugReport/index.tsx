@@ -337,6 +337,7 @@ export const BugReport = () => {
             : 'screenshot';
       actWithFields(action, extra);
     },
+    paste: (pasteId) => actWithFields('paste_screenshot', { pasteId }),
     remove(picture) {
       act('remove_screenshot', { pictureId: picture.id });
       pressed(`remove:${picture.id}`);

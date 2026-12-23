@@ -8,7 +8,7 @@ export const STRINGS = {
   'win.title': 'Report a bug',
   'step.of': 'Step {n} of 4 · {name}',
   'step.1': 'Report title',
-  'step.2': 'Picture',
+  'step.2': 'Pictures',
   'step.3': 'Steps',
   'step.4': 'Review report',
   'step.strip': 'Report progress',
@@ -20,25 +20,34 @@ export const STRINGS = {
   'p1.title.hint': 'A brief overview of the issue',
   count: '{n} of {max}',
 
-  'p2.heading': 'Add a picture',
-  'p2.intro': 'Optional, but helpful if this is a visual bug.',
+  'p2.heading': 'Add pictures',
+  'p2.count': '{n} of {max} slots used',
+  'p2.uploads': '{n} of {max} uploads left this hour',
+  'p2.paste': 'Paste a screenshot with',
+  'p2.files': 'Screenshot uploads',
+  'p2.file': 'Choose file',
+  'p2.another': 'Add another file',
+  'p2.hint':
+    'Add one at a time. Choose a PNG, JPEG, WebP or GIF up to {maxMB} MB.',
+  'p2.cost':
+    'Each file or paste counts once sent. Replacing uses another upload. Removing one won’t refund it.',
+  'p2.preparing': 'Opening preview…',
+  'p2.invalid':
+    'Copy one PNG, JPEG or WebP image up to {maxMB} MB, then paste again.',
+  'p2.unreadable':
+    'Couldn’t open that image. Try copying a smaller screenshot or choose a file.',
   'p2.view': 'In-game capture',
-  'p2.view.hint': "A picture of what's around you in the game",
-  'p2.windows': 'Your windows',
-  'p2.windows.hint': "You check it in that window before it's added.",
+  'p2.view.hint': 'Tick this box to attach a picture of your surroundings.',
+  'p2.windows': 'Capture an in-game window',
+  'p2.windows.hint':
+    'Select a window below, then click “Add to report” in its preview.',
   'p2.windows.none':
     'No other windows are open. Open the one with the problem, then look again.',
   'p2.windows.again': 'Look again',
-  'p2.file': 'Your own screenshot',
-  'p2.file.hint': 'A PNG, JPEG, WebP or GIF, up to 10 MB',
   'p2.busy': 'Wait for this one to finish',
   'p2.wait': 'Wait for the other picture to finish',
-  'p2.left': 'You can upload {n} more of your own screenshots this hour.',
-  'p2.left.one': 'You can upload 1 more of your own screenshots this hour.',
   'p2.max':
     "That's {max} pictures, the most a report takes. Remove one to add another.",
-  'p2.more': 'You can add {n} more pictures to this report.',
-  'p2.more.one': 'You can add 1 more picture to this report.',
 
   'shots.title': 'Attached screenshots',
   'shots.none': 'Nothing attached yet.',
@@ -46,7 +55,8 @@ export const STRINGS = {
   'shot.window': '{window} · {time}',
   'shot.file': 'Your own screenshot · {time}',
   'shot.rendering': 'Taking the in-game capture…',
-  'shot.waiting': 'Check it in {window}, then add it.',
+  'shot.paste': 'Check the pasted screenshot, then add it.',
+  'shot.waiting': 'Click “Add to report” in {window} to attach the screenshot.',
   'shot.uploading': 'Adding your picture…',
   'shot.checking': 'Checking the picture…',
   'shot.loading': 'Loading the picture…',
@@ -55,7 +65,7 @@ export const STRINGS = {
   'shot.unconfirmed':
     "Couldn't confirm the picture was added. Retake it, or remove it.",
   'shot.unconfirmed.file':
-    "Couldn't confirm the picture was added. Pick another, or remove it.",
+    "Couldn't confirm the picture was added. Replace it or remove it.",
   'shot.previewFailed': "The preview didn't load.",
   'btn.loadAgain': 'Load it again',
   'shot.alt.view': 'In-game capture of your view',
@@ -63,11 +73,11 @@ export const STRINGS = {
   'shot.alt.file': 'Your own screenshot',
   'shot.private': 'Keep this picture private',
   'shot.private.hint':
-    'Only staff will see it if you tick this; otherwise it goes on GitHub.',
+    'Tick for staff only. Otherwise this picture goes on GitHub.',
   'shot.private.locked': 'You can make this public once the picture shows.',
   'shot.gone': 'Remove it and tick another window.',
   'btn.retake': 'Retake',
-  'btn.pickAnother': 'Pick another',
+  'btn.replaceFile': 'Replace file',
   'btn.remove': 'Remove',
   'btn.remove.aria': 'Remove {caption}',
   'view.failed':
