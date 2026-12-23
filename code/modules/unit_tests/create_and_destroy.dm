@@ -93,7 +93,7 @@ GLOBAL_VAR_INIT(running_create_and_destroy, FALSE)
 	//Now that we've qdel'd everything, let's sleep until the gc has processed all the shit we care about
 	// + 2 seconds to ensure that everything gets in the queue.
 	var/time_needed = 2 SECONDS
-	for(var/index in queues_we_care_about - GC_QUEUE_HARDDELETE) // APHELION EDIT CHANGE - Usually nothing gets this far, and the loop below waits if something does - ORIGINAL: for(var/index in queues_we_care_about)
+	for(var/index in queues_we_care_about)
 		time_needed += SSgarbage.collection_timeout[index]
 
 	var/start_time = world.time
