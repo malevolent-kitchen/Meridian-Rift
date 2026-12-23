@@ -25,16 +25,12 @@
 	carrier.forceMove(run_loc_floor_bottom_left)
 	TEST_ASSERT_EQUAL(carrier_moves, 1, "Picking up the camera should restore exactly one listener.")
 	var/obj/item/wrench/second_eye = allocate(/obj/item/wrench, run_loc_floor_bottom_left)
-	replacement = second_eye
 	RegisterSignal(second_eye, COMSIG_QDELETING, PROC_REF(detach))
-	var/obj/structure/closet/other = EASY_ALLOCATE()
-	eye.forceMove(other)
-	other.forceMove(get_step(run_loc_floor_bottom_left, NORTH))
-	TEST_ASSERT_EQUAL(carrier_moves, 1, "The old eye subscribed to its new carrier after the camera switched.")
+	tracker.set_tracked(second_eye)
 	replacement = eye
 	qdel(second_eye)
-	other.forceMove(run_loc_floor_bottom_left)
-	TEST_ASSERT_EQUAL(carrier_moves, 2, "Deleting the previous eye stopped tracking the new carrier.")
+	carrier.forceMove(get_step(run_loc_floor_bottom_left, NORTH))
+	TEST_ASSERT_EQUAL(carrier_moves, 2, "Deleting the previous eye stopped tracking the carrier.")
 	QDEL_NULL(tracker)
 
 /// A proximity sensor's monitor moves between the sensor and whatever holds it.

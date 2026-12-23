@@ -33,7 +33,7 @@
 /datum/component/connect_containers/proc/set_tracked(atom/movable/new_tracked)
 	if(tracked)
 		UnregisterSignal(tracked, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
-		unregister_signals(_signal_procs) // APHELION EDIT CHANGE - The eye may already have left its old containers. ORIGINAL: unregister_signals(tracked)
+		unregister_signals(tracked)
 	tracked = new_tracked
 	if(!tracked)
 		return
@@ -58,7 +58,6 @@
 		for(var/signal in connections)
 			parent.RegisterSignal(container, signal, connections[signal])
 
-/* // APHELION EDIT REMOVAL START
 /datum/component/connect_containers/proc/unregister_signals(atom/movable/location)
 	if(!ismovable(location))
 		return
@@ -66,25 +65,10 @@
 	for(var/atom/movable/target as anything in (get_nested_locs(location) + location))
 		UnregisterSignal(target, COMSIG_MOVABLE_MOVED)
 		parent.UnregisterSignal(target, connections)
-*/ // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START
-/datum/component/connect_containers/proc/unregister_signals(list/containers)
-	for(var/atom/movable/target in containers)
-		UnregisterSignal(target, COMSIG_MOVABLE_MOVED)
-		parent.UnregisterSignal(target, connections)
-// APHELION EDIT ADDITION END
 
 /datum/component/connect_containers/proc/on_moved(atom/movable/listener, atom/old_loc)
 	SIGNAL_HANDLER
-	/* // APHELION EDIT REMOVAL START
 	if(QDELETED(src))
 		return
 	unregister_signals(old_loc)
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - An earlier listener may have switched targets.
-	if(QDELETED(src) || !_signal_procs?[listener]?[COMSIG_MOVABLE_MOVED])
-		return
-	if(ismovable(old_loc))
-		unregister_signals(get_nested_locs(old_loc) + old_loc)
-	// APHELION EDIT ADDITION END
 	update_signals(listener)
