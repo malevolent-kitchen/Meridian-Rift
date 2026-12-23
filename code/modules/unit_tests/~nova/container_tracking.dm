@@ -36,3 +36,13 @@
 	other.forceMove(run_loc_floor_bottom_left)
 	TEST_ASSERT_EQUAL(carrier_moves, 2, "Deleting the previous eye stopped tracking the new carrier.")
 	QDEL_NULL(tracker)
+
+/// A proximity sensor's monitor moves between the sensor and whatever holds it.
+/datum/unit_test/proximity_monitor_rehost/Run()
+	var/obj/structure/closet/first_host = EASY_ALLOCATE()
+	var/obj/structure/closet/second_host = EASY_ALLOCATE()
+	var/datum/proximity_monitor/monitor = new(first_host, 1)
+	monitor.set_host(second_host)
+	var/list/stray_signals = monitor._signal_procs[first_host]
+	qdel(monitor)
+	TEST_ASSERT_NULL(stray_signals, "The monitor still listens to its previous host.")
