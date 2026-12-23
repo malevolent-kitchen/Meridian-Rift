@@ -294,15 +294,25 @@
 		nearest_turf.balloon_alert(user, "cannot reach!")
 		return
 
+	// APHELION EDIT ADDITION START - Dragging the tether onto itself can send a click without a location.
+	location ||= nearest_turf
+	// APHELION EDIT ADDITION END
 	var/list/modifiers = params2list(params)
 	if(LAZYACCESS(modifiers, CTRL_CLICK))
 		location.balloon_alert(user, "cutting the tether...")
 		if (!do_after(user, 2 SECONDS, user, (user == parent || user == tether_target) ? IGNORE_USER_LOC_CHANGE|IGNORE_TARGET_LOC_CHANGE : NONE))
 			return
 
-		qdel(src)
+		// qdel(src) // APHELION EDIT REMOVAL - Notify the owner before deletion clears parent.
+		// APHELION EDIT ADDITION START - The tether can snap or be cut by someone else during do_after.
+		if (QDELETED(src))
+			return
+		if (QDELETED(location))
+			location = nearest_turf
+		// APHELION EDIT ADDITION END
 		location.balloon_alert(user, "tether cut!")
 		to_chat(parent, span_danger("Your [tether_name] has been cut!"))
+		qdel(src) // APHELION EDIT ADDITION
 		return
 
 	if (LAZYACCESS(modifiers, RIGHT_CLICK))
