@@ -81,10 +81,7 @@
 		return
 	unregister_signals(old_loc)
 	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - Moving between turfs leaves the container chain unchanged.
-	if(!ismovable(old_loc) && !ismovable(listener.loc))
-		return
-	// An earlier listener may have switched targets.
+	// APHELION EDIT ADDITION START - An earlier listener may have switched targets.
 	if(QDELETED(src) || !_signal_procs?[listener]?[COMSIG_MOVABLE_MOVED])
 		return
 	if(ismovable(old_loc))
