@@ -75,6 +75,11 @@
 /obj/machinery/power/proc/add_avail(amount)
 	if(powernet)
 		powernet.newavail += amount
+		// APHELION EDIT ADDITION START - POWER_MONITOR
+		var/datum/power_meter/meter = powernet.meter
+		if(meter && amount && !istype(src, /obj/machinery/power/smes))
+			LAZYADDASSOC(meter.generating, src, amount)
+		// APHELION EDIT ADDITION END - POWER_MONITOR
 		return TRUE
 	else
 		return FALSE

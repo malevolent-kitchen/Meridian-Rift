@@ -14,6 +14,7 @@ import transparency_checkerboard from 'tgui/assets/transparency_checkerboard.svg
 import { useBackend } from 'tgui/backend';
 import { Button, Section, Stack, Tooltip } from 'tgui-core/components';
 import { KEY_DELETE } from 'tgui-core/keycodes';
+import { classes } from 'tgui-core/react';
 import { currentColorAtom } from '../SpriteEditor/atoms';
 import {
   colorsAreEqual,
@@ -150,18 +151,18 @@ const CustomPaletteSection = ({
           const displayColor = colorToCssString(color);
           const disabled = disabledColors?.[i];
           const button = (
-            <Button
-              inline
+            <button
+              type="button"
               aria-label={`${title} color ${displayColor}`}
               aria-pressed={colorsAreEqual(color, selectedColor)}
-              className="SpriteEditor__plainSwatch"
-              width={swatchSize}
-              height={swatchSize}
-              disabled={disabled}
-              onClick={() => onClickColor(i)}
+              aria-disabled={disabled}
+              className={classes([
+                'Button Button--empty Button--color--default SpriteEditor__plainSwatch',
+                disabled && 'Button--disabled',
+              ])}
+              onClick={() => !disabled && onClickColor(i)}
               onMouseOver={(ev) => {
                 // Unavailable saved colors still support keyboard removal.
-                ev.currentTarget.tabIndex = 0;
                 ev.currentTarget.focus();
               }}
               onContextMenu={(ev) => {
@@ -170,6 +171,9 @@ const CustomPaletteSection = ({
                 ev.preventDefault();
               }}
               style={{
+                fontSize: 'inherit',
+                width: swatchSize,
+                height: swatchSize,
                 backgroundImage: `linear-gradient(${displayColor}, ${displayColor}), url(${transparency_checkerboard})`,
               }}
             />

@@ -58,9 +58,10 @@ export function useChatPersistence() {
         try {
           await loadChatFromStorage();
         } catch (error) {
+          storage.preventSaving('chat-state'); // APHELION EDIT ADDITION - CHAT_SETTINGS
           console.error('Failed to load chat from storage:', error);
           showStorageProblem(
-            "Your saved chat couldn't be loaded, so chat is starting fresh.",
+            "Couldn't load your saved tabs. Using Main without saving over them.", // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: "Your saved chat couldn't be loaded, so chat is starting fresh.",
           );
         }
 
@@ -94,19 +95,22 @@ export function useChatPersistence() {
       storage.get('chat-messages'),
     ]);
 
-    // APHELION EDIT ADDITION START - CHAT_SETTINGS
-    // A corrupt history must not stop valid tabs from loading.
     if (messages) {
+      // handleMessages(messages); // APHELION EDIT REMOVAL - CHAT_SETTINGS
+      // APHELION EDIT ADDITION START - CHAT_SETTINGS - A corrupt history must not stop valid tabs from loading.
       try {
         handleMessages(messages);
       } catch {
         showStorageProblem("Couldn't restore your chat history.");
       }
+      // APHELION EDIT ADDITION END
     }
-    // APHELION EDIT ADDITION END
 
     // Empty settings, set defaults
-    if (!state) {
+    // if (!state) { // APHELION EDIT REMOVAL - CHAT_SETTINGS
+    // APHELION EDIT ADDITION START - CHAT_SETTINGS
+    if (state === undefined) {
+      // APHELION EDIT ADDITION END
       console.log('Initialized chat with default settings');
     } else if (state && 'version' in state && state.version === version) {
       console.log('Loaded chat state from storage:', state);
@@ -114,6 +118,7 @@ export function useChatPersistence() {
     } else {
       // Discard incompatible versions
       console.log('Discarded incompatible chat state from storage:', state);
+      throw new Error('Incompatible chat tab format'); // APHELION EDIT ADDITION - CHAT_SETTINGS
     }
   }
 

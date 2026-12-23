@@ -1,0 +1,4 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "fixed handheld cameras and PDAs taking black photos in lit rooms."

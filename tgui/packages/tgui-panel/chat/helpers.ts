@@ -64,8 +64,10 @@ function updateMessageCount(countByType: Record<string, number>): void {
 }
 
 export function saveChatToStorage(): void {
+  // APHELION EDIT ADDITION START - CHAT_SETTINGS
   // A round restart can arrive between the two reads and applying the tabs.
-  if (!store.get(chatLoadedAtom)) return; // APHELION EDIT ADDITION - CHAT_SETTINGS
+  if (!store.get(chatLoadedAtom)) return;
+  // APHELION EDIT ADDITION END
   saveChatMessages();
   const allChat = store.get(allChatAtom);
   saveChatState(allChat);

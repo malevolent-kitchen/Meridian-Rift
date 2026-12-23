@@ -131,6 +131,11 @@ SUBSYSTEM_DEF(machines)
 					apc.charge_channel(current_part, wait * 0.1)
 			if(MC_TICK_CHECK)
 				return
+		// APHELION EDIT ADDITION START - POWER_MONITOR
+		if(current_part == SSMACHINES_APCS_EARLY)
+			charging_smes = get_machines_by_type_and_subtypes(/obj/machinery/power/smes)
+			reserve_smes_charge(charging_smes)
+		// APHELION EDIT ADDITION END - POWER_MONITOR
 		var/next_index = apc_steps.Find(current_part) + 1
 		if (next_index > apc_steps.len)
 			current_part = SSMACHINES_MACHINES
@@ -151,6 +156,10 @@ SUBSYSTEM_DEF(machines)
 				thing.datum_flags &= ~DF_ISPROCESSING
 			if (MC_TICK_CHECK)
 				return
+		// APHELION EDIT ADDITION START - POWER_MONITOR
+		distribute_smes_charge(charging_smes)
+		charging_smes = null
+		// APHELION EDIT ADDITION END - POWER_MONITOR
 		current_part = SSMACHINES_MACHINES_LATE
 		src.currentrun = processing_late.Copy()
 

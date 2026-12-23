@@ -49,8 +49,8 @@
 
 /obj/item/plate/pre_attack(atom/target, mob/living/user, list/modifiers, list/attack_modifiers)
 	if(!iscarbon(target))
-		return
-	if(!contents.len)
+		return ..() // APHELION EDIT CHANGE - ORIGINAL: return
+	if(!length(contents) || !IS_EDIBLE(contents[1])) // APHELION EDIT CHANGE - Oven trays can also carry utensils - ORIGINAL: if(!contents.len)
 		return
 	var/obj/item/object_to_eat = contents[1]
 	object_to_eat.melee_attack_chain(user, target)

@@ -1,0 +1,9 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - rscadd: "Redesigned the power monitoring console and AmpCheck with an interactive station map, color-coded power networks and individual network graphs."
+  - rscadd: "Power monitoring consoles can now see connected networks on both sides of SMES units."
+  - qol: "Engineers can locate power equipment on the map and trace connections between networks."
+  - qol: "Supermatter generation and RB-MK2 reactor output are now grouped by engine."
+  - bugfix: "SMES units now share available power instead of charging in processing order."
+  - balance: "SMES units can now charge alongside APCs during power recovery, allowing disconnected departments to regain power sooner."

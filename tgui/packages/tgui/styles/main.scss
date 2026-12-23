@@ -54,6 +54,7 @@
 // APHELION EDIT ADDITION START - MERIDIAN_UI
 @include meta.load-css('./meridianos/preferences.scss');
 // APHELION EDIT ADDITION END
+@include meta.load-css('./interfaces/PowerMonitor.scss'); // APHELION EDIT ADDITION - POWER_MONITOR
 @include meta.load-css('./interfaces/RequestManager.scss');
 @include meta.load-css('./interfaces/Roulette.scss');
 @include meta.load-css('./interfaces/Safe.scss');

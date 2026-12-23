@@ -1,0 +1,5 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - qol: "you can now separate whites from yolks with nothing but the egg by right clicking a reagent container"
+  - qol: "you can now use an oven tray like a serving platter to pick up and drop items"

@@ -1,0 +1,4 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "the MOD Atrocinator no longer pulls you through lattices and leaves you stuck above them."

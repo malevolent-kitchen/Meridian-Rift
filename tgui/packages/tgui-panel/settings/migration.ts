@@ -104,8 +104,7 @@ export function startSettingsMigration(next: MergedSettings): void {
       ...defaultSettings,
       initialized: true,
     };
-    // APHELION EDIT CHANGE - CHAT_SETTINGS - Persist only after an edit.
-    // storage.set('panel-settings', initialized);
+    // storage.set('panel-settings', initialized); // APHELION EDIT REMOVAL - CHAT_SETTINGS - Persist only after an edit.
     store.set(settingsAtom, initialized);
     console.log('Initialized settings with defaults.');
     return;

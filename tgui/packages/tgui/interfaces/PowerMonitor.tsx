@@ -1,3 +1,174 @@
+// APHELION EDIT ADDITION START - POWER_MONITOR
+import { useCallback, useMemo, useState } from 'react';
+import { useBackend } from '../backend';
+import { Window } from '../layouts';
+import { LoadingScreen } from './common/LoadingScreen';
+import { AreaList } from './PowerMonitor/AreaList';
+import {
+  connections,
+  type MonitorData,
+  type SelectGrid,
+  type Tab,
+  type Target,
+  tabs,
+} from './PowerMonitor/model';
+import { MapToggle } from './PowerMonitor/PowerIcons';
+import { Sources, Storage, Subnetworks } from './PowerMonitor/PowerList';
+import { PowerMap } from './PowerMonitor/PowerMap';
+import { PowerTrend } from './PowerMonitor/PowerTrend';
+import { circuits } from './PowerMonitor/Wireframe';
+
+export { AreaCharge, powerRank } from './PowerMonitor/Area';
+
+export const monitorSize = { width: 1120, height: 778 };
+
+export function PowerMonitor() {
+  return (
+    <Window {...monitorSize}>
+      <Window.Content>
+        <PowerMonitorContent />
+      </Window.Content>
+    </Window>
+  );
+}
+
+export function PowerMonitorContent() {
+  const { data } = useBackend<MonitorData>();
+  const { powerLayout, powerReadings } = data;
+  if (
+    !powerLayout ||
+    !powerReadings ||
+    powerLayout.version !== powerReadings.version
+  ) {
+    return <LoadingScreen />;
+  }
+  if (!powerLayout.grids.length) {
+    return (
+      <div className="PowerMonitor__empty">No power network connected.</div>
+    );
+  }
+  return (
+    <Monitor
+      key={powerLayout.version}
+      powerLayout={powerLayout}
+      powerReadings={powerReadings}
+      powerDecks={data.powerDecks ?? []}
+    />
+  );
+}
+
+function Monitor({
+  powerLayout: layout,
+  powerReadings: live,
+  powerDecks,
+}: MonitorData) {
+  const network = useMemo(() => connections(layout), [layout]);
+  const main = network.main.id;
+  const [visible, setVisible] = useState(() => circuits.map(() => true));
+  const [expanded, setExpanded] = useState(false);
+  const [selection, setSelection] = useState<number>();
+  const selected = selection ?? main;
+  const [focus, setFocus] = useState<Target | null>(null);
+  const [tab, setTab] = useState<Tab>('Subnetworks');
+  const grid = network.getGrid(selected) ?? network.main;
+  const select = useCallback<SelectGrid>(
+    (id, target, next = 'Subnetworks') => {
+      setExpanded(false);
+      if (id !== selected) setSelection(id);
+      setFocus(target ?? null);
+      setTab(next);
+    },
+    [selected],
+  );
+  const list = { grid, network, live, select, locate: setFocus };
+
+  return (
+    <div className="PowerMonitor">
+      {selection !== undefined && (
+        <div
+          key={selection}
+          className="PowerMonitor__signal"
+          aria-hidden="true"
+        />
+      )}
+      <PowerMap
+        visible={visible}
+        network={network}
+        decks={powerDecks}
+        grid={grid}
+        tab={tab}
+        focus={focus}
+        select={select}
+      />
+      <div className="PowerMonitor__details">
+        <div className="PowerMonitor__head">
+          <div className="PowerMonitor__title">
+            <strong>{grid.name}</strong>
+            {selected !== main && (
+              <button onClick={() => select(main)}>← Main grid</button>
+            )}
+          </div>
+          <PowerTrend
+            layout={layout}
+            readings={live.grids}
+            index={grid.index}
+          />
+        </div>
+        <div className="PowerMonitor__tabs">
+          {tabs.map((name) => (
+            <button
+              key={name}
+              aria-pressed={tab === name}
+              onClick={() => setTab(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div
+          className="PowerMonitor__list"
+          key={tab === 'Subnetworks' ? tab : tab + selected}
+        >
+          {tab === 'Subnetworks' && (
+            <Subnetworks
+              {...list}
+              expanded={expanded}
+              toggle={() => setExpanded(!expanded)}
+              showAreas={() => setTab('APCs')}
+            />
+          )}
+          {tab === 'SMES' && <Storage {...list} />}
+          {tab === 'APCs' && (
+            <AreaList
+              grid={grid}
+              readings={live.grids[grid.index]}
+              focus={focus}
+              locate={setFocus}
+            />
+          )}
+          {tab === 'Sources' && <Sources {...list} />}
+        </div>
+        <div className="PowerMap__circuits">
+          <div>Toggle cable networks</div>
+          <div>
+            {circuits.map((circuit, index) => (
+              <MapToggle
+                key={circuit.label}
+                {...circuit}
+                checked={visible[index]}
+                onClick={() =>
+                  setVisible(visible.map((on, i) => (index === i ? !on : on)))
+                }
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+// APHELION EDIT ADDITION END - POWER_MONITOR
+/* // APHELION EDIT REMOVAL START - POWER_MONITOR - The shared console and NTOS view use the same grid data.
 import { useState } from 'react';
 import {
   Box,
@@ -316,3 +487,4 @@ function AreaStatusColorBox(props: AreaStatusColorBoxProps) {
     </Tooltip>
   );
 }
+*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
