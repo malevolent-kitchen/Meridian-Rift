@@ -59,8 +59,8 @@ const persistedStorageKeys = [...chatDataLabels.keys()];
 /** A missing reply and an explicit read error are both different from an empty key. */
 const NO_ANSWER = Symbol('no answer');
 const READ_ERROR = Symbol('read error');
-/** A damaged Meridian save can be replaced, but must never trigger a legacy import. */
-const INVALID_JSON = Symbol('invalid JSON');
+/** A damaged or lost save can be replaced, but must never trigger a legacy import. */
+const DAMAGED = Symbol('damaged');
 /** The key the panel's settings are saved under */
 const SETTINGS_KEY = 'panel-settings';
 /**
@@ -113,12 +113,18 @@ function parseHubValue(value: string): unknown {
   try {
     return JSON.parse(value);
   } catch {
-    return INVALID_JSON;
+    return DAMAGED;
   }
 }
 
+/** Chromium answers with a NotReadableError once the file a value was in is gone. Any other error might pass */
+function readReply(reply: { value?: unknown; error?: string }): unknown {
+  if (reply.error === undefined) return reply.value;
+  return reply.error.startsWith('NotReadableError') ? DAMAGED : READ_ERROR;
+}
+
 function hasSavedValue(value: unknown): boolean {
-  return value !== undefined && value !== INVALID_JSON;
+  return value !== undefined && value !== DAMAGED;
 }
 
 /** The last use of byondstorage. Uses go one after another, so one can't turn it off under the next */
@@ -287,7 +293,7 @@ export class IFrameIndexedDbBackend implements StorageBackend {
           clearTimeout(timeout);
           window.removeEventListener('message', listener);
           // this.unreadKeys.delete(key); // APHELION EDIT REMOVAL - CHAT_SETTINGS
-          resolve('error' in reply ? READ_ERROR : reply.value); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: resolve(message.data.value);
+          resolve(readReply(reply)); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: resolve(message.data.value);
         }
       };
       const timeout = setTimeout(() => {
@@ -611,9 +617,9 @@ export class StorageProxy {
           this.reportReadFailure(key, reason === 'timeout');
           return undefined;
         }
-        if (key === SETTINGS_KEY && value !== undefined) {
+        if (key === SETTINGS_KEY && hasSavedValue(value)) {
           this.backUpSettings(value, true);
-        } else if (backupKey && value === undefined) {
+        } else if (backupKey && !hasSavedValue(value)) {
           // An unavailable backup must not authorize saving defaults.
           value = await this.withHubStorage((hub) => hub.get(backupKey));
           if (value === NO_ANSWER) {
@@ -629,7 +635,7 @@ export class StorageProxy {
         }
       }
 
-      if (value === INVALID_JSON) {
+      if (value === DAMAGED) {
         const label = chatDataLabels.get(key);
         if (label) {
           this.log(
@@ -637,6 +643,9 @@ export class StorageProxy {
             `Your saved copy of ${label} was unreadable. Starting fresh.`,
           );
         }
+        // no reason to bring it up again next time
+        if (backend instanceof IFrameIndexedDbBackend)
+          await backend.remove(key);
         value = undefined;
       }
       if (backupKey === TAB_BACKUP_KEY) this.loadedTabs = value;

@@ -24,6 +24,7 @@ function fakeIframe(answer: (key: string) => Reply | Promise<Reply>) {
   const seen = {
     gets: 0,
     writes: [] as string[],
+    removed: [] as string[],
     saved: {} as Record<string, unknown>,
   };
   const frame = {
@@ -38,6 +39,7 @@ function fakeIframe(answer: (key: string) => Reply | Promise<Reply>) {
         seen.writes.push(message.key);
         seen.saved[message.key] = message.value;
       }
+      if (message.type === 'remove') seen.removed.push(message.key);
       if (message.type !== 'get') return;
       seen.gets++;
       const reply = await answer(message.key);
@@ -257,6 +259,7 @@ describe('importing settings from byondstorage', () => {
     return {
       proxy,
       writes: frame.seen.writes,
+      removed: frame.seen.removed,
       saved: frame.seen.saved,
       warnings,
     };
@@ -344,6 +347,22 @@ describe('importing settings from byondstorage', () => {
     expect(proxy.canReplaceChatHistory()).toBe(false);
     expect(await proxy.replaceChatHistory([])).toBe(false);
     expect(writes).toEqual([]);
+  });
+
+  it('starts a new log when the browser says the old one is gone', async () => {
+    const { proxy, saved, removed, warnings } = await proxyOver((key) =>
+      key === 'chat-messages'
+        ? { error: 'NotReadableError: Data lost due to missing file.' }
+        : { value: true },
+    );
+    expect(await proxy.get('chat-messages')).toBeUndefined();
+    expect(warnings).toEqual([expect.stringContaining('history')]);
+    expect(removed).toEqual(['chat-messages']);
+    expect(proxy.canReplaceChatHistory()).toBe(false);
+
+    const log = [{ text: 'this session' }];
+    await proxy.set('chat-messages', log);
+    expect(saved['chat-messages']).toEqual(log);
   });
 
   it('resumes history saves only after verifying the confirmed replacement', async () => {
