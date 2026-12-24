@@ -63,18 +63,19 @@
  */
 /datum/controller/subsystem/character_visibility/proc/parts_in(image/overlay, list/stains)
 	. = NONE
-	var/name = overlay.name
-	if(name)
-		. |= part_names[name]
-	var/icon = overlay.icon
-	if(icon)
-		if(whole_sprites[icon])
-			. |= HIDES_CUTS
-		. |= stains?[icon]
-	for(var/child in overlay.overlays)
-		. |= parts_in(child, stains)
-	for(var/child in overlay.underlays)
-		. |= parts_in(child, stains)
+	var/list/drawn = list(overlay)
+	for(var/index = 1; index <= length(drawn); index++) // what's drawn in them is added as it goes
+		var/image/part = drawn[index]
+		var/name = part.name
+		if(name)
+			. |= part_names[name]
+		var/icon = part.icon
+		if(icon)
+			if(whole_sprites[icon])
+				. |= HIDES_CUTS
+			. |= stains?[icon]
+		drawn += part.overlays
+		drawn += part.underlays
 
 /**
  * Returns an overlay without what some choices hide. A sprite cut for a hidden penis or bulge is whole again, and a stain
@@ -126,7 +127,7 @@
 		stripped ||= new(overlay)
 		stripped.icon = through_cut(stripped.icon, stripped.icon_state, cut)
 		stripped.icon_state = ""
-	var/list/overlays = strip_overlays(overlay.overlays, hidden, clean_stains, cut)
+	var/list/overlays = length(overlay.overlays) ? strip_overlays(overlay.overlays, hidden, clean_stains, cut) : null
 	if(overlays)
 		stripped ||= new(overlay)
 		stripped.overlays.Cut()
@@ -134,7 +135,7 @@
 		var/image/first = length(overlays) ? overlays[1] : null
 		if(first?.name == BULGE_TESTICLES_NAME) // sprites on one layer share a holder, which draws there
 			stripped.layer = first.layer
-	var/list/underlays = strip_overlays(overlay.underlays, hidden, clean_stains, cut)
+	var/list/underlays = length(overlay.underlays) ? strip_overlays(overlay.underlays, hidden, clean_stains, cut) : null
 	if(underlays)
 		stripped ||= new(overlay)
 		stripped.underlays.Cut()

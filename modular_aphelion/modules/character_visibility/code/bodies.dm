@@ -34,7 +34,7 @@
 	var/alist/looks = alist()
 	/// The stain icons a choice changes -> HIDE_DRAWN_* bits (drawn_stains()). Null if there are none.
 	var/list/stains
-	/// Whether `stains` was read for the overlays drawn now.
+	/// Whether `stains` and `clean_stains` are up to date.
 	var/stains_read = FALSE
 	/// What choices leave of them, once it was needed: HIDE_DRAWN_* bits -> list(icon = another, or FALSE for nothing).
 	var/alist/clean_stains = alist()
@@ -104,7 +104,7 @@
 	regroup = TRUE
 	queue_update()
 
-/// Takes every look back, and lets go of what they were made from.
+/// Takes every look back. What they were made from is kept: most bodies draw the same when a player comes back.
 /datum/component/character_visibility/proc/stop_watching()
 	if(!watched)
 		return
@@ -116,19 +116,9 @@
 		var/datum/character_look/look = value
 		look.show_only_to(list())
 	looks = alist()
-	forget_overlays()
 	seen = null
 	frame = null
-	stains = null
-	stains_read = FALSE
-	clean_stains = alist()
-
-/// Lets go of what its overlays were read as, so the next update reads them all.
-/datum/component/character_visibility/proc/forget_overlays()
-	drawn = list()
-	hideable = list()
-	drawn_parts = NONE
-	leftovers = alist()
+	stains_read = FALSE // nothing says when they change now
 
 /// Asks for an update before this tick ends.
 /datum/component/character_visibility/proc/queue_update()
@@ -177,7 +167,7 @@
 		if(redrawn || !look.overlays)
 			look.overlays ||= overlays_without(hidden)
 			look.image.overlays = look.overlays
-		if(reframed)
+		if(reframed && old_frame) // else they're all new
 			look.match(body)
 	if((redrawn || regrouped || reframed) && body.alternate_appearances)
 		redraw_bellies(body)
@@ -210,13 +200,24 @@
 		var/old_ones = person != parent && !.
 		if(old_ones)
 			now_stains = add_old_stains(now_stains, stains)
-		if(!stains_read || !(now_stains ~= stains))
+		var/other_stains = !(now_stains ~= stains)
+		if(!stains_read || other_stains)
 			stains_read = TRUE
 			stains = now_stains
 			for(var/hidden, value in clean_stains)
 				var/list/now_clean = person?.drawn_stains(hidden)
-				clean_stains[hidden] = (old_ones ? add_old_stains(now_clean, value) : now_clean) || list()
-			forget_overlays()
+				if(old_ones)
+					now_clean = add_old_stains(now_clean, value)
+				now_clean ||= list()
+				if(now_clean ~= value)
+					continue
+				clean_stains[hidden] = now_clean
+				leftovers -= hidden
+				can_follow = FALSE
+				. = TRUE
+		if(other_stains) // any overlay may draw one of them
+			hideable = list()
+			leftovers = alist()
 			gone = list()
 			added = now_drawn
 			can_follow = FALSE
@@ -328,9 +329,6 @@
 		wanted -= parts
 		if(length(look.viewers))
 			kept[parts] = look
-		else
-			leftovers -= parts
-			clean_stains -= parts
 	for(var/parts, value in wanted)
 		if(!length(value))
 			continue
@@ -338,6 +336,10 @@
 		look.show_only_to(value)
 		kept[parts] = look
 	looks = kept
+	for(var/parts, value in leftovers)
+		if(!looks[parts])
+			leftovers -= parts
+			clean_stains -= parts
 
 /**
  * What some players see in place of a body: an override image without the parts they all hide. The body hands its place
