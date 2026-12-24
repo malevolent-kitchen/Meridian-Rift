@@ -130,38 +130,44 @@ GLOBAL_LIST_INIT(worn_overlay_layers, list(
 	if(!islist(bodypart_overlays))
 		bodypart_overlays = list(bodypart_overlays)
 	var/list/result = list()
-	// Layer key -> sprites collected for one holder; the list sits in result as a placeholder until the end.
-	var/list/open_holders = list()
-	// Plane and layer key -> the open emissive boundary for masks there.
-	var/list/open_groups = list()
+	// Layer -> sprites collected for one holder; the list sits in result as a placeholder until the end.
+	var/alist/open_holders = alist()
+	// Plane -> layer -> the masks of the open emissive boundary there.
+	var/alist/open_groups = alist()
+	// Boundary -> its masks. They're added at the end, all at once.
+	var/list/groups = list()
 	for(var/mutable_appearance/source as anything in bodypart_overlays)
-		var/layer_key = num2text(source.layer, 12)
-		if(is_plain_bodypart_mask(source))
-			var/group_key = "[source.plane]|[layer_key]"
-			var/mutable_appearance/group = open_groups[group_key]
-			if(isnull(group))
-				group = mutable_appearance(layer = source.layer, appearance_flags = EMISSIVE_APPEARANCE_FLAGS)
+		if(is_plain_bodypart_sprite(source))
+			var/list/holder_contents = open_holders[source.layer]
+			if(isnull(holder_contents))
+				holder_contents = list()
+				open_holders[source.layer] = holder_contents
+				result += list(holder_contents)
+			holder_contents += source
+		else if(is_plain_bodypart_mask(source))
+			open_groups[source.plane] ||= alist()
+			var/list/masks = open_groups[source.plane][source.layer]
+			if(isnull(masks))
+				masks = list()
+				open_groups[source.plane][source.layer] = masks
+				var/mutable_appearance/group = mutable_appearance(layer = source.layer, appearance_flags = EMISSIVE_APPEARANCE_FLAGS)
 				group.plane = source.plane // The source plane already includes its multiz offset.
-				open_groups[group_key] = group
+				groups[group] = masks
 				result += group
 			var/mutable_appearance/mask = new(source)
 			mask.plane = FLOAT_PLANE
 			mask.appearance_flags &= ~KEEP_APART
-			group.overlays += mask
-		else if(is_plain_bodypart_sprite(source))
-			var/list/holder_contents = open_holders[layer_key]
-			if(isnull(holder_contents))
-				holder_contents = list()
-				open_holders[layer_key] = holder_contents
-				result += list(holder_contents)
-			holder_contents += source
+			masks += mask
 		else
 			if(PLANE_TO_TRUE(source.plane) == EMISSIVE_PLANE)
-				open_groups -= "[source.plane]|[layer_key]"
+				var/alist/closed = open_groups[source.plane]
+				closed?.Remove(source.layer)
 			else
-				open_holders -= layer_key
+				open_holders -= source.layer
 			result += source
 
+	for(var/mutable_appearance/group as anything in groups)
+		group.overlays += groups[group]
 	for(var/index in 1 to length(result))
 		var/list/holder_contents = result[index]
 		if(!islist(holder_contents))

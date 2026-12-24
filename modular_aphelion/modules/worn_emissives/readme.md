@@ -66,10 +66,11 @@ but needs call-frequency evidence rather than another cache in this module.
 ### TG Proc/File Changes:
 
 - `code/modules/mob/living/carbon/carbon_update_icons.dm`: one call in `apply_overlay()` before `add_overlay()`.
-- `code/modules/mob/living/carbon/human/human_update_icons.dm`: `update_body_parts()` measures nested
-  sprites too (they read back as appearances, which have no procs), so accessories inside holders
-  still size the body for HUDs, immersion and similar effects; the four active garment builders in
-  `get_underwear_overlays()` pass the wearer to `make_appearance()`.
+- `code/modules/mob/living/carbon/human/human_update_icons.dm`: `measure_body()`, split off
+  `update_body_parts()`, measures nested sprites too (they read back as appearances, which have no
+  procs), so accessories inside holders still size the body for immersion and similar effects. It
+  runs when something asks for the size, not on every body update; the four active garment builders
+  in `get_underwear_overlays()` pass the wearer to `make_appearance()`.
 - `code/controllers/subsystem/overlays.dm`: `overlays2text()` names the first sprite inside iconless wrappers.
 - `code/datums/sprite_accessories/clothing.dm`: `make_appearance()` adds a blocker when `em_block`
   is enabled and a wearer is supplied, after the existing icon generation/cache path.

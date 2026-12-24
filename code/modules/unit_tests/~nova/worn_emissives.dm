@@ -49,6 +49,21 @@
 		TEST_ASSERT_NULL(split_worn_emissive_branches(visible, visible_result), "Repeating preparation does not create another split")
 		TEST_ASSERT_EQUAL(visible_result[1], visible, "Repeated preparation reuses the visible tree")
 
+/// A body is as big as what it draws, in shared holders too, whenever something asks.
+/datum/unit_test/worn_emissives/body_size
+
+/datum/unit_test/worn_emissives/body_size/Run()
+	var/mob/living/carbon/human/consistent/body = allocate(__IMPLIED_TYPE__)
+	TEST_ASSERT_EQUAL(body.get_cached_width(), ICON_SIZE_X, "A human on two legs must be one tile wide")
+	var/obj/item/organ/taur_body/taur_body = give_feline_taur(body)
+	body.update_body_parts()
+	TEST_ASSERT_EQUAL(body.get_cached_width(), ICON_SIZE_X * 2, "A taur must be as wide as its body's sprite")
+	TEST_ASSERT_EQUAL(body.cached_body_min_x_offset, -ICON_SIZE_X / 2, "A taur must start where its body's sprite does")
+	taur_body.Remove(body, special = TRUE)
+	qdel(taur_body)
+	body.update_body_parts()
+	TEST_ASSERT_EQUAL(body.get_cached_width(), ICON_SIZE_X, "A body without its taur half must be one tile wide again")
+
 /// Exercise the reported pickup path and the charge indicator's real worn overlay producer.
 /datum/unit_test/worn_emissives/hierophant
 

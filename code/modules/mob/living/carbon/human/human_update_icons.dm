@@ -1318,9 +1318,11 @@ There are several things that need to be remembered:
 	return GLOB.human_heights_to_offsets[mob_height]["[UPPER_BODY]"]
 
 /mob/living/carbon/human/get_cached_width()
+	measure_body() // APHELION EDIT ADDITION - WORN_EMISSIVES
 	return cached_body_width
 
 /mob/living/carbon/human/get_cached_height()
+	measure_body() // APHELION EDIT ADDITION - WORN_EMISSIVES
 	return cached_body_height
 
 #define SUB_OVERLAY_X_INDEX 1
@@ -1330,6 +1332,14 @@ There are several things that need to be remembered:
 	. = ..()
 	if (!.)
 		return
+	// APHELION EDIT ADDITION START - WORN_EMISSIVES - hardly anything asks for the size, so it's only measured then
+	cached_body_width = null
+
+/// Works out how big the body is drawn, if its parts were drawn again since the last time.
+/mob/living/carbon/human/proc/measure_body()
+	if (!isnull(cached_body_width))
+		return
+	// APHELION EDIT ADDITION END
 	cached_body_width = ICON_SIZE_X
 	cached_body_height = ICON_SIZE_Y
 	var/list/bodypart_overlays = overlays_standing[BODYPARTS_LAYER]
