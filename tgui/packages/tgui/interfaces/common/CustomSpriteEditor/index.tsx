@@ -587,31 +587,18 @@ export const CustomSpriteEditor = ({
     defaultPalette,
     graffitiBackground,
   } = data;
-  // Graffiti sends a layer's view only once it changes: the window keeps every view it was sent.
   const sentViews = useRef<Record<string, SentView>>({});
   const filled = useMemo(
-    () =>
-      target === 'graffiti'
-        ? fillSentViews(editorData.sprite, sentViews.current)
-        : { sprite: editorData.sprite, missing: false },
-    [editorData.sprite, target],
+    () => fillSentViews(editorData.sprite, sentViews.current),
+    [editorData.sprite],
   );
-  const resyncAsked = useRef(0);
-  // Bumped when an ask that came too soon after the last is due, so the views still missing are asked for then.
-  const [resyncRetry, setResyncRetry] = useState(0);
   useEffect(() => {
     if (!filled.missing) return;
-    const wait = resyncAsked.current + 1000 - Date.now();
-    if (wait > 0) {
-      const timer = setTimeout(
-        () => setResyncRetry((count) => count + 1),
-        wait,
-      );
-      return () => clearTimeout(timer);
-    }
-    resyncAsked.current = Date.now();
-    act('canvasResync');
-  }, [filled, resyncRetry]);
+    const requestViews = () => act('canvasResync');
+    requestViews();
+    const timer = setInterval(requestViews, 1000);
+    return () => clearInterval(timer);
+  }, [act, filled.missing]);
   const sprite = useMemo(
     () => ({
       ...decodeCanvas(filled.sprite),
@@ -907,6 +894,13 @@ export const CustomSpriteEditor = ({
         noHistory: surfaceSession,
       };
     }
+    if (!sprite.layers[0].data[direction]) {
+      const layer = {
+        ...sprite.layers[0],
+        data: { [direction]: blankFrame(sprite.width, sprite.height) },
+      } as SpriteDataLayer;
+      return { ...sprite, layers: [layer] };
+    }
     if (!layered) return sprite;
     const layerTarget = {
       layer: chosen ? appendages.indexOf(chosen) + 2 : 1,
@@ -1149,8 +1143,75 @@ export const CustomSpriteEditor = ({
   };
   const savedLabel = salon ? 'Draft saved for this round' : 'Saved';
   const hairTarget = target === 'hair' || target === 'facial_hair';
-  // Hair blends Custom colors with the hair color, markings with the body's primary mutant color.
-  const bodyBlend = hairTarget ? 'hair' : 'mutant';
+  // A stroke brings fresh arrays even when every swatch is unchanged.
+  const palette = useMemo(
+    () => (
+      <CustomSpritePalette
+        blending={
+          !graffitiMode && (
+            <div className="CustomSpriteEditor__blending">
+              <Collapsible title="Blending options">
+                <BlendToggle
+                  mode={hairTarget ? 'hair' : 'mutant'}
+                  current={colorMode}
+                  act={act}
+                  label={
+                    hairTarget
+                      ? 'Blend with hair color'
+                      : 'Blend with mutant color'
+                  }
+                />
+                <Stack align="center" mt={0.5}>
+                  <Stack.Item grow>
+                    <BlendToggle
+                      mode="tint"
+                      current={colorMode}
+                      act={act}
+                      label="Blend with color"
+                    />
+                  </Stack.Item>
+                  {colorMode === 'tint' && (
+                    <Stack.Item>
+                      <Button
+                        className="SpriteEditor__plainSwatch"
+                        width="2em"
+                        height="2em"
+                        aria-label="Choose blending color"
+                        tooltip="Choose blending color"
+                        onClick={() => act('pickTint')}
+                        style={{
+                          backgroundImage: `linear-gradient(${customTint}, ${customTint})`,
+                        }}
+                      />
+                    </Stack.Item>
+                  )}
+                </Stack>
+              </Collapsible>
+            </div>
+          )
+        }
+        serverPalette={editorData.serverPalette}
+        customPalette={customPalette}
+        availableColors={availableColors}
+        maxCustomColors={maxCustomColors}
+        displayTint={paletteTint}
+        defaultPalette={graffitiMode ? defaultPalette : undefined}
+      />
+    ),
+    [
+      act,
+      graffitiMode,
+      hairTarget,
+      colorMode,
+      customTint,
+      editorData.serverPalette.join(),
+      customPalette.join(),
+      availableColors.join(),
+      maxCustomColors,
+      paletteTint,
+      defaultPalette,
+    ],
+  );
   const drawingName =
     target === 'hair'
       ? 'Custom Hair'
@@ -1641,7 +1702,7 @@ export const CustomSpriteEditor = ({
                       >
                         <SpriteEditor.Canvas
                           data={canvasSprite}
-                          disabled={layerLoading}
+                          disabled={filled.missing || layerLoading}
                           onSave={() => act('saveDraft')}
                           onDraw={
                             salon
@@ -1998,57 +2059,7 @@ export const CustomSpriteEditor = ({
                       className: 'Graffiti__palettes',
                     })}
                   >
-                    <CustomSpritePalette
-                      blending={
-                        !graffitiMode && (
-                          <div className="CustomSpriteEditor__blending">
-                            <Collapsible title="Blending options">
-                              <BlendToggle
-                                mode={bodyBlend}
-                                current={colorMode}
-                                act={act}
-                                label={
-                                  hairTarget
-                                    ? 'Blend with hair color'
-                                    : 'Blend with mutant color'
-                                }
-                              />
-                              <Stack align="center" mt={0.5}>
-                                <Stack.Item grow>
-                                  <BlendToggle
-                                    mode="tint"
-                                    current={colorMode}
-                                    act={act}
-                                    label="Blend with color"
-                                  />
-                                </Stack.Item>
-                                {colorMode === 'tint' && (
-                                  <Stack.Item>
-                                    <Button
-                                      className="SpriteEditor__plainSwatch"
-                                      width="2em"
-                                      height="2em"
-                                      aria-label="Choose blending color"
-                                      tooltip="Choose blending color"
-                                      onClick={() => act('pickTint')}
-                                      style={{
-                                        backgroundImage: `linear-gradient(${customTint}, ${customTint})`,
-                                      }}
-                                    />
-                                  </Stack.Item>
-                                )}
-                              </Stack>
-                            </Collapsible>
-                          </div>
-                        )
-                      }
-                      serverPalette={editorData.serverPalette}
-                      customPalette={customPalette}
-                      availableColors={availableColors}
-                      maxCustomColors={maxCustomColors}
-                      displayTint={paletteTint}
-                      defaultPalette={graffitiMode ? defaultPalette : undefined}
-                    />
+                    {palette}
                   </Stack.Item>
                   {/* Below the colours that scroll, so a piece gaining them never moves it. */}
                   {graffitiMode && (

@@ -6,6 +6,7 @@ import {
   currentPageIdAtom,
   mainPage,
 } from './atom';
+import { saveTabEdits } from './helpers'; // APHELION EDIT ADDITION - CHAT_SETTINGS
 import { createPage } from './model';
 import { chatRenderer } from './renderer';
 import type { Page } from './types';
@@ -26,6 +27,7 @@ export function useChatPages() {
       ...prev,
       [draft.id]: draft,
     }));
+    saveTabEdits(); // APHELION EDIT ADDITION - CHAT_SETTINGS
 
     chatRenderer.changePage(draft);
   }
@@ -62,6 +64,7 @@ export function useChatPages() {
     draftPages[toIndex] = tmp;
 
     setPages(draftPages);
+    saveTabEdits(); // APHELION EDIT ADDITION - CHAT_SETTINGS
   }
 
   function moveChatRight(): void {
@@ -80,6 +83,7 @@ export function useChatPages() {
     draftPages[toIndex] = tmp;
 
     setPages(draftPages);
+    saveTabEdits(); // APHELION EDIT ADDITION - CHAT_SETTINGS
   }
 
   function removeChatPage(): void {
@@ -98,6 +102,7 @@ export function useChatPages() {
     setPagesRecord(finalRecord);
     setPages(finalPages);
     setCurrentPageId(finalPages[0]);
+    saveTabEdits(); // APHELION EDIT ADDITION - CHAT_SETTINGS
     chatRenderer.changePage(finalRecord[finalPages[0]]);
   }
 
@@ -116,6 +121,7 @@ export function useChatPages() {
       ...pagesRecord,
       [currentPageId]: draft,
     });
+    saveTabEdits(); // APHELION EDIT ADDITION - CHAT_SETTINGS
 
     chatRenderer.changePage(draft);
   }
@@ -130,6 +136,7 @@ export function useChatPages() {
       ...pagesRecord,
       [currentPageId]: draft,
     });
+    saveTabEdits(); // APHELION EDIT ADDITION - CHAT_SETTINGS
 
     chatRenderer.changePage(draft);
   }

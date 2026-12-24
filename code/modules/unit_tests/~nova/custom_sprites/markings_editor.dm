@@ -181,12 +181,12 @@
 	var/datum/tgui/ui = allocate(/datum/tgui, user, editor, "CustomMarkingsEditor")
 	var/list/rows = editor.workspace.markings_context[BODY_ZONE_L_ARM]
 	TEST_ASSERT(length(rows) == 1 && rows[1]["color"] == "#abcdef", "The fixture's left arm must open with its saved row.")
-	TEST_ASSERT(!editor.region_marking_rows(BODY_ZONE_L_ARM)[1]["locked"], "An unlocked row must be sent as unlocked.")
+	TEST_ASSERT(!editor.ui_data(user)["regionMarkings"][BODY_ZONE_L_ARM][1]["locked"], "An unlocked row must be sent as unlocked.")
 	TEST_ASSERT(editor.ui_act("setBaseMarking", list("zone" = BODY_ZONE_L_ARM, "index" = 1, "name" = ink.name), ui, null), "Renaming a row to a locked marking must work.")
 	var/list/renamed = editor.workspace.markings_context[BODY_ZONE_L_ARM][1]
 	TEST_ASSERT(renamed["name"] == ink.name && renamed["color"] == ink_color, "A row renamed to a locked marking must start in that marking's colour, not the old row's.")
 	// The window is told, so it can grey the row's colour control.
-	TEST_ASSERT(editor.region_marking_rows(BODY_ZONE_L_ARM)[1]["locked"], "A locked row must be sent as locked.")
+	TEST_ASSERT(editor.ui_data(user)["regionMarkings"][BODY_ZONE_L_ARM][1]["locked"], "A changed row must be sent with its new lock.")
 	TEST_ASSERT(!editor.ui_act("pickBaseMarkingColor", list("zone" = BODY_ZONE_L_ARM, "index" = 1), ui, null), "Picking a locked row's colour must return without doing anything.")
 	TEST_ASSERT(editor.workspace.markings_context[BODY_ZONE_L_ARM][1]["color"] == ink_color, "A locked row must keep its colour.")
 	editor.finish(FALSE)

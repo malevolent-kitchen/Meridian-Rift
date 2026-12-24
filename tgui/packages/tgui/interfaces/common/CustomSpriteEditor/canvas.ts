@@ -17,17 +17,17 @@ const DIGIT_VALUES = new Map(
 export type CompactCanvas = {
   palette: string[];
   digits: number;
-  /** Graffiti sends a view as null when the window was last sent it as it is (fillSentViews()). */
+  /** Unchanged views arrive as null and are restored by fillSentViews(). */
   views: Record<string, string | null>;
   /** Appendage id -> the view the window shows, in the same codes; graffiti's layers above the bottom one by id. */
   appendages?: Record<string, Record<string, string | null>>;
-  /** Graffiti: the id of the layer `views` holds, its bottom one. */
+  /** The id of the bottom layer held in `views`. */
   viewsLayer?: string;
-  /** Graffiti: layer id -> the serial of its view's codes, which changes whenever they do. */
+  /** Layer id and direction -> the serial of the last codes sent for that view. */
   viewSerials?: Record<string, number>;
 };
 
-/** A graffiti view as the window keeps it: its codes, and the serial they came with. */
+/** A cached view and the serial its codes came with. */
 export type SentView = { codes: string; serial?: number };
 
 export type CompactSprite = Omit<SpriteData, 'layers'> & {
@@ -84,10 +84,8 @@ const decodeCodes = (
 };
 
 /**
- * Graffiti's canvas sends a layer's view as null when the window was last sent exactly those codes: fills each null
- * from `sent`, which keeps the codes every update brings and their serial, by layer id and view. A view the window
- * never had, as after a reload, or whose serial isn't the one it kept, as when an update it never drew carried newer
- * codes, is left out, and `missing` says the server should be asked for them all again.
+ * Restore unchanged views only when their serial matches. A reload or a skipped update
+ * can leave the window without the expected codes, in which case it asks for all views.
  */
 export const fillSentViews = (
   sprite: CompactSprite,
@@ -97,9 +95,9 @@ export const fillSentViews = (
   let missing = false;
   const fill = (id: string, views: Record<string, string | null> = {}) => {
     const filled: Record<string, string> = {};
-    const serial = canvas.viewSerials?.[id];
     for (const [dir, codes] of Object.entries(views)) {
       const key = `${id}|${dir}`;
+      const serial = canvas.viewSerials?.[key];
       if (codes) sent[key] = { codes, serial };
       const kept = sent[key];
       if (kept && kept.serial === serial) filled[dir] = kept.codes;
@@ -111,6 +109,9 @@ export const fillSentViews = (
   const appendages: Record<string, Record<string, string>> = {};
   for (const [id, layerViews] of Object.entries(canvas.appendages ?? {})) {
     appendages[id] = fill(id, layerViews);
+  }
+  for (const key in sent) {
+    if (canvas.viewSerials?.[key] === undefined) delete sent[key];
   }
   return {
     sprite: { ...sprite, canvas: { ...canvas, views, appendages } },

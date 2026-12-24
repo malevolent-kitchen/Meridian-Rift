@@ -1,0 +1,16 @@
+# Start Caddy from the game directory. Replace this host with the server name.
+music.example.org {
+	@track path_regexp ^/[0-9a-f]{64}\.ogg$
+	handle @track {
+		root * ./config/item_music/audio
+		header {
+			match status 2xx
+			Content-Type audio/ogg
+			Cache-Control "private, max-age=31536000, immutable"
+		}
+		file_server
+	}
+	handle {
+		respond 404
+	}
+}

@@ -72,6 +72,12 @@
  * Callback for handling incoming tgui messages.
  */
 /datum/tgui_panel/proc/on_message(type, payload)
+	// APHELION EDIT ADDITION START - ITEM_MUSIC - a reload or a slow panel startup needs a fresh offset.
+	if(type == "ready" || type == "audio/itemMusicResync")
+		item_music?.panel_ready()
+		if(type == "audio/itemMusicResync")
+			return TRUE
+	// APHELION EDIT ADDITION END - ITEM_MUSIC
 	if(type == "ready")
 		broken = FALSE
 		window.send_message("update", list(
