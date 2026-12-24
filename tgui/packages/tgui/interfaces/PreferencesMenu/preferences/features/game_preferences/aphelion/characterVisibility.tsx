@@ -31,8 +31,8 @@ export const show_breasts_overlay = visibleOverlay(
 );
 
 export const show_butt_overlay = visibleOverlay(
-  'Show buttocks',
-  'Show buttocks on characters. This affects only your view.',
+  'Show butts',
+  'Show butts on characters. This affects only your view.',
 );
 
 export const show_anus_overlay = visibleOverlay(
@@ -41,6 +41,6 @@ export const show_anus_overlay = visibleOverlay(
 );
 
 export const show_climax_overlay = visibleOverlay(
-  'Show climax residue',
+  'Show mob climax overlays',
   'Show climax residue on characters and worn clothing. Other dirt stays visible.',
 );
