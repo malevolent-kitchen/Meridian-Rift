@@ -29,7 +29,7 @@
 /// A half shell can't hatch or count as a whole egg in a recipe.
 /obj/item/cracked_egg
 	name = "cracked egg"
-	desc = "The yolk sits on top of the whites. Click an open container to pour out just the yolk."
+	desc = "The yolk's still in one piece! Find an open container to pour out just the yolk."
 	icon = 'modular_aphelion/modules/egg_separation/icons/cracked_egg.dmi'
 	icon_state = "yolk"
 	lefthand_file = 'modular_aphelion/modules/egg_separation/icons/cracked_egg_left.dmi'
@@ -57,7 +57,7 @@
 
 	if(yolk)
 		name = "eggshell with egg whites"
-		desc = "Click an open container to pour out the remaining egg whites."
+		desc = "The egg whites are still in here, successfully separated from the yolk."
 		icon_state = "whites"
 		user.update_held_items()
 		target.balloon_alert(user, "poured yolk")

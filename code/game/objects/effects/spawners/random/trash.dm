@@ -17,6 +17,7 @@
 		/obj/item/light/tube/broken = 5,
 		/obj/item/light/bulb/broken = 5,
 		/obj/effect/spawner/random/bureaucracy/paper = 5,
+		/obj/effect/spawner/random/trash/litter = 10, // APHELION EDIT ADDITION - VINDE
 		/obj/item/assembly/mousetrap = 3,
 		/obj/item/assembly/mousetrap/armed = 3,
 		/obj/item/stack/cable_coil = 3,

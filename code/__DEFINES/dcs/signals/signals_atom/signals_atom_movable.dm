@@ -79,6 +79,7 @@
 
 ///called when space wind can't move a movable. (pressure_difference, pressure_direction)
 #define COMSIG_MOVABLE_RESISTED_SPACEWIND "movable_resisted_wind"
+	#define COMPONENT_WIND_DEBRIS (1<<0) // APHELION EDIT ADDITION - VINDE - Collect loose decals after the air cycle's checks.
 
 ///called when the movable is added to a disposal holder object for disposal movement: (obj/structure/disposalholder/holder, obj/machinery/disposal/source)
 #define COMSIG_MOVABLE_DISPOSING "movable_disposing"
