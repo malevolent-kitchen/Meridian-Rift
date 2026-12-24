@@ -690,6 +690,32 @@
 		TEST_ASSERT(organ.apply_visibility_label("Hidden by clothes"), "[state]: could not show the [slot] again.")
 		SSdirt.finish_all()
 
+/// Switching a part off and on again leaves what a player who hides another one sees as it was. The body may draw the same
+/// stain all along, while what that player sees in its place changes with the part.
+/datum/unit_test/dirt_test/switched_part_visibility/Run()
+	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/organ/genital/testicles/testicles = make_testicles(body)
+	TEST_ASSERT(testicles && configure_test_penis(body), "Could not give the body its parts.")
+	dirt_mess_place_variant(body, DIRT_ZONE_GROIN, 3, 6)
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, HIDE_DRAWN_PENIS, list())
+	viewer.set_eye(body)
+	var/list/seen = list()
+	var/list/stains = list()
+	for(var/label in list("Hidden by clothes", "Never show", "Hidden by clothes"))
+		TEST_ASSERT(testicles.apply_visibility_label(label), "Could not set the testicles to \"[label]\".")
+		for(var/step in 1 to 2) // what lies under the penis is baked after the body
+			viewer.look_of(body)
+			SSdirt.finish_all()
+		var/image/shown = viewer.look_of(body)
+		seen += list(shown.overlays.Copy())
+		stains += list(body.drawn_stains(HIDE_DRAWN_PENIS))
+	var/same_stain = FALSE
+	for(var/icon, other in stains[1])
+		if(stains[2][icon] && stains[2][icon] != other)
+			same_stain = TRUE
+	TEST_ASSERT(same_stain, "Every stain changed on the body itself, so the test needs another one.")
+	TEST_ASSERT(same_draw_order(seen[1], seen[3]), "The testicles went and came back, and a player who hides penises sees another stain.")
+
 /// Whatever draws a copy of a person hides the same parts: a portal device, a wall portal's relay, and the examine panel on
 /// its second map.
 /datum/unit_test/dirt_test/portal_visibility/Run()

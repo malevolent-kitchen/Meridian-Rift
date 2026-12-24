@@ -848,6 +848,9 @@
 	if(made)
 		masks = made
 		masks_request = request
+		// what's different may all lie under a part, where only a player who hides it sees it
+		if(redraw_flags != DIRT_REDRAW_VIEWS)
+			SScharacter_visibility.on_stains_changed(body)
 	return masks
 
 /// Returns what to draw again on a body for an item in a slot (ITEM_SLOT_*): a DIRT_REDRAW_* flag, or NONE.

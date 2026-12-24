@@ -98,7 +98,8 @@ Known limits:
 - `modular_aphelion/modules/cyborg_customization/code/rendering.dm`: `update_from_owner()` draws the copies again
 - `modular_aphelion/modules/dirt/code/subsystem.dm`: notes which choices change each mask, and tells when a bake without
   what someone hides is done
-- `modular_aphelion/modules/dirt/code/worn.dm`: a drawing that drops its masks drops these other bakes too
+- `modular_aphelion/modules/dirt/code/worn.dm`: a drawing that drops its masks drops these other bakes too, and one that
+  gets new ones tells
 - `modular_nova/modules/holosynth/code/holosynth.dm`: a hologram's scan line is drawn apart from its body, like the
   eyelids
 - Where copies of a person get the component:
