@@ -11,8 +11,9 @@
  *
  * A body's component (/datum/component/character_visibility) queues it when it draws something new, and the queue is
  * done before the tick's changes are sent (flush()), so a hidden part never shows for a moment. Anything else that
- * changes how a body looks is noticed here, by comparing its appearance every tick. Cameras are read every tick too
- * (/datum/character_viewer), but only twice a second for a player who hides nothing: a belly may come a moment late.
+ * changes how a body looks is noticed here, by comparing its appearance every tick. A camera that moves or shows more says so
+ * (/datum/character_viewer). One that shows less may not, so they're also read here: every tick for a player who hides
+ * something, and twice a second for one who only sees bellies.
  */
 SUBSYSTEM_DEF(character_visibility)
 	name = "Character Visibility"

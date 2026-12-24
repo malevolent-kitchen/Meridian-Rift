@@ -68,7 +68,7 @@
 	images = list()
 	qdel(src)
 
-/// Reads the camera again. Not everything that moves it sends a signal, so the subsystem asks from time to time as well.
+/// Reads the camera again. Called by what moves it or makes it show more, and from time to time by the subsystem for the rest.
 /datum/character_viewer/proc/check_camera()
 	SIGNAL_HANDLER
 	var/client/player = client
@@ -167,6 +167,21 @@
 		return TRUE
 	var/mob/player = client?.mob
 	return player == body && (player.sight & SEE_SELF)
+
+/// A second map can show any place.
+/client/register_map_obj(atom/movable/screen/screen_obj)
+	. = ..()
+	character_viewer?.check_camera()
+
+/// A scope shifts the view farther than anything else.
+/datum/component/scope/process(seconds_per_tick)
+	. = ..()
+	tracker?.owner.client.character_viewer?.check_camera()
+
+/// An invisible body's look and belly come and go with this.
+/mob/set_invis_see(new_sight)
+	. = ..()
+	client?.character_viewer?.check_camera()
 
 /**
  * A square of the map, on every level of a deck, with the bodies in it and the players (/datum/character_viewer) who could

@@ -55,8 +55,9 @@ Known limits:
 - An image or effect attached to a body without `KEEP_APART`, such as an item that floats in the hands, doesn't take
   the body's turn, size or colour for a player who sees a look in the body's place. In a cryo tube it also keeps the
   window from cutting that look.
-- Code that sets `client.eye` or a mob's `see_invisible` without telling anyone is noticed on the next tick, or within
-  half a second for a player who hides nothing and only sees bellies.
+- Code that sets `client.eye` or a mob's `see_invisible` without `set_eye()` or `set_invis_see()`, or that shifts a view
+  by more than 8 tiles, should call `check_camera()` on the client's `character_viewer`. Otherwise it's noticed on the
+  next tick, or within half a second for a player who hides nothing and only sees bellies.
 - An overlay added or removed without `apply_overlay()` or `remove_overlay()` is noticed on the next tick.
 - A filter that moves on a body, such as a stasis ripple or a radiation glow, doesn't move on a look.
 - A belly on a body that's half-transparent, outlined or cut by a filter is blended, outlined or cut on its own, for a
@@ -85,6 +86,8 @@ Known limits:
   `/datum/controller/configuration/admin_reload()`
 - `modular_aphelion/modules/character_visibility/code/stripped_images.dm`: `show_image_to()`, `hide_image_from()` and
   `Destroy()` on `/obj/effect/client_image_holder/cyborg_customization`
+- `modular_aphelion/modules/character_visibility/code/viewers.dm`: `/client/proc/register_map_obj()`,
+  `/datum/component/scope/process()` and `/mob/proc/set_invis_see()`, which change what a player sees
 
 ### Defines:
 
