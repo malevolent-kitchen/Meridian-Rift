@@ -157,6 +157,13 @@
 	images -= disguises
 	images += disguises
 
+/// Returns whether a body isn't too invisible for them. Someone who's cloaked may still see themself.
+/datum/character_viewer/proc/can_see(atom/movable/body)
+	if(see_invisible >= body.invisibility)
+		return TRUE
+	var/mob/player = client?.mob
+	return player == body && (player.sight & SEE_SELF)
+
 /**
  * A square of the map, on every level of a deck, with the bodies in it and the players (/datum/character_viewer) who could
  * see them. A normal camera sees into its own cell and the ones around it.

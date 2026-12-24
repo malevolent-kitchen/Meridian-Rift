@@ -256,8 +256,18 @@
 	shown = viewer.look_of(body)
 	TEST_ASSERT(shown && (shown.appearance_flags & KEEP_APART) && !shown.color && shown.alpha == 255 && shown.transform ~= matrix(), "The look has the body's colour, opacity and size twice, out of the cryo tube.")
 
-	body.SetInvisibility(INVISIBILITY_OBSERVER, type)
+	// this cloak leaves its user seeing themself
+	var/obj/item/cursed_katana/katana = allocate(/obj/item/cursed_katana)
+	var/datum/stripped_images_client/user = allocate(/datum/stripped_images_client, HIDE_DRAWN_PENIS, image(loc = body))
+	user.mob = body
+	user.character_viewer.client = user
+	user.character_viewer.set_eye(body)
+	katana.cloak(body, body)
+	SEND_SIGNAL(body, COMSIG_MOB_UPDATE_SIGHT) // update_sight() does nothing without a client
 	TEST_ASSERT_NULL(viewer.look_of(body), "A player sees a look of a body they can't see.")
+	TEST_ASSERT_NOTNULL(user.character_viewer.look_of(body), "Someone cloaked sees the parts they hide on themself.")
+	katana.uncloak(body)
+	QDEL_NULL(user.character_viewer)
 	viewer.see_invisible = SEE_INVISIBLE_OBSERVER
 	body.SetInvisibility(INVISIBILITY_MAXIMUM, type)
 	TEST_ASSERT_NULL(viewer.look_of(body), "A ghost sees a look of a body that nobody can see.")
@@ -798,6 +808,8 @@
 	var/list/images = list()
 	/// How it sees characters.
 	var/datum/character_viewer/character_viewer
+	/// Whom it plays.
+	var/mob/mob
 
 /datum/stripped_images_client/New(choices, image/original)
 	images += original

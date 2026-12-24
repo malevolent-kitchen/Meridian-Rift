@@ -328,7 +328,7 @@
 		if(invisibility)
 			alike = list()
 			for(var/datum/character_viewer/viewer as anything in value)
-				if(viewer.see_invisible >= invisibility)
+				if(viewer.can_see(body))
 					alike += viewer
 		if(parts)
 			wanted[parts] = (wanted[parts] || list()) + alike
