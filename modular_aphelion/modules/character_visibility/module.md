@@ -7,7 +7,8 @@ Module ID: CHARACTER_VISIBILITY
 Game Options > ERP has a checkbox for each kind of part a player sees on characters: penises, testicles, clothing
 bulges, vaginas, breasts, butts, anuses and climax residue. All are checked for a new player. Unchecking one hides
 that part from that player alone. It changes nothing on the character, for anyone else, or in examine text. With ERP
-preferences turned off, by the player or in the config, all of them are hidden.
+preferences turned off, by the player or in the config, all of them are hidden. Bellies (`modular_nova/modules/tums`) are
+the other way round: a player sees none until they turn them on, and then up to the largest size they chose.
 
 - **What each one hides.** A stain that lies on a hidden part goes with it. Hiding penises leaves the bulges they make
   in clothing. A garment that a penis lifts is drawn closed, as over underwear that holds the penis in
@@ -18,9 +19,14 @@ preferences turned off, by the player or in the config, all of them are hidden.
   needs that, it's baked a second time (`/datum/dirt_drawing/proc/add_stains()`).
 - **How it draws.** A body with parts that someone near it hides gets an override image without them, a look
   (`/datum/character_look`), which only those players are shown in the body's place. Players who hide the same of its
-  parts share one. A player who hides nothing is never given anything. The body hands its colour, opacity and turn on
-  to the look (`KEEP_APART`). In something that draws the body in its own `vis_contents`, such as a cryo tube, the look
-  copies them instead, so the tube's window cuts it as it cuts the body.
+  parts share one. A player who hides nothing is never given one. The body hands its colour, opacity and turn on to the
+  look (`KEEP_APART`). In something that draws the body in its own `vis_contents`, such as a cryo tube, the look copies
+  them instead, so the tube's window cuts it as it cuts the body.
+- **Bellies.** A belly is drawn beside the body, or beside a look of it: a front, a back and a side image for each size
+  that someone near it sees (`/datum/character_look/belly`). Players who see the same size, and hide the same of the
+  body's parts, share them. The images draw what's worn over the belly again, taken from what those players see of the
+  body. `set_belly()` tells the body's component which belly it has, and `/obj/item/belly_function/proc/draw_bellies()`
+  does the drawing.
 - **How a part is found.** By its overlay's name (`SScharacter_visibility.part_names`). A name is part of an
   appearance, so it stays through copies, groups and plane changes. To make a new part hideable, name its overlays
   where they're drawn. A sprite cut for a bulge has an icon of its own, which leads to the whole one (`register_cut()`).
@@ -33,11 +39,10 @@ preferences turned off, by the player or in the config, all of them are hidden.
   weren't there before are looked through. One that no choice changes is added to each look as it is.
 - **For whom.** The map is split into 24-tile cells. A normal camera watches its own cell and the ones around it, on
   every level stacked with its own. A wide or far-shifted view, and a body or camera inside something, reach the
-  whole stack, and a player with a second map open gets every body. Bodies that nobody hiding something could see cost
-  one check when they change cells.
-- **Images that repeat a body.** A cyborg's customization parts and a belly's sprite are images of their own, and a
-  belly draws what's worn over it again. `/datum/stripped_images` gives players who hide some of that a copy without
-  it. The copy of a belly is drawn the way their look of its body is.
+  whole stack, and a player with a second map open gets every body. Only bodies near a player who hides something, and
+  bellies near one who sees any, are kept up to date. Every other body costs one check when it changes cells.
+- **Cyborgs.** Their customization parts are an image of its own. `/datum/stripped_images` gives players who hide some
+  of them a copy without those.
 
 These are presentation preferences. The sprites still reach every client.
 
@@ -49,7 +54,9 @@ Known limits:
 - An image or effect attached to a body without `KEEP_APART`, such as an item that floats in the hands, doesn't take
   the body's turn, size or colour for a player who sees a look in the body's place. In a cryo tube it also keeps the
   window from cutting that look.
-- Code that sets `client.eye` or a mob's `see_invisible` without telling anyone is noticed on the next tick.
+- Code that sets `client.eye` or a mob's `see_invisible` without telling anyone is noticed on the next tick, or within
+  half a second for a player who hides nothing and only sees bellies.
+- An overlay added or removed without `apply_overlay()` or `remove_overlay()` is noticed on the next tick.
 - A filter that moves on a body, such as a stasis ripple or a radiation glow, doesn't move on a look.
 - A belly on a body that's half-transparent, outlined or cut by a filter is blended, outlined or cut on its own, for a
   player who sees a look of that body.
@@ -76,8 +83,7 @@ Known limits:
   `/datum/preference/toggle/master_erp_preferences/apply_to_client_updated()`,
   `/datum/controller/configuration/admin_reload()`
 - `modular_aphelion/modules/character_visibility/code/stripped_images.dm`: `show_image_to()`, `hide_image_from()` and
-  `Destroy()` on `/obj/effect/client_image_holder/cyborg_customization`; `Destroy()` and the eight `/datum/atom_hud`
-  procs that give and take images on `/datum/atom_hud/alternate_appearance/erp`
+  `Destroy()` on `/obj/effect/client_image_holder/cyborg_customization`
 
 ### Defines:
 
@@ -88,7 +94,9 @@ Known limits:
 ### Included files that are not contained in this module:
 
 - `tgui/packages/tgui/interfaces/PreferencesMenu/preferences/features/game_preferences/aphelion/characterVisibility.tsx`
-- `code/modules/unit_tests/~nova/character_visibility.dm`
+- `code/modules/unit_tests/~nova/character_visibility.dm`, `tums_rendering.dm`
+- `modular_nova/modules/tums/code/belly_display.dm`: draws the bellies, and hands them to their wearer's component
+- `modular_nova/modules/tums/code/belly_prefs.dm`: `largest_belly_seen()`, and what asks for it to be read again
 - Where the parts are drawn and named:
   - `modular_nova/modules/modular_items/lewd_items/code/lewd_organs/_genital.dm`
   - `modular_nova/modules/modular_items/lewd_items/code/lewd_items/portal_fleshlight.dm`

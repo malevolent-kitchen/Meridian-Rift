@@ -1,117 +1,208 @@
+/// The last size on the small sheets
+#define LAST_SMALL_BELLY 10
+
 /obj/item/belly_function
-	/// HUD key suffixes and their sprite states, in drawing order
-	var/static/list/facings = list("south" = "FRONT", "north" = "BACK", "horizontal" = "HORIZONTAL")
+	/// Sprite states of the facings, in drawing order
+	var/static/list/facings = list("FRONT", "BACK", "HORIZONTAL")
 	/// Dummies draw the selected size directly on their standing sprite
 	var/list/preview_facings
-	/// Live facings with the same layer and offsets share one foreground
-	var/list/inset_groups
+	/// The facings of each size a player sees, before anything is drawn over them
+	var/alist/drawn_facings
+	/// What the wearer draws over the small sheets, and over the large ones: overlay -> its insets (make_insets())
+	var/list/list/inset_cache
 
-/// Drop the largest sizes first so a smaller size can take over their viewers.
-/obj/item/belly_function/proc/clear_belly_overlays(mob/living/carbon/human/user, keep = 0)
-	if(!last_size)
+/// Every player sees the sprite up to the size they allow. Zero clears it.
+/obj/item/belly_function/proc/refresh_overlays(mob/living/carbon/human/user, size)
+	last_size = size
+	if(!isdummy(user))
+		var/datum/component/character_visibility/character = user.GetComponent(/datum/component/character_visibility)
+		character?.set_belly(size ? src : null)
 		return
 	if(preview_facings)
 		user.cut_overlay(preview_facings)
-		preview_facings = null
-	else
-		for(var/size in last_size to keep + 1 step -1)
-			for(var/facing in facings)
-				var/datum/atom_hud/alternate_appearance/erp/belly/hud = user.alternate_appearances?["erp_belly_[facing]-[size]"]
-				if(keep && hud)
-					// Everyone above the new cap now sees the largest retained size
-					var/datum/atom_hud/alternate_appearance/erp/belly/retained = user.alternate_appearances["erp_belly_[facing]-[keep]"]
-					for(var/mob/viewer as anything in hud.hud_users_all_z_levels)
-						retained.show_to(viewer)
-				hud?.remove_atom_from_hud(user)
-		if(!keep)
-			inset_groups = null
-	last_size = keep
+	preview_facings = size ? build_facings(size) : null
+	if(preview_facings)
+		user.add_overlay(preview_facings)
 
-/// Keep the item's worn offsets and layering when positioning a facing on the torso.
-/obj/item/belly_function/proc/build_belly_facing(mob/living/carbon/human/user, sheet, state, facing_layer, offset_w, offset_z)
-	var/mutable_appearance/sprite = build_worn_icon(default_layer = facing_layer, override_file = sheet, override_state = state)
-	sprite.pixel_w += offset_w
-	sprite.pixel_z += offset_z
-	return image(sprite, loc = user, layer = sprite.layer)
-
-/// Only the old or new largest size can change visibility among retained HUDs.
-/obj/item/belly_function/proc/refresh_overlays(mob/living/carbon/human/user, size)
-	var/is_preview = isdummy(user)
-	if(is_preview || !size)
-		clear_belly_overlays(user)
-	if(!size)
-		return
-
-	// An alternate appearance can be removed independently of the item
-	if(last_size)
-		var/live_facings = 0
-		for(var/key, group in inset_groups)
-			live_facings += length(group)
-		if(live_facings != last_size * length(facings))
-			clear_belly_overlays(user)
-
-	var/previous_size = last_size
-	if(size == previous_size)
-		return
-	if(size < previous_size)
-		clear_belly_overlays(user, size)
-		return
-
-	var/is_teshari = istype(user.dna.species, /datum/species/teshari)
-	var/small_sheet = worn_icon
-	var/large_sheet = worn_icon_64x
+/// Keep the item's worn offsets and layering when positioning each facing on the torso.
+/obj/item/belly_function/proc/build_facings(size)
+	RETURN_TYPE(/list)
+	var/is_large = size > LAST_SMALL_BELLY
+	var/is_teshari = ispath(rendered_species, /datum/species/teshari)
+	var/sheet = is_large ? worn_icon_64x : worn_icon
 	if(rendered_skintone)
-		small_sheet = skintone_worn_icon
-		large_sheet = skintone_worn_icon_64x
+		sheet = is_large ? skintone_worn_icon_64x : skintone_worn_icon
 	else if(is_teshari)
-		small_sheet = worn_icon_teshari
-		large_sheet = worn_icon_teshari_64x
+		sheet = is_large ? worn_icon_teshari_64x : worn_icon_teshari
+	// Center the larger sheet and lower the chest for Teshari
+	var/offset = is_large ? -16 : 0
 
 	var/old_color = color
 	var/old_alpha = alpha
 	color = draw_color
-	if(istype(user.dna.species, /datum/species/jelly))
+	if(ispath(rendered_species, /datum/species/jelly))
 		alpha = 155
-
-	var/list/viewer_caps = list()
-	if(is_preview)
-		preview_facings = list()
-	else
-		inset_groups ||= list()
-	var/options = AA_TARGET_SEE_APPEARANCE | AA_MATCH_TARGET_OVERLAYS
-	var/bodytype = user.dna.species.id
-	var/min_size = is_preview ? size : previous_size + 1
-	for(var/variant in size to min_size step -1)
-		// Center the larger sheet and lower the chest for Teshari
-		var/sheet = variant > 10 ? large_sheet : small_sheet
-		var/offset_w = variant > 10 ? -16 : 0
-		var/offset_z = offset_w - (is_teshari ? 3 : 0)
-		for(var/facing, suffix in facings)
-			var/facing_layer = facing == "north" ? BODY_BEHIND_LAYER : rendered_layer
-			var/image/sprite = build_belly_facing(user, sheet, "[base_icon_state]-[variant]_[suffix]", facing_layer, offset_w, offset_z)
-			if(is_preview)
-				preview_facings += sprite
-				continue
-			var/key = "erp_belly_[facing]-"
-			user.add_alt_appearance(/datum/atom_hud/alternate_appearance/erp/belly, "[key][variant]", sprite, options, user, key, variant, bodytype, inset_groups, viewer_caps)
-
+	. = list()
+	for(var/facing in facings)
+		var/facing_layer = facing == "BACK" ? BODY_BEHIND_LAYER : rendered_layer
+		var/mutable_appearance/sprite = build_worn_icon(default_layer = facing_layer, override_file = sheet, override_state = "[base_icon_state]-[size]_[facing]")
+		sprite.pixel_w += offset
+		sprite.pixel_z += offset - (is_teshari ? 3 : 0)
+		. += sprite
 	color = old_color
 	alpha = old_alpha
-	last_size = size
-	if(is_preview)
-		user.add_overlay(preview_facings)
-	else if(previous_size)
-		for(var/facing in facings)
-			var/datum/atom_hud/alternate_appearance/erp/belly/hud = user.alternate_appearances["erp_belly_[facing]-[previous_size]"]
-			for(var/mob/viewer as anything in hud.hud_users_all_z_levels)
-				if(viewer_caps[viewer] > previous_size)
-					hud.hide_from(viewer, absolute = TRUE)
 
-/// Zero hides every size, including the wearer's own sprite.
-/datum/atom_hud/alternate_appearance/erp/belly/get_max_size(mob/viewer)
-	if(!viewer)
-		return 0
-	var/datum/client_interface/viewer_client = GET_CLIENT(viewer)
-	var/datum/preferences/prefs = viewer_client?.prefs
-	var/datum/preference/limit = GLOB.preference_entries[/datum/preference/numeric/erp_belly_maxsize]
-	return prefs && limit.is_applicable(prefs) ? prefs.read_preference(limit.type) : 0
+/// The outer image supplies the offset and opacity. The tinted sprite stays inside, last, so nothing drawn over it takes its color.
+/obj/item/belly_function/proc/get_drawn_facings(size)
+	RETURN_TYPE(/list)
+	drawn_facings ||= alist()
+	if(drawn_facings[size])
+		return drawn_facings[size]
+	. = list()
+	for(var/mutable_appearance/sprite as anything in build_facings(size))
+		var/mutable_appearance/composite = new(sprite)
+		composite.appearance_flags |= KEEP_TOGETHER
+		composite.color = COLOR_WHITE
+		composite.alpha = sprite.alpha
+		composite.overlays.Cut()
+		sprite.pixel_w = 0
+		sprite.pixel_z = 0
+		sprite.alpha = 255
+		composite.overlays += sprite
+		. += composite.appearance
+	drawn_facings[size] = .
+
+/**
+ * Draws the sprites players see on the wearer again. BLEND_INSET_OVERLAY keeps what's drawn over a sprite inside it, so
+ * the wearer's foreground covers the sprite wherever the client sorts it.
+ *
+ * Arguments:
+ * - bellies: What players see: their choices (BELLY_CHOICE()) -> /datum/character_look/belly.
+ * - looks: What they see in place of the wearer's body, if they hide some of it: HIDE_DRAWN_* bits -> /datum/character_look.
+ * - overlays: What everyone else sees on that body.
+ * - redrawn: Whether the body or a look changed since the last time. If not, only sprites that are new are drawn.
+ */
+/obj/item/belly_function/proc/draw_bellies(alist/bellies, alist/looks, list/overlays, redrawn)
+	var/list/old_insets = inset_cache || list(list(), list())
+	inset_cache = redrawn ? list(list(), list()) : old_insets // only keep the ones that are still drawn
+	for(var/choices, value in bellies)
+		var/datum/character_look/belly/belly = value
+		var/size = CHOSEN_BELLY(choices)
+		var/list/drawn = get_drawn_facings(size)
+		if(!redrawn && belly.facings == drawn)
+			continue
+		var/datum/character_look/look = looks[choices & HIDE_DRAWN_ALL]
+		var/sheet = size > LAST_SMALL_BELLY ? 2 : 1
+		var/list/known = inset_cache[sheet]
+		var/list/over_back = list()
+		for(var/overlay in (look ? look.overlays : overlays))
+			var/list/insets = known[overlay]
+			if(!insets)
+				insets = old_insets[sheet][overlay] || make_insets(overlay, drawn[1])
+				known[overlay] = insets
+			over_back += insets
+		var/list/over_front = list()
+		for(var/image/inset as anything in over_back)
+			if(inset.layer >= -rendered_layer)
+				over_front += inset
+		belly.draw(drawn, list(over_front, over_back, over_front), look?.image)
+
+/// The belly some players see on its wearer, as an image for each facing.
+/datum/character_look/belly
+	/// What the images show without their insets
+	var/list/facings
+
+/datum/character_look/belly/New(atom/movable/body)
+	images = list(image(loc = body), image(loc = body), image(loc = body))
+
+/**
+ * Brings the images up to date.
+ *
+ * Arguments:
+ * - new_facings: What each of them shows without any insets.
+ * - insets: The insets of each.
+ * - body_look: The image shown in the body's place, if there is one. The body hands nothing on to other images then.
+ */
+/datum/character_look/belly/proc/draw(list/new_facings, list/list/insets, image/body_look)
+	for(var/index in 1 to length(images))
+		var/image/shown = images[index]
+		var/mutable_appearance/facing = new_facings[index]
+		if(facings != new_facings)
+			shown.appearance = facing
+		var/list/parts = insets[index] + facing.overlays
+		if(!(parts ~= shown.overlays))
+			shown.overlays = parts
+		if(!body_look)
+			continue
+		shown.appearance_flags = facing.appearance_flags | (body_look.appearance_flags & (KEEP_APART | PIXEL_SCALE))
+		shown.color = body_look.color
+		shown.alpha = facing.alpha * body_look.alpha / 255
+		shown.transform = body_look.transform
+	facings = new_facings
+
+/// Only the fixed species masks live beyond the current stack. Players download what's returned, so it's the one sprite
+/// that's drawn and not its whole sheet.
+/obj/item/belly_function/proc/get_masked_icon(source_icon, source_iconstate, mask_iconstate)
+	var/static/list/mask_icons = list()
+	if(!mask_icons[mask_iconstate])
+		mask_icons[mask_iconstate] = icon('modular_nova/modules/tums/icons/helpers.dmi', mask_iconstate)
+	var/icon/masked_icon = icon(source_icon, source_iconstate)
+	masked_icon.Blend(mask_icons[mask_iconstate], ICON_MULTIPLY)
+	return masked_icon
+
+/// prepare_bodypart_overlays groups plain limbs at the same layer. Compare the entire holder
+/// appearance so a root with any tint, transform, offset, filters or emissive plane stays intact.
+/obj/item/belly_function/proc/grouped_limbs(mutable_appearance/holder)
+	if(holder.icon || (holder.layer != -BODYPARTS_LAYER && holder.layer != -BODYPARTS_HIGH_LAYER))
+		return
+	var/list/limbs = holder.overlays
+	if(holder.plane != FLOAT_PLANE || length(limbs) < 2)
+		return
+	var/mutable_appearance/neutral = mutable_appearance(layer = holder.layer)
+	neutral.overlays += limbs
+	if(neutral.appearance != holder)
+		return
+	for(var/mutable_appearance/limb as anything in limbs)
+		if(limb.layer != holder.layer || !is_plain_bodypart_sprite(limb))
+			return
+	return limbs
+
+/**
+ * Returns the insets that draw one of the wearer's overlays over the sprite, or none if every facing is above it. Only arms
+ * move above the belly. A chest in the same holder keeps its own layer.
+ *
+ * Arguments:
+ * - overlay: The overlay.
+ * - composite: Any facing from the sheet. The insets make up for its offset.
+ */
+/obj/item/belly_function/proc/make_insets(mutable_appearance/overlay, mutable_appearance/composite)
+	RETURN_TYPE(/list)
+	/// Some unique hand and leg types have a mask of their own
+	var/static/list/hand_masks = list(
+		SPECIES_TESHARI = "offhand_clip_teshari",
+		SPECIES_VOX_PRIMALIS = "offhand_clip_vox_primalis",
+	)
+	var/static/list/shoe_masks = list(
+		SPECIES_TESHARI = "shoe_clip_teshari",
+		SPECIES_VOX_PRIMALIS = "shoe_clip_vox_primalis",
+	)
+	var/datum/species/species = rendered_species
+	. = list()
+	for(var/mutable_appearance/part as anything in (grouped_limbs(overlay) || list(overlay)))
+		var/is_arm = part.layer == -BODYPARTS_LAYER && findtextEx(part.icon_state, "_arm")
+		if(part.layer < -BODY_BEHIND_LAYER && !is_arm)
+			continue
+		var/image/inset = image(part)
+		if(is_arm)
+			inset.layer = -BODYPARTS_HIGH_LAYER
+		if(inset.icon)
+			if(inset.layer == -HANDS_LAYER || inset.layer == -GLOVES_LAYER || inset.layer == -BODYPARTS_HIGH_LAYER)
+				inset.icon = get_masked_icon(inset.icon, inset.icon_state, hand_masks[initial(species.id)] || "offhand_clip")
+			else if(inset.layer == -SHOES_LAYER)
+				inset.icon = get_masked_icon(inset.icon, inset.icon_state, shoe_masks[initial(species.id)] || "shoe_clip")
+		inset.blend_mode = BLEND_INSET_OVERLAY
+		inset.pixel_w -= composite.pixel_w
+		inset.pixel_z -= composite.pixel_z
+		. += inset.appearance
+
+#undef LAST_SMALL_BELLY

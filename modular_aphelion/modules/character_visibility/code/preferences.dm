@@ -55,6 +55,10 @@
 	for(var/client/client as anything in GLOB.clients)
 		SScharacter_visibility.refresh_viewer(client)
 
+/// Returns how this player sees characters: what they hide (HIDE_DRAWN_* bits), and the largest belly they see (BELLY_CHOICE()).
+/datum/preferences/proc/character_choices()
+	return hidden_character_parts() | BELLY_CHOICE(largest_belly_seen())
+
 /// Returns what this player hides on characters, as HIDE_DRAWN_* bits. That's everything while they or the server have
 /// ERP turned off.
 /datum/preferences/proc/hidden_character_parts()

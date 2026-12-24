@@ -6,6 +6,15 @@
 		if(shown.override && shown.loc == body)
 			return shown
 
+/// Returns the images of a body's belly this player is shown once this tick is done: its front, back and side. Empty for none.
+/datum/character_viewer/proc/belly_on(atom/body)
+	RETURN_TYPE(/list)
+	SScharacter_visibility.flush()
+	. = list()
+	for(var/image/shown as anything in images)
+		if(!shown.override && shown.loc == body)
+			. += shown
+
 /// Returns whether any of these overlays draws a part these choices hide (HIDE_DRAWN_* bits).
 /datum/unit_test/proc/draws_hidden_part(list/overlays, hidden, list/stains)
 	for(var/overlay in overlays)
@@ -131,6 +140,16 @@
 	container.forceMove(home)
 	owner.forceMove(container)
 	TEST_ASSERT_NOTNULL(viewer.look_of(owner), "A body inside something wasn't given a look for its whole deck.")
+	// a normal camera looks its cells up by key, any other asks each of them
+	for(var/turf/place as anything in list(locate(1, 1, home.z), home, locate(world.maxx, world.maxy, home.z)))
+		viewer.set_eye(place)
+		var/list/sees_into = list()
+		for(var/key, value in SScharacter_visibility.cells)
+			var/datum/character_cell/cell = value
+			if(cell.seen_by(viewer))
+				sees_into += cell
+		TEST_ASSERT(length(sees_into) == length(viewer.cells) && !length(sees_into - viewer.cells), "A player looking at [place.x],[place.y] is in other cells than they see into.")
+	viewer.set_eye(eye)
 	owner.forceMove(home)
 	TEST_ASSERT_NULL(viewer.look_of(owner), "A body that came back out kept the look.")
 
@@ -777,12 +796,12 @@
 /datum/stripped_images_client
 	/// The images it's shown.
 	var/list/images = list()
-	/// What it hides.
+	/// How it sees characters.
 	var/datum/character_viewer/character_viewer
 
-/datum/stripped_images_client/New(hidden, image/original)
+/datum/stripped_images_client/New(choices, image/original)
 	images += original
-	character_viewer = new(hidden, images)
+	character_viewer = new(choices, images)
 
 /datum/stripped_images_client/Destroy(force)
 	QDEL_NULL(character_viewer)
@@ -822,29 +841,36 @@
 		TEST_ASSERT_EQUAL(length(copy.filters), length(original.filters), "The copy moves differently facing [dir2text(direction)].")
 	holder.stripped_images.swap_out(player)
 	TEST_ASSERT(player.images ~= list(original), "The player wasn't given the parts back.")
+	var/datum/stripped_images_client/other = allocate(/datum/stripped_images_client, BELLY_CHOICE(3), original)
+	holder.swap_in_copy(other)
+	TEST_ASSERT(other.images ~= list(original), "A player who sees bellies and hides nothing was given a copy.")
 
-/// A belly draws what's worn over it again, so players who hide some of that get a copy without it.
+/// A belly draws what's worn over it again. Players who hide some of that see one without it, drawn as their look of its
+/// wearer is.
 /datum/unit_test/dirt_test/belly_visibility/Run()
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
 	var/obj/item/organ/genital/breasts/breasts = make_breasts(body, 7)
 	TEST_ASSERT_NOTNULL(breasts, "Could not give the body breasts.")
-	var/image/sprite = image('icons/testing/greyscale_error.dmi', body, layer = -BODYPARTS_LAYER)
-	var/datum/atom_hud/alternate_appearance/erp/belly = body.add_alt_appearance(/datum/atom_hud/alternate_appearance/erp, "erp_test-1", sprite, AA_MATCH_TARGET_OVERLAYS, body, "erp_test-", 1, SPECIES_HUMAN)
-	TEST_ASSERT(draws_hidden_part(belly.image.overlays, HIDE_DRAWN_BREASTS), "The belly doesn't draw the breasts over it.")
-	var/datum/stripped_images_client/player = allocate(/datum/stripped_images_client, HIDE_DRAWN_BREASTS, belly.image)
-	player.character_viewer.set_eye(body)
-	belly.swap_in_copy(player)
-	var/image/copy
-	for(var/image/shown as anything in player.images)
-		if(!shown.override)
-			copy = shown
-	TEST_ASSERT(copy && copy != belly.image && !draws_hidden_part(copy.overlays, HIDE_DRAWN_BREASTS), "The belly still shows the breasts.")
-	SScharacter_visibility.flush()
-	TEST_ASSERT(copy.appearance_flags & KEEP_APART, "The copy doesn't turn with the look.")
-	var/drawn_before = length(copy.overlays)
+	var/obj/item/belly_function/belly = allocate(/obj/item/belly_function, body)
+	belly.apply_to_user(body)
+	belly.update_belly_sprite(body, 3)
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, BELLY_CHOICE(3), list())
+	var/datum/character_viewer/without_breasts = allocate(/datum/character_viewer, HIDE_DRAWN_BREASTS | BELLY_CHOICE(3), list())
+	viewer.set_eye(body)
+	without_breasts.set_eye(body)
+	var/image/whole = viewer.belly_on(body)[2]
+	TEST_ASSERT(draws_hidden_part(whole.overlays, HIDE_DRAWN_BREASTS), "The belly doesn't draw the breasts over it.")
+	var/image/shown = without_breasts.belly_on(body)[2]
+	TEST_ASSERT(shown != whole && !draws_hidden_part(shown.overlays, HIDE_DRAWN_BREASTS), "The belly still shows the breasts.")
+	body.transform = body.transform.Scale(1.5)
+	body.alpha = 128
+	SScharacter_visibility.fire()
+	TEST_ASSERT(shown.appearance_flags & KEEP_APART, "The belly doesn't turn with the look.")
+	TEST_ASSERT(shown.alpha == 255 && !(whole.appearance_flags & KEEP_APART), "The belly has its wearer's opacity twice, or is apart from a wearer who's shown.")
+	var/drawn_before = length(shown.overlays)
 	body.add_overlay(image('icons/testing/greyscale_error.dmi', layer = -HANDS_LAYER + 0.1))
 	SScharacter_visibility.fire()
-	TEST_ASSERT_EQUAL(length(copy.overlays), drawn_before + 1, "The copy didn't follow what's worn.")
+	TEST_ASSERT_EQUAL(length(shown.overlays), drawn_before + 1, "The belly didn't follow what's worn.")
 	TEST_ASSERT(breasts.apply_visibility_label("Never show"), "Could not hide the breasts.")
 	SScharacter_visibility.fire()
-	TEST_ASSERT(!(copy.appearance_flags & KEEP_APART), "The copy is kept apart from a body without a look.")
+	TEST_ASSERT(without_breasts.belly_on(body) ~= viewer.belly_on(body), "Players who see the same don't share the belly.")

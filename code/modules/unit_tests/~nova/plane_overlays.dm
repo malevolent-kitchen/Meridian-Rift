@@ -94,6 +94,62 @@
 	wearer.remove_alt_appearance("plane_counter")
 	wearer.remove_alt_appearance("plane_regular")
 
+/// Mock clients have no image list. Observe the actual removal requests instead.
+/datum/atom_hud/alternate_appearance/basic/plane_viewer_test
+	/// Whether viewers should see it
+	var/shown = TRUE
+	/// Requests to remove the target image
+	var/removals = 0
+
+/datum/atom_hud/alternate_appearance/basic/plane_viewer_test/mobShouldSee(mob/viewer)
+	return shown
+
+/datum/atom_hud/alternate_appearance/basic/plane_viewer_test/remove_atom_from_single_hud(mob/client_mob, atom/atom_to_remove)
+	if(atom_to_remove == target)
+		removals++
+	return ..()
+
+/// A viewer can be registered on one deck by their body and on another by looking there. Opting out has to leave both.
+/datum/unit_test/plane_remote_viewer/Run()
+	var/mob/living/carbon/human/consistent/wearer = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/consistent/viewer = allocate(/mob/living/carbon/human/consistent)
+	// The viewer has a HUD of their own under the same key
+	var/datum/atom_hud/alternate_appearance/basic/plane_viewer_test/remote = wearer.add_alt_appearance(
+		/datum/atom_hud/alternate_appearance/basic/plane_viewer_test, "plane_viewer", image('icons/blanks/32x32.dmi', wearer), NONE,
+	)
+	var/datum/atom_hud/alternate_appearance/basic/plane_viewer_test/own = viewer.add_alt_appearance(
+		/datum/atom_hud/alternate_appearance/basic/plane_viewer_test, "plane_viewer", image('icons/blanks/32x32.dmi', viewer), NONE,
+	)
+	remote.check_hud(viewer)
+	own.check_hud(viewer)
+	TEST_ASSERT_EQUAL(remote.hud_users_all_z_levels[viewer], 1, "The viewer isn't registered exactly once.")
+
+	if(world.maxz > 1)
+		var/turf/body_turf = get_turf(viewer)
+		var/turf/eye_turf = locate(body_turf.x, body_turf.y, body_turf.z == 1 ? 2 : 1)
+		remote.on_atom_or_user_z_level_changed(wearer, body_turf, eye_turf)
+		viewer.on_looking_z_level_change(body_turf, eye_turf)
+		TEST_ASSERT(remote.hud_users[eye_turf.z][viewer] && own.hud_users[eye_turf.z][viewer], "Looking did not register the viewer on the other deck.")
+		remote.on_atom_or_user_z_level_changed(viewer, null, body_turf)
+		remote.removals = 0
+		remote.shown = FALSE
+		own.shown = FALSE
+		remote.check_hud(viewer)
+		own.check_hud(viewer)
+		TEST_ASSERT(!remote.hud_users[body_turf.z][viewer] && !remote.hud_users[eye_turf.z][viewer], "Opting out left the viewer registered on another deck.")
+		TEST_ASSERT(!own.hud_users[eye_turf.z][viewer], "Opting out left the viewer subscribed to their own remote HUD.")
+		TEST_ASSERT(remote.removals, "Opting out failed to remove the remote image.")
+		remote.on_atom_or_user_z_level_changed(wearer, eye_turf, body_turf)
+		remote.shown = TRUE
+		remote.check_hud(viewer)
+
+	remote.unregister_atom(viewer)
+	TEST_ASSERT_NOTNULL(viewer.hud_list?["plane_viewer"], "Leaving someone else's HUD removed the viewer's own.")
+	qdel(own)
+	TEST_ASSERT_NULL(viewer.hud_list?["plane_viewer"], "Deleting a HUD left its image behind.")
+	TEST_ASSERT_NULL(viewer.active_hud_list?["plane_viewer"], "Deleting a HUD left its image active.")
+	wearer.remove_alt_appearance("plane_viewer")
+
 /// Statues can set their content before it has ever been added to the atom.
 /datum/unit_test/plane_detached_overlay/Run()
 	var/mutable_appearance/source = new()
@@ -185,11 +241,13 @@
 	wearer.add_overlay(marker)
 	var/obj/item/belly_function/belly = allocate(/obj/item/belly_function, wearer)
 	belly.apply_to_user(wearer)
-	belly.refresh_overlays(wearer, 1)
-	var/datum/atom_hud/alternate_appearance/erp/belly/north = wearer.alternate_appearances["erp_belly_north-1"]
-	TEST_ASSERT_NOTNULL(north, "The north-facing inset was not created.")
-	TEST_ASSERT_EQUAL(length(north.image.overlays), 2, "Expected the marker and the base sprite.")
+	belly.update_belly_sprite(wearer, 1)
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, BELLY_CHOICE(1), list())
+	viewer.set_eye(wearer)
+	var/image/north = viewer.belly_on(wearer)[2]
+	TEST_ASSERT_EQUAL(length(north.overlays), 2, "Expected the marker and the base sprite.")
 	wearer.update_z_overlays(1, TRUE)
-	var/mutable_appearance/inset = north.image.overlays[1]
+	SScharacter_visibility.fire()
+	var/mutable_appearance/inset = north.overlays[1]
 	TEST_ASSERT_EQUAL(inset.plane, GET_NEW_PLANE(GAME_PLANE, 1), "An unchanged root count hid the plane change from the inset.")
 	belly.remove_from_user(wearer)

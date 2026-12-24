@@ -1,8 +1,10 @@
 /**
- * Shows characters to each player without the parts they hide (/datum/preference/toggle/character_overlay).
+ * Shows characters to each player without the parts they hide (/datum/preference/toggle/character_overlay), and with bellies
+ * no larger than they want to see (/datum/preference/numeric/erp_belly_maxsize).
  *
  * A body with parts that someone near it hides gets a look (/datum/character_look): an image drawn in its place, for
- * those players alone. Players who hide the same of its parts share one. Everyone else sees the body itself.
+ * those players alone. Players who hide the same of its parts share one. Everyone else sees the body itself. A belly is
+ * drawn beside the body (/datum/character_look/belly), for the players near it who see any.
  *
  * What draws a part is found by its name (part_names). An overlay's name is part of its appearance, so it's kept through
  * every copy, group and plane change.
@@ -10,7 +12,7 @@
  * A body's component (/datum/component/character_visibility) queues it when it draws something new, and the queue is
  * done before the tick's changes are sent (flush()), so a hidden part never shows for a moment. Anything else that
  * changes how a body looks is noticed here, by comparing its appearance every tick. Cameras are read every tick too
- * (/datum/character_viewer).
+ * (/datum/character_viewer), but only twice a second for a player who hides nothing: a belly may come a moment late.
  */
 SUBSYSTEM_DEF(character_visibility)
 	name = "Character Visibility"
@@ -19,11 +21,11 @@ SUBSYSTEM_DEF(character_visibility)
 	ss_flags = SS_TICKER | SS_NO_INIT
 	runlevels = RUNLEVEL_LOBBY | RUNLEVELS_DEFAULT
 	can_fire = FALSE
-	/// Every player who hides something.
+	/// Every player who hides something or sees bellies.
 	var/list/datum/character_viewer/viewers = list()
 	/// The cells holding a body, by key (cell_of()).
 	var/alist/cells = alist()
-	/// The bodies such a player could see.
+	/// The bodies that such a player could see and might be shown another way.
 	var/list/datum/component/character_visibility/watched = list()
 	/// The bodies to bring up to date before this tick ends.
 	var/list/datum/component/character_visibility/queue = list()
@@ -73,8 +75,10 @@ SUBSYSTEM_DEF(character_visibility)
 
 /datum/controller/subsystem/character_visibility/fire(resumed)
 	flush_due = TRUE
+	var/read_all = !(times_fired % 10)
 	for(var/datum/character_viewer/viewer as anything in viewers)
-		viewer.check_camera()
+		if(read_all || (viewer.choices & HIDE_DRAWN_ALL))
+			viewer.check_camera()
 	for(var/datum/component/character_visibility/character as anything in watched)
 		var/atom/movable/body = character.parent
 		if(!character.queued && character.seen != body.appearance)
@@ -86,6 +90,8 @@ SUBSYSTEM_DEF(character_visibility)
 /datum/controller/subsystem/character_visibility/proc/flush()
 	flush_due = FALSE
 	var/list/datum/component/character_visibility/bodies = queue
+	if(!length(bodies))
+		return
 	queue = list()
 	for(var/datum/component/character_visibility/character as anything in bodies)
 		character.update()
@@ -108,22 +114,22 @@ SUBSYSTEM_DEF(character_visibility)
 		flush()
 
 /**
- * Reads again what a player hides, and shows them characters that way. A new mob needs it too, as Login() clears the
- * client's images.
+ * Reads again how a player sees characters, and shows them that way. A new mob needs it too, as Login() clears the client's
+ * images.
  */
 /datum/controller/subsystem/character_visibility/proc/refresh_viewer(client/client)
 	if(!istype(client))
 		return
 	QDEL_NULL(client.character_viewer)
-	var/hidden = client.prefs?.hidden_character_parts()
-	if(hidden)
-		client.character_viewer = new(hidden, client.images, client)
+	var/choices = client.prefs?.character_choices()
+	if(choices)
+		client.character_viewer = new(choices, client.images, client)
 	refresh_stripped_images(client)
 
 /// Returns something as a player sees it, to make a picture of: a copy with the overlays of its look, or the thing itself.
 /datum/controller/subsystem/character_visibility/proc/as_seen_by(client/client, atom/thing)
 	var/datum/component/character_visibility/character = client.character_viewer && thing.GetComponent(/datum/component/character_visibility)
-	var/datum/character_look/look = character?.looks[client.character_viewer.hidden & character.drawn_parts]
+	var/datum/character_look/look = character?.looks[client.character_viewer.choices & character.drawn_parts]
 	if(!look)
 		return thing
 	var/mutable_appearance/seen = new(thing)
@@ -149,5 +155,5 @@ SUBSYSTEM_DEF(character_visibility)
 	var/in_open = place && body.loc == place
 	var/column = in_open ? CHARACTER_CELL(place.x) : 0
 	var/row = in_open ? CHARACTER_CELL(place.y) : 0
-	var/key = "[deck]:[column]:[row]"
+	var/key = CHARACTER_CELL_KEY(deck, column, row)
 	return cells[key] || new /datum/character_cell(key, deck, column, row)

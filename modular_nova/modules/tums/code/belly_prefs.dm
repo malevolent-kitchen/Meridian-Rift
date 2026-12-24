@@ -4,13 +4,14 @@
 		return FALSE
 	return !CONFIG_GET(flag/disable_erp_preferences) && !CONFIG_GET(flag/disable_tums_preferences)
 
+/// The largest sprite this player sees on anyone. Zero hides them all, including their own.
+/datum/preferences/proc/largest_belly_seen()
+	var/datum/preference/limit = GLOB.preference_entries[/datum/preference/numeric/erp_belly_maxsize]
+	return limit.is_applicable(src) ? read_preference(limit.type) : 0
+
 /// Recheck only this viewer when their visibility or size limit changes.
 /datum/preferences/proc/refresh_belly_visibility()
-	var/mob/viewer = parent?.mob
-	if(QDELETED(viewer))
-		return
-	for(var/datum/atom_hud/alternate_appearance/erp/belly/appearance in GLOB.active_alternate_appearances)
-		appearance.check_hud(viewer)
+	SScharacter_visibility.refresh_viewer(parent)
 
 /// Prey consent is character-wide, including for characters without the quirk.
 /datum/preferences/proc/leave_belly()
@@ -68,7 +69,7 @@
 
 	return TRUE
 
-/// Belly sprite visibility pref, used for blocking out the alt_appearance.
+/// Belly sprite visibility pref. Off hides them all, whatever the size limit.
 /datum/preference/toggle/erp/belly
 	category = PREFERENCE_CATEGORY_MANUALLY_RENDERED
 	savefile_key = "erp_belly_base"

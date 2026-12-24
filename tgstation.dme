@@ -9513,7 +9513,6 @@
 #include "modular_nova\modules\modular_items\code\thieving_gloves.dm"
 #include "modular_nova\modules\modular_items\code\thigsatchel.dm"
 #include "modular_nova\modules\modular_items\code\wetsuit.dm"
-#include "modular_nova\modules\modular_items\lewd_items\code\alt_appearance.dm"
 #include "modular_nova\modules\modular_items\lewd_items\code\clothing_pref_check.dm"
 #include "modular_nova\modules\modular_items\lewd_items\code\decals.dm"
 #include "modular_nova\modules\modular_items\lewd_items\code\emote.dm"

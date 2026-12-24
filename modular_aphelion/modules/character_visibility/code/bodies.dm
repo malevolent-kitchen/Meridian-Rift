@@ -8,7 +8,7 @@
 	var/mob/living/carbon/human/person
 	/// The cell it's in, or null while it's nowhere.
 	var/datum/character_cell/cell
-	/// Whether a player who hides something could see it, so it's kept up to date.
+	/// Whether a player it might be shown to another way could see it, so it's kept up to date.
 	var/watched = FALSE
 	/// Whether it waits for SScharacter_visibility.flush().
 	var/queued = FALSE
@@ -32,6 +32,10 @@
 	var/alist/leftovers = alist()
 	/// Its looks: HIDE_DRAWN_* bits -> /datum/character_look.
 	var/alist/looks = alist()
+	/// The belly drawn on it. Null for none.
+	var/obj/item/belly_function/belly
+	/// That belly as players see it: what they hide of the body, and its size for them (BELLY_CHOICE()) -> /datum/character_look/belly.
+	var/alist/bellies = alist()
 	/// The stain icons a choice changes -> HIDE_DRAWN_* bits (drawn_stains()). Null if there are none.
 	var/list/stains
 	/// Whether `stains` and `clean_stains` are up to date.
@@ -59,6 +63,7 @@
 
 /datum/component/character_visibility/Destroy(force)
 	set_person(null)
+	belly = null
 	return ..()
 
 /// Sets whose stains it draws. Only people have any that a choice changes.
@@ -92,9 +97,14 @@
 		cell.bodies += src
 	on_viewers_changed()
 
-/// Starts or stops keeping the body up to date, by whether a player who hides something could see its cell now.
+/// Draws this belly on the body, or none. Players see it up to the largest size they chose.
+/datum/component/character_visibility/proc/set_belly(obj/item/belly_function/new_belly)
+	belly = new_belly
+	on_viewers_changed()
+
+/// Starts or stops keeping the body up to date, by whether it might be shown another way to a player who could see its cell now.
 /datum/component/character_visibility/proc/on_viewers_changed()
-	if(!cell?.hidden)
+	if(!(cell?.choices & (belly ? ALL : HIDE_DRAWN_ALL)))
 		stop_watching()
 		return
 	if(!watched)
@@ -104,7 +114,7 @@
 	regroup = TRUE
 	queue_update()
 
-/// Takes every look back. What they were made from is kept: most bodies draw the same when a player comes back.
+/// Takes every image back. What they were made from is kept: most bodies draw the same when a player comes back.
 /datum/component/character_visibility/proc/stop_watching()
 	if(!watched)
 		return
@@ -112,10 +122,8 @@
 	queued = FALSE
 	SScharacter_visibility.watched -= src
 	UnregisterSignal(parent, list(COMSIG_CARBON_APPLY_OVERLAY, COMSIG_CARBON_REMOVE_OVERLAY, COMSIG_ATOM_RECALCULATE_INVISIBILITY))
-	for(var/hidden, value in looks)
-		var/datum/character_look/look = value
-		look.show_only_to(list())
-	looks = alist()
+	looks = hand_out(looks, alist())
+	bellies = hand_out(bellies, alist())
 	seen = null
 	frame = null
 	stains_read = FALSE // nothing says when they change now
@@ -142,7 +150,7 @@
 		clean_stains[hidden] = person?.drawn_stains(hidden) || list()
 	return clean_stains[hidden]
 
-/// Reads the body again, and brings its looks and who sees them up to date.
+/// Reads the body again, and brings its looks, its belly and who sees them up to date.
 /datum/component/character_visibility/proc/update()
 	var/static/image/copy = new
 	if(!queued)
@@ -151,8 +159,7 @@
 	var/atom/movable/body = parent
 	seen = body.appearance
 	var/redrawn = read_overlays(body)
-	var/regrouped = regroup || invisibility != body.invisibility
-	if(regrouped)
+	if(regroup || invisibility != body.invisibility)
 		hand_out_looks(body)
 	var/old_frame = frame
 	copy.appearance = seen
@@ -169,8 +176,8 @@
 			look.image.overlays = look.overlays
 		if(reframed && old_frame) // else they're all new
 			look.match(body)
-	if((redrawn || regrouped || reframed) && body.alternate_appearances)
-		redraw_bellies(body)
+	if(length(bellies))
+		belly.draw_bellies(bellies, looks, drawn, redrawn || (reframed && length(looks)))
 
 /**
  * Reads the body's overlays, and the stains on them. Only new overlays are looked through, as most redraws draw the same
@@ -305,14 +312,16 @@
 			index = kept.Find(overlay, index)
 	return kept
 
-/// Gives each player who can see the body the look their choices need, and takes back the ones they don't need any more.
+/// Gives each player who can see the body the look and the belly their choices need, and takes back what they don't need any more.
 /datum/component/character_visibility/proc/hand_out_looks(atom/movable/body)
 	regroup = FALSE
 	invisibility = body.invisibility
 	var/alist/wanted = alist()
-	for(var/hidden, value in cell.viewers)
-		var/parts = hidden & drawn_parts
-		if(!parts)
+	var/alist/wanted_bellies = alist()
+	for(var/choices, value in cell.viewers)
+		var/parts = choices & drawn_parts
+		var/size = belly ? min(CHOSEN_BELLY(choices), belly.last_size) : 0
+		if(!parts && !size)
 			continue
 		var/list/alike = value
 		// an image shows whether or not its body can be seen
@@ -321,35 +330,57 @@
 			for(var/datum/character_viewer/viewer as anything in value)
 				if(viewer.see_invisible >= invisibility)
 					alike += viewer
-		wanted[parts] = (wanted[parts] || list()) + alike
-	var/alist/kept = alist()
-	for(var/parts, value in looks)
-		var/datum/character_look/look = value
-		look.show_only_to(wanted[parts] || list())
-		wanted -= parts
-		if(length(look.viewers))
-			kept[parts] = look
-	for(var/parts, value in wanted)
-		if(!length(value))
-			continue
-		var/datum/character_look/look = new(body)
-		look.show_only_to(value)
-		kept[parts] = look
-	looks = kept
+		if(parts)
+			wanted[parts] = (wanted[parts] || list()) + alike
+		if(size)
+			var/key = parts | BELLY_CHOICE(size)
+			wanted_bellies[key] = (wanted_bellies[key] || list()) + alike
+	looks = hand_out(looks, wanted, /datum/character_look)
+	bellies = hand_out(bellies, wanted_bellies, /datum/character_look/belly)
 	for(var/parts, value in leftovers)
 		if(!looks[parts])
 			leftovers -= parts
 			clean_stains -= parts
 
 /**
+ * Gives players images of the body, and takes back the ones nobody wants any more.
+ *
+ * Arguments:
+ * - given: What they have: a key -> /datum/character_look.
+ * - wanted: What they should have: a key -> a list of /datum/character_viewer.
+ * - look_type: The type to make for a key that's new.
+ *
+ * Returns:
+ * - What they have now, as in given.
+ */
+/datum/component/character_visibility/proc/hand_out(alist/given, alist/wanted, look_type)
+	RETURN_TYPE(/alist)
+	var/alist/kept = alist()
+	for(var/key, value in given)
+		var/datum/character_look/look = value
+		look.show_only_to(wanted[key] || list())
+		wanted -= key
+		if(length(look.viewers))
+			kept[key] = look
+	for(var/key, value in wanted)
+		if(!length(value))
+			continue
+		var/datum/character_look/look = new look_type(parent)
+		look.show_only_to(value)
+		kept[key] = look
+	return kept
+
+/**
  * What some players see in place of a body: an override image without the parts they all hide. The body hands its place
  * on to it, and if it's kept apart, its colour, opacity, size, turn and animations. match() copies the rest.
  */
 /datum/character_look
-	/// The image.
+	/// The image drawn in the body's place. A belly has none.
 	var/image/image
 	/// What it draws, or null while that has to be worked out.
 	var/list/overlays
+	/// Every image these players get.
+	var/list/image/images
 	/// The players who see it.
 	var/list/datum/character_viewer/viewers = list()
 
@@ -359,17 +390,20 @@
 	image.mouse_drag_pointer = body.mouse_drag_pointer
 	image.mouse_drop_zone = body.mouse_drop_zone
 	match(body)
+	images = list(image)
 
 /// Shows it to these players, and to nobody else.
 /datum/character_look/proc/show_only_to(list/datum/character_viewer/new_viewers)
 	for(var/datum/character_viewer/viewer as anything in viewers - new_viewers)
-		viewer.images -= image
+		viewer.images -= images
 	for(var/datum/character_viewer/viewer as anything in new_viewers - viewers)
-		viewer.images += image
-		LAZYSET(viewer.new_looks, image.loc, image)
+		viewer.images += images
+		if(image)
+			LAZYSET(viewer.new_looks, image.loc, image)
 	viewers = new_viewers
 	if(!length(viewers))
-		image.loc = null
+		for(var/image/shown as anything in images)
+			shown.loc = null
 
 /// Copies what a body doesn't hand on to an image. What holds a body masks it, and that doesn't reach an image kept apart.
 /datum/character_look/proc/match(atom/movable/body)

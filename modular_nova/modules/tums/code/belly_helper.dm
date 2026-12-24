@@ -92,7 +92,7 @@
 	var/last_size = 0
 	/// Skintone depends on both the toggle and whether the uniform changed the chosen color.
 	var/rendered_skintone
-	/// Species drives offsets, opacity and alternate appearance masks.
+	/// Species type, which drives offsets, opacity and masks.
 	var/rendered_species
 	/// Front and side share the same layer setting.
 	var/rendered_layer = UNIFORM_LAYER
@@ -342,7 +342,7 @@
 	for(var/datum/action/action_item_has as anything in actions)
 		if(action_item_has.owner == user)
 			action_item_has.Remove(user)
-	clear_belly_overlays(user)
+	refresh_overlays(user, 0)
 	UnregisterSignal(user, list(COMSIG_GENERAL_STEP_ACTION, COMSIG_MOB_LOGIN, COMSIG_QDELETING))
 	lastuser = null
 
@@ -403,11 +403,13 @@
 	var/facing_layer = layer_options[layer_mode]
 	var/species = user.dna.species.type
 	if(draw_color != new_color || rendered_skintone != skintone || rendered_layer != facing_layer || rendered_species != species)
-		clear_belly_overlays(user)
 		draw_color = new_color
 		rendered_skintone = skintone
 		rendered_layer = facing_layer
 		rendered_species = species
+		drawn_facings = null
+		inset_cache = null
+		last_size = 0
 	if(size != last_size)
 		refresh_overlays(user, size)
 

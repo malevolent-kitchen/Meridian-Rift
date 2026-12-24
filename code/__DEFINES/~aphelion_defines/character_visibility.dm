@@ -20,6 +20,13 @@
 /// Hiding either one makes clothing cut for a bulge whole again.
 #define HIDES_CUTS (HIDE_DRAWN_PENIS|HIDE_DRAWN_BULGES)
 
+// How a player sees characters is one number (/datum/character_viewer/var/choices): what they hide, as the bits above, and
+// the largest belly they see, above those bits.
+/// The largest belly a player sees, as it's kept in their choices.
+#define BELLY_CHOICE(size) ((size) << 8)
+/// The largest belly a player sees, out of their choices. 0 for none.
+#define CHOSEN_BELLY(choices) ((choices) >> 8)
+
 // Names for the overlays a player can hide (SScharacter_visibility.part_names). An overlay keeps its name in every copy,
 // so whatever groups, splits or moves overlays needn't know about them.
 /// A penis or its sheath, or a device worn over it.
@@ -37,6 +44,8 @@
 
 /// The cell a coordinate falls in. A 21-tile view can peer 8 more tiles, and 6 are left for big sprites and gliding.
 #define CHARACTER_CELL(coord) ROUND_UP((coord) / 24)
+/// A cell's key in SScharacter_visibility.cells. Column and row are 0 for what's inside something else.
+#define CHARACTER_CELL_KEY(deck, column, row) "[deck]:[column]:[row]"
 /// The deck of a viewer with a second map open, which can show any place.
 #define CHARACTER_DECK_ANY -1
 /// The deck of a screen object, which is on no map.

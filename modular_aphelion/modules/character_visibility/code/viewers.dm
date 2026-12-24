@@ -4,13 +4,13 @@
 #define FARTHEST_CELL_SHIFT (8 * ICON_SIZE_ALL)
 
 /client
-	/// What this player hides on characters, and where they look. Null if they hide nothing.
+	/// How this player sees characters, and where they look. Null if they hide nothing and see no bellies.
 	var/datum/character_viewer/character_viewer
 
-/// A player who hides something on characters, and where they look.
+/// A player who hides something on characters or sees bellies, and where they look.
 /datum/character_viewer
-	/// What they hide: HIDE_DRAWN_* bits.
-	var/hidden
+	/// What they hide, as HIDE_DRAWN_* bits, and the largest belly they see (BELLY_CHOICE()).
+	var/choices
 	/// The images only they see (/client/var/images).
 	var/list/images
 	/// The player.
@@ -38,8 +38,8 @@
 	/// The looks they were given since the last flush(): body -> its image.
 	var/list/new_looks
 
-/datum/character_viewer/New(hidden, list/images, client/client)
-	src.hidden = hidden
+/datum/character_viewer/New(choices, list/images, client/client)
+	src.choices = choices
 	src.images = images
 	src.client = client
 	SScharacter_visibility.viewers += src
@@ -66,24 +66,26 @@
 	images = list()
 	qdel(src)
 
-/// Reads the camera again. Not everything that moves it sends a signal, so the subsystem asks every tick as well.
+/// Reads the camera again. Not everything that moves it sends a signal, so the subsystem asks from time to time as well.
 /datum/character_viewer/proc/check_camera()
 	SIGNAL_HANDLER
-	if(!client)
+	var/client/player = client
+	if(!player)
 		return
-	if(client.view != view)
-		view = client.view
+	if(player.view != view)
+		view = player.view
 		var/list/size = getviewsize(view)
 		wide_view = max(size[1], size[2]) > WIDEST_CELL_VIEW
-	var/now_sees_deck = wide_view || abs(client.pixel_x) > FARTHEST_CELL_SHIFT || abs(client.pixel_y) > FARTHEST_CELL_SHIFT
-	var/now_sees_all = length(client.screen_maps) > 0
-	if(client.eye != eye || now_sees_deck != sees_deck || now_sees_all != sees_all)
+	var/now_sees_deck = wide_view || abs(player.pixel_x) > FARTHEST_CELL_SHIFT || abs(player.pixel_y) > FARTHEST_CELL_SHIFT
+	var/now_sees_all = length(player.screen_maps) > 0
+	if(player.eye != eye || now_sees_deck != sees_deck || now_sees_all != sees_all)
 		sees_deck = now_sees_deck
 		sees_all = now_sees_all
-		set_eye(client.eye)
-	if(!client.mob || client.mob.see_invisible == see_invisible)
+		set_eye(player.eye)
+	var/mob/body = player.mob
+	if(!body || body.see_invisible == see_invisible)
 		return
-	see_invisible = client.mob.see_invisible
+	see_invisible = body.see_invisible
 	for(var/datum/character_cell/cell as anything in cells)
 		for(var/datum/component/character_visibility/character as anything in cell.bodies)
 			if(character.invisibility)
@@ -112,7 +114,7 @@
 /// Works out which cells they can see into, and goes in or out of the ones that changed.
 /datum/character_viewer/proc/find_place()
 	var/turf/place = get_turf(eye)
-	var/in_open = place && !sees_deck && (eye == place || eye.loc == place)
+	var/in_open = place && !sees_deck && !sees_all && (eye == place || eye.loc == place)
 	var/new_deck = sees_all ? CHARACTER_DECK_ANY : (place && SScharacter_visibility.deck_of(place))
 	var/new_column = in_open ? CHARACTER_CELL(place.x) : 0
 	var/new_row = in_open ? CHARACTER_CELL(place.y) : 0
@@ -122,10 +124,17 @@
 	column = new_column
 	row = new_row
 	var/list/datum/character_cell/reached = list()
-	for(var/key, value in SScharacter_visibility.cells)
-		var/datum/character_cell/cell = value
-		if(cell.seen_by(src))
-			reached += cell
+	if(column) // the cells around it, and the one for what's inside something
+		reached += SScharacter_visibility.cells[CHARACTER_CELL_KEY(deck, 0, 0)]
+		for(var/near_column in max(column - 1, 1) to column + 1)
+			for(var/near_row in max(row - 1, 1) to row + 1)
+				reached += SScharacter_visibility.cells[CHARACTER_CELL_KEY(deck, near_column, near_row)]
+		list_clear_nulls(reached)
+	else
+		for(var/key, value in SScharacter_visibility.cells)
+			var/datum/character_cell/cell = value
+			if(cell.seen_by(src))
+				reached += cell
 	for(var/datum/character_cell/cell as anything in cells - reached)
 		cell.remove_viewer(src)
 	for(var/datum/character_cell/cell as anything in reached - cells)
@@ -149,8 +158,8 @@
 	images += disguises
 
 /**
- * A square of the map, on every level of a deck, with the bodies in it and the players who hide something and could see
- * them. A normal camera sees into its own cell and the ones around it.
+ * A square of the map, on every level of a deck, with the bodies in it and the players (/datum/character_viewer) who could
+ * see them. A normal camera sees into its own cell and the ones around it.
  */
 /datum/character_cell
 	/// Its key in SScharacter_visibility.cells.
@@ -163,10 +172,10 @@
 	var/row
 	/// The bodies in it.
 	var/list/datum/component/character_visibility/bodies = list()
-	/// The players: what they hide (HIDE_DRAWN_* bits) -> a list of /datum/character_viewer.
+	/// The players: their choices -> a list of /datum/character_viewer.
 	var/alist/viewers = alist()
-	/// Everything any of them hides, as HIDE_DRAWN_* bits. 0 without any.
-	var/hidden = NONE
+	/// The choices of all of them, bit by bit. The bits of the bellies only say whether anyone sees any.
+	var/choices = NONE
 
 /datum/character_cell/New(key, deck, column, row)
 	src.key = key
@@ -189,27 +198,30 @@
 	return !column || !viewer.column || (abs(column - viewer.column) <= 1 && abs(row - viewer.row) <= 1)
 
 /datum/character_cell/proc/add_viewer(datum/character_viewer/viewer)
-	var/list/alike = viewers[viewer.hidden]
+	var/list/alike = viewers[viewer.choices]
 	if(alike)
 		alike += viewer
 	else
-		viewers[viewer.hidden] = list(viewer)
-		hidden |= viewer.hidden
-	tell_bodies()
+		viewers[viewer.choices] = list(viewer)
+		choices |= viewer.choices
+	tell_bodies(viewer)
 
 /datum/character_cell/proc/remove_viewer(datum/character_viewer/viewer)
-	var/list/alike = viewers[viewer.hidden]
+	var/list/alike = viewers[viewer.choices]
 	alike -= viewer
 	if(!length(alike))
-		viewers -= viewer.hidden
-		hidden = NONE
-		for(var/bits, others in viewers)
-			hidden |= bits
-	tell_bodies()
+		viewers -= viewer.choices
+		choices = NONE
+		for(var/their_choices, others in viewers)
+			choices |= their_choices
+	tell_bodies(viewer)
 
-/datum/character_cell/proc/tell_bodies()
+/// Tells the bodies that a player came or went. One who hides nothing only matters to a body with a belly.
+/datum/character_cell/proc/tell_bodies(datum/character_viewer/viewer)
+	var/hides = viewer.choices & HIDE_DRAWN_ALL
 	for(var/datum/component/character_visibility/character as anything in bodies)
-		character.on_viewers_changed()
+		if(hides || character.belly)
+			character.on_viewers_changed()
 
 /// Takes a body out. An empty cell is dropped.
 /datum/character_cell/proc/remove_body(datum/component/character_visibility/character)
@@ -217,7 +229,7 @@
 	if(length(bodies))
 		return
 	SScharacter_visibility.cells -= key
-	for(var/bits, alike in viewers)
+	for(var/choices, alike in viewers)
 		for(var/datum/character_viewer/viewer as anything in alike)
 			viewer.cells -= src
 
