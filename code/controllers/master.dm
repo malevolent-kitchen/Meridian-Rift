@@ -641,6 +641,10 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 
 	queue_head = null
 	queue_tail = null
+	// APHELION EDIT ADDITION START - Subsystems dropped here would still count towards how the tick gets split
+	queue_priority_count = 0
+	queue_priority_count_bg = 0
+	// APHELION EDIT ADDITION END
 	//these sort by lower priorities first to reduce the number of loops needed to add subsequent SS's to the queue
 	//(higher subsystems will be sooner in the queue, adding them later in the loop means we don't have to loop thru them next queue add)
 	sortTim(tickersubsystems, GLOBAL_PROC_REF(cmp_subsystem_priority))
