@@ -23,6 +23,8 @@
 	var/wide_view = FALSE
 	/// Whether they see farther than those cells, so they get the whole deck.
 	var/sees_deck = FALSE
+	/// Until when their view counts as shifted. A lowered scope takes 0.2 seconds to slide back.
+	COOLDOWN_DECLARE(view_shifted)
 	/// Whether they have a second map open. It can show any place, so they get every body.
 	var/sees_all = FALSE
 	/// How invisible a body they can see, as last read.
@@ -76,7 +78,9 @@
 		view = player.view
 		var/list/size = getviewsize(view)
 		wide_view = max(size[1], size[2]) > WIDEST_CELL_VIEW
-	var/now_sees_deck = wide_view || abs(player.pixel_x) > FARTHEST_CELL_SHIFT || abs(player.pixel_y) > FARTHEST_CELL_SHIFT
+	if(abs(player.pixel_x) > FARTHEST_CELL_SHIFT || abs(player.pixel_y) > FARTHEST_CELL_SHIFT)
+		COOLDOWN_START(src, view_shifted, 0.5 SECONDS)
+	var/now_sees_deck = wide_view || !COOLDOWN_FINISHED(src, view_shifted)
 	var/now_sees_all = length(player.screen_maps) > 0
 	if(player.eye != eye || now_sees_deck != sees_deck || now_sees_all != sees_all)
 		sees_deck = now_sees_deck
