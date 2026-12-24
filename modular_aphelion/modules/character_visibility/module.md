@@ -39,8 +39,9 @@ the other way round: a player sees none until they turn them on, and then up to 
   weren't there before are looked through. One that no choice changes is added to each look as it is.
 - **For whom.** The map is split into 24-tile cells. A normal camera watches its own cell and the ones around it, on
   every level stacked with its own. A wide or far-shifted view, and a body or camera inside something, reach the
-  whole stack, and a player with a second map open gets every body. Only bodies near a player who hides something, and
-  bellies near one who sees any, are kept up to date. Every other body costs one check when it changes cells.
+  whole stack, and a player with a second map or an AI's camera windows open gets every body. Only bodies near a player
+  who hides something, and bellies near one who sees any, are kept up to date. Every other body costs one check when it
+  changes cells.
 - **Cyborgs.** Their customization parts are an image of its own. `/datum/stripped_images` gives players who hide some
   of them a copy without those.
 

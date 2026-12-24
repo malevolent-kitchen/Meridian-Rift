@@ -25,7 +25,7 @@
 	var/sees_deck = FALSE
 	/// Until when their view counts as shifted. A lowered scope takes 0.2 seconds to slide back.
 	COOLDOWN_DECLARE(view_shifted)
-	/// Whether they have a second map open. It can show any place, so they get every body.
+	/// Whether they have a second map or an AI's camera windows open. Those can show any place, so they get every body.
 	var/sees_all = FALSE
 	/// How invisible a body they can see, as last read.
 	var/see_invisible = 0
@@ -81,7 +81,7 @@
 	if(abs(player.pixel_x) > FARTHEST_CELL_SHIFT || abs(player.pixel_y) > FARTHEST_CELL_SHIFT)
 		COOLDOWN_START(src, view_shifted, 0.5 SECONDS)
 	var/now_sees_deck = wide_view || !COOLDOWN_FINISHED(src, view_shifted)
-	var/now_sees_all = length(player.screen_maps) > 0
+	var/now_sees_all = length(player.screen_maps) > 0 || istype(player.eye, /obj/effect/landmark/ai_multicam_room)
 	if(player.eye != eye || now_sees_deck != sees_deck || now_sees_all != sees_all)
 		sees_deck = now_sees_deck
 		sees_all = now_sees_all
