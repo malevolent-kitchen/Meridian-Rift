@@ -72,6 +72,12 @@
 		. += composite.appearance
 	drawn_facings[size] = .
 
+/// The sprites block glows on a plane of the deck they were drawn on.
+/obj/item/belly_function/on_changed_z_level(turf/old_turf, turf/new_turf, same_z_layer, notify_contents)
+	. = ..()
+	if(!same_z_layer)
+		drawn_facings = null
+
 /**
  * Draws the sprites players see on the wearer again. BLEND_INSET_OVERLAY keeps what's drawn over a sprite inside it, so
  * the wearer's foreground covers the sprite wherever the client sorts it.

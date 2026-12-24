@@ -84,6 +84,26 @@
 		TEST_ASSERT(part.icon_state != "nothing" || part.pixel_z != 26, "Updates did not resume after the plane change")
 	belly.remove_from_user(wearer)
 
+/// The sprites block glows on a plane of their own, which has to follow a deck change too.
+/datum/unit_test/tums_sprite_planes/Run()
+	var/mob/living/carbon/human/consistent/wearer = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/belly_function/belly = allocate(/obj/item/belly_function, wearer)
+	belly.apply_to_user(wearer)
+	belly.update_belly_sprite(wearer, 3)
+	// RuntimeStation has no stacked levels, so make the first sprite look like it was drawn on another deck
+	var/turf/home = get_turf(wearer)
+	var/list/drawn = belly.get_drawn_facings(3)
+	var/mutable_appearance/from_below = offset_overlay_tree(drawn[1], GET_TURF_PLANE_OFFSET(home) + 1)
+	drawn[1] = from_below.appearance
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, BELLY_CHOICE(3), list())
+	viewer.set_eye(wearer)
+	var/image/front = viewer.belly_on(wearer)[1]
+	wearer.on_changed_z_level(null, home, FALSE)
+	SScharacter_visibility.flush()
+	var/mutable_appearance/sprite = front.overlays[length(front.overlays)]
+	var/mutable_appearance/blocker = sprite.overlays[1]
+	TEST_ASSERT_EQUAL(blocker.plane, MUTATE_PLANE(EMISSIVE_PLANE, home), "The sprite still blocks glows on the old deck")
+
 /// Previews draw only the selected size. Clearing it must leave the rest of the dummy alone.
 /datum/unit_test/tums_preview/Run()
 	var/mob/living/carbon/human/dummy/preview = allocate(/mob/living/carbon/human/dummy)
