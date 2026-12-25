@@ -515,10 +515,10 @@
 		var/grid = grids[texture]
 		slice = make_surface_piece("[texture]_[(grid - 1) - (y % grid)]_[x % grid]")
 	if(mask_state)
-		slice.filters += get_clip_filter(LIQUID_SURFACES_DMI, mask_state, slice)
+		slice.filters = get_clip_filter(LIQUID_SURFACES_DMI, mask_state, slice)
 	else
 		var/base_mask = "[base_icon_state]-[junction]"
-		slice.filters += exact_textures[texture] ? get_clip_filter(icon, base_mask) : get_alpha_filter(icon, base_mask)
+		slice.filters = exact_textures[texture] ? get_clip_filter(icon, base_mask) : get_alpha_filter(icon, base_mask)
 	return slice
 
 /// Returns the one alpha every pixel has, or null as soon as two pixels differ.

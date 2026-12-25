@@ -134,8 +134,7 @@ SUBSYSTEM_DEF(character_visibility)
 	if(!look)
 		return thing
 	var/mutable_appearance/seen = new(thing)
-	seen.overlays.Cut()
-	seen.overlays += look.image.overlays
+	seen.overlays = look.image.overlays
 	return seen
 
 /// Returns the z-level that stands for every level stacked with this turf's: the bottom one.

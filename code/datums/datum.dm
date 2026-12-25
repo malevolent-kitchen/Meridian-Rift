@@ -314,17 +314,6 @@
 /datum/proc/GenerateTag()
 	datum_flags |= DF_USE_TAG
 
-// APHELION EDIT ADDITION START - MUTABLE_APPEARANCE_FILTERS
-/// Sets the target's filters. BYOND drops a list reference on every direct write to a mutable appearance, and once they run out DreamDaemon crashes on shutdown.
-#define SET_FILTERS(target, new_filters) \
-	if(istype(target, /mutable_appearance)) { \
-		target.filters.Cut(); \
-		target.filters += new_filters; \
-	} else { \
-		target.filters = new_filters; \
-	}
-
-// APHELION EDIT ADDITION END
 /** Add a filter to the datum.
  * This is on datum level, despite being most commonly / primarily used on atoms, so that filters can be applied to images / mutable appearances.
  * Can also be used to assert a filter's existence. I.E. update a filter regardless if it exists or not.
@@ -363,7 +352,7 @@
 		break
 
 	if (update)
-		SET_FILTERS(atom_cast, filter_cache) // APHELION EDIT CHANGE - MUTABLE_APPEARANCE_FILTERS - ORIGINAL: atom_cast.filters = filter_cache
+		atom_cast.filters = filter_cache
 
 /// A version of add_filter that takes a list of filters to add rather than being individual, to limit appearance updates
 /datum/proc/add_filters(list/list/filters, update = TRUE)
@@ -372,7 +361,7 @@
 	for (var/list/individual_filter as anything in filters)
 		add_filter(individual_filter["name"], individual_filter["priority"], individual_filter["params"], update = FALSE)
 	if (update)
-		SET_FILTERS(atom_cast, filter_cache) // APHELION EDIT CHANGE - MUTABLE_APPEARANCE_FILTERS - ORIGINAL: atom_cast.filters = filter_cache
+		atom_cast.filters = filter_cache
 
 /// Reapplies all the filters. If start_index is passed, only a portion of all filters are reapplied starting from said index
 /datum/proc/update_filters(start_index = null)
@@ -381,7 +370,7 @@
 	if (start_index)
 		filter_cache.Cut(start_index)
 	else
-		SET_FILTERS(atom_cast, null) // APHELION EDIT CHANGE - MUTABLE_APPEARANCE_FILTERS - ORIGINAL: atom_cast.filters = null
+		atom_cast.filters = null
 		filter_cache.Cut()
 
 	for (var/index in start_index || 1 to length(filter_data))
@@ -392,7 +381,7 @@
 			atom_cast.filters -= filter_info["name"] // We're trapped in the belly of this horrible machine
 		filter_cache += filter(arglist(arguments)) // And the machine is bleeding to death
 
-	SET_FILTERS(atom_cast, filter_cache) // APHELION EDIT CHANGE - MUTABLE_APPEARANCE_FILTERS - ORIGINAL: atom_cast.filters = filter_cache
+	atom_cast.filters = filter_cache
 	UNSETEMPTY(filter_data)
 
 /obj/item/update_filters(start_index = null)
@@ -426,7 +415,7 @@
 		filter_cache[index] = filter(arglist(arguments))
 
 		if (update)
-			SET_FILTERS(atom_cast, filter_cache) // APHELION EDIT CHANGE - MUTABLE_APPEARANCE_FILTERS - ORIGINAL: atom_cast.filters = filter_cache
+			atom_cast.filters = filter_cache
 		return
 
 /** Update a filter's parameter and animate this change. If the filter doesn't exist we won't do anything.
@@ -521,7 +510,7 @@
 	filter_data = new_data
 	filter_cache = new_cache
 	if (update)
-		SET_FILTERS(atom_cast, filter_cache) // APHELION EDIT CHANGE - MUTABLE_APPEARANCE_FILTERS - ORIGINAL: atom_cast.filters = filter_cache
+		atom_cast.filters = filter_cache
 	return .
 
 /datum/proc/clear_filters()
@@ -529,12 +518,8 @@
 	var/atom/atom_cast = src // filters only work with images or atoms.
 	filter_data = null
 	filter_cache = null
-	SET_FILTERS(atom_cast, null) // APHELION EDIT CHANGE - MUTABLE_APPEARANCE_FILTERS - ORIGINAL: atom_cast.filters = null
+	atom_cast.filters = null
 
-// APHELION EDIT ADDITION START - MUTABLE_APPEARANCE_FILTERS
-#undef SET_FILTERS
-
-// APHELION EDIT ADDITION END
 /// Calls qdel on itself, because signals dont allow callbacks
 /datum/proc/selfdelete()
 	SIGNAL_HANDLER

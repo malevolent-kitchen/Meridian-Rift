@@ -64,11 +64,10 @@
 		composite.appearance_flags |= KEEP_TOGETHER
 		composite.color = COLOR_WHITE
 		composite.alpha = sprite.alpha
-		composite.overlays.Cut()
 		sprite.pixel_w = 0
 		sprite.pixel_z = 0
 		sprite.alpha = 255
-		composite.overlays += sprite
+		composite.overlays = list(sprite)
 		. += composite.appearance
 	drawn_facings[size] = .
 

@@ -130,16 +130,14 @@
 	var/list/overlays = length(overlay.overlays) ? strip_overlays(overlay.overlays, hidden, clean_stains, cut) : null
 	if(overlays)
 		stripped ||= new(overlay)
-		stripped.overlays.Cut()
-		stripped.overlays += overlays
+		stripped.overlays = overlays
 		var/image/first = length(overlays) ? overlays[1] : null
 		if(first?.name == BULGE_TESTICLES_NAME) // sprites on one layer share a holder, which draws there
 			stripped.layer = first.layer
 	var/list/underlays = length(overlay.underlays) ? strip_overlays(overlay.underlays, hidden, clean_stains, cut) : null
 	if(underlays)
 		stripped ||= new(overlay)
-		stripped.underlays.Cut()
-		stripped.underlays += underlays
+		stripped.underlays = underlays
 	if(!stripped)
 		return overlay
 	if(!stripped.icon && !stripped.maptext && !stripped.render_source && !length(stripped.overlays) && !length(stripped.underlays))
