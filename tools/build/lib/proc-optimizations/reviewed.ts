@@ -250,6 +250,7 @@ export const reviewed: Record<string, [owner: string, digest: string, members?: 
   can_be_node: ['/obj/machinery/atmospherics', 'c8c681b15a670f29', 'connection_check piping_layer'],
   opening_draft: ['/obj/machinery/door', '27348fd71d0221b6', 'loc density'],
   wind_lean: ['/obj/structure/flora', '58e55af73b5f2b58', 'icon transform'],
+  defenestrate: ['/obj/structure/window', 'f697d6c2b3eed710', 'loc take_damage'],
   get_alt_minimap_draw_target: ['/turf', 'c7ac59e6f35611f3'],
   lift_wind_debris: ['/turf', '255d0447db9baf9b', 'wind_surface'],
   wind_hue: ['/turf', '5c4b0c59a65fd91f', 'wind_surface'],
