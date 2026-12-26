@@ -1,6 +1,7 @@
 // Unit test to make sure that there are no duplicate keys when modify_fantasy_variable is called when applying fantasy bonuses.
 // Also to make sure the fantasy_modifications list is null when fantasy bonuses are removed.
 /datum/unit_test/modify_fantasy_variable
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // APHELION EDIT ADDITION - The secondary map already checks every item
 	priority = TEST_LONGER
 
 /datum/unit_test/modify_fantasy_variable/Run()

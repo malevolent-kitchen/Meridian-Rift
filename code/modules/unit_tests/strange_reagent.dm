@@ -21,6 +21,12 @@
 	types_to_check -= typesof(/mob/living/basic/slime) // if they roll the 50% chance to spawn as an adult, they can just at random split and qdel themselves
 
 	for(var/mob/living/type as anything in types_to_check)
+		// APHELION EDIT ADDITION START - Skip basic mobs already excluded by their declared flags. Initialization can exclude more.
+		if(ispath(type, /mob/living/basic))
+			var/mob/living/basic/basic_type = type
+			if((basic_type::basic_mob_flags & DEL_ON_DEATH) || !(basic_type::mob_biotypes & MOB_ORGANIC))
+				continue
+		// APHELION EDIT ADDITION END
 		var/mob/living/target = allocate_new_target(type)
 		var/is_basic = istype(target, /mob/living/basic)
 		var/is_simple = istype(target, /mob/living/simple_animal)

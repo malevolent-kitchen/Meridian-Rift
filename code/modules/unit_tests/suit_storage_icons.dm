@@ -1,5 +1,6 @@
 /// Makes sure suit slot items aren't using CS:S fallbacks.
 /datum/unit_test/suit_storage_icons
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_LOCAL_ONLY // APHELION EDIT ADDITION - Only prints warnings until these become assertions
 
 /datum/unit_test/suit_storage_icons/Run()
 	var/list/wearable_item_paths = list()

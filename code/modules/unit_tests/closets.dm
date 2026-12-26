@@ -1,6 +1,7 @@
 /// Checks that the length of the initial contents of a closet doesn't exceed its storage capacity.
 /// Also checks that nothing inside that isn't immediate is a steal objective.
 /datum/unit_test/closet_contents
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 
 /datum/unit_test/closet_contents/Run()
 	var/list/all_closets = subtypesof(/obj/structure/closet)

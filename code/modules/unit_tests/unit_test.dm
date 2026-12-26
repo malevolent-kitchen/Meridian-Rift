@@ -421,7 +421,8 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 #ifdef DEPLOY_PROC_OPTIMIZATIONS
 		skipped_flags &= ~UNIT_TEST_OPTIMIZED_BUILD_ONLY
 #else
-		if (SSmapping.current_map.is_unit_test_map)
+		// The map filter below sends tests skipped by the primary map to the secondary.
+		if (SSmapping.current_map.is_unit_test_map || (primary_unit_test_map && is_secondary_unit_test_map))
 			skipped_flags &= ~UNIT_TEST_NORMAL_BUILD_ONLY
 #endif
 	// APHELION EDIT ADDITION END

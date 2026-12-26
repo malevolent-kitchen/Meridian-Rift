@@ -1,5 +1,6 @@
 /// Makes sure that spawned food has reagents and the edible component (or else it can't be eaten).
 /datum/unit_test/food_edibility_check
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 
 /datum/unit_test/food_edibility_check/Run()
 	var/list/not_food = list(

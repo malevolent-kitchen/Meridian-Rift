@@ -11,7 +11,7 @@
 	var/list/distribution = list()
 
 	for (var/officer_preference in preferences_of_others)
-		var/mob/officer = allocate(/mob/living/carbon/human/consistent)
+		var/officer = "officer [length(distribution)]" // APHELION EDIT CHANGE - Only the department values are used - ORIGINAL: var/mob/officer = allocate(/mob/living/carbon/human/consistent)
 		distribution[officer] = officer_preference
 
 	var/result = get_officer_department(
