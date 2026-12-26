@@ -4,6 +4,7 @@
  */
 
 /datum/unit_test/cargo_crate_sanity
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 
 /datum/unit_test/cargo_crate_sanity/Run()
 

@@ -1,5 +1,6 @@
 /// Checks to ensure strange reagent works as expected
 /datum/unit_test/strange_reagent
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 	priority = TEST_LONGER
 
 	var/datum/reagent/medicine/strange_reagent/instant/strange_reagent

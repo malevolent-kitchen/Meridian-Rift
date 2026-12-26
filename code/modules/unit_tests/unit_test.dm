@@ -414,10 +414,10 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 
 	var/list/tests_to_run = list()
 	var/list/focused_tests = list()
-	// APHELION EDIT ADDITION START - Tests with these flags are left to another CI job. A local run does everything
+	// APHELION EDIT ADDITION START - Split tests across CI jobs and leave simulations to local runs
 	var/skipped_flags = NONE
 	if (world.GetConfig("env", "GITHUB_ACTIONS"))
-		skipped_flags = UNIT_TEST_NORMAL_BUILD_ONLY | UNIT_TEST_OPTIMIZED_BUILD_ONLY
+		skipped_flags = UNIT_TEST_NORMAL_BUILD_ONLY | UNIT_TEST_OPTIMIZED_BUILD_ONLY | UNIT_TEST_LOCAL_ONLY
 #ifdef DEPLOY_PROC_OPTIMIZATIONS
 		skipped_flags &= ~UNIT_TEST_OPTIMIZED_BUILD_ONLY
 #else

@@ -80,6 +80,7 @@
 
 /// Ensures that all quirks correctly initialized when added
 /datum/unit_test/quirk_validity
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 
 /datum/unit_test/quirk_validity/Run()
 	// Required for language quirks to function properly

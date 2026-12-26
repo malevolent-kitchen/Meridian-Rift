@@ -5,6 +5,7 @@
 /// Ensures algorithmic correctness of the "Insert()" and "Remove()" procs.
 /// This test is especially useful because developers frequently  override those.
 /datum/unit_test/organ_sanity
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 	// List of organ typepaths which cause species change.
 	// Species change swaps out all the organs, making test_organ un-usable after insertion.
 	var/static/list/species_changing_organs = typecacheof(list(

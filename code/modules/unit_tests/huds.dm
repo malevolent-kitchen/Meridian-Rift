@@ -26,12 +26,21 @@
 	for(var/mob/living/basic/mobs as anything in subtypesof(/mob/living/basic))
 		if(mobs::abstract_type == mobs)
 			continue
+		/* // APHELION EDIT REMOVAL START
 		var/mob/living/basic/dummy = allocate(mobs)
 		var/mob_hud_type = mobs::hud_type
-		// APHELION EDIT CHANGE START - ORIGINAL: var/datum/hud/initialized_hud = new mob_hud_type(dummy)
-		huds_by_type[mob_hud_type] ||= new mob_hud_type(dummy)
+		var/datum/hud/initialized_hud = new mob_hud_type(dummy)
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Only HUDs without an intent button need each mob's combat lock
+		var/mob_hud_type = mobs::hud_type
 		var/datum/hud/initialized_hud = huds_by_type[mob_hud_type]
-		// APHELION EDIT CHANGE END
+		if(initialized_hud && initialized_hud.screen_objects[HUD_MOB_INTENTS])
+			continue
+		var/mob/living/basic/dummy = allocate(mobs)
+		if(!initialized_hud)
+			initialized_hud = new mob_hud_type(dummy)
+			huds_by_type[mob_hud_type] = initialized_hud
+		// APHELION EDIT ADDITION END
 		//mobs that don't use combat mode don't need it.
 		var/atom/movable/screen/action_intent = initialized_hud.screen_objects[HUD_MOB_INTENTS]
 		if(!HAS_TRAIT(dummy, TRAIT_COMBAT_MODE_LOCK) && isnull(action_intent))

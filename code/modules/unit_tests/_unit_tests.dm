@@ -73,11 +73,13 @@
 #define UNIT_TEST_FOCUS (1<<0)
 /// This unit test only runs on specially designated unit test maps (Should only ever be one).
 #define UNIT_TEST_DEBUG_MAP_ONLY (1<<1)
-// APHELION EDIT ADDITION START - For tests that check the same thing in every CI job, so one is enough
+// APHELION EDIT ADDITION START - Choose which builds run a test in CI
 /// In CI, this unit test only runs on the normal build, and only on the unit test map
 #define UNIT_TEST_NORMAL_BUILD_ONLY (1<<2)
 /// In CI, this unit test only runs on the build with proc optimizations, which is the one TGS deploys
 #define UNIT_TEST_OPTIMIZED_BUILD_ONLY (1<<3)
+/// Run simulations without assertions locally, outside the CI matrix.
+#define UNIT_TEST_LOCAL_ONLY (1<<4)
 // APHELION EDIT ADDITION END
 
 #define UNIT_TEST_BASIC (UNIT_TEST_DEBUG_MAP_ONLY)

@@ -1,6 +1,6 @@
-// APHELION EDIT ADDITION START - Once is enough
+// APHELION EDIT ADDITION START - Other tests already spawn consistent humans and exercise Life()
 /datum/unit_test/spawn_humans
-	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_LOCAL_ONLY
 
 // APHELION EDIT ADDITION END
 /datum/unit_test/spawn_humans/Run()

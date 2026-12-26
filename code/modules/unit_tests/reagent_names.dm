@@ -10,7 +10,7 @@
 		if (!name)
 			continue
 
-		if (name in used_names)
+		if (used_names[name]) // APHELION EDIT CHANGE - ORIGINAL: if (name in used_names)
 			TEST_FAIL("[used_names[name]] shares a name with [reagent] ([name])")
 		else
 			used_names[name] = reagent

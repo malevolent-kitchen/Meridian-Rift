@@ -25,6 +25,7 @@
 		for (var/obj/item/item in closet.contents - immediate_contents)
 			if (item.type in GLOB.steal_item_handler.objectives_by_path)
 				TEST_FAIL("[closet_type] contains a steal objective [item.type] in PopulateContents(). Move it to populate_contents_immediate().")
+		qdel(closet) // APHELION EDIT ADDITION - Only one populated closet is needed at a time
 
 /// Tests whether two closet subtypes(body_bag & crate) successfully perform their functions, and their parent's.
 /datum/unit_test/closet_opening
