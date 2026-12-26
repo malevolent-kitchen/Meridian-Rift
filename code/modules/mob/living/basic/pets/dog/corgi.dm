@@ -137,7 +137,7 @@
 	playsound(get_turf(src), 'sound/items/hair-clippers.ogg', 20, TRUE)
 	shaved = TRUE
 	icon_living = "[icon_living]_shaved"
-	icon_dead = "[icon_living]_shaved_dead"
+	icon_dead = "[icon_living]_dead" // APHELION EDIT CHANGE - ORIGINAL: icon_dead = "[icon_living]_shaved_dead"
 	if(!IS_UNCONSCIOUS_OR_CRIT(src))
 		icon_state = icon_living
 	else

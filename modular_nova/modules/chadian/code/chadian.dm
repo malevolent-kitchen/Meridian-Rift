@@ -54,17 +54,17 @@
 
 	// Dead
 	if(IS_UNCONSCIOUS_OR_CRIT(src))
-		icon_state = "[initial(icon_state)][is_slow ? "_old" : ""][shaved ? "_shaved" : ""]_dead"
+		icon_state = icon_dead
 		return
 
 	// Wheelchair
 	if(is_slow)
-		icon_state = "[initial(icon_state)]_old[shaved ? "_shaved" : ""]"
+		icon_state = icon_living
 		return
 
 	switch(resting_state)
 		if(RESTING_STATE_NONE)
-			icon_state = initial(icon_state)
+			icon_state = icon_living
 		if(RESTING_STATE_SIT)
 			icon_state = "[initial(icon_state)]_sit[shaved ? "_shaved" : ""]"
 		if(RESTING_STATE_REST)
