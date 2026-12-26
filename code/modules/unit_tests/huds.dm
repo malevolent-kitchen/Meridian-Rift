@@ -51,5 +51,10 @@
 		if(initialized_hud.needs_health_indicator && isnull(healthdoll) && isnull(healths))
 			TEST_FAIL("[dummy] using [initialized_hud.type] does not have a Health Doll or Health HUD.")
 		qdel(dummy) // APHELION EDIT ADDITION - Each mob left on the turf slows down the next one
+	/* // APHELION EDIT REMOVAL START
 		//Because we're not setting hud_used, the HUD doesn't delete with the mob, let's clear it here.
-	QDEL_LIST_ASSOC_VAL(huds_by_type) // APHELION EDIT CHANGE - ORIGINAL: qdel(initialized_hud)
+		qdel(initialized_hud)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Delete the shared HUDs after checking all mobs.
+	QDEL_LIST_ASSOC_VAL(huds_by_type)
+	// APHELION EDIT ADDITION END

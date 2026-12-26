@@ -31,7 +31,7 @@ if (!outputDirectory) {
 }
 
 const knownFailures = new Set();
-let screenshotCount = 0;
+let screenshotCount = 0; // APHELION EDIT ADDITION - Detect empty test artifacts
 
 const fail = (screenshotName, newScreenshot, oldScreenshot, diff) => {
   knownFailures.add(screenshotName);
@@ -53,14 +53,21 @@ const fail = (screenshotName, newScreenshot, oldScreenshot, diff) => {
 };
 
 for (const filename of readdirSync(artifactsDirectory)) {
-  // APHELION EDIT CHANGE START - download-artifact only adds per-artifact folders for multiple matches.
+  /* // APHELION EDIT REMOVAL START
+  if (!filename.startsWith('test_artifacts')) {
+    continue;
+  }
+
+  const fullPath = join(artifactsDirectory, filename, 'screenshots_new');
+  */ // APHELION EDIT REMOVAL END
+  // APHELION EDIT ADDITION START - Support both single and multiple downloaded artifacts.
   let fullPath = join(artifactsDirectory, filename);
   if (filename.startsWith('test-artifact-')) {
     fullPath = join(fullPath, 'screenshots_new');
   } else if (filename !== 'screenshots_new') {
     continue;
   }
-  // APHELION EDIT CHANGE END
+  // APHELION EDIT ADDITION END
 
   const fullPathStat = statSync(fullPath);
   if (!fullPathStat.isDirectory()) {
@@ -68,7 +75,7 @@ for (const filename of readdirSync(artifactsDirectory)) {
   }
 
   for (const screenshotName of readdirSync(fullPath)) {
-    screenshotCount++;
+    screenshotCount++; // APHELION EDIT ADDITION
     if (knownFailures.has(screenshotName)) {
       continue;
     }
@@ -128,11 +135,13 @@ for (const filename of readdirSync(artifactsDirectory)) {
   }
 }
 
+// APHELION EDIT ADDITION START - Fail when there was nothing to compare.
 if (screenshotCount === 0) {
   console.error('No screenshots found in the test artifacts');
   exit(1);
 }
 
+// APHELION EDIT ADDITION END
 if (knownFailures.size > 0) {
   console.error(`${knownFailures.size} screenshots failed`);
   exit(1);

@@ -46,10 +46,13 @@
 		if(!detected_area)
 			continue
 
-		// APHELION EDIT CHANGE START - Looking a turf up is quicker than searching for it - ORIGINAL: already_detected_turfs |= detected_area
+		/* // APHELION EDIT REMOVAL START
+		already_detected_turfs |= detected_area
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Mark each turf for direct lookup.
 		for(var/turf/detected as anything in detected_area)
 			already_detected_turfs[detected] = TRUE
-		// APHELION EDIT CHANGE END
+		// APHELION EDIT ADDITION END
 		if(!is_fire_alarm_in_list_of_turfs(detected_area))
 			TEST_FAIL("No fire alarm in region: [AREACOORD(nearby)] (Region size: [length(detected_area)] turfs)")
 			. = TRUE

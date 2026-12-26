@@ -109,8 +109,10 @@
 			TEST_FAIL("Failed to initialize quirk [quirk_type] on a roundstart character!")
 
 		var/mob/living/carbon/human/latejoin_character = allocate(/mob/living/carbon/human/consistent)
-		// var/datum/client_interface/latejoin_mock_client = new() // APHELION EDIT REMOVAL
-		// latejoin_mock_client.prefs = new(latejoin_mock_client) // APHELION EDIT REMOVAL
+		/* // APHELION EDIT REMOVAL START - Reuse the latejoin preferences created above.
+		var/datum/client_interface/latejoin_mock_client = new()
+		latejoin_mock_client.prefs = new(latejoin_mock_client)
+		*/ // APHELION EDIT REMOVAL END
 		latejoin_character.mock_client = latejoin_mock_client
 		latejoin_character.mind_initialize()
 		if (!latejoin_character.add_quirk(quirk_type, latejoin_mock_client))
