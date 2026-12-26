@@ -27,7 +27,7 @@
 			continue
 
 		var/match_message
-		if(icon_state in possible_icon_states)
+		if(possible_icon_states[icon_state]) // APHELION EDIT CHANGE - ORIGINAL: if(icon_state in possible_icon_states)
 			for(var/file_place in possible_icon_states[icon_state])
 				match_message += (match_message ? " & '[file_place]'" : " - Matching sprite found in: '[file_place]'")
 

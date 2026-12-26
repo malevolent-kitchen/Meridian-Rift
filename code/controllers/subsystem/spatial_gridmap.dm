@@ -237,6 +237,10 @@ SUBSYSTEM_DEF(spatial_grid)
 /datum/controller/subsystem/spatial_grid/proc/orthogonal_range_search(atom/center, type, range)
 	var/turf/center_turf = get_turf(center)
 
+	// APHELION EDIT ADDITION START - Lobby speech can arrive before this level's grid exists.
+	if(center_turf.z > length(grids_by_z_level))
+		return list()
+	// APHELION EDIT ADDITION END
 	var/center_x = center_turf.x//used inside the macros
 	var/center_y = center_turf.y
 
@@ -620,7 +624,7 @@ SUBSYSTEM_DEF(spatial_grid)
 	for(var/list/z_level_grid as anything in grids_by_z_level)
 		for(var/list/cell_row as anything in z_level_grid)
 			for(var/datum/spatial_grid_cell/cell as anything in cell_row)
-				if(to_remove in (cell.hearing_contents | cell.client_contents | cell.atmos_contents))
+				if((to_remove in cell.hearing_contents) || (to_remove in cell.client_contents) || (to_remove in cell.atmos_contents)) // APHELION EDIT CHANGE - Merging the lists made two new ones for every cell in the world - ORIGINAL: if(to_remove in (cell.hearing_contents | cell.client_contents | cell.atmos_contents))
 					containing_cells += cell
 					if(remove_from_cells)
 						force_remove_from_cell(to_remove, cell)

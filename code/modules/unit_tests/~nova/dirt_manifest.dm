@@ -17,6 +17,8 @@
 /datum/unit_test/dirt_manifest
 	// every case is generated, and the body cases rasterise mess at every level up to their own
 	priority = TEST_LONGER
+	// the cases are the same in every job, and this is the build players get
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY
 
 /datum/unit_test/dirt_manifest/Run()
 	var/list/corpus = dirt_parity_corpus()
@@ -86,9 +88,10 @@
  * - material: a material (dirt_material() of its "material", and its "colour" for slime or blood). One line "role <n>
  *   <#RRGGBB> <alpha>" for each role from DIRT_ROLE_HAZE, the alpha to 4 decimals, then "edge <n> flags <n>".
  * - deposit: a general deposit on the case's template. Its "cause" in its "material" (with its "colour" for slime), at
- *   its "level", "variant" and "side", is drawn by dirt_rasterise() on its "surface", bare where "painted". Then it's
- *   packed and unpacked as a cached raster is. For each direction, "dir <letter>" and one grid of roles. The painted
- *   cases ("painted-...") are bare skin, which wears a cause's hand-painted design.
+ *   its "level", "variant" and "side", is drawn by dirt_rasterise() on its "surface", bare where "painted". A plunge, a
+ *   blast or a douse is drawn by its field (dirt_parity_field()). Then it's packed and unpacked as a cached raster is.
+ *   For each direction, "dir <letter>" and one grid of roles. The painted cases ("painted-...") are bare skin, which
+ *   wears a cause's hand-painted design.
  * - merge: deposits on one surface of the case's template. Each of its "deposits", list(cause, material, level,
  *   variant), is drawn by dirt_rasterise() at the case's "side" and packed and unpacked. Then dirt_merge() merges them
  *   with their materials. For each direction, "dir <letter>", one grid of roles and one grid of each pixel's material.
@@ -102,16 +105,17 @@
  * - reach: the limbs a general cause reaches in a material (dirt_cause_reach() of its "cause" and its "material", with
  *   its "colour" for slime). One line "limbs <glyphs>", one glyph per limb in DIRT_LIMB_* order, as the surface grids
  *   write them, or "limbs none".
- * - canvas: a general deposit on a whole canvas (dirt_canvas_rasterise()): its "cause" in its "material" at its
- *   "level", "variant" and "side", on its "canvas" as its "surface". For each direction, "dir <letter>" and one grid of
- *   roles, the canvas's size.
+ * - canvas: a general deposit's field on a whole canvas (/datum/dirt_canvas_field): its "cause" in its "material" at
+ *   its "level", "variant" and "side", on its "canvas" as its "surface", fur or cloth. For each direction, "dir
+ *   <letter>" and one grid of roles, the canvas's size.
  * - tail, wing, shape, splat: its "cause" in its "material" at its "level", "variant" and, but for a splat, "side",
  *   on a shape in the corpus's "shapes" (dirt_parity_shape_mask()). A tail is drawn by dirt_tail_rasterise(), with
  *   the floor its "floor" pixels under the canvas's top row. A wing is drawn by dirt_wing_rasterise(), a shape by
  *   dirt_shape_rasterise() on its "surface", and a splat by dirt_splat_rasterise() as the kind of shape its "on" names.
  *   For each direction, "dir <letter>" and one grid of roles on the shape's canvas.
- * - taur_coat: a contact coat (dirt_taur_coat()) of its "cause" in its "material" at its "level" and "variant" on a taur
- *   kind in the corpus's "taurs". For each direction, "dir <letter>" and one grid of roles, 64 across.
+ * - taur_coat: a contact coat (/datum/dirt_canvas_field/taur_coat) of its "cause" in its "material" at its "level" and
+ *   "variant" on a taur kind in the corpus's "taurs". For each direction, "dir <letter>" and one grid of roles, 64
+ *   across.
  * - blood_seeds: where a worn blood stain's "state" meets the taur waist crop (dirt_blood_seeds()). For each direction,
  *   "dir <letter>", then "seeds" and each tile column's stain pixel on the crop's last row as "<column>:<alpha>". Then
  *   "near" and the columns the stain reaches in the crop's last two rows. Either list is "none" if it's empty.
@@ -224,8 +228,16 @@
 		if("deposit")
 			var/datum/dirt_template/template = dirt_parity_template(case_data["template"], corpus, templates)
 			var/datum/dirt_material/material = dirt_material(case_data["material"], case_data["colour"])
+			// the directions share the deposit's features and noise, as a mask job's do
+			var/alist/level_features = alist()
+			var/alist/samples = alist()
 			for(var/letter, direction in DIRT_PARITY_DIRECTIONS)
-				var/datum/dirt_pixels/raster = dirt_rasterise(case_data["cause"], material, case_data["level"], case_data["variant"], case_data["side"], case_data["surface"], template.surfaces[direction], !!case_data["painted"])
+				var/datum/dirt_surface/surface = template.surfaces[direction]
+				var/datum/dirt_pixels/raster
+				if(dirt_coverage_cause(case_data["cause"]))
+					raster = dirt_parity_field(new /datum/dirt_canvas_field/body(case_data["cause"], material, case_data["level"], case_data["variant"], case_data["side"], case_data["surface"], surface, !!case_data["painted"], level_features), samples)
+				else
+					raster = dirt_rasterise(case_data["cause"], material, case_data["level"], case_data["variant"], case_data["side"], case_data["surface"], surface, !!case_data["painted"], level_features, samples)
 				raster = dirt_pixels_from_drawn(raster.drawn(), raster.width, raster.height)
 				lines += "dir [letter]"
 				lines += raster.grid_text()
@@ -279,8 +291,9 @@
 			lines += "limbs [glyphs || "none"]"
 		if("canvas")
 			var/datum/dirt_material/material = dirt_material(case_data["material"], case_data["colour"])
+			var/alist/samples = alist()
 			for(var/letter, direction in DIRT_PARITY_DIRECTIONS)
-				var/datum/dirt_pixels/raster = dirt_canvas_rasterise(case_data["cause"], material, case_data["level"], case_data["variant"], case_data["canvas"], direction, case_data["surface"], case_data["side"])
+				var/datum/dirt_pixels/raster = dirt_parity_field(new /datum/dirt_canvas_field(case_data["cause"], material, case_data["level"], case_data["variant"], case_data["canvas"], direction, case_data["surface"], case_data["side"]), samples)
 				lines += "dir [letter]"
 				lines += raster.grid_text()
 		if("tail", "wing", "shape", "splat")
@@ -329,8 +342,9 @@
 		if("taur_coat")
 			var/datum/dirt_material/material = dirt_material(case_data["material"], case_data["colour"])
 			var/datum/dirt_taur_source/taur_source = dirt_parity_taur(corpus["taurs"][case_data["taur"]])
+			var/alist/samples = alist()
 			for(var/letter, direction in DIRT_PARITY_DIRECTIONS)
-				var/datum/dirt_pixels/raster = dirt_taur_coat(taur_source, case_data["cause"], material, case_data["level"], case_data["variant"], direction)
+				var/datum/dirt_pixels/raster = dirt_parity_field(new /datum/dirt_canvas_field/taur_coat(taur_source, case_data["cause"], material, case_data["level"], case_data["variant"], direction), samples)
 				lines += "dir [letter]"
 				lines += raster.grid_text()
 		if("hair")
@@ -382,6 +396,22 @@
 		else
 			return null
 	return jointext(lines, "\n") + "\n"
+
+/**
+ * Returns a general deposit's field, drawn a band a piece as a mask job draws it. A case's directions share one table
+ * of its noise, as a job's do (/datum/dirt_mask_job/proc/field_for()), so each later direction reads what an earlier
+ * one sampled.
+ *
+ * Arguments:
+ * - field: The field in one direction, not drawn yet.
+ * - samples: The case's noise so far, filled here.
+ */
+/proc/dirt_parity_field(datum/dirt_canvas_field/field, alist/samples)
+	RETURN_TYPE(/datum/dirt_pixels)
+	field.samples = samples
+	while(!dirt_canvas_field_band(field))
+		continue
+	return field.merged
 
 /**
  * Returns the parts a body case places under or over its surface in one facing. Each entry of its "under_parts" or

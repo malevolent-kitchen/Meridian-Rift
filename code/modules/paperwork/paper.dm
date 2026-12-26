@@ -68,6 +68,10 @@
 
 	/// Assoc Lazylist of REF()s to mobs that are viewing the paper while holding a writing tool to what that tool's writing implement details are
 	VAR_FINAL/list/writers
+	// APHELION EDIT ADDITION START
+	/// A ghost can examine and click the same paper while its first window is still opening.
+	VAR_FINAL/list/opening_readers
+	// APHELION EDIT ADDITION END
 
 /obj/item/paper/Initialize(mapload)
 	. = ..()
@@ -509,6 +513,10 @@ GAME_VERB_SRC(/obj/item/paper, rename, usr, "Rename paper", null)
 	)
 
 /obj/item/paper/ui_interact(mob/user, datum/tgui/ui)
+	// APHELION EDIT ADDITION START
+	if(user in opening_readers)
+		return
+	// APHELION EDIT ADDITION END
 	if(!user.client) //bro stop trying to open UI on AI man ur gonna drive me nuts man comeon man
 		return
 	if(resistance_flags & ON_FIRE)
@@ -520,7 +528,12 @@ GAME_VERB_SRC(/obj/item/paper, rename, usr, "Rename paper", null)
 			add_writer(user, writing_info, update = FALSE)
 
 		ui = new(user, src, "PaperSheet", name)
-		if(!ui.open())
+		// APHELION EDIT ADDITION START - open() can sleep before the UI is registered.
+		LAZYADD(opening_readers, user)
+		var/opened = ui.open()
+		LAZYREMOVE(opening_readers, user)
+		// APHELION EDIT ADDITION END
+		if(!opened) // APHELION EDIT CHANGE - ORIGINAL: if(!ui.open())
 			ui_close(user)
 			return
 		/**

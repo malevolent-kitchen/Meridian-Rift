@@ -1,6 +1,7 @@
 /// Checks that the length of the initial contents of a closet doesn't exceed its storage capacity.
 /// Also checks that nothing inside that isn't immediate is a steal objective.
 /datum/unit_test/closet_contents
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 
 /datum/unit_test/closet_contents/Run()
 	var/list/all_closets = subtypesof(/obj/structure/closet)
@@ -25,6 +26,7 @@
 		for (var/obj/item/item in closet.contents - immediate_contents)
 			if (item.type in GLOB.steal_item_handler.objectives_by_path)
 				TEST_FAIL("[closet_type] contains a steal objective [item.type] in PopulateContents(). Move it to populate_contents_immediate().")
+		qdel(closet) // APHELION EDIT ADDITION - Only one populated closet is needed at a time
 
 /// Tests whether two closet subtypes(body_bag & crate) successfully perform their functions, and their parent's.
 /datum/unit_test/closet_opening

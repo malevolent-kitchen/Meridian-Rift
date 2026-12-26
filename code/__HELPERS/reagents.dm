@@ -183,10 +183,19 @@
 
 ///Returns reagent datum from reagent name string
 /proc/get_chem_id(chem_name)
+	/* // APHELION EDIT REMOVAL START - Avoid normalizing the query and looking up the prototype again for every reagent
 	for(var/X in GLOB.chemical_reagents_list)
 		var/datum/reagent/R = GLOB.chemical_reagents_list[X]
 		if(ckey(chem_name) == ckey(LOWER_TEXT(R.name)))
 			return X
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Keep the first matching reagent in registry order
+	var/search_key = ckey(chem_name)
+	for(var/reagent_type, prototype in GLOB.chemical_reagents_list)
+		var/datum/reagent/reagent = prototype
+		if(search_key == ckey(LOWER_TEXT(reagent.name)))
+			return reagent_type
+	// APHELION EDIT ADDITION END
 
 /proc/reagent_paths_list_to_text(list/reagents, addendum)
 	var/list/temp = list()

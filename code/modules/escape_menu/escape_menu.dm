@@ -44,6 +44,11 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 		inline_css = file("tgui/public/tgui-escape-menu.bundle.css"),
 		inline_js = file("tgui/public/tgui-escape-menu.bundle.js"),
 	)
+	// APHELION EDIT ADDITION START - Window initialization waits for a client response.
+	if(QDELETED(client))
+		qdel(src)
+		return
+	// APHELION EDIT ADDITION END
 	window.send_asset(get_asset_datum(/datum/asset/simple/namespaced/escape_menu_font))
 	window.send_asset(get_asset_datum(/datum/asset/simple/namespaced/escape_menu_sounds))
 	window.send_asset(get_asset_datum(/datum/asset/spritesheet/escape_menu_icons))
@@ -67,11 +72,16 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 	return ..()
 
 /datum/escape_menu/process(seconds_per_tick)
+	// APHELION EDIT ADDITION START - The feedback query can finish after the client disconnects.
+	var/list/admins = build_admin_list()
+	if(QDELETED(src))
+		return
+	// APHELION EDIT ADDITION END
 	send_update(list(
 		"serverTime" = server_timestamp(format = "hh:mm:ss"),
 		"shiftTime" = (SSticker.round_start_time == 0) ? "Pre-Game" : round_timestamp(),
 		"timeDilation" = "[round(SStime_track.time_dilation_current, 1)]",
-		"admins" = build_admin_list(),
+		"admins" = admins, // APHELION EDIT CHANGE - ORIGINAL: "admins" = build_admin_list(),
 		"players" = build_player_list(),
 		"ignoredOffline" = build_ignored_offline(),
 	))
@@ -109,6 +119,11 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 	))
 
 /datum/escape_menu/proc/send_init()
+	// APHELION EDIT ADDITION START - The feedback query can finish after the client disconnects.
+	var/list/admins = build_admin_list()
+	if(QDELETED(src))
+		return
+	// APHELION EDIT ADDITION END
 	var/list/resources = list()
 
 	var/githuburl = CONFIG_GET(string/githuburl)
@@ -150,7 +165,7 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 		"canAdminHelp" = (/client/verb/adminhelp in client?.verbs),
 		"canSeeNotes" = CONFIG_GET(flag/see_own_notes),
 		"hasTicketNotification" = !isnull(client?.current_ticket) && !client.current_ticket.player_replied,
-		"admins" = build_admin_list(),
+		"admins" = admins, // APHELION EDIT CHANGE - ORIGINAL: "admins" = build_admin_list(),
 		"players" = build_player_list(),
 		"ignoredOffline" = build_ignored_offline(),
 		"resources" = resources,
@@ -160,13 +175,28 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 /datum/escape_menu/proc/build_admin_list()
 	var/list/result = list()
 	for(var/client/admin as anything in GLOB.admins)
+		/* // APHELION EDIT REMOVAL START
 		if(admin.holder?.fakekey && !client?.holder)
 			continue
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - The admin may disconnect or change identity during the query.
+		var/datum/admins/holder = admin?.holder
+		var/feedback_link = holder?.feedback_link()
+		if(!holder || admin?.holder != holder || (holder.fakekey && !client?.holder))
+			continue
+		// APHELION EDIT ADDITION END
 		result += list(list(
 			"ckey" = admin.ckey,
+			/* // APHELION EDIT REMOVAL START
 			"displayName" = admin.holder?.fakekey || admin.ckey,
 			"rank" = admin.holder?.rank_names(),
 			"feedbackLink" = admin.holder?.feedback_link(),
+			*/ // APHELION EDIT REMOVAL END
+			// APHELION EDIT ADDITION START
+			"displayName" = holder.fakekey || admin.ckey,
+			"rank" = holder.rank_names(),
+			"feedbackLink" = feedback_link,
+			// APHELION EDIT ADDITION END
 			"ping" = round(admin.avgping, 1),
 			"ignored" = (admin.ckey in client?.prefs?.ignoring),
 			"isSelf" = (admin.ckey == client?.ckey),

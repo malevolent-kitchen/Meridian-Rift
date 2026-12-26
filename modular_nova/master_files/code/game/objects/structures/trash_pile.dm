@@ -18,6 +18,8 @@
 
 /obj/structure/trash_pile/Initialize(mapload)
 	. = ..()
+	if(icon_state != "randompile")
+		return
 	icon_state = pick(
 		"pile1",
 		"pile2",
@@ -32,7 +34,16 @@
 		"brokecomp",
 	)
 
+/// Hidden items and people can still be found after a visitor has collected their loot.
+/obj/structure/trash_pile/proc/can_search(mob/user)
+	if(length(contents) || !(user.ckey in searchedby))
+		return TRUE
+	balloon_alert(user, "already searched!")
+	return FALSE
+
 /obj/structure/trash_pile/proc/do_search(mob/user)
+	if(!can_search(user))
+		return
 	if(contents.len) // There's something hidden
 		var/atom/hidden_atom = contents[contents.len] // Get the most recent hidden thing
 		if(istype(hidden_atom, /mob/living))
@@ -44,14 +55,9 @@
 			balloon_alert(user, "found something!")
 			hidden_item.forceMove(src.loc)
 	else
-		// You already searched this one bruh
-		if(user.ckey in searchedby)
-			balloon_alert(user, "already searched!")
-		// You found an item!
-		else
-			produce_alpha_item()
-			balloon_alert(user, "found something!")
-			searchedby += user.ckey
+		produce_alpha_item(user)
+		balloon_alert(user, "found something!")
+		searchedby[user.ckey] = world.time
 
 /obj/structure/trash_pile/attack_hand(mob/user)
 	// Human mob
@@ -66,7 +72,7 @@
 		return ..()
 
 // Random lists
-/obj/structure/trash_pile/proc/produce_alpha_item()
+/obj/structure/trash_pile/proc/produce_alpha_item(mob/user)
 	var/lootspawn = pick_weight(GLOB.maintenance_loot)
 	while(islist(lootspawn))
 		lootspawn = pick_weight(lootspawn)
@@ -83,7 +89,7 @@
 /obj/structure/trash_pile/proc/eject_mob(mob/living/hidden_mob)
 	hidden_mob.forceMove(src.loc)
 	playsound(hidden_mob.loc, 'sound/machines/chime.ogg', 50, FALSE, -5)
-	hidden_mob.do_alert_animation(hidden_mob)
+	hidden_mob.do_alert_animation()
 
 /obj/structure/trash_pile/proc/do_dive(mob/user)
 	if(contents.len)

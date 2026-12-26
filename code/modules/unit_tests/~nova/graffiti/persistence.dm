@@ -356,7 +356,13 @@ GLOBAL_LIST(graffiti_test_room)
 	var/obj/effect/decal/cleanable/crayon/custom/decal = graffiti_tile_decal(turfs[1])
 	TEST_ASSERT(decal, "Graffiti must make a decal on its wall.")
 	TEST_ASSERT_EQUAL(SSgraffiti.admin_rows(null, "area", 1)["total"], 2, "The admin panel must list both placements.")
-	decal.wash(CLEAN_TYPE_LIGHT_DECAL)
+	var/datum/reagent/space_cleaner/cleaner = GLOB.chemical_reagents_list[/datum/reagent/space_cleaner]
+	cleaner.expose_obj(decal, 5, VAPOR)
+	TEST_ASSERT(!QDELETED(decal) && SSgraffiti.shown[first] == decal, "Cleaner vapor must leave the wall's placement intact.")
+	var/mob/living/carbon/human/consistent/janitor = allocate(/mob/living/carbon/human/consistent, get_step(turfs[1], SOUTH))
+	var/obj/item/soap/soap = allocate(/obj/item/soap)
+	janitor.put_in_active_hand(soap, forced = TRUE)
+	click_wrapper(janitor, turfs[1])
 	var/list/listed = SSgraffiti.admin_rows(null, "area", 1)["rows"]
 	TEST_ASSERT(length(listed) == 1 && listed[1]["pid"] == "graffiti_test-broken", "The admin panel must stop listing washed graffiti at once: [json_encode(listed)]")
 	var/turf/wall = turfs[2]
@@ -767,6 +773,39 @@ GLOBAL_LIST(graffiti_test_room)
  * Puts the registry back and deletes the test's files.
  */
 /datum/unit_test/graffiti_static_station_only/Destroy()
+	graffiti_registry_test_end()
+	return ..()
+
+/// A spill can wash an entire tile, including stencils. Only a deliberate scrub removes custom graffiti.
+/datum/unit_test/graffiti_manual_cleaning/Run()
+	graffiti_registry_test_begin("data/graffiti_test/manual_cleaning.json")
+	var/turf/floor = get_step(graffiti_test_walls(1)[1], SOUTH)
+	var/packed = SSgraffiti.add_placement(floor, graffiti_test_art(1), "graffiti_test", "Jane Doe")
+	var/obj/effect/decal/cleanable/crayon/custom/decal = SSgraffiti.shown[packed]
+	TEST_ASSERT(decal, "The test needs a painted floor.")
+	var/obj/effect/decal/cleanable/crayon/stencil = allocate(/obj/effect/decal/cleanable/crayon, floor)
+	var/mob/living/basic/bot/cleanbot/bot = allocate(/mob/living/basic/bot/cleanbot, get_step(floor, EAST))
+	bot.janitor_mode_flags |= CLEANBOT_CLEAN_DRAWINGS
+	var/datum/target_source/cleanbot_cleanables/scan = GET_TARGET_SOURCE(/datum/target_source/cleanbot_cleanables)
+	var/list/targets = scan.collect_candidates(bot, bot.ai_controller, 2)
+	TEST_ASSERT((stencil in targets) && !(decal in targets), "A cleanbot set to drawings must target only the ordinary stencil.")
+	var/datum/reagent/space_cleaner/cleaner = GLOB.chemical_reagents_list[/datum/reagent/space_cleaner]
+	cleaner.expose_turf(floor, 5)
+	TEST_ASSERT(QDELETED(stencil) && !QDELETED(decal), "Space cleaner must remove the stencil and leave the custom art.")
+	floor.wash(CLEAN_SCRUB)
+	floor.wash(CLEAN_ALL, TRUE)
+	TEST_ASSERT(SSgraffiti.shown[packed] == decal && !QDELETED(decal), "A mop, bot or rain must leave the custom art.")
+	var/mob/living/carbon/human/consistent/janitor = allocate(/mob/living/carbon/human/consistent, floor)
+	var/obj/item/rag/rag = allocate(/obj/item/rag)
+	janitor.put_in_active_hand(rag, forced = TRUE)
+	rag.blood_level = 10
+	click_wrapper(janitor, decal)
+	TEST_ASSERT(!QDELETED(decal), "A rag too dirty to scrub must leave the paint intact.")
+	rag.blood_level = 0
+	click_wrapper(janitor, decal)
+	TEST_ASSERT(QDELETED(decal) && !(packed in SSgraffiti.placements), "Scrubbing the decal directly with a rag must remove it from the registry.")
+
+/datum/unit_test/graffiti_manual_cleaning/Destroy()
 	graffiti_registry_test_end()
 	return ..()
 

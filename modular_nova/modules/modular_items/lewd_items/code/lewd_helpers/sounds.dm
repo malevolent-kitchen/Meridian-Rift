@@ -66,9 +66,11 @@
 		if(below_turf && istransparentturf(turf_source))
 			listeners += get_hearers_in_view(maxdistance, below_turf)
 
+	var/datum/preference/entry = GLOB.preference_entries[pref_to_check]
 	for(var/mob/listening_mob in listeners)
-		var/checked_pref = listening_mob?.client?.prefs?.read_preference(pref_to_check)
-		if(!checked_pref) // pref is disabled or 0 in the case of volume
+		var/datum/preferences/prefs = listening_mob.client?.prefs
+		var/checked_pref = prefs?.read_preference(pref_to_check)
+		if(!checked_pref || !entry.is_applicable(prefs))
 			continue
 
 		/// volume modifier--for radio noise only currently--can be different for each client based on their radio sound pref.

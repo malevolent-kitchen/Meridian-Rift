@@ -295,11 +295,25 @@ SUBSYSTEM_DEF(air)
 	new_packet[SSAIR_REBUILD_QUEUE] = list(starting_point)
 	expansion_queue += list(new_packet)
 
+/* // APHELION EDIT REMOVAL START
 /datum/controller/subsystem/air/proc/remove_from_expansion(datum/pipeline/line)
 	for(var/list/packet in expansion_queue)
 		if(packet[SSAIR_REBUILD_PIPELINE] == line)
 			expansion_queue -= packet
 			return
+*/ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START - Preserve unfinished work when a live network absorbs a rebuild.
+/datum/controller/subsystem/air/proc/remove_from_expansion(datum/pipeline/line, datum/pipeline/replacement)
+	for(var/list/packet in expansion_queue)
+		if(packet[SSAIR_REBUILD_PIPELINE] != line)
+			continue
+		if(replacement)
+			packet[SSAIR_REBUILD_PIPELINE] = replacement
+			replacement.building = TRUE
+		else
+			expansion_queue -= list(packet)
+		return
+// APHELION EDIT ADDITION END
 
 /datum/controller/subsystem/air/proc/process_atoms(resumed = FALSE)
 	if(!resumed)
@@ -450,6 +464,7 @@ SUBSYSTEM_DEF(air)
 			var/obj/machinery/atmospherics/pipe/item = considered_device
 			if(net.members.Find(item))
 				continue
+			/* // APHELION EDIT REMOVAL START
 			if(item.parent)
 				var/static/pipenetwarnings = 10
 				if(pipenetwarnings > 0)
@@ -457,6 +472,12 @@ SUBSYSTEM_DEF(air)
 					pipenetwarnings--
 					if(pipenetwarnings == 0)
 						log_mapping("build_pipeline(): further messages about pipenets will be suppressed")
+			*/ // APHELION EDIT REMOVAL END
+			// APHELION EDIT ADDITION START - Construction can bridge a pending rebuild to a live network.
+			if(item.parent)
+				net.merge(item.parent)
+				continue
+			// APHELION EDIT ADDITION END
 
 			net.members += item
 			border += item
@@ -797,11 +818,19 @@ GLOBAL_LIST_EMPTY(colored_images)
 	else // if we do not have a temp in the new gas mix lets assume room temp.
 		canonical_mix.temperature = T20C
 	var/list/cached_moles = canonical_mix.moles
+	/* // APHELION EDIT REMOVAL START
 	for(var/id in gas)
 		var/path = id
 		if(!ispath(path))
 			path = gas_id2path(path) //a lot of these strings can't have embedded expressions (especially for mappers), so support for IDs needs to stick around
 		cached_moles[path] = text2num(gas[id])
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Only store registered gases.
+	for(var/id, value in gas)
+		var/path = gas_id2path(id)
+		if(path)
+			cached_moles[path] = text2num(value)
+	// APHELION EDIT ADDITION END
 
 	if(istype(canonical_mix, /datum/gas_mixture/immutable))
 		return canonical_mix

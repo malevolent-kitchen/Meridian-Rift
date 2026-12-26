@@ -15,7 +15,10 @@ import {
   abortUiSnapshot,
   acknowledgeUiSnapshot,
   cancelUiSnapshot,
+  offerPastedImage,
+  requestPastedPreview,
   requestUiSnapshot,
+  withdrawPastedImage,
 } from './controller';
 import * as snapshot from './dom-snapshot';
 import { say } from './strings';
@@ -129,6 +132,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  withdrawPastedImage();
   act(() => cancelUiSnapshot());
   sent.mockRestore();
   render.mockRestore();
@@ -286,6 +290,82 @@ test('a stuck drawing that finishes late while a newer one draws sends nothing, 
   expect(render.mock.calls.length).toBe(2);
   expect(sent.mock.calls).toEqual([
     ['bug-report/capture-ready', { nonce: 'live' }],
+  ]);
+});
+
+test('only the matching paste opens a preview, once, and Escape restores focus without sending pixels', async () => {
+  store.set(configAtom, {
+    ...store.get(configAtom),
+    interface: { name: 'BugReport' } as Config['interface'],
+  });
+  const winset = spyOn(Byond, 'winset');
+  const control = document.createElement('button');
+  document.body.appendChild(control);
+  control.focus();
+  const old = offerPastedImage(sized());
+  const image = sized();
+  const pasteId = offerPastedImage(image);
+  const request = { nonce: 'paste', chunk: 4, limit: 64, pasteId };
+  try {
+    await act(async () => {
+      await requestPastedPreview({ ...request, nonce: 'late', pasteId: old });
+    });
+    expect(overlayUp()).toBe(false);
+    await act(async () => {
+      await requestPastedPreview(request);
+    });
+    expect(document.querySelector('[role=dialog] canvas') === image).toBe(true);
+    expect(shown().includes(say('ov.pasteText'))).toBe(true);
+    expect(winset).not.toHaveBeenCalled();
+    press('Escape');
+    expect(document.activeElement === control).toBe(true);
+    await act(async () => {
+      await requestPastedPreview({ ...request, nonce: 'again' });
+    });
+    expect(overlayUp()).toBe(false);
+    expect(render).not.toHaveBeenCalled();
+    expect(sent.mock.calls).toEqual([
+      ['bug-report/capture-cancel', { nonce: 'late', reason: 'cancelled' }],
+      ['bug-report/capture-ready', { nonce: 'paste' }],
+      ['bug-report/capture-cancel', { nonce: 'paste', reason: 'cancelled' }],
+      ['bug-report/capture-cancel', { nonce: 'again', reason: 'cancelled' }],
+    ]);
+  } finally {
+    winset.mockRestore();
+    control.remove();
+  }
+});
+
+test('a reply after leaving Pictures releases the server slot immediately', async () => {
+  const pasteId = offerPastedImage(sized());
+  withdrawPastedImage();
+  await act(async () => {
+    await requestPastedPreview({ nonce: 'left', chunk: 4, limit: 64, pasteId });
+  });
+  expect(overlayUp()).toBe(false);
+  expect(render).not.toHaveBeenCalled();
+  expect(sent.mock.calls).toEqual([
+    ['bug-report/capture-cancel', { nonce: 'left', reason: 'cancelled' }],
+  ]);
+});
+
+test('another interface cannot preview a pasted image', async () => {
+  const pasteId = offerPastedImage(sized());
+  await act(async () => {
+    await requestPastedPreview({
+      nonce: 'elsewhere',
+      chunk: 4,
+      limit: 64,
+      pasteId,
+    });
+  });
+  expect(overlayUp()).toBe(false);
+  expect(render).not.toHaveBeenCalled();
+  expect(sent.mock.calls).toEqual([
+    [
+      'bug-report/capture-cancel',
+      { nonce: 'elsewhere', reason: 'not_allowed' },
+    ],
   ]);
 });
 

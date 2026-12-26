@@ -56925,6 +56925,7 @@
 "lAs" = (
 /obj/structure/rack/shelf,
 /obj/item/gun_maintenance_supplies,
+/obj/effect/spawner/random/maintenance,
 /turf/open/floor/plating,
 /area/station/maintenance/fore/upper)
 "lAB" = (
@@ -64592,10 +64593,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/iron,
 /area/station/security/checkpoint/escape)
-"ncJ" = (
-/obj/effect/spawner/random/maintenance,
-/turf/closed/wall/r_wall,
-/area/station/maintenance/fore/upper)
 "ncN" = (
 /obj/structure/easel,
 /obj/item/canvas/twentythree_twentythree{
@@ -229642,7 +229639,7 @@ ulx
 ulx
 ulx
 ulx
-ncJ
+fKg
 lAs
 qIh
 elN

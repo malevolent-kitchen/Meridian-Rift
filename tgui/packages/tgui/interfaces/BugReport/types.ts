@@ -17,6 +17,7 @@ export type ReportLimits = {
   reports: number;
   sends: number;
   uploads: number;
+  uploadBytes: number;
 };
 
 export type ReportChoice = { value: string; label: string; icon?: string };

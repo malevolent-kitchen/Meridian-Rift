@@ -279,11 +279,14 @@ The unit tests:
 
 #### Reviewing a manifest change
 
-`bulge_manifest` fails when a family's data, a sheet or a listed garment's own definition changes, and writes what it
-found to `data/bulge_manifest.txt`. Before copying that over the committed file:
+`bulge_manifest` fails when a family's data, a sheet or a listed garment's own definition changes.
+The failed job's summary lists the edits to `code/modules/unit_tests/~nova/bulge_manifest.txt`.
 
-1. Diff the two. On a garment line, a new worn file or state is a re-sprite, `groin=0` means the garment no longer
-   covers the groin (no bulge), a new `gags=` or `colours=` changes the colour the cloth is sampled from.
-2. Look at it in game: dress a character in the garment, soft, half hard and hard, and compare its bulge with the
-   old sprite's. For a family or sheet line, check the looks it changes.
-3. Then copy the file over and commit it with the change, saying what was reviewed.
+1. Compare each edit with the committed entry. A new worn file or state changes the sprite. The `digi=` field
+   identifies the digitigrade sheet. Changes to `gags=`, `gags_digi=` or `colours=` affect the sampled cloth colour.
+   With `groin=0` the garment no longer covers the groin, so it shows no bulge.
+2. Dress a character in the garment and compare the old and new sprites in game at soft, half hard and hard.
+   For a family or sheet change, check the affected outfits. Fix unintended changes at the source and rerun the test.
+3. Apply the listed edits in order. For a large change, you can instead copy `data/bulge_manifest.txt` from a local
+   `dm-test` run over the committed file. Review the diff, recompile and rerun the test, then commit the manifest
+   with the change and say what you reviewed.

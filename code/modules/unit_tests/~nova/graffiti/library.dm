@@ -88,8 +88,7 @@
 	TEST_ASSERT_EQUAL(graffiti_encode_piece(library.piece(imported)), text, "An imported piece must export to the text it came from.")
 	var/list/cases = list("broken JSON" = copytext(text, 1, -1))
 	var/list/raw = graffiti_test_piece()
-	// repeat_string() is quadratic, so the long text is built from 64-character blocks.
-	raw["description"] = repeat_string(GRAFFITI_PIECE_MAX_BYTES / 64, repeat_string(64, "x"))
+	raw["description"] = repeat_string(GRAFFITI_PIECE_MAX_BYTES, "x")
 	cases["an oversized file"] = json_encode(raw)
 	raw = graffiti_test_piece()
 	raw["format"] = "aphelion-custom-style"

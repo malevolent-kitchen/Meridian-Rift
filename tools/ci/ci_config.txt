@@ -6,3 +6,6 @@ FEEDBACK_TABLEPREFIX
 FEEDBACK_LOGIN root
 FEEDBACK_PASSWORD
 AUXTOOLS_ENABLED
+
+## Match the station config so random decay can't damage the map before validation.
+SSDECAY_DISABLED

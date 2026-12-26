@@ -92,7 +92,11 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 /datum/unit_test/Destroy()
 	QDEL_LIST(allocated)
 	// clear the test area
-	for (var/turf/turf in Z_TURFS(run_loc_floor_bottom_left.z))
+	for (var/turf/turf as anything in Z_TURFS(run_loc_floor_bottom_left.z)) // APHELION EDIT CHANGE - ORIGINAL: for (var/turf/turf in Z_TURFS(run_loc_floor_bottom_left.z))
+		// APHELION EDIT ADDITION START - Nearly all of these turfs are empty
+		if (!length(turf.contents))
+			continue
+		// APHELION EDIT ADDITION END
 		for (var/content in turf.contents)
 			if (istype(content, /obj/effect/landmark))
 				continue
@@ -410,6 +414,18 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 
 	var/list/tests_to_run = list()
 	var/list/focused_tests = list()
+	// APHELION EDIT ADDITION START - Split tests across CI jobs and leave simulations to local runs
+	var/skipped_flags = NONE
+	if (world.GetConfig("env", "GITHUB_ACTIONS"))
+		skipped_flags = UNIT_TEST_NORMAL_BUILD_ONLY | UNIT_TEST_OPTIMIZED_BUILD_ONLY | UNIT_TEST_LOCAL_ONLY
+#ifdef DEPLOY_PROC_OPTIMIZATIONS
+		skipped_flags &= ~UNIT_TEST_OPTIMIZED_BUILD_ONLY
+#else
+		// The map filter below sends tests skipped by the primary map to the secondary.
+		if (SSmapping.current_map.is_unit_test_map || (primary_unit_test_map && is_secondary_unit_test_map))
+			skipped_flags &= ~UNIT_TEST_NORMAL_BUILD_ONLY
+#endif
+	// APHELION EDIT ADDITION END
 	for (var/datum/unit_test/potential_test as anything in subtypesof(/datum/unit_test))
 // if you're doing this locally, do ALL of it
 // otherwise, we gotta split em up
@@ -427,6 +443,10 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 		if (potential_test::test_flags & UNIT_TEST_FOCUS)
 			focused_tests += potential_test
 			continue
+		// APHELION EDIT ADDITION START - Leave it to the job it's meant for
+		if (potential_test::test_flags & skipped_flags)
+			continue
+		// APHELION EDIT ADDITION END
 		tests_to_run += potential_test
 	if(length(focused_tests))
 		tests_to_run = focused_tests

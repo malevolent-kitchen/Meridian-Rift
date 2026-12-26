@@ -2417,8 +2417,15 @@
 	return ..()
 
 /datum/reagent/colorful_reagent/Destroy()
+	/* // APHELION EDIT REMOVAL START
 	LAZYREMOVE(SSticker.round_end_events, color_callback) //Prevents harddels during roundstart
 	color_callback = null //Fly free little callback
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Cancel the pending OnRoundstart callback before it can retain the reagent.
+	if(color_callback)
+		LAZYREMOVE(SSticker.round_start_events, color_callback)
+		color_callback = null
+	// APHELION EDIT ADDITION END
 	return ..()
 
 /datum/reagent/colorful_reagent/proc/UpdateColor()

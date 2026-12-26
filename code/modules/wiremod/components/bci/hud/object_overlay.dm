@@ -121,6 +121,7 @@
 		null,
 		owner,
 	)
+	alt_appearance.reposition_with_holder = FALSE // APHELION EDIT ADDITION - Preserve the circuit's offsets
 	alt_appearance.show_to(owner)
 
 	active_overlays[REF(target_atom)] = alt_appearance

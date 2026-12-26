@@ -16,6 +16,7 @@
 	parent_type = /datum/unit_test/dirt_test
 	// a monkey's, a lizard's and a one-armed body's templates, and many bodies' masks made start to end
 	priority = TEST_LONGER
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY
 	/// What a check put in SSdirt's caches under the keys real requests use, each list(cache, key), until
 	/// forget_planted().
 	var/list/planted = list()
@@ -1113,7 +1114,8 @@
 	var/list/sprites = list()
 	var/list/sprite_frames = list()
 	for(var/image/sprite as anything in body.drawn_limb_icons(zone))
-		if(!findtextEx("[sprite.icon_state]", "wagging"))
+		// an emissive blocker repeats its sprite
+		if(sprite.plane != FLOAT_PLANE || !findtextEx("[sprite.icon_state]", "wagging"))
 			continue
 		sprites += icon(sprite.icon, sprite.icon_state)
 		var/list/delays

@@ -172,24 +172,20 @@
 	if(gloves)
 		update_worn_gloves()
 
-/**
- * Refits the worn clothing of a body a fitness arm, leg or chest above the Normal size is attached to: attaching a leg redraws
- * only the uniform and suit, an arm only the gloves, and a chest none of them.
- */
+/// Wait for the new chest to choose the uniform cut and clear any fit from the old chest.
 /obj/item/bodypart/try_attach_limb(mob/living/carbon/new_limb_owner, special, lazy)
 	. = ..()
-	if(. && !lazy && muscle_size && ishuman(new_limb_owner) && (body_zone in GLOB.fitness_zones))
+	if(!. || lazy || !ishuman(new_limb_owner))
+		return
+	if(body_zone == BODY_ZONE_CHEST || (muscle_size && (body_zone in GLOB.limb_zones)))
 		var/mob/living/carbon/human/wearer = new_limb_owner
 		wearer.refit_worn_clothing()
 
-/**
- * Refits the worn clothing of a body a fitness arm, leg or chest above the Normal size comes off, whether lost or swapped for
- * another limb.
- */
+/// Arms and legs can come off without a replacement.
 /obj/item/bodypart/drop_limb(special, dismembered, move_to_floor = TRUE)
 	var/mob/living/carbon/human/wearer = owner
 	. = ..()
-	if(muscle_size && ishuman(wearer) && !QDELETED(wearer) && (body_zone in GLOB.fitness_zones))
+	if(muscle_size && ishuman(wearer) && !QDELETED(wearer) && (body_zone in GLOB.limb_zones))
 		wearer.refit_worn_clothing()
 
 #undef WORN_FIT_BODYSHAPES

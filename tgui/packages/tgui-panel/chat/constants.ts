@@ -19,6 +19,7 @@ export const MESSAGE_TYPE_UNKNOWN = 'unknown';
 
 // Internal message type
 export const MESSAGE_TYPE_INTERNAL = 'internal';
+export const MESSAGE_TYPE_STORAGE = 'internal/storage'; // APHELION EDIT ADDITION - CHAT_SETTINGS
 
 // Must match the set of defines in code/__DEFINES/chat.dm
 export const MESSAGE_TYPE_SYSTEM = 'system';

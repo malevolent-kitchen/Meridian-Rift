@@ -5,6 +5,7 @@
  * crafted result with a spawned instance of the same type to ensure that they match.
  */
 /datum/unit_test/crafting
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 	//The object responsible for using the crafting component
 	var/atom/movable/crafter
 	//The reagent holder responsible for holding reagents that may be used in a recipe.

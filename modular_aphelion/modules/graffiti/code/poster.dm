@@ -40,11 +40,11 @@
 	. = ..()
 	if(graffiti && !graffiti["rolled"])
 		. += "Someone has sprayed graffiti over it."
+		. += span_notice("Scrub with soap or a rag to remove the graffiti.")
 		. += span_notice("It won't outlast the shift.")
 
 /**
- * Also washes the graffiti off, as cleaning takes it off a wall. A piece being painted goes with it, which ends its
- * painter's work there.
+ * Scrubbing by hand removes the graffiti and ends any painting in progress.
  *
  * Arguments:
  * - clean_types: The CLEAN_TYPE_ flags the poster is washed with.
@@ -54,7 +54,7 @@
  */
 /obj/structure/sign/poster/wash(clean_types)
 	. = ..()
-	if(!graffiti || graffiti["rolled"] || !(clean_types & CLEAN_TYPE_LIGHT_DECAL))
+	if(!graffiti || graffiti["rolled"] || !(clean_types & CLEAN_BY_HAND))
 		return
 	graffiti_painter = null
 	graffiti_base = null
@@ -188,13 +188,17 @@
  * - null: The poster shows no pixels.
  */
 /proc/graffiti_poster_look(obj/structure/sign/poster/poster)
+	return graffiti_sprite_look(poster.icon, poster.icon_state)
+
+/// One tile of artwork and its exact paintable silhouette, shared by posters and cookie icing.
+/proc/graffiti_sprite_look(icon_file, state)
 	// Icon resource and state -> look. An icon an atom was given at runtime, as a wanted poster's, is a resource of its
 	// own, with no file name, so resources go by their ref.
 	var/static/list/looks = list()
-	var/key = isfile(poster.icon) ? "\ref[poster.icon]|[poster.icon_state]" : null
+	var/key = isfile(icon_file) ? "\ref[icon_file]|[state]" : null
 	if(key && (key in looks))
 		return looks[key]
-	var/icon/source = icon(poster.icon, poster.icon_state, SOUTH, 1)
+	var/icon/source = icon(icon_file, state, SOUTH, 1)
 	var/list/rows = list()
 	var/list/outside = list()
 	var/list/colors = list()
@@ -395,7 +399,7 @@
 		log_game("[key_name(user)] ended a freehand graffiti session on a poster at [AREACOORD(surface)] without leaving paint")
 		return
 	poster.graffiti_end(src)
-	can?.use_charges(user, GRAFFITI_COST * (HAS_TRAIT(user, TRAIT_TAGGER) ? 0.5 : 1), FALSE)
+	can?.use_graffiti_paint(user)
 	graffiti_credit_painter(poster, user)
 	user.client?.give_award(/datum/award/achievement/misc/custom_graffiti_painted, user)
 	log_game("[key_name(user)] painted freehand graffiti on [poster] at [AREACOORD(surface)]")

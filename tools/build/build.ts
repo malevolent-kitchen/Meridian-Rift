@@ -8,8 +8,10 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os'; // APHELION EDIT ADDITION - DMI compression
 import path from 'node:path';
 import Bun from 'bun';
+import { isProtectedDmi, writeCutterOutput } from '../dmi/optimize.cjs'; // APHELION EDIT ADDITION - DMI compression
 import Juke from './juke/index.js';
 import { bun } from './lib/bun';
 import { DreamDaemon, DreamMaker, NamedVersionFile } from './lib/byond';
@@ -178,6 +180,7 @@ export const IconCutterTarget = new Juke.Target({
       `modular_aphelion/**/*.png.toml`,
       `modular_aphelion/**/*.dmi.toml`,
       // APHELION EDIT ADDITION END
+      'tools/dmi/optimize.cjs', // APHELION EDIT ADDITION - DMI compression
       cutter_path,
     ];
     // Alright we're gonna search out any existing toml files and convert
@@ -215,17 +218,30 @@ export const IconCutterTarget = new Juke.Target({
     ];
     return folders
       .map((file) => file.replace(`.png.toml`, '.dmi'))
-      .map((file) => file.replace(`.dmi.toml`, '.png'));
+      .map((file) => file.replace(`.dmi.toml`, '.png'))
+      .filter((file) => !isProtectedDmi(file)); // APHELION EDIT ADDITION - Juke touches or creates every declared output.
   },
   executes: async () => {
-    await Juke.exec(cutter_path, [
-      '--dont-wait',
-      '--templates',
-      'cutter_templates',
-      'icons',
-      'modular_nova', // NOVA EDIT ADDITION - Making the cutter actually work
-      'modular_aphelion', // APHELION EDIT ADDITION - Include Aphelion cutter sources
-    ]);
+    // APHELION EDIT ADDITION START - Check and compress only files the cutter generated.
+    const output = fs.mkdtempSync(path.join(os.tmpdir(), 'icon-cutter-'));
+    try {
+      await Juke.exec(cutter_path, [
+        '--dont-wait',
+        '--templates',
+        'cutter_templates',
+        '--output',
+        output,
+        'icons',
+        'modular_nova', // NOVA EDIT ADDITION - Making the cutter actually work
+        'modular_aphelion', // APHELION EDIT ADDITION - Include Aphelion cutter sources
+      ]);
+      for (const file of new Bun.Glob('**/*').scanSync({ cwd: output })) {
+        writeCutterOutput(file, fs.readFileSync(path.join(output, file)));
+      }
+    } finally {
+      fs.rmSync(output, { recursive: true, force: true });
+    }
+    // APHELION EDIT ADDITION END
   },
 });
 

@@ -304,7 +304,7 @@
 		contents |= holder.contents
 		qdel(holder)
 	var/shippingLane = GLOB.areas_by_type[/area/centcom/central_command_areas/supplypod/supplypod_temp_holding]
-	forceMove(shippingLane) //Move to the centcom-z-level until the pod_landingzone says we can drop back down again
+	forceMove(pick(get_area_turfs(shippingLane))) //Move to the centcom-z-level until the pod_landingzone says we can drop back down again // APHELION EDIT CHANGE - Passing the area itself makes doMove call its Entered twice. ORIGINAL: forceMove(shippingLane)
 	if (!reverse_dropoff_coords) //If we're centcom-launched, the reverse dropoff turf will be a centcom loading bay. If we're an extraction pod, it should be the ninja jail. Thus, this shouldn't ever really happen.
 		var/obj/error_landmark = locate(/obj/effect/landmark/error) in GLOB.landmarks_list
 		var/turf/error_landmark_turf = get_turf(error_landmark)

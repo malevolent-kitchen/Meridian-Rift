@@ -1632,6 +1632,9 @@
 /datum/greyscale_config/football_suit/worn/digi
 	icon_file = 'modular_nova/master_files/icons/mob/clothing/under/costume_digi.dmi'
 
+/datum/greyscale_config/gi/worn/digi
+	icon_file = 'modular_nova/master_files/icons/mob/clothing/under/costume_digi.dmi'
+
 /datum/greyscale_config/qipao
 	name = "Qipao"
 	icon_file = 'modular_nova/master_files/icons/obj/clothing/under/costume.dmi'

@@ -269,8 +269,10 @@ GLOBAL_LIST_INIT(wire_node_generating_types, typecacheof(list(
 		var/inverse = REVERSE_DIR(picked_dir)
 		if (!isnull(other_cable) && (other_cable.linked_dirs & inverse))
 			other_cable.linked_dirs &= ~inverse
+			other_cable.powernet?.meter?.wiring_changed() // APHELION EDIT ADDITION - POWER_MONITOR
 			other_cable.update_appearance(UPDATE_ICON)
 	connect_cable(TRUE)
+	powernet?.meter?.wiring_changed() // APHELION EDIT ADDITION - POWER_MONITOR
 	return ITEM_INTERACT_SUCCESS
 
 /obj/structure/cable/multitool_act(mob/living/user, obj/item/tool)

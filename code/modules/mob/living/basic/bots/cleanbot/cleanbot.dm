@@ -84,6 +84,7 @@
 		/obj/effect/decal/cleanable/glitter,
 		/obj/effect/decal/cleanable/greenglow,
 		/obj/effect/decal/cleanable/insectguts,
+		/obj/effect/decal/cleanable/litter, // APHELION EDIT ADDITION
 		/obj/effect/decal/cleanable/molten_object,
 		/obj/effect/decal/cleanable/blood/oil,
 		/obj/effect/decal/cleanable/food,

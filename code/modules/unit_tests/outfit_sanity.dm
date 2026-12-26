@@ -39,6 +39,11 @@
 	back = /obj/item/storage/backpack
 	backpack_contents = list(/obj/item/cigarette/cigar/havana)
 
+// APHELION EDIT ADDITION START - Run the full outfit catalog once in CI
+/datum/unit_test/outfit_sanity
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY
+
+// APHELION EDIT ADDITION END
 /datum/unit_test/outfit_sanity/Run()
 	var/datum/outfit/prototype_outfit = /datum/outfit
 	var/prototype_name = initial(prototype_outfit.name)

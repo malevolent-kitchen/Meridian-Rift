@@ -192,7 +192,7 @@ export function pictureLine(picture: {
     case 'rendering':
       return 'shot.rendering';
     case 'waiting':
-      return 'shot.waiting';
+      return picture.source === 'file' ? 'shot.paste' : 'shot.waiting';
     case 'uploading':
       return 'shot.uploading';
     case 'processing':

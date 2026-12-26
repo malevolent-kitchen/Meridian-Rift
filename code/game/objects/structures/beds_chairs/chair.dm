@@ -79,10 +79,19 @@
 
 /obj/structure/chair/atom_deconstruct(disassembled)
 	if(buildstacktype)
+		/* // APHELION EDIT REMOVAL START
 		new buildstacktype(loc,buildstackamount)
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Some mapped chairs give no sheets back.
+		if(buildstackamount > 0)
+			new buildstacktype(loc, buildstackamount)
+		// APHELION EDIT ADDITION END
 	else
+		/* // APHELION EDIT REMOVAL START
 		for(var/datum/material/mat as anything in custom_materials)
 			new mat.sheet_type(loc, FLOOR(custom_materials[mat] / SHEET_MATERIAL_AMOUNT, 1))
+		*/ // APHELION EDIT REMOVAL END
+		drop_custom_materials() // APHELION EDIT ADDITION - Some materials only have an ore type.
 
 /obj/structure/chair/attack_paw(mob/user, list/modifiers)
 	return attack_hand(user, modifiers)

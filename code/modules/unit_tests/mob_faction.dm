@@ -1,5 +1,6 @@
 /// Checks if any mob's faction var initial value is not a list, which is not supported by the current code
 /datum/unit_test/mob_faction
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 
 /datum/unit_test/mob_faction/Run()
 	/// Right now taken from create_and_destroy

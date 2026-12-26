@@ -74,6 +74,39 @@ it('shows a wide view at its middle half only while nothing paintable or painted
   ).toBe(false);
 });
 
+it('recovers each direction independently and rejects a missed change to a hidden view', () => {
+  const sprite: CompactSprite = {
+    width: 1,
+    height: 1,
+    dirs: 4,
+    backdrop: '',
+    canvas: {
+      palette: ['#00000000', '#123456ff'],
+      digits: 1,
+      viewsLayer: 'hair',
+      views: { 2: '0', 4: '1' },
+      viewSerials: { 'hair|2': 1, 'hair|4': 2 },
+    },
+  };
+  const sent: Record<string, SentView> = {};
+  fillSentViews(sprite, sent);
+  sprite.canvas.views = { 2: '1', 4: null };
+  sprite.canvas.viewSerials = { 'hair|2': 3, 'hair|4': 2 };
+  const next = fillSentViews(sprite, sent);
+  expect(next.missing).toBe(false);
+  expect(next.sprite.canvas.views).toEqual({ 2: '1', 4: '1' });
+  sprite.canvas.viewSerials['hair|4'] = 4;
+  expect(fillSentViews(sprite, sent).missing).toBe(true);
+  expect(fillSentViews(sprite, {}).missing).toBe(true);
+  sprite.canvas.views = { 2: '1', 4: '0' };
+  expect(fillSentViews(sprite, sent).missing).toBe(false);
+  sprite.canvas.views = { 2: null, 4: null };
+  expect(fillSentViews(sprite, sent).sprite.canvas.views).toEqual({
+    2: '1',
+    4: '0',
+  });
+});
+
 it('keeps the graffiti views the server sends as unchanged, and asks again for one it never had or missed', () => {
   const sprite = (
     bottom: string | null,
@@ -90,7 +123,7 @@ it('keeps the graffiti views the server sends as unchanged, and asks again for o
       views: { 2: bottom },
       viewsLayer: 'l1',
       appendages: { l2: { 2: top } },
-      viewSerials: serials,
+      viewSerials: { 'l1|2': serials.l1, 'l2|2': serials.l2 },
     },
   });
   const sent: Record<string, SentView> = {};

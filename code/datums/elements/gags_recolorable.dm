@@ -21,7 +21,7 @@
 	if(item.is_capped)
 		user.balloon_alert(user, "take the cap off first!")
 		return ITEM_INTERACT_BLOCKING
-	if(item.check_empty())
+	if(!item.has_free_paint(user) && item.check_empty()) // APHELION EDIT CHANGE - ORIGINAL: if(item.check_empty())
 		user.balloon_alert(user, "empty!")
 		return ITEM_INTERACT_BLOCKING
 
@@ -53,11 +53,19 @@
 	menu.ui_interact(user)
 
 /datum/element/gags_recolorable/proc/recolor(mob/user, obj/item/toy/crayon/spraycan/can, atom/target, datum/greyscale_modify_menu/menu)
+	/* // APHELION EDIT REMOVAL START
 	if(can.is_capped || can.check_empty(user))
 		menu.ui_close()
 		return
 
 	can.use_charges()
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START
+	if(can.is_capped || !can.use_paint(user, 1, requires_full = TRUE))
+		menu.ui_close()
+		return
+
+	// APHELION EDIT ADDITION END
 	if(can.pre_noise)
 		target.audible_message(span_hear("You hear spraying."))
 		playsound(target.loc, 'sound/effects/spray.ogg', 5, TRUE, 5)

@@ -86,10 +86,6 @@
 /// Malformed, oversized, deeply nested or non-object JSON is refused before it reaches BYOND's decoder.
 /datum/unit_test/custom_style_parse_hostile/Run()
 	var/valid = custom_style_test_export()
-	// Doubled rather than repeat_string(), which copies its whole result once per character.
-	var/oversized = "a"
-	while(length(oversized) < CUSTOM_STYLE_MAX_BYTES)
-		oversized += oversized
 	var/list/cases = list(
 		"trailing content" = "[valid] {}",
 		"unterminated" = copytext(valid, 1, length(valid) - 2),
@@ -99,7 +95,7 @@
 		"bad literal" = "{\"emissive\":fals}",
 		"trailing comma" = "{\"a\":1,}",
 		"deep nesting" = "{\"a\":" + repeat_string(200, "\[") + repeat_string(200, "]") + "}",
-		"oversized" = "{\"a\":\"[oversized]\"}",
+		"oversized" = "{\"a\":\"[repeat_string(CUSTOM_STYLE_MAX_BYTES, "a")]\"}",
 		"empty" = "",
 	)
 	for(var/name, json in cases)
@@ -263,16 +259,6 @@
 	custom_style_transfer_end(test_key)
 	GLOB.custom_style_transfers -= test_key
 
-/// `count` spaces, the same text as repeat_string(count, " ") but built by doubling: appending one character at a time makes a 160 KiB file take most of a minute.
-/proc/custom_style_test_spaces(count)
-	. = ""
-	var/chunk = " "
-	while(count)
-		if(count & 1)
-			. += chunk
-		count >>= 1
-		chunk += chunk
-
 /// Whole-body files round-trip every region, refuse unknown or invalid regions and empty files, and keep the single-target and whole-body size caps.
 /datum/unit_test/custom_style_body_transfer/Run()
 	// Exports always carry per-view emission, so the fixture does too for an exact round trip.
@@ -296,8 +282,8 @@
 	envelope = json_decode(text)
 	envelope["regions"] = list()
 	TEST_ASSERT(custom_style_parse(json_encode(envelope))["error"], "A whole-body file needs at least one region.")
-	var/padding = custom_style_test_spaces(CUSTOM_STYLE_MAX_BYTES)
+	var/padding = repeat_string(CUSTOM_STYLE_MAX_BYTES, " ")
 	var/list/single = json_decode(custom_style_export_text(regions[BODY_ZONE_L_ARM]))
 	// Trailing whitespace keeps the JSON valid, so only a size cap can refuse these.
 	TEST_ASSERT(custom_style_parse("[json_encode(single)][padding]")["error"], "Single-region files keep the single-target cap.")
-	TEST_ASSERT(custom_style_parse("[text][custom_style_test_spaces(CUSTOM_STYLE_MAX_BODY_BYTES)]")["error"], "Whole-body files keep the whole-body cap.")
+	TEST_ASSERT(custom_style_parse("[text][repeat_string(CUSTOM_STYLE_MAX_BODY_BYTES, " ")]")["error"], "Whole-body files keep the whole-body cap.")

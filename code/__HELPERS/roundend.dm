@@ -303,7 +303,9 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 
 	TriggerRoundEndTgsEvent()
 
+#ifndef UNIT_TESTS // APHELION EDIT ADDITION - Nobody is there to read the report
 	sleep(5 SECONDS)
+#endif // APHELION EDIT ADDITION
 	ready_for_reboot = TRUE
 	standard_reboot()
 

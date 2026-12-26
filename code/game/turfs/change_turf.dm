@@ -69,6 +69,16 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 			// no warning though because this can happen naturaly as a result of it being built on top of
 			path = /turf/open/space
 
+	// APHELION EDIT ADDITION START - Keep the village sealed until the reservation is released.
+	if((turf_flags & RESERVATION_TURF) && istype(SSmapping.get_reservation_from_turf(src), /datum/turf_reservation/christmas_planet))
+		if(istype(src, /turf/closed/indestructible))
+			return src
+		if(ispath(path, /turf/open/space) || ispath(path, /turf/open/openspace))
+			if(istype(src, /turf/open/floor/christmas_lake) || istype(src, /turf/open/misc/snow/actually_safe/christmas_planet))
+				return src
+			path = /datum/turf_reservation/christmas_planet::turf_type
+			new_baseturfs = path
+	// APHELION EDIT ADDITION END
 	if(!GLOB.use_preloader && path == type && !(flags & CHANGETURF_FORCEOP) && (baseturfs == new_baseturfs)) // Don't no-op if the map loader requires it to be reconstructed, or if this is a new set of baseturfs
 		return src
 
@@ -97,7 +107,9 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	// NOVA EDIT ADDITION END
 
 	var/old_bp = blueprint_data
+	var/old_decals = base_decals
 	blueprint_data = null
+	base_decals = null
 
 	var/list/old_baseturfs = baseturfs
 	var/old_type = type
@@ -114,8 +126,13 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	var/list/old_signal_procs = _signal_procs?.Copy()
 	var/carryover_turf_flags = (RESERVATION_TURF | UNUSED_RESERVATION_TURF) & turf_flags
 	// Turf references survive replacement, but their signal lists must be set before Initialize.
+	/* // APHELION EDIT REMOVAL START
 	var/turf/new_turf = new path(src, old_listen_lookup, old_signal_procs)
 	new_turf.turf_flags |= carryover_turf_flags
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Pass reservation flags before the new turf initializes.
+	var/turf/new_turf = new path(src, old_listen_lookup, old_signal_procs, carryover_turf_flags)
+	// APHELION EDIT ADDITION END
 
 	for(var/datum/callback/callback as anything in post_change_callbacks)
 		callback.InvokeAsync(new_turf)
@@ -139,6 +156,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 					above.stack_ontop_of_baseturf(/turf/open/space/openspace, /turf/open/floor/engine/hull/ceiling)
 
 	new_turf.blueprint_data = old_bp
+	new_turf.base_decals = old_decals
 	new_turf.rcd_memory = old_rcd_memory
 	new_turf.explosion_throw_details = old_explosion_throw_details
 	new_turf.explosive_resistance += old_explosive_resistance
@@ -239,6 +257,10 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	return new_turf
 
 /turf/open/ChangeTurf(path, list/new_baseturfs, flags) //Resist the temptation to make this default to keeping air.
+	var/list/turf_decals = list()
+	SEND_SIGNAL(src, COMSIG_OPEN_TURF_CHANGE, turf_decals)
+	base_decals ||= string_list(turf_decals, TRUE)
+
 	if ((flags & CHANGETURF_INHERIT_AIR) && ispath(path, /turf/open))
 		var/datum/gas_mixture/stashed_air = new()
 		stashed_air.copy_from(air)

@@ -131,7 +131,13 @@
 	var/offset_x = viewing_from.x - current_turf.x
 	var/offset_y = viewing_from.y - current_turf.y
 
+	/* // APHELION EDIT REMOVAL START
 	var/glide_rate = round(ICON_SIZE_ALL / perspective.glide_size * world.tick_lag, world.tick_lag)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - A stationary eye can point at a turf.
+	var/atom/movable/moving_eye = perspective
+	var/glide_rate = ismovable(moving_eye) ? round(ICON_SIZE_ALL / moving_eye.glide_size * world.tick_lag, world.tick_lag) : 0
+	// APHELION EDIT ADDITION END
 	current_turf = viewing_from
 
 	var/largest_change = max(abs(offset_x), abs(offset_y))
@@ -204,8 +210,14 @@
 	var/displaying_layers = FALSE
 	/// Are we animating parallax?
 	var/animate_parallax = FALSE
+	/* // APHELION EDIT REMOVAL START
 	/// The movable we are being drawn from the perspective of
 	var/atom/movable/perspective
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START
+	/// The eye can follow a movable or look at a fixed turf.
+	var/atom/perspective
+	// APHELION EDIT ADDITION END
 	/// The turf we are currently displaying "from"
 	var/turf/current_turf
 	/// The client that owns us
@@ -241,7 +253,7 @@
 	owner = null
 	return ..()
 
-/atom/movable/screen/parallax_home/proc/set_perspective(atom/movable/new_perspective)
+/atom/movable/screen/parallax_home/proc/set_perspective(atom/new_perspective) // APHELION EDIT CHANGE - Accept stationary eyes. ORIGINAL: /atom/movable/screen/parallax_home/proc/set_perspective(atom/movable/new_perspective)
 	if(perspective == new_perspective)
 		return
 	var/old_perspective = perspective
@@ -255,7 +267,16 @@
 	var/static/list/container_connections = list(
 		COMSIG_MOVABLE_MOVED = PROC_REF(perspective_loc_moved),
 	)
+	/* // APHELION EDIT REMOVAL START
 	AddComponent(/datum/component/connect_containers, perspective, container_connections)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Keep the tracker idle while looking at a fixed turf.
+	if(ismovable(perspective))
+		AddComponent(/datum/component/connect_containers, perspective, container_connections)
+	else
+		for(var/datum/component/connect_containers/tracker as anything in GetComponents(/datum/component/connect_containers))
+			tracker.set_tracked(null)
+	// APHELION EDIT ADDITION END
 	RegisterSignal(perspective, COMSIG_MOVABLE_MOVED, PROC_REF(perspective_moved))
 	RegisterSignal(perspective, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(perspective_z_changed))
 	SEND_SIGNAL(src, COMSIG_PARALLAX_PERSPECTIVE_CHANGED, old_perspective, new_perspective)
@@ -267,12 +288,18 @@
 		return
 	update_parallax()
 
-/atom/movable/screen/parallax_home/proc/perspective_moved(datum/source)
+/atom/movable/screen/parallax_home/proc/perspective_moved(atom/movable/source) // APHELION EDIT CHANGE - ORIGINAL: /atom/movable/screen/parallax_home/proc/perspective_moved(datum/source)
 	SIGNAL_HANDLER
 	// We don't do this all the time because diag movements should trigger one call to this, not two
 	// Waste of cpu time, and it fucks the animate
+	/* // APHELION EDIT REMOVAL START
 	if(perspective.moving_diagonally == FIRST_DIAG_STEP)
 		return
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Another listener may already have switched eyes.
+	if(source != perspective || source.moving_diagonally == FIRST_DIAG_STEP)
+		return
+	// APHELION EDIT ADDITION END
 	update_parallax()
 
 /atom/movable/screen/parallax_home/proc/perspective_z_changed(datum/source)

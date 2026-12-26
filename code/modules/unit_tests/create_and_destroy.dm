@@ -100,7 +100,13 @@ GLOBAL_VAR_INIT(running_create_and_destroy, FALSE)
 	var/real_start_time = REALTIMEOFDAY
 	var/garbage_queue_processed = FALSE
 
-	sleep(time_needed)
+	// APHELION EDIT ADDITION START - Keep the full observation window on map jobs. The full suites have already run for minutes.
+	var/initial_wait = time_needed
+	if(world.GetConfig("env", "GITHUB_ACTIONS") && (SSmapping.current_map.is_unit_test_map || !length(config.maplist)))
+		// Poll after the check queue. If a hard delete is pending the loop still waits for it.
+		initial_wait -= SSgarbage.collection_timeout[GC_QUEUE_HARDDELETE]
+	// APHELION EDIT ADDITION END
+	sleep(initial_wait) // APHELION EDIT CHANGE - ORIGINAL: sleep(time_needed)
 	while(!garbage_queue_processed)
 		var/oldest_packet_creation = INFINITY
 		for(var/index in queues_we_care_about)
@@ -128,7 +134,7 @@ GLOBAL_VAR_INIT(running_create_and_destroy, FALSE)
 		//Immediately fire the gc right after
 		SSgarbage.next_fire = 1
 		//Unless you've seriously fucked up, queue processing shouldn't take "that" long. Let her run for a bit, see if anything's changed
-		sleep(20 SECONDS)
+		sleep(1 SECONDS) // APHELION EDIT CHANGE - ORIGINAL: sleep(20 SECONDS)
 
 	//Alright, time to see if anything messed up
 	var/list/cache_for_sonic_speed = SSgarbage.items

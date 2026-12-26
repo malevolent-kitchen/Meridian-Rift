@@ -59,13 +59,6 @@
 	greyscale_colors = "#333333#f8f8f8#ff0000#ffcc00"
 	flags_1 = IS_PLAYER_COLORABLE_1
 
-/obj/item/clothing/under/costume/dutch/syndicate
-	post_init_icon_state = null
-	greyscale_config = null
-	greyscale_config_worn = null
-	greyscale_config_worn_digi = null
-	greyscale_colors = null
-
 /obj/item/clothing/suit/costume/pg
 	icon = 'icons/map_icons/clothing/suit/costume.dmi'
 	icon_state = "/obj/item/clothing/suit/costume/pg"
