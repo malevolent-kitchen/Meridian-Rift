@@ -1,9 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - refactor: "beams have been refactored to be more efficient, please report any issues"
-  - bugfix: "fixes a rare issue where beams could become 'stuck' as stationary icons occasionally, never going away"
-  - bugfix: "Legion's sentinels show their red warning line again before they fire like they were supposed to"
-  - bugfix: "beams from tools inside machines now start on the machine's tile and follow it when it moves."
-  - bugfix: "beams stay attached to tools when you drop them and break when you put them in a container."
-  - bugfix: "medical beams and short blue beams stay connected when they turn."
