@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="../../"><link rel="stylesheet" href="dmdoc.css"><title>/datum/unit_test/dirt_budget - /tg/ Station 13</title></head><body><header><a href="index.html">/tg/ Station 13</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a> — <a href="datum/unit_test/dirt_budget.html#proc">Proc Details</a></header><main><h1>dirt_budget <aside>/<a href="datum.html">datum</a>/<a href="datum/unit_test.html">unit_test</a>/<a href="datum/unit_test/dirt_budget.html">dirt_budget</a></aside><aside> inherits /<a href="datum.html">datum</a>/<a href="datum/unit_test.html">unit_test</a>/<a href="datum/unit_test/dirt_test.html">dirt_test</a></aside> <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/c309ceae37df5c4b3e755fcd5423f42326e4b381/code/modules/unit_tests/~nova/dirt_drawing.dm#L2495"><img src="git.png" width="16" height="16" title="code/modules/unit_tests/~nova/dirt_drawing.dm 2495"></a></h1><p>The heaviest body. It's dressed in every slot that takes dirt but the gloves, so a hand shows. It has a tail, wings,
+horns, braided hair (its braid drawn over hats too) and a butt drawn on two layers above its clothes. It takes mess
+to the cap, and then every general cause but the seven slime causes aimed at one zone. Each cause comes in a material
+of its own. Then it takes soot and sweat on its tank top, sweat on its bra, and a shot on the butt. It holds
+DIRT_MAX_SPLATS, and the mess, which landed first, goes first. It draws every surface's dirt within MAX_ATOM_OVERLAYS
+less 40. Where its mud and its oil meet on a garment, each pixel takes the thicker one's colour.</p><table class="summary" cellspacing="0"><tr><td colspan="2"><h2>Procs</h2></td></tr><tr><th><a href="datum/unit_test/dirt_budget.html#proc/check_merge">check_merge</a></th><td>Checks that where a garment's mud and oil alone draw, one a role thicker than the other, the thicker one's colour is
+baked in its role's tint. Each deposit is rasterised as the garment's mask job rasterises it (packed, then kept to
+its limbs), on the template its masks were made on.</td></tr><tr><th><a href="datum/unit_test/dirt_budget.html#proc/check_surfaces">check_surfaces</a></th><td>Checks that every surface of the dirty body draws its dirt. The skin draws it in a container on each limb its masks
+hold a baked image for, a hand's among them. The tank top's soot draws in the underclothes' container, and the tank
+top's and the bra's sweat in a multiplier each. Each garment holding dirt draws it in an inset image. The tail, the
+wings and the horns draw it in a container at each of their layers. The hair and its braid draw it in a container
+each, and the butt's share draws in a container over its front image.</td></tr></table><h2 id="proc">Proc Details</h2><h3 id="proc/check_merge"><aside class="declaration">proc </aside>check_merge<aside>(/<a href="mob.html">mob</a>/<a href="mob/living.html">living</a>/<a href="mob/living/carbon.html">carbon</a>/<a href="mob/living/carbon/human.html">human</a>/body)  <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/c309ceae37df5c4b3e755fcd5423f42326e4b381/code/modules/unit_tests/~nova/dirt_drawing.dm#L2651"><img src="git.png" width="16" height="16" title="code/modules/unit_tests/~nova/dirt_drawing.dm 2651"></a></aside></h3><p>Checks that where a garment's mud and oil alone draw, one a role thicker than the other, the thicker one's colour is
+baked in its role's tint. Each deposit is rasterised as the garment's mask job rasterises it (packed, then kept to
+its limbs), on the template its masks were made on.</p>
+<p>Arguments:</p>
+<ul>
+<li>body: The body wearing it.</li>
+</ul><h3 id="proc/check_surfaces"><aside class="declaration">proc </aside>check_surfaces<aside>(/<a href="mob.html">mob</a>/<a href="mob/living.html">living</a>/<a href="mob/living/carbon.html">carbon</a>/<a href="mob/living/carbon/human.html">human</a>/body, /list/parts)  <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/c309ceae37df5c4b3e755fcd5423f42326e4b381/code/modules/unit_tests/~nova/dirt_drawing.dm#L2601"><img src="git.png" width="16" height="16" title="code/modules/unit_tests/~nova/dirt_drawing.dm 2601"></a></aside></h3><p>Checks that every surface of the dirty body draws its dirt. The skin draws it in a container on each limb its masks
+hold a baked image for, a hand's among them. The tank top's soot draws in the underclothes' container, and the tank
+top's and the bra's sweat in a multiplier each. Each garment holding dirt draws it in an inset image. The tail, the
+wings and the horns draw it in a container at each of their layers. The hair and its braid draw it in a container
+each, and the butt's share draws in a container over its front image.</p>
+<p>Arguments:</p>
+<ul>
+<li>parts: Its tail, wings and horns.</li>
+</ul></main><footer>tgstation.dme <a href="https://github.com/malevolent-kitchen/Meridian-Rift/tree/c309ceae37df5c4b3e755fcd5423f42326e4b381">c309cea</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>

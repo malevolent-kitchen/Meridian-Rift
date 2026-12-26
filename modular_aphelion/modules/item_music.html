@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="../../"><link rel="stylesheet" href="dmdoc.css"><title>modular_aphelion/modules/item_music/readme.md - /tg/ Station 13</title></head><body><header><a href="index.html">/tg/ Station 13</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a></header><main><h1>Server music <aside>modular_aphelion/modules/item_music/readme.md</aside> <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/c309ceae37df5c4b3e755fcd5423f42326e4b381/modular_aphelion/modules/item_music/readme.md"><img src="git.png" width="16" height="16" title="modular_aphelion/modules/item_music/readme.md"></a></h1><table class="summary" cellspacing="0"><tr><td colspan="2"><p>Use a Nanomusic boombox to play tracks and playlists from the server library. Ordinary tapes work without any setup.</p>
+<h2 id="play-a-cassette">Play a cassette</h2>
+<ol>
+<li>Use a recordable music cassette in hand and choose a track or playlist. Examine the cassette to see your selection.</li>
+<li>Insert it into a Nanomusic boombox, open the boombox menu and select <strong>Play</strong>. A playlist plays in order once.</li>
+<li>Select <strong>Stop</strong> to keep the cassette in the boombox or <strong>Eject</strong> to remove it. To change the music, use the ejected cassette in hand again.</li>
+</ol>
+<p>You can carry the boombox in a bag or leave it on the floor. You hear one device at a time within 12 tiles on the same Z level. Wait 10 seconds between starts on the same device. Up to four portable devices can play at once.</p>
+<p>Use <strong>Jukebox volume</strong> to adjust the music or set it to zero to mute it. <strong>OOC → Stop Sounds</strong> silences the current selections for you, including the rest of a playlist. Admins can use <strong>Stop All Playing Sounds</strong> to stop playback for everyone.</p>
+<h2 id="set-up-the-server">Set up the server</h2><h3 id="1-prepare-the-tracks">1. Prepare the tracks</h3>
+<p>Install Python 3.11 or later and put FFmpeg with libopus and ffprobe on your <code>PATH</code>. Open PowerShell in the game directory and create a private folder for the originals.</p>
+<pre><code class="language-powershell">New-Item -ItemType Directory -Force -Path config/item_music/originals
+</code></pre>
+<p>Put 1–256 tracks in that folder. The file name without its extension becomes the menu title. Give each track a unique title of up to 80 characters and limit each recording to four hours.</p>
+<p>Run the <a href="../../../tools/item_music/prepare.py">catalog tool</a> with your own host and file names. Use an HTTPS URL ending in <code>/</code>. If you include a path, use only letters, digits, underscores and hyphens in each directory name.</p>
+<pre><code class="language-powershell">python tools/item_music/prepare.py --base-url https://music.example.org/ &quot;config/item_music/originals/Winter One.flac&quot; &quot;config/item_music/originals/Winter Two.opus&quot;
+</code></pre>
+<p>The tool writes <code>config/item_music/streams.json</code> for DreamDaemon and the playable files under <code>config/item_music/audio/</code>. For a custom game config directory, pass <code>--output path/to/config/item_music</code> and adjust the web root below.</p>
+<p>New encodes default to 128 kb/s. Add <code>--bitrate 96</code> or <code>--bitrate 64</code> for smaller files. Check the tags on compatible mono or stereo Ogg Opus files before publishing. The tool copies these files with their original bitrate and metadata.</p>
+<h3 id="2-serve-the-audio-over-https">2. Serve the audio over HTTPS</h3>
+<p>Point the music hostname at your web server. Serve <strong>only</strong> <code>config/item_music/audio/</code> at the base URL you used above. Keep the originals, library and catalog private. Anyone with a track URL can download the file, so use music you can distribute.</p>
+<p>If you already have an HTTPS server, enable byte range requests and serve <code>.ogg</code> files as <code>audio/ogg</code>. To use Caddy on the game server instead, install Caddy and copy the <a href="../../../tools/item_music/Caddyfile.example">example configuration</a> on first setup.</p>
+<pre><code class="language-powershell">Copy-Item -LiteralPath tools/item_music/Caddyfile.example -Destination config/item_music/Caddyfile
+</code></pre>
+<p>Replace <code>music.example.org</code> in the copy with your hostname. The example serves audio at the root of that host. Start Caddy from the game directory and leave it running.</p>
+<pre><code class="language-powershell">caddy run --config config/item_music/Caddyfile --adapter caddyfile
+</code></pre>
+<h3 id="3-make-the-music-available-in-game">3. Make the music available in game</h3>
+<p>Restart the game server. Spawn or map a recordable cassette (<code>/obj/item/music_tape/server</code>) and a Nanomusic boombox (<code>/obj/item/boombox</code>). The module supplies no server cassettes through vendors or maps by default.</p>
+<p>For playback without a cassette, use <code>/obj/item/streaming_radio</code> in hand to choose a selection. Use it again to stop.</p>
+<p>If you see <strong>no music available!</strong>, check that DreamDaemon can read <code>config/item_music/streams.json</code>. Rebuild the catalog and restart the game server after correcting any errors.</p>
+<h2 id="add-playlists-and-presets">Add playlists and presets</h2>
+<p>Save a private <code>config/item_music/library.json</code>. Match each track ID to the exact file name without its extension. This example combines the two files above into a playlist.</p>
+<pre><code class="language-json">{
+  &quot;tracks&quot;: {
+    &quot;winter_one&quot;: &quot;Winter One&quot;,
+    &quot;winter_two&quot;: &quot;Winter Two&quot;
+  },
+  &quot;playlists&quot;: [
+    {
+      &quot;id&quot;: &quot;christmas_ambient&quot;,
+      &quot;title&quot;: &quot;Winter ambience&quot;,
+      &quot;tracks&quot;: [&quot;winter_one&quot;, &quot;winter_two&quot;]
+    }
+  ]
+}
+</code></pre>
+<p>Use unique IDs and menu titles across tracks and playlists. Start each ID with a lowercase letter and use up to 64 lowercase ASCII letters, digits or underscores. You can add up to 256 playlists. List 1–256 track IDs in playback order for each playlist. You can repeat tracks. Playlists cannot contain other playlists.</p>
+<p>Rebuild the catalog with <code>--library</code> and restart the game server.</p>
+<pre><code class="language-powershell">python tools/item_music/prepare.py --base-url https://music.example.org/ --library config/item_music/library.json &quot;config/item_music/originals/Winter One.flac&quot; &quot;config/item_music/originals/Winter Two.opus&quot;
+</code></pre>
+<p>To preload a cassette, set its <code>initial_music_id</code> to a track or playlist ID. Players can change the selection. To start a portable radio from a script, call <code>radio.play_by_id(&quot;christmas_ambient&quot;)</code>.</p>
+<h2 id="configure-area-music">Configure area music</h2>
+<p>For <strong>Christmas Planet</strong>, use these IDs in the same library.</p>
+<ul>
+<li><strong>Village</strong> — Assign <code>christmas_ambient</code> to a single track or use the playlist above. A single track starts at the beginning for each visitor by default. Playlists keep everyone in sync.</li>
+<li><strong>North Clearing encounter</strong> — Create a playlist with ID <code>boss_battle</code> and exactly <code>&quot;tracks&quot;: [&quot;boss_phase_1&quot;, &quot;boss_phase_2&quot;]</code> in that order. Map both IDs to source files. To add the optional third phase, map a separate track to <code>boss_phase_3</code> and keep the playlist at two entries. The encounter adds the third track automatically.</li>
+</ul>
+<p>For <strong>another area</strong>, start a loop from a fixed object once it has a turf. Keep a reference to the source and call <code>ambience.stop_track()</code> when the object is destroyed.</p>
+<pre><code class="language-dm">var/datum/item_music_source/ambient/ambience = new /datum/item_music_source/ambient(get_area(src).type)
+ambience.start_by_id(src, &quot;christmas_ambient&quot;)
+</code></pre>
+<p>To override the timing of a single ambient track, add <code>&quot;ambient_mode&quot;: &quot;personal&quot;</code> or <code>&quot;ambient_mode&quot;: &quot;shared&quot;</code> to its entry in <code>streams.json</code> after each rebuild. <strong>Personal</strong> starts over on each visit and resumes after interruptions. <strong>Shared</strong> keeps listeners in sync. Encounter music takes priority over portable devices, which take priority over ambience.</p>
+<h2 id="update-or-disable-music">Update or disable music</h2>
+<ul>
+<li><strong>Update</strong> — Run the tool again with the complete list of files and the same <code>--library</code> option if you use one. Reapply any ambient settings and restart the game server. Once previous sessions end, you can remove old <code>.ogg</code> files whose hashes no longer appear in <code>streams.json</code>.</li>
+<li><strong>Disable</strong> — Move <code>streams.json</code> out of <code>config/item_music/</code> and restart the game server. Disable the HTTPS route as well to stop serving the files.</li>
+</ul></td></tr></table></main><footer>tgstation.dme <a href="https://github.com/malevolent-kitchen/Meridian-Rift/tree/c309ceae37df5c4b3e755fcd5423f42326e4b381">c309cea</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="../../../"><link rel="stylesheet" href="dmdoc.css"><title>modular_aphelion/modules/edible_vermin/module.md - /tg/ Station 13</title></head><body><header><a href="index.html">/tg/ Station 13</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a></header><main><h1>modular_aphelion/modules/edible_vermin/module.md <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/c309ceae37df5c4b3e755fcd5423f42326e4b381/modular_aphelion/modules/edible_vermin/module.md"><img src="git.png" width="16" height="16" title="modular_aphelion/modules/edible_vermin/module.md"></a></h1><table class="summary" cellspacing="0"><tr><td colspan="2"><h2 id="edible-vermin">Edible vermin</h2>
+<p>Module ID: EDIBLE_VERMIN</p>
+<h3 id="description">Description:</h3>
+<p>A cockroach that dies whole leaves a dead roach you can eat, as a mouse leaves a dead mouse. The body of a dead frog
+becomes food when you pick it up. Live vermin cannot be eaten.</p>
+<ul>
+<li>A cockroach that dies whole leaves a dead roach on its back where it died, or in the hand or pocket that held it,
+and no guts. Squashing, gibbing or a microwave leaves the usual guts and no body. A bloodroach bursts, so it leaves
+its blood and guts and no body. Pest spray leaves the roach's own body instead. A dead roach is one bite of bugs. It
+rots away on the floor like other food, and cleanbots clean it up. Random food, gifts and mystery boxes never roll
+one (<code>spawn_blacklisted</code>).</li>
+<li>A frog keeps its body when it dies. When you pick the body up, it becomes a dead frog. A dead frog is a food item of
+raw meat that you eat in one bite. It is only food. You cannot revive it, butcher it or put it in the DNA infuser.
+You can still do these things to a body that stays on the floor.
+<ul>
+<li>A dead rare frog also gives a strong trip. A dead crazy frog, which is the frog that a regal rat makes of a rare
+frog, gives the same trip. Both frogs have mushroom hallucinogen in their bite.</li>
+<li>The trip comes from 10 units of mushroom hallucinogen and 25 units of mindbreaker toxin. A sunshine pill holds 15
+units of each. Food reagents are half pure, so mushroom hallucinogen overdoses at 15 units, not 30. That is why
+the dead frog holds only 10 units of it.</li>
+<li>A pet keeps its body, and you hold it as usual. A pet is a tamed frog, a frog with a name (Peter Jr. and Crazy
+Pete included) or a frog that belongs to a player. A frog that a player was in also keeps its body.</li>
+<li>Random food, gifts and mystery boxes never roll a dead frog (<code>spawn_blacklisted</code>).</li>
+</ul>
+</li>
+<li>Also fixes held mobs (picked-up critters, bees, drones and the like):
+<ul>
+<li>A held mob deleted in hand no longer breaks its holder.</li>
+<li>Bees no longer die when dropped or thrown.</li>
+<li>A shapeshifter turning back while held no longer ends up in nullspace.</li>
+<li>Letting a held mob go quietly no longer prints &quot;uncurls!&quot;.</li>
+</ul>
+</li>
+</ul>
+<h3 id="tg-proc-file-changes">TG Proc/File Changes:</h3>
+<ul>
+<li><code>code/modules/mob/living/inhand_holder.dm</code>:
+<ul>
+<li><code>/obj/item/mob_holder/proc/on_mob_deleted()</code>: the player of a deleted held mob becomes a ghost where the holder is.
+The mob leaves the holder before the holder is deleted, so the mob is not deleted twice. A holder that is already
+being deleted is left alone.</li>
+<li><code>/obj/item/mob_holder/proc/release()</code>: the holder stops holding the mob before it moves the mob out. A bee's holder
+no longer deletes the bee it just let go. Dropping the holder no longer releases the mob a second time, so a
+release with <code>display_messages = FALSE</code> stays quiet and a normal one says &quot;uncurls!&quot; once. If the carrier is in a
+locker, the mob goes into the locker instead of being deleted with the holder. If the carrier is in nullspace, the
+mob stays in the holder.</li>
+<li><code>/obj/item/mob_holder/Moved()</code>: does nothing while <code>release()</code> is dropping the holder (<code>releasing</code>).</li>
+<li><code>/obj/item/mob_holder/Exited()</code>: if the mob gets out on its own, the holder stops holding it before the holder is
+deleted.</li>
+</ul>
+</li>
+<li><code>code/modules/spells/spell_types/shapeshift/_shape_status.dm</code>: <code>/datum/status_effect/shapechange_mob/proc/restore_caster()</code>
+lets a held form go first. The caster comes back where the form was held, not inside its deleted holder.</li>
+<li><code>code/modules/mob/living/basic/bots/cleanbot/cleanbot.dm</code>: cleanbots clean up dead roaches, as they do dead mice.</li>
+</ul>
+<h3 id="modular-overrides">Modular Overrides:</h3>
+<ul>
+<li><code>code/edible_vermin.dm</code>:
+<ul>
+<li><code>/mob/living/basic/cockroach/death()</code> for the dead roach, which also takes the guts <code>death_drops</code> off a roach that
+leaves its body.</li>
+<li><code>/mob/living/basic/frog/mob_pickup()</code> for the dead frog.</li>
+</ul>
+</li>
+</ul>
+<h3 id="defines">Defines:</h3>
+<ul>
+<li>N/A</li>
+</ul>
+<h3 id="included-files-that-are-not-contained-in-this-module">Included files that are not contained in this module:</h3>
+<ul>
+<li><code>tgstation.dme</code></li>
+</ul></td></tr></table></main><footer>tgstation.dme <a href="https://github.com/malevolent-kitchen/Meridian-Rift/tree/c309ceae37df5c4b3e755fcd5423f42326e4b381">c309cea</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>
