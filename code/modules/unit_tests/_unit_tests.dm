@@ -73,20 +73,15 @@
 #define UNIT_TEST_FOCUS (1<<0)
 /// This unit test only runs on specially designated unit test maps (Should only ever be one).
 #define UNIT_TEST_DEBUG_MAP_ONLY (1<<1)
+// APHELION EDIT ADDITION START - For tests that check the same thing in every CI job, so one is enough
+/// In CI, this unit test only runs on the normal build, and only on the unit test map
+#define UNIT_TEST_NORMAL_BUILD_ONLY (1<<2)
+/// In CI, this unit test only runs on the build with proc optimizations, which is the one TGS deploys
+#define UNIT_TEST_OPTIMIZED_BUILD_ONLY (1<<3)
+// APHELION EDIT ADDITION END
 
 #define UNIT_TEST_BASIC (UNIT_TEST_DEBUG_MAP_ONLY)
 #define UNIT_TEST_MAP_TEST (NONE)
-
-// APHELION EDIT ADDITION START
-// CI runs most tests in all three of these jobs. A test that only needs one sets ci_job. The names have to match run_integration_tests.yml, or the tests for that job don't run anywhere
-
-/// The unit test map on the normal build. The jobs for the other maps have this name too
-#define CI_JOB_REGULAR "regular"
-/// Runtime Station, on the alternate BYOND version
-#define CI_JOB_ALTERNATE "alternate"
-/// The unit test map on the build with proc optimizations, the one TGS deploys
-#define CI_JOB_OPTIMIZED "optimized"
-// APHELION EDIT ADDITION END
 
 /// Change color to red on ANSI terminal output, if enabled with -DANSICOLORS.
 #ifdef ANSICOLORS

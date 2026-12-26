@@ -101,7 +101,6 @@ jobs:
         env:
           MAP: ${{ inputs.map }}
           MAP_CONFIG: ${{ inputs.map_config }}
-          CI_JOB: ${{ inputs.proc_optimizations && 'optimized' || inputs.major && 'alternate' || 'regular' }} # APHELION EDIT ADDITION - Has to match the CI_JOB_ defines in _unit_tests.dm
         run: |
           source "$HOME/BYOND/byond/bin/byondsetup"
           bash tools/ci/run_server.sh "$MAP" "$MAP_CONFIG"

@@ -41,10 +41,6 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 	var/priority = TEST_DEFAULT
 	/// How many times this unit test will run. Use the TEST_REPEAT() macro
 	var/times_to_run = 1
-	// APHELION EDIT ADDITION START
-	/// The only CI job this runs in, for a test that doesn't need more than one. Uses the CI_JOB_ defines
-	var/ci_job
-	// APHELION EDIT ADDITION END
 
 	// internal shit
 	/// If this test has passed or not
@@ -418,7 +414,17 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 
 	var/list/tests_to_run = list()
 	var/list/focused_tests = list()
-	var/ci_job = world.params["ci-job"] // APHELION EDIT ADDITION - Only CI sets this, so a local run does everything
+	// APHELION EDIT ADDITION START - Tests with these flags are left to another CI job. A local run does everything
+	var/skipped_flags = NONE
+	if (world.GetConfig("env", "GITHUB_ACTIONS"))
+		skipped_flags = UNIT_TEST_NORMAL_BUILD_ONLY | UNIT_TEST_OPTIMIZED_BUILD_ONLY
+#ifdef DEPLOY_PROC_OPTIMIZATIONS
+		skipped_flags &= ~UNIT_TEST_OPTIMIZED_BUILD_ONLY
+#else
+		if (SSmapping.current_map.is_unit_test_map)
+			skipped_flags &= ~UNIT_TEST_NORMAL_BUILD_ONLY
+#endif
+	// APHELION EDIT ADDITION END
 	for (var/datum/unit_test/potential_test as anything in subtypesof(/datum/unit_test))
 // if you're doing this locally, do ALL of it
 // otherwise, we gotta split em up
@@ -437,7 +443,7 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 			focused_tests += potential_test
 			continue
 		// APHELION EDIT ADDITION START - Leave it to the job it's meant for
-		if (ci_job && potential_test::ci_job && potential_test::ci_job != ci_job)
+		if (potential_test::test_flags & skipped_flags)
 			continue
 		// APHELION EDIT ADDITION END
 		tests_to_run += potential_test

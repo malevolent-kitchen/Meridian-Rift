@@ -21,7 +21,7 @@ fi
 cp "_maps/map_jsons/$MAP.json" ci_test/data/next_map.json
 
 cd ci_test
-DreamDaemon tgstation.dmb -close -trusted -verbose -params "log-directory=ci&ci-job=${CI_JOB:-}" # APHELION EDIT CHANGE - ORIGINAL: DreamDaemon tgstation.dmb -close -trusted -verbose -params "log-directory=ci"
+DreamDaemon tgstation.dmb -close -trusted -verbose -params "log-directory=ci"
 
 cd ..
 

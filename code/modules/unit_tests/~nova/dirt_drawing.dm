@@ -16,7 +16,7 @@
 	parent_type = /datum/unit_test/dirt_test
 	// a monkey's, a lizard's and a one-armed body's templates, and many bodies' masks made start to end
 	priority = TEST_LONGER
-	ci_job = CI_JOB_OPTIMIZED
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY
 	/// What a check put in SSdirt's caches under the keys real requests use, each list(cache, key), until
 	/// forget_planted().
 	var/list/planted = list()

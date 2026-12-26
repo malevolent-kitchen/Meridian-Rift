@@ -1,6 +1,6 @@
 // APHELION EDIT ADDITION START - Once is enough
 /datum/unit_test/spawn_humans
-	ci_job = CI_JOB_OPTIMIZED
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY
 
 // APHELION EDIT ADDITION END
 /datum/unit_test/spawn_humans/Run()

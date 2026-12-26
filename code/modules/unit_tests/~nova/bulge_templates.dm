@@ -39,7 +39,7 @@
  * BULGE_IDENTITIES_RECORD's.
  */
 /datum/unit_test/bulge_template_identities
-	ci_job = CI_JOB_REGULAR
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY
 	/// "[sheet]|[state]" -> TRUE for every sheet state an identity resolved to.
 	var/list/visited = list()
 	/// "[sheet]" -> the sheet, for every sheet an identity resolved to.
@@ -211,7 +211,7 @@
  */
 /datum/unit_test/bulge_derivation
 	priority = TEST_LONGER
-	ci_job = CI_JOB_REGULAR
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY
 	/// "[kind] [state]" -> TRUE for every state derived.
 	var/list/visited = list()
 	/// States derived, by kind.
@@ -415,7 +415,7 @@
  */
 /datum/unit_test/bulge_hem_derivation
 	priority = TEST_LONGER
-	ci_job = CI_JOB_REGULAR // the optimized one has dirt_manifest, and both take minutes
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // the optimized build has dirt_manifest, and both take minutes
 	/// Facings fitted, by mode.
 	var/list/counts = list()
 	/// A line per identity and facing, for the digest.
@@ -581,7 +581,7 @@
  */
 /datum/unit_test/bulge_loin_derivation
 	priority = TEST_LONGER
-	ci_job = CI_JOB_REGULAR
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY
 	/// Facings fitted, by mode.
 	var/list/counts = list()
 	/// A line per identity and facing, for the digest.

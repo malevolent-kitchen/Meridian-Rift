@@ -17,8 +17,8 @@
 /datum/unit_test/dirt_manifest
 	// every case is generated, and the body cases rasterise mess at every level up to their own
 	priority = TEST_LONGER
-	// the cases are the same in every job, and this one has the build players get
-	ci_job = CI_JOB_OPTIMIZED
+	// the cases are the same in every job, and this is the build players get
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY
 
 /datum/unit_test/dirt_manifest/Run()
 	var/list/corpus = dirt_parity_corpus()
