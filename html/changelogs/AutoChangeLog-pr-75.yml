@@ -1,0 +1,4 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "slimepeople and xenobiological slime hybrids no longer get drawn with each other's limbs"
