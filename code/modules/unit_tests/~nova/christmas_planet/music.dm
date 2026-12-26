@@ -13,8 +13,8 @@
 	TEST_ASSERT(background, "The village has no ambience channel.")
 	// The reservation can have been loaded by another test with its own catalog.
 	background.stop_track()
-	COOLDOWN_RESET(background, start_cooldown)
-	COOLDOWN_RESET(stream, start_cooldown)
+	COOLDOWN_RESET(background, playback_start_cooldown)
+	COOLDOWN_RESET(stream, playback_start_cooldown)
 	var/list/song = list("url" = "https://media.example.org/ambient.ogg", "duration_ds" = 600)
 	TEST_ASSERT(background.start_track(giant.breeze, song), "The village loop did not start.")
 	mixer.process()
@@ -170,7 +170,7 @@
 	giant.reset_clearing()
 	TEST_ASSERT(QDELETED(tiny) && !giant.snowman && giant.alpha, "Reset left the snowman or hid the sleeping drift.")
 
-	COOLDOWN_RESET(stream, start_cooldown)
+	COOLDOWN_RESET(stream, playback_start_cooldown)
 	TEST_ASSERT(stream.start_score(giant, ids), "Could not start another encounter.")
 	mixer.stop_all()
 	TEST_ASSERT(!background.track, "An admin stop left the village loop playing.")
@@ -181,7 +181,7 @@
 	TEST_ASSERT(giant.phase == 2 && !stream.track, "A phase change restarted music after an admin stop.")
 	// Existing catalogs can still play the second recording through the last shell.
 	ids -= "boss_phase_3"
-	COOLDOWN_RESET(stream, start_cooldown)
+	COOLDOWN_RESET(stream, playback_start_cooldown)
 	TEST_ASSERT(stream.start_score(giant, ids), "The original two-recording catalog stopped working.")
 	giant.phase = 1
 	giant.snow = 0

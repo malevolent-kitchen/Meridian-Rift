@@ -1,5 +1,6 @@
 /// Tests that all autowikis generate something without runtiming
 /datum/unit_test/autowiki
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 
 /datum/unit_test/autowiki/Run()
 	TEST_ASSERT(istext(generate_autowiki_output()), "generate_autowiki_output() did not finish successfully!")

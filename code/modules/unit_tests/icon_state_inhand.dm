@@ -33,7 +33,7 @@
 			var/base_icon_state = initial(item_path.icon_state)
 			if(!isnull(base_icon_state) && lefthand_file && righthand_file) //Suggest inhand icons that match with the icon_state var.
 				var/missing_var_message
-				if(base_icon_state in possible_icon_states)
+				if(possible_icon_states[base_icon_state]) // APHELION EDIT CHANGE - ORIGINAL: if(base_icon_state in possible_icon_states)
 					for(var/file_place in possible_icon_states[base_icon_state])
 						missing_var_message += (missing_var_message ? " & '[file_place]'" : " - Possible matching sprites for \"[base_icon_state]\" found in: '[file_place]'")
 					inhand_notice_signatures[item_path] = "[base_icon_state]|[lefthand_file]|[righthand_file]|[missing_var_message]"
@@ -41,7 +41,7 @@
 			continue
 
 		var/match_message
-		if(held_icon_state in possible_icon_states)
+		if(possible_icon_states[held_icon_state]) // APHELION EDIT CHANGE - ORIGINAL: if(held_icon_state in possible_icon_states)
 			for(var/file_place in possible_icon_states[held_icon_state])
 				match_message += (match_message ? " & '[file_place]'" : " - Matching sprite found in: '[file_place]'")
 

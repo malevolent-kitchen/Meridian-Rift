@@ -5,23 +5,31 @@
 /// Ensures algorithmic correctness of the "Insert()" and "Remove()" procs.
 /// This test is especially useful because developers frequently  override those.
 /datum/unit_test/organ_sanity
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
 	// List of organ typepaths which cause species change.
 	// Species change swaps out all the organs, making test_organ un-usable after insertion.
 	var/static/list/species_changing_organs = typecacheof(list(
 		/obj/item/organ/brain/shadow/nightmare,
 	))
+	// APHELION EDIT ADDITION START
+	/// Appropriate mob (Human) which will receive the organ, a new one for each.
+	var/mob/living/carbon/human/lab_rat
+	/// Inappropriate mob (Dog) which will hopefully reject every organ.
+	var/mob/living/basic/pet/dog/lab_dog
+	// APHELION EDIT ADDITION END
 
 /datum/unit_test/organ_sanity/Run()
 	for(var/obj/item/organ/organ_type as anything in subtypesof(/obj/item/organ) - GLOB.prototype_organs)
 		organ_test_insert(organ_type)
+		qdel(lab_rat) // APHELION EDIT ADDITION - Each mob left on the turf slows down the next one
 
 /datum/unit_test/organ_sanity/proc/organ_test_insert(obj/item/organ/organ_type)
 	// Appropriate mob (Human) which will receive organ.
-	var/mob/living/carbon/human/lab_rat = allocate(/mob/living/carbon/human/consistent)
+	lab_rat = allocate(/mob/living/carbon/human/consistent) // APHELION EDIT CHANGE - ORIGINAL: var/mob/living/carbon/human/lab_rat = allocate(/mob/living/carbon/human/consistent)
 	var/obj/item/organ/test_organ = new organ_type()
 
 	// Inappropriate mob (Dog) which will hopefully reject organ.
-	var/mob/living/basic/pet/dog/lab_dog = allocate(/mob/living/basic/pet/dog/corgi)
+	lab_dog ||= allocate(/mob/living/basic/pet/dog/corgi) // APHELION EDIT CHANGE - One dog can reject them all - ORIGINAL: var/mob/living/basic/pet/dog/lab_dog = allocate(/mob/living/basic/pet/dog/corgi)
 	var/obj/item/organ/reject_organ = new organ_type()
 
 	TEST_ASSERT(test_organ.Insert(lab_rat, special = TRUE, movement_flags = DELETE_IF_REPLACED), TEST_ORGAN_INSERT_MESSAGE(test_organ, "should return TRUE to indicate success."))

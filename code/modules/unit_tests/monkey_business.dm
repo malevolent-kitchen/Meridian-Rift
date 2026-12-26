@@ -8,6 +8,7 @@
  * but its also hilarious and fun to watch locally.
  */
 /datum/unit_test/monkey_business
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_LOCAL_ONLY // APHELION EDIT ADDITION - A random 30 second fight has no deterministic outcome to check
 	priority = TEST_LONGER
 	var/monkey_timer = 30 SECONDS
 	var/monkey_angry_nth = 5 // every nth monkey will be angry
@@ -22,6 +23,10 @@
 	)
 
 /datum/unit_test/monkey_business/Run()
+	// APHELION EDIT ADDITION START - It makes a monkey per station area, and the unit test map only has one
+	if(SSmapping.current_map.is_unit_test_map)
+		return
+	// APHELION EDIT ADDITION END
 	for(var/monkey_id in 1 to length(GLOB.the_station_areas))
 		var/area/monkey_zone = GLOB.areas_by_type[GLOB.the_station_areas[monkey_id]]
 		var/mob/living/carbon/human/monkey = allocate(/mob/living/carbon/human/consistent, get_first_open_turf_in_area(monkey_zone))

@@ -240,7 +240,7 @@
 	message = decode_message(listener.update(sources, other_level, 100, now + 56))
 	TEST_ASSERT_EQUAL(message["id"], 0, "Duplicate ready lost the stop on Z change")
 	third.stream.stop_track()
-	COOLDOWN_RESET(first.stream, start_cooldown)
+	COOLDOWN_RESET(first.stream, playback_start_cooldown)
 	TEST_ASSERT(first.stream.start_track(first, song), "Radio did not restart after cooldown")
 	sources = list(first.stream)
 	TEST_ASSERT_NULL(listener.update(sources, origin, 100, now + 63), "Radio restart bypassed the listener limit")
@@ -328,12 +328,12 @@
 	box.stop_music(user)
 	TEST_ASSERT(!box.active && !box.music_particles && !length(mixer.sources), "Stop left a stream or particles")
 	TEST_ASSERT(!box.play_tape(user), "The boombox ignored the restart limit")
-	COOLDOWN_RESET(box.stream, start_cooldown)
+	COOLDOWN_RESET(box.stream, playback_start_cooldown)
 	TEST_ASSERT(box.play_tape(user), "The tape could not play again")
 	box.stream.started_at -= 600
 	mixer.process()
 	TEST_ASSERT(!box.active && !box.music_particles && box.tapedeck == tape, "Expiry did not reset the controls")
-	COOLDOWN_RESET(box.stream, start_cooldown)
+	COOLDOWN_RESET(box.stream, playback_start_cooldown)
 	TEST_ASSERT(box.play_tape(user), "The tape could not play after expiry")
 	tape.forceMove(run_loc_floor_bottom_left)
 	TEST_ASSERT(!box.active && !box.tapedeck && !length(mixer.sources), "The music continued after tape removal")
@@ -348,7 +348,7 @@
 	ordinary.forceMove(run_loc_floor_bottom_left)
 	TEST_ASSERT(user.put_in_hands(tape), "The user could not hold the tape again")
 	TEST_ASSERT_EQUAL(box.item_interaction(user, tape), ITEM_INTERACT_SUCCESS, "Could not reinsert the tape")
-	COOLDOWN_RESET(box.stream, start_cooldown)
+	COOLDOWN_RESET(box.stream, playback_start_cooldown)
 	TEST_ASSERT(box.play_tape(user), "The reinserted tape did not play")
 	var/list/recording = tape.recording
 	qdel(tape)
@@ -357,7 +357,7 @@
 	replacement.recording = recording
 	TEST_ASSERT(user.put_in_hands(replacement), "The user could not hold the replacement")
 	TEST_ASSERT_EQUAL(box.item_interaction(user, replacement), ITEM_INTERACT_SUCCESS, "Could not insert the replacement")
-	COOLDOWN_RESET(box.stream, start_cooldown)
+	COOLDOWN_RESET(box.stream, playback_start_cooldown)
 	TEST_ASSERT(box.play_tape(user), "The replacement did not play")
 	qdel(box)
 	TEST_ASSERT_EQUAL(length(mixer.sources), 0, "Destroyed boombox left playback active")
@@ -384,7 +384,7 @@
 	TEST_ASSERT_EQUAL(background.listener_cells(), original_cells, "A repeat rebuilt the map search")
 	background.stop_track()
 	TEST_ASSERT_NULL(background.area_cells, "The stopped loop kept its grid cells")
-	COOLDOWN_RESET(background, start_cooldown)
+	COOLDOWN_RESET(background, playback_start_cooldown)
 	TEST_ASSERT(background.start_track(anchor, list("tracks" = list(first, second, first))), "Playlist failed to start")
 	session = background.session_id
 	now = background.started_at
@@ -450,7 +450,7 @@
 	song["ambient_mode"] = "shared"
 	TEST_ASSERT(opt_in.start_track(anchor, song) && !opt_in.personal, "A shared override did not take priority")
 	opt_in.stop_track()
-	COOLDOWN_RESET(opt_in, start_cooldown)
+	COOLDOWN_RESET(opt_in, playback_start_cooldown)
 	TEST_ASSERT(opt_in.start_track(anchor, list("tracks" = list(song, song))) && !opt_in.personal, "An ordered playlist stopped advancing")
 	opt_in.stop_track()
 

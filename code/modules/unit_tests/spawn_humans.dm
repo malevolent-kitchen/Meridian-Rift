@@ -1,3 +1,8 @@
+// APHELION EDIT ADDITION START - Other tests already spawn consistent humans and exercise Life()
+/datum/unit_test/spawn_humans
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_LOCAL_ONLY
+
+// APHELION EDIT ADDITION END
 /datum/unit_test/spawn_humans/Run()
 	var/locs = block(run_loc_floor_bottom_left, run_loc_floor_top_right)
 

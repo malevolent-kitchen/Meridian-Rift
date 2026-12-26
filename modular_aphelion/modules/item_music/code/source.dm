@@ -32,7 +32,7 @@
 	/// Cached for a fixed anchor so a moving radio never rescans a mapped area.
 	var/list/area_cells
 	/// The earliest game time when this device can start another track.
-	COOLDOWN_DECLARE(start_cooldown)
+	COOLDOWN_DECLARE(playback_start_cooldown)
 
 /// Scripted playback uses the same channel, limits and listener routing as a manual selection.
 /datum/item_music_source/proc/start_by_id(obj/player, music_id)
@@ -41,7 +41,7 @@
 /// Start a catalog entry only if the device has a position and a channel is available.
 /datum/item_music_source/proc/start_track(obj/player, list/selection)
 	var/datum/item_music_mixer/mixer = GLOB.item_music_mixer
-	if(!selection || track || !COOLDOWN_FINISHED(src, start_cooldown))
+	if(!selection || track || !COOLDOWN_FINISHED(src, playback_start_cooldown))
 		return FALSE
 	// Area music leaves all four portable slots available, even during an encounter.
 	if(!area_type && length(mixer.sources) >= 4)
@@ -60,7 +60,7 @@
 	mixer.sources += src
 	mixer.cells_dirty = TRUE
 	START_PROCESSING(SSfastprocess, mixer)
-	COOLDOWN_START(src, start_cooldown, 10 SECONDS)
+	COOLDOWN_START(src, playback_start_cooldown, 10 SECONDS)
 	return TRUE
 
 /// A transition keeps the device, mixer slot, manual cooldown and personal mute.

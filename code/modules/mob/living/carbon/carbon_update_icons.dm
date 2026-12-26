@@ -523,9 +523,17 @@
 
 /// Returns a string representing the bodyparts icon cache key
 /obj/item/bodypart/proc/get_cache_key()
+	/* // APHELION EDIT REMOVAL START
 	if(is_husked)
 		return jointext(generate_husk_key(), "-")
 	return jointext(generate_icon_key(), "-")
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Both slime types share a limb ID but use different sprites and opacity.
+	var/list/key = is_husked ? generate_husk_key() : generate_icon_key()
+	if(limb_id == SPECIES_SLIMEPERSON)
+		key += "sheet=[icon_greyscale];alpha=[alpha]"
+	return jointext(key, "-")
+	// APHELION EDIT ADDITION END
 
 /**
  * Called from update_body_parts() these procs handle the limb icon cache.
