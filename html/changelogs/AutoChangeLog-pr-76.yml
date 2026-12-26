@@ -1,0 +1,4 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "Ashwalkers no longer hatch with random snouts, frills or other accessories they disabled or set to None."
