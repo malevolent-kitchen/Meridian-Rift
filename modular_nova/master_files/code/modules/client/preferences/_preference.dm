@@ -226,6 +226,7 @@
 		value = create_default_value()
 
 	if(value == SPRITE_ACCESSORY_NONE)
+		target.dna.mutant_bodyparts -= relevant_mutant_bodypart
 		return bodypart_is_visible
 
 	var/datum/mutant_bodypart/mutant_bodypart = target.dna.mutant_bodyparts[relevant_mutant_bodypart]
