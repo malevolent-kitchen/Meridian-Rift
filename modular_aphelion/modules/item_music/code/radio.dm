@@ -25,7 +25,7 @@
 	if(stream.track)
 		stream.stop_track()
 		return TRUE
-	if(!COOLDOWN_FINISHED(stream, start_cooldown))
+	if(!COOLDOWN_FINISHED(stream, playback_start_cooldown))
 		balloon_alert(user, "player cooling down!")
 		return TRUE
 	var/list/song = select_item_music(src, user)

@@ -87,9 +87,12 @@
 
 /// Normal dragging skips the distance check on a middle link. Release a blocked sled
 /// before the next step can pull it straight past the obstruction.
-/obj/effect/abstract/sleigh_hitch/move_from_pull(atom/movable/puller, turf/target_turf, glide_size_override)
+/obj/effect/abstract/sleigh_hitch/Move(atom/newloc, direct, glide_size_override = 0, update_dir = TRUE)
+	// A diagonal Move calls Move again for each cardinal step. Check only the complete pull.
+	var/check_hitch = moving_from_pull && !moving_diagonally
 	. = ..()
-	check_pulling(only_pulling = TRUE)
+	if(check_hitch)
+		check_pulling(only_pulling = TRUE)
 
 /obj/structure/christmas_sleigh/can_be_pulled(atom/movable/user, force)
 	return istype(user, /obj/effect/abstract/sleigh_hitch) && !pulledby && ..()
