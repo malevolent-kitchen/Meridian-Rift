@@ -1,7 +1,7 @@
 /// Late enough to land under the MOTD and changelog.
 #define PREFS_IMPORT_NOTICE_DELAY (12 SECONDS)
 
-/// Keep the potentially blocking Symphony role lookup off the login tick.
+/// Off the login tick, the whitelist lookup hits the database.
 /client/proc/aphelion_offer_preferences_import()
 	addtimer(CALLBACK(src, PROC_REF(aphelion_show_import_notice)), PREFS_IMPORT_NOTICE_DELAY)
 
@@ -10,8 +10,10 @@
 		return
 	if(prefs.savefile.get_entry(PREFS_IMPORT_NOTICE_KEY))
 		return
-	// Leave the notice unseen until the player can use the import link.
-	if(!prefs_import_available(prefs, notify = FALSE))
+	if(CONFIG_GET(flag/forbid_preferences_import))
+		return
+	// Not marked seen, so somebody whitelisted later still gets told once.
+	if(!prefs_import_whitelisted())
 		return
 
 	prefs.savefile.set_entry(PREFS_IMPORT_NOTICE_KEY, TRUE)

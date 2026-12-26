@@ -108,7 +108,7 @@
 	return !!symphony_whitelist_lookup(target_ckey)
 
 /// Check a current role entitlement, bypassing the admission cache.
-/// Only an enabled module and a confirmed grant confer a Symphony role.
+/// Unlike admission, this requires an enabled module and a confirmed grant.
 /proc/symphony_holds_whitelist_role(target_ckey)
 	while(SSsymphony.enabled)
 		var/epoch = SSsymphony.whitelist_epoch

@@ -113,22 +113,25 @@ GAME_VERB_PROC_DESC(/client, import_preferences, "Import Character Preferences",
 	QDEL_IN(src, 2)
 	return TRUE
 
-/// Symphony requires a fresh grant even for admins. Only servers without it use the local admission rules.
-/proc/prefs_import_whitelisted(client/player)
-	if(SSsymphony.enabled)
-		return symphony_holds_whitelist_role(player.ckey)
-	return CONFIG_GET(flag/usewhitelist) && (check_whitelist(player.ckey) || is_admin(player))
-
-/// Both the notice and the upload must still belong to this client after a sleeping role query.
-/client/proc/prefs_import_available(datum/preferences/import_prefs, notify = TRUE)
-	if(!src || prefs != import_prefs || !persistent_client || interviewee || is_guest_key(key))
+/// Whether the whitelist lets us import. With Symphony on that takes a fresh role grant, even for admins. May sleep.
+/// With it off the server's own whitelist decides, and nobody can import if that's off too.
+/client/proc/prefs_import_whitelisted()
+	// Guests can't be whitelisted, but one on localhost is an admin
+	if(interviewee || is_guest_key(key))
 		return FALSE
-	var/whitelisted = !CONFIG_GET(flag/forbid_preferences_import) && prefs_import_whitelisted(src)
-	if(!src || prefs != import_prefs || GLOB.preferences_datums[ckey] != import_prefs || GLOB.directory[ckey] != src || persistent_client?.client != src || interviewee)
+	if(SSsymphony.enabled)
+		return symphony_holds_whitelist_role(ckey)
+	return CONFIG_GET(flag/usewhitelist) && (check_whitelist(ckey) || is_admin(src))
+
+/// The role query may sleep; perform all non-sleeping state checks after it returns.
+/client/proc/prefs_import_available(datum/preferences/import_prefs)
+	if(!src || prefs != import_prefs || !persistent_client)
+		return FALSE
+	var/whitelisted = prefs_import_whitelisted()
+	if(!src || prefs != import_prefs || GLOB.preferences_datums[ckey] != import_prefs || GLOB.directory[ckey] != src || persistent_client?.client != src)
 		return FALSE
 	if(!whitelisted || CONFIG_GET(flag/forbid_preferences_import))
-		if(notify)
-			to_chat(src, span_warning("Importing requires whitelist access and must be enabled on this server."))
+		to_chat(src, span_warning("Importing requires whitelist access and must be enabled on this server."))
 		return FALSE
 	return TRUE
 
