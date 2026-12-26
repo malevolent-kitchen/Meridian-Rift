@@ -257,10 +257,14 @@
 	UNTIL(!thief.loot || world.time >= deadline)
 	TEST_ASSERT_EQUAL(pen.loc, thief.loc, "Twiggy kept the pen after her route was blocked.")
 	qdel(obstacle)
+
+	// Twiggy can detour around the barricade before dropping the pen. Put her west of the guest for the gift.
+	thief.forceMove(get_step(guest, WEST))
 	var/obj/item/food/pizzaslice/meat/slice = allocate(__IMPLIED_TYPE__)
-	guest.put_in_active_hand(slice)
+	TEST_ASSERT(guest.put_in_active_hand(slice), "The guest couldn't hold the slice.")
 	slice.melee_attack_chain(guest, thief)
-	TEST_ASSERT(thief.loot == slice && slice.loc == thief && thief.dir == EAST, "Twiggy didn't face the guest and take the slice.")
+	TEST_ASSERT(thief.loot == slice && slice.loc == thief, "Twiggy didn't take the slice.")
+	TEST_ASSERT_EQUAL(thief.dir, EAST, "Twiggy didn't face the guest to take the slice.")
 	for(var/heading in list(NORTH, SOUTH, EAST, WEST))
 		TEST_ASSERT(thief.Move(get_step(thief, heading), heading) && thief.dir == REVERSE_DIR(heading), "Twiggy must back up while dragging the slice.")
 	var/turf/blocked = get_step(thief, NORTH)
