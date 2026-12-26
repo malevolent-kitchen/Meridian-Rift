@@ -42,9 +42,16 @@ SUBSYSTEM_DEF(achievements)
 	 * Thanks to Jordie for the query.
 	 */
 	var/datum/db_query/query = SSdbcore.NewQuery(
+		/* // APHELION EDIT REMOVAL START
 		"SELECT a.achievement_key, COUNT(a.achievement_key) AS count FROM achievements a \
 		JOIN achievement_metadata m ON a.achievement_key = m.achievement_key AND m.achievement_type = 'achievement' \
 		GROUP BY a.achievement_key ORDER BY count DESC"
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Read the configured tables. This is upstream's current text.
+		"SELECT a.achievement_key, COUNT(a.achievement_key) AS count FROM [format_table_name("achievements")] a \
+		JOIN [format_table_name("achievement_metadata")] m ON a.achievement_key = m.achievement_key AND m.achievement_type = 'achievement' \
+		GROUP BY a.achievement_key ORDER BY count DESC"
+		// APHELION EDIT ADDITION END
 	)
 	if(query.Execute(async = TRUE))
 		while(query.NextRow())

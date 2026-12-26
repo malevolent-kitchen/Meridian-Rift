@@ -190,9 +190,9 @@ get the same fit (`fit_worn_glows()`). Blood, dirt and damage overlays, and unif
   they're busy, dark or missing. A glow only shows its shape, so it's fitted solid, or as a pattern for a pattern garment.
 - Each fit is cached once a round by the fit and the sheet, state, item type, female cut, body shape and colours, never by
   wearer, and made as "What fitting costs" says. An animated state is fitted frame by frame.
-- A fitness arm, leg or chest above the Normal size put on or taken off redraws all four slots (`refit_worn_clothing()`):
-  otherwise a leg redraws only the uniform and suit, and an arm only the gloves. A size from the preferences redraws them
-  when its swap ends its render batch.
+- Attaching or removing a fitness arm or leg above the Normal size redraws all four slots (`refit_worn_clothing()`).
+  A chest swap redraws them once the new chest is in place, even if it is Normal. A size change from preferences
+  redraws them at the end of the render batch.
 
 **Pecs under underclothes.** Pecs are part of the body's shape (`shapes_body()` on `/obj/item/organ/genital`): underclothes
 covering them draw over them, where any other genital is hidden. Pecs drawn so use their nippleless twin. A uniform or suit

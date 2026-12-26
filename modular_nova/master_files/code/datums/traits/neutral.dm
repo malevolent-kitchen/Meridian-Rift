@@ -210,6 +210,18 @@
 	balloon_alert(user, "card flipped")
 	return CLICK_ACTION_SUCCESS
 
+/// These quirks replace an existing tongue. Removing one must not regrow an organ after surgery or gibbing.
+/mob/living/carbon/human/proc/replace_aspect_tongue(tongue_type)
+	if(QDELETED(src))
+		return
+	var/obj/item/organ/tongue/old_tongue = get_organ_slot(ORGAN_SLOT_TONGUE)
+	if(!old_tongue || !get_bodypart(BODY_ZONE_HEAD))
+		return
+	tongue_type ||= dna.species.mutanttongue
+	var/obj/item/organ/tongue/new_tongue = new tongue_type
+	new_tongue.copy_traits_from(old_tongue, src)
+	new_tongue.Insert(src, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+
 /datum/quirk/feline_aspect
 	name = "Feline Traits"
 	desc = "You happen to act like a feline, for whatever reason. This will replace most other tongue-based speech quirks."
@@ -221,23 +233,15 @@
 
 /datum/quirk/feline_aspect/add_unique(client/client_source)
 	var/mob/living/carbon/human/human_holder = quirk_holder
-	var/obj/item/organ/tongue/cat/new_tongue = new(get_turf(human_holder))
-
 	ADD_TRAIT(human_holder, TRAIT_WATER_HATER, QUIRK_TRAIT)
 	ADD_TRAIT(human_holder, TRAIT_CATLIKE_INSTINCT, QUIRK_TRAIT)
-
-	new_tongue.copy_traits_from(human_holder.get_organ_slot(ORGAN_SLOT_TONGUE), human_holder)
-	new_tongue.Insert(human_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+	human_holder.replace_aspect_tongue(/obj/item/organ/tongue/cat)
 
 /datum/quirk/feline_aspect/remove()
 	var/mob/living/carbon/human/human_holder = quirk_holder
-	var/obj/item/organ/tongue/new_tongue = new human_holder.dna.species.mutanttongue
-
 	REMOVE_TRAIT(human_holder, TRAIT_WATER_HATER, QUIRK_TRAIT)
 	REMOVE_TRAIT(human_holder, TRAIT_CATLIKE_INSTINCT, QUIRK_TRAIT)
-
-	new_tongue.copy_traits_from(human_holder.get_organ_slot(ORGAN_SLOT_TONGUE), human_holder)
-	new_tongue.Insert(human_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+	human_holder.replace_aspect_tongue()
 
 /datum/quirk/canine_aspect
 	name = "Canidae Traits"
@@ -251,17 +255,11 @@
 
 /datum/quirk/canine_aspect/add_unique(client/client_source)
 	var/mob/living/carbon/human/human_holder = quirk_holder
-	var/obj/item/organ/tongue/dog/new_tongue = new(get_turf(human_holder))
-
-	new_tongue.copy_traits_from(human_holder.get_organ_slot(ORGAN_SLOT_TONGUE), human_holder)
-	new_tongue.Insert(human_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+	human_holder.replace_aspect_tongue(/obj/item/organ/tongue/dog)
 
 /datum/quirk/canine_aspect/remove()
 	var/mob/living/carbon/human/human_holder = quirk_holder
-	var/obj/item/organ/tongue/new_tongue = new human_holder.dna.species.mutanttongue
-
-	new_tongue.copy_traits_from(human_holder.get_organ_slot(ORGAN_SLOT_TONGUE), human_holder)
-	new_tongue.Insert(human_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+	human_holder.replace_aspect_tongue()
 
 /datum/quirk/avian_aspect
 	name = "Avian Traits"
@@ -275,17 +273,11 @@
 
 /datum/quirk/avian_aspect/add_unique(client/client_source)
 	var/mob/living/carbon/human/human_holder = quirk_holder
-	var/obj/item/organ/tongue/avian/new_tongue = new(get_turf(human_holder))
-
-	new_tongue.copy_traits_from(human_holder.get_organ_slot(ORGAN_SLOT_TONGUE), human_holder)
-	new_tongue.Insert(human_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+	human_holder.replace_aspect_tongue(/obj/item/organ/tongue/avian)
 
 /datum/quirk/avian_aspect/remove()
 	var/mob/living/carbon/human/human_holder = quirk_holder
-	var/obj/item/organ/tongue/new_tongue = new human_holder.dna.species.mutanttongue
-
-	new_tongue.copy_traits_from(human_holder.get_organ_slot(ORGAN_SLOT_TONGUE), human_holder)
-	new_tongue.Insert(human_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+	human_holder.replace_aspect_tongue()
 
 #define SEVERITY_STUN 1
 #define SEVERITY_SNEEZE 2

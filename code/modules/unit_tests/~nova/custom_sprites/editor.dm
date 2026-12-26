@@ -21,6 +21,33 @@
 			if(editor.workspace.is_point_allowed(x, y, direction))
 				return list(x, y)
 
+/// The editor sends only changed directions and the next history labels. A new window still gets the whole canvas.
+/datum/unit_test/custom_sprite_editor_updates/Run()
+	var/datum/client_interface/mock_client = allocate(/datum/client_interface)
+	var/datum/preferences/preferences = allocate(/datum/preferences/preferences_import_test, mock_client)
+	var/datum/custom_sprite_editor/editor = new(preferences, "hair")
+	var/datum/sprite_editor_workspace/custom_sprite/workspace = editor.workspace
+	var/list/first = editor.ui_data(mock_client.mob)["editorData"]["sprite"]["canvas"]
+	var/list/point = custom_sprite_test_paintable_point(editor)
+	for(var/tool in list("pencil", "eraser", "pencil"))
+		TEST_ASSERT(workspace.new_transaction(list("type" = tool, "layer" = 1, "dir" = "2", "color" = "[workspace.palette[1]]ff", "points" = list(point.Copy()))), "The [tool] must change the front view.")
+	var/list/data = editor.ui_data(mock_client.mob)["editorData"]
+	var/list/canvas = data["sprite"]["canvas"]
+	TEST_ASSERT(istext(canvas["views"]["2"]) && isnull(canvas["views"]["4"]), "Only the painted view should be sent again.")
+	TEST_ASSERT(istext(first["views"]["4"]) && canvas["viewSerials"]["hair|4"] == first["viewSerials"]["hair|4"], "The untouched side must retain its codes and serial.")
+	TEST_ASSERT(canvas["viewSerials"]["hair|2"] != first["viewSerials"]["hair|2"], "New codes must have a new serial.")
+	TEST_ASSERT_EQUAL(length(data["undoStack"]), 1, "Only the next undo label should be sent.")
+	workspace.undo()
+	workspace.undo()
+	data = editor.ui_data(mock_client.mob)["editorData"]
+	TEST_ASSERT_EQUAL(length(data["redoStack"]), 1, "Only the next redo label should be sent.")
+	TEST_ASSERT_EQUAL(data["redoStack"][1], workspace.redo_names[2], "The server must keep both steps and show the next redo.")
+	editor.sent_views = null
+	canvas = editor.ui_data(mock_client.mob)["editorData"]["sprite"]["canvas"]
+	for(var/direction in workspace.layers[1]["data"])
+		TEST_ASSERT(istext(canvas["views"][direction]), "A resync must include direction [direction].")
+	qdel(editor)
+
 /// Save and close writes the draft and releases its editor, and Discard keeps the last saved drawing.
 /datum/unit_test/custom_sprite_editor_lifecycle/Run()
 	var/datum/client_interface/mock_client = allocate(/datum/client_interface)

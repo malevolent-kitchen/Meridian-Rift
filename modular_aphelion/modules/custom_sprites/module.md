@@ -646,7 +646,14 @@ the opened drawing is sent to its editor. The canvas travels as a palette of its
 pixel values and one index string per view: one character per pixel, or two once
 a canvas holds more than 64 values. A stroke re-encodes only its own view. An
 appendage layer is encoded only in the view the window shows, and adding or
-removing one leaves the other layers' index strings as they are.
+removing one leaves the other layers' index strings as they are. The editor
+periodically rebuilds a growing palette to drop colours no longer in use.
+
+Hair, markings and graffiti share the same update protocol. Each layer and
+direction has a serial. Unchanged index strings travel as null and the window
+reuses its copy only if the serial matches. After a reload or missed change,
+`canvasResync` requests all views at the next update. The history buttons get
+only the next undo and redo labels. The server keeps the full history.
 
 Only while the window has its preview's lights off does a preview picture get its
 glow, a PNG kept under the editor's name like its pictures: the look's emissive

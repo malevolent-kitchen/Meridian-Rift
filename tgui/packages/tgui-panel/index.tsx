@@ -41,10 +41,26 @@ function setupApp() {
   render(<App />);
 
   // Dispatch incoming messages as store actions
+  // APHELION EDIT ADDITION START - ITEM_MUSIC
+  // subscribe flushes commands queued while this bundle loaded. Those offsets
+  // are already stale, and a queued stop may even follow a queued start.
+  let flushing = true;
+  let skippedMusic = false;
+  // APHELION EDIT ADDITION END - ITEM_MUSIC
   Byond.subscribe((type, payload) => {
+    // APHELION EDIT ADDITION START - ITEM_MUSIC
+    if (flushing && type === 'audio/itemMusic') {
+      skippedMusic = true;
+      return;
+    }
+    // APHELION EDIT ADDITION END - ITEM_MUSIC
     bus.dispatch({ type, payload });
     wsSend({ type, payload });
   });
+  // APHELION EDIT ADDITION START - ITEM_MUSIC
+  flushing = false;
+  if (skippedMusic) Byond.sendMessage('audio/itemMusicResync');
+  // APHELION EDIT ADDITION END - ITEM_MUSIC
 
   // Unhide the panel
   Byond.winset('output_selector.legacy_output_selector', {

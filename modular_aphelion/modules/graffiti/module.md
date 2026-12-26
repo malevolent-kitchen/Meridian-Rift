@@ -96,12 +96,11 @@ graffiti too, over their own pixels only, for the round.
   them too, so a rename alone is no unsaved change: Save writes nothing and the session leaves no Unfinished piece.
 - **Studio sessions** (New, Edit) edit a piece for the library: Save writes it over its own id, Save As as a new piece.
   Keep saves the Unfinished piece directly to Custom Graffiti without opening the editor.
-- **Updates.** The window keeps every layer's view it was sent, so an update carries only the views that changed since
+- **Updates.** The shared sprite editor keeps each layer's view, so an update carries only the views that changed since
   the last one (`sent_views`) and null for the rest, each view with the serial of its codes (`viewSerials`), which
   changes whenever they do. A window that finds a view missing, as after a reload, or a null under a serial it doesn't
   have, as when two updates come before it draws, asks for them all again (`canvasResync`, taken even while strokes
-  wait, when the drain's update brings them). After a stroke on a two-tile four-layer piece an update is 5.5 KB rather
-  than 11.2 KB.
+  wait, when the drain's update brings them).
 - **Freehand controls.** Clear, eraser, selection, layer removal and undo/redo are unavailable during surface sessions.
   Paint stays once drawn; studio sessions retain their editing controls. A full surface stack refuses a new piece
   with "too much graffiti here!"; resuming a piece already in the stack still works.
@@ -548,7 +547,7 @@ Registration:
 - `code/editor.dm`: `/datum/custom_sprite_editor/graffiti`, the custom sprite editor in graffiti mode: `New()`,
   `Destroy()`, `initial_package()`, `create_workspace()`, `create_preview_body()`, `emissives_allowed()`,
   `window_title()`, `rebuild_resources()`, `refresh_preview()`, `draw_waiting_views()`, `can_hide_parts()`,
-  `current_package()`, `can_edit()`, `ui_status()`, `ui_interact()`, `ui_static_data()`, `ui_data()`, `ui_act()`,
+  `current_package()`, `can_edit()`, `ui_status()`, `ui_interact()`, `ui_static_data()`, `ui_data()`,
   `editor_act()`, `draft_edited()`, `save_drawing()`, `ui_close()`, `costly_work_due()` and `run_deferred_work()`.
 - `code/workspace.dm`: `/datum/sprite_editor_workspace/custom_sprite/graffiti`, one view of uniform RGBA layers
   (`dirs = 1`, `color_mode = SPRITE_EDITOR_COLOR_MODE_RGBA`): `New()`, `apply_step()`, `pixels_changed()`,

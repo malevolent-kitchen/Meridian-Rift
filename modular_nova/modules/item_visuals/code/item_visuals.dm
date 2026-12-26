@@ -50,10 +50,6 @@
 	. = ..()
 	if(!.)
 		return
-	user.dropItemToGround(src, silent = TRUE)
-	if(throwforce && (HAS_TRAIT(user, TRAIT_PACIFISM)) || HAS_TRAIT(user, TRAIT_NO_THROWING))
-		to_chat(user, span_notice("You set [src] down gently on the ground."))
-		return
 	undo_messy(src)
 	do_messy(src, duration = 0.4 SECONDS)
 	return src

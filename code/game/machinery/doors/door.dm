@@ -608,6 +608,7 @@
 	set_opacity(FALSE)
 	operating = FALSE
 	air_update_turf(TRUE, FALSE)
+	opening_draft(opener) // APHELION EDIT ADDITION - VINDE
 	if(autoclose)
 		autoclose_in(DOOR_CLOSE_WAIT)
 	return TRUE

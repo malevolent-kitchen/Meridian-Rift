@@ -83,6 +83,7 @@ GLOBAL_LIST_EMPTY(shared_crew_bounties)
 			bounty_num = category
 		else
 			bounty_num = rand(1, MAXIMUM_BOUNTY_JOBS)
+		/* // APHELION EDIT REMOVAL START
 		switch(bounty_num)
 			if(CIV_JOB_BASIC)
 				chosen_type = pick(subtypesof(/datum/bounty/item/assistant))
@@ -151,6 +152,10 @@ GLOBAL_LIST_EMPTY(shared_crew_bounties)
 			if(TARKON_JOB_COMMAND)
 				chosen_type = pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
 			// NOVA EDIT ADDITION END #5738
+		*/ // APHELION EDIT REMOVAL END
+		// APHELION EDIT ADDITION START - Share the ID trim selector.
+		chosen_type = job_bounty_type(bounty_num)
+		// APHELION EDIT ADDITION END
 		bounty_ref = new chosen_type
 		if(bounty_ref.can_get())
 			bounty_succeeded = TRUE

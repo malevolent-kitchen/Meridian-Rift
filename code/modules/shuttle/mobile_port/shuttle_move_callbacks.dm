@@ -303,7 +303,7 @@ All ShuttleMove procs go here
 		atmos_init()
 		for(var/obj/machinery/atmospherics/A in pipeline_expansion())
 			A.atmos_init()
-			if(A.return_pipenet())
+			if(src in A.nodes) // APHELION EDIT CHANGE - A connected port can still be waiting for its network. ORIGINAL: if(A.return_pipenet())
 				A.add_member(src)
 		SSair.add_to_rebuild_queue(src)
 	else

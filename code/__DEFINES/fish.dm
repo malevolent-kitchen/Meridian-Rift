@@ -293,6 +293,7 @@
 #define FISH_SOURCE_FLAG_IGNORE_HIDDEN_ON_CATALOG (1<<2)
 /// This fish source will not spawn fish on explosions
 #define FISH_SOURCE_FLAG_EXPLOSIVE_NONE (1<<3)
+#define FISH_SOURCE_FLAG_FIXED_TABLE (1<<4) // APHELION EDIT ADDITION - Rod materials cannot change the source or rewards.
 
 /**
  * A macro to ensure the wikimedia filenames of fish icons are unique, especially since there're a couple fish that have

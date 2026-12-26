@@ -911,6 +911,7 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
 /proc/generate_asset_name(file)
 	return "asset.[md5(fcopy_rsc(file))]"
 
+/* // APHELION EDIT REMOVAL START - Reusing filenames can erase a savefile while BYOND still holds a reference.
 /// Gets a dummy savefile for usage in icon generation.
 /// Savefiles generated from this proc will be empty.
 /proc/get_dummy_savefile(from_failure = FALSE)
@@ -927,16 +928,18 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
 		if(from_failure) // this *is* the retry, something fucked up
 			CRASH("get_dummy_savefile failed to create a dummy savefile: '[error]'")
 		return get_dummy_savefile(from_failure = TRUE)
-
-/**
  * Converts an icon to base64. Operates by putting the icon in the iconCache savefile,
  * exporting it as text, and then parsing the base64 from that.
  * (This relies on byond automatically storing icons in savefiles as base64)
- */
+*/ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START
+
+/// BYOND encodes icons as base64 when exporting a savefile as text.
+// APHELION EDIT ADDITION END
 /proc/icon2base64(icon/icon)
 	if (!isicon(icon))
 		return FALSE
-	var/savefile/dummySave = get_dummy_savefile()
+	var/savefile/dummySave = new() // APHELION EDIT CHANGE - ORIGINAL: var/savefile/dummySave = get_dummy_savefile()
 	WRITE_FILE(dummySave["dummy"], icon)
 	var/iconData = dummySave.ExportText("dummy")
 	var/list/partial = splittext(iconData, "{")
@@ -1261,8 +1264,16 @@ GLOBAL_LIST_EMPTY(transformation_animation_objects)
 	var/list/cached_metadata = icon_metadata_cache[file_string]
 	if(islist(cached_metadata))
 		return cached_metadata
+	// APHELION EDIT ADDITION START - An uploaded icon has a resource name but no file on disk.
+	if(!istext(file) && !fexists(file_string))
+		return null
+	// APHELION EDIT ADDITION END
 	var/list/metadata_result = rustg_dmi_read_metadata(file_string)
 	if(!islist(metadata_result) || !length(metadata_result))
+		// APHELION EDIT ADDITION START - Saved paintings are plain images without DMI metadata.
+		if(!endswith(file_string, ".dmi"))
+			return null
+		// APHELION EDIT ADDITION END
 		CRASH("Error while reading DMI metadata for path '[file_string]': [metadata_result]")
 	else
 		icon_metadata_cache[file_string] = metadata_result

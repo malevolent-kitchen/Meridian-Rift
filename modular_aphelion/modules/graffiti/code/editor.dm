@@ -62,11 +62,6 @@
 	/// Tile -> list(when it is asked again, the notice it gave) for each tile that refused the piece's paint: "0" for a
 	/// one-tile piece, "1" and "2" for a two-tile piece's halves.
 	var/list/refusals
-	/// Layer id -> list(the codes of its view the window was last sent, their serial), so an update sends a view only once
-	/// it changes. Null for a window that has none yet.
-	var/list/sent_views
-	/// The serial the codes sent last went under. New codes take the next, so a serial never comes twice.
-	var/view_serial = 0
 
 /**
  * Opens a piece, or a blank one, for a session.
@@ -221,38 +216,14 @@
 	var/datum/sprite_editor_workspace/custom_sprite/graffiti/canvas = workspace
 	var/list/editor_data = .["editorData"]
 	var/list/sprite = editor_data["sprite"]
-	// The inherited canvas sends the hair's layer as the base views; graffiti's bottom layer is whichever comes first, and
-	// the others go as appendages. The window keeps every view it is sent, so one it was last sent as it is goes as null.
-	// Each view goes with its codes' serial: a window that never drew the update carrying them, as when two come before
-	// it draws, or never had them, as after a reload, asks for them all again (canvasResync). Codes are text, which BYOND
-	// interns, so comparing them costs nothing.
-	var/list/compact = sprite["canvas"]
-	var/list/sent = list()
-	var/list/serials = list()
-	var/list/appendage_views = list()
-	for(var/index in 1 to length(canvas.layers))
-		var/id = canvas.layers[index]["id"]
-		var/codes = canvas.canvas_views[id]?["2"]
-		var/list/last = sent_views?[id]
-		var/list/entry = (codes && last?[1] == codes) ? last : list(codes, ++view_serial)
-		sent[id] = entry
-		serials[id] = entry[2]
-		var/list/view = list("2" = entry == last ? null : codes)
-		if(index == 1)
-			compact["views"] = view
-			compact["viewsLayer"] = id
-		else
-			appendage_views[id] = view
-	compact["appendages"] = appendage_views
-	compact["viewSerials"] = serials
-	sent_views = sent
 	// Only a body's preview shows a floating selection.
 	sprite["selectionPreview"] = FALSE
 	var/list/used = canvas.used_colors()
 	var/list/colors = used | piece_colors
 	editor_data["serverPalette"] = colors
 	// Any colour can be painted until the paint uses GRAFFITI_MAX_COLORS of them, and then only those.
-	.["availableColors"] = length(used) >= GRAFFITI_MAX_COLORS ? used : colors | .["customPalette"]
+	if(length(.["customPalette"]))
+		.["availableColors"] = length(used) >= GRAFFITI_MAX_COLORS ? used : colors | .["customPalette"]
 	// A poster's canvas keeps to the poster's own pixels.
 	.["drawBounds"] = canvas.draw_bounds || list("2" = list(0, 0, canvas.width - 1, GRAFFITI_HEIGHT - 1))
 	// Glow is per layer, in the layer list.
@@ -274,29 +245,6 @@
 		"roundOnly" = kind == "surface" && (!graffiti_anchor_for(surface) || (canvas.width == GRAFFITI_WIDE_WIDTH && !graffiti_anchor_for(get_step(surface, EAST)))),
 		"pieceId" = piece_id,
 	)
-
-/**
- * Takes the window's request for every view (canvasResync), which the base editor leaves: the window lacks a view it
- * was sent, as after a reload, or one carried by an update it never drew. The next update brings them all: push()'s at
- * once, or, while strokes wait for the budget and the base editor takes nothing but strokes, the drain's, so no update
- * shows the canvas without the strokes that wait.
- *
- * Arguments:
- * - action: The action.
- * - params: Its params, as the window sent them.
- * - ui: The window.
- * - state: The window's state.
- *
- * Returns:
- * - TRUE/FALSE: Whether the window updates at once.
- */
-/datum/custom_sprite_editor/graffiti/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	. = ..()
-	if(. || action != "canvasResync" || !can_edit(ui.user))
-		return
-	sent_views = null
-	push()
-	return FALSE
 
 /**
  * Handles the graffiti window's own actions and refuses the hair editor's ones that mean nothing here, such as hair,

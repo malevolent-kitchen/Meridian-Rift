@@ -88,6 +88,7 @@
 	contains = list(/obj/effect/mob_spawn/corpse/human/damaged)
 	crate_name = "putrid dumpster"
 	crate_type = /obj/structure/closet/crate/trashcart
+	test_ignored = TRUE // APHELION EDIT ADDITION - The corpse is random, and one with a pricey tail sells for more than this costs.
 
 /datum/supply_pack/imports/dumpstercorpse/fill(obj/container)
 	var/mob/living/carbon/human/corpse = GLOB.lost_crew_manager.create_lost_crew(revivable = FALSE, forced_class = /datum/corpse_damage_class/station/morgue)
