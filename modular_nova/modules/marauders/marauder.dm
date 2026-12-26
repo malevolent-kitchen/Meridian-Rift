@@ -2,6 +2,7 @@
 /datum/antagonist/traitor/marauder
 	name = "Marauder"
 	pref_flag = ROLE_MARAUDER
+	admin_reassignable = FALSE
 	roundend_category = "Marauders"
 	preview_outfit = /datum/outfit/marauder_preview
 	show_to_ghosts = TRUE

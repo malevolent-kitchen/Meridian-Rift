@@ -11,10 +11,6 @@ original_dir=$PWD
 cd "$1"
 . dependencies.sh
 cd "$original_dir"
-# APHELION EDIT ADDITION START - rust-g and dreamluau build on the pinned compiler, not whatever stable rustup installed
-~/.cargo/bin/rustup toolchain install "$RUST_VERSION" --profile minimal
-export RUSTUP_TOOLCHAIN="$RUST_VERSION"
-# APHELION EDIT ADDITION END
 
 NEED_BUN_INSTALL=0
 if [ -x "$HOME/.bun/bin/bun" ]; then
@@ -83,7 +79,15 @@ fi
 
 echo "Deploying Dreamlaua..."
 git checkout "$DREAMLUAU_VERSION"
-env PKG_CONFIG_ALLOW_CROSS=1 ~/.cargo/bin/cargo build --ignore-rust-version --release --target=i686-unknown-linux-gnu
+
+# remove this stupid jank whenever we actually update dreamluau
+DREAMLUAU_TOOLCHAIN=""
+DEFAULT_RUSTC_VERSION=$(~/.cargo/bin/rustc --version | cut -d' ' -f2)
+if [ "$(printf '%s\n' 1.100.0 "$DEFAULT_RUSTC_VERSION" | sort -V | head -n1)" = "1.100.0" ]; then
+	DREAMLUAU_TOOLCHAIN="+1.99.1"
+	~/.cargo/bin/rustup toolchain install 1.99.1 --profile minimal --target i686-unknown-linux-gnu
+fi
+env PKG_CONFIG_ALLOW_CROSS=1 ~/.cargo/bin/cargo $DREAMLUAU_TOOLCHAIN build --ignore-rust-version --release --target=i686-unknown-linux-gnu
 cp -f target/i686-unknown-linux-gnu/release/libdreamluau.so "$1/libdreamluau.so"
 cd ..
 

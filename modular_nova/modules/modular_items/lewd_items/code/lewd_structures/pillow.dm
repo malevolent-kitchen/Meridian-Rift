@@ -255,6 +255,7 @@
 	icon_state = "pillowpile_small_pink"
 	base_icon_state = "pillowpile_small"
 	has_armrest = TRUE
+	item_chair = null
 	var/current_color = "pink"
 
 	//Containing pillows that we have here.
@@ -353,10 +354,6 @@
 			return ITEM_INTERACT_BLOCKING
 	else
 		return ..()
-
-//to prevent creating metal chair from pillow
-/obj/structure/chair/pillow_small/mouse_drop_dragged(atom/over, mob/user, src_location, over_location, params)
-	return
 
 /*
 *	BED

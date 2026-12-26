@@ -60,22 +60,25 @@
 	else
 		custom_hair = drawing
 
-/// Hairstyles without an icon state, such as Bald, register no accessory datum. This nameless
+/// A hairstyle with no accessory datum, such as one that no longer exists, has nothing to draw with. This nameless
 /// accessory is never selectable; it only lets those heads carry custom paint.
 /datum/sprite_accessory/hair/custom_sprite_blank
 	icon_state = SPRITE_ACCESSORY_NONE
+
+/datum/sprite_accessory/hair/custom_sprite_blank/get_overlays(list/hair_masks, image_dir)
+	return list()
 
 /// A bald base whose custom hair canvas is CUSTOM_SPRITE_TALL_HEIGHT tall, for hair that reaches well above the head as Afro (Huge) does.
 /datum/sprite_accessory/hair/custom_sprite_blank/tall
 	name = CUSTOM_SPRITE_TALL_HAIRSTYLE
 	natural_spawn = FALSE
 
-/// The accessory this head's hair draws with: the real one, or the nameless blank so a bald head can carry paint.
+/// The accessory this head's hair draws with: the real one, or the nameless blank so a head without one can carry paint.
 /obj/item/bodypart/head/proc/custom_sprite_hair_accessory()
 	var/static/datum/sprite_accessory/hair/custom_sprite_blank/blank = new
 	return SSaccessories.hairstyles_list[hairstyle] || (custom_hair ? blank : null)
 
-/// Shaved faces register no accessory datum either, so paint needs the same nameless stand-in.
+/// Shaved faces register no accessory datum, so paint needs the same nameless stand-in.
 /datum/sprite_accessory/facial_hair/custom_sprite_blank
 	icon_state = SPRITE_ACCESSORY_NONE
 
@@ -139,6 +142,27 @@
 		// Tall paint reaches above the mask, which carries on upward as its top row does.
 		paint.Blend(custom_sprite_extend_up(mask_icon, paint.Height()), ICON_ADD)
 	return paint
+
+/**
+ * The overlays this head's hair starts from, each with its base icon, as the hairstyle's get_overlays() gives them.
+ * Untinted paint is blended into the base, so it takes the hair's colour and gradient. A hairstyle with no sprite,
+ * such as Bald, carries paint on a blank.
+ */
+/obj/item/bodypart/head/proc/custom_hair_base_overlays(datum/sprite_accessory/hair/hairstyle, icon/paint, image_dir)
+	RETURN_TYPE(/list)
+	var/list/hair_overlays = hairstyle?.get_overlays(owner?.hair_masks, image_dir)
+	if(!custom_hair)
+		return hair_overlays
+	if(!length(hair_overlays))
+		var/icon/blank = custom_sprite_blank_icon()
+		hair_overlays = list()
+		hair_overlays[image(blank, layer = -HAIR_LAYER, dir = image_dir)] = blank
+	if(paint && !custom_hair["tint"])
+		var/image/base_overlay = hair_overlays[1]
+		var/icon/base_icon = hair_overlays[base_overlay]
+		base_icon.Blend(paint, ICON_OVERLAY)
+		base_overlay.icon = base_icon // The image was made before the paint.
+	return hair_overlays
 
 /// Adds the painted layer for one head target to `hair_overlays`: its blocker, the tinted paint (with its gradient), then its glow. Hair's appendages follow.
 /obj/item/bodypart/head/proc/append_custom_hair_paint_overlays(list/hair_overlays, icon/paint, datum/sprite_accessory/hair/hairstyle, dropped, target = "hair")

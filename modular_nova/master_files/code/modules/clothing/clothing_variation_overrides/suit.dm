@@ -249,6 +249,10 @@
 
 /obj/item/clothing/suit/armor/riot
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION
+	bodyshapes_with_variations = BODYSHAPE_CERULEAN
+
+/obj/item/clothing/suit/armor/riot/knight
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION
 
 /obj/item/clothing/suit/hooded/explorer
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION

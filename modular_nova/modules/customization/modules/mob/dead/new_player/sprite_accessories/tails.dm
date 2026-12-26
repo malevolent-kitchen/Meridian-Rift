@@ -16,7 +16,7 @@
 	if(wearer.try_hide_mutant_parts?[key])
 		return TRUE
 	// Hide accessory if flagged to do so, with an exception for MODs
-	if(worn_suit && !istype(worn_suit) && (worn_suit.flags_inv & HIDETAIL))
+	if(worn_suit && !istype(worn_suit) && (worn_suit.flags_inv & HIDETAIL_NOVA))
 		return TRUE
 	return LEWD_ITEM_HIDES_PARTS(wearer, FALSE, TRUE)
 

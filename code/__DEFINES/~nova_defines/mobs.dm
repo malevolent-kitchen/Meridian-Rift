@@ -14,6 +14,9 @@
 
 #define ICON_KEY_DIGI "digi"
 
+/// The species always has digitigrade legs. See /datum/species/var/digitigrade_customization
+#define DIGITIGRADE_FORCED 2
+
 ///Defines for icons used for modular bodyparts, created to make it easier to relocate the module or files if necessary.
 #define BODYPART_ICON_HUMAN 'modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi'
 #define BODYPART_ICON_HUMANOID 'modular_nova/modules/bodyparts/icons/humanoid_parts_greyscale.dmi'

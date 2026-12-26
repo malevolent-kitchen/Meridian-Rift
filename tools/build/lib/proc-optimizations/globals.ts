@@ -342,6 +342,7 @@ export function planGlobals(
           put(file, { from, to: from + 3, value: receiver });
         } else if (members.has(word)) {
           if (/\bPROC_REF\(\s*$/.test(text.slice(body, from))) continue;
+          if (word === 'icon' && /^\s*\(/.test(text.slice(from + word.length, end))) continue;
           // In animate(src, transform = transform), the first transform is an argument name.
           if (/[(,]\s*$/.test(text.slice(body, from)) && /^\s*=(?!=)/.test(text.slice(from + word.length, end))) continue;
           put(file, { from, to: from, value: receiver + '.' });

@@ -64,8 +64,7 @@
 	module.deactivate(wearer)
 	TEST_ASSERT_EQUAL(wearer.loc, lower, "The wearer was stranded above the lattice after deactivation.")
 
-	// Jump jets use the same path without the fall checks.
-	TEST_ASSERT(wearer.can_z_move(UP, z_move_flags = ZMOVE_CHECK_PULLS), "The lattice blocked a jump from below.")
+	TEST_ASSERT(!wearer.can_z_move(UP, z_move_flags = ZMOVE_CHECK_PULLS), "The wearer could jump through the lattice.")
 	TEST_ASSERT(!wearer.can_z_move(DOWN, middle, lower, ZMOVE_FALL_FLAGS), "The lattice no longer supports a normal fall.")
 
 	// With the lattice one level higher, the fall must stop on the second check.
@@ -78,6 +77,11 @@
 	TEST_ASSERT_EQUAL(wearer.can_z_move(UP, z_move_flags = ZMOVE_FALL_FLAGS|ZMOVE_IGNORE_OBSTACLES), upper, "Ignoring obstacles should allow passage through the lattice.")
 	module.deactivate(wearer)
 	TEST_ASSERT_EQUAL(wearer.loc, lower, "The wearer did not fall back through the open shaft.")
+
+	// A ladder only blocks downward exit. Reverse gravity still has to respect it.
+	allocate(/obj/structure/ladder, middle)
+	TEST_ASSERT_EQUAL(wearer.can_z_move(UP, z_move_flags = ZMOVE_CHECK_PULLS), middle, "The ladder blocked a jump from below.")
+	TEST_ASSERT(!wearer.can_z_move(UP, z_move_flags = ZMOVE_FALL_FLAGS), "The wearer could fall up through the ladder.")
 
 /// Atmos can run at CHECK_TICK while the next level of a reservation is being found.
 /datum/turf_reservation/atrocinator_test/_reserve_area(width, height, zlevel)

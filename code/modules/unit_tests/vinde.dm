@@ -177,9 +177,11 @@
 	TEST_ASSERT(!QDELETED(one) && !QDELETED(two) && !HAS_TRAIT(one, TRAIT_AREA_SENSITIVE), "Neutral litter merged or registered an area listener.")
 	var/obj/effect/decal/cleanable/generic/mess = allocate(/obj/effect/decal/cleanable/generic, floor)
 	new /obj/effect/decal/cleanable/generic(floor)
-	TEST_ASSERT_EQUAL(room.totalbeauty, original + mess.beauty, "A normal cleanable failed to score or merged twice.")
+	var/beauty_with_mess = room.totalbeauty
+	TEST_ASSERT_EQUAL(beauty_with_mess, original + mess.beauty, "A normal cleanable failed to score or merged twice.")
 	mess.RemoveElement(/datum/element/beauty, mess.beauty)
-	TEST_ASSERT_EQUAL(room.totalbeauty, original, "The initializer registered more than one beauty element.")
+	TEST_ASSERT_EQUAL(room.totalbeauty, beauty_with_mess - mess.beauty, "Removing the beauty element failed to undo its score.")
+	TEST_ASSERT(!HAS_TRAIT_FROM(mess, TRAIT_AREA_SENSITIVE, BEAUTY_ELEMENT_TRAIT), "The initializer registered more than one beauty element.")
 
 /// A split group has two mass classes. Its particles use the actual masks of
 /// the original six piles, and a recast must not subdivide any of them.

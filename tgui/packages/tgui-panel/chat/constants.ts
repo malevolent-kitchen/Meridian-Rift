@@ -118,7 +118,8 @@ export const MESSAGE_TYPES: MessageType[] = [
     type: MESSAGE_TYPE_COMBAT,
     name: 'Combat Log',
     description: 'Urist McTraitor has stabbed you with a knife!',
-    selector: '.danger',
+    selector:
+      '.danger, .attack_self, .attack_self_major, .attack_other, .attack_blocked, .attack_blocked_major', // APHELION EDIT CHANGE - The restyled attack lines count as combat - ORIGINAL: selector: '.danger',
   },
   { // NOVA EDIT ADDITION START
     type: MESSAGE_TYPE_SUBTLE,

@@ -182,13 +182,13 @@
 	human.hairstyle = /datum/sprite_accessory/hair/bedhead::name
 	var/obj/item/bodypart/head/head = human.get_bodypart(BODY_ZONE_HEAD)
 	var/datum/sprite_accessory/hair/style = SSaccessories.hairstyles_list[human.hairstyle]
-	var/icon/shared_before = icon(style.getCachedIcon())
+	var/icon/shared_before = icon(style.get_cached_icon())
 	human.dna.custom_hair = custom_sprite_test_drawing()
 	head.copy_appearance_from(human)
 	var/icon/paint = head.get_custom_hair_paint(style)
 	TEST_ASSERT(!(!paint || paint.GetPixel(16, 16, "", SOUTH) != "#ffffff"), "Stored paint must produce a directional icon.")
 	head.get_hair_overlays()
-	TEST_ASSERT(custom_sprite_test_same_pixels(shared_before, style.getCachedIcon()), "Drawing hair mutated the shared hairstyle cache.")
+	TEST_ASSERT(custom_sprite_test_same_pixels(shared_before, style.get_cached_icon()), "Drawing hair mutated the shared hairstyle cache.")
 	var/datum/hair_mask/mask = allocate(/datum/hair_mask/standard_hat_low)
 	human.hair_masks = list(mask)
 	var/icon/expected = icon(paint)

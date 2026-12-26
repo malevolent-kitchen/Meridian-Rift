@@ -7,6 +7,9 @@
 /datum/uplink_item/explosives/soap_clusterbang
 	purchasable_from = NONE //low rp and annoying
 
+/datum/uplink_item/explosives/cat
+	purchasable_from = NONE //low roleplay
+
 
 // MEDIUM COST
 /datum/uplink_item/explosives/c4bag

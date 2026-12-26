@@ -483,7 +483,7 @@
 	if(z_move_flags & ZMOVE_FALL_CHECKS)
 		if(throwing || (movement_type & (FLYING|FLOATING)) || !has_gravity(start))
 			return FALSE
-		// A lattice stops falls from either side but allows flight from below.
+		// Ladders stop falls from either side but allow flight from below.
 		if(direction == UP && !(z_move_flags & ZMOVE_IGNORE_OBSTACLES) && !destination.zPassOut(DOWN))
 			return FALSE
 	// APHELION EDIT CHANGE END

@@ -1017,7 +1017,7 @@
 	beam_type = /obj/effect/ebeam,
 	beam_color = null,
 	emissive = TRUE,
-	emissive_alpha = 255, // APHELION EDIT ADDITION - BEAMS - Keep positional arguments aligned with /datum/beam/New().
+	emissive_alpha = 255,
 	animate = TRUE,
 	override_origin_pixel_x = null,
 	override_origin_pixel_y = null,
@@ -1025,8 +1025,8 @@
 	override_target_pixel_y = null,
 	beam_layer = ABOVE_ALL_MOB_LAYER,
 	alpha = 255,
-	icon_state_variants = 1
-	)
+	icon_state_variants = 1,
+)
 	. = ..()
 
 	src.icon_state_variants = icon_state_variants

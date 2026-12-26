@@ -12,16 +12,15 @@
 	greyscale_colors = "#666666#CCBBAA#0000FF"
 	flags_1 = IS_PLAYER_COLORABLE_1
 	hood_down_overlay_suffix = ""
-	/// Whether the hood is flipped up
-	var/hood_up = FALSE
+	zipped = FALSE // only the unzipped sprite draws the hood when it's down
 
 /// Called when the hood is worn
 /obj/item/clothing/suit/hooded/wintercoat/colourable/on_hood_up(obj/item/clothing/head/hooded/hood)
-	hood_up = TRUE
+	zipped = TRUE
 
 /// Called when the hood is hidden
 /obj/item/clothing/suit/hooded/wintercoat/colourable/on_hood_down(obj/item/clothing/head/hooded/hood)
-	hood_up = FALSE
+	zipped = FALSE
 
 //In case colors are changed after initialization
 /obj/item/clothing/suit/hooded/wintercoat/colourable/set_greyscale(list/colors, new_config, new_worn_config, new_inhand_left, new_inhand_right)

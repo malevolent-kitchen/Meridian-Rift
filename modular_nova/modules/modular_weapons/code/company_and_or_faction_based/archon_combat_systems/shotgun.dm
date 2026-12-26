@@ -92,6 +92,10 @@
 		chambered.variance = initial(chambered.variance) * 0.7
 	return ..()
 
+// No slam firing, the barrel charger sets our fire delay and the Kasuar cycles its own shells
+/obj/item/gun/ballistic/shotgun/riot/sol/super/pump_held_down(...)
+	return
+
 /datum/action/item_action/booster/sol_super
 	button_icon = 'modular_nova/modules/modular_weapons/icons/obj/company_and_or_faction_based/archon_combat_systems/parts_kits.dmi'
 	button_icon_state = "sol_super_action"

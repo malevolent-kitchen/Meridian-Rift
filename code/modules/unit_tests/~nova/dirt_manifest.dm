@@ -359,7 +359,7 @@
 			if(length(states) > 1)
 				var/icon/blended = blended_sheets[case_data["shape"]]
 				if(!blended)
-					// as getCachedIcon() blends a hairstyle's inner pieces
+					// as get_cached_icon() blends a hairstyle's inner pieces
 					blended = icon(sheet, states[1])
 					for(var/position in 2 to length(states))
 						blended.Blend(icon(sheet, states[position]), ICON_OVERLAY)

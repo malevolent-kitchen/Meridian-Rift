@@ -209,6 +209,16 @@ test('pronoun overrides keep their methods and a second reader prevents the rewr
   expect(prepare(input, files).globals.has('p_They')).toBeFalse();
 });
 
+test('a moved method can pass its icon to the icon constructor', () => {
+  const source = '/atom/proc/test_copy_icon()\n\treturn icon(icon, icon_state)';
+  reviewed.test_copy_icon = ['/atom', Bun.SHA256.hash(source, 'hex').slice(0, 16), 'icon icon_state'];
+  try {
+    expect(plan(source, '').overlays.get(stagedBase)).toContain('return icon(DeployReceiver.icon, DeployReceiver.icon_state)');
+  } finally {
+    delete reviewed.test_copy_icon;
+  }
+});
+
 test('recursive interpolation passes the current receiver once', () => {
   const source = '/datum/proc/test_format_nested(value)\n' +
     '\treturn "[islist(value) ? "list([test_format_nested(value[1])])" : value]"';

@@ -85,12 +85,13 @@
 		target_zone = target_mob.get_random_valid_zone()
 	else
 		target_zone = ran_zone()
-	casing.fire_casing(target, firer, null, null, null, target_zone, 0,  firer)
+	casing.fire_casing(target, firer, params = null, quiet = FALSE, zone_override = target_zone, spread = 0, fired_from = firer)
 	// APHELION EDIT ADDITION START - Caseless ammunition consumes its casing during firing.
 	if(!QDELETED(casing))
 		casing.update_appearance()
 		casing.fade_into_nothing(30 SECONDS)
 	// APHELION EDIT ADDITION END
+
 	SEND_SIGNAL(parent, COMSIG_BASICMOB_POST_ATTACK_RANGED, target, modifiers)
 	return
 

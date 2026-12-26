@@ -17,7 +17,8 @@
 // - A favorite food mood bonus for drinking Nuka Cola
 
 /datum/quirk/rad_fiend/is_species_appropriate(datum/species/mob_species)
-	if(TRAIT_RADIMMUNE in GLOB.species_prototypes[mob_species].inherent_traits)
+	var/list/species_traits = GLOB.species_prototypes[mob_species].inherent_traits
+	if((TRAIT_RADIMMUNE in species_traits) || (TRAIT_UNBOTHERED_BY_RADIATION in species_traits))
 		return FALSE
 	return ..()
 
