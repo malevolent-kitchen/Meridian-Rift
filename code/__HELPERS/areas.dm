@@ -104,6 +104,14 @@
 			area_apc.assign_to_area()
 		else
 			SEND_SIGNAL(stuff, COMSIG_ENTER_AREA, new_area)
+		// APHELION EDIT ADDITION START - Area-sensitive passengers do not appear in the turf's direct contents.
+		var/atom/movable/container = stuff
+		for(var/atom/movable/passenger as anything in container.important_recursive_contents?[RECURSIVE_CONTENTS_AREA_SENSITIVE])
+			if(passenger == container)
+				continue
+			SEND_SIGNAL(passenger, COMSIG_EXIT_AREA, old_area)
+			SEND_SIGNAL(passenger, COMSIG_ENTER_AREA, new_area)
+		// APHELION EDIT ADDITION END
 
 /proc/create_area(mob/creator, new_area_type = /area)
 	// Passed into the above proc as list/break_if_found

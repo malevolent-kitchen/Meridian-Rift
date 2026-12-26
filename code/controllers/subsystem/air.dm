@@ -295,11 +295,25 @@ SUBSYSTEM_DEF(air)
 	new_packet[SSAIR_REBUILD_QUEUE] = list(starting_point)
 	expansion_queue += list(new_packet)
 
+/* // APHELION EDIT REMOVAL START
 /datum/controller/subsystem/air/proc/remove_from_expansion(datum/pipeline/line)
 	for(var/list/packet in expansion_queue)
 		if(packet[SSAIR_REBUILD_PIPELINE] == line)
 			expansion_queue -= packet
 			return
+*/ // APHELION EDIT REMOVAL END
+// APHELION EDIT ADDITION START - Preserve unfinished work when a live network absorbs a rebuild.
+/datum/controller/subsystem/air/proc/remove_from_expansion(datum/pipeline/line, datum/pipeline/replacement)
+	for(var/list/packet in expansion_queue)
+		if(packet[SSAIR_REBUILD_PIPELINE] != line)
+			continue
+		if(replacement)
+			packet[SSAIR_REBUILD_PIPELINE] = replacement
+			replacement.building = TRUE
+		else
+			expansion_queue -= list(packet)
+		return
+// APHELION EDIT ADDITION END
 
 /datum/controller/subsystem/air/proc/process_atoms(resumed = FALSE)
 	if(!resumed)
@@ -450,6 +464,7 @@ SUBSYSTEM_DEF(air)
 			var/obj/machinery/atmospherics/pipe/item = considered_device
 			if(net.members.Find(item))
 				continue
+			/* // APHELION EDIT REMOVAL START
 			if(item.parent)
 				var/static/pipenetwarnings = 10
 				if(pipenetwarnings > 0)
@@ -457,6 +472,12 @@ SUBSYSTEM_DEF(air)
 					pipenetwarnings--
 					if(pipenetwarnings == 0)
 						log_mapping("build_pipeline(): further messages about pipenets will be suppressed")
+			*/ // APHELION EDIT REMOVAL END
+			// APHELION EDIT ADDITION START - Construction can bridge a pending rebuild to a live network.
+			if(item.parent)
+				net.merge(item.parent)
+				continue
+			// APHELION EDIT ADDITION END
 
 			net.members += item
 			border += item

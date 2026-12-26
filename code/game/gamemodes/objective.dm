@@ -1030,7 +1030,7 @@ GLOBAL_LIST_EMPTY(possible_items)
 	for(var/datum/objective/goal as anything in allowed_types)
 		if(!initial(goal.admin_grantable))
 			continue
-		GLOB.admin_objective_list[initial(goal.name)] = goal
+		GLOB.admin_objective_list[initial(goal.name)] ||= goal // APHELION EDIT CHANGE - A parent sorts first and keeps the name its subtypes share. ORIGINAL: GLOB.admin_objective_list[initial(goal.name)] = goal
 
 /datum/objective/contract
 	var/payout = 0

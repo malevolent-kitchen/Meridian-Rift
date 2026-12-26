@@ -180,7 +180,7 @@
 		blood_regeneration_multiplier = initial(blood_regeneration_multiplier)
 		remove_organ_trait(TRAIT_SHOCKIMMUNE)
 		update_appearance(UPDATE_ICON_STATE)
-		RemoveElement(/datum/element/empprotection, EMP_PROTECT_SELF)
+		// APHELION EDIT REMOVAL - The heart has permanent EMP protection from Initialize(). ORIGINAL: RemoveElement(/datum/element/empprotection, EMP_PROTECT_SELF)
 
 /obj/item/organ/heart/cybernetic/anomalock/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	. = ..()
@@ -189,7 +189,7 @@
 		blood_regeneration_multiplier = 21
 		add_organ_trait(TRAIT_SHOCKIMMUNE)
 		update_appearance(UPDATE_ICON_STATE)
-		AddElement(/datum/element/empprotection, EMP_PROTECT_SELF)
+		// APHELION EDIT REMOVAL - The heart has permanent EMP protection from Initialize(). ORIGINAL: AddElement(/datum/element/empprotection, EMP_PROTECT_SELF)
 
 /obj/item/organ/heart/cybernetic/anomalock/update_icon_state()
 	. = ..()

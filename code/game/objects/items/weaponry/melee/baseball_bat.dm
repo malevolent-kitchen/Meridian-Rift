@@ -116,6 +116,10 @@
 /obj/item/melee/baseball_bat/proc/launch_back(atom/movable/target, mob/living/user, turf/target_turf, datum_throw_speed)
 	playsound(target, 'sound/effects/magic/tail_swing.ogg', 50, TRUE)
 	REMOVE_TRAIT(user, TRAIT_IMMOBILIZED, type)
+	// APHELION EDIT ADDITION START - Ending the throw early can merge a stack into a pile.
+	if(QDELETED(target))
+		return
+	// APHELION EDIT ADDITION END
 	target.mouse_opacity = initial(target.mouse_opacity)
 	target.add_filter("baseball_launch", 3, motion_blur_filter(1, 3))
 	target.throwforce *= 2

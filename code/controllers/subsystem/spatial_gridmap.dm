@@ -237,6 +237,10 @@ SUBSYSTEM_DEF(spatial_grid)
 /datum/controller/subsystem/spatial_grid/proc/orthogonal_range_search(atom/center, type, range)
 	var/turf/center_turf = get_turf(center)
 
+	// APHELION EDIT ADDITION START - Lobby speech can arrive before this level's grid exists.
+	if(center_turf.z > length(grids_by_z_level))
+		return list()
+	// APHELION EDIT ADDITION END
 	var/center_x = center_turf.x//used inside the macros
 	var/center_y = center_turf.y
 

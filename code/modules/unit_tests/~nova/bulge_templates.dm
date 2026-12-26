@@ -422,7 +422,9 @@
 
 /datum/unit_test/bulge_hem_derivation/Run()
 	rustg_time_reset("bulge_hem_derivation")
-	var/list/shapes = bulge_hem_test_shapes()
+	var/list/shapes = list()
+	for(var/shape in bulge_hem_test_shapes())
+		shapes[shape] = bulge_hem_test_lengths(shape)
 	var/list/literals = human_literals()
 	// One wearer per legs wears each class's garment in turn, for its uncut sprite as the class draws it on them
 	var/list/wearers = list(allocate(/mob/living/carbon/human/consistent), allocate(/mob/living/carbon/human/consistent))
@@ -442,10 +444,12 @@
 		if(!garment_type)
 			TEST_FAIL("[family]: no garment of the class to fit.")
 			continue
+		// Check the derived cut, cloth and mask on the seifuku.
+		var/seifuku = garment_type == /obj/item/clothing/under/costume/seifuku
 		for(var/digi in list(FALSE, TRUE))
 			var/mob/living/carbon/human/consistent/wearer = wearers[digi ? 2 : 1]
 			var/obj/item/clothing/under/garment = allocate(garment_type)
-			if(garment_type == /obj/item/clothing/under/costume/seifuku)
+			if(seifuku)
 				garment.set_greyscale("#942737#3E8E2E#EBEBEB") // The green seifuku human_literals() is recorded on
 			if(wearer.w_uniform)
 				wearer.dropItemToGround(wearer.w_uniform)
@@ -459,38 +463,54 @@
 				continue
 			var/legs = digi ? "digi" : "plain"
 			for(var/datum/sprite_accessory/genital/penis/shape as anything in shapes)
-				for(var/toned in (initial(shape.has_skintone_shading) ? list(TRUE, FALSE) : list(FALSE)))
-					var/list/lengths = bulge_hem_test_lengths(shape)
-					for(var/pair, length_inches in lengths)
-						var/size = bulge_size(length_inches)
-						var/sprite_size = bulge_sprite_size(length_inches, initial(shape.max_sprite_size_affix))
+				var/list/lengths = shapes[shape]
+				var/list/tones = initial(shape.has_skintone_shading) ? list(TRUE, FALSE) : list(FALSE)
+				for(var/pair, length_inches in lengths)
+					var/size = bulge_size(length_inches)
+					var/sprite_size = bulge_sprite_size(length_inches, initial(shape.max_sprite_size_affix))
+					var/datum/bulge_hem_fit/fit
+					for(var/toned in tones)
 						var/datum/bulge_hem/spec = bulge_derive_hem_spec(family, size, sprite_size, digi, shape, toned)
 						if(!spec)
 							errors++
 							TEST_FAIL("[family] [legs] [shape] [size]/[sprite_size]: no spec.")
 							continue
-						// Each derived cut, cloth and mask is checked once, on the seifuku
-						var/check_datums = garment_type == /obj/item/clothing/under/costume/seifuku
-						var/datum/bulge_hem_fit/fit = bulge_derive_hem_fit(spec, cover, !check_datums)
+						// Tone can change just the colours. Still record and check both identities.
+						if(!fit || !same_inputs(fit.spec, spec))
+							fit = bulge_derive_hem_fit(spec, cover, !seifuku)
 						var/what = "[family] [legs] [initial(shape.name)][toned ? " toned" : ""] [size]/[sprite_size]"
 						for(var/index in 1 to 3)
 							var/list/record = fit.record(index)
 							counts[record["mode"]] = (counts[record["mode"]] || 0) + 1
 							raw += "[what] [index] [json_encode(record)]"
-							for(var/failure in bulge_hem_check(fit, index, spec.penis[index], cover, TRUE))
+							for(var/failure in bulge_hem_check(fit, index, spec.penis[index], cover, record))
 								errors++
 								TEST_FAIL("[what] facing [index]: [failure]")
-						if(check_datums)
+						if(seifuku)
 							for(var/failure in bulge_hem_check_datums(fit, derived))
 								errors++
 								TEST_FAIL("[what]: [failure]")
-						if(check_datums && shape == /datum/sprite_accessory/genital/penis/human && !toned)
+						if(seifuku && shape == /datum/sprite_accessory/genital/penis/human && !toned)
 							check_human(spec, fit, cover, legs, length_inches, literals)
 	sortTim(raw, GLOBAL_PROC_REF(cmp_text_asc))
 	var/derivation = "[json_encode(counts)]; digest [md5(jointext(raw, "\n"))]"
 	log_test("Fitted [derivation]; [errors] errors, in [round(rustg_time_microseconds("bulge_hem_derivation") / 1000)] ms.")
 	TEST_ASSERT_EQUAL(errors, 0, "Fits that break the rule's invariants")
 	TEST_ASSERT_EQUAL(derivation, BULGE_HEM_RECORD, "What the per-shape reveal hem fits: a change to it needs approval (check the bulges it changes), then a new record")
+
+/// Compare tone variants on the same worn sprite. Templates and clearance grids are shared by source.
+/// Different sprite states can have the same silhouette, so compare the three anatomy grids by value.
+/datum/unit_test/bulge_hem_derivation/proc/same_inputs(datum/bulge_hem/a, datum/bulge_hem/b)
+	if(a.size != b.size || a.digi != b.digi || a.shape != b.shape || a.floor != b.floor)
+		return FALSE
+	if(a.flap != b.flap || a.flap_first != b.flap_first || a.print != b.print || a.reference != b.reference)
+		return FALSE
+	if(a.clearance != b.clearance || a.clear != b.clear)
+		return FALSE
+	for(var/index in 1 to 3)
+		if(!(a.penis[index] ~= b.penis[index]))
+			return FALSE
+	return TRUE
 
 /**
  * Where the per-shape hem draws Human on the green seifuku otherwise than today, by "[facing] [legs] [length]": the
@@ -618,7 +638,7 @@
 						var/list/record = fit.record(index)
 						counts[record["mode"]] = (counts[record["mode"]] || 0) + 1
 						raw += "[what] [index] [json_encode(record)]"
-						for(var/failure in bulge_hem_check(fit, index, bulge_sprite_grid(initial(shape.icon), state, facings[index]), cover, FALSE))
+						for(var/failure in bulge_hem_check(fit, index, bulge_sprite_grid(initial(shape.icon), state, facings[index]), cover))
 							errors++
 							TEST_FAIL("[what] facing [index]: [failure]")
 					for(var/failure in bulge_hem_check_datums(fit, derived))
@@ -657,34 +677,30 @@
  * shows follows the game's order: the penis behind, the cover less its cut, the cloth, the masked penis. On a skirt,
  * every pixel copied off the cover (a raised hem and its lift draw only these) is one of the skirt's colours: the
  * cover's on the rows of its size 1 flap (facing south, the east side's). `cover` is the uncut cover facing south,
- * east and west. Returns what fails, or null.
+ * east and west. For a skirt, pass this facing's record as `skirt`. Returns what fails, or null.
  */
-/proc/bulge_hem_check(datum/bulge_hem_fit/fit, index, list/penis, list/cover, skirt)
+/proc/bulge_hem_check(datum/bulge_hem_fit/fit, index, list/penis, list/cover, list/skirt)
 	var/list/uncut = cover[index]
-	var/list/cut = new /list(1024)
+	var/list/cut = fit.cuts[index]
+	var/list/mask = fit.masks[index]
 	var/list/cloth = new /list(1024)
-	var/list/mask = new /list(1024)
-	for(var/at in fit.cuts[index])
-		cut[at] = TRUE
 	var/list/triples = fit.cloths[index]
 	for(var/at = 1; at <= length(triples); at += 3)
 		cloth[triples[at]] = TRUE
-	for(var/at in fit.masks[index])
-		mask[at] = TRUE
 	var/list/shown = new /list(1024)
-	for(var/at in 1 to 1024)
-		if(penis[at] && (mask[at] || !(cloth[at] || (uncut[at] && !cut[at]))))
+	for(var/at = penis.Find(TRUE); at; at = penis.Find(TRUE, at + 1))
+		if((at in mask) || (!cloth[at] && (!uncut[at] || (at in cut))))
 			shown[at] = TRUE
 	var/mode = fit.modes[index]
 	// A side's raised hem is lifted, and its edge can cross the shaft
 	var/edge_crosses = index != 1 && mode == "cue-hemline"
 	for(var/at = 1; at <= length(triples); at += 3)
 		var/target = triples[at]
-		if(!edge_crosses && !(penis[target] && mask[target]) && target > 32 && target <= 992 && shown[target - 32] && shown[target + 32])
+		if(!edge_crosses && !shown[target] && target > 32 && target <= 992 && shown[target - 32] && shown[target + 32])
 			LAZYADD(., "the cloth at [target] bands the shaft")
 	if(skirt)
 		var/alist/palette
-		for(var/list/pixel as anything in fit.record(index)["cloth"])
+		for(var/list/pixel as anything in skirt["cloth"])
 			if(pixel[3] != "cover")
 				continue
 			if(!palette)
@@ -703,8 +719,8 @@
 			if(!palette[uncut[pixel[4]]])
 				LAZYADD(., "the cloth at [pixel[1]] copies [uncut[pixel[4]] || "nothing"] off the cover, not a skirt colour")
 	if(mode == "hanging" || mode == "south hanging")
-		for(var/at in 1 to 1024)
-			if(shown[at] && uncut[at])
+		for(var/at = shown.Find(TRUE); at; at = shown.Find(TRUE, at + 1))
+			if(uncut[at])
 				LAZYADD(., "hanging, yet the shaft shows inside the cover at [at]")
 				break
 	if(index != 1)
@@ -716,29 +732,18 @@
 	// Only check a skirt's shaft in front, as a hanging one shows wherever the whole skirt doesn't, gaps and all
 	if(!skirt || mode == "south hanging" || mode == "south no penis")
 		return
-	for(var/at in 33 to 1024)
+	// A hidden pixel between visible ones, or two consecutive hidden pixels between them.
+	for(var/at = penis.Find(TRUE, 33); at && at <= 992; at = penis.Find(TRUE, at + 1))
 		if(!uncut[at] || shown[at] || !shown[at - 32])
 			continue
-		for(var/gap in 1 to 2)
-			if(at + gap * 32 > 1024)
-				break
-			if(shown[at + gap * 32])
-				var/hidden = TRUE
-				for(var/step in 0 to gap - 1)
-					if(!penis[at + step * 32] || shown[at + step * 32])
-						hidden = FALSE
-				if(hidden)
-					LAZYADD(., "facing south, cloth bands the shaft at [at]")
-				break
-	// One piece, its pixels joined at sides or corners.
+		if(shown[at + 32] || (at <= 960 && penis[at + 32] && shown[at + 64]))
+			LAZYADD(., "facing south, cloth bands the shaft at [at]")
+	// One piece, its pixels joined at sides or corners. Consume the local grid as we go.
 	var/pieces = 0
-	var/list/left = shown.Copy()
-	for(var/start in 1 to 1024)
-		if(!left[start])
-			continue
+	for(var/start = shown.Find(TRUE); start; start = shown.Find(TRUE, start + 1))
 		pieces++
 		var/list/stack = list(start)
-		left[start] = null
+		shown[start] = null
 		for(var/count in 1 to 1024) // each pixel goes on the stack once
 			if(!length(stack))
 				break
@@ -748,8 +753,8 @@
 			for(var/near_row in -1 to 1)
 				for(var/near_column in -1 to 1)
 					var/near = at + near_row * 32 + near_column
-					if(near >= 1 && near <= 1024 && column + near_column >= 0 && column + near_column <= 31 && left[near])
-						left[near] = null
+					if(near >= 1 && near <= 1024 && column + near_column >= 0 && column + near_column <= 31 && shown[near])
+						shown[near] = null
 						stack += near
 	if(pieces > 1)
 		LAZYADD(., "facing south, the shaft shows in [pieces] pieces")

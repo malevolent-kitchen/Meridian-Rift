@@ -133,9 +133,9 @@
 		return list(turn(dir, 270), turn(dir, 90))
 	return list(turn(dir, 90), turn(dir, 270))
 
-/obj/machinery/atmospherics/components/binary/circulator/can_be_node(obj/machinery/atmospherics/target)
+/obj/machinery/atmospherics/components/binary/circulator/is_connectable(obj/machinery/atmospherics/target, given_layer) // APHELION EDIT CHANGE - Refuse from both sides, so pipes don't list us while unanchored. ORIGINAL: /obj/machinery/atmospherics/components/binary/circulator/can_be_node(obj/machinery/atmospherics/target)
 	if(anchored)
-		return ..(target)
+		return ..() // APHELION EDIT CHANGE - ORIGINAL: return ..(target)
 	return FALSE
 
 /obj/machinery/atmospherics/components/binary/circulator/multitool_act(mob/living/user, obj/item/I)

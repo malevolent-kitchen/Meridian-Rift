@@ -199,6 +199,7 @@ GLOBAL_PROTECT(href_token)
 
 	if(!feedback_query.NextRow())
 		qdel(feedback_query)
+		cached_feedback_link = NO_FEEDBACK_LINK // APHELION EDIT ADDITION - Cache a missing row until Reload-Admins.
 		return null // no feedback link exists
 
 	cached_feedback_link = feedback_query.item[1] || NO_FEEDBACK_LINK

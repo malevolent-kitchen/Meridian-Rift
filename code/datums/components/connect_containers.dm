@@ -41,8 +41,12 @@
 	RegisterSignal(tracked, COMSIG_QDELETING, PROC_REF(handle_tracked_qdel))
 	update_signals(tracked)
 
-/datum/component/connect_containers/proc/handle_tracked_qdel()
+/datum/component/connect_containers/proc/handle_tracked_qdel(atom/movable/source) // APHELION EDIT CHANGE - ORIGINAL: /datum/component/connect_containers/proc/handle_tracked_qdel()
 	SIGNAL_HANDLER
+	// APHELION EDIT ADDITION START - An earlier deletion listener may have switched targets.
+	if(source != tracked)
+		return
+	// APHELION EDIT ADDITION END
 	qdel(src)
 
 /datum/component/connect_containers/proc/update_signals(atom/movable/listener)

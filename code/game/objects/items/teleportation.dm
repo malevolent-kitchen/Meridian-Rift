@@ -190,6 +190,7 @@
 	if (!try_create_portal_to(user, teleport_location))
 		return
 
+	/* // APHELION EDIT REMOVAL START
 	if (teleport_location == PORTAL_LOCATION_DANGEROUS)
 		last_portal_location = PORTAL_LOCATION_DANGEROUS
 	else if (!IS_WEAKREF_OF(teleport_location, last_portal_location))
@@ -202,6 +203,24 @@
 		RegisterSignal(teleport_location, COMSIG_TELEPORTER_NEW_TARGET, PROC_REF(on_teleporter_new_target))
 
 		last_portal_location = WEAKREF(teleport_location)
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START - Track only the selected console.
+	remember_destination(teleport_location)
+	// APHELION EDIT ADDITION END
+// APHELION EDIT ADDITION START
+
+/obj/item/hand_tele/proc/remember_destination(datum/destination)
+	var/datum/previous = astype(last_portal_location, /datum/weakref)?.resolve()
+	if(previous == destination)
+		return
+	if(previous)
+		UnregisterSignal(previous, COMSIG_TELEPORTER_NEW_TARGET)
+	if(destination == PORTAL_LOCATION_DANGEROUS)
+		last_portal_location = destination
+		return
+	RegisterSignal(destination, COMSIG_TELEPORTER_NEW_TARGET, PROC_REF(on_teleporter_new_target))
+	last_portal_location = WEAKREF(destination)
+// APHELION EDIT ADDITION END
 
 /// Takes either PORTAL_LOCATION_DANGEROUS or an /obj/machinery/computer/teleport/computer.
 /obj/item/hand_tele/proc/try_create_portal_to(mob/user, teleport_location)
