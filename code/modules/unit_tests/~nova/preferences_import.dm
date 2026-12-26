@@ -1,5 +1,5 @@
 // Exercise native import helpers directly. Client fixtures supply mock client state;
-// upload dialogs, permission checks, and reconnects are outside these tests.
+// upload dialogs and reconnects are outside these tests.
 
 /// Missing and empty preset collections must be safe before character migrations run.
 /datum/unit_test/preferences_import_loadout_defaults/Run()
@@ -322,6 +322,55 @@
 	GLOB.directory = previous_directory
 	GLOB.persistent_clients_by_ckey = previous_persistent_clients
 	GLOB.persistent_clients = previous_persistent_client_list
+
+/// A server's local whitelist applies only while Symphony is disabled.
+/datum/unit_test/preferences_import_files/with_client/whitelist/Run()
+	var/datum/client_interface/player = allocate(/datum/client_interface)
+	var/datum/controller/subsystem/dbcore/symphony_test/database = allocate(/datum/controller/subsystem/dbcore/symphony_test)
+	var/datum/controller/subsystem/dbcore/previous_db = SSdbcore
+	var/list/previous_whitelist = GLOB.whitelist
+	var/list/previous_admins = GLOB.admin_datums
+	var/list/previous_deadmins = GLOB.deadmins
+	var/previous_usewhitelist = CONFIG_GET(flag/usewhitelist)
+	var/previous_symphony = CONFIG_GET(flag/symphony_enabled)
+	SSdbcore = database
+	GLOB.whitelist = list()
+	GLOB.admin_datums = list()
+	GLOB.deadmins = list()
+	CONFIG_SET(flag/symphony_enabled, FALSE)
+	CONFIG_SET(flag/usewhitelist, TRUE)
+
+	if(prefs_import_whitelisted(player))
+		TEST_FAIL("An unlisted account could import on a locally whitelisted server.")
+	GLOB.admin_datums[player.ckey] = TRUE
+	if(!prefs_import_whitelisted(player))
+		TEST_FAIL("An admin admitted by the local whitelist could not import their own preferences.")
+	GLOB.admin_datums -= player.ckey
+	GLOB.whitelist[player.ckey] = TRUE
+	if(!prefs_import_whitelisted(player) || database.query_count)
+		TEST_FAIL("Local whitelist access must allow import without a Symphony query.")
+	CONFIG_SET(flag/usewhitelist, FALSE)
+	if(prefs_import_whitelisted(player))
+		TEST_FAIL("A stale entry in a disabled local whitelist allowed an import.")
+
+	CONFIG_SET(flag/usewhitelist, TRUE)
+	CONFIG_SET(flag/symphony_enabled, TRUE)
+	if(!prefs_import_whitelisted(player))
+		TEST_FAIL("A confirmed Symphony role must allow import.")
+	GLOB.admin_datums[player.ckey] = TRUE
+	database.answer = FALSE
+	if(prefs_import_whitelisted(player))
+		TEST_FAIL("Local access overrode a revoked Symphony role.")
+	database.query_succeeds = FALSE
+	if(prefs_import_whitelisted(player))
+		TEST_FAIL("Local access overrode a failed Symphony query.")
+
+	SSdbcore = previous_db
+	GLOB.whitelist = previous_whitelist
+	GLOB.admin_datums = previous_admins
+	GLOB.deadmins = previous_deadmins
+	CONFIG_SET(flag/usewhitelist, previous_usewhitelist)
+	CONFIG_SET(flag/symphony_enabled, previous_symphony)
 
 /// Calling ui_close and load_savefile on stale preferences must not overwrite the installed import.
 /datum/unit_test/preferences_import_files/with_client/detach_stale_preferences/Run()

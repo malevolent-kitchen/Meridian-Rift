@@ -1,4 +1,4 @@
-/// Kills the player-facing import. Off by default, the verb wants the whitelist role anyway.
+/// Disables player imports for both Symphony and locally whitelisted servers.
 /datum/config_entry/flag/forbid_preferences_import
 	default = FALSE
 

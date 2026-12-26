@@ -113,16 +113,22 @@ GAME_VERB_PROC_DESC(/client, import_preferences, "Import Character Preferences",
 	QDEL_IN(src, 2)
 	return TRUE
 
-/// The role query may sleep; perform all non-sleeping state checks after it returns.
-/client/proc/prefs_import_available(datum/preferences/import_prefs)
-	if(!src || prefs != import_prefs || !persistent_client)
+/// Symphony requires a fresh grant even for admins. Only servers without it use the local admission rules.
+/proc/prefs_import_whitelisted(client/player)
+	if(SSsymphony.enabled)
+		return symphony_holds_whitelist_role(player.ckey)
+	return CONFIG_GET(flag/usewhitelist) && (check_whitelist(player.ckey) || is_admin(player))
+
+/// Both the notice and the upload must still belong to this client after a sleeping role query.
+/client/proc/prefs_import_available(datum/preferences/import_prefs, notify = TRUE)
+	if(!src || prefs != import_prefs || !persistent_client || interviewee || is_guest_key(key))
 		return FALSE
-	// The entitlement version, not the lobby gate: disabling Symphony grants no role.
-	var/has_role = symphony_holds_whitelist_role(ckey)
-	if(!src || prefs != import_prefs || GLOB.preferences_datums[ckey] != import_prefs || GLOB.directory[ckey] != src || persistent_client?.client != src)
+	var/whitelisted = !CONFIG_GET(flag/forbid_preferences_import) && prefs_import_whitelisted(src)
+	if(!src || prefs != import_prefs || GLOB.preferences_datums[ckey] != import_prefs || GLOB.directory[ckey] != src || persistent_client?.client != src || interviewee)
 		return FALSE
-	if(!has_role || !SSsymphony.enabled || CONFIG_GET(flag/forbid_preferences_import))
-		to_chat(src, span_warning("Importing is no longer available. It requires the whitelist role and must be enabled on this server."))
+	if(!whitelisted || CONFIG_GET(flag/forbid_preferences_import))
+		if(notify)
+			to_chat(src, span_warning("Importing requires whitelist access and must be enabled on this server."))
 		return FALSE
 	return TRUE
 
