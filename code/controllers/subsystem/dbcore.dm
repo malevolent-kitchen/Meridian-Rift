@@ -408,6 +408,30 @@ SUBSYSTEM_DEF(dbcore)
 		query.Execute()
 		qdel(query)
 
+// APHELION EDIT ADDITION START - LOGIN_QUERY_CLEANUP
+/**
+ * A disconnect ends sleeping /client procs. Keep the wait and cleanup together on SSdbcore.
+ * Takes ownership of a fresh query. Returns its rows (possibly empty) on success, null on failure.
+ */
+/datum/controller/subsystem/dbcore/proc/ExecuteAndDelete(datum/db_query/query, warn = FALSE)
+	if(!istype(query))
+		return null
+	if(warn ? query.warn_execute() : query.Execute())
+		. = query.rows || list()
+	qdel(query)
+
+/// Run independent reads in parallel and release every query, even if one fails.
+/// Return one row list per query in input order, or null if any read failed.
+/datum/controller/subsystem/dbcore/proc/QuerySelectRowsAndDelete(list/queries)
+	QuerySelect(queries)
+	var/list/results = list()
+	for(var/datum/db_query/query in queries)
+		if(query.status == DB_QUERY_FINISHED)
+			results[++results.len] = query.rows
+		qdel(query)
+	return length(results) == length(queries) ? results : null
+
+// APHELION EDIT ADDITION END - LOGIN_QUERY_CLEANUP
 /** QuerySelect
 	Run a list of query datums in parallel, blocking until they all complete.
 	* queries - List of queries or single query datum to run.
