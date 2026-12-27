@@ -29,7 +29,7 @@ class PrecommitTest(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(('GIT_', 'GITHUB_'))}
         self.env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
         self.git('init', '-q')
         self.git('config', 'user.name', 'Test')
@@ -68,7 +68,7 @@ class PrecommitTest(unittest.TestCase):
             self.write(path, script.encode(), stage=False).chmod(0o755)
 
     def hook(self, *args, fail=False):
-        return self.git('hook', 'run', 'pre-commit', '--', *args, fail=fail)
+        return self.git('hook', 'run', 'pre-commit', '--', *args, fail=fail).replace(b'\r\n', b'\n')
 
     def test_check_is_read_only_and_apply_is_idempotent(self):
         name = 'interface/odd [1] ☃.dm'
@@ -90,7 +90,8 @@ class PrecommitTest(unittest.TestCase):
     def test_only_existing_core_dm(self):
         skipped = ['modular_nova/a.dm', 'modular_aphelion/a.dm', 'code/modules/unit_tests/~nova/a.dm',
                    'code/__DEFINES/~nova_defines/a.dm', 'code/__DEFINES/~aphelion_defines/a.dm',
-                   'tools/a.dm', 'code/a.txt']
+                   'tools/a.dm', 'code/a.txt', 'tgui/public/a.js', 'tgui/a/vendor/a.ts',
+                   'docs/foo.yml', '.github/ISSUE_TEMPLATE/test.yml', 'outside/test.tsx']
         for name in skipped:
             self.write(name, SOURCE)
         self.write('code/old.dm', SOURCE)
@@ -176,9 +177,72 @@ class PrecommitTest(unittest.TestCase):
 
     def test_unsafe_input_reports_the_path(self):
         self.install()
-        self.write(DM, b'#define MULTI \\\n\t1\n')
+        self.write(DM, b'var/text = {"first\nsecond"}\n')
         self.assertIn(DM.encode(), self.hook(fail=True))
         self.assertNotIn(b'@mod', self.git('diff', '--cached'))
+
+    def test_mixed_checks_report_complete_edits_and_preserve_unstaged_files(self):
+        ui = 'tgui/packages/tgui/interfaces/Example.tsx'
+        action = '.github/actions/example/action.yaml'
+        script = '.github/workflows/build.yml'
+        self.write(ui, b'const value = <span>old</span>;\n')
+        self.write(action, b'name: old\n')
+        self.write(script, b'run: |\n  echo old\n')
+        self.install()
+        long_line = b'const value = <span>' + b'x' * 480 + b'</span>;'
+        self.write(ui, long_line + b'\n')
+        self.write(action, b'name: new\n')
+        self.write(script, b'run: |\n  echo new\n')
+        self.write(DM, EDIT)
+        before = self.git('diff', '--cached')
+        output = self.hook('--check', fail=True)
+        for path in (ui, action, script, DM):
+            self.assertIn(b'--- edited/' + path.encode(), output)
+            self.assertIn(b'+++ expected/' + path.encode(), output)
+        self.assertIn(b'-' + long_line + b'\n', output)
+        self.assertIn(b'+' + long_line + b' // @mod WAS: const value = <span>old</span>;\n', output)
+        self.assertIn(b'+name: new # @mod WAS: name: old', output)
+        self.assertIn(b'+# @mod REMOVAL START', output)
+        self.assertIn(b'+\tvar/x = 3 // @mod WAS: var/x = 1', output)
+        self.assertIn(b'@@ -1', output)
+        self.assertEqual(self.git('diff', '--cached'), before)
+        self.assertEqual(self.git('diff'), b'')
+        self.hook()
+        self.hook('--check')
+        self.git('commit', '-qm', 'tagged')
+        self.hook('--check', '--base', 'HEAD^')
+        self.assertEqual(self.git('diff'), b'')
+        self.assertEqual(self.git('diff', '--cached'), b'')
+
+    def test_ci_compares_commits_even_with_a_dirty_index(self):
+        self.install()
+        self.write(DM, EDIT)
+        self.git('commit', '--no-verify', '-qm', 'untagged')
+        self.write(DM, TAGGED)
+        snapshot = self.git('diff', '--cached')
+        summary = self.root / 'summary.md'
+        self.env['GITHUB_STEP_SUMMARY'] = str(summary)
+        error = self.hook('--check', '--base', 'HEAD^', fail=True)
+        text = summary.read_text(encoding='utf-8')
+        self.assertIn('~~~diff', text)
+        self.assertIn('-\tvar/x = 3\n+\tvar/x = 3 // @mod WAS: var/x = 1\n', text)
+        self.assertIn(b'-\tvar/x = 3\n+\tvar/x = 3 // @mod WAS: var/x = 1\n', error)
+        self.assertEqual(snapshot, self.git('diff', '--cached'))
+        self.assertEqual((self.root / DM).read_bytes(), TAGGED)
+        self.assertIn(b'--base requires', self.hook('--base', 'HEAD^', fail=True))
+
+    def test_ambiguous_edits_show_real_changes_and_keep_checking(self):
+        path = '.github/workflows/test.yml'
+        self.write(path, b'name: old\n')
+        self.install()
+        self.write(path, b'name: [broken\n')
+        self.write(DM, EDIT)
+        result = self.hook('--check', fail=True)
+        self.assertIn(b'invalid workflow YAML', result)
+        self.assertIn(b'-name: old\n+name: [broken\n', result)
+        self.assertIn(b'+\tvar/x = 3 // @mod WAS: var/x = 1', result)
+        self.hook(fail=True)
+        self.assertEqual(self.git('show', ':' + DM), EDIT)
 
     def test_merge_and_rebase_leave_files_alone(self):
         self.install()

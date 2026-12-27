@@ -292,14 +292,8 @@
 	SIGNAL_HANDLER
 	// We don't do this all the time because diag movements should trigger one call to this, not two
 	// Waste of cpu time, and it fucks the animate
-	/* // @mod REMOVAL START
-	if(perspective.moving_diagonally == FIRST_DIAG_STEP)
+	if(source != perspective || source.moving_diagonally == FIRST_DIAG_STEP) // @mod - Another listener may already have switched eyes. - WAS: if(perspective.moving_diagonally == FIRST_DIAG_STEP)
 		return
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - Another listener may already have switched eyes.
-	if(source != perspective || source.moving_diagonally == FIRST_DIAG_STEP)
-		return
-	// @mod ADDITION END
 	update_parallax()
 
 /atom/movable/screen/parallax_home/proc/perspective_z_changed(datum/source)

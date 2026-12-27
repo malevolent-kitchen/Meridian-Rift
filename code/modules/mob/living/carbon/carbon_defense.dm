@@ -395,12 +395,7 @@
 		get_up(TRUE)
 
 	if(!nosound) // @mod ADDITION - EMOTES
-	/* // @mod REMOVAL START
-	playsound(loc, 'sound/items/weapons/thudswoosh.ogg', 50, TRUE, -1)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - EMOTES - Original was unindented but otherwise the same
-		playsound(loc, 'sound/items/weapons/thudswoosh.ogg', 50, TRUE, -1)
-	// @mod ADDITION END
+		playsound(loc, 'sound/items/weapons/thudswoosh.ogg', 50, TRUE, -1) // @mod WAS - EMOTES - Original was unindented but otherwise the same: 	playsound(loc, 'sound/items/weapons/thudswoosh.ogg', 50, TRUE, -1)
 
 	// Shake animation
 	if (incapacitated)

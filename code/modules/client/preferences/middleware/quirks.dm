@@ -140,15 +140,10 @@
 	var/quirk_name = params["quirk"]
 
 	var/list/new_quirks = preferences.all_quirks - quirk_name
-	/* // @mod REMOVAL START
-	if ( \
+	if (!(quirk_name in preferences.all_quirks) || SSquirks.filter_invalid_quirks(new_quirks, preferences.augments) != new_quirks) /* @mod WAS - AUGMENTS+: if ( \
 		!(quirk_name in preferences.all_quirks) \
 		|| SSquirks.filter_invalid_quirks(new_quirks) != new_quirks \
-	)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - AUGMENTS+
-	if (!(quirk_name in preferences.all_quirks) || SSquirks.filter_invalid_quirks(new_quirks, preferences.augments) != new_quirks)
-	// @mod ADDITION END
+	) */
 		// If the client is sending an invalid remove_quirk, that means that
 		// something went wrong with the client prediction, so we should
 		// catch it back up to speed.

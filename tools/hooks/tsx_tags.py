@@ -1,0 +1,277 @@
+"""Add reversible @mod markers without changing executable JS, TS or rendered JSX."""
+
+from collections import Counter
+from itertools import zip_longest
+import re
+
+from tree_sitter import Language, Parser
+from tree_sitter_typescript import language_tsx, language_typescript
+
+from .tag_common import _BOUNDARY, _Part, _REMOVAL_LINE, _WAS, _indent, _original, tag_source
+
+
+_HEADER = re.compile(r"// THIS IS (?:AN APHELION|A NOVA SECTOR) UI FILE")
+_MARK = re.compile(r"(?:\{[ \t]*)?(?:/\*[ \t]*)?(?://[ \t]*)?@mod\b", re.I)
+_SETTING = re.compile(r"([ \t]*(?:(?:export )?(?:const|let|var) )?[\w$]+)\s*(?:\??:|=(?!=|>))")
+_JSX_REMOVED = re.compile(r"([ \t]*)\{/\* (.+) // @mod REMOVAL(?: - (.*?))? \*/\}")
+_INVALID = "ambiguous @mod comment, preserve its original and tag manually"
+
+
+def _errors(node, lines):
+    if node.is_error or node.is_missing:
+        i = node.start_point.row
+        yield i, lines[i:node.end_point.row + 1]
+    elif node.has_error:
+        for child in node.children:
+            yield from _errors(child, lines)
+
+
+def _parse(parser, lines, allowed=None):
+    node = parser.parse("\n".join(lines).encode()).root_node
+    # Some existing TypeScript signatures, e.g. (boolean) => void, cause
+    # grammar errors. Do not block unrelated edits elsewhere in the file.
+    if node.has_error and allowed is not None:
+        remaining = allowed.copy()
+        for i, bad in _errors(node, lines):
+            remaining[bad] -= 1
+            if remaining[bad] < 0:
+                raise ValueError(f"line {i + 1}: cannot parse JS/TS, check the syntax")
+    return node
+
+
+def _syntax(node):
+    """Ignore comments and empty JSX comment containers, never a rendered space."""
+    if node.type == "comment":
+        return
+    if node.type == "jsx_expression" and all(c.type == "comment" for c in node.named_children):
+        return
+    if node.type == "jsx_text":
+        # JSX folds indented source lines and ignores blanks at their edges.
+        rows = node.text.split(b"\n")
+        for i, row in enumerate(rows):
+            if i:
+                row = row.lstrip(b" \t")
+            if i + 1 < len(rows):
+                row = row.rstrip(b" \t")
+            rows[i] = row
+        yield node.type, b" ".join(filter(None, rows))
+    elif not node.child_count and node.type != "program":
+        yield node.type, node.text
+    else:
+        yield node.type
+        for child in node.children:
+            yield from _syntax(child)
+        yield None
+
+
+def _marker(tree, i, line):
+    """A marker must occur in a real comment, never in a string, regex or JSX text."""
+    for match in _MARK.finditer(line):
+        point = i, len(line[:match.end() - 4].encode())
+        node = tree.descendant_for_point_range(point, point)
+        if node.type != "comment" or (match[0].lower() == "@mod" and node.start_point.row == i):
+            continue
+        if node.start_point.row < i and node.end_point.row != i:
+            continue
+        end = len(line)
+        if node.end_point.row == i and node.text.startswith(b"/*"):
+            end = len(line.encode()[:node.end_point.column].decode()) - 2
+            if line[end - 1:end] == " ":
+                end -= 1
+        label = line[match.end():end].removeprefix(" ")
+        if not match[0].endswith("@mod"):
+            label = ""
+        elif not _WAS.fullmatch(label) and re.search(r"(?:/\*|//)\s*@mod\b", label, re.I):
+            label = ""
+        elif node.end_point.row == i and line.encode()[node.end_point.column:].strip(b" \t,;>}/)"):
+            # A trailing statement or JSX prop is not part of this marker.
+            label = ""
+        return label, line[match.start():], node
+    return "", "", None
+
+
+def _standalone(node, i, line):
+    """Only delimiters may share a boundary with the marker, never active code."""
+    row = line.encode()
+    left = row[:node.start_point.column].strip() if node.start_point.row == i else b""
+    right = row[node.end_point.column:].strip() if node.end_point.row == i else b""
+    if left in (b"", b"*/") and not right:
+        return True
+    return node.parent.type == "jsx_expression" and left in (b"", b"{") and right in (b"", b"}")
+
+
+def _same_target(saved, current):
+    # Prettier may put a tag immediately before the JSX element or property.
+    target = r"\s*(<[\w$.]+(?=[\s/>]|$)|[\w$]+\s*=)"
+    before, after = re.match(target, saved), re.match(target, current)
+    return before and after and before[1] == after[1]
+
+
+def _parts(tree, lines):
+    """Collapse complete blocks so occurrences in saved code cannot anchor a diff."""
+    markers = [_marker(tree, i, line) if "@" in line else ("", "", None)
+               for i, line in enumerate(lines)]
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        label, suffix, node = markers[i]
+        part = _Part(i + 1, (line,), (line,))
+        i += 1
+        if not suffix:
+            yield part
+            continue
+        boundary = _BOUNDARY.fullmatch(label)
+        if boundary and boundary[2] == "START" and boundary[1] != "CHANGE":
+            kind = boundary[1]
+            valid = _standalone(node, i - 1, line)
+            depth = 1
+            for stop in range(i, len(lines)):
+                label_end, mark_end, closing = markers[stop]
+                if not mark_end:
+                    continue
+                if close := _BOUNDARY.fullmatch(label_end):
+                    depth += 1 if close[2] == "START" else -1
+                    if not depth:
+                        valid &= close[1] == kind and _standalone(closing, stop, lines[stop])
+                        break
+                # Keep nested or damaged blocks opaque, even when the edited
+                # line itself has no marker. Otherwise the hook could tag it twice.
+                valid = False
+            else:
+                stop, valid = len(lines), False
+            original = lines[i:stop] if kind == "REMOVAL" else ()
+            if valid and kind == "REMOVAL" and node.end_point.row != stop:
+                # Removals containing */ can instead comment out every line.
+                valid = node.end_point.row == i - 1 and all(row.lstrip().startswith("//") for row in original)
+                original = tuple(re.sub(r"^([ \t]*)// ?", r"\1", row) for row in original)
+            chunk = lines[i - 1:stop + 1]
+            if valid:
+                yield _Part(i, chunk, original, kind, boundary[3] or "")
+            else:
+                yield _Part(i, chunk, chunk, error=_INVALID)
+            i = stop + 1
+            continue
+        was = _WAS.fullmatch(label)
+        add = re.fullmatch(r"ADDITION(?: - (.+))?", label)
+        if (was and not line.removesuffix(suffix).strip() and i < len(lines)
+                and not markers[i][1] and _indent(lines[i]) == _indent(line) and _same_target(was[3], lines[i])):
+            part.text = line, lines[i]
+            i += 1
+        if (was or add) and (len(part.text) == 2 or line.removesuffix(suffix).strip()):
+            part.kind = "WAS" if was else "ADDITION"
+            part.suffix = suffix
+            part.reason = (was[1] or was[2] if was else add[1]) or ""
+            part.original = ()
+            if was:
+                part.original = (was[3] if _indent(was[3]) else _indent(line) + was[3],)
+        elif removed := _REMOVAL_LINE.fullmatch(line) or _JSX_REMOVED.fullmatch(line):
+            part.kind = "REMOVAL"
+            part.original = (removed[1] + removed[2],)
+            part.reason = removed[3] or ""
+        else:
+            part.error = _INVALID
+        yield part
+
+
+def _jsx(tree, lines, gap):
+    """The end of the preceding line remains inside a JSX parent even at column zero."""
+    if not gap:
+        return False
+    point = gap - 1, len(lines[gap - 1].encode())
+    node = tree.descendant_for_point_range(point, point)
+    return node.type in ("jsx_element", "jsx_text")
+
+
+def _comment(label, jsx):
+    return "{/* @mod " + label + " */}" if jsx else "// @mod " + label
+
+
+def _settings(parts):
+    for part in parts:
+        if len(part.text) == 1 and (key := _SETTING.match(part.text[0])):
+            yield key[1]
+
+
+def _tag(old, new, lines, tree, at):
+    if len(old) == len(new) > 1:
+        keys = list(_settings(old))
+        if len(set(keys)) == len(old) and keys == list(_settings(new)):
+            return [row for a, b in zip(old, new)
+                    for row in _tag([a], [b], lines, tree, b.line - 1)]
+    original = _original(old)
+    active = [line for part in new for line in part.text]
+    for part in old + new:
+        if part.error:
+            raise ValueError(f"line {part.line}: {part.error}")
+    prior = old[0] if len(old) == 1 else None
+    if original == _original(new):
+        if not active or tuple(active) == original or not any(p.reason for p in old) or any(p.reason for p in new):
+            return active
+        if not (prior and len(new) == 1 and prior.suffix and new[0].suffix):
+            raise ValueError(f"line {at + 1}: preserve the existing @mod explanation")
+        active = [active[0].removesuffix(new[0].suffix).rstrip(" \t")]
+    elif any(p.kind for p in new) or (not prior and any(p.kind for p in old)):
+        raise ValueError(f"line {at + 1}: changed a saved original or crossed @mod boundaries")
+
+    after = _jsx(tree, lines, at + len(active))
+    reason = f" - {prior.reason}" if prior and prior.reason else ""
+    if len(active) == 1 and active[0].strip():
+        line = active[0]
+        if len(original) == 1 and original[0].strip() and _indent(original[0]) == _indent(line):
+            prefix = f"- {prior.reason} - WAS" if ":" in reason else f"WAS{reason}"
+            label = prefix + ": " + original[0].lstrip(" \t")
+        elif not original:
+            label = "ADDITION" + reason
+        else:
+            label = ""
+        if label:
+            if after and "*/" in label:
+                raise ValueError(f"line {at + 1}: cannot put */ inside a JSX comment, tag manually")
+            # Even one space before a JSX child comment would render as text.
+            return [line + ("" if after else " ") + _comment(label, after)]
+
+    before = _jsx(tree, lines, at)
+    indent = _indent((active or original)[0])
+    output = []
+    if original:
+        if any("*/" in line for line in original):
+            raise ValueError(f"line {at + 1}: cannot put */ inside a saved block, tag manually")
+        start = "{/* @mod REMOVAL START" if before else "/* // @mod REMOVAL START"
+        end = "@mod REMOVAL END */}" if before else "*/ // @mod REMOVAL END"
+        output.extend((indent + start + reason, *original, indent + end))
+    if active:
+        note = "" if original else reason
+        output.extend((indent + _comment("ADDITION START" + note, before), *active,
+                       indent + _comment("ADDITION END", after)))
+    return output
+
+
+def _modular(lines):
+    for line in lines:
+        if line.strip() and not line.lstrip().startswith("//"):
+            break
+        if _HEADER.fullmatch(line.strip()):
+            return True
+    return False
+
+
+def _verify(tree, tagged, at):
+    nodes = zip_longest(_syntax(tree), _syntax(tagged), fillvalue=object())
+    if any(left != right for left, right in nodes):
+        raise ValueError(f"line {at + 1}: generated comments would change code or JSX text, tag manually")
+
+
+def tag_tsx(before: bytes, staged: bytes, path: str) -> bytes:
+    """Tag an upstream file without changing code, markup or rendered whitespace."""
+    parser = Parser(Language(language_typescript() if path.endswith(".ts") else language_tsx()))
+    allowed = None
+
+    def parse(lines, final):
+        nonlocal allowed
+        tree = _parse(parser, lines, allowed)
+        if allowed is None:
+            allowed = Counter(bad for _, bad in _errors(tree, lines))
+        return list(_parts(tree, lines)), tree
+
+    return tag_source(before, staged, parse=parse, render=_tag, settings=_SETTING,
+                      verify=_verify, skip=_modular)

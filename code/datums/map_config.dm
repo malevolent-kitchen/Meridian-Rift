@@ -45,23 +45,13 @@
 	var/blacklist_file
 
 	var/allow_custom_shuttles = TRUE
-	/* // @mod REMOVAL START - CUSTOM SHUTTLE LIST OVERRIDE
 	// TG original
 	var/shuttles = list(
-		"cargo" = "cargo_box",
+		"cargo" = "cargo_nova", // @mod WAS - CUSTOM SHUTTLE LIST OVERRIDE: "cargo" = "cargo_box",
 		"ferry" = "ferry_fancy",
 		"whiteship" = "whiteship_meta",
-		"emergency" = "emergency_meta",
+		"emergency" = "emergency_nova", // @mod WAS - CUSTOM SHUTTLE LIST OVERRIDE: "emergency" = "emergency_meta",
 	)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START
-	var/shuttles = list(
-		"cargo" = "cargo_nova",
-		"ferry" = "ferry_fancy",
-		"whiteship" = "whiteship_meta",
-		"emergency" = "emergency_nova",
-	)
-	// @mod ADDITION END
 
 	/// Dictionary of job sub-typepath to template changes dictionary
 	var/job_changes = list()

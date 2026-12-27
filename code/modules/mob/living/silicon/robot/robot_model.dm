@@ -862,14 +862,9 @@
 
 /obj/item/robot_model/peacekeeper/do_transform_animation()
 	..()
-	/* // @mod REMOVAL START
-	to_chat(loc, span_userdanger("Under ASIMOV, you are an enforcer of the PEACE and preventer of HUMAN HARM. \
-	You are not a security member and you are expected to follow orders and prevent harm above all else. Space law means nothing to you."))
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - Changes 1st sentence verbiage off ASIMOV/HUMAN Focus
 	to_chat(loc, span_userdanger("Under Safeguard, you are an enforcer of the PEACE and preventer of HARM. \
-		You are not a security member and you are expected to follow orders and prevent harm above all else. Space law means nothing to you."))
-	// @mod ADDITION END
+		You are not a security member and you are expected to follow orders and prevent harm above all else. Space law means nothing to you.")) /* @mod WAS - Changes 1st sentence verbiage off ASIMOV/HUMAN Focus: to_chat(loc, span_userdanger("Under ASIMOV, you are an enforcer of the PEACE and preventer of HUMAN HARM. \
+	You are not a security member and you are expected to follow orders and prevent harm above all else. Space law means nothing to you.")) */
 
 /obj/item/robot_model/security
 	name = "Security"

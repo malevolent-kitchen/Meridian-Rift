@@ -1,13 +1,14 @@
-"""Tag staged core DM edits and run MapMerge on staged maps."""
+"""Tag staged upstream edits and run MapMerge on staged maps."""
 import argparse
+from difflib import unified_diff
+from functools import partial
 import io
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
-
-from .mod_tags import tag_dm
 
 
 APPLY = ('apply', '--whitespace=nowarn', '--no-ignore-whitespace')
@@ -18,10 +19,29 @@ def git(*args, data=b''):
     return subprocess.run(['git', *args], input=data, stdout=subprocess.PIPE, check=True).stdout
 
 
-def staged_files():
+def tagger_for(path):
+    if b'/~' in path:
+        return None
+    if path.endswith(b'.dm') and path.startswith((b'code/', b'interface/')):
+        from .mod_tags import tag_dm
+        return tag_dm
+    if path.endswith((b'.yaml', b'.yml')) and path.startswith((b'.github/workflows/', b'.github/actions/')):
+        from .workflow_tags import tag_workflow
+        return tag_workflow
+    if (path.startswith((b'tgui/', b'tools/build/')) and path.endswith((b'.ts', b'.tsx', b'.js', b'.jsx'))
+            and not path.startswith((b'tgui/public/', b'tools/build/lib/proc-optimizations/'))
+            and b'/vendor/' not in path and not path.endswith(b'.min.js')):
+        from .tsx_tags import tag_tsx
+        return partial(tag_tsx, path=os.fsdecode(path))
+    return None
+
+
+def changed_files(base):
+    # CI compares two immutable commits. Local checks and writes use the active index.
+    revisions = (base, 'HEAD') if base else ('--cached',)
     # Disable rename detection so a move is a deletion and a new file, never a rewrite.
-    fields = iter(git('diff', '--cached', '--raw', '--no-abbrev', '--no-renames',
-                      '--diff-filter=AMU', '-z').split(b'\0'))
+    fields = iter(git('diff', *revisions, '--raw', '--no-abbrev', '--no-renames',
+                      '--diff-filter=AMU', '-z', '--').split(b'\0'))
     files = []
     maps = False
     while header := next(fields):
@@ -33,17 +53,16 @@ def staged_files():
             continue
         if path.endswith(b'.dmm'):
             maps = True
-        if (status == b'M' and before != staged and path.endswith(b'.dm')
-                and path.startswith((b'code/', b'interface/')) and b'/~' not in path):
-            files.append((path, before, staged))
+        if status == b'M' and before != staged and (tagger := tagger_for(path)):
+            files.append((path, before, staged, tagger))
     return files, maps
 
 
-def tag_changes(files):
+def source_blobs(files):
     if not files:
         return
     # Ask Git for the actual staged blobs in one batch, even for git commit -a.
-    queries = b''.join(before + b'\n' + staged + b'\n' for _, before, staged in files)
+    queries = b''.join(before + b'\n' + staged + b'\n' for _, before, staged, _ in files)
     blobs = io.BytesIO(git('cat-file', '--batch', data=queries))
 
     def read_blob(oid):
@@ -54,10 +73,58 @@ def tag_changes(files):
         blobs.read(1)  # cat-file delimiter
         return data
 
-    for path, before, staged in files:
-        original, current = read_blob(before), read_blob(staged)
+    for path, before, staged, tagger in files:
+        yield path, tagger, read_blob(before), read_blob(staged)
+
+
+def report(path, left, right, error=None):
+    """Show the complete proposed fix, or the actual edit if it needs human review."""
+    name = os.fsdecode(path)
+    labels = ('base', 'edited') if error else ('edited', 'expected')
+    lines = unified_diff(left.decode('utf-8-sig', 'replace').splitlines(keepends=True),
+                         right.decode('utf-8-sig', 'replace').splitlines(keepends=True),
+                         *(f'{label}/{name}' for label in labels), n=2)
+    diff = ''.join(line if line.endswith('\n') else line + '\n\\ No newline at end of file\n'
+                   for line in lines)
+    return f'{name}: {error or "missing @mod tags"}\n{diff}'
+
+
+def check_tags(files, base):
+    problems = []
+    for path, tagger, original, current in source_blobs(files):
         try:
-            tagged = tag_dm(original, current)
+            expected = tagger(original, current)
+        except ValueError as error:
+            problems.append(report(path, original, current, error))
+        else:
+            if current != expected:
+                problems.append(report(path, current, expected))
+    if not problems:
+        return 0
+    details = '\n'.join(problems)
+    summary = os.environ.get('GITHUB_STEP_SUMMARY')
+    if summary:
+        # Keep source text inside one code fence even if it includes Markdown.
+        fence = '~' * max(3, 1 + max(map(len, re.findall(r'~+', details)), default=0))
+        body = f'## Edit tags\n\n{fence}diff\n{details}{fence}\n'
+        if len(body.encode('utf-8', 'replace')) > 1_000_000:
+            body = '## Edit tags\n\nThe full diff is in the **Check edit tags** log.\n'
+        with open(summary, 'a', encoding='utf-8', errors='replace') as output:
+            output.write(body)
+    print(details, file=sys.stderr)
+    if base:
+        print("Apply the expected lines to the original change and commit it again. "
+              "For manual edits, inspect the base and edited lines above.", file=sys.stderr)
+    else:
+        print("Run tools/bootstrap/python -m hooks.precommit to apply the staged fixes. "
+              "Check any remaining errors by hand.", file=sys.stderr)
+    return 1
+
+
+def tag_changes(files):
+    for path, tagger, original, current in source_blobs(files):
+        try:
+            tagged = tagger(original, current)
         except ValueError as error:
             raise ValueError(f'{os.fsdecode(path)}: {error}') from error
         if tagged != current:
@@ -122,7 +189,7 @@ def apply_tags(changes):
         if file.is_symlink() or not file.is_file():
             raise ValueError(f'{file}: expected a regular working file. Check unstaged changes.')
         work = file.read_bytes()
-        if b'\r\n' not in staged:  # .gitattributes sets *.dm text eol=lf
+        if b'\r\n' not in staged:  # All supported extensions use text eol=lf.
             work = work.replace(b'\r\n', b'\n')
         change = patch(path, staged, tagged)
         indexed.append(change)
@@ -144,20 +211,18 @@ def apply_tags(changes):
         print(f'Added @mod tags to {os.fsdecode(path)}', file=sys.stderr)
 
 
-def run(check):
+def run(check, base=None):
     git_dir = Path(os.fsdecode(git('rev-parse', '--absolute-git-dir').rstrip(b'\r\n')))
     states = ('MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-apply', 'rebase-merge', 'sequencer')
     if not check and any((git_dir / state).exists() for state in states):
         print('Skipping automatic edits during merge, rebase, cherry-pick or revert.')
         return 0
 
-    files, maps = staged_files()
-    changes = list(tag_changes(files))
+    files, maps = changed_files(base)
     if check:
-        for path, _, _ in changes:
-            print(f'{os.fsdecode(path)}: missing @mod tags', file=sys.stderr)
-        return int(bool(changes))
+        return check_tags(files, base)
 
+    changes = list(tag_changes(files))
     if not (changes or maps):
         return 0
     default = git_dir / 'index'
@@ -166,7 +231,7 @@ def run(check):
         raise ValueError('The Git index is locked. Wait for other Git operations to finish and retry.')
 
     if maps:
-        # pygit2 always opens the normal index. Check dependencies before any DM writes.
+        # pygit2 always opens the normal index. Check dependencies before any writes.
         if index != default.resolve():
             raise ValueError('MapMerge needs the normal index. Stage maps and use git commit without paths or -a.')
         try:
@@ -181,16 +246,20 @@ def run(check):
             raise ValueError('For automatic @mod tags, stage the files and run git commit without paths.')
         apply_tags(changes)
 
-    # Open the repository only after Git has written any updated DM entries.
+    # Open the repository only after Git has written any updated entries.
     return merge_maps(Repository(str(git_dir))) if maps else 0
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='report missing tags without writing or running MapMerge')
+    parser.add_argument('--base', help='with --check, compare this commit to HEAD instead of checking the index')
+    args = parser.parse_args()
+    if args.base is not None and (not args.check or not args.base or args.base.startswith('-')):
+        parser.error('--base requires --check and a commit name')
     try:
-        return run(parser.parse_args().check)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        return run(args.check, args.base)
+    except (ImportError, OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f'Pre-commit stopped: {error}', file=sys.stderr)
         return 1
 

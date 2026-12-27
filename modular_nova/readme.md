@@ -21,45 +21,9 @@ This document is meant to be updated and changed, whenever any new exceptions ar
 
 You are responsible for the testing of your content. You should not mark a pull request ready for review until you have actually tested it. If you require a separate client for testing, you can use a guest account by logging out of BYOND and connecting to your test server. Test merges are not for bug finding, they are for stress tests where local testing simply doesn't allow for this.
 
-### The nature of conflicts
+### Upstream changes
 
-For example, let's have an original
-
-```byond
-var/something = 1
-```
-
-in the core code, that we decide to change from 1 to 2 on our end,
-
-```diff
-- var/something = 1
-+ var/something = 2 // @mod WAS: var/something = 1
-```
-
-but then our upstream introduces a change in their codebase, changing it from 1 to 4
-
-```diff
-- var/something = 1
-+ var/something = 4
-```
-
-As easy of an example as it is, it results in a relatively simple conflict, in the form of
-
-```byond
-var/something = 2 // @mod WAS: var/something = 4
-```
-
-where we pick the preferable option manually.
-
-### The solution
-
-That is something that cannot and likely shouldn't be resolved automatically, because it might introduce errors and bugs that will be very hard to track down, not to even bring up more complex examples of conflicts, such as ones that involve changes that add, remove and move lines of code all over the place.
-
-tl;dr it tries its best but ultimately is just a dumb program, therefore, we must ourselves do work to ensure that it can do most of the work, while minimizing the effort spent on manual involvement, in the cases where the conflicts will be inevitable.
-
-Our answer to this is modularization of the code.
-
-**Modularization** means, that most of the changes and additions we do, will be kept in a separate **`modular_nova/`** folder, as independent from the core code as possible, and those which absolutely cannot be modularized, will need to be properly marked by comments, specifying where the changes start, where they end, and which feature they are a part of, but more on that in the next section.
+Keep changes in a module where possible. If upstream changes the same code, resolve the conflict by hand and keep the new upstream version in the edit comment.
 
 ## The modularization protocol
 
@@ -190,88 +154,9 @@ And that wraps the basics of it up.
 
 ### Non-modular changes to the core code - IMPORTANT
 
-Both module trees use `@mod` when they need to edit an upstream file. Add a module name or explanation after ` - ` when it helps a reader understand the change.
+List the upstream files you edit in your module readme. Keep existing explanations and saved originals.
 
-Record the affected files in the module readme. Keep existing tags when editing the contents of a marked block. The pre-commit hook can add tags to staged edits in existing core DM files. Mark other file types manually.
-
-For a single addition, place the marker at the end of the new line, for example `var/extra = TRUE // @mod ADDITION`. The hook encloses a deleted line in the same removal block as a multiline deletion. Existing inline removals such as `// var/old = TRUE // @mod REMOVAL` also preserve the original.
-
-- **Multiline addition**
-
-  ```byond
-  // @mod ADDITION START - SHUTTLE_TOGGLE - (Optional Reason/comment)
-  var/adminEmergencyNoRecall = FALSE
-  var/lastMode = SHUTTLE_IDLE
-  var/lastCallTime = 6000
-  // @mod ADDITION END
-  ```
-
-- **Multiline removal**
-
-  ```byond
-
-  /* // @mod REMOVAL START - SHUTTLE_TOGGLE - (Optional Reason/comment)
-  for(var/obj/docking_port/stationary/S in stationary)
-    if(S.id = id)
-      return S
-  */ // @mod REMOVAL END
-  WARNING("couldn't find dock with id: [id]")
-  ```
-
-  If a removal moves code into a module, name the destination in the opening marker.
-
-  ```byond
-  /* // @mod REMOVAL START - SHUTTLE_TOGGLE - (Moved to modular_nova/shuttle_toggle/randomverbs.dm)
-  /client/proc/admin_call_shuttle()
-  set category = "Admin - Events"
-  set name = "Call Shuttle"
-
-  if(EMERGENCY_AT_LEAST_DOCKED)
-    return
-
-  if(!check_rights(R_ADMIN))
-    return
-
-  var/confirm = alert(src, "You sure?", "Confirm", "Yes", "No")
-  if(confirm != "Yes")
-    return
-
-  SSshuttle.emergency.request()
-  SSblackbox.record_feedback("tally", "admin_verb", 1, "Call Shuttle") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
-  log_admin("[key_name(usr)] admin-called the emergency shuttle.")
-  message_admins(span_adminnotice("[key_name_admin(usr)] admin-called the emergency shuttle."))
-  return
-  */ // @mod REMOVAL END
-  ```
-
-- **Single-line replacement**
-
-  ```byond
-  if(SHUTTLE_STRANDED, SHUTTLE_ESCAPE, SHUTTLE_DISABLED) // @mod WAS: if(SHUTTLE_STRANDED, SHUTTLE_ESCAPE)
-  ```
-
-  Keep the entire original line after `WAS:`, including its comments. If you include a reason, use `new_code // @mod WAS - reason: original_code`. When the reason contains a colon, use `new_code // @mod - reason: detail - WAS: original_code`.
-
-  Keep independent changes on their own lines, even when they are next to each other.
-
-  ```byond
-  #define XING_THRESHOLD_AMBER 60 // @mod WAS - RUN/WALK SPEED: #define XING_THRESHOLD_AMBER 45
-  #define XING_THRESHOLD_RED 37 // @mod WAS - RUN/WALK SPEED: #define XING_THRESHOLD_RED 27
-  ```
-
-- **Multiline replacement**
-
-  When several lines form a single replacement, keep the original in a removal block and the replacement in an addition block. Do not use `CHANGE START` and `CHANGE END`.
-
-  ```byond
-  /* // @mod REMOVAL START - Adds conditional
-  	return 1
-  */ // @mod REMOVAL END
-  // @mod ADDITION START - Adds conditional
-  	if(!isnull(src))
-  		return 1
-  // @mod ADDITION END
-  ```
+[Install the Git hooks](../tools/hooks/README.md) once per clone. Stage your changes and commit normally. The hook tags edits to existing core DM files, including continued macros, TGUI code and GitHub workflows. Review the diff before pushing. If the hook can’t tag an edit safely, mark it by hand using the surrounding code as a guide.
 
 ## Exceptional cases of modular code
 
@@ -332,43 +217,7 @@ ALL of the tgui files are located in `/tgui/packages/tgui/interfaces` and its su
 
 ### Modifying upstream files
 
-When modifying upstream TGUI files the same rules apply as modifying upstream DM code, however the grammar for comments may be slightly different.
-
-Use `// @mod ADDITION` or `/* @mod ADDITION */` in JavaScript and TypeScript. In JSX children, use `{/* @mod ADDITION */}` so the marker stays out of the rendered UI.
-
-Keep the marker next to the change, inside the JSX tag when possible.
-
-```js
-<Button
-	onClick={() => act('spin', { high_quality: true })}
-	icon="rat" // @mod ADDITION
-/>
-```
-
-```js
-<Button
-	onClick={() => act('spin', { high_quality: true })}
-	// @mod ADDITION START - another example, multiline changes
-	icon="rat"
-	tooltip="spin the rat."
-	// @mod ADDITION END
-/>
-```
-
-```js
-<SomeThing someProp="whatever" /* @mod ADDITION */ />
-```
-
-For a group of JSX children, use block markers in braces.
-
-```js
-<Stack>
-  {/* @mod ADDITION START */}
-  <SomeThing someProp="whatever" />
-  <AnotherThing />
-  {/* @mod ADDITION END */}
-</Stack>
-```
+Follow the [core edit instructions](#non-modular-changes-to-the-core-code---important). Check that comments inside JSX stay out of the rendered UI.
 
 ### Creating new TGUI files
 

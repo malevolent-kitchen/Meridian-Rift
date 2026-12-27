@@ -49,7 +49,9 @@
 	name = "Nightwatcher's Secret"
 	desc = "Opens up the Path of Ash to you.<br>\
 		Allows you to create a Ashen Blades. \
-		You can only create five at a time." // @mod WAS: You can only create two at a time."
+		You can only create five at a time." /* @mod WAS: desc = "Opens up the Path of Ash to you.<br>\
+		Allows you to create a Ashen Blades. \
+		You can only create two at a time." */
 	transmute_text = "Transmute a match and a knife."
 	gain_text = "The City Guard know their watch. If you ask them at night, they may tell you about the ashy lantern."
 	required_atoms = list(

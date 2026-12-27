@@ -1,16 +1,17 @@
 """Add reversible @mod comments to a staged DM blob. No Git or filesystem access."""
 
-from collections import Counter
-from dataclasses import dataclass
-from difflib import SequenceMatcher
 import re
+
+if __package__:
+    from .tag_common import _BOUNDARY, _LEGACY, _Part, _REMOVAL_LINE, _WAS, _indent, _original, tag_source
+else:
+    from tag_common import _BOUNDARY, _LEGACY, _Part, _REMOVAL_LINE, _WAS, _indent, _original, tag_source
 
 
 _MARK = re.compile(r"//\s*@mod\b", re.I)
-_LEGACY = re.compile(r"\b(?:APHELION|NOVA)\s+EDIT\b", re.I)
-_BOUNDARY = re.compile(r"(ADDITION|REMOVAL|CHANGE) (START|END)(?: - (.+))?$")
-_REMOVAL_LINE = re.compile(r"([ \t]*)// ?(.+) // @mod REMOVAL(?: - (.+))?$")
-_WAS = re.compile(r"(?:WAS(?: - (.*?))?|- (.*?) - WAS): (.+)$")
+_SPECIAL = re.compile(r'''["'@]|\{"|/[/*]''')
+_INLINE = re.compile(r"/\* @mod (.+) \*/(?:[ \t]*\\)?[ \t]*$")
+_INLINE_REMOVAL = re.compile(r"(?:REMOVAL(?: - (.*?))?|- (.*?) - REMOVAL): (.+)$")
 
 # An object-like define has its own line unless it continues with a backslash,
 # which the scanner already protects. For assignments, limit pairing to scalar
@@ -31,21 +32,32 @@ _UNSAFE = "inside a continuation, block comment or multiline string"
 _INVALID = "ambiguous or malformed @mod comment"
 
 
-def _indent(line):
-    return line[:len(line) - len(line.lstrip(" \t"))]
+def _continuation(line):
+    """Split off a terminal backslash and the spacing that belongs to it."""
+    stripped = line.rstrip(" \t")
+    code = stripped[:-1].rstrip(" \t") if stripped.endswith("\\") else line
+    return code, line[len(code):]
 
 
 def _scan(lines):
-    """Locate line comments only in code. Keep unsafe physical lines out of edits."""
+    """Locate tags only in code. Keep unsafe physical lines out of edits."""
     stack = []  # (closing delimiter, raw), including nested comments and interpolation
     continued = False
     for number, line in enumerate(lines, 1):
-        unsafe = continued or bool(stack)
+        top_level = not stack and not continued
+        joined = continued
         continued = line.rstrip().endswith("\\")
+        unsafe = bool(stack) or (continued and (number == len(lines) or line.rstrip().endswith("\\\\")))
+        inline = False
         comment = ""
         closed_outer_comment = False
         pos = 0
         while pos < len(line):
+            if not stack:
+                special = _SPECIAL.search(line, pos)
+                if not special:
+                    break
+                pos = special.start()
             end, raw = stack[-1] if stack else ("", False)
             if end and line.startswith(end, pos):
                 stack.pop()
@@ -65,9 +77,21 @@ def _scan(lines):
             elif line.startswith("//", pos):
                 if not stack:
                     comment = line[pos:]
+                    # Existing final-line WAS comments do not interrupt the splice.
+                    unsafe |= joined and not _WAS.fullmatch(comment.removeprefix("// @mod "))
+                    unsafe |= continued or line[:pos].rstrip().endswith("\\")
                 break
             elif line.startswith("/*", pos):
-                if not unsafe and not line[:pos].strip() and line.startswith("/* // @mod REMOVAL START", pos):
+                # Match only a final, top-level comment in a continued expression.
+                # A lookalike inside a DM string or nested comment is ordinary data.
+                if (joined or continued) and not unsafe and not stack and (note := _INLINE.fullmatch(line, pos)):
+                    label = note[1]
+                    if not any(token in label for token in ("/*", "*/", "//")):
+                        inline = True
+                        comment = "// @mod " + label
+                        unsafe = line[:pos].rstrip().endswith("\\") or bool(_MARK.search(label))
+                        break
+                if not unsafe and not joined and not line[:pos].strip() and line.startswith("/* // @mod REMOVAL START", pos):
                     comment = line[pos + 3:]
                 stack.append(("*/", False))
                 pos += 2
@@ -92,51 +116,115 @@ def _scan(lines):
                 elif line[pos] == "[" and end == "]":
                     stack.append(("]", False))
                 pos += 1
-        yield comment, unsafe or continued or bool(stack), closed_outer_comment
+        yield comment, unsafe or bool(stack), closed_outer_comment, inline, joined, top_level
 
 
-@dataclass
-class _Part:
-    """An atomic edit or one plain line, with its projection back to upstream."""
-    line: int
-    text: tuple[str, ...]
-    original: tuple[str, ...]
-    kind: str = ""
-    reason: str = ""
-    suffix: str = ""
-    error: str = ""
-
-    def key(self):
-        # Edits to local code should not merge with adjacent untagged changes.
-        if self.kind == "ADDITION" and len(self.text) > 1:
-            return self.text[0], self.text[-1]
-        if self.kind in ("ADDITION", "WAS"):
-            return self.suffix, self.original
-        return self.text
+# A backslash can wrap one description or call. Keep the whole statement
+# together even when the edit changes just the first word on a middle line.
+_STATEMENT = re.compile(r'([ \t]*)(?:((?:var/)?\w+)\s*=\s*(?=")|(\w+)\s*\()')
+_QUOTED = re.compile(r'"(?:[^"\\\[\n]|\\.)*"', re.S)
+_CALL_TOKEN = re.compile(r'''\\.|"(?:[^"\\\[\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|[()'"]''', re.S)
 
 
-def _parts(lines):
+def _statement(source):
+    """Recognize ordinary quoted assignments and explicit calls, never macro bodies."""
+    match = _STATEMENT.match(source)
+    if not match or any(token in source for token in ("/*", "*/", "//", '{"')):
+        return None
+    if match[3] == "list" or (match[3] and ";" in source) or any(not row.endswith("\\") or row.endswith("\\\\")
+                                 for row in source.split("\n")[:-1]):
+        return None
+    source = source.rstrip(" \t")
+    if match[2]:
+        return match.groups() if _QUOTED.fullmatch(source, match.end()) else None
+    # The outer call must close on the last line, after any nested calls.
+    depth = 1
+    for token in _CALL_TOKEN.finditer(source, match.end()):
+        if token[0] in ('"', "'"):
+            return None
+        if token[0] == "(":
+            depth += 1
+        elif token[0] == ")":
+            depth -= 1
+            if not depth:
+                return match.groups() if token.end() == len(source) else None
+    return None
+
+
+def _wrapped(lines, start):
+    end = start
+    while end < len(lines) - 1 and lines[end].endswith("\\"):
+        end += 1
+    text = lines[start:end + 1]
+    source = "\n".join(text)
+    # A one-line original can contain its own // comment. It must not be
+    # placed before a same-line */ since BYOND would miss the closing token.
+    active, marker, saved = source.partition(" // @mod ")
+    if marker and (was := _WAS.fullmatch(saved)) and (target := _statement(active)):
+        original = (target[0] + was[3],)
+        if _statement(original[0].split(" //", 1)[0]) != target:
+            # Older notes saved only the last fragment of a wrapped string.
+            if not target[1]:
+                return None
+            original = (*text[:-1], _indent(text[-1]) + was[3])
+            if _statement("\n".join(original)) != target:
+                return None
+        return _Part(start + 1, text, original, "WAS", was[1] or was[2] or "", marker[1:] + saved)
+    active, marker, saved = source.partition(" /* @mod ")
+    target = _statement(active)
+    if not target:
+        return None
+    if not marker:
+        return _Part(start + 1, text, text)
+    if not saved.endswith(" */") or any(token in saved[:-3] for token in ("/*", "*/", "//", "@mod")):
+        return None
+    first, *rest = saved[:-3].split("\n")
+    if rest and (was := _WAS.fullmatch(first)):
+        original = (target[0] + was[3], *rest)
+        if _statement("\n".join(original)) == target:
+            return _Part(start + 1, text, original, "WAS", was[1] or was[2] or "", marker[1:] + saved)
+    return None
+
+
+def _parse_parts(lines):
     # Collapse whole blocks so repeated lines in a saved original or addition
     # cannot get matched to a live, unmodified line by the differ.
     block = None
     depth = 0
-    for i, (comment, unsafe, closed_outer_comment) in enumerate(_scan(lines)):
+    skip = 0
+    for i, (comment, unsafe, closed_outer_comment, inline, joined, top_level) in enumerate(_scan(lines)):
         line = lines[i]
+        if i < skip:
+            continue
+        if not depth and top_level and line.endswith("\\") and _STATEMENT.match(line):
+            wrapped = _wrapped(lines, i)
+            if wrapped:
+                yield wrapped
+                skip = i + len(wrapped.text)
+                continue
         mark = _MARK.search(comment)
         suffix = comment[mark.start():] if mark else ""
         label = suffix.removeprefix("// @mod ")
         boundary = _BOUNDARY.fullmatch(label)
+        if inline:
+            suffix = f"/* @mod {label} */"
+            if boundary and (boundary[1] != "ADDITION" or not line.rpartition(suffix)[0].strip()):
+                unsafe = True
         if boundary and boundary[1] != "REMOVAL" and unsafe:
             boundary = None
         if boundary and boundary[2] == "START":
             if not depth:
                 block = i, boundary[1], boundary[3] or ""
+                started_inline, first_joined = inline, joined
                 invalid = False
             else:
                 invalid = True
             depth += 1
             continue
         if depth:
+            # Inline START/END must stay inside the same continued expression.
+            if started_inline and (not joined or unsafe):
+                invalid = True
             if not boundary:
                 # The outer removal must remain open throughout the saved text,
                 # even if a stray */ is followed by a fresh /* on the same line.
@@ -144,6 +232,7 @@ def _parts(lines):
                     invalid = True
                 continue
             start, kind, reason = block
+            invalid |= inline != started_inline
             depth -= 1
             if depth:
                 continue
@@ -156,17 +245,26 @@ def _parts(lines):
                                 and line.lstrip().startswith("*/ // @mod "))
             elif kind == "ADDITION":
                 invalid |= bool(_MARK.search(reason) or _MARK.search(boundary[3] or ""))
-                invalid |= not (chunk[0].lstrip().startswith("// @mod ADDITION START")
-                                and line.lstrip().startswith("// @mod ADDITION END"))
+                if not inline:
+                    invalid |= not (chunk[0].lstrip().startswith("// @mod ADDITION START")
+                                    and line.lstrip().startswith("// @mod ADDITION END"))
             if invalid or boundary[1] != kind or kind == "CHANGE":
                 yield _Part(start + 1, chunk, chunk, error=_INVALID)
             else:
                 original = chunk[1:-1] if kind == "REMOVAL" else ()
-                yield _Part(start + 1, chunk, original, kind, reason)
+                yield _Part(start + 1, chunk, original, kind, reason, joined=first_joined)
             continue
-        part = _Part(i + 1, (line,), (line,))
+        part = _Part(i + 1, (line,), (line,), joined=joined)
         if unsafe:
             part.error = _UNSAFE
+        elif inline and (removed := _INLINE_REMOVAL.fullmatch(label)):
+            body, tail = _continuation(line.lstrip())
+            if not joined or not tail or body != suffix:
+                part.error = _INVALID
+            else:
+                part.kind = "REMOVAL"
+                part.original = (_indent(line) + removed[3],)
+                part.reason = removed[1] or removed[2] or ""
         elif mark and (removed := _REMOVAL_LINE.fullmatch(line)) and not _MARK.search(removed[2]):
             part.kind = "REMOVAL"
             part.original = (removed[1] + removed[2],)
@@ -174,7 +272,7 @@ def _parts(lines):
         elif mark:
             was = _WAS.fullmatch(label)
             add = re.fullmatch(r"ADDITION(?: - (.+))?", label)
-            if not line.removesuffix(suffix).strip() or boundary or not (was or add) or (add and _MARK.search(label)):
+            if not line.rpartition(suffix)[0].strip() or boundary or not (was or add) or (add and _MARK.search(label)):
                 part.error = _INVALID
             else:
                 part.suffix = suffix
@@ -183,6 +281,9 @@ def _parts(lines):
                 part.original = ()
                 if was:
                     original = was[3] if _indent(was[3]) else _indent(line) + was[3]
+                    # Older inline notes sometimes omit the implied backslash.
+                    if inline and not original.rstrip().endswith("\\"):
+                        original += _continuation(line)[1]
                     part.original = (original,)
         elif _LEGACY.search(comment):
             part.error = "legacy edit tag"
@@ -192,42 +293,29 @@ def _parts(lines):
         yield _Part(start + 1, lines[start:], lines[start:], error=f"unclosed @mod {kind} block")
 
 
-def _original(parts):
-    return tuple(line for part in parts for line in part.original)
+def _parts(lines):
+    # A missing live backslash can leave the saved source intact while silently
+    # ending a macro early. Both versions must join the same following line.
+    parts = list(_parse_parts(lines))
+    continued = False
+    for i, part in enumerate(parts):
+        if part.original:
+            continued = part.original[-1].rstrip().endswith("\\")
+        if not part.kind or part.text[-1].rstrip().endswith("\\") == continued:
+            continue
+        # A saved final line can continue solely to its replacement.
+        if (part.kind == "REMOVAL" and part.joined and not continued
+                and i + 1 < len(parts) and parts[i + 1].kind == "ADDITION"):
+            continue
+        parts[i] = _Part(part.line, part.text, part.text, error="changed a continuation boundary")
+    return parts
 
 
 def _statement_indent(lines, start=0):
     for i in range(start, len(lines)):
         code = lines[i].lstrip(" \t")
-        if code and not code.startswith(("//", "#")):
+        if (code and not code.startswith(("//", "#"))) or (code.startswith("#define ") and code.endswith("\\")):
             return _indent(lines[i])
-
-
-def _adjacent_settings(parts):
-    previous = last = None
-    for part in parts:
-        match = _SETTING.match(part.text[0])
-        key = match.groups() if match else None
-        if key and previous and key != previous:
-            yield (previous, key), (last.suffix, part.suffix), last.line
-        previous, last = key, part
-
-
-def _check_setting_swaps(old, new):
-    # A retained suffix can anchor the diff, splitting a swap into an insertion
-    # and a deletion before the two lines reach _independent_edits together.
-    if not any(p.suffix for p in old):
-        return
-    original = {keys: notes for keys, notes, _ in _adjacent_settings(old)}
-    current = {keys: (notes, line) for keys, notes, line in _adjacent_settings(new)}
-    for keys, (notes, number) in current.items():
-        if keys in original or keys[::-1] in current:
-            continue
-        prior = original.get(keys[::-1])
-        # A previously untagged neighbor can gain its own marker during the move.
-        if prior and any(saved and saved != now for saved, now in zip(prior, reversed(notes))):
-            raise ValueError(f"line {number}: reordered settings crossed @mod boundaries, "
-                             "keep each original and explanation with its setting")
 
 
 def _independent_edits(old, new):
@@ -241,7 +329,8 @@ def _independent_edits(old, new):
         # Never move a saved original or explanation onto a different setting.
         if (left or right) and (not left or not right or left.groups() != right.groups()):
             return False
-        if (before.kind and before.kind == after.kind) or (before.suffix and not after.kind):
+        if ((before.kind and before.kind == after.kind) or (before.suffix and not after.kind)
+                or (after.kind == "WAS" and before.original == after.original)):
             continue
         if not left:
             return False
@@ -249,12 +338,66 @@ def _independent_edits(old, new):
         if leading != indent or (macro, target) in seen:
             return False
         seen.add((macro, target))
-        if not macro:
+        if len(before.text) > 1 or len(after.text) > 1:
+            statement = _statement("\n".join(before.text))
+            if not statement or statement != _statement("\n".join(after.text)):
+                return False
+        elif not macro:
             a = _SCALAR.fullmatch(left.string, left.end())
             b = _SCALAR.fullmatch(right.string, right.end())
             if not a or not b or a[1] != b[1] or (a[1] and not target.startswith('"')):
                 return False
     return True
+
+
+def _tag_continued(old, new, number):
+    """Mark a partial expression without inserting a line comment or breaking a splice."""
+    def add_note(line, note):
+        code, tail = _continuation(line)
+        if not code.strip():
+            raise ValueError(f"line {number}: empty continuation, tag the whole expression manually")
+        return f"{code} {note}{tail}"
+
+    for parts in (old, new):
+        if any(not p.joined for p in parts[1:]):
+            raise ValueError(f"line {number}: edit spans continued expressions, tag each separately")
+    prior = old[0] if old else None
+    original = _original(old)
+    active = [p.text[0] for p in new]
+    # Keep the header first, even when the start of the body also changed.
+    if prior and not prior.joined and (len(old) > 1 or len(new) > 1):
+        return (_tag_continued(old[:1], new[:1], number)
+                + _tag_continued(old[1:], new[1:], number + 1))
+    single = (len(active) == len(original) == 1 and prior.kind != "REMOVAL"
+              and _indent(active[0]) == _indent(original[0]))
+    if single and prior.suffix.startswith("//"):
+        return [add_note(active[0], prior.suffix)]
+    reason = prior.reason if prior else ""
+    if any(token in line for line in (*original, reason) for token in ("/*", "*/", "//")):
+        raise ValueError(f"line {number}: comment inside a continued original, tag manually")
+    if single:
+        suffix = prior.suffix or "/* @mod WAS: " + original[0].lstrip(" \t") + " */"
+        return [add_note(active[0], suffix)]
+
+    if original and not prior.joined:
+        raise ValueError(f"line {number}: tag the entire changed continuation header manually")
+
+    # A comment-only removal still needs a backslash to join the next line.
+    output = []
+    for line in original:
+        label = "REMOVAL"
+        if reason:
+            label = f"- {reason} - REMOVAL" if ":" in reason else f"REMOVAL - {reason}"
+            reason = ""
+        output.append(f"{_indent(line)}/* @mod {label}: {line.lstrip()} */ \\")
+    if active:
+        note = f" - {reason}" if reason else ""
+        if len(active) == 1:
+            active[0] = add_note(active[0], f"/* @mod ADDITION{note} */")
+        else:
+            active[0] = add_note(active[0], f"/* @mod ADDITION START{note} */")
+            active[-1] = add_note(active[-1], "/* @mod ADDITION END */")
+    return output + active
 
 
 def _tag(old, new, number, *, staged, after_open=False):
@@ -265,9 +408,18 @@ def _tag(old, new, number, *, staged, after_open=False):
         # Keep a note when an editor replaced an entire line or block with a bare tag.
         if (len(old) == len(new) == 1 and old[0].kind == new[0].kind
                 and old[0].reason and not new[0].reason):
+            first, *rest = new[0].text
+            if new[0].kind == "REMOVAL":
+                return list(old[0].text)
             if new[0].kind == "WAS":
-                return [new[0].text[0].removesuffix(new[0].suffix) + old[0].suffix]
-            return [new[0].text[0] + " - " + old[0].reason, *new[0].text[1:]]
+                left, _, right = "\n".join(new[0].text).rpartition(new[0].suffix)
+                return (left + old[0].suffix + right).split("\n")
+            marker = new[0].suffix or "/* @mod ADDITION START */"
+            if marker.startswith("/*") and marker in first:
+                left, _, right = first.rpartition(marker)
+                label = marker.removesuffix(" */")
+                return [f"{left}{label} - {old[0].reason} */{right}", *rest]
+            return [first + " - " + old[0].reason, *rest]
         if not original and new and any(p.reason for p in old) and not any(p.reason for p in new):
             raise ValueError(f"line {number}: preserve the existing @mod explanation")
         # Already covered, including a hand-tagged edit and deletion of local code.
@@ -279,11 +431,41 @@ def _tag(old, new, number, *, staged, after_open=False):
         raise ValueError(f"line {number}: changed a saved original or crossed @mod boundaries, "
                          "preserve the original and tag the edit manually")
 
-    active = tuple(part.text[0] for part in new)
+    # Keep whole macros in ordinary outside blocks. A partial edit must preserve
+    # both splice boundaries. A pure insertion/deletion sits between two lines.
+    def edges(parts):
+        return parts[0].joined, parts[-1].text[-1].rstrip().endswith("\\")
+
+    if any(parts and any(edges(parts)) for parts in (old, new)):
+        if (edges(old) if old else (True, True)) != (edges(new) if new else (True, True)):
+            raise ValueError(f"line {number}: changed a continuation boundary, tag the whole expression manually")
+        return _tag_continued(old, new, number)
+
+    active = tuple(line for part in new for line in part.text)
+    if len(new) == len(old) == 1 and (len(active) > 1 or len(original) > 1):
+        # A continued statement gets one WAS comment after the live expression.
+        # Save physical newlines and continuation indentation verbatim.
+        source = "\n".join(original)
+        target = _statement("\n".join(active))
+        saved = source.split(" //", 1)[0] if len(original) == 1 else source
+        if (target and target == _statement(saved)
+                and not any(token in source for token in ("/*", "*/", "@mod"))):
+            if active == original:
+                return active
+            reason = old[0].reason
+            label = f"- {reason} - WAS" if ":" in reason else "WAS" + (f" - {reason}" if reason else "")
+            if len(original) == 1:
+                return [*active[:-1], f"{active[-1]} // @mod {label}: {source.lstrip()}"]
+            if "//" in source or any(token in label for token in ("//", "/*", "*/")):
+                raise ValueError(f"line {number}: comment inside a wrapped original, tag manually")
+            suffix = f" /* @mod {label}: {source.lstrip()} */"
+            return [*active[:-1], *(active[-1] + suffix).split("\n")]
     if not old and after_open:
         # A standalone comment before the first argument prevents proc optimization.
         if any(not line.strip() for line in active):
             raise ValueError(f"line {number}: tag arguments after '(' individually, without blank lines")
+        if any(line.rstrip().endswith("\\") for line in active):
+            raise ValueError(f"line {number}: tag the entire call with continued arguments manually")
         return [f"{line} // @mod ADDITION" for line in active]
     prior = old[0] if old else None
     if len(active) == 1 and active[0].strip():
@@ -314,85 +496,12 @@ def _tag(old, new, number, *, staged, after_open=False):
     return output
 
 
-def _split(data):
-    if b"\x00" in data:
-        raise ValueError("line 1: binary input, expected UTF-8 DM source")
-    try:
-        text = data.decode("utf-8-sig")
-    except UnicodeDecodeError as error:
-        line = data[:error.start].count(b"\n") + 1
-        raise ValueError(f"line {line}: expected UTF-8 DM source") from error
-    newline = "\r\n" if "\r\n" in text else "\n"
-    remaining = text.replace(newline, "")
-    if "\r" in remaining or "\n" in remaining:
-        raise ValueError("line 1: inconsistent line endings")
-    lines = tuple(text.removesuffix(newline).split(newline)) if text else ()
-    return lines, newline, text.endswith(newline)
-
-
-def _annotate(old, new, lines):
-    _check_setting_swaps(old, new)
-    # A second pass may see two identical removal blocks. The full projection
-    # takes precedence over a local alignment of those indistinguishable edits.
-    if (_original(old) == _original(new)
-            and [p.text for p in old if p.error] == [p.text for p in new if p.error]
-            and Counter(p.reason for p in old if p.reason) <= Counter(p.reason for p in new if p.reason)):
-        return list(lines)
-    a_keys = [p.key() for p in old]
-    b_keys = [p.key() for p in new]
-    # Repeated annotations (e.g. adjacent ADDs with the same note) do not
-    # identify a particular edit. Anchor these to their full text instead.
-    repeated = {k for keys in (a_keys, b_keys) for k, n in Counter(keys).items() if n > 1}
-    for parts, keys in ((old, a_keys), (new, b_keys)):
-        for i, key in enumerate(keys):
-            if key in repeated:
-                keys[i] = parts[i].text
-    # Match the unchanged edges first. Otherwise one replacement in repeated
-    # lines can look like a large insertion at one end and a deletion at the other.
-    start, end_old, end_new = 0, len(old), len(new)
-    while start < min(end_old, end_new) and a_keys[start] == b_keys[start]:
-        start += 1
-    while min(end_old, end_new) > start and a_keys[end_old - 1] == b_keys[end_new - 1]:
-        end_old -= 1
-        end_new -= 1
-    diff = SequenceMatcher(None, a_keys[start:end_old], b_keys[start:end_new], autojunk=False)
-    # Apply from the bottom so earlier line numbers stay valid.
-    offsets = [part.line - 1 for part in new] + [len(lines)]
-    output = list(lines)
-    for op, i, j, a, b in reversed(diff.get_opcodes()):
-        if op != "equal":
-            a, b = start + a, start + b
-            at = offsets[a]
-            after_open = at > 0 and lines[at - 1].rstrip().endswith("(")
-            output[at:offsets[b]] = _tag(old[start + i:start + j], new[a:b], at + 1, staged=lines, after_open=after_open)
-    return output
+def _render(old, new, lines, context, at):
+    after_open = at > 0 and lines[at - 1].rstrip().endswith("(")
+    return _tag(old, new, at + 1, staged=lines, after_open=after_open)
 
 
 def tag_dm(before: bytes, staged: bytes) -> bytes:
     """Return staged DM with @mod edits, or fail before writing an ambiguous change."""
-    if before == staged:
-        return staged
-    old = list(_parts(_split(before)[0]))
-    lines, newline, final = _split(staged)
-    new = list(_parts(lines))
-    output = _annotate(old, new, lines)
-    tagged = list(_parts(tuple(output)))
-    # Reverting the active code may leave the old suffix in place. Drop only
-    # newly redundant WAS tags, without cleaning unrelated historical lines.
-    existing = {p.text for p in old if p.kind == "WAS"}
-    restored = False
-    for part in tagged:
-        if part.kind == "WAS" and part.text not in existing:
-            active = part.text[0].removesuffix(part.suffix).rstrip(" \t")
-            if active == part.original[0].rstrip(" \t"):
-                output[part.line - 1] = part.original[0]
-                restored = True
-
-    if restored:
-        tagged = list(_parts(tuple(output)))
-    if _original(tagged) != _original(old):
-        raise ValueError("line 1: cannot reconstruct original source, tag this change manually")
-    if tuple(output) != lines and _annotate(old, tagged, output) != output:
-        raise ValueError("line 1: repeated @mod notes align ambiguously, tag this change manually")
-    result = newline.join(output) + (newline if final else "")
-    return result.encode("utf-8-sig" if staged.startswith(b"\xef\xbb\xbf") else "utf-8")
+    return tag_source(before, staged, parse=lambda lines, final: (_parts(lines), None),
+                      render=_render, settings=_SETTING)

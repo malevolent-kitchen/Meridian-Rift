@@ -69,6 +69,16 @@ class TagDMTests(unittest.TestCase):
             with self.subTest(staged=staged), self.assertRaisesRegex(ValueError, "boundaries"):
                 tag_dm(old.encode(), staged.encode())
 
+    def test_scoped_reorders_keep_explanations_attached(self):
+        old = 'x = 1 // @mod ADDITION - first\ny = 2 // @mod ADDITION - second\n'
+        for extra in ('', 'z = 3 // @mod ADDITION - third\n'):
+            other = '/datum/other\ny = 2\nx = 1\n'
+            before = old + extra + other
+            moved = 'y = 1 // @mod ADDITION - first\n'
+            moved += 'z = 2 // @mod ADDITION - second\nx = 3 // @mod ADDITION - third\n' if extra else 'x = 2 // @mod ADDITION - second\n'
+            with self.assertRaisesRegex(ValueError, "reordered settings"):
+                tag_dm(before.encode(), (moved + other).encode())
+
     def test_partial_swap_keeps_notes_with_their_settings(self):
         old = "x = 2 // @mod ADDITION - x note\ny = 3 // @mod ADDITION - y note\n"
         moved = "y = 4 // @mod ADDITION - y note\nx = 5 // @mod ADDITION - x note\n"
@@ -255,6 +265,161 @@ class TagDMTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.check("a\n", line + "\n", line + " // @mod WAS: a\n")
 
+    def test_wrapped_description_is_one_edit(self):
+        old = '\tdesc = "Old name. \\\n\t\tOld description."\n'
+        new = '\tdesc = "New name. \\\n\t\t\tNew description."\n'
+        saved = ' /* @mod WAS: desc = "Old name. \\\n\t\tOld description." */\n'
+        tagged = new[:-1] + saved
+        self.check(old, new, tagged)
+        self.check(old, new.replace("New name", "Old name"), tagged.replace("New name", "Old name"))
+        self.check(tagged, new.replace("New", "Next"), tagged.replace("New", "Next"))
+        self.check(tagged, old[:-1] + saved, old)
+        self.check(old, '\tdesc = "Short."\n', '\tdesc = "Short."' + saved)
+        self.check(old, new + '\tname = "item"\n',
+                   '\t/* // @mod REMOVAL START\n' + old + '\t*/ // @mod REMOVAL END\n'
+                   '\t// @mod ADDITION START\n' + new + '\tname = "item"\n\t// @mod ADDITION END\n')
+
+    def test_wrapped_description_beside_an_independent_assignment(self):
+        old = 'desc = "old \\\n\ttext"\n'
+        new = 'desc = "new \\\n\ttext"\n'
+        desc = new[:-1] + " /* @mod WAS: " + old[:-1] + " */\n"
+        note = ' // @mod WAS - Role: name = "a"\n'
+        self.check('name = "x"' + note + old, 'name = "y"\n' + new, 'name = "y"' + note + desc)
+        self.check('name = "a"\n' + old, 'name = "b"\n' + new,
+                   'name = "b" // @mod WAS: name = "a"\n' + desc)
+
+        self.check('name = "a"\n' + old, 'name = "b"\n' + desc,
+                   'name = "b" // @mod WAS: name = "a"\n' + desc)
+
+    def test_semicolon_inside_a_wrapped_description(self):
+        old = 'desc = "first; \\\n\tsecond"'
+        new = old.replace('second', 'last')
+        self.check(old, new, new + ' /* @mod WAS: ' + old + ' */')
+
+    def test_incomplete_wrapped_call_is_not_one_statement(self):
+        for head in ('call( \\\n', 'call(1) \\\n'):
+            old, new = head + '    nested(1)\n', head + '    nested(2)\n'
+            self.check(old, new, head + '    nested(2) /* @mod WAS: nested(1) */\n')
+
+    def test_wrapped_calls_and_legacy_final_fragment(self):
+        old = 'call("old \\\n\ttext")'
+        new = 'call("new \\\n\ttext")'
+        self.check(old, new, new + " /* @mod WAS: " + old + " */")
+        self.check('call(1) // upstream', 'call(2, \\\n\t3)',
+                   'call(2, \\\n\t3) // @mod WAS: call(1) // upstream')
+        before = 'desc = "a \\\n\tone"'
+        tagged = 'desc = "a \\\n\ttwo" // @mod WAS: one"'
+        self.check(before, tagged, tagged)
+        self.check(tagged, 'desc = "b \\\n\ttwo"', 'desc = "b \\\n\ttwo" /* @mod WAS: ' + before + ' */')
+
+    def test_continued_define_and_list_body(self):
+        for head in ("#define F(x) list( \\\n", "\tvar/list/items = list( \\\n"):
+            end = "\t)\n"
+            old, new = "\tfirst, \\\n", "\tsecond, \\\n"
+            with self.subTest(head=head):
+                self.check(head + end, head + new + end, head + "\tsecond, /* @mod ADDITION */ \\\n" + end)
+                self.check(head + old + end, head + new + end,
+                           head + "\tsecond, /* @mod WAS: first, \\ */ \\\n" + end)
+                removed = head + "\t/* @mod REMOVAL: first, \\ */ \\\n" + end
+                self.check(head + old + end, head + end, removed)
+                self.check(removed, head + old + end, head + old + end)
+
+    def test_continued_header_final_line_and_spacing(self):
+        self.check("#define F \\\n\t1", "#define F \\\n\t2", "#define F \\\n\t2 /* @mod WAS: 1 */")
+        self.check("#define F \\\n\t1 + \\\n\t2\n", "#define G \\\n\t3 + \\\n\t2\n",
+                   "#define G /* @mod WAS: #define F \\ */ \\\n\t3 + /* @mod WAS: 1 + \\ */ \\\n\t2\n")
+        self.check("\ufeff#define X list(\\\r\n\ta,\\\r\n)\r\n", "\ufeff#define X list(\\\r\n\tb,\\\r\n)\r\n",
+                   "\ufeff#define X list(\\\r\n\tb, /* @mod WAS: a,\\ */\\\r\n)\r\n")
+
+    def test_continued_original_and_notes_survive_edits(self):
+        head, end = "#define F \\\n", "\t0\n"
+        for label in ("ADDITION - color", "WAS - color: 1 + \\", "WAS - color: 1 +"):
+            previous = head + f"\t2 + /* @mod {label} */ \\\n" + end
+            expected = previous.replace("2 +", "3 +")
+            self.check(previous, head + "\t3 + \\\n" + end, expected)
+            self.check(previous, expected.replace(" - color", ""), expected)
+            if label.startswith("WAS"):
+                self.check(previous, previous.replace("2 +", "1 +"), head + "\t1 + \\\n" + end)
+                self.check(previous, head + end, head + "\t/* @mod REMOVAL - color: 1 + \\ */ \\\n" + end)
+            else:
+                self.check(previous, head + end, head + end)
+
+    def test_continued_multiline_replacement_and_existing_block(self):
+        head, end = "#define F \\\n", "\t0\n"
+        old = "\t1 + \\\n\t2 + \\\n"
+        new = "\t3 + \\\n\t4 + \\\n\t5 + \\\n"
+        removed = "\t/* @mod REMOVAL: 1 + \\ */ \\\n\t/* @mod REMOVAL: 2 + \\ */ \\\n"
+        added = "\t3 + /* @mod ADDITION START */ \\\n\t4 + \\\n\t5 + /* @mod ADDITION END */ \\\n"
+        self.check(head + end, head + new + end, head + added + end)
+        self.check(head + old + end, head + end, head + removed + end)
+        self.check(head + old + end, head + new + end, head + removed + added + end)
+        explained = head + added.replace("START", "START - why") + end
+        edited = explained.replace("4 +", "6 +")
+        self.check(explained, edited, edited)
+        self.check(explained, edited.replace(" - why", ""), edited)
+
+    def test_whole_continued_definition_uses_outer_blocks(self):
+        old = "#define F \\\n\t1\n"
+        new = "#define G \\\n\t2\n"
+        removed = "/* // @mod REMOVAL START\n" + old + "*/ // @mod REMOVAL END\n"
+        added = "// @mod ADDITION START\n" + new + "// @mod ADDITION END\n"
+        self.check("", new, added)
+        self.check(old + "next\n", "next\n", removed + "next\n")
+        self.check(old, new, removed + added)
+        self.check(added, added.replace("2", "3"), added.replace("2", "3"))
+
+    def test_continued_final_line_can_expand(self):
+        head = "#define F \\\n"
+        self.check(head + "\t1\n", head + "\t2 + \\\n\t3\n",
+                   head + "\t/* @mod REMOVAL: 1 */ \\\n"
+                   "\t2 + /* @mod ADDITION START */ \\\n\t3 /* @mod ADDITION END */\n")
+
+    def test_existing_final_line_comment_keeps_its_original(self):
+        head = "#define F \\\n"
+        old = head + "2 // @mod WAS: 1\n"
+        self.check(old, head + "3\n", head + "3 // @mod WAS: 1\n")
+
+        noted = head + "2 // @mod - Foo: Bar - WAS: 1\n"
+        self.check(noted, head + "3\n", noted.replace("2 //", "3 //"))
+
+    def test_macro_comment_cannot_hide_a_block_terminator(self):
+        head = "#define F \\\n"
+        for note in ("// @mod WAS: 1 // upstream", "// @mod WAS - why // detail: 1"):
+            old = head + "2 " + note
+            self.check(old, head + "3", head + "3 " + note)
+            with self.assertRaisesRegex(ValueError, "comment inside"):
+                tag_dm(old.encode(), (head + "3 + \\\n4").encode())
+
+    def test_manual_tags_must_preserve_continuation_boundaries(self):
+        head = b"#define F \\\n"
+        for before, after in (
+            (b"1 + \\\n2\n", b"3 + /* @mod WAS: 1 + \\ */\n2\n"),
+            (b"2\n", b"3 + /* @mod ADDITION */\n2\n"),
+            (b"2\n", b"3 + /* @mod ADDITION START */ \\\n4 + /* @mod ADDITION END */\n2\n"),
+            (b"1\nnext\n", b"/* @mod REMOVAL: 1 */ \\\nnext\n"),
+        ):
+            with self.subTest(after=after), self.assertRaisesRegex(ValueError, "continuation boundary"):
+                tag_dm(head + before, head + after)
+
+    def test_reject_unsafe_continuations(self):
+        head, end = b"#define F \\\n", b"\t0\n"
+        for bad in (
+            b"x \\ // @mod ADDITION\n", b"x // @mod ADDITION \\\n", b"x \\ /* @mod ADDITION */\n",
+            b"x /* @mod ADD */ \\\n", b"x /* @mod ADDITION START */ \\\n", b"x /* @mod ADDITION END */ \\\n",
+            b"x /* @mod ADDITION START */ \\\ny\nz /* @mod ADDITION END */ \\\n",
+            b"x /* @mod ADDITION */ /* @mod ADDITION */ \\\n", b"x /* @mod REMOVAL: x \\ */ \\\n",
+            b"x /* @mod WAS: 1 */ exposed() /* */ \\\n", b"x /* unrelated */ \\\n",
+        ):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "line [0-9]+"):
+                tag_dm(head + end, head + bad + end)
+        for before, after in (
+            (b"", head), (head + end, head + b"\t1 \\\n"),
+            (head + b'\t"*/" \\\n' + end, head + end),
+            (head + b"\t1 + \\\n" + end, head + b"\t/* @mod REMOVAL: 2 + \\ */ \\\n" + end),
+        ):
+            with self.subTest(after=after), self.assertRaisesRegex(ValueError, "line [0-9]+"):
+                tag_dm(before, after)
+
     def test_manually_tagged_whole_macro_and_unrelated_quoted_text(self):
         old = "#define F \\\n\t1\n"
         new = ("/* // @mod REMOVAL START\n" + old + "*/ // @mod REMOVAL END\n"
@@ -266,8 +431,7 @@ class TagDMTests(unittest.TestCase):
         self.check(context + "a\n", context + "b\n", context + "b // @mod WAS: a\n")
 
     def test_reject_unsafe_edits(self):
-        for prefix, end in (("x = @(END) (text)\n", "END\n"), ("/*\n", "*/\n"), ("/* /* inner */\n", "*/\n"), ('x = {"\n', '"}\n'), ('x = @{"\n', '"}\n'),
-                            ("#define F \\\n", ""), ("#define F \\\n", " \\\n\treturn\n")):
+        for prefix, end in (("x = @(END) (text)\n", "END\n"), ("/*\n", "*/\n"), ("/* /* inner */\n", "*/\n"), ('x = {"\n', '"}\n'), ('x = @{"\n', '"}\n')):
             with self.subTest(prefix=prefix, end=end), self.assertRaisesRegex(ValueError, "line 2"):
                 tag_dm((prefix + "old" + end).encode(), (prefix + "new" + end).encode())
         with self.assertRaisesRegex(ValueError, "line 1"):

@@ -10,6 +10,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        # @mod ADDITION START - Include the base of the PR merge commit.
+        with:
+          fetch-depth: 2
+        # @mod ADDITION END
 
       # Grab pre-requisites
       - parallel:
@@ -69,6 +73,29 @@ jobs:
           tools/bootstrap/python -c ''
 
       # Actually run the checks
+      # @mod ADDITION START - Check the proposed merge against the upstream files.
+      - name: Check edit tags
+        if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit
+          # A new branch has no previous tip. A multi-commit push can need an older one.
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+            BASE=$(git rev-parse HEAD^1)
+          elif ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+          fi
+          if git cat-file -e "$BASE:tools/hooks/mod_tags.py" 2>/dev/null; then
+            # Keep source lines in the diff from being interpreted as runner commands.
+            marker=$(cat /proc/sys/kernel/random/uuid)
+            echo "::stop-commands::$marker"
+            trap 'echo "::$marker::"' EXIT
+            tools/bootstrap/python -m hooks.precommit --check --base "$BASE"
+          else
+            echo "The base predates @mod. This migration establishes the first comparison baseline."
+          fi
+      # @mod ADDITION END
       - name: Ensure genesis_call.dme is unchanged
         if: ${{ !cancelled() }}
         background: true

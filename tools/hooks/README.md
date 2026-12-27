@@ -12,88 +12,57 @@ or other script you can run instead - see the links below for details.
 
 ## Hooks
 
-- **Pre-commit**: Adds `@mod` tags to staged core DM edits and runs [mapmerge2] on maps.
+- **Pre-commit**: Adds `@mod` tags to staged upstream edits and runs [mapmerge2] on maps.
 - **DMI merger**: Attempts to [fix icon conflicts] when performing a Git merge.
 - **DMM merger**: Attempts to [fix map conflicts] when performing a Git merge.
 
-## Automatic DM edit tags
+## Automatic edit tags
 
-The existing Git pre-commit hook runs two independent tools. It tags staged
-core DM edits and runs MapMerge for staged maps. When a commit includes both,
-the tagger runs first. DM-only commits don't load MapMerge.
+If you installed MapMerge through this repository, the existing pre-commit
+hook picks up the tagger automatically. For a fresh clone, use the installer
+above. Check for custom hooks and merge drivers first. The installer removes
+ones it doesn't recognize.
 
-If you already installed the MapMerge hook, it points to
-`tools/hooks/pre-commit.hook` in your checkout and picks up both tools automatically.
-The installer also manages merge drivers and removes hooks it does not recognize.
-Check for custom hooks before running it.
+Stage your changes with `git add` and run `git commit` without paths. The hook
+compares staged edits to `HEAD`, preserves saved originals and explanations,
+and runs MapMerge last when the commit includes maps.
 
-Stage your changes normally. For an existing file under `code/` or `interface/`,
-the hook compares the staged DM source with `HEAD`. It skips new, deleted and
-renamed files, paths under a `~` directory, and the modular trees. Use the
-[modularization guide] for other languages and for manual edits.
+| Existing files | Handling |
+| --- | --- |
+| `.dm` in `code/` and `interface/` | Keeps comments inside continued macros before the backslash. |
+| JS, JSX, TS and TSX in `tgui/` and `tools/build/` | Uses JSX comments between elements and checks that code and rendered text stay the same. |
+| YAML in `.github/workflows/` and `.github/actions/` | Uses `#` comments outside multiline values, including embedded scripts. |
 
-Adjacent changes to separate definitions or assignments can each keep their
-own original, even when you change both lines in one commit.
+New, deleted and renamed files, modular directories, modular UI headers,
+vendored and minified UI files, TGUI public assets and the local proc optimizer
+are outside the automatic check. Mark other upstream edits by hand.
 
-```dm
-var/cooldown = 60 // @mod WAS: var/cooldown = 30
-var/max_charges = 5 // @mod WAS: var/max_charges = 3
-```
-
-A further change to `cooldown` keeps the original value of 30. You can include
-an explanation, as in `// @mod WAS - Timing: var/cooldown = 30`. A reason with
-its own colon can precede the marker, as in `// @mod - Timing: cooldown - WAS: var/cooldown = 30`.
-
-A new line gets `// @mod ADDITION`. When several lines form a single replacement,
-keep the old code in a `REMOVAL` block and the new code in an `ADDITION` block.
-
-```dm
-/* // @mod REMOVAL START
-if(ready)
-	return TRUE
-*/ // @mod REMOVAL END
-// @mod ADDITION START
-if(ready && has_charge)
-	return consume_charge()
-// @mod ADDITION END
-```
-
-Run these commands from the repository root in Git Bash or a Unix shell.
+From the repository root in Git Bash or a Unix shell, preview the exact edits
+without changing any files or running MapMerge.
 
 ```sh
-# Check the staged DM without changing the index or working files.
 tools/bootstrap/python -m hooks.precommit --check
-
-# Apply the hook before committing and inspect the staged diff.
-tools/bootstrap/python -m hooks.precommit
-git diff --cached
-
-# Run the tagger and Git fixture tests.
-tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_precommit
 ```
 
-The hook also updates your working files, preserving separate unstaged edits.
-If those edits overlap a generated tag, set the conflicting edits aside or
-add the tags manually. Stage only the intended changes, then retry. Use
-`git add` followed by `git commit` without paths for commits that need tagging
-or MapMerge. Git may use a temporary index for a path-specific commit.
+To apply the fixes before committing, run the command without `--check` and
+review `git diff --cached`. Separate unstaged edits stay unstaged. If they
+overlap a tag, set those edits aside or tag the staged lines by hand.
+When the hook cannot place a comment safely, it reports the file and line.
+Keep multiline strings intact. For an optimized call, avoid comments before
+the first argument and mark the whole call if necessary.
 
-If the hook cannot recover the original, it stops with a file and line number.
-For multiline strings and continued macros, wrap the whole expression manually.
-Keep the saved source intact. A line comment after a continuation backslash
-can break the macro. Leave existing inline block comments in macros in place.
+Merges, rebases, cherry-picks and reverts skip automatic rewriting while in
+progress. If MapMerge fails, the generated tags stay staged for review.
 
-The proc optimizer skips a call if a comment comes before the first argument.
-The hook marks arguments inserted immediately after a line ending in `(` with
-individual inline tags. When replacing or deleting leading arguments in an
-optimized call, mark the whole call manually. A multiline call on another
-object can lose optimization from any comment within its argument list.
+CI runs the hook tests and compares the proposed merge to its base. The
+first migration establishes the baseline for later comparisons. The job
+summary shows the complete correction for each missing tag. For ambiguous
+edits it shows the actual change and why it needs review.
 
-A merge, rebase, cherry-pick or revert in progress
-skips automatic rewriting. If MapMerge fails after DM tagging, the generated
-comments stay staged. Review the diff, fix the map, and retry.
-
-[modularization guide]: ../../modular_nova/readme.md#non-modular-changes-to-the-core-code---important
+```sh
+tools/bootstrap/python -m hooks.precommit --check --base origin/master
+tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit
+```
 
 ## Adding New Hooks
 
