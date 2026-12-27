@@ -28,8 +28,11 @@
 		return
 	var/obj/item/look = get_garment_style_type(chosen_name)
 	if(look && equipped_item.greyscale_colors)
-		equipped_item.set_greyscale(garment_style_colors(look, saved_colors))
-	. |= equipped_item.slot_flags
+		var/colors = garment_style_colors(look::greyscale_colors, saved_colors)
+		if(colors != equipped_item.greyscale_colors)
+			equipped_item.set_greyscale(colors)
+			equipped_item.update_item_action_buttons(UPDATE_BUTTON_OVERLAY)
+			. |= equipped_item.slot_flags
 
 // Use the GAGS configs of the selected style in the color editor.
 /datum/loadout_item/set_item_color(datum/preference_middleware/loadout/manager, mob/user)
@@ -60,7 +63,7 @@
 		CALLBACK(src, PROC_REF(set_slot_greyscale), manager),
 		starting_icon_state = INITIAL_ICON_STATE(look),
 		starting_config = look::greyscale_config,
-		starting_colors = garment_style_colors(look, loadout?[item_path]?[INFO_GREYSCALE]),
+		starting_colors = garment_style_colors(look::greyscale_colors, loadout?[item_path]?[INFO_GREYSCALE]),
 	)
 	manager.register_greyscale_menu(menu)
 	menu.ui_interact(user)

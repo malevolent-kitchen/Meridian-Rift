@@ -73,7 +73,7 @@
 	garment.greyscale_config_worn_teshari = style_type::greyscale_config_worn_teshari
 	garment.greyscale_config_inhand_left = style_type::greyscale_config_inhand_left
 	garment.greyscale_config_inhand_right = style_type::greyscale_config_inhand_right
-	garment.greyscale_colors = garment_style_colors(style_type, kept_colors)
+	garment.greyscale_colors = garment_style_colors(style_type::greyscale_colors, kept_colors)
 	// toggle_icon restores the buttons on COMSIG_OBJ_RESKIN. Hoods have a separate deployment state.
 	garment.base_icon_state = INITIAL_ICON_STATE(style_type)
 	garment.icon_state = garment.base_icon_state
@@ -84,6 +84,8 @@
 		garment.worn_icon_state = garment.icon_state
 		apply_hood_style(garment, hood, style_type)
 	garment.update_greyscale()
+	for(var/datum/action/item_action/adjust/action in garment.actions)
+		action.name = "Adjust [garment.name]"
 	garment.update_appearance()
 
 /**
@@ -116,18 +118,17 @@
 		worn_hood.name = hood_type::name
 		worn_hood.desc = hood_type::desc
 	apply_garment_style(worn_hood, hood_type, garment.greyscale_colors)
-	worn_hood.update_slot_icon()
+	hood.update_deployed_slot()
 
 /**
  * Return the palette for a style. Each family uses the same channel order.
  * A new channel uses its default color. A fixed style has no palette.
  *
  * Arguments:
- * * style_type - The garment type that supplies the default palette.
+ * * own_palette - The default GAGS color string for the selected style.
  * * kept_colors - A color list, a GAGS color string, or null for the default palette.
  */
-/proc/garment_style_colors(obj/item/style_type, kept_colors)
-	var/own_palette = style_type::greyscale_colors
+/proc/garment_style_colors(own_palette, kept_colors)
 	if(!own_palette || !length(kept_colors))
 		return own_palette
 	var/list/result = SSgreyscale.ParseColorString(own_palette)
@@ -138,19 +139,16 @@
 
 // Uniforms already use Alt-right-click to remove the top accessory.
 /datum/component/reskinable_item/secondary/adjustable_uniform/on_click_alt_reskin(obj/item/clothing/under/source, mob/user)
-	SIGNAL_HANDLER
 	if(length(source.attached_accessories))
 		return NONE
 	return ..()
 
 /datum/component/reskinable_item/secondary/adjustable_uniform/add_context(obj/item/clothing/under/source, list/context, obj/item/held_item, mob/user)
-	SIGNAL_HANDLER
 	if(length(source.attached_accessories))
 		return NONE
 	return ..()
 
 /datum/component/reskinable_item/secondary/adjustable_uniform/add_tags(obj/item/clothing/under/source, mob/user, list/tags)
-	SIGNAL_HANDLER
 	if(length(source.attached_accessories))
 		tags["reskinnable"] = "Remove the accessories before using Alt-right-click to change styles."
 		return

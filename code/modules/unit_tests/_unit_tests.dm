@@ -443,6 +443,7 @@
 #include "~nova\egg_separation.dm"
 #include "~nova\fitness.dm"
 #include "~nova\garbage.dm"
+#include "~nova\garment_styles.dm"
 #include "~nova\hand_teleporter.dm"
 #include "~nova\icon_metadata.dm"
 #include "~nova\item_music.dm"

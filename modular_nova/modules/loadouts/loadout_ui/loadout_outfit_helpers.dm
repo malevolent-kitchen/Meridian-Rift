@@ -142,11 +142,17 @@
  */
 /mob/living/silicon/robot/proc/equip_outfit_and_loadout(datum/outfit/outfit, datum/preferences/preference_source = GLOB.preference_entries_by_key[ckey], visuals_only = FALSE, datum/job/equipping_job)
 	var/list/item_details = preference_source.read_preference(/datum/preference/loadout)
-	var/list/loadout_datums = loadout_list_to_datums(item_details[preference_source.read_preference(/datum/preference/loadout_index)])
+	var/list/selected_loadout = item_details[preference_source.read_preference(/datum/preference/loadout_index)] // APHELION EDIT ADDITION
+	var/list/loadout_datums = loadout_list_to_datums(selected_loadout) // APHELION EDIT CHANGE - ORIGINAL: var/list/loadout_datums = loadout_list_to_datums(item_details[preference_source.read_preference(/datum/preference/loadout_index)])
 	for (var/datum/loadout_item/head/item in loadout_datums)
 		if (!item.can_be_applied_to(src, preference_source, equipping_job, visuals_only))
 			continue
-		place_on_head(new item.item_path)
+		// APHELION EDIT ADDITION START - Apply the selected hat style before drawing it.
+		var/obj/item/hat_to_equip = new item.item_path
+		if(ispath(item.reskin_datum, /datum/atom_skin/garment))
+			item.on_equip_item(hat_to_equip, selected_loadout[item.item_path], visuals_only = TRUE)
+		// APHELION EDIT ADDITION END
+		place_on_head(hat_to_equip) // APHELION EDIT CHANGE - ORIGINAL: place_on_head(new item.item_path)
 		break
 
 

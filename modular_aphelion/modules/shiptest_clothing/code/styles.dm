@@ -327,53 +327,17 @@
 	new_desc = "A loose fitting jacket designed for labourers, featuring deep pockets and large buttons to enable easy access in work conditions."
 	greyscale_item_path = /obj/item/clothing/suit/toggle/cosmetic/chore_jacket/yellow
 
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/white/setup_reskins()
+/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/setup_reskins()
 	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
 
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/black/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
+/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/olive_patchwork/setup_reskins()
+	return
 
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/blue/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
+/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/white_cross_pattern/setup_reskins()
+	return
 
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/brown/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/dark_blue/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/dark_green/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/green/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/grey/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/light_brown/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/maroon/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/orange/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/pink/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/purple/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/red/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/teal/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
-
-/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/yellow/setup_reskins()
-	AddComponent(/datum/component/reskinable_item/secondary, /datum/atom_skin/garment/chore_jacket, TRUE)
+/obj/item/clothing/suit/toggle/cosmetic/chore_jacket/supply/setup_reskins()
+	return
 
 // Hoodies
 
@@ -524,20 +488,11 @@
 	new_desc = "A stylish scarf. The perfect winter accessory for those with a keen fashion sense, and those who just can't handle a cold breeze on their necks."
 	greyscale_item_path = /obj/item/clothing/neck/cosmetic/scarf/dark_green
 
-/obj/item/clothing/neck/cosmetic/scarf/black/setup_reskins()
+/obj/item/clothing/neck/cosmetic/scarf/setup_reskins()
 	AddComponent(/datum/component/reskinable_item, /datum/atom_skin/garment/scarf, TRUE)
 
-/obj/item/clothing/neck/cosmetic/scarf/blue/setup_reskins()
-	AddComponent(/datum/component/reskinable_item, /datum/atom_skin/garment/scarf, TRUE)
-
-/obj/item/clothing/neck/cosmetic/scarf/brown/setup_reskins()
-	AddComponent(/datum/component/reskinable_item, /datum/atom_skin/garment/scarf, TRUE)
-
-/obj/item/clothing/neck/cosmetic/scarf/dark_blue/setup_reskins()
-	AddComponent(/datum/component/reskinable_item, /datum/atom_skin/garment/scarf, TRUE)
-
-/obj/item/clothing/neck/cosmetic/scarf/dark_green/setup_reskins()
-	AddComponent(/datum/component/reskinable_item, /datum/atom_skin/garment/scarf, TRUE)
+/obj/item/clothing/neck/cosmetic/scarf/orange_grey_striped/setup_reskins()
+	return
 
 // Ponchos
 

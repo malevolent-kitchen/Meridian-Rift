@@ -206,6 +206,10 @@
 	if(!vended_item)
 		return
 
+	// APHELION EDIT ADDITION START - A returned garment can have a different palette from the catalog preview.
+	if(greyscale_colors && vended_item.greyscale_config != initial(vended_item.greyscale_config))
+		greyscale_colors = garment_style_colors(vended_item.greyscale_colors, greyscale_colors)
+	// APHELION EDIT ADDITION END
 	if(greyscale_colors)
 		vended_item.set_greyscale(colors=greyscale_colors)
 

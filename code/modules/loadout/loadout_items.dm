@@ -204,6 +204,13 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 	if(!loadout?[item_path])
 		return FALSE
 
+	// APHELION EDIT ADDITION START - Only design changes keep custom colors. The open editor uses the previous style's channels.
+	if(ispath(reskin_datum, /datum/atom_skin/garment) && loadout[item_path][INFO_RESKIN] != reskin_to)
+		manager.force_close_greyscale_menu()
+		var/datum/atom_skin/garment/style = reskin_datum
+		if(!style::preserve_palette)
+			loadout[item_path] -= INFO_GREYSCALE
+	// APHELION EDIT ADDITION END
 	loadout[item_path][INFO_RESKIN] = reskin_to
 	manager.save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: manager.preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
 	return TRUE // always update UI

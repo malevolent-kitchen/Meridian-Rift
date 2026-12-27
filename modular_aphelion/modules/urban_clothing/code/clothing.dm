@@ -186,7 +186,7 @@
 	greyscale_config = /datum/greyscale_config/urban_tailored_skirt
 	greyscale_config_worn = /datum/greyscale_config/urban_tailored_skirt/worn
 	body_parts_covered = CHEST | GROIN
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_CERULEAN_MASK_INBETWEEN
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_CERULEAN_MASK_INBETWEEN | CLOTHING_BIG_LEGS_SKIRT_MASK
 	bodyshapes_with_variations = BODYSHAPE_CERULEAN
 	greyscale_config_worn_digi = /datum/greyscale_config/urban_tailored_skirt/worn/digi
 	greyscale_config_worn_vox = /datum/greyscale_config/urban_tailored_skirt/worn/vox
@@ -421,7 +421,7 @@
 	icon_state = "cg_bar_f"
 	post_init_icon_state = "cg_bar_f"
 	greyscale_colors = "#551e15#444444"
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_CERULEAN_MASK_INBETWEEN
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_CERULEAN_MASK_INBETWEEN | CLOTHING_BIG_LEGS_SKIRT_MASK
 
 /obj/item/clothing/under/urban_clothing/ranger
 	name = "Ranger uniform"
@@ -633,7 +633,7 @@
 	desc = "A dark school uniform with a pleated skirt."
 	icon_state = "cg_malkavian_f"
 	body_parts_covered = CHEST | GROIN
-	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_CERULEAN_MASK_INBETWEEN
+	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_CERULEAN_MASK_INBETWEEN | CLOTHING_BIG_LEGS_SKIRT_MASK
 	bodyshapes_with_variations = BODYSHAPE_CERULEAN
 	worn_icon_digi = 'modular_aphelion/modules/urban_clothing/icons/digi.dmi'
 	worn_icon_vox = 'modular_aphelion/modules/urban_clothing/icons/vox.dmi'

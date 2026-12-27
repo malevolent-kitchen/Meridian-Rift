@@ -17,6 +17,9 @@
 	fastening_type = SHOES_SLIPON
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 
+/obj/item/clothing/mask/cosmetic/can_use(mob/user)
+	return damaged_clothes != CLOTHING_SHREDDED && ..()
+
 /obj/item/clothing/mask/cosmetic/attack_self(mob/user)
 	if(!can_adjust)
 		return ..()

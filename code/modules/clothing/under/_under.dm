@@ -26,6 +26,8 @@
 	var/adjusted = NORMAL_STYLE
 	/// For adjusted/rolled-down jumpsuits. FALSE = exposes chest and arms, TRUE = exposes arms only
 	var/alt_covers_chest = FALSE
+	/// Coverage to restore when the uniform is rolled back up.
+	var/rolled_down_coverage = NONE // APHELION EDIT ADDITION
 	/// The variable containing the flags for how the woman uniform cropping is supposed to interact with the sprite.
 	var/female_sprite_flags = FEMALE_UNIFORM_FULL
 
@@ -190,6 +192,10 @@
 
 /obj/item/clothing/under/update_clothes_damaged_state(damaged_state = CLOTHING_DAMAGED)
 	. = ..()
+	// APHELION EDIT ADDITION START
+	if(damaged_state == CLOTHING_SHREDDED)
+		rolled_down_coverage = NONE
+	// APHELION EDIT ADDITION END
 	if(damaged_state == CLOTHING_SHREDDED && has_sensor > NO_SENSORS)
 		break_sensors()
 	else if(damaged_state == CLOTHING_PRISTINE && has_sensor == BROKEN_SENSORS)
@@ -574,14 +580,10 @@ GAME_VERB_SRC(/obj/item/clothing/under, jumpsuit_adjust, usr, "Adjust Jumpsuit S
 			if(LAZYACCESS(damage_by_parts, zone) <= limb_integrity)
 				add_bodypart_coverage(body_zone2cover_flags(zone))
 	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - Restore only intact parts that adjust_to_alt can uncover.
-	if(alt_covers_chest)
-		return
-	var/restored_coverage = initial(body_parts_covered) & (CHEST | ARMS)
-	for(var/zone in damage_by_parts)
-		if(damage_by_parts[zone] > limb_integrity)
-			restored_coverage &= ~body_zone2cover_flags(zone)
-	add_bodypart_coverage(restored_coverage)
+	// APHELION EDIT ADDITION START
+	if(rolled_down_coverage)
+		add_bodypart_coverage(rolled_down_coverage)
+		rolled_down_coverage = NONE
 	// APHELION EDIT ADDITION END
 
 /// Helper to adjust to alt jumpsuit state
@@ -590,7 +592,22 @@ GAME_VERB_SRC(/obj/item/clothing/under, jumpsuit_adjust, usr, "Adjust Jumpsuit S
 	if(!(female_sprite_flags & FEMALE_UNIFORM_TOP_ONLY))
 		female_sprite_flags = NO_FEMALE_UNIFORM
 	if(!alt_covers_chest) // for the special snowflake suits that expose the chest when adjusted (and also the arms, realistically)
+		rolled_down_coverage |= body_parts_covered & (CHEST | ARMS) // APHELION EDIT ADDITION
 		remove_bodypart_coverage(CHEST | ARMS)
+
+// APHELION EDIT ADDITION START
+/obj/item/clothing/under/repair(mob/user)
+	. = ..()
+	if(adjusted == ALT_STYLE)
+		adjust_to_alt()
+
+// A thread ripper can mend a sleeve while the uniform is still rolled down.
+/obj/item/clothing/under/add_bodypart_coverage(added_coverage)
+	if(adjusted == ALT_STYLE && !alt_covers_chest)
+		rolled_down_coverage |= added_coverage & (CHEST | ARMS)
+		added_coverage &= ~(CHEST | ARMS)
+	return ..(added_coverage)
+// APHELION EDIT ADDITION END
 
 /obj/item/clothing/under/can_use(mob/user)
 	if(ismob(user) && !user.can_perform_action(src, NEED_DEXTERITY|NEED_HANDS|ALLOW_RESTING))

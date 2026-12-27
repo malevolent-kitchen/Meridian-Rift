@@ -62,7 +62,7 @@
 	. = ..()
 	if(.)
 		return
-	if(!iscarbon(user) || !user.can_perform_action(src))
+	if(damaged_clothes == CLOTHING_SHREDDED || !iscarbon(user) || !user.can_perform_action(src))
 		return FALSE
 	if(!user.is_holding(src))
 		balloon_alert(user, "hold it first!")
@@ -76,6 +76,12 @@
 	update_slot_icon()
 	balloon_alert(user, is_mask ? "tied into face wrap" : "untied into scarf")
 	return TRUE
+
+/obj/item/clothing/neck/cosmetic/shemagh/repair(mob/user)
+	. = ..()
+	if(is_mask)
+		slot_flags = ITEM_SLOT_MASK
+		body_parts_covered = HEAD
 
 /obj/item/clothing/neck/cosmetic/shemagh/update_icon_state()
 	. = ..()
@@ -116,17 +122,8 @@
 		action_name = "Toggle Hood",\
 		parent_icon_state_suffix = "_t",\
 		auto_deploy_on_outfit_equip = FALSE,\
-		on_created = CALLBACK(src, PROC_REF(on_poncho_hood_created)),\
+		on_created = CALLBACK(src, PROC_REF(sync_hood_colors)),\
 	)
-
-/**
- * Give each replacement hood the current colors of the poncho.
- *
- * Arguments:
- * * created_hood - The hood that the component attached to the poncho.
- */
-/obj/item/clothing/neck/cosmetic/poncho/proc/on_poncho_hood_created(obj/item/created_hood)
-	sync_hood_colors()
 
 /obj/item/clothing/neck/cosmetic/poncho/update_greyscale()
 	. = ..()
