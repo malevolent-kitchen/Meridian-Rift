@@ -478,7 +478,7 @@ ADMIN_VERB(wallhacks, R_ADMIN, "Admin Wallhacks", "Toggles full-bright, perfect 
 		return
 
 	// State lives on the client rather than the mob, so aghosting or possessing a new body can't strand the old one
-	// with wallhacks on. See modular_aphelion/master_files/code/modules/admin/admin.dm for both halves of the toggle.
+	// with wallhacks on. See modular/overrides/code/modules/admin/admin.dm for both halves of the toggle.
 	if(user.admin_wallhacks_enabled)
 		user.disable_admin_wallhacks()
 	else

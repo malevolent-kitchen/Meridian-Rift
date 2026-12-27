@@ -1,4 +1,4 @@
-#define MODULAR_HUDS_DMI 'modular_nova/master_files/icons/mob/huds/hud.dmi'
+#define MODULAR_HUDS_DMI 'modular/resources/icons/mob/huds/hud.dmi'
 
 // Nova Security
 #define SECHUD_CORRECTIONS_OFFICER "hudcorrectionsofficer"

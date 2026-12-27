@@ -288,7 +288,8 @@ export async function readSources(root: string, dme: string) {
   const files = new Map<string, string>([['tgstation.dme', dme]]);
   const paths: string[] = [];
   const sources = new Bun.Glob('**/*.{dm,dme,lua}');
-  for (const dir of ['code', 'modular_nova', 'modular_aphelion', 'interface', 'lua']) {
+  // The comparison report also scans base revisions from before modular consolidation.
+  for (const dir of ['code', 'modular', 'modular_nova', 'modular_aphelion', 'interface', 'lua']) {
     const cwd = join(root, dir);
     if (!existsSync(cwd)) continue;
     for (const file of sources.scanSync({ cwd, dot: true })) {

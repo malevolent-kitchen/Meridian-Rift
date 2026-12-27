@@ -144,8 +144,8 @@ test('skips previews and reviewed sheets in directory scans, explicit writes, an
         path.join(dir, 'icons', 'map_icons', 'objects.dmi'),
         path.join(dir, 'icons', 'map_icons', 'clothing', 'head', 'beret.dmi'),
         path.join(dir, 'tmp', 'greyscale_previews.dmi'),
-        path.join(dir, 'modular_aphelion', 'modules', 'bulge', 'icons', 'templates', 'printed_patches.dmi'),
-        path.join(dir, 'modular_aphelion', 'modules', 'bulge', 'icons', 'templates', 'new_sheet.dmi'),
+        path.join(dir, 'modular', 'features', 'bulge', 'icons', 'templates', 'printed_patches.dmi'),
+        path.join(dir, 'modular', 'features', 'bulge', 'icons', 'templates', 'new_sheet.dmi'),
     ];
     const other = path.join(icons, 'map_previews_extra.dmi');
     for (const file of protectedFiles) {

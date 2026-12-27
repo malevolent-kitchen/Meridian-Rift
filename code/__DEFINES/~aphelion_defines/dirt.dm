@@ -1,4 +1,4 @@
-// Dirt overlays: masks generated at runtime and drawn over skin, clothes and parts. See modular_aphelion/modules/dirt.
+// Dirt overlays: masks generated at runtime and drawn over skin, clothes and parts. See modular/features/dirt.
 
 // A mask pixel's tone role. Each role draws in its material's tint for that role (dirt_baked_frames()).
 /// No role: a bare pixel.

@@ -10,7 +10,7 @@
 
 #define GENITAL_STACK_STEP 0.01
 
-// Armpit and pubic hair: mutant bodypart keys, organ slots, and where they draw. See modular_aphelion/modules/body_hair.
+// Armpit and pubic hair: mutant bodypart keys, organ slots, and where they draw. See modular/features/body_hair.
 /// Mutant bodypart key for armpit hair.
 #define FEATURE_PITS "pits"
 /// Mutant bodypart key for pubic hair.
@@ -73,24 +73,24 @@
 #define SHIBARI_TIGHTNESS_MED 2
 #define SHIBARI_TIGHTNESS_HIGH 3
 
-#define PENIS_ICON_ALT 'modular_nova/master_files/icons/mob/sprite_accessory/genitals/penis_onmob_alt.dmi'
-#define PENIS_ICON_TAUR 'modular_nova/master_files/icons/mob/sprite_accessory/genitals/taur_penis_onmob.dmi'
-#define TESTICLES_ICON_ALT 'modular_nova/master_files/icons/mob/sprite_accessory/genitals/testicles_onmob_alt.dmi'
+#define PENIS_ICON_ALT 'modular/resources/icons/mob/sprite_accessory/genitals/penis_onmob_alt.dmi'
+#define PENIS_ICON_TAUR 'modular/resources/icons/mob/sprite_accessory/genitals/taur_penis_onmob.dmi'
+#define TESTICLES_ICON_ALT 'modular/resources/icons/mob/sprite_accessory/genitals/testicles_onmob_alt.dmi'
 /// Breast accessory shape flags: muscle chest, larger pecs, and drawn nipples.
 #define PECS_SHAPE (1<<0)
 #define PECS_LARGE (1<<1)
 #define PECS_NIPPLES (1<<2)
 
-#define BREASTS_ICON_ALT 'modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob_alt.dmi'
+#define BREASTS_ICON_ALT 'modular/resources/icons/mob/sprite_accessory/genitals/breasts_onmob_alt.dmi'
 /// Bouncing twins of every state in the breast sheets, under the same state names.
-#define BREASTS_ICON_JIGGLE 'modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob_jiggle.dmi'
-#define BREASTS_ICON_ALT_JIGGLE 'modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob_alt_jiggle.dmi'
+#define BREASTS_ICON_JIGGLE 'modular/resources/icons/mob/sprite_accessory/genitals/breasts_onmob_jiggle.dmi'
+#define BREASTS_ICON_ALT_JIGGLE 'modular/resources/icons/mob/sprite_accessory/genitals/breasts_onmob_alt_jiggle.dmi'
 /// Pec flexes: every pec state, bouncing together or taking turns, under the same state names.
-#define BREASTS_ICON_PEC_BOUNCE 'modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob_pecbounce.dmi'
-#define BREASTS_ICON_PEC_BOUNCE_ALTERNATE 'modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob_pecbounce_alternate.dmi'
+#define BREASTS_ICON_PEC_BOUNCE 'modular/resources/icons/mob/sprite_accessory/genitals/breasts_onmob_pecbounce.dmi'
+#define BREASTS_ICON_PEC_BOUNCE_ALTERNATE 'modular/resources/icons/mob/sprite_accessory/genitals/breasts_onmob_pecbounce_alternate.dmi'
 /// The same flexes slowed down, each flex held longer.
-#define BREASTS_ICON_PEC_BOUNCE_SLOW 'modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob_pecbounce_slow.dmi'
-#define BREASTS_ICON_PEC_BOUNCE_ALTERNATE_SLOW 'modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob_pecbounce_alternate_slow.dmi'
+#define BREASTS_ICON_PEC_BOUNCE_SLOW 'modular/resources/icons/mob/sprite_accessory/genitals/breasts_onmob_pecbounce_slow.dmi'
+#define BREASTS_ICON_PEC_BOUNCE_ALTERNATE_SLOW 'modular/resources/icons/mob/sprite_accessory/genitals/breasts_onmob_pecbounce_alternate_slow.dmi'
 
 /// One bounce cycle: two hops, while the jiggle states loop underneath.
 #define BREAST_BOUNCE_CYCLE (0.8 SECONDS)

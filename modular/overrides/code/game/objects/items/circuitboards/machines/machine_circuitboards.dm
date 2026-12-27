@@ -1,0 +1,42 @@
+/obj/item/circuitboard/machine/skill_station
+	var/static/list/skillsofts_name_paths = list(
+		/obj/machinery/skill_station = "glass",
+		/obj/machinery/skill_station/plasmaglass = "plasmaglass",
+	)
+	needs_anchored = FALSE
+	var/is_special_type = FALSE
+
+/obj/item/circuitboard/machine/skill_station/apply_default_parts(obj/machinery/skill_station/skill_station)
+	build_path = skill_station.base_build_path
+	if(!skillsofts_name_paths.Find(build_path))
+		name = "[initial(skill_station.name)]" //if it's a unique type, give it a unique name.
+		is_special_type = TRUE
+	return ..()
+
+/obj/item/circuitboard/machine/skill_station/screwdriver_act(mob/living/user, obj/item/tool)
+	if (is_special_type)
+		return FALSE
+	var/position = skillsofts_name_paths.Find(build_path, skillsofts_name_paths)
+	position = (position == length(skillsofts_name_paths)) ? 1 : (position + 1)
+	build_path = skillsofts_name_paths[position]
+	to_chat(user, span_notice("You register [skillsofts_name_paths[build_path]] chamber material with the board."))
+	return TRUE
+
+/obj/item/circuitboard/machine/skill_station/examine(mob/user)
+	. = ..()
+	if(is_special_type)
+		return
+	. += span_info("[src] is registered for [skillsofts_name_paths[build_path]] chamber material. You can use a screwdriver to reconfigure it.")
+
+/obj/item/circuitboard/machine/stasis
+	/// Controls wherever the stasis bed gives an announcement when someone is buckled to it or not.
+	var/announce_when_buckled = FALSE
+
+/obj/item/circuitboard/machine/stasis/multitool_act(mob/living/user)
+	. = ..()
+	announce_when_buckled = !announce_when_buckled
+	to_chat(user, span_notice("Medbay announcement set to [announce_when_buckled ? "Enabled" : "Disabled"]."))
+
+/obj/item/circuitboard/machine/stasis/examine(mob/user)
+	. = ..()
+	. += span_info("Patient announcement pin is now [announce_when_buckled ? "enabled" : "disabled"]. You can use a [EXAMINE_HINT("multitool")] to reconfigure it.")

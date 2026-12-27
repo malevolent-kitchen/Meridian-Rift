@@ -262,5 +262,5 @@ export const reviewed: Record<string, [owner: string, digest: string, members?: 
   wind_eye_distance: ['/turf/open', '31dbe81463e73c1b', 'nearest_wind_eye'],
   wind_path_to: ['/turf/open', 'f53bfbaacf757f3d', 'z'],
   wind_sound: ['/turf/open', '87fdec31a0f99877', 'air wind_path_to wind_voice x y'],
-  wind_voice: ['/turf/open', 'aabfb2c57fd5bae7', 'atmos_adjacent_turfs'],
+  wind_voice: ['/turf/open', '755d9eb2a5b158a0', 'atmos_adjacent_turfs'],
 };

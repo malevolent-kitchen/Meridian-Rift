@@ -178,13 +178,9 @@ export const IconCutterTarget = new Juke.Target({
       `icons/**/*.png.toml`,
       `icons/**/*.dmi.toml`,
       `cutter_templates/**/*.toml`,
-      // @mod ADDITION START - Making it work in our nova master files
-      `modular_nova/**/*.png.toml`,
-      `modular_nova/**/*.dmi.toml`,
-      // @mod ADDITION END
-      // @mod ADDITION START - Include Aphelion icon cutter inputs
-      `modular_aphelion/**/*.png.toml`,
-      `modular_aphelion/**/*.dmi.toml`,
+      // @mod ADDITION START - Include modular icon cutter inputs
+      `modular/**/*.png.toml`,
+      `modular/**/*.dmi.toml`,
       // @mod ADDITION END
       'tools/dmi/optimize.cjs', // @mod ADDITION - DMI compression
       cutter_path,
@@ -194,13 +190,9 @@ export const IconCutterTarget = new Juke.Target({
     const existing_configs = [
       ...Juke.glob(`icons/**/*.png.toml`),
       ...Juke.glob(`icons/**/*.dmi.toml`),
-      // @mod ADDITION START - Making it work in our nova master files
-      ...Juke.glob(`modular_nova/**/*.png.toml`),
-      ...Juke.glob(`modular_nova/**/*.dmi.toml`),
-      // @mod ADDITION END
-      // @mod ADDITION START - Include Aphelion icon cutter inputs
-      ...Juke.glob(`modular_aphelion/**/*.png.toml`),
-      ...Juke.glob(`modular_aphelion/**/*.dmi.toml`),
+      // @mod ADDITION START - Include modular icon cutter inputs
+      ...Juke.glob(`modular/**/*.png.toml`),
+      ...Juke.glob(`modular/**/*.dmi.toml`),
       // @mod ADDITION END
     ];
     return [
@@ -213,13 +205,9 @@ export const IconCutterTarget = new Juke.Target({
     const folders = [
       ...Juke.glob(`icons/**/*.png.toml`),
       ...Juke.glob(`icons/**/*.dmi.toml`),
-      // @mod ADDITION START - Making it work in our nova master files
-      ...Juke.glob(`modular_nova/**/*.png.toml`),
-      ...Juke.glob(`modular_nova/**/*.dmi.toml`),
-      // @mod ADDITION END
-      // @mod ADDITION START - Include Aphelion icon cutter inputs
-      ...Juke.glob(`modular_aphelion/**/*.png.toml`),
-      ...Juke.glob(`modular_aphelion/**/*.dmi.toml`),
+      // @mod ADDITION START - Include modular icon cutter inputs
+      ...Juke.glob(`modular/**/*.png.toml`),
+      ...Juke.glob(`modular/**/*.dmi.toml`),
       // @mod ADDITION END
     ];
     return folders
@@ -246,8 +234,7 @@ export const IconCutterTarget = new Juke.Target({
         '--output',
         output,
         'icons',
-        'modular_nova', // Making the cutter actually work
-        'modular_aphelion', // Include Aphelion cutter sources
+        'modular',
       ]);
       for (const file of new Bun.Glob('**/*').scanSync({ cwd: output })) {
         writeCutterOutput(file, fs.readFileSync(path.join(output, file)));
@@ -304,10 +291,10 @@ export const DmMapsIncludeTarget = new Juke.Target({
 
 export const BehaviorTreeCompilerTarget = new Juke.Target({
   // inputs: ['code/**/*.bt.json', 'code/__DEFINES/**/*.dm', 'tools/build_bt.py'], // @mod REMOVAL
-  // @mod ADDITION START - Recompile when the DM directive reader changes.
+  // @mod ADDITION START - Recompile when modular trees, definitions or the DM directive reader change.
   inputs: [
-    'code/**/*.bt.json',
-    'code/__DEFINES/**/*.dm',
+    '{code,modular}/**/*.bt.json',
+    '{code,modular}/**/*.dm',
     'tools/build_bt.py',
     'tools/hooks/dm_directives.py',
     'tools/hooks/mod_tags.py',
@@ -315,7 +302,7 @@ export const BehaviorTreeCompilerTarget = new Juke.Target({
   ],
   // @mod ADDITION END
   outputs: () => {
-    return Juke.glob('code/**/*.bt.json').map((file) => {
+    return Juke.glob('{code,modular}/**/*.bt.json').map((file) => { // @mod WAS: return Juke.glob('code/**/*.bt.json').map((file) => {
       const rel = file.replace(/\.bt\.json$/, '');
       return `build/behavior_trees/${rel}.bt.compiled.json`;
     });
@@ -358,8 +345,7 @@ export const NavmapBakeCompileTarget = new Juke.Target({
     'interface/**',
     'sound/**',
     'tgui/public/tgui.html',
-    'modular_nova/**', // @mod ADDITION - Invalidate navmap bake builds for modular changes
-    'modular_aphelion/**', // @mod ADDITION - Invalidate navmap bake builds for modular changes
+    'modular/**', // @mod ADDITION - Invalidate navmap bake builds for modular changes
     `${DME_NAME}.dme`,
     NamedVersionFile,
   ],
@@ -482,8 +468,7 @@ export const DmTarget = new Juke.Target({
     'interface/**',
     'sound/**',
     'tgui/public/tgui.html',
-    'modular_nova/**', // @mod ADDITION - Making the CBT work
-    'modular_aphelion/**', // @mod ADDITION - Invalidate DM builds for Aphelion changes
+    'modular/**', // @mod ADDITION - Invalidate DM builds for modular changes
     `${DME_NAME}.dme`,
     NamedVersionFile,
   ],

@@ -51,7 +51,7 @@
 	allocated += bag
 	var/obj/item/reagent_containers/cup/mixing_bowl/bowl = allocate(/obj/item/reagent_containers/cup/mixing_bowl, counter)
 	var/list/cutters = subtypesof(/obj/item/kitchen/cookie_cutter)
-	var/list/states = icon_states('modular_aphelion/modules/christmas_planet/icons/christmas_food.dmi')
+	var/list/states = icon_states('modular/features/christmas_planet/icons/christmas_food.dmi')
 	var/list/seen = list()
 	var/obj/item/kitchen/cookie_cutter/star/star = locate() in kit
 	TEST_ASSERT_NOTNULL(star, "Missing star cutter for the second press.")

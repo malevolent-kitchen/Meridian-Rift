@@ -238,7 +238,7 @@ SUBSYSTEM_DEF(persistent_paintings)
 			continue
 		. += painting
 
-/* // @mod REMOVAL START - Atomic migrations live in modular_aphelion/modules/painting_gallery.
+/* // @mod REMOVAL START - Atomic migrations live in modular/features/painting_gallery.
 /// Updates paintings data format to latest if necessary
 /datum/controller/subsystem/persistent_paintings/proc/update_format(current_data)
 	if(current_data["version"] && current_data["version"] == PAINTINGS_DATA_FORMAT_VERSION)

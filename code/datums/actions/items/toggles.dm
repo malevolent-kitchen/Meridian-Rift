@@ -16,7 +16,7 @@
 
 /datum/action/item_action/toggle_firemode
 	// @mod ADDITION START
-	button_icon = 'modular_nova/master_files/icons/mob/actions/actions_items.dmi'
+	button_icon = 'modular/resources/icons/mob/actions/actions_items.dmi'
 	button_icon_state = "fireselect_no"
 	// @mod ADDITION END
 	name = "Toggle Firemode"

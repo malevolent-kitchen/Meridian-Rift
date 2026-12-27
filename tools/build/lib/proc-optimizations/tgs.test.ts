@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { prepareTgs } from '../tgs';
-import { compileLocal } from './index';
+import { compileLocal, readSources } from './index';
 
 const initial = '#include "code\\test.dm"\n';
 const previous = process.env.DEPLOY_GLOBAL_PROCS;
@@ -30,6 +30,20 @@ function compile(staged: string) {
   writeFileSync(staged.replace(/\.dme$/, '.dmb'), 'compiled');
   writeFileSync(staged.replace(/\.dme$/, '.rsc'), 'resources');
 }
+
+test.each([
+  ['modular/features/example/code', 'modular/overrides/code'],
+  ['modular_nova/modules/example/code', 'modular_aphelion/master_files/code'],
+])('the source scanner reads %s and %s for comparison reports', async (feature, override) => {
+  const paths = [feature + '/test.dm', override + '/test.dm'];
+  for (const dir of [feature, override]) {
+    mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(join(root, dir, 'test.dm'), dir);
+  }
+  const includes = paths.map(path => '#include "' + path.replaceAll('/', '\\') + '"\n').join('');
+  const sources = await readSources(root, includes);
+  expect(paths.map(path => sources.get(path))).toEqual([feature, override]);
+});
 
 test('local builds publish the compiler output only after success', async () => {
   writeFileSync(file, '/datum/proc/read_me()\n');

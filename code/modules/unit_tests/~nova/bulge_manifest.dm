@@ -17,7 +17,7 @@
 // compiled in, since CI's test world is deployed without code/
 #define BULGE_MANIFEST_REVIEWED 'code/modules/unit_tests/~nova/bulge_manifest.txt'
 #define BULGE_MANIFEST_CURRENT "data/bulge_manifest.txt"
-#define BULGE_MANIFEST_SHEETS "modular_aphelion/modules/bulge/icons/templates/"
+#define BULGE_MANIFEST_SHEETS "modular/features/bulge/icons/templates/"
 
 /datum/unit_test/bulge_manifest
 
@@ -69,7 +69,7 @@
 		written += line
 	rustg_file_write(jointext(written, "\n") + "\n", BULGE_MANIFEST_CURRENT)
 	TEST_FAIL("The sprites or settings used by the bulge renderer differ from the reviewed manifest.\n\
-		Check the affected outfits in game (modular_aphelion/modules/bulge/readme.md). Fix unexpected changes at the source.\n\
+		Check the affected outfits in game (modular/features/bulge/readme.md). Fix unexpected changes at the source.\n\
 		To accept the changes, update [BULGE_MANIFEST_REVIEWED] and commit the diff.\n\
 		Apply the [length(changes)] edit\s below in order or copy [BULGE_MANIFEST_CURRENT] over it after a local dm-test run.\n\n\
 		[jointext(changes, "\n\n")]\n")

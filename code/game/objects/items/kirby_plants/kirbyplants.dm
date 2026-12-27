@@ -51,7 +51,7 @@
 	icon_state = dead ? "plant-25" : base_icon_state
 	// @mod ADDITION START - AESTHETICS
 	if(icon_state in modular_states)
-		icon = 'modular_nova/modules/aesthetics/plants/icons/plants.dmi'
+		icon = 'modular/features/aesthetics/plants/icons/plants.dmi'
 	else
 		icon = 'icons/obj/fluff/flora/plants.dmi'
 	// @mod ADDITION END
@@ -93,7 +93,7 @@
 			number = "[i]"
 		plant_states += "plant-[number]"
 	plant_states += "applebush"
-	plant_states += modular_states // @mod ADDITION - AESTHETICS - SEE modular_nova\modules\aesthetics\plants\plants.dm
+	plant_states += modular_states // @mod ADDITION - AESTHETICS - SEE modular\features\aesthetics\plants\plants.dm
 
 	return plant_states
 

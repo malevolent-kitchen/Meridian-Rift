@@ -26,7 +26,7 @@ Replace `--changed` with another selection to change the scope.
 | --- | --- |
 | `--changed` | Staged and unstaged changes compared with `HEAD`, plus new files Git includes |
 | `--all` | All tracked and non-ignored new `.ogg` files in the worktree |
-| `sound/items modular_nova` | All such files under the named directories |
+| `sound/items modular` | All such files under the named directories |
 | `sound/items/click.ogg` | A specific file, even if ignored |
 
 You can mix files and directories. The tool processes each path once. Scans run in parallel. Set `RAYON_NUM_THREADS` to limit the number of workers.

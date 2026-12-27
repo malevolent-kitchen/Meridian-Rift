@@ -7,7 +7,7 @@
 /mob/living/silicon/robot
 	name = "Cyborg"
 	real_name = "Cyborg"
-	icon = 'icons/mob/silicon/robots.dmi' // Modified in modular_nova\modules\altborgs\code\robot_defines.dm (to allow for custom transformation animations)
+	icon = 'icons/mob/silicon/robots.dmi' // Modified in modular/overrides/code/modules/mob/living/silicon/robot/robot_model.dm (to allow for custom transformation animations) // @mod WAS: icon = 'icons/mob/silicon/robots.dmi' // Modified in modular_nova\modules\altborgs\code\robot_defines.dm (to allow for custom transformation animations)
 	icon_state = "robot"
 	maxHealth = 100
 	health = 100

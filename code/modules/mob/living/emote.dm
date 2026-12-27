@@ -320,8 +320,8 @@
 			//FEMALE = 'sound/mobs/humanoids/human/laugh/womanlaugh.ogg', // @mod REMOVAL
 			// @mod ADDITION START
 			FEMALE = list(
-				'modular_nova/modules/emotes/sound/emotes/female/female_giggle_1.ogg',
-				'modular_nova/modules/emotes/sound/emotes/female/female_giggle_2.ogg',
+				'modular/features/emotes/sound/emotes/female/female_giggle_1.ogg',
+				'modular/features/emotes/sound/emotes/female/female_giggle_2.ogg',
 			),
 			// @mod ADDITION END
 		),

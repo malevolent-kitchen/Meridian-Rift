@@ -265,7 +265,7 @@
 	wearer.cut_overlays()
 	belly.refresh_overlays(wearer, 3)
 	var/datum/atom_hud/alternate_appearance/erp/belly/variant = wearer.alternate_appearances["erp_belly_south-3"]
-	var/mutable_appearance/arm = mutable_appearance('modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi', "human_l_arm", layer = -BODYPARTS_LAYER)
+	var/mutable_appearance/arm = mutable_appearance('modular/features/bodyparts/icons/human_parts_greyscale.dmi', "human_l_arm", layer = -BODYPARTS_LAYER)
 	var/mutable_appearance/background = mutable_appearance('icons/blanks/32x32.dmi', "below", layer = variant.image.layer - 1)
 	wearer.add_overlay(list(background, arm))
 	TEST_ASSERT_EQUAL(length(variant.image.overlays), 2, "Only the arm should reach the inset")

@@ -13,9 +13,6 @@ cp libmeridian_painting_store.so "$1/"
 # @mod ADDITION END
 cp -r icons/* $1/icons/
 cp -r tgui/public/* $1/tgui/public/
-# @mod ADDITION START - The test job's sparse checkout has no modular folders, so the assets deploy.sh copies from them ride in the artifact.
-find modular_nova/ -name '*.dmi' -exec cp --parents -t "$1" {} +
-find modular_nova/modules/GAGS/json_configs modular_nova/modules/GAGS/nsfw/json_configs -name '*.json' -exec cp --parents -t "$1" {} +
-find modular_aphelion/ -name '*.dmi' -exec cp --parents -t "$1" {} +
-find modular_aphelion/ -name '*.json' -exec cp --parents -t "$1" {} +
+# @mod ADDITION START - Include modular runtime assets missing from the test job's sparse checkout.
+find modular/ -type f \( -name '*.dmi' -o -name '*.json' -o -name '*.dmm' -o -name '*.txt' -o -path '*/sound/ambience/*.ogg' \) -exec cp --parents -t "$1" {} +
 # @mod ADDITION END

@@ -60,9 +60,9 @@
 	if(!json_config)
 		stack_trace("Greyscale config object [DebugName()] is missing a json configuration, make sure `json_config` has been assigned a value.")
 	string_json_config = "[json_config]"
-	var/static/regex/nova_gags_regex = regex(@"^modular_nova\/modules\/GAGS\/(?:[\w]+\/)*json_configs\/(?:[\w]+\/)*\w+\.json$") // @mod ADDITION - Added recognition for the Nova GAGS folder
-	if(findtext(string_json_config, "code/datums/greyscale/json_configs/") != 1 && nova_gags_regex.Find(string_json_config) != 1) // @mod WAS: if(findtext(string_json_config, "code/datums/greyscale/json_configs/") != 1)
-		stack_trace("All greyscale json configuration files should be located within '/greyscale/json_configs/' or 'modular_nova/modules/GAGS/json_configs/'.") // @mod WAS: stack_trace("All greyscale json configuration files should be located within 'code/datums/greyscale/json_configs/'")
+	var/static/regex/modular_gags_regex = regex(@"^modular\/features\/GAGS\/(?:[\w]+\/)*json_configs\/(?:[\w]+\/)*\w+\.json$") // @mod ADDITION - Allow feature-owned greyscale configurations
+	if(findtext(string_json_config, "code/datums/greyscale/json_configs/") != 1 && modular_gags_regex.Find(string_json_config) != 1) // @mod WAS: if(findtext(string_json_config, "code/datums/greyscale/json_configs/") != 1)
+		stack_trace("All greyscale json configuration files should be located within '/greyscale/json_configs/' or 'modular/features/GAGS/json_configs/'.") // @mod WAS: stack_trace("All greyscale json configuration files should be located within 'code/datums/greyscale/json_configs/'")
 	if(!icon_file)
 		stack_trace("Greyscale config object [DebugName()] is missing an icon file, make sure `icon_file` has been assigned a value.")
 	string_icon_file = "[icon_file]"

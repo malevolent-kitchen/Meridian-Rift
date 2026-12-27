@@ -8,10 +8,10 @@
 
 //DIGITIGRADE PATHS
 ///The dmi containing digitigrade uniforms
-#define DIGITIGRADE_UNIFORM_FILE 'modular_nova/master_files/icons/mob/clothing/uniform_digi.dmi' // @mod WAS: #define DIGITIGRADE_UNIFORM_FILE 'icons/mob/human/species/misc/digitigrade.dmi'
+#define DIGITIGRADE_UNIFORM_FILE 'modular/overrides/icons/mob/human/species/misc/digitigrade.dmi' // @mod WAS: #define DIGITIGRADE_UNIFORM_FILE 'icons/mob/human/species/misc/digitigrade.dmi'
 // @mod ADDITION START - extra file defines
-#define BIG_LEGS_UNIFORM_FILE 'modular_nova/master_files/icons/mob/clothing/uniform_taur_big_legs.dmi'
-#define BIG_LEGS_STANCED_UNIFORM_FILE 'modular_nova/master_files/icons/mob/clothing/uniform_taur_big_legs_stanced.dmi'
+#define BIG_LEGS_UNIFORM_FILE 'modular/resources/icons/mob/clothing/uniform_taur_big_legs.dmi'
+#define BIG_LEGS_STANCED_UNIFORM_FILE 'modular/resources/icons/mob/clothing/uniform_taur_big_legs_stanced.dmi'
 // @mod ADDITION END
 
 //CERULEAN TAIL PATHS

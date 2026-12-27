@@ -1,4 +1,4 @@
-#define RUNTIME_VISUAL_HALO 'modular_nova/master_files/icons/mob/sprite_accessory/halo.dmi'
+#define RUNTIME_VISUAL_HALO 'modular/features/customization/icons/mob/sprite_accessory/halo.dmi'
 #define RUNTIME_VISUAL_HALO_STATE "m_head_acc_halo_FRONT"
 
 /** Regressions for generated icon publication and immutable character-preview animation recipes. */

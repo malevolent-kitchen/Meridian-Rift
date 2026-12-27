@@ -19,7 +19,7 @@
  * * target - The mob who we will apply the gradient and gradient color to.
  */
 
-/* // @mod REMOVAL START - MOVED TO MODULAR (modular_nova\master_files\code\game\objects\items\dyekit.dm)
+/* // @mod REMOVAL START - MOVED TO MODULAR (modular/overrides/code/game/objects/items/dyespray.dm)
 /obj/item/dyespray/proc/dye(mob/target, mob/user)
 	if(!ishuman(target))
 		return

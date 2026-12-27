@@ -5,10 +5,10 @@ help: Use a floor subtype instead of editing icon_state.
     - icon_state
   # @mod ADDITION START - These condos tile "x,y" slices of big pictures across their floors
   skip_files:
-    - modular_nova/modules/condos/_maps/apartment_mountainside.dmm
-    - modular_nova/modules/condos/_maps/apartment_skyscraper.dmm
-    - modular_nova/modules/condos/_maps/deepspace_pod.dmm
-    - modular_nova/modules/condos/_maps/ship_apartment.dmm
+    - modular/features/condos/_maps/apartment_mountainside.dmm
+    - modular/features/condos/_maps/apartment_skyscraper.dmm
+    - modular/features/condos/_maps/deepspace_pod.dmm
+    - modular/features/condos/_maps/ship_apartment.dmm
   # @mod ADDITION END
 
 /turf/open/misc/asteroid:

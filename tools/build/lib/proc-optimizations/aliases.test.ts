@@ -1,23 +1,23 @@
 import { expect, test } from 'bun:test';
 import { prepare } from './index';
 
-const dme = '#include "code\\base.dm"\n#include "modular_nova\\extra.dm"\n';
+const dme = '#include "code\\base.dm"\n#include "modular\\features\\example\\code\\extra.dm"\n';
 
-function plan(base: string, nova = '', lua = '') {
+function plan(base: string, feature = '', lua = '') {
   return prepare(dme, new Map([
     ['code/base.dm', base],
-    ['modular_nova/extra.dm', nova],
+    ['modular/features/example/code/extra.dm', feature],
     ['lua/helpers.lua', lua],
   ]));
 }
 
 test('numbered aliases avoid collisions with modular names, engine names and other aliases', () => {
   const base = '/datum/proc/read_me()\n/datum/proc/read__me()\n/atom/proc/_Click()\n';
-  const nova = '/obj/read_me()\n/obj/proc/ReadMe()\n/obj/var/README2\n';
-  const result = plan(base, nova);
+  const feature = '/obj/read_me()\n/obj/proc/ReadMe()\n/obj/var/README2\n';
+  const result = plan(base, feature);
   expect([...result.aliases]).toEqual([['_Click', 'Click2'], ['read__me', 'ReadMe3'], ['read_me', 'ReadMe4']]);
   expect(result.dme).toContain('#define read_me ReadMe4\n');
-  expect(plan(base, nova + '#define ReadMe3 42\n').aliases.get('read_me')).toBe('ReadMe5');
+  expect(plan(base, feature + '#define ReadMe3 42\n').aliases.get('read_me')).toBe('ReadMe5');
 });
 
 test('signals, switch labels and comments do not block aliases', () => {
@@ -68,7 +68,7 @@ test('new mixed names need no list entry, even if the first call precedes the va
   const source = '/datum/proc/read_sensor()\n\treturn 1\n';
   const extra = '/obj/read_sensor()\n\tvar/read_sensor = src.read_sensor()\n\treturn read_sensor\n';
   for (const move of [false, true]) {
-    const result = prepare(dme, new Map([['code/base.dm', source], ['modular_nova/extra.dm', extra]]), move);
+    const result = prepare(dme, new Map([['code/base.dm', source], ['modular/features/example/code/extra.dm', extra]]), move);
     expect(result.aliases.get('read_sensor')).toBe('ReadSensor');
     expect([...result.overlays.values()]).toEqual([extra.replaceAll('read_sensor()', 'ReadSensor()')]);
     expect(result.dme).toContain('#undef read_sensor\n#include "artifacts');

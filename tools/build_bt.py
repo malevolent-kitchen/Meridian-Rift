@@ -71,7 +71,7 @@ def parse_defines(repo_root: Path) -> dict:
 
     pending: list[tuple[str, str]] = []
     seen_names: set[str] = set(defines)
-    dm_files = sorted(f for d in (repo_root / 'code', repo_root / 'modular_nova') if d.is_dir() for f in d.rglob('*.dm')) # @mod WAS: defines_dir = repo_root / 'code'
+    dm_files = sorted(f for d in (repo_root / 'code', repo_root / 'modular') if d.is_dir() for f in d.rglob('*.dm')) # @mod WAS: defines_dir = repo_root / 'code'
     for fpath in dm_files: # @mod WAS: for fpath in sorted(defines_dir.rglob('*.dm')):
         # @mod REMOVAL START
         # for line in fpath.read_text(encoding='utf-8', errors='ignore').splitlines():
@@ -276,8 +276,7 @@ def main() -> int:
 
     code_dirs = [
         repo_root / 'code',
-        repo_root / 'modular_nova', # @mod ADDITION - modular trees, now expressed via upstream's multi-directory support
-        repo_root / 'modular_aphelion', # @mod ADDITION - our own modular tree
+        repo_root / 'modular', # @mod ADDITION - Modular behavior trees
     ]
 
     for code_dir in code_dirs:

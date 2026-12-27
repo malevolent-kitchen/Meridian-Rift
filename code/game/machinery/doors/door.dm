@@ -500,10 +500,10 @@
 			if(glass)
 				playsound(loc, 'sound/effects/glass/glasshit.ogg', 90, TRUE)
 			else if(damage_amount)
-				playsound(src, pick('modular_nova/master_files/sound/effects/metalblock1.wav', 'modular_nova/master_files/sound/effects/metalblock2.wav', \
-									'modular_nova/master_files/sound/effects/metalblock3.wav', 'modular_nova/master_files/sound/effects/metalblock4.wav', \
-									'modular_nova/master_files/sound/effects/metalblock5.wav', 'modular_nova/master_files/sound/effects/metalblock6.wav', \
-									'modular_nova/master_files/sound/effects/metalblock7.wav', 'modular_nova/master_files/sound/effects/metalblock8.wav'), 50, TRUE) // @mod WAS - CREDITS TO WHITEDREAM(valtos): playsound(loc, 'sound/items/weapons/smash.ogg', 50, TRUE)
+				playsound(src, pick('modular/resources/sound/effects/metalblock1.wav', 'modular/resources/sound/effects/metalblock2.wav', \
+									'modular/resources/sound/effects/metalblock3.wav', 'modular/resources/sound/effects/metalblock4.wav', \
+									'modular/resources/sound/effects/metalblock5.wav', 'modular/resources/sound/effects/metalblock6.wav', \
+									'modular/resources/sound/effects/metalblock7.wav', 'modular/resources/sound/effects/metalblock8.wav'), 50, TRUE) // @mod WAS - CREDITS TO WHITEDREAM(valtos): playsound(loc, 'sound/items/weapons/smash.ogg', 50, TRUE)
 			else
 				playsound(src, 'sound/items/weapons/tap.ogg', 50, TRUE)
 		if(BURN)

@@ -1,5 +1,5 @@
 /// Every concrete type under the families' top types in `adult_items_gated_types()` is removed when made with lewd
-/// items disabled and kept when made with them enabled - its stanza in `_erp_disabled_item_enforcement.dm` at work.
+/// items disabled and kept when made with them enabled.
 /datum/unit_test/adult_items_kill_switch
 
 /datum/unit_test/adult_items_kill_switch/Run()

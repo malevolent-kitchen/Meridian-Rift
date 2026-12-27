@@ -16,7 +16,7 @@ function isProtectedDmi(file) {
     const name = path.resolve(file).replaceAll('\\', '/').toLowerCase();
     if (!name.endsWith('.dmi')) return false;
     return name.includes('/icons/map_icons/')
-        || name.includes('/modular_aphelion/modules/bulge/icons/templates/')
+        || name.includes('/modular/features/bulge/icons/templates/')
         || /\/(?:map_previews(?:_template)?|greyscale_previews)\.dmi$/.test(name);
 }
 

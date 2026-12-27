@@ -1,5 +1,5 @@
 // Unit tests are included before this module in tgstation.dme.
-#include "..\..\..\..\modular_nova\modules\title_screen\code\_title_screen_defines.dm"
+#include "..\..\..\..\modular\features\title_screen\code\_title_screen_defines.dm"
 
 /// Isolates title tests from the server's persistence, assets, and recipients.
 /// Allocated by each test so /datum/unit_test/Destroy restores state even when

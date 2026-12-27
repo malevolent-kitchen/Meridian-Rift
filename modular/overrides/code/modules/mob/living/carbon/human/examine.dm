@@ -1,0 +1,6 @@
+/mob/living/carbon/human/examine(mob/user)
+	. = ..()
+	. += get_dnr_examine(user)
+	insert_examine_headshot(., user)
+	. += get_arousal_examine(user)
+	. += get_empath_examine(user)

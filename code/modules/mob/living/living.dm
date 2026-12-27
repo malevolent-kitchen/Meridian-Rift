@@ -648,7 +648,7 @@ GAME_VERB_HIDDEN(/mob/living, succumb, "succumb")
 
 // MOB PROCS //END
 
-/* // @mod REMOVAL START - Handled in [modular_nova/master_files/code/modules/sleep/code/mob/living/living.dm]
+/* // @mod REMOVAL START - Handled in [modular/features/sleep/code/mob/living/living.dm]
 GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 
 	if(IsSleeping())

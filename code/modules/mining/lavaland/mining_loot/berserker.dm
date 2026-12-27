@@ -13,7 +13,7 @@
 	icon_state = "berserker"
 	icon = 'icons/obj/clothing/suits/armor.dmi'
 	worn_icon = 'icons/mob/clothing/suits/armor.dmi'
-	worn_icon_digi = 'modular_nova/master_files/icons/mob/clothing/suit_digi.dmi' // @mod ADDITION - Mutant Greyscale
+	worn_icon_digi = 'modular/resources/icons/mob/clothing/suit_digi.dmi' // @mod ADDITION - Mutant Greyscale
 	hoodtype = /obj/item/clothing/head/hooded/berserker
 	armor_type = /datum/armor/hooded_berserker
 	cold_protection = CHEST|GROIN|LEGS|FEET|ARMS|HANDS

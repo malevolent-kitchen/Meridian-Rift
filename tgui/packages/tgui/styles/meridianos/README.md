@@ -43,7 +43,7 @@ use it.
     ember as tokens), `_foundry.scss` (windows), `_foundry-loader.scss` (its
     loader) and the lobby's `_foundry.scss` (the plaque). Its textures and faces
     stay out of the bundle: the `meridian_ui` module's art asset
-    (`modular_aphelion/modules/meridian_ui/code/art_stylesheet.dm`) sends them
+    (`modular/features/meridian_ui/code/art_stylesheet.dm`) sends them
     to Foundry players only, sharing the markings room's own files, and names
     them on the theme as `--mt-*` custom properties.
 12. `_control-layout.scss` adapts existing upstream form markup through small,
@@ -178,7 +178,7 @@ to the default theme.
    and use the same ten colors. Append new maps to retain existing CSS order.
    Both TGUI and the lobby receive the new palette automatically.
 4. Add the ID to `/datum/preference/choiced/meridian_theme/init_possible_values()`
-   in [the backend preference](../../../../../modular_aphelion/modules/meridian_ui/code/preferences.dm).
+   in [the backend preference](../../../../../modular/features/meridian_ui/code/preferences.dm).
    This allows the server to accept and save the selection.
 5. Update the expected catalog in
    [`theme.test.ts`](./tests/theme.test.ts) and

@@ -94,6 +94,21 @@ jobs:
           path: ${{ env.OUTPUT_DIR }}
           retention-days: 1
       # @mod ADDITION START - The proc report is advisory. Publish the required build first.
+      - name: Inspect modular overrides
+        if: inputs.proc_optimizations
+        continue-on-error: true
+        run: |
+          python3 -m unittest tools.modular.test_audit
+          python3 tools/modular/audit.py artifacts/plain.xml --output artifacts/modular-overrides.json
+
+      - name: Upload the modular override report
+        if: inputs.proc_optimizations && hashFiles('artifacts/modular-overrides.json') != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: modular-overrides
+          path: artifacts/modular-overrides.json
+
       - name: Report lost proc optimizations and new global candidates
         id: proc_report
         if: inputs.proc_optimizations

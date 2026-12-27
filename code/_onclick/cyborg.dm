@@ -93,7 +93,7 @@
 
 //Give cyborgs hotkey clicks without breaking existing uses of hotkey clicks
 // for non-doors/apcs
-/mob/living/silicon/robot/CtrlShiftClickOn(atom/target) // Procs overriden in modular_nova/modules/Silicon_QoL
+/mob/living/silicon/robot/CtrlShiftClickOn(atom/target) // See modular/features/SiliconQoL/code/_onclick.dm // @mod WAS: /mob/living/silicon/robot/CtrlShiftClickOn(atom/target) // Procs overriden in modular_nova/modules/Silicon_QoL
 	target.BorgCtrlShiftClick(src)
 
 /mob/living/silicon/robot/ShiftClickOn(atom/target)
@@ -224,7 +224,7 @@
  * * user The mob holding the right click
  * * modifiers The list of the custom click modifiers
  */
-/* // @mod REMOVAL START - MOVED TO modular_nova/master_files/code/_onclick/cyborg.dm
+/* // @mod REMOVAL START - MOVED TO modular/overrides/code/_onclick/cyborg.dm
 /atom/proc/attack_robot(mob/user, modifiers)
 	if (SEND_SIGNAL(src, COMSIG_ATOM_ATTACK_ROBOT, user, modifiers) & COMPONENT_CANCEL_ATTACK_CHAIN)
 		return

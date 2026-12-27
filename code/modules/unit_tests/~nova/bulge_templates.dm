@@ -377,7 +377,7 @@
 					if(state)
 						sprites["[initial(shape.icon)]|[state]"] = list(initial(shape.icon), state, initial(shape.bulge_hyper) ? list(SOUTH, EAST, WEST) : list(EAST))
 	// The testicles under every penis (templates.dm's BULGE_TESTICLES_SPRITE and BULGE_TESTICLES_STATE).
-	sprites["testicles"] = list('modular_nova/master_files/icons/mob/sprite_accessory/genitals/testicles_onmob.dmi', "m_testicles_pair_3_s_FRONT_UNDER", list(SOUTH, EAST, WEST))
+	sprites["testicles"] = list('modular/resources/icons/mob/sprite_accessory/genitals/testicles_onmob.dmi', "m_testicles_pair_3_s_FRONT_UNDER", list(SOUTH, EAST, WEST))
 	for(var/datum/bulge_family/family as anything in subtypesof(/datum/bulge_family))
 		if(initial(family.drapes))
 			sprites["[family]"] = list(initial(family.worn_icon), initial(family.worn_icon_state), null)

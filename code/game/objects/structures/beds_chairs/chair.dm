@@ -173,7 +173,7 @@
 	// @mod ADDITION START
 	if(HAS_TRAIT(M, TRAIT_OVERSIZED))
 		visible_message(span_warning("[src] buckles under the weight of [M] causing it to break!"))
-		playsound(src, 'modular_nova/modules/oversized/sound/chair_break.ogg', 70, TRUE)
+		playsound(src, 'modular/features/oversized/sound/chair_break.ogg', 70, TRUE)
 		deconstruct()
 	// @mod ADDITION END
 	if (has_armrest)

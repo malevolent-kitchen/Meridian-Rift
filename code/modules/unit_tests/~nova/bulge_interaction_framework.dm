@@ -49,8 +49,8 @@
 		'sound/effects/rustle/rustle1.ogg',
 		'sound/effects/rustle/rustle2.ogg',
 		'sound/effects/rustle/rustle3.ogg',
-		'modular_nova/modules/modular_items/lewd_items/sounds/bj1.ogg',
-		'modular_nova/modules/modular_items/lewd_items/sounds/bj5.ogg',
+		'modular/features/modular_items/lewd_items/sounds/bj1.ogg',
+		'modular/features/modular_items/lewd_items/sounds/bj5.ogg',
 		'sound/effects/emotes/kiss.ogg',
 	)
 	for(var/path in sounds)

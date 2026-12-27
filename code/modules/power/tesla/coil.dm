@@ -43,7 +43,7 @@
 		return ITEM_INTERACT_BLOCKING
 	return ..()
 
-/* // @mod REMOVAL START - MOVED TO modular_nova/master_files/code/modules/power/tesla/coil.dm
+/* // @mod REMOVAL START - MOVED TO modular/overrides/code/modules/power/tesla/coil.dm
 /obj/machinery/power/energy_accumulator/tesla_coil/RefreshParts()
 	. = ..()
 	var/power_multiplier = 0

@@ -5,7 +5,8 @@ on:
     paths:
       - "**/*.bt.json"
       - "build/behavior_trees/**"
-      - "code/__DEFINES/**"
+      - "code/**/*.dm" # @mod WAS: - "code/__DEFINES/**"
+      - "modular/**/*.dm" # @mod ADDITION - Modular behavior tree defines
       - "tools/build_bt.py"
       # @mod ADDITION START
       - "tools/hooks/dm_directives.py"

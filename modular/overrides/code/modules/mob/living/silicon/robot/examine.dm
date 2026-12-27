@@ -1,0 +1,6 @@
+/mob/living/silicon/robot/examine(mob/user)
+	. = ..()
+	var/datum/preferences/viewer_preferences = cyborg_preferences_for(user)
+	var/viewer_allows = viewer_preferences?.read_preference(/datum/preference/toggle/see_cyborg_genitalia)
+	. += cyborg_visual_anatomy_examine_lines(src, viewer_allows)
+	insert_examine_headshot(., user)

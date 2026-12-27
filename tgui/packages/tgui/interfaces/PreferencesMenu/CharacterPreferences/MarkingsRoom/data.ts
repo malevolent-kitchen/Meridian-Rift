@@ -15,7 +15,7 @@ import type { CustomMarkingView } from './customs';
 import type { MarkingRegions } from './regions';
 import { knownSpriteCell } from './sprites';
 
-/** What the room reads beyond the markings data; see modular_aphelion/modules/markings_room. */
+/** What the room reads beyond the markings data; see modular/features/markings_room. */
 export type MarkingsRoomData = PreferencesMenuData & {
   /** The three mutant colours a marking can follow, as the preview body wears them, or null without one. */
   marking_fur_colors?: [string, string, string] | null;

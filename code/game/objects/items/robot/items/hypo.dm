@@ -258,7 +258,7 @@
 	. += "Currently loaded: [selected_reagent ? "[selected_reagent]. [selected_reagent.description]" : "nothing."]"
 	. += span_notice("<i>Alt+Click</i> to change transfer amount. Currently set to [amount_per_transfer_from_this]u.")
 
-/* // @mod REMOVAL START - SEE master_files/code/modules/reagents/reagent_containers.dm
+/* // @mod REMOVAL START - SEE modular/overrides/code/modules/reagents/reagent_containers.dm
 /obj/item/reagent_containers/borghypo/click_alt(mob/living/user)
 	change_transfer_amount(user)
 	return CLICK_ACTION_SUCCESS
