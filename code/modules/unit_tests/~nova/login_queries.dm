@@ -14,7 +14,7 @@
 	player.status = DB_QUERY_FINISHED
 	SSdbcore.ExecuteForClient(requester, player, warn = TRUE)
 	if(QDELETED(player))
-		TEST_FAIL("The connected client must retain its result until it reads it.")
+		TEST_FAIL("The player query was deleted before the client could read the result.")
 	qdel(player)
 
 	// The IP lookup finishes before disconnect, while the other two reads are still waiting.
@@ -29,12 +29,16 @@
 	ASYNC
 		SSdbcore.QuerySelectForClient(requester, list(ip, cid))
 	qdel(requester)
-	if(QDELETED(flags) || QDELETED(cid))
-		TEST_FAIL("Disconnect discarded an in-flight query.")
+	if(QDELETED(flags))
+		TEST_FAIL("The flags query was deleted before it finished.")
+	if(QDELETED(cid))
+		TEST_FAIL("The CID query was deleted before it finished.")
 
 	flags.status = DB_QUERY_FINISHED
 	cid.status = DB_QUERY_BROKEN
 	var/deadline = world.time + 5 SECONDS
 	UNTIL((QDELETED(flags) && QDELETED(ip) && QDELETED(cid)) || world.time >= deadline)
-	for(var/datum/db_query/query as anything in list(flags, ip, cid))
-		TEST_ASSERT(QDELETED(query) && !(query in SSdbcore.all_queries), "A completed login query outlived its caller.")
+	for(var/query_name, result in list("flags" = flags, "IP" = ip, "CID" = cid))
+		var/datum/db_query/query = result
+		TEST_ASSERT(QDELETED(query), "The [query_name] query wasn't deleted after logout.")
+		TEST_ASSERT(!(query in SSdbcore.all_queries), "The deleted [query_name] query is still in SSdbcore.all_queries.")
