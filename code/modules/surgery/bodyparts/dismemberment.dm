@@ -66,10 +66,10 @@
 	playsound(get_turf(chest_owner), 'sound/misc/splort.ogg', 80, TRUE)
 
 	for(var/obj/item/organ/organ in contents)
-		// @mod ADD START - Non-spillable organs
+		// @mod ADDITION START - Non-spillable organs
 		if(!organ.drop_when_organ_spilling)
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		var/org_zone = check_zone(organ.zone)
 		if(org_zone != BODY_ZONE_CHEST)
 			continue
@@ -92,15 +92,15 @@
 	SEND_SIGNAL(owner, COMSIG_CARBON_REMOVE_LIMB, src, special, dismembered)
 	SEND_SIGNAL(src, COMSIG_BODYPART_REMOVED, owner, special, dismembered)
 	bodypart_flags &= ~BODYPART_IMPLANTED //limb is out and about, it can't really be considered an implant
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	add_mob_blood(owner)
-	*/ // @mod REMOVE END
-	// @mod ADD START - Only a limb that lands somewhere takes its owner's blood
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Only a limb that lands somewhere takes its owner's blood
 	// A limb with nowhere to drop to is deleted below; one not moved to the floor stays inside its owner, unseen, unless
 	// something already moved it off the body.
 	if(move_to_floor ? drop_loc : (loc && loc != owner))
 		add_mob_blood(owner)
-	// @mod ADD END
+	// @mod ADDITION END
 	owner.remove_bodypart(src, special)
 
 	for(var/datum/scar/scar as anything in scars)
@@ -124,17 +124,17 @@
 					to_chat(phantom_owner, span_warning("You feel your [mutation] deactivating from the loss of your [body_zone]!"))
 					phantom_owner.dna.remove_mutation(mutation, mutation.sources)
 
-	//update_icon_dropped() // @mod REMOVE - Nullspace drops below delete the limb without displaying it.
-	// @mod ADD START - Nullspace drops below delete the limb without displaying it.
+	//update_icon_dropped() // @mod REMOVAL - Nullspace drops below delete the limb without displaying it.
+	// @mod ADDITION START - Nullspace drops below delete the limb without displaying it.
 	if(!move_to_floor || drop_loc)
 		update_icon_dropped()
-	// @mod ADD END
+	// @mod ADDITION END
 	phantom_owner.update_health_hud() //update the healthdoll
-	//phantom_owner.update_body() // @mod REMOVE - Honor the existing species-change render batch.
-	// @mod ADD START - Honor the existing species-change render batch.
+	//phantom_owner.update_body() // @mod REMOVAL - Honor the existing species-change render batch.
+	// @mod ADDITION START - Honor the existing species-change render batch.
 	if(!(phantom_owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
 		phantom_owner.update_body()
-	// @mod ADD END
+	// @mod ADDITION END
 	if(!special)
 		phantom_owner.hud_used?.update_locked_slots()
 
@@ -326,11 +326,11 @@
 		// behavior within said bodyparts list. We sort it here, as it's the only place we make changes to bodyparts.
 		new_limb_owner.bodyparts = sort_list(new_limb_owner.bodyparts, GLOBAL_PROC_REF(cmp_bodypart_by_body_part_asc))
 		new_limb_owner.updatehealth()
-		/* // @mod REMOVE START - Honor the existing species-change render batch.
+		/* // @mod REMOVAL START - Honor the existing species-change render batch.
 		//new_limb_owner.update_body() // updates lips + hair + eyes
 		//new_limb_owner.update_damage_overlays()
-		*/ // @mod REMOVE END
-		// @mod ADD START - Honor the existing species-change render batch, and refresh clothes after a leg replacement.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Honor the existing species-change render batch, and refresh clothes after a leg replacement.
 		if(!(new_limb_owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
 			new_limb_owner.update_body() // updates lips + hair + eyes
 			new_limb_owner.update_damage_overlays()
@@ -338,7 +338,7 @@
 				var/mob/living/carbon/human/human_owner = new_limb_owner
 				human_owner.update_worn_undersuit()
 				human_owner.update_worn_oversuit()
-		// @mod ADD END
+		// @mod ADDITION END
 		if(!special)
 			new_limb_owner.hud_used?.update_locked_slots()
 
@@ -381,15 +381,15 @@
 		sexy_chad.lip_color = lip_color
 
 	new_head_owner.updatehealth()
-	/* // @mod REMOVE START - Honor the existing species-change render batch.
+	/* // @mod REMOVAL START - Honor the existing species-change render batch.
 	//new_head_owner.update_body() // updates lips + hair + eyes
 	//new_head_owner.update_damage_overlays()
-	*/ // @mod REMOVE END
-	// @mod ADD START - Honor the existing species-change render batch.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Honor the existing species-change render batch.
 	if(!(new_head_owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
 		new_head_owner.update_body() // updates lips + hair + eyes
 		new_head_owner.update_damage_overlays()
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/bodypart/arm/try_attach_limb(mob/living/carbon/new_arm_owner, special, lazy)
 	. = ..()

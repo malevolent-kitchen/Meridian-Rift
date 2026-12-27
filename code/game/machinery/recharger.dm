@@ -14,8 +14,8 @@
 	var/using_power = FALSE
 	/// List of items that can be recharged
 	var/static/list/allowed_devices = typecacheof(list(
-		/obj/item/stock_parts/power_store/cell/microfusion, // @mod ADD
-		/obj/item/gun/microfusion, // @mod ADD
+		/obj/item/stock_parts/power_store/cell/microfusion, // @mod ADDITION
+		/obj/item/gun/microfusion, // @mod ADDITION
 		/obj/item/gun/energy,
 		/obj/item/melee/baton/security,
 		/obj/item/ammo_box/magazine/recharge,
@@ -105,7 +105,7 @@
 		if(!energy_gun.can_charge)
 			to_chat(user, span_notice("Your gun has no external power connector."))
 			return ITEM_INTERACT_BLOCKING
-	// @mod ADD START
+	// @mod ADDITION START
 
 	if (istype(tool, /obj/item/gun/microfusion))
 		var/obj/item/gun/microfusion/microfusion_gun = tool
@@ -119,7 +119,7 @@
 			to_chat(user, span_notice("[inserting_cell] cannot be recharged!"))
 			return ITEM_INTERACT_BLOCKING
 
-	// @mod ADD END
+	// @mod ADDITION END
 	user.transferItemToLoc(tool, src)
 	return ITEM_INTERACT_SUCCESS
 

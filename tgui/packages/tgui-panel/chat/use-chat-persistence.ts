@@ -58,7 +58,7 @@ export function useChatPersistence() {
         try {
           await loadChatFromStorage();
         } catch (error) {
-          storage.preventSaving('chat-state'); // @mod ADD - CHAT_SETTINGS
+          storage.preventSaving('chat-state'); // @mod ADDITION - CHAT_SETTINGS
           console.error('Failed to load chat from storage:', error);
           showStorageProblem(
             "Couldn't load your saved tabs. Using Main without saving over them.", // @mod WAS - CHAT_SETTINGS: "Your saved chat couldn't be loaded, so chat is starting fresh.",
@@ -96,8 +96,8 @@ export function useChatPersistence() {
     ]);
 
     if (messages) {
-      // handleMessages(messages); // @mod REMOVE - CHAT_SETTINGS
-      // @mod ADD START - CHAT_SETTINGS - A corrupt history must not stop valid tabs from loading.
+      // handleMessages(messages); // @mod REMOVAL - CHAT_SETTINGS
+      // @mod ADDITION START - CHAT_SETTINGS - A corrupt history must not stop valid tabs from loading.
       try {
         // Older clients saved storage warnings as part of chat history.
         handleMessages(
@@ -106,14 +106,14 @@ export function useChatPersistence() {
       } catch {
         showStorageProblem("Couldn't restore your chat history.");
       }
-      // @mod ADD END
+      // @mod ADDITION END
     }
 
     // Empty settings, set defaults
-    // if (!state) { // @mod REMOVE - CHAT_SETTINGS
-    // @mod ADD START - CHAT_SETTINGS
+    // if (!state) { // @mod REMOVAL - CHAT_SETTINGS
+    // @mod ADDITION START - CHAT_SETTINGS
     if (state === undefined) {
-      // @mod ADD END
+      // @mod ADDITION END
       console.log('Initialized chat with default settings');
     } else if (state && 'version' in state && state.version === version) {
       console.log('Loaded chat state from storage:', state);
@@ -121,7 +121,7 @@ export function useChatPersistence() {
     } else {
       // Discard incompatible versions
       console.log('Discarded incompatible chat state from storage:', state);
-      throw new Error('Incompatible chat tab format'); // @mod ADD - CHAT_SETTINGS
+      throw new Error('Incompatible chat tab format'); // @mod ADDITION - CHAT_SETTINGS
     }
   }
 

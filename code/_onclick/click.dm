@@ -220,10 +220,10 @@
 	if(isnull(user))
 		return FALSE
 
-	// @mod ADD START - ADMIN_TECH
+	// @mod ADDITION START - ADMIN_TECH
 	if(HAS_TRAIT(user, TRAIT_ADMIN_REACHABLE) && can_see_target(user, src))
 		return TRUE
-	// @mod ADD END
+	// @mod ADDITION END
 	if(src in direct_access)
 		return TRUE
 

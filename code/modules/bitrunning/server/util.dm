@@ -146,14 +146,14 @@
 	if(isnull(entry_atom))
 		return
 
-	// @mod ADD START - PREFS!
+	// @mod ADDITION START - PREFS!
 	var/datum/preferences/pref
 	var/load_loadout = FALSE
 	var/obj/item/disk/bitrunning/prefs/prefdisk = locate() in neo.get_contents()
 	if(prefdisk)
 		load_loadout = prefdisk.include_loadout
 		pref = prefdisk.loaded_preference
-	// @mod ADD END
+	// @mod ADDITION END
 	var/mob/living/carbon/new_avatar = generate_avatar(get_turf(entry_atom), netsuit, pref, include_loadout = load_loadout) // @mod WAS: var/mob/living/carbon/new_avatar = generate_avatar(get_turf(entry_atom), netsuit)
 	stock_gear(new_avatar, neo, generated_domain)
 

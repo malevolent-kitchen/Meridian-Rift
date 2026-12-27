@@ -26,10 +26,10 @@
 		to_chat(human_user, span_warning("You don't have a tongue!"))
 		return
 	. = ..()
-	// @mod ADD START - TONGUE_EMOTE_OVERLAY
+	// @mod ADDITION START - TONGUE_EMOTE_OVERLAY
 	if(!istype(human_user))
 		return
-	// @mod ADD END - TONGUE_EMOTE_OVERLAY
+	// @mod ADDITION END - TONGUE_EMOTE_OVERLAY
 	QDEL_IN(human_user.give_emote_overlay(/datum/bodypart_overlay/simple/emote/tongue), 5.2 SECONDS)
 
 /datum/emote/living/blush
@@ -317,13 +317,13 @@
 				'sound/mobs/humanoids/human/laugh/manlaugh1.ogg',
 				'sound/mobs/humanoids/human/laugh/manlaugh2.ogg',
 			),
-			//FEMALE = 'sound/mobs/humanoids/human/laugh/womanlaugh.ogg', // @mod REMOVE
-			// @mod ADD START
+			//FEMALE = 'sound/mobs/humanoids/human/laugh/womanlaugh.ogg', // @mod REMOVAL
+			// @mod ADDITION START
 			FEMALE = list(
 				'modular_nova/modules/emotes/sound/emotes/female/female_giggle_1.ogg',
 				'modular_nova/modules/emotes/sound/emotes/female/female_giggle_2.ogg',
 			),
-			// @mod ADD END
+			// @mod ADDITION END
 		),
 	)
 

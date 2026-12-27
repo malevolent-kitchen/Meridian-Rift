@@ -215,13 +215,13 @@ export async function DreamMaker(
     Juke.logger.info('Using defines:', defines.join(', '));
   }
 
-  /* // @mod REMOVE START - PROC_OPTIMIZATIONS
+  /* // @mod REMOVAL START - PROC_OPTIMIZATIONS
   await runWithWarningChecks(dmPath, [
     ...defines.map((def) => `-D${def}`),
     dmeFile,
   ]);
-  */ // @mod REMOVE END
-  // @mod ADD START - PROC_OPTIMIZATIONS
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - PROC_OPTIMIZATIONS
   const flags = defines.filter(def => def !== 'DEPLOY_PROC_OPTIMIZATIONS');
   const compile = async (file: string) => {
     await runWithWarningChecks(dmPath, [...flags.map(def => '-D' + def), file]);
@@ -232,7 +232,7 @@ export async function DreamMaker(
   } else {
     await compile(dmeFile);
   }
-  // @mod ADD END
+  // @mod ADDITION END
 }
 
 type DDOptions = {

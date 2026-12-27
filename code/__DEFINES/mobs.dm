@@ -151,12 +151,12 @@
 #define BODYTYPE_GHOST (1<<8)
 /// Analagous to BODYSHAPE_DIGITIGRADE, though this one is not removed if the mob's shape changed
 #define BODYTYPE_DIGITIGRADE (1<<9)
-// @mod ADD START
+// @mod ADDITION START
 ///The limb is synthetic, this is for an additional surgery check.
 #define BODYTYPE_SYNTHETIC (1<<10)
 /// It's a ghoul limb, which is detachable
 #define BODYTYPE_GHOUL (1<<11)
-// @mod ADD END
+// @mod ADDITION END
 
 // Bodyshape defines for how things can be worn, i.e., what "shape" the mob sprite is
 ///The limb fits the human mold. This is not meant to be literal, if the sprite "fits" on a human, it is "humanoid", regardless of origin.
@@ -171,7 +171,7 @@
 #define BODYSHAPE_GOLEM (1<<4)
 ///The limb has a Cerulean (large fish) tail
 #define BODYSHAPE_CERULEAN (1<<5)
-// @mod ADD START
+// @mod ADDITION START
 ///The limb fits a modular custom shape
 #define BODYSHAPE_CUSTOM (1<<15)
 ///The limb causes shoes to no longer be displayed, useful for taurs.
@@ -194,7 +194,7 @@
 #define BODYSHAPE_TAUR_BIG_LEGS_ALL (BODYSHAPE_TAUR_BIG_LEGS|BODYSHAPE_TAUR_BIG_LEGS_STANCED)
 /// All-encompassing taur bodyshape flag
 #define BODYSHAPE_TAUR (BODYSHAPE_TAUR_GENERIC|BODYSHAPE_TAUR_SNAKE|BODYSHAPE_TAUR_PAW|BODYSHAPE_TAUR_HOOF|BODYSHAPE_TAUR_BIG_LEGS|BODYSHAPE_TAUR_BIG_LEGS_STANCED)
-// @mod ADD END
+// @mod ADDITION END
 
 /// Check to see if a bodypart limb can be bioscrambled
 #define BODYPART_CAN_BE_BIOSCRAMBLED(bodypart) ( \
@@ -523,13 +523,13 @@
 #define OFFSET_SUIT "suit"
 #define OFFSET_NECK "neck"
 #define OFFSET_HELD "held"
-#define OFFSET_ACCESSORY "accessory" // @mod ADD
-#define OFFSET_HAIR "hair" // @mod ADD - Akulas
+#define OFFSET_ACCESSORY "accessory" // @mod ADDITION
+#define OFFSET_HAIR "hair" // @mod ADDITION - Akulas
 
 //MINOR TWEAKS/MISC
 #define AGE_MIN 18 //youngest a character can be
 #define AGE_MAX 100 //oldest a character can be // @mod WAS - Increase max character age to 100: #define AGE_MAX 85 //oldest a character can be
-#define AGE_CHRONO_MAX 400 // @mod ADD - Chronological age
+#define AGE_CHRONO_MAX 400 // @mod ADDITION - Chronological age
 #define AGE_MINOR 18 // @mod WAS - We dont use these features, and its easier to just patch it from here.: #define AGE_MINOR 20 //legal age of space drinking and smoking
 #define WIZARD_AGE_MIN 30 //youngest a wizard can be
 #define APPRENTICE_AGE_MIN 29 //youngest an apprentice can be
@@ -652,9 +652,9 @@
 #define DEFIB_FAIL_BLACKLISTED (1<<9)
 #define DEFIB_NOGRAB_AGHOST (1<<10)
 #define DEFIB_FAIL_GOLEM (1<<11)
-// @mod ADD START
+// @mod ADDITION START
 #define DEFIB_FAIL_DNR (1<<12)
-// @mod ADD END
+// @mod ADDITION END
 
 // Bit mask of possible return values by can_defib that would result in a revivable patient
 #define DEFIB_REVIVABLE_STATES (DEFIB_FAIL_NO_HEART | DEFIB_FAIL_FAILING_HEART | DEFIB_FAIL_HUSK | DEFIB_FAIL_TISSUE_DAMAGE | DEFIB_FAIL_FAILING_BRAIN | DEFIB_FAIL_GOLEM | DEFIB_POSSIBLE)
@@ -864,18 +864,18 @@ GLOBAL_ALIST_INIT(human_heights_to_offsets, alist(
 	#define UNDER_HEAD_LAYER 6.1
 /// Facemask layer (gas masks, breath masks, etc.)
 #define FACEMASK_LAYER 7
-	// @mod ADD START - Headphones on the neck
+	// @mod ADDITION START - Headphones on the neck
 	/// Headphones worn on the neck with the band over hair - above hair, below facemasks
 	#define HEADPHONES_NECK_OVER_HAIR_LAYER 7.5
-	// @mod ADD END
+	// @mod ADDITION END
 /// Hair layer (mess with the fro and you got to go!)
 #define HAIR_LAYER 8
 	/// Special layer for rendering beneath hair, for special facemasks
 	#define BENEATH_HAIR_LAYER 8.1
-	// @mod ADD START - Headphones on the neck
+	// @mod ADDITION START - Headphones on the neck
 	/// Headphones worn on the neck with the band under hair - below hair, but above backpack straps
 	#define HEADPHONES_NECK_UNDER_HAIR_LAYER 8.5
-	// @mod ADD END
+	// @mod ADDITION END
 /// Back layer (for backpacks and equipment on your back)
 #define BACK_LAYER 9
 /// Neck layer (for wearing capes and bedsheets)
@@ -906,18 +906,18 @@ GLOBAL_ALIST_INIT(human_heights_to_offsets, alist(
 	#define BODYPARTS_HIGH_LAYER 17.5
 /// ID card layer
 #define ID_LAYER 18
-// @mod ADD START - cursed layers under clothing
+// @mod ADDITION START - cursed layers under clothing
 	#define BANDAGE_LAYER 18.1
 	#define NIPPLES_CLOTHING_LAYER 18.2
 	#define PENIS_CLOTHING_LAYER 18.3
 	#define VAGINA_CLOTHING_LAYER 18.4
 	#define ANUS_CLOTHING_LAYER 18.5
-// @mod ADD END
+// @mod ADDITION END
 /// Jumpsuit clothing layer
 #define UNIFORM_LAYER 19
 	/// The layer underneath the uniform
 	#define UNDER_UNIFORM_LAYER 19.1
-	// @mod ADD START
+	// @mod ADDITION START
 	#define UNDER_UNIFORM_SOCKS_LAYER 19.101
 	#define BREASTS_LAYER 19.3
 	#define PENIS_LAYER 19.4
@@ -925,7 +925,7 @@ GLOBAL_ALIST_INIT(human_heights_to_offsets, alist(
 	#define VAGINA_LAYER 19.6
 	#define ANUS_LAYER 19.7
 	#define BUTT_LAYER 19.8
-	// @mod ADD END
+	// @mod ADDITION END
 	/// Gauze specifically
 	#define GAUZE_LAYER 19.8
 	/// Damage indicators with overlays
@@ -958,14 +958,14 @@ GLOBAL_ALIST_INIT(human_heights_to_offsets, alist(
 #define EXTERNAL_FRONT "FRONT"
 #define EXTERNAL_ADJACENT "ADJ"
 #define EXTERNAL_BEHIND "BEHIND"
-// @mod ADD START - Customization
+// @mod ADDITION START - Customization
 /// Draws overlay on the BODY_FRONT_UNDER_CLOTHES
 #define EXTERNAL_FRONT_UNDER_CLOTHES "FRONT_UNDER"
 /// Draws overlay on the ABOVE_BODY_FRONT_HEAD_LAYER
 #define EXTERNAL_FRONT_OVER "FRONT_OVER"
 /// Draws overlay on the HEAD_LAYER, for things that need to be above hair but below hats.
 #define EXTERNAL_FRONT_ABOVE_HAIR "FRONT_OVER_HAIR"
-// @mod ADD END
+// @mod ADDITION END
 
 // Bitflags for external organs restylability
 #define EXTERNAL_RESTYLE_ALL ALL

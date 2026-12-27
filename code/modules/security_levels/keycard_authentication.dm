@@ -3,10 +3,10 @@ GLOBAL_DATUM_INIT(keycard_events, /datum/events, new)
 #define KEYCARD_RED_ALERT "Red Alert"
 #define KEYCARD_EMERGENCY_MAINTENANCE_ACCESS "Emergency Maintenance Access"
 #define KEYCARD_BSA_UNLOCK "Bluespace Artillery Unlock"
-// @mod ADD START
+// @mod ADDITION START
 #define KEYCARD_PIN_UNRESTRICT "Unrestrict Permit Firing Pins"
 #define KEYCARD_ENG_OVERRIDE "Engineering Override Access"
-// @mod ADD END
+// @mod ADDITION END
 
 #define ACCESS_GRANTING_COOLDOWN (30 SECONDS)
 
@@ -54,10 +54,10 @@ GLOBAL_DATUM_INIT(keycard_events, /datum/events, new)
 	data["red_alert"] = (SSsecurity_level.get_current_level_as_number() >= SEC_LEVEL_RED) ? 1 : 0
 	data["emergency_maint"] = GLOB.emergency_access
 	data["bsa_unlock"] = GLOB.bsa_unlock
-	// @mod ADD START
+	// @mod ADDITION START
 	data["permit_pins"] = (CONFIG_GET(flag/permit_pins) ? TRUE : FALSE)
 	data["eng_override"] = GLOB.force_eng_override
-	// @mod ADD END
+	// @mod ADDITION END
 	return data
 
 /obj/machinery/keycard_auth/ui_status(mob/user, datum/ui_state/state)
@@ -94,7 +94,7 @@ GLOBAL_DATUM_INIT(keycard_events, /datum/events, new)
 			if(!event_source)
 				sendEvent(KEYCARD_BSA_UNLOCK)
 				. = TRUE
-		// @mod ADD START
+		// @mod ADDITION START
 		if("pin_unrestrict")
 			if(!event_source)
 				sendEvent(KEYCARD_PIN_UNRESTRICT)
@@ -103,7 +103,7 @@ GLOBAL_DATUM_INIT(keycard_events, /datum/events, new)
 			if(!event_source)
 				sendEvent(KEYCARD_ENG_OVERRIDE)
 				. = TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 		if("give_janitor_access")
 			var/mob/living/living_user = usr
 			if(!living_user || !istype(living_user))
@@ -175,12 +175,12 @@ GLOBAL_DATUM_INIT(keycard_events, /datum/events, new)
 			make_maint_all_access()
 		if(KEYCARD_BSA_UNLOCK)
 			toggle_bluespace_artillery()
-		// @mod ADD START
+		// @mod ADDITION START
 		if(KEYCARD_PIN_UNRESTRICT)
 			toggle_permit_pins()
 		if(KEYCARD_ENG_OVERRIDE)
 			toggle_eng_override()
-		// @mod ADD END
+		// @mod ADDITION END
 
 /// Subtype which is stuck to a wall
 /obj/machinery/keycard_auth/wall_mounted
@@ -222,7 +222,7 @@ GLOBAL_VAR_INIT(emergency_access, FALSE)
 #undef KEYCARD_RED_ALERT
 #undef KEYCARD_EMERGENCY_MAINTENANCE_ACCESS
 #undef KEYCARD_BSA_UNLOCK
-// @mod ADD START
+// @mod ADDITION START
 #undef KEYCARD_PIN_UNRESTRICT
 #undef KEYCARD_ENG_OVERRIDE
-// @mod ADD END
+// @mod ADDITION END

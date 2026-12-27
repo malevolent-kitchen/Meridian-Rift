@@ -39,7 +39,7 @@ export const NtosMain = (props) => {
       }
       width={400}
       height={500}
-      // z // @mod REMOVE
+      // z // @mod REMOVAL
     >
       <NtosWindow.Content scrollable>
         {Boolean(

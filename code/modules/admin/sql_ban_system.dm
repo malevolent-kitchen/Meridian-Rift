@@ -217,11 +217,11 @@
 	<label class='inputlabel checkbox'>Applies to Admins
 	<input type='checkbox' id='applyadmins' name='applyadmins' value='1'[applies_to_admins ? " checked": ""]>
 	<div class='inputbox'></div></label>
-	<!-- @mod ADD START - SSYMPHONY -->
+	<!-- @mod ADDITION START - SSYMPHONY -->
 	[SSsymphony.enabled ? "<label class='inputlabel checkbox'>Community ban (all servers)\
 	<input type='checkbox' id='symphonycommunity' name='symphonycommunity' value='1'[edit_id ? " disabled" : " checked"]>\
 	<div class='inputbox'></div></label>" : ""]
-	<!-- @mod ADD END -->
+	<!-- @mod ADDITION END -->
 	<input type='submit' value='Submit'>
 	<br>
 	<div class='row'>
@@ -409,12 +409,12 @@
 				ROLE_TRAITOR,
 				ROLE_VOIDWALKER,
 				ROLE_WIZARD,
-				// @mod ADD START
+				// @mod ADDITION START
 				ROLE_BORER,
 				ROLE_ASSAULT_OPERATIVE,
-				// @mod ADD END
+				// @mod ADDITION END
 			),
-			// @mod ADD START - EXTRA_BANS
+			// @mod ADDITION START - EXTRA_BANS
 			"Nova Ban Options" = list(
 				BAN_PACIFICATION,
 				BAN_DONOTREVIVE,
@@ -428,7 +428,7 @@
 				BAN_LOOC,
 				BAN_ADMIN_NOTIFY,
 			),
-			// @mod ADD END - EXTRA_BANS
+			// @mod ADDITION END - EXTRA_BANS
 		)
 		for(var/department in long_job_lists)
 			output += "<div class='column'><label class='rolegroup long [ckey(department)]'><input type='checkbox' name='[department]' class='hidden' onClick='header_click_all_checkboxes(this)'>[department]</label><div class='content'>"
@@ -462,7 +462,7 @@
 	var/player_cid
 	var/use_last_connection = FALSE
 	var/applies_to_admins = FALSE
-	var/community_ban = FALSE // @mod ADD - SSYMPHONY
+	var/community_ban = FALSE // @mod ADDITION - SSYMPHONY
 	var/duration
 	var/interval
 	var/severity
@@ -503,10 +503,10 @@
 		error_state += "Use last connection was ticked, but neither IP nor CID was."
 	if(href_list["applyadmins"])
 		applies_to_admins = TRUE
-	// @mod ADD START - SSYMPHONY
+	// @mod ADDITION START - SSYMPHONY
 	if(href_list["symphonycommunity"])
 		community_ban = TRUE
-	// @mod ADD END
+	// @mod ADDITION END
 	switch(href_list["radioduration"])
 		if("permanent")
 			duration = null
@@ -657,11 +657,11 @@
 		))
 	if(!SSdbcore.MassInsert(format_table_name("ban"), sql_ban, warn = TRUE, special_columns = special_columns))
 		return
-	// @mod ADD START - SSYMPHONY
+	// @mod ADDITION START - SSYMPHONY
 	// Say so if it didn't take - our ban stands, the rest never hear.
 	if(community_ban && !symphony_request_community_ban(player_ckey, roles_to_ban, reason, duration, interval, admin_ckey))
 		to_chat(usr, span_boldwarning("The community-wide ban was NOT recorded. This server's ban still applies."))
-	// @mod ADD END
+	// @mod ADDITION END
 	var/target = ban_target_string(player_key, player_ip, player_cid)
 	var/msg = "has created a [isnull(duration) ? "permanent" : "temporary [time_message]"] [applies_to_admins ? "admin " : ""][is_server_ban ? "server ban" : "role ban from [roles_to_ban.len] roles"] for [target]."
 	log_admin_private("[kn] [msg][is_server_ban ? "" : " Roles: [roles_to_ban.Join(", ")]"] Reason: [reason]")
@@ -675,12 +675,12 @@
 	var/other_ban_notification = span_boldannounce("Another player sharing your IP or CID has been banned by [usr.client.key] from [is_server_ban ? "the server" : " Roles: [roles_to_ban.Join(", ")]"].\nReason: [reason]</span><br>[span_danger("This ban is [isnull(duration) ? "permanent." : "temporary, it will be removed in [time_message]."] The round ID is [GLOB.round_id].")]")
 
 	notify_all_banned_players(player_ckey, player_ip, player_cid, player_ban_notification, other_ban_notification, is_server_ban, applies_to_admins)
-	// @mod ADD START - EXTRA_BANS
+	// @mod ADDITION START - EXTRA_BANS
 	if(BAN_PACIFICATION in roles_to_ban)
 		var/client/C = GLOB.directory[player_ckey]
 		if(ismob(C.mob))
 			ADD_TRAIT(C.mob, TRAIT_PACIFISM, ROUNDSTART_TRAIT)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/datum/admin_help/linked_ahelp_ticket = admin_ticket_log(player_ckey, "[kna] [msg]", FALSE) // @mod WAS - Player ticket viewing: var/datum/admin_help/linked_ahelp_ticket = admin_ticket_log(player_ckey, "[kna] [msg]")
 

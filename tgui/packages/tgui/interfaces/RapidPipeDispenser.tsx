@@ -371,7 +371,7 @@ export function SmartPipeBlockSection(props) {
                 }
               />
             </Stack.Item>
-            <Stack.Item grow basis={0} /> {/* @mod ADD - MERIDIAN_UI */}
+            <Stack.Item grow basis={0} /> {/* @mod ADDITION - MERIDIAN_UI */}
           </Stack>
         </Stack.Item>
         <Stack.Item>
@@ -404,7 +404,7 @@ export function SmartPipeBlockSection(props) {
           </Stack>
         </Stack.Item>
         <Stack.Item>
-          {/* // @mod REMOVE START - MERIDIAN_UI
+          {/* // @mod REMOVAL START - MERIDIAN_UI
           <Button
             icon="arrow-down"
             selected={init_directions.south}
@@ -414,8 +414,8 @@ export function SmartPipeBlockSection(props) {
               })
             }
           />
-          @mod REMOVE END */}
-          {/* @mod ADD START - MERIDIAN_UI */}
+          @mod REMOVAL END */}
+          {/* @mod ADDITION START - MERIDIAN_UI */}
           <Stack>
             <Stack.Item grow basis={0} />
             <Stack.Item grow basis={0}>
@@ -431,7 +431,7 @@ export function SmartPipeBlockSection(props) {
             </Stack.Item>
             <Stack.Item grow basis={0} />
           </Stack>
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
         </Stack.Item>
       </Stack>
     </Section>

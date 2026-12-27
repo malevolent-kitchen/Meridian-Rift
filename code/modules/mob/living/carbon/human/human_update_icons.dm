@@ -98,20 +98,20 @@ There are several things that need to be remembered:
 		var/woman
 		var/female_sprite_flags = uniform.female_sprite_flags
 		//BEGIN SPECIES HANDLING
-		// @mod ADD START - Vox templates must precede generic digitigrade sprites.
+		// @mod ADDITION START - Vox templates must precede generic digitigrade sprites.
 		var/vox_icon_file
 		if(isvox(src) && (bodyshape & BODYSHAPE_CUSTOM))
 			vox_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_UNIFORM, uniform, src)
 			icon_file = vox_icon_file
 		var/species_icon_file = vox_icon_file // The sheet the species gave, which blood and rips are fitted to
-		// @mod ADD END
+		// @mod ADDITION END
 		if(!icon_file && digi && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION)) // @mod WAS: if(digi && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
 			icon_file = uniform.worn_icon_digi || DIGITIGRADE_UNIFORM_FILE // @mod WAS: icon_file = DIGITIGRADE_UNIFORM_FILE
-		// @mod ADD START - birbs
+		// @mod ADDITION START - birbs
 		else if(!icon_file && (bodyshape & BODYSHAPE_CUSTOM))
 			species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_UNIFORM, w_uniform, src) // Might have to refactor how this works eventually, maybe.
 			icon_file = species_icon_file
-		// @mod ADD END
+		// @mod ADDITION END
 		//Female sprites have lower priority than digitigrade sprites
 		var/chest_is_dimorphic
 		if(dna.species.sexes)
@@ -124,7 +124,7 @@ There are several things that need to be remembered:
 			icon_file = DEFAULT_UNIFORM_FILE
 			handled_by_bodyshape = FALSE
 
-		// @mod ADD START - Taur-friendly suits!
+		// @mod ADDITION START - Taur-friendly suits!
 		var/mutant_styles = NONE
 		if(bodyshape & BODYSHAPE_TAUR)
 			mutant_styles |= get_taur_mode()
@@ -143,15 +143,15 @@ There are several things that need to be remembered:
 				icon_file = mutant_styles & BODYSHAPE_TAUR_BIG_LEGS ? BIG_LEGS_UNIFORM_FILE : BIG_LEGS_STANCED_UNIFORM_FILE
 		else
 			uniform.worn_x_offset = 0
-		// @mod ADD END
+		// @mod ADDITION END
 
-		// @mod ADD START - Upper-only female shaping for digitigrade Vox, and for a Cerulean's tail as for taurs.
+		// @mod ADDITION START - Upper-only female shaping for digitigrade Vox, and for a Cerulean's tail as for taurs.
 		if(female_sprite_flags && ((vox_icon_file && digi) || (bodyshape & BODYSHAPE_CERULEAN)))
 			female_sprite_flags &= ~FEMALE_UNIFORM_FULL
 			female_sprite_flags |= FEMALE_UNIFORM_TOP_ONLY
-		// @mod ADD END
+		// @mod ADDITION END
 		//END SPECIES HANDLING
-		fit_worn_effects(uniform, handled_by_bodyshape ? species_icon_file : null, LOADOUT_ITEM_UNIFORM, BODY_ZONE_CHEST, OFFSET_ACCESSORY) // @mod ADD - Blood and rips on a species-shaped sprite
+		fit_worn_effects(uniform, handled_by_bodyshape ? species_icon_file : null, LOADOUT_ITEM_UNIFORM, BODY_ZONE_CHEST, OFFSET_ACCESSORY) // @mod ADDITION - Blood and rips on a species-shaped sprite
 		var/mutable_appearance/uniform_overlay = uniform.build_worn_icon(
 			default_layer = UNIFORM_LAYER,
 			default_icon_file = icon_file,
@@ -162,10 +162,10 @@ There are several things that need to be remembered:
 			bodyshape = vox_icon_file ? (bodyshape & ~BODYSHAPE_DIGITIGRADE) : bodyshape, // @mod WAS - Do not mask fitted Vox pants again: bodyshape = bodyshape,
 		)
 
-		// @mod ADD START - BULGE - A revealing cover is drawn with its lifted part cut away (bulge module).
+		// @mod ADDITION START - BULGE - A revealing cover is drawn with its lifted part cut away (bulge module).
 		if(organs_slot[ORGAN_SLOT_PENIS])
 			uniform_overlay = bulge_cut_worn(UNIFORM_LAYER, uniform_overlay)
-		// @mod ADD END
+		// @mod ADDITION END
 		apply_height(uniform_overlay, ENTIRE_BODY)
 		var/obj/item/bodypart/chest/my_chest = get_bodypart(BODY_ZONE_CHEST)
 		my_chest?.worn_uniform_offset?.apply_offset(uniform_overlay)
@@ -226,7 +226,7 @@ There are several things that need to be remembered:
 
 	var/icon_file = 'icons/mob/clothing/hands.dmi'
 
-	// @mod ADD START
+	// @mod ADDITION START
 	var/mutant_override = FALSE
 	var/species_icon_file
 	if(bodyshape & BODYSHAPE_CUSTOM)
@@ -235,7 +235,7 @@ There are several things that need to be remembered:
 			icon_file = species_icon_file
 			mutant_override = TRUE
 	fit_worn_effects(worn_item, species_icon_file, LOADOUT_ITEM_GLOVES, (species_icon_file && has_left_hand(check_disabled = FALSE)) ? BODY_ZONE_L_ARM : BODY_ZONE_R_ARM, OFFSET_HELD, vertical_only = TRUE)
-	// @mod ADD END
+	// @mod ADDITION END
 	var/mutable_appearance/gloves_overlay = gloves.build_worn_icon(default_layer = GLOVES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS: var/mutable_appearance/gloves_overlay = gloves.build_worn_icon(default_layer = GLOVES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 
 	var/feature_y_offset = 0
@@ -277,14 +277,14 @@ There are several things that need to be remembered:
 
 		var/icon_file = 'icons/mob/clothing/eyes.dmi'
 
-		// @mod ADD START
+		// @mod ADDITION START
 		var/mutant_override = FALSE
 		if(bodyshape & BODYSHAPE_CUSTOM)
 			var/species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_GLASSES, glasses, src)
 			if(species_icon_file)
 				icon_file = species_icon_file
 				mutant_override = TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mutable_appearance/glasses_overlay = glasses.build_worn_icon(default_layer = GLASSES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS: var/mutable_appearance/glasses_overlay = glasses.build_worn_icon(default_layer = GLASSES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(glasses_overlay, UPPER_BODY)
 		if(!mutant_override) my_head.worn_glasses_offset?.apply_offset(glasses_overlay) // @mod WAS: my_head.worn_glasses_offset?.apply_offset(glasses_overlay)
@@ -307,14 +307,14 @@ There are several things that need to be remembered:
 
 		var/icon_file = 'icons/mob/clothing/ears.dmi'
 
-		// @mod ADD START
+		// @mod ADDITION START
 		var/mutant_override = FALSE
 		if(bodyshape & BODYSHAPE_CUSTOM)
 			var/species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_EARS, ears, src)
 			if(species_icon_file)
 				icon_file = species_icon_file
 				mutant_override = TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mutable_appearance/ears_overlay = ears.build_worn_icon(default_layer = EARS_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS: var/mutable_appearance/ears_overlay = ears.build_worn_icon(default_layer = EARS_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(ears_overlay, UPPER_BODY)
 		if(!mutant_override) my_head.worn_ears_offset?.apply_offset(ears_overlay) // @mod WAS: my_head.worn_ears_offset?.apply_offset(ears_overlay)
@@ -333,7 +333,7 @@ There are several things that need to be remembered:
 
 		var/icon_file = 'icons/mob/clothing/neck.dmi'
 
-		// @mod ADD START
+		// @mod ADDITION START
 		var/mutant_override = FALSE
 		if(bodyshape & BODYSHAPE_CUSTOM)
 			var/species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_NECK, wear_neck, src)
@@ -344,15 +344,15 @@ There are several things that need to be remembered:
 		if((bodyshape & BODYSHAPE_SNOUTED) && (worn_item.supports_variations_flags & CLOTHING_SNOUTED_VARIATION) && worn_item.worn_icon_muzzled)
 			icon_file = worn_item.worn_icon_muzzled
 			mutant_override = TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mutable_appearance/neck_overlay = worn_item.build_worn_icon(default_layer = NECK_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS: var/mutable_appearance/neck_overlay = worn_item.build_worn_icon(default_layer = NECK_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(neck_overlay, ENTIRE_BODY)
 		var/obj/item/bodypart/chest/my_chest = get_bodypart(BODY_ZONE_CHEST)
 		my_chest?.worn_neck_offset?.apply_offset(neck_overlay)
-		// @mod ADD START
+		// @mod ADDITION START
 		if(!mutant_override)
 			my_chest?.worn_belt_offset?.apply_offset(neck_overlay)
-		// @mod ADD END
+		// @mod ADDITION END
 		overlays_standing[NECK_LAYER] = neck_overlay
 
 	apply_overlay(NECK_LAYER)
@@ -372,7 +372,7 @@ There are several things that need to be remembered:
 
 		var/icon_file = DEFAULT_SHOES_FILE
 
-		// @mod ADD START
+		// @mod ADDITION START
 		var/mutant_override = FALSE
 
 		// Fit Vox footwear before generic digitigrade handling.
@@ -394,7 +394,7 @@ There are several things that need to be remembered:
 				mutant_override = TRUE
 		if(bodyshape & BODYSHAPE_HIDE_SHOES)
 			return // We just don't want shoes that float if we're not displaying legs (useful for taurs, for now)
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = vox_icon_file ? (bodyshape & ~BODYSHAPE_DIGITIGRADE) : bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS - Preserve fitted Vox footwear: var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 
 		var/feature_y_offset = 0
@@ -435,7 +435,7 @@ There are several things that need to be remembered:
 
 		var/icon_file = 'icons/mob/clothing/head/default.dmi'
 
-		// @mod ADD START - This needs to be refactored.
+		// @mod ADDITION START - This needs to be refactored.
 		var/mutant_override = FALSE
 		var/species_icon_file
 		if(bodyshape & BODYSHAPE_CUSTOM)
@@ -447,7 +447,7 @@ There are several things that need to be remembered:
 			icon_file = worn_item.worn_icon_muzzled || SNOUTED_HEAD_FILE
 			mutant_override = TRUE
 		fit_worn_effects(worn_item, species_icon_file, LOADOUT_ITEM_HEAD, BODY_ZONE_HEAD, OFFSET_HEAD)
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mutable_appearance/head_overlay = head.build_worn_icon(default_layer = HEAD_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS: var/mutable_appearance/head_overlay = head.build_worn_icon(default_layer = HEAD_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(head_overlay, UPPER_BODY)
 		var/obj/item/bodypart/head/my_head = get_bodypart(BODY_ZONE_HEAD)
@@ -467,14 +467,14 @@ There are several things that need to be remembered:
 
 		var/icon_file = 'icons/mob/clothing/belt.dmi'
 
-		// @mod ADD START
+		// @mod ADDITION START
 		var/mutant_override = FALSE
 		if(bodyshape & BODYSHAPE_CUSTOM)
 			var/species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_BELT, belt, src)
 			if(species_icon_file)
 				icon_file = species_icon_file
 				mutant_override = TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mutable_appearance/belt_overlay = belt.build_worn_icon(default_layer = BELT_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS: var/mutable_appearance/belt_overlay = belt.build_worn_icon(default_layer = BELT_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(belt_overlay, ENTIRE_BODY)
 		var/obj/item/bodypart/chest/my_chest = get_bodypart(BODY_ZONE_CHEST)
@@ -495,7 +495,7 @@ There are several things that need to be remembered:
 
 		var/icon_file = DEFAULT_SUIT_FILE
 
-		// @mod ADD START
+		// @mod ADDITION START
 		var/mutant_override = FALSE
 		var/mutant_styles = NONE
 		if(bodyshape & BODYSHAPE_DIGITIGRADE)
@@ -523,7 +523,7 @@ There are several things that need to be remembered:
 		else
 			worn_item.worn_x_offset = 0
 		fit_worn_effects(worn_item, species_icon_file, LOADOUT_ITEM_SUIT, BODY_ZONE_CHEST, OFFSET_ACCESSORY)
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mutable_appearance/suit_overlay = wear_suit.build_worn_icon(default_layer = SUIT_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS: var/mutable_appearance/suit_overlay = wear_suit.build_worn_icon(default_layer = SUIT_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(suit_overlay, ENTIRE_BODY)
 		var/obj/item/bodypart/chest/my_chest = get_bodypart(BODY_ZONE_CHEST)
@@ -553,7 +553,7 @@ There are several things that need to be remembered:
 
 		var/icon_file = 'icons/mob/clothing/mask.dmi'
 
-		// @mod ADD START
+		// @mod ADDITION START
 		var/mutant_override = FALSE
 		var/species_icon_file
 		if(bodyshape & BODYSHAPE_CUSTOM)
@@ -565,7 +565,7 @@ There are several things that need to be remembered:
 			icon_file = worn_item.worn_icon_muzzled || SNOUTED_MASK_FILE
 			mutant_override = TRUE
 		fit_worn_effects(worn_item, species_icon_file, LOADOUT_ITEM_MASK, BODY_ZONE_HEAD, OFFSET_FACEMASK)
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mutable_appearance/mask_overlay = wear_mask.build_worn_icon(default_layer = FACEMASK_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS: var/mutable_appearance/mask_overlay = wear_mask.build_worn_icon(default_layer = FACEMASK_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(mask_overlay, UPPER_BODY)
 		if(!mutant_override) my_head.worn_mask_offset?.apply_offset(mask_overlay) // @mod WAS: my_head.worn_mask_offset?.apply_offset(mask_overlay)
@@ -583,14 +583,14 @@ There are several things that need to be remembered:
 
 		var/icon_file = 'icons/mob/clothing/back.dmi'
 
-		// @mod ADD START
+		// @mod ADDITION START
 		var/mutant_override = FALSE
 		if(bodyshape & BODYSHAPE_CUSTOM)
 			var/species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_MISC, back, src)
 			if(species_icon_file)
 				icon_file = species_icon_file
 				mutant_override = TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mutable_appearance/back_overlay = back.build_worn_icon(default_layer = BACK_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS: var/mutable_appearance/back_overlay = back.build_worn_icon(default_layer = BACK_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 		apply_height(back_overlay, ENTIRE_BODY)
 		var/obj/item/bodypart/chest/my_chest = get_bodypart(BODY_ZONE_CHEST)
@@ -600,14 +600,14 @@ There are several things that need to be remembered:
 
 /mob/living/carbon/human/get_held_overlays()
 	var/list/hands = list()
-	// @mod ADD START
+	// @mod ADDITION START
 	if(held_left)
 		held_left.overlays.Cut()
 		held_left.underlays.Cut()
 	if(held_right)
 		held_right.overlays.Cut()
 		held_right.underlays.Cut()
-	// @mod ADD END
+	// @mod ADDITION END
 	for(var/held_index in get_active_held_indexes())
 		var/obj/item/worn_item = get_item_for_held_index(held_index)
 
@@ -615,12 +615,12 @@ There are several things that need to be remembered:
 		var/mutable_appearance/hand_overlay = worn_item.build_worn_icon(default_layer = HANDS_LAYER, default_icon_file = icon_file, isinhands = held_index, bodyshape = bodyshape)
 		apply_height(hand_overlay, LOWER_BODY)
 		var/obj/item/bodypart/arm/held_in_hand = hand_bodyparts[held_index]
-		/* // @mod REMOVE START - Moved down below psionic holding, after an else block
+		/* // @mod REMOVAL START - Moved down below psionic holding, after an else block
 		held_in_hand?.held_hand_offset?.apply_offset(hand_overlay)
 
 		hands += hand_overlay
-		*/ // @mod REMOVE END
-		// @mod ADD START - Psionic holding
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Psionic holding
 		if(HAS_TRAIT(src, TRAIT_FLOATING_HELD) && held_index <= 2) // one hover holder per side, so extra hands hold normally
 			if(!held_left)
 				held_left = new(src)
@@ -681,7 +681,7 @@ There are several things that need to be remembered:
 		else
 			held_in_hand?.held_hand_offset?.apply_offset(hand_overlay)
 			hands += hand_overlay
-		// @mod ADD END
+		// @mod ADDITION END
 	return hands
 
 #define FEMALE_RELEVANT_BODYSHAPE (BODYSHAPE_DIGITIGRADE | BODYSHAPE_TAUR)
@@ -708,7 +708,7 @@ There are several things that need to be remembered:
 		if((bodyshapes_with_variations & BODYSHAPE_CERULEAN) || (supports_variations_flags & (CERULEAN_MASKING)))
 			return generate_cerulean_icons(base_icon, key, greyscale_colors, bodyshape)
 	if((bodyshape & BODYSHAPE_DIGITIGRADE) && (supports_variations_flags & CLOTHING_DIGITIGRADE_MASK) && !(supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION)) // @mod WAS: if((bodyshape & BODYSHAPE_DIGITIGRADE) && (supports_variations_flags & CLOTHING_DIGITIGRADE_MASK))
-		// @mod ADD START - BIG_LEGS
+		// @mod ADDITION START - BIG_LEGS
 		var/static/list/digitigrade_clothing_cache = list()
 		// Different runtime sprites can stringify to the same key.
 		var/index
@@ -717,12 +717,12 @@ There are several things that need to be remembered:
 			var/icon/cached = digitigrade_clothing_cache[index]
 			if(cached)
 				return icon(cached)
-		// @mod ADD END
+		// @mod ADDITION END
 		var/used_greyscale = greyscale_colors
 		if(isnull(used_greyscale) || length(SSgreyscale.ParseColorString(used_greyscale)) > 1)
 			used_greyscale = get_general_color(base_icon)
 
-		/* // @mod REMOVE START - BIG_LEGS
+		/* // @mod REMOVAL START - BIG_LEGS
 		var/index = "[key]-[type]-[used_greyscale]"
 		var/static/list/digitigrade_clothing_cache = list()
 		var/icon/resulting_icon = digitigrade_clothing_cache[index]
@@ -732,17 +732,17 @@ There are several things that need to be remembered:
 				stack_trace("[type] is set to generate a masked digitigrade icon, but generate_digitigrade_icons was not implemented (or error'd).")
 				return base_icon
 			digitigrade_clothing_cache[index] = fcopy_rsc(resulting_icon)
-		*/ // @mod REMOVE END
-		// @mod ADD START - BIG_LEGS
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - BIG_LEGS
 		var/icon/resulting_icon = generate_digitigrade_icons(base_icon, used_greyscale)
 		if(!resulting_icon)
 			stack_trace("[type] is set to generate a masked digitigrade icon, but generate_digitigrade_icons was not implemented (or error'd).")
 			return base_icon
 		if(index)
 			digitigrade_clothing_cache[index] = fcopy_rsc(resulting_icon)
-		// @mod ADD END
+		// @mod ADDITION END
 		return icon(resulting_icon)
-	// @mod ADD START - generated taur clothing icons
+	// @mod ADDITION START - generated taur clothing icons
 
 	var/taur_variation = GET_TAUR_VARIATION(src, bodyshape)
 	switch(taur_variation)
@@ -774,7 +774,7 @@ There are several things that need to be remembered:
 
 			return icon(resulting_icon)
 	return base_icon
-	// @mod ADD END
+	// @mod ADDITION END
 
 /**
  * Generates a digitigrade version of this item's worn icon
@@ -875,7 +875,7 @@ There are several things that need to be remembered:
 	bodyshape = NONE,
 )
 
-	// @mod ADD START - Taur-friendly uniforms and suits: pick a taur-fitted file if we have one
+	// @mod ADDITION START - Taur-friendly uniforms and suits: pick a taur-fitted file if we have one
 	if(!isinhands && isnull(override_file) && (bodyshape & BODYSHAPE_TAUR) && !(bodyshape & BODYSHAPE_TAUR_BIG_LEGS_ALL))
 		if((bodyshape & BODYSHAPE_TAUR_SNAKE) && worn_icon_taur_snake)
 			override_file = worn_icon_taur_snake
@@ -886,7 +886,7 @@ There are several things that need to be remembered:
 		if(override_file || !gets_cropped_on_taurs)
 			bodyshape &= ~BODYSHAPE_TAUR
 
-	// @mod ADD END
+	// @mod ADDITION END
 	//Find a valid icon_state from variables+arguments
 	var/t_state = override_state || (isinhands ? inhand_icon_state : worn_icon_state) || icon_state
 	//Find a valid icon file from variables+arguments
@@ -905,23 +905,23 @@ There are several things that need to be remembered:
 			greyscale_colors = greyscale_colors,
 			bodyshape = bodyshape,
 		)
-	//if(!isinhands && (bodyshapes_with_variations & bodyshape)) // @mod REMOVE
-	// @mod ADD START - three ways into get_bodyshape_icon()
+	//if(!isinhands && (bodyshapes_with_variations & bodyshape)) // @mod REMOVAL
+	// @mod ADDITION START - three ways into get_bodyshape_icon()
 	var/wants_big_legs_mask = (bodyshape & BODYSHAPE_TAUR_BIG_LEGS_ALL) && (supports_variations_flags & CLOTHING_BIG_LEGS_MASK)
 	if(!isinhands && ((bodyshapes_with_variations & bodyshape) || gets_cropped_on_taurs && (bodyshape & BODYSHAPE_TAUR) || wants_big_legs_mask))
-	// @mod ADD END
+	// @mod ADDITION END
 		building_icon = get_bodyshape_icon(
-			worn_state = t_state, // @mod ADD - BIG_LEGS
-			source_file = file2use, // @mod ADD - BIG_LEGS
+			worn_state = t_state, // @mod ADDITION - BIG_LEGS
+			source_file = file2use, // @mod ADDITION - BIG_LEGS
 			base_icon = building_icon || icon(file2use, t_state),
 			key = "[t_state]-[file2use]-[female_uniform]",
 			greyscale_colors = greyscale_colors,
 			bodyshape = bodyshape,
 		)
-	// @mod ADD START - FITNESS
+	// @mod ADDITION START - FITNESS
 	if(!isinhands)
 		building_icon = fit_worn_icon(src, building_icon, file2use, t_state, female_uniform, bodyshape)
-	// @mod ADD END
+	// @mod ADDITION END
 	if(building_icon)
 		draw_target = mutable_appearance(building_icon, layer = -layer2use)
 	else
@@ -931,10 +931,10 @@ There are several things that need to be remembered:
 	//eg: ammo counters, primed grenade flashes, etc.
 	var/list/worn_overlays = worn_overlays(draw_target, isinhands, file2use, bodyshape)
 	if(length(worn_overlays))
-		// @mod ADD START - FITNESS
+		// @mod ADDITION START - FITNESS
 		if(!isinhands)
 			fit_worn_glows(src, worn_overlays, file2use, t_state, bodyshape)
-		// @mod ADD END
+		// @mod ADDITION END
 		draw_target.overlays += worn_overlays
 	draw_target = color_atom_overlay(draw_target)
 
@@ -943,7 +943,7 @@ There are several things that need to be remembered:
 	var/mutable_appearance/standing = mutable_appearance(layer = -layer2use, appearance_flags = KEEP_TOGETHER)
 	standing.overlays += draw_target
 	var/list/separate_overlays = separate_worn_overlays(standing, draw_target, isinhands, file2use, bodyshape)
-	if(dirt_stain_slot) dirt_order_worn(src, separate_overlays) // @mod ADD - DIRT - The stain goes under dirt that landed after it
+	if(dirt_stain_slot) dirt_order_worn(src, separate_overlays) // @mod ADDITION - DIRT - The stain goes under dirt that landed after it
 	if(length(separate_overlays))
 		standing.overlays += separate_overlays
 	else // Don't nest overlays if there's nothing to nest against
@@ -970,7 +970,7 @@ There are several things that need to be remembered:
 		offsets.y = hand_offsets?.y
 
 	else
-		offsets.x = worn_x_offset // @mod ADD - Taur fullbody suits
+		offsets.x = worn_x_offset // @mod ADDITION - Taur fullbody suits
 		offsets.y = worn_y_offset
 
 	return offsets
@@ -1013,34 +1013,34 @@ There are several things that need to be remembered:
 		var/datum/sprite_accessory/clothing/underwear/undie_accessory = SSaccessories.underwear_list[underwear]
 		var/mutable_appearance/underwear_overlay = undie_accessory?.make_appearance(underwear_color, body_type, bodyshape, src) // @mod WAS: var/mutable_appearance/underwear_overlay = undie_accessory?.make_appearance(underwear_color, body_type, bodyshape)
 		if(underwear_overlay)
-			// @mod ADD START - BULGE - A revealing loincloth is drawn with its lifted flap cut away (bulge module).
+			// @mod ADDITION START - BULGE - A revealing loincloth is drawn with its lifted flap cut away (bulge module).
 			if(organs_slot[ORGAN_SLOT_PENIS])
 				underwear_overlay = bulge_cut_worn(BODY_LAYER, underwear_overlay)
-			// @mod ADD END
+			// @mod ADDITION END
 			. += underwear_overlay
 
-	// @mod ADD START - Bras
+	// @mod ADDITION START - Bras
 	if(bra && !(underwear_visibility & UNDERWEAR_HIDE_BRA))
 		var/datum/sprite_accessory/clothing/bra/bra_accessory = SSaccessories.bra_list[bra]
 		var/mutable_appearance/bra_overlay = bra_accessory?.make_appearance(bra_color, body_type, bodyshape, src)
 		if(bra_accessory)
 			. += bra_overlay
 
-	// @mod ADD END - Bras
+	// @mod ADDITION END - Bras
 	if(undershirt && !(underwear_visibility & UNDERWEAR_HIDE_SHIRT)) // @mod WAS: if(undershirt)
 		var/datum/sprite_accessory/clothing/undershirt/shirt_accessory = SSaccessories.undershirt_list[undershirt]
 		var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(undershirt_color, body_type, bodyshape, src) // @mod WAS: var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(undershirt_color, body_type, bodyshape) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(null, body_type, bodyshape)
 		if(shirt_overlay)
 			. += shirt_overlay
 
-	/* // @mod REMOVE START - Original TG sock handling
+	/* // @mod REMOVAL START - Original TG sock handling
 	if(socks && num_legs >= 2 && !(bodyshape & BODYSHAPE_DIGITIGRADE))
 		var/datum/sprite_accessory/clothing/socks/sock_accessory = SSaccessories.socks_list[socks]
 		var/mutable_appearance/socks_overlay = sock_accessory?.make_appearance(null, body_type, bodyshape)
 		if(socks_overlay)
 			. += socks_overlay
-	*/ // @mod REMOVE END
-	// @mod ADD START - Nova socks - digi supported
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Nova socks - digi supported
 	if(socks && num_legs >= 2 && !(underwear_visibility & UNDERWEAR_HIDE_SOCKS))
 		var/datum/mutant_bodypart/taur_body = dna.mutant_bodyparts[FEATURE_TAUR]
 		if(isnull(taur_body))
@@ -1048,7 +1048,7 @@ There are several things that need to be remembered:
 			var/mutable_appearance/socks_overlay = sock_accessory?.make_appearance(socks_color, body_type, bodyshape, src)
 			if(socks_overlay)
 				. += socks_overlay
-	// @mod ADD END
+	// @mod ADDITION END
 
 	return .
 
@@ -1163,11 +1163,11 @@ There are several things that need to be remembered:
 	var/static/icon/lenghten_torso_mask = wide_height_map('icons/effects/cut.dmi', "Cut3") // @mod WAS - FITNESS: var/static/icon/lenghten_torso_mask = icon('icons/effects/cut.dmi', "Cut3")
 	var/static/icon/lenghten_legs_mask = wide_height_map('icons/effects/cut.dmi', "Cut4") // @mod WAS - FITNESS: var/static/icon/lenghten_legs_mask = icon('icons/effects/cut.dmi', "Cut4")
 	var/static/icon/lenghten_arms_mask = wide_height_map('icons/effects/cut.dmi', "Cut5") // @mod WAS - FITNESS: var/static/icon/lenghten_arms_mask = icon('icons/effects/cut.dmi', "Cut5")
-	// @mod ADD START - FITNESS - A human torso stretches and shrinks below the pecs (fitness module.md, Height)
+	// @mod ADDITION START - FITNESS - A human torso stretches and shrinks below the pecs (fitness module.md, Height)
 	var/static/icon/human_cut_torso_mask = wide_height_map('modular_aphelion/modules/fitness/icons/height_cuts.dmi', "cut_torso")
 	var/static/icon/human_gnome_cut_torso_mask = wide_height_map('modular_aphelion/modules/fitness/icons/height_cuts.dmi', "gnome_cut_torso")
 	var/static/icon/human_lenghten_torso_mask = wide_height_map('modular_aphelion/modules/fitness/icons/height_cuts.dmi', "lengthen_torso")
-	// @mod ADD END
+	// @mod ADDITION END
 
 	appearance.remove_filter(list(
 		"Cut_Torso",
@@ -1336,17 +1336,17 @@ There are several things that need to be remembered:
 		if (islist(parsed_overlays[overlay])) // Nested overlay
 			overlay_x += parsed_overlays[overlay][SUB_OVERLAY_X_INDEX]
 			overlay_y += parsed_overlays[overlay][SUB_OVERLAY_Y_INDEX]
-		/* // @mod REMOVE START - WORN_EMISSIVES - appearances have no procs
+		/* // @mod REMOVAL START - WORN_EMISSIVES - appearances have no procs
 		cached_body_width = max(cached_body_width, overlay.get_cached_width())
 		cached_body_height = max(cached_body_height, overlay.get_cached_height())
-		*/ // @mod REMOVE END
-		// @mod ADD START - WORN_EMISSIVES - appearances have no procs
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - WORN_EMISSIVES - appearances have no procs
 		var/list/dimensions = isnull(overlay.icon) ? null : GLOB.owned_masked_leg_icon_dimensions[overlay.icon]
 		if(!isnull(overlay.icon) && isnull(dimensions))
 			dimensions = get_icon_dimensions(overlay.icon)
 		cached_body_width = max(cached_body_width, dimensions?["width"] || 0)
 		cached_body_height = max(cached_body_height, dimensions?["height"] || 0)
-		// @mod ADD END
+		// @mod ADDITION END
 		cached_body_min_x_offset = min(cached_body_min_x_offset, overlay_x)
 		cached_body_min_y_offset = min(cached_body_min_y_offset, overlay_y)
 		for (var/sub_overlay in overlay.overlays)

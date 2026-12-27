@@ -56,7 +56,7 @@
 	allow_duplicates = FALSE
 	enclosed_for_terrain = TRUE
 
-/* // @mod REMOVE START - MAPPING
+/* // @mod REMOVAL START - MAPPING
 /datum/map_template/ruin/lavaland/ash_walker
 	name = "Lava-Ruin Ash Walker Nest"
 	id = "ash-walker"
@@ -74,7 +74,7 @@
 	suffix = "lavaland_surface_syndicate_base1.dmm"
 	cost = 20
 	allow_duplicates = FALSE
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/map_template/ruin/lavaland/free_golem
 	name = "Lava-Ruin Free Golem Ship"

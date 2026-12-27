@@ -352,7 +352,7 @@
 	ACCESS_VIROLOGY, \
 	ACCESS_WEAPONS, \
 	ACCESS_XENOBIOLOGY, \
-	ACCESS_BARBER, /* @mod ADD */ \
+	ACCESS_BARBER, /* @mod ADDITION */ \
 )
 
 /// Command staff/secure accesses, think bridge/armoury, ai_upload, notably access to modify ID cards themselves. Do not use direct, access via SSid_access.get_flag_access_list(ACCESS_FLAG_COMMAND)
@@ -450,7 +450,7 @@
 	ACCESS_LIBRARY, \
 	ACCESS_SERVICE, \
 	ACCESS_THEATRE, \
-	ACCESS_BARBER,  /* @mod ADD - Barber */ \
+	ACCESS_BARBER,  /* @mod ADDITION - Barber */ \
 )
 /// Name for the Security region.
 #define REGION_SECURITY "Security"

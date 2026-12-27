@@ -184,7 +184,7 @@
 				"NNNNNNNNGGGGGGGGHH!",
 				";AAAAAAARRRGH!",
 			), forced = "hulk")
-		// @mod ADD START - addition of ability to remove taser electrode
+		// @mod ADDITION START - addition of ability to remove taser electrode
 		if(HAS_TRAIT(owner, TRAIT_BATON_RESISTANCE)) // If you have baton resistance while being tased, significantly decreases the stamina damage.
 			to_chat(owner, span_notice("You feel a slight shock, and attempt to shrug it off."))
 			stamina_per_second /= 4																 
@@ -193,7 +193,7 @@
 			to_chat(owner, span_notice("The electrode hits you, but it only tickles."))									 
 			stamina_per_second = 0																 
 			owner.remove_movespeed_modifier(/datum/movespeed_modifier/being_tased)
-		// @mod ADD END
+		// @mod ADDITION END
 	if(ishuman(owner))
 		var/mob/living/carbon/human/human_owner = owner
 		human_owner.force_say()
@@ -291,7 +291,7 @@
 		beam_type = /obj/effect/ebeam/reacting/electrodes,
 	)
 	RegisterSignal(tase_line, COMSIG_BEAM_ENTERED, PROC_REF(disrupt_tase))
-	// RegisterSignal(tase_line, COMSIG_QDELETING, PROC_REF(end_tase)) // @mod REMOVE - redraw deletes the beam, ending the tase, making the redraw useless and causing flaky CI
+	// RegisterSignal(tase_line, COMSIG_QDELETING, PROC_REF(end_tase)) // @mod REMOVAL - redraw deletes the beam, ending the tase, making the redraw useless and causing flaky CI
 	// moves the tase beam up or down if the target moves up or down
 	tase_line.RegisterSignal(owner, COMSIG_LIVING_SET_BODY_POSITION, TYPE_PROC_REF(/datum/beam, redrawing))
 
@@ -403,10 +403,10 @@
 	light_color = COLOR_YELLOW
 	light_power = 1
 	light_range = 1.5
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	// Shared emissives only, since a reused segment keeps its turf signals and light
 	allowed_reuse_flags = BEAM_REUSE_SHARED_EMISSIVES
-	// @mod ADD END
+	// @mod ADDITION END
 
 // movespeed mods
 /datum/movespeed_modifier/tasing_someone

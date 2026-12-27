@@ -131,10 +131,10 @@
 // Syndicate device disguised as a multitool; it will turn red when an AI camera is nearby.
 
 /obj/item/multitool/ai_detect
-	// @mod ADD START - Role-locked descriptions
+	// @mod ADDITION START - Role-locked descriptions
 	special_desc_requirement = EXAMINE_CHECK_SYNDICATE
 	special_desc = "A special sensor embedded stealthily into this device can detect and warn of nearby silicon activity and camera vision range."
-	// @mod ADD END
+	// @mod ADDITION END
 	apc_scanner = FALSE
 	/// How close the AI is to us
 	var/detect_state = PROXIMITY_NONE

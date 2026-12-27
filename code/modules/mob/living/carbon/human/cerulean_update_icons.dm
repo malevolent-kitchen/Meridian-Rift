@@ -14,20 +14,20 @@
 	if(cerulean_clothing_icon)
 		return icon(cerulean_clothing_icon)
 
-	/* // @mod REMOVE START - BIG_LEGS
+	/* // @mod REMOVAL START - BIG_LEGS
 	if(isnull(greyscale_colors) || length(SSgreyscale.ParseColorString(greyscale_colors)) > 1)
 		greyscale_colors = get_general_color(base_icon)
 
 	// if we are generating for modsuits, we need to run through a bespoke proc!
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 	var/obj/item/clothing/suit/mod/modsuit_item = src
-	// @mod ADD START - BIG_LEGS
+	// @mod ADDITION START - BIG_LEGS
 	var/is_modsuit = istype(modsuit_item)
 	// Cropping only removes pixels. MODsuits can also tint tail pieces.
 	if(is_modsuit || !(supports_variations_flags & CERULEAN_MASKING))
 		if(isnull(greyscale_colors) || length(SSgreyscale.ParseColorString(greyscale_colors)) > 1)
 			greyscale_colors = get_general_color(base_icon)
-	// @mod ADD END
+	// @mod ADDITION END
 	if(is_modsuit) // @mod WAS - BIG_LEGS: if(istype(modsuit_item))
 		cerulean_clothing_icon = modsuit_item.handle_cerulean_modsuit(base_icon, key, greyscale_colors, physique)
 	// go to work

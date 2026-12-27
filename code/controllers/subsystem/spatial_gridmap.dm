@@ -237,10 +237,10 @@ SUBSYSTEM_DEF(spatial_grid)
 /datum/controller/subsystem/spatial_grid/proc/orthogonal_range_search(atom/center, type, range)
 	var/turf/center_turf = get_turf(center)
 
-	// @mod ADD START - Lobby speech can arrive before this level's grid exists.
+	// @mod ADDITION START - Lobby speech can arrive before this level's grid exists.
 	if(center_turf.z > length(grids_by_z_level))
 		return list()
-	// @mod ADD END
+	// @mod ADDITION END
 	var/center_x = center_turf.x//used inside the macros
 	var/center_y = center_turf.y
 
@@ -582,7 +582,7 @@ SUBSYSTEM_DEF(spatial_grid)
 		return
 #endif
 
-	// @mod ADD START - Entered() or Exited() can delete a mover before Moved() transfers its grid contents.
+	// @mod ADDITION START - Entered() or Exited() can delete a mover before Moved() transfers its grid contents.
 	var/atom/grid_loc = to_remove.get_loc_before_move()
 	if(grid_loc != to_remove.loc)
 		var/turf/old_turf = get_turf(grid_loc)
@@ -591,7 +591,7 @@ SUBSYSTEM_DEF(spatial_grid)
 		// The interrupted move still finishes on the way to nullspace. It must not re-register the deleted mover.
 		to_remove.spatial_grid_key = null
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	var/datum/spatial_grid_cell/loc_cell = get_cell_of(to_remove)
 
 	if(loc_cell)

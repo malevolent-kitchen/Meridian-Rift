@@ -77,7 +77,7 @@
 
 	// Supply them with some patches to help out on their new assignment
 	var/obj/item/storage/medkit/civil_defense/comfort/stocked/disgust_killers = new() // @mod WAS - a custom deforest cheesekit filled with much better meds: var/obj/item/storage/pill_bottle/ondansetron/disgust_killers = new()
-	//disgust_killers.desc += " Best to take one when travelling to a planet's surface." // @mod REMOVE - remove extra blurb, unneeded
+	//disgust_killers.desc += " Best to take one when travelling to a planet's surface." // @mod REMOVAL - remove extra blurb, unneeded
 	if(quirk_holder.equip_to_storage(disgust_killers, ITEM_SLOT_BACK, indirect_action = TRUE, del_on_fail = TRUE))
 		to_chat(quirk_holder, span_info("You have[isnull(spacer_account) ? " " : " also "]been given a kit of symptom-alleviating autoinjectors to aid in adjusting to planetary gravity.")) // @mod WAS - rewords to make sense: to_chat(quirk_holder, span_info("You have[isnull(spacer_account) ? " " : " also "]been given some anti-emetic patches to assist in adjusting to planetary gravity."))
 

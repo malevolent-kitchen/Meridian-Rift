@@ -44,7 +44,7 @@ export const MedicalRecordView = (props) => {
 
   const {
     age,
-    chrono_age, // @mod ADD - Chronological age
+    chrono_age, // @mod ADDITION - Chronological age
     blood_type,
     crew_ref,
     dna,
@@ -57,10 +57,10 @@ export const MedicalRecordView = (props) => {
     name,
     quirk_notes,
     rank,
-    // @mod ADD START - RP Records
+    // @mod ADDITION START - RP Records
     past_general_records,
     past_medical_records,
-    // @mod ADD END
+    // @mod ADDITION END
     species,
   } = foundRecord;
 
@@ -122,7 +122,7 @@ export const MedicalRecordView = (props) => {
                 value={age}
               />
             </LabeledList.Item>
-            {/* @mod ADD START - Chronological age */}
+            {/* @mod ADDITION START - Chronological age */}
             <LabeledList.Item label="Chronological Age">
               <RestrictedInput
                 minValue={min_age}
@@ -137,7 +137,7 @@ export const MedicalRecordView = (props) => {
                 value={chrono_age}
               />
             </LabeledList.Item>
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END */}
             <LabeledList.Item label="Species">
               <EditableText
                 field="species"
@@ -265,7 +265,7 @@ export const MedicalRecordView = (props) => {
                 <Box key={index}>&#8226; {quirk}</Box>
               ))}
             </LabeledList.Item>
-            {/* @mod ADD START - RP Records (Not pretty but it's there) */}
+            {/* @mod ADDITION START - RP Records (Not pretty but it's there) */}
             <LabeledList.Item label="General Records">
               <Box maxWidth="100%" preserveWhitespace>
                 {past_general_records || 'N/A'}
@@ -276,7 +276,7 @@ export const MedicalRecordView = (props) => {
                 {past_medical_records || 'N/A'}
               </Box>
             </LabeledList.Item>
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END */}
           </LabeledList>
         </Section>
       </Stack.Item>

@@ -114,10 +114,10 @@
 		"mouse" = TRUE,
 		"rabbit" = TRUE,
 		"repairbot" = TRUE,
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		"kitten" = TRUE,
 		"puppy" = TRUE,
-		*/ // @mod REMOVE END
+		*/ // @mod REMOVAL END
 		"spider" = TRUE,
 	)
 
@@ -169,9 +169,9 @@
 /mob/living/silicon/pai/examine(mob/user)
 	. = ..()
 	. += "Its master ID string seems to be [(!master_name || emagged) ? "empty" : master_name]."
-	// @mod ADD START - CUSTOMIZATION
+	// @mod ADDITION START - CUSTOMIZATION
 	. += get_silicon_flavortext(user)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /mob/living/silicon/pai/Exited(atom/movable/gone, direction)
 	if(gone == atmos_analyzer)

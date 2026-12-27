@@ -571,7 +571,7 @@
 			continue
 
 		defenestrated.apply_damage(pick(4, 8), BRUTE, part, blocked = min(ARMOR_MAX_BLOCK, defenestrated.getarmor(part, MELEE)), sharpness = SHARP_POINTY, wound_bonus = 4, exposed_wound_bonus = 8, attacking_item = (shards.len ? shards[1] : "glass"))
-		var/obj/item/shard/top_shard = shards.len ? shards[1] : null // @mod ADD - The proc optimizer can't follow calls on shards[1]
+		var/obj/item/shard/top_shard = shards.len ? shards[1] : null // @mod ADDITION - The proc optimizer can't follow calls on shards[1]
 		if(prob(25 * shards.len) && top_shard.force_embed(defenestrated, part)) // @mod WAS: if(prob(25 * shards.len) && shards[1].force_embed(defenestrated, part))
 			shards -= shards[1]
 

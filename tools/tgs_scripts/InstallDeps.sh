@@ -9,10 +9,10 @@ has_sudo="$(command -v sudo)"
 has_ytdlp="$(command -v yt-dlp)"
 has_pip3="$(command -v pip3)"
 has_unzip="$(command -v unzip)"
-# @mod ADD START - Check the x86 linker runtime even on existing installs.
+# @mod ADDITION START - Check the x86 linker runtime even on existing installs.
 has_gcc="$(command -v gcc)"
 x86_startup_object="$(gcc -m32 -print-file-name=Scrt1.o 2>/dev/null)"
-# @mod ADD END
+# @mod ADDITION END
 set -e
 set -x
 
@@ -45,10 +45,10 @@ if ! [ -x "$has_cargo" ]; then
 	. ~/.profile
 fi
 
-# @mod ADD START - Keep the painting helper on its audited compiler without changing rust-g's default.
+# @mod ADDITION START - Keep the painting helper on its audited compiler without changing rust-g's default.
 ~/.cargo/bin/rustup toolchain install 1.89.0 --profile minimal
 ~/.cargo/bin/rustup target add --toolchain 1.89.0 i686-unknown-linux-gnu
-# @mod ADD END
+# @mod ADDITION END
 # install or update yt-dlp when not present, or if it is present with pip3,
 # which we assume was used to install it
 if ! [ -x "$has_ytdlp" ]; then

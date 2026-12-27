@@ -59,7 +59,7 @@ jobs:
     with:
       build_versions: ${{ needs.collect_data.outputs.required_build_versions }}
 
-  # @mod ADD START - PROC_OPTIMIZATIONS
+  # @mod ADDITION START - PROC_OPTIMIZATIONS
   setup_proc_optimizations:
     name: Compile deployment proc optimizations
     needs: start_gate
@@ -79,7 +79,7 @@ jobs:
       map_config: ${{ needs.collect_data.outputs.map_config }}
       max_required_byond_client: ${{ needs.collect_data.outputs.max_required_byond_client }}
 
-  # @mod ADD END
+  # @mod ADDITION END
   run_all_tests:
     name: Integration Tests
     needs: [collect_data, setup_build_artifacts]
@@ -99,14 +99,14 @@ jobs:
       default_max_required_byond_client: ${{ needs.collect_data.outputs.max_required_byond_client }}
 
   compare_screenshots:
-    # @mod REMOVE START
+    # @mod REMOVAL START
     # if: needs.collect_data.outputs.alternate_tests == '[]' || needs.run_alternate_tests.result == 'success'
-    # @mod REMOVE END
-    # @mod ADD START - A skipped alternate run must not skip the screenshots.
+    # @mod REMOVAL END
+    # @mod ADDITION START - A skipped alternate run must not skip the screenshots.
     if: >-
       !cancelled() && needs.run_all_tests.result == 'success' &&
       (needs.collect_data.outputs.alternate_tests == '[]' || needs.run_alternate_tests.result == 'success')
-    # @mod ADD END
+    # @mod ADDITION END
     needs: [collect_data, run_all_tests, run_alternate_tests]
     name: Compare Screenshot Tests
     uses: ./.github/workflows/compare_screenshots.yml
@@ -119,7 +119,7 @@ jobs:
         compare_screenshots,
         compile_all_maps,
         run_all_tests,
-        test_proc_optimizations, # @mod ADD - PROC_OPTIMIZATIONS
+        test_proc_optimizations, # @mod ADDITION - PROC_OPTIMIZATIONS
         run_alternate_tests,
         run_linters,
         check_navmap_bakes,

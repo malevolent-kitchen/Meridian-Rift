@@ -118,7 +118,7 @@
 			"category": "Testing",
 			"description": "Runs all unit tests, then shuts down.",
 		},
-		// @mod ADD START - PROC_OPTIMIZATIONS
+		// @mod ADDITION START - PROC_OPTIMIZATIONS
 		{
 			"id": "DEPLOY_PROC_OPTIMIZATIONS",
 			"define": "DEPLOY_PROC_OPTIMIZATIONS",
@@ -126,7 +126,7 @@
 			"category": "Performance",
 			"description": "Reduce memory use with proc aliases and global procs. Skip name lookups for direct callbacks. TGS enables these changes automatically.",
 		},
-		// @mod ADD END
+		// @mod ADDITION END
 		{
 			"id": "USE_BYOND_TRACY",
 			"define": "USE_BYOND_TRACY",

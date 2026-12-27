@@ -73,10 +73,10 @@ export const NanopaintSelectDialog = (props: NanopaintSelectDialogProps) => {
                       <Stack.Item key={i}>
                         <Button
                           width="100%"
-                          /* @mod ADD START - readable filenames */
+                          /* @mod ADDITION START - readable filenames */
                           ellipsis
                           tooltip={filePath}
-                          /* @mod ADD END */
+                          /* @mod ADDITION END */
                           selected={path === filePath && !pathLastPickedByInput}
                           className="NtosNanopaint__SelectDialog__EntryCell"
                           onClick={() => {

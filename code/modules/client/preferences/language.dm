@@ -8,7 +8,7 @@
 	var/list/bonus_languages = list(
 		/datum/language/spinwarder,
 		/datum/language/uncommon,
-		/datum/language/common, // @mod ADD - Lets you select common
+		/datum/language/common, // @mod ADDITION - Lets you select common
 	)
 
 /datum/preference/choiced/language/create_default_value()

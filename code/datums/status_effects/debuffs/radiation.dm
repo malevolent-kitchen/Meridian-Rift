@@ -145,7 +145,7 @@
 /datum/status_effect/irradiated/proc/bald() // @mod WAS - Avoid a second proc entry for this single type.: /datum/status_effect/irradiated/proc/go_bald()
 	owner.set_facial_hairstyle("Shaved", update = FALSE)
 	owner.set_hairstyle("Bald", update = FALSE)
-	astype(owner, /mob/living/carbon/human)?.remove_custom_hair(HEAD_HAIR|HEAD_FACIAL_HAIR) // @mod ADD - Custom hair falls out too
+	astype(owner, /mob/living/carbon/human)?.remove_custom_hair(HEAD_HAIR|HEAD_FACIAL_HAIR) // @mod ADDITION - Custom hair falls out too
 	owner.update_hair()
 
 /datum/status_effect/irradiated/proc/on_clean(datum/source, clean_types)

@@ -410,11 +410,11 @@ ADMIN_VERB(cmd_admin_pm_panel, R_NONE, "Admin PM", "Show a list of clients to PM
 		SEND_SOUND(recipient, sound('sound/effects/adminhelp.ogg'))
 		return TRUE
 
-	// @mod ADD START - ADMIN
+	// @mod ADDITION START - ADMIN
 	// Basically, if we realized that we shouldn't've been handling the ticket, let's bail. Otherwise, we just change who's handling it.
 	if(ticket && our_holder && !ticket.handle_issue())
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	// Ok if we're here, either this message is for an admin, or someone somehow figured out how to send a new message as a player
 	// First case well, first

@@ -15,9 +15,9 @@
 @include meta.load-css('~tgui-core/styles/all-atomic.scss');
 @include meta.load-css('~tgui-core/styles/all-themes.scss');
 
-// @mod ADD START - MERIDIAN_UI
+// @mod ADDITION START - MERIDIAN_UI
 @include meta.load-css('./meridianos');
-// @mod ADD END
+// @mod ADDITION END
 // Interfaces
 @include meta.load-css('./interfaces/Accounting.scss');
 @include meta.load-css('./interfaces/AlertModal.scss');
@@ -25,11 +25,11 @@
 @include meta.load-css('./interfaces/CrewManifest.scss');
 @include meta.load-css(
   './interfaces/CustomSpriteEditor.scss'
-); // @mod ADD
+); // @mod ADDITION
 @include meta.load-css(
   './interfaces/CustomSpriteMirror.scss'
-); // @mod ADD
-@include meta.load-css('./interfaces/Graffiti.scss'); // @mod ADD
+); // @mod ADDITION
+@include meta.load-css('./interfaces/Graffiti.scss'); // @mod ADDITION
 @include meta.load-css('./interfaces/Emojipedia.scss');
 @include meta.load-css('./interfaces/ExperimentConfigure.scss');
 @include meta.load-css('./interfaces/Fabricator.scss');
@@ -48,13 +48,13 @@
 @include meta.load-css('./interfaces/Orbit.scss');
 @include meta.load-css('./interfaces/Paper.scss');
 @include meta.load-css('./interfaces/PlantAnalyzer.scss');
-/* // @mod REMOVE START - MERIDIAN_UI
+/* // @mod REMOVAL START - MERIDIAN_UI
 @include meta.load-css('./interfaces/PreferencesMenu.scss');
-*/ // @mod REMOVE END
-// @mod ADD START - MERIDIAN_UI
+*/ // @mod REMOVAL END
+// @mod ADDITION START - MERIDIAN_UI
 @include meta.load-css('./meridianos/preferences.scss');
-// @mod ADD END
-@include meta.load-css('./interfaces/PowerMonitor.scss'); // @mod ADD - POWER_MONITOR
+// @mod ADDITION END
+@include meta.load-css('./interfaces/PowerMonitor.scss'); // @mod ADDITION - POWER_MONITOR
 @include meta.load-css('./interfaces/RequestManager.scss');
 @include meta.load-css('./interfaces/Roulette.scss');
 @include meta.load-css('./interfaces/Safe.scss');
@@ -69,27 +69,27 @@
 @include meta.load-css('./interfaces/AnomalyTower.scss');
 @include meta.load-css('./interfaces/CivCargoHoldTerminal.scss');
 @include meta.load-css('./interfaces/EventLogger.scss');
-// @mod ADD START
+// @mod ADDITION START
 @include meta.load-css('./interfaces/JobsAltTitles.scss');
 @include meta.load-css('./interfaces/JobSelection.scss');
 @include meta.load-css('./interfaces/ClockworkResearch.scss');
 @include meta.load-css('./interfaces/ClockworkSlab.scss');
 @include meta.load-css('./interfaces/LimbsPage.scss');
 @include meta.load-css('./themes/clockwork.scss');
-// @mod ADD END
+// @mod ADDITION END
 
 // Layouts
 @include meta.load-css('./layouts/Layout.scss');
 @include meta.load-css('./layouts/NtosHeader.scss');
 @include meta.load-css('./layouts/NtosWindow.scss');
-/* // @mod REMOVE START - MERIDIAN_UI
+/* // @mod REMOVAL START - MERIDIAN_UI
 @include meta.load-css('./layouts/TitleBar.scss');
-*/ // @mod REMOVE END
-// @mod ADD START - MERIDIAN_UI
+*/ // @mod REMOVAL END
+// @mod ADDITION START - MERIDIAN_UI
 @include meta.load-css('./meridianos/titlebar.scss');
-// @mod ADD END
+// @mod ADDITION END
 @include meta.load-css('./layouts/Window.scss');
-@include meta.load-css('./layouts/IconResourceNotice.scss'); // @mod ADD - ICON_MAP - tg #98320
+@include meta.load-css('./layouts/IconResourceNotice.scss'); // @mod ADDITION - ICON_MAP - tg #98320
 
 @include meta.load-css('~highlight.js/scss/a11y-dark.scss');
 

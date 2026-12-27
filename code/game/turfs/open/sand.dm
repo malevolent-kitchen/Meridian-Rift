@@ -13,13 +13,13 @@
 
 /turf/open/misc/beach/Initialize(mapload)
 	. = ..()
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	add_lazy_fishing(/datum/fish_source/sand)
-	*/ // @mod REMOVE END
-	// @mod ADD START - Intented into if block.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Intented into if block.
 	if (fishing_enabled)
 		add_lazy_fishing(/datum/fish_source/sand)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /turf/open/misc/beach/ex_act(severity, target)
 	if(fish_source)

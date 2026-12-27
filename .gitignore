@@ -4,7 +4,7 @@
 /config/dev_overrides.txt
 /config/dev_preferences.json
 /config/dev_preferences.json.updatebac
-# @mod ADD START
+# @mod ADDITION START
 # Private Nova artwork backup, staged separately from the source repository.
 /config/nova/paintings.json
 /config/nova/paintings/
@@ -18,7 +18,7 @@
 # Interactions are not stored on the repo
 /config/nova/interactions
 /config/item_music/
-# @mod ADD END
+# @mod ADDITION END
 
 #Ignore everything in datafolder and subdirectories
 /data/**/*
@@ -240,9 +240,9 @@ Temporary Items
 # Autowiki
 /tools/autowiki/node_modules
 
-# @mod ADD START - TGUI bundles
+# @mod ADDITION START - TGUI bundles
 /tgui/public/tgui-common.bundle.js
-# @mod ADD END
+# @mod ADDITION END
 
 # Built auxtools libraries and intermediate files
 aux*.dll

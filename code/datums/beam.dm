@@ -1,4 +1,4 @@
-// @mod ADD START - BEAMS
+// @mod ADDITION START - BEAMS
 /// Shared emissives list index for full-length segments. 1 to 31 are for the last segment, one for each length it can be cut to
 #define BEAM_FULL_SEGMENT_EMISSIVE_INDEX ICON_SIZE_Y
 /// Max visuals setups we keep a pool for
@@ -7,7 +7,7 @@
 #define BEAM_MAX_POOLED_VISUALS_PER_SETUP 4
 /// Covers an eight-tile diagonal. Longer lines keep separate sprites for visibility outside the middle tile's view.
 #define BEAM_MAX_STRIP_TILES 12
-// @mod ADD END
+// @mod ADDITION END
 
 /** # Beam Datum and Effect
  * **IF YOU ARE LAZY AND DO NOT WANT TO READ, GO TO THE BOTTOM OF THE FILE AND USE THAT PROC!**
@@ -32,21 +32,21 @@
 	var/icon
 	///icon state of the main segments of the beam
 	var/icon_state = ""
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	///Cache of the last segment's icon cut short to fit, "[icon]" -> icon_state -> icon per cut row (1 to 31). See get_terminal_icon_cut_at()
 	VAR_PRIVATE/static/list/cached_terminal_icons
-	// @mod ADD END
+	// @mod ADDITION END
 	///Our beam's alpha
 	var/alpha = 255
 	///The beam will qdel if it's longer than this many tiles.
 	var/max_distance = 0
 	///the objects placed in the elements list
 	var/beam_type = /obj/effect/ebeam
-	/* // @mod REMOVE START - BEAMS
+	/* // @mod REMOVAL START - BEAMS
 	///This is used as the visual_contents of beams, so you can apply one effect to this and the whole beam will look like that. never gets deleted on redrawing.
 	var/obj/effect/ebeam/visuals
-	*/ // @mod REMOVE END
-	// @mod ADD START - BEAMS
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - BEAMS
 	/// Shared by our segments. A finished beam can pass these visuals to the next beam with the same setup.
 	VAR_PRIVATE/obj/effect/ebeam/visuals
 	///TRUE while relay_clicks() has us registered on our visuals (see Destroy())
@@ -55,7 +55,7 @@
 	VAR_PRIVATE/visuals_setup_key
 	///Pooled visuals by setup key
 	VAR_PRIVATE/static/list/pooled_visuals_by_setup
-	// @mod ADD END
+	// @mod ADDITION END
 	///The color of the beam we're drawing.
 	var/beam_color
 	///If we use an emissive appearance, and if so, what type?
@@ -102,7 +102,7 @@
 	var/anim_start_time = 0
 	///Duration of the last animation, in deciseconds (matches the time= passed to animate()).
 	var/anim_duration = 0
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	///world.time our current Draw() started, null when not drawing. Stored as a time so if Draw() runtimes we're only stuck for the rest of that tick
 	VAR_PRIVATE/draw_start_time
 	///Something asked for a Draw() while we were already drawing, so we draw again once we're done
@@ -119,7 +119,7 @@
 	VAR_PRIVATE/reuse_flags = NONE
 	/// Middle segment showing the continuous sprite. All segments still participate in crossing checks.
 	VAR_PRIVATE/obj/effect/ebeam/strip_anchor
-	// @mod ADD END
+	// @mod ADDITION END
 
 /datum/beam/New(
 	origin,
@@ -163,12 +163,12 @@
  * Proc called by the atom Beam() proc. Sets up signals, and draws the beam for the first time.
  */
 /datum/beam/proc/Start()
-	/* // @mod REMOVE START - BEAMS
+	/* // @mod REMOVAL START - BEAMS
 	visuals = new beam_type()
 	set_up_effect(visuals, icon_state)
 	Draw()
-	*/ // @mod REMOVE END
-	// @mod ADD START - BEAMS
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - BEAMS
 	var/obj/effect/ebeam/segment_type = beam_type
 	reuse_flags = allowed_reuse_flags & initial(segment_type.allowed_reuse_flags)
 	// Take a pooled visuals from a finished beam with our setup (see Destroy()). Runtime icons and color matrices interpolate alike, so beams using them make their own
@@ -188,10 +188,10 @@
 	if(!visuals)
 		visuals = new beam_type()
 		set_up_effect(visuals, icon_state)
-	// @mod ADD END
+	// @mod ADDITION END
 	RegisterSignals(origin, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
-	// RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing)) // @mod REMOVE - BEAMS
-	// @mod ADD START - BEAMS
+	// RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing)) // @mod REMOVAL - BEAMS
+	// @mod ADDITION START - BEAMS
 	if(target != origin)
 		RegisterSignals(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(redrawing))
 	// A tool doesn't send movement signals when its holder moves.
@@ -201,7 +201,7 @@
 				RegisterSignal(holder, COMSIG_MOVABLE_MOVED, PROC_REF(redrawing))
 	// Placing a segment can move or delete either end on the first draw.
 	Draw()
-	// @mod ADD END
+	// @mod ADDITION END
 
 /**
  * Triggered by signals set up when the beam is set up. If it's still sane to create a beam, it removes the old beam, creates a new one. Otherwise it kills the beam.
@@ -215,21 +215,21 @@
 	SIGNAL_HANDLER
 	if(QDELING(src))
 		return
-	// if(QDELETED(origin) || QDELETED(target) || get_dist(origin, target) >= max_distance || origin.z != target.z) // @mod REMOVE - BEAMS
-	// @mod ADD START - BEAMS
+	// if(QDELETED(origin) || QDELETED(target) || get_dist(origin, target) >= max_distance || origin.z != target.z) // @mod REMOVAL - BEAMS
+	// @mod ADDITION START - BEAMS
 	var/turf/start = get_turf(origin)
 	var/turf/end = get_turf(target)
 	if(QDELETED(origin) || QDELETED(target) || ismovable(mover?.loc) || !start || !end || start.z != end.z || get_dist(start, end) >= max_distance)
-	// @mod ADD END
+	// @mod ADDITION END
 		qdel(src)
 		return
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	// Stop tracking a former holder unless the other end still needs it.
 	for(var/atom/holder = oldloc, ismovable(holder), holder = holder.loc)
 		if(holder == origin || holder == target || holder.contains(origin) || holder.contains(target))
 			break
 		UnregisterSignal(holder, COMSIG_MOVABLE_MOVED)
-	// @mod ADD END
+	// @mod ADDITION END
 	var/queued_time = 0
 	if(animate && istype(mover))
 		queued_time = ICON_SIZE_ALL / max(mover.glide_size, MIN_GLIDE_SIZE) * world.tick_lag
@@ -283,8 +283,8 @@
 
 /datum/beam/Destroy()
 	QDEL_LIST(elements)
-	// QDEL_NULL(visuals) // @mod REMOVE - BEAMS
-	// @mod ADD START - BEAMS
+	// QDEL_NULL(visuals) // @mod REMOVAL - BEAMS
+	// @mod ADDITION START - BEAMS
 	strip_anchor = null
 	// Our own relay holds them too, and the refcount below has to read 1
 	if(relaying_clicks)
@@ -296,14 +296,14 @@
 		visuals = null
 	else
 		QDEL_NULL(visuals)
-	// @mod ADD END
+	// @mod ADDITION END
 	UnregisterSignal(origin, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
 	UnregisterSignal(target, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
 	target = null
 	origin = null
 	return ..()
 
-// @mod ADD START - BEAMS
+// @mod ADDITION START - BEAMS
 /**
  * Relays clicks on our visuals to us as COMSIG_BEAM_CLICKED, so callers never need our visuals
  *
@@ -473,16 +473,16 @@
 		segment.add_overlay(BEAM_SEGMENT_EMISSIVE(segment, terminal_icon));\
 	}
 
-// @mod ADD END
+// @mod ADDITION END
 /**
  * Creates the beam effects and places them in a line from the origin to the target. Sets their rotation to make the beams face the target, too.
  */
 /datum/beam/proc/Draw(atom/movable/mover = null, atom/oldloc = null)
-	/* // @mod REMOVE START - BEAMS
+	/* // @mod REMOVAL START - BEAMS
 	if(SEND_SIGNAL(src, COMSIG_BEAM_BEFORE_DRAW) & BEAM_CANCEL_DRAW)
 		return
-	*/ // @mod REMOVE END
-	// @mod ADD START - BEAMS
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - BEAMS
 	// Placing a segment can move an endpoint. Finish this draw before handling that move.
 	if(draw_start_time == world.time)
 		redraw_requested_mid_draw = TRUE
@@ -497,7 +497,7 @@
 	// If draw_start_time is still set from an earlier tick, that Draw() runtimed and never finished, so we go ahead anyway
 	draw_start_time = world.time
 	redraw_requested_mid_draw = FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	var/animate_time = pending_animate_time
 	pending_animate_time = 0
 	if(!animate)
@@ -528,7 +528,7 @@
 	// Endpoints in absolute world-pixel coordinates.
 	var/vector/origin_world = vector(origin.x * ICON_SIZE_X + origin_px, origin.y * ICON_SIZE_Y + origin_py)
 	var/vector/target_world = vector(target.x * ICON_SIZE_X + target_px, target.y * ICON_SIZE_Y + target_py)
-	/* // @mod REMOVE START - BEAMS
+	/* // @mod REMOVAL START - BEAMS
 	var/vector/old_origin_world = vector(old_origin_x_f * ICON_SIZE_X + old_origin_px_f, old_origin_y_f * ICON_SIZE_Y + old_origin_py_f)
 	var/vector/old_target_world = vector(old_target_x_f * ICON_SIZE_X + old_target_px_f, old_target_y_f * ICON_SIZE_Y + old_target_py_f)
 
@@ -565,8 +565,8 @@
 	var/length = round(beam_delta.size)
 	var/old_length = round(old_beam_delta.size)
 	var/vector/old_beam_direction = vector(sin(old_angle), cos(old_angle))
-	*/ // @mod REMOVE END
-	// @mod ADD START - BEAMS
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - BEAMS
 	var/vector/beam_delta = target_world - origin_world
 	var/delta_x = beam_delta.x
 	var/delta_y = beam_delta.y
@@ -617,11 +617,11 @@
 				old_rot_matrix.Turn(old_angle)
 		else if(strip_tiles)
 			animate_time = 0
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/list/old_elements = elements
 	var/list/new_elements = list()
-	/* // @mod REMOVE START - BEAMS
+	/* // @mod REMOVAL START - BEAMS
 
 	for(N in 0 to length-1 step 32)
 		if(QDELETED(src))
@@ -694,8 +694,8 @@
 		if(emissive)
 			segment.add_overlay(emissive_appearance(terminal_icon ? terminal_icon : icon, terminal_icon ? "" : icon_state, segment, alpha = segment.alpha * emissive_alpha / 255, effect_type = emissive))
 
-	*/ // @mod REMOVE END
-	// @mod ADD START - BEAMS
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - BEAMS
 	// Use the shared emissives for our emissive setup if our types allow it, instead of building an emissive overlay for every segment every Draw()
 	if(!strip_tiles && emissive && (reuse_flags & BEAM_REUSE_SHARED_EMISSIVES))
 		var/origin_plane_offset = GET_TURF_PLANE_OFFSET(origin_turf)
@@ -828,12 +828,12 @@
 		QDEL_LIST(new_elements)
 		draw_start_time = null
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	elements = new_elements
 	// Fade out extra segments before deleting them so shrinking the beam does not pop the tail.
-	// var/old_count = length(old_elements) // @mod REMOVE - BEAMS
+	// var/old_count = length(old_elements) // @mod REMOVAL - BEAMS
 	var/new_count = length(new_elements)
-	/* // @mod REMOVE START - BEAMS
+	/* // @mod REMOVAL START - BEAMS
 	if(animate_time && old_count > new_count && progress >= 1)
 		for(var/i in 1 to new_count)
 			qdel(old_elements[i])
@@ -842,8 +842,8 @@
 			// Project the dying segment onto the new beam and clamp it to the tip.
 			var/proj_pos = clamp((i - 1) * ICON_SIZE_ALL + 16, 0, length)
 			var/vector/proj_world = origin_world + beam_direction * proj_pos
-	*/ // @mod REMOVE END
-	// @mod ADD START - BEAMS
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - BEAMS
 	if(strip_tiles)
 		show_strip(new_elements[ceil(new_count / 2)], strip_tiles, beam_length)
 		var/height = strip_tiles * ICON_SIZE_Y
@@ -863,7 +863,7 @@
 		var/vector/proj_world = origin_world + vector(sin_angle, cos_angle) * beam_length
 		for(var/old_index in new_count + 1 to old_count)
 			var/obj/effect/ebeam/dying = old_elements[old_index]
-	// @mod ADD END
+	// @mod ADDITION END
 			var/dying_world_x = dying.x * ICON_SIZE_X
 			var/dying_world_y = dying.y * ICON_SIZE_Y
 			var/target_px_anim = round(proj_world.x - dying_world_x, 1)
@@ -873,8 +873,8 @@
 				animate(dying, pixel_x = target_px_anim, pixel_y = target_py_anim, transform = rot_matrix, alpha = 0, time = animate_time, flags = ANIMATION_PARALLEL)
 			else
 				animate(dying, pixel_x = target_px_anim, pixel_y = target_py_anim, alpha = 0, time = animate_time, flags = ANIMATION_PARALLEL)
-			// QDEL_IN(dying, animate_time) // @mod REMOVE - BEAMS
-	// @mod ADD START - BEAMS
+			// QDEL_IN(dying, animate_time) // @mod REMOVAL - BEAMS
+	// @mod ADDITION START - BEAMS
 			fading_segments_to_delete[old_count - old_index + 1] = dying
 		QDEL_LIST_IN(fading_segments_to_delete, animate_time)
 	else if(reused_prefix || reused_old_segment_indexes)
@@ -882,15 +882,15 @@
 			if(!reused_old_segment_indexes?[old_index])
 				qdel(old_elements[old_index])
 		old_elements.Cut()
-	// @mod ADD END
+	// @mod ADDITION END
 	else
 		QDEL_LIST(old_elements)
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	// Deleting old segments can set off something that deletes the beam too, and then Destroy() already deleted the new ones
 	if(QDELETED(src))
 		draw_start_time = null
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	// Cache this draw's seed and destination so the next Draw() can lerp mid-animation.
 	anim_from_origin_x = old_origin_x_f
@@ -912,15 +912,15 @@
 	anim_start_time = world.time
 	anim_duration = animate_time
 	last_draw_valid = TRUE
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	draw_start_time = null
 	// Something asked for a Draw() while we were drawing, so draw again from where the ends are now
 	if(redraw_requested_mid_draw)
 		redraw_requested_mid_draw = FALSE
 		Draw()
-	// @mod ADD END
+	// @mod ADDITION END
 
-// @mod ADD START - BEAMS
+// @mod ADDITION START - BEAMS
 #undef BEAM_DECLARE_SEGMENT_POSITION
 #undef BEAM_PLACE_AND_ANIMATE_SEGMENT
 #undef BEAM_SEGMENT_EMISSIVE
@@ -983,7 +983,7 @@
 		pooled_visuals_by_setup.Cut(1, 2)
 	LAZYSET(pooled_visuals_by_setup, visuals_setup_key, list())
 
-// @mod ADD END
+// @mod ADDITION END
 /datum/beam/proc/set_up_effect(obj/effect/ebeam/beam_effect, effect_icon_state)
 	beam_effect.icon = icon
 	beam_effect.icon_state = effect_icon_state
@@ -1000,10 +1000,10 @@
 
 //for when you don't want each segment to look identital
 /datum/beam/varied
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	// Every segment rolls its own icon state, so we don't reuse old ones
 	allowed_reuse_flags = BEAM_REUSE_SHARED_EMISSIVES | BEAM_REUSE_POOLED_VISUALS
-	// @mod ADD END
+	// @mod ADDITION END
 	//how many variants do we have in addition to the unnumbered state we use as a base icon state and terminal segment
 	var/icon_state_variants = 1
 
@@ -1042,12 +1042,12 @@
 	blocks_emissive = EMISSIVE_BLOCK_NONE
 	var/emissive = TRUE
 	var/datum/beam/owner
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	///The shared emissive we're showing, if our beam uses shared emissives (see /datum/beam/var/shared_emissives)
 	var/mutable_appearance/shared_emissive
 	///Which BEAM_REUSE_* flags beams made of us can use. Subtypes inherit it, so drop what yours can't take (see the BEAM_REUSE_* defines in [code/__DEFINES/~aphelion_defines/beams.dm])
 	var/allowed_reuse_flags = BEAM_REUSE_ALL
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/effect/ebeam/Initialize(mapload, beam_owner)
 	owner = beam_owner
@@ -1068,10 +1068,10 @@
 
 /// A beam subtype used for advanced beams, to react to atoms entering the beam
 /obj/effect/ebeam/reacting
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	// A reused segment doesn't react to being placed again, and connect_loc holds on to our visuals so they can't be pooled. Subtypes can opt back in where it's safe for them
 	allowed_reuse_flags = NONE
-	// @mod ADD END
+	// @mod ADDITION END
 	/// If TRUE, atoms that exist in the beam's loc when inited count as "entering" the beam
 	var/react_on_init = FALSE
 
@@ -1131,7 +1131,7 @@
 
 /// For beams that might be from a held item.
 /datum/beam/held
-	allowed_reuse_flags = BEAM_REUSE_OLD_SEGMENTS | BEAM_REUSE_POOLED_VISUALS // @mod ADD - BEAMS
+	allowed_reuse_flags = BEAM_REUSE_OLD_SEGMENTS | BEAM_REUSE_POOLED_VISUALS // @mod ADDITION - BEAMS
 	// Is the fishing rod held in left side hand
 	var/lefthand = FALSE
 
@@ -1163,10 +1163,10 @@
 /datum/beam/held/Start()
 	update_offsets(origin.dir)
 	. = ..()
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	if(QDELETED(src))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	RegisterSignal(origin, COMSIG_ATOM_DIR_CHANGE, PROC_REF(handle_dir_change))
 
 /datum/beam/held/Destroy()
@@ -1237,10 +1237,10 @@
 	newbeam.inherit_glide(glide_seed, glide_time)
 	INVOKE_ASYNC(newbeam, TYPE_PROC_REF(/datum/beam/, Start))
 	return newbeam
-// @mod ADD START - BEAMS
+// @mod ADDITION START - BEAMS
 
 #undef BEAM_FULL_SEGMENT_EMISSIVE_INDEX
 #undef BEAM_MAX_SETUPS_WITH_POOLED_VISUALS
 #undef BEAM_MAX_POOLED_VISUALS_PER_SETUP
 #undef BEAM_MAX_STRIP_TILES
-// @mod ADD END
+// @mod ADDITION END

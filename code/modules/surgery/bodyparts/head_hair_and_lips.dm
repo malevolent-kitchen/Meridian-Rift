@@ -4,10 +4,10 @@
 	lip_style = target.lip_style
 	lip_color = target.lip_color
 	hairstyle = target.hairstyle
-	// @mod ADD START - Detached heads retain their paint
+	// @mod ADDITION START - Detached heads retain their paint
 	custom_hair = deep_copy_list(target.dna.custom_hair)
 	custom_facial_hair = deep_copy_list(target.dna.custom_facial_hair)
-	// @mod ADD END
+	// @mod ADDITION END
 	hair_alpha = target.hair_alpha ? target.hair_alpha : target_species.hair_alpha // @mod WAS - Customization - Hair alpha: hair_alpha = target_species.hair_alpha
 	hair_color = target.hair_color
 	facial_hairstyle = target.facial_hairstyle
@@ -25,7 +25,7 @@
 
 	if(HAS_TRAIT(target, TRAIT_USES_SKINTONES))
 		skin_tone = target.skin_tone
-		species_color = "" // @mod ADD
+		species_color = "" // @mod ADDITION
 	else if(HAS_TRAIT(target, TRAIT_MUTANT_COLORS))
 		skin_tone = ""
 		if(target_species.fixed_mut_color)
@@ -77,7 +77,7 @@
 	var/atom/location = loc || owner || src
 	var/image_dir = dropped ? SOUTH : null
 
-	// @mod ADD START - Blend before colour processing on this private icon.
+	// @mod ADDITION START - Blend before colour processing on this private icon.
 	var/icon/base_icon
 	var/icon/custom_paint = get_custom_hair_paint(sprite_accessory, "facial_hair")
 	var/legacy_paint = custom_paint && !custom_facial_hair["tint"] // Untinted paint is merged into the base.
@@ -87,7 +87,7 @@
 		base_icon = icon(sprite_accessory.icon, sprite_accessory.icon_state)
 	if(legacy_paint)
 		base_icon.Blend(custom_paint, ICON_OVERLAY)
-	// @mod ADD END
+	// @mod ADDITION END
 	// Overlay
 	var/image/facial_hair_overlay = base_icon ? image(base_icon, "", -HAIR_LAYER, dir = image_dir) : image(sprite_accessory.icon, sprite_accessory.icon_state, -HAIR_LAYER, dir = image_dir) // @mod WAS: var/image/facial_hair_overlay = image(sprite_accessory.icon, sprite_accessory.icon_state, -HAIR_LAYER, dir = image_dir)
 	facial_hair_overlay.alpha = facial_hair_alpha
@@ -107,14 +107,14 @@
 	//Gradients
 	var/facial_hair_gradient_style = get_hair_gradient_style(GRADIENT_FACIAL_HAIR_KEY)
 	if(facial_hair_gradient_style == SPRITE_ACCESSORY_NONE)
-		append_custom_hair_paint_overlays(., custom_paint, sprite_accessory, dropped, "facial_hair") // @mod ADD
+		append_custom_hair_paint_overlays(., custom_paint, sprite_accessory, dropped, "facial_hair") // @mod ADDITION
 		return .
 
 	var/facial_hair_gradient_color = get_hair_gradient_color(GRADIENT_FACIAL_HAIR_KEY)
 	var/image/facial_hair_gradient_overlay = get_gradient_overlay(base_icon || icon(sprite_accessory.icon, sprite_accessory.icon_state), -HAIR_LAYER, SSaccessories.facial_hair_gradients_list[facial_hair_gradient_style], facial_hair_gradient_color, dropped) // @mod WAS: var/image/facial_hair_gradient_overlay = get_gradient_overlay(icon(sprite_accessory.icon, sprite_accessory.icon_state), -HAIR_LAYER, SSaccessories.facial_hair_gradients_list[facial_hair_gradient_style], facial_hair_gradient_color, dropped)
 	if (facial_hair_alpha == 255)
 		. += facial_hair_gradient_overlay
-		append_custom_hair_paint_overlays(., custom_paint, sprite_accessory, dropped, "facial_hair") // @mod ADD
+		append_custom_hair_paint_overlays(., custom_paint, sprite_accessory, dropped, "facial_hair") // @mod ADDITION
 		return .
 
 	// If we have a gradient and hair alpha, we need to merge them into a single appearance by having a shared KEEP_TOGETHER holder
@@ -127,7 +127,7 @@
 	shared_holder.overlays += facial_hair_overlay
 	shared_holder.overlays += facial_hair_gradient_overlay
 	. += shared_holder
-	append_custom_hair_paint_overlays(., custom_paint, sprite_accessory, dropped, "facial_hair") // @mod ADD
+	append_custom_hair_paint_overlays(., custom_paint, sprite_accessory, dropped, "facial_hair") // @mod ADDITION
 	return .
 
 /// Used in constructing the hair overlays - handles just the hair on top of the head
@@ -138,21 +138,21 @@
 	var/image_dir = dropped ? SOUTH : null
 
 	var/datum/sprite_accessory/hair/hair_sprite_accessory = custom_sprite_hair_accessory() // @mod WAS: var/datum/sprite_accessory/hair/hair_sprite_accessory = SSaccessories.hairstyles_list[hairstyle]
-	// @mod ADD START - Custom hair paint
+	// @mod ADDITION START - Custom hair paint
 	var/icon/custom_paint = get_custom_hair_paint(hair_sprite_accessory)
 	var/list/all_hair_overlays = custom_hair_base_overlays(hair_sprite_accessory, custom_paint, image_dir)
 
-	// @mod ADD END
+	// @mod ADDITION END
 	for(var/image/hair_overlay, base_icon in all_hair_overlays) // @mod WAS: for(var/image/hair_overlay, base_icon in hair_sprite_accessory?.get_overlays(owner?.hair_masks, image_dir))
 		set_overlay_hair_color(hair_overlay, hair_color)
 		hair_overlay.alpha = hair_alpha
 		hair_overlay.pixel_z = hair_sprite_accessory.y_offset
-		// @mod ADD START - Species hair offset
+		// @mod ADDITION START - Species hair offset
 		if(LAZYFIND(owner?.dna?.species?.offset_features, OFFSET_HAIR))
 			hair_overlay.pixel_x += owner.dna.species.offset_features[OFFSET_HAIR][INDEX_W]
 			hair_overlay.pixel_z += owner.dna.species.offset_features[OFFSET_HAIR][INDEX_Z]
-		// @mod ADD END
-		var/icon/base_effect_icon = custom_paint && !custom_hair["tint"] && hair_overlay == all_hair_overlays[1] ? hair_sprite_accessory.get_cached_icon(owner?.hair_masks) : hair_overlay.icon // @mod ADD - Legacy paint owns separate directional masks.
+		// @mod ADDITION END
+		var/icon/base_effect_icon = custom_paint && !custom_hair["tint"] && hair_overlay == all_hair_overlays[1] ? hair_sprite_accessory.get_cached_icon(owner?.hair_masks) : hair_overlay.icon // @mod ADDITION - Legacy paint owns separate directional masks.
 		// Emissive blocker
 		if(blocks_emissive != EMISSIVE_BLOCK_NONE)
 			var/mutable_appearance/em_block = emissive_blocker(base_effect_icon, hair_overlay.icon_state, location, -HAIR_LAYER, alpha = hair_alpha) // @mod WAS: var/mutable_appearance/em_block = emissive_blocker(hair_overlay.icon, hair_overlay.icon_state, location, -HAIR_LAYER, alpha = hair_alpha)
@@ -163,7 +163,7 @@
 		// Offsets
 		worn_face_offset?.apply_offset(hair_overlay)
 		. += hair_overlay
-		// @mod ADD START - Emissive hair appearance
+		// @mod ADDITION START - Emissive hair appearance
 		var/mob/living/carbon/human/human_owner = owner
 		if(human_owner?.emissive_hair)
 			var/mutable_appearance/em_appear = emissive_appearance(base_effect_icon, hair_overlay.icon_state, location, layer = hair_overlay.layer, alpha = hair_alpha)
@@ -171,7 +171,7 @@
 				em_appear = image(em_appear, dir = SOUTH)
 			worn_face_offset?.apply_offset(em_appear)
 			. += em_appear
-		// @mod ADD END
+		// @mod ADDITION END
 		// Gradients
 		var/hair_gradient_style = get_hair_gradient_style(GRADIENT_HAIR_KEY)
 		if(hair_gradient_style == SPRITE_ACCESSORY_NONE)
@@ -180,11 +180,11 @@
 		var/hair_gradient_color = get_hair_gradient_color(GRADIENT_HAIR_KEY)
 		var/image/hair_gradient_overlay = get_gradient_overlay(base_icon, hair_overlay.layer, SSaccessories.hair_gradients_list[hair_gradient_style], hair_gradient_color, dropped)
 		hair_gradient_overlay.pixel_z = hair_sprite_accessory.y_offset
-		// @mod ADD START - Species hair offset
+		// @mod ADDITION START - Species hair offset
 		if(LAZYFIND(owner?.dna?.species?.offset_features, OFFSET_HAIR))
 			hair_gradient_overlay.pixel_w += owner.dna.species.offset_features[OFFSET_HAIR][INDEX_W]
 			hair_gradient_overlay.pixel_z += owner.dna.species.offset_features[OFFSET_HAIR][INDEX_Z]
-		// @mod ADD END
+		// @mod ADDITION END
 		if (hair_alpha == 255)
 			. += hair_gradient_overlay
 			continue
@@ -197,7 +197,7 @@
 		shared_holder.overlays += hair_overlay
 		shared_holder.overlays += hair_gradient_overlay
 		. += shared_holder
-	append_custom_hair_paint_overlays(., custom_paint, hair_sprite_accessory, dropped) // @mod ADD
+	append_custom_hair_paint_overlays(., custom_paint, hair_sprite_accessory, dropped) // @mod ADDITION
 	return .
 
 /// Helper for setting hair color of an overlay appropriately

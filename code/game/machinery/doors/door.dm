@@ -1,5 +1,5 @@
 ///Default wait until doors autoclose
-// #define DOOR_CLOSE_WAIT 60 // @mod REMOVE - Default wait until doors autoclose - moved to code/__DEFINES/~nova_defines/airlock.dm
+// #define DOOR_CLOSE_WAIT 60 // @mod REMOVAL - Default wait until doors autoclose - moved to code/__DEFINES/~nova_defines/airlock.dm
 /// Trait for checking if a mob is currently activating an unrestricted airlock open and thus has pressure pushes blocked
 #define TRAIT_UNRESTRICTED_AIRLOCK_OPENING "trait_unrestricted_airlock_opening"
 
@@ -500,13 +500,13 @@
 			if(glass)
 				playsound(loc, 'sound/effects/glass/glasshit.ogg', 90, TRUE)
 			else if(damage_amount)
-				//playsound(loc, 'sound/items/weapons/smash.ogg', 50, TRUE) // @mod REMOVE
-				// @mod ADD START - CREDITS TO WHITEDREAM(valtos)
+				//playsound(loc, 'sound/items/weapons/smash.ogg', 50, TRUE) // @mod REMOVAL
+				// @mod ADDITION START - CREDITS TO WHITEDREAM(valtos)
 				playsound(src, pick('modular_nova/master_files/sound/effects/metalblock1.wav', 'modular_nova/master_files/sound/effects/metalblock2.wav', \
 									'modular_nova/master_files/sound/effects/metalblock3.wav', 'modular_nova/master_files/sound/effects/metalblock4.wav', \
 									'modular_nova/master_files/sound/effects/metalblock5.wav', 'modular_nova/master_files/sound/effects/metalblock6.wav', \
 									'modular_nova/master_files/sound/effects/metalblock7.wav', 'modular_nova/master_files/sound/effects/metalblock8.wav'), 50, TRUE)
-				// @mod ADD END
+				// @mod ADDITION END
 			else
 				playsound(src, 'sound/items/weapons/tap.ogg', 50, TRUE)
 		if(BURN)
@@ -609,7 +609,7 @@
 	set_opacity(FALSE)
 	operating = FALSE
 	air_update_turf(TRUE, FALSE)
-	opening_draft(opener) // @mod ADD - VINDE
+	opening_draft(opener) // @mod ADDITION - VINDE
 	if(autoclose)
 		autoclose_in(DOOR_CLOSE_WAIT)
 	return TRUE
@@ -791,5 +791,5 @@
 		return ..()
 	return ..(0)
 
-//#undef DOOR_CLOSE_WAIT // @mod REMOVE - moved to code/__DEFINES/~nova_defines/airlock.dm
+//#undef DOOR_CLOSE_WAIT // @mod REMOVAL - moved to code/__DEFINES/~nova_defines/airlock.dm
 #undef TRAIT_UNRESTRICTED_AIRLOCK_OPENING

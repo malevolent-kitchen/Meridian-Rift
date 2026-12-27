@@ -37,10 +37,10 @@
 	if(istype(local_turf))
 		if(islava(local_turf))
 			environment_temperature = 5000 //Yuck
-		// @mod ADD START
+		// @mod ADDITION START
 		else if (local_turf.liquids && local_turf.liquids.liquid_state >= LIQUID_STATE_FOR_HEAT_EXCHANGERS)
 			environment_temperature = local_turf.liquids.temp
-		// @mod ADD END
+		// @mod ADDITION END
 		else if(local_turf.blocks_air)
 			environment_temperature = local_turf.temperature
 		else

@@ -186,7 +186,7 @@
 		span_notice("You wipe off [target]'s lipstick."))
 	target.update_lips(null)
 
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
 /obj/item/razor
 	name = "electric razor"
 	desc = "The latest and greatest power razor born from the science of shaving."
@@ -338,7 +338,7 @@
 					shave(human_target, location)
 				return
 	return ..()
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /obj/item/razor/surgery
 	name = "surgical razor"

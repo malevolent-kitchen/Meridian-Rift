@@ -14,7 +14,7 @@
 	if (value == "Random")
 		return uni_icon('icons/effects/random_spawners.dmi', "questionmark")
 	else
-		var/obj/item/clothing/glasses/selected_type = GLOB.nearsighted_glasses[value] // @mod ADD
+		var/obj/item/clothing/glasses/selected_type = GLOB.nearsighted_glasses[value] // @mod ADDITION
 		return uni_icon(selected_type::icon, selected_type::icon_state) // @mod WAS: return uni_icon('icons/obj/clothing/glasses.dmi', "glasses_[LOWER_TEXT(value)]")
 
 /datum/preference/choiced/glasses/is_accessible(datum/preferences/preferences)

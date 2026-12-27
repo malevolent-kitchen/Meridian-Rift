@@ -1,4 +1,4 @@
-/* // @mod REMOVE START - REPLACED BY /datum/preference/choiced/mutant_choice/pod_hair IN mutant_parts.dm
+/* // @mod REMOVAL START - REPLACED BY /datum/preference/choiced/mutant_choice/pod_hair IN mutant_parts.dm
 /datum/preference/choiced/species_feature/pod_hair
 	savefile_key = "feature_pod_hair"
 	savefile_identifier = PREFERENCE_CHARACTER
@@ -21,4 +21,4 @@
 	icon_with_hair.blend_color(COLOR_GREEN, ICON_MULTIPLY)
 
 	return icon_with_hair
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END

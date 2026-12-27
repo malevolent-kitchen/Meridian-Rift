@@ -1,21 +1,21 @@
-/* // @mod REMOVE START - LOBBY_MENU_REWORK - ORIGINAL imports
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK - ORIGINAL imports
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Tooltip } from 'tgui-core/components';
 import { assetMap } from './assets';
 import { playCollapseSound, playExpandSound, playSelectSound } from './audio';
 
-*/ // @mod REMOVE END
-// @mod ADD START - LOBBY_MENU_REWORK
+*/ // @mod REMOVAL END
+// @mod ADDITION START - LOBBY_MENU_REWORK
 import { useCallback, useEffect, useReducer } from 'react'; // @mod WAS - MERIDIAN_UI: import { useEffect, useReducer } from 'react';
-// @mod ADD START - MERIDIAN_UI
+// @mod ADDITION START - MERIDIAN_UI
 import type { MeridianBaseThemeId } from 'tgui/constants/theme';
 import type { MeridianLobbyState } from './AphelionLobbyMenu';
-// @mod ADD END
+// @mod ADDITION END
 import { AphelionLobbyMenu } from './AphelionLobbyMenu';
 import type { StartupMessage, StartupStatus } from './components/BootTerminal';
 import type { StationTrait } from './components/StationTraitList';
-// @mod ADD END
-/* // @mod REMOVE START - LOBBY_MENU_REWORK - moved to components/StationTraitList.tsx
+// @mod ADDITION END
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK - moved to components/StationTraitList.tsx
 type StationTrait = {
   ref: string;
   name: string;
@@ -23,7 +23,7 @@ type StationTrait = {
   iconState: string;
   overlays: string[];
 };
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 export type ServerState = MeridianLobbyState &
   StartupStatus & {
@@ -51,7 +51,7 @@ export type ServerState = MeridianLobbyState &
     overflowJob: string | null;
     traitFeedback: string | null;
     transparent: boolean;
-    // @mod ADD START - LOBBY_MENU_REWORK - Aphelion's own lobby content
+    // @mod ADDITION START - LOBBY_MENU_REWORK - Aphelion's own lobby content
     notice: string | null;
     latejoinQueue: string | number;
     characterName: string;
@@ -60,44 +60,44 @@ export type ServerState = MeridianLobbyState &
     startupMessages: StartupMessage[];
     progressCurrent: number;
     progressTotal: number;
-    // @mod ADD END
+    // @mod ADDITION END
   };
 
-/* // @mod REMOVE START - LOBBY_MENU_REWORK - isCollapsed dropped along with the shutter/collapse feature
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK - isCollapsed dropped along with the shutter/collapse feature
 type LobbyState = {
   isCollapsed: boolean;
   serverState: ServerState | null;
 };
-*/ // @mod REMOVE END
-// @mod ADD START - LOBBY_MENU_REWORK
+*/ // @mod REMOVAL END
+// @mod ADDITION START - LOBBY_MENU_REWORK
 type LobbyState = {
   serverState: ServerState | null;
 };
-// @mod ADD END
+// @mod ADDITION END
 
-/* // @mod REMOVE START - LOBBY_MENU_REWORK
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK
 type LobbyAction =
   | { type: 'serverInit'; payload: ServerState }
   | { type: 'serverUpdate'; payload: Partial<ServerState> }
   | { type: 'setCollapsed'; collapsed: boolean };
-*/ // @mod REMOVE END
-// @mod ADD START - LOBBY_MENU_REWORK
+*/ // @mod REMOVAL END
+// @mod ADDITION START - LOBBY_MENU_REWORK
 type LobbyAction =
   | { type: 'serverInit'; payload: ServerState }
   | { type: 'serverUpdate'; payload: Partial<ServerState> };
-// @mod ADD END
+// @mod ADDITION END
 
-/* // @mod REMOVE START - LOBBY_MENU_REWORK
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK
 const DEFAULT_STATE: LobbyState = {
   isCollapsed: false,
   serverState: null,
 };
-*/ // @mod REMOVE END
-// @mod ADD START - LOBBY_MENU_REWORK
+*/ // @mod REMOVAL END
+// @mod ADDITION START - LOBBY_MENU_REWORK
 const DEFAULT_STATE: LobbyState = {
   serverState: null,
 };
-// @mod ADD END
+// @mod ADDITION END
 
 function lobbyReducer(state: LobbyState, action: LobbyAction): LobbyState {
   switch (action.type) {
@@ -109,16 +109,16 @@ function lobbyReducer(state: LobbyState, action: LobbyAction): LobbyState {
         ...state,
         serverState: { ...state.serverState, ...action.payload },
       };
-    /* // @mod REMOVE START - LOBBY_MENU_REWORK
+    /* // @mod REMOVAL START - LOBBY_MENU_REWORK
     case 'setCollapsed':
       return { ...state, isCollapsed: action.collapsed };
-    */ // @mod REMOVE END
+    */ // @mod REMOVAL END
     default:
       return state;
   }
 }
 
-/* // @mod REMOVE START - LOBBY_MENU_REWORK - APNG flick/icon helper machinery for tg's sprite buttons, no longer needed
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK - APNG flick/icon helper machinery for tg's sprite buttons, no longer needed
 function sendAction(action: string, payload?: Record<string, unknown>) {
   Byond.sendMessage('action', { action, ...payload });
 }
@@ -336,9 +336,9 @@ function getLobbyScale(): number {
     document.documentElement.style.getPropertyValue('--lobby-scale') || '1',
   );
 }
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
-/* // @mod REMOVE START - LOBBY_MENU_REWORK - the entire component body, replaced below
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK - the entire component body, replaced below
 export function LobbyMenu() {
   const [state, dispatch] = useReducer(lobbyReducer, DEFAULT_STATE);
   const [animating, setAnimating] = useState(false);
@@ -722,8 +722,8 @@ export function LobbyMenu() {
     </div>
   );
 }
-*/ // @mod REMOVE END
-// @mod ADD START - LOBBY_MENU_REWORK
+*/ // @mod REMOVAL END
+// @mod ADDITION START - LOBBY_MENU_REWORK
 export function LobbyMenu() {
   const [state, dispatch] = useReducer(lobbyReducer, DEFAULT_STATE);
   const serverState = state.serverState;
@@ -745,27 +745,27 @@ export function LobbyMenu() {
     );
   }, [serverState?.transparent]);
 
-  // @mod ADD START - MERIDIAN_UI
+  // @mod ADDITION START - MERIDIAN_UI
   const setMeridianTheme = useCallback((theme: MeridianBaseThemeId) => {
     dispatch({ type: 'serverUpdate', payload: { meridianTheme: theme } });
     Byond.sendMessage('setMeridianTheme', { theme });
   }, []);
 
-  // @mod ADD END
+  // @mod ADDITION END
   if (!serverState) {
     return null;
   }
 
-  /* // @mod REMOVE START - MERIDIAN_UI
+  /* // @mod REMOVAL START - MERIDIAN_UI
   return <AphelionLobbyMenu serverState={serverState} />;
-  */ // @mod REMOVE END
-  // @mod ADD START - MERIDIAN_UI
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - MERIDIAN_UI
   return (
     <AphelionLobbyMenu
       onMeridianThemeChange={setMeridianTheme}
       serverState={serverState}
     />
   );
-  // @mod ADD END
+  // @mod ADDITION END
 }
-// @mod ADD END
+// @mod ADDITION END

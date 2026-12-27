@@ -463,12 +463,12 @@
 			mood_screen_object.color = "#f15d36"
 
 	if (!conflicting_moodies.len) // there's no special icons, use the normal icon states
-		// @mod ADD START - ALEXITHYMIA
+		// @mod ADDITION START - ALEXITHYMIA
 		if(HAS_TRAIT(mob_parent, TRAIT_MOOD_NOEXAMINE))
 			mood_screen_object.icon_state = "mood5"
 			mood_screen_object.color = "#4b96c4"
 			return
-		// @mod ADD END
+		// @mod ADDITION END
 		mood_screen_object.icon_state = "mood[mood_level]"
 		return
 
@@ -592,11 +592,11 @@
 				msg += "[span_boldnicegreen("I feel amazing!")]<br>"
 			if(MOOD_LEVEL_HAPPY4)
 				msg += "[span_boldnicegreen("I love life!")]<br>"
-	// @mod ADD START
+	// @mod ADDITION START
 	else
 		msg += span_notice("My current mood: ") //Short term
 		msg += "[span_notice("No clue.")]\n"
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/list/additional_lines = list()
 	SEND_SIGNAL(user, COMSIG_CARBON_MOOD_CHECK, additional_lines)
@@ -604,10 +604,10 @@
 		msg += "[additional_lines.Join("<br>")]<br>"
 
 	msg += "[span_notice("Moodlets:")]<br>"//All moodlets
-	// @mod ADD START
+	// @mod ADDITION START
 	msg += get_alcohol_processing(user)
 	msg += get_drunk_mood(user)
-	// @mod ADD END
+	// @mod ADDITION END
 	if(mood_events.len && !HAS_TRAIT(user, TRAIT_MOOD_NOEXAMINE)) // @mod WAS: if(mood_events.len)
 		for(var/category in mood_events)
 			var/datum/mood_event/event = mood_events[category]
@@ -743,13 +743,13 @@
 	set_actionspeed_effect()
 	update_mood_icon()
 
-	/* // @mod REMOVE START - Removes low-sanity hallucinations for now. TODO: Rebalance them to be less annoying.
+	/* // @mod REMOVAL START - Removes low-sanity hallucinations for now. TODO: Rebalance them to be less annoying.
 	// Crazy or insane = add some uncommon hallucinations
 	if(sanity_level >= SANITY_LEVEL_CRAZY)
 		mob_parent.apply_status_effect(/datum/status_effect/hallucination/sanity)
 	else
 		mob_parent.remove_status_effect(/datum/status_effect/hallucination/sanity)
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 /// Sets sanity to a specific amount, useful for callbacks
 /datum/mood/proc/reset_sanity(amount)

@@ -64,10 +64,10 @@
 
 /obj/item/bodypart/leg/left/lizard/Initialize(mapload)
 	. = ..()
-	/* // @mod REMOVE START - Digitigrade legs are their own limb types here, see digitigrade_type
+	/* // @mod REMOVAL START - Digitigrade legs are their own limb types here, see digitigrade_type
 	AddComponent(/datum/component/digitigrade_limb, "[initial(limb_id)]_[BODYPART_ID_DIGITIGRADE]", limb_id, always_digitigrade)
 	RegisterSignal(src, SIGNAL_BODYPART_LEG_DIGITIGRADE_CHANGED, PROC_REF(on_digi_changed))
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 /obj/item/bodypart/leg/left/lizard/proc/on_digi_changed(datum/source, is_digi)
 	SIGNAL_HANDLER
@@ -86,10 +86,10 @@
 
 /obj/item/bodypart/leg/right/lizard/Initialize(mapload)
 	. = ..()
-	/* // @mod REMOVE START - Digitigrade legs are their own limb types here, see digitigrade_type
+	/* // @mod REMOVAL START - Digitigrade legs are their own limb types here, see digitigrade_type
 	AddComponent(/datum/component/digitigrade_limb, "[initial(limb_id)]_[BODYPART_ID_DIGITIGRADE]", limb_id, always_digitigrade)
 	RegisterSignal(src, SIGNAL_BODYPART_LEG_DIGITIGRADE_CHANGED, PROC_REF(on_digi_changed))
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 /obj/item/bodypart/leg/right/lizard/proc/on_digi_changed(datum/source, is_digi)
 	SIGNAL_HANDLER

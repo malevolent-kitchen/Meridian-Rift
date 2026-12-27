@@ -46,9 +46,9 @@
 		/datum/computer_file/program/nt_pay,
 		/datum/computer_file/program/notepad,
 		/datum/computer_file/program/crew_manifest,
-		/datum/computer_file/program/portrait_printer, // @mod ADD - ART_GALAXY
-		/datum/computer_file/program/crew_self_serve, // @mod ADD - Adds punch clock app to all base tablets
-		/datum/computer_file/program/maintenance/camera, // @mod ADD - Adds camera to all base tablets
+		/datum/computer_file/program/portrait_printer, // @mod ADDITION - ART_GALAXY
+		/datum/computer_file/program/crew_self_serve, // @mod ADDITION - Adds punch clock app to all base tablets
+		/datum/computer_file/program/maintenance/camera, // @mod ADDITION - Adds camera to all base tablets
 	)
 	///List of items that can be stored in a PDA
 	var/static/list/contained_item = list(
@@ -72,17 +72,17 @@
 
 /obj/item/modular_computer/pda/install_default_programs()
 	var/list/apps_to_download = list()
-	/* // @mod REMOVE START - ART_GALAXY - Deduplicate standard and role-specific applications.
+	/* // @mod REMOVAL START - ART_GALAXY - Deduplicate standard and role-specific applications.
 	if(has_pda_programs)
 		apps_to_download += default_programs + pda_programs
 	apps_to_download += starting_programs
-	*/ // @mod REMOVE END
-	// @mod ADD START - ART_GALAXY - Deduplicate standard and role-specific applications.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - ART_GALAXY - Deduplicate standard and role-specific applications.
 	if(has_pda_programs)
 		apps_to_download |= default_programs
 		apps_to_download |= pda_programs
 	apps_to_download |= starting_programs
-	// @mod ADD END
+	// @mod ADDITION END
 
 	for(var/programs in apps_to_download)
 		var/datum/computer_file/program/program_type = new programs
@@ -360,7 +360,7 @@
 		/datum/computer_file/program/robotact,
 		/datum/computer_file/program/atmosscan,
 		/datum/computer_file/program/crew_manifest,
-		/datum/computer_file/program/messenger, // @mod ADD - Messenger for borgs
+		/datum/computer_file/program/messenger, // @mod ADDITION - Messenger for borgs
 	)
 
 /obj/item/modular_computer/pda/silicon/Initialize(mapload)

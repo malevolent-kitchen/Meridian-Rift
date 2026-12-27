@@ -224,13 +224,13 @@
  * * user The mob holding the right click
  * * modifiers The list of the custom click modifiers
  */
-/* // @mod REMOVE START - MOVED TO modular_nova/master_files/code/_onclick/cyborg.dm
+/* // @mod REMOVAL START - MOVED TO modular_nova/master_files/code/_onclick/cyborg.dm
 /atom/proc/attack_robot(mob/user, modifiers)
 	if (SEND_SIGNAL(src, COMSIG_ATOM_ATTACK_ROBOT, user, modifiers) & COMPONENT_CANCEL_ATTACK_CHAIN)
 		return
 
 	attack_ai(user)
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /**
  * What happens when the cyborg without active module holds right-click on an item. Returns a SECONDARY_ATTACK_* value.

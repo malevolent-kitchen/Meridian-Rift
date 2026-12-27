@@ -36,12 +36,12 @@
 	var/list/dispensable_reagents = list()
 	/// These become available once the manipulator has been upgraded to tier 2 (nano) // @mod WAS: /// These become available once the manipulator has been upgraded to tier 4 (femto)
 	var/list/upgrade_reagents = list()
-	// @mod ADD START
+	// @mod ADDITION START
 	/// These become available once the manipulator has been upgraded to tier 3 (pico)
 	var/list/upgrade2_reagents = list()
 	/// These become available once the manipulator has been upgraded to tier 4 (femto)
 	var/list/upgrade3_reagents = list()
-	// @mod ADD END
+	// @mod ADDITION END
 	/// These become available once the machine has been emaged
 	var/list/emagged_reagents = list()
 	/// Starting purity of the created reagents
@@ -84,13 +84,13 @@
 		/datum/reagent/water,
 		/datum/reagent/fuel,
 	)
-	// @mod ADD START - Unusual biochemistry quirk
+	// @mod ADDITION START - Unusual biochemistry quirk
 	var/static/list/default_dispensable_reagents_nova = list(
 		/datum/reagent/manganese,
 	)
-	// @mod ADD END
+	// @mod ADDITION END
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	/// The default list of reagents upgrade_reagents
 	var/static/list/default_upgrade_reagents = list(
 		/datum/reagent/acetone,
@@ -108,8 +108,8 @@
 		/datum/reagent/drug/space_drugs,
 		/datum/reagent/toxin
 	)
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	var/static/list/default_upgrade_reagents = list(
 		/datum/reagent/fuel/oil,
 		/datum/reagent/ammonia,
@@ -136,7 +136,7 @@
 		/datum/reagent/toxin/histamine,
 		/datum/reagent/medicine/morphine,
 	)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/machinery/chem_dispenser/Initialize(mapload)
 	if(dispensable_reagents != null && !dispensable_reagents.len)
@@ -148,7 +148,7 @@
 		upgrade_reagents = default_upgrade_reagents
 	if(upgrade_reagents)
 		upgrade_reagents = sort_list(upgrade_reagents, GLOBAL_PROC_REF(cmp_reagents_asc))
-	// @mod ADD START
+	// @mod ADDITION START
 	if(upgrade2_reagents != null && !upgrade2_reagents.len)
 		upgrade2_reagents = default_upgrade2_reagents
 	if(upgrade2_reagents)
@@ -159,7 +159,7 @@
 		upgrade3_reagents = sort_list(upgrade3_reagents, GLOBAL_PROC_REF(cmp_reagents_asc))
 	if(dispensable_reagents)
 		dispensable_reagents += default_dispensable_reagents_nova
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(emagged_reagents != null && !emagged_reagents.len)
 		emagged_reagents = default_emagged_reagents
@@ -450,7 +450,7 @@
 			if(is_operational)
 				recording_recipe = null
 				return TRUE
-		// @mod ADD START - CHEMISTRY QOL
+		// @mod ADDITION START - CHEMISTRY QOL
 		if("custom_amount")
 			if(!beaker)
 				to_chat(usr, span_warning("Insert a container first!"))
@@ -460,7 +460,7 @@
 			customTransferAmount = clamp(input(usr, "Please enter your desired transfer amount.", "Transfer amount", 0) as num|null, 0, beaker.volume)
 			transferAmounts += customTransferAmount
 			return TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 
 		if("reaction_lookup")
 			if(beaker)
@@ -489,12 +489,12 @@
 /obj/machinery/chem_dispenser/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(!tool.can_insert_container(user, src))
 		return NONE
-	// @mod ADD START - CHEMISTRY QOL
+	// @mod ADDITION START - CHEMISTRY QOL
 	var/obj/item/reagent_containers/container = tool
 	if(customTransferAmount)
 		transferAmounts -= customTransferAmount
 	transferAmounts = container.possible_transfer_amounts
-	// @mod ADD END
+	// @mod ADDITION END
 	if(!replace_beaker(user, tool))
 		return ITEM_INTERACT_BLOCKING
 
@@ -538,13 +538,13 @@
 		recharge_amount *= capacitor.tier
 		parts_rating += capacitor.tier
 	for(var/datum/stock_part/servo/servo in component_parts)
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		if (servo.tier > 3)
 			dispensable_reagents |= upgrade_reagents
 		else
 			dispensable_reagents -= upgrade_reagents
-		*/ // @mod REMOVE END
-		// @mod ADD START
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START
 		if (servo.tier > 1)
 			dispensable_reagents |= upgrade_reagents
 		else
@@ -559,7 +559,7 @@
 			dispensable_reagents |= upgrade3_reagents
 		else
 			dispensable_reagents -= upgrade3_reagents
-		// @mod ADD END
+		// @mod ADDITION END
 		parts_rating += servo.tier
 	power_cost = max(new_power_cost, 0.1 KILO WATTS)
 
@@ -707,7 +707,7 @@
 		/datum/reagent/consumable/tonic,
 		/datum/reagent/water,
 	)
-	// @mod ADD START
+	// @mod ADDITION START
 	var/static/list/drink_upgrade_reagents = list(
 		/datum/reagent/consumable/applejuice,
 		/datum/reagent/consumable/pumpkinjuice,
@@ -723,7 +723,7 @@
 		/datum/reagent/consumable/peachjuice,
 		/datum/reagent/consumable/sol_dry
 	)
-	// @mod ADD END
+	// @mod ADDITION END
 	upgrade_reagents = null
 	/// The default list of emagged reagents dispensable by the soda dispenser
 	var/static/list/drink_emagged_reagents = list(
@@ -739,7 +739,7 @@
 		dispensable_reagents = drinks_dispensable_reagents
 	if(emagged_reagents != null && !emagged_reagents.len)
 		emagged_reagents = drink_emagged_reagents
-	// @mod ADD START
+	// @mod ADDITION START
 	if(upgrade_reagents != null && !upgrade_reagents.len)
 		upgrade_reagents = drink_upgrade_reagents
 	if(upgrade_reagents)
@@ -752,7 +752,7 @@
 		upgrade3_reagents = drink_upgrade3_reagents
 	if(upgrade3_reagents)
 		upgrade3_reagents = sort_list(upgrade3_reagents, GLOBAL_PROC_REF(cmp_reagents_asc))
-	// @mod ADD END
+	// @mod ADDITION END
 	. = ..()
 	AddElement(/datum/element/simple_rotation)
 
@@ -816,7 +816,7 @@
 		/datum/reagent/consumable/ethanol/rice_beer,
 		/datum/reagent/consumable/ethanol/rum,
 		/datum/reagent/consumable/ethanol/sake,
-		/datum/reagent/consumable/ethanol/synthanol, // @mod ADD
+		/datum/reagent/consumable/ethanol/synthanol, // @mod ADDITION
 		/datum/reagent/consumable/ethanol/tequila,
 		/datum/reagent/consumable/ethanol/triple_sec,
 		/datum/reagent/consumable/ethanol/vermouth,
@@ -826,10 +826,10 @@
 		/datum/reagent/consumable/ethanol/yuyake,
 	)
 	upgrade_reagents = null
-	// @mod ADD START
+	// @mod ADDITION START
 	upgrade2_reagents = null
 	upgrade3_reagents = null
-	// @mod ADD END
+	// @mod ADDITION END
 	/// The default list of emagged reagents dispensable by the beer dispenser
 	var/static/list/beer_emagged_reagents = list(
 		/datum/reagent/consumable/ethanol,
@@ -963,13 +963,13 @@
 		/datum/reagent/consumable/liquidelectricity,
 		/datum/reagent/medicine/c2/synthflesh,
 	)
-	// @mod ADD START
+	// @mod ADDITION START
 	var/static/list/abductor_dispensable_reagents_nova = list(
 		/datum/reagent/manganese,
 	)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/machinery/chem_dispenser/abductor/Initialize(mapload)
 	dispensable_reagents = abductor_dispensable_reagents
 	. = ..()
-	dispensable_reagents += abductor_dispensable_reagents_nova // @mod ADD - After the parent call so it does not get sorted
+	dispensable_reagents += abductor_dispensable_reagents_nova // @mod ADDITION - After the parent call so it does not get sorted

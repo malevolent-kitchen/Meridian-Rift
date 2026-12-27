@@ -12,10 +12,10 @@
 			continue
 		if(!(victim.mind?.assigned_role.job_flags & JOB_CREW_MEMBER))
 			continue
-		// @mod ADD START - Station/area event candidate filtering
+		// @mod ADDITION START - Station/area event candidate filtering
 		if(!engaged_role_play_check(victim, station = TRUE, dorms = TRUE))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		fake_virus_victims += victim
 
 	//first we do hard status effect victims

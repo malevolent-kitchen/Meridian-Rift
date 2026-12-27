@@ -46,7 +46,7 @@ export type CommsConsoleData = {
   canLogOut: BooleanLike;
   canMakeAnnouncement: BooleanLike;
   canMessageAssociates: BooleanLike;
-  canToggleEngineeringOverride: BooleanLike; // @mod ADD - Engineering Override
+  canToggleEngineeringOverride: BooleanLike; // @mod ADDITION - Engineering Override
   canRecallShuttles: BooleanLike;
   canRequestNuke: BooleanLike;
   canRequestSafeCode: BooleanLike;
@@ -55,7 +55,7 @@ export type CommsConsoleData = {
   canToggleEmergencyAccess: BooleanLike;
   emagged: BooleanLike;
   emergencyAccess: BooleanLike;
-  engineeringOverride; // @mod ADD - Engineering Override
+  engineeringOverride; // @mod ADDITION - Engineering Override
   hasConnection: BooleanLike;
   importantActionReady: BooleanLike;
   messages: Message[];

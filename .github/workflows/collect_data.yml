@@ -81,7 +81,7 @@ jobs:
         with:
           avoid_downloading: true
 
-      # @mod REMOVE START - Alternate runs omit maps.txt and select different unit tests. Only collapse identical alternates.
+      # @mod REMOVAL START - Alternate runs omit maps.txt and select different unit tests. Only collapse identical alternates.
       # - name: Find alternate tests
       #   id: alternate_test_finder
       #   background: true
@@ -104,8 +104,8 @@ jobs:
       #       ($alternate + $default) | map({major, minor}) | unique
       #     ')
       #     echo "required_build_versions=$REQUIRED_BUILD_VERSIONS" >> $GITHUB_OUTPUT
-      # @mod REMOVE END
-      # @mod ADD START - Alternate runs omit maps.txt and select different unit tests. Only collapse identical alternates.
+      # @mod REMOVAL END
+      # @mod ADDITION START - Alternate runs omit maps.txt and select different unit tests. Only collapse identical alternates.
       - name: Wait for build information
         wait: [restore_or_install_byond, map_finder, max_required_byond_client]
 
@@ -122,4 +122,4 @@ jobs:
             | "alternate_tests=\($alternate | @json)",
               "required_build_versions=\(([$default] + $alternate) | map({major, minor}) | unique | @json)"
           ' .github/alternate_byond_versions.txt >> "$GITHUB_OUTPUT"
-      # @mod ADD END
+      # @mod ADDITION END

@@ -5,7 +5,7 @@
 #define SCANGATE_WANTED "Wanted"
 #define SCANGATE_SPECIES "Species"
 #define SCANGATE_NUTRITION "Nutrition"
-#define SCANGATE_GENDER "Gender" // @mod ADD
+#define SCANGATE_GENDER "Gender" // @mod ADDITION
 
 /obj/machinery/scanner_gate
 	name = "scanner gate"
@@ -62,7 +62,7 @@
 		SCANGATE_WANTED,
 		SCANGATE_SPECIES,
 		SCANGATE_NUTRITION,
-		SCANGATE_GENDER, // @mod ADD
+		SCANGATE_GENDER, // @mod ADDITION
 	)
 	/// All disease severity thresholds available to the scanner
 	var/static/list/all_disease_thresholds = list(
@@ -81,7 +81,7 @@
 	)
 	/// Overlay object we're using for scanlines
 	var/obj/effect/overlay/scanline = null
-	var/detect_gender = "male" // @mod ADD - MORE SCANNER GATE OPTIONS
+	var/detect_gender = "male" // @mod ADDITION - MORE SCANNER GATE OPTIONS
 
 
 /obj/machinery/scanner_gate/Initialize(mapload)
@@ -263,7 +263,7 @@
 				if(scanned_human.nutrition >= detect_nutrition && detect_nutrition == NUTRITION_LEVEL_FAT)
 					beep = TRUE
 					detected_thing = "Obesity"
-		// @mod ADD START - MORE SCANNER GATE OPTIONS
+		// @mod ADDITION START - MORE SCANNER GATE OPTIONS
 		if(SCANGATE_GENDER)
 			detected_thing = detect_gender
 			if(ishuman(thing))
@@ -271,7 +271,7 @@
 				if((scanned_human.gender in list("male", "female"))) //funny thing: nb people will always get by the scan B)
 					if(scanned_human.gender == detect_gender)
 						beep = TRUE
-		// @mod ADD END - MORE SCANNER GATE OPTIONS
+		// @mod ADDITION END - MORE SCANNER GATE OPTIONS
 
 	if(reverse)
 		beep = !beep
@@ -381,7 +381,7 @@
 				if("Obese")
 					detect_nutrition = NUTRITION_LEVEL_FAT
 			. = TRUE
-		// @mod ADD START - MORE SCANNER GATE OPTIONS
+		// @mod ADDITION START - MORE SCANNER GATE OPTIONS
 		if("set_target_gender")
 			var/new_gender = params["new_gender"]
 			var/gender_list = list(
@@ -395,7 +395,7 @@
 					if("Female")
 						detect_gender = "female"
 			. = TRUE
-		// @mod ADD END - MORE SCANNER GATE OPTIONS
+		// @mod ADDITION END - MORE SCANNER GATE OPTIONS
 
 /obj/machinery/scanner_gate/preset_guns
 	locked = TRUE
@@ -409,4 +409,4 @@
 #undef SCANGATE_WANTED
 #undef SCANGATE_SPECIES
 #undef SCANGATE_NUTRITION
-#undef SCANGATE_GENDER // @mod ADD
+#undef SCANGATE_GENDER // @mod ADDITION

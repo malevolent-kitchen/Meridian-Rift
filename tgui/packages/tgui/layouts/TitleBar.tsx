@@ -1,16 +1,16 @@
-//import { useSetAtom } from 'jotai'; // @mod REMOVE - MERIDIAN_UI
+//import { useSetAtom } from 'jotai'; // @mod REMOVAL - MERIDIAN_UI
 import type { PropsWithChildren } from 'react';
 import { Icon } from 'tgui-core/components'; // @mod WAS - MERIDIAN_UI: import { Button, Icon } from 'tgui-core/components';
 import { UI_DISABLED, UI_INTERACTIVE, UI_UPDATE } from 'tgui-core/constants';
 import { type BooleanLike, classes } from 'tgui-core/react';
 import { toTitleCase } from 'tgui-core/string';
-/* // @mod REMOVE START - MERIDIAN_UI
+/* // @mod REMOVAL START - MERIDIAN_UI
 import { kitchenSinkAtom } from '../events/store';
-*/ // @mod REMOVE END
-// @mod ADD START - MERIDIAN_UI
+*/ // @mod REMOVAL END
+// @mod ADDITION START - MERIDIAN_UI
 import { MeridianTitleBarUtilities } from './MeridianTitleBarUtilities';
 
-// @mod ADD END
+// @mod ADDITION END
 
 type TitleBarProps = Partial<{
   className: string;
@@ -37,9 +37,9 @@ export function TitleBar(props: TitleBarProps) {
   const { className, title, status, canClose, onDragStart, onClose, children } =
     props;
 
-  /* // @mod REMOVE START - MERIDIAN_UI
+  /* // @mod REMOVAL START - MERIDIAN_UI
   const setKitchenSink = useSetAtom(kitchenSinkAtom);
-  */ // @mod REMOVE END
+  */ // @mod REMOVAL END
 
   const finalTitle =
     (typeof title === 'string' &&
@@ -64,7 +64,7 @@ export function TitleBar(props: TitleBarProps) {
       )}
       <div className="TitleBar__title">{finalTitle}</div>
       {!!children && <div className="TitleBar__buttons">{children}</div>}
-      {/* // @mod REMOVE START - MERIDIAN_UI
+      {/* // @mod REMOVAL START - MERIDIAN_UI
       {process.env.NODE_ENV !== 'production' && (
         <Button
           className="TitleBar__buttons TitleBar__KitchenSink"
@@ -72,17 +72,17 @@ export function TitleBar(props: TitleBarProps) {
           onClick={() => setKitchenSink((prev) => !prev)}
         />
       )}
-      // @mod REMOVE END */}
-      {/* @mod ADD START - MERIDIAN_UI */}
+      // @mod REMOVAL END */}
+      {/* @mod ADDITION START - MERIDIAN_UI */}
       <MeridianTitleBarUtilities />
-      {/* @mod ADD END */}
+      {/* @mod ADDITION END */}
       {!!canClose && (
-        /* // @mod REMOVE START - MERIDIAN_UI
+        /* // @mod REMOVAL START - MERIDIAN_UI
         <div className="TitleBar__close" onClick={onClose}>
           <Icon className="TitleBar__close--icon" name="times" />
         </div>
-        */ // @mod REMOVE END
-        /* @mod ADD START - MERIDIAN_UI */
+        */ // @mod REMOVAL END
+        /* @mod ADDITION START - MERIDIAN_UI */
         <button
           aria-label="Close window"
           className="TitleBar__close"
@@ -95,7 +95,7 @@ export function TitleBar(props: TitleBarProps) {
             name="times"
           />
         </button>
-        /* @mod ADD END */
+        /* @mod ADDITION END */
       )}
     </div>
   );

@@ -86,20 +86,20 @@ export const RecordPrint = (props) => {
             Missing
           </Button>
           <Button
-            // @mod REMOVE START - REMOVE INNOCENT CHECK, ALLOWS RAPSHEETS TO BE PRINTED WITHOUT ANY CRIMES HAVING BEEN LOGGED
+            // @mod REMOVAL START - REMOVE INNOCENT CHECK, ALLOWS RAPSHEETS TO BE PRINTED WITHOUT ANY CRIMES HAVING BEEN LOGGED
             // disabled={innocent}
-            // @mod REMOVE END
+            // @mod REMOVAL END
             icon="file-alt"
             onClick={() => swapTabs(PRINTOUT.Rapsheet)}
             selected={printType === PRINTOUT.Rapsheet}
-            /* // @mod REMOVE START
+            /* // @mod REMOVAL START
             tooltip={`Prints a standard paper with the record on it.${
              innocent ? ' (Requires crimes)' : ''
             }`}
-            */ // @mod REMOVE END
-            // @mod ADD START
+            */ // @mod REMOVAL END
+            // @mod ADDITION START
             tooltip={`Prints a standard paper with the record on it.`}
-            // @mod ADD END
+            // @mod ADDITION END
             tooltipPosition="bottom"
           >
             Rapsheet

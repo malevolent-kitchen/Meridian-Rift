@@ -50,7 +50,7 @@ GLOBAL_LIST_INIT(wound_severities_chronological, list(
 #define WOUND_BURN "wound_burn"
 
 // covers all brute-type damage sources, e.g. blunt/slash/pierce
-#define WOUND_BRUTE "wound_brute" // @mod ADD
+#define WOUND_BRUTE "wound_brute" // @mod ADDITION
 
 /// Mainly a define used for wound_pregen_data, if a pregen data instance expects this, it will accept any and all wound types, even none at all
 #define WOUND_ALL "wound_all"
@@ -123,7 +123,7 @@ GLOBAL_LIST_INIT(bio_state_anatomy, list(
 /// Bruise wound.
 #define WOUND_SERIES_BRUISING "wound_series_bruising"
 
-// @mod ADD START - MUSCLE AND SYNTH WOUNDS
+// @mod ADDITION START - MUSCLE AND SYNTH WOUNDS
 // Have to put it here so I can use it in the global list of wound series
 /// See muscle.dm and robotic_muscle.dm
 #define WOUND_SERIES_MUSCLE_DAMAGE "nova_wound_series_muscle_damage"
@@ -131,7 +131,7 @@ GLOBAL_LIST_INIT(bio_state_anatomy, list(
 /// Electrical damage, see robotic_slash.dm and robotic_pierce.dm
 #define WOUND_SERIES_WIRE_SLASH_ELECTRICAL_DAMAGE "wound_series_metal_slash_electrical_damage_basic"
 #define WOUND_SERIES_WIRE_PIERCE_ELECTRICAL_DAMAGE "wound_series_metal_pierce_electrical_damage_basic"
-// @mod ADD END
+// @mod ADDITION END
 
 /// A assoc list of (wound typepath -> wound_pregen_data instance). Every wound should have a pregen data.
 GLOBAL_LIST_INIT_TYPED(all_wound_pregen_data, /datum/wound_pregen_data, generate_wound_static_data())
@@ -206,12 +206,12 @@ GLOBAL_LIST_INIT(wounding_types_to_series, list(
 	WOUND_BLUNT = list(
 		WOUND_SERIES_BONE_BLUNT_BASIC,
 		WOUND_SERIES_METAL_BLUNT_BASIC,
-		WOUND_SERIES_MUSCLE_DAMAGE, // @mod ADD - MUSCLE WOUNDS
+		WOUND_SERIES_MUSCLE_DAMAGE, // @mod ADDITION - MUSCLE WOUNDS
 	),
 	WOUND_SLASH = list(
 		WOUND_SERIES_FLESH_SLASH_BLEED,
-		WOUND_SERIES_MUSCLE_DAMAGE, // @mod ADD - MUSCLE WOUNDS
-		WOUND_SERIES_WIRE_SLASH_ELECTRICAL_DAMAGE, // @mod ADD - SYNTH WOUNDS
+		WOUND_SERIES_MUSCLE_DAMAGE, // @mod ADDITION - MUSCLE WOUNDS
+		WOUND_SERIES_WIRE_SLASH_ELECTRICAL_DAMAGE, // @mod ADDITION - SYNTH WOUNDS
 
 	),
 	WOUND_BURN = list(
@@ -220,8 +220,8 @@ GLOBAL_LIST_INIT(wounding_types_to_series, list(
 	),
 	WOUND_PIERCE = list(
 		WOUND_SERIES_FLESH_PUNCTURE_BLEED,
-		WOUND_SERIES_MUSCLE_DAMAGE, // @mod ADD - MUSCLE WOUNDS
-		WOUND_SERIES_WIRE_PIERCE_ELECTRICAL_DAMAGE, // @mod ADD - SYNTH WOUNDS
+		WOUND_SERIES_MUSCLE_DAMAGE, // @mod ADDITION - MUSCLE WOUNDS
+		WOUND_SERIES_WIRE_PIERCE_ELECTRICAL_DAMAGE, // @mod ADDITION - SYNTH WOUNDS
 	),
 ))
 
@@ -291,7 +291,7 @@ GLOBAL_LIST_INIT(wounding_types_to_series, list(
 GLOBAL_LIST_INIT(biotypes_to_scar_file, list(
 	"[BIO_FLESH]" = FLESH_SCAR_FILE,
 	"[BIO_BONE]" = BONE_SCAR_FILE,
-	"[BIO_METAL]" = METAL_SCAR_FILE // @mod ADD - METAL SCARS (used by electrical damage and robotic blunt and burn wounds)
+	"[BIO_METAL]" = METAL_SCAR_FILE // @mod ADDITION - METAL SCARS (used by electrical damage and robotic blunt and burn wounds)
 ))
 
 // ~burn wound infection defines

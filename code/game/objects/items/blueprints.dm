@@ -202,7 +202,7 @@
 		/area/centcom/wizard_station,
 		/area/misc/hilbertshotel,
 		/area/misc/hilbertshotelstorage,
-		/area/misc/condo, // @mod ADD - Condo System
+		/area/misc/condo, // @mod ADDITION - Condo System
 	))
 	if(area_checking.type in special_areas)
 		return AREA_SPECIAL

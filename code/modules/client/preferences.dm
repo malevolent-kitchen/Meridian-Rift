@@ -73,7 +73,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	var/hearted_until
 	///What outfit typepaths we've favorited in the SelectEquipment menu
 	var/list/favorite_outfits = list()
-	var/list/favorite_verbs = list() // @mod ADD
+	var/list/favorite_verbs = list() // @mod ADDITION
 
 	/// A preview of the current character
 	var/atom/movable/screen/map_view/char_preview/character_preview_view
@@ -100,15 +100,15 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	var/list/cached_character_profiles
 
 /datum/preferences/Destroy(force)
-	// @mod ADD START - CUSTOM_EDITOR_LIFETIME - Saving editors must not rebuild a departing preview.
+	// @mod ADDITION START - CUSTOM_EDITOR_LIFETIME - Saving editors must not rebuild a departing preview.
 	preview_drawing?.window_closed()
 	QDEL_NULL(character_preview_view)
-	// @mod ADD END
-	close_custom_sprite_editors(drain_pending_strokes = TRUE) // @mod ADD - CUSTOM_EDITOR_LIFETIME
-	QDEL_NULL(custom_sprite_savefile) // @mod ADD
-	// QDEL_NULL(character_preview_view) // @mod REMOVE - CUSTOM_EDITOR_LIFETIME - Released before saving editors.
+	// @mod ADDITION END
+	close_custom_sprite_editors(drain_pending_strokes = TRUE) // @mod ADDITION - CUSTOM_EDITOR_LIFETIME
+	QDEL_NULL(custom_sprite_savefile) // @mod ADDITION
+	// QDEL_NULL(character_preview_view) // @mod REMOVAL - CUSTOM_EDITOR_LIFETIME - Released before saving editors.
 	QDEL_LIST(middleware)
-	QDEL_NULL(cyborg_layout_savefile) // @mod ADD - Flush account-owned cyborg writes after draft teardown
+	QDEL_NULL(cyborg_layout_savefile) // @mod ADDITION - Flush account-owned cyborg writes after draft teardown
 	value_cache = null
 	return ..()
 
@@ -142,10 +142,10 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	var/loaded_preferences_successfully = load_preferences()
 	if(loaded_preferences_successfully)
 		if(load_character())
-			// @mod ADD START - Sanitizing preferences
+			// @mod ADDITION START - Sanitizing preferences
 			sanitize_languages()
 			sanitize_quirks()
-			// @mod ADD END - Sanitizing preferences
+			// @mod ADDITION END - Sanitizing preferences
 			return // Don't remove this. Just don't. Nothing is worth forced random characters. // @mod WAS - Just adds comment: return
 	//we couldn't load character data so just randomize the character appearance + name
 	randomise_appearance_prefs() //let's create a random character then - rather than a fat, bald and naked man.
@@ -166,14 +166,14 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	if(SSearly_assets.initialized != INITIALIZATION_INNEW_REGULAR)
 		return
 
-	// @mod ADD START - Whitelist gate. Only a fresh open may sleep on it; ui_status covers SStgui's refreshes.
+	// @mod ADDITION START - Whitelist gate. Only a fresh open may sleep on it; ui_status covers SStgui's refreshes.
 	if(!ui && isnewplayer(user))
 		var/mob/dead/new_player/lobby = user
 		if(lobby.symphony_blocks_play())
 			lobby.symphony_gate_notice()
 			return
 
-	// @mod ADD END
+	// @mod ADDITION END
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		tainted_character_profiles = TRUE
@@ -181,7 +181,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		ui = new(user, src, "PreferencesMenu")
 		ui.set_autoupdate(FALSE)
 		ui.open()
-		// character_preview_view.display_to(user, ui.window) // @mod REMOVE - Character setup draws the preview in the page instead of showing this map
+		// character_preview_view.display_to(user, ui.window) // @mod REMOVAL - Character setup draws the preview in the page instead of showing this map
 
 /datum/preferences/ui_state(mob/user)
 	return GLOB.always_state
@@ -189,11 +189,11 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 // Without this, a hacker would be able to edit other people's preferences if
 // they had the ref to Topic to.
 /datum/preferences/ui_status(mob/user, datum/ui_state/state)
-	// @mod ADD START - Close setup on a cached whitelist denial, such as a revoke while it is open.
+	// @mod ADDITION START - Close setup on a cached whitelist denial, such as a revoke while it is open.
 	var/mob/dead/new_player/lobby = user
 	if(istype(lobby) && lobby.symphony_blocks_play_cached())
 		return UI_CLOSE
-	// @mod ADD END
+	// @mod ADDITION END
 	return user.client == parent ? UI_INTERACTIVE : UI_CLOSE
 
 /datum/preferences/ui_data(mob/user)
@@ -202,7 +202,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	if (tainted_character_profiles || isnull(cached_character_profiles))
 		cached_character_profiles = create_character_profiles()
 		tainted_character_profiles = FALSE
-	// @mod ADD START
+	// @mod ADDITION START
 	// The underwear arousal previews only for a character whose preferences give the body a penis, and no aroused
 	// preview at all with ERP disabled. Sent with every update, so the list follows the preferences as they change.
 	var/datum/preference/choiced/genital/penis/preference = GLOB.preference_entries[/datum/preference/choiced/genital/penis]
@@ -222,7 +222,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	data["quirk_points_enabled"] = !CONFIG_GET(flag/disable_quirk_points)
 	data["quirks_balance"] = GetQuirkBalance()
 	data["positive_quirk_count"] = GetPositiveQuirkCount()
-	// @mod ADD END
+	// @mod ADDITION END
 
 	data["character_profiles"] = cached_character_profiles
 
@@ -238,7 +238,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 /datum/preferences/ui_static_data(mob/user)
 	var/list/data = list()
 
-	// data["character_preview_view"] = character_preview_view.assigned_map // @mod REMOVE - The page draws the preview rather than showing this map
+	// data["character_preview_view"] = character_preview_view.assigned_map // @mod REMOVAL - The page draws the preview rather than showing this map
 	data["overflow_role"] = SSjob.get_job_type(SSjob.overflow_role).title
 	data["window"] = current_window
 
@@ -282,13 +282,13 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 			remove_current_slot()
 			return TRUE
 		if ("rotate")
-			/* // @mod REMOVE START - Bi-directional prefs menu rotation
+			/* // @mod REMOVAL START - Bi-directional prefs menu rotation
 			character_preview_view.setDir(turn(character_preview_view.dir, -90))
-			*/ // @mod REMOVE END
-			// @mod ADD START
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START
 			var/backwards = params["backwards"]
 			character_preview_view.setDir(turn(character_preview_view.dir, backwards ? 90 : -90))
-			// @mod ADD END
+			// @mod ADDITION END
 			return TRUE
 		if ("set_preference")
 			var/requested_preference_key = params["preference"]
@@ -339,7 +339,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 				return FALSE
 
 			return TRUE
-		// @mod ADD START
+		// @mod ADDITION START
 		if("update_preview")
 			preview_pref = params["updated_preview"]
 			character_preview_view.update_body()
@@ -394,7 +394,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		// For the quirks in the prefs menu.
 		if ("get_quirks_balance")
 			return TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 
 	for (var/datum/preference_middleware/preference_middleware as anything in middleware)
 		var/delegation = preference_middleware.action_delegations[action]
@@ -404,15 +404,15 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	return FALSE
 
 /datum/preferences/ui_close(mob/user)
-	// @mod ADD START - CUSTOM_EDITOR_LIFETIME - End the drawing session before editor saves publish their changes.
+	// @mod ADDITION START - CUSTOM_EDITOR_LIFETIME - End the drawing session before editor saves publish their changes.
 	preview_drawing?.window_closed()
 	QDEL_NULL(character_preview_view)
-	// @mod ADD END
-	close_custom_sprite_editors(drain_pending_strokes = TRUE) // @mod ADD - CUSTOM_EDITOR_LIFETIME
-	cyborg_session()?.close_editor() // @mod ADD - CYBORG_CUSTOMIZATION
+	// @mod ADDITION END
+	close_custom_sprite_editors(drain_pending_strokes = TRUE) // @mod ADDITION - CUSTOM_EDITOR_LIFETIME
+	cyborg_session()?.close_editor() // @mod ADDITION - CYBORG_CUSTOMIZATION
 	save_character()
 	save_preferences()
-	// QDEL_NULL(character_preview_view) // @mod REMOVE - CUSTOM_EDITOR_LIFETIME - Released before saving editors.
+	// QDEL_NULL(character_preview_view) // @mod REMOVAL - CUSTOM_EDITOR_LIFETIME - Released before saving editors.
 	cached_character_profiles = null
 
 /datum/preferences/Topic(href, list/href_list)
@@ -479,31 +479,31 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	var/datum/preferences/preferences
 	/// Whether we show current job clothes or nude/loadout only
 	var/show_job_clothes = TRUE
-	/* // @mod REMOVE START - The drawn preview replaces the canvas
-	// @mod ADD START - Better character preview: Rescales between 32x32, 64x64 and 96x96.
+	/* // @mod REMOVAL START - The drawn preview replaces the canvas
+	// @mod ADDITION START - Better character preview: Rescales between 32x32, 64x64 and 96x96.
 	var/image/canvas
 	var/last_canvas_size
 	var/last_canvas_state
-	// @mod ADD END
-	*/ // @mod REMOVE END
-	// @mod ADD START - The drawn preview
+	// @mod ADDITION END
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - The drawn preview
 	/// The image render_new_preview_appearance() returned instead of dressing the dummy, if any: a silicon job's.
 	var/image/silicon_preview
-	// @mod ADD END
+	// @mod ADDITION END
 
 /atom/movable/screen/map_view/char_preview/Initialize(mapload, datum/hud/hud_owner, datum/preferences/preferences)
 	. = ..()
 	src.preferences = preferences
 
 /atom/movable/screen/map_view/char_preview/Destroy()
-	/* // @mod REMOVE START - The drawn preview replaces the canvas
-	// @mod ADD START - Better character preview
+	/* // @mod REMOVAL START - The drawn preview replaces the canvas
+	// @mod ADDITION START - Better character preview
 	canvas?.cut_overlays()
 	canvas = null
-	// @mod ADD END
-	*/ // @mod REMOVE END
-	silicon_preview = null // @mod ADD
-	SScharacter_preview.queue -= src // @mod ADD - A rebuild waiting its turn goes with the view
+	// @mod ADDITION END
+	*/ // @mod REMOVAL END
+	silicon_preview = null // @mod ADDITION
+	SScharacter_preview.queue -= src // @mod ADDITION - A rebuild waiting its turn goes with the view
 	QDEL_NULL(body)
 	preferences?.character_preview_view = null
 	preferences = null
@@ -511,28 +511,28 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 
 /// Updates the currently displayed body
 /atom/movable/screen/map_view/char_preview/proc/update_body(catching_up = FALSE) // @mod WAS: /atom/movable/screen/map_view/char_preview/proc/update_body()
-	// @mod ADD START - With character setup open, the drawing rebuilds the body, once an action, in turn when many do; catching_up is that rebuild. See rebuilds.dm.
+	// @mod ADDITION START - With character setup open, the drawing rebuilds the body, once an action, in turn when many do; catching_up is that rebuild. See rebuilds.dm.
 	if (!catching_up && defer_rebuild())
 		return
 	body_stale = FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	if (isnull(body))
 		create_body()
 	else
 		body.wipe_state()
 
-	// appearance = preferences.render_new_preview_appearance(body, show_job_clothes) // @mod REMOVE
-	// @mod ADD START - Keep a silicon job's image for the drawn preview
+	// appearance = preferences.render_new_preview_appearance(body, show_job_clothes) // @mod REMOVAL
+	// @mod ADDITION START - Keep a silicon job's image for the drawn preview
 	var/rendered = preferences.render_new_preview_appearance(body, show_job_clothes)
 	// The mode this body now shows: a rebuild deferred past the action that changed the mode still sees it as new.
 	preferences.previous_preview_pref = preferences.preview_pref
 	appearance = rendered
 	// The human path returns the dummy's own appearance; only the AI/Cyborg path returns a standalone /image.
 	silicon_preview = isimage(rendered) ? rendered : null
-	// @mod ADD END
+	// @mod ADDITION END
 
-	/* // @mod REMOVE START - The drawn preview replaces the canvas
-	// @mod ADD START - Better character preview
+	/* // @mod REMOVAL START - The drawn preview replaces the canvas
+	// @mod ADDITION START - Better character preview
 	var/canvas_size = 0
 	var/canvas_state = preferences.read_preference(/datum/preference/choiced/background_state)
 
@@ -562,8 +562,8 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	canvas.add_overlay(body.appearance)
 
 	appearance = canvas.appearance
-	// @mod ADD END
-	*/ // @mod REMOVE END
+	// @mod ADDITION END
+	*/ // @mod REMOVAL END
 /atom/movable/screen/map_view/char_preview/proc/create_body()
 	QDEL_NULL(body)
 
@@ -622,11 +622,11 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	for(var/V in all_quirks)
 		var/datum/quirk/T = SSquirks.quirks[V]
 		bal -= initial(T.value)
-	// @mod ADD START
+	// @mod ADDITION START
 	for(var/key in augments)
 		var/datum/augment_item/aug = GLOB.augment_items[augments[key]]
 		bal -= aug.cost
-	// @mod ADD END
+	// @mod ADDITION END
 	return bal
 
 /datum/preferences/proc/GetPositiveQuirkCount()
@@ -728,10 +728,10 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 			continue
 
 		preference.apply_to_human(character, read_preference(preference.type), src)
-	// @mod ADD START - middleware apply human prefs
+	// @mod ADDITION START - middleware apply human prefs
 	for (var/datum/preference_middleware/preference_middleware as anything in middleware)
 		preference_middleware.apply_to_human(character, src, visuals_only = visuals_only)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	character.dna.real_name = character.real_name
 
@@ -790,6 +790,6 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		to_chat(parent, span_warning("There's been a connection failure while trying to check the status of your BYOND membership. Reconnecting may fix the issue, or BYOND could be experiencing downtime."))
 
 	unlock_content = !!byond_member
-	donator_status = !!GLOB.donator_list[parent.ckey] // @mod ADD - DONATOR CHECK
+	donator_status = !!GLOB.donator_list[parent.ckey] // @mod ADDITION - DONATOR CHECK
 	if(unlock_content || donator_status) // @mod WAS: if(unlock_content)
 		max_save_slots = MAX_SAVE_SLOTS_SUBSCRIBER // @mod WAS: max_save_slots = 8

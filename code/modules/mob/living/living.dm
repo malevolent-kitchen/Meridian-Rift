@@ -89,11 +89,11 @@
 	if(istype(potential_spine))
 		damage_softening_multiplier *= potential_spine.athletics_boost_multiplier
 
-	// @mod ADD START - Landing in liquids
+	// @mod ADDITION START - Landing in liquids
 	if(impacted_turf.liquids && impacted_turf.liquids.liquid_state >= LIQUID_STATE_WAIST)
 		Knockdown(2 SECONDS)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	// If you are incapped, you probably can't brace yourself
 	var/can_help_themselves = !INCAPACITATED_IGNORING(src, INCAPABLE_RESTRAINTS)
 	if(levels <= 1 && can_help_themselves)
@@ -220,7 +220,7 @@
 					if(!(world.time % 5))
 						to_chat(src, span_warning("[L] is restraining [P], you cannot push past."))
 					return TRUE
-		// @mod ADD START - GUNPOINT
+		// @mod ADDITION START - GUNPOINT
 		if(L.gunpointed.len)
 			var/is_pointing = FALSE
 			for(var/datum/gunpoint/gp in L.gunpointed)
@@ -235,7 +235,7 @@
 			if(!(world.time % 5))
 				to_chat(src, "<span class='warning'>[L] is holding someone at gunpoint, you cannot push past.</span>")
 			return TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 
 	if(moving_diagonally)//no mob swap during diagonal moves.
 		return TRUE
@@ -461,15 +461,15 @@
 		log_combat(src, M, "grabbed", addition="passive grab")
 		if(!supress_message && !(iscarbon(AM) && HAS_TRAIT(src, TRAIT_STRONG_GRABBER)))
 			if(ishuman(M))
-				/* // @mod REMOVE START - Tail coiling
+				/* // @mod REMOVAL START - Tail coiling
 				var/mob/living/carbon/human/grabbed_human = M
 				var/grabbed_by_hands = (zone_selected == "l_arm" || zone_selected == "r_arm") && grabbed_human.usable_hands > 0
 				M.visible_message(span_warning("[src] grabs [M] [grabbed_by_hands ? "by their hands":"passively"]!"), \
 								span_warning("[src] grabs you [grabbed_by_hands ? "by your hands":"passively"]!"), null, null, src)
 				to_chat(src, span_notice("You grab [M] [grabbed_by_hands ? "by their hands":"passively"]!"))
 				grabbed_human.share_blood_on_touch(src, grabbed_by_hands ? ITEM_SLOT_GLOVES : ITEM_SLOT_ICLOTHING|ITEM_SLOT_OCLOTHING)
-				*/ // @mod REMOVE END - Tail coiling
-				// @mod ADD START - Tail coiling
+				*/ // @mod REMOVAL END - Tail coiling
+				// @mod ADDITION START - Tail coiling
 				if(zone_selected == BODY_ZONE_PRECISE_GROIN && M.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAIL) && src.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAIL))
 					M.visible_message(span_warning("[src] coils their tail with [AM], wow is that okay in public?!"), "[src] has entwined their tail with yours!")
 					to_chat(src, "You entwine your tail with [AM]")
@@ -480,7 +480,7 @@
 									span_warning("[src] grabs you [grabbed_by_hands ? "by your hands":"passively"]!"), null, null, src)
 					to_chat(src, span_notice("You grab [M] [grabbed_by_hands ? "by their hands":"passively"]!"))
 					grabbed_human.share_blood_on_touch(src, grabbed_by_hands ? ITEM_SLOT_GLOVES : ITEM_SLOT_ICLOTHING|ITEM_SLOT_OCLOTHING)
-				// @mod ADD END
+				// @mod ADDITION END
 			else
 				M.visible_message(span_warning("[src] grabs [M] passively!"), \
 								span_warning("[src] grabs you passively!"), null, null, src)
@@ -599,7 +599,7 @@ GAME_VERB_HIDDEN(/mob/living, succumb, "succumb")
 			to_chat(src, span_warning("You are unable to succumb to death! This life continues."), type=MESSAGE_TYPE_INFO)
 			return
 	log_message("Has [whispered ? "whispered his final words" : "succumbed to death"] with [round(health, 0.1)] points of health!", LOG_ATTACK)
-	message_admins("[ADMIN_LOOKUPFLW(usr)] Has [whispered ? "whispered his final words" : "succumbed to death"] with [round(health, 0.1)] points of health, at [AREACOORD(usr)]") // @mod ADD
+	message_admins("[ADMIN_LOOKUPFLW(usr)] Has [whispered ? "whispered his final words" : "succumbed to death"] with [round(health, 0.1)] points of health, at [AREACOORD(usr)]") // @mod ADDITION
 	adjust_oxy_loss(health - dead_threshold)
 	updatehealth()
 	if(!whispered)
@@ -648,7 +648,7 @@ GAME_VERB_HIDDEN(/mob/living, succumb, "succumb")
 
 // MOB PROCS //END
 
-/* // @mod REMOVE START - Handled in [modular_nova/master_files/code/modules/sleep/code/mob/living/living.dm]
+/* // @mod REMOVAL START - Handled in [modular_nova/master_files/code/modules/sleep/code/mob/living/living.dm]
 GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 
 	if(IsSleeping())
@@ -657,7 +657,7 @@ GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 	else
 		if(tgui_alert(usr, "You sure you want to sleep for a while?", "Sleep", list("Yes", "No")) == "Yes")
 			SetSleeping(400) //Short nap
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 
 /mob/proc/get_contents()
@@ -747,7 +747,7 @@ GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 /// Proc to append and redefine behavior to the change of the [/mob/living/var/resting] variable.
 /mob/living/proc/update_resting()
 	update_rest_hud_icon()
-	SEND_SIGNAL(src, COMSIG_LIVING_UPDATED_RESTING, resting) // @mod ADD - GUNPOINT
+	SEND_SIGNAL(src, COMSIG_LIVING_UPDATED_RESTING, resting) // @mod ADDITION - GUNPOINT
 
 
 /mob/living/proc/get_up(instant = FALSE)
@@ -759,8 +759,8 @@ GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 	if(istype(potential_spine))
 		get_up_time *= potential_spine.athletics_boost_multiplier
 
-	// if(!instant && !do_after(src, get_up_time, src, timed_action_flags = (IGNORE_USER_LOC_CHANGE|IGNORE_TARGET_LOC_CHANGE|IGNORE_HELD_ITEM|HIDE_INTERACTION), extra_checks = CALLBACK(src, TYPE_PROC_REF(/mob/living, rest_checks_callback)), interaction_key = DOAFTER_SOURCE_GETTING_UP)) // @mod REMOVE
-	// @mod ADD START
+	// if(!instant && !do_after(src, get_up_time, src, timed_action_flags = (IGNORE_USER_LOC_CHANGE|IGNORE_TARGET_LOC_CHANGE|IGNORE_HELD_ITEM|HIDE_INTERACTION), extra_checks = CALLBACK(src, TYPE_PROC_REF(/mob/living, rest_checks_callback)), interaction_key = DOAFTER_SOURCE_GETTING_UP)) // @mod REMOVAL
+	// @mod ADDITION START
 	var/stam = get_stamina_loss()
 	switch(FLOOR(stam,1))
 		if(0 to STAMINA_THRESHOLD_MEDIUM_GET_UP)
@@ -781,11 +781,11 @@ GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 				return
 	if(pulledby && pulledby.grab_state)
 		to_chat(src, span_warning("You fail to stand up, you're restrained!"))
-	// @mod ADD END
+	// @mod ADDITION END
 		return
 	if(resting || body_position == STANDING_UP || HAS_TRAIT(src, TRAIT_FLOORED))
 		return
-	to_chat(src, span_notice("You stand up.")) // @mod ADD
+	to_chat(src, span_notice("You stand up.")) // @mod ADDITION
 	set_body_position(STANDING_UP)
 	set_lying_angle(0)
 
@@ -1203,12 +1203,12 @@ GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 	if(next_move > world.time)
 		return FALSE
 	if(HAS_TRAIT(src, TRAIT_INCAPACITATED))
-		// @mod ADD START - Enhanced sleep
+		// @mod ADDITION START - Enhanced sleep
 		// Allows resisting if the sleep verb was used
 		var/datum/status_effect/incapacitating/sleeping/sleep_effect = IsSleeping()
 		if(!isnull(sleep_effect) && sleep_effect.voluntary)
 			return TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 		return FALSE
 	return TRUE
 
@@ -1223,12 +1223,12 @@ GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 
 	if(SEND_SIGNAL(src, COMSIG_LIVING_RESIST) & COMPONENT_BLOCK_RESIST)
 		return
-	// @mod ADD START - Enhanced sleep
+	// @mod ADDITION START - Enhanced sleep
 	// Allows resisting if the sleep verb was used
 	if(IsSleeping())
 		SetSleeping(0)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	//resisting grabs (as if it helps anyone...)
 	if(!HAS_TRAIT(src, TRAIT_RESTRAINED) && pulledby)
@@ -1283,14 +1283,14 @@ GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 
 	if(HAS_TRAIT(src, TRAIT_GRABRESISTANCE)) //If we have grab resistance from some source, treat the grab state as one lower.
 		effective_grab_state--
-	// @mod ADD START
+	// @mod ADDITION START
 	if(staminaloss > STAMINA_THRESHOLD_HARD_RESIST)
 		effective_grab_state++
 
 	var/mob/living/living_mob = pulledby
 	if(istype(living_mob) && living_mob.staminaloss > STAMINA_THRESHOLD_HARD_RESIST)
 		effective_grab_state--
-	// @mod ADD END
+	// @mod ADDITION END
 
 	// If our puller is a human, and they have an active hand they're grabbing with (please don't ask how people grab without hands), then apply their unarmed values to the grab values
 	if(ishuman(pulledby))
@@ -1306,7 +1306,7 @@ GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 		// see defines/combat.dm, this should be baseline 60%
 		// Resist chance divided by the value imparted by your grab state. It isn't until you reach neckgrab that you gain a penalty to escaping a grab.
 		var/resist_chance = clamp(escape_chance / effective_grab_state, 0, 100)
-		// @mod ADD START
+		// @mod ADDITION START
 		// Akula grab resist
 		if(HAS_TRAIT(src, TRAIT_SLIPPERY))
 			resist_chance += AKULA_GRAB_RESIST_BONUS
@@ -1315,9 +1315,9 @@ GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 			resist_chance += OVERSIZED_GRAB_RESIST_BONUS
 		if(HAS_TRAIT(pulledby, TRAIT_OVERSIZED))
 			resist_chance -= OVERSIZED_GRAB_RESIST_BONUS
-		// @mod ADD END
+		// @mod ADDITION END
 		if(prob(resist_chance))
-			// @mod ADD START
+			// @mod ADDITION START
 			// Akula break-out flavor
 			if(HAS_TRAIT(src, TRAIT_SLIPPERY))
 				visible_message(span_cyan_nova("[src] slips free of [pulledby]'s grip!"), \
@@ -1327,7 +1327,7 @@ GAME_VERB_PROC(/mob/living, mob_sleep, "Sleep", null)
 				log_combat(pulledby, src, "broke grab")
 				pulledby.stop_pulling()
 				return FALSE
-			// @mod ADD END
+			// @mod ADDITION END
 			visible_message(span_danger("[src] breaks free of [pulledby]'s grip!"), \
 							span_danger("You break free of [pulledby]'s grip!"), null, null, pulledby)
 			to_chat(pulledby, span_warning("[src] breaks free of your grip!"))
@@ -2828,10 +2828,10 @@ GLOBAL_LIST_EMPTY(fire_appearances)
 	body_position = new_value
 	SEND_SIGNAL(src, COMSIG_LIVING_SET_BODY_POSITION, new_value, .)
 	if(new_value == LYING_DOWN) // From standing to lying down.
-		// @mod ADD START - SOUNDS
+		// @mod ADDITION START - SOUNDS
 		if(has_gravity())
 			playsound(src, "bodyfall", 50, TRUE)
-		// @mod ADD END
+		// @mod ADDITION END
 		on_lying_down()
 	else // From lying down to standing up.
 		on_standing_up()
@@ -3222,7 +3222,7 @@ GLOBAL_LIST_EMPTY(fire_appearances)
 	var/comparative_fitness = their_fitness_level ? our_fitness_level / their_fitness_level : 1
 
 	if (comparative_fitness > 2)
-		//scouter.set_jitter_if_lower(comparative_fitness SECONDS) // @mod REMOVE
+		//scouter.set_jitter_if_lower(comparative_fitness SECONDS) // @mod REMOVAL
 		return "[span_notice("You'd estimate [p_their()] fitness level at about...")] [span_boldwarning("What?!? [our_fitness_level]???")]"
 
 	return span_notice("You'd estimate [p_their()] fitness level at about [our_fitness_level]. [comparative_fitness <= 0.33 ? "Pathetic." : ""]")

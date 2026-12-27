@@ -291,13 +291,13 @@ export const ChemDispenser = (props) => {
                 </Section>
               </Stack.Item>
               <Stack.Item>
-                {/* @mod ADD START - CHEMISTRY QOL */}
+                {/* @mod ADDITION START - CHEMISTRY QOL */}
                 <Button
                   icon="pen"
                   content="Custom Amount"
                   onClick={() => act('custom_amount')}
                 />
-                {/* @mod ADD END */}
+                {/* @mod ADDITION END */}
                 <Section
                   title="Dispense"
                   buttons={beakerTransferAmounts.map((amount) => (

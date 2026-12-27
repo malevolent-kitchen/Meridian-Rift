@@ -45,7 +45,7 @@
 
 /obj/item/storage/box/monkeycubes/PopulateContents()
 	for(var/i in 1 to 5)
-		var/new_cube_type = islist(cube_type) ? pick_weight(cube_type) : cube_type // @mod ADD
+		var/new_cube_type = islist(cube_type) ? pick_weight(cube_type) : cube_type // @mod ADDITION
 		new new_cube_type(src) // @mod WAS: new cube_type(src)
 
 /obj/item/storage/box/monkeycubes/syndicate

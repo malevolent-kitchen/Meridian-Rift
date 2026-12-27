@@ -178,14 +178,14 @@ type RecallOptions = Partial<{
 // Recall window geometry from local storage and apply it
 export async function recallWindowGeometry(
   options: RecallOptions = {},
-  // @mod ADD START - cancel geometry from closed or reused windows
+  // @mod ADDITION START - cancel geometry from closed or reused windows
   cancelled: () => boolean = () => false,
-  // @mod ADD END
+  // @mod ADDITION END
 ): Promise<void> {
   const geometry = await storage.get(windowKey);
-  // @mod ADD START - window sizing lifecycle
+  // @mod ADDITION START - window sizing lifecycle
   if (cancelled()) return;
-  // @mod ADD END
+  // @mod ADDITION END
   if (geometry) {
     logger.log('recalled geometry:', geometry);
   }
@@ -210,9 +210,9 @@ export async function recallWindowGeometry(
 
   // Wait until screen offset gets resolved
   await screenOffsetPromise;
-  // @mod ADD START - window sizing lifecycle
+  // @mod ADDITION START - window sizing lifecycle
   if (cancelled()) return;
-  // @mod ADD END
+  // @mod ADDITION END
   const areaAvailable = getScreenSize();
   // Set window size
   if (size) {

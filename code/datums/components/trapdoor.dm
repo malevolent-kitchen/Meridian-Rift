@@ -111,11 +111,11 @@
 	else
 		RegisterSignal(assembly, COMSIG_ASSEMBLY_PULSED, PROC_REF(toggle_trapdoor))
 		RegisterSignal(parent, COMSIG_ATOM_TOOL_ACT(TOOL_MULTITOOL), PROC_REF(try_unlink))
-	// @mod ADD START - Trapdoors shouldn't be targeted by SSDecay.
+	// @mod ADDITION START - Trapdoors shouldn't be targeted by SSDecay.
 	if(isturf(parent))
 		var/turf/turf_parent = parent
 		turf_parent.turf_flags &= ~CAN_DECAY_BREAK_1
-	// @mod ADD END
+	// @mod ADDITION END
 	RegisterSignal(parent, COMSIG_ATOM_ITEM_INTERACTION, PROC_REF(try_link))
 	RegisterSignal(parent, COMSIG_SHUTTLE_TURF_SHOULD_MOVE_SPECIAL, PROC_REF(should_move_special))
 	RegisterSignal(parent, COMSIG_SHUTTLE_TURF_ON_MOVE_SPECIAL, PROC_REF(on_move_special))

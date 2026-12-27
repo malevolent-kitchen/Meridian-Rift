@@ -34,13 +34,13 @@
 /obj/item/gun/ballistic/bow/update_overlays()
 	. = ..()
 	if(chambered)
-		// . += "[chambered.base_icon_state][drawn ? "_drawn" : ""]" // @mod REMOVE
-		// @mod ADD START
+		// . += "[chambered.base_icon_state][drawn ? "_drawn" : ""]" // @mod REMOVAL
+		// @mod ADDITION START
 		var/icon_state = icon_exists(/obj/item/gun/ballistic/bow::icon, chambered.base_icon_state) ? chambered.base_icon_state : "arrow"
 		if(drawn)
 			icon_state += "_drawn"
 		. += icon(/obj/item/gun/ballistic/bow::icon, icon_state)
-		// @mod ADD END
+		// @mod ADDITION END
 
 /obj/item/gun/ballistic/bow/click_alt(mob/user)
 	if(isnull(chambered))

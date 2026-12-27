@@ -37,10 +37,10 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 /client/Topic(href, href_list, hsrc, hsrc_command)
 	if(!usr || usr != mob) //stops us calling Topic for somebody else's client. Also helps prevent usr=null
 		return
-	// @mod ADD START - MENTOR / other client procs
+	// @mod ADDITION START - MENTOR / other client procs
 	if(client_procs(href_list))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 #ifndef TESTING
 	if (LOWER_TEXT(hsrc_command) == "_debug") //disable the integrated byond vv in the client side debugging tools since it doesn't respect vv read protections
@@ -240,11 +240,11 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 
 //This stops files larger than UPLOAD_LIMIT being sent from client to server via input(), client.Import() etc.
 /client/AllowUpload(filename, filelength)
-	// @mod ADD START - BUG_REPORTING - a bug report's open screenshot prompt takes one image past the upload limit
+	// @mod ADDITION START - BUG_REPORTING - a bug report's open screenshot prompt takes one image past the upload limit
 	if(bug_report_draft?.upload_until > world.time && bug_report_image_name(filename))
 		bug_report_draft.upload_until = 0
 		return filelength > 0 && filelength <= BUG_REPORT_UPLOAD_LIMIT
-	// @mod ADD END - BUG_REPORTING
+	// @mod ADDITION END - BUG_REPORTING
 	var/client_max_file_size = CONFIG_GET(number/upload_limit)
 	if (holder)
 		var/admin_max_file_size = CONFIG_GET(number/upload_limit_admin)
@@ -309,10 +309,10 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 		GLOB.preferences_datums[ckey] = prefs
 	prefs.last_ip = address //these are gonna be used for banning
 	prefs.last_id = computer_id //these are gonna be used for banning
-	// @mod ADD START - import pass 2, has to run after migration
+	// @mod ADDITION START - import pass 2, has to run after migration
 	prefs.prefs_import_finalise()
 	aphelion_offer_preferences_import()
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(fexists(roundend_report_file()))
 		ASSIGN_GAME_VERB(src, /client, show_previous_roundend_report)
@@ -605,7 +605,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_CLIENT_CONNECT, src)
 	fully_created = TRUE
 	set_fullscreen()
-	restore_chat_width() // @mod ADD - CHAT_WIDTH
+	restore_chat_width() // @mod ADDITION - CHAT_WIDTH
 
 //////////////
 //DISCONNECT//
@@ -728,7 +728,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 	var/admin_rank = holder?.rank_names() || "Player"
 	var/new_player
 	var/client_is_in_db = length(player_row)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	// If we aren't an admin, and the flag is set (the panic bunker is enabled).
 	if(CONFIG_GET(flag/panic_bunker) && !holder && !GLOB.deadmins[ckey])
 		// The amount of hours needed to bypass the panic bunker.
@@ -758,10 +758,10 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 					src << link("[panic_addr]?redirect=1")
 				qdel(src)
 				return
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 	if(!client_is_in_db)
-		// @mod ADD START - PANICBUNKER
+		// @mod ADDITION START - PANICBUNKER
 		if (CONFIG_GET(flag/panic_bunker) && !holder && !GLOB.deadmins[ckey] && !(ckey in GLOB.bunker_passthrough))
 			log_access("Failed Login: [key] - [address] - New account attempting to connect during panic bunker")
 			message_admins(span_adminnotice("Failed Login: [key] - [address] - New account attempting to connect during panic bunker"))
@@ -775,7 +775,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 				src << link("[panic_addr]?redirect=1")
 			qdel(src)
 			return
-		// @mod ADD END
+		// @mod ADDITION END
 		new_player = 1
 		account_join_date = findJoinDate()
 		var/datum/db_query/query_add_player = SSdbcore.NewQuery({"
@@ -789,10 +789,10 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 		if(!account_join_date)
 			account_join_date = "Error"
 			account_age = -1
-		// @mod ADD START - PANICBUNKER
+		// @mod ADDITION START - PANICBUNKER
 		else if(ckey in GLOB.bunker_passthrough)
 			GLOB.bunker_passthrough -= ckey
-		// @mod ADD END
+		// @mod ADDITION END
 		player_row = load_player_row()
 		if(!length(player_row))
 			return
@@ -1193,7 +1193,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 			continue
 		panel_verbs += list(SSverbs.serialize_verb(verb_to_init))
 	tgui_panel?.window?.send_message("verbs/init", list("verbs" = panel_verbs))
-// @mod ADD START
+// @mod ADDITION START
 /client/proc/toggle_favourite_verb(verb_name)
 	if(IsAdminAdvancedProcCall())
 		return
@@ -1220,7 +1220,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 			continue
 		panel_verbs += list(SSverbs.serialize_verb(verb_to_init))
 	tgui_panel?.window?.send_message("verbs/init", list("verbs" = panel_verbs))
-// @mod ADD END
+// @mod ADDITION END
 
 /client/proc/check_panel_loaded()
 	if(stat_panel.is_ready())
@@ -1272,10 +1272,10 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 		if("Set-Tab")
 			stat_tab = payload["tab"]
 			SSstatpanels.immediate_send_stat_data(src)
-		// @mod ADD START
+		// @mod ADDITION START
 		if("Toggle-Favourite-Verb")
 			toggle_favourite_verb(payload["verb"])
-		// @mod ADD END
+		// @mod ADDITION END
 
 /// Checks if this client has met the days requirement passed in, or if
 /// they are exempt from it.
@@ -1306,7 +1306,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 GAME_VERB_DESC(/client, stop_client_sounds, "Stop Sounds", "Stop Current Sounds", "OOC")
 	SEND_SOUND(usr, sound(null))
 	tgui_panel?.stop_music()
-	tgui_panel?.silence_item_music() // @mod ADD - ITEM_MUSIC
+	tgui_panel?.silence_item_music() // @mod ADDITION - ITEM_MUSIC
 	SSblackbox.record_feedback("nested tally", "preferences_verb", 1, list("Stop Self Sounds"))
 
 GAME_VERB(/client, toggle_fullscreen, "Toggle Fullscreen", "OOC")

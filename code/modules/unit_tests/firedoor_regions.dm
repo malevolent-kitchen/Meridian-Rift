@@ -11,11 +11,11 @@
 	priority = TEST_LONGER
 
 /datum/unit_test/firedoor_regions/Run()
-	// @mod ADD START - FIREDOOR_REGION_TEST - Ensure mapload adjacency updates are applied before testing.
+	// @mod ADDITION START - FIREDOOR_REGION_TEST - Ensure mapload adjacency updates are applied before testing.
 	// detect_room() uses cached atmos adjacency, which can still contain mapload updates.
 	// Initialization mode yields instead of leaving the queue partially processed when the tick budget is exhausted.
 	SSair.process_adjacent_rebuild(init = TRUE)
-	// @mod ADD END
+	// @mod ADDITION END
 	var/list/detected_turfs = list()
 	var/any_fail = FALSE
 	var/datum/callback/room_cb = CALLBACK(src, PROC_REF(check_fire_area_callback))
@@ -46,13 +46,13 @@
 		if(!detected_area)
 			continue
 
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		already_detected_turfs |= detected_area
-		*/ // @mod REMOVE END
-		// @mod ADD START - Mark each turf for direct lookup.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Mark each turf for direct lookup.
 		for(var/turf/detected as anything in detected_area)
 			already_detected_turfs[detected] = TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 		if(!is_fire_alarm_in_list_of_turfs(detected_area))
 			TEST_FAIL("No fire alarm in region: [AREACOORD(nearby)] (Region size: [length(detected_area)] turfs)")
 			. = TRUE

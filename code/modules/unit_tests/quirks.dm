@@ -80,28 +80,28 @@
 
 /// Ensures that all quirks correctly initialized when added
 /datum/unit_test/quirk_validity
-	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // @mod ADD - Run the full catalog once in CI
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // @mod ADDITION - Run the full catalog once in CI
 
 /datum/unit_test/quirk_validity/Run()
 	// Required for language quirks to function properly
 	// Assigning this manually as config is empty
 	GLOB.uncommon_roundstart_languages = list(/datum/language/uncommon)
-	// @mod ADD START - Making preferences is slow, so every quirk shares these
+	// @mod ADDITION START - Making preferences is slow, so every quirk shares these
 	var/datum/client_interface/roundstart_mock_client = new()
 	roundstart_mock_client.prefs = new(roundstart_mock_client)
 	var/datum/client_interface/latejoin_mock_client = new()
 	latejoin_mock_client.prefs = new(latejoin_mock_client)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	for (var/datum/quirk/quirk_type as anything in valid_subtypesof(/datum/quirk))
-		// @mod ADD START
+		// @mod ADDITION START
 		if(quirk_type::hidden_quirk)
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mob/dead/new_player/abstract_player = allocate(/mob/dead/new_player)
-		// var/datum/client_interface/roundstart_mock_client = new() // @mod REMOVE
+		// var/datum/client_interface/roundstart_mock_client = new() // @mod REMOVAL
 		abstract_player.mock_client = roundstart_mock_client
-		// roundstart_mock_client.prefs = new(roundstart_mock_client) // @mod REMOVE
+		// roundstart_mock_client.prefs = new(roundstart_mock_client) // @mod REMOVAL
 		var/mob/living/carbon/human/new_character = allocate(/mob/living/carbon/human/consistent)
 		new_character.mind_initialize()
 		abstract_player.new_character = new_character
@@ -109,15 +109,15 @@
 			TEST_FAIL("Failed to initialize quirk [quirk_type] on a roundstart character!")
 
 		var/mob/living/carbon/human/latejoin_character = allocate(/mob/living/carbon/human/consistent)
-		/* // @mod REMOVE START - Reuse the latejoin preferences created above.
+		/* // @mod REMOVAL START - Reuse the latejoin preferences created above.
 		var/datum/client_interface/latejoin_mock_client = new()
 		latejoin_mock_client.prefs = new(latejoin_mock_client)
-		*/ // @mod REMOVE END
+		*/ // @mod REMOVAL END
 		latejoin_character.mock_client = latejoin_mock_client
 		latejoin_character.mind_initialize()
 		if (!latejoin_character.add_quirk(quirk_type, latejoin_mock_client))
 			TEST_FAIL("Failed to initialize quirk [quirk_type] on a latejoin character!")
-		QDEL_LIST(allocated) // @mod ADD - Each mob left on the turf slows down the next one
+		QDEL_LIST(allocated) // @mod ADDITION - Each mob left on the turf slows down the next one
 
 	// Clean up after ourselves
 	GLOB.uncommon_roundstart_languages.Cut()

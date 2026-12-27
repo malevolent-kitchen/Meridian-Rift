@@ -32,11 +32,11 @@ export const RADIO_PREFIXES = {
   ':u ': 'Supp',
   ':v ': 'Svc',
   ':y ': 'CCom',
-  // @mod ADD START
+  // @mod ADDITION START
   ':w ': 'Dyne',
   ':k ': 'Tark',
   ':q ': 'Csun',
   ':1 ': 'Guild',
   ':2 ': 'SolFed',
-  // @mod ADD END
+  // @mod ADDITION END
 } as const;

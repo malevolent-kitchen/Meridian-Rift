@@ -64,7 +64,7 @@
 /datum/sprite_editor_workspace/proc/new_transaction(transaction)
 	if(!can_transact(transaction))
 		return
-	transaction = sanitize_transaction(transaction) // @mod ADD
+	transaction = sanitize_transaction(transaction) // @mod ADDITION
 	preprocess_new_transaction(transaction)
 	transact(transaction)
 	if(!(config_flags & SPRITE_EDITOR_ALLOW_UNDO))
@@ -78,12 +78,12 @@
 /datum/sprite_editor_workspace/proc/undo(count = 1) // @mod WAS: /datum/sprite_editor_workspace/proc/undo()
 	if(!(config_flags & SPRITE_EDITOR_ALLOW_UNDO))
 		return
-	// if(length(undo_stack)) // @mod REMOVE
-	// @mod ADD START - Validate history jumps.
+	// if(length(undo_stack)) // @mod REMOVAL
+	// @mod ADDITION START - Validate history jumps.
 	if(!isnum(count) || count < 1)
 		return
 	for(var/i in 1 to min(round(count), length(undo_stack)))
-	// @mod ADD END
+	// @mod ADDITION END
 		pop(undo_names)
 		var/transaction = pop(undo_stack)
 		reverse_transact(transaction)
@@ -93,12 +93,12 @@
 /datum/sprite_editor_workspace/proc/redo(count = 1) // @mod WAS: /datum/sprite_editor_workspace/proc/redo()
 	if(!(config_flags & SPRITE_EDITOR_ALLOW_UNDO))
 		return
-	// if(length(redo_stack)) // @mod REMOVE
-	// @mod ADD START - Validate history jumps.
+	// if(length(redo_stack)) // @mod REMOVAL
+	// @mod ADDITION START - Validate history jumps.
 	if(!isnum(count) || count < 1)
 		return
 	for(var/i in 1 to min(round(count), length(redo_stack)))
-	// @mod ADD END
+	// @mod ADDITION END
 		pop(redo_names)
 		var/transaction = pop(redo_stack)
 		transact(transaction)
@@ -115,12 +115,12 @@
 	layers[layer]["visible"] = !layers[layer]["visible"]
 
 /datum/sprite_editor_workspace/proc/is_valid_color(color)
-	// @mod ADD START - split_color must not receive malformed UI input.
+	// @mod ADDITION START - split_color must not receive malformed UI input.
 	if(!istext(color) || !(length(color) in list(7, 9)) || copytext(color, 1, 2) != "#")
 		return FALSE
 	if(sanitize_hexcolor(color, length(color) - 1, TRUE, "invalid") != LOWER_TEXT(color))
 		return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	if(SEND_SIGNAL(src, COMSIG_SPRITE_EDITOR_VALIDATE_COLOR, color))
 		return FALSE
 	var/list/rgb_color = split_color(color)
@@ -135,7 +135,7 @@
 			return TRUE
 
 /datum/sprite_editor_workspace/proc/can_transact(list/transaction)
-	// @mod ADD START - Validate before indexing any layer or frame.
+	// @mod ADDITION START - Validate before indexing any layer or frame.
 	if(!islist(transaction))
 		return FALSE
 	var/transaction_type = transaction["type"]
@@ -179,7 +179,7 @@
 				transaction["points"] = points
 			if(!length(points))
 				return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	switch(transaction["type"])
 		if("pencil")
 			return tool_flags & SPRITE_EDITOR_TOOL_PENCIL && is_valid_color(transaction["color"])
@@ -187,15 +187,15 @@
 			return tool_flags & SPRITE_EDITOR_TOOL_ERASER
 		if("bucket")
 			return tool_flags & SPRITE_EDITOR_TOOL_BUCKET && is_valid_color(transaction["color"])
-		// @mod ADD START
+		// @mod ADDITION START
 		if("move")
 			return tool_flags & SPRITE_EDITOR_TOOL_SELECT && prepare_selection_move(transaction)
-		// @mod ADD END
-		/* // @mod REMOVE START - Validate each layer operation and its boundaries.
+		// @mod ADDITION END
+		/* // @mod REMOVAL START - Validate each layer operation and its boundaries.
 		if("renameLayer", "moveLayerUp", "moveLayerDown", "flattenLayer", "addLayer", "deleteLayer")
 			return config_flags & SPRITE_EDITOR_ALLOW_LAYERS
-		*/ // @mod REMOVE END
-		// @mod ADD START - Validate each layer operation and its boundaries.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Validate each layer operation and its boundaries.
 		if("renameLayer")
 			return config_flags & SPRITE_EDITOR_ALLOW_LAYERS && istext(transaction["newName"]) && length(transaction["newName"]) <= 64
 		if("moveLayerUp")
@@ -204,7 +204,7 @@
 			return config_flags & SPRITE_EDITOR_ALLOW_LAYERS && layer > 1
 		if("deleteLayer")
 			return config_flags & SPRITE_EDITOR_ALLOW_LAYERS && length(layers) > 1
-		// @mod ADD END
+		// @mod ADDITION END
 		else // Invalid transaction type, probably from href exploitation
 			return FALSE
 
@@ -227,18 +227,18 @@
 			var/x = point[1]+1
 			var/y = point[2]+1
 			transaction["points"] = flood_fill(affected_frame, x, y, width, height)
-			// @mod ADD START
+			// @mod ADDITION START
 			var/list/filtered = list()
 			for(var/list/filled_point as anything in transaction["points"])
 				if(is_point_allowed(filled_point[1], filled_point[2], dir))
 					filtered += list(filled_point)
 			transaction["points"] = filtered
-			// @mod ADD END
+			// @mod ADDITION END
 			transaction -= "point"
-		// @mod ADD START - Do not trust client undo values.
+		// @mod ADDITION START - Do not trust client undo values.
 		if("renameLayer")
 			transaction["oldName"] = layers[transaction["layer"]]["name"]
-		// @mod ADD END
+		// @mod ADDITION END
 		if("flattenLayer")
 			var/layer = transaction["layer"]
 			var/list/top_layer = layers[layer]
@@ -379,36 +379,36 @@
 			layer_frames += list(layers[i]["data"]["[GLOB.alldirs_dmi_order[dir_index]]"])
 		var/pixels = reorder_pixels(width, height, grid_width, grid_height, layer_frames)
 		var/temp_path = "tmp/sprite_editor_[md5("[metadata]|[pixels]")].dmi" // @mod WAS: var/temp_path = "tmp/[temp_file_prefix]_layer[i].dmi"
-		temp_paths += temp_path // @mod ADD
+		temp_paths += temp_path // @mod ADDITION
 		var/result = rustg_dmi_create_png(temp_path, "[file_width]", "[file_height]", pixels)
 		if(result)
 			stack_trace(result)
-			// @mod ADD START - Remove temporary files after failed exports.
+			// @mod ADDITION START - Remove temporary files after failed exports.
 			for(var/cleanup_path in temp_paths)
 				fdel(cleanup_path)
-			// @mod ADD END
+			// @mod ADDITION END
 			return null // @mod WAS: return TRUE
 		result = rustg_dmi_inject_metadata(temp_path, metadata)
 		if(result)
 			stack_trace(result)
-			// @mod ADD START - Remove temporary files after failed exports.
+			// @mod ADDITION START - Remove temporary files after failed exports.
 			for(var/cleanup_path in temp_paths)
 				fdel(cleanup_path)
-			// @mod ADD END
+			// @mod ADDITION END
 			return null // @mod WAS: return TRUE
-	/* // @mod REMOVE START - Runtime files cannot use batched asset generation.
+	/* // @mod REMOVAL START - Runtime files cannot use batched asset generation.
 	var/datum/universal_icon/out_icon = uni_icon("tmp/[temp_file_prefix]_layer1.dmi", "")
 	for(var/i in 2 to layer_count)
 		out_icon.blend_icon(uni_icon("tmp/[temp_file_prefix]_layer[i].dmi", ""), ICON_OVERLAY)
 	var/icon/final_icon = out_icon.to_icon()
 	for(var/i in 1 to layer_count)
 		fdel("tmp/[temp_file_prefix]_layer[i].dmi")
-	*/ // @mod REMOVE END
-	// @mod ADD START - Composite runtime files directly before cleanup.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Composite runtime files directly before cleanup.
 	var/icon/final_icon = icon(file(temp_paths[1]), "")
 	for(var/i in 2 to layer_count)
 		final_icon.Blend(icon(file(temp_paths[i]), ""), ICON_OVERLAY)
 	for(var/temp_path in temp_paths)
 		fdel(temp_path)
-	// @mod ADD END
+	// @mod ADDITION END
 	return final_icon

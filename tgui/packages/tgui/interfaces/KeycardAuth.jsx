@@ -45,21 +45,21 @@ export const KeycardAuth = (props) => {
                       onClick={() => act('emergency_maint')}
                       content="Emergency Maintenance Access"
                     />
-                    {/* @mod ADD START - Engineering Override */}
+                    {/* @mod ADDITION START - Engineering Override */}
                     <Button
                       icon="wrench"
                       fluid
                       onClick={() => act('eng_override')}
                       content="Engineering Override Access"
                     />
-                    {/* @mod ADD END */}
+                    {/* @mod ADDITION END */}
                     <Button
                       icon="meteor"
                       fluid
                       onClick={() => act('bsa_unlock')}
                       content="Bluespace Artillery Unlock"
                     />
-                    {/* @mod ADD START - Permit Pins */}
+                    {/* @mod ADDITION START - Permit Pins */}
                     {!!data.permit_pins && (
                       <Button
                         icon="key"
@@ -68,7 +68,7 @@ export const KeycardAuth = (props) => {
                         content="Permit-Locked Firing Pin Unrestriction"
                       />
                     )}
-                    {/* @mod ADD END */}
+                    {/* @mod ADDITION END */}
                     <Button
                       icon="key"
                       fluid

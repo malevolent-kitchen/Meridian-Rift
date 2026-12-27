@@ -6,7 +6,7 @@
 /proc/make_datum_reference_lists()
 	// I tried to eliminate this proc but I couldn't untangle their init-order interdependencies -Dominion/Cyberboss
 	init_keybindings()
-	make_nova_datum_references() // @mod ADD - CUSTOMIZATION
+	make_nova_datum_references() // @mod ADDITION - CUSTOMIZATION
 	GLOB.emote_list = init_emote_list() // WHY DOES THIS NEED TO GO HERE? IT JUST INITS DATUMS
 	init_crafting_recipes()
 	init_crafting_recipes_atoms()
@@ -73,7 +73,7 @@
 		/obj/item/stack/sheet/runed_metal = GLOB.runed_metal_recipes,
 	)
 
-	add_modular_recipes(global_stack_recipes) // @mod ADD
+	add_modular_recipes(global_stack_recipes) // @mod ADDITION
 	for(var/stack in global_stack_recipes)
 		for(var/stack_recipe in global_stack_recipes[stack])
 			if(istype(stack_recipe, /datum/stack_recipe_list))
@@ -84,20 +84,20 @@
 					var/datum/crafting_recipe/stack/recipe = new/datum/crafting_recipe/stack(stack, nested_recipe)
 					if(recipe.name != "" && recipe.result)
 						GLOB.crafting_recipes += recipe
-						// @mod ADD START - STACK_CRAFTING - stack recipes show in the crafting menu, tg #96800 only listed the others
+						// @mod ADDITION START - STACK_CRAFTING - stack recipes show in the crafting menu, tg #96800 only listed the others
 						if(!(recipe.crafting_flags & CRAFT_MUST_BE_LEARNED))
 							GLOB.crafting_recipes_default += recipe
-						// @mod ADD END
+						// @mod ADDITION END
 			else
 				if(!stack_recipe)
 					continue
 				var/datum/crafting_recipe/stack/recipe = new/datum/crafting_recipe/stack(stack, stack_recipe)
 				if(recipe.name != "" && recipe.result)
 					GLOB.crafting_recipes += recipe
-					// @mod ADD START - STACK_CRAFTING - stack recipes show in the crafting menu, tg #96800 only listed the others
+					// @mod ADDITION START - STACK_CRAFTING - stack recipes show in the crafting menu, tg #96800 only listed the others
 					if(!(recipe.crafting_flags & CRAFT_MUST_BE_LEARNED))
 						GLOB.crafting_recipes_default += recipe
-					// @mod ADD END
+					// @mod ADDITION END
 
 	var/list/material_stack_recipes = list(
 		SSmaterials.base_stack_recipes,
@@ -109,10 +109,10 @@
 			var/datum/crafting_recipe/stack/recipe = new/datum/crafting_recipe/stack(/obj/item/stack/sheet/iron, stack_recipe)
 			recipe.steps = list("Use different materials in hand to make an item of that material")
 			GLOB.crafting_recipes += recipe
-			// @mod ADD START - STACK_CRAFTING - stack recipes show in the crafting menu, tg #96800 only listed the others
+			// @mod ADDITION START - STACK_CRAFTING - stack recipes show in the crafting menu, tg #96800 only listed the others
 			if(!(recipe.crafting_flags & CRAFT_MUST_BE_LEARNED))
 				GLOB.crafting_recipes_default += recipe
-			// @mod ADD END
+			// @mod ADDITION END
 
 /// Inits atoms used in crafting recipes
 /proc/init_crafting_recipes_atoms()
@@ -187,8 +187,8 @@ GLOBAL_LIST_INIT(WALLITEMS_INTERIOR, typecacheof(list(
 	/obj/machinery/status_display,
 	/obj/machinery/ticket_machine,
 	/obj/machinery/turretid,
-	/obj/machinery/modular_computer/preset/time_clock, // @mod ADD - TIME CLOCK
-	/obj/structure/wall_torch, // @mod ADD - Wall-mounted torches
+	/obj/machinery/modular_computer/preset/time_clock, // @mod ADDITION - TIME CLOCK
+	/obj/structure/wall_torch, // @mod ADDITION - Wall-mounted torches
 	/obj/machinery/barsign,
 	/obj/structure/extinguisher_cabinet,
 	/obj/structure/fish_mount,
@@ -202,7 +202,7 @@ GLOBAL_LIST_INIT(WALLITEMS_INTERIOR, typecacheof(list(
 	/obj/structure/sign/poster/official/random,
 	/obj/structure/sign/poster/random,
 	/obj/structure/urinal,
-	/obj/structure/lewd_portal, // @mod ADD - Lewd Portals
+	/obj/structure/lewd_portal, // @mod ADDITION - Lewd Portals
 )))
 
 // Wall mounted machinery which are visually coming out of the wall.

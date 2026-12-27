@@ -3,7 +3,7 @@ import { filter } from 'es-toolkit/compat';
 import { useState } from 'react';
 import {
   Button,
-  // ByondUi, // @mod REMOVE - native UI menu avoidance
+  // ByondUi, // @mod REMOVAL - native UI menu avoidance
   Input,
   NoticeBox,
   Section,
@@ -13,7 +13,7 @@ import { type BooleanLike, classes } from 'tgui-core/react';
 import { createSearch } from 'tgui-core/string';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { ByondUi } from '../layouts/ByondUi'; // @mod ADD - native UI menu avoidance
+import { ByondUi } from '../layouts/ByondUi'; // @mod ADDITION - native UI menu avoidance
 import {
   convertXCoordiate,
   convertYCoordiate,
@@ -117,7 +117,7 @@ export const CameraContent = () => {
           <StationMap
             title={false}
             allMapData={mapData}
-            /* // @mod REMOVE START - Both were 0 with no camera picked, which zoomed in on the corner
+            /* // @mod REMOVAL START - Both were 0 with no camera picked, which zoomed in on the corner
             targetX={convertXCoordiate(
               activeCamera?.position?.x,
               mapData[activeCamera?.position?.z ?? 0],
@@ -126,8 +126,8 @@ export const CameraContent = () => {
               activeCamera?.position?.y,
               mapData[activeCamera?.position?.z ?? 0],
             )}
-            */ // @mod REMOVE END
-            // @mod ADD START - Both were 0 with no camera picked, which zoomed in on the corner
+            */ // @mod REMOVAL END
+            // @mod ADDITION START - Both were 0 with no camera picked, which zoomed in on the corner
             targetX={
               activeCamera
                 ? convertXCoordiate(
@@ -144,7 +144,7 @@ export const CameraContent = () => {
                   )
                 : undefined
             }
-            // @mod ADD END
+            // @mod ADDITION END
             targetZ={activeCamera?.position?.z ?? default_z}
             buttonsInStack
             preStackChildren={

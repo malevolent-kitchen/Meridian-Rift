@@ -272,13 +272,13 @@ Security HUDs! Basic mode shows only the job.
 		sechud_icon_state = "hudno_id"
 	set_hud_image_state(ID_HUD, sechud_icon, sechud_icon_state)
 	sec_hud_set_security_status()
-	// @mod ADD START
+	// @mod ADDITION START
 	var/permit_icon_state = wear_id ? get_gun_permit_iconstate(wear_id) : null
 	if(permit_icon_state)
 		set_hud_image_state(PERMIT_HUD, hud_icon = MODULAR_HUDS_DMI, hud_state = permit_icon_state)
 	else
 		set_hud_image_state(PERMIT_HUD, hud_state = "hudfan_no")
-	// @mod ADD END
+	// @mod ADDITION END
 	update_visible_name()
 
 /mob/living/proc/sec_hud_set_implants()

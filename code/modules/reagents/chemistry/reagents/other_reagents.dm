@@ -1215,7 +1215,7 @@
 	taste_description = "dull plasma"
 	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
 	overdose_threshold = 40 // it takes a lot
-	// chemical_flags = REAGENT_CAN_BE_SYNTHESIZED // @mod REMOVE - SYNTH_WOUNDS - duplicate
+	// chemical_flags = REAGENT_CAN_BE_SYNTHESIZED // @mod REMOVAL - SYNTH_WOUNDS - duplicate
 
 /datum/reagent/dinitrogen_plasmide/overdose_process(mob/living/affected_mob, seconds_per_tick, times_fired)
 	. = ..()
@@ -2389,15 +2389,15 @@
 	return ..()
 
 /datum/reagent/colorful_reagent/Destroy()
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	LAZYREMOVE(SSticker.round_end_events, color_callback) //Prevents harddels during roundstart
 	color_callback = null //Fly free little callback
-	*/ // @mod REMOVE END
-	// @mod ADD START - Cancel the pending OnRoundstart callback before it can retain the reagent.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Cancel the pending OnRoundstart callback before it can retain the reagent.
 	if(color_callback)
 		LAZYREMOVE(SSticker.round_start_events, color_callback)
 		color_callback = null
-	// @mod ADD END
+	// @mod ADDITION END
 	return ..()
 
 /datum/reagent/colorful_reagent/proc/UpdateColor()

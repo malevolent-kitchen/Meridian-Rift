@@ -79,11 +79,11 @@
 	// Don't convert this to tgui please, it's way too important
 	var/this_is_like_playing_right = alert(usr, "Are you sure you wish to observe?[less_input_message]", "Observe", "Yes", "No") // @mod WAS: var/this_is_like_playing_right = alert(usr, "Are you sure you wish to observe? You will not be able to play this round![less_input_message]", "Observe", "Yes", "No")
 	if(QDELETED(src) || !src.client || this_is_like_playing_right != "Yes")
-		show_title_screen() // @mod ADD
+		show_title_screen() // @mod ADDITION
 		unready()
 		return FALSE
 
-	hide_title_screen() // @mod ADD - Nova Titlescreen
+	hide_title_screen() // @mod ADDITION - Nova Titlescreen
 	var/mob/dead/observer/observer = new()
 	spawning = TRUE
 
@@ -194,7 +194,7 @@
 			return "Your account is not old enough for [jobtitle]."
 		if(JOB_UNAVAILABLE_SLOTFULL)
 			return "[jobtitle] is already filled to capacity."
-		// @mod ADD START
+		// @mod ADDITION START
 		if(JOB_NOT_NOVA_STAR)
 			return "You need to be Nova star to join as [jobtitle]."
 		if(JOB_UNAVAILABLE_QUIRK)
@@ -211,7 +211,7 @@
 			return "[jobtitle] requires you to have medical records text for your character."
 		if(JOB_UNAVAILABLE_SECREC)
 			return "[jobtitle] requires you to have security records text for your character."
-		// @mod ADD END
+		// @mod ADDITION END
 		if(JOB_UNAVAILABLE_ANTAG_INCOMPAT)
 			return "[jobtitle] is not compatible with some antagonist role assigned to you."
 		if(JOB_UNAVAILABLE_AGE)
@@ -239,7 +239,7 @@
 
 	if(latejoin && !job.special_check_latejoin(client))
 		return JOB_UNAVAILABLE_GENERIC
-	// @mod ADD START
+	// @mod ADDITION START
 	if(!job.has_required_languages(client.prefs))
 		return JOB_UNAVAILABLE_LANGUAGE
 	if(job.has_banned_quirk(client.prefs))
@@ -248,7 +248,7 @@
 		return JOB_NOT_NOVA_STAR
 	if(job.has_banned_species(client.prefs))
 		return JOB_UNAVAILABLE_SPECIES
-	// @mod ADD END
+	// @mod ADDITION END
 	return JOB_AVAILABLE
 
 
@@ -287,7 +287,7 @@
 
 	var/latejoin_period = CEILING(STATION_TIME_PASSED() / (5 MINUTES), 5)
 	SSblackbox.record_feedback("tally", "latejoin_time", 1, latejoin_period)
-	hide_title_screen() // @mod ADD
+	hide_title_screen() // @mod ADDITION
 	mind.late_joiner = TRUE
 	var/atom/destination = mind.assigned_role.get_latejoin_spawn_point()
 	if(!destination)
@@ -326,7 +326,7 @@
 		humanc = character //Let's retypecast the var to be human,
 
 	if(humanc) //These procs all expect humans
-		var/chosen_rank = humanc.client?.prefs?.get_alt_job_title(rank) || rank // @mod ADD - ALTERNATIVE_JOB_TITLES
+		var/chosen_rank = humanc.client?.prefs?.get_alt_job_title(rank) || rank // @mod ADDITION - ALTERNATIVE_JOB_TITLES
 		if(SSshuttle.arrivals)
 			SSshuttle.arrivals.QueueAnnounce(humanc, chosen_rank) // @mod WAS - ALTERNATIVE_JOB_TITLES: SSshuttle.arrivals.QueueAnnounce(humanc, rank)
 		else
@@ -336,7 +336,7 @@
 
 		humanc.increment_scar_slot()
 		humanc.load_persistent_scars()
-		SSpersistence.load_modular_persistence(humanc.get_organ_slot(ORGAN_SLOT_BRAIN)) // @mod ADD - MODULAR_PERSISTENCE
+		SSpersistence.load_modular_persistence(humanc.get_organ_slot(ORGAN_SLOT_BRAIN)) // @mod ADDITION - MODULAR_PERSISTENCE
 
 		if(GLOB.curse_of_madness_triggered)
 			give_madness(humanc, GLOB.curse_of_madness_triggered)
@@ -361,14 +361,14 @@
 		humanc.put_in_hands(new /obj/item/crowbar/large/emergency(get_turf(humanc))) //if hands full then just drops on the floor
 	log_manifest(character.mind.key, character.mind, character, latejoin = TRUE)
 
-	// @mod ADD START
+	// @mod ADDITION START
 	if(humanc)
 		var/list/loadout = humanc.client?.get_loadout_datums()
 		for(var/datum/loadout_item/item as anything in loadout)
 			if (item.restricted_roles && length(item.restricted_roles) && !(job.title in item.restricted_roles))
 				continue
 			item.post_equip_item(humanc.client?.prefs, humanc)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /mob/dead/new_player/proc/AddEmploymentContract(mob/living/carbon/human/employee)
 	//TODO:  figure out a way to exclude wizards/nukeops/demons from this.
@@ -386,7 +386,7 @@
  */
 /mob/dead/new_player/proc/create_character(atom/destination, forced_slot)
 	spawning = TRUE
-	hide_title_screen() // @mod ADD - titlescreen
+	hide_title_screen() // @mod ADDITION - titlescreen
 
 	var/spawned_slot = isnum(forced_slot) ? forced_slot : LAZYACCESS(client.prefs.job_assigned_profiles, mind.assigned_role.title)
 	if(isnum(spawned_slot) && client.prefs.default_slot != spawned_slot)

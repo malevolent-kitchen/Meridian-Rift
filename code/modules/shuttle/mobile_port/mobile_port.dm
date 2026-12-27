@@ -55,7 +55,7 @@
 	var/list/hidden_turfs = list()
 	///List of shuttle events that can run or are running
 	var/list/datum/shuttle_event/event_list = list()
-	var/admin_forced = FALSE // @mod ADD
+	var/admin_forced = FALSE // @mod ADDITION
 
 	var/list/underlying_areas_by_turf = list()
 
@@ -294,10 +294,10 @@
 	if(!check_dock(destination_port) && !forced) // @mod WAS: if(!check_dock(destination_port))
 		testing("check_dock failed on request for [src]")
 		return
-	// @mod ADD START - Forced check
+	// @mod ADDITION START - Forced check
 	if(forced)
 		admin_forced = TRUE
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(mode == SHUTTLE_IGNITING && destination == destination_port)
 		return
@@ -323,10 +323,10 @@
 		if(SHUTTLE_IDLE, SHUTTLE_IGNITING)
 			destination = destination_port
 			mode = SHUTTLE_IGNITING
-			// @mod ADD START
+			// @mod ADDITION START
 			bolt_all_doors()
 			play_engine_sound(src, TRUE)
-			// @mod ADD END
+			// @mod ADDITION END
 			setTimer(ignitionTime)
 
 //recall the shuttle to where it was previously
@@ -475,7 +475,7 @@
 				return
 			if(rechargeTime)
 				mode = SHUTTLE_RECHARGING
-				unbolt_all_doors() // @mod ADD
+				unbolt_all_doors() // @mod ADDITION
 				setTimer(rechargeTime)
 				return
 		if(SHUTTLE_RECALL)
@@ -492,10 +492,10 @@
 				enterTransit()
 				return
 
-	// @mod ADD START
+	// @mod ADDITION START
 	admin_forced = FALSE
 	unbolt_all_doors()
-	// @mod ADD END
+	// @mod ADDITION END
 	mode = SHUTTLE_IDLE
 	timer = 0
 	destination = null
@@ -506,10 +506,10 @@
 			var/tl = timeLeft(1)
 			if(tl <= SHUTTLE_RIPPLE_TIME)
 				create_ripples(destination, tl)
-				// @mod ADD START
+				// @mod ADDITION START
 				play_engine_sound(src, FALSE)
 				play_engine_sound(destination, FALSE)
-				// @mod ADD END
+				// @mod ADDITION END
 
 	var/obj/docking_port/stationary/S0 = get_docked()
 	if(istype(S0, /obj/docking_port/stationary/transit) && timeLeft(1) <= PARALLAX_LOOP_TIME)

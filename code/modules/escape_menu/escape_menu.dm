@@ -44,11 +44,11 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 		inline_css = file("tgui/public/tgui-escape-menu.bundle.css"),
 		inline_js = file("tgui/public/tgui-escape-menu.bundle.js"),
 	)
-	// @mod ADD START - Window initialization waits for a client response.
+	// @mod ADDITION START - Window initialization waits for a client response.
 	if(QDELETED(client))
 		qdel(src)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	window.send_asset(get_asset_datum(/datum/asset/simple/namespaced/escape_menu_font))
 	window.send_asset(get_asset_datum(/datum/asset/simple/namespaced/escape_menu_sounds))
 	window.send_asset(get_asset_datum(/datum/asset/spritesheet/escape_menu_icons))
@@ -72,11 +72,11 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 	return ..()
 
 /datum/escape_menu/process(seconds_per_tick)
-	// @mod ADD START - The feedback query can finish after the client disconnects.
+	// @mod ADDITION START - The feedback query can finish after the client disconnects.
 	var/list/admins = build_admin_list()
 	if(QDELETED(src))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	send_update(list(
 		"serverTime" = server_timestamp(format = "hh:mm:ss"),
 		"shiftTime" = (SSticker.round_start_time == 0) ? "Pre-Game" : round_timestamp(),
@@ -94,10 +94,10 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 	SIGNAL_HANDLER
 	send_update(list(
 		"canLeaveBody" = FALSE, // @mod WAS - Nova replaces the generic Leave Body page with the OPFOR/Ghost/Respawn buttons below: "canLeaveBody" = isliving(client?.mob),
-		// @mod ADD START
+		// @mod ADDITION START
 		"canOpfor" = isliving(client?.mob),
 		"canRespawn" = !isliving(client?.mob),
-		// @mod ADD END
+		// @mod ADDITION END
 	))
 
 /datum/escape_menu/proc/on_verb_change(client/source, list/verbs_changed)
@@ -121,17 +121,17 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 	))
 
 /datum/escape_menu/proc/send_init()
-	// @mod ADD START - The feedback query can finish after the client disconnects.
+	// @mod ADDITION START - The feedback query can finish after the client disconnects.
 	var/list/admins = build_admin_list()
 	if(QDELETED(src))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	var/list/resources = list()
 
 	var/githuburl = CONFIG_GET(string/githuburl)
 	if(githuburl || bug_reports_enabled()) // @mod WAS - BUG_REPORTING - the report form works without a GitHub URL.: if(githuburl)
 		resources += list(list("id" = "bug", "label" = "Report Bug", "tooltip" = "Tell staff about something that's broken")) // @mod WAS - BUG_REPORTING - plain words for bug reports.: resources += list(list("id" = "bug", "label" = "Report Bug", "tooltip" = "Report a bug/issue"))
-	if(githuburl) // @mod ADD - BUG_REPORTING
+	if(githuburl) // @mod ADDITION - BUG_REPORTING
 		resources += list(list("id" = "github", "label" = "Github", "tooltip" = "Open the repository for the game"))
 
 	var/forumurl = CONFIG_GET(string/forumurl)
@@ -162,10 +162,10 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 		"mapFeedbackLink" = SSmapping.current_map?.feedback_link,
 		"mapWebmap" = SSmapping.current_map?.mapping_url,
 		"canLeaveBody" = FALSE, // @mod WAS - Nova replaces the generic Leave Body page with the OPFOR/Ghost/Respawn buttons below: "canLeaveBody" = isliving(client?.mob),
-		// @mod ADD START
+		// @mod ADDITION START
 		"canOpfor" = isliving(client?.mob),
 		"canRespawn" = !isliving(client?.mob),
-		// @mod ADD END
+		// @mod ADDITION END
 		"canAdminHelp" = (/client/verb/adminhelp in client?.verbs),
 		"canSeeNotes" = CONFIG_GET(flag/see_own_notes),
 		"hasTicketNotification" = !isnull(client?.current_ticket) && !client.current_ticket.player_replied,
@@ -179,28 +179,28 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 /datum/escape_menu/proc/build_admin_list()
 	var/list/result = list()
 	for(var/client/admin as anything in GLOB.admins)
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		if(admin.holder?.fakekey && !client?.holder)
 			continue
-		*/ // @mod REMOVE END
-		// @mod ADD START - The admin may disconnect or change identity during the query.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - The admin may disconnect or change identity during the query.
 		var/datum/admins/holder = admin?.holder
 		var/feedback_link = holder?.feedback_link()
 		if(!holder || admin?.holder != holder || (holder.fakekey && !client?.holder))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		result += list(list(
 			"ckey" = admin.ckey,
-			/* // @mod REMOVE START
+			/* // @mod REMOVAL START
 			"displayName" = admin.holder?.fakekey || admin.ckey,
 			"rank" = admin.holder?.rank_names(),
 			"feedbackLink" = admin.holder?.feedback_link(),
-			*/ // @mod REMOVE END
-			// @mod ADD START
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START
 			"displayName" = holder.fakekey || admin.ckey,
 			"rank" = holder.rank_names(),
 			"feedbackLink" = feedback_link,
-			// @mod ADD END
+			// @mod ADDITION END
 			"ping" = round(admin.avgping, 1),
 			"ignored" = (admin.ckey in client?.prefs?.ignoring),
 			"isSelf" = (admin.ckey == client?.ckey),
@@ -280,13 +280,13 @@ GAME_VERB_HIDDEN(/client, reset_held_keys_verb, "Reset Held Keys")
 		if("suicide")
 			var/mob/living/carbon/human/human_user = client?.mob
 			human_user?.suicide()
-		// @mod ADD START
+		// @mod ADDITION START
 		if("opfor")
 			var/mob/living/living_user = client?.mob
 			living_user?.opposing_force()
 		if("respawn")
 			client?.mob?.abandon_mob()
-		// @mod ADD END
+		// @mod ADDITION END
 		if("quit")
 			winset(usr, null, list("command"=".quit"))
 		if("resource_bug")

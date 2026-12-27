@@ -73,7 +73,7 @@
 /datum/element/loomable/proc/loom_me(obj/item/source, mob/living/user, atom/target)
 	//this allows us to count the amount of times it has successfully used the stack's required amount
 	var/spawning_amount = 0
-	var/skill_modifier = user.mind?.get_skill_modifier(/datum/skill/production, SKILL_SPEED_MODIFIER) // @mod ADD - Production Skill (Three Skills)
+	var/skill_modifier = user.mind?.get_skill_modifier(/datum/skill/production, SKILL_SPEED_MODIFIER) // @mod ADDITION - Production Skill (Three Skills)
 	if(isstack(source))
 		var/obj/item/stack/stack_we_use = source
 		while(stack_we_use.amount >= required_amount)
@@ -86,7 +86,7 @@
 				break
 
 			spawning_amount++
-			user.mind?.adjust_experience(/datum/skill/production, 2) // @mod ADD - Production Skill (Three Skills)
+			user.mind?.adjust_experience(/datum/skill/production, 2) // @mod ADDITION - Production Skill (Three Skills)
 
 	else
 		if(!do_after(user, loom_time * skill_modifier, target)) // @mod WAS - Production Skill (Three Skills): if(!do_after(user, loom_time, target))
@@ -95,7 +95,7 @@
 
 		qdel(source)
 		spawning_amount++
-		user.mind?.adjust_experience(/datum/skill/production, 2) // @mod ADD - Production Skill (Three Skills)
+		user.mind?.adjust_experience(/datum/skill/production, 2) // @mod ADDITION - Production Skill (Three Skills)
 
 	if(spawning_amount == 0)
 		return

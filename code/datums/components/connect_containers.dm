@@ -43,10 +43,10 @@
 
 /datum/component/connect_containers/proc/handle_tracked_qdel(atom/movable/source) // @mod WAS: /datum/component/connect_containers/proc/handle_tracked_qdel()
 	SIGNAL_HANDLER
-	// @mod ADD START - An earlier deletion listener may have switched targets.
+	// @mod ADDITION START - An earlier deletion listener may have switched targets.
 	if(source != tracked)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	qdel(src)
 
 /datum/component/connect_containers/proc/update_signals(atom/movable/listener)

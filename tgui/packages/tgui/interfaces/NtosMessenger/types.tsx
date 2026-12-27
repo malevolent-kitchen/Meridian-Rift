@@ -6,7 +6,7 @@ export type NtMessage = {
   photo_path?: string;
   everyone: BooleanLike;
   timestamp: string;
-  subtle: BooleanLike; // @mod ADD
+  subtle: BooleanLike; // @mod ADDITION
 };
 
 export type NtPicture = {

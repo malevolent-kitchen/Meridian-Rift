@@ -1,6 +1,6 @@
 import { sortBy } from 'es-toolkit';
 import { filter, map } from 'es-toolkit/compat';
-import { useSetAtom } from 'jotai'; // @mod ADD - Drawn character preview
+import { useSetAtom } from 'jotai'; // @mod ADDITION - Drawn character preview
 import { type ReactNode, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import { sendAct } from 'tgui/events/act';
@@ -8,20 +8,20 @@ import {
   Box,
   Button,
   Floating,
-  // Input, // @mod REMOVE - shared icon picker
-  Icon, // @mod ADD
+  // Input, // @mod REMOVAL - shared icon picker
+  Icon, // @mod ADDITION
   LabeledList,
-  // Section, // @mod REMOVE - shared icon picker
+  // Section, // @mod REMOVAL - shared icon picker
   Stack,
 } from 'tgui-core/components';
-import { exhaustiveCheck } from 'tgui-core/exhaustive'; // @mod ADD
+import { exhaustiveCheck } from 'tgui-core/exhaustive'; // @mod ADDITION
 import { classes } from 'tgui-core/react';
-// import { createSearch } from 'tgui-core/string'; // @mod REMOVE - shared icon picker
-// import { CharacterPreview } from '../../common/CharacterPreview'; // @mod REMOVE - Drawn character preview
-import { ChoicedSelection } from '../../common/ChoicedSelection'; // @mod ADD
-import { PageButton } from '../components/PageButton'; // @mod ADD
+// import { createSearch } from 'tgui-core/string'; // @mod REMOVAL - shared icon picker
+// import { CharacterPreview } from '../../common/CharacterPreview'; // @mod REMOVAL - Drawn character preview
+import { ChoicedSelection } from '../../common/ChoicedSelection'; // @mod ADDITION
+import { PageButton } from '../components/PageButton'; // @mod ADDITION
 import { RandomizationButton } from '../components/RandomizationButton';
-import { SideDropdown } from '../components/SideDropdown'; // @mod ADD
+import { SideDropdown } from '../components/SideDropdown'; // @mod ADDITION
 import { features } from '../preferences/features';
 import {
   type FeatureChoicedServerData,
@@ -36,25 +36,25 @@ import {
 } from '../types';
 import { useRandomToggleState } from '../useRandomToggleState';
 import { useServerPrefs } from '../useServerPrefs';
-import { CharacterPreview } from './CharacterPreview'; // @mod ADD - Drawn character preview
-import { turnPreview } from './CharacterPreview/turn'; // @mod ADD - Drawn character preview
+import { CharacterPreview } from './CharacterPreview'; // @mod ADDITION - Drawn character preview
+import { turnPreview } from './CharacterPreview/turn'; // @mod ADDITION - Drawn character preview
 import { DeleteCharacterPopup } from './DeleteCharacterPopup';
 import { MultiNameInput, NameInput } from './names';
-import { VocalsInput, VoiceInput } from './vocals'; // @mod ADD
+import { VocalsInput, VoiceInput } from './vocals'; // @mod ADDITION
 
 const CLOTHING_CELL_SIZE = 48;
 const CLOTHING_SIDEBAR_ROWS = 13.6; // @mod WAS - MERIDIAN_UI: const CLOTHING_SIDEBAR_ROWS = 9;
 
-/* // @mod REMOVE START - Icon picker sizing now lives in common/ChoicedSelection.tsx.
+/* // @mod REMOVAL START - Icon picker sizing now lives in common/ChoicedSelection.tsx.
 const CLOTHING_SELECTION_CELL_SIZE = 48;
 const CLOTHING_SELECTION_WIDTH = 5.4;
 const CLOTHING_SELECTION_MULTIPLIER = 5.2;
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 type CharacterControlsProps = {
   handleRotate: (backwards: boolean) => void; // @mod WAS: handleRotate: () => void;
   handleOpenSpecies: () => void;
-  handleFood: () => void; // @mod ADD
+  handleFood: () => void; // @mod ADDITION
   gender: Gender;
   setGender: (gender: Gender) => void;
   showGender: boolean;
@@ -75,7 +75,7 @@ function CharacterControls(props: CharacterControlsProps) {
         />
       </Stack.Item>
 
-      {/* @mod ADD START */}
+      {/* @mod ADDITION START */}
       <Stack.Item>
         <Button
           onClick={() => props.handleRotate(false)}
@@ -85,7 +85,7 @@ function CharacterControls(props: CharacterControlsProps) {
           tooltipPosition="top"
         />
       </Stack.Item>
-      {/* @mod ADD END */}
+      {/* @mod ADDITION END */}
 
       <Stack.Item>
         <Button
@@ -105,7 +105,7 @@ function CharacterControls(props: CharacterControlsProps) {
           />
         </Stack.Item>
       )}
-      {/* @mod ADD START */}
+      {/* @mod ADDITION START */}
       <Stack.Item>
         <Button
           onClick={props.handleFood}
@@ -114,7 +114,7 @@ function CharacterControls(props: CharacterControlsProps) {
           tooltip="Edit Food Preferences"
           tooltipPosition="top"
         />
-        {/* @mod ADD END */}
+        {/* @mod ADDITION END */}
       </Stack.Item>
       <Stack.Item>
         <Button
@@ -131,7 +131,7 @@ function CharacterControls(props: CharacterControlsProps) {
   );
 }
 
-/* // @mod REMOVE START - Extracted to common/ChoicedSelection.tsx for reuse by custom editors.
+/* // @mod REMOVAL START - Extracted to common/ChoicedSelection.tsx for reuse by custom editors.
 type ChoicedSelectionProps = {
   name: string;
   catalog: FeatureChoicedServerData;
@@ -235,7 +235,7 @@ function searchInCatalog(searchText = '', catalog: Record<string, string>) {
   }
   return items;
 }
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 type GenderButtonProps = {
   handleSetGender: (gender: Gender) => void;
@@ -273,7 +273,7 @@ function GenderButton(props: GenderButtonProps) {
         <Button
           fontSize="22px"
           icon={GENDERS[props.gender].icon}
-          my={0} // @mod ADD - MERIDIAN_UI - Match the toolbar's Stack spacing.
+          my={0} // @mod ADDITION - MERIDIAN_UI - Match the toolbar's Stack spacing.
           tooltip="Gender"
           tooltipPosition="top"
         />
@@ -306,21 +306,21 @@ function MainFeature(props: MainFeatureProps) {
   } = props;
 
   const supplementalFeature = catalog.supplemental_feature;
-  // @mod ADD START
+  // @mod ADDITION START
   const customTarget =
     supplementalFeature === 'hair_color'
       ? 'hair'
       : supplementalFeature === 'facial_hair_color'
         ? 'facial_hair'
         : undefined;
-  // @mod ADD END
+  // @mod ADDITION END
 
   return (
     <Floating
       stopChildPropagation
       placement="right-start"
       content={
-        /* // @mod REMOVE START - Supplemental controls are supplied as shared-picker content.
+        /* // @mod REMOVAL START - Supplemental controls are supplied as shared-picker content.
         <ChoicedSelection
           name={catalog.name}
           catalog={catalog}
@@ -334,8 +334,8 @@ function MainFeature(props: MainFeatureProps) {
           }
           onSelect={handleSelect}
         />
-        */ // @mod REMOVE END
-        // @mod ADD START - Shared icon picker, with a button for a custom drawing
+        */ // @mod REMOVAL END
+        // @mod ADDITION START - Shared icon picker, with a button for a custom drawing
         <ChoicedSelection
           name={catalog.name}
           catalog={catalog}
@@ -369,7 +369,7 @@ function MainFeature(props: MainFeatureProps) {
             </Button>
           )}
         </ChoicedSelection>
-        // @mod ADD END
+        // @mod ADDITION END
       }
     >
       <Button
@@ -534,12 +534,12 @@ type MainPageProps = {
 
 export function MainPage(props: MainPageProps) {
   const { act, data } = useBackend<PreferencesMenuData>();
-  const turn = useSetAtom(turnPreview); // @mod ADD - Drawn character preview
+  const turn = useSetAtom(turnPreview); // @mod ADDITION - Drawn character preview
 
   const [deleteCharacterPopupOpen, setDeleteCharacterPopupOpen] =
     useState(false);
   const [multiNameInputOpen, setMultiNameInputOpen] = useState(false);
-  const [vocalsInputOpen, setVocalsInputOpen] = useState(false); // @mod ADD
+  const [vocalsInputOpen, setVocalsInputOpen] = useState(false); // @mod ADDITION
   const [randomToggleEnabled] = useRandomToggleState();
 
   const serverData = useServerPrefs();
@@ -577,7 +577,7 @@ export function MainPage(props: MainPageProps) {
     // server doesn't know whether the random toggle is on.
     delete nonContextualPreferences.random_name;
   }
-  // @mod ADD START - SWAPPABLE PREF MENUS
+  // @mod ADDITION START - SWAPPABLE PREF MENUS
   const erpPreferences = {
     ...data.character_preferences.erp,
   };
@@ -639,7 +639,7 @@ export function MainPage(props: MainPageProps) {
     default:
       exhaustiveCheck(filteredCurrentPrefPage);
   }
-  // @mod ADD END
+  // @mod ADDITION END
 
   return (
     <>
@@ -660,14 +660,14 @@ export function MainPage(props: MainPageProps) {
           names={data.character_preferences.names}
         />
       )}
-      {/* @mod ADD START */}
+      {/* @mod ADDITION START */}
       {vocalsInputOpen && (
         <VocalsInput
           handleClose={() => setVocalsInputOpen(false)}
           vocals={data.character_preferences.vocals}
         />
       )}
-      {/* @mod ADD END */}
+      {/* @mod ADDITION END */}
 
       {deleteCharacterPopupOpen && (
         <DeleteCharacterPopup
@@ -687,17 +687,17 @@ export function MainPage(props: MainPageProps) {
                   turn(value); // @mod WAS - Drawn character preview: act('rotate', { backwards: value }); // NOVA EDIT CHANGE - Original: act('rotate');
                 }}
                 setGender={createSetPreference(act, 'gender')}
-                /* // @mod REMOVE START - Gender for every species, the game applies it whatever the species' sexes
+                /* // @mod REMOVAL START - Gender for every species, the game applies it whatever the species' sexes
                 showGender={
                   currentSpeciesData ? !!currentSpeciesData.sexes : true
                 }
-                */ // @mod REMOVE END
-                showGender // @mod ADD
-                // @mod ADD START
+                */ // @mod REMOVAL END
+                showGender // @mod ADDITION
+                // @mod ADDITION START
                 handleFood={() => {
                   act('open_food');
                 }}
-                // @mod ADD END
+                // @mod ADDITION END
                 canDeleteCharacter={
                   Object.values(data.character_profiles).filter(
                     (name) => !!name,
@@ -710,12 +710,12 @@ export function MainPage(props: MainPageProps) {
             <Stack.Item grow>
               <CharacterPreview
                 height="100%"
-                // id={data.character_preview_view} // @mod REMOVE - Drawn character preview
-                lightKey // @mod ADD - Preview lights: the switch is a key on the portrait's frame
+                // id={data.character_preview_view} // @mod REMOVAL - Drawn character preview
+                lightKey // @mod ADDITION - Preview lights: the switch is a key on the portrait's frame
               />
             </Stack.Item>
 
-            {/* @mod ADD START */}
+            {/* @mod ADDITION START */}
             <Stack.Item position="relative">
               <SideDropdown
                 width="100%"
@@ -728,7 +728,7 @@ export function MainPage(props: MainPageProps) {
                 }
               />
             </Stack.Item>
-            {/* @mod ADD START - Background Selection */}
+            {/* @mod ADDITION START - Background Selection */}
             <Stack.Item position="relative">
               <SideDropdown
                 width="100%"
@@ -741,8 +741,8 @@ export function MainPage(props: MainPageProps) {
                 }
               />
             </Stack.Item>
-            {/* @mod ADD END - Background Selection */}
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END - Background Selection */}
+            {/* @mod ADDITION END */}
             <Stack.Item position="relative">
               <NameInput
                 name={data.character_preferences.names[data.name_to_use]}
@@ -752,7 +752,7 @@ export function MainPage(props: MainPageProps) {
                 }}
               />
             </Stack.Item>
-            {/* @mod ADD START */}
+            {/* @mod ADDITION START */}
             <Stack.Item position="relative">
               <VoiceInput
                 openVocalsInput={() => {
@@ -760,11 +760,11 @@ export function MainPage(props: MainPageProps) {
                 }}
               />
             </Stack.Item>
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END */}
           </Stack>
         </Stack.Item>
 
-        {/* @mod ADD - MERIDIAN_UI casing hook */}
+        {/* @mod ADDITION - MERIDIAN_UI casing hook */}
         <Stack.Item className="PreferencesMenu__appearanceRail">
           <Stack fill vertical wrap>
             {mainFeatures.map(([clothingKey, clothing]) => {
@@ -798,7 +798,7 @@ export function MainPage(props: MainPageProps) {
         {/* @mod WAS - MERIDIAN_UI opaque reading surface: <Stack.Item grow basis={0} ml="4px"> */}
         <Stack.Item grow basis={0} ml="4px" className="PreferencesMenu__settings">
           <Stack vertical fill>
-            {/* // @mod REMOVE START
+            {/* // @mod REMOVAL START
              <PreferenceList
               randomizations={getRandomization(
                 contextualPreferences,
@@ -818,8 +818,8 @@ export function MainPage(props: MainPageProps) {
               preferences={nonContextualPreferences}
               maxHeight="auto"
             />
-            // @mod REMOVE END */}
-            {/* @mod ADD START - Swappable pref menus */}
+            // @mod REMOVAL END */}
+            {/* @mod ADDITION START - Swappable pref menus */}
             <Stack>
               <Stack.Item grow={2}>
                 <PageButton
@@ -854,7 +854,7 @@ export function MainPage(props: MainPageProps) {
             {prefPageContents}
           </Stack>
         </Stack.Item>
-        {/* @mod ADD END - Swappable pref menus */}
+        {/* @mod ADDITION END - Swappable pref menus */}
       </Stack>
     </>
   );

@@ -38,10 +38,10 @@
  */
 /datum/movement_detector/proc/move_react(atom/movable/mover, atom/oldloc, direction)
 	SIGNAL_HANDLER
-	// @mod ADD START - An earlier MOVED handler can delete this detector after signal callbacks are queued.
+	// @mod ADDITION START - An earlier MOVED handler can delete this detector after signal callbacks are queued.
 	if(QDELETED(src))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/turf/newturf = get_turf(tracked)
 

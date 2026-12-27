@@ -96,11 +96,11 @@
 
 ///Apply the trickery image and animation
 /datum/component/seethrough/proc/trick_mob(mob/fool)
-	// @mod ADD START - The perimeter can move while a player logs in.
+	// @mod ADDITION START - The perimeter can move while a player logs in.
 	UnregisterSignal(fool, COMSIG_MOB_LOGIN)
 	if(!(fool.loc in watched_turfs))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	var/datum/hud/our_hud = fool.hud_used
 	for(var/atom/movable/screen/plane_master/seethrough in our_hud.get_true_plane_masters(SEETHROUGH_PLANE))
 		seethrough.unhide_plane(fool)
@@ -111,18 +111,18 @@
 	user_overlay.override = TRUE
 
 	if(clickthrough)
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		//Special plane so we can click through the overlay
 		SET_PLANE_EXPLICIT(user_overlay, SEETHROUGH_PLANE, atom_parent)
-		*/ // @mod REMOVE END
-		// @mod ADD START - Keep overlapping village pines in their original draw order.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Keep overlapping village pines in their original draw order.
 		if(istype(atom_parent, /obj/structure/flora/tree/pine) && istype(get_area(atom_parent), /area/christmas_planet))
 			// An override inherits the tree's click target. A separate visual lets clicks through.
 			user_overlay.icon = null
 			SSvis_overlays.add_vis_overlay(user_overlay, atom_parent.icon, atom_parent.icon_state, FLOAT_LAYER, FLOAT_PLANE, atom_parent.dir)
 		else
 			SET_PLANE_EXPLICIT(user_overlay, SEETHROUGH_PLANE, atom_parent)
-		// @mod ADD END
+		// @mod ADDITION END
 
 	//These are inherited, but we already use the atom's loc so we end up at double the pixel offset
 	user_overlay.pixel_x = 0
@@ -142,10 +142,10 @@
 
 	for(var/turf in watched_turfs)
 		UnregisterSignal(turf, list(COMSIG_ATOM_ENTERED, COMSIG_ATOM_EXITED))
-		// @mod ADD START - Stop waiting for logins behind the old location.
+		// @mod ADDITION START - Stop waiting for logins behind the old location.
 		for(var/mob/occupant in turf)
 			UnregisterSignal(occupant, COMSIG_MOB_LOGIN)
-		// @mod ADD END
+		// @mod ADDITION END
 
 	watched_turfs = null
 	clear_all_images()

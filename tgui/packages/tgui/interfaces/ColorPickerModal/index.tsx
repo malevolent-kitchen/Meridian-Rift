@@ -11,7 +11,7 @@ import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
 import { Loader } from '../common/Loader';
 import { ColorSelector } from './ColorSetter';
-import { MutantColorButtons } from './MutantColorButtons'; // @mod ADD - mutant colour shortcuts
+import { MutantColorButtons } from './MutantColorButtons'; // @mod ADDITION - mutant colour shortcuts
 
 interface ColorPickerData {
   autofocus: boolean;
@@ -22,8 +22,8 @@ interface ColorPickerData {
   timeout: number;
   title: string;
   default_color: string;
-  mutant_colors?: string[] | null; // @mod ADD - mutant colour shortcuts
-  skin_tone?: string | null; // @mod ADD - skin tone shortcut
+  mutant_colors?: string[] | null; // @mod ADDITION - mutant colour shortcuts
+  skin_tone?: string | null; // @mod ADDITION - skin tone shortcut
 }
 
 type ColorPickerModalProps = any;
@@ -56,7 +56,7 @@ export const ColorPickerModal: React.FC<ColorPickerModalProps> = () => {
       <Window.Content>
         <Stack fill vertical>
           {!!autofocus && <Autofocus />}
-          {/* @mod ADD START - mutant colour shortcuts */}
+          {/* @mod ADDITION START - mutant colour shortcuts */}
           {!!data.mutant_colors?.length && (
             <Stack.Item>
               <MutantColorButtons
@@ -66,7 +66,7 @@ export const ColorPickerModal: React.FC<ColorPickerModalProps> = () => {
               />
             </Stack.Item>
           )}
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
           {message && (
             <Stack.Item>
               <Section fill>

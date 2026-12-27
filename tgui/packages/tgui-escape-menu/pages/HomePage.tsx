@@ -6,8 +6,8 @@ import type { ResourceLink } from '../EscapeMenu';
 type ServerState = {
   stationName: string;
   canLeaveBody: boolean;
-  canOpfor: boolean; // @mod ADD
-  canRespawn: boolean; // @mod ADD
+  canOpfor: boolean; // @mod ADDITION
+  canRespawn: boolean; // @mod ADDITION
   canAdminHelp: boolean;
   hasTicketNotification: boolean;
   resources: ResourceLink[];
@@ -88,15 +88,15 @@ export function HomePage({
           >
             Admin Help
           </MenuButton>
-          {/* @mod REMOVE START - original: Leave Body button navigating to the generic leave-body page
+          {/* @mod REMOVAL START - original: Leave Body button navigating to the generic leave-body page
           <MenuButton
             onClick={() => onNavigate('leave_body')}
             disabled={!serverState.canLeaveBody}
           >
             Leave Body
           </MenuButton>
-          @mod REMOVE END */}
-          {/* @mod ADD START - OPFOR/Ghost/Respawn replace the generic Leave Body flow */}
+          @mod REMOVAL END */}
+          {/* @mod ADDITION START - OPFOR/Ghost/Respawn replace the generic Leave Body flow */}
           <MenuButton
             onClick={() => {
               onAction('opfor');
@@ -124,7 +124,7 @@ export function HomePage({
           >
             Respawn
           </MenuButton>
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
           <MenuButton onClick={() => onNavigate('quit')}>Quit</MenuButton>
         </div>
       </div>

@@ -20,7 +20,7 @@
 #define GORE (1<<19)
 #define STONE (1<<20)
 #define EGG (1<<21)
-#define BLOODY (1<<22) // @mod ADD - Hemophage Food
+#define BLOODY (1<<22) // @mod ADDITION - Hemophage Food
 
 DEFINE_BITFIELD(foodtypes, list(
 	"MEAT" = MEAT,
@@ -45,7 +45,7 @@ DEFINE_BITFIELD(foodtypes, list(
 	"GORE" = GORE,
 	"STONE" = STONE,
 	"EGG" = EGG,
-	"BLOODY" = BLOODY, // @mod ADD - Hemophage Food
+	"BLOODY" = BLOODY, // @mod ADDITION - Hemophage Food
 ))
 
 /// A list of food type names, in order of their flags
@@ -72,7 +72,7 @@ DEFINE_BITFIELD(foodtypes, list(
 	"GORE", \
 	"STONE", \
 	"EGG", \
-	"BLOODY", /* @mod ADD - Hemophage Food */ \
+	"BLOODY", /* @mod ADDITION - Hemophage Food */ \
 )
 
 /// IC meaning (more or less) for food flags
@@ -99,7 +99,7 @@ DEFINE_BITFIELD(foodtypes, list(
 	"Gore", \
 	"Rocks", \
 	"Eggs", \
-	"Bloody", /* @mod ADD - Hemophage Food */ \
+	"Bloody", /* @mod ADDITION - Hemophage Food */ \
 )
 
 /// Food types assigned to all podperson organs
@@ -112,7 +112,7 @@ DEFINE_BITFIELD(foodtypes, list(
 #define DRINK_FANTASTIC 5
 
 #define FOOD_AMAZING 6
-#define RACE_DRINK 7 // @mod ADD
+#define RACE_DRINK 7 // @mod ADDITION
 
 #define FOOD_QUALITY_NORMAL 1
 #define FOOD_QUALITY_NICE 2

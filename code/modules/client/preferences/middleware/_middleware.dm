@@ -54,10 +54,10 @@
 /// Called after every update_preference
 /datum/preference_middleware/proc/post_set_preference(mob/user, preference, value)
 	return
-// @mod ADD START
+// @mod ADDITION START
 /// Called when applying preferences to the mob.
 /datum/preference_middleware/proc/apply_to_human(mob/living/carbon/human/target, datum/preferences/preferences, visuals_only = FALSE)
 	SHOULD_NOT_SLEEP(TRUE)
 	SHOULD_CALL_PARENT(FALSE)
 	return
-// @mod ADD END
+// @mod ADDITION END

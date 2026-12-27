@@ -86,12 +86,12 @@
 		power_throw--
 	if(HAS_TRAIT(thrown_thing, TRAIT_DWARF))
 		power_throw++
-	// @mod ADD START
+	// @mod ADDITION START
 	if(HAS_TRAIT(src, TRAIT_OVERSIZED))
 		power_throw++
 	if(HAS_TRAIT(thrown_thing, TRAIT_OVERSIZED))
 		power_throw--
-	// @mod ADD END
+	// @mod ADDITION END
 	if(neckgrab_throw)
 		power_throw++
 	if(HAS_TRAIT(src, TRAIT_TOSS_GUN_HARD) && isgun(thrown_thing))

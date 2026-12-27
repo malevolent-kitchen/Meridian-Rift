@@ -175,10 +175,10 @@
 	//And global.vars is a really weird list
 	var/global_vars = list()
 	for(var/key in global.vars)
-		// @mod ADD START - BYOND can yield null keys. Nested lists have their own tests above.
+		// @mod ADDITION START - BYOND can yield null keys. Nested lists have their own tests above.
 		if(isnull(key) || islist(global.vars[key]))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		global_vars[key] = global.vars[key]
 
 	var/refcount = refcount(victim)

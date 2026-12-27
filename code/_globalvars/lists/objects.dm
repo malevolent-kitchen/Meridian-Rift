@@ -100,5 +100,5 @@ GLOBAL_LIST_INIT(prototype_organs, typecacheof(list(
 	/obj/item/organ/ears/dullahan,
 	/obj/item/organ/tongue/dullahan,
 	/obj/item/organ/eyes/dullahan,
-	/obj/item/organ/genital, // @mod ADD
+	/obj/item/organ/genital, // @mod ADDITION
 ), only_root_path = TRUE))

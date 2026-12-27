@@ -46,10 +46,10 @@
 /obj/item/implanter/uplink
 	name = "implanter" // @mod WAS: name = "implanter (uplink)"
 	imp_type = /obj/item/implant/uplink
-	// @mod ADD START
+	// @mod ADDITION START
 	special_desc_requirement = EXAMINE_CHECK_SYNDICATE
 	special_desc = "A Syndicate implanter for an uplink"
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/implanter/uplink/Initialize(mapload, uplink_handler)
 	imp = new imp_type(src, uplink_handler)
@@ -58,10 +58,10 @@
 /obj/item/implanter/uplink/precharged
 	name = "implanter" // @mod WAS: name = "implanter (precharged uplink)"
 	imp_type = /obj/item/implant/uplink/precharged
-	// @mod ADD START
+	// @mod ADDITION START
 	special_desc_requirement = EXAMINE_CHECK_SYNDICATE
 	special_desc = "A Syndicate implanter for a precharged uplink"
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/implant/uplink/precharged
 	starting_tc = TELECRYSTALS_PRELOADED_IMPLANT

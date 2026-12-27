@@ -65,11 +65,11 @@ GLOBAL_LIST_INIT(preference_entries_by_key, init_preference_entries_by_key())
 
 /// Returns a flat list of preferences in order of their priority
 /proc/get_preferences_in_priority_order()
-	// @mod ADD START - Preference priorities are fixed after registry initialization.
+	// @mod ADDITION START - Preference priorities are fixed after registry initialization.
 	var/static/list/ordered_preferences
 	if(ordered_preferences)
 		return ordered_preferences
-	// @mod ADD END
+	// @mod ADDITION END
 	var/list/preferences[MAX_PREFERENCE_PRIORITY]
 
 	for (var/preference_type in GLOB.preference_entries)
@@ -80,10 +80,10 @@ GLOBAL_LIST_INIT(preference_entries_by_key, init_preference_entries_by_key())
 	for (var/index in 1 to MAX_PREFERENCE_PRIORITY)
 		if(preferences[index])
 			flattened += preferences[index]
-	// @mod ADD START - Do not retain an early call before entries exist.
+	// @mod ADDITION START - Do not retain an early call before entries exist.
 	if(length(flattened))
 		ordered_preferences = flattened
-	// @mod ADD END
+	// @mod ADDITION END
 	return flattened
 
 /// Represents an individual preference.
@@ -120,11 +120,11 @@ GLOBAL_LIST_INIT(preference_entries_by_key, init_preference_entries_by_key())
 	/// DOES have random body on, will this already be randomized?
 	var/randomize_by_default = TRUE
 
-	/* // @mod REMOVE START - Species body marking overlays are gone, see markings_bodypart_overlay.dm.
+	/* // @mod REMOVAL START - Species body marking overlays are gone, see markings_bodypart_overlay.dm.
 	/// If the selected species has this in its /datum/species/body_markings,
 	/// will show the feature as selectable.
 	var/datum/bodypart_overlay/simple/body_marking/relevant_body_markings = null
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 	/// If the selected species has this in its /datum/species/inherent_traits,
 	/// will show the feature as selectable.
@@ -379,7 +379,7 @@ GLOBAL_LIST_INIT(preference_entries_by_key, init_preference_entries_by_key())
 	var/is_character_preference = savefile_identifier == PREFERENCE_CHARACTER
 	return is_on_character_page == is_character_preference
 
-// @mod ADD START - What a character gets must not depend on the setup page its player last had open
+// @mod ADDITION START - What a character gets must not depend on the setup page its player last had open
 /datum/preferences
 	/// TRUE while is_applicable() asks a preference: is_accessible() then leaves out its setup page test. Set by it alone.
 	var/asking_applicability = FALSE
@@ -403,7 +403,7 @@ GLOBAL_LIST_INIT(preference_entries_by_key, init_preference_entries_by_key())
 	. = is_accessible(preferences)
 	preferences.asking_applicability = was_asking
 
-// @mod ADD END
+// @mod ADDITION END
 /// Helper for checking if one/any of the passed job types are the highest priority job for the passed preferences object
 /// Useful for filtering out certain preferences unless certain jobs are/are not active
 /datum/preference/proc/highest_priority_job_is(datum/preferences/preferences, job_type_or_types)
@@ -513,11 +513,11 @@ GLOBAL_LIST_INIT(preference_entries_by_key, init_preference_entries_by_key())
 	if(relevant_organ && relevant_organ::bodypart_overlay)
 		feature_key ||= relevant_organ::bodypart_overlay::feature_key
 		main_feature_name ||= capitalize(relevant_organ::name)
-	/* // @mod REMOVE START - relevant_body_markings is gone.
+	/* // @mod REMOVAL START - relevant_body_markings is gone.
 	if(relevant_body_markings)
 		feature_key ||= relevant_body_markings::dna_feature_key
 		main_feature_name ||= "Body markings"
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 	if(isnull(feature_key))
 		CRASH("`feature_key` was not set or inferable for [type]!")
 

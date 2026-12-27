@@ -204,10 +204,10 @@
 	if(!birthday_person)
 		var/list/birthday_options = list()
 		for(var/mob/living/carbon/human/human in GLOB.human_list)
-			// @mod ADD START
+			// @mod ADDITION START
 			if(human.client?.prefs?.read_preference(/datum/preference/toggle/birthday_opt_out))
 				continue
-			// @mod ADD END
+			// @mod ADDITION END
 			if(human.mind?.assigned_role.job_flags & JOB_CREW_MEMBER)
 				birthday_options += human
 		if(length(birthday_options))

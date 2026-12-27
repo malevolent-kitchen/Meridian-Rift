@@ -60,10 +60,10 @@
 		owner.adjustPlasma(0.1 * plasma_rate * delta_time)
 		return
 
-	// @mod ADD START
+	// @mod ADDITION START
 	if(istype(src, /obj/item/organ/alien/plasmavessel/roundstart))
 		owner.add_mood_event("area_beauty", /datum/mood_event/xenohybrid_resin)
-	// @mod ADD END
+	// @mod ADDITION END
 	if(owner.health >= owner.maxHealth)
 		owner.adjustPlasma(plasma_rate * delta_time)
 		return

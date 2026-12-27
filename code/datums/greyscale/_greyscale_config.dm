@@ -60,7 +60,7 @@
 	if(!json_config)
 		stack_trace("Greyscale config object [DebugName()] is missing a json configuration, make sure `json_config` has been assigned a value.")
 	string_json_config = "[json_config]"
-	var/static/regex/nova_gags_regex = regex(@"^modular_nova\/modules\/GAGS\/(?:[\w]+\/)*json_configs\/(?:[\w]+\/)*\w+\.json$") // @mod ADD - Added recognition for the Nova GAGS folder
+	var/static/regex/nova_gags_regex = regex(@"^modular_nova\/modules\/GAGS\/(?:[\w]+\/)*json_configs\/(?:[\w]+\/)*\w+\.json$") // @mod ADDITION - Added recognition for the Nova GAGS folder
 	if(findtext(string_json_config, "code/datums/greyscale/json_configs/") != 1 && nova_gags_regex.Find(string_json_config) != 1) // @mod WAS: if(findtext(string_json_config, "code/datums/greyscale/json_configs/") != 1)
 		stack_trace("All greyscale json configuration files should be located within '/greyscale/json_configs/' or 'modular_nova/modules/GAGS/json_configs/'.") // @mod WAS: stack_trace("All greyscale json configuration files should be located within 'code/datums/greyscale/json_configs/'")
 	if(!icon_file)
@@ -135,7 +135,7 @@
 		CRASH("The json configuration [DebugName()] doesn't have any icon states.")
 
 	LAZYNULL(icon_cache)
-	LAZYNULL(leg_color_ids) // @mod ADD - BIG_LEGS
+	LAZYNULL(leg_color_ids) // @mod ADDITION - BIG_LEGS
 
 	ReadMetadata()
 

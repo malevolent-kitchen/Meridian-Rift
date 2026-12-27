@@ -42,7 +42,7 @@
 /obj/item/implanter/storage
 	name = "implanter" // @mod WAS: name = "implanter (storage)"
 	imp_type = /obj/item/implant/storage
-	// @mod ADD START
+	// @mod ADDITION START
 	special_desc_requirement = EXAMINE_CHECK_SYNDICATE
 	special_desc = "A Syndicate implanter used for a storage implant"
-	// @mod ADD END
+	// @mod ADDITION END

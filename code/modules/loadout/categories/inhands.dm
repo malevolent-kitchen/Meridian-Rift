@@ -20,11 +20,11 @@
 	name = "Cane"
 	item_path = /obj/item/cane
 
-/* // @mod REMOVE START - Already exists in our loadout
+/* // @mod REMOVAL START - Already exists in our loadout
 /datum/loadout_item/inhand/cane_white
 	name = "White Cane"
 	item_path = /obj/item/cane/white
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/loadout_item/inhand/briefcase
 	name = "Briefcase (Leather)"

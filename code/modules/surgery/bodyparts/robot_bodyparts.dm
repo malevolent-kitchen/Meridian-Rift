@@ -303,19 +303,19 @@
 
 	if(all_robotic)
 		owner.add_traits(list(
-			/* // @mod REMOVE START - You are not immune to temperature
+			/* // @mod REMOVAL START - You are not immune to temperature
 			TRAIT_RESISTCOLD,
 			TRAIT_RESISTHEAT,
-			*/ // @mod REMOVE END
+			*/ // @mod REMOVAL END
 			TRAIT_RESISTLOWPRESSURE,
 			TRAIT_RESISTHIGHPRESSURE,
 			), AUGMENTATION_TRAIT)
 	else
 		owner.remove_traits(list(
-			/* // @mod REMOVE START - You are not immune to temperature
+			/* // @mod REMOVAL START - You are not immune to temperature
 			TRAIT_RESISTCOLD,
 			TRAIT_RESISTHEAT,
-			*/ // @mod REMOVE END
+			*/ // @mod REMOVAL END
 			TRAIT_RESISTLOWPRESSURE,
 			TRAIT_RESISTHIGHPRESSURE,
 			), AUGMENTATION_TRAIT)

@@ -343,12 +343,12 @@
 		return
 	if(!iscarbon(target))
 		return
-	// @mod ADD START - Skip trying to heal synths
+	// @mod ADDITION START - Skip trying to heal synths
 	if(ishuman(target))
 		var/mob/living/carbon/human/human_target = target
 		if(human_target.mob_biotypes & MOB_ROBOTIC)
 			return
-	// @mod ADD END
+	// @mod ADDITION END
 	INVOKE_ASYNC(src, PROC_REF(medicate_patient), target)
 	return COMPONENT_HOSTILE_NO_ATTACK
 

@@ -264,8 +264,8 @@ def main() -> int:
 
     code_dirs = [
         repo_root / 'code',
-        repo_root / 'modular_nova', # @mod ADD - modular trees, now expressed via upstream's multi-directory support
-        repo_root / 'modular_aphelion', # @mod ADD - our own modular tree
+        repo_root / 'modular_nova', # @mod ADDITION - modular trees, now expressed via upstream's multi-directory support
+        repo_root / 'modular_aphelion', # @mod ADDITION - our own modular tree
     ]
 
     for code_dir in code_dirs:

@@ -52,11 +52,11 @@
 	greyscale_config = greyscale_item_path::greyscale_config
 	greyscale_colors = greyscale_item_path::greyscale_colors
 
-	/* // @mod REMOVE START - Keep new_icon_state for applying and clearing skins. USES_BASE_GREYSCALE_PREVIEW handles duplicate map icons.
+	/* // @mod REMOVAL START - Keep new_icon_state for applying and clearing skins. USES_BASE_GREYSCALE_PREVIEW handles duplicate map icons.
 	// The icon isn't 'new'. So we don't make an extra icon in map_icons.
 	if(greyscale_item_path::post_init_icon_state == new_icon_state)
 		new_icon_state = null
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 /// Returns the correct preview icon state for this atom skin, whether it be a map_preview or a normal icon. This is assumed from our var population above.
 /datum/atom_skin/proc/get_preview_icon_state()
@@ -123,7 +123,7 @@
 
 /// Gets a preview image for this skin based on the given atom's icon and icon_state
 /datum/atom_skin/proc/get_preview_icon(atom/for_atom)
-	// @mod ADD START
+	// @mod ADDITION START
 	var/target_state
 	if(new_icon_state)
 		target_state = new_icon_state
@@ -131,7 +131,7 @@
 		target_state = INITIAL_ICON_STATE(for_atom)
 	else
 		target_state = for_atom.icon_state
-	// @mod ADD END
+	// @mod ADDITION END
 	return image(
 		icon = new_icon || for_atom.icon,
 		icon_state = target_state, // @mod WAS - Preview the state applying this skin would give: icon_state = new_icon_state || for_atom.icon_state,
@@ -152,13 +152,13 @@
 	VAR_PRIVATE/list/blacklisted_subtypes
 	/// Currently applied skin preview_name
 	VAR_PRIVATE/current_skin
-// @mod ADD START - Leave Alt-click available for items with a primary action.
+// @mod ADDITION START - Leave Alt-click available for items with a primary action.
 	/// Which Alt-click opens the reskin menu.
 	var/click_signal = COMSIG_CLICK_ALT
 
 /datum/component/reskinable_item/secondary
 	click_signal = COMSIG_CLICK_ALT_SECONDARY
-// @mod ADD END
+// @mod ADDITION END
 
 /datum/component/reskinable_item/Initialize(base_reskin_type, infinite = FALSE, initial_skin, list/blacklisted_subtypes)
 	if(!isatom(parent) || isarea(parent))
@@ -236,12 +236,12 @@
 	var/atom/atom_parent = parent
 	atom_parent.update_appearance()
 
-	SEND_SIGNAL(parent, COMSIG_OBJ_RESKIN, input_name) // @mod ADD - Apply the toggle before drawing the worn sprite.
+	SEND_SIGNAL(parent, COMSIG_OBJ_RESKIN, input_name) // @mod ADDITION - Apply the toggle before drawing the worn sprite.
 	if(isitem(parent))
 		var/obj/item/item_parent = parent
 		item_parent.update_slot_icon()
 
-	//SEND_SIGNAL(parent, COMSIG_OBJ_RESKIN, input_name) // @mod REMOVE
+	//SEND_SIGNAL(parent, COMSIG_OBJ_RESKIN, input_name) // @mod REMOVAL
 
 /datum/component/reskinable_item/proc/add_context(atom/source, list/context, obj/item/held_item, mob/user)
 	SIGNAL_HANDLER
@@ -252,11 +252,11 @@
 /datum/component/reskinable_item/proc/add_tags(atom/source, mob/user, list/tags)
 	SIGNAL_HANDLER
 
-	// @mod ADD START - Match the reskin shortcut.
+	// @mod ADDITION START - Match the reskin shortcut.
 	if(click_signal == COMSIG_CLICK_ALT_SECONDARY)
 		tags["reskinnable"] = "Alt-right-click to reskin this item."
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	tags["reskinnable"] = "This item is able to be reskinned! Alt-Click to do so!"
 
 /// Called when alt clicked and the item has unique reskin options

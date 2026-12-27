@@ -88,7 +88,7 @@
 					affected_mob.investigate_log("has been dusted / deleted by [name].", INVESTIGATE_DEATHS)
 					affected_mob.ghostize(can_reenter_corpse = FALSE)
 					qdel(affected_mob)
-				// @mod ADD START
+				// @mod ADDITION START
 				if(3)
 					to_chat(affected_mob, span_warning("You body wracks with pain as you are shunted to another point in time."))
 					affected_mob.visible_message(span_warning("A tear in reality opens up around [affected_mob] consuming them!"), span_userdanger("You are consumed by a hole in reality!"))
@@ -119,4 +119,4 @@
 					cheart.replace_into(affected_mob)
 					playsound(affected_mob, 'sound/effects/hallucinations/far_noise.ogg', 50, 1)
 					update_stage(1)
-				// @mod ADD END
+				// @mod ADDITION END

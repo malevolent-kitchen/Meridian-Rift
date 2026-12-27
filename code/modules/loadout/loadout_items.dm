@@ -274,14 +274,14 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 		equipped_item.name = trim(item_details[INFO_NAMED], PREVENT_CHARACTER_TRIM_LOSS(MAX_NAME_LEN))
 		ADD_TRAIT(equipped_item, TRAIT_WAS_RENAMED, "Loadout")
 
-	// @mod ADD START
+	// @mod ADDITION START
 		equipped_item.on_loadout_custom_named()
 	if((loadout_flags & LOADOUT_FLAG_ALLOW_NAMING) && item_details?[INFO_DESCRIBED] && !visuals_only)
 		equipped_item.desc = item_details[INFO_DESCRIBED]
 		ADD_TRAIT(equipped_item, TRAIT_WAS_RENAMED, "Loadout")
 		equipped_item.on_loadout_custom_described()
 
-	// @mod ADD END
+	// @mod ADDITION END
 	if(reskin_datum && item_details?[INFO_RESKIN])
 		var/skin_chosen = item_details[INFO_RESKIN]
 		var/list/atom_skins = get_atom_skins()
@@ -290,7 +290,7 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 				continue
 			var/datum/atom_skin/skin_instance = atom_skins[skin_path]
 			skin_instance.apply(equipped_item)
-			SEND_SIGNAL(equipped_item, COMSIG_OBJ_RESKIN, skin_path::preview_name) // @mod ADD - loadout skins skip the reskin component, which sends this
+			SEND_SIGNAL(equipped_item, COMSIG_OBJ_RESKIN, skin_path::preview_name) // @mod ADDITION - loadout skins skip the reskin component, which sends this
 			if(istype(equipped_item, /obj/item/clothing/accessory))
 				// Snowflake handing for accessories, because we need to update the thing it's attached to instead
 				if(isclothing(equipped_item.loc))
@@ -356,7 +356,7 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 
 	if(required_holiday)
 		displayed_text[FA_ICON_CALENDAR_CHECK] = "Only available: [required_holiday]"
-	// @mod ADD START
+	// @mod ADDITION START
 	if(ckeywhitelist)
 		displayed_text[FA_ICON_HEART] = "CKEY Whitelist: [jointext(ckeywhitelist, ", ")]"
 	if(restricted_roles)
@@ -371,7 +371,7 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 		displayed_text[FA_ICON_HOURGLASS_HALF] = "Veteran-Only"
 	if(donator_only || ckeywhitelist)
 		displayed_text[FA_ICON_COINS] = "Donator-Only"
-	// @mod ADD END
+	// @mod ADDITION END
 
 	return displayed_text
 

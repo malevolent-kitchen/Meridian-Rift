@@ -68,9 +68,9 @@
 			"Cultist",
 			"Dame",
 			"Operative",
-			// "Shadow", // @mod REMOVE - NEW_LEGION_CORPSES
+			// "Shadow", // @mod REMOVAL - NEW_LEGION_CORPSES
 		)) = 4,
-		// @mod ADD START - NEW_LEGION_CORPSES
+		// @mod ADDITION START - NEW_LEGION_CORPSES
 		pick(list(
 			"Engineer",
 			"Scientist",
@@ -79,7 +79,7 @@
 			"Cook",
 			"Doctor",
 		)) = 15,
-		// @mod ADD END - NEW_LEGION_CORPSES
+		// @mod ADDITION END - NEW_LEGION_CORPSES
 	))
 
 	switch(corpse_theme)
@@ -97,11 +97,11 @@
 			return /datum/outfit/consumed_dame
 		if("Operative")
 			return /datum/outfit/syndicatecommandocorpse/lessenedgear
-		/* // @mod REMOVE START - NEW_LEGION_CORPSES
+		/* // @mod REMOVAL START - NEW_LEGION_CORPSES
 		if("Shadow")
 			return /datum/outfit/consumed_shadowperson
-		*/ // @mod REMOVE END - NEW_LEGION_CORPSES
-		// @mod ADD START - NEW_LEGION_CORPSES
+		*/ // @mod REMOVAL END - NEW_LEGION_CORPSES
+		// @mod ADDITION START - NEW_LEGION_CORPSES
 		if("Engineer")
 			return /datum/outfit/consumed_engineer
 		if("Scientist")
@@ -112,7 +112,7 @@
 			return /datum/outfit/consumed_cook
 		if("Doctor")
 			return /datum/outfit/consumed_doctor
-		// @mod ADD END - NEW_LEGION_CORPSES
+		// @mod ADDITION END - NEW_LEGION_CORPSES
 
 
 /// Corpse spawner used by dwarf legions to make small corpses
@@ -135,9 +135,9 @@
 			"Cultist",
 			"Heremoth",
 			"Operative",
-			//"Shadow", // @mod REMOVE - NEW_LEGION_CORPSES
+			//"Shadow", // @mod REMOVAL - NEW_LEGION_CORPSES
 		)) = 4,
-		// @mod ADD START - NEW_LEGION_CORPSES
+		// @mod ADDITION START - NEW_LEGION_CORPSES
 		pick(list(
 			"Engineer",
 			"Scientist",
@@ -146,7 +146,7 @@
 			"Cook",
 			"Doctor",
 		)) = 16,
-		// @mod ADD END - NEW_LEGION_CORPSES
+		// @mod ADDITION END - NEW_LEGION_CORPSES
 	))
 
 	switch(corpse_theme)
@@ -164,11 +164,11 @@
 			return /datum/outfit/consumed_golem
 		if("Operative")
 			return /datum/outfit/syndicatecommandocorpse/lessenedgear
-		/* // @mod REMOVE START - NEW_LEGION_CORPSES
+		/* // @mod REMOVAL START - NEW_LEGION_CORPSES
 		if("Shadow")
 			return /datum/outfit/consumed_shadowperson
-		*/ // @mod REMOVE END - NEW_LEGION_CORPSES
-		// @mod ADD START - NEW_LEGION_CORPSES
+		*/ // @mod REMOVAL END - NEW_LEGION_CORPSES
+		// @mod ADDITION START - NEW_LEGION_CORPSES
 		if("Engineer")
 			return /datum/outfit/consumed_engineer
 		if("Scientist")
@@ -179,7 +179,7 @@
 			return /datum/outfit/consumed_cook
 		if("Doctor")
 			return /datum/outfit/consumed_doctor
-		// @mod ADD END - NEW_LEGION_CORPSES
+		// @mod ADDITION END - NEW_LEGION_CORPSES
 
 /// Creates a dead legion-infested skeleton
 /obj/effect/mob_spawn/corpse/human/legioninfested/skeleton

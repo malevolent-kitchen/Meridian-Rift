@@ -533,11 +533,11 @@
 			extra_wound_details += (extra_wound_details ? " and" : ",") + " [weapon.get_sharpness() == SHARP_EDGED ? "slicing" : "piercing"] through to the [hit_bodypart.get_internal_description()]"
 		else if(has_exterior && ((has_interior && interior_ready_to_dismember) && weapon.get_sharpness()))
 			extra_wound_details += (extra_wound_details ? " and" : ",") + " [weapon.get_sharpness() == SHARP_EDGED ? "slicing" : "piercing"] at the remaining [hit_bodypart.get_external_description()]"
-	// @mod ADD START - Wounds without an attack_trigger_message still say what happened
+	// @mod ADDITION START - Wounds without an attack_trigger_message still say what happened
 	for(var/datum/wound/new_wound as anything in new_wounds)
 		if(!new_wound.attack_trigger_message && new_wound.severity > WOUND_SEVERITY_TRIVIAL)
 			extra_wound_details += ", and it [new_wound.occur_text]"
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(get(weapon, /mob/living) == user)
 		combat_message(

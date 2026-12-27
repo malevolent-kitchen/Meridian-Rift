@@ -31,7 +31,7 @@ if (!outputDirectory) {
 }
 
 const knownFailures = new Set();
-let screenshotCount = 0; // @mod ADD - Detect empty test artifacts
+let screenshotCount = 0; // @mod ADDITION - Detect empty test artifacts
 
 const fail = (screenshotName, newScreenshot, oldScreenshot, diff) => {
   knownFailures.add(screenshotName);
@@ -53,21 +53,21 @@ const fail = (screenshotName, newScreenshot, oldScreenshot, diff) => {
 };
 
 for (const filename of readdirSync(artifactsDirectory)) {
-  /* // @mod REMOVE START
+  /* // @mod REMOVAL START
   if (!filename.startsWith('test_artifacts')) {
     continue;
   }
 
   const fullPath = join(artifactsDirectory, filename, 'screenshots_new');
-  */ // @mod REMOVE END
-  // @mod ADD START - Support both single and multiple downloaded artifacts.
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - Support both single and multiple downloaded artifacts.
   let fullPath = join(artifactsDirectory, filename);
   if (filename.startsWith('test-artifact-')) {
     fullPath = join(fullPath, 'screenshots_new');
   } else if (filename !== 'screenshots_new') {
     continue;
   }
-  // @mod ADD END
+  // @mod ADDITION END
 
   const fullPathStat = statSync(fullPath);
   if (!fullPathStat.isDirectory()) {
@@ -75,7 +75,7 @@ for (const filename of readdirSync(artifactsDirectory)) {
   }
 
   for (const screenshotName of readdirSync(fullPath)) {
-    screenshotCount++; // @mod ADD
+    screenshotCount++; // @mod ADDITION
     if (knownFailures.has(screenshotName)) {
       continue;
     }
@@ -135,13 +135,13 @@ for (const filename of readdirSync(artifactsDirectory)) {
   }
 }
 
-// @mod ADD START - Fail when there was nothing to compare.
+// @mod ADDITION START - Fail when there was nothing to compare.
 if (screenshotCount === 0) {
   console.error('No screenshots found in the test artifacts');
   exit(1);
 }
 
-// @mod ADD END
+// @mod ADDITION END
 if (knownFailures.size > 0) {
   console.error(`${knownFailures.size} screenshots failed`);
   exit(1);

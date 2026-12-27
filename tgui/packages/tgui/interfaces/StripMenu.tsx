@@ -112,12 +112,12 @@ const ALTERNATE_ACTIONS: Record<string, AlternateAction> = {
     icon: 'box-open',
     text: 'Open',
   },
-  // @mod ADD START - the bridle's strip-menu step (lewd_items)
+  // @mod ADDITION START - the bridle's strip-menu step (lewd_items)
   adjust_bridle: {
     icon: 'mask',
     text: 'Adjust bridle',
   },
-  // @mod ADD END
+  // @mod ADDITION END
 };
 
 type StripSlot = {
@@ -267,7 +267,7 @@ const SLOTS: Record<string, StripSlot> = {
     gridSpot: getGridSpotKey([3, 2]),
     image: 'inventory-pocket.png',
   },
-  // @mod ADD START
+  // @mod ADDITION START
   vagina: {
     displayName: 'vagina',
     gridSpot: getGridSpotKey([5, 1]),
@@ -292,7 +292,7 @@ const SLOTS: Record<string, StripSlot> = {
     image: 'inventory-pocket.png',
   },
 };
-// @mod ADD END
+// @mod ADDITION END
 enum ObscuringLevel {
   Completely = 1,
   Hidden = 2,

@@ -48,6 +48,6 @@
 	if(fully_bald)
 		baldie.set_facial_hairstyle("Shaved", update = FALSE)
 		baldie.set_hairstyle("Bald") //this will call update_body_parts()
-		baldie.remove_custom_hair(HEAD_HAIR|HEAD_FACIAL_HAIR) // @mod ADD - Custom hair falls out too
+		baldie.remove_custom_hair(HEAD_HAIR|HEAD_FACIAL_HAIR) // @mod ADDITION - Custom hair falls out too
 	else
 		baldie.set_hairstyle("Balding Hair")

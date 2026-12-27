@@ -12,10 +12,10 @@
 			msg += "\"01000001 01001001\"."
 		if(TRACK_INFILTRATOR)
 			msg += "\"vasvygengbefuvc\"."
-		// @mod ADD START
+		// @mod ADDITION START
 		if(TRACK_GOLDENEYE)
 			msg += "\"goldeneye_key\"."
-		// @mod ADD END
+		// @mod ADDITION END
 		else
 			msg = "Its tracking indicator is blank."
 	. += msg

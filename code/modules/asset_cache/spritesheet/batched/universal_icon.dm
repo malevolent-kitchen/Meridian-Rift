@@ -8,7 +8,7 @@
 	var/dir
 	var/frame
 	var/datum/icon_transformer/transform
-	// @mod ADD START - A grown flat icon's canvas, which its file's size doesn't tell.
+	// @mod ADDITION START - A grown flat icon's canvas, which its file's size doesn't tell.
 	/// Set by get_flat_uni_icon(grow = TRUE): the x of the canvas's lower left pixel, relative to the flattened appearance's own (1, 1).
 	var/flat_x1
 	/// Set by get_flat_uni_icon(grow = TRUE): the y of the canvas's lower left pixel, relative to the flattened appearance's own (1, 1).
@@ -17,7 +17,7 @@
 	var/flat_width
 	/// Set by get_flat_uni_icon(grow = TRUE): the canvas's height in pixels.
 	var/flat_height
-	// @mod ADD END
+	// @mod ADDITION END
 
 /// Don't instantiate these yourself, use uni_icon.
 /datum/universal_icon/New(icon/icon_file, icon_state="", dir=null, frame=null, datum/icon_transformer/transform=null, color=null)
@@ -409,10 +409,10 @@
 
 /// getFlatIcon for [/datum/universal_icon]s
 /// Still fairly slow for complex appearances due to filesystem operations. Try to avoid using it
-// @mod ADD START
+// @mod ADDITION START
 /// grow: the canvas fits every overlay, nested ones where they really are; see flat_x1.
 /// stretch: with grow, images under the flattened one get their height filters drawn in (character_preview_flatten()).
-// @mod ADD END
+// @mod ADDITION END
 /proc/get_flat_uni_icon(image/appearance, defdir, deficon, defstate, defblend, start = TRUE, parentcolor, grow = FALSE, stretch = FALSE) // @mod WAS: /proc/get_flat_uni_icon(image/appearance, defdir, deficon, defstate, defblend, start = TRUE, parentcolor)
 	// Loop through the underlays, then overlays, sorting them into the layers list
 	#define PROCESS_OVERLAYS_OR_UNDERLAYS(flat, process, base_layer) \
@@ -465,7 +465,7 @@
 	// Filter out 'runtime' icons (server-generated RSC cache icons)
 	// Write the icon to the filesystem so it can be used by iconforge
 	if(curicon && (!isfile(curicon) || !length(string_curicon))) // @mod WAS - An appearance with no icon of its own, like a container of overlays, has none to write out: if(!isfile(curicon) || !length(string_curicon))
-		/* // @mod REMOVE START - Runtime icons: each is written out once, below.
+		/* // @mod REMOVAL START - Runtime icons: each is written out once, below.
 		var/file_path_tmp = "tmp/uni_icon-tmp-[rand(1, 999)].dmi" // this filename is temporary.
 		fcopy(curicon, file_path_tmp)
 		var/file_hash = rustg_hash_file(RUSTG_HASH_MD5, file_path_tmp)
@@ -474,8 +474,8 @@
 		fcopy(file_path_tmp, file_path)
 		fdel(file_path_tmp) // delete the old one
 		curicon = file(file_path)
-		*/ // @mod REMOVE END
-		// @mod ADD START - Runtime icons: each is written out once
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Runtime icons: each is written out once
 		// A cache entry never changes, so write each out once rather than on every flatten, where copying and
 		// hashing it was most of the flatten's cost.
 		var/static/list/runtime_icon_paths = list()
@@ -495,7 +495,7 @@
 			if(runtime_icon_ref)
 				runtime_icon_paths[runtime_icon_ref] = file_path
 		curicon = file(file_path)
-		// @mod ADD END
+		// @mod ADDITION END
 
 	if(!icon_exists(curicon, curstate))
 		if("" in icon_states_fast(curicon)) // BYOND defaulting functionality
@@ -528,11 +528,11 @@
 		var/icon_height = icon_dimensions["height"]
 		if(icon_width != 32 || icon_height != 32)
 			flat.scale(icon_width, icon_height)
-			// @mod ADD START - Scaling the blank doesn't change its file's size.
+			// @mod ADDITION START - Scaling the blank doesn't change its file's size.
 			if(grow)
 				flat.flat_width = icon_width
 				flat.flat_height = icon_height
-			// @mod ADD END
+			// @mod ADDITION END
 
 	if(!base_icon_dir)
 		base_icon_dir = curdir
@@ -562,11 +562,11 @@
 		var/flatX2 = flat_dimensions["width"]
 		var/flatY1 = 1
 		var/flatY2 = flat_dimensions["height"]
-		// @mod ADD START
+		// @mod ADDITION START
 		if(grow && flat.flat_width)
 			flatX2 = flat.flat_width
 			flatY2 = flat.flat_height
-		// @mod ADD END
+		// @mod ADDITION END
 
 		var/addX1 = 0
 		var/addX2 = 0
@@ -601,11 +601,11 @@
 						add.blend_color(appearance.color, ICON_MULTIPLY)
 			else // 'layer_image' is an appearance object.
 				add = get_flat_uni_icon(layer_image, curdir, curicon, curstate, curblend, FALSE, next_parentcolor, grow, stretch) // @mod WAS: add = get_flat_uni_icon(layer_image, curdir, curicon, curstate, curblend, FALSE, next_parentcolor)
-			if(grow && stretch && !start && layer_image == copy && !(appearance.appearance_flags & KEEP_TOGETHER)) add = character_preview_flat_height(add, appearance, curicon) // @mod ADD - CHARACTER_PREVIEW - Height filters reach only an image's own icon, unless it keeps its overlays together
+			if(grow && stretch && !start && layer_image == copy && !(appearance.appearance_flags & KEEP_TOGETHER)) add = character_preview_flat_height(add, appearance, curicon) // @mod ADDITION - CHARACTER_PREVIEW - Height filters reach only an image's own icon, unless it keeps its overlays together
 			if(!add || !length(add.icon_file))
 				continue
 
-			// @mod ADD START - Growing
+			// @mod ADDITION START - Growing
 			// Fit the overlay's whole canvas, which starts left of or below its own (1, 1) if it grew too.
 			// Offsets round to whole pixels, as the canvas has no others.
 			if(grow)
@@ -629,7 +629,7 @@
 					flatY2 = addY2
 				flat.blend_icon(add, blendMode2iconMode(curblend), add_x1 - flatX1 + 1, add_y1 - flatY1 + 1)
 				continue
-			// @mod ADD END
+			// @mod ADDITION END
 			// Find the new dimensions of the flat icon to fit the added overlay
 			var/list/add_dimensions = get_icon_dimensions(add)
 			addX1 = min(flatX1, layer_image.pixel_x + layer_image.pixel_w + 1)
@@ -662,7 +662,7 @@
 		if(appearance.alpha < 255)
 			flat.blend_color(rgb(255, 255, 255, appearance.alpha), ICON_MULTIPLY)
 
-		// @mod ADD START
+		// @mod ADDITION START
 		if(grow)
 			flat.flat_x1 = flatX1
 			flat.flat_y1 = flatY1
@@ -671,7 +671,7 @@
 			// CHARACTER_PREVIEW - An image that keeps its overlays together stretches as one for height
 			if(stretch && !start && (appearance.appearance_flags & KEEP_TOGETHER))
 				flat = character_preview_flat_height(flat, appearance, curicon)
-		// @mod ADD END
+		// @mod ADDITION END
 		return flat
 
 	else if(should_display) // There's no overlays.
@@ -686,11 +686,11 @@
 			else
 				final_icon.blend_color(appearance.color, ICON_MULTIPLY)
 
-		if(grow && stretch && !start) final_icon = character_preview_flat_height(final_icon, appearance, curicon) // @mod ADD - CHARACTER_PREVIEW - A body that stretches each image for height, as in a round
+		if(grow && stretch && !start) final_icon = character_preview_flat_height(final_icon, appearance, curicon) // @mod ADDITION - CHARACTER_PREVIEW - A body that stretches each image for height, as in a round
 		return final_icon
 
 	#undef PROCESS_OVERLAYS_OR_UNDERLAYS
-// @mod ADD START - One walk for every facing.
+// @mod ADDITION START - One walk for every facing.
 /**
  * Turns a flat icon walked with get_flat_uni_icon(target, UP) into its recipe for each facing, as iconforge entry
  * JSON: facing name -> recipe.
@@ -706,4 +706,4 @@
 	for (var/facing, dir in facings)
 		recipes[facing] = jointext(pieces, "\"dir\":[dir]")
 	return recipes
-// @mod ADD END
+// @mod ADDITION END

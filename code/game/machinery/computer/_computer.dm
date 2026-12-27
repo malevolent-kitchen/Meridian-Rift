@@ -167,11 +167,11 @@
 
 /obj/machinery/computer/ui_interact(mob/user, datum/tgui/ui)
 	SHOULD_CALL_PARENT(TRUE)
-	// @mod ADD START - AESTHETICS
+	// @mod ADDITION START - AESTHETICS
 	if(world.time > next_clicksound && isliving(user))
 		next_clicksound = world.time + rand(50, 150)
 		playsound(src, /datum/sound_effect/keyboard, 40)
-	// @mod ADD END
+	// @mod ADDITION END
 	. = ..()
 	update_use_power(ACTIVE_POWER_USE)
 

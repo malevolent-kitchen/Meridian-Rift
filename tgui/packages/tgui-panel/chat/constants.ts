@@ -19,7 +19,7 @@ export const MESSAGE_TYPE_UNKNOWN = 'unknown';
 
 // Internal message type
 export const MESSAGE_TYPE_INTERNAL = 'internal';
-export const MESSAGE_TYPE_STORAGE = 'internal/storage'; // @mod ADD - CHAT_SETTINGS
+export const MESSAGE_TYPE_STORAGE = 'internal/storage'; // @mod ADDITION - CHAT_SETTINGS
 
 // Must match the set of defines in code/__DEFINES/chat.dm
 export const MESSAGE_TYPE_SYSTEM = 'system';
@@ -39,8 +39,8 @@ export const MESSAGE_TYPE_EVENTCHAT = 'eventchat';
 export const MESSAGE_TYPE_ADMINLOG = 'adminlog';
 export const MESSAGE_TYPE_ATTACKLOG = 'attacklog';
 export const MESSAGE_TYPE_DEBUG = 'debug';
-export const MESSAGE_TYPE_MENTOR = 'mentor'; // @mod ADD
-export const MESSAGE_TYPE_SUBTLE = 'subtle'; // @mod ADD
+export const MESSAGE_TYPE_MENTOR = 'mentor'; // @mod ADDITION
+export const MESSAGE_TYPE_SUBTLE = 'subtle'; // @mod ADDITION
 
 type MessageType = {
   type: string;
@@ -121,12 +121,12 @@ export const MESSAGE_TYPES: MessageType[] = [
     selector:
       '.danger, .attack_self, .attack_self_major, .attack_other, .attack_blocked, .attack_blocked_major', // @mod WAS - The restyled attack lines count as combat: selector: '.danger',
   },
-  { // @mod ADD START
+  { // @mod ADDITION START
     type: MESSAGE_TYPE_SUBTLE,
     name: 'Subtle',
     description: 'Subtle and Subtler actions.',
     selector: '.subtle, .subtler',
-  }, // @mod ADD END
+  }, // @mod ADDITION END
   {
     type: MESSAGE_TYPE_UNKNOWN,
     name: 'Unsorted',
@@ -172,10 +172,10 @@ export const MESSAGE_TYPES: MessageType[] = [
     description: 'DEBUG: SSPlanets subsystem Recover().',
     admin: true,
   },
-  { // @mod ADD START
+  { // @mod ADDITION START
     type: MESSAGE_TYPE_MENTOR,
     name: 'Mentor Log',
     description: 'Mentor PMs and other mentor things.',
     selector: '.mentor, .mentornotice',
-  }, // @mod ADD END
+  }, // @mod ADDITION END
 ];

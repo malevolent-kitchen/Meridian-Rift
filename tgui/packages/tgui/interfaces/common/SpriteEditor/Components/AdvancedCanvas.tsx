@@ -6,7 +6,7 @@ import {
   type StringStyleMap,
 } from 'tgui-core/ui';
 import { colorToCssString } from '../colorSpaces';
-import { getShadedAreas, type ShadeRenderer } from '../drawBounds'; // @mod ADD
+import { getShadedAreas, type ShadeRenderer } from '../drawBounds'; // @mod ADDITION
 import { useClickAndDragEventHandler, useDimensions } from '../helpers';
 import type {
   BorderStyleProps,
@@ -14,11 +14,11 @@ import type {
   IncludeOrOmitEntireType,
   InlineStyle,
   Layer,
-  SelectionBounds, // @mod ADD
-  SelectionMask, // @mod ADD
+  SelectionBounds, // @mod ADDITION
+  SelectionMask, // @mod ADDITION
   StringLayer,
 } from '../Types/types';
-import { SelectionOutline } from './SelectionOutline'; // @mod ADD
+import { SelectionOutline } from './SelectionOutline'; // @mod ADDITION
 
 type AdvancedCanvasMouseEventHandler = (
   event: MouseEvent,
@@ -43,15 +43,15 @@ export type AdvancedCanvasPropsBase = {
   showGrid?: boolean;
   border?: BorderStyleProps;
   background?: string | string[];
-  backgroundImage?: CanvasImageSource; // @mod ADD
+  backgroundImage?: CanvasImageSource; // @mod ADDITION
   backdropColor?: string;
-  drawBounds?: [number, number, number, number]; // @mod ADD
-  drawMask?: string[]; // @mod ADD
-  selectionBounds?: SelectionBounds; // @mod ADD
-  selectionMask?: SelectionMask; // @mod ADD
-  shade?: ShadeRenderer; // @mod ADD
-  overlay?: (canvasWidth: number, canvasHeight: number) => React.ReactNode; // @mod ADD
-  pixelColor?: (pixel: string) => string; // @mod ADD - the colour a pixel is drawn in, when not its own
+  drawBounds?: [number, number, number, number]; // @mod ADDITION
+  drawMask?: string[]; // @mod ADDITION
+  selectionBounds?: SelectionBounds; // @mod ADDITION
+  selectionMask?: SelectionMask; // @mod ADDITION
+  shade?: ShadeRenderer; // @mod ADDITION
+  overlay?: (canvasWidth: number, canvasHeight: number) => React.ReactNode; // @mod ADDITION
+  pixelColor?: (pixel: string) => string; // @mod ADDITION - the colour a pixel is drawn in, when not its own
 } & Partial<BooleanStyleMap & StringStyleMap & InlineStyle>;
 
 type AdvancedCanvasProps = IncludeOrOmitEntireType<
@@ -91,21 +91,21 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
     showGrid,
     border: borderProps,
     background,
-    backgroundImage, // @mod ADD
+    backgroundImage, // @mod ADDITION
     backdropColor,
-    drawBounds, // @mod ADD
-    drawMask, // @mod ADD
-    selectionBounds, // @mod ADD
-    selectionMask, // @mod ADD
-    shade, // @mod ADD
-    overlay, // @mod ADD
-    pixelColor, // @mod ADD
+    drawBounds, // @mod ADDITION
+    drawMask, // @mod ADDITION
+    selectionBounds, // @mod ADDITION
+    selectionMask, // @mod ADDITION
+    shade, // @mod ADDITION
+    overlay, // @mod ADDITION
+    pixelColor, // @mod ADDITION
     ...rest
   } = extractBaseProps(props);
   const { onClick } = propsHaveClickHandler(props) ? props : {};
   const imageHeight = data.length;
   const imageWidth = data.at(0)?.length ?? 0;
-  // @mod ADD START
+  // @mod ADDITION START
   const shadedAreas = useMemo(
     () => getShadedAreas(imageWidth, imageHeight, drawBounds, drawMask),
     [
@@ -115,14 +115,14 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
       JSON.stringify(drawMask),
     ],
   );
-  // @mod ADD END
+  // @mod ADDITION END
   const parentRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [parentWidth, parentHeight] = useDimensions(parentRef);
   const [[canvasWidth, canvasHeight], setCanvasDimensions] = useState<
     [number, number]
   >([0, 0]);
-  /* // @mod REMOVE START
+  /* // @mod REMOVAL START
   const mouseDownHandler = propsHaveClickAndDragHandlers(props)
     ? useClickAndDragEventHandler(
         canvasRef,
@@ -131,8 +131,8 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
         props.onMouseUp,
       )
     : undefined;
-  */ // @mod REMOVE END
-  // @mod ADD START - call the lifecycle hook in every render mode.
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - call the lifecycle hook in every render mode.
   const drag = propsHaveClickAndDragHandlers(props) ? props : undefined;
   const dragHandler = useClickAndDragEventHandler(
     canvasRef,
@@ -141,7 +141,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
     drag?.onMouseUp,
   );
   const mouseDownHandler = drag && dragHandler;
-  // @mod ADD END
+  // @mod ADDITION END
   useLayoutEffect(() => {
     const parent = parentRef.current;
     if (!parent) return;
@@ -163,28 +163,28 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
     const scalingFactor = canvasWidth / imageWidth;
     const context = canvas.getContext('2d')!;
     context.clearRect(0, 0, canvasWidth, canvasHeight);
-    // @mod ADD START
+    // @mod ADDITION START
     if (backgroundImage) {
       context.imageSmoothingEnabled = false;
       context.drawImage(backgroundImage, 0, 0, canvasWidth, canvasHeight);
     }
-    // @mod ADD END
+    // @mod ADDITION END
     if (backdropColor) {
       context.fillStyle = backdropColor;
       context.fillRect(0, 0, canvasWidth, canvasHeight);
     }
     data.forEach((row: string[] | EditorColor[], y) => {
       row.forEach((pixel: string | EditorColor, x) => {
-        /* // @mod REMOVE START
+        /* // @mod REMOVAL START
         context.fillStyle =
           typeof pixel === 'string' ? pixel : colorToCssString(pixel);
-        */ // @mod REMOVE END
-        // @mod ADD START
+        */ // @mod REMOVAL END
+        // @mod ADDITION START
         context.fillStyle =
           typeof pixel === 'string'
             ? (pixelColor?.(pixel) ?? pixel)
             : colorToCssString(pixel);
-        // @mod ADD END
+        // @mod ADDITION END
         context.fillRect(
           x * scalingFactor,
           y * scalingFactor,
@@ -193,7 +193,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
         );
       });
     });
-    // @mod ADD START
+    // @mod ADDITION START
     if (shadedAreas.length) {
       if (shade) {
         shade(context, shadedAreas, scalingFactor);
@@ -209,7 +209,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
         }
       }
     }
-    // @mod ADD END
+    // @mod ADDITION END
     if (showGrid && scalingFactor >= 5) {
       context.beginPath();
       context.strokeStyle = 'black';
@@ -231,12 +231,12 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
     canvasRef,
     showGrid,
     backdropColor,
-    // @mod ADD START
+    // @mod ADDITION START
     backgroundImage,
     shadedAreas,
     shade,
     pixelColor,
-    // @mod ADD END
+    // @mod ADDITION END
   ]);
   return (
     <div
@@ -248,7 +248,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
         verticalAlign: 'middle',
       })}
     >
-      {/* @mod ADD START */}
+      {/* @mod ADDITION START */}
       <div
         style={{
           position: 'relative',
@@ -257,7 +257,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
           height: canvasHeight,
         }}
       >
-        {/* @mod ADD END */}
+        {/* @mod ADDITION END */}
         <canvas
           width={canvasWidth}
           height={canvasHeight}
@@ -273,18 +273,18 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
                   : []),
               `url(${transparency_checkerboard})`,
             ].join(','),
-            // @mod ADD START
+            // @mod ADDITION START
             backgroundSize:
               background || backgroundImage ? '100% 100%' : undefined,
             backgroundRepeat:
               background || backgroundImage ? 'no-repeat' : undefined,
             imageRendering: 'pixelated',
-            // @mod ADD END
+            // @mod ADDITION END
             outline: '2px solid black',
             ...borderProps,
           }}
         />
-        {/* @mod ADD START */}
+        {/* @mod ADDITION START */}
         {selectionBounds && (
           <SelectionOutline
             bounds={selectionBounds}
@@ -295,7 +295,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
         )}
         {overlay?.(canvasWidth, canvasHeight)}
       </div>
-      {/* @mod ADD END */}
+      {/* @mod ADDITION END */}
     </div>
   );
 };

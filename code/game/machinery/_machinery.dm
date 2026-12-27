@@ -658,12 +658,12 @@
 	if(try_use_signal & COMPONENT_CANT_USE_MACHINE_INTERACT)
 		return FALSE
 
-	// @mod ADD START - ADMIN_TECH
+	// @mod ADDITION START - ADMIN_TECH
 	// Sits below the signal block on purpose, so components can still veto or observe the interaction.
 	if(HAS_TRAIT(user, TRAIT_ADMIN_REACHABLE) && can_see_target(user, src))//badmin does touchies wowow
 		return TRUE
 
-	// @mod ADD END
+	// @mod ADDITION END
 	if(isAdminGhostAI(user))
 		return TRUE //the Gods have unlimited power and do not care for things such as range or blindness
 

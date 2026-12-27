@@ -15,7 +15,7 @@
 ///Seethrough component for the ratvar wreck, in shape of the ratvar wreck
 #define SEE_THROUGH_MAP_RATVAR_WRECK "ratvar"
 
-// @mod ADD START - cars_props
+// @mod ADDITION START - cars_props
 
 ///Two rows of four wide, but offset one tile to the left, like shipping containers
 #define SEE_THROUGH_MAP_LONG_TRUCK "long_truck"
@@ -23,7 +23,7 @@
 ///Two rows of 2 wide, but offset one tile to the left, like shipping containers
 #define SEE_THROUGH_MAP_LONG_TRUCK_HALF "long_truck_half"
 
-// @mod ADD END - cars_props
+// @mod ADDITION END - cars_props
 
 
 /**global statics for the see_through_component coordinate maps
@@ -88,7 +88,7 @@ GLOBAL_LIST_INIT(see_through_maps, list(
 		list(0, 0, 0), list(1, 0, 0), list(2, 0, 0), list(3, 0, 0), list(4, 0, 0), list(5, 0, 0), list(6, 0, 0), list(7, 0, 0), list(8, 0, 0), list(9, 0, 0), list(10, 0, 0), list(11, 0, 0), list(12, 0, 0), list(13, 0, 0)
 	),
 
-	// @mod ADD START - cars_props
+	// @mod ADDITION START - cars_props
 
 	/// XXXX
 	/// AXXX
@@ -104,7 +104,7 @@ GLOBAL_LIST_INIT(see_through_maps, list(
 		list(0, 0, 0), list(1, 0, 0)
 	)
 
-	// @mod ADD END
+	// @mod ADDITION END
 ))
 
 

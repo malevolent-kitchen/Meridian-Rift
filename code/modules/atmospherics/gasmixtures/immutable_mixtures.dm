@@ -75,19 +75,19 @@
 		temperature = initial_temperature
 		gas -= "TEMP"
 	mix.Cut()
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	for(var/id, value in gas)
 		var/path = id
 		if(!ispath(path))
 			path = gas_id2path(path) //a lot of these strings can't have embedded expressions (especially for mappers), so support for IDs needs to stick around
 		mix[path] = text2num(value)
-	*/ // @mod REMOVE END
-	// @mod ADD START - Only store registered gases.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Only store registered gases.
 	for(var/id, value in gas)
 		var/path = gas_id2path(id)
 		if(path)
 			mix[path] = text2num(value)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/list/cached_moles = moles
 	var/list/cached_moles_archive = moles_archive

@@ -3,9 +3,9 @@ export const CHANNELS = [
   'Say',
   'Radio',
   'Me',
-  'Whis', // @mod ADD - CUSTOMIZATION
-  'LOOC', // @mod ADD - CUSTOMIZATION
-  'Do', // @mod ADD - Do roleplay addition
+  'Whis', // @mod ADDITION - CUSTOMIZATION
+  'LOOC', // @mod ADDITION - CUSTOMIZATION
+  'Do', // @mod ADDITION - Do roleplay addition
   'OOC',
   'Admin',
 ] as const;

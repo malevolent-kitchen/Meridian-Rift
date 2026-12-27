@@ -68,7 +68,7 @@
 	bullet_bounce_sound = null
 
 INITIALIZE_IMMEDIATE(/turf/closed/indestructible/splashscreen)
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
 /turf/closed/indestructible/splashscreen/Initialize(mapload)
 	. = ..()
 	SStitle.splash_turf = src
@@ -84,10 +84,10 @@ INITIALIZE_IMMEDIATE(/turf/closed/indestructible/splashscreen)
 		pixel_x = 0
 	else if(width == 608) // 608x480 is widescreen
 		pixel_x = -64
-	// @mod ADD START - Wider widescreen
+	// @mod ADDITION START - Wider widescreen
 	else if(width == 672) // Nova's widescreen is slightly wider than /tg/'s, so we need to accomodate that too.
 		pixel_x = -96
-	// @mod ADD END
+	// @mod ADDITION END
 
 /turf/closed/indestructible/splashscreen/vv_edit_var(var_name, var_value)
 	. = ..()
@@ -100,7 +100,7 @@ INITIALIZE_IMMEDIATE(/turf/closed/indestructible/splashscreen)
 /turf/closed/indestructible/splashscreen/examine()
 	desc = pick(strings(SPLASH_FILE, "splashes"))
 	return ..()
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /turf/closed/indestructible/reinforced
 	name = "reinforced wall"

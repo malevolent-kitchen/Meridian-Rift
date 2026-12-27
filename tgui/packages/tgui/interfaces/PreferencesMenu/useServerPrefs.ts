@@ -28,12 +28,12 @@ export const ServerPrefs = createContext<ServerData | undefined>({
     loadout_tabs: [],
   },
   species: {},
-  species_families: [], // @mod ADD - Species page
-  // @mod ADD START - Background Selection
+  species_families: [], // @mod ADDITION - Species page
+  // @mod ADDITION START - Background Selection
   background_state: {
     choices: [],
   },
-  // @mod ADD END - Background Selection
+  // @mod ADDITION END - Background Selection
 });
 
 export function useServerPrefs() {

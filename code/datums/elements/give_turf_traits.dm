@@ -20,7 +20,7 @@
 
 /datum/element/give_turf_traits/Detach(atom/movable/source)
 	UnregisterSignal(source, COMSIG_MOVABLE_MOVED)
-	var/atom/location = source.get_loc_before_move() // @mod ADD
+	var/atom/location = source.get_loc_before_move() // @mod ADDITION
 	if(isturf(location)) // @mod WAS: if(isturf(source.loc))
 		remove_from_occupied_turfs(location, source) // @mod WAS: remove_from_occupied_turfs(source.loc, source)
 	return ..()

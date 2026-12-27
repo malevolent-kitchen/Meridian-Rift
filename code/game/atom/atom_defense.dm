@@ -108,13 +108,13 @@
 	switch(damage_type)
 		if(BRUTE)
 			if(damage_amount)
-				//playsound(src, 'sound/items/weapons/smash.ogg', 50, TRUE) // @mod REMOVE
-				// @mod ADD START - CREDITS TO WHITEDREAM(valtos)
+				//playsound(src, 'sound/items/weapons/smash.ogg', 50, TRUE) // @mod REMOVAL
+				// @mod ADDITION START - CREDITS TO WHITEDREAM(valtos)
 				playsound(src, pick('modular_nova/master_files/sound/effects/metalblock1.wav', 'modular_nova/master_files/sound/effects/metalblock2.wav', \
 									'modular_nova/master_files/sound/effects/metalblock3.wav', 'modular_nova/master_files/sound/effects/metalblock4.wav', \
 									'modular_nova/master_files/sound/effects/metalblock5.wav', 'modular_nova/master_files/sound/effects/metalblock6.wav', \
 									'modular_nova/master_files/sound/effects/metalblock7.wav', 'modular_nova/master_files/sound/effects/metalblock8.wav'), 50, TRUE)
-				// @mod ADD END
+				// @mod ADDITION END
 			else
 				playsound(src, 'sound/items/weapons/tap.ogg', 50, TRUE)
 		if(BURN)

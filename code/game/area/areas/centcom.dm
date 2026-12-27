@@ -87,11 +87,11 @@
 	name = "Supplypod Loading Facility"
 	icon_state = "supplypod_loading"
 	var/loading_id = ""
-	// @mod ADD START - Dynamic lights on CentCom
+	// @mod ADDITION START - Dynamic lights on CentCom
 	static_lighting = FALSE
 	base_lighting_color = COLOR_WHITE
 	base_lighting_alpha = 255
-	// @mod ADD END
+	// @mod ADDITION END
 
 /area/centcom/central_command_areas/supplypod/loading/Initialize(mapload)
 	. = ..()

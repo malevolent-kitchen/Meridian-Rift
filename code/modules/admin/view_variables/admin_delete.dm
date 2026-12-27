@@ -2,7 +2,7 @@
 	var/atom/A = D
 	var/coords = ""
 	var/jmp_coords = ""
-	var/turf/T // @mod ADD - Bluespace sparks on admin delete
+	var/turf/T // @mod ADDITION - Bluespace sparks on admin delete
 	if(istype(A))
 		T = get_turf(A) // @mod WAS: var/turf/T = get_turf(A)
 		if(T)
@@ -26,7 +26,7 @@
 			qdel(D)
 			if(!QDELETED(D))
 				vv_update_display(D, "deleted", "")
-		// @mod ADD START - optional bluespace sparks on delete
+		// @mod ADDITION START - optional bluespace sparks on delete
 		if(prefs.read_preference(/datum/preference/toggle/admin/delete_sparks))
 			do_admin_sparks(10, TRUE, T) // non-interactive sparks
-		// @mod ADD END
+		// @mod ADDITION END

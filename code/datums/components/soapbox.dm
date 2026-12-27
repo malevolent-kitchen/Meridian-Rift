@@ -20,10 +20,10 @@
 		return
 	if(QDELETED(soapbox_arrive))
 		return
-	// @mod ADD START - no soapbox from open crates
+	// @mod ADDITION START - no soapbox from open crates
 	if(astype(parent, /obj/structure/closet/crate)?.opened)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	RegisterSignal(soapbox_arrive, COMSIG_MOB_SAY, PROC_REF(soapbox_speech))
 	LAZYADD(soapboxers, soapbox_arrive)
 

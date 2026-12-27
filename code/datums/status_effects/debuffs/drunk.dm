@@ -174,7 +174,7 @@
 		if(drunk_value > BALLMER_PEAK_WINDOWS_ME) // by this point you're into windows ME territory
 			owner.say(pick_list_replacements(VISTA_FILE, "ballmer_windows_me_msg"), forced = "ballmer")
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	// Drunk slurring scales in intensity based on how drunk we are -at 16 you will likely not even notice it,
 	// but when we start to scale up you definitely will
 	if(drunk_value >= 16)
@@ -205,8 +205,8 @@
 	// Over 71, we will constantly have blurry eyes
 	if(drunk_value >= 71)
 		owner.set_eye_blur_if_lower((drunk_value * 2 SECONDS) - 140 SECONDS)
-	*/ // @mod REMOVE END
-	// @mod ADD START - ALCOHOL_PROCESSING
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - ALCOHOL_PROCESSING
 
 	// And drunk people will always lose jitteriness
 	owner.adjust_jitter(-6 SECONDS)
@@ -249,10 +249,10 @@
 	// And finally, over 100 - let's be honest, you shouldn't be alive by now.
 	if(drunk_value >= 103.4) // Previous local line - Alcohol impairment curve smoothing: if(drunk_value >= 101)
 		owner.adjust_tox_loss(2)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /datum/status_effect/inebriated/drunk/proc/attempt_to_blackout()
-	/* // @mod REMOVE START - Blackout drunk begone
+	/* // @mod REMOVAL START - Blackout drunk begone
 	var/mob/living/carbon/drunkard = owner
 	if(drunkard.has_trauma_type(/datum/brain_trauma/severe/split_personality/blackout))// prevent ping spamming
 		if(prob(10))
@@ -262,7 +262,7 @@
 	if(drunkard.gain_trauma(/datum/brain_trauma/severe/split_personality/blackout, TRAUMA_LIMIT_ABSOLUTE))
 		drunk_value -= 70 //So that the drunk personality can spice things up without being killed by liver failure
 		return
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 	if(SSshuttle.emergency.mode == SHUTTLE_DOCKED && is_station_level(owner.z))// Don't put us in a deep sleep if the shuttle's here. QoL, mainly.
 		to_chat(owner, span_warning("You're so tired... but you can't miss that shuttle..."))
 	else

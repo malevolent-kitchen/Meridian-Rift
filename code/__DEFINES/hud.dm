@@ -364,7 +364,7 @@
 #define ui_pai_memories_menu "SOUTH:5:50,EAST-1:28"
 
 //Ghosts
-#define ui_ghost_soulcatcher "SOUTH:6,CENTER-5:24" // @mod ADD - Soulcatcher button
+#define ui_ghost_soulcatcher "SOUTH:6,CENTER-5:24" // @mod ADDITION - Soulcatcher button
 #define ui_ghost_respawn "SOUTH:6,CENTER-4:24"
 
 #define ui_ghost_spawners_menu "SOUTH:6,CENTER-3:24"

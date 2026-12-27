@@ -128,10 +128,10 @@ GLOBAL_LIST_EMPTY(station_turfs)
 /// ChangeTurf passes the old signal tables here so initialization can update them directly.
 /// In particular, occupant initialization can move or delete existing contents before New() returns.
 /turf/New(loc, list/inherited_listen_lookup, list/inherited_signal_procs, inherited_turf_flags) // @mod WAS: /turf/New(loc, list/inherited_listen_lookup, list/inherited_signal_procs)
-	// @mod ADD START - Openspace needs reservation flags during Initialize.
+	// @mod ADDITION START - Openspace needs reservation flags during Initialize.
 	if(inherited_turf_flags)
 		turf_flags |= inherited_turf_flags
-	// @mod ADD END
+	// @mod ADDITION END
 	_listen_lookup = inherited_listen_lookup
 	_signal_procs = inherited_signal_procs
 	. = ..(loc)
@@ -649,7 +649,7 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	. = ..()
 	if((acidpwr <= 0) || (acid_volume <= 0))
 		return FALSE
-	if(QDELETED(src)) // @mod ADD - fix createanddestroy
+	if(QDELETED(src)) // @mod ADDITION - fix createanddestroy
 		return FALSE
 	AddComponent(/datum/component/acid, acidpwr, acid_volume, GLOB.acid_overlay)
 
@@ -676,7 +676,7 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	return TRUE
 
 /turf/handle_fall(mob/faller)
-	SEND_SIGNAL(src, COMSIG_TURF_MOB_FALL, faller) // @mod ADD
+	SEND_SIGNAL(src, COMSIG_TURF_MOB_FALL, faller) // @mod ADDITION
 	if(has_gravity(src))
 		playsound(src, /datum/sound_effect/bodyfall, 50, TRUE)
 	faller.drop_all_held_items()

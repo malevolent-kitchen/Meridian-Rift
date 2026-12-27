@@ -265,7 +265,7 @@
 	category = CAT_EQUIPMENT
 	tool_behaviors = list(TOOL_WELDER, TOOL_WIRECUTTER)
 
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
 /datum/crafting_recipe/arrow_quiver
 	name = "Archery Quiver"
 	result = /obj/item/storage/bag/quiver/lesser
@@ -276,7 +276,7 @@
 	)
 	category = CAT_EQUIPMENT
 	tool_behaviors = list(TOOL_WELDER, TOOL_WIRECUTTER)
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/crafting_recipe/tether_anchor
 	name = "Tether Anchor"

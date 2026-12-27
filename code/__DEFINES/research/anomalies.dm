@@ -48,14 +48,14 @@ GLOBAL_LIST_INIT(bioscrambler_organs_blacklist, typecacheof(list (
 	/obj/item/organ/tongue/dullahan,
 	/obj/item/organ/vocal_cords/colossus,
 	/obj/item/organ/zombie_infection,
-	// @mod ADD START
+	// @mod ADDITION START
 	/obj/item/organ/empowered_borer_egg,
 	/obj/item/organ/eyes/robotic,
 	/obj/item/organ/eyes/night_vision/cyber,
 	/obj/item/organ/genital,
 	/obj/item/organ/head_accessory,
 	/obj/item/organ/neck_accessory,
-	// @mod ADD END
+	// @mod ADDITION END
 )))
 
 /// List of body parts we can apply to people

@@ -35,11 +35,11 @@
 	if (LAZYLEN(diseases))
 		add_diseases(diseases)
 
-	// AddElement(/datum/element/beauty, beauty) // @mod REMOVE
-	// @mod ADD START - VINDE - Neutral decals do not need area tracking on every move.
+	// AddElement(/datum/element/beauty, beauty) // @mod REMOVAL
+	// @mod ADDITION START - VINDE - Neutral decals do not need area tracking on every move.
 	if (beauty)
 		AddElement(/datum/element/beauty, beauty)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/turf/our_turf = get_turf(src)
 	if (our_turf && is_station_level(our_turf.z))

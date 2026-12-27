@@ -3,7 +3,7 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { Rules } from './AntagInfoRules'; // @mod ADD
+import { Rules } from './AntagInfoRules'; // @mod ADDITION
 import {
   type Objective,
   ObjectivePrintout,
@@ -36,21 +36,21 @@ export const AntagInfoNinja = (props) => {
         <Section scrollable fill>
           <Stack vertical textColor="green">
             <Stack.Item textAlign="center" fontSize="20px">
-              {/* @mod ADD START */}I am an elite operative executing
+              {/* @mod ADDITION START */}I am an elite operative executing
               a co-ordinated strike for the benefit of
               <br />
               <span style={ninja_emphasis}>Cybersun Industries</span>!
               {/*  I am an elite mercenary of the Spider Clan.
               <br />A <span style={ninja_emphasis}> SPACE NINJA</span>! */}
-              {/* @mod ADD END */}
+              {/* @mod ADDITION END */}
             </Stack.Item>
             <Stack.Item textAlign="center" italic>
-              {/* @mod ADD START */}
+              {/* @mod ADDITION START */}
               Precision is my weapon. Shadows are my armor. Without them, I am
               nothing.
               {/*  Surprise is my weapon. Shadows are my armor. Without them, I am
               nothing. */}
-              {/* @mod ADD END */}
+              {/* @mod ADDITION END */}
             </Stack.Item>
             <Stack.Item>
               <Section fill>
@@ -63,11 +63,11 @@ export const AntagInfoNinja = (props) => {
                 what you can do!
               </Section>
             </Stack.Item>
-            {/* @mod ADD START */}
+            {/* @mod ADDITION START */}
             <Stack.Item>
               <Rules />
             </Stack.Item>
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END */}
             <Stack.Item>
               <ObjectivePrintout
                 objectives={objectives}

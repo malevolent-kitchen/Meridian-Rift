@@ -64,7 +64,7 @@
 		"s" = "z",
 		"S" = "Z",
 	)
-	// @mod ADD START - Russian version - yes copy pasted from above because static lists are great.
+	// @mod ADDITION START - Russian version - yes copy pasted from above because static lists are great.
 	var/static/list/russian_speech_replacements = list(
 		new /regex("z+", "g") = "zzz",
 		new /regex("Z+", "g") = "ZZZ",
@@ -75,7 +75,7 @@
 		"с" = "з",
 		"С" = "З",
 	)
-	// @mod ADD END
+	// @mod ADDITION END
 
 
 /obj/item/organ/tongue/fly/Initialize(mapload)

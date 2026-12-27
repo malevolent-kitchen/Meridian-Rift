@@ -84,7 +84,7 @@
 		/obj/effect/decal/cleanable/glitter,
 		/obj/effect/decal/cleanable/greenglow,
 		/obj/effect/decal/cleanable/insectguts,
-		/obj/effect/decal/cleanable/litter, // @mod ADD
+		/obj/effect/decal/cleanable/litter, // @mod ADDITION
 		/obj/effect/decal/cleanable/molten_object,
 		/obj/effect/decal/cleanable/blood/oil,
 		/obj/effect/decal/cleanable/food,
@@ -108,7 +108,7 @@
 	var/static/list/huntable_trash = typecacheof(list(
 		/obj/item/trash,
 		/obj/item/food/deadmouse,
-		/obj/item/food/deadroach, // @mod ADD - EDIBLE_VERMIN
+		/obj/item/food/deadroach, // @mod ADDITION - EDIBLE_VERMIN
 		/obj/effect/decal/remains,
 		/obj/item/cigbutt,
 	))

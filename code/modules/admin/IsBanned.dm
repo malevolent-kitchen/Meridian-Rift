@@ -17,7 +17,7 @@
 	if (type == "world")
 		return ..() //shunt world topic banchecks to purely to byond's internal ban system
 
-	UNTIL(config.loaded) // @mod ADD - TGS can yield before config.Load(); keep player connections pending until it finishes.
+	UNTIL(config.loaded) // @mod ADDITION - TGS can yield before config.Load(); keep player connections pending until it finishes.
 	var/admin = FALSE
 	var/ckey = ckey(key)
 
@@ -33,7 +33,7 @@
 	if(GLOB.admin_datums[ckey] || GLOB.deadmins[ckey])
 		admin = TRUE
 
-	/* // @mod REMOVE START - We have the panic bunker on 24/7, this just makes our method unusable.
+	/* // @mod REMOVAL START - We have the panic bunker on 24/7, this just makes our method unusable.
 	if(!real_bans_only && !admin && CONFIG_GET(flag/panic_bunker) && !CONFIG_GET(flag/panic_bunker_interview))
 		var/datum/db_query/query_client_in_db = SSdbcore.NewQuery(
 			"SELECT 1 FROM [format_table_name("player")] WHERE ckey = :ckey",
@@ -53,7 +53,7 @@
 			return list("reason"="panicbunker", "desc" = "Sorry but the server is currently not accepting connections from never before seen players")
 
 		qdel(query_client_in_db)
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 	//Whitelist
 	if(!real_bans_only && !C && CONFIG_GET(flag/usewhitelist))

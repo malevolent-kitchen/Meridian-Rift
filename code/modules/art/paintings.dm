@@ -118,11 +118,11 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 	painting_metadata.creation_round_id = GLOB.round_id
 	painting_metadata.width = width
 	painting_metadata.height = height
-	LAZYOR(SSpersistent_paintings.pending_canvases, src) // @mod ADD - include unframed local artwork in import conflicts
+	LAZYOR(SSpersistent_paintings.pending_canvases, src) // @mod ADDITION - include unframed local artwork in import conflicts
 	ADD_KEEP_TOGETHER(src, INNATE_TRAIT)
 
 /obj/item/canvas/Destroy()
-	LAZYREMOVE(SSpersistent_paintings.pending_canvases, src) // @mod ADD - pending artwork registry
+	LAZYREMOVE(SSpersistent_paintings.pending_canvases, src) // @mod ADDITION - pending artwork registry
 	last_patron = null
 	if(istype(loc,/obj/structure/sign/painting))
 		var/obj/structure/sign/painting/frame = loc
@@ -255,7 +255,7 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 		return COLOR_IS_INVALID
 
 /obj/item/canvas/proc/finalize(mob/user)
-	/* // @mod REMOVE START - Canvas finalization now runs in the gallery module.
+	/* // @mod REMOVAL START - Canvas finalization now runs in the gallery module.
 	if(finalized || painting_metadata.loaded_from_json)
 		return
 	if(!in_range(src, user))
@@ -272,8 +272,8 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 	finalized = TRUE
 
 	SStgui.update_uis(src)
-	*/ // @mod REMOVE END
-	return gallery_finalize(user) // @mod ADD - private saves and finalization guard
+	*/ // @mod REMOVAL END
+	return gallery_finalize(user) // @mod ADDITION - private saves and finalization guard
 
 #define CURATOR_PERCENTILE_CUT 0.225
 #define SERVICE_PERCENTILE_CUT 0.125
@@ -305,13 +305,13 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 	if(!account.adjust_money(-offer_amount, "Painting: Patron of [painting_metadata.title]"))
 		to_chat(user, span_warning("Transaction failure. Please try again."))
 		return
-	// @mod ADD START - Persist before distributing the patronage payment.
+	// @mod ADDITION START - Persist before distributing the patronage payment.
 	var/old_patronage = painting_metadata.credit_value
 	if(!persist_patronage(user, account, offer_amount, sniped_amount))
 		return
 	if(QDELETED(src) || QDELETED(user))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/datum/bank_account/service_account = SSeconomy.get_dep_account(ACCOUNT_SRV)
 	service_account.adjust_money(offer_amount * SERVICE_PERCENTILE_CUT)
@@ -331,17 +331,17 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 		frame.remove_art_element(old_patronage) // @mod WAS: frame.remove_art_element(painting_metadata.credit_value)
 		frame.add_art_element(offer_amount)
 
-	/* // @mod REMOVE START - Archived metadata was already committed.
+	/* // @mod REMOVAL START - Archived metadata was already committed.
 	painting_metadata.patron_ckey = user.ckey
 	painting_metadata.patron_name = user.real_name
 	painting_metadata.credit_value = offer_amount
-	*/ // @mod REMOVE END
-	// @mod ADD START - Archived metadata was already committed.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Archived metadata was already committed.
 	if(!painting_metadata.loaded_from_json)
 		painting_metadata.patron_ckey = user.ckey
 		painting_metadata.patron_name = user.real_name
 		painting_metadata.credit_value = offer_amount
-	// @mod ADD END
+	// @mod ADDITION END
 	last_patron = WEAKREF(user.mind)
 
 	to_chat(user, span_notice("Nanotrasen Trust Foundation thanks you for your contribution. You're now an official patron of this painting."))
@@ -370,22 +370,22 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 	var/result = show_radial_menu(user, loc, radial_options, radius = 60, custom_check = CALLBACK(src, PROC_REF(can_select_frame), user), tooltips = TRUE)
 	if(!result)
 		return
-	/* // @mod REMOVE START - Commit frame changes through the shared queue.
+	/* // @mod REMOVAL START - Commit frame changes through the shared queue.
 	painting_metadata.frame_type = result
-	*/ // @mod REMOVE END
-	// @mod ADD START - Commit frame changes through the shared queue.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Commit frame changes through the shared queue.
 	if(!persist_frame_choice(user, result))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	var/obj/structure/sign/painting/our_frame = loc
 	our_frame.balloon_alert(user, "frame set to [result]")
 	our_frame.update_appearance()
 
 /obj/item/canvas/proc/can_select_frame(mob/user)
-	// @mod ADD START - Archive guard.
+	// @mod ADDITION START - Archive guard.
 	if(persistence_saving)
 		return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	if(!istype(loc, /obj/structure/sign/painting))
 		return FALSE
 	if(!loc.IsReachableBy(user) || user.incapacitated)
@@ -494,10 +494,10 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 		return "Unknown medium"
 
 /obj/item/canvas/proc/try_rename(mob/user)
-	// @mod ADD START - Archive guard.
+	// @mod ADDITION START - Archive guard.
 	if(persistence_saving)
 		return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	if(painting_metadata.loaded_from_json) // No renaming old paintings
 		return TRUE
 	var/new_name = tgui_input_text(user, "What do you want to name the painting?", "Title Your Masterpiece", max_length = MAX_NAME_LEN)
@@ -506,15 +506,15 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 		return FALSE
 	if(new_name != painting_metadata.title && user.can_perform_action(src))
 		painting_metadata.title = new_name
-	/* // @mod REMOVE START - Input may outlive the canvas or its archive transaction.
+	/* // @mod REMOVAL START - Input may outlive the canvas or its archive transaction.
 	switch(tgui_alert(user, "Do you want to sign it or remain anonymous?", "Sign painting?", list("Yes", "No", "Cancel")))
-	*/ // @mod REMOVE END
-	// @mod ADD START - Input may outlive the canvas or its archive transaction.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Input may outlive the canvas or its archive transaction.
 	var/signature = tgui_alert(user, "Do you want to sign it or remain anonymous?", "Sign painting?", list("Yes", "No", "Cancel"))
 	if(QDELETED(src) || QDELETED(user) || persistence_saving || painting_metadata.loaded_from_json)
 		return FALSE
 	switch(signature)
-	// @mod ADD END
+	// @mod ADDITION END
 		if("Yes")
 			return TRUE
 		if("No")
@@ -662,10 +662,10 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 /obj/structure/sign/painting/atom_deconstruct(disassembled)
 	var/turf/drop_turf = drop_location()
 	current_canvas?.forceMove(drop_turf)
-	// @mod ADD START
+	// @mod ADDITION START
 	if(!disassembled)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	var/obj/item/wallframe/frame = new wallframe_type(drop_turf)
 	frame.update_integrity(get_integrity()) //Transfer how damaged it is.
 
@@ -709,12 +709,12 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 		current_canvas = new_canvas
 		if(!current_canvas.finalized)
 			current_canvas.finalize(user)
-		// @mod ADD START - Archive immediately and recheck placement after yielding.
+		// @mod ADDITION START - Archive immediately and recheck placement after yielding.
 		else
 			current_canvas.archive_if_mounted(user)
 		if(QDELETED(src) || QDELETED(new_canvas) || current_canvas != new_canvas || new_canvas.loc != src)
 			return FALSE
-		// @mod ADD END
+		// @mod ADDITION END
 		to_chat(user,span_notice("You frame [current_canvas]."))
 		add_art_element()
 		update_appearance()
@@ -816,20 +816,20 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 	return 0
 
 /obj/structure/sign/painting/proc/save_persistent()
-	/* // @mod REMOVE START - Personal saves may join the frame rotation later.
+	/* // @mod REMOVAL START - Personal saves may join the frame rotation later.
 	if(!persistence_id || !current_canvas || current_canvas.no_save || current_canvas.painting_metadata.loaded_from_json)
 		return
-	*/ // @mod REMOVE END
-	// @mod ADD START - Saved originals and printed copies may add a rotation tag.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Saved originals and printed copies may add a rotation tag.
 	if(!persistence_id || !current_canvas || (current_canvas.no_save && !current_canvas.painting_metadata.loaded_from_json))
 		return
 	if(persistence_id in current_canvas.painting_metadata.tags)
 		return list("ok" = TRUE, "changed" = FALSE)
-	// @mod ADD END
+	// @mod ADDITION END
 	if(SANITIZE_FILENAME(persistence_id) != persistence_id)
 		stack_trace("Invalid persistence_id - [persistence_id]")
 		return
-	/* // @mod REMOVE START - All image and metadata writes use the shared transaction queue.
+	/* // @mod REMOVAL START - All image and metadata writes use the shared transaction queue.
 	var/data = current_canvas.get_data_string()
 	var/md5 = md5(LOWER_TEXT(data))
 	var/list/current = SSpersistent_paintings.paintings[persistence_id]
@@ -849,8 +849,8 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 	if(result)
 		CRASH("Error saving persistent painting: [result]")
 	SSpersistent_paintings.paintings += current_canvas.painting_metadata
-	*/ // @mod REMOVE END
-	return SSpersistent_paintings.run_store_operation("archive", list("canvas" = current_canvas, "tag" = persistence_id)) // @mod ADD - shared painting transaction queue
+	*/ // @mod REMOVAL END
+	return SSpersistent_paintings.run_store_operation("archive", list("canvas" = current_canvas, "tag" = persistence_id)) // @mod ADDITION - shared painting transaction queue
 
 /obj/item/canvas/proc/fill_grid_from_icon(icon/I)
 	var/list/grid = workspace.layers[1]["data"]["[SOUTH]"]

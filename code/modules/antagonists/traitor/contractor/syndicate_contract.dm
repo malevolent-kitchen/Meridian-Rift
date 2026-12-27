@@ -1,8 +1,8 @@
-// @mod ADD START
+// @mod ADDITION START
 #define RANSOM_LOWER 75 // TG: 18
 #define RANSOM_UPPER 150 // TG: 45
 #define CONTRACTOR_RANSOM_CUT 0.35
-// @mod ADD END
+// @mod ADDITION END
 
 /datum/syndicate_contract
 	///The 'id' of this particular contract. Used to keep track of statuses from TGUI.
@@ -110,7 +110,7 @@
 		if(person_sent.stat != DEAD)
 			opfor_data.contractor_hub.contract_TC_to_redeem += contract.payout_bonus // @mod WAS: traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem += contract.payout_bonus
 		opfor_data.contractor_hub.complete_contract(src) // @mod WAS: traitor_data.uplink_handler.contractor_hub.complete_contract(src)
-		opfor_data.contractor_hub.contract_rep += 2 // @mod ADD
+		opfor_data.contractor_hub.contract_rep += 2 // @mod ADDITION
 	else
 		opfor_data.contractor_hub.abort_contract(src) // Sending a target that wasn't even yours is as good as just aborting it // @mod WAS: traitor_data.uplink_handler.contractor_hub.abort_contract(src)
 
@@ -151,12 +151,12 @@
 		return
 	var/obj/item/card/id/contractor_id = contract.owner.current?.get_idcard(TRUE)
 	if(!contractor_id?.registered_account.account_id) // @mod WAS: if(!contractor_id || !contractor_id.registered_account)
-		// @mod ADD START
+		// @mod ADDITION START
 		to_chat(contract.owner.current, span_notice("A briefcase appears at your feet!"))
 		var/obj/item/storage/briefcase/secure/case = new(get_turf(contract.owner.current))
-		// @mod ADD END
-		for(var/i in 1 to (round((ransom * CONTRACTOR_RANSOM_CUT) / 1000))) // @mod ADD - Gets slightly less/more but whatever
-			new /obj/item/stack/spacecash/c1000(case) // @mod ADD
+		// @mod ADDITION END
+		for(var/i in 1 to (round((ransom * CONTRACTOR_RANSOM_CUT) / 1000))) // @mod ADDITION - Gets slightly less/more but whatever
+			new /obj/item/stack/spacecash/c1000(case) // @mod ADDITION
 		return
 	contractor_id.registered_account.adjust_money(ransom * 0.35)
 	contractor_id.registered_account.bank_card_talk("We've processed the ransom, agent. \
@@ -278,8 +278,8 @@
 	victim.adjust_eye_blur(3 SECONDS)
 	victim.adjust_dizzy(3.5 SECONDS)
 	victim.adjust_confusion(2 SECONDS)
-// @mod ADD START
+// @mod ADDITION START
 #undef RANSOM_LOWER
 #undef RANSOM_UPPER
 #undef CONTRACTOR_RANSOM_CUT
-// @mod ADD END
+// @mod ADDITION END

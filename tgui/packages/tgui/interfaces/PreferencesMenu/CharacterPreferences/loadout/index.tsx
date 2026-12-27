@@ -1,15 +1,15 @@
-import { useSetAtom } from 'jotai'; // @mod ADD - Drawn character preview
+import { useSetAtom } from 'jotai'; // @mod ADDITION - Drawn character preview
 import { Fragment, useState } from 'react';
 import { useBackend } from 'tgui/backend';
-// import { CharacterPreview } from 'tgui/interfaces/common/CharacterPreview'; // @mod REMOVE - Drawn character preview
-import { removeAllSkiplines } from 'tgui/interfaces/TextInputModal'; // @mod ADD - Multiple loadout presets
+// import { CharacterPreview } from 'tgui/interfaces/common/CharacterPreview'; // @mod REMOVAL - Drawn character preview
+import { removeAllSkiplines } from 'tgui/interfaces/TextInputModal'; // @mod ADDITION - Multiple loadout presets
 import {
   Box,
   Button,
-  Dimmer, // @mod ADD - Multiple loadout presets
+  Dimmer, // @mod ADDITION - Multiple loadout presets
   Divider,
-  Dropdown, // @mod ADD - Multiple loadout presets
-  Flex, // @mod ADD - Multiple loadout presets
+  Dropdown, // @mod ADDITION - Multiple loadout presets
+  Flex, // @mod ADDITION - Multiple loadout presets
   Icon,
   Input,
   NoticeBox,
@@ -18,10 +18,10 @@ import {
   Tabs,
 } from 'tgui-core/components';
 
-import type { PreferencesMenuData } from '../../types'; // @mod ADD - Multiple loadout presets
+import type { PreferencesMenuData } from '../../types'; // @mod ADDITION - Multiple loadout presets
 import { useServerPrefs } from '../../useServerPrefs';
-import { CharacterPreview } from '../CharacterPreview'; // @mod ADD - Drawn character preview
-import { turnPreview } from '../CharacterPreview/turn'; // @mod ADD - Drawn character preview
+import { CharacterPreview } from '../CharacterPreview'; // @mod ADDITION - Drawn character preview
+import { turnPreview } from '../CharacterPreview/turn'; // @mod ADDITION - Drawn character preview
 import type {
   LoadoutCategory,
   LoadoutItem,
@@ -31,11 +31,11 @@ import type {
 import { ItemIcon, LoadoutTabDisplay, SearchDisplay } from './ItemDisplay';
 import { LoadoutModifyDimmer } from './ModifyPanel';
 
-// @mod ADD START - MERIDIAN_UI
+// @mod ADDITION START - MERIDIAN_UI
 export const LOADOUT_CATEGORY_TABS_CLASS =
   'PreferencesMenu__LoadoutCategoryTabs';
 
-// @mod ADD END
+// @mod ADDITION END
 export function LoadoutPage(props) {
   const serverData = useServerPrefs();
   const loadout_tabs = serverData?.loadout.loadout_tabs || [];
@@ -49,7 +49,7 @@ export function LoadoutPage(props) {
   const [modifyItemDimmer, setModifyItemDimmer] = useState<LoadoutItem | null>(
     null,
   );
-  // @mod ADD START - Multiple loadout presets
+  // @mod ADDITION START - Multiple loadout presets
   const [managingPreset, _setManagingPreset] = useState<string | null>(null);
   const { act, data } = useBackend<PreferencesMenuData>();
   const [input, setInput] = useState('');
@@ -63,7 +63,7 @@ export function LoadoutPage(props) {
     }
     setInput(removeAllSkiplines(value));
   };
-  // @mod ADD END
+  // @mod ADDITION END
 
   if (!serverData) {
     return <NoticeBox>Loading...</NoticeBox>;
@@ -72,7 +72,7 @@ export function LoadoutPage(props) {
   return (
     <Stack vertical fill>
       <Stack.Item>
-        {/* @mod ADD START - Multiple loadout presets */}
+        {/* @mod ADDITION START - Multiple loadout presets */}
         {!!managingPreset && (
           <Dimmer style={{ zIndex: '100' }}>
             <Stack
@@ -144,7 +144,7 @@ export function LoadoutPage(props) {
             </Stack>
           </Dimmer>
         )}
-        {/* @mod ADD END */}
+        {/* @mod ADDITION END */}
         {!!modifyItemDimmer && (
           <LoadoutModifyDimmer
             modifyItemDimmer={modifyItemDimmer}
@@ -153,7 +153,7 @@ export function LoadoutPage(props) {
         )}
         <Section
           fitted
-          // title="&nbsp;" // @mod REMOVE - MERIDIAN_UI
+          // title="&nbsp;" // @mod REMOVAL - MERIDIAN_UI
           buttons={
             <Input
               width="200px"
@@ -163,18 +163,18 @@ export function LoadoutPage(props) {
             />
           }
         >
-          <Tabs className={LOADOUT_CATEGORY_TABS_CLASS} /* @mod ADD */ fluid align="center">
-            {/* // @mod REMOVE START - Adds filter before map() - Prefslocked tabs
+          <Tabs className={LOADOUT_CATEGORY_TABS_CLASS} /* @mod ADDITION */ fluid align="center">
+            {/* // @mod REMOVAL START - Adds filter before map() - Prefslocked tabs
             {loadout_tabs.map((curTab) => (
-            // @mod REMOVE END */}
-            {/* @mod ADD START - Adds filter before map() - Prefslocked tabs */}
+            // @mod REMOVAL END */}
+            {/* @mod ADDITION START - Adds filter before map() - Prefslocked tabs */}
             {loadout_tabs
               .filter(
                 (curTab) =>
                   !curTab.erp_category || (curTab.erp_category && erp_pref),
               )
               .map((curTab) => (
-            // @mod ADD END
+            // @mod ADDITION END
                 <Tabs.Tab
                   key={curTab.name}
                   selected={
@@ -203,7 +203,7 @@ export function LoadoutPage(props) {
           currentSearch={searchLoadout}
           modifyItemDimmer={modifyItemDimmer}
           setModifyItemDimmer={setModifyItemDimmer}
-          setManagingPreset={setManagingPreset} // @mod ADD - Multiple loadout presets
+          setManagingPreset={setManagingPreset} // @mod ADDITION - Multiple loadout presets
         />
       </Stack.Item>
     </Stack>
@@ -216,7 +216,7 @@ type LoadoutTabsProps = {
   currentSearch: string;
   modifyItemDimmer: LoadoutItem | null;
   setModifyItemDimmer: (dimmer: LoadoutItem | null) => void;
-  setManagingPreset: (string) => void; // @mod ADD - Multiple loadout presets
+  setManagingPreset: (string) => void; // @mod ADDITION - Multiple loadout presets
 };
 
 function LoadoutTabs(props: LoadoutTabsProps) {
@@ -226,29 +226,29 @@ function LoadoutTabs(props: LoadoutTabsProps) {
     currentSearch,
     modifyItemDimmer,
     setModifyItemDimmer,
-    setManagingPreset, // @mod ADD - Multiple loadout presets
+    setManagingPreset, // @mod ADDITION - Multiple loadout presets
   } = props;
   const activeCategory = loadout_tabs.find((curTab) => {
     return curTab.name === currentTab;
   });
   const searching = currentSearch.length > 1;
 
-  const { act, data } = useBackend<PreferencesMenuData>(); // @mod ADD - Multiple loadout presets
+  const { act, data } = useBackend<PreferencesMenuData>(); // @mod ADDITION - Multiple loadout presets
   return (
     <Stack fill>
       <Stack.Item align="center" width="250px" height="100%">
         <Stack vertical fill>
-          {/* // @mod REMOVE START - Better loadout pref
+          {/* // @mod REMOVAL START - Better loadout pref
           <Stack.Item height="60%">
-          // @mod REMOVE END */}
-          {/* @mod ADD START - Better loadout pref */}
+          // @mod REMOVAL END */}
+          {/* @mod ADDITION START - Better loadout pref */}
           <Stack.Item
             height="50%"
           >
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
             <LoadoutPreviewSection />
           </Stack.Item>
-          {/* @mod ADD START - Multiple loadout presets */}
+          {/* @mod ADDITION START - Multiple loadout presets */}
           <Stack.Item>
             <Section>
               <Stack vertical>
@@ -313,7 +313,7 @@ function LoadoutTabs(props: LoadoutTabsProps) {
               </Stack>
             </Section>
           </Stack.Item>
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
           <Stack.Item grow>
             <LoadoutSelectedSection
               all_tabs={loadout_tabs}
@@ -382,7 +382,7 @@ type LoadoutSelectedItemProps = {
   setModifyItemDimmer: (dimmer: LoadoutItem | null) => void;
 };
 
-// @mod ADD START - MERIDIAN_UI - shared loadout action buttons
+// @mod ADDITION START - MERIDIAN_UI - shared loadout action buttons
 type LoadoutActionButtonProps = {
   icon: string;
   iconColor: string;
@@ -412,7 +412,7 @@ export function LoadoutActionButton(props: LoadoutActionButtonProps) {
     />
   );
 }
-// @mod ADD END
+// @mod ADDITION END
 
 function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
   const { all_tabs, path, modifyItemDimmer, setModifyItemDimmer } = props;
@@ -431,7 +431,7 @@ function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
       <Stack.Item width="55%">{item.name}</Stack.Item>
       {item.buttons.length || item.reskins?.length ? (
         <Stack.Item>
-          {/* // @mod REMOVE START - MERIDIAN_UI
+          {/* // @mod REMOVAL START - MERIDIAN_UI
           <Button
             color="none"
             width="32px"
@@ -441,8 +441,8 @@ function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
           >
             <Icon size={1.8} name="cogs" color="grey" />
           </Button>
-          // @mod REMOVE END */}
-          {/* @mod ADD START - MERIDIAN_UI */}
+          // @mod REMOVAL END */}
+          {/* @mod ADDITION START - MERIDIAN_UI */}
           <LoadoutActionButton
             icon="cogs"
             iconColor="grey"
@@ -452,13 +452,13 @@ function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
               setModifyItemDimmer(item);
             }}
           />
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
         </Stack.Item>
       ) : (
         <Stack.Item width="32px" /> // empty space
       )}
       <Stack.Item>
-        {/* // @mod REMOVE START - MERIDIAN_UI
+        {/* // @mod REMOVAL START - MERIDIAN_UI
         <Button
           color="none"
           width="32px"
@@ -466,8 +466,8 @@ function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
         >
           <Icon size={2.4} name="times" color="red" />
         </Button>
-        // @mod REMOVE END */}
-        {/* @mod ADD START - MERIDIAN_UI */}
+        // @mod REMOVAL END */}
+        {/* @mod ADDITION START - MERIDIAN_UI */}
         <LoadoutActionButton
           icon="times"
           iconColor="red"
@@ -475,7 +475,7 @@ function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
           label={`Remove ${item.name}`}
           onClick={() => act('select_item', { path: path, deselect: true })}
         />
-        {/* @mod ADD END */}
+        {/* @mod ADDITION END */}
       </Stack.Item>
     </Stack>
   );
@@ -528,7 +528,7 @@ function LoadoutSelectedSection(props: LoadoutSelectedSectionProps) {
 
 function LoadoutPreviewSection() {
   const { act, data } = useBackend<LoadoutManagerData>();
-  const turn = useSetAtom(turnPreview); // @mod ADD - Drawn character preview
+  const turn = useSetAtom(turnPreview); // @mod ADDITION - Drawn character preview
 
   return (
     <Section
@@ -549,16 +549,16 @@ function LoadoutPreviewSection() {
           <CharacterPreview
             height="100%"
             width="240px"
-            // id={data.character_preview_view} // @mod REMOVE - Drawn character preview
-            motif="mirror" // @mod ADD - Preview frames: the loadout's mirror
-            lightKey // @mod ADD - Preview lights: the switch is a key on the mirror's glass
+            // id={data.character_preview_view} // @mod REMOVAL - Drawn character preview
+            motif="mirror" // @mod ADDITION - Preview frames: the loadout's mirror
+            lightKey // @mod ADDITION - Preview lights: the switch is a key on the mirror's glass
           />{' '}
           {/* @mod WAS: <CharacterPreview height="100%" id={data.character_preview_view} /> */}
         </Stack.Item>
         <Stack.Divider />
         <Stack.Item align="center">
           <Stack>
-            {/* @mod ADD START - Better loadout pref */}
+            {/* @mod ADDITION START - Better loadout pref */}
             <Stack.Item>
               <Dropdown
                 selected={data.preview_selection}
@@ -570,31 +570,31 @@ function LoadoutPreviewSection() {
                 }
               />
             </Stack.Item>
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END */}
             <Stack.Item>
               <Button
                 icon="chevron-left"
-                /* // @mod REMOVE START - The page turns the drawn preview.
+                /* // @mod REMOVAL START - The page turns the drawn preview.
                 onClick={() =>
                   act('rotate_dummy', {
                     dir: 'left',
                   })
                 }
-                */ // @mod REMOVE END
-                onClick={() => turn(false)} // @mod ADD - The page turns the drawn preview.
+                */ // @mod REMOVAL END
+                onClick={() => turn(false)} // @mod ADDITION - The page turns the drawn preview.
               />
             </Stack.Item>
             <Stack.Item>
               <Button
                 icon="chevron-right"
-                /* // @mod REMOVE START - The page turns the drawn preview.
+                /* // @mod REMOVAL START - The page turns the drawn preview.
                 onClick={() =>
                   act('rotate_dummy', {
                     dir: 'right',
                   })
                 }
-                */ // @mod REMOVE END
-                onClick={() => turn(true)} // @mod ADD - The page turns the drawn preview.
+                */ // @mod REMOVAL END
+                onClick={() => turn(true)} // @mod ADDITION - The page turns the drawn preview.
               />
             </Stack.Item>
           </Stack>

@@ -54,14 +54,14 @@
 /// Become a monkey
 /datum/action/changeling/lesserform/proc/become_monkey(mob/living/carbon/human/user)
 	to_chat(user, span_warning("Our genes cry out!"))
-	// @mod ADD START - Clean up organs from previous transformation so they don't persist into monkey form
+	// @mod ADDITION START - Clean up organs from previous transformation so they don't persist into monkey form
 	for(var/obj/item/organ/old_organ as anything in user.organs)
 		if(old_organ.bodypart_overlay)
 			old_organ.Remove(user, special = TRUE)
 			qdel(old_organ)
 			continue
 		old_organ.organ_flags &= ~ORGAN_UNREMOVABLE // Allow regenerate_organs to replace even unremovable organs (e.g. hemophage tumor) during changeling transformation
-	// @mod ADD END
+	// @mod ADDITION END
 	user.monkeyize(instant = transform_instantly)
 	return TRUE
 

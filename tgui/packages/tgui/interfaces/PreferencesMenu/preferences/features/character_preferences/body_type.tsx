@@ -1,4 +1,4 @@
-import { withMuscles } from '../../../CharacterPreferences/Muscles'; // @mod ADD - Muscle size and definition
+import { withMuscles } from '../../../CharacterPreferences/Muscles'; // @mod ADDITION - Muscle size and definition
 import { Gender } from '../../gender';
 import type { FeatureChoiced } from '../base';
 import {

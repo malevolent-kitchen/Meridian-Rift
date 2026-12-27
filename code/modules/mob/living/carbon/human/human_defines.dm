@@ -56,10 +56,10 @@
 	var/backpack = DBACKPACK //Which backpack type the player has chosen.
 	var/jumpsuit_style = PREF_SUIT //suit/skirt
 
-	// @mod ADD START
+	// @mod ADDITION START
 	var/datum/scream_type/selected_scream
 	var/datum/laugh_type/selected_laugh
-	// @mod ADD END
+	// @mod ADDITION END
 
 	//Equipment slots
 	var/obj/item/back = null
@@ -87,10 +87,10 @@
 
 	/// How many "units of blood" we have on our hands
 	var/blood_in_hands = 0
-	// @mod ADD START - washing bare hands
+	// @mod ADDITION START - washing bare hands
 	/// DNA found only on our hands. Bare feet and exposed skin share the same forensic record.
 	var/list/hand_blood_dna
-	// @mod ADD END
+	// @mod ADDITION END
 
 	/// The core temperature of the human compaired to the skin temp of the body
 	var/coretemperature = BODYTEMP_NORMAL

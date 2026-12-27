@@ -173,12 +173,12 @@
 	if(!to_invoke)
 		return
 
-	// @mod ADD START - PROC_OPTIMIZATIONS
+	// @mod ADDITION START - PROC_OPTIMIZATIONS
 	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	if(called_on != GLOBAL_PROC)
 		to_invoke = SOURCE_PROC_NAME(to_invoke)
 	#endif
-	// @mod ADD END
+	// @mod ADDITION END
 	if(called_on != GLOBAL_PROC && !_hascall(called_on, to_invoke)) // @mod WAS - PROC_OPTIMIZATIONS: if(called_on != GLOBAL_PROC && !hascall(called_on, to_invoke))
 		return
 

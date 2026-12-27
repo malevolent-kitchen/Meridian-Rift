@@ -41,11 +41,11 @@
 #define CLEAN_SCRUB (CLEAN_WASH | CLEAN_TYPE_FINGERPRINTS | CLEAN_TYPE_FIBERS | CLEAN_TYPE_HARD_DECAL)
 #define CLEAN_RAD CLEAN_TYPE_RADIATION
 #define CLEAN_ALL (CLEAN_SCRUB | CLEAN_RAD) // @mod WAS: #define CLEAN_ALL ALL
-// @mod ADD START
+// @mod ADDITION START
 // Rain uses CLEAN_ALL. Keep the tool's hand-scrubbing flag separate from the types of dirt it can remove.
 #define CLEAN_BY_HAND (1 << 8)
 #define CLEAN_HAND_SCRUB (CLEAN_SCRUB | CLEAN_BY_HAND)
-// @mod ADD END
+// @mod ADDITION END
 
 // Footprint sprites to use when making footprints in blood, oil, etc.
 #define FOOTPRINT_SPRITE_SHOES "shoes"

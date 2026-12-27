@@ -7,13 +7,13 @@ import { PageButton } from '../components/PageButton';
 import type { PreferencesMenuData } from '../types';
 import { AntagsPage } from './AntagsPage';
 import { JobsPage } from './JobsPage';
-// @mod ADD START
+// @mod ADDITION START
 import { LanguagesPage } from './LanguagesMenu';
 import { AugmentsTab, LimbsPage } from './LimbsPage';
-// @mod ADD END
+// @mod ADDITION END
 import { LoadoutPage } from './loadout';
 import { MainPage } from './MainPage';
-import { BRAND_SPRITES_INTENT } from './MarkingsRoom/augments/brands'; // @mod ADD - Recolourable augments
+import { BRAND_SPRITES_INTENT } from './MarkingsRoom/augments/brands'; // @mod ADDITION - Recolourable augments
 import { QuirkPersonalityPage } from './QuirksPage';
 import { SpeciesPage } from './SpeciesRegistry'; // @mod WAS: import { SpeciesPage } from './SpeciesPage';
 
@@ -24,10 +24,10 @@ enum Page {
   Species,
   Quirks,
   Loadout,
-  // @mod ADD START
+  // @mod ADDITION START
   Limbs,
   Languages,
-  // @mod ADD END
+  // @mod ADDITION END
 }
 
 type ProfileProps = {
@@ -38,7 +38,7 @@ type ProfileProps = {
 
 function CharacterProfiles(props: ProfileProps) {
   const { activeSlot, onClick, profiles } = props;
-  // @mod ADD START
+  // @mod ADDITION START
   const firstEmptySlot = profiles.findIndex((profile) => !profile); // Index of the first null slot
   type CharacterOption = { value: number; displayText: string };
   const dropdownOptions = useMemo<CharacterOption[]>(() => {
@@ -60,9 +60,9 @@ function CharacterProfiles(props: ProfileProps) {
 
     return characterOptions;
   }, [profiles, firstEmptySlot]);
-  // @mod ADD END
+  // @mod ADDITION END
 
-  /* // @mod REMOVE START - Nova uses a dropdown instead of buttons
+  /* // @mod REMOVAL START - Nova uses a dropdown instead of buttons
   return (
     <Stack justify="center" wrap>
       {profiles.map((profile, slot) => (
@@ -81,8 +81,8 @@ function CharacterProfiles(props: ProfileProps) {
     </Stack>
   );
 }
-  */ // @mod REMOVE END
-  // @mod ADD START
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
   return (
     <Stack
       align="center"
@@ -104,23 +104,23 @@ function CharacterProfiles(props: ProfileProps) {
     </Stack>
   );
 }
-  // @mod ADD END
+  // @mod ADDITION END
 
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
 export function CharacterPreferenceWindow(props) {
   const { act, data } = useBackend<PreferencesMenuData>();
 
   const [currentPage, setCurrentPage] = useState(Page.Main);
-*/ // @mod REMOVE END
-// @mod ADD START
+*/ // @mod REMOVAL END
+// @mod ADDITION START
 export function CharacterPreferenceWindow(props: {
   onAugmentsTabChange?: (tab: import('./LimbsPage').AugmentsTab | null) => void;
   onSpeciesPageShown?: (shown: boolean) => void;
 }) {
   const { act, data } = useBackend<PreferencesMenuData>();
-  /* // @mod REMOVE START - MERIDIAN_UI
+  /* // @mod REMOVAL START - MERIDIAN_UI
   const [augmentsTab, setAugmentsTab] = useState<AugmentsTab | null>(null);
-  */ // @mod REMOVE END
+  */ // @mod REMOVAL END
   const [currentPage, setCurrentPageRaw] = useState(Page.Main);
   // The character preview every tab shows: asked for once the window opens, then sent
   // whenever the character changes, unless the window already holds it.
@@ -134,7 +134,7 @@ export function CharacterPreferenceWindow(props: {
     document.querySelector('[style*="overflow"]')?.scrollTo(0, 0);
     setCurrentPageRaw(page);
   };
-  // @mod ADD END
+  // @mod ADDITION END
 
   let pageContents;
 
@@ -164,13 +164,13 @@ export function CharacterPreferenceWindow(props: {
     case Page.Loadout:
       pageContents = <LoadoutPage />;
       break;
-    // @mod ADD START
+    // @mod ADDITION START
     case Page.Limbs:
       pageContents = (
         <LimbsPage
           onTabChange={(tab) => {
             props.onAugmentsTabChange?.(tab);
-            // setAugmentsTab(tab); // @mod REMOVE - MERIDIAN_UI
+            // setAugmentsTab(tab); // @mod REMOVAL - MERIDIAN_UI
           }}
         />
       );
@@ -178,7 +178,7 @@ export function CharacterPreferenceWindow(props: {
     case Page.Languages:
       pageContents = <LanguagesPage />;
       break;
-    // @mod ADD END
+    // @mod ADDITION END
 
     default:
       exhaustiveCheck(currentPage);
@@ -239,7 +239,7 @@ export function CharacterPreferenceWindow(props: {
               Occupations
             </PageButton>
           </Stack.Item>
-          {/* @mod ADD START */}
+          {/* @mod ADDITION START */}
           <Stack.Item grow {...BRAND_SPRITES_INTENT}>
             <PageButton
               currentPage={currentPage}
@@ -259,7 +259,7 @@ export function CharacterPreferenceWindow(props: {
               Languages
             </PageButton>
           </Stack.Item>
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
           <Stack.Item grow>
             <PageButton
               currentPage={currentPage}

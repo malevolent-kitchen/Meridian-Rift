@@ -616,13 +616,13 @@
 		to_chat(usr, span_warning("This unit already has an expand module installed!"))
 		return FALSE
 
-	// @mod ADD START
+	// @mod ADDITION START
 	var/resize_amount = 1.25
 	if(TRAIT_R_WIDE in borg.model.model_features)
 		resize_amount = 1.25
 	if(TRAIT_R_TALL in borg.model.model_features)
 		resize_amount = 1.05
-	// @mod ADD END
+	// @mod ADDITION END
 	ADD_TRAIT(borg, TRAIT_NO_TRANSFORM, REF(src))
 	var/prev_lockcharge = borg.lockcharge
 	borg.SetLockdown(TRUE)

@@ -459,7 +459,7 @@
 
 /obj/item/bodypart/leg/left/skeleton/nonfunctional/digitigrade/Initialize(mapload)
 	. = ..()
-	//AddComponent(/datum/component/digitigrade_limb, "[initial(limb_id)]_[BODYPART_ID_DIGITIGRADE]", limb_id, TRUE) // @mod REMOVE - Our limbs don't use this component
+	//AddComponent(/datum/component/digitigrade_limb, "[initial(limb_id)]_[BODYPART_ID_DIGITIGRADE]", limb_id, TRUE) // @mod REMOVAL - Our limbs don't use this component
 
 /obj/item/bodypart/leg/right/skeleton/nonfunctional
 	limb_id = BODYPART_ID_BONE
@@ -476,7 +476,7 @@
 
 /obj/item/bodypart/leg/right/skeleton/nonfunctional/digitigrade/Initialize(mapload)
 	. = ..()
-	//AddComponent(/datum/component/digitigrade_limb, "[initial(limb_id)]_[BODYPART_ID_DIGITIGRADE]", limb_id, TRUE) // @mod REMOVE - Our limbs don't use this component
+	//AddComponent(/datum/component/digitigrade_limb, "[initial(limb_id)]_[BODYPART_ID_DIGITIGRADE]", limb_id, TRUE) // @mod REMOVAL - Our limbs don't use this component
 
 
 ///MUSHROOM

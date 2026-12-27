@@ -31,13 +31,13 @@
 		DSATCHEL,
 		DDUFFELBAG,
 		DMESSENGER,
-		// @mod ADD START
+		// @mod ADDITION START
 		TPACKB,
 		TPACKA,
 		TPACKC,
 		UDCPACK,
 		GUNCASE,
-		// @mod ADD END
+		// @mod ADDITION END
 	)
 /datum/preference/choiced/backpack/create_default_value()
 	return DBACKPACK
@@ -54,7 +54,7 @@
 			return /obj/item/storage/backpack/duffelbag
 		if (GMESSENGER)
 			return /obj/item/storage/backpack/messenger
-		// @mod ADD START
+		// @mod ADDITION START
 		if (TPACKB)
 			return /obj/item/storage/backpack/tinypakb
 		if (TPACKA)
@@ -65,7 +65,7 @@
 			return /obj/item/storage/backpack/udc
 		if (GUNCASE)
 			return /obj/item/storage/toolbox/guncase/nova
-		// @mod ADD END
+		// @mod ADDITION END
 
 		// In a perfect world, these would be your department's backpack.
 		// However, this doesn't factor in assistants, or no high slot, and would
@@ -164,7 +164,7 @@
 /datum/preference/choiced/undershirt/create_default_value()
 	return /datum/sprite_accessory/clothing/undershirt/nude::name
 
-/* // @mod REMOVE START - sports bra doesn't exist as an undershirt. so just let this default to naked and we'll add underwear elsewhere
+/* // @mod REMOVAL START - sports bra doesn't exist as an undershirt. so just let this default to naked and we'll add underwear elsewhere
 /datum/preference/choiced/undershirt/create_informed_default_value(datum/preferences/preferences)
 	switch(preferences.read_preference(/datum/preference/choiced/gender))
 		if(MALE)
@@ -173,7 +173,7 @@
 			return /datum/sprite_accessory/clothing/undershirt/sports_bra::name
 
 	return ..()
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/preference/choiced/undershirt/icon_for(value)
 	var/static/datum/universal_icon/body

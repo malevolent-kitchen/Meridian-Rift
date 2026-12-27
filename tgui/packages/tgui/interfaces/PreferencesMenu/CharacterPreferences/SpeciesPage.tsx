@@ -1,4 +1,4 @@
-// @mod REMOVE START - Species page: replaced by ./SpeciesRegistry. The old page stays here, commented out line by line, so upstream changes to it still show up in merges.
+// @mod REMOVAL START - Species page: replaced by ./SpeciesRegistry. The old page stays here, commented out line by line, so upstream changes to it still show up in merges.
 // import { useBackend } from 'tgui/backend';
 // import {
 //   BlockQuote,
@@ -467,5 +467,5 @@
 //     />
 //   );
 // }
-// @mod REMOVE END
-export {}; // @mod ADD - Keeps this commented-out file a module under isolatedModules.
+// @mod REMOVAL END
+export {}; // @mod ADDITION - Keeps this commented-out file a module under isolatedModules.

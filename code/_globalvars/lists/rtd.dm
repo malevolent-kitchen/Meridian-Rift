@@ -16,7 +16,7 @@ GLOBAL_LIST_INIT(floor_designs, list(
 			list("name" = "Textured Half", "type" = /obj/item/stack/tile/iron/textured_half, "tile_cost" = 6),
 			list("name" = "Textured Corner", "type" = /obj/item/stack/tile/iron/textured_corner, "tile_cost" = 6),
 			list("name" = "Textured Large", "type" = /obj/item/stack/tile/iron/textured_large, "tile_cost" = 6),
-			// @mod ADD START
+			// @mod ADDITION START
 			list("name" = "Brick", "type" = /obj/item/stack/tile/iron/brick, "tile_cost" = 4),
 			list("name" = "Half Brick", "type" = /obj/item/stack/tile/iron/brick_half, "tile_cost" = 3),
 			list("name" = "Half Brick Vertical", "type" = /obj/item/stack/tile/iron/brick_half_vertical, "tile_cost" = 7),
@@ -42,7 +42,7 @@ GLOBAL_LIST_INIT(floor_designs, list(
 			list("name" = "Offset Floor Pattern Tile", "type" = /obj/item/stack/tile/iron/pattern_9, "tile_cost" = 6),
 			list("name" = "Arrow Pattern Brick Tile", "type" = /obj/item/stack/tile/iron/pattern_10, "tile_cost" = 6),
 			list("name" = "Large Hex Floor Tile", "type" = /obj/item/stack/tile/iron/pattern_11, "tile_cost" = 6),
-			// @mod ADD END
+			// @mod ADDITION END
 		),
 		//Looks slightly transparent or faded
 		"Translucent" = list(
@@ -82,7 +82,7 @@ GLOBAL_LIST_INIT(floor_designs, list(
 			list("name" = "Herringbone", "type" = /obj/item/stack/tile/iron/dark/herringbone, "tile_cost" = 4),
 			list("name" = "Half Dark", "type" = /obj/item/stack/tile/iron/dark_side, "tile_cost" = 4),
 			list("name" = "Dark Corner" ,"type" = /obj/item/stack/tile/iron/dark_corner, "tile_cost" = 4),
-			// @mod ADD START
+			// @mod ADDITION START
 			list("name" = "Brick", "type" = /obj/item/stack/tile/iron/dark/brick, "tile_cost" = 4),
 			list("name" = "Half Brick", "type" = /obj/item/stack/tile/iron/dark/brick_half, "tile_cost" = 3),
 			list("name" = "Half Brick Vertical", "type" = /obj/item/stack/tile/iron/dark/brick_half_vertical, "tile_cost" = 7),
@@ -108,7 +108,7 @@ GLOBAL_LIST_INIT(floor_designs, list(
 			list("name" = "Offset Floor Pattern Tile", "type" = /obj/item/stack/tile/iron/dark/pattern_9, "tile_cost" = 6),
 			list("name" = "Arrow Pattern Brick Tile", "type" = /obj/item/stack/tile/iron/dark/pattern_10, "tile_cost" = 6),
 			list("name" = "Large Hex Floor Tile", "type" = /obj/item/stack/tile/iron/dark/pattern_11, "tile_cost" = 6),
-			// @mod ADD END
+			// @mod ADDITION END
 		),
 
 		//White Colored tiles
@@ -123,7 +123,7 @@ GLOBAL_LIST_INIT(floor_designs, list(
 			list("name" = "Herringbone", "type" = /obj/item/stack/tile/iron/white/herringbone, "tile_cost" = 5),
 			list("name" = "Half White", "type" = /obj/item/stack/tile/iron/white_side, "tile_cost" = 5),
 			list("name" = "White Corner", "type" = /obj/item/stack/tile/iron/white_corner, "tile_cost" = 5),
-			// @mod ADD START
+			// @mod ADDITION START
 			list("name" = "Brick", "type" = /obj/item/stack/tile/iron/white/brick, "tile_cost" = 4),
 			list("name" = "Half Brick", "type" = /obj/item/stack/tile/iron/white/brick_half, "tile_cost" = 3),
 			list("name" = "Half Brick Vertical", "type" = /obj/item/stack/tile/iron/white/brick_half_vertical, "tile_cost" = 7),
@@ -149,7 +149,7 @@ GLOBAL_LIST_INIT(floor_designs, list(
 			list("name" = "Offset Floor Pattern Tile", "type" = /obj/item/stack/tile/iron/white/pattern_9, "tile_cost" = 6),
 			list("name" = "Arrow Pattern Brick Tile", "type" = /obj/item/stack/tile/iron/white/pattern_10, "tile_cost" = 6),
 			list("name" = "Large Hex Floor Tile", "type" = /obj/item/stack/tile/iron/white/pattern_11, "tile_cost" = 6),
-			// @mod ADD END
+			// @mod ADDITION END
 		),
 
 		//Textured tiles

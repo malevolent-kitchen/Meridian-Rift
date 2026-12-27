@@ -33,10 +33,10 @@
 	if(!typing_indicators)
 		return FALSE
 	/// Special exemptions
-	/* // @mod REMOVE START - This removal allows Abductors to have typing indicators
+	/* // @mod REMOVAL START - This removal allows Abductors to have typing indicators
 	if(HAS_MIND_TRAIT(mob, TRAIT_HIDE_THINKING_INDICATOR))
 		return FALSE
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 	ADD_TRAIT(mob, TRAIT_THINKING_IN_CHARACTER, CURRENTLY_TYPING_TRAIT)
 	mob.create_thinking_indicator()
 

@@ -162,11 +162,11 @@ GLOBAL_LIST_INIT(traits_by_type, list(
 	/datum/antagonist/heretic = list(
 		"TRAIT_LOCK_GRASP_UPGRADED" = TRAIT_LOCK_GRASP_UPGRADED,
 	),
-	// @mod ADD START - Synthetic wounds
+	// @mod ADDITION START - Synthetic wounds
 	/datum/wound/electrical_damage = list(
 		"TRAIT_ELECTRICAL_DAMAGE_REPAIRING" = TRAIT_ELECTRICAL_DAMAGE_REPAIRING,
 	),
-	// @mod ADD END - Synthetic wounds
+	// @mod ADDITION END - Synthetic wounds
 	/obj = list(
 		"TRAIT_CONTRABAND" = TRAIT_CONTRABAND,
 		"TRAIT_COZY_REVENANT_HOME" = TRAIT_COZY_REVENANT_HOME,
@@ -898,7 +898,7 @@ GLOBAL_LIST_INIT(traits_by_type, list(
 		"TRAIT_TURF_SUN_BLOCKED" = TRAIT_TURF_SUN_BLOCKED,
 		"TRAIT_UNCOVERED_TURF" = TRAIT_UNCOVERED_TURF,
 	),
-	// @mod ADD START - NOVA TRAITS
+	// @mod ADDITION START - NOVA TRAITS
 	/obj/item/toy/plush/nova = list(
 		"TRAIT_ABDOMEN_POUND" = TRAIT_ABDOMEN_POUND,
 		"TRAIT_AFFECTION_AVERSION" = TRAIT_AFFECTION_AVERSION,
@@ -999,7 +999,7 @@ GLOBAL_LIST_INIT(traits_by_type, list(
 		"TRAIT_BABEL_LISTENER" = TRAIT_BABEL_LISTENER,
 		"TRAIT_REVEAL_WIRES_ITEM" = TRAIT_REVEAL_WIRES_ITEM,
 	),
-	// @mod ADD END
+	// @mod ADDITION END
 ))
 
 /// value -> trait name, list of ALL traits that exist in the game, used for any type of accessing.

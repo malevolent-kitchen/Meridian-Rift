@@ -5,11 +5,11 @@ name: Run Integration Tests
 on:
   workflow_call:
     inputs:
-      # @mod ADD START - PROC_OPTIMIZATIONS
+      # @mod ADDITION START - PROC_OPTIMIZATIONS
       proc_optimizations:
         type: boolean
         default: false
-      # @mod ADD END
+      # @mod ADDITION END
       map:
         required: true
         type: string
@@ -110,13 +110,13 @@ jobs:
           source "$HOME/BYOND/byond/bin/byondsetup"
           bash tools/ci/run_server.sh "$MAP" "$MAP_CONFIG"
 
-      # @mod ADD START - PROC_OPTIMIZATIONS
+      # @mod ADDITION START - PROC_OPTIMIZATIONS
       - name: Make sure the deployment proc test passed
         if: inputs.proc_optimizations
         run: |
           jq -e 'any(.[]; .name == "/datum/unit_test/proc_optimizations" and .status == 0)' data/unit_tests.json
 
-      # @mod ADD END
+      # @mod ADDITION END
       - name: Upload screenshot tests
         if: always() && !inputs.proc_optimizations # @mod WAS - PROC_OPTIMIZATIONS: if: always()
         uses: actions/upload-artifact@v7
@@ -129,7 +129,7 @@ jobs:
       - name: On test fail, write a step summary
         if: always() && steps.run_tests.outcome == 'failure'
         run: |
-          # @mod REMOVE START - Preserve whitespace in copyable test output.
+          # @mod REMOVAL START - Preserve whitespace in copyable test output.
           # # Get a JSON array of failed unit tests
           # FAILED_UNIT_TESTS=$(jq 'to_entries | map(.value | select(.status == 1))' data/unit_tests.json)
           #
@@ -150,8 +150,8 @@ jobs:
           #   echo '```' >> $GITHUB_STEP_SUMMARY
           #   echo "" >> $GITHUB_STEP_SUMMARY
           # done
-          # @mod REMOVE END
-          # @mod ADD START - Preserve whitespace in copyable test output.
+          # @mod REMOVAL END
+          # @mod ADDITION START - Preserve whitespace in copyable test output.
           jq -r '
             map(select(.status == 1)) |
             "# Test failures",
@@ -159,16 +159,16 @@ jobs:
             "",
             (.[] | "### \(.name)", "```", .message, "```", "")
           ' data/unit_tests.json >> "$GITHUB_STEP_SUMMARY"
-          # @mod ADD END
+          # @mod ADDITION END
 
-      # @mod REMOVE START - Only alternate jobs pass a version. Compile All Station Maps checks the default.
+      # @mod REMOVAL START - Only alternate jobs pass a version. Compile All Station Maps checks the default.
       # - name: Check client compatibility
       #   if: always() && steps.compile_tests.outcome == 'success'
-      # @mod REMOVE END
-      # @mod ADD START - Only alternate jobs pass a version. Compile All Station Maps checks the default.
+      # @mod REMOVAL END
+      # @mod ADDITION START - Only alternate jobs pass a version. Compile All Station Maps checks the default.
       - name: Check alternate client compatibility
         if: inputs.major != ''
-      # @mod ADD END
+      # @mod ADDITION END
         uses: tgstation/byond-client-compatibility-check@v3
         with:
           dmb-location: tgstation.dmb

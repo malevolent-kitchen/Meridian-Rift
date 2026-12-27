@@ -5,10 +5,10 @@ import {
   constrainToIconGrid,
   copyLayer,
   getDataPixel,
-  isPainted, // @mod ADD
-  isWithinDrawBounds, // @mod ADD
+  isPainted, // @mod ADDITION
+  isWithinDrawBounds, // @mod ADDITION
 } from '../../helpers';
-import { strokeLayer, strokePixels } from '../../strokeMask'; // @mod ADD
+import { strokeLayer, strokePixels } from '../../strokeMask'; // @mod ADDITION
 import { Tool } from '../Tool';
 import type { LayerTransaction } from '../Transaction';
 import type {
@@ -24,7 +24,7 @@ class EraserTransaction implements LayerTransaction {
   layer: number;
   dir: Dir;
   points: Map<string, [number, number]> = new Map();
-  sprite?: SpriteData; // @mod ADD
+  sprite?: SpriteData; // @mod ADDITION
 
   constructor(dir: Dir, layer: number) {
     this.dir = dir;
@@ -79,22 +79,22 @@ export class Eraser extends Tool {
     const [px, py, inBounds] = constrainToIconGrid(x, y, width, height);
     if (isRightClick) return;
     this.currentTransaction = new EraserTransaction(selectedDir, selectedLayer);
-    this.currentTransaction.sprite = data; // @mod ADD
-    // if (inBounds) { // @mod REMOVE
-    // @mod ADD START
+    this.currentTransaction.sprite = data; // @mod ADDITION
+    // if (inBounds) { // @mod REMOVAL
+    // @mod ADDITION START
     // Paint left outside changed bounds can still be erased.
     if (
       inBounds &&
       (isWithinDrawBounds(px, py, context.drawBounds, context.drawMask) ||
         isPainted(getDataPixel(data, selectedLayer, selectedDir, px, py)))
     ) {
-      // @mod ADD END
+      // @mod ADDITION END
       this.currentTransaction.addPoint(
         px,
         py,
         getDataPixel(data, selectedLayer, selectedDir, px, py),
       );
-      if (this.currentTransaction.points.size) context.onDraw?.(px, py, true); // @mod ADD
+      if (this.currentTransaction.points.size) context.onDraw?.(px, py, true); // @mod ADDITION
     }
     this.lastPoint = [px, py];
     setPreviewLayer(selectedLayer);
@@ -119,17 +119,17 @@ export class Eraser extends Tool {
     const { dir, layer } = currentTransaction;
     const [px, py] = constrainToIconGrid(x, y, width, height);
     const [opx, opy] = lastPoint!;
-    // @mod ADD START
+    // @mod ADDITION START
     if (px === opx && py === opy) return;
     const previousSize = currentTransaction.points.size;
-    // @mod ADD END
+    // @mod ADDITION END
     bresenhamLine(opx, opy, px, py, (x, y) => {
-      /* // @mod REMOVE START
+      /* // @mod REMOVAL START
       if (x < 0 || x >= width || y < 0 || y >= height) {
         return;
       }
-      */ // @mod REMOVE END
-      // @mod ADD START
+      */ // @mod REMOVAL END
+      // @mod ADDITION START
       if (
         x < 0 ||
         x >= width ||
@@ -140,20 +140,20 @@ export class Eraser extends Tool {
       ) {
         return;
       }
-      // @mod ADD END
-      const previousPointCount = currentTransaction.points.size; // @mod ADD
+      // @mod ADDITION END
+      const previousPointCount = currentTransaction.points.size; // @mod ADDITION
       currentTransaction.addPoint(
         x,
         y,
         getDataPixel(data, selectedLayer, selectedDir, x, y),
       );
-      // @mod ADD START
+      // @mod ADDITION START
       if (currentTransaction.points.size > previousPointCount)
         context.onDraw?.(x, y, true);
-      // @mod ADD END
+      // @mod ADDITION END
     });
     this.lastPoint = [px, py];
-    if (currentTransaction.points.size === previousSize) return; // @mod ADD
+    if (currentTransaction.points.size === previousSize) return; // @mod ADDITION
     setPreviewData(
       currentTransaction.getPreviewLayer(layers[layer].data[dir]!),
     );
@@ -166,17 +166,17 @@ export class Eraser extends Tool {
     y: number,
   ) {
     if (!this.currentTransaction) return;
-    this.onMouseMove(context, data, x, y); // @mod ADD
+    this.onMouseMove(context, data, x, y); // @mod ADDITION
     if (this.currentTransaction.points.size !== 0) {
       this.currentTransaction.commit();
-      // @mod ADD START
+      // @mod ADDITION START
     } else {
       this.cancel(context);
-      // @mod ADD END
+      // @mod ADDITION END
     }
-    // this.currentTransaction.commit(); // @mod REMOVE
+    // this.currentTransaction.commit(); // @mod REMOVAL
     this.currentTransaction = null;
-    this.lastPoint = null; // @mod ADD
+    this.lastPoint = null; // @mod ADDITION
   }
 
   cancel(context: SpriteEditorToolCancelContext) {

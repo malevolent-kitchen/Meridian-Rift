@@ -5,10 +5,10 @@
 	var/list/all_handlers = subtypesof(/datum/world_topic)
 	for(var/I in all_handlers)
 		var/datum/world_topic/WT = I
-		// @mod ADD START - skip abstract parents, no keyword to warn about
+		// @mod ADDITION START - skip abstract parents, no keyword to warn about
 		if(initial(WT.abstract_type) == WT)
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		var/keyword = initial(WT.keyword)
 		if(!keyword)
 			warning("[WT] has no keyword! Ignoring...")
@@ -37,12 +37,12 @@
 		. = "Bad Key"
 		if (input["format"] == "json")
 			. = list("error" = .)
-	// @mod ADD START - Bad Address, told apart from Bad Key
+	// @mod ADDITION START - Bad Address, told apart from Bad Key
 	else if(!AddressAllowed(addr))
 		. = "Bad Address"
 		if (input["format"] == "json")
 			. = list("error" = .)
-	// @mod ADD END
+	// @mod ADDITION END
 	else
 		. = Run(input)
 	if (input["format"] == "json")

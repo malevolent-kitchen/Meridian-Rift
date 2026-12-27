@@ -108,10 +108,10 @@
 		initialization_deadline = world.time + TGUI_PING_TIMEOUT
 		window.send_message("ping")
 	send_assets()
-	// @mod ADD START - Asset delivery can sleep even for an already loaded window.
+	// @mod ADDITION START - Asset delivery can sleep even for an already loaded window.
 	if(!validate_window())
 		return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	window.send_message("update", get_payload(
 		with_data = TRUE,
 		with_static_data = TRUE))
@@ -119,7 +119,7 @@
 
 	return TRUE
 
-// @mod ADD START
+// @mod ADDITION START
 /// After a wait, close an orphaned UI without touching a window that has been reused.
 /datum/tgui/proc/validate_window()
 	if(closing || window?.locked_by != src)
@@ -129,23 +129,23 @@
 		return FALSE
 	return TRUE
 
-// @mod ADD END
+// @mod ADDITION END
 /datum/tgui/proc/send_assets()
-	// @mod ADD START - The window can close or the player can disconnect while it initializes.
+	// @mod ADDITION START - The window can close or the player can disconnect while it initializes.
 	if(!validate_window())
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	var/flush_queue = window.send_asset(get_asset_datum(
 		/datum/asset/simple/namespaced/fontawesome))
 	flush_queue |= window.send_asset(get_asset_datum(
 		/datum/asset/simple/namespaced/tgfont))
 	flush_queue |= window.send_asset(get_asset_datum(
 		/datum/asset/json/icon_ref_map))
-	// @mod ADD START - Preparing a shared asset can outlive the source.
+	// @mod ADDITION START - Preparing a shared asset can outlive the source.
 	var/list/assets = src_object.ui_assets(user)
 	if(!validate_window())
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	for(var/datum/asset/asset in assets) // @mod WAS: for(var/datum/asset/asset in src_object.ui_assets(user))
 		flush_queue |= window.send_asset(asset)
 	if (flush_queue)
@@ -281,7 +281,7 @@
 		custom_data,
 		with_data = should_update_data))
 
-/* // @mod REMOVE START - Replaced proc with get_config() to allow for config-only updates
+/* // @mod REMOVAL START - Replaced proc with get_config() to allow for config-only updates
 /**
  * private
  *
@@ -292,12 +292,12 @@
 /datum/tgui/proc/get_payload(custom_data, with_data, with_static_data)
 	var/list/json_data = list()
 	json_data["config"] = list(
-*/ // @mod REMOVE END
-// @mod ADD START
+*/ // @mod REMOVAL END
+// @mod ADDITION START
 /// Build the configuration shared by full, partial, and config-only updates.
 /datum/tgui/proc/get_config()
 	return list(
-// @mod ADD END
+// @mod ADDITION END
 		"title" = title,
 		"status" = status,
 		"interface" = list(
@@ -321,7 +321,7 @@
 			"observer" = isobserver(user),
 		),
 	)
-// @mod ADD START
+// @mod ADDITION START
 
 /**
  * private
@@ -333,7 +333,7 @@
 /datum/tgui/proc/get_payload(custom_data, with_data, with_static_data)
 	var/list/json_data = list()
 	json_data["config"] = get_config()
-// @mod ADD END
+// @mod ADDITION END
 	var/data = custom_data || with_data && src_object.ui_data(user)
 	SEND_SIGNAL(src_object, COMSIG_UI_DATA, user, data)
 	if(data)

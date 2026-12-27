@@ -356,11 +356,11 @@ SUBSYSTEM_DEF(job)
 		if(job.departments_bitflags & DEPARTMENT_BITFLAG_COMMAND) //If you want a command position, select it!
 			job_debug("GRJ: Skipping command role, Player: [player], Job: [job]")
 			continue
-		// @mod ADD START
+		// @mod ADDITION START
 		if(job.departments_bitflags & DEPARTMENT_BITFLAG_CENTRAL_COMMAND) //If you want a CC position, select it!
 			job_debug("GRJ skipping Central Command role, Player: [player], Job: [job]")
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 
 		// This check handles its own output to job_debug.
 		if(check_job_eligibility(player, job, "GRJ", add_job_to_log = TRUE) != JOB_AVAILABLE)
@@ -649,10 +649,10 @@ SUBSYSTEM_DEF(job)
 
 //Gives the player the stuff he should have with his rank
 /datum/controller/subsystem/job/proc/equip_rank(mob/living/equipping, datum/job/job, client/player_client)
-	// @mod ADD START - ALTERNATIVE_JOB_TITLES
+	// @mod ADDITION START - ALTERNATIVE_JOB_TITLES
 	// The alt job title, if user picked one, or the default
 	var/alt_title = player_client?.prefs?.get_alt_job_title(job.title) || job.title
-	// @mod ADD END
+	// @mod ADDITION END
 	equipping.job = job.title
 
 	SEND_SIGNAL(equipping, COMSIG_JOB_RECEIVED, job)
@@ -667,7 +667,7 @@ SUBSYSTEM_DEF(job)
 		else
 			handle_auto_deadmin_roles(player_client, job.title)
 
-	setup_alt_job_items(equipping, job, player_client) // @mod ADD - ALTERNATIVE_JOB_TITLES
+	setup_alt_job_items(equipping, job, player_client) // @mod ADDITION - ALTERNATIVE_JOB_TITLES
 	job.after_spawn(equipping, player_client)
 
 /datum/controller/subsystem/job/proc/handle_auto_deadmin_roles(client/C, rank)
@@ -773,7 +773,7 @@ SUBSYSTEM_DEF(job)
 	unassigned -= player
 	if(!run_divide_occupation_pure)
 		to_chat(player, span_infoplain("<b>You have failed to qualify for any job you desired.</b>"))
-		player.client << output((player.ready == PLAYER_READY_TO_PLAY) ? 1 : 0, "lobby_browser:imgsrc") // @mod ADD
+		player.client << output((player.ready == PLAYER_READY_TO_PLAY) ? 1 : 0, "lobby_browser:imgsrc") // @mod ADDITION
 		player.unready()
 
 
@@ -1038,7 +1038,7 @@ SUBSYSTEM_DEF(job)
 	if(isnum(possible_job.required_character_age) && possible_job.required_character_age > player_client.prefs.read_preference(/datum/preference/numeric/age))
 		job_debug("[debug_prefix] Error: [get_job_unavailable_error_message(JOB_UNAVAILABLE_AGE)], Player: [player][add_job_to_log ? ", Job: [possible_job]" : ""]")
 		return JOB_UNAVAILABLE_AGE
-	// @mod ADD START - CUSTOMIZATION
+	// @mod ADDITION START - CUSTOMIZATION
 	if(GLOB.nova_star_restrictions && possible_job.nova_stars_only && !SSplayer_ranks.is_nova_star(player.client))
 		job_debug("[debug_prefix] Error: [get_job_unavailable_error_message(JOB_NOT_NOVA_STAR)], Player: [player][add_job_to_log ? ", Job: [possible_job]" : ""]")
 		return JOB_NOT_NOVA_STAR
@@ -1071,7 +1071,7 @@ SUBSYSTEM_DEF(job)
 	if(possible_job.has_banned_augment(player.client.prefs))
 		job_debug("[debug_prefix] Error: [get_job_unavailable_error_message(JOB_UNAVAILABLE_AUGMENT)], Player: [player][add_job_to_log ? ", Job: [possible_job]" : ""]")
 		return JOB_UNAVAILABLE_AUGMENT
-	// @mod ADD END
+	// @mod ADDITION END
 
 	// Need to recheck the player exists after is_banned_from since it can query the DB which may sleep.
 	if(QDELETED(player))

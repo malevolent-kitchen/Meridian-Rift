@@ -39,9 +39,9 @@
 
 	var/turf/weld_location = get_turf(source)
 	for(var/mob/living/victim in viewers(1, weld_location))
-		// @mod ADD START - Whoever the user is working on (e.g. a synth being repaired) looks away
+		// @mod ADDITION START - Whoever the user is working on (e.g. a synth being repaired) looks away
 		if(victim != user && LAZYACCESS(user?.do_afters, victim))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		var/flash_strength_for_victim = max(flash_strength - get_dist(victim, weld_location), 0)
 		victim.flash_act(flash_strength_for_victim)

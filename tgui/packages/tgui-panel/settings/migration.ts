@@ -104,7 +104,7 @@ export function startSettingsMigration(next: MergedSettings): void {
       ...defaultSettings,
       initialized: true,
     };
-    // storage.set('panel-settings', initialized); // @mod REMOVE - CHAT_SETTINGS - Persist only after an edit.
+    // storage.set('panel-settings', initialized); // @mod REMOVAL - CHAT_SETTINGS - Persist only after an edit.
     store.set(settingsAtom, initialized);
     console.log('Initialized settings with defaults.');
     return;

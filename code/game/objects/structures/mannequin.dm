@@ -107,11 +107,11 @@
 	var/mutable_appearance/socks_overlay = socks?.make_appearance(COLOR_WHITE, body_type, BODYSHAPE_HUMANOID)
 	if(socks_overlay)
 		. += socks_overlay
-	// @mod ADD START - Underwear and Bra split
+	// @mod ADDITION START - Underwear and Bra split
 	var/datum/sprite_accessory/clothing/bra/bra = SSaccessories.bra_list[bra_name]
 	if(bra)
 		. += mutable_appearance(bra.icon, bra.icon_state, -BODY_LAYER)
-	// @mod ADD END
+	// @mod ADDITION END
 	for(var/slot_flag in worn_items)
 		var/obj/item/worn_item = worn_items[slot_flag]
 		if(!worn_item)
@@ -144,12 +144,12 @@
 			var/new_socks = tgui_input_list(user, "Select the mannequin's socks", "Changing", SSaccessories.socks_list)
 			if(new_socks)
 				socks_name = new_socks
-		// @mod ADD START - Underwear and Bra split
+		// @mod ADDITION START - Underwear and Bra split
 		if("Bra")
 			var/new_bra = tgui_input_list(user, "Select the mannequin's bra", "Changing", SSaccessories.bra_list)
 			if(new_bra)
 				bra_name = new_bra
-		// @mod ADD END
+		// @mod ADDITION END
 	update_appearance()
 
 /obj/structure/mannequin/wood

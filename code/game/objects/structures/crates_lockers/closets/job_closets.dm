@@ -67,10 +67,10 @@
 	new /obj/item/watertank/janitor(src)
 	new /obj/item/storage/belt/janitor(src)
 
-	// @mod ADD START
+	// @mod ADDITION START
 	new /obj/item/air_refresher(src)
 	new /obj/item/air_refresher(src)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/structure/closet/lawcloset
 	name = "legal closet"

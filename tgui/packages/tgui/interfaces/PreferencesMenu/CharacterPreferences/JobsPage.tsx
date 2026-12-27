@@ -18,10 +18,10 @@ import {
   type PreferencesMenuData,
 } from '../types';
 import { useServerPrefs } from '../useServerPrefs';
-import { JobTitle } from './JobsAltTitles'; // @mod ADD
+import { JobTitle } from './JobsAltTitles'; // @mod ADDITION
 
 const PRIORITY_BUTTON_SIZE = '18px';
-const PRIORITY_BUTTON_ROLE = { role: 'button' } as const; // @mod ADD
+const PRIORITY_BUTTON_ROLE = { role: 'button' } as const; // @mod ADDITION
 
 type PriorityButtonProps = {
   name: string;
@@ -36,29 +36,29 @@ export function PriorityButton(props: PriorityButtonProps) { // @mod WAS - MERID
   return (
     <Stack.Item height={PRIORITY_BUTTON_SIZE} width={PRIORITY_BUTTON_SIZE}>
       <Button
-        {...PRIORITY_BUTTON_ROLE} // @mod ADD
+        {...PRIORITY_BUTTON_ROLE} // @mod ADDITION
         className={classes([
           className,
-          props.enabled && `${className}--enabled`, // @mod ADD
+          props.enabled && `${className}--enabled`, // @mod ADDITION
         ])}
-        /* // @mod REMOVE START - MERIDIAN_UI
+        /* // @mod REMOVAL START - MERIDIAN_UI
         color={props.enabled ? props.color : 'white'}
         circular
-        */ // @mod REMOVE END
-        /* @mod ADD START - MERIDIAN_UI */
+        */ // @mod REMOVAL END
+        /* @mod ADDITION START - MERIDIAN_UI */
         aria-label={props.name}
         aria-pressed={props.enabled}
         color={props.enabled ? props.color : 'transparent'}
-        /* @mod ADD END */
+        /* @mod ADDITION END */
         onClick={props.onClick}
         tooltip={props.name}
         tooltipPosition="bottom"
         height="100%"
         width="100%"
-        /* // @mod REMOVE START - MERIDIAN_UI
+        /* // @mod REMOVAL START - MERIDIAN_UI
         />
-        */ // @mod REMOVE END
-      > {/* @mod ADD START - MERIDIAN_UI */}
+        */ // @mod REMOVAL END
+      > {/* @mod ADDITION START - MERIDIAN_UI */}
         {props.enabled && (
           <span
             aria-hidden="true"
@@ -68,7 +68,7 @@ export function PriorityButton(props: PriorityButtonProps) { // @mod WAS - MERID
           </span>
         )}
       </Button>
-      {/* @mod ADD END */}
+      {/* @mod ADDITION END */}
     </Stack.Item>
   );
 }
@@ -113,7 +113,7 @@ function PriorityHeaders() {
 
   return (
     <Stack.Item>
-      {/* @mod ADD START - MERIDIAN_UI - shared priority columns */}
+      {/* @mod ADDITION START - MERIDIAN_UI - shared priority columns */}
       <div className="PreferencesMenu__Jobs__priorityHeaders">
         <div className="PreferencesMenu__Jobs__priorityGrid">
           <span className={className}>Off</span>
@@ -122,7 +122,7 @@ function PriorityHeaders() {
           <span className={className}>High</span>
         </div>
       </div>
-      {/* @mod ADD END */}
+      {/* @mod ADDITION END */}
     </Stack.Item>
   );
 }
@@ -142,13 +142,13 @@ function PriorityButtons(props: PriorityButtonsProps) {
         'options',
         'PreferencesMenu__Jobs__priorityGrid',
         isOverflow && 'PreferencesMenu__Jobs__priorityGrid--overflow',
-      ])} // @mod ADD - MERIDIAN_UI - align with priority headers
+      ])} // @mod ADDITION - MERIDIAN_UI - align with priority headers
     >
       {isOverflow ? (
         <>
           <PriorityButton
             name="Off"
-            // modifier="off" // @mod REMOVE - MERIDIAN_UI
+            // modifier="off" // @mod REMOVAL - MERIDIAN_UI
             color="light-grey"
             enabled={!priority}
             onClick={createSetPriority(null)}
@@ -165,7 +165,7 @@ function PriorityButtons(props: PriorityButtonsProps) {
         <>
           <PriorityButton
             name="Off"
-            // modifier="off" // @mod REMOVE - MERIDIAN_UI
+            // modifier="off" // @mod REMOVAL - MERIDIAN_UI
             color="light-grey"
             enabled={!priority}
             onClick={createSetPriority(null)}
@@ -234,7 +234,7 @@ function JobRow(props: JobRowProps) {
   const job_preference = job_preferences.find((pref) => pref.job === name);
   const priority = job_preference?.priority ?? null;
   const assignedProfileSlot = job_preference?.assigned_profile_slot ?? null;
-  const speciesRestrictedJobs = data.species_restricted_jobs; // @mod ADD
+  const speciesRestrictedJobs = data.species_restricted_jobs; // @mod ADDITION
 
   const createSetPriority = createCreateSetPriorityFromName(name);
 
@@ -270,7 +270,7 @@ function JobRow(props: JobRowProps) {
         </Stack.Item>
       </Stack>
     );
-    // @mod ADD START
+    // @mod ADDITION START
   } else if (
     data.nova_star_restrictions &&
     job.nova_star &&
@@ -294,7 +294,7 @@ function JobRow(props: JobRowProps) {
         </Stack.Item>
       </Stack>
     );
-    // @mod ADD END
+    // @mod ADDITION END
   } else {
     rightSide = (
       <PriorityButtons

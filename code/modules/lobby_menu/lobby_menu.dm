@@ -2,7 +2,7 @@ GLOBAL_LIST_EMPTY(lobby_menus)
 GLOBAL_VAR(lobby_background_transparent)
 
 #define LOBBY_TITLE_ASSET_NAME "lobby_title_screen.png"
-/* // @mod REMOVE START - LOBBY_MENU_REWORK - moved into modular_nova/modules/title_screen/code/title_screen_subsystem.dm's show_title_screen(), which now (re-)registers this asset itself whenever the title image changes, instead of once via SStitle.icon
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK - moved into modular_nova/modules/title_screen/code/title_screen_subsystem.dm's show_title_screen(), which now (re-)registers this asset itself whenever the title image changes, instead of once via SStitle.icon
 GLOBAL_VAR(lobby_title_asset_registered)
 
 /proc/register_lobby_title_asset()
@@ -12,12 +12,12 @@ GLOBAL_VAR(lobby_title_asset_registered)
 	UNTIL(SStitle.icon)
 	SSassets.transport.register_asset(LOBBY_TITLE_ASSET_NAME, SStitle.icon)
 
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 /client/var/datum/lobby_menu/lobby_menu
 
 /client/proc/initialize_lobby_menu()
 	set waitfor = FALSE
-	//register_lobby_title_asset() // @mod REMOVE - LOBBY_MENU_REWORK - SStitle.show_title_screen() now registers this asset itself during subsystem Initialize(), well before any client can connect
+	//register_lobby_title_asset() // @mod REMOVAL - LOBBY_MENU_REWORK - SStitle.show_title_screen() now registers this asset itself during subsystem Initialize(), well before any client can connect
 	// Wait for the title screen asset to be available
 	UNTIL(SStitle.current_title_asset_name) // @mod WAS - LOBBY_MENU_REWORK: UNTIL(SSassets.transport.get_asset_url(LOBBY_TITLE_ASSET_NAME))
 	if(!src)
@@ -127,10 +127,10 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 		"adminReadyCount" = SSticker.total_admins_ready,
 		"adminCount" = length(GLOB.admins),
 		"shiftTime" = (SSticker.round_start_time == 0) ? "Pre-Game" : round_timestamp(),
-		// @mod ADD START
+		// @mod ADDITION START
 		"latejoinQueue" = SStitle.get_latejoin_queue_count(),
 		"whitelistGate" = symphony_blocks_this_player(),
-		// @mod ADD END
+		// @mod ADDITION END
 	))
 
 /datum/lobby_menu/proc/on_client_qdel()
@@ -151,7 +151,7 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 	else
 		// In opaque mode, swap the CHILD selector between lobby_screen and map_screen
 		winset(client, SKIN_MAP_LOBBY_SELECTOR, "left=[should_show ? SKIN_LOBBY_SCREEN : SKIN_MAP_SCREEN]")
-	winset(client, SKIN_MAPWINDOW_STATUS_BAR, "is-visible=[!should_show]") // @mod ADD - LOBBY_MENU_REWORK - hide the ping/status corner behind the lobby
+	winset(client, SKIN_MAPWINDOW_STATUS_BAR, "is-visible=[!should_show]") // @mod ADDITION - LOBBY_MENU_REWORK - hide the ping/status corner behind the lobby
 	if(should_show)
 		START_PROCESSING(SSlobby_menu, src)
 		send_init()
@@ -232,14 +232,14 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 	var/mob/dead/new_player/player = client?.mob
 	var/game_phase = get_game_phase()
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	window.send_message("init", list(
 		"titleImageUrl" = SSassets.transport.get_asset_url(SStitle.current_title_asset_name), // @mod WAS - LOBBY_MENU_REWORK: "titleImageUrl" = SSassets.transport.get_asset_url(LOBBY_TITLE_ASSET_NAME),
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	var/list/init_payload = get_title_init_payload()
 	init_payload += list(
-	// @mod ADD END
+	// @mod ADDITION END
 		"gamePhase" = game_phase,
 		"isReady" = istype(player) && player.ready == PLAYER_READY_TO_PLAY,
 		"canReady" = game_phase == "pregame" || game_phase == "startup",
@@ -261,9 +261,9 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 		"canSwapServers" = LAZYLEN(CONFIG_GET(keyed_list/cross_server)) > 0,
 		"overflowJob" = null,
 		"transparent" = GLOB.lobby_background_transparent,
-		"whitelistGate" = symphony_blocks_this_player(), // @mod ADD
+		"whitelistGate" = symphony_blocks_this_player(), // @mod ADDITION
 	) // @mod WAS - LOBBY_MENU_REWORK: ))
-	window.send_message("init", init_payload) // @mod ADD
+	window.send_message("init", init_payload) // @mod ADDITION
 
 	check_new_polls()
 
@@ -335,7 +335,7 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 		return TRUE
 	if(client.interviewee)
 		return TRUE
-	// @mod ADD START
+	// @mod ADDITION START
 	if(action == "get_whitelisted") // discord whitelist
 		player.play_lobby_button_sound()
 		client?.get_whitelisted()
@@ -344,12 +344,12 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 	if(action != "server_swap" && player.symphony_blocks_play())
 		player.symphony_gate_notice()
 		return TRUE
-	// @mod ADD END
+	// @mod ADDITION END
 
-	player.play_lobby_button_sound() // @mod ADD - LOBBY_MENU_REWORK
+	player.play_lobby_button_sound() // @mod ADDITION - LOBBY_MENU_REWORK
 	switch(action)
 		if("ready_toggle")
-			// @mod ADD START - LOBBY_MENU_REWORK
+			// @mod ADDITION START - LOBBY_MENU_REWORK
 			if(SSticker && SSticker.current_state > GAME_STATE_PREGAME)
 				to_chat(player, span_notice("It's too late for that, the round is already starting!"))
 				return TRUE
@@ -358,7 +358,7 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 				if(flavor_length < CONFIG_GET(number/flavor_text_character_requirement))
 					to_chat(player, span_notice("You need at least [CONFIG_GET(number/flavor_text_character_requirement)] characters of flavor text to ready up for the round. You have [flavor_length] characters."))
 					return TRUE
-			// @mod ADD END
+			// @mod ADDITION END
 			if(player.ready == PLAYER_NOT_READY)
 				player.auto_deadmin_on_ready_or_latejoin()
 				player.ready()
@@ -415,7 +415,7 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 			player.ViewManifest()
 		if("poll")
 			player.handle_player_polling()
-		// @mod ADD START
+		// @mod ADDITION START
 		if("server_swap")
 			player.server_swap()
 		if("view_directory")
@@ -424,7 +424,7 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 			var/datum/preferences/preferences = client.prefs
 			preferences.write_preference(GLOB.preference_entries[/datum/preference/toggle/be_antag], !preferences.read_preference(/datum/preference/toggle/be_antag))
 			send_update(list("isAntag" = preferences.read_preference(/datum/preference/toggle/be_antag)))
-		// @mod ADD END
+		// @mod ADDITION END
 		if("start_now")
 			if(!client.is_localhost() || !check_rights_for(client, R_SERVER))
 				return TRUE

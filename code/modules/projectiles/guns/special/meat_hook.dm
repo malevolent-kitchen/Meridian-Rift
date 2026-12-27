@@ -64,7 +64,7 @@
 	hitsound = 'sound/effects/splat.ogg'
 	/// The chain we send out while we are in motion, referred to as "initial" to not get confused with the chain we use to reel the victim in.
 	var/datum/beam/initial_chain
-	var/chain_icon = 'icons/effects/beam.dmi' // @mod ADD
+	var/chain_icon = 'icons/effects/beam.dmi' // @mod ADDITION
 
 /obj/projectile/hook/fire(setAngle)
 	if(firer)

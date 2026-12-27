@@ -45,7 +45,7 @@
 	var/blacklist_file
 
 	var/allow_custom_shuttles = TRUE
-	/* // @mod REMOVE START - CUSTOM SHUTTLE LIST OVERRIDE
+	/* // @mod REMOVAL START - CUSTOM SHUTTLE LIST OVERRIDE
 	// TG original
 	var/shuttles = list(
 		"cargo" = "cargo_box",
@@ -53,15 +53,15 @@
 		"whiteship" = "whiteship_meta",
 		"emergency" = "emergency_meta",
 	)
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	var/shuttles = list(
 		"cargo" = "cargo_nova",
 		"ferry" = "ferry_fancy",
 		"whiteship" = "whiteship_meta",
 		"emergency" = "emergency_nova",
 	)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	/// Dictionary of job sub-typepath to template changes dictionary
 	var/job_changes = list()
@@ -229,10 +229,10 @@
 	if ("planetary" in json)
 		planetary = json["planetary"]
 
-	// @mod ADD START - Planetary maps with space access.
+	// @mod ADDITION START - Planetary maps with space access.
 	if ("allow_space_when_planetary" in json)
 		allow_space_when_planetary = json["allow_space_when_planetary"]
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if ("blacklist_file" in json)
 		blacklist_file = json["blacklist_file"]

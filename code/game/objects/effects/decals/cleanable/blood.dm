@@ -577,7 +577,7 @@
 	. = ..()
 	if(!.)
 		return
-	//AddComponent(/datum/component/rot, 0, 5 MINUTES, 0.7) // @mod REMOVE
+	//AddComponent(/datum/component/rot, 0, 5 MINUTES, 0.7) // @mod REMOVAL
 	update_appearance(UPDATE_OVERLAYS)
 
 /obj/effect/decal/cleanable/blood/gibs/ex_act(severity, target)

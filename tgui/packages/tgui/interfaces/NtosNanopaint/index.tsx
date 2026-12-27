@@ -12,10 +12,10 @@ import {
 } from '../common/SpriteEditor/Types/types';
 import { NanopaintConfirmDialog } from './dialogs/NanopaintConfirmDialog';
 import { NanopaintErrorDialog } from './dialogs/NanopaintErrorDialog';
-import { NanopaintGalleryDialog } from './dialogs/NanopaintGalleryDialog'; // @mod ADD - Art Galaxy.
-import { NanopaintGalleryOpenDialog } from './dialogs/NanopaintGalleryOpenDialog'; // @mod ADD - Art Galaxy.
+import { NanopaintGalleryDialog } from './dialogs/NanopaintGalleryDialog'; // @mod ADDITION - Art Galaxy.
+import { NanopaintGalleryOpenDialog } from './dialogs/NanopaintGalleryOpenDialog'; // @mod ADDITION - Art Galaxy.
 import { NanopaintNewDialog } from './dialogs/NanopaintNewDialog';
-import { NanopaintResizeDialog } from './dialogs/NanopaintResizeDialog'; // @mod ADD - Canvas Size.
+import { NanopaintResizeDialog } from './dialogs/NanopaintResizeDialog'; // @mod ADDITION - Canvas Size.
 import { NanopaintSelectDialog } from './dialogs/NanopaintSelectDialog';
 import { NanopaintMenuBar } from './NanopaintMenuBar';
 import type { NanopaintData } from './types';
@@ -38,8 +38,8 @@ export const NtosNanopaint = (props) => {
     maxSize,
     dialog,
     diskInserted,
-    galleryBusy, // @mod ADD - Art Galaxy.
-    galleryFiles, // @mod ADD - Art Galaxy.
+    galleryBusy, // @mod ADDITION - Art Galaxy.
+    galleryFiles, // @mod ADDITION - Art Galaxy.
   } = data;
 
   const hasEditorData = isWorkspaceOpen(workspaceOpen, editorData);
@@ -100,7 +100,7 @@ export const NtosNanopaint = (props) => {
       dialogNode = <NanopaintErrorDialog message={message} />;
       break;
     }
-    // @mod ADD START - Art Galaxy.
+    // @mod ADDITION START - Art Galaxy.
     case 'gallery': {
       const { type, ...galleryProps } = dialog;
       dialogNode = <NanopaintGalleryDialog {...galleryProps} />;
@@ -124,7 +124,7 @@ export const NtosNanopaint = (props) => {
       );
       break;
     }
-    // @mod ADD END
+    // @mod ADDITION END
   }
 
   SpriteEditor.syncBackend(onSelectServerColor, serverSelectedColor);
@@ -139,7 +139,7 @@ export const NtosNanopaint = (props) => {
               undoHistory={undoStack}
               redoHistory={redoStack}
               workspaceOpen={workspaceOpen}
-              galleryBusy={galleryBusy} // @mod ADD - Art Galaxy.
+              galleryBusy={galleryBusy} // @mod ADDITION - Art Galaxy.
               zoom={zoom}
               maxZoom={20}
               minZoom={1}

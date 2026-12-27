@@ -281,7 +281,7 @@
 	if(!environment)
 		CRASH("We tried to check a gas_mixture that doesn't exist for its firetype, what are you DOING")
 
-	var/pressure = environment?.return_pressure() // @mod ADD - Micro optimisation
+	var/pressure = environment?.return_pressure() // @mod ADDITION - Micro optimisation
 	if(environment.temperature >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST || pressure > WARNING_HIGH_PRESSURE) // @mod WAS: if(environment.temperature >= FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
 		return FIRELOCK_ALARM_TYPE_HOT
 	if(environment.moles[/datum/gas/antinoblium] > MINIMUM_MOLE_COUNT)
@@ -374,7 +374,7 @@
 		return
 	active = TRUE
 	alarm_type = code
-	reset_reopen_pending = FALSE // @mod ADD - AESTHETICS - clear any leftover suppression from a previous reset, we're genuinely alarmed again
+	reset_reopen_pending = FALSE // @mod ADDITION - AESTHETICS - clear any leftover suppression from a previous reset, we're genuinely alarmed again
 	add_as_source()
 	correct_state()
 	update_appearance(UPDATE_ICON) //Sets the door lights even if the door doesn't move.
@@ -682,7 +682,7 @@
 		INVOKE_ASYNC(src, PROC_REF(close))
 		return
 	if(!active && density) //We should be open but we're not
-		reset_reopen_pending = TRUE // @mod ADD - AESTHETICS - see comment on the var itself
+		reset_reopen_pending = TRUE // @mod ADDITION - AESTHETICS - see comment on the var itself
 		INVOKE_ASYNC(src, PROC_REF(open))
 		return
 

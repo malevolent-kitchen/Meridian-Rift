@@ -33,7 +33,7 @@
 /obj/structure/closet/emcloset/PopulateContents()
 	..()
 
-	new /obj/item/storage/box/emergency_spacesuit(src) // @mod ADD
+	new /obj/item/storage/box/emergency_spacesuit(src) // @mod ADDITION
 
 	if (prob(40))
 		new /obj/item/storage/toolbox/emergency(src)
@@ -58,11 +58,11 @@
 			new /obj/item/tank/internals/emergency_oxygen(src)
 			new /obj/item/clothing/mask/breath(src)
 
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		if ("nothing")
 			// doot
 			pass()
-		*/ // @mod REMOVE END
+		*/ // @mod REMOVAL END
 
 /*
  * Fire Closet
@@ -80,7 +80,7 @@
 	new /obj/item/extinguisher(src)
 	new /obj/item/clothing/head/utility/hardhat/red(src)
 	new /obj/item/crowbar/large/emergency(src)
-	new /obj/item/storage/inflatable(src) // @mod ADD - INFLATABLES
+	new /obj/item/storage/inflatable(src) // @mod ADDITION - INFLATABLES
 
 /obj/structure/closet/firecloset/full/PopulateContents()
 	new /obj/item/clothing/suit/utility/fire/firefighter(src)

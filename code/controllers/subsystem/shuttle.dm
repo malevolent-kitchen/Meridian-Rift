@@ -458,13 +458,13 @@ SUBSYSTEM_DEF(shuttle)
 /datum/controller/subsystem/shuttle/proc/cancel_evac(mob/user, hide_origin = FALSE)
 	if(!can_recall(user))
 		return FALSE
-	// @mod ADD START - SHUTTLE_RECALL
+	// @mod ADDITION START - SHUTTLE_RECALL
 	if(user?.client?.holder)
 		if(!admin_recall(user))
 			return FALSE
 		if(!can_recall(user))
 			return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/area/signal_origin = hide_origin ? null : get_area(user)
 	emergency.cancel(signal_origin)
@@ -476,7 +476,7 @@ SUBSYSTEM_DEF(shuttle)
 
 /// Can this user recall the emergency shuttle? Returns TRUE if they can, otherwise returns FALSE.
 /datum/controller/subsystem/shuttle/proc/can_recall(mob/user)
-	SHOULD_NOT_SLEEP(TRUE) // @mod ADD - SHUTTLE_RECALL - ui_data calls this
+	SHOULD_NOT_SLEEP(TRUE) // @mod ADDITION - SHUTTLE_RECALL - ui_data calls this
 	if(isnull(emergency) || emergency.mode != SHUTTLE_CALL)
 		return FALSE
 
@@ -499,7 +499,7 @@ SUBSYSTEM_DEF(shuttle)
 		if(SEC_LEVEL_BLUE)
 			if(emergency.timeLeft(1) < emergency_call_time * 0.6) // @mod WAS - ALERTS: if(emergency.timeLeft(1) < emergency_call_time * 0.5)
 				return FALSE
-		// @mod ADD START - ALERTS
+		// @mod ADDITION START - ALERTS
 		if(SEC_LEVEL_ORANGE)
 			if(emergency.timeLeft(1) < emergency_call_time * 0.4)
 				return
@@ -509,7 +509,7 @@ SUBSYSTEM_DEF(shuttle)
 		if(SEC_LEVEL_AMBER)
 			if(emergency.timeLeft(1) < emergency_call_time * 0.4)
 				return
-		// @mod ADD END
+		// @mod ADDITION END
 		else
 			if(emergency.timeLeft(1) < emergency_call_time * 0.25)
 				return FALSE

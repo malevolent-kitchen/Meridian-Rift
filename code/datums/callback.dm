@@ -50,7 +50,7 @@
 	var/list/arguments
 	///A weak reference to the user who triggered this callback
 	var/datum/weakref/user
-// @mod ADD START - PROC_OPTIMIZATIONS
+// @mod ADDITION START - PROC_OPTIMIZATIONS
 
 /// The preprocessor uses this type only if the method stays on the object.
 /datum/callback/compiled
@@ -72,7 +72,7 @@
 	INVOKE_COMPILED_CALLBACK()
 
 #undef INVOKE_COMPILED_CALLBACK
-// @mod ADD END
+// @mod ADDITION END
 
 /**
  * Create a new callback datum
@@ -83,11 +83,11 @@
  * * ... an optional list of extra arguments to pass to the proc
  */
 /datum/callback/New(thingtocall, proctocall, ...)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if (thingtocall)
 		object = thingtocall
-	*/ // @mod REMOVE END
-	// @mod ADD START - PROC_OPTIMIZATIONS
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - PROC_OPTIMIZATIONS
 	object = thingtocall || GLOBAL_PROC
 	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	if(type != /datum/callback/compiled && object != GLOBAL_PROC)
@@ -98,7 +98,7 @@
 				aliases[original] = compiled
 		proctocall = aliases[proctocall] || proctocall
 	#endif
-	// @mod ADD END
+	// @mod ADDITION END
 	delegate = proctocall
 	if (length(args) > 2)
 		arguments = args.Copy(3)
@@ -129,7 +129,7 @@
  * If the datum being called on is varedited, the call is wrapped via [WrapAdminProcCall][/proc/WrapAdminProcCall]
  */
 /datum/callback/proc/Invoke(...)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if(!usr)
 		var/datum/weakref/W = user
 		if(W)
@@ -138,14 +138,14 @@
 				if (length(args))
 					return world.push_usr(arglist(list(M, src) + args))
 				return world.push_usr(M, src)
-	*/ // @mod REMOVE END
-	// @mod ADD START - BYOND keeps usr local to this call.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - BYOND keeps usr local to this call.
 	if(user && !usr)
 		usr = user.resolve()
 		// The subtype needs the saved user in its Invoke() override.
 		if(usr && type != /datum/callback && type != /datum/callback/compiled)
 			return length(args) ? Invoke(arglist(args)) : Invoke()
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if (!object)
 		return
@@ -162,13 +162,13 @@
 		return WrapAdminProcCall(object, delegate, calling_arguments)
 	if (object == GLOBAL_PROC)
 		return call(delegate)(arglist(calling_arguments))
-	// @mod ADD START - PROC_OPTIMIZATIONS
+	// @mod ADDITION START - PROC_OPTIMIZATIONS
 	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	CALL_MOVED_METHOD(object, delegate, calling_arguments)
 	#endif
 	if(isnull(calling_arguments))
 		return call(object, delegate)()
-	// @mod ADD END
+	// @mod ADDITION END
 	return call(object, delegate)(arglist(calling_arguments))
 
 /**
@@ -182,7 +182,7 @@
 /datum/callback/proc/InvokeAsync(...)
 	set waitfor = FALSE
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if(!usr)
 		var/datum/weakref/W = user
 		if(W)
@@ -191,14 +191,14 @@
 				if (length(args))
 					return world.push_usr(arglist(list(M, src) + args))
 				return world.push_usr(M, src)
-	*/ // @mod REMOVE END
-	// @mod ADD START - BYOND keeps usr local to this call.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - BYOND keeps usr local to this call.
 	if(user && !usr)
 		usr = user.resolve()
 		// The subtype needs the saved user in its Invoke() override.
 		if(usr && type != /datum/callback && type != /datum/callback/compiled)
 			return length(args) ? Invoke(arglist(args)) : Invoke()
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if (!object)
 		return
@@ -215,13 +215,13 @@
 		return WrapAdminProcCall(object, delegate, calling_arguments)
 	if (object == GLOBAL_PROC)
 		return call(delegate)(arglist(calling_arguments))
-	// @mod ADD START - PROC_OPTIMIZATIONS
+	// @mod ADDITION START - PROC_OPTIMIZATIONS
 	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	CALL_MOVED_METHOD(object, delegate, calling_arguments)
 	#endif
 	if(isnull(calling_arguments))
 		return call(object, delegate)()
-	// @mod ADD END
+	// @mod ADDITION END
 	return call(object, delegate)(arglist(calling_arguments))
 
 /**

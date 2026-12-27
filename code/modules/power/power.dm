@@ -75,11 +75,11 @@
 /obj/machinery/power/proc/add_avail(amount)
 	if(powernet)
 		powernet.newavail += amount
-		// @mod ADD START - POWER_MONITOR
+		// @mod ADDITION START - POWER_MONITOR
 		var/datum/power_meter/meter = powernet.meter
 		if(meter && amount && !istype(src, /obj/machinery/power/smes))
 			LAZYADDASSOC(meter.generating, src, amount)
-		// @mod ADD END - POWER_MONITOR
+		// @mod ADDITION END - POWER_MONITOR
 		return TRUE
 	else
 		return FALSE

@@ -21,7 +21,7 @@
 		/obj/item/reagent_containers/hypospray/medipen/survival/luxury = /datum/reagent/medicine/c2/penthrite,
 		/obj/item/reagent_containers/hypospray/medipen/survival/luxury/purple = /datum/reagent/medicine/c2/penthrite,
 		/obj/item/reagent_containers/hypospray/medipen/invisibility = /datum/reagent/drug/saturnx,
-		// @mod ADD START - Universal medipens and lathe medipens
+		// @mod ADDITION START - Universal medipens and lathe medipens
 		/obj/item/reagent_containers/hypospray/medipen/universal = null,
 		/obj/item/reagent_containers/hypospray/medipen/universal/lowpressure = null,
 		/obj/item/reagent_containers/hypospray/medipen/empty = /datum/reagent/medicine/epinephrine,
@@ -30,9 +30,9 @@
 		/obj/item/reagent_containers/hypospray/medipen/oxandrolone/empty = /datum/reagent/medicine/oxandrolone,
 		/obj/item/reagent_containers/hypospray/medipen/salacid/empty = /datum/reagent/medicine/sal_acid,
 		/obj/item/reagent_containers/hypospray/medipen/penacid/empty = /datum/reagent/medicine/pen_acid,
-		// @mod ADD END
+		// @mod ADDITION END
 	)
-	// @mod ADD START - Universal medipens
+	// @mod ADDITION START - Universal medipens
 	///Whitelist typecache of reagent types which are allowed to refill universal medipens.
 	var/static/list/medipen_reagent_whitelist = typecacheof(list(
 		/datum/reagent/medicine,
@@ -42,7 +42,7 @@
 	var/static/list/medipen_reagent_blacklist = typecacheof(list(
 		/datum/reagent/medicine/morphine,
 	))
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/machinery/medipen_refiller/Initialize(mapload)
 	. = ..()
@@ -117,8 +117,8 @@
 			balloon_alert(user, "medipen full!")
 			return ITEM_INTERACT_BLOCKING
 
-		//if(!reagents.has_reagent(allowed_pens[medipen.type], 10)) // @mod REMOVE
-		// @mod ADD START - Universal medipen and lathe medipens
+		//if(!reagents.has_reagent(allowed_pens[medipen.type], 10)) // @mod REMOVAL
+		// @mod ADDITION START - Universal medipen and lathe medipens
 		var/list/datum/reagent/compatible_universal_reagents
 		if(istype(medipen, /obj/item/reagent_containers/hypospray/medipen/universal))
 			if(!reagents.total_volume)
@@ -131,13 +131,13 @@
 				balloon_alert(user, "reagents incompatible!")
 				return
 		else if(!reagents.has_reagent(allowed_pens[medipen.type], medipen.volume))
-		// @mod ADD END
+		// @mod ADDITION END
 			balloon_alert(user, "not enough reagents!")
 			return ITEM_INTERACT_BLOCKING
 
 		add_overlay("active")
 		if(do_after(user, 2 SECONDS, src))
-			// @mod ADD START - Universal medipen and lathe medipens
+			// @mod ADDITION START - Universal medipen and lathe medipens
 			if(istype(medipen, /obj/item/reagent_containers/hypospray/medipen/universal))
 				// Create list of transferable reagent typepaths
 				var/list/target_reagent_types = list()
@@ -148,12 +148,12 @@
 			else
 				medipen.add_initial_reagents()
 				reagents.remove_reagent(allowed_pens[medipen.type], medipen.volume)
-			// @mod ADD END
+			// @mod ADDITION END
 			medipen.used_up = FALSE
-			/* // @mod REMOVE START - Handled above
+			/* // @mod REMOVAL START - Handled above
 			medipen.add_initial_reagents()
 			reagents.remove_reagent(allowed_pens[medipen.type], 10)
-			*/ // @mod REMOVE END
+			*/ // @mod REMOVAL END
 			balloon_alert(user, "refilled")
 			use_energy(active_power_usage)
 		cut_overlays()

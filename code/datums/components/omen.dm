@@ -48,13 +48,13 @@
 		return // make slimes get nurtiton from plasmer
 	// Otherwise we set our incidents remaining to the higher, newer value.
 	src.incidents_left = incidents_left
-	// @mod ADD START - A dropped omen changes nothing, so these only merge once the new omen is taken
+	// @mod ADDITION START - A dropped omen changes nothing, so these only merge once the new omen is taken
 	// We stay unblessable if either omen was, so a quirk's curse can't be blessed off through a weaker one it absorbed
 	src.bless_fixable &&= bless_fixable
 	// We keep our own death callback unless the new omen brings one
 	if(on_death)
 		src.on_death = on_death
-	// @mod ADD END
+	// @mod ADDITION END
 	// The new omen is weaker than our current omen? Let's split the difference.
 	if(src.luck_mod > luck_mod)
 		src.luck_mod += luck_mod * 0.5

@@ -94,29 +94,29 @@
 	new /obj/item/clothing/head/hats/hos/cap(src)
 	new /obj/item/clothing/mask/gas/sechailer/swat(src)
 	new /obj/item/clothing/neck/cloak/hos(src)
-	// @mod ADD START - EXTRA GOODIES
+	// @mod ADDITION START - EXTRA GOODIES
 	new /obj/item/clothing/under/rank/security/head_of_security/nova(src)
 	new /obj/item/clothing/under/rank/security/head_of_security/nova/formal(src)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/storage/bag/garment/warden/PopulateContents()
-	/* // @mod REMOVE START - Moved to /obj/item/storage/bag/garment/warden/blue
+	/* // @mod REMOVAL START - Moved to /obj/item/storage/bag/garment/warden/blue
 	new /obj/item/clothing/suit/armor/vest/warden(src)
 	new /obj/item/clothing/head/hats/warden(src)
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 	new /obj/item/clothing/head/hats/warden/drill(src)
 	new /obj/item/clothing/head/hats/warden/red(src)
-	// new /obj/item/clothing/head/beret/sec/navywarden(src) // @mod REMOVE - Moved to /obj/item/storage/bag/garment/warden/blue
+	// new /obj/item/clothing/head/beret/sec/navywarden(src) // @mod REMOVAL - Moved to /obj/item/storage/bag/garment/warden/blue
 	new /obj/item/clothing/suit/armor/vest/warden/alt(src)
 	new /obj/item/clothing/under/rank/security/warden/formal(src)
 	new /obj/item/clothing/under/rank/security/warden/skirt(src)
 	new /obj/item/clothing/gloves/kaza_ruk/sec(src)
 	new /obj/item/clothing/glasses/hud/security/sunglasses(src)
 	new /obj/item/clothing/mask/gas/sechailer(src)
-	// @mod ADD START - EXTRA GOODIES
+	// @mod ADDITION START - EXTRA GOODIES
 	new /obj/item/clothing/under/rank/security/warden/nova(src)
 	new /obj/item/clothing/under/rank/security/warden/nova/suit(src)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/storage/bag/garment/research_director/PopulateContents()
 	new /obj/item/clothing/under/rank/rnd/research_director(src)
@@ -125,7 +125,7 @@
 	new /obj/item/clothing/under/rank/rnd/research_director/alt/skirt(src)
 	new /obj/item/clothing/under/rank/rnd/research_director/turtleneck(src)
 	new /obj/item/clothing/under/rank/rnd/research_director/turtleneck/skirt(src)
-	new /obj/item/clothing/suit/toggle/labcoat/nova/fancy/rd(src) // @mod ADD
+	new /obj/item/clothing/suit/toggle/labcoat/nova/fancy/rd(src) // @mod ADDITION
 	new /obj/item/clothing/suit/hooded/wintercoat/science/rd(src)
 	new /obj/item/clothing/head/beret/science/rd(src)
 	new /obj/item/clothing/gloves/color/black(src)

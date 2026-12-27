@@ -1,9 +1,9 @@
 import { useState } from 'react';
-// import { Button, ByondUi, Stack, TextArea } from 'tgui-core/components'; // @mod REMOVE - native UI menu avoidance
-// @mod ADD START - native UI menu avoidance
+// import { Button, ByondUi, Stack, TextArea } from 'tgui-core/components'; // @mod REMOVAL - native UI menu avoidance
+// @mod ADDITION START - native UI menu avoidance
 import { Button, Stack, TextArea } from 'tgui-core/components';
 import { ByondUi } from '../layouts/ByondUi';
-// @mod ADD END
+// @mod ADDITION END
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';

@@ -18,10 +18,10 @@
 
 #define MAX_INSTRUMENT_CHANNELS (128 * 6)
 
-// @mod ADD START - JUKEBOX
+// @mod ADDITION START - JUKEBOX
 #define CHANNEL_JUKEBOX_START 1006
 #define CHANNEL_HEV 1005
-// @mod ADD END
+// @mod ADDITION END
 /* Calculates the volume of a sound based on distance
  *
  * https://www.desmos.com/calculator/ing6lxgd0m Update this when changed please
@@ -139,7 +139,7 @@
 #define ANNOUNCER_SHUTTLERECALLED "announcer_shuttlerecalled"
 #define ANNOUNCER_SPANOMALIES "announcer_spanomalies"
 
-// @mod ADD START
+// @mod ADDITION START
 #define ANNOUNCER_SHUTTLELEFT "announcer_shuttleleft"
 #define ANNOUNCER_CARP "announcer_carp"
 #define ANNOUNCER_VORTEXANOMALIES "announcer_vortexanomalies"
@@ -165,7 +165,7 @@
 #define ANNOUNCER_OUTBREAK6 "announcer_outbreak6"
 #define ANNOUNCER_DEPARTMENTAL "announcer_departmental"
 #define ANNOUNCER_SHUTTLE "announcer_shuttle"
-// @mod ADD END
+// @mod ADDITION END
 
 
 /// Global list of all of our announcer keys.
@@ -186,7 +186,7 @@ GLOBAL_LIST_INIT(announcer_keys, list(
 	ANNOUNCER_SHUTTLEDOCK,
 	ANNOUNCER_SHUTTLERECALLED,
 	ANNOUNCER_SPANOMALIES,
-	// @mod ADD START
+	// @mod ADDITION START
 	ANNOUNCER_SHUTTLELEFT,
 	ANNOUNCER_CARP,
 	ANNOUNCER_VORTEXANOMALIES,
@@ -209,7 +209,7 @@ GLOBAL_LIST_INIT(announcer_keys, list(
 	ANNOUNCER_MUTANTS,
 	ANNOUNCER_HC_POLICE,
 	ANNOUNCER_OUTBREAK6,
-	// @mod ADD END
+	// @mod ADDITION END
 ))
 
 // Standard is 44.1khz

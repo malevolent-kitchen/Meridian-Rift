@@ -110,10 +110,10 @@
 	PRIVATE_PROC(TRUE)
 
 	var/obj/hanging_parent = parent
-	// @mod ADD START - Another mount on the same support can delete us earlier in the same turf change signal.
+	// @mod ADDITION START - Another mount on the same support can delete us earlier in the same turf change signal.
 	if(QDELETED(hanging_parent))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	hanging_parent.visible_message(message = span_warning("\The [hanging_parent] falls apart!"), vision_distance = 5)
 	hanging_parent.deconstruct(FALSE)
 
@@ -152,14 +152,14 @@
 	else if(pixel_y < -(ICON_SIZE_Y / 2))
 		pixel_direction |= SOUTH
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	. = list()
 	if(pixel_direction != NONE)
 		. += get_step(src, pixel_direction)
-	*/ // @mod REMOVE END
-	. = pixel_direction != NONE ? get_mount_turfs_in_direction(pixel_direction) : list() // @mod ADD
+	*/ // @mod REMOVAL END
+	. = pixel_direction != NONE ? get_mount_turfs_in_direction(pixel_direction) : list() // @mod ADDITION
 	. += get_turf(src)
-// @mod ADD START
+// @mod ADDITION START
 
 /obj/proc/get_mount_turfs_in_direction(direction)
 	PROTECTED_PROC(TRUE)
@@ -167,7 +167,7 @@
 
 	var/turf/neighbor = get_step(src, direction)
 	return neighbor ? list(neighbor) : list()
-// @mod ADD END
+// @mod ADDITION END
 
 /**
  * Checks if our object can mount on this turf

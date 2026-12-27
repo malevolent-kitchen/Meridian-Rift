@@ -512,11 +512,11 @@ GLOBAL_LIST_INIT(malf_modules, subtypesof(/datum/ai_module/malf))
 
 /datum/action/innate/ai/destroy_rcds/Activate()
 	for(var/potential_rcd in GLOB.rcd_list)
-		// @mod ADD START - Don't detonate RCDs in the protected areas
+		// @mod ADDITION START - Don't detonate RCDs in the protected areas
 		var/rcd_area = get_area(potential_rcd)
 		if(is_type_in_typecache(rcd_area, protected_areas))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		if(istype(potential_rcd, /obj/item/construction/rcd/borg)) //Ensures that cyborg RCDs are spared.
 			continue
 		var/obj/item/construction/rcd/definite_rcd = potential_rcd
@@ -607,10 +607,10 @@ GLOBAL_LIST_INIT(malf_modules, subtypesof(/datum/ai_module/malf))
 
 /datum/action/innate/ai/blackout/Activate()
 	for(var/obj/machinery/power/apc/apc as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/power/apc))
-		// @mod ADD START - Don't blackout Tarkon or Ghost cafe
+		// @mod ADDITION START - Don't blackout Tarkon or Ghost cafe
 		if(is_type_in_typecache(apc.area, protected_areas))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		if(prob(30 * apc.overload))
 			apc.overload_lighting()
 		else
@@ -644,11 +644,11 @@ GLOBAL_LIST_INIT(malf_modules, subtypesof(/datum/ai_module/malf))
 	for(var/obj/item/radio/intercom/found_intercom as anything in GLOB.intercoms_list)
 		if(!found_intercom.is_on() || !found_intercom.get_listening() || found_intercom.wires.is_cut(WIRE_RX)) //Only operating intercoms play the honk
 			continue
-		// @mod ADD START - Don't honk off-station intercoms (e.g. Tarkon, Ghost Cafe)
+		// @mod ADDITION START - Don't honk off-station intercoms (e.g. Tarkon, Ghost Cafe)
 		var/intercom_area = get_area(found_intercom)
 		if(is_type_in_typecache(intercom_area, protected_areas))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		found_intercom.audible_message(message = "[found_intercom] crackles for a split second.", hearing_distance = 3)
 		playsound(found_intercom, 'sound/items/airhorn/airhorn.ogg', 100, TRUE)
 		for(var/mob/living/honk_victim in ohearers(6, found_intercom))

@@ -95,7 +95,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	var/obj/item/organ/appendix/mutantappendix = /obj/item/organ/appendix
 
 	/// Store body marking defines. See mobs.dm for bitflags
-	//var/list/body_markings = list() // @mod REMOVE - We already have this defined as an assoc list in dna
+	//var/list/body_markings = list() // @mod REMOVAL - We already have this defined as an assoc list in dna
 
 	///multiplier for damage from cold temperature
 	var/coldmod = 1
@@ -287,7 +287,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 		var/obj/item/organ/new_organ = get_mutant_organ_type_for_slot(slot)
 		var/old_organ_type = old_species?.get_mutant_organ_type_for_slot(slot)
 
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		if(existing_organ && !existing_organ.get_replaceability(new_organ, old_organ_type, old_species, replace_current))
 			continue
 		// if we have an extra organ that before changing that the species didnt have, remove it
@@ -296,8 +296,8 @@ GLOBAL_LIST_EMPTY(features_by_species)
 				existing_organ.Remove(organ_holder, special = TRUE)
 				qdel(existing_organ)
 			continue
-		*/ // @mod REMOVE END
-		// @mod ADD START
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START
 		if(!new_organ)
 			if(existing_organ)
 				var/existing_organ_feature_key = existing_organ.bodypart_overlay?.feature_key
@@ -309,7 +309,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 
 		if(existing_organ && allow_customizable_dna_features && !existing_organ.get_replaceability(new_organ, old_organ_type, old_species, replace_current))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 
 		if(visual_only && (!initial(new_organ.bodypart_overlay) && !initial(new_organ.visual)))
 			continue
@@ -399,10 +399,10 @@ GLOBAL_LIST_EMPTY(features_by_species)
 
 	if(character_preview_load_all_organs)
 		human_who_gained_species.visual_only_organs = FALSE
-	// @mod ADD START - Pooled preview dummies go back to visual-only organs for every other species
+	// @mod ADDITION START - Pooled preview dummies go back to visual-only organs for every other species
 	else
 		human_who_gained_species.visual_only_organs = initial(human_who_gained_species.visual_only_organs)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	regenerate_organs(human_who_gained_species, old_species, replace_current = FALSE, visual_only = human_who_gained_species.visual_only_organs, replace_missing = replace_missing)
 	// Update locked slots AFTER all organ and body stuff is handled
@@ -413,7 +413,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	//Resets blood if it is excessively high so they don't gib
 	normalize_blood(human_who_gained_species)
 
-	//add_body_markings(human_who_gained_species) // @mod REMOVE - We do this differently
+	//add_body_markings(human_who_gained_species) // @mod REMOVAL - We do this differently
 
 	if(length(inherent_traits))
 		human_who_gained_species.add_traits(inherent_traits, SPECIES_TRAIT)
@@ -483,7 +483,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 
 	clear_tail_moodlets(human)
 
-	//remove_body_markings(human) // @mod REMOVE - We do this differently
+	//remove_body_markings(human) // @mod REMOVAL - We do this differently
 
 	// Removes all languages previously associated with [LANGUAGE_SPECIES], gaining our new species will add new ones back
 	var/datum/language_holder/losing_holder = GLOB.prototype_language_holders[species_language_holder]
@@ -510,7 +510,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	human_mob.undershirt = random_undershirt(human_mob.gender)
 	human_mob.underwear = random_underwear(human_mob.gender)
 	human_mob.socks = random_socks(human_mob.gender)
-	human_mob.bra = random_bra(human_mob.gender) // @mod ADD - Underwear and Bra split
+	human_mob.bra = random_bra(human_mob.gender) // @mod ADDITION - Underwear and Bra split
 
 ///Proc that will randomise the underwear (i.e. top, pants and socks) of a species' associated mob
 /datum/species/proc/randomize_active_underwear(mob/living/carbon/human/human_mob)
@@ -590,13 +590,13 @@ GLOBAL_LIST_EMPTY(features_by_species)
 		if(ITEM_SLOT_FEET)
 			if(H.num_legs < 2)
 				return FALSE
-			/* // @mod REMOVE START
+			/* // @mod REMOVAL START
 			if((H.bodytype & BODYTYPE_DIGITIGRADE) && !(I.item_flags & IGNORE_DIGITIGRADE))
 				if(!(I.supports_variations_flags & DIGITIGRADE_VARIATIONS))
 					if(!disable_warning)
 						to_chat(H, span_warning("The footwear around here isn't compatible with your feet!"))
 					return FALSE
-			*/ // @mod REMOVE END
+			*/ // @mod REMOVAL END
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_BELT)
 			var/obj/item/bodypart/O = H.get_bodypart(BODY_ZONE_CHEST)
@@ -902,17 +902,17 @@ GLOBAL_LIST_EMPTY(features_by_species)
 		log_combat(user, target, grappled ? "grapple punched" : "kicked")
 		final_armor_block -= limb_accuracy
 		target.apply_damage(damage, attack_type, affecting, final_armor_block, attack_direction = attack_direction, sharpness = limb_sharpness)
-		target.apply_damage(damage * 1.2, STAMINA, affecting, armor_block - limb_accuracy) // @mod ADD - Adds back some of the stamina damage
+		target.apply_damage(damage * 1.2, STAMINA, affecting, armor_block - limb_accuracy) // @mod ADDITION - Adds back some of the stamina damage
 	else // Normal attacks do not gain the benefit of armor penetration.
 		target.apply_damage(damage, attack_type, affecting, armor_block, attack_direction = attack_direction, sharpness = limb_sharpness)
-		target.apply_damage(damage * 1.2, STAMINA, affecting, armor_block) // @mod ADD - Adds back some of the stamina damage
+		target.apply_damage(damage * 1.2, STAMINA, affecting, armor_block) // @mod ADDITION - Adds back some of the stamina damage
 		if(damage >= 12 || (damage >= 9 && prob(66)))
 			target.force_say()
 		log_combat(user, target, "punched")
-	// @mod ADD START
+	// @mod ADDITION START
 	if(target.try_nut_shot(user, limb_accuracy, staggered))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	SEND_SIGNAL(target, COMSIG_HUMAN_GOT_PUNCHED, user, damage, attack_type, atk_effect, affecting, final_armor_block, limb_sharpness)
 	SEND_SIGNAL(user, COMSIG_HUMAN_PUNCHED, target, damage, attack_type, atk_effect, affecting, final_armor_block, limb_sharpness)
@@ -1127,14 +1127,14 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	// Get the temperature of the environment for area
 	var/area_temp = humi.get_temperature(environment)
 
-	// @mod ADD START
+	// @mod ADDITION START
 	//Special handling for getting liquids temperature
 	if(isturf(humi.loc))
 		var/turf/T = humi.loc
 		if(T.liquids && T.liquids.liquid_state > LIQUID_STATE_PUDDLE)
 			var/submergment_percent = SUBMERGEMENT_PERCENT(humi, T.liquids)
 			area_temp = (area_temp*(1-submergment_percent)) + (T.liquids.temp * submergment_percent)
-	// @mod ADD END
+	// @mod ADDITION END
 	// Get the insulation value based on the area's temp
 	var/thermal_protection = humi.get_insulation_protection(area_temp)
 
@@ -1154,7 +1154,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 		else
 			area_skin_change = (1 - thermal_protection) * area_skin_change
 
-		area_skin_change = area_skin_diff > 0 ? min(area_skin_change, area_skin_diff) : max(area_skin_change, area_skin_diff) // @mod ADD - Lizard skin follows the room so fast it would swing past it every tick
+		area_skin_change = area_skin_diff > 0 ? min(area_skin_change, area_skin_diff) : max(area_skin_change, area_skin_diff) // @mod ADDITION - Lizard skin follows the room so fast it would swing past it every tick
 		humi.adjust_bodytemperature(area_skin_change)
 
 	// Core to skin temp transfer, when not on fire
@@ -1421,7 +1421,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	former_tail_owner.clear_mood_event("tail_balance_lost")
 	former_tail_owner.clear_mood_event("tail_regained")
 
-/* // @mod REMOVE START - MOVED TO MODULAR
+/* // @mod REMOVAL START - MOVED TO MODULAR
 /// Returns a list of strings representing features this species has.
 /// Used by the preferences UI to know what buttons to show.
 /datum/species/proc/get_features()
@@ -1445,7 +1445,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	GLOB.features_by_species[type] = features
 
 	return features
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /// Given a human, will adjust it before taking a picture for the preferences UI.
 /// This should create a CONSISTENT result, so the icons don't randomly change.
@@ -1964,7 +1964,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	//Note for future: Potentionally add a new C.dna.species() to build a template species for more accurate limb replacement
 
 	var/list/new_bodypart_overrides = new_species.bodypart_overrides.Copy()
-	// @mod ADD START - Digitigrade customization
+	// @mod ADDITION START - Digitigrade customization
 	if(new_species.should_use_digitigrade_legs(target))
 		var/obj/item/bodypart/leg/right/r_leg = new_species.bodypart_overrides[BODY_ZONE_R_LEG]
 		if(r_leg)
@@ -1973,18 +1973,18 @@ GLOBAL_LIST_EMPTY(features_by_species)
 		if(l_leg)
 			new_bodypart_overrides[BODY_ZONE_L_LEG] = initial(l_leg.digitigrade_type)
 
-	// @mod ADD END
+	// @mod ADDITION END
 	for(var/obj/item/bodypart/old_part as anything in target.get_bodyparts())
 		if((old_part.change_exempt_flags & BP_BLOCK_CHANGE_SPECIES) || (old_part.bodypart_flags & BODYPART_IMPLANTED))
 			continue
 
 		var/path = new_bodypart_overrides[old_part.body_zone]
-		/* // @mod REMOVE START - We always make a new limb, a kept one would hold on to its old chassis and colors
+		/* // @mod REMOVAL START - We always make a new limb, a kept one would hold on to its old chassis and colors
 		if(path == old_part.type) //Some species have the same bodyparts. (e.g. human and felinids, lizards and their subspecies), so just update the limb.
 			old_part.update_limb(is_creating = TRUE)
 			continue
 
-		*/ // @mod REMOVE END
+		*/ // @mod REMOVAL END
 		if(path)
 			var/obj/item/bodypart/new_part = new path()
 			new_part.replace_limb(target)
@@ -2049,7 +2049,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 
 	return null
 
-/* // @mod REMOVE START - Species body marking overlays are gone with their callers, see markings_bodypart_overlay.dm.
+/* // @mod REMOVAL START - Species body marking overlays are gone with their callers, see markings_bodypart_overlay.dm.
 /// Add species appropriate body markings
 /datum/species/proc/add_body_markings(mob/living/carbon/human/hooman)
 	for(var/markings_type in body_markings) //loop through possible species markings
@@ -2077,7 +2077,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	if(needs_update && !(hooman.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
 		hooman.update_body_parts()
 	return null
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /**
  * Returns what type of gas this species breathes

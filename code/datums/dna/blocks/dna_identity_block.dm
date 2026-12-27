@@ -138,7 +138,7 @@
 		HUMAN_HEIGHT_MEDIUM,
 		HUMAN_HEIGHT_TALL,
 		HUMAN_HEIGHT_TALLER,
-		HUMAN_HEIGHT_TALLEST, // @mod ADD - HEIGHT_SCALING
+		HUMAN_HEIGHT_TALLEST, // @mod ADDITION - HEIGHT_SCALING
 	)
 
 /datum/dna_block/identity/height/create_unique_block(mob/living/carbon/human/target)

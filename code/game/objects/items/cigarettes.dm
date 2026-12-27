@@ -43,10 +43,10 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 
 /obj/item/match/fire_act(exposed_temperature, exposed_volume)
 	. = ..()
-	// @mod ADD START
+	// @mod ADDITION START
 	if(QDELETED(src))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	matchignite()
 
 /obj/item/match/update_name(updates)
@@ -100,10 +100,10 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 /obj/item/match/proc/matchignite()
 	if(lit || burnt || broken)
 		return
-	// @mod ADD START
+	// @mod ADDITION START
 	var/turf/my_turf = get_turf(src)
 	my_turf.pollute_turf(/datum/pollutant/sulphur, 5)
-	// @mod ADD END
+	// @mod ADDITION END
 	playsound(src, 'sound/items/match_strike.ogg', 15, TRUE)
 	lit = TRUE
 	damtype = BURN
@@ -255,7 +255,7 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 	/// Which people ate cigarettes and how many
 	var/static/list/cigarette_eaters = list()
 
-	var/pollution_type = /datum/pollutant/smoke // @mod ADD - /// What type of pollution does this produce on smoking, changed to weed pollution sometimes
+	var/pollution_type = /datum/pollutant/smoke // @mod ADDITION - /// What type of pollution does this produce on smoking, changed to weed pollution sometimes
 
 /obj/item/cigarette/Initialize(mapload)
 	. = ..()
@@ -463,11 +463,11 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 
 	if(reagents?.has_reagent(/datum/reagent/drug/methamphetamine))
 		reagents.flags |= NO_REACT
-	// @mod ADD START
+	// @mod ADDITION START
 	// Setting the puffed pollutant to cannabis if we're smoking the space drugs reagent(obtained from cannabis)
 	if(reagents.has_reagent(/datum/reagent/drug/space_drugs))
 		pollution_type = /datum/pollutant/smoke/cannabis
-	// @mod ADD END
+	// @mod ADDITION END
 
 	// allowing reagents to react after being lit
 	reagents.handle_reactions()
@@ -600,10 +600,10 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 		extinguish()
 		return
 
-	// @mod ADD START - Pollution
+	// @mod ADDITION START - Pollution
 	var/turf/location = get_turf(src)
 	location.pollute_turf(pollution_type, 5, POLLUTION_PASSIVE_EMITTER_CAP)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	smoketime -= seconds_per_tick * (1 SECONDS)
 	if(smoketime <= 0)
@@ -1239,11 +1239,11 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 	//Time to start puffing those fat vapes, yo.
 	COOLDOWN_START(src, drag_cooldown, dragtime)
 
-	// @mod ADD START
+	// @mod ADDITION START
 	//open flame removed because vapes are a closed system, they won't light anything on fire
 	var/turf/my_turf = get_turf(src)
 	my_turf.pollute_turf(/datum/pollutant/smoke/vape, 5, POLLUTION_PASSIVE_EMITTER_CAP)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(obj_flags & EMAGGED)
 		var/smoke_amount = DIAMOND_AREA(4)

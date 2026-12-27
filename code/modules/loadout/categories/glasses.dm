@@ -29,11 +29,11 @@
 	name = "Jamjar Glasses"
 	item_path = /obj/item/clothing/glasses/regular/jamjar
 
-/* // @mod REMOVE START - Already exists in our loadout
+/* // @mod REMOVAL START - Already exists in our loadout
 /datum/loadout_item/glasses/black_blindfold
 	name = "Black Blindfold"
 	item_path = /obj/item/clothing/glasses/blindfold
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/loadout_item/glasses/cold_glasses
 	name = "Cold Glasses"
@@ -55,11 +55,11 @@
 	name = "Eyepatch"
 	item_path = /obj/item/clothing/glasses/eyepatch
 
-/* // @mod REMOVE START - We already have it in the loadout.
+/* // @mod REMOVAL START - We already have it in the loadout.
 /datum/loadout_item/glasses/eyepatch/medical
 	name = "Medical Eyepatch"
 	item_path = /obj/item/clothing/glasses/eyepatch/medical
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/loadout_item/glasses/kim
 	name = "Thin Glasses"

@@ -293,7 +293,7 @@
 	food_tastes = list("gross fish" = 1)
 	safe_oxygen_min = 0 //We don't breathe this
 	///The required partial pressure of water_vapor for not suffocating.
-	//var/safe_water_level = parent_type::safe_oxygen_min // @mod REMOVE - moved to parent type
+	//var/safe_water_level = parent_type::safe_oxygen_min // @mod REMOVAL - moved to parent type
 
 	/// Bodypart overlay applied to the chest where the lungs are in
 	var/datum/bodypart_overlay/simple/gills/gills

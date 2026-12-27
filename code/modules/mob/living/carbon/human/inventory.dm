@@ -140,12 +140,12 @@
 			update_worn_glasses()
 		if(ITEM_SLOT_GLOVES)
 			gloves = equipping
-			// @mod ADD START - ERP UPDATE
+			// @mod ADDITION START - ERP UPDATE
 			if(gloves.breakouttime)
 				ADD_TRAIT(src, TRAIT_RESTRAINED, TRAIT_GLOVES)
 				stop_pulling()
 				update_mob_action_buttons()
-			// @mod ADD END
+			// @mod ADDITION END
 			update_worn_gloves()
 		if(ITEM_SLOT_FEET)
 			shoes = equipping
@@ -224,12 +224,12 @@
 		if(!QDELETED(src))
 			update_worn_neck(item_dropping)
 	else if(item_dropping == gloves)
-		// @mod ADD START - ERP UPDATE
+		// @mod ADDITION START - ERP UPDATE
 		if(gloves.breakouttime) //when unequipping a straightjacket
 			REMOVE_TRAIT(src, TRAIT_RESTRAINED, TRAIT_GLOVES)
 			drop_all_held_items() //suit is restraining
 			update_mob_action_buttons() //certain action buttons may be usable again.
-		// @mod ADD END
+		// @mod ADDITION END
 		gloves = null
 		if(!QDELETED(src))
 			update_worn_gloves()

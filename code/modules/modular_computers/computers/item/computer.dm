@@ -390,7 +390,7 @@
 	else
 		stored_id.forceMove(drop_location())
 	stored_id = null
-	SEND_SIGNAL(src, COMSIG_MODULAR_COMPUTER_REMOVED_ID, stored_id, user) // @mod ADD - Signal on ID removal
+	SEND_SIGNAL(src, COMSIG_MODULAR_COMPUTER_REMOVED_ID, stored_id, user) // @mod ADDITION - Signal on ID removal
 
 	if(!silent && !isnull(user))
 		to_chat(user, span_notice("You remove \the [lost_id] from the card slot."))
@@ -987,11 +987,11 @@
 
 /obj/item/modular_computer/proc/photo_act(mob/user, obj/item/photo/scanned_photo)
 	var/datum/picture/source_picture = scanned_photo.picture
-	// @mod ADD START - A blank photo has no image to store.
+	// @mod ADDITION START - A blank photo has no image to store.
 	if(!source_picture?.picture_image)
 		balloon_alert(user, "blank photo!")
 		return ITEM_INTERACT_BLOCKING
-	// @mod ADD END
+	// @mod ADDITION END
 	var/datum/computer_file/image/image_file = new /datum/computer_file/image(source_picture.picture_image, display_name = source_picture.picture_name, source_photo_or_painting = source_picture)
 	if(!store_file(image_file, user))
 		balloon_alert(user, "no space!")
@@ -1111,7 +1111,7 @@
 				return ALERT_RELEVANCY_WARN
 		if(SEC_LEVEL_GREEN) // no threats, no concerns
 			return ALERT_RELEVANCY_SAFE
-		// @mod ADD START - ALERTS
+		// @mod ADDITION START - ALERTS
 		if(SEC_LEVEL_EPSILON, SEC_LEVEL_GAMMA)
 			return ALERT_RELEVANCY_PERTINENT
 		if(SEC_LEVEL_AMBER, SEC_LEVEL_FEDERAL)
@@ -1129,7 +1129,7 @@
 				return ALERT_RELEVANCY_PERTINENT
 			else
 				return ALERT_RELEVANCY_WARN
-		// @mod ADD END
+		// @mod ADDITION END
 
 	return 0
 

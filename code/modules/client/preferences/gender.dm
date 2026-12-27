@@ -8,10 +8,10 @@
 	return list(MALE, FEMALE, PLURAL, NEUTER)
 
 /datum/preference/choiced/gender/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
-	/* // @mod REMOVE START - Did you just assume my gender???
+	/* // @mod REMOVAL START - Did you just assume my gender???
 	if(!target.dna.species.sexes)
 		value = PLURAL //disregard gender preferences on this species
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 	target.gender = value
 
 /datum/preference/choiced/gender/create_default_value()

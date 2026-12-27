@@ -58,11 +58,11 @@
 /datum/unit_test/shapeshift_spell/proc/test_spell(mob/living/carbon/human/dummy, datum/action/cooldown/spell/shapeshift/shift, forced_shape)
 	if(forced_shape)
 		shift.shapeshift_type = forced_shape
-	// @mod ADD START
+	// @mod ADDITION START
 	if(istype(shift, /datum/action/cooldown/spell/shapeshift/polymorph_belt))
 		var/datum/action/cooldown/spell/shapeshift/polymorph_belt/belt_shift = shift
 		belt_shift.channel_time = world.tick_lag // still a do_after, but a short one
-	// @mod ADD END
+	// @mod ADDITION END
 
 	TRIGGER_RESET_COOLDOWN(shift)
 	var/mob/expected_shape = shift.shapeshift_type

@@ -27,16 +27,16 @@
 
 	var/base_icon_key = "[icon_state][REF(icon_file)][state_color]" // @mod WAS - Airlock accent greyscale color support: var/base_icon_key = "[icon_state][REF(icon_file)]"
 	if(!(. = airlock_overlays[base_icon_key]))
-		/* // @mod REMOVE START - Airlock accent greyscale color support
+		/* // @mod REMOVAL START - Airlock accent greyscale color support
 		. = airlock_overlays[base_icon_key] = mutable_appearance(icon_file, icon_state)
-		*/ // @mod REMOVE END
-		// @mod ADD START
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START
 		var/mutable_appearance/airlock_overlay = mutable_appearance(icon_file, icon_state)
 		if(state_color)
 			airlock_overlay.color = state_color
 
 		. = airlock_overlays[base_icon_key] = airlock_overlay
-		// @mod ADD END
+		// @mod ADDITION END
 
 	if(isnull(em_block))
 		return
@@ -55,7 +55,7 @@
 // "Would this be better with a global var"
 
 // Wires for the airlock are located in the datum folder, inside the wires datum folder.
-/* // @mod REMOVE START - moved to code/__DEFINES/~nova_defines/airlock.dm
+/* // @mod REMOVAL START - moved to code/__DEFINES/~nova_defines/airlock.dm
 #define AIRLOCK_FRAME_CLOSED "closed"
 #define AIRLOCK_FRAME_CLOSING "closing"
 #define AIRLOCK_FRAME_OPEN "open"
@@ -81,7 +81,7 @@
 #define DOOR_CLOSE_WAIT 60 /// Time before a door closes, if not overridden
 
 #define DOOR_VISION_DISTANCE 11 ///The maximum distance a door will see out to
-*/ // @mod REMOVE END - moved to code/__DEFINES/~nova_defines/airlock.dm
+*/ // @mod REMOVAL END - moved to code/__DEFINES/~nova_defines/airlock.dm
 
 /obj/machinery/door/airlock
 	name = "Airlock"
@@ -571,16 +571,16 @@
 
 /obj/machinery/door/airlock/update_overlays()
 	. = ..()
-	// @mod ADD START - AESTHETICS - guard against being deleted mid-update, or having no overlays file at all
+	// @mod ADDITION START - AESTHETICS - guard against being deleted mid-update, or having no overlays file at all
 	if(QDELETED(src))
 		return
 	if(isnull(overlays_file))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/frame_state
 	var/light_state = AIRLOCK_LIGHT_POWERON // @mod WAS - AESTHETICS: var/light_state
-	var/pre_light_color // @mod ADD - AESTHETICS - drives the real light source below, not just the icon overlay
+	var/pre_light_color // @mod ADDITION - AESTHETICS - drives the real light source below, not just the icon overlay
 	if(machine_stat & MAINT) // in the process of being emagged
 		frame_state = AIRLOCK_FRAME_CLOSED
 	else switch(airlock_state)
@@ -588,14 +588,14 @@
 			frame_state = AIRLOCK_FRAME_CLOSED
 			if(locked)
 				light_state = AIRLOCK_LIGHT_BOLTS
-				pre_light_color = AIRLOCK_BOLTS_LIGHT_COLOR // @mod ADD - AESTHETICS
+				pre_light_color = AIRLOCK_BOLTS_LIGHT_COLOR // @mod ADDITION - AESTHETICS
 			else if(emergency)
 				light_state = AIRLOCK_LIGHT_EMERGENCY
-				pre_light_color = AIRLOCK_EMERGENCY_LIGHT_COLOR // @mod ADD - AESTHETICS
+				pre_light_color = AIRLOCK_EMERGENCY_LIGHT_COLOR // @mod ADDITION - AESTHETICS
 			else if(has_active_reta_access())
 				light_state = AIRLOCK_LIGHT_RETA
-				pre_light_color = AIRLOCK_EMERGENCY_LIGHT_COLOR // @mod ADD - AESTHETICS
-			// @mod ADD START - AESTHETICS - fire alarm / engineering override light states (see modular_nova/modules/airlock_override)
+				pre_light_color = AIRLOCK_EMERGENCY_LIGHT_COLOR // @mod ADDITION - AESTHETICS
+			// @mod ADDITION START - AESTHETICS - fire alarm / engineering override light states (see modular_nova/modules/airlock_override)
 			else if(fire_active)
 				light_state = AIRLOCK_LIGHT_FIRE
 				pre_light_color = AIRLOCK_FIRE_LIGHT_COLOR
@@ -604,18 +604,18 @@
 				pre_light_color = AIRLOCK_ENGINEERING_LIGHT_COLOR
 			else
 				pre_light_color = AIRLOCK_POWERON_LIGHT_COLOR
-			// @mod ADD END
+			// @mod ADDITION END
 		if(AIRLOCK_DENY)
 			frame_state = AIRLOCK_FRAME_CLOSED
 			light_state = AIRLOCK_LIGHT_DENIED
-			pre_light_color = AIRLOCK_DENY_LIGHT_COLOR // @mod ADD - AESTHETICS
+			pre_light_color = AIRLOCK_DENY_LIGHT_COLOR // @mod ADDITION - AESTHETICS
 		if(AIRLOCK_CLOSING)
 			frame_state = AIRLOCK_FRAME_CLOSING
 			light_state = AIRLOCK_LIGHT_CLOSING
-			pre_light_color = AIRLOCK_ACCESS_LIGHT_COLOR // @mod ADD - AESTHETICS
+			pre_light_color = AIRLOCK_ACCESS_LIGHT_COLOR // @mod ADDITION - AESTHETICS
 		if(AIRLOCK_OPEN)
 			frame_state = AIRLOCK_FRAME_OPEN
-			// @mod ADD START - AESTHETICS - tg doesn't show a status light while the door is open, we do
+			// @mod ADDITION START - AESTHETICS - tg doesn't show a status light while the door is open, we do
 			if(locked)
 				light_state = AIRLOCK_LIGHT_BOLTS
 				pre_light_color = AIRLOCK_BOLTS_LIGHT_COLOR
@@ -634,11 +634,11 @@
 			else
 				pre_light_color = AIRLOCK_POWERON_LIGHT_COLOR
 			light_state += "_open"
-			// @mod ADD END
+			// @mod ADDITION END
 		if(AIRLOCK_OPENING)
 			frame_state = AIRLOCK_FRAME_OPENING
 			light_state = AIRLOCK_LIGHT_OPENING
-			pre_light_color = AIRLOCK_ACCESS_LIGHT_COLOR // @mod ADD - AESTHETICS
+			pre_light_color = AIRLOCK_ACCESS_LIGHT_COLOR // @mod ADDITION - AESTHETICS
 
 	. += get_airlock_overlay(frame_state, icon, src, em_block = TRUE)
 	if(airlock_material)
@@ -648,7 +648,7 @@
 
 	if(feedback && hasPower() && has_environment_lights) // @mod WAS - AESTHETICS: if(feedback && hasPower() && light_state)
 		. += get_airlock_overlay("lights_[light_state]", overlays_file, src, em_block = FALSE)
-		// @mod ADD START - AESTHETICS - emissive glow, plus an actual light source to match
+		// @mod ADDITION START - AESTHETICS - emissive glow, plus an actual light source to match
 		. += emissive_appearance(overlays_file, "lights_[light_state]", src, alpha = src.alpha)
 
 		if(multi_tile && filler)
@@ -657,12 +657,12 @@
 		set_light(l_range = AIRLOCK_LIGHT_RANGE, l_power = AIRLOCK_LIGHT_POWER, l_color = pre_light_color, l_on = TRUE)
 	else
 		set_light(l_on = FALSE)
-		// @mod ADD END
+		// @mod ADDITION END
 
-	// @mod ADD START - AESTHETICS - greyscale accent color overlay
+	// @mod ADDITION START - AESTHETICS - greyscale accent color overlay
 	if(greyscale_accent_color)
 		. += get_airlock_overlay("[frame_state]_accent", overlays_file, src, em_block = TRUE, state_color = greyscale_accent_color)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(panel_open)
 		. += get_airlock_overlay("panel_[frame_state][security_level ? "_protected" : null]", overlays_file, src, em_block = TRUE)
@@ -733,7 +733,7 @@
 		if(DOOR_DENY_ANIMATION)
 			if(feedback && COOLDOWN_FINISHED(src, denied_sound_cd)) // @mod WAS: if(feedback)
 				playsound(src, soundin = doorDeni, vol = 50, vary = FALSE, extrarange = 3)
-				COOLDOWN_START(src, denied_sound_cd, 0.49 SECONDS) // @mod ADD - Ensures the door buzz sound can't be overlapped.
+				COOLDOWN_START(src, denied_sound_cd, 0.49 SECONDS) // @mod ADDITION - Ensures the door buzz sound can't be overlapped.
 			addtimer(CALLBACK(src, PROC_REF(handle_deny_end)), AIRLOCK_DENY_ANIMATION_TIME)
 
 /obj/machinery/door/airlock/proc/handle_deny_end()
@@ -965,7 +965,7 @@
 			if(!istype(H.head, /obj/item/clothing/head/helmet))
 				H.visible_message(span_danger("[user] headbutts the airlock."), \
 									span_userdanger("You headbutt the airlock!"))
-				//H.Paralyze(100) // @mod REMOVE - COMBAT
+				//H.Paralyze(100) // @mod REMOVAL - COMBAT
 				H.StaminaKnockdown(10, TRUE, TRUE)
 				H.apply_damage(10, BRUTE, BODY_ZONE_HEAD)
 			else
@@ -1444,7 +1444,7 @@
 		filler.set_density(FALSE)
 	flags_1 &= ~PREVENT_CLICK_UNDER_1
 	air_update_turf(TRUE, FALSE)
-	opening_draft(opener) // @mod ADD - VINDE
+	opening_draft(opener) // @mod ADDITION - VINDE
 	var/open_delay = animation_segment_delay(AIRLOCK_OPENING_FINISHED) - transparent_delay - passable_delay
 	sleep(open_delay)
 	layer = OPEN_DOOR_LAYER
@@ -2730,7 +2730,7 @@
 	opacity = FALSE
 	glass = TRUE
 
-/* // @mod REMOVE START - moved to code/__DEFINES/~nova_defines/airlock.dm
+/* // @mod REMOVAL START - moved to code/__DEFINES/~nova_defines/airlock.dm
 #undef AIRLOCK_SECURITY_NONE
 #undef AIRLOCK_SECURITY_IRON
 #undef AIRLOCK_SECURITY_PLASTEEL_I_S
@@ -2755,4 +2755,4 @@
 #undef AIRLOCK_FRAME_CLOSING
 #undef AIRLOCK_FRAME_OPEN
 #undef AIRLOCK_FRAME_OPENING
-*/ // @mod REMOVE END - moved to code/__DEFINES/~nova_defines/airlock.dm
+*/ // @mod REMOVAL END - moved to code/__DEFINES/~nova_defines/airlock.dm

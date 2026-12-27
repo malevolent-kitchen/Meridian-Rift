@@ -3,7 +3,7 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { CrayonGraffitiTabs } from './CrayonGraffitiTab'; // @mod ADD - graffiti tab
+import { CrayonGraffitiTabs } from './CrayonGraffitiTab'; // @mod ADDITION - graffiti tab
 import { ColorItem } from './RapidPipeDispenser';
 
 type Data = {
@@ -34,7 +34,7 @@ export const Crayon = (props) => {
   } = data;
   const capOrChanges = has_cap || can_change_colour;
 
-  // @mod ADD START - the Custom Graffiti tab shows only itself, so the stencils aren't drawn beneath it
+  // @mod ADDITION START - the Custom Graffiti tab shows only itself, so the stencils aren't drawn beneath it
   if ((data as { graffiti?: { tab: string } }).graffiti?.tab === 'graffiti') {
     return (
       <Window width={600} height={600}>
@@ -45,13 +45,13 @@ export const Crayon = (props) => {
     );
   }
 
-  // @mod ADD END
+  // @mod ADDITION END
   return (
     <Window width={600} height={600}>
       <Window.Content scrollable>
-        {/* @mod ADD START - graffiti tab */}
+        {/* @mod ADDITION START - graffiti tab */}
         <CrayonGraffitiTabs />
-        {/* @mod ADD END */}
+        {/* @mod ADDITION END */}
         {!!capOrChanges && (
           <Section title="Basic">
             <LabeledList>

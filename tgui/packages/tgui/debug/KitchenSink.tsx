@@ -9,7 +9,7 @@ import { Divider, Section, Stack, Tabs } from 'tgui-core/components';
 import { useBackend } from '../backend';
 import { tgui16 } from '../constants/theme';
 import { Pane, Window } from '../layouts';
-// @mod ADD START - MERIDIAN_UI
+// @mod ADDITION START - MERIDIAN_UI
 import { DiagnosticLoaderPreview } from '../styles/meridianos/debug/DiagnosticLoaderPreview';
 import {
   MeridianComponentsPage,
@@ -17,7 +17,7 @@ import {
   MeridianShowcaseModal,
 } from '../styles/meridianos/debug/MeridianShowcase';
 
-// @mod ADD END
+// @mod ADDITION END
 
 type Props = {
   panel?: boolean;
@@ -29,7 +29,7 @@ enum Tab {
   Shared = 'shared',
   Chunks = 'outgoingPayloadQueues',
   Components = 'components',
-  LoaderPreview = 'loader-preview', // @mod ADD - MERIDIAN_UI
+  LoaderPreview = 'loader-preview', // @mod ADDITION - MERIDIAN_UI
 }
 
 const tabs = [
@@ -43,7 +43,7 @@ export function KitchenSink(props: Props) {
   const { panel } = props;
 
   const [activeTab, setActiveTab] = useState(Tab.Config);
-  const [showModal, setShowModal] = useState(false); // @mod ADD - MERIDIAN_UI
+  const [showModal, setShowModal] = useState(false); // @mod ADDITION - MERIDIAN_UI
 
   const Layout = panel ? Pane : Window;
 
@@ -51,9 +51,9 @@ export function KitchenSink(props: Props) {
     <Layout title="MeridianOS Development Showcase" width={800} height={720}>
       {/* @mod WAS - MERIDIAN_UI: Kitchen Sink, 600x500 */}
       <Layout.Content>
-        {/* @mod ADD START - MERIDIAN_UI */}
+        {/* @mod ADDITION START - MERIDIAN_UI */}
         <MeridianShowcase>
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
           <Stack fill>
             <Stack.Item grow>
               <Tabs vertical>
@@ -74,47 +74,47 @@ export function KitchenSink(props: Props) {
                 >
                   Components
                 </Tabs.Tab>
-                {/* @mod ADD START - MERIDIAN_UI */}
+                {/* @mod ADDITION START - MERIDIAN_UI */}
                 <Tabs.Tab
                   selected={activeTab === Tab.LoaderPreview}
                   onClick={() => setActiveTab(Tab.LoaderPreview)}
                 >
                   Loader
                 </Tabs.Tab>
-                {/* @mod ADD END */}
+                {/* @mod ADDITION END */}
               </Tabs>
             </Stack.Item>
             <Stack.Item grow={4}>
               {activeTab === Tab.Components ? (
-                /* // @mod REMOVE START - MERIDIAN_UI
+                /* // @mod REMOVAL START - MERIDIAN_UI
                 <ComponentsPage />
-                */ // @mod REMOVE END
-                // @mod ADD START - MERIDIAN_UI
+                */ // @mod REMOVAL END
+                // @mod ADDITION START - MERIDIAN_UI
                 <MeridianComponentsPage
                   onShowModal={() => setShowModal(true)}
                 />
               ) : activeTab === Tab.LoaderPreview ? (
                 <DiagnosticLoaderPreview />
-                // @mod ADD END
+                // @mod ADDITION END
               ) : (
                 <TreePage tab={activeTab} />
               )}
             </Stack.Item>
           </Stack>
-          {/* @mod ADD START - MERIDIAN_UI */}
+          {/* @mod ADDITION START - MERIDIAN_UI */}
         </MeridianShowcase>
-        {/* @mod ADD END */}
+        {/* @mod ADDITION END */}
       </Layout.Content>
-      {/* @mod ADD START - MERIDIAN_UI */}
+      {/* @mod ADDITION START - MERIDIAN_UI */}
       {showModal && (
         <MeridianShowcaseModal onClose={() => setShowModal(false)} />
       )}
-      {/* @mod ADD END */}
+      {/* @mod ADDITION END */}
     </Layout>
   );
 }
 
-/* // @mod REMOVE START - MERIDIAN_UI
+/* // @mod REMOVAL START - MERIDIAN_UI
 function ComponentsPage() {
   return (
     <Section fill>
@@ -126,7 +126,7 @@ function ComponentsPage() {
     </Section>
   );
 }
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 type TreeProps = {
   tab: Tab;

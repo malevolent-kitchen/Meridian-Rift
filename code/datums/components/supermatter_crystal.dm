@@ -299,7 +299,7 @@
 	var/effects_calculated = FALSE
 
 	if(isliving(consumed_object))
-		var/should_dust = !CONFIG_GET(flag/disable_sm_dusting) // @mod ADD
+		var/should_dust = !CONFIG_GET(flag/disable_sm_dusting) // @mod ADDITION
 		var/mob/living/consumed_mob = consumed_object
 		object_size = consumed_mob.mob_size + 2
 		message_admins(should_dust ? "[atom_source] has consumed [key_name_admin(consumed_mob)] [ADMIN_JMP(atom_source)]." : "[atom_source] has superheated [key_name_admin(consumed_mob)] [ADMIN_JMP(atom_source)].") // @mod WAS: message_admins("[atom_source] has consumed [key_name_admin(consumed_mob)] [ADMIN_JMP(atom_source)].")
@@ -312,15 +312,15 @@
 				source = atom_source,
 				header = "Polytechnical Difficulties",
 			)
-			consumed_mob.dust(force = TRUE) // @mod ADD - Poly still gets dusted.
-		// @mod ADD START
+			consumed_mob.dust(force = TRUE) // @mod ADDITION - Poly still gets dusted.
+		// @mod ADDITION START
 		else if(!should_dust)
 			var/turf/blast_destination = find_blast_destination(atom_source)
 			if(blast_destination)
 				do_teleport(consumed_mob, blast_destination, no_effects = TRUE, forced = TRUE)
 			consumed_mob.apply_damage(600, BURN, damage_flags = DAMAGE_SPREAD)
 			consumed_mob.become_husk(BURN)
-		// @mod ADD END
+		// @mod ADDITION END
 		if(should_dust) consumed_mob.dust(force = TRUE) // @mod WAS: consumed_mob.dust(force = TRUE)
 		matter_increase += 100 * object_size * 2
 		if(is_clown_job(consumed_mob.mind?.assigned_role))

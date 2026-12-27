@@ -25,7 +25,7 @@
 	members = list()
 	other_atmos_machines = list()
 	require_custom_reconcilation = list()
-	//gas_visuals = list() // @mod REMOVE - Pipe gas visuals removed
+	//gas_visuals = list() // @mod REMOVAL - Pipe gas visuals removed
 	SSair.networks += src
 
 /datum/pipeline/Destroy()
@@ -49,13 +49,13 @@
 	reconcile_air()
 	//Only react if the mix has changed, and don't keep updating if it hasn't
 	update = air.react(src)
-	//CalculateGasmixColor(air) // @mod REMOVE - Pipe gas visuals removed
+	//CalculateGasmixColor(air) // @mod REMOVAL - Pipe gas visuals removed
 
 /datum/pipeline/proc/set_air(datum/gas_mixture/new_air)
 	if(new_air == air)
 		return
 	air = new_air
-	//CalculateGasmixColor(air) // @mod REMOVE - Pipe gas visuals removed
+	//CalculateGasmixColor(air) // @mod REMOVAL - Pipe gas visuals removed
 
 ///Preps a pipeline for rebuilding, insterts it into the rebuild queue
 /datum/pipeline/proc/build_pipeline(obj/machinery/atmospherics/base)
@@ -149,7 +149,7 @@
 	other_airs |= returned_airs
 
 /datum/pipeline/proc/add_member(obj/machinery/atmospherics/reference_device, obj/machinery/atmospherics/device_to_add)
-	update = TRUE // @mod ADD - Reconcile new members even if the network was idle.
+	update = TRUE // @mod ADDITION - Reconcile new members even if the network was idle.
 	if(!istype(reference_device, /obj/machinery/atmospherics/pipe))
 		reference_device.set_pipenet(src, device_to_add)
 		add_machinery_member(reference_device)
@@ -167,11 +167,11 @@
 		if(!members.Find(reference_pipe))
 			members += reference_pipe
 			air.volume += reference_pipe.volume
-			// @mod ADD START - A reconfigured pipe can be holding its share of the old network.
+			// @mod ADDITION START - A reconfigured pipe can be holding its share of the old network.
 			if(reference_pipe.air_temporary)
 				air.merge(reference_pipe.air_temporary)
 				reference_pipe.air_temporary = null
-			// @mod ADD END
+			// @mod ADDITION END
 
 /datum/pipeline/proc/merge(datum/pipeline/parent_pipeline)
 	if(parent_pipeline == src)
@@ -187,10 +187,10 @@
 			require_custom_reconcilation |= reference_component
 	other_atmos_machines |= parent_pipeline.other_atmos_machines
 	other_airs |= parent_pipeline.other_airs
-	// @mod ADD START - Finish visiting its remaining connections.
+	// @mod ADDITION START - Finish visiting its remaining connections.
 	if(parent_pipeline.building)
 		SSair.remove_from_expansion(parent_pipeline, src)
-	// @mod ADD END
+	// @mod ADDITION END
 	parent_pipeline.members.Cut()
 	parent_pipeline.other_atmos_machines.Cut()
 	parent_pipeline.require_custom_reconcilation.Cut()
@@ -201,27 +201,27 @@
 	return
 
 /obj/machinery/atmospherics/pipe/add_member(obj/machinery/atmospherics/considered_device)
-	// @mod ADD START - A neighbor can still be waiting for SSair after a disconnect.
+	// @mod ADDITION START - A neighbor can still be waiting for SSair after a disconnect.
 	if(!parent)
 		SSair.add_to_rebuild_queue(src)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	parent.add_member(considered_device, src)
 
 /obj/machinery/atmospherics/components/add_member(obj/machinery/atmospherics/considered_device)
 	var/datum/pipeline/device_pipeline = return_pipenet(considered_device)
 	if(!device_pipeline)
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		CRASH("null.add_member() called by [type] on [COORD(src)]")
-		*/ // @mod REMOVE END
-		// @mod ADD START - Reconnect this port to the new pipe if it already has a network.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Reconnect this port to the new pipe if it already has a network.
 		var/obj/machinery/atmospherics/pipe/pipe = considered_device
 		if(istype(pipe) && pipe.parent)
 			pipe.parent.add_member(src, pipe)
 		else
 			SSair.add_to_rebuild_queue(src)
 		return
-		// @mod ADD END
+		// @mod ADDITION END
 	device_pipeline.add_member(considered_device, src)
 
 
@@ -242,7 +242,7 @@
 	var/turf_temperature = target.GetTemperature()
 	var/turf_heat_capacity = target.GetHeatCapacity()
 
-	// @mod ADD START
+	// @mod ADDITION START
 	if(target.liquids?.liquid_state >= LIQUID_STATE_FOR_HEAT_EXCHANGERS)
 		turf_temperature = target.liquids.temp
 		turf_heat_capacity = target.liquids.total_reagents * REAGENT_HEAT_CAPACITY
@@ -257,7 +257,7 @@
 		if(!target.liquids.immutable)
 			target.liquids.temp += heat / turf_heat_capacity
 	else
-	// @mod ADD END
+	// @mod ADDITION END
 		if(turf_heat_capacity <= 0 || partial_heat_capacity <= 0)
 			return TRUE
 

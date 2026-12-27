@@ -243,11 +243,11 @@
 		return
 	if(!destination_z || !destination_x || !destination_y || occupant.pulledby || occupant.currently_z_moving)
 		return
-	// @mod ADD START
+	// @mod ADDITION START
 
 	if(SSatoms.initialized == INITIALIZATION_INNEW_MAPLOAD) // we don't want to be transitioning atoms to another z-level while we are still in mapload
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(SSatoms.initialized == INITIALIZATION_INNEW_MAPLOAD) // we don't want to be transitioning atoms to another z-level while we are still in mapload
 		return
@@ -583,13 +583,13 @@
 	else if(lube & WEAK_SLIDE)
 		slide_distance = rand(1, 2)
 
-	// @mod ADD START - Akula species
+	// @mod ADDITION START - Akula species
 	if(HAS_TRAIT(slipper, TRAIT_SLIPPERY))
 		if(!(lube & SLIDE_ICE))
 			lube |= SLIDE
 
 		slide_distance = rand(SLIPPERY_MIN, SLIPPERY_MAX)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/obj/buckled_obj
 	if(slipper.buckled)

@@ -16,7 +16,7 @@
 	///Reference to the paper that's folded up in this paperplane, which we return when unfolded.
 	var/obj/item/paper/internal_paper
 
-	// @mod ADD START - Better paper planes
+	// @mod ADDITION START - Better paper planes
 	/// How long does getting shot in the eyes knock you down for?
 	var/knockdown_duration = 4 SECONDS
 	/// How much eye damage does it deal at minimum on eye impact?
@@ -25,7 +25,7 @@
 	var/impact_eye_damage_higher = 8
 	/// Does it get deleted when hitting anything or landing?
 	var/delete_on_impact = FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/paperplane/syndicate
 	desc = "Paper, masterfully folded in the shape of a plane."

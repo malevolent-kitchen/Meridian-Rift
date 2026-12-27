@@ -7,10 +7,10 @@
 /mob/living/carbon/examine(mob/user)
 	if(HAS_TRAIT(src, TRAIT_UNKNOWN_APPEARANCE) && !isobserver(user) && !user.client?.holder) // @mod WAS - ADMIN_TECH: if(HAS_TRAIT(src, TRAIT_UNKNOWN_APPEARANCE) && !isobserver(user))
 		return list(span_warning("You're struggling to make out any details..."))
-	// @mod ADD START - ADMIN_TECH
+	// @mod ADDITION START - ADMIN_TECH
 	if(HAS_TRAIT(src, TRAIT_ADMIN_STEALTH) && !isobserver(user) && !user.client?.holder)
 		return list(span_warning("That is an administrative technician. You should not acknowledge their presence unless they acknowledge you."))
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/t_He = p_They()
 	var/t_His = p_Their()
@@ -295,7 +295,7 @@
 		. += hud_info
 	if(isobserver(user))
 		. += "<b>Quirks:</b> [get_quirk_string(FALSE, CAT_QUIRK_ALL)]"
-	// @mod ADD START
+	// @mod ADDITION START
 	if(isobserver(user) || user.mind?.can_see_exploitables || user.mind?.has_exploitables_override)
 		var/datum/record/crew/target_records = find_record(get_face_name(get_id_name("")))
 		if(target_records)
@@ -360,7 +360,7 @@
 		if (!isnull(conflict_opt_in_status))
 			var/stringified_optin = GLOB.conflict_opt_in_strings["[conflict_opt_in_status]"]
 			. += span_info("Conflict Opt-In: <b><font color='[GLOB.conflict_opt_in_colors[stringified_optin]]'>[stringified_optin]</font></b>")
-	// @mod ADD END
+	// @mod ADDITION END
 
 	SEND_SIGNAL(src, COMSIG_ATOM_EXAMINE, user, .)
 	if(length(.))
@@ -579,10 +579,10 @@
 		else if(HAS_TRAIT(user, TRAIT_SECURITY_HUD))
 			title = separator_hr("Security Analysis")
 			. += get_sechud_examine_info(user, target_record)
-		// @mod ADD START - EXAMINE RECORDS
+		// @mod ADDITION START - EXAMINE RECORDS
 		if(target_record && length(target_record.past_general_records) > RECORDS_INVISIBLE_THRESHOLD)
 			. += "<a href='byond://?src=[REF(src)];hud=[HAS_TRAIT(user, TRAIT_SECURITY_HUD) ? "s" : "m"];genrecords=1;examine_time=[world.time]'>\[View general records\]</a>"
-		// @mod ADD END - EXAMINE RECORDS
+		// @mod ADDITION END - EXAMINE RECORDS
 
 	// applies the separator correctly without an extra line break
 	if(title && length(.))
@@ -608,10 +608,10 @@
 		. += "\[Record Missing\]"
 	. += "<a href='byond://?src=[REF(src)];hud=m;evaluation=1;examine_time=[world.time]'>\[Medical evaluation\]</a>"
 	. += "<a href='byond://?src=[REF(src)];hud=m;quirk=1;examine_time=[world.time]'>\[See quirks\]</a>"
-	// @mod ADD START - EXAMINE RECORDS
+	// @mod ADDITION START - EXAMINE RECORDS
 	if(target_record && length(target_record.past_medical_records) > RECORDS_INVISIBLE_THRESHOLD)
 		. += "<a href='byond://?src=[REF(src)];hud=m;medrecords=1;examine_time=[world.time]'>\[View medical records\]</a>"
-	// @mod ADD END - EXAMINE RECORDS
+	// @mod ADDITION END - EXAMINE RECORDS
 
 /// Collects information displayed about src when examined by a user with a security HUD.
 /mob/living/carbon/proc/get_sechud_examine_info(mob/living/user, datum/record/crew/target_record)
@@ -634,10 +634,10 @@
 		. += "<a href='byond://?src=[REF(src)];hud=s;add_citation=1;examine_time=[world.time]'>\[Add citation\]</a>\
 			<a href='byond://?src=[REF(src)];hud=s;add_crime=1;examine_time=[world.time]'>\[Add crime\]</a>\
 			<a href='byond://?src=[REF(src)];hud=s;add_note=1;examine_time=[world.time]'>\[Add note\]</a>"
-		// @mod ADD START - EXAMINE RECORDS
+		// @mod ADDITION START - EXAMINE RECORDS
 		if(target_record && length(target_record.past_security_records) > RECORDS_INVISIBLE_THRESHOLD)
 			. += "<a href='byond://?src=[REF(src)];hud=s;secrecords=1;examine_time=[world.time]'>\[View past security records\]</a>"
-		// @mod ADD END - EXAMINE RECORDS
+		// @mod ADDITION END - EXAMINE RECORDS
 
 /mob/living/carbon/human/examine_more(mob/user)
 	. = ..()
@@ -685,16 +685,16 @@
 
 	var/age_text
 	switch(age)
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		if(-INFINITY to 25)
 			age_text = "very young"
-		*/ // @mod REMOVE END
-		// @mod ADD START - AGE EXAMINE
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - AGE EXAMINE
 		if(-INFINITY to 17)
 			age_text = "too young to be here"
 		if(18 to 25)
 			age_text = "a young adult"
-		// @mod ADD END - AGE EXAMINE
+		// @mod ADDITION END - AGE EXAMINE
 		if(26 to 35)
 			age_text = "of adult age"
 		if(36 to 55)

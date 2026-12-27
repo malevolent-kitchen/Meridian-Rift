@@ -283,10 +283,10 @@
 		if(target_cat.body_position == STANDING_UP)
 			if(prob(effectchance * diode.rating))
 				target_cat.visible_message(span_warning("[target_cat] makes a grab for the light!"), span_userdanger("LIGHT!"))
-				/* // @mod REMOVE START - (removes forced felinid movement from laserpointers, also fixes the longstanding windoor negation glitch)
+				/* // @mod REMOVAL START - (removes forced felinid movement from laserpointers, also fixes the longstanding windoor negation glitch)
 				target_cat.Move(targloc, get_dir(target_cat, targloc))
 				log_combat(user, target_cat, "moved with a laser pointer", src)
-				*/ // @mod REMOVE END
+				*/ // @mod REMOVAL END
 			else
 				target_cat.visible_message(span_notice("[target_cat] looks briefly distracted by the light."), span_warning("You're briefly tempted by the shiny light..."))
 		else

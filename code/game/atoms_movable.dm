@@ -104,10 +104,10 @@
 	/// The degree of pressure protection that mobs in list/contents have from the external environment, between 0 and 1
 	var/contents_pressure_protection = 0
 
-	// @mod ADD START
+	// @mod ADDITION START
 	/// Whether a user will face atoms on entering them with a mouse. Despite being a mob variable, it is here for performances
 	var/face_mouse = FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 
 	/// The voice that this movable makes when speaking
 	var/voice
@@ -481,18 +481,18 @@
 			return FALSE
 	if(SEND_SIGNAL(src, COMSIG_CAN_Z_MOVE, start, destination) & COMPONENT_CANT_Z_MOVE)
 		return FALSE
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if(z_move_flags & ZMOVE_FALL_CHECKS && (throwing || (movement_type & (FLYING|FLOATING)) || !has_gravity(start)))
 		return FALSE
-	*/ // @mod REMOVE END
-	// @mod ADD START - Reverse gravity - Only checked throwing, flight and gravity.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Reverse gravity - Only checked throwing, flight and gravity.
 	if(z_move_flags & ZMOVE_FALL_CHECKS)
 		if(throwing || (movement_type & (FLYING|FLOATING)) || !has_gravity(start))
 			return FALSE
 		// Ladders stop falls from either side but allow flight from below.
 		if(direction == UP && !(z_move_flags & ZMOVE_IGNORE_OBSTACLES) && !destination.zPassOut(DOWN))
 			return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	if(z_move_flags & ZMOVE_CAN_FLY_CHECKS && !(movement_type & (FLYING|FLOATING)) && has_gravity(start))
 		if(z_move_flags & ZMOVE_FEEDBACK)
 			if(rider)
@@ -551,12 +551,12 @@
 			set_glide_size(var_value)
 			. = TRUE
 
-		// @mod ADD START - BLOOPER
+		// @mod ADDITION START - BLOOPER
 		if(NAMEOF(src, blooper))
 			if(isfile(var_value))
 				blooper = sound(var_value) //bark() expects vocal_bark to already be a sound datum, for performance reasons. adminbus QoL!
 			. = TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 	if(!isnull(.))
 		datum_flags |= DF_VAR_EDITED
 		return
@@ -722,12 +722,12 @@
 	loc = new_loc
 	Moved(old_loc, direction, TRUE, momentum_change = FALSE)
 
-// @mod ADD START
+// @mod ADDITION START
 /// During turf Exited() and Entered(), loc has changed but Moved() listeners still refer to the old location.
 /atom/movable/proc/get_loc_before_move()
 	return active_movement ? active_movement[ACTIVE_MOVEMENT_OLDLOC] : loc
 
-// @mod ADD END
+// @mod ADDITION END
 /// Finishes a movement of ours that something in its callbacks interrupted with another one.
 /atom/movable/proc/finish_interrupted_movement()
 	var/list/movement = active_movement
@@ -1376,7 +1376,7 @@
 	if (handle_spacemove_grabbing())
 		return TRUE
 
-	if(locate(/obj/structure/spacevine) in range(1, get_turf(src))) // @mod ADD - allow walking when vines are around
+	if(locate(/obj/structure/spacevine) in range(1, get_turf(src))) // @mod ADDITION - allow walking when vines are around
 		return TRUE
 
 	return FALSE

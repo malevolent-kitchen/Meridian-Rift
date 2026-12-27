@@ -2,7 +2,7 @@ import { Section, Stack } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { Rules } from './AntagInfoRules'; // @mod ADD
+import { Rules } from './AntagInfoRules'; // @mod ADDITION
 import { type Objective, ObjectivePrintout } from './common/Objectives';
 
 type Info = {
@@ -21,11 +21,11 @@ export const AntagInfoGeneric = (props) => {
             <Stack.Item textColor="red" fontSize="20px">
               You are the {antag_name}!
             </Stack.Item>
-            {/* @mod ADD START */}
+            {/* @mod ADDITION START */}
             <Stack.Item>
               <Rules />
             </Stack.Item>
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END */}
             <Stack.Item>
               <ObjectivePrintout objectives={objectives} />
             </Stack.Item>

@@ -160,7 +160,7 @@ GAME_VERB_DESC(/mob/living/silicon/ai, announcement_help, "Announcement Help", "
 
 	word = LOWER_TEXT(word)
 
-	// @mod ADD START - Get AI for the vox Type
+	// @mod ADDITION START - Get AI for the vox Type
 	var/turf/ai_turf_as_turf = ai_turf
 	if(!istype(ai_turf_as_turf))
 		return //and prolly throw an error because wtf
@@ -168,13 +168,13 @@ GAME_VERB_DESC(/mob/living/silicon/ai, announcement_help, "Announcement Help", "
 	for(var/mob/living/silicon/ai/found_AI in ai_turf_as_turf.contents)
 		if(istype(found_AI))
 			the_AI = found_AI
-	// @mod ADD END
-	/* // @mod REMOVE START
+	// @mod ADDITION END
+	/* // @mod REMOVAL START
 	if(GLOB.vox_sounds[word])
 
 		var/sound_file = GLOB.vox_sounds[word]
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	var/vox_volume_modifier = 1
 	var/sound_file
 	if(the_AI.get_vox_sounds(the_AI.vox_type)[word])
@@ -187,14 +187,14 @@ GAME_VERB_DESC(/mob/living/silicon/ai, announcement_help, "Announcement Help", "
 				vox_volume_modifier = 0.75
 			if(VOX_MIL)
 				vox_volume_modifier = 0.50 // My poor ears...
-	// @mod ADD END
+	// @mod ADDITION END
 
 	// If there is no single listener, broadcast to everyone in the same z level
 		if(!only_listener)
 			// Play voice for all mobs in the z level
 			for(var/mob/player_mob as anything in GLOB.player_list)
 				var/pref_volume = safe_read_pref(player_mob.client, /datum/preference/numeric/volume/sound_ai_vox)
-				pref_volume *= vox_volume_modifier // @mod ADD
+				pref_volume *= vox_volume_modifier // @mod ADDITION
 				if(HAS_TRAIT(player_mob, TRAIT_DEAF) || !pref_volume)
 					continue
 

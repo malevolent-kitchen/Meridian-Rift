@@ -57,7 +57,7 @@
 		parts[zone] = get_bodypart(zone)
 	return parts
 
-// @mod ADD START - A carbon reads each limb from its cache, without a get_bodypart() call per zone
+// @mod ADDITION START - A carbon reads each limb from its cache, without a get_bodypart() call per zone
 /mob/living/carbon/get_bodyparts_by_zones()
 	var/list/parts = list()
 	for(var/zone in get_all_limbs())
@@ -65,7 +65,7 @@
 		parts[zone] = real_bodypart_cache[zone]
 	return parts
 
-// @mod ADD END
+// @mod ADDITION END
 /// Replaces a single limb and deletes the old one if there was one
 /mob/living/carbon/proc/del_and_replace_bodypart(obj/item/bodypart/new_limb, special)
 	var/obj/item/bodypart/old_limb = get_bodypart(new_limb.body_zone)
@@ -290,10 +290,10 @@
 			all_overlay_flags |= organ.external_bodyshapes
 		all_overlay_flags |= limb.bodyshape
 
-	/* // @mod REMOVE START - On TG, HIDESNOUT means the snout should not exist period, whereas we use it to hide the snout from rendering and poking out from snouted icons
+	/* // @mod REMOVAL START - On TG, HIDESNOUT means the snout should not exist period, whereas we use it to hide the snout from rendering and poking out from snouted icons
 	if(obscured_slots & HIDESNOUT)
 		all_overlay_flags &= ~BODYSHAPE_SNOUTED
-	*/ // @mod REMOVE END - For us bodyshape must remain the anatomical truth in this case, or snouted helmets will be wrongly affected by masks that 'hide' snouts.
+	*/ // @mod REMOVAL END - For us bodyshape must remain the anatomical truth in this case, or snouted helmets will be wrongly affected by masks that 'hide' snouts.
 
 	bodyshape = all_overlay_flags
 

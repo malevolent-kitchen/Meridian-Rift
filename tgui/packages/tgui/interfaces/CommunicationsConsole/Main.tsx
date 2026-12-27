@@ -20,11 +20,11 @@ export function PageMain(props) {
     canSendToSectors,
     canSetAlertLevel,
     canToggleEmergencyAccess,
-    canToggleEngineeringOverride, // @mod ADD - Engineering Override
+    canToggleEngineeringOverride, // @mod ADDITION - Engineering Override
     emagged,
     syndicate,
     emergencyAccess,
-    engineeringOverride, // @mod ADD - Engineering Override
+    engineeringOverride, // @mod ADDITION - Engineering Override
     importantActionReady,
     sectors,
     shuttleCalled,
@@ -108,7 +108,7 @@ export function PageMain(props) {
                 alertLevel="blue"
                 onClick={() => setNewAlertLevel('blue')}
               />
-              {/* @mod ADD START - Alerts */}
+              {/* @mod ADDITION START - Alerts */}
               <AlertButton
                 alertLevel="violet"
                 onClick={() => setNewAlertLevel('violet')}
@@ -123,7 +123,7 @@ export function PageMain(props) {
                 alertLevel="amber"
                 onClick={() => setNewAlertLevel('amber')}
               />
-              {/* @mod ADD END - Alerts */}
+              {/* @mod ADDITION END - Alerts */}
             </Flex.Item>
           </Flex>
         </Section>
@@ -151,7 +151,7 @@ export function PageMain(props) {
               Access
             </Button.Confirm>
           )}
-          {/* @mod ADD START - Engineering Override */}
+          {/* @mod ADDITION START - Engineering Override */}
           {!!canToggleEngineeringOverride && (
             <Button.Confirm
               icon="wrench"
@@ -163,7 +163,7 @@ export function PageMain(props) {
               Access
             </Button.Confirm>
           )}
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
           {!syndicate && (
             <Button
               icon="desktop"
@@ -223,7 +223,7 @@ export function PageMain(props) {
               Restore Backup Routing Data
             </Button>
           )}
-          {/* @mod ADD START */}
+          {/* @mod ADDITION START */}
           {!!canMessageAssociates && (
             <Button
               icon="bullhorn"
@@ -254,7 +254,7 @@ export function PageMain(props) {
               Place an Order with Dogginos Pizza
             </Button>
           )}
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
         </Flex>
       </Section>
 

@@ -135,14 +135,14 @@ ADMIN_VERB(shuttle_panel, R_ADMIN, "Shuttle Manipulator", "Opens the shuttle man
 /obj/docking_port/mobile/proc/admin_fly_shuttle(mob/user)
 	var/list/options = list()
 
-	options += "-----COMPATABLE DOCKS:" // @mod ADD
+	options += "-----COMPATABLE DOCKS:" // @mod ADDITION
 	for(var/port in SSshuttle.stationary_docking_ports)
 		if (istype(port, /obj/docking_port/stationary/transit))
 			continue  // please don't do this
 		var/obj/docking_port/stationary/S = port
 		if (canDock(S) == SHUTTLE_CAN_DOCK)
 			options[S.name || S.shuttle_id] = S
-	// @mod ADD START
+	// @mod ADDITION START
 	options += "-----INCOMPATABLE DOCKS:" //I WILL CRASH THIS SHIP WITH NO SURVIVORS!
 	for(var/port in SSshuttle.stationary_docking_ports)
 		if (istype(port, /obj/docking_port/stationary/transit))
@@ -150,7 +150,7 @@ ADMIN_VERB(shuttle_panel, R_ADMIN, "Shuttle Manipulator", "Opens the shuttle man
 		var/obj/docking_port/stationary/S = port
 		if(!(canDock(S) == SHUTTLE_CAN_DOCK))
 			options[S.name || S.shuttle_id] = S
-	// @mod ADD END
+	// @mod ADDITION END
 
 	options += "--------"
 	options += "Infinite Transit"
@@ -180,7 +180,7 @@ ADMIN_VERB(shuttle_panel, R_ADMIN, "Shuttle Manipulator", "Opens the shuttle man
 		else
 			if(options[selection])
 				request(options[selection], TRUE) // @mod WAS: request(options[selection])
-				message_admins("[user.ckey] has admin FORCED [name || shuttle_id] to dock at [options[selection]], this is ignoring all safety measures.") // @mod ADD
+				message_admins("[user.ckey] has admin FORCED [name || shuttle_id] to dock at [options[selection]], this is ignoring all safety measures.") // @mod ADDITION
 
 /obj/docking_port/mobile/emergency/admin_fly_shuttle(mob/user)
 	return  // use the existing verbs for this

@@ -4,7 +4,7 @@
  * @license MIT
  */
 
-import type { ComponentProps } from 'react'; // @mod ADD - MERIDIAN_UI
+import type { ComponentProps } from 'react'; // @mod ADDITION - MERIDIAN_UI
 import { Box, Button } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 

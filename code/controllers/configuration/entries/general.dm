@@ -125,7 +125,7 @@
 /// log attack messages
 /datum/config_entry/flag/log_attack
 
-/datum/config_entry/flag/log_subtler // log subtler emotes // @mod ADD
+/datum/config_entry/flag/log_subtler // log subtler emotes // @mod ADDITION
 
 /// log emotes
 /datum/config_entry/flag/log_emote

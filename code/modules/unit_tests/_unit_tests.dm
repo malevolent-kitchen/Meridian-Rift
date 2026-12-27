@@ -73,14 +73,14 @@
 #define UNIT_TEST_FOCUS (1<<0)
 /// This unit test only runs on specially designated unit test maps (Should only ever be one).
 #define UNIT_TEST_DEBUG_MAP_ONLY (1<<1)
-// @mod ADD START - Choose which builds run a test in CI
+// @mod ADDITION START - Choose which builds run a test in CI
 /// Run in regular CI on the primary test map or its designated fallback.
 #define UNIT_TEST_NORMAL_BUILD_ONLY (1<<2)
 /// In CI, this unit test only runs on the build with proc optimizations, which is the one TGS deploys
 #define UNIT_TEST_OPTIMIZED_BUILD_ONLY (1<<3)
 /// Keep simulations and diagnostics without assertions available locally.
 #define UNIT_TEST_LOCAL_ONLY (1<<4)
-// @mod ADD END
+// @mod ADDITION END
 
 #define UNIT_TEST_BASIC (UNIT_TEST_DEBUG_MAP_ONLY)
 #define UNIT_TEST_MAP_TEST (NONE)
@@ -108,11 +108,11 @@
 /// Helper to allocate a new object with the implied type (the type of the variable it's assigned to) in the corner of the test room
 #define EASY_ALLOCATE(arguments...) allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left, ##arguments)
 
-// @mod ADD START - BUG_REPORTING
+// @mod ADDITION START - BUG_REPORTING
 // This module owns these includes in the generated block below.
 // Keep ownership comments outside it for Dream Maker and ticked-file enforcement.
 // ~nova\tgui_say_cut.dm
-// @mod ADD END - BUG_REPORTING
+// @mod ADDITION END - BUG_REPORTING
 // BEGIN_INCLUDE
 #include "aas_configs.dm"
 #include "abductor_baton_spell.dm"
@@ -390,14 +390,14 @@
 #include "unit_test.dm"
 #include "verify_config_tags.dm"
 #include "verify_emoji_names.dm"
-// @mod ADD START
+// @mod ADDITION START
 #include "vinde.dm"
-// @mod ADD END
+// @mod ADDITION END
 #include "wallmount.dm"
 #include "washing.dm"
 #include "weird_food.dm"
 #include "wizard_loadout.dm"
-// @mod ADD START
+// @mod ADDITION START
 #include "~nova\accessory_layers.dm"
 #include "~nova\adult_items_kill_switch.dm"
 #include "~nova\ai_movement.dm"
@@ -522,9 +522,9 @@
 #include "~nova\graffiti\placement.dm"
 #include "~nova\graffiti\poster.dm"
 #include "~nova\graffiti\workspace.dm"
-// @mod ADD END
+// @mod ADDITION END
 // END_INCLUDE
-// @mod ADD START - Temporarily disabled: the unit test build hits the var cap. Also listed in forbidden_includes in tools/ticked_file_enforcement/schemas/unit_tests.json
+// @mod ADDITION START - Temporarily disabled: the unit test build hits the var cap. Also listed in forbidden_includes in tools/ticked_file_enforcement/schemas/unit_tests.json
 //#include "~nova\body_marking_content.dm"
 //#include "~nova\body_marking_features.dm"
 //#include "~nova\body_marking_fixes.dm"
@@ -541,7 +541,7 @@
 //#include "~nova\custom_sprites\appendages.dm"
 //#include "~nova\custom_sprites\hardening.dm"
 //#include "~nova\custom_sprites\salon.dm"
-// @mod ADD END
+// @mod ADDITION END
 #ifdef REFERENCE_TRACKING_DEBUG //Don't try and parse this file if ref tracking isn't turned on. IE: don't parse ref tracking please mr linter
 #include "find_reference_sanity.dm"
 #endif

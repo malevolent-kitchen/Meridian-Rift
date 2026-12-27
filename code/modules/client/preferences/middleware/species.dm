@@ -3,10 +3,10 @@
 
 /datum/preference_middleware/species/get_ui_assets()
 	return list(
-		// get_asset_datum(/datum/asset/spritesheet_batched/species), // @mod REMOVE - The species page asks for its sprites when it opens, from /datum/preference_middleware/species_page.
+		// get_asset_datum(/datum/asset/spritesheet_batched/species), // @mod REMOVAL - The species page asks for its sprites when it opens, from /datum/preference_middleware/species_page.
 	)
 
-/* // @mod REMOVE START - The species page draws whole bodies from /datum/asset/spritesheet_batched/species_full.
+/* // @mod REMOVAL START - The species page draws whole bodies from /datum/asset/spritesheet_batched/species_full.
 /datum/asset/spritesheet_batched/species
 	name = "species"
 	early = TRUE
@@ -24,8 +24,8 @@
 		dummy_icon.scale(64, 64)
 		dummy_icon.crop(15, 64 - 31, 15 + 31, 64)
 		dummy_icon.scale(64, 64)
-		dummy.dna.species.preview_icon_after_effects(dummy_icon, dummy) // @mod ADD
+		dummy.dna.species.preview_icon_after_effects(dummy_icon, dummy) // @mod ADDITION
 		insert_icon(sanitize_css_class_name(initial(species_type.name)), dummy_icon)
 
 		SSatoms.prepare_deletion(dummy)
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END

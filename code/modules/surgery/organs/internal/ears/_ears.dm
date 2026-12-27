@@ -152,7 +152,7 @@
 
 	restyle_flags = EXTERNAL_RESTYLE_FLESH
 
-	//dna_block = /datum/dna_block/feature/accessory/ears // @mod REMOVE - Customization - We have our own system to handle DNA.
+	//dna_block = /datum/dna_block/feature/accessory/ears // @mod REMOVAL - Customization - We have our own system to handle DNA.
 
 	bodypart_overlay = /datum/bodypart_overlay/mutant/cat_ears
 
@@ -170,10 +170,10 @@
 	/// Layer upon which we add the inner ears overlay
 	var/inner_layer = list(EXTERNAL_FRONT)
 
-/* // @mod REMOVE START - No.
+/* // @mod REMOVAL START - No.
 /datum/bodypart_overlay/mutant/cat_ears/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
 	return ..() && !(bodypart_owner.owner?.obscured_slots & HIDEHAIR)
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/bodypart_overlay/mutant/cat_ears/get_image(obj/item/bodypart/limb, layer_index, layer_real)
 	var/mutable_appearance/base_ears = ..()
@@ -253,9 +253,9 @@
 	if(!(layer_index in inner_layer))
 		return ..()
 	var/list/all_images = ..()
-	//var/mutable_appearance/ear_holder = all_images[1] // @mod REMOVE - Our ear overlays are done differently, see /datum/bodypart_overlay/mutant/get_images()
+	//var/mutable_appearance/ear_holder = all_images[1] // @mod REMOVAL - Our ear overlays are done differently, see /datum/bodypart_overlay/mutant/get_images()
 	var/mutable_appearance/inner = all_images[2] // @mod WAS: var/mutable_appearance/inner = ear_holder.overlays[2]
-	inner.color = inner_color // @mod ADD - We do not actually call get_image, instead we call get_singular_image(). This works fine here though.
+	inner.color = inner_color // @mod ADDITION - We do not actually call get_image, instead we call get_singular_image(). This works fine here though.
 	var/mutable_appearance/emissive_overlay = emissive_appearance(inner.icon, inner.icon_state, limb, layer = inner.layer, alpha = inner.alpha * 0.75)
 	all_images[emissive_overlay] = LIMB_OVERLAY_META
 	return all_images

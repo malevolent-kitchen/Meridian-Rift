@@ -619,7 +619,7 @@ Moving interrupts
 	update_content_planes()
 	update_appearance()
 
-/* // @mod REMOVE START - MULTIZ_OVERLAYS
+/* // @mod REMOVAL START - MULTIZ_OVERLAYS
 /obj/structure/statue/custom/on_changed_z_level(turf/old_turf, turf/new_turf, same_z_layer, notify_contents)
 	if(same_z_layer)
 		return ..()
@@ -635,8 +635,8 @@ Moving interrupts
 	var/list/created = update_appearance_planes(list(content_ma), GET_TURF_PLANE_OFFSET(our_turf))
 	content_ma = created[1]
 
-*/ // @mod REMOVE END
-// @mod ADD START - MULTIZ_OVERLAYS
+*/ // @mod REMOVAL END
+// @mod ADDITION START - MULTIZ_OVERLAYS
 /obj/structure/statue/custom/on_changed_z_level(turf/old_turf, turf/new_turf, same_z_layer, notify_contents)
 	if(!same_z_layer)
 		update_content_planes()
@@ -649,7 +649,7 @@ Moving interrupts
 	var/turf/our_turf = get_turf(src)
 	content_ma = offset_overlay_tree(content_ma.appearance, GET_TURF_PLANE_OFFSET(our_turf)) || content_ma
 
-// @mod ADD END
+// @mod ADDITION END
 /obj/structure/statue/custom/update_overlays()
 	. = ..()
 	if(content_ma)

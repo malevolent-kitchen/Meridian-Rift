@@ -644,7 +644,7 @@ Basically, we fill the time between now and 2s from now with hands based off the
 			/datum/brain_trauma/special/honorbound, // Designed to be chaplain exclusive
 			/datum/brain_trauma/voided, // Voidwalker exclusive and more of a magical status effect than a trauma
 		)
-		forbiddentraumas += typesof(/datum/brain_trauma/very_special) // @mod ADD - No very special (lewd) quirks gained by inverse neurine
+		forbiddentraumas += typesof(/datum/brain_trauma/very_special) // @mod ADDITION - No very special (lewd) quirks gained by inverse neurine
 
 		// Do give out these traumas but not any of their subtypes, usually because the trauma replaces itself with a subtype
 		var/list/forbiddensubtypes = list(
@@ -1216,15 +1216,15 @@ Basically, we fill the time between now and 2s from now with hands based off the
 	return ..()
 
 /datum/reagent/inverse/colorful_reagent/Destroy()
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	LAZYREMOVE(SSticker.round_end_events, color_callback)
 	color_callback = null
-	*/ // @mod REMOVE END
-	// @mod ADD START - Cancel the pending OnRoundstart callback before it can retain the reagent.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Cancel the pending OnRoundstart callback before it can retain the reagent.
 	if(color_callback)
 		LAZYREMOVE(SSticker.round_start_events, color_callback)
 		color_callback = null
-	// @mod ADD END
+	// @mod ADDITION END
 	return ..()
 
 /datum/reagent/inverse/colorful_reagent/overdose_start(mob/living/affected_mob)

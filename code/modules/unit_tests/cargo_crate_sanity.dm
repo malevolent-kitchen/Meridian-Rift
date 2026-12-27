@@ -4,7 +4,7 @@
  */
 
 /datum/unit_test/cargo_crate_sanity
-	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // @mod ADD - Run the full catalog once in CI
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // @mod ADDITION - Run the full catalog once in CI
 
 /datum/unit_test/cargo_crate_sanity/Run()
 
@@ -39,7 +39,7 @@
 			stuff = null
 
 		qdel(results)
-		qdel(crate_type) // @mod ADD - Don't leave hundreds of crates on one turf
+		qdel(crate_type) // @mod ADDITION - Don't leave hundreds of crates on one turf
 		results =  null
 		new_crate = null
 		minimum_cost = null

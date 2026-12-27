@@ -35,7 +35,7 @@
 
 /datum/element/footstep_override/Detach(atom/movable/source)
 	UnregisterSignal(source, COMSIG_MOVABLE_MOVED)
-	var/atom/location = source.get_loc_before_move() // @mod ADD
+	var/atom/location = source.get_loc_before_move() // @mod ADDITION
 	if(isturf(location)) // @mod WAS: if(isturf(source.loc))
 		vacate_turf(source, location) // @mod WAS: vacate_turf(source, source.loc)
 	return ..()

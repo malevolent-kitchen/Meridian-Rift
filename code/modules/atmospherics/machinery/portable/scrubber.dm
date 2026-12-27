@@ -92,14 +92,14 @@
 	if(isopenturf(epicentre))
 		if(scrub(epicentre.return_air()))
 			epicentre.air_update_turf(FALSE, FALSE)
-	var/list/turfs_to_scrub = epicentre.get_atmos_adjacent_turfs(alldir = TRUE) // @mod ADD
+	var/list/turfs_to_scrub = epicentre.get_atmos_adjacent_turfs(alldir = TRUE) // @mod ADDITION
 	for(var/turf/open/openturf as anything in turfs_to_scrub) // @mod WAS: for(var/turf/open/openturf as anything in epicentre.get_atmos_adjacent_turfs(alldir = TRUE))
 		if(scrub(openturf.return_air()))
 			openturf.air_update_turf(FALSE, FALSE)
-		// @mod ADD START
+		// @mod ADDITION START
 		if(openturf.pollution)
 			openturf.pollution.scrub_amount(POLLUTION_HEIGHT_DIVISOR)
-		// @mod ADD END
+		// @mod ADDITION END
 	return ..()
 
 /**

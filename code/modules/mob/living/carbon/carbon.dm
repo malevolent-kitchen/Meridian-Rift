@@ -126,7 +126,7 @@
 		balloon_alert_to_viewers("tourniquet removed")
 		usr.put_in_hands(tourniquet)
 		return
-	// @mod ADD START - Copy above tourniquet code for gauze
+	// @mod ADDITION START - Copy above tourniquet code for gauze
 	if(href_list["remove_gauze"])
 		var/obj/item/bodypart/limb = locate(href_list["remove_gauze"]) in bodyparts
 		var/mob/living/patient = limb?.owner
@@ -144,7 +144,7 @@
 		if(gotten && !usr.put_in_hands(gotten))
 			gotten.forceMove(get_turf(usr))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(href_list["gauze_limb"])
 		var/obj/item/bodypart/gauzed = locate(href_list["gauze_limb"]) in bodyparts
@@ -730,19 +730,19 @@
 		return FALSE
 	if(!HAS_TRAIT(src, TRAIT_BRAINLESS_CARBON) && !get_organ_by_type(/obj/item/organ/brain))
 		return FALSE
-// @mod ADD START - DNR TRAIT
+// @mod ADDITION START - DNR TRAIT
 	if(HAS_TRAIT(src, TRAIT_DNR))
 		return FALSE
-// @mod ADD END - DNR TRAIT
+// @mod ADDITION END - DNR TRAIT
 
 	return ..()
 
 /mob/living/carbon/proc/can_defib()
 	SHOULD_BE_PURE(TRUE)
-	// @mod ADD START - DNR TRAIT
+	// @mod ADDITION START - DNR TRAIT
 	if(HAS_TRAIT(src, TRAIT_DNR)) //This is also added when a ghost DNR's!
 		return DEFIB_FAIL_DNR
-	// @mod ADD END - DNR TRAIT
+	// @mod ADDITION END - DNR TRAIT
 	if (HAS_TRAIT(src, TRAIT_SUICIDED))
 		return DEFIB_FAIL_SUICIDE
 
@@ -1166,14 +1166,14 @@
 	else if (buckled && buckled.buckle_lying != NO_BUCKLE_LYING)
 		set_lying_angle(buckled.buckle_lying)
 	else
-		// @mod ADD START
+		// @mod ADDITION START
 		if(dir == WEST)
 			set_lying_angle(LYING_ANGLE_WEST)
 			return
 		else if(dir == EAST)
 			set_lying_angle(LYING_ANGLE_EAST)
 			return
-		// @mod ADD END
+		// @mod ADDITION END
 		set_lying_angle(pick(LYING_ANGLE_EAST, LYING_ANGLE_WEST))
 
 /mob/living/carbon/vv_edit_var(var_name, var_value)

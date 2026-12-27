@@ -9,7 +9,7 @@
 		/obj/item/radio,
 		/obj/item/melee/sickly_blade/lock,
 		/obj/item/reagent_containers/cup/soda_cans,
-		/obj/item/construction/plumbing, // @mod ADD
+		/obj/item/construction/plumbing, // @mod ADDITION
 	))
 
 ///Medical belt
@@ -76,14 +76,14 @@
 		/obj/item/tank/internals/emergency_oxygen,
 		/obj/item/tourniquet,
 		/obj/item/wrench/medical,
-		// @mod ADD START
+		// @mod ADDITION START
 		/obj/item/clothing/suit/toggle/labcoat/nova/surgical_gown,
 		/obj/item/hypospray/mkii,
 		/obj/item/storage/hypospraykit,
 		/obj/item/reagent_containers/cup/vial,
 		/obj/item/weaponcell/medical,
 		/obj/item/handheld_soulcatcher,
-		// @mod ADD END
+		// @mod ADDITION END
 	))
 
 ///Security belt
@@ -112,11 +112,11 @@
 		/obj/item/reagent_containers/spray/pepper,
 		/obj/item/restraints/handcuffs,
 		/obj/item/restraints/legcuffs/bola,
-		// @mod ADD START
+		// @mod ADDITION START
 		/obj/item/gun,
 		/obj/item/clothing/mask/whistle,
 		/obj/item/stock_parts/power_store/cell/microfusion,
-		// @mod ADD END
+		// @mod ADDITION END
 	))
 
 ///Webbing security belt
@@ -263,11 +263,11 @@
 		/obj/item/reagent_containers/spray,
 		/obj/item/soap,
 		/obj/item/wirebrush,
-		// @mod ADD START
+		// @mod ADDITION START
 		/obj/item/mop,
 		/obj/item/mop/advanced,
 		/obj/item/reagent_containers/cup/bucket,
-		// @mod ADD END
+		// @mod ADDITION END
 	))
 
 ///Bandolier belt

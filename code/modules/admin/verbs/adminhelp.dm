@@ -110,11 +110,11 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 		L[++L.len] = list("Disconnected:", "[astatclick.update("[num_disconnected]")]", null, REF(astatclick))
 	L[++L.len] = list("Closed Tickets:", "[cstatclick.update("[closed_tickets.len]")]", null, REF(cstatclick))
 	L[++L.len] = list("Resolved Tickets:", "[rstatclick.update("[resolved_tickets.len]")]", null, REF(rstatclick))
-	// @mod ADD START
+	// @mod ADDITION START
 	if(LAZYLEN(SSopposing_force.submitted_applications))
 		for(var/datum/opposing_force/opposing_force as anything in SSopposing_force.submitted_applications)
 			L[++L.len] = list("[opposing_force.handling_admin ? "H-[opposing_force.handling_admin]. " : ""]OPFOR:", "[opposing_force.stat_button.update(" [opposing_force.ckey] ")]", null, REF(opposing_force.stat_button))
-	// @mod ADD END
+	// @mod ADDITION END
 	return L
 
 //Reassociate still open ticket if one exists
@@ -220,17 +220,17 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 		qdel(src)
 		return
 
-	// @mod ADD START
+	// @mod ADDITION START
 	if(admin_C && is_bwoink)
 		handler = "[admin_C.ckey]"
-	// @mod ADD END
+	// @mod ADDITION END
 
 	id = ++ticket_counter
 	opened_at = world.time
 
 	name = copytext_char(msg, 1, 100)
 
-	full_text = msg // @mod ADD - Adminhelps into mentorhelps converting.
+	full_text = msg // @mod ADDITION - Adminhelps into mentorhelps converting.
 
 	set_initiator(C)
 
@@ -248,7 +248,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	ticket_interactions = list()
 	player_interactions = list()
 
-	addtimer(CALLBACK(src, PROC_REF(add_to_ping_ss), 2 MINUTES)) // @mod ADD - Ticket Ping | this is not responsible for the notification itself, but only for adding the ticket to the list of those to notify.
+	addtimer(CALLBACK(src, PROC_REF(add_to_ping_ss), 2 MINUTES)) // @mod ADDITION - Ticket Ping | this is not responsible for the notification itself, but only for adding the ticket to the list of those to notify.
 	if(is_bwoink)
 		AddInteraction("<font color='blue'>[key_name_admin(usr)] PM'd [LinkedReplyName()]</font>", player_message = "<font color='blue'>[key_name_admin(usr, include_name = FALSE)] PM'd [LinkedReplyName()]</font>")
 		message_admins("<font color='blue'>Ticket [TicketHref("#[id]")] created</font>")
@@ -509,12 +509,12 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 /datum/admin_help/proc/Close(key_name = key_name_admin(usr), silent = FALSE)
 	if(state != AHELP_ACTIVE)
 		return
-	// @mod ADD START - ADMIN
+	// @mod ADDITION START - ADMIN
 	if(handler && handler != usr.ckey)
 		var/response = tgui_alert(usr, "This ticket is already being handled by [handler]. Do you want to continue?", "Ticket already assigned", list("Yes", "No"))
 		if(!response || response == "No")
 			return
-	// @mod ADD END
+	// @mod ADDITION END
 	RemoveActive()
 	state = AHELP_CLOSED
 	GLOB.ahelp_tickets.ListInsert(src)
@@ -530,23 +530,23 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 /datum/admin_help/proc/Resolve(key_name = key_name_admin(usr), silent = FALSE)
 	if(state != AHELP_ACTIVE)
 		return
-	// @mod ADD START - ADMIN
+	// @mod ADDITION START - ADMIN
 	if(handler && handler != usr.ckey)
 		var/response = tgui_alert(usr, "This ticket is already being handled by [handler]. Do you want to continue?", "Ticket already assigned", list("Yes", "No"))
 		if(!response || response == "No")
 			return
-	// @mod ADD END
+	// @mod ADDITION END
 	RemoveActive()
 	state = AHELP_RESOLVED
 	GLOB.ahelp_tickets.ListInsert(src)
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	addtimer(CALLBACK(initiator, TYPE_PROC_REF(/client, giveadminhelpverb)), 5 SECONDS)
-	*/ // @mod REMOVE END
-	// @mod ADD START - Logout clears the ticket's client.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Logout clears the ticket's client.
 	if(initiator)
 		addtimer(CALLBACK(initiator, TYPE_PROC_REF(/client, giveadminhelpverb)), 5 SECONDS)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	AddInteraction("<font color='green'>Resolved by [key_name].</font>", player_message = "<font color='green'>Ticket resolved!</font>")
 	to_chat(initiator, span_adminhelp("Your ticket has been resolved by an admin. The Adminhelp verb will be returned to you shortly."), confidential = TRUE)
@@ -561,12 +561,12 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 /datum/admin_help/proc/Reject(key_name = key_name_admin(usr))
 	if(state != AHELP_ACTIVE)
 		return
-	// @mod ADD START - ADMIN
+	// @mod ADDITION START - ADMIN
 	if(handler && handler != usr.ckey)
 		var/response = tgui_alert(usr, "This ticket is already being handled by [handler]. Do you want to continue?", "Ticket already assigned", list("Yes", "No"))
 		if(!response || response == "No")
 			return
-	// @mod ADD END
+	// @mod ADDITION END
 	if(initiator)
 		initiator.giveadminhelpverb()
 
@@ -588,12 +588,12 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 /datum/admin_help/proc/ICIssue(key_name = key_name_admin(usr))
 	if(state != AHELP_ACTIVE)
 		return
-	// @mod ADD START - ADMIN
+	// @mod ADDITION START - ADMIN
 	if(handler && handler != usr.ckey)
 		var/response = tgui_alert(usr, "This ticket is already being handled by [handler]. Do you want to continue?", "Ticket already assigned", list("Yes", "No"))
 		if(!response || response == "No")
 			return
-	// @mod ADD END
+	// @mod ADDITION END
 	var/msg = "<font color='red' size='4'><b>- AdminHelp marked as IC issue! -</b></font><br>"
 	msg += "<font color='red'>Your issue has been determined by an administrator to be an in character issue and does NOT require administrator intervention at this time. For further resolution you should pursue options that are in character.</font>"
 
@@ -694,10 +694,10 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 		if("reject")
 			Reject()
 		if("reply")
-			// @mod ADD START - ADMIN HANDLE
+			// @mod ADDITION START - ADMIN HANDLE
 			if(handle_issue())
 				usr?.client.cmd_ahelp_reply(initiator)
-			// @mod ADD END
+			// @mod ADDITION END
 		if("icissue")
 			ICIssue()
 		if("close")
@@ -706,7 +706,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 			Resolve()
 		if("reopen")
 			Reopen()
-		// @mod ADD START
+		// @mod ADDITION START
 		if("handle_issue")
 			handle_issue()
 		if("pingmute")
@@ -717,7 +717,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 			log_admin_private(msg)
 		if("convert")
 			convert_to_mentorhelp()
-		// @mod ADD END
+		// @mod ADDITION END
 
 /datum/admin_help/proc/player_ticket_panel()
 	var/list/dat = list("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>Player Ticket</title></head>")

@@ -26,10 +26,10 @@
 			product_to_category[product_key] = category
 
 	for(var/typepath in productlist)
-		// @mod ADD START
+		// @mod ADDITION START
 		if(is_type_in_typecache(typepath, excluded_products))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		var/amount = productlist[typepath]
 
 		var/obj/item/temp = typepath

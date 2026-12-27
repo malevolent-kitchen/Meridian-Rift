@@ -60,7 +60,7 @@
 #define LIMB_COLOR_ATOM_COLOR 40
 /// Voidwalker effect color priority
 #define LIMB_COLOR_VOIDWALKER_CURSE 50
-#define LIMB_COLOR_SYNTH 100 // @mod ADD - High priority
+#define LIMB_COLOR_SYNTH 100 // @mod ADDITION - High priority
 
 // Overlay priorities
 #define BODYPART_OVERLAY_FISH_INFUSION 1

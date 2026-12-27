@@ -27,12 +27,12 @@
 		return FALSE
 	if(/datum/quirk/spacer_born::name in preferences.all_quirks)
 		return FALSE
-	// @mod ADD START - dwarves manually set their own height
+	// @mod ADDITION START - dwarves manually set their own height
 	var/species_type = preferences.read_preference(/datum/preference/choiced/species)
 	var/datum/species/current_species = GLOB.species_prototypes[species_type]
 	if(istype(current_species, /datum/species/dwarf))
 		return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	return ..()
 
 /datum/preference/choiced/mob_height/create_default_value(datum/preferences/preferences)

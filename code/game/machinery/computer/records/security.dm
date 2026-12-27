@@ -123,7 +123,7 @@
 
 		records += list(list(
 			age = target.age,
-			chrono_age = target.chrono_age, // @mod ADD - Chronological age
+			chrono_age = target.chrono_age, // @mod ADDITION - Chronological age
 			citations = citations,
 			crew_ref = REF(target),
 			crimes = crimes,
@@ -136,10 +136,10 @@
 			trim = target.trim,
 			job_icon = SSjob.get_job(target.trim)?.tgui_icon,
 			wanted_status = target.wanted_status,
-			// @mod ADD START - RP Records
+			// @mod ADDITION START - RP Records
 			past_general_records = target.past_general_records,
 			past_security_records = target.past_security_records,
-			// @mod ADD END
+			// @mod ADDITION END
 		))
 
 	data["records"] = records
@@ -150,7 +150,7 @@
 	var/list/data = list()
 	data["min_age"] = AGE_MIN
 	data["max_age"] = AGE_MAX
-	data["max_chrono_age"] = AGE_CHRONO_MAX // @mod ADD - Chronological age
+	data["max_chrono_age"] = AGE_CHRONO_MAX // @mod ADDITION - Chronological age
 	return data
 
 /obj/machinery/computer/records/security/ui_act(action, list/params, datum/tgui/ui)
@@ -383,12 +383,12 @@
 			printable = wanted_poster
 
 		if("rapsheet")
-			/* // @mod REMOVE START - REMOVE CRIMES REQUIREMENT FOR PRINTING RECORDS
+			/* // @mod REMOVAL START - REMOVE CRIMES REQUIREMENT FOR PRINTING RECORDS
 			var/list/crimes = target.crimes
 			if(!length(crimes))
 				balloon_alert(user, "no crimes")
 				return FALSE
-			*/ // @mod REMOVE END
+			*/ // @mod REMOVAL END
 
 			var/obj/item/paper/rapsheet = target.get_rapsheet(input_alias, input_header, input_description)
 			printable = rapsheet

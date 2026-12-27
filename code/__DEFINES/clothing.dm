@@ -68,7 +68,7 @@
 #define GMESSENGER "Grey Messenger Bag"
 /// Backpack type: Leather satchel
 #define LSATCHEL "Leather Satchel"
-// @mod ADD START - Adds tpacks, tiny backpacks
+// @mod ADDITION START - Adds tpacks, tiny backpacks
 /// Backpack type: Belt pack
 #define TPACKB "Beltpack"
 /// Backpack type: Waist pack
@@ -79,7 +79,7 @@
 #define UDCPACK "U.D.C"
 /// Backpack type: Large Gun Case
 #define GUNCASE "Guncase"
-// @mod ADD END
+// @mod ADDITION END
 
 //Defines for space suits. The respective define is also an icon.
 #define SPACESUIT_NO_ICON "none"

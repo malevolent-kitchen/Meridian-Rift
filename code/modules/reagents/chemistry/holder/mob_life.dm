@@ -98,7 +98,7 @@
 
 	if(!owner)
 		owner = reagent.holder.my_atom
-	// @mod ADD START - CUSTOMIZATION
+	// @mod ADDITION START - CUSTOMIZATION
 
 	var/can_process = reagent_process_flags_valid(owner, reagent)
 	//If the mob can't process it, remove the reagent at it's normal rate without doing any addictions, overdoses, or on_mob_life() for the reagent
@@ -106,7 +106,7 @@
 		reagent.holder.remove_reagent(reagent.type, reagent.metabolization_rate)
 		return
 
-	// @mod ADD END
+	// @mod ADDITION END
 	if(!owner || !reagent || (dead && !(reagent.chemical_flags & REAGENT_DEAD_PROCESS)))
 		return FALSE
 

@@ -17,7 +17,7 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 	"Detective" = 'icons/hud/screen_detective.dmi',
 ))
 
-// @mod ADD START - ERP ICONS FIX
+// @mod ADDITION START - ERP ICONS FIX
 
 GLOBAL_LIST_INIT(available_erp_ui_styles, list(
 	"Midnight" = 'modular_nova/modules/modular_items/lewd_items/icons/obj/lewd_items/inventory_icons/midnight.dmi',
@@ -29,17 +29,17 @@ GLOBAL_LIST_INIT(available_erp_ui_styles, list(
 	"Glass" = 'modular_nova/modules/modular_items/lewd_items/icons/obj/lewd_items/inventory_icons/glass.dmi'
 ))
 
-// @mod ADD END - ERP ICONS FIX
+// @mod ADDITION END - ERP ICONS FIX
 
 /proc/ui_style2icon(ui_style)
 	return GLOB.available_ui_styles[ui_style] || GLOB.available_ui_styles[GLOB.available_ui_styles[1]]
 
-// @mod ADD START - ERP ICONS FIX
+// @mod ADDITION START - ERP ICONS FIX
 
 /proc/erp_ui_style2icon(ui_style)
 	return GLOB.available_erp_ui_styles[ui_style] || GLOB.available_erp_ui_styles[GLOB.available_erp_ui_styles[1]]
 
-// @mod ADD END - ERP ICONS FIX
+// @mod ADDITION END - ERP ICONS FIX
 
 /datum/hud
 	var/mob/mymob
@@ -85,7 +85,7 @@ GLOBAL_LIST_INIT(available_erp_ui_styles, list(
 
 	/// Subtypes can override this to force a specific UI style
 	var/ui_style = null
-	var/erp_ui_style = null // @mod ADD - ERP ICONS FIX
+	var/erp_ui_style = null // @mod ADDITION - ERP ICONS FIX
 	/// Assoc list of all screen objects we hold by their key
 	var/list/atom/movable/screen/screen_objects = list()
 	/// List of screen objects by their screen group
@@ -109,7 +109,7 @@ GLOBAL_LIST_INIT(available_erp_ui_styles, list(
 
 	// will fall back to the default if any of these are null
 	ui_style ||= ui_style2icon(owner.client?.prefs?.read_preference(/datum/preference/choiced/ui_style))
-	erp_ui_style ||= erp_ui_style2icon(owner.client?.prefs?.read_preference(/datum/preference/choiced/ui_style)) // @mod ADD - ERP ICONS FIX
+	erp_ui_style ||= erp_ui_style2icon(owner.client?.prefs?.read_preference(/datum/preference/choiced/ui_style)) // @mod ADDITION - ERP ICONS FIX
 
 	add_screen_object(/atom/movable/screen/button_palette, HUD_MOB_TOGGLE_PALETTE)
 	add_screen_object(/atom/movable/screen/palette_scroll/down, HUD_MOB_PALETTE_DOWN)

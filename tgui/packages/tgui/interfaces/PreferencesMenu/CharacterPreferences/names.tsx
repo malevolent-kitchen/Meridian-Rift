@@ -16,7 +16,7 @@ import {
 
 import type { Name } from '../types';
 import { useServerPrefs } from '../useServerPrefs';
-import { CyborgEditorNameButton } from '../../common/CyborgCustomization/NameButton'; // @mod ADD - CYBORG_CUSTOMIZATION
+import { CyborgEditorNameButton } from '../../common/CyborgCustomization/NameButton'; // @mod ADDITION - CYBORG_CUSTOMIZATION
 
 type NameWithKey = {
   key: string;
@@ -75,7 +75,7 @@ export function MultiNameInput(props: MultiNameProps) {
               ([_, names], index, collection) => (
                 <>
                   {names.map(({ key, name }) => {
-                    // @mod ADD START - DRONE PREFIXES
+                    // @mod ADDITION START - DRONE PREFIXES
                     // Get prefixes from backend if available
                     const allPrefixes = name.prefixes || [];
 
@@ -83,11 +83,11 @@ export function MultiNameInput(props: MultiNameProps) {
                     const currentValue =
                       props.names[key] || `${allPrefixes[0] || ''}-001`;
                     const [prefix, suffix] = currentValue.split('-');
-                    // @mod ADD END
+                    // @mod ADDITION END
                     return (
                       <LabeledList.Item key={key} label={name.explanation}>
                         <Stack fill>
-                          {/* @mod REMOVE START - DRONE NAMING (the removed part is integrated in the added block below)
+                          {/* @mod REMOVAL START - DRONE NAMING (the removed part is integrated in the added block below)
                           <Stack.Item grow>
                             <Button.Input
                               fluid
@@ -95,8 +95,8 @@ export function MultiNameInput(props: MultiNameProps) {
                               value={props.names[key]}
                             />
                           </Stack.Item>
-                          @mod REMOVE END */}
-                          {/* @mod ADD START - DRONE NAMING */}
+                          @mod REMOVAL END */}
+                          {/* @mod ADDITION START - DRONE NAMING */}
                           {key === 'drone_name' ? (
                             <>
                               {/* Prefix dropdown */}
@@ -158,7 +158,7 @@ export function MultiNameInput(props: MultiNameProps) {
                           )}
 
                           {/* Randomize button — works for drone_name too */}
-                          {/* @mod ADD END */}
+                          {/* @mod ADDITION END */}
                           {!!name.can_randomize && (
                             <Stack.Item>
                               <Button
@@ -169,7 +169,7 @@ export function MultiNameInput(props: MultiNameProps) {
                               />
                             </Stack.Item>
                           )}
-                          <CyborgEditorNameButton nameKey={key} />{/* @mod ADD - CYBORG_CUSTOMIZATION opens its editor window */}
+                          <CyborgEditorNameButton nameKey={key} />{/* @mod ADDITION - CYBORG_CUSTOMIZATION opens its editor window */}
                         </Stack>
                       </LabeledList.Item>
                     );

@@ -56,7 +56,7 @@
 			var/new_socks = tgui_input_list(user, "Select your socks", "Changing", SSaccessories.socks_list)
 			if(new_socks)
 				dressing_human.socks = new_socks
-		// @mod ADD START - Colorable Undershirt/Socks/Bras
+		// @mod ADDITION START - Colorable Undershirt/Socks/Bras
 		if("Undershirt Color")
 			var/new_undershirt_color = tgui_color_picker(dressing_human, "Choose your undershirt color", "Undershirt Color", dressing_human.undershirt_color)
 			if(new_undershirt_color)
@@ -76,7 +76,7 @@
 			if(new_bra_color)
 				dressing_human.bra_color = sanitize_hexcolor(new_bra_color)
 
-		// @mod ADD END - Colorable Undershirt/Socks/Bras
+		// @mod ADDITION END - Colorable Undershirt/Socks/Bras
 
 	add_fingerprint(dressing_human)
 	dressing_human.update_body()

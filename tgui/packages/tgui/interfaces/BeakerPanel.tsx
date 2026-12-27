@@ -117,11 +117,11 @@ const ContainerSection = (props: ContainerProps) => {
         <Stack.Item>
           <Dropdown
             fluid
-            // @mod ADD START
+            // @mod ADDITION START
             searchInput
             styledInput
             width="100%"
-            // @mod ADD END
+            // @mod ADDITION END
             options={containers.map((container) => ({
               displayText: readableContainerType(container),
               value: container.id,
@@ -179,11 +179,11 @@ const ContainerSection = (props: ContainerProps) => {
             <Stack.Item grow>
               <Dropdown
                 fluid
-                // @mod ADD START
+                // @mod ADDITION START
                 searchInput
                 styledInput
                 width="100%"
-                // @mod ADD END
+                // @mod ADDITION END
                 options={reagents.map((reagent) => ({
                   displayText: readableReagentType(reagent),
                   value: reagent.id,

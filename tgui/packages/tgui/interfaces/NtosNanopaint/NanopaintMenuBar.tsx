@@ -2,13 +2,13 @@ import { type Dispatch, type SetStateAction, useState } from 'react';
 import { sendAct as act } from 'tgui/events/act';
 import { MenuBar } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
-import { useSpriteEditorHistory } from '../common/SpriteEditor/useSpriteEditorHotkeys'; // @mod ADD
+import { useSpriteEditorHistory } from '../common/SpriteEditor/useSpriteEditorHotkeys'; // @mod ADDITION
 
 type NanopaintMenuBarProps = {
   undoHistory: string[];
   redoHistory: string[];
   workspaceOpen: BooleanLike;
-  galleryBusy: BooleanLike; // @mod ADD - Art Galaxy.
+  galleryBusy: BooleanLike; // @mod ADDITION - Art Galaxy.
   zoom: number;
   maxZoom: number;
   minZoom: number;
@@ -16,12 +16,12 @@ type NanopaintMenuBarProps = {
 };
 
 export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
-  const history = useSpriteEditorHistory(); // @mod ADD
+  const history = useSpriteEditorHistory(); // @mod ADDITION
   const {
     undoHistory,
     redoHistory,
     workspaceOpen,
-    galleryBusy, // @mod ADD - Art Galaxy.
+    galleryBusy, // @mod ADDITION - Art Galaxy.
     zoom,
     minZoom,
     maxZoom,
@@ -36,7 +36,7 @@ export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
     action: () => void,
   ) => {
     return {
-      // key: value, // @mod REMOVE
+      // key: value, // @mod REMOVAL
       value,
       displayText,
       onClick: (_value) => {
@@ -66,14 +66,14 @@ export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
         <MenuBar.Dropdown.MenuItem
           {...getMenuItemProps('open', 'Open', () => act('openDialog'))}
         />
-        {/* @mod ADD START - Canvas Size. */}
+        {/* @mod ADDITION START - Canvas Size. */}
         <MenuBar.Dropdown.MenuItem
           {...getMenuItemProps('resize', 'Canvas Size', () =>
             act('resizeDialog'),
           )}
           disabled={!workspaceOpen}
         />
-        {/* @mod ADD END */}
+        {/* @mod ADDITION END */}
         <MenuBar.Dropdown.MenuItem
           {...getMenuItemProps('save', 'Save', () => act('save'))}
           disabled={!workspaceOpen}
@@ -82,7 +82,7 @@ export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
           {...getMenuItemProps('saveAs', 'Save As', () => act('saveAsDialog'))}
           disabled={!workspaceOpen}
         />
-        {/* @mod ADD START - Art Galaxy. */}
+        {/* @mod ADDITION START - Art Galaxy. */}
         <MenuBar.Dropdown.MenuItem
           {...getMenuItemProps('galleryOpen', 'Open from Art Galaxy', () =>
             act('galleryOpenDialog'),
@@ -94,7 +94,7 @@ export const NanopaintMenuBar = (props: NanopaintMenuBarProps) => {
           )}
           disabled={!workspaceOpen || !!galleryBusy}
         />
-        {/* @mod ADD END */}
+        {/* @mod ADDITION END */}
       </MenuBar.Dropdown>
       <MenuBar.Dropdown
         entry="edit"

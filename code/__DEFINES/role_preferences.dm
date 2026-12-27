@@ -19,9 +19,9 @@
 #define ROLE_TRAITOR "Traitor"
 #define ROLE_WIZARD "Wizard"
 #define ROLE_SPY "Spy"
-// @mod ADD START
+// @mod ADDITION START
 #define ROLE_ASSAULT_OPERATIVE "Assault Operative"
-// @mod ADD END
+// @mod ADDITION END
 
 // Midround roles
 #define ROLE_ABDUCTOR "Abductor"
@@ -43,13 +43,13 @@
 #define ROLE_SPACE_DRAGON "Space Dragon"
 #define ROLE_SPIDER "Spider"
 #define ROLE_WIZARD_MIDROUND "Wizard (Midround)"
-// @mod ADD START
+// @mod ADDITION START
 #define ROLE_BORER "Borer"
 #define ROLE_DRIFTING_CONTRACTOR "Drifting Contractor"
 #define ROLE_MARAUDER "Marauder"
 #define ROLE_MUTANT "Mutated Abomination"
 #define ROLE_CLOCK_CULTIST "Clock Cultist"
-// @mod ADD END
+// @mod ADDITION END
 #define ROLE_VOIDWALKER "Voidwalker"
 #define ROLE_SUNWALKER "Sunwalker"
 
@@ -116,7 +116,7 @@
 #define ROLE_HERMIT "Hermit"
 #define ROLE_HOTEL_STAFF "Hotel Staff"
 #define ROLE_LAVALAND_SYNDICATE "Syndicate Lavaland Personnel" // @mod WAS: #define ROLE_LAVALAND_SYNDICATE "Lavaland Syndicate"
-// @mod ADD START - Nova Sector Spawner roles
+// @mod ADDITION START - Nova Sector Spawner roles
 #define ROLE_INTERDYNE_PLANETARY_BASE "Interdyne Lavaland Personnel"
 #define ROLE_INTERDYNE_PLANETARY_BASE_ICEBOX "Interdyne Icemoon Personnel"
 #define ROLE_DS2 "Syndicate DS-2 Crew"
@@ -124,7 +124,7 @@
 #define ROLE_BLACK_MARKET_DEALER "Black Market Dealer"
 #define ROLE_FREIGHTER_CREW "Freighter Crew"
 #define ROLE_PORT_TARKON "Port Tarkon Survivor"
-// @mod ADD END
+// @mod ADDITION END
 #define ROLE_LIFEBRINGER "Lifebringer"
 #define ROLE_MAINTENANCE_DRONE "Maintenance Drone"
 #define ROLE_SKELETON "Skeleton"

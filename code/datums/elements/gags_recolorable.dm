@@ -53,19 +53,19 @@
 	menu.ui_interact(user)
 
 /datum/element/gags_recolorable/proc/recolor(mob/user, obj/item/toy/crayon/spraycan/can, atom/target, datum/greyscale_modify_menu/menu)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if(can.is_capped || can.check_empty(user))
 		menu.ui_close()
 		return
 
 	can.use_charges()
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	if(can.is_capped || !can.use_paint(user, 1, requires_full = TRUE))
 		menu.ui_close()
 		return
 
-	// @mod ADD END
+	// @mod ADDITION END
 	if(can.pre_noise)
 		target.audible_message(span_hear("You hear spraying."))
 		playsound(target.loc, 'sound/effects/spray.ogg', 5, TRUE, 5)

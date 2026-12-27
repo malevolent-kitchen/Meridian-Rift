@@ -1,7 +1,7 @@
 import { sendAct as act } from 'tgui/events/act';
 import { colorToHexString } from '../../colorSpaces';
-// import { bresenhamLine, constrainToIconGrid, copyLayer } from '../../helpers'; // @mod REMOVE
-// @mod ADD START
+// import { bresenhamLine, constrainToIconGrid, copyLayer } from '../../helpers'; // @mod REMOVAL
+// @mod ADDITION START
 import {
   bresenhamLine,
   constrainToIconGrid,
@@ -9,7 +9,7 @@ import {
   isWithinDrawBounds,
 } from '../../helpers';
 import { strokeLayer, strokePixels } from '../../strokeMask';
-// @mod ADD END
+// @mod ADDITION END
 import { Tool } from '../Tool';
 import type { LayerTransaction } from '../Transaction';
 import type {
@@ -25,7 +25,7 @@ class PencilTransaction implements LayerTransaction {
   layer: number;
   dir: Dir;
   points: Map<string, [number, number]> = new Map();
-  sprite?: SpriteData; // @mod ADD
+  sprite?: SpriteData; // @mod ADDITION
 
   constructor(dir: Dir, layer: number, color: string) {
     this.dir = dir;
@@ -90,16 +90,16 @@ export class Pencil extends Tool {
       selectedLayer,
       colorToHexString(currentColor),
     );
-    this.currentTransaction.sprite = data; // @mod ADD
-    // if (inBounds) { // @mod REMOVE
-    // @mod ADD START
+    this.currentTransaction.sprite = data; // @mod ADDITION
+    // if (inBounds) { // @mod REMOVAL
+    // @mod ADDITION START
     if (
       inBounds &&
       isWithinDrawBounds(px, py, context.drawBounds, context.drawMask)
     ) {
-      // @mod ADD END
+      // @mod ADDITION END
       this.currentTransaction.addPoint(px, py);
-      context.onDraw?.(px, py); // @mod ADD
+      context.onDraw?.(px, py); // @mod ADDITION
     }
     this.lastPoint = [px, py];
     setPreviewLayer(selectedLayer);
@@ -124,17 +124,17 @@ export class Pencil extends Tool {
     const { dir, layer } = currentTransaction;
     const [px, py] = constrainToIconGrid(x, y, width, height);
     const [opx, opy] = lastPoint!;
-    // @mod ADD START
+    // @mod ADDITION START
     if (px === opx && py === opy) return;
     const previousSize = currentTransaction.points.size;
-    // @mod ADD END
+    // @mod ADDITION END
     bresenhamLine(opx, opy, px, py, (x, y) => {
-      /* // @mod REMOVE START
+      /* // @mod REMOVAL START
       if (x < 0 || x >= width || y < 0 || y >= height) {
         return;
       }
-      */ // @mod REMOVE END
-      // @mod ADD START
+      */ // @mod REMOVAL END
+      // @mod ADDITION START
       if (
         x < 0 ||
         x >= width ||
@@ -144,16 +144,16 @@ export class Pencil extends Tool {
       ) {
         return;
       }
-      // @mod ADD END
-      const previousPointCount = currentTransaction.points.size; // @mod ADD
+      // @mod ADDITION END
+      const previousPointCount = currentTransaction.points.size; // @mod ADDITION
       currentTransaction.addPoint(x, y);
-      // @mod ADD START
+      // @mod ADDITION START
       if (currentTransaction.points.size > previousPointCount)
         context.onDraw?.(x, y);
-      // @mod ADD END
+      // @mod ADDITION END
     });
     this.lastPoint = [px, py];
-    if (currentTransaction.points.size === previousSize) return; // @mod ADD
+    if (currentTransaction.points.size === previousSize) return; // @mod ADDITION
     setPreviewData(
       currentTransaction.getPreviewLayer(layers[layer].data[dir]!),
     );
@@ -166,13 +166,13 @@ export class Pencil extends Tool {
     y: number,
   ) {
     if (!this.currentTransaction) return;
-    this.onMouseMove(context, data, x, y); // @mod ADD
+    this.onMouseMove(context, data, x, y); // @mod ADDITION
     if (this.currentTransaction.points.size !== 0) {
       this.currentTransaction.commit();
-      // @mod ADD START
+      // @mod ADDITION START
     } else {
       this.cancel(context);
-      // @mod ADD END
+      // @mod ADDITION END
     }
     this.currentTransaction = null;
     this.lastPoint = null;

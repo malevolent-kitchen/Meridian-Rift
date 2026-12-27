@@ -142,22 +142,22 @@
 	if(panel_open || !is_operational)
 		return
 
-	// @mod ADD START - POWER_MONITOR
+	// @mod ADDITION START - POWER_MONITOR
 	displayed_charge = chargedisplay()
-	// @mod ADD END - POWER_MONITOR
+	// @mod ADDITION END - POWER_MONITOR
 	if(show_display_lights)
 		. += "smes-op[outputting ? 1 : 0]"
 		. += "smes-oc[inputting ? 1 : 0]"
 
-		/* // @mod REMOVE START - POWER_MONITOR
+		/* // @mod REMOVAL START - POWER_MONITOR
 		var/clevel = chargedisplay()
 		if(clevel > 0)
 			. += "smes-og[clevel]"
-		*/ // @mod REMOVE END - POWER_MONITOR
-		// @mod ADD START - POWER_MONITOR
+		*/ // @mod REMOVAL END - POWER_MONITOR
+		// @mod ADDITION START - POWER_MONITOR
 		if(displayed_charge > 0)
 			. += "smes-og[displayed_charge]"
-		// @mod ADD END - POWER_MONITOR
+		// @mod ADDITION END - POWER_MONITOR
 
 		. += emissive_appearance(icon, light_mask, src, alpha = src.alpha)
 
@@ -358,27 +358,27 @@
 	return clamp(round(5 * (total_charge() / total_capacity)), 0, 5)
 
 /obj/machinery/power/smes/process(seconds_per_tick)
-	output_used = 0 // @mod ADD - POWER_MONITOR
+	output_used = 0 // @mod ADDITION - POWER_MONITOR
 	if(!is_operational)
 		return
 
-	/* // @mod REMOVE START - POWER_MONITOR
+	/* // @mod REMOVAL START - POWER_MONITOR
 	//store machine state to see if we need to update the icon overlays
 	var/last_disp = chargedisplay()
 	var/last_chrg = inputting
 	var/last_onln = outputting
-	*/ // @mod REMOVE END - POWER_MONITOR
-	// @mod ADD START - POWER_MONITOR
+	*/ // @mod REMOVAL END - POWER_MONITOR
+	// @mod ADDITION START - POWER_MONITOR
 	previous_outputting = outputting
-	// @mod ADD END - POWER_MONITOR
+	// @mod ADDITION END - POWER_MONITOR
 
 	//outputting
 	if(output_attempt && powernet)
 		var/output_energy = power_to_energy(min(output_level, output_level_max)) // @mod WAS - POWER_MONITOR: var/output_energy = power_to_energy(output_level)
 
-		/* // @mod REMOVE START - POWER_MONITOR
+		/* // @mod REMOVAL START - POWER_MONITOR
 		output_used = 0
-		*/ // @mod REMOVE END - POWER_MONITOR
+		*/ // @mod REMOVAL END - POWER_MONITOR
 		if(output_energy <= 0)
 			outputting = FALSE
 		else
@@ -388,10 +388,10 @@
 			output_used = adjust_charge(-output_energy)
 			if(output_used)
 				add_avail(output_used)
-				// @mod ADD START - POWER_MONITOR
+				// @mod ADDITION START - POWER_MONITOR
 				if(powernet.avail - powernet.load > powernet.minimum_smes_refund && !istype(src, /obj/machinery/power/smes/magical))
 					LAZYSET(powernet.smes_offers, src, output_used)
-				// @mod ADD END - POWER_MONITOR
+				// @mod ADDITION END - POWER_MONITOR
 
 				// either from no charge or set to 0
 				if(output_used < 0.1)
@@ -402,7 +402,7 @@
 	else
 		outputting = FALSE
 
-	/* // @mod REMOVE START - POWER_MONITOR - Input shares depend on all connected banks.
+	/* // @mod REMOVAL START - POWER_MONITOR - Input shares depend on all connected banks.
 	//inputting
 	if(input_attempt && terminal)
 		var/input_energy = power_to_energy(input_level)
@@ -425,11 +425,11 @@
 	// only update icon if state changed
 	if(last_disp != chargedisplay() || last_chrg != inputting || last_onln != outputting)
 		update_appearance(UPDATE_OVERLAYS)
-	*/ // @mod REMOVE END - POWER_MONITOR
+	*/ // @mod REMOVAL END - POWER_MONITOR
 
 // called after all power processes are finished
 // restores charge level to smes if there was excess this ptick
-/* // @mod REMOVE START - POWER_MONITOR
+/* // @mod REMOVAL START - POWER_MONITOR
 /obj/machinery/power/smes/proc/restore()
 	if(!is_operational)
 		return
@@ -450,8 +450,8 @@
 
 	if(clev != chargedisplay()) //if needed updates the icons overlay
 		update_appearance(UPDATE_OVERLAYS)
-*/ // @mod REMOVE END - POWER_MONITOR
-// @mod ADD START - POWER_MONITOR
+*/ // @mod REMOVAL END - POWER_MONITOR
+// @mod ADDITION START - POWER_MONITOR
 /// Return unused energy after the bank has covered its share of the load.
 /obj/machinery/power/smes/proc/restore(share)
 	var/excess = min(output_used - share, powernet.netexcess)
@@ -463,7 +463,7 @@
 	// Another load can spend the entire expected refund. The final level still needs to be drawn.
 	if(displayed_charge != chargedisplay())
 		update_appearance(UPDATE_OVERLAYS)
-// @mod ADD END - POWER_MONITOR
+// @mod ADDITION END - POWER_MONITOR
 
 /obj/machinery/power/smes/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)

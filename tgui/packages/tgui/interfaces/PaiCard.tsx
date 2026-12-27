@@ -38,7 +38,7 @@ type Pai = {
   receive: BooleanLike;
   leashed: BooleanLike;
   range: number;
-  leash_enabled: BooleanLike; // @mod ADD
+  leash_enabled: BooleanLike; // @mod ADDITION
 };
 
 export const PaiCard = (props) => {
@@ -166,7 +166,7 @@ const PaiOptions = (props) => {
       receive,
       leashed,
       range,
-      leash_enabled /* @mod ADD */,
+      leash_enabled /* @mod ADDITION */,
     },
   } = data;
   const suppliedLaws = laws[0] ? decodeHtmlEntities(laws[0]) : 'None';

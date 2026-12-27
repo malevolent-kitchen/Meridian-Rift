@@ -57,15 +57,15 @@ export async function importChatSettings(settings: string | string[]): Promise<v
   if ('chatPages' in ourImport && ourImport.chatPages) {
     const chatPart = rebuildChatState(ourImport.chatPages);
     if (chatPart) {
-      // @mod ADD START - CHAT_SETTINGS
+      // @mod ADDITION START - CHAT_SETTINGS
       // the player picked these tabs, so we save them even if their saved tabs didn't load
       await storage.allowSaving('chat-state');
-      // @mod ADD END
+      // @mod ADDITION END
       startChatStateMigration(chatPart);
     }
   }
 
-  await storage.allowSaving('panel-settings'); // @mod ADD - CHAT_SETTINGS
+  await storage.allowSaving('panel-settings'); // @mod ADDITION - CHAT_SETTINGS
   startSettingsMigration(settingsPart);
   storage.set('panel-settings', store.get(storedSettingsAtom));
 }

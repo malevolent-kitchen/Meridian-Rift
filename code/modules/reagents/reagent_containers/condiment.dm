@@ -65,7 +65,7 @@
 		)
 		log_combat(user, target, "fed", reagents.get_reagent_log_string())
 
-	SEND_SIGNAL(target, COMSIG_GLASS_DRANK, src, user) // @mod ADD - Hemophages can't casually drink what's not going to regenerate their blood
+	SEND_SIGNAL(target, COMSIG_GLASS_DRANK, src, user) // @mod ADDITION - Hemophages can't casually drink what's not going to regenerate their blood
 	reagents.trans_to(target, 10, transferred_by = user, methods = INGEST)
 	playsound(target, 'sound/items/drink.ogg', rand(10, 50), TRUE)
 	return ITEM_INTERACT_SUCCESS

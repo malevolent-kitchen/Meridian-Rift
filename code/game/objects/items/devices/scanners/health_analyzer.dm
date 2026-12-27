@@ -218,7 +218,7 @@
 			if(scanpower >= SCANPOWER_ADVANCED)
 				render_list += "<span class='info ml-1'>Subject Minor Disabilities: [carbontarget.get_quirk_string(FALSE, CAT_QUIRK_MINOR_DISABILITY, TRUE)].</span><br>"
 
-	// @mod ADD START - Show increased/decreased brute/burn mods, to "leave a paper trail" for the fragility quirk
+	// @mod ADDITION START - Show increased/decreased brute/burn mods, to "leave a paper trail" for the fragility quirk
 	if(ishuman(target))
 		var/mob/living/carbon/human/humantarget = target
 
@@ -229,7 +229,7 @@
 		damage_mod = GET_PHYSIOLOGY(humantarget, BURN)
 		if (damage_mod != 1)
 			render_list += "<span class='danger ml-1'>Subject takes [(damage_mod) * 100]% burn damage.</span>\n"
-	// @mod ADD END
+	// @mod ADDITION END
 	// Body part damage report
 	if(iscarbon(target))
 		var/mob/living/carbon/carbontarget = target
@@ -477,7 +477,7 @@
 			Stage: [disease.stage]/[disease.max_stages].<br>\
 			Cure: [cure_text]</div>\
 			</span>"
-	// @mod ADD START - Mutant stuff + death consequences quirk
+	// @mod ADDITION START - Mutant stuff + death consequences quirk
 	if(iscarbon(target))
 		if(target.GetComponent(/datum/component/mutant_infection))
 			render_list += span_userdanger("UNKNOWN PROTO-VIRAL INFECTION DETECTED. ISOLATE IMMEDIATELY.")
@@ -487,7 +487,7 @@
 			if(istype(trauma, /datum/brain_trauma/severe/death_consequences))
 				var/datum/brain_trauma/severe/death_consequences/consequences_trauma = trauma
 				render_list += consequences_trauma.get_health_analyzer_link_text(user)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	// Time of death
 	if(target.station_timestamp_timeofdeath && IS_DEAD_OR_FAKING(target))
@@ -567,17 +567,17 @@
 		var/list/render_list = list() //The master list of readouts, including reagents in the blood/stomach, addictions, quirks, etc.
 		var/list/render_block = list() //A second block of readout strings. If this ends up empty after checking stomach/blood contents, we give the "empty" header.
 
-		// @mod ADD START - Neuroware
+		// @mod ADDITION START - Neuroware
 		var/list/neuroware_list = list()
-		// @mod ADD END
+		// @mod ADDITION END
 		// Blood reagents
 		if(target.reagents.reagent_list.len)
 			for(var/r in target.reagents.reagent_list)
 				var/datum/reagent/reagent = r
-				// @mod ADD START - Neuroware
+				// @mod ADDITION START - Neuroware
 				if(reagent.chemical_flags & REAGENT_NEUROWARE)
 					neuroware_list += "<span class='notice ml-2'>[reagent.name] - [round(reagent.volume, 0.001)]GQ[reagent.overdosed ? "</span> - [span_bolddanger("OVERLOADING")]" : ".</span>"]<br>"
-				// @mod ADD END
+				// @mod ADDITION END
 				if(reagent.chemical_flags & REAGENT_INVISIBLE) //Don't show hidden chems on scanners
 					continue
 				if(reagent_types_to_check)
@@ -585,14 +585,14 @@
 						continue
 				render_block += "<span class='notice ml-2'>[round(reagent.volume, 0.001)] units of [reagent.name][reagent.overdosed ? "</span> - [span_bolddanger("OVERDOSING")]" : ".</span>"]<br>"
 
-		// @mod ADD START - Neuroware
+		// @mod ADDITION START - Neuroware
 		if(target.is_neuroware_compatible())
 			if(length(neuroware_list))
 				render_list += "<span class='notice ml-1'>Subject contains the following neuroware in their brain:</span><br>"
 				render_list += jointext(neuroware_list + "<br>", "")
 			else
 				render_list += "<span class='notice ml-1'>Subject contains no neuroware in their brain.</span><br>"
-		// @mod ADD END
+		// @mod ADDITION END
 		if(!length(render_block)) //If no VISIBLY DISPLAYED reagents are present, we report as if there is nothing.
 			render_list += "<span class='notice ml-1'>Subject contains no reagents in their [LOWER_TEXT(target.get_bloodtype()?.get_blood_name()) || "blood"]stream.</span><br>"
 		else

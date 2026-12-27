@@ -38,7 +38,7 @@
 
 /mob/living/carbon/proc/apply_overlay(cache_index)
 	if((. = overlays_standing[cache_index]))
-		. = overlays_standing[cache_index] = prepare_worn_emissive_overlays(cache_index, .) // @mod ADD - WORN_EMISSIVES
+		. = overlays_standing[cache_index] = prepare_worn_emissive_overlays(cache_index, .) // @mod ADDITION - WORN_EMISSIVES
 		add_overlay(.)
 	SEND_SIGNAL(src, COMSIG_CARBON_APPLY_OVERLAY, cache_index, .)
 
@@ -65,7 +65,7 @@
 		update_z_overlays(0, rebuild)
 		sleep(0.3 SECONDS)
 
-/* // @mod REMOVE START - MULTIZ_OVERLAYS
+/* // @mod REMOVAL START - MULTIZ_OVERLAYS
 #define NEXT_PARENT_COMMAND "next_parent"
 /// Takes a list of mutable appearances
 /// Returns a list in the form:
@@ -231,8 +231,8 @@
 
 #undef NEXT_PARENT_COMMAND
 
-*/ // @mod REMOVE END
-// @mod ADD START - MULTIZ_OVERLAYS
+*/ // @mod REMOVAL END
+// @mod ADDITION START - MULTIZ_OVERLAYS
 /// Replay visible standing slots in draw order, keeping replacements out of later slots' searches.
 /mob/living/carbon/proc/update_z_overlays(new_offset, rebuild = FALSE)
 	var/list/remaining
@@ -318,7 +318,7 @@
 			updated.overlays = changed
 	return updated
 
-// @mod ADD END
+// @mod ADDITION END
 /mob/living/carbon/regenerate_icons()
 	if(HAS_TRAIT(src, TRAIT_NO_TRANSFORM))
 		return
@@ -481,16 +481,16 @@
 		else
 			if(body_zone == BODY_ZONE_HEAD)
 				head_update = TRUE
-			/* // @mod REMOVE START - DIRT - A dirty limb's images are kept on its mob, out of the shared cache
+			/* // @mod REMOVAL START - DIRT - A dirty limb's images are kept on its mob, out of the shared cache
 			limb_icon_cache[new_key] ||= limb.get_limb_icon(dropped = FALSE)
 			new_limbs += limb_icon_cache[new_key]
-			*/ // @mod REMOVE END
-			new_limbs += DIRT_LIMB_ICONS_CHANGED(limb, new_key) // @mod ADD - DIRT
+			*/ // @mod REMOVAL END
+			new_limbs += DIRT_LIMB_ICONS_CHANGED(limb, new_key) // @mod ADDITION - DIRT
 			icon_render_keys[limb.body_zone] = new_key
 			limb_count_update += 1
 
 	. = limb_count_update
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if(!.)
 		return
 
@@ -500,14 +500,14 @@
 		overlays_standing[BODYPARTS_LAYER] = new_limbs
 
 	apply_overlay(BODYPARTS_LAYER)
-	*/ // @mod REMOVE END
-	// @mod ADD START - Cached limbs must not skip forced hair/eye refreshes below.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Cached limbs must not skip forced hair/eye refreshes below.
 	if(.)
 		remove_overlay(BODYPARTS_LAYER)
 		if(new_limbs.len)
 			overlays_standing[BODYPARTS_LAYER] = new_limbs
 		apply_overlay(BODYPARTS_LAYER)
-	// @mod ADD END
+	// @mod ADDITION END
 	// for legacy support, head changes triggers an eye/hair update
 	// also run hair/eyes update on mob creation and other forced data updates to apply any custom changes made
 	if(head_update || update_limb_data)
@@ -523,17 +523,17 @@
 
 /// Returns a string representing the bodyparts icon cache key
 /obj/item/bodypart/proc/get_cache_key()
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if(is_husked)
 		return jointext(generate_husk_key(), "-")
 	return jointext(generate_icon_key(), "-")
-	*/ // @mod REMOVE END
-	// @mod ADD START - Both slime types share a limb ID but use different sprites and opacity.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Both slime types share a limb ID but use different sprites and opacity.
 	var/list/key = is_husked ? generate_husk_key() : generate_icon_key()
 	if(limb_id == SPECIES_SLIMEPERSON)
 		key += "sheet=[icon_greyscale];alpha=[alpha]"
 	return jointext(key, "-")
-	// @mod ADD END
+	// @mod ADDITION END
 
 /**
  * Called from update_body_parts() these procs handle the limb icon cache.
@@ -552,11 +552,11 @@
 		. += limb_gender
 	. += limb_id
 	. += body_zone
-	// @mod ADD START
+	// @mod ADDITION START
 	var/is_digi = (bodyshape & BODYSHAPE_DIGITIGRADE)
 	if(is_digi)
 		. += ICON_KEY_DIGI
-	// @mod ADD END
+	// @mod ADDITION END
 	if(should_draw_greyscale && draw_color)
 		. += draw_color
 	if(is_invisible)
@@ -640,12 +640,12 @@ GLOBAL_LIST_EMPTY(masked_leg_icons_cache)
 		new_leg_icon_lower = icon(limb_overlay.icon, limb_overlay.icon_state)
 		new_leg_icon_lower.Blend(leg_crop_mask_lower, ICON_MULTIPLY)
 
-		/* // @mod REMOVE START - Measure only finalized owned masked-leg icons.
+		/* // @mod REMOVAL START - Measure only finalized owned masked-leg icons.
 		GLOB.masked_leg_icons_cache[icon_cache_key] = list(new_leg_icon, new_leg_icon_lower)
-		*/ // @mod REMOVE END
-		// @mod ADD START - Exact dimensions share the cache entry's ownership lifecycle.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Exact dimensions share the cache entry's ownership lifecycle.
 		set_owned_masked_leg_icons(icon_cache_key, list(new_leg_icon, new_leg_icon_lower))
-		// @mod ADD END
+		// @mod ADDITION END
 	new_leg_icon = GLOB.masked_leg_icons_cache[icon_cache_key][1]
 	new_leg_icon_lower = GLOB.masked_leg_icons_cache[icon_cache_key][2]
 

@@ -37,7 +37,7 @@
 
 	return ..()
 
-/* // @mod REMOVE START - We have these under 'toys' not 'pocket items'
+/* // @mod REMOVAL START - We have these under 'toys' not 'pocket items'
 /datum/loadout_item/pocket_items/plush
 	group = "Plushies"
 	abstract_type = /datum/loadout_item/pocket_items/plush
@@ -165,7 +165,7 @@
 /datum/loadout_item/pocket_items/wizoff_deck
 	name = "Wizoff Deck"
 	item_path = /obj/item/toy/cards/deck/wizoff
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/loadout_item/pocket_items/lipstick
 	name = "Lipstick"

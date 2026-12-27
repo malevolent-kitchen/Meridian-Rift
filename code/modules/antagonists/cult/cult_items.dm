@@ -1086,10 +1086,10 @@ Striking a noncultist, however, will tear their flesh."}
 
 /obj/effect/ebeam/blood
 	name = "blood beam"
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	// Short one-shot beams, so there's nothing to gain from reuse
 	allowed_reuse_flags = NONE
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/shield/mirror
 	name = "mirror shield"

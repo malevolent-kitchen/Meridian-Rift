@@ -174,10 +174,10 @@
 
 /obj/item/clothing/neck/link_scryer/examine(mob/user)
 	. = ..()
-	// @mod ADD START - NIFSOFT SCRYERS
+	// @mod ADDITION START - NIFSOFT SCRYERS
 	if(custom_examine_controls)
 		return
-	// @mod ADD END - NIFSOFT SCRYERS
+	// @mod ADDITION END - NIFSOFT SCRYERS
 	if(cell)
 		. += span_notice("The battery charge reads [cell.percent()]%. <b>Right-click</b> with an empty hand to remove it.")
 	else

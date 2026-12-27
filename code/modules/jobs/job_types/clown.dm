@@ -51,7 +51,7 @@
 /// Makes roundstart pills (like from quirks) child-unsafe
 /datum/job/clown/proc/sillify_pills(mob/living/origin)
 	for (var/obj/item/storage/pill_bottle/unsilly_pills in origin.get_all_gear())
-		unsilly_pills.icon = /obj/item/storage/pill_bottle::icon // @mod ADD - Some of our bottles use another icon file
+		unsilly_pills.icon = /obj/item/storage/pill_bottle::icon // @mod ADDITION - Some of our bottles use another icon file
 		unsilly_pills.icon_state = "silly_pills"
 		astype(unsilly_pills.atom_storage, /datum/storage/pillbottle).child_safe = FALSE
 	UnregisterSignal(origin, COMSIG_HUMAN_CHARACTER_SETUP_FINISHED)

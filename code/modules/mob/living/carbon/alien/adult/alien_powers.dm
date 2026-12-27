@@ -337,11 +337,11 @@ Doesn't work on other aliens/AI.*/
 		span_notice("[owner] vomits up a thick purple substance and begins to shape it."),
 		span_notice("You shape a [choice] out of resin."),
 	)
-	// @mod ADD START - Roundstart xenohybrid organs
+	// @mod ADDITION START - Roundstart xenohybrid organs
 	if(build_duration && !do_after(owner, build_duration))
 		owner.balloon_alert(owner, "interrupted!")
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	new choice_path(owner.loc)
 	return TRUE
 

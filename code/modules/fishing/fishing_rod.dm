@@ -854,8 +854,8 @@
 		icon_state = owner.hook.icon_state
 	. = ..()
 	if(!QDELETED(src))
-		// owner.create_fishing_line(src, firer) // @mod REMOVE
-		// @mod ADD START - Until impact the hook owns the line and handles interruptions.
+		// owner.create_fishing_line(src, firer) // @mod REMOVAL
+		// @mod ADDITION START - Until impact the hook owns the line and handles interruptions.
 		RegisterSignal(firer, COMSIG_MOB_LOGOUT, TYPE_PROC_REF(/datum, selfdelete))
 		if(!owner.internal)
 			var/datum/beam/line = owner.create_fishing_line(src, firer)
@@ -871,7 +871,7 @@
 	if(owner.fishing_line)
 		UnregisterSignal(owner.fishing_line, COMSIG_QDELETING)
 		QDEL_NULL(owner.fishing_line)
-		// @mod ADD END
+		// @mod ADDITION END
 
 ///If the fishing line is phasing, we don't care about anything entering our turf
 /obj/projectile/fishing_cast/on_entered(datum/source, atom/movable/entered_atom)
@@ -888,16 +888,16 @@
 		qdel(src)
 
 /obj/projectile/fishing_cast/on_hit(atom/target, blocked = 0, pierce_hit)
-	// @mod ADD START - Release the cast before attaching a new line to the catch.
+	// @mod ADDITION START - Release the cast before attaching a new line to the catch.
 	if(QDELETED(owner) || QDELETED(firer) || !firer.contains(owner))
 		return
 	finish_cast()
-	// @mod ADD END
+	// @mod ADDITION END
 	. = ..()
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	QDEL_NULL(owner.fishing_line) //we need to delete the old beam datum, otherwise it won't let you fish.
 	owner.casting = FALSE //set the casting value to false so we don't delete the new fishing line (different target) on Destroy()
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 	if(blocked >= 100)
 		return
 	owner.hook_hit(target, firer)
@@ -918,10 +918,10 @@
 
 /obj/projectile/fishing_cast/Destroy()
 	if(owner?.casting)
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		owner.casting = FALSE
 		QDEL_NULL(owner.fishing_line)
-		*/ // @mod REMOVE END
-		finish_cast() // @mod ADD - Disconnect before deleting the flight line.
+		*/ // @mod REMOVAL END
+		finish_cast() // @mod ADDITION - Disconnect before deleting the flight line.
 	owner = null
 	return ..()

@@ -129,15 +129,15 @@
 	if(!check_menu(user, crayon))
 		return FALSE
 	user.visible_message(span_notice("[user] gives [src] a new look."), span_notice("Voila! You give [src] a new look."))
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	crayon.use_charges(1)
 	crayon.check_empty(user)
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	if(!crayon.has_free_paint(user))
 		crayon.use_charges(user)
 		crayon.check_empty(user)
-	// @mod ADD END
+	// @mod ADDITION END
 	alpha = 255
 	icon = initial(icon)
 	if(!deceptive)

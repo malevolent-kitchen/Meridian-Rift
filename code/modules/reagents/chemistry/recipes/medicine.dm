@@ -10,10 +10,10 @@
 	reaction_tags = REACTION_TAG_HEALING | REACTION_TAG_EASY
 	thermic_constant = 50
 
-	// @mod ADD START
+	// @mod ADDITION START
 	pollutant_type = /datum/pollutant/chemical_vapors
 	pollutant_amount = 0.2
-	// @mod ADD END
+	// @mod ADDITION END
 
 /datum/chemical_reaction/medicine/leporazine
 	results = list(/datum/reagent/medicine/leporazine = 2)

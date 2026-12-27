@@ -1,4 +1,4 @@
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
 GLOBAL_LIST_INIT(generic_ambience,list(
 	'sound/ambience/general/ambigen1.ogg',
 	'sound/ambience/general/ambigen2.ogg',
@@ -14,7 +14,7 @@ GLOBAL_LIST_INIT(generic_ambience,list(
 	'sound/ambience/general/ambigen13.ogg',
 	'sound/ambience/general/ambigen14.ogg',
 ))
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 GLOBAL_LIST_INIT(holy_ambience,list(
 	'sound/ambience/holy/ambicha1.ogg',
@@ -111,7 +111,7 @@ GLOBAL_LIST_INIT(spooky_ambience,list(
 ))
 
 GLOBAL_LIST_INIT(space_ambience,list(
-	'modular_nova/master_files/sound/ambience/starlight.ogg', // @mod ADD
+	'modular_nova/master_files/sound/ambience/starlight.ogg', // @mod ADDITION
 	'sound/ambience/engineering/ambiatmos.ogg',
 	'sound/ambience/space/ambispace.ogg',
 	'sound/ambience/space/ambispace2.ogg',
@@ -209,6 +209,6 @@ GLOBAL_LIST_INIT(ambience_assoc,list(
 	AMBIENCE_RUINS = GLOB.ruins_ambience,
 	AMBIENCE_SPACE = GLOB.space_ambience,
 	AMBIENCE_SPOOKY = GLOB.spooky_ambience,
-	AMBIENCE_MUSHROOM = GLOB.mushroom_ambience, // @mod ADD - Mushroom caves!
-	AMBIENCE_FOREST = GLOB.forest_ambience, // @mod ADD - Forest ambience
+	AMBIENCE_MUSHROOM = GLOB.mushroom_ambience, // @mod ADDITION - Mushroom caves!
+	AMBIENCE_FOREST = GLOB.forest_ambience, // @mod ADDITION - Forest ambience
 ))

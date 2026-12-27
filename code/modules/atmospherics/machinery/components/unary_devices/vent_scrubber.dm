@@ -256,11 +256,11 @@
 
 			environment.garbage_collect()
 
-			// @mod ADD START
+			// @mod ADDITION START
 			if(isopenturf(tile))
 				var/turf/open/floor_turf = tile
 				floor_turf.pollution?.scrub_amount(1)
-			// @mod ADD END
+			// @mod ADDITION END
 
 			//Remix the resulting gases
 			air_contents.merge(filtered_out)

@@ -171,7 +171,7 @@ type TabProps = {
   category: LoadoutCategory | undefined;
 };
 
-// @mod ADD START - Expanded loadout framework
+// @mod ADDITION START - Expanded loadout framework
 const FilterItemList = (items: LoadoutItem[]) => {
   const { data } = useBackend<LoadoutManagerData>();
   const { is_donator, is_nova_star, erp_pref, nova_star_restrictions } = data;
@@ -195,7 +195,7 @@ const FilterItemList = (items: LoadoutItem[]) => {
   });
 };
 
-// @mod ADD END
+// @mod ADDITION END
 export function LoadoutTabDisplay(props: TabProps) {
   const { category } = props;
   if (!category) {
@@ -216,8 +216,8 @@ type SearchProps = {
 
 export function SearchDisplay(props: SearchProps) {
   const { loadout_tabs, currentSearch } = props;
-  const { data } = useBackend<LoadoutManagerData>(); // @mod ADD
-  const { erp_pref } = data; // @mod ADD
+  const { data } = useBackend<LoadoutManagerData>(); // @mod ADDITION
+  const { erp_pref } = data; // @mod ADDITION
 
   const search = createSearch(
     currentSearch,
@@ -225,10 +225,10 @@ export function SearchDisplay(props: SearchProps) {
   );
 
   const validLoadoutItems = loadout_tabs
-    // @mod ADD START - Prefslocked tabs
+    // @mod ADDITION START - Prefslocked tabs
     .filter(
       (curTab) => !curTab.erp_category || (curTab.erp_category && erp_pref),
-    ) // @mod ADD END
+    ) // @mod ADDITION END
     .flatMap((tab) => tab.contents)
     .filter(search)
     .sort((a, b) => (a.name > b.name ? 1 : -1));

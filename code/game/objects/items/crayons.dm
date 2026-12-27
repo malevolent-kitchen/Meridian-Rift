@@ -484,15 +484,15 @@
 		cost = 0
 	if (istagger)
 		cost *= 0.5
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if(check_empty(user, cost))
 		return ITEM_INTERACT_BLOCKING
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	var/free_paint = has_free_paint(user)
 	if(!free_paint && check_empty(user, cost))
 		return ITEM_INTERACT_BLOCKING
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/temp = "rune"
 	var/ascii = (length(drawing) == 1)
@@ -595,13 +595,13 @@
 	if (expose_turfs)
 		for(var/turf/draw_turf as anything in affected_turfs)
 			reagents.expose(draw_turf, methods = TOUCH, volume_modifier = volume_multiplier)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	check_empty(user)
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	if(!free_paint)
 		check_empty(user)
-	// @mod ADD END
+	// @mod ADDITION END
 	return ITEM_INTERACT_SUCCESS
 
 ///Checks if the user is still adjacent to the target (used for do_after extra_checks)
@@ -936,16 +936,16 @@
 		if(ishuman(carbon_target) && actually_paints)
 			var/mob/living/carbon/human/human_target = carbon_target
 			human_target.AddComponent(/datum/component/face_decal, "spray", list("" = BODY_ADJ_LAYER), paint_color)
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		use_charges(user, 10, FALSE)
 		var/fraction = min(1, . / reagents.maximum_volume)
-		*/ // @mod REMOVE END
-		// @mod ADD START
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START
 		var/used = min(charges_left, 10)
 		if(!use_charges(user, used))
 			return ITEM_INTERACT_BLOCKING
 		var/fraction = used / reagents.maximum_volume
-		// @mod ADD END
+		// @mod ADDITION END
 		reagents.expose(carbon_target, VAPOR, fraction * volume_multiplier)
 
 	else if(actually_paints && target.is_atom_colour(paint_color, min_priority_index = WASHABLE_COLOUR_PRIORITY))
@@ -1016,16 +1016,16 @@
 
 	if(!(SEND_SIGNAL(target, COMSIG_OBJ_PAINTED, user, src, color_is_dark) & DONT_USE_SPRAYCAN_CHARGES))
 		use_paint(user, 2) // @mod WAS: use_charges(user, 2, requires_full = FALSE)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	reagents.trans_to(target, ., volume_multiplier, transferred_by = user, methods = VAPOR)
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	// Spray can coat a sealed item without mixing with its contents.
 	if(target.is_refillable())
 		reagents.trans_to(target, 1, volume_multiplier, transferred_by = user, methods = VAPOR)
 	else if(target.reagents && reagents.total_volume)
 		reagents.expose(target, VAPOR, volume_multiplier / reagents.total_volume)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(pre_noise || post_noise)
 		playsound(user.loc, 'sound/effects/spray.ogg', 5, TRUE, 5)
@@ -1037,15 +1037,15 @@
 		return FALSE
 
 	var/list/skins = list()
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	var/static/list/style_list_icons = list(
 		"standard" = 'icons/mob/augmentation/augments.dmi',
 		"engineer" = 'icons/mob/augmentation/augments_engineer.dmi',
 		"security" = 'icons/mob/augmentation/augments_security.dmi',
 		"mining" = 'icons/mob/augmentation/augments_mining.dmi',
 		)
-	*/ // @mod REMOVE END
-	var/static/list/style_list_icons = GLOB.robotic_styles_list // @mod ADD
+	*/ // @mod REMOVAL END
+	var/static/list/style_list_icons = GLOB.robotic_styles_list // @mod ADDITION
 	var/static/list/advanced_style_list_icons = list(
 		"standard" = 'icons/mob/augmentation/advanced_augments.dmi',
 		"engineer" = 'icons/mob/augmentation/advanced_augments_engineer.dmi',

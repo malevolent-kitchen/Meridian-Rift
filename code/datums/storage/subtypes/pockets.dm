@@ -120,7 +120,7 @@
 			/obj/item/match,
 			/obj/item/holochip,
 			/obj/item/toy/crayon,
-			// @mod ADD START
+			// @mod ADDITION START
 			/obj/item/forging/reagent_weapon/dagger,
 			/obj/item/melee/baton/security/stun_gun/stun_knife,
 			/obj/item/reagent_containers/cup/glass/flask,
@@ -128,7 +128,7 @@
 			/obj/item/ammo_box/magazine/c585trappiste_pistol,
 			/obj/item/ammo_box/magazine/m9mm_aps,
 			/obj/item/ammo_box/magazine/toy/pistol,
-			// @mod ADD END
+			// @mod ADDITION END
 		),
 		cant_hold_list = list(
 			/obj/item/screwdriver/power,
@@ -159,7 +159,7 @@
 			/obj/item/holochip,
 			/obj/item/implanter,
 			/obj/item/knife,
-			/obj/item/forging/reagent_weapon/dagger, // @mod ADD
+			/obj/item/forging/reagent_weapon/dagger, // @mod ADDITION
 			/obj/item/lighter,
 			/obj/item/lipstick,
 			/obj/item/match,

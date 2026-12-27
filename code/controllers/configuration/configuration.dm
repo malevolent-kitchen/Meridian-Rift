@@ -117,12 +117,12 @@
 
 	if(CONFIG_GET(flag/usewhitelist))
 		load_whitelist()
-	// @mod ADD START
+	// @mod ADDITION START
 	populate_interaction_instances()
 	remove_erp_things()
 	setup_gas_prices()
 	GLOB.nova_star_restrictions = CONFIG_GET(flag/enable_nova_star_restrictions)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	loaded = TRUE
 

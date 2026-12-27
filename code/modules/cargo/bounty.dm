@@ -83,7 +83,7 @@ GLOBAL_LIST_EMPTY(shared_crew_bounties)
 			bounty_num = category
 		else
 			bounty_num = rand(1, MAXIMUM_BOUNTY_JOBS)
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		switch(bounty_num)
 			if(CIV_JOB_BASIC)
 				chosen_type = pick(subtypesof(/datum/bounty/item/assistant))
@@ -128,7 +128,7 @@ GLOBAL_LIST_EMPTY(shared_crew_bounties)
 				chosen_type = pick(subtypesof(/datum/bounty/item/atmospherics))
 			if(CIV_JOB_BITRUN)
 				chosen_type = pick(subtypesof(/datum/bounty/item/bitrunning))
-			// @mod ADD START - GHOST BOUNTIES #5738
+			// @mod ADDITION START - GHOST BOUNTIES #5738
 			if(CIV_JOB_VIRO)
 				return pick(subtypesof(/datum/bounty/virus))
 			if(DS2_JOB_ENFORCER)
@@ -151,11 +151,11 @@ GLOBAL_LIST_EMPTY(shared_crew_bounties)
 				chosen_type = pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
 			if(TARKON_JOB_COMMAND)
 				chosen_type = pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
-			// @mod ADD END - #5738
-		*/ // @mod REMOVE END
-		// @mod ADD START - Share the ID trim selector.
+			// @mod ADDITION END - #5738
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Share the ID trim selector.
 		chosen_type = job_bounty_type(bounty_num)
-		// @mod ADD END
+		// @mod ADDITION END
 		bounty_ref = new chosen_type
 		if(bounty_ref.can_get())
 			bounty_succeeded = TRUE

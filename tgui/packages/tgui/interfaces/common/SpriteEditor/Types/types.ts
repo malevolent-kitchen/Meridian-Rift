@@ -68,11 +68,11 @@ export type BorderStyleProps = Omit<
 >;
 
 export type StringLayer = string[][];
-export type SelectionBounds = [number, number, number, number]; // @mod ADD
-// @mod ADD START
+export type SelectionBounds = [number, number, number, number]; // @mod ADDITION
+// @mod ADDITION START
 /** Rows of '1' for the selected pixels of a selection box, relative to the box. */
 export type SelectionMask = string[];
-// @mod ADD END
+// @mod ADDITION END
 
 export type SpriteDataLayer = {
   name: string;
@@ -82,7 +82,7 @@ export type SpriteDataLayer = {
   };
 };
 
-// @mod ADD START
+// @mod ADDITION START
 export type BaseCopyInfo = {
   source: string;
   style?: string | null;
@@ -113,14 +113,14 @@ export type MergeLayers = () => {
   below: StringLayer[];
   above: StringLayer[];
 };
-// @mod ADD END
+// @mod ADDITION END
 export type SpriteData = {
   width: number;
   height: number;
   dirs: IconDirCount;
   backdrop: string;
   layers: SpriteDataLayer[];
-  // @mod ADD START
+  // @mod ADDITION START
   compactStrokes?: BooleanLike;
   selectionPreview?: BooleanLike;
   baseCopyInfo?: BaseCopyInfo;
@@ -130,7 +130,7 @@ export type SpriteData = {
   noPaste?: BooleanLike;
   /** Freehand paint cannot be undone or redone. */
   noHistory?: BooleanLike;
-  // @mod ADD END
+  // @mod ADDITION END
 };
 
 export enum SpriteEditorColorMode {
@@ -144,7 +144,7 @@ export enum SpriteEditorToolFlags {
   Eraser = 1 << 1,
   Dropper = 1 << 2,
   Bucket = 1 << 3,
-  Select = 1 << 4, // @mod ADD
+  Select = 1 << 4, // @mod ADDITION
   All = (1 << 5) - 1, // @mod WAS: All = (1 << 4) - 1,
 }
 
@@ -169,14 +169,14 @@ export type SpriteEditorData = IncludeOrOmitEntireType<
 >;
 
 export type SpriteEditorToolContext = {
-  // @mod ADD START
+  // @mod ADDITION START
   drawBounds?: [number, number, number, number];
   drawMask?: string[];
   onSampleBackdrop?: (x: number, y: number) => void;
   onDraw?: (x: number, y: number, erasing?: boolean) => void;
   setSelectionBounds?: Dispatch<SetStateAction<SelectionBounds | undefined>>;
   setSelectionMask?: Dispatch<SetStateAction<SelectionMask | undefined>>;
-  // @mod ADD END
+  // @mod ADDITION END
   currentColor: EditorColor;
   setCurrentColor: Dispatch<SetStateAction<EditorColor>>;
   selectedDir: Dir;
@@ -187,13 +187,13 @@ export type SpriteEditorToolContext = {
 
 export type SpriteEditorToolCancelContext = Pick<
   SpriteEditorToolContext,
-  /* // @mod REMOVE START
+  /* // @mod REMOVAL START
   'setPreviewLayer' | 'setPreviewData'
-  */ // @mod REMOVE END
-  // @mod ADD START
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
   | 'setPreviewLayer'
   | 'setPreviewData'
   | 'setSelectionBounds'
   | 'setSelectionMask'
-  // @mod ADD END
+  // @mod ADDITION END
 >;

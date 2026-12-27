@@ -25,10 +25,10 @@ GLOBAL_LIST_EMPTY(active_alternate_appearances)
 /datum/atom_hud/alternate_appearance
 	var/appearance_key
 	var/transfer_overlays = FALSE
-	// @mod ADD START
+	// @mod ADDITION START
 	/// Align this image with the holder's data HUDs when their transform changes
 	var/reposition_with_holder = TRUE
-	// @mod ADD END
+	// @mod ADDITION END
 
 /datum/atom_hud/alternate_appearance/New(key)
 	// We use hud_icons to register our hud, so we need to do this before the parent call
@@ -155,10 +155,10 @@ GLOBAL_LIST_EMPTY(active_alternate_appearances)
 
 /datum/atom_hud/alternate_appearance/basic/remove_atom_from_hud(atom/A)
 	. = ..()
-	// @mod ADD START - A departing viewer can have a different HUD under the same key
+	// @mod ADDITION START - A departing viewer can have a different HUD under the same key
 	if(!.)
 		return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	LAZYREMOVE(A.hud_list, appearance_key)
 	A.set_hud_image_inactive(appearance_key)
 	if(. && !QDELETED(src))

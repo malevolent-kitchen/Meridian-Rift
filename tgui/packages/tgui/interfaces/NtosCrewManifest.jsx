@@ -27,10 +27,10 @@ export const NtosCrewManifest = (props) => {
                   <Table.Row key={entry.name} className="candystripe">
                     <Table.Cell bold>{entry.name}</Table.Cell>
                     <Table.Cell>
-                      {/* // @mod REMOVE START - ALTERNATIVE_JOB_TITLES
+                      {/* // @mod REMOVAL START - ALTERNATIVE_JOB_TITLES
                       ({entry.rank})
-                      // @mod REMOVE END */}
-                      {/* @mod ADD START - ALTERNATIVE_JOB_TITLES */}
+                      // @mod REMOVAL END */}
+                      {/* @mod ADDITION START - ALTERNATIVE_JOB_TITLES */}
                       {entry.rank === entry.trim ? (
                         entry.rank
                       ) : (
@@ -38,7 +38,7 @@ export const NtosCrewManifest = (props) => {
                           {entry.rank} ({entry.trim})
                         </>
                       )}
-                      {/* @mod ADD END */}
+                      {/* @mod ADDITION END */}
                     </Table.Cell>
                   </Table.Row>
                 ))}

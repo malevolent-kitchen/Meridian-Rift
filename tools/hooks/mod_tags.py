@@ -8,8 +8,8 @@ import re
 
 _MARK = re.compile(r"//\s*@mod\b", re.I)
 _LEGACY = re.compile(r"\b(?:APHELION|NOVA)\s+EDIT\b", re.I)
-_BOUNDARY = re.compile(r"(ADD|REMOVE|CHANGE) (START|END)(?: - (.+))?$")
-_REMOVE_LINE = re.compile(r"([ \t]*)// ?(.+) // @mod REMOVE(?: - (.+))?$")
+_BOUNDARY = re.compile(r"(ADDITION|REMOVAL|CHANGE) (START|END)(?: - (.+))?$")
+_REMOVAL_LINE = re.compile(r"([ \t]*)// ?(.+) // @mod REMOVAL(?: - (.+))?$")
 _WAS = re.compile(r"(?:WAS(?: - (.*?))?|- (.*?) - WAS): (.+)$")
 
 # An object-like define has its own line unless it continues with a backslash,
@@ -67,7 +67,7 @@ def _scan(lines):
                     comment = line[pos:]
                 break
             elif line.startswith("/*", pos):
-                if not unsafe and not line[:pos].strip() and line.startswith("/* // @mod REMOVE START", pos):
+                if not unsafe and not line[:pos].strip() and line.startswith("/* // @mod REMOVAL START", pos):
                     comment = line[pos + 3:]
                 stack.append(("*/", False))
                 pos += 2
@@ -108,9 +108,9 @@ class _Part:
 
     def key(self):
         # Edits to local code should not merge with adjacent untagged changes.
-        if self.kind == "ADD" and len(self.text) > 1:
+        if self.kind == "ADDITION" and len(self.text) > 1:
             return self.text[0], self.text[-1]
-        if self.kind in ("ADD", "WAS"):
+        if self.kind in ("ADDITION", "WAS"):
             return self.suffix, self.original
         return self.text
 
@@ -126,7 +126,7 @@ def _parts(lines):
         suffix = comment[mark.start():] if mark else ""
         label = suffix.removeprefix("// @mod ")
         boundary = _BOUNDARY.fullmatch(label)
-        if boundary and boundary[1] != "REMOVE" and unsafe:
+        if boundary and boundary[1] != "REMOVAL" and unsafe:
             boundary = None
         if boundary and boundary[2] == "START":
             if not depth:
@@ -140,7 +140,7 @@ def _parts(lines):
             if not boundary:
                 # The outer removal must remain open throughout the saved text,
                 # even if a stray */ is followed by a fresh /* on the same line.
-                if mark or (block[1] == "REMOVE" and closed_outer_comment):
+                if mark or (block[1] == "REMOVAL" and closed_outer_comment):
                     invalid = True
                 continue
             start, kind, reason = block
@@ -148,37 +148,37 @@ def _parts(lines):
             if depth:
                 continue
             chunk = lines[start:i + 1]
-            if kind == "REMOVE":
+            if kind == "REMOVAL":
                 # A delimiter in a reason could close the comment before the saved code.
                 invalid |= "/*" in reason or "*/" in reason
                 invalid |= not closed_outer_comment
                 invalid |= not (chunk[0].lstrip().startswith("/* // @mod ")
                                 and line.lstrip().startswith("*/ // @mod "))
-            elif kind == "ADD":
+            elif kind == "ADDITION":
                 invalid |= bool(_MARK.search(reason) or _MARK.search(boundary[3] or ""))
-                invalid |= not (chunk[0].lstrip().startswith("// @mod ADD START")
-                                and line.lstrip().startswith("// @mod ADD END"))
+                invalid |= not (chunk[0].lstrip().startswith("// @mod ADDITION START")
+                                and line.lstrip().startswith("// @mod ADDITION END"))
             if invalid or boundary[1] != kind or kind == "CHANGE":
                 yield _Part(start + 1, chunk, chunk, error=_INVALID)
             else:
-                original = chunk[1:-1] if kind == "REMOVE" else ()
+                original = chunk[1:-1] if kind == "REMOVAL" else ()
                 yield _Part(start + 1, chunk, original, kind, reason)
             continue
         part = _Part(i + 1, (line,), (line,))
         if unsafe:
             part.error = _UNSAFE
-        elif mark and (removed := _REMOVE_LINE.fullmatch(line)) and not _MARK.search(removed[2]):
-            part.kind = "REMOVE"
+        elif mark and (removed := _REMOVAL_LINE.fullmatch(line)) and not _MARK.search(removed[2]):
+            part.kind = "REMOVAL"
             part.original = (removed[1] + removed[2],)
             part.reason = removed[3] or ""
         elif mark:
             was = _WAS.fullmatch(label)
-            add = re.fullmatch(r"ADD(?: - (.+))?", label)
+            add = re.fullmatch(r"ADDITION(?: - (.+))?", label)
             if not line.removesuffix(suffix).strip() or boundary or not (was or add) or (add and _MARK.search(label)):
                 part.error = _INVALID
             else:
                 part.suffix = suffix
-                part.kind = "WAS" if was else "ADD"
+                part.kind = "WAS" if was else "ADDITION"
                 part.reason = (was[1] or was[2] if was else add[1]) or ""
                 part.original = ()
                 if was:
@@ -224,7 +224,8 @@ def _check_setting_swaps(old, new):
         if keys in original or keys[::-1] in current:
             continue
         prior = original.get(keys[::-1])
-        if prior and any(prior) and prior != notes[::-1]:
+        # A previously untagged neighbor can gain its own marker during the move.
+        if prior and any(saved and saved != now for saved, now in zip(prior, reversed(notes))):
             raise ValueError(f"line {number}: reordered settings crossed @mod boundaries, "
                              "keep each original and explanation with its setting")
 
@@ -283,15 +284,15 @@ def _tag(old, new, number, *, staged, after_open=False):
         # A standalone comment before the first argument prevents proc optimization.
         if any(not line.strip() for line in active):
             raise ValueError(f"line {number}: tag arguments after '(' individually, without blank lines")
-        return [f"{line} // @mod ADD" for line in active]
+        return [f"{line} // @mod ADDITION" for line in active]
     prior = old[0] if old else None
     if len(active) == 1 and active[0].strip():
         line = active[0]
         if not original and not (prior and len(prior.text) > 1):
-            suffix = prior.suffix if prior else "// @mod ADD"
+            suffix = prior.suffix if prior else "// @mod ADDITION"
             return [f"{line} {suffix}"]
         if (len(original) == 1 and original[0].strip()
-                and _indent(original[0]) == _indent(line) and not (prior and prior.kind == "REMOVE")):
+                and _indent(original[0]) == _indent(line) and not (prior and prior.kind == "REMOVAL")):
             suffix = prior.suffix or "// @mod WAS: " + original[0].lstrip(" \t")
             return [f"{line} {suffix}"]
 
@@ -305,11 +306,11 @@ def _tag(old, new, number, *, staged, after_open=False):
     if original:
         if any("*/" in line or "/*" in line for line in (*original, reason)):
             raise ValueError(f"line {number}: block comment delimiter in original, tag manually")
-        output.extend((f"{indent}/* // @mod REMOVE START{reason}", *original,
-                       f"{indent}*/ // @mod REMOVE END"))
+        output.extend((f"{indent}/* // @mod REMOVAL START{reason}", *original,
+                       f"{indent}*/ // @mod REMOVAL END"))
     if active:
-        output.extend((f"{indent}// @mod ADD START{'' if original else reason}", *active,
-                       f"{indent}// @mod ADD END"))
+        output.extend((f"{indent}// @mod ADDITION START{'' if original else reason}", *active,
+                       f"{indent}// @mod ADDITION END"))
     return output
 
 
@@ -330,6 +331,7 @@ def _split(data):
 
 
 def _annotate(old, new, lines):
+    _check_setting_swaps(old, new)
     # A second pass may see two identical removal blocks. The full projection
     # takes precedence over a local alignment of those indistinguishable edits.
     if (_original(old) == _original(new)
@@ -373,7 +375,6 @@ def tag_dm(before: bytes, staged: bytes) -> bytes:
     old = list(_parts(_split(before)[0]))
     lines, newline, final = _split(staged)
     new = list(_parts(lines))
-    _check_setting_swaps(old, new)
     output = _annotate(old, new, lines)
     tagged = list(_parts(tuple(output)))
     # Reverting the active code may leave the old suffix in place. Drop only

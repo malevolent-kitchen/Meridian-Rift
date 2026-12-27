@@ -4,7 +4,7 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 #ifdef USE_CUSTOM_ERROR_HANDLER
 #define ERROR_USEFUL_LEN 2
 
-// @mod ADD START - PROC_OPTIMIZATIONS
+// @mod ADDITION START - PROC_OPTIMIZATIONS
 #ifdef DEPLOY_PROC_OPTIMIZATIONS
 /// Restore the original proc names and paths. Keep the argument values and line breaks.
 /proc/decode_proc_trace(trace)
@@ -31,7 +31,7 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 	return "[prefix][original]"
 #endif
 
-// @mod ADD END
+// @mod ADDITION END
 /world/Error(exception/E, datum/e_src)
 	GLOB.total_runtimes++
 
@@ -93,13 +93,13 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 		E.line = data[2]
 		E.name = stack_workaround.Replace(E.name, "")
 
-// @mod ADD START - PROC_OPTIMIZATIONS
+// @mod ADDITION START - PROC_OPTIMIZATIONS
 #ifdef DEPLOY_PROC_OPTIMIZATIONS
 	// The handlers for recursion and memory errors cannot call helper procs.
 	if(istext(E.file))
 		E.file = replacetextEx(replacetextEx(E.file, "artifacts\\proc-optimizations\\", ""), "artifacts/proc-optimizations/", "")
 #endif
-// @mod ADD END
+// @mod ADDITION END
 	var/erroruid = "[E.file][E.line]"
 	var/last_seen = error_last_seen[erroruid]
 	var/cooldown = error_cooldown[erroruid] || 0
@@ -159,11 +159,11 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 		if(locinfo)
 			usrinfo += "  usr.loc: [locinfo]"
 	// The proceeding mess will almost definitely break if error messages are ever changed
-	// @mod ADD START - PROC_OPTIMIZATIONS
+	// @mod ADDITION START - PROC_OPTIMIZATIONS
 	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	E.desc = decode_proc_trace(E.desc)
 	#endif
-	// @mod ADD END
+	// @mod ADDITION END
 	var/list/splitlines = splittext(E.desc, "\n")
 	var/list/desclines = list()
 #ifndef DISABLE_DREAMLUAU
@@ -176,18 +176,18 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 #endif
 	if(LAZYLEN(splitlines) > ERROR_USEFUL_LEN) // If there aren't at least three lines, there's no info
 		for(var/line in splitlines)
-			/* // @mod REMOVE START - PROC_OPTIMIZATIONS
+			/* // @mod REMOVAL START - PROC_OPTIMIZATIONS
 			if(LAZYLEN(line) < 3 || findtext(line, "source file:") || findtext(line, "usr.loc:"))
 				continue
 			if(findtext(line, "usr:"))
-			*/ // @mod REMOVE END
-			// @mod ADD START - PROC_OPTIMIZATIONS
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START - PROC_OPTIMIZATIONS
 			// Compare the three labels in lowercase. Show the original line.
 			var/search_line = LOWER_TEXT(line)
 			if(LAZYLEN(line) < 3 || findtextEx(search_line, "source file:") || findtextEx(search_line, "usr.loc:"))
 				continue
 			if(findtextEx(search_line, "usr:"))
-			// @mod ADD END
+			// @mod ADDITION END
 				if(usrinfo)
 					desclines.Add(usrinfo)
 					usrinfo = null

@@ -26,8 +26,8 @@
 			. += "The wireless networking light is blinking."
 		else if (!shunted && !client)
 			. += "[src]Core.exe has stopped responding! MeridianOS is searching for a solution to the problem..." // @mod WAS - MERIDIAN_UI: . += "[src]Core.exe has stopped responding! NTOS is searching for a solution to the problem..."
-	// @mod ADD START - CUSTOMIZATION
+	// @mod ADDITION START - CUSTOMIZATION
 	. += get_silicon_flavortext(user)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	. += ..()

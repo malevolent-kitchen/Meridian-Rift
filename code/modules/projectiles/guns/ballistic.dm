@@ -733,7 +733,7 @@
 		if (!forced)
 			balloon_alert(user, "it's empty!")
 		return
-	SEND_SIGNAL(src, COMSIG_UPDATE_AMMO_HUD) // @mod ADD - this is normally handled by eject_magazine() but internal magazines are a special case
+	SEND_SIGNAL(src, COMSIG_UPDATE_AMMO_HUD) // @mod ADDITION - this is normally handled by eject_magazine() but internal magazines are a special case
 
 	if (!forced)
 		balloon_alert(user, "[num_unloaded] [cartridge_wording]\s unloaded")

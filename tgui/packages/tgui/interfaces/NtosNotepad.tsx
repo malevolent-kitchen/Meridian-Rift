@@ -338,16 +338,16 @@ const AboutDialog = (props: AboutDialogProps) => {
             &copy; NT Corporation. All rights reserved.
           </span>
           <span style={{ padding: '3rem 1rem 3rem 2rem' }}>
-            {/* // @mod REMOVE START - MERIDIAN_UI
+            {/* // @mod REMOVAL START - MERIDIAN_UI
             The NtOS operating system and its user interface are protected by
             trademark and other pending or existing intellectual property rights
             in the Sol system and other regions.
-            // @mod REMOVE END */}
-            {/* @mod ADD START - MERIDIAN_UI */}
+            // @mod REMOVAL END */}
+            {/* @mod ADDITION START - MERIDIAN_UI */}
             The MeridianOS operating system and its user interface are protected
             by trademark and other pending or existing intellectual property
             rights in the Sol system and other regions.
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END */}
           </span>
           <span
             style={{

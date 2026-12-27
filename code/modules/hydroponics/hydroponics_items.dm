@@ -168,7 +168,7 @@
 	icon_state = "sili_hatchet"
 	icon_angle = 0
 
-/* // @mod REMOVE START - Modularization and New Scythes
+/* // @mod REMOVAL START - Modularization and New Scythes
 /obj/item/scythe
 	name = "scythe"
 	desc = "A sharp and curved blade on a long fibremetal handle, this tool makes it easy to reap what you sow."
@@ -230,7 +230,7 @@
 				melee_attack_chain(user, flower)
 	swiping = FALSE
 	return TRUE
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /obj/item/secateurs
 	name = "secateurs"

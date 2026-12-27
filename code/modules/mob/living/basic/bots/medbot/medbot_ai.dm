@@ -59,10 +59,10 @@
 	var/mob/living/carbon/human/patient = target
 	if(!istype(patient) || patient.stat == DEAD)
 		return FALSE
-	// @mod ADD START - Don't hunt down synthetics
+	// @mod ADDITION START - Don't hunt down synthetics
 	if(patient.mob_biotypes & MOB_ROBOTIC)
 		return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	var/mob/living/basic/bot/medbot/bot_pawn = living_mob
 	if((bot_pawn.bot_access_flags & BOT_COVER_EMAGGED) && patient.stat == STABLE)
 		return TRUE

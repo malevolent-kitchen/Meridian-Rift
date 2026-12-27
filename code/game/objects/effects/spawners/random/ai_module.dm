@@ -39,10 +39,10 @@
 		/obj/item/ai_module/law/supplied/protect_station,
 		/obj/item/ai_module/law/supplied/quarantine,
 		/obj/item/ai_module/law/core/full/yesman,
-		// @mod ADD START
+		// @mod ADDITION START
 		/obj/item/ai_module/law/core/full/dagothbot,
 		/obj/item/ai_module/law/core/full/texas,
-		// @mod ADD END
+		// @mod ADDITION END
 	)
 
 /obj/effect/spawner/random/aimodule/harmful

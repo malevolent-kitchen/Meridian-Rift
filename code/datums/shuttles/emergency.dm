@@ -133,7 +133,7 @@
 	credit_cost = EMAG_LOCKED_SHUTTLE_COST * 1.8
 	movement_force = list("KNOCKDOWN" = 3, "THROW" = 5)
 	occupancy_limit = "70"
-	who_can_purchase = null // @mod ADD
+	who_can_purchase = null // @mod ADDITION
 
 /datum/map_template/shuttle/emergency/luxury
 	suffix = "luxury"

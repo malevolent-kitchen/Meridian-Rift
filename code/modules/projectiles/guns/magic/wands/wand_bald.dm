@@ -94,7 +94,7 @@
 	// Finally normal hair
 	if ((dome?.head_flags & HEAD_HAIR) && (target.hairstyle != "Bald" || target.has_custom_hair())) // @mod WAS - Custom hair is hair: if ((dome?.head_flags & HEAD_HAIR) && target.hairstyle != "Bald")
 		target.set_hairstyle("Bald")
-		target.remove_custom_hair() // @mod ADD
+		target.remove_custom_hair() // @mod ADDITION
 		target.Knockdown(1 SECONDS)
 		visible_message(span_warning("[target]'s hair is instantly shaved away by [src]!"))
 		log_combat(firer, target, "magically shaved bald", src)

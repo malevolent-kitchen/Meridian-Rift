@@ -1,8 +1,8 @@
-// @mod ADD START - Other tests already spawn consistent humans and exercise Life()
+// @mod ADDITION START - Other tests already spawn consistent humans and exercise Life()
 /datum/unit_test/spawn_humans
 	test_flags = UNIT_TEST_BASIC | UNIT_TEST_LOCAL_ONLY
 
-// @mod ADD END
+// @mod ADDITION END
 /datum/unit_test/spawn_humans/Run()
 	var/locs = block(run_loc_floor_bottom_left, run_loc_floor_top_right)
 

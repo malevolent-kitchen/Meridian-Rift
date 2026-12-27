@@ -1,6 +1,6 @@
 
 /mob/living/proc/run_armor_check(def_zone = null, attack_flag = MELEE, absorb_text = null, soften_text = null, armour_penetration, penetrated_text, silent=FALSE, weak_against_armour = FALSE)
-	SEND_SIGNAL(src, COMSIG_MOB_RUN_ARMOR) // @mod ADD
+	SEND_SIGNAL(src, COMSIG_MOB_RUN_ARMOR) // @mod ADDITION
 
 	var/our_armor = getarmor(def_zone, attack_flag)
 
@@ -267,7 +267,7 @@
 	combat_mode = new_mode
 	SEND_SIGNAL(src, COMSIG_COMBAT_MODE_TOGGLED)
 	hud_used?.screen_objects[HUD_MOB_INTENTS]?.update_appearance()
-	face_mouse = (client?.prefs?.read_preference(/datum/preference/toggle/face_cursor_combat_mode) && combat_mode) ? TRUE : FALSE // @mod ADD
+	face_mouse = (client?.prefs?.read_preference(/datum/preference/toggle/face_cursor_combat_mode) && combat_mode) ? TRUE : FALSE // @mod ADDITION
 	if(silent || !client?.prefs.read_preference(/datum/preference/toggle/sound_combatmode))
 		return
 	if(combat_mode)
@@ -676,7 +676,7 @@
 		return FALSE
 	if(shock_damage < 1)
 		return FALSE
-	SEND_SIGNAL(src, COMSIG_LIVING_ELECTROCUTED, shock_damage, source, siemens_coeff, flags) // @mod ADD - SYNTH_WOUNDS
+	SEND_SIGNAL(src, COMSIG_LIVING_ELECTROCUTED, shock_damage, source, siemens_coeff, flags) // @mod ADDITION - SYNTH_WOUNDS
 	if(!(flags & SHOCK_ILLUSION))
 		adjust_fire_loss(shock_damage)
 		if(get_fire_loss() > 100)

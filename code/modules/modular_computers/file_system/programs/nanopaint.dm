@@ -82,9 +82,9 @@ GLOBAL_LIST_INIT(nanopaint_supported_filetypes, zebra_typecacheof(list(\
 			disk_files += list(file_data)
 	data["driveFiles"] = drive_files
 	data["diskFiles"] = disk_files
-	// @mod ADD START - Art Galaxy.
+	// @mod ADDITION START - Art Galaxy.
 	add_gallery_data(user, data)
-	// @mod ADD END
+	// @mod ADDITION END
 	return data
 
 /datum/computer_file/program/nanopaint/proc/check_dialog(act, modal_type)
@@ -93,10 +93,10 @@ GLOBAL_LIST_INIT(nanopaint_supported_filetypes, zebra_typecacheof(list(\
 /datum/computer_file/program/nanopaint/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	var/mob/user = ui.user
-	// @mod ADD START - Art Galaxy.
+	// @mod ADDITION START - Art Galaxy.
 	if(handle_gallery_action(action, params, ui))
 		return TRUE
-	// @mod ADD END
+	// @mod ADDITION END
 	switch(action)
 		if("spriteEditorCommand")
 			if(!current_workspace)
@@ -286,14 +286,14 @@ GLOBAL_LIST_INIT(nanopaint_supported_filetypes, zebra_typecacheof(list(\
 			backing_file = WEAKREF(project_file)
 		if(/datum/computer_file/image)
 			var/datum/computer_file/image/image_file = file
-			// image_file.stored_icon = current_workspace.to_icon() // @mod REMOVE
-			// @mod ADD START - Keep the previous image if export fails.
+			// image_file.stored_icon = current_workspace.to_icon() // @mod REMOVAL
+			// @mod ADDITION START - Keep the previous image if export fails.
 			var/icon/exported = current_workspace.to_icon()
 			if(!exported)
 				dialog = list("type" = "error", "message" = "Could not create the image. Please try saving again.")
 				return FALSE
 			image_file.stored_icon = exported
-			// @mod ADD END
+			// @mod ADDITION END
 			image_file.image_name = null
 			image_file.assign_path()
 			image_file.ref_appearance = null
@@ -303,7 +303,7 @@ GLOBAL_LIST_INIT(nanopaint_supported_filetypes, zebra_typecacheof(list(\
 				image_file.author_ckey = user.ckey
 				message_admins("[ADMIN_LOOKUP(user)] has saved a custom image to [computer] as [file.filename].[file.filetype].")
 				log_player_image_creation("[key_name(user)] has saved a custom image to [computer] as [file.filename].[file.filetype]", user, image_file.stored_icon)
-	return TRUE // @mod ADD - Report export failure to new-file saves.
+	return TRUE // @mod ADDITION - Report export failure to new-file saves.
 
 /datum/computer_file/program/nanopaint/proc/save_file(mob/user, name, file_type, obj/item/disk/computer/target_disk)
 	var/datum/computer_file/file = new file_type()
@@ -314,15 +314,15 @@ GLOBAL_LIST_INIT(nanopaint_supported_filetypes, zebra_typecacheof(list(\
 	else
 		file_stored = computer.store_file(file)
 	if(file_stored)
-		// write_to_file(user, file) // @mod REMOVE
-		// @mod ADD START - Do not retain an empty file after a failed image export.
+		// write_to_file(user, file) // @mod REMOVAL
+		// @mod ADDITION START - Do not retain an empty file after a failed image export.
 		if(!write_to_file(user, file))
 			if(target_disk)
 				target_disk.remove_file(file)
 			else
 				computer.remove_file(file)
 			SStgui.update_uis(computer)
-		// @mod ADD END
+		// @mod ADDITION END
 	else
 		dialog = list("type" = "error", "message" = "[name] - Unable to save file")
 		SStgui.update_uis(computer)

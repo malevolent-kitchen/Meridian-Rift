@@ -1,4 +1,4 @@
-/* // @mod REMOVE START - ART_GALAXY - Original application moved to the modular implementation.
+/* // @mod REMOVAL START - ART_GALAXY - Original application moved to the modular implementation.
 import { useState } from 'react';
 import {
   Button,
@@ -171,5 +171,5 @@ export const NtosPortraitPrinter = (props) => {
     </NtosWindow>
   );
 };
-*/ // @mod REMOVE END
-export { NtosPortraitPrinter } from './ArtGalaxy'; // @mod ADD - ART_GALAXY - modular application entry point
+*/ // @mod REMOVAL END
+export { NtosPortraitPrinter } from './ArtGalaxy'; // @mod ADDITION - ART_GALAXY - modular application entry point

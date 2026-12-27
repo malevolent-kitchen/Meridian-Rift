@@ -8,10 +8,10 @@
  */
 
 import fs from 'node:fs';
-import os from 'node:os'; // @mod ADD - DMI compression
+import os from 'node:os'; // @mod ADDITION - DMI compression
 import path from 'node:path';
 import Bun from 'bun';
-import { isProtectedDmi, writeCutterOutput } from '../dmi/optimize.cjs'; // @mod ADD - DMI compression
+import { isProtectedDmi, writeCutterOutput } from '../dmi/optimize.cjs'; // @mod ADDITION - DMI compression
 import Juke from './juke/index.js';
 import { bun } from './lib/bun';
 import { DreamDaemon, DreamMaker, NamedVersionFile } from './lib/byond';
@@ -49,7 +49,7 @@ const cutter_path = getCutterPath();
 
 const define_params_file = 'data/last_define_params.json';
 
-// @mod ADD START - PROC_OPTIMIZATIONS
+// @mod ADDITION START - PROC_OPTIMIZATIONS
 function compileKey(defines: string[]) {
   if (defines.includes('DEPLOY_PROC_OPTIMIZATIONS')) {
     return JSON.stringify({ defines, globals: process.env.DEPLOY_GLOBAL_PROCS !== '0' });
@@ -57,10 +57,10 @@ function compileKey(defines: string[]) {
   return JSON.stringify(defines);
 }
 
-// @mod ADD END
+// @mod ADDITION END
 // Have compilation defines changed since last build?
 async function defineParametersChanged(defines: string[]): Promise<boolean> {
-  /* // @mod REMOVE START - PROC_OPTIMIZATIONS
+  /* // @mod REMOVAL START - PROC_OPTIMIZATIONS
   const defines_string = JSON.stringify(defines);
   const params_file = Bun.file(define_params_file);
   if (!(await params_file.exists())) {
@@ -70,11 +70,11 @@ async function defineParametersChanged(defines: string[]): Promise<boolean> {
   const last_params = await params_file.text();
   await params_file.write(defines_string);
   return last_params !== defines_string;
-  */ // @mod REMOVE END
-  // @mod ADD START - PROC_OPTIMIZATIONS
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - PROC_OPTIMIZATIONS
   const params_file = Bun.file(define_params_file);
   return !(await params_file.exists()) || (await params_file.text()) !== compileKey(defines);
-  // @mod ADD END
+  // @mod ADDITION END
 }
 
 export const DefineParameter = new Juke.Parameter({
@@ -112,7 +112,7 @@ export const NoWarningParameter = new Juke.Parameter({
   type: 'string[]',
   alias: 'I',
 });
-// @mod ADD START - Verify/build the only persistent-painting writer.
+// @mod ADDITION START - Verify/build the only persistent-painting writer.
 export const PaintingStoreTarget = new Juke.Target({
   executes: async () => {
     if (process.platform === 'win32') {
@@ -141,7 +141,7 @@ export const PaintingStoreTarget = new Juke.Target({
     }
   },
 });
-// @mod ADD END
+// @mod ADDITION END
 
 export const CutterTarget = new Juke.Target({
   onlyWhen: () => {
@@ -172,15 +172,15 @@ export const IconCutterTarget = new Juke.Target({
       `icons/**/*.png.toml`,
       `icons/**/*.dmi.toml`,
       `cutter_templates/**/*.toml`,
-      // @mod ADD START - Making it work in our nova master files
+      // @mod ADDITION START - Making it work in our nova master files
       `modular_nova/**/*.png.toml`,
       `modular_nova/**/*.dmi.toml`,
-      // @mod ADD END
-      // @mod ADD START - Include Aphelion icon cutter inputs
+      // @mod ADDITION END
+      // @mod ADDITION START - Include Aphelion icon cutter inputs
       `modular_aphelion/**/*.png.toml`,
       `modular_aphelion/**/*.dmi.toml`,
-      // @mod ADD END
-      'tools/dmi/optimize.cjs', // @mod ADD - DMI compression
+      // @mod ADDITION END
+      'tools/dmi/optimize.cjs', // @mod ADDITION - DMI compression
       cutter_path,
     ];
     // Alright we're gonna search out any existing toml files and convert
@@ -188,14 +188,14 @@ export const IconCutterTarget = new Juke.Target({
     const existing_configs = [
       ...Juke.glob(`icons/**/*.png.toml`),
       ...Juke.glob(`icons/**/*.dmi.toml`),
-      // @mod ADD START - Making it work in our nova master files
+      // @mod ADDITION START - Making it work in our nova master files
       ...Juke.glob(`modular_nova/**/*.png.toml`),
       ...Juke.glob(`modular_nova/**/*.dmi.toml`),
-      // @mod ADD END
-      // @mod ADD START - Include Aphelion icon cutter inputs
+      // @mod ADDITION END
+      // @mod ADDITION START - Include Aphelion icon cutter inputs
       ...Juke.glob(`modular_aphelion/**/*.png.toml`),
       ...Juke.glob(`modular_aphelion/**/*.dmi.toml`),
-      // @mod ADD END
+      // @mod ADDITION END
     ];
     return [
       ...standard_inputs,
@@ -207,22 +207,22 @@ export const IconCutterTarget = new Juke.Target({
     const folders = [
       ...Juke.glob(`icons/**/*.png.toml`),
       ...Juke.glob(`icons/**/*.dmi.toml`),
-      // @mod ADD START - Making it work in our nova master files
+      // @mod ADDITION START - Making it work in our nova master files
       ...Juke.glob(`modular_nova/**/*.png.toml`),
       ...Juke.glob(`modular_nova/**/*.dmi.toml`),
-      // @mod ADD END
-      // @mod ADD START - Include Aphelion icon cutter inputs
+      // @mod ADDITION END
+      // @mod ADDITION START - Include Aphelion icon cutter inputs
       ...Juke.glob(`modular_aphelion/**/*.png.toml`),
       ...Juke.glob(`modular_aphelion/**/*.dmi.toml`),
-      // @mod ADD END
+      // @mod ADDITION END
     ];
     return folders
       .map((file) => file.replace(`.png.toml`, '.dmi'))
       .map((file) => file.replace(`.dmi.toml`, '.png'))
-      .filter((file) => !isProtectedDmi(file)); // @mod ADD - Juke touches or creates every declared output.
+      .filter((file) => !isProtectedDmi(file)); // @mod ADDITION - Juke touches or creates every declared output.
   },
   executes: async () => {
-    // @mod ADD START - Check and compress only files the cutter generated.
+    // @mod ADDITION START - Check and compress only files the cutter generated.
     const output = fs.mkdtempSync(path.join(os.tmpdir(), 'icon-cutter-'));
     try {
       await Juke.exec(cutter_path, [
@@ -232,8 +232,8 @@ export const IconCutterTarget = new Juke.Target({
         '--output',
         output,
         'icons',
-        'modular_nova', // @mod ADD - Making the cutter actually work
-        'modular_aphelion', // @mod ADD - Include Aphelion cutter sources
+        'modular_nova', // @mod ADDITION - Making the cutter actually work
+        'modular_aphelion', // @mod ADDITION - Include Aphelion cutter sources
       ]);
       for (const file of new Bun.Glob('**/*').scanSync({ cwd: output })) {
         writeCutterOutput(file, fs.readFileSync(path.join(output, file)));
@@ -241,7 +241,7 @@ export const IconCutterTarget = new Juke.Target({
     } finally {
       fs.rmSync(output, { recursive: true, force: true });
     }
-    // @mod ADD END
+    // @mod ADDITION END
   },
 });
 
@@ -254,7 +254,7 @@ export const DmMapsIncludeTarget = new Juke.Target({
       ...Juke.glob('_maps/shuttles/**/*.dmm'),
       ...Juke.glob('_maps/templates/**/*.dmm'),
     ];
-    // @mod ADD START
+    // @mod ADDITION START
     const isNovaTemplate = (file: string) =>
       file.startsWith('_maps/nova/') ||
       file.startsWith('_maps/RandomRuins/SpaceRuins/nova/') ||
@@ -272,19 +272,19 @@ export const DmMapsIncludeTarget = new Juke.Target({
     }
 
     foldersNova.push(...Juke.glob('_maps/nova/**/*.dmm'));
-    // @mod ADD END
+    // @mod ADDITION END
     const content = `${folders
       .map((file) => file.replace('_maps/', ''))
       .map((file) => `#include "${file}"`)
       .join('\n')}\n`;
     fs.writeFileSync('_maps/templates.dm', content);
-    // @mod ADD START
+    // @mod ADDITION START
     const contentNova = `${foldersNova
       .map((file) => file.replace('_maps/', ''))
       .map((file) => `#include "${file}"`)
       .join('\n')}\n`;
     fs.writeFileSync('_maps/templates_nova.dm', contentNova);
-    // @mod ADD END
+    // @mod ADDITION END
   },
 });
 
@@ -334,8 +334,8 @@ export const NavmapBakeCompileTarget = new Juke.Target({
     'interface/**',
     'sound/**',
     'tgui/public/tgui.html',
-    'modular_nova/**', // @mod ADD - Invalidate navmap bake builds for modular changes
-    'modular_aphelion/**', // @mod ADD - Invalidate navmap bake builds for modular changes
+    'modular_nova/**', // @mod ADDITION - Invalidate navmap bake builds for modular changes
+    'modular_aphelion/**', // @mod ADDITION - Invalidate navmap bake builds for modular changes
     `${DME_NAME}.dme`,
     NamedVersionFile,
   ],
@@ -435,16 +435,16 @@ export const DmTarget = new Juke.Target({
   ],
   dependsOn: ({ get }) => [
     get(DefineParameter).includes('ALL_TEMPLATES') && DmMapsIncludeTarget,
-    get(DefineParameter).includes('NOVA_TEMPLATES') && DmMapsIncludeTarget, // @mod ADD
+    get(DefineParameter).includes('NOVA_TEMPLATES') && DmMapsIncludeTarget, // @mod ADDITION
     !get(SkipIconCutter) && IconCutterTarget,
     BehaviorTreeCompilerTarget,
   ],
   inputs: ({ get }) => [ // @mod WAS - PROC_OPTIMIZATIONS: inputs: [
-    // @mod ADD START - PROC_OPTIMIZATIONS
+    // @mod ADDITION START - PROC_OPTIMIZATIONS
     ...(get(DefineParameter).includes('DEPLOY_PROC_OPTIMIZATIONS')
       ? ['tools/build/lib/proc-optimizations/*.ts', 'tools/build/lib/byond.ts', 'lua/**/*.lua']
       : []),
-    // @mod ADD END
+    // @mod ADDITION END
     '_maps/map_files/generic/**',
     'maps/**/*.dm',
     'code/**',
@@ -453,8 +453,8 @@ export const DmTarget = new Juke.Target({
     'interface/**',
     'sound/**',
     'tgui/public/tgui.html',
-    "modular_nova/**", // @mod ADD - Making the CBT work
-    'modular_aphelion/**', // @mod ADD - Invalidate DM builds for Aphelion changes
+    "modular_nova/**", // @mod ADDITION - Making the CBT work
+    'modular_aphelion/**', // @mod ADDITION - Invalidate DM builds for Aphelion changes
     `${DME_NAME}.dme`,
     NamedVersionFile,
   ],
@@ -475,10 +475,10 @@ export const DmTarget = new Juke.Target({
       ignoreWarningCodes: get(NoWarningParameter),
       namedDmVersion: get(DmVersionParameter),
     });
-    // @mod ADD START - PROC_OPTIMIZATIONS
+    // @mod ADDITION START - PROC_OPTIMIZATIONS
     // Save the options after DreamMaker writes the new binary.
     await Bun.write(define_params_file, compileKey(get(DefineParameter)));
-    // @mod ADD END
+    // @mod ADDITION END
   },
 });
 
@@ -490,7 +490,7 @@ export const DmTestTarget = new Juke.Target({
     NoWarningParameter,
   ],
   dependsOn: ({ get }) => [
-    PaintingStoreTarget, // @mod ADD - Test with the same native writer as production.
+    PaintingStoreTarget, // @mod ADDITION - Test with the same native writer as production.
     get(DefineParameter).includes('ALL_MAPS') && DmMapsIncludeTarget,
     IconCutterTarget,
   ],
@@ -534,7 +534,7 @@ export const AutowikiTarget = new Juke.Target({
     NoWarningParameter,
   ],
   dependsOn: ({ get }) => [
-    get(DefineParameter).includes('NOVA_TEMPLATES') && DmMapsIncludeTarget, // @mod ADD
+    get(DefineParameter).includes('NOVA_TEMPLATES') && DmMapsIncludeTarget, // @mod ADDITION
     IconCutterTarget,
   ],
   outputs: ['data/autowiki_edits.txt'],

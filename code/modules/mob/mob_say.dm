@@ -117,11 +117,11 @@ GAME_VERB(/mob, me_verb, VERB_ME, null)
 		to_chat(usr, span_danger("Speech is currently admin-disabled."))
 		return
 
-	// @mod ADD START
+	// @mod ADDITION START
 	if(!GLOB.dchat_allowed && !check_rights(R_ADMIN, FALSE))
 		to_chat(src, "<span class='danger'>Dead chat is currently muted.</span>")
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	var/jb = is_banned_from(mannequin_controller?.ckey || ckey, "Deadchat")
 	if(QDELETED(src))
 		return

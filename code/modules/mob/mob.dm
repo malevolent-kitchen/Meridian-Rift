@@ -298,10 +298,10 @@ GAME_VERB_PROC(/mob, Cell, "Cell", "Admin")
 			continue
 		if(self_message && hearing_mob == src)
 			continue
-		// @mod ADD START - Emote pref checks
+		// @mod ADDITION START - Emote pref checks
 		if(pref_to_check && !hearing_mob.client?.prefs.read_preference(pref_to_check))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 
 		//This entire if/else chain could be in two lines but isn't for readibilties sake.
 		var/msg = message
@@ -369,10 +369,10 @@ GAME_VERB_PROC(/mob, Cell, "Cell", "Admin")
 	for(var/mob/hearing_mob as anything in hearers)
 		if(!hearing_mob?.client)
 			continue
-		// @mod ADD START - Emote pref checks
+		// @mod ADDITION START - Emote pref checks
 		if(pref_to_check && !hearing_mob.client?.prefs.read_preference(pref_to_check))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		if(self_message && hearing_mob == src)
 			continue
 		if(audible_message_flags & EMOTE_MESSAGE && runechat_prefs_check(hearing_mob, audible_message_flags) && !HAS_TRAIT(hearing_mob, TRAIT_DEAF))
@@ -449,13 +449,13 @@ GAME_VERB_PROC(/mob, Cell, "Cell", "Admin")
 	if(attacker != defender)
 		var/defender_is_blind = astype(defender, /mob)?.is_blind()
 		if(!defender_is_blind || to_blind_defender)
-			// @mod ADD START - Use the span macros so the attack_self proc can be aliased.
+			// @mod ADDITION START - Use the span macros so the attack_self proc can be aliased.
 			var/defender_message = defender_is_blind ? to_blind_defender : to_defender
 			if(blocked)
 				to_chat(defender, dangerous ? span_attack_blocked_major(defender_message) : span_attack_blocked(defender_message))
 			else
 				to_chat(defender, dangerous ? span_attack_self_major(defender_message) : span_attack_self(defender_message))
-			// @mod ADD END
+			// @mod ADDITION END
 
 /// Gets a linked mob, letting atoms act as proxies for actions that rely on hearing sensitivity.
 /// For example, AIs hearing around their holopads, and dullahans hearing around their heads.
@@ -472,10 +472,10 @@ GAME_VERB_PROC(/mob, Cell, "Cell", "Admin")
 /mob/get_listening_mob()
 	return src
 
-// @mod ADD START - AI qol
+// @mod ADDITION START - AI qol
 /mob/eye/camera/ai/get_listening_mob()
 	return ai
-// @mod ADD END
+// @mod ADDITION END
 ///Returns the client runechat visible messages preference according to the message type.
 /atom/proc/runechat_prefs_check(mob/target, visible_message_flags = NONE)
 	if(!target.client?.prefs.read_preference(/datum/preference/toggle/enable_runechat))
@@ -640,7 +640,7 @@ GAME_VERB_CONTEXT(/mob, examinate, "Examine", "", null, /atom)
 			if(!length(result))
 				result += span_notice("<i>You examine [examinify] closer, but find nothing of interest...</i>")
 			result_combined = boxed_message(jointext(result, "<br>"))
-			result_combined = replacetext(result_combined, "<hr><br>", "<hr>") // @mod ADD - bit of a hack here to make sure we don't get linebreaks coming after headers
+			result_combined = replacetext(result_combined, "<hr><br>", "<hr>") // @mod ADDITION - bit of a hack here to make sure we don't get linebreaks coming after headers
 
 		else
 			client.recent_examines[ref_to_atom] = world.time // set to when we last normal examine'd them
@@ -658,7 +658,7 @@ GAME_VERB_CONTEXT(/mob, examinate, "Examine", "", null, /atom)
 		if(removes_double_click)
 			result += span_notice("<i>You can <a href=byond://?src=[REF(src)];run_examinate=[REF(examinify)]>examine</a> [examinify] closer...</i>")
 		result_combined = (atom_title ? fieldset_block("[atom_title][ismob(examinify) ? "!" :"."]", jointext(result, "<br>"), "boxed_message") : boxed_message(jointext(result, "<br>"))) // @mod WAS: result_combined = (atom_title ? fieldset_block("[atom_title].", jointext(result, "<br>"), "boxed_message") : boxed_message(jointext(result, "<br>")))
-		result_combined = replacetext(result_combined, "<hr><br>", "<hr>") // @mod ADD - bit of a hack here to make sure we don't get linebreaks coming after headers
+		result_combined = replacetext(result_combined, "<hr><br>", "<hr>") // @mod ADDITION - bit of a hack here to make sure we don't get linebreaks coming after headers
 
 	to_chat(src, span_infoplain(result_combined))
 	SEND_SIGNAL(src, COMSIG_MOB_EXAMINATE, examinify)
@@ -886,7 +886,7 @@ GAME_VERB_PROC(/mob, abandon_mob, "Respawn", "OOC")
 	if(!check_respawn_delay())
 		return
 
-	// @mod ADD START
+	// @mod ADDITION START
 	if(ckey)
 		if(is_banned_from(ckey, BAN_RESPAWN))
 			to_chat(usr, "<span class='boldnotice'>You are respawn banned, you can't respawn!</span>")
@@ -903,7 +903,7 @@ GAME_VERB_PROC(/mob, abandon_mob, "Respawn", "OOC")
 		if(tgui_alert(usr, "Are you sure you want to Respawn? Your old body will become unrevivable!", "Respawn", list("Yes", "No")) != "Yes")
 			return
 		user_ghost.stay_dead()
-	// @mod ADD END
+	// @mod ADDITION END
 
 	usr.log_message("used the respawn button.", LOG_GAME)
 
@@ -1294,10 +1294,10 @@ GAME_VERB_NATIVE(/mob, DisDblClick, ".dblclick", null, argu = null as anything, 
 				// Only update if this player is a target
 				if(obj.target && obj.target.current && obj.target.current.real_name == name)
 					obj.update_explanation_text()
-		if(client) // @mod ADD - Update the mob chat color list, removing the old name
-			GLOB.chat_colors_by_mob_name -= oldname // @mod ADD
-	if(client) // @mod ADD - Update the mob chat color list, adding the new name
-		GLOB.chat_colors_by_mob_name[name] = list(chat_color, chat_color_darkened) // @mod ADD
+		if(client) // @mod ADDITION - Update the mob chat color list, removing the old name
+			GLOB.chat_colors_by_mob_name -= oldname // @mod ADDITION
+	if(client) // @mod ADDITION - Update the mob chat color list, adding the new name
+		GLOB.chat_colors_by_mob_name[name] = list(chat_color, chat_color_darkened) // @mod ADDITION
 
 	else if(log_new_name)
 		log_message("[src] name set to [newname]", LOG_OWNERSHIP)

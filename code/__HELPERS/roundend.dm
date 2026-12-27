@@ -237,14 +237,14 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 
 	CHECK_TICK
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	// Add AntagHUD to everyone, see who was really evil the whole time!
 	for(var/datum/atom_hud/alternate_appearance/basic/antagonist_hud/antagonist_hud in GLOB.active_alternate_appearances)
 		for(var/mob/player as anything in GLOB.player_list)
 			antagonist_hud.show_to(player)
 
 	CHECK_TICK
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 	//Set news report and mode result
 	SSdynamic.set_round_result()
@@ -253,17 +253,17 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 	log_game("The round has ended.")
 	for(var/channel_tag in CONFIG_GET(str_list/channel_announce_end_game))
 		send2chat(new /datum/tgs_message_content("[GLOB.round_id ? "Round [GLOB.round_id]" : "The round has"] just ended."), channel_tag)
-		// @mod ADD START
+		// @mod ADDITION START
 		send2chat("The current round has ended. Please standby for your shift interlude Nanotrasen News Network's report!", channel_tag)
 		send2chat(send_news_report(), channel_tag)
-		// @mod ADD END
+		// @mod ADDITION END
 	send2adminchat("Server", "Round just ended.")
 
-	/* // @mod REMOVE START - MOVED CHECK INTO TICKER.DM
+	/* // @mod REMOVAL START - MOVED CHECK INTO TICKER.DM
 
 	if(length(CONFIG_GET(keyed_list/cross_server)))
 		send_news_report()
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 	CHECK_TICK
 
@@ -303,9 +303,9 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 
 	TriggerRoundEndTgsEvent()
 
-#ifndef UNIT_TESTS // @mod ADD - Nobody is there to read the report
+#ifndef UNIT_TESTS // @mod ADDITION - Nobody is there to read the report
 	sleep(5 SECONDS)
-#endif // @mod ADD
+#endif // @mod ADDITION
 	ready_for_reboot = TRUE
 	standard_reboot()
 
@@ -333,7 +333,7 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 	//Antagonists
 	parts += antag_report()
 
-	parts += opfor_report() // @mod ADD
+	parts += opfor_report() // @mod ADDITION
 
 	parts += hardcore_random_report()
 
@@ -427,7 +427,7 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 		fdel(filename)
 		text2file(content, filename)
 
-	if (save_to_disk_only) { return } // @mod ADD - This is ugly, but allows only saving the report and not showing it
+	if (save_to_disk_only) { return } // @mod ADDITION - This is ugly, but allows only saving the report and not showing it
 	roundend_report.set_content(content)
 	roundend_report.stylesheets = list()
 	roundend_report.add_stylesheet("roundend", 'html/browser/roundend.css')

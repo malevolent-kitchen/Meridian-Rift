@@ -28,12 +28,12 @@
 		select_item(interacted_item)
 	return TRUE
 
-/* // @mod REMOVE START - Multiple loadout presets: Handled in the modular file.
+/* // @mod REMOVAL START - Multiple loadout presets: Handled in the modular file.
 /datum/preference_middleware/loadout/proc/action_clear_all(list/params, mob/user)
 	PRIVATE_PROC(TRUE)
 	preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], null)
 	return TRUE
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/preference_middleware/loadout/proc/action_toggle_job_outfit(list/params, mob/user)
 	PRIVATE_PROC(TRUE)
@@ -101,13 +101,13 @@
 /datum/preference_middleware/loadout/get_ui_static_data(mob/user)
 	var/list/data = list()
 	data["loadout_preview_view"] = preferences.character_preview_view.assigned_map
-	// @mod ADD START - Expanded loadout framework
+	// @mod ADDITION START - Expanded loadout framework
 	data["ckey"] = user.ckey
 	if(SSplayer_ranks.is_donator(user.client))
 		data["is_donator"] = TRUE
 	if(SSplayer_ranks.is_nova_star(user.client))
 		data["is_nova_star"] = TRUE
-	// @mod ADD END
+	// @mod ADDITION END
 	return data
 
 /datum/preference_middleware/loadout/get_constant_data()
@@ -119,9 +119,9 @@
 			"category_icon" = category.category_ui_icon,
 			"category_info" = category.category_info,
 			"contents" = category.items_to_ui_data(),
-			// @mod ADD START
+			// @mod ADDITION START
 			"erp_category" = category.erp_category,
-			// @mod ADD END
+			// @mod ADDITION END
 		)
 		UNTYPED_LIST_ADD(loadout_tabs, cat_data)
 

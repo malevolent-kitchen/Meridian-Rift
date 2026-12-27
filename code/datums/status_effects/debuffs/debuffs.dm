@@ -375,10 +375,10 @@ GLOBAL_LIST_EMPTY(unconscious_appearances)
 
 /datum/status_effect/grouped/stasis/tick(seconds_between_ticks)
 	update_time_of_death()
-	// @mod ADD START - STASIS KEEPS SLEEP GOING
+	// @mod ADDITION START - STASIS KEEPS SLEEP GOING
 	if(IS_UNCONSCIOUS(owner))
 		owner.Sleeping(15 SECONDS)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /datum/status_effect/grouped/stasis/on_remove()
 	owner.remove_traits(list(TRAIT_IMMOBILIZED, TRAIT_HANDS_BLOCKED, TRAIT_STASIS, TRAIT_ANALGESIA), TRAIT_STATUS_EFFECT(id)) // @mod WAS: owner.remove_traits(list(TRAIT_IMMOBILIZED, TRAIT_HANDS_BLOCKED, TRAIT_STASIS), TRAIT_STATUS_EFFECT(id))

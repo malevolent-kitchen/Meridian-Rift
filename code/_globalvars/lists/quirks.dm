@@ -8,7 +8,7 @@ GLOBAL_LIST_INIT(nearsighted_glasses, list(
 	"Thin" = /obj/item/clothing/glasses/regular/thin,
 	"Jamjar" = /obj/item/clothing/glasses/regular/jamjar,
 	"Binoclard" = /obj/item/clothing/glasses/regular/kim,
-	"Modern" = /obj/item/clothing/glasses/regular/modern, // @mod ADD
+	"Modern" = /obj/item/clothing/glasses/regular/modern, // @mod ADDITION
 
 ))
 
@@ -131,8 +131,8 @@ GLOBAL_LIST_INIT(quirk_chipped_choice, list(
 GLOBAL_LIST_INIT(spacer_height_choices, list(
 	"Extra Tall" = HUMAN_HEIGHT_TALLEST,
 	"Tall" = HUMAN_HEIGHT_TALLER,
-	// @mod ADD START
+	// @mod ADDITION START
 	"Above Average" = HUMAN_HEIGHT_TALL,
 	"Average" = HUMAN_HEIGHT_MEDIUM,
-	// @mod ADD END
+	// @mod ADDITION END
 ))

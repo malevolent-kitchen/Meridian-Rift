@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Button,
-  // ByondUi, // @mod REMOVE - native UI menu avoidance
+  // ByondUi, // @mod REMOVAL - native UI menu avoidance
   LabeledList,
   ProgressBar,
   Section,
@@ -11,7 +11,7 @@ import { formatSiUnit } from 'tgui-core/format';
 import { useBackend } from '../../backend';
 import { useSharedState } from '../../backend';
 import { Window } from '../../layouts';
-import { ByondUi } from '../../layouts/ByondUi'; // @mod ADD - native UI menu avoidance
+import { ByondUi } from '../../layouts/ByondUi'; // @mod ADDITION - native UI menu avoidance
 import { logger } from '../../logging';
 import { AccessConfig } from '../common/AccessConfig';
 import { AlertPane } from './AlertPane';

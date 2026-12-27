@@ -32,8 +32,8 @@ export type ServerState = {
   shiftTime: string;
   timeDilation: string;
   canLeaveBody: boolean;
-  canOpfor: boolean; // @mod ADD
-  canRespawn: boolean; // @mod ADD
+  canOpfor: boolean; // @mod ADDITION
+  canRespawn: boolean; // @mod ADDITION
   canAdminHelp: boolean;
   canSeeNotes: boolean;
   hasTicketNotification: boolean;

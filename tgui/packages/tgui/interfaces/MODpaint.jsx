@@ -1,7 +1,7 @@
 import {
   Box,
   Button,
-  // ByondUi, // @mod REMOVE - native UI menu avoidance
+  // ByondUi, // @mod REMOVAL - native UI menu avoidance
   Flex,
   Section,
   Slider,
@@ -10,7 +10,7 @@ import {
 import { capitalize } from 'tgui-core/string';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { ByondUi } from '../layouts/ByondUi'; // @mod ADD - native UI menu avoidance
+import { ByondUi } from '../layouts/ByondUi'; // @mod ADDITION - native UI menu avoidance
 
 const colorToMatrix = (param) => {
   switch (param) {

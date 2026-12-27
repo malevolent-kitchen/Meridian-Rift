@@ -106,7 +106,7 @@
 		parcel.base_icon_state = "deliverypackage5"
 		parcel.update_icon()
 		user.forceMove(parcel)
-		parcel.contains_mobs = TRUE // @mod ADD - CARGO BORGS
+		parcel.contains_mobs = TRUE // @mod ADDITION - CARGO BORGS
 		parcel.add_fingerprint(user)
 		return OXYLOSS
 	else
@@ -130,10 +130,10 @@
 		return NONE
 	if(interacting_with.anchored)
 		return NONE
-	// @mod ADD START - Cargo borgs
+	// @mod ADDITION START - Cargo borgs
 	if(!amount)
 		return NONE
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(isitem(interacting_with))
 		var/obj/item/item = interacting_with
@@ -185,12 +185,12 @@
 			closet.forceMove(parcel)
 			parcel.add_fingerprint(user)
 			closet.add_fingerprint(user)
-			// @mod ADD START - CARGO BORGS
+			// @mod ADDITION START - CARGO BORGS
 			for(var/item in closet.get_all_contents())
 				if(istype(item, /mob))
 					parcel.contains_mobs = TRUE
 					break
-			// @mod ADD END
+			// @mod ADDITION END
 		else
 			balloon_alert(user, "not enough paper!")
 			return ITEM_INTERACT_BLOCKING

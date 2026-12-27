@@ -400,5 +400,5 @@
 	organ_traits = list(TRAIT_LIZARD_METABOLISM)
 
 #undef LIVER_DEFAULT_TOX_TOLERANCE
-//#undef LIVER_DEFAULT_TOX_RESISTANCE // @mod REMOVE - Needed in modular
+//#undef LIVER_DEFAULT_TOX_RESISTANCE // @mod REMOVAL - Needed in modular
 #undef LIVER_FAILURE_STAGE_SECONDS

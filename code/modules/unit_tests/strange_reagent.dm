@@ -1,6 +1,6 @@
 /// Checks to ensure strange reagent works as expected
 /datum/unit_test/strange_reagent
-	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // @mod ADD - Run the full catalog once in CI
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_NORMAL_BUILD_ONLY // @mod ADDITION - Run the full catalog once in CI
 	priority = TEST_LONGER
 
 	var/datum/reagent/medicine/strange_reagent/instant/strange_reagent
@@ -21,12 +21,12 @@
 	types_to_check -= typesof(/mob/living/basic/slime) // if they roll the 50% chance to spawn as an adult, they can just at random split and qdel themselves
 
 	for(var/mob/living/type as anything in types_to_check)
-		// @mod ADD START - Skip basic mobs already excluded by their declared flags. Initialization can exclude more.
+		// @mod ADDITION START - Skip basic mobs already excluded by their declared flags. Initialization can exclude more.
 		if(ispath(type, /mob/living/basic))
 			var/mob/living/basic/basic_type = type
 			if((basic_type::basic_mob_flags & DEL_ON_DEATH) || !(basic_type::mob_biotypes & MOB_ORGANIC))
 				continue
-		// @mod ADD END
+		// @mod ADDITION END
 		var/mob/living/target = allocate_new_target(type)
 		var/is_basic = istype(target, /mob/living/basic)
 		var/is_simple = istype(target, /mob/living/simple_animal)
@@ -70,7 +70,7 @@
 		pre_allocated.revive(ALL) // for some reason HEAL_ADMIN doesn't work?
 		return pre_allocated
 
-	qdel(pre_allocated) // @mod ADD - Each mob left on the turf slows down the next one
+	qdel(pre_allocated) // @mod ADDITION - Each mob left on the turf slows down the next one
 	pre_allocated = allocate(type)
 	target_max_health = pre_allocated.getMaxHealth()
 	update_amounts(pre_allocated)

@@ -74,7 +74,7 @@ SUBSYSTEM_DEF(persistence)
 	load_photo_persistence()
 	load_custom_outfits()
 	load_delamination_counter()
-	load_panic_bunker() // @mod ADD - PANICBUNKER
+	load_panic_bunker() // @mod ADDITION - PANICBUNKER
 	load_tram_counter()
 	load_adventures()
 	return SS_INIT_SUCCESS
@@ -88,14 +88,14 @@ SUBSYSTEM_DEF(persistence)
 	save_randomized_recipes()
 	save_scars()
 	save_custom_outfits()
-	save_modular_persistence() // @mod ADD - MODULAR_PERSISTENCE
+	save_modular_persistence() // @mod ADDITION - MODULAR_PERSISTENCE
 	save_delamination_counter()
 	save_queued_message_bottles()
 	if(SStransport.can_fire)
 		for(var/datum/transport_controller/linear/tram/transport as anything in SStransport.transports_by_type[TRANSPORT_TYPE_TRAM])
 			save_tram_history(transport.specific_transport_id)
 		save_tram_counter()
-	save_panic_bunker() // @mod ADD - PANICBUNKER
+	save_panic_bunker() // @mod ADDITION - PANICBUNKER
 
 
 ///Loads up Poly's speech buffer.

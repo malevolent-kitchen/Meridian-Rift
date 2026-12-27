@@ -28,7 +28,7 @@
 /obj/reality_tear/proc/start_disaster()
 	apply_wibbly_filters(src)
 	playsound(loc, 'sound/effects/clockcult_gateway_disrupted.ogg', vary = 200, extrarange = 3, falloff_exponent = 1, frequency = 0.33, pressure_affected = FALSE, ignore_walls = TRUE, falloff_distance = 7)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	AddComponent(
 		/datum/component/singularity, \
 		consume_range = singularity_consume_range, \
@@ -36,8 +36,8 @@
 		roaming = FALSE, \
 		singularity_size = STAGE_SIX, \
 	)
-	*/ // @mod REMOVE END
-	// @mod ADD START - Locks the singularity behind config options
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Locks the singularity behind config options
 	if(!CONFIG_GET(flag/disable_stationary_boh_singularity))
 		AddComponent(
 			/datum/component/singularity, \
@@ -46,7 +46,7 @@
 			roaming = FALSE, \
 			singularity_size = STAGE_SIX, \
 		)
-	// @mod ADD END
+	// @mod ADDITION END
 	addtimer(CALLBACK(src, PROC_REF(reality_collapse)), 9 SECONDS, TIMER_DELETE_ME)
 	animate(src, time = 7.5 SECONDS, transform = transform.Scale(2), flags = ANIMATION_PARALLEL)
 	animate(time = 2 SECONDS, transform = transform.Scale(0.25), easing = ELASTIC_EASING)
@@ -54,17 +54,17 @@
 
 /obj/reality_tear/proc/reality_collapse()
 	playsound(loc, 'sound/effects/supermatter.ogg', 200, vary = TRUE, extrarange = 3, falloff_exponent = 1, frequency = 0.5, pressure_affected = FALSE, ignore_walls = TRUE, falloff_distance = 7)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	var/obj/singularity/bagulo = new(loc)
 	bagulo.expand(STAGE_TWO)
 	bagulo.energy = 400
-	*/ // @mod REMOVE END
-	// @mod ADD START - Locks the singularity behind config options
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Locks the singularity behind config options
 	if(!CONFIG_GET(flag/disable_roaming_boh_singularity))
 		var/obj/singularity/bagulo = new(loc)
 		bagulo.expand(STAGE_TWO)
 		bagulo.energy = 400
-	// @mod ADD END
+	// @mod ADDITION END
 	qdel(src)
 
 /obj/reality_tear/attack_tk(mob/user)

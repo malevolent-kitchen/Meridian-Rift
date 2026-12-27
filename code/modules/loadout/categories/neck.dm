@@ -19,11 +19,11 @@
 	name = "Scarf (Large, Colorable)"
 	item_path = /obj/item/clothing/neck/large_scarf
 
-/* // @mod REMOVE START - Already exists in our loadout (/datum/loadout_item/neck/scarf_infinity)
+/* // @mod REMOVAL START - Already exists in our loadout (/datum/loadout_item/neck/scarf_infinity)
 /datum/loadout_item/neck/greyscale_larger
 	name = "Scarf (Larger, Colorable)"
 	item_path = /obj/item/clothing/neck/infinity_scarf
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/loadout_item/neck/necktie
 	name = "Necktie (Colorable)"
@@ -37,8 +37,8 @@
 	name = "Necktie (Loose)"
 	item_path = /obj/item/clothing/neck/tie/detective
 
-/* // @mod REMOVE START - Already exists in our loadout (/datum/loadout_item/neck/bowtie_black)
+/* // @mod REMOVAL START - Already exists in our loadout (/datum/loadout_item/neck/bowtie_black)
 /datum/loadout_item/neck/bowtie
 	name = "Bowtie"
 	item_path = /obj/item/clothing/neck/bowtie
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END

@@ -1,4 +1,4 @@
-import { useSetAtom } from 'jotai'; // @mod ADD - Drawn character preview
+import { useSetAtom } from 'jotai'; // @mod ADDITION - Drawn character preview
 import { Suspense, useEffect, useState } from 'react';
 import { exhaustiveCheck } from 'tgui-core/exhaustive';
 import { fetchRetry } from 'tgui-core/http';
@@ -9,9 +9,9 @@ import { Window } from '../../layouts';
 import { logger } from '../../logging';
 import { LoadingScreen } from '../common/LoadingScreen';
 import { CharacterPreferenceWindow } from './CharacterPreferences';
-import { previewLightsOffAtom } from './CharacterPreferences/CharacterPreview/lights'; // @mod ADD - Preview lights
-import { useRoomTheme } from './CharacterPreferences/MarkingsRoom/Room'; // @mod ADD - MERIDIAN_UI
-import { previewTurnAtom } from './CharacterPreferences/CharacterPreview/turn'; // @mod ADD - Drawn character preview
+import { previewLightsOffAtom } from './CharacterPreferences/CharacterPreview/lights'; // @mod ADDITION - Preview lights
+import { useRoomTheme } from './CharacterPreferences/MarkingsRoom/Room'; // @mod ADDITION - MERIDIAN_UI
+import { previewTurnAtom } from './CharacterPreferences/CharacterPreview/turn'; // @mod ADDITION - Drawn character preview
 import { GamePreferenceWindow } from './GamePreferences';
 import {
   GamePreferencesSelectedPage,
@@ -21,18 +21,18 @@ import {
 } from './types';
 import { RandomToggleState } from './useRandomToggleState';
 import { ServerPrefs } from './useServerPrefs';
-// @mod ADD START
+// @mod ADDITION START
 import type { AugmentsTab } from './CharacterPreferences/LimbsPage';
 
 // Window dimensions per state
 const WINDOW_WIDTH_DEFAULT = 920;
 const WINDOW_HEIGHT_DEFAULT  = 820;
 const WINDOW_HEIGHT_MARKINGS_BODYPARTS = 980; // taller to fit three-column markings layout
-// @mod ADD END
-const WINDOW_HEIGHT_SPECIES = 860; // @mod ADD - Species page: two whole rows of its roster, in every theme, under the chamber.
+// @mod ADDITION END
+const WINDOW_HEIGHT_SPECIES = 860; // @mod ADDITION - Species page: two whole rows of its roster, in every theme, under the chamber.
 
 export function PreferencesMenu(props) {
-  // @mod ADD START
+  // @mod ADDITION START
   const [augmentsTab, setAugmentsTab] = useState<AugmentsTab | null>(null);
   const [speciesShown, setSpeciesShown] = useState(false);
   // Drawn character preview: tgui keeps a closed window's page for the next, so the
@@ -55,7 +55,7 @@ export function PreferencesMenu(props) {
       : speciesShown
         ? WINDOW_HEIGHT_SPECIES
         : WINDOW_HEIGHT_DEFAULT) + frameHeight;
-  // @mod ADD END
+  // @mod ADDITION END
   return (
     <Window width={WINDOW_WIDTH} height={height} /* @mod WAS: <Window width={920} height={770}> */>
       <Window.Content>
@@ -69,13 +69,13 @@ export function PreferencesMenu(props) {
 }
 
 /** We're abstracting this by one level to use Suspense */
-//function PrefsWindowInner(props) { // @mod REMOVE
-// @mod ADD START
+//function PrefsWindowInner(props) { // @mod REMOVAL
+// @mod ADDITION START
 function PrefsWindowInner(props: {
   onAugmentsTabChange: (tab: AugmentsTab | null) => void; // @mod WAS - MERIDIAN_UI: onAugmentsTabChange: (tab: AugmentsTab) => void;
   onSpeciesPageShown: (shown: boolean) => void;
 }) {
-// @mod ADD END
+// @mod ADDITION END
   const { data } = useBackend<PreferencesMenuData>();
   const { window } = data;
 

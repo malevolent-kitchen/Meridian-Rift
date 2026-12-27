@@ -149,9 +149,9 @@ GLOBAL_LIST_EMPTY(river_waypoint_list) // Assoc list of river waypoint markers b
 GLOBAL_LIST_EMPTY(mining_center) // For determining vent size ranked lists, epicenters for comparison goes here.
 GLOBAL_LIST_EMPTY(map_generators_by_z) // Assoc list of shared generators by z by type
 
-// @mod ADD START
+// @mod ADDITION START
 GLOBAL_LIST_EMPTY(traitor_start)
-// @mod ADD END
+// @mod ADDITION END
 
 /// List of all the maps that have been cached for /proc/load_map
 GLOBAL_LIST_EMPTY(cached_maps)

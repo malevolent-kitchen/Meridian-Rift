@@ -14,8 +14,8 @@ import {
   onSelectServerColorAtom,
   previewDataAtom,
   previewLayerAtom,
-  selectionBoundsAtom, // @mod ADD
-  selectionMaskAtom, // @mod ADD
+  selectionBoundsAtom, // @mod ADDITION
+  selectionMaskAtom, // @mod ADDITION
   tools,
 } from './atoms';
 import {
@@ -39,24 +39,24 @@ import {
   colorToHexString,
   parseHexColorString,
 } from './colorSpaces';
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
 import { getFlattenedSpriteDir, localizeCoords } from './helpers';
-*/ // @mod REMOVE END
-// @mod ADD START
+*/ // @mod REMOVAL END
+// @mod ADDITION START
 import {
   getFlattenedSpriteDir,
   isTextEntryTarget,
   localizeCoords,
 } from './helpers';
 import { useSelectionCommands } from './selection';
-// @mod ADD END
+// @mod ADDITION END
 import type { Tool } from './Types/Tool';
 import {
   type IncludeOrOmitEntireType,
   type SpriteData,
   SpriteEditorToolFlags,
 } from './Types/types';
-// @mod ADD START
+// @mod ADDITION START
 import {
   toolTooltip,
   useSpriteEditorHistory,
@@ -64,7 +64,7 @@ import {
   useSpriteEditorToolHotkeys,
 } from './useSpriteEditorHotkeys';
 
-// @mod ADD END
+// @mod ADDITION END
 type ToolbarButtonProps = Omit<
   Parameters<typeof Button>[0],
   'icon' | 'onClick' | 'selected' | 'ellipsis'
@@ -81,10 +81,10 @@ type TransactionType = 'undo' | 'redo';
 type HistoryButtonProps = {
   stack: string[];
   type: TransactionType;
-  icon?: string; // @mod ADD
+  icon?: string; // @mod ADDITION
 };
 
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
 const HistoryButton = (props: HistoryButtonProps) => {
   const { stack, type } = props;
   const { act } = useBackend();
@@ -147,8 +147,8 @@ const HistoryButton = (props: HistoryButtonProps) => {
     </Floating>
   );
 };
-*/ // @mod REMOVE END
-// @mod ADD START
+*/ // @mod REMOVAL END
+// @mod ADDITION START
 const HistoryButton = (props: HistoryButtonProps) => {
   const { stack, type, icon = type } = props;
   const history = useSpriteEditorHistory();
@@ -163,20 +163,20 @@ const HistoryButton = (props: HistoryButtonProps) => {
     />
   );
 };
-// @mod ADD END
+// @mod ADDITION END
 
 type ServerColorProps = {
   serverPalette: string[];
-  /* // @mod REMOVE START
+  /* // @mod REMOVAL START
   maxServerColors: number;
   onAddServerColor: string;
   onRemoveServerColor: string;
-  */ // @mod REMOVE END
-  // @mod ADD START
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
   maxServerColors?: number;
   onAddServerColor?: string;
   onRemoveServerColor?: string;
-  // @mod ADD END
+  // @mod ADDITION END
 };
 
 type PaletteProps = IncludeOrOmitEntireType<
@@ -192,23 +192,23 @@ type PaletteProps = IncludeOrOmitEntireType<
   >
 >;
 
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
 const hasServerColorProps = (
   props: PaletteProps,
 ): props is PaletteProps & ServerColorProps => {
   return Object.hasOwn(props, 'serverPalette');
 };
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 type CanvasProps = {
   data: SpriteData;
   disabled?: BooleanLike;
-  // @mod ADD START
+  // @mod ADDITION START
   onSave?: () => void;
   onSampleBackdrop?: (x: number, y: number) => void;
   onDraw?: (x: number, y: number, erasing?: boolean) => void;
   onPointerDown?: (x: number, y: number) => void;
-  // @mod ADD END
+  // @mod ADDITION END
 } & Omit<AdvancedCanvasPropsBase, 'data' | 'backdropColor'>;
 
 export namespace SpriteEditor {
@@ -216,11 +216,11 @@ export namespace SpriteEditor {
     onSelectServerColor?: string,
     serverSelectedColor?: string,
   ) => {
-    // const [currentColor, setCurrentColor] = useAtom(currentColorInternalAtom); // @mod REMOVE
-    // @mod ADD START
+    // const [currentColor, setCurrentColor] = useAtom(currentColorInternalAtom); // @mod REMOVAL
+    // @mod ADDITION START
     const store = useStore();
     const setCurrentColor = useSetAtom(currentColorInternalAtom);
-    // @mod ADD END
+    // @mod ADDITION END
     const setOnSelectServerColor = useSetAtom(onSelectServerColorAtom);
     useEffect(
       () => setOnSelectServerColor(onSelectServerColor),
@@ -229,7 +229,7 @@ export namespace SpriteEditor {
     useEffect(() => {
       if (serverSelectedColor) {
         const parsedColor = parseHexColorString(serverSelectedColor);
-        const currentColor = store.get(currentColorInternalAtom); // @mod ADD
+        const currentColor = store.get(currentColorInternalAtom); // @mod ADDITION
         if (!colorsAreEqual(parsedColor, currentColor)) {
           setCurrentColor(parsedColor);
         }
@@ -258,11 +258,11 @@ export namespace SpriteEditor {
       maxServerColors,
       onAddServerColor,
       onRemoveServerColor,
-      // } = hasServerColorProps(props) ? props : {}; // @mod REMOVE
-      // @mod ADD START
+      // } = hasServerColorProps(props) ? props : {}; // @mod REMOVAL
+      // @mod ADDITION START
       ...rest
     } = props as PaletteProps & Partial<ServerColorProps>;
-    // @mod ADD END
+    // @mod ADDITION END
     const { act } = useBackend();
     const parsedServerColors = serverPalette?.map(parseHexColorString);
     useEffect(() => {
@@ -302,7 +302,7 @@ export namespace SpriteEditor {
     );
   };
 
-  /* // @mod REMOVE START - Allow an editor-specific history icon.
+  /* // @mod REMOVAL START - Allow an editor-specific history icon.
   export const Undo = (props: Pick<HistoryButtonProps, 'stack'>) => {
     const { stack } = props;
     return <HistoryButton stack={stack} type="undo" />;
@@ -312,8 +312,8 @@ export namespace SpriteEditor {
     const { stack } = props;
     return <HistoryButton stack={stack} type="redo" />;
   };
-  */ // @mod REMOVE END
-  // @mod ADD START
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
   export const Undo = (props: Omit<HistoryButtonProps, 'type'>) => {
     return <HistoryButton {...props} type="undo" />;
   };
@@ -321,14 +321,14 @@ export namespace SpriteEditor {
   export const Redo = (props: Omit<HistoryButtonProps, 'type'>) => {
     return <HistoryButton {...props} type="redo" />;
   };
-  // @mod ADD END
+  // @mod ADDITION END
 
   export const Toolbar = (props: ToolbarProps) => {
     const [currentTool, setCurrentTool] = useAtom(currentToolAtom);
     const setPreviewLayer = useSetAtom(previewLayerAtom);
     const setPreviewData = useSetAtom(previewDataAtom);
-    // const cancelContext = { setPreviewLayer, setPreviewData }; // @mod REMOVE
-    // @mod ADD START
+    // const cancelContext = { setPreviewLayer, setPreviewData }; // @mod REMOVAL
+    // @mod ADDITION START
     const setSelectionBounds = useSetAtom(selectionBoundsAtom);
     const setSelectionMask = useSetAtom(selectionMaskAtom);
     const cancelContext = {
@@ -337,14 +337,14 @@ export namespace SpriteEditor {
       setSelectionBounds,
       setSelectionMask,
     };
-    // @mod ADD END
+    // @mod ADDITION END
     const {
       toolButtonProps,
       perButtonProps,
       toolFlags = SpriteEditorToolFlags.All,
       ...rest
     } = props;
-    useSpriteEditorToolHotkeys(toolFlags); // @mod ADD
+    useSpriteEditorToolHotkeys(toolFlags); // @mod ADDITION
     useEffect(() => {
       if (!(toolFlags & (1 << tools.indexOf(currentTool)))) {
         setCurrentTool(
@@ -355,7 +355,7 @@ export namespace SpriteEditor {
     }, [toolFlags]);
     return (
       <Stack {...rest}>
-        {/* // @mod REMOVE START
+        {/* // @mod REMOVAL START
         {tools.map(
           (tool, i) =>
             !!(toolFlags & (1 << i)) && (
@@ -370,8 +370,8 @@ export namespace SpriteEditor {
               </Stack.Item>
             ),
         )}
-        // @mod REMOVE END */}
-        {/* @mod ADD START - Display order does not change tool flags. */}
+        // @mod REMOVAL END */}
+        {/* @mod ADDITION START - Display order does not change tool flags. */}
         {[tools[4], ...tools.slice(0, 4)].map((tool) => {
           const i = tools.indexOf(tool);
           return (
@@ -389,16 +389,16 @@ export namespace SpriteEditor {
             )
           );
         })}
-        {/* @mod ADD END */}
+        {/* @mod ADDITION END */}
       </Stack>
     );
   };
 
   export const Canvas = (props: CanvasProps) => {
-    /* // @mod REMOVE START
+    /* // @mod REMOVAL START
     const { data, disabled, ...rest } = props;
-    */ // @mod REMOVE END
-    // @mod ADD START
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     const {
       data,
       disabled,
@@ -408,20 +408,20 @@ export namespace SpriteEditor {
       onPointerDown,
       ...rest
     } = props;
-    // @mod ADD END
-    useSpriteEditorHotkeys(!!disabled, onSave, !!data.noHistory); // @mod ADD
+    // @mod ADDITION END
+    useSpriteEditorHotkeys(!!disabled, onSave, !!data.noHistory); // @mod ADDITION
     const { width, height, backdrop } = data;
-    // const [currentColor, setCurrentColor] = useAtom(currentColorAtom); // @mod REMOVE
-    // @mod ADD START - The tools read the brush as they act, so a colour picker drag doesn't redraw the canvas.
+    // const [currentColor, setCurrentColor] = useAtom(currentColorAtom); // @mod REMOVAL
+    // @mod ADDITION START - The tools read the brush as they act, so a colour picker drag doesn't redraw the canvas.
     const store = useStore();
     const setCurrentColor = useSetAtom(currentColorAtom);
-    // @mod ADD END
+    // @mod ADDITION END
     const currentTool = useAtomValue(currentToolAtom);
     const selectedDir = useAtomValue(dirAtom);
     const selectedLayer = useAtomValue(layerAtom);
     const [previewLayer, setPreviewLayer] = useAtom(previewLayerAtom);
     const [previewData, setPreviewData] = useAtom(previewDataAtom);
-    // @mod ADD START
+    // @mod ADDITION START
     const [selectionBounds, setSelectionBounds] = useAtom(selectionBoundsAtom);
     const [selectionMask, setSelectionMask] = useAtom(selectionMaskAtom);
     const spriteKey = JSON.stringify(data);
@@ -443,22 +443,22 @@ export namespace SpriteEditor {
         previewData,
       );
     }, [spriteKey, selectedDir, selectedLayer, previewLayer, previewData]);
-    // @mod ADD END
+    // @mod ADDITION END
     const toolContext = {
-      // @mod ADD START
+      // @mod ADDITION START
       drawBounds: props.drawBounds,
       drawMask: props.drawMask,
       onSampleBackdrop,
       onDraw,
       setSelectionBounds,
       setSelectionMask,
-      // @mod ADD END
-      // currentColor, // @mod REMOVE
-      // @mod ADD START
+      // @mod ADDITION END
+      // currentColor, // @mod REMOVAL
+      // @mod ADDITION START
       get currentColor() {
         return store.get(currentColorAtom);
       },
-      // @mod ADD END
+      // @mod ADDITION END
       setCurrentColor,
       selectedDir,
       selectedLayer,
@@ -470,7 +470,7 @@ export namespace SpriteEditor {
         currentTool.cancel?.(toolContext);
       }
     }, [disabled]);
-    // @mod ADD START
+    // @mod ADDITION START
     useSelectionCommands(currentTool, toolContext, data, !!disabled);
     // Changing tool, view, layer or bounds takes a selection's marquee away, dropping any floating paint.
     useEffect(
@@ -496,13 +496,13 @@ export namespace SpriteEditor {
       },
       [],
     );
-    // @mod ADD END
+    // @mod ADDITION END
     useEffect(() => {
       setPreviewLayer(undefined);
       setPreviewData(undefined);
-      currentTool.reconcile?.(toolContext, data); // @mod ADD
+      currentTool.reconcile?.(toolContext, data); // @mod ADDITION
     }, [spriteKey, selectedDir, selectedLayer]); // @mod WAS: }, [JSON.stringify(data)]);
-    // @mod ADD START
+    // @mod ADDITION START
     useEffect(() => {
       if (disabled || !selectionBounds) return;
       const deselect = (event: KeyboardEvent) => {
@@ -513,10 +513,10 @@ export namespace SpriteEditor {
       document.addEventListener('keydown', deselect);
       return () => document.removeEventListener('keydown', deselect);
     }, [disabled, !!selectionBounds, currentTool]);
-    // @mod ADD END
+    // @mod ADDITION END
     return (
       <AdvancedCanvas
-        /* // @mod REMOVE START
+        /* // @mod REMOVAL START
         data={getFlattenedSpriteDir(
           data,
           selectedDir,
@@ -524,19 +524,19 @@ export namespace SpriteEditor {
           previewLayer,
           previewData,
         )}
-        */ // @mod REMOVE END
-        // @mod ADD START
+        */ // @mod REMOVAL END
+        // @mod ADDITION START
         data={renderedData}
         selectionBounds={selectionBounds}
         selectionMask={selectionMask}
-        // @mod ADD END
+        // @mod ADDITION END
         backdropColor={backdrop}
         {...(disabled
           ? {}
           : {
               onMouseDown: (ev, ref) => {
                 const [x, y] = localizeCoords(ev, ref, width, height);
-                // @mod ADD START
+                // @mod ADDITION START
                 // Pressing the canvas takes focus off the last control pressed, so Enter and shortcuts reach the canvas.
                 if (document.activeElement instanceof HTMLElement) {
                   document.activeElement.blur();
@@ -551,7 +551,7 @@ export namespace SpriteEditor {
                   ev.preventDefault();
                   return;
                 }
-                // @mod ADD END
+                // @mod ADDITION END
                 if (
                   !currentTool.onMouseDown(
                     toolContext,

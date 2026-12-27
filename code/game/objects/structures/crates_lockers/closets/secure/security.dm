@@ -139,13 +139,13 @@
 	..()
 	new /obj/item/storage/box/evidence(src)
 	new /obj/item/radio/headset/headset_sec(src)
-	// new /obj/item/detective_scanner(src) // @mod REMOVE
+	// new /obj/item/detective_scanner(src) // @mod REMOVAL
 	new /obj/item/flashlight/seclite(src)
 	new /obj/item/holosign_creator/security(src)
 	new /obj/item/reagent_containers/spray/pepper(src)
 	new /obj/item/clothing/suit/armor/vest/det_suit(src)
 	new /obj/item/toy/crayon/white(src) // @mod WAS: new /obj/item/storage/belt/holster/detective/full(src)
-	//new /obj/item/pinpointer/crew(src) // @mod REMOVE - Added to detective outfit backpack instead
+	//new /obj/item/pinpointer/crew(src) // @mod REMOVAL - Added to detective outfit backpack instead
 	new /obj/item/binoculars(src)
 	new /obj/item/storage/box/rxglasses/spyglasskit(src)
 	new /obj/item/clothing/head/fedora/inspector_hat(src)

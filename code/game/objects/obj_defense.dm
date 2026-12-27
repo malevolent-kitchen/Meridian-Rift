@@ -7,13 +7,13 @@
 
 /// Handles taking damage when hit by a thrown movable
 /obj/proc/hit_by_damage(atom/movable/hitting_us, datum/thrownthing/throwingdatum)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	take_damage(hitting_us.throwforce, BRUTE, MELEE, TRUE, get_dir(src, hitting_us), 0)
-	*/ // @mod REMOVE END
-	// @mod ADD START - Thrown items still use their demolition modifier
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Thrown items still use their demolition modifier
 	var/obj/item/thrown_item = hitting_us
 	take_damage(hitting_us.throwforce * (isitem(hitting_us) ? thrown_item.get_demolition_modifier(src) : 1), BRUTE, MELEE, TRUE, get_dir(src, hitting_us), 0)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/ex_act(severity, target)
 	if(resistance_flags & (INDESTRUCTIBLE|BOMB_PROOF))
@@ -119,7 +119,7 @@
 	. = ..()
 	if((resistance_flags & UNACIDABLE) || (acid_volume <= 0) || (acidpwr <= 0))
 		return FALSE
-	if(QDELETED(src)) // @mod ADD - fix createanddestroy
+	if(QDELETED(src)) // @mod ADDITION - fix createanddestroy
 		return FALSE
 	AddComponent(/datum/component/acid, acidpwr, acid_volume, custom_acid_overlay || GLOB.acid_overlay)
 	return TRUE
@@ -134,7 +134,7 @@
 /obj/fire_act(exposed_temperature, exposed_volume)
 	if(HAS_TRAIT(src, TRAIT_UNDERFLOOR))
 		return
-	SEND_SIGNAL(src, COMSIG_ATOM_PRE_FIRE_ACT, exposed_temperature, exposed_volume) // @mod ADD
+	SEND_SIGNAL(src, COMSIG_ATOM_PRE_FIRE_ACT, exposed_temperature, exposed_volume) // @mod ADDITION
 	var/potential_damage = 0.02 * exposed_temperature
 	if(exposed_temperature && !(resistance_flags & FIRE_PROOF) && (potential_damage > damage_deflection))
 		take_damage(clamp(potential_damage, 0, 20), BURN, FIRE, 0)

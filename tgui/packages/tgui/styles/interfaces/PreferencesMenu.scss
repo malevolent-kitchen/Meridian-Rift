@@ -7,7 +7,7 @@
   padding: var(--space-m);
   background-color: var(--color-base);
   box-shadow: 0 0.5em 1em hsla(0, 0%, 0%, 0.5);
-  // @mod ADD START - Shared icon picker: zoomed previews
+  // @mod ADDITION START - Shared icon picker: zoomed previews
   // Zoomed icons sit on two greys far enough apart that dark and light paint each stand out on one.
   &__preview {
     position: absolute;
@@ -28,7 +28,7 @@
     left: 0;
     transform-origin: 0 0;
   }
-  // @mod ADD END
+  // @mod ADDITION END
 }
 
 .PreferencesMenu {
@@ -240,7 +240,7 @@
           'positive': var(--color-green),
           'neutral': var(--color-white),
           'negative': var(--color-red),
-          'erp_quirk': var(--color-purple), // @mod ADD - Purple ERP quirks
+          'erp_quirk': var(--color-purple), // @mod ADDITION - Purple ERP quirks
         );
 
         @each $quality, $color-value in $quality_map {

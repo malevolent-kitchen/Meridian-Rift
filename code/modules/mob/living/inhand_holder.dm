@@ -8,10 +8,10 @@
 	slot_flags = NONE
 	/// Mob inside of us
 	var/mob/living/held_mob
-	// @mod ADD START - EDIBLE_VERMIN
+	// @mod ADDITION START - EDIBLE_VERMIN
 	/// True while release() drops us, so landing doesn't release the mob a second time
 	var/releasing = FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 	lefthand_file = 'icons/mob/inhands/clothing/hats_lefthand.dmi'
 	righthand_file = 'icons/mob/inhands/clothing/hats_righthand.dmi'
 	body_parts_covered = HEAD
@@ -56,14 +56,14 @@
 	if (isliving(loc))
 		var/mob/living/holder = loc
 		holder.temporarilyRemoveItemFromInventory(src, force = TRUE)
-	// @mod ADD START - EDIBLE_VERMIN
+	// @mod ADDITION START - EDIBLE_VERMIN
 	// its player's ghost starts where we are, not where it is about to go
 	source.ghostize(can_reenter_corpse = FALSE)
 	// out of our contents, or deleting us would delete it a second time
 	source.moveToNullspace()
 	if(QDELETED(src))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	qdel(src)
 
 /obj/item/mob_holder/proc/update_visuals(mob/living/held_guy)
@@ -96,18 +96,18 @@
 		var/mob/living/captor = loc
 		if(display_messages)
 			to_chat(captor, span_warning("[released_mob] wriggles free!"))
-		// @mod ADD START - EDIBLE_VERMIN
+		// @mod ADDITION START - EDIBLE_VERMIN
 		// we let it go ourselves below, so a quiet release stays quiet
 		releasing = TRUE
-		// @mod ADD END
+		// @mod ADDITION END
 		captor.dropItemToGround(src)
-		releasing = FALSE // @mod ADD - EDIBLE_VERMIN
+		releasing = FALSE // @mod ADDITION - EDIBLE_VERMIN
 	if(released_mob.loc == src && drop_location()) // @mod WAS - EDIBLE_VERMIN: else
-		// @mod ADD START - EDIBLE_VERMIN
+		// @mod ADDITION START - EDIBLE_VERMIN
 		// stop holding it first, so moving it out doesn't release it again
 		held_mob = null
 		UnregisterSignal(released_mob, COMSIG_QDELETING)
-		// @mod ADD END
+		// @mod ADDITION END
 		released_mob.forceMove(drop_location())
 	released_mob.reset_perspective()
 	released_mob.setDir(SOUTH)
@@ -126,11 +126,11 @@
 /obj/item/mob_holder/Exited(atom/movable/gone, direction)
 	. = ..()
 	if(held_mob == gone)
-		// @mod ADD START - EDIBLE_VERMIN
+		// @mod ADDITION START - EDIBLE_VERMIN
 		// it got out on its own, so we only delete ourselves
 		held_mob = null
 		UnregisterSignal(gone, COMSIG_QDELETING)
-		// @mod ADD END
+		// @mod ADDITION END
 		release()
 
 /obj/item/mob_holder/on_found(mob/finder)

@@ -64,7 +64,7 @@ export function FeatureDropdownInput(props: DropdownInputProps) {
   const { serverData, disabled, buttons, handleSetValue, value } = props;
   const dropdownOptions = serverData ? generateOptions(serverData) : [];
   const displayText = serverData?.display_names?.[value] || String(value);
-  const searchable = dropdownOptions.length > 10; // @mod ADD - searchable if over 10 elements
+  const searchable = dropdownOptions.length > 10; // @mod ADDITION - searchable if over 10 elements
   return (
     <Dropdown
       buttons={buttons}
@@ -74,8 +74,8 @@ export function FeatureDropdownInput(props: DropdownInputProps) {
       options={dropdownOptions}
       selected={value}
       width="100%"
-      searchInput={searchable} // @mod ADD
-      styledInput={searchable} // @mod ADD
+      searchInput={searchable} // @mod ADDITION
+      styledInput={searchable} // @mod ADDITION
     />
   );
 }

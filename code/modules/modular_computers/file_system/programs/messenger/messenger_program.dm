@@ -479,13 +479,13 @@
 	if(!message)
 		return FALSE
 
-	// @mod ADD START
+	// @mod ADDITION START
 	// If "subtle" it wont be sent to ghostchats.
 	// A message is "subtle" if it begins with "#", the below code also removes it from the sent message.
 	if(findtext(message,"#") == 1)
 		subtle = TRUE
 		message = copytext(message,2,0)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	// upgrade the image asset to a permanent key
 	var/photo_asset_key = selected_image
@@ -621,7 +621,7 @@
 		"everyone" = everyone,
 		"photo" = photo_path,
 		"automated" = FALSE,
-		"subtle" = subtle, // @mod ADD
+		"subtle" = subtle, // @mod ADDITION
 	))
 	if(rigged) //Will skip the message server and go straight to the hub so it can't be cheesed by disabling the message server machine
 		signal.data["fakename"] = fake_name
@@ -640,9 +640,9 @@
 		return FALSE
 
 
-	// @mod ADD START - PDA messages show a visible message; again!
+	// @mod ADDITION START - PDA messages show a visible message; again!
 	sender.visible_message(span_notice("[sender]'s PDA rings out with the soft sound of keypresses"), vision_distance = COMBAT_MESSAGE_RANGE)
-	// @mod ADD END
+	// @mod ADDITION END
 	var/shell_addendum = ""
 	if(istype(source, /obj/item/circuit_component))
 		var/obj/item/circuit_component/circuit = source
@@ -656,19 +656,19 @@
 	// Show it to ghosts
 	var/ghost_message = span_game_say("[span_name(signal.format_sender())] [rigged ? "(as [span_name(fake_name)]) Rigged " : ""]PDA Message --> [span_name("[signal.format_target()]")]: \"[signal.format_message()]\"")
 	var/list/message_listeners = GLOB.dead_player_list + GLOB.current_observers_list
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	for(var/mob/listener as anything in message_listeners)
 		if(!(get_chat_toggles(listener) & CHAT_GHOSTPDA))
 			continue
 		to_chat(listener, "[FOLLOW_LINK(listener, source)] [ghost_message]")
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	if(!subtle)
 		for(var/mob/listener as anything in message_listeners)
 			if(!(get_chat_toggles(listener) & CHAT_GHOSTPDA))
 				continue
 			to_chat(listener, "[FOLLOW_LINK(listener, source)] [ghost_message]")
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(sender)
 		to_chat(sender, span_info("PDA message sent to [signal.format_target()]: \"[message]\""))
@@ -715,13 +715,13 @@
 	if(computer.loc && isliving(computer.loc))
 		receievers += computer.loc
 
-	// @mod ADD START - Synths get notified if their brain PDA is messaged
+	// @mod ADDITION START - Synths get notified if their brain PDA is messaged
 	if(istype(computer, /obj/item/modular_computer/pda/synth))
 		var/obj/item/organ/brain/synth/brain_loc = computer.loc
 		var/mob/living/carbon/owner = brain_loc?.bodypart_owner?.owner
 		if(istype(owner))
 			receievers += owner
-	// @mod ADD END
+	// @mod ADDITION END
 	// chat is null for rigged messages, we do in fact have to nullcheck
 	var/datum/computer_file/program/messenger/sender_messenger = chat?.recipient?.resolve()
 

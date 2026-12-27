@@ -16,11 +16,11 @@ GAME_VERB(/client, ooc, VERB_OOC, "OOC")
 		to_chat(usr, span_warning("Failed to send your OOC message. You attempted to send the following message:\n[span_big(msg)]"))
 		return
 
-	// @mod ADD START - DISCORD WHITELIST GATE
+	// @mod ADDITION START - DISCORD WHITELIST GATE
 	if(!holder && isnewplayer(mob) && SSsymphony.enabled && !is_symphony_whitelisted(ckey))
 		to_chat(src, span_danger("You must be whitelisted to use OOC. Ahelp if you need help getting whitelisted."))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(isnull(holder))
 		if(!GLOB.ooc_allowed)
@@ -91,11 +91,11 @@ GAME_VERB(/client, ooc, VERB_OOC, "OOC")
 		LAZYADD(key_tags, "emoji-heart")
 	if(visible_unlock)
 		LAZYADD(key_tags, "byond_member")
-	// @mod ADD START - Donator icons in OOC
+	// @mod ADDITION START - Donator icons in OOC
 	var/is_donator = SSplayer_ranks.is_donator(src)
 	if(is_donator && prefs.read_preference(/datum/preference/toggle/display_donator_status))
 		LAZYADD(key_tags, "nova_donator")
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(LAZYLEN(key_tags))
 		var/datum/asset/spritesheet_batched/chat/sheet = get_asset_datum(/datum/asset/spritesheet_batched/chat)

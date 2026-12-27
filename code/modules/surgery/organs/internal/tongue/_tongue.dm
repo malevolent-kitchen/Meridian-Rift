@@ -90,7 +90,7 @@
 		/datum/language/draconic,
 		/datum/language/codespeak,
 		/datum/language/monkey,
-		/datum/language/kobold, // @mod ADD - KOBORS
+		/datum/language/kobold, // @mod ADDITION - KOBORS
 		/datum/language/narsie,
 		/datum/language/beachbum,
 		/datum/language/aphasia,
@@ -203,7 +203,7 @@
 			'sound/mobs/humanoids/lizard/lizard_scream_1.ogg',
 			'sound/mobs/humanoids/lizard/lizard_scream_2.ogg',
 			'sound/mobs/humanoids/lizard/lizard_scream_3.ogg',
-			'modular_nova/modules/emotes/sound/voice/scream_lizard.ogg', // @mod ADD
+			'modular_nova/modules/emotes/sound/voice/scream_lizard.ogg', // @mod ADDITION
 		),
 		/datum/emote/living/carbon/hiss::key = 'sound/mobs/humanoids/lizard/lizard_hiss.ogg',
 		/datum/emote/living/laugh::key = 'sound/mobs/humanoids/lizard/lizard_laugh1.ogg',
@@ -213,11 +213,11 @@
 		new /regex("s+", "g") = "sss",
 		new /regex("S+", "g") = "SSS",
 		new /regex(@"(\w)x", "g") = "$1kss",
-		//new /regex(@"(\w)X", "g") = "$1KSSS", // @mod REMOVE
+		//new /regex(@"(\w)X", "g") = "$1KSSS", // @mod REMOVAL
 		new /regex(@"\bx([\-|r|R]|\b)", "g") = "ecks$1",
 		new /regex(@"\bX([\-|r|R]|\b)", "g") = "ECKS$1",
 	)
-	// @mod ADD START - Russian version - yes copy pasted from above because static lists are great.
+	// @mod ADDITION START - Russian version - yes copy pasted from above because static lists are great.
 	var/static/list/russian_speech_replacements = list(
 		new /regex("s+", "g") = "sss",
 		new /regex("S+", "g") = "SSS",
@@ -231,7 +231,7 @@
 		"ж" = "ш",
 		"Ж" = "Ш",
 	)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/organ/tongue/lizard/Initialize(mapload)
 	. = ..()
@@ -463,7 +463,7 @@
 			'sound/effects/hallucinations/veryfar_noise.ogg',
 			'sound/effects/hallucinations/wail.ogg',
 			'sound/effects/hallucinations/far_noise.ogg',
-			'modular_nova/modules/emotes/sound/emotes/zombie_scream.ogg', // @mod ADD
+			'modular_nova/modules/emotes/sound/emotes/zombie_scream.ogg', // @mod ADDITION
 		),
 	)
 	// List of english words that translate to zombie phrases
@@ -632,7 +632,7 @@
 	voice_filter = "alimiter=0.9,acompressor=threshold=0.2:ratio=20:attack=10:release=50:makeup=2,highpass=f=1000"
 	emote_sounds = list(
 		/datum/emote/living/deathgasp::key = 'sound/mobs/non-humanoids/cyborg/borg_deathsound.ogg',
-		/datum/emote/living/scream::key = 'modular_nova/modules/emotes/sound/voice/scream_silicon.ogg', // @mod ADD
+		/datum/emote/living/scream::key = 'modular_nova/modules/emotes/sound/voice/scream_silicon.ogg', // @mod ADDITION
 	)
 
 /obj/item/organ/tongue/robot/could_speak_language(datum/language/language_path)
@@ -659,10 +659,10 @@
 	color = "#96DB00" // TODO proper sprite, rather than recoloured pink tongue
 	modifies_speech = TRUE
 	voice_filter = "atempo=0.5" // makes them talk really slow
-	liked_foodtypes = VEGETABLES | FRUIT | GROSS | RAW // @mod ADD - Roundstart Snails - Food Prefs
-	disliked_foodtypes = DAIRY | ORANGES | SUGAR // @mod ADD - Roundstart Snails - As it turns out, you can't give a snail processed sugar or citrus.
+	liked_foodtypes = VEGETABLES | FRUIT | GROSS | RAW // @mod ADDITION - Roundstart Snails - Food Prefs
+	disliked_foodtypes = DAIRY | ORANGES | SUGAR // @mod ADDITION - Roundstart Snails - As it turns out, you can't give a snail processed sugar or citrus.
 
-/* // @mod REMOVE START - Roundstart Snails: Less annoying speech.
+/* // @mod REMOVAL START - Roundstart Snails: Less annoying speech.
 /obj/item/organ/tongue/snail/modify_speech(datum/source, list/speech_args)
 	var/new_message
 	var/message = speech_args[SPEECH_MESSAGE]
@@ -672,7 +672,7 @@
 		else
 			new_message += message[i]
 	speech_args[SPEECH_MESSAGE] = new_message
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /obj/item/organ/tongue/ethereal
 	name = "electric discharger"

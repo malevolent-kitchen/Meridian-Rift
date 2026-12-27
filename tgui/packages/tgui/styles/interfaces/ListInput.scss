@@ -12,12 +12,12 @@
 
 .ListInput__Section .Section__titleText {
   font-size: 1rem;
-  // @mod ADD START - Wrap long prompts instead of truncating them
+  // @mod ADDITION START - Wrap long prompts instead of truncating them
   overflow: visible;
   text-overflow: clip;
   white-space: normal;
   overflow-wrap: anywhere;
-  // @mod ADD END
+  // @mod ADDITION END
 }
 
 .ListInput__Loader {

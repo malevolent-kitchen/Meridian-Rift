@@ -35,7 +35,7 @@
 		tapedeck.forceMove(drop_location())
 
 /obj/item/boombox/Destroy(force)
-	stream?.stop_track() // @mod ADD - ITEM_MUSIC
+	stream?.stop_track() // @mod ADDITION - ITEM_MUSIC
 	QDEL_NULL(boombox_audio)
 	return ..()
 
@@ -62,11 +62,11 @@
 			balloon_alert(user, "eject first!")
 			return ITEM_INTERACT_BLOCKING
 		var/obj/item/music_tape/tunes = tool
-		// user.transferItemToLoc(tunes, src) // @mod REMOVE - ITEM_MUSIC
-		// @mod ADD START - ITEM_MUSIC
+		// user.transferItemToLoc(tunes, src) // @mod REMOVAL - ITEM_MUSIC
+		// @mod ADDITION START - ITEM_MUSIC
 		if(!user.transferItemToLoc(tunes, src))
 			return ITEM_INTERACT_BLOCKING
-		// @mod ADD END - ITEM_MUSIC
+		// @mod ADDITION END - ITEM_MUSIC
 		tapedeck = tunes
 		balloon_alert(user, "tape inserted")
 		playsound(src, 'sound/items/taperecorder/taperecorder_close.ogg', 50, FALSE)
@@ -111,7 +111,7 @@
 /obj/item/boombox/proc/display_radial_menu(mob/living/user)
 	if(!user)
 		return FALSE
-	var/obj/item/music_tape/loaded_tape = tapedeck // @mod ADD - ITEM_MUSIC
+	var/obj/item/music_tape/loaded_tape = tapedeck // @mod ADDITION - ITEM_MUSIC
 	var/choice = show_radial_menu(user, src, boombox_acts, radius = 36, require_near = TRUE)
 	if(!choice || !check_menu(user) || tapedeck != loaded_tape) // @mod WAS - ITEM_MUSIC: if(!choice)
 		return FALSE
@@ -120,35 +120,35 @@
 			if(!tapedeck)
 				balloon_alert(user, "no tape!")
 				return
-			/* // @mod REMOVE START - ITEM_MUSIC
+			/* // @mod REMOVAL START - ITEM_MUSIC
 			boombox_audio = tapedeck.song_inside
 			music_particles = new (src, /particles/musical_notes, PARTICLE_ATTACH_MOB)
 			boombox_audio.start()
 			icon_state = "boombox_on"
 			update_appearance()
 			active = TRUE
-			*/ // @mod REMOVE END - ITEM_MUSIC
-			// @mod ADD START - ITEM_MUSIC
+			*/ // @mod REMOVAL END - ITEM_MUSIC
+			// @mod ADDITION START - ITEM_MUSIC
 			if(!play_tape(user))
 				return
-			// @mod ADD END - ITEM_MUSIC
+			// @mod ADDITION END - ITEM_MUSIC
 
 		if("Stop")
 			if(!active) // @mod WAS - ITEM_MUSIC: if(!boombox_audio)
 				balloon_alert(user, "nothing playing!")
 				return
 			stop_music(user)
-			// active = FALSE // @mod REMOVE - ITEM_MUSIC - Both players reset their controls.
+			// active = FALSE // @mod REMOVAL - ITEM_MUSIC - Both players reset their controls.
 
 		if("Eject")
-			/* // @mod REMOVE START - ITEM_MUSIC
+			/* // @mod REMOVAL START - ITEM_MUSIC
 			stop_music(user)
 			user.transferItemToLoc(tapedeck, drop_location())
 			tapedeck = null
 			update_available_icons()
 			active = FALSE
-			*/ // @mod REMOVE END - ITEM_MUSIC
-			tapedeck?.forceMove(drop_location()) // @mod ADD - ITEM_MUSIC - Exited handles tape removal.
+			*/ // @mod REMOVAL END - ITEM_MUSIC
+			tapedeck?.forceMove(drop_location()) // @mod ADDITION - ITEM_MUSIC - Exited handles tape removal.
 
 	playsound(src, 'sound/machines/click.ogg', 40, TRUE)
 
@@ -172,20 +172,20 @@
 
 /// Stops looping audio, handles particles
 /obj/item/boombox/proc/stop_music(mob/user)
-	// @mod ADD START - ITEM_MUSIC
+	// @mod ADDITION START - ITEM_MUSIC
 	if(stream?.track)
 		stream.stop_track()
 		return
-	// @mod ADD END - ITEM_MUSIC
+	// @mod ADDITION END - ITEM_MUSIC
 	if(!boombox_audio)
 		return
 	boombox_audio.stop()
 	boombox_audio = null
 
-	/* // @mod REMOVE START - ITEM_MUSIC
+	/* // @mod REMOVAL START - ITEM_MUSIC
 	if(music_particles)
 		QDEL_NULL(music_particles)
 	icon_state = "boombox"
 	update_appearance()
-	*/ // @mod REMOVE END - ITEM_MUSIC
-	on_item_music_end() // @mod ADD - ITEM_MUSIC
+	*/ // @mod REMOVAL END - ITEM_MUSIC
+	on_item_music_end() // @mod ADDITION - ITEM_MUSIC

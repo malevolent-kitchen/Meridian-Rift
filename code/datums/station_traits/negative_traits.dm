@@ -495,11 +495,11 @@
 	var/list/shielding = list()
 
 /datum/station_trait/nebula/hostile/process(seconds_per_tick)
-	// @mod ADD START
+	// @mod ADDITION START
 	if(!storms_enabled)
 		get_shielding_level() // So shields still produce tritium
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	calculate_nebula_strength()
 
 	apply_nebula_effect(nebula_intensity - get_shielding_level(seconds_per_tick))
@@ -684,7 +684,7 @@
 	new /obj/effect/pod_landingzone (get_safe_random_station_turf_equal_weight(), new /obj/structure/closet/supplypod/centcompod (), new /obj/machinery/nebula_shielding/radiation/emergency ())
 
 /datum/station_trait/nebula/hostile/radiation/send_instructions()
-	/* // @mod REMOVE START - No more radiation storms on station
+	/* // @mod REMOVAL START - No more radiation storms on station
 	var/obj/machinery/nebula_shielding/shielder = /obj/machinery/nebula_shielding/radiation
 	var/obj/machinery/gravity_generator/main/innate_shielding = /obj/machinery/gravity_generator/main
 	//How long do we have until the first shielding unit needs to be up?
@@ -703,12 +703,12 @@
 		You have [deadline] before the nebula enters the station. \
 		Every shielding unit will provide an additional [shielder_time] of protection, fully protecting the station with [max_shielders] shielding units.
 	"}
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	var/announcement = {"Your station has been constructed inside a radioactive nebula. \
 		Standard spacesuits will not protect against the nebula and using them is strongly discouraged.
 	"}
-	// @mod ADD END
+	// @mod ADDITION END
 
 	priority_announce(announcement, sound = 'sound/announcer/notice/notice1.ogg')
 

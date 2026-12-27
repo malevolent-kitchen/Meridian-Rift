@@ -338,17 +338,17 @@
 			//compute power & time to print 1 item
 			var/charge_per_item = ROUND_UP((values_sum(design.materials) / (MAX_STACK_SIZE * SHEET_MATERIAL_AMOUNT)) * coefficient * active_power_usage)
 			var/build_time_per_item = (design.construction_time * design.lathe_time_factor * efficiency_coeff) ** 0.8
-			// @mod ADD START - Faster lathes
+			// @mod ADDITION START - Faster lathes
 			if(!speedup_disabled)
 				build_time_per_item *= 0.1
-			// @mod ADD END
+			// @mod ADDITION END
 
 			//start production
 			busy = TRUE
 			SStgui.update_uis(src)
 			print_sound.start()
 			update_appearance()
-			start_printing_visuals() // @mod ADD - COLONY FABRICATOR STUFF
+			start_printing_visuals() // @mod ADDITION - COLONY FABRICATOR STUFF
 			var/turf/target_location
 			if(drop_direction)
 				target_location = get_step(src, drop_direction)

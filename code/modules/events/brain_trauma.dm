@@ -21,10 +21,10 @@
 			continue
 		if(!(H.mind.assigned_role.job_flags & JOB_CREW_MEMBER)) //please stop giving my centcom admin gimmicks full body paralysis
 			continue
-		// @mod ADD START - Station/area event candidate filtering
+		// @mod ADDITION START - Station/area event candidate filtering
 		if(!engaged_role_play_check(H, station = TRUE, dorms = TRUE))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		traumatize(H)
 		announce_to_ghosts(H)
 		break

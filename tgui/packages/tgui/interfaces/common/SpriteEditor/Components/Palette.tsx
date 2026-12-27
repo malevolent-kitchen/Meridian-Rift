@@ -33,7 +33,7 @@ export const Palette = (props: PaletteProps) => {
   return (
     <Section title="Palette">
       <Stack {...rest} style={{ ...style, flexWrap: 'wrap', gap: '0.5rem' }}>
-        {/* // @mod REMOVE START
+        {/* // @mod REMOVAL START
         {colors.map((color, i) => (
           <Stack.Item key={i} m={0}>
             <Button
@@ -60,8 +60,8 @@ export const Palette = (props: PaletteProps) => {
             />
           </Stack.Item>
         ))}
-        // @mod REMOVE END */}
-        {/* @mod ADD START */}
+        // @mod REMOVAL END */}
+        {/* @mod ADDITION START */}
         {colors.map((color, i) => {
           const displayColor = colorToCssString(color);
           return (
@@ -94,7 +94,7 @@ export const Palette = (props: PaletteProps) => {
             </Stack.Item>
           );
         })}
-        {/* @mod ADD END */}
+        {/* @mod ADDITION END */}
         {maxColors > 1 && (
           <Stack.Item m={0}>
             <Button

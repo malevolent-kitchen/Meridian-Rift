@@ -32,11 +32,11 @@
 			silenced = TRUE
 			continue
 		if(!forced && !emote.can_run_emote(src, TRUE, intentional, param))
-			src.nextsoundemote = world.time // @mod ADD - Since the cooldown is global and not specific to each emote, we need to reset it on an unsuccessful emote
+			src.nextsoundemote = world.time // @mod ADDITION - Since the cooldown is global and not specific to each emote, we need to reset it on an unsuccessful emote
 			continue
 		if(SEND_SIGNAL(src, COMSIG_MOB_PRE_EMOTED, emote.key, param, type_override, intentional, emote) & COMPONENT_CANT_EMOTE)
 			silenced = TRUE
-			src.nextsoundemote = world.time // @mod ADD
+			src.nextsoundemote = world.time // @mod ADDITION
 			continue
 		emote.run_emote(src, param, type_override, intentional)
 		SEND_SIGNAL(src, COMSIG_MOB_EMOTE, emote, act, type_override, message, intentional)
@@ -89,10 +89,10 @@
 
 /datum/emote/flip/run_emote(mob/user, params , type_override, intentional)
 	. = ..()
-	// @mod ADD START - flips for everyone, but freerunners do it faster
+	// @mod ADDITION START - flips for everyone, but freerunners do it faster
 	if(intentional && !HAS_TRAIT(user, TRAIT_FREERUNNING) && !HAS_TRAIT(user, TRAIT_STYLISH) && !do_after(user, 0.5 SECONDS, target = user, timed_action_flags = HIDE_INTERACTION))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	user.SpinAnimation(FLIP_EMOTE_DURATION, 1, clockwise = clockwise_spin)
 
 /datum/emote/flip/check_cooldown(mob/user, intentional)

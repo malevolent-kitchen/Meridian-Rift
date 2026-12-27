@@ -25,12 +25,12 @@
 	AddComponent(/datum/component/personal_crafting, ui_human_crafting)
 	AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 0.6, -6) // @mod WAS - AESTHETICS: AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
 	AddComponent(/datum/component/bloodysoles/feet)
-	// @mod ADD START - DIRT
+	// @mod ADDITION START - DIRT
 #ifdef DIRT_SOURCES
 	if(!isdummy(src))
 		AddComponent(/datum/component/dirt_sources)
 #endif
-	// @mod ADD END
+	// @mod ADDITION END
 	AddElement(/datum/element/ridable, /datum/component/riding/creature/human)
 	AddElement(/datum/element/strippable, GLOB.strippable_human_items, TYPE_PROC_REF(/mob/living/carbon/human/, should_strip))
 	var/static/list/loc_connections = list(
@@ -132,7 +132,7 @@
 		var/id_gender = record?.gender
 		var/id_species = record?.species
 		var/id_icon = jointext(id.get_id_examine_strings(viewer), "")
-		var/id_permit = (ACCESS_WEAPONS in id.GetAccess()) ? "Authorized" : "Unauthorized" // @mod ADD - Permit shown on ID
+		var/id_permit = (ACCESS_WEAPONS in id.GetAccess()) ? "Authorized" : "Unauthorized" // @mod ADDITION - Permit shown on ID
 		// Fill in some blanks for chameleon IDs to maintain the illusion of a real ID
 		if(istype(id, /obj/item/card/id/advanced/chameleon))
 			id_gender ||= gender
@@ -154,7 +154,7 @@
 			"&bull; Gender: [id_gender || "Unknown"]",
 			"&bull; Blood Type: [id_blood_type || "?"]",
 			"&bull; Species: [id_species || "Unknown"]",
-			"&bull; Weapon Permit: [id_permit || "Unknown"]", // @mod ADD - Permit shown on ID
+			"&bull; Weapon Permit: [id_permit || "Unknown"]", // @mod ADDITION - Permit shown on ID
 		), "<br>")
 		id_examine += "</div>" // container
 		id_examine += "</div>" // text
@@ -265,12 +265,12 @@
 					to_chat(human_user,  "<span class='notice ml-1'>Detected physiological traits:</span>\n<span class='notice ml-2'>[quirkstring]</span>")
 				else
 					to_chat(usr,  "<span class='notice ml-1'>No physiological traits found.</span>")
-			// @mod ADD START - EXAMINE RECORDS
+			// @mod ADDITION START - EXAMINE RECORDS
 			if(href_list["medrecords"])
 				to_chat(usr, fieldset_block("Medical Record", span_info(target_record.past_medical_records), "boxed_message"), type = MESSAGE_TYPE_INFO)
 			if(href_list["genrecords"])
 				to_chat(usr, fieldset_block("General Record", span_info(target_record.past_general_records), "boxed_message"), type = MESSAGE_TYPE_INFO)
-			// @mod ADD END
+			// @mod ADDITION END
 			return //Medical HUD ends here.
 
 		if(href_list["hud"] == "s")
@@ -342,7 +342,7 @@
 						sec_record_message += "\nAdded by [crime.author] at [crime.time]"
 				to_chat(human_or_ghost_user, boxed_message(sec_record_message))
 				return
-			// @mod ADD START - EXAMINE RECORDS
+			// @mod ADDITION START - EXAMINE RECORDS
 			if(href_list["genrecords"])
 				if(ishuman(usr))
 					var/mob/living/carbon/human/human_user = usr
@@ -363,7 +363,7 @@
 				else if(!isobserver(usr))
 					return
 				to_chat(usr, fieldset_block("Security Record", span_info(target_record.past_security_records), "boxed_message"), type = MESSAGE_TYPE_INFO)
-			// @mod ADD END - EXAMINE RECORDS
+			// @mod ADDITION END - EXAMINE RECORDS
 			if(ishuman(human_or_ghost_user))
 				var/mob/living/carbon/human/human_user = human_or_ghost_user
 				if(href_list["add_citation"])
@@ -404,7 +404,7 @@
 					target_record.security_note = new_note
 
 					return
-	// @mod ADD START - VIEW RECORDS
+	// @mod ADDITION START - VIEW RECORDS
 	if(href_list["bgrecords"])
 		if(isobserver(usr) || usr.mind.can_see_exploitables || usr.mind.has_exploitables_override)
 			var/examined_name = get_face_name(get_id_name(""))
@@ -419,7 +419,7 @@
 		var/examined_name = get_face_name(get_id_name("")) //Named as such because this is the name we see when we examine
 		var/datum/record/crew/target_record = find_record(examined_name)
 		to_chat(usr, fieldset_block("Medical Record", span_info(target_record.past_medical_records), "boxed_message"), type = MESSAGE_TYPE_INFO)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	..() //end of this massive fucking chain. TODO: make the hud chain not spooky. - Yeah, great job doing that.
 
@@ -524,11 +524,11 @@
 	if(istype(head, /obj/item/clothing/head/wizard))
 		threatcount += 2
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	//Check for nonhuman scum
 	if(dna && dna.species.id && dna.species.id != "human")
 		threatcount += 1
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 	//mindshield implants imply trustworthyness
 	if(HAS_TRAIT(src, TRAIT_MINDSHIELD))
@@ -588,14 +588,14 @@
 			return FALSE
 
 		var/obj/item/organ/lungs/human_lungs = get_organ_slot(ORGAN_SLOT_LUNGS)
-		/* // @mod REMOVE START - Allow CPR without lungs
+		/* // @mod REMOVAL START - Allow CPR without lungs
 		if(isnull(human_lungs))
 			balloon_alert(src, "you don't have lungs!")
 			return FALSE
 		if(human_lungs.organ_flags & ORGAN_FAILING)
 			balloon_alert(src, "your lungs are too damaged!")
 			return FALSE
-		*/ // @mod REMOVE END
+		*/ // @mod REMOVAL END
 
 		visible_message(span_notice("[src] is trying to perform CPR on [target.name]!"), \
 						span_notice("You try to perform CPR on [target.name]... Hold still!"))
@@ -614,13 +614,13 @@
 			add_mood_event("saved_life", /datum/mood_event/saved_life)
 		log_combat(src, target, "CPRed")
 
-		/* // @mod REMOVE START - Allow CPR without lungs
+		/* // @mod REMOVAL START - Allow CPR without lungs
 		if (HAS_TRAIT(target, TRAIT_NOBREATH))
 			to_chat(target, span_unconscious("You feel a breath of fresh air... which is a sensation you don't recognise..."))
 		else if (!target.get_organ_slot(ORGAN_SLOT_LUNGS))
 			to_chat(target, span_unconscious("You feel a breath of fresh air... but you don't feel any better..."))
-		*/ // @mod REMOVE END
-		// @mod ADD START - Allow CPR without lungs
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Allow CPR without lungs
 		var/can_breathe = TRUE // If FALSE, then chest compressions are the only option
 		if(isnull(human_lungs) || istype(human_lungs, /obj/item/organ/lungs/synth) || (human_lungs.organ_flags & ORGAN_FAILING))
 			can_breathe = FALSE
@@ -629,7 +629,7 @@
 		else if(!can_breathe || (HAS_TRAIT(target, TRAIT_NOBREATH) || !target.get_organ_slot(ORGAN_SLOT_LUNGS)))
 			to_chat(target, span_unconscious("You feel someone pushing down onto your chest..."))
 			target.adjust_oxy_loss(-min(target.get_oxy_loss(), 5))
-		// @mod ADD END
+		// @mod ADDITION END
 		else
 			target.adjust_oxy_loss(-min(target.get_oxy_loss(), 7))
 			to_chat(target, span_unconscious("You feel someone pushing on your chest, and fresh air inside your lungs... It feels good...")) // @mod WAS: to_chat(target, span_unconscious("You feel a breath of fresh air enter your lungs... It feels good..."))
@@ -668,13 +668,13 @@
 	if(gloves)
 		gloves.wash(clean_types)
 	else if((clean_types & CLEAN_TYPE_BLOOD) && (blood_in_hands > 0 || hand_blood_dna)) // @mod WAS - blood can outlast the transfer count: else if((clean_types & CLEAN_TYPE_BLOOD) && blood_in_hands > 0)
-		// @mod ADD START - a later scrub must not pick up blood already washed off
+		// @mod ADDITION START - a later scrub must not pick up blood already washed off
 		if(hand_blood_dna)
 			LAZYREMOVE(forensics.blood_DNA, hand_blood_dna)
 			hand_blood_dna = null
 			cached_blood_color = null
 			cached_blood_emissive = null
-		// @mod ADD END
+		// @mod ADDITION END
 		blood_in_hands = 0
 		update_worn_gloves()
 
@@ -700,10 +700,10 @@
  */
 /mob/living/carbon/human/wash(clean_types)
 	. = ..()
-	// @mod ADD START - a full wash already cleared the forensic record
+	// @mod ADDITION START - a full wash already cleared the forensic record
 	if(clean_types & CLEAN_TYPE_BLOOD)
 		hand_blood_dna = null
-	// @mod ADD END
+	// @mod ADDITION END
 	if(!is_mouth_covered() && clean_lips())
 		. |= COMPONENT_CLEANED
 
@@ -750,12 +750,12 @@
 		visible_message(span_danger("[src] manages to [cuff_break ? "break" : "remove"] [I]!"))
 		to_chat(src, span_notice("You successfully [cuff_break ? "break" : "remove"] [I]."))
 		return TRUE
-	// @mod ADD START - NOW GLOVES CAN RESTRAIN PLAYERS
+	// @mod ADDITION START - NOW GLOVES CAN RESTRAIN PLAYERS
 	if(I == gloves)
 		visible_message(span_danger("[src] manages to [cuff_break ? "break" : "remove"] [I]!"))
 		to_chat(src, span_notice("You successfully [cuff_break ? "break" : "remove"] [I]."))
 		return TRUE
-	// @mod ADD END
+	// @mod ADDITION END
 
 /mob/living/carbon/human/replace_records_name(oldname, newname) // Only humans have records right now, move this up if changed.
 	var/datum/record/crew/crew_record = find_record(oldname)
@@ -778,11 +778,11 @@
 /mob/living/carbon/human/fully_heal(heal_flags = HEAL_ALL)
 	if(heal_flags & HEAL_NEGATIVE_MUTATIONS)
 		for(var/datum/mutation/existing_mutation in dna.mutations)
-			// @mod ADD START - a heal never starts a genetic meltdown
+			// @mod ADDITION START - a heal never starts a genetic meltdown
 			// We keep a mutation that holds the genes stable, losing it would melt down someone who was fine
 			if(existing_mutation.instability < 0 && dna.stability + existing_mutation.instability * GET_MUTATION_STABILIZER(existing_mutation) <= 0)
 				continue
-			// @mod ADD END
+			// @mod ADDITION END
 			if(existing_mutation.quality != POSITIVE && existing_mutation.remove_on_aheal)
 				dna.remove_mutation(existing_mutation, GLOB.standard_mutation_sources)
 
@@ -872,12 +872,12 @@
 		var/list/options = list("Clear" = "Clear")
 		for(var/type in sort_list(valid_subtypesof(/datum/quirk), GLOBAL_PROC_REF(cmp_typepaths_asc)))
 			var/datum/quirk/quirk_type = type
-			// @mod ADD START
+			// @mod ADDITION START
 			if(initial(quirk_type.erp_quirk) && CONFIG_GET(flag/disable_erp_preferences))
 				continue
 			if(initial(quirk_type.tum_quirk) && CONFIG_GET(flag/disable_tums_preferences))
 				continue
-			// @mod ADD END
+			// @mod ADDITION END
 			var/qname = initial(quirk_type.name)
 			options[has_quirk(quirk_type) ? "[qname] (Remove)" : "[qname] (Add)"] = quirk_type
 
@@ -1017,7 +1017,7 @@
 		skills_space = " very quickly"
 	else if(carrydelay <= 4 SECONDS)
 		skills_space = " quickly"
-	// @mod ADD START
+	// @mod ADDITION START
 	if((HAS_TRAIT(target, TRAIT_OVERSIZED) && !HAS_TRAIT(src, TRAIT_OVERSIZED)) && !istype(potential_spine))
 		visible_message(span_warning("[src] tries to carry [target], but they are too heavy!"))
 		return
@@ -1027,7 +1027,7 @@
 			return
 		carrydelay = 5 SECONDS
 		skills_space = " strenuously"
-	// @mod ADD END
+	// @mod ADDITION END
 	visible_message(span_notice("[src] starts[skills_space] lifting [target] onto [p_their()] back..."),
 		span_notice("You[skills_space] start to lift [target] onto your back..."))
 	if(!do_after(src, carrydelay, target))
@@ -1056,7 +1056,7 @@
 	if(INCAPACITATED_IGNORING(target, INCAPABLE_GRAB) || INCAPACITATED_IGNORING(src, INCAPABLE_GRAB))
 		target.visible_message(span_warning("[target] can't hang onto [src]!"))
 		return
-	// @mod ADD START
+	// @mod ADDITION START
 	var/obj/item/organ/cyberimp/chest/spine/atlas/potential_spine = get_organ_slot(ORGAN_SLOT_SPINE) // Only those with a gravity core spine implant can do the holy heavy piggyback while being smoll and light
 	if(((HAS_TRAIT(target, TRAIT_OVERSIZED) && !HAS_TRAIT(src, TRAIT_OVERSIZED)) && !istype(potential_spine)) || ((HAS_TRAIT(target, TRAIT_HEAVYSET) && !HAS_TRAIT(src, TRAIT_HEAVYSET)) && !istype(potential_spine)))
 		target.visible_message(span_warning("[target] is too heavy for [src] to carry!"))
@@ -1079,7 +1079,7 @@
 		if(get_turf(target) != get_turf(src))
 			target.throw_at(get_turf(src), 1, 1, spin=FALSE, quickstart=FALSE)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	return buckle_mob(target, TRUE, TRUE, RIDER_NEEDS_ARMS)
 

@@ -106,12 +106,12 @@
 		else
 			to_chat(user, span_warning("Target pad not found!"))
 			return
-	// @mod ADD START
+	// @mod ADDITION START
 	var/turf/my_turf = get_turf(src)
 	if(is_away_level(my_turf.z))
 		to_chat(user, "<span class='warning'>[src] cannot be used here!</span>")
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(world.time < last_teleport + teleport_cooldown)
 		to_chat(user, span_warning("[src] is recharging power. Please wait [DisplayTimeText(last_teleport + teleport_cooldown - world.time)]."))

@@ -69,35 +69,35 @@
 #define JOB_SECURITY_OFFICER_ENGINEERING "Security Officer (Engineering)"
 #define JOB_SECURITY_OFFICER_SCIENCE "Security Officer (Science)"
 #define JOB_SECURITY_OFFICER_SUPPLY "Security Officer (Cargo)"
-#define JOB_CORRECTIONS_OFFICER "Corrections Officer" // @mod ADD
+#define JOB_CORRECTIONS_OFFICER "Corrections Officer" // @mod ADDITION
 //Engineering
 #define JOB_STATION_ENGINEER "Station Engineer"
 #define JOB_ATMOSPHERIC_TECHNICIAN "Atmospheric Technician"
-// @mod ADD START
+// @mod ADDITION START
 #define JOB_TELECOMMS_SPECIALIST "Telecomms Specialist"
 #define JOB_ENGINEERING_GUARD "Engineering Guard"
-// @mod ADD END
+// @mod ADDITION END
 //Medical
 #define JOB_CORONER "Coroner"
 #define JOB_MEDICAL_DOCTOR "Medical Doctor"
 #define JOB_PARAMEDIC "Paramedic"
 #define JOB_CHEMIST "Chemist"
-// @mod ADD START
+// @mod ADDITION START
 #define JOB_VIROLOGIST "Virologist"
 #define JOB_ORDERLY "Orderly"
-// @mod ADD END
+// @mod ADDITION END
 //Science
 #define JOB_SCIENTIST "Scientist"
 #define JOB_ROBOTICIST "Roboticist"
 #define JOB_GENETICIST "Geneticist"
-#define JOB_SCIENCE_GUARD "Science Guard" // @mod ADD
+#define JOB_SCIENCE_GUARD "Science Guard" // @mod ADDITION
 //Supply
 #define JOB_QUARTERMASTER "Quartermaster"
 #define JOB_CARGO_TECHNICIAN "Cargo Technician"
 #define JOB_CARGO_GORILLA "Cargo Gorilla"
 #define JOB_SHAFT_MINER "Shaft Miner"
 #define JOB_BITRUNNER "Bitrunner"
-#define JOB_CUSTOMS_AGENT "Customs Agent" // @mod ADD
+#define JOB_CUSTOMS_AGENT "Customs Agent" // @mod ADDITION
 //Service
 #define JOB_BARTENDER "Bartender"
 #define JOB_BOTANIST "Botanist"
@@ -111,10 +111,10 @@
 #define JOB_CHAPLAIN "Chaplain"
 #define JOB_PSYCHOLOGIST "Psychologist"
 #define JOB_PUN_PUN "Pun Pun"
-// @mod ADD START
+// @mod ADDITION START
 #define JOB_BARBER "Barber"
 #define JOB_BOUNCER "Service Guard"
-// @mod ADD END
+// @mod ADDITION END
 //ERTs
 #define JOB_ERT_DEATHSQUAD "Death Commando"
 #define JOB_ERT_COMMANDER "Emergency Response Team Commander"
@@ -137,7 +137,7 @@
 #define JOB_CENTCOM_RESEARCH_OFFICER "Research Officer"
 #define JOB_CENTCOM_SPECIAL_OFFICER "Special Ops Officer"
 #define JOB_CENTCOM_PRIVATE_SECURITY "Private Security Force"
-// @mod ADD START
+// @mod ADDITION START
 #define JOB_BLUESHIELD "Blueshield"
 #define JOB_NT_REP "Astraeus Federation Consultant"
 // Nanotrasen Naval Command jobs
@@ -153,7 +153,7 @@
 #define JOB_SPACE_POLICE "Federal Patrol Officer"
 #define JOB_SOLFED "Federation Officer"
 #define JOB_SOLFED_LIASON "Federation Liason"
-// @mod ADD END
+// @mod ADDITION END
 
 //Lost crew
 #define JOB_LOSTCREW_ENGINEER "Visiting Engineer"
@@ -180,48 +180,48 @@
 // Command
 #define JOB_DISPLAY_ORDER_CAPTAIN 1
 #define JOB_DISPLAY_ORDER_BRIDGE_ASSISTANT 2
-// @mod ADD START
+// @mod ADDITION START
 #define JOB_DISPLAY_ORDER_BLUESHIELD 21
 #define JOB_DISPLAY_ORDER_NANOTRASEN_CONSULTANT 22
-// @mod ADD END
+// @mod ADDITION END
 // Security
 #define JOB_DISPLAY_ORDER_HEAD_OF_SECURITY 1
 #define JOB_DISPLAY_ORDER_VETERAN_ADVISOR 2
 #define JOB_DISPLAY_ORDER_WARDEN 3
 #define JOB_DISPLAY_ORDER_DETECTIVE 4
 #define JOB_DISPLAY_ORDER_SECURITY_OFFICER 5
-#define JOB_DISPLAY_ORDER_CORRECTIONS_OFFICER 6 // @mod ADD
+#define JOB_DISPLAY_ORDER_CORRECTIONS_OFFICER 6 // @mod ADDITION
 // Engieneering
 #define JOB_DISPLAY_ORDER_CHIEF_ENGINEER 1
 #define JOB_DISPLAY_ORDER_STATION_ENGINEER 2
 #define JOB_DISPLAY_ORDER_ATMOSPHERIC_TECHNICIAN 3
-// @mod ADD START
+// @mod ADDITION START
 #define JOB_DISPLAY_ORDER_TELECOMMS_SPECIALIST 21
 #define JOB_DISPLAY_ORDER_ENGINEER_GUARD 22
-// @mod ADD END
+// @mod ADDITION END
 // Medical
 #define JOB_DISPLAY_ORDER_CHIEF_MEDICAL_OFFICER 1
 #define JOB_DISPLAY_ORDER_MEDICAL_DOCTOR 2
 #define JOB_DISPLAY_ORDER_PARAMEDIC 3
 #define JOB_DISPLAY_ORDER_CHEMIST 4
 #define JOB_DISPLAY_ORDER_CORONER 5
-// @mod ADD START
+// @mod ADDITION START
 #define JOB_DISPLAY_ORDER_VIROLOGIST 21
 #define JOB_DISPLAY_ORDER_ORDERLY 22
-// @mod ADD END
+// @mod ADDITION END
 // Science
 #define JOB_DISPLAY_ORDER_RESEARCH_DIRECTOR 1
 #define JOB_DISPLAY_ORDER_SCIENTIST 2
 #define JOB_DISPLAY_ORDER_ROBOTICIST 3
 #define JOB_DISPLAY_ORDER_GENETICIST 4
-#define JOB_DISPLAY_ORDER_SCIENCE_GUARD 21 // @mod ADD
+#define JOB_DISPLAY_ORDER_SCIENCE_GUARD 21 // @mod ADDITION
 // Cargo
 #define JOB_DISPLAY_ORDER_QUARTERMASTER 1
 #define JOB_DISPLAY_ORDER_CARGO_TECHNICIAN 2
 #define JOB_DISPLAY_ORDER_SHAFT_MINER 3
 #define JOB_DISPLAY_ORDER_BITRUNNER 4
 #define JOB_DISPLAY_ORDER_CARGO_GORILLA 5
-#define JOB_DISPLAY_ORDER_CUSTOMS_AGENT 21 // @mod ADD
+#define JOB_DISPLAY_ORDER_CUSTOMS_AGENT 21 // @mod ADDITION
 // Service
 #define JOB_DISPLAY_ORDER_HEAD_OF_PERSONNEL 1
 #define JOB_DISPLAY_ORDER_BARTENDER 2
@@ -235,10 +235,10 @@
 #define JOB_DISPLAY_ORDER_CHAPLAIN 10
 #define JOB_DISPLAY_ORDER_PSYCHOLOGIST 11
 #define JOB_DISPLAY_ORDER_PUN_PUN 12
-// @mod ADD START
+// @mod ADDITION START
 #define JOB_DISPLAY_ORDER_BOUNCER 21
 #define JOB_DISPLAY_ORDER_BARBER 22
-// @mod ADD END
+// @mod ADDITION END
 // Silicon
 #define JOB_DISPLAY_ORDER_AI 1
 #define JOB_DISPLAY_ORDER_HUMAN_AI 2
@@ -270,10 +270,10 @@
 #define DEPARTMENT_ASSISTANT "Assistant"
 #define DEPARTMENT_BITFLAG_CAPTAIN (1<<9)
 #define DEPARTMENT_CAPTAIN "Captain"
-// @mod ADD START
+// @mod ADDITION START
 #define DEPARTMENT_BITFLAG_CENTRAL_COMMAND (1<<10)
 #define DEPARTMENT_CENTRAL_COMMAND "Central Command"
-// @mod ADD END
+// @mod ADDITION END
 
 DEFINE_BITFIELD(departments_bitflags, list(
 	"SECURITY" = DEPARTMENT_BITFLAG_SECURITY,

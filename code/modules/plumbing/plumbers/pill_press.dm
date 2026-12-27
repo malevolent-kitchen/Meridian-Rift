@@ -21,7 +21,7 @@
 	var/obj/item/reagent_containers/packaging_type
 	///Category of packaging
 	var/packaging_category
-	buffer = 120 // @mod ADD - Increases the standard plumbing machine buffer to account for the increased max volume
+	buffer = 120 // @mod ADDITION - Increases the standard plumbing machine buffer to account for the increased max volume
 
 /obj/machinery/plumbing/pill_press/Initialize(mapload, layer)
 	. = ..()
@@ -33,8 +33,8 @@
 			CAT_PILLS = GLOB.reagent_containers[CAT_PILLS],
 			CAT_PATCHES = GLOB.reagent_containers[CAT_PATCHES],
 			"Bottles" = list(/obj/item/reagent_containers/cup/bottle),
-			CAT_HYPOS = GLOB.reagent_containers[CAT_HYPOS], // @mod ADD - Hypovials
-			CAT_PEN_INJECTORS = GLOB.reagent_containers[CAT_PEN_INJECTORS], // @mod ADD - pen_medipens
+			CAT_HYPOS = GLOB.reagent_containers[CAT_HYPOS], // @mod ADDITION - Hypovials
+			CAT_PEN_INJECTORS = GLOB.reagent_containers[CAT_PEN_INJECTORS], // @mod ADDITION - pen_medipens
 		)
 
 		packaging_types = list()
@@ -69,10 +69,10 @@
 			suffix = "pill"
 		if(CAT_PATCHES)
 			suffix = "patch"
-		// @mod ADD START - HYPOVIALS
+		// @mod ADDITION START - HYPOVIALS
 		if (CAT_HYPOS)
 			suffix = "vial"
-		// @mod ADD END - HYPOVIALS
+		// @mod ADDITION END - HYPOVIALS
 		else
 			suffix = "bottle"
 	container.name = "[product_name] [suffix]"
@@ -177,12 +177,12 @@
 				packaging_category = CAT_PATCHES
 			else if(ispath(packaging_type, /obj/item/reagent_containers/applicator/pill))
 				packaging_category = CAT_PILLS
-			// @mod ADD START
+			// @mod ADDITION START
 			else if(ispath(packaging_type, /obj/item/reagent_containers/cup/vial))
 				packaging_category = CAT_HYPOS
 			else if(ispath(packaging_type, /obj/item/reagent_containers/hypospray/medipen/deforest/printable))
 				packaging_category = CAT_PEN_INJECTORS
-			// @mod ADD END
+			// @mod ADDITION END
 			else
 				packaging_category = "Bottles"
 

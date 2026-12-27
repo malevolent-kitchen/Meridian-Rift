@@ -121,7 +121,7 @@
 	. = ..()
 	maptext = (ismob(loc) || loc?.atom_storage) ? MAPTEXT("<font color='white'>[get_amount()]</font>") : ""
 
-// @mod ADD START
+// @mod ADDITION START
 /// Dropping a stack to start a throw moves it onto the floor before throw_at sets throwing.
 /obj/item/stack/var/starting_throw = FALSE
 
@@ -146,7 +146,7 @@
 /obj/item/stack/proc/merge_after_throw()
 	if(!throwing && isturf(loc))
 		merge_with_loc()
-// @mod ADD END
+// @mod ADDITION END
 /obj/item/stack/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
 	. = ..()
 	if(!starting_throw && !throwing && old_loc != loc && (flags_1 & INITIALIZED_1)) // @mod WAS - Wait for the actual landing.: if((!throwing || throwing.target_turf == loc) && old_loc != loc && (flags_1 & INITIALIZED_1))
@@ -470,17 +470,17 @@
 			adjusted_time = (recipe.time * recipe.trait_modifier)
 		else
 			adjusted_time = recipe.time
-		var/skill_modifier = builder.mind?.get_skill_modifier(/datum/skill/construction, SKILL_SPEED_MODIFIER) // @mod ADD - Construction Skill
+		var/skill_modifier = builder.mind?.get_skill_modifier(/datum/skill/construction, SKILL_SPEED_MODIFIER) // @mod ADDITION - Construction Skill
 		if(!do_after(builder, adjusted_time * skill_modifier, target = builder)) // @mod WAS - Construction Skill: if(!do_after(builder, adjusted_time, target = builder))
 			builder.balloon_alert(builder, "interrupted!")
 			return
 		if(!building_checks(builder, recipe, multiplier))
 			return
-		// @mod ADD START - Construction Skill
+		// @mod ADDITION START - Construction Skill
 		var/experience = floor(recipe.time * CONSTRUCTION_XP_MULTIPLIER)
 		if(experience)
 			builder.mind?.adjust_experience(/datum/skill/construction, experience)
-		// @mod ADD END
+		// @mod ADDITION END
 
 	var/atom/created
 	if(recipe.max_res_amount > 1) // Is it a stack?

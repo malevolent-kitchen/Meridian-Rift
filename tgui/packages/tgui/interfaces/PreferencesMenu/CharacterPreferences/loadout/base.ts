@@ -39,7 +39,7 @@ export type LoadoutItem = {
   buttons: LoadoutButton[];
   reskins: ReskinOption[] | null;
   information: LoadoutTooltip[];
-  // @mod ADD START - Expanded loadout framework
+  // @mod ADDITION START - Expanded loadout framework
   ckey_whitelist: string[] | null;
   restricted_roles: string[] | null;
   blacklisted_roles: string[] | null;
@@ -47,7 +47,7 @@ export type LoadoutItem = {
   donator_only: BooleanLike;
   nova_stars_only: BooleanLike;
   erp_item: BooleanLike;
-  // @mod ADD END
+  // @mod ADDITION END
 };
 
 // Category of items in the loadout
@@ -56,9 +56,9 @@ export type LoadoutCategory = {
   category_icon: FAIcon | null;
   category_info: string | null;
   contents: LoadoutItem[];
-  // @mod ADD START
+  // @mod ADDITION START
   erp_category: BooleanLike;
-  // @mod ADD END
+  // @mod ADDITION END
 };
 
 export type LoadoutManagerData = PreferencesMenuData & {

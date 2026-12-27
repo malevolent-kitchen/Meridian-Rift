@@ -403,10 +403,10 @@
 /obj/machinery/power/emitter/proc/integrate(obj/item/gun/energy/energy_gun, mob/user)
 	if(!istype(energy_gun, /obj/item/gun/energy))
 		return
-	// @mod ADD START - MEDIGUNS
+	// @mod ADDITION START - MEDIGUNS
 	if(istype(energy_gun, /obj/item/gun/energy/cell_loaded))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	if(!user.transferItemToLoc(energy_gun, src))
 		return
 	if(energy_gun.gun_flags & TURRET_INCOMPATIBLE)

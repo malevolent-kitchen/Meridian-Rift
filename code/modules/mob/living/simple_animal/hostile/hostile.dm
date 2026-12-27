@@ -411,7 +411,7 @@
 	in_melee = FALSE
 	GLOB.move_manager.stop_looping(src)
 	LoseAggro()
-	SEND_SIGNAL(src, COMSIG_HOSTILE_MOB_LOST_TARGET) // @mod ADD
+	SEND_SIGNAL(src, COMSIG_HOSTILE_MOB_LOST_TARGET) // @mod ADDITION
 
 //////////////END HOSTILE MOB TARGETING AND AGGRESSION////////////
 

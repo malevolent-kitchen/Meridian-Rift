@@ -40,14 +40,14 @@
 	. = ..()
 	left_inner = new(src)
 	right_inner = new(src)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	add_bodypart_overlay(new /datum/bodypart_overlay/simple/moth_arms())
-	*/ // @mod REMOVE END
-	// @mod ADD START - A limb made in nullspace is drawn when it first leaves it
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - A limb made in nullspace is drawn when it first leaves it
 	add_bodypart_overlay(new /datum/bodypart_overlay/simple/moth_arms(), update = FALSE)
 	if(loc)
 		update_icon_dropped()
-	// @mod ADD END
+	// @mod ADDITION END
 	RegisterSignal(left_inner, COMSIG_BODYPART_POST_REMOVED, PROC_REF(slurp_up_limbs))
 	RegisterSignal(right_inner, COMSIG_BODYPART_POST_REMOVED, PROC_REF(slurp_up_limbs))
 
@@ -70,10 +70,10 @@
 	. = ..()
 	if(!.)
 		return
-	// @mod ADD START - A moth can go without the chest arms, see the extra arms preference
+	// @mod ADDITION START - A moth can go without the chest arms, see the extra arms preference
 	if(new_owner.dna.features[FEATURE_MOTH_TWO_ARMS])
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	new_owner.change_number_of_hands(4)
 	left_inner.try_attach_limb(new_owner, special = TRUE)

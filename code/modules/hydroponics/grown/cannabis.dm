@@ -82,7 +82,7 @@
 		/datum/reagent/drug/methamphetamine = 0.15,
 		/datum/reagent/drug/bath_salts = 0.15,
 		/datum/reagent/drug/krokodil = 0.15,
-		// /datum/reagent/toxin/lipolicide = 0.15, // @mod REMOVE - MORE NARCOTICS
+		// /datum/reagent/toxin/lipolicide = 0.15, // @mod REMOVAL - MORE NARCOTICS
 		/datum/reagent/drug/nicotine = 0.1,
 	)
 	rarity = 69

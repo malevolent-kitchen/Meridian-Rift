@@ -54,12 +54,12 @@
 		return
 	if(!isturf(user.loc))
 		return
-	// @mod ADD START - STINGS DO NOT AFFECT ROBOTIC ENTITIES
+	// @mod ADDITION START - STINGS DO NOT AFFECT ROBOTIC ENTITIES
 	var/mob/living/carbon/human/to_check = target
 	if(to_check.mob_biotypes & MOB_ROBOTIC)
 		to_chat(user, "<span class='warning'>Our sting would have no effect on robotic entities</span>")
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	if(!length(get_path_to(user, target, max_distance = changeling.sting_range, simulated_only = FALSE)))
 		return // no path within the sting's range is found. what a weird place to use the pathfinding system
 	if(IS_CHANGELING(target))

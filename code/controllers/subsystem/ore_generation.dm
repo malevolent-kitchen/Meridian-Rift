@@ -150,13 +150,13 @@ SUBSYSTEM_DEF(ore_generation)
 	available_boulders.Cut() // reset upon new fire.
 	for(var/obj/structure/ore_vent/current_vent as anything in processed_vents)
 
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		var/local_vent_count = 0
 		for(var/obj/item/boulder/old_rock in current_vent.loc)
 			available_boulders += old_rock
 			local_vent_count++
-		*/ // @mod REMOVE END
-		// @mod ADD START
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START
 
 		var/local_vent_count = 0
 		for(var/obj/item/boulder/old_rock in current_vent.loc)
@@ -170,16 +170,16 @@ SUBSYSTEM_DEF(ore_generation)
 			for(var/obj/item/boulder/box_rock in rock_box.contents)
 				if(box_rock.brm_stable)
 					available_boulders += box_rock
-		// @mod ADD END
+		// @mod ADDITION END
 
 		if(local_vent_count >= MAX_BOULDERS_PER_VENT)
 			continue //We don't want to be accountable for literally hundreds of unprocessed boulders for no reason.
 
-		// @mod ADD START
+		// @mod ADDITION START
 		if(istype(current_vent, /obj/structure/ore_vent/ghost_mining))
 			var/obj/structure/ore_vent/ghost_mining/crystal_check = current_vent
 			if(crystal_check.ghost_mining == TRUE)
 				current_vent.produce_boulder()
 				continue
-		// @mod ADD END
+		// @mod ADDITION END
 		available_boulders += current_vent.produce_boulder()

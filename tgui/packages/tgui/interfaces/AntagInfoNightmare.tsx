@@ -1,7 +1,7 @@
 import { BlockQuote, LabeledList, Section, Stack } from 'tgui-core/components';
 
 import { Window } from '../layouts';
-import { Rules } from './AntagInfoRules'; // @mod ADD
+import { Rules } from './AntagInfoRules'; // @mod ADDITION
 
 const tipstyle = {
   color: 'white',
@@ -71,11 +71,11 @@ export const AntagInfoNightmare = (props) => {
               </LabeledList>
             </Section>
           </Stack.Item>
-          {/* @mod ADD START */}
+          {/* @mod ADDITION START */}
           <Stack.Item>
             <Rules />
           </Stack.Item>
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
         </Stack>
       </Window.Content>
     </Window>

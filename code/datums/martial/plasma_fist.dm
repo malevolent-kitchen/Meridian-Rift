@@ -119,7 +119,7 @@
 		human_attacker.underwear = "Nude"
 		human_attacker.undershirt = "Nude"
 		human_attacker.socks = "Nude"
-		human_attacker.bra = "Nude" // @mod ADD - Underwear and bra split
+		human_attacker.bra = "Nude" // @mod ADDITION - Underwear and bra split
 		human_attacker.update_body()
 
 	var/turf/boomspot = get_turf(user)
@@ -208,10 +208,10 @@
 	name = "plasma"
 	mouse_opacity = MOUSE_OPACITY_ICON
 	desc = "Flowing energy."
-	// @mod ADD START - BEAMS
+	// @mod ADDITION START - BEAMS
 	// A one-shot beam whose visuals fade out, so there's nothing to gain from reuse
 	allowed_reuse_flags = NONE
-	// @mod ADD END
+	// @mod ADDITION END
 
 /datum/martial_art/plasma_fist/nobomb
 	name = "Novice Plasma Fist"

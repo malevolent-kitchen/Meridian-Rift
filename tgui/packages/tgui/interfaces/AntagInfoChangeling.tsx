@@ -11,7 +11,7 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { Rules } from './AntagInfoRules'; // @mod ADD
+import { Rules } from './AntagInfoRules'; // @mod ADDITION
 import {
   type Objective,
   ObjectivePrintout,
@@ -80,11 +80,11 @@ export const AntagInfoChangeling = (props) => {
           <Stack.Item maxHeight={16}>
             <IntroductionSection />
           </Stack.Item>
-          {/* @mod ADD START */}
+          {/* @mod ADDITION START */}
           <Stack.Item>
             <Rules />
           </Stack.Item>
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
           <Stack.Item grow={4}>
             <AbilitiesSection />
           </Stack.Item>

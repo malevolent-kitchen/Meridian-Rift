@@ -124,7 +124,7 @@
 
 //If there's an MMI in the robot, have it ejected when the mob goes away. --NEO
 /mob/living/silicon/robot/Destroy()
-	QDEL_NULL(cyborg_appearance_holder) // @mod ADD
+	QDEL_NULL(cyborg_appearance_holder) // @mod ADDITION
 	if(connected_ai)
 		set_connected_ai(null)
 	if(shell)
@@ -170,7 +170,7 @@
 		to_chat(src,span_userdanger("ERROR: Lockdown is engaged. Please disengage lockdown to pick module."))
 		return
 
-	// @mod ADD START - Making the cyborg model list static to reduce how many times it's generated.
+	// @mod ADDITION START - Making the cyborg model list static to reduce how many times it's generated.
 	if(!length(GLOB.cyborg_model_list))
 		GLOB.cyborg_model_list = cyborg_selectable_models()
 
@@ -184,7 +184,7 @@
 			var/obj/item/robot_model/model = GLOB.cyborg_model_list[option]
 			var/model_icon = initial(model.cyborg_base_icon)
 			GLOB.cyborg_base_models_icon_list[option] = image(icon = 'modular_nova/master_files/icons/mob/robots.dmi', icon_state = model_icon) // Previous local line - CARGO BORGS: model_icons[option] = image(icon = 'icons/mob/robots.dmi', icon_state = model_icon)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/input_model = show_radial_menu(src, src, GLOB.cyborg_base_models_icon_list, radius = 42)
 	if(!input_model || model.type != /obj/item/robot_model)
@@ -397,7 +397,7 @@
 /mob/living/silicon/robot/setDir(newdir)
 	var/old_dir = dir
 	. = ..()
-	cyborg_appearance_holder?.update_from_owner() // @mod ADD
+	cyborg_appearance_holder?.update_from_owner() // @mod ADDITION
 	if(. != old_dir)
 		update_worn_icons()
 
@@ -708,12 +708,12 @@
 		hasExpanded = FALSE
 		update_transform(0.8) // @mod WAS: update_transform(0.5)
 
-	// @mod ADD START - CYBORG
+	// @mod ADDITION START - CYBORG
 	if (hasShrunk)
 		hasShrunk = FALSE
 		update_transform(4/3)
 	hasAffection = FALSE //Just so they can get the affection modules back if they want them.
-	// @mod ADD END
+	// @mod ADDITION END
 
 	logevent("Chassis model has been reset.")
 	log_silicon("CYBORG: [key_name(src)] has reset their cyborg model.")

@@ -5,7 +5,7 @@
 	name = "moth wings"
 	desc = "Spread your wings and FLOOOOAAAAAT!"
 
-	// dna_block = /datum/dna_block/feature/accessory/moth_wing // @mod REMOVE - Customization
+	// dna_block = /datum/dna_block/feature/accessory/moth_wing // @mod REMOVAL - Customization
 
 	bodypart_overlay = /datum/bodypart_overlay/mutant/wings/moth
 	restyle_flags = EXTERNAL_RESTYLE_FLESH

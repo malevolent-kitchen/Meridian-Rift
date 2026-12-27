@@ -140,26 +140,26 @@
 			frequency = rand(MIN_EMOTE_PITCH, MAX_EMOTE_PITCH) * (1 + sqrt(abs(user.pitch)) * sign(user.pitch) * EMOTE_TTS_PITCH_MULTIPLIER)
 		else if(vary)
 			frequency = rand(MIN_EMOTE_PITCH, MAX_EMOTE_PITCH)
-		/* // @mod REMOVE START - Moving this into the 'else' below
+		/* // @mod REMOVAL START - Moving this into the 'else' below
 		if(use_sound_tokens && sound_wall_ignore)
 			playsoundtoken(source = user, soundin = tmp_sound, range = SOUND_RANGE, volume = sound_volume)
 		else
 			playsound(source = user,soundin = tmp_sound,vol = sound_volume, vary = FALSE, ignore_walls = sound_wall_ignore, frequency = frequency)
-		*/ // @mod REMOVE END
-		// @mod ADD START - Lewd emote prefs
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Lewd emote prefs
 		if(running_emote_type & EMOTE_LEWD)
 			playsound_if_pref(source = user,soundin = tmp_sound,vol = sound_volume, vary = FALSE, ignore_walls = sound_wall_ignore, frequency = frequency, pref_to_check = /datum/preference/toggle/erp/sounds)
 		else if(use_sound_tokens && sound_wall_ignore)
 			playsoundtoken(source = user, soundin = tmp_sound, range = SOUND_RANGE, volume = 50)
 		else
 			playsound(source = user,soundin = tmp_sound,vol = 50, vary = FALSE, ignore_walls = sound_wall_ignore, frequency = frequency)
-		// @mod ADD END
+		// @mod ADDITION END
 
 
 	var/is_important = running_emote_type & EMOTE_IMPORTANT
 	var/is_visual = running_emote_type & EMOTE_VISIBLE
 	var/is_audible = running_emote_type & EMOTE_AUDIBLE
-	var/space = should_have_space_before_emote(html_decode(msg)[1]) ? " " : "" // @mod ADD
+	var/space = should_have_space_before_emote(html_decode(msg)[1]) ? " " : "" // @mod ADDITION
 	var/additional_message_flags = get_message_flags(intentional)
 
 	// Emote doesn't get printed to chat, runechat only
@@ -172,10 +172,10 @@
 					continue
 				if(is_visual && viewer.is_blind())
 					continue
-				// @mod ADD START - Pref checked emotes
+				// @mod ADDITION START - Pref checked emotes
 				if((running_emote_type & EMOTE_LEWD) && !pref_check_emote(viewer))
 					continue
-				// @mod ADD END
+				// @mod ADDITION END
 			if(user.runechat_prefs_check(viewer, EMOTE_MESSAGE))
 				viewer.create_chat_message(
 					speaker = user,
@@ -218,10 +218,10 @@
 			deaf_message = span_emote("You see how <b>[user]</b> [msg]"),
 			self_message = msg,
 			audible_message_flags = EMOTE_MESSAGE|ALWAYS_SHOW_SELF_MESSAGE|additional_message_flags,
-			// @mod ADD START
+			// @mod ADDITION START
 			separation = space,
 			pref_to_check = pref_to_check,
-			// @mod ADD END
+			// @mod ADDITION END
 		)
 	// Emote is entirely audible, no visible component
 	else if(is_audible)
@@ -229,10 +229,10 @@
 			message = msg,
 			self_message = msg,
 			audible_message_flags = EMOTE_MESSAGE|additional_message_flags,
-			// @mod ADD START
+			// @mod ADDITION START
 			separation = space,
 			pref_to_check = pref_to_check,
-			// @mod ADD END
+			// @mod ADDITION END
 		)
 	// Emote is entirely visible, no audible component
 	else if(is_visual)
@@ -240,10 +240,10 @@
 			message = msg,
 			self_message = msg,
 			visible_message_flags = EMOTE_MESSAGE|ALWAYS_SHOW_SELF_MESSAGE|additional_message_flags,
-			// @mod ADD START
+			// @mod ADDITION START
 			separation = space,
 			pref_to_check = pref_to_check,
-			// @mod ADD END
+			// @mod ADDITION END
 		)
 	else
 		CRASH("Emote [type] has no valid emote type set!")
@@ -251,7 +251,7 @@
 	if(is_visual)
 		relay_visual_emote_to_ai_runechat(user, msg, pref_to_check) // @mod WAS - Pref checked emotes: relay_visual_emote_to_ai_runechat(user, msg)
 
-	// @mod ADD START - AI QOL - RELAY EMOTES OVER HOLOPADS
+	// @mod ADDITION START - AI QOL - RELAY EMOTES OVER HOLOPADS
 	var/obj/effect/overlay/holo_pad_hologram/hologram = GLOB.hologram_impersonators[user]
 	if(hologram)
 		if(is_important)
@@ -284,7 +284,7 @@
 				separation = space,
 				pref_to_check = pref_to_check,
 			)
-	// @mod ADD END
+	// @mod ADDITION END
 	if(!isnull(user.client))
 		var/dchatmsg = "<b>[user]</b>[space][msg]" // @mod WAS: var/dchatmsg = "<b>[user]</b> [msg]"
 		for(var/mob/ghost as anything in GLOB.dead_mob_list - viewers(get_turf(user)))
@@ -292,10 +292,10 @@
 				continue
 			if(!(get_chat_toggles(ghost.client) & CHAT_GHOSTSIGHT))
 				continue
-			// @mod ADD START - Pref checked emotes
+			// @mod ADDITION START - Pref checked emotes
 			if((emote_type & EMOTE_LEWD) && !pref_check_emote(ghost))
 				continue
-			// @mod ADD END
+			// @mod ADDITION END
 			to_chat(ghost, span_emote("[FOLLOW_LINK(ghost, user)] [dchatmsg]"))
 
 	return
@@ -324,12 +324,12 @@
 		if(cooldown > initial(default_emote.cooldown)) // only worry about longer-than-normal emotes
 			to_chat(user, span_danger("You must wait another [DisplayTimeText(user.nextsoundemote - world.time)] before using that emote."))
 		return FALSE
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if(!user.emotes_used)
 		user.emotes_used = list()
 	user.emotes_used[src] = world.time
-	*/ // @mod REMOVE END
-	user.nextsoundemote = world.time + cooldown // @mod ADD
+	*/ // @mod REMOVAL END
+	user.nextsoundemote = world.time + cooldown // @mod ADDITION
 	return TRUE
 
 /**
@@ -483,14 +483,14 @@
 	if(HAS_TRAIT(user, TRAIT_EMOTEMUTE))
 		return FALSE
 
-	// @mod ADD START
+	// @mod ADDITION START
 	if(allowed_species && ishuman(user))
 		var/mob/living/carbon/human/sender = user
 		if(sender.dna.species.type in allowed_species)
 			return TRUE
 		else
 			return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 
 	return TRUE
 
@@ -577,10 +577,10 @@
 	for(var/mob/living/silicon/ai/AI as anything in GLOB.ai_list)
 		if(!AI?.client)
 			continue
-		// @mod ADD START - Pref checked emotes
+		// @mod ADDITION START - Pref checked emotes
 		if(pref_to_check && !AI.client.prefs.read_preference(pref_to_check))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 
 		if(user.invisibility > AI.see_invisible)
 			continue

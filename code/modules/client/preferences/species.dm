@@ -24,30 +24,30 @@
 	for (var/species_id in get_selectable_species())
 		values += GLOB.species_list[species_id]
 
-	// @mod ADD START
+	// @mod ADDITION START
 	for (var/species_id in get_customizable_races())
 		values += GLOB.species_list[species_id]
-	// @mod ADD END
-	// @mod ADD START - Species page: holiday species can be made all year, and joined during their holiday.
+	// @mod ADDITION END
+	// @mod ADDITION START - Species page: holiday species can be made all year, and joined during their holiday.
 	for (var/species_id in get_holiday_races())
 		values |= GLOB.species_list[species_id]
-	// @mod ADD END
+	// @mod ADDITION END
 
 	return values
 
 /datum/preference/choiced/species/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
-	// @mod ADD START - TODO: This really shouldn't be here?
+	// @mod ADDITION START - TODO: This really shouldn't be here?
 	for(var/organ_key in list(ORGAN_SLOT_VAGINA, ORGAN_SLOT_PENIS, ORGAN_SLOT_BREASTS, ORGAN_SLOT_ANUS, ORGAN_SLOT_BUTT))
 		var/obj/item/organ/genital/gent = target.get_organ_slot(organ_key)
 		if(gent)
 			gent.aroused = preferences.arousal_preview
 			gent.update_sprite_suffix()
-	// @mod ADD END
+	// @mod ADDITION END
 	target.set_species(value, icon_update = FALSE, pref_load = TRUE)
 
 /datum/preference/choiced/species/compile_constant_data()
 	var/list/data = list()
-	var/list/page_ids = get_species_page_ids() // @mod ADD - Species page
+	var/list/page_ids = get_species_page_ids() // @mod ADDITION - Species page
 
 	for (var/species_id in page_ids) // @mod WAS - Species page: for (var/species_id in (get_selectable_species() + get_customizable_races())) // NOVA EDIT CHANGE - ORIGINAL: for (var/species_id in get_selectable_species())
 		var/species_type = GLOB.species_list[species_id]
@@ -63,7 +63,7 @@
 		data[species_id]["enabled_features"] = species.get_features()
 		data[species_id]["perks"] = species.get_species_perks()
 		data[species_id]["diet"] =  species.get_species_diet()
-		data[species_id]["nova_stars_only"] = species.nova_stars_only // @mod ADD - Veteran races
-		species.add_species_page_data(data[species_id], page_ids) // @mod ADD - Species page families, lineages and restrictions
+		data[species_id]["nova_stars_only"] = species.nova_stars_only // @mod ADDITION - Veteran races
+		species.add_species_page_data(data[species_id], page_ids) // @mod ADDITION - Species page families, lineages and restrictions
 
 	return data

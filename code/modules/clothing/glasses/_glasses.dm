@@ -517,7 +517,7 @@
 	pickup_sound = /datum/sound_effect/goggles_pickup
 	drop_sound = /datum/sound_effect/goggles_drop
 	equip_sound = /datum/sound_effect/goggles_equip
-	alternate_worn_layer = ABOVE_BODY_FRONT_HEAD_LAYER // @mod ADD - Just so it works until I make the change upstream
+	alternate_worn_layer = ABOVE_BODY_FRONT_HEAD_LAYER // @mod ADDITION - Just so it works until I make the change upstream
 
 /obj/item/clothing/glasses/welding/Initialize(mapload)
 	. = ..()
@@ -617,8 +617,8 @@
 	name = "chameleon thermals"
 	desc = "A pair of thermal optic goggles with an onboard chameleon generator."
 	actions_types = list(/datum/action/item_action/chameleon/change/glasses/no_preset)
-	special_desc_requirement = EXAMINE_CHECK_SYNDICATE // @mod ADD
-	special_desc = "Chameleon thermal goggles employed by the Syndicate in infiltration operations." // @mod ADD - I don't think the regular description persists through chameleon changes.
+	special_desc_requirement = EXAMINE_CHECK_SYNDICATE // @mod ADDITION
+	special_desc = "Chameleon thermal goggles employed by the Syndicate in infiltration operations." // @mod ADDITION - I don't think the regular description persists through chameleon changes.
 
 /obj/item/clothing/glasses/thermal/monocle
 	name = "thermoncle"

@@ -32,7 +32,7 @@ type ChatScreenState = {
   message: string;
   previewingImage?: string;
   selectingPhoto: boolean;
-  subtleMode: boolean; // @mod ADD
+  subtleMode: boolean; // @mod ADDITION
 };
 
 const READ_UNREADS_TIME_MS = 1000;
@@ -46,7 +46,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
     message: '',
     selectingPhoto: false,
     canSend: true,
-    subtleMode: false, // @mod ADD
+    subtleMode: false, // @mod ADDITION
   };
 
   constructor(props: ChatScreenProps) {
@@ -61,7 +61,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
     this.trySetReadTimeout = this.trySetReadTimeout.bind(this);
     this.tryClearReadTimeout = this.tryClearReadTimeout.bind(this);
     this.clearUnreads = this.clearUnreads.bind(this);
-    this.handleToggleSubtle = this.handleToggleSubtle.bind(this); // @mod ADD
+    this.handleToggleSubtle = this.handleToggleSubtle.bind(this); // @mod ADDITION
   }
 
   componentDidMount() {
@@ -154,7 +154,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
     act('PDA_sendMessage', {
       ref: ref,
       message: this.state.message,
-      subtle: this.state.subtleMode, // @mod ADD
+      subtle: this.state.subtleMode, // @mod ADDITION
     });
 
     this.setState({ message: '', canSend: false });
@@ -164,13 +164,13 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
   handleMessageInput(val: string) {
     this.setState({ message: val });
   }
-  // @mod ADD START
+  // @mod ADDITION START
   handleToggleSubtle() {
     this.setState((state) => ({
       subtleMode: !state.subtleMode,
     }));
   }
-  // @mod ADD END
+  // @mod ADDITION END
 
   render() {
     const { act } = useBackend();
@@ -184,13 +184,13 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
       sendingVirus,
       unreads,
     } = this.props;
-    /* // @mod REMOVE START
+    /* // @mod REMOVAL START
     const { message, canSend, previewingImage, selectingPhoto } = this.state;
-    */ // @mod REMOVE END
-    // @mod ADD START
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     const { message, canSend, previewingImage, selectingPhoto, subtleMode } =
       this.state;
-    // @mod ADD END
+    // @mod ADDITION END
 
     const filteredMessages: React.JSX.Element[] = [];
 
@@ -213,7 +213,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
             everyone={message.everyone}
             photoPath={message.photo_path}
             timestamp={message.timestamp}
-            subtle={message.subtle} // @mod ADD
+            subtle={message.subtle} // @mod ADDITION
             onPreviewImage={
               message.photo_path
                 ? () => this.setState({ previewingImage: message.photo_path! })
@@ -286,7 +286,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
       const buttons = canReply ? (
         <>
           <Stack.Item>{attachmentButton}</Stack.Item>
-          {/* @mod ADD START */}
+          {/* @mod ADDITION START */}
           <Stack.Item>
             <Button
               tooltip="Toggle subtle mode; messages sent will be hidden from prying ghosts."
@@ -295,7 +295,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
               onClick={this.handleToggleSubtle}
             />
           </Stack.Item>
-          {/* @mod ADD END */}
+          {/* @mod ADDITION END */}
           <Stack.Item>
             <Button
               tooltip="Send"
@@ -424,15 +424,15 @@ type ChatMessageProps = {
   timestamp: string;
   photoPath?: string;
   onPreviewImage?: () => void;
-  subtle: BooleanLike; // @mod ADD
+  subtle: BooleanLike; // @mod ADDITION
 };
 
 const ChatMessage = (props: ChatMessageProps) => {
-  /* // @mod REMOVE START
+  /* // @mod REMOVAL START
   const { message, everyone, outgoing, photoPath, timestamp, onPreviewImage } =
   props
-  */ // @mod REMOVE END
-  // @mod ADD START
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
   const {
     message,
     everyone,
@@ -442,17 +442,17 @@ const ChatMessage = (props: ChatMessageProps) => {
     onPreviewImage,
     subtle,
   } = props;
-  // @mod ADD END
+  // @mod ADDITION END
 
   const messageHTML = {
     __html: `${message}`,
   };
 
   return (
-    /* // @mod REMOVE START
+    /* // @mod REMOVAL START
     <Box className={`NtosChatMessage${outgoing ? '_outgoing' : ''}`}>
-    */ // @mod REMOVE END
-    // @mod ADD START
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     <Box
       className={`NtosChatMessage${
         subtle
@@ -464,7 +464,7 @@ const ChatMessage = (props: ChatMessageProps) => {
             : ''
       }`}
     >
-      {/* @mod ADD END */}
+      {/* @mod ADDITION END */}
       <Box className="NtosChatMessage__content">
         <Box as="span" dangerouslySetInnerHTML={messageHTML} />
         <Tooltip content={timestamp} position={outgoing ? 'left' : 'right'}>

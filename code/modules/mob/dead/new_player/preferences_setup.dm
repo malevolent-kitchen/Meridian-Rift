@@ -96,7 +96,7 @@
 /datum/preferences/proc/render_new_preview_appearance(mob/living/carbon/human/dummy/mannequin, show_job_clothes = TRUE)
 	var/datum/job/no_job = SSjob.get_job_type(/datum/job/unassigned)
 	var/datum/job/preview_job = get_highest_priority_job() || no_job
-	LAZYCLEARLIST(mannequin.dna.mutant_bodyparts) // @mod ADD
+	LAZYCLEARLIST(mannequin.dna.mutant_bodyparts) // @mod ADDITION
 
 	if(preview_pref == PREVIEW_PREF_JOB) // @mod WAS: if(preview_job)
 		// Silicons only need a very basic preview since there is no customization for them.
@@ -108,7 +108,7 @@
 	// Set up the dummy for its photoshoot
 	apply_prefs_to(mannequin, TRUE, visuals_only = TRUE)
 
-	/* // @mod REMOVE START - Moved behind switch below
+	/* // @mod REMOVAL START - Moved behind switch below
 	mannequin.job = preview_job.title
 	mannequin.dress_up_as_job(
 		equipping = show_job_clothes ? preview_job : no_job,
@@ -116,8 +116,8 @@
 		player_client = parent,
 		consistent = TRUE,
 	)
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	// The last mode drawn is the preview's own body's: any other body, new each time, is drawn in full.
 	var/needs_update = preview_pref != previous_preview_pref || mannequin != character_preview_view?.body
 	var/arousal_flag // What the preview sets every genital's arousal to; null for Job and Loadout, which leave it be.
@@ -166,7 +166,7 @@
 	mannequin.dna.update_body_size()
 	if(needs_update)
 		mannequin.update_body()
-	// @mod ADD END
+	// @mod ADDITION END
 
 	// Apply visual quirks
 	// Yes we do it every time because it needs to be done after job gear

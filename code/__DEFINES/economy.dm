@@ -69,7 +69,7 @@
 #define CIV_JOB_ATMOS 13
 #define CIV_JOB_BITRUN 14
 #define CIV_JOB_RANDOM 26 // @mod WAS: #define CIV_JOB_RANDOM 15
-#define CIV_JOB_VIRO 25 // @mod ADD - We still have viro
+#define CIV_JOB_VIRO 25 // @mod ADDITION - We still have viro
 
 #define MAXIMUM_BOUNTY_JOBS 24 // @mod WAS: #define MAXIMUM_BOUNTY_JOBS 14 //Should be equal to the highest numbered non-random job above.
 

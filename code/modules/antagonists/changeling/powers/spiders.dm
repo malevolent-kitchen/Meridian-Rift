@@ -1,4 +1,4 @@
-/* // @mod REMOVE START - Removes Spread Infestation due to NRP usage and abuse by changelings
+/* // @mod REMOVAL START - Removes Spread Infestation due to NRP usage and abuse by changelings
 /datum/action/changeling/spiders
 	name = "Spread Infestation"
 	desc = "Our form divides, creating a cluster of eggs which will grow into a deadly arachnid. Costs 45 chemicals."
@@ -22,4 +22,4 @@
 	..()
 	new /obj/effect/mob_spawn/ghost_role/spider/bloody(user.loc)
 	return TRUE
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END

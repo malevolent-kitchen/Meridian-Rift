@@ -176,10 +176,10 @@ GLOBAL_LIST_INIT(specific_fish_icons, generate_specific_fish_icons())
 	if(!(challenge.special_effects & FISHING_MINIGAME_RULE_NO_EXP))
 		. += fisherman.mind?.get_skill_modifier(/datum/skill/fishing, SKILL_VALUE_MODIFIER)
 
-	/* // @mod REMOVE START - The challenge registers jaw damage on its own rod when the fight starts.
+	/* // @mod REMOVAL START - The challenge registers jaw damage on its own rod when the fight starts.
 	if(challenge.special_effects & FISHING_MINIGAME_RULE_KILL)
 		challenge.RegisterSignal(src, COMSIG_FISH_SOURCE_REWARD_DISPENSED, TYPE_PROC_REF(/datum/fishing_challenge, hurt_fish))
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 /**
  * Calculates the difficulty of the minigame:
@@ -368,7 +368,7 @@ GLOBAL_LIST_INIT(specific_fish_icons, generate_specific_fish_icons())
 	//and it would suck if the pool of bottle messages were constantly being emptied by explosive fishing.
 	if(from_explosion)
 		table -= /obj/effect/spawner/message_in_a_bottle
-		table -= fish_counts // @mod ADD - avoids explosions to get rare stuff. Fish for it!
+		table -= fish_counts // @mod ADDITION - avoids explosions to get rare stuff. Fish for it!
 	for(var/result in table)
 		if(!isnull(fish_counts[result]) && fish_counts[result] <= 0)
 			table -= result
@@ -397,7 +397,7 @@ GLOBAL_LIST_INIT(specific_fish_icons, generate_specific_fish_icons())
 
 	if(!fisherman.client)
 		final_table -= /obj/effect/spawner/message_in_a_bottle // avoids npc's to get messages in a bottle. Fish for them!
-		final_table -= fish_counts // @mod ADD - avoids npc's to get rare stuff. Fish for it!
+		final_table -= fish_counts // @mod ADDITION - avoids npc's to get rare stuff. Fish for it!
 
 	for(var/result in final_table)
 		final_table[result] *= rod.hook.get_hook_bonus_multiplicative(result)

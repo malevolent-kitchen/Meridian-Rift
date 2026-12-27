@@ -200,7 +200,7 @@
 /// Proc that just dispatches the announcement to our applicable audience. Only the announcement is a mandatory arg.
 /// `should_play_sound` can also be a callback, if you want to only play the sound to specific players.
 /proc/dispatch_announcement_to_players(announcement, list/players = GLOB.player_list, sound_override = null, should_play_sound = TRUE)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 
 	var/sound_to_play = !isnull(sound_override) ? sound_override : 'sound/announcer/notice/notice2.ogg'
 
@@ -215,8 +215,8 @@
 			continue
 		if(target.client?.prefs.read_preference(/datum/preference/toggle/sound_announcements))
 			SEND_SOUND(target, sound(sound_to_play))
-	*/ // @mod REMOVE END
-	// @mod ADD START - CUSTOM ANNOUNCEMENTS
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - CUSTOM ANNOUNCEMENTS
 	if(!sound_override)
 		sound_override = SSstation.announcer.get_rand_alert_sound()
 	else if(SSstation.announcer.event_sounds[sound_override])
@@ -234,7 +234,7 @@
 			continue
 
 		to_chat(target, announcement)
-	// @mod ADD END - CUSTOM ANNOUNCEMENTS
+	// @mod ADDITION END - CUSTOM ANNOUNCEMENTS
 
 #undef MAJOR_ANNOUNCEMENT_TITLE
 #undef MAJOR_ANNOUNCEMENT_TEXT

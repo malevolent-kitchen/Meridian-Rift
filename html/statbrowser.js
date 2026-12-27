@@ -25,13 +25,13 @@ var mc_tab_parts = [['Loading...']];
 var href_token = null;
 var verb_tabs = [];
 var verbs = [['', '']]; // list with a list inside
-// @mod ADD START
+// @mod ADDITION START
 var favourite_verbs = [];
 var verb_filter = '';
 var current_verb_cat = null;
 var verb_search_enabled = true;
 var verb_favourites_enabled = true;
-// @mod ADD END
+// @mod ADDITION END
 var tickets = [];
 var interviewManager = { status: '', interviews: [] };
 var sdql2 = [];
@@ -231,10 +231,10 @@ function tab_change(tab) {
     draw_status();
   } else if (tab == 'MC') {
     draw_mc();
-  // @mod ADD START
+  // @mod ADDITION START
   } else if (tab == 'Favourites') {
     draw_favourites();
-  // @mod ADD END
+  // @mod ADDITION END
   } else if (verb_tabs_thingy) {
     draw_verbs(tab);
   } else if (tab == 'Debug Stat Panel') {
@@ -692,11 +692,11 @@ function make_verb_onclick(command) {
   };
 }
 
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
 function draw_verbs(cat) {
   statcontentdiv.textContent = '';
-*/ // @mod REMOVE END
-// @mod ADD START - replaces the original single draw_verbs() grid renderer with the favourites/search-aware panel below
+*/ // @mod REMOVAL END
+// @mod ADDITION START - replaces the original single draw_verbs() grid renderer with the favourites/search-aware panel below
 function toggle_favourite(verb_name) {
   var idx = favourite_verbs.indexOf(verb_name);
   if (idx === -1) {
@@ -850,10 +850,10 @@ function render_verb_results() {
 
 function render_verb_category(container, cat) {
   if (!cat) return;
-// @mod ADD END
+// @mod ADDITION END
   var table = document.createElement('div');
   var additions = {}; // additional sub-categories to be rendered
-  /* // @mod REMOVE START
+  /* // @mod REMOVAL START
   table.className = 'grid-container';
   sortVerbs();
   if (split_admin_tabs && cat.lastIndexOf('.') != -1) {
@@ -863,11 +863,11 @@ function render_verb_category(container, cat) {
   verbs.reverse(); // sort verbs backwards before we draw
   for (var i = 0; i < verbs.length; ++i) {
     var part = verbs[i];
-  */ // @mod REMOVE END
-  // @mod ADD START
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
   var sorted = verbs.slice().sort(verb_compare);
   for (var i = 0; i < sorted.length; ++i) {
-  // @mod ADD END
+  // @mod ADDITION END
     var part = sorted[i];
     var name = part[0];
     if (split_admin_tabs && name.lastIndexOf('.') != -1) {
@@ -887,7 +887,7 @@ function render_verb_category(container, cat) {
         newTable.className = 'grid-container';
         additions[subCat] = newTable;
       }
-      /* // @mod REMOVE START
+      /* // @mod REMOVAL START
 
       var a = document.createElement('a');
       a.href = '#';
@@ -898,12 +898,12 @@ function render_verb_category(container, cat) {
       t.className = 'grid-item-text';
       a.appendChild(t);
       (subCat ? additions[subCat] : table).appendChild(a);
-      */ // @mod REMOVE END
-      (subCat ? additions[subCat] : table).appendChild(make_verb_item(command)); // @mod ADD
+      */ // @mod REMOVAL END
+      (subCat ? additions[subCat] : table).appendChild(make_verb_item(command)); // @mod ADDITION
     }
   }
 
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
   // Append base table to view
   var content = document.getElementById('statcontent');
   content.appendChild(table);
@@ -919,8 +919,8 @@ function render_verb_category(container, cat) {
     }
   }
 }
-*/ // @mod REMOVE END
-// @mod ADD START
+*/ // @mod REMOVAL END
+// @mod ADDITION START
   container.appendChild(table);
 
   for (var subCatName in additions) {
@@ -990,7 +990,7 @@ function draw_favourites() {
   statcontentdiv.appendChild(results);
   render_verb_results();
 }
-// @mod ADD END
+// @mod ADDITION END
 
 function set_theme(which) {
   if (which == 'light') {
@@ -1073,7 +1073,7 @@ if (!current_tab) {
   addPermanentTab(defaultTab);
   tab_change(defaultTab);
 }
-addPermanentTab('Favourites'); // @mod ADD
+addPermanentTab('Favourites'); // @mod ADDITION
 
 window.onload = () => {
   Byond.sendMessage('Update-Verbs');
@@ -1096,11 +1096,11 @@ Byond.subscribeTo('init_verbs', (payload) => {
   checkStatusTab(); // remove all status tabs
   verb_tabs = payload.panel_tabs;
   verb_tabs.sort(); // sort it
-  // @mod ADD START
+  // @mod ADDITION START
   if (payload.favorite_verbs) {
     favourite_verbs = payload.favorite_verbs;
   }
-  // @mod ADD END
+  // @mod ADDITION END
   var do_update = false;
   var cat = '';
   for (var i = 0; i < verb_tabs.length; i++) {
@@ -1117,15 +1117,15 @@ Byond.subscribeTo('init_verbs', (payload) => {
       draw_verbs(current_tab);
     }
   }
-  // @mod ADD START
+  // @mod ADDITION START
   if (current_tab == 'Favourites') {
     draw_favourites();
   }
-  // @mod ADD END
+  // @mod ADDITION END
   SendTabsToByond();
 });
 
-// @mod ADD START
+// @mod ADDITION START
 Byond.subscribeTo('update_verb_preferences', (payload) => {
   verb_search_enabled = !!payload.verb_search;
   verb_favourites_enabled = !!payload.verb_favourites;
@@ -1156,7 +1156,7 @@ Byond.subscribeTo('update_favourite_verbs', (payload) => {
   }
 });
 
-// @mod ADD END
+// @mod ADDITION END
 Byond.subscribeTo('update_stat', (payload) => {
   status_tab_parts = [];
 

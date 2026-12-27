@@ -15,7 +15,7 @@ import {
   NumberInput,
   Slider,
   Stack,
-  TextArea, // @mod ADD
+  TextArea, // @mod ADDITION
 } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 
@@ -163,7 +163,7 @@ export type FeatureChoicedServerData = {
   choices: string[];
   display_names?: Record<string, string>;
   icons?: Record<string, string>;
-  extra_quirk_data?: Record<string, string>; // @mod ADD
+  extra_quirk_data?: Record<string, string>; // @mod ADDITION
 };
 
 export type FeatureChoiced = Feature<string, string, FeatureChoicedServerData>;
@@ -267,7 +267,7 @@ export function FeatureShortTextInput(
     />
   );
 }
-// @mod ADD START - NOVA FEATURES DOWN HERE
+// @mod ADDITION START - NOVA FEATURES DOWN HERE
 export const FeatureLongTextInput = (
   props: FeatureValueProps<string, string, FeatureShortTextData>,
 ) => {
@@ -363,4 +363,4 @@ export const FeatureTriBoolInput = (props: FeatureValueProps<boolean[]>) => {
     </Stack>
   );
 };
-// @mod ADD END
+// @mod ADDITION END

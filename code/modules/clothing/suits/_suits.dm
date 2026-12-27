@@ -10,7 +10,7 @@
 		/obj/item/tank/internals/plasmaman,
 		/obj/item/tank/jetpack/captain,
 		/obj/item/storage/belt/holster,
-		/obj/item/cane, // @mod ADD
+		/obj/item/cane, // @mod ADDITION
 	)
 	armor_type = /datum/armor/none
 	drop_sound = 'sound/items/handling/cloth/cloth_drop1.ogg'

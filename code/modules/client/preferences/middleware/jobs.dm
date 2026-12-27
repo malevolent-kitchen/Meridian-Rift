@@ -2,7 +2,7 @@
 	action_delegations = list(
 		"set_job_preference" = PROC_REF(set_job_preference),
 		"set_job_to_profile" = PROC_REF(set_job_to_profile),
-		"set_job_title" = PROC_REF(set_job_title), // @mod ADD
+		"set_job_title" = PROC_REF(set_job_title), // @mod ADDITION
 	)
 
 /datum/preference_middleware/jobs/proc/set_job_preference(list/params, mob/user)
@@ -72,10 +72,10 @@
 		jobs[job.title] = list(
 			"description" = job.description,
 			"department" = department_name,
-			// @mod ADD START
+			// @mod ADDITION START
 			"nova_star" = job.nova_stars_only,
 			"alt_titles" = job.alt_titles,
-			// @mod ADD END
+			// @mod ADDITION END
 		)
 
 	data["departments"] = departments
@@ -87,10 +87,10 @@
 /datum/preference_middleware/jobs/get_ui_data(mob/user)
 	var/list/data = list()
 
-	// @mod ADD START
+	// @mod ADDITION START
 	data["job_alt_titles"] = preferences.alt_job_titles || list()
 	data["species_restricted_jobs"] = get_unavailable_jobs_for_species()
-	// @mod ADD END
+	// @mod ADDITION END
 	data["job_preferences"] = list()
 	for(var/job, priority in preferences.job_preferences)
 		data["job_preferences"] += list(list(
@@ -110,11 +110,11 @@
 
 /datum/preference_middleware/jobs/get_ui_static_data(mob/user)
 	var/list/data = list()
-	// @mod ADD START
+	// @mod ADDITION START
 	if(SSplayer_ranks.is_nova_star(user.client))
 		data["is_nova_star"] = TRUE
 	data["nova_star_restrictions"] = GLOB.nova_star_restrictions
-	// @mod ADD END
+	// @mod ADDITION END
 	var/list/required_job_playtime = get_required_job_playtime(user)
 	if (!isnull(required_job_playtime))
 		data += required_job_playtime
@@ -162,7 +162,7 @@
 
 	return data
 
-// @mod ADD START - CHECKING FOR INCOMPATIBLE SPECIES
+// @mod ADDITION START - CHECKING FOR INCOMPATIBLE SPECIES
 //This returns a list of jobs that are unavailable for the player's current species
 /datum/preference_middleware/jobs/proc/get_unavailable_jobs_for_species()
 	var/static/list/cached_unavailable_jobs = list()
@@ -180,4 +180,4 @@
 
 	cached_unavailable_jobs[species_id] = unavailable
 	return unavailable
-// @mod ADD END
+// @mod ADDITION END

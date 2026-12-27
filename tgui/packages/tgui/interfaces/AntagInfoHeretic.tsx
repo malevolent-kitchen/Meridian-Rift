@@ -15,7 +15,7 @@ import type { BooleanLike } from 'tgui-core/react';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 import { logger } from '../logging';
-import { Rules } from './AntagInfoRules'; // @mod ADD
+import { Rules } from './AntagInfoRules'; // @mod ADDITION
 import {
   type Objective,
   ObjectivePrintout,
@@ -125,11 +125,11 @@ const IntroductionSection = (props) => {
           <Stack vertical>
             <FlavorSection />
             <Stack.Divider />
-            {/* @mod ADD START */}
+            {/* @mod ADDITION START */}
             <Stack.Item>
               <Rules />
             </Stack.Item>
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END */}
             <Stack.Divider />
             <GuideSection />
             <Stack.Divider />

@@ -36,7 +36,7 @@
 		if(isnull(greyscale_item_path::greyscale_config) || isnull(greyscale_item_path::greyscale_colors))
 			TEST_FAIL("[skin]: greyscale_item_path is set to an item that does not have a greyscale config or greyscale_colors set! \
 				Either set those up for the item, or set all the greyscale fields on the skin to null.")
-// @mod ADD START - Toggleable reskins
+// @mod ADDITION START - Toggleable reskins
 /datum/unit_test/toggle_reskin/Run()
 	var/mob/living/carbon/human/owner = allocate(/mob/living/carbon/human/consistent)
 	var/obj/item/clothing/suit/toggle/jacket/croptop_bomber_jacket/jacket = allocate(/obj/item/clothing/suit/toggle/jacket/croptop_bomber_jacket)
@@ -70,4 +70,4 @@
 	loadout.on_equip_item(jacket, list(INFO_RESKIN = stripe.preview_name), owner)
 	owner.base_click_alt(jacket)
 	TEST_ASSERT_EQUAL(jacket.icon_state, "croptop_bomber_stripe_t", "Toggling lost the loadout skin.")
-// @mod ADD END
+// @mod ADDITION END

@@ -8,10 +8,10 @@
  */
 /datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE, datum/job/account_job) // @mod WAS: /datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE)
 	var/datum/job/our_job = find_job()
-	// @mod ADD START - Other jobless cards still roll a random station job.
+	// @mod ADDITION START - Other jobless cards still roll a random station job.
 	if(!our_job && istype(account_job) && (account_job.bounty_types in DS2_JOB_ENFORCER to MAXIMUM_BOUNTY_JOBS))
 		our_job = account_job
-	// @mod ADD END
+	// @mod ADDITION END
 	var/bounty_type = our_job?.bounty_types || CIV_JOB_RANDOM
 
 	var/list/rolling_list = list()
@@ -54,11 +54,11 @@
 	if(!input_bounty_type || input_bounty_type == CIV_JOB_RANDOM)
 		input_bounty_type = rand(CIV_JOB_BASIC, CIV_JOB_BITRUN) // @mod WAS - Use the same station jobs as the public bounty board.: input_bounty_type = rand(1, MAXIMUM_BOUNTY_JOBS)
 
-	// @mod ADD START - ID trims and cargo share the same job definitions.
+	// @mod ADDITION START - ID trims and cargo share the same job definitions.
 	return job_bounty_type(input_bounty_type)
 
 /proc/job_bounty_type(input_bounty_type)
-	// @mod ADD END
+	// @mod ADDITION END
 	switch(input_bounty_type)
 		if(CIV_JOB_BASIC)
 			return pick(subtypesof(/datum/bounty/item/assistant))
@@ -98,12 +98,12 @@
 			return pick(subtypesof(/datum/bounty/item/atmospherics))
 		if(CIV_JOB_BITRUN)
 			return pick(subtypesof(/datum/bounty/item/bitrunning))
-		// @mod ADD START
+		// @mod ADDITION START
 		if(CIV_JOB_VIRO)
 			return pick(subtypesof(/datum/bounty/virus))
-		// @mod ADD END
+		// @mod ADDITION END
 
-		// @mod ADD START - Explicit off-station IDs.
+		// @mod ADDITION START - Explicit off-station IDs.
 		if(DS2_JOB_ENFORCER)
 			return pick(subtypesof(/datum/bounty/item/ds2))
 		if(DS2_JOB_ENGINEER)
@@ -131,6 +131,6 @@
 			return pick(bounties)
 		if(TARKON_JOB_CREW, TARKON_JOB_COMMAND)
 			return pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
-		// @mod ADD END
+		// @mod ADDITION END
 	stack_trace("Failed to get random bounty type for input type [input_bounty_type]")
 	return null

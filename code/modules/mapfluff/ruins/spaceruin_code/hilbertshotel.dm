@@ -310,11 +310,11 @@ GLOBAL_VAR_INIT(hhMysteryRoomNumber, rand(1, 999999))
 	var/obj/item/hilbertshotel/parentSphere
 	/// Mobs currently peeking through this door - needs cleanup if this turf changes type while they're still registered to it.
 	var/list/mob/peeking_users
-	// @mod ADD START - Condos
+	// @mod ADDITION START - Condos
 	var/leave_message = "Hilbert's Hotel would like to remind you that while we will do everything we can to protect the belongings \
 		you leave behind, we make no guarantees of their safety while you're gone, especially that of the health of any living creatures. \
 		With that in mind, are you ready to leave?"
-	// @mod ADD END
+	// @mod ADDITION END
 
 /turf/closed/indestructible/hoteldoor/Initialize(mapload)
 	. = ..()
@@ -327,10 +327,10 @@ GLOBAL_VAR_INIT(hhMysteryRoomNumber, rand(1, 999999))
 /turf/closed/indestructible/hoteldoor/add_context(atom/source, list/context, obj/item/held_item, mob/user)
 	. = ..()
 	context[SCREENTIP_CONTEXT_ALT_LMB] = "Peek through"
-	// @mod ADD START - Condos - screentip
+	// @mod ADDITION START - Condos - screentip
 	if(condo_room?.is_owner(user))
 		context[SCREENTIP_CONTEXT_CTRL_LMB] = "Manage Room"
-	// @mod ADD END
+	// @mod ADDITION END
 	return CONTEXTUAL_SCREENTIP_SET
 
 // Cancel the peeking of anyone peeking out of this door when the turf changes
@@ -446,7 +446,7 @@ GLOBAL_VAR_INIT(hhMysteryRoomNumber, rand(1, 999999))
 	area_flags = NOTELEPORT | HIDDEN_AREA
 	area_flags_mapping = NONE
 	static_lighting = TRUE
-	// ambientsounds = list('sound/ambience/ruin/servicebell.ogg') // @mod REMOVE
+	// ambientsounds = list('sound/ambience/ruin/servicebell.ogg') // @mod REMOVAL
 	var/roomnumber = 0
 	var/obj/item/hilbertshotel/parentSphere
 	var/datum/turf_reservation/reservation

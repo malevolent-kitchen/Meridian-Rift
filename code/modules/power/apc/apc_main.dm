@@ -303,7 +303,7 @@
 
 	disconnect_from_area()
 	area = target_area
-	terminal?.powernet?.meter?.devices_changed() // @mod ADD - POWER_MONITOR
+	terminal?.powernet?.meter?.devices_changed() // @mod ADDITION - POWER_MONITOR
 	update_area_power_usage(TRUE)
 	area.apc = src
 	auto_name = TRUE
@@ -676,7 +676,7 @@
 			if(cell_percent > APC_CHANNEL_ALARM_TRESHOLD)
 				alarm_manager.clear_alarm(ALARM_POWER)
 
-		// @mod ADD START - CLOCK CULT
+		// @mod ADDITION START - CLOCK CULT
 		if(integration_cog)
 			var/power_delta = clamp(cell.charge - 50, 0, 50)
 			GLOB.clock_power = min(round(GLOB.clock_power + (power_delta / 2.5)) , GLOB.max_clock_power) // Will continue to siphon even if full just so the APCs aren't completely silent about having an issue (since power will regularly be full)
@@ -685,7 +685,7 @@
 			charging = APC_NOT_CHARGING
 			if(cell.charge <= 50)
 				cell.charge = 0
-		// @mod ADD END
+		// @mod ADDITION END
 	else // no cell, switch everything off
 		charging = APC_NOT_CHARGING
 		equipment = autoset(equipment, AUTOSET_FORCE_OFF)
@@ -706,7 +706,7 @@
 	if(!cell || shorted || !operating || !chargemode || !cell.used_charge()) // @mod WAS - POWER_MONITOR: if(!cell || shorted || !operating || !chargemode || !surplus() || !cell.used_charge())
 		return
 
-	// @mod ADD START - POWER_MONITOR
+	// @mod ADDITION START - POWER_MONITOR
 	var/available = surplus()
 	if(available <= 0)
 		return
@@ -716,7 +716,7 @@
 		available -= channel == SSMACHINES_APCS_ENVIRONMENT ? reserved * 0.5 : reserved
 		if(available <= 0)
 			return
-	// @mod ADD END - POWER_MONITOR
+	// @mod ADDITION END - POWER_MONITOR
 
 	// no overcharge past the next treshold
 	var/need_charge_for_channel
@@ -732,17 +732,17 @@
 
 	var/charging_used = area ? area.energy_usage[AREA_USAGE_APC_CHARGE] : 0
 	var/remaining_charge_rate = min(cell.chargerate, cell.maxcharge * CHARGELEVEL) - charging_used
-	/* // @mod REMOVE START - POWER_MONITOR
+	/* // @mod REMOVAL START - POWER_MONITOR
 	var/need_charge = min(need_charge_for_channel, remaining_charge_rate) * seconds_per_tick
 	//check if we can charge the battery
 	if(need_charge < 0)
 		return
-	*/ // @mod REMOVE END - POWER_MONITOR
-	// @mod ADD START - POWER_MONITOR
+	*/ // @mod REMOVAL END - POWER_MONITOR
+	// @mod ADDITION START - POWER_MONITOR
 	var/need_charge = min(available, min(need_charge_for_channel, remaining_charge_rate) * seconds_per_tick)
 	if(need_charge <= 0)
 		return
-	// @mod ADD END - POWER_MONITOR
+	// @mod ADDITION END - POWER_MONITOR
 
 	charge_cell(need_charge, cell = cell, grid_only = TRUE, channel = AREA_USAGE_APC_CHARGE)
 

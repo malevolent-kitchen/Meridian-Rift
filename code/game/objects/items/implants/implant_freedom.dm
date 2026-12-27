@@ -42,17 +42,17 @@
 	if(!uses)
 		addtimer(CALLBACK(carbon_imp_in, TYPE_PROC_REF(/atom, balloon_alert), carbon_imp_in, "implant degraded!"), 1 SECONDS)
 		qdel(src)
-	carbon_imp_in.remove_status_effect(/datum/status_effect/tased) // @mod ADD - if being tased, removes the status on use, and detaches the electrode.
+	carbon_imp_in.remove_status_effect(/datum/status_effect/tased) // @mod ADDITION - if being tased, removes the status on use, and detaches the electrode.
 
 /obj/item/implant/freedom/proc/can_trigger(mob/living/carbon/implanted_in)
 	for(var/obj/item/restraint in implanted_in.get_all_attached_restraints())
 		if(restraint.breakouttime <= resist_strength)
 			return TRUE
 
-	// @mod ADD START
+	// @mod ADDITION START
 	if(implanted_in.has_status_effect(/datum/status_effect/tased))
 		return TRUE
-	// @mod ADD END
+	// @mod ADDITION END
 	var/obj/item/clothing/shoes/shoes = implanted_in.get_item_by_slot(ITEM_SLOT_FEET)
 	if(istype(shoes) && shoes.tied == SHOES_KNOTTED)
 		return TRUE
@@ -63,10 +63,10 @@
 /obj/item/implanter/freedom
 	name = "implanter" // @mod WAS: name = "implanter (freedom)"
 	imp_type = /obj/item/implant/freedom
-	// @mod ADD START
+	// @mod ADDITION START
 	special_desc_requirement = EXAMINE_CHECK_SYNDICATE
 	special_desc = "A Syndicate implanter used for a freedom implant"
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/implantcase/freedom
 	name = "implant case - 'Freedom'"

@@ -58,7 +58,7 @@ const RecordInfo = (props) => {
 
   const {
     age,
-    chrono_age, // @mod ADD - Chronological age
+    chrono_age, // @mod ADDITION - Chronological age
     crew_ref,
     crimes,
     fingerprint,
@@ -69,10 +69,10 @@ const RecordInfo = (props) => {
     species,
     wanted_status,
     voice,
-    // @mod ADD START - RP Records
+    // @mod ADDITION START - RP Records
     past_general_records,
     past_security_records,
-    // @mod ADD END
+    // @mod ADDITION END
   } = foundRecord;
 
   const [isValid, setIsValid] = useState(true);
@@ -172,7 +172,7 @@ const RecordInfo = (props) => {
                 value={age}
               />
             </LabeledList.Item>
-            {/* @mod ADD START - Chronological age */}
+            {/* @mod ADDITION START - Chronological age */}
             <LabeledList.Item label="Chronological Age">
               <RestrictedInput
                 minValue={min_age}
@@ -187,7 +187,7 @@ const RecordInfo = (props) => {
                 value={chrono_age}
               />
             </LabeledList.Item>
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END */}
             <LabeledList.Item label="Species">
               <EditableText
                 field="species"
@@ -220,7 +220,7 @@ const RecordInfo = (props) => {
                 text={note}
               />
             </LabeledList.Item>
-            {/* @mod ADD START - RP Records (Not pretty but it's there) */}
+            {/* @mod ADDITION START - RP Records (Not pretty but it's there) */}
             <LabeledList.Item label="General Records">
               <Box maxWidth="100%" preserveWhitespace>
                 {past_general_records || 'N/A'}
@@ -231,7 +231,7 @@ const RecordInfo = (props) => {
                 {past_security_records || 'N/A'}
               </Box>
             </LabeledList.Item>
-            {/* @mod ADD END */}
+            {/* @mod ADDITION END */}
           </LabeledList>
         </Section>
       </Stack.Item>

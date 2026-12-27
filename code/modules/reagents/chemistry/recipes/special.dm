@@ -313,8 +313,8 @@
 
 	metal_transmute(src, /datum/material/uranium)
 
-/* // @mod REMOVE START - These are used elsewhere
+/* // @mod REMOVAL START - These are used elsewhere
 #undef RNGCHEM_INPUT
 #undef RNGCHEM_CATALYSTS
 #undef VALID_RANDOM_RECIPE_REAGENT
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END

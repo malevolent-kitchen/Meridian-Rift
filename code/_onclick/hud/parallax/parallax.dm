@@ -131,13 +131,13 @@
 	var/offset_x = viewing_from.x - current_turf.x
 	var/offset_y = viewing_from.y - current_turf.y
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	var/glide_rate = round(ICON_SIZE_ALL / perspective.glide_size * world.tick_lag, world.tick_lag)
-	*/ // @mod REMOVE END
-	// @mod ADD START - A stationary eye can point at a turf.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - A stationary eye can point at a turf.
 	var/atom/movable/moving_eye = perspective
 	var/glide_rate = ismovable(moving_eye) ? round(ICON_SIZE_ALL / moving_eye.glide_size * world.tick_lag, world.tick_lag) : 0
-	// @mod ADD END
+	// @mod ADDITION END
 	current_turf = viewing_from
 
 	var/largest_change = max(abs(offset_x), abs(offset_y))
@@ -210,14 +210,14 @@
 	var/displaying_layers = FALSE
 	/// Are we animating parallax?
 	var/animate_parallax = FALSE
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	/// The movable we are being drawn from the perspective of
 	var/atom/movable/perspective
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	/// The eye can follow a movable or look at a fixed turf.
 	var/atom/perspective
-	// @mod ADD END
+	// @mod ADDITION END
 	/// The turf we are currently displaying "from"
 	var/turf/current_turf
 	/// The client that owns us
@@ -267,16 +267,16 @@
 	var/static/list/container_connections = list(
 		COMSIG_MOVABLE_MOVED = PROC_REF(perspective_loc_moved),
 	)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	AddComponent(/datum/component/connect_containers, perspective, container_connections)
-	*/ // @mod REMOVE END
-	// @mod ADD START - Keep the tracker idle while looking at a fixed turf.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Keep the tracker idle while looking at a fixed turf.
 	if(ismovable(perspective))
 		AddComponent(/datum/component/connect_containers, perspective, container_connections)
 	else
 		for(var/datum/component/connect_containers/tracker as anything in GetComponents(/datum/component/connect_containers))
 			tracker.set_tracked(null)
-	// @mod ADD END
+	// @mod ADDITION END
 	RegisterSignal(perspective, COMSIG_MOVABLE_MOVED, PROC_REF(perspective_moved))
 	RegisterSignal(perspective, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(perspective_z_changed))
 	SEND_SIGNAL(src, COMSIG_PARALLAX_PERSPECTIVE_CHANGED, old_perspective, new_perspective)
@@ -292,14 +292,14 @@
 	SIGNAL_HANDLER
 	// We don't do this all the time because diag movements should trigger one call to this, not two
 	// Waste of cpu time, and it fucks the animate
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if(perspective.moving_diagonally == FIRST_DIAG_STEP)
 		return
-	*/ // @mod REMOVE END
-	// @mod ADD START - Another listener may already have switched eyes.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Another listener may already have switched eyes.
 	if(source != perspective || source.moving_diagonally == FIRST_DIAG_STEP)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	update_parallax()
 
 /atom/movable/screen/parallax_home/proc/perspective_z_changed(datum/source)

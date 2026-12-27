@@ -218,16 +218,16 @@
 		JOB_CHAPLAIN = TRAIT_SPIRITUAL,
 	)
 
-	var/opt_in_disabled = CONFIG_GET(flag/disable_antag_opt_in_preferences) // @mod ADD - ANTAG OPT-IN
+	var/opt_in_disabled = CONFIG_GET(flag/disable_antag_opt_in_preferences) // @mod ADDITION - ANTAG OPT-IN
 	for(var/datum/mind/crewmember as anything in get_crewmember_minds())
 		if(!ishuman(crewmember.current) || crewmember.current.stat == DEAD || crewmember.current == owner || !GET_CLIENT(crewmember.current))
 			continue
-		// @mod ADD START - Players in the interlink can't be obsession targets + Antag Optin
+		// @mod ADDITION START - Players in the interlink can't be obsession targets + Antag Optin
 		if(SSticker.IsRoundInProgress() && istype(get_area(crewmember.current), /area/centcom/interlink))
 			continue
 		if (!opt_in_disabled && crewmember.get_effective_antag_opt_in_level() < ANTAG_OPT_IN_YES_KILL)
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 
 		var/job = crewmember.assigned_role.title
 		if (trait_obsessions[job] && HAS_MIND_TRAIT(owner, trait_obsessions[job]))

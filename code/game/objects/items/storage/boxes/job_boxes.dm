@@ -50,7 +50,7 @@
 	if(give_hook && length(SSmapping.levels_by_trait(ZTRAIT_STATION)) > 1 && SSmapping.current_map.give_players_hooks)
 		new /obj/item/climbing_hook/emergency(src)
 
-	new /obj/item/oxygen_candle(src) // @mod ADD
+	new /obj/item/oxygen_candle(src) // @mod ADDITION
 
 /obj/item/storage/box/survival/radio/PopulateContents()
 	..() // we want the survival stuff too.

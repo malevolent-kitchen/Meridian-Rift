@@ -9,7 +9,7 @@
 	var/obj/item/stock_parts/power_store/cell/charging = null
 	var/charge_rate = STANDARD_CELL_RATE // @mod WAS: var/charge_rate = 0.25 * STANDARD_CELL_RATE
 
-/* // @mod REMOVE START - AESTHETICS - OVERWRITTEN IN modular_nova/modules/aesthetics/cells/icons/cell.dm
+/* // @mod REMOVAL START - AESTHETICS - OVERWRITTEN IN modular_nova/modules/aesthetics/cells/icons/cell.dm
 /obj/machinery/cell_charger/update_overlays()
 	. = ..()
 
@@ -25,7 +25,7 @@
 	. += "ccharger-[charging.connector_type]-on"
 	if((charging.charge > 0.01) && charging.charge_light_type)
 		. += mutable_appearance('icons/obj/machines/cell_charger.dmi', "cell-[charging.charge_light_type]-o[(charging.percent() >= 99.5) ? 2 : 1]")
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /obj/machinery/cell_charger/examine(mob/user)
 	. = ..()
@@ -64,12 +64,12 @@
 	if(charging)
 		to_chat(user, span_warning("There is already a cell in the charger!"))
 		return ITEM_INTERACT_BLOCKING
-	// @mod ADD START
+	// @mod ADDITION START
 	var/obj/item/stock_parts/power_store/cell/inserting_cell = tool
 	if(inserting_cell.chargerate <= 0)
 		to_chat(user, span_warning("[inserting_cell] cannot be recharged!"))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/area/charge_area = get_area(src)
 	if(!isarea(charge_area))

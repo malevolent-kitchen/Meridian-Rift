@@ -49,12 +49,12 @@
 	if(world.time < next_use)
 		to_chat(user, span_warning("[src] is still recharging."))
 		return
-	// @mod ADD START
+	// @mod ADDITION START
 	var/turf/my_turf = get_turf(src)
 	if(is_away_level(my_turf.z))
 		to_chat(user, "<span class='warning'>[src] cannot be used here!</span>")
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	if(QDELETED(linked_swapper))
 		to_chat(user, span_warning("[src] is not linked with another swapper."))
 		return

@@ -7,18 +7,18 @@ GLOBAL_LIST_INIT(status_display_approved_pictures, list(
 	"lockdown",
 	"greenalert",
 	"bluealert",
-	// @mod ADD START - Alert Levels
+	// @mod ADDITION START - Alert Levels
 	"violetalert",
 	"orangealert",
 	"amberalert",
-	// @mod ADD END
+	// @mod ADDITION END
 	"redalert",
 	"deltaalert",
-	// @mod ADD START - Alert Levels
+	// @mod ADDITION START - Alert Levels
 	"gammaalert",
 	"epsilonalert",
 	"federalalert",
-	// @mod ADD END
+	// @mod ADDITION END
 	"redalert",
 	"deltaalert",
 	"radiation",

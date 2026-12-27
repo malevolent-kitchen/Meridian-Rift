@@ -113,7 +113,7 @@ GLOBAL_REAL(Master, /datum/controller/master)
 			//Find any abandoned subsystem from the previous master (if there was any)
 			var/list/existing_subsystems = list()
 			for(var/global_var in global.vars)
-				if(isnull(global_var)) continue // @mod ADD - BYOND 516.1692 can yield null in global.vars
+				if(isnull(global_var)) continue // @mod ADDITION - BYOND 516.1692 can yield null in global.vars
 				if (istype(global.vars[global_var], /datum/controller/subsystem))
 					existing_subsystems += global.vars[global_var]
 
@@ -456,7 +456,7 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 				SetRunLevel(1) // Intentionally not using the defines here because the MC doesn't care about them
 			// Loop.
 			Master.StartProcessing(0)
-			add_startup_message("Clearing clutter...") // @mod ADD
+			add_startup_message("Clearing clutter...") // @mod ADDITION
 
 	var/time = (REALTIMEOFDAY - start_timeofday) / 10
 
@@ -553,7 +553,7 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 			chat_warning = TRUE
 
 	var/message = "[message_prefix] [seconds] second[seconds == 1 ? "" : "s"]!"
-	//var/chat_message = chat_warning ? span_boldwarning(message) : span_boldannounce(message) // @mod REMOVE - chat_message not used anymore due to change below
+	//var/chat_message = chat_warning ? span_boldwarning(message) : span_boldannounce(message) // @mod REMOVAL - chat_message not used anymore due to change below
 
 	if(result != SS_INIT_NO_MESSAGE)
 		add_startup_message(message, chat_warning) // @mod WAS: to_chat(world, chat_message, MESSAGE_TYPE_DEBUG)
@@ -641,10 +641,10 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 
 	queue_head = null
 	queue_tail = null
-	// @mod ADD START - Subsystems dropped here would still count towards how the tick gets split
+	// @mod ADDITION START - Subsystems dropped here would still count towards how the tick gets split
 	queue_priority_count = 0
 	queue_priority_count_bg = 0
-	// @mod ADD END
+	// @mod ADDITION END
 	//these sort by lower priorities first to reduce the number of loops needed to add subsequent SS's to the queue
 	//(higher subsystems will be sooner in the queue, adding them later in the loop means we don't have to loop thru them next queue add)
 	sortTim(tickersubsystems, GLOBAL_PROC_REF(cmp_subsystem_priority))

@@ -125,7 +125,7 @@
 	if(eye_color_right)
 		affected_human.add_eye_color_right(eye_color_right, EYE_COLOR_ORGAN_PRIORITY, update_body = FALSE)
 	refresh_atom_color_overrides()
-	// @mod ADD START - NIGHT VISION ADJUSTMENT - adjusts color cutoffs based on chosen quirk color, or left eye colour if not available
+	// @mod ADDITION START - NIGHT VISION ADJUSTMENT - adjusts color cutoffs based on chosen quirk color, or left eye colour if not available
 	if (affected_human.emissive_eyes)
 		is_emissive = TRUE
 	if(HAS_TRAIT(affected_human, TRAIT_NIGHT_VISION))
@@ -133,7 +133,7 @@
 		if(nv_quirk)
 			nv_quirk.nv_color_cutoffs = nv_quirk.calculate_color_cutoffs(nv_quirk.nv_color)
 			color_cutoffs = nv_quirk.nv_color_cutoffs
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(CONFIG_GET(flag/native_fov) && native_fov)
 		affected_human.add_fov_trait(type, native_fov)
@@ -348,7 +348,7 @@
 		for (var/mutable_appearance/overlay as anything in overlays)
 			my_head.worn_face_offset.apply_offset(overlay)
 
-	// @mod ADD START - Customization (Synths + Emissives)
+	// @mod ADDITION START - Customization (Synths + Emissives)
 	if(eye_icon_state == "None")
 		eye_left.alpha = 0
 		eye_right.alpha = 0
@@ -366,7 +366,7 @@
 		overlays += emissive_left
 		overlays += emissive_right
 
-	// @mod ADD END
+	// @mod ADDITION END
 
 	return overlays
 
@@ -455,7 +455,7 @@
 	. = ..()
 	eye_color_left = initial(eye_color_left)
 	eye_color_right = initial(eye_color_right)
-	is_emissive = initial(is_emissive) // @mod ADD - Recycled preview eyes must not retain another character's glow.
+	is_emissive = initial(is_emissive) // @mod ADDITION - Recycled preview eyes must not retain another character's glow.
 	fix_scar(LEFT_EYE_SCAR)
 	fix_scar(RIGHT_EYE_SCAR)
 
@@ -586,7 +586,7 @@
 		addtimer(CALLBACK(src, PROC_REF(animate_eyelids), owner), blink_delay + duration)
 
 /obj/item/organ/eyes/proc/animate_eyelids(mob/living/carbon/human/parent)
-	if(CONFIG_GET(flag/disable_blinking)) return // @mod ADD - CONFIG BLINKING
+	if(CONFIG_GET(flag/disable_blinking)) return // @mod ADDITION - CONFIG BLINKING
 	var/sync_blinking = synchronized_blinking && (parent.get_organ_loss(ORGAN_SLOT_BRAIN) < BRAIN_DAMAGE_ASYNC_BLINKING)
 	// Randomize order for unsynched animations
 	if (sync_blinking || prob(50))

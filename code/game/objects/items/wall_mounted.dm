@@ -12,12 +12,12 @@
 	var/wall_external = FALSE
 	// The amount of pixels to shift when mounted
 	var/pixel_shift
-	// @mod ADD START
+	// @mod ADDITION START
 	/// Whether the user must stand on a floor turf to mount this frame.
 	var/requires_floor = TRUE
 	/// Whether a successful placement consumes this frame.
 	var/consume_after_attach = TRUE
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/wallframe/Initialize(mapload)
 	. = ..()
@@ -78,10 +78,10 @@
 				hanging_object.pixel_x = -pixel_shift
 	hanging_object.find_and_mount_on_atom()
 	after_attach(hanging_object)
-	// @mod ADD START - Allow reusable wallframes.
+	// @mod ADDITION START - Allow reusable wallframes.
 	if(!consume_after_attach)
 		return ITEM_INTERACT_SUCCESS
-	// @mod ADD END
+	// @mod ADDITION END
 	qdel(src)
 
 	return ITEM_INTERACT_SUCCESS

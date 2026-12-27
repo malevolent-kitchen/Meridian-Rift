@@ -201,13 +201,13 @@
 	if(adjusted == ALT_STYLE)
 		adjust_to_normal()
 
-	/* // @mod REMOVE START - This breaks jumpsuit adjustment. Plus, we don't support it.
+	/* // @mod REMOVAL START - This breaks jumpsuit adjustment. Plus, we don't support it.
 	if((supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION) && ishuman(user))
 		var/mob/living/carbon/human/wearer = user
 		if(wearer.bodyshape & BODYSHAPE_DIGITIGRADE)
 			adjusted = DIGITIGRADE_STYLE
 			update_appearance()
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 
 /obj/item/clothing/under/generate_digitigrade_icons(icon/base_icon, greyscale_colors)
 	var/icon/new_legs = icon(SSgreyscale.GetColoredIconByType(/datum/greyscale_config/digitigrade, greyscale_colors), "jumpsuit_worn")
@@ -250,7 +250,7 @@
 		vision_distance = COMBAT_MESSAGE_RANGE,
 	)
 	set_has_sensor(BROKEN_SENSORS)
-	set_sensor_mode(SENSOR_LIVING) // @mod ADD
+	set_sensor_mode(SENSOR_LIVING) // @mod ADDITION
 	sensor_malfunction()
 
 /**

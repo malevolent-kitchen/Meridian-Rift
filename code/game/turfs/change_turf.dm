@@ -69,7 +69,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 			// no warning though because this can happen naturaly as a result of it being built on top of
 			path = /turf/open/space
 
-	// @mod ADD START - Keep the village sealed until the reservation is released.
+	// @mod ADDITION START - Keep the village sealed until the reservation is released.
 	if((turf_flags & RESERVATION_TURF) && istype(SSmapping.get_reservation_from_turf(src), /datum/turf_reservation/christmas_planet))
 		if(istype(src, /turf/closed/indestructible))
 			return src
@@ -78,7 +78,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 				return src
 			path = /datum/turf_reservation/christmas_planet::turf_type
 			new_baseturfs = path
-	// @mod ADD END
+	// @mod ADDITION END
 	if(!GLOB.use_preloader && path == type && !(flags & CHANGETURF_FORCEOP) && (baseturfs == new_baseturfs)) // Don't no-op if the map loader requires it to be reconstructed, or if this is a new set of baseturfs
 		return src
 
@@ -100,11 +100,11 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	// We get just the bits of explosive_resistance that aren't the turf
 	var/old_explosive_resistance = explosive_resistance - get_explosive_block()
 	var/old_lattice_underneath = lattice_underneath
-	// @mod ADD START
+	// @mod ADDITION START
 	var/obj/effect/abstract/liquid_turf/old_liquids = liquids
 	if(lgroup)
 		lgroup.remove_from_group(src)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/old_bp = blueprint_data
 	var/old_decals = base_decals
@@ -126,13 +126,13 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	var/list/old_signal_procs = _signal_procs?.Copy()
 	var/carryover_turf_flags = (RESERVATION_TURF | UNUSED_RESERVATION_TURF) & turf_flags
 	// Turf references survive replacement, but their signal lists must be set before Initialize.
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	var/turf/new_turf = new path(src, old_listen_lookup, old_signal_procs)
 	new_turf.turf_flags |= carryover_turf_flags
-	*/ // @mod REMOVE END
-	// @mod ADD START - Pass reservation flags before the new turf initializes.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Pass reservation flags before the new turf initializes.
 	var/turf/new_turf = new path(src, old_listen_lookup, old_signal_procs, carryover_turf_flags)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	for(var/datum/callback/callback as anything in post_change_callbacks)
 		callback.InvokeAsync(new_turf)
@@ -211,7 +211,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	else if(ispath(old_type, /turf/open/space))
 		for(var/turf/open/space/space_tile in RANGE_TURFS(1, src))
 			space_tile.enable_starlight()
-	// @mod ADD START
+	// @mod ADDITION START
 	if(old_liquids)
 		if(new_turf.liquids)
 			var/liquid_cache = new_turf.liquids //Need to cache and re-set some vars due to the cleaning on Destroy(), and turf references
@@ -234,7 +234,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 					old_liquids.remove_turf(src)
 				else
 					qdel(old_liquids, TRUE)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(old_opacity != opacity && SSticker)
 		SScameras.bare_major_chunk_change(src)
@@ -265,17 +265,17 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 		var/datum/gas_mixture/stashed_air = new()
 		stashed_air.copy_from(air)
 		var/stashed_state = excited
-		var/datum/pollution/stashed_pollution = pollution // @mod ADD
+		var/datum/pollution/stashed_pollution = pollution // @mod ADDITION
 		var/datum/excited_group/stashed_group = excited_group
 		. = ..() //If path == type this will return us, don't bank on making a new type
 		if (!.) // changeturf failed or didn't do anything
 			return
 		var/turf/open/new_turf = .
-		// @mod ADD START
+		// @mod ADDITION START
 		if(stashed_pollution)
 			new_turf.pollution = stashed_pollution
 			stashed_pollution.handle_overlay()
-		// @mod ADD END
+		// @mod ADDITION END
 		new_turf.air.copy_from(stashed_air)
 		new_turf.excited = stashed_state
 		new_turf.excited_group = stashed_group
@@ -287,10 +287,10 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 			if(stashed_group.should_display || SSair.display_all_groups)
 				stashed_group.display_turf(new_turf)
 	else
-		// @mod ADD START
+		// @mod ADDITION START
 		if(pollution)
 			qdel(pollution)
-		// @mod ADD END
+		// @mod ADDITION END
 		if(excited || excited_group)
 			SSair.remove_from_active(src) //Clean up wall excitement, and refresh excited groups
 		if(ispath(path, /turf/closed) || ispath(path, /turf/cordon))

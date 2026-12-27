@@ -37,7 +37,7 @@
 #define MODE_WHISPER "whisper"
 #define MODE_WHISPER_CRIT "whispercrit"
 
-#define MODE_CUSTOM_SAY "custom_say" // @mod ADD - Custom say verb
+#define MODE_CUSTOM_SAY "custom_say" // @mod ADDITION - Custom say verb
 
 #define MODE_DEPARTMENT "department"
 #define MODE_KEY_DEPARTMENT "h"

@@ -4,17 +4,17 @@
  * @license MIT
  */
 
-import { useAtomValue } from 'jotai'; // @mod ADD - MERIDIAN_UI
+import { useAtomValue } from 'jotai'; // @mod ADDITION - MERIDIAN_UI
 import { useCallback } from 'react'; // @mod WAS - MERIDIAN_UI: import { useCallback, useEffect } from 'react';
 import type { Box } from 'tgui-core/components';
 import { addScrollableNode, removeScrollableNode } from 'tgui-core/events';
 import { classes } from 'tgui-core/react';
 import { computeBoxClassName, computeBoxProps } from 'tgui-core/ui';
-// @mod ADD START - MERIDIAN_UI
+// @mod ADDITION START - MERIDIAN_UI
 import { resolveMeridianTheme } from '../constants/theme';
 import { debugThemeAtom, meridianThemeAtom } from '../events/store';
 import { useRootThemeClasses } from '../hooks/useRootThemeClasses';
-// @mod ADD END
+// @mod ADDITION END
 
 type BoxProps = React.ComponentProps<typeof Box>;
 
@@ -26,14 +26,14 @@ type Props = Partial<{
 export function Layout(props: Props) {
   const { className, theme = 'nanotrasen', children, ...rest } = props;
 
-  /* // @mod REMOVE START - MERIDIAN_UI
+  /* // @mod REMOVAL START - MERIDIAN_UI
   const themeClass = `theme-${theme}`;
 
   useEffect(() => {
     document.documentElement.className = themeClass;
   }, [themeClass]);
-  */ // @mod REMOVE END
-  // @mod ADD START - MERIDIAN_UI
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - MERIDIAN_UI
   const debugTheme = useAtomValue(debugThemeAtom);
   const preferredTheme = useAtomValue(meridianThemeAtom);
   const resolvedTheme = resolveMeridianTheme({
@@ -44,7 +44,7 @@ export function Layout(props: Props) {
   const managedClasses = resolvedTheme.classes;
   const managedClassKey = managedClasses.join(' ');
   useRootThemeClasses(managedClasses);
-  // @mod ADD END
+  // @mod ADDITION END
 
   return (
     <div className={managedClassKey} data-theme={resolvedTheme.base}> {/* @mod WAS - MERIDIAN_UI: <div className={themeClass}> */}

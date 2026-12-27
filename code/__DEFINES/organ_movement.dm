@@ -4,7 +4,7 @@
 #define NO_ID_TRANSFER (1<<1)
 /// Organ inserted by the abductors surgery
 #define FROM_ABDUCTOR_SURGERY (1<<2)
-// @mod ADD START
+// @mod ADDITION START
 /// Removing the organ will not cause it to be removed from mutant_bodyparts.
 #define KEEP_IN_MUTANT_BODYPARTS (1<<3)
-// @mod ADD END
+// @mod ADDITION END

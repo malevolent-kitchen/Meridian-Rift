@@ -38,10 +38,10 @@
 /obj/item/implanter/emp
 	name = "implanter" // @mod WAS: name = "implanter (EMP)"
 	imp_type = /obj/item/implant/emp
-	// @mod ADD START
+	// @mod ADDITION START
 	special_desc_requirement = EXAMINE_CHECK_SYNDICATE
 	special_desc = "A Syndicate implanter used for a EMP implant"
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/implant/smoke
 	name = "smoke implant"
@@ -71,7 +71,7 @@
 /obj/item/implant/radio
 	name = "internal radio implant"
 	var/obj/item/radio/radio
-	var/radio_type = /obj/item/radio // @mod ADD
+	var/radio_type = /obj/item/radio // @mod ADDITION
 	var/radio_key
 	var/subspace_transmission = FALSE
 	icon = 'icons/obj/devices/voice.dmi'
@@ -128,8 +128,8 @@
 /obj/item/implanter/radio/syndicate
 	name = "implanter" // @mod WAS: name = "implanter (internal syndicate radio)"
 	imp_type = /obj/item/implant/radio/syndicate
-	// @mod ADD START
+	// @mod ADDITION START
 	special_desc_requirement = EXAMINE_CHECK_SYNDICATE
 	special_desc = "A Syndicate implanter used for a internal radio implant"
-	// @mod ADD END
+	// @mod ADDITION END
 

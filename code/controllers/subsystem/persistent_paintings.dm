@@ -1,4 +1,4 @@
-// #define PAINTINGS_DATA_FORMAT_VERSION 3 // @mod REMOVE - Shared in code/__DEFINES/paintings.dm.
+// #define PAINTINGS_DATA_FORMAT_VERSION 3 // @mod REMOVAL - Shared in code/__DEFINES/paintings.dm.
 /*
 {
 	"version":2
@@ -56,7 +56,7 @@
 	var/loaded_from_json = FALSE
 
 /datum/painting/proc/load_from_json(list/json_data)
-	load_gallery_metadata(json_data) // @mod ADD - painting gallery metadata
+	load_gallery_metadata(json_data) // @mod ADDITION - painting gallery metadata
 	md5 = json_data["md5"]
 	title = json_data["title"]
 	creator_ckey = json_data["creator_ckey"]
@@ -89,7 +89,7 @@
 	new_data["height"] = height
 	new_data["medium"] = medium
 	new_data["frame_type"] = frame_type
-	new_data["show_in_webgallery"] = show_in_webgallery == TRUE // @mod ADD
+	new_data["show_in_webgallery"] = show_in_webgallery == TRUE // @mod ADDITION
 	return new_data
 
 /datum/painting/proc/get_icon()
@@ -157,7 +157,7 @@ SUBSYSTEM_DEF(persistent_paintings)
 	)
 
 /datum/controller/subsystem/persistent_paintings/Initialize()
-	/* // @mod REMOVE START - Recover and load through the painting store.
+	/* // @mod REMOVAL START - Recover and load through the painting store.
 	var/json_file = file("data/paintings.json")
 	if(fexists(json_file))
 		var/list/raw_data = update_format(json_decode(file2text(json_file)))
@@ -165,8 +165,8 @@ SUBSYSTEM_DEF(persistent_paintings)
 			var/datum/painting/loaded_painting = new
 			loaded_painting.load_from_json(painting_data)
 			paintings += loaded_painting
-	*/ // @mod REMOVE END
-	initialize_store() // @mod ADD - recover and load without truncating the database
+	*/ // @mod REMOVAL END
+	initialize_store() // @mod ADDITION - recover and load without truncating the database
 
 	for(var/obj/structure/sign/painting/painting_frame as anything in painting_frames)
 		painting_frame.load_persistent()
@@ -193,7 +193,7 @@ SUBSYSTEM_DEF(persistent_paintings)
 		var/list/pdata = painting.to_json()
 		pdata["ref"] = REF(painting)
 		UNTYPED_LIST_ADD(admin_painting_data, pdata)
-	cache_gallery_owners() // @mod ADD - owner-scoped gallery cache
+	cache_gallery_owners() // @mod ADDITION - owner-scoped gallery cache
 
 /**
  * Generates painting data ready to be consumed by ui.
@@ -233,7 +233,7 @@ SUBSYSTEM_DEF(persistent_paintings)
 			continue
 		. += painting
 
-/* // @mod REMOVE START - Atomic migrations live in modular_aphelion/modules/painting_gallery.
+/* // @mod REMOVAL START - Atomic migrations live in modular_aphelion/modules/painting_gallery.
 /// Updates paintings data format to latest if necessary
 /datum/controller/subsystem/persistent_paintings/proc/update_format(current_data)
 	if(current_data["version"] && current_data["version"] == PAINTINGS_DATA_FORMAT_VERSION)
@@ -306,7 +306,7 @@ SUBSYSTEM_DEF(persistent_paintings)
 		var/list/possible_frame_types = get_available_frames(credit_value, only_current_tier = TRUE)
 		painting_data["frame_type"] = pick(possible_frame_types) || "simple"
 	return current_data
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /**
  * returns a list of cosmetic frames which patronage tier values are are within credit_value.
@@ -332,7 +332,7 @@ SUBSYSTEM_DEF(persistent_paintings)
 
 	save_to_file()
 
-/* // @mod REMOVE START - Replace direct database rewriting with the shared transaction queue.
+/* // @mod REMOVAL START - Replace direct database rewriting with the shared transaction queue.
 /// Saves all currently tracked painting data to file
 /datum/controller/subsystem/persistent_paintings/proc/save_to_file()
 	var/json_file = file("data/paintings.json")
@@ -362,9 +362,9 @@ SUBSYSTEM_DEF(persistent_paintings)
 	cache_paintings()
 
 #undef PAINTINGS_DATA_FORMAT_VERSION
-*/ // @mod REMOVE END
-// @mod ADD START - Refresh through the painting store.
+*/ // @mod REMOVAL END
+// @mod ADDITION START - Refresh through the painting store.
 /// All changes now commit explicitly; this compatibility hook refreshes external changes.
 /datum/controller/subsystem/persistent_paintings/proc/save_to_file()
 	return run_store_operation("sync")
-// @mod ADD END
+// @mod ADDITION END

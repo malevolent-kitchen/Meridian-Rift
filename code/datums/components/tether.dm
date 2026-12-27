@@ -57,11 +57,11 @@
 	RegisterSignal(tether_target, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(check_tether))
 	RegisterSignal(tether_target, COMSIG_MOVABLE_MOVED, PROC_REF(check_snap))
 	RegisterSignal(tether_target, COMSIG_QDELETING, PROC_REF(on_delete))
-	// RegisterSignal(tether_beam.visuals, COMSIG_CLICK, PROC_REF(beam_click)) // @mod REMOVE - BEAMS
-	// @mod ADD START - BEAMS
+	// RegisterSignal(tether_beam.visuals, COMSIG_CLICK, PROC_REF(beam_click)) // @mod REMOVAL - BEAMS
+	// @mod ADDITION START - BEAMS
 	tether_beam.relay_clicks()
 	RegisterSignal(tether_beam, COMSIG_BEAM_CLICKED, PROC_REF(beam_click))
-	// @mod ADD END
+	// @mod ADDITION END
 	// Also snap if the beam gets deleted, more of a backup check than anything
 	RegisterSignal(tether_beam, COMSIG_QDELETING, PROC_REF(on_delete)) // @mod WAS - BEAMS: RegisterSignal(tether_beam.visuals, COMSIG_QDELETING, PROC_REF(on_delete))
 
@@ -294,25 +294,25 @@
 		nearest_turf.balloon_alert(user, "cannot reach!")
 		return
 
-	// @mod ADD START - Dragging the tether onto itself can send a click without a location.
+	// @mod ADDITION START - Dragging the tether onto itself can send a click without a location.
 	location ||= nearest_turf
-	// @mod ADD END
+	// @mod ADDITION END
 	var/list/modifiers = params2list(params)
 	if(LAZYACCESS(modifiers, CTRL_CLICK))
 		location.balloon_alert(user, "cutting the tether...")
 		if (!do_after(user, 2 SECONDS, user, (user == parent || user == tether_target) ? IGNORE_USER_LOC_CHANGE|IGNORE_TARGET_LOC_CHANGE : NONE))
 			return
 
-		// qdel(src) // @mod REMOVE - Notify the owner before deletion clears parent.
-		// @mod ADD START - The tether can snap or be cut by someone else during do_after.
+		// qdel(src) // @mod REMOVAL - Notify the owner before deletion clears parent.
+		// @mod ADDITION START - The tether can snap or be cut by someone else during do_after.
 		if (QDELETED(src))
 			return
 		if (QDELETED(location))
 			location = nearest_turf
-		// @mod ADD END
+		// @mod ADDITION END
 		location.balloon_alert(user, "tether cut!")
 		to_chat(parent, span_danger("Your [tether_name] has been cut!"))
-		qdel(src) // @mod ADD
+		qdel(src) // @mod ADDITION
 		return
 
 	if (LAZYACCESS(modifiers, RIGHT_CLICK))

@@ -1135,7 +1135,7 @@ h2.alert {
   flex-grow: 1;
 }
 
-/* // @mod REMOVE START - Remove neon colors, replaced with less saturated
+/* // @mod REMOVAL START - Remove neon colors, replaced with less saturated
 $alert-stripe-colors: (
   'default': hsl(230.5, 100%, 85.1%),
   'green': hsl(120, 100%, 83.9%),
@@ -1183,8 +1183,8 @@ $alert-subheader-header-colors: (
   'purple': hsl(220.2, 100%, 26.1%),
   'grey': hsl(220.2, 100%, 26.1%),
 );
-*/ // @mod REMOVE END
-// @mod ADD START - Remove neon colors, replaced with less saturated
+*/ // @mod REMOVAL END
+// @mod ADDITION START - Remove neon colors, replaced with less saturated
 
 $alert-stripe-colors: (
   'default': #c6ccec,
@@ -1233,7 +1233,7 @@ $alert-subheader-header-colors: (
   'purple': #991200,
   'grey': #002c85,
 );
-// @mod ADD END
+// @mod ADDITION END
 
 $border-width: 4;
 
@@ -1365,7 +1365,7 @@ $border-width-px: $border-width * 1px;
     );
   }
 }
-/* @mod ADD START - LIGHT MODE CLASSES */
+/* @mod ADDITION START - LIGHT MODE CLASSES */
 
 .mentor {
   color: #8a2be2;
@@ -1483,4 +1483,4 @@ $border-width-px: $border-width * 1px;
   image-rendering: auto;
   border-color: hsla(220, 40%, 25%, 0.35);
 }
-// @mod ADD END
+// @mod ADDITION END

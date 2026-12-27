@@ -19,7 +19,7 @@ GLOBAL_ALIST_INIT(huds, alist(
 	DATA_HUD_FAN = new /datum/atom_hud/data/human/fan_hud(),
 	DATA_HUD_MALF_APC = new /datum/atom_hud/data/malf_apc(),
 	DATA_HUD_BLOOD = new /datum/atom_hud/data/human/blood(),
-	DATA_HUD_PERMIT = new/datum/atom_hud/data/human/permit(), // @mod ADD
+	DATA_HUD_PERMIT = new/datum/atom_hud/data/human/permit(), // @mod ADDITION
 ))
 
 /// Assoc list of traits to the huds they give.
@@ -34,7 +34,7 @@ GLOBAL_LIST_INIT(trait_to_hud, list(
 	TRAIT_SECURITY_HUD = DATA_HUD_SECURITY_ADVANCED,
 	TRAIT_SECURITY_HUD_ID_ONLY = DATA_HUD_SECURITY_BASIC,
 	TRAIT_BLOOD_HUD = DATA_HUD_BLOOD,
-	TRAIT_PERMIT_HUD = DATA_HUD_PERMIT, // @mod ADD
+	TRAIT_PERMIT_HUD = DATA_HUD_PERMIT, // @mod ADDITION
 ))
 
 /// Assoc list of traits that block other traits' huds to list of hud (traits) that they block
@@ -205,7 +205,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		if(next_time_allowed[former_viewer])
 			next_time_allowed -= former_viewer
 
-		/* // @mod REMOVE START - Camera and body registrations can be on different decks
+		/* // @mod REMOVAL START - Camera and body registrations can be on different decks
 		var/turf/their_turf = get_turf(former_viewer)
 		if(their_turf)
 			hud_users[their_turf.z] -= former_viewer
@@ -215,8 +215,8 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		else if (their_turf)
 			for(var/atom/hud_atom as anything in get_hud_atoms_for_z_level(their_turf.z))
 				remove_atom_from_single_hud(former_viewer, hud_atom)
-		*/ // @mod REMOVE END
-		// @mod ADD START - Remove images from each deck this viewer subscribed to
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Remove images from each deck this viewer subscribed to
 		queued_to_see -= former_viewer
 		for(var/level in 1 to length(hud_users))
 			var/list/viewers = hud_users[level]
@@ -225,7 +225,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 			viewers -= former_viewer
 			for(var/atom/hud_atom as anything in get_hud_atoms_for_z_level(level))
 				remove_atom_from_single_hud(former_viewer, hud_atom)
-		// @mod ADD END
+		// @mod ADDITION END
 
 /// add new_hud_atom to this hud
 /datum/atom_hud/proc/add_atom_to_hud(atom/new_hud_atom)

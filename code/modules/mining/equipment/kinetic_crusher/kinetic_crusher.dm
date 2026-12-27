@@ -76,10 +76,10 @@
 	update_reskin(null)
 	//technically it's huge and bulky, but this provides an incentive to use it
 	update_wielding()
-	// @mod ADD START
+	// @mod ADDITION START
 	if (flags_1 & HAS_CONTEXTUAL_SCREENTIPS_1)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	register_context()
 
 /**

@@ -150,15 +150,15 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 	to_chat(source, span_notice("[user] has taken [chosen_accessory] off of [jumpsuit]."))
 	jumpsuit.remove_accessory(chosen_accessory)
 	jumpsuit.update_appearance()
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	chosen_accessory.forceMove(jumpsuit.drop_location())
-	*/ // @mod REMOVE END
-	// @mod ADD START - THIEVING GLOVES
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - THIEVING GLOVES
 	if(HAS_TRAIT(user, TRAIT_STICKY_FINGERS))
 		user.put_in_hands(chosen_accessory)
 	else
 		chosen_accessory.forceMove(jumpsuit.drop_location())
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(!ismob(source))
 		return
@@ -222,7 +222,7 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 /datum/strippable_item/mob_item_slot/id
 	key = STRIPPABLE_ITEM_ID
 	item_slot = ITEM_SLOT_ID
-	can_be_silent = TRUE // @mod ADD
+	can_be_silent = TRUE // @mod ADDITION
 
 /datum/strippable_item/mob_item_slot/belt
 	key = STRIPPABLE_ITEM_BELT
@@ -241,7 +241,7 @@ GLOBAL_LIST_INIT(strippable_human_items, create_strippable_list(list(
 /datum/strippable_item/mob_item_slot/pocket
 	/// Which pocket we're referencing. Used for visible text.
 	var/pocket_side
-	can_be_silent = TRUE // @mod ADD
+	can_be_silent = TRUE // @mod ADDITION
 
 /datum/strippable_item/mob_item_slot/pocket/get_obscuring(atom/source)
 	return isnull(get_item(source)) \

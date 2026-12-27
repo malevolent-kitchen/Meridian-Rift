@@ -105,11 +105,11 @@ const jobToColor = (jobId: number) => {
   if (jobId >= 200 && jobId < 240) { // @mod WAS: if (jobId >= 200 && jobId < 230) {
     return COLORS.department.centcom;
   }
-  // @mod ADD START
+  // @mod ADDITION START
   if (jobId >= 401 && jobId < 409) {
     return COLORS.department.prisoner;
   }
-  // @mod ADD END
+  // @mod ADDITION END
   return COLORS.department.other;
 };
 
@@ -166,8 +166,8 @@ type CrewSensor = {
   x_pos?: number;
   y_pos?: number;
   sechud_icon?: string;
-  is_robot: BooleanLike; // @mod ADD
-  can_track: BooleanLike; // @mod ADD
+  is_robot: BooleanLike; // @mod ADDITION
+  can_track: BooleanLike; // @mod ADDITION
 };
 
 type CrewConsoleData = {
@@ -455,8 +455,8 @@ const CrewTableEntry = (props: CrewTableEntryProps) => {
     y_pos,
     sechud_icon,
     shown_job,
-    is_robot, // @mod ADD
-    can_track, // @mod ADD
+    is_robot, // @mod ADDITION
+    can_track, // @mod ADDITION
 
   } = sensor_data;
 
@@ -493,11 +493,11 @@ const CrewTableEntry = (props: CrewTableEntryProps) => {
           </Box>
         </Flex>
       </Table.Cell>
-      { /* @mod ADD START */}
+      { /* @mod ADDITION START */}
       <Table.Cell collapsing textAlign="center">
         {is_robot ? <Icon name="wrench" color="#B7410E" size={1} /> : ''}
       </Table.Cell>
-      { /* @mod ADD END */}
+      { /* @mod ADDITION END */}
       <Table.Cell collapsing textAlign="center">
         {oxydam !== undefined ? (
           <Icon

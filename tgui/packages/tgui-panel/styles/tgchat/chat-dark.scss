@@ -902,7 +902,7 @@ em {
     color: hsl(191.9, 83.4%, 71.6%);
   }
 }
-// @mod ADD START
+// @mod ADDITION START
 
 .velvet {
   color: #660015;
@@ -999,7 +999,7 @@ em {
     color: #9b6000;
   }
 }
-// @mod ADD END
+// @mod ADDITION END
 
 .phobia {
   color: hsl(0, 100%, 43.3%);
@@ -1242,7 +1242,7 @@ em {
   flex-grow: 1;
 }
 
-/* // @mod REMOVE START - Remove neon colors, replaced with less saturated
+/* // @mod REMOVAL START - Remove neon colors, replaced with less saturated
 $alert-stripe-colors: (
   'default': hsl(198.6, 100%, 11.4%),
   'green': hsl(120, 100%, 12%),
@@ -1290,8 +1290,8 @@ $alert-subheader-header-colors: (
   'purple': hsl(192.4, 100%, 60%),
   'grey': hsl(192.4, 100%, 60%),
 );
-*/ // @mod REMOVE END
-// @mod ADD START - Remove neon colors, replaced with less saturated
+*/ // @mod REMOVAL END
+// @mod ADDITION START - Remove neon colors, replaced with less saturated
 
 $alert-stripe-colors: (
   'default': #0e152c,
@@ -1340,7 +1340,7 @@ $alert-subheader-header-colors: (
   'purple': #f7cfcf,
   'grey': #e9aa72,
 );
-// @mod ADD END
+// @mod ADDITION END
 
 $border-width: 4;
 
@@ -1472,7 +1472,7 @@ $border-width-px: $border-width * 1px;
     );
   }
 }
-/* @mod ADD START - DARK MODE CLASSES */
+/* @mod ADDITION START - DARK MODE CLASSES */
 
 .mentor {
   color: #8a2be2;
@@ -1595,4 +1595,4 @@ $border-width-px: $border-width * 1px;
   height: 250px;
   z-index: 50;
 }
-// @mod ADD END
+// @mod ADDITION END

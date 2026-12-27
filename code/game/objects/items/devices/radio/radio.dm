@@ -369,7 +369,7 @@
 		return
 
 	if(isliving(talking_movable))
-		/* // @mod REMOVE START - We use our own radio sounds - see modular_nova/modules/radiosound/code/radio.dm
+		/* // @mod REMOVAL START - We use our own radio sounds - see modular_nova/modules/radiosound/code/radio.dm
 		var/mob/living/talking_living = talking_movable
 		var/volume_modifier = (talking_living.client?.prefs.read_preference(/datum/preference/numeric/volume/sound_radio_noise))
 		if(radio_noise && !HAS_TRAIT(talking_living, TRAIT_DEAF) && volume_modifier && signal.frequency != FREQ_COMMON && !LAZYACCESS(message_mods, MODE_SEQUENTIAL) && COOLDOWN_FINISHED(src, audio_cooldown))
@@ -377,12 +377,12 @@
 			var/sound/radio_noise = sound('sound/items/radio/radio_talk.ogg', volume = volume_modifier)
 			radio_noise.frequency = get_rand_frequency_low_range()
 			SEND_SOUND(talking_living, radio_noise)
-		*/ // @mod REMOVE END
-		// @mod ADD START - We play our radio sound for all mobs nearby to hear instead of just sending it to the person talking
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - We play our radio sound for all mobs nearby to hear instead of just sending it to the person talking
 		if(radio_noise && COOLDOWN_FINISHED(src, audio_cooldown))
 			COOLDOWN_START(src, audio_cooldown, 0.5 SECONDS)
 			playsound_if_pref(src, radio_talk_sound, radio_sound_volume, radio_sound_has_vary, radio_sound_range, SOUND_FALLOFF_EXPONENT, frequency = get_rand_frequency_low_range(), pref_to_check = /datum/preference/numeric/volume/sound_radio_noise)
-		// @mod ADD END
+		// @mod ADDITION END
 
 	// All radios make an attempt to use the subspace system first
 	signal.send_to_receivers()

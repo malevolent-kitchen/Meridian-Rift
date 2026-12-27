@@ -53,7 +53,7 @@
 		if(PRAY_CHANNEL)
 			client.mob.pray(entry)
 			return TRUE
-		// @mod ADD START - CUSTOMIZATION
+		// @mod ADDITION START - CUSTOMIZATION
 		if(LOOC_CHANNEL)
 			INVOKE_ASYNC(client, TYPE_PROC_REF(/client, looc_message), entry)
 			return TRUE
@@ -62,7 +62,7 @@
 			return TRUE
 		if(DO_CHANNEL)
 			client.mob.do_verb(entry)
-		// @mod ADD END
+		// @mod ADDITION END
 	return FALSE
 
 /**
@@ -80,10 +80,10 @@
 			if(!saved_channel)
 				saved_channel = SAY_CHANNEL
 
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		handle_entry("force", list("type" = "force", "entry" = saved_text, "channel" = saved_channel))
-		*/ // @mod REMOVE END
-		// @mod ADD START - Injury can interrupt speech outside player input.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Injury can interrupt speech outside player input.
 		if(!GLOB.say_disabled)
 			var/message = alter_entry(list("entry" = saved_text, "channel" = saved_channel))
 			if(message)
@@ -92,7 +92,7 @@
 				ASYNC
 					usr = speaker
 					speaker.say(spoken)
-		// @mod ADD END
+		// @mod ADDITION END
 		window.send_message("close")
 	else
 		window.send_message("force")

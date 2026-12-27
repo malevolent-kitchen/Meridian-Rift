@@ -78,7 +78,7 @@
 	var/show_visible_message = TRUE
 
 	/// Can it be silent?
-	var/can_be_silent = FALSE // @mod ADD - THIEVING GLOVES
+	var/can_be_silent = FALSE // @mod ADDITION - THIEVING GLOVES
 
 /// Gets the item from the given source.
 /datum/strippable_item/proc/get_item(atom/source)
@@ -123,11 +123,11 @@
 	var/obj/item/item = get_item(source)
 	if (isnull(item))
 		return FALSE
-	// @mod ADD START - ADMIN_TECH
+	// @mod ADDITION START - ADMIN_TECH
 	if ((item.obj_flags_nova & NOSTRIP) && !user.client?.holder)
 		to_chat(user, span_warning("You can't strip [item] from [source], it's stuck for some reason!"))
 		return FALSE
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if (ismob(source))
 		if(SEND_SIGNAL(user, COMSIG_TRY_STRIP, source, item) & COMPONENT_CANT_STRIP)
@@ -150,15 +150,15 @@
 	if (HAS_TRAIT(item, TRAIT_NO_STRIP))
 		return FALSE
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	source.visible_message(
 		span_warning("[user] tries to remove [source]'s [item.name]."),
 		span_userdanger("[user] tries to remove your [item.name]."),
 		blind_message = span_hear("You hear rustling."),
 		ignored_mobs = user,
 	)
-	*/ // @mod REMOVE END
-	// @mod ADD START - THIEVING GLOVES
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - THIEVING GLOVES
 	var/is_silent = can_be_silent && HAS_TRAIT(user, TRAIT_STICKY_FINGERS)
 	if (!is_silent)
 		source.visible_message(
@@ -167,7 +167,7 @@
 			blind_message = span_hear("You hear rustling."),
 			ignored_mobs = user,
 		)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	to_chat(user, span_danger("You try to remove [source]'s [item.name]..."))
 	user.log_message("is stripping [key_name(source)] of [item].", LOG_ATTACK, color="red")

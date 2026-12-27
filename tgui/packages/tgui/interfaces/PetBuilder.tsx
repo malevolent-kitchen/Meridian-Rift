@@ -27,7 +27,7 @@ type Data = {
   pet_carrier: string;
   carrier_options: CarrierOptions[];
   pet_possible_emotes: string[];
-  pet_owner_quirk: boolean; // @mod ADD
+  pet_owner_quirk: boolean; // @mod ADDITION
 };
 
 enum PetGender {
@@ -74,7 +74,7 @@ export const PetBuilder = (props) => {
     carrier_options,
     pet_carrier,
     pet_possible_emotes,
-    pet_owner_quirk, // @mod ADD
+    pet_owner_quirk, // @mod ADDITION
   } = data;
 
   const [selectedCarrier, setSelectedCarrier] = useState(

@@ -153,9 +153,9 @@
 
 /mob/living/silicon/robot/model/Initialize(mapload, datum/ai_laws/innate_laws, mob/living/silicon/master_ai, aisync, lawsync)
 	. = ..()
-#ifndef UNIT_TESTS // @mod ADD - race condition
+#ifndef UNIT_TESTS // @mod ADDITION - race condition
 	INVOKE_ASYNC(model, TYPE_PROC_REF(/obj/item/robot_model, transform_to), set_model, TRUE)
-#endif // @mod ADD
+#endif // @mod ADDITION
 
 /mob/living/silicon/robot/model/clown
 	set_model = /obj/item/robot_model/clown

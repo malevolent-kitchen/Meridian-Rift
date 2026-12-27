@@ -42,7 +42,7 @@ studio headphones, Streetjack Cans, Raid Headset, Raid Headphones, Halo Phones a
 
 ### Defines:
 
-- `code/__DEFINES/mobs.dm` (`@mod ADD` blocks in the mob layer list): `HEADPHONES_NECK_OVER_HAIR_LAYER` under `FACEMASK_LAYER`, `HEADPHONES_NECK_UNDER_HAIR_LAYER` under `BENEATH_HAIR_LAYER`.
+- `code/__DEFINES/mobs.dm` (`@mod ADDITION` blocks in the mob layer list): `HEADPHONES_NECK_OVER_HAIR_LAYER` under `FACEMASK_LAYER`, `HEADPHONES_NECK_UNDER_HAIR_LAYER` under `BENEATH_HAIR_LAYER`.
 
 ### Included files that are not contained in this module:
 

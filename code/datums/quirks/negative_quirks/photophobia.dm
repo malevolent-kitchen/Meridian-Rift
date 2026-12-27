@@ -43,14 +43,14 @@
 	if(!istype(target_eyes))
 		return
 	target_eyes.flash_protect = max(target_eyes.flash_protect - severity, FLASH_PROTECTION_HYPER_SENSITIVE) // @mod WAS: target_eyes.flash_protect = max(target_eyes.flash_protect - 1, FLASH_PROTECTION_HYPER_SENSITIVE)
-	target_eyes.refresh() // @mod ADD
+	target_eyes.refresh() // @mod ADDITION
 
 /datum/quirk/photophobia/proc/restore_eyes(datum/source, obj/item/organ/eyes/normal_eyes)
 	SIGNAL_HANDLER
 	if(!istype(normal_eyes))
 		return
 	normal_eyes.flash_protect = initial(normal_eyes.flash_protect)
-	normal_eyes.refresh() // @mod ADD
+	normal_eyes.refresh() // @mod ADDITION
 
 /datum/quirk/photophobia/proc/on_holder_moved(mob/living/source, atom/old_loc, dir, forced)
 	SIGNAL_HANDLER

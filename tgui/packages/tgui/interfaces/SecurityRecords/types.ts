@@ -9,12 +9,12 @@ export type SecurityRecordsData = {
   records: SecurityRecord[];
   min_age: number;
   max_age: number;
-  max_chrono_age: number; // @mod ADD - Chronological age
+  max_chrono_age: number; // @mod ADDITION - Chronological age
 };
 
 export type SecurityRecord = {
   age: number;
-  chrono_age: number; // @mod ADD - Chronological age
+  chrono_age: number; // @mod ADDITION - Chronological age
   citations: Crime[];
   crew_ref: string;
   crimes: Crime[];
@@ -28,10 +28,10 @@ export type SecurityRecord = {
   job_icon: string;
   wanted_status: string;
   voice: string;
-  // @mod ADD START - RP Records
+  // @mod ADDITION START - RP Records
   past_general_records: string;
   past_security_records: string;
-  // @mod ADD END
+  // @mod ADDITION END
 };
 
 export type Crime = {

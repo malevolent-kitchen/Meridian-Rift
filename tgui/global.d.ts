@@ -46,11 +46,11 @@ type ByondType = {
    */
   IS_BYOND: boolean;
 
-  // @mod ADD START - BUG_REPORTING - BYOND_POST_MESSAGE
+  // @mod ADDITION START - BUG_REPORTING - BYOND_POST_MESSAGE
   /** Whether calls go through WebView2's postMessage, which takes any size, so nothing needs chunking */
   POST_MESSAGE: boolean;
 
-  // @mod ADD END - BUG_REPORTING
+  // @mod ADDITION END - BUG_REPORTING
   /**
    * Version of Blink engine of WebView2. Null if N/A.
    */

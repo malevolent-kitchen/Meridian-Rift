@@ -118,10 +118,10 @@
 	SSatoms.InitializeAtoms(loaded_areas + loaded_turfs + loaded_atom_movables) // @mod WAS: SSatoms.InitializeAtoms(loaded_areas + loaded_atom_movables + loaded_turfs)
 	for(var/turf/turf as anything in loaded_turfs)
 		CALCULATE_ADJACENT_TURFS(turf, NORMAL_TURF)
-		// @mod ADD START - Mapped objects registered for floor visibility after their turf initialized.
+		// @mod ADDITION START - Mapped objects registered for floor visibility after their turf initialized.
 		if(locate(/obj) in turf)
 			turf.levelupdate()
-		// @mod ADD END
+		// @mod ADDITION END
 		CHECK_TICK
 
 	SSlighting.setup_static_lighting_if_needed(loaded_turfs)

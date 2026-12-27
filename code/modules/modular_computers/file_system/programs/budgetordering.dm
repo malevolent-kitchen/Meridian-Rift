@@ -206,10 +206,10 @@
 		groups[pack.group] ||= list()
 		if(((pack.order_flags & ORDER_EMAG_ONLY) && ((pack.order_flags & ORDER_CONTRABAND) && !contraband) || ((pack.order_flags & ORDER_SPECIAL) && !(pack.order_flags & ORDER_SPECIAL_ENABLED)) || (pack.order_flags & ORDER_POD_ONLY)))
 			continue
-		// @mod ADD START
+		// @mod ADDITION START
 		if(!(pack.console_flag & console_flag))
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		var/index = catalogue.pack_indices[pack]
 		if(isnull(index))
 			catalogue.needs_build = TRUE
@@ -307,7 +307,7 @@
 				if(isnull(reason) || ..())
 					return
 
-			var/uses_cargo_budget = FALSE // @mod ADD - boolean flag to check if we are using the cargo budget without doing excesive shenanigans.
+			var/uses_cargo_budget = FALSE // @mod ADDITION - boolean flag to check if we are using the cargo budget without doing excesive shenanigans.
 			if(id_card_customer?.registered_account?.account_job && !self_paid) //Find a budget to pull from
 				personal_department = SSeconomy.get_dep_account(id_card_customer.registered_account.account_job.paycheck_department)
 				if(!(personal_department.account_holder == "Cargo Budget"))
@@ -316,11 +316,11 @@
 						return
 					if(dept_choice == "Cargo Budget")
 						personal_department = null
-						uses_cargo_budget = TRUE // @mod ADD
-				// @mod ADD START
+						uses_cargo_budget = TRUE // @mod ADDITION
+				// @mod ADDITION START
 				else
 					uses_cargo_budget = TRUE
-				// @mod ADD END
+				// @mod ADDITION END
 
 			if(((pack.order_flags & ORDER_GOODY) && (!(pack.order_flags & ORDER_DEPARTMENTAL_GOODY) || uses_cargo_budget)) && !self_paid) // @mod WAS: if((pack.order_flags & ORDER_GOODY) && !self_paid)
 				playsound(computer, 'sound/machines/buzz/buzz-sigh.ogg', 50, FALSE)

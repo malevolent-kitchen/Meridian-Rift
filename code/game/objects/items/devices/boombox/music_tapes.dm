@@ -14,7 +14,7 @@
 	obj_flags = UNIQUE_RENAME
 	drop_sound = 'sound/items/handling/tape_drop.ogg'
 	pickup_sound = 'sound/items/handling/tape_pickup.ogg'
-	/// Native sound type before initialization and the loop instance after it. Server tapes use neither. // @mod ADD - ITEM_MUSIC
+	/// Native sound type before initialization and the loop instance after it. Server tapes use neither. // @mod ADDITION - ITEM_MUSIC
 	var/datum/looping_sound/song_inside = /datum/looping_sound/boombox
 	/// Song name to append to the examine text.
 	var/song_name = "Industrial Crush"
@@ -28,10 +28,10 @@
 
 /obj/item/music_tape/Initialize(mapload)
 	. = ..()
-	// @mod ADD START - ITEM_MUSIC
+	// @mod ADDITION START - ITEM_MUSIC
 	if(istype(src, /obj/item/music_tape/server))
 		return
-	// @mod ADD END - ITEM_MUSIC
+	// @mod ADDITION END - ITEM_MUSIC
 	if(!song_inside)
 		CRASH("We spawned a tape deck without any looping audio inside.")
 	song_inside = new song_inside(src)

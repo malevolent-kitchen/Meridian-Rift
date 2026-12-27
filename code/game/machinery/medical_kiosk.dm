@@ -281,10 +281,10 @@
 		var/list/trauma_text = list()
 		for(var/t in patient.get_traumas())
 			var/datum/brain_trauma/trauma = t
-			// @mod ADD START - Scary Traits (Bimbo)
+			// @mod ADDITION START - Scary Traits (Bimbo)
 			if(!trauma.display_scanner)
 				continue
-			// @mod ADD END - Scary Traits (Bimbo)
+			// @mod ADDITION END - Scary Traits (Bimbo)
 			var/trauma_desc = ""
 			switch(trauma.resilience)
 				if(TRAUMA_RESILIENCE_SURGERY)

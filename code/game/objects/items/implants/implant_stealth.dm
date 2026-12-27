@@ -15,10 +15,10 @@
 /obj/item/implanter/stealth
 	name = "implanter" // @mod WAS: name = "implanter (stealth)"
 	imp_type = /obj/item/implant/stealth
-	// @mod ADD START
+	// @mod ADDITION START
 	special_desc_requirement = EXAMINE_CHECK_SYNDICATE
 	special_desc = "A Syndicate implanter used for a stealth implant"
-	// @mod ADD END
+	// @mod ADDITION END
 
 //Box Object
 

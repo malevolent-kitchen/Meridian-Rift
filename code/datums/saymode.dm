@@ -145,11 +145,11 @@
 	datum/language/language,
 	list/message_mods = list()
 )
-	/* // @mod REMOVE START - Drones speaking Robot instead of drone talk
+	/* // @mod REMOVAL START - Drones speaking Robot instead of drone talk
 	if(isdrone(user))
 		var/mob/living/basic/drone/drone_user = user
 		drone_user.drone_chat(message, spans, message_mods)
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 	if(user.binarycheck())
 		user.robot_talk(message, spans, message_mods)
 	return SAYMODE_MESSAGE_HANDLED

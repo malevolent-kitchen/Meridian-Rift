@@ -194,34 +194,34 @@ Both module trees use `@mod` when they need to edit an upstream file. Add a modu
 
 Record the affected files in the module readme. Keep existing tags when editing the contents of a marked block. The pre-commit hook can add tags to staged edits in existing core DM files. Mark other file types manually.
 
-For a single addition, place the marker at the end of the new line, for example `var/extra = TRUE // @mod ADD`. The hook encloses a deleted line in the same removal block as a multiline deletion. Existing inline removals such as `// var/old = TRUE // @mod REMOVE` also preserve the original.
+For a single addition, place the marker at the end of the new line, for example `var/extra = TRUE // @mod ADDITION`. The hook encloses a deleted line in the same removal block as a multiline deletion. Existing inline removals such as `// var/old = TRUE // @mod REMOVAL` also preserve the original.
 
 - **Multiline addition**
 
   ```byond
-  // @mod ADD START - SHUTTLE_TOGGLE - (Optional Reason/comment)
+  // @mod ADDITION START - SHUTTLE_TOGGLE - (Optional Reason/comment)
   var/adminEmergencyNoRecall = FALSE
   var/lastMode = SHUTTLE_IDLE
   var/lastCallTime = 6000
-  // @mod ADD END
+  // @mod ADDITION END
   ```
 
 - **Multiline removal**
 
   ```byond
 
-  /* // @mod REMOVE START - SHUTTLE_TOGGLE - (Optional Reason/comment)
+  /* // @mod REMOVAL START - SHUTTLE_TOGGLE - (Optional Reason/comment)
   for(var/obj/docking_port/stationary/S in stationary)
     if(S.id = id)
       return S
-  */ // @mod REMOVE END
+  */ // @mod REMOVAL END
   WARNING("couldn't find dock with id: [id]")
   ```
 
   If a removal moves code into a module, name the destination in the opening marker.
 
   ```byond
-  /* // @mod REMOVE START - SHUTTLE_TOGGLE - (Moved to modular_nova/shuttle_toggle/randomverbs.dm)
+  /* // @mod REMOVAL START - SHUTTLE_TOGGLE - (Moved to modular_nova/shuttle_toggle/randomverbs.dm)
   /client/proc/admin_call_shuttle()
   set category = "Admin - Events"
   set name = "Call Shuttle"
@@ -241,7 +241,7 @@ For a single addition, place the marker at the end of the new line, for example 
   log_admin("[key_name(usr)] admin-called the emergency shuttle.")
   message_admins(span_adminnotice("[key_name_admin(usr)] admin-called the emergency shuttle."))
   return
-  */ // @mod REMOVE END
+  */ // @mod REMOVAL END
   ```
 
 - **Single-line replacement**
@@ -264,13 +264,13 @@ For a single addition, place the marker at the end of the new line, for example 
   When several lines form a single replacement, keep the original in a removal block and the replacement in an addition block. Do not use `CHANGE START` and `CHANGE END`.
 
   ```byond
-  /* // @mod REMOVE START - Adds conditional
+  /* // @mod REMOVAL START - Adds conditional
   	return 1
-  */ // @mod REMOVE END
-  // @mod ADD START - Adds conditional
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - Adds conditional
   	if(!isnull(src))
   		return 1
-  // @mod ADD END
+  // @mod ADDITION END
   ```
 
 ## Exceptional cases of modular code
@@ -334,39 +334,39 @@ ALL of the tgui files are located in `/tgui/packages/tgui/interfaces` and its su
 
 When modifying upstream TGUI files the same rules apply as modifying upstream DM code, however the grammar for comments may be slightly different.
 
-Use `// @mod ADD` or `/* @mod ADD */` in JavaScript and TypeScript. In JSX children, use `{/* @mod ADD */}` so the marker stays out of the rendered UI.
+Use `// @mod ADDITION` or `/* @mod ADDITION */` in JavaScript and TypeScript. In JSX children, use `{/* @mod ADDITION */}` so the marker stays out of the rendered UI.
 
 Keep the marker next to the change, inside the JSX tag when possible.
 
 ```js
 <Button
 	onClick={() => act('spin', { high_quality: true })}
-	icon="rat" // @mod ADD
+	icon="rat" // @mod ADDITION
 />
 ```
 
 ```js
 <Button
 	onClick={() => act('spin', { high_quality: true })}
-	// @mod ADD START - another example, multiline changes
+	// @mod ADDITION START - another example, multiline changes
 	icon="rat"
 	tooltip="spin the rat."
-	// @mod ADD END
+	// @mod ADDITION END
 />
 ```
 
 ```js
-<SomeThing someProp="whatever" /* @mod ADD */ />
+<SomeThing someProp="whatever" /* @mod ADDITION */ />
 ```
 
 For a group of JSX children, use block markers in braces.
 
 ```js
 <Stack>
-  {/* @mod ADD START */}
+  {/* @mod ADDITION START */}
   <SomeThing someProp="whatever" />
   <AnotherThing />
-  {/* @mod ADD END */}
+  {/* @mod ADDITION END */}
 </Stack>
 ```
 

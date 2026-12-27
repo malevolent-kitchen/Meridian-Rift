@@ -23,7 +23,7 @@
  * * color - if this is NOT a statically colored clothing article and NOT gags, uses this color.
  * * physique - physique of the wearer (male or female)
  * * bodyshape - bodyshape of the wearer (humanoid, digitigrade, etc)
- * * wearer - optional owner for emissive blockers, whose fitness limbs the garment is fitted to. // @mod ADD
+ * * wearer - optional owner for emissive blockers, whose fitness limbs the garment is fitted to. // @mod ADDITION
  */
 /datum/sprite_accessory/clothing/proc/make_appearance(color = COLOR_WHITE, physique = MALE, bodyshape = BODYSHAPE_HUMANOID, atom/wearer) // @mod WAS - Underwear emissive blockers: /datum/sprite_accessory/clothing/proc/make_appearance(color = COLOR_WHITE, physique = MALE, bodyshape = BODYSHAPE_HUMANOID)
 	var/static/list/cached_icons = list()
@@ -33,18 +33,18 @@
 	var/icon_state_to_use = get_icon_state(physique, bodyshape, wearer) // @mod WAS - FITNESS - A state can depend on the wearer, like mesh tops without their bra on a chest without breasts: var/icon_state_to_use = get_icon_state(physique, bodyshape)
 	if((use_digi || (bodyshape & (BODYSHAPE_TAUR|BODYSHAPE_CERULEAN))) && female_sprite_flags_to_use) // @mod WAS - No bottom shaping over a taur body or Cerulean tail either: if(use_digi && female_sprite_flags_to_use)
 		female_sprite_flags_to_use = FEMALE_UNIFORM_TOP_ONLY // No bottom gender shaping for the digi legs
-	// @mod ADD START - FITNESS - Pecs keep the torso out of the female cut
+	// @mod ADDITION START - FITNESS - Pecs keep the torso out of the female cut
 	female_sprite_flags_to_use = female_cut_over_pecs(wearer, use_female && female_sprite_flags_to_use)
 	use_female = !!female_sprite_flags_to_use
-	// @mod ADD END
+	// @mod ADDITION END
 
 	var/key = "[icon]-[icon_state_to_use]-[greyscale_config || "ng"]-[use_female && female_sprite_flags_to_use]-[use_digi]-[greyscale_colors]" // @mod WAS - Key by the sheet and the cut: var/key = "[icon_state_to_use]-[greyscale_config || "ng"]-[use_female]-[use_digi]-[greyscale_colors]"
 	var/mutable_appearance/result
-	// @mod ADD START - FITNESS - A garment fitted to its wearer's fitness limbs and pecs draws its fitted sprite
+	// @mod ADDITION START - FITNESS - A garment fitted to its wearer's fitness limbs and pecs draws its fitted sprite
 	var/fitted = fitted_sprite(wearer, bodyshape, icon_state_to_use, use_female && female_sprite_flags_to_use, use_digi)
 	if(fitted)
 		result = mutable_appearance(fitted)
-	// @mod ADD END
+	// @mod ADDITION END
 	else if(cached_icons[key]) // it's already cached // @mod WAS - FITNESS: if(cached_icons[key]) // it's already cached
 		result = mutable_appearance(icon(cached_icons[key]))
 
@@ -65,10 +65,10 @@
 
 	result.layer = -layer
 	result.color = use_static ? null : color
-	// @mod ADD START - Use the finished garment silhouette; BODY_LAYER preparation applies later height filters.
+	// @mod ADDITION START - Use the finished garment silhouette; BODY_LAYER preparation applies later height filters.
 	if(em_block && wearer)
 		result.overlays += emissive_blocker(result.icon, result.icon_state, wearer, layer = FLOAT_LAYER, alpha = result.alpha)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	return result
 
@@ -163,7 +163,7 @@
 	digi_icon_state = "boxers_stripe_threecolor"
 	greyscale_colors = "#D62626#EEEEEE#2E26D6"
 
-/* // @mod REMOVE START - Underwear and bra split
+/* // @mod REMOVAL START - Underwear and bra split
 //FEMALE UNDERWEAR
 /datum/sprite_accessory/clothing/underwear/female_bikini
 	name = "Bikini"
@@ -269,7 +269,7 @@
 	icon_state = "female_kinky"
 	gender = FEMALE
 	use_static = TRUE
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 ////////////////////////////
 // Undershirt Definitions //
@@ -470,7 +470,7 @@
 	icon_state = "whiteshortsleeve"
 	gender = NEUTER
 
-/* // @mod REMOVE START - Underwear and bra split
+/* // @mod REMOVAL START - Underwear and bra split
 /datum/sprite_accessory/clothing/undershirt/sports_bra
 	name = "Sports Bra"
 	icon_state = "sports_bra"
@@ -480,7 +480,7 @@
 	name = "Sports Bra (Alt)"
 	icon_state = "sports_bra_alt"
 	gender = NEUTER
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /datum/sprite_accessory/clothing/undershirt/blueshirtsport
 	name = "Sports Shirt (Blue)"

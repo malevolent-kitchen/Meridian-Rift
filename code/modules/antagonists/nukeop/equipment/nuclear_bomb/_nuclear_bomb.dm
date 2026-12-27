@@ -55,10 +55,10 @@ GLOBAL_VAR(station_nuke_source)
 	var/obj/effect/countdown/nuclearbomb/countdown
 	/// is this nuke on the MINIMAP_BOMB_BLIP tag minimap?
 	var/is_on_minimap = TRUE
-	// @mod ADD START - See modular_nova/modules/self_destruct_sequence.
+	// @mod ADDITION START - See modular_nova/modules/self_destruct_sequence.
 	/// Alarm time between the timer elapsing and the nuke going off. Zero detonates on the spot.
 	var/detonation_lead_in = 10 SECONDS
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/machinery/nuclearbomb/Initialize(mapload)
 	. = ..()
@@ -642,29 +642,29 @@ GLOBAL_VAR(station_nuke_source)
 	yes_code = FALSE
 	safety = TRUE
 	update_appearance()
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	sound_to_playing_players('sound/announcer/alarm/nuke_alarm.ogg', 70)
-	*/ // @mod REMOVE END
-	// @mod ADD START - the two calls below ran unconditionally.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - the two calls below ran unconditionally.
 	if(detonation_lead_in)
 		sound_to_playing_players('sound/announcer/alarm/nuke_alarm.ogg', 70)
 		sound_to_playing_players('modular_nova/modules/alerts/sound/misc/delta_countdown.ogg')
-	// @mod ADD END
+	// @mod ADDITION END
 
 	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_NUKE_DEVICE_DETONATING, src)
 
 	if(SSticker.HasRoundStarted())
 		SSticker.roundend_check_paused = TRUE
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	addtimer(CALLBACK(src, PROC_REF(actually_explode)), 10 SECONDS)
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	// Async so we do not sleep inside whatever ticked us here.
 	if(detonation_lead_in)
 		addtimer(CALLBACK(src, PROC_REF(actually_explode)), detonation_lead_in)
 	else
 		INVOKE_ASYNC(src, PROC_REF(actually_explode))
-	// @mod ADD END
+	// @mod ADDITION END
 	return TRUE
 
 /obj/machinery/nuclearbomb/proc/actually_explode()

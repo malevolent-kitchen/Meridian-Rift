@@ -382,20 +382,20 @@
 
 /turf/open/proc/high_pressure_movements()
 	var/atom/movable/moving_atom
-	var/list/wind_debris // @mod ADD - VINDE
+	var/list/wind_debris // @mod ADDITION - VINDE
 	for(var/thing in src)
 		moving_atom = thing
 		if (moving_atom.last_high_pressure_movement_air_cycle < SSair.times_fired)
 			if (!moving_atom.anchored && !moving_atom.pulledby)
 				moving_atom.experience_pressure_difference(pressure_difference, pressure_direction)
 			else
-				// SEND_SIGNAL(moving_atom, COMSIG_MOVABLE_RESISTED_SPACEWIND, pressure_difference, pressure_direction) // @mod REMOVE - VINDE
-				// @mod ADD START - VINDE
+				// SEND_SIGNAL(moving_atom, COMSIG_MOVABLE_RESISTED_SPACEWIND, pressure_difference, pressure_direction) // @mod REMOVAL - VINDE
+				// @mod ADDITION START - VINDE
 				if(SEND_SIGNAL(moving_atom, COMSIG_MOVABLE_RESISTED_SPACEWIND, pressure_difference, pressure_direction) & COMPONENT_WIND_DEBRIS)
 					LAZYADD(wind_debris, moving_atom)
 	if(wind_debris)
 		apply_draft(pressure_direction, 3, wind_debris, "spacewind")
-				// @mod ADD END
+				// @mod ADDITION END
 
 /atom/movable
 	///How much delta pressure is needed for us to move

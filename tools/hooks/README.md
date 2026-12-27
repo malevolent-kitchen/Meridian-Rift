@@ -18,9 +18,12 @@ or other script you can run instead - see the links below for details.
 
 ## Automatic DM edit tags
 
-Once installed, the pre-commit hook runs when you commit staged changes. The
-existing MapMerge launcher points to this file in the checkout, so contributors
-who installed it previously already have the new behavior on this branch.
+The existing Git pre-commit hook runs two independent tools. It tags staged
+core DM edits and runs MapMerge for staged maps. When a commit includes both,
+the tagger runs first. DM-only commits don't load MapMerge.
+
+If you already installed the MapMerge hook, it points to
+`tools/hooks/pre-commit.hook` in your checkout and picks up both tools automatically.
 The installer also manages merge drivers and removes hooks it does not recognize.
 Check for custom hooks before running it.
 
@@ -41,18 +44,18 @@ A further change to `cooldown` keeps the original value of 30. You can include
 an explanation, as in `// @mod WAS - Timing: var/cooldown = 30`. A reason with
 its own colon can precede the marker, as in `// @mod - Timing: cooldown - WAS: var/cooldown = 30`.
 
-A new line gets `// @mod ADD`. When several lines form a single replacement,
-keep the old code in a REMOVE block and the new code in an ADD block.
+A new line gets `// @mod ADDITION`. When several lines form a single replacement,
+keep the old code in a `REMOVAL` block and the new code in an `ADDITION` block.
 
 ```dm
-/* // @mod REMOVE START
+/* // @mod REMOVAL START
 if(ready)
 	return TRUE
-*/ // @mod REMOVE END
-// @mod ADD START
+*/ // @mod REMOVAL END
+// @mod ADDITION START
 if(ready && has_charge)
 	return consume_charge()
-// @mod ADD END
+// @mod ADDITION END
 ```
 
 Run these commands from the repository root in Git Bash or a Unix shell.

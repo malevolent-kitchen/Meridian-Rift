@@ -36,8 +36,8 @@ modules = ["test_only_safehouse.dmm"]
 [rooms.wood]
 modules = ["wood.dmm"]
 
-# @mod ADD START - custom domains / Disabled until solution found
+# @mod ADDITION START - custom domains / Disabled until solution found
 [rooms.ancient_milsim]
 modules = ["ancientmilsim_nova.dmm"]
-# @mod ADD END
+# @mod ADDITION END
 

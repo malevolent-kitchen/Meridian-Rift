@@ -3,7 +3,7 @@
 	dupe_mode = COMPONENT_DUPE_UNIQUE
 	/// Defines the probabilities and fish availibilty
 	var/datum/fish_source/fish_source
-	var/challenge_type = /datum/fishing_challenge // @mod ADD - Customize the interaction without changing the source's rewards.
+	var/challenge_type = /datum/fishing_challenge // @mod ADDITION - Customize the interaction without changing the source's rewards.
 
 /datum/component/fishing_spot/Initialize(configuration)
 	if(ispath(configuration,/datum/fish_source))

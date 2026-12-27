@@ -183,7 +183,7 @@
 		"}
 	var/option_count = 0
 	if(!poll)
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		output += {"<input type='hidden' name='initializepoll' value='1'>
 		<input type='submit' value='Initialize Question'>
 		</div></div>
@@ -195,8 +195,8 @@
 		<br>
 		<a href='[CONFIG_GET(string/wikiurl)]/Guide_to_poll_types'>Which poll type should I use?</a>
 		"}
-		*/ // @mod REMOVE END
-		// @mod ADD START - Below, wiki url:
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Below, wiki url:
 		output += {"<input type='hidden' name='initializepoll' value='1'>
 		<input type='submit' value='Initialize Question'>
 		</div></div>
@@ -208,7 +208,7 @@
 		<br>
 		<a href='[CONFIG_GET(string/wikiurl)]/Special:Search/poll_types'>Search the wiki for poll types</a>
 		"}
-		// @mod ADD END
+		// @mod ADDITION END
 	else
 		output += "<input type='hidden' name='submitpoll' value='[REF(poll)]'><input type='submit' value='Submit poll'>"
 		if(poll.edit_ready)

@@ -103,6 +103,17 @@ class PrecommitTest(unittest.TestCase):
         self.hook()
         self.assertNotIn(b'@mod', self.git('diff', '--cached'))
 
+    def test_dm_only_commit_marks_multiline_replacement_without_mapmerge(self):
+        self.install(missing_pygit2=True)
+        file = self.write(DM, b'/proc/example()\n\treturn 3\n')
+        expected = (b'/proc/example()\n\t/* // @mod REMOVAL START\n'
+                    b'\tvar/x = 1\n\tvar/y = 2\n\treturn x + y\n'
+                    b'\t*/ // @mod REMOVAL END\n'
+                    b'\t// @mod ADDITION START\n\treturn 3\n\t// @mod ADDITION END\n')
+        self.git('commit', '-qm', 'multiline DM replacement')
+        self.assertEqual(self.git('show', 'HEAD:' + DM), expected)
+        self.assertEqual(file.read_bytes(), expected)
+
     def test_commit_preserves_partial_and_unrelated_edits(self):
         self.install()
         self.write(DM, EDIT)
@@ -217,6 +228,18 @@ class PrecommitTest(unittest.TestCase):
         self.assertIn(b'MapMerge dependencies unavailable', self.hook(fail=True))
         self.assertEqual(self.git('diff', '--cached'), before)
         self.assertEqual(file.read_bytes(), EDIT)
+
+    @unittest.skipUnless(importlib.util.find_spec('pygit2') and importlib.util.find_spec('bidict'),
+                         'MapMerge needs the dependencies from tools/requirements.txt')
+    def test_map_only_commit_preserves_unstaged_dm(self):
+        self.install()
+        dm = self.write(DM, EDIT, stage=False)
+        file = self.write('new.dmm', MAP)
+        self.git('commit', '-qm', 'map only')
+        self.assertTrue(file.read_bytes().startswith(b'//MAP CONVERTED'))
+        self.assertEqual(self.git('show', 'HEAD:new.dmm'), file.read_bytes())
+        self.assertEqual(self.git('show', 'HEAD:' + DM), SOURCE)
+        self.assertEqual(dm.read_bytes(), EDIT)
 
     @unittest.skipUnless(importlib.util.find_spec('pygit2') and importlib.util.find_spec('bidict'),
                          'MapMerge needs the dependencies from tools/requirements.txt')

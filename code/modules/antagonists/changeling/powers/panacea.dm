@@ -13,14 +13,14 @@
 	to_chat(user, span_notice("We cleanse impurities from our form."))
 	..()
 	var/list/bad_organs = list(
-		user.get_organ_by_type(/obj/item/organ/empowered_borer_egg), // @mod ADD
+		user.get_organ_by_type(/obj/item/organ/empowered_borer_egg), // @mod ADDITION
 		user.get_organ_by_type(/obj/item/organ/body_egg),
 		user.get_organ_by_type(/obj/item/organ/legion_tumour),
 		user.get_organ_by_type(/obj/item/organ/zombie_infection),
 	)
 
 
-	try_to_mutant_cure(user) // @mod ADD
+	try_to_mutant_cure(user) // @mod ADDITION
 
 	for(var/o in bad_organs)
 		var/obj/item/organ/O = o
@@ -32,11 +32,11 @@
 			var/mob/living/carbon/C = user
 			C.vomit(VOMIT_CATEGORY_DEFAULT, lost_nutrition = 0)
 		O.forceMove(get_turf(user))
-	// @mod ADD START - Cortical Borer
+	// @mod ADDITION START - Cortical Borer
 	var/mob/living/basic/cortical_borer/cb_inside = user.has_borer()
 	if(cb_inside)
 		cb_inside.leave_host()
-	// @mod ADD END - Cortical Borer
+	// @mod ADDITION END - Cortical Borer
 	user.reagents.add_reagent(/datum/reagent/medicine/mutadone, 10)
 	user.reagents.add_reagent(/datum/reagent/medicine/pen_acid, 20)
 	user.reagents.add_reagent(/datum/reagent/medicine/antihol, 10)

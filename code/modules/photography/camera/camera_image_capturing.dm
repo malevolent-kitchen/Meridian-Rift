@@ -1,5 +1,5 @@
 /obj/effect/appearance_clone
-/obj/effect/appearance_clone/lighting // @mod ADD - Identifies the turf lighting mask among the sorted clones.
+/obj/effect/appearance_clone/lighting // @mod ADDITION - Identifies the turf lighting mask among the sorted clones.
 
 /obj/effect/appearance_clone/New(loc, atom/our_atom) //Intentionally not Initialize(), to make sure the clone assumes the intended appearance in time for the camera getFlatIcon.
 	if(!istype(our_atom))
@@ -52,10 +52,10 @@
 					atoms += new /obj/effect/appearance_clone(newT, found_atom)
 			else if(!found_atom.invisibility || (see_ghosts && isobserver(found_atom)))
 				atoms += new /obj/effect/appearance_clone(newT, found_atom)
-		// @mod ADD START - BUG_REPORTING - bug reports' in-game captures yield between turfs, photos keep cloning in one go
+		// @mod ADDITION START - BUG_REPORTING - bug reports' in-game captures yield between turfs, photos keep cloning in one go
 		if(yield_while_cloning)
 			CHECK_TICK
-		// @mod ADD END - BUG_REPORTING
+		// @mod ADDITION END - BUG_REPORTING
 	skip_normal = TRUE
 	wipe_atoms = TRUE
 	center = locate(cloned_center_x, cloned_center_y, bottom_left.z)
@@ -124,10 +124,10 @@
 	else
 		for(var/X in sorted) //these are clones
 			var/obj/effect/appearance_clone/clone = X
-			/* // @mod REMOVE START
+			/* // @mod REMOVAL START
 			var/icon/img = getFlatIcon(clone, no_anim = TRUE)
-			*/ // @mod REMOVE END
-			// @mod ADD START
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START
 			var/icon/img
 			var/list/light_matrix = istype(clone, /obj/effect/appearance_clone/lighting) ? clone.color : null
 			if(islist(light_matrix))
@@ -136,7 +136,7 @@
 				img.MapColors(arglist(light_matrix))
 			else
 				img = getFlatIcon(clone, no_anim = TRUE)
-			// @mod ADD END
+			// @mod ADDITION END
 			if(!img)
 				CHECK_TICK
 				continue
@@ -152,10 +152,10 @@
 					var/base_w = img.Width()
 					var/base_h = img.Height()
 					// scale_x can be negative
-					/* // @mod REMOVE START
+					/* // @mod REMOVAL START
 					img.Scale(base_w * abs(decompose.scale_x), base_h * decompose.scale_y)
-					*/ // @mod REMOVE END
-					// @mod ADD START
+					*/ // @mod REMOVAL END
+					// @mod ADDITION START
 					var/scaled_width = base_w * abs(decompose.scale_x)
 					var/scaled_height = base_h * decompose.scale_y
 					// A sprite that shrinks below one pixel on either axis has nothing to draw.
@@ -163,7 +163,7 @@
 						CHECK_TICK
 						continue
 					img.Scale(scaled_width, scaled_height)
-					// @mod ADD END
+					// @mod ADDITION END
 					if(decompose.scale_x < 0)
 						img.Flip(EAST)
 					xo -= base_w * (decompose.scale_x - sign(decompose.scale_x)) / 2 * sign(decompose.scale_x)

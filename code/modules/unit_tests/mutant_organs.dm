@@ -2,7 +2,7 @@
  * Iterates over all species to ensure that organs are valid after being set to a mutant species.
  */
 /datum/unit_test/mutant_organs
-	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // @mod ADD - Run the full catalog once in CI
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // @mod ADDITION - Run the full catalog once in CI
 
 /datum/unit_test/mutant_organs/Run()
 	var/list/ignore = list(
@@ -44,4 +44,4 @@
 				if(actual_organ.type != expected_type)
 					TEST_FAIL("[species_type] did not update their [organ_slot] organ to [expected_type], instead it was [actual_organ.type]")
 					continue
-		qdel(dummy) // @mod ADD - Each species gets a fresh human
+		qdel(dummy) // @mod ADDITION - Each species gets a fresh human

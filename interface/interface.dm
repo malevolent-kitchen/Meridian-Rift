@@ -52,11 +52,11 @@ GAME_VERB_HIDDEN(/client, config, "config")
 
 GAME_VERB_DESC(/client, reportissue, "Report a bug", "Report a bug", "OOC") // @mod WAS - BUG_REPORTING - plain words for bug reports.: GAME_VERB_DESC(/client, reportissue, "report-issue", "Report an issue", null)
 
-	// @mod ADD START - BUG_REPORTING - the in-game report form when the reporting bridge is set up, the GitHub form below for guests
+	// @mod ADDITION START - BUG_REPORTING - the in-game report form when the reporting bridge is set up, the GitHub form below for guests
 	if(bug_reports_enabled() && open_bug_report())
 		return
 
-	// @mod ADD END - BUG_REPORTING
+	// @mod ADDITION END - BUG_REPORTING
 	var/githuburl = CONFIG_GET(string/githuburl)
 	if(!githuburl)
 		to_chat(src, span_danger("The Github URL is not set in the server configuration."))
@@ -65,7 +65,7 @@ GAME_VERB_DESC(/client, reportissue, "Report a bug", "Report a bug", "OOC") // @
 	var/testmerge_data = GLOB.revdata.testmerge
 	var/has_testmerge_data = (length(testmerge_data) != 0)
 
-	// @mod ADD START
+	// @mod ADDITION START
 	var/issue_source_message = "Are you reporting a TG issue, or an Aphelion issue?\
 		If you are unsure whether the problem comes from upstream or not, choose 'Aphelion Issue'."
 	var/issue_source = tgui_alert(src, issue_source_message, "Report Issue", list("Aphelion Issue", "TG Upstream Issue"))
@@ -73,7 +73,7 @@ GAME_VERB_DESC(/client, reportissue, "Report a bug", "Report a bug", "OOC") // @
 		return
 	if(issue_source == "TG Upstream Issue")
 		githuburl = "https://www.github.com/tgstation/tgstation"
-	// @mod ADD END
+	// @mod ADDITION END
 	var/message = "This will open the Github issue reporter in your browser. Are you sure?"
 	if(has_testmerge_data)
 		message += "<br>The following experimental changes are active and are probably the cause of any new or sudden issues you may experience. If possible, please try to find a specific thread for your issue instead of posting to the general issue tracker:<br>"

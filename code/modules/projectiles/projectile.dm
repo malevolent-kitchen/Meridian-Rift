@@ -370,14 +370,14 @@
 
 	if(isturf(target) && hitsound_wall)
 		playsound(src, hitsound_wall, clamp(vol_by_damage() + (suppressed ? 0 : 20), 0, 100), TRUE, -1)
-	// @mod ADD START - IMPACT SOUNDS - Use target's bullet_impact_sound if projectile allows it
+	// @mod ADDITION START - IMPACT SOUNDS - Use target's bullet_impact_sound if projectile allows it
 	var/impact_sound
 	if(use_bullet_impact_sound)
 		impact_sound = target.bullet_impact_sound
 	if(impact_sound)
 		hitsound = null // don't play the hitsound
 		playsound(src, impact_sound, vol_by_damage(), TRUE, -1)
-	// @mod ADD END
+	// @mod ADDITION END
 
 	if(damage > 0 && (damage_type == BRUTE || damage_type == BURN) && iswallturf(target_turf) && prob(75))
 		var/turf/closed/wall/target_wall = target_turf

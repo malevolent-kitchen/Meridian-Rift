@@ -113,14 +113,14 @@
 	So it's not a very in-depth mechanic. */
 
 	var/effective_volume = 0
-	var/exposed_volume = 0 // @mod ADD - SYNTH_WOUNDS - only part of the reservoir may reach us
+	var/exposed_volume = 0 // @mod ADDITION - SYNTH_WOUNDS - only part of the reservoir may reach us
 	for(var/datum/reagent/each_reagent as anything in reagents)
-		exposed_volume += reagents[each_reagent] // @mod ADD - SYNTH_WOUNDS
+		exposed_volume += reagents[each_reagent] // @mod ADDITION - SYNTH_WOUNDS
 		effective_volume += reagents[each_reagent] * each_reagent.specific_heat / SPECIFIC_HEAT_DEFAULT
-	// @mod ADD START - SYNTH_WOUNDS
+	// @mod ADDITION START - SYNTH_WOUNDS
 	if(effective_volume <= 0)
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	temp_delta *= effective_volume / reagent_volume_coeff
 	temp_delta = min(temp_delta, chassis_temperature + overheat_bonus) // So we don't overheal and take extra thermal shock
 	chassis_temperature -= temp_delta

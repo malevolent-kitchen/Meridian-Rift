@@ -12,7 +12,7 @@ export enum Food {
   Alcohol = 'ALCOHOL',
   Breakfast = 'BREAKFAST',
   Bugs = 'BUGS',
-  Bloody = 'BLOODY', // @mod ADD - Hemophage Food
+  Bloody = 'BLOODY', // @mod ADDITION - Hemophage Food
   Cloth = 'CLOTH',
   Dairy = 'DAIRY',
   Fried = 'FRIED',
@@ -50,7 +50,7 @@ export type Name = {
   can_randomize: BooleanLike;
   explanation: string;
   group: string;
-  prefixes?: string[]; // @mod ADD - Drone Prefixes
+  prefixes?: string[]; // @mod ADDITION - Drone Prefixes
 };
 
 export type Species = {
@@ -58,7 +58,7 @@ export type Species = {
   desc: string | null; // @mod - Species page: null when nothing is on record - WAS: desc: string;
   lore: string[] | null; // @mod - Species page: null when nothing is on record - WAS: lore: string[];
   icon: string;
-  // @mod ADD START - Species page
+  // @mod ADDITION START - Species page
   /** A species_families id; unknown or missing ids fall under Unclassified. */
   family: string | null;
   /** The species on the page this one is a variant of. */
@@ -71,14 +71,14 @@ export type Species = {
   holiday: string | null;
   /** Whether that holiday is on now. */
   holiday_active: BooleanLike;
-  // @mod ADD END
+  // @mod ADDITION END
 
   use_skintones: BooleanLike;
   sexes: BooleanLike;
 
   enabled_features: string[];
 
-  nova_stars_only: boolean; // @mod ADD - Nova star quirks
+  nova_stars_only: boolean; // @mod ADDITION - Nova star quirks
 
   perks: {
     positive: Perk[];
@@ -93,7 +93,7 @@ export type Species = {
   };
 };
 
-// @mod ADD START - Species page
+// @mod ADDITION START - Species page
 /** A family on the species page, from /datum/species_family, in page order. */
 export type SpeciesFamily = {
   id: string;
@@ -101,8 +101,8 @@ export type SpeciesFamily = {
   /** Font Awesome, or tgfont when it starts with tg-. */
   icon: string;
 };
-// @mod ADD END
-// @mod ADD START - Drawn character preview
+// @mod ADDITION END
+// @mod ADDITION START - Drawn character preview
 /** The character preview every tab shows: the preview mob, facing each way, drawn side by side in one image. */
 export type CharacterPreviewDrawing = {
   /** Numbers the drawing; any change to it comes as a new one. */
@@ -172,7 +172,7 @@ export type CharacterPreviewAnimation = {
   >;
 };
 
-// @mod ADD END
+// @mod ADDITION END
 export type Perk = {
   ui_icon: string;
   name: string;
@@ -187,10 +187,10 @@ export type Department = {
 export type Job = {
   description: string;
   department: string;
-  // @mod ADD START
+  // @mod ADDITION START
   nova_star?: boolean;
   alt_titles?: string[];
-  // @mod ADD END
+  // @mod ADDITION END
 };
 
 export type Quirk = {
@@ -200,11 +200,11 @@ export type Quirk = {
   value: number;
   customizable: boolean;
   customization_options?: string[];
-  nova_stars_only: boolean; // @mod ADD - Nova star quirks
-  erp_quirk: boolean; // @mod ADD - Purple ERP quirks
+  nova_stars_only: boolean; // @mod ADDITION - Nova star quirks
+  erp_quirk: boolean; // @mod ADDITION - Purple ERP quirks
 };
 
-// @mod ADD START
+// @mod ADDITION START
 export type Language = {
   /** A secret language's own; the rest are in the constant data's languages, by name. */
   description?: string;
@@ -323,7 +323,7 @@ export type AugmentSlot = {
   implant_options?: AugmentItem[] | null;
 };
 
-// @mod ADD END
+// @mod ADDITION END
 export type QuirkInfo = {
   max_positive_quirks: number;
   quirk_info: Record<string, Quirk>;
@@ -385,8 +385,8 @@ export type CharacterPreferencesData = {
   manually_rendered_features: Record<string, string>;
 
   names: Record<string, string>;
-  vocals: Record<string, string>; // @mod ADD
-  erp: Record<string, unknown>; // @mod ADD
+  vocals: Record<string, string>; // @mod ADDITION
+  erp: Record<string, unknown>; // @mod ADDITION
 
   misc: {
     gender: Gender;
@@ -394,15 +394,15 @@ export type CharacterPreferencesData = {
     species: string;
     loadout_lists: LoadoutList; // @mod WAS - Multiple loadout presets: loadout_list: LoadoutList;
     job_clothes: BooleanLike;
-    loadout_index: string; // @mod ADD - Multiple loadout presets
-    background_state: string; // @mod ADD - Swappable character editor backgrounds
+    loadout_index: string; // @mod ADDITION - Multiple loadout presets
+    background_state: string; // @mod ADDITION - Swappable character editor backgrounds
   };
 
   randomization: Record<string, RandomSetting>;
 };
 
 export type PreferencesMenuData = {
-  // character_preview_view: string; // @mod REMOVE - Drawn character preview
+  // character_preview_view: string; // @mod REMOVAL - Drawn character preview
   character_profiles: (string | null)[];
 
   character_preferences: CharacterPreferencesData;
@@ -420,7 +420,7 @@ export type PreferencesMenuData = {
   >;
   job_preferences: JobPreference[];
 
-  // @mod ADD START
+  // @mod ADDITION START
   allow_custom_sprite_editing?: BooleanLike;
   custom_marking_zones?: string[];
   /**
@@ -475,7 +475,7 @@ export type PreferencesMenuData = {
   is_donator: BooleanLike;
   is_nova_star: BooleanLike;
 
-  // @mod ADD END
+  // @mod ADDITION END
   keybindings: Record<string, string[]>;
   overflow_role: string;
   default_quirk_balance: number;
@@ -515,7 +515,7 @@ export type ServerData = {
     loadout_tabs: LoadoutCategory[];
   };
   species: Record<string, Species>;
-  // @mod ADD START
+  // @mod ADDITION START
   species_families: SpeciesFamily[];
   background_state: { choices: string[]; tiles?: Record<string, string> };
   languages?: Record<string, LanguageInfo>;
@@ -529,6 +529,6 @@ export type ServerData = {
     max_markings: number;
   };
   augment_paint?: AugmentPaintServerData;
-  // @mod ADD END
+  // @mod ADDITION END
   [otherKey: string]: unknown;
 };

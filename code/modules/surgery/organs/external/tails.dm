@@ -7,7 +7,7 @@
 	zone = BODY_ZONE_PRECISE_GROIN
 	slot = ORGAN_SLOT_EXTERNAL_TAIL
 
-	//dna_block = /datum/dna_block/feature/accessory/tail // @mod REMOVE - Customization - We have our own system to handle DNA.
+	//dna_block = /datum/dna_block/feature/accessory/tail // @mod REMOVAL - Customization - We have our own system to handle DNA.
 	restyle_flags = EXTERNAL_RESTYLE_FLESH
 
 	// defaults to cat, but the parent type shouldn't be created regardless
@@ -65,10 +65,10 @@
 
 	tail_spines_overlay = new
 	tail_spines_overlay.tail_spine_key = tail_spine_key
-	// @mod ADD START
+	// @mod ADDITION START
 	if(!bodypart.owner.dna.mutant_bodyparts[FEATURE_SPINES])
 		bodypart.owner.dna.mutant_bodyparts[FEATURE_SPINES] = build_mutant_part(SPRITE_ACCESSORY_NONE, list("#886600", "#886600", "#886600"))
-	// @mod ADD END
+	// @mod ADDITION END
 	var/datum/mutant_bodypart/mutant_bodypart = bodypart.owner.dna.mutant_bodyparts[FEATURE_SPINES]
 	var/feature_name = mutant_bodypart.name // @mod WAS: var/feature_name = bodypart.owner.dna.features[FEATURE_SPINES] //tail spines don't live in DNA, but share feature names with regular spines
 	tail_spines_overlay.set_appearance_from_dna(bodypart.owner.dna, feature_name, feature_key = FEATURE_SPINES, limb = bodypart_owner) // @mod WAS: tail_spines_overlay.set_appearance_from_name(feature_name)
@@ -160,7 +160,7 @@
 /datum/bodypart_overlay/mutant/tail/get_base_icon_state()
 	return "[wagging ? "wagging_" : ""][sprite_datum.icon_state]" //add the wagging tag if we be wagging
 
-/* // @mod REMOVE START - No.
+/* // @mod REMOVAL START - No.
 /datum/bodypart_overlay/mutant/tail/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
 	if(!(bodypart_owner.owner?.obscured_slots & HIDETAIL))
 		return ..()
@@ -169,7 +169,7 @@
 	if(locate(/datum/bodypart_texture/mesh) in bodypart_owner.bodypart_textures)
 		return ..()
 	return FALSE
-*/ // @mod REMOVE END
+*/ // @mod REMOVAL END
 
 /obj/item/organ/tail/cat
 	name = "tail"
@@ -185,7 +185,7 @@
 ///Cat tail bodypart overlay
 /datum/bodypart_overlay/mutant/tail/cat
 	feature_key = FEATURE_TAIL // @mod WAS - Customization: feature_key = FEATURE_TAIL_CAT
-	// color_source = ORGAN_COLOR_HAIR // @mod REMOVE
+	// color_source = ORGAN_COLOR_HAIR // @mod REMOVAL
 
 /obj/item/organ/tail/cat/fox
 	name = "fox tail"
@@ -263,7 +263,7 @@
 	bodypart_overlay = /datum/bodypart_overlay/mutant/tail/lizard
 
 	wag_flags = WAG_ABLE
-	//dna_block = /datum/dna_block/feature/accessory/tail_lizard // @mod REMOVE - Customization - We have our own system to handle DNA.
+	//dna_block = /datum/dna_block/feature/accessory/tail_lizard // @mod REMOVAL - Customization - We have our own system to handle DNA.
 
 ///Lizard tail bodypart overlay datum
 /datum/bodypart_overlay/mutant/tail/lizard

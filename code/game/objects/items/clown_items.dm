@@ -33,16 +33,16 @@
 /obj/item/soap/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/slippery, 80)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	AddComponent(/datum/component/cleaner, cleanspeed, 0.1, pre_clean_callback=CALLBACK(src, PROC_REF(should_clean)), on_cleaned_callback=CALLBACK(src, PROC_REF(decreaseUses))) //less scaling for soapies
-	*/ // @mod REMOVE END
-	// @mod ADD START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	AddComponent(/datum/component/cleaner, cleanspeed, 0.1, \
 		cleaning_strength = CLEAN_HAND_SCRUB, \
 		pre_clean_callback = CALLBACK(src, PROC_REF(should_clean)), \
 		on_cleaned_callback = CALLBACK(src, PROC_REF(decreaseUses)), \
 	)
-	// @mod ADD END
+	// @mod ADDITION END
 
 /obj/item/soap/grind_results()
 	return list(/datum/reagent/lye = 10)

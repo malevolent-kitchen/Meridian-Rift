@@ -148,12 +148,12 @@
 /obj/item/hand_tele/attack_self(mob/user)
 	if (!can_teleport_notifies(user))
 		return
-	// @mod ADD START
+	// @mod ADDITION START
 	var/turf/my_turf = get_turf(src)
 	if(is_away_level(my_turf.z))
 		to_chat(user, "<span class='warning'>[src] cannot be used here!</span>")
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	var/list/locations = list()
 	for(var/obj/machinery/computer/teleporter/computer as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/computer/teleporter))
 		var/atom/target = computer.target_ref?.resolve()
@@ -190,7 +190,7 @@
 	if (!try_create_portal_to(user, teleport_location))
 		return
 
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	if (teleport_location == PORTAL_LOCATION_DANGEROUS)
 		last_portal_location = PORTAL_LOCATION_DANGEROUS
 	else if (!IS_WEAKREF_OF(teleport_location, last_portal_location))
@@ -203,11 +203,11 @@
 		RegisterSignal(teleport_location, COMSIG_TELEPORTER_NEW_TARGET, PROC_REF(on_teleporter_new_target))
 
 		last_portal_location = WEAKREF(teleport_location)
-	*/ // @mod REMOVE END
-	// @mod ADD START - Track only the selected console.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Track only the selected console.
 	remember_destination(teleport_location)
-	// @mod ADD END
-// @mod ADD START
+	// @mod ADDITION END
+// @mod ADDITION START
 
 /obj/item/hand_tele/proc/remember_destination(datum/destination)
 	var/datum/previous = astype(last_portal_location, /datum/weakref)?.resolve()
@@ -220,7 +220,7 @@
 		return
 	RegisterSignal(destination, COMSIG_TELEPORTER_NEW_TARGET, PROC_REF(on_teleporter_new_target))
 	last_portal_location = WEAKREF(destination)
-// @mod ADD END
+// @mod ADDITION END
 
 /// Takes either PORTAL_LOCATION_DANGEROUS or an /obj/machinery/computer/teleport/computer.
 /obj/item/hand_tele/proc/try_create_portal_to(mob/user, teleport_location)

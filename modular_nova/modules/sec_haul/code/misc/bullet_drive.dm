@@ -25,7 +25,7 @@
 		if(manual)
 			visible_message(span_notice("[src] is empty!"))
 		return
-	var/obj/machinery/disposal/bin/bin = locate() in view(binrange, src) // @mod ADD
+	var/obj/machinery/disposal/bin/bin = locate() in view(binrange, src) // @mod ADDITION
 	if(!bin)
 		if(manual)
 			visible_message(span_warning("[src] buzzes. There are no disposal bins in range!"))

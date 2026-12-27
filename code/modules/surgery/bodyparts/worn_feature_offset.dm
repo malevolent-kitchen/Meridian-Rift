@@ -49,13 +49,13 @@
 /// Applies the current offset to a provided overlay image
 /datum/worn_feature_offset/proc/apply_offset(image/overlay)
 	var/list/offset = get_offset()
-	// @mod ADD START
+	// @mod ADDITION START
 	// TODO A temporary hack until TG fixes this
 	if(feature_key == OFFSET_ACCESSORY)
 		// Reset our applied offset
 		overlay.pixel_w = 0
 		overlay.pixel_z = 0
-	// @mod ADD END
+	// @mod ADDITION END
 	overlay.pixel_w += offset["x"]
 	overlay.pixel_z += offset["y"]
 

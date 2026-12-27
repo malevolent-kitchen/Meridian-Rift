@@ -61,8 +61,8 @@
 
 /mob/living/carbon/proc/Drain()
 	become_husk(CHANGELING_DRAIN)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	ADD_TRAIT(src, TRAIT_BADDNA, CHANGELING_DRAIN)
-	*/ // @mod REMOVE END
+	*/ // @mod REMOVAL END
 	set_blood_volume(0)
 	return TRUE

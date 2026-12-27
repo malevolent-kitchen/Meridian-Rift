@@ -535,7 +535,7 @@
  */
 /obj/item/seeds/proc/create_graft()
 	var/obj/item/graft/snip = new(loc, src)
-	snip.reagents_add = reagents_add.Copy() // @mod ADD
+	snip.reagents_add = reagents_add.Copy() // @mod ADDITION
 	return snip
 
 /**

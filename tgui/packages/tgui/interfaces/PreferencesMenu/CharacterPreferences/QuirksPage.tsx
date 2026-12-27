@@ -11,7 +11,7 @@ import {
   Tooltip,
 } from 'tgui-core/components';
 import { createSearch } from 'tgui-core/string';
-// import { CharacterPreview } from '../../common/CharacterPreview'; // NOVA EDIT ADDITION // @mod REMOVE - Drawn character preview
+// import { CharacterPreview } from '../../common/CharacterPreview'; // NOVA EDIT ADDITION // @mod REMOVAL - Drawn character preview
 
 import {
   type PreferencesMenuData,
@@ -29,10 +29,10 @@ function getColorValueClass(quirk: Quirk) {
     return 'positive';
   } else if (quirk.value < 0) {
     return 'negative';
-    // @mod ADD START - Purple ERP quirks
+    // @mod ADDITION START - Purple ERP quirks
   } else if (quirk.erp_quirk) {
     return 'erp_quirk';
-    // @mod ADD END
+    // @mod ADDITION END
   } else {
     return 'neutral';
   }
@@ -103,7 +103,7 @@ function QuirkDisplay(props: QuirkDisplayProps) {
   const { icon, value, name, description, customizable, failTooltip } = quirk;
 
   const [customizationExpanded, setCustomizationExpanded] = useState(false);
-  const { data } = useBackend<PreferencesMenuData>(); // @mod ADD
+  const { data } = useBackend<PreferencesMenuData>(); // @mod ADDITION
 
   const className = 'PreferencesMenu__Quirks__QuirkList__quirk';
 
@@ -364,7 +364,7 @@ function QuirkPage() {
       positiveQuirks += 1;
     }
 
-    // balance += selectedQuirk.value; // @mod REMOVE - use DM data.quirks_balance
+    // balance += selectedQuirk.value; // @mod REMOVAL - use DM data.quirks_balance
   }
 
   function getReasonToNotAdd(quirkName: string) {
@@ -377,7 +377,7 @@ function QuirkPage() {
         return 'You need a negative quirk to balance this out!';
       }
     }
-    // @mod ADD START - Nova star quirks
+    // @mod ADDITION START - Nova star quirks
     if (
       data.nova_star_restrictions &&
       quirk.nova_stars_only &&
@@ -385,7 +385,7 @@ function QuirkPage() {
     ) {
       return 'You need to be a Nova star to select this quirk, apply today!';
     }
-    // @mod ADD END
+    // @mod ADDITION END
     const selectedQuirkNames = selectedQuirks.map((quirkKey) => {
       return quirkInfo[quirkKey].name;
     });
@@ -493,9 +493,9 @@ function QuirkPage() {
       </Stack.Item>
 
       <Stack.Item align="center">
-        {/* <Icon name="exchange-alt" size={1.5} ml={2} mr={2} /> // @mod REMOVE - moved down */}
+        {/* <Icon name="exchange-alt" size={1.5} ml={2} mr={2} /> // @mod REMOVAL - moved down */}
         {
-          // @mod REMOVE START - Drawn character preview: there is no map preview to keep alive
+          // @mod REMOVAL START - Drawn character preview: there is no map preview to keep alive
           // {/* NOVA EDIT ADDITION START */}
           // <Stack vertical fill align="center">
           //   {/* Keep the CharacterPreview alive but "hidden", so that traits that affect appearance (e.g. Oversized) refresh rendering calculations immediately. */}
@@ -518,9 +518,9 @@ function QuirkPage() {
           //   <Icon name="exchange-alt" size={1.5} ml={2} mr={2} />
           // </Stack>
           // {/* NOVA EDIT ADDITION END */}
-          // @mod REMOVE END
+          // @mod REMOVAL END
         }
-        <Icon name="exchange-alt" size={1.5} ml={2} mr={2} /* @mod ADD - Drawn character preview: the icon without Nova's hidden preview */ />
+        <Icon name="exchange-alt" size={1.5} ml={2} mr={2} /* @mod ADDITION - Drawn character preview: the icon without Nova's hidden preview */ />
       </Stack.Item>
 
       <Stack.Item basis="50%">

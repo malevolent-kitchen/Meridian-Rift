@@ -308,7 +308,7 @@
 	obj_damage = 15
 	death_message = "deflates and spills its vital juices!"
 	edible_food_types = MEAT | VEGETABLES
-	ghost_controllable = TRUE // @mod ADD - These guys can be helpful... maybe players will be helpful.
+	ghost_controllable = TRUE // @mod ADDITION - These guys can be helpful... maybe players will be helpful.
 
 /mob/living/simple_animal/hostile/ooze/grapes/get_innate_actions()
 	var/static/list/innate_actions = list(
@@ -410,7 +410,7 @@
 	jostle_pain_mult = 0
 	fall_chance = 0.5
 
-// @mod ADD START - Ensures that you can't use this on dead/synth people or stack multiple globules on the same limb.
+// @mod ADDITION START - Ensures that you can't use this on dead/synth people or stack multiple globules on the same limb.
 /obj/projectile/globule/on_hit(mob/living/target, blocked = 0, pierce_hit)
 	. = ..()
 	if(!istype(target, /mob/living/carbon/human))
@@ -432,7 +432,7 @@
 		else
 			continue
 
-// @mod ADD END
+// @mod ADDITION END
 // This already processes, zero logic to add additional tracking to the item
 /datum/embedding/mending_globule/process(seconds_per_tick)
 	. = ..()

@@ -100,7 +100,7 @@ export const SurgeryProceduresView = (props: SurgeryProceduresViewProps) => {
 
   return (
     <Section
-      //title="&nbsp;" // @mod REMOVE - MERIDIAN_UI - `buttons` already opens the header, this messed with themes
+      //title="&nbsp;" // @mod REMOVAL - MERIDIAN_UI - `buttons` already opens the header, this messed with themes
       scrollable
       fill
       buttons={

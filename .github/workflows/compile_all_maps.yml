@@ -16,11 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # @mod ADD START - Sets the BYOND version before the parallel steps. Both of them wrote to GITHUB_ENV at once, which sometimes failed the runner.
+      # @mod ADDITION START - Sets the BYOND version before the parallel steps. Both of them wrote to GITHUB_ENV at once, which sometimes failed the runner.
       - name: Configure BYOND version
         uses: ./.github/actions/configure_byond_version
 
-      # @mod ADD END
+      # @mod ADDITION END
       - parallel:
         - name: Setup Bun
           uses: ./.github/actions/setup_bun
@@ -47,11 +47,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # @mod ADD START - Sets the BYOND version before the parallel steps. Both of them wrote to GITHUB_ENV at once, which sometimes failed the runner.
+      # @mod ADDITION START - Sets the BYOND version before the parallel steps. Both of them wrote to GITHUB_ENV at once, which sometimes failed the runner.
       - name: Configure BYOND version
         uses: ./.github/actions/configure_byond_version
 
-      # @mod ADD END
+      # @mod ADDITION END
       - parallel:
         - name: Setup Bun
           uses: ./.github/actions/setup_bun

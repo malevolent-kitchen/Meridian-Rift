@@ -36,11 +36,11 @@
 
 	var/mob/living/user = usr
 
-	// @mod ADD START
+	// @mod ADDITION START
 	var/obj/item/modular_computer/pda/contractor/uplink_computer = computer
 	if(!istype(uplink_computer))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 
 	switch(action)
 		if("PRG_contract-accept")
@@ -51,7 +51,7 @@
 			return TRUE
 
 		if("PRG_login")
-			/* // @mod REMOVE START
+			/* // @mod REMOVAL START
 			var/datum/antagonist/traitor/traitor_user = user.mind.has_antag_datum(/datum/antagonist/traitor)
 			if(!traitor_user)
 				error = "UNAUTHORIZED USER"
@@ -63,8 +63,8 @@
 				traitor_data.uplink_handler.contractor_hub.create_contracts(traitor_user.owner)
 				user.playsound_local(user, 'sound/music/antag/contractstartup.ogg', 100, FALSE)
 				program_open_overlay = "contractor-contractlist"
-			*/ // @mod REMOVE END
-			// @mod ADD START
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START
 			if(!user.mind.opposing_force)
 				var/datum/opposing_force/opposing_force = new(user.mind)
 				user.mind.opposing_force = opposing_force
@@ -87,7 +87,7 @@
 
 				program_open_overlay = "contractor-contractlist"
 				assigned = TRUE
-			// @mod ADD END
+			// @mod ADDITION END
 			return TRUE
 
 		if("PRG_call_extraction")
@@ -138,7 +138,7 @@
 		if("PRG_toggle_info")
 			info_screen = !info_screen
 			return TRUE
-		// @mod ADD START
+		// @mod ADDITION START
 		if ("buy_hub")
 			if (uplink_computer.opfor_data.mind_reference.current == user)
 				var/item = params["item"]
@@ -147,12 +147,12 @@
 						hub_item.handle_purchase(uplink_computer.opfor_data.contractor_hub, user)
 			else
 				error = "Invalid user... You weren't recognized as the user of this system."
-		// @mod ADD END
+		// @mod ADDITION END
 
 
 /datum/computer_file/program/contract_uplink/ui_data(mob/user)
 	var/list/data = list()
-	var/obj/item/modular_computer/pda/contractor/uplink_computer = computer // @mod ADD
+	var/obj/item/modular_computer/pda/contractor/uplink_computer = computer // @mod ADDITION
 
 	data["first_load"] = first_load
 	data["logged_in"] = uplink_computer?.opfor_data // @mod WAS: data["logged_in"] = !!traitor_data
@@ -166,7 +166,7 @@
 		update_computer_icon()
 		return data
 
-	var/datum/opposing_force/opfor_data = uplink_computer.opfor_data // @mod ADD
+	var/datum/opposing_force/opfor_data = uplink_computer.opfor_data // @mod ADDITION
 	data["ongoing_contract"] = !!opfor_data.contractor_hub.current_contract // @mod WAS: data["ongoing_contract"] = !!traitor_data.uplink_handler.contractor_hub.current_contract
 	if(opfor_data.contractor_hub.current_contract) // @mod WAS: if(traitor_data.uplink_handler.contractor_hub.current_contract)
 		program_open_overlay = "contractor-contract"
@@ -208,7 +208,7 @@
 			"status" = contract.status,
 			"message" = contract.wanted_message
 		))
-	// @mod ADD START
+	// @mod ADDITION START
 	data["contract_rep"] = opfor_data.contractor_hub.contract_rep
 	for (var/datum/contractor_item/hub_item in opfor_data.contractor_hub.hub_items)
 		data["contractor_hub_items"] += list(list(
@@ -218,7 +218,7 @@
 			"limited" = hub_item.limited,
 			"item_icon" = hub_item.item_icon
 		))
-	// @mod ADD END
+	// @mod ADDITION END
 
 	update_computer_icon()
 	return data

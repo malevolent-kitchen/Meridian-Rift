@@ -327,7 +327,7 @@
 		if(!locomotion)
 			final_product.set_lockcharge(TRUE)
 			to_chat(final_product, span_warning("Error: Servo motors unresponsive."))
-		final_product.equip_outfit_and_loadout(equipping_job = SSjob.get_job_type(/datum/job/cyborg)) // @mod ADD - Cyborg loadout hats
+		final_product.equip_outfit_and_loadout(equipping_job = SSjob.get_job_type(/datum/job/cyborg)) // @mod ADDITION - Cyborg loadout hats
 		return ITEM_INTERACT_SUCCESS
 
 

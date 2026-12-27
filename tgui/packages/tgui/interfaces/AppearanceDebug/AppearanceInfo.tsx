@@ -1,11 +1,11 @@
 import {
   Button,
-  // ByondUi, // @mod REMOVE - native UI menu avoidance
+  // ByondUi, // @mod REMOVAL - native UI menu avoidance
   LabeledList,
   Section,
   Tooltip,
 } from 'tgui-core/components';
-import { ByondUi } from '../../layouts/ByondUi'; // @mod ADD - native UI menu avoidance
+import { ByondUi } from '../../layouts/ByondUi'; // @mod ADDITION - native UI menu avoidance
 import { getReadableLayer, getReadablePlane } from '.';
 import { type Appearance, AppearanceType, DIR, MOUSE_OPACITY } from './types';
 import { useAppearanceDebugContext } from './useAppearanceDebug';

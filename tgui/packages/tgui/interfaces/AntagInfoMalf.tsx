@@ -4,7 +4,7 @@ import type { BooleanLike } from 'tgui-core/react';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
-import { Rules } from './AntagInfoRules'; // @mod ADD
+import { Rules } from './AntagInfoRules'; // @mod ADDITION
 import {
   type Objective,
   ObjectivePrintout,
@@ -67,7 +67,7 @@ function IntroductionSection(props) {
               />
             }
           />
-          <Rules /* @mod ADD */ />
+          <Rules /* @mod ADDITION */ />
         </Stack.Item>
       </Stack>
     </Section>
@@ -87,24 +87,24 @@ function FlavorSection(props) {
           mr={-0.8}
           mt={-0.5}
           icon="hammer"
-          /* // @mod REMOVE START - ORIGINAL TOOLTIP
+          /* // @mod REMOVAL START - ORIGINAL TOOLTIP
           tooltip="
             This is a gameplay suggestion for bored ais.
             You don't have to follow it, unless you want some
             ideas for how to spend the round."
-          */ // @mod REMOVE END
-         // @mod ADD START
+          */ // @mod REMOVAL END
+         // @mod ADDITION START
           tooltip={`
               Please refer to the 'Antagonist Policy' section of the wiki
               if you have any questions.`}
           tooltipPosition="bottom-start"
-        // @mod ADD END
-        /* // @mod REMOVE START - Remove button text to make it smaller, still has hammer icon
+        // @mod ADDITION END
+        /* // @mod REMOVAL START - Remove button text to make it smaller, still has hammer icon
         >
           Policy
         </Button>
-       */ // @mod REMOVE END
-        /> // @mod ADD
+       */ // @mod REMOVAL END
+        /> // @mod ADDITION
       }
     >
       <Stack vertical fill>

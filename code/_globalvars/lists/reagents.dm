@@ -38,7 +38,7 @@ GLOBAL_LIST_INIT(reagent_containers, list(
 	CAT_PATCHES = typecacheof(list(
 		/obj/item/reagent_containers/applicator/patch/style
 	)),
-	// @mod ADD START
+	// @mod ADDITION START
 	CAT_HYPOS = typecacheof(list(
 		/obj/item/reagent_containers/cup/vial/small/style,
 		/obj/item/reagent_containers/cup/vial/large/style,
@@ -49,7 +49,7 @@ GLOBAL_LIST_INIT(reagent_containers, list(
 		CAT_PEN_INJECTORS = typecacheof(list(
 		/obj/item/reagent_containers/hypospray/medipen/deforest/printable
 	)),
-	// @mod ADD END
+	// @mod ADDITION END
 ))
 
 /// list of all /datum/chemical_reaction datums indexed by their typepath. Use this for general lookup stuff
@@ -232,10 +232,10 @@ GLOBAL_LIST_INIT(stacked_metabolization_effect, init_chemical_side_effects())
 	var/list/name_to_reagent = list()
 	var/list/only_names = list()
 	for (var/datum/reagent/reagent as anything in GLOB.chemical_reagents_list)
-		// @mod ADD START
+		// @mod ADDITION START
 		if(initial(reagent.chemical_flags) & REAGENT_NEUROWARE)
 			continue
-		// @mod ADD END
+		// @mod ADDITION END
 		var/name = initial(reagent.name)
 		if (length(name))
 			name_to_reagent[name] = reagent

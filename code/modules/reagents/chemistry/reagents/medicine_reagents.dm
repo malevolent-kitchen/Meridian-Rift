@@ -1904,14 +1904,14 @@
 	if(!CAN_HAVE_BLOOD(affected_mob))
 		return
 
-	// @mod ADD START - Adds check for owner_flags
+	// @mod ADDITION START - Adds check for owner_flags
 	var/owner_flags
 	if (iscarbon(affected_mob))
 		var/mob/living/carbon/carbon_mob = affected_mob
 		owner_flags = carbon_mob.dna.species.reagent_flags
 	if (!isnull(owner_flags) && !(owner_flags & PROCESS_ORGANIC))
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	if(SPT_PROB(7.5, seconds_per_tick))
 		affected_mob.losebreath += rand(2, 4)
 		affected_mob.adjust_oxy_loss(METABOLIZE_FREE_CONSTANT(1) * rand(1, 3) * metabolization_ratio, updating_health = FALSE, required_biotype = affected_biotype)

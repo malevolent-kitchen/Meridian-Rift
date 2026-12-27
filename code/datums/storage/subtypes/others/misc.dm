@@ -27,7 +27,7 @@
 		/obj/item/cautery,
 		/obj/item/circular_saw,
 		/obj/item/clothing/mask/surgical,
-		/obj/item/clothing/suit/toggle/labcoat/nova/surgical_gown, // @mod ADD
+		/obj/item/clothing/suit/toggle/labcoat/nova/surgical_gown, // @mod ADDITION
 		/obj/item/hemostat,
 		/obj/item/razor,
 		/obj/item/reagent_containers/medigel/sterilizine,
@@ -238,11 +238,11 @@
 	. = ..()
 	set_holdable(
 		can_hold_list = list(
-			// @mod ADD START
+			// @mod ADDITION START
 			/obj/item/condom_pack,
 			/obj/item/gbp_punchcard,
 			/obj/item/disk/neuroware,
-			// @mod ADD END
+			// @mod ADDITION END
 			/obj/item/stack/spacecash,
 			/obj/item/holochip,
 			/obj/item/card,

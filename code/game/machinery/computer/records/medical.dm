@@ -55,7 +55,7 @@
 		records += list(list(
 			age = target.age,
 			blood_type = initial(target.blood_type:name),
-			chrono_age = target.chrono_age, // @mod ADD - Chronological age
+			chrono_age = target.chrono_age, // @mod ADDITION - Chronological age
 			crew_ref = REF(target),
 			dna = target.dna_string,
 			gender = target.gender,
@@ -70,10 +70,10 @@
 			rank = target.rank,
 			species = target.species,
 			trim = target.trim,
-			// @mod ADD START - Expanded records!
+			// @mod ADDITION START - Expanded records!
 			past_medical_records = target.past_medical_records,
 			past_general_records = target.past_general_records,
-			// @mod ADD END
+			// @mod ADDITION END
 		))
 
 	data["records"] = records
@@ -85,7 +85,7 @@
 	var/list/blood_type_strings = list()
 	data["min_age"] = AGE_MIN
 	data["max_age"] = AGE_MAX
-	data["max_chrono_age"] = AGE_CHRONO_MAX // @mod ADD - Chronological age
+	data["max_chrono_age"] = AGE_CHRONO_MAX // @mod ADDITION - Chronological age
 	data["physical_statuses"] = PHYSICAL_STATUSES
 	data["mental_statuses"] = MENTAL_STATUSES
 	for(var/datum/blood_type/blood_path as anything in get_roundstart_blood_types())
@@ -177,7 +177,7 @@
 		return FALSE
 
 	target.age = 18
-	target.chrono_age = 18 // @mod ADD - Chronological age
+	target.chrono_age = 18 // @mod ADDITION - Chronological age
 	target.blood_type = random_human_blood_type()
 	target.dna_string = "Unknown"
 	target.gender = "Unknown"

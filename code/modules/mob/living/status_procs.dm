@@ -436,15 +436,15 @@
 	AdjustStun(-6 SECONDS)
 	AdjustKnockdown(-6 SECONDS)
 	AdjustUnconscious(-6 SECONDS)
-	/* // @mod REMOVE START
+	/* // @mod REMOVAL START
 	AdjustSleeping(-100)
-	*/ // @mod REMOVE END
-	// @mod ADD START - Enhanced sleep
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Enhanced sleep
 	// Disables shaking awake if the mob used the sleep verb
 	var/datum/status_effect/incapacitating/sleeping/sleep_effect = IsSleeping()
 	if(sleep_effect && !sleep_effect.voluntary)
 		AdjustSleeping(-10 SECONDS)
-	// @mod ADD END
+	// @mod ADDITION END
 	AdjustParalyzed(-6 SECONDS)
 	AdjustImmobilized(-6 SECONDS)
 
@@ -512,13 +512,13 @@
  */
 /mob/living/proc/get_quirk_string(medical = FALSE, category = CAT_QUIRK_ALL, from_scan = FALSE)
 	var/list/dat = list()
-	// @mod ADD START
+	// @mod ADDITION START
 	// The health analyzer will first check if the target is a changeling, and if they are, load the quirks of the person they're disguising as.
 	var/target_quirks = quirks
 	var/datum/antagonist/changeling/target_changeling = mind?.has_antag_datum(/datum/antagonist/changeling)
 	if(target_changeling)
 		target_quirks = target_changeling.current_profile.quirks
-	// @mod ADD END
+	// @mod ADDITION END
 	for(var/datum/quirk/candidate as anything in target_quirks) // @mod WAS: for(var/datum/quirk/candidate as anything in quirks)
 		if(from_scan && (candidate.quirk_flags & QUIRK_HIDE_FROM_SCAN))
 			continue

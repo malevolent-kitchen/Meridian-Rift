@@ -21,10 +21,10 @@ type Department = {
 export const DEPARTMENT2COLOR: Record<string, Department> = {
   cargo: {
     color: 'brown',
-    /* // @mod REMOVE START
+    /* // @mod REMOVAL START
     trims: ['Bitrunner', 'Cargo Technician', 'Shaft Miner', 'Quartermaster'],
-    */ // @mod REMOVE END
-    // @mod ADD START
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     trims: [
       'Bitrunner',
       'Cargo Technician',
@@ -32,28 +32,28 @@ export const DEPARTMENT2COLOR: Record<string, Department> = {
       'Shaft Miner',
       'Quartermaster',
     ],
-    // @mod ADD END
+    // @mod ADDITION END
   },
   command: {
     color: 'blue',
-    /* // @mod REMOVE START
+    /* // @mod REMOVAL START
     trims: ['Captain', 'Head of Personnel'],
-    */ // @mod REMOVE END
-    // @mod ADD START
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     trims: [
       'Captain',
       'Head of Personnel',
       'Astraeus Federation Consultant',
       'Blueshield',
     ],
-    // @mod ADD END
+    // @mod ADDITION END
   },
   engineering: {
     color: 'orange',
-    /* // @mod REMOVE START
+    /* // @mod REMOVAL START
     trims: ['Atmospheric Technician', 'Chief Engineer', 'Station Engineer'],
-    */ // @mod REMOVE END
-    // @mod ADD START
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     trims: [
       'Atmospheric Technician',
       'Chief Engineer',
@@ -61,7 +61,7 @@ export const DEPARTMENT2COLOR: Record<string, Department> = {
       'Station Engineer',
       'Telecomms Specialist',
     ],
-    // @mod ADD END
+    // @mod ADDITION END
   },
   medical: {
     color: 'teal',
@@ -71,16 +71,16 @@ export const DEPARTMENT2COLOR: Record<string, Department> = {
       'Coroner',
       'Medical Doctor',
       'Paramedic',
-      'Orderly', // @mod ADD
-      'Virologist', // @mod ADD
+      'Orderly', // @mod ADDITION
+      'Virologist', // @mod ADDITION
     ],
   },
   science: {
     color: 'pink',
-    /* // @mod REMOVE START
+    /* // @mod REMOVAL START
     trims: ['Geneticist', 'Research Director', 'Roboticist', 'Scientist'],
-    */ // @mod REMOVE END
-    // @mod ADD START
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     trims: [
       'Geneticist',
       'Research Director',
@@ -88,14 +88,14 @@ export const DEPARTMENT2COLOR: Record<string, Department> = {
       'Science Guard',
       'Scientist',
     ],
-    // @mod ADD END
+    // @mod ADDITION END
   },
   security: {
     color: 'red',
-    /* // @mod REMOVE START
+    /* // @mod REMOVAL START
     trims: ['Detective', 'Head of Security', 'Security Officer', 'Warden'],
-    */ // @mod REMOVE END
-    // @mod ADD START
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     trims: [
       'Corrections Officer',
       'Detective',
@@ -103,7 +103,7 @@ export const DEPARTMENT2COLOR: Record<string, Department> = {
       'Security Officer',
       'Warden',
     ],
-    // @mod ADD END
+    // @mod ADDITION END
   },
   service: {
     color: 'green',
@@ -119,8 +119,8 @@ export const DEPARTMENT2COLOR: Record<string, Department> = {
       'Lawyer',
       'Mime',
       'Psychologist',
-      'Barber', // @mod ADD
-      'Service Guard', // @mod ADD
+      'Barber', // @mod ADDITION
+      'Service Guard', // @mod ADDITION
     ],
   },
 };

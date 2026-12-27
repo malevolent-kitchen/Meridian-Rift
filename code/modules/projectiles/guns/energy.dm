@@ -154,7 +154,7 @@
 		ammo_type[i] = shot
 	shot = ammo_type[select]
 	fire_sound = shot.fire_sound
-	fire_sound_volume = shot.fire_sound_volume // @mod ADD
+	fire_sound_volume = shot.fire_sound_volume // @mod ADDITION
 	fire_delay = shot.delay
 
 /obj/item/gun/energy/Destroy()
@@ -186,7 +186,7 @@
 		if(!chambered) //if empty chamber we try to charge a new shot
 			recharge_newshot(TRUE)
 		update_appearance()
-		SEND_SIGNAL(src, COMSIG_UPDATE_AMMO_HUD) // @mod ADD
+		SEND_SIGNAL(src, COMSIG_UPDATE_AMMO_HUD) // @mod ADDITION
 
 /obj/item/gun/energy/attack_self(mob/living/user as mob)
 	. = ..()
@@ -243,7 +243,7 @@
 		select = 1
 	var/obj/item/ammo_casing/energy/shot = ammo_type[select]
 	fire_sound = shot.fire_sound
-	fire_sound_volume = shot.fire_sound_volume // @mod ADD
+	fire_sound_volume = shot.fire_sound_volume // @mod ADDITION
 	fire_delay = shot.delay
 	if (shot.muzzle_flash_color)
 		set_light_color(shot.muzzle_flash_color)
@@ -296,11 +296,11 @@
 	if(shot_type_fluff_overlay)
 		. += "[icon_state]_[initial(shot.select_name)]_extra"
 
-	// @mod ADD START - labeled charge mode
+	// @mod ADDITION START - labeled charge mode
 	if(shaded_charge == SHADED_CHARGE_MODE_LABELED) // support a third shaded_charge state
 		. += "[icon_state]_[initial(shot.select_name)]_charge[ratio]"
 		return
-	// @mod ADD END
+	// @mod ADDITION END
 	if(shaded_charge)
 		. += "[icon_state]_charge[ratio]"
 		return

@@ -79,19 +79,19 @@
 
 /obj/structure/chair/atom_deconstruct(disassembled)
 	if(buildstacktype)
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		new buildstacktype(loc,buildstackamount)
-		*/ // @mod REMOVE END
-		// @mod ADD START - Some mapped chairs give no sheets back.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Some mapped chairs give no sheets back.
 		if(buildstackamount > 0)
 			new buildstacktype(loc, buildstackamount)
-		// @mod ADD END
+		// @mod ADDITION END
 	else
-		/* // @mod REMOVE START
+		/* // @mod REMOVAL START
 		for(var/datum/material/mat as anything in custom_materials)
 			new mat.sheet_type(loc, FLOOR(custom_materials[mat] / SHEET_MATERIAL_AMOUNT, 1))
-		*/ // @mod REMOVE END
-		drop_custom_materials() // @mod ADD - Some materials only have an ore type.
+		*/ // @mod REMOVAL END
+		drop_custom_materials() // @mod ADDITION - Some materials only have an ore type.
 
 /obj/structure/chair/attack_paw(mob/user, list/modifiers)
 	return attack_hand(user, modifiers)
@@ -170,12 +170,12 @@
 /obj/structure/chair/post_buckle_mob(mob/living/M)
 	. = ..()
 	handle_layer()
-	// @mod ADD START
+	// @mod ADDITION START
 	if(HAS_TRAIT(M, TRAIT_OVERSIZED))
 		visible_message(span_warning("[src] buckles under the weight of [M] causing it to break!"))
 		playsound(src, 'modular_nova/modules/oversized/sound/chair_break.ogg', 70, TRUE)
 		deconstruct()
-	// @mod ADD END
+	// @mod ADDITION END
 	if (has_armrest)
 		update_appearance()
 
