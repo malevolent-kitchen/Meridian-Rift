@@ -1929,19 +1929,19 @@ TREK
 	json_config = 'modular_nova/modules/GAGS/json_configs/shoes/boots/boots_worn.json'
 
 /datum/greyscale_config/boots/worn/digi
-	name = "Colorable Boots (Worn, Digi)" // APHELION EDIT ADDITION
+	name = "Colorable Boots (Worn, Digi)"
 	icon_file = 'modular_nova/modules/GAGS/icons/shoes/shoes_digi.dmi'
 
 /datum/greyscale_config/boots/worn/teshari
-	name = "Colorable Boots (Worn, Teshari)" // APHELION EDIT ADDITION
+	name = "Colorable Boots (Worn, Teshari)"
 	icon_file = 'modular_nova/modules/GAGS/icons/shoes/shoes_teshari.dmi'
 
 /datum/greyscale_config/boots/worn/newvox
-	name = "Colorable Boots (Worn, Vox Primalis)" // APHELION EDIT ADDITION
+	name = "Colorable Boots (Worn, Vox Primalis)"
 	icon_file = 'modular_nova/modules/GAGS/icons/shoes/shoes_newvox.dmi'
 
 /datum/greyscale_config/boots/worn/oldvox
-	name = "Colorable Boots (Worn, Vox)" // APHELION EDIT ADDITION
+	name = "Colorable Boots (Worn, Vox)"
 	icon_file = 'modular_nova/master_files/icons/mob/clothing/species/vox/feet.dmi'
 	json_config = 'modular_nova/modules/GAGS/json_configs/vox_boots.json'
 

@@ -19,7 +19,9 @@
 		target.name = clearing ? initial(target.name) : (skin_name || initial(target.name))
 		if(clothes?.damage_prefix)
 			target.name = "[clothes.damage_prefix][target.name]"
-		SEND_SIGNAL(target, COMSIG_ATOM_SKIN_NAME_CHANGED)
+		if(HAS_TRAIT(target, TRAIT_HAS_LABEL))
+			for(var/datum/component/sticker/sticker as anything in target.GetComponents(/datum/component/sticker))
+				astype(sticker.our_sticker, /obj/item/label)?.apply_label()
 	if((skin_desc || (reset_missing && !clearing)) && !HAS_TRAIT(target, TRAIT_CUSTOM_DESCRIPTION))
 		target.desc = clearing ? initial(target.desc) : (skin_desc || initial(target.desc))
 

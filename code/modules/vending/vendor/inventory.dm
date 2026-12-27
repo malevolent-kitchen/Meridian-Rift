@@ -202,8 +202,11 @@
 		flick(icon_vend, src)
 
 	// Always give out free returned stuff first, e.g. to avoid walling a traitor objective in a bag behind paid items
-	var/dispense_returned = LAZYLEN(item_record.returned_products) // APHELION EDIT ADDITION
-	var/obj/item/vended_item = dispense(item_record, get_turf(src), dispense_returned = dispense_returned) // APHELION EDIT CHANGE
+	// var/obj/item/vended_item = dispense(item_record, get_turf(src), dispense_returned = LAZYLEN(item_record.returned_products)) // APHELION EDIT REMOVAL
+	// APHELION EDIT ADDITION START
+	var/dispense_returned = LAZYLEN(item_record.returned_products)
+	var/obj/item/vended_item = dispense(item_record, get_turf(src), dispense_returned = dispense_returned)
+	// APHELION EDIT ADDITION END
 	if(!vended_item)
 		return
 

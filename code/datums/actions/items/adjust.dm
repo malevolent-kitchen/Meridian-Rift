@@ -3,7 +3,11 @@
 
 /datum/action/item_action/adjust/New(Target)
 	..()
-	// APHELION EDIT CHANGE START
+	/* APHELION EDIT REMOVAL START
+	var/obj/item/item_target = target
+	name = "Adjust [item_target.name]"
+	*/ // APHELION EDIT REMOVAL END
+	// APHELION EDIT ADDITION START
 	RegisterSignals(target, list(
 		SIGNAL_ADDTRAIT(TRAIT_HAS_LABEL),
 		SIGNAL_REMOVETRAIT(TRAIT_HAS_LABEL),
@@ -16,7 +20,7 @@
 	SIGNAL_HANDLER
 	name = "Adjust [source.name]"
 	build_all_button_icons(UPDATE_BUTTON_NAME)
-// APHELION EDIT CHANGE END
+// APHELION EDIT ADDITION END
 
 /datum/action/item_action/adjust/do_effect(trigger_flags)
 	if(!isclothing(target))

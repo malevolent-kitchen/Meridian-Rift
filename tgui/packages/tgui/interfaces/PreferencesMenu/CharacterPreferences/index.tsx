@@ -162,7 +162,7 @@ export function CharacterPreferenceWindow(props: {
       break;
 
     case Page.Loadout:
-      pageContents = <LoadoutPage key={data.active_slot} />; // APHELION EDIT CHANGE - Close item and preset dialogs on a character switch.
+      pageContents = <LoadoutPage key={data.active_slot} />; // APHELION EDIT CHANGE - ORIGINAL: pageContents = <LoadoutPage />;
       break;
     // NOVA EDIT ADDITION START
     case Page.Limbs:

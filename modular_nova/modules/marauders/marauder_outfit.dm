@@ -64,20 +64,18 @@
 				var/obj/item/clothing/item_to_give = new item(src)
 				worn_items["[slot_flag]"] = item_to_give
 				//apply the custom details
-				// APHELION EDIT ADDITION START - Apply the saved style before its colors.
 				var/datum/loadout_item/loadout_item = GLOB.all_loadout_datums[item]
 				if(ispath(loadout_item.reskin_datum, /datum/atom_skin/garment))
 					loadout_item.on_equip_item(item_to_give, item_details, client_to_read.mob, visuals_only = TRUE)
-				else if(item_details[INFO_GREYSCALE]) // APHELION EDIT CHANGE - ORIGINAL: if(item_details[INFO_GREYSCALE])
+				else if(item_details[INFO_GREYSCALE])
 					item_to_give.set_greyscale(item_details[INFO_GREYSCALE])
-				// APHELION EDIT ADDITION END
 				if(item_details[INFO_NAMED])
 					item_to_give.name = trim(item_details[INFO_NAMED], PREVENT_CHARACTER_TRIM_LOSS(MAX_NAME_LEN))
 					ADD_TRAIT(item_to_give, TRAIT_WAS_RENAMED, "Loadout")
 					item_to_give.on_loadout_custom_named()
 				if(item_details[INFO_DESCRIBED])
 					item_to_give.desc = item_details[INFO_DESCRIBED]
-					ADD_TRAIT(item_to_give, TRAIT_CUSTOM_DESCRIPTION, "Loadout") // APHELION EDIT CHANGE
+					ADD_TRAIT(item_to_give, TRAIT_CUSTOM_DESCRIPTION, "Loadout")
 					item_to_give.on_loadout_custom_described()
 				starting_items -= item
 				break

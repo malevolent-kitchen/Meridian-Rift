@@ -101,8 +101,9 @@
 	if(menu && greyscale_slot != preferences.default_slot)
 		force_close_greyscale_menu()
 	return menu
-
+// APHELION EDIT ADDITION END
 /datum/preference_middleware/loadout/proc/register_greyscale_menu(datum/greyscale_modify_menu/open_menu)
+	// APHELION EDIT ADDITION START
 	greyscale_slot = preferences.default_slot
 	open_menu.RegisterSignal(preferences.character_preview_view, COMSIG_QDELETING, TYPE_PROC_REF(/datum, selfdelete))
 	// APHELION EDIT ADDITION END

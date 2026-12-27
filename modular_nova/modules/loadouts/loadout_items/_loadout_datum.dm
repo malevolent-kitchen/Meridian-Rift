@@ -194,4 +194,4 @@
 
 /// Sets the description of the item.
 /datum/loadout_item/proc/set_description(datum/preference_middleware/loadout/manager, mob/user)
-	return set_custom_text(manager, user, INFO_DESCRIBED, MAX_DESC_LEN) // APHELION EDIT CHANGE
+	return set_custom_text(manager, user, INFO_DESCRIBED, MAX_DESC_LEN)

@@ -39,8 +39,6 @@
 	#define COMSIG_ATOM_NO_UPDATE_ICON UPDATE_ICON
 ///from base of [/atom/proc/update_name]: (updates)
 #define COMSIG_ATOM_UPDATE_NAME "atom_update_name"
-/// Sent after a skin replaces the name, before the item refreshes its appearance.
-#define COMSIG_ATOM_SKIN_NAME_CHANGED "atom_skin_name_changed" // APHELION EDIT ADDITION
 ///from base of [/atom/proc/update_desc]: (updates)
 #define COMSIG_ATOM_UPDATE_DESC "atom_update_desc"
 ///from base of [/atom/update_icon]: ()

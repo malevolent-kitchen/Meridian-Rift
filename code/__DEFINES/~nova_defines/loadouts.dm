@@ -16,8 +16,7 @@
 
 /// Used to set custom descriptions.
 #define INFO_DESCRIBED "description"
-
-#define HAS_CUSTOM_LOADOUT_TEXT(item) (HAS_TRAIT_FROM(item, TRAIT_WAS_RENAMED, "Loadout") || HAS_TRAIT_FROM(item, TRAIT_CUSTOM_DESCRIPTION, "Loadout")) // APHELION EDIT ADDITION
+#define HAS_CUSTOM_LOADOUT_TEXT(item) (HAS_TRAIT_FROM(item, TRAIT_WAS_RENAMED, "Loadout") || HAS_TRAIT_FROM(item, TRAIT_CUSTOM_DESCRIPTION, "Loadout"))
 
 /// Max amonut of misc / backpack items that are allowed.
 #define MAX_ALLOWED_MISC_ITEMS 3

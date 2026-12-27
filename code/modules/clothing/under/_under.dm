@@ -26,8 +26,10 @@
 	var/adjusted = NORMAL_STYLE
 	/// For adjusted/rolled-down jumpsuits. FALSE = exposes chest and arms, TRUE = exposes arms only
 	var/alt_covers_chest = FALSE
+	// APHELION EDIT ADDITION START
 	/// Coverage to restore when the uniform is rolled back up.
-	var/rolled_down_coverage = NONE // APHELION EDIT ADDITION
+	var/rolled_down_coverage = NONE
+	// APHELION EDIT ADDITION END
 	/// The variable containing the flags for how the woman uniform cropping is supposed to interact with the sprite.
 	var/female_sprite_flags = FEMALE_UNIFORM_FULL
 
@@ -608,7 +610,6 @@ GAME_VERB_SRC(/obj/item/clothing/under, jumpsuit_adjust, usr, "Adjust Jumpsuit S
 		added_coverage &= ~(CHEST | ARMS)
 	return ..(added_coverage)
 // APHELION EDIT ADDITION END
-
 /obj/item/clothing/under/can_use(mob/user)
 	if(ismob(user) && !user.can_perform_action(src, NEED_DEXTERITY|NEED_HANDS|ALLOW_RESTING))
 		return FALSE

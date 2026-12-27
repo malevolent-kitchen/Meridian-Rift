@@ -5,7 +5,7 @@
 		return
 	if(href_list["loadout_examine"])
 		var/obj/item/examined_atom = locate(href_list["loadout_examine"])
-		if(!istype(examined_atom) || !HAS_CUSTOM_LOADOUT_TEXT(examined_atom)) // APHELION EDIT CHANGE
+		if(!istype(examined_atom) || !HAS_CUSTOM_LOADOUT_TEXT(examined_atom))
 			return
 		run_examinate(examined_atom)
 

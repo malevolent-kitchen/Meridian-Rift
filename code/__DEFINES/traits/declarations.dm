@@ -642,8 +642,10 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 
 /// Trait that tracks if something has been renamed. Typically holds a REF() to the object itself (AKA src) for wide addition/removal.
 #define TRAIT_WAS_RENAMED "was_renamed"
+// APHELION EDIT ADDITION START
 /// A custom loadout description is independent of the item's name.
-#define TRAIT_CUSTOM_DESCRIPTION "custom_description" // APHELION EDIT ADDITION
+#define TRAIT_CUSTOM_DESCRIPTION "custom_description"
+// APHELION EDIT ADDITION END
 
 /// When someone with this trait fires a ranged weapon, their fire delays and click cooldowns are halved
 #define TRAIT_DOUBLE_TAP "double_tap"

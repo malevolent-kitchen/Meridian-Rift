@@ -127,10 +127,14 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 
 /// Opens up the GAGS editing menu.
 /datum/loadout_item/proc/set_item_color(datum/preference_middleware/loadout/manager, mob/user)
-	var/list/loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
-	if(manager.current_greyscale_menu() || !loadout?[item_path]) // APHELION EDIT CHANGE - Check the entry that owns the editor.
+	if(manager.current_greyscale_menu()) // APHELION EDIT CHANGE - ORIGINAL: if(manager.menu)
 		return FALSE
 
+	var/list/loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
+	// APHELION EDIT ADDITION START
+	if(!loadout?[item_path])
+		return FALSE
+	// APHELION EDIT ADDITION END
 	var/list/allowed_configs = list()
 	if(initial(item_path.greyscale_config))
 		allowed_configs += "[initial(item_path.greyscale_config)]"
@@ -161,10 +165,8 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 		CRASH("set_slot_greyscale called without a greyscale menu!")
 
 	var/list/loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
-	// APHELION EDIT ADDITION START - A different preset or character can contain the same item.
-	if(manager.current_greyscale_menu() != open_menu || !loadout?[item_path])
+	if(manager.current_greyscale_menu() != open_menu || !loadout?[item_path]) // APHELION EDIT CHANGE - ORIGINAL: if(!loadout?[item_path])
 		return FALSE
-	// APHELION EDIT ADDITION END
 
 	var/list/colors = open_menu.split_colors
 	if(!colors)
@@ -176,7 +178,31 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 
 /// Sets the name of the item.
 /datum/loadout_item/proc/set_name(datum/preference_middleware/loadout/manager, mob/user)
-	return set_custom_text(manager, user, INFO_NAMED, MAX_NAME_LEN) // APHELION EDIT CHANGE
+	/* APHELION EDIT REMOVAL START
+	var/list/loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
+	var/input_name = tgui_input_text(
+		user = user,
+		message = "What name do you want to give the [name]? Leave blank to clear.",
+		title = "[name] name",
+		default = loadout?[item_path]?[INFO_NAMED], // plop in existing name (if any)
+		max_length = MAX_NAME_LEN,
+	)
+	if(QDELETED(src) || QDELETED(user) || QDELETED(manager) || QDELETED(manager.preferences))
+		return FALSE
+
+	loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: loadout = manager.preferences.read_preference(/datum/preference/loadout) // Make sure no shenanigans happened
+	if(!loadout?[item_path])
+		return FALSE
+
+	if(input_name)
+		loadout[item_path][INFO_NAMED] = input_name
+	else if(input_name == "")
+		loadout[item_path] -= INFO_NAMED
+
+	manager.save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: manager.preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
+	return TRUE // NOVA EDIT - Temp fix to loadout UI issue while waiting on upstream fix - ORIGINAL: return FALSE // no update needed
+	*/ // APHELION EDIT REMOVAL END
+	return set_custom_text(manager, user, INFO_NAMED, MAX_NAME_LEN) // APHELION EDIT ADDITION
 
 /// Used for reskinning an item to an alt skin.
 /datum/loadout_item/proc/set_skin(datum/preference_middleware/loadout/manager, mob/user, params)
@@ -269,16 +295,21 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 		equipped_item.on_loadout_custom_named()
 	if((loadout_flags & LOADOUT_FLAG_ALLOW_NAMING) && item_details?[INFO_DESCRIBED] && !visuals_only)
 		equipped_item.desc = item_details[INFO_DESCRIBED]
-		ADD_TRAIT(equipped_item, TRAIT_CUSTOM_DESCRIPTION, "Loadout") // APHELION EDIT CHANGE
+		ADD_TRAIT(equipped_item, TRAIT_CUSTOM_DESCRIPTION, "Loadout")
 		equipped_item.on_loadout_custom_described()
 
 	// NOVA EDIT ADDITION END
 	if(reskin_datum && item_details?[INFO_RESKIN])
 		var/skin_chosen = item_details[INFO_RESKIN]
+		// var/list/atom_skins = get_atom_skins() // APHELION EDIT REMOVAL
 		for(var/datum/atom_skin/skin_path as anything in valid_subtypesof(reskin_datum))
 			if(format_text(skin_path::preview_name) != skin_chosen && format_text(skin_path::new_name) != skin_chosen)
 				continue
-			// APHELION EDIT CHANGE START - Keep the active garment style available when the item is returned.
+			/* APHELION EDIT REMOVAL START
+			var/datum/atom_skin/skin_instance = atom_skins[skin_path]
+			skin_instance.apply(equipped_item)
+			*/ // APHELION EDIT REMOVAL END
+			// APHELION EDIT ADDITION START
 			var/datum/component/reskinable_item/menu = equipped_item.get_garment_menu()
 			if(menu)
 				menu.set_skin_by_name(skin_path::preview_name)
@@ -286,7 +317,7 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 				var/datum/atom_skin/skin_instance = get_atom_skins()[skin_path]
 				skin_instance.apply(equipped_item)
 				SEND_SIGNAL(equipped_item, COMSIG_OBJ_RESKIN, skin_path::preview_name)
-			// APHELION EDIT CHANGE END
+			// APHELION EDIT ADDITION END
 			if(istype(equipped_item, /obj/item/clothing/accessory))
 				// Snowflake handing for accessories, because we need to update the thing it's attached to instead
 				if(isclothing(equipped_item.loc))
