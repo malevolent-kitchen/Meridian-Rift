@@ -1206,7 +1206,7 @@ behaviour in DreamSeeker when changing those paths.
 ### TG Proc/File Changes:
 
 These are the core hooks this module needs. Existing-file edits use
-`APHELION EDIT` markers with their original code retained. New UI files start with
+`@mod` markers with their original code retained. New UI files start with
 `// THIS IS AN APHELION UI FILE`.
 
 | File | Procs or declarations changed |

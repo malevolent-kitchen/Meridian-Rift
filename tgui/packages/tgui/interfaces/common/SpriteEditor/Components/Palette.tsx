@@ -33,7 +33,7 @@ export const Palette = (props: PaletteProps) => {
   return (
     <Section title="Palette">
       <Stack {...rest} style={{ ...style, flexWrap: 'wrap', gap: '0.5rem' }}>
-        {/* // APHELION EDIT REMOVAL START
+        {/* // @mod REMOVE START
         {colors.map((color, i) => (
           <Stack.Item key={i} m={0}>
             <Button
@@ -60,8 +60,8 @@ export const Palette = (props: PaletteProps) => {
             />
           </Stack.Item>
         ))}
-        // APHELION EDIT REMOVAL END */}
-        {/* APHELION EDIT ADDITION START */}
+        // @mod REMOVE END */}
+        {/* @mod ADD START */}
         {colors.map((color, i) => {
           const displayColor = colorToCssString(color);
           return (
@@ -94,7 +94,7 @@ export const Palette = (props: PaletteProps) => {
             </Stack.Item>
           );
         })}
-        {/* APHELION EDIT ADDITION END */}
+        {/* @mod ADD END */}
         {maxColors > 1 && (
           <Stack.Item m={0}>
             <Button

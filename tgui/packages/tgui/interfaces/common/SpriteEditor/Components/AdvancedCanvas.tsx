@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'; // APHELION EDIT CHANGE - ORIGINAL: import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'; // @mod WAS: import { useLayoutEffect, useRef, useState } from 'react';
 import transparency_checkerboard from 'tgui/assets/transparency_checkerboard.svg';
 import {
   type BooleanStyleMap,
@@ -6,7 +6,7 @@ import {
   type StringStyleMap,
 } from 'tgui-core/ui';
 import { colorToCssString } from '../colorSpaces';
-import { getShadedAreas, type ShadeRenderer } from '../drawBounds'; // APHELION EDIT ADDITION
+import { getShadedAreas, type ShadeRenderer } from '../drawBounds'; // @mod ADD
 import { useClickAndDragEventHandler, useDimensions } from '../helpers';
 import type {
   BorderStyleProps,
@@ -14,11 +14,11 @@ import type {
   IncludeOrOmitEntireType,
   InlineStyle,
   Layer,
-  SelectionBounds, // APHELION EDIT ADDITION
-  SelectionMask, // APHELION EDIT ADDITION
+  SelectionBounds, // @mod ADD
+  SelectionMask, // @mod ADD
   StringLayer,
 } from '../Types/types';
-import { SelectionOutline } from './SelectionOutline'; // APHELION EDIT ADDITION
+import { SelectionOutline } from './SelectionOutline'; // @mod ADD
 
 type AdvancedCanvasMouseEventHandler = (
   event: MouseEvent,
@@ -43,15 +43,15 @@ export type AdvancedCanvasPropsBase = {
   showGrid?: boolean;
   border?: BorderStyleProps;
   background?: string | string[];
-  backgroundImage?: CanvasImageSource; // APHELION EDIT ADDITION
+  backgroundImage?: CanvasImageSource; // @mod ADD
   backdropColor?: string;
-  drawBounds?: [number, number, number, number]; // APHELION EDIT ADDITION
-  drawMask?: string[]; // APHELION EDIT ADDITION
-  selectionBounds?: SelectionBounds; // APHELION EDIT ADDITION
-  selectionMask?: SelectionMask; // APHELION EDIT ADDITION
-  shade?: ShadeRenderer; // APHELION EDIT ADDITION
-  overlay?: (canvasWidth: number, canvasHeight: number) => React.ReactNode; // APHELION EDIT ADDITION
-  pixelColor?: (pixel: string) => string; // APHELION EDIT ADDITION - the colour a pixel is drawn in, when not its own
+  drawBounds?: [number, number, number, number]; // @mod ADD
+  drawMask?: string[]; // @mod ADD
+  selectionBounds?: SelectionBounds; // @mod ADD
+  selectionMask?: SelectionMask; // @mod ADD
+  shade?: ShadeRenderer; // @mod ADD
+  overlay?: (canvasWidth: number, canvasHeight: number) => React.ReactNode; // @mod ADD
+  pixelColor?: (pixel: string) => string; // @mod ADD - the colour a pixel is drawn in, when not its own
 } & Partial<BooleanStyleMap & StringStyleMap & InlineStyle>;
 
 type AdvancedCanvasProps = IncludeOrOmitEntireType<
@@ -91,21 +91,21 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
     showGrid,
     border: borderProps,
     background,
-    backgroundImage, // APHELION EDIT ADDITION
+    backgroundImage, // @mod ADD
     backdropColor,
-    drawBounds, // APHELION EDIT ADDITION
-    drawMask, // APHELION EDIT ADDITION
-    selectionBounds, // APHELION EDIT ADDITION
-    selectionMask, // APHELION EDIT ADDITION
-    shade, // APHELION EDIT ADDITION
-    overlay, // APHELION EDIT ADDITION
-    pixelColor, // APHELION EDIT ADDITION
+    drawBounds, // @mod ADD
+    drawMask, // @mod ADD
+    selectionBounds, // @mod ADD
+    selectionMask, // @mod ADD
+    shade, // @mod ADD
+    overlay, // @mod ADD
+    pixelColor, // @mod ADD
     ...rest
   } = extractBaseProps(props);
   const { onClick } = propsHaveClickHandler(props) ? props : {};
   const imageHeight = data.length;
   const imageWidth = data.at(0)?.length ?? 0;
-  // APHELION EDIT ADDITION START
+  // @mod ADD START
   const shadedAreas = useMemo(
     () => getShadedAreas(imageWidth, imageHeight, drawBounds, drawMask),
     [
@@ -115,14 +115,14 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
       JSON.stringify(drawMask),
     ],
   );
-  // APHELION EDIT ADDITION END
+  // @mod ADD END
   const parentRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [parentWidth, parentHeight] = useDimensions(parentRef);
   const [[canvasWidth, canvasHeight], setCanvasDimensions] = useState<
     [number, number]
   >([0, 0]);
-  /* // APHELION EDIT REMOVAL START
+  /* // @mod REMOVE START
   const mouseDownHandler = propsHaveClickAndDragHandlers(props)
     ? useClickAndDragEventHandler(
         canvasRef,
@@ -131,8 +131,8 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
         props.onMouseUp,
       )
     : undefined;
-  */ // APHELION EDIT REMOVAL END
-  // APHELION EDIT ADDITION START - call the lifecycle hook in every render mode.
+  */ // @mod REMOVE END
+  // @mod ADD START - call the lifecycle hook in every render mode.
   const drag = propsHaveClickAndDragHandlers(props) ? props : undefined;
   const dragHandler = useClickAndDragEventHandler(
     canvasRef,
@@ -141,7 +141,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
     drag?.onMouseUp,
   );
   const mouseDownHandler = drag && dragHandler;
-  // APHELION EDIT ADDITION END
+  // @mod ADD END
   useLayoutEffect(() => {
     const parent = parentRef.current;
     if (!parent) return;
@@ -163,28 +163,28 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
     const scalingFactor = canvasWidth / imageWidth;
     const context = canvas.getContext('2d')!;
     context.clearRect(0, 0, canvasWidth, canvasHeight);
-    // APHELION EDIT ADDITION START
+    // @mod ADD START
     if (backgroundImage) {
       context.imageSmoothingEnabled = false;
       context.drawImage(backgroundImage, 0, 0, canvasWidth, canvasHeight);
     }
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     if (backdropColor) {
       context.fillStyle = backdropColor;
       context.fillRect(0, 0, canvasWidth, canvasHeight);
     }
     data.forEach((row: string[] | EditorColor[], y) => {
       row.forEach((pixel: string | EditorColor, x) => {
-        /* // APHELION EDIT REMOVAL START
+        /* // @mod REMOVE START
         context.fillStyle =
           typeof pixel === 'string' ? pixel : colorToCssString(pixel);
-        */ // APHELION EDIT REMOVAL END
-        // APHELION EDIT ADDITION START
+        */ // @mod REMOVE END
+        // @mod ADD START
         context.fillStyle =
           typeof pixel === 'string'
             ? (pixelColor?.(pixel) ?? pixel)
             : colorToCssString(pixel);
-        // APHELION EDIT ADDITION END
+        // @mod ADD END
         context.fillRect(
           x * scalingFactor,
           y * scalingFactor,
@@ -193,7 +193,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
         );
       });
     });
-    // APHELION EDIT ADDITION START
+    // @mod ADD START
     if (shadedAreas.length) {
       if (shade) {
         shade(context, shadedAreas, scalingFactor);
@@ -209,7 +209,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
         }
       }
     }
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     if (showGrid && scalingFactor >= 5) {
       context.beginPath();
       context.strokeStyle = 'black';
@@ -231,12 +231,12 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
     canvasRef,
     showGrid,
     backdropColor,
-    // APHELION EDIT ADDITION START
+    // @mod ADD START
     backgroundImage,
     shadedAreas,
     shade,
     pixelColor,
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
   ]);
   return (
     <div
@@ -248,7 +248,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
         verticalAlign: 'middle',
       })}
     >
-      {/* APHELION EDIT ADDITION START */}
+      {/* @mod ADD START */}
       <div
         style={{
           position: 'relative',
@@ -257,7 +257,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
           height: canvasHeight,
         }}
       >
-        {/* APHELION EDIT ADDITION END */}
+        {/* @mod ADD END */}
         <canvas
           width={canvasWidth}
           height={canvasHeight}
@@ -273,18 +273,18 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
                   : []),
               `url(${transparency_checkerboard})`,
             ].join(','),
-            // APHELION EDIT ADDITION START
+            // @mod ADD START
             backgroundSize:
               background || backgroundImage ? '100% 100%' : undefined,
             backgroundRepeat:
               background || backgroundImage ? 'no-repeat' : undefined,
             imageRendering: 'pixelated',
-            // APHELION EDIT ADDITION END
+            // @mod ADD END
             outline: '2px solid black',
             ...borderProps,
           }}
         />
-        {/* APHELION EDIT ADDITION START */}
+        {/* @mod ADD START */}
         {selectionBounds && (
           <SelectionOutline
             bounds={selectionBounds}
@@ -295,7 +295,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
         )}
         {overlay?.(canvasWidth, canvasHeight)}
       </div>
-      {/* APHELION EDIT ADDITION END */}
+      {/* @mod ADD END */}
     </div>
   );
 };

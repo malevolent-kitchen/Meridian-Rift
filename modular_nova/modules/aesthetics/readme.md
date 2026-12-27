@@ -21,7 +21,7 @@ Good examples of what belongs in here (all of which are actually in here):
 
 ### TG Proc Changes:
 
-- All TG file changes should be tagged with "NOVA EDIT (ADDITION/REMOVAL) - AESTHETICS"
+- Tag changes to TG files with `@mod` and the module name, for example `// @mod ADD - AESTHETICS`.
 
 - /obj/machinery/cell_charger/update_overlays()
 - /obj/machinery/computer/ui_interact(mob/user, datum/tgui/ui)

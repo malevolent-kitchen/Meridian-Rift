@@ -3,7 +3,7 @@
 	plural_form = "Mothmen"
 	id = SPECIES_MOTH
 	inherent_biotypes = MOB_ORGANIC|MOB_HUMANOID|MOB_BUG
-	/* NOVA EDIT REMOVAL START - Customization
+	/* // @mod REMOVE START - Customization
 	body_markings = list(
 		/datum/bodypart_overlay/simple/body_marking/moth = SPRITE_ACCESSORY_NONE,
 	)
@@ -11,7 +11,7 @@
 		/obj/item/organ/wings/moth = "Plain",
 		/obj/item/organ/antennae = "Plain",
 	)
-	*/ // NOVA EDIT REMOVAL END
+	*/ // @mod REMOVE END
 	inherent_traits = list(
 		TRAIT_CLOTH_EATER, //So that moths can still eat cloth even if their stomach is augmented
 	)

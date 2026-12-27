@@ -20,9 +20,15 @@
 
 /datum/element/give_turf_traits/Detach(atom/movable/source)
 	UnregisterSignal(source, COMSIG_MOVABLE_MOVED)
-	var/atom/location = source.get_loc_before_move() // APHELION EDIT ADDITION
-	if(isturf(location)) // APHELION EDIT CHANGE - ORIGINAL: if(isturf(source.loc))
-		remove_from_occupied_turfs(location, source) // APHELION EDIT CHANGE - ORIGINAL: remove_from_occupied_turfs(source.loc, source)
+	var/atom/location = source.get_loc_before_move() // @mod ADD
+	/* // @mod REMOVE START
+	if(isturf(source.loc))
+		remove_from_occupied_turfs(source.loc, source)
+	*/ // @mod REMOVE END
+	// @mod ADD START
+	if(isturf(location))
+		remove_from_occupied_turfs(location, source)
+	// @mod ADD END
 	return ..()
 
 /// Removes the trait from the old turf and adds it to the new one.

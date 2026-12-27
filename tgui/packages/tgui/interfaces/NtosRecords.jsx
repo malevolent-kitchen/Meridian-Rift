@@ -46,10 +46,10 @@ export const NtosRecords = (props) => {
                       ' ' +
                       record.age +
                       ' ' +
-                      /* NOVA EDIT ADDITION BEGIN - Chronological age */
+                      /* @mod ADD START - Chronological age */
                       record.chrono_age +
                       ' ' +
-                      /* NOVA EDIT ADDITION END */
+                      /* @mod ADD END */
                       record.fingerprint,
                   )
                 )
@@ -66,14 +66,13 @@ export const NtosRecords = (props) => {
               <br />
               Gender: {record.gender}
               <br />
-              {/* NOVA EDIT CHANGE - Chronological age, ORIGINAL: Age: {record.age} */}
+              {/* @mod WAS - Chronological age: Age: {record.age} */}
               Physical Age: {record.age}
-              {/* NOVA EDIT CHANGE END */}
               <br />
-              {/* NOVA EDIT ADDITION BEGIN - Chronological age */}
+              {/* @mod ADD START - Chronological age */}
               Chronological Age: {record.chrono_age}
               <br />
-              {/* NOVA EDIT ADDITION END */}
+              {/* @mod ADD END */}
               Fingerprint Hash: {record.fingerprint}
               <br />
               <br />
@@ -104,12 +103,12 @@ export const NtosRecords = (props) => {
                 {record.name}
               </Box>
               <br />
-              {/* NOVA EDIT ADDITION BEGIN - Chronological age */}
+              {/* @mod ADD START - Chronological age */}
               Physical Age: {record.age}
               <br />
               Chronological Age: {record.chrono_age}
               <br />
-              {/* NOVA EDIT ADDITION END */}
+              {/* @mod ADD END */}
               Bloodtype: {record.bloodtype}
               <br />
               Minor Disabilities:

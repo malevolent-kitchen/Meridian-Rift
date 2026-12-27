@@ -1,7 +1,7 @@
 /datum/unit_test/borg_tools
 	priority = TEST_LONGER
 	var/oldturftype
-	var/old_baseturfs // APHELION EDIT ADDITION - Restore the floor stack after placing the tile and wall
+	var/old_baseturfs // @mod ADD - Restore the floor stack after placing the tile and wall
 	var/turf/targetturf
 
 /datum/unit_test/borg_tools/Run()
@@ -9,16 +9,16 @@
 	ourborg.model.transform_to(/obj/item/robot_model/engineering, TRUE, FALSE)
 	targetturf = locate(ourborg.x + 1, ourborg.y, ourborg.z)
 	oldturftype = targetturf.type
-	old_baseturfs = islist(targetturf.baseturfs) ? targetturf.baseturfs.Copy() : targetturf.baseturfs // APHELION EDIT ADDITION
+	old_baseturfs = islist(targetturf.baseturfs) ? targetturf.baseturfs.Copy() : targetturf.baseturfs // @mod ADD
 	var/obj/item/construction/rtd/borg/rtd = locate(/obj/item/construction/rtd/borg) in ourborg.model
 	TEST_ASSERT_NOTNULL(rtd, "Engineering borg lacks an RTD module")
 	targetturf.ChangeTurf(/turf/open/floor/plating)
 	ourborg.activate_module(rtd)
 	ourborg.swap_hand(1)
 	TEST_ASSERT_NOTNULL(ourborg.get_active_held_item(), "RTD module failed to activate")
-	ourborg.add_or_update_variable_actionspeed_modifier(/datum/actionspeed_modifier/base, multiplicative_slowdown = 0.01) // APHELION EDIT ADDITION - Shorten the action before clicking and keep the shared tile cost intact
+	ourborg.add_or_update_variable_actionspeed_modifier(/datum/actionspeed_modifier/base, multiplicative_slowdown = 0.01) // @mod ADD - Shorten the action before clicking and keep the shared tile cost intact
 	click_wrapper(ourborg, targetturf)
-	// rtd.selected_design.cost = 0.01 // APHELION EDIT REMOVAL
+	// rtd.selected_design.cost = 0.01 // @mod REMOVE
 	sleep(0.02 SECONDS)
 	TEST_ASSERT(!isplatingturf(targetturf), "Borg RTD was unable to place floor tiling")
 	ourborg.deactivate_module(rtd)
@@ -35,6 +35,6 @@
 	ourborg.deactivate_module(rcd)
 
 /datum/unit_test/borg_tools/Destroy()
-	targetturf.ChangeTurf(oldturftype, old_baseturfs) // APHELION EDIT CHANGE - ORIGINAL: targetturf.ChangeTurf(oldturftype)
+	targetturf.ChangeTurf(oldturftype, old_baseturfs) // @mod WAS: targetturf.ChangeTurf(oldturftype)
 	return ..()
 

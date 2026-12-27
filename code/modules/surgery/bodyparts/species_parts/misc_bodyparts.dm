@@ -249,7 +249,7 @@
 	limb_id = SPECIES_FLYPERSON
 	is_dimorphic = FALSE
 	should_draw_greyscale = FALSE
-	head_flags = HEAD_HAIR|HEAD_FACIAL_HAIR|HEAD_EYESPRITES|HEAD_EYEHOLES|HEAD_DEBRAIN // NOVA EDIT - Flies deserve hair - ORIGINAL: head_flags = HEAD_EYESPRITES|HEAD_EYEHOLES|HEAD_DEBRAIN
+	head_flags = HEAD_HAIR|HEAD_FACIAL_HAIR|HEAD_EYESPRITES|HEAD_EYEHOLES|HEAD_DEBRAIN // @mod WAS - Flies deserve hair: head_flags = HEAD_EYESPRITES|HEAD_EYEHOLES|HEAD_DEBRAIN
 	teeth_count = 0
 	bodypart_traits = list(TRAIT_ANTENNAE)
 
@@ -459,7 +459,7 @@
 
 /obj/item/bodypart/leg/left/skeleton/nonfunctional/digitigrade/Initialize(mapload)
 	. = ..()
-	//AddComponent(/datum/component/digitigrade_limb, "[initial(limb_id)]_[BODYPART_ID_DIGITIGRADE]", limb_id, TRUE) // APHELION EDIT REMOVAL - Our limbs don't use this component
+	//AddComponent(/datum/component/digitigrade_limb, "[initial(limb_id)]_[BODYPART_ID_DIGITIGRADE]", limb_id, TRUE) // @mod REMOVE - Our limbs don't use this component
 
 /obj/item/bodypart/leg/right/skeleton/nonfunctional
 	limb_id = BODYPART_ID_BONE
@@ -476,7 +476,7 @@
 
 /obj/item/bodypart/leg/right/skeleton/nonfunctional/digitigrade/Initialize(mapload)
 	. = ..()
-	//AddComponent(/datum/component/digitigrade_limb, "[initial(limb_id)]_[BODYPART_ID_DIGITIGRADE]", limb_id, TRUE) // APHELION EDIT REMOVAL - Our limbs don't use this component
+	//AddComponent(/datum/component/digitigrade_limb, "[initial(limb_id)]_[BODYPART_ID_DIGITIGRADE]", limb_id, TRUE) // @mod REMOVE - Our limbs don't use this component
 
 
 ///MUSHROOM

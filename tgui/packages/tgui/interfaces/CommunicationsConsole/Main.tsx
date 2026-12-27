@@ -20,11 +20,11 @@ export function PageMain(props) {
     canSendToSectors,
     canSetAlertLevel,
     canToggleEmergencyAccess,
-    canToggleEngineeringOverride, // NOVA EDIT ADDITION - Engineering Override
+    canToggleEngineeringOverride, // @mod ADD - Engineering Override
     emagged,
     syndicate,
     emergencyAccess,
-    engineeringOverride, // NOVA EDIT ADDITION - Engineering Override
+    engineeringOverride, // @mod ADD - Engineering Override
     importantActionReady,
     sectors,
     shuttleCalled,
@@ -108,7 +108,7 @@ export function PageMain(props) {
                 alertLevel="blue"
                 onClick={() => setNewAlertLevel('blue')}
               />
-              {/* NOVA EDIT ADDITION START - Alerts */}
+              {/* @mod ADD START - Alerts */}
               <AlertButton
                 alertLevel="violet"
                 onClick={() => setNewAlertLevel('violet')}
@@ -123,7 +123,7 @@ export function PageMain(props) {
                 alertLevel="amber"
                 onClick={() => setNewAlertLevel('amber')}
               />
-              {/* NOVA EDIT ADDITION END - Alerts */}
+              {/* @mod ADD END - Alerts */}
             </Flex.Item>
           </Flex>
         </Section>
@@ -151,7 +151,7 @@ export function PageMain(props) {
               Access
             </Button.Confirm>
           )}
-          {/* NOVA EDIT ADDITION START - Engineering Override */}
+          {/* @mod ADD START - Engineering Override */}
           {!!canToggleEngineeringOverride && (
             <Button.Confirm
               icon="wrench"
@@ -163,7 +163,7 @@ export function PageMain(props) {
               Access
             </Button.Confirm>
           )}
-          {/* NOVA EDIT ADDITION END */}
+          {/* @mod ADD END */}
           {!syndicate && (
             <Button
               icon="desktop"
@@ -223,7 +223,7 @@ export function PageMain(props) {
               Restore Backup Routing Data
             </Button>
           )}
-          {/* NOVA EDIT ADDITION START */}
+          {/* @mod ADD START */}
           {!!canMessageAssociates && (
             <Button
               icon="bullhorn"
@@ -254,7 +254,7 @@ export function PageMain(props) {
               Place an Order with Dogginos Pizza
             </Button>
           )}
-          {/* NOVA EDIT ADDITION END */}
+          {/* @mod ADD END */}
         </Flex>
       </Section>
 

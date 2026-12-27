@@ -1,7 +1,7 @@
 // Max amounts of cores you can make
-#define MAX_CORES_BLUESPACE 16 // NOVA EDIT CHANGE - ORIGINAL: #define MAX_CORES_BLUESPACE 3 - Higher pop + longer rounds means we probably could use a lot more of these as they are used for a lot of things.
-#define MAX_CORES_GRAVITATIONAL 8 // NOVA EDIT CHANGE - ORIGINAL: #define MAX_CORES_GRAVITATIONAL 6 - Same reasons as the Bluespace cores above, and encourages Science to be less stingy.
-#define MAX_CORES_FLUX 8 // NOVA EDIT CHANGE - ORIGINAL: #define MAX_CORES_FLUX 5 - Also encourages science to be less stingy/choosy with what they use their flux cores.
+#define MAX_CORES_BLUESPACE 16 // @mod WAS - Higher pop + longer rounds means we probably could use a lot more of these as they are used for a lot of things.: #define MAX_CORES_BLUESPACE 3
+#define MAX_CORES_GRAVITATIONAL 8 // @mod WAS - Same reasons as the Bluespace cores above, and encourages Science to be less stingy.: #define MAX_CORES_GRAVITATIONAL 6
+#define MAX_CORES_FLUX 8 // @mod WAS - Also encourages science to be less stingy/choosy with what they use their flux cores.: #define MAX_CORES_FLUX 5
 #define MAX_CORES_VORTEX 3
 #define MAX_CORES_PYRO 8
 #define MAX_CORES_HALLUCINATION 8
@@ -48,14 +48,14 @@ GLOBAL_LIST_INIT(bioscrambler_organs_blacklist, typecacheof(list (
 	/obj/item/organ/tongue/dullahan,
 	/obj/item/organ/vocal_cords/colossus,
 	/obj/item/organ/zombie_infection,
-	// NOVA EDIT ADDITION START
+	// @mod ADD START
 	/obj/item/organ/empowered_borer_egg,
 	/obj/item/organ/eyes/robotic,
 	/obj/item/organ/eyes/night_vision/cyber,
 	/obj/item/organ/genital,
 	/obj/item/organ/head_accessory,
 	/obj/item/organ/neck_accessory,
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 )))
 
 /// List of body parts we can apply to people

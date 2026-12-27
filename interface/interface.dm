@@ -50,13 +50,13 @@ GAME_VERB_HIDDEN(/client, config, "config")
 		return
 	DIRECT_OUTPUT(src, link(configurl))
 
-GAME_VERB_DESC(/client, reportissue, "Report a bug", "Report a bug", "OOC") // APHELION EDIT CHANGE - BUG_REPORTING - plain words for bug reports. ORIGINAL: GAME_VERB_DESC(/client, reportissue, "report-issue", "Report an issue", null)
+GAME_VERB_DESC(/client, reportissue, "Report a bug", "Report a bug", "OOC") // @mod WAS - BUG_REPORTING - plain words for bug reports.: GAME_VERB_DESC(/client, reportissue, "report-issue", "Report an issue", null)
 
-	// APHELION EDIT ADDITION START - BUG_REPORTING - the in-game report form when the reporting bridge is set up, the GitHub form below for guests
+	// @mod ADD START - BUG_REPORTING - the in-game report form when the reporting bridge is set up, the GitHub form below for guests
 	if(bug_reports_enabled() && open_bug_report())
 		return
 
-	// APHELION EDIT ADDITION END - BUG_REPORTING
+	// @mod ADD END - BUG_REPORTING
 	var/githuburl = CONFIG_GET(string/githuburl)
 	if(!githuburl)
 		to_chat(src, span_danger("The Github URL is not set in the server configuration."))
@@ -65,7 +65,7 @@ GAME_VERB_DESC(/client, reportissue, "Report a bug", "Report a bug", "OOC") // A
 	var/testmerge_data = GLOB.revdata.testmerge
 	var/has_testmerge_data = (length(testmerge_data) != 0)
 
-	// NOVA EDIT ADDITION START
+	// @mod ADD START
 	var/issue_source_message = "Are you reporting a TG issue, or an Aphelion issue?\
 		If you are unsure whether the problem comes from upstream or not, choose 'Aphelion Issue'."
 	var/issue_source = tgui_alert(src, issue_source_message, "Report Issue", list("Aphelion Issue", "TG Upstream Issue"))
@@ -73,7 +73,7 @@ GAME_VERB_DESC(/client, reportissue, "Report a bug", "Report a bug", "OOC") // A
 		return
 	if(issue_source == "TG Upstream Issue")
 		githuburl = "https://www.github.com/tgstation/tgstation"
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 	var/message = "This will open the Github issue reporter in your browser. Are you sure?"
 	if(has_testmerge_data)
 		message += "<br>The following experimental changes are active and are probably the cause of any new or sudden issues you may experience. If possible, please try to find a specific thread for your issue instead of posting to the general issue tracker:<br>"
@@ -81,7 +81,7 @@ GAME_VERB_DESC(/client, reportissue, "Report a bug", "Report a bug", "OOC") // A
 
 	// We still use tg_alert here because some people were concerned that if someone wanted to report that tgui wasn't working
 	// then the report issue button being tgui-based would be problematic.
-	if(tgui_alert(src, message, "Report Issue", list("Yes", "No")) != "Yes") // APHELION EDIT CHANGE - NO we don't. - ORIGINAL: if(tg_alert(src, message, "Report Issue", "Yes", "No") != "Yes")
+	if(tgui_alert(src, message, "Report Issue", list("Yes", "No")) != "Yes") // @mod WAS - NO we don't.: if(tg_alert(src, message, "Report Issue", "Yes", "No") != "Yes")
 		return
 
 	var/base_link = githuburl + "/issues/new?template=bug_report_form.yml"
@@ -91,11 +91,11 @@ GAME_VERB_DESC(/client, reportissue, "Report a bug", "Report a bug", "OOC") // A
 	concatable += ("&reporting-version=" + client_version)
 
 	// the way it works is that we use the ID's that are baked into the template YML and replace them with values that we can collect in game.
-	if(GLOB.round_id && issue_source != "TG Upstream Issue") // NOVA EDIT CHANGE - ORIGINAL: if(GLOB.round_id)
+	if(GLOB.round_id && issue_source != "TG Upstream Issue") // @mod WAS: if(GLOB.round_id)
 		concatable += ("&round-id=" + GLOB.round_id)
 
 	// Insert testmerges
-	if(has_testmerge_data && issue_source != "TG Upstream Issue") // NOVA EDIT CHANGE - ORIGINAL: if(has_testmerge_data)
+	if(has_testmerge_data && issue_source != "TG Upstream Issue") // @mod WAS: if(has_testmerge_data)
 		var/list/all_tms = list()
 		for(var/entry in testmerge_data)
 			var/datum/tgs_revision_information/test_merge/tm = entry

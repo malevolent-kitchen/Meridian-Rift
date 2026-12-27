@@ -52,11 +52,11 @@ SUBSYSTEM_DEF(events)
 	if(!fexists(json_file))
 		return
 	var/list/configuration = json_decode(file2text(json_file))
-	// NOVA EDIT ADDITION START
+	// @mod ADD START
 	var/nova_json_file = file("[global.config.directory]/nova/events.json")
 	if(fexists(nova_json_file))
 		configuration += json_decode(file2text(nova_json_file))
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 	for(var/variable in configuration)
 		var/datum/round_event_control/event = events_by_name[variable]
 		if(isnull(event))

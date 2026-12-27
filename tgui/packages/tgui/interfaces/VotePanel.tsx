@@ -285,8 +285,8 @@ const ChoicesPanel = (props) => {
                 user.multiSelection[user.ckey.concat(choice.name)] === 1 ? (
                   <Icon align="right" mr={2} color="blue" name="vote-yea" />
                 ) : null}
-                {/* // NOVA EDIT REMOVAL choice.votes} Votes */ }
-                {user.isLowerAdmin ? `${choice.votes} Votes` : '' /* NOVA EDIT ADDITION */}
+                {/* {choice.votes} Votes // @mod REMOVE */}
+                {user.isLowerAdmin ? `${choice.votes} Votes` : '' /* @mod ADD */}
               </LabeledList.Item>
               <LabeledList.Divider />
             </Box>

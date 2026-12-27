@@ -9,7 +9,7 @@ import { Divider, Section, Stack, Tabs } from 'tgui-core/components';
 import { useBackend } from '../backend';
 import { tgui16 } from '../constants/theme';
 import { Pane, Window } from '../layouts';
-// APHELION EDIT ADDITION START - MERIDIAN_UI
+// @mod ADD START - MERIDIAN_UI
 import { DiagnosticLoaderPreview } from '../styles/meridianos/debug/DiagnosticLoaderPreview';
 import {
   MeridianComponentsPage,
@@ -17,7 +17,7 @@ import {
   MeridianShowcaseModal,
 } from '../styles/meridianos/debug/MeridianShowcase';
 
-// APHELION EDIT ADDITION END
+// @mod ADD END
 
 type Props = {
   panel?: boolean;
@@ -29,7 +29,7 @@ enum Tab {
   Shared = 'shared',
   Chunks = 'outgoingPayloadQueues',
   Components = 'components',
-  LoaderPreview = 'loader-preview', // APHELION EDIT ADDITION - MERIDIAN_UI
+  LoaderPreview = 'loader-preview', // @mod ADD - MERIDIAN_UI
 }
 
 const tabs = [
@@ -43,17 +43,17 @@ export function KitchenSink(props: Props) {
   const { panel } = props;
 
   const [activeTab, setActiveTab] = useState(Tab.Config);
-  const [showModal, setShowModal] = useState(false); // APHELION EDIT ADDITION - MERIDIAN_UI
+  const [showModal, setShowModal] = useState(false); // @mod ADD - MERIDIAN_UI
 
   const Layout = panel ? Pane : Window;
 
   return (
     <Layout title="MeridianOS Development Showcase" width={800} height={720}>
-      {/* APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: Kitchen Sink, 600x500 */}
+      {/* @mod WAS - MERIDIAN_UI: Kitchen Sink, 600x500 */}
       <Layout.Content>
-        {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+        {/* @mod ADD START - MERIDIAN_UI */}
         <MeridianShowcase>
-          {/* APHELION EDIT ADDITION END */}
+          {/* @mod ADD END */}
           <Stack fill>
             <Stack.Item grow>
               <Tabs vertical>
@@ -74,44 +74,47 @@ export function KitchenSink(props: Props) {
                 >
                   Components
                 </Tabs.Tab>
-                {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+                {/* @mod ADD START - MERIDIAN_UI */}
                 <Tabs.Tab
                   selected={activeTab === Tab.LoaderPreview}
                   onClick={() => setActiveTab(Tab.LoaderPreview)}
                 >
                   Loader
                 </Tabs.Tab>
-                {/* APHELION EDIT ADDITION END */}
+                {/* @mod ADD END */}
               </Tabs>
             </Stack.Item>
             <Stack.Item grow={4}>
               {activeTab === Tab.Components ? (
-                // APHELION EDIT CHANGE START - MERIDIAN_UI - ORIGINAL: <ComponentsPage />
+                /* // @mod REMOVE START - MERIDIAN_UI
+                <ComponentsPage />
+                */ // @mod REMOVE END
+                // @mod ADD START - MERIDIAN_UI
                 <MeridianComponentsPage
                   onShowModal={() => setShowModal(true)}
                 />
               ) : activeTab === Tab.LoaderPreview ? (
                 <DiagnosticLoaderPreview />
-                // APHELION EDIT CHANGE END
+                // @mod ADD END
               ) : (
                 <TreePage tab={activeTab} />
               )}
             </Stack.Item>
           </Stack>
-          {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+          {/* @mod ADD START - MERIDIAN_UI */}
         </MeridianShowcase>
-        {/* APHELION EDIT ADDITION END */}
+        {/* @mod ADD END */}
       </Layout.Content>
-      {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+      {/* @mod ADD START - MERIDIAN_UI */}
       {showModal && (
         <MeridianShowcaseModal onClose={() => setShowModal(false)} />
       )}
-      {/* APHELION EDIT ADDITION END */}
+      {/* @mod ADD END */}
     </Layout>
   );
 }
 
-/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+/* // @mod REMOVE START - MERIDIAN_UI
 function ComponentsPage() {
   return (
     <Section fill>
@@ -123,7 +126,7 @@ function ComponentsPage() {
     </Section>
   );
 }
-*/ // APHELION EDIT REMOVAL END
+*/ // @mod REMOVE END
 
 type TreeProps = {
   tab: Tab;

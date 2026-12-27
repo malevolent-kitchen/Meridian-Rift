@@ -18,10 +18,10 @@ import {
   type PreferencesMenuData,
 } from '../types';
 import { useServerPrefs } from '../useServerPrefs';
-import { JobTitle } from './JobsAltTitles'; // NOVA EDIT ADDITION
+import { JobTitle } from './JobsAltTitles'; // @mod ADD
 
 const PRIORITY_BUTTON_SIZE = '18px';
-const PRIORITY_BUTTON_ROLE = { role: 'button' } as const; // APHELION EDIT ADDITION
+const PRIORITY_BUTTON_ROLE = { role: 'button' } as const; // @mod ADD
 
 type PriorityButtonProps = {
   name: string;
@@ -30,35 +30,35 @@ type PriorityButtonProps = {
   onClick: () => void;
 };
 
-export function PriorityButton(props: PriorityButtonProps) { // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: function PriorityButton(props: PriorityButtonProps) {
+export function PriorityButton(props: PriorityButtonProps) { // @mod WAS - MERIDIAN_UI: function PriorityButton(props: PriorityButtonProps) {
   const className = `PreferencesMenu__Jobs__departments__priority`;
 
   return (
     <Stack.Item height={PRIORITY_BUTTON_SIZE} width={PRIORITY_BUTTON_SIZE}>
       <Button
-        {...PRIORITY_BUTTON_ROLE} // APHELION EDIT ADDITION
+        {...PRIORITY_BUTTON_ROLE} // @mod ADD
         className={classes([
           className,
-          props.enabled && `${className}--enabled`, // APHELION EDIT ADDITION
+          props.enabled && `${className}--enabled`, // @mod ADD
         ])}
-        /* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+        /* // @mod REMOVE START - MERIDIAN_UI
         color={props.enabled ? props.color : 'white'}
         circular
-        */ // APHELION EDIT REMOVAL END
-        /* APHELION EDIT ADDITION START - MERIDIAN_UI */
+        */ // @mod REMOVE END
+        /* @mod ADD START - MERIDIAN_UI */
         aria-label={props.name}
         aria-pressed={props.enabled}
         color={props.enabled ? props.color : 'transparent'}
-        /* APHELION EDIT ADDITION END */
+        /* @mod ADD END */
         onClick={props.onClick}
         tooltip={props.name}
         tooltipPosition="bottom"
         height="100%"
         width="100%"
-        /* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+        /* // @mod REMOVE START - MERIDIAN_UI
         />
-        */ // APHELION EDIT REMOVAL END
-      > {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+        */ // @mod REMOVE END
+      > {/* @mod ADD START - MERIDIAN_UI */}
         {props.enabled && (
           <span
             aria-hidden="true"
@@ -68,7 +68,7 @@ export function PriorityButton(props: PriorityButtonProps) { // APHELION EDIT CH
           </span>
         )}
       </Button>
-      {/* APHELION EDIT ADDITION END */}
+      {/* @mod ADD END */}
     </Stack.Item>
   );
 }
@@ -113,7 +113,7 @@ function PriorityHeaders() {
 
   return (
     <Stack.Item>
-      {/* APHELION EDIT ADDITION START - MERIDIAN_UI - shared priority columns */}
+      {/* @mod ADD START - MERIDIAN_UI - shared priority columns */}
       <div className="PreferencesMenu__Jobs__priorityHeaders">
         <div className="PreferencesMenu__Jobs__priorityGrid">
           <span className={className}>Off</span>
@@ -122,7 +122,7 @@ function PriorityHeaders() {
           <span className={className}>High</span>
         </div>
       </div>
-      {/* APHELION EDIT ADDITION END */}
+      {/* @mod ADD END */}
     </Stack.Item>
   );
 }
@@ -142,13 +142,13 @@ function PriorityButtons(props: PriorityButtonsProps) {
         'options',
         'PreferencesMenu__Jobs__priorityGrid',
         isOverflow && 'PreferencesMenu__Jobs__priorityGrid--overflow',
-      ])} // APHELION EDIT ADDITION - MERIDIAN_UI - align with priority headers
+      ])} // @mod ADD - MERIDIAN_UI - align with priority headers
     >
       {isOverflow ? (
         <>
           <PriorityButton
             name="Off"
-            // modifier="off" // APHELION EDIT REMOVAL - MERIDIAN_UI
+            // modifier="off" // @mod REMOVE - MERIDIAN_UI
             color="light-grey"
             enabled={!priority}
             onClick={createSetPriority(null)}
@@ -165,7 +165,7 @@ function PriorityButtons(props: PriorityButtonsProps) {
         <>
           <PriorityButton
             name="Off"
-            // modifier="off" // APHELION EDIT REMOVAL - MERIDIAN_UI
+            // modifier="off" // @mod REMOVE - MERIDIAN_UI
             color="light-grey"
             enabled={!priority}
             onClick={createSetPriority(null)}
@@ -234,7 +234,7 @@ function JobRow(props: JobRowProps) {
   const job_preference = job_preferences.find((pref) => pref.job === name);
   const priority = job_preference?.priority ?? null;
   const assignedProfileSlot = job_preference?.assigned_profile_slot ?? null;
-  const speciesRestrictedJobs = data.species_restricted_jobs; // NOVA EDIT ADDITION
+  const speciesRestrictedJobs = data.species_restricted_jobs; // @mod ADD
 
   const createSetPriority = createCreateSetPriorityFromName(name);
 
@@ -270,7 +270,7 @@ function JobRow(props: JobRowProps) {
         </Stack.Item>
       </Stack>
     );
-    // NOVA EDIT START
+    // @mod ADD START
   } else if (
     data.nova_star_restrictions &&
     job.nova_star &&
@@ -294,7 +294,7 @@ function JobRow(props: JobRowProps) {
         </Stack.Item>
       </Stack>
     );
-    // NOVA EDIT END
+    // @mod ADD END
   } else {
     rightSide = (
       <PriorityButtons
@@ -314,7 +314,7 @@ function JobRow(props: JobRowProps) {
       }}
     >
       <div className="PreferencesMenu__Jobs__row">
-        {/* APHELION EDIT CHANGE - MERIDIAN_UI - shared priority columns */}
+        {/* @mod WAS - MERIDIAN_UI - shared priority columns: <Stack align="top" g={0}> */}
         <Stack.Item grow={1.5}>
           <Stack vertical g={0} fill>
             <Stack.Item
@@ -373,7 +373,7 @@ function JobRow(props: JobRowProps) {
           </Stack>
         </Stack.Item>
         <Stack.Item className="PreferencesMenu__Jobs__priorityArea">
-          {/* APHELION EDIT CHANGE - MERIDIAN_UI */}
+          {/* @mod WAS - MERIDIAN_UI: <Stack.Item grow height="stretch"> */}
           {rightSide}
         </Stack.Item>
       </div>

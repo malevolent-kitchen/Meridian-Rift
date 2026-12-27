@@ -7,14 +7,18 @@ GLOBAL_LIST_INIT(status_display_approved_pictures, list(
 	"lockdown",
 	"greenalert",
 	"bluealert",
-	"violetalert", // NOVA EDIT ADDITION - Alert Levels
-	"orangealert", // NOVA EDIT ADDITION - Alert Levels
-	"amberalert", // NOVA EDIT ADDITION - Alert Levels
+	// @mod ADD START - Alert Levels
+	"violetalert",
+	"orangealert",
+	"amberalert",
+	// @mod ADD END
 	"redalert",
 	"deltaalert",
-	"gammaalert", // NOVA EDIT ADDITION - Alert Levels
-	"epsilonalert", // NOVA EDIT ADDITION - Alert Levels
-	"federalalert", // NOVA EDIT ADDITION - Alert Levels
+	// @mod ADD START - Alert Levels
+	"gammaalert",
+	"epsilonalert",
+	"federalalert",
+	// @mod ADD END
 	"redalert",
 	"deltaalert",
 	"radiation",

@@ -41,13 +41,13 @@
 		addtimer(CALLBACK(src, PROC_REF(show_laws)), 0, TIMER_UNIQUE | TIMER_OVERRIDE)
 		addtimer(CALLBACK(src, PROC_REF(deadchat_lawchange)), 0, TIMER_UNIQUE | TIMER_OVERRIDE)
 		last_lawchange_announce = world.time
-	// NOVA EDIT ADDITION START: AI LAWSYNC
+	// @mod ADD START - AI LAWSYNC
 	if(isAI(src))
 		var/mob/living/silicon/ai/ai = src
 		for(var/mob/living/silicon/robot/cyborg as anything in ai.connected_robots)
 			if(cyborg.connected_ai && cyborg.lawupdate)
 				cyborg.lawsync()
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 /mob/living/silicon/proc/make_laws()
 	laws = new()

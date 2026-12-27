@@ -9,7 +9,7 @@ import {
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { Rules } from './AntagInfoRules'; // NOVA EDIT ADDITION
+import { Rules } from './AntagInfoRules'; // @mod ADD
 import type { Objective } from './common/Objectives';
 
 type Data = {
@@ -33,7 +33,7 @@ export const AntagInfoBlob = (props) => {
           <Structures />
           <Minions />
           <ObjectiveDisplay />
-          <Rules /* NOVA EDIT ADDITION */ />
+          <Rules /* @mod ADD */ />
         </Section>
       </Window.Content>
     </Window>

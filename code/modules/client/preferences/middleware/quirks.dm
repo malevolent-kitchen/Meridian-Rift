@@ -95,8 +95,8 @@
 			"value" = initial(quirk.value),
 			"customizable" = constant_data?.is_customizable(),
 			"customization_options" = customization_options,
-			"nova_stars_only" = initial(quirk.nova_stars_only), // NOVA EDIT ADDITION - Veteran quirks
-			"erp_quirk" = initial(quirk.erp_quirk), // NOVA EDIT ADDITION - Purple ERP quirks
+			"nova_stars_only" = initial(quirk.nova_stars_only), // @mod ADD - Veteran quirks
+			"erp_quirk" = initial(quirk.erp_quirk), // @mod ADD - Purple ERP quirks
 		)
 
 	return list(
@@ -113,16 +113,16 @@
 /datum/preference_middleware/quirks/proc/give_quirk(list/params, mob/user)
 	var/quirk_name = params["quirk"]
 
-	//NOVA EDIT ADDITION
+	// @mod ADD START
 	var/list/quirks = SSquirks.get_quirks()
 	var/datum/quirk/quirk = quirks[quirk_name]
 	if(GLOB.nova_star_restrictions && initial(quirk.nova_stars_only) && !SSplayer_ranks.is_nova_star(preferences?.parent))
 		return FALSE
-	//NOVA EDIT END
+	// @mod ADD END
 
 	preferences.validate_quirks()
 	var/list/new_quirks = preferences.all_quirks | quirk_name
-	if (SSquirks.filter_invalid_quirks(new_quirks, preferences.augments) != new_quirks)// NOVA EDIT - AUGMENTS+
+	if (SSquirks.filter_invalid_quirks(new_quirks, preferences.augments) != new_quirks) // @mod WAS - AUGMENTS+: if (SSquirks.filter_invalid_quirks(new_quirks) != new_quirks)
 		// If the client is sending an invalid give_quirk, that means that
 		// something went wrong with the client prediction, so we should
 		// catch it back up to speed.
@@ -140,7 +140,15 @@
 	var/quirk_name = params["quirk"]
 
 	var/list/new_quirks = preferences.all_quirks - quirk_name
-	if (!(quirk_name in preferences.all_quirks) || SSquirks.filter_invalid_quirks(new_quirks, preferences.augments) != new_quirks)// NOVA EDIT - AUGMENTS+
+	/* // @mod REMOVE START
+	if ( \
+		!(quirk_name in preferences.all_quirks) \
+		|| SSquirks.filter_invalid_quirks(new_quirks) != new_quirks \
+	)
+	*/ // @mod REMOVE END
+	// @mod ADD START - AUGMENTS+
+	if (!(quirk_name in preferences.all_quirks) || SSquirks.filter_invalid_quirks(new_quirks, preferences.augments) != new_quirks)
+	// @mod ADD END
 		// If the client is sending an invalid remove_quirk, that means that
 		// something went wrong with the client prediction, so we should
 		// catch it back up to speed.
@@ -158,13 +166,13 @@
 	var/list/selected_quirks = list()
 
 	for (var/quirk in preferences.all_quirks)
-		//NOVA EDIT ADDITION
+		// @mod ADD START
 		var/list/quirks = SSquirks.get_quirks()
 		var/datum/quirk/quirk_datum = quirks[quirk]
 		if(GLOB.nova_star_restrictions && initial(quirk_datum.nova_stars_only) && !SSplayer_ranks.is_nova_star(preferences?.parent))
 			preferences.all_quirks -= quirk
 			continue
-		//NOVA EDIT END
+		// @mod ADD END
 		selected_quirks += sanitize_css_class_name(quirk)
 
 	return selected_quirks

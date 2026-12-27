@@ -182,8 +182,21 @@
 		<div class='column spacer'>
 		"}
 	var/option_count = 0
-	// APHELION EDIT CHANGE - Below, wiki url: ORIGINAL: <a href='[CONFIG_GET(string/wikiurl)]/Guide_to_poll_types'>Which poll type should I use?</a>
 	if(!poll)
+		/* // @mod REMOVE START
+		output += {"<input type='hidden' name='initializepoll' value='1'>
+		<input type='submit' value='Initialize Question'>
+		</div></div>
+		</form>
+		<hr>
+		First enter the poll question details and press Initialize Question.
+		<br>
+		Then add poll options and press Submit Poll to save and create the question and options. No options are required for Text Reply polls.
+		<br>
+		<a href='[CONFIG_GET(string/wikiurl)]/Guide_to_poll_types'>Which poll type should I use?</a>
+		"}
+		*/ // @mod REMOVE END
+		// @mod ADD START - Below, wiki url:
 		output += {"<input type='hidden' name='initializepoll' value='1'>
 		<input type='submit' value='Initialize Question'>
 		</div></div>
@@ -195,6 +208,7 @@
 		<br>
 		<a href='[CONFIG_GET(string/wikiurl)]/Special:Search/poll_types'>Search the wiki for poll types</a>
 		"}
+		// @mod ADD END
 	else
 		output += "<input type='hidden' name='submitpoll' value='[REF(poll)]'><input type='submit' value='Submit poll'>"
 		if(poll.edit_ready)

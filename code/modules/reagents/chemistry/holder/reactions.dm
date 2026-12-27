@@ -173,13 +173,13 @@
 		reaction_message = equilibrium.reaction.mix_message
 		if(equilibrium.reaction.mix_sound)
 			playsound(my_atom, equilibrium.reaction.mix_sound, 80, TRUE)
-	//NOVA EDIT ADDITION
+	// @mod ADD START
 	//If the reaction pollutes, pollute it here if we have an atom
 	if(equilibrium.reaction.pollutant_type && my_atom)
 		var/turf/my_turf = get_turf(my_atom)
 		if(my_turf) // reactions can happen in nullspace (like inside of a mob's stomach for instance).
 			my_turf.pollute_turf(equilibrium.reaction.pollutant_type, equilibrium.reaction.pollutant_amount * equilibrium.reacted_vol)
-	//NOVA EDIT ADDITION END
+	// @mod ADD END
 
 	qdel(equilibrium)
 	update_total()
@@ -252,13 +252,13 @@
 			if(selected_reaction.mix_sound)
 				playsound(get_turf(cached_my_atom), selected_reaction.mix_sound, 80, TRUE)
 			cached_my_atom.audible_message(span_notice("[get_holder_html_icon(cached_my_atom)] [selected_reaction.mix_message]"))
-	// NOVA EDIT ADDITION START
+	// @mod ADD START
 	// If the reaction pollutes, pollute it here if we have an atom
 	if(selected_reaction.pollutant_type && my_atom)
 		var/turf/my_turf = get_turf(my_atom)
 		if(my_turf) // just to be safe here
 			my_turf.pollute_turf(selected_reaction.pollutant_type, selected_reaction.pollutant_amount * multiplier)
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 
 	//finish the reaction

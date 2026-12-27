@@ -11,7 +11,7 @@ import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
 import { Loader } from '../common/Loader';
 import { ColorSelector } from './ColorSetter';
-import { MutantColorButtons } from './MutantColorButtons'; // APHELION EDIT ADDITION - mutant colour shortcuts
+import { MutantColorButtons } from './MutantColorButtons'; // @mod ADD - mutant colour shortcuts
 
 interface ColorPickerData {
   autofocus: boolean;
@@ -22,8 +22,8 @@ interface ColorPickerData {
   timeout: number;
   title: string;
   default_color: string;
-  mutant_colors?: string[] | null; // APHELION EDIT ADDITION - mutant colour shortcuts
-  skin_tone?: string | null; // APHELION EDIT ADDITION - skin tone shortcut
+  mutant_colors?: string[] | null; // @mod ADD - mutant colour shortcuts
+  skin_tone?: string | null; // @mod ADD - skin tone shortcut
 }
 
 type ColorPickerModalProps = any;
@@ -47,7 +47,7 @@ export const ColorPickerModal: React.FC<ColorPickerModalProps> = () => {
 
   return (
     <Window
-      height={(message ? 465 : 430) + (data.mutant_colors?.length ? 30 : 0)} // APHELION EDIT CHANGE - ORIGINAL: height={message ? 465 : 430}
+      height={(message ? 465 : 430) + (data.mutant_colors?.length ? 30 : 0)} // @mod WAS: height={message ? 465 : 430}
       title={title}
       width={700}
       theme="generic"
@@ -56,7 +56,7 @@ export const ColorPickerModal: React.FC<ColorPickerModalProps> = () => {
       <Window.Content>
         <Stack fill vertical>
           {!!autofocus && <Autofocus />}
-          {/* APHELION EDIT ADDITION START - mutant colour shortcuts */}
+          {/* @mod ADD START - mutant colour shortcuts */}
           {!!data.mutant_colors?.length && (
             <Stack.Item>
               <MutantColorButtons
@@ -66,7 +66,7 @@ export const ColorPickerModal: React.FC<ColorPickerModalProps> = () => {
               />
             </Stack.Item>
           )}
-          {/* APHELION EDIT ADDITION END */}
+          {/* @mod ADD END */}
           {message && (
             <Stack.Item>
               <Section fill>

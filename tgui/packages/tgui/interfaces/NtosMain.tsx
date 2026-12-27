@@ -35,11 +35,11 @@ export const NtosMain = (props) => {
     <NtosWindow
       title={
         (PC_device_theme === 'syndicate' && 'Syndix Main Menu') ||
-        'MeridianOS Main Menu' // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: 'NtOS Main Menu'
+        'MeridianOS Main Menu' // @mod WAS - MERIDIAN_UI: 'NtOS Main Menu'
       }
       width={400}
       height={500}
-      // z APHELION EDIT REMOVAL
+      // z // @mod REMOVE
     >
       <NtosWindow.Content scrollable>
         {Boolean(

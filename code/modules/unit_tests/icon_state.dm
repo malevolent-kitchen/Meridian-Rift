@@ -7,7 +7,7 @@
 	generate_possible_icon_states_list("icons/effects/")
 
 /datum/unit_test/missing_icons/icon_state/Run()
-	// compile_icon_state_locations() // APHELION EDIT REMOVAL - Only needed for failure diagnostics
+	// compile_icon_state_locations() // @mod REMOVE - Only needed for failure diagnostics
 
 	//Add EVEN MORE paths if needed here!
 	//generate_possible_icon_states_list("your/folder/path/")
@@ -36,10 +36,10 @@
 
 		bad_list[icon] += list(icon_state)
 
-		// APHELION EDIT ADDITION START - Search the sprite directories once, on the first failure
+		// @mod ADD START - Search the sprite directories once, on the first failure
 		if(!length(possible_icon_states))
 			compile_icon_state_locations()
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 		var/match_message
 		if(icon_state in possible_icon_states)
 			for(var/file_place in possible_icon_states[icon_state])

@@ -18,7 +18,7 @@
 		for(var/sprite_name in sheet.sprites)
 			if(!sprite_name)
 				TEST_FAIL("Spritesheet [sheet.type] has a nameless icon state.")
-// APHELION EDIT ADDITION START - Concurrent batched spritesheet regression.
+// @mod ADD START - Concurrent batched spritesheet regression.
 /// A real sheet with a deterministic yield so queued loading and foreground consumers overlap.
 /datum/asset/spritesheet_batched/concurrent_test
 	name = "concurrent_test"
@@ -93,4 +93,4 @@
 	for(var/size in sheet.sizes)
 		SSassets.transport.unregister_asset("[sheet.name]_[size].png")
 		fdel("data/spritesheets/[sheet.name]_[size].png")
-// APHELION EDIT ADDITION END
+// @mod ADD END

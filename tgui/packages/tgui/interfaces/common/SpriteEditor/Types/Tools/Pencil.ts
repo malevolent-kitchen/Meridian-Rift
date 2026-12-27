@@ -1,7 +1,7 @@
 import { sendAct as act } from 'tgui/events/act';
 import { colorToHexString } from '../../colorSpaces';
-// import { bresenhamLine, constrainToIconGrid, copyLayer } from '../../helpers'; // APHELION EDIT REMOVAL
-// APHELION EDIT ADDITION START
+// import { bresenhamLine, constrainToIconGrid, copyLayer } from '../../helpers'; // @mod REMOVE
+// @mod ADD START
 import {
   bresenhamLine,
   constrainToIconGrid,
@@ -9,7 +9,7 @@ import {
   isWithinDrawBounds,
 } from '../../helpers';
 import { strokeLayer, strokePixels } from '../../strokeMask';
-// APHELION EDIT ADDITION END
+// @mod ADD END
 import { Tool } from '../Tool';
 import type { LayerTransaction } from '../Transaction';
 import type {
@@ -25,7 +25,7 @@ class PencilTransaction implements LayerTransaction {
   layer: number;
   dir: Dir;
   points: Map<string, [number, number]> = new Map();
-  sprite?: SpriteData; // APHELION EDIT ADDITION
+  sprite?: SpriteData; // @mod ADD
 
   constructor(dir: Dir, layer: number, color: string) {
     this.dir = dir;
@@ -53,10 +53,10 @@ class PencilTransaction implements LayerTransaction {
       transaction: {
         type: 'pencil',
         name: 'Pencil',
-        ...strokeLayer(this.sprite, this.layer), // APHELION EDIT CHANGE - ORIGINAL: layer: this.layer + 1,
+        ...strokeLayer(this.sprite, this.layer), // @mod WAS: layer: this.layer + 1,
         dir: `${this.dir}`,
         color: this.color,
-        ...strokePixels(this.points, this.sprite), // APHELION EDIT CHANGE - ORIGINAL: points: this.points.values().toArray(),
+        ...strokePixels(this.points, this.sprite), // @mod WAS: points: this.points.values().toArray(),
       },
     });
   }
@@ -90,16 +90,16 @@ export class Pencil extends Tool {
       selectedLayer,
       colorToHexString(currentColor),
     );
-    this.currentTransaction.sprite = data; // APHELION EDIT ADDITION
-    // if (inBounds) { // APHELION EDIT REMOVAL
-    // APHELION EDIT ADDITION START
+    this.currentTransaction.sprite = data; // @mod ADD
+    // if (inBounds) { // @mod REMOVE
+    // @mod ADD START
     if (
       inBounds &&
       isWithinDrawBounds(px, py, context.drawBounds, context.drawMask)
     ) {
-      // APHELION EDIT ADDITION END
+      // @mod ADD END
       this.currentTransaction.addPoint(px, py);
-      context.onDraw?.(px, py); // APHELION EDIT ADDITION
+      context.onDraw?.(px, py); // @mod ADD
     }
     this.lastPoint = [px, py];
     setPreviewLayer(selectedLayer);
@@ -124,17 +124,17 @@ export class Pencil extends Tool {
     const { dir, layer } = currentTransaction;
     const [px, py] = constrainToIconGrid(x, y, width, height);
     const [opx, opy] = lastPoint!;
-    // APHELION EDIT ADDITION START
+    // @mod ADD START
     if (px === opx && py === opy) return;
     const previousSize = currentTransaction.points.size;
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     bresenhamLine(opx, opy, px, py, (x, y) => {
-      /* // APHELION EDIT REMOVAL START
+      /* // @mod REMOVE START
       if (x < 0 || x >= width || y < 0 || y >= height) {
         return;
       }
-      */ // APHELION EDIT REMOVAL END
-      // APHELION EDIT ADDITION START
+      */ // @mod REMOVE END
+      // @mod ADD START
       if (
         x < 0 ||
         x >= width ||
@@ -144,16 +144,16 @@ export class Pencil extends Tool {
       ) {
         return;
       }
-      // APHELION EDIT ADDITION END
-      const previousPointCount = currentTransaction.points.size; // APHELION EDIT ADDITION
+      // @mod ADD END
+      const previousPointCount = currentTransaction.points.size; // @mod ADD
       currentTransaction.addPoint(x, y);
-      // APHELION EDIT ADDITION START
+      // @mod ADD START
       if (currentTransaction.points.size > previousPointCount)
         context.onDraw?.(x, y);
-      // APHELION EDIT ADDITION END
+      // @mod ADD END
     });
     this.lastPoint = [px, py];
-    if (currentTransaction.points.size === previousSize) return; // APHELION EDIT ADDITION
+    if (currentTransaction.points.size === previousSize) return; // @mod ADD
     setPreviewData(
       currentTransaction.getPreviewLayer(layers[layer].data[dir]!),
     );
@@ -166,13 +166,13 @@ export class Pencil extends Tool {
     y: number,
   ) {
     if (!this.currentTransaction) return;
-    this.onMouseMove(context, data, x, y); // APHELION EDIT ADDITION
+    this.onMouseMove(context, data, x, y); // @mod ADD
     if (this.currentTransaction.points.size !== 0) {
       this.currentTransaction.commit();
-      // APHELION EDIT ADDITION START
+      // @mod ADD START
     } else {
       this.cancel(context);
-      // APHELION EDIT ADDITION END
+      // @mod ADD END
     }
     this.currentTransaction = null;
     this.lastPoint = null;

@@ -2,7 +2,7 @@
  * Iterates over all species to ensure that organs are valid after being set to a mutant species.
  */
 /datum/unit_test/mutant_organs
-	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // APHELION EDIT ADDITION - Run the full catalog once in CI
+	test_flags = UNIT_TEST_BASIC | UNIT_TEST_OPTIMIZED_BUILD_ONLY // @mod ADD - Run the full catalog once in CI
 
 /datum/unit_test/mutant_organs/Run()
 	var/list/ignore = list(
@@ -26,7 +26,7 @@
 		var/mob/living/carbon/human/consistent/dummy = allocate(/mob/living/carbon/human/consistent)
 
 		// change them to the species
-		dummy.set_species(species_type, icon_update = FALSE) // APHELION EDIT CHANGE - Only organ slots are checked - ORIGINAL: dummy.set_species(species_type)
+		dummy.set_species(species_type, icon_update = FALSE) // @mod WAS - Only organ slots are checked: dummy.set_species(species_type)
 
 		// check all their organs
 		for(var/organ_slot in organs_we_care_about)
@@ -44,4 +44,4 @@
 				if(actual_organ.type != expected_type)
 					TEST_FAIL("[species_type] did not update their [organ_slot] organ to [expected_type], instead it was [actual_organ.type]")
 					continue
-		qdel(dummy) // APHELION EDIT ADDITION - Each species gets a fresh human
+		qdel(dummy) // @mod ADD - Each species gets a fresh human

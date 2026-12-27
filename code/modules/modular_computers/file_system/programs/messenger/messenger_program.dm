@@ -293,7 +293,7 @@
 
 				return disk.send_virus(computer, target_messenger.computer, usr, params["message"])
 
-			return send_message(usr, params["message"], list(target), subtle = params["subtle"]) // NOVA EDIT CHANGE - ORIGINAL: return send_message(usr, params["message"], list(target))
+			return send_message(usr, params["message"], list(target), subtle = params["subtle"]) // @mod WAS: return send_message(usr, params["message"], list(target))
 
 		if("PDA_clearPhoto")
 			selected_image = null
@@ -391,7 +391,7 @@
 //////////////////////
 
 /// Brings up the quick reply prompt to send a message.
-/datum/computer_file/program/messenger/proc/quick_reply_prompt(mob/living/user, datum/pda_chat/chat, subtle = FALSE) // NOVA EDIT ADDITION - ORIGINAL: /datum/computer_file/program/messenger/proc/quick_reply_prompt(mob/living/user, datum/pda_chat/chat)
+/datum/computer_file/program/messenger/proc/quick_reply_prompt(mob/living/user, datum/pda_chat/chat, subtle = FALSE) // @mod WAS: /datum/computer_file/program/messenger/proc/quick_reply_prompt(mob/living/user, datum/pda_chat/chat)
 	if(!istype(chat))
 		return
 	var/datum/computer_file/program/messenger/target = chat.recipient?.resolve()
@@ -402,7 +402,7 @@
 		return
 	var/target_name = target.computer.saved_identification
 	var/input_message = tgui_input_text(user, "Enter [mime_mode ? "emojis":"a message"]", "NT Messaging[target_name ? " ([target_name])" : ""]", max_length = MAX_MESSAGE_LEN, encode = FALSE)
-	send_message(user, input_message, list(chat), subtle = subtle) // NOVA EDIT CHANGE - ORIGINAL: send_message(user, input_message, list(chat))
+	send_message(user, input_message, list(chat), subtle = subtle) // @mod WAS: send_message(user, input_message, list(chat))
 
 /// Helper proc that sends a message to everyone
 /datum/computer_file/program/messenger/proc/send_message_to_all(mob/living/user, message)
@@ -471,7 +471,7 @@
 	return emoji_parse(message)
 
 /// Sends a message to targets via PDA. When sending to everyone, set `everyone` to true so the message is formatted accordingly
-/datum/computer_file/program/messenger/proc/send_message(atom/source, message, list/targets, everyone = FALSE, subtle = FALSE) // NOVA EDIT CHANGE - ORIGINAL: /datum/computer_file/program/messenger/proc/send_message(atom/source, message, list/targets, everyone = FALSE)
+/datum/computer_file/program/messenger/proc/send_message(atom/source, message, list/targets, everyone = FALSE, subtle = FALSE) // @mod WAS: /datum/computer_file/program/messenger/proc/send_message(atom/source, message, list/targets, everyone = FALSE)
 	var/mob/living/sender
 	if(isliving(source))
 		sender = source
@@ -479,13 +479,13 @@
 	if(!message)
 		return FALSE
 
-	// NOVA ADDITION BEGIN
+	// @mod ADD START
 	// If "subtle" it wont be sent to ghostchats.
 	// A message is "subtle" if it begins with "#", the below code also removes it from the sent message.
 	if(findtext(message,"#") == 1)
 		subtle = TRUE
 		message = copytext(message,2,0)
-	// NOVA ADDITION END
+	// @mod ADD END
 
 	// upgrade the image asset to a permanent key
 	var/photo_asset_key = selected_image
@@ -548,11 +548,11 @@
 		target_messengers += target_messenger
 
 
-	if(!send_message_signal(source, message, target_messengers, photo_asset_key, everyone, FALSE, null, null, subtle)) // NOVA EDIT CHANGE - ORIGINAL: if(!send_message_signal(source, message, target_messengers, photo_asset_key, everyone))
+	if(!send_message_signal(source, message, target_messengers, photo_asset_key, everyone, FALSE, null, null, subtle)) // @mod WAS: if(!send_message_signal(source, message, target_messengers, photo_asset_key, everyone))
 		return FALSE
 
 	// Log it in our logs
-	var/datum/pda_message/message_datum = new(message, TRUE, round_timestamp(PDA_MESSAGE_TIMESTAMP_FORMAT), photo_asset_key, everyone, subtle) // NOVA EDIT CHANGE - ORIGINAL: var/datum/pda_message/message_datum = new(message, TRUE, round_timestamp(PDA_MESSAGE_TIMESTAMP_FORMAT), photo_asset_key, everyone)
+	var/datum/pda_message/message_datum = new(message, TRUE, round_timestamp(PDA_MESSAGE_TIMESTAMP_FORMAT), photo_asset_key, everyone, subtle) // @mod WAS: var/datum/pda_message/message_datum = new(message, TRUE, round_timestamp(PDA_MESSAGE_TIMESTAMP_FORMAT), photo_asset_key, everyone)
 	for(var/datum/pda_chat/target_chat as anything in target_chats)
 		target_chat.add_message(message_datum, show_in_recents = !everyone)
 		target_chat.unread_messages = 0
@@ -578,7 +578,7 @@
 
 	return send_message_signal(sender, message, targets, fake_photo, FALSE, TRUE, fake_name, fake_job)
 
-/datum/computer_file/program/messenger/proc/send_message_signal(atom/source, message, list/datum/computer_file/program/messenger/targets, photo_path = null, everyone = FALSE, rigged = FALSE, fake_name = null, fake_job = null, subtle = FALSE) // NOVA EDIT ADDITION - ORIGINAL: /datum/computer_file/program/messenger/proc/send_message_signal(atom/source, message, list/datum/computer_file/program/messenger/targets, photo_path = null, everyone = FALSE, rigged = FALSE, fake_name = null, fake_job = null)
+/datum/computer_file/program/messenger/proc/send_message_signal(atom/source, message, list/datum/computer_file/program/messenger/targets, photo_path = null, everyone = FALSE, rigged = FALSE, fake_name = null, fake_job = null, subtle = FALSE) // @mod WAS: /datum/computer_file/program/messenger/proc/send_message_signal(atom/source, message, list/datum/computer_file/program/messenger/targets, photo_path = null, everyone = FALSE, rigged = FALSE, fake_name = null, fake_job = null)
 	var/mob/sender
 	if(ismob(source))
 		sender = source
@@ -621,7 +621,7 @@
 		"everyone" = everyone,
 		"photo" = photo_path,
 		"automated" = FALSE,
-		"subtle" = subtle, // NOVA EDIT ADDITION
+		"subtle" = subtle, // @mod ADD
 	))
 	if(rigged) //Will skip the message server and go straight to the hub so it can't be cheesed by disabling the message server machine
 		signal.data["fakename"] = fake_name
@@ -640,34 +640,35 @@
 		return FALSE
 
 
-	// NOVA EDIT BEGIN - PDA messages show a visible message; again!
+	// @mod ADD START - PDA messages show a visible message; again!
 	sender.visible_message(span_notice("[sender]'s PDA rings out with the soft sound of keypresses"), vision_distance = COMBAT_MESSAGE_RANGE)
-	// NOVA EDIT END
+	// @mod ADD END
 	var/shell_addendum = ""
 	if(istype(source, /obj/item/circuit_component))
 		var/obj/item/circuit_component/circuit = source
 		shell_addendum = "[circuit.parent.get_creator()] "
 
 	// Log in the talk log
-	source.log_talk(message, LOG_PDA, tag="[shell_addendum][rigged ? "Rigged" : ""] PDA[subtle ? "(Subtle)" : ""]: [computer.saved_identification] to [signal.format_target()]") // NOVA EDIT CHANGE - ORIGINAL: source.log_talk(message, LOG_PDA, tag="[shell_addendum][rigged ? "Rigged" : ""] PDA: [computer.saved_identification] to [signal.format_target()]")
+	source.log_talk(message, LOG_PDA, tag="[shell_addendum][rigged ? "Rigged" : ""] PDA[subtle ? "(Subtle)" : ""]: [computer.saved_identification] to [signal.format_target()]") // @mod WAS: source.log_talk(message, LOG_PDA, tag="[shell_addendum][rigged ? "Rigged" : ""] PDA: [computer.saved_identification] to [signal.format_target()]")
 	if(rigged)
 		log_bomber(sender, "sent a rigged PDA message (Name: [fake_name]. Job: [fake_job]) to [english_list(stringified_targets)] [sender.is_antag() ? "" : "(SENT BY NON-ANTAG)"]")
 
 	// Show it to ghosts
 	var/ghost_message = span_game_say("[span_name(signal.format_sender())] [rigged ? "(as [span_name(fake_name)]) Rigged " : ""]PDA Message --> [span_name("[signal.format_target()]")]: \"[signal.format_message()]\"")
 	var/list/message_listeners = GLOB.dead_player_list + GLOB.current_observers_list
-	/** NOVA EDIT CHANGE BEGIN - ORIGINAL:
-	//	for(var/mob/listener as anything in message_listeners)
-	//	if(!(get_chat_toggles(listener) & CHAT_GHOSTPDA))
-	//		continue
-	//	to_chat(listener, "[FOLLOW_LINK(listener, source)] [ghost_message]")
-	*/
+	/* // @mod REMOVE START
+	for(var/mob/listener as anything in message_listeners)
+		if(!(get_chat_toggles(listener) & CHAT_GHOSTPDA))
+			continue
+		to_chat(listener, "[FOLLOW_LINK(listener, source)] [ghost_message]")
+	*/ // @mod REMOVE END
+	// @mod ADD START
 	if(!subtle)
 		for(var/mob/listener as anything in message_listeners)
 			if(!(get_chat_toggles(listener) & CHAT_GHOSTPDA))
 				continue
 			to_chat(listener, "[FOLLOW_LINK(listener, source)] [ghost_message]")
-	// NOVA EDIT CHANGE END
+	// @mod ADD END
 
 	if(sender)
 		to_chat(sender, span_info("PDA message sent to [signal.format_target()]: \"[message]\""))
@@ -696,7 +697,7 @@
 
 	// don't create a new chat for rigged messages, make it a one off notif
 	if(!is_rigged)
-		var/datum/pda_message/message = new(signal.data["message"], FALSE, round_timestamp(PDA_MESSAGE_TIMESTAMP_FORMAT), signal.data["photo"], signal.data["everyone"], signal.data["subtle"]) // NOVA EDIT CHANGE - ORIGINAL: var/datum/pda_message/message = new(signal.data["message"], FALSE, round_timestamp(PDA_MESSAGE_TIMESTAMP_FORMAT), signal.data["photo"], signal.data["everyone"])
+		var/datum/pda_message/message = new(signal.data["message"], FALSE, round_timestamp(PDA_MESSAGE_TIMESTAMP_FORMAT), signal.data["photo"], signal.data["everyone"], signal.data["subtle"]) // @mod WAS: var/datum/pda_message/message = new(signal.data["message"], FALSE, round_timestamp(PDA_MESSAGE_TIMESTAMP_FORMAT), signal.data["photo"], signal.data["everyone"])
 
 		chat = find_chat_by_recipient(is_fake_user ? fake_name : sender_ref, is_fake_user)
 		if(!istype(chat))
@@ -714,13 +715,13 @@
 	if(computer.loc && isliving(computer.loc))
 		receievers += computer.loc
 
-	// NOVA EDIT ADDITION START - Synths get notified if their brain PDA is messaged
+	// @mod ADD START - Synths get notified if their brain PDA is messaged
 	if(istype(computer, /obj/item/modular_computer/pda/synth))
 		var/obj/item/organ/brain/synth/brain_loc = computer.loc
 		var/mob/living/carbon/owner = brain_loc?.bodypart_owner?.owner
 		if(istype(owner))
 			receievers += owner
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 	// chat is null for rigged messages, we do in fact have to nullcheck
 	var/datum/computer_file/program/messenger/sender_messenger = chat?.recipient?.resolve()
 

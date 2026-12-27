@@ -10,11 +10,11 @@
 	mutation_traits = list(TRAIT_WADDLING)
 	offset_location = ENTIRE_BODY
 
-/* // NOVA EDIT REMOVAL START - Removes limit on amount of adaptations one can have
+/* // @mod REMOVE START - Removes limit on amount of adaptations one can have
 /datum/mutation/adaptation/New(datum/mutation/copymut)
 	. = ..()
 	conflicts = typesof(/datum/mutation/adaptation)
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVE END
 
 /datum/mutation/adaptation/cold
 	name = "Cold Adaptation"

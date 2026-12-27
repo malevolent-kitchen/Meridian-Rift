@@ -281,10 +281,10 @@
 		var/list/trauma_text = list()
 		for(var/t in patient.get_traumas())
 			var/datum/brain_trauma/trauma = t
-			//NOVA EDIT: Scary Traits (Bimbo)
+			// @mod ADD START - Scary Traits (Bimbo)
 			if(!trauma.display_scanner)
 				continue
-			//NOVA EDIT: Scary Traits (Bimbo)
+			// @mod ADD END - Scary Traits (Bimbo)
 			var/trauma_desc = ""
 			switch(trauma.resilience)
 				if(TRAUMA_RESILIENCE_SURGERY)
@@ -340,7 +340,7 @@
 		patient_status = pick(
 			"The only kiosk is kiosk, but is the only patient, patient?",
 			"Breathing manually.",
-			"Contact MeridianOS site admin.", // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: "Contact NTOS site admin.",
+			"Contact MeridianOS site admin.", // @mod WAS - MERIDIAN_UI: "Contact NTOS site admin.",
 			"97% carbon, 3% natural flavoring",
 			"The ebb and flow wears us all in time.",
 			"It's Lupus. You have Lupus.",

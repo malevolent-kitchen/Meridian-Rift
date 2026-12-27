@@ -1,5 +1,5 @@
 import { normal } from 'color-blend';
-import { useCallback, useEffect, useRef, useState } from 'react'; // APHELION EDIT CHANGE - ORIGINAL: import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react'; // @mod WAS: import { useCallback, useEffect, useState } from 'react';
 
 import { hsv2rgb, isRgb, parseHexColorString } from './colorSpaces';
 import type {
@@ -64,7 +64,7 @@ export function useClickAndDragEventHandler<T>(
   onMouseMove?: ClickAndDragEventHandler<T>,
   onMouseUp?: ClickAndDragEventHandler<T>,
 ): (MouseEvent) => void {
-  // APHELION EDIT ADDITION START - own listeners through rerenders and unmounts.
+  // @mod ADD START - own listeners through rerenders and unmounts.
   const stopDrag = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => stopDrag.current?.(), []);
   const detach = () => {
@@ -72,22 +72,22 @@ export function useClickAndDragEventHandler<T>(
     window.removeEventListener('mouseup', upHandler);
     if (stopDrag.current === detach) stopDrag.current = undefined;
   };
-  // APHELION EDIT ADDITION END
+  // @mod ADD END
   const moveHandler = (ev: MouseEvent) => onMouseMove?.(ev, ref);
   const upHandler = (ev: MouseEvent) => {
-    detach(); // APHELION EDIT ADDITION - detach even if release throws or unmounts.
+    detach(); // @mod ADD - detach even if release throws or unmounts.
     onMouseUp?.(ev, ref);
     ev.preventDefault();
-    // window.removeEventListener('mousemove', moveHandler); // APHELION EDIT REMOVAL - detach() removes it
+    // window.removeEventListener('mousemove', moveHandler); // @mod REMOVE - detach() removes it
   };
   return (ev: MouseEvent) => {
     onMouseDown?.(ev, ref);
     if (ev.defaultPrevented) return;
     ev.preventDefault();
-    // APHELION EDIT ADDITION START
+    // @mod ADD START
     stopDrag.current?.();
     stopDrag.current = detach;
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     window.addEventListener('mousemove', moveHandler);
     window.addEventListener('mouseup', upHandler, { once: true });
   };
@@ -182,10 +182,10 @@ export function bresenhamLine(
   const dy = Math.abs(y1 - y0);
   const sy = Math.sign(y1 - y0);
   let error = dx - dy;
-  // APHELION EDIT CHANGE - ORIGINAL: do {
+  // @mod WAS: do {
   while (true) {
     plot(x0, y0);
-    if (x0 === x1 && y0 === y1) break; // APHELION EDIT ADDITION
+    if (x0 === x1 && y0 === y1) break; // @mod ADD
     const e2 = 2 * error;
     if (e2 > -dy) {
       error -= dy;
@@ -195,9 +195,9 @@ export function bresenhamLine(
       error += dx;
       y0 += sy;
     }
-  } // APHELION EDIT CHANGE - ORIGINAL: } while (!(x0 === x1 && y0 === y1));
+  } // @mod WAS: } while (!(x0 === x1 && y0 === y1));
 }
-// APHELION EDIT ADDITION START
+// @mod ADD START
 export const isWithinDrawBounds = (
   x: number,
   y: number,
@@ -213,4 +213,4 @@ export const isPainted = (color: string | undefined) =>
 export const isTextEntryTarget = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (!!target.closest('input, textarea, select') || target.isContentEditable);
-// APHELION EDIT ADDITION END
+// @mod ADD END

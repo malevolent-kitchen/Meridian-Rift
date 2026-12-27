@@ -276,11 +276,11 @@
 			for(var/behavior in recipe.tool_behaviors)
 				recipe_time += dynamic_recipe_time * found_behaviors[behavior]
 
-		// NOVA EDIT ADDITION START: Construction Skill
+		// @mod ADD START - Construction Skill
 		if(ismob(crafter))
 			var/mob/crafting_mob = crafter
 			recipe_time *= crafting_mob.mind?.get_skill_modifier(/datum/skill/construction, SKILL_SPEED_MODIFIER)
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 		if(!do_after(crafter, round(recipe_time, 0.1 SECONDS), target = crafter))
 			return "."
 		contents = get_surroundings(crafter, recipe.blacklist)

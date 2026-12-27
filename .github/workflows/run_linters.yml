@@ -77,9 +77,14 @@ jobs:
       - name: Run grep checks
         if: ${{ !cancelled() }}
         background: true
-        run: | # APHELION EDIT CHANGE - bash tools/ci/check_grep.sh
-          bash tools/ci/check_grep.sh # APHELION EDIT ADDITION - This was on 1 line before
-          bash modular_nova/tools/nova_check_grep.sh # NOVA EDIT ADDITION - checking modular_nova code
+        # @mod REMOVE START - This was on 1 line before
+        # run: bash tools/ci/check_grep.sh
+        # @mod REMOVE END
+        # @mod ADD START - This was on 1 line before
+        run: |
+          bash tools/ci/check_grep.sh
+          bash modular_nova/tools/nova_check_grep.sh
+        # @mod ADD END
 
       - name: Ticked file enforcement
         if: ${{ !cancelled() }}
@@ -87,8 +92,8 @@ jobs:
         run: |
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/tgstation_dme.json
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
-          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_nova.json # NOVA EDIT ADDITION - modular tick enforcement
-          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_aphelion.json # APHELION EDIT ADDITION - modular tick enforcement
+          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_nova.json # @mod ADD - modular tick enforcement
+          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_aphelion.json # @mod ADD - modular tick enforcement
 
       - name: Check define sanity
         if: ${{ !cancelled() }}

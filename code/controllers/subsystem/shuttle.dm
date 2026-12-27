@@ -290,7 +290,7 @@ SUBSYSTEM_DEF(shuttle)
 		priority_announce(
 			text = "Emergency shuttle uplink interference detected, shuttle call disabled while the system reinitializes. Estimated restore in [DisplayTimeText(lockout_timer, round_seconds_to = 60)].",
 			title = "Uplink Interference",
-			sound = ANNOUNCER_SHUTTLE, // NOVA EDIT CHANGE - Announcer Sounds - ORIGINAL: sound = 'sound/announcer/announcement/announce_dig.ogg',
+			sound = ANNOUNCER_SHUTTLE, // @mod WAS - Announcer Sounds: sound = 'sound/announcer/announcement/announce_dig.ogg',
 			sender_override = "Emergency Shuttle Uplink Alert",
 			color_override = "grey",
 		)
@@ -304,7 +304,7 @@ SUBSYSTEM_DEF(shuttle)
 		priority_announce(
 			text= "Emergency shuttle uplink services are now back online.",
 			title = "Uplink Restored",
-			sound = ANNOUNCER_SHUTTLE, // NOVA EDIT CHANGE - Announcer Sounds - ORIGINAL: sound = 'sound/announcer/announcement/announce_dig.ogg',
+			sound = ANNOUNCER_SHUTTLE, // @mod WAS - Announcer Sounds: sound = 'sound/announcer/announcement/announce_dig.ogg',
 			sender_override = "Emergency Shuttle Uplink Alert",
 			color_override = "green",
 		)
@@ -458,13 +458,13 @@ SUBSYSTEM_DEF(shuttle)
 /datum/controller/subsystem/shuttle/proc/cancel_evac(mob/user, hide_origin = FALSE)
 	if(!can_recall(user))
 		return FALSE
-	// APHELION EDIT ADDITION START - SHUTTLE_RECALL
+	// @mod ADD START - SHUTTLE_RECALL
 	if(user?.client?.holder)
 		if(!admin_recall(user))
 			return FALSE
 		if(!can_recall(user))
 			return FALSE
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 
 	var/area/signal_origin = hide_origin ? null : get_area(user)
 	emergency.cancel(signal_origin)
@@ -476,13 +476,13 @@ SUBSYSTEM_DEF(shuttle)
 
 /// Can this user recall the emergency shuttle? Returns TRUE if they can, otherwise returns FALSE.
 /datum/controller/subsystem/shuttle/proc/can_recall(mob/user)
-	SHOULD_NOT_SLEEP(TRUE) // APHELION EDIT ADDITION - SHUTTLE_RECALL - ui_data calls this
+	SHOULD_NOT_SLEEP(TRUE) // @mod ADD - SHUTTLE_RECALL - ui_data calls this
 	if(isnull(emergency) || emergency.mode != SHUTTLE_CALL)
 		return FALSE
 
 	var/is_admin = !!user?.client?.holder
 	if(is_admin)
-		return TRUE // APHELION EDIT CHANGE - SHUTTLE_RECALL - ORIGINAL: return admin_recall(user)
+		return TRUE // @mod WAS - SHUTTLE_RECALL: return admin_recall(user)
 
 	if(admin_emergency_no_recall || emergency_no_recall)
 		return FALSE
@@ -497,9 +497,9 @@ SUBSYSTEM_DEF(shuttle)
 			if(emergency.timeLeft(1) < emergency_call_time)
 				return FALSE
 		if(SEC_LEVEL_BLUE)
-			if(emergency.timeLeft(1) < emergency_call_time * 0.6) // NOVA EDIT CHANGE - ALERTS - ORIGINAL: if(emergency.timeLeft(1) < emergency_call_time * 0.5)
+			if(emergency.timeLeft(1) < emergency_call_time * 0.6) // @mod WAS - ALERTS: if(emergency.timeLeft(1) < emergency_call_time * 0.5)
 				return FALSE
-		// NOVA EDIT ADDITION START - ALERTS
+		// @mod ADD START - ALERTS
 		if(SEC_LEVEL_ORANGE)
 			if(emergency.timeLeft(1) < emergency_call_time * 0.4)
 				return
@@ -509,7 +509,7 @@ SUBSYSTEM_DEF(shuttle)
 		if(SEC_LEVEL_AMBER)
 			if(emergency.timeLeft(1) < emergency_call_time * 0.4)
 				return
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 		else
 			if(emergency.timeLeft(1) < emergency_call_time * 0.25)
 				return FALSE
@@ -630,7 +630,7 @@ SUBSYSTEM_DEF(shuttle)
 		priority_announce(
 			text = "You have [DisplayTimeText(emergency_dock_time)] to board the emergency shuttle.",
 			title = "Hostile Environment Resolved",
-			sound = ANNOUNCER_SHUTTLE, // NOVA EDIT CHANGE - Announcer Sounds - ORIGINAL: sound = 'sound/announcer/announcement/announce_dig.ogg',
+			sound = ANNOUNCER_SHUTTLE, // @mod WAS - Announcer Sounds: sound = 'sound/announcer/announcement/announce_dig.ogg',
 			sender_override = "Emergency Shuttle Uplink Alert",
 			color_override = "green",
 		)

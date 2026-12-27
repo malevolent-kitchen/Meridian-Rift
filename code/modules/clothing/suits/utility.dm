@@ -30,7 +30,7 @@
 	)
 	slowdown = 1
 	armor_type = /datum/armor/utility_fire
-	flags_inv = HIDEGLOVES|HIDESHOES|HIDEJUMPSUIT|HIDETAIL|HIDETAIL_NOVA|HIDETAUR // NOVA EDIT CHANGE - ORIGINAL: flags_inv = HIDEGLOVES|HIDESHOES|HIDEJUMPSUIT|HIDETAIL
+	flags_inv = HIDEGLOVES|HIDESHOES|HIDEJUMPSUIT|HIDETAIL|HIDETAIL_NOVA|HIDETAUR // @mod WAS: flags_inv = HIDEGLOVES|HIDESHOES|HIDEJUMPSUIT|HIDETAIL
 	clothing_flags = STOPSPRESSUREDAMAGE | THICKMATERIAL
 	heat_protection = CHEST|GROIN|LEGS|FEET|ARMS|HANDS
 	max_heat_protection_temperature = FIRE_SUIT_MAX_TEMP_PROTECT
@@ -85,7 +85,7 @@
 	heat_protection = CHEST|GROIN|LEGS|FEET|ARMS
 	cold_protection = CHEST|GROIN|LEGS|FEET|ARMS
 	body_parts_covered = CHEST|GROIN|LEGS|FEET|ARMS
-	flags_inv = HIDESHOES|HIDEJUMPSUIT|HIDETAIL|HIDETAIL_NOVA|HIDETAUR // NOVA EDIT CHANGE - ORIGINAL: flags_inv = HIDESHOES|HIDEJUMPSUIT|HIDETAIL
+	flags_inv = HIDESHOES|HIDEJUMPSUIT|HIDETAIL|HIDETAIL_NOVA|HIDETAUR // @mod WAS: flags_inv = HIDESHOES|HIDEJUMPSUIT|HIDETAIL
 	cerulean_flipper_palette = "#525765"
 
 /*
@@ -136,7 +136,7 @@
 	body_parts_covered = CHEST|GROIN|LEGS|FEET|ARMS|HANDS
 	slowdown = 2
 	armor_type = /datum/armor/utility_bomb_suit
-	flags_inv = HIDEJUMPSUIT|HIDETAIL|HIDETAIL_NOVA|HIDETAUR // NOVA EDIT CHANGE - ORIGINAL: flags_inv = HIDEJUMPSUIT|HIDETAIL
+	flags_inv = HIDEJUMPSUIT|HIDETAIL|HIDETAIL_NOVA|HIDETAUR // @mod WAS: flags_inv = HIDEJUMPSUIT|HIDETAIL
 	heat_protection = CHEST|GROIN|LEGS|FEET|ARMS|HANDS
 	max_heat_protection_temperature = ARMOR_MAX_TEMP_PROTECT
 	cold_protection = CHEST|GROIN|LEGS|FEET|ARMS|HANDS
@@ -228,7 +228,7 @@
 	armor_type = /datum/armor/utility_radiation
 	strip_delay = 6 SECONDS
 	equip_delay_other = 6 SECONDS
-	flags_inv = HIDEJUMPSUIT|HIDETAIL|HIDETAIL_NOVA // NOVA EDIT CHANGE - ORIGINAL: flags_inv = HIDEJUMPSUIT|HIDETAIL
+	flags_inv = HIDEJUMPSUIT|HIDETAIL|HIDETAIL_NOVA // @mod WAS: flags_inv = HIDEJUMPSUIT|HIDETAIL
 	resistance_flags = NONE
 	cerulean_flipper_palette = "#ffdb57"
 

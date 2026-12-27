@@ -1,7 +1,7 @@
 //Each lists stores ckeys for "Never for this round" option category
 
 #define POLL_IGNORE_ACADEMY_WIZARD "academy_wizard"
-#define POLL_IGNORE_CORTICAL_BORER "cortical_borer" // NOVA EDIT - Cortical Borer
+#define POLL_IGNORE_CORTICAL_BORER "cortical_borer" // @mod ADD - Cortical Borer
 #define POLL_IGNORE_ALIEN_LARVA "alien_larva"
 #define POLL_IGNORE_ASH_SPIRIT "ash_spirit"
 #define POLL_IGNORE_ASHWALKER "ashwalker"
@@ -23,7 +23,7 @@
 #define POLL_IGNORE_LAVALAND_ELITE "lavaland_elite"
 #define POLL_IGNORE_MAID_IN_MIRROR "maid_in_mirror"
 #define POLL_IGNORE_MONKEY_HELMET "mind_magnified_monkey"
-#define POLL_IGNORE_MUTANT "mutant" // APHELION EDIT ADDITION - Mutated Abomination
+#define POLL_IGNORE_MUTANT "mutant" // @mod ADD - Mutated Abomination
 #define POLL_IGNORE_PAI "pai"
 #define POLL_IGNORE_POSIBRAIN "posibrain"
 #define POLL_IGNORE_POSSESSED_BLADE "possessed_blade"
@@ -47,7 +47,7 @@
 
 GLOBAL_LIST_INIT(poll_ignore_desc, list(
 	POLL_IGNORE_ACADEMY_WIZARD = "Academy Wizard Defender",
-	POLL_IGNORE_CORTICAL_BORER = "Cortical Borer", // NOVA EDIT ADDITION
+	POLL_IGNORE_CORTICAL_BORER = "Cortical Borer", // @mod ADD
 	POLL_IGNORE_ALIEN_LARVA = "Xenomorph larva",
 	POLL_IGNORE_ASH_SPIRIT = "Ash Spirit",
 	POLL_IGNORE_ASHWALKER = "Ashwalker eggs",
@@ -68,7 +68,7 @@ GLOBAL_LIST_INIT(poll_ignore_desc, list(
 	POLL_IGNORE_LAVALAND_ELITE = "Lavaland elite",
 	POLL_IGNORE_MAID_IN_MIRROR = "Maid in the Mirror",
 	POLL_IGNORE_MONKEY_HELMET = "Mind magnified monkey",
-	POLL_IGNORE_MUTANT = "Mutated Abomination", // APHELION EDIT ADDITION
+	POLL_IGNORE_MUTANT = "Mutated Abomination", // @mod ADD
 	POLL_IGNORE_PAI = JOB_PERSONAL_AI,
 	POLL_IGNORE_POSIBRAIN = "Positronic brain",
 	POLL_IGNORE_POSSESSED_BLADE = "Possessed blade",

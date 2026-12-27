@@ -25,9 +25,9 @@
 		if(deployed_shell)
 			. += "The wireless networking light is blinking."
 		else if (!shunted && !client)
-			. += "[src]Core.exe has stopped responding! MeridianOS is searching for a solution to the problem..." // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: . += "[src]Core.exe has stopped responding! NTOS is searching for a solution to the problem..."
-	//NOVA EDIT ADDITION BEGIN - CUSTOMIZATION
+			. += "[src]Core.exe has stopped responding! MeridianOS is searching for a solution to the problem..." // @mod WAS - MERIDIAN_UI: . += "[src]Core.exe has stopped responding! NTOS is searching for a solution to the problem..."
+	// @mod ADD START - CUSTOMIZATION
 	. += get_silicon_flavortext(user)
-	//NOVA EDIT ADDITION END
+	// @mod ADD END
 
 	. += ..()

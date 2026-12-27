@@ -103,8 +103,8 @@ now that a long say in another alphabet arrives whole.
 
 ### TG Proc/File Changes:
 
-Edits to existing files are marked `APHELION EDIT ... - BUG_REPORTING`; transport changes also
-keep the `BYOND_POST_MESSAGE` descriptor. Changed lines retain their `ORIGINAL` code. Dedicated
+Existing files use the `@mod` marker with the `BUG_REPORTING` label. Transport changes also
+keep the `BYOND_POST_MESSAGE` descriptor. Replacements retain the original code. Dedicated
 shared files use `APHELION MODULE - BUG_REPORTING` headers. The include ownership lists sit before
 `BEGIN_INCLUDE`, because Dream Maker manages that block and ticked-file enforcement requires exact
 include lines. `helpers.min.js` is generated with `comments=false`; annotate `helpers.js` and rebuild

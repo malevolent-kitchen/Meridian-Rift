@@ -19,7 +19,7 @@
 
 	greyscale_config = /datum/greyscale_config/bandana
 	greyscale_config_worn = /datum/greyscale_config/bandana/worn
-	greyscale_config_worn_muzzled = /datum/greyscale_config/bandana/worn/muzzled //NOVA EDIT ADDITION - Mutant Greyscale
+	greyscale_config_worn_muzzled = /datum/greyscale_config/bandana/worn/muzzled // @mod ADD - Mutant Greyscale
 	greyscale_config_inhand_left = /datum/greyscale_config/bandana/inhands_left
 	greyscale_config_inhand_right = /datum/greyscale_config/bandana/inhands_right
 	greyscale_colors = "#2e2e2e"
@@ -48,10 +48,10 @@
 	. = ..()
 	if(up)
 		undyeable = TRUE
-		supports_variations_flags = NONE // NOVA EDIT ADDITION
+		supports_variations_flags = NONE // @mod ADD
 	else
 		undyeable = initial(undyeable)
-		supports_variations_flags = initial(supports_variations_flags) // NOVA EDIT ADDITION
+		supports_variations_flags = initial(supports_variations_flags) // @mod ADD
 
 /obj/item/clothing/mask/bandana/click_alt(mob/user)
 	if(!iscarbon(user))
@@ -78,7 +78,7 @@
 		user.visible_message(span_notice("[user] ties [src] up like a neckerchief."), span_notice("You tie [src] up like a neckerchief."))
 		flags_inv = NONE
 		flags_cover = NONE
-		supports_variations_flags = NONE // NOVA EDIT ADDITION
+		supports_variations_flags = NONE // @mod ADD
 		return CLICK_ACTION_SUCCESS
 
 	undyeable = initial(undyeable)
@@ -88,7 +88,7 @@
 	user.visible_message(span_notice("[user] unties the neckerchief."), span_notice("You untie the neckerchief."))
 	flags_inv = initial(flags_inv)
 	flags_cover = initial(flags_cover)
-	supports_variations_flags = initial(supports_variations_flags) // NOVA EDIT ADDITION
+	supports_variations_flags = initial(supports_variations_flags) // @mod ADD
 	return CLICK_ACTION_SUCCESS
 
 /obj/item/clothing/mask/bandana/red
@@ -161,7 +161,7 @@
 	post_init_icon_state = "bandstriped"
 	greyscale_config = /datum/greyscale_config/bandana/striped
 	greyscale_config_worn = /datum/greyscale_config/bandana/striped/worn
-	greyscale_config_worn_muzzled = /datum/greyscale_config/bandana/striped/worn/muzzled //NOVA EDIT ADDITION - Mutant Greyscale
+	greyscale_config_worn_muzzled = /datum/greyscale_config/bandana/striped/worn/muzzled // @mod ADD - Mutant Greyscale
 	greyscale_config_inhand_left = /datum/greyscale_config/bandana/striped/inhands_left
 	greyscale_config_inhand_right = /datum/greyscale_config/bandana/striped/inhands_right
 	greyscale_colors = "#2e2e2e#C6C6C6"
@@ -222,7 +222,7 @@
 	post_init_icon_state = "bandskull"
 	greyscale_config = /datum/greyscale_config/bandana/skull
 	greyscale_config_worn = /datum/greyscale_config/bandana/skull/worn
-	greyscale_config_worn_muzzled = /datum/greyscale_config/bandana/skull/worn/muzzled //NOVA EDIT ADDITION - Mutant Greyscale
+	greyscale_config_worn_muzzled = /datum/greyscale_config/bandana/skull/worn/muzzled // @mod ADD - Mutant Greyscale
 	greyscale_config_inhand_left = /datum/greyscale_config/bandana/skull/inhands_left
 	greyscale_config_inhand_right = /datum/greyscale_config/bandana/skull/inhands_right
 	greyscale_colors = "#2e2e2e#C6C6C6"
@@ -253,7 +253,7 @@
 	post_init_icon_state = "facescarf"
 	greyscale_config = /datum/greyscale_config/facescarf
 	greyscale_config_worn = /datum/greyscale_config/facescarf/worn
-	greyscale_config_worn_muzzled = /datum/greyscale_config/facescarf/worn/muzzled //NOVA EDIT ADDITION - Mutant Greyscale
+	greyscale_config_worn_muzzled = /datum/greyscale_config/facescarf/worn/muzzled // @mod ADD - Mutant Greyscale
 	greyscale_config_inhand_left = /datum/greyscale_config/facescarf/inhands_left
 	greyscale_config_inhand_right = /datum/greyscale_config/facescarf/inhands_right
 	flags_1 = IS_PLAYER_COLORABLE_1

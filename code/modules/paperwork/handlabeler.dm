@@ -2,7 +2,7 @@
 /obj/item/hand_labeler
 	name = "hand labeler"
 	desc = "A combined label printer, applicator, and remover, all in a single portable device. Designed to be easy to operate and use."
-	icon = 'icons/obj/service/bureaucracy.dmi' //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+	icon = 'icons/obj/service/bureaucracy.dmi' // ICON OVERRIDDEN IN AESTHETICS MODULE
 	icon_state = "labeler0"
 	item_flags = NOBLUDGEON
 	w_class = WEIGHT_CLASS_SMALL

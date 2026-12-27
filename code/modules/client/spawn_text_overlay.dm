@@ -15,7 +15,7 @@
 		[area_name]
 		[time_date]
 	"}
-	text = uppertext(replacetext(text, "\t", "")) // APHELION EDIT CHANGE - Fixedsys draws the block's indent tabs as boxes - ORIGINAL: text = uppertext(text)
+	text = uppertext(replacetext(text, "\t", "")) // @mod WAS - Fixedsys draws the block's indent tabs as boxes: text = uppertext(text)
 
 	var/atom/movable/screen/spawn_text = new()
 	spawn_text.maptext_height = 64
@@ -31,7 +31,7 @@
 	for(var/i in 1 to length_char(text) + 1)
 		if(QDELETED(spawn_text) || QDELETED(src))
 			return
-		spawn_text.maptext = MAPTEXT_FIXEDSYS(copytext_char(text, 1, i)) // APHELION EDIT CHANGE - Fixedsys maptext.
+		spawn_text.maptext = MAPTEXT_FIXEDSYS(copytext_char(text, 1, i)) // @mod WAS - Fixedsys maptext.: spawn_text.maptext = MAPTEXT_PIXELLARI(copytext_char(text, 1, i))
 		sleep(1)
 
 	addtimer(CALLBACK(src, PROC_REF(fade_spawn_text_overlay), src, spawn_text), duration)

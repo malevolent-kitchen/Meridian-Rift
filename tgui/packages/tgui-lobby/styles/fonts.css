@@ -1,4 +1,4 @@
-/* // APHELION EDIT REMOVAL START - LOBBY_MENU_REWORK
+/* // @mod REMOVE START - LOBBY_MENU_REWORK
 @font-face {
 	font-family: "Pixellari";
 	src: url("Pixellari.ttf") format("truetype");
@@ -8,10 +8,10 @@
 	font-family: "Grand9K Pixel";
 	src: url("Grand9K_Pixel.ttf") format("truetype");
 }
-*/ /* APHELION EDIT REMOVAL END */
-/* APHELION EDIT ADDITION START - LOBBY_MENU_REWORK */
+*/ /* @mod REMOVE END */
+/* @mod ADD START - LOBBY_MENU_REWORK */
 @font-face {
 	font-family: "Fixedsys";
 	src: url("FixedsysExcelsior3.01Regular.ttf");
 }
-/* APHELION EDIT ADDITION END */
+/* @mod ADD END */

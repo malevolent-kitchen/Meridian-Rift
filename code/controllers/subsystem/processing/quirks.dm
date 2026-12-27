@@ -17,7 +17,7 @@ GLOBAL_LIST_INIT_TYPED(quirk_blacklist, /list/datum/quirk, list(
 	list(/datum/quirk/transhumanist, /datum/quirk/body_purist),
 	list(/datum/quirk/prosthetic_organ, /datum/quirk/tin_man, /datum/quirk/body_purist),
 	list(/datum/quirk/quadruple_amputee, /datum/quirk/paraplegic, /datum/quirk/hemiplegic),
-	//list(/datum/quirk/quadruple_amputee, /datum/quirk/frail), // NOVA EDIT REMOVAL- Since we have synth wounds now, frail has a large downside for prosthetics and such
+	//list(/datum/quirk/quadruple_amputee, /datum/quirk/frail), // @mod REMOVE - Since we have synth wounds now, frail has a large downside for prosthetics and such
 	list(/datum/quirk/social_anxiety, /datum/quirk/mute),
 	list(/datum/quirk/mute, /datum/quirk/softspoken),
 	list(/datum/quirk/bilingual, /datum/quirk/foreigner, /datum/quirk/csl),
@@ -28,7 +28,7 @@ GLOBAL_LIST_INIT_TYPED(quirk_blacklist, /list/datum/quirk, list(
 	list(/datum/quirk/empath, /datum/quirk/evil),
 	list(/datum/quirk/keen_nose, /datum/quirk/item_quirk/anosmia),
 	list(/datum/quirk/pyromania, /datum/quirk/pyrophobia),
-	// NOVA EDIT ADDITION BEGIN
+	// @mod ADD START
 	list(/datum/quirk/equipping/nerve_staple, /datum/quirk/nonviolent),
 	list(/datum/quirk/equipping/nerve_staple, /datum/quirk/item_quirk/nearsighted),
 	list(/datum/quirk/no_guns, /datum/quirk/poor_aim),
@@ -49,7 +49,7 @@ GLOBAL_LIST_INIT_TYPED(quirk_blacklist, /list/datum/quirk, list(
 	list(/datum/quirk/unblinking, /datum/quirk/item_quirk/fluoride_stare),
 	list(/datum/quirk/poor_aim, /datum/quirk/nervous_aim),
 	list(/datum/quirk/hemophage, /datum/quirk/prosthetic_organ, /datum/quirk/tin_man),
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 ))
 
 GLOBAL_LIST_INIT(quirk_string_blacklist, generate_quirk_string_blacklist())
@@ -105,7 +105,7 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 
 	for(var/type in quirk_list)
 		var/datum/quirk/quirk_type = type
-		// NOVA EDIT ADDITION START
+		// @mod ADD START
 		if(initial(quirk_type.erp_quirk) && CONFIG_GET(flag/disable_erp_preferences))
 			continue
 		if(initial(quirk_type.tum_quirk) && CONFIG_GET(flag/disable_tums_preferences))
@@ -113,7 +113,7 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 		// Hidden quirks aren't visible to TGUI or the player
 		if (initial(quirk_type.hidden_quirk))
 			continue
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 
 		quirk_prototypes[type] = new type
 		quirks[initial(quirk_type.name)] = quirk_type
@@ -211,18 +211,18 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 /// be valid.
 /// If no changes need to be made, will return the same list.
 /// Expects all quirk names to be unique, but makes no other expectations.
-/datum/controller/subsystem/processing/quirks/proc/filter_invalid_quirks(list/quirks, list/augments) // NOVA EDIT CHANGE - AUGMENTS+ - ORIGINAL: /datum/controller/subsystem/processing/quirks/proc/filter_invalid_quirks(list/quirks)
+/datum/controller/subsystem/processing/quirks/proc/filter_invalid_quirks(list/quirks, list/augments) // @mod WAS - AUGMENTS+: /datum/controller/subsystem/processing/quirks/proc/filter_invalid_quirks(list/quirks)
 	var/list/new_quirks = list()
 	var/list/positive_quirks = list()
 	var/balance = -default_quirk_points
 
 	var/list/all_quirks = get_quirks()
 
-	// NOVA EDIT ADDITION BEGIN - AUGMENTS+
+	// @mod ADD START - AUGMENTS+
 	for(var/key, aug_path in augments)
 		var/datum/augment_item/aug = GLOB.augment_items[aug_path]
 		balance += aug.cost
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 	for (var/quirk_name in quirks)
 		var/datum/quirk/quirk = all_quirks[quirk_name]
 		if (isnull(quirk))

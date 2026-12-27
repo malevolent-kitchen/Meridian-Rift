@@ -1,21 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'; // APHELION EDIT CHANGE - ORIGINAL: import { useState, useMemo } from 'react'; // NOVA EDIT CHANGE - ORIGINAL: import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react'; // @mod WAS: import { useState, useMemo } from 'react'; // NOVA EDIT CHANGE - ORIGINAL: import { useState } from 'react';
 import { useBackend } from 'tgui/backend';
-import { Dropdown, Stack } from 'tgui-core/components'; // NOVA EDIT CHANGE - ORIGINAL: import { Button, Stack } from 'tgui-core/components';
+import { Dropdown, Stack } from 'tgui-core/components'; // @mod WAS: import { Button, Stack } from 'tgui-core/components';
 import { exhaustiveCheck } from 'tgui-core/exhaustive';
 
 import { PageButton } from '../components/PageButton';
 import type { PreferencesMenuData } from '../types';
 import { AntagsPage } from './AntagsPage';
 import { JobsPage } from './JobsPage';
-// NOVA EDIT ADDITION START
+// @mod ADD START
 import { LanguagesPage } from './LanguagesMenu';
 import { AugmentsTab, LimbsPage } from './LimbsPage';
-// NOVA EDIT ADDITION END
+// @mod ADD END
 import { LoadoutPage } from './loadout';
 import { MainPage } from './MainPage';
-import { BRAND_SPRITES_INTENT } from './MarkingsRoom/augments/brands'; // APHELION EDIT ADDITION - Recolourable augments
+import { BRAND_SPRITES_INTENT } from './MarkingsRoom/augments/brands'; // @mod ADD - Recolourable augments
 import { QuirkPersonalityPage } from './QuirksPage';
-import { SpeciesPage } from './SpeciesRegistry'; // APHELION EDIT CHANGE - ORIGINAL: import { SpeciesPage } from './SpeciesPage';
+import { SpeciesPage } from './SpeciesRegistry'; // @mod WAS: import { SpeciesPage } from './SpeciesPage';
 
 enum Page {
   Antags,
@@ -24,10 +24,10 @@ enum Page {
   Species,
   Quirks,
   Loadout,
-  // NOVA EDIT ADDITION START
+  // @mod ADD START
   Limbs,
   Languages,
-  // NOVA EDIT ADDITION END
+  // @mod ADD END
 }
 
 type ProfileProps = {
@@ -38,7 +38,7 @@ type ProfileProps = {
 
 function CharacterProfiles(props: ProfileProps) {
   const { activeSlot, onClick, profiles } = props;
-  // NOVA EDIT ADDITION START
+  // @mod ADD START
   const firstEmptySlot = profiles.findIndex((profile) => !profile); // Index of the first null slot
   type CharacterOption = { value: number; displayText: string };
   const dropdownOptions = useMemo<CharacterOption[]>(() => {
@@ -60,9 +60,9 @@ function CharacterProfiles(props: ProfileProps) {
 
     return characterOptions;
   }, [profiles, firstEmptySlot]);
-  // NOVA EDIT ADDITION END
+  // @mod ADD END
 
-  /* // NOVA EDIT REMOVAL START - Nova uses a dropdown instead of buttons
+  /* // @mod REMOVE START - Nova uses a dropdown instead of buttons
   return (
     <Stack justify="center" wrap>
       {profiles.map((profile, slot) => (
@@ -81,8 +81,8 @@ function CharacterProfiles(props: ProfileProps) {
     </Stack>
   );
 }
-  */ // NOVA EDIT REMOVAL END
-  // NOVA EDIT ADDITION START
+  */ // @mod REMOVE END
+  // @mod ADD START
   return (
     <Stack
       align="center"
@@ -104,23 +104,23 @@ function CharacterProfiles(props: ProfileProps) {
     </Stack>
   );
 }
-  // NOVA EDIT ADDITION END
+  // @mod ADD END
 
-/* // NOVA EDIT REMOVAL START
+/* // @mod REMOVE START
 export function CharacterPreferenceWindow(props) {
   const { act, data } = useBackend<PreferencesMenuData>();
 
   const [currentPage, setCurrentPage] = useState(Page.Main);
-*/ // NOVA EDIT REMOVAL END
-// NOVA EDIT ADDITION START
+*/ // @mod REMOVE END
+// @mod ADD START
 export function CharacterPreferenceWindow(props: {
   onAugmentsTabChange?: (tab: import('./LimbsPage').AugmentsTab | null) => void;
   onSpeciesPageShown?: (shown: boolean) => void;
 }) {
   const { act, data } = useBackend<PreferencesMenuData>();
-  /* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+  /* // @mod REMOVE START - MERIDIAN_UI
   const [augmentsTab, setAugmentsTab] = useState<AugmentsTab | null>(null);
-  */ // APHELION EDIT REMOVAL END
+  */ // @mod REMOVE END
   const [currentPage, setCurrentPageRaw] = useState(Page.Main);
   // The character preview every tab shows: asked for once the window opens, then sent
   // whenever the character changes, unless the window already holds it.
@@ -134,7 +134,7 @@ export function CharacterPreferenceWindow(props: {
     document.querySelector('[style*="overflow"]')?.scrollTo(0, 0);
     setCurrentPageRaw(page);
   };
-  // NOVA EDIT ADDITION END
+  // @mod ADD END
 
   let pageContents;
 
@@ -153,7 +153,7 @@ export function CharacterPreferenceWindow(props: {
       break;
     case Page.Species:
       pageContents = (
-        <SpeciesPage closeSpecies={() => setCurrentPage(Page.Main)} onShown={props.onSpeciesPageShown} /* APHELION EDIT CHANGE - ORIGINAL: <SpeciesPage closeSpecies={() => setCurrentPage(Page.Main)} /> */ />
+        <SpeciesPage closeSpecies={() => setCurrentPage(Page.Main)} onShown={props.onSpeciesPageShown} /* @mod WAS: <SpeciesPage closeSpecies={() => setCurrentPage(Page.Main)} /> */ />
       );
 
       break;
@@ -164,13 +164,13 @@ export function CharacterPreferenceWindow(props: {
     case Page.Loadout:
       pageContents = <LoadoutPage />;
       break;
-    // NOVA EDIT ADDITION START
+    // @mod ADD START
     case Page.Limbs:
       pageContents = (
         <LimbsPage
           onTabChange={(tab) => {
             props.onAugmentsTabChange?.(tab);
-            // setAugmentsTab(tab); // APHELION EDIT REMOVAL - MERIDIAN_UI
+            // setAugmentsTab(tab); // @mod REMOVE - MERIDIAN_UI
           }}
         />
       );
@@ -178,7 +178,7 @@ export function CharacterPreferenceWindow(props: {
     case Page.Languages:
       pageContents = <LanguagesPage />;
       break;
-    // NOVA EDIT ADDITION END
+    // @mod ADD END
 
     default:
       exhaustiveCheck(currentPage);
@@ -239,7 +239,7 @@ export function CharacterPreferenceWindow(props: {
               Occupations
             </PageButton>
           </Stack.Item>
-          {/* NOVA EDIT ADDITION START */}
+          {/* @mod ADD START */}
           <Stack.Item grow {...BRAND_SPRITES_INTENT}>
             <PageButton
               currentPage={currentPage}
@@ -259,7 +259,7 @@ export function CharacterPreferenceWindow(props: {
               Languages
             </PageButton>
           </Stack.Item>
-          {/* NOVA EDIT ADDITION end */}
+          {/* @mod ADD END */}
           <Stack.Item grow>
             <PageButton
               currentPage={currentPage}

@@ -1,6 +1,6 @@
 #define EMAG_LOCKED_SHUTTLE_COST (CARGO_CRATE_VALUE * 50)
 
-/datum/map_template/shuttle/emergency // NOVA EDIT OVERRIDE - OVERRIDDEN IN ADVANCED_SHUTTLES - shuttles.dm
+/datum/map_template/shuttle/emergency // OVERRIDE - OVERRIDDEN IN ADVANCED_SHUTTLES - shuttles.dm
 	port_id = "emergency"
 	name = "Base Shuttle Template (Emergency)"
 	prefix = "_maps/shuttles/emergency/"
@@ -133,7 +133,7 @@
 	credit_cost = EMAG_LOCKED_SHUTTLE_COST * 1.8
 	movement_force = list("KNOCKDOWN" = 3, "THROW" = 5)
 	occupancy_limit = "70"
-	who_can_purchase = null //NOVA EDIT ADDITION
+	who_can_purchase = null // @mod ADD
 
 /datum/map_template/shuttle/emergency/luxury
 	suffix = "luxury"

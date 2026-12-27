@@ -51,12 +51,12 @@
 /obj/item/gun/syringe/recharge_newshot()
 	if(!syringes.len)
 		return
-	//NOVA EDIT SMARTDARTS
+	// @mod ADD START - SMARTDARTS
 	if(istype(syringes[length(syringes)], /obj/item/reagent_containers/syringe/smartdart))
 		chambered = new /obj/item/ammo_casing/syringegun/dart(src)
 	else
 		chambered = new /obj/item/ammo_casing/syringegun(src)
-	//NOVA EDIT SMARTDARTS END
+	// @mod ADD END - SMARTDARTS
 	chambered.newshot()
 	return ..()
 

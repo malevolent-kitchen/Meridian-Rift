@@ -2,7 +2,7 @@
 	name = "stamps"
 	assets = list(
 
-		// NOVA EDIT ADDITION: START - Donator stamp icons
+		// @mod ADD START - Donator stamp icons
 		"stamp-cat_blue" = 'modular_nova/master_files/icons/stamp_icons/cat_blue.png',
 		"stamp-paw_blue" = 'modular_nova/master_files/icons/stamp_icons/paw_blue.png',
 		"stamp-cat_red" = 'modular_nova/master_files/icons/stamp_icons/cat_red.png',
@@ -16,7 +16,7 @@
 		"stamp-solfed" = 'modular_nova/master_files/icons/stamp_icons/large_stamp-solfed.png',
 		"stamp-tarkon" = 'modular_nova/master_files/icons/stamp_icons/large_stamp-tarkon.png',
 		"stamp-warden" = 'modular_nova/master_files/icons/stamp_icons/large_stamp-warden.png',
-		// NOVA EDIT ADDITION: END
+		// @mod ADD END
 		"stamp-clown" = 'icons/stamp_icons/large_stamp-clown.png',
 		"stamp-deny" = 'icons/stamp_icons/large_stamp-deny.png',
 		"stamp-ok" = 'icons/stamp_icons/large_stamp-ok.png',

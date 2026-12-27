@@ -113,7 +113,7 @@
 
 	if (is_material_recipe)
 		wall.set_custom_materials(saved_mats_per_unit, recipe.stack_amount)
-	user.mind?.adjust_experience(/datum/skill/construction, 2) //NOVA EDIT ADDITION: Construction Skill
+	user.mind?.adjust_experience(/datum/skill/construction, 2) // @mod ADD - Construction Skill
 
 /// Checks if the user can do the wall recipe.
 /datum/element/uses_girder_wall_recipes/proc/check_recipe(obj/structure/structure, mob/living/user, datum/girder_wall_recipe/recipe)

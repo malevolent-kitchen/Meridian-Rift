@@ -5,7 +5,7 @@
 	icon = 'icons/mob/human/human.dmi'
 	icon_state = "human_basic"
 	appearance_flags = KEEP_TOGETHER|TILE_BOUND|PIXEL_SCALE|LONG_GLIDE
-	hud_possible = list(HEALTH_HUD,STATUS_HUD,BLOOD_HUD,ID_HUD,WANTED_HUD,IMPLOYAL_HUD,IMPSEC_FIRST_HUD,IMPSEC_SECOND_HUD,ANTAG_HUD,GLAND_HUD,FAN_HUD,PERMIT_HUD,DNR_HUD,SHIELD_HUD) //NOVA EDIT ADDITION - PERMIT_HUD, DNR_HUD, SHIELD_HUD
+	hud_possible = list(HEALTH_HUD,STATUS_HUD,BLOOD_HUD,ID_HUD,WANTED_HUD,IMPLOYAL_HUD,IMPSEC_FIRST_HUD,IMPSEC_SECOND_HUD,ANTAG_HUD,GLAND_HUD,FAN_HUD,PERMIT_HUD,DNR_HUD,SHIELD_HUD) // @mod WAS - PERMIT_HUD, DNR_HUD, SHIELD_HUD: hud_possible = list(HEALTH_HUD,STATUS_HUD,BLOOD_HUD,ID_HUD,WANTED_HUD,IMPLOYAL_HUD,IMPSEC_FIRST_HUD,IMPSEC_SECOND_HUD,ANTAG_HUD,GLAND_HUD,FAN_HUD)
 	hud_type = /datum/hud/human
 	pressure_resistance = 25
 	buckle_lying = 0
@@ -56,8 +56,10 @@
 	var/backpack = DBACKPACK //Which backpack type the player has chosen.
 	var/jumpsuit_style = PREF_SUIT //suit/skirt
 
-	var/datum/scream_type/selected_scream // NOVA EDIT ADDITION
-	var/datum/laugh_type/selected_laugh // NOVA EDIT ADDITION
+	// @mod ADD START
+	var/datum/scream_type/selected_scream
+	var/datum/laugh_type/selected_laugh
+	// @mod ADD END
 
 	//Equipment slots
 	var/obj/item/back = null
@@ -85,10 +87,10 @@
 
 	/// How many "units of blood" we have on our hands
 	var/blood_in_hands = 0
-	// APHELION EDIT ADDITION START - washing bare hands
+	// @mod ADD START - washing bare hands
 	/// DNA found only on our hands. Bare feet and exposed skin share the same forensic record.
 	var/list/hand_blood_dna
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 
 	/// The core temperature of the human compaired to the skin temp of the body
 	var/coretemperature = BODYTEMP_NORMAL

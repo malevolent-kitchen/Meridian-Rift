@@ -15,7 +15,7 @@ import type { BooleanLike } from 'tgui-core/react';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 import { logger } from '../logging';
-import { Rules } from './AntagInfoRules'; // NOVA EDIT ADDITION
+import { Rules } from './AntagInfoRules'; // @mod ADD
 import {
   type Objective,
   ObjectivePrintout,
@@ -125,11 +125,11 @@ const IntroductionSection = (props) => {
           <Stack vertical>
             <FlavorSection />
             <Stack.Divider />
-            {/* NOVA EDIT ADDITION START */}
+            {/* @mod ADD START */}
             <Stack.Item>
               <Rules />
             </Stack.Item>
-            {/* NOVA EDIT ADDITION END */}
+            {/* @mod ADD END */}
             <Stack.Divider />
             <GuideSection />
             <Stack.Divider />
@@ -142,8 +142,14 @@ const IntroductionSection = (props) => {
                   fill
                   titleMessage={
                     can_change_objective
-                      ? 'Your OPFOR objectives are your primary ones, but in order to ascend, you have these tasks to fulfill' /* NOVA EDIT CHANGE - opfor objectives */
-                      : 'Your OPFOR objectives are your primary ones. Use your dark knowledge to fulfill your personal goal' /* NOVA EDIT CHANGE - opfor objectives  */
+                      /* // @mod REMOVE START - opfor objectives
+                      ? 'In order to ascend, you have these tasks to fulfill'
+                      : 'Use your dark knowledge to fulfil your personal goal'
+                      */ // @mod REMOVE END
+                      // @mod ADD START - opfor objectives
+                      ? 'Your OPFOR objectives are your primary ones, but in order to ascend, you have these tasks to fulfill'
+                      : 'Your OPFOR objectives are your primary ones. Use your dark knowledge to fulfill your personal goal'
+                      // @mod ADD END
                   }
                   objectives={objectives}
                   objectiveFollowup={

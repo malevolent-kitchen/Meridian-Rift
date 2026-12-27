@@ -25,7 +25,7 @@ GLOBAL_LIST_INIT(exp_specialmap, list(
 		ROLE_SYNDICATE_DRONE,
 		ROLE_VENUSHUMANTRAP,
 		ROLE_GHOST_ROLE,
-		//NOVA EDIT Start - Custom Ghost roles
+		// @mod ADD START - Custom Ghost roles
 		ROLE_INTERDYNE_PLANETARY_BASE,
 		ROLE_INTERDYNE_PLANETARY_BASE_ICEBOX,
 		ROLE_BLACK_MARKET_DEALER,
@@ -33,7 +33,7 @@ GLOBAL_LIST_INIT(exp_specialmap, list(
 		ROLE_FREIGHTER_CREW,
 		ROLE_GHOST_CAFE,
 		ROLE_PORT_TARKON,
-		//NOVA EDIT Start - End Custom Ghost roles
+		// @mod ADD END - Custom Ghost roles
 		), // Ghost roles
 	EXP_TYPE_GHOST = list() // dead people, observers
 ))

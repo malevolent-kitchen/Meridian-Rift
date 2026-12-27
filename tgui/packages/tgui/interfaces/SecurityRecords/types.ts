@@ -9,12 +9,12 @@ export type SecurityRecordsData = {
   records: SecurityRecord[];
   min_age: number;
   max_age: number;
-  max_chrono_age: number; // NOVA EDIT ADDITION - Chronological age
+  max_chrono_age: number; // @mod ADD - Chronological age
 };
 
 export type SecurityRecord = {
   age: number;
-  chrono_age: number; // NOVA EDIT ADDITION - Chronological age
+  chrono_age: number; // @mod ADD - Chronological age
   citations: Crime[];
   crew_ref: string;
   crimes: Crime[];
@@ -28,10 +28,10 @@ export type SecurityRecord = {
   job_icon: string;
   wanted_status: string;
   voice: string;
-  // NOVA EDIT START - RP Records
+  // @mod ADD START - RP Records
   past_general_records: string;
   past_security_records: string;
-  // NOVA EDIT END
+  // @mod ADD END
 };
 
 export type Crime = {

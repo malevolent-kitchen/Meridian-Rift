@@ -352,8 +352,8 @@
 	ACCESS_VIROLOGY, \
 	ACCESS_WEAPONS, \
 	ACCESS_XENOBIOLOGY, \
-	ACCESS_BARBER, \
-) // NOVA EDIT ADDITION
+	ACCESS_BARBER, /* @mod ADD */ \
+)
 
 /// Command staff/secure accesses, think bridge/armoury, ai_upload, notably access to modify ID cards themselves. Do not use direct, access via SSid_access.get_flag_access_list(ACCESS_FLAG_COMMAND)
 #define COMMAND_ACCESS list( \
@@ -380,7 +380,7 @@
 	ACCESS_HOP, \
 	ACCESS_QM, \
 	ACCESS_RD, \
-) // NOVA EDIT - Added ACCESS_CE and ACCESS_CMO to PRIVATE_COMMAND_ACCESS
+) // Added ACCESS_CE and ACCESS_CMO to PRIVATE_COMMAND_ACCESS
 
 /// Captains private rooms. Do not use direct, access via SSid_access.get_flag_access_list(ACCESS_FLAG_CAPTAIN)
 #define CAPTAIN_ACCESS list( \
@@ -450,7 +450,7 @@
 	ACCESS_LIBRARY, \
 	ACCESS_SERVICE, \
 	ACCESS_THEATRE, \
-	ACCESS_BARBER,  /* NOVA EDIT ADDITION - Barber */ \
+	ACCESS_BARBER,  /* @mod ADD - Barber */ \
 )
 /// Name for the Security region.
 #define REGION_SECURITY "Security"

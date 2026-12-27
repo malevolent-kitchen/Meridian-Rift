@@ -49,8 +49,8 @@ GLOBAL_LIST_INIT(wound_severities_chronological, list(
 /// any concentrated burn attack (lasers really). rolls for burning wounds
 #define WOUND_BURN "wound_burn"
 
-// NOVA ADDITION: covers all brute-type damage sources, e.g. blunt/slash/pierce
-#define WOUND_BRUTE "wound_brute"
+// covers all brute-type damage sources, e.g. blunt/slash/pierce
+#define WOUND_BRUTE "wound_brute" // @mod ADD
 
 /// Mainly a define used for wound_pregen_data, if a pregen data instance expects this, it will accept any and all wound types, even none at all
 #define WOUND_ALL "wound_all"
@@ -112,7 +112,7 @@ GLOBAL_LIST_INIT(bio_state_anatomy, list(
 #define WOUND_SERIES_CRANIAL_FISSURE "wound_series_cranial_fissure"
 /// Robotic wounds.
 
-/// T1-T3 Basic metal blunt wounds. They only require metal, and T1 can't roll on the head. From: robotic_blunt.dm // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: /// T1-T3 Basic metal blunt wounds. T1 requires jointed and metal, T2-3 require only metal. From: robotic_blunt.dm
+/// T1-T3 Basic metal blunt wounds. They only require metal, and T1 can't roll on the head. From: robotic_blunt.dm // @mod WAS - SYNTH_WOUNDS: /// T1-T3 Basic metal blunt wounds. T1 requires jointed and metal, T2-3 require only metal. From: robotic_blunt.dm
 #define WOUND_SERIES_METAL_BLUNT_BASIC "wound_series_metal_blunt_basic"
 /// T1-T3 Basic metal burn wounds. Requires metal. From: robotic_burn.dm
 #define WOUND_SERIES_METAL_BURN_OVERHEAT "wound_series_metal_burn_basic"
@@ -123,7 +123,7 @@ GLOBAL_LIST_INIT(bio_state_anatomy, list(
 /// Bruise wound.
 #define WOUND_SERIES_BRUISING "wound_series_bruising"
 
-// NOVA EDIT ADDITION BEGIN - MUSCLE AND SYNTH WOUNDS
+// @mod ADD START - MUSCLE AND SYNTH WOUNDS
 // Have to put it here so I can use it in the global list of wound series
 /// See muscle.dm and robotic_muscle.dm
 #define WOUND_SERIES_MUSCLE_DAMAGE "nova_wound_series_muscle_damage"
@@ -131,7 +131,7 @@ GLOBAL_LIST_INIT(bio_state_anatomy, list(
 /// Electrical damage, see robotic_slash.dm and robotic_pierce.dm
 #define WOUND_SERIES_WIRE_SLASH_ELECTRICAL_DAMAGE "wound_series_metal_slash_electrical_damage_basic"
 #define WOUND_SERIES_WIRE_PIERCE_ELECTRICAL_DAMAGE "wound_series_metal_pierce_electrical_damage_basic"
-// NOVA EDIT ADDITION END
+// @mod ADD END
 
 /// A assoc list of (wound typepath -> wound_pregen_data instance). Every wound should have a pregen data.
 GLOBAL_LIST_INIT_TYPED(all_wound_pregen_data, /datum/wound_pregen_data, generate_wound_static_data())
@@ -206,12 +206,12 @@ GLOBAL_LIST_INIT(wounding_types_to_series, list(
 	WOUND_BLUNT = list(
 		WOUND_SERIES_BONE_BLUNT_BASIC,
 		WOUND_SERIES_METAL_BLUNT_BASIC,
-		WOUND_SERIES_MUSCLE_DAMAGE, // NOVA EDIT -- MUSCLE WOUNDS
+		WOUND_SERIES_MUSCLE_DAMAGE, // @mod ADD - MUSCLE WOUNDS
 	),
 	WOUND_SLASH = list(
 		WOUND_SERIES_FLESH_SLASH_BLEED,
-		WOUND_SERIES_MUSCLE_DAMAGE, // NOVA EDIT ADDITION - MUSCLE WOUNDS
-		WOUND_SERIES_WIRE_SLASH_ELECTRICAL_DAMAGE, // NOVA EDIT ADDITION - SYNTH WOUNDS
+		WOUND_SERIES_MUSCLE_DAMAGE, // @mod ADD - MUSCLE WOUNDS
+		WOUND_SERIES_WIRE_SLASH_ELECTRICAL_DAMAGE, // @mod ADD - SYNTH WOUNDS
 
 	),
 	WOUND_BURN = list(
@@ -220,8 +220,8 @@ GLOBAL_LIST_INIT(wounding_types_to_series, list(
 	),
 	WOUND_PIERCE = list(
 		WOUND_SERIES_FLESH_PUNCTURE_BLEED,
-		WOUND_SERIES_MUSCLE_DAMAGE, // NOVA EDIT ADDITION - MUSCLE WOUNDS
-		WOUND_SERIES_WIRE_PIERCE_ELECTRICAL_DAMAGE, // NOVA EDIT ADDITION - SYNTH WOUNDS
+		WOUND_SERIES_MUSCLE_DAMAGE, // @mod ADD - MUSCLE WOUNDS
+		WOUND_SERIES_WIRE_PIERCE_ELECTRICAL_DAMAGE, // @mod ADD - SYNTH WOUNDS
 	),
 ))
 
@@ -291,7 +291,7 @@ GLOBAL_LIST_INIT(wounding_types_to_series, list(
 GLOBAL_LIST_INIT(biotypes_to_scar_file, list(
 	"[BIO_FLESH]" = FLESH_SCAR_FILE,
 	"[BIO_BONE]" = BONE_SCAR_FILE,
-	"[BIO_METAL]" = METAL_SCAR_FILE // NOVA EDIT ADDITION - METAL SCARS (used by electrical damage and robotic blunt and burn wounds)
+	"[BIO_METAL]" = METAL_SCAR_FILE // @mod ADD - METAL SCARS (used by electrical damage and robotic blunt and burn wounds)
 ))
 
 // ~burn wound infection defines

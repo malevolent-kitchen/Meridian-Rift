@@ -26,14 +26,14 @@
 /datum/antagonist/ashwalker/on_gain()
 	. = ..()
 	RegisterSignal(owner.current, COMSIG_MOB_EXAMINATE, PROC_REF(on_examinate))
-	//owner.current.remove_faction(FACTION_NEUTRAL) // ashwalkers aren't neutral; they're ashwalker-aligned // NOVA EDIT REMOVAL - Keeping Neutral and moving the rest to a ritual
+	//owner.current.remove_faction(FACTION_NEUTRAL) // ashwalkers aren't neutral; they're ashwalker-aligned // @mod REMOVE - Keeping Neutral and moving the rest to a ritual
 
 /datum/antagonist/ashwalker/on_removal()
 	. = ..()
 	if(!owner.current)
 		return
 	UnregisterSignal(owner.current, COMSIG_MOB_EXAMINATE)
-	//owner.current.add_faction(FACTION_NEUTRAL) // NOVA EDIT REMOVAL - Keeping Neutral and moving the rest to a ritual
+	//owner.current.add_faction(FACTION_NEUTRAL) // @mod REMOVE - Keeping Neutral and moving the rest to a ritual
 
 /datum/antagonist/ashwalker/proc/on_examinate(datum/source, atom/A)
 	SIGNAL_HANDLER

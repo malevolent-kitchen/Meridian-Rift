@@ -104,8 +104,10 @@
 	/// The degree of pressure protection that mobs in list/contents have from the external environment, between 0 and 1
 	var/contents_pressure_protection = 0
 
-	/// Whether a user will face atoms on entering them with a mouse. Despite being a mob variable, it is here for performances //NOVA EDIT ADDITION
-	var/face_mouse = FALSE //NOVA EDIT ADDITION
+	// @mod ADD START
+	/// Whether a user will face atoms on entering them with a mouse. Despite being a mob variable, it is here for performances
+	var/face_mouse = FALSE
+	// @mod ADD END
 
 	/// The voice that this movable makes when speaking
 	var/voice
@@ -479,14 +481,18 @@
 			return FALSE
 	if(SEND_SIGNAL(src, COMSIG_CAN_Z_MOVE, start, destination) & COMPONENT_CANT_Z_MOVE)
 		return FALSE
-	// APHELION EDIT CHANGE START - Reverse gravity - ORIGINAL: Only checked throwing, flight and gravity.
+	/* // @mod REMOVE START
+	if(z_move_flags & ZMOVE_FALL_CHECKS && (throwing || (movement_type & (FLYING|FLOATING)) || !has_gravity(start)))
+		return FALSE
+	*/ // @mod REMOVE END
+	// @mod ADD START - Reverse gravity - Only checked throwing, flight and gravity.
 	if(z_move_flags & ZMOVE_FALL_CHECKS)
 		if(throwing || (movement_type & (FLYING|FLOATING)) || !has_gravity(start))
 			return FALSE
 		// Ladders stop falls from either side but allow flight from below.
 		if(direction == UP && !(z_move_flags & ZMOVE_IGNORE_OBSTACLES) && !destination.zPassOut(DOWN))
 			return FALSE
-	// APHELION EDIT CHANGE END
+	// @mod ADD END
 	if(z_move_flags & ZMOVE_CAN_FLY_CHECKS && !(movement_type & (FLYING|FLOATING)) && has_gravity(start))
 		if(z_move_flags & ZMOVE_FEEDBACK)
 			if(rider)
@@ -545,12 +551,12 @@
 			set_glide_size(var_value)
 			. = TRUE
 
-		// NOVA EDIT ADDITION BEGIN - BLOOPER
+		// @mod ADD START - BLOOPER
 		if(NAMEOF(src, blooper))
 			if(isfile(var_value))
 				blooper = sound(var_value) //bark() expects vocal_bark to already be a sound datum, for performance reasons. adminbus QoL!
 			. = TRUE
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 	if(!isnull(.))
 		datum_flags |= DF_VAR_EDITED
 		return
@@ -716,12 +722,12 @@
 	loc = new_loc
 	Moved(old_loc, direction, TRUE, momentum_change = FALSE)
 
-// APHELION EDIT ADDITION START
+// @mod ADD START
 /// During turf Exited() and Entered(), loc has changed but Moved() listeners still refer to the old location.
 /atom/movable/proc/get_loc_before_move()
 	return active_movement ? active_movement[ACTIVE_MOVEMENT_OLDLOC] : loc
 
-// APHELION EDIT ADDITION END
+// @mod ADD END
 /// Finishes a movement of ours that something in its callbacks interrupted with another one.
 /atom/movable/proc/finish_interrupted_movement()
 	var/list/movement = active_movement
@@ -747,7 +753,7 @@
 	if(!direction)
 		direction = get_dir(src, newloc)
 
-	if(set_dir_on_move && dir != direction && update_dir && !face_mouse) // NOVA EDIT - && !face_mouse
+	if(set_dir_on_move && dir != direction && update_dir && !face_mouse) // @mod WAS - && !face_mouse: if(set_dir_on_move && dir != direction && update_dir)
 		setDir(direction)
 
 	var/is_multi_tile_object = is_multi_tile_object(src)
@@ -875,7 +881,7 @@
 						moving_diagonally = SECOND_DIAG_STEP
 						. = step(src, SOUTH)
 			if(moving_diagonally == SECOND_DIAG_STEP)
-				if(!. && set_dir_on_move && update_dir && !face_mouse) // NOVA EDIT CHANGE - && !face_mouse
+				if(!. && set_dir_on_move && update_dir && !face_mouse) // @mod WAS - && !face_mouse: if(!. && set_dir_on_move && update_dir)
 					setDir(first_step_dir)
 				else if(!inertia_moving)
 					newtonian_move(dir2angle(direct))
@@ -920,7 +926,7 @@
 
 	last_move = direct
 
-	if(set_dir_on_move && dir != direct && update_dir && !face_mouse) // NOVA EDIT CHANGE - && !face_mouse)
+	if(set_dir_on_move && dir != direct && update_dir && !face_mouse) // @mod WAS - && !face_mouse): if(set_dir_on_move && dir != direct && update_dir)
 		setDir(direct)
 	if(. && has_buckled_mobs() && !handle_buckled_mob_movement(loc, direct, glide_size_override)) //movement failed due to buckled mob(s)
 		. = FALSE
@@ -1370,7 +1376,7 @@
 	if (handle_spacemove_grabbing())
 		return TRUE
 
-	if(locate(/obj/structure/spacevine) in range(1, get_turf(src))) //NOVA EDIT: allow walking when vines are around
+	if(locate(/obj/structure/spacevine) in range(1, get_turf(src))) // @mod ADD - allow walking when vines are around
 		return TRUE
 
 	return FALSE

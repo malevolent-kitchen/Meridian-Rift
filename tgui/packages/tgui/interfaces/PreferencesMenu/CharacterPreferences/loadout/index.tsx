@@ -1,15 +1,15 @@
-import { useSetAtom } from 'jotai'; // APHELION EDIT ADDITION - Drawn character preview
+import { useSetAtom } from 'jotai'; // @mod ADD - Drawn character preview
 import { Fragment, useState } from 'react';
 import { useBackend } from 'tgui/backend';
-// import { CharacterPreview } from 'tgui/interfaces/common/CharacterPreview'; // APHELION EDIT REMOVAL - Drawn character preview
-import { removeAllSkiplines } from 'tgui/interfaces/TextInputModal'; // NOVA EDIT ADDITION: Multiple loadout presets
+// import { CharacterPreview } from 'tgui/interfaces/common/CharacterPreview'; // @mod REMOVE - Drawn character preview
+import { removeAllSkiplines } from 'tgui/interfaces/TextInputModal'; // @mod ADD - Multiple loadout presets
 import {
   Box,
   Button,
-  Dimmer, // NOVA EDIT ADDITION: Multiple loadout presets
+  Dimmer, // @mod ADD - Multiple loadout presets
   Divider,
-  Dropdown, // NOVA EDIT ADDITION: Multiple loadout presets
-  Flex, // NOVA EDIT ADDITION: Multiple loadout presets
+  Dropdown, // @mod ADD - Multiple loadout presets
+  Flex, // @mod ADD - Multiple loadout presets
   Icon,
   Input,
   NoticeBox,
@@ -18,10 +18,10 @@ import {
   Tabs,
 } from 'tgui-core/components';
 
-import type { PreferencesMenuData } from '../../types'; // NOVA EDIT ADDITION: Multiple loadout presets
+import type { PreferencesMenuData } from '../../types'; // @mod ADD - Multiple loadout presets
 import { useServerPrefs } from '../../useServerPrefs';
-import { CharacterPreview } from '../CharacterPreview'; // APHELION EDIT ADDITION - Drawn character preview
-import { turnPreview } from '../CharacterPreview/turn'; // APHELION EDIT ADDITION - Drawn character preview
+import { CharacterPreview } from '../CharacterPreview'; // @mod ADD - Drawn character preview
+import { turnPreview } from '../CharacterPreview/turn'; // @mod ADD - Drawn character preview
 import type {
   LoadoutCategory,
   LoadoutItem,
@@ -31,15 +31,15 @@ import type {
 import { ItemIcon, LoadoutTabDisplay, SearchDisplay } from './ItemDisplay';
 import { LoadoutModifyDimmer } from './ModifyPanel';
 
-// APHELION EDIT ADDITION START - MERIDIAN_UI
+// @mod ADD START - MERIDIAN_UI
 export const LOADOUT_CATEGORY_TABS_CLASS =
   'PreferencesMenu__LoadoutCategoryTabs';
 
-// APHELION EDIT ADDITION END
+// @mod ADD END
 export function LoadoutPage(props) {
   const serverData = useServerPrefs();
   const loadout_tabs = serverData?.loadout.loadout_tabs || [];
-  /* NOVA EDIT CHANGE - Original: const { data } = useBackend<LoadoutManagerData>(); */
+  /* @mod WAS: const { data } = useBackend<LoadoutManagerData>(); */
   const erp_pref = useBackend<LoadoutManagerData>().data.erp_pref;
 
   const [searchLoadout, setSearchLoadout] = useState('');
@@ -49,7 +49,7 @@ export function LoadoutPage(props) {
   const [modifyItemDimmer, setModifyItemDimmer] = useState<LoadoutItem | null>(
     null,
   );
-  // NOVA EDIT ADDITION START: Multiple loadout presets
+  // @mod ADD START - Multiple loadout presets
   const [managingPreset, _setManagingPreset] = useState<string | null>(null);
   const { act, data } = useBackend<PreferencesMenuData>();
   const [input, setInput] = useState('');
@@ -63,7 +63,7 @@ export function LoadoutPage(props) {
     }
     setInput(removeAllSkiplines(value));
   };
-  // NOVA EDIT END
+  // @mod ADD END
 
   if (!serverData) {
     return <NoticeBox>Loading...</NoticeBox>;
@@ -72,7 +72,7 @@ export function LoadoutPage(props) {
   return (
     <Stack vertical fill>
       <Stack.Item>
-        {/* NOVA EDIT ADDITION START: Multiple loadout presets */}
+        {/* @mod ADD START - Multiple loadout presets */}
         {!!managingPreset && (
           <Dimmer style={{ zIndex: '100' }}>
             <Stack
@@ -144,7 +144,7 @@ export function LoadoutPage(props) {
             </Stack>
           </Dimmer>
         )}
-        {/* NOVA EDIT END */}
+        {/* @mod ADD END */}
         {!!modifyItemDimmer && (
           <LoadoutModifyDimmer
             modifyItemDimmer={modifyItemDimmer}
@@ -153,7 +153,7 @@ export function LoadoutPage(props) {
         )}
         <Section
           fitted
-          // APHELION EDIT REMOVAL - MERIDIAN_UI - ORIGINAL: title="&nbsp;"
+          // title="&nbsp;" // @mod REMOVE - MERIDIAN_UI
           buttons={
             <Input
               width="200px"
@@ -163,14 +163,18 @@ export function LoadoutPage(props) {
             />
           }
         >
-          <Tabs className={LOADOUT_CATEGORY_TABS_CLASS} /* APHELION EDIT ADDITION */ fluid align="center">
-            {loadout_tabs // NOVA EDIT CHANGE - Adds filter before map()
-              // NOVA EDIT ADDITION START - Prefslocked tabs
+          <Tabs className={LOADOUT_CATEGORY_TABS_CLASS} /* @mod ADD */ fluid align="center">
+            {/* // @mod REMOVE START - Adds filter before map() - Prefslocked tabs
+            {loadout_tabs.map((curTab) => (
+            // @mod REMOVE END */}
+            {/* @mod ADD START - Adds filter before map() - Prefslocked tabs */}
+            {loadout_tabs
               .filter(
                 (curTab) =>
                   !curTab.erp_category || (curTab.erp_category && erp_pref),
-              ) // NOVA EDIT ADDITION END
+              )
               .map((curTab) => (
+            // @mod ADD END
                 <Tabs.Tab
                   key={curTab.name}
                   selected={
@@ -199,7 +203,7 @@ export function LoadoutPage(props) {
           currentSearch={searchLoadout}
           modifyItemDimmer={modifyItemDimmer}
           setModifyItemDimmer={setModifyItemDimmer}
-          setManagingPreset={setManagingPreset} // NOVA EDIT ADDITION: Multiple loadout presets
+          setManagingPreset={setManagingPreset} // @mod ADD - Multiple loadout presets
         />
       </Stack.Item>
     </Stack>
@@ -212,7 +216,7 @@ type LoadoutTabsProps = {
   currentSearch: string;
   modifyItemDimmer: LoadoutItem | null;
   setModifyItemDimmer: (dimmer: LoadoutItem | null) => void;
-  setManagingPreset: (string) => void; // NOVA EDIT ADDITION: Multiple loadout presets
+  setManagingPreset: (string) => void; // @mod ADD - Multiple loadout presets
 };
 
 function LoadoutTabs(props: LoadoutTabsProps) {
@@ -222,24 +226,29 @@ function LoadoutTabs(props: LoadoutTabsProps) {
     currentSearch,
     modifyItemDimmer,
     setModifyItemDimmer,
-    setManagingPreset, // NOVA EDIT ADDITION: Multiple loadout presets
+    setManagingPreset, // @mod ADD - Multiple loadout presets
   } = props;
   const activeCategory = loadout_tabs.find((curTab) => {
     return curTab.name === currentTab;
   });
   const searching = currentSearch.length > 1;
 
-  const { act, data } = useBackend<PreferencesMenuData>(); // NOVA EDIT ADDITION: Multiple loadout presets
+  const { act, data } = useBackend<PreferencesMenuData>(); // @mod ADD - Multiple loadout presets
   return (
     <Stack fill>
       <Stack.Item align="center" width="250px" height="100%">
         <Stack vertical fill>
+          {/* // @mod REMOVE START - Better loadout pref
+          <Stack.Item height="60%">
+          // @mod REMOVE END */}
+          {/* @mod ADD START - Better loadout pref */}
           <Stack.Item
-            height="50%" // NOVA EDIT: Better loadout pref: ORIGINAL: 60%
+            height="50%"
           >
+          {/* @mod ADD END */}
             <LoadoutPreviewSection />
           </Stack.Item>
-          {/* NOVA EDIT ADDITION START: Multiple loadout presets */}
+          {/* @mod ADD START - Multiple loadout presets */}
           <Stack.Item>
             <Section>
               <Stack vertical>
@@ -304,7 +313,7 @@ function LoadoutTabs(props: LoadoutTabsProps) {
               </Stack>
             </Section>
           </Stack.Item>
-          {/* NOVA EDIT END */}
+          {/* @mod ADD END */}
           <Stack.Item grow>
             <LoadoutSelectedSection
               all_tabs={loadout_tabs}
@@ -373,7 +382,7 @@ type LoadoutSelectedItemProps = {
   setModifyItemDimmer: (dimmer: LoadoutItem | null) => void;
 };
 
-// APHELION EDIT ADDITION START - MERIDIAN_UI - shared loadout action buttons
+// @mod ADD START - MERIDIAN_UI - shared loadout action buttons
 type LoadoutActionButtonProps = {
   icon: string;
   iconColor: string;
@@ -403,7 +412,7 @@ export function LoadoutActionButton(props: LoadoutActionButtonProps) {
     />
   );
 }
-// APHELION EDIT ADDITION END
+// @mod ADD END
 
 function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
   const { all_tabs, path, modifyItemDimmer, setModifyItemDimmer } = props;
@@ -422,7 +431,7 @@ function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
       <Stack.Item width="55%">{item.name}</Stack.Item>
       {item.buttons.length || item.reskins?.length ? (
         <Stack.Item>
-          {/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+          {/* // @mod REMOVE START - MERIDIAN_UI
           <Button
             color="none"
             width="32px"
@@ -432,8 +441,8 @@ function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
           >
             <Icon size={1.8} name="cogs" color="grey" />
           </Button>
-          // APHELION EDIT REMOVAL END */}
-          {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+          // @mod REMOVE END */}
+          {/* @mod ADD START - MERIDIAN_UI */}
           <LoadoutActionButton
             icon="cogs"
             iconColor="grey"
@@ -443,13 +452,13 @@ function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
               setModifyItemDimmer(item);
             }}
           />
-          {/* APHELION EDIT ADDITION END */}
+          {/* @mod ADD END */}
         </Stack.Item>
       ) : (
         <Stack.Item width="32px" /> // empty space
       )}
       <Stack.Item>
-        {/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+        {/* // @mod REMOVE START - MERIDIAN_UI
         <Button
           color="none"
           width="32px"
@@ -457,8 +466,8 @@ function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
         >
           <Icon size={2.4} name="times" color="red" />
         </Button>
-        // APHELION EDIT REMOVAL END */}
-        {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+        // @mod REMOVE END */}
+        {/* @mod ADD START - MERIDIAN_UI */}
         <LoadoutActionButton
           icon="times"
           iconColor="red"
@@ -466,7 +475,7 @@ function LoadoutSelectedItem(props: LoadoutSelectedItemProps) {
           label={`Remove ${item.name}`}
           onClick={() => act('select_item', { path: path, deselect: true })}
         />
-        {/* APHELION EDIT ADDITION END */}
+        {/* @mod ADD END */}
       </Stack.Item>
     </Stack>
   );
@@ -480,7 +489,7 @@ type LoadoutSelectedSectionProps = {
 
 function LoadoutSelectedSection(props: LoadoutSelectedSectionProps) {
   const { act, data } = useBackend<LoadoutManagerData>();
-  const loadout_list = data.character_preferences.misc.loadout_lists.loadout; // NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: const { loadout_list } = data.character_preferences.misc;
+  const loadout_list = data.character_preferences.misc.loadout_lists.loadout; // @mod WAS - Multiple loadout presets: const { loadout_list } = data.character_preferences.misc;
   const { all_tabs, modifyItemDimmer, setModifyItemDimmer } = props;
 
   return (
@@ -501,7 +510,7 @@ function LoadoutSelectedSection(props: LoadoutSelectedSectionProps) {
         </Button.Confirm>
       }
     >
-      {!loadout_list.length && // NOVA EDIT CHANGE - ORIGINAL: {loadout_list &&
+      {!loadout_list.length && // @mod WAS: {loadout_list &&
         Object.entries(loadout_list).map(([path, item]) => (
           <Fragment key={path}>
             <LoadoutSelectedItem
@@ -519,7 +528,7 @@ function LoadoutSelectedSection(props: LoadoutSelectedSectionProps) {
 
 function LoadoutPreviewSection() {
   const { act, data } = useBackend<LoadoutManagerData>();
-  const turn = useSetAtom(turnPreview); // APHELION EDIT ADDITION - Drawn character preview
+  const turn = useSetAtom(turnPreview); // @mod ADD - Drawn character preview
 
   return (
     <Section
@@ -540,16 +549,16 @@ function LoadoutPreviewSection() {
           <CharacterPreview
             height="100%"
             width="240px"
-            // id={data.character_preview_view} // APHELION EDIT REMOVAL - Drawn character preview
-            motif="mirror" // APHELION EDIT ADDITION - Preview frames: the loadout's mirror
-            lightKey // APHELION EDIT ADDITION - Preview lights: the switch is a key on the mirror's glass
+            // id={data.character_preview_view} // @mod REMOVE - Drawn character preview
+            motif="mirror" // @mod ADD - Preview frames: the loadout's mirror
+            lightKey // @mod ADD - Preview lights: the switch is a key on the mirror's glass
           />{' '}
-          {/* NOVA EDIT CHANGE - ORIGINAL: <CharacterPreview height="100%" id={data.character_preview_view} /> */}
+          {/* @mod WAS: <CharacterPreview height="100%" id={data.character_preview_view} /> */}
         </Stack.Item>
         <Stack.Divider />
         <Stack.Item align="center">
           <Stack>
-            {/* NOVA EDIT ADDITION START: Better loadout pref */}
+            {/* @mod ADD START - Better loadout pref */}
             <Stack.Item>
               <Dropdown
                 selected={data.preview_selection}
@@ -561,31 +570,31 @@ function LoadoutPreviewSection() {
                 }
               />
             </Stack.Item>
-            {/* NOVA EDIT END */}
+            {/* @mod ADD END */}
             <Stack.Item>
               <Button
                 icon="chevron-left"
-                /* // APHELION EDIT REMOVAL START - The page turns the drawn preview.
+                /* // @mod REMOVE START - The page turns the drawn preview.
                 onClick={() =>
                   act('rotate_dummy', {
                     dir: 'left',
                   })
                 }
-                */ // APHELION EDIT REMOVAL END
-                onClick={() => turn(false)} // APHELION EDIT ADDITION - The page turns the drawn preview.
+                */ // @mod REMOVE END
+                onClick={() => turn(false)} // @mod ADD - The page turns the drawn preview.
               />
             </Stack.Item>
             <Stack.Item>
               <Button
                 icon="chevron-right"
-                /* // APHELION EDIT REMOVAL START - The page turns the drawn preview.
+                /* // @mod REMOVE START - The page turns the drawn preview.
                 onClick={() =>
                   act('rotate_dummy', {
                     dir: 'right',
                   })
                 }
-                */ // APHELION EDIT REMOVAL END
-                onClick={() => turn(true)} // APHELION EDIT ADDITION - The page turns the drawn preview.
+                */ // @mod REMOVE END
+                onClick={() => turn(true)} // @mod ADD - The page turns the drawn preview.
               />
             </Stack.Item>
           </Stack>

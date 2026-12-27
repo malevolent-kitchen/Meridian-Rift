@@ -168,10 +168,10 @@
 				human.set_jitter_if_lower(10 SECONDS)
 			hunger_rate = 3 * HUNGER_FACTOR
 		hunger_rate *= hunger_modifier * GET_PHYSIOLOGY(human, PHYS_COEFF_HUNGER_MOD)
-		// NOVA EDIT ADDITION BEGIN
+		// @mod ADD START
 		if((human.body_position == LYING_DOWN) || IS_UNCONSCIOUS(human))
 			hunger_rate *= 0.5
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 		human.adjust_nutrition(-hunger_rate * seconds_per_tick)
 
 	var/nutrition = human.nutrition
@@ -203,7 +203,7 @@
 
 ///This gets called after the owner takes a bite of food
 /obj/item/organ/stomach/proc/after_eat(atom/edible)
-	SEND_SIGNAL(src, COMSIG_STOMACH_AFTER_EAT, edible) // NOVA EDIT ADDITION - Hemophage Organs
+	SEND_SIGNAL(src, COMSIG_STOMACH_AFTER_EAT, edible) // @mod ADD - Hemophage Organs
 	return
 
 /obj/item/organ/stomach/proc/consume_thing(atom/movable/thing)

@@ -1,6 +1,6 @@
 import { sortBy } from 'es-toolkit';
 import { filter, map } from 'es-toolkit/compat';
-import { useSetAtom } from 'jotai'; // APHELION EDIT ADDITION - Drawn character preview
+import { useSetAtom } from 'jotai'; // @mod ADD - Drawn character preview
 import { type ReactNode, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import { sendAct } from 'tgui/events/act';
@@ -8,20 +8,20 @@ import {
   Box,
   Button,
   Floating,
-  // Input, // APHELION EDIT REMOVAL - shared icon picker
-  Icon, // NOVA EDIT ADDITION
+  // Input, // @mod REMOVE - shared icon picker
+  Icon, // @mod ADD
   LabeledList,
-  // Section, // APHELION EDIT REMOVAL - shared icon picker
+  // Section, // @mod REMOVE - shared icon picker
   Stack,
 } from 'tgui-core/components';
-import { exhaustiveCheck } from 'tgui-core/exhaustive'; // NOVA EDIT ADDITION
+import { exhaustiveCheck } from 'tgui-core/exhaustive'; // @mod ADD
 import { classes } from 'tgui-core/react';
-// import { createSearch } from 'tgui-core/string'; // APHELION EDIT REMOVAL - shared icon picker
-// import { CharacterPreview } from '../../common/CharacterPreview'; // APHELION EDIT REMOVAL - Drawn character preview
-import { ChoicedSelection } from '../../common/ChoicedSelection'; // APHELION EDIT ADDITION
-import { PageButton } from '../components/PageButton'; // NOVA EDIT ADDITION
+// import { createSearch } from 'tgui-core/string'; // @mod REMOVE - shared icon picker
+// import { CharacterPreview } from '../../common/CharacterPreview'; // @mod REMOVE - Drawn character preview
+import { ChoicedSelection } from '../../common/ChoicedSelection'; // @mod ADD
+import { PageButton } from '../components/PageButton'; // @mod ADD
 import { RandomizationButton } from '../components/RandomizationButton';
-import { SideDropdown } from '../components/SideDropdown'; // NOVA EDIT ADDITION
+import { SideDropdown } from '../components/SideDropdown'; // @mod ADD
 import { features } from '../preferences/features';
 import {
   type FeatureChoicedServerData,
@@ -36,25 +36,25 @@ import {
 } from '../types';
 import { useRandomToggleState } from '../useRandomToggleState';
 import { useServerPrefs } from '../useServerPrefs';
-import { CharacterPreview } from './CharacterPreview'; // APHELION EDIT ADDITION - Drawn character preview
-import { turnPreview } from './CharacterPreview/turn'; // APHELION EDIT ADDITION - Drawn character preview
+import { CharacterPreview } from './CharacterPreview'; // @mod ADD - Drawn character preview
+import { turnPreview } from './CharacterPreview/turn'; // @mod ADD - Drawn character preview
 import { DeleteCharacterPopup } from './DeleteCharacterPopup';
 import { MultiNameInput, NameInput } from './names';
-import { VocalsInput, VoiceInput } from './vocals'; // NOVA EDIT ADDITION
+import { VocalsInput, VoiceInput } from './vocals'; // @mod ADD
 
 const CLOTHING_CELL_SIZE = 48;
-const CLOTHING_SIDEBAR_ROWS = 13.6; // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: 9
+const CLOTHING_SIDEBAR_ROWS = 13.6; // @mod WAS - MERIDIAN_UI: const CLOTHING_SIDEBAR_ROWS = 9;
 
-/* // APHELION EDIT REMOVAL START - Icon picker sizing now lives in common/ChoicedSelection.tsx.
+/* // @mod REMOVE START - Icon picker sizing now lives in common/ChoicedSelection.tsx.
 const CLOTHING_SELECTION_CELL_SIZE = 48;
 const CLOTHING_SELECTION_WIDTH = 5.4;
 const CLOTHING_SELECTION_MULTIPLIER = 5.2;
-*/ // APHELION EDIT REMOVAL END
+*/ // @mod REMOVE END
 
 type CharacterControlsProps = {
-  handleRotate: (backwards: boolean) => void; // NOVA EDIT CHANGE - Original: handleRotate: () => void;
+  handleRotate: (backwards: boolean) => void; // @mod WAS: handleRotate: () => void;
   handleOpenSpecies: () => void;
-  handleFood: () => void; // NOVA EDIT ADDITION
+  handleFood: () => void; // @mod ADD
   gender: Gender;
   setGender: (gender: Gender) => void;
   showGender: boolean;
@@ -67,7 +67,7 @@ function CharacterControls(props: CharacterControlsProps) {
     <Stack>
       <Stack.Item>
         <Button
-          onClick={() => props.handleRotate(true)} // NOVA EDIT CHANGE - Original: onClick={props.handleRotate}
+          onClick={() => props.handleRotate(true)} // @mod WAS: onClick={props.handleRotate}
           fontSize="22px"
           icon="undo"
           tooltip="Rotate"
@@ -75,7 +75,7 @@ function CharacterControls(props: CharacterControlsProps) {
         />
       </Stack.Item>
 
-      {/* NOVA EDIT ADDITION START */}
+      {/* @mod ADD START */}
       <Stack.Item>
         <Button
           onClick={() => props.handleRotate(false)}
@@ -85,7 +85,7 @@ function CharacterControls(props: CharacterControlsProps) {
           tooltipPosition="top"
         />
       </Stack.Item>
-      {/* NOVA EDIT ADDITION END */}
+      {/* @mod ADD END */}
 
       <Stack.Item>
         <Button
@@ -105,7 +105,7 @@ function CharacterControls(props: CharacterControlsProps) {
           />
         </Stack.Item>
       )}
-      {/* NOVA EDIT ADDITION START */}
+      {/* @mod ADD START */}
       <Stack.Item>
         <Button
           onClick={props.handleFood}
@@ -114,7 +114,7 @@ function CharacterControls(props: CharacterControlsProps) {
           tooltip="Edit Food Preferences"
           tooltipPosition="top"
         />
-        {/* NOVA EDIT ADDITION END */}
+        {/* @mod ADD END */}
       </Stack.Item>
       <Stack.Item>
         <Button
@@ -131,7 +131,7 @@ function CharacterControls(props: CharacterControlsProps) {
   );
 }
 
-/* // APHELION EDIT REMOVAL START - Extracted to common/ChoicedSelection.tsx for reuse by custom editors.
+/* // @mod REMOVE START - Extracted to common/ChoicedSelection.tsx for reuse by custom editors.
 type ChoicedSelectionProps = {
   name: string;
   catalog: FeatureChoicedServerData;
@@ -235,7 +235,7 @@ function searchInCatalog(searchText = '', catalog: Record<string, string>) {
   }
   return items;
 }
-*/ // APHELION EDIT REMOVAL END
+*/ // @mod REMOVE END
 
 type GenderButtonProps = {
   handleSetGender: (gender: Gender) => void;
@@ -273,7 +273,7 @@ function GenderButton(props: GenderButtonProps) {
         <Button
           fontSize="22px"
           icon={GENDERS[props.gender].icon}
-          my={0} // APHELION EDIT ADDITION - MERIDIAN_UI - Match the toolbar's Stack spacing.
+          my={0} // @mod ADD - MERIDIAN_UI - Match the toolbar's Stack spacing.
           tooltip="Gender"
           tooltipPosition="top"
         />
@@ -296,7 +296,7 @@ type MainFeatureProps = {
 };
 
 function MainFeature(props: MainFeatureProps) {
-  const { data, act } = useBackend<PreferencesMenuData>(); // APHELION EDIT CHANGE - ORIGINAL: const { data } = useBackend<PreferencesMenuData>();
+  const { data, act } = useBackend<PreferencesMenuData>(); // @mod WAS: const { data } = useBackend<PreferencesMenuData>();
   const {
     catalog,
     currentValue,
@@ -306,21 +306,21 @@ function MainFeature(props: MainFeatureProps) {
   } = props;
 
   const supplementalFeature = catalog.supplemental_feature;
-  // APHELION EDIT ADDITION START
+  // @mod ADD START
   const customTarget =
     supplementalFeature === 'hair_color'
       ? 'hair'
       : supplementalFeature === 'facial_hair_color'
         ? 'facial_hair'
         : undefined;
-  // APHELION EDIT ADDITION END
+  // @mod ADD END
 
   return (
     <Floating
       stopChildPropagation
       placement="right-start"
       content={
-        /* // APHELION EDIT REMOVAL START - Supplemental controls are supplied as shared-picker content.
+        /* // @mod REMOVE START - Supplemental controls are supplied as shared-picker content.
         <ChoicedSelection
           name={catalog.name}
           catalog={catalog}
@@ -334,8 +334,8 @@ function MainFeature(props: MainFeatureProps) {
           }
           onSelect={handleSelect}
         />
-        */ // APHELION EDIT REMOVAL END
-        // APHELION EDIT ADDITION START - Shared icon picker, with a button for a custom drawing
+        */ // @mod REMOVE END
+        // @mod ADD START - Shared icon picker, with a button for a custom drawing
         <ChoicedSelection
           name={catalog.name}
           catalog={catalog}
@@ -369,7 +369,7 @@ function MainFeature(props: MainFeatureProps) {
             </Button>
           )}
         </ChoicedSelection>
-        // APHELION EDIT ADDITION END
+        // @mod ADD END
       }
     >
       <Button
@@ -470,10 +470,10 @@ export function PreferenceList(props: PreferenceListProps) {
             return (
               <LabeledList.Item
                 key={featureId}
-                // NOVA EDIT CHANGE - ORIGINAL: label={feature.name}
+                // @mod WAS: label={feature.name}
                 label={<Box mt={0.5}>{feature.name}</Box>} // replicate middle align
                 tooltip={feature.description}
-                verticalAlign="top" // NOVA EDIT CHANGE - Original: middle
+                verticalAlign="top" // @mod WAS: verticalAlign="middle"
               >
                 <Stack fill>
                   {randomSetting && (
@@ -534,12 +534,12 @@ type MainPageProps = {
 
 export function MainPage(props: MainPageProps) {
   const { act, data } = useBackend<PreferencesMenuData>();
-  const turn = useSetAtom(turnPreview); // APHELION EDIT ADDITION - Drawn character preview
+  const turn = useSetAtom(turnPreview); // @mod ADD - Drawn character preview
 
   const [deleteCharacterPopupOpen, setDeleteCharacterPopupOpen] =
     useState(false);
   const [multiNameInputOpen, setMultiNameInputOpen] = useState(false);
-  const [vocalsInputOpen, setVocalsInputOpen] = useState(false); // NOVA EDIT ADDITION
+  const [vocalsInputOpen, setVocalsInputOpen] = useState(false); // @mod ADD
   const [randomToggleEnabled] = useRandomToggleState();
 
   const serverData = useServerPrefs();
@@ -577,7 +577,7 @@ export function MainPage(props: MainPageProps) {
     // server doesn't know whether the random toggle is on.
     delete nonContextualPreferences.random_name;
   }
-  // NOVA EDIT ADDITION BEGIN: SWAPPABLE PREF MENUS
+  // @mod ADD START - SWAPPABLE PREF MENUS
   const erpPreferences = {
     ...data.character_preferences.erp,
   };
@@ -639,7 +639,7 @@ export function MainPage(props: MainPageProps) {
     default:
       exhaustiveCheck(filteredCurrentPrefPage);
   }
-  // NOVA EDIT ADDITION END
+  // @mod ADD END
 
   return (
     <>
@@ -660,14 +660,14 @@ export function MainPage(props: MainPageProps) {
           names={data.character_preferences.names}
         />
       )}
-      {/* NOVA EDIT ADDITION START */}
+      {/* @mod ADD START */}
       {vocalsInputOpen && (
         <VocalsInput
           handleClose={() => setVocalsInputOpen(false)}
           vocals={data.character_preferences.vocals}
         />
       )}
-      {/* NOVA EDIT ADDITION END */}
+      {/* @mod ADD END */}
 
       {deleteCharacterPopupOpen && (
         <DeleteCharacterPopup
@@ -683,21 +683,21 @@ export function MainPage(props: MainPageProps) {
                 gender={data.character_preferences.misc.gender}
                 handleOpenSpecies={props.openSpecies}
                 handleRotate={(value) => {
-                  // NOVA EDIT CHANGE - Original: handleRotate={() => {
-                  turn(value); // APHELION EDIT CHANGE - Drawn character preview - ORIGINAL: act('rotate', { backwards: value }); // NOVA EDIT CHANGE - Original: act('rotate');
+                  // @mod WAS: handleRotate={() => {
+                  turn(value); // @mod WAS - Drawn character preview: act('rotate', { backwards: value }); // NOVA EDIT CHANGE - Original: act('rotate');
                 }}
                 setGender={createSetPreference(act, 'gender')}
-                /* // APHELION EDIT REMOVAL START - Gender for every species, the game applies it whatever the species' sexes
+                /* // @mod REMOVE START - Gender for every species, the game applies it whatever the species' sexes
                 showGender={
                   currentSpeciesData ? !!currentSpeciesData.sexes : true
                 }
-                */ // APHELION EDIT REMOVAL END
-                showGender // APHELION EDIT ADDITION
-                // NOVA EDIT ADDITION START
+                */ // @mod REMOVE END
+                showGender // @mod ADD
+                // @mod ADD START
                 handleFood={() => {
                   act('open_food');
                 }}
-                // NOVA EDIT ADDITION END
+                // @mod ADD END
                 canDeleteCharacter={
                   Object.values(data.character_profiles).filter(
                     (name) => !!name,
@@ -710,12 +710,12 @@ export function MainPage(props: MainPageProps) {
             <Stack.Item grow>
               <CharacterPreview
                 height="100%"
-                // id={data.character_preview_view} // APHELION EDIT REMOVAL - Drawn character preview
-                lightKey // APHELION EDIT ADDITION - Preview lights: the switch is a key on the portrait's frame
+                // id={data.character_preview_view} // @mod REMOVE - Drawn character preview
+                lightKey // @mod ADD - Preview lights: the switch is a key on the portrait's frame
               />
             </Stack.Item>
 
-            {/* NOVA EDIT ADDITION START */}
+            {/* @mod ADD START */}
             <Stack.Item position="relative">
               <SideDropdown
                 width="100%"
@@ -728,7 +728,7 @@ export function MainPage(props: MainPageProps) {
                 }
               />
             </Stack.Item>
-            {/* NOVA EDIT ADDITION START: Background Selection */}
+            {/* @mod ADD START - Background Selection */}
             <Stack.Item position="relative">
               <SideDropdown
                 width="100%"
@@ -741,8 +741,8 @@ export function MainPage(props: MainPageProps) {
                 }
               />
             </Stack.Item>
-            {/* NOVA EDIT ADDITION END: Background Selection */}
-            {/* NOVA EDIT ADDITION END */}
+            {/* @mod ADD END - Background Selection */}
+            {/* @mod ADD END */}
             <Stack.Item position="relative">
               <NameInput
                 name={data.character_preferences.names[data.name_to_use]}
@@ -752,7 +752,7 @@ export function MainPage(props: MainPageProps) {
                 }}
               />
             </Stack.Item>
-            {/* NOVA EDIT ADDITION START */}
+            {/* @mod ADD START */}
             <Stack.Item position="relative">
               <VoiceInput
                 openVocalsInput={() => {
@@ -760,11 +760,11 @@ export function MainPage(props: MainPageProps) {
                 }}
               />
             </Stack.Item>
-            {/* NOVA EDIT ADDITION END */}
+            {/* @mod ADD END */}
           </Stack>
         </Stack.Item>
 
-        {/* APHELION EDIT ADDITION - MERIDIAN_UI casing hook */}
+        {/* @mod ADD - MERIDIAN_UI casing hook */}
         <Stack.Item className="PreferencesMenu__appearanceRail">
           <Stack fill vertical wrap>
             {mainFeatures.map(([clothingKey, clothing]) => {
@@ -794,12 +794,11 @@ export function MainPage(props: MainPageProps) {
           </Stack>
         </Stack.Item>
 
-        {/* NOVA EDIT CHANGE: Swappable pref menus */}
-        {/* ORIGINAL: <Stack.Item grow basis={0}> */}
-        {/* APHELION EDIT ADDITION - MERIDIAN_UI opaque reading surface */}
+        {/* @mod WAS - Swappable pref menus: <Stack.Item grow basis={0}> */}
+        {/* @mod WAS - MERIDIAN_UI opaque reading surface: <Stack.Item grow basis={0} ml="4px"> */}
         <Stack.Item grow basis={0} ml="4px" className="PreferencesMenu__settings">
           <Stack vertical fill>
-            {/* // NOVA EDIT REMOVAL START
+            {/* // @mod REMOVE START
              <PreferenceList
               randomizations={getRandomization(
                 contextualPreferences,
@@ -819,8 +818,8 @@ export function MainPage(props: MainPageProps) {
               preferences={nonContextualPreferences}
               maxHeight="auto"
             />
-            // NOVA EDIT REMOVAL END */}
-            {/* NOVA EDIT ADDITION BEGIN: Swappable pref menus */}
+            // @mod REMOVE END */}
+            {/* @mod ADD START - Swappable pref menus */}
             <Stack>
               <Stack.Item grow={2}>
                 <PageButton
@@ -855,7 +854,7 @@ export function MainPage(props: MainPageProps) {
             {prefPageContents}
           </Stack>
         </Stack.Item>
-        {/* NOVA EDIT ADDITION END: Swappable pref menus */}
+        {/* @mod ADD END - Swappable pref menus */}
       </Stack>
     </>
   );

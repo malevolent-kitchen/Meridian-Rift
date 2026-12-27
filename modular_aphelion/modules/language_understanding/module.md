@@ -30,7 +30,7 @@ understood in full.
 
 ### TG Proc/File Changes:
 
-Edits to tg files are marked `APHELION EDIT`, except inside Nova's existing edit blocks, which aren't tagged again;
+Edits to tg files use `@mod`. Changes within existing tagged blocks share the outer markers.
 Nova's modular files are edited directly.
 
 | File | Procs or declarations changed |

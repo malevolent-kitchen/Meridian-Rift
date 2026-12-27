@@ -19,7 +19,7 @@ export const MESSAGE_TYPE_UNKNOWN = 'unknown';
 
 // Internal message type
 export const MESSAGE_TYPE_INTERNAL = 'internal';
-export const MESSAGE_TYPE_STORAGE = 'internal/storage'; // APHELION EDIT ADDITION - CHAT_SETTINGS
+export const MESSAGE_TYPE_STORAGE = 'internal/storage'; // @mod ADD - CHAT_SETTINGS
 
 // Must match the set of defines in code/__DEFINES/chat.dm
 export const MESSAGE_TYPE_SYSTEM = 'system';
@@ -39,8 +39,8 @@ export const MESSAGE_TYPE_EVENTCHAT = 'eventchat';
 export const MESSAGE_TYPE_ADMINLOG = 'adminlog';
 export const MESSAGE_TYPE_ATTACKLOG = 'attacklog';
 export const MESSAGE_TYPE_DEBUG = 'debug';
-export const MESSAGE_TYPE_MENTOR = 'mentor'; // NOVA EDIT ADDITION
-export const MESSAGE_TYPE_SUBTLE = 'subtle'; // NOVA EDIT ADDITION
+export const MESSAGE_TYPE_MENTOR = 'mentor'; // @mod ADD
+export const MESSAGE_TYPE_SUBTLE = 'subtle'; // @mod ADD
 
 type MessageType = {
   type: string;
@@ -119,14 +119,14 @@ export const MESSAGE_TYPES: MessageType[] = [
     name: 'Combat Log',
     description: 'Urist McTraitor has stabbed you with a knife!',
     selector:
-      '.danger, .attack_self, .attack_self_major, .attack_other, .attack_blocked, .attack_blocked_major', // APHELION EDIT CHANGE - The restyled attack lines count as combat - ORIGINAL: selector: '.danger',
+      '.danger, .attack_self, .attack_self_major, .attack_other, .attack_blocked, .attack_blocked_major', // @mod WAS - The restyled attack lines count as combat: selector: '.danger',
   },
-  { // NOVA EDIT ADDITION START
+  { // @mod ADD START
     type: MESSAGE_TYPE_SUBTLE,
     name: 'Subtle',
     description: 'Subtle and Subtler actions.',
     selector: '.subtle, .subtler',
-  }, // NOVA EDIT ADDITION END
+  }, // @mod ADD END
   {
     type: MESSAGE_TYPE_UNKNOWN,
     name: 'Unsorted',
@@ -172,10 +172,10 @@ export const MESSAGE_TYPES: MessageType[] = [
     description: 'DEBUG: SSPlanets subsystem Recover().',
     admin: true,
   },
-  { // NOVA EDIT ADDITION START
+  { // @mod ADD START
     type: MESSAGE_TYPE_MENTOR,
     name: 'Mentor Log',
     description: 'Mentor PMs and other mentor things.',
     selector: '.mentor, .mentornotice',
-  },// NOVA EDIT ADDITION END
+  }, // @mod ADD END
 ];

@@ -14,7 +14,7 @@ GLOBAL_LIST_INIT(oilfry_blacklisted_items, typecacheof(list(
 /obj/machinery/deepfryer
 	name = "deep fryer"
 	desc = "Deep fried <i>everything</i>."
-	icon = 'icons/obj/machines/kitchen.dmi' //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+	icon = 'icons/obj/machines/kitchen.dmi' // ICON OVERRIDDEN IN AESTHETICS MODULE
 	icon_state = "fryer_off"
 	base_icon_state = "fryer"
 	density = TRUE

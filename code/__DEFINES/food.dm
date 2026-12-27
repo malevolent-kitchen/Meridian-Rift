@@ -20,7 +20,7 @@
 #define GORE (1<<19)
 #define STONE (1<<20)
 #define EGG (1<<21)
-#define BLOODY (1<<22) // NOVA EDIT ADDITION - Hemophage Food
+#define BLOODY (1<<22) // @mod ADD - Hemophage Food
 
 DEFINE_BITFIELD(foodtypes, list(
 	"MEAT" = MEAT,
@@ -45,7 +45,7 @@ DEFINE_BITFIELD(foodtypes, list(
 	"GORE" = GORE,
 	"STONE" = STONE,
 	"EGG" = EGG,
-	"BLOODY" = BLOODY, // NOVA EDIT ADDITION - Hemophage Food
+	"BLOODY" = BLOODY, // @mod ADD - Hemophage Food
 ))
 
 /// A list of food type names, in order of their flags
@@ -72,7 +72,7 @@ DEFINE_BITFIELD(foodtypes, list(
 	"GORE", \
 	"STONE", \
 	"EGG", \
-	"BLOODY", /* NOVA EDIT ADDITION - Hemophage Food */ \
+	"BLOODY", /* @mod ADD - Hemophage Food */ \
 )
 
 /// IC meaning (more or less) for food flags
@@ -99,7 +99,7 @@ DEFINE_BITFIELD(foodtypes, list(
 	"Gore", \
 	"Rocks", \
 	"Eggs", \
-	"Bloody", /* NOVA EDIT ADDITION - Hemophage Food */ \
+	"Bloody", /* @mod ADD - Hemophage Food */ \
 )
 
 /// Food types assigned to all podperson organs
@@ -112,7 +112,7 @@ DEFINE_BITFIELD(foodtypes, list(
 #define DRINK_FANTASTIC 5
 
 #define FOOD_AMAZING 6
-#define RACE_DRINK 7 // NOVA EDIT ADDITION
+#define RACE_DRINK 7 // @mod ADD
 
 #define FOOD_QUALITY_NORMAL 1
 #define FOOD_QUALITY_NICE 2
@@ -186,7 +186,7 @@ DEFINE_BITFIELD(food_flags, list(
 ///Define for return value of the after_eat callback that will call OnConsume if it hasn't already.
 #define FOOD_AFTER_EAT_CONSUME_ANYWAY 2
 
-#define STOP_SERVING_BREAKFAST (35 MINUTES) // NOVA EDIT CHANGE - ORIGINAL: #define STOP_SERVING_BREAKFAST (15 MINUTES)
+#define STOP_SERVING_BREAKFAST (35 MINUTES) // @mod WAS: #define STOP_SERVING_BREAKFAST (15 MINUTES)
 
 #define FOOD_MEAT_HUMAN 50
 #define FOOD_MEAT_MUTANT 100

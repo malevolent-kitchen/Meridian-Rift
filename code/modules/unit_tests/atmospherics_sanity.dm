@@ -17,11 +17,11 @@
 	/// List of areas that should absolutely not be encountered
 	var/list/area/forbidden_areas
 
-	// APHELION EDIT ADDITION START
+	// @mod ADD START
 	/// Pipelines already crawled, as most areas are on the same few
 	var/list/datum/pipeline/crawled_pipelines = list()
 
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	/// We run this test in parallel, so we need to keep track of how many crawls are running
 	/// This is to prevent stack overflow mostly
 	var/crawls = 0
@@ -31,10 +31,10 @@
 	forbidden_areas = list()
 	crawled_areas = list()
 	remaining_areas = list()
-	// NOVA EDIT ADDITION START
+	// @mod ADD START
 	while(length(SSair.rebuild_queue) || length(SSair.expansion_queue))
 		SSair.process_rebuilds()
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 	// early-init events can destroy pipes, queuing the surviving neighbors for a pipenet rebuild. the rebuild normally happens
 	// on the next SSair.fire(), but this test can run before that fire cycle occurs, racing against it.
@@ -181,11 +181,11 @@
 
 /// Crawls through a pipeline, iterating over all connected machines and their connected areas
 /datum/unit_test/atmospherics_sanity/proc/crawl_pipeline(datum/pipeline/pipeline)
-	// APHELION EDIT ADDITION START
+	// @mod ADD START
 	if(crawled_pipelines[pipeline])
 		return
 	crawled_pipelines[pipeline] = TRUE
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	for(var/obj/machinery/atmospherics/machinery in pipeline.other_atmos_machines)
 		var/area/other_area = get_area(machinery)
 		remaining_areas -= other_area

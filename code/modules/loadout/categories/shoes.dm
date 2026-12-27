@@ -14,11 +14,11 @@
 		return ..() // Parent calling puts them into the clown's backpack (as a test of character).
 
 	outfit.shoes = item_path
-/* // NOVA EDIT REMOVAL START
+/* // @mod REMOVE START
 /datum/loadout_item/shoes/sneakers
 	name = "Sneakers"
 	item_path = /obj/item/clothing/shoes/sneakers
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVE END
 /datum/loadout_item/shoes/sandals_laced
 	name = "Sandals (Velcro)"
 	item_path = /obj/item/clothing/shoes/sandal/velcro

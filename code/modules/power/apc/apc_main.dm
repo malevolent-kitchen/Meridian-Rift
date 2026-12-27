@@ -8,9 +8,9 @@
 ///Cap for how fast cells charge, as a percentage per second (.01 means cellcharge is capped to 1% per second)
 #define CHARGELEVEL 0.01
 ///Charge percentage at which the lights channel stops working
-#define APC_CHANNEL_LIGHT_TRESHOLD 10 // NOVA EDIT CHANGE - orig: 15
+#define APC_CHANNEL_LIGHT_TRESHOLD 10 // @mod WAS: #define APC_CHANNEL_LIGHT_TRESHOLD 15
 ///Charge percentage at which the equipment channel stops working
-#define APC_CHANNEL_EQUIP_TRESHOLD 20 // NOVA EDIT CHANGE - orig: 30
+#define APC_CHANNEL_EQUIP_TRESHOLD 20 // @mod WAS: #define APC_CHANNEL_EQUIP_TRESHOLD 30
 ///Charge percentage at which the APC icon indicates discharging
 #define APC_CHANNEL_ALARM_TRESHOLD 75
 
@@ -303,7 +303,7 @@
 
 	disconnect_from_area()
 	area = target_area
-	terminal?.powernet?.meter?.devices_changed() // APHELION EDIT ADDITION - POWER_MONITOR
+	terminal?.powernet?.meter?.devices_changed() // @mod ADD - POWER_MONITOR
 	update_area_power_usage(TRUE)
 	area.apc = src
 	auto_name = TRUE
@@ -655,8 +655,8 @@
 				low_power_nightshift_lights = TRUE
 				INVOKE_ASYNC(src, PROC_REF(set_nightshift), TRUE)
 		else if(cell_percent < APC_CHANNEL_EQUIP_TRESHOLD) // turn off equipment
-			equipment = autoset(equipment, AUTOSET_ON) // NOVA EDIT CHANGE - Turns off lighting instead. Original: equipment = autoset(equipment, AUTOSET_OFF)
-			lighting = autoset(lighting, AUTOSET_OFF) // NOVA EDIT CHANGE - Original: lighting = autoset(lighting, AUTOSET_ON)
+			equipment = autoset(equipment, AUTOSET_ON) // @mod WAS - Turns off lighting instead.: equipment = autoset(equipment, AUTOSET_OFF)
+			lighting = autoset(lighting, AUTOSET_OFF) // @mod WAS: lighting = autoset(lighting, AUTOSET_ON)
 			environ = autoset(environ, AUTOSET_ON)
 			alarm_manager.send_alarm(ALARM_POWER)
 			if(!nightshift_lights || (nightshift_lights && !low_power_nightshift_lights))
@@ -676,7 +676,7 @@
 			if(cell_percent > APC_CHANNEL_ALARM_TRESHOLD)
 				alarm_manager.clear_alarm(ALARM_POWER)
 
-		// NOVA EDIT ADDITION START - CLOCK CULT
+		// @mod ADD START - CLOCK CULT
 		if(integration_cog)
 			var/power_delta = clamp(cell.charge - 50, 0, 50)
 			GLOB.clock_power = min(round(GLOB.clock_power + (power_delta / 2.5)) , GLOB.max_clock_power) // Will continue to siphon even if full just so the APCs aren't completely silent about having an issue (since power will regularly be full)
@@ -685,7 +685,7 @@
 			charging = APC_NOT_CHARGING
 			if(cell.charge <= 50)
 				cell.charge = 0
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 	else // no cell, switch everything off
 		charging = APC_NOT_CHARGING
 		equipment = autoset(equipment, AUTOSET_FORCE_OFF)
@@ -703,10 +703,10 @@
 
 // charge until the battery is full or to the treshold of the provided channel
 /obj/machinery/power/apc/proc/charge_channel(channel = null, seconds_per_tick)
-	if(!cell || shorted || !operating || !chargemode || !cell.used_charge()) // APHELION EDIT CHANGE - POWER_MONITOR - ORIGINAL: if(!cell || shorted || !operating || !chargemode || !surplus() || !cell.used_charge())
+	if(!cell || shorted || !operating || !chargemode || !cell.used_charge()) // @mod WAS - POWER_MONITOR: if(!cell || shorted || !operating || !chargemode || !surplus() || !cell.used_charge())
 		return
 
-	// APHELION EDIT ADDITION START - POWER_MONITOR
+	// @mod ADD START - POWER_MONITOR
 	var/available = surplus()
 	if(available <= 0)
 		return
@@ -716,7 +716,7 @@
 		available -= channel == SSMACHINES_APCS_ENVIRONMENT ? reserved * 0.5 : reserved
 		if(available <= 0)
 			return
-	// APHELION EDIT ADDITION END - POWER_MONITOR
+	// @mod ADD END - POWER_MONITOR
 
 	// no overcharge past the next treshold
 	var/need_charge_for_channel
@@ -732,17 +732,17 @@
 
 	var/charging_used = area ? area.energy_usage[AREA_USAGE_APC_CHARGE] : 0
 	var/remaining_charge_rate = min(cell.chargerate, cell.maxcharge * CHARGELEVEL) - charging_used
-	/* // APHELION EDIT REMOVAL START - POWER_MONITOR
+	/* // @mod REMOVE START - POWER_MONITOR
 	var/need_charge = min(need_charge_for_channel, remaining_charge_rate) * seconds_per_tick
 	//check if we can charge the battery
 	if(need_charge < 0)
 		return
-	*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
-	// APHELION EDIT ADDITION START - POWER_MONITOR
+	*/ // @mod REMOVE END - POWER_MONITOR
+	// @mod ADD START - POWER_MONITOR
 	var/need_charge = min(available, min(need_charge_for_channel, remaining_charge_rate) * seconds_per_tick)
 	if(need_charge <= 0)
 		return
-	// APHELION EDIT ADDITION END - POWER_MONITOR
+	// @mod ADD END - POWER_MONITOR
 
 	charge_cell(need_charge, cell = cell, grid_only = TRUE, channel = AREA_USAGE_APC_CHARGE)
 

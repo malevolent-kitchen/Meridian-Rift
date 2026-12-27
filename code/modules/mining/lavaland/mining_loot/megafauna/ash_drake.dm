@@ -172,7 +172,7 @@
 		return
 
 	var/mob/living/carbon/human/consumer = user
-	var/random = rand(2,4) //NOVA EDIT - Commenting out #1 because it makes people invisible.
+	var/random = rand(2,4) // @mod WAS - Commenting out #1 because it makes people invisible.: var/random = rand(1,4)
 
 	switch(random)
 		if(1)

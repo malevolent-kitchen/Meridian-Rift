@@ -10,10 +10,10 @@
 	reaction_tags = REACTION_TAG_HEALING | REACTION_TAG_EASY
 	thermic_constant = 50
 
-	//NOVA EDIT ADDITION
+	// @mod ADD START
 	pollutant_type = /datum/pollutant/chemical_vapors
 	pollutant_amount = 0.2
-	//NOVA EDIT END
+	// @mod ADD END
 
 /datum/chemical_reaction/medicine/leporazine
 	results = list(/datum/reagent/medicine/leporazine = 2)

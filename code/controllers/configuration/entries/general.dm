@@ -125,7 +125,7 @@
 /// log attack messages
 /datum/config_entry/flag/log_attack
 
-/datum/config_entry/flag/log_subtler // log subtler emotes //NOVA EDIT ADDITION
+/datum/config_entry/flag/log_subtler // log subtler emotes // @mod ADD
 
 /// log emotes
 /datum/config_entry/flag/log_emote
@@ -326,7 +326,7 @@
 /datum/config_entry/string/banappeals
 
 /datum/config_entry/string/wikiurl
-	default = "https://wiki.novasector13.com/index.php" //NOVA EDIT CHANGE - Original: default = "https://wiki.tgstation13.org"
+	default = "https://wiki.novasector13.com/index.php" // @mod WAS: default = "https://wiki.tgstation13.org"
 
 /datum/config_entry/string/forumurl
 	default = "http://tgstation13.org/phpBB/index.php"

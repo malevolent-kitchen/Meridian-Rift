@@ -128,7 +128,7 @@ function sortByGroup(items: LoadoutItem[]): LoadoutGroup[] {
 
 export function ItemListDisplay(props: ListProps) {
   const { data } = useBackend<LoadoutManagerData>();
-  const loadout_list = data.character_preferences.misc.loadout_lists.loadout; // NOVA EDIT CHANGE: Multiple loadout presets: ORIGINAL: const { loadout_list } = data.character_preferences.misc;
+  const loadout_list = data.character_preferences.misc.loadout_lists.loadout; // @mod WAS - Multiple loadout presets: const { loadout_list } = data.character_preferences.misc;
   const itemGroups = sortByGroup(props.items);
 
   return (
@@ -148,7 +148,7 @@ export function ItemListDisplay(props: ListProps) {
             <Stack.Item>
               <Stack wrap g={0.5}>
                 {FilterItemList(group.items).map((item) => (
-                  // NOVA EDIT CHANGE - ORIGINAL: {group.items.map((item) => (
+                  // @mod WAS: {group.items.map((item) => (
                   <Stack.Item key={item.name}>
                     <ItemDisplay
                       item={item}
@@ -171,7 +171,7 @@ type TabProps = {
   category: LoadoutCategory | undefined;
 };
 
-// NOVA EDIT ADDITION START - Expanded loadout framework
+// @mod ADD START - Expanded loadout framework
 const FilterItemList = (items: LoadoutItem[]) => {
   const { data } = useBackend<LoadoutManagerData>();
   const { is_donator, is_nova_star, erp_pref, nova_star_restrictions } = data;
@@ -195,7 +195,7 @@ const FilterItemList = (items: LoadoutItem[]) => {
   });
 };
 
-// NOVA EDIT ADDITION END
+// @mod ADD END
 export function LoadoutTabDisplay(props: TabProps) {
   const { category } = props;
   if (!category) {
@@ -216,8 +216,8 @@ type SearchProps = {
 
 export function SearchDisplay(props: SearchProps) {
   const { loadout_tabs, currentSearch } = props;
-  const { data } = useBackend<LoadoutManagerData>(); // NOVA EDIT ADDITION
-  const { erp_pref } = data; // NOVA EDIT ADDITION
+  const { data } = useBackend<LoadoutManagerData>(); // @mod ADD
+  const { erp_pref } = data; // @mod ADD
 
   const search = createSearch(
     currentSearch,
@@ -225,10 +225,10 @@ export function SearchDisplay(props: SearchProps) {
   );
 
   const validLoadoutItems = loadout_tabs
-    // NOVA EDIT ADDITION START - Prefslocked tabs
+    // @mod ADD START - Prefslocked tabs
     .filter(
       (curTab) => !curTab.erp_category || (curTab.erp_category && erp_pref),
-    ) // NOVA EDIT ADDITION END
+    ) // @mod ADD END
     .flatMap((tab) => tab.contents)
     .filter(search)
     .sort((a, b) => (a.name > b.name ? 1 : -1));

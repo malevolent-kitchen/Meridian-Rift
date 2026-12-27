@@ -310,11 +310,11 @@ GLOBAL_VAR_INIT(hhMysteryRoomNumber, rand(1, 999999))
 	var/obj/item/hilbertshotel/parentSphere
 	/// Mobs currently peeking through this door - needs cleanup if this turf changes type while they're still registered to it.
 	var/list/mob/peeking_users
-	// NOVA EDIT ADDITION START - Condos
+	// @mod ADD START - Condos
 	var/leave_message = "Hilbert's Hotel would like to remind you that while we will do everything we can to protect the belongings \
 		you leave behind, we make no guarantees of their safety while you're gone, especially that of the health of any living creatures. \
 		With that in mind, are you ready to leave?"
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 /turf/closed/indestructible/hoteldoor/Initialize(mapload)
 	. = ..()
@@ -327,10 +327,10 @@ GLOBAL_VAR_INIT(hhMysteryRoomNumber, rand(1, 999999))
 /turf/closed/indestructible/hoteldoor/add_context(atom/source, list/context, obj/item/held_item, mob/user)
 	. = ..()
 	context[SCREENTIP_CONTEXT_ALT_LMB] = "Peek through"
-	// NOVA EDIT ADDITION START - Condos - screentip
+	// @mod ADD START - Condos - screentip
 	if(condo_room?.is_owner(user))
 		context[SCREENTIP_CONTEXT_CTRL_LMB] = "Manage Room"
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 	return CONTEXTUAL_SCREENTIP_SET
 
 // Cancel the peeking of anyone peeking out of this door when the turf changes
@@ -357,12 +357,7 @@ GLOBAL_VAR_INIT(hhMysteryRoomNumber, rand(1, 999999))
 	if(!parentSphere)
 		to_chat(user, span_warning("The door seems to be malfunctioning and refuses to operate!"))
 		return
-	/// NOVA EDIT CHANGE START - Condos
-	/* Original:
-	if(tgui_alert(user, "Hilbert's Hotel would like to remind you that while we will do everything we can to protect the belongings you leave behind, we make no guarantees of their safety while you're gone, especially that of the health of any living creatures. With that in mind, are you ready to leave?", "Exit", list("Leave", "Stay")) == "Leave")
-	*/
-	if(tgui_alert(user, leave_message, "Exit", list("Leave", "Stay")) == "Leave") // NOVA EDIT CHANGE - Moved blurb to leave_message variable
-	/// NOVA EDIT CHANGE END
+	if(tgui_alert(user, leave_message, "Exit", list("Leave", "Stay")) == "Leave") // @mod WAS - Condos - Moved blurb to leave_message variable: if(tgui_alert(user, "Hilbert's Hotel would like to remind you that while we will do everything we can to protect the belongings you leave behind, we make no guarantees of their safety while you're gone, especially that of the health of any living creatures. With that in mind, are you ready to leave?", "Exit", list("Leave", "Stay")) == "Leave")
 		if(HAS_TRAIT(user, TRAIT_IMMOBILIZED) || (get_dist(get_turf(src), get_turf(user)) > 1)) //no teleporting around if they're dead or moved away during the prompt.
 			return
 		user.forceMove(get_turf(parentSphere))
@@ -451,7 +446,7 @@ GLOBAL_VAR_INIT(hhMysteryRoomNumber, rand(1, 999999))
 	area_flags = NOTELEPORT | HIDDEN_AREA
 	area_flags_mapping = NONE
 	static_lighting = TRUE
-	// ambientsounds = list('sound/ambience/ruin/servicebell.ogg') // NOVA EDIT REMOVAL
+	// ambientsounds = list('sound/ambience/ruin/servicebell.ogg') // @mod REMOVE
 	var/roomnumber = 0
 	var/obj/item/hilbertshotel/parentSphere
 	var/datum/turf_reservation/reservation

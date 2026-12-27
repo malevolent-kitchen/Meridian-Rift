@@ -46,7 +46,7 @@ export type CommsConsoleData = {
   canLogOut: BooleanLike;
   canMakeAnnouncement: BooleanLike;
   canMessageAssociates: BooleanLike;
-  canToggleEngineeringOverride: BooleanLike; // NOVA EDIT ADDITION - Engineering Override
+  canToggleEngineeringOverride: BooleanLike; // @mod ADD - Engineering Override
   canRecallShuttles: BooleanLike;
   canRequestNuke: BooleanLike;
   canRequestSafeCode: BooleanLike;
@@ -55,7 +55,7 @@ export type CommsConsoleData = {
   canToggleEmergencyAccess: BooleanLike;
   emagged: BooleanLike;
   emergencyAccess: BooleanLike;
-  engineeringOverride; // NOVA EDIT ADDITION - Engineering Override
+  engineeringOverride; // @mod ADD - Engineering Override
   hasConnection: BooleanLike;
   importantActionReady: BooleanLike;
   messages: Message[];

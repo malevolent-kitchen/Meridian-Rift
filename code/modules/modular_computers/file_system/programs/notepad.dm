@@ -13,7 +13,18 @@
 	var/opened_file_uid
 	var/opened_file_on_disk = FALSE
 	var/opened_file_name = "Untitled"
-	//var/written_note = "Congratulations on your station upgrading to the new NtOS and Thinktronic based collaboration effort, \ // APHELION EDIT CHANGE - LOBBY_MENU_REWORK - Line below, NTOS mention
+	/* // @mod REMOVE START - LOBBY_MENU_REWORK - Line below, NTOS mention
+	var/written_note = "Congratulations on your station upgrading to the new NtOS and Thinktronic based collaboration effort, \
+		bringing you the best in electronics and software since 2467!\n\
+		To help with navigation, we have provided the following definitions:\n\
+		Fore - Toward front of ship\n\
+		Aft - Toward back of ship\n\
+		Port - Left side of ship\n\
+		Starboard - Right side of ship\n\
+		Quarter - Either sides of Aft\n\
+		Bow - Either sides of Fore"
+	*/ // @mod REMOVE END
+	// @mod ADD START
 	var/written_note = "Congratulations on your station upgrading to the new MeridianOS and Thinktronic based collaboration effort, \
 		bringing you the best in electronics and software since 2467!\n\
 		To help with navigation, we have provided the following definitions:\n\
@@ -23,6 +34,7 @@
 		Starboard - Right side of ship\n\
 		Quarter - Either sides of Aft\n\
 		Bow - Either sides of Fore"
+	// @mod ADD END
 
 /datum/computer_file/program/notepad/proc/get_target_disk(opened_on_disk)
 	if(opened_on_disk && computer?.inserted_disk)

@@ -20,7 +20,7 @@
 
 	return TRUE
 
-/* // APHELION EDIT REMOVAL START - Customization - Nova's frills and snout choices offer these styles
+/* // @mod REMOVE START - Customization - Nova's frills and snout choices offer these styles
 /// cerulean frills. not a choice like lizard frills. just a toggle for yes or no, the accessory is aquatic
 /datum/preference/toggle/cerulean_frills
 	savefile_key = "feature_cerulean_frills"
@@ -59,4 +59,4 @@
 		target.dna.features[FEATURE_SNOUT] = /datum/sprite_accessory/snouts/roundlight::name
 		target.dna.species.mutant_organs[/obj/item/organ/snout] = /datum/sprite_accessory/snouts/roundlight::name
 	target.dna.species.regenerate_organs(target, GLOB.species_prototypes[target.dna.species.type], visual_only = FALSE)
-*/ // APHELION EDIT REMOVAL END
+*/ // @mod REMOVE END

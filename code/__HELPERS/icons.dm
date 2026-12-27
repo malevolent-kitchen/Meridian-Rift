@@ -390,11 +390,11 @@ world
 /// appearance system (overlays/underlays, etc.) is not available.
 ///
 /// Only the first argument is required.
-// APHELION EDIT ADDITION START
+// @mod ADD START
 /// clip_bounds fixes the output rectangle in appearance coordinates, including nested offsets.
 /// grow: the canvas fits every overlay, nested ones where they really are; grown_origin, list(1, 1), gets where it starts.
-// APHELION EDIT ADDITION END
-/proc/getFlatIcon(image/appearance, defdir, deficon, defstate, defblend, start = TRUE, no_anim = FALSE, parentcolor, list/clip_bounds, grow = FALSE, list/grown_origin) // APHELION EDIT CHANGE - ORIGINAL: /proc/getFlatIcon(image/appearance, defdir, deficon, defstate, defblend, start = TRUE, no_anim = FALSE, parentcolor)
+// @mod ADD END
+/proc/getFlatIcon(image/appearance, defdir, deficon, defstate, defblend, start = TRUE, no_anim = FALSE, parentcolor, list/clip_bounds, grow = FALSE, list/grown_origin) // @mod WAS: /proc/getFlatIcon(image/appearance, defdir, deficon, defstate, defblend, start = TRUE, no_anim = FALSE, parentcolor)
 	// Loop through the underlays, then overlays, sorting them into the layers list
 	#define PROCESS_OVERLAYS_OR_UNDERLAYS(flat, process, base_layer) \
 		for (var/i in 1 to process.len) { \
@@ -428,10 +428,10 @@ world
 
 	var/static/icon/flat_template = icon('icons/blanks/32x32.dmi', "nothing")
 	var/icon/flat = icon(flat_template)
-	// APHELION EDIT ADDITION START
+	// @mod ADD START
 	if(clip_bounds)
 		flat.Crop(1, 1, clip_bounds[3] - clip_bounds[1] + 1, clip_bounds[4] - clip_bounds[2] + 1)
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 
 	if(!appearance || appearance.alpha <= 0)
 		return flat
@@ -473,7 +473,7 @@ world
 		var/list/icon_dimensions = get_icon_dimensions(curicon)
 		var/icon_width = icon_dimensions["width"]
 		var/icon_height = icon_dimensions["height"]
-		if(!clip_bounds && (icon_width != 32 || icon_height != 32)) // APHELION EDIT CHANGE - ORIGINAL: if(icon_width != 32 || icon_height != 32)
+		if(!clip_bounds && (icon_width != 32 || icon_height != 32)) // @mod WAS: if(icon_width != 32 || icon_height != 32)
 			flat.Scale(icon_width, icon_height)
 
 	if(!base_icon_dir)
@@ -498,10 +498,18 @@ world
 
 		var/icon/add // Icon of overlay being added
 
-		var/flatX1 = clip_bounds ? clip_bounds[1] : 1 // APHELION EDIT CHANGE - ORIGINAL: var/flatX1 = 1
-		var/flatX2 = flatX1 + flat.Width() - 1 // APHELION EDIT CHANGE - ORIGINAL: var/flatX2 = flat.Width()
-		var/flatY1 = clip_bounds ? clip_bounds[2] : 1 // APHELION EDIT CHANGE - ORIGINAL: var/flatY1 = 1
-		var/flatY2 = flatY1 + flat.Height() - 1 // APHELION EDIT CHANGE - ORIGINAL: var/flatY2 = flat.Height()
+		/* // @mod REMOVE START
+		var/flatX1 = 1
+		var/flatX2 = flat.Width()
+		var/flatY1 = 1
+		var/flatY2 = flat.Height()
+		*/ // @mod REMOVE END
+		// @mod ADD START
+		var/flatX1 = clip_bounds ? clip_bounds[1] : 1
+		var/flatX2 = flatX1 + flat.Width() - 1
+		var/flatY1 = clip_bounds ? clip_bounds[2] : 1
+		var/flatY2 = flatY1 + flat.Height() - 1
+		// @mod ADD END
 
 		var/addX1 = 0
 		var/addX2 = 0
@@ -526,7 +534,7 @@ world
 			if(layer_image.alpha == 0)
 				continue
 
-			var/list/child_origin // APHELION EDIT ADDITION - Where a nested overlay's grown canvas starts.
+			var/list/child_origin // @mod ADD - Where a nested overlay's grown canvas starts.
 			if(layer_image == copy) // 'layer_image' is an /image based on the object being flattened.
 				curblend = BLEND_OVERLAY
 				add = icon(layer_image.icon, layer_image.icon_state, base_icon_dir)
@@ -536,7 +544,7 @@ world
 					else
 						add.Blend(appearance.color, ICON_MULTIPLY)
 			else // 'I' is an appearance object.
-				// APHELION EDIT ADDITION START
+				// @mod ADD START
 				var/list/child_bounds
 				if(clip_bounds)
 					var/offset_x = layer_image.pixel_x + layer_image.pixel_w
@@ -544,13 +552,13 @@ world
 					child_bounds = list(flatX1 - offset_x, flatY1 - offset_y, flatX2 - offset_x, flatY2 - offset_y)
 				else if(grow)
 					child_origin = list(1, 1)
-				// APHELION EDIT ADDITION END
-				add = getFlatIcon(image(layer_image), curdir, curicon, curstate, curblend, FALSE, no_anim, next_parentcolor, child_bounds, grow, child_origin) // APHELION EDIT CHANGE - ORIGINAL: add = getFlatIcon(image(layer_image), curdir, curicon, curstate, curblend, FALSE, no_anim, next_parentcolor)
+				// @mod ADD END
+				add = getFlatIcon(image(layer_image), curdir, curicon, curstate, curblend, FALSE, no_anim, next_parentcolor, child_bounds, grow, child_origin) // @mod WAS: add = getFlatIcon(image(layer_image), curdir, curicon, curstate, curblend, FALSE, no_anim, next_parentcolor)
 
 			if(!add)
 				continue
 
-			// APHELION EDIT ADDITION START - Growing
+			// @mod ADD START - Growing
 			// Fit the overlay's whole canvas, which starts left of or below its own (1, 1) if it grew too.
 			// Offsets round to whole pixels, as the canvas has no others.
 			if(grow && !clip_bounds)
@@ -568,7 +576,7 @@ world
 					flatY2 = addY2
 				flat.Blend(add, blendMode2iconMode(curblend), add_x1 - flatX1 + 1, add_y1 - flatY1 + 1)
 				continue
-			// APHELION EDIT ADDITION END
+			// @mod ADD END
 			// Find the new dimensions of the flat icon to fit the added overlay
 			addX1 = min(flatX1, layer_image.pixel_x + layer_image.pixel_w + 1)
 			addX2 = max(flatX2, layer_image.pixel_x + layer_image.pixel_w + add.Width())
@@ -576,7 +584,7 @@ world
 			addY2 = max(flatY2, layer_image.pixel_y + layer_image.pixel_z + add.Height())
 
 			if (
-				!clip_bounds && addX1 != flatX1 /* APHELION EDIT CHANGE - ORIGINAL: addX1 != flatX1 */ \
+				!clip_bounds && addX1 != flatX1 /* @mod WAS: addX1 != flatX1 */ \
 				&& addX2 != flatX2 \
 				&& addY1 != flatY1 \
 				&& addY2 != flatY2 \
@@ -595,43 +603,43 @@ world
 				flatY2 = addY2
 
 			// Blend the overlay into the flattened icon
-			// flat.Blend(add, blendMode2iconMode(curblend), layer_image.pixel_x + layer_image.pixel_w + 2 - flatX1, layer_image.pixel_y + layer_image.pixel_z + 2 - flatY1) // APHELION EDIT REMOVAL
-			// APHELION EDIT ADDITION START
+			// flat.Blend(add, blendMode2iconMode(curblend), layer_image.pixel_x + layer_image.pixel_w + 2 - flatX1, layer_image.pixel_y + layer_image.pixel_z + 2 - flatY1) // @mod REMOVE
+			// @mod ADD START
 			if(clip_bounds && layer_image != copy)
 				// Child bounds already include placement relative to this same output rectangle.
 				flat.Blend(add, blendMode2iconMode(curblend))
 			else
 				flat.Blend(add, blendMode2iconMode(curblend), layer_image.pixel_x + layer_image.pixel_w + 2 - flatX1, layer_image.pixel_y + layer_image.pixel_z + 2 - flatY1)
-			// APHELION EDIT ADDITION END
+			// @mod ADD END
 
 
 		if(appearance.alpha < 255)
 			flat.Blend(rgb(255, 255, 255, appearance.alpha), ICON_MULTIPLY)
 
-		// APHELION EDIT ADDITION START
+		// @mod ADD START
 		if(grow && grown_origin)
 			grown_origin[1] = flatX1
 			grown_origin[2] = flatY1
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 		if(no_anim)
-			/* APHELION EDIT REMOVAL START
+			/* // @mod REMOVE START
 			//Clean up repeated frames
 			var/icon/cleaned = new /icon()
 			cleaned.Insert(flat, "", SOUTH, 1, 0)
 			return cleaned
-			*/ // APHELION EDIT REMOVAL END
-			// APHELION EDIT ADDITION START
+			*/ // @mod REMOVE END
+			// @mod ADD START
 			// Inserting into an empty icon leaves Width() and Height() at zero on BYOND 516.
 			return icon(flat, "", SOUTH, 1, FALSE)
-			// APHELION EDIT ADDITION END
+			// @mod ADD END
 		else
 			return icon(flat, "", SOUTH)
 	else if (render_icon) // There's no overlays.
 		var/icon/final_icon = icon(icon(curicon, curstate, base_icon_dir), "", SOUTH, no_anim ? TRUE : null)
-		// APHELION EDIT ADDITION START
+		// @mod ADD START
 		if(clip_bounds)
 			final_icon.Crop(arglist(clip_bounds))
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 
 		if (appearance.alpha < 255)
 			final_icon.Blend(rgb(255,255,255, appearance.alpha), ICON_MULTIPLY)
@@ -827,10 +835,10 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
 
 /// # If you already have a human and need to get its flat icon, call `get_flat_existing_human_icon()` instead.
 /// For creating consistent icons for human looking simple animals.
-// APHELION EDIT ADDITION START
+// @mod ADD START
 /// grow: getFlatIcon() grows the canvas to show what reaches past the tile, for previews of one direction.
-// APHELION EDIT ADDITION END
-/proc/get_flat_human_icon(icon_id, datum/job/job, datum/preferences/prefs, dummy_key, showDirs = GLOB.cardinals, outfit_override = null, no_anim = FALSE, grow = FALSE) // APHELION EDIT CHANGE - ORIGINAL: /proc/get_flat_human_icon(icon_id, datum/job/job, datum/preferences/prefs, dummy_key, showDirs = GLOB.cardinals, outfit_override = null, no_anim = FALSE)
+// @mod ADD END
+/proc/get_flat_human_icon(icon_id, datum/job/job, datum/preferences/prefs, dummy_key, showDirs = GLOB.cardinals, outfit_override = null, no_anim = FALSE, grow = FALSE) // @mod WAS: /proc/get_flat_human_icon(icon_id, datum/job/job, datum/preferences/prefs, dummy_key, showDirs = GLOB.cardinals, outfit_override = null, no_anim = FALSE)
 	var/static/list/humanoid_icon_cache = list()
 	if(icon_id && humanoid_icon_cache[icon_id])
 		return humanoid_icon_cache[icon_id]
@@ -844,11 +852,11 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
 	if(job)
 		body.dna.species.pre_equip_species_outfit(job, body, TRUE)
 	if(outfit)
-		body.equip_outfit_and_loadout(outfit, prefs, TRUE) // NOVA EDIT CHANGE - ORIGINAL: body.equipOutfit(outfit, TRUE)
+		body.equip_outfit_and_loadout(outfit, prefs, TRUE) // @mod WAS: body.equipOutfit(outfit, TRUE)
 
 	var/icon/out_icon = icon('icons/effects/effects.dmi', "nothing")
 	for(var/direction in showDirs)
-		var/icon/partial = getFlatIcon(body, defdir = direction, no_anim = no_anim, grow = grow) // APHELION EDIT CHANGE - ORIGINAL: var/icon/partial = getFlatIcon(body, defdir = direction, no_anim = no_anim)
+		var/icon/partial = getFlatIcon(body, defdir = direction, no_anim = no_anim, grow = grow) // @mod WAS: var/icon/partial = getFlatIcon(body, defdir = direction, no_anim = no_anim)
 		out_icon.Insert(partial, dir = direction)
 
 	humanoid_icon_cache[icon_id] = out_icon
@@ -911,7 +919,7 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
 /proc/generate_asset_name(file)
 	return "asset.[md5(fcopy_rsc(file))]"
 
-/* // APHELION EDIT REMOVAL START - Reusing filenames can erase a savefile while BYOND still holds a reference.
+/* // @mod REMOVE START - Reusing filenames can erase a savefile while BYOND still holds a reference.
 /// Gets a dummy savefile for usage in icon generation.
 /// Savefiles generated from this proc will be empty.
 /proc/get_dummy_savefile(from_failure = FALSE)
@@ -931,15 +939,15 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
  * Converts an icon to base64. Operates by putting the icon in the iconCache savefile,
  * exporting it as text, and then parsing the base64 from that.
  * (This relies on byond automatically storing icons in savefiles as base64)
-*/ // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START
+*/ // @mod REMOVE END
+// @mod ADD START
 
 /// BYOND encodes icons as base64 when exporting a savefile as text.
-// APHELION EDIT ADDITION END
+// @mod ADD END
 /proc/icon2base64(icon/icon)
 	if (!isicon(icon))
 		return FALSE
-	var/savefile/dummySave = new() // APHELION EDIT CHANGE - ORIGINAL: var/savefile/dummySave = get_dummy_savefile()
+	var/savefile/dummySave = new() // @mod WAS: var/savefile/dummySave = get_dummy_savefile()
 	WRITE_FILE(dummySave["dummy"], icon)
 	var/iconData = dummySave.ExportText("dummy")
 	var/list/partial = splittext(iconData, "{")
@@ -1264,16 +1272,16 @@ GLOBAL_LIST_EMPTY(transformation_animation_objects)
 	var/list/cached_metadata = icon_metadata_cache[file_string]
 	if(islist(cached_metadata))
 		return cached_metadata
-	// APHELION EDIT ADDITION START - An uploaded icon has a resource name but no file on disk.
+	// @mod ADD START - An uploaded icon has a resource name but no file on disk.
 	if(!istext(file) && !fexists(file_string))
 		return null
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	var/list/metadata_result = rustg_dmi_read_metadata(file_string)
 	if(!islist(metadata_result) || !length(metadata_result))
-		// APHELION EDIT ADDITION START - Saved paintings are plain images without DMI metadata.
+		// @mod ADD START - Saved paintings are plain images without DMI metadata.
 		if(!endswith(file_string, ".dmi"))
 			return null
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 		CRASH("Error while reading DMI metadata for path '[file_string]': [metadata_result]")
 	else
 		icon_metadata_cache[file_string] = metadata_result
@@ -1357,13 +1365,13 @@ GLOBAL_LIST_EMPTY(transformation_animation_objects)
 		bound_width = ICON_SIZE_X
 		bound_height = size * ICON_SIZE_Y
 
-// APHELION EDIT ADDITION START - Runtime icon sizes are cached, bounded
+// @mod ADD START - Runtime icon sizes are cached, bounded
 /// How many runtime icons get_icon_dimensions() keeps the size of, the oldest forgotten first.
 #define RUNTIME_ICON_DIMENSIONS_LIMIT 256
 /// Runtime icon in the resource cache -> its width and height; see get_icon_dimensions().
 GLOBAL_LIST_EMPTY(runtime_icon_dimensions)
 
-// APHELION EDIT ADDITION END
+// @mod ADD END
 /// Returns a list containing the width and height of an icon file
 /proc/get_icon_dimensions(icon_path)
 	if(istype(icon_path, /datum/universal_icon))
@@ -1373,7 +1381,7 @@ GLOBAL_LIST_EMPTY(runtime_icon_dimensions)
 	// Runtime generated dynamic icons are an unbounded concept cache identity wise, the same icon can exist millions of ways and holding them in a list as a key can lead to unbounded memory usage if called often by consumers.
 	// Check distinctly that this is something that has this unspecified concept, and thus that we should not cache.
 	if (!istext(icon_path) && (!isfile(icon_path) || !length("[icon_path]")))
-		// APHELION EDIT ADDITION START - Runtime icon sizes are cached, bounded
+		// @mod ADD START - Runtime icon sizes are cached, bounded
 		// A runtime icon already in the resource cache never changes, so its size is kept, for a bounded number of them;
 		// an /icon datum can still change and is measured every time.
 		if (isfile(icon_path))
@@ -1386,7 +1394,7 @@ GLOBAL_LIST_EMPTY(runtime_icon_dimensions)
 				GLOB.runtime_icon_dimensions.Cut(1, 2)
 			GLOB.runtime_icon_dimensions[icon_path] = known
 			return known
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 		var/icon/my_icon = icon(icon_path)
 		return list("width" = my_icon.Width(), "height" = my_icon.Height())
 	if (isnull(GLOB.icon_dimensions[icon_path]))
@@ -1402,7 +1410,7 @@ GLOBAL_LIST_EMPTY(runtime_icon_dimensions)
 		GLOB.icon_dimensions[icon_path] = result
 
 	return GLOB.icon_dimensions[icon_path]
-#undef RUNTIME_ICON_DIMENSIONS_LIMIT // APHELION EDIT ADDITION
+#undef RUNTIME_ICON_DIMENSIONS_LIMIT // @mod ADD
 
 /// Returns a list containing the width and height of an icon file, without using rustg for pure function calls
 /proc/get_icon_dimensions_pure(icon_path)

@@ -121,8 +121,8 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 		migrate_character_to_tgui_prefs_menu()
 
 	if (current_version < 42)
-		// migrate_body_types(save_data) // NOVA EDIT - This'll fuck up savefiles
-		migrate_mentor() // NOVA EDIT - Make mentors alive again
+		// migrate_body_types(save_data) // @mod ADD - This'll fuck up savefiles
+		migrate_mentor() // @mod ADD - Make mentors alive again
 
 	if (current_version < 43)
 		migrate_legacy_sound_toggles(savefile)
@@ -264,7 +264,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	//favorite outfits
 	favorite_outfits = savefile.get_entry("favorite_outfits", favorite_outfits)
 
-	// NOVA EDIT ADDITION START - ICSPAWNING
+	// @mod ADD START - ICSPAWNING
 	preferred_spawn_methods = SANITIZE_LIST(savefile.get_entry("preferred_spawn_methods"))
 	var/list/raw_spawn_outfits = SANITIZE_LIST(savefile.get_entry("preferred_spawn_outfits"))
 	preferred_spawn_outfits = list()
@@ -278,7 +278,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 		if(ispath(outfit_path, /datum/outfit))
 			preferred_spawn_outfits[slot_name] = outfit_path
 
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 	var/list/parsed_favs = list()
 	for(var/typetext in favorite_outfits)
 		var/datum/outfit/path = text2path(typetext)
@@ -286,7 +286,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 			parsed_favs += path
 	favorite_outfits = unique_list(parsed_favs)
 
-	favorite_verbs = savefile.get_entry("favorite_verbs", favorite_verbs) // APHELION EDIT ADDITION
+	favorite_verbs = savefile.get_entry("favorite_verbs", favorite_verbs) // @mod ADD
 
 	// Custom hotkeys
 	key_bindings = savefile.get_entry("key_bindings", key_bindings)
@@ -308,7 +308,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	be_special = sanitize_be_special(SANITIZE_LIST(be_special))
 	key_bindings = sanitize_keybindings(key_bindings)
 	favorite_outfits = SANITIZE_LIST(favorite_outfits)
-	favorite_verbs = SANITIZE_LIST(favorite_verbs) // APHELION EDIT ADDITION
+	favorite_verbs = SANITIZE_LIST(favorite_verbs) // @mod ADD
 	job_assigned_profiles = SANITIZE_LIST(job_assigned_profiles)
 
 	key_bindings_by_key = get_key_bindings_by_key(key_bindings)
@@ -364,17 +364,17 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	savefile.set_entry("key_bindings", key_bindings)
 	savefile.set_entry("hearted_until", (hearted_until > world.realtime ? hearted_until : null))
 	savefile.set_entry("favorite_outfits", favorite_outfits)
-	savefile.set_entry("favorite_verbs", favorite_verbs) // APHELION EDIT ADDITION
+	savefile.set_entry("favorite_verbs", favorite_verbs) // @mod ADD
 	savefile.set_entry("job_assigned_profiles", job_assigned_profiles)
 
-	// NOVA EDIT ADDITION START - ICSPAWNING
+	// @mod ADD START - ICSPAWNING
 	savefile.set_entry("preferred_spawn_methods", preferred_spawn_methods)
 	var/list/serialized_spawn_outfits = list()
 	for(var/slot_name in preferred_spawn_outfits)
 		serialized_spawn_outfits[slot_name] = "[preferred_spawn_outfits[slot_name]]"
 	savefile.set_entry("preferred_spawn_outfits", serialized_spawn_outfits)
 
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 	savefile.save()
 	return TRUE
 
@@ -418,7 +418,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 
 	//Quirks
 	all_quirks = save_data?["all_quirks"]
-	load_character_nova(save_data) // NOVA EDIT ADDITION
+	load_character_nova(save_data) // @mod ADD
 
 	//try to fix any outdated data if necessary
 	//preference updating will handle saving the updated data for us.
@@ -429,17 +429,19 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	randomise = SANITIZE_LIST(randomise)
 	job_preferences = SANITIZE_LIST(job_preferences)
 	all_quirks = SANITIZE_LIST(all_quirks)
-	languages = SANITIZE_LIST(languages) // NOVA EDIT ADDITION
-	augments = SANITIZE_LIST(augments) // NOVA EDIT ADDITION
+	// @mod ADD START
+	languages = SANITIZE_LIST(languages)
+	augments = SANITIZE_LIST(augments)
+	// @mod ADD END
 
 	//Validate job prefs
 	for(var/job, priority in job_preferences)
 		if(priority != JP_LOW && priority != JP_MEDIUM && priority != JP_HIGH)
 			job_preferences -= job
 
-	all_quirks = SSquirks.filter_invalid_quirks(SANITIZE_LIST(all_quirks), SANITIZE_LIST(augments)) // NOVA EDIT CHANGE - AUGMENTS+ - ORIGINAL: all_quirks = SSquirks.filter_invalid_quirks(SANITIZE_LIST(all_quirks))
+	all_quirks = SSquirks.filter_invalid_quirks(SANITIZE_LIST(all_quirks), SANITIZE_LIST(augments)) // @mod WAS - AUGMENTS+: all_quirks = SSquirks.filter_invalid_quirks(SANITIZE_LIST(all_quirks))
 	validate_quirks()
-	sanitize_languages() // NOVA EDIT ADDITION
+	sanitize_languages() // @mod ADD
 
 	if(isnewplayer(parent?.mob))
 		var/mob/dead/new_player/lobbyguy = parent?.mob
@@ -484,25 +486,25 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 
 	//Quirks
 	save_data["all_quirks"] = all_quirks
-	save_character_nova(save_data) // NOVA EDIT ADDITION
+	save_character_nova(save_data) // @mod ADD
 
 	return TRUE
 
 /datum/preferences/proc/switch_to_slot(new_slot)
 	if(new_slot == default_slot) // sanity check, nothing to do here.
 		return
-	close_custom_sprite_editors() // APHELION EDIT ADDITION - Commit to the old slot before switching
+	close_custom_sprite_editors() // @mod ADD - Commit to the old slot before switching
 	// SAFETY: `load_character` performs sanitization on the slot number
 	if (!load_character(new_slot))
 		tainted_character_profiles = TRUE
 		randomise_appearance_prefs()
 		all_quirks = list()
-		// APHELION EDIT ADDITION START
+		// @mod ADD START
 		augments = list()
 		body_markings = new /datum/body_marking_collection
 		languages = list()
 		language_understanding = null
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 		recently_updated_keys |= /datum/preference/name/real_name
 		save_character()
 
@@ -510,8 +512,10 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 		preference_middleware.on_new_character(usr)
 
 	character_preview_view.update_body()
-	SSstatpanels.update_job_estimation(ckey = parent.ckey) // update the job estimations with their new char // NOVA EDIT ADDITION
-	previous_preview_pref = null // NOVA EDIT ADDITION
+	// @mod ADD START
+	SSstatpanels.update_job_estimation(ckey = parent.ckey) // update the job estimations with their new char
+	previous_preview_pref = null
+	// @mod ADD END
 
 /datum/preferences/proc/remove_current_slot()
 	PRIVATE_PROC(TRUE)
@@ -534,9 +538,9 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 		stack_trace("remove_current_slot() being called when there are no slots to go to, the client should prevent this")
 		return
 
-	close_custom_sprite_editors(FALSE) // APHELION EDIT ADDITION
-	remove_custom_sprite_slot(default_slot) // APHELION EDIT ADDITION - A reused slot starts empty
-	remove_cyborg_layout_slot(default_slot) // APHELION EDIT ADDITION - CYBORG_CUSTOMIZATION
+	close_custom_sprite_editors(FALSE) // @mod ADD
+	remove_custom_sprite_slot(default_slot) // @mod ADD - A reused slot starts empty
+	remove_cyborg_layout_slot(default_slot) // @mod ADD - CYBORG_CUSTOMIZATION
 	savefile.remove_entry("character[default_slot]")
 	tainted_character_profiles = TRUE
 	switch_to_slot(closest_slot)
@@ -561,6 +565,6 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 #undef SAVEFILE_VERSION_MIN
 #undef SAVE_DATA_NO_ERROR
 #undef SAVE_DATA_EMPTY
-//#undef SAVE_DATA_OBSOLETE - NOVA EDIT REMOVAL - Used in [modular_nova\modules\admin\code\preferences_loadverb.dm]
+//#undef SAVE_DATA_OBSOLETE // @mod REMOVE - Used in [modular_nova\modules\admin\code\preferences_loadverb.dm]
 #undef IS_DATA_OBSOLETE
 #undef SHOULD_UPDATE_DATA

@@ -2,16 +2,16 @@
 /**
  * Generates a list of bounties for use with the civilian bounty pad.
  *
- * @param account_job A jobless trim can use its account's off-station pool. // APHELION EDIT CHANGE - ORIGINAL: @param bounty_types the define taken from a job for selection of a random_bounty() proc.
+ * @param account_job A jobless trim can use its account's off-station pool. // @mod WAS: * @param bounty_types the define taken from a job for selection of a random_bounty() proc.
  * @param bounty_rolls the number of bounties to be selected from.
  * @param assistant_failsafe Do we guarentee one assistant bounty per generated list? Used for non-assistant jobs to give an easier alternative to that job's default bounties.
  */
-/datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE, datum/job/account_job) // APHELION EDIT CHANGE - ORIGINAL: /datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE)
+/datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE, datum/job/account_job) // @mod WAS: /datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE)
 	var/datum/job/our_job = find_job()
-	// APHELION EDIT ADDITION START - Other jobless cards still roll a random station job.
+	// @mod ADD START - Other jobless cards still roll a random station job.
 	if(!our_job && istype(account_job) && (account_job.bounty_types in DS2_JOB_ENFORCER to MAXIMUM_BOUNTY_JOBS))
 		our_job = account_job
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	var/bounty_type = our_job?.bounty_types || CIV_JOB_RANDOM
 
 	var/list/rolling_list = list()
@@ -52,13 +52,13 @@
 /// Returns a /datum/bounty typepath for a given bounty type
 /datum/id_trim/proc/get_random_bounty_type(input_bounty_type)
 	if(!input_bounty_type || input_bounty_type == CIV_JOB_RANDOM)
-		input_bounty_type = rand(CIV_JOB_BASIC, CIV_JOB_BITRUN) // APHELION EDIT CHANGE - Use the same station jobs as the public bounty board. ORIGINAL: input_bounty_type = rand(1, MAXIMUM_BOUNTY_JOBS)
+		input_bounty_type = rand(CIV_JOB_BASIC, CIV_JOB_BITRUN) // @mod WAS - Use the same station jobs as the public bounty board.: input_bounty_type = rand(1, MAXIMUM_BOUNTY_JOBS)
 
-	// APHELION EDIT ADDITION START - ID trims and cargo share the same job definitions.
+	// @mod ADD START - ID trims and cargo share the same job definitions.
 	return job_bounty_type(input_bounty_type)
 
 /proc/job_bounty_type(input_bounty_type)
-// APHELION EDIT ADDITION END
+	// @mod ADD END
 	switch(input_bounty_type)
 		if(CIV_JOB_BASIC)
 			return pick(subtypesof(/datum/bounty/item/assistant))
@@ -98,12 +98,12 @@
 			return pick(subtypesof(/datum/bounty/item/atmospherics))
 		if(CIV_JOB_BITRUN)
 			return pick(subtypesof(/datum/bounty/item/bitrunning))
-		// NOVA EDIT ADDITION START
+		// @mod ADD START
 		if(CIV_JOB_VIRO)
 			return pick(subtypesof(/datum/bounty/virus))
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 
-		// APHELION EDIT ADDITION START - Explicit off-station IDs.
+		// @mod ADD START - Explicit off-station IDs.
 		if(DS2_JOB_ENFORCER)
 			return pick(subtypesof(/datum/bounty/item/ds2))
 		if(DS2_JOB_ENGINEER)
@@ -131,6 +131,6 @@
 			return pick(bounties)
 		if(TARKON_JOB_CREW, TARKON_JOB_COMMAND)
 			return pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 	stack_trace("Failed to get random bounty type for input type [input_bounty_type]")
 	return null

@@ -146,15 +146,15 @@
 	if(isnull(entry_atom))
 		return
 
-	// NOVA EDIT ADDITION BEGIN - PREFS!
+	// @mod ADD START - PREFS!
 	var/datum/preferences/pref
 	var/load_loadout = FALSE
 	var/obj/item/disk/bitrunning/prefs/prefdisk = locate() in neo.get_contents()
 	if(prefdisk)
 		load_loadout = prefdisk.include_loadout
 		pref = prefdisk.loaded_preference
-	// NOVA EDIT ADDITION END
-	var/mob/living/carbon/new_avatar = generate_avatar(get_turf(entry_atom), netsuit, pref, include_loadout = load_loadout) // NOVA EDIT CHANGE - ORIGINAL: var/mob/living/carbon/new_avatar = generate_avatar(get_turf(entry_atom), netsuit)
+	// @mod ADD END
+	var/mob/living/carbon/new_avatar = generate_avatar(get_turf(entry_atom), netsuit, pref, include_loadout = load_loadout) // @mod WAS: var/mob/living/carbon/new_avatar = generate_avatar(get_turf(entry_atom), netsuit)
 	stock_gear(new_avatar, neo, generated_domain)
 
 	// Cleanup for domains with one time use custom spawns

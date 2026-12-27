@@ -126,7 +126,7 @@ describe('MeridianOS selected control readability', () => {
   }
 });
 
-// APHELION EDIT ADDITION START - BUG_REPORTING
+// @mod ADD START - BUG_REPORTING
 describe('Report window readability', () => {
   const token = (name: string) =>
     getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -254,4 +254,4 @@ describe('Capture overlay readability', () => {
     });
   }
 });
-// APHELION EDIT ADDITION END - BUG_REPORTING
+// @mod ADD END - BUG_REPORTING

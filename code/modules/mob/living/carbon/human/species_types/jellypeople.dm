@@ -120,7 +120,7 @@
 	to_chat(target, span_userdanger("Your [consumed_limb.name] is drawn back into your body, unable to maintain its shape!"))
 	qdel(consumed_limb)
 
-	target.adjust_blood_volume(65 * GET_PHYSIOLOGY(target, PHYS_COEFF_BLOOD_REGEN)) //NOVA EDIT CHANGE - This is because losing a limb now costs them 60 blood, so this refunds it with a pinch extra so it doesn't. Y'know. Kill you. - ORIGINAL: target.adjust_blood_volume(20 * GET_PHYSIOLOGY(target, PHYS_COEFF_BLOOD_REGEN))
+	target.adjust_blood_volume(65 * GET_PHYSIOLOGY(target, PHYS_COEFF_BLOOD_REGEN)) // @mod WAS - This is because losing a limb now costs them 60 blood, so this refunds it with a pinch extra so it doesn't. Y'know. Kill you.: target.adjust_blood_volume(20 * GET_PHYSIOLOGY(target, PHYS_COEFF_BLOOD_REGEN))
 
 /datum/species/jelly/get_species_description()
 	return "Jellypeople are a strange and alien species with three eyes, made entirely out of gel."
@@ -265,7 +265,7 @@
 			bodies |= C
 
 	RegisterSignal(C, COMSIG_LIVING_DEATH, PROC_REF(on_death_move_body))
-	// RegisterSignal(C, COMSIG_LIVING_LIFE, PROC_REF(on_life)) // NOVA EDIT REMOVAL - Handled by the base type
+	// RegisterSignal(C, COMSIG_LIVING_LIFE, PROC_REF(on_life)) // @mod REMOVE - Handled by the base type
 
 /datum/species/jelly/slime/proc/on_death_move_body(mob/living/carbon/human/source, gibbed)
 	SIGNAL_HANDLER
@@ -289,8 +289,8 @@
 /datum/species/jelly/slime/copy_properties_from(datum/species/jelly/slime/old_species)
 	bodies = old_species.bodies
 
-/datum/species/jelly/slime/on_life(mob/living/carbon/human/source, seconds_per_tick) // NOVA EDIT CHANGE - Original: /datum/species/jelly/slime/proc/on_life(mob/living/carbon/human/source, seconds_per_tick) - Remove /proc to make this an override
-	. = ..() // NOVA EDIT CHANGE - ORIGINAL: SIGNAL_HANDLER
+/datum/species/jelly/slime/on_life(mob/living/carbon/human/source, seconds_per_tick) // @mod WAS - Remove /proc to make this an override: /datum/species/jelly/slime/proc/on_life(mob/living/carbon/human/source, seconds_per_tick)
+	. = ..() // @mod WAS: SIGNAL_HANDLER
 	if(source.get_blood_volume() >= BLOOD_VOLUME_SLIME_SPLIT)
 		if(SPT_PROB(2.5, seconds_per_tick))
 			to_chat(source, span_notice("You feel very bloated!"))
@@ -773,11 +773,11 @@
 	if(recipient.can_block_magic(MAGIC_RESISTANCE_MIND, charge_cost = 0))
 		to_chat(telepath, span_warning("As you reach into [recipient]'s mind, you are stopped by a mental blockage. It seems you've been foiled."))
 		return
-	//NOVA EDIT ADDITION START -  Telepathy Block Quirk
+	// @mod ADD START - Telepathy Block Quirk
 	if(HAS_TRAIT(recipient, TRAIT_PSIONIC_DAMPENER))
 		to_chat(telepath, span_warning("As you reach into [recipient]'s mind, you are stopped by a mental blockage."))
 		return
-	//NOVA EDIT ADDITION END
+	// @mod ADD END
 	log_directed_talk(telepath, recipient, msg, LOG_SAY, "slime telepathy")
 	to_chat(recipient, "[span_notice("You hear an alien voice in your head... ")]<font color=#008CA2>[msg]</font>")
 	to_chat(telepath, span_notice("You telepathically said: \"[msg]\" to [recipient]"))

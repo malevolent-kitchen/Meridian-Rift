@@ -3,7 +3,7 @@ import { type Antagonist, Category } from '../base';
 const SpaceNinja: Antagonist = {
   key: 'spaceninja',
   name: 'Space Ninja',
-  /* NOVA EDIT ADDITION START */
+  /* @mod ADD START */
   description: [
     `
       The Spider Clan are a small and mysterious faction, said to be neutrally aligned
@@ -34,7 +34,7 @@ const SpaceNinja: Antagonist = {
       summon more threats to cause chaos on the station!
     `,
   ],*/
-  /* NOVA EDIT ADDITION END */
+  /* @mod ADD END */
   category: Category.Midround,
 };
 

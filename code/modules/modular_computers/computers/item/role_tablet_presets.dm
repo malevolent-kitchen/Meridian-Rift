@@ -455,12 +455,12 @@
 		/datum/computer_file/program/portrait_printer,
 	)
 
-/* // NOVA EDIT REMOVAL BEGIN - Mutes the Curator's ringer on spawn
+/* // @mod REMOVE START - Mutes the Curator's ringer on spawn
 /obj/item/modular_computer/pda/crew/curator/Initialize(mapload)
 	. = ..()
 	for(var/datum/computer_file/program/messenger/msg in stored_files)
 		msg.alert_silenced = TRUE
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVE END
 
 /obj/item/modular_computer/pda/crew/psychologist
 	name = "psychologist PDA"

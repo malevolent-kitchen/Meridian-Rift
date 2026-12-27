@@ -79,11 +79,11 @@ SUBSYSTEM_DEF(ticker)
 	var/list/ready_jobs = list()
 	/// Formatted version of the ready jobs for display to the players
 	var/list/reported_jobs = list()
-	// NOVA EDIT ADDITION START
+	// @mod ADD START
 	var/real_round_start_time = 0
 	/// DISCORD SPAM PREVENTION
 	var/discord_alerted = FALSE
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 /datum/controller/subsystem/ticker/Initialize()
 	var/list/provisional_title_music = flist("[global.config.directory]/title_music/sounds/")
@@ -134,19 +134,19 @@ SUBSYSTEM_DEF(ticker)
 			for(var/client/C in GLOB.clients)
 				window_flash(C, ignorepref = TRUE) //let them know lobby has opened up.
 			to_chat(world, span_notice("<b>Welcome to [station_name()]!</b>"))
-			// NOVA EDIT ADDITION START
+			// @mod ADD START
 			if(!discord_alerted)
 				discord_alerted = TRUE // DISCORD SPAM PREVENTION
 				for(var/channel_tag in CONFIG_GET(str_list/channel_announce_new_game))
 					send2chat(new /datum/tgs_message_content("<@&[CONFIG_GET(string/game_alert_role_id)]> Round **[GLOB.round_id]** starting on [SSmapping.current_map.map_name], [CONFIG_GET(string/servername)]! \
 						\nIf you wish to be pinged for game related stuff, go to <#[CONFIG_GET(string/role_assign_channel_id)]> and assign yourself the roles."), channel_tag) // Role ping and round ID in game-alert
-			// NOVA EDIT ADDITION END
-			/* // NOVA EDIT REMOVAL START
+			// @mod ADD END
+			/* // @mod REMOVE START
 			for(var/channel_tag in CONFIG_GET(str_list/channel_announce_new_game))
 				send2chat(new /datum/tgs_message_content("New round starting on [SSmapping.current_map.map_name]!"), channel_tag)
-			*/ // NOVA EDIT REMOVAL END
+			*/ // @mod REMOVE END
 			current_state = GAME_STATE_PREGAME
-			SStitle.change_title_screen() // NOVA EDIT ADDITION - Title screen
+			SStitle.change_title_screen() // @mod ADD - Title screen
 			SEND_SIGNAL(src, COMSIG_TICKER_ENTER_PREGAME)
 			fire()
 		if(GAME_STATE_PREGAME)
@@ -182,7 +182,7 @@ SUBSYSTEM_DEF(ticker)
 				SEND_SIGNAL(src, COMSIG_TICKER_ENTER_SETTING_UP)
 				current_state = GAME_STATE_SETTING_UP
 				Master.SetRunLevel(RUNLEVEL_SETUP)
-				SSevents.reschedule() // NOVA EDIT ADDITION
+				SSevents.reschedule() // @mod ADD
 				if(start_immediately)
 					fire()
 
@@ -203,7 +203,7 @@ SUBSYSTEM_DEF(ticker)
 				toggle_dooc(TRUE)
 				declare_completion(force_ending)
 				Master.SetRunLevel(RUNLEVEL_POSTGAME)
-				SEND_SIGNAL(src, COMSIG_TICKER_ROUND_ENDED) // NOVA EDIT ADDITION
+				SEND_SIGNAL(src, COMSIG_TICKER_ROUND_ENDED) // @mod ADD
 
 		if(GAME_STATE_FINISHED)
 			if(ready_for_reboot)
@@ -239,7 +239,7 @@ SUBSYSTEM_DEF(ticker)
 /datum/controller/subsystem/ticker/proc/setup()
 	to_chat(world, separator_hr_custom("Starting game...", "boldannounce slightly_larger"))
 	var/init_start = world.timeofday
-	symphony_validate_ready_players() // APHELION EDIT ADDITION - Recheck pending whitelist admission before assigning jobs and antagonists.
+	symphony_validate_ready_players() // @mod ADD - Recheck pending whitelist admission before assigning jobs and antagonists.
 
 	var/list/players_and_readiness = get_player_ready_states()
 	log_game("Players and Readiness: [json_encode(players_and_readiness)]", players_and_readiness)
@@ -291,17 +291,19 @@ SUBSYSTEM_DEF(ticker)
 
 	round_start_time = world.time //otherwise round_start_time would be 0 for the signals
 	SEND_SIGNAL(src, COMSIG_TICKER_ROUND_STARTING, world.time)
-	real_round_start_time = REALTIMEOFDAY // NOVA EDIT ADDITION
-	SSautotransfer.new_shift(real_round_start_time) // NOVA EDIT ADDITION
+	// @mod ADD START
+	real_round_start_time = REALTIMEOFDAY
+	SSautotransfer.new_shift(real_round_start_time)
+	// @mod ADD END
 
 	log_world("Game start took [(world.timeofday - init_start)/10]s")
 	INVOKE_ASYNC(SSdbcore, TYPE_PROC_REF(/datum/controller/subsystem/dbcore,SetRoundStart))
 
 	to_chat(world, span_notice(span_bold("Welcome to [station_name()], enjoy your stay!")))
-	alert_sound_to_playing(sound(SSstation.announcer.get_rand_welcome_sound())) // NOVA EDIT CHANGE - ORIGINAL: SEND_SOUND(world, sound(SSstation.announcer.get_rand_welcome_sound()))
+	alert_sound_to_playing(sound(SSstation.announcer.get_rand_welcome_sound())) // @mod WAS: SEND_SOUND(world, sound(SSstation.announcer.get_rand_welcome_sound()))
 
 	current_state = GAME_STATE_PLAYING
-	world.update_status() // APHELION EDIT ADDITION
+	world.update_status() // @mod ADD
 	Master.SetRunLevel(RUNLEVEL_GAME)
 
 	if(length(GLOB.holidays))
@@ -323,11 +325,11 @@ SUBSYSTEM_DEF(ticker)
 		SSdynamic.unqueue_ruleset(ruleset)
 		SSdynamic.executed_rulesets += ruleset
 	// Queue roundstart intercept report
-	/* // NOVA EDIT REMOVAL START
+	/* // @mod REMOVE START
 	if(!CONFIG_GET(flag/no_intercept_report))
 		GLOB.communications_controller.queue_roundstart_report()
-	*/ // NOVA EDIT REMOVAL END
-	GLOB.communications_controller.queue_roundstart_report() // NOVA EDIT ADDITION: Config option handled inside
+	*/ // @mod REMOVE END
+	GLOB.communications_controller.queue_roundstart_report() // @mod ADD - Config option handled inside
 	// Queue admin logout report
 	var/roundstart_logout_timer = CONFIG_GET(number/roundstart_logout_report_time_average)
 	var/roundstart_report_variance = CONFIG_GET(number/roundstart_logout_report_time_variance)
@@ -377,7 +379,7 @@ SUBSYSTEM_DEF(ticker)
 
 		iter_human.increment_scar_slot()
 		iter_human.load_persistent_scars()
-		SSpersistence.load_modular_persistence(iter_human.get_organ_slot(ORGAN_SLOT_BRAIN)) // NOVA EDIT ADDITION - MODULAR_PERSISTENCE
+		SSpersistence.load_modular_persistence(iter_human.get_organ_slot(ORGAN_SLOT_BRAIN)) // @mod ADD - MODULAR_PERSISTENCE
 
 		if(!iter_human.hardcore_survival_score)
 			continue
@@ -492,22 +494,22 @@ SUBSYSTEM_DEF(ticker)
 /datum/controller/subsystem/ticker/proc/create_characters()
 	for(var/i in GLOB.new_player_list)
 		var/mob/dead/new_player/player = i
-		// APHELION EDIT ADDITION START - The whitelist check may sleep through a disconnect.
+		// @mod ADD START - The whitelist check may sleep through a disconnect.
 		var/ready_to_create = player.symphony_validate_ready()
 		if(QDELETED(player))
 			continue
-		// APHELION EDIT ADDITION END
-		if(ready_to_create && player.mind) // APHELION EDIT CHANGE - Revalidate admission after setup yields.
+		// @mod ADD END
+		if(ready_to_create && player.mind) // @mod WAS - Revalidate admission after setup yields.: if(player.ready == PLAYER_READY_TO_PLAY && player.mind)
 			GLOB.joined_player_list += player.ckey
 			var/atom/destination = player.mind.assigned_role.get_roundstart_spawn_point()
 			if(!destination) // Failed to fetch a proper roundstart location, won't be going anywhere.
-				player.show_title_screen() // NOVA EDIT ADDITION
+				player.show_title_screen() // @mod ADD
 				continue
 			player.create_character(destination)
-		// NOVA EDIT ADDITION START
+		// @mod ADD START
 		else
-			player.show_title_screen() //NOVA EDIT ADDITION
-		// NOVA EDIT ADDITION END
+			player.show_title_screen()
+		// @mod ADD END
 		CHECK_TICK
 
 /datum/controller/subsystem/ticker/proc/collect_minds()
@@ -579,13 +581,13 @@ SUBSYSTEM_DEF(ticker)
 
 		if(ishuman(new_player_living))
 			SEND_SIGNAL(new_player_living, COMSIG_HUMAN_CHARACTER_SETUP_FINISHED)
-			// NOVA EDIT ADDITION START
+			// @mod ADD START
 			var/list/loadout = new_player_living.client?.get_loadout_datums()
 			for(var/datum/loadout_item/item as anything in loadout)
 				if (item.restricted_roles && length(item.restricted_roles) && !(player_assigned_role.title in item.restricted_roles))
 					continue
 				item.post_equip_item(new_player_mob.client?.prefs, new_player_living)
-			// NOVA EDIT ADDITION END
+			// @mod ADD END
 		CHECK_TICK
 
 	if(captainless)
@@ -598,10 +600,10 @@ SUBSYSTEM_DEF(ticker)
 /datum/controller/subsystem/ticker/proc/transfer_characters()
 	var/list/livings = list()
 	for(var/mob/dead/new_player/player as anything in GLOB.new_player_list)
-		// APHELION EDIT ADDITION START - Close the admission gap while characters were being equipped.
+		// @mod ADD START - Close the admission gap while characters were being equipped.
 		if(QDELETED(player) || !player.symphony_validate_roundstart_transfer() || QDELETED(player))
 			continue
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 		var/mob/living = player.transfer_character()
 		if(living)
 			qdel(player)
@@ -696,12 +698,12 @@ SUBSYSTEM_DEF(ticker)
 		switch (current_state)
 			if(GAME_STATE_SETTING_UP)
 				Master.SetRunLevel(RUNLEVEL_SETUP)
-				SSevents.reschedule() // NOVA EDIT ADDITION
+				SSevents.reschedule() // @mod ADD
 			if(GAME_STATE_PLAYING)
 				Master.SetRunLevel(RUNLEVEL_GAME)
 			if(GAME_STATE_FINISHED)
 				Master.SetRunLevel(RUNLEVEL_POSTGAME)
-				SEND_SIGNAL(src, COMSIG_TICKER_ROUND_ENDED) // NOVA EDIT ADDITION
+				SEND_SIGNAL(src, COMSIG_TICKER_ROUND_ENDED) // @mod ADD
 
 /datum/controller/subsystem/ticker/proc/send_news_report()
 	var/news_message
@@ -798,7 +800,7 @@ SUBSYSTEM_DEF(ticker)
 		if(SUPERMATTER_CASCADE)
 			news_message = "Officials are advising nearby colonies about a newly declared exclusion zone in \
 				the sector surrounding [decoded_station_name]."
-	// NOVA EDIT ADDITION- START
+	// @mod ADD START
 	if(SSblackbox.first_death)
 		var/list/ded = SSblackbox.first_death
 		if(ded.len)
@@ -806,7 +808,7 @@ SUBSYSTEM_DEF(ticker)
 		else
 			news_message += " NT Sanctioned Psykers proudly confirm reports that nobody died this shift!"
 	. = news_message || "We regret to inform you that shit be whack, yo. None of our reporters have any idea of what may or may not have gone on."
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 	if(news_message)
 		send2otherserver(news_source, news_message, "News_Report")

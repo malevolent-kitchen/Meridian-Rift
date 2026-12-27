@@ -78,7 +78,7 @@
 	var/show_visible_message = TRUE
 
 	/// Can it be silent?
-	var/can_be_silent = FALSE //NOVA EDIT ADDITION - THIEVING GLOVES
+	var/can_be_silent = FALSE // @mod ADD - THIEVING GLOVES
 
 /// Gets the item from the given source.
 /datum/strippable_item/proc/get_item(atom/source)
@@ -123,11 +123,11 @@
 	var/obj/item/item = get_item(source)
 	if (isnull(item))
 		return FALSE
-	// APHELION EDIT ADDITION START - ADMIN_TECH
+	// @mod ADD START - ADMIN_TECH
 	if ((item.obj_flags_nova & NOSTRIP) && !user.client?.holder)
 		to_chat(user, span_warning("You can't strip [item] from [source], it's stuck for some reason!"))
 		return FALSE
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 
 	if (ismob(source))
 		if(SEND_SIGNAL(user, COMSIG_TRY_STRIP, source, item) & COMPONENT_CANT_STRIP)
@@ -150,7 +150,15 @@
 	if (HAS_TRAIT(item, TRAIT_NO_STRIP))
 		return FALSE
 
-	//NOVA EDIT CHANGE START - THIEVING GLOVES
+	/* // @mod REMOVE START
+	source.visible_message(
+		span_warning("[user] tries to remove [source]'s [item.name]."),
+		span_userdanger("[user] tries to remove your [item.name]."),
+		blind_message = span_hear("You hear rustling."),
+		ignored_mobs = user,
+	)
+	*/ // @mod REMOVE END
+	// @mod ADD START - THIEVING GLOVES
 	var/is_silent = can_be_silent && HAS_TRAIT(user, TRAIT_STICKY_FINGERS)
 	if (!is_silent)
 		source.visible_message(
@@ -159,14 +167,14 @@
 			blind_message = span_hear("You hear rustling."),
 			ignored_mobs = user,
 		)
-	//NOVA EDIT CHANGE END
+	// @mod ADD END
 
 	to_chat(user, span_danger("You try to remove [source]'s [item.name]..."))
 	user.log_message("is stripping [key_name(source)] of [item].", LOG_ATTACK, color="red")
 	source.log_message("is being stripped of [item] by [key_name(user)].", LOG_VICTIM, color="orange", log_globally=FALSE)
 	item.add_fingerprint(src)
 
-	if(ishuman(source) && !is_silent) //NOVA EDIT ADDITION - THIEVING GLOVES ORIGINAL if(ishuman(source))
+	if(ishuman(source) && !is_silent) // @mod WAS - THIEVING GLOVES: if(ishuman(source))
 		var/mob/living/carbon/human/victim_human = source
 		if(victim_human.key && !victim_human.client) // AKA braindead
 			if(!IS_UNCONSCIOUS(victim_human) && LAZYLEN(victim_human.afk_thefts) <= AFK_THEFT_MAX_MESSAGES)
@@ -322,7 +330,7 @@
 
 /// A utility function for `/datum/strippable_item`s to start unequipping an item from a mob.
 /proc/start_unequip_mob(obj/item/item, mob/source, mob/user, strip_delay, hidden = FALSE)
-	if (!do_after(user, (strip_delay || item.strip_delay) * (HAS_TRAIT(user, TRAIT_STICKY_FINGERS) ? THIEVING_GLOVES_STRIP_SLOWDOWN : NORMAL_STRIP_SLOWDOWN), source, interaction_key = REF(item), timed_action_flags = (hidden ? HIDE_INTERACTION : NONE))) // NOVA EDIT CHANGE - ORIGINAL: if (!do_after(user, strip_delay || item.strip_delay, source, interaction_key = REF(item), timed_action_flags = (hidden ? HIDE_INTERACTION : NONE)))
+	if (!do_after(user, (strip_delay || item.strip_delay) * (HAS_TRAIT(user, TRAIT_STICKY_FINGERS) ? THIEVING_GLOVES_STRIP_SLOWDOWN : NORMAL_STRIP_SLOWDOWN), source, interaction_key = REF(item), timed_action_flags = (hidden ? HIDE_INTERACTION : NONE))) // @mod WAS: if (!do_after(user, strip_delay || item.strip_delay, source, interaction_key = REF(item), timed_action_flags = (hidden ? HIDE_INTERACTION : NONE)))
 		return FALSE
 
 	return TRUE

@@ -23,7 +23,7 @@
 		/obj/item/gun/ballistic/rifle/boltaction, //fits if you make it an obrez
 		/obj/item/gun/energy/laser/captain,
 		/obj/item/gun/energy/e_gun/hos,
-		// NOVA EDIT ADDITION START
+		// @mod ADD START
 		/obj/item/gun/energy/e_gun, // covers e_gun/mini, e_gun/hos,
 		/obj/item/gun/energy/laser, // covers laser/captain, laser/thermal
 		/obj/item/ammo_box/magazine, // Just magazine, because the sec-belt can hold these aswell
@@ -32,7 +32,7 @@
 		/obj/item/gun/ballistic/rifle/c96,
 		// additional functionality changes in modular_nova\modules\sec_haul\code\security_clothing\sec_clothing_overrides.dm
 		// e.g. one-gun limit, additional slots
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 	))
 
 ///Energy holster
@@ -50,7 +50,7 @@
 		/obj/item/gun/energy/laser/captain,
 		/obj/item/gun/energy/laser/pistol,
 		/obj/item/gun/energy/e_gun/hos,
-		// NOVA EDIT START
+		// @mod ADD START
 		/obj/item/gun/energy/e_gun, // covers e_gun/mini, e_gun/hos,
 		/obj/item/gun/energy/laser, // covers laser/captain, laser/thermal
 		/obj/item/gun/energy/modular_laser_rifle,
@@ -58,7 +58,7 @@
 		/obj/item/gun/ballistic/automatic/pistol/plasma_thrower,
 		/obj/item/ammo_box/magazine/recharge/plasma_battery,
 		/obj/item/gun/energy/recharge/kinetic_accelerator/variant/glock,
-		// NOVA EDIT END
+		// @mod ADD END
 	)
 
 	return ..()
@@ -86,7 +86,7 @@
 		/obj/item/gun/energy/laser/pistol,
 		/obj/item/gun/energy/e_gun/hos,
 		/obj/item/gun/ballistic/rifle/boltaction, //fits if you make it an obrez
-		// NOVA EDIT ADDITION START
+		// @mod ADD START
 		/obj/item/gun/energy/e_gun, // covers e_gun/mini, e_gun/hos,
 		/obj/item/gun/energy/laser, // covers laser/captain, laser/thermal
 		/obj/item/food/grown/banana,
@@ -94,7 +94,7 @@
 		/obj/item/ammo_box/magazine, // covers all the old magazines (m9mm, m9mm_aps, m10mm, m45, m50)
 		// though realistically someone could consider just hand-adding every pistol magazine. including the nova-specific ones.
 		// additional functionality changes in modular_nova\modules\sec_haul\code\security_clothing\sec_clothing_overrides.dm
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 	)
 
 	return ..()

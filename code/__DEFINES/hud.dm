@@ -17,7 +17,7 @@
 
 //used to set the default viewport to the user's preference.
 #define VIEWPORT_USE_PREF "use_pref"
-#define WIDESCREEN_VIEWPORT_SIZE "21x15" // NOVA EDIT CHANGE - ORIGINAL: #define WIDESCREEN_VIEWPORT_SIZE "19x15"
+#define WIDESCREEN_VIEWPORT_SIZE "21x15" // @mod WAS: #define WIDESCREEN_VIEWPORT_SIZE "19x15"
 #define SQUARE_VIEWPORT_SIZE "15x15"
 /// Largest viewport possible, required for checking if someone can see an object
 #define LARGEST_VIEWPORT_SIZE WIDESCREEN_VIEWPORT_SIZE
@@ -364,7 +364,7 @@
 #define ui_pai_memories_menu "SOUTH:5:50,EAST-1:28"
 
 //Ghosts
-#define ui_ghost_soulcatcher "SOUTH:6,CENTER-5:24" // NOVA EDIT ADDITION - Soulcatcher button
+#define ui_ghost_soulcatcher "SOUTH:6,CENTER-5:24" // @mod ADD - Soulcatcher button
 #define ui_ghost_respawn "SOUTH:6,CENTER-4:24"
 
 #define ui_ghost_spawners_menu "SOUTH:6,CENTER-3:24"

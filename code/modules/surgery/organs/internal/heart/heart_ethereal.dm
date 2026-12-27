@@ -220,7 +220,7 @@
 	for(var/mob/living/living in contents)
 		living.forceMove(get_turf(src))
 		REMOVE_TRAIT(living, TRAIT_CORPSELOCKED, SPECIES_TRAIT)
-		visible_message(span_notice("The crystalline mass shatters, retreating into [living]'s newly formed body.")) // NOVA EDIT CHANGE - Ethereal Rework 2024 - This reads cooler, okay? - ORIGINAL: visible_message(span_notice("The crystals shatters, causing [living] to fall out."))
+		visible_message(span_notice("The crystalline mass shatters, retreating into [living]'s newly formed body.")) // @mod WAS - Ethereal Rework 2024 - This reads cooler, okay?: visible_message(span_notice("The crystals shatters, causing [living] to fall out."))
 
 
 	deltimer(crystal_heal_timer)
@@ -236,9 +236,9 @@
 	var/mob/living/carbon/regenerating = ethereal_heart.owner
 
 	playsound(get_turf(regenerating), 'sound/mobs/humanoids/ethereal/ethereal_revive.ogg', 100)
-	to_chat(regenerating, span_purple("You burst out of the crystal with vigour... but you feel as if you should keep safe for a little while.")) //NOVA EDIT CHANGE - Ethereal Rework 2024 - ORIGINAL: to_chat(regenerating, span_notice("You burst out of the crystal with vigour... </span><span class='userdanger'>But at a cost."))
+	to_chat(regenerating, span_purple("You burst out of the crystal with vigour... but you feel as if you should keep safe for a little while.")) // @mod WAS - Ethereal Rework 2024: to_chat(regenerating, span_notice("You burst out of the crystal with vigour... </span><span class='userdanger'>But at a cost."))
 	regenerating.revive(HEAL_ALL & ~HEAL_REFRESH_ORGANS)
-	regenerating.apply_status_effect(/datum/status_effect/vulnerable_to_damage) // NOVA EDIT ADDITION - This lasts for five minutes, the full duration of the cooldown.
+	regenerating.apply_status_effect(/datum/status_effect/vulnerable_to_damage) // @mod ADD - This lasts for five minutes, the full duration of the cooldown.
 
 	if(prob(10)) //10% chance for a severe trauma
 		regenerating.gain_trauma_type(BRAIN_TRAUMA_SEVERE, TRAUMA_RESILIENCE_ABSOLUTE)

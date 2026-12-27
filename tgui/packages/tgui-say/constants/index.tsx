@@ -3,9 +3,9 @@ export const CHANNELS = [
   'Say',
   'Radio',
   'Me',
-  'Whis', // NOVA EDIT ADDITION - CUSTOMIZATION
-  'LOOC', // NOVA EDIT ADDITION - CUSTOMIZATION
-  'Do', // NOVA EDIT ADDITION - Do roleplay addition
+  'Whis', // @mod ADD - CUSTOMIZATION
+  'LOOC', // @mod ADD - CUSTOMIZATION
+  'Do', // @mod ADD - Do roleplay addition
   'OOC',
   'Admin',
 ] as const;

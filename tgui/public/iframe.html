@@ -54,15 +54,15 @@
             messageEvent.source.postMessage(true, '*');
             break;
           case 'get':
-            /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+            /* // @mod REMOVE START - CHAT_SETTINGS
             get(messageEvent.data.key).then((value) => {
               messageEvent.source.postMessage(
                 { key: messageEvent.data.key, value: value },
                 '*',
               );
             });
-            */ // APHELION EDIT REMOVAL END
-            // APHELION EDIT ADDITION START - CHAT_SETTINGS
+            */ // @mod REMOVE END
+            // @mod ADD START - CHAT_SETTINGS
             // Echo the request ID so a late reply cannot settle a later read.
             const { key, requestId } = messageEvent.data;
             get(key).then(
@@ -79,7 +79,7 @@
                 );
               },
             );
-            // APHELION EDIT ADDITION END
+            // @mod ADD END
             break;
           case 'set':
             set(messageEvent.data.key, messageEvent.data.value);
@@ -104,7 +104,7 @@
         );
       };
 
-      // APHELION EDIT ADDITION START - CHAT_SETTINGS
+      // @mod ADD START - CHAT_SETTINGS
       /**
        * How long a list can get before it's saved in parts, in characters. Chromium compresses a value over 64 KB, and moves
        * it out of its database and into a file if that's not enough. It loses the file after byond cleans its cache folder
@@ -127,13 +127,13 @@
         return parts;
       };
 
-      // APHELION EDIT ADDITION END
+      // @mod ADD END
       const get = async (key) => {
         const store = await getStore(READ_ONLY);
         return new Promise((resolve, reject) => {
           const req = store.get(key);
-          // req.onsuccess = () => resolve(req.result); // APHELION EDIT REMOVAL - CHAT_SETTINGS
-          // APHELION EDIT ADDITION START - CHAT_SETTINGS
+          // req.onsuccess = () => resolve(req.result); // @mod REMOVE - CHAT_SETTINGS
+          // @mod ADD START - CHAT_SETTINGS
           req.onsuccess = () => {
             if (req.result !== undefined) {
               resolve(req.result);
@@ -144,15 +144,15 @@
               resolve(parts.result.length ? parts.result.flat() : undefined);
             parts.onerror = () => reject(parts.error);
           };
-          // APHELION EDIT ADDITION END
+          // @mod ADD END
           req.onerror = () => reject(req.error);
         });
       };
 
       const set = async (key, value) => {
         const store = await getStore(READ_WRITE);
-        // store.put(value, key); // APHELION EDIT REMOVAL - CHAT_SETTINGS
-        // APHELION EDIT ADDITION START - CHAT_SETTINGS
+        // store.put(value, key); // @mod REMOVE - CHAT_SETTINGS
+        // @mod ADD START - CHAT_SETTINGS
         const parts = Array.isArray(value) ? splitList(value) : [];
         store.delete(partsOf(key));
         if (parts.length > 1) {
@@ -161,13 +161,13 @@
         } else {
           store.put(value, key);
         }
-        // APHELION EDIT ADDITION END
+        // @mod ADD END
       };
 
       const remove = async (key) => {
         const store = await getStore(READ_WRITE);
         store.delete(key);
-        store.delete(partsOf(key)); // APHELION EDIT ADDITION - CHAT_SETTINGS
+        store.delete(partsOf(key)); // @mod ADD - CHAT_SETTINGS
       };
 
       const clear = async () => {

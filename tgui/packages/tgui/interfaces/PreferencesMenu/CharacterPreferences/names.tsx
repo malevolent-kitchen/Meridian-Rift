@@ -16,7 +16,7 @@ import {
 
 import type { Name } from '../types';
 import { useServerPrefs } from '../useServerPrefs';
-import { CyborgEditorNameButton } from '../../common/CyborgCustomization/NameButton'; // APHELION EDIT ADDITION - CYBORG_CUSTOMIZATION
+import { CyborgEditorNameButton } from '../../common/CyborgCustomization/NameButton'; // @mod ADD - CYBORG_CUSTOMIZATION
 
 type NameWithKey = {
   key: string;
@@ -75,7 +75,7 @@ export function MultiNameInput(props: MultiNameProps) {
               ([_, names], index, collection) => (
                 <>
                   {names.map(({ key, name }) => {
-                    // NOVA EDIT ADDITION START - DRONE PREFIXES
+                    // @mod ADD START - DRONE PREFIXES
                     // Get prefixes from backend if available
                     const allPrefixes = name.prefixes || [];
 
@@ -83,11 +83,11 @@ export function MultiNameInput(props: MultiNameProps) {
                     const currentValue =
                       props.names[key] || `${allPrefixes[0] || ''}-001`;
                     const [prefix, suffix] = currentValue.split('-');
-                    // NOVA EDIT ADDITION END
+                    // @mod ADD END
                     return (
                       <LabeledList.Item key={key} label={name.explanation}>
                         <Stack fill>
-                          {/* NOVA EDIT REMOVAL START - DRONE NAMING (the removed part is integrated in the added block below)
+                          {/* @mod REMOVE START - DRONE NAMING (the removed part is integrated in the added block below)
                           <Stack.Item grow>
                             <Button.Input
                               fluid
@@ -95,8 +95,8 @@ export function MultiNameInput(props: MultiNameProps) {
                               value={props.names[key]}
                             />
                           </Stack.Item>
-                          NOVA EDIT REMOVAL END*/}
-                          {/* NOVA EDIT ADDITION START - DRONE NAMING */}
+                          @mod REMOVE END */}
+                          {/* @mod ADD START - DRONE NAMING */}
                           {key === 'drone_name' ? (
                             <>
                               {/* Prefix dropdown */}
@@ -158,7 +158,7 @@ export function MultiNameInput(props: MultiNameProps) {
                           )}
 
                           {/* Randomize button — works for drone_name too */}
-                          {/* NOVA EDIT ADDITION END*/}
+                          {/* @mod ADD END */}
                           {!!name.can_randomize && (
                             <Stack.Item>
                               <Button
@@ -169,7 +169,7 @@ export function MultiNameInput(props: MultiNameProps) {
                               />
                             </Stack.Item>
                           )}
-                          <CyborgEditorNameButton nameKey={key} />{/* APHELION EDIT ADDITION - CYBORG_CUSTOMIZATION opens its editor window */}
+                          <CyborgEditorNameButton nameKey={key} />{/* @mod ADD - CYBORG_CUSTOMIZATION opens its editor window */}
                         </Stack>
                       </LabeledList.Item>
                     );

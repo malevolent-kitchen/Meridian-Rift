@@ -273,11 +273,11 @@
 		texture_bodypart_overlay = new texture_bodypart_overlay()
 		add_bodypart_overlay(texture_bodypart_overlay, update = FALSE)
 
-	// APHELION EDIT ADDITION START - A limb drawn in a species' shape carries that species' worn offsets, whoever made it
+	// @mod ADD START - A limb drawn in a species' shape carries that species' worn offsets, whoever made it
 	if(worn_offsets_species)
 		GLOB.species_prototypes[worn_offsets_species].add_worn_offsets(src)
 
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	if(IS_ORGANIC_LIMB(src))
 		blood_dna_info = list("Unknown DNA" = get_blood_type(/datum/blood_type/human/o_plus))
 
@@ -293,25 +293,31 @@
 	if(innate_state)
 		add_surgical_state(innate_state)
 
-	// APHELION EDIT CHANGE START - Our limbs keep the names their types give them, and tg's name for the rest reads a limb_id as words - ORIGINAL: name = "[limb_id] [parse_zone(body_zone)]"
+	/* // @mod REMOVE START
+	name = "[limb_id] [parse_zone(body_zone)]"
+	*/ // @mod REMOVE END
+	// @mod ADD START - Our limbs keep the names their types give them, and tg's name for the rest reads a limb_id as words
 	if(!keeps_type_name)
 		name = "[prefix || limb_id] [plaintext_zone]"
-	// APHELION EDIT CHANGE END
+	// @mod ADD END
 	update_limb(TRUE)
-	// APHELION EDIT CHANGE START - A limb made in nullspace is drawn when it first leaves it - ORIGINAL: update_icon_dropped()
+	/* // @mod REMOVE START
+	update_icon_dropped()
+	*/ // @mod REMOVE END
+	// @mod ADD START - A limb made in nullspace is drawn when it first leaves it
 	if(loc)
 		update_icon_dropped()
-	// APHELION EDIT CHANGE END
+	// @mod ADD END
 	refresh_bleed_rate()
 
-// APHELION EDIT ADDITION START - A limb made in nullspace is drawn when it first leaves it
+// @mod ADD START - A limb made in nullspace is drawn when it first leaves it
 /obj/item/bodypart/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change = TRUE)
 	. = ..()
 	// Most limbs made in nullspace are attached to a body, or deleted, before anyone could see them dropped.
 	if(isnull(old_loc) && !owner)
 		update_icon_dropped()
 
-// APHELION EDIT ADDITION END
+// @mod ADD END
 /obj/item/bodypart/Destroy()
 	if(owner && !QDELETED(owner))
 		forced_removal(special = FALSE, dismembered = TRUE, move_to_floor = FALSE)
@@ -622,12 +628,12 @@
 
 	if(ishuman(victim))
 		var/mob/living/carbon/human/human_victim = victim
-		if(HAS_TRAIT(victim, TRAIT_LIMBATTACHMENT) || HAS_TRAIT(src, TRAIT_EASY_ATTACH) || HAS_TRAIT(victim, TRAIT_ROBOTIC_LIMBATTACHMENT)) // NOVA EDIT CHANGE - ORIGINAL: if(HAS_TRAIT(victim, TRAIT_LIMBATTACHMENT) || HAS_TRAIT(src, TRAIT_EASY_ATTACH))
-			// NOVA EDIT ADDITION START - robot_limb_detach_quirk - but first let peg limbs through, and also let androids through
+		if(HAS_TRAIT(victim, TRAIT_LIMBATTACHMENT) || HAS_TRAIT(src, TRAIT_EASY_ATTACH) || HAS_TRAIT(victim, TRAIT_ROBOTIC_LIMBATTACHMENT)) // @mod WAS: if(HAS_TRAIT(victim, TRAIT_LIMBATTACHMENT) || HAS_TRAIT(src, TRAIT_EASY_ATTACH))
+			// @mod ADD START - robot_limb_detach_quirk - but first let peg limbs through, and also let androids through
 			if (!(HAS_TRAIT(src, TRAIT_EASY_ATTACH)) && !HAS_TRAIT(victim, TRAIT_LIMBATTACHMENT) && HAS_TRAIT(victim, TRAIT_ROBOTIC_LIMBATTACHMENT) && !(bodytype & BODYTYPE_ROBOTIC)) //if we're trying to attach something that's not robotic, end out - but ONLY if we have this quirk
 				to_chat(user, span_warning("[human_victim]'s body rejects [src]! It can only accept robotic limbs."))
 				return
-			// NOVA EDIT ADDITION END
+			// @mod ADD END
 			if(!human_victim.get_bodypart(body_zone))
 				user.temporarilyRemoveItemFromInventory(src, TRUE)
 				if(!try_attach_limb(victim))
@@ -798,7 +804,7 @@
 			return
 		// now we have our wounding_type and are ready to carry on with wounds and dealing the actual damage
 		if(wounding_dmg >= WOUND_MINIMUM_DAMAGE && wound_bonus != CANT_WOUND)
-			//NOVA EDIT ADDITION - MEDICAL
+			// @mod ADD START - MEDICAL
 			//This makes it so the more damaged bodyparts are, the more likely they are to get wounds
 			//However, this bonus isn't applied when the object doesn't pass the initial wound threshold, nor is it when it already has enough wounding dmg
 			if(wounding_dmg < DAMAGED_BODYPART_BONUS_WOUNDING_BONUS)
@@ -811,7 +817,7 @@
 			if(istype(current_gauze, /obj/item/stack/medical/wrap/gauze))
 				var/obj/item/stack/medical/wrap/gauze/our_gauze = current_gauze
 				our_gauze.get_hit(src)
-			//NOVA EDIT ADDITION END - MEDICAL
+			// @mod ADD END - MEDICAL
 			check_wounding(wounding_type, wounding_dmg, wound_bonus, exposed_wound_bonus, attack_direction, damage_source = damage_source, damage_flags = damage_flags)
 
 	for(var/datum/wound/iter_wound as anything in wounds)
@@ -939,12 +945,12 @@
 			update_disabled()
 		if(updating_health)
 			owner.updatehealth()
-		//NOVA EDIT ADDITION BEGIN - CUSTOMIZATION
+		// @mod ADD START - CUSTOMIZATION
 		//Consider moving this to a new species proc "spec_heal" maybe?
 		if(owner.stat == DEAD && HAS_TRAIT(owner, TRAIT_REVIVES_BY_HEALING))
 			if(owner.health > 50)
 				owner.revive(FALSE)
-		//NOVA EDIT ADDITION END
+		// @mod ADD END
 	return update_bodypart_damage_state()
 
 ///Sets the damage of a bodypart when it is created.
@@ -1276,7 +1282,7 @@
 	limb_gender = (human_owner.physique == MALE) ? "m" : "f"
 	if(HAS_TRAIT(human_owner, TRAIT_USES_SKINTONES))
 		skin_tone = human_owner.skin_tone
-		species_color = "" // NOVA EDIT ADDITION
+		species_color = "" // @mod ADD
 	else if(HAS_TRAIT(human_owner, TRAIT_MUTANT_COLORS))
 		skin_tone = ""
 		var/datum/species/owner_species = human_owner.dna.species
@@ -1290,7 +1296,7 @@
 
 	update_draw_color()
 
-	// NOVA EDIT ADDITION START - Alpha + Markings
+	// @mod ADD START - Alpha + Markings
 	var/datum/dna/owner_dna = human_owner.dna
 	var/datum/species/owner_species = owner_dna.species
 
@@ -1307,15 +1313,15 @@
 	else
 		LAZYNULL(markings)
 		LAZYNULL(aux_zone_markings)
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 	// Recolors mutant overlays to match new mutant colors
 	for(var/datum/bodypart_overlay/mutant/overlay in bodypart_overlays)
 		overlay.inherit_color(src, force = TRUE)
-	/* // APHELION EDIT REMOVAL START - No limb carries a species body marking overlay any more, see markings_bodypart_overlay.dm.
+	/* // @mod REMOVE START - No limb carries a species body marking overlay any more, see markings_bodypart_overlay.dm.
 	// Ensures marking overlays are updated accordingly as well
 	for(var/datum/bodypart_overlay/simple/body_marking/marking in bodypart_overlays)
 		marking.set_appearance(owner_dna.features[marking.dna_feature_key], species_color)
-	*/ // APHELION EDIT REMOVAL END
+	*/ // @mod REMOVE END
 
 	return TRUE
 
@@ -1416,19 +1422,19 @@
 		.[image(icon_invisible, "invisible_[body_zone]", -BODYPARTS_LAYER, dir = image_dir)] = NONE
 		SEND_SIGNAL(src, COMSIG_BODYPART_GET_LIMB_ICON, ., dropped)
 		return .
-	// NOVA EDIT ADDITION START - For invisible taur limbs, so we are not caching invalid keys and repeatedly adding the same overlay. I hate it here
+	// @mod ADD START - For invisible taur limbs, so we are not caching invalid keys and repeatedly adding the same overlay. I hate it here
 	if(is_actually_just_invisible)
 		return list()
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 	// Normal non-husk handling
 	// This is the MEAT of limb icon code
 	var/used_icon = (should_draw_greyscale && icon_greyscale) || icon_static
 	var/used_state = "[limb_id]_[body_zone][is_dimorphic ? "_[limb_gender]" : ""]"
-	// NOVA EDIT ADDITION START
+	// @mod ADD START
 	if(bodyshape & BODYSHAPE_DIGITIGRADE) // Is this a digi limb?
 		used_state += "_[ICON_KEY_DIGI]"
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 	var/image/limb = image(used_icon, used_state, -BODYPARTS_LAYER, dir = image_dir)
 	var/image/aux = null
@@ -1490,14 +1496,14 @@
 		update_draw_color()
 
 	if(draw_color)
-		var/limb_color = alpha != 255 ? "[draw_color][num2hex(alpha, 2)]" : "[draw_color]" // NOVA EDIT ADDITION - Alpha values on limbs. We check if the limb is attached and if the owner has an alpha value to append
-		limb.color = limb_color // NOVA EDIT CHANGE - ORIGINAL: limb.color = "[draw_color]"
+		var/limb_color = alpha != 255 ? "[draw_color][num2hex(alpha, 2)]" : "[draw_color]" // @mod ADD - Alpha values on limbs. We check if the limb is attached and if the owner has an alpha value to append
+		limb.color = limb_color // @mod WAS: limb.color = "[draw_color]"
 		if(aux_zone)
-			aux.color = limb_color // NOVA EDIT CHANGE - ORIGINAL: aux.color = "[draw_color]"
+			aux.color = limb_color // @mod WAS: aux.color = "[draw_color]"
 
-	// APHELION EDIT ADDITION START - Native markings, composed as the custom sprite editor composes them, go in before the leg split below, so a leg's markings and their glow are masked into both of its layers like the leg, and they face south with a dropped limb like its other images.
+	// @mod ADD START - Native markings, composed as the custom sprite editor composes them, go in before the leg split below, so a leg's markings and their glow are masked into both of its layers like the leg, and they face south with a dropped limb like its other images.
 	append_base_marking_overlays(., image_dir = image_dir)
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	// No need to handle leg layering if dropped, we only face south anyways
 	if(!dropped)
 		// Legs are a bit goofy in regards to layering, and we will need two images instead of one to fix that
@@ -1511,10 +1517,10 @@
 			for(var/masked_image in maked_generated_overlays)
 				.[masked_image] = generated_overlay_flags
 
-	// NOVA EDIT ADDITION START - MARKINGS CODE - Unmasked, but still before height; dropped limbs keep theirs too
+	// @mod ADD START - MARKINGS CODE - Unmasked, but still before height; dropped limbs keep theirs too
 	// The markings go in before the leg split, above.
 	if(!dropped)
-	// NOVA EDIT ADDITION END - MARKINGS CODE END
+	// @mod ADD END - MARKINGS CODE END
 		// Apply height to the overlays we generated so far
 		// This is done before collecting bodypart overlays so we don't apply height twice to the same overlays
 		if(!isnull(owner))
@@ -1531,7 +1537,7 @@
 
 		for (var/actual_overlay, actual_overlay_flags in overlay.get_all_overlays(src))
 			if(dropped || isnull(owner))
-				.[image(actual_overlay, dir = SOUTH)] = actual_overlay_flags // APHELION EDIT CHANGE - Keeps size and emissive flags - ORIGINAL: .[image(actual_overlay, dir = SOUTH)] = overlay.overlay_flags
+				.[image(actual_overlay, dir = SOUTH)] = actual_overlay_flags // @mod WAS - Keeps size and emissive flags: .[image(actual_overlay, dir = SOUTH)] = overlay.overlay_flags
 				continue
 
 			owner.apply_height(actual_overlay, overlay.offset_location)
@@ -1558,7 +1564,7 @@
 	SEND_SIGNAL(src, COMSIG_BODYPART_GET_LIMB_ICON, ., dropped)
 	return assoc_to_keys(.)
 
-// APHELION EDIT ADDITION START - Each sheet from a file is toned for husks once
+// @mod ADD START - Each sheet from a file is toned for husks once
 /// Icon sheet from a file -> its husk-toned copy in the resource cache; see husk_toned_sheet().
 GLOBAL_LIST_EMPTY(husk_toned_sheets)
 
@@ -1585,7 +1591,7 @@ GLOBAL_LIST_EMPTY(husk_toned_sheets)
 	GLOB.husk_toned_sheets[sheet] = toned_copy
 	return toned_copy
 
-// APHELION EDIT ADDITION END
+// @mod ADD END
 /**
  * Takes in an image and greyscales it to later be recolored to look like a husk
  *
@@ -1593,12 +1599,12 @@ GLOBAL_LIST_EMPTY(husk_toned_sheets)
  * May return multiple if the blood overlay has an emissive associated
  */
 /obj/item/bodypart/proc/huskify_image(image/thing_to_husk)
-	/* // APHELION EDIT REMOVAL START - Each sheet from a file is toned for husks once
+	/* // @mod REMOVE START - Each sheet from a file is toned for husks once
 	var/icon/husk_icon = new(thing_to_husk.icon)
 	husk_icon.ColorTone(HUSK_COLOR_TONE)
 	thing_to_husk.icon = husk_icon
-	*/ // APHELION EDIT REMOVAL END
-	thing_to_husk.icon = husk_toned_sheet(thing_to_husk.icon) // APHELION EDIT ADDITION - Each sheet from a file is toned for husks once
+	*/ // @mod REMOVE END
+	thing_to_husk.icon = husk_toned_sheet(thing_to_husk.icon) // @mod ADD - Each sheet from a file is toned for husks once
 
 	var/mutable_appearance/husk_blood = mutable_appearance(icon_husk, "[husk_type]_husk_[body_zone]", thing_to_husk.layer, appearance_flags = RESET_COLOR)
 	. = list(husk_blood)
@@ -1827,7 +1833,7 @@ GLOBAL_LIST_EMPTY(husk_toned_sheets)
 			continue
 		// Consider it contirubuted by the wound itself
 		// Not -surgery_bloodloss as this way clamping the vessels reduces the overall bleeding
-		cached_bleed_rate -= min(iter_wound.blood_flow, UNCLAMPED_VESSELS_BLEEDING) // APHELION EDIT CHANGE - ORIGINAL: cached_bleed_rate -= UNCLAMPED_VESSELS_BLEEDING
+		cached_bleed_rate -= min(iter_wound.blood_flow, UNCLAMPED_VESSELS_BLEEDING) // @mod WAS: cached_bleed_rate -= UNCLAMPED_VESSELS_BLEEDING
 		surgery_bloodloss = 0
 
 	if(owner.body_position == LYING_DOWN)
@@ -1920,7 +1926,7 @@ GLOBAL_LIST_EMPTY(husk_toned_sheets)
 		SEND_SIGNAL(gone, COMSIG_ITEM_UNAPPLIED_FROM_LIMB, src)
 
 ///A multi-purpose setter for all things immediately important to the icon and iconstate of the limb.
-/obj/item/bodypart/proc/change_appearance(icon, id, greyscale, dimorphic, update_owner = TRUE) // APHELION EDIT CHANGE - ORIGINAL: /obj/item/bodypart/proc/change_appearance(icon, id, greyscale, dimorphic)
+/obj/item/bodypart/proc/change_appearance(icon, id, greyscale, dimorphic, update_owner = TRUE) // @mod WAS: /obj/item/bodypart/proc/change_appearance(icon, id, greyscale, dimorphic)
 	var/icon_holder
 	if(greyscale)
 		icon_greyscale = icon
@@ -1939,16 +1945,22 @@ GLOBAL_LIST_EMPTY(husk_toned_sheets)
 
 	if(!owner)
 		update_icon_dropped()
-	else if(update_owner && !(owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS)) // APHELION EDIT CHANGE - ORIGINAL: else if(!(owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
+	else if(update_owner && !(owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS)) // @mod WAS: else if(!(owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
 		owner.update_body_parts()
 
 	//This foot gun needs a safety
-	if(!icon_exists(icon_holder, "[limb_id]_[body_zone][is_dimorphic ? "_[limb_gender]" : ""][(bodyshape & BODYSHAPE_DIGITIGRADE) ? "_[ICON_KEY_DIGI]" : ""]")) // NOVA EDIT CHANGE - ORIGINAL: if(!icon_exists(icon_holder, "[limb_id]_[body_zone][is_dimorphic ? "_[limb_gender]" : ""]"))
-		reset_appearance(update_owner = update_owner) // APHELION EDIT CHANGE - ORIGINAL: reset_appearance()
+	/* // @mod REMOVE START
+	if(!icon_exists(icon_holder, "[limb_id]_[body_zone][is_dimorphic ? "_[limb_gender]" : ""]"))
+		reset_appearance()
+	*/ // @mod REMOVE END
+	// @mod ADD START
+	if(!icon_exists(icon_holder, "[limb_id]_[body_zone][is_dimorphic ? "_[limb_gender]" : ""][(bodyshape & BODYSHAPE_DIGITIGRADE) ? "_[ICON_KEY_DIGI]" : ""]"))
+		reset_appearance(update_owner = update_owner)
+	// @mod ADD END
 		stack_trace("change_appearance([icon], [id], [greyscale], [dimorphic]) generated null icon")
 
 ///Resets the base appearance of a limb to it's default values.
-/obj/item/bodypart/proc/reset_appearance(update_owner = TRUE) // APHELION EDIT CHANGE - ORIGINAL: /obj/item/bodypart/proc/reset_appearance()
+/obj/item/bodypart/proc/reset_appearance(update_owner = TRUE) // @mod WAS: /obj/item/bodypart/proc/reset_appearance()
 	icon_static = initial(icon_static)
 	icon_greyscale = initial(icon_greyscale)
 	limb_id = initial(limb_id)
@@ -1957,7 +1969,7 @@ GLOBAL_LIST_EMPTY(husk_toned_sheets)
 
 	if(!owner)
 		update_icon_dropped()
-	else if(update_owner && !(owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS)) // APHELION EDIT CHANGE - ORIGINAL: else if(!(owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
+	else if(update_owner && !(owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS)) // @mod WAS: else if(!(owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
 		owner.update_body_parts()
 
 // Note: For effects on subtypes, use the emp_effect() proc instead
@@ -1988,8 +2000,8 @@ GLOBAL_LIST_EMPTY(husk_toned_sheets)
 	var/burn_damage = AUGGED_LIMB_EMP_BURN_DAMAGE
 	if(severity == EMP_HEAVY)
 		time_needed *= 2
-		brute_damage *= 1.3 // NOVA EDIT : Balance - Lowers total damage from ~125 Brute to ~30
-		burn_damage *= 1.3 // NOVA EDIT : Balance - Lowers total damage from ~104 Burn to ~24
+		brute_damage *= 1.3 // @mod WAS - Balance - Lowers total damage from ~125 Brute to ~30: brute_damage *= 2
+		burn_damage *= 1.3 // @mod WAS - Balance - Lowers total damage from ~104 Burn to ~24: burn_damage *= 2
 
 	receive_damage(brute_damage, burn_damage)
 	do_sparks(number = 1, cardinal_only = FALSE, source = owner || src)

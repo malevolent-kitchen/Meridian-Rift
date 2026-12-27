@@ -52,7 +52,7 @@
 	return get_step(Ref, Dir)
 
 /proc/_hascall(object, procname)
-	// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+	// @mod ADD START - PROC_OPTIMIZATIONS
 	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	if(hascall(object, procname))
 		return TRUE
@@ -67,7 +67,7 @@
 		return istype(object, owner)
 	procname = COMPILED_PROC_NAME(procname)
 	#endif
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	return hascall(object, procname)
 
 /proc/_hearers(Depth = world.view, Center = usr)

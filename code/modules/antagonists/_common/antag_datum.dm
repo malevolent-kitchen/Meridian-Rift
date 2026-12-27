@@ -345,7 +345,7 @@ GLOBAL_LIST_EMPTY(antagonists)
 	SEND_SIGNAL(owner, COMSIG_ANTAGONIST_REMOVED, src)
 	if(owner.current)
 		SEND_SIGNAL(owner.current, COMSIG_MOB_ANTAGONIST_REMOVED, src)
-	owner?.handle_exploitables() //Inefficient here, but on_removal() is called in multiple locations // NOVA EDIT ADDITION
+	owner?.handle_exploitables() //Inefficient here, but on_removal() is called in multiple locations // @mod ADD
 
 /**
  * Proc that sends fluff or instructional messages to the player when they are given this antag datum.
@@ -354,7 +354,7 @@ GLOBAL_LIST_EMPTY(antagonists)
 /datum/antagonist/proc/greet()
 	if(!silent)
 		to_chat(owner.current, span_big("You are \the [src]."))
-		to_chat(owner.current, span_infoplain(span_doyourjobidiot("Remember that being an antagonist does not exclude you from the server rules regarding RP standards."))) // NOVA EDIT ADDITION - RP REMINDER
+		to_chat(owner.current, span_infoplain(span_doyourjobidiot("Remember that being an antagonist does not exclude you from the server rules regarding RP standards."))) // @mod ADD - RP REMINDER
 		play_stinger()
 
 /// Plays the antag stinger sound, if we have one
@@ -678,7 +678,7 @@ GLOBAL_LIST_EMPTY(antagonists)
 		var/static/list/escape_objectives = list(
 			/datum/objective/escape,
 			/datum/objective/survive,
-			///datum/objective/martyr, // NOVA EDIT REMOVAL
+			///datum/objective/martyr, // @mod REMOVE
 			/datum/objective/exile,
 		)
 		for (var/datum/objective/check_objective in objectives)

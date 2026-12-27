@@ -288,12 +288,12 @@
 		if(ASSEMBLY_FIRST_STEP)
 			if(!istype(tool, /obj/item/healthanalyzer))
 				return NONE
-			// NOVA EDIT ADDITION BEGIN -- EXTRA ROBOTICS HEALTH ANALYZERS
+			// @mod ADD START - EXTRA ROBOTICS HEALTH ANALYZERS
 			var/obj/item/healthanalyzer/analyzer = tool
 			if (!analyzer.can_be_used_in_medibot())
 				user?.balloon_alert(user, "no attachment ports!")
 				return
-			// NOVA EDIT ADDITION END
+			// @mod ADD END
 			if(!user.temporarilyRemoveItemFromInventory(tool))
 				return ITEM_INTERACT_BLOCKING
 			healthanalyzer = tool.type

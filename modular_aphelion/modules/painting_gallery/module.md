@@ -231,7 +231,7 @@ from `icons/ui/achievements/achievements.dmi`; do not redraw or scale the circle
 
 ### TG Proc/File Changes:
 
-Edits to tg files keep their original code in `APHELION EDIT` comments; the Nova file is edited directly.
+Edits to tg files keep their original code in `@mod` comments. The Nova file is edited directly.
 Replacement behavior lives in this module where possible.
 
 | Existing file | Purpose |

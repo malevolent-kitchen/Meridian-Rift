@@ -48,7 +48,7 @@
 	else if(istype(loaded_item, /obj/item/ammo_casing))
 		var/obj/item/ammo_casing/loaded_casing = loaded_item
 		fired_projectile = loaded_casing.loaded_projectile
-		fired_projectile?.forceMove(loc) // APHELION EDIT CHANGE - Spent casings have no projectile left - ORIGINAL: fired_projectile.forceMove(loc)
+		fired_projectile?.forceMove(loc) // @mod WAS - Spent casings have no projectile left: fired_projectile.forceMove(loc)
 		loaded_casing.loaded_projectile = null
 
 	if(!isnull(fired_projectile))

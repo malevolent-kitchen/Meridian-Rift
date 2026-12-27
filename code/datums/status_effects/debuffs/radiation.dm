@@ -138,14 +138,14 @@
 
 	if(time_since_irradiated > 1 MINUTES && SPT_PROB(7.5, seconds_per_tick))
 		var/obj/item/bodypart/head/head = owner.get_bodypart(BODY_ZONE_HEAD)
-		if(!isnull(head) && (head.hairstyle != "Bald" || head.custom_hair) && (head.head_flags & (HEAD_HAIR|HEAD_FACIAL_HAIR))) // APHELION EDIT CHANGE - Custom hair is hair - ORIGINAL: if(!isnull(head) && head.hairstyle != "Bald" && (head.head_flags & (HEAD_HAIR|HEAD_FACIAL_HAIR)))
+		if(!isnull(head) && (head.hairstyle != "Bald" || head.custom_hair) && (head.head_flags & (HEAD_HAIR|HEAD_FACIAL_HAIR))) // @mod WAS - Custom hair is hair: if(!isnull(head) && head.hairstyle != "Bald" && (head.head_flags & (HEAD_HAIR|HEAD_FACIAL_HAIR)))
 			to_chat(owner, span_danger("Your hair starts to fall out in clumps..."))
-			addtimer(CALLBACK(src, PROC_REF(bald)), 5 SECONDS, TIMER_DELETE_ME) // APHELION EDIT CHANGE - ORIGINAL: PROC_REF(go_bald)
+			addtimer(CALLBACK(src, PROC_REF(bald)), 5 SECONDS, TIMER_DELETE_ME) // @mod WAS: addtimer(CALLBACK(src, PROC_REF(go_bald)), 5 SECONDS, TIMER_DELETE_ME)
 
-/datum/status_effect/irradiated/proc/bald() // APHELION EDIT CHANGE - Avoid a second proc entry for this single type. ORIGINAL: go_bald()
+/datum/status_effect/irradiated/proc/bald() // @mod WAS - Avoid a second proc entry for this single type.: /datum/status_effect/irradiated/proc/go_bald()
 	owner.set_facial_hairstyle("Shaved", update = FALSE)
 	owner.set_hairstyle("Bald", update = FALSE)
-	astype(owner, /mob/living/carbon/human)?.remove_custom_hair(HEAD_HAIR|HEAD_FACIAL_HAIR) // APHELION EDIT ADDITION - Custom hair falls out too
+	astype(owner, /mob/living/carbon/human)?.remove_custom_hair(HEAD_HAIR|HEAD_FACIAL_HAIR) // @mod ADD - Custom hair falls out too
 	owner.update_hair()
 
 /datum/status_effect/irradiated/proc/on_clean(datum/source, clean_types)

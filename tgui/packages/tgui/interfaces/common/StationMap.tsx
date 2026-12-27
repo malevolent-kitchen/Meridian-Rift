@@ -66,7 +66,7 @@ export const StationMap = (props: StationMapProps) => {
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [shownMap, setShownMap] = useState(
-    targetZ?.toString() ?? possibleMaps[possibleMaps.length - 1], // APHELION EDIT CHANGE - A level's number isn't its place in the list - ORIGINAL: possibleMaps[targetZ ?? possibleMaps.length - 1],
+    targetZ?.toString() ?? possibleMaps[possibleMaps.length - 1], // @mod WAS - A level's number isn't its place in the list: possibleMaps[targetZ ?? possibleMaps.length - 1],
   );
   const viewportRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);

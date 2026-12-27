@@ -19,7 +19,7 @@
 	var/perma_docked = FALSE //highlander with RESPAWN??? OH GOD!!!
 	var/obj/docking_port/stationary/target_dock  // for badminry
 
-	shuttle_sounds = FALSE //NOVA EDIT ADDITION
+	shuttle_sounds = FALSE // @mod ADD
 
 /obj/docking_port/mobile/arrivals/Initialize(mapload)
 	. = ..()

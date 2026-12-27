@@ -112,7 +112,7 @@
 		else
 			output += "&bull; [get_display_name(mutation)]"
 
-	output += "Genetic Stability: [target.dna.stability]%." // NOVA EDIT ADDITION - Adds stability indication.
+	output += "Genetic Stability: [target.dna.stability]%." // @mod ADD - Adds stability indication.
 	to_chat(user, boxed_message(span_notice(jointext(output, "<br>"))))
 
 ///proc for scanning someone's genetic makeup

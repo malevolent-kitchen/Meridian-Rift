@@ -1,7 +1,7 @@
 const ByondMock = {
   windowId: 'test-window',
   IS_BYOND: true,
-  POST_MESSAGE: true, // APHELION EDIT ADDITION - BUG_REPORTING - BYOND_POST_MESSAGE
+  POST_MESSAGE: true, // @mod ADD - BUG_REPORTING - BYOND_POST_MESSAGE
   BLINK: true,
   strictMode: true,
   storageCdn: '',

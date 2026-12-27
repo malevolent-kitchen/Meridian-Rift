@@ -843,8 +843,14 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/ai, 32)
 	command = add_option_port("Command", command_options)
 	command_map = command_options
 
-	picture = add_option_port("Picture", picture_options + GLOB.alert_picture_options_nova) // NOVA EDIT CHANGE - ORIGINAL: picture = add_option_port("Picture", picture_options)
-	picture_map = picture_options + GLOB.alert_picture_options_nova // NOVA EDIT CHANGE - ORIGINAL: picture_map = picture_options
+	/* // @mod REMOVE START
+	picture = add_option_port("Picture", picture_options)
+	picture_map = picture_options
+	*/ // @mod REMOVE END
+	// @mod ADD START
+	picture = add_option_port("Picture", picture_options + GLOB.alert_picture_options_nova)
+	picture_map = picture_options + GLOB.alert_picture_options_nova
+	// @mod ADD END
 
 /obj/item/circuit_component/status_display/register_usb_parent(atom/movable/shell)
 	. = ..()

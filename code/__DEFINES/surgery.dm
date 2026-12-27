@@ -47,14 +47,14 @@
 #define ORGAN_UNUSABLE (1<<16)
 /// Used for organs that aren't really real organs, but holders for stuff and whatnot
 #define ORGAN_FAKE (1<<17)
-// NOVA EDIT ADDITION START - Customization
+// @mod ADD START - Customization
 /// Synthetic organ granted by a species (for use for organ replacements between species)
 #define ORGAN_SYNTHETIC_FROM_SPECIES (1<<18)
 /// Organ flag for organs of hemophage origin, or organs that have since been infected by an hemophage's tumor.
 #define ORGAN_TUMOR_CORRUPTED (1<<19)
 /// Organ flag for nanomachine organs
 #define ORGAN_NANOMACHINE (1<<20)
-// NOVA EDIT ADDITION END
+// @mod ADD END
 
 /// Organ flags that correspond to bodytypes
 #define ORGAN_TYPE_FLAGS (ORGAN_ORGANIC | ORGAN_ROBOTIC | ORGAN_MINERAL | ORGAN_GHOST)

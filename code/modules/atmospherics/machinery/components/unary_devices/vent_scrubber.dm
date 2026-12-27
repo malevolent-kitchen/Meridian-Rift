@@ -256,11 +256,11 @@
 
 			environment.garbage_collect()
 
-			// NOVA EDIT ADDITION
+			// @mod ADD START
 			if(isopenturf(tile))
 				var/turf/open/floor_turf = tile
 				floor_turf.pollution?.scrub_amount(1)
-			// NOVA EDIT END
+			// @mod ADD END
 
 			//Remix the resulting gases
 			air_contents.merge(filtered_out)

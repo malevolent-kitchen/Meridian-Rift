@@ -505,14 +505,14 @@ may come late but are never dropped.
   `clown_items.dm` and rags in `rag.dm` opt in. `cleanbot_ai.dm` skips custom decals when picking targets.
   The general washing test includes hand scrubbing.
 
-The sprite workspace gains a branch inside the custom sprites module's existing `APHELION EDIT ADDITION` block:
+The sprite workspace gains a branch inside the custom sprites module's existing `@mod ADD` block:
 `code/modules/sprite_editing/workspace.dm`'s `can_transact()` checks no point of a compact stroke mask on a canvas that
-takes every pixel (`all_points_allowed()`), as graffiti's does. Upstream tgui files carry `APHELION EDIT` markers:
+takes every pixel (`all_points_allowed()`), as graffiti's does. Upstream tgui files carry `@mod` markers:
 
 - `tgui/packages/tgui/interfaces/Crayon.tsx`: imports `CrayonGraffitiTabs` and draws it at the top of the window, and
   while the Custom Graffiti tab is open draws only it, so the stencil sections aren't rendered beneath it.
 - `tgui/packages/tgui/interfaces/common/SpriteEditor/Types/types.ts`: `SpriteData.noPaste`, inside the existing
-  `APHELION EDIT ADDITION` block.
+  `@mod ADD` block.
 - `tgui/packages/tgui/styles/main.scss`: loads `interfaces/Graffiti.scss`.
 - `tgui/packages/tgui/interfaces/common/SpriteEditor/index.tsx`: the canvas reads the brush from the store as a tool
   acts, so the colour picker's drag doesn't re-render it.
@@ -526,8 +526,8 @@ tg procs overridden from this module's files carry no markers: `/datum/map_templ
 Registration:
 
 - `tgstation.dme`: the module's code and its defines file.
-- `code/modules/unit_tests/_unit_tests.dm`: the six graffiti test files, inside the existing `NOVA EDIT ADDITION` block
-  of `~nova` tests. `liver_nova.dm` and `symphony_moderation.dm` join the `APHELION EDIT` block of tests disabled for
+- `code/modules/unit_tests/_unit_tests.dm`: the six graffiti test files, inside the existing `@mod ADD` block
+  of `~nova` tests. `liver_nova.dm` and `symphony_moderation.dm` join the `@mod` block of tests disabled for
   the var cap, and `tools/ticked_file_enforcement/schemas/unit_tests.json` lists both in `forbidden_includes`.
 
 ### Modular Overrides:

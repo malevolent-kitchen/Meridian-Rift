@@ -72,12 +72,12 @@
  * Callback for handling incoming tgui messages.
  */
 /datum/tgui_panel/proc/on_message(type, payload)
-	// APHELION EDIT ADDITION START - ITEM_MUSIC - a reload or a slow panel startup needs a fresh offset.
+	// @mod ADD START - ITEM_MUSIC - a reload or a slow panel startup needs a fresh offset.
 	if(type == "ready" || type == "audio/itemMusicResync")
 		item_music?.panel_ready()
 		if(type == "audio/itemMusicResync")
 			return TRUE
-	// APHELION EDIT ADDITION END - ITEM_MUSIC
+	// @mod ADD END - ITEM_MUSIC
 	if(type == "ready")
 		broken = FALSE
 		window.send_message("update", list(
@@ -119,12 +119,12 @@
 		analyze_telemetry(payload)
 		return TRUE
 
-	// APHELION EDIT ADDITION START - CHAT_WIDTH
+	// @mod ADD START - CHAT_WIDTH
 	if(type == "chatWidth/resized")
 		client.chat_width_resized()
 		return TRUE
 
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	if(type == "verbs/request_verbs")
 		client.init_verbs()
 		if(!client?.holder)

@@ -48,13 +48,13 @@
 	/// If a food doesn't exist in this list, it uses the default value.
 	var/list/food_preferences = list()
 
-	// NOVA EDIT ADDITION START - ICSPAWNING
+	// @mod ADD START - ICSPAWNING
 	/// Admin-only: Preferred spawn methods for the IC Quick Spawn menu.
 	var/list/preferred_spawn_methods = list()
 	/// Admin-only: Preferred outfit typepaths for the IC Quick Spawn menu.
 	var/list/preferred_spawn_outfits = list()
 
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 /// This proc saves the damage currently on `character` (human) and reapplies it after `safe_transfer_prefs()` is applied to the `character`.
 /datum/preferences/proc/safe_transfer_prefs_to_with_damage(mob/living/carbon/human/character, icon_updates = TRUE, is_antag = FALSE)

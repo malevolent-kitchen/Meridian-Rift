@@ -11,7 +11,7 @@ import {
   Tooltip,
 } from 'tgui-core/components';
 import { createSearch } from 'tgui-core/string';
-// import { CharacterPreview } from '../../common/CharacterPreview'; // NOVA EDIT ADDITION // APHELION EDIT REMOVAL - Drawn character preview
+// import { CharacterPreview } from '../../common/CharacterPreview'; // NOVA EDIT ADDITION // @mod REMOVE - Drawn character preview
 
 import {
   type PreferencesMenuData,
@@ -29,10 +29,10 @@ function getColorValueClass(quirk: Quirk) {
     return 'positive';
   } else if (quirk.value < 0) {
     return 'negative';
-    // NOVA EDIT ADDITION BEGIN - Purple ERP quirks
+    // @mod ADD START - Purple ERP quirks
   } else if (quirk.erp_quirk) {
     return 'erp_quirk';
-    // NOVA EDIT ADDITION END
+    // @mod ADD END
   } else {
     return 'neutral';
   }
@@ -103,7 +103,7 @@ function QuirkDisplay(props: QuirkDisplayProps) {
   const { icon, value, name, description, customizable, failTooltip } = quirk;
 
   const [customizationExpanded, setCustomizationExpanded] = useState(false);
-  const { data } = useBackend<PreferencesMenuData>(); // NOVA EDIT ADDITION
+  const { data } = useBackend<PreferencesMenuData>(); // @mod ADD
 
   const className = 'PreferencesMenu__Quirks__QuirkList__quirk';
 
@@ -247,7 +247,7 @@ function QuirkPopper(props: QuirkPopperProps) {
               boxShadow: '0px 4px 8px 3px rgba(0, 0, 0, 0.7)',
             }}
           >
-            {/* NOVA EDIT CHANGE - ORIGINAL: <Stack maxWidth="325px" backgroundColor="black" px="5px" py="3px"> */}
+            {/* @mod WAS: <Stack maxWidth="325px" backgroundColor="black" px="5px" py="3px"> */}
             <Stack maxWidth="400px" backgroundColor="black" px="5px" py="3px">
               <Stack.Item>
                 <PreferenceList
@@ -263,7 +263,7 @@ function QuirkPopper(props: QuirkPopperProps) {
                     serverData,
                     randomBodyEnabled,
                   )}
-                  maxHeight="250px" // NOVA EDIT CHANGE - ORIGINAL: 100px
+                  maxHeight="250px" // @mod WAS: maxHeight="100px"
                 />
               </Stack.Item>
             </Stack>
@@ -351,7 +351,7 @@ function QuirkPage() {
     }
   });
 
-  const balance = -data.quirks_balance; // NOVA EDIT CHANGE - ORIGINAL: let balance = -data.default_quirk_balance;
+  const balance = -data.quirks_balance; // @mod WAS: let balance = -data.default_quirk_balance;
   let positiveQuirks = 0;
 
   for (const selectedQuirkName of selectedQuirks) {
@@ -364,7 +364,7 @@ function QuirkPage() {
       positiveQuirks += 1;
     }
 
-    // balance += selectedQuirk.value; // NOVA EDIT REMOVAL - use DM data.quirks_balance
+    // balance += selectedQuirk.value; // @mod REMOVE - use DM data.quirks_balance
   }
 
   function getReasonToNotAdd(quirkName: string) {
@@ -377,7 +377,7 @@ function QuirkPage() {
         return 'You need a negative quirk to balance this out!';
       }
     }
-    // NOVA EDIT START - Nova star quirks
+    // @mod ADD START - Nova star quirks
     if (
       data.nova_star_restrictions &&
       quirk.nova_stars_only &&
@@ -385,7 +385,7 @@ function QuirkPage() {
     ) {
       return 'You need to be a Nova star to select this quirk, apply today!';
     }
-    // NOVA EDIT END
+    // @mod ADD END
     const selectedQuirkNames = selectedQuirks.map((quirkKey) => {
       return quirkInfo[quirkKey].name;
     });
@@ -493,9 +493,9 @@ function QuirkPage() {
       </Stack.Item>
 
       <Stack.Item align="center">
-        {/* <Icon name="exchange-alt" size={1.5} ml={2} mr={2} /> // NOVA EDIT REMOVAL - moved down */}
+        {/* <Icon name="exchange-alt" size={1.5} ml={2} mr={2} /> // @mod REMOVE - moved down */}
         {
-          // APHELION EDIT REMOVAL START - Drawn character preview: there is no map preview to keep alive
+          // @mod REMOVE START - Drawn character preview: there is no map preview to keep alive
           // {/* NOVA EDIT ADDITION START */}
           // <Stack vertical fill align="center">
           //   {/* Keep the CharacterPreview alive but "hidden", so that traits that affect appearance (e.g. Oversized) refresh rendering calculations immediately. */}
@@ -518,9 +518,9 @@ function QuirkPage() {
           //   <Icon name="exchange-alt" size={1.5} ml={2} mr={2} />
           // </Stack>
           // {/* NOVA EDIT ADDITION END */}
-          // APHELION EDIT REMOVAL END
+          // @mod REMOVE END
         }
-        <Icon name="exchange-alt" size={1.5} ml={2} mr={2} /* APHELION EDIT ADDITION - Drawn character preview: the icon without Nova's hidden preview */ />
+        <Icon name="exchange-alt" size={1.5} ml={2} mr={2} /* @mod ADD - Drawn character preview: the icon without Nova's hidden preview */ />
       </Stack.Item>
 
       <Stack.Item basis="50%">

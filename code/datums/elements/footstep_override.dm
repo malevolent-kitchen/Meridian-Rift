@@ -35,9 +35,15 @@
 
 /datum/element/footstep_override/Detach(atom/movable/source)
 	UnregisterSignal(source, COMSIG_MOVABLE_MOVED)
-	var/atom/location = source.get_loc_before_move() // APHELION EDIT ADDITION
-	if(isturf(location)) // APHELION EDIT CHANGE - ORIGINAL: if(isturf(source.loc))
-		vacate_turf(source, location) // APHELION EDIT CHANGE - ORIGINAL: vacate_turf(source, source.loc)
+	var/atom/location = source.get_loc_before_move() // @mod ADD
+	/* // @mod REMOVE START
+	if(isturf(source.loc))
+		vacate_turf(source, source.loc)
+	*/ // @mod REMOVE END
+	// @mod ADD START
+	if(isturf(location))
+		vacate_turf(source, location)
+	// @mod ADD END
 	return ..()
 
 /datum/element/footstep_override/proc/on_moved(atom/movable/source, atom/oldloc)

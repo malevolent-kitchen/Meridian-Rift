@@ -298,11 +298,11 @@ RANDOM_LAWS corporate
 
 ## meme laws. Honk
 #RANDOM_LAWS buildawall
-## NOVA EDIT ADDITION BEGIN - Nova Laws
+## @mod ADD START - Nova Laws
 #RANDOM_LAWS armadyne_safeguard
 #RANDOM_LAWS dagothbot
 #RANDOM_LAWS texas
-## NOVA EDIT ADDITION END
+## @mod ADD END
 
 ## If weighted laws are selected (DEFAULT_LAWS = 3),
 ## then an AI's starting laws will be determined by the weights of these values
@@ -313,10 +313,10 @@ LAW_WEIGHT custom,0
 
 ## standard-ish laws. These are fairly ok to run
 ## Unique AI station trait uses weights so we don't want asimov
-#NOVA EDIT ADDITION BEGIN
+# @mod ADD START
 LAW_WEIGHT armadyne_safeguard,40
 LAW_WEIGHT dagothbot,8
-#NOVA EDIT ADDITION END
+# @mod ADD END
 LAW_WEIGHT asimov,0
 LAW_WEIGHT asimovpp,5
 LAW_WEIGHT paladin,5

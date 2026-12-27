@@ -1215,7 +1215,7 @@
 	taste_description = "dull plasma"
 	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
 	overdose_threshold = 40 // it takes a lot
-	// chemical_flags = REAGENT_CAN_BE_SYNTHESIZED // APHELION EDIT REMOVAL - SYNTH_WOUNDS - duplicate
+	// chemical_flags = REAGENT_CAN_BE_SYNTHESIZED // @mod REMOVE - SYNTH_WOUNDS - duplicate
 
 /datum/reagent/dinitrogen_plasmide/overdose_process(mob/living/affected_mob, seconds_per_tick, times_fired)
 	. = ..()
@@ -2389,15 +2389,15 @@
 	return ..()
 
 /datum/reagent/colorful_reagent/Destroy()
-	/* // APHELION EDIT REMOVAL START
+	/* // @mod REMOVE START
 	LAZYREMOVE(SSticker.round_end_events, color_callback) //Prevents harddels during roundstart
 	color_callback = null //Fly free little callback
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - Cancel the pending OnRoundstart callback before it can retain the reagent.
+	*/ // @mod REMOVE END
+	// @mod ADD START - Cancel the pending OnRoundstart callback before it can retain the reagent.
 	if(color_callback)
 		LAZYREMOVE(SSticker.round_start_events, color_callback)
 		color_callback = null
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	return ..()
 
 /datum/reagent/colorful_reagent/proc/UpdateColor()
@@ -2903,7 +2903,7 @@
 	. = ..()
 	target.adjust_hallucinations(12.5 SECONDS * metabolization_ratio * seconds_per_tick)
 	var/datum/antagonist/changeling/changeling = IS_CHANGELING(target)
-	changeling?.adjust_chemicals(-10 * metabolization_ratio * seconds_per_tick) // NOVA EDIT CHANGE - BZ-BUFF-VS-LING - ORIGINAL: changeling?.adjust_chemicals(-5 * metabolization_ratio * seconds_per_tick)
+	changeling?.adjust_chemicals(-10 * metabolization_ratio * seconds_per_tick) // @mod WAS - BZ-BUFF-VS-LING: changeling?.adjust_chemicals(-5 * metabolization_ratio * seconds_per_tick)
 
 /datum/reagent/pax/peaceborg
 	name = "Synthpax"

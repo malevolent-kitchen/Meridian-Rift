@@ -1536,7 +1536,7 @@
 		RND_CATEGORY_MECHFAB_CYBORG + RND_SUBCATEGORY_MECHFAB_CYBORG_CONTROL_INTERFACES
 	)
 
-/* //NOVA EDIT REMOVAL START - Added to starting loadout. Linter got mad that the ID was not used anywhrere.
+/* // @mod REMOVE START - Added to starting loadout. Linter got mad that the ID was not used anywhrere.
 /datum/design/borg_upgrade_rped
 	name = "Rapid Part Exchange Device Expanded"
 	build_type = MECHFAB
@@ -1550,7 +1550,7 @@
 	category = list(
 		RND_CATEGORY_MECHFAB_CYBORG_MODULES + RND_SUBCATEGORY_MECHFAB_CYBORG_MODULES_ENGINEERING
 	)
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVE END
 /datum/design/borg_upgrade_inducer
 	name = "Cyborg inducer"
 	build_type = MECHFAB

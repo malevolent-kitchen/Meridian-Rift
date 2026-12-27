@@ -163,8 +163,8 @@ within 10 ms.
 
 ### TG Proc/File Changes:
 
-Edits to tg files are marked `APHELION EDIT`, with their original code retained, except inside Nova's existing edit
-blocks, which aren't tagged again; Nova's modular files are edited directly.
+Edits to tg files use `@mod` and retain the original code. Changes within existing tagged blocks share the outer markers.
+Nova's modular files are edited directly.
 
 | File | Procs or declarations changed |
 | --- | --- |

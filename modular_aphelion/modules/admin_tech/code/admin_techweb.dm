@@ -1,7 +1,7 @@
 /// Heres where the Administrative Fabricator and the Admin Techweb live
 
 // techweb: modular_nova\master_files\code\modules\research\techweb\techweb_types.dm
-// machine.dm define w/ nova edit code\__DEFINES\machines.dm
+// Edited machine definition in code\__DEFINES\machines.dm
 // TODO: sprites, flatpacks of common admin machines like the debug chem spawner, etc
 /// Admin lathe, waow so cool, wow, wow so cool
 /obj/machinery/rnd/production/colony_lathe/admin

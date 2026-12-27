@@ -156,7 +156,20 @@ GLOBAL_LIST_INIT(skin_tone_names, list(
 
 /proc/age2agedescription(age)
 	switch(age)
-		if(0 to 30) //NOVA EDIT CHANGE - NO
+		/* // @mod REMOVE START
+		if(0 to 1)
+			return "infant"
+		if(1 to 3)
+			return "toddler"
+		if(3 to 13)
+			return "child"
+		if(13 to 19)
+			return "teenager"
+		if(19 to 30)
+		*/ // @mod REMOVE END
+		// @mod ADD START - NO
+		if(0 to 30)
+		// @mod ADD END
 			return "young adult"
 		if(30 to 45)
 			return "adult"
@@ -469,10 +482,10 @@ GLOBAL_LIST_INIT(skin_tone_names, list(
 		// We've already added slimes.
 		if(isslime(mob_to_sort))
 			continue
-	// NOVA EDIT START - SOULCATCHERS
+	// @mod ADD START - SOULCATCHERS
 	for(var/mob/living/soulcatcher_soul/mob_to_sort in sortmob)
 		moblist += mob_to_sort
-	// NOVA EDIT END - SOULCATCHERS
+	// @mod ADD END - SOULCATCHERS
 	return moblist
 ///returns a mob type controlled by a specified ckey
 /proc/get_mob_by_ckey(key)

@@ -53,7 +53,7 @@
 	name = "Principle of Hunger"
 	desc = "Opens up the Path of Flesh to you.<br>\
 		Allows you to create Bloody Blades. \
-		You can only create twenty at a time." // NOVA EDIT CHANGE - ORIGINAL: You can only create three at a time."
+		You can only create twenty at a time." // @mod WAS: You can only create three at a time."
 	transmute_text = "Transmute a knife and a pool of blood."
 	gain_text = "Hundreds of us starved, but not me... I found strength in my greed."
 	required_atoms = list(

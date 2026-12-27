@@ -13,8 +13,13 @@
 
 /turf/open/misc/beach/Initialize(mapload)
 	. = ..()
-	if (fishing_enabled) // NOVA EDIT ADDITION
-		add_lazy_fishing(/datum/fish_source/sand) // NOVA EDIT CHANGE: Intented into if block.
+	/* // @mod REMOVE START
+	add_lazy_fishing(/datum/fish_source/sand)
+	*/ // @mod REMOVE END
+	// @mod ADD START - Intented into if block.
+	if (fishing_enabled)
+		add_lazy_fishing(/datum/fish_source/sand)
+	// @mod ADD END
 
 /turf/open/misc/beach/ex_act(severity, target)
 	if(fish_source)

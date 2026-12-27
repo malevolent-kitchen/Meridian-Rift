@@ -1,7 +1,7 @@
 import {
   Box,
   Button,
-  // ByondUi, // APHELION EDIT REMOVAL - native UI menu avoidance
+  // ByondUi, // @mod REMOVE - native UI menu avoidance
   NumberInput,
   Section,
   Stack,
@@ -9,7 +9,7 @@ import {
 import { toFixed } from 'tgui-core/math';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { ByondUi } from '../layouts/ByondUi'; // APHELION EDIT ADDITION - native UI menu avoidance
+import { ByondUi } from '../layouts/ByondUi'; // @mod ADD - native UI menu avoidance
 
 type Data = {
   mapRef: string;

@@ -874,11 +874,11 @@
 	var/mob/user = client?.mob
 	if (isnull(user))
 		return
-	///NOVA EDIT ADDITION BEGIN
+	// @mod ADD START
 	// Face directions on combat mode. No procs, no typechecks, just a var for speed
 	if(user.face_mouse)
 		user.face_atom(src)
-	///NOVA EDIT ADDITION END
+	// @mod ADD END
 
 	SEND_SIGNAL(user, COMSIG_ATOM_MOUSE_ENTERED, src)
 

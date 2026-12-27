@@ -4,7 +4,7 @@
 	priority = PREFERENCE_PRIORITY_NAMES
 	savefile_identifier = PREFERENCE_CHARACTER
 	abstract_type = /datum/preference/name
-	should_update_preview = FALSE // APHELION EDIT ADDITION
+	should_update_preview = FALSE // @mod ADD
 
 	/// The display name when showing on the "other names" panel
 	var/explanation
@@ -13,7 +13,7 @@
 	var/group
 
 	/// Whether or not to allow numbers in the person's name
-	var/allow_numbers = TRUE //NOVA EDIT CHANGE - ORIGINAL: var/allow_numbers = FALSE
+	var/allow_numbers = TRUE // @mod WAS: var/allow_numbers = FALSE
 
 	/// If the highest priority job matches this, will prioritize this name in the UI
 	var/relevant_job

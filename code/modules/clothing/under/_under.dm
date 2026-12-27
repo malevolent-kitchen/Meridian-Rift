@@ -112,8 +112,8 @@
 	if(isinhands)
 		return
 	if(damaged_clothes)
-		. += fit_worn_effect(mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")) // APHELION EDIT CHANGE - ORIGINAL: . += mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")
-	. += fit_rider_overlays(get_accessory_overlays()) // APHELION EDIT CHANGE - Accessories stay on a taur's rider - ORIGINAL: . += get_accessory_overlays()
+		. += fit_worn_effect(mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")) // @mod WAS: . += mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")
+	. += fit_rider_overlays(get_accessory_overlays()) // @mod WAS - Accessories stay on a taur's rider: . += get_accessory_overlays()
 
 /obj/item/clothing/under/separate_worn_overlays(mutable_appearance/standing, mutable_appearance/draw_target, isinhands = FALSE, icon_file, bodyshape = NONE)
 	. = ..()
@@ -201,13 +201,13 @@
 	if(adjusted == ALT_STYLE)
 		adjust_to_normal()
 
-	/* NOVA EDIT REMOVAL - This breaks jumpsuit adjustment. Plus, we don't support it.
+	/* // @mod REMOVE START - This breaks jumpsuit adjustment. Plus, we don't support it.
 	if((supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION) && ishuman(user))
 		var/mob/living/carbon/human/wearer = user
 		if(wearer.bodyshape & BODYSHAPE_DIGITIGRADE)
 			adjusted = DIGITIGRADE_STYLE
 			update_appearance()
-		*/ // NOVA EDIT END
+	*/ // @mod REMOVE END
 
 /obj/item/clothing/under/generate_digitigrade_icons(icon/base_icon, greyscale_colors)
 	var/icon/new_legs = icon(SSgreyscale.GetColoredIconByType(/datum/greyscale_config/digitigrade, greyscale_colors), "jumpsuit_worn")
@@ -250,7 +250,7 @@
 		vision_distance = COMBAT_MESSAGE_RANGE,
 	)
 	set_has_sensor(BROKEN_SENSORS)
-	set_sensor_mode(SENSOR_LIVING) // NOVA EDIT ADDITION
+	set_sensor_mode(SENSOR_LIVING) // @mod ADD
 	sensor_malfunction()
 
 /**
@@ -328,7 +328,7 @@
 		break_sensors()
 		return
 
-	set_sensor_mode(clamp(sensor_mode + pick(-1,1), SENSOR_OFF, SENSOR_COORDS)) // NOVA EDIT CHANGE ORIGINAL: set_sensor_mode(pick(SENSOR_OFF, SENSOR_OFF, SENSOR_OFF, SENSOR_LIVING, SENSOR_LIVING, SENSOR_VITALS, SENSOR_VITALS, SENSOR_COORDS))
+	set_sensor_mode(clamp(sensor_mode + pick(-1,1), SENSOR_OFF, SENSOR_COORDS)) // @mod WAS: set_sensor_mode(pick(SENSOR_OFF, SENSOR_OFF, SENSOR_OFF, SENSOR_LIVING, SENSOR_LIVING, SENSOR_VITALS, SENSOR_VITALS, SENSOR_COORDS))
 	playsound(source = src, soundin = 'sound/effects/sparks/sparks3.ogg', vol = 75, vary = TRUE, extrarange = SHORT_RANGE_SOUND_EXTRARANGE, ignore_walls = FALSE)
 	visible_message(
 		span_grey("The [src]'s medical sensors flash and change rapidly!"),

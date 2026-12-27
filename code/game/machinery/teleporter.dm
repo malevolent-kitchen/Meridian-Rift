@@ -84,7 +84,7 @@
 	new /obj/effect/temp_visual/portal_animation(start_turf, src, M)
 	if(!calibrated && ishuman(M) && prob(30 - ((accuracy) * 10))) //oh dear a problem
 		var/mob/living/carbon/human/human = M
-		/* - NOVA EDIT REMOVAL START
+		/* // @mod REMOVE START
 		if(!(human.mob_biotypes & (MOB_ROBOTIC|MOB_MINERAL|MOB_UNDEAD|MOB_SPIRIT)))
 			var/datum/species/species_to_transform = /datum/species/fly
 			if(check_holidays(MOTH_WEEK))
@@ -93,8 +93,8 @@
 				to_chat(M, span_hear("You hear a buzzing in your ears."))
 				human.set_species(species_to_transform)
 				human.log_message("was turned into a [initial(species_to_transform.name)] through [src].", LOG_GAME)
-		*/ //NOVA EDIT REMOVAL END
-		// NOVA EDIT ADDITION START
+		*/ // @mod REMOVE END
+		// @mod ADD START
 		if(!HAS_TRAIT(human, TRAIT_NODISMEMBER))
 			to_chat(human, span_danger("Your limbs lose molecular cohesion as you teleport!"))
 			var/list/bodyparts_dismember = list()
@@ -112,7 +112,7 @@
 				human.log_message("lost a [initial(BP.name)] to the [src].", LOG_GAME)
 				if(BP.dismember())
 					qdel(BP)
-		//NOVA EDIT ADDITION END
+		// @mod ADD END
 	calibrated = FALSE
 
 /obj/machinery/teleport/hub/update_icon_state()

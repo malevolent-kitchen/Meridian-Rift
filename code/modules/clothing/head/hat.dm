@@ -354,7 +354,7 @@
 	greyscale_colors = "#C7B08B#5A4E44"
 	flags_1 = IS_PLAYER_COLORABLE_1
 	inhand_icon_state = null
-	flags_inv = HIDEEARS // NOVA EDIT CHANGE - (Original: HIDEEARS|HIDEHAIR)
+	flags_inv = HIDEEARS // @mod WAS: flags_inv = HIDEEARS|HIDEHAIR
 	cold_protection = HEAD
 	min_cold_protection_temperature = FIRE_HELM_MIN_TEMP_PROTECT
 	dog_fashion = /datum/dog_fashion/head/ushanka

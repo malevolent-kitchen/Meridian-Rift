@@ -70,11 +70,11 @@
 	master_speech.Grant(owner)
 	*/ //ORIGINAL CODE END
 
-	//NOVA EDIT - NIFs
+	// @mod ADD START - NIFs
 	if(speech_action)
 		master_speech = new(src)
 		master_speech.Grant(owner)
-	//NOVA EDIT END
+	// @mod ADD END
 
 /datum/component/mind_linker/Destroy(force)
 	for(var/mob/living/remaining_mob as anything in linked_mobs)
@@ -101,20 +101,20 @@
 	if(QDELETED(to_link) || to_link.stat == DEAD)
 		return FALSE
 
-	/* NOVA EDIT REMOVAL START
+	/* // @mod REMOVE START
 	if(HAS_TRAIT(to_link, TRAIT_MINDSHIELD)) // Mindshield implant - no dice
 		return FALSE
 	if(to_link.can_block_magic(MAGIC_RESISTANCE_MIND, charge_cost = 0))
 		return FALSE
-	*/ // NOVA EDIT REMOVAL END
-	//NOVA EDIT ADDITION START
+	*/ // @mod REMOVE END
+	// @mod ADD START
 	if(HAS_TRAIT(to_link, TRAIT_MINDSHIELD) && linking_protection) // Mindshield implant - no dice
 		return FALSE
 	if(to_link.can_block_magic(MAGIC_RESISTANCE_MIND, charge_cost = 0) && linking_protection)
 		return FALSE
 	if(HAS_TRAIT(to_link, TRAIT_PSIONIC_DAMPENER) && linking_protection) // Telepathy blocker quirk
 		return FALSE
-	//NOVA EDIT ADDITION END
+	// @mod ADD END
 	if(linked_mobs[to_link])
 		return FALSE
 

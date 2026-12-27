@@ -33,7 +33,7 @@ in the core code, that we decide to change from 1 to 2 on our end,
 
 ```diff
 - var/something = 1
-+ var/something = 2 // NOVA EDIT CHANGE - ORIGINAL: var/something = 1
++ var/something = 2 // @mod WAS: var/something = 1
 ```
 
 but then our upstream introduces a change in their codebase, changing it from 1 to 4
@@ -46,7 +46,7 @@ but then our upstream introduces a change in their codebase, changing it from 1 
 As easy of an example as it is, it results in a relatively simple conflict, in the form of
 
 ```byond
-var/something = 2 // NOVA EDIT CHANGE - ORIGINAL: var/something = 4
+var/something = 2 // @mod WAS: var/something = 4
 ```
 
 where we pick the preferable option manually.
@@ -149,7 +149,7 @@ Note, that it is possible to append code in front, or behind a core proc, in a m
 
 **Note about proc overrides: Just because you can, doesn't mean you should!!**
 
-In general they are a good idea and encouraged whenever it is possible to do so. However this is not a hard rule, and sometimes Nova edits are preferable. Just try to use your common sense about it.
+When an override would complicate a small change, a direct edit with an `@mod` comment may be clearer.
 
 For example: please do not copy paste an entire TG proc into a modular override, make one small change, and then bill it as 'fully modular'. These procs are an absolute nightmare to maintain because once something changes upstream you have to update the overridden proc.
 
@@ -157,7 +157,7 @@ Sometimes you aren't even aware the override exists if it compiles fine and does
 
 The best candidates for modular proc overrides are ones where you can just tack something on after calling the parent, or weave a parent call cleverly in the middle somewhere to achieve your desired effect.
 
-Performance should also be considered when you are overriding a hot proc (like Life() for example), as each additional call adds overhead. Nova edits are much more performant in those cases. For most procs this won't be something you have to think about, though.
+A direct edit can also avoid an extra proc call in a hot path such as `Life()`. Profile the relevant workload before choosing based on speed.
 
 ### These modular overrides should be kept in `master_files`, and you should avoid putting them inside modules as much as possible.
 
@@ -190,39 +190,38 @@ And that wraps the basics of it up.
 
 ### Non-modular changes to the core code - IMPORTANT
 
-Every once in a while, there comes a time, where editing the core files becomes inevitable.
+Both module trees use `@mod` when they need to edit an upstream file. Add a module name or explanation after ` - ` when it helps a reader understand the change.
 
-Please be sure to log these in the module readme.md. Any file changes.
+Record the affected files in the module readme. Keep existing tags when editing the contents of a marked block. The pre-commit hook can add tags to staged edits in existing core DM files. Mark other file types manually.
 
-In those cases, we've decided to apply the following convention, with examples:
+For a single addition, place the marker at the end of the new line, for example `var/extra = TRUE // @mod ADD`. The hook encloses a deleted line in the same removal block as a multiline deletion. Existing inline removals such as `// var/old = TRUE // @mod REMOVE` also preserve the original.
 
-- **Addition:**
+- **Multiline addition**
 
   ```byond
-  // NOVA EDIT ADDITION START - SHUTTLE_TOGGLE - (Optional Reason/comment)
+  // @mod ADD START - SHUTTLE_TOGGLE - (Optional Reason/comment)
   var/adminEmergencyNoRecall = FALSE
   var/lastMode = SHUTTLE_IDLE
   var/lastCallTime = 6000
-  // NOVA EDIT ADDITION END
+  // @mod ADD END
   ```
 
-- **Removal:**
+- **Multiline removal**
 
   ```byond
 
-  /* // NOVA EDIT REMOVAL START - SHUTTLE_TOGGLE - (Optional Reason/comment)
+  /* // @mod REMOVE START - SHUTTLE_TOGGLE - (Optional Reason/comment)
   for(var/obj/docking_port/stationary/S in stationary)
     if(S.id = id)
       return S
-  */ // NOVA EDIT REMOVAL END
+  */ // @mod REMOVE END
   WARNING("couldn't find dock with id: [id]")
   ```
 
-  And for any removals that are moved to different files*:
-  *Please avoid this however, only to be done if there is no other option.
+  If a removal moves code into a module, name the destination in the opening marker.
 
   ```byond
-  /* // NOVA EDIT REMOVAL START - SHUTTLE_TOGGLE - (Moved to modular_nova/shuttle_toggle/randomverbs.dm)
+  /* // @mod REMOVE START - SHUTTLE_TOGGLE - (Moved to modular_nova/shuttle_toggle/randomverbs.dm)
   /client/proc/admin_call_shuttle()
   set category = "Admin - Events"
   set name = "Call Shuttle"
@@ -242,34 +241,29 @@ In those cases, we've decided to apply the following convention, with examples:
   log_admin("[key_name(usr)] admin-called the emergency shuttle.")
   message_admins(span_adminnotice("[key_name_admin(usr)] admin-called the emergency shuttle."))
   return
-  */ //NOVA EDIT REMOVAL END
+  */ // @mod REMOVE END
   ```
 
-- **Change:**
+- **Single-line replacement**
 
   ```byond
-  if(SHUTTLE_STRANDED, SHUTTLE_ESCAPE, SHUTTLE_DISABLED) // NOVA EDIT CHANGE - ORIGINAL: if(SHUTTLE_STRANDED, SHUTTLE_ESCAPE)
+  if(SHUTTLE_STRANDED, SHUTTLE_ESCAPE, SHUTTLE_DISABLED) // @mod WAS: if(SHUTTLE_STRANDED, SHUTTLE_ESCAPE)
   ```
 
-  Always put the original code (the full line!) and use the same formatting as above.
+  Keep the entire original line after `WAS:`, including its comments. If you include a reason, use `new_code // @mod WAS - reason: original_code`. When the reason contains a colon, use `new_code // @mod - reason: detail - WAS: original_code`.
 
-  Multiline changes should be AVOIDED. Either put multiple single-line changes, or do this instead:
+- **Multiline replacement**
 
-  Example: Removal/addition combo.
-  This is the preferred way of dealing with changes that span more than one line and have varying
-  indentation levels.
+  Keep the original in a removal block, then place the replacement in an addition block.
 
   ```byond
-  /* // NOVA EDIT REMOVAL START - Adds conditional
+  /* // @mod REMOVE START - Adds conditional
   	return 1
-  */ // NOVA EDIT REMOVAL
-  // NOVA EDIT ADDITION START - Adds conditional
+  */ // @mod REMOVE END
+  // @mod ADD START - Adds conditional
   	if(!isnull(src))
   		return 1
-  // NOVA EDIT ADDITION END
-
-  It makes resolving diffs during merge conflicts far easier this way for us because it makes the
-  diffs very clear and straightforward.
+  // @mod ADD END
   ```
 
 ## Exceptional cases of modular code
@@ -333,41 +327,40 @@ ALL of the tgui files are located in `/tgui/packages/tgui/interfaces` and its su
 
 When modifying upstream TGUI files the same rules apply as modifying upstream DM code, however the grammar for comments may be slightly different.
 
-You can do both `// NOVA EDIT` and `/* NOVA EDIT */`, though in some cases you may have to use one over the other.
+Use `// @mod ADD` or `/* @mod ADD */` in JavaScript and TypeScript. In JSX children, use `{/* @mod ADD */}` so the marker stays out of the rendered UI.
 
-In general try to keep your edit comments on the same line as the change. Preferably inside the JSX tag. e.g:
+Keep the marker next to the change, inside the JSX tag when possible.
 
 ```js
 <Button
 	onClick={() => act('spin', { high_quality: true })}
-	icon="rat" // NOVA EDIT ADDITION
-</Button>
+	icon="rat" // @mod ADD
+/>
 ```
 
 ```js
 <Button
 	onClick={() => act('spin', { high_quality: true })}
-	// NOVA EDIT ADDITION START - another example, multiline changes
+	// @mod ADD START - another example, multiline changes
 	icon="rat"
 	tooltip="spin the rat."
-	// NOVA EDIT ADDITION END
-</Button>
+	// @mod ADD END
+/>
 ```
 
 ```js
-<SomeThing someProp="whatever" /* it also works in self-closing tags */ />
+<SomeThing someProp="whatever" /* @mod ADD */ />
 ```
 
-If that is not possible, you can wrap your edit in curly brackets e.g.
+For a group of JSX children, use block markers in braces.
 
 ```js
-{
-	/* NOVA EDIT ADDITION START */
-}
-<SomeThing>someProp="whatever"</SomeThing>;
-{
-	/* NOVA EDIT ADDITION END */
-}
+<Stack>
+  {/* @mod ADD START */}
+  <SomeThing someProp="whatever" />
+  <AnotherThing />
+  {/* @mod ADD END */}
+</Stack>
 ```
 
 ### Creating new TGUI files
@@ -378,7 +371,7 @@ If that is not possible, you can wrap your edit in curly brackets e.g.
 // THIS IS A NOVA SECTOR UI FILE
 ```
 
-This way they are easily identifiable as modular TGUI .tsx/.jsx files. You do not have to do anything further, and there will never be any need for a Nova edit comment in a modular TGUI file.
+This header identifies a modular UI file. Its contents need no `@mod` comments.
 
 <!-- ## Exemplary PR's // TODO: REPLACE THESE!
 

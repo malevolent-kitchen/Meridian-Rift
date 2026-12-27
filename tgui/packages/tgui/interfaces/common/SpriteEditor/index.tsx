@@ -1,7 +1,7 @@
-import { useAtom, useAtomValue, useSetAtom, useStore } from 'jotai'; // APHELION EDIT CHANGE - ORIGINAL: import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { useEffect, useMemo } from 'react'; // APHELION EDIT CHANGE - ORIGINAL: import { useEffect, useState } from 'react';
+import { useAtom, useAtomValue, useSetAtom, useStore } from 'jotai'; // @mod WAS: import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { useEffect, useMemo } from 'react'; // @mod WAS: import { useEffect, useState } from 'react';
 import { useBackend } from 'tgui/backend';
-import { Button, Stack } from 'tgui-core/components'; // APHELION EDIT CHANGE - ORIGINAL: import { Box, Button, Floating, Stack } from 'tgui-core/components';
+import { Button, Stack } from 'tgui-core/components'; // @mod WAS: import { Box, Button, Floating, Stack } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 import { capitalize } from 'tgui-core/string';
 import {
@@ -14,8 +14,8 @@ import {
   onSelectServerColorAtom,
   previewDataAtom,
   previewLayerAtom,
-  selectionBoundsAtom, // APHELION EDIT ADDITION
-  selectionMaskAtom, // APHELION EDIT ADDITION
+  selectionBoundsAtom, // @mod ADD
+  selectionMaskAtom, // @mod ADD
   tools,
 } from './atoms';
 import {
@@ -39,24 +39,24 @@ import {
   colorToHexString,
   parseHexColorString,
 } from './colorSpaces';
-/* // APHELION EDIT REMOVAL START
+/* // @mod REMOVE START
 import { getFlattenedSpriteDir, localizeCoords } from './helpers';
-*/ // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START
+*/ // @mod REMOVE END
+// @mod ADD START
 import {
   getFlattenedSpriteDir,
   isTextEntryTarget,
   localizeCoords,
 } from './helpers';
 import { useSelectionCommands } from './selection';
-// APHELION EDIT ADDITION END
+// @mod ADD END
 import type { Tool } from './Types/Tool';
 import {
   type IncludeOrOmitEntireType,
   type SpriteData,
   SpriteEditorToolFlags,
 } from './Types/types';
-// APHELION EDIT ADDITION START
+// @mod ADD START
 import {
   toolTooltip,
   useSpriteEditorHistory,
@@ -64,7 +64,7 @@ import {
   useSpriteEditorToolHotkeys,
 } from './useSpriteEditorHotkeys';
 
-// APHELION EDIT ADDITION END
+// @mod ADD END
 type ToolbarButtonProps = Omit<
   Parameters<typeof Button>[0],
   'icon' | 'onClick' | 'selected' | 'ellipsis'
@@ -81,10 +81,10 @@ type TransactionType = 'undo' | 'redo';
 type HistoryButtonProps = {
   stack: string[];
   type: TransactionType;
-  icon?: string; // APHELION EDIT ADDITION
+  icon?: string; // @mod ADD
 };
 
-/* // APHELION EDIT REMOVAL START
+/* // @mod REMOVE START
 const HistoryButton = (props: HistoryButtonProps) => {
   const { stack, type } = props;
   const { act } = useBackend();
@@ -147,8 +147,8 @@ const HistoryButton = (props: HistoryButtonProps) => {
     </Floating>
   );
 };
-*/ // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START
+*/ // @mod REMOVE END
+// @mod ADD START
 const HistoryButton = (props: HistoryButtonProps) => {
   const { stack, type, icon = type } = props;
   const history = useSpriteEditorHistory();
@@ -163,20 +163,20 @@ const HistoryButton = (props: HistoryButtonProps) => {
     />
   );
 };
-// APHELION EDIT ADDITION END
+// @mod ADD END
 
 type ServerColorProps = {
   serverPalette: string[];
-  /* // APHELION EDIT REMOVAL START
+  /* // @mod REMOVE START
   maxServerColors: number;
   onAddServerColor: string;
   onRemoveServerColor: string;
-  */ // APHELION EDIT REMOVAL END
-  // APHELION EDIT ADDITION START
+  */ // @mod REMOVE END
+  // @mod ADD START
   maxServerColors?: number;
   onAddServerColor?: string;
   onRemoveServerColor?: string;
-  // APHELION EDIT ADDITION END
+  // @mod ADD END
 };
 
 type PaletteProps = IncludeOrOmitEntireType<
@@ -192,23 +192,23 @@ type PaletteProps = IncludeOrOmitEntireType<
   >
 >;
 
-/* // APHELION EDIT REMOVAL START
+/* // @mod REMOVE START
 const hasServerColorProps = (
   props: PaletteProps,
 ): props is PaletteProps & ServerColorProps => {
   return Object.hasOwn(props, 'serverPalette');
 };
-*/ // APHELION EDIT REMOVAL END
+*/ // @mod REMOVE END
 
 type CanvasProps = {
   data: SpriteData;
   disabled?: BooleanLike;
-  // APHELION EDIT ADDITION START
+  // @mod ADD START
   onSave?: () => void;
   onSampleBackdrop?: (x: number, y: number) => void;
   onDraw?: (x: number, y: number, erasing?: boolean) => void;
   onPointerDown?: (x: number, y: number) => void;
-  // APHELION EDIT ADDITION END
+  // @mod ADD END
 } & Omit<AdvancedCanvasPropsBase, 'data' | 'backdropColor'>;
 
 export namespace SpriteEditor {
@@ -216,11 +216,11 @@ export namespace SpriteEditor {
     onSelectServerColor?: string,
     serverSelectedColor?: string,
   ) => {
-    // const [currentColor, setCurrentColor] = useAtom(currentColorInternalAtom); // APHELION EDIT REMOVAL
-    // APHELION EDIT ADDITION START
+    // const [currentColor, setCurrentColor] = useAtom(currentColorInternalAtom); // @mod REMOVE
+    // @mod ADD START
     const store = useStore();
     const setCurrentColor = useSetAtom(currentColorInternalAtom);
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     const setOnSelectServerColor = useSetAtom(onSelectServerColorAtom);
     useEffect(
       () => setOnSelectServerColor(onSelectServerColor),
@@ -229,7 +229,7 @@ export namespace SpriteEditor {
     useEffect(() => {
       if (serverSelectedColor) {
         const parsedColor = parseHexColorString(serverSelectedColor);
-        const currentColor = store.get(currentColorInternalAtom); // APHELION EDIT ADDITION
+        const currentColor = store.get(currentColorInternalAtom); // @mod ADD
         if (!colorsAreEqual(parsedColor, currentColor)) {
           setCurrentColor(parsedColor);
         }
@@ -258,11 +258,11 @@ export namespace SpriteEditor {
       maxServerColors,
       onAddServerColor,
       onRemoveServerColor,
-      // } = hasServerColorProps(props) ? props : {}; // APHELION EDIT REMOVAL
-      // APHELION EDIT ADDITION START
+      // } = hasServerColorProps(props) ? props : {}; // @mod REMOVE
+      // @mod ADD START
       ...rest
     } = props as PaletteProps & Partial<ServerColorProps>;
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     const { act } = useBackend();
     const parsedServerColors = serverPalette?.map(parseHexColorString);
     useEffect(() => {
@@ -297,12 +297,12 @@ export namespace SpriteEditor {
           }
         }}
         maxColors={maxServerColors}
-        {...rest} // APHELION EDIT CHANGE - ORIGINAL: {...props}
+        {...rest} // @mod WAS: {...props}
       />
     );
   };
 
-  /* // APHELION EDIT REMOVAL START - Allow an editor-specific history icon.
+  /* // @mod REMOVE START - Allow an editor-specific history icon.
   export const Undo = (props: Pick<HistoryButtonProps, 'stack'>) => {
     const { stack } = props;
     return <HistoryButton stack={stack} type="undo" />;
@@ -312,8 +312,8 @@ export namespace SpriteEditor {
     const { stack } = props;
     return <HistoryButton stack={stack} type="redo" />;
   };
-  */ // APHELION EDIT REMOVAL END
-  // APHELION EDIT ADDITION START
+  */ // @mod REMOVE END
+  // @mod ADD START
   export const Undo = (props: Omit<HistoryButtonProps, 'type'>) => {
     return <HistoryButton {...props} type="undo" />;
   };
@@ -321,14 +321,14 @@ export namespace SpriteEditor {
   export const Redo = (props: Omit<HistoryButtonProps, 'type'>) => {
     return <HistoryButton {...props} type="redo" />;
   };
-  // APHELION EDIT ADDITION END
+  // @mod ADD END
 
   export const Toolbar = (props: ToolbarProps) => {
     const [currentTool, setCurrentTool] = useAtom(currentToolAtom);
     const setPreviewLayer = useSetAtom(previewLayerAtom);
     const setPreviewData = useSetAtom(previewDataAtom);
-    // const cancelContext = { setPreviewLayer, setPreviewData }; // APHELION EDIT REMOVAL
-    // APHELION EDIT ADDITION START
+    // const cancelContext = { setPreviewLayer, setPreviewData }; // @mod REMOVE
+    // @mod ADD START
     const setSelectionBounds = useSetAtom(selectionBoundsAtom);
     const setSelectionMask = useSetAtom(selectionMaskAtom);
     const cancelContext = {
@@ -337,14 +337,14 @@ export namespace SpriteEditor {
       setSelectionBounds,
       setSelectionMask,
     };
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     const {
       toolButtonProps,
       perButtonProps,
       toolFlags = SpriteEditorToolFlags.All,
       ...rest
     } = props;
-    useSpriteEditorToolHotkeys(toolFlags); // APHELION EDIT ADDITION
+    useSpriteEditorToolHotkeys(toolFlags); // @mod ADD
     useEffect(() => {
       if (!(toolFlags & (1 << tools.indexOf(currentTool)))) {
         setCurrentTool(
@@ -355,7 +355,7 @@ export namespace SpriteEditor {
     }, [toolFlags]);
     return (
       <Stack {...rest}>
-        {/* // APHELION EDIT REMOVAL START
+        {/* // @mod REMOVE START
         {tools.map(
           (tool, i) =>
             !!(toolFlags & (1 << i)) && (
@@ -370,8 +370,8 @@ export namespace SpriteEditor {
               </Stack.Item>
             ),
         )}
-        // APHELION EDIT REMOVAL END */}
-        {/* APHELION EDIT ADDITION START - Display order does not change tool flags. */}
+        // @mod REMOVE END */}
+        {/* @mod ADD START - Display order does not change tool flags. */}
         {[tools[4], ...tools.slice(0, 4)].map((tool) => {
           const i = tools.indexOf(tool);
           return (
@@ -389,16 +389,16 @@ export namespace SpriteEditor {
             )
           );
         })}
-        {/* APHELION EDIT ADDITION END */}
+        {/* @mod ADD END */}
       </Stack>
     );
   };
 
   export const Canvas = (props: CanvasProps) => {
-    /* // APHELION EDIT REMOVAL START
+    /* // @mod REMOVE START
     const { data, disabled, ...rest } = props;
-    */ // APHELION EDIT REMOVAL END
-    // APHELION EDIT ADDITION START
+    */ // @mod REMOVE END
+    // @mod ADD START
     const {
       data,
       disabled,
@@ -408,20 +408,20 @@ export namespace SpriteEditor {
       onPointerDown,
       ...rest
     } = props;
-    // APHELION EDIT ADDITION END
-    useSpriteEditorHotkeys(!!disabled, onSave, !!data.noHistory); // APHELION EDIT ADDITION
+    // @mod ADD END
+    useSpriteEditorHotkeys(!!disabled, onSave, !!data.noHistory); // @mod ADD
     const { width, height, backdrop } = data;
-    // const [currentColor, setCurrentColor] = useAtom(currentColorAtom); // APHELION EDIT REMOVAL
-    // APHELION EDIT ADDITION START - The tools read the brush as they act, so a colour picker drag doesn't redraw the canvas.
+    // const [currentColor, setCurrentColor] = useAtom(currentColorAtom); // @mod REMOVE
+    // @mod ADD START - The tools read the brush as they act, so a colour picker drag doesn't redraw the canvas.
     const store = useStore();
     const setCurrentColor = useSetAtom(currentColorAtom);
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     const currentTool = useAtomValue(currentToolAtom);
     const selectedDir = useAtomValue(dirAtom);
     const selectedLayer = useAtomValue(layerAtom);
     const [previewLayer, setPreviewLayer] = useAtom(previewLayerAtom);
     const [previewData, setPreviewData] = useAtom(previewDataAtom);
-    // APHELION EDIT ADDITION START
+    // @mod ADD START
     const [selectionBounds, setSelectionBounds] = useAtom(selectionBoundsAtom);
     const [selectionMask, setSelectionMask] = useAtom(selectionMaskAtom);
     const spriteKey = JSON.stringify(data);
@@ -443,22 +443,22 @@ export namespace SpriteEditor {
         previewData,
       );
     }, [spriteKey, selectedDir, selectedLayer, previewLayer, previewData]);
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     const toolContext = {
-      // APHELION EDIT ADDITION START
+      // @mod ADD START
       drawBounds: props.drawBounds,
       drawMask: props.drawMask,
       onSampleBackdrop,
       onDraw,
       setSelectionBounds,
       setSelectionMask,
-      // APHELION EDIT ADDITION END
-      // currentColor, // APHELION EDIT REMOVAL
-      // APHELION EDIT ADDITION START
+      // @mod ADD END
+      // currentColor, // @mod REMOVE
+      // @mod ADD START
       get currentColor() {
         return store.get(currentColorAtom);
       },
-      // APHELION EDIT ADDITION END
+      // @mod ADD END
       setCurrentColor,
       selectedDir,
       selectedLayer,
@@ -470,7 +470,7 @@ export namespace SpriteEditor {
         currentTool.cancel?.(toolContext);
       }
     }, [disabled]);
-    // APHELION EDIT ADDITION START
+    // @mod ADD START
     useSelectionCommands(currentTool, toolContext, data, !!disabled);
     // Changing tool, view, layer or bounds takes a selection's marquee away, dropping any floating paint.
     useEffect(
@@ -496,13 +496,13 @@ export namespace SpriteEditor {
       },
       [],
     );
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     useEffect(() => {
       setPreviewLayer(undefined);
       setPreviewData(undefined);
-      currentTool.reconcile?.(toolContext, data); // APHELION EDIT ADDITION
-    }, [spriteKey, selectedDir, selectedLayer]); // APHELION EDIT CHANGE - ORIGINAL: }, [JSON.stringify(data)]);
-    // APHELION EDIT ADDITION START
+      currentTool.reconcile?.(toolContext, data); // @mod ADD
+    }, [spriteKey, selectedDir, selectedLayer]); // @mod WAS: }, [JSON.stringify(data)]);
+    // @mod ADD START
     useEffect(() => {
       if (disabled || !selectionBounds) return;
       const deselect = (event: KeyboardEvent) => {
@@ -513,10 +513,10 @@ export namespace SpriteEditor {
       document.addEventListener('keydown', deselect);
       return () => document.removeEventListener('keydown', deselect);
     }, [disabled, !!selectionBounds, currentTool]);
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     return (
       <AdvancedCanvas
-        /* // APHELION EDIT REMOVAL START
+        /* // @mod REMOVE START
         data={getFlattenedSpriteDir(
           data,
           selectedDir,
@@ -524,19 +524,19 @@ export namespace SpriteEditor {
           previewLayer,
           previewData,
         )}
-        */ // APHELION EDIT REMOVAL END
-        // APHELION EDIT ADDITION START
+        */ // @mod REMOVE END
+        // @mod ADD START
         data={renderedData}
         selectionBounds={selectionBounds}
         selectionMask={selectionMask}
-        // APHELION EDIT ADDITION END
+        // @mod ADD END
         backdropColor={backdrop}
         {...(disabled
           ? {}
           : {
               onMouseDown: (ev, ref) => {
                 const [x, y] = localizeCoords(ev, ref, width, height);
-                // APHELION EDIT ADDITION START
+                // @mod ADD START
                 // Pressing the canvas takes focus off the last control pressed, so Enter and shortcuts reach the canvas.
                 if (document.activeElement instanceof HTMLElement) {
                   document.activeElement.blur();
@@ -551,7 +551,7 @@ export namespace SpriteEditor {
                   ev.preventDefault();
                   return;
                 }
-                // APHELION EDIT ADDITION END
+                // @mod ADD END
                 if (
                   !currentTool.onMouseDown(
                     toolContext,

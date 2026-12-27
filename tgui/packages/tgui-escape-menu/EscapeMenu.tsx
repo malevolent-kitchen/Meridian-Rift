@@ -32,8 +32,8 @@ export type ServerState = {
   shiftTime: string;
   timeDilation: string;
   canLeaveBody: boolean;
-  canOpfor: boolean; // NOVA EDIT ADDITION
-  canRespawn: boolean; // NOVA EDIT ADDITION
+  canOpfor: boolean; // @mod ADD
+  canRespawn: boolean; // @mod ADD
   canAdminHelp: boolean;
   canSeeNotes: boolean;
   hasTicketNotification: boolean;

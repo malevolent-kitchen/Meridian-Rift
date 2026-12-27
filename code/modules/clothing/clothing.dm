@@ -369,7 +369,7 @@
 		. += how_cool_are_your_threads.Join()
 
 	if(get_armor().has_any_armor() || (flags_cover & (HEADCOVERSMOUTH|PEPPERPROOF)) || (clothing_flags & STOPSPRESSUREDAMAGE) || (visor_flags & STOPSPRESSUREDAMAGE))
-		. += span_notice("OOC: Click <a href='byond://?src=[REF(src)];list_armor=1'>here</a> to see its protection classes.") // NOVA EDIT CHANGE - ORIGINAL: += span_notice("It has a <a href='byond://?src=[REF(src)];list_armor=1'>tag</a> listing its protection classes.")
+		. += span_notice("OOC: Click <a href='byond://?src=[REF(src)];list_armor=1'>here</a> to see its protection classes.") // @mod WAS: . += span_notice("It has a <a href='byond://?src=[REF(src)];list_armor=1'>tag</a> listing its protection classes.")
 
 	if(is_laundered)
 		. += "[src] looks crisp and pristine."
@@ -679,7 +679,7 @@ BLIND     // can't see anything
 		var/mutable_appearance/emissive_overlay = emissive_appearance(blood_overlay.icon, blood_overlay.icon_state, src, alpha = emissive_alpha, effect_type = EMISSIVE_NO_BLOOM)
 		blood_overlay.overlays += emissive_overlay
 
-	return fit_worn_effect(blood_overlay) // APHELION EDIT CHANGE - ORIGINAL: return blood_overlay
+	return fit_worn_effect(blood_overlay) // @mod WAS: return blood_overlay
 
 /// Adds coverage for the specified body parts to this clothing item.
 /obj/item/proc/add_bodypart_coverage(added_coverage)

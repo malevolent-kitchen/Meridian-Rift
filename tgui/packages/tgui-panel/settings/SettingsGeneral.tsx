@@ -1,11 +1,11 @@
 import {
   IMPL_HUB_STORAGE,
   IMPL_IFRAME_INDEXED_DB,
-  IMPL_UNAVAILABLE, // APHELION EDIT ADDITION - CHAT_SETTINGS
+  IMPL_UNAVAILABLE, // @mod ADD - CHAT_SETTINGS
   type StorageImplementation,
   storage,
 } from 'common/storage';
-import { atom, useAtom, useAtomValue } from 'jotai'; // APHELION EDIT ADDITION - CHAT_SETTINGS
+import { atom, useAtom, useAtomValue } from 'jotai'; // @mod ADD - CHAT_SETTINGS
 import { useEffect, useState } from 'react';
 import {
   Box,
@@ -22,10 +22,10 @@ import {
 } from 'tgui-core/components';
 import { toFixed } from 'tgui-core/math';
 import { capitalize } from 'tgui-core/string';
-// APHELION EDIT ADDITION START - CHAT_SETTINGS
+// @mod ADD START - CHAT_SETTINGS
 import { chatLoadedAtom } from '../chat/atom';
 import { chatHistorySnapshot } from '../chat/helpers';
-// APHELION EDIT ADDITION END
+// @mod ADD END
 import { chatRenderer } from '../chat/renderer';
 import { FONTS, THEMES } from './constants';
 import { resetPaneSplitters, setEditPaneSplitters } from './scaling';
@@ -187,9 +187,9 @@ export function SettingsGeneral(props) {
         </LabeledList.Item>
         <LabeledList.Item label="Storage">
           <StorageIndicator />
-          {/* APHELION EDIT ADDITION START - CHAT_SETTINGS */}
+          {/* @mod ADD START - CHAT_SETTINGS */}
           <HistoryRecovery />
-          {/* APHELION EDIT ADDITION END */}
+          {/* @mod ADD END */}
         </LabeledList.Item>
       </LabeledList>
       <Divider />
@@ -236,7 +236,7 @@ export function SettingsGeneral(props) {
   );
 }
 
-// APHELION EDIT ADDITION START - CHAT_SETTINGS
+// @mod ADD START - CHAT_SETTINGS
 // Keep the verification state if the player closes and reopens Settings.
 const recoveryAtom = atom<'idle' | 'saving' | 'failed' | 'saved'>('idle');
 
@@ -276,7 +276,7 @@ function HistoryRecovery() {
   );
 }
 
-// APHELION EDIT ADDITION END
+// @mod ADD END
 function StorageIndicator() {
   const [impl, setImpl] = useState<StorageImplementation | null>(null);
 
@@ -285,20 +285,20 @@ function StorageIndicator() {
   }, []);
 
   switch (impl) {
-    // APHELION EDIT ADDITION START - CHAT_SETTINGS
+    // @mod ADD START - CHAT_SETTINGS
     case IMPL_UNAVAILABLE:
       return (
         <Box inline color="bad">
           Storage unavailable
         </Box>
       );
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
     case IMPL_IFRAME_INDEXED_DB:
       return (
-        // <Tooltip content={`Saved to the storage CDN (${Byond.storageCdn}).`}> // APHELION EDIT REMOVAL - CHAT_SETTINGS
-        // APHELION EDIT ADDITION START - CHAT_SETTINGS
+        // <Tooltip content={`Saved to the storage CDN (${Byond.storageCdn}).`}> // @mod REMOVE - CHAT_SETTINGS
+        // @mod ADD START - CHAT_SETTINGS
         <Tooltip content={`Browser storage for ${Byond.storageCdn}`}>
-          {/* APHELION EDIT ADDITION END */}
+          {/* @mod ADD END */}
           <Box inline color="good">
             <Icon mr={0.5} name="cloud" />
             Storage CDN
@@ -307,8 +307,8 @@ function StorageIndicator() {
       );
     case IMPL_HUB_STORAGE:
       return (
-        // <Tooltip content="The storage CDN did not load, so settings are saved in BYOND's built-in storage instead."> // APHELION EDIT REMOVAL - CHAT_SETTINGS
-        // APHELION EDIT ADDITION START - CHAT_SETTINGS
+        // <Tooltip content="The storage CDN did not load, so settings are saved in BYOND's built-in storage instead."> // @mod REMOVE - CHAT_SETTINGS
+        // @mod ADD START - CHAT_SETTINGS
         <Tooltip
           content={
             Byond.storageCdn
@@ -316,7 +316,7 @@ function StorageIndicator() {
               : "Using BYOND's built-in storage."
           }
         >
-          {/* APHELION EDIT ADDITION END */}
+          {/* @mod ADD END */}
           <Box inline color="average">
             <Icon mr={0.5} name="hard-drive" />
             byondstorage (fallback)

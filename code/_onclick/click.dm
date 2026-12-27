@@ -220,10 +220,10 @@
 	if(isnull(user))
 		return FALSE
 
-	// APHELION EDIT ADDITION START - ADMIN_TECH
+	// @mod ADD START - ADMIN_TECH
 	if(HAS_TRAIT(user, TRAIT_ADMIN_REACHABLE) && can_see_target(user, src))
 		return TRUE
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	if(src in direct_access)
 		return TRUE
 

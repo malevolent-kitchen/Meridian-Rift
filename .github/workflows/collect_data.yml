@@ -81,7 +81,31 @@ jobs:
         with:
           avoid_downloading: true
 
-      # APHELION EDIT CHANGE START - Alternate runs omit maps.txt and select different unit tests. Only collapse identical alternates.
+      # @mod REMOVE START - Alternate runs omit maps.txt and select different unit tests. Only collapse identical alternates.
+      # - name: Find alternate tests
+      #   id: alternate_test_finder
+      #   background: true
+      #   run: |
+      #     ALTERNATE_TESTS_JSON=$(jq -nRc '[inputs | capture("^(?<major>[0-9]+)\\.(?<minor>[0-9]+): (?<map>[^;]+);?(?<max_client_version>[0-9]+)?$")]' .github/alternate_byond_versions.txt)
+      #     echo "alternate_tests=$ALTERNATE_TESTS_JSON" >> $GITHUB_OUTPUT
+      #
+      # - name: Wait for build information
+      #   wait: [restore_or_install_byond, alternate_test_finder]
+      #
+      # - name: Set up required build versions
+      #   id: setup_required_build_versions
+      #   run: |
+      #     DEFAULT_VERSION='[{"major": "${{ env.BYOND_MAJOR }}","minor": "${{ env.BYOND_MINOR }}"}]'
+      #     ALTERNATE_VERSIONS='${{ steps.alternate_test_finder.outputs.alternate_tests }}'
+      #
+      #     REQUIRED_BUILD_VERSIONS=$(jq -nc \
+      #       --argjson alternate "$ALTERNATE_VERSIONS" \
+      #       --argjson default "$DEFAULT_VERSION" '
+      #       ($alternate + $default) | map({major, minor}) | unique
+      #     ')
+      #     echo "required_build_versions=$REQUIRED_BUILD_VERSIONS" >> $GITHUB_OUTPUT
+      # @mod REMOVE END
+      # @mod ADD START - Alternate runs omit maps.txt and select different unit tests. Only collapse identical alternates.
       - name: Wait for build information
         wait: [restore_or_install_byond, map_finder, max_required_byond_client]
 
@@ -98,4 +122,4 @@ jobs:
             | "alternate_tests=\($alternate | @json)",
               "required_build_versions=\(([$default] + $alternate) | map({major, minor}) | unique | @json)"
           ' .github/alternate_byond_versions.txt >> "$GITHUB_OUTPUT"
-      # APHELION EDIT CHANGE END
+      # @mod ADD END

@@ -38,7 +38,7 @@
 /// Parrot idle wander; sits much more still while perched.
 /datum/bt_node/ai_behavior/idle_random_walk/parrot
 	/// Chance of us moving while perched.
-	var/walk_chance_when_perched = 1 // NOVA EDIT CHANGE - More obedient poly ORIGINAL : var/walk_chance_when_perched = 5
+	var/walk_chance_when_perched = 1 // @mod WAS - More obedient poly: var/walk_chance_when_perched = 5
 
 /datum/bt_node/ai_behavior/idle_random_walk/parrot/perform(seconds_per_tick, datum/ai_controller/controller)
 	walk_chance = HAS_TRAIT(controller.pawn, TRAIT_PARROT_PERCHED) ? walk_chance_when_perched : initial(walk_chance)

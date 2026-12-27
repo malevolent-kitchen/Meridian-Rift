@@ -68,11 +68,11 @@ export type BorderStyleProps = Omit<
 >;
 
 export type StringLayer = string[][];
-export type SelectionBounds = [number, number, number, number]; // APHELION EDIT ADDITION
-// APHELION EDIT ADDITION START
+export type SelectionBounds = [number, number, number, number]; // @mod ADD
+// @mod ADD START
 /** Rows of '1' for the selected pixels of a selection box, relative to the box. */
 export type SelectionMask = string[];
-// APHELION EDIT ADDITION END
+// @mod ADD END
 
 export type SpriteDataLayer = {
   name: string;
@@ -82,7 +82,7 @@ export type SpriteDataLayer = {
   };
 };
 
-// APHELION EDIT ADDITION START
+// @mod ADD START
 export type BaseCopyInfo = {
   source: string;
   style?: string | null;
@@ -113,14 +113,14 @@ export type MergeLayers = () => {
   below: StringLayer[];
   above: StringLayer[];
 };
-// APHELION EDIT ADDITION END
+// @mod ADD END
 export type SpriteData = {
   width: number;
   height: number;
   dirs: IconDirCount;
   backdrop: string;
   layers: SpriteDataLayer[];
-  // APHELION EDIT ADDITION START
+  // @mod ADD START
   compactStrokes?: BooleanLike;
   selectionPreview?: BooleanLike;
   baseCopyInfo?: BaseCopyInfo;
@@ -130,7 +130,7 @@ export type SpriteData = {
   noPaste?: BooleanLike;
   /** Freehand paint cannot be undone or redone. */
   noHistory?: BooleanLike;
-  // APHELION EDIT ADDITION END
+  // @mod ADD END
 };
 
 export enum SpriteEditorColorMode {
@@ -144,8 +144,8 @@ export enum SpriteEditorToolFlags {
   Eraser = 1 << 1,
   Dropper = 1 << 2,
   Bucket = 1 << 3,
-  Select = 1 << 4, // APHELION EDIT ADDITION
-  All = (1 << 5) - 1, // APHELION EDIT CHANGE - ORIGINAL: All = (1 << 4) - 1,
+  Select = 1 << 4, // @mod ADD
+  All = (1 << 5) - 1, // @mod WAS: All = (1 << 4) - 1,
 }
 
 export type ServerColorData = {
@@ -169,14 +169,14 @@ export type SpriteEditorData = IncludeOrOmitEntireType<
 >;
 
 export type SpriteEditorToolContext = {
-  // APHELION EDIT ADDITION START
+  // @mod ADD START
   drawBounds?: [number, number, number, number];
   drawMask?: string[];
   onSampleBackdrop?: (x: number, y: number) => void;
   onDraw?: (x: number, y: number, erasing?: boolean) => void;
   setSelectionBounds?: Dispatch<SetStateAction<SelectionBounds | undefined>>;
   setSelectionMask?: Dispatch<SetStateAction<SelectionMask | undefined>>;
-  // APHELION EDIT ADDITION END
+  // @mod ADD END
   currentColor: EditorColor;
   setCurrentColor: Dispatch<SetStateAction<EditorColor>>;
   selectedDir: Dir;
@@ -187,13 +187,13 @@ export type SpriteEditorToolContext = {
 
 export type SpriteEditorToolCancelContext = Pick<
   SpriteEditorToolContext,
-  /* // APHELION EDIT REMOVAL START
+  /* // @mod REMOVE START
   'setPreviewLayer' | 'setPreviewData'
-  */ // APHELION EDIT REMOVAL END
-  // APHELION EDIT ADDITION START
+  */ // @mod REMOVE END
+  // @mod ADD START
   | 'setPreviewLayer'
   | 'setPreviewData'
   | 'setSelectionBounds'
   | 'setSelectionMask'
-  // APHELION EDIT ADDITION END
+  // @mod ADD END
 >;

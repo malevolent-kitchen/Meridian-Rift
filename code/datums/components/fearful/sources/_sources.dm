@@ -120,7 +120,7 @@
 		if (possible_claus == owner)
 			continue  // imagine being scared of your own existence
 
-		/* // NOVA EDIT REMOVAL START
+		/* // @mod REMOVE START
 		if (!istype(possible_claus.wear_suit, /obj/item/clothing/suit/space/santa))
 			continue
 
@@ -131,13 +131,13 @@
 		if (istype(possible_claus.head, /obj/item/clothing/head/costume/santa) || istype(possible_claus.head, /obj/item/clothing/head/helmet/space/santahat))
 			certified_jolly = TRUE
 			break
-		*/ // NOVA EDIT REMOVAL END
-		// NOVA EDIT ADDITION START
+		*/ // @mod REMOVE END
+		// @mod ADD START
 		var/datum/antagonist/santa/jolly = possible_claus.mind?.has_antag_datum(/datum/antagonist/santa)
 		if(jolly)
 			certified_jolly = TRUE
 			break
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 
 	if (!certified_jolly)
 		return 0

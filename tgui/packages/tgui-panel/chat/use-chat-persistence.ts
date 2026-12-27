@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { store } from '../events/store';
 import { settingsLoadedAtom } from '../settings/atoms';
 import { chatLoadedAtom, currentPageAtom, versionAtom } from './atom';
-import { MESSAGE_SAVE_INTERVAL, MESSAGE_TYPE_STORAGE } from './constants'; // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: import { MESSAGE_SAVE_INTERVAL } from './constants';
+import { MESSAGE_SAVE_INTERVAL, MESSAGE_TYPE_STORAGE } from './constants'; // @mod WAS - CHAT_SETTINGS: import { MESSAGE_SAVE_INTERVAL } from './constants';
 import { saveChatToStorage } from './helpers';
 import { startChatStateMigration } from './migration';
 import { createMessage } from './model';
@@ -26,7 +26,7 @@ function showStorageProblem(message: string): void {
   chatRenderer.processBatch(
     [
       createMessage({
-        type: MESSAGE_TYPE_STORAGE, // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: type: 'internal/storage',
+        type: MESSAGE_TYPE_STORAGE, // @mod WAS - CHAT_SETTINGS: type: 'internal/storage',
         html: box.outerHTML,
       }),
     ],
@@ -58,10 +58,10 @@ export function useChatPersistence() {
         try {
           await loadChatFromStorage();
         } catch (error) {
-          storage.preventSaving('chat-state'); // APHELION EDIT ADDITION - CHAT_SETTINGS
+          storage.preventSaving('chat-state'); // @mod ADD - CHAT_SETTINGS
           console.error('Failed to load chat from storage:', error);
           showStorageProblem(
-            "Couldn't load your saved tabs. Using Main without saving over them.", // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: "Your saved chat couldn't be loaded, so chat is starting fresh.",
+            "Couldn't load your saved tabs. Using Main without saving over them.", // @mod WAS - CHAT_SETTINGS: "Your saved chat couldn't be loaded, so chat is starting fresh.",
           );
         }
 
@@ -96,8 +96,8 @@ export function useChatPersistence() {
     ]);
 
     if (messages) {
-      // handleMessages(messages); // APHELION EDIT REMOVAL - CHAT_SETTINGS
-      // APHELION EDIT ADDITION START - CHAT_SETTINGS - A corrupt history must not stop valid tabs from loading.
+      // handleMessages(messages); // @mod REMOVE - CHAT_SETTINGS
+      // @mod ADD START - CHAT_SETTINGS - A corrupt history must not stop valid tabs from loading.
       try {
         // Older clients saved storage warnings as part of chat history.
         handleMessages(
@@ -106,14 +106,14 @@ export function useChatPersistence() {
       } catch {
         showStorageProblem("Couldn't restore your chat history.");
       }
-      // APHELION EDIT ADDITION END
+      // @mod ADD END
     }
 
     // Empty settings, set defaults
-    // if (!state) { // APHELION EDIT REMOVAL - CHAT_SETTINGS
-    // APHELION EDIT ADDITION START - CHAT_SETTINGS
+    // if (!state) { // @mod REMOVE - CHAT_SETTINGS
+    // @mod ADD START - CHAT_SETTINGS
     if (state === undefined) {
-      // APHELION EDIT ADDITION END
+      // @mod ADD END
       console.log('Initialized chat with default settings');
     } else if (state && 'version' in state && state.version === version) {
       console.log('Loaded chat state from storage:', state);
@@ -121,7 +121,7 @@ export function useChatPersistence() {
     } else {
       // Discard incompatible versions
       console.log('Discarded incompatible chat state from storage:', state);
-      throw new Error('Incompatible chat tab format'); // APHELION EDIT ADDITION - CHAT_SETTINGS
+      throw new Error('Incompatible chat tab format'); // @mod ADD - CHAT_SETTINGS
     }
   }
 

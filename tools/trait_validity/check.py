@@ -14,7 +14,7 @@ def red(text):
 on_github = os.getenv("GITHUB_ACTIONS") == "true"
 
 defines_file = "code/__DEFINES/traits/declarations.dm"
-nova_defines_file = "code/__DEFINES/~nova_defines/traits/declarations.dm" # NOVA EDIT ADDITION
+nova_defines_file = "code/__DEFINES/~nova_defines/traits/declarations.dm" # @mod ADD
 globalvars_file = "code/_globalvars/traits/_traits.dm"
 
 how_to_fix_message = f"Please ensure that all traits in the {defines_file} file are added in the {globalvars_file} file."
@@ -31,11 +31,11 @@ if not os.path.isfile(defines_file):
 	print(red(f"Could not find the defines file '{defines_file}'!"))
 	sys.exit(1)
 
-# NOVA EDIT ADDITION START
+# @mod ADD START
 if not os.path.isfile(nova_defines_file):
 	print(red(f"Could not find the nova defines file '{nova_defines_file}'!"))
 	sys.exit(1)
-# NOVA EDIT ADDITION END
+# @mod ADD END
 
 if not os.path.isfile(globalvars_file):
 	print(red(f"Could not find the globalvars file '{globalvars_file}'!"))
@@ -69,7 +69,7 @@ for potential_define in scannable_lines:
 	number_of_defines += 1
 	defines_to_search_for.append(match.group(2))
 
-# NOVA EDIT ADDITION START
+# @mod ADD START
 scannable_lines = []
 with open(nova_defines_file, 'r') as file:
 	reading = False
@@ -94,7 +94,7 @@ for potential_define in scannable_lines:
 
 	number_of_defines += 1
 	defines_to_search_for.append(match.group(2))
-# NOVA EDIT ADDITION END
+# @mod ADD END
 
 if number_of_defines == 0:
 	print(red("No defines found! This is likely an error."))

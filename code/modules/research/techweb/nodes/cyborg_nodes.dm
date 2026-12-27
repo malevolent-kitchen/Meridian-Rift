@@ -119,7 +119,7 @@
 	description = "To slack even more."
 	prerequisite_nodes = list(/datum/techweb_node/borg_mining, /datum/techweb_node/parts_upg)
 	unlocked_designs = list(
-		///datum/design/borg_upgrade_rped, // NOVA EDIT REMOVAL: Added to starting modules.
+		///datum/design/borg_upgrade_rped, // @mod REMOVE - Added to starting modules.
 		/datum/design/borg_upgrade_engineeringomnitool,
 		/datum/design/borg_upgrade_engineering_app,
 		/datum/design/borg_upgrade_inducer,

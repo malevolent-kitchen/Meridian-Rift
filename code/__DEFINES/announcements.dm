@@ -9,4 +9,4 @@
 //Defines for newscaster news stations, the defined thing is what it'll be called in the Newscaster.
 #define NEWSCASTER_STATION_ANNOUNCEMENTS "Station Announcements"
 #define NEWSCASTER_SPACE_BETTING "SpaceBet"
-#define NEWSCASTER_SECTOR_ECONOMY "Sector Economy Report" //APHELION EDIT ADDITION - Economy reports to seperate channel
+#define NEWSCASTER_SECTOR_ECONOMY "Sector Economy Report" // @mod ADD - Economy reports to seperate channel

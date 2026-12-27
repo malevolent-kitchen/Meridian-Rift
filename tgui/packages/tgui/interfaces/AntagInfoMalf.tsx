@@ -4,7 +4,7 @@ import type { BooleanLike } from 'tgui-core/react';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
-import { Rules } from './AntagInfoRules'; // NOVA EDIT ADDITION
+import { Rules } from './AntagInfoRules'; // @mod ADD
 import {
   type Objective,
   ObjectivePrintout,
@@ -67,7 +67,7 @@ function IntroductionSection(props) {
               />
             }
           />
-          <Rules /* NOVA EDIT ADDITION */ />
+          <Rules /* @mod ADD */ />
         </Stack.Item>
       </Stack>
     </Section>
@@ -87,24 +87,24 @@ function FlavorSection(props) {
           mr={-0.8}
           mt={-0.5}
           icon="hammer"
-          /* // NOVA EDIT REMOVAL START: ORIGINAL TOOLTIP
+          /* // @mod REMOVE START - ORIGINAL TOOLTIP
           tooltip="
             This is a gameplay suggestion for bored ais.
             You don't have to follow it, unless you want some
             ideas for how to spend the round."
-          */ // NOVA EDIT REMOVAL END
-         // NOVA EDIT ADDITION START
+          */ // @mod REMOVE END
+         // @mod ADD START
           tooltip={`
               Please refer to the 'Antagonist Policy' section of the wiki
               if you have any questions.`}
           tooltipPosition="bottom-start"
-        // NOVA EDIT ADDITION END
-        /* // NOVA EDIT REMOVAL START: Remove button text to make it smaller, still has hammer icon
+        // @mod ADD END
+        /* // @mod REMOVE START - Remove button text to make it smaller, still has hammer icon
         >
           Policy
         </Button>
-       */ // NOVA EDIT REMOVAL END
-        /> // NOVA EDIT ADDITION
+       */ // @mod REMOVE END
+        /> // @mod ADD
       }
     >
       <Stack vertical fill>

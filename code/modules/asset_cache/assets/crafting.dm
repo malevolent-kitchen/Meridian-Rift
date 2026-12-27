@@ -32,7 +32,7 @@
 		var/datum/reagent/reagent = ingredient_typepath
 		preview_item = initial(reagent.default_container)
 		var/datum/glass_style/style = GLOB.glass_style_singletons[preview_item]?[reagent]
-		// APHELION EDIT ADDITION START - Many drinks inherit the same beer or reagent bottle.
+		// @mod ADD START - Many drinks inherit the same beer or reagent bottle.
 		var/generic_bottle = preview_item == /obj/item/reagent_containers/cup/glass/bottle/beer || preview_item == /obj/item/reagent_containers/cup/bottle
 		if(!style && generic_bottle && ispath(reagent, /datum/reagent/consumable))
 			var/datum/glass_style/drink = GLOB.glass_style_singletons[/obj/item/reagent_containers/cup/glass/drinkingglass][reagent]
@@ -42,7 +42,7 @@
 				style = drink
 			else
 				preview_item = /obj/item/reagent_containers/cup/bottle
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 		if(istype(style))
 			icon_file = style.icon
 			icon_state = style.icon_state
@@ -250,4 +250,4 @@
 	return GLOB.cooking_recipes_datums
 
 /datum/asset/json/crafting_recipes/cooking/get_corresponding_icon_sheet()
-	return get_asset_datum(/datum/asset/spritesheet_batched/crafting/cooking) // APHELION EDIT CHANGE - Cooking has its own component IDs. ORIGINAL: return get_asset_datum(/datum/asset/spritesheet_batched/crafting)
+	return get_asset_datum(/datum/asset/spritesheet_batched/crafting/cooking) // @mod WAS - Cooking has its own component IDs.: return get_asset_datum(/datum/asset/spritesheet_batched/crafting)

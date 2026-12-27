@@ -12,10 +12,10 @@
 			msg += "\"01000001 01001001\"."
 		if(TRACK_INFILTRATOR)
 			msg += "\"vasvygengbefuvc\"."
-		/// NOVA EDIT BEGIN
+		// @mod ADD START
 		if(TRACK_GOLDENEYE)
 			msg += "\"goldeneye_key\"."
-		/// NOVA EDIT END
+		// @mod ADD END
 		else
 			msg = "Its tracking indicator is blank."
 	. += msg

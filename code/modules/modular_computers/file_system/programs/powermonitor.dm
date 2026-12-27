@@ -15,7 +15,7 @@
 	program_icon = "plug"
 	detomatix_resistance = DETOMATIX_RESIST_MINOR
 
-	/* // APHELION EDIT REMOVAL START - POWER_MONITOR
+	/* // @mod REMOVE START - POWER_MONITOR
 	var/has_alert = 0
 	var/datum/weakref/attached_wire_ref
 	var/datum/weakref/local_apc_ref
@@ -23,13 +23,13 @@
 	var/record_size = 60
 	var/record_interval = 50
 	var/next_record = 0
-	*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
-	// APHELION EDIT ADDITION START - POWER_MONITOR
+	*/ // @mod REMOVE END - POWER_MONITOR
+	// @mod ADD START - POWER_MONITOR
 	/// Tracks which grid layout the open windows have received.
 	var/datum/power_monitor/grid = new
-	// APHELION EDIT ADDITION END - POWER_MONITOR
+	// @mod ADD END - POWER_MONITOR
 
-/* // APHELION EDIT REMOVAL START - POWER_MONITOR - Both consoles share the same meter and history.
+/* // @mod REMOVE START - POWER_MONITOR - Both consoles share the same meter and history.
 /datum/computer_file/program/power_monitor/on_start(mob/living/user)
 	. = ..(user)
 	search()
@@ -110,8 +110,8 @@
 				))
 
 	return data
-*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
-// APHELION EDIT ADDITION START - POWER_MONITOR
+*/ // @mod REMOVE END - POWER_MONITOR
+// @mod ADD START - POWER_MONITOR
 /datum/computer_file/program/power_monitor/process_tick(seconds_per_tick)
 	grid.update_grid(computer, computer.active_program == src)
 
@@ -120,4 +120,4 @@
 
 /datum/computer_file/program/power_monitor/ui_static_data(mob/user)
 	return grid.layout(computer)
-// APHELION EDIT ADDITION END - POWER_MONITOR
+// @mod ADD END - POWER_MONITOR

@@ -256,7 +256,7 @@
 		reagents.expose(target, TOUCH, splash_multiplier)
 		if(turf_splash_multiplier > 0)
 			reagents.expose(target_turf, TOUCH, turf_splash_multiplier) // 1 - splash_multiplier because it's what didn't hit the target
-			add_liquid_from_reagents(target_turf, reagents, reagent_multiplier = (1 - turf_splash_multiplier)) // NOVA EDIT ADDITION - liquid spills (molotov buff) (huge) // APHELION EDIT CHANGE - PROC_TABLE - ORIGINAL: target_turf.add_liquid_from_reagents(reagents, reagent_multiplier = (1 - turf_splash_multiplier)) // NOVA EDIT ADDITION - liquid spills (molotov buff) (huge)
+			add_liquid_from_reagents(target_turf, reagents, reagent_multiplier = (1 - turf_splash_multiplier)) // @mod WAS - PROC_TABLE - liquid spills (molotov buff) (huge): target_turf.add_liquid_from_reagents(reagents, reagent_multiplier = (1 - turf_splash_multiplier)) // NOVA EDIT ADDITION - liquid spills (molotov buff) (huge)
 
 	else if(bartender_check(target, splasher) && was_thrown)
 		visible_message(span_notice("[src] lands onto \the [target] without spilling a single drop."))
@@ -264,10 +264,10 @@
 
 	else
 		if(isturf(target) && length(reagents.reagent_list) && splasher)
-			//NOVA EDIT CHANGE START - liquid spills on non-mobs
+			// @mod ADD START - liquid spills on non-mobs
 			if(can_liquid_spill_on_hit(target))
 				add_liquid_from_reagents(target, reagents, thrown_from = src, thrown_to = target)
-			// NOVA EDIT CHANGE END
+			// @mod ADD END
 			log_combat(splasher, target, "splashed [english_list(reagents.reagent_list)]", src, "in [AREACOORD(target)] [was_thrown ? "(thrown)" : ""]")
 			message_admins("[ADMIN_LOOKUPFLW(splasher)] splashed (thrown) [english_list(reagents.reagent_list)] on [target] in [ADMIN_VERBOSEJMP(target)].")
 		visible_message(span_notice("[src] spills its contents all over [target]."))
@@ -360,10 +360,10 @@
 	. += filling
 
 /obj/item/reagent_containers/proc/reagent_container_sound_chain(filled_sound, empty_sound, target, volume)
-	// APHELION EDIT ADDITION START
+	// @mod ADD START
 	if(!reagents)
 		return FALSE
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	if(reagents.total_volume <= round((reagents.maximum_volume * 0.2), 1))
 		if(empty_sound)
 			playsound(target, empty_sound, volume, vary = sound_vary, ignore_walls = FALSE)

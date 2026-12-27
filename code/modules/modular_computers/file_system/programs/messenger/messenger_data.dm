@@ -135,18 +135,18 @@ GLOBAL_LIST_EMPTY_TYPED(pda_messengers_by_name, /datum/computer_file/program/mes
 	var/everyone
 	/// The station time at which this message was made.
 	var/timestamp
-	// NOVA EDIT ADDITION BEGIN
+	// @mod ADD START
 	/// Whether or not the message is hidden from ghostchat, for when you text about embarrassing stuff
 	var/subtle
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
-/datum/pda_message/New(message, outgoing, timestamp, photo_name = null, everyone = FALSE, subtle) // NOVA ADDITION - ORIGINAL: /datum/pda_message/New(message, outgoing, timestamp, photo_name = null, everyone = FALSE)
+/datum/pda_message/New(message, outgoing, timestamp, photo_name = null, everyone = FALSE, subtle) // @mod WAS: /datum/pda_message/New(message, outgoing, timestamp, photo_name = null, everyone = FALSE)
 	src.message = message
 	src.outgoing = outgoing
 	src.timestamp = timestamp
 	src.photo_name = photo_name
 	src.everyone = everyone
-	src.subtle = subtle // NOVA EDIT ADDITION
+	src.subtle = subtle // @mod ADD
 
 /// Returns an associative list of the message's data, used for ui_data calls.
 /datum/pda_message/proc/get_ui_data(mob/user)
@@ -156,5 +156,5 @@ GLOBAL_LIST_EMPTY_TYPED(pda_messengers_by_name, /datum/computer_file/program/mes
 	data["photo_path"] = photo_name ? SSassets.transport.get_asset_url(photo_name) : null
 	data["everyone"] = everyone
 	data["timestamp"] = timestamp
-	data["subtle"] = subtle // NOVA EDIT ADDITION
+	data["subtle"] = subtle // @mod ADD
 	return data

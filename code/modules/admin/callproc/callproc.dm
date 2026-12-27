@@ -130,8 +130,8 @@ ADMIN_VERB(advanced_proc_call, R_DEBUG, "Advanced ProcCall", "Call a proc on any
 	var/proctype = ("verb" in proclist) ? "verb" :"proc"
 
 	if(targetselected)
-		procname = SOURCE_PROC_NAME(procname) // APHELION EDIT ADDITION - PROC_OPTIMIZATIONS
-		if(!_hascall(target, procname)) // APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: if(!hascall(target, procname))
+		procname = SOURCE_PROC_NAME(procname) // @mod ADD - PROC_OPTIMIZATIONS
+		if(!_hascall(target, procname)) // @mod WAS - PROC_OPTIMIZATIONS: if(!hascall(target, procname))
 			to_chat(usr, span_warning("Error: callproc(): type [target.type] has no [proctype] named [procpath]."), confidential = TRUE)
 			return
 	else
@@ -179,7 +179,7 @@ GLOBAL_PROTECT(LastAdminCalledTarget)
 GLOBAL_VAR(LastAdminCalledProc)
 GLOBAL_PROTECT(LastAdminCalledProc)
 
-// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+// @mod ADD START - PROC_OPTIMIZATIONS
 #ifdef DEPLOY_PROC_OPTIMIZATIONS
 /proc/deployment_proc_name(procname, reverse = FALSE)
 	if(!istext(procname))
@@ -203,10 +203,10 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 	return owners[compiled]
 #endif
 
-// APHELION EDIT ADDITION END
+// @mod ADD END
 /// Wrapper for proccalls where the datum is flagged as vareditted
 /proc/WrapAdminProcCall(datum/target, procname, list/arguments)
-	// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+	// @mod ADD START - PROC_OPTIMIZATIONS
 	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	if(target != GLOBAL_PROC)
 		procname = SOURCE_PROC_NAME(procname)
@@ -214,7 +214,7 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 		// A direct global call skips CanProcCall on the original object.
 		return
 	#endif
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	if(target && procname == "Del")
 		to_chat(usr, "Calling Del() is not allowed", confidential = TRUE)
 		return
@@ -254,13 +254,13 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 	if(target == GLOBAL_PROC)
 		return call("/proc/[procname]")(arglist(arguments))
 	else if(target != world)
-		// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+		// @mod ADD START - PROC_OPTIMIZATIONS
 		#ifdef DEPLOY_PROC_OPTIMIZATIONS
 		if(istext(procname) && findtextEx(procname, "_"))
 			procname = COMPILED_PROC_NAME(procname)
 		CALL_MOVED_METHOD(target, procname, arguments)
 		#endif
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 		return call(target, procname)(arglist(arguments))
 	else
 		log_admin("[key_name(usr)] attempted to call world/proc/[procname] with arguments: [english_list(arguments)]")
@@ -277,8 +277,8 @@ ADMIN_VERB_ONLY_CONTEXT_MENU(call_proc_datum, R_DEBUG, "Atom ProcCall", /datum)
 	var/procname = input(user, "Proc name, eg: fake_blood","Proc:", null) as text|null
 	if(!procname)
 		return
-	procname = SOURCE_PROC_NAME(procname) // APHELION EDIT ADDITION - PROC_OPTIMIZATIONS
-	if(!_hascall(thing, procname)) // APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: if(!hascall(thing, procname))
+	procname = SOURCE_PROC_NAME(procname) // @mod ADD - PROC_OPTIMIZATIONS
+	if(!_hascall(thing, procname)) // @mod WAS - PROC_OPTIMIZATIONS: if(!hascall(thing, procname))
 		to_chat(user, "<font color='red'>Error: callproc_datum(): type [thing.type] has no proc named [procname].</font>", confidential = TRUE)
 		return
 	var/list/lst = user.get_callproc_args()

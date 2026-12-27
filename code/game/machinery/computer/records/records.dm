@@ -76,7 +76,7 @@
 
 		if("purge_records")
 			// Don't let people off station futz with the station network.
-			//NOVA EDIT BEGIN: disable record purging/expunging to stop people messing around with the AI effortlessly
+			// @mod ADD START - disable record purging/expunging to stop people messing around with the AI effortlessly
 			balloon_alert(usr, "access denied!")
 			return TRUE
 			/*
@@ -100,7 +100,7 @@
 
 			return TRUE
 			*/
-			//NOVA EDIT END
+			// @mod ADD END
 
 		if("view_record")
 			if(!target)

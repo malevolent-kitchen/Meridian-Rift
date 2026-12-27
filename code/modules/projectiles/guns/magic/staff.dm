@@ -200,7 +200,7 @@
 		/obj/projectile/magic/arcane_barrage,
 		/obj/projectile/magic/babel,
 		/obj/projectile/magic/bounty,
-		///obj/projectile/magic/change, //NOVA EDIT REMOVAL
+		///obj/projectile/magic/change, // @mod REMOVE
 		/obj/projectile/magic/death,
 		/obj/projectile/magic/door,
 		/obj/projectile/magic/fetch,

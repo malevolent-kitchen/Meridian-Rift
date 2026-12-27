@@ -15,7 +15,7 @@ INITIALIZE_IMMEDIATE(/obj/modular_map_root)
 
 /obj/modular_map_root/Initialize(mapload)
 	. = ..()
-	SSautomapper.register_modular_map_load() // NOVA EDIT ADDITION - our load hasn't started yet, so register before it can possibly finish
+	SSautomapper.register_modular_map_load() // @mod ADD - our load hasn't started yet, so register before it can possibly finish
 	// Bake the static base map; runtime module loading invalidates the affected navmap turfs.
 	#ifdef NAVMAP_BAKE_GENERATION
 	return

@@ -148,8 +148,13 @@
 		var/target_z = 0
 		var/turf/placed_turf //Where the ruin ended up if we succeeded
 		outer:
-			// APHELION EDIT CHANGE - BYOND 516.1692 rejects continue outer on a labeled while loop.
+			/* // @mod REMOVE START
+			while(placement_tries > 0)
+				placement_tries--
+			*/ // @mod REMOVE END
+			// @mod ADD START - BYOND 516.1692 rejects continue outer on a labeled while loop.
 			for(var/attempt in 1 to placement_tries)
+			// @mod ADD END
 				target_z = pick(z_levels)
 				if(forced_z)
 					target_z = forced_z

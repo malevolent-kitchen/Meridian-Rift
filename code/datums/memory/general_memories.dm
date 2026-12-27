@@ -629,19 +629,32 @@
 	// Antagonist - The supermatter
 
 /datum/memory/witness_supermatter_dusting/get_names()
-	return list("[protagonist_name] being blasted away by the [antagonist_name].") // NOVA EDIT CHANGE - ORIGINAL: return list("The dusting of [protagonist_name] by the [antagonist_name].")
+	return list("[protagonist_name] being blasted away by the [antagonist_name].") // @mod WAS: return list("The dusting of [protagonist_name] by the [antagonist_name].")
 
 /datum/memory/witness_supermatter_dusting/get_starts()
 	return list(
-		"[protagonist_name] glowing white-hot after touching the [antagonist_name] before vanishing in a flash of heat", // NOVA EDIT CHANGE - ORIGINAL: "[protagonist_name] turning into a pile of bones after touching the [antagonist_name]",
-		"The [antagonist_name] blasting [protagonist_name] away in a flash of heat", // NOVA EDIT CHANGE - ORIGINAL: "The [antagonist_name] turning [protagonist_name] into ash",
-		"[protagonist_name] getting thrown away after they got too close to the [antagonist_name]", // NOVA EDIT CHANGE - ORIGINAL: "The dusting of [protagonist_name] after they got too close to the [antagonist_name]",
+		/* // @mod REMOVE START
+		"[protagonist_name] turning into a pile of bones after touching the [antagonist_name]",
+		"The [antagonist_name] turning [protagonist_name] into ash",
+		"The dusting of [protagonist_name] after they got too close to the [antagonist_name]",
+		*/ // @mod REMOVE END
+		// @mod ADD START
+		"[protagonist_name] glowing white-hot after touching the [antagonist_name] before vanishing in a flash of heat",
+		"The [antagonist_name] blasting [protagonist_name] away in a flash of heat",
+		"[protagonist_name] getting thrown away after they got too close to the [antagonist_name]",
+		// @mod ADD END
 	)
 
 /datum/memory/witness_supermatter_dusting/get_moods()
 	return list(
-		"[protagonist_name] [mood_verb] as they vanished in a wash of heat.", // NOVA EDIT CHANGE - ORIGINAL: "[protagonist_name] [mood_verb] as they faded way.",
-		"[protagonist_name] [mood_verb] as they were hurled away.", // NOVA EDIT CHANGE - ORIGINAL: "[protagonist_name] [mood_verb] as they are reduced to atoms.",
+		/* // @mod REMOVE START
+		"[protagonist_name] [mood_verb] as they faded way.",
+		"[protagonist_name] [mood_verb] as they are reduced to atoms.",
+		*/ // @mod REMOVE END
+		// @mod ADD START
+		"[protagonist_name] [mood_verb] as they vanished in a wash of heat.",
+		"[protagonist_name] [mood_verb] as they were hurled away.",
+		// @mod ADD END
 	)
 
 /// Played cards with another person.

@@ -24,7 +24,7 @@ if [ -d ".git" ]; then
   mkdir -p $1/.git/logs
   cp -r .git/logs/* $1/.git/logs/
 fi
-# NOVA EDIT ADDITION START - Get all the .dmis and json configs from modular_nova
+# @mod ADD START - Get all the .dmis and json configs from modular_nova
 mkdir -p \
 		$1/modular_nova \
 		$1/modular_nova/modules/GAGS/json_configs \
@@ -33,14 +33,14 @@ mkdir -p \
 find modular_nova/ -name \*.dmi -exec cp --parents {} $1 \;
 find modular_nova/modules/GAGS/json_configs -name \*.json -exec cp --parents {} $1 \;
 find modular_nova/modules/GAGS/nsfw/json_configs -name \*.json -exec cp --parents {} $1 \;
-# NOVA EDIT ADDITION END
+# @mod ADD END
 
-# APHELION EDIT ADDITION START - Include Aphelion runtime icon assets
+# @mod ADD START - Include Aphelion runtime icon assets
 mkdir -p $1/modular_aphelion
 find modular_aphelion/ -name \*.dmi -exec cp --parents {} $1 \;
 find modular_aphelion/ -name \*.json -exec cp --parents {} $1 \;
 
-# APHELION EDIT ADDITION END
+# @mod ADD END
 cp tgstation.dmb tgstation.rsc $1/
 cp -r _maps/* $1/_maps/
 cp -r build/behavior_trees/* $1/build/behavior_trees/

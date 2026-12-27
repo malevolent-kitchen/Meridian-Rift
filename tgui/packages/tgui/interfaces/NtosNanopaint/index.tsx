@@ -12,10 +12,10 @@ import {
 } from '../common/SpriteEditor/Types/types';
 import { NanopaintConfirmDialog } from './dialogs/NanopaintConfirmDialog';
 import { NanopaintErrorDialog } from './dialogs/NanopaintErrorDialog';
-import { NanopaintGalleryDialog } from './dialogs/NanopaintGalleryDialog'; // APHELION EDIT ADDITION - Art Galaxy.
-import { NanopaintGalleryOpenDialog } from './dialogs/NanopaintGalleryOpenDialog'; // APHELION EDIT ADDITION - Art Galaxy.
+import { NanopaintGalleryDialog } from './dialogs/NanopaintGalleryDialog'; // @mod ADD - Art Galaxy.
+import { NanopaintGalleryOpenDialog } from './dialogs/NanopaintGalleryOpenDialog'; // @mod ADD - Art Galaxy.
 import { NanopaintNewDialog } from './dialogs/NanopaintNewDialog';
-import { NanopaintResizeDialog } from './dialogs/NanopaintResizeDialog'; // APHELION EDIT ADDITION - Canvas Size.
+import { NanopaintResizeDialog } from './dialogs/NanopaintResizeDialog'; // @mod ADD - Canvas Size.
 import { NanopaintSelectDialog } from './dialogs/NanopaintSelectDialog';
 import { NanopaintMenuBar } from './NanopaintMenuBar';
 import type { NanopaintData } from './types';
@@ -38,8 +38,8 @@ export const NtosNanopaint = (props) => {
     maxSize,
     dialog,
     diskInserted,
-    galleryBusy, // APHELION EDIT ADDITION - Art Galaxy.
-    galleryFiles, // APHELION EDIT ADDITION - Art Galaxy.
+    galleryBusy, // @mod ADD - Art Galaxy.
+    galleryFiles, // @mod ADD - Art Galaxy.
   } = data;
 
   const hasEditorData = isWorkspaceOpen(workspaceOpen, editorData);
@@ -100,7 +100,7 @@ export const NtosNanopaint = (props) => {
       dialogNode = <NanopaintErrorDialog message={message} />;
       break;
     }
-    // APHELION EDIT ADDITION START - Art Galaxy.
+    // @mod ADD START - Art Galaxy.
     case 'gallery': {
       const { type, ...galleryProps } = dialog;
       dialogNode = <NanopaintGalleryDialog {...galleryProps} />;
@@ -124,7 +124,7 @@ export const NtosNanopaint = (props) => {
       );
       break;
     }
-    // APHELION EDIT ADDITION END
+    // @mod ADD END
   }
 
   SpriteEditor.syncBackend(onSelectServerColor, serverSelectedColor);
@@ -139,7 +139,7 @@ export const NtosNanopaint = (props) => {
               undoHistory={undoStack}
               redoHistory={redoStack}
               workspaceOpen={workspaceOpen}
-              galleryBusy={galleryBusy} // APHELION EDIT ADDITION - Art Galaxy.
+              galleryBusy={galleryBusy} // @mod ADD - Art Galaxy.
               zoom={zoom}
               maxZoom={20}
               minZoom={1}

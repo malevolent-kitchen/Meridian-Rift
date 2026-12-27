@@ -65,7 +65,7 @@
 				damage_dealt = actual_hit.get_damage() - delta // Unfortunately bodypart receive_damage doesn't return damage dealt so we do it manually
 			else
 				damage_dealt = -1 * adjust_brute_loss(damage_amount, forced = (damage_flags & DAMAGE_FORCED))
-			INVOKE_ASYNC(src, TYPE_PROC_REF(/mob/living, adjust_pain), damage_amount) // NOVA EDIT ADDITION - ERP Pain
+			INVOKE_ASYNC(src, TYPE_PROC_REF(/mob/living, adjust_pain), damage_amount) // @mod ADD - ERP Pain
 		if(BURN)
 			if(isbodypart(def_zone))
 				var/obj/item/bodypart/actual_hit = def_zone
@@ -85,7 +85,7 @@
 				damage_dealt = actual_hit.get_damage() - delta // See above
 			else
 				damage_dealt = -1 * adjust_fire_loss(damage_amount, forced = (damage_flags & DAMAGE_FORCED))
-			INVOKE_ASYNC(src, TYPE_PROC_REF(/mob/living, adjust_pain), damage_amount) // NOVA EDIT ADDITION - ERP Pain
+			INVOKE_ASYNC(src, TYPE_PROC_REF(/mob/living, adjust_pain), damage_amount) // @mod ADD - ERP Pain
 		if(TOX)
 			damage_dealt = -1 * adjust_tox_loss(damage_amount, forced = (damage_flags & DAMAGE_FORCED))
 		if(OXY)
@@ -311,7 +311,7 @@
 	return oxyloss
 
 /mob/living/proc/can_adjust_oxy_loss(amount, forced, required_biotype)
-	if(!forced && (HAS_TRAIT(src, TRAIT_GODMODE) || HAS_TRAIT(src, TRAIT_OXYIMMUNE))) // NOVA EDIT CHANGE - ORIGINAL: if(!forced && HAS_TRAIT(src, TRAIT_GODMODE))
+	if(!forced && (HAS_TRAIT(src, TRAIT_GODMODE) || HAS_TRAIT(src, TRAIT_OXYIMMUNE))) // @mod WAS: if(!forced && HAS_TRAIT(src, TRAIT_GODMODE))
 		return FALSE
 	if(SEND_SIGNAL(src, COMSIG_LIVING_ADJUST_OXY_DAMAGE, OXY, amount, forced) & COMPONENT_IGNORE_CHANGE)
 		return FALSE

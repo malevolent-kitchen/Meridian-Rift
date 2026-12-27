@@ -59,10 +59,10 @@
 	. = ..()
 	robot = loc
 	if(!istype(robot))
-		// NOVA EDIT ADDITION START - Disguise picker needs to be able to temporarily spawn models, to copy their appearance. No modules needed
+		// @mod ADD START - Disguise picker needs to be able to temporarily spawn models, to copy their appearance. No modules needed
 		if(isnull(robot))
 			return
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 		stack_trace("Robot model ([src]) initialized outside of a robot at [AREACOORD(robot)]! \
 			This should never happen, make sure this item is not map-placed.")
 		return INITIALIZE_HINT_QDEL
@@ -183,11 +183,11 @@
 			if(!gun.chambered)
 				. = TRUE
 				gun.recharge_newshot() //try to reload a new shot.
-		/// NOVA EDIT START - Cargo borgs
+		// @mod ADD START - Cargo borgs
 		else if(istype(module, /obj/item/hand_labeler/cyborg))
 			var/obj/item/hand_labeler/cyborg/labeler = module
 			labeler.labels_left = 30
-		/// NOVA EDIT END
+		// @mod ADD END
 
 	if(cyborg.toner < cyborg.tonermax)
 		. = TRUE
@@ -247,12 +247,12 @@
 	if(!new_model.be_transformed_to(src, forced))
 		qdel(new_model)
 		return
-	new_model.cyborg_resolve_installed_skin() // APHELION EDIT ADDITION - CYBORG_CUSTOMIZATION
+	new_model.cyborg_resolve_installed_skin() // @mod ADD - CYBORG_CUSTOMIZATION
 	cyborg.drop_all_held_items()
 	cyborg.model = new_model
 	cyborg.update_module_innate()
 	new_model.rebuild_modules()
-	cyborg.radio?.recalculateChannels() // NOVA EDIT CHANGE - ORIGINAL: cyborg.radio.recalculateChannels()
+	cyborg.radio?.recalculateChannels() // @mod WAS: cyborg.radio.recalculateChannels()
 	cyborg.set_modularInterface_theme()
 	cyborg.diag_hud_set_health()
 	cyborg.diag_hud_set_status()
@@ -260,10 +260,10 @@
 	cyborg.diag_hud_set_aishell()
 	log_silicon("CYBORG: [key_name(cyborg)] has transformed into the [new_model] model.")
 
-	//NOVA EDIT ADDITION BEGIN - ALTBORGS - Old check for 'dogborg' var no longer necessary, refactored into model_features instead.
+	// @mod ADD START - ALTBORGS - Old check for 'dogborg' var no longer necessary, refactored into model_features instead.
 	new_model.update_quadborg()
 	new_model.update_tallborg()
-	//NOVA EDIT ADDITION END
+	// @mod ADD END
 	if(transform)
 		INVOKE_ASYNC(new_model, PROC_REF(do_transform_animation))
 	qdel(src)
@@ -279,27 +279,27 @@
 		for(var/skin in borg_skins)
 			var/list/details = borg_skins[skin]
 			reskin_icons[skin] = image(icon = details[SKIN_ICON] || 'icons/mob/silicon/robots.dmi', icon_state = details[SKIN_ICON_STATE])
-			//NOVA EDIT ADDITION BEGIN - ALTBORGS
+			// @mod ADD START - ALTBORGS
 			if (!isnull(details[SKIN_FEATURES]))
 				if (TRAIT_R_WIDE in details[SKIN_FEATURES])
 					var/image/reskin = reskin_icons[skin]
 					reskin.pixel_x -= 16
-			// NOVA EDIT ADDITION END
+			// @mod ADD END
 		var/borg_skin = show_radial_menu(cyborg, cyborg, reskin_icons, custom_check = CALLBACK(src, PROC_REF(check_menu), cyborg, old_model), radius = 38, require_near = TRUE)
 		if(!borg_skin)
 			return FALSE
 		var/list/details = borg_skins[borg_skin]
-		// NOVA EDIT ADDITION START
+		// @mod ADD START
 		if(cyborg.hasExpanded && (((TRAIT_R_WIDE in details[SKIN_FEATURES]) && (TRAIT_R_WIDE in model_features)) || ((TRAIT_R_TALL in details[SKIN_FEATURES]) && (TRAIT_R_TALL in model_features))))
 			to_chat(cyborg, span_warning("You can't make yourself into a larger frame when you've already used an expander!"))
 			return FALSE
 		cyborg_customization_skin = borg_skin
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 		if(!isnull(details[SKIN_ICON_STATE]))
 			cyborg_base_icon = details[SKIN_ICON_STATE]
 		if(!isnull(details[SKIN_ICON]))
 			cyborg.icon = details[SKIN_ICON]
-			cyborg_icon_override = details[SKIN_ICON] // NOVA EDIT ADDITION
+			cyborg_icon_override = details[SKIN_ICON] // @mod ADD
 		if(!isnull(details[SKIN_PIXEL_X]))
 			cyborg.base_pixel_x = details[SKIN_PIXEL_X]
 		if(!isnull(details[SKIN_PIXEL_Y]))
@@ -310,10 +310,10 @@
 			hat_offset = details[SKIN_HAT_OFFSET]
 		if(!isnull(details[SKIN_TRAITS]))
 			model_traits += details[SKIN_TRAITS]
-		//NOVA EDIT ADDITION
+		// @mod ADD START
 		if(!isnull(details[SKIN_FEATURES]))
 			model_features += details[SKIN_FEATURES]
-		//NOVA EDIT END
+		// @mod ADD END
 	for(var/i in old_model.added_modules)
 		added_modules += i
 		old_model.added_modules -= i
@@ -421,12 +421,14 @@
 		/obj/item/extinguisher,
 		/obj/item/weldingtool/largetank/cyborg,
 		/obj/item/borg/cyborg_omnitool/engineering,
-		/obj/item/multitool/cyborg, // NOVA EDIT CHANGE - Keep multiool here for quicker access - ORIGINAL: obj/item/borg/cyborg_omnitool/engineering,
-		/obj/item/crowbar/cyborg/power, // NOVA EDIT ADDITION
-		/obj/item/screwdriver/cyborg/power, // NOVA EDIT ADDITION
+		/obj/item/multitool/cyborg, // @mod WAS - Keep multiool here for quicker access: /obj/item/borg/cyborg_omnitool/engineering,
+		// @mod ADD START
+		/obj/item/crowbar/cyborg/power,
+		/obj/item/screwdriver/cyborg/power,
+		// @mod ADD END
 		/obj/item/t_scanner,
 		/obj/item/analyzer,
-		/obj/item/holosign_creator/atmos, // NOVA EDIT ADDITION - Adds Holofans to engineering borgos
+		/obj/item/holosign_creator/atmos, // @mod ADD - Adds Holofans to engineering borgos
 		/obj/item/assembly/signaler/cyborg,
 		/obj/item/blueprints/cyborg,
 		/obj/item/electroadaptive_pseudocircuit,
@@ -434,10 +436,10 @@
 		/obj/item/stack/sheet/glass,
 		/obj/item/borg/apparatus/sheet_manipulator,
 		/obj/item/stack/rods/cyborg,
-		/obj/item/lightreplacer, // NOVA EDIT ADDITION - Surprised Engie borgs don't get these
+		/obj/item/lightreplacer, // @mod ADD - Surprised Engie borgs don't get these
 		/obj/item/construction/rtd/borg,
-		/obj/item/storage/part_replacer, // NOVA EDIT ADDITION - Borgs start with a basic RPD.
-		/obj/item/borg/apparatus/engineering, // NOVA EDIT ADDITION - Borgs start with one gripper, upgrade adds a second like mediborg beakers
+		/obj/item/storage/part_replacer, // @mod ADD - Borgs start with a basic RPD.
+		/obj/item/borg/apparatus/engineering, // @mod ADD - Borgs start with one gripper, upgrade adds a second like mediborg beakers
 		/obj/item/stack/cable_coil,
 		/obj/item/airlock_painter/decal/cyborg,
 	)
@@ -860,8 +862,14 @@
 
 /obj/item/robot_model/peacekeeper/do_transform_animation()
 	..()
+	/* // @mod REMOVE START
+	to_chat(loc, span_userdanger("Under ASIMOV, you are an enforcer of the PEACE and preventer of HUMAN HARM. \
+	You are not a security member and you are expected to follow orders and prevent harm above all else. Space law means nothing to you."))
+	*/ // @mod REMOVE END
+	// @mod ADD START - Changes 1st sentence verbiage off ASIMOV/HUMAN Focus
 	to_chat(loc, span_userdanger("Under Safeguard, you are an enforcer of the PEACE and preventer of HARM. \
-		You are not a security member and you are expected to follow orders and prevent harm above all else. Space law means nothing to you.")) // NOVA EDIT CHANGE - Changes 1st sentence verbiage off ASIMOV/HUMAN Focus - ORIGINAL: "Under ASIMOV, you are an enforcer of the PEACE and preventer of HUMAN HARM."
+		You are not a security member and you are expected to follow orders and prevent harm above all else. Space law means nothing to you."))
+	// @mod ADD END
 
 /obj/item/robot_model/security
 	name = "Security"
@@ -903,23 +911,23 @@
 	name = "Service"
 	basic_modules = list(
 		/obj/item/assembly/flash/cyborg,
-		//obj/item/reagent_containers/borghypo/borgshaker, // NOVA EDIT REMOVAL - SPECIFIC SHAKERS
-		//NOVA EDIT ADDITION START
+		// /obj/item/reagent_containers/borghypo/borgshaker, // @mod REMOVE - SPECIFIC SHAKERS
+		// @mod ADD START
 		/obj/item/reagent_containers/borghypo/borgshaker/specific/alcohol,
 		/obj/item/reagent_containers/borghypo/borgshaker/specific/soda,
 		/obj/item/reagent_containers/borghypo/borgshaker/specific/juice,
 		/obj/item/reagent_containers/borghypo/borgshaker/specific/misc,
-		//NOVA EDIT ADDITION END
+		// @mod ADD END
 		/obj/item/borg/apparatus/beaker/service,
-		/obj/item/borg/apparatus/beaker, // NOVA EDIT ADDITION - Allows the pickup of different beakers for easier drink mixing
+		/obj/item/borg/apparatus/beaker, // @mod ADD - Allows the pickup of different beakers for easier drink mixing
 		/obj/item/reagent_containers/cup/beaker/large, //I know a shaker is more appropiate but this is for ease of identification
-		//obj/item/reagent_containers/condiment/enzyme, // NOVA EDIT REMOVAL - Borg shaker has it
+		// /obj/item/reagent_containers/condiment/enzyme, // @mod REMOVE - Borg shaker has it
 		/obj/item/reagent_containers/dropper,
-		/obj/item/reagent_containers/syringe, //NOVA EDIT ADDITION
+		/obj/item/reagent_containers/syringe, // @mod ADD
 		/obj/item/rsf,
 		/obj/item/storage/bag/tray,
-		/obj/item/storage/bag/tray, // NOVA EDIT ADDITION: Adds second tray
-		/obj/item/cooking/cyborg/power, //NOVA EDIT ADDITION
+		/obj/item/storage/bag/tray, // @mod ADD - Adds second tray
+		/obj/item/cooking/cyborg/power, // @mod ADD
 		/obj/item/pen,
 		/obj/item/toy/crayon/spraycan/borg,
 		/obj/item/extinguisher/mini,

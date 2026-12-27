@@ -36,22 +36,28 @@
 
 	var/mob/living/user = usr
 
-	// NOVA EDIT ADDITION START
+	// @mod ADD START
 	var/obj/item/modular_computer/pda/contractor/uplink_computer = computer
 	if(!istype(uplink_computer))
 		return
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 	switch(action)
 		if("PRG_contract-accept")
 			var/contract_id = text2num(params["contract_id"])
-			uplink_computer.opfor_data.contractor_hub.assigned_contracts[contract_id].status = CONTRACT_STATUS_ACTIVE // NOVA EDIT CHANGE - ORIGINAL: traitor_data.uplink_handler.contractor_hub.assigned_contracts[contract_id].status = CONTRACT_STATUS_ACTIVE
-			uplink_computer.opfor_data.contractor_hub.current_contract = uplink_computer.opfor_data.contractor_hub.assigned_contracts[contract_id] // NOVA EDIT CHANGE - ORIGINAL: traitor_data.uplink_handler.contractor_hub.current_contract
+			/* // @mod REMOVE START
+			traitor_data.uplink_handler.contractor_hub.assigned_contracts[contract_id].status = CONTRACT_STATUS_ACTIVE
+			traitor_data.uplink_handler.contractor_hub.current_contract = traitor_data.uplink_handler.contractor_hub.assigned_contracts[contract_id]
+			*/ // @mod REMOVE END
+			// @mod ADD START
+			uplink_computer.opfor_data.contractor_hub.assigned_contracts[contract_id].status = CONTRACT_STATUS_ACTIVE
+			uplink_computer.opfor_data.contractor_hub.current_contract = uplink_computer.opfor_data.contractor_hub.assigned_contracts[contract_id]
+			// @mod ADD END
 			program_open_overlay = "contractor-contract"
 			return TRUE
 
 		if("PRG_login")
-			/* NOVA EDIT REMOVAL START
+			/* // @mod REMOVE START
 			var/datum/antagonist/traitor/traitor_user = user.mind.has_antag_datum(/datum/antagonist/traitor)
 			if(!traitor_user)
 				error = "UNAUTHORIZED USER"
@@ -63,8 +69,8 @@
 				traitor_data.uplink_handler.contractor_hub.create_contracts(traitor_user.owner)
 				user.playsound_local(user, 'sound/music/antag/contractstartup.ogg', 100, FALSE)
 				program_open_overlay = "contractor-contractlist"
-			NOVA EDIT REMOVAL END */
-			// NOVA EDIT ADDITION START
+			*/ // @mod REMOVE END
+			// @mod ADD START
 			if(!user.mind.opposing_force)
 				var/datum/opposing_force/opposing_force = new(user.mind)
 				user.mind.opposing_force = opposing_force
@@ -87,14 +93,20 @@
 
 				program_open_overlay = "contractor-contractlist"
 				assigned = TRUE
-			// NOVA EDIT ADDITION END
+			// @mod ADD END
 			return TRUE
 
 		if("PRG_call_extraction")
-			if (uplink_computer.opfor_data.contractor_hub.current_contract.status != CONTRACT_STATUS_EXTRACTING) // NOVA EDIT CHANGE - ORIGINAL: if (traitor_data.uplink_handler.contractor_hub.current_contract.status != CONTRACT_STATUS_EXTRACTING)
-				if (uplink_computer.opfor_data.contractor_hub.current_contract.handle_extraction(user)) // NOVA EDIT CHANGE - ORIGINAL: if (traitor_data.uplink_handler.contractor_hub.current_contract.handle_extraction(user))
+			/* // @mod REMOVE START
+			if (traitor_data.uplink_handler.contractor_hub.current_contract.status != CONTRACT_STATUS_EXTRACTING)
+				if (traitor_data.uplink_handler.contractor_hub.current_contract.handle_extraction(user))
+			*/ // @mod REMOVE END
+			// @mod ADD START
+			if (uplink_computer.opfor_data.contractor_hub.current_contract.status != CONTRACT_STATUS_EXTRACTING)
+				if (uplink_computer.opfor_data.contractor_hub.current_contract.handle_extraction(user))
+			// @mod ADD END
 					user.playsound_local(user, 'sound/effects/confirmdropoff.ogg', 100, TRUE)
-					uplink_computer.opfor_data.contractor_hub.current_contract.status = CONTRACT_STATUS_EXTRACTING // NOVA EDIT CHANGE - ORIGINAL: traitor_data.uplink_handler.contractor_hub.current_contract.status = CONTRACT_STATUS_EXTRACTING
+					uplink_computer.opfor_data.contractor_hub.current_contract.status = CONTRACT_STATUS_EXTRACTING // @mod WAS: traitor_data.uplink_handler.contractor_hub.current_contract.status = CONTRACT_STATUS_EXTRACTING
 
 					program_open_overlay = "contractor-extracted"
 				else
@@ -106,7 +118,7 @@
 
 			return TRUE
 		if("PRG_contract_abort")
-			var/datum/contractor_hub/hub = uplink_computer.opfor_data.contractor_hub // NOVA EDIT CHANGE - ORIGINAL: var/datum/contractor_hub/hub = traitor_data.uplink_handler.contractor_hub
+			var/datum/contractor_hub/hub = uplink_computer.opfor_data.contractor_hub // @mod WAS: var/datum/contractor_hub/hub = traitor_data.uplink_handler.contractor_hub
 			hub.abort_contract(hub.current_contract)
 
 
@@ -114,8 +126,14 @@
 
 			return TRUE
 		if("PRG_redeem_TC")
-			if (uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem) // NOVA EDIT CHANGE - ORIGINAL: if (traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem)
-				var/obj/item/stack/telecrystal/crystals = new /obj/item/stack/telecrystal(get_turf(user), uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem) // NOVA EDIT CHANGE - ORIGINAL: var/obj/item/stack/telecrystal/crystals = new /obj/item/stack/telecrystal(get_turf(user), traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem)
+			/* // @mod REMOVE START
+			if (traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem)
+				var/obj/item/stack/telecrystal/crystals = new /obj/item/stack/telecrystal(get_turf(user), traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem)
+			*/ // @mod REMOVE END
+			// @mod ADD START
+			if (uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem)
+				var/obj/item/stack/telecrystal/crystals = new /obj/item/stack/telecrystal(get_turf(user), uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem)
+			// @mod ADD END
 				if(ishuman(user))
 					var/mob/living/carbon/human/H = user
 					if(H.put_in_hands(crystals))
@@ -123,8 +141,14 @@
 					else
 						to_chat(user, span_notice("Your payment materializes onto the floor."))
 
-				uplink_computer.opfor_data.contractor_hub.contract_TC_payed_out += uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem // NOVA EDIT CHANGE - ORIGINAL: traitor_data.uplink_handler.contractor_hub.contract_TC_payed_out += traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem
-				uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem = 0 // NOVA EDIT CHANGE - ORIGINAL: traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem = 0
+				/* // @mod REMOVE START
+				traitor_data.uplink_handler.contractor_hub.contract_TC_payed_out += traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem
+				traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem = 0
+				*/ // @mod REMOVE END
+				// @mod ADD START
+				uplink_computer.opfor_data.contractor_hub.contract_TC_payed_out += uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem
+				uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem = 0
+				// @mod ADD END
 				return TRUE
 			else
 				user.playsound_local(user, 'sound/machines/uplink/uplinkerror.ogg', 50)
@@ -138,7 +162,7 @@
 		if("PRG_toggle_info")
 			info_screen = !info_screen
 			return TRUE
-		// NOVA EDIT ADDITION START
+		// @mod ADD START
 		if ("buy_hub")
 			if (uplink_computer.opfor_data.mind_reference.current == user)
 				var/item = params["item"]
@@ -147,30 +171,36 @@
 						hub_item.handle_purchase(uplink_computer.opfor_data.contractor_hub, user)
 			else
 				error = "Invalid user... You weren't recognized as the user of this system."
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 
 
 /datum/computer_file/program/contract_uplink/ui_data(mob/user)
 	var/list/data = list()
-	var/obj/item/modular_computer/pda/contractor/uplink_computer = computer // NOVA EDIT ADDITION
+	var/obj/item/modular_computer/pda/contractor/uplink_computer = computer // @mod ADD
 
 	data["first_load"] = first_load
-	data["logged_in"] = uplink_computer?.opfor_data // NOVA EDIT CHANGE - ORIGINAL: data["logged_in"] = !!traitor_data
+	data["logged_in"] = uplink_computer?.opfor_data // @mod WAS: data["logged_in"] = !!traitor_data
 	data["station_name"] = GLOB.station_name
 	data["info_screen"] = info_screen
 	data["error"] = error
 
-	if(!uplink_computer?.opfor_data) // NOVA EDIT CHANGE - ORIGINAL: if(!traitor_data)
+	if(!uplink_computer?.opfor_data) // @mod WAS: if(!traitor_data)
 		data["ongoing_contract"] = FALSE
 		data["extraction_enroute"] = FALSE
 		update_computer_icon()
 		return data
 
-	var/datum/opposing_force/opfor_data = uplink_computer.opfor_data // NOVA EDIT ADDITION
-	data["ongoing_contract"] = !!opfor_data.contractor_hub.current_contract // NOVA EDIT CHANGE - ORIGINAL:
-	if(opfor_data.contractor_hub.current_contract) // NOVA EDIT CHANGE - ORIGINAL: if(traitor_data.uplink_handler.contractor_hub.current_contract)
+	var/datum/opposing_force/opfor_data = uplink_computer.opfor_data // @mod ADD
+	/* // @mod REMOVE START
+	data["ongoing_contract"] = !!traitor_data.uplink_handler.contractor_hub.current_contract
+	if(traitor_data.uplink_handler.contractor_hub.current_contract)
+	*/ // @mod REMOVE END
+	// @mod ADD START
+	data["ongoing_contract"] = !!opfor_data.contractor_hub.current_contract
+	if(opfor_data.contractor_hub.current_contract)
+	// @mod ADD END
 		program_open_overlay = "contractor-contract"
-		if (opfor_data.contractor_hub.current_contract.status == CONTRACT_STATUS_EXTRACTING) // NOVA EDIT CHANGE - ORIGINAL: if (traitor_data.uplink_handler.contractor_hub.current_contract.status == CONTRACT_STATUS_EXTRACTING)
+		if (opfor_data.contractor_hub.current_contract.status == CONTRACT_STATUS_EXTRACTING) // @mod WAS: if (traitor_data.uplink_handler.contractor_hub.current_contract.status == CONTRACT_STATUS_EXTRACTING)
 			data["extraction_enroute"] = TRUE
 			program_open_overlay = "contractor-extracted"
 		else
@@ -178,24 +208,32 @@
 		var/turf/curr = get_turf(user)
 		var/turf/dropoff_turf
 		data["current_location"] = "[get_area_name(curr, TRUE)]"
-		for (var/turf/content in opfor_data.contractor_hub.current_contract.contract.dropoff.contents) // NOVA EDIT CHANGE - ORIGINAL: for (var/turf/content in traitor_data.uplink_handler.contractor_hub.current_contract.contract.dropoff.contents)
+		for (var/turf/content in opfor_data.contractor_hub.current_contract.contract.dropoff.contents) // @mod WAS: for (var/turf/content in traitor_data.uplink_handler.contractor_hub.current_contract.contract.dropoff.contents)
 			if (isturf(content))
 				dropoff_turf = content
 				break
 		var/direction
 		if(curr.z == dropoff_turf.z) //Direction calculations for same z-level only
 			direction = uppertext(dir2text(get_dir(curr, dropoff_turf))) //Direction text (East, etc). Not as precise, but still helpful.
-			if(get_area(user) == opfor_data.contractor_hub.current_contract.contract.dropoff) // NOVA EDIT CHANGE - ORIGINAL: if(get_area(user) == traitor_data.uplink_handler.contractor_hub.current_contract.contract.dropoff)
+			if(get_area(user) == opfor_data.contractor_hub.current_contract.contract.dropoff) // @mod WAS: if(get_area(user) == traitor_data.uplink_handler.contractor_hub.current_contract.contract.dropoff)
 				direction = "LOCATION CONFIRMED"
 		else
 			direction = "???"
 		data["dropoff_direction"] = direction
-	data["redeemable_tc"] = opfor_data.contractor_hub.contract_TC_to_redeem // NOVA EDIT CHANGE - ORIGINAL: data["redeemable_tc"] = traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem
-	data["earned_tc"] = opfor_data.contractor_hub.contract_TC_payed_out // NOVA EDIT CHANGE - ORIGINAL: data["earned_tc"] = traitor_data.uplink_handler.contractor_hub.contract_TC_payed_out
-	data["contracts_completed"] = opfor_data.contractor_hub.contracts_completed // NOVA EDIT CHANGE - ORIGINAL: data["contracts_completed"] = traitor_data.uplink_handler.contractor_hub.contracts_completed
-	for (var/datum/syndicate_contract/contract in opfor_data.contractor_hub.assigned_contracts) // NOVA EDIT CHANGE - ORIGINAL: for (var/datum/syndicate_contract/contract in traitor_data.uplink_handler.contractor_hub.assigned_contracts)
+	/* // @mod REMOVE START
+	data["redeemable_tc"] = traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem
+	data["earned_tc"] = traitor_data.uplink_handler.contractor_hub.contract_TC_payed_out
+	data["contracts_completed"] = traitor_data.uplink_handler.contractor_hub.contracts_completed
+	for (var/datum/syndicate_contract/contract in traitor_data.uplink_handler.contractor_hub.assigned_contracts)
+	*/ // @mod REMOVE END
+	// @mod ADD START
+	data["redeemable_tc"] = opfor_data.contractor_hub.contract_TC_to_redeem
+	data["earned_tc"] = opfor_data.contractor_hub.contract_TC_payed_out
+	data["contracts_completed"] = opfor_data.contractor_hub.contracts_completed
+	for (var/datum/syndicate_contract/contract in opfor_data.contractor_hub.assigned_contracts)
+	// @mod ADD END
 		if(!contract.contract)
-			stack_trace("Syndiate contract with null contract objective found in [opfor_data.mind_reference]'s contractor hub!") // NOVA EDIT CHANGE - ORIGINAL:stack_trace("Syndiate contract with null contract objective found in [traitor_data.owner]'s contractor hub!")
+			stack_trace("Syndiate contract with null contract objective found in [opfor_data.mind_reference]'s contractor hub!") // @mod WAS: stack_trace("Syndiate contract with null contract objective found in [traitor_data.owner]'s contractor hub!")
 			contract.status = CONTRACT_STATUS_ABORTED
 			continue
 		data["contracts"] += list(list(
@@ -208,7 +246,7 @@
 			"status" = contract.status,
 			"message" = contract.wanted_message
 		))
-	// NOVA EDIT ADDITION START
+	// @mod ADD START
 	data["contract_rep"] = opfor_data.contractor_hub.contract_rep
 	for (var/datum/contractor_item/hub_item in opfor_data.contractor_hub.hub_items)
 		data["contractor_hub_items"] += list(list(
@@ -218,7 +256,7 @@
 			"limited" = hub_item.limited,
 			"item_icon" = hub_item.item_icon
 		))
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 
 	update_computer_icon()
 	return data

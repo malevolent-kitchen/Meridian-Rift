@@ -21,9 +21,10 @@ type Department = {
 export const DEPARTMENT2COLOR: Record<string, Department> = {
   cargo: {
     color: 'brown',
-    /* NOVA EDIT CHANGE START - ORIGINAL:
+    /* // @mod REMOVE START
     trims: ['Bitrunner', 'Cargo Technician', 'Shaft Miner', 'Quartermaster'],
-    */
+    */ // @mod REMOVE END
+    // @mod ADD START
     trims: [
       'Bitrunner',
       'Cargo Technician',
@@ -31,29 +32,36 @@ export const DEPARTMENT2COLOR: Record<string, Department> = {
       'Shaft Miner',
       'Quartermaster',
     ],
+    // @mod ADD END
   },
   command: {
     color: 'blue',
-    // NOVA EDIT CHANGE START - ORIGINAL: trims: ['Captain', 'Head of Personnel'],
+    /* // @mod REMOVE START
+    trims: ['Captain', 'Head of Personnel'],
+    */ // @mod REMOVE END
+    // @mod ADD START
     trims: [
       'Captain',
       'Head of Personnel',
       'Astraeus Federation Consultant',
       'Blueshield',
-    ], // NOVA EDIT CHANGE END
+    ],
+    // @mod ADD END
   },
   engineering: {
     color: 'orange',
-    /* NOVA EDIT CHANGE START - ORIGINAL:
+    /* // @mod REMOVE START
     trims: ['Atmospheric Technician', 'Chief Engineer', 'Station Engineer'],
-    */
+    */ // @mod REMOVE END
+    // @mod ADD START
     trims: [
       'Atmospheric Technician',
       'Chief Engineer',
       'Engineering Guard',
       'Station Engineer',
       'Telecomms Specialist',
-    ], // NOVA EDIT CHANGE END
+    ],
+    // @mod ADD END
   },
   medical: {
     color: 'teal',
@@ -63,35 +71,39 @@ export const DEPARTMENT2COLOR: Record<string, Department> = {
       'Coroner',
       'Medical Doctor',
       'Paramedic',
-      'Orderly', // NOVA EDIT ADDITION
-      'Virologist', // NOVA EDIT ADDITION
+      'Orderly', // @mod ADD
+      'Virologist', // @mod ADD
     ],
   },
   science: {
     color: 'pink',
-    /* NOVA EDIT CHANGE START - ORIGINAL:
+    /* // @mod REMOVE START
     trims: ['Geneticist', 'Research Director', 'Roboticist', 'Scientist'],
-    */
+    */ // @mod REMOVE END
+    // @mod ADD START
     trims: [
       'Geneticist',
       'Research Director',
       'Roboticist',
       'Science Guard',
       'Scientist',
-    ], // NOVA EDIT CHANGE END
+    ],
+    // @mod ADD END
   },
   security: {
     color: 'red',
-    /* NOVA EDIT CHANGE START - ORIGINAL:
+    /* // @mod REMOVE START
     trims: ['Detective', 'Head of Security', 'Security Officer', 'Warden'],
-    */
+    */ // @mod REMOVE END
+    // @mod ADD START
     trims: [
       'Corrections Officer',
       'Detective',
       'Head of Security',
       'Security Officer',
       'Warden',
-    ], // NOVA EDIT CHANGE END
+    ],
+    // @mod ADD END
   },
   service: {
     color: 'green',
@@ -107,8 +119,8 @@ export const DEPARTMENT2COLOR: Record<string, Department> = {
       'Lawyer',
       'Mime',
       'Psychologist',
-      'Barber', // NOVA EDIT ADDITION
-      'Service Guard', // NOVA EDIT ADDITION
+      'Barber', // @mod ADD
+      'Service Guard', // @mod ADD
     ],
   },
 };

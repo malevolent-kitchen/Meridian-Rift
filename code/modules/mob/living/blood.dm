@@ -243,10 +243,10 @@
 			if(SPT_PROB(7.5, seconds_per_tick))
 				Unconscious(rand(1 SECONDS, 2 SECONDS))
 				to_chat(src, span_userdanger("You black out for a moment!"))
-				// NOVA EDIT ADDITION START - HEMOPHAGE
+				// @mod ADD START - HEMOPHAGE
 				if(has_quirk(/datum/quirk/hemophage))
 					src.visible_message(span_warning("[src] convulses before crumpling to the floor, black veins beginning to throb outwardly along their body."), ignored_mobs = src)
-				// NOVA EDIT ADDITION END
+				// @mod ADD END
 		// Instantly die upon this threshold
 		if(-INFINITY to BLOOD_VOLUME_SURVIVE)
 			if(!HAS_TRAIT(src, TRAIT_NODEATH))
@@ -279,7 +279,7 @@
 	var/amount_bled = -adjust_blood_volume(-amount)
 
 	// Blood loss still happens in locker, floor stays clean
-	if(amount_bled > 0 && isturf(loc) && prob(sqrt(amount_bled) * BLOOD_DRIP_RATE_MOD)) // APHELION EDIT CHANGE - ORIGINAL: if(isturf(loc) && prob(sqrt(amount_bled) * BLOOD_DRIP_RATE_MOD))
+	if(amount_bled > 0 && isturf(loc) && prob(sqrt(amount_bled) * BLOOD_DRIP_RATE_MOD)) // @mod WAS: if(isturf(loc) && prob(sqrt(amount_bled) * BLOOD_DRIP_RATE_MOD))
 		add_splatter_floor(loc, (amount_bled <= 10))
 
 /mob/living/carbon/human/bleed(amount)

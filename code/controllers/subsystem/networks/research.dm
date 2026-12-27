@@ -68,7 +68,7 @@ SUBSYSTEM_DEF(research)
 	initialize_nodes()
 	initialize_ordnance_experiments()
 	new /datum/techweb/science()
-	new /datum/techweb/tarkon // NOVA EDIT ADDITION
+	new /datum/techweb/tarkon // @mod ADD
 	return SS_INIT_SUCCESS
 
 /datum/controller/subsystem/research/fire()

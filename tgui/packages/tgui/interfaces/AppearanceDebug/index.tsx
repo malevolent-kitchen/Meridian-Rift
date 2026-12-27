@@ -4,7 +4,7 @@ import { useBackend } from 'tgui/backend';
 import {
   Box,
   Button,
-  // ByondUi, // APHELION EDIT REMOVAL - native UI menu avoidance
+  // ByondUi, // @mod REMOVE - native UI menu avoidance
   ColorBox,
   Dropdown,
   InfinitePlane,
@@ -12,7 +12,7 @@ import {
   Stack,
 } from 'tgui-core/components';
 import { Window } from '../../layouts';
-import { ByondUi } from '../../layouts/ByondUi'; // APHELION EDIT ADDITION - native UI menu avoidance
+import { ByondUi } from '../../layouts/ByondUi'; // @mod ADD - native UI menu avoidance
 import {
   type Connection,
   Connections,

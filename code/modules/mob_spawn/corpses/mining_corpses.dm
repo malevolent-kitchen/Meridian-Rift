@@ -60,17 +60,23 @@
 /// Returns the outfit worn by our corpse
 /obj/effect/mob_spawn/corpse/human/legioninfested/proc/select_outfit()
 	var/corpse_theme = pick_weight(list(
-		"Miner" = 53, // NOVA EDIT CHANGE - ORIGINAL: "Miner" = 64,
+		"Miner" = 53, // @mod WAS: "Miner" = 64,
 		"Clown" = 5,
-		"Ashwalker" = 13, //NOVA EDIT CHANGE - ORIGINAL: "Ashwalker" = 15,
-		"Golem" = 8, // NOVA EDIT CHANGE - ORIGINAL: "Golem" = 10,
+		/* // @mod REMOVE START
+		"Ashwalker" = 15,
+		"Golem" = 10,
+		*/ // @mod REMOVE END
+		// @mod ADD START
+		"Ashwalker" = 13,
+		"Golem" = 8,
+		// @mod ADD END
 		pick(list(
 			"Cultist",
 			"Dame",
 			"Operative",
-			// "Shadow", - NOVA EDIT REMOVAL - NEW_LEGION_CORPSES
+			// "Shadow", // @mod REMOVE - NEW_LEGION_CORPSES
 		)) = 4,
-		// NOVA ADDITION START - NEW_LEGION_CORPSES
+		// @mod ADD START - NEW_LEGION_CORPSES
 		pick(list(
 			"Engineer",
 			"Scientist",
@@ -79,7 +85,7 @@
 			"Cook",
 			"Doctor",
 		)) = 15,
-		// NOVA ADDITION END - NEW_LEGION_CORPSES
+		// @mod ADD END - NEW_LEGION_CORPSES
 	))
 
 	switch(corpse_theme)
@@ -97,10 +103,11 @@
 			return /datum/outfit/consumed_dame
 		if("Operative")
 			return /datum/outfit/syndicatecommandocorpse/lessenedgear
-		/* // NOVA EDIT REMOVAL START - NEW_LEGION_CORPSES
+		/* // @mod REMOVE START - NEW_LEGION_CORPSES
 		if("Shadow")
 			return /datum/outfit/consumed_shadowperson
-		*/ // NOVA EDIT REMOVAL END - NEW_LEGION_CORPSES
+		*/ // @mod REMOVE END - NEW_LEGION_CORPSES
+		// @mod ADD START - NEW_LEGION_CORPSES
 		if("Engineer")
 			return /datum/outfit/consumed_engineer
 		if("Scientist")
@@ -111,7 +118,7 @@
 			return /datum/outfit/consumed_cook
 		if("Doctor")
 			return /datum/outfit/consumed_doctor
-		// NOVA ADDITION END - NEW_LEGION_CORPSES
+		// @mod ADD END - NEW_LEGION_CORPSES
 
 
 /// Corpse spawner used by dwarf legions to make small corpses
@@ -126,17 +133,23 @@
 
 /obj/effect/mob_spawn/corpse/human/legioninfested/snow/select_outfit()
 	var/corpse_theme = pick_weight(list(
-		"Miner" = 59, // NOVA EDIT CHANGE - ORIGINAL: "Miner" = 64,
+		"Miner" = 59, // @mod WAS: "Miner" = 64,
 		"Clown" = 5,
-		"Golem" = 7, // NOVA EDIT CHANGE - ORIGINAL: "Golem" = 15,
-		"Settler" = 7, // NOVA EDIT CHANGE - ORIGINAL: "Settler" = 10,
+		/* // @mod REMOVE START
+		"Golem" = 15,
+		"Settler" = 10,
+		*/ // @mod REMOVE END
+		// @mod ADD START
+		"Golem" = 7,
+		"Settler" = 7,
+		// @mod ADD END
 		pick(list(
 			"Cultist",
 			"Heremoth",
 			"Operative",
-			//"Shadow", // NOVA EDIT REMOVAL - NEW_LEGION_CORPSES
+			//"Shadow", // @mod REMOVE - NEW_LEGION_CORPSES
 		)) = 4,
-		// NOVA ADDITION START - NEW_LEGION_CORPSES
+		// @mod ADD START - NEW_LEGION_CORPSES
 		pick(list(
 			"Engineer",
 			"Scientist",
@@ -145,7 +158,7 @@
 			"Cook",
 			"Doctor",
 		)) = 16,
-		// NOVA ADDITION END - NEW_LEGION_CORPSES
+		// @mod ADD END - NEW_LEGION_CORPSES
 	))
 
 	switch(corpse_theme)
@@ -163,11 +176,11 @@
 			return /datum/outfit/consumed_golem
 		if("Operative")
 			return /datum/outfit/syndicatecommandocorpse/lessenedgear
-		/* // NOVA EDIT REMOVAL START - NEW_LEGION_CORPSES
+		/* // @mod REMOVE START - NEW_LEGION_CORPSES
 		if("Shadow")
 			return /datum/outfit/consumed_shadowperson
-		*/ //NOVA EDIT REMOVAL END - NEW_LEGION_CORPSES
-		// NOVA ADDITION START - NEW_LEGION_CORPSES
+		*/ // @mod REMOVE END - NEW_LEGION_CORPSES
+		// @mod ADD START - NEW_LEGION_CORPSES
 		if("Engineer")
 			return /datum/outfit/consumed_engineer
 		if("Scientist")
@@ -178,7 +191,7 @@
 			return /datum/outfit/consumed_cook
 		if("Doctor")
 			return /datum/outfit/consumed_doctor
-		// NOVA ADDITION END - NEW_LEGION_CORPSES
+		// @mod ADD END - NEW_LEGION_CORPSES
 
 /// Creates a dead legion-infested skeleton
 /obj/effect/mob_spawn/corpse/human/legioninfested/skeleton

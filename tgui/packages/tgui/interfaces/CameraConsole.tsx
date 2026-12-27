@@ -3,7 +3,7 @@ import { filter } from 'es-toolkit/compat';
 import { useState } from 'react';
 import {
   Button,
-  // ByondUi, // APHELION EDIT REMOVAL - native UI menu avoidance
+  // ByondUi, // @mod REMOVE - native UI menu avoidance
   Input,
   NoticeBox,
   Section,
@@ -13,7 +13,7 @@ import { type BooleanLike, classes } from 'tgui-core/react';
 import { createSearch } from 'tgui-core/string';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { ByondUi } from '../layouts/ByondUi'; // APHELION EDIT ADDITION - native UI menu avoidance
+import { ByondUi } from '../layouts/ByondUi'; // @mod ADD - native UI menu avoidance
 import {
   convertXCoordiate,
   convertYCoordiate,
@@ -117,7 +117,17 @@ export const CameraContent = () => {
           <StationMap
             title={false}
             allMapData={mapData}
-            // APHELION EDIT CHANGE START - Both were 0 with no camera picked, which zoomed in on the corner - ORIGINAL: targetX={convertXCoordiate(...)} targetY={convertYCoordiate(...)}
+            /* // @mod REMOVE START - Both were 0 with no camera picked, which zoomed in on the corner
+            targetX={convertXCoordiate(
+              activeCamera?.position?.x,
+              mapData[activeCamera?.position?.z ?? 0],
+            )}
+            targetY={convertYCoordiate(
+              activeCamera?.position?.y,
+              mapData[activeCamera?.position?.z ?? 0],
+            )}
+            */ // @mod REMOVE END
+            // @mod ADD START - Both were 0 with no camera picked, which zoomed in on the corner
             targetX={
               activeCamera
                 ? convertXCoordiate(
@@ -134,7 +144,7 @@ export const CameraContent = () => {
                   )
                 : undefined
             }
-            // APHELION EDIT CHANGE END
+            // @mod ADD END
             targetZ={activeCamera?.position?.z ?? default_z}
             buttonsInStack
             preStackChildren={

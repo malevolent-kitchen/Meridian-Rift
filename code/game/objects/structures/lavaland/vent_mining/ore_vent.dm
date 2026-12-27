@@ -133,19 +133,19 @@
 		return
 	to_chat(user, span_notice("You start striking [src] with your golem's fist, attempting to dredge up a boulder..."))
 	for(var/i in 1 to 3)
-		/* // NOVA EDIT REMOVAL START - ORIGINAL:
+		/* // @mod REMOVE START
 		if(do_after(user, boulder_size * 1 SECONDS, src))
 			user.apply_damage(20, STAMINA)
 			playsound(src, 'sound/items/weapons/genhit.ogg', 50, TRUE)
-		*/ // NOVA EDIT REMOVAL END
-		// NOVA EDIT ADDITION START
+		*/ // @mod REMOVE END
+		// @mod ADD START
 		if(!do_after(user, boulder_size * 1 SECONDS, src))
 			user.balloon_alert(user, "stay still!")
 			return
 		user.balloon_alert(user, i > 2 ? "got one!" : "digging around...")
 		user.apply_damage(20, STAMINA)
 		playsound(src, 'sound/items/weapons/genhit.ogg', 50, TRUE)
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 	produce_boulder(TRUE)
 	visible_message(span_notice("You've successfully produced a boulder! Boy are your arms tired."))
 
@@ -252,7 +252,7 @@
 	Shake(duration = 3 SECONDS)
 	if(spawn_drone)
 		node = new /mob/living/basic/node_drone(loc)
-		SET_FACTION_AND_ALLIES_FROM(node, user) // NOVA EDIT ADDITION
+		SET_FACTION_AND_ALLIES_FROM(node, user) // @mod ADD
 		node.arrive(src)
 		RegisterSignals(node, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH, COMSIG_MOVABLE_MOVED), PROC_REF(handle_wave_conclusion))
 
@@ -548,7 +548,7 @@
 		animate(visual, alpha = 0, time = 4.5 SECONDS, easing = CIRCULAR_EASING|EASE_IN)
 
 	if(artifact_chance)
-		var/atom/movable/flick_visual/rare = flick_overlay_view(mutable_appearance('modular_nova/master_files/icons/effects/vent_overlays.dmi', "artifact"), 4.5 SECONDS) // NOVA EDIT - Changed 'rare_ore' to 'artifact' for icon_state
+		var/atom/movable/flick_visual/rare = flick_overlay_view(mutable_appearance('modular_nova/master_files/icons/effects/vent_overlays.dmi', "artifact"), 4.5 SECONDS) // @mod WAS - Changed 'rare_ore' to 'artifact' for icon_state: var/atom/movable/flick_visual/rare = flick_overlay_view(mutable_appearance('icons/effects/vent_overlays.dmi', "rare_ore"), 4.5 SECONDS)
 		animate(rare, alpha = 0, time = 4.5 SECONDS, easing = CIRCULAR_EASING|EASE_IN)
 
 

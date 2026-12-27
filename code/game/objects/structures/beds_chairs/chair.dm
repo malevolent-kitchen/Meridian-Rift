@@ -79,19 +79,19 @@
 
 /obj/structure/chair/atom_deconstruct(disassembled)
 	if(buildstacktype)
-		/* // APHELION EDIT REMOVAL START
+		/* // @mod REMOVE START
 		new buildstacktype(loc,buildstackamount)
-		*/ // APHELION EDIT REMOVAL END
-		// APHELION EDIT ADDITION START - Some mapped chairs give no sheets back.
+		*/ // @mod REMOVE END
+		// @mod ADD START - Some mapped chairs give no sheets back.
 		if(buildstackamount > 0)
 			new buildstacktype(loc, buildstackamount)
-		// APHELION EDIT ADDITION END
+		// @mod ADD END
 	else
-		/* // APHELION EDIT REMOVAL START
+		/* // @mod REMOVE START
 		for(var/datum/material/mat as anything in custom_materials)
 			new mat.sheet_type(loc, FLOOR(custom_materials[mat] / SHEET_MATERIAL_AMOUNT, 1))
-		*/ // APHELION EDIT REMOVAL END
-		drop_custom_materials() // APHELION EDIT ADDITION - Some materials only have an ore type.
+		*/ // @mod REMOVE END
+		drop_custom_materials() // @mod ADD - Some materials only have an ore type.
 
 /obj/structure/chair/attack_paw(mob/user, list/modifiers)
 	return attack_hand(user, modifiers)
@@ -149,7 +149,7 @@
 	return COMPONENT_CANCEL_ATTACK_CHAIN
 
 /obj/structure/chair/attack_tk_secondary(mob/user)
-	if(!item_chair || !anchored || has_buckled_mobs() || !isturf(user.loc)) // APHELION EDIT CHANGE - Not every chair can be picked up - ORIGINAL: if(!anchored || has_buckled_mobs() || !isturf(user.loc))
+	if(!item_chair || !anchored || has_buckled_mobs() || !isturf(user.loc)) // @mod WAS - Not every chair can be picked up: if(!anchored || has_buckled_mobs() || !isturf(user.loc))
 		return ..()
 	make_item()
 	return COMPONENT_CANCEL_ATTACK_CHAIN
@@ -170,12 +170,12 @@
 /obj/structure/chair/post_buckle_mob(mob/living/M)
 	. = ..()
 	handle_layer()
-	//NOVA EDIT ADDITION
+	// @mod ADD START
 	if(HAS_TRAIT(M, TRAIT_OVERSIZED))
 		visible_message(span_warning("[src] buckles under the weight of [M] causing it to break!"))
 		playsound(src, 'modular_nova/modules/oversized/sound/chair_break.ogg', 70, TRUE)
 		deconstruct()
-	//NOVA EDIT END
+	// @mod ADD END
 	if (has_armrest)
 		update_appearance()
 

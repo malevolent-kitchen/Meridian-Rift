@@ -17,7 +17,7 @@
 		post_tipped_callback = CALLBACK(src, PROC_REF(after_tip_over)), \
 		post_untipped_callback = CALLBACK(src, PROC_REF(after_righted)), \
 		roleplay_friendly = TRUE, \
-		roleplay_emotes = list(/datum/emote/silicon/buzz, /datum/emote/silicon/buzz2, /datum/emote/silicon/beep, /datum/emote/silicon/beep2), /* NOVA EDIT CHANGE - ORIGINAL: roleplay_emotes = list(/datum/emote/silicon/buzz, /datum/emote/silicon/buzz2, /datum/emote/silicon/beep) */ \
+		roleplay_emotes = list(/datum/emote/silicon/buzz, /datum/emote/silicon/buzz2, /datum/emote/silicon/beep, /datum/emote/silicon/beep2), /* @mod WAS: roleplay_emotes = list(/datum/emote/silicon/buzz, /datum/emote/silicon/buzz2, /datum/emote/silicon/beep) */ \
 		roleplay_callback = CALLBACK(src, PROC_REF(untip_roleplay)))
 
 	set_wires(new /datum/wires/robot(src))
@@ -124,7 +124,7 @@
 
 //If there's an MMI in the robot, have it ejected when the mob goes away. --NEO
 /mob/living/silicon/robot/Destroy()
-	QDEL_NULL(cyborg_appearance_holder) // APHELION EDIT ADDITION
+	QDEL_NULL(cyborg_appearance_holder) // @mod ADD
 	if(connected_ai)
 		set_connected_ai(null)
 	if(shell)
@@ -170,7 +170,7 @@
 		to_chat(src,span_userdanger("ERROR: Lockdown is engaged. Please disengage lockdown to pick module."))
 		return
 
-	// NOVA EDIT ADDITION START - Making the cyborg model list static to reduce how many times it's generated.
+	// @mod ADD START - Making the cyborg model list static to reduce how many times it's generated.
 	if(!length(GLOB.cyborg_model_list))
 		GLOB.cyborg_model_list = cyborg_selectable_models()
 
@@ -183,8 +183,8 @@
 		for(var/option in GLOB.cyborg_model_list)
 			var/obj/item/robot_model/model = GLOB.cyborg_model_list[option]
 			var/model_icon = initial(model.cyborg_base_icon)
-			GLOB.cyborg_base_models_icon_list[option] = image(icon = 'modular_nova/master_files/icons/mob/robots.dmi', icon_state = model_icon) // NOVA EDIT - CARGO BORGS - ORIGINAL: model_icons[option] = image(icon = 'icons/mob/robots.dmi', icon_state = model_icon)
-	// NOVA EDIT ADDITION END
+			GLOB.cyborg_base_models_icon_list[option] = image(icon = 'modular_nova/master_files/icons/mob/robots.dmi', icon_state = model_icon) // Previous local line - CARGO BORGS: model_icons[option] = image(icon = 'icons/mob/robots.dmi', icon_state = model_icon)
+	// @mod ADD END
 
 	var/input_model = show_radial_menu(src, src, GLOB.cyborg_base_models_icon_list, radius = 42)
 	if(!input_model || model.type != /obj/item/robot_model)
@@ -333,7 +333,7 @@
 	else if (shield_module && !shield_module.active)
 		cut_overlay(shield_module.shield_overlay)
 
-	if(opened && !(TRAIT_R_UNIQUEPANEL in model.model_features)) // NOVA EDIT: support for borgs w/ unique panels, ORIGINAL: if(opened)
+	if(opened && !(TRAIT_R_UNIQUEPANEL in model.model_features)) // @mod WAS - support for borgs w/ unique panels,: if(opened)
 		if(wiresexposed)
 			add_overlay("ov-opencover +w")
 		else if(cell)
@@ -397,7 +397,7 @@
 /mob/living/silicon/robot/setDir(newdir)
 	var/old_dir = dir
 	. = ..()
-	cyborg_appearance_holder?.update_from_owner() // APHELION EDIT ADDITION
+	cyborg_appearance_holder?.update_from_owner() // @mod ADD
 	if(. != old_dir)
 		update_worn_icons()
 
@@ -706,15 +706,14 @@
 
 	if (hasExpanded)
 		hasExpanded = FALSE
-		//update_transform(0.5) // Original
-		update_transform(0.8) // NOVA EDIT CHANGE
+		update_transform(0.8) // @mod WAS: update_transform(0.5)
 
-	//NOVA EDIT ADDITION BEGIN - CYBORG
+	// @mod ADD START - CYBORG
 	if (hasShrunk)
 		hasShrunk = FALSE
 		update_transform(4/3)
 	hasAffection = FALSE //Just so they can get the affection modules back if they want them.
-	//NOVA EDIT ADDITION END
+	// @mod ADD END
 
 	logevent("Chassis model has been reset.")
 	log_silicon("CYBORG: [key_name(src)] has reset their cyborg model.")

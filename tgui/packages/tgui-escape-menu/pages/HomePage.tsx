@@ -6,8 +6,8 @@ import type { ResourceLink } from '../EscapeMenu';
 type ServerState = {
   stationName: string;
   canLeaveBody: boolean;
-  canOpfor: boolean; // NOVA EDIT ADDITION
-  canRespawn: boolean; // NOVA EDIT ADDITION
+  canOpfor: boolean; // @mod ADD
+  canRespawn: boolean; // @mod ADD
   canAdminHelp: boolean;
   hasTicketNotification: boolean;
   resources: ResourceLink[];
@@ -88,15 +88,15 @@ export function HomePage({
           >
             Admin Help
           </MenuButton>
-          {/* NOVA EDIT REMOVAL BEGIN - original: Leave Body button navigating to the generic leave-body page
+          {/* @mod REMOVE START - original: Leave Body button navigating to the generic leave-body page
           <MenuButton
             onClick={() => onNavigate('leave_body')}
             disabled={!serverState.canLeaveBody}
           >
             Leave Body
           </MenuButton>
-          NOVA EDIT REMOVAL END */}
-          {/* NOVA EDIT ADDITION BEGIN - OPFOR/Ghost/Respawn replace the generic Leave Body flow */}
+          @mod REMOVE END */}
+          {/* @mod ADD START - OPFOR/Ghost/Respawn replace the generic Leave Body flow */}
           <MenuButton
             onClick={() => {
               onAction('opfor');
@@ -124,7 +124,7 @@ export function HomePage({
           >
             Respawn
           </MenuButton>
-          {/* NOVA EDIT ADDITION END */}
+          {/* @mod ADD END */}
           <MenuButton onClick={() => onNavigate('quit')}>Quit</MenuButton>
         </div>
       </div>

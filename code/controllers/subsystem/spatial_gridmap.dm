@@ -237,10 +237,10 @@ SUBSYSTEM_DEF(spatial_grid)
 /datum/controller/subsystem/spatial_grid/proc/orthogonal_range_search(atom/center, type, range)
 	var/turf/center_turf = get_turf(center)
 
-	// APHELION EDIT ADDITION START - Lobby speech can arrive before this level's grid exists.
+	// @mod ADD START - Lobby speech can arrive before this level's grid exists.
 	if(center_turf.z > length(grids_by_z_level))
 		return list()
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	var/center_x = center_turf.x//used inside the macros
 	var/center_y = center_turf.y
 
@@ -505,7 +505,7 @@ SUBSYSTEM_DEF(spatial_grid)
 	if(!initialized)
 		return FALSE
 
-	var/datum/spatial_grid_cell/loc_cell = get_cell_of(movable_to_check.get_loc_before_move()) // APHELION EDIT CHANGE - Grid membership changes in Moved().
+	var/datum/spatial_grid_cell/loc_cell = get_cell_of(movable_to_check.get_loc_before_move()) // @mod WAS - Grid membership changes in Moved().: var/datum/spatial_grid_cell/loc_cell = get_cell_of(movable_to_check)
 	var/list/containing_cells = find_hanging_cell_refs_for_movable(movable_to_check, remove_from_cells=FALSE)
 	//if we're in multiple cells, throw an error.
 	//if we're in 1 cell but it cant be deduced by our location, throw an error.
@@ -582,7 +582,7 @@ SUBSYSTEM_DEF(spatial_grid)
 		return
 #endif
 
-	// APHELION EDIT ADDITION START - Entered() or Exited() can delete a mover before Moved() transfers its grid contents.
+	// @mod ADD START - Entered() or Exited() can delete a mover before Moved() transfers its grid contents.
 	var/atom/grid_loc = to_remove.get_loc_before_move()
 	if(grid_loc != to_remove.loc)
 		var/turf/old_turf = get_turf(grid_loc)
@@ -591,7 +591,7 @@ SUBSYSTEM_DEF(spatial_grid)
 		// The interrupted move still finishes on the way to nullspace. It must not re-register the deleted mover.
 		to_remove.spatial_grid_key = null
 		return
-	// APHELION EDIT ADDITION END
+	// @mod ADD END
 	var/datum/spatial_grid_cell/loc_cell = get_cell_of(to_remove)
 
 	if(loc_cell)
@@ -624,7 +624,7 @@ SUBSYSTEM_DEF(spatial_grid)
 	for(var/list/z_level_grid as anything in grids_by_z_level)
 		for(var/list/cell_row as anything in z_level_grid)
 			for(var/datum/spatial_grid_cell/cell as anything in cell_row)
-				if((to_remove in cell.hearing_contents) || (to_remove in cell.client_contents) || (to_remove in cell.atmos_contents)) // APHELION EDIT CHANGE - Merging the lists made two new ones for every cell in the world - ORIGINAL: if(to_remove in (cell.hearing_contents | cell.client_contents | cell.atmos_contents))
+				if((to_remove in cell.hearing_contents) || (to_remove in cell.client_contents) || (to_remove in cell.atmos_contents)) // @mod WAS - Merging the lists made two new ones for every cell in the world: if(to_remove in (cell.hearing_contents | cell.client_contents | cell.atmos_contents))
 					containing_cells += cell
 					if(remove_from_cells)
 						force_remove_from_cell(to_remove, cell)

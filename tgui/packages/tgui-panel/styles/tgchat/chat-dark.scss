@@ -902,7 +902,7 @@ em {
     color: hsl(191.9, 83.4%, 71.6%);
   }
 }
-// NOVA EDIT ADDITION BEGIN
+// @mod ADD START
 
 .velvet {
   color: #660015;
@@ -999,7 +999,7 @@ em {
     color: #9b6000;
   }
 }
-// NOVA EDIT ADDITION END
+// @mod ADD END
 
 .phobia {
   color: hsl(0, 100%, 43.3%);
@@ -1242,8 +1242,7 @@ em {
   flex-grow: 1;
 }
 
-// NOVA EDIT CHANGE BEGIN - Remove neon colors, replaced with less saturated
-/*
+/* // @mod REMOVE START - Remove neon colors, replaced with less saturated
 $alert-stripe-colors: (
   'default': hsl(198.6, 100%, 11.4%),
   'green': hsl(120, 100%, 12%),
@@ -1291,7 +1290,8 @@ $alert-subheader-header-colors: (
   'purple': hsl(192.4, 100%, 60%),
   'grey': hsl(192.4, 100%, 60%),
 );
-NOVA EDIT CHANGE END */
+*/ // @mod REMOVE END
+// @mod ADD START - Remove neon colors, replaced with less saturated
 
 $alert-stripe-colors: (
   'default': #0e152c,
@@ -1340,7 +1340,7 @@ $alert-subheader-header-colors: (
   'purple': #f7cfcf,
   'grey': #e9aa72,
 );
-// NOVA EDIT CHANGE END
+// @mod ADD END
 
 $border-width: 4;
 
@@ -1472,7 +1472,7 @@ $border-width-px: $border-width * 1px;
     );
   }
 }
-/* NOVA EDIT ADDITION START - DARK MODE CLASSES */
+/* @mod ADD START - DARK MODE CLASSES */
 
 .mentor {
   color: #8a2be2;
@@ -1595,4 +1595,4 @@ $border-width-px: $border-width * 1px;
   height: 250px;
   z-index: 50;
 }
-// NOVA EDIT ADDITION END
+// @mod ADD END

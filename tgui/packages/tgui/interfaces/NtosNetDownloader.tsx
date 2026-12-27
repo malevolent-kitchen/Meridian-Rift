@@ -146,7 +146,7 @@ export const NtosNetDownloader = (props) => {
             onChange={setSearchItem}
           />
         </Section>
-        {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack> */}
+        {/* @mod WAS - responsive controls: <Stack> */}
         <Stack className="MeridianControlRow MeridianControlRow--top">
           <Stack.Item minWidth="105px" shrink={0} basis={0}>
             <Tabs vertical>
@@ -161,7 +161,7 @@ export const NtosNetDownloader = (props) => {
               ))}
             </Tabs>
           </Stack.Item>
-          {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack.Item grow={1} basis={0}> */}
+          {/* @mod WAS - responsive controls: <Stack.Item grow={1} basis={0}> */}
           <Stack.Item grow={1} basis={0} className="MeridianControlRow__fill MeridianControlRow__fill--wide">
             {items?.map((program) => (
               <Program key={program.filename} program={program} />
@@ -187,9 +187,9 @@ const Program = (props) => {
   const disk_free = disk_size - disk_used;
   return (
     <Section>
-      {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack align="baseline"> */}
+      {/* @mod WAS - responsive controls: <Stack align="baseline"> */}
       <Stack align="baseline" className="MeridianControlRow">
-        {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack.Item grow bold> */}
+        {/* @mod WAS - responsive controls: <Stack.Item grow bold> */}
         <Stack.Item grow bold className="MeridianControlRow__fill">
           <Icon name={program.icon} mr={1} />
           {program.filedesc}

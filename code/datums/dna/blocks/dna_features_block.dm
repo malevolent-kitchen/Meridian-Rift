@@ -33,7 +33,7 @@
 	var/deconstructed = deconstruct_block(block_value, max_value)
 	target.dna.features[feature_key] = SSaccessories.feature_list[feature_key][deconstructed]
 
-/* // NOVA EDIT REMOVAL START - Customization (the accessory base above stays for tail_fish)
+/* // @mod REMOVE START - Customization (the accessory base above stays for tail_fish)
 /datum/dna_block/feature/accessory/ears
 	feature_key = FEATURE_EARS
 
@@ -45,10 +45,10 @@
 /datum/dna_block/feature/accessory/tail_lizard
 	feature_key = FEATURE_TAIL_LIZARD
 
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVE END
 /datum/dna_block/feature/accessory/tail_fish
 	feature_key = FEATURE_TAIL_FISH
-/* // NOVA EDIT REMOVAL START - Customization
+/* // @mod REMOVE START - Customization
 
 /datum/dna_block/feature/accessory/snout
 	feature_key = FEATURE_SNOUT
@@ -89,4 +89,4 @@
 
 /datum/dna_block/feature/accessory/pod_hair
 	feature_key = FEATURE_POD_HAIR
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVE END

@@ -15,7 +15,7 @@ Both hosts follow the SMES connections in either direction. The console's grid c
 
 ## Upstream integration
 
-Search for `APHELION EDIT` and `POWER_MONITOR` to locate the changes. The project file lists the module's paths above the generated includes so Dream Maker preserves the edit markers.
+Search for `@mod` and `POWER_MONITOR` to locate the changes. The project file lists the module's paths above the generated includes so Dream Maker preserves the edit markers.
 
 | File | Why it changes |
 | --- | --- |

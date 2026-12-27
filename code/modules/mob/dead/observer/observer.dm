@@ -312,11 +312,11 @@ GAME_VERB_DESC(/mob/living, ghost, "Ghost", "Relinquish your life and enter the 
 		if(!HAS_TRAIT(src, TRAIT_CORPSELOCKED)) //corpse-locked have to confirm with the alert below
 			ghostize(TRUE)
 			return TRUE
-	// NOVA EDIT ADDITION -- Free Ghost Cafe Ghosting
+	// @mod ADD START - Free Ghost Cafe Ghosting
 	if(HAS_TRAIT(src, TRAIT_FREE_GHOST))
 		ghostize(TRUE) // Can return with TRUE
 		return TRUE
-	// NOVA EDIT ADDITION END
+	// @mod ADD END
 	var/response = tgui_alert(usr, "Are you sure you want to ghost? If you ghost whilst still alive you cannot re-enter your body!", "Confirm Ghost Observe", list("Ghost", "Stay in Body"))
 	if(response != "Ghost")
 		return FALSE//didn't want to ghost after-all
@@ -372,7 +372,7 @@ GAME_VERB(/mob/dead/observer, reenter_corpse, "Re-enter Corpse", null)
 	if(!mind || QDELETED(mind.current))
 		to_chat(src, span_warning("You have no body."))
 		return
-	if(!can_reenter_corpse && !mind.has_antag_datum(/datum/antagonist/changeling)) //NOVA EDIT
+	if(!can_reenter_corpse && !mind.has_antag_datum(/datum/antagonist/changeling)) // @mod WAS: if(!can_reenter_corpse)
 		to_chat(src, span_warning("You cannot re-enter your body."))
 		return
 	if(mind.current.key && !IS_FAKE_KEY(mind.current.key)) //makes sure we don't accidentally kick any clients
@@ -407,13 +407,13 @@ GAME_VERB(/mob/dead/observer, do_not_resuscitate, "Do Not Resuscitate", null)
 		// Update med huds
 		current_mob.med_hud_set_status()
 		current_mob.log_message("had their player ([key_name(src)]) do-not-resuscitate / DNR", LOG_GAME, color = COLOR_GREEN, log_globally = FALSE)
-		// NOVA EDIT ADDITION START - DNR TRAIT (Fixes ghost-DNR'ing not actually DNR'ing)
+		// @mod ADD START - DNR TRAIT (Fixes ghost-DNR'ing not actually DNR'ing)
 		if(ishuman(current_mob) && !current_mob.has_quirk(/datum/quirk/dnr))
 			current_mob.add_quirk(/datum/quirk/dnr)
 		var/datum/job/job_to_free = SSjob.get_job(current_mob.mind.assigned_role.title)
 		if(job_to_free)
 			job_to_free.current_positions = max(0, job_to_free.current_positions - 1)
-		// NOVA EDIT ADDITION END
+		// @mod ADD END
 		SEND_SIGNAL(current_mob, COMSIG_LIVING_DNR, src)
 
 	log_message("has opted to do-not-resuscitate / DNR from their body ([current_mob])", LOG_GAME, color = COLOR_GREEN)
@@ -433,10 +433,10 @@ GAME_VERB(/mob/dead/observer, do_not_resuscitate, "Do Not Resuscitate", null)
 			var/atom/movable/screen/alert/A = throw_alert("[REF(source)]_revival", /atom/movable/screen/alert/revival)
 			if(A)
 				var/ui_style = client?.prefs?.read_preference(/datum/preference/choiced/ui_style)
-				var/erp_ui_style = client?.prefs?.read_preference(/datum/preference/choiced/ui_style) //NOVA EDIT - ADDITION - ERP ICONS FIX
+				var/erp_ui_style = client?.prefs?.read_preference(/datum/preference/choiced/ui_style) // @mod ADD - ERP ICONS FIX
 				if(ui_style)
 					A.icon = ui_style2icon(ui_style)
-					A.icon = erp_ui_style2icon(erp_ui_style) //NOVA EDIT - ADDITION - ERP ICONS FIX
+					A.icon = erp_ui_style2icon(erp_ui_style) // @mod ADD - ERP ICONS FIX
 				A.desc = message
 				var/old_layer = source.layer
 				var/old_plane = source.plane
