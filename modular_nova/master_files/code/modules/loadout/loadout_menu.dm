@@ -1,3 +1,7 @@
+/datum/preference_middleware/loadout
+	/// Open text prompts keyed by item path and field.
+	var/list/pending_text_edits
+
 /datum/preference_middleware/loadout/New(datum/preferences)
 	. = ..()
 	action_delegations += list(
@@ -70,6 +74,8 @@
 	if(new_loadout_name in loadout_entries)
 		return TRUE
 
+	// A different preset can take the name of one that still has a prompt open.
+	pending_text_edits = null
 	loadout_entries[new_loadout_name] = loadout_entries[loadout_name]
 	loadout_entries.Remove(loadout_name)
 	preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout_entries)

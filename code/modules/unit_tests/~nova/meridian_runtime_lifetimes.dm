@@ -304,6 +304,25 @@
 /atom/movable/screen/map_view/char_preview/runtime_lifetimes/update_body(catching_up = FALSE)
 	rebuild_requests++
 
+/// A clientless prompt returns null, just like Cancel. Neither action should save or refresh the preview.
+/datum/unit_test/loadout_text_cancel
+	parent_type = /datum/unit_test/mock_player_preferences
+
+/datum/unit_test/loadout_text_cancel/Run()
+	var/mob/user = allocate(/mob/living/carbon/human/consistent)
+	var/datum/preferences/prefs = create_preferences()
+	prefs.character_preview_view = allocate(/atom/movable/screen/map_view/char_preview/runtime_lifetimes, null, null, prefs)
+	var/datum/preference_middleware/loadout/manager = locate() in prefs.middleware
+	var/datum/loadout_item/entry = GLOB.all_loadout_datums[/obj/item/cane]
+	var/list/loadout = list(/obj/item/cane = list(INFO_NAMED = "Cane"))
+	prefs.write_preference(GLOB.preference_entries[/datum/preference/loadout], list("Default" = loadout))
+	prefs.write_preference(GLOB.preference_entries[/datum/preference/loadout_index], "Default")
+
+	TEST_ASSERT(!entry.set_name(manager, user), "Canceling a name requested a preview update.")
+	TEST_ASSERT(!entry.set_description(manager, user), "Canceling a description requested a preview update.")
+	TEST_ASSERT(!(/datum/preference/loadout in prefs.recently_updated_keys), "Canceling wrote the loadout.")
+	TEST_ASSERT_NULL(manager.pending_text_edits, "Canceled prompts remained open.")
+
 /// Saving an editor on preferences close preserves its drawing without rebuilding the departing preview.
 /datum/unit_test/meridian_custom_sprite_close/Run()
 	var/datum/client_interface/connection = allocate(/datum/client_interface)

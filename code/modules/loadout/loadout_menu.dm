@@ -73,6 +73,7 @@
 		if(!item.category.handle_duplicate_entires(src, item, selected_item, loadout_datums))
 			return
 
+	LAZYREMOVE(pending_text_edits, selected_item.item_path) // APHELION EDIT ADDITION
 	LAZYSET(loadout, selected_item.item_path, list())
 	save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
 

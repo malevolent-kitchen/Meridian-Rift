@@ -342,6 +342,7 @@
 	item_path = /obj/item/plaque
 	loadout_flags = LOADOUT_FLAG_ALLOW_NAMING
 
+/* APHELION EDIT REMOVAL START - The generic description action edits the same field in the selected preset.
 /datum/loadout_item/pocket_items/plaque/get_ui_buttons()
 	. = ..()
 	UNTYPED_LIST_ADD(., list(
@@ -368,6 +369,7 @@
 		their_loadout[item_path][INFO_DESCRIPTION] = desc_input
 		manager.preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], their_loadout)
 	return TRUE
+*/ // APHELION EDIT REMOVAL END
 
 /datum/loadout_item/pocket_items/plaque/on_equip_item(obj/item/equipped_item, list/item_details, mob/living/carbon/human/equipper, datum/outfit/job/outfit, visuals_only = FALSE)
 	. = ..()

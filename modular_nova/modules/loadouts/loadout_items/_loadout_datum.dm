@@ -191,28 +191,50 @@
 
 	return ..()
 
+/datum/loadout_item/set_name(datum/preference_middleware/loadout/manager, mob/user)
+	return set_custom_text(manager, user, INFO_NAMED, MAX_NAME_LEN)
 
-/// Sets the description of the item.
 /datum/loadout_item/proc/set_description(datum/preference_middleware/loadout/manager, mob/user)
-	var/list/loadout = manager.get_current_loadout()
-	var/input_desc = tgui_input_text(
-		user = user,
-		message = "What description do you want to give the [name]? Leave blank to clear.",
-		title = "[name] description",
-		default = loadout?[item_path]?[INFO_DESCRIBED], // plop in existing description (if any)
-		max_length = MAX_DESC_LEN,
-	)
-	if(QDELETED(src) || QDELETED(user) || QDELETED(manager) || QDELETED(manager.preferences))
-		return FALSE
+	return set_custom_text(manager, user, INFO_DESCRIBED, MAX_DESC_LEN)
 
-	loadout = manager.get_current_loadout() // Make sure no shenanigans happened
+/datum/loadout_item/proc/set_custom_text(datum/preference_middleware/loadout/manager, mob/user, field, limit)
+	var/datum/preferences/prefs = manager.preferences
+	var/atom/movable/screen/map_view/char_preview/preview = prefs.character_preview_view
+	var/slot = prefs.default_slot
+	var/list/presets = prefs.read_preference(/datum/preference/loadout)
+	var/preset = prefs.read_preference(/datum/preference/loadout_index)
+	var/list/loadout = presets[preset]
 	if(!loadout?[item_path])
 		return FALSE
 
-	if(input_desc)
-		loadout[item_path][INFO_DESCRIBED] = input_desc
-	else if(input_desc == "")
-		loadout[item_path] -= INFO_DESCRIBED
+	// Saves rebuild every item's details. Track just this prompt so unrelated edits can still finish.
+	var/old_text = loadout[item_path][field]
+	var/list/prompt = list()
+	LAZYINITLIST(manager.pending_text_edits)
+	LAZYSET(manager.pending_text_edits[item_path], field, prompt)
+	var/new_text = tgui_input_text(
+		user = user,
+		message = "What [field] do you want to give the [name]? Leave blank to clear.",
+		title = "[name] [field]",
+		default = html_decode(old_text),
+		max_length = limit,
+	)
+	if(QDELETED(src) || QDELETED(manager) || manager.pending_text_edits?[item_path]?[field] != prompt)
+		return FALSE
+	LAZYREMOVEASSOC(manager.pending_text_edits, item_path, field)
+	if(isnull(new_text) || QDELETED(user) || QDELETED(prefs) || QDELETED(preview) || preview != prefs.character_preview_view)
+		return FALSE
+	if(slot != prefs.default_slot || preset != prefs.read_preference(/datum/preference/loadout_index))
+		return FALSE
+	if(presets != prefs.read_preference(/datum/preference/loadout))
+		return FALSE
 
+	loadout = presets[preset]
+	if(!loadout?[item_path] || loadout[item_path][field] != old_text)
+		return FALSE
+	if(new_text)
+		loadout[item_path][field] = new_text
+	else
+		loadout[item_path] -= field
 	manager.save_current_loadout(loadout)
-	return TRUE // just so that it updates the UI. Gonna change it later, upstream.
+	return TRUE
