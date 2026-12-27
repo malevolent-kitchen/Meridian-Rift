@@ -173,6 +173,8 @@ def tag_source(before, staged, *, parse, render, settings, verify=None, skip=Non
     if skip and skip(previous):
         return staged
     lines, newline, final = _split(staged)
+    if skip and skip(lines, previous):
+        return staged
     old, _ = parse(previous, old_final)
     new, context = parse(lines, final)
     output, at = _annotate(old, new, lines, context, render, settings)

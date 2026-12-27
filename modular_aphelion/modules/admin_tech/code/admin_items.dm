@@ -2080,7 +2080,7 @@ GLOBAL_LIST_INIT(subspace_ballmatter_spheres, list(
 /obj/item/mop/advanced/admin
 	name = "HOLY MOP OF PURGING"
 	desc = "What, did a priest bless this? Why does it feel like that?"
-	max_reagent_volume = 100 // @mod WAS: max_reagent_volume = 10
+	max_reagent_volume = 100
 	icon_state = "advmop"
 	inhand_icon_state = "advmop"
 	lefthand_file = 'icons/mob/inhands/equipment/custodial_lefthand.dmi'

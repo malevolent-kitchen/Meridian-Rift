@@ -104,6 +104,33 @@ class PrecommitTest(unittest.TestCase):
         self.hook()
         self.assertNotIn(b'@mod', self.git('diff', '--cached'))
 
+    def test_modular_ui_directories_leave_upstream_siblings_eligible(self):
+        ui = 'tgui/packages/tgui/'
+        interfaces = ui + 'interfaces/'
+        features = interfaces + 'PreferencesMenu/preferences/features/'
+        modular = [
+            interfaces + 'BugReport/form-hints.ts',
+            interfaces + 'PowerMonitor/Area.tsx',
+            features + 'character_preferences/nova/birthday_opt_out.tsx',
+            features + 'character_preferences/aphelion/body_hair.tsx',
+            features + 'game_preferences/nova/sounds.tsx',
+            features + 'game_preferences/aphelion/admin_notify.tsx',
+            ui + 'styles/meridianos/tests/selection-contrast.test.tsx',
+        ]
+        upstream = [interfaces + 'PowerMonitor.tsx', features + 'game_preferences/nova.tsx']
+        for name in modular + upstream:
+            self.write(name, b'const value = 1;\n')
+        self.install()
+        for name in modular + upstream:
+            self.write(name, b'const value = 2;\n')
+        self.hook()
+        for name in upstream:
+            self.assertIn(b'@mod WAS: const value = 1;', self.git('show', ':' + name))
+        for name in modular:
+            self.assertEqual(self.git('show', ':' + name), b'const value = 2;\n', name)
+        self.git('commit', '-qm', 'mixed UI changes')
+        self.hook('--check', '--base', 'HEAD^')
+
     def test_dm_only_commit_marks_multiline_replacement_without_mapmerge(self):
         self.install(missing_pygit2=True)
         file = self.write(DM, b'/proc/example()\n\treturn 3\n')

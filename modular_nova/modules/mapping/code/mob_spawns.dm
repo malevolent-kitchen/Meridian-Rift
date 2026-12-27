@@ -501,7 +501,7 @@
 	id = /obj/item/card/id/away/hotel/manager
 
 /datum/outfit/hotelstaff/security
-	r_hand = /obj/item/gun/energy/laser/scatter/shotty // @mod ADDITION - SPAWNS IN HAND INSTEAD OF ON MAP
+	r_hand = /obj/item/gun/energy/laser/scatter/shotty // Spawns in hand instead of on the map.
 	id = /obj/item/card/id/away/hotel/security
 
 //Lost Space Truckers: Six people stranded in deep space aboard a cargo freighter. They must survive their marooning and cooperate.

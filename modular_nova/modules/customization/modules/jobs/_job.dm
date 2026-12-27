@@ -207,7 +207,7 @@
 
 	for(var/datum/language/lang as anything in required_languages)
 		//Doesnt have language, or the required "level" is too low (understood, while needing spoken)
-		if((!pref.languages[lang] || pref.languages[lang] < required_languages[lang]) && bilingual_pref != lang.name) // @mod ADDITION - check the bilingual quirk
+		if((!pref.languages[lang] || pref.languages[lang] < required_languages[lang]) && bilingual_pref != lang.name) // check the bilingual quirk
 			return FALSE
 	return TRUE
 

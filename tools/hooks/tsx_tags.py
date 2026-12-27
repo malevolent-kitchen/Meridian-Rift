@@ -246,12 +246,16 @@ def _tag(old, new, lines, tree, at):
     return output
 
 
-def _modular(lines):
-    for line in lines:
-        if line.strip() and not line.lstrip().startswith("//"):
+def _modular(lines, previous=None):
+    # A new module header can be added on its own, without hiding other edits.
+    if previous is not None and len(lines) != len(previous) + 1:
+        return False
+    for i, line in enumerate(lines):
+        text = line.strip()
+        if text and (not text.startswith("//") or _MARK.match(text)):
             break
-        if _HEADER.fullmatch(line.strip()):
-            return True
+        if _HEADER.fullmatch(text):
+            return previous is None or lines[:i] + lines[i + 1:] == previous
     return False
 
 

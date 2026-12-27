@@ -14,6 +14,20 @@ import tempfile
 APPLY = ('apply', '--whitespace=nowarn', '--no-ignore-whitespace')
 GIT_ERRORS = (OSError, subprocess.CalledProcessError)
 
+# Match directory boundaries. For example, PowerMonitor.tsx is upstream.
+PREFERENCE_FEATURES = b'tgui/packages/tgui/interfaces/PreferencesMenu/preferences/features/'
+SKIP_UI_DIRS = (
+    b'tgui/public/',
+    b'tools/build/lib/proc-optimizations/',
+    b'tgui/packages/tgui/styles/meridianos/',
+    b'tgui/packages/tgui/interfaces/BugReport/',
+    b'tgui/packages/tgui/interfaces/PowerMonitor/',
+    PREFERENCE_FEATURES + b'character_preferences/nova/',
+    PREFERENCE_FEATURES + b'character_preferences/aphelion/',
+    PREFERENCE_FEATURES + b'game_preferences/nova/',
+    PREFERENCE_FEATURES + b'game_preferences/aphelion/',
+)
+
 
 def git(*args, data=b''):
     return subprocess.run(['git', *args], input=data, stdout=subprocess.PIPE, check=True).stdout
@@ -29,7 +43,7 @@ def tagger_for(path):
         from .workflow_tags import tag_workflow
         return tag_workflow
     if (path.startswith((b'tgui/', b'tools/build/')) and path.endswith((b'.ts', b'.tsx', b'.js', b'.jsx'))
-            and not path.startswith((b'tgui/public/', b'tools/build/lib/proc-optimizations/'))
+            and not path.startswith(SKIP_UI_DIRS)
             and b'/vendor/' not in path and not path.endswith(b'.min.js')):
         from .tsx_tags import tag_tsx
         return partial(tag_tsx, path=os.fsdecode(path))

@@ -114,6 +114,19 @@ class TagTSXTests(unittest.TestCase):
         for header in ("// THIS IS A NOVA SECTOR UI FILE", "// THIS IS AN APHELION UI FILE",
                        "// APHELION MODULE - BUG_REPORTING\n// THIS IS AN APHELION UI FILE"):
             self.check(header + "\na();", header + "\nb();", header + "\nb();")
+            # Existing modules stay outside source validation, even with mixed endings.
+            self.check(header + "\na();\n", header + "\nb();\r\n", header + "\nb();\r\n")
+
+    def test_adding_a_missing_module_header(self):
+        header = "// THIS IS AN APHELION UI FILE\n"
+        self.check("a();", header + "a();", header + "a();")
+        self.check("// license\na();", "// license\n" + header + "a();", "// license\n" + header + "a();")
+        # A new header cannot hide simultaneous edits to upstream code.
+        self.assertIn(b"@mod", tag_tsx(b"a();", (header + "b();").encode(), "Example.tsx"))
+        tagged = tag_tsx(b"a();\n", (header + "// misc\na();\nb();\n").encode(), "Example.tsx")
+        self.assertIn(b"@mod ADDITION START", tagged)
+        edited = tagged.replace(b"a();", b"c();")
+        self.assertIn(b"@mod WAS: a();", tag_tsx(tagged, edited, "Example.tsx"))
 
     def test_comment_like_strings_and_grammar_limitations(self):
         old = 'const a = "// @mod ADDITION";'
