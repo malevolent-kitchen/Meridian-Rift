@@ -199,7 +199,11 @@
 		SSair.remove_from_active(src)
 	else
 		SSair.add_to_active(src)
-	liquid_update_turf() // @mod ADDITION
+	// @mod ADDITION START
+	// Wet tiles receive the adjacency signal. A newly opened dry exit still needs a turn if its neighbor merges first.
+	if(update && !liquids)
+		SSliquids.add_active_turf(src)
+	// @mod ADDITION END
 
 /atom/movable/proc/move_update_air(turf/target_turf)
 	if(isturf(target_turf))

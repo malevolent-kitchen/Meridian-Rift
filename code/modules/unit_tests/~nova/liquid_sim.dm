@@ -708,6 +708,59 @@
 	upper.liquid_height = initial(upper.liquid_height)
 	return ..()
 
+/// Gas changes do not move water. Opening a path from the dry side must still wake the ocean.
+/datum/unit_test/liquid_pool/air_updates/Run()
+	var/turf/shore = run_loc_floor_bottom_left
+	var/turf/deck = get_step(shore, EAST)
+	var/list/tiles = list(shore, deck)
+	isolate(tiles)
+	set_ocean_level(shore, 35)
+	var/obj/machinery/door/window/door = allocate(__IMPLIED_TYPE__, shore, EAST)
+	door.set_density(TRUE)
+	shore.immediate_calculate_adjacent_turfs()
+	var/obj/effect/abstract/liquid_turf/ocean = SSliquids.get_immutable(/obj/effect/abstract/liquid_turf/immutable/ocean, shore)
+	ocean.add_turf(shore)
+	SSliquids.run_cycle_now(tiles)
+	TEST_ASSERT_NULL(deck.liquids, "The closed door did not hold the water back")
+
+	deck.air_update_turf()
+	shore.air_update_turf()
+	TEST_ASSERT(!SSliquids.active_turfs[deck], "A gas update queued the dry floor")
+	TEST_ASSERT(!SSliquids.active_turfs[shore], "A gas update woke the ocean")
+
+	door.set_density(FALSE)
+	deck.air_update_turf(update = TRUE)
+	TEST_ASSERT(SSliquids.active_turfs[shore], "Opening the door from the dry side left the ocean asleep")
+	SSliquids.run_cycle_now(tiles)
+	TEST_ASSERT_EQUAL(deck.liquids?.get_volume(), 35, "The newly opened path did not admit water")
+
+/// If two pools merge first, their shared tile stops checking edges until the next step.
+/// The newly opened exit must still let water through this step.
+/datum/unit_test/liquid_pool/merge_exit/Run()
+	var/turf/corner = run_loc_floor_bottom_left
+	var/turf/other = get_step(corner, NORTH)
+	var/turf/exit = get_step(corner, EAST)
+	var/list/tiles = list(corner, other, exit)
+	isolate(tiles)
+	var/obj/machinery/door/window/connector = allocate(__IMPLIED_TYPE__, other, SOUTH)
+	var/obj/machinery/door/window/outlet = allocate(__IMPLIED_TYPE__, exit, WEST)
+	connector.set_density(TRUE)
+	outlet.set_density(TRUE)
+	corner.immediate_calculate_adjacent_turfs()
+	fill(list(corner), list(/datum/reagent/water = 300))
+	fill(list(other), list(/datum/reagent/water = 300))
+	SSliquids.run_cycle_now(tiles)
+	TEST_ASSERT_NULL(exit.liquids, "The closed outlet leaked")
+	TEST_ASSERT_NOTEQUAL(corner.lgroup, other.lgroup, "The pools merged through the closed door")
+
+	connector.set_density(FALSE)
+	other.air_update_turf(update = TRUE)
+	outlet.set_density(FALSE)
+	exit.air_update_turf(update = TRUE)
+	SSliquids.run_cycle_now(tiles)
+	TEST_ASSERT(exit.liquids?.get_volume() > 0, "Merging the pools delayed flow through the new exit")
+	check_inventory(tiles, 600)
+
 /// T5. Open the only exit of a full room. A fast current must flow east through the door.
 /datum/unit_test/liquid_pool/door_surge/Run()
 	var/turf/start = run_loc_floor_bottom_left

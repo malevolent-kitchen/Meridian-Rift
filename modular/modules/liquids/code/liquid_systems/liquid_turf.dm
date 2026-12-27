@@ -21,7 +21,7 @@
 		liquids.flow_revision++
 		liquids.forget_flow()
 		liquids.read_sides(TRUE)
-	liquid_update_turf()
+	SSliquids.add_active_turf(src)
 
 /// Called when liquids flow or otherwise update - intercept COMSIG_TURF_LIQUIDS_CHANGE to react.
 /turf/proc/liquids_change(new_state)
@@ -40,9 +40,6 @@
 			wading.update_depth()
 		else if(new_state >= LIQUID_STATE_ANKLES && (iscarbon(occupant) || !liquids.immutable))
 			occupant.apply_status_effect(/datum/status_effect/water_affected)
-
-/turf/proc/liquid_update_turf()
-	SSliquids.add_active_turf(src)
 
 /**
  * Add the reagents from `giver` to the turf at `spill_on`.
