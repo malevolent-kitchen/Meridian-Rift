@@ -58,6 +58,10 @@ SUBSYSTEM_DEF(character_preview)
  * meanwhile, so neither can go round forever; what is added waits for a later fire.
  */
 /datum/controller/subsystem/character_preview/fire(resumed)
+	// The last animation read can yield before notifying the previews waiting for it.
+	if(!length(queue) && !length(drawings) && !length(readings) && !length(reading_waiters))
+		return
+
 	var/limit = TICK_LIMIT_RUNNING
 	for(var/turn in 1 to length(queue))
 		if(!length(queue) || (!has_room(limit) && !COOLDOWN_FINISHED(src, rebuild_overdue)))

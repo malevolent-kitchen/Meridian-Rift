@@ -47,3 +47,26 @@
 
 	qdel(ahead)
 	TEST_ASSERT(!(ahead in queue), "A deleted preview should leave the queue")
+
+/// A fire that resumes after the last animation read must still wake the waiting previews.
+/datum/unit_test/character_preview_reading_waiters/Run()
+	var/datum/preference_middleware/character_preview/waiter = allocate(/datum/preference_middleware/character_preview)
+	// Give this fire only the waiter and restore the subsystem before asserting.
+	var/list/queue = SScharacter_preview.queue
+	var/list/drawings = SScharacter_preview.drawings
+	var/list/readings = SScharacter_preview.readings
+	var/list/waiters = SScharacter_preview.reading_waiters
+	SScharacter_preview.queue = list()
+	SScharacter_preview.drawings = list()
+	SScharacter_preview.readings = list()
+	SScharacter_preview.reading_waiters = list(waiter)
+
+	SScharacter_preview.fire(resumed = TRUE)
+	var/still_waiting = length(SScharacter_preview.reading_waiters)
+
+	SScharacter_preview.queue = queue
+	SScharacter_preview.drawings = drawings
+	SScharacter_preview.readings = readings
+	SScharacter_preview.reading_waiters = waiters
+	TEST_ASSERT(waiter.animation_read, "The preview should be notified even if the last read finished in the previous fire.")
+	TEST_ASSERT_EQUAL(still_waiting, 0, "A notified preview should leave the waiting list.")
