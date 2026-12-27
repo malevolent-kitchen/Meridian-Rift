@@ -88,23 +88,13 @@ GLOBAL_PROTECT(exp_to_update)
 		"SELECT job, minutes FROM [format_table_name("role_time")] WHERE ckey = :ckey",
 		list("ckey" = ckey)
 	)
-	/* // APHELION EDIT REMOVAL START - LOGIN_QUERY_CLEANUP
-	if(!exp_read.Execute(async = TRUE))
+	if(!SSdbcore.ExecuteForClient(src, exp_read)) // APHELION EDIT CHANGE - LOGIN_QUERY_CLEANUP - ORIGINAL: if(!exp_read.Execute(async = TRUE))
 		qdel(exp_read)
 		return -1
 	var/list/play_records = list()
 	while(exp_read.NextRow())
 		play_records[exp_read.item[1]] = text2num(exp_read.item[2])
 	qdel(exp_read)
-	*/ // APHELION EDIT REMOVAL END - LOGIN_QUERY_CLEANUP
-	// APHELION EDIT ADDITION START - LOGIN_QUERY_CLEANUP
-	var/list/rows = SSdbcore.ExecuteAndDelete(exp_read)
-	if(isnull(rows))
-		return -1
-	var/list/play_records = list()
-	for(var/list/row as anything in rows)
-		play_records[row[1]] = text2num(row[2])
-	// APHELION EDIT ADDITION END - LOGIN_QUERY_CLEANUP
 
 	for(var/rtype in SSjob.name_occupations)
 		if(!play_records[rtype])
@@ -134,16 +124,10 @@ GLOBAL_PROTECT(exp_to_update)
 		list("flags" = "[prefs.db_flags]", "ckey" = ckey)
 	)
 
-	/* // APHELION EDIT REMOVAL START - LOGIN_QUERY_CLEANUP
 	if(!flag_update.Execute())
 		qdel(flag_update)
 		return -1
 	qdel(flag_update)
-	*/ // APHELION EDIT REMOVAL END - LOGIN_QUERY_CLEANUP
-	// APHELION EDIT ADDITION START - LOGIN_QUERY_CLEANUP
-	if(isnull(SSdbcore.ExecuteAndDelete(flag_update)))
-		return -1
-	// APHELION EDIT ADDITION END - LOGIN_QUERY_CLEANUP
 
 /**
  * Tallies up the exp for the playtime tracking and adds it to the global update list.
@@ -212,8 +196,7 @@ GLOBAL_PROTECT(exp_to_update)
 		list("ckey" = ckey)
 	)
 
-	/* // APHELION EDIT REMOVAL START - LOGIN_QUERY_CLEANUP
-	if(!flags_read.Execute(async = TRUE))
+	if(!SSdbcore.ExecuteForClient(src, flags_read)) // APHELION EDIT CHANGE - LOGIN_QUERY_CLEANUP - ORIGINAL: if(!flags_read.Execute(async = TRUE))
 		qdel(flags_read)
 		return FALSE
 
@@ -222,14 +205,4 @@ GLOBAL_PROTECT(exp_to_update)
 	else if(isnull(prefs.db_flags))
 		prefs.db_flags = NONE //This PROBABLY won't happen, but better safe than sorry.
 	qdel(flags_read)
-	*/ // APHELION EDIT REMOVAL END - LOGIN_QUERY_CLEANUP
-	// APHELION EDIT ADDITION START - LOGIN_QUERY_CLEANUP
-	var/list/rows = SSdbcore.ExecuteAndDelete(flags_read)
-	if(isnull(rows))
-		return FALSE
-	if(length(rows))
-		prefs.db_flags = text2num(rows[1][1])
-	else if(isnull(prefs.db_flags))
-		prefs.db_flags = NONE
-	// APHELION EDIT ADDITION END - LOGIN_QUERY_CLEANUP
 	return TRUE

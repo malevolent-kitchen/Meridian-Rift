@@ -409,27 +409,18 @@ SUBSYSTEM_DEF(dbcore)
 		qdel(query)
 
 // APHELION EDIT ADDITION START - LOGIN_QUERY_CLEANUP
-/**
- * A disconnect ends sleeping /client procs. Keep the wait and cleanup together on SSdbcore.
- * Takes ownership of a fresh query. Returns its rows (possibly empty) on success, null on failure.
- */
-/datum/controller/subsystem/dbcore/proc/ExecuteAndDelete(datum/db_query/query, warn = FALSE)
-	if(!istype(query))
-		return null
-	if(warn ? query.warn_execute() : query.Execute())
-		. = query.rows || list()
-	qdel(query)
-
-/// Run independent reads in parallel and release every query, even if one fails.
-/// Return one row list per query in input order, or null if any read failed.
-/datum/controller/subsystem/dbcore/proc/QuerySelectRowsAndDelete(list/queries)
-	QuerySelect(queries)
-	var/list/results = list()
-	for(var/datum/db_query/query in queries)
-		if(query.status == DB_QUERY_FINISHED)
-			results[++results.len] = query.rows
+/// A disconnected client cannot resume to delete its query. Otherwise the caller still owns it.
+/datum/controller/subsystem/dbcore/proc/ExecuteForClient(client/requester, datum/db_query/query, warn = FALSE)
+	. = warn ? query.warn_execute() : query.Execute()
+	if(!requester)
 		qdel(query)
-	return length(results) == length(queries) ? results : null
+
+/// Wait for the entire batch so a disconnect during the last read also releases earlier results.
+/datum/controller/subsystem/dbcore/proc/QuerySelectForClient(client/requester, list/queries)
+	QuerySelect(queries)
+	if(!requester)
+		for(var/datum/db_query/query in queries)
+			qdel(query)
 
 // APHELION EDIT ADDITION END - LOGIN_QUERY_CLEANUP
 /** QuerySelect

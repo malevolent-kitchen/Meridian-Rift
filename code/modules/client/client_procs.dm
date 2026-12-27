@@ -688,8 +688,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 		"SELECT lastseen, firstseen, DATEDIFF(Now(), firstseen), accountjoindate, DATEDIFF(Now(), accountjoindate), byond_key FROM [format_table_name("player")] WHERE ckey = :ckey",
 		list("ckey" = ckey)
 	)
-	/* // APHELION EDIT REMOVAL START - LOGIN_QUERY_CLEANUP
-	if(!query_player_row.warn_execute())
+	if(!SSdbcore.ExecuteForClient(src, query_player_row, warn = TRUE)) // APHELION EDIT CHANGE - LOGIN_QUERY_CLEANUP - ORIGINAL: if(!query_player_row.warn_execute())
 		qdel(query_player_row)
 		return null
 	var/list/player_row = list()
@@ -697,11 +696,6 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 		player_row = query_player_row.item
 	qdel(query_player_row)
 	return player_row
-	*/ // APHELION EDIT REMOVAL END - LOGIN_QUERY_CLEANUP
-	// APHELION EDIT ADDITION START - LOGIN_QUERY_CLEANUP
-	var/list/rows = SSdbcore.ExecuteAndDelete(query_player_row, warn = TRUE)
-	return length(rows) ? rows[1] : rows
-	// APHELION EDIT ADDITION END - LOGIN_QUERY_CLEANUP
 
 /client/proc/set_client_age_from_db(connectiontopic, list/player_row)
 	if (is_guest_key(src.key))
@@ -718,8 +712,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 		"SELECT ckey FROM [format_table_name("player")] WHERE computerid = :computerid AND ckey != :ckey",
 		list("computerid" = computer_id, "ckey" = ckey)
 	)
-	/* // APHELION EDIT REMOVAL START - LOGIN_QUERY_CLEANUP
-	SSdbcore.QuerySelect(list(query_get_related_ip, query_get_related_cid))
+	SSdbcore.QuerySelectForClient(src, list(query_get_related_ip, query_get_related_cid)) // APHELION EDIT CHANGE - LOGIN_QUERY_CLEANUP - ORIGINAL: SSdbcore.QuerySelect(list(query_get_related_ip, query_get_related_cid))
 	if(query_get_related_ip.status != DB_QUERY_FINISHED || query_get_related_cid.status != DB_QUERY_FINISHED)
 		qdel(query_get_related_ip)
 		qdel(query_get_related_cid)
@@ -732,18 +725,6 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 		related_accounts_cid += "[query_get_related_cid.item[1]], "
 	qdel(query_get_related_ip)
 	qdel(query_get_related_cid)
-	*/ // APHELION EDIT REMOVAL END - LOGIN_QUERY_CLEANUP
-	// APHELION EDIT ADDITION START - LOGIN_QUERY_CLEANUP
-	var/list/related_accounts = SSdbcore.QuerySelectRowsAndDelete(list(query_get_related_ip, query_get_related_cid))
-	if(isnull(related_accounts))
-		return
-	related_accounts_ip = ""
-	for(var/list/row as anything in related_accounts[1])
-		related_accounts_ip += "[row[1]], "
-	related_accounts_cid = ""
-	for(var/list/row as anything in related_accounts[2])
-		related_accounts_cid += "[row[1]], "
-	// APHELION EDIT ADDITION END - LOGIN_QUERY_CLEANUP
 	var/admin_rank = holder?.rank_names() || "Player"
 	var/new_player
 	var/client_is_in_db = length(player_row)
@@ -801,16 +782,10 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 			INSERT INTO [format_table_name("player")] (`ckey`, `byond_key`, `firstseen`, `firstseen_round_id`, `lastseen`, `lastseen_round_id`, `ip`, `computerid`, `lastadminrank`, `accountjoindate`)
 			VALUES (:ckey, :key, Now(), :round_id, Now(), :round_id, INET_ATON(:ip), :computerid, :adminrank, :account_join_date)
 		"}, list("ckey" = ckey, "key" = key, "round_id" = GLOB.round_id, "ip" = address, "computerid" = computer_id, "adminrank" = admin_rank, "account_join_date" = account_join_date || null))
-		/* // APHELION EDIT REMOVAL START - LOGIN_QUERY_CLEANUP
 		if(!query_add_player.Execute())
 			qdel(query_add_player)
 			return
 		qdel(query_add_player)
-		*/ // APHELION EDIT REMOVAL END - LOGIN_QUERY_CLEANUP
-		// APHELION EDIT ADDITION START - LOGIN_QUERY_CLEANUP
-		if(isnull(SSdbcore.ExecuteAndDelete(query_add_player)))
-			return
-		// APHELION EDIT ADDITION END - LOGIN_QUERY_CLEANUP
 		if(!account_join_date)
 			account_join_date = "Error"
 			account_age = -1
@@ -835,21 +810,12 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 					"SELECT DATEDIFF(Now(), :account_join_date)",
 					list("account_join_date" = account_join_date)
 				)
-				/* // APHELION EDIT REMOVAL START - LOGIN_QUERY_CLEANUP
 				if(!query_datediff.Execute())
 					qdel(query_datediff)
 					return
 				if(query_datediff.NextRow())
 					account_age = text2num(query_datediff.item[1])
 				qdel(query_datediff)
-				*/ // APHELION EDIT REMOVAL END - LOGIN_QUERY_CLEANUP
-				// APHELION EDIT ADDITION START - LOGIN_QUERY_CLEANUP
-				var/list/date_rows = SSdbcore.ExecuteAndDelete(query_datediff)
-				if(isnull(date_rows))
-					return
-				if(length(date_rows))
-					account_age = text2num(date_rows[1][1])
-				// APHELION EDIT ADDITION END - LOGIN_QUERY_CLEANUP
 	if(!new_player)
 		SSdbcore.FireAndForget(
 			"UPDATE [format_table_name("player")] SET lastseen = Now(), lastseen_round_id = :round_id, ip = INET_ATON(:ip), computerid = :computerid, lastadminrank = :admin_rank, accountjoindate = :account_join_date WHERE ckey = :ckey",
@@ -896,13 +862,8 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 					"UPDATE [format_table_name("player")] SET byond_key = :byond_key WHERE ckey = :ckey",
 					list("byond_key" = web_key, "ckey" = ckey)
 				)
-				/* // APHELION EDIT REMOVAL START - LOGIN_QUERY_CLEANUP
 				query_update_byond_key.Execute()
 				qdel(query_update_byond_key)
-				*/ // APHELION EDIT REMOVAL END - LOGIN_QUERY_CLEANUP
-				// APHELION EDIT ADDITION START - LOGIN_QUERY_CLEANUP
-				SSdbcore.ExecuteAndDelete(query_update_byond_key)
-				// APHELION EDIT ADDITION END - LOGIN_QUERY_CLEANUP
 			else
 				CRASH("Key check regex failed for [ckey]")
 
