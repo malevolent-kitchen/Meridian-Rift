@@ -178,7 +178,6 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 
 /// Sets the name of the item.
 /datum/loadout_item/proc/set_name(datum/preference_middleware/loadout/manager, mob/user)
-	/* APHELION EDIT REMOVAL START
 	var/list/loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
 	var/input_name = tgui_input_text(
 		user = user,
@@ -201,8 +200,6 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 
 	manager.save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: manager.preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
 	return TRUE // NOVA EDIT - Temp fix to loadout UI issue while waiting on upstream fix - ORIGINAL: return FALSE // no update needed
-	*/ // APHELION EDIT REMOVAL END
-	return set_custom_text(manager, user, INFO_NAMED, MAX_NAME_LEN) // APHELION EDIT ADDITION
 
 /// Used for reskinning an item to an alt skin.
 /datum/loadout_item/proc/set_skin(datum/preference_middleware/loadout/manager, mob/user, params)

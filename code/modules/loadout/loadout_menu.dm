@@ -10,8 +10,6 @@
 	/// Our currently open greyscaling menu.
 	VAR_FINAL/datum/greyscale_modify_menu/menu
 	// APHELION EDIT ADDITION START
-	/// A preset can be replaced with another of the same name while a text dialog sleeps.
-	var/edit_revision = 0
 	/// Some character loads bypass on_new_character.
 	var/greyscale_slot
 	// APHELION EDIT ADDITION END
@@ -85,16 +83,12 @@
 /// Deselect [deselected_item].
 /datum/preference_middleware/loadout/proc/deselect_item(datum/loadout_item/deselected_item)
 	var/list/loadout = get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = preferences.read_preference(/datum/preference/loadout)
-	invalidate_editors() // APHELION EDIT ADDITION
+	force_close_greyscale_menu() // APHELION EDIT ADDITION
 	LAZYREMOVE(loadout, deselected_item.item_path)
 	save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
 
 // APHELION EDIT ADDITION START - Keep the editor with its loadout entry and Preferences window.
 /datum/preference_middleware/loadout/on_new_character(mob/user)
-	invalidate_editors()
-
-/datum/preference_middleware/loadout/proc/invalidate_editors()
-	edit_revision++
 	force_close_greyscale_menu()
 
 /datum/preference_middleware/loadout/proc/current_greyscale_menu()

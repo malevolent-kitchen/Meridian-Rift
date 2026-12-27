@@ -3,34 +3,7 @@
 	. = ..()
 	if(value != preferences.value_cache[type])
 		var/datum/preference_middleware/loadout/manager = locate() in preferences.middleware
-		manager?.invalidate_editors()
-
-/datum/loadout_item/proc/set_custom_text(datum/preference_middleware/loadout/manager, mob/user, field, limit)
-	var/list/loadout = manager.get_current_loadout()
-	var/atom/movable/screen/map_view/char_preview/preview = manager.preferences.character_preview_view
-	var/slot = manager.preferences.default_slot
-	var/revision = manager.edit_revision
-	var/new_text = tgui_input_text(
-		user = user,
-		message = "What [field] do you want to give the [name]? Leave blank to clear.",
-		title = "[name] [field]",
-		default = loadout?[item_path]?[field],
-		max_length = limit,
-	)
-	if(isnull(new_text) || QDELETED(src) || QDELETED(user) || QDELETED(manager) || QDELETED(manager.preferences))
-		return FALSE
-	if(QDELETED(preview) || preview != manager.preferences.character_preview_view || slot != manager.preferences.default_slot || revision != manager.edit_revision)
-		return FALSE
-
-	loadout = manager.get_current_loadout()
-	if(!loadout?[item_path])
-		return FALSE
-	if(new_text)
-		loadout[item_path][field] = new_text
-	else
-		loadout[item_path] -= field
-	manager.save_current_loadout(loadout)
-	return TRUE
+		manager?.force_close_greyscale_menu()
 
 /**
  * Get the item type that supplies the GAGS configs for a saved style.

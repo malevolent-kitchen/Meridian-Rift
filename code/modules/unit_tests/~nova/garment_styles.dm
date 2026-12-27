@@ -161,7 +161,6 @@
 	entry.set_skin(manager, null, list("skin" = "track pants"))
 	TEST_ASSERT_EQUAL(manager.get_current_loadout()[pants][INFO_GREYSCALE], "#112233", "Reselecting the implicit default cleared the color.")
 
-	var/revision = manager.edit_revision
 	var/datum/greyscale_modify_menu/menu = entry.create_garment_editor(manager)
 	TEST_ASSERT_EQUAL(menu.split_colors[1], "#112233", "The editor lost the saved color.")
 	menu.split_colors[1] = "#123456"
@@ -172,9 +171,7 @@
 	entry.set_slot_greyscale(manager, menu)
 	TEST_ASSERT_EQUAL(manager.get_current_loadout()[pants][INFO_GREYSCALE], "#abcdef", "An unrelated save invalidated the color editor.")
 
-	TEST_ASSERT_EQUAL(manager.edit_revision, revision, "An unrelated save invalidated a pending text edit.")
 	prefs.write_preference(GLOB.preference_entries[/datum/preference/loadout_index], "Other")
-	TEST_ASSERT(manager.edit_revision != revision, "Changing the preset kept a pending text edit.")
 	TEST_ASSERT(QDELETED(menu), "Changing the preset left the old editor open.")
 	TEST_ASSERT_EQUAL(manager.get_current_loadout()[pants][INFO_GREYSCALE], "#445566", "An old editor changed the other preset.")
 	menu = entry.create_garment_editor(manager)
