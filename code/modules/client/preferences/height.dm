@@ -10,14 +10,8 @@
 		"Short" = HUMAN_HEIGHT_SHORT,
 		DEFAULT_HEIGHT = HUMAN_HEIGHT_MEDIUM,
 		"Tall" = HUMAN_HEIGHT_TALL,
-		/* // @mod REMOVE START
-		// "Taller" = HUMAN_HEIGHT_TALLER, // Reserved for Spacer
-		// "Tallest" = HUMAN_HEIGHT_TALLEST, // Reserved for Spacer
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		"Taller" = HUMAN_HEIGHT_TALLER,
-		"Tallest" = HUMAN_HEIGHT_TALLEST,
-		// @mod ADD END
+		"Taller" = HUMAN_HEIGHT_TALLER, // @mod WAS: // "Taller" = HUMAN_HEIGHT_TALLER, // Reserved for Spacer
+		"Tallest" = HUMAN_HEIGHT_TALLEST, // @mod WAS: // "Tallest" = HUMAN_HEIGHT_TALLEST, // Reserved for Spacer
 	)
 
 /datum/preference/choiced/mob_height/init_possible_values()

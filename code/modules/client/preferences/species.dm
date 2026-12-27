@@ -55,14 +55,8 @@
 
 		data[species_id] = list()
 		data[species_id]["name"] = species.name
-		/* // @mod REMOVE START
-		data[species_id]["desc"] = species.get_species_description()
-		data[species_id]["lore"] = species.get_species_lore()
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		data[species_id]["desc"] = species.get_species_page_description()
-		data[species_id]["lore"] = species.get_species_page_lore()
-		// @mod ADD END
+		data[species_id]["desc"] = species.get_species_page_description() // @mod WAS: data[species_id]["desc"] = species.get_species_description()
+		data[species_id]["lore"] = species.get_species_page_lore() // @mod WAS: data[species_id]["lore"] = species.get_species_lore()
 		data[species_id]["icon"] = sanitize_css_class_name(species.name)
 		data[species_id]["use_skintones"] = (TRAIT_USES_SKINTONES in species.inherent_traits)
 		data[species_id]["sexes"] = species.sexes

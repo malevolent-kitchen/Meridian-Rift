@@ -302,16 +302,9 @@
 		var/should_dust = !CONFIG_GET(flag/disable_sm_dusting) // @mod ADD
 		var/mob/living/consumed_mob = consumed_object
 		object_size = consumed_mob.mob_size + 2
-		/* // @mod REMOVE START
-		message_admins("[atom_source] has consumed [key_name_admin(consumed_mob)] [ADMIN_JMP(atom_source)].")
-		atom_source.investigate_log("has consumed [key_name(consumed_mob)].", INVESTIGATE_ENGINE)
-		consumed_mob.investigate_log("has been dusted by [atom_source].", INVESTIGATE_DEATHS)
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		message_admins(should_dust ? "[atom_source] has consumed [key_name_admin(consumed_mob)] [ADMIN_JMP(atom_source)]." : "[atom_source] has superheated [key_name_admin(consumed_mob)] [ADMIN_JMP(atom_source)].")
-		atom_source.investigate_log(should_dust ? "has consumed [key_name(consumed_mob)]." : "has superheated [key_name(consumed_mob)].", INVESTIGATE_ENGINE)
-		consumed_mob.investigate_log(should_dust ? "has been dusted by [atom_source]." : "has been superheated and blasted away by [atom_source].", INVESTIGATE_DEATHS)
-		// @mod ADD END
+		message_admins(should_dust ? "[atom_source] has consumed [key_name_admin(consumed_mob)] [ADMIN_JMP(atom_source)]." : "[atom_source] has superheated [key_name_admin(consumed_mob)] [ADMIN_JMP(atom_source)].") // @mod WAS: message_admins("[atom_source] has consumed [key_name_admin(consumed_mob)] [ADMIN_JMP(atom_source)].")
+		atom_source.investigate_log(should_dust ? "has consumed [key_name(consumed_mob)]." : "has superheated [key_name(consumed_mob)].", INVESTIGATE_ENGINE) // @mod WAS: atom_source.investigate_log("has consumed [key_name(consumed_mob)].", INVESTIGATE_ENGINE)
+		consumed_mob.investigate_log(should_dust ? "has been dusted by [atom_source]." : "has been superheated and blasted away by [atom_source].", INVESTIGATE_DEATHS) // @mod WAS: consumed_mob.investigate_log("has been dusted by [atom_source].", INVESTIGATE_DEATHS)
 		if(istype(consumed_mob, /mob/living/basic/parrot/poly)) // Dusting Poly creates a power surge
 			force_event(/datum/round_event_control/supermatter_surge/poly, "Poly's revenge")
 			notify_ghosts(

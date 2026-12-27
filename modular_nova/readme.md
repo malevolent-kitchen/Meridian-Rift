@@ -252,9 +252,16 @@ For a single addition, place the marker at the end of the new line, for example 
 
   Keep the entire original line after `WAS:`, including its comments. If you include a reason, use `new_code // @mod WAS - reason: original_code`. When the reason contains a colon, use `new_code // @mod - reason: detail - WAS: original_code`.
 
+  Keep independent changes on their own lines, even when they are next to each other.
+
+  ```byond
+  #define XING_THRESHOLD_AMBER 60 // @mod WAS - RUN/WALK SPEED: #define XING_THRESHOLD_AMBER 45
+  #define XING_THRESHOLD_RED 37 // @mod WAS - RUN/WALK SPEED: #define XING_THRESHOLD_RED 27
+  ```
+
 - **Multiline replacement**
 
-  Keep the original in a removal block, then place the replacement in an addition block.
+  When several lines form a single replacement, keep the original in a removal block and the replacement in an addition block. Do not use `CHANGE START` and `CHANGE END`.
 
   ```byond
   /* // @mod REMOVE START - Adds conditional

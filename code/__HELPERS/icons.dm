@@ -498,18 +498,10 @@ world
 
 		var/icon/add // Icon of overlay being added
 
-		/* // @mod REMOVE START
-		var/flatX1 = 1
-		var/flatX2 = flat.Width()
-		var/flatY1 = 1
-		var/flatY2 = flat.Height()
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		var/flatX1 = clip_bounds ? clip_bounds[1] : 1
-		var/flatX2 = flatX1 + flat.Width() - 1
-		var/flatY1 = clip_bounds ? clip_bounds[2] : 1
-		var/flatY2 = flatY1 + flat.Height() - 1
-		// @mod ADD END
+		var/flatX1 = clip_bounds ? clip_bounds[1] : 1 // @mod WAS: var/flatX1 = 1
+		var/flatX2 = flatX1 + flat.Width() - 1 // @mod WAS: var/flatX2 = flat.Width()
+		var/flatY1 = clip_bounds ? clip_bounds[2] : 1 // @mod WAS: var/flatY1 = 1
+		var/flatY2 = flatY1 + flat.Height() - 1 // @mod WAS: var/flatY2 = flat.Height()
 
 		var/addX1 = 0
 		var/addX2 = 0

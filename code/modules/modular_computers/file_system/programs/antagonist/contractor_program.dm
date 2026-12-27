@@ -45,14 +45,8 @@
 	switch(action)
 		if("PRG_contract-accept")
 			var/contract_id = text2num(params["contract_id"])
-			/* // @mod REMOVE START
-			traitor_data.uplink_handler.contractor_hub.assigned_contracts[contract_id].status = CONTRACT_STATUS_ACTIVE
-			traitor_data.uplink_handler.contractor_hub.current_contract = traitor_data.uplink_handler.contractor_hub.assigned_contracts[contract_id]
-			*/ // @mod REMOVE END
-			// @mod ADD START
-			uplink_computer.opfor_data.contractor_hub.assigned_contracts[contract_id].status = CONTRACT_STATUS_ACTIVE
-			uplink_computer.opfor_data.contractor_hub.current_contract = uplink_computer.opfor_data.contractor_hub.assigned_contracts[contract_id]
-			// @mod ADD END
+			uplink_computer.opfor_data.contractor_hub.assigned_contracts[contract_id].status = CONTRACT_STATUS_ACTIVE // @mod WAS: traitor_data.uplink_handler.contractor_hub.assigned_contracts[contract_id].status = CONTRACT_STATUS_ACTIVE
+			uplink_computer.opfor_data.contractor_hub.current_contract = uplink_computer.opfor_data.contractor_hub.assigned_contracts[contract_id] // @mod WAS: traitor_data.uplink_handler.contractor_hub.current_contract = traitor_data.uplink_handler.contractor_hub.assigned_contracts[contract_id]
 			program_open_overlay = "contractor-contract"
 			return TRUE
 
@@ -97,14 +91,8 @@
 			return TRUE
 
 		if("PRG_call_extraction")
-			/* // @mod REMOVE START
-			if (traitor_data.uplink_handler.contractor_hub.current_contract.status != CONTRACT_STATUS_EXTRACTING)
-				if (traitor_data.uplink_handler.contractor_hub.current_contract.handle_extraction(user))
-			*/ // @mod REMOVE END
-			// @mod ADD START
-			if (uplink_computer.opfor_data.contractor_hub.current_contract.status != CONTRACT_STATUS_EXTRACTING)
-				if (uplink_computer.opfor_data.contractor_hub.current_contract.handle_extraction(user))
-			// @mod ADD END
+			if (uplink_computer.opfor_data.contractor_hub.current_contract.status != CONTRACT_STATUS_EXTRACTING) // @mod WAS: if (traitor_data.uplink_handler.contractor_hub.current_contract.status != CONTRACT_STATUS_EXTRACTING)
+				if (uplink_computer.opfor_data.contractor_hub.current_contract.handle_extraction(user)) // @mod WAS: if (traitor_data.uplink_handler.contractor_hub.current_contract.handle_extraction(user))
 					user.playsound_local(user, 'sound/effects/confirmdropoff.ogg', 100, TRUE)
 					uplink_computer.opfor_data.contractor_hub.current_contract.status = CONTRACT_STATUS_EXTRACTING // @mod WAS: traitor_data.uplink_handler.contractor_hub.current_contract.status = CONTRACT_STATUS_EXTRACTING
 
@@ -126,14 +114,8 @@
 
 			return TRUE
 		if("PRG_redeem_TC")
-			/* // @mod REMOVE START
-			if (traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem)
-				var/obj/item/stack/telecrystal/crystals = new /obj/item/stack/telecrystal(get_turf(user), traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem)
-			*/ // @mod REMOVE END
-			// @mod ADD START
-			if (uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem)
-				var/obj/item/stack/telecrystal/crystals = new /obj/item/stack/telecrystal(get_turf(user), uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem)
-			// @mod ADD END
+			if (uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem) // @mod WAS: if (traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem)
+				var/obj/item/stack/telecrystal/crystals = new /obj/item/stack/telecrystal(get_turf(user), uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem) // @mod WAS: var/obj/item/stack/telecrystal/crystals = new /obj/item/stack/telecrystal(get_turf(user), traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem)
 				if(ishuman(user))
 					var/mob/living/carbon/human/H = user
 					if(H.put_in_hands(crystals))
@@ -141,14 +123,8 @@
 					else
 						to_chat(user, span_notice("Your payment materializes onto the floor."))
 
-				/* // @mod REMOVE START
-				traitor_data.uplink_handler.contractor_hub.contract_TC_payed_out += traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem
-				traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem = 0
-				*/ // @mod REMOVE END
-				// @mod ADD START
-				uplink_computer.opfor_data.contractor_hub.contract_TC_payed_out += uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem
-				uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem = 0
-				// @mod ADD END
+				uplink_computer.opfor_data.contractor_hub.contract_TC_payed_out += uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem // @mod WAS: traitor_data.uplink_handler.contractor_hub.contract_TC_payed_out += traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem
+				uplink_computer.opfor_data.contractor_hub.contract_TC_to_redeem = 0 // @mod WAS: traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem = 0
 				return TRUE
 			else
 				user.playsound_local(user, 'sound/machines/uplink/uplinkerror.ogg', 50)
@@ -191,14 +167,8 @@
 		return data
 
 	var/datum/opposing_force/opfor_data = uplink_computer.opfor_data // @mod ADD
-	/* // @mod REMOVE START
-	data["ongoing_contract"] = !!traitor_data.uplink_handler.contractor_hub.current_contract
-	if(traitor_data.uplink_handler.contractor_hub.current_contract)
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	data["ongoing_contract"] = !!opfor_data.contractor_hub.current_contract
-	if(opfor_data.contractor_hub.current_contract)
-	// @mod ADD END
+	data["ongoing_contract"] = !!opfor_data.contractor_hub.current_contract // @mod WAS: data["ongoing_contract"] = !!traitor_data.uplink_handler.contractor_hub.current_contract
+	if(opfor_data.contractor_hub.current_contract) // @mod WAS: if(traitor_data.uplink_handler.contractor_hub.current_contract)
 		program_open_overlay = "contractor-contract"
 		if (opfor_data.contractor_hub.current_contract.status == CONTRACT_STATUS_EXTRACTING) // @mod WAS: if (traitor_data.uplink_handler.contractor_hub.current_contract.status == CONTRACT_STATUS_EXTRACTING)
 			data["extraction_enroute"] = TRUE
@@ -220,18 +190,10 @@
 		else
 			direction = "???"
 		data["dropoff_direction"] = direction
-	/* // @mod REMOVE START
-	data["redeemable_tc"] = traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem
-	data["earned_tc"] = traitor_data.uplink_handler.contractor_hub.contract_TC_payed_out
-	data["contracts_completed"] = traitor_data.uplink_handler.contractor_hub.contracts_completed
-	for (var/datum/syndicate_contract/contract in traitor_data.uplink_handler.contractor_hub.assigned_contracts)
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	data["redeemable_tc"] = opfor_data.contractor_hub.contract_TC_to_redeem
-	data["earned_tc"] = opfor_data.contractor_hub.contract_TC_payed_out
-	data["contracts_completed"] = opfor_data.contractor_hub.contracts_completed
-	for (var/datum/syndicate_contract/contract in opfor_data.contractor_hub.assigned_contracts)
-	// @mod ADD END
+	data["redeemable_tc"] = opfor_data.contractor_hub.contract_TC_to_redeem // @mod WAS: data["redeemable_tc"] = traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem
+	data["earned_tc"] = opfor_data.contractor_hub.contract_TC_payed_out // @mod WAS: data["earned_tc"] = traitor_data.uplink_handler.contractor_hub.contract_TC_payed_out
+	data["contracts_completed"] = opfor_data.contractor_hub.contracts_completed // @mod WAS: data["contracts_completed"] = traitor_data.uplink_handler.contractor_hub.contracts_completed
+	for (var/datum/syndicate_contract/contract in opfor_data.contractor_hub.assigned_contracts) // @mod WAS: for (var/datum/syndicate_contract/contract in traitor_data.uplink_handler.contractor_hub.assigned_contracts)
 		if(!contract.contract)
 			stack_trace("Syndiate contract with null contract objective found in [opfor_data.mind_reference]'s contractor hub!") // @mod WAS: stack_trace("Syndiate contract with null contract objective found in [traitor_data.owner]'s contractor hub!")
 			contract.status = CONTRACT_STATUS_ABORTED

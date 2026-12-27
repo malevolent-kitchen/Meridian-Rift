@@ -104,14 +104,8 @@
 			quirk_holder.set_jitter_if_lower(20 SECONDS)
 			msg += "causing you to start fidgeting!"
 		if(2)
-			/* // @mod REMOVE START
-			quirk_holder.set_stutter_if_lower(6 SECONDS)
-			msg += "causing you to start stuttering!"
-			*/ // @mod REMOVE END
-			// @mod ADD START
-			quirk_holder.set_confusion(2 SECONDS)
-			msg += "causing you to trip over your own feet!"
-			// @mod ADD END
+			quirk_holder.set_confusion(2 SECONDS) // @mod WAS: quirk_holder.set_stutter_if_lower(6 SECONDS)
+			msg += "causing you to trip over your own feet!" // @mod WAS: msg += "causing you to start stuttering!"
 		if(3)
 			quirk_holder.Stun(2 SECONDS)
 			msg += "causing you to freeze up!"

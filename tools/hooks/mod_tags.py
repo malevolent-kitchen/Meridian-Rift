@@ -11,6 +11,22 @@ _LEGACY = re.compile(r"\b(?:APHELION|NOVA)\s+EDIT\b", re.I)
 _BOUNDARY = re.compile(r"(ADD|REMOVE|CHANGE) (START|END)(?: - (.+))?$")
 _REMOVE_LINE = re.compile(r"([ \t]*)// ?(.+) // @mod REMOVE(?: - (.+))?$")
 _WAS = re.compile(r"(?:WAS(?: - (.*?))?|- (.*?) - WAS): (.+)$")
+
+# An object-like define has its own line unless it continues with a backslash,
+# which the scanner already protects. For assignments, limit pairing to scalar
+# values. Only quoted list keys can end in a comma, to exclude named arguments.
+_NAME = r"[A-Za-z_]\w*"
+_FIELD = rf"{_NAME}(?:\.{_NAME})*"
+_STRING = r'"[^"\\\[\]]*"'
+_SETTING = re.compile(
+    rf"([ \t]*)(?:#define\s+({_NAME})\s+"
+    rf"|(var(?:/{_NAME})+|{_FIELD}(?:\[{_STRING}\])?|{_STRING})\s*=(?!=)\s*)(?=\S)"
+)
+_SCALAR = re.compile(
+    rf"(?:[-+]?\d+(?:\.\d+)?(?:\s+{_NAME})?|{_FIELD}|(?:/{_NAME})+|{_STRING}|'[^'\\]*')"
+    r"(,)?[ \t]*(?://.*)?"
+)
+
 _UNSAFE = "inside a continuation, block comment or multiline string"
 _INVALID = "ambiguous or malformed @mod comment"
 
@@ -187,11 +203,61 @@ def _statement_indent(lines, start=0):
             return _indent(lines[i])
 
 
+def _adjacent_settings(parts):
+    previous = last = None
+    for part in parts:
+        match = _SETTING.match(part.text[0])
+        key = match.groups() if match else None
+        if key and previous and key != previous:
+            yield (previous, key), (last.suffix, part.suffix), last.line
+        previous, last = key, part
+
+
+def _check_setting_swaps(old, new):
+    # A retained suffix can anchor the diff, splitting a swap into an insertion
+    # and a deletion before the two lines reach _independent_edits together.
+    if not any(p.suffix for p in old):
+        return
+    original = {keys: notes for keys, notes, _ in _adjacent_settings(old)}
+    current = {keys: (notes, line) for keys, notes, line in _adjacent_settings(new)}
+    for keys, (notes, number) in current.items():
+        if keys in original or keys[::-1] in current:
+            continue
+        prior = original.get(keys[::-1])
+        if prior and any(prior) and prior != notes[::-1]:
+            raise ValueError(f"line {number}: reordered settings crossed @mod boundaries, "
+                             "keep each original and explanation with its setting")
+
+
+def _independent_edits(old, new):
+    seen = set()
+    indent = _indent(old[0].text[0])
+    for before, after in zip(old, new):
+        if before.error or after.error:
+            return False
+        left = _SETTING.match(before.text[0])
+        right = _SETTING.match(after.text[0])
+        # Never move a saved original or explanation onto a different setting.
+        if (left or right) and (not left or not right or left.groups() != right.groups()):
+            return False
+        if (before.kind and before.kind == after.kind) or (before.suffix and not after.kind):
+            continue
+        if not left:
+            return False
+        leading, macro, target = left.groups()
+        if leading != indent or (macro, target) in seen:
+            return False
+        seen.add((macro, target))
+        if not macro:
+            a = _SCALAR.fullmatch(left.string, left.end())
+            b = _SCALAR.fullmatch(right.string, right.end())
+            if not a or not b or a[1] != b[1] or (a[1] and not target.startswith('"')):
+                return False
+    return True
+
+
 def _tag(old, new, number, *, staged, after_open=False):
-    # Adjacent tagged edits remain independent, even when their suffixes
-    # were stripped together. Never split a multiline change to plain code.
-    if len(old) == len(new) > 1 and all(
-            (a.kind and a.kind == b.kind) or (a.suffix and not b.kind) for a, b in zip(old, new)):
+    if len(old) == len(new) > 1 and _independent_edits(old, new):
         return [line for a, b in zip(old, new) for line in _tag([a], [b], b.line, staged=staged)]
     original = _original(old)
     if original == _original(new) and not any(part.error for part in new):
@@ -307,6 +373,7 @@ def tag_dm(before: bytes, staged: bytes) -> bytes:
     old = list(_parts(_split(before)[0]))
     lines, newline, final = _split(staged)
     new = list(_parts(lines))
+    _check_setting_swaps(old, new)
     output = _annotate(old, new, lines)
     tagged = list(_parts(tuple(output)))
     # Reverting the active code may leave the old suffix in place. Drop only

@@ -141,16 +141,9 @@
 	brother1.set_species(/datum/species/ethereal)
 
 	brother2.dna.features[FEATURE_MUTANT_COLOR] = "#E5CD99" // @mod ADD - Customization
-	/* // @mod REMOVE START - Customization
-	brother2.dna.features[FEATURE_MOTH_ANTENNAE] = "Plain"
-	brother2.dna.features[FEATURE_MOTH_MARKINGS] = "None"
-	brother2.dna.features[FEATURE_MOTH_WINGS] = "Plain"
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	brother2.dna.mutant_bodyparts[FEATURE_MOTH_ANTENNAE] = build_mutant_part("Plain")
-	brother2.dna.mutant_bodyparts[FEATURE_MOTH_MARKINGS] = build_mutant_part(SPRITE_ACCESSORY_NONE)
-	brother2.dna.mutant_bodyparts[FEATURE_WINGS] = build_mutant_part("Moth (Plain)")
-	// @mod ADD END
+	brother2.dna.mutant_bodyparts[FEATURE_MOTH_ANTENNAE] = build_mutant_part("Plain") // @mod WAS - Customization: brother2.dna.features[FEATURE_MOTH_ANTENNAE] = "Plain"
+	brother2.dna.mutant_bodyparts[FEATURE_MOTH_MARKINGS] = build_mutant_part(SPRITE_ACCESSORY_NONE) // @mod WAS - Customization: brother2.dna.features[FEATURE_MOTH_MARKINGS] = "None"
+	brother2.dna.mutant_bodyparts[FEATURE_WINGS] = build_mutant_part("Moth (Plain)") // @mod WAS - Customization: brother2.dna.features[FEATURE_MOTH_WINGS] = "Plain"
 	brother2.set_eye_color(COLOR_WHITE) // @mod ADD
 	brother2.set_species(/datum/species/moth)
 

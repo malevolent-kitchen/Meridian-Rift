@@ -62,14 +62,8 @@
 	var/corpse_theme = pick_weight(list(
 		"Miner" = 53, // @mod WAS: "Miner" = 64,
 		"Clown" = 5,
-		/* // @mod REMOVE START
-		"Ashwalker" = 15,
-		"Golem" = 10,
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		"Ashwalker" = 13,
-		"Golem" = 8,
-		// @mod ADD END
+		"Ashwalker" = 13, // @mod WAS: "Ashwalker" = 15,
+		"Golem" = 8, // @mod WAS: "Golem" = 10,
 		pick(list(
 			"Cultist",
 			"Dame",
@@ -135,14 +129,8 @@
 	var/corpse_theme = pick_weight(list(
 		"Miner" = 59, // @mod WAS: "Miner" = 64,
 		"Clown" = 5,
-		/* // @mod REMOVE START
-		"Golem" = 15,
-		"Settler" = 10,
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		"Golem" = 7,
-		"Settler" = 7,
-		// @mod ADD END
+		"Golem" = 7, // @mod WAS: "Golem" = 15,
+		"Settler" = 7, // @mod WAS: "Settler" = 10,
 		pick(list(
 			"Cultist",
 			"Heremoth",

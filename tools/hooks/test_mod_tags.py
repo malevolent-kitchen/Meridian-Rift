@@ -23,6 +23,88 @@ class TagDMTests(unittest.TestCase):
         self.check("#define A 1", "#define A 2", "#define A 2 // @mod WAS: #define A 1")
         self.check("\ufeffα\r\nb\r\n", "\ufeffβ\r\nb\r\n", "\ufeffβ // @mod WAS: α\r\nb\r\n")
 
+    def test_adjacent_thresholds_stay_inline(self):
+        old = "#define XING_THRESHOLD_AMBER 45\n#define XING_THRESHOLD_RED 27\n"
+        staged = "#define XING_THRESHOLD_AMBER 60\n#define XING_THRESHOLD_RED 37\n"
+        tagged = ("#define XING_THRESHOLD_AMBER 60 // @mod WAS: #define XING_THRESHOLD_AMBER 45\n"
+                  "#define XING_THRESHOLD_RED 37 // @mod WAS: #define XING_THRESHOLD_RED 27\n")
+        self.check(old, staged, tagged)
+        explained = tagged.replace("WAS:", "WAS - RUN/WALK SPEED:")
+        self.check(old, explained, explained)
+        self.check(explained, staged.replace(" 60", " 65"), explained.replace(" 60", " 65"))
+
+    def test_adjacent_defines_with_expressions(self):
+        self.check("#define DELAY (10 MINUTES)\n#define CAP (BASE * 2) // limit\n",
+                   "#define DELAY (20 MINUTES)\n#define CAP (BASE * 3)\n",
+                   "#define DELAY (20 MINUTES) // @mod WAS: #define DELAY (10 MINUTES)\n"
+                   "#define CAP (BASE * 3) // @mod WAS: #define CAP (BASE * 2) // limit\n")
+
+    def test_define_beside_an_existing_edit(self):
+        old = ("#define A (10 SECONDS) // @mod WAS - Timing: #define A (5 SECONDS)\n"
+               "#define B (20 SECONDS)\n")
+        self.check(old, "#define A (15 SECONDS)\n#define B (30 SECONDS)\n",
+                   "#define A (15 SECONDS) // @mod WAS - Timing: #define A (5 SECONDS)\n"
+                   "#define B (30 SECONDS) // @mod WAS: #define B (20 SECONDS)\n")
+
+    def test_independent_settings_keep_comments_and_keys(self):
+        self.check("\tvar/x = 1 // upstream\n\tsrc.limit = 3\n",
+                   "\tvar/x = 2\n\tsrc.limit = 4 // note\n",
+                   "\tvar/x = 2 // @mod WAS: var/x = 1 // upstream\n"
+                   "\tsrc.limit = 4 // note // @mod WAS: src.limit = 3\n")
+        self.check('\t"Settler" = 10,\n\t"Ashwalker" = 15,\n',
+                   '\t"Settler" = 7,\n\t"Ashwalker" = 13,\n',
+                   '\t"Settler" = 7, // @mod WAS: "Settler" = 10,\n'
+                   '\t"Ashwalker" = 13, // @mod WAS: "Ashwalker" = 15,\n')
+        self.check('data["field"] = old // @mod WAS - why: data["field"] = first\nenabled = FALSE\n',
+                   'data["field"] = foo\nenabled = TRUE\n',
+                   'data["field"] = foo // @mod WAS - why: data["field"] = first\n'
+                   'enabled = TRUE // @mod WAS: enabled = FALSE\n')
+
+    def test_reordered_settings_cannot_swap_explanations(self):
+        for old, staged in (
+            ("x = 2 // @mod ADD - x note\ny = 3 // @mod WAS - y note: y = 2\n", "y = 4\nx = 5\n"),
+            ("#define A 2 // @mod WAS: #define A 1\n#define B 3 // @mod WAS: #define B 2\n",
+             "#define B 4\n#define A 5\n"),
+        ):
+            with self.subTest(staged=staged), self.assertRaisesRegex(ValueError, "boundaries"):
+                tag_dm(old.encode(), staged.encode())
+
+    def test_partial_swap_keeps_notes_with_their_settings(self):
+        old = "x = 2 // @mod ADD - x note\ny = 3 // @mod ADD - y note\n"
+        moved = "y = 4 // @mod ADD - y note\nx = 5 // @mod ADD - x note\n"
+        self.check(old, moved, moved)
+        for incomplete in ("y = 4\nx = 5 // @mod ADD - x note\n",
+                           "y = 4 // @mod ADD - x note\nx = 5\n"):
+            with self.assertRaisesRegex(ValueError, "reordered settings"):
+                tag_dm(old.encode(), incomplete.encode())
+
+    def test_opposite_order_in_another_type_is_not_a_swap(self):
+        existing = "/datum/one\n\tx = 2 // @mod ADD - x\n\ty = 3 // @mod ADD - y\n\n/datum/two\n"
+        self.check(existing, existing + "\ty = 4\n\tx = 5\n",
+                   existing + "\t// @mod ADD START\n\ty = 4\n\tx = 5\n\t// @mod ADD END\n")
+
+    def test_equal_counts_do_not_imply_independent_edits(self):
+        for old, staged in (
+            ("x = 1\ny = 2\n", "a = 3\nb = 4\n"),
+            ("x = 1\ny = 2\n", "y = 3\nx = 4\n"),
+            ("x = 1\nx = 2\n", "x = 3\nx = 4\n"),
+            ("x = 1\ny = 2\n", "x = 3\n\ty = 4\n"),
+            ("if(foo)\n\treturn 1\n", "if(bar)\n\treturn 2\n"),
+            ("x = list(\n\ty = 2,\n)\n", "x = pick(\n\ty = 4,\n)\n"),
+            ("x = 1,\ny = 2,\n", "x = 3,\ny = 4,\n"),
+            ("data[i] = 1\ndata[j] = 2\n", "data[i] = 3\ndata[j] = 4\n"),
+            ("#define A(x) 1\n#define B(x) 2\n", "#define A(x) 3\n#define B(x) 4\n"),
+            ("x = f()\ny = g()\n", "x = a()\ny = b()\n"),
+        ):
+            with self.subTest(staged=staged):
+                tagged = tag_dm(old.encode(), staged.encode())
+                self.assertIn(b"/* // @mod REMOVE START", tagged)
+                self.assertIn(b"// @mod ADD START", tagged)
+                self.assertNotIn(b"@mod WAS", tagged)
+                self.assertEqual(tag_dm(old.encode(), tagged), tagged)
+        manual = "a() // @mod WAS: x()\nb() // @mod WAS: y()\n"
+        self.check("x()\ny()\n", manual, manual)
+
     def test_blocks_keep_source_and_indentation(self):
         self.check("a\n", "a\n\tif(a)\n\t\tb\n", "a\n\t// @mod ADD START\n"
                    "\tif(a)\n\t\tb\n\t// @mod ADD END\n")

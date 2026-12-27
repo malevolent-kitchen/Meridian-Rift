@@ -70,14 +70,8 @@
 /obj/item/bodypart/head/proc/get_base_facial_hair_overlays(dropped)
 	PRIVATE_PROC(TRUE)
 	. = list()
-	/* // @mod REMOVE START
-	var/datum/sprite_accessory/facial_hair/sprite_accessory = SSaccessories.facial_hairstyles_list[facial_hairstyle]
-	if(!sprite_accessory || sprite_accessory.icon_state == SPRITE_ACCESSORY_NONE)
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	var/datum/sprite_accessory/facial_hair/sprite_accessory = custom_sprite_facial_hair_accessory()
-	if(!sprite_accessory || (sprite_accessory.icon_state == SPRITE_ACCESSORY_NONE && !custom_facial_hair))
-	// @mod ADD END
+	var/datum/sprite_accessory/facial_hair/sprite_accessory = custom_sprite_facial_hair_accessory() // @mod WAS: var/datum/sprite_accessory/facial_hair/sprite_accessory = SSaccessories.facial_hairstyles_list[facial_hairstyle]
+	if(!sprite_accessory || (sprite_accessory.icon_state == SPRITE_ACCESSORY_NONE && !custom_facial_hair)) // @mod WAS: if(!sprite_accessory || sprite_accessory.icon_state == SPRITE_ACCESSORY_NONE)
 		return .
 
 	var/atom/location = loc || owner || src

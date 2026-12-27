@@ -269,14 +269,8 @@
 			color_set = bulb_emergency_colour
 			brightness_set = brightness * bulb_major_emergency_brightness_mul
 		else if (nightshift_enabled)
-			/* // @mod REMOVE START
-			brightness_set = nightshift_brightness
-			power_set = nightshift_light_power
-			*/ // @mod REMOVE END
-			// @mod ADD START
-			brightness_set -= brightness_set * NIGHTSHIFT_LIGHT_MODIFIER
-			power_set -= power_set * NIGHTSHIFT_LIGHT_MODIFIER
-			// @mod ADD END
+			brightness_set -= brightness_set * NIGHTSHIFT_LIGHT_MODIFIER // @mod WAS: brightness_set = nightshift_brightness
+			power_set -= power_set * NIGHTSHIFT_LIGHT_MODIFIER // @mod WAS: power_set = nightshift_light_power
 			if(!color)
 				color_set = nightshift_light_color
 				// @mod ADD START - Dynamic nightshift color

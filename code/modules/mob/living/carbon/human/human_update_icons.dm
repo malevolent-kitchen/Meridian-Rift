@@ -105,14 +105,8 @@ There are several things that need to be remembered:
 			icon_file = vox_icon_file
 		var/species_icon_file = vox_icon_file // The sheet the species gave, which blood and rips are fitted to
 		// @mod ADD END
-		/* // @mod REMOVE START
-		if(digi && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
-			icon_file = DIGITIGRADE_UNIFORM_FILE
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		if(!icon_file && digi && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
-			icon_file = uniform.worn_icon_digi || DIGITIGRADE_UNIFORM_FILE
-		// @mod ADD END
+		if(!icon_file && digi && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION)) // @mod WAS: if(digi && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
+			icon_file = uniform.worn_icon_digi || DIGITIGRADE_UNIFORM_FILE // @mod WAS: icon_file = DIGITIGRADE_UNIFORM_FILE
 		// @mod ADD START - birbs
 		else if(!icon_file && (bodyshape & BODYSHAPE_CUSTOM))
 			species_icon_file = dna.species.generate_custom_worn_icon(LOADOUT_ITEM_UNIFORM, w_uniform, src) // Might have to refactor how this works eventually, maybe.
@@ -1165,18 +1159,10 @@ There are several things that need to be remembered:
 	PRIVATE_PROC(TRUE)
 
 	var/static/icon/cut_torso_mask = wide_height_map('icons/effects/cut.dmi', "Cut1") // @mod WAS - FITNESS - Maps tiled three wide, so wide images stretch end to end (fitness module.md, Height): var/static/icon/cut_torso_mask = icon('icons/effects/cut.dmi', "Cut1")
-	/* // @mod REMOVE START - FITNESS
-	var/static/icon/cut_legs_mask = icon('icons/effects/cut.dmi', "Cut2")
-	var/static/icon/lenghten_torso_mask = icon('icons/effects/cut.dmi', "Cut3")
-	var/static/icon/lenghten_legs_mask = icon('icons/effects/cut.dmi', "Cut4")
-	var/static/icon/lenghten_arms_mask = icon('icons/effects/cut.dmi', "Cut5")
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	var/static/icon/cut_legs_mask = wide_height_map('icons/effects/cut.dmi', "Cut2")
-	var/static/icon/lenghten_torso_mask = wide_height_map('icons/effects/cut.dmi', "Cut3")
-	var/static/icon/lenghten_legs_mask = wide_height_map('icons/effects/cut.dmi', "Cut4")
-	var/static/icon/lenghten_arms_mask = wide_height_map('icons/effects/cut.dmi', "Cut5")
-	// @mod ADD END
+	var/static/icon/cut_legs_mask = wide_height_map('icons/effects/cut.dmi', "Cut2") // @mod WAS - FITNESS: var/static/icon/cut_legs_mask = icon('icons/effects/cut.dmi', "Cut2")
+	var/static/icon/lenghten_torso_mask = wide_height_map('icons/effects/cut.dmi', "Cut3") // @mod WAS - FITNESS: var/static/icon/lenghten_torso_mask = icon('icons/effects/cut.dmi', "Cut3")
+	var/static/icon/lenghten_legs_mask = wide_height_map('icons/effects/cut.dmi', "Cut4") // @mod WAS - FITNESS: var/static/icon/lenghten_legs_mask = icon('icons/effects/cut.dmi', "Cut4")
+	var/static/icon/lenghten_arms_mask = wide_height_map('icons/effects/cut.dmi', "Cut5") // @mod WAS - FITNESS: var/static/icon/lenghten_arms_mask = icon('icons/effects/cut.dmi', "Cut5")
 	// @mod ADD START - FITNESS - A human torso stretches and shrinks below the pecs (fitness module.md, Height)
 	var/static/icon/human_cut_torso_mask = wide_height_map('modular_aphelion/modules/fitness/icons/height_cuts.dmi', "cut_torso")
 	var/static/icon/human_gnome_cut_torso_mask = wide_height_map('modular_aphelion/modules/fitness/icons/height_cuts.dmi', "gnome_cut_torso")

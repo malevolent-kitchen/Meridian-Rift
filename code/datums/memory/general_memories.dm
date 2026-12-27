@@ -633,28 +633,15 @@
 
 /datum/memory/witness_supermatter_dusting/get_starts()
 	return list(
-		/* // @mod REMOVE START
-		"[protagonist_name] turning into a pile of bones after touching the [antagonist_name]",
-		"The [antagonist_name] turning [protagonist_name] into ash",
-		"The dusting of [protagonist_name] after they got too close to the [antagonist_name]",
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		"[protagonist_name] glowing white-hot after touching the [antagonist_name] before vanishing in a flash of heat",
-		"The [antagonist_name] blasting [protagonist_name] away in a flash of heat",
-		"[protagonist_name] getting thrown away after they got too close to the [antagonist_name]",
-		// @mod ADD END
+		"[protagonist_name] glowing white-hot after touching the [antagonist_name] before vanishing in a flash of heat", // @mod WAS: "[protagonist_name] turning into a pile of bones after touching the [antagonist_name]",
+		"The [antagonist_name] blasting [protagonist_name] away in a flash of heat", // @mod WAS: "The [antagonist_name] turning [protagonist_name] into ash",
+		"[protagonist_name] getting thrown away after they got too close to the [antagonist_name]", // @mod WAS: "The dusting of [protagonist_name] after they got too close to the [antagonist_name]",
 	)
 
 /datum/memory/witness_supermatter_dusting/get_moods()
 	return list(
-		/* // @mod REMOVE START
-		"[protagonist_name] [mood_verb] as they faded way.",
-		"[protagonist_name] [mood_verb] as they are reduced to atoms.",
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		"[protagonist_name] [mood_verb] as they vanished in a wash of heat.",
-		"[protagonist_name] [mood_verb] as they were hurled away.",
-		// @mod ADD END
+		"[protagonist_name] [mood_verb] as they vanished in a wash of heat.", // @mod WAS: "[protagonist_name] [mood_verb] as they faded way.",
+		"[protagonist_name] [mood_verb] as they were hurled away.", // @mod WAS: "[protagonist_name] [mood_verb] as they are reduced to atoms.",
 	)
 
 /// Played cards with another person.

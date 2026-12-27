@@ -438,14 +438,8 @@ GLOBAL_DATUM_INIT(steal_item_handler, /datum/objective_item_handler, new())
 	return add_item_to_steal(src, /obj/item/clothing/accessory/medal/gold/captain)
 
 /datum/objective_item/steal/hypo
-	/* // @mod REMOVE START
-	name = "the hypospray"
-	targetitem = /obj/item/reagent_containers/hypospray/cmo
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	name = "the Chief Medical Officer's hypospray"
-	targetitem = /obj/item/hypospray/mkii/deluxe/cmo
-	// @mod ADD END
+	name = "the Chief Medical Officer's hypospray" // @mod WAS: name = "the hypospray"
+	targetitem = /obj/item/hypospray/mkii/deluxe/cmo // @mod WAS: targetitem = /obj/item/reagent_containers/hypospray/cmo
 	excludefromjob = list(JOB_CHIEF_MEDICAL_OFFICER)
 	item_owner = list(JOB_CHIEF_MEDICAL_OFFICER)
 	exists_on_map = TRUE
@@ -453,14 +447,8 @@ GLOBAL_DATUM_INIT(steal_item_handler, /datum/objective_item_handler, new())
 	steal_hint = "The Chief Medical Officer's personal medical injector. \
 		Usually found amongst their medical supplies on their person, in their belt, or otherwise in their locker."
 
-/* // @mod REMOVE START
-/obj/item/reagent_containers/hypospray/cmo/add_stealing_item_objective()
-	return add_item_to_steal(src, /obj/item/reagent_containers/hypospray/cmo)
-*/ // @mod REMOVE END
-// @mod ADD START
-/obj/item/hypospray/mkii/deluxe/cmo/add_stealing_item_objective()
-	return add_item_to_steal(src, /obj/item/hypospray/mkii/deluxe/cmo)
-// @mod ADD END
+/obj/item/hypospray/mkii/deluxe/cmo/add_stealing_item_objective() // @mod WAS: /obj/item/reagent_containers/hypospray/cmo/add_stealing_item_objective()
+	return add_item_to_steal(src, /obj/item/hypospray/mkii/deluxe/cmo) // @mod WAS: return add_item_to_steal(src, /obj/item/reagent_containers/hypospray/cmo)
 
 /datum/objective_item/steal/nukedisc
 	name = "the nuclear authentication disk"

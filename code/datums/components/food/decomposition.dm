@@ -1,15 +1,8 @@
 //"Don't leave food on the floor, that's how we get ants"
 
-/* // @mod REMOVE START
-#define DECOMPOSITION_TIME (10 MINUTES)
-#define DECOMPOSITION_TIME_RAW (5 MINUTES)
-#define DECOMPOSITION_TIME_GROSS (7 MINUTES)
-*/ // @mod REMOVE END
-// @mod ADD START
-#define DECOMPOSITION_TIME (20 MINUTES)
-#define DECOMPOSITION_TIME_RAW (15 MINUTES)
-#define DECOMPOSITION_TIME_GROSS (10 MINUTES)
-// @mod ADD END
+#define DECOMPOSITION_TIME (20 MINUTES) // @mod WAS: #define DECOMPOSITION_TIME (10 MINUTES)
+#define DECOMPOSITION_TIME_RAW (15 MINUTES) // @mod WAS: #define DECOMPOSITION_TIME_RAW (5 MINUTES)
+#define DECOMPOSITION_TIME_GROSS (10 MINUTES) // @mod WAS: #define DECOMPOSITION_TIME_GROSS (7 MINUTES)
 
 ///Makes things decompose when exposed to germs. Requires /datum/component/germ_sensitive to detect exposure.
 /datum/component/decomposition

@@ -29,17 +29,20 @@ the hook compares the staged DM source with `HEAD`. It skips new, deleted and
 renamed files, paths under a `~` directory, and the modular trees. Use the
 [modularization guide] for other languages and for manual edits.
 
-Here are two independent single-line edits.
+Adjacent changes to separate definitions or assignments can each keep their
+own original, even when you change both lines in one commit.
 
 ```dm
 var/cooldown = 60 // @mod WAS: var/cooldown = 30
-var/max_charges = 5 // @mod ADD
+var/max_charges = 5 // @mod WAS: var/max_charges = 3
 ```
 
 A further change to `cooldown` keeps the original value of 30. You can include
 an explanation, as in `// @mod WAS - Timing: var/cooldown = 30`. A reason with
 its own colon can precede the marker, as in `// @mod - Timing: cooldown - WAS: var/cooldown = 30`.
-A multiline replacement keeps both versions.
+
+A new line gets `// @mod ADD`. When several lines form a single replacement,
+keep the old code in a REMOVE block and the new code in an ADD block.
 
 ```dm
 /* // @mod REMOVE START

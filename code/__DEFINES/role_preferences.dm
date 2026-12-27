@@ -132,16 +132,9 @@
 #define ROLE_SPACE_BARTENDER "Space Bartender"
 #define ROLE_SPACE_DOCTOR "Space Doctor"
 #define ROLE_SPACE_PIRATE "Space Pirate"
-/* // @mod REMOVE START
-#define ROLE_SPACE_SYNDICATE "Space Syndicate"
-#define ROLE_SYNDICATE_CYBERSUN "Cybersun Space Syndicate"
-#define ROLE_SYNDICATE_CYBERSUN_CAPTAIN "Cybersun Space Syndicate Captain"
-*/ // @mod REMOVE END
-// @mod ADD START
-#define ROLE_SPACE_SYNDICATE "Syndicate Space Personnel"
-#define ROLE_SYNDICATE_CYBERSUN "Syndicate Cybersun Crew" //Ghost role syndi from Forgottenship ruin
-#define ROLE_SYNDICATE_CYBERSUN_CAPTAIN "Syndicate Cybersun Captain" //Forgottenship captain syndie
-// @mod ADD END
+#define ROLE_SPACE_SYNDICATE "Syndicate Space Personnel" // @mod WAS: #define ROLE_SPACE_SYNDICATE "Space Syndicate"
+#define ROLE_SYNDICATE_CYBERSUN "Syndicate Cybersun Crew" //Ghost role syndi from Forgottenship ruin // @mod WAS: #define ROLE_SYNDICATE_CYBERSUN "Cybersun Space Syndicate"
+#define ROLE_SYNDICATE_CYBERSUN_CAPTAIN "Syndicate Cybersun Captain" //Forgottenship captain syndie // @mod WAS: #define ROLE_SYNDICATE_CYBERSUN_CAPTAIN "Cybersun Space Syndicate Captain"
 #define ROLE_SYNDICATE_DRONE "Syndicate Drone"
 #define ROLE_VENUSHUMANTRAP "Venus Human Trap"
 #define ROLE_ZOMBIE "Zombie"

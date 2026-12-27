@@ -31,14 +31,8 @@
 	register_turf(atom_target, atom_target.loc)
 
 /datum/element/elevation/Detach(atom/movable/source)
-	/* // @mod REMOVE START
-	UnregisterSignal(source, list(COMSIG_ATOM_ENTERING, COMSIG_MOVABLE_TURF_INITIALIZING, COMSIG_ATOM_EXITING, COMSIG_ATOM_AFTER_SHUTTLE_MOVE))
-	unregister_turf(source, source.loc)
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	UnregisterSignal(source, list(COMSIG_MOVABLE_MOVED, COMSIG_MOVABLE_TURF_INITIALIZING))
-	unregister_turf(source, source.get_loc_before_move())
-	// @mod ADD END
+	UnregisterSignal(source, list(COMSIG_MOVABLE_MOVED, COMSIG_MOVABLE_TURF_INITIALIZING)) // @mod WAS: UnregisterSignal(source, list(COMSIG_ATOM_ENTERING, COMSIG_MOVABLE_TURF_INITIALIZING, COMSIG_ATOM_EXITING, COMSIG_ATOM_AFTER_SHUTTLE_MOVE))
+	unregister_turf(source, source.get_loc_before_move()) // @mod WAS: unregister_turf(source, source.loc)
 	REMOVE_TRAIT(source, TRAIT_ELEVATING_OBJECT, ref(src))
 	return ..()
 

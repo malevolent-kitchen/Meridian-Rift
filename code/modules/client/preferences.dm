@@ -791,11 +791,5 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 
 	unlock_content = !!byond_member
 	donator_status = !!GLOB.donator_list[parent.ckey] // @mod ADD - DONATOR CHECK
-	/* // @mod REMOVE START
-	if(unlock_content)
-		max_save_slots = 8
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	if(unlock_content || donator_status)
-		max_save_slots = MAX_SAVE_SLOTS_SUBSCRIBER
-	// @mod ADD END
+	if(unlock_content || donator_status) // @mod WAS: if(unlock_content)
+		max_save_slots = MAX_SAVE_SLOTS_SUBSCRIBER // @mod WAS: max_save_slots = 8

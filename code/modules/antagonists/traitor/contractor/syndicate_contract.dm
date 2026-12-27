@@ -92,14 +92,8 @@
 	SIGNAL_HANDLER
 
 	if(status == CONTRACT_STATUS_EXTRACTING)
-		/* // @mod REMOVE START
-		var/datum/antagonist/traitor/traitor_data = contract.owner.has_antag_datum(/datum/antagonist/traitor)
-		traitor_data.uplink_handler.contractor_hub.abort_contract(src)
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		var/datum/opposing_force/opfor_data = contract.owner.opposing_force
-		opfor_data.contractor_hub.abort_contract(src)
-		// @mod ADD END
+		var/datum/opposing_force/opfor_data = contract.owner.opposing_force // @mod WAS: var/datum/antagonist/traitor/traitor_data = contract.owner.has_antag_datum(/datum/antagonist/traitor)
+		opfor_data.contractor_hub.abort_contract(src) // @mod WAS: traitor_data.uplink_handler.contractor_hub.abort_contract(src)
 
 /datum/syndicate_contract/proc/enter_check(datum/source, sent_mob)
 	SIGNAL_HANDLER
@@ -111,23 +105,11 @@
 	var/mob/living/person_sent = sent_mob
 	var/datum/opposing_force/opfor_data = contract.owner.opposing_force // @mod WAS: var/datum/antagonist/traitor/traitor_data = contract.owner.has_antag_datum(/datum/antagonist/traitor)
 	if(person_sent == contract.target.current)
-		/* // @mod REMOVE START
-		traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem += contract.payout
-		traitor_data.uplink_handler.contractor_hub.contracts_completed++
-		*/ // @mod REMOVE END
-		// @mod ADD START
-		opfor_data.contractor_hub.contract_TC_to_redeem += contract.payout
-		opfor_data.contractor_hub.contracts_completed++
-		// @mod ADD END
+		opfor_data.contractor_hub.contract_TC_to_redeem += contract.payout // @mod WAS: traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem += contract.payout
+		opfor_data.contractor_hub.contracts_completed++ // @mod WAS: traitor_data.uplink_handler.contractor_hub.contracts_completed++
 		if(person_sent.stat != DEAD)
-		/* // @mod REMOVE START
-			traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem += contract.payout_bonus
-		traitor_data.uplink_handler.contractor_hub.complete_contract(src)
-		*/ // @mod REMOVE END
-		// @mod ADD START
-			opfor_data.contractor_hub.contract_TC_to_redeem += contract.payout_bonus
-		opfor_data.contractor_hub.complete_contract(src)
-		// @mod ADD END
+			opfor_data.contractor_hub.contract_TC_to_redeem += contract.payout_bonus // @mod WAS: traitor_data.uplink_handler.contractor_hub.contract_TC_to_redeem += contract.payout_bonus
+		opfor_data.contractor_hub.complete_contract(src) // @mod WAS: traitor_data.uplink_handler.contractor_hub.complete_contract(src)
 		opfor_data.contractor_hub.contract_rep += 2 // @mod ADD
 	else
 		opfor_data.contractor_hub.abort_contract(src) // Sending a target that wasn't even yours is as good as just aborting it // @mod WAS: traitor_data.uplink_handler.contractor_hub.abort_contract(src)

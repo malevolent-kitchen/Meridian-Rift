@@ -1949,14 +1949,8 @@ GLOBAL_LIST_EMPTY(husk_toned_sheets)
 		owner.update_body_parts()
 
 	//This foot gun needs a safety
-	/* // @mod REMOVE START
-	if(!icon_exists(icon_holder, "[limb_id]_[body_zone][is_dimorphic ? "_[limb_gender]" : ""]"))
-		reset_appearance()
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	if(!icon_exists(icon_holder, "[limb_id]_[body_zone][is_dimorphic ? "_[limb_gender]" : ""][(bodyshape & BODYSHAPE_DIGITIGRADE) ? "_[ICON_KEY_DIGI]" : ""]"))
-		reset_appearance(update_owner = update_owner)
-	// @mod ADD END
+	if(!icon_exists(icon_holder, "[limb_id]_[body_zone][is_dimorphic ? "_[limb_gender]" : ""][(bodyshape & BODYSHAPE_DIGITIGRADE) ? "_[ICON_KEY_DIGI]" : ""]")) // @mod WAS: if(!icon_exists(icon_holder, "[limb_id]_[body_zone][is_dimorphic ? "_[limb_gender]" : ""]"))
+		reset_appearance(update_owner = update_owner) // @mod WAS: reset_appearance()
 		stack_trace("change_appearance([icon], [id], [greyscale], [dimorphic]) generated null icon")
 
 ///Resets the base appearance of a limb to it's default values.

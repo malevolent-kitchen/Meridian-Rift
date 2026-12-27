@@ -339,14 +339,8 @@
 	siren.set_eye_color(pick(eyecolors), pick(eyecolors))
 	siren.update_eyes()
 	siren.gender = (rand(0, 10) > 3) ? FEMALE : PLURAL //despite physique always she/her or they/them. why? because they're sisters of course. 🏳️‍⚧️
-	/* // @mod REMOVE START - Nova underwear and bra split
-	siren.undershirt = /datum/sprite_accessory/clothing/undershirt/sports_bra::name
-	siren.underwear = /datum/sprite_accessory/clothing/underwear/female_lace::name
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	siren.bra = /datum/sprite_accessory/clothing/bra/sports_bra::name
-	siren.underwear = /datum/sprite_accessory/clothing/underwear/panties_basic::name
-	// @mod ADD END
+	siren.bra = /datum/sprite_accessory/clothing/bra/sports_bra::name // @mod WAS - Nova underwear and bra split: siren.undershirt = /datum/sprite_accessory/clothing/undershirt/sports_bra::name
+	siren.underwear = /datum/sprite_accessory/clothing/underwear/panties_basic::name // @mod WAS - Nova underwear and bra split: siren.underwear = /datum/sprite_accessory/clothing/underwear/female_lace::name
 	siren.socks = /datum/sprite_accessory/clothing/socks/fishnet_knee::name
 	siren.set_resting(FALSE, TRUE, TRUE)
 

@@ -1,15 +1,7 @@
-/* // @mod REMOVE START
-#define MAX_TIMER (15 MINUTES)
-#define PRESET_SHORT (2 MINUTES)
-#define PRESET_MEDIUM (3 MINUTES)
-#define PRESET_LONG (5 MINUTES)
-*/ // @mod REMOVE END
-// @mod ADD START
-#define MAX_TIMER (60 MINUTES)
-#define PRESET_SHORT (5 MINUTES)
-#define PRESET_MEDIUM (10 MINUTES)
-#define PRESET_LONG (15 MINUTES)
-// @mod ADD END
+#define MAX_TIMER (60 MINUTES) // @mod WAS: #define MAX_TIMER (15 MINUTES)
+#define PRESET_SHORT (5 MINUTES) // @mod WAS: #define PRESET_SHORT (2 MINUTES)
+#define PRESET_MEDIUM (10 MINUTES) // @mod WAS: #define PRESET_MEDIUM (3 MINUTES)
+#define PRESET_LONG (15 MINUTES) // @mod WAS: #define PRESET_LONG (5 MINUTES)
 
 /**
  * Brig Door control displays.

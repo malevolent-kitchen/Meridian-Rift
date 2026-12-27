@@ -70,14 +70,8 @@
 		bodypart.owner.dna.mutant_bodyparts[FEATURE_SPINES] = build_mutant_part(SPRITE_ACCESSORY_NONE, list("#886600", "#886600", "#886600"))
 	// @mod ADD END
 	var/datum/mutant_bodypart/mutant_bodypart = bodypart.owner.dna.mutant_bodyparts[FEATURE_SPINES]
-	/* // @mod REMOVE START
-	var/feature_name = bodypart.owner.dna.features[FEATURE_SPINES] //tail spines don't live in DNA, but share feature names with regular spines
-	tail_spines_overlay.set_appearance_from_name(feature_name)
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	var/feature_name = mutant_bodypart.name
-	tail_spines_overlay.set_appearance_from_dna(bodypart.owner.dna, feature_name, feature_key = FEATURE_SPINES, limb = bodypart_owner)
-	// @mod ADD END
+	var/feature_name = mutant_bodypart.name // @mod WAS: var/feature_name = bodypart.owner.dna.features[FEATURE_SPINES] //tail spines don't live in DNA, but share feature names with regular spines
+	tail_spines_overlay.set_appearance_from_dna(bodypart.owner.dna, feature_name, feature_key = FEATURE_SPINES, limb = bodypart_owner) // @mod WAS: tail_spines_overlay.set_appearance_from_name(feature_name)
 	bodypart.add_bodypart_overlay(tail_spines_overlay)
 
 /// If we have a tail spines overlay, delete it

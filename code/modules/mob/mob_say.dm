@@ -185,14 +185,8 @@ GAME_VERB(/mob, me_verb, VERB_ME, null)
 		return message
 	if (!isnull(ckey) && is_banned_from(ckey, "Emote"))
 		return copytext(message, customsaypos + 1)
-	/* // @mod REMOVE START
-	mods[MODE_CUSTOM_SAY_EMOTE] = copytext(message, 1, customsaypos)
-	message = copytext(message, customsaypos + 1)
-	*/ // @mod REMOVE END
-	// @mod ADD START
-	mods[MODE_CUSTOM_SAY_EMOTE] = lowercase_title(copytext(message, 1, customsaypos))
-	message = trim(copytext(message, customsaypos + 1))
-	// @mod ADD END
+	mods[MODE_CUSTOM_SAY_EMOTE] = lowercase_title(copytext(message, 1, customsaypos)) // @mod WAS: mods[MODE_CUSTOM_SAY_EMOTE] = copytext(message, 1, customsaypos)
+	message = trim(copytext(message, customsaypos + 1)) // @mod WAS: message = copytext(message, customsaypos + 1)
 	if (!message)
 		mods[MODE_CUSTOM_SAY_ERASE_INPUT] = TRUE
 		message = "an interesting thing to say"
