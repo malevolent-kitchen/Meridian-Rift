@@ -15,6 +15,8 @@
 	var/datum/bank_account/synced_bank_account = null
 	/// If the screen is actively resetting or not
 	var/display_reset_state = 0
+	/// The text can stay the same while power, damage, color or display mode changes.
+	var/needs_refresh = TRUE
 
 /obj/machinery/status_display/department_balance/destwo
 	name = "DS-2 Budget Monitor"
@@ -73,63 +75,81 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/department_balance/civ
 	start_process()
 	display_reset_state = 0
 
+/obj/machinery/status_display/department_balance/on_set_machine_stat(old_value)
+	if((old_value ^ machine_stat) & (NOPOWER | BROKEN))
+		needs_refresh = TRUE
+	return ..()
+
+/obj/machinery/status_display/department_balance/update_appearance(updates = ALL)
+	. = ..()
+	// A direct update_icon() can replace the overlays without updating the backlight.
+	if(. & UPDATE_OVERLAYS)
+		needs_refresh = FALSE
+
 /// Update the active balance of the screens to be consistent with the department's budget
 /obj/machinery/status_display/department_balance/proc/update_balance(seconds_per_tick)
-	current_mode = SD_MESSAGE
 	switch(SSticker.current_state)
 		if(GAME_STATE_STARTUP, GAME_STATE_PREGAME, GAME_STATE_SETTING_UP)
-			set_messages("CASH", "", "")
-			update_appearance(UPDATE_OVERLAYS)
+			set_balance_message("CASH", "")
 			return
 
 	if(display_reset_state)
-		if(display_reset_state < 10) // show a generic splash screen for 5 seconds
+		if(display_reset_state < 10)
 			display_reset_state += seconds_per_tick
-			current_mode = SD_PICTURE
-			set_picture(default_logo)
+			if(current_mode != SD_PICTURE || current_picture != default_logo || needs_refresh)
+				current_mode = SD_PICTURE
+				set_picture(default_logo)
 			return
-		display_reset_state = 0 // we now return to our regularly scheduled programming
-		text_color = COLOR_DISPLAY_GREEN
-		set_messages("CASH", " ", " ")
-		update_appearance(UPDATE_OVERLAYS)
+		display_reset_state = 0
+		set_balance_message("CASH", " ", COLOR_DISPLAY_GREEN)
 		return
-	else if(!display_reset_state && SPT_PROB(0.5, seconds_per_tick)) // force a reset of the display randomly (resolves red text when power is lost)
+	if(SPT_PROB(0.5, seconds_per_tick))
 		display_reset_state = seconds_per_tick
-		text_color = COLOR_DISPLAY_GREEN
-		set_messages(" ", " ", " ")
-		update_appearance(UPDATE_OVERLAYS)
+		set_balance_message(" ", " ", COLOR_DISPLAY_GREEN)
 		return
 
 	if(isnull(synced_bank_account))
 		synced_bank_account = SSeconomy.get_dep_account(credits_account == "" ? ACCOUNT_CAR : credits_account)
 	var/balance = !synced_bank_account ? 0 : synced_bank_account.account_balance
 	var/balance_remainder = round((balance % 1000) / 100)
+	var/balance_color = text_color
 	switch(balance)
 		if(99999 to INFINITY)
-			text_color = COLOR_DISPLAY_GREEN
+			balance_color = COLOR_DISPLAY_GREEN
 		if(74999 to 99999)
-			text_color = COLOR_SLIME_GOLD
+			balance_color = COLOR_SLIME_GOLD
 		if(49999 to 74999)
-			text_color = COLOR_DISPLAY_YELLOW
+			balance_color = COLOR_DISPLAY_YELLOW
 		if(14999 to 49999)
-			text_color = COLOR_DISPLAY_ORANGE
+			balance_color = COLOR_DISPLAY_ORANGE
 		if(-INFINITY to 14999)
-			text_color = COLOR_DISPLAY_RED
+			balance_color = COLOR_DISPLAY_RED
 #define BALANCE_THRESHOLD_1M 1000000
 #define BALANCE_THRESHOLD_1K 1000
-	/// Rounds the number to a deecimal point and sets it to its corresponding letter variable (EX: 50,251cr = 50.2K cr)
+	// Show one decimal place for abbreviated balances, e.g. 50,251 credits becomes 50.2K.
+	var/amount
 	if(balance > 999999)
 		balance_remainder = round((balance % BALANCE_THRESHOLD_1M) / 100000)
-		set_messages("CASH", "[round(balance / BALANCE_THRESHOLD_1M)].[balance_remainder]M", "")
+		amount = "[round(balance / BALANCE_THRESHOLD_1M)].[balance_remainder]M"
 	else if(balance > 99999 || balance > BALANCE_THRESHOLD_1K && balance_remainder == 0)
-		set_messages("CASH", "[round(balance / BALANCE_THRESHOLD_1K)]K", "")
+		amount = "[round(balance / BALANCE_THRESHOLD_1K)]K"
 	else if(balance > BALANCE_THRESHOLD_1K)
-		set_messages("CASH", "[round(balance / BALANCE_THRESHOLD_1K)].[balance_remainder]K", "")
+		amount = "[round(balance / BALANCE_THRESHOLD_1K)].[balance_remainder]K"
 	else
-		set_messages("CASH", "[balance]", "")
-	update_appearance(UPDATE_OVERLAYS)
+		amount = "[balance]"
+	set_balance_message("CASH", amount, balance_color)
 #undef BALANCE_THRESHOLD_1M
 #undef BALANCE_THRESHOLD_1K
+
+/// The shared setter already refreshes changed text. Color thresholds can fall within one displayed amount.
+/obj/machinery/status_display/department_balance/proc/set_balance_message(header, amount, balance_color = text_color)
+	if(current_mode != SD_MESSAGE || text_color != balance_color)
+		needs_refresh = TRUE
+	current_mode = SD_MESSAGE
+	text_color = balance_color
+	set_messages(header, amount)
+	if(needs_refresh)
+		update_appearance(UPDATE_OVERLAYS)
 
 /obj/machinery/status_display/department_balance/process(seconds_per_tick)
 	update_balance(seconds_per_tick)
