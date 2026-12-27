@@ -57,6 +57,7 @@
 
     .TitleBar__title,
     .Section > .Section__title > .Section__titleText {
+      // Previously font-family: Bahnschrift, 'Arial Narrow', 'Segoe UI', sans-serif;
       font-family: var(--forge-display);
       font-weight: 600;
       font-stretch: condensed;

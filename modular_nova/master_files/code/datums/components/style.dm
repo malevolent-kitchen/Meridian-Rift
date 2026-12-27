@@ -4,5 +4,5 @@
 	ADD_TRAIT(parent, TRAIT_STYLISH, REF(src))
 
 /datum/component/style/UnregisterFromParent()
-	REMOVE_TRAIT(parent, TRAIT_STYLISH, REF(src))
+	REMOVE_TRAIT(parent, TRAIT_STYLISH, REF(src)) // allows style meter chads to do flips
 	return ..()

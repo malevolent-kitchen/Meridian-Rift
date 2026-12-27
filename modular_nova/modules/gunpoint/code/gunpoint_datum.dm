@@ -13,7 +13,7 @@
 	var/obj/item/gun/aimed_gun
 
 	var/locked = FALSE
-	var/was_running = FALSE
+	var/was_running = FALSE // Aiming used to force the shooter to walk until they lowered the gun.
 
 
 /datum/gunpoint/New(user, tar, gun)
