@@ -7,6 +7,9 @@
 *.dm text eol=lf
 *.dme text eol=lf
 *.dmf text eol=lf
+# @mod ADD START - Keep shell hooks executable on Windows checkouts.
+*.hook text eol=lf
+# @mod ADD END
 *.htm text eol=lf
 *.html text eol=lf
 *.js text eol=lf

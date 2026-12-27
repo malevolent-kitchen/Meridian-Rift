@@ -1,0 +1,237 @@
+"""Integration tests for the Git hook. All commits and hook installs stay in temporary repositories."""
+from contextlib import chdir
+import importlib.util
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+if __package__:
+    from . import precommit
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from hooks import precommit
+
+
+SOURCE = b'/proc/example()\n\tvar/x = 1\n\tvar/y = 2\n\treturn x + y\n'
+EDIT = SOURCE.replace(b'x = 1', b'x = 3')
+TAGGED = EDIT.replace(b'x = 3', b'x = 3 // @mod WAS: var/x = 1')
+DM = 'code/example.dm'
+MAP = b'"a" = (/turf/open/space,/area/space)\n\n(1,1,1) = {"\na\n"}\n'
+
+
+class PrecommitTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+        self.env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+        self.git('init', '-q')
+        self.git('config', 'user.name', 'Test')
+        self.git('config', 'user.email', 'test@example.invalid')
+        self.git('config', 'core.autocrlf', 'false')
+        self.write('.gitattributes', b'*.dm text eol=lf\n')
+        self.write(DM, SOURCE)
+        self.write('notes.txt', b'original\n')
+
+    def git(self, *args, fail=False):
+        result = subprocess.run(['git', *args], cwd=self.root, env=self.env, capture_output=True)
+        self.assertEqual(result.returncode == 0, not fail, (args, result.stdout, result.stderr))
+        return result.stderr if fail else result.stdout
+
+    def write(self, name, data, stage=True):
+        file = self.root / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(data)
+        if stage:
+            self.git('--literal-pathspecs', 'add', '--', name)
+        return file
+
+    def install(self, *, missing_pygit2=False):
+        self.git('commit', '-qm', 'seed')
+        # Exercise the real launcher without downloading a Python environment for every fixture.
+        launcher = Path(__file__).with_name('pre-commit.hook').read_text(encoding='utf-8')
+        python = shlex.quote(Path(sys.executable).as_posix())
+        tools = shlex.quote(Path(__file__).resolve().parents[1].as_posix())
+        setup = 'import sys, runpy; sys.path.insert(0, sys.argv.pop(1)); '
+        if missing_pygit2:
+            setup += 'sys.modules["pygit2"] = None; '
+        run_module = setup + 'runpy.run_module(sys.argv.pop(1), run_name="__main__")'
+        shim = (f'#!/bin/sh\n[ "$1" = -m ] || exit 1\nshift\n'
+                f'exec {python} -B -c {shlex.quote(run_module)} {tools} "$@"\n')
+        for path, script in [('.git/hooks/pre-commit', launcher), ('tools/bootstrap/python', shim)]:
+            self.write(path, script.encode(), stage=False).chmod(0o755)
+
+    def hook(self, *args, fail=False):
+        return self.git('hook', 'run', 'pre-commit', '--', *args, fail=fail)
+
+    def test_check_is_read_only_and_apply_is_idempotent(self):
+        name = 'interface/odd [1] ☃.dm'
+        self.write(name, b'old')
+        self.install()
+        file = self.write(name, b'new')
+        index = self.root / '.git/index'
+        snapshot = index.read_bytes()
+        self.assertIn(b'missing @mod', self.hook('--check', fail=True))
+        self.assertEqual(index.read_bytes(), snapshot)
+        self.assertEqual(file.read_bytes(), b'new')
+        os.utime(file, (1234567890, 1234567890))  # touched after staging, content unchanged
+        self.hook()
+        self.hook('--check')
+        self.hook()
+        self.assertEqual(file.read_bytes(), b'new // @mod WAS: old')
+        self.assertEqual(self.git('show', ':' + name), file.read_bytes())
+
+    def test_only_existing_core_dm(self):
+        skipped = ['modular_nova/a.dm', 'modular_aphelion/a.dm', 'code/modules/unit_tests/~nova/a.dm',
+                   'code/__DEFINES/~nova_defines/a.dm', 'code/__DEFINES/~aphelion_defines/a.dm',
+                   'tools/a.dm', 'code/a.txt']
+        for name in skipped:
+            self.write(name, SOURCE)
+        self.write('code/old.dm', SOURCE)
+        self.install()
+        self.git('mv', 'code/old.dm', 'code/renamed.dm')
+        self.git('rm', DM)
+        for name in skipped + ['code/new.dm']:
+            self.write(name, EDIT)
+        self.hook('--check')
+        self.hook()
+        self.assertNotIn(b'@mod', self.git('diff', '--cached'))
+
+    def test_commit_preserves_partial_and_unrelated_edits(self):
+        self.install()
+        self.write(DM, EDIT)
+        file = self.write(DM, EDIT.replace(b'x + y', b'x - y'), stage=False)
+        self.write('notes.txt', b'staged\n')
+        notes = self.write('notes.txt', b'unstaged\n', stage=False)
+        self.git('commit', '-qm', 'partial')
+        self.assertEqual(self.git('show', 'HEAD:' + DM), TAGGED)
+        self.assertEqual(file.read_bytes(), TAGGED.replace(b'x + y', b'x - y'))
+        self.assertEqual(self.git('show', 'HEAD:notes.txt'), b'staged\n')
+        self.assertEqual(notes.read_bytes(), b'unstaged\n')
+        self.assertEqual(self.git('diff', '--cached'), b'')
+
+    def test_locked_index_leaves_partial_edits_unchanged(self):
+        self.install()
+        self.write(DM, EDIT)
+        pending = EDIT.replace(b'x + y', b'x - y').replace(b'\n', b'\r\n')
+        file = self.write(DM, pending, stage=False)
+        lock = self.root / '.git/index.lock'
+        lock.touch()
+        self.assertIn(b'index is locked', self.hook(fail=True))
+        lock.unlink()
+        self.assertEqual(file.read_bytes(), pending)
+        self.assertEqual(self.git('show', ':' + DM), EDIT)
+
+    def test_final_index_failure_rolls_back_partial_working_file(self):
+        self.install()
+        self.write(DM, EDIT)
+        pending = EDIT.replace(b'x + y', b'x - y')
+        file = self.write(DM, pending, stage=False)
+        real_git = precommit.git
+
+        def fail_index_write(*args, **kwargs):
+            if args[0] == 'apply' and '--cached' in args and '--check' not in args:
+                self.assertEqual(file.read_bytes(), TAGGED.replace(b'x + y', b'x - y'))
+                raise OSError('injected index write failure')
+            return real_git(*args, **kwargs)
+
+        with (
+            chdir(self.root),
+            patch.dict(os.environ, self.env, clear=True),
+            patch.object(precommit, 'git', fail_index_write),
+            self.assertRaisesRegex(OSError, 'injected index write failure'),
+        ):
+            precommit.run(check=False)
+        self.assertEqual(file.read_bytes(), pending)
+        self.assertEqual(self.git('show', ':' + DM), EDIT)
+
+    def test_overlap_stops_before_writing_any_file(self):
+        self.write('code/another.dm', SOURCE)
+        self.install()
+        first = self.write('code/another.dm', EDIT)
+        self.write(DM, EDIT)
+        second = self.write(DM, b'other\n', stage=False)
+        before = self.git('diff', '--cached')
+        self.assertIn(b'unstaged changes overlap', self.hook(fail=True))
+        self.assertEqual(self.git('diff', '--cached'), before)
+        self.assertEqual(first.read_bytes(), EDIT)
+        self.assertEqual(second.read_bytes(), b'other\n')
+
+    def test_unsafe_input_reports_the_path(self):
+        self.install()
+        self.write(DM, b'#define MULTI \\\n\t1\n')
+        self.assertIn(DM.encode(), self.hook(fail=True))
+        self.assertNotIn(b'@mod', self.git('diff', '--cached'))
+
+    def test_merge_and_rebase_leave_files_alone(self):
+        self.install()
+        self.write(DM, EDIT)
+        for state in ['MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD', 'REVERT_HEAD']:
+            marker = self.root / '.git' / state
+            marker.touch()
+            self.hook()
+            marker.unlink()
+            self.assertEqual(self.git('show', ':' + DM), EDIT)
+            self.assertEqual((self.root / DM).read_bytes(), EDIT)
+
+    def test_commit_all_uses_temporary_index(self):
+        self.install()
+        self.write(DM, EDIT, stage=False)
+        self.git('commit', '-qam', 'all')
+        self.assertEqual(self.git('show', 'HEAD:' + DM), TAGGED)
+        self.assertEqual(self.git('diff', '--cached'), b'')
+        self.assertEqual(self.git('diff'), b'')
+
+    def test_path_commit_does_not_leave_an_untagged_index(self):
+        self.install()
+        self.write(DM, EDIT, stage=False)
+        error = self.git('commit', '-qm', 'only', '--', DM, fail=True)
+        self.assertIn(b'without paths', error)
+        self.assertEqual(self.git('show', ':' + DM), SOURCE)
+        self.assertEqual((self.root / DM).read_bytes(), EDIT)
+
+    def test_alternate_index_does_not_touch_default(self):
+        self.install()
+        self.env['GIT_INDEX_FILE'] = str(self.root / '.git/alternate')
+        self.git('read-tree', 'HEAD')
+        self.write(DM, EDIT)
+        self.hook()
+        self.assertEqual(self.git('show', ':' + DM), TAGGED)
+        self.write('new.dmm', MAP)
+        self.assertIn(b'MapMerge needs the normal index', self.hook(fail=True))
+        del self.env['GIT_INDEX_FILE']
+        self.assertEqual(self.git('diff', '--cached'), b'')
+        self.assertEqual(self.git('show', ':' + DM), SOURCE)
+
+    def test_missing_mapmerge_stops_before_writing_tags(self):
+        self.install(missing_pygit2=True)
+        file = self.write(DM, EDIT)
+        self.write('new.dmm', MAP)
+        before = self.git('diff', '--cached')
+        self.assertIn(b'MapMerge dependencies unavailable', self.hook(fail=True))
+        self.assertEqual(self.git('diff', '--cached'), before)
+        self.assertEqual(file.read_bytes(), EDIT)
+
+    @unittest.skipUnless(importlib.util.find_spec('pygit2') and importlib.util.find_spec('bidict'),
+                         'MapMerge needs the dependencies from tools/requirements.txt')
+    def test_mapmerge_still_runs_on_mixed_commit(self):
+        self.install()
+        self.write(DM, EDIT)
+        file = self.write('new.dmm', MAP)
+        self.hook('--check', fail=True)
+        self.assertEqual(file.read_bytes(), MAP)
+        self.assertEqual(self.git('show', ':new.dmm'), MAP)
+        self.git('commit', '-qm', 'mixed')
+        self.assertEqual(self.git('show', 'HEAD:' + DM), TAGGED)
+        self.assertTrue(file.read_bytes().startswith(b'//MAP CONVERTED'))
+        self.assertEqual(self.git('show', 'HEAD:new.dmm'), file.read_bytes())
+
+
+if __name__ == '__main__':
+    unittest.main()

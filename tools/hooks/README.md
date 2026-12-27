@@ -12,9 +12,82 @@ or other script you can run instead - see the links below for details.
 
 ## Hooks
 
-- **Pre-commit**: Runs [mapmerge2] to reduce the diff on any changed maps.
+- **Pre-commit**: Adds `@mod` tags to staged core DM edits and runs [mapmerge2] on maps.
 - **DMI merger**: Attempts to [fix icon conflicts] when performing a Git merge.
 - **DMM merger**: Attempts to [fix map conflicts] when performing a Git merge.
+
+## Automatic DM edit tags
+
+Once installed, the pre-commit hook runs when you commit staged changes. The
+existing MapMerge launcher points to this file in the checkout, so contributors
+who installed it previously already have the new behavior on this branch.
+The installer also manages merge drivers and removes hooks it does not recognize.
+Check for custom hooks before running it.
+
+Stage your changes normally. For an existing file under `code/` or `interface/`,
+the hook compares the staged DM source with `HEAD`. It skips new, deleted and
+renamed files, paths under a `~` directory, and the modular trees. Use the
+[modularization guide] for other languages and for manual edits.
+
+Here are two independent single-line edits.
+
+```dm
+var/cooldown = 60 // @mod WAS: var/cooldown = 30
+var/max_charges = 5 // @mod ADD
+```
+
+A further change to `cooldown` keeps the original value of 30. You can include
+an explanation, as in `// @mod WAS - Timing: var/cooldown = 30`. A reason with
+its own colon can precede the marker, as in `// @mod - Timing: cooldown - WAS: var/cooldown = 30`.
+A multiline replacement keeps both versions.
+
+```dm
+/* // @mod REMOVE START
+if(ready)
+	return TRUE
+*/ // @mod REMOVE END
+// @mod ADD START
+if(ready && has_charge)
+	return consume_charge()
+// @mod ADD END
+```
+
+Run these commands from the repository root in Git Bash or a Unix shell.
+
+```sh
+# Check the staged DM without changing the index or working files.
+tools/bootstrap/python -m hooks.precommit --check
+
+# Apply the hook before committing and inspect the staged diff.
+tools/bootstrap/python -m hooks.precommit
+git diff --cached
+
+# Run the tagger and Git fixture tests.
+tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_precommit
+```
+
+The hook also updates your working files, preserving separate unstaged edits.
+If those edits overlap a generated tag, set the conflicting edits aside or
+add the tags manually. Stage only the intended changes, then retry. Use
+`git add` followed by `git commit` without paths for commits that need tagging
+or MapMerge. Git may use a temporary index for a path-specific commit.
+
+If the hook cannot recover the original, it stops with a file and line number.
+For multiline strings and continued macros, wrap the whole expression manually.
+Keep the saved source intact. A line comment after a continuation backslash
+can break the macro. Leave existing inline block comments in macros in place.
+
+The proc optimizer skips a call if a comment comes before the first argument.
+The hook marks arguments inserted immediately after a line ending in `(` with
+individual inline tags. When replacing or deleting leading arguments in an
+optimized call, mark the whole call manually. A multiline call on another
+object can lose optimization from any comment within its argument list.
+
+A merge, rebase, cherry-pick or revert in progress
+skips automatic rewriting. If MapMerge fails after DM tagging, the generated
+comments stay staged. Review the diff, fix the map, and retry.
+
+[modularization guide]: ../../modular_nova/readme.md#non-modular-changes-to-the-core-code---important
 
 ## Adding New Hooks
 
