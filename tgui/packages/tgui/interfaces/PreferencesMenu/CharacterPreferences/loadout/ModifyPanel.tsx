@@ -92,10 +92,11 @@ function LoadoutModifyButtons(props: ButtonsProps) {
 
   function isActive(item: LoadoutItem, reskin: ReskinOption) {
     const loadoutItem = loadout_list?.[item.path];
-    if (Array.isArray(loadoutItem)) {
-      return item.icon_state === reskin.skin_icon_state;
-    }
-    return 'reskin' in loadoutItem && loadoutItem.reskin === reskin.name;
+    // APHELION EDIT CHANGE START - Recoloring adds an entry without changing the default style.
+    return loadoutItem?.reskin
+      ? loadoutItem.reskin === reskin.name
+      : item.icon_state === reskin.skin_icon_state;
+    // APHELION EDIT CHANGE END
   }
 
   return (

@@ -313,6 +313,7 @@
 	icon_state = "suit_jacket_white_crested"
 	worn_icon = 'modular_aphelion/modules/shiptest_clothing/icons/worn.dmi'
 	inhand_icon_state = "bl_suit"
+	body_parts_covered = CHEST|GROIN|ARMS
 	bodyshapes_with_variations = NONE
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 
@@ -396,6 +397,7 @@
 	icon_state = "leather_vest_machinist"
 	worn_icon = 'modular_aphelion/modules/shiptest_clothing/icons/worn.dmi'
 	inhand_icon_state = "bl_suit"
+	body_parts_covered = CHEST|GROIN
 	bodyshapes_with_variations = NONE
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 
@@ -511,7 +513,7 @@
 
 /obj/item/clothing/suit/hooded/styled/cosmetic/winter_coat/brown
 	name = "brown winter coat"
-	desc = "An armored wintercoat with a golden shield for its zipper tab."
+	desc = "A winter coat with a golden shield for its zipper tab."
 	icon = 'modular_aphelion/modules/shiptest_clothing/icons/item.dmi'
 	icon_state = "winter_coat_brown"
 	inhand_icon_state = "bl_suit"
@@ -626,7 +628,6 @@
 	icon_state = "leather_jacket_fur_collared"
 	worn_icon = 'modular_aphelion/modules/shiptest_clothing/icons/worn.dmi'
 	inhand_icon_state = "bl_suit"
-	body_parts_covered = CHEST|ARMS
 	bodyshapes_with_variations = NONE
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 
@@ -912,6 +913,7 @@
 	icon = 'modular_aphelion/modules/shiptest_clothing/icons/item.dmi'
 	icon_state = "school_jacket_black"
 	worn_icon = 'modular_aphelion/modules/shiptest_clothing/icons/worn.dmi'
+	body_parts_covered = CHEST|ARMS
 	bodyshapes_with_variations = NONE
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 	inhand_icon_state = "school_jacket_black"
@@ -920,10 +922,11 @@
 
 /obj/item/clothing/suit/toggle/cosmetic/work_vest/navy
 	name = "navy work vest"
-	desc = "A protective vest worn by some of the more practically minded students and staff during field work."
+	desc = "A work vest worn by some of the more practically minded students and staff during field work."
 	icon = 'modular_aphelion/modules/shiptest_clothing/icons/item.dmi'
 	icon_state = "work_vest_navy"
 	worn_icon = 'modular_aphelion/modules/shiptest_clothing/icons/worn.dmi'
+	body_parts_covered = CHEST|GROIN
 	bodyshapes_with_variations = NONE
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 	inhand_icon_state = "school_jacket_black"
@@ -981,6 +984,7 @@
 
 /obj/item/clothing/suit/cosmetic/floral_shirt
 	abstract_type = /obj/item/clothing/suit/cosmetic/floral_shirt
+	body_parts_covered = CHEST
 
 /obj/item/clothing/suit/cosmetic/fur_coat
 	abstract_type = /obj/item/clothing/suit/cosmetic/fur_coat
@@ -990,6 +994,7 @@
 
 /obj/item/clothing/suit/cosmetic/hazard_vest
 	abstract_type = /obj/item/clothing/suit/cosmetic/hazard_vest
+	body_parts_covered = CHEST|GROIN
 
 /obj/item/clothing/suit/cosmetic/heavy_combat_suit
 	abstract_type = /obj/item/clothing/suit/cosmetic/heavy_combat_suit
@@ -1044,12 +1049,14 @@
 
 /obj/item/clothing/suit/cosmetic/smock
 	abstract_type = /obj/item/clothing/suit/cosmetic/smock
+	body_parts_covered = CHEST|GROIN
 
 /obj/item/clothing/suit/cosmetic/suit_jacket
 	abstract_type = /obj/item/clothing/suit/cosmetic/suit_jacket
 
 /obj/item/clothing/suit/cosmetic/surgical_smock
 	abstract_type = /obj/item/clothing/suit/cosmetic/surgical_smock
+	body_parts_covered = CHEST|GROIN
 
 /obj/item/clothing/suit/cosmetic/tactical_vest
 	abstract_type = /obj/item/clothing/suit/cosmetic/tactical_vest
@@ -1068,6 +1075,7 @@
 
 /obj/item/clothing/suit/toggle/cosmetic/leather_jacket
 	abstract_type = /obj/item/clothing/suit/toggle/cosmetic/leather_jacket
+	body_parts_covered = CHEST|ARMS
 
 /obj/item/clothing/suit/toggle/cosmetic/pilot_jacket
 	abstract_type = /obj/item/clothing/suit/toggle/cosmetic/pilot_jacket
@@ -1092,3 +1100,4 @@
 
 /obj/item/clothing/suit/cosmetic/worker_jacket
 	abstract_type = /obj/item/clothing/suit/cosmetic/worker_jacket
+	body_parts_covered = CHEST|GROIN|ARMS

@@ -132,6 +132,8 @@
 				"Greyscale Modification Menu",
 				"[config.type]"
 			) as anything in allowed_configs
+			if(QDELETED(src)) // APHELION EDIT ADDITION - The owning window can close during input.
+				return
 			new_config = allowed_configs[new_config]
 			new_config = SSgreyscale.configurations[new_config] || new_config
 			if(!isnull(new_config) && config != new_config)
@@ -172,7 +174,7 @@
 				"Greyscale Modification Menu",
 				split_colors[group]
 			)
-			if(new_color)
+			if(new_color && !QDELETED(src)) // APHELION EDIT CHANGE
 				split_colors[group] = new_color
 				queue_refresh()
 

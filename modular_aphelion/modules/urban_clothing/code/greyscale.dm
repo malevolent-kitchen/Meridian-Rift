@@ -306,6 +306,11 @@
 	name = "Urban bartender outfit (Vox Primalis)"
 	icon_file = 'modular_aphelion/modules/urban_clothing/icons/gags/primalis.dmi'
 
+/datum/greyscale_config/urban_bar/worn/teshari
+	name = "Urban bartender outfit (Teshari)"
+	icon_file = /datum/greyscale_config/teshari::icon_file
+	json_config = 'modular_nova/modules/GAGS/json_configs/urban/bar_worn_teshari.json'
+
 /datum/greyscale_config/urban_bomber
 	name = "Urban bomber jacket"
 	icon_file = 'modular_aphelion/modules/urban_clothing/icons/gags/item.dmi'

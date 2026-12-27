@@ -1061,7 +1061,7 @@
 /datum/atom_skin/garment/winter_coat/brown
 	preview_name = "brown winter coat"
 	new_name = "brown winter coat"
-	new_desc = "An armored wintercoat with a golden shield for its zipper tab."
+	new_desc = "A winter coat with a golden shield for its zipper tab."
 
 /datum/atom_skin/garment/winter_coat/brown_hooded
 	preview_name = "brown hooded coat"

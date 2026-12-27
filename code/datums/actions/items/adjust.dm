@@ -3,8 +3,20 @@
 
 /datum/action/item_action/adjust/New(Target)
 	..()
-	var/obj/item/item_target = target
-	name = "Adjust [item_target.name]"
+	// APHELION EDIT CHANGE START
+	RegisterSignals(target, list(
+		SIGNAL_ADDTRAIT(TRAIT_HAS_LABEL),
+		SIGNAL_REMOVETRAIT(TRAIT_HAS_LABEL),
+		SIGNAL_ADDTRAIT(TRAIT_WAS_RENAMED),
+		SIGNAL_REMOVETRAIT(TRAIT_WAS_RENAMED),
+	), PROC_REF(refresh_name))
+	refresh_name(target)
+
+/datum/action/item_action/adjust/proc/refresh_name(obj/item/source)
+	SIGNAL_HANDLER
+	name = "Adjust [source.name]"
+	build_all_button_icons(UPDATE_BUTTON_NAME)
+// APHELION EDIT CHANGE END
 
 /datum/action/item_action/adjust/do_effect(trigger_flags)
 	if(!isclothing(target))

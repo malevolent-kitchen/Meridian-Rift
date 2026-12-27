@@ -1,4 +1,9 @@
 /datum/unit_test/garment_coverage/Run()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/clothing/suit/toggle/cosmetic/school_jacket/black/jacket = allocate(__IMPLIED_TYPE__)
+	TEST_ASSERT(wearer.equip_to_slot_if_possible(jacket, ITEM_SLOT_OCLOTHING), "Could not equip the school jacket.")
+	TEST_ASSERT(!wearer.is_location_accessible(BODY_ZONE_CHEST, IGNORED_OPERATION_CLOTHING_SLOTS), "The jacket left the chest accessible for surgery.")
+
 	var/obj/item/clothing/under/color/grey/uniform = allocate(__IMPLIED_TYPE__)
 	var/coverage = uniform.body_parts_covered
 	uniform.remove_bodypart_coverage(CHEST)
@@ -23,8 +28,10 @@
 /datum/unit_test/garment_palette/Run()
 	var/obj/item/clothing/suit/hooded/styled/cosmetic/survivor_suit/grey/suit = allocate(__IMPLIED_TYPE__)
 	var/datum/loadout_item/loadout = GLOB.all_loadout_datums[suit.type]
-	var/list/details = list(INFO_RESKIN = "olive-scarfed survivor suit", INFO_GREYSCALE = "#123456")
-	loadout.on_equip_item(suit, details, visuals_only = TRUE)
+	var/list/details = list(INFO_RESKIN = "olive-scarfed survivor suit", INFO_GREYSCALE = "#123456", INFO_DESCRIBED = "A keepsake.")
+	loadout.on_equip_item(suit, details)
+	TEST_ASSERT_EQUAL(suit.name, "olive-scarfed survivor suit", "A custom description prevented the style from naming the suit.")
+	TEST_ASSERT_EQUAL(suit.desc, "A keepsake.", "The selected style replaced the custom description.")
 	TEST_ASSERT_EQUAL(suit.icon_state, "survivor_suit_olive", "The saved style must be applied before its one-channel palette.")
 	TEST_ASSERT_EQUAL(suit.greyscale_colors, "#123456", "The saved color was lost.")
 	TEST_ASSERT_EQUAL(suit.hood.greyscale_colors, suit.greyscale_colors, "The hood did not match the selected suit.")
@@ -33,7 +40,17 @@
 	var/list/components = suit.GetComponents(/datum/component/reskinable_item)
 	TEST_ASSERT_EQUAL(length(components), 1, "Expected one reskin menu on [suit.type].")
 	var/datum/component/reskinable_item/styles = components[1]
-	styles.set_skin_by_name("grey-scarfed survivor suit")
+	suit.atom_destruction(MELEE)
+	suit.repair()
+	TEST_ASSERT_EQUAL(suit.name, "olive-scarfed survivor suit", "Repair lost the style name.")
+	var/obj/item/label/label = allocate(__IMPLIED_TYPE__, null, "Spare")
+	label.stick_to_atom(suit)
+	var/obj/item/label/hood_label = allocate(__IMPLIED_TYPE__, null, "Hood")
+	hood_label.stick_to_atom(suit.hood)
+	styles.set_skin_by_name(null)
+	TEST_ASSERT_EQUAL(suit.name, "[initial(suit.name)] (Spare)", "Resetting the style lost the hand label.")
+	TEST_ASSERT(findtextEx(suit.hood.name, " (Hood)"), "Resetting the style lost the hood label.")
+	TEST_ASSERT_EQUAL(suit.desc, "A keepsake.", "Resetting the style lost the custom description.")
 	TEST_ASSERT_EQUAL(suit.greyscale_colors, initial(suit.greyscale_colors), "The original suit palette was not restored.")
 	TEST_ASSERT_EQUAL(suit.hood.greyscale_colors, initial(suit.hood.greyscale_colors), "The hood retained the single-color palette.")
 
@@ -42,9 +59,134 @@
 	var/obj/item/clothing/neck/cosmetic/shemagh/red/scarf = allocate(__IMPLIED_TYPE__)
 	user.put_in_hands(scarf)
 	TEST_ASSERT(scarf.attack_self(user), "Could not tie the shemagh.")
+	TEST_ASSERT(scarf.flags_inv & HIDESNOUT, "The face wrap leaves the snout visible.")
 	scarf.atom_destruction(MELEE)
 	scarf.attack_self(user)
 	TEST_ASSERT_EQUAL(scarf.slot_flags, NONE, "A shredded shemagh became wearable.")
 	scarf.repair()
 	TEST_ASSERT_EQUAL(scarf.slot_flags, ITEM_SLOT_MASK, "Repairing a face wrap changed it into a scarf.")
 	TEST_ASSERT_EQUAL(scarf.body_parts_covered, HEAD, "The repaired face wrap must cover the head.")
+
+	var/obj/item/clothing/suit/toggle/cosmetic/school_jacket/black/jacket = allocate(__IMPLIED_TYPE__)
+	user.put_in_hands(jacket)
+	jacket.click_ctrl_shift(user)
+	TEST_ASSERT_EQUAL(jacket.slot_flags, ITEM_SLOT_NECK, "Could not switch the jacket to neck mode.")
+	user.dropItemToGround(jacket)
+	jacket.atom_destruction(MELEE)
+	user.put_in_hands(jacket)
+	jacket.click_ctrl_shift(user)
+	TEST_ASSERT_EQUAL(jacket.slot_flags, NONE, "Toggling a shredded jacket made it wearable.")
+	jacket.repair()
+	TEST_ASSERT_EQUAL(jacket.slot_flags, ITEM_SLOT_NECK, "Repair lost the non-functional jacket mode.")
+	jacket.click_ctrl_shift(user)
+	TEST_ASSERT_EQUAL(jacket.slot_flags, initial(jacket.slot_flags), "The repaired jacket could not return to suit mode.")
+
+	var/obj/item/clothing/neck/cosmetic/pride_tie/ally/tie = allocate(__IMPLIED_TYPE__)
+	tie.atom_destruction(MELEE)
+	var/datum/component/reskinable_item/styles = tie.get_garment_menu()
+	styles.set_skin_by_name("asexual tie")
+	TEST_ASSERT_EQUAL(tie.name, "shredded asexual tie", "A fixed style erased the damage prefix.")
+	tie.repair()
+	TEST_ASSERT_EQUAL(tie.name, "asexual tie", "Repair restored the previous style.")
+
+	var/obj/item/clothing/mask/cosmetic/balaclava/combat/mask = allocate(__IMPLIED_TYPE__)
+	mask.atom_destruction(MELEE)
+	mask.get_garment_menu().set_skin_by_name("ribbed black balaclava")
+	mask.name = "lavaproof [mask.name]"
+	mask.repair()
+	var/datum/action/item_action/adjust/adjust = locate() in mask.actions
+	TEST_ASSERT_EQUAL(adjust.name, "Adjust lavaproof ribbed black balaclava", "Repair must remove only the damage prefix.")
+	var/datum/loadout_item/entry = GLOB.all_loadout_datums[mask.type]
+	entry.on_equip_item(mask, list(INFO_NAMED = "Mask (Red) A"))
+	TEST_ASSERT_EQUAL(adjust.name, "Adjust Mask (Red) A", "The action ignored the custom loadout name.")
+	var/obj/item/label/label = allocate(__IMPLIED_TYPE__, null, "Red")
+	label.stick_to_atom(mask)
+	TEST_ASSERT_EQUAL(adjust.name, "Adjust Mask (Red) A (Red)", "The action missed the attached label.")
+	mask.get_garment_menu().set_skin_by_name(null)
+	TEST_ASSERT_EQUAL(mask.name, "Mask (Red) A (Red)", "The label changed text in the custom name.")
+	qdel(label)
+	TEST_ASSERT_EQUAL(adjust.name, "Adjust Mask (Red) A", "The action kept a removed label.")
+
+/datum/unit_test/garment_fit/Run()
+	var/mob/living/carbon/human/consistent/wearer = allocate(__IMPLIED_TYPE__)
+	wearer.set_species(/datum/species/teshari)
+	var/obj/item/clothing/under/urban_clothing/bar/trousers/uniform = allocate(__IMPLIED_TYPE__)
+	TEST_ASSERT(wearer.equip_to_slot_if_possible(uniform, ITEM_SLOT_ICLOTHING), "Could not equip the bartender outfit.")
+	var/datum/component/reskinable_item/styles = uniform.get_garment_menu()
+	styles.set_skin_by_name("bartender outfit with skirt")
+	var/icon/sheet = wearer.dna.species.generate_custom_worn_icon(LOADOUT_ITEM_UNIFORM, uniform, wearer)
+	var/icon/skirt = icon(sheet, uniform.icon_state, SOUTH)
+	TEST_ASSERT(skirt.GetPixel(16, 5) && !skirt.GetPixel(15, 3), "The skirt used the trouser shape.")
+	TEST_ASSERT_EQUAL(skirt.GetPixel(19, 7), "#444444", "The skirt used the waistcoat color.")
+	styles.set_skin_by_name(null)
+	sheet = wearer.dna.species.generate_custom_worn_icon(LOADOUT_ITEM_UNIFORM, uniform, wearer)
+	var/icon/trousers = icon(sheet, uniform.icon_state, SOUTH)
+	TEST_ASSERT(trousers.GetPixel(15, 3) && !trousers.GetPixel(16, 5), "The trousers kept the skirt shape.")
+	TEST_ASSERT_EQUAL(trousers.GetPixel(19, 7), "#444444", "The trousers used the waistcoat color.")
+	TEST_ASSERT_EQUAL(uniform.body_parts_covered, initial(uniform.body_parts_covered), "Changing the fit changed protection.")
+
+	var/obj/item/clothing/neck/cosmetic/hooded_cape/black/cape = allocate(__IMPLIED_TYPE__)
+	TEST_ASSERT(wearer.equip_to_slot_if_possible(cape, ITEM_SLOT_NECK), "Could not equip the cape.")
+	TEST_ASSERT_EQUAL(wearer.dna.species.get_custom_worn_config_fallback(LOADOUT_ITEM_NECK, cape), /datum/greyscale_config/teshari/cloak, "The cape used the scarf fallback.")
+	TEST_ASSERT(!hood_drawn(wearer), "The lowered cape drew a hood.")
+	cape.set_hood_up(TRUE)
+	TEST_ASSERT(hood_drawn(wearer), "Raising the cape failed to draw the Teshari hood.")
+
+	wearer.set_species(/datum/species/vox_primalis)
+	var/obj/item/clothing/under/cosmetic/athletic_shorts/grey/shorts = allocate(__IMPLIED_TYPE__)
+	TEST_ASSERT(shorts.vox_short_legs, "The shorts selected the full-length pants template.")
+	TEST_ASSERT(wearer.dna.species.generate_custom_worn_icon(LOADOUT_ITEM_UNIFORM, shorts, wearer), "Vox Primalis shorts skipped the fitted template.")
+	TEST_ASSERT(!(shorts.body_parts_covered & LEGS), "Fitting shorts added leg protection.")
+
+/datum/unit_test/garment_fit/proc/hood_drawn(mob/living/carbon/human/wearer)
+	for(var/mutable_appearance/drawn as anything in drawn_appearances(wearer.overlays_standing[NECK_LAYER]))
+		if(drawn.icon_state == "hood")
+			return TRUE
+	return FALSE
+
+/datum/unit_test/garment_loadout
+	parent_type = /datum/unit_test/mock_player_preferences
+
+/datum/unit_test/garment_loadout/Run()
+	var/datum/preferences/prefs = create_preferences()
+	prefs.character_preview_view = allocate(/atom/movable/screen/map_view/char_preview, null, null, prefs)
+	var/datum/preference_middleware/loadout/manager = locate() in prefs.middleware
+	var/obj/item/pants = /obj/item/clothing/under/cosmetic/track_pants/grey
+	var/datum/loadout_item/entry = GLOB.all_loadout_datums[pants]
+	var/list/presets = list("Default" = list(), "Other" = list())
+	presets["Default"][pants] = list(INFO_GREYSCALE = "#112233")
+	presets["Other"][pants] = list(INFO_GREYSCALE = "#445566")
+	prefs.write_preference(GLOB.preference_entries[/datum/preference/loadout], presets)
+	prefs.write_preference(GLOB.preference_entries[/datum/preference/loadout_index], "Default")
+	entry.set_skin(manager, null, list("skin" = "track pants"))
+	TEST_ASSERT_EQUAL(manager.get_current_loadout()[pants][INFO_GREYSCALE], "#112233", "Reselecting the implicit default cleared the color.")
+
+	var/revision = manager.edit_revision
+	var/datum/greyscale_modify_menu/menu = entry.create_garment_editor(manager)
+	TEST_ASSERT_EQUAL(menu.split_colors[1], "#112233", "The editor lost the saved color.")
+	menu.split_colors[1] = "#123456"
+	entry.set_slot_greyscale(manager, menu)
+	TEST_ASSERT_EQUAL(manager.get_current_loadout()[pants][INFO_GREYSCALE], "#123456", "The first color change failed.")
+	manager.save_current_loadout(manager.get_current_loadout())
+	menu.split_colors[1] = "#abcdef"
+	entry.set_slot_greyscale(manager, menu)
+	TEST_ASSERT_EQUAL(manager.get_current_loadout()[pants][INFO_GREYSCALE], "#abcdef", "An unrelated save invalidated the color editor.")
+
+	TEST_ASSERT_EQUAL(manager.edit_revision, revision, "An unrelated save invalidated a pending text edit.")
+	prefs.write_preference(GLOB.preference_entries[/datum/preference/loadout_index], "Other")
+	TEST_ASSERT(manager.edit_revision != revision, "Changing the preset kept a pending text edit.")
+	TEST_ASSERT(QDELETED(menu), "Changing the preset left the old editor open.")
+	TEST_ASSERT_EQUAL(manager.get_current_loadout()[pants][INFO_GREYSCALE], "#445566", "An old editor changed the other preset.")
+	menu = entry.create_garment_editor(manager)
+	entry.set_skin(manager, null, list("skin" = "blue track pants"))
+	TEST_ASSERT(QDELETED(menu), "Changing styles left the old palette editor open.")
+	TEST_ASSERT_NULL(manager.get_current_loadout()[pants][INFO_GREYSCALE], "Changing color presets retained the old palette.")
+
+	menu = entry.create_garment_editor(manager)
+	TEST_ASSERT_EQUAL(length(menu.split_colors), 2, "The new style opened with the previous channel count.")
+	prefs.default_slot++
+	TEST_ASSERT(!entry.set_slot_greyscale(manager, menu), "An old editor wrote into another character slot.")
+	prefs.default_slot--
+	menu = entry.create_garment_editor(manager)
+	QDEL_NULL(prefs.character_preview_view)
+	TEST_ASSERT(QDELETED(menu), "Closing Preferences left the color editor open.")

@@ -4,6 +4,8 @@
 	resistance_flags = FLAMMABLE
 	max_integrity = 200
 	integrity_failure = 0.4
+	/// Damage prefix currently attached to the item's display name.
+	var/damage_prefix // APHELION EDIT ADDITION
 	var/damaged_clothes = CLOTHING_PRISTINE //similar to machine's BROKEN stat and structure's broken var
 
 	///What level of bright light protection item has.
@@ -151,7 +153,8 @@
 /obj/item/clothing/proc/repair(mob/user)
 	update_clothes_damaged_state(CLOTHING_PRISTINE)
 	atom_integrity = max_integrity
-	name = initial(name) // remove "tattered" or "shredded" if there's a prefix
+	set_damage_prefix(null) // APHELION EDIT CHANGE - Keep the current style and any custom text.
+	zones_disabled = 0 // APHELION EDIT ADDITION
 	body_parts_covered = initial(body_parts_covered)
 	slot_flags = initial(slot_flags)
 	damage_by_parts = null
@@ -222,16 +225,32 @@
 		atom_destruction((damage_type == BRUTE ? MELEE : LASER)) // melee/laser is good enough since this only procs from direct attacks anyway and not from fire/bombs
 		return
 
+	// APHELION EDIT CHANGE START
 	switch(zones_disabled)
 		if(1)
-			name = "damaged [initial(name)]"
+			set_damage_prefix("damaged ")
 		if(2)
-			name = "mangy [initial(name)]"
-		if(3 to INFINITY) // take better care of your shit, dude
-			name = "tattered [initial(name)]"
+			set_damage_prefix("mangy ")
+		if(3 to INFINITY)
+			set_damage_prefix("tattered ")
+	// APHELION EDIT CHANGE END
 
 	update_clothes_damaged_state(CLOTHING_DAMAGED)
 	update_appearance()
+
+// APHELION EDIT ADDITION START
+/// Replace only our own prefix. A label or name can change before repair.
+/obj/item/clothing/proc/set_damage_prefix(prefix)
+	if(damage_prefix)
+		// Treatments such as lavaproofing can prepend another word after the damage.
+		var/position = findtextEx(" [name]", " [damage_prefix]")
+		if(position)
+			name = copytext(name, 1, position) + copytext(name, position + length(damage_prefix))
+	damage_prefix = prefix
+	if(prefix)
+		name = "[prefix][name]"
+	update_adjust_action_name()
+// APHELION EDIT ADDITION END
 
 /obj/item/clothing/Destroy()
 	user_vars_remembered = null //Oh god somebody put REFERENCES in here? not to worry, we'll clean it up
@@ -640,7 +659,7 @@ BLIND     // can't see anything
 				M.dropItemToGround(src)
 			else
 				M.visible_message(span_danger("[src] fall[p_s()] apart, completely shredded!"), vision_distance = COMBAT_MESSAGE_RANGE)
-		name = "shredded [initial(name)]" // change the name -after- the message, not before.
+		set_damage_prefix("shredded ") // APHELION EDIT CHANGE - Keep the damage prefix out of the message.
 		update_appearance()
 	SEND_SIGNAL(src, COMSIG_ATOM_DESTRUCTION, damage_flag)
 

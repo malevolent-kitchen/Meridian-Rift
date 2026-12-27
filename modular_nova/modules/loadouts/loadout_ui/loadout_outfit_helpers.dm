@@ -149,8 +149,8 @@
 			continue
 		// APHELION EDIT ADDITION START - Apply the selected hat style before drawing it.
 		var/obj/item/hat_to_equip = new item.item_path
-		if(ispath(item.reskin_datum, /datum/atom_skin/garment))
-			item.on_equip_item(hat_to_equip, selected_loadout[item.item_path], visuals_only = TRUE)
+		if(istype(hat_to_equip, /obj/item/clothing/head/urban_clothing))
+			item.on_equip_item(hat_to_equip, selected_loadout[item.item_path], visuals_only = visuals_only)
 		// APHELION EDIT ADDITION END
 		place_on_head(hat_to_equip) // APHELION EDIT CHANGE - ORIGINAL: place_on_head(new item.item_path)
 		break

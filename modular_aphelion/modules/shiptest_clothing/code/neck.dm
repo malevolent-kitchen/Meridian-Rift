@@ -6,6 +6,8 @@
 	abstract_type = /obj/item/clothing/neck/cosmetic/cloak
 	body_parts_covered = CHEST|GROIN|LEGS|ARMS
 	flags_inv = HIDESUITSTORAGE
+	species_clothing_color_coords = list(list(21, 19), list(18, 22))
+	greyscale_config_worn_teshari_fallback = /datum/greyscale_config/teshari/cloak
 
 /obj/item/clothing/head/hooded/cosmetic/cropped_hoodie
 	abstract_type = /obj/item/clothing/head/hooded/cosmetic/cropped_hoodie
@@ -32,6 +34,7 @@
 	abstract_type = /obj/item/clothing/neck/cosmetic/cloak/sash
 
 /obj/item/clothing/neck/cosmetic/hooded_cape
+	parent_type = /obj/item/clothing/neck/cosmetic/cloak
 	abstract_type = /obj/item/clothing/neck/cosmetic/hooded_cape
 
 /obj/item/clothing/neck/cosmetic/mantle
@@ -70,7 +73,7 @@
 	is_mask = !is_mask
 	slot_flags = is_mask ? ITEM_SLOT_MASK : ITEM_SLOT_NECK
 	body_parts_covered = is_mask ? HEAD : NECK
-	flags_inv = is_mask ? HIDEEARS|HIDEHAIR|HIDEFACIALHAIR|HIDEFACE : NONE
+	flags_inv = is_mask ? HIDEEARS|HIDEHAIR|HIDEFACIALHAIR|HIDEFACE|HIDESNOUT : NONE
 	flags_cover = is_mask ? MASKCOVERSMOUTH : NONE
 	update_appearance(UPDATE_ICON)
 	update_slot_icon()
@@ -207,6 +210,7 @@
 	desc = "A navy cloak with a plush white collar and gold edging."
 	icon = 'modular_aphelion/modules/shiptest_clothing/icons/item.dmi'
 	icon_state = "cloak_fur_trimmed_navy"
+	species_clothing_color_coords = list(list(11, 15), list(12, 20))
 	worn_icon = 'modular_aphelion/modules/shiptest_clothing/icons/worn.dmi'
 
 /obj/item/clothing/neck/cosmetic/cloak/purple_short
@@ -214,6 +218,7 @@
 	desc = "Worn by both the young and old alike. You can almost feel the academic pride."
 	icon = 'modular_aphelion/modules/shiptest_clothing/icons/item.dmi'
 	icon_state = "cloak_purple_short"
+	species_clothing_color_coords = list(list(21, 19), list(18, 21))
 	worn_icon = 'modular_aphelion/modules/shiptest_clothing/icons/worn.dmi'
 	inhand_icon_state = "cloak_purple_short"
 	lefthand_file = 'modular_aphelion/modules/shiptest_clothing/icons/lefthand.dmi'
@@ -238,6 +243,7 @@
 	desc = "A fine red silk sash that pairs nicely with a formal uniform."
 	icon = 'modular_aphelion/modules/shiptest_clothing/icons/item.dmi'
 	icon_state = "sash_command"
+	species_clothing_color_coords = list(list(11, 15), list(15, 15))
 	worn_icon = 'modular_aphelion/modules/shiptest_clothing/icons/worn.dmi'
 	inhand_icon_state = "sash_command"
 	lefthand_file = 'modular_aphelion/modules/shiptest_clothing/icons/lefthand.dmi'
@@ -298,9 +304,7 @@
 	icon = 'modular_aphelion/modules/shiptest_clothing/icons/item.dmi'
 	icon_state = "hooded_cape_black-0"
 	worn_icon = 'modular_aphelion/modules/shiptest_clothing/icons/worn.dmi'
-	body_parts_covered = CHEST | GROIN | LEGS | ARMS
 	w_class = WEIGHT_CLASS_BULKY
-	flags_inv = HIDESUITSTORAGE
 	alternate_worn_layer = BODY_FRONT_LAYER
 	/// Whether the hood is up - only the look, the replica cloak has no camouflage
 	var/hood_up = FALSE
@@ -431,6 +435,13 @@
 	set_hood_up(!hood_up)
 	balloon_alert(user, hood_up ? "hood raised" : "hood lowered")
 	return CLICK_ACTION_SUCCESS
+
+/obj/item/clothing/neck/cosmetic/hooded_cape/black/worn_overlays(mutable_appearance/standing, isinhands = FALSE, icon_file, bodyshape = NONE)
+	. = ..()
+	// The Teshari cloak template has no raised state.
+	if(hood_up && !isinhands && isteshari(loc))
+		var/hood_icon = SSgreyscale.GetColoredIconByType(/datum/greyscale_config/standalone_hood/worn/teshari, "#33353a#1f2026")
+		. += mutable_appearance(hood_icon, "hood")
 
 /obj/item/clothing/neck/cosmetic/hooded_cape/black/dropped(mob/user)
 	. = ..()

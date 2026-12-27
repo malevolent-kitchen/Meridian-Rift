@@ -233,6 +233,7 @@
 	RegisterSignal(sticking_to, COMSIG_ATOM_ITEM_INTERACTION, PROC_REF(interacted_with))
 	RegisterSignal(sticking_to, COMSIG_ATOM_EXAMINE, PROC_REF(on_examine))
 	RegisterSignals(sticking_to, list(SIGNAL_ADDTRAIT(TRAIT_WAS_RENAMED), SIGNAL_REMOVETRAIT(TRAIT_WAS_RENAMED)), PROC_REF(reapply))
+	RegisterSignal(sticking_to, COMSIG_ATOM_SKIN_NAME_CHANGED, PROC_REF(apply_label)) // APHELION EDIT ADDITION
 	RegisterSignal(sticking_to, COMSIG_QDELETING, PROC_REF(clear_stick_to))
 	apply_label()
 
@@ -253,6 +254,7 @@
 		COMSIG_ATOM_EXAMINE,
 		SIGNAL_ADDTRAIT(TRAIT_WAS_RENAMED),
 		SIGNAL_REMOVETRAIT(TRAIT_WAS_RENAMED),
+		COMSIG_ATOM_SKIN_NAME_CHANGED, // APHELION EDIT ADDITION
 		COMSIG_QDELETING,
 	))
 	sticking_to = null
@@ -313,13 +315,18 @@
 
 /// Applies a label to the name of what we're stuck to in the format of: "parent_name (label)"
 /obj/item/label/proc/apply_label()
+	SIGNAL_HANDLER // APHELION EDIT ADDITION
 	sticking_to.name += " ([label_name])"
 	ADD_TRAIT(sticking_to, TRAIT_HAS_LABEL, REF(src))
 
 /// Removes the label from the name of what we're stuck to
 /obj/item/label/proc/remove_label()
-	sticking_to.name = replacetext(sticking_to.name, "([label_name])", "") // Remove the label text from the parent's name, wherever it's located.
-	sticking_to.name = trim(sticking_to.name) // Shave off any white space from the beginning or end of the parent's name.
+	// APHELION EDIT CHANGE START - Preserve matching text in the original name.
+	var/label_text = "([label_name])"
+	var/position = findlasttext(sticking_to.name, label_text)
+	if(position)
+		sticking_to.name = trim(copytext(sticking_to.name, 1, position) + copytext(sticking_to.name, position + length(label_text)))
+	// APHELION EDIT CHANGE END
 	REMOVE_TRAIT(sticking_to, TRAIT_HAS_LABEL, REF(src))
 
 /// Used to re-apply the label when the thing we're stuck to is renamed.

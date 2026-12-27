@@ -30,7 +30,7 @@ Use CTRL + SHIFT + LEFT CLICK to turn them on and off.
 /obj/item/clothing/suit/click_ctrl_shift(mob/user)
 	if(!iscarbon(user))
 		return NONE
-	if(only_functional)
+	if(only_functional || damaged_clothes == CLOTHING_SHREDDED) // APHELION EDIT CHANGE
 		return NONE
 	var/mob/living/carbon/char = user
 	if((char.get_item_by_slot(ITEM_SLOT_NECK) == src) || (char.get_item_by_slot(ITEM_SLOT_OCLOTHING) == src))
@@ -59,8 +59,16 @@ Use CTRL + SHIFT + LEFT CLICK to turn them on and off.
 		heat_protection = functional_suit_values[PREV_HEAT_PROTECTION]
 		slowdown = functional_suit_values[PREV_SLOWDOWN]
 		set_armor(functional_suit_values[PREV_ARMOR_DATUM])
+		functional_suit_values = null // APHELION EDIT ADDITION
 		user.visible_message(span_notice("[user] adjusts [user.p_their()] [src] for functional use."), span_notice("You adjust your [src] for functional use."))
 	return CLICK_ACTION_SUCCESS
+
+// APHELION EDIT ADDITION START - Repair restores the original slot, but a non-functional suit still has its protection disabled.
+/obj/item/clothing/suit/repair(mob/user)
+	. = ..()
+	if(functional_suit_values)
+		slot_flags = ITEM_SLOT_NECK
+// APHELION EDIT ADDITION END
 
 #undef PREV_SLOT_FLAGS
 #undef PREV_COLD_PROTECTION

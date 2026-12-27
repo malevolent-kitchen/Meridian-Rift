@@ -409,6 +409,7 @@
 	greyscale_config_worn_digi = /datum/greyscale_config/urban_bar/worn/digi
 	greyscale_config_worn_vox = /datum/greyscale_config/urban_bar/worn/vox
 	greyscale_config_worn_better_vox = /datum/greyscale_config/urban_bar/worn/primalis
+	greyscale_config_worn_teshari = /datum/greyscale_config/urban_bar/worn/teshari
 
 /obj/item/clothing/under/urban_clothing/bar/trousers
 	name = "bartender outfit with trousers"

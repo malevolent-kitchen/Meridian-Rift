@@ -86,5 +86,6 @@
 	preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout_entries)
 
 /datum/preference_middleware/loadout/proc/action_clear_all(list/params, mob/user)
+	invalidate_editors() // APHELION EDIT ADDITION
 	save_current_loadout(list())
 	return TRUE

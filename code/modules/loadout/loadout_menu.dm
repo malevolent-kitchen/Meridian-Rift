@@ -9,6 +9,12 @@
 	)
 	/// Our currently open greyscaling menu.
 	VAR_FINAL/datum/greyscale_modify_menu/menu
+	// APHELION EDIT ADDITION START
+	/// A preset can be replaced with another of the same name while a text dialog sleeps.
+	var/edit_revision = 0
+	/// Some character loads bypass on_new_character.
+	var/greyscale_slot
+	// APHELION EDIT ADDITION END
 
 /datum/preference_middleware/loadout/Destroy(force, ...)
 	QDEL_NULL(menu)
@@ -79,16 +85,34 @@
 /// Deselect [deselected_item].
 /datum/preference_middleware/loadout/proc/deselect_item(datum/loadout_item/deselected_item)
 	var/list/loadout = get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = preferences.read_preference(/datum/preference/loadout)
+	invalidate_editors() // APHELION EDIT ADDITION
 	LAZYREMOVE(loadout, deselected_item.item_path)
 	save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
 
+// APHELION EDIT ADDITION START - Keep the editor with its loadout entry and Preferences window.
+/datum/preference_middleware/loadout/on_new_character(mob/user)
+	invalidate_editors()
+
+/datum/preference_middleware/loadout/proc/invalidate_editors()
+	edit_revision++
+	force_close_greyscale_menu()
+
+/datum/preference_middleware/loadout/proc/current_greyscale_menu()
+	if(menu && greyscale_slot != preferences.default_slot)
+		force_close_greyscale_menu()
+	return menu
+
 /datum/preference_middleware/loadout/proc/register_greyscale_menu(datum/greyscale_modify_menu/open_menu)
+	greyscale_slot = preferences.default_slot
+	open_menu.RegisterSignal(preferences.character_preview_view, COMSIG_QDELETING, TYPE_PROC_REF(/datum, selfdelete))
+	// APHELION EDIT ADDITION END
 	src.menu = open_menu
 	RegisterSignal(menu, COMSIG_QDELETING, PROC_REF(cleanup_greyscale_menu))
 
 /datum/preference_middleware/loadout/proc/cleanup_greyscale_menu()
 	SIGNAL_HANDLER
 	menu = null
+	greyscale_slot = null // APHELION EDIT ADDITION
 
 /datum/preference_middleware/loadout/proc/force_close_greyscale_menu()
 	menu?.ui_close()

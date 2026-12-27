@@ -194,25 +194,4 @@
 
 /// Sets the description of the item.
 /datum/loadout_item/proc/set_description(datum/preference_middleware/loadout/manager, mob/user)
-	var/list/loadout = manager.get_current_loadout()
-	var/input_desc = tgui_input_text(
-		user = user,
-		message = "What description do you want to give the [name]? Leave blank to clear.",
-		title = "[name] description",
-		default = loadout?[item_path]?[INFO_DESCRIBED], // plop in existing description (if any)
-		max_length = MAX_DESC_LEN,
-	)
-	if(QDELETED(src) || QDELETED(user) || QDELETED(manager) || QDELETED(manager.preferences))
-		return FALSE
-
-	loadout = manager.get_current_loadout() // Make sure no shenanigans happened
-	if(!loadout?[item_path])
-		return FALSE
-
-	if(input_desc)
-		loadout[item_path][INFO_DESCRIBED] = input_desc
-	else if(input_desc == "")
-		loadout[item_path] -= INFO_DESCRIBED
-
-	manager.save_current_loadout(loadout)
-	return TRUE // just so that it updates the UI. Gonna change it later, upstream.
+	return set_custom_text(manager, user, INFO_DESCRIBED, MAX_DESC_LEN) // APHELION EDIT CHANGE

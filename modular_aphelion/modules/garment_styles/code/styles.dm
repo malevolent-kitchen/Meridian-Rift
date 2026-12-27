@@ -10,6 +10,19 @@
 	/// Keep custom colors when only the design changes.
 	var/preserve_palette = FALSE
 
+/// Loadout names and descriptions are independent. A pen rename owns both fields.
+/datum/atom_skin/proc/set_skin_text(atom/target, skin_name = new_name, skin_desc = new_desc, clearing = FALSE)
+	if(HAS_TRAIT_NOT_FROM(target, TRAIT_WAS_RENAMED, "Loadout"))
+		return
+	if((skin_name || (reset_missing && !clearing)) && !HAS_TRAIT(target, TRAIT_WAS_RENAMED))
+		var/obj/item/clothing/clothes = astype(target, /obj/item/clothing)
+		target.name = clearing ? initial(target.name) : (skin_name || initial(target.name))
+		if(clothes?.damage_prefix)
+			target.name = "[clothes.damage_prefix][target.name]"
+		SEND_SIGNAL(target, COMSIG_ATOM_SKIN_NAME_CHANGED)
+	if((skin_desc || (reset_missing && !clearing)) && !HAS_TRAIT(target, TRAIT_CUSTOM_DESCRIPTION))
+		target.desc = clearing ? initial(target.desc) : (skin_desc || initial(target.desc))
+
 // The inventory sprite shows the default colors of the preset.
 /datum/atom_skin/garment/get_preview_icon_state()
 	if(!greyscale_item_path)
@@ -84,9 +97,12 @@
 		garment.worn_icon_state = garment.icon_state
 		apply_hood_style(garment, hood, style_type)
 	garment.update_greyscale()
-	for(var/datum/action/item_action/adjust/action in garment.actions)
-		action.name = "Adjust [garment.name]"
+	garment.update_adjust_action_name()
 	garment.update_appearance()
+
+/obj/item/proc/update_adjust_action_name()
+	for(var/datum/action/item_action/adjust/action in actions)
+		action.refresh_name(src)
 
 /**
  * Get the hood type for a style. Garments with a different hood mechanism can override this procedure.
@@ -114,9 +130,7 @@
 	var/obj/item/worn_hood = hood.deployable
 	if(!worn_hood)
 		return
-	if(!HAS_TRAIT(worn_hood, TRAIT_WAS_RENAMED))
-		worn_hood.name = hood_type::name
-		worn_hood.desc = hood_type::desc
+	set_skin_text(worn_hood, hood_type::name, hood_type::desc)
 	apply_garment_style(worn_hood, hood_type, garment.greyscale_colors)
 	hood.update_deployed_slot()
 
@@ -136,6 +150,16 @@
 	for(var/channel in 1 to min(length(result), length(kept)))
 		result[channel] = kept[channel]
 	return result.Join("")
+
+/// Return the garment menu, excluding unrelated reskins on other vending products.
+/obj/item/proc/get_garment_menu()
+	RETURN_TYPE(/datum/component/reskinable_item)
+	for(var/datum/component/reskinable_item/menu as anything in GetComponents(/datum/component/reskinable_item))
+		if(menu.is_garment_menu())
+			return menu
+
+/datum/component/reskinable_item/proc/is_garment_menu()
+	return ispath(base_reskin_type, /datum/atom_skin/garment)
 
 // Uniforms already use Alt-right-click to remove the top accessory.
 /datum/component/reskinable_item/secondary/adjustable_uniform/on_click_alt_reskin(obj/item/clothing/under/source, mob/user)

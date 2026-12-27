@@ -17,6 +17,8 @@
 /// Used to set custom descriptions.
 #define INFO_DESCRIBED "description"
 
+#define HAS_CUSTOM_LOADOUT_TEXT(item) (HAS_TRAIT_FROM(item, TRAIT_WAS_RENAMED, "Loadout") || HAS_TRAIT_FROM(item, TRAIT_CUSTOM_DESCRIPTION, "Loadout")) // APHELION EDIT ADDITION
+
 /// Max amonut of misc / backpack items that are allowed.
 #define MAX_ALLOWED_MISC_ITEMS 3
 /// The maximum allowed amount of erp items allowed in any given character's loadout

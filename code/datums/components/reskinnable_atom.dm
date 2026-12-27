@@ -75,9 +75,7 @@
  */
 /datum/atom_skin/proc/apply(atom/apply_to, mob/user)
 	SHOULD_CALL_PARENT(TRUE)
-	if(!HAS_TRAIT(apply_to, TRAIT_WAS_RENAMED))
-		APPLY_VAR_OR_RESET_INITIAL(apply_to, name, new_name, reset_missing)
-		APPLY_VAR_OR_RESET_INITIAL(apply_to, desc, new_desc, reset_missing)
+	set_skin_text(apply_to) // APHELION EDIT CHANGE
 	if(!apply_to.greyscale_config) // Never want to be resetting a GAGS icon back to initial.
 		APPLY_VAR_OR_RESET_INITIAL(apply_to, icon, new_icon, reset_missing)
 	APPLY_VAR_OR_RESET_TO(apply_to, icon_state, new_icon_state, reset_missing, initial(apply_to.post_init_icon_state) || initial(apply_to.icon_state))
@@ -104,11 +102,7 @@
  */
 /datum/atom_skin/proc/clear_skin(atom/clear_from, mob/user)
 	SHOULD_CALL_PARENT(TRUE)
-	// APHELION EDIT ADDITION START - Keep custom loadout text when a style changes.
-	if(!HAS_TRAIT(clear_from, TRAIT_WAS_RENAMED))
-		// APHELION EDIT ADDITION END
-		RESET_INITIAL_IF_SET(clear_from, name, new_name)
-		RESET_INITIAL_IF_SET(clear_from, desc, new_desc)
+	set_skin_text(clear_from, clearing = TRUE) // APHELION EDIT CHANGE
 	var/is_greyscale = clear_from.greyscale_config || clear_from.greyscale_colors
 	if(!is_greyscale)
 		RESET_INITIAL_IF_SET(clear_from, icon, new_icon)

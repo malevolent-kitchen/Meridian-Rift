@@ -77,7 +77,7 @@
 					item_to_give.on_loadout_custom_named()
 				if(item_details[INFO_DESCRIBED])
 					item_to_give.desc = item_details[INFO_DESCRIBED]
-					ADD_TRAIT(item_to_give, TRAIT_WAS_RENAMED, "Loadout")
+					ADD_TRAIT(item_to_give, TRAIT_CUSTOM_DESCRIPTION, "Loadout") // APHELION EDIT CHANGE
 					item_to_give.on_loadout_custom_described()
 				starting_items -= item
 				break

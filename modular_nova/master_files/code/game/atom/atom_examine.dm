@@ -3,7 +3,7 @@
 
 /obj/item/examine_title(mob/user, thats = FALSE)
 	. = ..()
-	if(thats || !HAS_TRAIT_FROM(src, TRAIT_WAS_RENAMED, "Loadout"))
+	if(thats || !HAS_CUSTOM_LOADOUT_TEXT(src)) // APHELION EDIT CHANGE
 		return
 	return "<a href='byond://?src=[REF(user)];loadout_examine=[REF(src)]'>[.]</a>"
 

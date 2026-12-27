@@ -1,0 +1,8 @@
+{
+  "cg_bar": [
+    {"type": "reference", "reference_type": "/datum/greyscale_config/teshari/under", "blend_mode": "overlay", "color_ids": [1, 1, 2]}
+  ],
+  "cg_bar_f": [
+    {"type": "reference", "reference_type": "/datum/greyscale_config/teshari/under_skirt", "blend_mode": "overlay", "color_ids": [1, 1, 2]}
+  ]
+}

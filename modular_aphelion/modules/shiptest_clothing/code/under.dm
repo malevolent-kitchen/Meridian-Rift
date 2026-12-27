@@ -227,6 +227,7 @@
 	icon_state = "jorts_brown"
 	body_parts_covered = GROIN
 	worn_icon_digi = 'modular_aphelion/modules/shiptest_clothing/icons/digi.dmi'
+	vox_primalis_force_pants = TRUE
 	vox_short_legs = TRUE
 
 /obj/item/clothing/under/cosmetic/cargo_shorts/grey
@@ -271,6 +272,7 @@
 	icon_state = "dolphin_shorts"
 	body_parts_covered = GROIN
 	worn_icon_digi = 'modular_aphelion/modules/shiptest_clothing/icons/digi.dmi'
+	vox_primalis_force_pants = TRUE
 	vox_short_legs = TRUE
 
 /obj/item/clothing/under/cosmetic/explorer_shorts
@@ -281,6 +283,7 @@
 	worn_icon = 'modular_aphelion/modules/shiptest_clothing/icons/worn.dmi'
 	body_parts_covered = GROIN
 	worn_icon_digi = 'modular_aphelion/modules/shiptest_clothing/icons/digi.dmi'
+	vox_primalis_force_pants = TRUE
 	vox_short_legs = TRUE
 
 /obj/item/clothing/under/cosmetic/athletic_shorts/green
@@ -330,6 +333,7 @@
 	abstract_type = /obj/item/clothing/under/cosmetic/athletic_shorts
 	body_parts_covered = GROIN
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_CERULEAN_MASK_LEGS
+	vox_primalis_force_pants = TRUE
 	vox_short_legs = TRUE
 
 /obj/item/clothing/under/cosmetic/cargo_pants
@@ -340,6 +344,7 @@
 	abstract_type = /obj/item/clothing/under/cosmetic/cargo_shorts
 	body_parts_covered = GROIN
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_CERULEAN_MASK_LEGS
+	vox_primalis_force_pants = TRUE
 	vox_short_legs = TRUE
 
 /obj/item/clothing/under/cosmetic/chief_engineer_jumpsuit
@@ -349,6 +354,7 @@
 	abstract_type = /obj/item/clothing/under/cosmetic/compression_shorts
 	body_parts_covered = GROIN
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION | CLOTHING_CERULEAN_MASK_LEGS
+	vox_primalis_force_pants = TRUE
 	vox_short_legs = TRUE
 
 /obj/item/clothing/under/cosmetic/engineer_jumpsuit

@@ -202,15 +202,17 @@
 		flick(icon_vend, src)
 
 	// Always give out free returned stuff first, e.g. to avoid walling a traitor objective in a bag behind paid items
-	var/obj/item/vended_item = dispense(item_record, get_turf(src), dispense_returned = LAZYLEN(item_record.returned_products))
+	var/dispense_returned = LAZYLEN(item_record.returned_products) // APHELION EDIT ADDITION
+	var/obj/item/vended_item = dispense(item_record, get_turf(src), dispense_returned = dispense_returned) // APHELION EDIT CHANGE
 	if(!vended_item)
 		return
 
-	// APHELION EDIT ADDITION START - A returned garment can have a different palette from the catalog preview.
-	if(greyscale_colors && vended_item.greyscale_config != initial(vended_item.greyscale_config))
-		greyscale_colors = garment_style_colors(vended_item.greyscale_colors, greyscale_colors)
-	// APHELION EDIT ADDITION END
 	if(greyscale_colors)
+		// APHELION EDIT ADDITION START - The editor showed the catalog style and its channels.
+		if(dispense_returned)
+			var/datum/component/reskinable_item/menu = vended_item.get_garment_menu()
+			menu?.set_skin_by_name(null)
+		// APHELION EDIT ADDITION END
 		vended_item.set_greyscale(colors=greyscale_colors)
 
 	var/sigreturn = SEND_SIGNAL(user, COMSIG_MOB_VENDING_PURCHASE, src, vended_item)

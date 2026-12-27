@@ -1,3 +1,37 @@
+// The previous index is still cached during post_write. This covers adding, renaming, deleting and switching presets.
+/datum/preference/loadout_index/post_write(value, datum/preferences/preferences)
+	. = ..()
+	if(value != preferences.value_cache[type])
+		var/datum/preference_middleware/loadout/manager = locate() in preferences.middleware
+		manager?.invalidate_editors()
+
+/datum/loadout_item/proc/set_custom_text(datum/preference_middleware/loadout/manager, mob/user, field, limit)
+	var/list/loadout = manager.get_current_loadout()
+	var/atom/movable/screen/map_view/char_preview/preview = manager.preferences.character_preview_view
+	var/slot = manager.preferences.default_slot
+	var/revision = manager.edit_revision
+	var/new_text = tgui_input_text(
+		user = user,
+		message = "What [field] do you want to give the [name]? Leave blank to clear.",
+		title = "[name] [field]",
+		default = loadout?[item_path]?[field],
+		max_length = limit,
+	)
+	if(isnull(new_text) || QDELETED(src) || QDELETED(user) || QDELETED(manager) || QDELETED(manager.preferences))
+		return FALSE
+	if(QDELETED(preview) || preview != manager.preferences.character_preview_view || slot != manager.preferences.default_slot || revision != manager.edit_revision)
+		return FALSE
+
+	loadout = manager.get_current_loadout()
+	if(!loadout?[item_path])
+		return FALSE
+	if(new_text)
+		loadout[item_path][field] = new_text
+	else
+		loadout[item_path] -= field
+	manager.save_current_loadout(loadout)
+	return TRUE
+
 /**
  * Get the item type that supplies the GAGS configs for a saved style.
  * Use the loadout item if no style matches. A fixed style returns null.
@@ -36,13 +70,23 @@
 
 // Use the GAGS configs of the selected style in the color editor.
 /datum/loadout_item/set_item_color(datum/preference_middleware/loadout/manager, mob/user)
-	if(!ispath(reskin_datum, /datum/atom_skin/garment) || manager.menu)
+	if(!ispath(reskin_datum, /datum/atom_skin/garment))
 		return ..()
+	var/datum/greyscale_modify_menu/menu = create_garment_editor(manager, user)
+	if(!menu)
+		return FALSE
+	menu.ui_interact(user)
+	return TRUE
+
+/datum/loadout_item/proc/create_garment_editor(datum/preference_middleware/loadout/manager, mob/user)
+	RETURN_TYPE(/datum/greyscale_modify_menu)
 	var/list/loadout = manager.get_current_loadout()
+	if(manager.current_greyscale_menu() || !loadout?[item_path])
+		return null
 	var/obj/item/look = get_garment_style_type(loadout?[item_path]?[INFO_RESKIN])
 	if(!look || !look::greyscale_config)
 		to_chat(user, span_notice("This style keeps its own colours."))
-		return FALSE
+		return null
 	var/list/allowed_configs = list()
 	for(var/config in list(
 		look::greyscale_config,
@@ -66,5 +110,4 @@
 		starting_colors = garment_style_colors(look::greyscale_colors, loadout?[item_path]?[INFO_GREYSCALE]),
 	)
 	manager.register_greyscale_menu(menu)
-	menu.ui_interact(user)
-	return TRUE
+	return menu
