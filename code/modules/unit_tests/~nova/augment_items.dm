@@ -52,40 +52,28 @@
 			var/expected_digitigrade = !!(bodypart_path::bodyshape & BODYSHAPE_DIGITIGRADE)
 			TEST_ASSERT_EQUAL(aug.supports_digitigrade, expected_digitigrade, "augment_item ([augment_path]) should have supports_digitigrade = [expected_digitigrade])")
 
-/// Changing a preview head in place must update the eyes already in it, including when the augment is cleared.
+/// One preview body switches heads in place. Insect heads supply ordinary eye sprites but have no moth eye sprites.
 /datum/unit_test/head_augment_eyes/Run()
 	var/datum/client_interface/mock_client = allocate(/datum/client_interface)
 	var/datum/preferences/prefs = allocate(/datum/preferences/preferences_import_test, mock_client)
-	prefs.value_cache[/datum/preference/choiced/species] = /datum/species/moth
 	prefs.preview_pref = PREVIEW_PREF_NAKED
 	prefs.create_character_preview_view(mock_client.mob)
-	var/mob/living/carbon/human/dummy/body = prefs.character_preview_view.body
-
-	// The insect sheet has ordinary eyes but no moth eyes. Clear it both through a human head and directly.
 	var/insect = /datum/augment_item/limb/head/species/insect
-	for(var/choice in list(insect, /datum/augment_item/limb/head/species/human, null, insect, null))
-		if(choice)
-			prefs.augments[AUGMENT_SLOT_HEAD] = choice
-		else
-			prefs.augments -= AUGMENT_SLOT_HEAD
-		prefs.character_preview_view.update_body()
-		var/selection = choice || "None"
-		var/obj/item/bodypart/head/head = body.get_bodypart(BODY_ZONE_HEAD)
-		TEST_ASSERT_EQUAL(head.eyes_icon, choice == insect ? /obj/item/bodypart/head/mutant/insect::eyes_icon : null, "The preview kept the wrong head override after selecting [selection].")
-		var/list/overlays = body.overlays_standing[EYES_LAYER]
-		TEST_ASSERT(length(overlays) >= 2, "The preview lost its eyes after selecting [selection].")
-		for(var/index in 1 to 2)
-			var/image/eye = overlays[index]
-			TEST_ASSERT_EQUAL(eye.icon_state, "[/obj/item/organ/eyes/moth::eye_icon_state]_[index == 1 ? "l" : "r"]", "The preview replaced the moth eye sprite after selecting [selection].")
-			TEST_ASSERT(icon_exists(eye.icon, eye.icon_state), "The preview tried to draw [eye.icon_state] from [eye.icon] after selecting [selection].")
+	for(var/datum/species/species as anything in list(/datum/species/moth, /datum/species/human))
+		prefs.value_cache[/datum/preference/choiced/species] = species
+		var/obj/item/organ/eyes/eye_type = species::mutanteyes
+		for(var/choice in list(insect, /datum/augment_item/limb/head/species/human, null, insect, null))
+			if(choice)
+				prefs.augments[AUGMENT_SLOT_HEAD] = choice
+			else
+				prefs.augments -= AUGMENT_SLOT_HEAD
+			prefs.character_preview_view.update_body()
 
-	// Ordinary eyes should take the head's override on the very first draw.
-	prefs.augments[AUGMENT_SLOT_HEAD] = insect
-	prefs.value_cache[/datum/preference/choiced/species] = /datum/species/human
-	prefs.character_preview_view.update_body()
-	var/obj/item/organ/eyes/eyes = body.get_organ_slot(ORGAN_SLOT_EYES)
-	TEST_ASSERT_EQUAL(eyes.eye_icon, /obj/item/bodypart/head/mutant/insect::eyes_icon, "Ordinary eyes missed the insect head override on the first draw.")
-	prefs.augments -= AUGMENT_SLOT_HEAD
-	prefs.character_preview_view.update_body()
-	eyes = body.get_organ_slot(ORGAN_SLOT_EYES)
-	TEST_ASSERT_EQUAL(eyes.eye_icon, initial(eyes.eye_icon), "Ordinary eyes kept the insect head override after clearing it.")
+			var/list/eyes = prefs.character_preview_view.body.overlays_standing[EYES_LAYER]
+			var/expected_icon = (species == /datum/species/human && choice == insect) ? /obj/item/bodypart/head/mutant/insect::eyes_icon : eye_type::eye_icon
+			var/context = "[species] with [choice || "no head augment"]"
+			TEST_ASSERT(length(eyes) >= 2, "[context] lost its eyes.")
+			for(var/i in 1 to 2)
+				var/image/eye = eyes[i]
+				TEST_ASSERT_EQUAL(eye.icon, expected_icon, "[context] used the wrong eye sprites.")
+				TEST_ASSERT_EQUAL(eye.icon_state, "[eye_type::eye_icon_state]_[i == 1 ? "l" : "r"]", "[context] drew the wrong eye state.")

@@ -62,7 +62,7 @@
 		target_bodypart.limb_id        = initial(target_bodypart.limb_id)
 		target_bodypart.is_dimorphic   = initial(target_bodypart.is_dimorphic)
 		target_bodypart.current_style  = null
-		if(istype(target_bodypart, /obj/item/bodypart/head))
+		if(body_zone == BODY_ZONE_HEAD)
 			var/obj/item/bodypart/head/head = target_bodypart
 			head.set_eyes_icon(initial(head.eyes_icon))
 		// Taur legs get their specific shape in on_adding(). A reused preview also needs the current choice.
