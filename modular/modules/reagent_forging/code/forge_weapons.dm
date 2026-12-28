@@ -18,7 +18,7 @@
 
 /obj/item/forging/reagent_weapon/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_weapon)
+	AddComponent(/datum/component/imbuable/weapon)
 	AddComponent(/datum/component/bane, affected_biotypes = (MOB_MINING | MOB_BEAST), damage_multiplier = FAUNA_MULTIPLIER)
 
 /obj/item/forging/reagent_weapon/examine(mob/user)
@@ -238,7 +238,7 @@
 
 /obj/item/shield/buckler/reagent_weapon/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_weapon)
+	AddComponent(/datum/component/imbuable/weapon)
 	AddComponent(/datum/component/bane, affected_biotypes = (MOB_MINING | MOB_BEAST), damage_multiplier = FAUNA_MULTIPLIER)
 
 /obj/item/shield/buckler/reagent_weapon/examine(mob/user)
@@ -301,7 +301,7 @@
 
 /obj/item/pickaxe/reagent_weapon/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_weapon)
+	AddComponent(/datum/component/imbuable/weapon)
 	AddComponent(/datum/component/bane, affected_biotypes = (MOB_MINING | MOB_BEAST), damage_multiplier = FAUNA_MULTIPLIER)
 
 /obj/item/shovel/reagent_weapon
@@ -310,7 +310,7 @@
 
 /obj/item/shovel/reagent_weapon/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_weapon)
+	AddComponent(/datum/component/imbuable/weapon)
 	AddComponent(/datum/component/bane, affected_biotypes = (MOB_MINING | MOB_BEAST), damage_multiplier = FAUNA_MULTIPLIER)
 
 /obj/item/ammo_casing/arrow/item_interaction(mob/living/user, obj/item/tool, list/modifiers)

@@ -447,14 +447,10 @@
 		smelt_ore(tool, user)
 		return ITEM_INTERACT_SUCCESS
 
-	var/datum/component/reagent_weapon/weapon = tool.GetComponent(/datum/component/reagent_weapon)
-	if(weapon)
-		handle_imbue(user, weapon, weapon.imbued_reagent)
-		return ITEM_INTERACT_SUCCESS
-
-	var/datum/component/reagent_clothing/clothing = tool.GetComponent(/datum/component/reagent_clothing)
-	if(clothing)
-		handle_imbue(user, clothing, clothing.imbued_reagent)
+	var/list/imbue_actions = list()
+	SEND_SIGNAL(tool, COMSIG_ITEM_REAGENT_FORGE, imbue_actions)
+	if(length(imbue_actions))
+		handle_imbue(user, tool, imbue_actions[1])
 		return ITEM_INTERACT_SUCCESS
 
 	if(istype(tool, /obj/item/ceramic))
@@ -572,45 +568,57 @@
 	qdel(ore_item)
 	return
 
-/// Weapons and clothing each store their own list of reagent types to apply.
-/obj/structure/reagent_forge/proc/handle_imbue(mob/living/user, datum/component/component, list/imbued_reagents)
+/// Filter the current contents after the timed action, then let the item store its recipe.
+/obj/structure/reagent_forge/proc/handle_imbue(mob/living/user, obj/item/item, datum/callback/imbue)
 	if(!is_species(user, /datum/species/lizard/ashwalker) && !is_species(user, /datum/species/human/felinid/primitive))
 		to_chat(user, span_danger("It is impossible for you to imbue!"))
 		return
 
-	if(length(imbued_reagents))
+	if(!imbue.Invoke())
 		fail_message(user, "already imbued")
 		return
 
 	in_use = TRUE
 	balloon_alert_to_viewers("imbuing...")
-	var/obj/item/item = component.parent
 	if(!do_after(user, 10 SECONDS, target = src))
 		fail_message(user, "stopped imbuing")
 		return
 
-	if(QDELETED(item) || component?.parent != item || QDELETED(item.reagents) || length(imbued_reagents))
+	// Check the same component after the delay so a replacement cannot inherit this action.
+	if(QDELETED(item) || QDELETED(item.reagents) || !imbue.Invoke())
 		fail_message(user, "cannot imbue")
 		return
 
+	var/datum/reagents/holder = item.reagents
+	var/list/accepted_types = list()
+	var/imbued_name = item.name
 	var/rejection_message
-	for(var/datum/reagent/reagent as anything in item.reagents.reagent_list)
+	for(var/datum/reagent/reagent as anything in holder.reagent_list)
 		if(is_type_in_typecache(reagent, disallowed_reagents))
 			rejection_message = "cannot imbue with [reagent.name]"
 		else if(reagent.volume >= MINIMUM_IMBUING_REAGENT_AMOUNT)
-			imbued_reagents += reagent.type
-			item.name = "[reagent.name] [item.name]"
+			accepted_types += reagent.type
+			imbued_name = "[reagent.name] [imbued_name]"
 			continue
 
-		item.reagents.del_reagent(reagent.type)
+		holder.del_reagent(reagent.type)
+		// Removing a reagent signals listeners, which can replace the holder.
+		if(QDELETED(item) || QDELETED(holder) || item.reagents != holder)
+			fail_message(user, "cannot imbue")
+			return
 
-	if(!length(imbued_reagents))
+	if(!length(accepted_types))
 		fail_message(user, rejection_message || "not enough reagent")
+		return
+
+	if(!imbue.Invoke(accepted_types))
+		fail_message(user, "cannot imbue")
 		return
 
 	if(rejection_message)
 		balloon_alert(user, rejection_message)
-	item.color = mix_color_from_reagents(item.reagents.reagent_list)
+	item.name = imbued_name
+	item.color = mix_color_from_reagents(holder.reagent_list)
 	balloon_alert_to_viewers("imbued [item]")
 	user.mind?.adjust_experience(/datum/skill/smithing, 60)
 	playsound(src, 'sound/effects/magic/demon_consume.ogg', 50, TRUE)
