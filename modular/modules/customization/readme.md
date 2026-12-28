@@ -21,7 +21,7 @@ Nova wings and the harpy reshade/dual-tone variants use their respective origina
 kept in the Nova wing sheet. Preserve the source sheet's positioning when changing
 these paths; matching the canvas dimensions alone can move the artwork.
 
-The corrected sheets in `modular/resources/icons/mob/sprite_accessory/` preserve
+The corrected sheets in `modular/modules/customization/icons/mob/sprite_accessory/` preserve
 their original standing positions and animation metadata:
 
 - `ears_big`, `horns_big`, `halo`, and `moogle_pom`: artwork shifted north eight pixels

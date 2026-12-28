@@ -1,4 +1,4 @@
-/// Sends the icon font and the current title mark after the lobby browser starts.
+/// Send Font Awesome with the title mark so the lobby browser can display icons and check marks.
 /datum/lobby_menu/proc/send_title_screen_assets()
 	window.send_asset(get_asset_datum(/datum/asset/simple/namespaced/fontawesome))
 	SStitle.ensure_title_mark_asset()

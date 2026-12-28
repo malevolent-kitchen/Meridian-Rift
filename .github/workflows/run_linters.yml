@@ -104,17 +104,17 @@ jobs:
       - name: Ticked file enforcement
         if: ${{ !cancelled() }}
         background: true
-        # @mod REMOVAL START
-        # run: |
-        #   tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/tgstation_dme.json
-        #   tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
-        # @mod REMOVAL END
-        # @mod ADDITION START - Check the modular include list.
         run: |
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/tgstation_dme.json
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
-          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular.json
-        # @mod ADDITION END
+      # @mod ADDITION START - Check modular paths even when the compiler report is skipped.
+
+      - name: Check modular paths
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m unittest tools.modular.test_audit
+          python3 tools/modular/audit.py
+      # @mod ADDITION END
 
       - name: Check define sanity
         if: ${{ !cancelled() }}

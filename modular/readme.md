@@ -8,9 +8,9 @@ Start by looking for an existing feature and the current upstream definition of 
 
 - **Feature code and assets** belong in `modular/modules/<module>/`. Keep new types, helper procs, icons, sounds and documentation together when they serve one feature.
 - **Overrides** belong in `modular/overrides/`. Append the exact path of the file in the current /tg/station tree, including its filename. This applies to code and to replacement assets.
-- **Shared assets** belong in `modular/resources/` when they have no feature owner and no upstream file to override. Use `modular/resources/icons/`, `modular/resources/sound/` or `modular/resources/html/`. Keep DM code out of these directories.
+- **Shared assets** belong in `modular/resources/` when no single feature owns them. Use `modular/resources/icons/`, `modular/resources/sound/` or `modular/resources/html/`. Keep DM code out of these directories.
 
-For example, a new icon for a camera feature belongs with the feature. An icon that replaces an upstream sprite sheet follows the sheet's path under `modular/overrides/icons/`. A new sheet used by unrelated features with no single owner belongs in `modular/resources/icons/`. Leave upstream binaries intact so future updates can still merge.
+For example, a new camera icon belongs with the camera feature. Implants and organs both use `modular/resources/icons/hud/actions.dmi` alongside the upstream sheet of the same name. A replacement for the upstream sheet would go in `modular/overrides/icons/hud/actions.dmi`. Leave upstream binaries intact so future updates can still merge.
 
 ## Module folder layout
 
@@ -55,7 +55,7 @@ Avoid copying a whole upstream proc to change a few lines. A small, marked core 
 
 ### Checking existing overrides
 
-Run `python tools/modular/audit.py` from the repository root after staging moves. It checks every tracked mirror path against the exact upstream spelling, even on a case-insensitive machine.
+Run `python tools/modular/audit.py` from the repository root after staging moves. CI runs the same check. It flags tracked files in the old modular folders and checks every mirror path against the exact upstream spelling, even on a case-insensitive machine.
 
 For a declaration report, use a plain compiler tree. The optimized CI build publishes this report as the `modular-overrides` artifact. To produce one locally in a shell that preserves UTF-8 output, use the same defines as the build you want to inspect.
 
@@ -67,6 +67,12 @@ python tools/modular/audit.py plain.xml --output overrides.json
 The report groups repeated modular declarations by exact type and member. It includes core and feature locations in compiler order and separates generated global initializers. A repeated variable may be a declaration plus an assignment. A feature-specific wrapper can be useful when the feature owns a separate concern. Check early returns, signals, the arguments passed to `..()` and the value returned before combining wrappers.
 
 Use `feature_hooks` to find feature-local procs and verbs that also have a definition in core. A hook specific to one feature may stay with that feature. If another feature needs the same proc, prefer a single override in the mirror that calls both helpers. Inspect `check_mirror_location` when a proc, verb or variable still has a mirror but its upstream definition has moved. The compiler only reports code active for this build. Check source for conditional code and inherited procs too.
+
+### Updating an older branch
+
+Move feature files from `modular_nova/modules/` or `modular_aphelion/modules/` to `modular/modules/`. For files from `master_files/`, find the current upstream path before choosing an override location. Update resource paths and resolve `tgstation.dme` conflicts by keeping the consolidated include list and adding your branch's includes in order.
+
+When deploying, check private `config/nova/interactions/` files for old paths in `sound_possible`. Back up the files and update those paths when the new build goes live.
 
 ### Upstream changes
 

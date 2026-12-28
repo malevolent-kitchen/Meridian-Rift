@@ -1,4 +1,4 @@
-"""Report overlapping modular declarations from DreamMaker -o and check mirror paths."""
+"""Check modular paths and report overlapping declarations from DreamMaker -o."""
 
 import argparse
 from collections import defaultdict
@@ -107,7 +107,8 @@ def main():
     paths = set(subprocess.check_output(["git", "ls-files", "-z"], cwd=Path(__file__).resolve().parents[2])
                 .decode("utf-8").split("\0"))
     missing = missing_targets(paths)
-    report = {"missing_targets": missing}
+    legacy = sorted(path for path in paths if path.startswith(("modular_nova/", "modular_aphelion/")))
+    report = {"missing_targets": missing, "legacy_paths": legacy}
     if args.tree:
         try:
             with args.tree.open(encoding="utf-8-sig") as source:
@@ -120,12 +121,14 @@ def main():
         print(f"{len(report['check_mirror_location'])} mirror locations to check", file=sys.stderr)
     for path in missing:
         print(f"Missing upstream file for {path}", file=sys.stderr)
+    for path in legacy:
+        print(f"Move {path} into modular/ and update its references", file=sys.stderr)
     payload = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.write_text(payload, encoding="utf-8")
     else:
         sys.stdout.write(payload)
-    return int(bool(missing))
+    return int(bool(missing or legacy))
 
 
 if __name__ == "__main__":

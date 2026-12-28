@@ -18,6 +18,9 @@
 	var/erp_allowed = preferences.read_preference(/datum/preference/toggle/master_erp_preferences)
 	return erp_allowed && passed_initial_check
 
+// Declare mutant choices first so parts on the same layer draw underneath genitals.
+/datum/preference/choiced/mutant_choice
+
 /datum/preference/choiced/genital
 	category = PREFERENCE_CATEGORY_SECONDARY_FEATURES
 	savefile_identifier = PREFERENCE_CHARACTER

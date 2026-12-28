@@ -1,4 +1,5 @@
 /// Puts our headshot thumbnail at the top of [examine_list], if [user] should be shown one.
+/// Call this on each silicon subtype. AIs and cyborgs append the parent's lines after their own.
 /mob/living/proc/insert_examine_headshot(list/examine_list, mob/user)
 	if(!user?.client?.prefs?.read_preference(/datum/preference/toggle/show_headshot_on_examine))
 		return

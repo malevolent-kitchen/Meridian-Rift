@@ -116,9 +116,7 @@ jobs:
         if: inputs.proc_optimizations
         continue-on-error: true
         timeout-minutes: 2
-        run: |
-          python3 -m unittest tools.modular.test_audit
-          python3 tools/modular/audit.py artifacts/plain.xml --output artifacts/modular-overrides.json
+        run: python3 tools/modular/audit.py artifacts/plain.xml --output artifacts/modular-overrides.json
 
       - name: Upload the modular override report
         if: inputs.proc_optimizations && hashFiles('artifacts/modular-overrides.json') != ''

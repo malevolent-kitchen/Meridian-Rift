@@ -293,8 +293,8 @@ taur paint takes the same rule from the taur body it paints, so it stretches onl
 
 ### Modular Overrides:
 
-- `modular/modules/fitness/code/fitness_body.dm`: `/datum/species/on_species_gain()`,
-  `/mob/living/carbon/human/synchronize_bodyshapes()`
+- `modular/overrides/code/modules/mob/living/carbon/human/_species.dm`: `/datum/species/on_species_gain()`
+- `modular/modules/fitness/code/fitness_body.dm`: `/mob/living/carbon/human/synchronize_bodyshapes()`
 - `modular/modules/fitness/code/fitness_limbs.dm`: `update_limb()`, `generate_icon_key()`, `generate_husk_key()`
   and `get_limb_icon()` on each limb family's fitness subtypes (`FITNESS_LIMB_DRAWING()`), never on `/obj/item/bodypart`,
   so a plain limb's redraw costs what it did before fitness
