@@ -135,7 +135,7 @@
 	if(!COOLDOWN_FINISHED(src, survival_cooldown))
 		return FALSE
 
-	organ_owner.apply_status_effect(overdrive_type) // NOVA EDIT ORIGINAL - organ_owner.apply_status_effect(/datum/status_effect/voltaic_overdrive)
+	organ_owner.apply_status_effect(overdrive_type) // @mod WAS: organ_owner.apply_status_effect(/datum/status_effect/voltaic_overdrive)
 	add_lightning_overlay(30 SECONDS)
 	COOLDOWN_START(src, survival_cooldown, survival_cooldown_time)
 	addtimer(CALLBACK(src, PROC_REF(notify_cooldown), organ_owner), COOLDOWN_TIMELEFT(src, survival_cooldown))
@@ -180,7 +180,7 @@
 		blood_regeneration_multiplier = initial(blood_regeneration_multiplier)
 		remove_organ_trait(TRAIT_SHOCKIMMUNE)
 		update_appearance(UPDATE_ICON_STATE)
-		// APHELION EDIT REMOVAL - The heart has permanent EMP protection from Initialize(). ORIGINAL: RemoveElement(/datum/element/empprotection, EMP_PROTECT_SELF)
+		// RemoveElement(/datum/element/empprotection, EMP_PROTECT_SELF) // @mod REMOVAL - The heart has permanent EMP protection from Initialize().
 
 /obj/item/organ/heart/cybernetic/anomalock/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	. = ..()
@@ -189,7 +189,7 @@
 		blood_regeneration_multiplier = 21
 		add_organ_trait(TRAIT_SHOCKIMMUNE)
 		update_appearance(UPDATE_ICON_STATE)
-		// APHELION EDIT REMOVAL - The heart has permanent EMP protection from Initialize(). ORIGINAL: AddElement(/datum/element/empprotection, EMP_PROTECT_SELF)
+		// AddElement(/datum/element/empprotection, EMP_PROTECT_SELF) // @mod REMOVAL - The heart has permanent EMP protection from Initialize().
 
 /obj/item/organ/heart/cybernetic/anomalock/update_icon_state()
 	. = ..()

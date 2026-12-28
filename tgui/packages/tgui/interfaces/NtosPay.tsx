@@ -31,7 +31,7 @@ type Transactions = {
 export const NtosPay = (props) => {
   return (
     <NtosWindow width={495} height={655}>
-      {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <NtosWindow.Content> */}
+      {/* @mod WAS - responsive controls: <NtosWindow.Content> */}
       <NtosWindow.Content scrollable>
         <NtosPayContent />
       </NtosWindow.Content>
@@ -95,10 +95,10 @@ const TransferSection = (props) => {
   const [moneyToSendIsValid, setMoneyToSendIsValid] = useState(true);
 
   return (
-    // APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack>
+    // @mod WAS - responsive controls: <Stack>
     <Stack className="MeridianControlGrid">
       <Stack.Item>
-        {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Section title="Transfer Money"> */}
+        {/* @mod WAS - responsive controls: <Section title="Transfer Money"> */}
         <Section title="Transfer Money" className="MeridianControlForm">
           <Box>
             <Tooltip
@@ -140,7 +140,7 @@ const TransferSection = (props) => {
       </Stack.Item>
       <Stack.Item>
         <Section title="Get Token" width="270px" height="98px">
-          {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Box> */}
+          {/* @mod WAS - responsive controls: <Box> */}
           <Box className="MeridianControlRow">
             <Input
               placeholder="Full name of account."

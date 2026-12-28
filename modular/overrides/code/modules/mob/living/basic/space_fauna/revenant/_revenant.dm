@@ -1,0 +1,6 @@
+/mob/living/basic/revenant/Initialize(mapload)
+	. = ..()
+	fashion_select = new(src)
+	fashion_select.Grant(src)
+	pick_random_look()
+	add_roleplay_powers()

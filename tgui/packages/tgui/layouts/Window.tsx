@@ -12,10 +12,10 @@ import {
   useLayoutEffect,
   useState,
 } from 'react';
-import type { Box } from 'tgui-core/components'; // APHELION EDIT CHANGE - ORIGINAL: import { type Box, KeyListener } from 'tgui-core/components';
+import type { Box } from 'tgui-core/components'; // @mod WAS: import { type Box, KeyListener } from 'tgui-core/components';
 import { UI_DISABLED, UI_INTERACTIVE } from 'tgui-core/constants';
 import { globalEvents } from 'tgui-core/events';
-// import { KEY_ALT } from 'tgui-core/keycodes'; // APHELION EDIT REMOVAL
+// import { KEY_ALT } from 'tgui-core/keycodes'; // @mod REMOVAL
 import { type BooleanLike, classes } from 'tgui-core/react';
 import { decodeHtmlEntities } from 'tgui-core/string';
 import { useBackend } from '../backend';
@@ -28,9 +28,9 @@ import {
   storeWindowGeometry,
 } from '../drag';
 import { suspendStart } from '../events/handlers/suspense';
-import { useWindowSizing } from '../hooks/useWindowSizing'; // APHELION EDIT ADDITION - window sizing
+import { useWindowSizing } from '../hooks/useWindowSizing'; // @mod ADDITION - window sizing
 import { createLogger } from '../logging';
-import { IconResourceNotice } from './IconResourceNotice'; // APHELION EDIT ADDITION - ICON_MAP - tg #98320
+import { IconResourceNotice } from './IconResourceNotice'; // @mod ADDITION - ICON_MAP - tg #98320
 import { Layout } from './Layout';
 import { TitleBar } from './TitleBar';
 
@@ -59,12 +59,12 @@ export function Window(props: Props) {
   } = props;
 
   const { config, suspended, debug } = useBackend();
-  // APHELION EDIT ADDITION START - window sizing
+  // @mod ADDITION START - window sizing
   const { promptClass, fitBeforeShow } = useWindowSizing(
     config.interface?.name ?? '',
     suspended,
   );
-  // APHELION EDIT ADDITION END
+  // @mod ADDITION END
 
   const [isReadyToRender, setIsReadyToRender] = useState(false);
 
@@ -95,13 +95,13 @@ export function Window(props: Props) {
         if (config.window?.key) {
           setWindowKey(config.window.key);
         }
-        /* // APHELION EDIT REMOVAL START - window sizing lifecycle
+        /* // @mod REMOVAL START - window sizing lifecycle
         await recallWindowGeometry(options);
-        */ // APHELION EDIT REMOVAL END
-        // APHELION EDIT ADDITION START - window sizing lifecycle
+        */ // @mod REMOVAL END
+        // @mod ADDITION START - window sizing lifecycle
         await recallWindowGeometry(options, () => cancelled);
-        // APHELION EDIT ADDITION END
-        await fitBeforeShow(() => cancelled, options); // APHELION EDIT ADDITION - window sizing
+        // @mod ADDITION END
+        await fitBeforeShow(() => cancelled, options); // @mod ADDITION - window sizing
         if (cancelled) {
           return;
         }
@@ -124,12 +124,12 @@ export function Window(props: Props) {
       cancelled = true;
       logger.log('unmounting');
     };
-  /* // APHELION EDIT REMOVAL START - prompt sizing lifecycle
+  /* // @mod REMOVAL START - prompt sizing lifecycle
   }, [isReadyToRender, suspended, width, height, scale]);
-  */ // APHELION EDIT REMOVAL END
-  // APHELION EDIT ADDITION START - prompt sizing lifecycle
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - prompt sizing lifecycle
   }, [isReadyToRender, suspended, width, height, scale, fitBeforeShow]);
-  // APHELION EDIT ADDITION END
+  // @mod ADDITION END
 
   // Determine when to show dimmer
   const showDimmer =
@@ -139,12 +139,12 @@ export function Window(props: Props) {
       : config.status < UI_INTERACTIVE);
 
   return suspended ? null : (
-    /* // APHELION EDIT REMOVAL START - prompt sizing
+    /* // @mod REMOVAL START - prompt sizing
     <Layout className="Window" theme={theme}>
-    */ // APHELION EDIT REMOVAL END
-    // APHELION EDIT ADDITION START - prompt sizing
+    */ // @mod REMOVAL END
+    // @mod ADDITION START - prompt sizing
     <Layout className={classes(['Window', promptClass])} theme={theme}>
-      {/* APHELION EDIT ADDITION END */}
+      {/* @mod ADDITION END */}
       <TitleBar
         title={title || decodeHtmlEntities(config.title)}
         status={config.status}
@@ -160,12 +160,12 @@ export function Window(props: Props) {
           debug.debugLayout && 'debug-layout',
         ])}
       >
-        {/* // APHELION EDIT REMOVAL START - ICON_MAP - tg #98320
+        {/* // @mod REMOVAL START - ICON_MAP - tg #98320
         {!suspended && children}
-        // APHELION EDIT REMOVAL END */}
-        {/* APHELION EDIT ADDITION START - ICON_MAP - tg #98320 */}
+        // @mod REMOVAL END */}
+        {/* @mod ADDITION START - ICON_MAP - tg #98320 */}
         <IconResourceNotice>{!suspended && children}</IconResourceNotice>
-        {/* APHELION EDIT ADDITION END */}
+        {/* @mod ADDITION END */}
         {showDimmer && <div className="Window__dimmer" />}
       </div>
       <div
@@ -195,10 +195,10 @@ type ContentProps = Partial<{
 
 function WindowContent(props: ContentProps) {
   const { className, fitted, children, ...rest } = props;
-  // const [altDown, setAltDown] = useState(false); // APHELION EDIT REMOVAL
+  // const [altDown, setAltDown] = useState(false); // @mod REMOVAL
 
   function dragStartIfAltHeld(event: React.MouseEvent<HTMLDivElement>): void {
-    if (event.altKey && event.button === 0 && !event.defaultPrevented) { // APHELION EDIT CHANGE - ORIGINAL: if (altDown) {
+    if (event.altKey && event.button === 0 && !event.defaultPrevented) { // @mod WAS: if (altDown) {
       dragStartHandler(event);
     }
   }
@@ -216,7 +216,7 @@ function WindowContent(props: ContentProps) {
       className={classes(['Window__content', className])}
       {...rest}
     >
-      {/* // APHELION EDIT REMOVAL START
+      {/* // @mod REMOVAL START
       <KeyListener
         onKeyDown={(evt) => {
           if (KEY_ALT === evt.code) {
@@ -229,7 +229,7 @@ function WindowContent(props: ContentProps) {
           }
         }}
       />
-      // APHELION EDIT REMOVAL END */}
+      // @mod REMOVAL END */}
       {fitted ? (
         children
       ) : (

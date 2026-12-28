@@ -20,12 +20,14 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 	RADIO_KEY_SYNDICATE = RADIO_CHANNEL_SYNDICATE,
 	RADIO_KEY_UPLINK = RADIO_CHANNEL_UPLINK,
 	RADIO_KEY_CENTCOM = RADIO_CHANNEL_CENTCOM,
-	RADIO_KEY_FACTION = RADIO_CHANNEL_FACTION, //NOVA EDIT ADDITION - FACTION
-	RADIO_KEY_CYBERSUN = RADIO_CHANNEL_CYBERSUN, //NOVA EDIT ADDITION - MAPPING
-	RADIO_KEY_INTERDYNE = RADIO_CHANNEL_INTERDYNE, //NOVA EDIT ADDITION - MAPPING
-	RADIO_KEY_GUILD = RADIO_CHANNEL_GUILD, //NOVA EDIT ADDITION - MAPPING
-	RADIO_KEY_TARKON = RADIO_CHANNEL_TARKON, //NOVA EDIT ADDITION - MAPPING
-	RADIO_KEY_SOLFED = RADIO_CHANNEL_SOLFED, //NOVA EDIT ADDITION - SOLFED
+	RADIO_KEY_FACTION = RADIO_CHANNEL_FACTION, // @mod ADDITION - FACTION
+	// @mod ADDITION START - MAPPING
+	RADIO_KEY_CYBERSUN = RADIO_CHANNEL_CYBERSUN,
+	RADIO_KEY_INTERDYNE = RADIO_CHANNEL_INTERDYNE,
+	RADIO_KEY_GUILD = RADIO_CHANNEL_GUILD,
+	RADIO_KEY_TARKON = RADIO_CHANNEL_TARKON,
+	// @mod ADDITION END
+	RADIO_KEY_SOLFED = RADIO_CHANNEL_SOLFED, // @mod ADDITION - SOLFED
 
 	// Admin
 	MODE_KEY_ADMIN = MODE_ADMIN,
@@ -158,7 +160,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 	if(IS_UNCONSCIOUS(src) && (stat != HARD_CRIT || !message_mods[WHISPER_MODE]))
 		return
 
-	if(HAS_TRAIT(src, TRAIT_FORCE_WHISPER) && !HAS_TRAIT(src, TRAIT_SIGN_LANG)) // NOVA EDIT CHANGE - Soft-spoken signers can go non verbal and speak at full volume - ORIGINAL: if(HAS_TRAIT(src, TRAIT_FORCE_WHISPER))
+	if(HAS_TRAIT(src, TRAIT_FORCE_WHISPER) && !HAS_TRAIT(src, TRAIT_SIGN_LANG)) // @mod WAS - Soft-spoken signers can go non verbal and speak at full volume: if(HAS_TRAIT(src, TRAIT_FORCE_WHISPER))
 		message_mods[WHISPER_MODE] = MODE_WHISPER
 
 	if(client && SSlag_switch.measures[SLOWMODE_SAY] && !HAS_TRAIT(src, TRAIT_BYPASS_MEASURES) && !forced && src == usr)
@@ -228,7 +230,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 
 	//Get which verb is prefixed to the message before radio but after most modifications
 	message_mods[SAY_MOD_VERB] ||= say_mod(message, message_mods)
-	message = autopunct_bare(message) // NOVA EDIT ADDITION START: autopunctuation - ensure EOL punctuation exists and that word-bounded 'i' are capitalized before we do anything else
+	message = autopunct_bare(message) // @mod ADDITION - autopunctuation - ensure EOL punctuation exists and that word-bounded 'i' are capitalized before we do anything else
 
 	var/identifier = "invalid"
 	var/tts_message_to_use = tts_message || message
@@ -539,11 +541,11 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 	return list("message" = message, "tts_message" = tts_message, "tts_filter" = tts_filter)
 
 /mob/living/proc/radio(message, list/message_mods = list(), list/spans, language)
-	//NOVA EDIT ADDITION BEGIN
+	// @mod ADDITION START
 	if((message_mods[MODE_HEADSET] || message_mods[RADIO_EXTENSION]) && !(mobility_flags & MOBILITY_USE) && !isAI(src) && !ispAI(src) && !ismecha(loc)) // If can't use items, you can't press the button
 		to_chat(src, span_warning("You can't use the radio right now as you can't reach the button!"))
 		return ITALICS | REDUCE_RANGE
-	//NOVA EDIT END
+	// @mod ADDITION END
 	var/obj/item/implant/radio/imp = locate() in src
 	if(imp?.radio.is_on())
 		if(message_mods[MODE_HEADSET])

@@ -101,7 +101,7 @@
 
 /obj/item/gun/ballistic/shotgun/riot/shoot_live_shot(mob/living/user)
 	. = ..()
-	if(!. && !suppressed) // APHELION EDIT CHANGE - Suppressed shots return FALSE too, and our M64 takes a suppressor - ORIGINAL: if(!.)
+	if(!. && !suppressed) // @mod WAS - Suppressed shots return FALSE too, and our M64 takes a suppressor: if(!.)
 		return
 	if(!slam_fire)
 		return
@@ -137,7 +137,7 @@
 	..()
 	rack()
 
-/obj/item/gun/ballistic/shotgun/automatic/combat //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+/obj/item/gun/ballistic/shotgun/automatic/combat // ICON OVERRIDDEN IN AESTHETICS MODULE
 	name = "combat shotgun"
 	desc = "A semi automatic shotgun with tactical furniture and a six-shell capacity underneath."
 	icon_state = "cshotgun"

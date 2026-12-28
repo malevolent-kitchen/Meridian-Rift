@@ -11,8 +11,8 @@
 | -------------------------------- | ---------------------------------------------------------------------- |
 | How to Write a Design Doc        | https://hackmd.io/@tgstation/BkzmU9EyK                                 |
 | Git / GitHub cheatsheet          | https://www.notion.so/Git-GitHub-61bc81766b2e4c7d9a346db3078ce833      |
-| Guide to Modularization          | [./modular_nova/readme.md](./modular_nova/readme.md)                   |
-| Guide to Mirroring               | [./modular_nova/mirroring_guide.md](./modular_nova/mirroring_guide.md) |
+| Guide to Modularization          | [./modular/readme.md](./modular/readme.md)                            |
+| Guide to Mirroring               | [./modular/mirroring_guide.md](./modular/mirroring_guide.md)          |
 | Code                             | https://github.com/malevolent-kitchen/Meridian-Rift                   |
 | Wiki                             | https://meridian-wiki.a13.info/wiki/Main_Page                          |
 | Codedocs                         | https://malevolent-kitchen.github.io/Meridian-Rift/                   |
@@ -34,7 +34,7 @@ You are responsible for the testing of your content and providing proof of such 
 
 ## DEVELOPMENT
 
-[Modularisation Guide](./modular_nova/readme.md)
+[Modularization guide](./modular/readme.md) · [Feature README template](./modular/module_template.md) · [Check overrides](./modular/readme.md#checking-existing-overrides)
 
 ## DOWNLOADING
 

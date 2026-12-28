@@ -49,12 +49,20 @@ export const NanopaintSelectDialog = (props: NanopaintSelectDialogProps) => {
   }, [diskInserted]);
   return (
     <Dimmer>
-      {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Section title={title} width="500px"> */}
+      {/* @mod WAS - responsive controls: <Section title={title} width="500px"> */}
       <Section title={title} width="500px" className="MeridianControlDialog">
         <Stack vertical>
           <Stack.Item>
-            {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack fill height="300px"> */}
-            <Stack fill height="300px" className="MeridianControlRow MeridianControlRow--top">
+            {/* @mod REMOVAL START - responsive controls
+            <Stack fill height="300px">
+            @mod REMOVAL END */}
+            {/* @mod ADDITION START */}
+            <Stack
+              fill
+              height="300px"
+              className="MeridianControlRow MeridianControlRow--top"
+            >
+              {/* @mod ADDITION END */}
               <Stack.Item>
                 <Tabs vertical>
                   <Tabs.Tab selected={tab === 'drive'}>Local Drive</Tabs.Tab>
@@ -64,7 +72,7 @@ export const NanopaintSelectDialog = (props: NanopaintSelectDialogProps) => {
                 </Tabs>
               </Stack.Item>
               <Stack.Divider />
-              {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack.Item width="100%"> */}
+              {/* @mod WAS - responsive controls: <Stack.Item width="100%"> */}
               <Stack.Item width="100%" className="MeridianControlRow__fill">
                 <Stack vertical overflowY="scroll">
                   {visibleFiles.map((file, i) => {
@@ -73,10 +81,10 @@ export const NanopaintSelectDialog = (props: NanopaintSelectDialogProps) => {
                       <Stack.Item key={i}>
                         <Button
                           width="100%"
-                          /* APHELION EDIT ADDITION START - readable filenames */
+                          /* @mod ADDITION START - readable filenames */
                           ellipsis
                           tooltip={filePath}
-                          /* APHELION EDIT ADDITION END */
+                          /* @mod ADDITION END */
                           selected={path === filePath && !pathLastPickedByInput}
                           className="NtosNanopaint__SelectDialog__EntryCell"
                           onClick={() => {
@@ -94,9 +102,9 @@ export const NanopaintSelectDialog = (props: NanopaintSelectDialogProps) => {
             </Stack>
           </Stack.Item>
           <Stack.Item>
-            {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack fill> */}
+            {/* @mod WAS - responsive controls: <Stack fill> */}
             <Stack fill className="MeridianControlRow">
-              {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack.Item grow> */}
+              {/* @mod WAS - responsive controls: <Stack.Item grow> */}
               <Stack.Item grow className="MeridianControlRow__fill">
                 <Input
                   fluid
@@ -107,7 +115,7 @@ export const NanopaintSelectDialog = (props: NanopaintSelectDialogProps) => {
                   }}
                 />
               </Stack.Item>
-              {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack.Item> */}
+              {/* @mod WAS - responsive controls: <Stack.Item> */}
               <Stack.Item className="MeridianControlRow__fill MeridianControlRow__fill--wide">
                 <Dropdown
                   selected={dropdownOptions[descIndex].displayText}

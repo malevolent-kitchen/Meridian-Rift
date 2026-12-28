@@ -1,4 +1,18 @@
-export type Channel = 'Say' | 'Radio' | 'Me' | 'Whis' | 'LOOC' | 'Do' | 'OOC' | 'Admin' | 'Pray'; // NOVA EDIT CHANGE - ORIGINAL: export type Channel = 'Say' | 'Radio' | 'Me' | 'OOC' | 'Admin' | 'Pray';
+/* // @mod REMOVAL START
+export type Channel = 'Say' | 'Radio' | 'Me' | 'OOC' | 'Admin' | 'Pray';
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+export type Channel =
+  | 'Say'
+  | 'Radio'
+  | 'Me'
+  | 'Whis'
+  | 'LOOC'
+  | 'Do'
+  | 'OOC'
+  | 'Admin'
+  | 'Pray';
+// @mod ADDITION END
 
 /**
  * ### ChannelIterator
@@ -8,9 +22,24 @@ export type Channel = 'Say' | 'Radio' | 'Me' | 'Whis' | 'LOOC' | 'Do' | 'OOC' | 
  */
 export class ChannelIterator {
   private index: number = 0;
-  private readonly channels: Channel[] = ['Say', 'Radio', 'Me', 'Whis', 'LOOC', 'Do', 'OOC', 'Admin', 'Pray']; // NOVA EDIT CHANGE - ORIGINAL: private readonly channels: Channel[] = ['Say', 'Radio', 'Me', 'OOC', 'Admin', 'Pray'];
+  /* // @mod REMOVAL START
+  private readonly channels: Channel[] = ['Say', 'Radio', 'Me', 'OOC', 'Admin', 'Pray'];
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
+  private readonly channels: Channel[] = [
+    'Say',
+    'Radio',
+    'Me',
+    'Whis',
+    'LOOC',
+    'Do',
+    'OOC',
+    'Admin',
+    'Pray',
+  ];
+  // @mod ADDITION END
   private readonly blacklist: Channel[] = ['Admin'];
-  private readonly quiet: Channel[] = ['OOC', 'LOOC', 'Admin', 'Pray']; // NOVA EDIT CHANGE - ORIGINAL: private readonly quiet: Channel[] = ['OOC', 'Admin', 'Pray'];
+  private readonly quiet: Channel[] = ['OOC', 'LOOC', 'Admin', 'Pray']; // @mod WAS: private readonly quiet: Channel[] = ['OOC', 'Admin', 'Pray'];
 
   public next(): Channel {
     if (this.blacklist.includes(this.channels[this.index])) {

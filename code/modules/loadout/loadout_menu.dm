@@ -9,10 +9,10 @@
 	)
 	/// Our currently open greyscaling menu.
 	VAR_FINAL/datum/greyscale_modify_menu/menu
-	// APHELION EDIT ADDITION START
+	// @mod ADDITION START
 	/// Some character loads bypass on_new_character.
 	var/greyscale_slot
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 /datum/preference_middleware/loadout/Destroy(force, ...)
 	QDEL_NULL(menu)
@@ -32,12 +32,12 @@
 		select_item(interacted_item)
 	return TRUE
 
-/* NOVA EDIT REMOVAL: Multiple loadout presets: Handled in the modular file.
+/* // @mod REMOVAL START - Multiple loadout presets: Handled in the modular file.
 /datum/preference_middleware/loadout/proc/action_clear_all(list/params, mob/user)
 	PRIVATE_PROC(TRUE)
 	preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], null)
 	return TRUE
-*/
+*/ // @mod REMOVAL END
 
 /datum/preference_middleware/loadout/proc/action_toggle_job_outfit(list/params, mob/user)
 	PRIVATE_PROC(TRUE)
@@ -69,7 +69,7 @@
 
 /// Select [path] item to [category_slot] slot.
 /datum/preference_middleware/loadout/proc/select_item(datum/loadout_item/selected_item)
-	var/list/loadout = get_current_loadout() // NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = preferences.read_preference(/datum/preference/loadout)
+	var/list/loadout = get_current_loadout() // @mod WAS - Multiple loadout presets: var/list/loadout = preferences.read_preference(/datum/preference/loadout)
 	var/list/datum/loadout_item/loadout_datums = loadout_list_to_datums(loadout)
 	for(var/datum/loadout_item/item as anything in loadout_datums)
 		if(item.category != selected_item.category)
@@ -78,16 +78,16 @@
 			return
 
 	LAZYSET(loadout, selected_item.item_path, list())
-	save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
+	save_current_loadout(loadout) // @mod WAS - Multiple loadout presets: preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
 
 /// Deselect [deselected_item].
 /datum/preference_middleware/loadout/proc/deselect_item(datum/loadout_item/deselected_item)
-	var/list/loadout = get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = preferences.read_preference(/datum/preference/loadout)
-	force_close_greyscale_menu() // APHELION EDIT ADDITION
+	var/list/loadout = get_current_loadout() // @mod WAS - Multiple loadout presets: var/list/loadout = preferences.read_preference(/datum/preference/loadout)
+	force_close_greyscale_menu() // @mod ADDITION
 	LAZYREMOVE(loadout, deselected_item.item_path)
-	save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
+	save_current_loadout(loadout) // @mod WAS - Multiple loadout presets: preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
 
-// APHELION EDIT ADDITION START - Keep the editor with its loadout entry and Preferences window.
+// @mod ADDITION START - Keep the editor with its loadout entry and Preferences window.
 /datum/preference_middleware/loadout/on_new_character(mob/user)
 	force_close_greyscale_menu()
 
@@ -95,19 +95,19 @@
 	if(menu && greyscale_slot != preferences.default_slot)
 		force_close_greyscale_menu()
 	return menu
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 /datum/preference_middleware/loadout/proc/register_greyscale_menu(datum/greyscale_modify_menu/open_menu)
-	// APHELION EDIT ADDITION START
+	// @mod ADDITION START
 	greyscale_slot = preferences.default_slot
 	open_menu.RegisterSignal(preferences.character_preview_view, COMSIG_QDELETING, TYPE_PROC_REF(/datum, selfdelete))
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	src.menu = open_menu
 	RegisterSignal(menu, COMSIG_QDELETING, PROC_REF(cleanup_greyscale_menu))
 
 /datum/preference_middleware/loadout/proc/cleanup_greyscale_menu()
 	SIGNAL_HANDLER
 	menu = null
-	greyscale_slot = null // APHELION EDIT ADDITION
+	greyscale_slot = null // @mod ADDITION
 
 /datum/preference_middleware/loadout/proc/force_close_greyscale_menu()
 	menu?.ui_close()
@@ -120,13 +120,13 @@
 /datum/preference_middleware/loadout/get_ui_static_data(mob/user)
 	var/list/data = list()
 	data["loadout_preview_view"] = preferences.character_preview_view.assigned_map
-	// NOVA EDIT ADDITION START - Expanded loadout framework
+	// @mod ADDITION START - Expanded loadout framework
 	data["ckey"] = user.ckey
 	if(SSplayer_ranks.is_donator(user.client))
 		data["is_donator"] = TRUE
 	if(SSplayer_ranks.is_nova_star(user.client))
 		data["is_nova_star"] = TRUE
-	// NOVA EDIT END
+	// @mod ADDITION END
 	return data
 
 /datum/preference_middleware/loadout/get_constant_data()
@@ -138,9 +138,9 @@
 			"category_icon" = category.category_ui_icon,
 			"category_info" = category.category_info,
 			"contents" = category.items_to_ui_data(),
-			// NOVA EDIT ADDITION START
+			// @mod ADDITION START
 			"erp_category" = category.erp_category,
-			// NOVA EDIT END
+			// @mod ADDITION END
 		)
 		UNTYPED_LIST_ADD(loadout_tabs, cat_data)
 

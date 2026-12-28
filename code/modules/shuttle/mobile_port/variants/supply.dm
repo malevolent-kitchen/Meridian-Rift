@@ -37,9 +37,9 @@ GLOBAL_LIST_INIT(blacklisted_cargo_types, typecacheof(list(
 	)))
 
 /// How many goody orders we can fit in a lockbox before we upgrade to a crate
-#define GOODY_FREE_SHIPPING_MAX 15 // NOVA EDIT CHANGE - ORIGINAL: GOODY_FREE_SHIPPING_MAX 5
+#define GOODY_FREE_SHIPPING_MAX 15 // @mod WAS: #define GOODY_FREE_SHIPPING_MAX 5
 /// How much to charge oversized goody orders
-#define CRATE_TAX 150 // NOVA EDIT CHANGE - ORIGINAL: CRATE_TAX 700
+#define CRATE_TAX 150 // @mod WAS: #define CRATE_TAX 700
 #define REFILL_RANGE_DEFAULT 10
 
 /obj/docking_port/mobile/supply
@@ -191,7 +191,7 @@ GLOBAL_LIST_INIT(blacklisted_cargo_types, typecacheof(list(
 	var/pack_cost
 	var/list/goodies_by_buyer = list() // if someone orders more than GOODY_FREE_SHIPPING_MAX goodies, we upcharge to a normal crate so they can't carry around 20 combat shotties
 	var/list/clean_up_orders = list() // orders to remove since we are done with them
-	var/list/forced_briefcases = list() // NOVA EDIT ADDITION
+	var/list/forced_briefcases = list() // @mod ADDITION
 
 	for(var/datum/supply_order/spawning_order in SSshuttle.shopping_list)
 		if(!empty_turfs.len)
@@ -237,7 +237,7 @@ GLOBAL_LIST_INIT(blacklisted_cargo_types, typecacheof(list(
 					continue
 
 		pack_cost = spawning_order.pack.get_cost()
-		if(spawning_order.paying_account && spawning_order.charge_on_purchase) // NOVA EDIT CHANGE - ORIGINAL: if(spawning_order.paying_account)
+		if(spawning_order.paying_account && spawning_order.charge_on_purchase) // @mod WAS: if(spawning_order.paying_account)
 			paying_for_this = spawning_order.paying_account
 			if(spawning_order.pack.order_flags & ORDER_GOODY)
 				LAZYADD(goodies_by_buyer[spawning_order.paying_account], spawning_order)
@@ -250,7 +250,7 @@ GLOBAL_LIST_INIT(blacklisted_cargo_types, typecacheof(list(
 			cargo.adjust_money(price - pack_cost) //Cargo gets the handling fee
 		value += pack_cost
 
-		if(!(spawning_order.pack.order_flags & ORDER_GOODY) && !(spawning_order?.paying_account in forced_briefcases)) //we handle goody crates below // NOVA EDIT CHANGE - ORIGINAL : if(!(spawning_order.pack.order_flags & ORDER_GOODY)) //we handle goody crates below
+		if(!(spawning_order.pack.order_flags & ORDER_GOODY) && !(spawning_order?.paying_account in forced_briefcases)) //we handle goody crates below // @mod WAS: if(!(spawning_order.pack.order_flags & ORDER_GOODY)) //we handle goody crates below
 			var/obj/structure/closet/crate = spawning_order.generate(pick_n_take(empty_turfs))
 			crate.name += " - #[spawning_order.id]"
 
@@ -283,11 +283,11 @@ GLOBAL_LIST_INIT(blacklisted_cargo_types, typecacheof(list(
 			miscboxes[buyer] = new /obj/item/storage/lockbox/order(pick_n_take(empty_turfs))
 			var/obj/item/storage/lockbox/order/our_case = miscboxes[buyer]
 			our_case.buyer_account = buying_account
-			/// NOVA EDIT ADDITION START - FIXES COMMAND BUDGET CASES BEING UNOPENABLE
+			// @mod ADDITION START - FIXES COMMAND BUDGET CASES BEING UNOPENABLE
 			if(istype(our_case.buyer_account, /datum/bank_account/department))
 				our_case.department_purchase = TRUE
 				our_case.department_account = our_case.buyer_account
-			/// NOVA EDIT ADDITION END
+			// @mod ADDITION END
 			miscboxes[buyer].name = "goody case - purchased by [buyer]"
 
 		for(var/datum/supply_order/our_order as anything in buying_account_orders)

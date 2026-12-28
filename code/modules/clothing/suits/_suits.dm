@@ -10,7 +10,7 @@
 		/obj/item/tank/internals/plasmaman,
 		/obj/item/tank/jetpack/captain,
 		/obj/item/storage/belt/holster,
-		/obj/item/cane, // NOVA EDIT ADDITION
+		/obj/item/cane, // @mod ADDITION
 	)
 	armor_type = /datum/armor/none
 	drop_sound = 'sound/items/handling/cloth/cloth_drop1.ogg'
@@ -28,7 +28,7 @@
 		return
 
 	if(damaged_clothes)
-		. += fit_worn_effect(mutable_appearance('icons/effects/item_damage.dmi', "damaged[blood_overlay_type]")) // APHELION EDIT CHANGE - ORIGINAL: . += mutable_appearance('icons/effects/item_damage.dmi', "damaged[blood_overlay_type]")
+		. += fit_worn_effect(mutable_appearance('icons/effects/item_damage.dmi', "damaged[blood_overlay_type]")) // @mod WAS: . += mutable_appearance('icons/effects/item_damage.dmi', "damaged[blood_overlay_type]")
 
 	var/mob/living/carbon/human/wearer = loc
 	if(!ishuman(wearer) || !wearer.w_uniform)
@@ -38,7 +38,7 @@
 		return
 	for(var/obj/item/clothing/accessory/accessory as anything in undershirt.attached_accessories)
 		if (accessory.above_suit)
-			. += fit_rider_overlay(accessory.generate_accessory_overlay(undershirt)) // APHELION EDIT CHANGE - ORIGINAL: . += accessory.generate_accessory_overlay(undershirt)
+			. += fit_rider_overlay(accessory.generate_accessory_overlay(undershirt)) // @mod WAS: . += accessory.generate_accessory_overlay(undershirt)
 
 /obj/item/clothing/suit/separate_worn_overlays(mutable_appearance/standing, mutable_appearance/draw_target, isinhands = FALSE, icon_file, bodyshape = NONE)
 	. = ..()

@@ -418,12 +418,12 @@ GLOBAL_LIST_INIT(clown_mask_options, list(
 		return FALSE
 
 	if(src && choice && !user.incapacitated && in_range(user,src))
-		// NOVA EDIT ADDITION START - More mask variations
+		// @mod ADDITION START - More mask variations
 		var/mob/living/carbon/human/human_user = user
 		var/datum/mutant_bodypart/snout = human_user.dna.mutant_bodyparts[FEATURE_SNOUT]
 		if(snout)
-			icon = 'modular_nova/master_files/icons/obj/clothing/masks.dmi'
-			worn_icon = 'modular_nova/master_files/icons/mob/clothing/mask_muzzled.dmi'
+			icon = 'modular/resources/icons/obj/clothing/masks.dmi'
+			worn_icon = 'modular/resources/icons/mob/clothing/mask_muzzled.dmi'
 			var/list/avian_snouts = list("Beak", "Big Beak", "Corvid Beak")
 			if(snout.name in avian_snouts)
 				icon_state = "[options[choice]]_b"
@@ -431,9 +431,10 @@ GLOBAL_LIST_INIT(clown_mask_options, list(
 			icon = 'icons/obj/clothing/masks.dmi'
 			worn_icon = 'icons/mob/clothing/mask.dmi'
 			icon_state = options[choice]
-		/* NOVA EDIT ADDITION END
+		// @mod ADDITION END
+		/* // @mod REMOVAL START
 		icon_state = options[choice]
-		*/
+		*/ // @mod REMOVAL END
 		user.update_worn_mask()
 		update_item_action_buttons()
 		to_chat(user, span_notice("Your Mime Mask has now morphed into [choice]!"))

@@ -6,7 +6,7 @@ import {
 } from '../base';
 import { FeatureDropdownInput } from '../dropdowns';
 
-// NOVA EDIT ADDITION START
+// @mod ADDITION START
 export const use_tgui_player_panel: FeatureToggle = {
   name: 'Use modern player panel',
   category: 'ADMIN',
@@ -14,7 +14,7 @@ export const use_tgui_player_panel: FeatureToggle = {
   component: CheckboxInput,
 };
 
-// NOVA EDIT ADDITION END
+// @mod ADDITION END
 export const asaycolor: Feature<string> = {
   name: 'Admin chat color',
   category: 'ADMIN',

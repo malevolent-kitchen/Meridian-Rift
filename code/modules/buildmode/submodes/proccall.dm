@@ -28,8 +28,8 @@
 		tgui_alert(target_client, "Undefined ProcCall or arguments.")
 		return
 
-	proc_name = SOURCE_PROC_NAME(proc_name) // APHELION EDIT ADDITION - PROC_OPTIMIZATIONS
-	if(!_hascall(object, proc_name)) // APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: if(!hascall(object, proc_name))
+	proc_name = SOURCE_PROC_NAME(proc_name) // @mod ADDITION - PROC_OPTIMIZATIONS
+	if(!_hascall(object, proc_name)) // @mod WAS - PROC_OPTIMIZATIONS: if(!hascall(object, proc_name))
 		to_chat(target_client, span_warning("Error: callproc_datum(): type [object.type] has no proc named [proc_name]."), confidential = TRUE)
 		return
 

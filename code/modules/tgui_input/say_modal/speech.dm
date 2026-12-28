@@ -12,15 +12,15 @@
 	var/list/phrases = alter_phrases || hurt_phrases
 
 	/// No OOC leaks
-	if(!entry || payload["channel"] == OOC_CHANNEL || payload["channel"] == ME_CHANNEL || payload["channel"] == PRAY_CHANNEL || payload["channel"] == LOOC_CHANNEL) // NOVA EDIT CHANGE - ORIGINAL: if(!entry || payload["channel"] == OOC_CHANNEL || payload["channel"] == ME_CHANNEL || payload["channel"] == PRAY_CHANNEL)
+	if(!entry || payload["channel"] == OOC_CHANNEL || payload["channel"] == ME_CHANNEL || payload["channel"] == PRAY_CHANNEL || payload["channel"] == LOOC_CHANNEL) // @mod WAS: if(!entry || payload["channel"] == OOC_CHANNEL || payload["channel"] == ME_CHANNEL || payload["channel"] == PRAY_CHANNEL)
 		return pick(phrases)
 	/// Random trimming for larger sentences
-	if(length_char(entry) > 50) // APHELION EDIT CHANGE - BUG_REPORTING - letters, not bytes, so a Cyrillic entry gets cut like an English one - ORIGINAL: if(length(entry) > 50)
+	if(length_char(entry) > 50) // @mod WAS - BUG_REPORTING - letters, not bytes, so a Cyrillic entry gets cut like an English one: if(length(entry) > 50)
 		entry = trim(entry, rand(40, 50))
 	else
 		/// Otherwise limit trim to just last letter
-		if(length_char(entry) > 1) // APHELION EDIT CHANGE - BUG_REPORTING - letters, not bytes - ORIGINAL: if(length(entry) > 1)
-			entry = trim(entry, length_char(entry)) // APHELION EDIT CHANGE - BUG_REPORTING - trim() cuts by letter too - ORIGINAL: entry = trim(entry, length(entry))
+		if(length_char(entry) > 1) // @mod WAS - BUG_REPORTING - letters, not bytes: if(length(entry) > 1)
+			entry = trim(entry, length_char(entry)) // @mod WAS - BUG_REPORTING - trim() cuts by letter too: entry = trim(entry, length(entry))
 	return entry + "-" + pick(phrases)
 
 /**
@@ -53,7 +53,7 @@
 		if(PRAY_CHANNEL)
 			client.mob.pray(entry)
 			return TRUE
-		// NOVA EDIT ADDITION START - CUSTOMIZATION
+		// @mod ADDITION START - CUSTOMIZATION
 		if(LOOC_CHANNEL)
 			INVOKE_ASYNC(client, TYPE_PROC_REF(/client, looc_message), entry)
 			return TRUE
@@ -62,7 +62,7 @@
 			return TRUE
 		if(DO_CHANNEL)
 			client.mob.do_verb(entry)
-		// NOVA EDIT ADDITION END
+		// @mod ADDITION END
 	return FALSE
 
 /**
@@ -80,10 +80,10 @@
 			if(!saved_channel)
 				saved_channel = SAY_CHANNEL
 
-		/* // APHELION EDIT REMOVAL START
+		/* // @mod REMOVAL START
 		handle_entry("force", list("type" = "force", "entry" = saved_text, "channel" = saved_channel))
-		*/ // APHELION EDIT REMOVAL END
-		// APHELION EDIT ADDITION START - Injury can interrupt speech outside player input.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Injury can interrupt speech outside player input.
 		if(!GLOB.say_disabled)
 			var/message = alter_entry(list("entry" = saved_text, "channel" = saved_channel))
 			if(message)
@@ -92,7 +92,7 @@
 				ASYNC
 					usr = speaker
 					speaker.say(spoken)
-		// APHELION EDIT ADDITION END
+		// @mod ADDITION END
 		window.send_message("close")
 	else
 		window.send_message("force")
@@ -148,7 +148,7 @@
 /datum/tgui_say/proc/handle_entry(type, payload)
 	if(!payload?["channel"] || isnull(payload["entry"]))
 		CRASH("[usr] entered in a null payload to the chat window.")
-	if(length_char(payload["entry"]) > max_length) // APHELION EDIT CHANGE - BUG_REPORTING - we count letters like the box does, since length() counts bytes and refused a long say in Cyrillic - ORIGINAL: if(length(payload["entry"]) > max_length)
+	if(length_char(payload["entry"]) > max_length) // @mod WAS - BUG_REPORTING - we count letters like the box does, since length() counts bytes and refused a long say in Cyrillic: if(length(payload["entry"]) > max_length)
 		CRASH("[usr] has entered more characters than allowed into a TGUI-Say")
 	if(type == "entry")
 		delegate_speech(payload["entry"], payload["channel"])

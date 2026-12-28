@@ -4,15 +4,15 @@ import { checkTrees } from './tree';
 const base = '\t<object file="code/base.dm:1">datum\n' +
   '\t\t<proc file="code/base.dm:2">do_this</proc>\n' +
   '\t\t<var file="code/base.dm:3">do_this</var>\n' +
-  '\t\t<object file="modular_nova/test.dm:1">child\n' +
-  '\t\t\t<proc file="modular_nova/test.dm:2">do_this</proc>\n';
+  '\t\t<object file="modular/modules/example/code/test.dm:1">child\n' +
+  '\t\t\t<proc file="modular/modules/example/code/test.dm:2">do_this</proc>\n';
 const aliases = { do_this: 'DoThis' };
 const staged = base.replaceAll('do_this</proc>', 'DoThis</proc>')
   .replaceAll('code/base.dm', 'artifacts\\proc-optimizations\\code\\base.dm');
 
 test('only proc names and the staging prefix can change', () => {
   expect(checkTrees(base, staged, aliases)).toBe(5);
-  const child = '\t\t\t<proc file="modular_nova/test.dm:2">DoThis</proc>\n';
+  const child = '\t\t\t<proc file="modular/modules/example/code/test.dm:2">DoThis</proc>\n';
   for (const invalid of [
     staged.replace('do_this</var>', 'DoThis</var>'),
     staged.replace('test.dm:2', 'test.dm:3'),

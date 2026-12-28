@@ -17,7 +17,7 @@
 		/obj/item/light/tube/broken = 5,
 		/obj/item/light/bulb/broken = 5,
 		/obj/effect/spawner/random/bureaucracy/paper = 5,
-		/obj/effect/spawner/random/trash/litter = 10, // APHELION EDIT ADDITION - VINDE
+		/obj/effect/spawner/random/trash/litter = 10, // @mod ADDITION - VINDE
 		/obj/item/assembly/mousetrap = 3,
 		/obj/item/assembly/mousetrap/armed = 3,
 		/obj/item/stack/cable_coil = 3,
@@ -60,7 +60,7 @@
 		/obj/item/reagent_containers/syringe = 1,
 		/obj/effect/spawner/random/entertainment/cigar = 1,
 		/obj/item/stack/ore/gold = 1,
-		/obj/item/disk/neuroware/maintenance = 1, // NOVA EDIT ADDITION - Neuroware
+		/obj/item/disk/neuroware/maintenance = 1, // @mod ADDITION - Neuroware
 	)
 /obj/effect/spawner/random/trash/deluxe_garbage/Initialize(mapload)
 	if(mapload)
@@ -154,7 +154,7 @@
 		/obj/item/popsicle_stick = 1,
 		/obj/item/trash/ready_donk = 1,
 		/obj/item/trash/tray = 1,
-		// NOVA EDIT START: modular food trash (canned goods wit no canned goods)
+		// @mod ADDITION START - modular food trash (canned goods wit no canned goods)
 		/obj/item/trash/can/food/tuna = 1,
 		/obj/item/trash/pljeskavica = 1,
 		/obj/item/trash/cevapi = 1,
@@ -191,7 +191,7 @@
 		/obj/item/trash/british_pack/steak_ale_pie_slice = 1,
 		/obj/item/trash/british_pack/sticky_toffee_pudding = 1,
 		/obj/item/trash/british_pack/welsh_cawl = 1,
-		// NOVA EDIT END
+		// @mod ADDITION END
 	)
 
 /obj/effect/spawner/random/trash/botanical_waste

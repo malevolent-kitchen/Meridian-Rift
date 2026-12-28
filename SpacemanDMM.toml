@@ -16,7 +16,7 @@ engine = "auxtools"
 [map_renderer.render_passes]
 icon-smoothing = false
 icon-smoothing-2025 = true
-# APHELION EDIT ADDITION START
+# @mod ADDITION START
 
 [map_renderer]
 # These are not invisible for some reason???
@@ -25,4 +25,4 @@ hide_invisible = [
   "/turf/open/openspace",
   "/turf/open/space/openspace",
 ]
-# APHELION EDIT ADDITION END
+# @mod ADDITION END

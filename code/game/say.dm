@@ -17,12 +17,14 @@ GLOBAL_LIST_INIT(freqtospan, list(
 	"[FREQ_SYNDICATE]" = "syndradio",
 	"[FREQ_UPLINK]" = "syndradio",  // this probably shouldnt appear ingame
 	"[FREQ_CENTCOM]" = "centcomradio",
-	"[FREQ_FACTION]" = "suppradio", //NOVA EDIT ADDITIION - FACTION
-	"[FREQ_CYBERSUN]" = "syndradio", //NOVA EDIT ADDITION - MAPPING
-	"[FREQ_INTERDYNE]" = "syndradio", //NOVA EDIT ADDITION - MAPPING
-	"[FREQ_GUILD]" = "syndradio", //NOVA EDIT ADDITION - MAPPING
-	"[FREQ_TARKON]" = "engradio", //NOVA EDIT ADDITION - MAPPING
-	"[FREQ_SOLFED]" = "medradio", //NOVA EDIT ADDITION - SOLFED
+	"[FREQ_FACTION]" = "suppradio", // @mod ADDITION - FACTION
+	// @mod ADDITION START - MAPPING
+	"[FREQ_CYBERSUN]" = "syndradio",
+	"[FREQ_INTERDYNE]" = "syndradio",
+	"[FREQ_GUILD]" = "syndradio",
+	"[FREQ_TARKON]" = "engradio",
+	// @mod ADDITION END
+	"[FREQ_SOLFED]" = "medradio", // @mod ADDITION - SOLFED
 	"[FREQ_CTF_RED]" = "redteamradio",
 	"[FREQ_CTF_BLUE]" = "blueteamradio",
 	"[FREQ_CTF_GREEN]" = "greenteamradio",

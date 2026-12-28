@@ -396,7 +396,7 @@
 		return
 	if(greyscale_config_worn)
 		worn_icon = SSgreyscale.GetColoredIconByType(greyscale_config_worn, greyscale_colors)
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	if(greyscale_config_worn_digi)
 		worn_icon_digi = SSgreyscale.GetColoredIconByType(greyscale_config_worn_digi, greyscale_colors)
 	if(greyscale_config_worn_muzzled)
@@ -415,7 +415,7 @@
 		worn_icon_taur_paw = SSgreyscale.GetColoredIconByType(greyscale_config_worn_taur_paw, greyscale_colors)
 	if(greyscale_config_worn_taur_hoof)
 		worn_icon_taur_hoof = SSgreyscale.GetColoredIconByType(greyscale_config_worn_taur_hoof, greyscale_colors)
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	if(greyscale_config_inhand_left)
 		lefthand_file = SSgreyscale.GetColoredIconByType(greyscale_config_inhand_left, greyscale_colors)
 	if(greyscale_config_inhand_right)
@@ -590,7 +590,7 @@ GAME_VERB_SRC(/obj/item, move_to_top, oview(1), "Move To Top", null)
 			storage_turf = get_turf(loc)
 		if(!loc.atom_storage.remove_single(user, src, user, silent = TRUE))
 			return
-	if(QDELETED(src) || (!outside_storage && loc != user)) // APHELION EDIT CHANGE - ORIGINAL: if(QDELETED(src)) //moving it out of the storage destroyed it.
+	if(QDELETED(src) || (!outside_storage && loc != user)) // @mod WAS: if(QDELETED(src)) //moving it out of the storage destroyed it.
 		return
 
 	if(storage_turf)
@@ -598,24 +598,24 @@ GAME_VERB_SRC(/obj/item, move_to_top, oview(1), "Move To Top", null)
 
 	if(throwing)
 		throwing.finalize(FALSE)
-	var/atom/pickup_location = loc // APHELION EDIT ADDITION
+	var/atom/pickup_location = loc // @mod ADDITION
 	if(loc == user && outside_storage)
 		if(!can_mob_unequip(user) || !user.temporarilyRemoveItemFromInventory(src))
 			return
-		// APHELION EDIT ADDITION START
+		// @mod ADDITION START
 		if(QDELETED(src) || loc != pickup_location)
 			return
-		// APHELION EDIT ADDITION END
+		// @mod ADDITION END
 
 	. = FALSE
 	pickup(user)
-	// APHELION EDIT ADDITION START
+	// @mod ADDITION START
 	if(QDELETED(src) || loc != pickup_location)
 		return TRUE
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	add_fingerprint(user)
 	if(!user.put_in_active_hand(src, ignore_animation = !outside_storage))
-		if(!QDELETED(src) && loc == pickup_location) // APHELION EDIT ADDITION
+		if(!QDELETED(src) && loc == pickup_location) // @mod ADDITION
 			user.dropItemToGround(src)
 		return TRUE
 
@@ -1267,12 +1267,12 @@ GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", null)
 			if(user.mind.get_skill_level(/datum/skill/mining) >= SKILL_LEVEL_JOURNEYMAN && prob(user.mind.get_skill_modifier(/datum/skill/mining, SKILL_PROBS_MODIFIER))) // we check if the skill level is greater than Journeyman and then we check for the probality for that specific level.
 				mineral_scan_pulse(get_turf(user), SKILL_LEVEL_JOURNEYMAN - 2, scanner = src) //SKILL_LEVEL_JOURNEYMAN = 3 So to get range of 1+ we have to subtract 2 from it,.
 
-	//NOVA EDIT ADDITION START: Construction Skill
+	// @mod ADDITION START - Construction Skill
 	#define CONSTRUCTION_SKILL_TOOLS TOOL_CROWBAR, TOOL_MULTITOOL, TOOL_SCREWDRIVER, TOOL_WIRECUTTER, TOOL_WRENCH, TOOL_WELDER
 	switch(tool_behaviour)
 		if(CONSTRUCTION_SKILL_TOOLS)
 			skill_modifier = user.mind?.get_skill_modifier(/datum/skill/construction, SKILL_SPEED_MODIFIER)
-	//NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	delay *= toolspeed * skill_modifier
 
 	// Play tool sound at the beginning of tool usage.
@@ -1300,12 +1300,12 @@ GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", null)
 	// but only if the delay between the beginning and the end is not too small
 	if(delay >= MIN_TOOL_SOUND_DELAY)
 		play_tool_sound(target, volume)
-	//NOVA EDIT ADDITION START: Construction Skill
+	// @mod ADDITION START - Construction Skill
 	switch(tool_behaviour)
 		if(CONSTRUCTION_SKILL_TOOLS)
 			user.mind?.adjust_experience(/datum/skill/construction, 2)
 	#undef CONSTRUCTION_SKILL_TOOLS
-	//NOVA EDIT STOP: Construction Skill
+	// @mod ADDITION END - Construction Skill
 	return TRUE
 
 /// Called before [obj/item/proc/use_tool] if there is a delay, or by [obj/item/proc/use_tool] if there isn't. Only ever used by welding tools and stacks, so it's not added on any other [obj/item/proc/use_tool] checks.
@@ -1382,13 +1382,13 @@ GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", null)
 	return !HAS_TRAIT(src, TRAIT_NODROP) && !(item_flags & ABSTRACT)
 
 /obj/item/proc/doStrip(mob/stripper, mob/owner)
-	if (!owner.dropItemToGround(src)) // NOVA EDIT CHANGE - THIEVING GLOVES - ORIGINAL: return owner.dropItemToGround(src)
+	if (!owner.dropItemToGround(src)) // @mod WAS - THIEVING GLOVES: return owner.dropItemToGround(src)
+	// @mod ADDITION START
 		return FALSE
-	// NOVA EDIT ADDITION START
 	if (HAS_TRAIT(stripper, TRAIT_STICKY_FINGERS))
 		stripper.put_in_hands(src)
 	return TRUE
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 
 
@@ -1396,13 +1396,13 @@ GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", null)
 /obj/item/proc/on_thrown(mob/living/carbon/user, atom/target)
 	if((item_flags & ABSTRACT) || HAS_TRAIT(src, TRAIT_NODROP))
 		return
-	/* // APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	user.dropItemToGround(src, silent = TRUE)
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - Only throw an item that left the hand intact.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Only throw an item that left the hand intact.
 	if(!user.dropItemToGround(src, silent = TRUE))
 		return
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	if(throwforce && (HAS_TRAIT(user, TRAIT_PACIFISM)) || HAS_TRAIT(user, TRAIT_NO_THROWING))
 		to_chat(user, span_notice("You set [src] down gently on the ground."))
 		return

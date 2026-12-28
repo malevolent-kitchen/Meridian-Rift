@@ -7,8 +7,7 @@
 	message = "is strumming the air and headbanging like a safari chimp."
 	can_use_flags = EMOTE_CANUSE_REQUIRE_HANDS
 
-//NOVA EDIT REMOVAL BEGIN - EMOTES - (Moved to modular_nova/modules/emotes/code/emotes.dm as /datum/emote/living/clap)
-/*
+/* // @mod REMOVAL START - EMOTES - (Moved to modular/modules/emotes/code/emotes.dm as /datum/emote/living/clap)
 /datum/emote/living/carbon/clap
 	key = "clap"
 	key_third_person = "claps"
@@ -25,8 +24,7 @@
 			'sound/mobs/humanoids/human/clap/clap4.ogg',
 		),
 	)
-*/
-//NOVA EDIT REMOVAL END
+*/ // @mod REMOVAL END
 
 /datum/emote/living/carbon/clap/should_play_sound(mob/living/user, intentional = FALSE)
 	if(!user.get_bodypart(BODY_ZONE_L_ARM) || !user.get_bodypart(BODY_ZONE_R_ARM))

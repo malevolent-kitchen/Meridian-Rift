@@ -13,7 +13,7 @@
 	antag_hud_name = "changeling"
 	ui_name = "AntagInfoChangeling"
 	suicide_cry = "FOR THE HIVE!!"
-	can_assign_self_objectives = FALSE // NOVA EDIT CHANGE - Too loose of a cannon, and doesn't have staff sign off - ORIGINAL: can_assign_self_objectives = TRUE
+	can_assign_self_objectives = FALSE // @mod WAS - Too loose of a cannon, and doesn't have staff sign off: can_assign_self_objectives = TRUE
 	default_custom_objective = "Consume the station's most valuable genomes."
 	hardcore_random_bonus = TRUE
 	stinger_sound = 'sound/music/antag/ling_alert.ogg'
@@ -551,7 +551,7 @@
 	new_profile.underwear_color = target.underwear_color
 	new_profile.undershirt = target.undershirt
 	new_profile.socks = target.socks
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	new_profile.bra = target.bra
 	new_profile.undershirt_color = target.undershirt_color
 	new_profile.socks_color = target.socks_color
@@ -561,7 +561,7 @@
 	new_profile.laugh_type = target.selected_laugh?.type || /datum/laugh_type/none
 	new_profile.target_height = target.mob_height
 	new_profile.target_mob_size = target.mob_size
-	//NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 	// Grab skillchips they have
 	new_profile.skillchips = target.clone_skillchip_list(TRUE)
@@ -598,13 +598,13 @@
 		new_profile.worn_icon_list[slot] = clothing_item.worn_icon
 		new_profile.worn_icon_state_list[slot] = clothing_item.worn_icon_state
 		new_profile.exists_list[slot] = 1
-		// NOVA EDIT ADDITION START
+		// @mod ADDITION START
 		new_profile.worn_icon_digi_list[slot] = clothing_item.worn_icon_digi
 		new_profile.worn_icon_monkey_list[slot] = clothing_item.worn_icon_monkey
 		new_profile.worn_icon_teshari_list[slot] = clothing_item.worn_icon_teshari
 		new_profile.worn_icon_vox_list[slot] = clothing_item.worn_icon_vox
 		new_profile.supports_variations_flags_list[slot] = clothing_item.supports_variations_flags
-		// NOVA EDIT ADDITION END
+		// @mod ADDITION END
 
 	new_profile.voice = target.voice
 	new_profile.voice_filter = target.voice_filter
@@ -811,7 +811,7 @@
 	user.voice = chosen_profile.voice
 	user.voice_filter = chosen_profile.voice_filter
 	user.pitch = chosen_profile.voice_pitch
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	user.bra = chosen_profile.bra
 	user.undershirt_color = chosen_profile.undershirt_color
 	user.socks_color = chosen_profile.socks_color
@@ -847,7 +847,7 @@
 			continue
 		// Allow regenerate_organs to replace even unremovable organs (e.g. hemophage tumor) during changeling transformation
 		old_organ.organ_flags &= ~ORGAN_UNREMOVABLE
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 	chosen_dna.copy_dna(user.dna, COPY_DNA_SE|COPY_DNA_SPECIES)
 
@@ -926,13 +926,13 @@
 		new_flesh_item.inhand_icon_state = chosen_profile.inhand_icon_state_list[slot]
 		new_flesh_item.worn_icon = chosen_profile.worn_icon_list[slot]
 		new_flesh_item.worn_icon_state = chosen_profile.worn_icon_state_list[slot]
-		// NOVA EDIT ADDITION START
+		// @mod ADDITION START
 		new_flesh_item.worn_icon_digi = chosen_profile.worn_icon_digi_list[slot]
 		new_flesh_item.worn_icon_monkey = chosen_profile.worn_icon_monkey_list[slot]
 		new_flesh_item.worn_icon_teshari = chosen_profile.worn_icon_teshari_list[slot]
 		new_flesh_item.worn_icon_vox = chosen_profile.worn_icon_vox_list[slot]
 		new_flesh_item.supports_variations_flags = chosen_profile.supports_variations_flags_list[slot]
-		// NOVA EDIT ADDITION END
+		// @mod ADDITION END
 
 		if(istype(new_flesh_item, /obj/item/changeling/id) && chosen_profile.id_icon)
 			var/obj/item/changeling/id/flesh_id = new_flesh_item
@@ -952,14 +952,14 @@
 	user.regenerate_icons()
 	user.name = user.get_visible_name()
 	current_profile = chosen_profile
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	user.name = user.get_visible_name()
 	user.blooper = null
 	user.blooper_id = chosen_profile.blooper_id
 	user.blooper_pitch = chosen_profile.blooper_pitch
 	user.blooper_speed = chosen_profile.blooper_speed
 	user.blooper_pitch_range = chosen_profile.blooper_pitch_range
-	// NOVA ADDITION END
+	// @mod ADDITION END
 
 // Changeling profile themselves. Store a data to store what every DNA instance looked like.
 /datum/changeling_profile
@@ -1059,7 +1059,7 @@
 	new_profile.voice = voice
 	new_profile.voice_filter = voice_filter
 	new_profile.voice_pitch = voice_pitch
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	new_profile.undershirt_color = undershirt_color
 	new_profile.socks_color = socks_color
 	new_profile.bra = bra
@@ -1073,18 +1073,16 @@
 	new_profile.supports_variations_flags_list = supports_variations_flags_list.Copy()
 	new_profile.scream_type = scream_type
 	new_profile.laugh_type = laugh_type
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 /datum/antagonist/changeling/roundend_report()
 	var/list/parts = list()
 
-	// NOVA EDIT REMOVAL START
-	/*
+	/* // @mod REMOVAL START
 	var/changeling_win = TRUE
 	if(!owner.current)
 		changeling_win = FALSE
-	*/
-	// NOVA EDIT REMOVAL END
+	*/ // @mod REMOVAL END
 
 	parts += printplayer(owner)
 	parts += "<b>Genomes Extracted:</b> [absorbed_count]<br>"
@@ -1092,24 +1090,22 @@
 	if(objectives.len)
 		var/count = 1
 		for(var/datum/objective/objective in objectives)
-			// NOVA EDIT START - No greentext
-			/*
+			/* // @mod REMOVAL START - No greentext
 			if(!objective.check_completion())
 				changeling_win = FALSE
 			parts += "<b>Objective #[count]</b>: [objective.explanation_text] [objective.get_roundend_success_suffix()]"
-			*/
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START - No greentext
 			parts += "<b>Objective #[count]</b>: [objective.explanation_text]"
-			// NOVA EDIT END - No greentext
+			// @mod ADDITION END - No greentext
 			count++
 
-	// NOVA EDIT REMOVAL START - No greentext
-	/*
+	/* // @mod REMOVAL START - No greentext
 	if(changeling_win)
 		parts += span_greentext("The changeling was successful!")
 	else
 		parts += span_redtext("The changeling has failed.")
-	*/
-	// NOVA EDIT REMOVAL END - No greentext
+	*/ // @mod REMOVAL END - No greentext
 
 	return parts.Join("<br>")
 

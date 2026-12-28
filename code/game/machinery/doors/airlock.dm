@@ -22,20 +22,21 @@
 /// Someone, for the love of god, profile this.  Is there a reason to cache mutable_appearance
 /// if so, why are we JUST doing the airlocks when we can put this in mutable_appearance.dm for
 /// everything
-/proc/get_airlock_overlay(icon_state, icon_file, atom/offset_spokesman, em_block, state_color = null) // NOVA EDIT - Airlock accent greyscale color support - Added `state_color = null`
+/proc/get_airlock_overlay(icon_state, icon_file, atom/offset_spokesman, em_block, state_color = null) // @mod WAS - Airlock accent greyscale color support - Added `state_color = null`: /proc/get_airlock_overlay(icon_state, icon_file, atom/offset_spokesman, em_block)
 	var/static/list/airlock_overlays = list()
 
-	var/base_icon_key = "[icon_state][REF(icon_file)][state_color]" // NOVA EDIT - Airlock accent greyscale color support - ORIGINAL: var/base_icon_key = "[icon_state][REF(icon_file)]"
+	var/base_icon_key = "[icon_state][REF(icon_file)][state_color]" // @mod WAS - Airlock accent greyscale color support: var/base_icon_key = "[icon_state][REF(icon_file)]"
 	if(!(. = airlock_overlays[base_icon_key]))
-		/* NOVA EDIT - Airlock accent greyscale color support - ORIGINAL:
+		/* // @mod REMOVAL START - Airlock accent greyscale color support
 		. = airlock_overlays[base_icon_key] = mutable_appearance(icon_file, icon_state)
-		*/ // NOVA EDIT START
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START
 		var/mutable_appearance/airlock_overlay = mutable_appearance(icon_file, icon_state)
 		if(state_color)
 			airlock_overlay.color = state_color
 
 		. = airlock_overlays[base_icon_key] = airlock_overlay
-		// NOVA EDIT END
+		// @mod ADDITION END
 
 	if(isnull(em_block))
 		return
@@ -54,8 +55,7 @@
 // "Would this be better with a global var"
 
 // Wires for the airlock are located in the datum folder, inside the wires datum folder.
-// NOVA EDIT REMOVAL START - moved to code/__DEFINES/~nova_defines/airlock.dm
-/*
+/* // @mod REMOVAL START - moved to code/__DEFINES/~nova_defines/airlock.dm
 #define AIRLOCK_FRAME_CLOSED "closed"
 #define AIRLOCK_FRAME_CLOSING "closing"
 #define AIRLOCK_FRAME_OPEN "open"
@@ -81,8 +81,7 @@
 #define DOOR_CLOSE_WAIT 60 /// Time before a door closes, if not overridden
 
 #define DOOR_VISION_DISTANCE 11 ///The maximum distance a door will see out to
-*/
-// NOVA EDIT REMOVAL END - moved to code/__DEFINES/~nova_defines/airlock.dm
+*/ // @mod REMOVAL END - moved to code/__DEFINES/~nova_defines/airlock.dm
 
 /obj/machinery/door/airlock
 	name = "Airlock"
@@ -145,9 +144,9 @@
 	var/previous_airlock = /obj/structure/door_assembly
 	/// Material of inner filling; if its an airlock with glass, this should be set to "glass"
 	var/airlock_material
-	var/overlays_file = 'icons/obj/doors/airlocks/station/overlays.dmi' //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+	var/overlays_file = 'icons/obj/doors/airlocks/station/overlays.dmi' // ICON OVERRIDDEN IN AESTHETICS MODULE
 	/// Used for papers and photos pinned to the airlock
-	var/note_overlay_file = 'icons/obj/doors/airlocks/station/overlays.dmi' //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+	var/note_overlay_file = 'icons/obj/doors/airlocks/station/overlays.dmi' // ICON OVERRIDDEN IN AESTHETICS MODULE
 
 	/// Airlock pump that overrides airlock controlls when set up for cycling
 	var/obj/machinery/atmospherics/components/unary/airlock_pump/cycle_pump
@@ -572,16 +571,16 @@
 
 /obj/machinery/door/airlock/update_overlays()
 	. = ..()
-	// NOVA EDIT ADDITION START - AESTHETICS - guard against being deleted mid-update, or having no overlays file at all
+	// @mod ADDITION START - AESTHETICS - guard against being deleted mid-update, or having no overlays file at all
 	if(QDELETED(src))
 		return
 	if(isnull(overlays_file))
 		return
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 	var/frame_state
-	var/light_state = AIRLOCK_LIGHT_POWERON // NOVA EDIT CHANGE - AESTHETICS - ORIGINAL: var/light_state
-	var/pre_light_color // NOVA EDIT ADDITION - AESTHETICS - drives the real light source below, not just the icon overlay
+	var/light_state = AIRLOCK_LIGHT_POWERON // @mod WAS - AESTHETICS: var/light_state
+	var/pre_light_color // @mod ADDITION - AESTHETICS - drives the real light source below, not just the icon overlay
 	if(machine_stat & MAINT) // in the process of being emagged
 		frame_state = AIRLOCK_FRAME_CLOSED
 	else switch(airlock_state)
@@ -589,14 +588,14 @@
 			frame_state = AIRLOCK_FRAME_CLOSED
 			if(locked)
 				light_state = AIRLOCK_LIGHT_BOLTS
-				pre_light_color = AIRLOCK_BOLTS_LIGHT_COLOR // NOVA EDIT ADDITION - AESTHETICS
+				pre_light_color = AIRLOCK_BOLTS_LIGHT_COLOR // @mod ADDITION - AESTHETICS
 			else if(emergency)
 				light_state = AIRLOCK_LIGHT_EMERGENCY
-				pre_light_color = AIRLOCK_EMERGENCY_LIGHT_COLOR // NOVA EDIT ADDITION - AESTHETICS
+				pre_light_color = AIRLOCK_EMERGENCY_LIGHT_COLOR // @mod ADDITION - AESTHETICS
 			else if(has_active_reta_access())
 				light_state = AIRLOCK_LIGHT_RETA
-				pre_light_color = AIRLOCK_EMERGENCY_LIGHT_COLOR // NOVA EDIT ADDITION - AESTHETICS
-			// NOVA EDIT ADDITION START - AESTHETICS - fire alarm / engineering override light states (see modular_nova/modules/airlock_override)
+				pre_light_color = AIRLOCK_EMERGENCY_LIGHT_COLOR // @mod ADDITION - AESTHETICS
+			// @mod ADDITION START - AESTHETICS - fire alarm / engineering override light states (see modular/modules/airlock_override)
 			else if(fire_active)
 				light_state = AIRLOCK_LIGHT_FIRE
 				pre_light_color = AIRLOCK_FIRE_LIGHT_COLOR
@@ -605,18 +604,18 @@
 				pre_light_color = AIRLOCK_ENGINEERING_LIGHT_COLOR
 			else
 				pre_light_color = AIRLOCK_POWERON_LIGHT_COLOR
-			// NOVA EDIT ADDITION END
+			// @mod ADDITION END
 		if(AIRLOCK_DENY)
 			frame_state = AIRLOCK_FRAME_CLOSED
 			light_state = AIRLOCK_LIGHT_DENIED
-			pre_light_color = AIRLOCK_DENY_LIGHT_COLOR // NOVA EDIT ADDITION - AESTHETICS
+			pre_light_color = AIRLOCK_DENY_LIGHT_COLOR // @mod ADDITION - AESTHETICS
 		if(AIRLOCK_CLOSING)
 			frame_state = AIRLOCK_FRAME_CLOSING
 			light_state = AIRLOCK_LIGHT_CLOSING
-			pre_light_color = AIRLOCK_ACCESS_LIGHT_COLOR // NOVA EDIT ADDITION - AESTHETICS
+			pre_light_color = AIRLOCK_ACCESS_LIGHT_COLOR // @mod ADDITION - AESTHETICS
 		if(AIRLOCK_OPEN)
 			frame_state = AIRLOCK_FRAME_OPEN
-			// NOVA EDIT ADDITION START - AESTHETICS - tg doesn't show a status light while the door is open, we do
+			// @mod ADDITION START - AESTHETICS - tg doesn't show a status light while the door is open, we do
 			if(locked)
 				light_state = AIRLOCK_LIGHT_BOLTS
 				pre_light_color = AIRLOCK_BOLTS_LIGHT_COLOR
@@ -635,21 +634,21 @@
 			else
 				pre_light_color = AIRLOCK_POWERON_LIGHT_COLOR
 			light_state += "_open"
-			// NOVA EDIT ADDITION END
+			// @mod ADDITION END
 		if(AIRLOCK_OPENING)
 			frame_state = AIRLOCK_FRAME_OPENING
 			light_state = AIRLOCK_LIGHT_OPENING
-			pre_light_color = AIRLOCK_ACCESS_LIGHT_COLOR // NOVA EDIT ADDITION - AESTHETICS
+			pre_light_color = AIRLOCK_ACCESS_LIGHT_COLOR // @mod ADDITION - AESTHETICS
 
 	. += get_airlock_overlay(frame_state, icon, src, em_block = TRUE)
 	if(airlock_material)
 		. += get_airlock_overlay("[airlock_material]_[frame_state]", overlays_file, src, em_block = TRUE)
 	else
-		. += get_airlock_overlay("fill_[frame_state + fill_state_suffix]", icon, src, em_block = TRUE) // NOVA EDIT CHANGE - AESTHETICS - ORIGINAL: . += get_airlock_overlay("fill_[frame_state]", icon, src, em_block = TRUE)
+		. += get_airlock_overlay("fill_[frame_state + fill_state_suffix]", icon, src, em_block = TRUE) // @mod WAS - AESTHETICS: . += get_airlock_overlay("fill_[frame_state]", icon, src, em_block = TRUE)
 
-	if(feedback && hasPower() && has_environment_lights) // NOVA EDIT CHANGE - AESTHETICS - ORIGINAL: if(feedback && hasPower() && light_state)
+	if(feedback && hasPower() && has_environment_lights) // @mod WAS - AESTHETICS: if(feedback && hasPower() && light_state)
 		. += get_airlock_overlay("lights_[light_state]", overlays_file, src, em_block = FALSE)
-		// NOVA EDIT ADDITION START - AESTHETICS - emissive glow, plus an actual light source to match
+		// @mod ADDITION START - AESTHETICS - emissive glow, plus an actual light source to match
 		. += emissive_appearance(overlays_file, "lights_[light_state]", src, alpha = src.alpha)
 
 		if(multi_tile && filler)
@@ -658,12 +657,12 @@
 		set_light(l_range = AIRLOCK_LIGHT_RANGE, l_power = AIRLOCK_LIGHT_POWER, l_color = pre_light_color, l_on = TRUE)
 	else
 		set_light(l_on = FALSE)
-		// NOVA EDIT ADDITION END
+		// @mod ADDITION END
 
-	// NOVA EDIT ADDITION START - AESTHETICS - greyscale accent color overlay
+	// @mod ADDITION START - AESTHETICS - greyscale accent color overlay
 	if(greyscale_accent_color)
 		. += get_airlock_overlay("[frame_state]_accent", overlays_file, src, em_block = TRUE, state_color = greyscale_accent_color)
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 	if(panel_open)
 		. += get_airlock_overlay("panel_[frame_state][security_level ? "_protected" : null]", overlays_file, src, em_block = TRUE)
@@ -721,7 +720,7 @@
 
 /obj/machinery/door/airlock/animation_effects(animation, force_type = DEFAULT_DOOR_CHECKS)
 	if(force_type == BYPASS_DOOR_CHECKS)
-		playsound(src, forced_open_sound, 30, TRUE) //NOVA EDIT CHANGE - AESTHETICS - ORIGINAL: playsound(src, soundin = 'sound/machines/airlock/airlockforced.ogg', vol = 30, vary = TRUE)
+		playsound(src, forced_open_sound, 30, TRUE) // @mod WAS - AESTHETICS: playsound(src, soundin = 'sound/machines/airlock/airlockforced.ogg', vol = 30, vary = TRUE)
 		return
 
 	switch(animation)
@@ -732,9 +731,9 @@
 			use_energy(50 JOULES)
 			playsound(src, soundin = doorClose, vol = 30, vary = TRUE)
 		if(DOOR_DENY_ANIMATION)
-			if(feedback && COOLDOWN_FINISHED(src, denied_sound_cd)) // NOVA EDIT CHANGE - ORIGINAL: if(feedback)
+			if(feedback && COOLDOWN_FINISHED(src, denied_sound_cd)) // @mod WAS: if(feedback)
 				playsound(src, soundin = doorDeni, vol = 50, vary = FALSE, extrarange = 3)
-				COOLDOWN_START(src, denied_sound_cd, 0.49 SECONDS) // NOVA EDIT ADDITION - Ensures the door buzz sound can't be overlapped.
+				COOLDOWN_START(src, denied_sound_cd, 0.49 SECONDS) // @mod ADDITION - Ensures the door buzz sound can't be overlapped.
 			addtimer(CALLBACK(src, PROC_REF(handle_deny_end)), AIRLOCK_DENY_ANIMATION_TIME)
 
 /obj/machinery/door/airlock/proc/handle_deny_end()
@@ -966,7 +965,7 @@
 			if(!istype(H.head, /obj/item/clothing/head/helmet))
 				H.visible_message(span_danger("[user] headbutts the airlock."), \
 									span_userdanger("You headbutt the airlock!"))
-				//H.Paralyze(100) - NOVA EDIT REMOVAL - COMBAT
+				//H.Paralyze(100) // @mod REMOVAL - COMBAT
 				H.StaminaKnockdown(10, TRUE, TRUE)
 				H.apply_damage(10, BRUTE, BODY_ZONE_HEAD)
 			else
@@ -1445,7 +1444,7 @@
 		filler.set_density(FALSE)
 	flags_1 &= ~PREVENT_CLICK_UNDER_1
 	air_update_turf(TRUE, FALSE)
-	opening_draft(opener) // APHELION EDIT ADDITION - VINDE
+	opening_draft(opener) // @mod ADDITION - VINDE
 	var/open_delay = animation_segment_delay(AIRLOCK_OPENING_FINISHED) - transparent_delay - passable_delay
 	sleep(open_delay)
 	layer = OPEN_DOOR_LAYER
@@ -2488,14 +2487,14 @@
 	security_level = 1
 	damage_deflection = 30
 
-/obj/machinery/door/airlock/highsecurity/syndicate/animation_length(animation) // APHELION EDIT CHANGE - Only the syndicate sprite has 8 frames, ours has the usual 6 - ORIGINAL: /obj/machinery/door/airlock/highsecurity/animation_length(animation)
+/obj/machinery/door/airlock/highsecurity/syndicate/animation_length(animation) // @mod WAS - Only the syndicate sprite has 8 frames, ours has the usual 6: /obj/machinery/door/airlock/highsecurity/animation_length(animation)
 	switch(animation)
 		if(DOOR_OPENING_ANIMATION)
 			return 0.8 SECONDS
 		if(DOOR_CLOSING_ANIMATION)
 			return 0.8 SECONDS
 
-/obj/machinery/door/airlock/highsecurity/syndicate/animation_segment_delay(animation) // APHELION EDIT CHANGE - Same here - ORIGINAL: /obj/machinery/door/airlock/highsecurity/animation_segment_delay(animation)
+/obj/machinery/door/airlock/highsecurity/syndicate/animation_segment_delay(animation) // @mod WAS - Same here: /obj/machinery/door/airlock/highsecurity/animation_segment_delay(animation)
 	switch(animation)
 		if(AIRLOCK_OPENING_TRANSPARENT)
 			return 0.2 SECONDS
@@ -2731,8 +2730,7 @@
 	opacity = FALSE
 	glass = TRUE
 
-// NOVA EDIT REMOVAL START - moved to code/__DEFINES/~nova_defines/airlock.dm
-/*
+/* // @mod REMOVAL START - moved to code/__DEFINES/~nova_defines/airlock.dm
 #undef AIRLOCK_SECURITY_NONE
 #undef AIRLOCK_SECURITY_IRON
 #undef AIRLOCK_SECURITY_PLASTEEL_I_S
@@ -2757,5 +2755,4 @@
 #undef AIRLOCK_FRAME_CLOSING
 #undef AIRLOCK_FRAME_OPEN
 #undef AIRLOCK_FRAME_OPENING
-*/
-// NOVA EDIT REMOVAL END - moved to code/__DEFINES/~nova_defines/airlock.dm
+*/ // @mod REMOVAL END - moved to code/__DEFINES/~nova_defines/airlock.dm

@@ -7,7 +7,7 @@ import { crc32, inflateSync } from 'node:zlib';
 const repositoryRoot = resolve(import.meta.dir, '../../..');
 const titleScreenRoot = resolve(
   repositoryRoot,
-  'modular_nova/modules/title_screen',
+  'modular/modules/title_screen',
 );
 const fallbackPng = resolve(titleScreenRoot, 'icons/loading_screen.png');
 const retiredGif = resolve(titleScreenRoot, 'icons/loading_screen.gif');
@@ -83,7 +83,7 @@ describe('title-screen startup fallback', () => {
     );
 
     expect(defines).toContain(
-      "#define DEFAULT_TITLE_LOADING_SCREEN 'modular_nova/modules/title_screen/icons/loading_screen.png'",
+      "#define DEFAULT_TITLE_LOADING_SCREEN 'modular/modules/title_screen/icons/loading_screen.png'",
     );
     expect(defines).not.toContain('loading_screen.gif');
 

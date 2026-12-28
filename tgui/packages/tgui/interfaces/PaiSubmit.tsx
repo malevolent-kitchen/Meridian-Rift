@@ -86,7 +86,7 @@ const InputDisplay = (props) => {
           </Box>
           <Input
             fluid
-            maxLength={500} /* NOVA EDIT: ORIGINAL 100 */
+            maxLength={500} /* @mod WAS: maxLength={100} */
             value={description}
             onChange={(value) => setInput({ ...input, description: value })}
           />
@@ -97,7 +97,7 @@ const InputDisplay = (props) => {
           </Box>
           <Input
             fluid
-            maxLength={500} /* NOVA EDIT: ORIGINAL 100 */
+            maxLength={500} /* @mod WAS: maxLength={100} */
             value={comments}
             onChange={(value) => setInput({ ...input, comments: value })}
           />

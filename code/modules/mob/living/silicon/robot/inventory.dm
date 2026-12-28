@@ -156,5 +156,5 @@
 	for(var/mob/dead/observe as anything in observers)
 		if(!observe.client || observe.client.eye != src)
 			LAZYREMOVE(observers, observe)
-			continue // APHELION EDIT ADDITION - They stopped watching, keep our modules off their screen
+			continue // @mod ADDITION - They stopped watching, keep our modules off their screen
 		observe.client.screen += item_module

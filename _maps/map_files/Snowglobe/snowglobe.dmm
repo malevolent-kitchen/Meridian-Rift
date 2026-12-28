@@ -28056,7 +28056,7 @@
 	anchored = 1;
 	base_icon_state = "projector";
 	dir = 8;
-	icon = 'modular_nova/modules/wargame_projectors/icons/projectors_and_holograms.dmi';
+	icon = 'modular/modules/wargame_projectors/icons/projectors_and_holograms.dmi';
 	icon_state = "projector";
 	name = "hologram emitter";
 	pixel_x = 1;
@@ -28076,7 +28076,7 @@
 	base_icon_state = "planet";
 	color = "#a6ffed";
 	desc = null;
-	icon = 'modular_nova/modules/wargame_projectors/icons/projectors_and_holograms.dmi';
+	icon = 'modular/modules/wargame_projectors/icons/projectors_and_holograms.dmi';
 	icon_state = "planet";
 	name = "hologram";
 	pixel_x = -1;

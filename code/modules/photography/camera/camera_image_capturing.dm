@@ -1,5 +1,5 @@
 /obj/effect/appearance_clone
-/obj/effect/appearance_clone/lighting // APHELION EDIT ADDITION - Identifies the turf lighting mask among the sorted clones.
+/obj/effect/appearance_clone/lighting // @mod ADDITION - Identifies the turf lighting mask among the sorted clones.
 
 /obj/effect/appearance_clone/New(loc, atom/our_atom) //Intentionally not Initialize(), to make sure the clone assumes the intended appearance in time for the camera getFlatIcon.
 	if(!istype(our_atom))
@@ -15,8 +15,8 @@
 
 #define PHYSICAL_POSITION(atom) ((atom.y * ICON_SIZE_Y) + (atom.pixel_y))
 
-/obj/item/camera/proc/camera_get_icon(list/turfs, turf/center, datum/turf_reservation/clone_area, yield_while_cloning = FALSE) // APHELION EDIT CHANGE - BUG_REPORTING - bug reports' in-game captures clone a whole view, more than a tick's work. ORIGINAL: /obj/item/camera/proc/camera_get_icon(list/turfs, turf/center, datum/turf_reservation/clone_area)
-	PROTECTED_PROC(TRUE) // APHELION EDIT CHANGE - BUG_REPORTING - bug reports' in-game capture camera renders a reporter's view with it. ORIGINAL: PRIVATE_PROC(TRUE)
+/obj/item/camera/proc/camera_get_icon(list/turfs, turf/center, datum/turf_reservation/clone_area, yield_while_cloning = FALSE) // @mod WAS - BUG_REPORTING - bug reports' in-game captures clone a whole view, more than a tick's work.: /obj/item/camera/proc/camera_get_icon(list/turfs, turf/center, datum/turf_reservation/clone_area)
+	PROTECTED_PROC(TRUE) // @mod WAS - BUG_REPORTING - bug reports' in-game capture camera renders a reporter's view with it.: PRIVATE_PROC(TRUE)
 
 	var/list/atoms = list()
 	var/list/lighting = list()
@@ -41,7 +41,7 @@
 		if(T.loc.icon_state)
 			atoms += new /obj/effect/appearance_clone(newT, T.loc)
 		if(T.lighting_object)
-			var/obj/effect/appearance_clone/lighting/lighting_overlay = new(newT) // APHELION EDIT CHANGE - ORIGINAL: var/obj/effect/appearance_clone/lighting_overlay = new(newT)
+			var/obj/effect/appearance_clone/lighting/lighting_overlay = new(newT) // @mod WAS: var/obj/effect/appearance_clone/lighting_overlay = new(newT)
 			lighting_overlay.appearance = T.lighting_object.appearance
 			lighting_overlay.underlays += backdrop
 			lighting_overlay.blend_mode = BLEND_MULTIPLY
@@ -52,10 +52,10 @@
 					atoms += new /obj/effect/appearance_clone(newT, found_atom)
 			else if(!found_atom.invisibility || (see_ghosts && isobserver(found_atom)))
 				atoms += new /obj/effect/appearance_clone(newT, found_atom)
-		// APHELION EDIT ADDITION START - BUG_REPORTING - bug reports' in-game captures yield between turfs, photos keep cloning in one go
+		// @mod ADDITION START - BUG_REPORTING - bug reports' in-game captures yield between turfs, photos keep cloning in one go
 		if(yield_while_cloning)
 			CHECK_TICK
-		// APHELION EDIT ADDITION END - BUG_REPORTING
+		// @mod ADDITION END - BUG_REPORTING
 	skip_normal = TRUE
 	wipe_atoms = TRUE
 	center = locate(cloned_center_x, cloned_center_y, bottom_left.z)
@@ -124,7 +124,10 @@
 	else
 		for(var/X in sorted) //these are clones
 			var/obj/effect/appearance_clone/clone = X
-			// APHELION EDIT CHANGE START - ORIGINAL: var/icon/img = getFlatIcon(clone, no_anim = TRUE)
+			/* // @mod REMOVAL START
+			var/icon/img = getFlatIcon(clone, no_anim = TRUE)
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START
 			var/icon/img
 			var/list/light_matrix = istype(clone, /obj/effect/appearance_clone/lighting) ? clone.color : null
 			if(islist(light_matrix))
@@ -133,7 +136,7 @@
 				img.MapColors(arglist(light_matrix))
 			else
 				img = getFlatIcon(clone, no_anim = TRUE)
-			// APHELION EDIT CHANGE END
+			// @mod ADDITION END
 			if(!img)
 				CHECK_TICK
 				continue
@@ -149,10 +152,10 @@
 					var/base_w = img.Width()
 					var/base_h = img.Height()
 					// scale_x can be negative
-					/* APHELION EDIT REMOVAL START
+					/* // @mod REMOVAL START
 					img.Scale(base_w * abs(decompose.scale_x), base_h * decompose.scale_y)
-					*/ // APHELION EDIT REMOVAL END
-					// APHELION EDIT ADDITION START
+					*/ // @mod REMOVAL END
+					// @mod ADDITION START
 					var/scaled_width = base_w * abs(decompose.scale_x)
 					var/scaled_height = base_h * decompose.scale_y
 					// A sprite that shrinks below one pixel on either axis has nothing to draw.
@@ -160,7 +163,7 @@
 						CHECK_TICK
 						continue
 					img.Scale(scaled_width, scaled_height)
-					// APHELION EDIT ADDITION END
+					// @mod ADDITION END
 					if(decompose.scale_x < 0)
 						img.Flip(EAST)
 					xo -= base_w * (decompose.scale_x - sign(decompose.scale_x)) / 2 * sign(decompose.scale_x)

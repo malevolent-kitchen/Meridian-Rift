@@ -23,6 +23,15 @@ import sys
 import warnings
 from pathlib import Path
 
+# @mod ADDITION START - Read directives outside DM comments and strings.
+if __package__:
+    from .hooks.dm_directives import directives
+else:
+    # A portable Python from another checkout has that checkout's tools in its ._pth.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from hooks.dm_directives import directives
+# @mod ADDITION END
+
 # The time macros, so we can use them in JSON files
 TIMING_SUBS = [
     (re.compile(r'\bHOURS\b'),   '*36000'),
@@ -62,12 +71,15 @@ def parse_defines(repo_root: Path) -> dict:
 
     pending: list[tuple[str, str]] = []
     seen_names: set[str] = set(defines)
-    dm_files = sorted(f for d in (repo_root / 'code', repo_root / 'modular_nova') if d.is_dir() for f in d.rglob('*.dm')) # NOVA EDIT CHANGE - ORIGINAL:  defines_dir = repo_root / 'code'
-    for fpath in dm_files: # NOVA EDIT CHANGE - ORIGINAL: for fpath in sorted(defines_dir.rglob('*.dm')):
-        for line in fpath.read_text(encoding='utf-8', errors='ignore').splitlines():
-            line = line.strip()
-            if not line.startswith('#define '):
-                continue
+    dm_files = sorted(f for d in (repo_root / 'code', repo_root / 'modular') if d.is_dir() for f in d.rglob('*.dm')) # @mod WAS: defines_dir = repo_root / 'code'
+    for fpath in dm_files: # @mod WAS: for fpath in sorted(defines_dir.rglob('*.dm')):
+        # @mod REMOVAL START
+        # for line in fpath.read_text(encoding='utf-8', errors='ignore').splitlines():
+        #     line = line.strip()
+        #     if not line.startswith('#define '):
+        #         continue
+        # @mod REMOVAL END
+        for _, line in directives(fpath.read_text(encoding='utf-8', errors='ignore'), '#define '):  # @mod ADDITION
             rest = line[len('#define '):]
             parts = rest.split(None, 1)
             if len(parts) < 2:
@@ -264,8 +276,7 @@ def main() -> int:
 
     code_dirs = [
         repo_root / 'code',
-        repo_root / 'modular_nova', # APHELION EDIT ADDITION - modular trees, now expressed via upstream's multi-directory support
-        repo_root / 'modular_aphelion', # APHELION EDIT ADDITION - our own modular tree
+        repo_root / 'modular', # @mod ADDITION - Modular behavior trees
     ]
 
     for code_dir in code_dirs:
@@ -308,7 +319,7 @@ def main() -> int:
 
             # either write or check depending on flag
             if check_mode:
-                existing = compiled_path.read_text(encoding='utf-8', newline='') if compiled_path.exists() else ''
+                existing = compiled_path.read_bytes().decode('utf-8') if compiled_path.exists() else ''  # @mod WAS - Preserve line endings on Python 3.11: existing = compiled_path.read_text(encoding='utf-8', newline='') if compiled_path.exists() else ''
                 if existing != compiled_text:
                     print(f'OUT OF DATE: {compiled_path.relative_to(repo_root)}', file=sys.stderr)
                     dirty += 1

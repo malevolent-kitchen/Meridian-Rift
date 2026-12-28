@@ -1,4 +1,4 @@
-// APHELION EDIT ADDITION START - POWER_MONITOR
+// @mod ADDITION START - POWER_MONITOR
 import { useCallback, useMemo, useState } from 'react';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
@@ -167,8 +167,8 @@ function Monitor({
     </div>
   );
 }
-// APHELION EDIT ADDITION END - POWER_MONITOR
-/* // APHELION EDIT REMOVAL START - POWER_MONITOR - The shared console and NTOS view use the same grid data.
+// @mod ADDITION END - POWER_MONITOR
+/* // @mod REMOVAL START - POWER_MONITOR - The shared console and NTOS view use the same grid data.
 import { useState } from 'react';
 import {
   Box,
@@ -487,4 +487,4 @@ function AreaStatusColorBox(props: AreaStatusColorBoxProps) {
     </Tooltip>
   );
 }
-*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
+*/ // @mod REMOVAL END - POWER_MONITOR

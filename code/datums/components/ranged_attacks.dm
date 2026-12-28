@@ -86,11 +86,15 @@
 	else
 		target_zone = ran_zone()
 	casing.fire_casing(target, firer, params = null, quiet = FALSE, zone_override = target_zone, spread = 0, fired_from = firer)
-	// APHELION EDIT ADDITION START - Caseless ammunition consumes its casing during firing.
+	/* // @mod REMOVAL START
+	casing.update_appearance()
+	casing.fade_into_nothing(30 SECONDS)
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Caseless ammunition consumes its casing during firing.
 	if(!QDELETED(casing))
 		casing.update_appearance()
 		casing.fade_into_nothing(30 SECONDS)
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 	SEND_SIGNAL(parent, COMSIG_BASICMOB_POST_ATTACK_RANGED, target, modifiers)
 	return

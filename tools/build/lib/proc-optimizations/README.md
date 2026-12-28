@@ -19,7 +19,7 @@ In a separate test, the PascalCase aliases alone saved **289.5 MiB**.
 
 ## How the preprocessor changes names
 
-The [preprocessor](index.ts) reads the game code and both modular source trees. It selects procs that many types inherit. The proc, its overrides and its callers use the same alias.
+The [preprocessor](index.ts) reads the game code and the `modular/` tree. The comparison report also supports older revisions with separate modular directories. It selects procs that many types inherit. The proc, its overrides and its callers use the same alias.
 
 For example, `ui_act` becomes `UiAct`. If `GetTemperature` already exists, the preprocessor tries `GetTemperature2` for `get_temperature`. It increases the number until it finds a free name.
 
@@ -45,7 +45,7 @@ Before you approve a global proc, examine the definition, implicit members, macr
 
 A PascalCase method still costs 12 bytes per type. The [preprocessor](globals.ts) removes this entry when it moves the method to a global proc. The first argument supplies the original object.
 
-The preprocessor examines all three source trees and the unit tests. It moves a method only if all three conditions are true.
+The preprocessor examines the game code, modular features and overrides, and unit tests. It moves a method only if all three conditions are true.
 
 - The owner and definition match the [review record](reviewed.ts).
 - No type overrides the method.

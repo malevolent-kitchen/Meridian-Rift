@@ -94,7 +94,7 @@
  */
 
 ///Default NtOS PDA theme
-#define PDA_THEME_NTOS "meridian_classic" // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: #define PDA_THEME_NTOS "ntos"
+#define PDA_THEME_NTOS "meridian_classic" // @mod WAS - MERIDIAN_UI: #define PDA_THEME_NTOS "ntos"
 #define PDA_THEME_DARK_MODE "ntos_darkmode"
 #define PDA_THEME_RETRO "ntOS95"
 #define PDA_THEME_SYNTH "ntos_synth"
@@ -125,7 +125,7 @@
 #define PDA_THEME_ID_ABDUCTOR "abductor"
 
 //Defines for the names of all the themes
-#define PDA_THEME_NTOS_NAME "MeridianOS" // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: #define PDA_THEME_NTOS_NAME "NtOS"
+#define PDA_THEME_NTOS_NAME "MeridianOS" // @mod WAS - MERIDIAN_UI: #define PDA_THEME_NTOS_NAME "NtOS"
 #define PDA_THEME_DARK_MODE_NAME "NtOS Dark Mode"
 #define PDA_THEME_RETRO_NAME "Retro"
 #define PDA_THEME_SYNTH_NAME "Synth"
@@ -148,11 +148,11 @@ GLOBAL_LIST_INIT(default_pda_themes, list(
 	PDA_THEME_SYNTH_NAME = PDA_THEME_SYNTH,
 	PDA_THEME_TERMINAL_NAME = PDA_THEME_TERMINAL,
 	PDA_THEME_BIRD_NAME = PDA_THEME_BIRD,
-	// NOVA EDIT ADDITION - START
+	// @mod ADDITION START
 	PDA_THEME_CAT_NAME = PDA_THEME_CAT,
 	PDA_THEME_LIGHT_MODE_NAME = PDA_THEME_LIGHT_MODE,
 	PDA_THEME_SPOOKY_NAME = PDA_THEME_SPOOKY,
-	// NOVA EDIT ADDITION - END
+	// @mod ADDITION END
 ))
 
 ///List of PDA themes that are accessible to everyone by default.

@@ -23,7 +23,7 @@
 		icon_state = pick(random_icon_states)
 		base_icon_state = icon_state
 
-	if (mergeable_decal && isturf(loc)) // APHELION EDIT CHANGE - VINDE - ORIGINAL: if (isturf(loc))
+	if (mergeable_decal && isturf(loc)) // @mod WAS - VINDE: if (isturf(loc))
 		for (var/obj/effect/decal/cleanable/other in loc)
 			if (other != src && other.type == type && !QDELETED(other) && replace_decal(other))
 				handle_merge_decal(other)
@@ -35,11 +35,11 @@
 	if (LAZYLEN(diseases))
 		add_diseases(diseases)
 
-	// AddElement(/datum/element/beauty, beauty) // APHELION EDIT REMOVAL
-	// APHELION EDIT ADDITION START - VINDE - Neutral decals do not need area tracking on every move.
+	// AddElement(/datum/element/beauty, beauty) // @mod REMOVAL
+	// @mod ADDITION START - VINDE - Neutral decals do not need area tracking on every move.
 	if (beauty)
 		AddElement(/datum/element/beauty, beauty)
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 	var/turf/our_turf = get_turf(src)
 	if (our_turf && is_station_level(our_turf.z))

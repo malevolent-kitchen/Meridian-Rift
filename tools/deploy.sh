@@ -24,23 +24,10 @@ if [ -d ".git" ]; then
   mkdir -p $1/.git/logs
   cp -r .git/logs/* $1/.git/logs/
 fi
-# NOVA EDIT ADDITION START - Get all the .dmis and json configs from modular_nova
-mkdir -p \
-		$1/modular_nova \
-		$1/modular_nova/modules/GAGS/json_configs \
-		$1/modular_nova/modules/GAGS/nsfw/json_configs
+# @mod ADDITION START - Include modular icons, JSON configs, maps and text resources.
+find modular/ -type f \( -name '*.dmi' -o -name '*.json' -o -name '*.dmm' -o -name '*.txt' -o -path '*/sound/ambience/*.ogg' \) -exec cp --parents -t "$1" {} +
+# @mod ADDITION END
 
-find modular_nova/ -name \*.dmi -exec cp --parents {} $1 \;
-find modular_nova/modules/GAGS/json_configs -name \*.json -exec cp --parents {} $1 \;
-find modular_nova/modules/GAGS/nsfw/json_configs -name \*.json -exec cp --parents {} $1 \;
-# NOVA EDIT ADDITION END
-
-# APHELION EDIT ADDITION START - Include Aphelion runtime icon assets
-mkdir -p $1/modular_aphelion
-find modular_aphelion/ -name \*.dmi -exec cp --parents {} $1 \;
-find modular_aphelion/ -name \*.json -exec cp --parents {} $1 \;
-
-# APHELION EDIT ADDITION END
 cp tgstation.dmb tgstation.rsc $1/
 cp -r _maps/* $1/_maps/
 cp -r build/behavior_trees/* $1/build/behavior_trees/

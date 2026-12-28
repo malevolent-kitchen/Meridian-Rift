@@ -88,7 +88,7 @@ GLOBAL_PROTECT(exp_to_update)
 		"SELECT job, minutes FROM [format_table_name("role_time")] WHERE ckey = :ckey",
 		list("ckey" = ckey)
 	)
-	if(!exp_read.Execute(async = TRUE))
+	if(!SSdbcore.ExecuteForClient(src, exp_read)) // @mod WAS - LOGIN_QUERY_CLEANUP: if(!exp_read.Execute(async = TRUE))
 		qdel(exp_read)
 		return -1
 	var/list/play_records = list()
@@ -196,7 +196,7 @@ GLOBAL_PROTECT(exp_to_update)
 		list("ckey" = ckey)
 	)
 
-	if(!flags_read.Execute(async = TRUE))
+	if(!SSdbcore.ExecuteForClient(src, flags_read)) // @mod WAS - LOGIN_QUERY_CLEANUP: if(!flags_read.Execute(async = TRUE))
 		qdel(flags_read)
 		return FALSE
 

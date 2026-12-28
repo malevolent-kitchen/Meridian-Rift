@@ -408,6 +408,21 @@ SUBSYSTEM_DEF(dbcore)
 		query.Execute()
 		qdel(query)
 
+// @mod ADDITION START - LOGIN_QUERY_CLEANUP
+/// A disconnected client cannot resume to delete its query. Otherwise the caller still owns it.
+/datum/controller/subsystem/dbcore/proc/ExecuteForClient(client/requester, datum/db_query/query, warn = FALSE)
+	. = warn ? query.warn_execute() : query.Execute()
+	if(!requester)
+		qdel(query)
+
+/// Wait for the entire batch so a disconnect during the last read also releases earlier results.
+/datum/controller/subsystem/dbcore/proc/QuerySelectForClient(client/requester, list/queries)
+	QuerySelect(queries)
+	if(!requester)
+		for(var/datum/db_query/query in queries)
+			qdel(query)
+
+// @mod ADDITION END - LOGIN_QUERY_CLEANUP
 /** QuerySelect
 	Run a list of query datums in parallel, blocking until they all complete.
 	* queries - List of queries or single query datum to run.

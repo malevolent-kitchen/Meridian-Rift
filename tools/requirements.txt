@@ -11,3 +11,8 @@ mysql-connector-python==9.5.0
 
 # icon cutter
 numpy==2.3.5
+
+# @mod ADDITION START - Parse TGUI source before inserting edit comments.
+tree-sitter==0.25.2
+tree-sitter-typescript==0.23.2
+# @mod ADDITION END

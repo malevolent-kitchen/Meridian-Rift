@@ -19,7 +19,7 @@ export const MESSAGE_TYPE_UNKNOWN = 'unknown';
 
 // Internal message type
 export const MESSAGE_TYPE_INTERNAL = 'internal';
-export const MESSAGE_TYPE_STORAGE = 'internal/storage'; // APHELION EDIT ADDITION - CHAT_SETTINGS
+export const MESSAGE_TYPE_STORAGE = 'internal/storage'; // @mod ADDITION - CHAT_SETTINGS
 
 // Must match the set of defines in code/__DEFINES/chat.dm
 export const MESSAGE_TYPE_SYSTEM = 'system';
@@ -39,8 +39,8 @@ export const MESSAGE_TYPE_EVENTCHAT = 'eventchat';
 export const MESSAGE_TYPE_ADMINLOG = 'adminlog';
 export const MESSAGE_TYPE_ATTACKLOG = 'attacklog';
 export const MESSAGE_TYPE_DEBUG = 'debug';
-export const MESSAGE_TYPE_MENTOR = 'mentor'; // NOVA EDIT ADDITION
-export const MESSAGE_TYPE_SUBTLE = 'subtle'; // NOVA EDIT ADDITION
+export const MESSAGE_TYPE_MENTOR = 'mentor'; // @mod ADDITION
+export const MESSAGE_TYPE_SUBTLE = 'subtle'; // @mod ADDITION
 
 type MessageType = {
   type: string;
@@ -67,7 +67,7 @@ export const MESSAGE_TYPES: MessageType[] = [
     type: MESSAGE_TYPE_LOCALCHAT,
     name: 'Local',
     description: 'In-character local messages (say, emote, etc)',
-    selector: '.say, .emote, .looc',
+    selector: '.say, .emote, .looc', // @mod WAS: selector: '.say, .emote',
   },
   {
     type: MESSAGE_TYPE_RADIO,
@@ -106,7 +106,7 @@ export const MESSAGE_TYPES: MessageType[] = [
     type: MESSAGE_TYPE_OOC,
     name: 'OOC',
     description: 'The bluewall of global OOC messages',
-    selector: '.ooc, .adminooc, .adminobserverooc, .oocplain, .looc, .rlooc',
+    selector: '.ooc, .adminooc, .adminobserverooc, .oocplain, .looc, .rlooc', // @mod WAS: selector: '.ooc, .adminooc, .adminobserverooc, .oocplain',
   },
   {
     type: MESSAGE_TYPE_ADMINPM,
@@ -118,15 +118,22 @@ export const MESSAGE_TYPES: MessageType[] = [
     type: MESSAGE_TYPE_COMBAT,
     name: 'Combat Log',
     description: 'Urist McTraitor has stabbed you with a knife!',
+    /* // @mod REMOVAL START - The restyled attack lines count as combat
+    selector: '.danger',
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     selector:
-      '.danger, .attack_self, .attack_self_major, .attack_other, .attack_blocked, .attack_blocked_major', // APHELION EDIT CHANGE - The restyled attack lines count as combat - ORIGINAL: selector: '.danger',
+      '.danger, .attack_self, .attack_self_major, .attack_other, .attack_blocked, .attack_blocked_major',
+    // @mod ADDITION END
   },
-  { // NOVA EDIT ADDITION START
+  // @mod ADDITION START
+  {
     type: MESSAGE_TYPE_SUBTLE,
     name: 'Subtle',
     description: 'Subtle and Subtler actions.',
     selector: '.subtle, .subtler',
-  }, // NOVA EDIT ADDITION END
+  },
+  // @mod ADDITION END
   {
     type: MESSAGE_TYPE_UNKNOWN,
     name: 'Unsorted',
@@ -172,10 +179,12 @@ export const MESSAGE_TYPES: MessageType[] = [
     description: 'DEBUG: SSPlanets subsystem Recover().',
     admin: true,
   },
-  { // NOVA EDIT ADDITION START
+  // @mod ADDITION START
+  {
     type: MESSAGE_TYPE_MENTOR,
     name: 'Mentor Log',
     description: 'Mentor PMs and other mentor things.',
     selector: '.mentor, .mentornotice',
-  },// NOVA EDIT ADDITION END
+  },
+  // @mod ADDITION END
 ];

@@ -59,7 +59,7 @@
 
 	if(icon_state == "water" && check_holidays(APRIL_FOOLS))
 		icon_state = "water_fools"
-		icon = 'icons/obj/medical/chemical_tanks.dmi' // NOVA EDIT ADDITION - undoes override
+		icon = 'icons/obj/medical/chemical_tanks.dmi' // @mod ADDITION - undoes override
 	if(climbable)
 		AddElement(/datum/element/climbable, climb_time = 4 SECONDS, climb_stun = 4 SECONDS)
 		AddElement(/datum/element/elevation, pixel_shift = 14)
@@ -273,7 +273,7 @@
 
 	if(check_holidays(APRIL_FOOLS))
 		icon_state = "fuel_fools"
-		icon = 'icons/obj/medical/chemical_tanks.dmi' // NOVA EDIT ADDITION - undoes override
+		icon = 'icons/obj/medical/chemical_tanks.dmi' // @mod ADDITION - undoes override
 
 /obj/structure/reagent_dispensers/fueltank/blob_act(obj/structure/blob/B)
 	boom()

@@ -4,8 +4,8 @@
 		Procedure, eat donuts."
 	auto_deadmin_role_flags = DEADMIN_POSITION_SECURITY
 	faction = FACTION_STATION
-	total_positions = 8 //Handled in /datum/controller/occupations/proc/setup_officer_positions() //NOVA EDIT: SET TO 8, WAS 5
-	spawn_positions = 8 //Handled in /datum/controller/occupations/proc/setup_officer_positions() //NOVA EDIT: SEE ABOVE
+	total_positions = 8 //Handled in /datum/controller/occupations/proc/setup_officer_positions() // @mod WAS - SET TO 8, WAS 5: total_positions = 5 //Handled in /datum/controller/occupations/proc/setup_officer_positions()
+	spawn_positions = 8 //Handled in /datum/controller/occupations/proc/setup_officer_positions() // @mod WAS - SEE ABOVE: spawn_positions = 5 //Handled in /datum/controller/occupations/proc/setup_officer_positions()
 	supervisors = "the Head of Security, and the head of your assigned department (if applicable)"
 	minimal_player_age = 7
 	exp_requirements = 300
@@ -67,24 +67,20 @@ GLOBAL_LIST_EMPTY(security_officer_distribution)
 
 /datum/job/security_officer/after_roundstart_spawn(mob/living/spawning, client/player_client)
 	. = ..()
-	//NOVA EDIT REMOVAL
-	/*
+	/* // @mod REMOVAL START
 	if(ishuman(spawning))
 		setup_department(spawning, player_client, move_to = TRUE)
-	*/
-	//NOVA EDIT END
+	*/ // @mod REMOVAL END
 
 
 /datum/job/security_officer/after_latejoin_spawn(mob/living/spawning)
 	. = ..()
-	//NOVA EDIT REMOVAL
-	/*
+	/* // @mod REMOVAL START
 	if(ishuman(spawning))
 		var/department = setup_department(spawning, spawning.client)
 		if(department)
 			announce_latejoin(spawning, department, GLOB.security_officer_distribution)
-	*/
-	//NOVA EDIT END
+	*/ // @mod REMOVAL END
 
 
 /// Returns the department this mob was assigned to, if any.

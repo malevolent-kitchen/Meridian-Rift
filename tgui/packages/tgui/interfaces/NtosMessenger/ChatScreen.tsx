@@ -32,7 +32,7 @@ type ChatScreenState = {
   message: string;
   previewingImage?: string;
   selectingPhoto: boolean;
-  subtleMode: boolean; // NOVA EDIT ADDITION
+  subtleMode: boolean; // @mod ADDITION
 };
 
 const READ_UNREADS_TIME_MS = 1000;
@@ -46,7 +46,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
     message: '',
     selectingPhoto: false,
     canSend: true,
-    subtleMode: false, // NOVA EDIT ADDITION
+    subtleMode: false, // @mod ADDITION
   };
 
   constructor(props: ChatScreenProps) {
@@ -61,7 +61,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
     this.trySetReadTimeout = this.trySetReadTimeout.bind(this);
     this.tryClearReadTimeout = this.tryClearReadTimeout.bind(this);
     this.clearUnreads = this.clearUnreads.bind(this);
-    this.handleToggleSubtle = this.handleToggleSubtle.bind(this); // NOVA EDIT ADDITION
+    this.handleToggleSubtle = this.handleToggleSubtle.bind(this); // @mod ADDITION
   }
 
   componentDidMount() {
@@ -154,7 +154,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
     act('PDA_sendMessage', {
       ref: ref,
       message: this.state.message,
-      subtle: this.state.subtleMode, // NOVA EDIT ADDITION
+      subtle: this.state.subtleMode, // @mod ADDITION
     });
 
     this.setState({ message: '', canSend: false });
@@ -164,13 +164,13 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
   handleMessageInput(val: string) {
     this.setState({ message: val });
   }
-  // NOVA EDIT ADDITION START
+  // @mod ADDITION START
   handleToggleSubtle() {
     this.setState((state) => ({
       subtleMode: !state.subtleMode,
     }));
   }
-  // NOVA EDIT ADDITION END
+  // @mod ADDITION END
 
   render() {
     const { act } = useBackend();
@@ -184,9 +184,13 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
       sendingVirus,
       unreads,
     } = this.props;
-    // NOVA EDIT CHANGE - ORIGINAL: const { message, canSend, previewingImage, selectingPhoto } = this.state;
+    /* // @mod REMOVAL START
+    const { message, canSend, previewingImage, selectingPhoto } = this.state;
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     const { message, canSend, previewingImage, selectingPhoto, subtleMode } =
       this.state;
+    // @mod ADDITION END
 
     const filteredMessages: React.JSX.Element[] = [];
 
@@ -209,7 +213,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
             everyone={message.everyone}
             photoPath={message.photo_path}
             timestamp={message.timestamp}
-            subtle={message.subtle} // NOVA EDIT ADDITION
+            subtle={message.subtle} // @mod ADDITION
             onPreviewImage={
               message.photo_path
                 ? () => this.setState({ previewingImage: message.photo_path! })
@@ -282,7 +286,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
       const buttons = canReply ? (
         <>
           <Stack.Item>{attachmentButton}</Stack.Item>
-          {/* NOVA EDIT ADDITION BEGIN */}
+          {/* @mod ADDITION START */}
           <Stack.Item>
             <Button
               tooltip="Toggle subtle mode; messages sent will be hidden from prying ghosts."
@@ -291,7 +295,7 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
               onClick={this.handleToggleSubtle}
             />
           </Stack.Item>
-          {/* NOVA EDIT ADDITION END */}
+          {/* @mod ADDITION END */}
           <Stack.Item>
             <Button
               tooltip="Send"
@@ -320,9 +324,9 @@ export class ChatScreen extends Component<ChatScreenProps, ChatScreenState> {
               </Stack.Item>
             )}
             <Stack.Item>
-              {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack fill align="center"> */}
+              {/* @mod WAS - responsive controls: <Stack fill align="center"> */}
               <Stack fill align="center" className="MeridianControlRow">
-                {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack.Item grow> */}
+                {/* @mod WAS - responsive controls: <Stack.Item grow> */}
                 <Stack.Item grow className="MeridianControlRow__fill">
                   <Input
                     placeholder={`Send message to ${recipient.name}...`}
@@ -420,12 +424,15 @@ type ChatMessageProps = {
   timestamp: string;
   photoPath?: string;
   onPreviewImage?: () => void;
-  subtle: BooleanLike; // NOVA EDIT ADDITION
+  subtle: BooleanLike; // @mod ADDITION
 };
 
 const ChatMessage = (props: ChatMessageProps) => {
-  // NOVA EDIT CHANGE START - ORIGINAL: const { message, everyone, outgoing, photoPath, timestamp, onPreviewImage } =
-  // props
+  /* // @mod REMOVAL START
+  const { message, everyone, outgoing, photoPath, timestamp, onPreviewImage } =
+    props;
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
   const {
     message,
     everyone,
@@ -435,14 +442,17 @@ const ChatMessage = (props: ChatMessageProps) => {
     onPreviewImage,
     subtle,
   } = props;
-  // NOVA EDIT CHANGE END
+  // @mod ADDITION END
 
   const messageHTML = {
     __html: `${message}`,
   };
 
   return (
-    // NOVA EDIT CHANGE START - ORIGINAL: <Box className={`NtosChatMessage${outgoing ? '_outgoing' : ''}`}>
+    /* // @mod REMOVAL START
+    <Box className={`NtosChatMessage${outgoing ? '_outgoing' : ''}`}>
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     <Box
       className={`NtosChatMessage${
         subtle
@@ -454,7 +464,7 @@ const ChatMessage = (props: ChatMessageProps) => {
             : ''
       }`}
     >
-      {/* NOVA EDIT CHANGE END */}
+      {/* @mod ADDITION END */}
       <Box className="NtosChatMessage__content">
         <Box as="span" dangerouslySetInnerHTML={messageHTML} />
         <Tooltip content={timestamp} position={outgoing ? 'left' : 'right'}>

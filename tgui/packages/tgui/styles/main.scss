@@ -15,9 +15,9 @@
 @include meta.load-css('~tgui-core/styles/all-atomic.scss');
 @include meta.load-css('~tgui-core/styles/all-themes.scss');
 
-// APHELION EDIT ADDITION START - MERIDIAN_UI
+// @mod ADDITION START - MERIDIAN_UI
 @include meta.load-css('./meridianos');
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 // Interfaces
 @include meta.load-css('./interfaces/Accounting.scss');
 @include meta.load-css('./interfaces/AlertModal.scss');
@@ -25,11 +25,11 @@
 @include meta.load-css('./interfaces/CrewManifest.scss');
 @include meta.load-css(
   './interfaces/CustomSpriteEditor.scss'
-); // APHELION EDIT ADDITION
+); // @mod ADDITION
 @include meta.load-css(
   './interfaces/CustomSpriteMirror.scss'
-); // APHELION EDIT ADDITION
-@include meta.load-css('./interfaces/Graffiti.scss'); // APHELION EDIT ADDITION
+); // @mod ADDITION
+@include meta.load-css('./interfaces/Graffiti.scss'); // @mod ADDITION
 @include meta.load-css('./interfaces/Emojipedia.scss');
 @include meta.load-css('./interfaces/ExperimentConfigure.scss');
 @include meta.load-css('./interfaces/Fabricator.scss');
@@ -48,13 +48,13 @@
 @include meta.load-css('./interfaces/Orbit.scss');
 @include meta.load-css('./interfaces/Paper.scss');
 @include meta.load-css('./interfaces/PlantAnalyzer.scss');
-/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+/* // @mod REMOVAL START - MERIDIAN_UI
 @include meta.load-css('./interfaces/PreferencesMenu.scss');
-*/ // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START - MERIDIAN_UI
+*/ // @mod REMOVAL END
+// @mod ADDITION START - MERIDIAN_UI
 @include meta.load-css('./meridianos/preferences.scss');
-// APHELION EDIT ADDITION END
-@include meta.load-css('./interfaces/PowerMonitor.scss'); // APHELION EDIT ADDITION - POWER_MONITOR
+// @mod ADDITION END
+@include meta.load-css('./interfaces/PowerMonitor.scss'); // @mod ADDITION - POWER_MONITOR
 @include meta.load-css('./interfaces/RequestManager.scss');
 @include meta.load-css('./interfaces/Roulette.scss');
 @include meta.load-css('./interfaces/Safe.scss');
@@ -69,34 +69,34 @@
 @include meta.load-css('./interfaces/AnomalyTower.scss');
 @include meta.load-css('./interfaces/CivCargoHoldTerminal.scss');
 @include meta.load-css('./interfaces/EventLogger.scss');
-// NOVA EDIT ADDITION START
+// @mod ADDITION START
 @include meta.load-css('./interfaces/JobsAltTitles.scss');
 @include meta.load-css('./interfaces/JobSelection.scss');
 @include meta.load-css('./interfaces/ClockworkResearch.scss');
 @include meta.load-css('./interfaces/ClockworkSlab.scss');
 @include meta.load-css('./interfaces/LimbsPage.scss');
 @include meta.load-css('./themes/clockwork.scss');
-// NOVA EDIT ADDITION END
+// @mod ADDITION END
 
 // Layouts
 @include meta.load-css('./layouts/Layout.scss');
 @include meta.load-css('./layouts/NtosHeader.scss');
 @include meta.load-css('./layouts/NtosWindow.scss');
-/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+/* // @mod REMOVAL START - MERIDIAN_UI
 @include meta.load-css('./layouts/TitleBar.scss');
-*/ // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START - MERIDIAN_UI
+*/ // @mod REMOVAL END
+// @mod ADDITION START - MERIDIAN_UI
 @include meta.load-css('./meridianos/titlebar.scss');
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 @include meta.load-css('./layouts/Window.scss');
-@include meta.load-css('./layouts/IconResourceNotice.scss'); // APHELION EDIT ADDITION - ICON_MAP - tg #98320
+@include meta.load-css('./layouts/IconResourceNotice.scss'); // @mod ADDITION - ICON_MAP - tg #98320
 
 @include meta.load-css('~highlight.js/scss/a11y-dark.scss');
 
 // NT Theme
 // Keep the legacy watermark on specialty themes only. MeridianOS owns its data
 // plane and intentionally avoids a full-content texture.
-// APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: .Layout__content {
+// @mod WAS - MERIDIAN_UI: .Layout__content {
 :root:not(.theme-console) .Layout__content {
   background-image: url('tgui-core/assets/bg-nanotrasen.svg');
   background-size: 70% 70%;

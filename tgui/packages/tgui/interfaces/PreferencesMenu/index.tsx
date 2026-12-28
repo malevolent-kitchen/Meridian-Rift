@@ -1,4 +1,4 @@
-import { useSetAtom } from 'jotai'; // APHELION EDIT ADDITION - Drawn character preview
+import { useSetAtom } from 'jotai'; // @mod ADDITION - Drawn character preview
 import { Suspense, useEffect, useState } from 'react';
 import { exhaustiveCheck } from 'tgui-core/exhaustive';
 import { fetchRetry } from 'tgui-core/http';
@@ -9,9 +9,9 @@ import { Window } from '../../layouts';
 import { logger } from '../../logging';
 import { LoadingScreen } from '../common/LoadingScreen';
 import { CharacterPreferenceWindow } from './CharacterPreferences';
-import { previewLightsOffAtom } from './CharacterPreferences/CharacterPreview/lights'; // APHELION EDIT ADDITION - Preview lights
-import { useRoomTheme } from './CharacterPreferences/MarkingsRoom/Room'; // APHELION EDIT ADDITION - MERIDIAN_UI
-import { previewTurnAtom } from './CharacterPreferences/CharacterPreview/turn'; // APHELION EDIT ADDITION - Drawn character preview
+import { previewLightsOffAtom } from './CharacterPreferences/CharacterPreview/lights'; // @mod ADDITION - Preview lights
+import { useRoomTheme } from './CharacterPreferences/MarkingsRoom/Room'; // @mod ADDITION - MERIDIAN_UI
+import { previewTurnAtom } from './CharacterPreferences/CharacterPreview/turn'; // @mod ADDITION - Drawn character preview
 import { GamePreferenceWindow } from './GamePreferences';
 import {
   GamePreferencesSelectedPage,
@@ -21,18 +21,18 @@ import {
 } from './types';
 import { RandomToggleState } from './useRandomToggleState';
 import { ServerPrefs } from './useServerPrefs';
-// NOVA EDIT ADDITION START
+// @mod ADDITION START
 import type { AugmentsTab } from './CharacterPreferences/LimbsPage';
 
 // Window dimensions per state
 const WINDOW_WIDTH_DEFAULT = 920;
-const WINDOW_HEIGHT_DEFAULT  = 820;
+const WINDOW_HEIGHT_DEFAULT = 820;
 const WINDOW_HEIGHT_MARKINGS_BODYPARTS = 980; // taller to fit three-column markings layout
-// NOVA EDIT ADDITION END
-const WINDOW_HEIGHT_SPECIES = 860; // APHELION EDIT ADDITION - Species page: two whole rows of its roster, in every theme, under the chamber.
+// @mod ADDITION END
+const WINDOW_HEIGHT_SPECIES = 860; // @mod ADDITION - Species page: two whole rows of its roster, in every theme, under the chamber.
 
 export function PreferencesMenu(props) {
-  // NOVA EDIT ADDITION START
+  // @mod ADDITION START
   const [augmentsTab, setAugmentsTab] = useState<AugmentsTab | null>(null);
   const [speciesShown, setSpeciesShown] = useState(false);
   // Drawn character preview: tgui keeps a closed window's page for the next, so the
@@ -55,13 +55,21 @@ export function PreferencesMenu(props) {
       : speciesShown
         ? WINDOW_HEIGHT_SPECIES
         : WINDOW_HEIGHT_DEFAULT) + frameHeight;
-  // NOVA EDIT ADDITION END
+  // @mod ADDITION END
   return (
-    <Window width={WINDOW_WIDTH} height={height} /* NOVA EDIT CHANGE - ORIGINAL: <Window width={920} height={770}> */>
+    // @mod WAS: <Window width={920} height={770}>
+    <Window width={WINDOW_WIDTH} height={height}>
       <Window.Content>
         <Suspense fallback={<LoadingScreen />}>
-          <PrefsWindowInner onAugmentsTabChange={setAugmentsTab} onSpeciesPageShown={setSpeciesShown} /* NOVA EDIT CHANGE - ORIGINAL: <PrefsWindowInner /> */ // APHELION EDIT CHANGE - Species page - ORIGINAL: <PrefsWindowInner onAugmentsTabChange={setAugmentsTab} /* NOVA EDIT CHANGE - ORIGINAL: <PrefsWindowInner /> *//>
+          {/* @mod REMOVAL START - Species page
+          <PrefsWindowInner />
+          @mod REMOVAL END */}
+          {/* @mod ADDITION START */}
+          <PrefsWindowInner
+            onAugmentsTabChange={setAugmentsTab}
+            onSpeciesPageShown={setSpeciesShown}
           />
+          {/* @mod ADDITION END */}
         </Suspense>
       </Window.Content>
     </Window>
@@ -69,13 +77,13 @@ export function PreferencesMenu(props) {
 }
 
 /** We're abstracting this by one level to use Suspense */
-//function PrefsWindowInner(props) { // NOVA EDIT REMOVAL
-// NOVA EDIT ADDITION START
+//function PrefsWindowInner(props) { // @mod REMOVAL
+// @mod ADDITION START
 function PrefsWindowInner(props: {
-  onAugmentsTabChange: (tab: AugmentsTab | null) => void; // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: onAugmentsTabChange: (tab: AugmentsTab) => void;
+  onAugmentsTabChange: (tab: AugmentsTab | null) => void; // MERIDIAN_UI also accepts null here.
   onSpeciesPageShown: (shown: boolean) => void;
 }) {
-// NOVA EDIT ADDITION END
+  // @mod ADDITION END
   const { data } = useBackend<PreferencesMenuData>();
   const { window } = data;
 
@@ -97,8 +105,17 @@ function PrefsWindowInner(props: {
   let title;
   switch (window) {
     case PrefsWindow.Character:
-      content = <CharacterPreferenceWindow onAugmentsTabChange={props.onAugmentsTabChange} onSpeciesPageShown={props.onSpeciesPageShown} /* NOVA EDIT CHANGE - ORIGINAL: content = <CharacterPreferenceWindow />; */ // APHELION EDIT CHANGE - Species page - ORIGINAL: content = <CharacterPreferenceWindow onAugmentsTabChange={props.onAugmentsTabChange} /* NOVA EDIT CHANGE - ORIGINAL: content = <CharacterPreferenceWindow />; */ />
-      />
+      /* // @mod REMOVAL START - Species page
+      content = <CharacterPreferenceWindow />;
+      */ // @mod REMOVAL END
+      // @mod ADDITION START
+      content = (
+        <CharacterPreferenceWindow
+          onAugmentsTabChange={props.onAugmentsTabChange}
+          onSpeciesPageShown={props.onSpeciesPageShown}
+        />
+      );
+      // @mod ADDITION END
       title = 'Character Preferences';
       break;
     case PrefsWindow.Game:

@@ -4,13 +4,13 @@
 @include meta.load-css('~tgui-core/styles/base.scss');
 @include meta.load-css('~tgui-core/styles/colors.scss');
 @include meta.load-css('~tgui-core/styles/vars-components.scss');
-@include meta.load-css('~tgui-core/styles/components/Floating.scss'); // APHELION EDIT ADDITION
+@include meta.load-css('~tgui-core/styles/components/Floating.scss'); // @mod ADDITION
 @include meta.load-css('~tgui-core/styles/components/Tooltip.scss');
-@include meta.load-css('./meridianos/meridian.scss'); // APHELION EDIT ADDITION - MERIDIAN_UI
+@include meta.load-css('./meridianos/meridian.scss'); // @mod ADDITION - MERIDIAN_UI
 
 .Tooltip {
-  //font-family: 'Pixellari', monospace; // APHELION EDIT REMOVAL
-  font-family: 'Fixedsys', monospace; // APHELION EDIT ADDITION
+  //font-family: 'Pixellari', monospace; // @mod REMOVAL
+  font-family: 'Fixedsys', monospace; // @mod ADDITION
 }
 
 .Floating {
@@ -33,10 +33,10 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
-  // APHELION EDIT ADDITION START - LOBBY_MENU_REWORK
+  // @mod ADDITION START - LOBBY_MENU_REWORK
   text-align: center;
   cursor: default;
-  // APHELION EDIT ADDITION END
+  // @mod ADDITION END
   background: var(--lobby-bg, #000) !important;
   background-color: var(--lobby-bg, #000) !important;
 }
@@ -46,18 +46,18 @@ body,
 }
 
 img {
-  border-style: none; // APHELION EDIT CHANGE - LOBBY_MENU_REWORK - ORIGINAL: image-rendering: pixelated;
+  border-style: none; // @mod WAS - LOBBY_MENU_REWORK: image-rendering: pixelated;
 }
 
 .lobby {
   position: relative;
   width: 100%;
   height: 100%;
-  /* // APHELION EDIT REMOVAL START - LOBBY_MENU_REWORK
+  /* // @mod REMOVAL START - LOBBY_MENU_REWORK
   image-rendering: pixelated;
   background-color: #000;
   background-repeat: no-repeat;
-  */ // APHELION EDIT REMOVAL END
+  */ // @mod REMOVAL END
 
   &--transparent {
     background: transparent !important;

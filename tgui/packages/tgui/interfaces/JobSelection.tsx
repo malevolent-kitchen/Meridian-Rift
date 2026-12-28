@@ -38,7 +38,7 @@ type Data = {
   disable_jobs_for_non_observers: BooleanLike;
   priority: BooleanLike;
   round_duration: string;
-  alert_level: { name: string; color: string }; // NOVA EDIT ADDITION - Alert level on jobs menu
+  alert_level: { name: string; color: string }; // @mod ADDITION - Alert level on jobs menu
 };
 
 type JobEntryProps = {
@@ -54,7 +54,7 @@ function JobEntry(props: JobEntryProps) {
 
   return (
     <Button
-      className="JobSelection__job" // APHELION EDIT ADDITION
+      className="JobSelection__job" // @mod ADDITION
       fluid
       style={{
         // Try not to think too hard about this one.
@@ -118,9 +118,11 @@ function DepartmentEntry(props: DepartmentEntryProps) {
   const { act } = useBackend<Data>();
 
   return (
-    <Box className="JobSelection__department" minWidth="30%"> {/* APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: <Box minWidth="30%"> */}
+    // @mod WAS - MERIDIAN_UI: <Box minWidth="30%">
+    <Box className="JobSelection__department" minWidth="30%">
+      {' ' /* @mod ADDITION */}
       <StyleableSection
-        /* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+        /* // @mod REMOVAL START - MERIDIAN_UI
         title={
           <>
             {name}
@@ -139,15 +141,15 @@ function DepartmentEntry(props: DepartmentEntryProps) {
             </span>
           </>
         }
-        */ // APHELION EDIT REMOVAL END
-        /* APHELION EDIT ADDITION START - MERIDIAN_UI */
+        */ // @mod REMOVAL END
+        /* @mod ADDITION START - MERIDIAN_UI */
         title={name}
         titleSubtext={`${department.open_slots} ${
           department.open_slots === 1 ? 'slot' : 'slots'
         } available`}
-        /* APHELION EDIT ADDITION END */
+        /* @mod ADDITION END */
         style={{
-          color: Color.fromHex(department.color).darken(60).toString(), // APHELION EDIT ADDITION
+          color: Color.fromHex(department.color).darken(60).toString(), // @mod ADDITION
           backgroundColor: department.color,
           marginBottom: '1em',
           breakInside: 'avoid-column',
@@ -196,10 +198,10 @@ export function JobSelection(props) {
   const { shuttle_status, round_duration } = data;
 
   return (
+    // @mod WAS - Expand UI for available jobs: <Window width={1012} height={shuttle_status ? 690 : 666 /* Hahahahahaha */}>
     <Window width={1012} height={shuttle_status ? 916 : 900 /* Hahahahahaha */}>
-      {/* NOVA EDIT CHANGE above - Expand UI for available jobs - ORIGINAL: height={shuttle_status ? 690 : 666 */}
       <Window.Content>
-        {/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+        {/* // @mod REMOVAL START - MERIDIAN_UI
         <Section
           buttons={
             <Button
@@ -214,13 +216,6 @@ export function JobSelection(props) {
           title={
             <>
               {shuttle_status && <NoticeBox info>{shuttle_status}</NoticeBox>}
-              {
-                // NOVA EDIT ADDITION START - Alert level on jobs menu
-                <NoticeBox color={data.alert_level.color}>
-                  The current alert level is: {data.alert_level.name}
-                </NoticeBox>
-                // NOVA EDIT ADDITION END
-              }
               <Box as="span" color="label">
                 It is currently {round_duration} into the shift.
               </Box>
@@ -233,8 +228,8 @@ export function JobSelection(props) {
             ))}
           </Box>
         </Section>
-        // APHELION EDIT REMOVAL END */}
-        {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+        // @mod REMOVAL END */}
+        {/* @mod ADDITION START - MERIDIAN_UI */}
         <Stack className="JobSelection" fill vertical>
           <Stack.Item shrink={0}>
             <Box as="header" className="JobSelection__status">
@@ -246,7 +241,7 @@ export function JobSelection(props) {
                     </NoticeBox>
                   </Stack.Item>
                 )}
-                {/* NOVA EDIT ADDITION START - Alert level on jobs menu */}
+                {/* Alert level on jobs menu */}
                 <Stack.Item>
                   <NoticeBox
                     className="JobSelection__alert"
@@ -255,7 +250,6 @@ export function JobSelection(props) {
                     The current alert level is: {data.alert_level.name}
                   </NoticeBox>
                 </Stack.Item>
-                {/* NOVA EDIT ADDITION END */}
                 <Stack.Item>
                   <Stack
                     className="JobSelection__statusActions"
@@ -294,7 +288,7 @@ export function JobSelection(props) {
             </Section>
           </Stack.Item>
         </Stack>
-        {/* APHELION EDIT ADDITION END */}
+        {/* @mod ADDITION END */}
       </Window.Content>
     </Window>
   );

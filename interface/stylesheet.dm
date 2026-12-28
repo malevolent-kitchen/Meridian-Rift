@@ -157,7 +157,7 @@ h1.alert, h2.alert		{color: #000000;}
 .upside_down			{display: inline; -moz-transform: scale(-1, -1); -webkit-transform: scale(-1, -1); -o-transform: scale(-1, -1); -ms-transform: scale(-1, -1); transform: scale(-1, -1);}
 .mansus 				{color: #0b8000;}
 .cyan					{color: #bde0dc;}
-// NOVA EDIT ADDITION BEGIN
+// @mod ADDITION START
 .velvet					{color: #660015; 	font-weight: bold;}
 .hexnut 				{color: #0099ff;	font-weight: bold;}
 .glossy					{color: #9b6000;	font-weight: bold;}
@@ -172,5 +172,5 @@ h1.alert, h2.alert		{color: #000000;}
 .yellow {color: #c7b72c;}
 .cyan_nova {color: #0ea1e6;}
 .horizonblue {color: #7ca2b8;}
-// NOVA EDIT ADDITION END
+// @mod ADDITION END
 </style>"}

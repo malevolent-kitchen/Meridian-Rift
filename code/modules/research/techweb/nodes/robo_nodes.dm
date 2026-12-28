@@ -68,7 +68,7 @@
 	description = "Delving into sophisticated AI directives, with hopes that they won't lead to humanity's extinction."
 	prerequisite_nodes = list(/datum/techweb_node/ai)
 	unlocked_designs = list(
-		/datum/design/ai_uplink_upload, // NOVA EDIT ADDITION
+		/datum/design/ai_uplink_upload, // @mod ADDITION
 		/datum/design/ai_power_transfer,
 		/datum/design/board/antimov_module,
 		/datum/design/board/asimovpp_module,

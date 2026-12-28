@@ -16,7 +16,7 @@
 	. = ..()
 	ADD_TRAIT(src, TRAIT_NO_SPEED_POTION, INNATE_TRAIT)
 	AddComponent(/datum/component/hat_stabilizer, loose_hat = TRUE)
-	// AddElement(/datum/element/equipment_bodypart_texture, BODY_ZONE_HEAD, /datum/bodypart_texture/mesh/space) // APHELION EDIT REMOVAL - MOD suits already have their own bespoke masking system
+	// AddElement(/datum/element/equipment_bodypart_texture, BODY_ZONE_HEAD, /datum/bodypart_texture/mesh/space) // @mod REMOVAL - MOD suits already have their own bespoke masking system
 
 /obj/item/clothing/suit/mod
 	name = "\improper MOD chestplate"
@@ -41,7 +41,7 @@
 /obj/item/clothing/suit/mod/Initialize(mapload)
 	. = ..()
 	ADD_TRAIT(src, TRAIT_NO_SPEED_POTION, INNATE_TRAIT)
-	// AddElement(/datum/element/equipment_bodypart_texture, BODY_ZONE_CHEST, /datum/bodypart_texture/mesh/space) // APHELION EDIT REMOVAL - MOD suits already have their own bespoke masking system
+	// AddElement(/datum/element/equipment_bodypart_texture, BODY_ZONE_CHEST, /datum/bodypart_texture/mesh/space) // @mod REMOVAL - MOD suits already have their own bespoke masking system
 
 /**
  *	This proc handles icon building for Ceruleans wearing modsuits.

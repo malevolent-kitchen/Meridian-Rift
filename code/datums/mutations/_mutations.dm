@@ -121,10 +121,10 @@
 /datum/mutation/proc/on_acquiring(mob/living/carbon/human/acquirer)
 	if(!istype(acquirer) || acquirer.stat == DEAD || (src in acquirer.dna.mutations))
 		return FALSE
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	if(acquirer.has_borer())
 		to_chat(acquirer, span_warning("Something inside holds dearly to your humanity!"))
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	if(LAZYLEN(species_allowed) && !LAZYFIND(species_allowed, acquirer.dna.species.id))
 		return FALSE
 	if(health_req && acquirer.health < health_req)

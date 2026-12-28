@@ -4,9 +4,9 @@ import { reviewed } from './reviewed';
 
 const slot = '/atom/proc/get_material_slots()\n\treturn material_slots?.Copy()\n';
 const call = '/obj/read()\n\treturn get_material_slots()\n';
-const dme = '#include "code\\base.dm"\n#include "modular_nova\\other.dm"\n';
+const dme = '#include "code\\base.dm"\n#include "modular\\modules\\example\\code\\other.dm"\n';
 const base = 'code/base.dm';
-const other = 'modular_nova/other.dm';
+const other = 'modular/modules/example/code/other.dm';
 const stagedBase = 'artifacts/proc-optimizations/' + base;
 const stagedOther = 'artifacts/proc-optimizations/' + other;
 
@@ -182,7 +182,7 @@ test('the unit test index keeps its guards and redirects only the changed test',
 test('the file order does not affect the result', () => {
   const forward = new Map([[other, call], [base, slot]]);
   expect(prepare(dme, forward)).toEqual(prepare(dme, new Map([[base, slot], [other, call]])));
-  const override: [string, string] = ['modular_aphelion/override.dm', '/obj/get_material_slots()\n'];
+  const override: [string, string] = ['modular/overrides/code/override.dm', '/obj/get_material_slots()\n'];
   for (const order of [[override, ...forward], [...forward, override]]) {
     const result = prepare(dme, new Map(order));
     expect(result.globals.size).toBe(0);

@@ -45,7 +45,7 @@
 
 	TEST_ASSERT_EQUAL(test_tray.contents.len, 0, "The serving tray did not drop all items on hitting a human")
 
-// APHELION EDIT ADDITION START - Oven trays
+// @mod ADDITION START - Oven trays
 /datum/unit_test/oven_tray/Run()
 	var/turf/counter = run_loc_floor_bottom_left
 	var/mob/living/carbon/human/cook = allocate(/mob/living/carbon/human/consistent, get_step(counter, NORTH))
@@ -96,4 +96,4 @@
 	TEST_ASSERT(!length(tray.contents) && !length(tray.vis_contents), "The batch did not fully unload.")
 	tray.melee_attack_chain(cook, table)
 	TEST_ASSERT_EQUAL(tray.loc, counter, "Could not put down the empty tray.")
-// APHELION EDIT ADDITION END
+// @mod ADDITION END

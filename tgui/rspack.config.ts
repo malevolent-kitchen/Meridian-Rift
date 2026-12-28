@@ -75,19 +75,19 @@ export default defineConfig({
       },
       {
         test: /\.(png|jpg)$/,
-        // APHELION EDIT ADDITION START - CSS textures ship inside the cached bundle.
+        // @mod ADDITION START - CSS textures ship inside the cached bundle.
         exclude: [
           /(?:aphelion-grain-blue-noise-512\.png|glowstick-liquid\.png|scavenger-rust\.jpg|hephaestus-gunmetal\.jpg)$/,
           // The markings rooms' pixel props (their textures are the markings_room module's).
           /[\\/]assets[\\/]markings[\\/][^\\/]+\.(?:png|jpg)$/,
         ],
+        // @mod ADDITION END
         type: 'asset/resource',
-        // APHELION EDIT ADDITION END
         generator: {
           filename: '[name][ext]',
         },
       },
-      // APHELION EDIT ADDITION START - MERIDIAN_UI
+      // @mod ADDITION START - MERIDIAN_UI
       {
         // Fonts and the theme material tiles stay self-contained in
         // BYOND's asset-cached stylesheet, with no extra resource requests.
@@ -97,7 +97,7 @@ export default defineConfig({
         ],
         type: 'asset/inline',
       },
-      // APHELION EDIT ADDITION END
+      // @mod ADDITION END
 
       {
         test: /\.svg$/,

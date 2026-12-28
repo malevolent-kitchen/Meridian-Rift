@@ -283,10 +283,10 @@
 		if(target_cat.body_position == STANDING_UP)
 			if(prob(effectchance * diode.rating))
 				target_cat.visible_message(span_warning("[target_cat] makes a grab for the light!"), span_userdanger("LIGHT!"))
-				/* //NOVA EDIT REMOVAL BEGIN (removes forced felinid movement from laserpointers, also fixes the longstanding windoor negation glitch)
+				/* // @mod REMOVAL START - (removes forced felinid movement from laserpointers, also fixes the longstanding windoor negation glitch)
 				target_cat.Move(targloc, get_dir(target_cat, targloc))
 				log_combat(user, target_cat, "moved with a laser pointer", src)
-				*/ // NOVA EDIT REMOVAL END
+				*/ // @mod REMOVAL END
 			else
 				target_cat.visible_message(span_notice("[target_cat] looks briefly distracted by the light."), span_warning("You're briefly tempted by the shiny light..."))
 		else
@@ -306,9 +306,9 @@
 		laser.pixel_z = target.pixel_z + rand(-5,5)
 
 	if(outmsg)
-		user.visible_message(span_danger("[user] points [src] at [target]!"), outmsg) //NOVA EDIT CHANGE - ORIGINAL: to_chat(user, outmsg)
+		user.visible_message(span_danger("[user] points [src] at [target]!"), outmsg) // @mod WAS: to_chat(user, outmsg)
 	else
-		user.visible_message(span_notice("[user] points [src] at [target]."), span_notice("You point [src] at [target].")) //NOVA EDIT CHANGE - ORIGINAL: to_chat(user, span_info("You point [src] at [target]."))
+		user.visible_message(span_notice("[user] points [src] at [target]."), span_notice("You point [src] at [target].")) // @mod WAS: to_chat(user, span_info("You point [src] at [target]."))
 
 	//we have successfully shone our pointer, reduce our battery depending on whether we have an extra lens or not
 	energy -= crystal_lens ? 2 : 1

@@ -52,17 +52,17 @@
 	greyscale_config = greyscale_item_path::greyscale_config
 	greyscale_colors = greyscale_item_path::greyscale_colors
 
-	/* // APHELION EDIT REMOVAL START - Keep new_icon_state for applying and clearing skins. USES_BASE_GREYSCALE_PREVIEW handles duplicate map icons.
+	/* // @mod REMOVAL START - Keep new_icon_state for applying and clearing skins. USES_BASE_GREYSCALE_PREVIEW handles duplicate map icons.
 	// The icon isn't 'new'. So we don't make an extra icon in map_icons.
 	if(greyscale_item_path::post_init_icon_state == new_icon_state)
 		new_icon_state = null
-	*/ // APHELION EDIT REMOVAL END
+	*/ // @mod REMOVAL END
 
 /// Returns the correct preview icon state for this atom skin, whether it be a map_preview or a normal icon. This is assumed from our var population above.
 /datum/atom_skin/proc/get_preview_icon_state()
 	if(isnull(greyscale_item_path)) // Not a GAGs icon
 		return new_icon_state
-	if(USES_BASE_GREYSCALE_PREVIEW(src)) // APHELION EDIT CHANGE - ORIGINAL: if(isnull(new_icon_state))
+	if(USES_BASE_GREYSCALE_PREVIEW(src)) // @mod WAS: if(isnull(new_icon_state)) // The base GAGS item icon
 		return "[greyscale_item_path]"
 
 	return "[greyscale_item_path]--[new_icon_state]" // A GAGs reskin of the item icon
@@ -75,12 +75,12 @@
  */
 /datum/atom_skin/proc/apply(atom/apply_to, mob/user)
 	SHOULD_CALL_PARENT(TRUE)
-	/* APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	if(!HAS_TRAIT(apply_to, TRAIT_WAS_RENAMED))
 		APPLY_VAR_OR_RESET_INITIAL(apply_to, name, new_name, reset_missing)
 		APPLY_VAR_OR_RESET_INITIAL(apply_to, desc, new_desc, reset_missing)
-	*/ // APHELION EDIT REMOVAL END
-	set_skin_text(apply_to) // APHELION EDIT ADDITION
+	*/ // @mod REMOVAL END
+	set_skin_text(apply_to) // @mod ADDITION
 	if(!apply_to.greyscale_config) // Never want to be resetting a GAGS icon back to initial.
 		APPLY_VAR_OR_RESET_INITIAL(apply_to, icon, new_icon, reset_missing)
 	APPLY_VAR_OR_RESET_TO(apply_to, icon_state, new_icon_state, reset_missing, initial(apply_to.post_init_icon_state) || initial(apply_to.icon_state))
@@ -107,11 +107,11 @@
  */
 /datum/atom_skin/proc/clear_skin(atom/clear_from, mob/user)
 	SHOULD_CALL_PARENT(TRUE)
-	/* APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	RESET_INITIAL_IF_SET(clear_from, name, new_name)
 	RESET_INITIAL_IF_SET(clear_from, desc, new_desc)
-	*/ // APHELION EDIT REMOVAL END
-	set_skin_text(clear_from, clearing = TRUE) // APHELION EDIT ADDITION
+	*/ // @mod REMOVAL END
+	set_skin_text(clear_from, clearing = TRUE) // @mod ADDITION
 	var/is_greyscale = clear_from.greyscale_config || clear_from.greyscale_colors
 	if(!is_greyscale)
 		RESET_INITIAL_IF_SET(clear_from, icon, new_icon)
@@ -129,7 +129,7 @@
 
 /// Gets a preview image for this skin based on the given atom's icon and icon_state
 /datum/atom_skin/proc/get_preview_icon(atom/for_atom)
-	// APHELION EDIT ADDITION START
+	// @mod ADDITION START
 	var/target_state
 	if(new_icon_state)
 		target_state = new_icon_state
@@ -137,10 +137,10 @@
 		target_state = INITIAL_ICON_STATE(for_atom)
 	else
 		target_state = for_atom.icon_state
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	return image(
 		icon = new_icon || for_atom.icon,
-		icon_state = target_state, // APHELION EDIT CHANGE - Preview the state applying this skin would give - ORIGINAL: icon_state = new_icon_state || for_atom.icon_state,
+		icon_state = target_state, // @mod WAS - Preview the state applying this skin would give: icon_state = new_icon_state || for_atom.icon_state,
 	)
 
 /**
@@ -158,13 +158,13 @@
 	VAR_PRIVATE/list/blacklisted_subtypes
 	/// Currently applied skin preview_name
 	VAR_PRIVATE/current_skin
-// APHELION EDIT ADDITION START - Leave Alt-click available for items with a primary action.
+// @mod ADDITION START - Leave Alt-click available for items with a primary action.
 	/// Which Alt-click opens the reskin menu.
 	var/click_signal = COMSIG_CLICK_ALT
 
 /datum/component/reskinable_item/secondary
 	click_signal = COMSIG_CLICK_ALT_SECONDARY
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 
 /datum/component/reskinable_item/Initialize(base_reskin_type, infinite = FALSE, initial_skin, list/blacklisted_subtypes)
 	if(!isatom(parent) || isarea(parent))
@@ -195,12 +195,12 @@
 	atom_parent.flags_1 |= HAS_CONTEXTUAL_SCREENTIPS_1
 
 /datum/component/reskinable_item/RegisterWithParent()
-	RegisterSignal(parent, click_signal, PROC_REF(on_click_alt_reskin)) // APHELION EDIT CHANGE - ORIGINAL: RegisterSignal(parent, COMSIG_CLICK_ALT, PROC_REF(on_click_alt_reskin))
+	RegisterSignal(parent, click_signal, PROC_REF(on_click_alt_reskin)) // @mod WAS: RegisterSignal(parent, COMSIG_CLICK_ALT, PROC_REF(on_click_alt_reskin))
 	RegisterSignal(parent, COMSIG_ATOM_EXAMINE_TAGS, PROC_REF(add_tags))
 	RegisterSignal(parent, COMSIG_ATOM_REQUESTING_CONTEXT_FROM_ITEM, PROC_REF(add_context))
 
 /datum/component/reskinable_item/UnregisterFromParent()
-	UnregisterSignal(parent, click_signal) // APHELION EDIT CHANGE - ORIGINAL: UnregisterSignal(parent, COMSIG_CLICK_ALT)
+	UnregisterSignal(parent, click_signal) // @mod WAS: UnregisterSignal(parent, COMSIG_CLICK_ALT)
 	UnregisterSignal(parent, COMSIG_ATOM_EXAMINE_TAGS)
 	UnregisterSignal(parent, COMSIG_ATOM_REQUESTING_CONTEXT_FROM_ITEM)
 
@@ -242,27 +242,27 @@
 	var/atom/atom_parent = parent
 	atom_parent.update_appearance()
 
-	SEND_SIGNAL(parent, COMSIG_OBJ_RESKIN, input_name) // APHELION EDIT ADDITION - Apply the toggle before drawing the worn sprite.
+	SEND_SIGNAL(parent, COMSIG_OBJ_RESKIN, input_name) // @mod ADDITION - Apply the toggle before drawing the worn sprite.
 	if(isitem(parent))
 		var/obj/item/item_parent = parent
 		item_parent.update_slot_icon()
 
-	//SEND_SIGNAL(parent, COMSIG_OBJ_RESKIN, input_name) // APHELION EDIT REMOVAL
+	//SEND_SIGNAL(parent, COMSIG_OBJ_RESKIN, input_name) // @mod REMOVAL
 
 /datum/component/reskinable_item/proc/add_context(atom/source, list/context, obj/item/held_item, mob/user)
 	SIGNAL_HANDLER
 
-	context[click_signal == COMSIG_CLICK_ALT ? SCREENTIP_CONTEXT_ALT_LMB : SCREENTIP_CONTEXT_ALT_RMB] = "Reskin" // APHELION EDIT CHANGE - ORIGINAL: context[SCREENTIP_CONTEXT_ALT_LMB] = "Reskin"
+	context[click_signal == COMSIG_CLICK_ALT ? SCREENTIP_CONTEXT_ALT_LMB : SCREENTIP_CONTEXT_ALT_RMB] = "Reskin" // @mod WAS: context[SCREENTIP_CONTEXT_ALT_LMB] = "Reskin"
 	return CONTEXTUAL_SCREENTIP_SET
 
 /datum/component/reskinable_item/proc/add_tags(atom/source, mob/user, list/tags)
 	SIGNAL_HANDLER
 
-	// APHELION EDIT ADDITION START - Match the reskin shortcut.
+	// @mod ADDITION START - Match the reskin shortcut.
 	if(click_signal == COMSIG_CLICK_ALT_SECONDARY)
 		tags["reskinnable"] = "Alt-right-click to reskin this item."
 		return
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	tags["reskinnable"] = "This item is able to be reskinned! Alt-Click to do so!"
 
 /// Called when alt clicked and the item has unique reskin options
@@ -273,7 +273,7 @@
 		return NONE
 
 	INVOKE_ASYNC(src, PROC_REF(reskin_obj), user)
-	return click_signal == COMSIG_CLICK_ALT ? CLICK_ACTION_SUCCESS : COMPONENT_CANCEL_CLICK_ALT_SECONDARY // APHELION EDIT CHANGE - ORIGINAL: return CLICK_ACTION_SUCCESS
+	return click_signal == COMSIG_CLICK_ALT ? CLICK_ACTION_SUCCESS : COMPONENT_CANCEL_CLICK_ALT_SECONDARY // @mod WAS: return CLICK_ACTION_SUCCESS
 
 /**
  * Reskins object based on a user's choice

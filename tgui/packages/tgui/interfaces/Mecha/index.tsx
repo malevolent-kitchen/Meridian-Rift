@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Button,
-  // ByondUi, // APHELION EDIT REMOVAL - native UI menu avoidance
+  // ByondUi, // @mod REMOVAL - native UI menu avoidance
   LabeledList,
   ProgressBar,
   Section,
@@ -11,7 +11,7 @@ import { formatSiUnit } from 'tgui-core/format';
 import { useBackend } from '../../backend';
 import { useSharedState } from '../../backend';
 import { Window } from '../../layouts';
-import { ByondUi } from '../../layouts/ByondUi'; // APHELION EDIT ADDITION - native UI menu avoidance
+import { ByondUi } from '../../layouts/ByondUi'; // @mod ADDITION - native UI menu avoidance
 import { logger } from '../../logging';
 import { AccessConfig } from '../common/AccessConfig';
 import { AlertPane } from './AlertPane';
@@ -55,7 +55,8 @@ export const Content = (props) => {
   return (
     <Stack fill>
       <Stack.Item grow={1}>
-        <Stack vertical fill minWidth='270px'>
+        {/* @mod WAS - Biome formatting: <Stack vertical fill minWidth='270px'> */}
+        <Stack vertical fill minWidth="270px">
           <Stack.Item grow overflow="hidden">
             <Section
               fill

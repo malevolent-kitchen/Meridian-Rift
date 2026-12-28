@@ -9,11 +9,13 @@
 	var/mob/living/carbon/human/ling = setup_ling()
 	var/mob/living/carbon/human/victim = setup_victim()
 	var/datum/antagonist/changeling/ling_datum = IS_CHANGELING(ling)
-	RegisterSignal(ling, COMSIG_ATOM_DIR_CHANGE, PROC_REF(catch_that_lizard)) // NOVA EDIT ADDITION
-	RegisterSignal(victim, COMSIG_ATOM_DIR_CHANGE, PROC_REF(catch_that_lizard)) // NOVA EDIT ADDITION
+	// @mod ADDITION START
+	RegisterSignal(ling, COMSIG_ATOM_DIR_CHANGE, PROC_REF(catch_that_lizard))
+	RegisterSignal(victim, COMSIG_ATOM_DIR_CHANGE, PROC_REF(catch_that_lizard))
+	// @mod ADDITION END
 
 	// Get the ability we're testing
-	ling_datum.give_power(/datum/action/changeling/sting/transformation) // NOVA EDIT CHANGE - Transformation sting not purchasable here - ORIGINAL : ling_datum.purchase_power(/datum/action/changeling/sting/transformation)
+	ling_datum.give_power(/datum/action/changeling/sting/transformation) // @mod WAS - Transformation sting not purchasable here: ling_datum.purchase_power(/datum/action/changeling/sting/transformation)
 	var/datum/action/changeling/sting/transformation/sting_action = locate() in ling.actions
 	sting_action.selected_dna = ling_datum.current_profile
 	sting_action.sting_duration = 0.5 SECONDS // just makes sure everything settles.
@@ -44,13 +46,13 @@
 	add_to_screenshot(ling, victim, both_species = TRUE)
 
 	test_screenshot("appearances", final_icon)
-// NOVA EDIT ADDITION START - Sets a trap to catch that sneaky dir- changing lizard
+// @mod ADDITION START - Sets a trap to catch that sneaky dir- changing lizard
 /datum/unit_test/transformation_sting/proc/catch_that_lizard(datum/source)
 	SIGNAL_HANDLER
 	UnregisterSignal(source, COMSIG_ATOM_DIR_CHANGE)
 	stack_trace("[source] tried to change dir during the transformation sting unit test!")
 	TEST_FAIL("The lizard did a sneak! Please send this CI run to a maintainer immediately!")
-// NOVA EDIT ADDITION END
+// @mod ADDITION END
 
 /// Adds both mobs to the screenshot test, if both_species is TRUE, it also adds the victim in lizard form
 /datum/unit_test/transformation_sting/proc/add_to_screenshot(mob/living/carbon/human/ling, mob/living/carbon/human/victim, both_species = FALSE)
@@ -84,12 +86,12 @@
 	// The more DNA features and random things we change, the more likely we are to catch something not updating correctly.
 	// Yeah guess who/what this is, I dare you.
 	ling.dna.features[FEATURE_MUTANT_COLOR] = "#886600"
-	ling.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part("Smooth", list("#886600", "#886600", "#886600")) // NOVA EDIT CHANGE - ORIGINAL: ling.dna.features[FEATURE_TAIL_LIZARD] = "Smooth"
-	ling.dna.mutant_bodyparts[FEATURE_SNOUT] = build_mutant_part("Sharp + Light", list("#886600", "#886600", "#886600")) // NOVA EDIT CHANGE - ORIGINAL: ling.dna.features[FEATURE_SNOUT] = "Sharp + Light"
-	ling.dna.mutant_bodyparts[FEATURE_HORNS] = build_mutant_part("Curled", list("#292826", "#292826", "#8292826")) // NOVA EDIT CHANGE - ORIGINAL: ling.dna.features[FEATURE_HORNS] = "Curved"
-	ling.dna.mutant_bodyparts[FEATURE_FRILLS] = build_mutant_part("Short", list("#886600", "#886600", "#886600")) // NOVA EDIT CHANGE - ORIGINAL: ling.dna.features[FEATURE_FRILLS] = "Sort"
-	ling.dna.mutant_bodyparts[FEATURE_SPINES] = build_mutant_part("Long + Membrane", list("#886600", "#886600", "#886600")) // NOVA EDIT CHANGE - ORIGINAL: ling.dna.features[FEATURE_SPINES] = "Long + Membrane"
-	ling.dna.body_markings.set_zone_from_list(BODY_ZONE_CHEST, list("Light Belly" = list("#886600", 0))) // APHELION EDIT CHANGE - Body markings are a collection. ORIGINAL: ling.dna.body_markings[BODY_ZONE_CHEST] = list("Light Belly" = list("#886600", 0)) // NOVA EDIT CHANGE - ORIGINAL : ling.dna.features[FEATURE_LIZARD_MARKINGS] = "Light Belly"
+	ling.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part("Smooth", list("#886600", "#886600", "#886600")) // @mod WAS: ling.dna.features[FEATURE_TAIL_LIZARD] = "Smooth"
+	ling.dna.mutant_bodyparts[FEATURE_SNOUT] = build_mutant_part("Sharp + Light", list("#886600", "#886600", "#886600")) // @mod WAS: ling.dna.features[FEATURE_SNOUT] = "Sharp + Light"
+	ling.dna.mutant_bodyparts[FEATURE_HORNS] = build_mutant_part("Curled", list("#292826", "#292826", "#8292826")) // @mod WAS: ling.dna.features[FEATURE_HORNS] = "Curled"
+	ling.dna.mutant_bodyparts[FEATURE_FRILLS] = build_mutant_part("Short", list("#886600", "#886600", "#886600")) // @mod WAS: ling.dna.features[FEATURE_FRILLS] = "Short"
+	ling.dna.mutant_bodyparts[FEATURE_SPINES] = build_mutant_part("Long + Membrane", list("#886600", "#886600", "#886600")) // @mod WAS: ling.dna.features[FEATURE_SPINES] = "Long + Membrane"
+	ling.dna.body_markings.set_zone_from_list(BODY_ZONE_CHEST, list("Light Belly" = list("#886600", 0))) // Nova used ling.dna.body_markings[BODY_ZONE_CHEST] = list("Light Belly" = list("#886600", 0)) // @mod WAS - Body markings are a collection.: ling.dna.features[FEATURE_LIZARD_MARKINGS] = "Light Belly"
 	ling.dna.features[FEATURE_LEGS] = DIGITIGRADE_LEGS
 	ling.set_eye_color(COLOR_WHITE)
 	ling.dna.update_ui_block(/datum/dna_block/identity/eye_colors)

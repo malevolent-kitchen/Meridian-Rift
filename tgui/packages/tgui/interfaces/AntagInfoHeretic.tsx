@@ -15,7 +15,7 @@ import type { BooleanLike } from 'tgui-core/react';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 import { logger } from '../logging';
-import { Rules } from './AntagInfoRules'; // NOVA EDIT ADDITION
+import { Rules } from './AntagInfoRules'; // @mod ADDITION
 import {
   type Objective,
   ObjectivePrintout,
@@ -125,12 +125,12 @@ const IntroductionSection = (props) => {
           <Stack vertical>
             <FlavorSection />
             <Stack.Divider />
-            {/* NOVA EDIT ADDITION START */}
+            {/* @mod ADDITION START */}
             <Stack.Item>
               <Rules />
             </Stack.Item>
-            {/* NOVA EDIT ADDITION END */}
             <Stack.Divider />
+            {/* @mod ADDITION END */}
             <GuideSection />
             <Stack.Divider />
             <InformationSection />
@@ -142,8 +142,8 @@ const IntroductionSection = (props) => {
                   fill
                   titleMessage={
                     can_change_objective
-                      ? 'Your OPFOR objectives are your primary ones, but in order to ascend, you have these tasks to fulfill' /* NOVA EDIT CHANGE - opfor objectives */
-                      : 'Your OPFOR objectives are your primary ones. Use your dark knowledge to fulfill your personal goal' /* NOVA EDIT CHANGE - opfor objectives  */
+                      ? 'Your OPFOR objectives are your primary ones, but in order to ascend, you have these tasks to fulfill' /* @mod WAS - opfor objectives: ? 'In order to ascend, you have these tasks to fulfill' */
+                      : 'Your OPFOR objectives are your primary ones. Use your dark knowledge to fulfill your personal goal' /* @mod WAS - opfor objectives: : 'Use your dark knowledge to fulfil your personal goal' */
                   }
                   objectives={objectives}
                   objectiveFollowup={

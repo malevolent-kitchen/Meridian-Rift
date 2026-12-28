@@ -1,4 +1,4 @@
-/* NOVA EDIT REMOVAL
+/* // @mod REMOVAL START
 /datum/preference/color/mutant_color
 	savefile_key = "feature_mcolor"
 	savefile_identifier = PREFERENCE_CHARACTER
@@ -30,4 +30,4 @@
 		return FALSE
 
 	return TRUE
-*/
+*/ // @mod REMOVAL END

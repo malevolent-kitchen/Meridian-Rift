@@ -165,9 +165,9 @@ const LoginPage = () => {
           </NoticeBox>
         </Stack.Item>
         <Stack.Item width="100%">
-          {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Flex> */}
+          {/* @mod WAS - responsive controls: <Flex> */}
           <Flex className="MeridianControlRow">
-            {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Flex.Item grow mr={1}> */}
+            {/* @mod WAS - responsive controls: <Flex.Item grow mr={1}> */}
             <Flex.Item grow mr={1} className="MeridianControlRow__fill">
               <Button
                 fluid
@@ -209,9 +209,9 @@ const IdCardPage = (props) => {
     <Section>
       <Stack wrap="wrap">
         <Stack.Item width="100%">
-          {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Flex> */}
+          {/* @mod WAS - responsive controls: <Flex> */}
           <Flex className="MeridianControlRow">
-            {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Flex.Item grow mr={1}> */}
+            {/* @mod WAS - responsive controls: <Flex.Item grow mr={1}> */}
             <Flex.Item grow mr={1} className="MeridianControlRow__fill">
               <Button
                 fluid
@@ -241,11 +241,20 @@ const IdCardPage = (props) => {
       </Stack>
       {!!(modified_card && authed_user) && (
         <>
-          {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack mt={1}> */}
+          {/* @mod WAS - responsive controls: <Stack mt={1}> */}
           <Stack mt={1} className="MeridianControlRow">
             <Stack.Item align="center">Details:</Stack.Item>
-            {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack.Item grow={1} mr={1} ml={1}> */}
-            <Stack.Item grow={1} mr={1} ml={1} className="MeridianControlRow__fill">
+            {/* @mod REMOVAL START - responsive controls
+            <Stack.Item grow={1} mr={1} ml={1}>
+            @mod REMOVAL END */}
+            {/* @mod ADDITION START */}
+            <Stack.Item
+              grow={1}
+              mr={1}
+              ml={1}
+              className="MeridianControlRow__fill"
+            >
+              {/* @mod ADDITION END */}
               <Input
                 width="100%"
                 value={modified_card.id_owner}
@@ -271,10 +280,10 @@ const IdCardPage = (props) => {
               />
             </Stack.Item>
           </Stack>
-          {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack> */}
+          {/* @mod WAS - responsive controls: <Stack> */}
           <Stack className="MeridianControlRow">
             <Stack.Item align="center">Assignment:</Stack.Item>
-            {/* APHELION EDIT CHANGE - responsive controls; ORIGINAL: <Stack.Item grow={1} ml={1}> */}
+            {/* @mod WAS - responsive controls: <Stack.Item grow={1} ml={1}> */}
             <Stack.Item grow={1} ml={1} className="MeridianControlRow__fill">
               <Input
                 fluid

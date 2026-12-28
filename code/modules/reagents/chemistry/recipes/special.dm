@@ -230,7 +230,7 @@
 /obj/item/paper/secretrecipe
 	name = "Old Recipe"
 	/// The recipes we can spawn with
-	var/list/possible_recipes = list(/datum/chemical_reaction/randomized/metalgen, /datum/chemical_reaction/randomized/sansufentanyl) // NOVA EDIT CHANGE - ORIGINAL: var/list/possible_recipes = list(/datum/chemical_reaction/randomized/metalgen, /datum/chemical_reaction/randomized/secret_sauce)
+	var/list/possible_recipes = list(/datum/chemical_reaction/randomized/metalgen, /datum/chemical_reaction/randomized/sansufentanyl) // @mod WAS: var/list/possible_recipes = list(/datum/chemical_reaction/randomized/metalgen, /datum/chemical_reaction/randomized/secret_sauce)
 
 /obj/item/paper/secretrecipe/Initialize(mapload)
 	. = ..()
@@ -313,8 +313,8 @@
 
 	metal_transmute(src, /datum/material/uranium)
 
-/* // NOVA EDIT REMOVAL START - These are used elsewhere
+/* // @mod REMOVAL START - These are used elsewhere
 #undef RNGCHEM_INPUT
 #undef RNGCHEM_CATALYSTS
 #undef VALID_RANDOM_RECIPE_REAGENT
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVAL END

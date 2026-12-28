@@ -2,7 +2,7 @@
 /obj/item/hand_labeler
 	name = "hand labeler"
 	desc = "A combined label printer, applicator, and remover, all in a single portable device. Designed to be easy to operate and use."
-	icon = 'icons/obj/service/bureaucracy.dmi' //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+	icon = 'icons/obj/service/bureaucracy.dmi' // ICON OVERRIDDEN IN AESTHETICS MODULE
 	icon_state = "labeler0"
 	item_flags = NOBLUDGEON
 	w_class = WEIGHT_CLASS_SMALL
@@ -318,16 +318,16 @@
 
 /// Removes the label from the name of what we're stuck to
 /obj/item/label/proc/remove_label()
-	/* APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	sticking_to.name = replacetext(sticking_to.name, "([label_name])", "") // Remove the label text from the parent's name, wherever it's located.
 	sticking_to.name = trim(sticking_to.name) // Shave off any white space from the beginning or end of the parent's name.
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	var/label_text = "([label_name])"
 	var/position = findlasttext(sticking_to.name, label_text)
 	if(position)
 		sticking_to.name = trim(copytext(sticking_to.name, 1, position) + copytext(sticking_to.name, position + length(label_text)))
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	REMOVE_TRAIT(sticking_to, TRAIT_HAS_LABEL, REF(src))
 
 /// Used to re-apply the label when the thing we're stuck to is renamed.

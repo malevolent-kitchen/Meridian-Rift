@@ -260,10 +260,10 @@
 	if(get_item_for_held_index(hand_index))
 		dropItemToGround(get_item_for_held_index(hand_index), force = TRUE)
 	I.forceMove(src) //this has to come before has_equipped() is called
-	// APHELION EDIT ADDITION START
+	// @mod ADDITION START
 	if(QDELETED(I) || I.loc != src)
 		return FALSE
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	held_items[hand_index] = I
 	SET_PLANE_EXPLICIT(I, ABOVE_HUD_PLANE, src)
 	if(I.pulledby)
@@ -333,7 +333,7 @@
 				if(QDELING(item_stack))
 					return TRUE
 
-	/* // APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	if(put_in_active_hand(I, forced, ignore_animation, visuals_only))
 		return TRUE
 
@@ -343,8 +343,8 @@
 	if(hand)
 		if(put_in_hand(I, hand, forced, ignore_animation, visuals_only))
 			return TRUE
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	// Choose the hand before moving the item. A failed move may have handed it to someone else.
 	// The slot is already checked, so skip the second permission check in put_in_hand().
 	if(forced || can_put_in_hand(I, active_hand_index))
@@ -352,7 +352,7 @@
 	var/hand = get_empty_held_index_for_side(LEFT_HANDS) || get_empty_held_index_for_side(RIGHT_HANDS)
 	if(hand && hand != active_hand_index && can_put_in_hand(I, hand))
 		return !!put_in_hand(I, hand, forced = TRUE, ignore_anim = ignore_animation, visuals_only = visuals_only)
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	if(del_on_fail)
 		qdel(I)
 		return FALSE
@@ -420,11 +420,11 @@
 /mob/proc/putItemFromInventoryInHandIfPossible(obj/item/I, hand_index, force_removal = FALSE)
 	if(!can_put_in_hand(I, hand_index))
 		return FALSE
-	var/atom/original_location = I.loc // APHELION EDIT ADDITION
+	var/atom/original_location = I.loc // @mod ADDITION
 	if(!temporarilyRemoveItemFromInventory(I, force_removal))
 		return FALSE
-	// I.remove_item_from_storage(src) // APHELION EDIT REMOVAL
-	// APHELION EDIT ADDITION START
+	// I.remove_item_from_storage(src) // @mod REMOVAL
+	// @mod ADDITION START
 	if(QDELETED(I))
 		return FALSE
 	// An item can return to a bag the user is carrying when dropped.
@@ -433,12 +433,12 @@
 		return FALSE
 	if(storage && (!I.remove_item_from_storage(src) || QDELETED(I) || I.loc != src))
 		return FALSE
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	if(!put_in_hand(I, hand_index))
-		// APHELION EDIT ADDITION START
+		// @mod ADDITION START
 		if(QDELETED(I) || I.loc != src)
 			return FALSE
-		// APHELION EDIT ADDITION END
+		// @mod ADDITION END
 		qdel(I)
 		CRASH("Assertion failure: putItemFromInventoryInHandIfPossible") //should never be possible
 	return TRUE
@@ -714,7 +714,7 @@
  *
  * returns 0 if it cannot, 1 if successful
  */
-/mob/proc/equip_to_appropriate_slot(obj/item/W, qdel_on_fail = FALSE, indirect_action = FALSE, blacklist, initial) // NOVA EDIT CHANGE - ORIGINAL: /mob/proc/equip_to_appropriate_slot(obj/item/W, qdel_on_fail = FALSE, indirect_action = FALSE)
+/mob/proc/equip_to_appropriate_slot(obj/item/W, qdel_on_fail = FALSE, indirect_action = FALSE, blacklist, initial) // @mod WAS: /mob/proc/equip_to_appropriate_slot(obj/item/W, qdel_on_fail = FALSE, indirect_action = FALSE)
 	if(!istype(W))
 		return FALSE
 	var/slot_priority = W.slot_equipment_priority
@@ -730,12 +730,12 @@
 			ITEM_SLOT_LPOCKET, ITEM_SLOT_RPOCKET,
 		)
 
-	// NOVA EDIT ADDITION START - CUSTOMIZATION
+	// @mod ADDITION START - CUSTOMIZATION
 	if (blacklist)
 		slot_priority -= blacklist
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	for(var/slot in slot_priority)
-		if(equip_to_slot_if_possible(W, slot, disable_warning = TRUE, redraw_mob = TRUE, initial = initial, indirect_action = indirect_action)) // NOVA EDIT CHANGE - ORIGINAL: if(equip_to_slot_if_possible(W, slot, disable_warning = TRUE, redraw_mob = TRUE, indirect_action = indirect_action))
+		if(equip_to_slot_if_possible(W, slot, disable_warning = TRUE, redraw_mob = TRUE, initial = initial, indirect_action = indirect_action)) // @mod WAS: if(equip_to_slot_if_possible(W, slot, disable_warning = TRUE, redraw_mob = TRUE, indirect_action = indirect_action))
 			return TRUE
 
 	if(qdel_on_fail)

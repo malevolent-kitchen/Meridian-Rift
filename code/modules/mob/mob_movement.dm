@@ -515,11 +515,11 @@ GAME_VERB_HIDDEN_INSTANT(/client, toggle_walk_run, "toggle-walk-run")
 	if(move_intent == MOVE_INTENT_RUN)
 		set_move_intent(MOVE_INTENT_WALK)
 	else
-		// NOVA EDIT ADDITION BEGIN - GUNPOINT
+		// @mod ADDITION START - GUNPOINT
 		if (HAS_TRAIT(src,TRAIT_NORUNNING))
 			to_chat(src, "You find yourself unable to run.")
 			return FALSE
-		// NOVA EDIT ADDITION END
+		// @mod ADDITION END
 		set_move_intent(MOVE_INTENT_RUN)
 
 /**

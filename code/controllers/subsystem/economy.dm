@@ -12,12 +12,12 @@ SUBSYSTEM_DEF(economy)
 										ACCOUNT_MED = ACCOUNT_MED_NAME,
 										ACCOUNT_SRV = ACCOUNT_SRV_NAME,
 										ACCOUNT_CAR = ACCOUNT_CAR_NAME,
-										// NOVA EDIT ADDITION START
+										// @mod ADDITION START
 										ACCOUNT_CMD = ACCOUNT_CMD_NAME,
 										ACCOUNT_DS2 = ACCOUNT_DS2_NAME,
 										ACCOUNT_INT = ACCOUNT_INT_NAME,
 										ACCOUNT_TI = ACCOUNT_TI_NAME,
-										// NOVA EDIT ADDITION END
+										// @mod ADDITION END
 										ACCOUNT_SEC = ACCOUNT_SEC_NAME)
 	var/list/departmental_accounts = list()
 
@@ -205,7 +205,7 @@ SUBSYSTEM_DEF(economy)
 			update_alerts = TRUE
 			inflict_moneybags(moneybags)
 	earning_report += "That's all from the <i>Nanotrasen Economist Division</i>."
-	GLOB.news_network.submit_article(earning_report, "Station Earnings Report", NEWSCASTER_SECTOR_ECONOMY, null, update_alert = update_alerts) // APHELION EDIT CHANGE - ORIGINAL: GLOB.news_network.submit_article(earning_report, "Station Earnings Report", NEWSCASTER_STATION_ANNOUNCEMENTS, null, update_alert = update_alerts)
+	GLOB.news_network.submit_article(earning_report, "Station Earnings Report", NEWSCASTER_SECTOR_ECONOMY, null, update_alert = update_alerts) // @mod WAS: GLOB.news_network.submit_article(earning_report, "Station Earnings Report", NEWSCASTER_STATION_ANNOUNCEMENTS, null, update_alert = update_alerts)
 	return TRUE
 
 /**

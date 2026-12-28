@@ -385,7 +385,7 @@
 			megas_allowed = megas_allowed && length(megafauna_spawn_list)
 
 	var/message = "[name] terrain population finished in [(REALTIMEOFDAY - start_time)/10]s!"
-	add_startup_message(message) //NOVA EDIT CHANGE - ORIGINAL: to_chat(world, span_boldannounce("[message]"), MESSAGE_TYPE_DEBUG)
+	add_startup_message(message) // @mod WAS: to_chat(world, span_boldannounce("[message]"), MESSAGE_TYPE_DEBUG)
 	log_world(message)
 
 /**

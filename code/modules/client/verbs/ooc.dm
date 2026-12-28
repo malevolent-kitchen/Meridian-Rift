@@ -16,11 +16,11 @@ GAME_VERB(/client, ooc, VERB_OOC, "OOC")
 		to_chat(usr, span_warning("Failed to send your OOC message. You attempted to send the following message:\n[span_big(msg)]"))
 		return
 
-	// APHELION EDIT ADDITION START - DISCORD WHITELIST GATE
+	// @mod ADDITION START - DISCORD WHITELIST GATE
 	if(!holder && isnewplayer(mob) && SSsymphony.enabled && !is_symphony_whitelisted(ckey))
 		to_chat(src, span_danger("You must be whitelisted to use OOC. Ahelp if you need help getting whitelisted."))
 		return
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 	if(isnull(holder))
 		if(!GLOB.ooc_allowed)
@@ -91,11 +91,11 @@ GAME_VERB(/client, ooc, VERB_OOC, "OOC")
 		LAZYADD(key_tags, "emoji-heart")
 	if(visible_unlock)
 		LAZYADD(key_tags, "byond_member")
-	// NOVA EDIT ADDITION START - Donator icons in OOC
+	// @mod ADDITION START - Donator icons in OOC
 	var/is_donator = SSplayer_ranks.is_donator(src)
 	if(is_donator && prefs.read_preference(/datum/preference/toggle/display_donator_status))
 		LAZYADD(key_tags, "nova_donator")
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 	if(LAZYLEN(key_tags))
 		var/datum/asset/spritesheet_batched/chat/sheet = get_asset_datum(/datum/asset/spritesheet_batched/chat)
@@ -105,7 +105,7 @@ GAME_VERB(/client, ooc, VERB_OOC, "OOC")
 
 	keyname = "[key_prefix][keyname]"
 
-	if(visible_unlock || is_donator) // NOVA EDIT CHANGE - ORIGINAL: if(visible_unlock)
+	if(visible_unlock || is_donator) // @mod WAS: if(visible_unlock)
 		keyname = "<font color='[prefs.read_preference(/datum/preference/color/ooc_color) || GLOB.normal_ooc_colour]'>[keyname]</font>"
 
 	//The linkify span classes and linkify=TRUE below make ooc text get clickable chat href links if you pass in something resembling a url
@@ -397,7 +397,7 @@ GAME_VERB_DESC(/client, fit_viewport, "Fit Viewport", "Fit the width of the map 
 
 /// Attempt to automatically fit the viewport, assuming the user wants it
 /client/proc/attempt_auto_fit_viewport()
-	if (!prefs?.read_preference(/datum/preference/toggle/auto_fit_viewport) || prefs.read_preference(/datum/preference/toggle/remember_chat_width)) // APHELION EDIT CHANGE - CHAT_WIDTH - ORIGINAL: if (!prefs?.read_preference(/datum/preference/toggle/auto_fit_viewport))
+	if (!prefs?.read_preference(/datum/preference/toggle/auto_fit_viewport) || prefs.read_preference(/datum/preference/toggle/remember_chat_width)) // @mod WAS - CHAT_WIDTH: if (!prefs?.read_preference(/datum/preference/toggle/auto_fit_viewport))
 		return
 	// No need to attempt to fit the viewport on non-initialized clients as they'll auto-fit viewport right before finishing init
 	if(fully_created)

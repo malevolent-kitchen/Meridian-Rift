@@ -50,7 +50,7 @@
 			)
 
 	update_inefficiencies()
-	// return..() // APHELION EDIT REMOVAL - SYNTH_WOUNDS - parent already called above
+	// return..() // @mod REMOVAL - SYNTH_WOUNDS - parent already called above
 
 /datum/wound/blunt/robotic/remove_wound(ignore_limb, replaced, destroying)
 	. = ..()
@@ -140,7 +140,7 @@
 	var/your_or_other = (user == victim ? "your" : "[victim]'s")
 	victim.visible_message(span_notice("[user] begins fastening the screws of [their_or_other] [limb.plaintext_zone]..."), \
 		span_notice("You begin fastening the screws of [your_or_other] [limb.plaintext_zone]..."))
-	if (!screwdriver_tool.use_tool(target = victim, user = user, delay = (3 SECONDS * delay_mult), volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_attached_to), victim))) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: if (!screwdriver_tool.use_tool(target = victim, user = user, delay = (3 SECONDS * delay_mult), volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_exists))))
+	if (!screwdriver_tool.use_tool(target = victim, user = user, delay = (3 SECONDS * delay_mult), volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_attached_to), victim))) // @mod WAS - SYNTH_WOUNDS: if (!screwdriver_tool.use_tool(target = victim, user = user, delay = (3 SECONDS * delay_mult), volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_exists))))
 		return
 	victim.visible_message(span_green("[user] finishes fastening [their_or_other] [limb.plaintext_zone]!"), \
 		span_green("You finish fastening [your_or_other] [limb.plaintext_zone]!"))
@@ -149,7 +149,7 @@
 /// Alternative treatment: hitting the wounded bodypart until it works again.
 /datum/wound/blunt/robotic/moderate/receive_damage(wounding_type, wounding_dmg, wound_bonus)
 	. = ..()
-	if(!victim || wounding_dmg < percussive_damage_min || wounding_type != WOUND_BLUNT || !victim.pulledby) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: if(wounding_dmg < percussive_damage_min || wounding_type != WOUND_BLUNT || !victim.pulledby)
+	if(!victim || wounding_dmg < percussive_damage_min || wounding_type != WOUND_BLUNT || !victim.pulledby) // @mod WAS - SYNTH_WOUNDS: if(wounding_dmg < percussive_damage_min || wounding_type != WOUND_BLUNT || !victim.pulledby)
 		return
 	if (prob(percussive_repair_chance))
 		victim.visible_message(span_green("[victim]'s [limb.plaintext_zone] rattles from the impact, but looks a lot more secure!"), span_green("Your [limb.plaintext_zone] rattles into place!"))
@@ -194,7 +194,7 @@
 	wound_path_to_generate = /datum/wound/blunt/robotic/severe
 	threshold_minimum = 65
 
-/* APHELION EDIT REMOVAL START - SYNTH_WOUNDS - combined in robotic_blunt_tg.dm
+/* // @mod REMOVAL START - SYNTH_WOUNDS - combined in robotic_blunt_tg.dm
 /datum/wound/blunt/robotic/severe/get_scanner_description(mob/user)
 	. = ..()
 	var/to_add = get_wound_status()
@@ -206,7 +206,7 @@
 	var/to_add = get_wound_status()
 	if (!isnull(to_add))
 		. += "\nWound status: [to_add]"
-*/ // APHELION EDIT REMOVAL END
+*/ // @mod REMOVAL END
 
 /// Returns info specific to the dynamic state of the wound.
 /datum/wound/blunt/robotic/severe/proc/get_wound_status(mob/user)
@@ -259,7 +259,7 @@
 
 	var/delay = 4 SECONDS / (user == victim ? 1 : 2)
 	playsound(get_turf(crowbarring_item), 'sound/machines/airlock/airlock_alien_prying.ogg', 30, TRUE)
-	if (!crowbarring_item.use_tool(target = victim, user = user, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_attached_to), victim))) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: if (!crowbarring_item.use_tool(target = victim, user = user, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_exists))))
+	if (!crowbarring_item.use_tool(target = victim, user = user, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_attached_to), victim))) // @mod WAS - SYNTH_WOUNDS: if (!crowbarring_item.use_tool(target = victim, user = user, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_exists))))
 		return TRUE
 
 	var/message = ""
@@ -268,9 +268,9 @@
 	var/obj/item/stack/medical/wrap/gauze = LAZYACCESS(limb.applied_items, LIMB_ITEM_GAUZE)
 	if (gauze)
 		shock_damage *= gauze.splint_factor // yay gauze
-	var/successful_shock = can_shock() && user.electrocute_act(shock_damage, limb, flags = SHOCK_KNOCKDOWN) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: var/successful_shock = user.electrocute_act(shock_damage, limb, flags = SHOCK_KNOCKDOWN)
+	var/successful_shock = can_shock() && user.electrocute_act(shock_damage, limb, flags = SHOCK_KNOCKDOWN) // @mod WAS - SYNTH_WOUNDS: var/successful_shock = user.electrocute_act(shock_damage, limb, flags = SHOCK_KNOCKDOWN)
 
-	/* APHELION EDIT REMOVAL START - SYNTH_WOUNDS
+	/* // @mod REMOVAL START - SYNTH_WOUNDS
 	if (successful_shock && user && can_shock())
 		message = span_boldwarning("[user] is shocked by [their_or_other] [limb.plaintext_zone]!")
 		self_message = span_userdanger("You are shocked by [your_or_other] [limb.plaintext_zone]!")
@@ -291,8 +291,8 @@
 
 		playsound(get_turf(crowbarring_item), 'sound/effects/bang.ogg', 35, TRUE) // we did it!
 		to_chat(user, span_green("You've torn [your_or_other] [limb.plaintext_zone] open, heavily damaging it but making it a lot easier to screwdriver the internals!"))
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - SYNTH_WOUNDS - the tear-open text shows without a shock too
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - SYNTH_WOUNDS - the tear-open text shows without a shock too
 	var/other_shock_text = successful_shock ? ", and is struck by bolts of electricity" : ""
 	var/self_shock_text = successful_shock ? ", but are immediately shocked by the electricity contained within" : ""
 	message = span_boldwarning("[user] tears open [their_or_other] [limb.plaintext_zone] with [user.p_their()] crowbar[other_shock_text]!")
@@ -304,7 +304,7 @@
 
 	playsound(get_turf(crowbarring_item), 'sound/effects/bang.ogg', 35, TRUE) // we did it!
 	to_chat(user, span_green("You've torn [your_or_other] [limb.plaintext_zone] open, heavily damaging it but making it a lot easier to screwdriver the internals!"))
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	limb.receive_damage(brute = 15, wound_bonus = CANT_WOUND, damage_source = crowbarring_item)
 	crowbarred_open = TRUE
 	user.visible_message(message, self_message, ignored_mobs = list(victim))
@@ -337,7 +337,7 @@
 	user?.visible_message(span_notice("[user] begins the delicate operation of securing the internals of [their_or_other] [limb.plaintext_zone]..."), \
 		span_notice("You begin the delicate operation of securing the internals of [your_or_other] [limb.plaintext_zone]..."))
 
-	if (!securing_item.use_tool(target = victim, user = user, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_attached_to), victim))) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: if (!securing_item.use_tool(target = victim, user = user, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_exists))))
+	if (!securing_item.use_tool(target = victim, user = user, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_attached_to), victim))) // @mod WAS - SYNTH_WOUNDS: if (!securing_item.use_tool(target = victim, user = user, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_exists))))
 		return TRUE
 
 	if (prob(chance) || crowbarred_open)
@@ -364,7 +364,7 @@
 		delay_mult *= 0.5
 
 	user.visible_message(span_notice("[user] begins applying [gel] to [victim]'s [limb.plaintext_zone]."), span_warning("You begin applying [gel] to [user == victim ? "your" : "[victim]'s"] [limb.plaintext_zone]."))
-	if (!do_after(user, (3 SECONDS * delay_mult), target = victim, extra_checks = CALLBACK(src, PROC_REF(still_attached_to), victim))) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: if (!do_after(user, (3 SECONDS * delay_mult), target = victim, extra_checks = CALLBACK(src, PROC_REF(still_exists))))
+	if (!do_after(user, (3 SECONDS * delay_mult), target = victim, extra_checks = CALLBACK(src, PROC_REF(still_attached_to), victim))) // @mod WAS - SYNTH_WOUNDS: if (!do_after(user, (3 SECONDS * delay_mult), target = victim, extra_checks = CALLBACK(src, PROC_REF(still_exists))))
 		return TRUE
 
 	gel.use(1)
@@ -387,9 +387,9 @@
 	victim.visible_message(span_notice("[user] begins rebooting [their_or_other] [limb.plaintext_zone]..."), \
 		span_notice("You begin restarting the electronics in [your_or_other] [limb.plaintext_zone]..."))
 
-	var/delay = 6 SECONDS / (HAS_TRAIT(src, TRAIT_WOUND_SCANNED) ? 2 : 1) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: var/delay = 6 SECONDS / (HAS_TRAIT(src, TRAIT_WOUND_SCANNED) ? 1 : 2)
+	var/delay = 6 SECONDS / (HAS_TRAIT(src, TRAIT_WOUND_SCANNED) ? 2 : 1) // @mod WAS - SYNTH_WOUNDS: var/delay = 6 SECONDS / (HAS_TRAIT(src, TRAIT_WOUND_SCANNED) ? 1 : 2)
 
-	if (!multitool.use_tool(target = victim, user = user, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_attached_to), victim))) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: if (!multitool.use_tool(target = victim, user = user, delay = delay, volume = 50,  extra_checks = CALLBACK(src, PROC_REF(still_exists))))
+	if (!multitool.use_tool(target = victim, user = user, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_attached_to), victim))) // @mod WAS - SYNTH_WOUNDS: if (!multitool.use_tool(target = victim, user = user, delay = delay, volume = 50,  extra_checks = CALLBACK(src, PROC_REF(still_exists))))
 		return TRUE
 
 	victim.visible_message(span_green("[user] finishes rebooting [their_or_other] [limb.plaintext_zone]!"), \
@@ -397,7 +397,7 @@
 	remove_wound()
 	return TRUE
 
-/* APHELION EDIT REMOVAL START - SYNTH_WOUNDS - combined in robotic_blunt_tg.dm
+/* // @mod REMOVAL START - SYNTH_WOUNDS - combined in robotic_blunt_tg.dm
 /// Returns a string with our current treatment step for use in health analyzers.
 /datum/wound/blunt/robotic/severe/proc/get_wound_step_info()
 
@@ -420,7 +420,7 @@
 	var/wound_step = get_wound_step_info()
 	if (wound_step)
 		. += "\n\n<b>Current step</b>: [span_notice(wound_step)]"
-*/ // APHELION EDIT REMOVAL END
+*/ // @mod REMOVAL END
 /datum/wound/blunt/robotic/critical
 	name = "Collapsed Superstructure"
 	desc = "The superstructure has totally collapsed in one or more locations, causing massive limb dysfunction."
@@ -443,7 +443,7 @@
 	status_effect_type = /datum/status_effect/wound/blunt/robotic/critical
 	sound_effect = 'sound/effects/wounds/crack2.ogg'
 	wound_flags = (ACCEPTS_GAUZE|MANGLES_INTERIOR)
-	// status_effect_type = /datum/status_effect/wound/blunt/robotic/critical // APHELION EDIT REMOVAL - SYNTH_WOUNDS - duplicate
+	// status_effect_type = /datum/status_effect/wound/blunt/robotic/critical // @mod REMOVAL - SYNTH_WOUNDS - duplicate
 	treatable_tools = list(TOOL_CROWBAR)
 	a_or_from = "a"
 	stagger_multiplier = 2.5
@@ -454,27 +454,27 @@
 	threshold_minimum = 125
 
 /datum/wound/blunt/robotic/critical/treat(obj/item/item, mob/treater)
-	// APHELION EDIT ADDITION START - SYNTH_WOUNDS
+	// @mod ADDITION START - SYNTH_WOUNDS
 	if(istype(item, /obj/item/construction/rcd))
 		return rcd_superstructure(item, treater)
 	if(istype(item, /obj/item/plunger))
 		return plunge(item, treater)
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	var/delay = 4 SECONDS / (HAS_TRAIT(src, TRAIT_WOUND_SCANNED) ? 2 : 1)
-	if(!can_reshape(victim)) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: if(!limb.get_wound_type(WOUND_SERIES_METAL_BURN_OVERHEAT) || victim?.bodytemperature < BODYTEMP_HEAT_WARNING_3)
+	if(!can_reshape(victim)) // @mod WAS - SYNTH_WOUNDS: if(!limb.get_wound_type(WOUND_SERIES_METAL_BURN_OVERHEAT) || victim?.bodytemperature < BODYTEMP_HEAT_WARNING_3)
 		to_chat(treater, span_warning("The metal isn't hot enough to bend back into place!"))
 		return
-	// APHELION EDIT ADDITION START - SYNTH_WOUNDS
+	// @mod ADDITION START - SYNTH_WOUNDS
 	var/their_or_other = (treater == victim ? "[treater.p_their()]" : "[victim]'s")
 	var/your_or_other = (treater == victim ? "your" : "[victim]'s")
 	treater.visible_message(span_notice("[treater] begins bending the heated metal of [their_or_other] [limb.plaintext_zone] back into shape with [item]..."), \
 		span_notice("You begin bending the heated metal of [your_or_other] [limb.plaintext_zone] back into shape with [item]..."))
-	// APHELION EDIT ADDITION END
-	if(item.use_tool(target = victim, user = treater, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(can_reshape), victim))) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: if(item.use_tool(target = victim, user = treater, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_exists))))
-		// APHELION EDIT ADDITION START - SYNTH_WOUNDS
+	// @mod ADDITION END
+	if(item.use_tool(target = victim, user = treater, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(can_reshape), victim))) // @mod WAS - SYNTH_WOUNDS: if(item.use_tool(target = victim, user = treater, delay = delay, volume = 50, extra_checks = CALLBACK(src, PROC_REF(still_exists))))
+		// @mod ADDITION START - SYNTH_WOUNDS
 		treater.visible_message(span_green("[treater] bends the metal of [their_or_other] [limb.plaintext_zone] back into shape!"), \
 			span_green("You bend the metal of [your_or_other] [limb.plaintext_zone] back into shape!"))
 		to_chat(treater, span_green("The superstructure has been reformed! Your next step is to secure the internals via a screwdriver/wrench."))
-		// APHELION EDIT ADDITION END
+		// @mod ADDITION END
 		replace_wound(new /datum/wound/blunt/robotic/severe)
 	return ..()

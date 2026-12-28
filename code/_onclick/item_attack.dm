@@ -449,7 +449,7 @@
 
 				// rev deconversion through blunt trauma.
 				// this can be signalized to the rev datum
-				if(mind && !IS_UNCONSCIOUS_OR_CRIT(src) && src != attacker && prob(damage_done + ((maxHealth - health) * 0.5))) // NOVA EDIT CHANGE - hardcoded 100 instead of maxHealth
+				if(mind && !IS_UNCONSCIOUS_OR_CRIT(src) && src != attacker && prob(damage_done + ((maxHealth - health) * 0.5))) // @mod WAS - hardcoded 100 instead of maxHealth: if(mind && !IS_UNCONSCIOUS_OR_CRIT(src) && src != attacker && prob(damage_done + ((100 - health) * 0.5)))
 					var/datum/antagonist/rev/rev = mind.has_antag_datum(/datum/antagonist/rev)
 					rev?.remove_revolutionary(attacker)
 
@@ -533,11 +533,11 @@
 			extra_wound_details += (extra_wound_details ? " and" : ",") + " [weapon.get_sharpness() == SHARP_EDGED ? "slicing" : "piercing"] through to the [hit_bodypart.get_internal_description()]"
 		else if(has_exterior && ((has_interior && interior_ready_to_dismember) && weapon.get_sharpness()))
 			extra_wound_details += (extra_wound_details ? " and" : ",") + " [weapon.get_sharpness() == SHARP_EDGED ? "slicing" : "piercing"] at the remaining [hit_bodypart.get_external_description()]"
-	// APHELION EDIT ADDITION START - Wounds without an attack_trigger_message still say what happened
+	// @mod ADDITION START - Wounds without an attack_trigger_message still say what happened
 	for(var/datum/wound/new_wound as anything in new_wounds)
 		if(!new_wound.attack_trigger_message && new_wound.severity > WOUND_SEVERITY_TRIVIAL)
 			extra_wound_details += ", and it [new_wound.occur_text]"
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 	if(get(weapon, /mob/living) == user)
 		combat_message(

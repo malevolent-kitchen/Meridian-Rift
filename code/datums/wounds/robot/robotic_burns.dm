@@ -64,7 +64,7 @@
 	if(passive_cooling)
 		chassis_temperature -= 0.2 * passive_cooling
 	if(victim.stat != DEAD) // So we don't husk anyone with a burn
-		victim.adjust_bodytemperature((chassis_temperature + overheat_bonus) * 0.4, max_temp = victim.get_body_temp_heat_damage_limit() + BODYTEMP_MODERATE_HEAT_WOUND - 1) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: victim.adjust_bodytemperature((chassis_temperature + overheat_bonus) * 0.4)
+		victim.adjust_bodytemperature((chassis_temperature + overheat_bonus) * 0.4, max_temp = victim.get_body_temp_heat_damage_limit() + BODYTEMP_MODERATE_HEAT_WOUND - 1) // @mod WAS - SYNTH_WOUNDS: victim.adjust_bodytemperature((chassis_temperature + overheat_bonus) * 0.4)
 	try_downgrade()
 	return
 
@@ -113,20 +113,20 @@
 	So it's not a very in-depth mechanic. */
 
 	var/effective_volume = 0
-	var/exposed_volume = 0 // APHELION EDIT ADDITION - SYNTH_WOUNDS - only part of the reservoir may reach us
+	var/exposed_volume = 0 // @mod ADDITION - SYNTH_WOUNDS - only part of the reservoir may reach us
 	for(var/datum/reagent/each_reagent as anything in reagents)
-		exposed_volume += reagents[each_reagent] // APHELION EDIT ADDITION - SYNTH_WOUNDS
+		exposed_volume += reagents[each_reagent] // @mod ADDITION - SYNTH_WOUNDS
 		effective_volume += reagents[each_reagent] * each_reagent.specific_heat / SPECIFIC_HEAT_DEFAULT
-	// APHELION EDIT ADDITION START - SYNTH_WOUNDS
+	// @mod ADDITION START - SYNTH_WOUNDS
 	if(effective_volume <= 0)
 		return
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	temp_delta *= effective_volume / reagent_volume_coeff
 	temp_delta = min(temp_delta, chassis_temperature + overheat_bonus) // So we don't overheal and take extra thermal shock
 	chassis_temperature -= temp_delta
 
 	// Okay, now it's thermal shock time
-	var/thermal_shock = temp_delta * thermal_shock_mult * (exposed_volume / effective_volume) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: var/thermal_shock = temp_delta * thermal_shock_mult * (source.total_volume / effective_volume) // Highly conductive reagents (plasma, coolant) cause less shock
+	var/thermal_shock = temp_delta * thermal_shock_mult * (exposed_volume / effective_volume) // @mod WAS - SYNTH_WOUNDS: var/thermal_shock = temp_delta * thermal_shock_mult * (source.total_volume / effective_volume) // Highly conductive reagents (plasma, coolant) cause less shock
 	thermal_shock *= limb.get_splint_factor()
 	if(limb.grasped_by)
 		thermal_shock *= 0.8 // Grab that burning hot metal! Fireproof gloves would be a bit of an unreasonable ask so whatever.

@@ -39,7 +39,7 @@ type ButtonProps = {
 
 function LoadoutModifyButton(props: ButtonProps) {
   const { act, data } = useBackend<LoadoutManagerData>();
-  const loadout_list = data.character_preferences.misc.loadout_lists.loadout; // NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: const { loadout_list } = data.character_preferences.misc;
+  const loadout_list = data.character_preferences.misc.loadout_lists.loadout; // @mod WAS - Multiple loadout presets: const { loadout_list } = data.character_preferences.misc;
   const { button, modifyItemDimmer } = props;
 
   const buttonIsActive =
@@ -87,22 +87,22 @@ type ButtonsProps = {
 
 function LoadoutModifyButtons(props: ButtonsProps) {
   const { act, data } = useBackend<LoadoutManagerData>();
-  const loadout_list = data.character_preferences.misc.loadout_lists.loadout; // NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: const { loadout_list } = data.character_preferences.misc;
+  const loadout_list = data.character_preferences.misc.loadout_lists.loadout; // @mod WAS - Multiple loadout presets: const { loadout_list } = data.character_preferences.misc;
   const { modifyItemDimmer } = props;
 
   function isActive(item: LoadoutItem, reskin: ReskinOption) {
     const loadoutItem = loadout_list?.[item.path];
-    /* APHELION EDIT REMOVAL START
+    /* // @mod REMOVAL START
     if (Array.isArray(loadoutItem)) {
       return item.icon_state === reskin.skin_icon_state;
     }
     return 'reskin' in loadoutItem && loadoutItem.reskin === reskin.name;
-    */ // APHELION EDIT REMOVAL END
-    // APHELION EDIT ADDITION START
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     return loadoutItem?.reskin
       ? loadoutItem.reskin === reskin.name
       : item.icon_state === reskin.skin_icon_state;
-    // APHELION EDIT ADDITION END
+    // @mod ADDITION END
   }
 
   return (

@@ -97,7 +97,7 @@ GAME_VERB_SRC_DESC(/obj/item/brain_processor, Toggle_Listening, usr.loc, "Toggle
 		if(3)
 			brainmob.emp_damage = min(brainmob.emp_damage + rand(0,10), 30)
 	brainmob.emote("alarm")
-	SEND_SIGNAL(brainmob, COMSIG_LIVING_MINOR_SHOCK) // NOVA EDIT ADDITION
+	SEND_SIGNAL(brainmob, COMSIG_LIVING_MINOR_SHOCK) // @mod ADDITION
 
 /obj/item/brain_processor/proc/brain_check(mob/user)
 	SHOULD_CALL_PARENT(TRUE)

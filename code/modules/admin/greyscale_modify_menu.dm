@@ -132,10 +132,10 @@
 				"Greyscale Modification Menu",
 				"[config.type]"
 			) as anything in allowed_configs
-			// APHELION EDIT ADDITION START
+			// @mod ADDITION START
 			if(QDELETED(src))
 				return
-			// APHELION EDIT ADDITION END
+			// @mod ADDITION END
 			new_config = allowed_configs[new_config]
 			new_config = SSgreyscale.configurations[new_config] || new_config
 			if(!isnull(new_config) && config != new_config)
@@ -176,7 +176,7 @@
 				"Greyscale Modification Menu",
 				split_colors[group]
 			)
-			if(new_color && !QDELETED(src)) // APHELION EDIT CHANGE - ORIGINAL: if(new_color)
+			if(new_color && !QDELETED(src)) // @mod WAS: if(new_color)
 				split_colors[group] = new_color
 				queue_refresh()
 
@@ -319,7 +319,6 @@ This is highly likely to cause massive amounts of lag as every object in the gam
 			CHECK_TICK
 			var/image/layer = image(step["step"])
 			var/image/result = image(step["result"])
-			// NOVA EDIT BEGIN - Bringing back the GAGS coloring menu
 			steps += list(
 				list(
 					"layer"=icon2html(layer, user, dir=sprite_dir, sourceonly=TRUE),
@@ -327,7 +326,6 @@ This is highly likely to cause massive amounts of lag as every object in the gam
 					"config_name"=step["config_name"]
 				)
 			)
-			// NOVA EDIT END
 
 	sprite_data["time_spent"] = TICK_DELTA_TO_MS(time_spent)
 	sprite_data["finished"] = icon2html(finished, user, dir=sprite_dir, sourceonly=TRUE)

@@ -11,16 +11,16 @@ jobs:
   compile_all_stations:
     name: Compile All Station Maps
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10 # @mod WAS: timeout-minutes: 5
 
     steps:
       - uses: actions/checkout@v7
 
-      # APHELION EDIT ADDITION START - Sets the BYOND version before the parallel steps. Both of them wrote to GITHUB_ENV at once, which sometimes failed the runner.
+      # @mod ADDITION START - Sets the BYOND version before the parallel steps. Both of them wrote to GITHUB_ENV at once, which sometimes failed the runner.
       - name: Configure BYOND version
         uses: ./.github/actions/configure_byond_version
 
-      # APHELION EDIT ADDITION END
+      # @mod ADDITION END
       - parallel:
         - name: Setup Bun
           uses: ./.github/actions/setup_bun
@@ -40,18 +40,18 @@ jobs:
           max-required-client-version: ${{inputs.max_required_byond_client}}
 
   compile_all_templates:
-    name: Compile TG Templates # NOVA EDIT CHANGE - ORIGINAL: name: Compile All Templates
+    name: Compile TG Templates # @mod WAS: name: Compile All Templates
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10 # @mod WAS: timeout-minutes: 5
 
     steps:
       - uses: actions/checkout@v7
 
-      # APHELION EDIT ADDITION START - Sets the BYOND version before the parallel steps. Both of them wrote to GITHUB_ENV at once, which sometimes failed the runner.
+      # @mod ADDITION START - Sets the BYOND version before the parallel steps. Both of them wrote to GITHUB_ENV at once, which sometimes failed the runner.
       - name: Configure BYOND version
         uses: ./.github/actions/configure_byond_version
 
-      # APHELION EDIT ADDITION END
+      # @mod ADDITION END
       - parallel:
         - name: Setup Bun
           uses: ./.github/actions/setup_bun
@@ -67,7 +67,7 @@ jobs:
   compile_nova_templates:
     name: Compile Nova Templates
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10 # @mod WAS: timeout-minutes: 5
 
     steps:
       - uses: actions/checkout@v7

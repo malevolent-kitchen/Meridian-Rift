@@ -256,8 +256,8 @@
 	med_hud_set_status()
 	stop_pulling()
 
-	vis_contents -= GLOB.combat_indicator_vis //NOVA EDIT ADDITION - COMBAT_INDICATOR
-	set_ssd_indicator(FALSE) //NOVA EDIT ADDITION - SSD_INDICATOR
+	vis_contents -= GLOB.combat_indicator_vis // @mod ADDITION - COMBAT_INDICATOR
+	set_ssd_indicator(FALSE) // @mod ADDITION - SSD_INDICATOR
 
 	SEND_SIGNAL(src, COMSIG_LIVING_DEATH, gibbed)
 	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MOB_DEATH, src, gibbed)

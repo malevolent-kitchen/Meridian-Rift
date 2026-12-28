@@ -142,8 +142,8 @@ GLOBAL_LIST_INIT(public_camera_networks, list(
 	var/list/data = list()
 	data["network"] = network
 	data["mapRef"] = cam_screen.assigned_map
-	data["default_z"] = get_map_level() // APHELION EDIT CHANGE - Open on a level that has our cameras - ORIGINAL: data["default_z"] = loc?.z
-	if(!data["default_z"]) // APHELION EDIT CHANGE - Ruins and shuttles are left off the map, so they keep the list - ORIGINAL: if(no_minimap)
+	data["default_z"] = get_map_level() // @mod WAS - Open on a level that has our cameras: data["default_z"] = loc?.z
+	if(!data["default_z"]) // @mod WAS - Ruins and shuttles are left off the map, so they keep the list: if(no_minimap)
 		data["cameras"] = SScameras.get_available_cameras_data(get_viewable_networks())
 
 	else

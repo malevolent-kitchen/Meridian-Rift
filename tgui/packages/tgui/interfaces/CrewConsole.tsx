@@ -102,14 +102,15 @@ const jobToColor = (jobId: number) => {
   if (jobId >= 60 && jobId < 200) {
     return COLORS.department.service;
   }
-  if (jobId >= 200 && jobId < 240) { // NOVA EDIT CHANGE - ORIGINAL: jobID < if (jobId >= 200 && jobId < 230)
+  if (jobId >= 200 && jobId < 240) {
+    // @mod WAS: if (jobId >= 200 && jobId < 230) {
     return COLORS.department.centcom;
   }
-  // NOVA EDIT ADDITION START
+  // @mod ADDITION START
   if (jobId >= 401 && jobId < 409) {
     return COLORS.department.prisoner;
   }
-  // NOVA EDIT ADDITION END
+  // @mod ADDITION END
   return COLORS.department.other;
 };
 
@@ -166,8 +167,8 @@ type CrewSensor = {
   x_pos?: number;
   y_pos?: number;
   sechud_icon?: string;
-  is_robot: BooleanLike; // NOVA EDIT ADDITION
-  can_track: BooleanLike; // NOVA EDIT ADDITION
+  is_robot: BooleanLike; // @mod ADDITION
+  can_track: BooleanLike; // @mod ADDITION
 };
 
 type CrewConsoleData = {
@@ -455,9 +456,9 @@ const CrewTableEntry = (props: CrewTableEntryProps) => {
     y_pos,
     sechud_icon,
     shown_job,
-    is_robot, // NOVA EDIT ADDITION
-    can_track, // NOVA EDIT ADDITION
 
+    is_robot, // @mod ADDITION
+    can_track, // @mod ADDITION
   } = sensor_data;
 
   const canTrack = x_pos !== undefined && y_pos !== undefined;
@@ -493,11 +494,11 @@ const CrewTableEntry = (props: CrewTableEntryProps) => {
           </Box>
         </Flex>
       </Table.Cell>
-      { /* NOVA EDIT ADDITION START */}
+      {/* @mod ADDITION START */}
       <Table.Cell collapsing textAlign="center">
         {is_robot ? <Icon name="wrench" color="#B7410E" size={1} /> : ''}
       </Table.Cell>
-      { /* NOVA EDIT ADDITION END */}
+      {/* @mod ADDITION END */}
       <Table.Cell collapsing textAlign="center">
         {oxydam !== undefined ? (
           <Icon
@@ -544,7 +545,7 @@ const CrewTableEntry = (props: CrewTableEntryProps) => {
       {trackingEnabled ? (
         <Table.Cell collapsing>
           <Button
-            disabled={!canTrack || (!!is_ai && !can_track)} // NOVA EDIT CHANGE - ORIGINAL: disabled={!canTrack}
+            disabled={!canTrack || (!!is_ai && !can_track)} // @mod WAS: disabled={!canTrack}
             color={isTracked ? 'green' : undefined}
             onClick={() => {
               if (!canTrack) return;

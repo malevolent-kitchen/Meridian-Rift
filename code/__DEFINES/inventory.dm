@@ -122,7 +122,7 @@ DEFINE_BITFIELD(no_equip_flags, list(
 #define HAIR_APPENDAGE_HANGING_REAR (1<<6)
 #define HAIR_APPENDAGE_ALL (HAIR_APPENDAGE_FRONT|HAIR_APPENDAGE_LEFT|HAIR_APPENDAGE_RIGHT|HAIR_APPENDAGE_REAR|HAIR_APPENDAGE_TOP|HAIR_APPENDAGE_HANGING_FRONT|HAIR_APPENDAGE_HANGING_REAR)
 
-//NOVA EDIT ADDITION: CUSTOM EAR TOGGLE FOR ANTHRO/ETC EAR SHOWING -
+// @mod ADDITION START - CUSTOM EAR TOGGLE FOR ANTHRO/ETC EAR SHOWING
 /// Manually set this on items you want anthro ears to show on!
 #define SHOWSPRITEEARS (1<<15)
 /// Does this sprite hide the tail? tg's HIDETAIL does nothing to our tails
@@ -133,7 +133,7 @@ DEFINE_BITFIELD(no_equip_flags, list(
 #define HIDESEXTOY (1<<18)
 /// If this has our taur variant, do we hide our taur part?
 #define HIDETAUR (1<<19)
-//NOVA EDIT ADDITION END
+// @mod ADDITION END
 //bitflags for clothing coverage - also used for limbs
 #define CHEST (1<<0)
 #define GROIN (1<<1)
@@ -185,10 +185,10 @@ DEFINE_BITFIELD(body_parts_covered, list(
 #define FEMALE_UNIFORM_TOP_ONLY (1<<1)
 /// For when you don't want the "breast" effect to be applied (the one that cuts two pixels in the middle of the front of the uniform when facing east or west).
 #define FEMALE_UNIFORM_NO_BREASTS (1<<2)
-// NOVA EDIT ADDITION START
+// @mod ADDITION START
 /// For when you -don't- want to apply FEMALE_UNIFORM_TOP_ONLY to the digi version (which happens by default).
 #define FEMALE_UNIFORM_DIGI_FULL (1<<3)
-// NOVA EDIT ADDITION END
+// @mod ADDITION END
 
 //flags for alternate styles: These are hard sprited so don't set this if you didn't put the effort in
 #define NORMAL_STYLE 0
@@ -210,7 +210,7 @@ DEFINE_BITFIELD(body_parts_covered, list(
 #define CLOTHING_CERULEAN_MASK_INBETWEEN (1<<4)
 /// All variation flags which can render on cerulean bodyshapes
 #define CERULEAN_MASKING (CLOTHING_CERULEAN_MASK_LEGS|CLOTHING_CERULEAN_MASK_INBETWEEN)
-// NOVA EDIT ADDITION START
+// @mod ADDITION START
 // High bits, clear of the ones upstream keeps adding (as with BODYSHAPE_CUSTOM)
 /// The sprite works fine for snouts.
 #define CLOTHING_SNOUTED_VARIATION (1<<15)
@@ -220,12 +220,11 @@ DEFINE_BITFIELD(body_parts_covered, list(
 #define CLOTHING_BIG_LEGS_VARIATION (1<<17)
 /// The sprite mask particularly for the big legs type taur bodyshape
 #define CLOTHING_BIG_LEGS_MASK (1<<18)
-// APHELION EDIT ADDITION START - BIG_LEGS
+// BIG_LEGS
 /// Use the skirt hem instead of trousers. Keep this with the variation flags so disguises copy it.
 #define CLOTHING_BIG_LEGS_SKIRT (1<<19)
 #define CLOTHING_BIG_LEGS_SKIRT_MASK (CLOTHING_BIG_LEGS_MASK|CLOTHING_BIG_LEGS_SKIRT)
-// APHELION EDIT ADDITION END
-// NOVA EDIT ADDITION END
+// @mod ADDITION END
 
 //flags for covering body parts
 #define GLASSESCOVERSEYES (1<<0)
@@ -304,7 +303,7 @@ GLOBAL_LIST_INIT(detective_vest_allowed, list(
 	/obj/item/storage/belt/holster/energy,
 	/obj/item/gun/ballistic/shotgun/automatic/combat/compact,
 	/obj/item/gun/energy/laser/scatter/shotty/compact,
-	/obj/item/gun/microfusion, //NOVA EDIT ADDITION
+	/obj/item/gun/microfusion, // @mod ADDITION
 ))
 
 GLOBAL_LIST_INIT(security_vest_allowed, list(
@@ -324,8 +323,10 @@ GLOBAL_LIST_INIT(security_vest_allowed, list(
 	/obj/item/gun/ballistic/shotgun/automatic/combat/compact,
 	/obj/item/gun/energy/laser/scatter/shotty/compact,
 	/obj/item/pen/red/security,
-	/obj/item/storage/belt/machete, // NOVA EDIT ADDITION
-	/obj/item/gun/microfusion, //NOVA EDIT ADDITION
+	// @mod ADDITION START
+	/obj/item/storage/belt/machete,
+	/obj/item/gun/microfusion,
+	// @mod ADDITION END
 ))
 
 GLOBAL_LIST_INIT(security_wintercoat_allowed, list(
@@ -339,8 +340,10 @@ GLOBAL_LIST_INIT(security_wintercoat_allowed, list(
 	/obj/item/storage/belt/holster/energy,
 	/obj/item/gun/ballistic/shotgun/automatic/combat/compact,
 	/obj/item/gun/energy/laser/scatter/shotty/compact,
-	/obj/item/storage/belt/machete, // NOVA EDIT ADDITION
-	/obj/item/gun/microfusion, //NOVA EDIT ADDITION
+	// @mod ADDITION START
+	/obj/item/storage/belt/machete,
+	/obj/item/gun/microfusion,
+	// @mod ADDITION END
 ))
 
 //Allowed list for all chaplain suits (except the honkmother robe)
@@ -380,11 +383,11 @@ GLOBAL_LIST_INIT(mining_suit_allowed, list(
 	/obj/item/resonator,
 	/obj/item/spear,
 	/obj/item/gun/ballistic/bow/ashenbow,
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	/obj/item/forging/reagent_weapon,
 	/obj/item/gun/ballistic/bow,
 	/obj/item/storage/belt/machete,
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 ))
 
 // Allowed list for personal carry firearms and holsters

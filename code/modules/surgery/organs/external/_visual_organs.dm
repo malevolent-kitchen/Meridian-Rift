@@ -47,7 +47,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 
 	if(restyle_flags)
 		RegisterSignal(src, COMSIG_ATOM_RESTYLE, PROC_REF(on_attempt_feature_restyle))
-	color = bodypart_overlay.draw_color // NOVA EDIT ADDITION
+	color = bodypart_overlay.draw_color // @mod ADDITION
 
 /// Some sanity checks, but mostly to check if the person has their preference/dna set to load
 /proc/should_visual_organ_apply_to(obj/item/organ/organpath, mob/living/carbon/target)
@@ -68,13 +68,13 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 
 	if(target.dna.features[feature_key] != SPRITE_ACCESSORY_NONE)
 		return TRUE
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	var/datum/mutant_bodypart/mutant_part = target.dna.mutant_bodyparts[feature_key]
 	if(isnull(mutant_part))
 		return FALSE
 	else if(mutant_part.name != SPRITE_ACCESSORY_NONE)
 		return TRUE
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	return FALSE
 
 ///Update our features after something changed our appearance
@@ -115,7 +115,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 	zone = BODY_ZONE_HEAD
 	slot = ORGAN_SLOT_EXTERNAL_HORNS
 
-	//dna_block = /datum/dna_block/feature/accessory/horn // NOVA EDIT REMOVAL - Customization - We have our own system to handle DNA.
+	//dna_block = /datum/dna_block/feature/accessory/horn // @mod REMOVAL - Customization - We have our own system to handle DNA.
 	restyle_flags = EXTERNAL_RESTYLE_ENAMEL
 
 	bodypart_overlay = /datum/bodypart_overlay/mutant/horns
@@ -132,10 +132,10 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 	draw_on_husks = HUSK_OVERLAY_NORMAL
 	offset_location = UPPER_BODY
 
-/* // NOVA EDIT REMOVAL START - No.
+/* // @mod REMOVAL START - No.
 /datum/bodypart_overlay/mutant/horns/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
 	return ..() && !(bodypart_owner.owner?.obscured_slots & HIDEHAIR)
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVAL END
 
 ///The frills of a lizard (like weird fin ears)
 /obj/item/organ/frills
@@ -146,7 +146,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 	zone = BODY_ZONE_HEAD
 	slot = ORGAN_SLOT_EXTERNAL_FRILLS
 
-	//dna_block = /datum/dna_block/feature/accessory/frill // NOVA EDIT REMOVAL - Customization - We have our own system to handle DNA.
+	//dna_block = /datum/dna_block/feature/accessory/frill // @mod REMOVAL - Customization - We have our own system to handle DNA.
 	restyle_flags = EXTERNAL_RESTYLE_FLESH
 
 	bodypart_overlay = /datum/bodypart_overlay/mutant/frills
@@ -162,10 +162,10 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 	offset_location = UPPER_BODY
 	color_source = ORGAN_COLOR_OVERRIDE
 
-/* // NOVA EDIT REMOVAL START - No.
+/* // @mod REMOVAL START - No.
 /datum/bodypart_overlay/mutant/frills/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
 	return ..() && !(bodypart_owner.owner?.obscured_slots & HIDEHAIR)
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVAL END
 
 /datum/bodypart_overlay/mutant/frills/override_color(obj/item/bodypart/bodypart_owner)
 	if(bodypart_owner.owner?.get_organ_by_type(/obj/item/organ/tail/fish/cerulean)) //if we are fish frills
@@ -199,7 +199,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 
 ///Guess what part of the lizard this is?
 /obj/item/organ/snout
-	name = "snout" // NOVA EDIT - ORIGINAL: name = "lizard snout"
+	name = "snout" // @mod WAS: name = "lizard snout"
 	desc = "Take a closer look at that snout!"
 	icon_state = "snout"
 
@@ -208,7 +208,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 
 	external_bodyshapes = BODYSHAPE_SNOUTED
 
-	//dna_block = /datum/dna_block/feature/accessory/snout // NOVA EDIT REMOVAL - Customization - We have our own system to handle DNA.
+	//dna_block = /datum/dna_block/feature/accessory/snout // @mod REMOVAL - Customization - We have our own system to handle DNA.
 	restyle_flags = EXTERNAL_RESTYLE_FLESH
 
 	bodypart_overlay = /datum/bodypart_overlay/mutant/snout
@@ -218,7 +218,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 	/// Offset to apply to equipment worn on the mouth we give to the head.
 	var/datum/worn_feature_offset/worn_mask_offset
 
-/* // NOVA EDIT REMOVAL START - TODO: This should not be using the global worn offsets, because it will make snouted variations look wrong. For now I'm just commenting this shit out.
+/* // @mod REMOVAL START - TODO: This should not be using the global worn offsets, because it will make snouted variations look wrong. For now I'm just commenting this shit out.
 /obj/item/organ/snout/on_bodypart_insert(obj/item/bodypart/head/limb)
 	. = ..()
 	if(isnull(limb.worn_mask_offset))
@@ -233,7 +233,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 		QDEL_NULL(worn_mask_offset)
 		limb.worn_mask_offset = null
 	return ..()
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVAL END
 
 /datum/bodypart_overlay/mutant/snout
 	layers = list(EXTERNAL_ADJACENT = BODY_ADJ_LAYER)
@@ -241,10 +241,10 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 	draw_on_husks = HUSK_OVERLAY_GRAYSCALE
 	offset_location = UPPER_BODY
 
-/* // NOVA EDIT REMOVAL START - No.
+/* // @mod REMOVAL START - No.
 /datum/bodypart_overlay/mutant/snout/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
 	return ..() && !(bodypart_owner.owner?.obscured_slots & HIDESNOUT)
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVAL END
 
 ///A moth's antennae
 /obj/item/organ/antennae
@@ -255,7 +255,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 	zone = BODY_ZONE_HEAD
 	slot = ORGAN_SLOT_EXTERNAL_ANTENNAE
 
-	//dna_block = /datum/dna_block/feature/accessory/moth_antenna // NOVA EDIT REMOVAL - Customization - We have our own system to handle DNA.
+	//dna_block = /datum/dna_block/feature/accessory/moth_antenna // @mod REMOVAL - Customization - We have our own system to handle DNA.
 	restyle_flags = EXTERNAL_RESTYLE_FLESH
 
 	bodypart_overlay = /datum/bodypart_overlay/mutant/antennae
@@ -328,10 +328,10 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 /datum/bodypart_overlay/mutant/antennae/get_base_icon_state()
 	return burnt ? burn_datum.icon_state : sprite_datum.icon_state
 
-/* // NOVA EDIT REMOVAL START - No.
+/* // @mod REMOVAL START - No.
 /datum/bodypart_overlay/mutant/antennae/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
 	return ..() && !(bodypart_owner.owner?.obscured_slots & HIDEANTENNAE)
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVAL END
 
 ///The leafy hair of a podperson
 /obj/item/organ/pod_hair
@@ -343,7 +343,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 
 	use_mob_sprite_as_obj_sprite = TRUE
 
-	// dna_block = /datum/dna_block/feature/accessory/pod_hair //NOVA CHANGE REMOVAL - Customization
+	// dna_block = /datum/dna_block/feature/accessory/pod_hair // @mod REMOVAL - Customization
 	restyle_flags = EXTERNAL_RESTYLE_PLANT
 
 	bodypart_overlay = /datum/bodypart_overlay/mutant/pod_hair
@@ -377,7 +377,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 	else
 		overlay.color = null
 
-/* // NOVA EDIT REMOVAL START - No.
+/* // @mod REMOVAL START - No.
 /datum/bodypart_overlay/mutant/pod_hair/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
 	return ..() && !(bodypart_owner.owner?.obscured_slots & HIDEHAIR)
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVAL END

@@ -288,13 +288,13 @@ GLOBAL_VAR_INIT(last_maptick_time, 0)
 			break
 
 	if((!handler || initial(handler.log)) && config && CONFIG_GET(flag/log_world_topic))
-		log_topic("\"[world_topic_log_parameters(input)]\", from:[addr], master:[master]") // APHELION EDIT CHANGE - scrub the comms key out of the topic log - ORIGINAL: log_topic("\"[T]\", from:[addr], master:[master], key:[key]")
+		log_topic("\"[world_topic_log_parameters(input)]\", from:[addr], master:[master]") // @mod WAS - scrub the comms key out of the topic log: log_topic("\"[T]\", from:[addr], master:[master], key:[key]")
 
 	if(!handler)
 		return
 
 	handler = new handler()
-	return handler.TryRun(input, addr) // APHELION EDIT CHANGE - addr for the Symphony address gate - ORIGINAL: return handler.TryRun(input)
+	return handler.TryRun(input, addr) // @mod WAS - addr for the Symphony address gate: return handler.TryRun(input)
 
 /world/proc/AnnouncePR(announcement, list/payload)
 	var/static/list/PRcounts = list() //PR id -> number of times announced this round
@@ -394,7 +394,7 @@ GLOBAL_VAR_INIT(last_maptick_time, 0)
 	QDEL_NULL(Debugger)
 	. = ..()
 
-/* NOVA EDIT REMOVAL - OVERRIDDEN
+/* // @mod REMOVAL START - OVERRIDDEN
 /world/proc/update_status()
 
 	var/list/features = list()
@@ -446,7 +446,7 @@ GLOBAL_VAR_INIT(last_maptick_time, 0)
 		new_status += "[SSmapping.current_map ? " | " : "<br>"]Next: <b>[SSmap_vote.next_map_config.map_path == CUSTOM_MAP_PATH ? "Uncharted Territory" : SSmap_vote.next_map_config.map_name]</b>"
 
 	status = new_status
-*/
+*/ // @mod REMOVAL END
 
 /world/proc/update_hub_visibility(new_visibility)
 	if(new_visibility == GLOB.hub_visibility)

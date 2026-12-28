@@ -18,7 +18,7 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 			log_manifest(readied_player.ckey, readied_player.new_character.mind, readied_player.new_character)
 			players_to_log[readied_player.ckey] = readied_player.new_character
 		if(ishuman(readied_player.new_character))
-			inject(readied_player.new_character, person_client = readied_player.client) // NOVA EDIT - RP Records - ORIGINAL: inject(readied_player.new_character)
+			inject(readied_player.new_character, person_client = readied_player.client) // @mod WAS - RP Records: inject(readied_player.new_character)
 		CHECK_TICK
 	if(length(players_to_log))
 		SSblackbox.ReportRoundstartManifest(players_to_log)
@@ -36,10 +36,10 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 		var/name = target.name
 		var/rank = target.rank // user-visible job
 		var/trim = target.trim // internal jobs by trim type
-		// NOVA EDIT ADDITION START - bare minimum data the station records need to possess to show up on the crew manifest
+		// @mod ADDITION START - bare minimum data the station records need to possess to show up on the crew manifest
 		if((name == "Unknown") || (rank == "Unassigned" || rank == "Unknown")) // records are unassigned by default, but if edited without input becomes unknown
 			continue
-		// NOVA EDIT ADDITION END
+		// @mod ADDITION END
 		var/datum/job/job = SSjob.get_job(trim)
 		if(!job || !(job.job_flags & JOB_CREW_MANIFEST) || !LAZYLEN(job.departments_list)) // In case an unlawful custom rank is added.
 			var/list/misc_list = manifest_out[DEPARTMENT_UNASSIGNED]
@@ -107,14 +107,14 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 
 
 /// Injects a record into the manifest.
-/datum/manifest/proc/inject(mob/living/carbon/human/person, atom/appearance_proxy, client/person_client) // NOVA EDIT CHANGE - RP Records - ORIGINAL: /datum/manifest/proc/inject(mob/living/carbon/human/person, atom/appearance_proxy)
+/datum/manifest/proc/inject(mob/living/carbon/human/person, atom/appearance_proxy, client/person_client) // @mod WAS - RP Records: /datum/manifest/proc/inject(mob/living/carbon/human/person, atom/appearance_proxy)
 	set waitfor = FALSE
 	if(!(person.mind?.assigned_role.job_flags & JOB_CREW_MANIFEST))
 		return
-	// NOVA EDIT ADDITION START - Visitor ID -> no manifest
+	// @mod ADDITION START - Visitor ID -> no manifest
 	if((person.has_quirk(/datum/quirk/visitor) || ("Visitor ID" in person_client?.prefs.all_quirks)) && is_assistant_job(person.mind?.assigned_role))
 		return inject_guest(person, person_client)
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 	// Attempt to get assignment from ID, otherwise default to mind.
 	var/obj/item/card/id/id_card = person.get_idcard(hand_first = FALSE)
@@ -129,14 +129,14 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 	var/datum/dna/stored/record_dna = new()
 	person.dna.copy_dna(record_dna)
 
-	// NOVA EDIT ADDITION BEGIN - ALTERNATIVE_JOB_TITLES
+	// @mod ADDITION START - ALTERNATIVE_JOB_TITLES
 	// The alt job title, if user picked one, or the default
 	var/chosen_assignment = person_client?.prefs?.get_alt_job_title(assignment) || assignment
-	// NOVA EDIT ADDITION END - ALTERNATIVE_JOB_TITLES
+	// @mod ADDITION END - ALTERNATIVE_JOB_TITLES
 
 	var/datum/record/locked/lockfile = new(
 		age = person.age,
-		chrono_age = person.chrono_age, // NOVA EDIT ADDITION - Chronological age
+		chrono_age = person.chrono_age, // @mod ADDITION - Chronological age
 		blood_type = person.get_bloodtype()?.name || "UNKNOWN",
 		character_appearance = character_appearance,
 		dna_string = record_dna.unique_enzymes,
@@ -144,7 +144,7 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 		gender = person.gender,
 		initial_rank = assignment,
 		name = person.real_name,
-		rank = chosen_assignment, // NOVA EDIT - Alt job titles - ORIGINAL: rank = assignment,
+		rank = chosen_assignment, // @mod WAS - Alt job titles: rank = assignment,
 		species = record_dna.species.name,
 		trim = assignment,
 		voice = person.voice,
@@ -155,7 +155,7 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 
 	new /datum/record/crew(
 		age = person.age,
-		chrono_age = person.chrono_age, // NOVA EDIT ADDITION - Chronological age
+		chrono_age = person.chrono_age, // @mod ADDITION - Chronological age
 		blood_type = person.get_bloodtype()?.name || "UNKNOWN",
 		character_appearance = character_appearance,
 		dna_string = record_dna.unique_enzymes,
@@ -163,7 +163,7 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 		gender = person_gender,
 		initial_rank = assignment,
 		name = person.real_name,
-		rank = chosen_assignment, // NOVA EDIT CHANGE - Alt job titles - ORIGINAL: rank = assignment,
+		rank = chosen_assignment, // @mod WAS - Alt job titles: rank = assignment,
 		species = record_dna.species.name,
 		trim = assignment,
 		voice = person.voice,
@@ -174,13 +174,13 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 		minor_disabilities = person.get_quirk_string(FALSE, CAT_QUIRK_MINOR_DISABILITY, from_scan = TRUE),
 		minor_disabilities_desc = person.get_quirk_string(TRUE, CAT_QUIRK_MINOR_DISABILITY),
 		quirk_notes = person.get_quirk_string(TRUE, CAT_QUIRK_NOTES),
-		// NOVA EDIT START - RP Records
+		// @mod ADDITION START - RP Records
 		background_information = person_client?.prefs.read_preference(/datum/preference/text/background) || "",
 		exploitable_information = person_client?.prefs.read_preference(/datum/preference/text/exploitable) || "",
 		past_general_records = person_client?.prefs.read_preference(/datum/preference/text/general) || "",
 		past_medical_records = person_client?.prefs.read_preference(/datum/preference/text/medical) || "",
 		past_security_records = person_client?.prefs.read_preference(/datum/preference/text/security) || "",
-		// NOVA EDIT END
+		// @mod ADDITION END
 	)
 
 /// Edits the rank and trim of the found record.

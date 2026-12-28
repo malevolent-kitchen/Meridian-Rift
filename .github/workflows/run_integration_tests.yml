@@ -5,11 +5,11 @@ name: Run Integration Tests
 on:
   workflow_call:
     inputs:
-      # APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+      # @mod ADDITION START - PROC_OPTIMIZATIONS
       proc_optimizations:
         type: boolean
         default: false
-      # APHELION EDIT ADDITION END
+      # @mod ADDITION END
       map:
         required: true
         type: string
@@ -86,7 +86,7 @@ jobs:
       - name: Download build artifact
         uses: actions/download-artifact@v8
         with:
-          name: build-artifact-${{ inputs.proc_optimizations && 'proc-optimizations' || format('{0}-{1}', inputs.major || env.BYOND_MAJOR, inputs.minor || env.BYOND_MINOR) }} # APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: name: build-artifact-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}
+          name: build-artifact-${{ inputs.proc_optimizations && 'proc-optimizations' || format('{0}-{1}', inputs.major || env.BYOND_MAJOR, inputs.minor || env.BYOND_MINOR) }} # @mod WAS - PROC_OPTIMIZATIONS: name: build-artifact-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}
           path: ./
 
       # Excluded from the above parallel group because it makes the database setup flaky. Probably something to do with IO ports being clogged
@@ -103,33 +103,63 @@ jobs:
 
       - name: Run unit tests
         id: run_tests
+        # @mod REMOVAL START
+        # run: |
+        #   source $HOME/BYOND/byond/bin/byondsetup
+        #   bash tools/ci/run_server.sh "${{ inputs.map }}" "${{ inputs.map_config }}"
+        # @mod REMOVAL END
+        # @mod ADDITION START - Pass map inputs through the environment.
         env:
           MAP: ${{ inputs.map }}
           MAP_CONFIG: ${{ inputs.map_config }}
         run: |
           source "$HOME/BYOND/byond/bin/byondsetup"
           bash tools/ci/run_server.sh "$MAP" "$MAP_CONFIG"
+        # @mod ADDITION END
 
-      # APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+      # @mod ADDITION START - PROC_OPTIMIZATIONS
       - name: Make sure the deployment proc test passed
         if: inputs.proc_optimizations
         run: |
           jq -e 'any(.[]; .name == "/datum/unit_test/proc_optimizations" and .status == 0)' data/unit_tests.json
 
-      # APHELION EDIT ADDITION END
+      # @mod ADDITION END
       - name: Upload screenshot tests
-        if: always() && !inputs.proc_optimizations # APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: if: always()
+        if: always() && !inputs.proc_optimizations # @mod WAS - PROC_OPTIMIZATIONS: if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}-${{ inputs.max_required_byond_client }}-${{ inputs.major && 'alternate' || 'regular' }}
+          name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}-${{ inputs.max_required_byond_client }}-${{ inputs.major && 'alternate' || 'regular' }} # @mod WAS: name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}
           path: data/screenshots_new/
           retention-days: 1
           if-no-files-found: ignore
 
       - name: On test fail, write a step summary
         if: always() && steps.run_tests.outcome == 'failure'
+        # @mod REMOVAL START
+        # run: |
+        #   # Get a JSON array of failed unit tests
+        #   FAILED_UNIT_TESTS=$(jq 'to_entries | map(.value | select(.status == 1))' data/unit_tests.json)
+        #
+        #   FAIL_COUNT=$(echo $FAILED_UNIT_TESTS | jq 'length')
+        #
+        #   echo "# Test failures" >> $GITHUB_STEP_SUMMARY
+        #   echo "$FAIL_COUNT tests failed." >> $GITHUB_STEP_SUMMARY
+        #   echo "" >> $GITHUB_STEP_SUMMARY
+        #
+        #   for i in $( seq $FAIL_COUNT ); do
+        #     CURRENT_FAIL=$(echo $FAILED_UNIT_TESTS | jq --arg i $i '.[($i | tonumber) - 1]')
+        #
+        #     TEST=$(echo $CURRENT_FAIL | jq --raw-output '.name')
+        #
+        #     echo "### $TEST" >> $GITHUB_STEP_SUMMARY
+        #     echo '```' >> $GITHUB_STEP_SUMMARY
+        #     echo $CURRENT_FAIL | jq --raw-output '.message' >> $GITHUB_STEP_SUMMARY
+        #     echo '```' >> $GITHUB_STEP_SUMMARY
+        #     echo "" >> $GITHUB_STEP_SUMMARY
+        #   done
+        # @mod REMOVAL END
+        # @mod ADDITION START - Preserve whitespace in copyable test output.
         run: |
-          # APHELION EDIT CHANGE START - Preserve whitespace in copyable test output.
           jq -r '
             map(select(.status == 1)) |
             "# Test failures",
@@ -137,12 +167,16 @@ jobs:
             "",
             (.[] | "### \(.name)", "```", .message, "```", "")
           ' data/unit_tests.json >> "$GITHUB_STEP_SUMMARY"
-          # APHELION EDIT CHANGE END
+        # @mod ADDITION END
 
-      # APHELION EDIT CHANGE START - Only alternate jobs pass a version. Compile All Station Maps checks the default.
+      # @mod REMOVAL START - Only alternate jobs pass a version. Compile All Station Maps checks the default.
+      # - name: Check client compatibility
+      #   if: always() && steps.compile_tests.outcome == 'success'
+      # @mod REMOVAL END
+      # @mod ADDITION START - Only alternate jobs pass a version. Compile All Station Maps checks the default.
       - name: Check alternate client compatibility
         if: inputs.major != ''
-      # APHELION EDIT CHANGE END
+      # @mod ADDITION END
         uses: tgstation/byond-client-compatibility-check@v3
         with:
           dmb-location: tgstation.dmb

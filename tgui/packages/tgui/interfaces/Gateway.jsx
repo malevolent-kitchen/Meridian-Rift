@@ -1,14 +1,14 @@
 import {
   Box,
   Button,
-  // ByondUi, // APHELION EDIT REMOVAL - native UI menu avoidance
+  // ByondUi, // @mod REMOVAL - native UI menu avoidance
   NoticeBox,
   ProgressBar,
   Section,
 } from 'tgui-core/components';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { ByondUi } from '../layouts/ByondUi'; // APHELION EDIT ADDITION - native UI menu avoidance
+import { ByondUi } from '../layouts/ByondUi'; // @mod ADDITION - native UI menu avoidance
 
 export const Gateway = () => {
   return (

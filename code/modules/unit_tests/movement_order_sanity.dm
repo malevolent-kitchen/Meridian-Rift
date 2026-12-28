@@ -17,7 +17,7 @@
 	TEST_ASSERT(findtext(movement_cache[2], "Moving from"),"Movement step 2 was not a Move attempt.\nMovement Log\n[jointext(movement_cache, "\n")]")
 	TEST_ASSERT(findtext(movement_cache[3], "Moved from"),"Movement step 3 was not a Moved() call.\nMovement Log\n[jointext(movement_cache, "\n")]")
 	TEST_ASSERT(findtext(movement_cache[4], "Moved from"),"Movement step 4 was not a Moved() call.\nMovement Log\n[jointext(movement_cache, "\n")]")
-	// APHELION EDIT ADDITION START - Reuse the interceptor to delete a tracked mover mid-transfer between grid cells.
+	// @mod ADDITION START - Reuse the interceptor to delete a tracked mover mid-transfer between grid cells.
 
 	var/turf/start = locate(interceptor.x + SPATIAL_GRID_CELLSIZE, interceptor.y, interceptor.z)
 	var/obj/movement_tester/tracked = allocate(__IMPLIED_TYPE__, start)
@@ -31,7 +31,7 @@
 	TEST_ASSERT(QDELETED(tracked), "The interceptor did not delete the tracked mover.")
 	TEST_ASSERT(!(tracked in old_cell.hearing_contents), "Deleted mover remained in its old cell.")
 	TEST_ASSERT(!(tracked in new_cell.hearing_contents), "Deleted mover entered its destination cell.")
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 /obj/movement_tester
 	name = "movement debugger"

@@ -11,7 +11,7 @@ const commandJobs = [
   'Research Director',
   'Chief Medical Officer',
   'Quartermaster',
-  'Astraeus Federation Consultant', // APHELION EDIT CHANGE - the rep's job title was renamed. ORIGINAL: 'Nanotrasen Consultant', // NOVA EDIT ADDITION
+  'Astraeus Federation Consultant', // @mod ADDITION - the rep's job title was renamed from 'Nanotrasen Consultant'
 ];
 
 export const CrewManifest = (props) => {
@@ -23,14 +23,13 @@ export const CrewManifest = (props) => {
     <Window title="Crew Manifest" width={350} height={500}>
       <Window.Content scrollable>
         {Object.entries(manifest).map(([dept, crew]) => (
-          // APHELION EDIT CHANGE - CREW_MANIFEST - ORIGINAL: positions[dept].color, dept !== 'Misc', positions[dept].open
           <Section
             className={`CrewManifest--Section`}
             key={dept}
-            style={{'--department-color': positions[dept]?.color}}
+            style={{'--department-color': positions[dept]?.color}} // @mod WAS - CREW_MANIFEST: style={{'--department-color': positions[dept].color}}
             title={
               dept +
-              (positions[dept]
+              (positions[dept] // @mod WAS - CREW_MANIFEST: (dept !== 'Misc'
                 ? ` (${positions[dept].open} positions open)`
                 : '')
             }
@@ -55,8 +54,7 @@ export const CrewManifest = (props) => {
                     minWidth="40px"
                     width="40px"
                   >
-                    {/* APHELION EDIT CHANGE - CREW_MANIFEST - ORIGINAL: positions[dept].exceptions */}
-                    {positions[dept]?.exceptions.includes(crewMember.rank) && (
+                    {positions[dept]?.exceptions.includes(crewMember.rank) && ( // @mod WAS - CREW_MANIFEST: {positions[dept].exceptions.includes(crewMember.rank) && (
                       <Tooltip content="No position limit" position="bottom">
                         <Icon className="CrewManifest__Icon" name="infinity" />
                       </Tooltip>

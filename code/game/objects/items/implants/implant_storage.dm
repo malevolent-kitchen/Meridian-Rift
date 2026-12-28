@@ -40,7 +40,9 @@
 	return ..()
 
 /obj/item/implanter/storage
-	name = "implanter" // NOVA EDIT , original was implanter (storage)
+	name = "implanter" // @mod WAS: name = "implanter (storage)"
 	imp_type = /obj/item/implant/storage
-	special_desc_requirement = EXAMINE_CHECK_SYNDICATE // NOVA EDIT
-	special_desc = "A Syndicate implanter used for a storage implant" // NOVA EDIT
+	// @mod ADDITION START
+	special_desc_requirement = EXAMINE_CHECK_SYNDICATE
+	special_desc = "A Syndicate implanter used for a storage implant"
+	// @mod ADDITION END

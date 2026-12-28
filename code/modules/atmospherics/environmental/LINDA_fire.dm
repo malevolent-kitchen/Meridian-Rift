@@ -24,10 +24,10 @@
 	if(exposed_temperature < TCMB)
 		exposed_temperature = TCMB
 		CRASH("[src].hotspot_expose() called with exposed_temperature < [TCMB]")
-	//NOVA EDIT ADDITION
+	// @mod ADDITION START
 	if(liquids && !liquids.fire_state && liquids.check_fire(TRUE))
 		SSliquids.processing_fire[src] = TRUE
-	//NOVA EDIT END
+	// @mod ADDITION END
 
 	//If the air doesn't exist we just return false
 	var/cached_moles = air?.moles

@@ -1,4 +1,4 @@
-// APHELION EDIT REMOVAL START - PROC_OPTIMIZATIONS
+// @mod REMOVAL START - PROC_OPTIMIZATIONS
 // import { DME_NAME } from "../build";
 //
 // /**
@@ -14,8 +14,8 @@
 //
 //   await file.write(`${textToWrite.join("")}\n${dmeContents}`);
 // }
-// APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+// @mod REMOVAL END
+// @mod ADDITION START - PROC_OPTIMIZATIONS
 import { dirname, join } from 'node:path';
 
 // Write the DME last so that a preprocessor error stops the deployment.
@@ -36,5 +36,5 @@ export async function prepareTgs(dme: string, tgs: boolean, flag?: string) {
 if (import.meta.main) {
   if (process.env.CI !== 'true') throw new Error('Use -DDEPLOY_PROC_OPTIMIZATIONS for local builds');
   await prepareTgs(join(process.cwd(), 'tgstation.dme'), true);
-// APHELION EDIT ADDITION END
 }
+// @mod ADDITION END

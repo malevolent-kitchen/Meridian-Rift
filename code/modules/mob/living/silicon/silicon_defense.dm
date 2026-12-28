@@ -146,11 +146,11 @@
 		apply_status_effect(/datum/status_effect/borg_slow, damage * CYBORG_SLOWDOWN_DAMAGE_SCALING)
 		log_combat(user, src, "punched")
 	else
-		// NOVA EDIT ADDITION START
+		// @mod ADDITION START
 		if(HAS_TRAIT(src, TRAIT_QUICKREFLEXES) && !IS_UNCONSCIOUS(src) && !INCAPACITATED_IGNORING(src, INCAPABLE_RESTRAINTS))
 			visible_message(span_warning("[user] tries to pet [src], but it moves out of the way."))
 			return TRUE
-		// NOVA EDIT ADDITION END
+		// @mod ADDITION END
 		visible_message(span_notice("[user] pets [src]."), span_notice("[user] pets you."), null, null, user)
 		to_chat(user, span_notice("You pet [src]."))
 		SEND_SIGNAL(user, COMSIG_MOB_PAT_BORG)

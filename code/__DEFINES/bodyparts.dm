@@ -6,9 +6,9 @@
 /// The max damage a limb can take before it stops taking damage.
 /// Used by the max_damage var.
 #define LIMB_MAX_HP_PROSTHESIS 20 //Used by surplus prosthesis limbs.
-#define LIMB_MAX_HP_DEFAULT 60 //Used by most all limbs by default. // NOVA EDIT CHANGE - ORIGINAL : #define LIMB_MAX_HP_DEFAULT 50
+#define LIMB_MAX_HP_DEFAULT 60 //Used by most all limbs by default. // @mod WAS: #define LIMB_MAX_HP_DEFAULT 50 //Used by most all limbs by default.
 #define LIMB_MAX_HP_ADVANCED 75 //Used by advanced robotic limbs.
-#define LIMB_MAX_HP_CORE 250 //Only use this for heads and torsos. // NOVA EDIT CHANGE - ORIGINAL : #define LIMB_MAX_HP_CORE 200
+#define LIMB_MAX_HP_CORE 250 //Only use this for heads and torsos. // @mod WAS: #define LIMB_MAX_HP_CORE 200 //Only use this for heads and torsos.
 
 /// Xenomorph Limbs
 #define LIMB_MAX_HP_ALIEN_LARVA 50 //Used by the weird larva chest and head. Did you know they have those?
@@ -60,7 +60,7 @@
 #define LIMB_COLOR_ATOM_COLOR 40
 /// Voidwalker effect color priority
 #define LIMB_COLOR_VOIDWALKER_CURSE 50
-#define LIMB_COLOR_SYNTH 100 // NOVA EDIT ADDITION - High priority
+#define LIMB_COLOR_SYNTH 100 // @mod ADDITION - High priority
 
 // Overlay priorities
 #define BODYPART_OVERLAY_FISH_INFUSION 1
@@ -130,15 +130,15 @@
 #define BIO_BONE (1<<0)
 /// Has flesh - allows the victim to suffer fleshy slash pierce and burn wounds
 #define BIO_FLESH (1<<1)
-/// Has metal - allows the victim to suffer robotic blunt, burn and muscle wounds // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: /// Has metal - allows the victim to suffer robotic blunt and burn wounds
+/// Has metal - allows the victim to suffer robotic blunt, burn and muscle wounds // @mod WAS - SYNTH_WOUNDS: /// Has metal - allows the victim to suffer robotic blunt and burn wounds
 #define BIO_METAL (1<<2)
 /// Has wood - should probably be able to catch on fire, or something
 #define BIO_WOOD (1<<3)
-/// Is wired internally - allows the victim to suffer electrical wounds (robotic T1-T3 slash/pierce) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: /// Is wired internally - allows the victim to suffer electrical wounds (robotic T1-T3 slash/pierce), relevant wounds currently unimplemented
+/// Is wired internally - allows the victim to suffer electrical wounds (robotic T1-T3 slash/pierce) // @mod WAS - SYNTH_WOUNDS: /// Is wired internally - allows the victim to suffer electrical wounds (robotic T1-T3 slash/pierce), relevant wounds currently unimplemented
 #define BIO_WIRED (1<<4)
 /// Has bloodflow - can suffer bleeding wounds and can bleed
 #define BIO_BLOODED (1<<5)
-/// Is connected by a joint - can suffer T1 bone blunt wounds (dislocation) // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: /// Is connected by a joint - can suffer T1 bone blunt wounds (dislocation) and T1 robotic blunt (loosened screws) if METAL as well
+/// Is connected by a joint - can suffer T1 bone blunt wounds (dislocation) // @mod WAS - SYNTH_WOUNDS: /// Is connected by a joint - can suffer T1 bone blunt wounds (dislocation) and T1 robotic blunt (loosened screws) if METAL as well
 #define BIO_JOINTED (1<<6)
 /// Skin is covered in thick chitin and is resistant to cutting
 #define BIO_CHITIN (1<<7)
@@ -146,7 +146,7 @@
 #define BIO_STONE (1<<8)
 /// Limb is comprised entirely of slime jelly - can be cannibalized by any jelly person with the ability to eat their own limbs to replenish their own slime (blood)
 #define BIO_JELLY (1<<9)
-/// Robotic - can suffer all metal/wired wounds, such as: T1-3 burn/brute (loosened screws on the chest and limbs, not the head), slash/pierce electrical damage and robotic muscle wounds. // APHELION EDIT CHANGE - SYNTH_WOUNDS - ORIGINAL: /// Robotic - can suffer all metal/wired wounds, such as: T1-3 burn/brute, except loosened screws. slash/pierce wounds currently unimplemented.
+/// Robotic - can suffer all metal/wired wounds, such as: T1-3 burn/brute (loosened screws on the chest and limbs, not the head), slash/pierce electrical damage and robotic muscle wounds. // @mod WAS - SYNTH_WOUNDS: /// Robotic - can suffer all metal/wired wounds, such as: T1-3 burn/brute, except loosened screws. slash/pierce wounds currently unimplemented.
 #define BIO_ROBOTIC (BIO_METAL|BIO_WIRED)
 /// Has flesh and bone - See BIO_BONE and BIO_FLESH
 #define BIO_FLESH_BONE (BIO_BONE|BIO_FLESH)

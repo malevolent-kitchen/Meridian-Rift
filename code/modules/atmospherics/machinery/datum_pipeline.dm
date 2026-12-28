@@ -25,7 +25,7 @@
 	members = list()
 	other_atmos_machines = list()
 	require_custom_reconcilation = list()
-	//gas_visuals = list() // NOVA EDIT REMOVAL - Pipe gas visuals removed
+	//gas_visuals = list() // @mod REMOVAL - Pipe gas visuals removed
 	SSair.networks += src
 
 /datum/pipeline/Destroy()
@@ -49,13 +49,13 @@
 	reconcile_air()
 	//Only react if the mix has changed, and don't keep updating if it hasn't
 	update = air.react(src)
-	//CalculateGasmixColor(air) // NOVA EDIT REMOVAL - Pipe gas visuals removed
+	//CalculateGasmixColor(air) // @mod REMOVAL - Pipe gas visuals removed
 
 /datum/pipeline/proc/set_air(datum/gas_mixture/new_air)
 	if(new_air == air)
 		return
 	air = new_air
-	//CalculateGasmixColor(air) // NOVA EDIT REMOVAL - Pipe gas visuals removed
+	//CalculateGasmixColor(air) // @mod REMOVAL - Pipe gas visuals removed
 
 ///Preps a pipeline for rebuilding, insterts it into the rebuild queue
 /datum/pipeline/proc/build_pipeline(obj/machinery/atmospherics/base)
@@ -149,7 +149,7 @@
 	other_airs |= returned_airs
 
 /datum/pipeline/proc/add_member(obj/machinery/atmospherics/reference_device, obj/machinery/atmospherics/device_to_add)
-	update = TRUE // APHELION EDIT ADDITION - Reconcile new members even if the network was idle.
+	update = TRUE // @mod ADDITION - Reconcile new members even if the network was idle.
 	if(!istype(reference_device, /obj/machinery/atmospherics/pipe))
 		reference_device.set_pipenet(src, device_to_add)
 		add_machinery_member(reference_device)
@@ -160,18 +160,18 @@
 		reference_pipe.replace_pipenet(reference_pipe.parent, src)
 		var/list/adjacent = reference_pipe.pipeline_expansion()
 		for(var/obj/machinery/atmospherics/pipe/adjacent_pipe in adjacent)
-			if(!adjacent_pipe.parent || adjacent_pipe.parent == src) // APHELION EDIT CHANGE - SSair joins pending pipes during expansion. ORIGINAL: if(adjacent_pipe.parent == src)
+			if(!adjacent_pipe.parent || adjacent_pipe.parent == src) // @mod WAS - SSair joins pending pipes during expansion.: if(adjacent_pipe.parent == src)
 				continue
 			var/datum/pipeline/parent_pipeline = adjacent_pipe.parent
 			merge(parent_pipeline)
 		if(!members.Find(reference_pipe))
 			members += reference_pipe
 			air.volume += reference_pipe.volume
-			// APHELION EDIT ADDITION START - A reconfigured pipe can be holding its share of the old network.
+			// @mod ADDITION START - A reconfigured pipe can be holding its share of the old network.
 			if(reference_pipe.air_temporary)
 				air.merge(reference_pipe.air_temporary)
 				reference_pipe.air_temporary = null
-			// APHELION EDIT ADDITION END
+			// @mod ADDITION END
 
 /datum/pipeline/proc/merge(datum/pipeline/parent_pipeline)
 	if(parent_pipeline == src)
@@ -187,10 +187,10 @@
 			require_custom_reconcilation |= reference_component
 	other_atmos_machines |= parent_pipeline.other_atmos_machines
 	other_airs |= parent_pipeline.other_airs
-	// APHELION EDIT ADDITION START - Finish visiting its remaining connections.
+	// @mod ADDITION START - Finish visiting its remaining connections.
 	if(parent_pipeline.building)
 		SSair.remove_from_expansion(parent_pipeline, src)
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	parent_pipeline.members.Cut()
 	parent_pipeline.other_atmos_machines.Cut()
 	parent_pipeline.require_custom_reconcilation.Cut()
@@ -201,27 +201,27 @@
 	return
 
 /obj/machinery/atmospherics/pipe/add_member(obj/machinery/atmospherics/considered_device)
-	// APHELION EDIT ADDITION START - A neighbor can still be waiting for SSair after a disconnect.
+	// @mod ADDITION START - A neighbor can still be waiting for SSair after a disconnect.
 	if(!parent)
 		SSair.add_to_rebuild_queue(src)
 		return
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	parent.add_member(considered_device, src)
 
 /obj/machinery/atmospherics/components/add_member(obj/machinery/atmospherics/considered_device)
 	var/datum/pipeline/device_pipeline = return_pipenet(considered_device)
 	if(!device_pipeline)
-		/* // APHELION EDIT REMOVAL START
+		/* // @mod REMOVAL START
 		CRASH("null.add_member() called by [type] on [COORD(src)]")
-		*/ // APHELION EDIT REMOVAL END
-		// APHELION EDIT ADDITION START - Reconnect this port to the new pipe if it already has a network.
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Reconnect this port to the new pipe if it already has a network.
 		var/obj/machinery/atmospherics/pipe/pipe = considered_device
 		if(istype(pipe) && pipe.parent)
 			pipe.parent.add_member(src, pipe)
 		else
 			SSair.add_to_rebuild_queue(src)
 		return
-		// APHELION EDIT ADDITION END
+		// @mod ADDITION END
 	device_pipeline.add_member(considered_device, src)
 
 
@@ -242,7 +242,21 @@
 	var/turf_temperature = target.GetTemperature()
 	var/turf_heat_capacity = target.GetHeatCapacity()
 
-	//NOVA EDIT ADDITION BEGIN
+	/* // @mod REMOVAL START
+	if(turf_heat_capacity <= 0 || partial_heat_capacity <= 0)
+		return TRUE
+
+	var/delta_temperature = turf_temperature - air.temperature
+
+	var/heat = thermal_conductivity * CALCULATE_CONDUCTION_ENERGY(delta_temperature, partial_heat_capacity, turf_heat_capacity)
+	air.temperature += heat / total_heat_capacity
+	target.TakeTemperature(-1 * heat / turf_heat_capacity)
+
+	if(target.blocks_air)
+		target.temperature_expose(air, target.temperature)
+	update = TRUE
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	if(target.liquids?.liquid_state >= LIQUID_STATE_FOR_HEAT_EXCHANGERS)
 		turf_temperature = target.liquids.temp
 		turf_heat_capacity = target.liquids.total_reagents * REAGENT_HEAT_CAPACITY
@@ -256,7 +270,7 @@
 		air.temperature -= heat / total_heat_capacity
 		if(!target.liquids.immutable)
 			target.liquids.temp += heat / turf_heat_capacity
-	else //NOVA EDIT END
+	else
 		if(turf_heat_capacity <= 0 || partial_heat_capacity <= 0)
 			return TRUE
 
@@ -269,6 +283,7 @@
 		if(target.blocks_air)
 			target.temperature_expose(air, target.temperature)
 		update = TRUE
+	// @mod ADDITION END
 
 /datum/pipeline/proc/return_air()
 	. = other_airs + air

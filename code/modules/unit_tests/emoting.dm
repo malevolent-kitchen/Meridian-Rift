@@ -9,12 +9,10 @@
 	human.say("*shrug")
 	TEST_ASSERT_EQUAL(emotes_used, 1, "Human did not shrug")
 
-	//NOVA EDIT REMOVAL BEGIN - Following check does not affect us
-	/*
+	/* // @mod REMOVAL START - Following check does not affect us
 	human.say("*beep")
 	TEST_ASSERT_EQUAL(emotes_used, 1, "Human beeped, when that should be restricted to silicons")
-	*/
-	//NOVA EDIT REMOVAL END
+	*/ // @mod REMOVAL END
 
 	human.set_oxy_loss(140)
 
@@ -23,19 +21,17 @@
 	human.say("*shrug")
 	TEST_ASSERT_EQUAL(emotes_used, 1, "Human shrugged while unconscious")
 
-	//NOVA EDIT REMOVAL BEGIN - Following check fails due to global cooldown from the above test step (.8s)
-	/*
+	/* // @mod REMOVAL START - Following check fails due to global cooldown from the above test step (.8s)
 	human.say("*deathgasp")
 	TEST_ASSERT_EQUAL(emotes_used, 2, "Human could not deathgasp while unconscious")
-	*/
-	//NOVA EDIT REMOVAL END
+	*/ // @mod REMOVAL END
 
 	human.key = null
 
 /datum/unit_test/emoting/proc/on_emote_used()
 	SIGNAL_HANDLER
 	emotes_used += 1
-// APHELION EDIT ADDITION START - TONGUE_EMOTE_OVERLAY
+// @mod ADDITION START - TONGUE_EMOTE_OVERLAY
 
 /// A pet lizard uses the same tongue emote as humans, without human bodypart overlays.
 /datum/unit_test/tongue_emote_lizard/Run()
@@ -64,4 +60,4 @@
 	tongue.Remove(human, special = TRUE)
 	TEST_ASSERT(human.emote("tongue", intentional = FALSE), "The tongue emote should reach its organ check without a cooldown")
 	TEST_ASSERT_NULL(locate(/datum/bodypart_overlay/simple/emote/tongue) in head.bodypart_overlays, "A human without a tongue should not receive a tongue overlay")
-// APHELION EDIT ADDITION END - TONGUE_EMOTE_OVERLAY
+// @mod ADDITION END - TONGUE_EMOTE_OVERLAY

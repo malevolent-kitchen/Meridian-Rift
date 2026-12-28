@@ -114,8 +114,10 @@
 		"mouse" = TRUE,
 		"rabbit" = TRUE,
 		"repairbot" = TRUE,
-		// "kitten" = TRUE, // NOVA EDIT REMOVAL
-		// "puppy" = TRUE, // NOVA EDIT REMOVAL
+		/* // @mod REMOVAL START
+		"kitten" = TRUE,
+		"puppy" = TRUE,
+		*/ // @mod REMOVAL END
 		"spider" = TRUE,
 	)
 
@@ -167,9 +169,9 @@
 /mob/living/silicon/pai/examine(mob/user)
 	. = ..()
 	. += "Its master ID string seems to be [(!master_name || emagged) ? "empty" : master_name]."
-	//NOVA EDIT ADDITION BEGIN - CUSTOMIZATION
+	// @mod ADDITION START - CUSTOMIZATION
 	. += get_silicon_flavortext(user)
-	//NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 /mob/living/silicon/pai/Exited(atom/movable/gone, direction)
 	if(gone == atmos_analyzer)

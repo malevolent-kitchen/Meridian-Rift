@@ -7,10 +7,10 @@
 	// Test lizards as their own thing so we can get more coverage on their features
 	var/mob/living/carbon/human/lizard = allocate(/mob/living/carbon/human/dummy/consistent)
 	lizard.dna.features[FEATURE_MUTANT_COLOR] = "#099"
-	lizard.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part("Light Tiger", list("#009999", "#009999", "#009999")) // NOVA EDIT CHANGE - Customization - ORIGINAL: lizard.dna.features[FEATURE_TAIL_LIZARD] = "Light Tiger"
-	lizard.dna.mutant_bodyparts[FEATURE_SNOUT] = build_mutant_part("Sharp + Light", list("#009999", "#009999", "#009999")) // NOVA EDIT CHANGE - Customization - ORIGINAL: lizard.dna.features[FEATURE_SNOUT] = "Sharp + Light"
-	lizard.dna.mutant_bodyparts[FEATURE_HORNS] = build_mutant_part("Simple", list("#009999", "#009999", "#009999")) // NOVA EDIT CHANGE - Customization - ORIGINAL: lizard.dna.features[FEATURE_HORNS] = "Simple"
-	lizard.dna.mutant_bodyparts[FEATURE_FRILLS] = build_mutant_part("Aquatic", list("#009999", "#009999", "#009999")) // NOVA EDIT CHANGE - Customization - ORIGINAL: lizard.dna.features[FEATURE_FRILLS] = "Aquatic"
+	lizard.dna.mutant_bodyparts[FEATURE_TAIL] = build_mutant_part("Light Tiger", list("#009999", "#009999", "#009999")) // @mod WAS - Customization: lizard.dna.features[FEATURE_TAIL_LIZARD] = "Light Tiger"
+	lizard.dna.mutant_bodyparts[FEATURE_SNOUT] = build_mutant_part("Sharp + Light", list("#009999", "#009999", "#009999")) // @mod WAS - Customization: lizard.dna.features[FEATURE_SNOUT] = "Sharp + Light"
+	lizard.dna.mutant_bodyparts[FEATURE_HORNS] = build_mutant_part("Simple", list("#009999", "#009999", "#009999")) // @mod WAS - Customization: lizard.dna.features[FEATURE_HORNS] = "Simple"
+	lizard.dna.mutant_bodyparts[FEATURE_FRILLS] = build_mutant_part("Aquatic", list("#009999", "#009999", "#009999")) // @mod WAS - Customization: lizard.dna.features[FEATURE_FRILLS] = "Aquatic"
 	lizard.dna.features[FEATURE_LEGS] = NORMAL_LEGS
 	lizard.set_species(/datum/species/lizard)
 	lizard.equipOutfit(/datum/outfit/job/engineer)
@@ -24,11 +24,11 @@
 
 	// let me have this
 	var/mob/living/carbon/human/moth = allocate(/mob/living/carbon/human/dummy/consistent)
-	moth.dna.features[FEATURE_MUTANT_COLOR] = "#E5CD99" // NOVA EDIT ADDITION - Customization
-	moth.set_eye_color(COLOR_WHITE) // NOVA EDIT ADDITION
-	moth.dna.mutant_bodyparts[FEATURE_MOTH_ANTENNAE] = build_mutant_part("Firewatch") // NOVA EDIT CHANGE - Customization - ORIGINAL: moth.dna.features[FEATURE_MOTH_ANTENNAE] = "Firewatch"
-	moth.dna.mutant_bodyparts[FEATURE_MOTH_MARKINGS] = build_mutant_part(SPRITE_ACCESSORY_NONE) // NOVA EDIT CHANGE - Customization - ORIGINAL: moth.dna.features[FEATURE_MOTH_MARKINGS] = "None"
-	moth.dna.mutant_bodyparts[FEATURE_WINGS] = build_mutant_part("Moth (Firewatch)") // NOVA EDIT CHANGE - Customization - ORIGINAL: moth.dna.features[FEATURE_MOTH_WINGS] = "Firewatch"
+	moth.dna.features[FEATURE_MUTANT_COLOR] = "#E5CD99" // @mod ADDITION - Customization
+	moth.set_eye_color(COLOR_WHITE) // @mod ADDITION
+	moth.dna.mutant_bodyparts[FEATURE_MOTH_ANTENNAE] = build_mutant_part("Firewatch") // @mod WAS - Customization: moth.dna.features[FEATURE_MOTH_ANTENNAE] = "Firewatch"
+	moth.dna.mutant_bodyparts[FEATURE_MOTH_MARKINGS] = build_mutant_part(SPRITE_ACCESSORY_NONE) // @mod WAS - Customization: moth.dna.features[FEATURE_MOTH_MARKINGS] = "None"
+	moth.dna.mutant_bodyparts[FEATURE_WINGS] = build_mutant_part("Moth (Firewatch)") // @mod WAS - Customization: moth.dna.features[FEATURE_MOTH_WINGS] = "Firewatch"
 	moth.set_species(/datum/species/moth)
 	moth.equipOutfit(/datum/outfit/job/cmo, visuals_only = TRUE)
 	test_screenshot("[/datum/species/moth]", get_flat_icon_for_all_directions(moth))
@@ -61,9 +61,9 @@
 /datum/unit_test/screenshot_humanoids/proc/make_dummy(species, job_outfit)
 	var/mob/living/carbon/human/dummy/consistent/dummy = allocate(/mob/living/carbon/human/dummy/consistent)
 	dummy.set_species(species)
-	// NOVA EDIT ADDITION START - More consistent screenshots
+	// @mod ADDITION START - More consistent screenshots
 	var/datum/species/dummy_species = new species
 	dummy_species.prepare_human_for_preview(dummy)
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	dummy.equipOutfit(job_outfit, visuals_only = TRUE)
 	return dummy

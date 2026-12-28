@@ -73,11 +73,11 @@
 #define AWAY_IMPRINTER (1<<9)
 /// For wiremod/integrated circuits. Uses various minerals.
 #define COMPONENT_PRINTER (1<<10)
+// @mod ADDITION START
 //Note: More than one of these can be added to a design but imprinter and lathe designs are incompatable.
-// NOVA EDIT ADDITION
 /// Can be made by the orderable colony fabricator
 #define COLONY_FABRICATOR (1<<11)
-// NOVA EDIT END
+// @mod ADDITION END
 
 GLOBAL_LIST_INIT(build_types_to_string, list(
 	"[IMPRINTER]" = "Circuit Imprinter",
@@ -150,7 +150,7 @@ GLOBAL_LIST_INIT(build_types_to_string, list(
 #define ORION_GAMER_REPORT_THRESHOLD 2
 
 /// What's the minimum duration of a syndie bomb (in seconds)
-#define SYNDIEBOMB_MIN_TIMER_SECONDS 600 // NOVA EDIT CHANGE - ORIGINAL: #define SYNDIEBOMB_MIN_TIMER_SECONDS 90
+#define SYNDIEBOMB_MIN_TIMER_SECONDS 600 // @mod WAS: #define SYNDIEBOMB_MIN_TIMER_SECONDS 90
 
 // Camera upgrade bitflags.
 #define CAMERA_UPGRADE_XRAY (1<<0)

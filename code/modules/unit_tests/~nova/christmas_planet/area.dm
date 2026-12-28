@@ -175,7 +175,7 @@
 	TEST_ASSERT(hiss.volume > idle_volume, "The wind drowned out the narrow crack.")
 	var/strength = snow.gravity[1]
 	var/count = snow.spawning
-	TEST_ASSERT(gate.edge.icon == 'modular_aphelion/modules/christmas_planet/icons/ribbon.dmi' && other.edge.icon == gate.edge.icon, "Both ends should use the holiday rim.")
+	TEST_ASSERT(gate.edge.icon == 'modular/modules/christmas_planet/icons/ribbon.dmi' && other.edge.icon == gate.edge.icon, "Both ends should use the holiday rim.")
 	TEST_ASSERT_EQUAL(gate.edge.icon_state, "crack", "The narrow station seam should show the crack.")
 	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
 	ghost.forceMove(entry)

@@ -25,10 +25,13 @@
 
 /datum/quirk/settler/add(client/client_source)
 	var/mob/living/carbon/human/human_quirkholder = quirk_holder
-	//NOVA EDIT BEGIN - This is so Teshari don't get the height decrease.
+	/* // @mod REMOVAL START
+	human_quirkholder.set_mob_height(HUMAN_HEIGHT_SHORTEST)
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - This is so Teshari don't get the height decrease.
 	if(!isteshari(human_quirkholder))
 		human_quirkholder.set_mob_height(HUMAN_HEIGHT_SHORTEST)
-	//NOVA EDIT END
+	// @mod ADDITION END
 	human_quirkholder.add_movespeed_modifier(/datum/movespeed_modifier/settler)
 	human_quirkholder.add_traits(settler_traits, QUIRK_TRAIT)
 

@@ -51,7 +51,9 @@
 	name = "Glimmer of Winter"
 	desc = "Opens up the Path of Void to you.<br>\
 		Allows you to create Void Blades. \
-		You can only create five at a time." // NOVA EDIT CHANGE - ORIGINAL: You can only create two at a time."
+		You can only create five at a time." /* @mod WAS: desc = "Opens up the Path of Void to you.<br>\
+		Allows you to create Void Blades. \
+		You can only create two at a time." */
 	transmute_text = "Transmute a knife in sub-zero temperatures."
 	gain_text = "I feel a shimmer in the air, the air around me gets colder. \
 		I start to realize the emptiness of existence. Something's watching me."

@@ -304,7 +304,7 @@
 		contents |= holder.contents
 		qdel(holder)
 	var/shippingLane = GLOB.areas_by_type[/area/centcom/central_command_areas/supplypod/supplypod_temp_holding]
-	forceMove(pick(get_area_turfs(shippingLane))) //Move to the centcom-z-level until the pod_landingzone says we can drop back down again // APHELION EDIT CHANGE - Passing the area itself makes doMove call its Entered twice. ORIGINAL: forceMove(shippingLane)
+	forceMove(pick(get_area_turfs(shippingLane))) //Move to the centcom-z-level until the pod_landingzone says we can drop back down again // @mod WAS - Passing the area itself makes doMove call its Entered twice.: forceMove(shippingLane) //Move to the centcom-z-level until the pod_landingzone says we can drop back down again
 	if (!reverse_dropoff_coords) //If we're centcom-launched, the reverse dropoff turf will be a centcom loading bay. If we're an extraction pod, it should be the ninja jail. Thus, this shouldn't ever really happen.
 		var/obj/error_landmark = locate(/obj/effect/landmark/error) in GLOB.landmarks_list
 		var/turf/error_landmark_turf = get_turf(error_landmark)
@@ -337,11 +337,11 @@
 				var/mob/living/carbon/carbon_target_mob = target_living
 				for(var/obj/item/organ/organ_to_yeet as anything in carbon_target_mob.organs)
 					var/destination = get_edge_target_turf(turf_underneath, pick(GLOB.alldirs)) //Pick a random direction to toss them in
-					// NOVA EDIT START - Non-spillable organs
+					// @mod ADDITION START - Non-spillable organs
 					if(!organ_to_yeet.drop_when_organ_spilling)
 						qdel(organ_to_yeet)
 						continue
-					// NOVA EDIT END
+					// @mod ADDITION END
 					organ_to_yeet.Remove(carbon_target_mob) //Note that this isn't the same proc as for lists
 					organ_to_yeet.forceMove(turf_underneath) //Move the organ outta the body
 					organ_to_yeet.throw_at(destination, 2, 3) //Thow the organ at a random tile 3 spots away

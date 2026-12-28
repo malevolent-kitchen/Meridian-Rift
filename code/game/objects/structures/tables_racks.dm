@@ -350,7 +350,7 @@
 
 	if(istype(tool, /obj/item/toy/cards/deck))
 		. = deck_act(user, tool, modifiers, !!LAZYACCESS(modifiers, RIGHT_CLICK))
-	if(istype(tool.atom_storage, /datum/storage/bag/tray)) // APHELION EDIT CHANGE - ORIGINAL: if(istype(tool, /obj/item/storage/bag/tray))
+	if(istype(tool.atom_storage, /datum/storage/bag/tray)) // @mod WAS: if(istype(tool, /obj/item/storage/bag/tray))
 		. = tray_act(user, tool)
 
 	// Continue to placing if we don't do anything else
@@ -362,7 +362,7 @@
 
 	return NONE
 
-/obj/structure/table/proc/tray_act(mob/living/user, obj/item/used_tray) // APHELION EDIT CHANGE - ORIGINAL: /obj/structure/table/proc/tray_act(mob/living/user, obj/item/storage/bag/tray/used_tray)
+/obj/structure/table/proc/tray_act(mob/living/user, obj/item/used_tray) // @mod WAS: /obj/structure/table/proc/tray_act(mob/living/user, obj/item/storage/bag/tray/used_tray)
 	if(used_tray.contents.len <= 0)
 		return NONE // If the tray IS empty, continue on (tray will be placed on the table like other items)
 
@@ -569,7 +569,7 @@
 /obj/structure/table/glass/proc/check_break(mob/living/M)
 	if(is_flipped)
 		return FALSE
-	if(M.has_gravity() && M.mob_size > MOB_SIZE_SMALL && !(M.movement_type & MOVETYPES_NOT_TOUCHING_GROUND) && (!isteshari(M)) && !HAS_TRAIT(M, TRAIT_PRONE) && (!(isholosynth(M) && HAS_TRAIT(M, TRAIT_PASSTABLE)))) //NOVA EDIT CHANGE - Original: if(M.has_gravity() && M.mob_size > MOB_SIZE_SMALL && !(M.movement_type & MOVETYPES_NOT_TOUCHING_GROUND))
+	if(M.has_gravity() && M.mob_size > MOB_SIZE_SMALL && !(M.movement_type & MOVETYPES_NOT_TOUCHING_GROUND) && (!isteshari(M)) && !HAS_TRAIT(M, TRAIT_PRONE) && (!(isholosynth(M) && HAS_TRAIT(M, TRAIT_PASSTABLE)))) // @mod WAS: if(M.has_gravity() && M.mob_size > MOB_SIZE_SMALL && !(M.movement_type & MOVETYPES_NOT_TOUCHING_GROUND))
 		table_shatter(M)
 
 /obj/structure/table/glass/proc/table_shatter(mob/living/victim)

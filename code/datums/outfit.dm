@@ -226,10 +226,10 @@
 
 	if(socks)
 		user.socks = initial(socks.name)
-	// NOVA EDIT ADDITION START - Underwear and bra split
+	// @mod ADDITION START - Underwear and bra split
 	if(bra)
 		user.bra = initial(bra.name)
-	// NOVA EDIT END
+	// @mod ADDITION END
 
 	if(accessory)
 		var/obj/item/clothing/under/U = user.w_uniform
@@ -356,7 +356,7 @@
 		item.add_fingerprint(user, ignoregloves = TRUE)
 	return TRUE
 
-// NOVA EDIT ADDITION START
+// @mod ADDITION START
 /**
  * Copies the outfit from a human to itself.
  **/
@@ -389,7 +389,7 @@
 		belt = H.belt.type
 	return TRUE
 
-// NOVA EDIT ADDITION END
+// @mod ADDITION END
 /// Return a list of all the types that are required to disguise as this outfit type
 /datum/outfit/proc/get_chameleon_disguise_info()
 	var/list/types = list(uniform, suit, back, belt, gloves, shoes, head, mask, neck, ears, glasses, id, l_pocket, r_pocket, suit_store, r_hand, l_hand)
@@ -439,7 +439,7 @@
 		preload += implant_type
 	for(var/skillpath in skillchips)
 		preload += skillpath
-	preload -= typesof(/obj/item/clothing/under/color/random, /obj/item/camera) // NOVA EDIT ADDITION - Don't preload random jumpsuit spawners that delete themselves
+	preload -= typesof(/obj/item/clothing/under/color/random, /obj/item/camera) // @mod ADDITION - Don't preload random jumpsuit spawners that delete themselves
 
 	return preload
 

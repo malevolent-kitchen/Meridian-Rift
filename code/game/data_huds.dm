@@ -18,7 +18,7 @@
 /datum/atom_hud/data
 
 /datum/atom_hud/data/human/medical
-	hud_icons = list(STATUS_HUD, HEALTH_HUD, DNR_HUD, SHIELD_HUD) // NOVA EDIT ADDITION - DNR_HUD, SHIELD_HUD
+	hud_icons = list(STATUS_HUD, HEALTH_HUD, DNR_HUD, SHIELD_HUD) // @mod WAS - DNR_HUD, SHIELD_HUD: hud_icons = list(STATUS_HUD, HEALTH_HUD)
 
 /// Sees health (0-100) status (alive, dead), but relies on suit sensors being on
 /datum/atom_hud/data/human/medical/basic
@@ -38,7 +38,7 @@
 
 /// Sees ID card job, implants, and wanted status
 /datum/atom_hud/data/human/security/advanced
-	hud_icons = list(ID_HUD, IMPSEC_FIRST_HUD, IMPLOYAL_HUD, IMPSEC_SECOND_HUD, WANTED_HUD, PERMIT_HUD, DNR_HUD) //NOVA EDIT ADDITION - PERMIT_HUD, DNR_HUD
+	hud_icons = list(ID_HUD, IMPSEC_FIRST_HUD, IMPLOYAL_HUD, IMPSEC_SECOND_HUD, WANTED_HUD, PERMIT_HUD, DNR_HUD) // @mod WAS - PERMIT_HUD, DNR_HUD: hud_icons = list(ID_HUD, IMPSEC_FIRST_HUD, IMPLOYAL_HUD, IMPSEC_SECOND_HUD, WANTED_HUD)
 
 /datum/atom_hud/data/human/fan_hud
 	hud_icons = list(FAN_HUD)
@@ -185,7 +185,7 @@ Medical HUD! Basic mode needs suit sensors on.
 	return TRUE
 
 /mob/living/carbon/med_hud_set_status()
-	if(HAS_TRAIT(src, TRAIT_XENO_HOST) || HAS_TRAIT(src, TRAIT_SPIDER_HOST)) // NOVA EDIT CHANGE - ORIGINAL: if(HAS_TRAIT(src, TRAIT_XENO_HOST))
+	if(HAS_TRAIT(src, TRAIT_XENO_HOST) || HAS_TRAIT(src, TRAIT_SPIDER_HOST)) // @mod WAS: if(HAS_TRAIT(src, TRAIT_XENO_HOST))
 		set_hud_image_state(STATUS_HUD, hud_state = "hudxeno")
 		return FALSE
 
@@ -272,13 +272,13 @@ Security HUDs! Basic mode shows only the job.
 		sechud_icon_state = "hudno_id"
 	set_hud_image_state(ID_HUD, sechud_icon, sechud_icon_state)
 	sec_hud_set_security_status()
-	//NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	var/permit_icon_state = wear_id ? get_gun_permit_iconstate(wear_id) : null
 	if(permit_icon_state)
 		set_hud_image_state(PERMIT_HUD, hud_icon = MODULAR_HUDS_DMI, hud_state = permit_icon_state)
 	else
 		set_hud_image_state(PERMIT_HUD, hud_state = "hudfan_no")
-	//NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	update_visible_name()
 
 /mob/living/proc/sec_hud_set_implants()

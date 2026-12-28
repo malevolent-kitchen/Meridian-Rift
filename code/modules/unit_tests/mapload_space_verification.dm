@@ -7,7 +7,7 @@
 
 /datum/unit_test/maptest_mapload_space_verification/Run()
 	// Is our current map a planetary station (NO space turfs allowed)? If so, check for ANY space turfs.
-	if(SSmapping.is_planetary() && !SSmapping.is_planetary_with_space())// NOVA EDIT - Planetary maps with space - ORIGINAL: if(SSmapping.is_planetary())
+	if(SSmapping.is_planetary() && !SSmapping.is_planetary_with_space()) // @mod WAS - Planetary maps with space: if(SSmapping.is_planetary())
 		validate_planetary_map()
 		return
 
@@ -36,10 +36,10 @@
 			continue // Alright, so let's assume we have intended behavior. If something yorks, we'll get a bare `/area` (maploader?) or a mapper is doing something they shouldn't be doing.
 		if(HAS_TRAIT(iterated_turf, TRAIT_HYPERSPACE_STOPPED))
 			continue // This means that a shuttle with a noop template turf is just temporarily parked ontop of us and that we're not actually a part of it. We don't have to care about it as it will leave us alone when it flies away.
-		// APHELION EDIT ADDITION START
+		// @mod ADDITION START
 		if(istype(iterated_turf, /turf/open/space/bluespace) && istype(turf_area, /area/misc/condo) && SSmapping.level_trait(iterated_turf.z, ZTRAIT_RESERVED))
 			continue
-		// APHELION EDIT ADDITION END
+		// @mod ADDITION END
 		// We need turf_area.type for the error message because we have fifteen million ruin areas named "Unexplored Location" and it's completely unhelpful here.
 		TEST_FAIL("Space turf [iterated_turf.type] found in non-allowed area ([turf_area.type]) at [AREACOORD(iterated_turf)]! Please ensure that all space turfs are in an /area/space!")
 

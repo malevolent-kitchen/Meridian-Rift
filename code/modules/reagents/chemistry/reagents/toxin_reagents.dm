@@ -511,10 +511,10 @@
 		var/datum/spacevine_mutation/toxicity/toxicity = locate() in vine.mutations
 		if(toxicity)
 			return
-		// APHELEON EDIT ADDITION START
+		// @mod ADDITION START
 		if(vine.plantbgone_resist && prob(50))
 			return
-		// APHELEON EDIT ADDITION END
+		// @mod ADDITION END
 
 		if(prob(spacevine_kill_prob))
 			qdel(vine)

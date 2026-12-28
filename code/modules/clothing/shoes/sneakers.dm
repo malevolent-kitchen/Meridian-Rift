@@ -19,7 +19,7 @@
 
 /obj/item/clothing/shoes/sneakers/get_general_color(icon/base_icon)
 	var/colors = SSgreyscale.ParseColorString(greyscale_colors)
-	return length(colors) ? colors[1] : ..() // APHELION EDIT CHANGE - Sample static sneakers when the palette is empty.
+	return length(colors) ? colors[1] : ..() // @mod WAS - Sample static sneakers when the palette is empty.: return colors ? colors[1] : ..()
 
 /obj/item/clothing/shoes/sneakers/generate_digitigrade_icons(icon/base_icon, greyscale_colors)
 	return icon(SSgreyscale.GetColoredIconByType(/datum/greyscale_config/digitigrade, greyscale_colors), "sneakers_worn")
@@ -115,7 +115,7 @@
 	greyscale_colors = "#d15b1b#ffffff"
 	flags_1 = NONE
 	var/obj/item/restraints/handcuffs/attached_cuffs
-	greyscale_config_worn_digi = /datum/greyscale_config/sneakers_orange/worn/digi //NOVA EDIT ADDITION - Mutant Greyscale
+	greyscale_config_worn_digi = /datum/greyscale_config/sneakers_orange/worn/digi // @mod ADDITION - Mutant Greyscale
 
 /obj/item/clothing/shoes/sneakers/orange/Initialize(mapload)
 	. = ..()

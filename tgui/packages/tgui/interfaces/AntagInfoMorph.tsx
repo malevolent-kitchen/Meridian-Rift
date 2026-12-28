@@ -1,7 +1,7 @@
 import { BlockQuote, Stack } from 'tgui-core/components';
 
 import { Window } from '../layouts';
-import { Rules } from './AntagInfoRules'; // NOVA EDIT ADDITION
+import { Rules } from './AntagInfoRules'; // @mod ADDITION
 
 const goodstyle = {
   color: 'lightgreen',
@@ -50,11 +50,11 @@ export const AntagInfoMorph = (props) => {
               </span>{' '}
             </BlockQuote>
           </Stack.Item>
-          {/* NOVA EDIT ADDITION START */}
+          {/* @mod ADDITION START */}
           <Stack.Item>
             <Rules />
           </Stack.Item>
-          {/* NOVA EDIT ADDITION END */}
+          {/* @mod ADDITION END */}
         </Stack>
       </Window.Content>
     </Window>

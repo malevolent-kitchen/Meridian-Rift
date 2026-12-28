@@ -15,22 +15,22 @@ export class Eyedropper extends Tool {
     isRightClick?: boolean,
   ) {
     if (isRightClick) return undefined;
-    // const { selectedDir, selectedLayer, setCurrentColor } = context; // APHELION EDIT REMOVAL
-    // APHELION EDIT ADDITION START
+    // const { selectedDir, selectedLayer, setCurrentColor } = context; // @mod REMOVAL
+    // @mod ADDITION START
     const { selectedDir, selectedLayer, setCurrentColor, onSampleBackdrop } =
       context;
-    // APHELION EDIT ADDITION END
+    // @mod ADDITION END
     const { width, height } = data;
     const [px, py, inBounds] = constrainToIconGrid(x, y, width, height);
     if (!inBounds) return undefined;
-    /* // APHELION EDIT REMOVAL START
+    /* // @mod REMOVAL START
     setCurrentColor(
       parseHexColorString(
         getDataPixel(data, selectedLayer, selectedDir, px, py),
       ),
     );
-    */ // APHELION EDIT REMOVAL END
-    // APHELION EDIT ADDITION START
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     const painted = parseHexColorString(
       getDataPixel(data, selectedLayer, selectedDir, px, py),
     );
@@ -43,6 +43,6 @@ export class Eyedropper extends Tool {
         data.backdrop ? parseHexColorString(data.backdrop) : painted,
       );
     }
-    // APHELION EDIT ADDITION END
+    // @mod ADDITION END
   }
 }

@@ -4,16 +4,11 @@ import { Button, Section, Table } from 'tgui-core/components';
 import { useBackend } from '../backend';
 import { NtosWindow } from '../layouts';
 
-// NOVA EDIT BEGIN - ALTERNATIVE_JOB_TITLES
-//
-// width={500} - Original: width={400}
-//
-// {entry.rank === entry.trim ? entry.rank : <>{entry.rank} ({entry.trim})</>}
-//  - Original: entry.rank
 export const NtosCrewManifest = (props) => {
   const { act, data } = useBackend();
   const { manifest = {} } = data;
   return (
+    // @mod WAS - ALTERNATIVE_JOB_TITLES: <NtosWindow width={400} height={480}>
     <NtosWindow width={500} height={480}>
       <NtosWindow.Content scrollable>
         <Section
@@ -32,6 +27,10 @@ export const NtosCrewManifest = (props) => {
                 {entries.map((entry) => (
                   <Table.Row key={entry.name} className="candystripe">
                     <Table.Cell bold>{entry.name}</Table.Cell>
+                    {/* @mod REMOVAL START - ALTERNATIVE_JOB_TITLES
+                    <Table.Cell>({entry.rank})</Table.Cell>
+                    @mod REMOVAL END */}
+                    {/* @mod ADDITION START */}
                     <Table.Cell>
                       {entry.rank === entry.trim ? (
                         entry.rank
@@ -41,6 +40,7 @@ export const NtosCrewManifest = (props) => {
                         </>
                       )}
                     </Table.Cell>
+                    {/* @mod ADDITION END */}
                   </Table.Row>
                 ))}
               </Table>
@@ -51,4 +51,3 @@ export const NtosCrewManifest = (props) => {
     </NtosWindow>
   );
 };
-// NOVA EDIT END - ALTERNATIVE_JOB_TITLES

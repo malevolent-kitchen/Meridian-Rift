@@ -3,7 +3,7 @@
 	description = "Assist the crew, follow your laws, obey your AI."
 	auto_deadmin_role_flags = DEADMIN_POSITION_SILICON
 	faction = FACTION_STATION
-	total_positions = 3	// NOVA EDIT: Original value (0)
+	total_positions = 3 // @mod WAS: total_positions = 0
 	spawn_positions = 3
 	supervisors = "your laws and the AI" //Nodrak
 	spawn_type = /mob/living/silicon/robot

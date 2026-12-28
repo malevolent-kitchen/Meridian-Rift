@@ -2,95 +2,95 @@
 	"templates": {
 		"human_m": {
 			"zones": {
-				"chest": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_chest_m"],
-				"head": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_head_m"],
-				"l_leg": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_l_leg"],
-				"r_leg": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_r_leg"],
-				"l_arm": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_l_arm"],
-				"l_hand": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_l_hand"],
-				"r_arm": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_r_arm"],
-				"r_hand": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_r_hand"]
+				"chest": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_chest_m"],
+				"head": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_head_m"],
+				"l_leg": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_l_leg"],
+				"r_leg": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_r_leg"],
+				"l_arm": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_l_arm"],
+				"l_hand": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_l_hand"],
+				"r_arm": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_r_arm"],
+				"r_hand": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_r_hand"]
 			},
 			"eyes": ["icons/mob/human/human_eyes.dmi", "eyes_l", "eyes_r"],
 			"human_head": true
 		},
 		"lizard_digi": {
 			"zones": {
-				"chest": ["modular_nova/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_chest_m"],
-				"head": ["modular_nova/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_head"],
-				"l_leg": ["modular_nova/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_l_leg_digi"],
-				"r_leg": ["modular_nova/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_r_leg_digi"],
-				"l_arm": ["modular_nova/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_l_arm"],
-				"l_hand": ["modular_nova/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_l_hand"],
-				"r_arm": ["modular_nova/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_r_arm"],
-				"r_hand": ["modular_nova/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_r_hand"]
+				"chest": ["modular/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_chest_m"],
+				"head": ["modular/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_head"],
+				"l_leg": ["modular/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_l_leg_digi"],
+				"r_leg": ["modular/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_r_leg_digi"],
+				"l_arm": ["modular/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_l_arm"],
+				"l_hand": ["modular/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_l_hand"],
+				"r_arm": ["modular/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_r_arm"],
+				"r_hand": ["modular/modules/bodyparts/icons/lizard_parts_greyscale.dmi", "lizard_r_hand"]
 			},
 			"eyes": ["icons/mob/human/human_eyes.dmi", "eyes_l", "eyes_r"],
 			"human_head": false
 		},
 		"human_muscular": {
 			"zones": {
-				"chest": ["modular_aphelion/modules/fitness/icons/human_parts_muscular.dmi", "human_chest_m"],
-				"head": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_head_m"],
-				"l_leg": ["modular_aphelion/modules/fitness/icons/human_parts_muscular.dmi", "human_l_leg"],
-				"r_leg": ["modular_aphelion/modules/fitness/icons/human_parts_muscular.dmi", "human_r_leg"],
-				"l_arm": ["modular_aphelion/modules/fitness/icons/human_parts_muscular.dmi", "human_l_arm"],
-				"l_hand": ["modular_aphelion/modules/fitness/icons/human_parts_muscular.dmi", "human_l_hand"],
-				"r_arm": ["modular_aphelion/modules/fitness/icons/human_parts_muscular.dmi", "human_r_arm"],
-				"r_hand": ["modular_aphelion/modules/fitness/icons/human_parts_muscular.dmi", "human_r_hand"]
+				"chest": ["modular/modules/fitness/icons/human_parts_muscular.dmi", "human_chest_m"],
+				"head": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_head_m"],
+				"l_leg": ["modular/modules/fitness/icons/human_parts_muscular.dmi", "human_l_leg"],
+				"r_leg": ["modular/modules/fitness/icons/human_parts_muscular.dmi", "human_r_leg"],
+				"l_arm": ["modular/modules/fitness/icons/human_parts_muscular.dmi", "human_l_arm"],
+				"l_hand": ["modular/modules/fitness/icons/human_parts_muscular.dmi", "human_l_hand"],
+				"r_arm": ["modular/modules/fitness/icons/human_parts_muscular.dmi", "human_r_arm"],
+				"r_hand": ["modular/modules/fitness/icons/human_parts_muscular.dmi", "human_r_hand"]
 			},
 			"eyes": ["icons/mob/human/human_eyes.dmi", "eyes_l", "eyes_r"],
 			"human_head": true
 		},
 		"human_legless": {
 			"zones": {
-				"chest": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_chest_m"],
-				"head": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_head_m"],
-				"l_arm": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_l_arm"],
-				"l_hand": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_l_hand"],
-				"r_arm": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_r_arm"],
-				"r_hand": ["modular_nova/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_r_hand"]
+				"chest": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_chest_m"],
+				"head": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_head_m"],
+				"l_arm": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_l_arm"],
+				"l_hand": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_l_hand"],
+				"r_arm": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_r_arm"],
+				"r_hand": ["modular/modules/bodyparts/icons/human_parts_greyscale.dmi", "human_r_hand"]
 			},
 			"eyes": ["icons/mob/human/human_eyes.dmi", "eyes_l", "eyes_r"],
 			"human_head": true
 		}
 	},
 	"parts": {
-		"breasts_3": {"kind": "breasts", "icon": "modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi", "states": ["m_breasts_pair_3_FRONT_UNDER"]},
-		"breasts_7": {"kind": "breasts", "icon": "modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi", "states": ["m_breasts_pair_7_FRONT_UNDER"]},
-		"breasts_13": {"kind": "breasts", "icon": "modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi", "states": ["m_breasts_pair_13_FRONT_UNDER"]},
-		"pecs_guide": {"kind": "pecs", "icon": "modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi", "states": ["m_breasts_pecs_0_FRONT_UNDER"], "guide": true},
-		"pecs_muscular": {"kind": "pecs", "icon": "modular_nova/master_files/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi", "states": ["m_breasts_pecs_big_0_FRONT_UNDER"]},
-		"penis_4_0": {"kind": "penis", "icon": "modular_nova/master_files/icons/mob/sprite_accessory/genitals/penis_onmob.dmi", "states": ["m_penis_human_4_0_s_FRONT_UNDER"]},
-		"penis_4_1": {"kind": "penis", "icon": "modular_nova/master_files/icons/mob/sprite_accessory/genitals/penis_onmob.dmi", "states": ["m_penis_human_4_1_s_FRONT_UNDER"]},
-		"testicles_3": {"kind": "testicles", "icon": "modular_nova/master_files/icons/mob/sprite_accessory/genitals/testicles_onmob.dmi", "states": ["m_testicles_pair_3_FRONT_UNDER"]},
-		"vulva_1": {"kind": "vagina", "icon": "modular_nova/master_files/icons/mob/sprite_accessory/genitals/vagina_onmob.dmi", "states": ["m_vagina_human_1_FRONT_UNDER"]},
-		"butt_6": {"kind": "butt", "icon": "modular_nova/master_files/icons/mob/sprite_accessory/genitals/butt_onmob.dmi", "states": ["m_butt_pair_6_ADJ_primary", "m_butt_pair_6_FRONT_UNDER_primary"]}
+		"breasts_3": {"kind": "breasts", "icon": "modular/modules/customization/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi", "states": ["m_breasts_pair_3_FRONT_UNDER"]},
+		"breasts_7": {"kind": "breasts", "icon": "modular/modules/customization/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi", "states": ["m_breasts_pair_7_FRONT_UNDER"]},
+		"breasts_13": {"kind": "breasts", "icon": "modular/modules/customization/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi", "states": ["m_breasts_pair_13_FRONT_UNDER"]},
+		"pecs_guide": {"kind": "pecs", "icon": "modular/modules/customization/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi", "states": ["m_breasts_pecs_0_FRONT_UNDER"], "guide": true},
+		"pecs_muscular": {"kind": "pecs", "icon": "modular/modules/customization/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi", "states": ["m_breasts_pecs_big_0_FRONT_UNDER"]},
+		"penis_4_0": {"kind": "penis", "icon": "modular/modules/customization/icons/mob/sprite_accessory/genitals/penis_onmob.dmi", "states": ["m_penis_human_4_0_s_FRONT_UNDER"]},
+		"penis_4_1": {"kind": "penis", "icon": "modular/modules/customization/icons/mob/sprite_accessory/genitals/penis_onmob.dmi", "states": ["m_penis_human_4_1_s_FRONT_UNDER"]},
+		"testicles_3": {"kind": "testicles", "icon": "modular/resources/icons/mob/sprite_accessory/genitals/testicles_onmob.dmi", "states": ["m_testicles_pair_3_FRONT_UNDER"]},
+		"vulva_1": {"kind": "vagina", "icon": "modular/modules/customization/icons/mob/sprite_accessory/genitals/vagina_onmob.dmi", "states": ["m_vagina_human_1_FRONT_UNDER"]},
+		"butt_6": {"kind": "butt", "icon": "modular/modules/customization/icons/mob/sprite_accessory/genitals/butt_onmob.dmi", "states": ["m_butt_pair_6_ADJ_primary", "m_butt_pair_6_FRONT_UNDER_primary"]}
 	},
 	"taurs": {
 		"horse": {
-			"icon": "modular_nova/master_files/icons/mob/sprite_accessory/taur.dmi",
+			"icon": "modular/modules/customization/icons/mob/sprite_accessory/taur.dmi",
 			"layers": {
 				"ADJ": ["m_taur_horse_ADJ_primary", "m_taur_horse_ADJ_secondary", "m_taur_horse_ADJ_tertiary"],
 				"FRONT_OVER": ["m_taur_horse_FRONT_OVER_primary", "m_taur_horse_FRONT_OVER_secondary", "m_taur_horse_FRONT_OVER_tertiary"]
 			}
 		},
 		"naga": {
-			"icon": "modular_nova/master_files/icons/mob/sprite_accessory/taur.dmi",
+			"icon": "modular/modules/customization/icons/mob/sprite_accessory/taur.dmi",
 			"layers": {
 				"ADJ": ["m_taur_naga_ADJ_primary", "m_taur_naga_ADJ_secondary"],
 				"FRONT_UNDER": ["m_taur_naga_FRONT_UNDER_primary", "m_taur_naga_FRONT_UNDER_secondary"]
 			}
 		},
 		"drider": {
-			"icon": "modular_nova/master_files/icons/mob/sprite_accessory/taur.dmi",
+			"icon": "modular/modules/customization/icons/mob/sprite_accessory/taur.dmi",
 			"layers": {
 				"ADJ": ["m_taur_drider_ADJ_primary", "m_taur_drider_ADJ_secondary"],
 				"FRONT_OVER": ["m_taur_drider_FRONT_OVER_primary", "m_taur_drider_FRONT_OVER_secondary"]
 			}
 		},
 		"drake": {
-			"icon": "modular_nova/master_files/icons/mob/sprite_accessory/taur.dmi",
+			"icon": "modular/modules/customization/icons/mob/sprite_accessory/taur.dmi",
 			"layers": {
 				"ADJ": ["m_taur_drake_ADJ_primary", "m_taur_drake_ADJ_secondary"],
 				"FRONT_OVER": ["m_taur_drake_FRONT_OVER_primary", "m_taur_drake_FRONT_OVER_secondary"]
@@ -98,16 +98,16 @@
 		}
 	},
 	"shapes": {
-		"tail_fox": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/tails.dmi", "states": ["m_tail_fox_BEHIND_primary", "m_tail_fox_BEHIND_secondary", "m_tail_fox_FRONT_primary", "m_tail_fox_FRONT_secondary"], "canvas": "32x32"},
-		"wings_feathery": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/wings.dmi", "states": ["m_wings_feathery_BEHIND_primary", "m_wings_feathery_BEHIND_secondary", "m_wings_feathery_BEHIND_tertiary", "m_wings_feathery_FRONT_primary", "m_wings_feathery_FRONT_secondary", "m_wings_feathery_FRONT_tertiary"], "canvas": "45x34"},
-		"wings_bat": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/wings.dmi", "states": ["m_wings_bat_BEHIND", "m_wings_bat_FRONT"], "canvas": "45x34"},
-		"ears_fox": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/ears.dmi", "states": ["m_ears_fox_ADJ_primary", "m_ears_fox_ADJ_secondary", "m_ears_fox_FRONT_primary", "m_ears_fox_FRONT_secondary"], "canvas": "32x32"},
-		"horns_curled": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/horns.dmi", "states": ["m_horns_curled_FRONT"], "canvas": "32x32"},
+		"tail_fox": {"icon": "modular/modules/customization/icons/mob/sprite_accessory/tails.dmi", "states": ["m_tail_fox_BEHIND_primary", "m_tail_fox_BEHIND_secondary", "m_tail_fox_FRONT_primary", "m_tail_fox_FRONT_secondary"], "canvas": "32x32"},
+		"wings_feathery": {"icon": "modular/modules/customization/icons/mob/sprite_accessory/wings.dmi", "states": ["m_wings_feathery_BEHIND_primary", "m_wings_feathery_BEHIND_secondary", "m_wings_feathery_BEHIND_tertiary", "m_wings_feathery_FRONT_primary", "m_wings_feathery_FRONT_secondary", "m_wings_feathery_FRONT_tertiary"], "canvas": "45x34"},
+		"wings_bat": {"icon": "modular/modules/customization/icons/mob/sprite_accessory/wings.dmi", "states": ["m_wings_bat_BEHIND", "m_wings_bat_FRONT"], "canvas": "45x34"},
+		"ears_fox": {"icon": "modular/modules/customization/icons/mob/sprite_accessory/ears.dmi", "states": ["m_ears_fox_ADJ_primary", "m_ears_fox_ADJ_secondary", "m_ears_fox_FRONT_primary", "m_ears_fox_FRONT_secondary"], "canvas": "32x32"},
+		"horns_curled": {"icon": "modular/modules/customization/icons/mob/sprite_accessory/horns.dmi", "states": ["m_horns_curled_FRONT"], "canvas": "32x32"},
 		"hair_c": {"icon": "icons/mob/human/human_face.dmi", "states": ["hair_c"], "canvas": "32x32"},
 		"hair_braid": {"icon": "icons/mob/human/human_face.dmi", "states": ["hair_braid", "hair_braid_a1"], "outer": ["hair_braid_a1o"], "canvas": "32x32"},
 		"hair_double_drills": {"icon": "icons/mob/human/human_face.dmi", "states": ["hair_double_drills", "hair_double_drills_a1"], "outer": ["hair_double_drills_a1o"], "canvas": "32x32"},
-		"taur_horse": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/taur.dmi", "states": ["m_taur_horse_ADJ_primary", "m_taur_horse_ADJ_secondary", "m_taur_horse_ADJ_tertiary", "m_taur_horse_FRONT_OVER_primary", "m_taur_horse_FRONT_OVER_secondary", "m_taur_horse_FRONT_OVER_tertiary"], "canvas": "64x32"},
-		"taur_naga": {"icon": "modular_nova/master_files/icons/mob/sprite_accessory/taur.dmi", "states": ["m_taur_naga_ADJ_primary", "m_taur_naga_ADJ_secondary", "m_taur_naga_FRONT_UNDER_primary", "m_taur_naga_FRONT_UNDER_secondary"], "canvas": "64x32"}
+		"taur_horse": {"icon": "modular/modules/customization/icons/mob/sprite_accessory/taur.dmi", "states": ["m_taur_horse_ADJ_primary", "m_taur_horse_ADJ_secondary", "m_taur_horse_ADJ_tertiary", "m_taur_horse_FRONT_OVER_primary", "m_taur_horse_FRONT_OVER_secondary", "m_taur_horse_FRONT_OVER_tertiary"], "canvas": "64x32"},
+		"taur_naga": {"icon": "modular/modules/customization/icons/mob/sprite_accessory/taur.dmi", "states": ["m_taur_naga_ADJ_primary", "m_taur_naga_ADJ_secondary", "m_taur_naga_FRONT_UNDER_primary", "m_taur_naga_FRONT_UNDER_secondary"], "canvas": "64x32"}
 	},
 	"cases": [
 		{"id": "random-check", "kind": "random", "seed": "check", "calls": [["draw"], ["draw"], ["draw"], ["random"], ["randrange", 65536], ["uniform", 55, 125], ["randint", -3, 3], ["gauss", 0, 14], ["choose", [-1, 1]], ["shuffle", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]], ["sample", [2, 3, 5, 7, 11], 2], ["draw"]]},
@@ -3179,10 +3179,10 @@
 		{"id": "blood-naga-armorblood-21-6", "kind": "blood", "taur": "naga", "rider": "human_m", "state": "armorblood", "seam": 21, "variant": 6},
 		{"id": "blood-drider-suitblood-21-2", "kind": "blood", "taur": "drider", "rider": "human_m", "state": "suitblood", "seam": 21, "variant": 2},
 		{"id": "blood-drider-coatblood-19-7", "kind": "blood", "taur": "drider", "rider": "human_m", "state": "coatblood", "seam": 19, "variant": 7},
-		{"id": "blood-horse-apron-armorblood-21-4", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "armorblood", "seam": 21, "variant": 4, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_hoof.dmi", "apron"]},
-		{"id": "blood-horse-bombsuit-suitblood-21-1", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "suitblood", "seam": 21, "variant": 1, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_hoof.dmi", "bombsuit"], "body": false},
-		{"id": "blood-naga-bombsuit-suitblood-21-6", "kind": "blood", "taur": "naga", "rider": "human_m", "state": "suitblood", "seam": 21, "variant": 6, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_snake.dmi", "bombsuit"], "body": false},
-		{"id": "blood-horse-apron-armorblood-19-3", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "armorblood", "seam": 19, "variant": 3, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_hoof.dmi", "apron"]},
+		{"id": "blood-horse-apron-armorblood-21-4", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "armorblood", "seam": 21, "variant": 4, "cloth": ["modular/modules/clothing_improvements/icons/mob/clothing/suit_taur_hoof.dmi", "apron"]},
+		{"id": "blood-horse-bombsuit-suitblood-21-1", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "suitblood", "seam": 21, "variant": 1, "cloth": ["modular/modules/clothing_improvements/icons/mob/clothing/suit_taur_hoof.dmi", "bombsuit"], "body": false},
+		{"id": "blood-naga-bombsuit-suitblood-21-6", "kind": "blood", "taur": "naga", "rider": "human_m", "state": "suitblood", "seam": 21, "variant": 6, "cloth": ["modular/modules/clothing_improvements/icons/mob/clothing/suit_taur_snake.dmi", "bombsuit"], "body": false},
+		{"id": "blood-horse-apron-armorblood-19-3", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "armorblood", "seam": 19, "variant": 3, "cloth": ["modular/modules/clothing_improvements/icons/mob/clothing/suit_taur_hoof.dmi", "apron"]},
 		{"id": "blood-drider-armorblood-19-3", "kind": "blood", "taur": "drider", "rider": "human_m", "state": "armorblood", "seam": 19, "variant": 3},
 		{"id": "blood-horse-uniformblood-21-3", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "uniformblood", "seam": 21, "variant": 3},
 		{"id": "blood-naga-coatblood-21-3", "kind": "blood", "taur": "naga", "rider": "human_m", "state": "coatblood", "seam": 21, "variant": 3},
@@ -3190,8 +3190,8 @@
 		{"id": "blood-drake-uniformblood-tallest-3", "kind": "blood", "taur": "drake", "rider": "human_m", "state": "uniformblood", "seam": 19, "variant": 3, "rows": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19, 20, 21, 22, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
 		{"id": "blood-horse-uniformblood-taller-5", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "uniformblood", "seam": 20, "variant": 5, "rows": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19, 20, 21, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
 		{"id": "blood-drake-uniformblood-tall-3", "kind": "blood", "taur": "drake", "rider": "human_m", "state": "uniformblood", "seam": 20, "variant": 3, "rows": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
-		{"id": "blood-drake-bombsuit-suitblood-tall-3", "kind": "blood", "taur": "drake", "rider": "human_m", "state": "suitblood", "seam": 20, "variant": 3, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_paw.dmi", "bombsuit"], "body": false, "rows": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
-		{"id": "blood-horse-apron-armorblood-tallest-4", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "armorblood", "seam": 19, "variant": 4, "cloth": ["modular_nova/master_files/icons/mob/clothing/suit_taur_hoof.dmi", "apron"], "rows": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19, 20, 21, 22, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
+		{"id": "blood-drake-bombsuit-suitblood-tall-3", "kind": "blood", "taur": "drake", "rider": "human_m", "state": "suitblood", "seam": 20, "variant": 3, "cloth": ["modular/modules/clothing_improvements/icons/mob/clothing/suit_taur_paw.dmi", "bombsuit"], "body": false, "rows": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
+		{"id": "blood-horse-apron-armorblood-tallest-4", "kind": "blood", "taur": "horse", "rider": "human_m", "state": "armorblood", "seam": 19, "variant": 4, "cloth": ["modular/modules/clothing_improvements/icons/mob/clothing/suit_taur_hoof.dmi", "apron"], "rows": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19, 20, 21, 22, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31]},
 		{"id": "blood-naga-coatblood-shortest-1", "kind": "blood", "taur": "naga", "rider": "human_m", "state": "coatblood", "seam": 22, "variant": 1, "rows": [null, null, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29, 30, 31]}
 	]
 }

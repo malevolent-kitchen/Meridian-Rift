@@ -52,7 +52,7 @@ def hash_dmi(path):
     icon_hash = hashlib.md5()
     divided_dmi = reshape_split(np.asarray(dmi), (int(readable_metadata['height']), int(readable_metadata['width'])))
     for i in range(divided_dmi.shape[0]):
-        bytes = divided_dmi[1].tobytes()
+        bytes = divided_dmi[i].tobytes()  # @mod WAS: bytes = divided_dmi[1].tobytes()
         md5.update(bytes)
         icon_hash.update(bytes)
     return (md5.hexdigest(), dmi_metadata, icon_hash.hexdigest())
@@ -78,6 +78,9 @@ if platform.system() == "Windows":
     files = glob.glob(f"{path_to_us}\\..\\..\\icons\\**\\*.toml", recursive = True)
 else:
     files = glob.glob(f"{path_to_us}/../../icons/**/*.toml", recursive = True)
+# @mod ADDITION START - Include feature and resource templates alongside the upstream sheets.
+files.extend(glob.glob(os.path.join(path_to_us, "..", "..", "modular", "**", "*.png.toml"), recursive=True))
+# @mod ADDITION END
 for cutter_template in files:
     resource_name = re.sub(chop_extension, r"\1", cutter_template, count = 1)
     if not os.path.isfile(resource_name):
@@ -99,10 +102,16 @@ if len(output_hash) == 0:
     sys.exit(1)
 
 # Execute cutter
-if platform.system() == "Windows":
-    subprocess.run(f"{path_to_us}\\..\\build\\build.bat --force-recut --ci icon-cutter")
-else:
-    subprocess.run(f"{path_to_us}/../build/build.sh --force-recut --ci icon-cutter", shell = True)
+# @mod REMOVAL START - A failed recut must fail the check.
+# if platform.system() == "Windows":
+#     subprocess.run(f"{path_to_us}\\..\\build\\build.bat --force-recut --ci icon-cutter")
+# else:
+#     subprocess.run(f"{path_to_us}/../build/build.sh --force-recut --ci icon-cutter", shell = True)
+# @mod REMOVAL END
+# @mod ADDITION START - Pass arguments separately for checkout paths containing spaces.
+build = "build.bat" if platform.system() == "Windows" else "build.sh"
+subprocess.run([os.path.join(path_to_us, "..", "build", build), "--force-recut", "--ci", "icon-cutter"], check=True)
+# @mod ADDITION END
 
 for output_name in output_hash:
     old_hash, old_metadata, old_icon_hash = output_hash[output_name]

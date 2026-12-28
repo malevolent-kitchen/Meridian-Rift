@@ -27,8 +27,7 @@ type PaintingData = {
   medium: string | null;
 };
 
-// APHELION EDIT ADDITION - Function documentation.
-/** Display archived paintings and administrator controls for metadata, tags, and deletion. */
+/** Display archived paintings and administrator controls for metadata, tags, and deletion. */ // @mod ADDITION - Function documentation.
 export const PaintingAdminPanel = (props) => {
   const { act, data } = useBackend<PaintingAdminPanelData>();
   const [chosenPaintingRef, setChosenPaintingRef] = useState<
@@ -50,8 +49,8 @@ export const PaintingAdminPanel = (props) => {
             }
           >
             <img
-              // src={resolveAsset(`paintings_${chosenPainting.md5}`)} // APHELION EDIT REMOVAL
-              src={resolveAsset(`paintings_${chosenPainting.md5}.png`)} // APHELION EDIT ADDITION - Match the PNG asset name.
+              // src={resolveAsset(`paintings_${chosenPainting.md5}`)} // @mod REMOVAL
+              src={resolveAsset(`paintings_${chosenPainting.md5}.png`)} // @mod ADDITION - Match the PNG asset name.
               height="96px"
               width="96px"
               style={{
@@ -163,8 +162,8 @@ export const PaintingAdminPanel = (props) => {
                 <Table.Cell>{painting.creator_ckey}</Table.Cell>
                 <Table.Cell>
                   <img
-                    // src={resolveAsset(`paintings_${painting.md5}`)} // APHELION EDIT REMOVAL
-                    src={resolveAsset(`paintings_${painting.md5}.png`)} // APHELION EDIT ADDITION - Match the PNG asset name.
+                    // src={resolveAsset(`paintings_${painting.md5}`)} // @mod REMOVAL
+                    src={resolveAsset(`paintings_${painting.md5}.png`)} // @mod ADDITION - Match the PNG asset name.
                     height="36px"
                     width="36px"
                     style={{

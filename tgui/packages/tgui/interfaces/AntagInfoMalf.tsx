@@ -4,7 +4,7 @@ import type { BooleanLike } from 'tgui-core/react';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
-import { Rules } from './AntagInfoRules'; // NOVA EDIT ADDITION
+import { Rules } from './AntagInfoRules'; // @mod ADDITION
 import {
   type Objective,
   ObjectivePrintout,
@@ -67,7 +67,7 @@ function IntroductionSection(props) {
               />
             }
           />
-          <Rules /* NOVA EDIT ADDITION */ />
+          <Rules /* @mod ADDITION */ />
         </Stack.Item>
       </Stack>
     </Section>
@@ -87,24 +87,24 @@ function FlavorSection(props) {
           mr={-0.8}
           mt={-0.5}
           icon="hammer"
-          /* // NOVA EDIT REMOVAL START: ORIGINAL TOOLTIP
+          /* // @mod REMOVAL START - ORIGINAL TOOLTIP
           tooltip="
             This is a gameplay suggestion for bored ais.
             You don't have to follow it, unless you want some
             ideas for how to spend the round."
-          */ // NOVA EDIT REMOVAL END
-         // NOVA EDIT ADDITION START
+          */ // @mod REMOVAL END
+          // @mod ADDITION START
           tooltip={`
               Please refer to the 'Antagonist Policy' section of the wiki
               if you have any questions.`}
+          // @mod ADDITION END
           tooltipPosition="bottom-start"
-        // NOVA EDIT ADDITION END
-        /* // NOVA EDIT REMOVAL START: Remove button text to make it smaller, still has hammer icon
+          /* // @mod REMOVAL START - Remove button text to make it smaller, still has hammer icon
         >
           Policy
         </Button>
-       */ // NOVA EDIT REMOVAL END
-        /> // NOVA EDIT ADDITION
+       */ // @mod REMOVAL END
+        /> // @mod ADDITION
       }
     >
       <Stack vertical fill>
@@ -189,14 +189,21 @@ function CodewordsSection(props) {
   );
 }
 
+/* // @mod REMOVAL START - Biome collapses consecutive blank lines
 
+*/ // @mod REMOVAL END
 export function AntagInfoMalf(props) {
   return (
+    /* // @mod REMOVAL START - Biome formatting
     <Window
       width={660}
       height={530}
       theme={'hackerman'}
     >
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
+    <Window width={660} height={530} theme={'hackerman'}>
+      {/* @mod ADDITION END */}
       <Window.Content style={{ fontFamily: 'Consolas, monospace' }}>
         <Stack vertical fill>
           <Stack.Item grow>

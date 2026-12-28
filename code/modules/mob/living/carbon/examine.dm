@@ -5,12 +5,12 @@
 	return null
 
 /mob/living/carbon/examine(mob/user)
-	if(HAS_TRAIT(src, TRAIT_UNKNOWN_APPEARANCE) && !isobserver(user) && !user.client?.holder) // APHELION EDIT CHANGE - ADMIN_TECH - ORIGINAL: if(HAS_TRAIT(src, TRAIT_UNKNOWN_APPEARANCE) && !isobserver(user))
+	if(HAS_TRAIT(src, TRAIT_UNKNOWN_APPEARANCE) && !isobserver(user) && !user.client?.holder) // @mod WAS - ADMIN_TECH: if(HAS_TRAIT(src, TRAIT_UNKNOWN_APPEARANCE) && !isobserver(user))
 		return list(span_warning("You're struggling to make out any details..."))
-	// APHELION EDIT ADDITION START - ADMIN_TECH
+	// @mod ADDITION START - ADMIN_TECH
 	if(HAS_TRAIT(src, TRAIT_ADMIN_STEALTH) && !isobserver(user) && !user.client?.holder)
 		return list(span_warning("That is an administrative technician. You should not acknowledge their presence unless they acknowledge you."))
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 	var/t_He = p_They()
 	var/t_His = p_Their()
@@ -253,7 +253,7 @@
 			else if(!key)
 				npc_message = "[t_He] [t_is] totally catatonic. The stresses of life in deep-space must have been too much for [t_him]. Any recovery is unlikely."
 			else if(!client)
-				npc_message = "[t_He] [t_has] a blank, absent-minded stare and [t_has] been completely unresponsive to anything for [round(((world.time - lastclienttime) / (1 MINUTES)),1)] minutes. [t_He] may snap out of it soon." // NOVA EDIT CHANGE - SSD_INDICATOR - ORIGINAL: npc_message ="[t_He] [t_has] a blank, absent-minded stare and appears completely unresponsive to anything. [t_He] may snap out of it soon."
+				npc_message = "[t_He] [t_has] a blank, absent-minded stare and [t_has] been completely unresponsive to anything for [round(((world.time - lastclienttime) / (1 MINUTES)),1)] minutes. [t_He] may snap out of it soon." // @mod WAS - SSD_INDICATOR: npc_message ="[t_He] [t_has] a blank, absent-minded stare and appears completely unresponsive to anything. [t_He] may snap out of it soon."
 			if(npc_message)
 				// give some space since this is usually near the end
 				ADD_NEWLINE_IF_NECESSARY(.)
@@ -295,7 +295,7 @@
 		. += hud_info
 	if(isobserver(user))
 		. += "<b>Quirks:</b> [get_quirk_string(FALSE, CAT_QUIRK_ALL)]"
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	if(isobserver(user) || user.mind?.can_see_exploitables || user.mind?.has_exploitables_override)
 		var/datum/record/crew/target_records = find_record(get_face_name(get_id_name("")))
 		if(target_records)
@@ -360,7 +360,7 @@
 		if (!isnull(conflict_opt_in_status))
 			var/stringified_optin = GLOB.conflict_opt_in_strings["[conflict_opt_in_status]"]
 			. += span_info("Conflict Opt-In: <b><font color='[GLOB.conflict_opt_in_colors[stringified_optin]]'>[stringified_optin]</font></b>")
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 	SEND_SIGNAL(src, COMSIG_ATOM_EXAMINE, user, .)
 	if(length(.))
@@ -579,10 +579,10 @@
 		else if(HAS_TRAIT(user, TRAIT_SECURITY_HUD))
 			title = separator_hr("Security Analysis")
 			. += get_sechud_examine_info(user, target_record)
-		// NOVA EDIT ADDITION START - EXAMINE RECORDS
+		// @mod ADDITION START - EXAMINE RECORDS
 		if(target_record && length(target_record.past_general_records) > RECORDS_INVISIBLE_THRESHOLD)
 			. += "<a href='byond://?src=[REF(src)];hud=[HAS_TRAIT(user, TRAIT_SECURITY_HUD) ? "s" : "m"];genrecords=1;examine_time=[world.time]'>\[View general records\]</a>"
-		// NOVA EDIT ADDITION END - EXAMINE RECORDS
+		// @mod ADDITION END - EXAMINE RECORDS
 
 	// applies the separator correctly without an extra line break
 	if(title && length(.))
@@ -608,10 +608,10 @@
 		. += "\[Record Missing\]"
 	. += "<a href='byond://?src=[REF(src)];hud=m;evaluation=1;examine_time=[world.time]'>\[Medical evaluation\]</a>"
 	. += "<a href='byond://?src=[REF(src)];hud=m;quirk=1;examine_time=[world.time]'>\[See quirks\]</a>"
-	//NOVA EDIT ADDITION BEGIN - EXAMINE RECORDS
+	// @mod ADDITION START - EXAMINE RECORDS
 	if(target_record && length(target_record.past_medical_records) > RECORDS_INVISIBLE_THRESHOLD)
 		. += "<a href='byond://?src=[REF(src)];hud=m;medrecords=1;examine_time=[world.time]'>\[View medical records\]</a>"
-	//NOVA EDIT ADDITION END - EXAMINE RECORDS
+	// @mod ADDITION END - EXAMINE RECORDS
 
 /// Collects information displayed about src when examined by a user with a security HUD.
 /mob/living/carbon/proc/get_sechud_examine_info(mob/living/user, datum/record/crew/target_record)
@@ -634,10 +634,10 @@
 		. += "<a href='byond://?src=[REF(src)];hud=s;add_citation=1;examine_time=[world.time]'>\[Add citation\]</a>\
 			<a href='byond://?src=[REF(src)];hud=s;add_crime=1;examine_time=[world.time]'>\[Add crime\]</a>\
 			<a href='byond://?src=[REF(src)];hud=s;add_note=1;examine_time=[world.time]'>\[Add note\]</a>"
-		// NOVA EDIT ADDITION BEGIN - EXAMINE RECORDS
+		// @mod ADDITION START - EXAMINE RECORDS
 		if(target_record && length(target_record.past_security_records) > RECORDS_INVISIBLE_THRESHOLD)
 			. += "<a href='byond://?src=[REF(src)];hud=s;secrecords=1;examine_time=[world.time]'>\[View past security records\]</a>"
-		// NOVA EDIT ADDITION END - EXAMINE RECORDS
+		// @mod ADDITION END - EXAMINE RECORDS
 
 /mob/living/carbon/human/examine_more(mob/user)
 	. = ..()
@@ -685,16 +685,16 @@
 
 	var/age_text
 	switch(age)
-		/* NOVA EDIT REMOVAL START
+		/* // @mod REMOVAL START
 		if(-INFINITY to 25)
 			age_text = "very young"
-		NOVA EDIT REMOVAL END */
-		// NOVA EDIT ADDITION START - AGE EXAMINE
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - AGE EXAMINE
 		if(-INFINITY to 17)
 			age_text = "too young to be here"
 		if(18 to 25)
 			age_text = "a young adult"
-		// NOVA EDIT ADDITION END - AGE EXAMINE
+		// @mod ADDITION END - AGE EXAMINE
 		if(26 to 35)
 			age_text = "of adult age"
 		if(36 to 55)

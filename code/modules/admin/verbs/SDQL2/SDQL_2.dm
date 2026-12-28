@@ -804,7 +804,7 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/sdql2_vv_all, new(null
 	var/list/new_args = list()
 	for(var/arg in arguments)
 		new_args[++new_args.len] = SDQL_expression(source, arg)
-	// APHELION EDIT ADDITION START - PROC_OPTIMIZATIONS
+	// @mod ADDITION START - PROC_OPTIMIZATIONS
 	#ifdef DEPLOY_PROC_OPTIMIZATIONS
 	if(superuser)
 		var/compiled = COMPILED_PROC_NAME(procname)
@@ -815,7 +815,7 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/sdql2_vv_all, new(null
 			procname = compiled
 			CALL_MOVED_METHOD(object, procname, new_args)
 	#endif
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	if(object == GLOB) // Global proc.
 		return superuser ? (call("/proc/[procname]")(arglist(new_args))) : (WrapAdminProcCall(GLOBAL_PROC, procname, new_args))
 	return superuser ? (call(object, procname)(arglist(new_args))) : (WrapAdminProcCall(object, procname, new_args))
@@ -1057,7 +1057,7 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/sdql2_vv_all, new(null
 			v = D.vars[expression[start]]
 		else
 			v = "SECRET"
-	else if(D != null && long && expression[start + 1] == ":" && _hascall(D, expression[start])) // APHELION EDIT CHANGE - PROC_OPTIMIZATIONS - ORIGINAL: else if(D != null && long && expression[start + 1] == ":" && hascall(D, expression[start]))
+	else if(D != null && long && expression[start + 1] == ":" && _hascall(D, expression[start])) // @mod WAS - PROC_OPTIMIZATIONS: else if(D != null && long && expression[start + 1] == ":" && hascall(D, expression[start]))
 		v = expression[start]
 	else if(!long || expression[start + 1] == ".")
 		switch(expression[start])

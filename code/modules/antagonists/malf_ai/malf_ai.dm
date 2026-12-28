@@ -80,7 +80,7 @@
 
 /// Generates a special objective and adds it to the objective list.
 /datum/antagonist/malf_ai/proc/forge_special_objective()
-	var/special_pick = rand(3,4) // NOVA EDIT - REMOVING PURGE/BLOCK
+	var/special_pick = rand(3,4) // @mod WAS - REMOVING PURGE/BLOCK: var/special_pick = rand(1,4)
 	switch(special_pick)
 		if(1)
 			var/datum/objective/block/block_objective = new
@@ -186,7 +186,7 @@
 /datum/antagonist/malf_ai/roundend_report()
 	var/list/result = list()
 
-	//var/malf_ai_won = TRUE // NOVA EDIT REMOVAL
+	//var/malf_ai_won = TRUE // @mod REMOVAL
 
 	result += printplayer(owner)
 
@@ -194,20 +194,19 @@
 	if(objectives.len) //If the traitor had no objectives, don't need to process this.
 		var/count = 1
 		for(var/datum/objective/objective in objectives)
-			// NOVA EDIT START - No greentext
-			/*
+			/* // @mod REMOVAL START - No greentext
 			if(!objective.check_completion())
 				malf_ai_won = FALSE
 			objectives_text += "<br><B>Objective #[count]</B>: [objective.explanation_text] [objective.get_roundend_success_suffix()]"
-			*/
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START - No greentext
 			objectives_text += "<br><B>Objective #[count]</B>: [objective.explanation_text]"
-			// NOVA EDIT END - No greentext
+			// @mod ADDITION END - No greentext
 			count++
 
 	result += objectives_text
 
-	// NOVA EDIT REMOVAL START
-	/*
+	/* // @mod REMOVAL START
 	var/special_role_text = LOWER_TEXT(name)
 
 	if(malf_ai_won)
@@ -216,7 +215,7 @@
 		result += span_redtext("The [special_role_text] has failed!")
 		if(owner.current)
 			SEND_SOUND(owner.current, 'sound/ambience/misc/ambifailure.ogg')
-	*/
+	*/ // @mod REMOVAL END
 
 	return result.Join("<br>")
 

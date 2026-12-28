@@ -10,6 +10,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        # @mod ADDITION START - Include the base of the PR merge commit.
+        with:
+          fetch-depth: 2
+        # @mod ADDITION END
 
       # Grab pre-requisites
       - parallel:
@@ -69,6 +73,24 @@ jobs:
           tools/bootstrap/python -c ''
 
       # Actually run the checks
+      # @mod ADDITION START - Run hook tests even on TG mirrors.
+      - name: Test edit tags and TG mirror detection
+        background: true
+        if: ${{ !cancelled() }}
+        run: |
+          tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit hooks.test_directives hooks.test_biome
+          node tools/pull_request_hooks/autoLabel.test.js
+          node tools/pull_request_hooks/tgMirror.test.js
+
+      - name: Identify TG mirrors
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        id: mirror
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { isMirrorPR } = await import('${{ github.workspace }}/tools/pull_request_hooks/tgMirror.js');
+            return isMirrorPR({ github, context });
+      # @mod ADDITION END
       - name: Ensure genesis_call.dme is unchanged
         if: ${{ !cancelled() }}
         background: true
@@ -77,9 +99,7 @@ jobs:
       - name: Run grep checks
         if: ${{ !cancelled() }}
         background: true
-        run: | # APHELION EDIT CHANGE - bash tools/ci/check_grep.sh
-          bash tools/ci/check_grep.sh # APHELION EDIT ADDITION - This was on 1 line before
-          bash modular_nova/tools/nova_check_grep.sh # NOVA EDIT ADDITION - checking modular_nova code
+        run: bash tools/ci/check_grep.sh
 
       - name: Ticked file enforcement
         if: ${{ !cancelled() }}
@@ -87,8 +107,14 @@ jobs:
         run: |
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/tgstation_dme.json
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
-          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_nova.json # NOVA EDIT ADDITION - modular tick enforcement
-          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_aphelion.json # APHELION EDIT ADDITION - modular tick enforcement
+      # @mod ADDITION START - Check modular paths even when the compiler report is skipped.
+
+      - name: Check modular paths
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m unittest tools.modular.test_audit
+          python3 tools/modular/audit.py
+      # @mod ADDITION END
 
       - name: Check define sanity
         if: ${{ !cancelled() }}
@@ -133,6 +159,7 @@ jobs:
         run: bash tools/ci/check_misc.sh
 
       - name: Run TGUI checks
+        id: tgui # @mod ADDITION
         if: ${{ !cancelled() }}
         background: true
         run: tools/build/build.sh --ci lint tgui-test
@@ -173,3 +200,24 @@ jobs:
       - name: Run DMI tests
         if: ${{ !cancelled() }}
         run: tools/bootstrap/python -m dmi.test
+      # @mod ADDITION START - Check the proposed merge against its first parent.
+
+      - name: Wait for TGUI
+        wait: tgui
+
+      - name: Check edit tags
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.mirror.outputs.result != 'true' }}
+        run: |
+          # The event's base SHA can be older than the checked-out merge's first parent.
+          checks=(--check-biome)
+          if git cat-file -e HEAD^1:tools/hooks/mod_tags.py 2>/dev/null; then
+            checks+=(--check)
+          else
+            echo "The base predates @mod. Check formatting against the migrated tags."
+          fi
+          # Keep source lines in the diff from being interpreted as runner commands.
+          marker=$(cat /proc/sys/kernel/random/uuid)
+          echo "::stop-commands::$marker"
+          trap 'echo "::$marker::"' EXIT
+          tools/bootstrap/python -m hooks.precommit "${checks[@]}" --base HEAD^1
+      # @mod ADDITION END

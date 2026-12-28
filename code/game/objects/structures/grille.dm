@@ -293,10 +293,10 @@
 			building_window = new/obj/structure/window/reinforced/plasma/plastitanium(drop_location())
 		else if(istype(tool, /obj/item/stack/sheet/bronze))
 			building_window = new/obj/structure/window/bronze/fulltile(drop_location())
-		// NOVA EDIT ADDITION START
+		// @mod ADDITION START
 		else if (istype(tool, /obj/item/stack/sheet/spaceshipglass))
 			building_window = new /obj/structure/window/reinforced/shuttle/spaceship(drop_location())
-		// NOVA EDIT ADDITION END
+		// @mod ADDITION END
 		else if(istype(tool, /obj/item/stack/sheet/runed_metal))
 			building_window = new/obj/structure/window/cult/fulltile(drop_location())
 		else

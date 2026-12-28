@@ -14,4 +14,4 @@
 #define MARTIALART_SPIDERSBITE "spider's bite"
 
 /// The number of hits required to crit a target
-#define HITS_TO_CRIT(damage) round(HUMAN_MAXHEALTH / (damage), 0.1) // NOVA EDIT CHANGE - ORIGINAL: #define HITS_TO_CRIT(damage) round(100 / (damage), 0.1)
+#define HITS_TO_CRIT(damage) round(HUMAN_MAXHEALTH / (damage), 0.1) // @mod WAS: #define HITS_TO_CRIT(damage) round(100 / (damage), 0.1)

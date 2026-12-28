@@ -1,2 +1,3 @@
 #!/bin/sh
-exec tools/bootstrap/python -m mapmerge2.precommit
+# @mod WAS: exec tools/bootstrap/python -m mapmerge2.precommit
+exec tools/bootstrap/python -m hooks.precommit "$@"

@@ -42,7 +42,7 @@
 
 /obj/item/clothing/glasses/visor_toggling()
 	. = ..()
-	alternate_worn_layer = up ? ABOVE_BODY_FRONT_HEAD_LAYER : initial(alternate_worn_layer) // NOVA EDIT CHANGE - ORIGINAL : alternate_worn_layer = up ? ABOVE_BODY_FRONT_HEAD_LAYER : null
+	alternate_worn_layer = up ? ABOVE_BODY_FRONT_HEAD_LAYER : initial(alternate_worn_layer) // @mod WAS: alternate_worn_layer = up ? ABOVE_BODY_FRONT_HEAD_LAYER : null
 	if(visor_vars_to_toggle & VISOR_INVISVIEW)
 		invis_view ^= initial(invis_view)
 
@@ -517,7 +517,7 @@
 	pickup_sound = /datum/sound_effect/goggles_pickup
 	drop_sound = /datum/sound_effect/goggles_drop
 	equip_sound = /datum/sound_effect/goggles_equip
-	alternate_worn_layer = ABOVE_BODY_FRONT_HEAD_LAYER // NOVA EDIT - Just so it works until I make the change upstream
+	alternate_worn_layer = ABOVE_BODY_FRONT_HEAD_LAYER // @mod ADDITION - Just so it works until I make the change upstream
 
 /obj/item/clothing/glasses/welding/Initialize(mapload)
 	. = ..()
@@ -617,8 +617,8 @@
 	name = "chameleon thermals"
 	desc = "A pair of thermal optic goggles with an onboard chameleon generator."
 	actions_types = list(/datum/action/item_action/chameleon/change/glasses/no_preset)
-	special_desc_requirement = EXAMINE_CHECK_SYNDICATE // NOVA EDIT ADDITION
-	special_desc = "Chameleon thermal goggles employed by the Syndicate in infiltration operations." //NOVA EDIT ADDITION, I don't think the regular description persists through chameleon changes.
+	special_desc_requirement = EXAMINE_CHECK_SYNDICATE // @mod ADDITION
+	special_desc = "Chameleon thermal goggles employed by the Syndicate in infiltration operations." // @mod ADDITION - I don't think the regular description persists through chameleon changes.
 
 /obj/item/clothing/glasses/thermal/monocle
 	name = "thermoncle"

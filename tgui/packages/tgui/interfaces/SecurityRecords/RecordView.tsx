@@ -54,12 +54,11 @@ const RecordInfo = (props) => {
   const { available_statuses } = data;
   const [open, setOpen] = useLocalState<boolean>('printOpen', false);
 
-  // const { min_age, max_age } = data; // ORIGINAL
-  const { min_age, max_age, max_chrono_age } = data; // NOVA EDIT CHANGE - Chronological age
+  const { min_age, max_age, max_chrono_age } = data; // @mod WAS - Chronological age: const { min_age, max_age } = data;
 
   const {
     age,
-    chrono_age, // NOVA EDIT ADDITION - Chronological age
+    chrono_age, // @mod ADDITION - Chronological age
     crew_ref,
     crimes,
     fingerprint,
@@ -70,10 +69,10 @@ const RecordInfo = (props) => {
     species,
     wanted_status,
     voice,
-    // NOVA EDIT START - RP Records
+    // @mod ADDITION START - RP Records
     past_general_records,
     past_security_records,
-    // NOVA EDIT END
+    // @mod ADDITION END
   } = foundRecord;
 
   const [isValid, setIsValid] = useState(true);
@@ -156,10 +155,8 @@ const RecordInfo = (props) => {
             <LabeledList.Item label="Job">
               <EditableText field="rank" target_ref={crew_ref} text={rank} />
             </LabeledList.Item>
-            {/* <LabeledList.Item label="Age"> // ORIGINAL */}
-            {/* NOVA EDIT CHANGE BEGIN - Chronological age */}
+            {/* @mod WAS - Chronological age: <LabeledList.Item label="Age"> */}
             <LabeledList.Item label="Physical Age">
-              {/* NOVA EDIT CHANGE END */}
               <RestrictedInput
                 minValue={min_age}
                 maxValue={max_age}
@@ -175,7 +172,7 @@ const RecordInfo = (props) => {
                 value={age}
               />
             </LabeledList.Item>
-            {/* NOVA EDIT ADDITION BEGIN - Chronological age */}
+            {/* @mod ADDITION START - Chronological age */}
             <LabeledList.Item label="Chronological Age">
               <RestrictedInput
                 minValue={min_age}
@@ -190,7 +187,7 @@ const RecordInfo = (props) => {
                 value={chrono_age}
               />
             </LabeledList.Item>
-            {/* NOVA EDIT ADDITION END */}
+            {/* @mod ADDITION END */}
             <LabeledList.Item label="Species">
               <EditableText
                 field="species"
@@ -223,7 +220,7 @@ const RecordInfo = (props) => {
                 text={note}
               />
             </LabeledList.Item>
-            {/* NOVA EDIT START - RP Records (Not pretty but it's there) */}
+            {/* @mod ADDITION START - RP Records (Not pretty but it's there) */}
             <LabeledList.Item label="General Records">
               <Box maxWidth="100%" preserveWhitespace>
                 {past_general_records || 'N/A'}
@@ -234,7 +231,7 @@ const RecordInfo = (props) => {
                 {past_security_records || 'N/A'}
               </Box>
             </LabeledList.Item>
-            {/* NOVA EDIT END */}
+            {/* @mod ADDITION END */}
           </LabeledList>
         </Section>
       </Stack.Item>

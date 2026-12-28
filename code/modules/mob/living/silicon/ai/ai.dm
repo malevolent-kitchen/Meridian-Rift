@@ -457,8 +457,8 @@ GAME_VERB(/mob/living/silicon/ai, toggle_anchor, "Toggle Floor Bolts", "AI Comma
 		alert_control.ui_interact(src)
 #ifdef AI_VOX
 	if(href_list["say_word"])
-		play_vox_word(href_list["say_word"], get_turf(src), src) //NOVA EDIT CHANGE - ORIGINAL: play_vox_word(href_list["say_word"], null, src)
-		vox_word_string += "[href_list["say_word"]] " //NOVA EDIT ADDITION
+		play_vox_word(href_list["say_word"], get_turf(src), src) // @mod WAS: play_vox_word(href_list["say_word"], null, src)
+		vox_word_string += "[href_list["say_word"]] " // @mod ADDITION
 		return
 #endif
 	if(href_list["show_tablet_note"])

@@ -7,7 +7,7 @@ import { resolveAsset } from '../assets';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
-const ROWS = 6; // NOVA EDIT CHANGE
+const ROWS = 6; // @mod WAS: const ROWS = 5;
 const COLUMNS = 6;
 
 const BUTTON_DIMENSIONS = '64px';
@@ -112,12 +112,12 @@ const ALTERNATE_ACTIONS: Record<string, AlternateAction> = {
     icon: 'box-open',
     text: 'Open',
   },
-  // APHELION EDIT ADDITION START - the bridle's strip-menu step (lewd_items)
+  // @mod ADDITION START - the bridle's strip-menu step (lewd_items)
   adjust_bridle: {
     icon: 'mask',
     text: 'Adjust bridle',
   },
-  // APHELION EDIT ADDITION END
+  // @mod ADDITION END
 };
 
 type StripSlot = {
@@ -267,7 +267,7 @@ const SLOTS: Record<string, StripSlot> = {
     gridSpot: getGridSpotKey([3, 2]),
     image: 'inventory-pocket.png',
   },
-  // NOVA EDIT ADDITION
+  // @mod ADDITION START
   vagina: {
     displayName: 'vagina',
     gridSpot: getGridSpotKey([5, 1]),
@@ -291,8 +291,8 @@ const SLOTS: Record<string, StripSlot> = {
     gridSpot: getGridSpotKey([5, 4]),
     image: 'inventory-pocket.png',
   },
+// @mod ADDITION END
 };
-// NOVA EDIT END
 enum ObscuringLevel {
   Completely = 1,
   Hidden = 2,

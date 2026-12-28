@@ -86,16 +86,16 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 	new_dna.unique_features = unique_features
 	new_dna.features = features.Copy()
 	new_dna.real_name = real_name
-	// APHELION EDIT ADDITION START - Drawings follow copied appearance without sharing mutable lists.
+	// @mod ADDITION START - Drawings follow copied appearance without sharing mutable lists.
 	new_dna.custom_hair = deep_copy_list(custom_hair)
 	new_dna.custom_facial_hair = deep_copy_list(custom_facial_hair)
 	new_dna.custom_limb_markings = deep_copy_list(custom_limb_markings)
-	// APHELION EDIT ADDITION END
-	//NOVA EDIT ADDITION BEGIN - CUSTOMIZATION
+	// @mod ADDITION END
+	// @mod ADDITION START - CUSTOMIZATION
 	new_dna.mutant_bodyparts = LAZYCOPY(mutant_bodyparts)
 	new_dna.body_markings = body_markings.shallow_copy()
 	new_dna.update_body_size()
-	//NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	if(transfer_flags & COPY_DNA_SE)
 		new_dna.mutation_index = mutation_index
 		new_dna.default_mutation_genes = default_mutation_genes
@@ -104,17 +104,23 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 		if (iscarbon(new_dna.holder))
 			var/mob/living/carbon/as_carbon = new_dna.holder
 			as_carbon.set_blood_type(blood_type)
+			/* // @mod REMOVAL START
+		if(transfer_flags & COPY_DNA_SPECIES)
+			new_dna.holder.set_species(species.type, icon_update = FALSE)
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START - Body markings are a collection. Use shallow_copy() in place of Copy().
 			if(transfer_flags & COPY_DNA_SPECIES)
-				as_carbon.set_species(species.type, icon_update = 0, pref_load = FALSE, override_features = features.Copy(), override_mutantparts = LAZYCOPY(mutant_bodyparts), override_markings = body_markings.shallow_copy()) // APHELION EDIT CHANGE - Body markings are a collection; shallow_copy() is its Copy(). ORIGINAL: as_carbon.set_species(species.type, icon_update = 0, pref_load = FALSE, override_features = features.Copy(), override_mutantparts = LAZYCOPY(mutant_bodyparts), override_markings = body_markings.Copy())
+				as_carbon.set_species(species.type, icon_update = 0, pref_load = FALSE, override_features = features.Copy(), override_mutantparts = LAZYCOPY(mutant_bodyparts), override_markings = body_markings.shallow_copy())
+			// @mod ADDITION END
 	else
 		new_dna.blood_type = blood_type
 		if(transfer_flags & COPY_DNA_SPECIES)
 			new_dna.species = new species.type
-	// APHELION EDIT ADDITION START
+	// @mod ADDITION START
 	if(ishuman(new_dna.holder))
 		var/mob/living/carbon/human/target = new_dna.holder
 		target.sync_custom_sprite_appearance()
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	if(transfer_flags & COPY_DNA_MUTATIONS && holder?.can_mutate())
 		// Mutations aren't gc managed, but they still aren't templates
 		// Let's do a proper copy
@@ -204,7 +210,7 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 		. += block.unique_block(holder)
 
 /datum/dna/proc/generate_unique_features()
-	/* // APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	. = ""
 	for(var/block_type in GLOB.dna_feature_blocks)
 		var/datum/dna_block/feature/block = GLOB.dna_feature_blocks[block_type]
@@ -212,14 +218,14 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 			. += random_string(block.block_length, GLOB.hex_characters)
 			continue
 		. += block.unique_block(holder)
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - The blocks joined once, not a longer copy of the hash per block
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - The blocks joined once, not a longer copy of the hash per block
 	var/list/blocks = list()
 	for(var/block_type, feature_block in GLOB.dna_feature_blocks)
 		var/datum/dna_block/feature/block = feature_block
 		blocks += isnull(features[block.feature_key]) ? random_string(block.block_length, GLOB.hex_characters) : block.unique_block(holder)
 	return jointext(blocks, "")
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 /**
  * Picks what mutations this DNA has innate and generates DNA blocks for them
@@ -368,23 +374,17 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 	if(create_mutation_blocks) //I hate this
 		generate_dna_blocks(mutation_blacklist = list(/datum/mutation/headless))
 	if(randomize_features)
-		/* NOVA EDIT REMOVAL - We don't really want this. We instead let get_mutant_bodyparts() handle the bodypart randomization on our end, to prevent getting any crazy cross-species features.
-		var/static/list/all_species_protoypes
-		if(isnull(all_species_protoypes))
-			all_species_protoypes = list()
-			for(var/species_path in subtypesof(/datum/species))
-				all_species_protoypes += new species_path()
-
+		/* // @mod REMOVAL START - We don't really want this. We instead let get_mutant_bodyparts() handle the bodypart randomization on our end, to prevent getting any crazy cross-species features.
 		for(var/species_type in GLOB.species_prototypes)
 			var/list/new_features = GLOB.species_prototypes[species_type].randomize_features()
 			for(var/feature in new_features)
 				features[feature] = new_features[feature]
-		NOVA EDIT REMOVAL END */
+		*/ // @mod REMOVAL END
 
-		features = species.randomize_features() | features // NOVA EDIT CHANGE - Where applicable, replace features with the features generated by species/randomize_features() - Original: features[FEATURE_MUTANT_COLOR] = "#[random_color()]"
-		body_markings = species.get_random_body_markings(features) // NOVA EDIT ADDITION
+		features = species.randomize_features() | features // @mod WAS - Where applicable, replace features with the features generated by species/randomize_features(): features[FEATURE_MUTANT_COLOR] = "#[random_color()]"
+		body_markings = species.get_random_body_markings(features) // @mod ADDITION
 
-	mutant_bodyparts = species.get_mutant_bodyparts(features, existing_mutant_bodyparts = randomize_features ? list() : mutant_bodyparts) // NOVA EDIT ADDITION
+	mutant_bodyparts = species.get_mutant_bodyparts(features, existing_mutant_bodyparts = randomize_features ? list() : mutant_bodyparts) // @mod ADDITION
 	update_dna_identity()
 
 /datum/dna/stored //subtype used by brain mob's stored_dna and the crew manifest
@@ -418,7 +418,7 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 			stored_dna.species = mrace //not calling any species update procs since we're a brain, not a monkey/human
 
 
-/mob/living/carbon/set_species(datum/species/mrace, icon_update = TRUE, pref_load = FALSE, replace_missing = TRUE, list/override_features, list/override_mutantparts, datum/body_marking_collection/override_markings) // APHELION EDIT CHANGE - Body markings are a collection. ORIGINAL: /mob/living/carbon/set_species(datum/species/mrace, icon_update = TRUE, pref_load = FALSE, replace_missing = TRUE, list/override_features, list/override_mutantparts, list/override_markings) // NOVA EDIT CHANGE - ORIGINAL: /mob/living/carbon/set_species(datum/species/mrace, icon_update = TRUE, pref_load = FALSE, replace_missing = TRUE)
+/mob/living/carbon/set_species(datum/species/mrace, icon_update = TRUE, pref_load = FALSE, replace_missing = TRUE, list/override_features, list/override_mutantparts, datum/body_marking_collection/override_markings) // @mod WAS - Body markings are a collection. Nova used a list for override_markings: /mob/living/carbon/set_species(datum/species/mrace, icon_update = TRUE, pref_load = FALSE, replace_missing = TRUE)
 	if(QDELETED(src))
 		CRASH("You're trying to change your species post deletion, this is a recipe for madness")
 	if(isnull(mrace))
@@ -442,7 +442,7 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 	if (old_species.properly_gained)
 		old_species.on_species_loss(src, new_race, pref_load)
 
-	// NOVA EDIT ADDITION START - BODYPARTS AND FEATURES
+	// @mod ADDITION START - BODYPARTS AND FEATURES
 	if(LAZYLEN(override_mutantparts))
 		for(var/feature in dna.mutant_bodyparts)
 			override_mutantparts[feature] = dna.mutant_bodyparts[feature]
@@ -465,11 +465,11 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 	dna.unique_features = dna.generate_unique_features()
 
 	dna.update_body_size()
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	dna.species.on_species_gain(src, old_species, pref_load, icon_update, replace_missing)
 	log_mob_tag("TAG: [tag] SPECIES: [key_name(src)] \[[mrace]\]")
 
-/mob/living/carbon/human/set_species(datum/species/mrace, icon_update = TRUE, pref_load = FALSE, replace_missing = TRUE, override_features, override_mutantparts, override_markings) // NOVA EDIT CHANGE. ORIGINAL - /mob/living/carbon/human/set_species(datum/species/mrace, icon_update = TRUE, pref_load = FALSE, replace_missing = TRUE)
+/mob/living/carbon/human/set_species(datum/species/mrace, icon_update = TRUE, pref_load = FALSE, replace_missing = TRUE, override_features, override_mutantparts, override_markings) // @mod WAS: /mob/living/carbon/human/set_species(datum/species/mrace, icon_update = TRUE, pref_load = FALSE, replace_missing = TRUE)
 	. = ..()
 	if(icon_update)
 		update_body(is_creating = TRUE)
@@ -542,7 +542,7 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 
 /mob/living/carbon/human/updateappearance(icon_update = TRUE, mutcolor_update = FALSE, mutations_overlay_update = FALSE)
 	. = ..()
-	/* // APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	for(var/block_type in GLOB.dna_identity_blocks)
 		var/datum/dna_block/identity/block_to_apply = GLOB.dna_identity_blocks[block_type]
 		block_to_apply.apply_to_mob(src, dna.unique_identity)
@@ -551,8 +551,8 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 		var/datum/dna_block/feature/block_to_apply = GLOB.dna_feature_blocks[block_type]
 		if(dna.features[block_to_apply.feature_key])
 			block_to_apply.apply_to_mob(src, dna.unique_features)
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - optimization
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - optimization
 	for(var/block_type, block in GLOB.dna_identity_blocks)
 		var/datum/dna_block/identity/block_to_apply = block
 		block_to_apply.apply_to_mob(src, dna.unique_identity)
@@ -561,7 +561,7 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 		var/datum/dna_block/feature/block_to_apply = block
 		if(dna.features[block_to_apply.feature_key])
 			block_to_apply.apply_to_mob(src, dna.unique_features)
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 	for(var/obj/item/organ/organ in organs)
 		organ.mutate_feature(dna.unique_features, src)

@@ -53,9 +53,9 @@
 				. += "[p_They()] appear[p_s()] to be in stand-by mode." //afk
 		if(DEAD)
 			. += span_deadsay("[p_They()] look[p_s()] like its system is corrupted and requires a reset.")
-	//NOVA EDIT ADDITION BEGIN - CUSTOMIZATION
+	// @mod ADDITION START - CUSTOMIZATION
 	. += get_silicon_flavortext(user)
-	//NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	. += ..()
 
 /mob/living/silicon/robot/examine_descriptor(mob/user)

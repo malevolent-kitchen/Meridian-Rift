@@ -5,11 +5,11 @@
  */
 import { useState } from 'react';
 import { JSONTree } from 'react-json-tree';
-import { Divider, Section, Stack, Tabs } from 'tgui-core/components';
+import { Divider, Section, Stack, Tabs } from 'tgui-core/components'; // @mod WAS - MERIDIAN_UI: import { Divider, NoticeBox, Section, Stack, Tabs } from 'tgui-core/components';
 import { useBackend } from '../backend';
 import { tgui16 } from '../constants/theme';
 import { Pane, Window } from '../layouts';
-// APHELION EDIT ADDITION START - MERIDIAN_UI
+// @mod ADDITION START - MERIDIAN_UI
 import { DiagnosticLoaderPreview } from '../styles/meridianos/debug/DiagnosticLoaderPreview';
 import {
   MeridianComponentsPage,
@@ -17,7 +17,7 @@ import {
   MeridianShowcaseModal,
 } from '../styles/meridianos/debug/MeridianShowcase';
 
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 
 type Props = {
   panel?: boolean;
@@ -29,7 +29,7 @@ enum Tab {
   Shared = 'shared',
   Chunks = 'outgoingPayloadQueues',
   Components = 'components',
-  LoaderPreview = 'loader-preview', // APHELION EDIT ADDITION - MERIDIAN_UI
+  LoaderPreview = 'loader-preview', // @mod ADDITION - MERIDIAN_UI
 }
 
 const tabs = [
@@ -43,17 +43,17 @@ export function KitchenSink(props: Props) {
   const { panel } = props;
 
   const [activeTab, setActiveTab] = useState(Tab.Config);
-  const [showModal, setShowModal] = useState(false); // APHELION EDIT ADDITION - MERIDIAN_UI
+  const [showModal, setShowModal] = useState(false); // @mod ADDITION - MERIDIAN_UI
 
   const Layout = panel ? Pane : Window;
 
   return (
+    // @mod WAS - MERIDIAN_UI: <Layout title="Kitchen Sink" width={600} height={500}>
     <Layout title="MeridianOS Development Showcase" width={800} height={720}>
-      {/* APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: Kitchen Sink, 600x500 */}
       <Layout.Content>
-        {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+        {/* @mod ADDITION START - MERIDIAN_UI */}
         <MeridianShowcase>
-          {/* APHELION EDIT ADDITION END */}
+          {/* @mod ADDITION END */}
           <Stack fill>
             <Stack.Item grow>
               <Tabs vertical>
@@ -74,44 +74,47 @@ export function KitchenSink(props: Props) {
                 >
                   Components
                 </Tabs.Tab>
-                {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+                {/* @mod ADDITION START - MERIDIAN_UI */}
                 <Tabs.Tab
                   selected={activeTab === Tab.LoaderPreview}
                   onClick={() => setActiveTab(Tab.LoaderPreview)}
                 >
                   Loader
                 </Tabs.Tab>
-                {/* APHELION EDIT ADDITION END */}
+                {/* @mod ADDITION END */}
               </Tabs>
             </Stack.Item>
             <Stack.Item grow={4}>
               {activeTab === Tab.Components ? (
-                // APHELION EDIT CHANGE START - MERIDIAN_UI - ORIGINAL: <ComponentsPage />
+                /* // @mod REMOVAL START - MERIDIAN_UI
+              <ComponentsPage />
+                */ // @mod REMOVAL END
+                // @mod ADDITION START - MERIDIAN_UI
                 <MeridianComponentsPage
                   onShowModal={() => setShowModal(true)}
                 />
               ) : activeTab === Tab.LoaderPreview ? (
                 <DiagnosticLoaderPreview />
-                // APHELION EDIT CHANGE END
+                // @mod ADDITION END
               ) : (
                 <TreePage tab={activeTab} />
               )}
             </Stack.Item>
           </Stack>
-          {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+          {/* @mod ADDITION START - MERIDIAN_UI */}
         </MeridianShowcase>
-        {/* APHELION EDIT ADDITION END */}
+        {/* @mod ADDITION END */}
       </Layout.Content>
-      {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
+      {/* @mod ADDITION START - MERIDIAN_UI */}
       {showModal && (
         <MeridianShowcaseModal onClose={() => setShowModal(false)} />
       )}
-      {/* APHELION EDIT ADDITION END */}
+      {/* @mod ADDITION END */}
     </Layout>
   );
 }
 
-/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
+/* // @mod REMOVAL START - MERIDIAN_UI
 function ComponentsPage() {
   return (
     <Section fill>
@@ -123,7 +126,7 @@ function ComponentsPage() {
     </Section>
   );
 }
-*/ // APHELION EDIT REMOVAL END
+*/ // @mod REMOVAL END
 
 type TreeProps = {
   tab: Tab;
@@ -139,7 +142,7 @@ function TreePage(props: TreeProps) {
     <Section
       fill
       scrollable
-      title={`${backend.config.interface?.name ?? 'TGUI'} data`}
+      title={`${backend.config.interface?.name ?? 'TGUI'} data`} // @mod WAS - MERIDIAN_UI: title={`${backend.config.interface.name ?? 'TGUI'} data`}
     >
       <div style={{ border: 'thin solid var(--color-base)' }}>
         <JSONTree data={inView} theme={tgui16} />

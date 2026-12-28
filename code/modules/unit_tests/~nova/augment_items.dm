@@ -51,3 +51,41 @@
 			var/obj/item/bodypart/bodypart_path = aug.path
 			var/expected_digitigrade = !!(bodypart_path::bodyshape & BODYSHAPE_DIGITIGRADE)
 			TEST_ASSERT_EQUAL(aug.supports_digitigrade, expected_digitigrade, "augment_item ([augment_path]) should have supports_digitigrade = [expected_digitigrade])")
+
+/// One preview body switches heads in place. Insect heads supply ordinary eye sprites but have no moth eye sprites.
+/datum/unit_test/head_augment_eyes/Run()
+	var/datum/client_interface/mock_client = allocate(/datum/client_interface)
+	var/datum/preferences/prefs = allocate(/datum/preferences/preferences_import_test, mock_client)
+	prefs.preview_pref = PREVIEW_PREF_NAKED
+	prefs.create_character_preview_view(mock_client.mob)
+	var/insect = /datum/augment_item/limb/head/species/insect
+	for(var/datum/species/species as anything in list(/datum/species/moth, /datum/species/human))
+		prefs.value_cache[/datum/preference/choiced/species] = species
+		var/obj/item/organ/eyes/eye_type = species::mutanteyes
+		for(var/choice in list(insect, /datum/augment_item/limb/head/species/human, null, insect, null))
+			if(choice)
+				prefs.augments[AUGMENT_SLOT_HEAD] = choice
+			else
+				prefs.augments -= AUGMENT_SLOT_HEAD
+			prefs.character_preview_view.update_body()
+
+			var/list/eyes = prefs.character_preview_view.body.overlays_standing[EYES_LAYER]
+			var/expected_icon = (species == /datum/species/human && choice == insect) ? /obj/item/bodypart/head/mutant/insect::eyes_icon : eye_type::eye_icon
+			var/context = "[species] with [choice || "no head augment"]"
+			TEST_ASSERT(length(eyes) >= 2, "[context] lost its eyes.")
+			for(var/i in 1 to 2)
+				var/image/eye = eyes[i]
+				TEST_ASSERT_EQUAL(eye.icon, expected_icon, "[context] used the wrong eye sprites.")
+				TEST_ASSERT_EQUAL(eye.icon_state, "[eye_type::eye_icon_state]_[i == 1 ? "l" : "r"]", "[context] drew the wrong eye state.")
+
+	// A synth can change eye states without changing the head augment.
+	prefs.value_cache[/datum/preference/choiced/species] = /datum/species/synthetic
+	prefs.augments[AUGMENT_SLOT_HEAD] = insect
+	prefs.value_cache[/datum/preference/choiced/mutant_choice/ipc_screen] = /datum/sprite_accessory/screen/blank::name
+	prefs.character_preview_view.update_body()
+	var/image/synth_eye = prefs.character_preview_view.body.overlays_standing[EYES_LAYER][1]
+	TEST_ASSERT_EQUAL(synth_eye.alpha, 0, "The screen should hide the synth's eyes.")
+	prefs.value_cache[/datum/preference/choiced/mutant_choice/ipc_screen] = SPRITE_ACCESSORY_NONE
+	prefs.character_preview_view.update_body()
+	synth_eye = prefs.character_preview_view.body.overlays_standing[EYES_LAYER][1]
+	TEST_ASSERT_EQUAL(synth_eye.icon, /obj/item/bodypart/head/mutant/insect::eyes_icon, "Removing the screen should restore the Insect head's eyes.")

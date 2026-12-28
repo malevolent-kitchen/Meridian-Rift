@@ -34,7 +34,7 @@ export type NanopaintErrorDialogData = {
   type: 'error';
   message: string;
 };
-// APHELION EDIT ADDITION START - Art Galaxy.
+// @mod ADDITION START - Art Galaxy.
 
 export type NanopaintGalleryEntry = {
   name: string;
@@ -61,15 +61,15 @@ export type NanopaintGalleryDialogData = {
   message?: string;
   busy?: BooleanLike;
 };
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 
 export type NanopaintDialogData =
   | NanopaintNewDialogData
   | NanopaintFileDialogData
   | NanopaintConfirmDialogData
-  | NanopaintGalleryDialogData // APHELION EDIT ADDITION - Art Galaxy.
-  | NanopaintGalleryOpenDialogData // APHELION EDIT ADDITION - Art Galaxy.
-  | NanopaintResizeDialogData // APHELION EDIT ADDITION - Canvas Size.
+  | NanopaintGalleryDialogData // @mod ADDITION - Art Galaxy.
+  | NanopaintGalleryOpenDialogData // @mod ADDITION - Art Galaxy.
+  | NanopaintResizeDialogData // @mod ADDITION - Canvas Size.
   | NanopaintErrorDialogData;
 
 export type NanopaintData = {
@@ -85,6 +85,6 @@ export type NanopaintData = {
   maxSize: number;
   dialog?: NanopaintDialogData;
   diskInserted: BooleanLike;
-  galleryBusy: BooleanLike; // APHELION EDIT ADDITION - Art Galaxy.
-  galleryFiles?: NanopaintGalleryEntry[]; // APHELION EDIT ADDITION - Art Galaxy.
+  galleryBusy: BooleanLike; // @mod ADDITION - Art Galaxy.
+  galleryFiles?: NanopaintGalleryEntry[]; // @mod ADDITION - Art Galaxy.
 };

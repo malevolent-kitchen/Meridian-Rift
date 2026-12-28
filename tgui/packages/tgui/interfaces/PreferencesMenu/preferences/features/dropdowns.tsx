@@ -64,7 +64,7 @@ export function FeatureDropdownInput(props: DropdownInputProps) {
   const { serverData, disabled, buttons, handleSetValue, value } = props;
   const dropdownOptions = serverData ? generateOptions(serverData) : [];
   const displayText = serverData?.display_names?.[value] || String(value);
-  const searchable = dropdownOptions.length > 10; // NOVA EDIT ADDITION - searchable if over 10 elements
+  const searchable = dropdownOptions.length > 10; // @mod ADDITION - searchable if over 10 elements
   return (
     <Dropdown
       buttons={buttons}
@@ -74,8 +74,8 @@ export function FeatureDropdownInput(props: DropdownInputProps) {
       options={dropdownOptions}
       selected={value}
       width="100%"
-      searchInput={searchable} // NOVA EDIT ADDITION
-      styledInput={searchable} // NOVA EDIT ADDITION
+      searchInput={searchable} // @mod ADDITION
+      styledInput={searchable} // @mod ADDITION
     />
   );
 }
@@ -85,7 +85,19 @@ export type FeatureDropdownInputCoreProps = DropdownInputProps & {
 };
 
 export function FeatureDropdownInputCore(props: FeatureDropdownInputCoreProps) {
+  /* // @mod REMOVAL START - Biome formatting
   const { serverData, disabled, buttons, handleSetValue, value, populateOptions } = props;
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
+  const {
+    serverData,
+    disabled,
+    buttons,
+    handleSetValue,
+    value,
+    populateOptions,
+  } = props;
+  // @mod ADDITION END
   const dropdownOptions = serverData ? populateOptions(serverData) : [];
   const displayText = serverData?.display_names?.[value] || String(value);
 
@@ -102,7 +114,9 @@ export function FeatureDropdownInputCore(props: FeatureDropdownInputCoreProps) {
   );
 }
 
+/* // @mod REMOVAL START - Biome collapses consecutive blank lines
 
+*/ // @mod REMOVAL END
 export function FeatureIconnedDropdownInput(props: IconnedDropdownInputProps) {
   const { serverData, handleSetValue, value } = props;
 

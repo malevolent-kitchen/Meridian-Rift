@@ -7,8 +7,8 @@
 		/datum/reagent/medicine/c2/multiver,\
 		/datum/reagent/medicine/salglu_solution,\
 		/datum/reagent/medicine/spaceacillin,\
-		/datum/reagent/medicine/lidocaine, /* NOVA EDIT ADDITION - added Lidocaine */ \
-		/datum/reagent/medicine/potass_iodide, /* NOVA EDIT ADDITION - added Potassium Iodine */ \
+		/datum/reagent/medicine/lidocaine, /* @mod ADDITION - added Lidocaine */ \
+		/datum/reagent/medicine/potass_iodide, /* @mod ADDITION - added Potassium Iodine */ \
 	)
 #define EXPANDED_MEDICAL_REAGENTS list(\
 		/datum/reagent/medicine/haloperidol,\
@@ -20,8 +20,8 @@
 		/datum/reagent/medicine/pen_acid,\
 		/datum/reagent/medicine/rezadone,\
 		/datum/reagent/medicine/sal_acid,\
-		/datum/reagent/medicine/sal_acid, /* NOVA EDIT ADDITION - added comma for below */ \
-		/datum/reagent/toxin/formaldehyde, /* NOVA EDIT ADDITION - added Formaldehyde */ \
+		/datum/reagent/medicine/sal_acid, /* @mod ADDITION - added comma for below */ \
+		/datum/reagent/toxin/formaldehyde, /* @mod ADDITION - added Formaldehyde */ \
 	)
 #define HACKED_MEDICAL_REAGENTS list(\
 		/datum/reagent/toxin/cyanide,\
@@ -258,12 +258,11 @@
 	. += "Currently loaded: [selected_reagent ? "[selected_reagent]. [selected_reagent.description]" : "nothing."]"
 	. += span_notice("<i>Alt+Click</i> to change transfer amount. Currently set to [amount_per_transfer_from_this]u.")
 
-/* NOVA EDIT REMOVAL START - SEE master_files/code/modules/reagents/reagent_containers.dm
+/* // @mod REMOVAL START - SEE modular/overrides/code/modules/reagents/reagent_containers.dm
 /obj/item/reagent_containers/borghypo/click_alt(mob/living/user)
-
 	change_transfer_amount(user)
 	return CLICK_ACTION_SUCCESS
-NOVA EDIT REMOVAL END */
+*/ // @mod REMOVAL END
 
 /// Default Medborg Hypospray
 /obj/item/reagent_containers/borghypo/medical

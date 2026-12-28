@@ -234,10 +234,10 @@
 		victim.visible_message(msg, span_userdanger("Your [limb.plaintext_zone] [occur_text]!"), vision_distance = vis_dist)
 		if(sound_effect)
 			playsound(limb.owner, sound_effect, sound_volume + (20 * severity), TRUE, falloff_exponent = SOUND_FALLOFF_EXPONENT + 2,  ignore_walls = FALSE, falloff_distance = 0)
-	// APHELION EDIT ADDITION START - Skipping the message shouldn't skip the sound
+	// @mod ADDITION START - Skipping the message shouldn't skip the sound
 	else if(!silent && !demoted && sound_effect)
 		playsound(limb.owner, sound_effect, sound_volume + (20 * severity), TRUE, falloff_exponent = SOUND_FALLOFF_EXPONENT + 2,  ignore_walls = FALSE, falloff_distance = 0)
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 	wound_injury(old_wound, attack_direction = attack_direction)
 	if(!demoted)
@@ -689,13 +689,13 @@
 /datum/wound/proc/get_self_check_description(self_aware)
 	switch(severity)
 		if(WOUND_SEVERITY_TRIVIAL)
-			return span_danger("It's suffering [a_or_from] [LOWER_TEXT(get_topic_name(victim))].") // NOVA EDIT CHANGE - ORIGINAL: return span_danger("It's suffering [a_or_from] [LOWER_TEXT(undiagnosed_name || name)].")
+			return span_danger("It's suffering [a_or_from] [LOWER_TEXT(get_topic_name(victim))].") // @mod WAS: return span_danger("It's suffering [a_or_from] [LOWER_TEXT(undiagnosed_name || name)].")
 		if(WOUND_SEVERITY_MODERATE)
-			return span_warning("It's suffering [a_or_from] [LOWER_TEXT(get_topic_name(victim))].") // NOVA EDIT CHANGE - ORIGINAL: return span_warning("It's suffering [a_or_from] [LOWER_TEXT(undiagnosed_name || name)].")
+			return span_warning("It's suffering [a_or_from] [LOWER_TEXT(get_topic_name(victim))].") // @mod WAS: return span_warning("It's suffering [a_or_from] [LOWER_TEXT(undiagnosed_name || name)].")
 		if(WOUND_SEVERITY_SEVERE)
-			return span_boldwarning("It's suffering [a_or_from] [LOWER_TEXT(get_topic_name(victim))]!") // NOVA EDIT CHANGE - ORIGINAL: return span_boldwarning("It's suffering [a_or_from] [LOWER_TEXT(undiagnosed_name || name)]!")
+			return span_boldwarning("It's suffering [a_or_from] [LOWER_TEXT(get_topic_name(victim))]!") // @mod WAS: return span_boldwarning("It's suffering [a_or_from] [LOWER_TEXT(undiagnosed_name || name)]!")
 		if(WOUND_SEVERITY_CRITICAL)
-			return span_boldwarning("It's suffering [a_or_from] [LOWER_TEXT(get_topic_name(victim))]!!") // NOVA EDIT CHANGE - ORIGINAL: return span_boldwarning("It's suffering [a_or_from] [LOWER_TEXT(undiagnosed_name || name)]!!")
+			return span_boldwarning("It's suffering [a_or_from] [LOWER_TEXT(get_topic_name(victim))]!!") // @mod WAS: return span_boldwarning("It's suffering [a_or_from] [LOWER_TEXT(undiagnosed_name || name)]!!")
 
 /// A hook proc used to modify desc before it is spanned via [get_desc_intensity]. Useful for inserting spans yourself.
 /datum/wound/proc/modify_desc_before_span(desc, mob/user)

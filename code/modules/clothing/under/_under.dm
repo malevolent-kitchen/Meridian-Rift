@@ -26,10 +26,10 @@
 	var/adjusted = NORMAL_STYLE
 	/// For adjusted/rolled-down jumpsuits. FALSE = exposes chest and arms, TRUE = exposes arms only
 	var/alt_covers_chest = FALSE
-	// APHELION EDIT ADDITION START
+	// @mod ADDITION START
 	/// Coverage to restore when the uniform is rolled back up.
 	var/rolled_down_coverage = NONE
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	/// The variable containing the flags for how the woman uniform cropping is supposed to interact with the sprite.
 	var/female_sprite_flags = FEMALE_UNIFORM_FULL
 
@@ -116,8 +116,8 @@
 	if(isinhands)
 		return
 	if(damaged_clothes)
-		. += fit_worn_effect(mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")) // APHELION EDIT CHANGE - ORIGINAL: . += mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")
-	. += fit_rider_overlays(get_accessory_overlays()) // APHELION EDIT CHANGE - Accessories stay on a taur's rider - ORIGINAL: . += get_accessory_overlays()
+		. += fit_worn_effect(mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")) // @mod WAS: . += mutable_appearance('icons/effects/item_damage.dmi', "damageduniform")
+	. += fit_rider_overlays(get_accessory_overlays()) // @mod WAS - Accessories stay on a taur's rider: . += get_accessory_overlays()
 
 /obj/item/clothing/under/separate_worn_overlays(mutable_appearance/standing, mutable_appearance/draw_target, isinhands = FALSE, icon_file, bodyshape = NONE)
 	. = ..()
@@ -194,10 +194,10 @@
 
 /obj/item/clothing/under/update_clothes_damaged_state(damaged_state = CLOTHING_DAMAGED)
 	. = ..()
-	// APHELION EDIT ADDITION START
+	// @mod ADDITION START
 	if(damaged_state == CLOTHING_SHREDDED)
 		rolled_down_coverage = NONE
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	if(damaged_state == CLOTHING_SHREDDED && has_sensor > NO_SENSORS)
 		break_sensors()
 	else if(damaged_state == CLOTHING_PRISTINE && has_sensor == BROKEN_SENSORS)
@@ -209,13 +209,13 @@
 	if(adjusted == ALT_STYLE)
 		adjust_to_normal()
 
-	/* NOVA EDIT REMOVAL - This breaks jumpsuit adjustment. Plus, we don't support it.
+	/* // @mod REMOVAL START - This breaks jumpsuit adjustment. Plus, we don't support it.
 	if((supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION) && ishuman(user))
 		var/mob/living/carbon/human/wearer = user
 		if(wearer.bodyshape & BODYSHAPE_DIGITIGRADE)
 			adjusted = DIGITIGRADE_STYLE
 			update_appearance()
-		*/ // NOVA EDIT END
+	*/ // @mod REMOVAL END
 
 /obj/item/clothing/under/generate_digitigrade_icons(icon/base_icon, greyscale_colors)
 	var/icon/new_legs = icon(SSgreyscale.GetColoredIconByType(/datum/greyscale_config/digitigrade, greyscale_colors), "jumpsuit_worn")
@@ -258,7 +258,7 @@
 		vision_distance = COMBAT_MESSAGE_RANGE,
 	)
 	set_has_sensor(BROKEN_SENSORS)
-	set_sensor_mode(SENSOR_LIVING) // NOVA EDIT ADDITION
+	set_sensor_mode(SENSOR_LIVING) // @mod ADDITION
 	sensor_malfunction()
 
 /**
@@ -336,7 +336,7 @@
 		break_sensors()
 		return
 
-	set_sensor_mode(clamp(sensor_mode + pick(-1,1), SENSOR_OFF, SENSOR_COORDS)) // NOVA EDIT CHANGE ORIGINAL: set_sensor_mode(pick(SENSOR_OFF, SENSOR_OFF, SENSOR_OFF, SENSOR_LIVING, SENSOR_LIVING, SENSOR_VITALS, SENSOR_VITALS, SENSOR_COORDS))
+	set_sensor_mode(clamp(sensor_mode + pick(-1,1), SENSOR_OFF, SENSOR_COORDS)) // @mod WAS: set_sensor_mode(pick(SENSOR_OFF, SENSOR_OFF, SENSOR_OFF, SENSOR_LIVING, SENSOR_LIVING, SENSOR_VITALS, SENSOR_VITALS, SENSOR_COORDS))
 	playsound(source = src, soundin = 'sound/effects/sparks/sparks3.ogg', vol = 75, vary = TRUE, extrarange = SHORT_RANGE_SOUND_EXTRARANGE, ignore_walls = FALSE)
 	visible_message(
 		span_grey("The [src]'s medical sensors flash and change rapidly!"),
@@ -575,18 +575,18 @@ GAME_VERB_SRC(/obj/item/clothing/under, jumpsuit_adjust, usr, "Adjust Jumpsuit S
 /obj/item/clothing/under/proc/adjust_to_normal()
 	adjusted = NORMAL_STYLE
 	female_sprite_flags = initial(female_sprite_flags)
-	/* APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	if(alt_covers_chest && LAZYLEN(damage_by_parts))
 		// ugly check to make sure we don't reenable protection on a disabled part
 		for(var/zone in list(BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_R_ARM))
 			if(LAZYACCESS(damage_by_parts, zone) <= limb_integrity)
 				add_bodypart_coverage(body_zone2cover_flags(zone))
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	if(rolled_down_coverage)
 		add_bodypart_coverage(rolled_down_coverage)
 		rolled_down_coverage = NONE
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 /// Helper to adjust to alt jumpsuit state
 /obj/item/clothing/under/proc/adjust_to_alt()
@@ -594,10 +594,10 @@ GAME_VERB_SRC(/obj/item/clothing/under, jumpsuit_adjust, usr, "Adjust Jumpsuit S
 	if(!(female_sprite_flags & FEMALE_UNIFORM_TOP_ONLY))
 		female_sprite_flags = NO_FEMALE_UNIFORM
 	if(!alt_covers_chest) // for the special snowflake suits that expose the chest when adjusted (and also the arms, realistically)
-		rolled_down_coverage |= body_parts_covered & (CHEST | ARMS) // APHELION EDIT ADDITION
+		rolled_down_coverage |= body_parts_covered & (CHEST | ARMS) // @mod ADDITION
 		remove_bodypart_coverage(CHEST | ARMS)
 
-// APHELION EDIT ADDITION START
+// @mod ADDITION START
 /obj/item/clothing/under/repair(mob/user)
 	. = ..()
 	if(adjusted == ALT_STYLE)
@@ -609,7 +609,7 @@ GAME_VERB_SRC(/obj/item/clothing/under, jumpsuit_adjust, usr, "Adjust Jumpsuit S
 		rolled_down_coverage |= added_coverage & (CHEST | ARMS)
 		added_coverage &= ~(CHEST | ARMS)
 	return ..(added_coverage)
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 /obj/item/clothing/under/can_use(mob/user)
 	if(ismob(user) && !user.can_perform_action(src, NEED_DEXTERITY|NEED_HANDS|ALLOW_RESTING))
 		return FALSE

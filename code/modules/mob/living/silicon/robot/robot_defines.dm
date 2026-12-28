@@ -7,7 +7,7 @@
 /mob/living/silicon/robot
 	name = "Cyborg"
 	real_name = "Cyborg"
-	icon = 'icons/mob/silicon/robots.dmi' //NOVA EDIT - Modified in modular_nova\modules\altborgs\code\robot_defines.dm (to allow for custom transformation animations)
+	icon = 'icons/mob/silicon/robots.dmi' // Modified in modular/overrides/code/modules/mob/living/silicon/robot/robot_model.dm (to allow for custom transformation animations) // @mod WAS: icon = 'icons/mob/silicon/robots.dmi' // Modified in modular_nova\modules\altborgs\code\robot_defines.dm (to allow for custom transformation animations)
 	icon_state = "robot"
 	maxHealth = 100
 	health = 100
@@ -153,9 +153,9 @@
 
 /mob/living/silicon/robot/model/Initialize(mapload, datum/ai_laws/innate_laws, mob/living/silicon/master_ai, aisync, lawsync)
 	. = ..()
-#ifndef UNIT_TESTS // NOVA EDIT ADDITION - race condition
+#ifndef UNIT_TESTS // @mod ADDITION - race condition
 	INVOKE_ASYNC(model, TYPE_PROC_REF(/obj/item/robot_model, transform_to), set_model, TRUE)
-#endif // NOVA EDIT ADDITION
+#endif // @mod ADDITION
 
 /mob/living/silicon/robot/model/clown
 	set_model = /obj/item/robot_model/clown

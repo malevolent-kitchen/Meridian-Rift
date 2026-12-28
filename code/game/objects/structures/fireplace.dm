@@ -1,6 +1,6 @@
-#define LOG_BURN_TIMER 5000 //NOVA EDIT original: #define LOG_BURN_TIMER 150
+#define LOG_BURN_TIMER 5000 // @mod WAS: #define LOG_BURN_TIMER 150
 #define PAPER_BURN_TIMER 5
-#define MAXIMUM_BURN_TIMER 100000 //NOVA EDIT original: #define MAXIMUM_BURN_TIMER 3000
+#define MAXIMUM_BURN_TIMER 100000 // @mod WAS: #define MAXIMUM_BURN_TIMER 3000
 
 /obj/structure/fireplace
 	name = "fireplace"
@@ -97,15 +97,15 @@
 		return
 
 	switch(burn_time_remaining())
-		if(0 to 19999) //NOVA EDIT original: if(0 to 500)
+		if(0 to 19999) // @mod WAS: if(0 to 500)
 			. += "fireplace_fire0"
-		if(20000 to 39999) //NOVA EDIT original: if(500 to 1000)
+		if(20000 to 39999) // @mod WAS: if(500 to 1000)
 			. += "fireplace_fire1"
-		if(40000 to 59999) //NOVA EDIT original: if(1000 to 1500)
+		if(40000 to 59999) // @mod WAS: if(1000 to 1500)
 			. += "fireplace_fire2"
-		if(60000 to 79999) //NOVA EDIT original: if(1500 to 2000)
+		if(60000 to 79999) // @mod WAS: if(1500 to 2000)
 			. += "fireplace_fire3"
-		if(80000 to MAXIMUM_BURN_TIMER) //NOVA EDIT original: if(2000 to MAXIMUM_BURN_TIMER)
+		if(80000 to MAXIMUM_BURN_TIMER) // @mod WAS: if(2000 to MAXIMUM_BURN_TIMER)
 			. += "fireplace_fire4"
 	. += "fireplace_glow"
 
@@ -115,15 +115,15 @@
 		return
 
 	switch(burn_time_remaining())
-		if(0 to 19999) //NOVA EDIT original: if(0 to 500)
+		if(0 to 19999) // @mod WAS: if(0 to 500)
 			set_light(1)
-		if(20000 to 39999) //NOVA EDIT original: if(500 to 1000)
+		if(20000 to 39999) // @mod WAS: if(500 to 1000)
 			set_light(2)
-		if(40000 to 59999) //NOVA EDIT original: if(1000 to 1500)
+		if(40000 to 59999) // @mod WAS: if(1000 to 1500)
 			set_light(3)
-		if(60000 to 79999) //NOVA EDIT original: if(1500 to 2000)
+		if(60000 to 79999) // @mod WAS: if(1500 to 2000)
 			set_light(4)
-		if(80000 to MAXIMUM_BURN_TIMER) //NOVA EDIT original: if(2000 to MAXIMUM_BURN_TIMER)
+		if(80000 to MAXIMUM_BURN_TIMER) // @mod WAS: if(2000 to MAXIMUM_BURN_TIMER)
 			set_light(6)
 
 /obj/structure/fireplace/process(seconds_per_tick)
@@ -182,9 +182,11 @@
 			smoke_particles.pixel_w = 36
 			smoke_particles.pixel_z = 25
 		if(NORTH) // there is no icon state for SOUTH
-			//remove_shared_particles(/particles/smoke/burning) // NOVA EDIT REMOVAL
-			smoke_particles.pixel_w = 16 // NOVA EDIT ADDITION
-			smoke_particles.pixel_z  = -8 // NOVA EDIT ADDITION
+			//remove_shared_particles(/particles/smoke/burning) // @mod REMOVAL
+			// @mod ADDITION START
+			smoke_particles.pixel_w = 16
+			smoke_particles.pixel_z  = -8
+			// @mod ADDITION END
 
 /obj/structure/fireplace/proc/put_out()
 	STOP_PROCESSING(SSobj, src)

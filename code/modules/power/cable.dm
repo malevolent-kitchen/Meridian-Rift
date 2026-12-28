@@ -161,18 +161,18 @@ GLOBAL_LIST_INIT(wire_node_generating_types, typecacheof(list(
 	if(!powernet || damage_flag != BOMB)
 		return ..()
 
-	/* // APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	powernet.propagate_light_flicker(src)
 	return ..()
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
 	// Delete the cable before the light loop can yield.
 	var/datum/powernet/affected_powernet = powernet
 	var/turf/flicker_source = get_turf(src)
 	. = ..()
 	if(!QDELETED(affected_powernet))
 		affected_powernet.propagate_light_flicker(flicker_source)
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 /obj/structure/cable/run_atom_armor(damage_amount, damage_type, damage_flag, attack_dir, armour_penetration)
 	if(damage_flag == BOMB && HAS_TRAIT(src, TRAIT_UNDERFLOOR))
@@ -269,10 +269,10 @@ GLOBAL_LIST_INIT(wire_node_generating_types, typecacheof(list(
 		var/inverse = REVERSE_DIR(picked_dir)
 		if (!isnull(other_cable) && (other_cable.linked_dirs & inverse))
 			other_cable.linked_dirs &= ~inverse
-			other_cable.powernet?.meter?.wiring_changed() // APHELION EDIT ADDITION - POWER_MONITOR
+			other_cable.powernet?.meter?.wiring_changed() // @mod ADDITION - POWER_MONITOR
 			other_cable.update_appearance(UPDATE_ICON)
 	connect_cable(TRUE)
-	powernet?.meter?.wiring_changed() // APHELION EDIT ADDITION - POWER_MONITOR
+	powernet?.meter?.wiring_changed() // @mod ADDITION - POWER_MONITOR
 	return ITEM_INTERACT_SUCCESS
 
 /obj/structure/cable/multitool_act(mob/living/user, obj/item/tool)
@@ -679,11 +679,11 @@ GLOBAL_LIST_INIT(wire_node_generating_types, typecacheof(list(
 
 	var/use_delay = repeating ? 1 SECONDS : 0
 	if(user == attacked_humanoid)
-		use_delay = self_delay // NOVA EDIT CHANGE - ORIGINAL: use_delay = 5 SECONDS
-	// NOVA EDIT ADDITION START
+		use_delay = self_delay // @mod WAS: use_delay = 5 SECONDS
+	// @mod ADDITION START
 	else
 		use_delay = other_delay
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 	if(!do_after(user, use_delay, attacked_humanoid))
 		return ITEM_INTERACT_BLOCKING

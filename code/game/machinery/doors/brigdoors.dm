@@ -1,11 +1,7 @@
-//#define MAX_TIMER (15 MINUTES) //ORIGINAL
-#define MAX_TIMER (60 MINUTES) //NOVA EDIT CHANGE
-//#define PRESET_SHORT (2 MINUTES) //ORIGINAL
-#define PRESET_SHORT (5 MINUTES) //NOVA EDIT CHANGE
-//#define PRESET_MEDIUM (3 MINUTES) //ORIGINAL
-#define PRESET_MEDIUM (10 MINUTES) //NOVA EDIT CHANGE
-//#define PRESET_LONG (5 MINUTES) //ORIGINAL
-#define PRESET_LONG (15 MINUTES) //NOVA EDIT CHANGE
+#define MAX_TIMER (60 MINUTES) // @mod WAS: #define MAX_TIMER (15 MINUTES)
+#define PRESET_SHORT (5 MINUTES) // @mod WAS: #define PRESET_SHORT (2 MINUTES)
+#define PRESET_MEDIUM (10 MINUTES) // @mod WAS: #define PRESET_MEDIUM (3 MINUTES)
+#define PRESET_LONG (15 MINUTES) // @mod WAS: #define PRESET_LONG (5 MINUTES)
 
 /**
  * Brig Door control displays.
@@ -75,7 +71,7 @@
 	if(!timing)
 		return PROCESS_KILL
 
-	if(REALTIMEOFDAY - activation_time >= timer_duration) // NOVA EDIT CHANGE: original was world.time
+	if(REALTIMEOFDAY - activation_time >= timer_duration) // @mod WAS: if(world.time - activation_time >= timer_duration)
 		timer_end() // open doors, reset timer, clear status screen
 	update_content()
 
@@ -101,7 +97,7 @@
 	if(machine_stat & (NOPOWER|BROKEN))
 		return 0
 
-	activation_time = REALTIMEOFDAY // NOVA EDIT CHANGE: original was world.time
+	activation_time = REALTIMEOFDAY // @mod WAS: activation_time = world.time
 	timing = TRUE
 	begin_processing()
 
@@ -173,7 +169,7 @@
  * * seconds - Return the time in seconds if TRUE, else deciseconds.
  */
 /obj/machinery/status_display/door_timer/proc/time_left(seconds = FALSE)
-	. = max(0, timer_duration + (activation_time ? activation_time - REALTIMEOFDAY : 0)) // NOVA EDIT CHANGE, Original:	. = max(0, timer_duration + (activation_time ? activation_time - world.time : 0))
+	. = max(0, timer_duration + (activation_time ? activation_time - REALTIMEOFDAY : 0)) // @mod WAS: . = max(0, timer_duration + (activation_time ? activation_time - world.time : 0))
 	if(seconds)
 		. /= (1 SECONDS)
 
@@ -265,7 +261,7 @@
 			user.investigate_log("set cell [id]'s timer to [preset_time/10] seconds", INVESTIGATE_RECORDS)
 			user.log_message("set cell [id]'s timer to [preset_time/10] seconds", LOG_ATTACK)
 			if(timing)
-				activation_time = REALTIMEOFDAY // NOVA EDIT CHANGE: original was world.time
+				activation_time = REALTIMEOFDAY // @mod WAS: activation_time = world.time
 		else
 			. = FALSE
 

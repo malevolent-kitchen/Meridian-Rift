@@ -6,16 +6,16 @@
  * @license MIT
  */
 
-// APHELION EDIT ADDITION START - CHAT_SETTINGS
+// @mod ADDITION START - CHAT_SETTINGS
 import { isEqual } from 'es-toolkit';
 
 export const IMPL_UNAVAILABLE = 0;
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 export const IMPL_HUB_STORAGE = 1;
 export const IMPL_IFRAME_INDEXED_DB = 2;
 
 export type StorageImplementation =
-  | typeof IMPL_UNAVAILABLE // APHELION EDIT ADDITION - CHAT_SETTINGS
+  | typeof IMPL_UNAVAILABLE // @mod ADDITION - CHAT_SETTINGS
   | typeof IMPL_HUB_STORAGE
   | typeof IMPL_IFRAME_INDEXED_DB;
 
@@ -45,17 +45,19 @@ const testHubStorage = testGeneric(
 );
 
 const STORAGE_CDN_TIMEOUT = 5000;
-// APHELION EDIT CHANGE START - CHAT_SETTINGS
-// ORIGINAL: const persistedStorageKeys = ['panel-settings', 'chat-state', 'chat-messages'];
+/* // @mod REMOVAL START - CHAT_SETTINGS
+const persistedStorageKeys = ['panel-settings', 'chat-state', 'chat-messages'];
+*/ // @mod REMOVAL END
+// @mod ADDITION START - CHAT_SETTINGS
 const chatDataLabels = new Map([
   ['panel-settings', 'chat settings'],
   ['chat-state', 'chat tabs'],
   ['chat-messages', 'chat history'],
 ]);
 const persistedStorageKeys = [...chatDataLabels.keys()];
-// APHELION EDIT CHANGE END
-// const legacyHubMigrationKeys = ['panel-settings']; // APHELION EDIT REMOVAL - CHAT_SETTINGS
-// APHELION EDIT ADDITION START - CHAT_SETTINGS
+// @mod ADDITION END
+// const legacyHubMigrationKeys = ['panel-settings']; // @mod REMOVAL - CHAT_SETTINGS
+// @mod ADDITION START - CHAT_SETTINGS
 /** A missing reply and an explicit read error are both different from an empty key. */
 const NO_ANSWER = Symbol('no answer');
 const READ_ERROR = Symbol('read error');
@@ -77,7 +79,7 @@ const backupKeys = new Map([
 const HUB_STORAGE_TIMEOUT = 2000;
 /** How long the settings have to sit unchanged before they're backed up, so dragging a slider is one save */
 const SETTINGS_BACKUP_DELAY = 1000;
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 
 class HubStorageBackend implements StorageBackend {
   public impl: StorageImplementation;
@@ -89,7 +91,7 @@ class HubStorageBackend implements StorageBackend {
   async get(key: string): Promise<any> {
     const value = await window.hubStorage.getItem(key);
     if (typeof value === 'string') {
-      return parseHubValue(value); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: return JSON.parse(value);
+      return parseHubValue(value); // @mod WAS - CHAT_SETTINGS: return JSON.parse(value);
     }
     return undefined;
   }
@@ -106,8 +108,8 @@ class HubStorageBackend implements StorageBackend {
     window.hubStorage.clear();
   }
 }
-// class IFrameIndexedDbBackend implements StorageBackend { // APHELION EDIT REMOVAL - CHAT_SETTINGS
-// APHELION EDIT ADDITION START - CHAT_SETTINGS
+// class IFrameIndexedDbBackend implements StorageBackend { // @mod REMOVAL - CHAT_SETTINGS
+// @mod ADDITION START - CHAT_SETTINGS
 
 function parseHubValue(value: string): unknown {
   try {
@@ -155,12 +157,12 @@ async function readHubSettings(hub: HubStorageBackend): Promise<unknown> {
 }
 
 export class IFrameIndexedDbBackend implements StorageBackend {
-  // APHELION EDIT ADDITION END
+  // @mod ADDITION END
   public impl: StorageImplementation;
 
   private documentElement: HTMLIFrameElement;
   private iframeWindow: Window;
-  /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+  /* // @mod REMOVAL START - CHAT_SETTINGS
   private onReadTimeout: (key: string) => void;
   // keys we asked for but never heard back about. this is like, so we can differientate them from "keys that just had no value at all"
   private unreadKeys = new Set<string>();
@@ -169,15 +171,15 @@ export class IFrameIndexedDbBackend implements StorageBackend {
     this.impl = IMPL_IFRAME_INDEXED_DB;
     this.onReadTimeout = onReadTimeout;
   }
-  */ // APHELION EDIT REMOVAL END
-  // APHELION EDIT ADDITION START - CHAT_SETTINGS
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - CHAT_SETTINGS
   private unreadKeys = new Map<string, 'pending' | 'timeout' | 'error'>();
   private nextRequestId = 0;
 
   constructor() {
     this.impl = IMPL_IFRAME_INDEXED_DB;
   }
-  // APHELION EDIT ADDITION END
+  // @mod ADDITION END
 
   async ready(): Promise<boolean | null> {
     const iframe = document.createElement('iframe');
@@ -204,7 +206,7 @@ export class IFrameIndexedDbBackend implements StorageBackend {
         STORAGE_CDN_TIMEOUT,
       );
 
-      /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS - An independent HEAD request can fail even when this iframe is usable.
+      /* // @mod REMOVAL START - CHAT_SETTINGS - An independent HEAD request can fail even when this iframe is usable.
       fetch(Byond.storageCdn, { method: 'HEAD' })
         .then((response) => {
           if (response.status !== 200) {
@@ -214,7 +216,7 @@ export class IFrameIndexedDbBackend implements StorageBackend {
         .catch(() => {
           resolveReady(false);
         });
-      */ // APHELION EDIT REMOVAL END
+      */ // @mod REMOVAL END
 
       window.addEventListener('message', listener);
     });
@@ -229,8 +231,8 @@ export class IFrameIndexedDbBackend implements StorageBackend {
     return completePromise;
   }
 
-  // async get(key: string): Promise<any> { // APHELION EDIT REMOVAL - CHAT_SETTINGS
-  // APHELION EDIT ADDITION START - CHAT_SETTINGS
+  // async get(key: string): Promise<any> { // @mod REMOVAL - CHAT_SETTINGS
+  // @mod ADDITION START - CHAT_SETTINGS
   /** Returns the saved value, or undefined if nothing's saved or the store didn't answer */
   async get(key: string): Promise<any> {
     // A failed migration check or unrelated read must not cost chat its retry.
@@ -269,17 +271,17 @@ export class IFrameIndexedDbBackend implements StorageBackend {
     requestId: number,
     previousId?: number,
   ): Promise<any> {
-    // APHELION EDIT ADDITION END
+    // @mod ADDITION END
     const promise = new Promise((resolve) => {
       const listener = (message: MessageEvent) => {
-        /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+        /* // @mod REMOVAL START - CHAT_SETTINGS
         if (
           message.source === this.iframeWindow &&
           message.data.key &&
           message.data.key === key
         ) {
-        */ // APHELION EDIT REMOVAL END
-        // APHELION EDIT ADDITION START - CHAT_SETTINGS
+        */ // @mod REMOVAL END
+        // @mod ADDITION START - CHAT_SETTINGS
         const reply = message.data;
         if (message.source !== this.iframeWindow || reply?.key !== key) return;
         // A slow success can still complete this read during its retry. A late
@@ -289,26 +291,26 @@ export class IFrameIndexedDbBackend implements StorageBackend {
           reply.requestId === requestId ||
           (reply.requestId === previousId && !('error' in reply))
         ) {
-          // APHELION EDIT ADDITION END
+          // @mod ADDITION END
           clearTimeout(timeout);
           window.removeEventListener('message', listener);
-          // this.unreadKeys.delete(key); // APHELION EDIT REMOVAL - CHAT_SETTINGS
-          resolve(readReply(reply)); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: resolve(message.data.value);
+          // this.unreadKeys.delete(key); // @mod REMOVAL - CHAT_SETTINGS
+          resolve(readReply(reply)); // @mod WAS - CHAT_SETTINGS: resolve(message.data.value);
         }
       };
       const timeout = setTimeout(() => {
         window.removeEventListener('message', listener);
-        /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+        /* // @mod REMOVAL START - CHAT_SETTINGS
         this.unreadKeys.add(key);
         this.onReadTimeout(key);
-        */ // APHELION EDIT REMOVAL END
-        resolve(NO_ANSWER); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: resolve(undefined);
+        */ // @mod REMOVAL END
+        resolve(NO_ANSWER); // @mod WAS - CHAT_SETTINGS: resolve(undefined);
       }, STORAGE_CDN_TIMEOUT);
 
       window.addEventListener('message', listener);
     });
 
-    this.iframeWindow.postMessage({ type: 'get', key, requestId }, '*'); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: this.iframeWindow.postMessage({ type: 'get', key: key }, '*');
+    this.iframeWindow.postMessage({ type: 'get', key, requestId }, '*'); // @mod WAS - CHAT_SETTINGS: this.iframeWindow.postMessage({ type: 'get', key: key }, '*');
     return promise;
   }
 
@@ -334,17 +336,17 @@ export class IFrameIndexedDbBackend implements StorageBackend {
  * Web Storage Proxy object, which selects the best backend available
  * depending on the environment.
  */
-/* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+/* // @mod REMOVAL START - CHAT_SETTINGS
 class StorageProxy {
   private backendPromise: Promise<StorageBackend>;
-*/ // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START - CHAT_SETTINGS
+*/ // @mod REMOVAL END
+// @mod ADDITION START - CHAT_SETTINGS
 export class StorageProxy {
   private backendPromise: Promise<StorageBackend | undefined>;
-  // APHELION EDIT ADDITION END
+  // @mod ADDITION END
   private diagnostics: StorageDiagnostic[] = [];
   private listener?: (diagnostic: StorageDiagnostic) => void;
-  // APHELION EDIT ADDITION START - CHAT_SETTINGS
+  // @mod ADDITION START - CHAT_SETTINGS
   /** A successful load or an explicit import permits saves on either backend. */
   private writable = new Set<string>();
   private loading = new Map<string, Promise<unknown>>();
@@ -355,7 +357,7 @@ export class StorageProxy {
   private unreadHistory?: IFrameIndexedDbBackend;
   private loadedTabs?: unknown;
   private lastTabs?: unknown;
-  // APHELION EDIT ADDITION END
+  // @mod ADDITION END
 
   private log(level: StorageDiagnostic['level'], message: string) {
     const diagnostic = { level, message };
@@ -377,7 +379,7 @@ export class StorageProxy {
       // already be enabled by another window/server, but the iframe origin is
       // the server-configured storage boundary.
       if (Byond.storageCdn) {
-        /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+        /* // @mod REMOVAL START - CHAT_SETTINGS
         const iframe = new IFrameIndexedDbBackend((key) =>
           this.log(
             'warn',
@@ -386,18 +388,18 @@ export class StorageProxy {
         );
 
         if ((await iframe.ready()) === true) {
-        */ // APHELION EDIT REMOVAL END
-        // APHELION EDIT ADDITION START - CHAT_SETTINGS
+        */ // @mod REMOVAL END
+        // @mod ADDITION START - CHAT_SETTINGS
         const iframe = new IFrameIndexedDbBackend();
 
         if (
           (await iframe.ready()) === true ||
           (await iframe.retryReady()) === true
         ) {
-          // APHELION EDIT ADDITION END
+          // @mod ADDITION END
           this.log('info', `Using iframe storage (${Byond.storageCdn})`);
 
-          /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS - migrate() does this now.
+          /* // @mod REMOVAL START - CHAT_SETTINGS - migrate() does this now.
           if (await iframe.get('byondstorage-migrated')) return iframe;
 
           const iframeHasPersistedStorage = (
@@ -456,8 +458,8 @@ export class StorageProxy {
           }
 
           await iframe.set('byondstorage-migrated', true);
-          */ // APHELION EDIT REMOVAL END
-          await this.migrate(iframe); // APHELION EDIT ADDITION - CHAT_SETTINGS
+          */ // @mod REMOVAL END
+          await this.migrate(iframe); // @mod ADDITION - CHAT_SETTINGS
 
           return iframe;
         }
@@ -471,18 +473,18 @@ export class StorageProxy {
         this.log('info', 'No storage CDN configured');
       }
 
-      /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+      /* // @mod REMOVAL START - CHAT_SETTINGS
       if (testHubStorage()) {
         this.log('warn', 'Falling back to hubStorage (byondstorage)');
-      */ // APHELION EDIT REMOVAL END
-      // APHELION EDIT ADDITION START - CHAT_SETTINGS
+      */ // @mod REMOVAL END
+      // @mod ADDITION START - CHAT_SETTINGS
       if (this.hubStartedOn || (await turnOnHubStorage())) {
         this.log(Byond.storageCdn ? 'warn' : 'info', 'Using BYOND storage.');
-        // APHELION EDIT ADDITION END
+        // @mod ADDITION END
         return new HubStorageBackend();
       }
 
-      /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS - turnOnHubStorage() above already tried this.
+      /* // @mod REMOVAL START - CHAT_SETTINGS - turnOnHubStorage() above already tried this.
       // IFrame hasn't worked out for us, we'll need to enable byondstorage
       this.log('warn', 'Enabling byondstorage as last resort');
       Byond.winset(null, 'browser-options', '+byondstorage');
@@ -498,22 +500,22 @@ export class StorageProxy {
 
         document.addEventListener('byondstorageupdated', listener);
       });
-      */ // APHELION EDIT REMOVAL END
-      // APHELION EDIT ADDITION START - CHAT_SETTINGS
+      */ // @mod REMOVAL END
+      // @mod ADDITION START - CHAT_SETTINGS
       this.log(
         'warn',
         'Storage is unavailable. Changes will only last this session.',
       );
-      // APHELION EDIT ADDITION END
+      // @mod ADDITION END
     })();
   }
 
-  /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+  /* // @mod REMOVAL START - CHAT_SETTINGS
   async getImpl(): Promise<StorageImplementation> {
     return (await this.backendPromise).impl;
   }
-  */ // APHELION EDIT REMOVAL END
-  // APHELION EDIT ADDITION START - CHAT_SETTINGS
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - CHAT_SETTINGS
   /** Serialize temporary uses so one backup cannot disable storage for another. */
   private withHubStorage<T>(
     use: (hub: HubStorageBackend) => Promise<T>,
@@ -556,8 +558,8 @@ export class StorageProxy {
     return (await this.backendPromise)?.impl ?? IMPL_UNAVAILABLE;
   }
 
-  // APHELION EDIT ADDITION END
-  /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS - Replaced by the get() and set() below.
+  // @mod ADDITION END
+  /* // @mod REMOVAL START - CHAT_SETTINGS - Replaced by the get() and set() below.
   async get(key: string): Promise<any> {
     const backend = await this.backendPromise;
     try {
@@ -576,8 +578,8 @@ export class StorageProxy {
     const backend = await this.backendPromise;
     return backend.set(key, value);
   }
-  */ // APHELION EDIT REMOVAL END
-  // APHELION EDIT ADDITION START - CHAT_SETTINGS
+  */ // @mod REMOVAL END
+  // @mod ADDITION START - CHAT_SETTINGS
   get(key: string): Promise<any> {
     if (!persistedStorageKeys.includes(key)) return this.getStored(key);
     const pending = this.loading.get(key);
@@ -759,22 +761,22 @@ export class StorageProxy {
       if (backupKey === TAB_BACKUP_KEY) this.backUpTabs(value);
     }
   }
-  // APHELION EDIT ADDITION END
+  // @mod ADDITION END
 
   async remove(key: string): Promise<void> {
-    /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+    /* // @mod REMOVAL START - CHAT_SETTINGS
     const backend = await this.backendPromise;
     return backend.remove(key);
-    */ // APHELION EDIT REMOVAL END
-    return (await this.backendPromise)?.remove(key); // APHELION EDIT ADDITION - CHAT_SETTINGS
+    */ // @mod REMOVAL END
+    return (await this.backendPromise)?.remove(key); // @mod ADDITION - CHAT_SETTINGS
   }
 
   async clear(): Promise<void> {
-    /* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+    /* // @mod REMOVAL START - CHAT_SETTINGS
     const backend = await this.backendPromise;
     return backend.clear();
-    */ // APHELION EDIT REMOVAL END
-    return (await this.backendPromise)?.clear(); // APHELION EDIT ADDITION - CHAT_SETTINGS
+    */ // @mod REMOVAL END
+    return (await this.backendPromise)?.clear(); // @mod ADDITION - CHAT_SETTINGS
   }
 }
 

@@ -146,7 +146,7 @@ DEFINE_BITFIELD(smoothing_junction, list(
 #define SMOOTH_GROUP_TURF_OPEN_CLIFF S_TURF(67) ///turf/open/cliff
 #define SMOOTH_GROUP_HIEROPHANT S_TURF(68) ///turf/closed/indestructible/riveted/hierophant
 #define SMOOTH_GROUP_PLASTINUM_WALLS S_TURF(69) ///turf/closed/indestructible/riveted/plastinum
-// NOVA EDIT ADDITION START
+// @mod ADDITION START
 #define SMOOTH_GROUP_ELEVATED_PLASTEEL S_TURF(70)
 #define SMOOTH_GROUP_LOWERED_PLASTEEL S_TURF(71)
 #define SMOOTH_GROUP_FISSURE S_TURF(72)
@@ -172,9 +172,9 @@ DEFINE_BITFIELD(smoothing_junction, list(
 #define SMOOTH_GROUP_CARPET_POLITE_GREEN S_TURF(92)
 #define SMOOTH_GROUP_CARPET_POLITE_BLUE S_TURF(93)
 #define SMOOTH_GROUP_CARPET_POLITE_PURPLE S_TURF(94)
-//NOVA EDIT ADDITION END
+// @mod ADDITION END
 
-#define MAX_S_TURF 94 //Always match this value with the one above it. // NOVA EDIT CHANGE - ORIGINAL: #define MAX_S_TURF 69 //Always match this value with the one above it.
+#define MAX_S_TURF 94 //Always match this value with the one above it. // @mod WAS: #define MAX_S_TURF 69 //Always match this value with the one above it.
 
 #define S_OBJ(num) ("-" + #num + ",")
 /* /obj included */
@@ -196,10 +196,10 @@ DEFINE_BITFIELD(smoothing_junction, list(
 #define SMOOTH_GROUP_HIERO_WALL S_OBJ(16) ///obj/effect/temp_visual/elite_tumor_wall, /obj/effect/temp_visual/hierophant/wall
 #define SMOOTH_GROUP_BAMBOO_WALLS S_OBJ(17) //![/turf/closed/wall/mineral/bamboo, /obj/structure/falsewall/bamboo]
 #define SMOOTH_GROUP_CONCRETE_WALLS S_OBJ(18) ///turf/closed/wall/concrete
-//NOVA EDIT ADDITION START
+// @mod ADDITION START
 #define SMOOTH_GROUP_SHIPWALLS S_OBJ(19)	///turf/closed/wall/mineral/titanium/spaceship
 #define SMOOTH_GROUP_STONE_WALLS S_OBJ(20) ///turf/closed/wall/mineral/stone, /obj/structure/falsewall/stone
-//NOVA EDIT ADDITION END
+// @mod ADDITION END
 
 #define SMOOTH_GROUP_PAPERFRAME S_OBJ(21) ///obj/structure/window/paperframe, /obj/structure/mineral_door/paperframe
 
@@ -260,10 +260,10 @@ DEFINE_BITFIELD(smoothing_junction, list(
 #define SMOOTH_GROUP_PLATFORMS_PAPER S_OBJ(86) ///obj/structure/platform/paper
 
 #define SMOOTH_GROUP_BOULDER_PLATFORM S_OBJ(87) ///obj/structure/lattice/catwalk/boulder
-//NOVA EDIT ADDITION
+// @mod ADDITION START
 #define SMOOTH_GROUP_SHUTTERS S_OBJ(88)
 #define SMOOTH_GROUP_WATER S_OBJ(89) ///obj/effect/abstract/liquid_turf
-//NOVA EDIT END
+// @mod ADDITION END
 
 /// Performs the work to set smoothing_groups and canSmoothWith.
 /// An inlined function used in both turf/Initialize and atom/Initialize.

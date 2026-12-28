@@ -30,7 +30,7 @@
 	var/obj/item/mod/module/storage/storage = locate() in dummy.back
 	TEST_ASSERT_NOTNULL(storage, "Admin outfit MODsuit did not have a storage module.")
 	TEST_ASSERT(length(storage.contents) > 0, "Admin outfit's storage module was empty.")
-// APHELION EDIT ADDITION START - Atrocinator lattice and multi-level reservation regression
+// @mod ADDITION START - Atrocinator lattice and multi-level reservation regression
 
 /// The Atrocinator should stop under a lattice, but still lift its wearer through an open shaft.
 /datum/unit_test/atrocinator_lattice/Run()
@@ -89,4 +89,4 @@
 	if(. && length(bottom_left_turfs) == 1)
 		var/turf/first_level = bottom_left_turfs[1]
 		first_level.immediate_calculate_adjacent_turfs()
-// APHELION EDIT ADDITION END
+// @mod ADDITION END

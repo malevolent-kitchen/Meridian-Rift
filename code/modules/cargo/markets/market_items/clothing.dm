@@ -103,7 +103,7 @@
 	price_max = CARGO_CRATE_VALUE
 	stock_max = 3
 	availability_prob = 40
-/** Nova Edit Removal
+/* // @mod REMOVAL START
 /datum/market_item/clothing/collar_bomb
 	name = "Collar Bomb Kit"
 	desc = "An unpatented and questionably ethical kit consisting of a low-yield explosive collar and a remote to trigger it."
@@ -112,7 +112,7 @@
 	price_max = CARGO_CRATE_VALUE * 4.5
 	stock_max = 3
 	availability_prob = 60
-**/
+*/ // @mod REMOVAL END
 
 /datum/market_item/clothing/totally_normal_pet_collar
 	name = "Strange Pet Collar"

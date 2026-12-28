@@ -1,19 +1,22 @@
-// import { ByondUi } from 'tgui-core/components'; // APHELION EDIT REMOVAL - native UI menu avoidance
-import { ByondUi } from '../../layouts/ByondUi'; // APHELION EDIT ADDITION - native UI menu avoidance
+// import { ByondUi } from 'tgui-core/components'; // @mod REMOVAL - native UI menu avoidance
+import { ByondUi } from '../../layouts/ByondUi'; // @mod ADDITION - native UI menu avoidance
 
+/* // @mod REMOVAL START - caller-owned preview geometry
+export const CharacterPreview = (props: { height: string; id: string }) => {
+*/ // @mod REMOVAL END
+// @mod ADDITION START
 export const CharacterPreview = (props: {
-  className?: string; // APHELION EDIT ADDITION - caller-owned preview geometry
-  width?: string; // NOVA EDIT
+  className?: string;
+  width?: string;
   height: string;
   id: string;
 }) => {
-  // NOVA EDIT
-  const { width = '272px' } = props;
-  // NOVA EDIT END
+// @mod ADDITION END
+  const { width = '272px' } = props; // @mod ADDITION
   return (
     <ByondUi
-      className={props.className} // APHELION EDIT ADDITION - caller-owned preview geometry
-      width={width} // NOVA EDIT
+      className={props.className} // @mod ADDITION - caller-owned preview geometry
+      width={width} // @mod WAS: width="220px"
       height={props.height}
       params={{
         id: props.id,

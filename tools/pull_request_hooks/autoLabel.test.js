@@ -1,6 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { get_updated_label_set } from './autoLabel.js';
 
+// @mod ADDITION START - These tests have no label history.
+const github = {
+  rest: { issues: { listEventsForTimeline: 'timeline' } },
+  paginate: async () => [],
+};
+const repo = { owner: 'example', repo: 'game' };
+// @mod ADDITION END
 const empty_pr = {
   action: 'opened',
   pull_request: {
@@ -10,8 +17,8 @@ const empty_pr = {
   },
 };
 const empty_label_set = await get_updated_label_set({
-  github: null,
-  context: { payload: empty_pr },
+  github, // @mod WAS: github: null,
+  context: { repo, payload: empty_pr }, // @mod WAS: context: { payload: empty_pr },
 });
 assert.equal(empty_label_set.length, 0, 'No labels should be added');
 
@@ -32,8 +39,8 @@ const cl_pr = {
   },
 };
 const cl_label_set = await get_updated_label_set({
-  github: null,
-  context: { payload: cl_pr },
+  github, // @mod WAS: github: null,
+  context: { repo, payload: cl_pr }, // @mod WAS: context: { payload: cl_pr },
 });
 assert.ok(
   cl_label_set.includes('Merge Conflict'),
@@ -53,7 +60,7 @@ const title_pr = {
   },
 };
 const title_label_set = await get_updated_label_set({
-  github: null,
-  context: { payload: title_pr },
+  github, // @mod WAS: github: null,
+  context: { repo, payload: title_pr }, // @mod WAS: context: { payload: title_pr },
 });
 assert.ok(title_label_set.includes('Logging'), 'Logging label should be added');

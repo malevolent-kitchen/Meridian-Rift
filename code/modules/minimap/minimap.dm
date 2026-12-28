@@ -130,7 +130,7 @@ GLOBAL_DATUM_INIT(minimap_ui_data, /datum/minimap_data, new)
 			"min_y" = min_y,
 			"grid_w" = grid_w,
 			"grid_h" = grid_h,
-			"area_grid" = get_area_grid(z), // APHELION EDIT CHANGE - The UI counts from the edge of the level, not of the picture - ORIGINAL: "area_grid" = get_area_grid(z, map_info),
+			"area_grid" = get_area_grid(z), // @mod WAS - The UI counts from the edge of the level, not of the picture: "area_grid" = get_area_grid(z, map_info),
 		)
 
 	return all_map_info
@@ -144,7 +144,7 @@ GLOBAL_DATUM_INIT(minimap_ui_data, /datum/minimap_data, new)
 		minimap_loading[z] = TRUE
 		INVOKE_ASYNC(src, PROC_REF(generate_minimap), z)
 
-	return minimap_cache[z] // APHELION EDIT CHANGE - It's usually done by now, and nothing sends it to the first viewer later - ORIGINAL: return null
+	return minimap_cache[z] // @mod WAS - It's usually done by now, and nothing sends it to the first viewer later: return null
 
 /datum/minimap_data/proc/generate_minimap(z)
 	PRIVATE_PROC(TRUE)

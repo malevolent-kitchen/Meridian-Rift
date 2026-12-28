@@ -15,8 +15,10 @@
 	name = "Toggle Hood"
 
 /datum/action/item_action/toggle_firemode
-	button_icon = 'modular_nova/master_files/icons/mob/actions/actions_items.dmi' // NOVA EDIT ADDITION
-	button_icon_state = "fireselect_no" // NOVA EDIT ADDITION
+	// @mod ADDITION START
+	button_icon = 'modular/resources/icons/mob/actions/actions_items.dmi'
+	button_icon_state = "fireselect_no"
+	// @mod ADDITION END
 	name = "Toggle Firemode"
 
 /datum/action/item_action/toggle_gunlight

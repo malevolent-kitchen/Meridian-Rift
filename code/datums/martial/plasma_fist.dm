@@ -119,7 +119,7 @@
 		human_attacker.underwear = "Nude"
 		human_attacker.undershirt = "Nude"
 		human_attacker.socks = "Nude"
-		human_attacker.bra = "Nude" // NOVA EDIT ADDITION - Underwear and bra split
+		human_attacker.bra = "Nude" // @mod ADDITION - Underwear and bra split
 		human_attacker.update_body()
 
 	var/turf/boomspot = get_turf(user)
@@ -196,7 +196,7 @@
 	beam_target = _beam_target
 	if(beam_target)
 		var/datum/beam/beam = Beam(beam_target, "plasmabeam", beam_type=/obj/effect/ebeam/plasma_fist, time = 3 SECONDS)
-		beam.fade_out(3 SECONDS) // APHELION EDIT CHANGE - BEAMS - ORIGINAL: animate(beam.visuals, alpha = 0, time = 3 SECONDS)
+		beam.fade_out(3 SECONDS) // @mod WAS - BEAMS: animate(beam.visuals, alpha = 0, time = 3 SECONDS)
 	animate(src, alpha = 0, transform = matrix()*0.5, time = 3 SECONDS)
 
 /obj/effect/temp_visual/plasma_soul/Destroy()
@@ -208,10 +208,10 @@
 	name = "plasma"
 	mouse_opacity = MOUSE_OPACITY_ICON
 	desc = "Flowing energy."
-	// APHELION EDIT ADDITION START - BEAMS
+	// @mod ADDITION START - BEAMS
 	// A one-shot beam whose visuals fade out, so there's nothing to gain from reuse
 	allowed_reuse_flags = NONE
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 /datum/martial_art/plasma_fist/nobomb
 	name = "Novice Plasma Fist"

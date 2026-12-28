@@ -1,5 +1,5 @@
 /// Number of paychecks jobs start with at the creation of a new bank account for a player (So at shift-start or game join, but not a blank new account.)
-#define STARTING_PAYCHECKS 20 // NOVA EDIT: increase from 5 to 20
+#define STARTING_PAYCHECKS 20 // @mod WAS - increase from 5 to 20: #define STARTING_PAYCHECKS 5
 /// How much mail the Economy SS will create per minute, regardless of firing time.
 #define MAX_MAIL_PER_MINUTE 3
 /// Probability of using letters of envelope sprites on all letters.
@@ -68,10 +68,10 @@
 #define CIV_JOB_GROW 12
 #define CIV_JOB_ATMOS 13
 #define CIV_JOB_BITRUN 14
-#define CIV_JOB_RANDOM 26 // NOVA EDIT CHANGE - ORIGINAL: CIV_JOB_RANDOM 15
-#define CIV_JOB_VIRO 25 // NOVA EDIT ADDITION - We still have viro
+#define CIV_JOB_RANDOM 26 // @mod WAS: #define CIV_JOB_RANDOM 15
+#define CIV_JOB_VIRO 25 // @mod ADDITION - We still have viro
 
-#define MAXIMUM_BOUNTY_JOBS 24 // NOVA EDIT CHANGE - ORIGINAL: #define MAXIMUM_BOUNTY_JOBS 14 //Should be equal to the highest numbered non-random job above.
+#define MAXIMUM_BOUNTY_JOBS 24 // @mod WAS: #define MAXIMUM_BOUNTY_JOBS 14 //Should be equal to the highest numbered non-random job above.
 
 //These defines are to be used to with the payment component, determines which lines will be used during a transaction. If in doubt, go with clinical.
 #define PAYMENT_CLINICAL "clinical"

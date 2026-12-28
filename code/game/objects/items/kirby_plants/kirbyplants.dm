@@ -49,12 +49,12 @@
 /obj/item/kirbyplants/update_icon_state()
 	. = ..()
 	icon_state = dead ? "plant-25" : base_icon_state
-	// NOVA EDIT ADDITION START - AESTHETICS
+	// @mod ADDITION START - AESTHETICS
 	if(icon_state in modular_states)
-		icon = 'modular_nova/modules/aesthetics/plants/icons/plants.dmi'
+		icon = 'modular/modules/aesthetics/plants/icons/plants.dmi'
 	else
 		icon = 'icons/obj/fluff/flora/plants.dmi'
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 /obj/item/kirbyplants/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(!dead && trimmable && HAS_TRAIT(user, TRAIT_BONSAI) && isturf(loc) && tool.get_sharpness())
@@ -93,7 +93,7 @@
 			number = "[i]"
 		plant_states += "plant-[number]"
 	plant_states += "applebush"
-	plant_states += modular_states // NOVA EDIT ADDITION - AESTHETICS - SEE modular_nova\modules\aesthetics\plants\plants.dm
+	plant_states += modular_states // @mod ADDITION - AESTHETICS - SEE modular\modules\aesthetics\plants\plants.dm
 
 	return plant_states
 

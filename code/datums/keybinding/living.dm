@@ -31,8 +31,7 @@
 		owner.hud_used.screen_objects[HUD_MOB_RESIST].icon_state = owner.hud_used.screen_objects[HUD_MOB_RESIST].base_icon_state
 
 /datum/keybinding/living/look_up
-	// hotkey_keys = list("L") // ORIGINAL
-	hotkey_keys = list("P") //NOVA EDIT CHANGE - CUSTOMIZATION
+	hotkey_keys = list("P") // @mod WAS - CUSTOMIZATION: hotkey_keys = list("L")
 	name = "look up"
 	full_name = "Look Up"
 	description = "Look up at the next z-level.  Only works if directly below open space."
@@ -53,8 +52,7 @@
 	return TRUE
 
 /datum/keybinding/living/look_down
-	// hotkey_keys = list(";") // ORIGINAL
-	hotkey_keys = list("\[") //NOVA EDIT CHANGE - CUSTOMIZATION
+	hotkey_keys = list("\[") // @mod WAS - CUSTOMIZATION: hotkey_keys = list(";")
 	name = "look down"
 	full_name = "Look Down"
 	description = "Look down at the previous z-level.  Only works if directly above open space."
@@ -133,7 +131,7 @@
 	user_mob.set_combat_mode(FALSE, silent = FALSE)
 
 /datum/keybinding/living/toggle_move_intent
-	hotkey_keys = list("Alt") //NOVA EDIT CHANGE - C IS FOR COMBAT INDICATOR - ORIGINAL: hotkey_keys = list("C")
+	hotkey_keys = list("Alt") // @mod WAS - C IS FOR COMBAT INDICATOR: hotkey_keys = list("C")
 	name = "toggle_move_intent"
 	full_name = "Hold to toggle move intent"
 	description = "Held down to cycle to the other move intent, release to cycle back"

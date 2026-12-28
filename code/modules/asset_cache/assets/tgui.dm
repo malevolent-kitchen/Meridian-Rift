@@ -61,7 +61,7 @@
 	for(var/state in icon_states(icons_large))
 		Insert("leave-[state]", icons_large, icon_state = state)
 
-/* // APHELION EDIT REMOVAL START - LOBBY_MENU_REWORK
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK
 /datum/asset/simple/namespaced/lobby_menu_font
 	assets = list(
 		"Pixellari.ttf" = file("interface/fonts/Pixellari.ttf"),
@@ -70,8 +70,8 @@
 	parents = list(
 		"fonts.css" = file("tgui/packages/tgui-lobby/styles/fonts.css"),
 	)
-*/ // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START - LOBBY_MENU_REWORK - ships Aphelion's own Fixedsys lobby font instead, since the lobby menu is reskinned to Nova's plain-text look (see tgui-lobby/styles/fonts.css).
+*/ // @mod REMOVAL END
+// @mod ADDITION START - LOBBY_MENU_REWORK - ships Aphelion's own Fixedsys lobby font instead, since the lobby menu is reskinned to Nova's plain-text look (see tgui-lobby/styles/fonts.css).
 // Parent key is "lobby-fonts.css", not the generic "fonts.css" upstream used - that literal
 // name collides with /datum/asset/simple/namespaced/escape_menu_font's own "fonts.css" parent
 // in the shared SSassets.cache namespace (see /datum/asset_transport/proc/register_asset),
@@ -83,7 +83,7 @@
 	parents = list(
 		"lobby-fonts.css" = file("tgui/packages/tgui-lobby/styles/fonts.css"),
 	)
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 
 /// Registers all PNG/APNG files from icons/hud/lobby/png/ as named assets.
 /// To add a new lobby icon, just drop a .png file in that directory.

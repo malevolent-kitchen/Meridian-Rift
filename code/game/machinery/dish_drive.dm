@@ -12,7 +12,7 @@
 	pass_flags = PASSTABLE
 	interaction_flags_click = ALLOW_SILICON_REACH
 	/// List of dishes the drive can hold
-	var/list/collectable_items = list( // NOVA EDIT CHANGE - non-static list - ORIGINAL: var/static/list/collectable_items = list(
+	var/list/collectable_items = list( // @mod WAS - non-static list: var/static/list/collectable_items = list(
 		/obj/item/broken_bottle,
 		/obj/item/kitchen/fork,
 		/obj/item/plate,
@@ -37,7 +37,7 @@
 	var/list/dish_drive_contents
 	/// Distance this is capable of sucking dishes up over. (2 + servo tier)
 	var/suck_distance = 0
-	var/binrange = 7 //NOVA EDIT ADDITION - SEC_HAUL
+	var/binrange = 7 // @mod ADDITION - SEC_HAUL
 
 	COOLDOWN_DECLARE(time_since_dishes)
 
@@ -155,7 +155,7 @@
 		if(manual)
 			visible_message(span_notice("[src] is empty!"))
 		return
-	var/obj/machinery/disposal/bin/bin = locate() in view(binrange, src) //NOVA EDIT CHANGE
+	var/obj/machinery/disposal/bin/bin = locate() in view(binrange, src) // @mod WAS: var/obj/machinery/disposal/bin/bin = locate() in view(7, src)
 	if(!bin)
 		if(manual)
 			visible_message(span_warning("[src] buzzes. There are no disposal bins in range!"))

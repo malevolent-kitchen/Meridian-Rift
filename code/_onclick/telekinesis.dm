@@ -63,11 +63,11 @@
 /mob/attack_tk(mob/user)
 	return
 
-// APHELION EDIT ADDITION START - Mobs ignore right clicks too, TK could shove people from across the room
+// @mod ADDITION START - Mobs ignore right clicks too, TK could shove people from across the room
 /mob/attack_tk_secondary(mob/user)
 	return
 
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 
 /**
  * Telekinesis item attack_self act.

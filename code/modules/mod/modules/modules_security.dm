@@ -27,7 +27,7 @@
 			/obj/item/gun/chem,
 			/obj/item/gun/syringe,
 			/obj/item/kinetic_crusher,
-			/obj/item/gun/microfusion, //NOVA EDIT ADDITION
+			/obj/item/gun/microfusion, // @mod ADDITION
 		))
 
 /obj/item/mod/module/magnetic_harness/on_install()
@@ -128,7 +128,7 @@
 		if(!holding)
 			balloon_alert(mod.wearer, "nothing to holster!")
 			return
-		if(!istype(holding) || holding.w_class >= WEIGHT_CLASS_BULKY) // NOVA EDIT CHANGE - Original: if(!istype(holding) || holding.w_class > WEIGHT_CLASS_BULKY)
+		if(!istype(holding) || holding.w_class >= WEIGHT_CLASS_BULKY) // @mod WAS: if(!istype(holding) || holding.w_class > WEIGHT_CLASS_BULKY)
 			balloon_alert(mod.wearer, "doesn't fit!")
 			return
 		if(mod.wearer.transferItemToLoc(holding, src, force = FALSE, silent = TRUE))

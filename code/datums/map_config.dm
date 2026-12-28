@@ -45,23 +45,12 @@
 	var/blacklist_file
 
 	var/allow_custom_shuttles = TRUE
-// NOVA EDIT REMOVAL BEGIN - CUSTOM SHUTTLE LIST OVERRIDE
-	/*
-	// TG original
 	var/shuttles = list(
-		"cargo" = "cargo_box",
+		"cargo" = "cargo_nova", // @mod WAS - CUSTOM SHUTTLE LIST OVERRIDE: "cargo" = "cargo_box",
 		"ferry" = "ferry_fancy",
 		"whiteship" = "whiteship_meta",
-		"emergency" = "emergency_meta",
+		"emergency" = "emergency_nova", // @mod WAS - CUSTOM SHUTTLE LIST OVERRIDE: "emergency" = "emergency_meta",
 	)
-	*/
-	var/shuttles = list(
-		"cargo" = "cargo_nova",
-		"ferry" = "ferry_fancy",
-		"whiteship" = "whiteship_meta",
-		"emergency" = "emergency_nova",
-	)
-// NOVA EDIT END
 
 	/// Dictionary of job sub-typepath to template changes dictionary
 	var/job_changes = list()
@@ -229,10 +218,10 @@
 	if ("planetary" in json)
 		planetary = json["planetary"]
 
-	// NOVA EDIT ADDITION START - Planetary maps with space access.
+	// @mod ADDITION START - Planetary maps with space access.
 	if ("allow_space_when_planetary" in json)
 		allow_space_when_planetary = json["allow_space_when_planetary"]
-	// NOVA EDIT END
+	// @mod ADDITION END
 
 	if ("blacklist_file" in json)
 		blacklist_file = json["blacklist_file"]

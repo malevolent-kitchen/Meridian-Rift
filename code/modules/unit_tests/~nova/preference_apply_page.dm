@@ -1,3 +1,10 @@
+/// The taur body and butt share a layer and draw in preference order.
+/datum/unit_test/mutant_part_preference_order/Run()
+	var/list/ordered = get_preferences_in_priority_order()
+	var/taur_index = ordered.Find(GLOB.preference_entries[/datum/preference/choiced/mutant_choice/taur])
+	var/butt_index = ordered.Find(GLOB.preference_entries[/datum/preference/choiced/genital/butt])
+	TEST_ASSERT(taur_index && taur_index < butt_index, "Taur bodies must draw underneath the butt.")
+
 /// The same preferences build the same character whatever setup page their player last had open: what a character gets is
 /// asked with is_applicable(), which leaves out the page test is_accessible() makes for the menu. Each fixture is loaded as a
 /// connection loads a character and built on fresh bodies, as a spawn does and as the preview draws, with the character page

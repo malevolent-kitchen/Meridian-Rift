@@ -13,7 +13,7 @@ const DISEASE_THEASHOLD_LIST = [
   'Dangerous',
   'BIOHAZARD',
 ];
-// NOVA EDIT ADDITION START
+// @mod ADDITION START
 const TARGET_GENDER_LIST = [
   {
     name: 'Male',
@@ -24,7 +24,7 @@ const TARGET_GENDER_LIST = [
     value: 'female',
   },
 ];
-// NOVA EDIT ADDITION END
+// @mod ADDITION END
 
 const TARGET_NUTRITION_LIST = [
   {
@@ -80,12 +80,12 @@ const SCANNER_GATE_ROUTES = {
     title: 'Scanner Mode: Nutrition',
     component: () => ScannerGateNutrition,
   },
-  //  NOVA EDIT START - MORE SCANNER GATE OPTIONS
+  // @mod ADDITION START - MORE SCANNER GATE OPTIONS
   Gender: {
     title: 'Scanner Mode: Gender',
     component: () => ScannerGateGender,
   },
-  //  NOVA EDIT END - MORE SCANNER GATE OPTIONS
+  // @mod ADDITION END - MORE SCANNER GATE OPTIONS
 };
 
 const ScannerGateControl = (props) => {
@@ -137,10 +137,12 @@ const ScannerGateOff = (props) => {
           content="Species"
           onClick={() => act('set_mode', { new_mode: 'Species' })}
         />
-        <Button //  NOVA EDIT START - MORE SCANNER GATE OPTIONS
+        {/* @mod ADDITION START - MORE SCANNER GATE OPTIONS */}
+        <Button
           content="Gender"
-          onClick={() => act('set_mode', { new_mode: 'Gender' })} //  NOVA EDIT END - MORE SCANNER GATE OPTIONS
+          onClick={() => act('set_mode', { new_mode: 'Gender' })}
         />
+        {/* @mod ADDITION END - MORE SCANNER GATE OPTIONS */}
         <Button
           content="Nutrition"
           onClick={() => act('set_mode', { new_mode: 'Nutrition' })}
@@ -286,7 +288,7 @@ const ScannerGateNutrition = (props) => {
   );
 };
 
-//  NOVA EDIT START - MORE SCANNER GATE OPTIONS
+// @mod ADDITION START - MORE SCANNER GATE OPTIONS
 const ScannerGateGender = (props) => {
   const { act, data } = useBackend();
   const { reverse, target_gender } = data;
@@ -316,7 +318,7 @@ const ScannerGateGender = (props) => {
     </>
   );
 };
-//  NOVA EDIT END - MORE SCANNER GATE OPTIONS
+// @mod ADDITION END - MORE SCANNER GATE OPTIONS
 const ScannerGateMode = (props) => {
   const { act, data } = useBackend();
   const { reverse } = data;

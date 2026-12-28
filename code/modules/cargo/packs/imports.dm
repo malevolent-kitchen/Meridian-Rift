@@ -88,7 +88,7 @@
 	contains = list(/obj/effect/mob_spawn/corpse/human/damaged)
 	crate_name = "putrid dumpster"
 	crate_type = /obj/structure/closet/crate/trashcart
-	test_ignored = TRUE // APHELION EDIT ADDITION - The corpse is random, and one with a pricey tail sells for more than this costs.
+	test_ignored = TRUE // @mod ADDITION - The corpse is random, and one with a pricey tail sells for more than this costs.
 
 /datum/supply_pack/imports/dumpstercorpse/fill(obj/container)
 	var/mob/living/carbon/human/corpse = GLOB.lost_crew_manager.create_lost_crew(revivable = FALSE, forced_class = /datum/corpse_damage_class/station/morgue)
@@ -350,8 +350,7 @@
 	crate_name = "floortile camouflauge crate"
 	crate_type = /obj/structure/closet/crate/secure/weapon
 
-// NOVA EDIT REMOVAL BEGIN - These are now found in trash piles, smuggler satchels, Underworld Connections quirk's mail goodies, and the black market trader ruin
-/*
+/* // @mod REMOVAL START - These are now found in trash piles, smuggler satchels, Underworld Connections quirk's mail goodies, and the black market trader ruin
 /**
  * The Long To Short Range Bluespace Teleporter, used to deliver (black) market purchases more effiiently
  * It can also be used to restock it, if you hit it with enough credits.
@@ -368,7 +367,7 @@
 		/obj/item/stack/ore/bluespace_crystal/artificial = 2,
 		/obj/item/stock_parts/subspace/ansible,
 	)
-*/ // NOVA EDIT REMOVAL END
+*/ // @mod REMOVAL END
 
 /datum/supply_pack/imports/fan_upgrade
 	name = "Cargo Shuttle Upgrade: Air Renewal"

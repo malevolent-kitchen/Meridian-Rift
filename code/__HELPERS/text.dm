@@ -158,7 +158,7 @@
  * * cap_after_symbols - words like Bob's will be capitalized to Bob'S by default. False is good for titles.
  * * cap_at_start - capitalize the start of words. False is good for modular computer file names.
  */
-/proc/reject_bad_name(t_in, allow_numbers = TRUE, max_length = MAX_NAME_LEN, ascii_only = TRUE, strict = FALSE, cap_after_symbols = TRUE, cap_at_start = TRUE) // NOVA EDIT CHANGE - allow_numbers to TRUE - ORIGINAL: /proc/reject_bad_name(t_in, allow_numbers = FALSE, max_length = MAX_NAME_LEN, ascii_only = TRUE, strict = FALSE, cap_after_symbols = TRUE, cap_at_start = TRUE)
+/proc/reject_bad_name(t_in, allow_numbers = TRUE, max_length = MAX_NAME_LEN, ascii_only = TRUE, strict = FALSE, cap_after_symbols = TRUE, cap_at_start = TRUE) // @mod WAS - allow_numbers to TRUE: /proc/reject_bad_name(t_in, allow_numbers = FALSE, max_length = MAX_NAME_LEN, ascii_only = TRUE, strict = FALSE, cap_after_symbols = TRUE, cap_at_start = TRUE)
 	if(!istext(t_in))
 		return //Rejects the input if it isn't text to begin with
 
@@ -422,31 +422,31 @@ GLOBAL_LIST_INIT(numerals, list("1","2","3","4","5","6","7","8","9","0"))
 GLOBAL_LIST_INIT(space, list(" "))
 GLOBAL_LIST_INIT(binary, list("0","1"))
 /proc/random_string(length, list/characters)
-	/* APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	. = ""
 	for(var/i in 1 to length)
 		. += pick(characters)
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - One join, not a new string per character
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - One join, not a new string per character
 	// Still one pick() per character, in order, so a seed draws the same text as before.
 	var/list/picked = list()
 	for(var/i in 1 to length)
 		picked += pick(characters)
 	return jointext(picked, "")
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 /proc/repeat_string(times, string="")
-	/* APHELION EDIT REMOVAL START
+	/* // @mod REMOVAL START
 	. = ""
 	for(var/i in 1 to times)
 		. += string
-	*/ // APHELION EDIT REMOVAL END
-	// APHELION EDIT ADDITION START - One join, not a new string per repeat
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - One join, not a new string per repeat
 	var/list/repeats = list()
 	for(var/i in 1 to times)
 		repeats += string
 	return jointext(repeats, "")
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 
 /proc/random_short_color()
 	return random_string(3, GLOB.hex_characters)

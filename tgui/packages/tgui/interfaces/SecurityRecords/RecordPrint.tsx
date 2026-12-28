@@ -86,17 +86,20 @@ export const RecordPrint = (props) => {
             Missing
           </Button>
           <Button
-            // NOVA EDIT REMOVE START - REMOVE INNOCENT CHECK, ALLOWS RAPSHEETS TO BE PRINTED WITHOUT ANY CRIMES HAVING BEEN LOGGED
+            // @mod REMOVAL START - REMOVE INNOCENT CHECK, ALLOWS RAPSHEETS TO BE PRINTED WITHOUT ANY CRIMES HAVING BEEN LOGGED
             // disabled={innocent}
-            // SKYRA EDIT REMOVE END
+            // @mod REMOVAL END
             icon="file-alt"
             onClick={() => swapTabs(PRINTOUT.Rapsheet)}
             selected={printType === PRINTOUT.Rapsheet}
-            tooltip={`Prints a standard paper with the record on it.`} // NOVA EDIT CHANGE START - ORIGINAL:
-            // tooltip={`Prints a standard paper with the record on it.${
-            //  innocent ? ' (Requires crimes)' : ''
-            // }`}
-            // NOVA EDIT CHANGE END
+            /* // @mod REMOVAL START
+            tooltip={`Prints a standard paper with the record on it.${
+              innocent ? ' (Requires crimes)' : ''
+            }`}
+            */ // @mod REMOVAL END
+            // @mod ADDITION START
+            tooltip={`Prints a standard paper with the record on it.`}
+            // @mod ADDITION END
             tooltipPosition="bottom"
           >
             Rapsheet

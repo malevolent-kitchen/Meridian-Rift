@@ -3,7 +3,14 @@
 ///BSA unlocked by head ID swipes
 GLOBAL_VAR_INIT(bsa_unlock, FALSE)
 
-/* NOVA EDIT REMOVAL - MOVED TO MODULAR BSA_OVERHAUL
+/* // @mod REMOVAL START - MOVED TO MODULAR BSA_OVERHAUL
+// Spatial defines (all in tiles)
+#define BSA_WIDTH 11
+#define BSA_HEIGHT 3
+#define BSA_Y_OFFSET -1
+#define BSA_X_OFFSET_WEST -6
+#define BSA_X_OFFSET_EAST -4
+
 // Crew has to build a bluespace cannon
 // Cargo orders part for high price
 // Requires high amount of power
@@ -469,4 +476,10 @@ GLOBAL_VAR_INIT(bsa_unlock, FALSE)
 	balloon_alert(user, "rigged to explode")
 	to_chat(user, span_warning("You emag [src] and hear the focusing crystal short out. You get the feeling it wouldn't be wise to stand near [src] when the BSA fires..."))
 	return TRUE
-*/
+
+#undef BSA_WIDTH
+#undef BSA_HEIGHT
+#undef BSA_Y_OFFSET
+#undef BSA_X_OFFSET_WEST
+#undef BSA_X_OFFSET_EAST
+*/ // @mod REMOVAL END

@@ -603,7 +603,7 @@ GLOBAL_VAR_INIT(disposals_animals_spawned, 0)
 		. += "dispover-handle"
 
 	if(mounted_tagger)
-		. += mutable_appearance('icons/obj/pipes_n_cables/disposal.dmi', "tagger_mount") //NOVA EDIT: Overriding Icon file. += "tagger_mount"
+		. += mutable_appearance('icons/obj/pipes_n_cables/disposal.dmi', "tagger_mount") // @mod WAS - Overriding Icon file: . += "tagger_mount"
 
 	//only handle is shown if no power
 	if(machine_stat & NOPOWER || panel_open)

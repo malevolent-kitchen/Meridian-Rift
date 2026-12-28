@@ -289,10 +289,10 @@ GAME_VERB(/obj/item/borg/apparatus, verb_dropHeld, "Drop", null)
 	storable = list(
 		/obj/item/circuitboard,
 		/obj/item/electronics,
-		/obj/item/stock_parts, // NOVA EDIT CHANGE - All stock parts - ORIGINAL: /obj/item/stock_parts/power_store,
+		/obj/item/stock_parts, // @mod WAS - All stock parts: /obj/item/stock_parts/power_store,
 		/obj/item/light,
 		/obj/item/conveyor_switch_construct,
-		// NOVA EDIT ADDITION START
+		// @mod ADDITION START
 		/obj/item/assembly/control,
 		/obj/item/tank/internals,
 		/obj/item/tank/rbmk2_rod,
@@ -300,7 +300,7 @@ GAME_VERB(/obj/item/borg/apparatus, verb_dropHeld, "Drop", null)
 		/obj/item/stack/conveyor,
 		/obj/item/stack/tile,
 		/obj/item/vending_refill
-		// NOVA EDIT ADDITION END
+		// @mod ADDITION END
 	)
 
 /obj/item/borg/apparatus/engineering/Initialize(mapload)

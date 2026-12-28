@@ -330,7 +330,7 @@ SUBSYSTEM_DEF(id_access)
 	desc_by_access[ACCESS_CENT_BAR] = "CentCom Bar"
 	desc_by_access[ACCESS_CENT_OFFICER] = "CentCom Officer"
 	desc_by_access[ACCESS_BIT_DEN] = "Bitrunner Den"
-	desc_by_access[ACCESS_BARBER] = "Barber" // NOVA EDIT ADDITION - BARBER UPDATE
+	desc_by_access[ACCESS_BARBER] = "Barber" // @mod ADDITION - BARBER UPDATE
 
 /**
  * Returns the access bitflags associated with any given access level.

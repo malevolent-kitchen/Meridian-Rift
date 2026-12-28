@@ -35,11 +35,11 @@ export const NtosMain = (props) => {
     <NtosWindow
       title={
         (PC_device_theme === 'syndicate' && 'Syndix Main Menu') ||
-        'MeridianOS Main Menu' // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: 'NtOS Main Menu'
+        'MeridianOS Main Menu' // @mod WAS - MERIDIAN_UI: 'NtOS Main Menu'
       }
       width={400}
       height={500}
-      // z APHELION EDIT REMOVAL
+      // z // @mod REMOVAL
     >
       <NtosWindow.Content scrollable>
         {Boolean(
@@ -75,7 +75,7 @@ export const NtosMain = (props) => {
                   }
                   backgroundColor={
                     alert_style === alert_relevancies.ALERT_RELEVANCY_SAFE
-                      ? '#00000000'
+                      ? '#00000000' // @mod WAS - MERIDIAN_UI: ? '#0000000'
                       : alert_color
                   }
                   tooltip="The current alert level. Indicator becomes more intense when there is a threat, moreso if your department is responsible for handling it."

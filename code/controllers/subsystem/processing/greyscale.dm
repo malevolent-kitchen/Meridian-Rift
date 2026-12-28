@@ -101,7 +101,7 @@ PROCESSING_SUBSYSTEM_DEF(greyscale)
 	for(var/color in 2 to length(split_colors))
 		. += "#[split_colors[color]]"
 
-// APHELION EDIT ADDITION START - Read-only provenance check for the bulge cloth sampler.
+// @mod ADDITION START - Read-only provenance check for the bulge cloth sampler.
 /// Verifies the existing compiled-config Rust output. Never creates or repairs a cache entry.
 /// Kept before the local macro's undef, so this query reads the producer the subsystem uses.
 /datum/controller/subsystem/processing/greyscale/proc/bulge_cached_output_matches(config_type, colors, current_output)
@@ -133,5 +133,5 @@ PROCESSING_SUBSYSTEM_DEF(greyscale)
 	return FALSE
 #endif
 
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 #undef USE_RUSTG_ICONFORGE_GAGS

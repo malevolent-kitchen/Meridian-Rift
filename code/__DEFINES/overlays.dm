@@ -1,6 +1,6 @@
 // A reasonable number of maximum overlays an object needs
 // If you think you need more, rethink it
-#define MAX_ATOM_OVERLAYS 180 // APHELION EDIT CHANGE - Custom sprite overlays - ORIGINAL: #define MAX_ATOM_OVERLAYS 160 // NOVA EDIT CHANGE - Taur parts mostly - ORIGINAL: #define MAX_ATOM_OVERLAYS 100
+#define MAX_ATOM_OVERLAYS 180 // @mod WAS - Custom sprite overlays. Nova raised the limit to 160 for taur parts: #define MAX_ATOM_OVERLAYS 100
 
 /// Checks if an atom has reached the overlay limit, and make a loud error if it does.
 #define VALIDATE_OVERLAY_LIMIT(changed_on) \

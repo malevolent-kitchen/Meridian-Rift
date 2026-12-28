@@ -274,14 +274,14 @@
 	level = 6
 	passive_message = span_notice("You feel tingling on your skin as light passes over it.")
 	threshold_descs = list(
-		"Stage Speed 7" = "Doubles healing speed.", //NOVA EDIT: Brings Noc regen into line with the rest of the healing symptoms.
+		"Stage Speed 7" = "Doubles healing speed.", // @mod WAS - Brings Noc regen into line with the rest of the healing symptoms.: "Stage Speed 8" = "Doubles healing speed.",
 	)
 
 /datum/symptom/heal/darkness/Start(datum/disease/advance/our_disease)
 	. = ..()
 	if(!.)
 		return
-	if(our_disease.totalStageSpeed() >= 7) // NOVA EDIT CHANGE - Brings Noc regen into line with the rest of the healing symptoms - ORIGINAL: if(A.totalStageSpeed() >= 8)
+	if(our_disease.totalStageSpeed() >= 7) // @mod WAS - Brings Noc regen into line with the rest of the healing symptoms: if(our_disease.totalStageSpeed() >= 8)
 		power = 2
 
 /datum/symptom/heal/darkness/CanHeal(datum/disease/advance/our_disease)

@@ -111,7 +111,7 @@ GLOBAL_LIST_INIT(strippable_gorilla_items, create_strippable_list(list(
 		return
 	ooga_ooga()
 	if (prob(paralyze_chance))
-		target.Knockdown(1 SECONDS) // NOVA EDIT CHANGE - ORIGINAL:  target.Paralyze(2 SECONDS)
+		target.Knockdown(1 SECONDS) // @mod WAS: target.Paralyze(2 SECONDS)
 		visible_message(span_danger("[src] knocks [target] down!"))
 	else
 		target.throw_at(get_edge_target_turf(target, dir), range = rand(1, 2), speed = 7, thrower = src)

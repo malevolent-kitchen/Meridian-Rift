@@ -127,14 +127,14 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 
 /// Opens up the GAGS editing menu.
 /datum/loadout_item/proc/set_item_color(datum/preference_middleware/loadout/manager, mob/user)
-	if(manager.current_greyscale_menu()) // APHELION EDIT CHANGE - ORIGINAL: if(manager.menu)
+	if(manager.current_greyscale_menu()) // @mod WAS: if(manager.menu)
 		return FALSE
 
-	var/list/loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
-	// APHELION EDIT ADDITION START
+	var/list/loadout = manager.get_current_loadout() // @mod WAS - Multiple loadout presets: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
+	// @mod ADDITION START
 	if(!loadout?[item_path])
 		return FALSE
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	var/list/allowed_configs = list()
 	if(initial(item_path.greyscale_config))
 		allowed_configs += "[initial(item_path.greyscale_config)]"
@@ -164,8 +164,8 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 	if(!istype(open_menu))
 		CRASH("set_slot_greyscale called without a greyscale menu!")
 
-	var/list/loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
-	if(manager.current_greyscale_menu() != open_menu || !loadout?[item_path]) // APHELION EDIT CHANGE - ORIGINAL: if(!loadout?[item_path])
+	var/list/loadout = manager.get_current_loadout() // @mod WAS - Multiple loadout presets: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
+	if(manager.current_greyscale_menu() != open_menu || !loadout?[item_path]) // @mod WAS: if(!loadout?[item_path])
 		return FALSE
 
 	var/list/colors = open_menu.split_colors
@@ -173,12 +173,12 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 		return FALSE
 
 	loadout[item_path][INFO_GREYSCALE] = colors.Join("")
-	manager.save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: manager.preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
+	manager.save_current_loadout(loadout) // @mod WAS - Multiple loadout presets: manager.preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
 	return TRUE // update UI
 
 /// Sets the name of the item.
 /datum/loadout_item/proc/set_name(datum/preference_middleware/loadout/manager, mob/user)
-	var/list/loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
+	var/list/loadout = manager.get_current_loadout() // @mod WAS - Multiple loadout presets: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
 	var/input_name = tgui_input_text(
 		user = user,
 		message = "What name do you want to give the [name]? Leave blank to clear.",
@@ -189,7 +189,7 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 	if(QDELETED(src) || QDELETED(user) || QDELETED(manager) || QDELETED(manager.preferences))
 		return FALSE
 
-	loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: loadout = manager.preferences.read_preference(/datum/preference/loadout) // Make sure no shenanigans happened
+	loadout = manager.get_current_loadout() // @mod WAS - Multiple loadout presets: loadout = manager.preferences.read_preference(/datum/preference/loadout) // Make sure no shenanigans happened
 	if(!loadout?[item_path])
 		return FALSE
 
@@ -198,17 +198,17 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 	else if(input_name == "")
 		loadout[item_path] -= INFO_NAMED
 
-	manager.save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: manager.preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
-	return TRUE // NOVA EDIT - Temp fix to loadout UI issue while waiting on upstream fix - ORIGINAL: return FALSE // no update needed
+	manager.save_current_loadout(loadout) // @mod WAS - Multiple loadout presets: manager.preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
+	return TRUE // @mod WAS - Temp fix to loadout UI issue while waiting on upstream fix: return FALSE // no update needed
 
 /// Used for reskinning an item to an alt skin.
 /datum/loadout_item/proc/set_skin(datum/preference_middleware/loadout/manager, mob/user, params)
 	var/reskin_to = params["skin"] // sanity checking isn't necessary because it's all checked when equipped anyways
-	var/list/loadout = manager.get_current_loadout()// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
+	var/list/loadout = manager.get_current_loadout() // @mod WAS - Multiple loadout presets: var/list/loadout = manager.preferences.read_preference(/datum/preference/loadout)
 	if(!loadout?[item_path])
 		return FALSE
 
-	// APHELION EDIT ADDITION START - Only design changes keep custom colors. The open editor uses the previous style's channels.
+	// @mod ADDITION START - Only design changes keep custom colors. The open editor uses the previous style's channels.
 	if(ispath(reskin_datum, /datum/atom_skin/garment))
 		var/current_style = loadout[item_path][INFO_RESKIN]
 		if(current_style == reskin_to || (!current_style && get_garment_style_type(reskin_to) == item_path))
@@ -217,9 +217,9 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 		var/datum/atom_skin/garment/style = reskin_datum
 		if(!style::preserve_palette)
 			loadout[item_path] -= INFO_GREYSCALE
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	loadout[item_path][INFO_RESKIN] = reskin_to
-	manager.save_current_loadout(loadout)// NOVA EDIT CHANGE - Multiple loadout presets - ORIGINAL: manager.preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
+	manager.save_current_loadout(loadout) // @mod WAS - Multiple loadout presets: manager.preferences.update_preference(GLOB.preference_entries[/datum/preference/loadout], loadout)
 	return TRUE // always update UI
 
 /// When passed an outfit, attempts to select a job-appropriate color from job_greyscale_palettes
@@ -288,33 +288,33 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 		equipped_item.name = trim(item_details[INFO_NAMED], PREVENT_CHARACTER_TRIM_LOSS(MAX_NAME_LEN))
 		ADD_TRAIT(equipped_item, TRAIT_WAS_RENAMED, "Loadout")
 
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 		equipped_item.on_loadout_custom_named()
 	if((loadout_flags & LOADOUT_FLAG_ALLOW_NAMING) && item_details?[INFO_DESCRIBED] && !visuals_only)
 		equipped_item.desc = item_details[INFO_DESCRIBED]
 		ADD_TRAIT(equipped_item, TRAIT_CUSTOM_DESCRIPTION, "Loadout")
 		equipped_item.on_loadout_custom_described()
 
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	if(reskin_datum && item_details?[INFO_RESKIN])
 		var/skin_chosen = item_details[INFO_RESKIN]
-		// var/list/atom_skins = get_atom_skins() // APHELION EDIT REMOVAL
+		// var/list/atom_skins = get_atom_skins() // @mod REMOVAL
 		for(var/datum/atom_skin/skin_path as anything in valid_subtypesof(reskin_datum))
 			if(format_text(skin_path::preview_name) != skin_chosen && format_text(skin_path::new_name) != skin_chosen)
 				continue
-			/* APHELION EDIT REMOVAL START
+			/* // @mod REMOVAL START
 			var/datum/atom_skin/skin_instance = atom_skins[skin_path]
 			skin_instance.apply(equipped_item)
-			*/ // APHELION EDIT REMOVAL END
-			// APHELION EDIT ADDITION START
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START
 			var/datum/component/reskinable_item/menu = equipped_item.get_garment_menu()
 			if(menu)
 				menu.set_skin_by_name(skin_path::preview_name)
 			else
 				var/datum/atom_skin/skin_instance = get_atom_skins()[skin_path]
 				skin_instance.apply(equipped_item)
-				SEND_SIGNAL(equipped_item, COMSIG_OBJ_RESKIN, skin_path::preview_name)
-			// APHELION EDIT ADDITION END
+			// @mod ADDITION END
+				SEND_SIGNAL(equipped_item, COMSIG_OBJ_RESKIN, skin_path::preview_name) // @mod ADDITION - loadout skins skip the reskin component, which sends this
 			if(istype(equipped_item, /obj/item/clothing/accessory))
 				// Snowflake handing for accessories, because we need to update the thing it's attached to instead
 				if(isclothing(equipped_item.loc))
@@ -380,7 +380,7 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 
 	if(required_holiday)
 		displayed_text[FA_ICON_CALENDAR_CHECK] = "Only available: [required_holiday]"
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	if(ckeywhitelist)
 		displayed_text[FA_ICON_HEART] = "CKEY Whitelist: [jointext(ckeywhitelist, ", ")]"
 	if(restricted_roles)
@@ -395,7 +395,7 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 		displayed_text[FA_ICON_HOURGLASS_HALF] = "Veteran-Only"
 	if(donator_only || ckeywhitelist)
 		displayed_text[FA_ICON_COINS] = "Donator-Only"
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 	return displayed_text
 

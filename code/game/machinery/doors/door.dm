@@ -1,5 +1,5 @@
 ///Default wait until doors autoclose
-// #define DOOR_CLOSE_WAIT 60 // NOVA EDIT REMOVAL - Default wait until doors autoclose - moved to code/__DEFINES/~nova_defines/airlock.dm
+// #define DOOR_CLOSE_WAIT 60 // @mod REMOVAL - Default wait until doors autoclose - moved to code/__DEFINES/~nova_defines/airlock.dm
 /// Trait for checking if a mob is currently activating an unrestricted airlock open and thus has pressure pushes blocked
 #define TRAIT_UNRESTRICTED_AIRLOCK_OPENING "trait_unrestricted_airlock_opening"
 
@@ -500,13 +500,10 @@
 			if(glass)
 				playsound(loc, 'sound/effects/glass/glasshit.ogg', 90, TRUE)
 			else if(damage_amount)
-				//playsound(loc, 'sound/items/weapons/smash.ogg', 50, TRUE) // NOVA EDIT REMOVAL
-				//NOVA EDIT ADDITION - CREDITS TO WHITEDREAM(valtos)
-				playsound(src, pick('modular_nova/master_files/sound/effects/metalblock1.wav', 'modular_nova/master_files/sound/effects/metalblock2.wav', \
-									'modular_nova/master_files/sound/effects/metalblock3.wav', 'modular_nova/master_files/sound/effects/metalblock4.wav', \
-									'modular_nova/master_files/sound/effects/metalblock5.wav', 'modular_nova/master_files/sound/effects/metalblock6.wav', \
-									'modular_nova/master_files/sound/effects/metalblock7.wav', 'modular_nova/master_files/sound/effects/metalblock8.wav'), 50, TRUE)
-				//NOVA EDIT END
+				playsound(src, pick('modular/resources/sound/effects/metalblock1.wav', 'modular/resources/sound/effects/metalblock2.wav', \
+									'modular/resources/sound/effects/metalblock3.wav', 'modular/resources/sound/effects/metalblock4.wav', \
+									'modular/resources/sound/effects/metalblock5.wav', 'modular/resources/sound/effects/metalblock6.wav', \
+									'modular/resources/sound/effects/metalblock7.wav', 'modular/resources/sound/effects/metalblock8.wav'), 50, TRUE) // @mod WAS - CREDITS TO WHITEDREAM(valtos): playsound(loc, 'sound/items/weapons/smash.ogg', 50, TRUE)
 			else
 				playsound(src, 'sound/items/weapons/tap.ogg', 50, TRUE)
 		if(BURN)
@@ -609,7 +606,7 @@
 	set_opacity(FALSE)
 	operating = FALSE
 	air_update_turf(TRUE, FALSE)
-	opening_draft(opener) // APHELION EDIT ADDITION - VINDE
+	opening_draft(opener) // @mod ADDITION - VINDE
 	if(autoclose)
 		autoclose_in(DOOR_CLOSE_WAIT)
 	return TRUE
@@ -682,7 +679,7 @@
 			else if(ishuman(future_pancake)) //For humans
 				future_pancake.emote(HAS_TRAIT(future_pancake, TRAIT_SIMIAN) ? "screech" : "scream")
 				future_pancake.apply_damage(DOOR_CRUSH_DAMAGE, BRUTE, BODY_ZONE_CHEST, wound_bonus = door_wounding, attacking_item = src)
-				future_pancake.StaminaKnockdown(2 SECONDS, TRUE, TRUE) // NOVA EDIT CHANGE - AIRLOCKS - ORIGINAL: future_pancake.Paralyze(10 SECONDS)
+				future_pancake.StaminaKnockdown(2 SECONDS, TRUE, TRUE) // @mod WAS - AIRLOCKS: future_pancake.Paralyze(10 SECONDS)
 			else //for simple_animals & borgs
 				future_pancake.apply_damage(DOOR_CRUSH_DAMAGE, BRUTE, BODY_ZONE_CHEST, wound_bonus = door_wounding, attacking_item = src)
 		for(var/obj/vehicle/sealed/mecha/mech in checked_turf) // Your fancy metal won't save you here!
@@ -791,5 +788,5 @@
 		return ..()
 	return ..(0)
 
-//#undef DOOR_CLOSE_WAIT // NOVA EDIT REMOVAL - moved to code/__DEFINES/~nova_defines/airlock.dm
+//#undef DOOR_CLOSE_WAIT // @mod REMOVAL - moved to code/__DEFINES/~nova_defines/airlock.dm
 #undef TRAIT_UNRESTRICTED_AIRLOCK_OPENING

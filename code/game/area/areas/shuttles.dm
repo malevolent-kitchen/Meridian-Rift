@@ -159,7 +159,7 @@
 	name = "Labor Camp Shuttle"
 
 /area/shuttle/supply
-	name = "NLV Consign" //NOVA EDIT CHANGE
+	name = "NLV Consign" // @mod WAS: name = "Supply Shuttle"
 	area_flags = NOTELEPORT
 
 /area/shuttle/escape

@@ -7,6 +7,10 @@
 *.dm text eol=lf
 *.dme text eol=lf
 *.dmf text eol=lf
+# @mod ADDITION START - Keep shell hooks executable on Windows checkouts.
+*.hook text eol=lf
+tools/bootstrap/python text eol=lf
+# @mod ADDITION END
 *.htm text eol=lf
 *.html text eol=lf
 *.js text eol=lf

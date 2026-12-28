@@ -37,9 +37,7 @@
 #define MODE_WHISPER "whisper"
 #define MODE_WHISPER_CRIT "whispercrit"
 
-//NOVA custom verb
-#define MODE_CUSTOM_SAY "custom_say"
-//NOVA custom sayverb end.
+#define MODE_CUSTOM_SAY "custom_say" // @mod ADDITION - Custom say verb
 
 #define MODE_DEPARTMENT "department"
 #define MODE_KEY_DEPARTMENT "h"
@@ -127,7 +125,7 @@
 #define FOLLOW_OR_TURF_LINK(alice, bob, turfy) "<a href=byond://?src=[REF(alice)];follow=[REF(bob)];x=[turfy.x];y=[turfy.y];z=[turfy.z]>(F)</a>"
 
 //Don't set this very much higher then 1024 unless you like inviting people in to dos your server with message spam
-#define MAX_MESSAGE_LEN 2048 //NOVA EDIT CHANGE - ORIGINAL 1024 - I SAID DOUBLE IT!! FUCK THE WARNING!
+#define MAX_MESSAGE_LEN 2048 // @mod WAS - I SAID DOUBLE IT!! FUCK THE WARNING!: #define MAX_MESSAGE_LEN 1024
 #define MAX_NAME_LEN 42
 #define MAX_BROADCAST_LEN 512
 #define MAX_CHARTER_LEN 80

@@ -78,7 +78,7 @@
 		balloon_alert(user, "already deployed!")
 		playsound(src, 'sound/machines/scanner/scanbuzz.ogg', 25, TRUE, SILENCED_SOUND_EXTRARANGE)
 	var/obj/item/overslot = wearer.get_item_by_slot(part.slot_flags)
-	if(isclothing(overslot)) // NOVA EDIT CHANGE - Overslottable everything - ORIGINAL: if(overslot?.item_flags & CAN_BE_OVERSLOT)
+	if(isclothing(overslot)) // @mod WAS - Overslottable everything: if(overslot?.item_flags & CAN_BE_OVERSLOT)
 		if(transfer_part_to_loc(overslot, part, force = TRUE, preserve_suit_storage = can_preserve_suit_storage(part, wearer.s_store)))
 			part_datum.overslotting = overslot
 			RegisterSignal(part, COMSIG_ATOM_EXITED, PROC_REF(on_overslot_exit))

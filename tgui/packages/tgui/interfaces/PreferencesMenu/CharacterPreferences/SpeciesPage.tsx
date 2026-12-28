@@ -1,4 +1,4 @@
-// APHELION EDIT REMOVAL START - Species page: replaced by ./SpeciesRegistry. The old page stays here, commented out line by line, so upstream changes to it still show up in merges.
+// @mod REMOVAL START - Species page: replaced by ./SpeciesRegistry. The old page stays here, commented out line by line, so upstream changes to it still show up in merges.
 // import { useBackend } from 'tgui/backend';
 // import {
 //   BlockQuote,
@@ -109,24 +109,15 @@
 //         </Box>
 //       }
 //     >
-//       {/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
 //       <Stack ml={2}>
-//       // APHELION EDIT REMOVAL END */}
-//       {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
-//       <Stack
-//         className="PreferencesMenu__SpeciesDietGroup"
-//         align="center"
-//         g={0.5}
-//       >
-//       {/* APHELION EDIT ADDITION END */}
 //         {food.map((food) => {
 //           return (
 //             FOOD_ICONS[food] && (
-//               <Stack.Item key={food}> {/* APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: <Stack.Item> */}
+//               <Stack.Item>
 //                 <Icon
 //                   className={className}
 //                   size={1.4}
-//                   // key={food} // APHELION EDIT REMOVAL - MERIDIAN_UI
+//                   key={food}
 //                   name={FOOD_ICONS[food]}
 //                 />
 //               </Stack.Item>
@@ -151,7 +142,7 @@
 //   const { liked_food, disliked_food, toxic_food } = diet;
 //
 //   return (
-//     <Stack className="PreferencesMenu__SpeciesDiet" align="center" g={0.5}> {/* APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: <Stack> */}
+//     <Stack>
 //       <Stack.Item>
 //         <FoodList
 //           food={liked_food}
@@ -187,7 +178,7 @@
 //   perk: Perk;
 // };
 //
-// export function SpeciesPerk(props: SpeciesPerkProps) { // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: function SpeciesPerk(props: SpeciesPerkProps) {
+// function SpeciesPerk(props: SpeciesPerkProps) {
 //   const { className, perk } = props;
 //
 //   return (
@@ -201,7 +192,6 @@
 //         </Box>
 //       }
 //     >
-//       {/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
 //       <Box className={className} width="32px" height="32px">
 //         <Icon
 //           name={perk.ui_icon}
@@ -215,16 +205,6 @@
 //           }}
 //         />
 //       </Box>
-//       // APHELION EDIT REMOVAL END */}
-//       {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
-//       <Box
-//         className={classes(['PreferencesMenu__SpeciesPerk', className])}
-//         width="32px"
-//         height="32px"
-//       >
-//         <Icon name={perk.ui_icon} size={1.5} />
-//       </Box>
-//       {/* APHELION EDIT ADDITION END */}
 //     </Tooltip>
 //   );
 // }
@@ -309,68 +289,28 @@
 //       <Stack.Item grow>
 //         <Stack fill>
 //           <Stack.Item>
-//             {/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
 //             <Box height="calc(100vh - 170px)" overflowY="auto" pr={3}>
-//             // APHELION EDIT REMOVAL END */}
-//             {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
-//             <Box
-//               className="PreferencesMenu__SpeciesList"
-//               height="calc(100vh - 170px)"
-//               overflowY="auto"
-//               pr={3}
-//             >
-//             {/* APHELION EDIT ADDITION END */}
 //               {species.map(([speciesKey, species]) => {
-//                 // NOVA EDIT START - Nova star-only species
-//                 let speciesPage = (
+//                 return (
 //                   <Button
-//                     className="PreferencesMenu__SpeciesButton" // APHELION EDIT ADDITION
 //                     key={speciesKey}
-//                     onClick={() => {
-//                       if (
-//                         data.nova_star_restrictions &&
-//                         species.nova_stars_only &&
-//                         !data.is_nova_star
-//                       ) {
-//                         return;
-//                       }
-//                       setSpecies(speciesKey);
-//                     }}
+//                     onClick={() => setSpecies(speciesKey)}
 //                     selected={
 //                       data.character_preferences.misc.species === speciesKey
 //                     }
 //                     tooltip={species.name}
 //                     style={{
 //                       display: 'block',
-//                       height: '66px', // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: height: '64px',
-//                       width: '66px', // APHELION EDIT CHANGE - MERIDIAN_UI - ORIGINAL: width: '64px',
+//                       height: '64px',
+//                       width: '64px',
 //                     }}
 //                   >
-//                     {/* // APHELION EDIT REMOVAL START - MERIDIAN_UI
 //                     <Box
 //                       className={classes(['species64x64', species.icon])}
 //                       ml={-1}
 //                     />
-//                     // APHELION EDIT REMOVAL END */}
-//                     {/* APHELION EDIT ADDITION START - MERIDIAN_UI */}
-//                     <Box className={classes(['species64x64', species.icon])} />
-//                     {/* APHELION EDIT ADDITION END */}
 //                   </Button>
 //                 );
-//                 if (
-//                   data.nova_star_restrictions &&
-//                   species.nova_stars_only &&
-//                   !data.is_nova_star
-//                 ) {
-//                   const tooltipContent =
-//                     species.name +
-//                     ' - You need to be a Nova star to select this race, apply today!';
-//                   speciesPage = (
-//                     <Tooltip content={tooltipContent}>{speciesPage}</Tooltip>
-//                   );
-//                 }
-//                 return speciesPage;
-//                 // NOVA EDIT END
 //               })}
 //             </Box>
 //           </Stack.Item>
@@ -390,9 +330,7 @@
 //                         )
 //                       }
 //                     >
-//                       {/* NOVA EDIT CHANGE START - Adds maxHeight, scrollable*/}
-//                       <Section title="Description" maxHeight="14vh" scrollable>
-//                         {/* NOVA EDIT CHANGE END */}
+//                       <Section title="Description">
 //                         {currentSpecies.desc}
 //                       </Section>
 //
@@ -403,31 +341,17 @@
 //                   </Stack.Item>
 //
 //                   <Stack.Item width="30%">
-//                     {/* APHELION EDIT REMOVAL START - species preview geometry
 //                     <CharacterPreview
 //                       id={data.character_preview_view}
 //                       height="100%"
 //                     />
-//                     APHELION EDIT REMOVAL END */}
-//                     {/* APHELION EDIT ADDITION START - species preview geometry */}
-//                     <CharacterPreview
-//                       className="PreferencesMenu__SpeciesPreview"
-//                       id={data.character_preview_view}
-//                       width="100%"
-//                       height="auto"
-//                     />
-//                     {/* APHELION EDIT ADDITION END */}
 //                   </Stack.Item>
 //                 </Stack>
 //               </Box>
 //
 //               <Box mt={1}>
 //                 <Section title="Lore">
-//                   <BlockQuote /* NOVA EDIT START - scrollable lore */
-//                     overflowY="auto"
-//                     maxHeight="45vh"
-//                     mr={-1} /* NOVA EDIT END */
-//                   >
+//                   <BlockQuote>
 //                     {currentSpecies.lore.map((text, index) => (
 //                       <Box key={index} maxWidth="100%">
 //                         {text}
@@ -467,5 +391,10 @@
 //     />
 //   );
 // }
-// APHELION EDIT REMOVAL END
-export {}; // APHELION EDIT ADDITION - Keeps this commented-out file a module under isolatedModules.
+// @mod REMOVAL END
+// @mod ADDITION START - Keeps this commented-out file a module under isolatedModules.
+// The retired Nova page restricted Nova star-only species and made the description
+// and lore scrollable (maxHeight 14vh and 45vh). MERIDIAN_UI styled the diet, perk
+// and species list, used 66px buttons and set the preview to 100% width and auto height.
+export {};
+// @mod ADDITION END

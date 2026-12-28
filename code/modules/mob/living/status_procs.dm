@@ -391,7 +391,7 @@
 		return S.duration
 	return 0
 
-/mob/living/proc/Sleeping(amount, is_voluntary = FALSE) //Can't go below remaining duration // NOVA EDIT: Enhanced sleep - ORIGINAL: /mob/living/proc/SetSleeping(amount) //Can't go below remaining duration
+/mob/living/proc/Sleeping(amount, is_voluntary = FALSE) //Can't go below remaining duration // @mod WAS - Enhanced sleep: /mob/living/proc/Sleeping(amount) //Can't go below remaining duration
 	if(SEND_SIGNAL(src, COMSIG_LIVING_STATUS_SLEEP, amount) & COMPONENT_NO_STUN)
 		return
 	if(HAS_TRAIT(src, TRAIT_GODMODE))
@@ -399,8 +399,8 @@
 	var/datum/status_effect/incapacitating/sleeping/S = IsSleeping()
 	if(S)
 		S.duration = max(amount, S.duration)
-	else if(amount > 0 || amount == STATUS_EFFECT_PERMANENT) // NOVA EDIT CHANGE: Enhanced sleep - ORIGINAL: else if(amount > 0)
-		S = apply_status_effect(/datum/status_effect/incapacitating/sleeping, amount, is_voluntary) // NOVA EDIT CHANGE - voluntary arg - Original: S = apply_status_effect(/datum/status_effect/incapacitating/sleeping, amount)
+	else if(amount > 0 || amount == STATUS_EFFECT_PERMANENT) // @mod WAS - Enhanced sleep: else if(amount > 0)
+		S = apply_status_effect(/datum/status_effect/incapacitating/sleeping, amount, is_voluntary) // @mod WAS - voluntary arg: S = apply_status_effect(/datum/status_effect/incapacitating/sleeping, amount)
 	return S
 
 /mob/living/proc/SetSleeping(amount)
@@ -436,12 +436,15 @@
 	AdjustStun(-6 SECONDS)
 	AdjustKnockdown(-6 SECONDS)
 	AdjustUnconscious(-6 SECONDS)
-	// NOVA EDIT BEGIN: Enhanced sleep - ORIGINAL: AdjustSleeping(-100)
+	/* // @mod REMOVAL START
+	AdjustSleeping(-10 SECONDS)
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Enhanced sleep
 	// Disables shaking awake if the mob used the sleep verb
 	var/datum/status_effect/incapacitating/sleeping/sleep_effect = IsSleeping()
 	if(sleep_effect && !sleep_effect.voluntary)
 		AdjustSleeping(-10 SECONDS)
-	// NOVA EDIT END
+	// @mod ADDITION END
 	AdjustParalyzed(-6 SECONDS)
 	AdjustImmobilized(-6 SECONDS)
 
@@ -509,14 +512,14 @@
  */
 /mob/living/proc/get_quirk_string(medical = FALSE, category = CAT_QUIRK_ALL, from_scan = FALSE)
 	var/list/dat = list()
-	// NOVA EDIT ADDITION START
+	// @mod ADDITION START
 	// The health analyzer will first check if the target is a changeling, and if they are, load the quirks of the person they're disguising as.
 	var/target_quirks = quirks
 	var/datum/antagonist/changeling/target_changeling = mind?.has_antag_datum(/datum/antagonist/changeling)
 	if(target_changeling)
 		target_quirks = target_changeling.current_profile.quirks
-	// NOVA EDIT ADDITION END
-	for(var/datum/quirk/candidate as anything in target_quirks) // NOVA EDIT CHANGE - ORIGINAL : for(var/datum/quirk/candidate as anything in quirks)
+	// @mod ADDITION END
+	for(var/datum/quirk/candidate as anything in target_quirks) // @mod WAS: for(var/datum/quirk/candidate as anything in quirks)
 		if(from_scan && (candidate.quirk_flags & QUIRK_HIDE_FROM_SCAN))
 			continue
 		if(medical && (candidate.quirk_flags & QUIRK_NO_RECORD))

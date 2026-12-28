@@ -99,7 +99,7 @@
 	var/paper_to_add = get_paper_overlay()
 	if(paper_to_add)
 		. += paper_to_add
-	if(!integrated_pen && pen) // NOVA EDIT - CARGO BORGS - ORIGINAL: if(pen)
+	if(!integrated_pen && pen) // @mod WAS - CARGO BORGS: if(pen)
 		. += "clipboard_pen"
 	. += "clipboard_over"
 

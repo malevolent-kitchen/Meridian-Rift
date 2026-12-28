@@ -197,5 +197,5 @@
 	. = ..()
 	if(trailer && .)
 		var/dir_to_move = get_dir(trailer.loc, old_loc)
-		trailer.glide_size = glide_size //NOVA EDIT: Carts
+		trailer.glide_size = glide_size // @mod ADDITION - Carts
 		step(trailer, dir_to_move)

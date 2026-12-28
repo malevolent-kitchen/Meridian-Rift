@@ -217,11 +217,11 @@
 	<label class='inputlabel checkbox'>Applies to Admins
 	<input type='checkbox' id='applyadmins' name='applyadmins' value='1'[applies_to_admins ? " checked": ""]>
 	<div class='inputbox'></div></label>
-	<!-- NOVA EDIT ADDITION BEGIN - SSYMPHONY -->
+	<!-- @mod ADDITION START - SSYMPHONY -->
 	[SSsymphony.enabled ? "<label class='inputlabel checkbox'>Community ban (all servers)\
 	<input type='checkbox' id='symphonycommunity' name='symphonycommunity' value='1'[edit_id ? " disabled" : " checked"]>\
 	<div class='inputbox'></div></label>" : ""]
-	<!-- NOVA EDIT ADDITION END -->
+	<!-- @mod ADDITION END -->
 	<input type='submit' value='Submit'>
 	<br>
 	<div class='row'>
@@ -409,12 +409,12 @@
 				ROLE_TRAITOR,
 				ROLE_VOIDWALKER,
 				ROLE_WIZARD,
-				// NOVA EDIT ADDITION START
+				// @mod ADDITION START
 				ROLE_BORER,
 				ROLE_ASSAULT_OPERATIVE,
-				// NOVA EDIT ADDITION END
+				// @mod ADDITION END
 			),
-			// NOVA EDIT ADDITION START - EXTRA_BANS
+			// @mod ADDITION START - EXTRA_BANS
 			"Nova Ban Options" = list(
 				BAN_PACIFICATION,
 				BAN_DONOTREVIVE,
@@ -428,7 +428,7 @@
 				BAN_LOOC,
 				BAN_ADMIN_NOTIFY,
 			),
-			// NOVA EDIT ADDITION END - EXTRA_BANS
+			// @mod ADDITION END - EXTRA_BANS
 		)
 		for(var/department in long_job_lists)
 			output += "<div class='column'><label class='rolegroup long [ckey(department)]'><input type='checkbox' name='[department]' class='hidden' onClick='header_click_all_checkboxes(this)'>[department]</label><div class='content'>"
@@ -462,7 +462,7 @@
 	var/player_cid
 	var/use_last_connection = FALSE
 	var/applies_to_admins = FALSE
-	var/community_ban = FALSE // NOVA EDIT ADDITION - SSYMPHONY
+	var/community_ban = FALSE // @mod ADDITION - SSYMPHONY
 	var/duration
 	var/interval
 	var/severity
@@ -503,10 +503,10 @@
 		error_state += "Use last connection was ticked, but neither IP nor CID was."
 	if(href_list["applyadmins"])
 		applies_to_admins = TRUE
-	// NOVA EDIT ADDITION BEGIN - SSYMPHONY
+	// @mod ADDITION START - SSYMPHONY
 	if(href_list["symphonycommunity"])
 		community_ban = TRUE
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	switch(href_list["radioduration"])
 		if("permanent")
 			duration = null
@@ -573,9 +573,9 @@
 	if(edit_id)
 		edit_ban(edit_id, player_key, ip_check, player_ip, cid_check, player_cid, use_last_connection, applies_to_admins, duration, interval, reason, mirror_edit, old_key, old_ip, old_cid, old_applies, page, admin_key, changes, roles_to_ban[1] == "Server")
 	else
-		create_ban(player_key, ip_check, player_ip, cid_check, player_cid, use_last_connection, applies_to_admins, duration, interval, severity, reason, roles_to_ban, community_ban) // NOVA EDIT CHANGE - SSYMPHONY - original: create_ban(player_key, ip_check, player_ip, cid_check, player_cid, use_last_connection, applies_to_admins, duration, interval, severity, reason, roles_to_ban)
+		create_ban(player_key, ip_check, player_ip, cid_check, player_cid, use_last_connection, applies_to_admins, duration, interval, severity, reason, roles_to_ban, community_ban) // @mod WAS - SSYMPHONY: create_ban(player_key, ip_check, player_ip, cid_check, player_cid, use_last_connection, applies_to_admins, duration, interval, severity, reason, roles_to_ban)
 
-/datum/admins/proc/create_ban(player_key, ip_check, player_ip, cid_check, player_cid, use_last_connection, applies_to_admins, duration, interval, severity, reason, list/roles_to_ban, community_ban = FALSE) // NOVA EDIT CHANGE - SSYMPHONY - original: /datum/admins/proc/create_ban(player_key, ip_check, player_ip, cid_check, player_cid, use_last_connection, applies_to_admins, duration, interval, severity, reason, list/roles_to_ban)
+/datum/admins/proc/create_ban(player_key, ip_check, player_ip, cid_check, player_cid, use_last_connection, applies_to_admins, duration, interval, severity, reason, list/roles_to_ban, community_ban = FALSE) // @mod WAS - SSYMPHONY: /datum/admins/proc/create_ban(player_key, ip_check, player_ip, cid_check, player_cid, use_last_connection, applies_to_admins, duration, interval, severity, reason, list/roles_to_ban)
 	if(!check_rights(R_BAN))
 		return
 	if(!SSdbcore.Connect())
@@ -657,11 +657,11 @@
 		))
 	if(!SSdbcore.MassInsert(format_table_name("ban"), sql_ban, warn = TRUE, special_columns = special_columns))
 		return
-	// NOVA EDIT ADDITION BEGIN - SSYMPHONY
+	// @mod ADDITION START - SSYMPHONY
 	// Say so if it didn't take - our ban stands, the rest never hear.
 	if(community_ban && !symphony_request_community_ban(player_ckey, roles_to_ban, reason, duration, interval, admin_ckey))
 		to_chat(usr, span_boldwarning("The community-wide ban was NOT recorded. This server's ban still applies."))
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 	var/target = ban_target_string(player_key, player_ip, player_cid)
 	var/msg = "has created a [isnull(duration) ? "permanent" : "temporary [time_message]"] [applies_to_admins ? "admin " : ""][is_server_ban ? "server ban" : "role ban from [roles_to_ban.len] roles"] for [target]."
 	log_admin_private("[kn] [msg][is_server_ban ? "" : " Roles: [roles_to_ban.Join(", ")]"] Reason: [reason]")
@@ -675,14 +675,14 @@
 	var/other_ban_notification = span_boldannounce("Another player sharing your IP or CID has been banned by [usr.client.key] from [is_server_ban ? "the server" : " Roles: [roles_to_ban.Join(", ")]"].\nReason: [reason]</span><br>[span_danger("This ban is [isnull(duration) ? "permanent." : "temporary, it will be removed in [time_message]."] The round ID is [GLOB.round_id].")]")
 
 	notify_all_banned_players(player_ckey, player_ip, player_cid, player_ban_notification, other_ban_notification, is_server_ban, applies_to_admins)
-	// NOVA EDIT ADDITION BEGIN - EXTRA_BANS
+	// @mod ADDITION START - EXTRA_BANS
 	if(BAN_PACIFICATION in roles_to_ban)
 		var/client/C = GLOB.directory[player_ckey]
 		if(ismob(C.mob))
 			ADD_TRAIT(C.mob, TRAIT_PACIFISM, ROUNDSTART_TRAIT)
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
-	var/datum/admin_help/linked_ahelp_ticket = admin_ticket_log(player_ckey, "[kna] [msg]", FALSE) // NOVA EDIT --  Player ticket viewing - original: var/datum/admin_help/linked_ahelp_ticket = admin_ticket_log(player_ckey, "[kna] [msg]")
+	var/datum/admin_help/linked_ahelp_ticket = admin_ticket_log(player_ckey, "[kna] [msg]", FALSE) // @mod WAS - Player ticket viewing: var/datum/admin_help/linked_ahelp_ticket = admin_ticket_log(player_ckey, "[kna] [msg]")
 
 	if(is_server_ban && linked_ahelp_ticket)
 		linked_ahelp_ticket.Resolve()
@@ -1116,17 +1116,16 @@
  * * kick_banned_players - TRUE if we want to kick affected players, FALSE otherwise. This should generally only be TRUE for server bans.
  * * applies_to_admins - TRUE if this ban applies to admins and we may need to kick them, FALSE otherwise.
  */
-// NOVA EDIT CHANGE - shared with Symphony world topics, which have no admin holder.
-/proc/notify_all_banned_players(banned_player_ckey, banned_player_ip, banned_player_cid, banned_player_message, banned_other_message, kick_banned_players, applies_to_admins)
+/proc/notify_all_banned_players(banned_player_ckey, banned_player_ip, banned_player_cid, banned_player_message, banned_other_message, kick_banned_players, applies_to_admins) // @mod WAS - shared with Symphony world topics, which have no admin holder.: /datum/admins/proc/notify_all_banned_players(banned_player_ckey, banned_player_ip, banned_player_cid, banned_player_message, banned_other_message, kick_banned_players, applies_to_admins)
 	var/client/player_client = GLOB.directory[banned_player_ckey]
 
 	var/appeal_url = "No ban appeal url set!"
-	appeal_url = CONFIG_GET(string/banappeals) || appeal_url
+	appeal_url = CONFIG_GET(string/banappeals) || appeal_url // @mod WAS: appeal_url = CONFIG_GET(string/banappeals)
 
 	var/is_admin = FALSE
 	if(player_client)
 		build_ban_cache(player_client)
-	if(!QDELETED(player_client))
+	if(!QDELETED(player_client)) // @mod ADDITION
 		to_chat(player_client, span_boldannounce("[banned_player_message]<br><span class='danger'>To appeal this ban go to [appeal_url]"), confidential = TRUE)
 		if(GLOB.admin_datums[player_client.ckey] || GLOB.deadmins[player_client.ckey])
 			is_admin = TRUE
@@ -1134,17 +1133,18 @@
 			qdel(player_client)
 
 	for(var/client/other_player_client in GLOB.clients - player_client)
-		if((banned_player_ip && other_player_client.address == banned_player_ip) || (banned_player_cid && other_player_client.computer_id == banned_player_cid))
+		if((banned_player_ip && other_player_client.address == banned_player_ip) || (banned_player_cid && other_player_client.computer_id == banned_player_cid)) // @mod WAS: if(other_player_client.address == banned_player_ip || other_player_client.computer_id == banned_player_cid)
 			build_ban_cache(other_player_client)
+			// @mod ADDITION START
 			if(QDELETED(other_player_client))
 				continue
+			// @mod ADDITION END
 			to_chat(other_player_client, span_boldannounce("[banned_other_message]<br><span class='danger'>To appeal this ban go to [appeal_url]"), confidential = TRUE)
-			is_admin = FALSE
+			is_admin = FALSE // @mod ADDITION
 			if(GLOB.admin_datums[other_player_client.ckey] || GLOB.deadmins[other_player_client.ckey])
 				is_admin = TRUE
 			if(kick_banned_players && (!is_admin || (is_admin && applies_to_admins)))
 				qdel(other_player_client)
-// NOVA EDIT END
 
 #undef MAX_ADMINBANS_PER_ADMIN
 #undef MAX_ADMINBANS_PER_HEADMIN

@@ -1,6 +1,6 @@
 
 /mob/living/proc/run_armor_check(def_zone = null, attack_flag = MELEE, absorb_text = null, soften_text = null, armour_penetration, penetrated_text, silent=FALSE, weak_against_armour = FALSE)
-	SEND_SIGNAL(src, COMSIG_MOB_RUN_ARMOR) //NOVA EDIT ADDITION
+	SEND_SIGNAL(src, COMSIG_MOB_RUN_ARMOR) // @mod ADDITION
 
 	var/our_armor = getarmor(def_zone, attack_flag)
 
@@ -267,7 +267,7 @@
 	combat_mode = new_mode
 	SEND_SIGNAL(src, COMSIG_COMBAT_MODE_TOGGLED)
 	hud_used?.screen_objects[HUD_MOB_INTENTS]?.update_appearance()
-	face_mouse = (client?.prefs?.read_preference(/datum/preference/toggle/face_cursor_combat_mode) && combat_mode) ? TRUE : FALSE // NOVA EDIT ADDITION
+	face_mouse = (client?.prefs?.read_preference(/datum/preference/toggle/face_cursor_combat_mode) && combat_mode) ? TRUE : FALSE // @mod ADDITION
 	if(silent || !client?.prefs.read_preference(/datum/preference/toggle/sound_combatmode))
 		return
 	if(combat_mode)
@@ -392,7 +392,7 @@
 /**
  * Called when this mob is grabbed by another mob.
  */
-/mob/living/proc/grabbedby(mob/living/user, supress_message = FALSE, grabbed_part) // NOVA EDIT CHANGE - ORIGINAL: /mob/living/proc/grabbedby(mob/living/user, supress_message = FALSE)
+/mob/living/proc/grabbedby(mob/living/user, supress_message = FALSE, grabbed_part) // @mod WAS: /mob/living/proc/grabbedby(mob/living/user, supress_message = FALSE)
 	if(user == src || anchored || !isturf(user.loc))
 		return FALSE
 
@@ -676,7 +676,7 @@
 		return FALSE
 	if(shock_damage < 1)
 		return FALSE
-	SEND_SIGNAL(src, COMSIG_LIVING_ELECTROCUTED, shock_damage, source, siemens_coeff, flags) // APHELION EDIT ADDITION - SYNTH_WOUNDS
+	SEND_SIGNAL(src, COMSIG_LIVING_ELECTROCUTED, shock_damage, source, siemens_coeff, flags) // @mod ADDITION - SYNTH_WOUNDS
 	if(!(flags & SHOCK_ILLUSION))
 		adjust_fire_loss(shock_damage)
 		if(get_fire_loss() > 100)

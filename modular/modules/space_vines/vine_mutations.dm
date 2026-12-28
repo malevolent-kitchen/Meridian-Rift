@@ -1,0 +1,111 @@
+// Flesh mending
+#define MUTATION_HEAL_AMOUNT_CROSS 1
+#define MUTATION_HEAL_AMOUNT_EAT 5
+
+// Heals crossing or eating mobs
+/datum/spacevine_mutation/flesh_mending
+	name = "Flesh mending"
+	hue = "#470566"
+	severity = SEVERITY_TRIVIAL
+	quality = POSITIVE
+
+/datum/spacevine_mutation/flesh_mending/on_cross(obj/structure/spacevine/vine_object, mob/crosser)
+	if(!isliving(crosser))
+		return
+
+	var/mob/living/living_crosser = crosser
+	var/need_mob_update
+	need_mob_update += living_crosser.adjust_brute_loss(-MUTATION_HEAL_AMOUNT_CROSS, updating_health = FALSE)
+	need_mob_update += living_crosser.adjust_fire_loss(-MUTATION_HEAL_AMOUNT_CROSS, updating_health = FALSE)
+	need_mob_update += living_crosser.adjust_tox_loss(-MUTATION_HEAL_AMOUNT_CROSS, updating_health = FALSE)
+	if(need_mob_update)
+		living_crosser.updatehealth()
+
+/datum/spacevine_mutation/flesh_mending/on_eat(obj/structure/spacevine/vine_object, mob/living/eater)
+	if(!isliving(eater))
+		return
+
+	var/mob/living/living_eater = eater
+	var/need_mob_update
+	need_mob_update += living_eater.adjust_brute_loss(-MUTATION_HEAL_AMOUNT_EAT, updating_health = FALSE)
+	need_mob_update += living_eater.adjust_fire_loss(-MUTATION_HEAL_AMOUNT_EAT, updating_health = FALSE)
+	need_mob_update += living_eater.adjust_tox_loss(-MUTATION_HEAL_AMOUNT_EAT, updating_health = FALSE)
+	if(need_mob_update)
+		living_eater.updatehealth()
+
+// Will prevent the vine from opening doors
+/datum/spacevine_mutation/domesticated
+	name = "Domesticated"
+	hue = "#a9adb1"
+	severity = SEVERITY_TRIVIAL
+	quality = POSITIVE
+
+/datum/spacevine_mutation/domesticated/on_spread(obj/structure/spacevine/vine_object, turf/target)
+	vine_object.layer = LOW_FLOOR_LAYER
+	vine_object.plane = FLOOR_PLANE
+
+
+// Spawns kudzu flooring on spacetiles
+/datum/spacevine_mutation/breach_fixing
+	name = "Breach fixing"
+	hue = "#43a1ff"
+	severity = SEVERITY_MAJOR
+	quality = POSITIVE
+
+/datum/spacevine_mutation/breach_fixing/on_spread(obj/structure/spacevine/vine_object, turf/grown_turf)
+	for(var/turf/open/space/space_turf in range(1, grown_turf))
+		var/range_check = FALSE
+		for(var/turf/locking_turf in range(2, space_turf))
+			if(!istype(get_area(locking_turf), /area/space))
+				range_check = TRUE
+
+		if(!range_check)
+			continue
+
+		space_turf.ChangeTurf(/turf/open/floor/plating/kudzu)
+		space_turf.color = hue
+
+/turf/open/floor/plating/kudzu
+	name = "vine flooring"
+	icon = 'modular/resources/icons/turf/floors/floor.dmi'
+	icon_state = "vinefloor"
+
+/turf/open/floor/plating/kudzu/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	if(istype(tool, /obj/item/scythe) || istype(tool, /obj/item/wirecutters))
+		to_chat(user, span_notice("You cull [src]."))
+		playsound(src, 'sound/items/weapons/bladeslice.ogg', 75, TRUE)
+		ScrapeAway(flags = CHANGETURF_INHERIT_AIR)
+		return ITEM_INTERACT_SUCCESS
+	return ..()
+
+// Turns CO2 into oxygen
+/datum/spacevine_mutation/carbon_recycling
+	name = "Carbon recycling"
+	hue = "#008a50"
+	severity = SEVERITY_TRIVIAL
+	quality = POSITIVE
+
+/datum/spacevine_mutation/carbon_recycling/process_mutation(obj/structure/spacevine/vine_object)
+	var/turf/open/floor/current_turf = vine_object.loc
+	if(!istype(current_turf))
+		return
+
+	var/available_co2 = current_turf.air?.moles[/datum/gas/carbon_dioxide]
+	if(!available_co2)
+		return
+
+	var/moles_to_replace = min(available_co2, GAS_MUTATION_REMOVAL_MULTIPLIER * vine_object.growth_stage)
+	if(moles_to_replace <= 0)
+		return
+
+	current_turf.air.set_gas(/datum/gas/carbon_dioxide, available_co2 - moles_to_replace)
+	// Merge oxygen at 296 K without caching a gas string for every fractional amount.
+	var/datum/gas_mixture/oxygen = new
+	oxygen.temperature = 296
+	oxygen.moles[/datum/gas/oxygen] = moles_to_replace
+	current_turf.air.merge(oxygen)
+	current_turf.archive()
+	SSair.add_to_active(current_turf)
+
+#undef MUTATION_HEAL_AMOUNT_CROSS
+#undef MUTATION_HEAL_AMOUNT_EAT

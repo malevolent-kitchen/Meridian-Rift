@@ -137,7 +137,7 @@
 
 /obj/structure/window/singularity_pull(atom/singularity, current_size)
 	..()
-	if(anchored && current_size >= STAGE_FIVE) //NOVA EDIT CHANGE
+	if(anchored && current_size >= STAGE_FIVE) // @mod WAS: if(anchored && current_size >= STAGE_TWO)
 		set_anchored(FALSE)
 	if(current_size >= STAGE_FIVE)
 		deconstruct(FALSE)
@@ -571,8 +571,8 @@
 			continue
 
 		defenestrated.apply_damage(pick(4, 8), BRUTE, part, blocked = min(ARMOR_MAX_BLOCK, defenestrated.getarmor(part, MELEE)), sharpness = SHARP_POINTY, wound_bonus = 4, exposed_wound_bonus = 8, attacking_item = (shards.len ? shards[1] : "glass"))
-		var/obj/item/shard/top_shard = shards.len ? shards[1] : null // APHELION EDIT ADDITION - The proc optimizer can't follow calls on shards[1]
-		if(prob(25 * shards.len) && top_shard.force_embed(defenestrated, part)) // APHELION EDIT CHANGE - ORIGINAL: if(prob(25 * shards.len) && shards[1].force_embed(defenestrated, part))
+		var/obj/item/shard/top_shard = shards.len ? shards[1] : null // @mod ADDITION - The proc optimizer can't follow calls on shards[1]
+		if(prob(25 * shards.len) && top_shard.force_embed(defenestrated, part)) // @mod WAS: if(prob(25 * shards.len) && shards[1].force_embed(defenestrated, part))
 			shards -= shards[1]
 
 	if(grille)
@@ -864,7 +864,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/window/reinforced/tinted/frosted/spaw
 /obj/structure/window/fulltile
 	name = "full tile window"
 	desc = "A full tile window."
-	icon = 'icons/obj/smooth_structures/window.dmi' //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+	icon = 'icons/obj/smooth_structures/window.dmi' // ICON OVERRIDDEN IN AESTHETICS MODULE
 	icon_state = "window-0"
 	base_icon_state = "window"
 	max_integrity = 100
@@ -884,7 +884,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/window/reinforced/tinted/frosted/spaw
 	anchored = FALSE
 
 /obj/structure/window/plasma/fulltile
-	icon = 'icons/obj/smooth_structures/plasma_window.dmi' //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+	icon = 'icons/obj/smooth_structures/plasma_window.dmi' // ICON OVERRIDDEN IN AESTHETICS MODULE
 	icon_state = "plasma_window-0"
 	base_icon_state = "plasma_window"
 	max_integrity = 400
@@ -899,7 +899,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/window/reinforced/tinted/frosted/spaw
 	anchored = FALSE
 
 /obj/structure/window/reinforced/plasma/fulltile
-	icon = 'icons/obj/smooth_structures/rplasma_window.dmi' //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+	icon = 'icons/obj/smooth_structures/rplasma_window.dmi' // ICON OVERRIDDEN IN AESTHETICS MODULE
 	icon_state = "rplasma_window-0"
 	base_icon_state = "rplasma_window"
 	state = RWINDOW_SECURE
@@ -918,7 +918,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/window/reinforced/tinted/frosted/spaw
 /obj/structure/window/reinforced/fulltile
 	name = "full tile reinforced window"
 	desc = "A full tile window that is reinforced with metal rods."
-	icon = 'icons/obj/smooth_structures/reinforced_window.dmi' //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+	icon = 'icons/obj/smooth_structures/reinforced_window.dmi' // ICON OVERRIDDEN IN AESTHETICS MODULE
 	icon_state = "reinforced_window-0"
 	base_icon_state = "reinforced_window"
 	max_integrity = 150
@@ -940,7 +940,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/window/reinforced/tinted/frosted/spaw
 	state = WINDOW_OUT_OF_FRAME
 
 /obj/structure/window/reinforced/tinted/fulltile
-	icon = 'icons/obj/smooth_structures/tinted_window.dmi' //NOVA EDIT - ICON OVERRIDDEN IN AESTHETICS MODULE
+	icon = 'icons/obj/smooth_structures/tinted_window.dmi' // ICON OVERRIDDEN IN AESTHETICS MODULE
 	icon_state = "tinted_window-0"
 	base_icon_state = "tinted_window"
 	fulltile = TRUE

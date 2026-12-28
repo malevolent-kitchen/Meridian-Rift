@@ -90,7 +90,7 @@
 		/datum/language/draconic,
 		/datum/language/codespeak,
 		/datum/language/monkey,
-		/datum/language/kobold, // Nova Edit Addition: KOBORS
+		/datum/language/kobold, // @mod ADDITION - KOBORS
 		/datum/language/narsie,
 		/datum/language/beachbum,
 		/datum/language/aphasia,
@@ -194,7 +194,7 @@
 	say_mod = "hisses"
 	taste_sensitivity = 10 // combined nose + tongue, extra sensitive
 	modifies_speech = TRUE
-	languages_native = list(/datum/language/draconic, /datum/language/ashtongue) //NOVA EDIT: Ashtongue for Ashwalkers
+	languages_native = list(/datum/language/draconic, /datum/language/ashtongue) // @mod WAS - Ashtongue for Ashwalkers: languages_native = list(/datum/language/draconic)
 	liked_foodtypes = GORE | MEAT | SEAFOOD | NUTS | BUGS
 	disliked_foodtypes = GRAIN | DAIRY | CLOTH | GROSS
 	voice_filter = @{"[0:a] asplit [out0][out2]; [out0] asetrate=%SAMPLE_RATE%*0.9,aresample=%SAMPLE_RATE%,atempo=1/0.9,aformat=channel_layouts=mono,volume=0.2 [p0]; [out2] asetrate=%SAMPLE_RATE%*1.1,aresample=%SAMPLE_RATE%,atempo=1/1.1,aformat=channel_layouts=mono,volume=0.2[p2]; [p0][0][p2] amix=inputs=3"}
@@ -203,7 +203,7 @@
 			'sound/mobs/humanoids/lizard/lizard_scream_1.ogg',
 			'sound/mobs/humanoids/lizard/lizard_scream_2.ogg',
 			'sound/mobs/humanoids/lizard/lizard_scream_3.ogg',
-			'modular_nova/modules/emotes/sound/voice/scream_lizard.ogg', // NOVA EDIT ADDITION
+			'modular/modules/emotes/sound/voice/scream_lizard.ogg', // @mod ADDITION
 		),
 		/datum/emote/living/carbon/hiss::key = 'sound/mobs/humanoids/lizard/lizard_hiss.ogg',
 		/datum/emote/living/laugh::key = 'sound/mobs/humanoids/lizard/lizard_laugh1.ogg',
@@ -213,11 +213,11 @@
 		new /regex("s+", "g") = "sss",
 		new /regex("S+", "g") = "SSS",
 		new /regex(@"(\w)x", "g") = "$1kss",
-		//new /regex(@"(\w)X", "g") = "$1KSSS", // NOVA EDIT REMOVAL
+		//new /regex(@"(\w)X", "g") = "$1KSSS", // @mod REMOVAL
 		new /regex(@"\bx([\-|r|R]|\b)", "g") = "ecks$1",
 		new /regex(@"\bX([\-|r|R]|\b)", "g") = "ECKS$1",
 	)
-	// NOVA EDIT ADDITION START - Russian version - yes copy pasted from above because static lists are great.
+	// @mod ADDITION START - Russian version - yes copy pasted from above because static lists are great.
 	var/static/list/russian_speech_replacements = list(
 		new /regex("s+", "g") = "sss",
 		new /regex("S+", "g") = "SSS",
@@ -231,11 +231,11 @@
 		"ж" = "ш",
 		"Ж" = "Ш",
 	)
-	// NOVA EDIT ADDITION END
+	// @mod ADDITION END
 
 /obj/item/organ/tongue/lizard/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/speechmod, replacements = CONFIG_GET(flag/russian_text_formation) ? russian_speech_replacements : speech_replacements, should_modify_speech = CALLBACK(src, PROC_REF(should_modify_speech))) // NOVA EDIT CHANGE - ORIGINAL: AddComponent(/datum/component/speechmod, replacements = speech_replacements, should_modify_speech = CALLBACK(src, PROC_REF(should_modify_speech)))
+	AddComponent(/datum/component/speechmod, replacements = CONFIG_GET(flag/russian_text_formation) ? russian_speech_replacements : speech_replacements, should_modify_speech = CALLBACK(src, PROC_REF(should_modify_speech))) // @mod WAS: AddComponent(/datum/component/speechmod, replacements = speech_replacements, should_modify_speech = CALLBACK(src, PROC_REF(should_modify_speech)))
 
 /obj/item/organ/tongue/lizard/silver
 	name = "silver tongue"
@@ -463,7 +463,7 @@
 			'sound/effects/hallucinations/veryfar_noise.ogg',
 			'sound/effects/hallucinations/wail.ogg',
 			'sound/effects/hallucinations/far_noise.ogg',
-			'modular_nova/modules/emotes/sound/emotes/zombie_scream.ogg', // NOVA EDIT ADDITION
+			'modular/modules/emotes/sound/emotes/zombie_scream.ogg', // @mod ADDITION
 		),
 	)
 	// List of english words that translate to zombie phrases
@@ -632,7 +632,7 @@
 	voice_filter = "alimiter=0.9,acompressor=threshold=0.2:ratio=20:attack=10:release=50:makeup=2,highpass=f=1000"
 	emote_sounds = list(
 		/datum/emote/living/deathgasp::key = 'sound/mobs/non-humanoids/cyborg/borg_deathsound.ogg',
-		/datum/emote/living/scream::key = 'modular_nova/modules/emotes/sound/voice/scream_silicon.ogg', // NOVA EDIT ADDITION
+		/datum/emote/living/scream::key = 'modular/modules/emotes/sound/voice/scream_silicon.ogg', // @mod ADDITION
 	)
 
 /obj/item/organ/tongue/robot/could_speak_language(datum/language/language_path)
@@ -659,10 +659,10 @@
 	color = "#96DB00" // TODO proper sprite, rather than recoloured pink tongue
 	modifies_speech = TRUE
 	voice_filter = "atempo=0.5" // makes them talk really slow
-	liked_foodtypes = VEGETABLES | FRUIT | GROSS | RAW //NOVA EDIT - Roundstart Snails - Food Prefs
-	disliked_foodtypes = DAIRY | ORANGES | SUGAR //NOVA EDIT: Roundstart Snails - As it turns out, you can't give a snail processed sugar or citrus.
+	liked_foodtypes = VEGETABLES | FRUIT | GROSS | RAW // @mod ADDITION - Roundstart Snails - Food Prefs
+	disliked_foodtypes = DAIRY | ORANGES | SUGAR // @mod ADDITION - Roundstart Snails - As it turns out, you can't give a snail processed sugar or citrus.
 
-/* NOVA EDIT START - Roundstart Snails: Less annoying speech.
+/* // @mod REMOVAL START - Roundstart Snails: Less annoying speech.
 /obj/item/organ/tongue/snail/modify_speech(datum/source, list/speech_args)
 	var/new_message
 	var/message = speech_args[SPEECH_MESSAGE]
@@ -672,7 +672,7 @@
 		else
 			new_message += message[i]
 	speech_args[SPEECH_MESSAGE] = new_message
-*/ // NOVA EDIT END
+*/ // @mod REMOVAL END
 
 /obj/item/organ/tongue/ethereal
 	name = "electric discharger"

@@ -108,10 +108,10 @@
 		initialization_deadline = world.time + TGUI_PING_TIMEOUT
 		window.send_message("ping")
 	send_assets()
-	// APHELION EDIT ADDITION START - Asset delivery can sleep even for an already loaded window.
+	// @mod ADDITION START - Asset delivery can sleep even for an already loaded window.
 	if(!validate_window())
 		return FALSE
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	window.send_message("update", get_payload(
 		with_data = TRUE,
 		with_static_data = TRUE))
@@ -119,7 +119,7 @@
 
 	return TRUE
 
-// APHELION EDIT ADDITION START
+// @mod ADDITION START
 /// After a wait, close an orphaned UI without touching a window that has been reused.
 /datum/tgui/proc/validate_window()
 	if(closing || window?.locked_by != src)
@@ -129,24 +129,24 @@
 		return FALSE
 	return TRUE
 
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 /datum/tgui/proc/send_assets()
-	// APHELION EDIT ADDITION START - The window can close or the player can disconnect while it initializes.
+	// @mod ADDITION START - The window can close or the player can disconnect while it initializes.
 	if(!validate_window())
 		return
-	// APHELION EDIT ADDITION END
+	// @mod ADDITION END
 	var/flush_queue = window.send_asset(get_asset_datum(
 		/datum/asset/simple/namespaced/fontawesome))
 	flush_queue |= window.send_asset(get_asset_datum(
 		/datum/asset/simple/namespaced/tgfont))
 	flush_queue |= window.send_asset(get_asset_datum(
 		/datum/asset/json/icon_ref_map))
-	// APHELION EDIT ADDITION START - Preparing a shared asset can outlive the source.
+	// @mod ADDITION START - Preparing a shared asset can outlive the source.
 	var/list/assets = src_object.ui_assets(user)
 	if(!validate_window())
 		return
-	// APHELION EDIT ADDITION END
-	for(var/datum/asset/asset in assets) // APHELION EDIT CHANGE - ORIGINAL: for(var/datum/asset/asset in src_object.ui_assets(user))
+	// @mod ADDITION END
+	for(var/datum/asset/asset in assets) // @mod WAS: for(var/datum/asset/asset in src_object.ui_assets(user))
 		flush_queue |= window.send_asset(asset)
 	if (flush_queue)
 		user.client.browse_queue_flush()
@@ -170,10 +170,10 @@
 		// the error message properly.
 		window.release_lock()
 		window.close(can_be_suspended)
-		src_object?.ui_close(user) // APHELION EDIT CHANGE - The source can disappear while the window opens. ORIGINAL: src_object.ui_close(user)
+		src_object?.ui_close(user) // @mod WAS - The source can disappear while the window opens.: src_object.ui_close(user)
 		SStgui.on_close(src)
 
-		if(user?.client) // APHELION EDIT CHANGE - The user can disappear too. ORIGINAL: if(user.client)
+		if(user?.client) // @mod WAS - The user can disappear too.: if(user.client)
 			terminate_byondui_elements()
 
 	state = null
@@ -281,7 +281,7 @@
 		custom_data,
 		with_data = should_update_data))
 
-/* // APHELION EDIT REMOVAL START - Replaced proc with get_config() to allow for config-only updates
+/* // @mod REMOVAL START - Replaced proc with get_config() to allow for config-only updates
 /**
  * private
  *
@@ -292,12 +292,12 @@
 /datum/tgui/proc/get_payload(custom_data, with_data, with_static_data)
 	var/list/json_data = list()
 	json_data["config"] = list(
-*/ // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START
+*/ // @mod REMOVAL END
+// @mod ADDITION START
 /// Build the configuration shared by full, partial, and config-only updates.
 /datum/tgui/proc/get_config()
 	return list(
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 		"title" = title,
 		"status" = status,
 		"interface" = list(
@@ -321,7 +321,7 @@
 			"observer" = isobserver(user),
 		),
 	)
-// APHELION EDIT ADDITION START
+// @mod ADDITION START
 
 /**
  * private
@@ -333,7 +333,7 @@
 /datum/tgui/proc/get_payload(custom_data, with_data, with_static_data)
 	var/list/json_data = list()
 	json_data["config"] = get_config()
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 	var/data = custom_data || with_data && src_object.ui_data(user)
 	SEND_SIGNAL(src_object, COMSIG_UI_DATA, user, data)
 	if(data)

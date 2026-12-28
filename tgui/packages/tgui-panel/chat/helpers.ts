@@ -8,7 +8,7 @@ import {
   currentPageAtom,
   scrollTrackingAtom,
 } from './atom';
-import { MAX_PERSISTED_MESSAGES, MESSAGE_TYPE_STORAGE } from './constants'; // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: import { MAX_PERSISTED_MESSAGES } from './constants';
+import { MAX_PERSISTED_MESSAGES, MESSAGE_TYPE_STORAGE } from './constants'; // @mod WAS - CHAT_SETTINGS: import { MAX_PERSISTED_MESSAGES } from './constants';
 import { canPageAcceptType, serializeMessage } from './model';
 import { chatRenderer } from './renderer';
 import type { StoredChatSettings } from './types';
@@ -64,16 +64,16 @@ function updateMessageCount(countByType: Record<string, number>): void {
 }
 
 export function saveChatToStorage(): void {
-  // APHELION EDIT ADDITION START - CHAT_SETTINGS
+  // @mod ADDITION START - CHAT_SETTINGS
   // A round restart can arrive between the two reads and applying the tabs.
   if (!store.get(chatLoadedAtom)) return;
-  // APHELION EDIT ADDITION END
-  storage.set('chat-messages', chatHistorySnapshot()); // APHELION EDIT CHANGE - CHAT_SETTINGS - ORIGINAL: saveChatMessages();
+  // @mod ADDITION END
+  storage.set('chat-messages', chatHistorySnapshot()); // @mod WAS - CHAT_SETTINGS: saveChatMessages();
   const allChat = store.get(allChatAtom);
   saveChatState(allChat);
 }
 
-/* // APHELION EDIT REMOVAL START - CHAT_SETTINGS
+/* // @mod REMOVAL START - CHAT_SETTINGS
 function saveChatMessages(): void {
   const fromIndex = Math.max(
     0,
@@ -86,8 +86,8 @@ function saveChatMessages(): void {
 
   storage.set('chat-messages', messages);
 }
-*/ // APHELION EDIT REMOVAL END
-// APHELION EDIT ADDITION START - CHAT_SETTINGS
+*/ // @mod REMOVAL END
+// @mod ADDITION START - CHAT_SETTINGS
 /** Save the completed edit without waiting for the next history autosave. */
 export function saveTabEdits(): void {
   if (!store.get(chatLoadedAtom)) return;
@@ -101,7 +101,7 @@ export function chatHistorySnapshot() {
     .slice(-MAX_PERSISTED_MESSAGES)
     .map((message) => serializeMessage(message));
 }
-// APHELION EDIT ADDITION END
+// @mod ADDITION END
 
 export function saveChatState(state: StoredChatSettings): void {
   // Avoid persisting frequently-changing unread counts.

@@ -1,7 +1,7 @@
 import { NtosWindow } from '../layouts';
-import { monitorSize, PowerMonitorContent } from './PowerMonitor'; // APHELION EDIT CHANGE - POWER_MONITOR - ORIGINAL: import { PowerMonitorContent } from './PowerMonitor';
+import { monitorSize, PowerMonitorContent } from './PowerMonitor'; // @mod WAS - POWER_MONITOR: import { PowerMonitorContent } from './PowerMonitor';
 
-/* // APHELION EDIT REMOVAL START - POWER_MONITOR
+/* // @mod REMOVAL START - POWER_MONITOR
 export const NtosPowerMonitor = (props) => {
   return (
     <NtosWindow width={550} height={700}>
@@ -11,8 +11,8 @@ export const NtosPowerMonitor = (props) => {
     </NtosWindow>
   );
 };
-*/ // APHELION EDIT REMOVAL END - POWER_MONITOR
-// APHELION EDIT ADDITION START - POWER_MONITOR
+*/ // @mod REMOVAL END - POWER_MONITOR
+// @mod ADDITION START - POWER_MONITOR
 export function NtosPowerMonitor() {
   return (
     <NtosWindow {...monitorSize}>
@@ -22,4 +22,4 @@ export function NtosPowerMonitor() {
     </NtosWindow>
   );
 }
-// APHELION EDIT ADDITION END - POWER_MONITOR
+// @mod ADDITION END - POWER_MONITOR

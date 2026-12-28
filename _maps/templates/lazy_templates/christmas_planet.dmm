@@ -1203,28 +1203,28 @@
 /area/christmas_planet)
 "fk" = (
 /obj/structure/statue/snow/snowman{
-	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
+	icon = 'modular/modules/christmas_planet/icons/garden.dmi';
 	icon_state = "cat"
 	},
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fo" = (
 /obj/structure/statue/snow/snowman{
-	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
+	icon = 'modular/modules/christmas_planet/icons/garden.dmi';
 	icon_state = "caroler"
 	},
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fr" = (
 /obj/structure/statue/snow/snowman{
-	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
+	icon = 'modular/modules/christmas_planet/icons/garden.dmi';
 	icon_state = "king"
 	},
 /turf/open/misc/snow/actually_safe/christmas_planet,
 /area/christmas_planet)
 "fs" = (
 /obj/structure/statue/snow/snowman{
-	icon = 'modular_aphelion/modules/christmas_planet/icons/garden.dmi';
+	icon = 'modular/modules/christmas_planet/icons/garden.dmi';
 	icon_state = "reindeer"
 	},
 /turf/open/misc/snow/actually_safe/christmas_planet,
@@ -1554,7 +1554,7 @@
 /obj/item/clothing/under/shorts/purple{
 	desc = "Who lost these?";
 	greyscale_config = null;
-	icon = 'modular_aphelion/modules/christmas_planet/icons/figgy.dmi';
+	icon = 'modular/modules/christmas_planet/icons/figgy.dmi';
 	icon_state = "shorts";
 	name = "purple shorts"
 	},

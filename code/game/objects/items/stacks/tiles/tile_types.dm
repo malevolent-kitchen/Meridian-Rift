@@ -1232,8 +1232,7 @@
 	name = "floor tile"
 	singular_name = "floor tile"
 	desc = "The ground you walk on."
-	//throwforce = 10 //ORIGINAL
-	throwforce = 6 //NOVA EDIT CHANGE
+	throwforce = 6 // @mod WAS: throwforce = 10
 	icon_state = "material_tile"
 	inhand_icon_state = "tile"
 	turf_type = /turf/open/floor/material
