@@ -93,6 +93,15 @@
 	qdel(user)
 	TEST_ASSERT(QDELETED(bar), "The progress bar survived its user.")
 
+/// Replacing the floor deletes the leash first. Deleting it again on release is a runtime, which fails the test.
+/datum/unit_test/goliath_tentacle_leash/Run()
+	var/mob/living/carbon/human/consistent/victim = EASY_ALLOCATE()
+	var/obj/effect/goliath_tentacle/tentacle = EASY_ALLOCATE()
+	var/obj/item/restraints/legcuffs/goliath_tentacle/trap = EASY_ALLOCATE(victim, tentacle)
+	TEST_ASSERT_EQUAL(victim.legcuffed, trap, "The tentacle should restrain the victim")
+	run_loc_floor_bottom_left.ChangeTurf(run_loc_floor_bottom_left.type, flags = CHANGETURF_FORCEOP)
+	TEST_ASSERT_NULL(victim.legcuffed, "Replacing the anchor should free the victim")
+
 /datum/unit_test/circuit_multitool_radial/Run()
 	var/mob/living/carbon/human/consistent/user = EASY_ALLOCATE()
 	var/mob/living/carbon/human/consistent/target = EASY_ALLOCATE()
