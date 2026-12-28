@@ -526,7 +526,8 @@
 	var/saved_model_features
 	var/saved_special_light_key
 	var/saved_hat_offset
-	var/active = FALSE
+	/// Only the model we disguised can receive the saved appearance.
+	var/obj/item/robot_model/disguised_model
 	var/activationCost = STANDARD_CELL_CHARGE * 0.1
 	var/activationUpkeep = STANDARD_CELL_CHARGE * 0.005
 	var/disguise_model_name
@@ -537,7 +538,6 @@
 	/// Traits unique to this model (deadsprite, wide/quadborginess, etc.). Mirrors the definition in modular\modules\borgs\code\modules\mob\living\silicon\robot\robot_model.dm
 	var/list/disguise_model_features = list()
 	var/disguise_special_light_key
-	var/mob/listeningTo
 	var/list/signalCache = list( // list here all signals that should break the camouflage
 			COMSIG_ATOM_ATTACKBY,
 			COMSIG_ATOM_ATTACK_HAND,
@@ -547,23 +547,24 @@
 			COMSIG_ATOM_FIRE_ACT,
 			COMSIG_ATOM_EMP_ACT,
 			)
-	var/mob/living/silicon/robot/user // needed for process()
+	/// The cyborg with an active disguise, also the source of disruption signals.
+	var/mob/living/silicon/robot/user
 	var/animation_playing = FALSE
 
 /obj/item/borg_shapeshifter/Initialize(mapload)
 	. = ..()
 
 /obj/item/borg_shapeshifter/Destroy()
-	listeningTo = null
+	disrupt()
 	return ..()
 
 /obj/item/borg_shapeshifter/dropped(mob/user)
 	. = ..()
-	disrupt(user)
+	disrupt()
 
 /obj/item/borg_shapeshifter/equipped(mob/user)
 	. = ..()
-	disrupt(user)
+	disrupt()
 
 /**
  * check_menu: Checks if we are allowed to interact with a radial menu
@@ -588,10 +589,10 @@
 		to_chat(user, span_warning("You need at least [activationCost] charge in your cell to use [src]!"))
 
 /obj/item/borg_shapeshifter/proc/toggle(mob/living/silicon/robot/user)
-	if(active)
+	if(src.user)
 		playsound(src, 'sound/effects/pop.ogg', 100, TRUE, -6)
 		to_chat(user, span_notice("You deactivate \the [src]."))
-		deactivate(user)
+		deactivate()
 	else
 		if(animation_playing)
 			to_chat(user, span_notice("\the [src] is recharging."))
@@ -702,7 +703,10 @@
 		return PROCESS_KILL
 
 /obj/item/borg_shapeshifter/proc/activate(mob/living/silicon/robot/user)
+	if(src.user || QDELETED(src) || QDELETED(user) || QDELETED(user.model))
+		return
 	src.user = user
+	disguised_model = user.model
 	START_PROCESSING(SSobj, src)
 	saved_icon = user.model.cyborg_base_icon
 	saved_bubble_icon = user.bubble_icon
@@ -717,41 +721,42 @@
 	user.model.model_features = disguise_model_features
 	user.model.special_light_key = disguise_special_light_key
 	user.bubble_icon = "robot"
-	active = TRUE
-	user.update_icons()
-	user.model.update_quadborg()
-	user.model.update_tallborg()
-
-	if(listeningTo == user)
-		return
-	if(listeningTo)
-		UnregisterSignal(listeningTo, signalCache)
 	RegisterSignals(user, signalCache, PROC_REF(disrupt))
-	listeningTo = user
-
-/obj/item/borg_shapeshifter/proc/deactivate(mob/living/silicon/robot/user)
-	STOP_PROCESSING(SSobj, src)
-	if(listeningTo)
-		UnregisterSignal(listeningTo, signalCache)
-		listeningTo = null
-	do_sparks(5, FALSE, user)
-	user.model.name = saved_name
-	user.model.cyborg_base_icon = saved_icon
-	user.model.cyborg_icon_override = saved_icon_override
-	user.icon = saved_icon_override
-	user.model.model_features = saved_model_features
-	user.model.special_light_key = saved_special_light_key
-	user.bubble_icon = saved_bubble_icon
-	active = FALSE
 	user.update_icons()
 	user.model.update_quadborg()
 	user.model.update_tallborg()
 
-/obj/item/borg_shapeshifter/proc/disrupt(mob/living/silicon/robot/user)
+/obj/item/borg_shapeshifter/proc/deactivate(disrupted = FALSE)
+	if(!user)
+		return
+	var/mob/living/silicon/robot/cyborg = user
+	var/obj/item/robot_model/model = disguised_model
+	user = null
+	disguised_model = null
+	STOP_PROCESSING(SSobj, src)
+	UnregisterSignal(cyborg, signalCache)
+
+	// A cyborg deletes its model before dropping its held modules during teardown.
+	if(QDELETED(cyborg) || QDELETED(model) || cyborg.model != model)
+		return
+	if(disrupted)
+		to_chat(cyborg, span_danger("Your chameleon field deactivates."))
+	do_sparks(5, FALSE, cyborg)
+	model.name = saved_name
+	model.cyborg_base_icon = saved_icon
+	model.cyborg_icon_override = saved_icon_override
+	model.model_features = saved_model_features
+	model.special_light_key = saved_special_light_key
+	model.hat_offset = saved_hat_offset
+	cyborg.bubble_icon = saved_bubble_icon
+	cyborg.update_icons()
+	model.update_quadborg()
+	model.update_tallborg()
+
+/obj/item/borg_shapeshifter/proc/disrupt(mob/living/silicon/robot/source)
 	SIGNAL_HANDLER
-	if(active)
-		to_chat(user, span_danger("Your chameleon field deactivates."))
-		deactivate(user)
+	if(!source || source == user)
+		deactivate(disrupted = TRUE)
 
 /obj/item/borg/apparatus/sheet_manipulator/chemistry
 	name = "material manipulation apparatus"

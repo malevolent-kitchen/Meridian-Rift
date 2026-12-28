@@ -431,6 +431,7 @@
 #include "~nova\crafting_icons.dm"
 #include "~nova\cyborg_appearance.dm"
 #include "~nova\cyborg_customization.dm"
+#include "~nova\cyborg_shapeshifter.dm"
 #include "~nova\cyborg_storage.dm"
 #include "~nova\decay_nests.dm"
 #include "~nova\department_balance.dm"
