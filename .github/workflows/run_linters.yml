@@ -73,25 +73,33 @@ jobs:
           tools/bootstrap/python -c ''
 
       # Actually run the checks
-      # @mod ADDITION START - Check the proposed merge against the upstream files.
-      - name: Check edit tags
+      # @mod ADDITION START - Check the proposed merge against its first parent.
+      - name: Test edit tags and TG mirror detection
         if: ${{ !cancelled() }}
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
-          tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit
-          # A new branch has no previous tip. A multi-commit push can need an older one.
-          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
-            BASE=$(git rev-parse HEAD^1)
-          elif ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BASE"
-          fi
-          if git cat-file -e "$BASE:tools/hooks/mod_tags.py" 2>/dev/null; then
+          tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit hooks.test_directives
+          node tools/pull_request_hooks/autoLabel.test.js
+          node tools/pull_request_hooks/tgMirror.test.js
+
+      - name: Identify TG mirrors
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        id: mirror
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { isMirrorPR } = await import('${{ github.workspace }}/tools/pull_request_hooks/tgMirror.js');
+            return isMirrorPR({ github, context });
+
+      - name: Check edit tags
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.mirror.outputs.result != 'true' }}
+        run: |
+          # The event's base SHA can be older than the checked-out merge's first parent.
+          if git cat-file -e HEAD^1:tools/hooks/mod_tags.py 2>/dev/null; then
             # Keep source lines in the diff from being interpreted as runner commands.
             marker=$(cat /proc/sys/kernel/random/uuid)
             echo "::stop-commands::$marker"
             trap 'echo "::$marker::"' EXIT
-            tools/bootstrap/python -m hooks.precommit --check --base "$BASE"
+            tools/bootstrap/python -m hooks.precommit --check --base HEAD^1
           else
             echo "The base predates @mod. This migration establishes the first comparison baseline."
           fi
@@ -104,10 +112,10 @@ jobs:
       - name: Run grep checks
         if: ${{ !cancelled() }}
         background: true
-        # @mod REMOVAL START - This was on 1 line before
+        # @mod REMOVAL START
         # run: bash tools/ci/check_grep.sh
         # @mod REMOVAL END
-        # @mod ADDITION START - This was on 1 line before
+        # @mod ADDITION START - Check modular_nova code too.
         run: |
           bash tools/ci/check_grep.sh
           bash modular_nova/tools/nova_check_grep.sh
@@ -116,11 +124,18 @@ jobs:
       - name: Ticked file enforcement
         if: ${{ !cancelled() }}
         background: true
+        # @mod REMOVAL START
+        # run: |
+        #   tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/tgstation_dme.json
+        #   tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
+        # @mod REMOVAL END
+        # @mod ADDITION START - Check both modular include lists.
         run: |
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/tgstation_dme.json
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
-          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_nova.json # @mod ADDITION - modular tick enforcement
-          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_aphelion.json # @mod ADDITION - modular tick enforcement
+          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_nova.json
+          tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/modular_aphelion.json
+        # @mod ADDITION END
 
       - name: Check define sanity
         if: ${{ !cancelled() }}

@@ -23,7 +23,7 @@ You are responsible for the testing of your content. You should not mark a pull 
 
 ### Upstream changes
 
-Keep changes in a module where possible. If upstream changes the same code, resolve the conflict by hand and keep the new upstream version in the edit comment.
+Keep changes in a module where possible. In a TG mirror, resolve conflicts by hand and update the saved original to the incoming TG code. For ordinary local changes, leave that original intact. See [upstream ports and CI](../tools/hooks/README.md#upstream-ports-and-ci).
 
 ## The modularization protocol
 
@@ -156,7 +156,7 @@ And that wraps the basics of it up.
 
 List the upstream files you edit in your module readme. Keep existing explanations and saved originals.
 
-[Install the Git hooks](../tools/hooks/README.md) once per clone. Stage your changes and commit normally. The hook tags edits to existing core DM files, including continued macros, TGUI code and GitHub workflows. Review the diff before pushing. If the hook can’t tag an edit safely, mark it by hand using the surrounding code as a guide.
+[Install the Git hooks](../tools/hooks/README.md) once per clone. Stage your changes and commit normally. The hook tags edits to existing core DM files, including continued macros, TGUI code and GitHub workflows. Review the diff before pushing. If the hook warns about a file, check the [manual examples](../tools/hooks/README.md#manual-examples) before pushing.
 
 ## Exceptional cases of modular code
 
@@ -227,7 +227,7 @@ Follow the [core edit instructions](#non-modular-changes-to-the-core-code---impo
 // THIS IS A NOVA SECTOR UI FILE
 ```
 
-This header identifies a modular UI file. Its contents need no `@mod` comments.
+This header or `// THIS IS AN APHELION UI FILE` identifies a modular UI file. Its contents need no `@mod` comments.
 
 <!-- ## Exemplary PR's // TODO: REPLACE THESE!
 

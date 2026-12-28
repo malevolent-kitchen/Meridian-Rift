@@ -1,4 +1,5 @@
 import * as autoLabelConfig from './autoLabelConfig.js';
+import { detectMirror, manualMirror } from './tgMirror.js'; // @mod ADDITION
 
 /**
  * Precompute a lowercase keyword → changelog label map
@@ -217,6 +218,15 @@ export async function get_updated_label_set({ github, context }) {
       },
     );
 
+    // @mod ADDITION START - Let maintainers override or remove the mirror label.
+    if (!manualMirror(events)) {
+      const mirror = await detectMirror({ github, context });
+      if (mirror) {
+        updated_labels.add(mirror);
+      }
+    }
+
+    // @mod ADDITION END
     for (const eventData of events) {
       // Skip all bot actions
       if (eventData.actor?.login === 'github-actions[bot]') {

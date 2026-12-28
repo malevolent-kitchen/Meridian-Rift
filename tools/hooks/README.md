@@ -47,21 +47,62 @@ tools/bootstrap/python -m hooks.precommit --check
 To apply the fixes before committing, run the command without `--check` and
 review `git diff --cached`. Separate unstaged edits stay unstaged. If they
 overlap a tag, set those edits aside or tag the staged lines by hand.
-When the hook cannot place a comment safely, it reports the file and line.
-Keep multiline strings intact. For an optimized call, avoid comments before
-the first argument and mark the whole call if necessary.
+If a file needs manual tags, the hook warns, leaves that file as staged and
+continues with the others. The read-only check still reports every problem.
+You can commit a correction from CI even if a local warning refers to the
+untagged version in your last commit.
 
-Merges, rebases, cherry-picks and reverts skip automatic rewriting while in
-progress. If MapMerge fails, the generated tags stay staged for review.
+### Manual examples
 
-CI runs the hook tests and compares the proposed merge to its base. The
-first migration establishes the baseline for later comparisons. The job
-summary shows the complete correction for each missing tag. For ambiguous
-edits it shows the actual change and why it needs review.
+A new line ends with `// @mod ADDITION`. For a replacement, keep the full
+upstream line after `WAS:`. Use separate blocks for a deletion and its
+replacement. Omit the block you don't need.
+
+```dm
+enabled = TRUE // @mod ADDITION
+limit = 20 // @mod WAS - Larger crew: limit = 10
+
+/* // @mod REMOVAL START
+old_setup()
+old_start()
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+new_setup()
+new_start()
+// @mod ADDITION END
+```
+
+Keep block markers on separate lines and avoid nesting. For a reason that
+contains a colon, use `// @mod - Crew: security - WAS: limit = 10`.
+Keep strings and doc comments intact. In a continued macro, put the note
+before the backslash, as in `step() /* @mod ADDITION */ \`. In JSX use
+`{/* @mod ADDITION */}` between elements. In workflows put `#` markers
+outside the entire `run: |` field. For an optimized call, avoid comments
+before the first argument. Apply tags before checking optimizer fingerprints.
+
+### Upstream ports and CI
+
+Merges, squash merges, rebases, cherry-picks and reverts skip automatic
+tagging while in progress. MapMerge still checks staged maps, except during
+a merge commit. If MapMerge fails, the generated tags stay staged for review.
+
+CI checks a pull request against the first parent of the tested merge.
+The job summary shows each complete correction, or the actual change and
+the reason it needs review. The initial migration establishes the baseline.
+
+Both `Manual Mirror` and `TG Mirror Batch` skip this comparison. Hook tests
+still run. The labeler looks for a numbered TG commit and a matching
+automatic changelog from `tgstation-ci[bot]`. That pair alone is a manual
+mirror. Additional commits make it a batch. For ports without a matching
+pair, apply the appropriate label and rerun the job. Removing an automatic
+mirror label restores the check. CI uses the same detection while it waits
+for the labeler.
 
 ```sh
 tools/bootstrap/python -m hooks.precommit --check --base origin/master
-tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit
+tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit hooks.test_directives
+node tools/pull_request_hooks/autoLabel.test.js
+node tools/pull_request_hooks/tgMirror.test.js
 ```
 
 ## Adding New Hooks
