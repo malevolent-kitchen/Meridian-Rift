@@ -11,7 +11,9 @@
 /// The hash of what the shapes past small_cap are derived from (bulge_derivation/pin): change it only with approval.
 /// It was e9c65cbf69fa29aaca40e9a9858bb5d0 until the pin sorted its lines before hashing them, so that the order
 /// the types are defined in no longer changes it: what it pins did not change.
-#define BULGE_DERIVATION_INPUTS "d2b843a5f6f425c3b9673150111754cd"
+/// The previous digest d2b843a5f6f425c3b9673150111754cd included icon paths. Key each sprite by shape and
+/// state so moving a sheet leaves the pin unchanged. The shape data and all sampled pixels are the same.
+#define BULGE_DERIVATION_INPUTS "c2a337858a2f7d1eda1c18f7afba073f"
 /// What bulge_derivation derives: its states by kind, the shapes that cover the whole penis, and the digest of every
 /// pixel derived. Frozen when the sheets those states lived in were deleted, after it had matched them pixel for pixel
 /// (0 differed): change it only with approval, after checking the bulges it changes. Recorded again for the amended
@@ -369,13 +371,13 @@
 	for(var/datum/sprite_accessory/genital/penis/shape as anything in subtypesof(/datum/sprite_accessory/genital/penis))
 		if(!initial(shape.icon_state) || initial(shape.icon_state) == "none")
 			continue
-		text += "[shape] [initial(shape.icon)] [initial(shape.icon_state)] [initial(shape.max_sprite_size_affix)] [initial(shape.skintone_max_sprite_size_affix)] [initial(shape.has_skintone_shading)] [initial(shape.color_src)] [initial(shape.bulge_hyper)] [initial(shape.bulge_untoned)]"
+		text += "[shape] [initial(shape.icon_state)] [initial(shape.max_sprite_size_affix)] [initial(shape.skintone_max_sprite_size_affix)] [initial(shape.has_skintone_shading)] [initial(shape.color_src)] [initial(shape.bulge_hyper)] [initial(shape.bulge_untoned)]"
 		for(var/size in 1 to 7)
 			for(var/hard in list(FALSE, TRUE))
 				for(var/untoned in list(FALSE, TRUE))
 					var/state = bulge_penis_state(shape, size, hard, untoned)
 					if(state)
-						sprites["[initial(shape.icon)]|[state]"] = list(initial(shape.icon), state, initial(shape.bulge_hyper) ? list(SOUTH, EAST, WEST) : list(EAST))
+						sprites["[shape]|[state]"] = list(initial(shape.icon), state, initial(shape.bulge_hyper) ? list(SOUTH, EAST, WEST) : list(EAST))
 	// The testicles under every penis (templates.dm's BULGE_TESTICLES_SPRITE and BULGE_TESTICLES_STATE).
 	sprites["testicles"] = list('modular/resources/icons/mob/sprite_accessory/genitals/testicles_onmob.dmi', "m_testicles_pair_3_s_FRONT_UNDER", list(SOUTH, EAST, WEST))
 	for(var/datum/bulge_family/family as anything in subtypesof(/datum/bulge_family))
