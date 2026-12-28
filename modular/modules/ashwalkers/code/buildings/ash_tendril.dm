@@ -1,19 +1,24 @@
 #define REQUIRED_OBSERVERS 2
 #define MEGAFAUNA_MEAT_AMOUNT 20
 
-//this is for revitalizing/preserving regen cores
 /obj/structure/lavaland/ash_walker/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	if(istype(tool, /obj/item/ash_staff) && user.mind?.has_antag_datum(/datum/antagonist/ashwalker))
+		var/obj/item/ash_staff/target_staff = tool
+		target_staff.staff_time = world.time + 5 MINUTES
+		playsound(src, 'sound/effects/magic/demon_consume.ogg', 50, TRUE)
+		to_chat(user, span_notice("The tendril permits you to have more time to corrupt the world with ashes."))
+		return ITEM_INTERACT_SUCCESS
+
 	if(!istype(tool, /obj/item/organ/monster_core/regenerative_core))
 		return ..()
 
-	if(!user.mind.has_antag_datum(/datum/antagonist/ashwalker))
+	if(!user.mind?.has_antag_datum(/datum/antagonist/ashwalker))
 		balloon_alert(user, "must be an ashwalker!")
 		return ITEM_INTERACT_BLOCKING
 
 	var/obj/item/organ/monster_core/regenerative_core/regen_core = tool
-
 	if(!regen_core.decay_timer)
-		balloon_alert(user, "organ already revitalized!")
+		balloon_alert(user, regen_core.inert ? "organ decayed!" : "organ already revitalized!")
 		return ITEM_INTERACT_BLOCKING
 	if(!regen_core.preserve())
 		balloon_alert(user, "organ decayed!")

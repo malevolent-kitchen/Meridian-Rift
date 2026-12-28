@@ -24,6 +24,10 @@
 	icon_state = "vox_yellow"
 
 // HAIR
+// DNA stores hairstyle indices. Reserve Tall Canvas before the Vox styles as it was before
+// the module move. Its definition stays in custom_sprites/code/appearance.dm.
+/datum/sprite_accessory/hair/custom_sprite_blank/tall
+
 /datum/sprite_accessory/hair/vox_primalis
 	icon = 'modular/modules/better_vox/icons/accessories/vox_hair.dmi'
 	recommended_species = list(SPECIES_VOX_PRIMALIS = 1)

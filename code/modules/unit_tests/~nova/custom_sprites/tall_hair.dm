@@ -10,6 +10,12 @@
 		dirs[direction] = custom_sprite_encode_grid(grid, 1, 32 * 48)
 	return list("version" = 4, "palette" = list(color), "tint" = "#ffffff", "dirs" = dirs, "emissive" = custom_sprite_emissive_settings(FALSE))
 
+/// DNA encodes positions in the combined hairstyle list. Keep the pre-consolidation boundary.
+/datum/unit_test/custom_sprite_tall_hair_dna_order/Run()
+	var/tall_index = SSaccessories.hairstyles_list.Find(CUSTOM_SPRITE_TALL_HAIRSTYLE)
+	TEST_ASSERT(tall_index, "Tall Canvas should be registered as a hairstyle")
+	TEST_ASSERT_EQUAL(SSaccessories.hairstyles_list.Find(/datum/sprite_accessory/hair/vox_primalis::name), tall_index + 1, "Tall Canvas should immediately precede the Vox hairstyles")
+
 /// Custom hair over Bald (Tall Canvas) gets 48 rows; paint in the extra rows saves tall, paint below them saves as before.
 /datum/unit_test/custom_sprite_tall_hair_editor/Run()
 	var/datum/client_interface/mock_client = allocate(/datum/client_interface)

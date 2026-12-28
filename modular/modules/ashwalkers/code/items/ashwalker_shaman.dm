@@ -13,13 +13,7 @@
 	var/staff_time = 0
 
 /obj/item/ash_staff/interact_with_atom(atom/interacting_with, mob/living/user, list/modifiers)
-	if(!user.mind.has_antag_datum(/datum/antagonist/ashwalker))
-		return NONE
-
-	if(istype(interacting_with, /obj/structure/lavaland/ash_walker))
-		return NONE
-
-	if(!isopenturf(interacting_with))
+	if(!isopenturf(interacting_with) || !user.mind?.has_antag_datum(/datum/antagonist/ashwalker))
 		return NONE
 
 	var/turf/target_turf = interacting_with
@@ -43,14 +37,6 @@
 
 	target_turf.ChangeTurf(/turf/open/misc/asteroid/basalt/lava_land_surface)
 	return ITEM_INTERACT_SUCCESS
-
-/obj/structure/lavaland/ash_walker/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
-	if(istype(tool, /obj/item/ash_staff) && user.mind.has_antag_datum(/datum/antagonist/ashwalker))
-		var/obj/item/ash_staff/target_staff = tool
-		target_staff.staff_time = world.time + 5 MINUTES
-		playsound(src, 'sound/effects/magic/demon_consume.ogg', 50, TRUE)
-		to_chat(user, span_notice("The tendril permits you to have more time to corrupt the world with ashes."))
-		return ITEM_INTERACT_SUCCESS
 
 //generic ash item recipe
 /datum/crafting_recipe/ash_recipe
