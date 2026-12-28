@@ -7,6 +7,40 @@
 	layer = UNDER_UNIFORM_SOCKS_LAYER
 	abstract_type = /datum/sprite_accessory/clothing/bra
 
+// Keep the original menu order now that garment_fit_styles.dm loads after these styles.
+//Fishnets
+/datum/sprite_accessory/clothing/bra/fishnet_base
+	name = "Fishnet - Sleeveless"
+	icon_state = "fishnet_body"
+	use_static = TRUE
+
+/datum/sprite_accessory/clothing/bra/fishnet_base/alt
+	name = "Fishnet - Sleeveless (Greyscale)"
+	icon_state = "fishnet_body_alt"
+	use_static = FALSE
+
+/datum/sprite_accessory/clothing/bra/fishnet_sleeves
+	name = "Fishnet - Sleeved"
+	icon_state = "fishnet_sleeves"
+	use_static = TRUE
+
+/datum/sprite_accessory/clothing/bra/fishnet_sleeves/alt
+	name = "Fishnet - Sleeved (Greyscale)"
+	icon_state = "fishnet_sleeves_alt"
+	use_static = FALSE
+
+// A bra drawn into the mesh: pure mesh on a chest without breasts.
+/datum/sprite_accessory/clothing/bra/fishnet_sleeves/get_icon_state(physique, bodyshape, mob/living/carbon/human/wearer)
+	return chest_cut_state(physique, wearer, "_flat")
+
+/datum/sprite_accessory/clothing/bra/fishnet_base/get_icon_state(physique, bodyshape, mob/living/carbon/human/wearer)
+	return chest_cut_state(physique, wearer, "_flat")
+
+/datum/sprite_accessory/clothing/bra/shibari_sleeves
+	name = "Shibari Sleeves"
+	icon_state = "shibari_sleeves"
+	erp_accessory = TRUE
+
 /datum/sprite_accessory/clothing/bra/nude
 	name = "Nude"
 	icon_state = null
@@ -135,34 +169,6 @@
 	icon_state = "hi_vis_bra"
 	use_static = TRUE
 
-//Fishnets
-/datum/sprite_accessory/clothing/bra/fishnet_sleeves
-	name = "Fishnet - Sleeved"
-	icon_state = "fishnet_sleeves"
-	use_static = TRUE
-
-/datum/sprite_accessory/clothing/bra/fishnet_base
-	name = "Fishnet - Sleeveless"
-	icon_state = "fishnet_body"
-	use_static = TRUE
-
-/datum/sprite_accessory/clothing/bra/fishnet_sleeves/alt
-	name = "Fishnet - Sleeved (Greyscale)"
-	icon_state = "fishnet_sleeves_alt"
-	use_static = FALSE
-
-/datum/sprite_accessory/clothing/bra/fishnet_base/alt
-	name = "Fishnet - Sleeveless (Greyscale)"
-	icon_state = "fishnet_body_alt"
-	use_static = FALSE
-
-// A bra drawn into the mesh: pure mesh on a chest without breasts.
-/datum/sprite_accessory/clothing/bra/fishnet_sleeves/get_icon_state(physique, bodyshape, mob/living/carbon/human/wearer)
-	return chest_cut_state(physique, wearer, "_flat")
-
-/datum/sprite_accessory/clothing/bra/fishnet_base/get_icon_state(physique, bodyshape, mob/living/carbon/human/wearer)
-	return chest_cut_state(physique, wearer, "_flat")
-
 /**
  * Returns the state a top cut for a chest with breasts draws on `wearer`: its own state over breasts, and on a female body
  * unless its breasts are pecs; on any other chest, without breasts or with pecs, the state its suffixes name.
@@ -220,9 +226,4 @@
 /datum/sprite_accessory/clothing/bra/shibari
 	name = "Shibari"
 	icon_state = "shibari"
-	erp_accessory = TRUE
-
-/datum/sprite_accessory/clothing/bra/shibari_sleeves
-	name = "Shibari Sleeves"
-	icon_state = "shibari_sleeves"
 	erp_accessory = TRUE

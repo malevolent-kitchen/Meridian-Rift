@@ -9,6 +9,12 @@
 		return icon_state + "_d"
 	return icon_state
 
+// Keep the original menu order now that garment_fit_styles.dm loads after these styles.
+/datum/sprite_accessory/clothing/socks/fishnet_thigh_sr
+	name = "Thigh-high - Fishnet"
+	icon_state = "fishnet"
+	has_custom_digi_sprite = TRUE
+
 /datum/sprite_accessory/clothing/socks/socks_norm
 	name = "Normal (Greyscale)"
 	icon_state = "white_norm"
@@ -153,11 +159,6 @@
 /datum/sprite_accessory/clothing/socks/rainbow_thigh/stirrups
 	name = "Thigh-high - Rainbow Stirrups"
 	icon_state = "rainbow_thigh-stir"
-	has_custom_digi_sprite = TRUE
-
-/datum/sprite_accessory/clothing/socks/fishnet_thigh_sr
-	name = "Thigh-high - Fishnet"
-	icon_state = "fishnet"
 	has_custom_digi_sprite = TRUE
 
 /datum/sprite_accessory/clothing/socks/fishnet_thigh/alt

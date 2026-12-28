@@ -229,6 +229,107 @@
 	has_skintone_shading = FALSE
 	max_sprite_size_affix = 5
 
+/datum/sprite_accessory/genital/breasts
+	icon = 'modular/modules/customization/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi'
+	organ_type = /obj/item/organ/genital/breasts
+	associated_organ_slot = ORGAN_SLOT_BREASTS
+	key = FEATURE_BREASTS
+	always_color_customizable = TRUE
+	default_color = DEFAULT_SKIN_OR_PRIMARY
+	has_skintone_shading = TRUE
+	genital_location = CHEST
+	max_sprite_size_affix = 5
+	/// PECS_* flags: muscle shape, big/heavy examine text, and drawn nipples.
+	var/pecs_flags = PECS_NIPPLES
+	/// Sheet with a bouncing twin of every state in `icon`, drawn instead while the breasts bounce. Null if they can't.
+	var/jiggle_icon = BREASTS_ICON_JIGGLE
+
+/datum/sprite_accessory/genital/breasts/get_special_icon(mob/living/carbon/human/target_mob, datum/bodypart_overlay/mutant/genital/breasts/bodypart_overlay)
+	return bodypart_overlay?.animation_icon || ..()
+
+// DNA stores these shapes by index. Keep the pec variants in their original order before None.
+/datum/sprite_accessory/genital/breasts/pecs
+	icon_state = "pecs"
+	name = "Pecs"
+	max_sprite_size_affix = 0
+	natural_spawn = FALSE
+	pecs_flags = parent_type::pecs_flags | PECS_SHAPE
+
+/datum/sprite_accessory/genital/breasts/pecs/big
+	icon_state = "pecs_big"
+	name = "Bigger pecs"
+	pecs_flags = parent_type::pecs_flags | PECS_LARGE
+
+/datum/sprite_accessory/genital/breasts/pecs/big/nippleless
+	icon_state = "pecs_big_nippleless"
+	name = "Bigger pecs (Nippleless)"
+	pecs_flags = parent_type::pecs_flags & ~PECS_NIPPLES
+
+/datum/sprite_accessory/genital/breasts/pecs/biggest
+	icon_state = "pecs_biggest"
+	name = "Biggest pecs"
+	pecs_flags = parent_type::pecs_flags | PECS_LARGE
+
+/datum/sprite_accessory/genital/breasts/pecs/biggest/nippleless
+	icon_state = "pecs_biggest_nippleless"
+	name = "Biggest pecs (Nippleless)"
+	pecs_flags = parent_type::pecs_flags & ~PECS_NIPPLES
+
+/datum/sprite_accessory/genital/breasts/pecs/nippleless
+	icon_state = "pecs_nippleless"
+	name = "Pecs (Nippleless)"
+	pecs_flags = parent_type::pecs_flags & ~PECS_NIPPLES
+
+/datum/sprite_accessory/genital/breasts/none
+	icon_state = "none"
+	name = SPRITE_ACCESSORY_NONE
+	factual = FALSE
+	natural_spawn = FALSE
+	color_src = null
+	jiggle_icon = null
+
+/datum/sprite_accessory/genital/breasts/pair
+	icon_state = "pair"
+	name = "Pair"
+	max_sprite_size_affix = 19
+
+/datum/sprite_accessory/genital/breasts/pair/alt
+	name = parent_type::name + " (Alt)"
+	display_name = parent_type::name
+	icon = BREASTS_ICON_ALT
+	jiggle_icon = BREASTS_ICON_ALT_JIGGLE
+	icon_state = parent_type::icon_state + "_alt"
+	color_src = USE_MATRIXED_COLORS
+
+/datum/sprite_accessory/genital/breasts/quad
+	icon_state = "quad"
+	name = "Quad"
+
+/datum/sprite_accessory/genital/breasts/quad/alt
+	name = parent_type::name + " (Alt)"
+	display_name = parent_type::name
+	icon = BREASTS_ICON_ALT
+	jiggle_icon = BREASTS_ICON_ALT_JIGGLE
+	icon_state = parent_type::icon_state + "_alt"
+	color_src = USE_MATRIXED_COLORS
+	max_sprite_size_affix = 19
+
+/datum/sprite_accessory/genital/breasts/sextuple
+	icon_state = "sextuple"
+	name = "Sextuple"
+	max_sprite_size_affix = 15
+	skintone_max_sprite_size_affix = 5
+
+/datum/sprite_accessory/genital/breasts/sextuple/alt
+	name = parent_type::name + " (Alt)"
+	display_name = parent_type::name
+	icon = BREASTS_ICON_ALT
+	jiggle_icon = BREASTS_ICON_ALT_JIGGLE
+	icon_state = parent_type::icon_state + "_alt"
+	color_src = USE_MATRIXED_COLORS
+	max_sprite_size_affix = 19
+	skintone_max_sprite_size_affix = null
+
 /datum/sprite_accessory/genital/sheath
 	icon = 'modular/modules/customization/icons/mob/sprite_accessory/genitals/sheath_onmob.dmi'
 	key = FEATURE_SHEATH
@@ -413,106 +514,6 @@
 	color_src = USE_MATRIXED_COLORS
 	has_skintone_shading = TRUE
 	always_color_customizable = TRUE
-
-/datum/sprite_accessory/genital/breasts
-	icon = 'modular/modules/customization/icons/mob/sprite_accessory/genitals/breasts_onmob.dmi'
-	organ_type = /obj/item/organ/genital/breasts
-	associated_organ_slot = ORGAN_SLOT_BREASTS
-	key = FEATURE_BREASTS
-	always_color_customizable = TRUE
-	default_color = DEFAULT_SKIN_OR_PRIMARY
-	has_skintone_shading = TRUE
-	genital_location = CHEST
-	max_sprite_size_affix = 5
-	/// PECS_* flags: muscle shape, big/heavy examine text, and drawn nipples.
-	var/pecs_flags = PECS_NIPPLES
-	/// Sheet with a bouncing twin of every state in `icon`, drawn instead while the breasts bounce. Null if they can't.
-	var/jiggle_icon = BREASTS_ICON_JIGGLE
-
-/datum/sprite_accessory/genital/breasts/get_special_icon(mob/living/carbon/human/target_mob, datum/bodypart_overlay/mutant/genital/breasts/bodypart_overlay)
-	return bodypart_overlay?.animation_icon || ..()
-
-/datum/sprite_accessory/genital/breasts/none
-	icon_state = "none"
-	name = SPRITE_ACCESSORY_NONE
-	factual = FALSE
-	natural_spawn = FALSE
-	color_src = null
-	jiggle_icon = null
-
-/datum/sprite_accessory/genital/breasts/pair
-	icon_state = "pair"
-	name = "Pair"
-	max_sprite_size_affix = 19
-
-/datum/sprite_accessory/genital/breasts/pair/alt
-	name = parent_type::name + " (Alt)"
-	display_name = parent_type::name
-	icon = BREASTS_ICON_ALT
-	jiggle_icon = BREASTS_ICON_ALT_JIGGLE
-	icon_state = parent_type::icon_state + "_alt"
-	color_src = USE_MATRIXED_COLORS
-
-/datum/sprite_accessory/genital/breasts/quad
-	icon_state = "quad"
-	name = "Quad"
-
-/datum/sprite_accessory/genital/breasts/quad/alt
-	name = parent_type::name + " (Alt)"
-	display_name = parent_type::name
-	icon = BREASTS_ICON_ALT
-	jiggle_icon = BREASTS_ICON_ALT_JIGGLE
-	icon_state = parent_type::icon_state + "_alt"
-	color_src = USE_MATRIXED_COLORS
-	max_sprite_size_affix = 19
-
-/datum/sprite_accessory/genital/breasts/sextuple
-	icon_state = "sextuple"
-	name = "Sextuple"
-	max_sprite_size_affix = 15
-	skintone_max_sprite_size_affix = 5
-
-/datum/sprite_accessory/genital/breasts/sextuple/alt
-	name = parent_type::name + " (Alt)"
-	display_name = parent_type::name
-	icon = BREASTS_ICON_ALT
-	jiggle_icon = BREASTS_ICON_ALT_JIGGLE
-	icon_state = parent_type::icon_state + "_alt"
-	color_src = USE_MATRIXED_COLORS
-	max_sprite_size_affix = 19
-	skintone_max_sprite_size_affix = null
-
-/datum/sprite_accessory/genital/breasts/pecs
-	icon_state = "pecs"
-	name = "Pecs"
-	max_sprite_size_affix = 0
-	natural_spawn = FALSE
-	pecs_flags = parent_type::pecs_flags | PECS_SHAPE
-
-/datum/sprite_accessory/genital/breasts/pecs/nippleless
-	icon_state = "pecs_nippleless"
-	name = "Pecs (Nippleless)"
-	pecs_flags = parent_type::pecs_flags & ~PECS_NIPPLES
-
-/datum/sprite_accessory/genital/breasts/pecs/big
-	icon_state = "pecs_big"
-	name = "Bigger pecs"
-	pecs_flags = parent_type::pecs_flags | PECS_LARGE
-
-/datum/sprite_accessory/genital/breasts/pecs/big/nippleless
-	icon_state = "pecs_big_nippleless"
-	name = "Bigger pecs (Nippleless)"
-	pecs_flags = parent_type::pecs_flags & ~PECS_NIPPLES
-
-/datum/sprite_accessory/genital/breasts/pecs/biggest
-	icon_state = "pecs_biggest"
-	name = "Biggest pecs"
-	pecs_flags = parent_type::pecs_flags | PECS_LARGE
-
-/datum/sprite_accessory/genital/breasts/pecs/biggest/nippleless
-	icon_state = "pecs_biggest_nippleless"
-	name = "Biggest pecs (Nippleless)"
-	pecs_flags = parent_type::pecs_flags & ~PECS_NIPPLES
 
 // BUTT
 

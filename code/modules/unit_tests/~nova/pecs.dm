@@ -1,3 +1,18 @@
+/// DNA decodes chest shapes by their position in the accessory list.
+/datum/unit_test/pec_dna_order/Run()
+	var/list/shapes = SSaccessories.sprite_accessories[FEATURE_BREASTS]
+	var/list/expected = list(
+		/datum/sprite_accessory/genital/breasts/pecs::name,
+		/datum/sprite_accessory/genital/breasts/pecs/big::name,
+		/datum/sprite_accessory/genital/breasts/pecs/big/nippleless::name,
+		/datum/sprite_accessory/genital/breasts/pecs/biggest::name,
+		/datum/sprite_accessory/genital/breasts/pecs/biggest/nippleless::name,
+		/datum/sprite_accessory/genital/breasts/pecs/nippleless::name,
+		SPRITE_ACCESSORY_NONE,
+	)
+	for(var/index in 1 to length(expected))
+		TEST_ASSERT_EQUAL(shapes.Find(expected[index]), index, "DNA should map chest shape [index] to [expected[index]]")
+
 /// Every pec shape has its still states, and twins on its jiggle and every flex sheet, with and without skin tone shading.
 /// A shape drawn with a back (an ADJ state) has its back on every sheet too: the back draws from the animation sheet while one plays.
 /datum/unit_test/pec_states
