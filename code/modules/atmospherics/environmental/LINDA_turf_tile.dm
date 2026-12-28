@@ -110,6 +110,7 @@
 /turf/open/proc/copy_air(datum/gas_mixture/copy)
 	if(copy)
 		air.copy_from(copy)
+		archived_cycle = initial(archived_cycle) // @mod ADDITION - copy_from clears the gas snapshot even if a neighbor already archived this turf.
 
 /turf/return_air()
 	RETURN_TYPE(/datum/gas_mixture)
