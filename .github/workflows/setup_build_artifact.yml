@@ -93,24 +93,10 @@ jobs:
           name: build-artifact-${{ inputs.proc_optimizations && 'proc-optimizations' || format('{0}-{1}', inputs.major, inputs.minor) }} # @mod WAS - PROC_OPTIMIZATIONS: name: build-artifact-${{ inputs.major }}-${{ inputs.minor }}
           path: ${{ env.OUTPUT_DIR }}
           retention-days: 1
-      # @mod ADDITION START - The proc report is advisory. Publish the required build first.
-      - name: Inspect modular overrides
-        if: inputs.proc_optimizations
-        continue-on-error: true
-        run: |
-          python3 -m unittest tools.modular.test_audit
-          python3 tools/modular/audit.py artifacts/plain.xml --output artifacts/modular-overrides.json
-
-      - name: Upload the modular override report
-        if: inputs.proc_optimizations && hashFiles('artifacts/modular-overrides.json') != ''
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: modular-overrides
-          path: artifacts/modular-overrides.json
-
+      # @mod ADDITION START - Publish the required build before running the advisory reports.
       - name: Report lost proc optimizations and new global candidates
         id: proc_report
+        background: true
         if: inputs.proc_optimizations
         continue-on-error: true
         timeout-minutes: 2
@@ -125,6 +111,26 @@ jobs:
             git archive "$BASE_SHA" -- '*.dm' '*.dme' '*.lua' | tar -x -C "$base"
           fi
           bun tools/build/lib/proc-optimizations/report.ts "$base" plain-tgs.dme artifacts/plain.xml
+
+      - name: Inspect modular overrides
+        if: inputs.proc_optimizations
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          python3 -m unittest tools.modular.test_audit
+          python3 tools/modular/audit.py artifacts/plain.xml --output artifacts/modular-overrides.json
+
+      - name: Upload the modular override report
+        if: inputs.proc_optimizations && hashFiles('artifacts/modular-overrides.json') != ''
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/upload-artifact@v7
+        with:
+          name: modular-overrides
+          path: artifacts/modular-overrides.json
+
+      - name: Wait for the proc report
+        wait: proc_report
 
       - name: Upload the proc report
         if: inputs.proc_optimizations && steps.proc_report.outcome == 'success'
