@@ -15,8 +15,6 @@
 	var/datum/bank_account/synced_bank_account = null
 	/// If the screen is actively resetting or not
 	var/display_reset_state = 0
-	/// The text can stay the same while power, damage, color or display mode changes.
-	var/needs_refresh = TRUE
 
 /obj/machinery/status_display/department_balance/destwo
 	name = "DS-2 Budget Monitor"
@@ -76,15 +74,9 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/department_balance/civ
 	display_reset_state = 0
 
 /obj/machinery/status_display/department_balance/on_set_machine_stat(old_value)
-	if((old_value ^ machine_stat) & (NOPOWER | BROKEN))
-		needs_refresh = TRUE
-	return ..()
-
-/obj/machinery/status_display/department_balance/update_appearance(updates = ALL)
 	. = ..()
-	// A direct update_icon() can replace the overlays without updating the backlight.
-	if(. & UPDATE_OVERLAYS)
-		needs_refresh = FALSE
+	if((old_value ^ machine_stat) & (NOPOWER | BROKEN))
+		appearance_power_state = initial(appearance_power_state) // Only update_appearance() redraws both the overlays and the backlight.
 
 /// Update the active balance of the screens to be consistent with the department's budget
 /obj/machinery/status_display/department_balance/proc/update_balance(seconds_per_tick)
@@ -96,7 +88,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/department_balance/civ
 	if(display_reset_state)
 		if(display_reset_state < 10)
 			display_reset_state += seconds_per_tick
-			if(current_mode != SD_PICTURE || current_picture != default_logo || needs_refresh)
+			if(current_mode != SD_PICTURE || current_picture != default_logo || appearance_power_state == initial(appearance_power_state))
 				current_mode = SD_PICTURE
 				set_picture(default_logo)
 			return
@@ -141,15 +133,12 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/department_balance/civ
 #undef BALANCE_THRESHOLD_1M
 #undef BALANCE_THRESHOLD_1K
 
-/// The shared setter already refreshes changed text. Color thresholds can fall within one displayed amount.
 /obj/machinery/status_display/department_balance/proc/set_balance_message(header, amount, balance_color = text_color)
-	if(current_mode != SD_MESSAGE || text_color != balance_color)
-		needs_refresh = TRUE
-	current_mode = SD_MESSAGE
-	text_color = balance_color
+	if(current_mode != SD_MESSAGE || text_color != balance_color || appearance_power_state == initial(appearance_power_state))
+		current_mode = SD_MESSAGE
+		text_color = balance_color
+		message1 = null // Invalidate the header so set_messages() redraws even when the text is unchanged.
 	set_messages(header, amount)
-	if(needs_refresh)
-		update_appearance(UPDATE_OVERLAYS)
 
 /obj/machinery/status_display/department_balance/process(seconds_per_tick)
 	update_balance(seconds_per_tick)
