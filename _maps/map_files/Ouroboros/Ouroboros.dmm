@@ -13887,6 +13887,9 @@
 	id = "brigflashdoorz1";
 	pixel_x = -24
 	},
+/obj/machinery/firealarm/directional/south{
+	pixel_x = 24
+	},
 /obj/effect/turf_decal/trimline/red/filled/warning,
 /turf/open/floor/iron/dark/smooth_half{
 	dir = 1
@@ -17659,6 +17662,9 @@
 	},
 /obj/machinery/flasher/directional/south{
 	id = "brigflashdoorz2"
+	},
+/obj/machinery/firealarm/directional/south{
+	pixel_x = 24
 	},
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
