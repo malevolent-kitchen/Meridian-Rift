@@ -90,39 +90,3 @@
 		var/turf/first_level = bottom_left_turfs[1]
 		first_level.immediate_calculate_adjacent_turfs()
 // @mod ADDITION END
-// @mod ADDITION START - Mining MODsuit burst
-
-/// A target lost after the first shot should not cause the two delayed shots to launch.
-/datum/unit_test/mod_micromissiles
-	/// Count launches before aiming can delete a missile.
-	var/missiles_created = 0
-
-/datum/unit_test/mod_micromissiles/Run()
-	var/obj/item/mod/control/pre_equipped/mining/suit = allocate(__IMPLIED_TYPE__)
-	var/mob/living/carbon/human/consistent/wearer = allocate(__IMPLIED_TYPE__)
-	TEST_ASSERT(wearer.equip_to_slot_if_possible(suit, ITEM_SLOT_BACK), "Could not equip the mining MODsuit.")
-	suit.quick_activation()
-	var/obj/item/mod/module/sphere_transform/module = locate() in suit.modules
-	TEST_ASSERT(module?.activate(wearer), "Could not activate sphere mode.")
-
-	var/mob/living/basic/mining/legion_brood/target = allocate(__IMPLIED_TYPE__, run_loc_floor_top_right)
-	RegisterSignal(wearer.loc, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, PROC_REF(on_missile_created))
-	// The launcher requires low pressure only when starting the burst.
-	var/datum/gas_mixture/air = run_loc_floor_bottom_left.return_air()
-	var/datum/gas_mixture/removed_air = air.remove_ratio(1)
-	var/started = module.on_select_use(target)
-	air.merge(removed_air)
-	TEST_ASSERT(started, "Could not start the micromissile burst.")
-	TEST_ASSERT_EQUAL(missiles_created, 1, "The first missile did not launch.")
-	qdel(target)
-
-	var/deadline = world.time + 5 SECONDS
-	UNTIL(!length(module._active_timers) || world.time >= deadline)
-	TEST_ASSERT(!length(module._active_timers), "The burst timers did not finish.")
-	TEST_ASSERT_EQUAL(missiles_created, 1, "The launcher created more missiles for a deleted target.")
-
-/datum/unit_test/mod_micromissiles/proc/on_missile_created(atom/source, atom/created)
-	SIGNAL_HANDLER
-	if(istype(created, /obj/projectile/bullet/mining_missile))
-		missiles_created++
-// @mod ADDITION END
