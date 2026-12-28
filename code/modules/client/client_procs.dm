@@ -782,7 +782,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 			INSERT INTO [format_table_name("player")] (`ckey`, `byond_key`, `firstseen`, `firstseen_round_id`, `lastseen`, `lastseen_round_id`, `ip`, `computerid`, `lastadminrank`, `accountjoindate`)
 			VALUES (:ckey, :key, Now(), :round_id, Now(), :round_id, INET_ATON(:ip), :computerid, :adminrank, :account_join_date)
 		"}, list("ckey" = ckey, "key" = key, "round_id" = GLOB.round_id, "ip" = address, "computerid" = computer_id, "adminrank" = admin_rank, "account_join_date" = account_join_date || null))
-		if(!query_add_player.Execute())
+		if(!SSdbcore.ExecuteForClient(src, query_add_player)) // APHELION EDIT CHANGE - LOGIN_QUERY_CLEANUP - ORIGINAL: if(!query_add_player.Execute())
 			qdel(query_add_player)
 			return
 		qdel(query_add_player)
@@ -810,7 +810,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 					"SELECT DATEDIFF(Now(), :account_join_date)",
 					list("account_join_date" = account_join_date)
 				)
-				if(!query_datediff.Execute())
+				if(!SSdbcore.ExecuteForClient(src, query_datediff)) // APHELION EDIT CHANGE - LOGIN_QUERY_CLEANUP - ORIGINAL: if(!query_datediff.Execute())
 					qdel(query_datediff)
 					return
 				if(query_datediff.NextRow())
@@ -862,7 +862,7 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 					"UPDATE [format_table_name("player")] SET byond_key = :byond_key WHERE ckey = :ckey",
 					list("byond_key" = web_key, "ckey" = ckey)
 				)
-				query_update_byond_key.Execute()
+				SSdbcore.ExecuteForClient(src, query_update_byond_key) // APHELION EDIT CHANGE - LOGIN_QUERY_CLEANUP - ORIGINAL: query_update_byond_key.Execute()
 				qdel(query_update_byond_key)
 			else
 				CRASH("Key check regex failed for [ckey]")
