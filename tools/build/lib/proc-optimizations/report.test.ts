@@ -2,10 +2,10 @@ import { expect, test } from 'bun:test';
 import { prepare } from './index';
 import { Audit, compare, compiledNames, inspect, summary } from './report';
 
-const dme = '#include "code\\base.dm"\n#include "modular\\features\\example\\code\\extra.dm"\n';
+const dme = '#include "code\\base.dm"\n#include "modular\\modules\\example\\code\\extra.dm"\n';
 const slot = '/atom/proc/get_material_slots()\n\treturn material_slots?.Copy()\n';
 const sensor = '/datum/proc/read_sensor()\n\treturn 1\n';
-const files = (source: string, extra = '') => new Map([['code/base.dm', source], ['modular/features/example/code/extra.dm', extra]]);
+const files = (source: string, extra = '') => new Map([['code/base.dm', source], ['modular/modules/example/code/extra.dm', extra]]);
 
 test('the report cannot change the deployment plan or approve a method', () => {
   const source = sensor + slot + '/atom/proc/PlainName()\n\treturn 42\n';
@@ -50,7 +50,7 @@ test('one override costs one global entry per type and preserves the alias', () 
   const base = inspect(dme, files(source));
   const current = inspect(dme, files(source, '/obj/example/get_material_slots()\n'));
   expect(compare(current, base).losses).toEqual([{
-    name: 'get_material_slots', bytes: 60, reason: 'Global — override or second definition in modular/features/example/code/extra.dm',
+    name: 'get_material_slots', bytes: 60, reason: 'Global — override or second definition in modular/modules/example/code/extra.dm',
   }]);
 });
 
@@ -62,7 +62,7 @@ test('an excluded name can cost both entries, with a reason for each', () => {
   const text = summary(result, true);
   expect(text).toContain('Alias');
   expect(text).toContain('Global');
-  expect(text).toContain('DM literal in modular/features/example/code/extra.dm');
+  expect(text).toContain('DM literal in modular/modules/example/code/extra.dm');
   const lua = files(slot);
   lua.set('lua/helper.lua', 'object:get_material_slots()');
   expect(compare(inspect(dme, lua), base).losses[0].reason).toContain('Lua reference in lua/helper.lua');

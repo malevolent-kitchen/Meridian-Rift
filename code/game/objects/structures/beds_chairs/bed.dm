@@ -409,7 +409,7 @@
 	name = "mat"
 	desc = "For exercising."
 	icon_state = "mat"
-	icon = 'modular/features/modular_items/lewd_items/icons/obj/lewd_structures/mats.dmi' // @mod WAS: icon = 'modular_nova/modules/modular_items/lewd_items/icons/obj/lewd_structures/mats.dmi'
+	icon = 'modular/modules/modular_items/lewd_items/icons/obj/lewd_structures/mats.dmi' // @mod WAS: icon = 'modular_nova/modules/modular_items/lewd_items/icons/obj/lewd_structures/mats.dmi'
 	anchored = TRUE
 	can_buckle = TRUE
 	buckle_lying = 270

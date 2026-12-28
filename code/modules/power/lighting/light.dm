@@ -307,7 +307,7 @@
 		// @mod ADDITION START
 				maploaded = FALSE
 				if(play_sound)
-					playsound(src.loc, 'modular/features/aesthetics/lights/sound/light_on.ogg', 65, 1)
+					playsound(src.loc, 'modular/modules/aesthetics/lights/sound/light_on.ogg', 65, 1)
 		else if(!matching && !turning_on)
 			switchcount++
 			turning_on = TRUE

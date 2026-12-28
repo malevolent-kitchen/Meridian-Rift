@@ -7,7 +7,7 @@
 	greyscale_config_worn_better_vox = null
 	greyscale_config_worn_teshari = null
 	worn_icon_vox = 'modular/resources/icons/mob/clothing/species/vox/uniform.dmi'
-	worn_icon_better_vox = 'modular/features/better_vox/icons/clothing/uniform.dmi'
+	worn_icon_better_vox = 'modular/modules/better_vox/icons/clothing/uniform.dmi'
 
 /**
  * Random jumpsuit is the preferred style of the wearer if loaded as an outfit.

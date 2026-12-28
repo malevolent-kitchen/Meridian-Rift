@@ -112,7 +112,7 @@
 	// sheet path -> the states it keeps though no marking claims them
 	var/list/kept = list(
 		// Its unnamed default state, blank: a missing state never falls back to it, as the renderer draws nothing instead.
-		"modular/features/customization/icons/mob/body_markings/akula_markings.dmi" = list(""),
+		"modular/modules/customization/icons/mob/body_markings/akula_markings.dmi" = list(""),
 	)
 	var/list/unclaimed = list()
 	for(var/sheet, states in sheets)

@@ -1,5 +1,5 @@
 // APHELION MODULE - BUG_REPORTING
-// Player bug reports through the reporting bridge on this machine. See modular/features/bug_reporting.
+// Player bug reports through the reporting bridge on this machine. See modular/modules/bug_reporting.
 /// Biggest image BYOND's file prompt may upload for a report
 #define BUG_REPORT_UPLOAD_LIMIT (10 * 1024 * 1024)
 /// Base64 characters per capture message, sent a topic at a time under the topic limiter

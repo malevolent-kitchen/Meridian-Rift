@@ -796,7 +796,7 @@
 	qdel(wake)
 	qdel(ash)
 	TEST_ASSERT_NULL(ground.lift_wind_debris(EAST, 1), "A bare floor retained a stale deposit.")
-	var/list/states = icon_states('modular/features/vinde/icons/debris.dmi') // @mod WAS: var/list/states = icon_states('modular_aphelion/modules/vinde/icons/debris.dmi')
+	var/list/states = icon_states('modular/modules/vinde/icons/debris.dmi') // @mod WAS: var/list/states = icon_states('modular_aphelion/modules/vinde/icons/debris.dmi')
 	for(var/material in list("leaf", "snow", "grit", DIRT_MATERIAL_DUST, DIRT_MATERIAL_ASH))
 		for(var/i in 1 to 2)
 			TEST_ASSERT(("[material][i]" in states) && ("[material][i]_gust" in states), "Missing the [material] drift or gust animation.")
@@ -835,11 +835,11 @@
 	TEST_ASSERT_EQUAL(center.wind_voice(NORTH, 2, "door"), 'modular_aphelion/modules/vinde/sound/release.ogg', "A blocked axis whistled.")
 	*/ // @mod REMOVAL END
 	// @mod ADDITION START
-	TEST_ASSERT_EQUAL(center.wind_voice(EAST, 2, "door"), 'modular/features/vinde/sound/whistle.ogg', "The pressure wave missed the one-tile throat.")
-	TEST_ASSERT_EQUAL(center.wind_voice(NORTH, 2, "door"), 'modular/features/vinde/sound/release.ogg', "A blocked axis whistled.")
+	TEST_ASSERT_EQUAL(center.wind_voice(EAST, 2, "door"), 'modular/modules/vinde/sound/whistle.ogg', "The pressure wave missed the one-tile throat.")
+	TEST_ASSERT_EQUAL(center.wind_voice(NORTH, 2, "door"), 'modular/modules/vinde/sound/release.ogg', "A blocked axis whistled.")
 	// @mod ADDITION END
 	gate.set_density(FALSE)
 	gate.air_update_turf(TRUE, FALSE)
 	TEST_ASSERT(center.wind_path_to(side), "Air never reached the open side passage.")
-	TEST_ASSERT_EQUAL(center.wind_voice(EAST, 2, "door"), 'modular/features/vinde/sound/release.ogg', "The open passage retained a pressure whistle.") // @mod WAS: TEST_ASSERT_EQUAL(center.wind_voice(EAST, 2, "door"), 'modular_aphelion/modules/vinde/sound/release.ogg', "The open passage retained a pressure whistle.")
+	TEST_ASSERT_EQUAL(center.wind_voice(EAST, 2, "door"), 'modular/modules/vinde/sound/release.ogg', "The open passage retained a pressure whistle.") // @mod WAS: TEST_ASSERT_EQUAL(center.wind_voice(EAST, 2, "door"), 'modular_aphelion/modules/vinde/sound/release.ogg', "The open passage retained a pressure whistle.")
 	TEST_ASSERT(center.wind_voice(EAST, 1, "breeze") != center.wind_voice(EAST, 2, "breeze"), "Outdoor gusts used the quiet breeze.")

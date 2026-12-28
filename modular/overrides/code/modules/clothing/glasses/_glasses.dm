@@ -19,7 +19,7 @@
 /obj/item/clothing/glasses/blindfold/color
 	name = "blind personnel blindfold"
 	desc = "Indicates that the wearer suffers from blindness."
-	worn_icon = 'modular/features/GAGS/icons/eyes_worn.dmi'
+	worn_icon = 'modular/modules/GAGS/icons/eyes_worn.dmi'
 	icon = 'icons/map_icons/clothing/_clothing.dmi'
 	icon_state = "/obj/item/clothing/glasses/blindfold/color"
 	post_init_icon_state = "blindfoldcolor"

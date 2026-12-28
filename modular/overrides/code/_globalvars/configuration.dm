@@ -72,5 +72,5 @@ GLOBAL_VAR(nova_star_restrictions)
 // Are borgs/silicons blacklisted from entering the gateway
 /datum/config_entry/flag/borg_gateway_blacklist
 
-/// Are the TG gas prices being overridden? See modular\features\customization\__HELPERS\global_lists.dm to configure the prices.
+/// Are the TG gas prices being overridden? See modular\modules\customization\__HELPERS\global_lists.dm to configure the prices.
 /datum/config_entry/flag/override_gas_prices

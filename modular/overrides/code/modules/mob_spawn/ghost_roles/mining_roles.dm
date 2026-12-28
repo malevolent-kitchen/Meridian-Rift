@@ -144,7 +144,7 @@
 	desc = "A bowman headset in interdyne green, has a small 'IP' written on the earpiece. Protects the ears from flashbangs."
 	icon_state = "headset_ip"
 	worn_icon_state = "headset_ip"
-	icon = 'modular/features/mapping/icons/obj/headset.dmi'
+	icon = 'modular/modules/mapping/icons/obj/headset.dmi'
 	worn_icon = 'modular/resources/icons/mob/clothing/ears.dmi'
 
 
@@ -241,7 +241,7 @@
 	desc = "A bowman headset with a large red cross on the earpiece, has a small 'IP' written on the top strap. Protects the ears from flashbangs."
 	icon_state = "syndie_headset"
 	inhand_icon_state = null
-	radio_talk_sound = 'modular/features/radiosound/sound/radio/syndie.ogg'
+	radio_talk_sound = 'modular/modules/radiosound/sound/radio/syndie.ogg'
 	keyslot = new /obj/item/encryptionkey/headset_syndicate/interdyne
 
 /obj/item/radio/headset/interdyne/Initialize(mapload)

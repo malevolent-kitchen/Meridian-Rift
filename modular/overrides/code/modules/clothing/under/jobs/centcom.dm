@@ -11,7 +11,7 @@
 /*
 *	NANOTRASEN
 */
-//Check modular\features\nanotrasen_naval_command\code\clothing.dm for more of these! (Or, currently, ALL of these.)
+//Check modular\modules\nanotrasen_naval_command\code\clothing.dm for more of these! (Or, currently, ALL of these.)
 
 /*
 *	LOPLAND (On the chopping block)

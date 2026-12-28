@@ -6,7 +6,7 @@ The optimizer and the icon cutter skip files that must match a saved copy byte f
 This applies even when you name a file on the command line.
 
 - The game checks map previews at startup. Both tools skip DMI files in `icons/map_icons/`, plus `map_previews.dmi`, `map_previews_template.dmi`, and `greyscale_previews.dmi`.
-- The `bulge_manifest` test checks the hash of each reviewed sheet in `modular/features/bulge/icons/templates/`. Both tools skip DMI files in that directory.
+- The `bulge_manifest` test checks the hash of each reviewed sheet in `modular/modules/bulge/icons/templates/`. Both tools skip DMI files in that directory.
 
 Run these commands from the root of the Git repository with Node.js 22.2 or later.
 You do not need to run `npm install`.

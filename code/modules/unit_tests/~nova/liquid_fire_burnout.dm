@@ -106,7 +106,7 @@
 		liquid.smooth_icon()
 	// Pooled holders keep their last mask, so stamp a lone tile's flame-0 on each: every catch below must replace or drop it.
 	for(var/obj/effect/abstract/liquid_fire/holder as anything in pooled_flames)
-		holder.filters = old_host.get_alpha_filter('modular/features/liquids/icons/obj/effects/liquid_masks.dmi', "flame-0")
+		holder.filters = old_host.get_alpha_filter('modular/modules/liquids/icons/obj/effects/liquid_masks.dmi', "flame-0")
 	var/list/recaught = block_burning + old_host
 	for(var/obj/effect/abstract/liquid_turf/liquid as anything in recaught)
 		liquid.fire_act(1000, 125)
@@ -127,12 +127,12 @@
 		if(junction == ALL_SMOOTHING_JUNCTIONS)
 			interior_tiles++
 			TEST_ASSERT(!length(flames.filters), "A reused flames holder inside the pool should drop its old mask, since flame-[junction] is fully opaque")
-			var/icon/weight = icon('modular/features/liquids/icons/obj/effects/liquid_surfaces.dmi', "fuel_weight-[junction]")
+			var/icon/weight = icon('modular/modules/liquids/icons/obj/effects/liquid_surfaces.dmi', "fuel_weight-[junction]")
 			var/list/pixel = rgb2num(weight.GetPixel(1, 1))
 			TEST_ASSERT(!length(sheen.filters) && sheen.alpha == pixel[4], "Interior fuel should use the uniform weight as its sheen alpha")
 		else
 			TEST_ASSERT(length(sheen.filters) == 1 && sheen.alpha == 255, "Edge fuel should keep its weight mask at full sheen alpha")
-			mask_probe.filters = liquid.get_alpha_filter('modular/features/liquids/icons/obj/effects/liquid_masks.dmi', "flame-[junction]")
+			mask_probe.filters = liquid.get_alpha_filter('modular/modules/liquids/icons/obj/effects/liquid_masks.dmi', "flame-[junction]")
 			TEST_ASSERT_EQUAL(get_mask_ref(flames), get_mask_ref(mask_probe), "A reused flames holder on the pool's edge should be clipped by its new tile's flame-[junction] mask")
 		TEST_ASSERT_EQUAL(flames.plane, MUTATE_PLANE(GAME_PLANE, liquid), "A reused flames holder should sit on its new tile's game plane")
 	TEST_ASSERT(interior_tiles, "The block that caught again should hold a tile inside the pool, or no reused holder is checked for dropping its mask")

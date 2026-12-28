@@ -16,7 +16,7 @@
 		SSmapping.remove_nuke_threat(src)
 
 /obj/machinery/nuclearbomb/selfdestruct/toggle_nuke_armed()
-	// @mod ADDITION START - See modular/features/self_destruct_sequence.
+	// @mod ADDITION START - See modular/modules/self_destruct_sequence.
 	if(GLOB.self_destruct_sequence?.past_no_return)
 		to_chat(usr, span_bolddanger("The abort interlock has blown. [src] cannot be stopped."))
 		return

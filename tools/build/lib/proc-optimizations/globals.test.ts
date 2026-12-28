@@ -4,9 +4,9 @@ import { reviewed } from './reviewed';
 
 const slot = '/atom/proc/get_material_slots()\n\treturn material_slots?.Copy()\n';
 const call = '/obj/read()\n\treturn get_material_slots()\n';
-const dme = '#include "code\\base.dm"\n#include "modular\\features\\example\\code\\other.dm"\n';
+const dme = '#include "code\\base.dm"\n#include "modular\\modules\\example\\code\\other.dm"\n';
 const base = 'code/base.dm';
-const other = 'modular/features/example/code/other.dm';
+const other = 'modular/modules/example/code/other.dm';
 const stagedBase = 'artifacts/proc-optimizations/' + base;
 const stagedOther = 'artifacts/proc-optimizations/' + other;
 

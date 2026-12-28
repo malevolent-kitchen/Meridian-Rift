@@ -83,7 +83,7 @@ def audit(lines):
             else:
                 duplicates[kind][path] = locations
         upstream = {loc.rsplit(":", 1)[0] for loc in locations if loc.startswith("code/")}
-        if kind != "var" and upstream and any(loc.startswith("modular/features/") for loc in local):
+        if kind != "var" and upstream and any(loc.startswith("modular/modules/") for loc in local):
             feature_hooks[path] = locations
         if upstream and any(loc.startswith(MIRROR) and loc[len(MIRROR):].rsplit(":", 1)[0] not in upstream
                             for loc in local):

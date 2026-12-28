@@ -89,7 +89,7 @@ class PrecommitTest(unittest.TestCase):
         self.assertEqual(self.git('show', ':' + name), file.read_bytes())
 
     def test_only_existing_core_dm(self):
-        skipped = ['modular/features/example/a.dm', 'modular/overrides/code/a.dm',
+        skipped = ['modular/modules/example/a.dm', 'modular/overrides/code/a.dm',
                    'code/modules/unit_tests/~nova/a.dm', 'code/__DEFINES/~nova_defines/a.dm',
                    'code/__DEFINES/~aphelion_defines/a.dm',
                    'tools/a.dm', 'code/a.txt', 'tgui/public/a.js', 'tgui/a/vendor/a.ts',

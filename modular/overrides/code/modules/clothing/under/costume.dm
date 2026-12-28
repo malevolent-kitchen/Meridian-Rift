@@ -34,8 +34,8 @@
 	icon = 'icons/map_icons/clothing/under/costume.dmi'
 	icon_state = "/obj/item/clothing/under/costume/nova/bathrobe"
 	post_init_icon_state = "robes"
-	worn_icon = 'modular/features/GAGS/icons/suit/suit.dmi'
-	worn_icon_teshari = 'modular/features/GAGS/icons/suit/suit_teshari.dmi'
+	worn_icon = 'modular/modules/GAGS/icons/suit/suit.dmi'
+	worn_icon_teshari = 'modular/modules/GAGS/icons/suit/suit_teshari.dmi'
 	supports_variations_flags = CLOTHING_DIGITIGRADE_VARIATION_NO_NEW_ICON
 	bodyshapes_with_variations = NONE
 	greyscale_colors = "#ffffff"

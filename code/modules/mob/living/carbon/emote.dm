@@ -7,7 +7,7 @@
 	message = "is strumming the air and headbanging like a safari chimp."
 	can_use_flags = EMOTE_CANUSE_REQUIRE_HANDS
 
-/* // @mod REMOVAL START - EMOTES - (Moved to modular/features/emotes/code/emotes.dm as /datum/emote/living/clap)
+/* // @mod REMOVAL START - EMOTES - (Moved to modular/modules/emotes/code/emotes.dm as /datum/emote/living/clap)
 /datum/emote/living/carbon/clap
 	key = "clap"
 	key_third_person = "claps"

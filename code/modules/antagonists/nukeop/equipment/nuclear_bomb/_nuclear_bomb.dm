@@ -55,7 +55,7 @@ GLOBAL_VAR(station_nuke_source)
 	var/obj/effect/countdown/nuclearbomb/countdown
 	/// is this nuke on the MINIMAP_BOMB_BLIP tag minimap?
 	var/is_on_minimap = TRUE
-	// @mod ADDITION START - See modular/features/self_destruct_sequence.
+	// @mod ADDITION START - See modular/modules/self_destruct_sequence.
 	/// Alarm time between the timer elapsing and the nuke going off. Zero detonates on the spot.
 	var/detonation_lead_in = 10 SECONDS
 	// @mod ADDITION END
@@ -648,7 +648,7 @@ GLOBAL_VAR(station_nuke_source)
 	// @mod ADDITION START - Play both sounds only when the detonation has a lead-in.
 	if(detonation_lead_in)
 		sound_to_playing_players('sound/announcer/alarm/nuke_alarm.ogg', 70)
-		sound_to_playing_players('modular/features/alerts/sound/misc/delta_countdown.ogg')
+		sound_to_playing_players('modular/modules/alerts/sound/misc/delta_countdown.ogg')
 	// @mod ADDITION END
 
 	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_NUKE_DEVICE_DETONATING, src)

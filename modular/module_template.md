@@ -1,4 +1,4 @@
-<!-- Copy this example to modular/features/<feature>/readme.md and replace the example details. -->
+<!-- Copy this example to modular/modules/<module>/readme.md and replace the example details. -->
 
 ## Photo poses
 
@@ -9,7 +9,7 @@ Module ID `PHOTO_POSES`
 ### Description
 
 Adds a caption to photos of resting subjects.
-The helper lives in `modular/features/photo_poses/code/pose.dm`.
+The helper lives in `modular/modules/photo_poses/code/pose.dm`.
 
 ### Upstream files and procs changed directly
 

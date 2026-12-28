@@ -142,7 +142,7 @@
 /obj/item/nullrod/rosary
 	name = "prayer beads"
 	desc = "A set of prayer beads used by many of the more traditional religions in space"
-	icon = 'modular/features/chaplain/icons/holy_weapons.dmi'
+	icon = 'modular/modules/chaplain/icons/holy_weapons.dmi'
 	icon_state = "rosary"
 	worn_icon_state = "nullrod"
 	force = 4

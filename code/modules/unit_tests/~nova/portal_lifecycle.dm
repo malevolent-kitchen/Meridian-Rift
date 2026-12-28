@@ -39,7 +39,7 @@
 /// Returns TRUE when the supplied overlay list contains the portal test marker.
 /datum/unit_test/portal_lifecycle/proc/contains_portal_test_overlay(list/overlays)
 	for(var/image/overlay as anything in overlays)
-		if(overlay:icon == 'modular/features/modular_items/lewd_items/icons/obj/lewd_structures/lewd_portals.dmi' \
+		if(overlay:icon == 'modular/modules/modular_items/lewd_items/icons/obj/lewd_structures/lewd_portals.dmi' \
 			&& overlay:icon_state == "portal" \
 			&& overlay:color == "#123456")
 			return TRUE
@@ -98,7 +98,7 @@
 			return
 
 	var/mutable_appearance/test_overlay = mutable_appearance(
-		'modular/features/modular_items/lewd_items/icons/obj/lewd_structures/lewd_portals.dmi',
+		'modular/modules/modular_items/lewd_items/icons/obj/lewd_structures/lewd_portals.dmi',
 		"portal",
 		layer = ABOVE_MOB_LAYER,
 	)
@@ -344,7 +344,7 @@
 	occupant.pixel_x = 5
 	occupant.pixel_y = -7
 	var/mutable_appearance/test_overlay = mutable_appearance(
-		'modular/features/modular_items/lewd_items/icons/obj/lewd_structures/lewd_portals.dmi',
+		'modular/modules/modular_items/lewd_items/icons/obj/lewd_structures/lewd_portals.dmi',
 		"portal",
 		layer = ABOVE_MOB_LAYER,
 	)

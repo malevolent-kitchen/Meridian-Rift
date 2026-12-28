@@ -243,7 +243,7 @@ SAVEFILE_UPLOAD_LIMIT 2000
 ## Uncomment to disable the custom hair and body-marking pixel editors. Saved drawings still render.
 #DISALLOW_CUSTOM_SPRITE_EDITING
 
-## In-game bug reports (modular/features/bug_reporting).
+## In-game bug reports (modular/modules/bug_reporting).
 ## Uncomment to use the in-game report window instead of the GitHub issue form. It needs a reporting host on this
 ## machine and the three settings below; the module's module.md says how. Downstreams: leave all four commented out,
 ## and Report a bug opens your GitHub issue form as before.

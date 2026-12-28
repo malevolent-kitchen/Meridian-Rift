@@ -6,7 +6,7 @@ Aphelion builds on /tg/station. We keep features together and mirror upstream pa
 
 Start by looking for an existing feature and the current upstream definition of anything you plan to change.
 
-- **Feature code and assets** belong in `modular/features/<feature>/`. Keep new types, helper procs, icons, sounds and documentation together when they serve one feature.
+- **Feature code and assets** belong in `modular/modules/<module>/`. Keep new types, helper procs, icons, sounds and documentation together when they serve one feature.
 - **Overrides** belong in `modular/overrides/`. Append the exact path of the file in the current /tg/station tree, including its filename. This applies to code and to replacement assets.
 - **Shared assets** belong in `modular/resources/` when they have no feature owner and no upstream file to override. Use `modular/resources/icons/`, `modular/resources/sound/` or `modular/resources/html/`. Keep DM code out of these directories.
 
@@ -17,14 +17,14 @@ For example, a new icon for a camera feature belongs with the feature. An icon t
 Choose a short, descriptive folder name. Use a consistent module ID such as `PHOTO_POSES` in your documentation so reviewers can find related changes. A feature that adds poses to photos might have these files.
 
 ```text
-modular/features/photo_poses/
+modular/modules/photo_poses/
     readme.md
     code/pose.dm
     icons/poses.dmi
     sound/shutter.ogg
 ```
 
-Keep the layout shallow. Group files by purpose and use paths relative to the repository root in resource references, such as `'modular/features/photo_poses/icons/poses.dmi'`. Use upstream paths for overrides. For example, [the lobby browser override](overrides/code/modules/lobby_menu/lobby_menu.dm) calls the theme and title helpers after the parent returns. Delete unused modular code.
+Keep the layout shallow. Group files by purpose and use paths relative to the repository root in resource references, such as `'modular/modules/photo_poses/icons/poses.dmi'`. Use upstream paths for overrides. For example, [the lobby browser override](overrides/code/modules/lobby_menu/lobby_menu.dm) calls the theme and title helpers after the parent returns. Delete unused modular code.
 
 Use the [module template](module_template.md) for your `readme.md` unless the feature is trivial. Include links to the original and significant follow-up PRs, a description, any changes outside the feature folder, shared defines and credits.
 
@@ -40,7 +40,7 @@ For example, /tg/station defines `/mob/living/get_photo_description` in `code/mo
 	. += get_pose_caption()
 ```
 
-The rule for what to say belongs in `modular/features/photo_poses/code/pose.dm`.
+The rule for what to say belongs in `modular/modules/photo_poses/code/pose.dm`.
 
 ```byond
 /mob/living/proc/get_pose_caption()

@@ -5,7 +5,7 @@
 /obj/item/gun/ballistic/bow/attack_self(mob/user)
 	. = ..()
 	if(chambered)
-		playsound(src, 'modular/features/tribal_extended/sound/sound_weapons_bowdraw.ogg', 75, 0)
+		playsound(src, 'modular/modules/tribal_extended/sound/sound_weapons_bowdraw.ogg', 75, 0)
 
 /obj/item/gun/ballistic/bow/click_alt(mob/user)
 	. = ..()

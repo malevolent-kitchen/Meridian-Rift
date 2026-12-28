@@ -595,7 +595,7 @@
 			else if(has_active_reta_access())
 				light_state = AIRLOCK_LIGHT_RETA
 				pre_light_color = AIRLOCK_EMERGENCY_LIGHT_COLOR // @mod ADDITION - AESTHETICS
-			// @mod ADDITION START - AESTHETICS - fire alarm / engineering override light states (see modular/features/airlock_override)
+			// @mod ADDITION START - AESTHETICS - fire alarm / engineering override light states (see modular/modules/airlock_override)
 			else if(fire_active)
 				light_state = AIRLOCK_LIGHT_FIRE
 				pre_light_color = AIRLOCK_FIRE_LIGHT_COLOR

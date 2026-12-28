@@ -2,7 +2,7 @@ GLOBAL_LIST_EMPTY(lobby_menus)
 GLOBAL_VAR(lobby_background_transparent)
 
 #define LOBBY_TITLE_ASSET_NAME "lobby_title_screen.png"
-/* // @mod REMOVAL START - LOBBY_MENU_REWORK - moved into modular/features/title_screen/code/title_screen_subsystem.dm's show_title_screen(), which now (re-)registers this asset itself whenever the title image changes, instead of once via SStitle.icon
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK - moved into modular/modules/title_screen/code/title_screen_subsystem.dm's show_title_screen(), which now (re-)registers this asset itself whenever the title image changes, instead of once via SStitle.icon
 GLOBAL_VAR(lobby_title_asset_registered)
 
 /proc/register_lobby_title_asset()

@@ -32,7 +32,7 @@ function compile(staged: string) {
 }
 
 test.each([
-  ['modular/features/example/code', 'modular/overrides/code'],
+  ['modular/modules/example/code', 'modular/overrides/code'],
   ['modular_nova/modules/example/code', 'modular_aphelion/master_files/code'],
 ])('the source scanner reads %s and %s for comparison reports', async (feature, override) => {
   const paths = [feature + '/test.dm', override + '/test.dm'];

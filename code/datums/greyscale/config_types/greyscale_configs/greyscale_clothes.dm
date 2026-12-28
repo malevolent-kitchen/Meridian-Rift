@@ -35,7 +35,7 @@
 	name = "Held Sombrero Style (Held, Right)"
 	json_config = 'code/datums/greyscale/json_configs/sombrero_base_righthand.json'
 
-/* // @mod REMOVAL START - Beret-lliant (moved to modular/features/GAGS/greyscale_configs.dm)
+/* // @mod REMOVAL START - Beret-lliant (moved to modular/modules/GAGS/greyscale_configs.dm)
 /datum/greyscale_config/beret
 	name = "Beret"
 	icon_file = 'icons/obj/clothing/head/beret.dmi'

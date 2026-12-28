@@ -203,7 +203,7 @@
 			'sound/mobs/humanoids/lizard/lizard_scream_1.ogg',
 			'sound/mobs/humanoids/lizard/lizard_scream_2.ogg',
 			'sound/mobs/humanoids/lizard/lizard_scream_3.ogg',
-			'modular/features/emotes/sound/voice/scream_lizard.ogg', // @mod ADDITION
+			'modular/modules/emotes/sound/voice/scream_lizard.ogg', // @mod ADDITION
 		),
 		/datum/emote/living/carbon/hiss::key = 'sound/mobs/humanoids/lizard/lizard_hiss.ogg',
 		/datum/emote/living/laugh::key = 'sound/mobs/humanoids/lizard/lizard_laugh1.ogg',
@@ -463,7 +463,7 @@
 			'sound/effects/hallucinations/veryfar_noise.ogg',
 			'sound/effects/hallucinations/wail.ogg',
 			'sound/effects/hallucinations/far_noise.ogg',
-			'modular/features/emotes/sound/emotes/zombie_scream.ogg', // @mod ADDITION
+			'modular/modules/emotes/sound/emotes/zombie_scream.ogg', // @mod ADDITION
 		),
 	)
 	// List of english words that translate to zombie phrases
@@ -632,7 +632,7 @@
 	voice_filter = "alimiter=0.9,acompressor=threshold=0.2:ratio=20:attack=10:release=50:makeup=2,highpass=f=1000"
 	emote_sounds = list(
 		/datum/emote/living/deathgasp::key = 'sound/mobs/non-humanoids/cyborg/borg_deathsound.ogg',
-		/datum/emote/living/scream::key = 'modular/features/emotes/sound/voice/scream_silicon.ogg', // @mod ADDITION
+		/datum/emote/living/scream::key = 'modular/modules/emotes/sound/voice/scream_silicon.ogg', // @mod ADDITION
 	)
 
 /obj/item/organ/tongue/robot/could_speak_language(datum/language/language_path)

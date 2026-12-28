@@ -50,7 +50,7 @@
 		/obj/item/claymore/weak/ceremonial,
 		/obj/item/claymore/highlander/robot, // @mod WAS: /obj/item/claymore/highlander/robot
 		// @mod ADDITION START - blacklisting our common weapons
-		// katana and sabres can be found in modular/features/modular_weapons/code/melee.dm
+		// katana and sabres can be found in modular/modules/modular_weapons/code/melee.dm
 		/obj/item/claymore/dragonslayer,
 		/obj/item/claymore/weak/weaker,
 		/obj/item/claymore/cutlass/luna,

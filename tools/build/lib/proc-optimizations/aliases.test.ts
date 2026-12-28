@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
 import { prepare } from './index';
 
-const dme = '#include "code\\base.dm"\n#include "modular\\features\\example\\code\\extra.dm"\n';
+const dme = '#include "code\\base.dm"\n#include "modular\\modules\\example\\code\\extra.dm"\n';
 
 function plan(base: string, feature = '', lua = '') {
   return prepare(dme, new Map([
     ['code/base.dm', base],
-    ['modular/features/example/code/extra.dm', feature],
+    ['modular/modules/example/code/extra.dm', feature],
     ['lua/helpers.lua', lua],
   ]));
 }
@@ -68,7 +68,7 @@ test('new mixed names need no list entry, even if the first call precedes the va
   const source = '/datum/proc/read_sensor()\n\treturn 1\n';
   const extra = '/obj/read_sensor()\n\tvar/read_sensor = src.read_sensor()\n\treturn read_sensor\n';
   for (const move of [false, true]) {
-    const result = prepare(dme, new Map([['code/base.dm', source], ['modular/features/example/code/extra.dm', extra]]), move);
+    const result = prepare(dme, new Map([['code/base.dm', source], ['modular/modules/example/code/extra.dm', extra]]), move);
     expect(result.aliases.get('read_sensor')).toBe('ReadSensor');
     expect([...result.overlays.values()]).toEqual([extra.replaceAll('read_sensor()', 'ReadSensor()')]);
     expect(result.dme).toContain('#undef read_sensor\n#include "artifacts');

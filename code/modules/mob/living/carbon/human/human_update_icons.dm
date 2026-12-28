@@ -1167,9 +1167,9 @@ There are several things that need to be remembered:
 	var/static/icon/lenghten_legs_mask = wide_height_map('icons/effects/cut.dmi', "Cut4") // @mod WAS - FITNESS: var/static/icon/lenghten_legs_mask = icon('icons/effects/cut.dmi', "Cut4")
 	var/static/icon/lenghten_arms_mask = wide_height_map('icons/effects/cut.dmi', "Cut5") // @mod WAS - FITNESS: var/static/icon/lenghten_arms_mask = icon('icons/effects/cut.dmi', "Cut5")
 	// @mod ADDITION START - FITNESS - A human torso stretches and shrinks below the pecs (fitness module.md, Height)
-	var/static/icon/human_cut_torso_mask = wide_height_map('modular/features/fitness/icons/height_cuts.dmi', "cut_torso")
-	var/static/icon/human_gnome_cut_torso_mask = wide_height_map('modular/features/fitness/icons/height_cuts.dmi', "gnome_cut_torso")
-	var/static/icon/human_lenghten_torso_mask = wide_height_map('modular/features/fitness/icons/height_cuts.dmi', "lengthen_torso")
+	var/static/icon/human_cut_torso_mask = wide_height_map('modular/modules/fitness/icons/height_cuts.dmi', "cut_torso")
+	var/static/icon/human_gnome_cut_torso_mask = wide_height_map('modular/modules/fitness/icons/height_cuts.dmi', "gnome_cut_torso")
+	var/static/icon/human_lenghten_torso_mask = wide_height_map('modular/modules/fitness/icons/height_cuts.dmi', "lengthen_torso")
 	// @mod ADDITION END
 
 	appearance.remove_filter(list(

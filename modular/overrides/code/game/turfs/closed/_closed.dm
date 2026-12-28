@@ -1,5 +1,5 @@
 /turf/closed/indestructible/steel
-	icon = 'modular/features/aesthetics/walls/icons/wall.dmi'
+	icon = 'modular/modules/aesthetics/walls/icons/wall.dmi'
 	icon_state = "wall-0"
 	base_icon_state = "wall"
 	smoothing_flags = SMOOTH_BITMASK

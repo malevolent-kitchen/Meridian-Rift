@@ -94,7 +94,7 @@
 
 /datum/unit_test/portal_device/proc/has_portal_overlay_state(obj/item/device, overlay_state)
 	for(var/image/overlay as anything in device.overlays)
-		if(overlay:icon == 'modular/features/modular_items/lewd_items/icons/obj/lewd_items/portal.dmi' \
+		if(overlay:icon == 'modular/modules/modular_items/lewd_items/icons/obj/lewd_items/portal.dmi' \
 			&& overlay:icon_state == overlay_state)
 			return TRUE
 	return FALSE

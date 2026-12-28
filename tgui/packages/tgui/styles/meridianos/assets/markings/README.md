@@ -6,7 +6,7 @@ MeridianOS theme's own frame). Rspack embeds them, as it does the other theme
 fonts and material tiles.
 
 Everything larger, every room's textures and fonts, belongs to the markings_room
-module (`modular/features/markings_room/assets/`, see its README). The
+module (`modular/modules/markings_room/assets/`, see its README). The
 preferences window gets those with its other assets, so the bundle every tgui
 window loads doesn't carry them.
 

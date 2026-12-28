@@ -9,7 +9,7 @@
 	var/obj/item/stock_parts/power_store/cell/charging = null
 	var/charge_rate = STANDARD_CELL_RATE // @mod WAS: var/charge_rate = 0.25 * STANDARD_CELL_RATE
 
-/* // @mod REMOVAL START - AESTHETICS - OVERWRITTEN IN modular/features/aesthetics/cells/cell.dm
+/* // @mod REMOVAL START - AESTHETICS - OVERWRITTEN IN modular/modules/aesthetics/cells/cell.dm
 /obj/machinery/cell_charger/update_overlays()
 	. = ..()
 

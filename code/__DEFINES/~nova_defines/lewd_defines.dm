@@ -10,7 +10,7 @@
 
 #define GENITAL_STACK_STEP 0.01
 
-// Armpit and pubic hair: mutant bodypart keys, organ slots, and where they draw. See modular/features/body_hair.
+// Armpit and pubic hair: mutant bodypart keys, organ slots, and where they draw. See modular/modules/body_hair.
 /// Mutant bodypart key for armpit hair.
 #define FEATURE_PITS "pits"
 /// Mutant bodypart key for pubic hair.

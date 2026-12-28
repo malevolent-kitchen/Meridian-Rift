@@ -13,8 +13,8 @@
 	can_adjust = FALSE
 
 //Related files:
-// modular\features\syndie_edits\code\syndie_edits.dm (this has the Overalls and non-Uniforms)
-// modular\features\novaya_ert\code\uniform.dm (HC uniform(s))
+// modular\modules\syndie_edits\code\syndie_edits.dm (this has the Overalls and non-Uniforms)
+// modular\modules\novaya_ert\code\uniform.dm (HC uniform(s))
 
 /*
 *	TACTICOOL
