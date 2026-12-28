@@ -451,7 +451,6 @@
 #include "~nova\limb_markings.dm"
 #include "~nova\liquid_blood_color.dm"
 #include "~nova\liquid_fire_burnout.dm"
-#include "~nova\login_queries.dm"
 #include "~nova\material_stacks.dm"
 #include "~nova\matrixed_accessories.dm"
 #include "~nova\mech_rcd.dm"
