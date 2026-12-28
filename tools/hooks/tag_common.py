@@ -31,11 +31,16 @@ class _Part:
 
     def key(self):
         # Edits to local code should not merge with adjacent untagged changes.
-        if self.kind == "ADDITION" and len(self.text) > 1:
+        if self.kind == "ADDITION" and len(self.text) > 1 and not self.suffix:
             return self.text[0], self.text[-1]
         if self.kind in ("ADDITION", "WAS"):
-            return self.suffix, self.original
-        return self.text
+            # A formatter can put the same marker on an adjacent line.
+            return self.suffix.strip(" \t\n"), self.original
+        # Compare plain lines and saved removals by their source projection.
+        # Only the language parser knows where trailing spaces are significant.
+        if self.kind == "REMOVAL":
+            return self.kind, self.reason, self.original
+        return self.original
 
 
 def _original(parts):
@@ -67,8 +72,8 @@ def edit_ranges(old, new):
     repeated = {k for keys in (a_keys, b_keys) for k, n in Counter(keys).items() if n > 1}
     for parts, keys in ((old, a_keys), (new, b_keys)):
         for i, key in enumerate(keys):
-            if key in repeated:
-                keys[i] = parts[i].text
+            if key in repeated and parts[i].kind in ("WAS", "ADDITION"):
+                keys[i] = key, "\n".join(parts[i].text).rstrip(" \t")
     # Match the unchanged edges first. Otherwise one replacement in repeated
     # lines can look like a large insertion at one end and a deletion at the other.
     start, end_old, end_new = 0, len(old), len(new)
@@ -150,13 +155,19 @@ def _annotate(old, new, lines, context, render, settings):
 def _restore(old, tagged, lines):
     # Reverting an edit can leave its old WAS comment behind. Preserve unrelated
     # historical tags, including those whose current value matches upstream.
-    existing = {p.text for p in old if p.kind == "WAS"}
+    existing = {"\n".join(p.text).rstrip(" \t") for p in old if p.kind == "WAS"}
     restored = {}
     for part in tagged:
-        if part.kind == "WAS" and part.text not in existing and part.suffix in "\n".join(part.text):
-            left, _, right = "\n".join(part.text).rpartition(part.suffix)
-            if (left.removesuffix(" ") + right).rstrip(" \t") == "\n".join(part.original).rstrip(" \t"):
-                restored[part.line - 1] = part
+        if part.kind != "WAS":
+            continue
+        text = "\n".join(part.text)
+        if text.rstrip(" \t") in existing or part.suffix not in text:
+            continue
+        left, _, right = text.rpartition(part.suffix)
+        # Strip only the marker separator. Trimming both sides here would
+        # silently revert an edit that changed trailing whitespace alone.
+        if left.removesuffix(" ") + right == "\n".join(part.original):
+            restored[part.line - 1] = part
     if not restored:
         return lines
     output = list(lines)

@@ -140,7 +140,9 @@ def tag_changes(files):
         try:
             tagged = tagger(original, current)
         except ValueError as error:
-            raise ValueError(f'{os.fsdecode(path)}: {error}') from error
+            # A correction from CI can look like a changed original against HEAD.
+            print(f'Warning: {os.fsdecode(path)}: {error}. Leaving this file as staged.', file=sys.stderr)
+            continue
         if tagged != current:
             yield path, current, tagged
 
@@ -226,15 +228,16 @@ def apply_tags(changes):
 
 
 def run(check, base=None):
-    git_dir = Path(os.fsdecode(git('rev-parse', '--absolute-git-dir').rstrip(b'\r\n')))
-    states = ('MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-apply', 'rebase-merge', 'sequencer')
-    if not check and any((git_dir / state).exists() for state in states):
-        print('Skipping automatic edits during merge, rebase, cherry-pick or revert.')
-        return 0
-
     files, maps = changed_files(base)
     if check:
         return check_tags(files, base)
+
+    git_dir = Path(os.fsdecode(git('rev-parse', '--absolute-git-dir').rstrip(b'\r\n')))
+    states = ('MERGE_HEAD', 'SQUASH_MSG', 'CHERRY_PICK_HEAD', 'REVERT_HEAD',
+              'rebase-apply', 'rebase-merge', 'sequencer')
+    if files and any((git_dir / state).exists() for state in states):
+        print('Skipping edit tags during merge, rebase, cherry-pick or revert.')
+        files = []  # MapMerge handles its own merge checks.
 
     changes = list(tag_changes(files))
     if not (changes or maps):

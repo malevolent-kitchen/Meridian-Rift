@@ -19,6 +19,16 @@ class TagTSXTests(unittest.TestCase):
         self.assertEqual(tag_tsx(before, tagged, path), tagged)
         self.assertEqual(tag_tsx(tagged, tagged, path), tagged)
 
+    def test_glob_removal_uses_a_line_comment(self):
+        original = "  inputs: ['code/**/*.bt.json'],"
+        saved = "  // inputs: ['code/**/*.bt.json'], // @mod REMOVAL"
+        before = "const target = {\n" + original + "\n};"
+        self.check(before, "const target = {\n};", "const target = {\n" + saved + "\n};")
+        expanded = "  inputs: [\n    'code/**/*.bt.json',\n    'tools/build_bt.py',\n  ],"
+        self.check(before, "const target = {\n" + expanded + "\n};",
+                   "const target = {\n" + saved + "\n  // @mod ADDITION START\n"
+                   + expanded + "\n  // @mod ADDITION END\n};")
+
     def test_typescript_and_javascript(self):
         self.check("const value = <number>x;", "const value = <number>y;",
                    "const value = <number>y; // @mod WAS: const value = <number>x;", "types.ts")
@@ -47,6 +57,47 @@ class TagTSXTests(unittest.TestCase):
         self.check("<Box\n  x={1}\n  y={2}\n/>", "<Box\n  x={3}\n  y={4}\n/>",
                    "<Box\n  x={3} // @mod WAS: x={1}\n  y={4} // @mod WAS: y={2}\n/>")
         self.check("<Box\n/>", "<Box\n  x={3}\n/>", "<Box\n  x={3} // @mod ADDITION\n/>")
+
+    def test_biome_moves_opening_line_comments(self):
+        for before, after, tail in (
+            ("if (old) {", "if (ready) {", "  run();\n}"),
+            ("return foo(", "return bar(", "  value,\n);"),
+            ("const a = [", "const b = [", "  value,\n];"),
+        ):
+            with self.subTest(after=after):
+                marker = "// @mod WAS - Timing: " + before
+                inline = after + " " + marker + "\n" + tail
+                moved = after + "\n  " + marker + "\n" + tail
+                self.check(inline, moved, moved)
+                self.check(before + "\n" + tail, moved, moved)
+                self.check(moved, moved.replace(after, before), before + "\n" + tail)
+                self.check(moved, moved.replace(" - Timing", ""), moved)
+                self.check(inline, inline.replace(after, before), before + "\n" + tail)
+        inline = "function f() { // @mod ADDITION\n  run();\n}"
+        moved = "function f() {\n  // @mod ADDITION\n  run();\n}"
+        self.check(inline, moved, moved)
+        self.check(inline, moved.replace("run", "start"),
+                   moved.replace("run();", "start(); // @mod WAS: run();"))
+
+    def test_biome_callback_followed_by_another_edit(self):
+        old = "list.map((entry) => ("
+        new = "list.map((entry, index) => ("
+        tail = "\n  <X />\n));"
+        marker = "// @mod WAS: " + old
+        tagged = new + "\n  " + marker + tail
+        self.check(old + tail, new + tail, tagged)
+        self.check(new + " " + marker + tail, tagged.replace("<X />", "<Y />"),
+                   tagged.replace("<X />", "<Y /> // @mod WAS: <X />"))
+
+    def test_biome_moves_jsx_comments_without_changing_their_target(self):
+        inline = "<Window>{/* @mod WAS: <Window compact> */}\n  <X />{/* @mod ADDITION */}\n</Window>"
+        moved = "<Window>\n  {/* @mod WAS: <Window compact> */}\n  <X />\n  {/* @mod ADDITION */}\n</Window>"
+        self.check(inline, moved, moved)
+        self.check(moved, moved.replace("<X />", "<Y />"), moved.replace("<X />", "<Y />"))
+        siblings = "<>\n  <X fill />{/* @mod WAS: <X /> */}\n  <X />\n</>"
+        wrapped = siblings.replace(">{/*", ">\n  {/*")
+        self.check(siblings, wrapped, wrapped)
+        self.check(wrapped, wrapped.replace(" fill", ""), "<>\n  <X />\n  <X />\n</>")
 
     def test_children_do_not_gain_a_space(self):
         self.check("<>\n</>", "<>\n  <div>text</div>\n</>",

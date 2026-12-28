@@ -9,6 +9,8 @@ else:
 
 
 _MARK = re.compile(r"//\s*@mod\b", re.I)
+_BLOCK_TAG = re.compile(rf"/\*\s*(?://\s*)?(?:@mod\b|{_LEGACY.pattern})", re.I)
+_DIAGNOSTIC = re.compile(r"[ \t]*#(?:warn|error)\b")
 _SPECIAL = re.compile(r'''["'@]|\{"|/[/*]''')
 _INLINE = re.compile(r"/\* @mod (.+) \*/(?:[ \t]*\\)?[ \t]*$")
 _INLINE_REMOVAL = re.compile(r"(?:REMOVAL(?: - (.*?))?|- (.*?) - REMOVAL): (.+)$")
@@ -44,10 +46,10 @@ def _scan(lines):
     stack = []  # (closing delimiter, raw), including nested comments and interpolation
     continued = False
     for number, line in enumerate(lines, 1):
-        top_level = not stack and not continued
+        inside = bool(stack)
         joined = continued
         continued = line.rstrip().endswith("\\")
-        unsafe = bool(stack) or (continued and (number == len(lines) or line.rstrip().endswith("\\\\")))
+        unsafe = continued and (number == len(lines) or line.rstrip().endswith("\\\\"))
         inline = False
         comment = ""
         closed_outer_comment = False
@@ -84,7 +86,8 @@ def _scan(lines):
             elif line.startswith("/*", pos):
                 # Match only a final, top-level comment in a continued expression.
                 # A lookalike inside a DM string or nested comment is ordinary data.
-                if (joined or continued) and not unsafe and not stack and (note := _INLINE.fullmatch(line, pos)):
+                if ((joined or continued) and not inside and not unsafe and not stack
+                        and (note := _INLINE.fullmatch(line, pos))):
                     label = note[1]
                     if not any(token in label for token in ("/*", "*/", "//")):
                         inline = True
@@ -93,13 +96,13 @@ def _scan(lines):
                         break
                 if not unsafe and not joined and not line[:pos].strip() and line.startswith("/* // @mod REMOVAL START", pos):
                     comment = line[pos + 3:]
+                # Balanced same-line comments leave room for a trailing // tag.
+                unsafe |= joined or continued or bool(_BLOCK_TAG.match(line, pos))
                 stack.append(("*/", False))
                 pos += 2
-                unsafe = True
             elif line.startswith(('{"', '@{"'), pos):
                 stack.append(('"}', line[pos] == "@"))
                 pos += 2 + (line[pos] == "@")
-                unsafe = True
             elif line.startswith("@(", pos):
                 stop = line.find(")", pos + 2)
                 if stop <= pos + 2:
@@ -111,12 +114,13 @@ def _scan(lines):
                 stack.append((line[pos + 1], True))
                 pos += 2
             else:
-                if line[pos] in "\"'":
+                # Diagnostic text can contain apostrophes, e.g. #warn you're running ...
+                if line[pos] == '"' or (line[pos] == "'" and not _DIAGNOSTIC.match(line)):
                     stack.append((line[pos], False))
                 elif line[pos] == "[" and end == "]":
                     stack.append(("]", False))
                 pos += 1
-        yield comment, unsafe or bool(stack), closed_outer_comment, inline, joined, top_level
+        yield comment, unsafe, closed_outer_comment, inline, joined, inside, stack[0] if stack else None
 
 
 # A backslash can wrap one description or call. Keep the whole statement
@@ -190,19 +194,37 @@ def _parse_parts(lines):
     # Collapse whole blocks so repeated lines in a saved original or addition
     # cannot get matched to a live, unmodified line by the differ.
     block = None
+    literal = None
     depth = 0
     skip = 0
-    for i, (comment, unsafe, closed_outer_comment, inline, joined, top_level) in enumerate(_scan(lines)):
+    for i, (comment, unsafe, closed_outer_comment, inline, joined, inside, outer) in enumerate(_scan(lines)):
         line = lines[i]
         if i < skip:
             continue
+        unclosed = bool(outer)
+        top_level = not joined and not inside
         if not depth and top_level and line.endswith("\\") and _STATEMENT.match(line):
             wrapped = _wrapped(lines, i)
             if wrapped:
                 yield wrapped
                 skip = i + len(wrapped.text)
                 continue
+        # A multiline comment or string is one edit. Wait until the scanner
+        # has closed every nested delimiter before placing any tags around it.
         mark = _MARK.search(comment)
+        if not depth and top_level and unclosed and not unsafe:
+            literal = i
+            invalid = False
+        if literal is not None:
+            invalid |= bool(unsafe or mark or _LEGACY.search(comment))
+            if unclosed and i < len(lines) - 1:
+                continue
+            chunk = lines[literal:i + 1]
+            invalid |= unclosed or line.rstrip().endswith("\\")
+            yield _Part(literal + 1, chunk, chunk, error=_UNSAFE if invalid else "")
+            literal = None
+            continue
+        unsafe |= inside or unclosed
         suffix = comment[mark.start():] if mark else ""
         label = suffix.removeprefix("// @mod ")
         boundary = _BOUNDARY.fullmatch(label)
@@ -293,12 +315,26 @@ def _parse_parts(lines):
         yield _Part(start + 1, lines[start:], lines[start:], error=f"unclosed @mod {kind} block")
 
 
+def _trim_original(lines):
+    # Editors trim line endings on save. A saved removal may itself contain a
+    # multiline string, so check the original's delimiters outside the wrapper.
+    try:
+        return tuple(
+            line.rstrip(" \t") if outer in (None, ("*/", False)) and not line.rstrip().endswith("\\") else line
+            for line, (*_, outer) in zip(lines, _scan(lines))
+        )
+    except ValueError:
+        return lines  # Preserve opaque historical fragments verbatim.
+
+
 def _parts(lines):
     # A missing live backslash can leave the saved source intact while silently
     # ending a macro early. Both versions must join the same following line.
     parts = list(_parse_parts(lines))
     continued = False
     for i, part in enumerate(parts):
+        if not part.error and any(row.endswith((" ", "\t")) for row in part.original):
+            part.original = _trim_original(part.original)
         if part.original:
             continued = part.original[-1].rstrip().endswith("\\")
         if not part.kind or part.text[-1].rstrip().endswith("\\") == continued:
@@ -404,6 +440,16 @@ def _tag(old, new, number, *, staged, after_open=False):
     if len(old) == len(new) > 1 and _independent_edits(old, new):
         return [line for a, b in zip(old, new) for line in _tag([a], [b], b.line, staged=staged)]
     original = _original(old)
+    # Include newly inserted separator lines in a hand-tagged addition. Blanks
+    # already in the original are outside this edit and remain in place.
+    if not old and len(new) > 1 and not after_open:
+        blocks = [p for p in new if p.kind or p.error or p.joined or p.text[0].strip()]
+        if (len(blocks) == 1 and blocks[0].kind == "ADDITION"
+                and blocks[0].text[0].lstrip().startswith("// @mod ADDITION START")):
+            start, *body, end = blocks[0].text
+            blanks = [p.text[0] for p in new if p is not blocks[0]]
+            split = blocks[0].line - number
+            return [start, *blanks[:split], *body, *blanks[split:], end]
     if original == _original(new) and not any(part.error for part in new):
         # Keep a note when an editor replaced an entire line or block with a bare tag.
         if (len(old) == len(new) == 1 and old[0].kind == new[0].kind
@@ -462,10 +508,10 @@ def _tag(old, new, number, *, staged, after_open=False):
             return [*active[:-1], *(active[-1] + suffix).split("\n")]
     if not old and after_open:
         # A standalone comment before the first argument prevents proc optimization.
+        if any(len(p.text) > 1 or p.text[0].rstrip().endswith("\\") for p in new):
+            raise ValueError(f"line {number}: tag the entire call with multiline arguments manually")
         if any(not line.strip() for line in active):
             raise ValueError(f"line {number}: tag arguments after '(' individually, without blank lines")
-        if any(line.rstrip().endswith("\\") for line in active):
-            raise ValueError(f"line {number}: tag the entire call with continued arguments manually")
         return [f"{line} // @mod ADDITION" for line in active]
     prior = old[0] if old else None
     if len(active) == 1 and active[0].strip():
@@ -475,7 +521,7 @@ def _tag(old, new, number, *, staged, after_open=False):
             return [f"{line} {suffix}"]
         if (len(original) == 1 and original[0].strip()
                 and _indent(original[0]) == _indent(line) and not (prior and prior.kind == "REMOVAL")):
-            suffix = prior.suffix or "// @mod WAS: " + original[0].lstrip(" \t")
+            suffix = prior.suffix.rstrip(" \t") or "// @mod WAS: " + original[0].lstrip(" \t")
             return [f"{line} {suffix}"]
 
     # BYOND counts a block comment's indentation. Align the removal with the
@@ -486,8 +532,8 @@ def _tag(old, new, number, *, staged, after_open=False):
     reason = f" - {prior.reason}" if prior and prior.reason else ""
     output = []
     if original:
-        if any("*/" in line or "/*" in line for line in (*original, reason)):
-            raise ValueError(f"line {number}: block comment delimiter in original, tag manually")
+        # DM comments nest. Reparsing the result checks that the outer
+        # removal stays open until its END marker, even across saved docs.
         output.extend((f"{indent}/* // @mod REMOVAL START{reason}", *original,
                        f"{indent}*/ // @mod REMOVAL END"))
     if active:

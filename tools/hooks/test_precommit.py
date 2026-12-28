@@ -1,6 +1,7 @@
 """Integration tests for the Git hook. All commits and hook installs stay in temporary repositories."""
 from contextlib import chdir
 import importlib.util
+import json
 import os
 from pathlib import Path
 import shlex
@@ -39,10 +40,10 @@ class PrecommitTest(unittest.TestCase):
         self.write(DM, SOURCE)
         self.write('notes.txt', b'original\n')
 
-    def git(self, *args, fail=False):
+    def git(self, *args, fail=False, stderr=False):
         result = subprocess.run(['git', *args], cwd=self.root, env=self.env, capture_output=True)
         self.assertEqual(result.returncode == 0, not fail, (args, result.stdout, result.stderr))
-        return result.stderr if fail else result.stdout
+        return result.stderr if fail or stderr else result.stdout
 
     def write(self, name, data, stage=True):
         file = self.root / name
@@ -68,7 +69,7 @@ class PrecommitTest(unittest.TestCase):
             self.write(path, script.encode(), stage=False).chmod(0o755)
 
     def hook(self, *args, fail=False):
-        return self.git('hook', 'run', 'pre-commit', '--', *args, fail=fail).replace(b'\r\n', b'\n')
+        return self.git('hook', 'run', 'pre-commit', '--', *args, fail=fail, stderr=True).replace(b'\r\n', b'\n')
 
     def test_check_is_read_only_and_apply_is_idempotent(self):
         name = 'interface/odd [1] ☃.dm'
@@ -202,11 +203,47 @@ class PrecommitTest(unittest.TestCase):
         self.assertEqual(first.read_bytes(), EDIT)
         self.assertEqual(second.read_bytes(), b'other\n')
 
-    def test_unsafe_input_reports_the_path(self):
+    def test_unsafe_input_warns_but_check_still_fails(self):
         self.install()
-        self.write(DM, b'var/text = {"first\nsecond"}\n')
-        self.assertIn(DM.encode(), self.hook(fail=True))
-        self.assertNotIn(b'@mod', self.git('diff', '--cached'))
+        original = b'var/text = {"first\nsecond\n'
+        self.write(DM, original)
+        warning = self.hook()
+        self.assertIn(b'Warning: ' + DM.encode(), warning)
+        self.assertEqual(self.git('show', ':' + DM), original)
+        self.assertIn(DM.encode(), self.hook('--check', fail=True))
+
+    def test_commit_the_exact_correction_from_ci(self):
+        self.install()
+        base = self.git('rev-parse', 'HEAD').decode().strip()
+        self.write(DM, EDIT)
+        self.git('commit', '--no-verify', '-qm', 'untagged')
+        self.assertIn(b'+' + TAGGED.splitlines()[1], self.hook('--check', '--base', base, fail=True))
+        self.write(DM, TAGGED)
+        self.git('commit', '-qm', 'apply CI correction')
+        self.assertEqual(self.git('show', 'HEAD:' + DM), TAGGED)
+        self.hook('--check', '--base', base)
+
+    def test_single_tagged_include_passes_ticked_file_enforcement(self):
+        index = 'code/modules/unit_tests/_unit_tests.dm'
+        name = 'code/modules/unit_tests/aaa_example.dm'
+        before = b'// BEGIN_INCLUDE\n// END_INCLUDE\n'
+        self.write(index, before)
+        self.install()
+        self.write(name, SOURCE)
+        self.write(index, before.replace(b'// END', b'#include "aaa_example.dm"\n// END'))
+        self.hook()
+        self.assertIn(b'#include "aaa_example.dm" // @mod ADDITION', self.git('show', ':' + index))
+        script = Path(__file__).resolve().parents[1] / 'ticked_file_enforcement/ticked_file_enforcement.py'
+        schema = dict(file=index, scannable_directory='code/modules/unit_tests/', subdirectories=False,
+                      excluded_files=[], forbidden_includes=[])
+        for forbidden in (False, True):
+            if forbidden:
+                schema['forbidden_includes'] = ['*aaa_example.dm']
+            result = subprocess.run([sys.executable, str(script)], input=json.dumps(schema).encode(),
+                                    cwd=self.root, env=self.env, capture_output=True)
+            self.assertEqual(result.returncode, int(forbidden), (result.stdout, result.stderr))
+            if forbidden:
+                self.assertIn(b'should NOT be included', result.stdout)
 
     def test_mixed_checks_report_complete_edits_and_preserve_unstaged_files(self):
         ui = 'tgui/packages/tgui/interfaces/Example.tsx'
@@ -268,13 +305,14 @@ class PrecommitTest(unittest.TestCase):
         self.assertIn(b'invalid workflow YAML', result)
         self.assertIn(b'-name: old\n+name: [broken\n', result)
         self.assertIn(b'+\tvar/x = 3 // @mod WAS: var/x = 1', result)
-        self.hook(fail=True)
-        self.assertEqual(self.git('show', ':' + DM), EDIT)
+        self.assertIn(b'invalid workflow YAML', self.hook())
+        self.assertEqual(self.git('show', ':' + DM), TAGGED)
+        self.assertEqual(self.git('show', ':' + path), b'name: [broken\n')
 
     def test_merge_and_rebase_leave_files_alone(self):
         self.install()
         self.write(DM, EDIT)
-        for state in ['MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD', 'REVERT_HEAD']:
+        for state in ['MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'SQUASH_MSG', 'sequencer']:
             marker = self.root / '.git' / state
             marker.touch()
             self.hook()
@@ -319,6 +357,20 @@ class PrecommitTest(unittest.TestCase):
         self.assertIn(b'MapMerge dependencies unavailable', self.hook(fail=True))
         self.assertEqual(self.git('diff', '--cached'), before)
         self.assertEqual(file.read_bytes(), EDIT)
+
+    @unittest.skipUnless(importlib.util.find_spec('pygit2') and importlib.util.find_spec('bidict'),
+                         'MapMerge needs the dependencies from tools/requirements.txt')
+    def test_squash_and_replay_still_run_mapmerge(self):
+        self.install()
+        self.write(DM, EDIT)
+        for state in ('SQUASH_MSG', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge'):
+            marker = self.root / '.git' / state
+            marker.touch()
+            self.write('new.dmm', MAP)
+            self.hook()
+            marker.unlink()
+            self.assertTrue(self.git('show', ':new.dmm').startswith(b'//MAP CONVERTED'), state)
+            self.assertEqual(self.git('show', ':' + DM), EDIT)
 
     @unittest.skipUnless(importlib.util.find_spec('pygit2') and importlib.util.find_spec('bidict'),
                          'MapMerge needs the dependencies from tools/requirements.txt')

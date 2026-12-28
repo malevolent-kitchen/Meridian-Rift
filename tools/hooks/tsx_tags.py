@@ -12,6 +12,7 @@ from .tag_common import _BOUNDARY, _Part, _REMOVAL_LINE, _WAS, _indent, _origina
 
 _HEADER = re.compile(r"// THIS IS (?:AN APHELION|A NOVA SECTOR) UI FILE")
 _MARK = re.compile(r"(?:\{[ \t]*)?(?:/\*[ \t]*)?(?://[ \t]*)?@mod\b", re.I)
+_ADDITION = re.compile(r"ADDITION(?: - (.+))?")
 _SETTING = re.compile(r"([ \t]*(?:(?:export )?(?:const|let|var) )?[\w$]+)\s*(?:\??:|=(?!=|>))")
 _JSX_REMOVED = re.compile(r"([ \t]*)\{/\* (.+) // @mod REMOVAL(?: - (.*?))? \*/\}")
 _INVALID = "ambiguous @mod comment, preserve its original and tag manually"
@@ -86,7 +87,12 @@ def _marker(tree, i, line):
         elif node.end_point.row == i and line.encode()[node.end_point.column:].strip(b" \t,;>}/)"):
             # A trailing statement or JSX prop is not part of this marker.
             label = ""
-        return label, line[match.start():], node
+        # Only JSX comment containers own their opening brace. In "if (...) { //"
+        # the brace is code, even when the marker moves during formatting.
+        suffix = line[match.start():]
+        if suffix.startswith("{") and (node.parent.type != "jsx_expression" or node.parent.named_child_count != 1):
+            suffix = suffix[1:].lstrip(" \t")
+        return label, suffix, node
     return "", "", None
 
 
@@ -101,10 +107,38 @@ def _standalone(node, i, line):
 
 
 def _same_target(saved, current):
-    # Prettier may put a tag immediately before the JSX element or property.
+    # A formatter may put a tag immediately before the JSX element or property.
     target = r"\s*(<[\w$.]+(?=[\s/>]|$)|[\w$]+\s*=)"
     before, after = re.match(target, saved), re.match(target, current)
     return before and after and before[1] == after[1]
+
+
+def _opens(tree, i, line):
+    if not line.endswith(("{", "(", "[")):
+        return False
+    point = i, len(line.encode()) - 1
+    return tree.descendant_for_point_range(point, point).type == line[-1]
+
+
+def _moved_comment(tree, lines, markers, i):
+    """Biome can move an inline tag to the line after its opening delimiter or JSX child."""
+    label, suffix, node = markers[i]
+    if not suffix or lines[i].removesuffix(suffix).strip() or not _standalone(node, i, lines[i]):
+        return False
+    was = _WAS.fullmatch(label)
+    if not was and not _ADDITION.fullmatch(label):
+        return False
+    previous = lines[i - 1].rstrip()
+    if node.parent.type == "jsx_expression" and _jsx(tree, lines, i):
+        # A leading JSX tag still belongs to the following element.
+        if (was and i + 1 < len(lines) and _indent(lines[i]) == _indent(lines[i + 1])
+                and _same_target(was[3], lines[i + 1])
+                and (lines[i + 1].strip() != was[3].strip() or not _same_target(was[3], previous))):
+            return False
+        return bool(previous.strip())
+    return (_opens(tree, i - 1, previous)
+            and len(_indent(lines[i])) > len(_indent(previous))
+            and (not was or was[3].rstrip().endswith(previous[-1])))
 
 
 def _parts(tree, lines):
@@ -117,6 +151,11 @@ def _parts(tree, lines):
         label, suffix, node = markers[i]
         part = _Part(i + 1, (line,), (line,))
         i += 1
+        if not suffix and i < len(lines) and _moved_comment(tree, lines, markers, i):
+            label, _, node = markers[i]
+            part.text = line, lines[i]
+            suffix = "\n" + lines[i]
+            i += 1
         if not suffix:
             yield part
             continue
@@ -152,10 +191,11 @@ def _parts(tree, lines):
             i = stop + 1
             continue
         was = _WAS.fullmatch(label)
-        add = re.fullmatch(r"ADDITION(?: - (.+))?", label)
+        add = _ADDITION.fullmatch(label)
         if (was and not line.removesuffix(suffix).strip() and i < len(lines)
                 and not markers[i][1] and _indent(lines[i]) == _indent(line) and _same_target(was[3], lines[i])):
             part.text = line, lines[i]
+            suffix = line + "\n"
             i += 1
         if (was or add) and (len(part.text) == 2 or line.removesuffix(suffix).strip()):
             part.kind = "WAS" if was else "ADDITION"
@@ -209,7 +249,8 @@ def _tag(old, new, lines, tree, at):
             return active
         if not (prior and len(new) == 1 and prior.suffix and new[0].suffix):
             raise ValueError(f"line {at + 1}: preserve the existing @mod explanation")
-        active = [active[0].removesuffix(new[0].suffix).rstrip(" \t")]
+        marker = new[0].suffix
+        active = [active[-1] if marker.endswith("\n") else active[0].removesuffix(marker).rstrip(" \t")]
     elif any(p.kind for p in new) or (not prior and any(p.kind for p in old)):
         raise ValueError(f"line {at + 1}: changed a saved original or crossed @mod boundaries")
 
@@ -227,13 +268,21 @@ def _tag(old, new, lines, tree, at):
         if label:
             if after and "*/" in label:
                 raise ValueError(f"line {at + 1}: cannot put */ inside a JSX comment, tag manually")
+            # Otherwise Biome can move a callback's tag inside its parameters.
+            if (not after and _opens(tree, at, line)
+                    and (not original or original[0].rstrip().endswith(line[-1]))):
+                return [line, _indent(line) + "  " + _comment(label, False)]
             # Even one space before a JSX child comment would render as text.
             return [line + ("" if after else " ") + _comment(label, after)]
 
     before = _jsx(tree, lines, at)
     indent = _indent((active or original)[0])
     output = []
-    if original:
+    if len(original) == 1 and not before and "*/" in original[0]:
+        # A glob like "code/**/*.dm" would terminate a block comment early.
+        line = original[0]
+        output.append(_indent(line) + "// " + line.lstrip(" \t") + " // @mod REMOVAL" + reason)
+    elif original:
         if any("*/" in line for line in original):
             raise ValueError(f"line {at + 1}: cannot put */ inside a saved block, tag manually")
         start = "{/* @mod REMOVAL START" if before else "/* // @mod REMOVAL START"

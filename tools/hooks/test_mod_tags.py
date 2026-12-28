@@ -169,6 +169,31 @@ class TagDMTests(unittest.TestCase):
         self.check("x\n", "x\n\n", "x\n// @mod ADDITION START\n\n// @mod ADDITION END\n")
         self.check("x\n\n", "x\n", "x\n/* // @mod REMOVAL START\n\n*/ // @mod REMOVAL END\n")
 
+    def test_editor_trim_is_kept_without_tagging_unchanged_lines(self):
+        self.check("x = 1 \ny = 1\n", "x = 1\ny = 1\n", "x = 1\ny = 1\n")
+        self.check("q() \n\t\nr() \n", "q()\n\ns()\n", "q()\n\ns() // @mod WAS: r()\n")
+        self.check("\n\t\nx = 1\n", "\n\nx = 2\n", "\n\nx = 2 // @mod WAS: x = 1\n")
+        self.check("a\nx\t \n", "a\n", "a\n/* // @mod REMOVAL START\nx\n*/ // @mod REMOVAL END\n")
+        self.check("x = 1\n", "x = 1 \n", "x = 1 \n")
+
+    def test_editor_trim_in_an_existing_original(self):
+        for saved in ("x // @mod WAS: y \n", "x // @mod WAS: x \n",
+                      "/* // @mod REMOVAL START\n\t\n*/ // @mod REMOVAL END\n"):
+            clean = saved.replace(" \n", "\n").replace("\t\n", "\n")
+            for count in (1, 2):
+                self.check(saved * count + "old()\n", clean * count + "new()\n",
+                           clean * count + "new() // @mod WAS: old()\n")
+
+    def test_trailing_spaces_inside_multiline_text_are_part_of_the_value(self):
+        for old in ('x = {"one \n\ttwo"}\n', 'x = @{"\n\t \nend"}\n', 'x = @(STOP)a \nendSTOP\n'):
+            with self.subTest(old=old):
+                new = old.replace(" \n", "\n")
+                saved = "/* // @mod REMOVAL START\n" + old + "*/ // @mod REMOVAL END\n"
+                added = "// @mod ADDITION START\n" + new + "// @mod ADDITION END\n"
+                self.check(old, new, saved + added)
+                with self.assertRaisesRegex(ValueError, "saved original"):
+                    tag_dm(saved.encode(), saved.replace(old, new).encode())
+
     def test_keep_local_notes_on_repeated_additions(self):
         old = "a // @mod ADDITION - color\nb // @mod ADDITION - color\n"
         self.check(old, "c\nb // @mod ADDITION - color\n", "c // @mod ADDITION - color\nb // @mod ADDITION - color\n")
@@ -224,6 +249,55 @@ class TagDMTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ambiguously"):
             tag_dm(b"x // @mod ADDITION\nx // @mod ADDITION - color\n", b"x\nx // @mod ADDITION\n")
 
+    def test_documented_proc_is_tagged_as_one_addition(self):
+        old = "/proc/existing()\n\treturn\n"
+        proc = "/**\n * Return a value.\n */\n/proc/example()\n\treturn 1\n"
+        tagged = old + "// @mod ADDITION START\n\n" + proc + "// @mod ADDITION END\n"
+        self.check(old, old + "\n" + proc, tagged)
+        changed = tagged.replace("a value", "one")
+        self.check(tagged, changed, changed)
+        self.check(tagged, old, old)
+
+    def test_edit_or_remove_a_whole_doc_comment(self):
+        tail = "\tvar/example\n"
+        for doc in ("/**\n * Old docs\n */\n", "/*\nOld docs*/\n", "/* /* inner */\nOld docs*/\n",
+                    "/**\n * Old docs /*\n * nested // @mod ADDITION END\n */\n */\n"):
+            with self.subTest(doc=doc):
+                old = "\t" + doc.replace("\n", "\n\t").removesuffix("\t")
+                new = old.replace("Old", "New")
+                removed = "\t/* // @mod REMOVAL START\n" + old + "\t*/ // @mod REMOVAL END\n"
+                added = "\t// @mod ADDITION START\n" + new + "\t// @mod ADDITION END\n"
+                self.check(old + tail, new + tail, removed + added + tail)
+                self.check(old + tail, tail, removed + tail)
+                self.check(removed + added + tail, old + tail, old + tail)
+
+    def test_single_line_block_comments(self):
+        self.check("", "/** About this proc */\n", "/** About this proc */ // @mod ADDITION\n")
+        for line in ("/** Old docs */", "var/x = 1 /* Old /* inner */ docs */", "foo(Old, /* silent = */ TRUE)"):
+            old, new = line + "\n", line.replace("Old", "New")
+            self.check(old, new + "\n", new + " // @mod WAS: " + old)
+
+    def test_comment_closing_beside_live_code(self):
+        for last in ("*/ // Original code", "*/ exposed() /* note */"):
+            old = "/*\nold\n" + last + "\n"
+            new = old.replace("old", "new")
+            self.check(old, new,
+                       "/* // @mod REMOVAL START\n" + old + "*/ // @mod REMOVAL END\n"
+                       "// @mod ADDITION START\n" + new + "// @mod ADDITION END\n")
+
+    def test_manual_addition_includes_only_new_blank_lines(self):
+        head = "/proc/existing()\n\treturn\n"
+        start = "// @mod ADDITION START - docs\n"
+        body = "/** New proc */\n/proc/example()\n\treturn 1\n// @mod ADDITION END\n"
+        for existing in ("", "\n"):
+            before = head + existing
+            self.check(before, before + "\n\t\n" + start + body, before + start + "\n\t\n" + body)
+            self.check(before, before + start + body, before + start + body)
+            self.check(before, before + "\n" + start + body + "\n",
+                       before + start + "\n" + body.replace("// @mod ADDITION END", "\n// @mod ADDITION END"))
+        with self.assertRaisesRegex(ValueError, "boundaries"):
+            tag_dm(head.encode(), (head + "other()\n" + start + body).encode())
+
     def test_removal_allows_nested_comments_but_never_exposes_code(self):
         def remove(text):
             return "/* // @mod REMOVAL START\n" + text + "*/ // @mod REMOVAL END\n"
@@ -231,8 +305,10 @@ class TagDMTests(unittest.TestCase):
         old = "/**\n * Documentation /* nested */\n */\ncall()\n"
         self.check(old, remove(old), remove(old))
         for unsafe in ("// */\nexposed()\n// /*\n", "// */ exposed() /*\n", "// /*\n"):
-            with self.subTest(unsafe=unsafe), self.assertRaisesRegex(ValueError, "line 1"):
-                tag_dm(unsafe.encode(), remove(unsafe).encode())
+            with self.subTest(unsafe=unsafe):
+                for staged in (b"", remove(unsafe).encode()):
+                    with self.assertRaisesRegex(ValueError, "line 1"):
+                        tag_dm(unsafe.encode(), staged)
 
     def test_added_arguments_keep_the_call_optimizable(self):
         start = "\tbuilding_icon = get_bodyshape_icon(\n"
@@ -430,12 +506,37 @@ class TagDMTests(unittest.TestCase):
         context += "x = @(END)literal (text)\n// @mod ADDITION START\nEND\n"
         self.check(context + "a\n", context + "b\n", context + "b // @mod WAS: a\n")
 
-    def test_reject_unsafe_edits(self):
-        for prefix, end in (("x = @(END) (text)\n", "END\n"), ("/*\n", "*/\n"), ("/* /* inner */\n", "*/\n"), ('x = {"\n', '"}\n'), ('x = @{"\n', '"}\n')):
-            with self.subTest(prefix=prefix, end=end), self.assertRaisesRegex(ValueError, "line 2"):
-                tag_dm((prefix + "old" + end).encode(), (prefix + "new" + end).encode())
+    def test_multiline_strings_keep_tags_out_of_the_value(self):
+        for old in ('x = @(STOP) (text)\noldSTOP\n', 'x = {"\nold"}\n', 'x = @{"\nold"}\n',
+                    'x = {"\n\\"}\n[pick("a", "b")]\nold"}\n',
+                    'x = {"\n/**\n * old\n */\n// @mod ADDITION END\n/* @mod WAS: text */"}\n'):
+            with self.subTest(old=old):
+                new = old.replace("old", "new")
+                saved = "/* // @mod REMOVAL START\n" + old + "*/ // @mod REMOVAL END\n"
+                added = "// @mod ADDITION START\n" + new + "// @mod ADDITION END\n"
+                self.check("", new, added)
+                self.check(old, new, saved + added)
+                self.check(saved + added, old, old)
+        self.check('x = {"old"}\n', 'x = {"new"}\n', 'x = {"new"} // @mod WAS: x = {"old"}\n')
+
+    def test_diagnostic_apostrophes_do_not_hide_code(self):
+        for prefix in ("#warn Hey brother, you're running in LAG MODE.\n", "\t#error Can't build\n"):
+            self.check(prefix + "#define PRELOAD_RSC 1\n", prefix + "#define PRELOAD_RSC 0\n",
+                       prefix + "#define PRELOAD_RSC 0 // @mod WAS: #define PRELOAD_RSC 1\n")
+
+    def test_unbalanced_delimiters_in_a_saved_string(self):
         with self.assertRaisesRegex(ValueError, "line 1"):
             tag_dm(b'x = "*/"\ny\n', b'z\n')
+
+    def test_mixed_or_unfinished_comments_stay_unsafe(self):
+        for text in ("/**\n * old\n", "/* /*\n * old\n */\n", "/*\nold\n*/ // @mod ADDITION\n",
+                     'x = {"first\nsecond\n', 'x = @(STOP)first\nsecond\n',
+                     'x = {"first\nsecond"} // @mod WAS: other\n',
+                     "/* @mod ADDITION */\n", "/* // @mod REMOVE START\nold\n*/\n",
+                     "#define X \\\n/*\nold\n*/\n", "call(\n/**\n * old\n */\narg)\n"):
+            before = b"call(\narg)\n" if text.startswith("call(") else b""
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "line [0-9]+"):
+                tag_dm(before, text.encode())
 
     def test_short_truncated_and_mismatched_tags_are_invalid(self):
         for addition, removal in (("ADD", "REMOVE"), ("ADDITIO", "REMOVA")):

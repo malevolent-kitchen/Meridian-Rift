@@ -218,11 +218,19 @@ export const IconCutterTarget = new Juke.Target({
     ];
     return folders
       .map((file) => file.replace(`.png.toml`, '.dmi'))
-      .map((file) => file.replace(`.dmi.toml`, '.png'))
+      .map((file) => file.replace(`.dmi.toml`, '.png')) // @mod WAS: .map((file) => file.replace(`.dmi.toml`, '.png'));
       .filter((file) => !isProtectedDmi(file)); // @mod ADDITION - Juke touches or creates every declared output.
   },
   executes: async () => {
-    // @mod ADDITION START - Check and compress only files the cutter generated.
+    /* // @mod REMOVAL START - Check and compress only files the cutter generated.
+    await Juke.exec(cutter_path, [
+      '--dont-wait',
+      '--templates',
+      'cutter_templates',
+      'icons',
+    ]);
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     const output = fs.mkdtempSync(path.join(os.tmpdir(), 'icon-cutter-'));
     try {
       await Juke.exec(cutter_path, [
@@ -232,8 +240,8 @@ export const IconCutterTarget = new Juke.Target({
         '--output',
         output,
         'icons',
-        'modular_nova', // @mod ADDITION - Making the cutter actually work
-        'modular_aphelion', // @mod ADDITION - Include Aphelion cutter sources
+        'modular_nova', // Making the cutter actually work
+        'modular_aphelion', // Include Aphelion cutter sources
       ]);
       for (const file of new Bun.Glob('**/*').scanSync({ cwd: output })) {
         writeCutterOutput(file, fs.readFileSync(path.join(output, file)));
@@ -289,7 +297,17 @@ export const DmMapsIncludeTarget = new Juke.Target({
 });
 
 export const BehaviorTreeCompilerTarget = new Juke.Target({
-  inputs: ['code/**/*.bt.json', 'code/__DEFINES/**/*.dm', 'tools/build_bt.py'],
+  // inputs: ['code/**/*.bt.json', 'code/__DEFINES/**/*.dm', 'tools/build_bt.py'], // @mod REMOVAL
+  // @mod ADDITION START - Recompile when the DM directive reader changes.
+  inputs: [
+    'code/**/*.bt.json',
+    'code/__DEFINES/**/*.dm',
+    'tools/build_bt.py',
+    'tools/hooks/dm_directives.py',
+    'tools/hooks/mod_tags.py',
+    'tools/hooks/tag_common.py',
+  ],
+  // @mod ADDITION END
   outputs: () => {
     return Juke.glob('code/**/*.bt.json').map((file) => {
       const rel = file.replace(/\.bt\.json$/, '');
@@ -534,7 +552,7 @@ export const AutowikiTarget = new Juke.Target({
     NoWarningParameter,
   ],
   dependsOn: ({ get }) => [
-    get(DefineParameter).includes('NOVA_TEMPLATES') && DmMapsIncludeTarget, // @mod ADDITION
+    get(DefineParameter).includes('NOVA_TEMPLATES') && DmMapsIncludeTarget, // @mod WAS: get(DefineParameter).includes('ALL_TEMPLATES') && DmMapsIncludeTarget,
     IconCutterTarget,
   ],
   outputs: ['data/autowiki_edits.txt'],

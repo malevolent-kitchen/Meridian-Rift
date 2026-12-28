@@ -6,6 +6,11 @@ import json
 import os
 import sys
 
+# @mod ADDITION START - Use the same DM comment rules in direct and bootstrap invocations.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from hooks.dm_directives import directives
+# @mod ADDITION END
+
 # simple way to check if we're running on github actions, or on a local machine
 on_github = os.getenv("GITHUB_ACTIONS") == "true"
 
@@ -43,10 +48,14 @@ reading = False
 lines = []
 total = 0
 
-with open(file_reference, 'r') as file:
-    for line in file:
-        total += 1
-        line = line.strip()
+include_lines = []  # @mod ADDITION - Keep source positions for sort errors.
+with open(file_reference, encoding='utf-8-sig') as file:  # @mod WAS: with open(file_reference, 'r') as file:
+    # @mod REMOVAL START
+    # for line in file:
+    #     total += 1
+    #     line = line.strip()
+    # @mod REMOVAL END
+    for total, line in directives(file.read(), '#include ', ('// BEGIN_INCLUDE', '// END_INCLUDE')):  # @mod ADDITION
 
         if line == "// BEGIN_INCLUDE":
             reading = True
@@ -55,13 +64,8 @@ with open(file_reference, 'r') as file:
             break
         elif not reading:
             continue
-        # @mod ADDITION START - Accept both legacy spellings in incoming upstream changes.
-        elif line in ("// @mod ADDITION START", "// APHELION EDIT ADDITION START", "// NOVA EDIT ADDITION START"):
-            continue
-        elif line in ("// @mod ADDITION END", "// APHELION EDIT ADDITION END", "// NOVA EDIT ADDITION END"):
-            continue
-        # @mod ADDITION END
 
+        include_lines.append(total)  # @mod ADDITION
         lines.append(line)
 
 offset = total - len(lines)
@@ -77,27 +81,17 @@ if len(scannable_files) == 0:
     post_error(f"No files were found in {scannable_directory}. Ticked File Enforcement has failed!")
     sys.exit(1)
 
+includes = set(lines)  # @mod ADDITION - Keep the ordered list for the sort check.
 for code_file in scannable_files:
     dm_path = ""
 
     if subdirectories is True:
         dm_path = code_file.replace('/', '\\')
     else:
-        # @mod REMOVAL START - Modular unit tests in nested folders
-        # dm_path = os.path.basename(code_file)
-        # # NOVA EDIT START - Modular unit tests - have to append this again after it gets removed; this was not designed upstream with subfolders for unit tests in mind so we must cope.
-        # if("~nova/" in code_file):
-        #     dm_path = "~nova\\" + dm_path
-        # # NOVA EDIT END
-        # @mod REMOVAL END
-        # @mod ADDITION START - Modular unit tests in nested folders
-        # Keep the path under the scannable directory (not just the basename) so nested folders such
-        # as ~nova/custom_sprites/ match their #include lines; upstream assumes a flat directory.
-        # Flat files are unaffected (relpath == basename).
-        dm_path = os.path.relpath(code_file, scannable_directory).replace(os.sep, '\\')
-        # @mod ADDITION END
+        # Nova kept the ~nova prefix. Nested unit tests need the full relative path.
+        dm_path = os.path.relpath(code_file, scannable_directory).replace(os.sep, '\\')  # @mod WAS - Modular unit tests in nested folders: dm_path = os.path.basename(code_file)
 
-    included = f"#include \"{dm_path}\"" in lines
+    included = f"#include \"{dm_path}\"" in includes  # @mod WAS: included = f"#include \"{dm_path}\"" in lines
 
     forbid_include = False
     for forbidable in FORBIDDEN_INCLUDES:
@@ -168,7 +162,7 @@ def compare_lines(a, b):
 sorted_lines = sorted(lines, key = functools.cmp_to_key(compare_lines))
 for (index, line) in enumerate(lines):
     if sorted_lines[index] != line:
-        post_error(f"The include at line {index + offset} is out of order ({line}, expected {sorted_lines[index]})")
+        post_error(f"The include at line {include_lines[index]} is out of order ({line}, expected {sorted_lines[index]})")  # @mod WAS: post_error(f"The include at line {index + offset} is out of order ({line}, expected {sorted_lines[index]})")
         sys.exit(1)
 
 print(green(f"Ticked File Enforcement: [{file_reference}] All includes (for {len(scannable_files)} scanned files) are in order!"))
