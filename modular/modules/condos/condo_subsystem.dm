@@ -61,6 +61,9 @@ SUBSYSTEM_DEF(condos)
 		if(!(initial(condo_type.mappath)))
 			continue
 		var/datum/map_template/condo/condo_template = new condo_type()
+		if(condo_template.width < 1 || condo_template.height < 1)
+			WARNING("Skipping condo map [condo_template.mappath] with invalid dimensions [condo_template.width]x[condo_template.height]")
+			continue
 
 		condo_templates[condo_template.name] = condo_template
 		SSmapping.map_templates[condo_template.name] = condo_template
