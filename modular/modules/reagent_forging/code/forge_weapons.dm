@@ -11,6 +11,7 @@
 	obj_flags_nova = ANVIL_REPAIR
 	resistance_flags = FIRE_PROOF | LAVA_PROOF
 	toolspeed = 0.9
+	block_sound = 'sound/items/weapons/parry.ogg'
 	throwforce = 5
 	throw_speed = 3
 	throw_range = 7
@@ -346,7 +347,6 @@
 	inhand_icon_state = "bokken"
 	worn_icon_state = "bokken_back"
 	block_chance = 20
-	block_sound = 'sound/items/weapons/parry.ogg'
 	damtype = STAMINA
 	slot_flags = ITEM_SLOT_BELT | ITEM_SLOT_BACK
 	w_class = WEIGHT_CLASS_BULKY
