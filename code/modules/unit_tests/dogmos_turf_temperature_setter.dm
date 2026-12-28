@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies that the turf temperature wrapper updates Rust's heat graph. */
 /datum/unit_test/dogmos_turf_temperature_setter
 
@@ -34,3 +35,4 @@
 		floor.set_temperature(T20C)
 		floor.initial_temperature = null
 	return ..()
+#endif

@@ -1,7 +1,11 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies that gas and reaction registries reach Dogmos during SSair initialization. */
 /datum/unit_test/dogmos_registration
 
 /datum/unit_test/dogmos_registration/Run()
+	TEST_ASSERT_EQUAL(gas_id2path(1), "", "A numeric input must not select a gas by position.")
+	TEST_ASSERT_EQUAL(gas_id2path(/datum/gas/oxygen), /datum/gas/oxygen, "The gas lookup lost a typepath.")
+	TEST_ASSERT_EQUAL(gas_id2path("o2"), /datum/gas/oxygen, "The gas lookup lost a string ID.")
 	var/library = __detect_dogmos()
 	TEST_ASSERT(istext(library), "__detect_dogmos() returned no library name, got: [isnull(library) ? "null" : library]")
 
@@ -26,9 +30,9 @@
 
 	// Dogmos rejects duplicate priorities before publishing a registry; diagnose the DM producer too.
 	var/list/seen_priorities = list()
-	for(var/datum/gas_reaction/reaction as anything in SSair.dogmos_reactions)
-		TEST_ASSERT(isnum(reaction.priority), "[reaction.type] has a non-numeric Dogmos priority")
-		TEST_ASSERT(!seen_priorities["[reaction.priority]"], "[reaction.type] shares Dogmos priority [reaction.priority] with another reaction - native registration must reject that collision")
+	for(var/datum/dogmos_reaction/reaction as anything in SSair.dogmos_reactions)
+		TEST_ASSERT(isnum(reaction.priority), "[reaction.id] has a non-numeric Dogmos priority")
+		TEST_ASSERT(!seen_priorities["[reaction.priority]"], "[reaction.id] shares Dogmos priority [reaction.priority] with another reaction - native registration must reject that collision")
 		seen_priorities["[reaction.priority]"] = TRUE
 
 	// Every requirement key must be a gas id string or a recognised sentinel, or Dogmos rejects the registry.
@@ -37,11 +41,11 @@
 	for(var/gas_path in meta_gas_id)
 		known_gas_ids[meta_gas_id[gas_path]] = TRUE
 
-	for(var/datum/gas_reaction/reaction as anything in SSair.dogmos_reactions)
+	for(var/datum/dogmos_reaction/reaction as anything in SSair.dogmos_reactions)
 		for(var/requirement in reaction.min_requirements)
 			if(requirement == "TEMP" || requirement == "MAX_TEMP" || requirement == "ENER" || requirement == "FIRE_REAGENTS")
 				continue
-			TEST_ASSERT(known_gas_ids[requirement], "[reaction.type] has requirement key \"[requirement]\", which is neither a gas id nor a sentinel Dogmos understands")
+			TEST_ASSERT(known_gas_ids[requirement], "[reaction.id] has requirement key \"[requirement]\", which is neither a gas id nor a sentinel Dogmos understands")
 
 	// Everything above validates what DM handed Dogmos. Nothing yet has asked Dogmos whether it
 	// actually accepted any of it - round-trip every gas through the FFI boundary for real.
@@ -80,3 +84,4 @@
 	// The reaction table crossed the boundary too, not just the gas table.
 	TEST_ASSERT_EQUAL(dogmos_reaction_count(), length(SSair.dogmos_reactions), \
 		"Dogmos holds [dogmos_reaction_count()] reactions, DM handed it [length(SSair.dogmos_reactions)] - reactions were dropped at init.")
+#endif

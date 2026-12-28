@@ -9,8 +9,6 @@
 	///bitfield of dirs in which we are superconducitng
 	var/atmos_supeconductivity = NONE
 
-	///used to determine whether we should archive
-	var/archived_cycle = 0
 	var/current_cycle = 0
 
 	/**
@@ -152,8 +150,9 @@
 	SEND_SIGNAL(src, COMSIG_TURF_EXPOSE, air, exposed_temperature)
 	check_atmos_process(src, air, exposed_temperature) //Manually do this to avoid needing to use elements, don't want 200 second atom init times
 
+/// Called by upstream spacevines. Native diffusion takes its own snapshot.
 /turf/open/proc/archive()
-	LINDA_CYCLE_ARCHIVE(src)
+	return
 
 /////////////////////////GAS OVERLAYS//////////////////////////////
 
@@ -211,13 +210,20 @@
 
 /turf/open/proc/high_pressure_movements()
 	var/atom/movable/moving_atom
+	var/list/wind_debris // @mod ADDITION - VINDE
 	for(var/thing in src)
 		moving_atom = thing
 		if (moving_atom.last_high_pressure_movement_air_cycle < SSair.times_fired)
 			if (!moving_atom.anchored && !moving_atom.pulledby)
 				moving_atom.experience_pressure_difference(pressure_difference, pressure_direction)
 			else
-				SEND_SIGNAL(moving_atom, COMSIG_MOVABLE_RESISTED_SPACEWIND, pressure_difference, pressure_direction)
+				// SEND_SIGNAL(moving_atom, COMSIG_MOVABLE_RESISTED_SPACEWIND, pressure_difference, pressure_direction) // @mod REMOVAL - VINDE
+				// @mod ADDITION START - VINDE
+				if(SEND_SIGNAL(moving_atom, COMSIG_MOVABLE_RESISTED_SPACEWIND, pressure_difference, pressure_direction) & COMPONENT_WIND_DEBRIS)
+					LAZYADD(wind_debris, moving_atom)
+	if(wind_debris)
+		apply_draft(pressure_direction, 3, wind_debris, "spacewind")
+				// @mod ADDITION END
 
 /atom/movable
 	///How much delta pressure is needed for us to move
@@ -236,41 +242,24 @@
 		move_prob = (pressure_difference / pressure_resistance * PROBABILITY_BASE_PRECENT) - PROBABILITY_OFFSET
 	move_prob += pressure_resistance_prob_delta
 	if (move_prob > PROBABILITY_OFFSET && prob(move_prob) && (move_resist != INFINITY) && (!anchored && (max_force >= (move_resist * MOVE_FORCE_PUSH_RATIO))) || (anchored && (max_force >= (move_resist * MOVE_FORCE_FORCEPUSH_RATIO))))
-		step(src, direction)
+		move_in_spacewind(direction) // @mod WAS - VINDE: step(src, direction)
 		last_high_pressure_movement_air_cycle = SSair.times_fired
 
 /// Minimum moles a neighbor turf had before a hull breach sucked it dry for handle_decompression_floor_rip()
 /// to consider the loss violent enough to tear up the floor, rather than a minor pressure settle.
 #define DECOMPRESSION_FLOOR_RIP_MIN_MOLES (MOLES_CELLSTANDARD * 0.25)
 
-/**
- * Called by Dogmos' katmos equalizer (explosively_depressurize(), aphelion-dogmos
- * src/turfs/katmos.rs) when flood-filling a hull breach finds a firelock-flagged edge
- * (DOGMOS_ADJACENT_FIRELOCK, see atmos_adjacency_flags_with()) between src and adjacent - a chance to
- * slam the firelock shut immediately rather than waiting for its own reactive alarm check
- * (/obj/machinery/door/firedoor/proc/process_results(), signal-driven off COMSIG_TURF_EXPOSE) to
- * catch up, which could let a tick's worth of extra air escape first during an active breach.
- */
+/// Katmos reports every firelock edge it crosses. Use the normal local pressure and temperature checks.
 /turf/proc/consider_firelocks(turf/adjacent)
-	var/obj/machinery/door/firedoor/lock = locate(/obj/machinery/door/firedoor) in src
-	if(!lock)
-		lock = locate(/obj/machinery/door/firedoor) in adjacent
-	lock?.start_activation_process(FIRELOCK_ALARM_TYPE_GENERIC)
+	if(isopenturf(src))
+		SSair.add_to_active(src)
+	if(isopenturf(adjacent))
+		SSair.add_to_active(adjacent)
 
 /** Damages a breach-mouth floor when Dogmos reports a meaningful gas loss. */
 /turf/proc/handle_decompression_floor_rip(amount)
 	if(amount < DECOMPRESSION_FLOOR_RIP_MIN_MOLES || !isfloorturf(src) || decompression_floor_rip_resistant)
 		return
-	var/area/breach_area = get_area(src)
-	SSair.diagnostics.record_kennel_event(SSair.diagnostics.recent_breaches, list(
-		"time" = round_timestamp(),
-		"jump_to" = REF(src),
-		"area" = breach_area ? breach_area.name : null,
-		"moles_lost" = round(amount, DOGMOS_MOLE_DISPLAY_PRECISION),
-	), src)
-	for(var/obj/machinery/breach_adjacent_machine in src)
-		SSair.diagnostics.kennel_pin_structure(breach_adjacent_machine, "breach-adjacent", SSair.diagnostics.kennel_auto_pin_duration)
-	SSair.diagnostics.kennel_mark_overlay_recent(SSair.diagnostics.kennel_overlay_breach_turfs, KENNEL_OVERLAY_BREACH, src)
 	if(SSair.diagnostics.kennel_decompression_feedback_available(src))
 		visible_message(
 			span_danger("The hull tears open as pressure rips away the floor!"),
@@ -278,7 +267,27 @@
 			span_hear("You hear a violent rush of escaping air!"),
 		)
 		playsound(src, 'sound/effects/space_wind.ogg', 50, TRUE)
-	ScrapeAway(1, flags = CHANGETURF_INHERIT_AIR)
+	// ScrapeAway replaces the turf before SSair applies its queued pressure movement.
+	var/turf/open/original = src
+	var/difference = original.pressure_difference
+	var/direction = original.pressure_direction
+	var/turf/replacement = ScrapeAway(1, flags = CHANGETURF_INHERIT_AIR)
+	if(!replacement)
+		return
+	if(isopenturf(replacement))
+		var/turf/open/open_replacement = replacement
+		open_replacement.pressure_difference = difference
+		open_replacement.pressure_direction = direction
+	for(var/obj/machinery/breach_adjacent_machine in replacement)
+		SSair.diagnostics.kennel_pin_structure(breach_adjacent_machine, "breach-adjacent", SSair.diagnostics.kennel_auto_pin_duration)
+	var/area/breach_area = get_area(replacement)
+	SSair.diagnostics.record_kennel_event(SSair.diagnostics.recent_breaches, list(
+		"time" = round_timestamp(),
+		"jump_to" = REF(replacement),
+		"area" = breach_area ? breach_area.name : null,
+		"moles_lost" = round(amount, DOGMOS_MOLE_DISPLAY_PRECISION),
+	), replacement)
+	SSair.diagnostics.kennel_mark_overlay_recent(SSair.diagnostics.kennel_overlay_breach_turfs, KENNEL_OVERLAY_BREACH, replacement)
 
 #undef DECOMPRESSION_FLOOR_RIP_MIN_MOLES
 
@@ -392,7 +401,7 @@
 	for(var/turf/open/current_turf as anything in turf_list)
 		current_turf.excited = FALSE
 		current_turf.significant_share_ticker = 0
-		SSair.dogmos_remove_frontier_member(current_turf)
+		SSair.active_turfs -= current_turf
 		#ifdef VISUALIZE_ACTIVE_TURFS //Use this when you want details about how the turfs are moving, display_all_groups should work for normal operation
 		current_turf.remove_atom_colour(TEMPORARY_COLOUR_PRIORITY, COLOR_VIBRANT_LIME)
 		#endif

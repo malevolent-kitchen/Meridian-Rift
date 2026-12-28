@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies that a populated internals tank supplies a breathable breath. */
 /datum/unit_test/dogmos_internals_breath
 
@@ -31,3 +32,4 @@
 		"A breath pulled from a full emergency oxygen tank contains 0 moles of oxygen.")
 	TEST_ASSERT(o2_pp >= 16, \
 		"A breath pulled from a full emergency oxygen tank at its default release pressure has an oxygen partial pressure of only [o2_pp] kPa - below the 16 kPa safe_oxygen_min threshold, which would suffocate the mob despite a full tank at default settings.")
+#endif

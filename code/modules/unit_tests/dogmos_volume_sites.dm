@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Regression coverage for typed gas-mixture volume access in the HFR UI. */
 
 /// Covers the HFR interface's `cooling_volume` read (ui_data) and write (ui_act) sites in hfr_parts.dm.
@@ -59,3 +60,4 @@
 	input_air.set_volume(500)
 	computer.ui_act("adjust_input", list("chamber" = "unit_test_chamber", "rate" = "[MAX_TRANSFER_RATE]"), ui)
 	TEST_ASSERT_EQUAL(input.volume_rate, MAX_TRANSFER_RATE, "adjust_input did not clamp volume_rate to MAX_TRANSFER_RATE when the injector's air volume exceeds it")
+#endif

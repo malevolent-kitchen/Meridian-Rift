@@ -1,4 +1,3 @@
-#ifdef DOGMOS_IN_PROCESS
 /** Zero-damage cafe lava must not ignite objects or enqueue ongoing burning work. */
 /turf/open/lava/fake/burn_stuff(atom/movable/to_burn, seconds_per_tick = 1)
 	return FALSE
@@ -25,5 +24,4 @@
 	if(!real_processing || !real_burning)
 		return Fail("Ordinary lava stopped igniting objects.", __FILE__, __LINE__)
 
-#endif
 #endif

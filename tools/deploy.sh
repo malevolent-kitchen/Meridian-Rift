@@ -46,4 +46,12 @@ cp -r tgui/public/* $1/tgui/public/
 #dlls on windows
 if [ "$(uname -o)" = "Msys" ]; then
 	cp ./*.dll $1/
+# @mod ADDITION START - DOGMOS
+else
+	for library in libdogmos_in_process.so libmeridian_painting_store.so; do
+		if [[ -f $library ]]; then
+			cp "$library" "$1/" || exit 1
+		fi
+	done
+# @mod ADDITION END
 fi

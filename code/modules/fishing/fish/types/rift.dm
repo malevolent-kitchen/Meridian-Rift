@@ -396,7 +396,7 @@
 	visible_message(span_suicide("[user] swallows [src] whole! It looks like they're trying to commit suicide!"))
 	forceMove(user)
 	var/datum/gas_mixture/environment = user.loc.return_air()
-	var/oxygen_in_air = locate(/datum/gas/oxygen) in environment.moles
+	var/oxygen_in_air = environment.has_gas(/datum/gas/oxygen) // @mod WAS - Test the oxygen amount: var/oxygen_in_air = locate(/datum/gas/oxygen) in environment.moles
 	if(!oxygen_in_air || (status == FISH_DEAD))
 		visible_message(span_suicide("[user] chokes and dies! (Wait, from the fish or from lack of air?)"))
 		return OXYLOSS

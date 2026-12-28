@@ -15,14 +15,11 @@
 	/// Whether decompression may strip this turf's floor surface.
 	var/decompression_floor_rip_resistant = FALSE
 
-/** Advances callback identity and records replacement order, even after ChangeTurf resets fields.
- * initial_registration skips membership changes unless an acknowledged old handle needs repair.
- */
+/// Invalidate queued callbacks and keep a replaced active turf last in the live queue.
 /turf/proc/mark_dogmos_turf_replacement(initial_registration = FALSE)
-	// Keep generation replacement in canonical last-add order without repeating activation effects.
-	// First registration has no retired identity and must not restart a bootstrap scan.
-	if(!initial_registration && SSair?.dogmos_remove_frontier_member(src))
-		SSair.dogmos_add_frontier_member(src)
+	if(!initial_registration && (src in SSair.active_turfs))
+		SSair.active_turfs -= src
+		SSair.active_turfs += src
 	dogmos_registration_generation = ++next_dogmos_registration_generation
 	dogmos_registered_mixture_slot = null
 	dogmos_registered_mixture_generation = null
@@ -52,8 +49,6 @@
  * * remove_uninitialized - Whether a newly replaced non-atmos turf must invalidate the previous native registration.
  */
 /turf/proc/register_dogmos_air(remove_uninitialized = FALSE)
-	if(!DOGMOS)
-		return
 	if(!init_air)
 		if(remove_uninitialized)
 			update_air_ref(DOGMOS_SIMULATION_REMOVE)
@@ -71,19 +66,11 @@
 /** Writes the DM and Dogmos temperatures. */
 /turf/proc/set_temperature(new_temp)
 	temperature = new_temp
-	if(DOGMOS && init_air)
+	if(init_air)
 		__set_temperature(new_temp)
 
 /** Returns the registered Dogmos heat temperature, if available. */
 /turf/proc/dogmos_heat_temperature()
 	return __dogmos_heat_temperature()
 
-/** Returns this turf's native heat temperature. */
-/** Returns the configured temperature authority for blocked turfs. */
-/turf/proc/get_dogmos_blocked_temperature()
-	if(DOGMOS && SSair.dogmos_blocked_turf_temperature_authority == DOGMOS_TEMPERATURE_AUTHORITY_RUST)
-		var/rust_temperature = dogmos_heat_temperature()
-		if(!isnull(rust_temperature))
-			return rust_temperature
-	return temperature
 #endif

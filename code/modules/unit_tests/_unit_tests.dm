@@ -186,17 +186,14 @@
 #include "designs.dm"
 #include "dismemberment.dm"
 #include "dna_infusion.dm"
-// @mod ADDITION START - DOGMOS
-#ifdef DOGMOS_IN_PROCESS
-#include "dogmos_active_turfs_bloat.dm"
+// @mod ADDITION START
+#include "dogmos_air_processing.dm"
 #include "dogmos_aphelion_reactions.dm"
 #include "dogmos_assimilate_air_temperature_sync.dm"
 #include "dogmos_callback_delivery.dm"
 #include "dogmos_cold_reservoir_heat_gate.dm"
 #include "dogmos_decompression_feedback.dm"
 #include "dogmos_decompression_floor_rip.dm"
-#include "dogmos_del_cost.dm"
-#include "dogmos_flamethrower_projection.dm"
 #include "dogmos_gas_overlays.dm"
 #include "dogmos_goggle_modes.dm"
 #include "dogmos_ignore_air_temperature_reset.dm"
@@ -212,6 +209,7 @@
 #include "dogmos_kennel_slow_mode_payload.dm"
 #include "dogmos_kennel_structures.dm"
 #include "dogmos_kennel_thresholds.dm"
+#include "dogmos_mixture_fusion.dm"
 #include "dogmos_playtest_regressions.dm"
 #include "dogmos_registration.dm"
 #include "dogmos_temperature_authority.dm"
@@ -220,7 +218,6 @@
 #include "dogmos_turf_registration.dm"
 #include "dogmos_turf_temperature_setter.dm"
 #include "dogmos_volume_sites.dm"
-#endif
 // @mod ADDITION END
 #include "door_access.dm"
 #include "door_control_assembly.dm"
@@ -244,7 +241,9 @@
 #include "food_edibility_check.dm"
 #include "food_processor.dm"
 #include "full_heal.dm"
-#include "gas_mixture_golden.dm" // @mod ADDITION - DOGMOS
+// @mod ADDITION START
+#include "gas_mixture_golden.dm"
+// @mod ADDITION END
 #include "gas_transfer.dm"
 #include "get_turf_pixel.dm"
 #include "geyser.dm"
@@ -563,9 +562,6 @@
 #include "~nova\graffiti\workspace.dm"
 // @mod ADDITION END
 // END_INCLUDE
-#ifdef DOGMOS_IN_PROCESS // @mod ADDITION - DOGMOS
-#include "../../../modular/modules/dogmos/code/mixture_fusion_tests.dm" // @mod ADDITION - DOGMOS
-#endif // @mod ADDITION - DOGMOS
 // @mod ADDITION START - Temporarily disabled: the unit test build hits the var cap. Also listed in forbidden_includes in tools/ticked_file_enforcement/schemas/unit_tests.json
 //#include "~nova\body_marking_content.dm"
 //#include "~nova\body_marking_features.dm"

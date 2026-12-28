@@ -4,28 +4,31 @@ Dogmos runs inside 32-bit DreamDaemon. The engine shares the address space of th
 It owns the gas data, gas and heat graphs, workers and callback queues.
 DM schedules work. The main thread applies gameplay effects.
 
-## Update the native library
-
-Install the library, generated bindings, contract and lock from the same bundle.
-Use a checkout of the Rust source at the revision in the lock.
+## Deployment
 
 | Platform | Library | Lock |
 | --- | --- | --- |
 | Windows | `dogmos.dll` | `dogmos.lock.json` |
 | Linux | `libdogmos_in_process.so` | `dogmos-linux.lock.json` |
 
-Linux needs glibc 2.34 or later. The container base supplies 2.35.
+Build with [the Dogmos build tools](../../modular/modules/dogmos/readme.md) and deploy the target library beside `tgstation.dmb` and `tgstation.rsc`.
+The current Linux library requires 32-bit glibc 2.34 or later. The repository Dockerfile builds stock atmos.
+`tools/deploy.sh` copies the Linux library when present. Check the destination before starting DreamDaemon.
 
-1. Replace the two paths in the first command with your bundle and Rust checkout.
-2. Run both commands from the game directory.
+## Update the native libraries
+
+Use Windows and Linux bundles built from the same Rust revision with identical source snapshots and DM bindings.
+From the game directory, substitute the two bundle directories and the matching Rust checkout below.
+Include `--companion-bundle` whenever the other installed platform would otherwise have different source or bindings.
 
 ```text
-python -B tools/dogmos/sync_in_process.py --bundle <bundle> --native-root <native-checkout>
-python -B tools/dogmos/verify_contract.py verify-installed --root .
+python -B tools/dogmos/sync_in_process.py --bundle <windows-bundle> --companion-bundle <linux-bundle> --native-root <native-checkout>
+python -B tools/dogmos/verify_contract.py verify-installed --root . --all-targets
 ```
 
-3. Use `BUILD.cmd -DUSE_DOGMOS` for Dogmos. Use `BUILD.cmd` for stock atmos.
-4. Start a new world. Test initialization and the first gameplay effect separately.
+The installer updates the libraries, locks and generated `dogmos_bindings.dm` and `dogmos_contract.dm` together.
+Normal builds verify the host target. `--all-targets` checks both libraries against their locks and the shared DM files on either host.
 
-Read the [update guide](../../modular/modules/dogmos/readme.md) for changes to the DM interface.
-Follow the [release checks](dogmos-verification.md) before deployment.
+Run `python -B -m unittest discover -s tools/dogmos/tests -v` for the Python tooling.
+Rebuild, start a fresh world on the target platform and check gas registration, the first affected gameplay action and shutdown.
+Record [runtime qualification](native-artifacts.md#separate-qualification-evidence) separately from file verification and follow the [release checks](dogmos-verification.md).

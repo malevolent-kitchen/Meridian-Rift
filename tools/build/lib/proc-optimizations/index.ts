@@ -270,10 +270,18 @@ export function prepare(dme: string, files: Map<string, string>, moveGlobals = t
 }
 
 // Keep the temporary DME beside the original so relative paths stay valid.
-export async function compileLocal(dme: string, compile: (file: string) => Promise<void>) {
+// @mod REMOVAL START
+// export async function compileLocal(dme: string, compile: (file: string) => Promise<void>) {
+//   const base = dme.slice(0, -4);
+//   const temp = base + '.proc-optimizations-' + process.pid + '.m';
+//   const source = await stage(dirname(dme), await Bun.file(dme).text());
+// @mod REMOVAL END
+// @mod ADDITION START - DOGMOS
+export async function compileLocal(dme: string, compile: (file: string) => Promise<void>, prepare = stage) {
   const base = dme.slice(0, -4);
-  const temp = base + '.proc-optimizations-' + process.pid + '.m';
-  const source = await stage(dirname(dme), await Bun.file(dme).text());
+  const temp = base + '.staged-' + process.pid + '.m';
+  const source = await prepare(dirname(dme), await Bun.file(dme).text());
+// @mod ADDITION END
   try {
     await Bun.write(temp + '.dme', source);
     await compile(temp + '.dme');
@@ -293,7 +301,14 @@ export async function readSources(root: string, dme: string) {
     const cwd = join(root, dir);
     if (!existsSync(cwd)) continue;
     for (const file of sources.scanSync({ cwd, dot: true })) {
-      paths.push(dir + '/' + normalize(file));
+      // @mod REMOVAL START
+      // paths.push(dir + '/' + normalize(file));
+      // @mod REMOVAL END
+      // @mod ADDITION START - DOGMOS
+      const path = dir + '/' + normalize(file);
+      // These replace stock procs only in native builds, which never use aliases.
+      if (!path.startsWith('modular/modules/dogmos/replacements/')) paths.push(path);
+      // @mod ADDITION END
     }
   }
   for (const file of ['__odlint.dm', '_maps/_basemap.dm']) {

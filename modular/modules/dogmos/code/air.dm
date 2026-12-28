@@ -1,7 +1,7 @@
 #ifdef DOGMOS_IN_PROCESS
 /** Dogmos scheduling state and bounded active-turf helpers owned by SSair. */
 /datum/controller/subsystem/air
-	/// Native diffusion only, included in cost_turfs (never an additive stage).
+	/// Native turf pass including post-processing and planet exchange. Included in cost_turfs.
 	var/cost_fdm = 0
 	/// Cost of Dogmos' post_process() pass.
 	var/cost_post_process = 0
@@ -17,8 +17,6 @@
 	var/equalize_enabled = TRUE
 	/// Whether space-adjacent heat loss uses blackbody radiation instead of the gameplay sink.
 	var/realistic_space_radiation = TRUE
-	/// Whether flamethrowers use directional ignition spread.
-	var/flamethrower_directional_spread = TRUE
 	/// Sole owner of bounded diagnostics, pin membership and diagnostic policy.
 	var/datum/dogmos_diagnostics/diagnostics = new
 	/// Fraction shared with planetary atmosphere per FDM cycle.
@@ -35,20 +33,10 @@
 	var/equalize_hard_turf_limit = 2000
 	/// Turfs processed by the last Katmos equalization pass.
 	var/num_equalize_processed = 0
-	/// Number of initial snapshot entries visited by this cycle's resumable maintenance walk.
-	var/active_turfs_walk_cursor = 0
-	/// Mutually exclusive active-turf maintenance, native dispatch and settlement phase.
-	var/dogmos_active_phase = DOGMOS_ACTIVE_MAINTENANCE
-	/// Whether equalization finished before a pressure-queue continuation.
-	var/dogmos_equalize_stage_complete = FALSE
-	/// Number of initial snapshot entries whose post-simulation visuals have been refreshed.
-	var/dogmos_visual_refresh_cursor = 0
-	/// End of the current maintenance chunk, retained across budget pauses.
-	var/dogmos_walk_chunk_end = 0
-	/// End of the current settlement chunk, retained across budget pauses.
-	var/dogmos_visual_chunk_end = 0
-	/// One-use continuation override after the Master replaces this subsystem and rebuilds its queue.
-	var/dogmos_resume_recovered_cycle = FALSE
+	/// Entries already visited in the current pass over the fixed snapshot.
+	var/dogmos_active_cursor = 0
+	/// The native call runs exactly once between exposure and settlement.
+	var/dogmos_native_dispatched = FALSE
 	/// Turfs that reacted during this active phase and must remain active for another evaluation.
 	var/list/dogmos_reacted_turfs = list()
 	/// Fixed initial active set, retained through maintenance, native stages and visual refresh.
@@ -56,91 +44,91 @@
 	/// Flat, uniquely-prioritised view of gas_reactions. Read by Dogmos; see init_dogmos_reactions().
 	var/list/dogmos_reactions = list()
 
-/** Returns whether this invocation begins a new SSair cycle health preflight. */
-/datum/controller/subsystem/air/proc/dogmos_health_preflight_required(resumed)
-	return !resumed
+/// Heat submissions can be deferred while the worker is busy.
+/datum/controller/subsystem
+	var/resume_after = 0
 
-/** Visits at most one snapshot chunk, returning TRUE while maintenance remains.
- * The cursor advances before exposure callbacks, so resuming never repeats an emitted exposure.
- * Settling and reactivation mutate only the live queue, never this fixed snapshot.
- */
-/datum/controller/subsystem/air/proc/walk_active_turfs_batch()
+/datum/controller/subsystem/air/proc/pause_until_next_tick()
+	resume_after = world.time + world.tick_lag
+	return pause()
+
+/// Exposure and settlement can change the live list. Advance before any callbacks.
+/datum/controller/subsystem/air/proc/walk_active_turfs()
 	var/list/snapshot = dogmos_visual_refresh_batch
-	var/turf_count = length(snapshot)
-	if(active_turfs_walk_cursor >= turf_count)
-		return FALSE
-	if(MC_TICK_CHECK)
-		return TRUE
-	if(active_turfs_walk_cursor >= dogmos_walk_chunk_end)
-		dogmos_walk_chunk_end = min(active_turfs_walk_cursor + DOGMOS_ACTIVE_TURFS_WALK_BATCH_SIZE, turf_count)
-		// Retain the chunk end when the tick budget is exhausted.
+	while(dogmos_active_cursor < length(snapshot))
 		if(MC_TICK_CHECK)
-			return TRUE
-	var/batch_end = dogmos_walk_chunk_end
-	while(active_turfs_walk_cursor < batch_end)
-		var/turf/open/active_turf = snapshot[++active_turfs_walk_cursor]
+			return
+		var/turf/open/active_turf = snapshot[++dogmos_active_cursor]
 		if(QDELETED(active_turf) || !isopenturf(active_turf) || !active_turf.air)
 			remove_from_active(active_turf)
 		else if(active_turf.excited)
-			if(active_turf.archived_cycle < times_fired)
-				LINDA_CYCLE_ARCHIVE(active_turf)
 			active_turf.current_cycle = times_fired
 			active_turf.temperature_expose(active_turf.air, active_turf.air.return_temperature())
 			if(!QDELETED(active_turf) && isopenturf(active_turf) && active_turf.air)
-				// Wake differing neighbors before publication, but matching gas may
-				// still react. Retirement belongs after native reactions and callbacks.
-				turf_settled(active_turf)
-		if(MC_TICK_CHECK)
-			return TRUE
-	return active_turfs_walk_cursor < turf_count
+				// Wake differing neighbors before diffusion. Reactions can still prevent retirement.
+				__turf_settled(active_turf)
 
-/** Resumes post-simulation visuals without repeating native stages or completed refreshes. */
 /datum/controller/subsystem/air/proc/refresh_dogmos_visuals()
 	var/list/snapshot = dogmos_visual_refresh_batch
-	while(dogmos_visual_refresh_cursor < length(snapshot))
+	while(dogmos_active_cursor < length(snapshot))
 		if(MC_TICK_CHECK)
 			return
-		if(dogmos_visual_refresh_cursor >= dogmos_visual_chunk_end)
-			dogmos_visual_chunk_end = min(dogmos_visual_refresh_cursor + DOGMOS_ACTIVE_TURFS_WALK_BATCH_SIZE, length(snapshot))
-			if(MC_TICK_CHECK)
-				return
-		var/batch_end = dogmos_visual_chunk_end
-		while(dogmos_visual_refresh_cursor < batch_end)
-			var/turf/open/active_turf = snapshot[++dogmos_visual_refresh_cursor]
-			if(!QDELETED(active_turf) && isopenturf(active_turf) && active_turf.air)
-				if(active_turf.excited && turf_settled(active_turf) && !dogmos_reacted_turfs[active_turf])
-					remove_from_active(active_turf)
-				active_turf.update_visuals()
-				diagnostics.check_kennel_reaction_of_interest(active_turf)
-			if(MC_TICK_CHECK)
-				return
+		var/turf/open/active_turf = snapshot[++dogmos_active_cursor]
+		if(QDELETED(active_turf) || !isopenturf(active_turf) || !active_turf.air)
+			continue
+		if(active_turf.excited && __turf_settled(active_turf) && !dogmos_reacted_turfs[active_turf])
+			remove_from_active(active_turf)
+		active_turf.update_visuals()
+		diagnostics.check_kennel_reaction_of_interest(active_turf)
 	dogmos_visual_refresh_batch.Cut()
 	dogmos_reacted_turfs.Cut()
-	active_turfs_walk_cursor = 0
-	dogmos_visual_refresh_cursor = 0
-	dogmos_walk_chunk_end = 0
-	dogmos_visual_chunk_end = 0
 
-/** Returns TRUE when a turf has no active hotspot and matches its open neighbors.
- * Mutable neighbors with different air are activated before this cycle's frontier publication.
- * Immutable sources settle after waking mutable neighbors. Immutable boundaries remain fixed, but
- * keep a mutable source active until it converges within the normal comparison tolerance.
- */
-/datum/controller/subsystem/air/proc/turf_settled(turf/open/T)
-	// Classify live neighbors in one crossing; native code releases its locks
-	// before invoking the existing DM wake path, including dormant machinery.
-	return __turf_settled(T)
+/obj/machinery/airalarm
+	/// The active thresholds at the last sample, independent of manual alarms and resets.
+	var/list/dogmos_alerts
 
-/** Initializes a bounded turf batch in order, preserving its cycle stamps.
- * Cold setup may defer source adjacency until its final full sync; other callers stay immediate.
- */
-/datum/controller/subsystem/air/proc/dogmos_initialize_turf_batch(list/batch, list/difference_check, time, defer_dogmos_adjacency = FALSE)
-	for(var/turf/setup as anything in batch)
-		if(QDELETED(setup) || !setup.init_air)
+// Native mixing can change a sleeping turf without producing COMSIG_TURF_EXPOSE.
+/obj/machinery/airalarm/process()
+	if(my_area)
+		check_danger(environment = get_enviroment(), polling = TRUE)
+	return ..()
+
+/obj/machinery/atmospherics/components/unary/vent_scrubber
+	processing_flags = START_PROCESSING_ON_INIT
+
+/obj/machinery/atmospherics/components/unary/vent_scrubber/process()
+	if(on && nodes[1])
+		atmos_conditions_changed()
+
+/obj/machinery/door/firedoor
+	/// Remember which sides have been safe, even if another door in the row clears a hazard.
+	var/dogmos_safe_sides = NONE
+
+/obj/machinery/door/firedoor/proc/dogmos_record_safe_side(turf/side)
+	if(get_dist(src, side) > 1)
+		return
+	var/direction = get_dir(src, side)
+	if(!direction || (direction in GLOB.cardinals))
+		dogmos_safe_sides |= 1 << direction
+
+/obj/machinery/door/firedoor/proc/dogmos_check_sides()
+	var/static/list/directions = list(NONE, NORTH, SOUTH, EAST, WEST)
+	for(var/direction in directions)
+		var/turf/open/side = direction ? get_step(src, direction) : loc
+		var/side_bit = 1 << direction
+		if(!istype(side))
+			dogmos_safe_sides &= ~side_bit
 			continue
-		setup.Initalize_Atmos(time, defer_dogmos_adjacency)
-		difference_check += setup
-		if(CHECK_TICK)
-			time--
-	return time
+		if(!side.air || !(side.flags_1 & INITIALIZED_1) || !TURF_SHARES(side) || (side in issue_turfs))
+			continue
+		if(!check_atmos(side))
+			dogmos_safe_sides |= side_bit
+		else if(dogmos_safe_sides & side_bit)
+			process_results(side)
+
+/obj/machinery/door/firedoor/process()
+	dogmos_check_sides()
+	if(length(issue_turfs))
+		for(var/turf/problem as anything in issue_turfs.Copy())
+			process_results(problem)
 #endif

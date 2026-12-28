@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies bounded Kennel event overlays and refresh behavior. */
 /datum/unit_test/dogmos_kennel_overlays
 	parent_type = /datum/unit_test/dogmos_diagnostics_fixture
@@ -55,3 +56,4 @@
 	SSair.diagnostics.kennel_mark_overlay_recent(SSair.diagnostics.kennel_overlay_breach_turfs, KENNEL_OVERLAY_BREACH, second_marked)
 	TEST_ASSERT_EQUAL(length(SSair.diagnostics.kennel_overlay_breach_turfs), KENNEL_OVERLAY_RECENT_CAP, \
 		"Re-marking an already-tracked turf changed the tracker size to [length(SSair.diagnostics.kennel_overlay_breach_turfs)] - it should be moved to the front, not duplicated.")
+#endif

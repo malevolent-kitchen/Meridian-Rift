@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies the multiz gas-overlay table consumed by Rust visual updates. */
 /datum/unit_test/dogmos_gas_overlays
 	/// Borrowed turf and gas restored before fixture allocations are deleted.
@@ -82,3 +83,4 @@
 	TEST_ASSERT(probe_failed, "The fixture did not take its expected early-failure path.")
 	TEST_ASSERT_EQUAL(site.air, original_air, "An early fixture exit retained borrowed test air.")
 	TEST_ASSERT(!QDELETED(site.air), "Fixture cleanup deleted the restored mixture.")
+#endif

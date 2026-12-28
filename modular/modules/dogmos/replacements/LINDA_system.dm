@@ -53,19 +53,11 @@
 /atom/movable/proc/block_superconductivity() // objects that block air and don't let superconductivity act
 	return FALSE
 
-/**
- * The AdjacentFlags value Dogmos expects for an edge between src and other (DOGMOS_ADJACENT_FIRELOCK,
- * or NONE for an ordinary edge). Shared by both adjacency-calculation procs below rather than
- * duplicated, since they already exist as two near-identical implementations of the same walk.
- *
- * A firelock on either side of the edge is enough to flag it: consider_firelocks()/explosive
- * decompression (aphelion-dogmos src/turfs/katmos.rs) only needs "is there a firelock that could
- * seal this edge", not which side it's actually mounted on.
- */
+/// DM consumers test connectivity by value. Rust ignores bit zero and reads the firelock bit.
 /turf/proc/atmos_adjacency_flags_with(turf/other)
 	if((locate(/obj/machinery/door/firedoor) in src) || (locate(/obj/machinery/door/firedoor) in other))
 		return DOGMOS_ADJACENT_FIRELOCK
-	return NONE
+	return TRUE
 
 /// This proc is a more deeply optimized version of immediate_calculate_adjacent_turfs
 /// It contains dumbshit, and also stuff I just can't do at runtime
@@ -166,9 +158,9 @@
 /turf/proc/sync_dogmos_adjacency()
 	// Space is not registered through the normal air path. The adjacency hook is also called during
 	// map setup, before SSair.initialized is true.
-	if(!init_air || !DOGMOS)
+	if(!init_air)
 		return
-	conductivity_blocked_directions = ALL_CARDINALS & ~conductivity_directions()
+	conductivity_blocked_directions = (ALL_CARDINALS | UP | DOWN) & ~conductivity_directions()
 	register_dogmos_air()
 	__update_auxtools_turf_adjacency_info(world.maxx, world.maxy)
 
@@ -230,10 +222,11 @@
 /turf/air_update_turf(update = FALSE, remove = FALSE)
 	if(!SSair.initialized)
 		return
-	// Retry registration for turfs whose air datum was not ready during map setup.
-	register_dogmos_air()
+	// Structural changes refresh heat metadata and edges in sync_dogmos_adjacency().
 	if(update)
 		immediate_calculate_adjacent_turfs()
+	else if(!dogmos_air_registration_is_current(register_space_boundary = isspaceturf(src)))
+		register_dogmos_air()
 	if(remove)
 		SSair.remove_from_active(src)
 	else
@@ -258,5 +251,4 @@
 	var/datum/gas_mixture/turf_mixture = SSair.parse_gas_string(text, /datum/gas_mixture/turf)
 
 	air.merge(turf_mixture)
-	archive()
 	SSair.add_to_active(src)

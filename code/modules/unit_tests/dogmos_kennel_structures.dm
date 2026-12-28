@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies Kennel pin refresh, expiry, and manual-pin retention. */
 /datum/unit_test/dogmos_kennel_structures
 	parent_type = /datum/unit_test/dogmos_diagnostics_fixture
@@ -90,6 +91,9 @@
 	TEST_ASSERT(first.vis_contents.Find(slots[GET_Z_PLANE_OFFSET(first.z) + 1]), "Pinned turf has no overlay.")
 	owner.kennel_unpin_structure(REF(one))
 	TEST_ASSERT(first.vis_contents.Find(slots[GET_Z_PLANE_OFFSET(first.z) + 1]), "Removing one pin hid the other pin's overlay.")
+	first.ChangeTurf(first.type, flags = CHANGETURF_FORCEOP | CHANGETURF_INHERIT_AIR)
+	owner.kennel_prune_expired_pins()
+	TEST_ASSERT(first.vis_contents.Find(slots[GET_Z_PLANE_OFFSET(first.z) + 1]), "Replacing the floor hid its stationary pin.")
 	owner.kennel_pin_structure(one, "one", null)
 	one.forceMove(second)
 	SSair.push_kennel_updates()
@@ -105,3 +109,36 @@
 	SSair.push_kennel_updates()
 	TEST_ASSERT(!(second.vis_contents.Find(slots[GET_Z_PLANE_OFFSET(second.z) + 1])), "Deleted final target left an overlay.")
 	TEST_ASSERT_EQUAL(length(owner.kennel_pinned_targets), 0, "Deleted targets remained indexed.")
+
+/// No air cycle runs between a machine moving or disappearing and the viewer clicking its pin.
+/datum/unit_test/dogmos_kennel_pin_jumps
+	parent_type = /datum/unit_test/dogmos_diagnostics_fixture
+
+/datum/unit_test/dogmos_kennel_pin_jumps/Run()
+	var/datum/dogmos_diagnostics/owner = SSair.diagnostics
+	var/turf/first = run_loc_floor_bottom_left
+	var/turf/second = get_step(first, EAST)
+	var/obj/machinery/machine = allocate(/obj/machinery, first)
+	var/key = REF(machine)
+	owner.kennel_pin_structure(machine, "manual", null)
+	var/list/entry = owner.structures_of_interest[1]
+	entry["area"] = "stale area"
+	machine.name = "renamed machine"
+	machine.forceMove(second)
+	TEST_ASSERT_EQUAL(owner.resolve_kennel_jump_target(key), second, "Jump used the old pin location.")
+	var/area/destination = get_area(second)
+	TEST_ASSERT_EQUAL(entry["area"], destination.name, "The pin retained its old area.")
+	TEST_ASSERT_EQUAL(entry["name"], machine.name, "The pin retained its old name.")
+	var/obj/marker = GLOB.kennel_overlay_turfs[KENNEL_OVERLAY_STRUCTURE][GET_Z_PLANE_OFFSET(first.z) + 1]
+	TEST_ASSERT(!(marker in first.vis_contents) && (marker in second.vis_contents), "Jump did not move the pin overlay.")
+
+	qdel(machine)
+	TEST_ASSERT_NULL(owner.resolve_kennel_jump_target(key), "Jump followed a deleted machine.")
+	TEST_ASSERT(!length(owner.structures_of_interest) && !(marker in second.vis_contents), "The deleted pin or its overlay remained.")
+
+	machine = allocate(/obj/machinery, first)
+	owner.kennel_pin_structure(machine, "automatic", 1)
+	owner.structures_of_interest[1]["expires"] = world.time
+	TEST_ASSERT_NULL(owner.resolve_kennel_jump_target(REF(machine)), "Jump followed an expired pin.")
+	TEST_ASSERT(!length(owner.structures_of_interest) && !(marker in first.vis_contents), "The expired pin or its overlay remained.")
+#endif

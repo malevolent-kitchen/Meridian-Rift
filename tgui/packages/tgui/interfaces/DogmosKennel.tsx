@@ -7,6 +7,7 @@ import {
   Input,
   LabeledList,
   NoticeBox,
+  NumberInput,
   ProgressBar,
   Section,
   Stack,
@@ -139,13 +140,12 @@ type Data = {
   dogmos_costs: DogmosCosts;
   process_metrics: ProcessMetrics;
   frozen: BooleanLike;
-  show_all: BooleanLike;
   realistic_space_radiation: BooleanLike;
   equalize_enabled: BooleanLike;
   fire_count: number;
   showing_user: BooleanLike;
   kennel_slow_mode: BooleanLike;
-  flamethrower_directional_spread: BooleanLike;
+  kennel_profile_machines: BooleanLike;
   event_counts: {
     fire_groups: number;
     high_cost_zones: number;
@@ -204,57 +204,34 @@ const TAB_EVENT_COUNT_KEYS: Partial<Record<TABS, EventCountKey>> = {
   [TABS.Breaches]: 'breaches',
 };
 
-// Cost bands match the MC panel, scaled to Dogmos' per-stage millisecond range.
-const STAGE_COST_RANGES = {
-  good: [0, 4.99],
-  average: [5, 9.99],
-  bad: [10, Infinity],
-} as const;
 const STAGE_COST_MAX = 20;
 
 type StageCostRowProps = {
   label: string;
   cost: number;
-  active: boolean;
-  inactiveTooltip?: string;
 };
 
-/// Displays one Dogmos stage cost with its activity state and severity band.
-const StageCostRow = (props: StageCostRowProps) => {
-  const { label, cost, active, inactiveTooltip } = props;
+const StageCostRow = ({ label, cost }: StageCostRowProps) => {
   const validCost = Number.isFinite(cost) && cost >= 0;
-  const displayCost = validCost ? cost : 0;
-  const tooltip = !validCost
-    ? 'Invalid timing sample. Negative and non-finite values are instrumentation errors, not work completed in reverse.'
-    : !active
-      ? inactiveTooltip
-      : undefined;
-  const color = !validCost
-    ? 'bad'
-    : !active
-      ? 'grey'
-      : cost >= 10
-        ? 'bad'
-        : cost >= 5
-          ? 'average'
-          : 'good';
+  const color =
+    !validCost || cost >= 10 ? 'bad' : cost >= 5 ? 'average' : 'good';
+  const icon = <Icon name="paw" color={color} />;
   return (
     <Table.Row>
       <Table.Cell collapsing align="center">
-        {tooltip ? (
-          <Tooltip content={tooltip}>
-            <Icon name="paw" color={color} />
-          </Tooltip>
+        {validCost ? (
+          icon
         ) : (
-          <Icon name="paw" color={color} />
+          <Tooltip content="Invalid timing sample. Negative and non-finite values are instrumentation errors, not work completed in reverse.">
+            {icon}
+          </Tooltip>
         )}
       </Table.Cell>
       <Table.Cell>
         <ProgressBar
-          value={displayCost}
+          value={validCost ? cost : 0}
           maxValue={STAGE_COST_MAX}
-          ranges={STAGE_COST_RANGES}
-          color={validCost ? undefined : 'bad'}
+          color={color}
         >
           {label} {validCost ? `${cost.toFixed(2)}ms` : 'invalid sample'}
         </ProgressBar>
@@ -277,29 +254,24 @@ const formatBinaryBytes = (bytes: number) => {
 const ProcessMetricsPanel = () => {
   const { data } = useBackend<Data>();
   const { dreamdaemon } = data.process_metrics;
+  // Linux reports virtual and resident bytes even when private bytes are unknown.
+  const formatMetric = (bytes: number) =>
+    dreamdaemon.available || bytes > 0
+      ? formatBinaryBytes(bytes)
+      : 'Unavailable';
   return (
-    <Section title="Process Snapshots (operational only)">
-      <Stack>
-        <Stack.Item grow>
-          <Section title="DreamDaemon (32-bit host)" fill>
-            {!dreamdaemon.available ? (
-              <NoticeBox>Unavailable</NoticeBox>
-            ) : (
-              <LabeledList>
-                <LabeledList.Item label="Private bytes">
-                  {formatBinaryBytes(dreamdaemon.private_bytes)}
-                </LabeledList.Item>
-                <LabeledList.Item label="Virtual bytes">
-                  {formatBinaryBytes(dreamdaemon.virtual_bytes)}
-                </LabeledList.Item>
-                <LabeledList.Item label="Working-set bytes">
-                  {formatBinaryBytes(dreamdaemon.working_set_bytes)}
-                </LabeledList.Item>
-              </LabeledList>
-            )}
-          </Section>
-        </Stack.Item>
-      </Stack>
+    <Section title="DreamDaemon memory (32-bit host)">
+      <LabeledList>
+        <LabeledList.Item label="Private bytes">
+          {formatMetric(dreamdaemon.private_bytes)}
+        </LabeledList.Item>
+        <LabeledList.Item label="Virtual bytes">
+          {formatMetric(dreamdaemon.virtual_bytes)}
+        </LabeledList.Item>
+        <LabeledList.Item label="Working-set bytes">
+          {formatMetric(dreamdaemon.working_set_bytes)}
+        </LabeledList.Item>
+      </LabeledList>
     </Section>
   );
 };
@@ -343,7 +315,8 @@ const KennelControls = () => {
 const STAGE_COSTS = [
   ['turfs', 'Active Turfs (whole phase)'],
   ['groups', 'Excited Groups'],
-  ['highpressure', 'Pressure / Equalization'],
+  ['equalize', 'Native equalizer'],
+  ['highpressure', 'Pressure callbacks and movement'],
   ['superconductivity', 'Superconductivity'],
   ['pipenets', 'Pipenets'],
   ['atmos_machinery', 'Atmos Machinery'],
@@ -353,7 +326,7 @@ const STAGE_COSTS = [
   ['adjacent', 'Adjacency Rebuilds (last slice)'],
 ] as const;
 
-const OverviewPanel = (props) => {
+const OverviewPanel = () => {
   const { act, data } = useBackend<Data>();
   const costs = data.dogmos_costs || ({} as DogmosCosts);
   return (
@@ -371,13 +344,13 @@ const OverviewPanel = (props) => {
               <LabeledList.Item label="Hotspots">
                 {data.hotspots_size}
               </LabeledList.Item>
-              <LabeledList.Item label="Superconductors">
+              <LabeledList.Item label="Registered heat nodes">
                 {data.conducting_size}
               </LabeledList.Item>
               <LabeledList.Item label="Low / High Pressure Turfs">
                 {data.low_pressure_turfs} / {data.high_pressure_turfs}
               </LabeledList.Item>
-              <LabeledList.Item label="Group / Equalize Components">
+              <LabeledList.Item label="Group / Equalize Turfs">
                 {data.group_turfs_processed} / {data.equalize_processed}
               </LabeledList.Item>
             </LabeledList>
@@ -387,7 +360,7 @@ const OverviewPanel = (props) => {
               <LabeledList.Item label="Space Boundary Nodes">
                 {data.space_boundary_size}
               </LabeledList.Item>
-              <LabeledList.Item label="Heat Graph Nodes">
+              <LabeledList.Item label="Nodes at last heat pass">
                 {data.heat_telemetry.graph_nodes}
               </LabeledList.Item>
               <LabeledList.Item label="Heat Edges (attempted / applied)">
@@ -411,34 +384,26 @@ const OverviewPanel = (props) => {
       <Section title="Atmospherics Costs (milliseconds)">
         <Table>
           {STAGE_COSTS.map(([key, label]) => (
-            <StageCostRow
-              key={key}
-              label={label}
-              cost={costs[key] ?? 0}
-              active
-            />
+            <StageCostRow key={key} label={label} cost={costs[key] ?? 0} />
           ))}
         </Table>
         <LabeledList>
           <LabeledList.Item label="MC total (smoothed)">
             {(costs.mc_total ?? 0).toFixed(2)} ms
           </LabeledList.Item>
-          <LabeledList.Item label="Native FDM (within Active Turfs)">
+          <LabeledList.Item label="Native turf pass (within Active Turfs)">
             {(costs.fdm ?? 0).toFixed(2)} ms
           </LabeledList.Item>
-          <LabeledList.Item label="Native post-process (within Active Turfs)">
+          <LabeledList.Item label="Post-processing (within native turf pass)">
             {(costs.post_process ?? 0).toFixed(2)} ms
-          </LabeledList.Item>
-          <LabeledList.Item label="Native equalizer (within Pressure Equalization)">
-            {(costs.equalize ?? 0).toFixed(2)} ms
           </LabeledList.Item>
         </LabeledList>
         <Box color="label" mt={1}>
           Active Turfs includes maintenance, diffusion, reactions, callbacks and
-          visuals. Native subtotals are already included. MC also includes UI
-          updates and scheduling overhead, and smooths faster than the stage
-          counters. Rebuilds show the latest slice; values can differ while a
-          cycle is paused or the display refreshes.
+          visuals. Its native turf pass includes post-processing. MC also
+          includes UI updates and scheduling overhead, and smooths faster than
+          the stage counters. Rebuilds show the latest slice. Values can differ
+          while a cycle is paused or the display refreshes.
         </Box>
       </Section>
       {!!data.kennel_slow_mode && (
@@ -462,14 +427,14 @@ const OverviewPanel = (props) => {
                 <Button.Checkbox
                   checked={data.equalize_enabled}
                   onClick={() => act('toggle_equalize_enabled')}
-                  tooltip="Whether Dogmos' katmos pressure equalizer (and hull-breach handling) runs as part of the gas FDM pass."
+                  tooltip="Run the pressure equalizer and handle hull breaches after diffusion."
                 />
               </LabeledList.Item>
-              <LabeledList.Item label="Flamethrower Directional Spread">
+              <LabeledList.Item label="Profile Machines">
                 <Button.Checkbox
-                  checked={data.flamethrower_directional_spread}
-                  onClick={() => act('toggle_flamethrower_directional_spread')}
-                  tooltip="ON: keep the initial flamethrower hotspot below LINDA's bypass threshold so its radiated heat stays with the projected flame. OFF: preserve the legacy large hotspot behavior."
+                  checked={data.kennel_profile_machines}
+                  onClick={() => act('toggle_kennel_profile_machines')}
+                  tooltip="Time each machine and pin slow machines. Timing stops when the last viewer closes the Kennel."
                 />
               </LabeledList.Item>
             </LabeledList>
@@ -478,9 +443,11 @@ const OverviewPanel = (props) => {
             <LabeledList>
               {KENNEL_THRESHOLDS.map(([threshold, label]) => (
                 <LabeledList.Item key={threshold} label={label}>
-                  <Input
-                    width="4em"
-                    value={`${data[`kennel_${threshold}`]}`}
+                  <NumberInput
+                    width="5em"
+                    value={data[`kennel_${threshold}`]}
+                    minValue={threshold === 'fire_group_notable_size' ? 1 : 0}
+                    step={threshold === 'fire_group_notable_size' ? 1 : 0.1}
                     onChange={(value) =>
                       act('kennel_set_threshold', { threshold, value })
                     }
@@ -561,7 +528,7 @@ function EventHistoryTable<T extends { jump_to?: string | null }>(props: {
   );
 }
 
-const FireGroupsPanel = (props) => {
+const FireGroupsPanel = () => {
   const { data } = useBackend<Data>();
   return (
     <Section
@@ -581,7 +548,7 @@ const FireGroupsPanel = (props) => {
   );
 };
 
-const HighCostZonesPanel = (props) => {
+const HighCostZonesPanel = () => {
   const { data } = useBackend<Data>();
   return (
     <Section
@@ -615,7 +582,7 @@ const HighCostZonesPanel = (props) => {
   );
 };
 
-const ExplosionsPanel = (props) => {
+const ExplosionsPanel = () => {
   const { data } = useBackend<Data>();
   return (
     <Section title="Recent Explosions">
@@ -639,7 +606,7 @@ const ExplosionsPanel = (props) => {
   );
 };
 
-const ProfilingPanel = (props) => {
+const ProfilingPanel = () => {
   const { act, data } = useBackend<Data>();
   return (
     <>
@@ -657,25 +624,13 @@ const ProfilingPanel = (props) => {
         }
       >
         <Box mb={1}>
-          Profiling is Dogmos' scent trail for reaction cost. When enabled, the
-          Rust reaction dispatcher measures each reaction call, including calls
-          that finish quickly. Only calls at or above the configured high-cost
-          threshold are copied into High-Cost Zones, keeping the stored history
-          bounded.
-        </Box>
-        <Box mb={1}>
-          The Reaction Events table answers a different question: which reaction
-          amounts changed enough to be operationally interesting. It is an event
-          history, not a timing measurement, and remains available when
-          profiling is off. Use the amount threshold to reduce noise in that
-          history; use the profiling threshold to find expensive individual
-          calls.
+          Profiling times each reaction call. Calls at or above the cost
+          threshold appear in High-Cost Zones. Turn profiling off after
+          investigating to avoid the extra work.
         </Box>
         <Box>
-          Profiling adds real work to every reaction call, so leave it off
-          during ordinary station operation. Turn it on for a bounded
-          investigation, inspect the recorded areas and reactions, then turn it
-          off again.
+          Reaction Events shows the first qualifying sample of each reaction per
+          area and air cycle, even when profiling is off.
         </Box>
       </Section>
       <Section
@@ -703,7 +658,7 @@ const DocumentationPanel = (props: { title: string; content: string }) => (
   </Section>
 );
 
-const BreachesPanel = (props) => {
+const BreachesPanel = () => {
   const { data } = useBackend<Data>();
   return (
     <Section title="Recent Breaches">
@@ -725,7 +680,7 @@ const BreachesPanel = (props) => {
   );
 };
 
-const StructuresPanel = (props) => {
+const StructuresPanel = () => {
   const { act, data } = useBackend<Data>();
   const [pinnedSearch, setPinnedSearch] = useState('');
   const pinned = pinnedSearch
@@ -935,7 +890,7 @@ const ReactionExplanationPanel = () => {
     </Section>
   );
 };
-export const DogmosKennel = (props) => {
+export const DogmosKennel = () => {
   const { act, data } = useBackend<Data>();
   const tabs = Object.keys(TABS) as TABS[];
   const currentTab = data.selected_tab || TABS.Overview;

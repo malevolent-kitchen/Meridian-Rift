@@ -31,6 +31,7 @@ on_github = os.getenv("GITHUB_ACTIONS") == "true"
 # Add directories as string here to automatically be exempt in case you have a non-complaint file name.
 excluded_files = [
     #  Wildcard directories, all files are expected to be exempt.
+    "artifacts/*.dm",  # @mod ADDITION - Staged build copies.
     "code/__DEFINES/*.dm",
     "code/__HELPERS/*.dm",
     "code/_globalvars/*.dm",

@@ -24,13 +24,14 @@ def fixture(root: Path, target='i686-pc-windows-msvc'):
     else:
         binary[:6] = b'\x7fELF\x01\x01'
         struct.pack_into('<H', binary, 18, 3)
-    source = 'b' * 64
+    snapshot = json.dumps({"source_revision": "a" * 40}).encode()
+    source = hashlib.sha256(snapshot).hexdigest()
     bindings = ('#define DOGMOS_IN_PROCESS\n#define DOGMOS_IN_PROCESS_IDENTITY "in-process:'+source+'"\n#define DOGMOS "libdogmos_in_process"\n').encode()
     features = ['aphelion_reactions', 'katmos', 'katmos_slow_decompression', 'superconductivity', 'turf_processing']
     manifest = dict(schema_version=1, kind='unqualified-in-process-playtest', backend='in-process', target=target, toolchain='1.98.0', source_revision='a'*40, source_sha256=source, features=features, tests_run=False, runtime_qualified=False)
     native,symbols=contract.native_files(manifest)
     manifest['cargo_arguments']=['+1.98.0','build','-p','dogmos','--lib','--example','generate_bindings','--release','--locked','--target',target,'--no-default-features','--features',','.join(features)]
-    manifest['artifacts']={native:hashlib.sha256(binary).hexdigest(),symbols:'c'*64,'dogmos_bindings.dm':hashlib.sha256(bindings).hexdigest(),'dogmos-source-snapshot.json':source}
+    manifest['artifacts']={native:hashlib.sha256(binary).hexdigest(),symbols:hashlib.sha256(b"symbols").hexdigest(),'dogmos_bindings.dm':hashlib.sha256(bindings).hexdigest(),'dogmos-source-snapshot.json':source}
     (root/'code/__DEFINES').mkdir(parents=True,exist_ok=True)
     (root/native).write_bytes(binary)
     (root/'code/__DEFINES/dogmos_bindings.dm').write_bytes(bindings)
@@ -97,6 +98,19 @@ class PairedInstallTests(unittest.TestCase):
                                        '--native-root', str(root), '--root', str(root)]), \
                 patch.object(sync, 'read_bundle', side_effect=bundles):
             sync.main()
+
+    def test_bundle_revision_must_match_its_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = fixture(root)
+            _, symbols = contract.native_files(manifest)
+            (root / symbols).write_bytes(b"symbols")
+            (root / "dogmos_bindings.dm").write_bytes((root / "code/__DEFINES/dogmos_bindings.dm").read_bytes())
+            (root / "dogmos-source-snapshot.json").write_text(json.dumps({"source_revision": manifest["source_revision"]}))
+            manifest["source_revision"] = "d" * 40
+            (root / "dogmos-playtest.json").write_text(json.dumps(manifest))
+            with patch.object(sync.subprocess, "run"), self.assertRaisesRegex(contract.ContractError, "revision"):
+                sync.read_bundle(root, root)
 
     def test_paired_install_validates_both_platforms(self):
         with tempfile.TemporaryDirectory() as tmp:

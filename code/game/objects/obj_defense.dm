@@ -1,7 +1,7 @@
 
 /obj/hitby(atom/movable/hit_by, skipcatch, hitpush, blocked, datum/thrownthing/throwingdatum)
 	. = ..()
-	if(QDELETED(src) || blocked)
+	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0) || blocked) // @mod WAS - Skip destroyed targets: if(QDELETED(src) || blocked)
 		return
 	hit_by_damage(hit_by, throwingdatum)
 
@@ -20,7 +20,7 @@
 		return FALSE
 
 	. = ..() //contents explosion
-	if(QDELETED(src))
+	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0)) // @mod WAS - Skip destroyed targets: if(QDELETED(src))
 		return TRUE
 	if(target == src)
 		take_damage(INFINITY, BRUTE, BOMB, 0)
@@ -134,13 +134,21 @@
 
 ///Called when the obj is exposed to fire.
 /obj/fire_act(exposed_temperature, exposed_volume)
+	// @mod ADDITION START - A fire callback can destroy its target.
+	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
+		return
+	// @mod ADDITION END
 	if(HAS_TRAIT(src, TRAIT_UNDERFLOOR))
 		return
 	SEND_SIGNAL(src, COMSIG_ATOM_PRE_FIRE_ACT, exposed_temperature, exposed_volume) // @mod ADDITION
+	// @mod ADDITION START - A fire callback can destroy its target.
+	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0))
+		return
+	// @mod ADDITION END
 	var/potential_damage = 0.02 * exposed_temperature
 	if(exposed_temperature && !(resistance_flags & FIRE_PROOF) && (potential_damage > damage_deflection))
 		take_damage(clamp(potential_damage, 0, 20), BURN, FIRE, 0)
-	if(QDELETED(src)) // take_damage() can send our obj to an early grave, let's stop here if that happens
+	if(QDELETED(src) || (uses_integrity && get_integrity() <= 0)) // @mod WAS - Skip destroyed targets: if(QDELETED(src)) // take_damage() can send our obj to an early grave, let's stop here if that happens
 		return
 	if(!(resistance_flags & ON_FIRE) && (resistance_flags & FLAMMABLE) && !(resistance_flags & FIRE_PROOF))
 		AddComponent(/datum/component/burning, custom_fire_overlay() || GLOB.fire_overlay, burning_particles)

@@ -1,17 +1,8 @@
 # Dogmos Credits
 
-Dogmos is developed for Meridian Rift, a Space Station 13 downstream of
-[tgstation](https://github.com/tgstation/tgstation) and
-[Nova Sector](https://github.com/NovaSector/NovaSector).
+Dogmos builds on [Auxmos](https://github.com/Putnam3145/auxmos) by Putnam3145.
+Contributors to [Aphelion-Dogmos](https://github.com/Aphelion-Moon/aphelion-dogmos)
+and Meridian Rift maintain the native engine, gameplay integration and Kennel.
 
-Its atmospheric simulation lineage begins with [Auxmos](https://github.com/Putnam3145/auxmos) by
-Putnam3145. Dogmos' native architecture, Meridian integration, gameplay callbacks, telemetry,
-verification, and Kennel interface are maintained in the Meridian Rift and Aphelion repositories by
-their contributors.
-
-The native implementation builds on the Rust and BYOND open-source ecosystems. Meridian-MCP, used
-for Dream Maker analysis during development, is adapted from
-[dm-mcp](https://github.com/imcynic/dm-mcp) by imcynic.
-
-This page records project and tool lineage. Repository history remains the source for individual
-contributions and authorship.
+Meridian Rift descends from [tgstation](https://github.com/tgstation/tgstation)
+and [Nova Sector](https://github.com/NovaSector/NovaSector).

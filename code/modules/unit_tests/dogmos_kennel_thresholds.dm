@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies Kennel threshold input rejects hostile values and applies documented bounds. */
 /datum/unit_test/dogmos_kennel_thresholds
 
@@ -46,3 +47,4 @@
 		"Kennel's count must describe matches within this candidate page.")
 	TEST_ASSERT_EQUAL(second_page["total"], 1, "The second page count included other candidate pages.")
 	TEST_ASSERT_EQUAL(first_page["pages"], 2, "The candidate page count changed while filtering.")
+#endif

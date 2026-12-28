@@ -317,6 +317,13 @@
 		alarm_type = null
 		if(!ignore_alarms)
 			start_deactivation_process()
+		// @mod ADDITION START - An area reset can leave part of a merged row active.
+		else if(!length(issue_turfs))
+			var/datum/merger/merge_group = GetMergeGroup(merger_id, merger_typecache)
+			for(var/obj/machinery/door/firedoor/other as anything in merge_group.members)
+				if(other.alarm_type && other.alarm_type != FIRELOCK_ALARM_TYPE_GENERIC)
+					other.reset()
+		// @mod ADDITION END
 
 
 /**
@@ -362,15 +369,17 @@
  * and finally calls correct_state(), which will handle opening or closing
  * this fire lock.
  */
-/obj/machinery/door/firedoor/proc/activate(code = FIRELOCK_ALARM_TYPE_GENERIC)
+/obj/machinery/door/firedoor/proc/activate(code = FIRELOCK_ALARM_TYPE_GENERIC, delayed = FALSE) // @mod WAS - Ignore a deferred closure after the last hazard clears: /obj/machinery/door/firedoor/proc/activate(code = FIRELOCK_ALARM_TYPE_GENERIC)
 	SIGNAL_HANDLER
 	if(active)
 		return //Already active
+	if(delayed && !length(issue_turfs)) // @mod ADDITION - The room recovered during the crowbar cooldown.
+		return // @mod ADDITION
 	if(ignore_alarms && code != FIRELOCK_ALARM_TYPE_GENERIC)
 		return
 	if(code != FIRELOCK_ALARM_TYPE_GENERIC && !COOLDOWN_FINISHED(src, activation_cooldown)) // Non generic activation, subject to crowbar safety
 		// Properly activate once the timeleft's up
-		addtimer(CALLBACK(src, PROC_REF(activate), code), COOLDOWN_TIMELEFT(src, activation_cooldown))
+		addtimer(CALLBACK(src, PROC_REF(activate), code, TRUE), COOLDOWN_TIMELEFT(src, activation_cooldown)) // @mod WAS - Recheck deferred alarms: addtimer(CALLBACK(src, PROC_REF(activate), code), COOLDOWN_TIMELEFT(src, activation_cooldown))
 		return
 	active = TRUE
 	alarm_type = code
@@ -435,6 +444,11 @@
 	ignore_alarms = FALSE
 	if(!alarm_type || active) // If we have no alarm type, or are already active, go away
 		return
+	// @mod ADDITION START - A sibling can clear the shared hazard while this row ignores alarms.
+	if(!length(issue_turfs))
+		alarm_type = null
+		return
+	// @mod ADDITION END
 	// Do we even care about temperature?
 	for(var/area/place in affecting_areas)
 		if(!place.fire_detect) // If any area is set to disable detection

@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies native fire reactions and their codebase-specific byproducts. */
 /datum/unit_test/dogmos_aphelion_reactions
 
@@ -108,3 +109,4 @@
 	original_air = null
 	original_reaction_results = null
 	return ..()
+#endif

@@ -202,6 +202,8 @@ async function preprocess(root: string, source: string) {
       delete hashes[file];
       continue;
     }
+    // Native fixtures intentionally inspect raw turf fields alongside the heat graph.
+    if (/^code\/modules\/unit_tests\/dogmos_\w+\.dm$/.test(file)) continue;
     const patch = patches.get(file);
     let text: string;
     try {
@@ -255,7 +257,7 @@ async function preprocess(root: string, source: string) {
   return { dme: `#define DOGMOS_BUILD\n${render('', source)}`, changed };
 }
 
-// Give the frontier writer check the exact paths used in this build.
+// Show a converted source file or the full manifest for patch maintenance.
 if (import.meta.main) {
   const source = await Bun.file('tgstation.dme').text();
   if (Bun.argv[2] === '--before' && Bun.argv[3]) {

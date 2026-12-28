@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildIdentity } from '../build/lib/byond';
+import { prepareTgs } from '../build/lib/tgs';
 import { applyEdits, stage } from './preprocess';
 
 const roots: string[] = [];
@@ -147,17 +147,30 @@ test('finds an inherited mixture in another file and skips commented includes', 
   ).toContain('contents_air.return_volume()');
 });
 
-test('the build cache distinguishes the engine and both output files', async () => {
-  const base = join(fixture(), 'world');
-  const engine = ['USE_DOGMOS'];
-  await Bun.write(base + '.dmb', 'game');
-  await Bun.write(base + '.rsc', 'data');
-  const built = await buildIdentity(base, engine);
-  expect(await buildIdentity(base, engine)).toBe(built);
-  expect(await buildIdentity(base, [])).not.toBe(built);
-  await Bun.write(base + '.dmb', 'edit');
-  expect(await buildIdentity(base, engine)).not.toBe(built);
-  await Bun.write(base + '.dmb', 'game');
-  await Bun.write(base + '.rsc', 'edit');
-  expect(await buildIdentity(base, engine)).not.toBe(built);
-});
+test('TGS stages Dogmos and preserves native callback names', async () => {
+  const root = await project();
+  const dme = join(root, 'tgstation.dme');
+  await Bun.write(dme, '#include "code\\test.dm"\n');
+  await Bun.write(join(root, 'code/test.dm'), '/datum/proc/dogmos_react()\n');
+  for (const file of [
+    'code/__DEFINES/dogmos_bindings.dm',
+    'code/__DEFINES/dogmos_contract.dm',
+    'dogmos.lock.json',
+    'dogmos-linux.lock.json',
+    'dogmos.dll',
+    'libdogmos_in_process.so',
+  ]) {
+    await Bun.write(join(root, file), Bun.file(file));
+  }
+  const previous = process.env.USE_DOGMOS;
+  try {
+    process.env.USE_DOGMOS = '1';
+    await prepareTgs(dme, true);
+    expect(await Bun.file(dme).text()).toBe(
+      '#define TGS\n#define DOGMOS_BUILD\n#include "code\\test.dm"\n',
+    );
+  } finally {
+    if (previous === undefined) delete process.env.USE_DOGMOS;
+    else process.env.USE_DOGMOS = previous;
+  }
+}, 30000);

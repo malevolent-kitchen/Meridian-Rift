@@ -2,6 +2,9 @@
 /** Shared admin panel; diagnostics own histories and each UI session owns its browse request. */
 GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 
+ADMIN_VERB(dogmos_kennel, R_DEBUG, "Dogmos Kennel", "Open the Dogmos Kennel - where the subsystem keeps all its data heeled.", ADMIN_CATEGORY_DEBUG)
+	GLOB.dogmos_kennel.ui_interact(user.mob)
+
 #define KENNEL_BROWSE_PAGE_SIZE 250
 #define KENNEL_BROWSE_SEARCH_MAX_LENGTH 64
 
@@ -37,6 +40,17 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 		ui = new /datum/tgui/dogmos_kennel(user, src, "DogmosKennel")
 		ui.set_autoupdate(FALSE)
 		ui.open()
+
+/datum/dogmos_kennel/ui_close(mob/user)
+	. = ..()
+	if(!SSair.diagnostics.kennel_profile_machines || length(open_uis) != 1)
+		return
+	// A failed open can also call ui_close, before SStgui registers that window.
+	var/datum/tgui/ui = SStgui.get_open_ui(user, src)
+	if(ui?.closing)
+		SSair.diagnostics.kennel_profile_machines = FALSE
+		SSair.diagnostics.kennel_machine_cost_ewma.Cut()
+		log_admin("Dogmos machine profiling stopped when the last Kennel window closed.")
 
 /** Returns Kennel limits which remain constant for the lifetime of an open UI. */
 /datum/dogmos_kennel/ui_static_data(mob/user)
@@ -139,7 +153,7 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 	data["fire_count"] = SSair.times_fired
 	data["showing_user"] = user.hud_used.atmos_debug_overlays
 	data["kennel_slow_mode"] = SSair.diagnostics.kennel_slow_mode
-	data["flamethrower_directional_spread"] = SSair.flamethrower_directional_spread
+	data["kennel_profile_machines"] = SSair.diagnostics.kennel_profile_machines
 	if(world.time >= process_metrics_sampled_at + 1 SECONDS)
 		process_metrics = dogmos_process_metrics_snapshot()
 		process_metrics_sampled_at = world.time
@@ -194,6 +208,35 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 	if(ismachinery(target) && !QDELETED(target))
 		return target
 
+/// An unavailable target clears the previous inspection instead of showing another machine's air.
+/datum/dogmos_kennel/proc/explain_reactions(atom/target, reference, index)
+	if(QDELETED(target))
+		return
+	var/mixtures = target.return_analyzable_air()
+	var/list/airs = islist(mixtures) ? mixtures : list(mixtures)
+	var/count = min(length(airs), 8)
+	if(isnull(index))
+		index = 1
+	else if(istext(index))
+		index = text2num(index)
+	if(!dogmos_fusion_finite(index) || index != round(index) || index < 1 || index > count)
+		return
+	var/datum/gas_mixture/air = airs[index]
+	if(!istype(air) || QDELETED(air))
+		return
+	return list(
+		"target" = "[target]",
+		"reference" = reference,
+		"index" = index,
+		"count" = count,
+		"time" = world.time,
+		"fusion" = air.dogmos_fusion_display_status(target),
+		"suppressed" = air.get_moles(/datum/gas/hypernoblium) >= REACTION_OPPRESSION_THRESHOLD && air.return_temperature() > REACTION_OPPRESSION_MIN_TEMP,
+		"immutable" = air.is_immutable(),
+		"rows" = air.dogmos_explain_reactions(),
+		"loaded_build" = json_decode(dogmos_in_process_capabilities()),
+	)
+
 /datum/dogmos_kennel/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	var/mob/user = ui?.user
@@ -208,62 +251,41 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 			kennel_ui.browse_result = null
 			return TRUE
 		if("kennel_explain_reactions")
-			var/atom/target = get_turf(user)
-			if(params["ref"])
-				target = resolve_machine(params["ref"])
-			if(QDELETED(target))
-				return
-			var/mixtures = target.return_analyzable_air()
-			var/list/airs = islist(mixtures) ? mixtures : list(mixtures)
-			var/index = params["index"]
-			if(isnull(index))
-				index = 1
-			else if(istext(index))
-				index = text2num(index)
-			if(!dogmos_fusion_finite(index) || index != round(index) || index < 1 || index > min(length(airs), 8))
-				return
-			var/datum/gas_mixture/air = airs[index]
-			if(!istype(air) || QDELETED(air))
-				return
-			user.client.dogmos_reaction_explanation = list("target" = "[target]", "reference" = params["ref"], "index" = index, "count" = min(length(airs), 8), "time" = world.time, "fusion" = air.dogmos_fusion_display_status(target), "suppressed" = air.get_moles(/datum/gas/hypernoblium) >= REACTION_OPPRESSION_THRESHOLD && air.return_temperature() > REACTION_OPPRESSION_MIN_TEMP, "immutable" = air.is_immutable(), "rows" = air.dogmos_explain_reactions(), "loaded_build" = json_decode(dogmos_in_process_capabilities()))
+			var/atom/target = params["ref"] ? resolve_machine(params["ref"]) : get_turf(user)
+			user.client.dogmos_reaction_explanation = explain_reactions(target, params["ref"], params["index"])
 			return TRUE
 		if("move-to-target")
 			var/turf/target = SSair.diagnostics.resolve_kennel_jump_target(params["spot"])
-			if(!target || !user)
-				return
-			user.forceMove(target)
+			if(target)
+				user.forceMove(target)
+			return TRUE
 		if("toggle-freeze")
 			SSair.can_fire = !SSair.can_fire
+			log_admin("[key_name(user)] [SSair.can_fire ? "resumed" : "froze"] atmospherics in the Dogmos Kennel.")
 			return TRUE
 		if("toggle_realistic_space_radiation")
 			SSair.realistic_space_radiation = !SSair.realistic_space_radiation
+			log_admin("[key_name(user)] [SSair.realistic_space_radiation ? "enabled" : "disabled"] Dogmos realistic space radiation.")
 			return TRUE
 		if("toggle_equalize_enabled")
 			SSair.equalize_enabled = !SSair.equalize_enabled
+			log_admin("[key_name(user)] [SSair.equalize_enabled ? "enabled" : "disabled"] Dogmos pressure equalization.")
 			return TRUE
-		if("toggle_flamethrower_directional_spread")
-			SSair.flamethrower_directional_spread = !SSair.flamethrower_directional_spread
+		if("toggle_kennel_profile_machines")
+			SSair.diagnostics.kennel_profile_machines = !SSair.diagnostics.kennel_profile_machines
+			SSair.diagnostics.kennel_machine_cost_ewma.Cut()
+			log_admin("[key_name(user)] [SSair.diagnostics.kennel_profile_machines ? "enabled" : "disabled"] Dogmos machine profiling.")
 			return TRUE
 		if("toggle_kennel_slow_mode")
 			SSair.diagnostics.kennel_slow_mode = !SSair.diagnostics.kennel_slow_mode
+			log_admin("[key_name(user)] [SSair.diagnostics.kennel_slow_mode ? "enabled" : "disabled"] Dogmos Kennel slow mode.")
 			return TRUE
 		if("toggle_kennel_profile_reactions")
 			SSair.kennel_profile_reactions = !SSair.kennel_profile_reactions
+			log_admin("[key_name(user)] [SSair.kennel_profile_reactions ? "enabled" : "disabled"] Dogmos reaction profiling.")
 			return TRUE
 		if("toggle_user_display")
-			user.hud_used.atmos_debug_overlays = !user.hud_used.atmos_debug_overlays
-			if(user.hud_used.atmos_debug_overlays)
-				user.client.images += GLOB.colored_images
-				user.client.images += GLOB.kennel_overlay_images
-			else
-				user.client.images -= GLOB.colored_images
-				user.client.images -= GLOB.kennel_overlay_images
-				if(ishuman(user))
-					var/mob/living/carbon/human/human_user = user
-					var/obj/item/clothing/glasses/meson/engine/dogmos/dogmos_goggles = human_user.glasses
-					if(istype(dogmos_goggles))
-						user.client.images |= dogmos_goggles.dogmos_overlay_images()
-			return TRUE
+			return toggle_dogmos_overlays(user)
 		if("kennel_pin")
 			var/obj/machinery/target = resolve_machine(params["ref"])
 			if(!target)
@@ -304,8 +326,33 @@ GLOBAL_DATUM_INIT(dogmos_kennel, /datum/dogmos_kennel, new())
 					SSair.kennel_high_cost_ms_threshold = value
 				else
 					return
+			log_admin("[key_name(user)] set Dogmos Kennel [params["threshold"]] to [value].")
 			return TRUE
 
 #undef KENNEL_BROWSE_PAGE_SIZE
 #undef KENNEL_BROWSE_SEARCH_MAX_LENGTH
+
+/// Both admin panels share the HUD switch. Keep the selected goggles mode on exit.
+/proc/toggle_dogmos_overlays(mob/user)
+	if(!user?.hud_used)
+		return FALSE
+	var/client/viewer = GET_CLIENT(user)
+	if(!viewer)
+		return FALSE
+	user.hud_used.atmos_debug_overlays = !user.hud_used.atmos_debug_overlays
+	if(user.hud_used.atmos_debug_overlays)
+		viewer.images |= GLOB.colored_images
+		viewer.images |= GLOB.kennel_overlay_images
+	else
+		viewer.images -= GLOB.colored_images
+		viewer.images -= GLOB.kennel_overlay_images
+		restore_dogmos_goggle_overlays(user)
+	return TRUE
+
+/proc/restore_dogmos_goggle_overlays(mob/living/carbon/human/wearer)
+	if(!istype(wearer))
+		return
+	var/obj/item/clothing/glasses/meson/engine/dogmos/goggles = wearer.glasses
+	if(istype(goggles))
+		goggles.update_dogmos_overlay_images()
 #endif

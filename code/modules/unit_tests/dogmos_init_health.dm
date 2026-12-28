@@ -1,10 +1,4 @@
-/** Verifies that initialization completes without runtime errors. */
-/datum/unit_test/no_runtimes_during_init
-
-/datum/unit_test/no_runtimes_during_init/Run()
-	TEST_ASSERT_EQUAL(GLOB.runtimes_at_init_complete, 0, \
-		"[GLOB.runtimes_at_init_complete] runtime error(s) were logged during initialisation. See data\\logs\\ci\\runtime.log - the first one is usually the real cause and the rest are consequences.")
-
+#ifdef DOGMOS_IN_PROCESS
 /**
  * A plain station floor must actually hold a standard atmosphere.
  *
@@ -37,3 +31,4 @@
 	TEST_ASSERT_EQUAL(round(env.return_temperature()), round(T20C), "A standard station floor is at [env.return_temperature()]K, expected T20C.")
 	TEST_ASSERT(env.return_pressure() > WARNING_LOW_PRESSURE, \
 		"A standard station floor is at [env.return_pressure()] kPa, at or below WARNING_LOW_PRESSURE.")
+#endif

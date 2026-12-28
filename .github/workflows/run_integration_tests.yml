@@ -5,6 +5,11 @@ name: Run Integration Tests
 on:
   workflow_call:
     inputs:
+      # @mod ADDITION START - DOGMOS
+      dogmos:
+        type: boolean
+        default: false
+      # @mod ADDITION END
       # @mod ADDITION START - PROC_OPTIMIZATIONS
       proc_optimizations:
         type: boolean
@@ -60,10 +65,6 @@ jobs:
             tools/ci/mysql_config.cnf
             tools/ci/run_server.sh
 
-      # @mod ADDITION START - DOGMOS
-      - name: Checkout Dogmos runtime dependencies
-        run: git sparse-checkout add tools/dogmos code/__DEFINES
-      # @mod ADDITION END
       - name: Configure BYOND version
         uses: ./.github/actions/configure_byond_version
         with:
@@ -90,7 +91,7 @@ jobs:
       - name: Download build artifact
         uses: actions/download-artifact@v8
         with:
-          name: build-artifact-${{ inputs.proc_optimizations && 'proc-optimizations' || format('{0}-{1}', inputs.major || env.BYOND_MAJOR, inputs.minor || env.BYOND_MINOR) }} # @mod WAS - PROC_OPTIMIZATIONS: name: build-artifact-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}
+          name: build-artifact-${{ inputs.dogmos && 'dogmos' || inputs.proc_optimizations && 'proc-optimizations' || format('{0}-{1}', inputs.major || env.BYOND_MAJOR, inputs.minor || env.BYOND_MINOR) }} # @mod WAS - PROC_OPTIMIZATIONS: name: build-artifact-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}
           path: ./
 
       # Excluded from the above parallel group because it makes the database setup flaky. Probably something to do with IO ports being clogged
@@ -128,8 +129,15 @@ jobs:
           jq -e 'any(.[]; .name == "/datum/unit_test/proc_optimizations" and .status == 0)' data/unit_tests.json
 
       # @mod ADDITION END
+      # @mod ADDITION START - DOGMOS
+      - name: Check that the native gas registry test ran and passed
+        if: inputs.dogmos
+        run: |
+          jq -e 'any(.[]; .name == "/datum/unit_test/dogmos_registration" and .status == 0)' data/unit_tests.json
+
+      # @mod ADDITION END
       - name: Upload screenshot tests
-        if: always() && !inputs.proc_optimizations # @mod WAS - PROC_OPTIMIZATIONS: if: always()
+        if: always() && !inputs.dogmos && !inputs.proc_optimizations # @mod WAS - PROC_OPTIMIZATIONS: if: always()
         uses: actions/upload-artifact@v7
         with:
           name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}-${{ inputs.max_required_byond_client }}-${{ inputs.major && 'alternate' || 'regular' }} # @mod WAS: name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}

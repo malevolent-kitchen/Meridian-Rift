@@ -6,12 +6,13 @@ export type Fields = Map<string, Scope>;
 const declaration = /(?:^|[(,\s])((?:\w+\/)+)(\w+)\b/g;
 export const gasAccess = /\.(?:temperature|volume|moles|assert_gas(?:es)?)\b/;
 const field =
-  /(?<![\w.:])([a-zA-Z_]\w*)(\[\w+\])?(?:\??\.(\w+)(\[\w+\])?)?(\??\.)(temperature|volume|moles)\b/g;
+  /(?<![\w.:])([a-zA-Z_]\w*)(\[\w+\])?((?:\??\.\w+(?:\[\w+\])?)*)(\??\.)(temperature|volume|moles)\b/g;
 // Dogmos stores every gas. Only omit standalone list initialization with
 // side-effect-free arguments. An immutable mixture can override cleanup.
 const initialize = /^\s*(\w+)(?:\.(\w+))?\.assert_gas(?:es)?\(([^()]+)\)\s*$/;
 const gasArgument = /^\s*(?:\w+|\/datum\/gas\/\w+(?:\/\w+)*)\s*$/;
 const mixture = /^datum\/gas_mixture(?:\/|$)/;
+const moleAlias = 'air.moles';
 const typeOf = (prefix: string) =>
   prefix
     .replace(
@@ -28,17 +29,18 @@ function indexed(type: string, index?: string) {
 // A type and its methods can live in separate files. Index declarations once
 // per project. Never infer a mixture from a name such as "air" or "contents".
 export function indexMixtures(source: string, fields: Fields) {
-  if (!source.includes('gas_mixture/')) return;
+  if (!source.includes('var/')) return;
   let owner = '';
   for (const code of scanDm(source).split('\n')) {
     if (/^[^\s#~]/.test(code)) {
       owner = code.match(/^\/([\w/]+)\s*$/)?.[1] ?? '';
     }
-    if (!owner || !code.includes('gas_mixture/')) continue;
+    if (!owner || !code.includes('var/')) continue;
     const match = code.match(/^\s+var\/((?:\w+\/)+)(\w+)\b/);
     if (!match) continue;
     const type = typeOf(match[1]);
-    if (!/^(?:list\/)?datum\/gas_mixture(?:\/|$)/.test(type)) continue;
+    if (!/^(?:list\/)?(?:datum|obj|mob|turf|area|atom)(?:\/|$)/.test(type))
+      continue;
     const members = fields.get(owner) ?? new Map();
     members.set(match[2], type);
     fields.set(owner, members);
@@ -81,11 +83,19 @@ function convertLine(
   }
   for (const match of code.matchAll(field)) {
     if (match.index < start) continue;
-    const [whole, name, index, member, memberIndex, dot, key] = match;
+    const [whole, name, index, chain, dot, key] = match;
     const base = names.get(name) ?? memberType(fields, owner, name);
-    let type = indexed(base, index);
-    if (member) type = indexed(memberType(fields, type, member), memberIndex);
-    if (!mixture.test(type)) continue;
+    let type = indexed(base === moleAlias ? 'datum/gas_mixture' : base, index);
+    for (const [, member, memberIndex] of chain.matchAll(
+      /\.(\w+)(\[\w+\])?/g,
+    )) {
+      type = indexed(memberType(fields, type, member), memberIndex);
+    }
+    if (
+      !mixture.test(type) &&
+      !(key === 'temperature' && /^turf(?:\/|$)/.test(type))
+    )
+      continue;
 
     let end = match.index + whole.length;
     const prefix = line.slice(match.index, end - key.length);
@@ -95,6 +105,11 @@ function convertLine(
     let gas = '';
     if (key === 'moles') {
       if (code[end] !== '[') {
+        if (/\blength\(\s*$/.test(before) && /^\s*\)/.test(code.slice(end))) {
+          out += line.slice(start, match.index) + prefix + 'get_gases()';
+          start = end;
+          continue;
+        }
         // Only direct iteration is a snapshot. A saved list can be a writable alias.
         const loop = before.match(/^\s*for\s*\(([^()]+)\s+in\s+$/);
         if (loop && /^\s*(?:\)|&(?!&))/.test(code.slice(end))) {
@@ -123,6 +138,13 @@ function convertLine(
 
     const get = gas ? 'get_moles(' + gas + ')' : 'return_' + key + '()';
     const after = code.slice(end);
+    // Absent native gases read as zero, while an absent stock key is null.
+    const nullCheck = gas && /\bisnull\(\s*$/.exec(before);
+    if (nullCheck && /^\s*\)/.test(after)) {
+      out += line.slice(start, nullCheck.index) + '!(' + prefix + get;
+      start = end;
+      continue;
+    }
     const assignment = line.slice(end).match(/^[ \t]*([+*/-]?)=(?!=)[ \t]*/);
     if (!assignment) {
       if (/^\s*(?:[|&%^*]+=|<<=|>>=|\+\+|--|[+*/-]?=(?!=))/.test(after))
@@ -199,9 +221,8 @@ export function convert(source: string, fields?: Fields): string {
       output.push(original[i]);
       continue;
     }
-    const code = end === i ? first : masked.slice(i, end + 1).join('\n');
-    const line =
-      end === i ? original[i] : original.slice(i, end + 1).join('\n');
+    let code = end === i ? first : masked.slice(i, end + 1).join('\n');
+    let line = end === i ? original[i] : original.slice(i, end + 1).join('\n');
     i = end;
     // A literal can span unindented lines. Keep the scope of its first line.
     const indent = first.startsWith('~')
@@ -235,6 +256,28 @@ export function convert(source: string, fields?: Fields): string {
     for (const [, path, name] of code.matchAll(declaration)) {
       if (path.startsWith('var/') || !indent || loop)
         names.set(name, typeOf(path));
+    }
+    // Capture the original mixture even if the caller later reassigns or shadows air.
+    if (
+      names.get('air') === 'datum/gas_mixture' &&
+      /^\s*var\/list\/cached_moles = air\.moles\s*$/.test(code)
+    ) {
+      names.set('cached_moles', moleAlias);
+      output.push(
+        line.replace(
+          'var/list/cached_moles = air.moles',
+          'var/datum/gas_mixture/cached_moles = air',
+        ),
+      );
+      continue;
+    }
+    if (names.get('cached_moles') === moleAlias) {
+      const uses = [...code.matchAll(/(?<![.\w:])cached_moles\b/g)];
+      for (const { index, 0: alias } of uses.reverse()) {
+        const end = index + alias.length;
+        line = line.slice(0, end) + '.moles' + line.slice(end);
+        code = code.slice(0, end) + '.moles' + code.slice(end);
+      }
     }
     if (code.trimEnd().endsWith('\\')) output.push(line);
     else {

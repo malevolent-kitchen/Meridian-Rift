@@ -9,14 +9,8 @@ GLOBAL_LIST_INIT(meta_gas_info, meta_gas_list()) //see ATMOSPHERICS/gas_types.dm
 	var/_extools_pointer_gasmixture
 	/// Initial volume passed to Dogmos during registration.
 	var/initial_volume = CELL_VOLUME
-	/// The last tick this gas mixture shared on. A counter that turfs use to manage activity
-	var/last_share = 0
 	/// Tells us what reactions have happened in our gasmix. Assoc list of reaction - moles reacted pair.
 	var/list/reaction_results
-	/// When this gas mixture was last touched by pipeline processing.
-	var/pipeline_cycle = -1
-	/// Whether Dogmos has accepted this mixture's monotonic immutable finalization.
-	var/dogmos_immutable = FALSE
 
 /datum/gas_mixture/New(volume, datum/gas_mixture/copy_source)
 	if(!isnull(volume))
@@ -39,16 +33,26 @@ GLOBAL_LIST_INIT(meta_gas_info, meta_gas_list()) //see ATMOSPHERICS/gas_types.dm
 
 /// Converts a DM gas typepath to Dogmos' string identifier.
 /proc/gas_string_id(gas_id)
-	// Warn once if a gas crosses the FFI before the registry is ready.
-	if(!SSdogmos?.gases_registered)
-		var/static/warned_before_registration = FALSE
-		if(!warned_before_registration)
-			warned_before_registration = TRUE
-			stack_trace("A gas id was handed to Dogmos before SSdogmos finished registering the gas table. Dogmos will reject it and the mixture will stay empty. Check subsystem init order.")
-
 	if(istext(gas_id))
 		return gas_id
 	return GLOB.meta_gas_info[META_GAS_ID][gas_id]
+
+// Native mixtures already have slots for every gas and discard empty entries.
+/datum/gas_mixture/proc/assert_gas(gas_id)
+	return
+
+/datum/gas_mixture/proc/assert_gases(...)
+	return
+
+/datum/gas_mixture/proc/garbage_collect(list/gases)
+	return
+
+/datum/gas_mixture/proc/add_gas(gas_id)
+	set_moles(gas_id, 0)
+
+/datum/gas_mixture/proc/add_gases(...)
+	for(var/gas_id in args)
+		add_gas(gas_id)
 
 /// Keeps the legacy archive API available; Dogmos archives during turf processing.
 /datum/gas_mixture/proc/archive()
@@ -83,10 +87,7 @@ GLOBAL_LIST_INIT(meta_gas_info, meta_gas_list()) //see ATMOSPHERICS/gas_types.dm
 	var/list/args_copy = args.Copy()
 	for(var/i in 1 to args_copy.len step 2)
 		args_copy[i] = gas_string_id(args_copy[i])
-	// __adjust_multi() reads dogmos_slot/dogmos_generation off its own src (this same mixture) -
-	// it does not expect src prepended into args. Inserting it here shifted every gas_id/amount
-	// pair by one, so __adjust_multi() tried to treat the mixture reference itself as a gas id
-	// ("Unknown Dogmos gas id /datum/gas_mixture.") and walked off the end of the pair list.
+	// The binding supplies src. Only pass alternating identifiers and amounts.
 	return __adjust_multi(arglist(args_copy))
 
 /// Returns the typepaths of all gases present in the mixture.
@@ -128,27 +129,17 @@ GLOBAL_LIST_INIT(meta_gas_info, meta_gas_list()) //see ATMOSPHERICS/gas_types.dm
 ///Proportionally removes amount of gas from the gas_mixture.
 ///Returns: gas_mixture with the gases removed, or null if amount <= 0
 /datum/gas_mixture/proc/remove(amount)
-	if(amount <= 0)
+	if(amount <= 0 || !total_moles())
 		return null
 	var/datum/gas_mixture/removed = new type(return_volume())
-	if(is_immutable())
-		removed.copy_from(src) //space etc. is inexhaustible; don't drain it
-	else
-		__remove(removed, amount)
-		SEND_SIGNAL(src, COMSIG_GASMIX_REMOVED)
+	__remove(removed, amount)
+	SEND_SIGNAL(src, COMSIG_GASMIX_REMOVED)
 	return removed
 
-///Proportionally removes amount of gas from the gas_mixture.
-///Returns: gas_mixture with the gases removed
 /datum/gas_mixture/proc/remove_ratio(ratio)
 	var/datum/gas_mixture/removed = new type(return_volume())
-	if(ratio <= 0)
-		return removed
-	ratio = min(ratio, 1)
-	if(is_immutable())
-		removed.copy_from(src) //space etc. is inexhaustible; don't drain it
-	else
-		__remove_ratio(removed, ratio)
+	if(ratio > 0)
+		__remove_ratio(removed, min(ratio, 1))
 		SEND_SIGNAL(src, COMSIG_GASMIX_REMOVED)
 	return removed
 
@@ -203,25 +194,11 @@ GLOBAL_LIST_INIT(meta_gas_info, meta_gas_list()) //see ATMOSPHERICS/gas_types.dm
 ///Creates new, identical gas mixture
 ///Returns: duplicate gas mixture
 /datum/gas_mixture/proc/copy()
-	/* // @mod REMOVAL START - DOGMOS_COPY_CREATION
-	var/list/cached_moles = moles
-	var/datum/gas_mixture/copy = new type
-	var/list/copy_cached_moles = copy.moles
-	var/list/copy_cached_moles_archive = copy.moles_archive
-
-	copy.temperature = temperature
-	for(var/gas_id, value in cached_moles)
-		copy_cached_moles[gas_id] = value
-		copy_cached_moles_archive[gas_id] = 0
-
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - DOGMOS_COPY_CREATION
 	// Exact types have no custom constructor or copy hook. Subtypes retain dynamic dispatch below.
 	if(type == /datum/gas_mixture || type == /datum/gas_mixture/turf)
 		return new type(return_volume(), src)
 	var/datum/gas_mixture/copy = new type(return_volume())
 	copy.copy_from(src)
-	// @mod ADDITION END
 	return copy
 
 ///Copies variables from sample, moles multiplicated by partial
@@ -233,115 +210,16 @@ GLOBAL_LIST_INIT(meta_gas_info, meta_gas_list()) //see ATMOSPHERICS/gas_types.dm
 	multiply(partial)
 	return TRUE
 
-/// Performs air sharing calculations between two gas_mixtures
-/// share() is communitive, which means A.share(B) needs to be the same as B.share(A)
-/// If we don't retain this, we will get negative moles. Don't do it
-/// Returns: amount of gas exchanged (+ if sharer received)
-/datum/gas_mixture/proc/share(datum/gas_mixture/sharer, our_coeff, sharer_coeff)
-	// Remaining callers are non-turf equipment; turf sharing is handled by Dogmos.
-	var/list/our_gases = get_gases()
-	var/list/sharer_gases = sharer.get_gases()
-	var/list/gas_list = our_gases | sharer_gases
-
-	var/self_temperature_before = return_temperature()
-	var/sharer_temperature_before = sharer.return_temperature()
-	var/temperature_delta = self_temperature_before - sharer_temperature_before
-	var/temp_delta_threshold = abs(temperature_delta) > MINIMUM_TEMPERATURE_DELTA_TO_CONSIDER
-
-	var/old_self_heat_capacity = 0
-	var/old_sharer_heat_capacity = 0
-	if(temp_delta_threshold)
-		old_self_heat_capacity = heat_capacity()
-		old_sharer_heat_capacity = sharer.heat_capacity()
-
-	var/heat_capacity_self_to_sharer = 0 //heat capacity of the moles transferred from us to the sharer
-	var/heat_capacity_sharer_to_self = 0 //heat capacity of the moles transferred from the sharer to us
-
-	var/moved_moles = 0
-	var/abs_moved_moles = 0
-
-	var/list/cached_specific_heat = GAS_META[META_GAS_SPECIFIC_HEAT]
-	// Deltas are collected and applied as two batched native calls after the loop instead of two
-	// adjust_moles() round trips per gas type inside it - share() is called per machine, per tick,
-	// so an unbatched loop here was doubling the pipenet reconciliation boundary cost.
-	var/list/self_deltas = list()
-	var/list/sharer_deltas = list()
-	for(var/gas_id in gas_list) //transfer gases
-		var/our_moles = get_moles(gas_id)
-		var/sharer_moles = sharer.get_moles(gas_id)
-		var/delta = QUANTIZE(our_moles - sharer_moles) //the amount of gas that gets moved between the mixtures
-
-		if(!delta)
-			continue
-
-		// If we have more gas then they do, gas is moving from us to them
-		// This means we want to scale it by our coeff. Vis versa for their case
-		if(delta > 0)
-			delta = delta * our_coeff
-		else
-			delta = delta * sharer_coeff
-
-		if(temp_delta_threshold)
-			var/gas_heat_capacity = delta * cached_specific_heat[gas_id]
-			if(delta > 0)
-				heat_capacity_self_to_sharer += gas_heat_capacity
-			else
-				heat_capacity_sharer_to_self -= gas_heat_capacity //subtract here instead of adding the absolute value because we know that delta is negative.
-
-		self_deltas += list(gas_id, -delta)
-		sharer_deltas += list(gas_id, delta)
-		moved_moles += delta
-		abs_moved_moles += abs(delta)
-
-	if(length(self_deltas))
-		adjust_multi(arglist(self_deltas))
-	if(length(sharer_deltas))
-		sharer.adjust_multi(arglist(sharer_deltas))
-
-	last_share = abs_moved_moles
-
-	//THERMAL ENERGY TRANSFER
-	if(temp_delta_threshold)
-		var/new_self_heat_capacity = old_self_heat_capacity + heat_capacity_sharer_to_self - heat_capacity_self_to_sharer
-		var/new_sharer_heat_capacity = old_sharer_heat_capacity + heat_capacity_self_to_sharer - heat_capacity_sharer_to_self
-
-		// Both energy balances use the same pre-transfer state.
-		var/self_temperature_after = self_temperature_before
-		var/sharer_temperature_after = sharer_temperature_before
-		if(new_self_heat_capacity > MINIMUM_HEAT_CAPACITY)
-			self_temperature_after = (old_self_heat_capacity*self_temperature_before - heat_capacity_self_to_sharer*self_temperature_before + heat_capacity_sharer_to_self*sharer_temperature_before)/new_self_heat_capacity
-
-		if(new_sharer_heat_capacity > MINIMUM_HEAT_CAPACITY)
-			sharer_temperature_after = (old_sharer_heat_capacity*sharer_temperature_before - heat_capacity_sharer_to_self*sharer_temperature_before + heat_capacity_self_to_sharer*self_temperature_before)/new_sharer_heat_capacity
-		if(new_self_heat_capacity > MINIMUM_HEAT_CAPACITY)
-			set_temperature(self_temperature_after)
-		if(new_sharer_heat_capacity > MINIMUM_HEAT_CAPACITY)
-			sharer.set_temperature(sharer_temperature_after)
-		//thermal energy of the system (self and sharer) is unchanged
-
-			if(abs(old_sharer_heat_capacity) > MINIMUM_HEAT_CAPACITY)
-				if(abs(new_sharer_heat_capacity/old_sharer_heat_capacity - 1) < 0.1) // <10% change in sharer heat capacity
-					temperature_share(sharer, OPEN_HEAT_TRANSFER_COEFFICIENT)
-
-	if(temperature_delta > MINIMUM_TEMPERATURE_TO_MOVE || abs(moved_moles) > MINIMUM_MOLES_DELTA_TO_MOVE)
-		var/our_moles = total_moles()
-		var/their_moles = sharer.total_moles()
-		return (return_temperature()*(our_moles + moved_moles) - sharer.return_temperature()*(their_moles - moved_moles)) * R_IDEAL_GAS_EQUATION / return_volume()
-
 ///Performs various reactions such as combustion and fabrication
 ///Returns: 1 if any reaction took place; 0 otherwise
 /datum/gas_mixture/proc/react(datum/holder)
 	if(is_immutable())
 		return NO_REACTION
 
-	// Keep this cheap wrapper gate for direct DM callers; the native hook mirrors it for Dogmos callers.
-	if(get_moles(/datum/gas/hypernoblium) >= REACTION_OPPRESSION_THRESHOLD && return_temperature() > REACTION_OPPRESSION_MIN_TEMP)
-		return STOP_REACTIONS
-
 	reaction_results = new
 	. = __react(holder)
 
-	if(.) //If we changed the mix to any degree
+	if(. & (REACTING | VOLATILE_REACTION))
 		SEND_SIGNAL(src, COMSIG_GASMIX_REACTED)
 
 
@@ -496,6 +374,8 @@ GLOBAL_LIST_INIT(meta_gas_info, meta_gas_list()) //see ATMOSPHERICS/gas_types.dm
 /// Pumps gas from src to output_air. Amount depends on target_pressure
 /datum/gas_mixture/proc/pump_gas_to(datum/gas_mixture/output_air, target_pressure, specific_gas = null, datum/gas_mixture/output_pipenet_air = null)
 	var/datum/gas_mixture/input_air = specific_gas ? remove_specific_ratio(specific_gas, 1) : src
+	if(!input_air)
+		return FALSE
 	var/temperature_delta = abs(input_air.return_temperature() - output_air.return_temperature())
 	var/datum/gas_mixture/removed
 

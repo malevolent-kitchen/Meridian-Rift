@@ -1,4 +1,4 @@
-#ifdef UNIT_TESTS
+#ifdef DOGMOS_IN_PROCESS
 /** Exercises the independent profile reference and actual registration choice. */
 /datum/unit_test/dogmos_mixture_fusion_profile
 
@@ -20,7 +20,7 @@
 	air.set_temperature(DOGMOS_FUSION_MIN_TEMPERATURE - 1)
 	TEST_ASSERT(isnull(air.dogmos_fusion_reference()), "Below-threshold mixture must not react.")
 	var/registered = FALSE
-	for(var/datum/gas_reaction/reaction as anything in SSair.dogmos_reactions)
+	for(var/datum/dogmos_reaction/reaction as anything in SSair.dogmos_reactions)
 		if(reaction.id == "meridian_fusion")
 			registered = TRUE
 	log_test("Mixture fusion startup selection: enabled=[SSdogmos.mixture_fusion_enabled], registered=[registered].")
@@ -58,10 +58,11 @@
 	SSair.dogmos_reactions = init_dogmos_reactions(groups)
 	registry_replaced = TRUE
 	SSair.auxtools_update_reactions()
-	var/registered_refcount = refcount(reaction)
+	var/datum/dogmos_reaction/registered = SSair.dogmos_reactions[1]
+	var/registered_refcount = refcount(registered)
 	SSair.auxtools_update_reactions()
 	SSair.auxtools_update_reactions()
-	TEST_ASSERT_EQUAL(refcount(reaction), registered_refcount, "Replacing an identical native registry retained extra reaction references.")
+	TEST_ASSERT_EQUAL(refcount(registered), registered_refcount, "Replacing an identical native registry retained extra reaction references.")
 	var/obj/item/tank/owner = allocate(/obj/item/tank)
 	var/obj/machinery/portable_atmospherics/canister/container = allocate(/obj/machinery/portable_atmospherics/canister)
 	container.suppress_reactions = TRUE

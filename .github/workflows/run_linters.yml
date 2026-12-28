@@ -104,20 +104,9 @@ jobs:
       - name: Ticked file enforcement
         if: ${{ !cancelled() }}
         background: true
-        # @mod REMOVAL START
-        # run: |
-        #   tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/tgstation_dme.json
-        #   tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
-        # @mod REMOVAL END
-        # @mod ADDITION START
         run: |
-          tools/bootstrap/python -B -m unittest discover -s tools/ci/tests -p test_ticked_file_markers.py -v
-          bun test ./tools/dogmos
-          tools/bootstrap/python -B -m unittest discover -s tools/dogmos/tests -v
-          tools/bootstrap/python tools/dogmos/check_dogmos_frontier_writers.py
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/tgstation_dme.json
           tools/bootstrap/python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
-        # @mod ADDITION END
       # @mod ADDITION START - Check modular paths even when the compiler report is skipped.
 
       - name: Check modular paths

@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies that ChangeTurf assimilation synchronizes Dogmos' gas and heat temperatures. */
 /datum/unit_test/dogmos_assimilate_air_temperature_sync
 
@@ -34,3 +35,4 @@
 		turf_a.set_temperature(T20C)
 	restore_atmos()
 	return ..()
+#endif

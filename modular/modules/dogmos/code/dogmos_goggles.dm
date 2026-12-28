@@ -48,14 +48,16 @@
 		selected_images += GLOB.kennel_overlay_images_by_category[category]
 	return selected_images
 
-/** Synchronizes the selected Kennel overlay images with the current wearer. */
-/obj/item/clothing/glasses/meson/engine/dogmos/proc/update_dogmos_overlay_images()
-	var/mob/living/carbon/human/wearer = loc
-	if(!istype(wearer) || wearer.glasses != src || !wearer.client)
+/// Only the worn pair controls Kennel images while admin overlays are off.
+/obj/item/clothing/glasses/meson/engine/dogmos/proc/update_dogmos_overlay_images(mob/living/carbon/human/wearer = loc, removing = FALSE)
+	if(!istype(wearer) || wearer.glasses != src || wearer.hud_used?.atmos_debug_overlays)
 		return
-	if(!wearer.hud_used?.atmos_debug_overlays)
-		wearer.client.images -= GLOB.kennel_overlay_images
-	wearer.client.images |= dogmos_overlay_images()
+	var/client/viewer = GET_CLIENT(wearer)
+	if(!viewer)
+		return
+	viewer.images -= GLOB.kennel_overlay_images
+	if(!removing)
+		viewer.images |= dogmos_overlay_images()
 
 /// Shows the selected Kennel overlays when these goggles enter the eye slot.
 /obj/item/clothing/glasses/meson/engine/dogmos/equipped(mob/living/user, slot)
@@ -63,24 +65,14 @@
 	if(slot & ITEM_SLOT_EYES)
 		update_dogmos_overlay_images()
 
-/// Removes goggles-owned Kennel overlays when the wearer drops them.
+/// dropped() runs before the eye slot is cleared, including when the item is deleted.
 /obj/item/clothing/glasses/meson/engine/dogmos/dropped(mob/living/user)
-	if(user?.client && !user.hud_used?.atmos_debug_overlays)
-		user.client.images -= GLOB.kennel_overlay_images
-	return ..()
-
-/// Removes goggles-owned Kennel overlays before the item is deleted.
-/obj/item/clothing/glasses/meson/engine/dogmos/Destroy()
-	var/mob/living/carbon/human/wearer = loc
-	if(istype(wearer) && wearer.client && !wearer.hud_used?.atmos_debug_overlays)
-		wearer.client.images -= GLOB.kennel_overlay_images
+	update_dogmos_overlay_images(user, removing = TRUE)
+	connection_images.Cut()
 	return ..()
 
 /// Refreshes the selected Kennel overlays after the inherited mode switch.
 /obj/item/clothing/glasses/meson/engine/dogmos/toggle_mode(mob/user, voluntary)
-	var/mob/living/carbon/human/wearer = loc
-	if(istype(wearer) && wearer.client && !wearer.hud_used?.atmos_debug_overlays)
-		wearer.client.images -= GLOB.kennel_overlay_images
 	. = ..()
 	update_dogmos_overlay_images()
 

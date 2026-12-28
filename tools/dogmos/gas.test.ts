@@ -27,18 +27,21 @@ test('only rewrites the typed value, including inside interpolated strings', () 
     '\tvar/a = other.mix.temperature\n' +
     '/obj/proc/other(obj/item/reagent_containers/mix)\n\treturn mix.volume\n';
   expect(gas.convert(src)).toBe(
-    src.replace('[mix.temperature]', '[mix.return_temperature()]'),
+    src
+      .replace('[mix.temperature]', '[mix.return_temperature()]')
+      .replace('t.temperature = 2', 't.set_temperature(2)')
+      .replace('(t.temperature)', '(t.return_temperature())'),
   );
 });
 
-test('follows typed vent and turf air without changing the owner temperature', () => {
+test('reads vent, turf air and turf material temperatures through their owners', () => {
   const src =
     '/turf/open\n\tvar/datum/gas_mixture/air\n' +
     '/obj/machinery/atmospherics/components\n\tvar/list/datum/gas_mixture/airs\n' +
     '/mob/proc/enter(obj/machinery/atmospherics/components/pipe, turf/open/t)\n' +
     '\treturn "[pipe.airs[1].temperature] [t.air?.temperature] [t.temperature]"\n';
   expect(gas.convert(src)).toBe(
-    src.replace(/\.temperature\] \[/g, '.return_temperature()] ['),
+    src.replaceAll('.temperature]', '.return_temperature()]'),
   );
 });
 
@@ -127,7 +130,7 @@ test('uses each argument once, groups arithmetic, and preserves trailing comment
 
 test('a loop declaration cannot change the type of an outer local', () => {
   const src =
-    '/proc/read(turf/open/sample, list/mixes)\n' +
+    '/proc/read(obj/item/sample, list/mixes)\n' +
     '\tfor(var/datum/gas_mixture/sample in mixes)\n\t\tuse(sample.temperature)\n' +
     '\treturn sample.temperature\n';
   expect(gas.convert(src)).toBe(
@@ -247,5 +250,60 @@ test('multiline text cannot end the scope of an argument or local', () => {
     src
       .replace('[mix.temperature]', '[mix.return_temperature()]')
       .replace('return mix.volume', 'return mix.return_volume()'),
+  );
+});
+
+test('follows nested typed members and lists, preserving optional access', () => {
+  const source =
+    '/obj/controller\n\tvar/list/obj/tank/tanks\n' +
+    '/obj/tank\n\tvar/datum/gas_mixture/contents_air\n' +
+    '/proc/read(obj/controller/panel)\n\treturn panel?.tanks[1].contents_air.volume\n';
+  expect(gas.convert(source)).toBe(
+    source.replace('.volume', '.return_volume()'),
+  );
+});
+
+test('counts present gases and translates null checks for missing keys', () => {
+  const source =
+    '/proc/test(datum/gas_mixture/mix)\n' +
+    '\treturn length(mix.moles) && isnull(mix.moles[gas])\n';
+  expect(gas.convert(source)).toBe(
+    source
+      .replace('length(mix.moles)', 'length(mix.get_gases())')
+      .replace('isnull(mix.moles[gas])', '!(mix.get_moles(gas))'),
+  );
+});
+
+test('routes cached reaction gas writes to the live mixture only within scope', () => {
+  const source =
+    '/proc/test(datum/gas_mixture/air)\n' +
+    '\tvar/list/cached_moles = air.moles // alias\n' +
+    '\tcached_moles[gas] += cached_moles[other] // cached_moles\n' +
+    '/proc/other(list/cached_moles)\n\treturn cached_moles[gas]\n';
+  expect(gas.convert(source)).toBe(
+    '/proc/test(datum/gas_mixture/air)\n' +
+      '\tvar/datum/gas_mixture/cached_moles = air // alias\n' +
+      '\tcached_moles.adjust_moles(gas, cached_moles.get_moles(other)) // cached_moles\n' +
+      '/proc/other(list/cached_moles)\n\treturn cached_moles[gas]\n',
+  );
+});
+
+test('the cached list keeps its original mixture when air changes or is shadowed', () => {
+  const source =
+    '/proc/test(datum/gas_mixture/air, datum/gas_mixture/other)\n' +
+    '\tvar/list/cached_moles = air.moles\n' +
+    '\tair = other\n' +
+    '\tcached_moles[gas] = air.moles[gas]\n' +
+    '\tif(other)\n' +
+    '\t\tvar/datum/gas_mixture/air = new\n' +
+    '\t\treturn cached_moles[gas] + air.volume\n';
+  expect(gas.convert(source)).toBe(
+    '/proc/test(datum/gas_mixture/air, datum/gas_mixture/other)\n' +
+      '\tvar/datum/gas_mixture/cached_moles = air\n' +
+      '\tair = other\n' +
+      '\tcached_moles.set_moles(gas, air.get_moles(gas))\n' +
+      '\tif(other)\n' +
+      '\t\tvar/datum/gas_mixture/air = new\n' +
+      '\t\treturn cached_moles.get_moles(gas) + air.return_volume()\n',
   );
 });

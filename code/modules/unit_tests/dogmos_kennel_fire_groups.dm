@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /**
  * Bare bookkeeping-only stand-in for /obj/effect/hotspot, used ONLY by dogmos_kennel_fire_groups to
  * drive /datum/hot_group's add_to_group()/remove_from_group() directly. Deliberately NOT an
@@ -56,3 +57,4 @@
 		"A fire group with peak_size 2, at kennel_fire_group_notable_size (2), was not recorded - expected 1 entry, got [length(SSair.diagnostics.recent_fire_groups)].")
 	TEST_ASSERT_EQUAL(SSair.diagnostics.recent_fire_groups[1]["peak_size"], 2, \
 		"The recorded entry's peak_size ([SSair.diagnostics.recent_fire_groups[1]["peak_size"]]) does not match the group's real peak (2).")
+#endif

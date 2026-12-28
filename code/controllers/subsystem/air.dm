@@ -52,7 +52,7 @@ SUBSYSTEM_DEF(air)
 
 	/// A cache of objects that perisists between processing runs when resumed == TRUE. Dangerous, qdel'd objects not cleared from this may cause runtimes on processing.
 	var/list/currentrun = list()
-	var/currentpart = SSAIR_PIPENETS
+	var/currentpart = NONE // @mod WAS - No snapshot yet: var/currentpart = SSAIR_PIPENETS
 
 	var/map_loading = TRUE
 	var/list/queued_for_activation
@@ -106,6 +106,7 @@ SUBSYSTEM_DEF(air)
 
 
 /datum/controller/subsystem/air/fire(resumed = FALSE)
+	resumed = currentpart != NONE // @mod ADDITION - Rebuilds can pause before a cycle starts, and MC recovery resets its queue.
 	var/timer = TICK_USAGE_REAL
 
 	//Rebuilds can happen at any time, so this needs to be done outside of the normal system
@@ -117,7 +118,7 @@ SUBSYSTEM_DEF(air)
 		timer = TICK_USAGE_REAL
 		process_adjacent_rebuild()
 		//This does mean that the apperent rebuild costs fluctuate very quickly, this is just the cost of having them always process, no matter what
-		cost_adjacent = TICK_USAGE_REAL - timer
+		cost_adjacent = TICK_DELTA_TO_MS(TICK_USAGE_REAL - timer) // @mod WAS - Report milliseconds: cost_adjacent = TICK_USAGE_REAL - timer
 		if(state != SS_RUNNING)
 			return
 
@@ -127,13 +128,14 @@ SUBSYSTEM_DEF(air)
 		timer = TICK_USAGE_REAL
 		process_rebuilds()
 		//This does mean that the apperent rebuild costs fluctuate very quickly, this is just the cost of having them always process, no matter what
-		cost_rebuilds = TICK_USAGE_REAL - timer
+		cost_rebuilds = TICK_DELTA_TO_MS(TICK_USAGE_REAL - timer) // @mod WAS - Report milliseconds: cost_rebuilds = TICK_USAGE_REAL - timer
 		if(state != SS_RUNNING)
 			return
 
 	if(currentpart == SSAIR_PIPENETS || !resumed)
 		timer = TICK_USAGE_REAL
 		if(!resumed)
+			currentpart = SSAIR_PIPENETS // @mod ADDITION
 			cached_cost = 0
 		process_pipenets(resumed)
 		cached_cost += TICK_USAGE_REAL - timer
@@ -227,13 +229,14 @@ SUBSYSTEM_DEF(air)
 		resumed = FALSE
 
 
-	currentpart = SSAIR_PIPENETS
+	currentpart = NONE // @mod WAS: currentpart = SSAIR_PIPENETS
 	SStgui.update_uis(SSair) //Lightning fast debugging motherfucker
 
 /datum/controller/subsystem/air/Recover()
 	excited_groups = SSair.excited_groups
 	active_turfs = SSair.active_turfs
 	hotspots = SSair.hotspots
+	hotspot_reactions = SSair.hotspot_reactions // @mod ADDITION - Keep existing fires alive after recovery.
 	networks = SSair.networks
 	rebuild_queue = SSair.rebuild_queue
 	expansion_queue = SSair.expansion_queue
@@ -248,6 +251,14 @@ SUBSYSTEM_DEF(air)
 	atom_process = SSair.atom_process
 	currentrun = SSair.currentrun
 	queued_for_activation = SSair.queued_for_activation
+	// @mod ADDITION START - Recovery replaces SSair without running Initialize().
+	currentpart = SSair.currentpart
+	times_fired = SSair.times_fired
+	cached_cost = SSair.cached_cost
+	initialized = SSair.initialized
+	map_loading = SSair.map_loading
+	can_fire = SSair.can_fire
+	// @mod ADDITION END
 
 /datum/controller/subsystem/air/proc/process_adjacent_rebuild(init = FALSE)
 	var/list/queue = adjacent_rebuild
@@ -277,7 +288,7 @@ SUBSYSTEM_DEF(air)
 	while(currentrun.len)
 		var/datum/thing = currentrun[currentrun.len]
 		currentrun.len--
-		if(thing)
+		if(!QDELETED(thing)) // @mod WAS - A pipeline may have merged since the snapshot: if(thing)
 			thing.process()
 		else
 			networks.Remove(thing)
@@ -462,7 +473,7 @@ SUBSYSTEM_DEF(air)
 				net.add_machinery_member(considered_device)
 				continue
 			var/obj/machinery/atmospherics/pipe/item = considered_device
-			if(net.members.Find(item))
+			if(item.parent == net) // @mod WAS - Avoid scanning the growing network: if(net.members.Find(item))
 				continue
 			/* // @mod REMOVAL START
 			if(item.parent)

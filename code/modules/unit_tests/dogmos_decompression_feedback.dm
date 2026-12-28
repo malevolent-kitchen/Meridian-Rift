@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies per-area rate limiting for decompression feedback. */
 /datum/unit_test/dogmos_decompression_feedback
 	parent_type = /datum/unit_test/dogmos_diagnostics_fixture
@@ -24,3 +25,4 @@
 
 /datum/unit_test/dogmos_decompression_feedback/Destroy()
 	return ..()
+#endif

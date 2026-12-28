@@ -33,32 +33,20 @@
 /** Restores Dogmos continuation and diagnostic state after the inherited SSair recovery. */
 /datum/controller/subsystem/air/Recover()
 	. = ..()
-	// The Master owns state and queue links and resets them after replacement.
-	// Preserve the phase and cycle separately so its first fire(FALSE) can resume.
-	currentpart = SSair.currentpart
-	times_fired = SSair.times_fired
-	dogmos_resume_recovered_cycle = initialized && (SSair.dogmos_resume_recovered_cycle || SSair.state == SS_RUNNING || SSair.state == SS_PAUSED || length(SSair.dogmos_visual_refresh_batch))
 	share_max_steps = SSair.share_max_steps
 	equalize_enabled = SSair.equalize_enabled
 	realistic_space_radiation = SSair.realistic_space_radiation
-	flamethrower_directional_spread = SSair.flamethrower_directional_spread
 	planet_share_ratio = SSair.planet_share_ratio
 	excited_group_pressure_goal = SSair.excited_group_pressure_goal
 	equalize_hard_turf_limit = SSair.equalize_hard_turf_limit
-	dogmos_blocked_turf_temperature_authority = SSair.dogmos_blocked_turf_temperature_authority
 	dogmos_equalize_performance_profile = SSair.dogmos_equalize_performance_profile
-	dogmos_active_phase = SSair.dogmos_active_phase
-	dogmos_equalize_stage_complete = SSair.dogmos_equalize_stage_complete
-	dogmos_visual_refresh_batch = SSair.dogmos_visual_refresh_batch?.Copy() || list()
-	dogmos_visual_refresh_cursor = SSair.dogmos_visual_refresh_cursor
-	dogmos_walk_chunk_end = SSair.dogmos_walk_chunk_end
-	dogmos_visual_chunk_end = SSair.dogmos_visual_chunk_end
+	dogmos_native_dispatched = SSair.dogmos_native_dispatched
+	dogmos_active_cursor = SSair.dogmos_active_cursor
+	dogmos_visual_refresh_batch = SSair.dogmos_visual_refresh_batch.Copy()
 	dogmos_reacted_turfs = SSair.dogmos_reacted_turfs.Copy()
 
-	active_turfs_walk_cursor = SSair.active_turfs_walk_cursor
-
-
-	cached_cost = SSair.cached_cost
+	dogmos_pipenets_reconciled = SSair.dogmos_pipenets_reconciled
+	dogmos_pipenet_mixtures_reconciled = SSair.dogmos_pipenet_mixtures_reconciled
 	cost_atoms = SSair.cost_atoms
 	cost_turfs = SSair.cost_turfs
 	cost_fdm = SSair.cost_fdm
@@ -82,12 +70,11 @@
 	dogmos_heat_lock_contention = SSair.dogmos_heat_lock_contention
 	dogmos_heat_registration_changes = SSair.dogmos_heat_registration_changes
 
-	dogmos_reactions = init_dogmos_reactions(gas_reactions)
+	dogmos_reactions = SSair.dogmos_reactions
 	QDEL_NULL(diagnostics)
 	kennel_profile_reactions = SSair.kennel_profile_reactions
 	kennel_high_cost_ms_threshold = SSair.kennel_high_cost_ms_threshold
 	diagnostics = SSair.diagnostics
 	SSair.diagnostics = null
-	RegisterSignal(SSdcs, COMSIG_GLOB_EXPLOSION, PROC_REF(on_kennel_explosion))
 	// SSdogmos owns the native atmosphere arena; recovery must not initialize it twice.
 #endif

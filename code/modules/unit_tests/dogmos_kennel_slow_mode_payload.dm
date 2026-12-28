@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Slow mode keeps bounded histories visible; hidden machinery panels remain unbuilt. */
 /datum/unit_test/dogmos_kennel_slow_mode_payload
 	parent_type = /datum/unit_test/dogmos_diagnostics_fixture
@@ -86,3 +87,4 @@
 		"ui_data() did not send the real reaction history while kennel_slow_mode is FALSE.")
 	TEST_ASSERT_EQUAL(data_live["event_counts"]["reactions_of_interest"], 1, \
 		"ui_data()'s reaction count does not match the real reaction history while kennel_slow_mode is FALSE.")
+#endif

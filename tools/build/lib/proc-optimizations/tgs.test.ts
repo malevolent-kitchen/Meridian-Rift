@@ -7,6 +7,7 @@ import { compileLocal, readSources } from './index';
 
 const initial = '#include "code\\test.dm"\n';
 const previous = process.env.DEPLOY_GLOBAL_PROCS;
+const previousDogmos = process.env.USE_DOGMOS; // @mod ADDITION - DOGMOS
 let root: string, dme: string, file: string;
 const read = (path: string) => readFileSync(path, 'utf8');
 const manifest = (name: string) => JSON.parse(read(join(root, 'artifacts/proc-optimizations', name)));
@@ -18,11 +19,13 @@ beforeEach(() => {
   mkdirSync(join(root, 'code'));
   writeFileSync(dme, initial);
   delete process.env.DEPLOY_GLOBAL_PROCS;
+  delete process.env.USE_DOGMOS; // @mod ADDITION - DOGMOS
 });
 
 afterEach(() => {
   if (previous === undefined) delete process.env.DEPLOY_GLOBAL_PROCS;
   else process.env.DEPLOY_GLOBAL_PROCS = previous;
+  if (previousDogmos !== undefined) process.env.USE_DOGMOS = previousDogmos; // @mod ADDITION - DOGMOS
   rmSync(root, { recursive: true });
 });
 
@@ -95,6 +98,19 @@ test('TGS leaves the DME intact if the scan fails', async () => {
   await expect(prepareTgs(dme, true)).rejects.toThrow('test.dm');
   expect(read(dme)).toBe(initial);
 });
+
+// @mod ADDITION START - DOGMOS
+test('native replacements do not disable stock optimizations or compile as optimized sources', async () => {
+  const replacements = 'modular/modules/dogmos/replacements';
+  mkdirSync(join(root, replacements), { recursive: true });
+  writeFileSync(join(root, replacements, 'test.dm'), '/datum/proc/read_me()\n\treturn "read_me"\n');
+  writeFileSync(file, '/datum/proc/read_me()\n');
+  await prepareTgs(dme, true);
+  expect(manifest('aliases.json')).toEqual({ read_me: 'ReadMe' });
+  writeFileSync(dme, initial + '#include "' + replacements + '/test.dm"\n');
+  await expect(prepareTgs(dme, true)).rejects.toThrow('Unscanned DM input');
+});
+// @mod ADDITION END
 
 test('TGS and local builds share the global pass and discard stale moves', async () => {
   const src = '/atom/proc/get_material_slots()\n\treturn material_slots?.Copy()\n/obj/read()\n\treturn get_material_slots()\n';

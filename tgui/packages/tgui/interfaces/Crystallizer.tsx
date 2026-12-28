@@ -157,7 +157,7 @@ const Gases = (props) => {
               minValue={0}
               maxValue={1000}
             >
-              {`${toFixed(amount, 4)} moles`}{/* @mod WAS: {`${toFixed(amount, 2)} moles`} */}
+              {`${toFixed(amount, 2)} moles`}
             </ProgressBar>
           </LabeledList.Item>
         ))}

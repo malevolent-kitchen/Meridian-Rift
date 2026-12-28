@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies the opt-in Rust reaction profiler reaches Kennel telemetry. */
 /datum/unit_test/dogmos_kennel_reaction_profiling
 	parent_type = /datum/unit_test/dogmos_diagnostics_fixture
@@ -52,3 +53,4 @@
 	TEST_ASSERT(entry["cost_ms"] >= 0, \
 		"Recorded cost_ms ([entry["cost_ms"]]) is negative - the Instant::now()/elapsed() timing is wrong.")
 	qdel(on_mix)
+#endif

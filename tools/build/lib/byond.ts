@@ -230,20 +230,8 @@ export async function DreamMaker(
     if (flags.length !== defines.length) {
       throw new Error('Dogmos calls DM procs by name. Disable DEPLOY_PROC_OPTIMIZATIONS.');
     }
-    const project = await prepareDogmos(dmeFile);
-    const scratch = `.dogmos-${crypto.randomUUID()}.test`;
-    fs.writeFileSync(`${scratch}.dme`, project, { flag: 'wx' });
-    try {
-      await compile(`${scratch}.dme`);
-      for (const ext of ['rsc', 'dmb']) {
-        fs.renameSync(`${scratch}.${ext}`, `${dmeBaseName}.${ext}`);
-      }
-    } finally {
-      for (const ext of ['dme', 'dmb', 'rsc', 'rsc.lk']) {
-        fs.rmSync(`${scratch}.${ext}`, { force: true });
-      }
-    }
-    return;
+    const { compileLocal } = await import('./proc-optimizations');
+    return compileLocal(dmeFile, compile, prepareDogmos);
   }
   if (flags.length !== defines.length) {
     const { compileLocal } = await import('./proc-optimizations');
@@ -255,7 +243,7 @@ export async function DreamMaker(
 }
 
 // @mod ADDITION START - DOGMOS
-export async function verifyDogmos() {
+export async function verifyDogmos(root = '.') {
   const python =
     process.platform === 'win32' ? 'tools/bootstrap/python.bat' : 'python3';
   await Juke.exec(python, [
@@ -263,14 +251,14 @@ export async function verifyDogmos() {
     'tools/dogmos/verify_contract.py',
     'verify-installed',
     '--root',
-    '.',
+    root,
   ]);
 }
 
-export async function prepareDogmos(dmeFile: string): Promise<string> {
-  await verifyDogmos();
+export async function prepareDogmos(root: string, source: string) {
+  await verifyDogmos(root);
   const { stage } = await import('../../dogmos/preprocess');
-  return stage(path.dirname(dmeFile), await Bun.file(dmeFile).text(), true);
+  return stage(root, source, true);
 }
 
 // @mod ADDITION END

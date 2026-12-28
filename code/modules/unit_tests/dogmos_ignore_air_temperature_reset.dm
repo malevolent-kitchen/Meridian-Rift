@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Regression coverage for resetting TurfHeat temperature on CHANGETURF_IGNORE_AIR.
  * It follows the deferred ChangeTurf/AfterChange sequence used by map-template loading.
  */
@@ -35,3 +36,4 @@
 		turf_a.ChangeTurf(original_type, flags = CHANGETURF_INHERIT_AIR | CHANGETURF_RECALC_ADJACENT)
 	restore_atmos()
 	return ..()
+#endif

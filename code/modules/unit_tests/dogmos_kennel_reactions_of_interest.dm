@@ -1,4 +1,5 @@
-/** Equal yields from separate invocations log; repeated notification of one list does not. */
+#ifdef DOGMOS_IN_PROCESS
+/// A fire should leave room for other reactions in the event history.
 /datum/unit_test/dogmos_kennel_reactions_of_interest
 	parent_type = /datum/unit_test/dogmos_diagnostics_fixture
 	var/list/original_results
@@ -14,7 +15,18 @@
 		site.air.reaction_results = list("plasmafire" = amount)
 		SSair.diagnostics.check_kennel_reaction_of_interest(site)
 		SSair.diagnostics.check_kennel_reaction_of_interest(site)
-	TEST_ASSERT_EQUAL(length(SSair.diagnostics.recent_reactions_of_interest), 3, "Equal yields in distinct invocations must log once each.")
+	var/datum/dogmos_diagnostics/owner = SSair.diagnostics
+	TEST_ASSERT_EQUAL(length(owner.recent_reactions_of_interest), 1, "A fire repeated within the same area and air cycle.")
+	TEST_ASSERT_EQUAL(owner.recent_reactions_of_interest[1]["amount"], 500, "The first qualifying reaction was lost.")
+	site.air.reaction_results = list("tritfire" = 300)
+	owner.check_kennel_reaction_of_interest(site)
+	TEST_ASSERT_EQUAL(length(owner.recent_reactions_of_interest), 2, "A separate reaction was suppressed.")
+
+	owner.kennel_reaction_cycle--
+	site.air.reaction_results = list("plasmafire" = 500)
+	owner.check_kennel_reaction_of_interest(site)
+	TEST_ASSERT_EQUAL(length(owner.recent_reactions_of_interest), 3, "The next cycle could not record the same reaction.")
+	TEST_ASSERT_EQUAL(owner.kennel_logged_events, 3, "The event log included duplicate reactions.")
 
 /datum/unit_test/dogmos_kennel_reactions_of_interest/Destroy()
 	if(site)
@@ -24,3 +36,4 @@
 	original_results = null
 	original_seen = null
 	return ..()
+#endif

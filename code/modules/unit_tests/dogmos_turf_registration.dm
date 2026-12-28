@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies a fresh turf registration reaches Rust and preserves the seeded temperature. */
 /datum/unit_test/dogmos_turf_registration
 
@@ -57,4 +58,6 @@
 		floor.blocks_air = FALSE
 		force_fresh_registration(floor, T20C)
 		floor.initial_temperature = null
+		floor.immediate_calculate_adjacent_turfs()
 	return ..()
+#endif

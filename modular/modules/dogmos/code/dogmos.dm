@@ -5,12 +5,11 @@
 	CRASH("load_ext is unavailable in OpenDream CI lint builds")
 #endif
 
-/// Runtime count captured after subsystem initialization.
-GLOBAL_VAR_INIT(runtimes_at_init_complete, 0)
+/// Invoked by name when a native callback reports an error.
+/proc/byondapi_stack_trace(message)
+	stack_trace(message)
 
 /datum/controller/subsystem/air
-	/// Temperature source used by blocked-turf consumers.
-	var/dogmos_blocked_turf_temperature_authority = DOGMOS_TEMPERATURE_AUTHORITY_RUST
 	/// Pressure-processing profile used after FDM diffusion.
 	var/dogmos_equalize_performance_profile = DOGMOS_EQUALIZE_PROFILE_FAST_ZONE
 	/// Heat-graph nodes observed by the most recent completed cycle.
@@ -37,6 +36,8 @@ SUBSYSTEM_DEF(dogmos)
 
 	/// TRUE after the Rust gas registry initializes successfully.
 	var/gases_registered = FALSE
+	/// The DLL can outlive a world, and its panic counter is cumulative.
+	var/panics_at_startup = 0
 
 /datum/controller/subsystem/dogmos/Initialize()
 	var/native_identity = dogmos_in_process_identity()
@@ -62,6 +63,7 @@ SUBSYSTEM_DEF(dogmos)
 		dogmos_shutdown() // Release partial startup state; this does not retry or resume the world.
 		return SS_INIT_FAILURE
 
+	panics_at_startup = dogmos_ffi_panic_count()
 	gases_registered = TRUE
 	return SS_INIT_SUCCESS
 

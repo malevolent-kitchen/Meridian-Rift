@@ -8,7 +8,7 @@
 
 /** Bounded diagnostic histories, membership and policy, independent of simulation scheduling. */
 /datum/dogmos_diagnostics
-	/// Whether the Kennel UI uses its reduced payload and update cadence.
+	/// Whether the Kennel UI refreshes every fourth air cycle.
 	var/kennel_slow_mode = TRUE
 	/// Round-robin cursor for Kennel UI updates.
 	var/kennel_push_cursor = 0
@@ -20,6 +20,10 @@
 	var/list/recent_explosions = list()
 	/// Recent reactions above the configured magnitude.
 	var/list/recent_reactions_of_interest = list()
+	/// During a fire, many turfs can report the same reaction in one air cycle.
+	var/list/kennel_reaction_samples = list()
+	var/kennel_reaction_cycle = -1
+	var/kennel_logged_events = 0
 	/// Recent turfs showing breach overlays.
 	var/list/kennel_overlay_breach_turfs = list()
 	/// Recent turfs showing high-cost overlays.
@@ -40,6 +44,8 @@
 	var/list/kennel_pinned_turfs = list()
 	/// Non-owning machinery identities for deletion and movement reconciliation.
 	var/list/kennel_pinned_targets = list()
+	/// Only time individual machines while a viewer requests it.
+	var/kennel_profile_machines = FALSE
 	/// Per-machine process cost EWMA, keyed by REF(machine).
 	var/list/kennel_machine_cost_ewma = list()
 	/// Minimum peak fire-group size to record.
@@ -67,6 +73,8 @@
 
 /// Maximum entries retained in each recent-event buffer.
 #define KENNEL_EVENT_HISTORY_CAP 200
+/// Keep an extended round log without allowing repeated reactions to fill the disk.
+#define KENNEL_EVENT_LOG_CAP 10000
 /// Maximum machinery entries retained for Kennel inspection.
 #define KENNEL_STRUCTURE_INTEREST_CAP 250
 
@@ -79,8 +87,10 @@ GLOBAL_LIST_EMPTY(kennel_overlay_images)
 /// Category-specific overlay images used by Dogmos goggles.
 GLOBAL_LIST_EMPTY(kennel_overlay_images_by_category)
 
-/** Builds the dedicated overlay objects once during SSair initialization. */
+/// Register once on the diagnostics datum that survives SSair recovery.
 /datum/dogmos_diagnostics/proc/setup_kennel_overlays()
+	RegisterSignal(SSdcs, COMSIG_GLOB_MOB_LOGGED_IN, PROC_REF(on_kennel_login))
+	RegisterSignal(SSdcs, COMSIG_GLOB_EXPLOSION, PROC_REF(on_kennel_explosion))
 	var/static/list/category_colors = list(
 		"[KENNEL_OVERLAY_BREACH]" = COLOR_RED,
 		"[KENNEL_OVERLAY_HIGH_COST]" = COLOR_ORANGE,
@@ -101,6 +111,13 @@ GLOBAL_LIST_EMPTY(kennel_overlay_images_by_category)
 			shiny.color = category_colors[category]
 			category_images += shiny
 			GLOB.kennel_overlay_images += shiny
+
+/// Login clears client images, but the mob can retain a previous viewer's HUD.
+/datum/dogmos_diagnostics/proc/on_kennel_login(datum/source, mob/user)
+	SIGNAL_HANDLER
+	if(user.hud_used)
+		user.hud_used.atmos_debug_overlays = FALSE
+	restore_dogmos_goggle_overlays(user)
 
 /** Attaches a shared category marker to the target turf. */
 /datum/dogmos_diagnostics/proc/kennel_show_overlay(turf/target, category)
@@ -179,27 +196,23 @@ GLOBAL_LIST_EMPTY(kennel_overlay_images_by_category)
 		if(target_ref)
 			kennel_jump_targets[jump_key] = target_ref
 			kennel_jump_target_counts[jump_key] = (kennel_jump_target_counts[jump_key] || 0) + 1
-	kennel_append_log(entry)
+	if(kennel_logged_events < KENNEL_EVENT_LOG_CAP)
+		WRITE_LOG(GLOB.dogmos_kennel_log, json_encode(entry))
+		kennel_logged_events++
 
-/// Resolves a recent event's server-owned turf reference.
+/// Events record fixed locations. A pin must follow its machine even when SSair is frozen.
 /datum/dogmos_diagnostics/proc/resolve_kennel_jump_target(ref)
 	if(!istext(ref))
 		return null
 	var/datum/weakref/jump_ref = kennel_jump_targets[ref]
-	if(!jump_ref)
-		jump_ref = kennel_pinned_turfs[ref]
-	if(!jump_ref)
-		return null
-	var/turf/target = jump_ref.resolve()
-	if(!target || QDELETED(target))
-		kennel_jump_targets -= ref
-		kennel_pinned_turfs -= ref
-		return null
-	return target
-
-/// Appends one JSON event to the round's Kennel log.
-/datum/dogmos_diagnostics/proc/kennel_append_log(list/entry)
-	WRITE_LOG(GLOB.dogmos_kennel_log, json_encode(entry))
+	if(jump_ref)
+		var/turf/target = jump_ref.resolve()
+		if(!target)
+			kennel_jump_targets -= ref
+		return target
+	var/list/entry = kennel_find_pin(ref)
+	if(entry)
+		return kennel_refresh_pin(entry)
 
 /** Records a reaction call that exceeds the configured Kennel threshold. */
 /datum/dogmos_diagnostics/proc/kennel_record_reaction_cost(reaction_name, atom/holder, cost_ms)
@@ -232,7 +245,7 @@ GLOBAL_LIST_EMPTY(kennel_overlay_images_by_category)
 	if(istype(explosion_cause, /obj/machinery))
 		kennel_pin_structure(explosion_cause, "explosion cause", kennel_auto_pin_duration)
 
-/** Records each completed reaction invocation above the configured magnitude. */
+/// Sample each notable reaction once per area per air cycle.
 /datum/dogmos_diagnostics/proc/check_kennel_reaction_of_interest(turf/open/T)
 	var/list/results = T.air.reaction_results
 	if(!length(results))
@@ -241,11 +254,18 @@ GLOBAL_LIST_EMPTY(kennel_overlay_images_by_category)
 	if(T.kennel_last_reaction_results == results)
 		return
 	T.kennel_last_reaction_results = results
+	if(kennel_reaction_cycle != SSair.times_fired)
+		kennel_reaction_cycle = SSair.times_fired
+		kennel_reaction_samples.Cut()
 	for(var/reaction_type in results)
 		var/amount = results[reaction_type]
 		if(abs(amount) < kennel_reaction_magnitude_threshold)
 			continue
 		var/area/reaction_area = get_area(T)
+		var/sample_key = "[REF(reaction_area)]/[reaction_type]"
+		if(kennel_reaction_samples[sample_key])
+			continue
+		kennel_reaction_samples[sample_key] = TRUE
 		record_kennel_event(recent_reactions_of_interest, list(
 			"time" = round_timestamp(),
 			"jump_to" = REF(T),
@@ -269,96 +289,83 @@ GLOBAL_LIST_EMPTY(kennel_overlay_images_by_category)
 	if(ewma >= kennel_machine_cost_ms_threshold)
 		kennel_pin_structure(M, "high cost ([round(ewma, 0.01)]ms EWMA)", kennel_auto_pin_duration)
 
-/** Adds or refreshes a structure pin and its overlay. */
+/datum/dogmos_diagnostics/proc/kennel_find_pin(ref)
+	for(var/list/entry as anything in structures_of_interest)
+		if(entry["ref"] == ref)
+			return entry
+
+/// Automatic refreshes cannot downgrade a deliberate permanent pin.
 /datum/dogmos_diagnostics/proc/kennel_pin_structure(obj/machinery/target, reason, expires_in)
 	if(QDELETED(target))
 		return
 	var/key = REF(target)
+	var/list/entry = kennel_find_pin(key)
+	var/keep_manual = entry && isnull(entry["expires"]) && expires_in
+	if(!entry)
+		entry = list("ref" = key, "pinned_at" = round_timestamp())
+		structures_of_interest.Insert(1, list(entry))
+		if(length(structures_of_interest) > KENNEL_STRUCTURE_INTEREST_CAP)
+			kennel_remove_pin(structures_of_interest[KENNEL_STRUCTURE_INTEREST_CAP + 1])
+	if(!keep_manual)
+		entry["reason"] = reason
+		entry["expires"] = expires_in ? world.time + expires_in : null
 	kennel_pinned_targets[key] = WEAKREF(target)
-	for(var/list/entry as anything in structures_of_interest)
-		if(entry["ref"] == key)
-			// Automatic refreshes cannot downgrade a deliberate permanent pin.
-			if(!expires_in || !isnull(entry["expires"]))
-				entry["reason"] = reason
-				entry["expires"] = expires_in ? world.time + expires_in : null
-			var/datum/weakref/old_turf_ref = kennel_pinned_turfs[key]
-			var/turf/old_turf = old_turf_ref?.resolve()
-			var/turf/current_turf = get_turf(target)
-			if(old_turf != current_turf)
-				kennel_hide_pinned_overlay(key)
-				if(current_turf)
-					kennel_pinned_turfs[key] = WEAKREF(current_turf)
-					kennel_show_overlay(current_turf, KENNEL_OVERLAY_STRUCTURE)
-				else
-					kennel_pinned_turfs -= key
-			return
-	var/area/target_area = get_area(target)
-	structures_of_interest.Insert(1, list(list(
-		"ref" = key,
-		"name" = target.name,
-		"area" = target_area ? target_area.name : null,
-		"reason" = reason,
-		"pinned_at" = round_timestamp(),
-		"expires" = expires_in ? world.time + expires_in : null,
-	)))
-	var/turf/target_turf = get_turf(target)
-	if(target_turf)
-		kennel_pinned_turfs[key] = WEAKREF(target_turf)
-		kennel_show_overlay(target_turf, KENNEL_OVERLAY_STRUCTURE)
-	if(length(structures_of_interest) > KENNEL_STRUCTURE_INTEREST_CAP)
-		var/list/evicted = structures_of_interest[KENNEL_STRUCTURE_INTEREST_CAP + 1]
-		structures_of_interest.Cut(KENNEL_STRUCTURE_INTEREST_CAP + 1, length(structures_of_interest) + 1)
-		kennel_pinned_targets -= evicted["ref"]
-		kennel_hide_pinned_overlay(evicted["ref"])
+	kennel_refresh_pin(entry)
+
+/// Keep the displayed machine, overlay and jump destination in sync.
+/datum/dogmos_diagnostics/proc/kennel_refresh_pin(list/entry)
+	var/key = entry["ref"]
+	var/expires = entry["expires"]
+	var/datum/weakref/target_ref = kennel_pinned_targets[key]
+	var/obj/machinery/target = target_ref?.resolve()
+	if(!target || (!isnull(expires) && world.time >= expires))
+		kennel_remove_pin(entry)
+		return null
+	var/turf/current_turf = get_turf(target)
+	entry["name"] = target.name
+	entry["area"] = current_turf?.loc?.name
+	var/datum/weakref/turf_ref = WEAKREF(current_turf)
+	if(kennel_pinned_turfs[key] != turf_ref)
+		kennel_hide_pinned_overlay(key)
+		if(turf_ref)
+			kennel_pinned_turfs[key] = turf_ref
+	// ChangeTurf preserves the weakref but clears vis_contents.
+	if(turf_ref)
+		kennel_show_overlay(current_turf, KENNEL_OVERLAY_STRUCTURE)
+	return current_turf
 
 /// Hides and clears a structure's weakly-referenced overlay turf.
 /datum/dogmos_diagnostics/proc/kennel_hide_pinned_overlay(ref)
 	var/datum/weakref/pinned_ref = kennel_pinned_turfs[ref]
 	var/turf/pinned_turf = pinned_ref?.resolve()
 	kennel_pinned_turfs -= ref
+	if(!pinned_turf)
+		return
 	for(var/remaining_key in kennel_pinned_turfs)
-		var/datum/weakref/remaining_ref = kennel_pinned_turfs[remaining_key]
-		if(remaining_ref?.resolve() == pinned_turf)
+		if(kennel_pinned_turfs[remaining_key] == pinned_ref)
 			return
 	kennel_hide_overlay(pinned_turf, KENNEL_OVERLAY_STRUCTURE)
 
-/// Removes a structure pin by reference.
-/datum/dogmos_diagnostics/proc/kennel_unpin_structure(ref)
+/datum/dogmos_diagnostics/proc/kennel_remove_pin(list/entry)
+	var/ref = entry["ref"]
+	structures_of_interest -= list(entry)
 	kennel_pinned_targets -= ref
-	for(var/list/entry in structures_of_interest)
-		if(entry["ref"] == ref)
-			structures_of_interest -= list(entry)
-			kennel_hide_pinned_overlay(ref)
-			return
+	kennel_hide_pinned_overlay(ref)
 
-/// Removes expired automatic pins.
+/datum/dogmos_diagnostics/proc/kennel_unpin_structure(ref)
+	var/list/entry = kennel_find_pin(ref)
+	if(entry)
+		kennel_remove_pin(entry)
+
+/// Follow moved machines and remove expired or deleted targets.
 /datum/dogmos_diagnostics/proc/kennel_prune_expired_pins()
-	for(var/list/entry in structures_of_interest)
-		var/expires = entry["expires"]
-		var/ref = entry["ref"]
-		var/datum/weakref/target_ref = kennel_pinned_targets[ref]
-		var/obj/machinery/target = target_ref?.resolve()
-		if(QDELETED(target) || (expires && world.time >= expires))
-			structures_of_interest -= list(entry)
-			kennel_pinned_targets -= ref
-			kennel_hide_pinned_overlay(ref)
-			continue
-		var/datum/weakref/old_turf_ref = kennel_pinned_turfs[ref]
-		var/turf/current_turf = get_turf(target)
-		if(old_turf_ref?.resolve() != current_turf)
-			kennel_hide_pinned_overlay(ref)
-			if(current_turf)
-				kennel_pinned_turfs[ref] = WEAKREF(current_turf)
-				kennel_show_overlay(current_turf, KENNEL_OVERLAY_STRUCTURE)
+	for(var/list/entry as anything in structures_of_interest)
+		kennel_refresh_pin(entry)
 
 #undef DOGMOS_DECOMPRESSION_FEEDBACK_COOLDOWN
 #undef KENNEL_EVENT_HISTORY_CAP
+#undef KENNEL_EVENT_LOG_CAP
 #undef KENNEL_STRUCTURE_INTEREST_CAP
-
-/** Stable SSair signal adapter; diagnostic state survives subsystem replacement as one owner. */
-/datum/controller/subsystem/air/proc/on_kennel_explosion(datum/source, turf/epicenter, devastation_range, heavy_impact_range, light_impact_range, took, orig_dev_range, orig_heavy_range, orig_light_range, explosion_cause, explosion_index)
-	SIGNAL_HANDLER
-	return diagnostics.on_kennel_explosion(arglist(args))
 
 /** Stable native profiling callback retained for callers using the SSair proc path. */
 /datum/controller/subsystem/air/proc/kennel_record_reaction_cost(reaction_name, atom/holder, cost_ms)

@@ -201,6 +201,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     installed = commands.add_parser("verify-installed")
     installed.add_argument("--root", type=Path, required=True)
+    installed.add_argument("--all-targets", action="store_true", help="Check both Windows and Linux libraries")
     qualification = commands.add_parser("verify-qualification")
     qualification.add_argument("--root", type=Path, required=True)
     qualification.add_argument("--record", type=Path, required=True)
@@ -208,6 +209,9 @@ def main() -> int:
     try:
         if args.command == "verify-qualification":
             verify_qualification(args.root, args.record)
+        elif args.all_targets:
+            for target in ("i686-pc-windows-msvc", "i686-unknown-linux-gnu"):
+                verify_installed(args.root, target=target)
         else:
             verify_installed(args.root)
         return 0

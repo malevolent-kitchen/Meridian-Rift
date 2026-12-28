@@ -135,7 +135,7 @@
 	var/turf/local_turf = get_turf(connected_machine)
 	var/datum/gas_mixture/inside_air = gas_connector.airs[1]
 	if(inside_air.total_moles() > 0)
-		if(!gas_connector.nodes[1])
+		if(!gas_connector.nodes[1] || !gas_connector.parents[1]) // @mod WAS - A surviving node can be awaiting a pipeline: if(!gas_connector.nodes[1])
 			local_turf.assume_air(inside_air)
 			return
 		var/datum/gas_mixture/parents_air = gas_connector.parents[1].air

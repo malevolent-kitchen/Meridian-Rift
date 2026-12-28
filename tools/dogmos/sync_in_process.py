@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 from verify_contract import (ContractError, _duplicate_guard, render_contract_defines,
@@ -36,7 +37,9 @@ def read_bundle(bundle: Path, native_root: Path) -> tuple[dict, dict]:
             raise ContractError(f"bundle hash mismatch: {name}")
     library = native_files(manifest)[0]
     verify_in_process_bytes(manifest, artifacts[library], artifacts["dogmos_bindings.dm"])
-    import sys
+    snapshot = json.loads(artifacts["dogmos-source-snapshot.json"], object_pairs_hook=_duplicate_guard)
+    if snapshot.get("source_revision") != manifest["source_revision"]:
+        raise ContractError("bundle revision differs from the source snapshot")
     subprocess.run([sys.executable, "-B", str(native_root / "tools/dogmos_source_snapshot.py"),
                     "verify", "--repository-root", str(native_root),
                     "--snapshot", str(bundle / "dogmos-source-snapshot.json")], check=True)

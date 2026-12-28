@@ -28,7 +28,7 @@ export async function prepareTgs(dme: string, tgs: boolean, flag?: string) {
   // The native engine calls DM procs by name. Do not alias them on TGS.
   if (process.env.USE_DOGMOS === '1') {
     const { prepareDogmos } = await import('./byond');
-    source = await prepareDogmos(dme);
+    source = await prepareDogmos(dirname(dme), source);
   } else if (tgs && flag !== '0') {
     const { stage } = await import('./proc-optimizations');
     source = await stage(dirname(dme), source);

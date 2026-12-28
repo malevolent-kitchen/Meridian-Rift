@@ -16,25 +16,6 @@
 +	air.adjust_moles(/datum/gas/miasma, -miasma_moles)
 +	air.adjust_moles(/datum/gas/oxygen, miasma_moles)
  	exposed_turf.air_update_turf(FALSE, FALSE)
---- a/modular/modules/RBMK2/code/reactor.dm
-+++ b/modular/modules/RBMK2/code/reactor.dm
-@@ -444,7 +444,7 @@
- 	data["rod_pressure_limit"] = stored_rod?.pressure_limit || 0
- 	// Look for specifically tritium, don't need to show moderators.
--	data["rod_trit_moles"] = stored_rod?.air_contents.moles[/datum/gas/tritium] || 0
-+	data["rod_trit_moles"] = stored_rod?.air_contents.get_moles(/datum/gas/tritium) || 0
- 	// rod temperature
--	data["rod_mix_temperature"] = stored_rod?.air_contents.temperature || 0
-+	data["rod_mix_temperature"] = stored_rod?.air_contents.return_temperature() || 0
- 
- 	// This variable and the next allows our limits in the UI to change based on part tiers.
-@@ -583,5 +583,5 @@
- 
- 	rod_mix.set_temperature(rod_mix.return_temperature() - (temperature_change*0.85))
--	gas_source.set_temperature(gas_source.return_temperature() + temperature_change)
-+	gas_source.set_temperature(gas_source.return_temperature() + (temperature_change))
- 
- 	return TRUE
 --- a/modular/modules/RBMK2/code/reactor_processing.dm
 +++ b/modular/modules/RBMK2/code/reactor_processing.dm
 @@ -8,5 +8,5 @@
@@ -58,26 +39,6 @@
 +			if(!ion_turf_mix || !ion_turf_mix.get_moles(/datum/gas/oxygen))
  				continue
  			var/gas_to_convert = max(0, min(ionize_air_amount, ion_turf_mix.get_moles(/datum/gas/oxygen) - rand(20, 30)))
---- a/modular/modules/ashwalkers/code/buildings/planttank.dm
-+++ b/modular/modules/ashwalkers/code/buildings/planttank.dm
-@@ -110,7 +110,6 @@
- 		return
- 
--
- 	var/gas_amt = min(co2 * seconds_per_tick, (MAX_OXYGEN_PRODUCED /2) * seconds_per_tick)
--	env.adjust_moles(/datum/gas/carbon_dioxide, -(min(co2, gas_amt)))
-+	env.adjust_moles(/datum/gas/carbon_dioxide, -min(co2, gas_amt))
- 	src_turf.atmos_spawn_air("[GAS_O2]=[gas_amt]")
- 	var/add_n = gas_amt * 0.7 // 70% of CO2 becomes nitrogen
---- a/modular/modules/bluespace_miner/code/bluespace_miner.dm
-+++ b/modular/modules/bluespace_miner/code/bluespace_miner.dm
-@@ -198,5 +198,5 @@
- 		merger.set_moles(/datum/gas/tritium, MOLES_CELLSTANDARD)
- 
--	merger.set_temperature((T20C + gas_temp))
-+	merger.set_temperature(T20C + gas_temp)
- 	var/turf/src_turf = get_turf(src)
- 	src_turf.assume_air(merger)
 --- a/modular/modules/colony_fabricator/code/appliances/co2_cracker.dm
 +++ b/modular/modules/colony_fabricator/code/appliances/co2_cracker.dm
 @@ -27,5 +27,4 @@
@@ -93,28 +54,6 @@
 +		if(air_mixture.get_moles(id) < requirements[id])
  			return FALSE
  	return TRUE
-@@ -53,5 +52,5 @@
- 	var/old_heat_capacity = air_mixture.heat_capacity()
- 	var/proportion = min(air_mixture.get_moles(/datum/gas/carbon_dioxide) * INVERSE(2), (2.5 * (working_power ** 2)))
--	air_mixture.adjust_moles(/datum/gas/carbon_dioxide, -(proportion))
-+	air_mixture.adjust_moles(/datum/gas/carbon_dioxide, -proportion)
- 	air_mixture.adjust_moles(/datum/gas/oxygen, proportion)
- 	var/new_heat_capacity = air_mixture.heat_capacity()
-@@ -96,6 +95,4 @@
- 		current_reaction.react(loc, env, working_power)
- 
--	env.garbage_collect()
--
- /obj/machinery/electrolyzer/co2_cracker/RefreshParts()
- 	. = ..()
---- a/modular/modules/delam_emergency_stop/code/scram.dm
-+++ b/modular/modules/delam_emergency_stop/code/scram.dm
-@@ -65,5 +65,4 @@
- 
- 	var/datum/gas_mixture/delam_juice = new
--	delam_juice.add_gases(/datum/gas/freon)
- 	delam_juice.set_moles(/datum/gas/freon, SM_COOLING_MIXTURE_MOLES)
- 	delam_juice.set_temperature(SM_COOLING_MIXTURE_TEMP)
 --- a/modular/modules/primitive_catgirls/code/organs.dm
 +++ b/modular/modules/primitive_catgirls/code/organs.dm
 @@ -20,21 +20,10 @@
@@ -145,14 +84,6 @@
 +	var/miasma_pp = breath.get_breath_partial_pressure(breath.get_moles(/datum/gas/miasma))
  
  	safe_oxygen_min = max(0, oxygen_pp - GAS_TOLERANCE)
---- a/modular/modules/space_vines/vine_mutations.dm
-+++ b/modular/modules/space_vines/vine_mutations.dm
-@@ -97,5 +97,4 @@
- 	var/moles_to_replace = GAS_MUTATION_REMOVAL_MULTIPLIER * vine_object.growth_stage
- 	gas_mix.set_moles(/datum/gas/carbon_dioxide, max(gas_mix.get_moles(/datum/gas/carbon_dioxide) - moles_to_replace, 0))
--	gas_mix.garbage_collect()
- 
- 	var/happy_atmos = "oxygen=[moles_to_replace];TEMP=296"
 --- a/modular/modules/xenoarchartifacts/artifacts/artifact_machine.dm
 +++ b/modular/modules/xenoarchartifacts/artifacts/artifact_machine.dm
 @@ -235,5 +235,4 @@

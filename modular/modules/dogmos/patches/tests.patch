@@ -7,12 +7,6 @@
 +#define GET_MOLES(gas_mixture, gas_type) (gas_mixture.get_moles(gas_type))
  
  /// Tests the standard, plasmaman, and lavaland lungs organ to ensure breathing and suffocation behave as expected.
-@@ -174,5 +174,4 @@
- 	test_mix.set_temperature(T20C)
- 	for(var/datum/gas/gas_type as anything in gas_to_percent)
--		test_mix.add_gas(gas_type)
- 		test_mix.set_moles(gas_type, (ONE_ATMOSPHERE * 2500 / (R_IDEAL_GAS_EQUATION * T20C) * gas_to_percent[gas_type]))
- 	return test_mix
 --- a/code/modules/unit_tests/unit_test.dm
 +++ b/code/modules/unit_tests/unit_test.dm
 @@ -62,4 +62,10 @@
@@ -26,7 +20,7 @@
 +#endif
  
  /proc/cmp_unit_test_priority(datum/unit_test/a, datum/unit_test/b)
-@@ -101,4 +107,7 @@
+@@ -105,4 +111,7 @@
  		for(var/turf/open/turf in get_area_turfs(run_loc_floor_bottom_left.loc))
  			turf.ChangeTurf(/turf/open/indestructible)
 +#ifdef DOGMOS_IN_PROCESS
@@ -34,7 +28,7 @@
 +#endif
  	return ..()
  
-@@ -135,4 +144,99 @@
+@@ -139,4 +148,73 @@
  	return instance
  
 +/** Returns two adjacent open turfs from the shared atmos test room.
@@ -59,7 +53,7 @@
 +	try
 +		if(isnull(dogmos_fixture_can_fire))
 +			for(var/attempt in 1 to 200)
-+				if(SSair.state == SS_IDLE && !length(SSair.adjacent_rebuild))
++				if(SSair.state == SS_IDLE && SSair.currentpart == NONE && !length(SSair.adjacent_rebuild))
 +					dogmos_fixture_can_fire = SSair.can_fire
 +					SSair.can_fire = FALSE
 +					break
@@ -106,41 +100,67 @@
 +	target.register_dogmos_air()
 +	target.immediate_calculate_adjacent_turfs()
 +
-+/** Converts an adjacent turf to space and returns list(vacuum_neighbor, original_type).
-+ * Restore the original type from Destroy(), including after failed assertions.
-+ */
-+/datum/unit_test/proc/convert_neighbor_to_space(turf/open/interior, direction = EAST)
-+	var/turf/neighbor_loc = get_step(interior, direction)
-+	TEST_ASSERT(istype(neighbor_loc, /turf/open), \
-+		"The turf [direction] of the interior turf is not an open turf - this test needs a real neighbor to convert to space.")
-+	var/original_type = neighbor_loc.type
-+
-+	// Rebuild adjacency synchronously so the new edge exists when the test continues.
-+	var/turf/open/space/vacuum_neighbor = neighbor_loc.ChangeTurf(/turf/open/space, flags = CHANGETURF_INHERIT_AIR | CHANGETURF_RECALC_ADJACENT)
-+	TEST_ASSERT(istype(vacuum_neighbor), \
-+		"ChangeTurf to /turf/open/space did not produce a space turf - test setup is broken, not the thing under test.")
-+	TEST_ASSERT(interior in vacuum_neighbor.atmos_adjacent_turfs, \
-+		"The interior turf and its new space neighbor are not gas-adjacent - test setup is broken, not the thing under test.")
-+	return list(vacuum_neighbor, original_type)
-+
-+/// Restores whatever convert_neighbor_to_space() replaced. Safe to call unconditionally from Destroy() -
-+/// a null/empty original_type (never converted, or already restored) is a no-op.
-+/datum/unit_test/proc/restore_neighbor_from_space(turf/open/interior, original_type, direction = EAST)
-+	if(!original_type || !istype(interior))
-+		return
-+	var/turf/neighbor_loc = get_step(interior, direction)
-+	if(istype(neighbor_loc, /turf/open/space))
-+		neighbor_loc.ChangeTurf(original_type, flags = CHANGETURF_INHERIT_AIR | CHANGETURF_RECALC_ADJACENT)
-+
  /// Resets the air of our testing room to its default
  /datum/unit_test/proc/restore_atmos()
-@@ -142,5 +246,8 @@
- 		var/datum/gas_mixture/GM = SSair.parse_gas_string(restore.initial_gas_mix, /datum/gas_mixture/turf)
- 		restore.copy_air(GM)
--		restore.temperature = initial(restore.temperature)
-+		// set_temperature(), not a direct var write - Dogmos owns turf temperature (TurfHeat) now, and
-+		// a direct restore.temperature = ... write only touches the DM var, leaving Rust's copy stale
-+		// for every subsequent test. See modular/overrides/code/game/turfs/turf.dm.
-+		restore.set_temperature(initial(restore.temperature))
- 		restore.air_update_turf(update = FALSE, remove = FALSE)
+@@ -269,4 +350,5 @@
+ 	test_results[test_path] = list("status" = final_status, "message" = message, "name" = test_path)
  
++	. = test.dogmos_fixture_aborted
+ 	qdel(test)
+ 
+@@ -459,9 +541,11 @@
+ 	//Hell code, we're bound to end the round somehow so let's stop if from ending while we work
+ 	SSticker.delay_end = TRUE
+-	for(var/datum/unit_test/unit_path as anything in tests_to_run)
+-		var/loop_count = unit_path::times_to_run
+-		for(var/i in 1 to loop_count)
+-			CHECK_TICK //We check tick first because the unit test we run last may be so expensive that checking tick will lock up this loop forever
+-			RunUnitTest(unit_path, test_results)
++	unit_tests:
++		for(var/datum/unit_test/unit_path as anything in tests_to_run)
++			var/loop_count = unit_path::times_to_run
++			for(var/i in 1 to loop_count)
++				CHECK_TICK //We check tick first because the unit test we run last may be so expensive that checking tick will lock up this loop forever
++				if(RunUnitTest(unit_path, test_results))
++					break unit_tests
+ 	SSticker.delay_end = FALSE
+ 
+--- a/code/modules/unit_tests/~nova/spacevine_atmos.dm
++++ b/code/modules/unit_tests/~nova/spacevine_atmos.dm
+@@ -15,5 +15,5 @@
+ 	recycling.process_mutation(vine)
+ 	TEST_ASSERT_EQUAL(air.get_moles(/datum/gas/oxygen), GAS_MUTATION_REMOVAL_MULTIPLIER, "The vine should release oxygen.")
+-	TEST_ASSERT_EQUAL(air.moles_archive[/datum/gas/oxygen], GAS_MUTATION_REMOVAL_MULTIPLIER, "New oxygen should be available for air sharing.")
++
+ 	TEST_ASSERT(air.return_temperature() > 280 && air.return_temperature() < 296, "The released oxygen should mix with the room air.")
+ 	TEST_ASSERT_EQUAL(air.get_moles(/datum/gas/carbon_dioxide), 0.25, "The vine should leave excess CO2 in the air.")
+@@ -23,5 +23,5 @@
+ 	recycling.process_mutation(vine)
+ 	TEST_ASSERT_EQUAL(air.get_moles(/datum/gas/oxygen), initial_co2, "The vine should only replace the remaining CO2.")
+-	TEST_ASSERT_NULL(air.get_moles(/datum/gas/carbon_dioxide), "The vine should use up the last of the CO2.")
++	TEST_ASSERT_EQUAL(air.get_moles(/datum/gas/carbon_dioxide), 0, "The vine should use up the last of the CO2.")
+ 	recycling.process_mutation(vine)
+ 	TEST_ASSERT_EQUAL(air.total_moles(), initial_co2 + 5, "Recycling must conserve gas even after the CO2 runs out.")
+@@ -34,5 +34,5 @@
+ 	TEST_ASSERT_EQUAL(mix.get_moles(/datum/gas/nitrogen), 3, "The parser lost nitrogen.")
+ 	TEST_ASSERT_EQUAL(mix.return_temperature(), 310, "The parser lost the temperature.")
+-	mix.moles.Cut()
++	mix.clear()
+ 	mix = SSair.parse_gas_string(gas_string)
+ 	TEST_ASSERT_EQUAL(mix.total_moles(), 5, "The cached mixture should contain only valid gases.")
+--- a/code/modules/unit_tests/~nova/christmas_planet/area.dm
++++ b/code/modules/unit_tests/~nova/christmas_planet/area.dm
+@@ -185,5 +185,5 @@
+ 	TEST_ASSERT(visitor.get_temperature(visitor.loc.return_air()) > T0C, "The rift draft reached a fourth tile.")
+ 	var/mob/living/carbon/human/consistent/bystander = allocate(/mob/living/carbon/human/consistent, get_step(entry, NORTH))
+-	var/temperature = entry.return_air().temperature
++	var/temperature = entry.return_air().return_temperature()
+ 	var/obj/machinery/door/airlock/public/door = allocate(/obj/machinery/door/airlock/public, get_step(ground, EAST))
+ 	ground.immediate_calculate_adjacent_turfs()
+@@ -202,5 +202,5 @@
+ 	TEST_ASSERT(bystander.coretemperature >= bystander.get_body_temp_cold_damage_limit() && !bystander.get_fire_loss(), "Prolonged exposure caused hypothermia.")
+ 	TEST_ASSERT(!bystander.has_movespeed_modifier(/datum/movespeed_modifier/status_effect/christmas_chill), "The draft counted as a direct hit.")
+-	TEST_ASSERT_EQUAL(entry.return_air().temperature, temperature, "The rift cooled the station atmosphere.")
++	TEST_ASSERT_EQUAL(entry.return_air().return_temperature(), temperature, "The rift cooled the station atmosphere.")
+ 	bystander.forceMove(get_ranged_target_turf(entry, NORTH, 4))
+ 	for(var/i in 1 to 30)

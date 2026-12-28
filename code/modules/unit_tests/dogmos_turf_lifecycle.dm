@@ -1,3 +1,4 @@
+#ifdef DOGMOS_IN_PROCESS
 /** Verifies graph cleanup when an open turf becomes closed. */
 /datum/unit_test/dogmos_turf_lifecycle
 	/// Original turf type restored during teardown.
@@ -27,9 +28,16 @@
 	TEST_ASSERT(!isnull(restored.dogmos_heat_temperature()), \
 		"Restoring an open turf did not register a new Dogmos heat-graph node after the old node was removed.")
 
+	restored.set_temperature(1000)
+	var/turf/open/space/boundary = restored.ChangeTurf(/turf/open/space, flags = CHANGETURF_RECALC_ADJACENT)
+	TEST_ASSERT(istype(boundary), "The hot floor did not become space.")
+	TEST_ASSERT_NULL(boundary.dogmos_heat_temperature(), "Space retained the heat node of the old floor.")
+	TEST_ASSERT(boundary.dogmos_air_registration_is_current(register_space_boundary = TRUE), "Heat cleanup removed the space gas boundary.")
+
 /datum/unit_test/dogmos_turf_lifecycle/Destroy()
 	var/turf/test_turf = run_loc_floor_bottom_left
 	if(original_type && test_turf.type != original_type)
 		test_turf.ChangeTurf(original_type, flags = CHANGETURF_RECALC_ADJACENT)
 	restore_atmos()
 	return ..()
+#endif

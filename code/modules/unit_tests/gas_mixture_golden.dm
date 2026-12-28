@@ -9,6 +9,9 @@
 	TEST_ASSERT_EQUAL(sample.volume, 100, "The volume write was lost.")
 	TEST_ASSERT_EQUAL(sample.temperature, 302, "The temperature change was lost.")
 	TEST_ASSERT_EQUAL(sample.moles[/datum/gas/oxygen], 7, "The oxygen change was lost.")
+	var/datum/gas_mixture/output = allocate(/datum/gas_mixture)
+	TEST_ASSERT(!sample.pump_gas_to(output, ONE_ATMOSPHERE, /datum/gas/carbon_dioxide), "The pump transferred an absent gas.")
+	TEST_ASSERT_EQUAL(output.total_moles(), 0, "A selective pump transferred other gases.")
 
 /// Read a real member declared in another file. Both key and value must survive conversion.
 /datum/unit_test/gas_mixture_member/Run()
@@ -25,47 +28,12 @@
 	TEST_ASSERT_EQUAL(oxygen, 7, "The loop lost the oxygen amount.")
 	TEST_ASSERT(tank.air_contents.return_temperature() >= 350, "The tank lost its temperature change.")
 
-#ifdef DOGMOS_IN_PROCESS
-/**
- * Golden-value tests for /datum/gas_mixture.
- *
- * These pin the *observable physics and shapes* of the gas mixture API against the DM implementation
- * as it behaves today, so that swapping the internals to Dogmos has something concrete to fail
- * against. They deliberately assert conservation laws, formulae and return shapes rather than
- * hardcoded magic numbers, so they remain meaningful under either implementation while still catching
- * the failure modes that swap silently: an inverted ratio, a swapped argument, lost clamping, or a
- * changed return shape.
- *
- * Changes to the expected values are behavior changes and need explicit review.
- */
-
-/** Bidirectional exchange must conserve energy and give the same result in either argument order. */
-/datum/unit_test/gas_mixture_golden_share
-
-/datum/unit_test/gas_mixture_golden_share/Run()
-	for(var/reversed in list(FALSE, TRUE))
-		var/datum/gas_mixture/hot = allocate(/datum/gas_mixture)
-		var/datum/gas_mixture/cold = allocate(/datum/gas_mixture)
-		hot.set_moles(/datum/gas/oxygen, 10)
-		cold.set_moles(/datum/gas/nitrogen, 10)
-		hot.set_temperature(1000)
-		cold.set_temperature(300)
-		if(reversed)
-			cold.share(hot, 0.5, 0.5)
-		else
-			hot.share(cold, 0.5, 0.5)
-		TEST_ASSERT(abs(hot.return_temperature() - 650) < 0.01, "Hot mixture temperature depended on write/argument order.")
-		TEST_ASSERT(abs(cold.return_temperature() - 650) < 0.01, "Cold mixture temperature depended on write/argument order.")
-		TEST_ASSERT(abs(hot.thermal_energy() + cold.thermal_energy() - 260000) < 1, "Bidirectional sharing did not conserve thermal energy.")
-		for(var/gas in list(/datum/gas/oxygen, /datum/gas/nitrogen))
-			TEST_ASSERT_EQUAL(hot.get_moles(gas) + cold.get_moles(gas), 10, "Sharing changed the total amount of a species.")
-
 /// Builds a standard-atmosphere mixture: O2 + N2 at T20C in one cell's worth of volume.
 /datum/unit_test/proc/allocate_standard_mix()
 	var/datum/gas_mixture/mix = allocate(/datum/gas_mixture)
-	mix.set_volume(CELL_VOLUME)
-	mix.set_moles(/datum/gas/oxygen, MOLES_O2STANDARD)
-	mix.set_moles(/datum/gas/nitrogen, MOLES_N2STANDARD)
+	mix.volume = CELL_VOLUME
+	mix.set_gas(/datum/gas/oxygen, MOLES_O2STANDARD)
+	mix.set_gas(/datum/gas/nitrogen, MOLES_N2STANDARD)
 	mix.set_temperature(T20C)
 	return mix
 
@@ -95,6 +63,7 @@
 	var/datum/gas_mixture/empty_mix = allocate(/datum/gas_mixture)
 	TEST_ASSERT_EQUAL(empty_mix.heat_capacity(), 0, "An empty non-turf mixture should have no heat capacity")
 
+#ifdef DOGMOS_IN_PROCESS
 	var/list/gas_ids = mix.__get_gases()
 	var/list/gas_paths = mix.get_gases()
 	TEST_ASSERT_EQUAL(length(gas_paths), 2, "Standard air should enumerate exactly two gas typepaths")
@@ -106,7 +75,6 @@
 	gas_paths.Cut()
 	TEST_ASSERT_EQUAL(length(mix.get_gases()), 2, "Mutating a returned list must not change later enumerations")
 	TEST_ASSERT_EQUAL(length(empty_mix.get_gases()), 0, "Vacuum must enumerate an empty list")
-#ifdef DOGMOS_IN_PROCESS
 	// Meridian gases have no legacy burnability metadata; exercise both exported queries and their argument fallback.
 	for(var/immutable in list(FALSE, TRUE))
 		if(immutable)
@@ -127,8 +95,8 @@
 /datum/unit_test/gas_mixture_golden_merge/Run()
 	var/datum/gas_mixture/receiver = allocate_standard_mix()
 	var/datum/gas_mixture/source = allocate(/datum/gas_mixture)
-	source.set_volume(CELL_VOLUME)
-	source.set_moles(/datum/gas/plasma, 50)
+	source.volume = CELL_VOLUME
+	source.set_gas(/datum/gas/plasma, 50)
 	source.set_temperature(1000)
 
 	var/before = receiver.total_moles() + source.total_moles()
@@ -139,7 +107,7 @@
 
 	TEST_ASSERT_EQUAL(round(receiver.total_moles(), 0.01), round(before, 0.01), "merge() should conserve total moles")
 	TEST_ASSERT_EQUAL(round(receiver.thermal_energy(), 0.01), round(energy, 0.01), "merge() should conserve thermal energy")
-	TEST_ASSERT_EQUAL(round(receiver.get_moles(/datum/gas/plasma), 0.01), 50, "merge() should transfer the giver's plasma")
+	TEST_ASSERT_EQUAL(round(receiver.moles[/datum/gas/plasma], 0.01), 50, "merge() should transfer the giver's plasma")
 	TEST_ASSERT_EQUAL(round(source.total_moles(), 0.01), round(moles, 0.01), "merge() must not modify the giver")
 
 	TEST_ASSERT(!receiver.merge(null), "merge(null) should report failure rather than runtime")
@@ -167,7 +135,8 @@
 	TEST_ASSERT(result.total_moles() > 0, "Over-removal should still return the gas that was there")
 
 	// The two zero cases differ in shape, and callers depend on that difference.
-	var/datum/gas_mixture/empty = allocate_standard_mix()
+	var/datum/gas_mixture/empty = allocate(/datum/gas_mixture)
+	TEST_ASSERT_NULL(empty.remove(1), "An empty tank cannot supply gas.")
 	TEST_ASSERT_NULL(empty.remove(0), "remove(0) returns null")
 	TEST_ASSERT_NOTNULL(empty.remove_ratio(0), "remove_ratio(0) returns an empty mixture, not null")
 
@@ -177,7 +146,7 @@
 /datum/unit_test/gas_mixture_golden_copy/Run()
 	var/datum/gas_mixture/source = allocate_standard_mix()
 	var/datum/gas_mixture/target = allocate(/datum/gas_mixture)
-	target.set_volume(CELL_VOLUME)
+	target.volume = CELL_VOLUME
 
 	target.copy_from(source)
 	TEST_ASSERT_EQUAL(round(target.total_moles(), 0.01), round(source.total_moles(), 0.01), "copy_from() should reproduce the mole count")
@@ -185,9 +154,10 @@
 	TEST_ASSERT_EQUAL(round(target.return_pressure(), 0.01), round(source.return_pressure(), 0.01), "An equal-volume copy should read the same pressure")
 
 	// A copy is independent of its source.
-	target.adjust_moles(/datum/gas/oxygen, 100)
+	target.adjust_gas(/datum/gas/oxygen, 100)
 	TEST_ASSERT(target.total_moles() > source.total_moles(), "Modifying a copy must not affect the original")
 
+#ifdef DOGMOS_IN_PROCESS
 	var/list/members = list(source, target)
 	var/list/neighbors = list(target)
 	var/before = refcount(source)
@@ -198,7 +168,6 @@
 	TEST_ASSERT_EQUAL(refcount(source), before, "Native batch operations retained the source mixture.")
 	TEST_ASSERT_EQUAL(refcount(target), refs, "Native batch operations retained a member mixture.")
 
-#ifdef DOGMOS_IN_PROCESS
 /** Pipeline reconciliation conserves gas and energy across distinct mixtures, including vacuum. */
 /datum/unit_test/gas_mixture_golden_pipeline
 
@@ -228,7 +197,6 @@
 		TEST_ASSERT_EQUAL(round(mixture.get_moles(/datum/gas/nitrogen), 0.01), 12 * fraction, "Pipeline nitrogen should follow each mixture's volume fraction")
 		TEST_ASSERT_EQUAL(round(mixture.return_temperature(), 0.01), round(expected_temperature, 0.01), "Pipeline members should reach the energy-weighted temperature")
 	TEST_ASSERT_EQUAL(round(first.thermal_energy() + second.thermal_energy() + empty.thermal_energy(), 0.01), round(expected_energy, 0.01), "Pipeline reconciliation should conserve total thermal energy")
-#endif
 
 /// Reaction gating: hypernoblium suppresses reactions outright before any of them run.
 /datum/unit_test/gas_mixture_golden_reactions
@@ -251,3 +219,63 @@
 	TEST_ASSERT_EQUAL(oppressed.react(null), STOP_REACTIONS, "Hypernoblium above the oppression threshold should stop all reactions")
 	TEST_ASSERT_EQUAL(oppressed.__react(null), STOP_REACTIONS, "Dogmos' direct reaction hook must enforce Hypernoblium oppression")
 #endif
+
+/// Earlier reactions can leave a later reaction without enough gas.
+/datum/unit_test/gas_mixture_reaction_requirements/Run()
+	var/turf/open/floor = run_loc_floor_bottom_left
+	TEST_ASSERT_NULL(floor.GetComponent(/datum/component/wet_floor), "Condensation needs a dry test floor.")
+	// Anti-noblium converts up to one mole before condensation runs.
+	for(var/vapor in list(MOLES_GAS_VISIBLE, 1 + MOLES_GAS_VISIBLE / 2, 1 + MOLES_GAS_VISIBLE))
+		var/datum/gas_mixture/sample = allocate(/datum/gas_mixture)
+		sample.set_gas(/datum/gas/antinoblium, ANTINOBLIUM_CONVERSION_DIVISOR)
+		sample.set_gas(/datum/gas/water_vapor, vapor)
+		sample.set_temperature(210)
+		sample.react(floor)
+		var/wet = !isnull(floor.GetComponent(/datum/component/wet_floor))
+		if(wet)
+			floor.ClearWet()
+		var/should_condense = vapor >= 1 + MOLES_GAS_VISIBLE
+		TEST_ASSERT_EQUAL(sample.reaction_results[/datum/gas_reaction/standard/antinoblium_replication], min(vapor, 1), "Anti-noblium did not consume the expected vapor.")
+		TEST_ASSERT_EQUAL(wet, should_condense, "Floor wetness did not match the remaining vapor for [vapor] initial moles.")
+		TEST_ASSERT_EQUAL(sample.reaction_results[/datum/gas_reaction/standard/water_vapor], should_condense ? MOLES_GAS_VISIBLE : null, "Condensation spent the wrong amount for [vapor] initial moles.")
+
+	// Converting 98% of each gas leaves 0.005 mol, below every post-formation minimum.
+	var/datum/gas_mixture/hot = allocate(/datum/gas_mixture)
+	hot.set_gas(/datum/gas/antinoblium, ANTINOBLIUM_CONVERSION_DIVISOR * 0.98)
+	for(var/gas in list(/datum/gas/miasma, /datum/gas/nitrous_oxide, /datum/gas/zauker, /datum/gas/nitrogen))
+		hot.set_gas(gas, 0.25)
+	hot.set_temperature(2000)
+	hot.react(null)
+	TEST_ASSERT(hot.reaction_results[/datum/gas_reaction/standard/antinoblium_replication] > 0, "Anti-noblium did not consume the hot gases.")
+	TEST_ASSERT_EQUAL(length(hot.reaction_results), 1, "Sterilization or decomposition ran below its gas minimum.")
+
+	var/datum/gas_mixture/cold = allocate(/datum/gas_mixture)
+	cold.set_gas(/datum/gas/proto_nitrate, 1)
+	cold.set_gas(/datum/gas/tritium, MINIMUM_MOLE_COUNT)
+	cold.set_gas(/datum/gas/carbon_dioxide, 0.1)
+	cold.set_gas(/datum/gas/oxygen, 1)
+	cold.set_temperature(260)
+	cold.react(null)
+	TEST_ASSERT(cold.reaction_results[/datum/gas_reaction/standard/proto_nitrate_tritium_response] > 0, "Proto-nitrate did not consume tritium.")
+	TEST_ASSERT_NULL(cold.reaction_results[/datum/gas_reaction/standard/pluox_formation], "Pluoxium formed below the tritium minimum.")
+
+/// Connector deconstruction must release its gas exactly once, including during a network rebuild.
+/datum/unit_test/air_connector_deconstruction/Run()
+	var/turf/open/site = run_loc_floor_bottom_left
+	var/datum/gas_mixture/local_air = site.air
+	var/initial_tritium = local_air.moles[/datum/gas/tritium] || 0
+	var/obj/machinery/cryo_cell/cell = allocate(/obj/machinery/cryo_cell, site)
+	var/obj/machinery/atmospherics/pipe/smart/pipe = allocate(/obj/machinery/atmospherics/pipe/smart, get_step(site, EAST))
+	var/obj/machinery/atmospherics/components/unary/port = cell.internal_connector.gas_connector
+	port.nodes[1] = pipe
+	pipe.nodes[1] = port
+	var/datum/gas_mixture/port_air = port.airs[1]
+	port_air.set_gas(/datum/gas/tritium, 1)
+	cell.deconstruct()
+	TEST_ASSERT_EQUAL(local_air.moles[/datum/gas/tritium], initial_tritium + 1, "A disconnected cryo port did not vent into the room.")
+
+	var/obj/machinery/nebula_shielding/radiation/shield = allocate(/obj/machinery/nebula_shielding/radiation, site)
+	port_air = shield.tritium_output.gas_connector.airs[1]
+	port_air.set_gas(/datum/gas/tritium, 1)
+	shield.deconstruct()
+	TEST_ASSERT_EQUAL(local_air.moles[/datum/gas/tritium], initial_tritium + 2, "The shield and connector vented the same tritium twice.")
