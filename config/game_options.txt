@@ -298,7 +298,7 @@ RANDOM_LAWS corporate
 
 ## meme laws. Honk
 #RANDOM_LAWS buildawall
-## @mod ADDITION START - Nova Laws
+## @mod ADDITION START
 #RANDOM_LAWS armadyne_safeguard
 #RANDOM_LAWS dagothbot
 #RANDOM_LAWS texas
@@ -313,10 +313,6 @@ LAW_WEIGHT custom,0
 
 ## standard-ish laws. These are fairly ok to run
 ## Unique AI station trait uses weights so we don't want asimov
-# @mod ADDITION START
-LAW_WEIGHT armadyne_safeguard,40
-LAW_WEIGHT dagothbot,8
-# @mod ADDITION END
 LAW_WEIGHT asimov,0
 LAW_WEIGHT asimovpp,5
 LAW_WEIGHT paladin,5
