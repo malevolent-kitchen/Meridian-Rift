@@ -330,6 +330,8 @@
 	spawn_spikes()
 	SLEEP_CHECK_DEATH(0.4 SECONDS, owner)
 	spawn_spikes(inverse = TRUE)
+	if (QDELETED(owner)) // @mod ADDITION - The tendril can die during the second wave
+		return // @mod ADDITION
 	StartCooldown()
 	enable_cooldown_actions()
 	return TRUE
