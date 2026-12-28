@@ -6,7 +6,7 @@ import { Window } from '../layouts';
 export const KeycardAuth = (props) => {
   const { act, data } = useBackend();
   return (
-    // @mod WAS - height 125 -> 190, eng override/firing pin: <Window width={375} height={150}>
+    // @mod WAS - height 125 -> 190, eng override/firing pin (previous local height 150): <Window width={375} height={145}>
     <Window width={375} height={190}>
       <Window.Content>
         <Section>
@@ -40,7 +40,7 @@ export const KeycardAuth = (props) => {
                       content="Red Alert"
                     />
                     <Button
-                      icon="id-card-o"
+                      icon="id-card-o" // @mod WAS - The engineering override uses the wrench: icon="wrench"
                       fluid
                       onClick={() => act('emergency_maint')}
                       content="Emergency Maintenance Access"

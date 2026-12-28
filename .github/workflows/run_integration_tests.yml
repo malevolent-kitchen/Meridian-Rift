@@ -103,12 +103,19 @@ jobs:
 
       - name: Run unit tests
         id: run_tests
+        # @mod REMOVAL START
+        # run: |
+        #   source $HOME/BYOND/byond/bin/byondsetup
+        #   bash tools/ci/run_server.sh "${{ inputs.map }}" "${{ inputs.map_config }}"
+        # @mod REMOVAL END
+        # @mod ADDITION START - Pass map inputs through the environment.
         env:
           MAP: ${{ inputs.map }}
           MAP_CONFIG: ${{ inputs.map_config }}
         run: |
           source "$HOME/BYOND/byond/bin/byondsetup"
           bash tools/ci/run_server.sh "$MAP" "$MAP_CONFIG"
+        # @mod ADDITION END
 
       # @mod ADDITION START - PROC_OPTIMIZATIONS
       - name: Make sure the deployment proc test passed
@@ -121,37 +128,38 @@ jobs:
         if: always() && !inputs.proc_optimizations # @mod WAS - PROC_OPTIMIZATIONS: if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}-${{ inputs.max_required_byond_client }}-${{ inputs.major && 'alternate' || 'regular' }}
+          name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}-${{ inputs.max_required_byond_client }}-${{ inputs.major && 'alternate' || 'regular' }} # @mod WAS: name: test-artifact-${{ inputs.map }}-${{ inputs.major || env.BYOND_MAJOR }}-${{ inputs.minor || env.BYOND_MINOR }}
           path: data/screenshots_new/
           retention-days: 1
           if-no-files-found: ignore
 
       - name: On test fail, write a step summary
         if: always() && steps.run_tests.outcome == 'failure'
+        # @mod REMOVAL START
+        # run: |
+        #   # Get a JSON array of failed unit tests
+        #   FAILED_UNIT_TESTS=$(jq 'to_entries | map(.value | select(.status == 1))' data/unit_tests.json)
+        #
+        #   FAIL_COUNT=$(echo $FAILED_UNIT_TESTS | jq 'length')
+        #
+        #   echo "# Test failures" >> $GITHUB_STEP_SUMMARY
+        #   echo "$FAIL_COUNT tests failed." >> $GITHUB_STEP_SUMMARY
+        #   echo "" >> $GITHUB_STEP_SUMMARY
+        #
+        #   for i in $( seq $FAIL_COUNT ); do
+        #     CURRENT_FAIL=$(echo $FAILED_UNIT_TESTS | jq --arg i $i '.[($i | tonumber) - 1]')
+        #
+        #     TEST=$(echo $CURRENT_FAIL | jq --raw-output '.name')
+        #
+        #     echo "### $TEST" >> $GITHUB_STEP_SUMMARY
+        #     echo '```' >> $GITHUB_STEP_SUMMARY
+        #     echo $CURRENT_FAIL | jq --raw-output '.message' >> $GITHUB_STEP_SUMMARY
+        #     echo '```' >> $GITHUB_STEP_SUMMARY
+        #     echo "" >> $GITHUB_STEP_SUMMARY
+        #   done
+        # @mod REMOVAL END
+        # @mod ADDITION START - Preserve whitespace in copyable test output.
         run: |
-          # @mod REMOVAL START - Preserve whitespace in copyable test output.
-          # # Get a JSON array of failed unit tests
-          # FAILED_UNIT_TESTS=$(jq 'to_entries | map(.value | select(.status == 1))' data/unit_tests.json)
-          #
-          # FAIL_COUNT=$(echo $FAILED_UNIT_TESTS | jq 'length')
-          #
-          # echo "# Test failures" >> $GITHUB_STEP_SUMMARY
-          # echo "$FAIL_COUNT tests failed." >> $GITHUB_STEP_SUMMARY
-          # echo "" >> $GITHUB_STEP_SUMMARY
-          #
-          # for i in $( seq $FAIL_COUNT ); do
-          #   CURRENT_FAIL=$(echo $FAILED_UNIT_TESTS | jq --arg i $i '.[($i | tonumber) - 1]')
-          #
-          #   TEST=$(echo $CURRENT_FAIL | jq --raw-output '.name')
-          #
-          #   echo "### $TEST" >> $GITHUB_STEP_SUMMARY
-          #   echo '```' >> $GITHUB_STEP_SUMMARY
-          #   echo $CURRENT_FAIL | jq --raw-output '.message' >> $GITHUB_STEP_SUMMARY
-          #   echo '```' >> $GITHUB_STEP_SUMMARY
-          #   echo "" >> $GITHUB_STEP_SUMMARY
-          # done
-          # @mod REMOVAL END
-          # @mod ADDITION START - Preserve whitespace in copyable test output.
           jq -r '
             map(select(.status == 1)) |
             "# Test failures",
@@ -159,7 +167,7 @@ jobs:
             "",
             (.[] | "### \(.name)", "```", .message, "```", "")
           ' data/unit_tests.json >> "$GITHUB_STEP_SUMMARY"
-          # @mod ADDITION END
+        # @mod ADDITION END
 
       # @mod REMOVAL START - Only alternate jobs pass a version. Compile All Station Maps checks the default.
       # - name: Check client compatibility

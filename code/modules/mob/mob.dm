@@ -449,6 +449,10 @@ GAME_VERB_PROC(/mob, Cell, "Cell", "Admin")
 	if(attacker != defender)
 		var/defender_is_blind = astype(defender, /mob)?.is_blind()
 		if(!defender_is_blind || to_blind_defender)
+			/* // @mod REMOVAL START
+			var/self_span = dangerous ? (blocked ? "attack_blocked_major" : "attack_self_major") : (blocked ? "attack_blocked" : "attack_self")
+			to_chat(defender, "<span class='[self_span]'>[defender_is_blind ? to_blind_defender : to_defender]</span>")
+			*/ // @mod REMOVAL END
 			// @mod ADDITION START - Use the span macros so the attack_self proc can be aliased.
 			var/defender_message = defender_is_blind ? to_blind_defender : to_defender
 			if(blocked)
@@ -1299,9 +1303,11 @@ GAME_VERB_NATIVE(/mob, DisDblClick, ".dblclick", null, argu = null as anything, 
 	if(client) // @mod ADDITION - Update the mob chat color list, adding the new name
 		GLOB.chat_colors_by_mob_name[name] = list(chat_color, chat_color_darkened) // @mod ADDITION
 
+	// @mod ADDITION START
 	else if(log_new_name)
 		log_message("[src] name set to [newname]", LOG_OWNERSHIP)
 
+	// @mod ADDITION END
 	else if(log_new_name)
 		log_message("[src] name set to [newname]", LOG_OWNERSHIP)
 

@@ -351,9 +351,7 @@
 
 	printed_paper.name = "SR-[print_count] '[name]'"
 
-	// @mod ADDITION START - TRUE
-	printed_paper.add_raw_text(final_paper_text,TRUE)
-	// @mod ADDITION END
+	printed_paper.add_raw_text(final_paper_text,TRUE) // @mod WAS: printed_paper.add_raw_text(final_paper_text)
 	printed_paper.update_appearance()
 
 	return printed_paper

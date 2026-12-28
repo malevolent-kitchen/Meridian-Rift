@@ -213,7 +213,7 @@ const PaiOptions = (props) => {
               <Button
                 icon="fa-circle-minus"
                 onClick={() => act('decrease_range')}
-                /* @mod WAS: disabled={range === range_max} */
+                /* @mod WAS: disabled={range === range_min} */
                 disabled={!leash_enabled || range === range_min}
               />
             </Stack.Item>

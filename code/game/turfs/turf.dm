@@ -649,8 +649,10 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	. = ..()
 	if((acidpwr <= 0) || (acid_volume <= 0))
 		return FALSE
-	if(QDELETED(src)) // @mod ADDITION - fix createanddestroy
+	// @mod ADDITION START - fix createanddestroy
+	if(QDELETED(src))
 		return FALSE
+	// @mod ADDITION END
 	AddComponent(/datum/component/acid, acidpwr, acid_volume, GLOB.acid_overlay)
 
 	return . || TRUE

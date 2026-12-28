@@ -452,7 +452,7 @@ export function RapidPipeDispenser(props) {
                 <SelectionSection />
               </Stack.Item>
               {rootCategoryIndex === 0 && (
-                // @mod WAS - MERIDIAN_UI: width="90px"
+                // @mod WAS - MERIDIAN_UI: <Stack.Item width="90px">
                 <Stack.Item width="100px">
                   <SmartPipeBlockSection />
                 </Stack.Item>

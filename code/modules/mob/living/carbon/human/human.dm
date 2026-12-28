@@ -526,7 +526,7 @@
 
 	/* // @mod REMOVAL START
 	//Check for nonhuman scum
-	if(dna && dna.species.id && dna.species.id != "human")
+	if(dna && dna.species.id && dna.species.id != SPECIES_HUMAN)
 		threatcount += 1
 	*/ // @mod REMOVAL END
 

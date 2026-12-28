@@ -62,7 +62,7 @@
 /datum/atom_skin/proc/get_preview_icon_state()
 	if(isnull(greyscale_item_path)) // Not a GAGs icon
 		return new_icon_state
-	if(USES_BASE_GREYSCALE_PREVIEW(src)) // @mod WAS: if(isnull(new_icon_state))
+	if(USES_BASE_GREYSCALE_PREVIEW(src)) // @mod WAS: if(isnull(new_icon_state)) // The base GAGS item icon
 		return "[greyscale_item_path]"
 
 	return "[greyscale_item_path]--[new_icon_state]" // A GAGs reskin of the item icon

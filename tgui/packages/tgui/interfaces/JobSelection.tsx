@@ -214,13 +214,6 @@ export function JobSelection(props) {
           title={
             <>
               {shuttle_status && <NoticeBox info>{shuttle_status}</NoticeBox>}
-              {
-                // NOVA EDIT ADDITION START - Alert level on jobs menu
-                <NoticeBox color={data.alert_level.color}>
-                  The current alert level is: {data.alert_level.name}
-                </NoticeBox>
-                // NOVA EDIT ADDITION END
-              }
               <Box as="span" color="label">
                 It is currently {round_duration} into the shift.
               </Box>
@@ -246,7 +239,7 @@ export function JobSelection(props) {
                     </NoticeBox>
                   </Stack.Item>
                 )}
-                {/* @mod ADDITION START - Alert level on jobs menu */}
+                {/* Alert level on jobs menu */}
                 <Stack.Item>
                   <NoticeBox
                     className="JobSelection__alert"
@@ -255,7 +248,6 @@ export function JobSelection(props) {
                     The current alert level is: {data.alert_level.name}
                   </NoticeBox>
                 </Stack.Item>
-                {/* @mod ADDITION END */}
                 <Stack.Item>
                   <Stack
                     className="JobSelection__statusActions"

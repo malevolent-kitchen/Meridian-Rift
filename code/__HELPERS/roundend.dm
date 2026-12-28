@@ -260,7 +260,6 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 	send2adminchat("Server", "Round just ended.")
 
 	/* // @mod REMOVAL START - MOVED CHECK INTO TICKER.DM
-
 	if(length(CONFIG_GET(keyed_list/cross_server)))
 		send_news_report()
 	*/ // @mod REMOVAL END

@@ -1,12 +1,17 @@
 // import { ByondUi } from 'tgui-core/components'; // @mod REMOVAL - native UI menu avoidance
 import { ByondUi } from '../../layouts/ByondUi'; // @mod ADDITION - native UI menu avoidance
 
+/* // @mod REMOVAL START - caller-owned preview geometry
+export const CharacterPreview = (props: { height: string; id: string }) => {
+*/ // @mod REMOVAL END
+// @mod ADDITION START
 export const CharacterPreview = (props: {
-  className?: string; // @mod ADDITION - caller-owned preview geometry
-  width?: string; // @mod ADDITION
+  className?: string;
+  width?: string;
   height: string;
   id: string;
 }) => {
+// @mod ADDITION END
   const { width = '272px' } = props; // @mod ADDITION
   return (
     <ByondUi

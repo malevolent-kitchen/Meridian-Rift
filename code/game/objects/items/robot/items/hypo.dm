@@ -260,7 +260,6 @@
 
 /* // @mod REMOVAL START - SEE master_files/code/modules/reagents/reagent_containers.dm
 /obj/item/reagent_containers/borghypo/click_alt(mob/living/user)
-
 	change_transfer_amount(user)
 	return CLICK_ACTION_SUCCESS
 */ // @mod REMOVAL END

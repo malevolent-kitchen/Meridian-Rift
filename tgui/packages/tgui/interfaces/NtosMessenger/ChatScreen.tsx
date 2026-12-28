@@ -430,7 +430,7 @@ type ChatMessageProps = {
 const ChatMessage = (props: ChatMessageProps) => {
   /* // @mod REMOVAL START
   const { message, everyone, outgoing, photoPath, timestamp, onPreviewImage } =
-  props
+    props;
   */ // @mod REMOVAL END
   // @mod ADDITION START
   const {

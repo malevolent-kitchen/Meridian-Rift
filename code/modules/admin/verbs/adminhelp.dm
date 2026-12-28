@@ -694,6 +694,9 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 		if("reject")
 			Reject()
 		if("reply")
+			/* // @mod REMOVAL START
+			usr.client.cmd_ahelp_reply(initiator)
+			*/ // @mod REMOVAL END
 			// @mod ADDITION START - ADMIN HANDLE
 			if(handle_issue())
 				usr?.client.cmd_ahelp_reply(initiator)

@@ -6,11 +6,10 @@ import { playCollapseSound, playExpandSound, playSelectSound } from './audio';
 
 */ // @mod REMOVAL END
 // @mod ADDITION START - LOBBY_MENU_REWORK
-import { useCallback, useEffect, useReducer } from 'react'; // @mod WAS - MERIDIAN_UI: import { useEffect, useReducer } from 'react';
-// @mod ADDITION START - MERIDIAN_UI
+// MERIDIAN_UI added useCallback to the previous local import of useEffect and useReducer.
+import { useCallback, useEffect, useReducer } from 'react';
 import type { MeridianBaseThemeId } from 'tgui/constants/theme';
 import type { MeridianLobbyState } from './AphelionLobbyMenu';
-// @mod ADDITION END
 import { AphelionLobbyMenu } from './AphelionLobbyMenu';
 import type { StartupMessage, StartupStatus } from './components/BootTerminal';
 import type { StationTrait } from './components/StationTraitList';
@@ -25,9 +24,13 @@ type StationTrait = {
 };
 */ // @mod REMOVAL END
 
+/* // @mod REMOVAL START - MERIDIAN_UI
+export type ServerState = {
+*/ // @mod REMOVAL END
+// @mod ADDITION START
 export type ServerState = MeridianLobbyState &
   StartupStatus & {
-    // @mod WAS - MERIDIAN_UI: export type ServerState = {
+// @mod ADDITION END
     titleImageUrl: string;
     gamePhase: 'startup' | 'pregame' | 'setting_up' | 'playing' | 'postgame';
     isReady: boolean;
@@ -47,7 +50,7 @@ export type ServerState = MeridianLobbyState &
     stationTraits: StationTrait[];
     hasNewPoll: boolean;
     canPoll: boolean;
-    canSwapServers: boolean;
+    canSwapServers: boolean; // @mod ADDITION
     overflowJob: string | null;
     traitFeedback: string | null;
     transparent: boolean;
@@ -197,7 +200,9 @@ function useFlick(assetKey: string): [() => void, React.ReactNode] {
   return [trigger, element];
 }
 
-// Helper to get an icon URL from the asset map
+*/ // @mod REMOVAL END
+// /** Helper to get an icon URL from the asset map */ // @mod REMOVAL
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK
 function icon(name: string): string | undefined {
   return assetMap[`${name}.png`];
 }
@@ -256,7 +261,9 @@ function SpriteButton({
 
 const scaleCss = (px: number) => `calc(${px}px * var(--lobby-scale, 1))`;
 
-// Wrapper for absolutely-positioned lobby elements that collapse with the menu.
+*/ // @mod REMOVAL END
+// /** Wrapper for absolutely-positioned lobby elements that collapse with the menu. */ // @mod REMOVAL
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK
 function LobbyElement({
   top,
   left,
@@ -276,7 +283,9 @@ function LobbyElement({
   children: React.ReactNode;
   elRef?: React.Ref<HTMLDivElement>;
   style?: React.CSSProperties;
-  // Don't apply collapse animation (e.g. shutter is JS-animated)
+*/ // @mod REMOVAL END
+//   /** Don't apply collapse animation (e.g. shutter is JS-animated) */ // @mod REMOVAL
+/* // @mod REMOVAL START - LOBBY_MENU_REWORK
   noCollapse?: boolean;
 }) {
   const collapseClass =
@@ -745,27 +754,22 @@ export function LobbyMenu() {
     );
   }, [serverState?.transparent]);
 
-  // @mod ADDITION START - MERIDIAN_UI
+  // MERIDIAN_UI lets the lobby update the base theme.
   const setMeridianTheme = useCallback((theme: MeridianBaseThemeId) => {
     dispatch({ type: 'serverUpdate', payload: { meridianTheme: theme } });
     Byond.sendMessage('setMeridianTheme', { theme });
   }, []);
 
-  // @mod ADDITION END
   if (!serverState) {
     return null;
   }
 
-  /* // @mod REMOVAL START - MERIDIAN_UI
-  return <AphelionLobbyMenu serverState={serverState} />;
-  */ // @mod REMOVAL END
-  // @mod ADDITION START - MERIDIAN_UI
+  // Before MERIDIAN_UI this was return <AphelionLobbyMenu serverState={serverState} />;
   return (
     <AphelionLobbyMenu
       onMeridianThemeChange={setMeridianTheme}
       serverState={serverState}
     />
   );
-  // @mod ADDITION END
 }
 // @mod ADDITION END

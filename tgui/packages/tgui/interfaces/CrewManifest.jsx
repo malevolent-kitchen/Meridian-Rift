@@ -11,7 +11,7 @@ const commandJobs = [
   'Research Director',
   'Chief Medical Officer',
   'Quartermaster',
-  'Astraeus Federation Consultant', // @mod WAS - the rep's job title was renamed: 'Nanotrasen Consultant', // NOVA EDIT ADDITION
+  'Astraeus Federation Consultant', // @mod ADDITION - the rep's job title was renamed from 'Nanotrasen Consultant'
 ];
 
 export const CrewManifest = (props) => {
@@ -54,8 +54,7 @@ export const CrewManifest = (props) => {
                     minWidth="40px"
                     width="40px"
                   >
-                    {/* @mod WAS - CREW_MANIFEST: {positions[dept].exceptions.includes(crewMember.rank) && ( */}
-                    {positions[dept]?.exceptions.includes(crewMember.rank) && (
+                    {positions[dept]?.exceptions.includes(crewMember.rank) && ( // @mod WAS - CREW_MANIFEST: {positions[dept].exceptions.includes(crewMember.rank) && (
                       <Tooltip content="No position limit" position="bottom">
                         <Icon className="CrewManifest__Icon" name="infinity" />
                       </Tooltip>

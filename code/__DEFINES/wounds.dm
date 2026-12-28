@@ -49,8 +49,10 @@ GLOBAL_LIST_INIT(wound_severities_chronological, list(
 /// any concentrated burn attack (lasers really). rolls for burning wounds
 #define WOUND_BURN "wound_burn"
 
+// @mod ADDITION START
 // covers all brute-type damage sources, e.g. blunt/slash/pierce
-#define WOUND_BRUTE "wound_brute" // @mod ADDITION
+#define WOUND_BRUTE "wound_brute"
+// @mod ADDITION END
 
 /// Mainly a define used for wound_pregen_data, if a pregen data instance expects this, it will accept any and all wound types, even none at all
 #define WOUND_ALL "wound_all"
@@ -219,7 +221,7 @@ GLOBAL_LIST_INIT(wounding_types_to_series, list(
 		WOUND_SERIES_METAL_BURN_OVERHEAT,
 	),
 	WOUND_PIERCE = list(
-		WOUND_SERIES_FLESH_PUNCTURE_BLEED,
+		WOUND_SERIES_FLESH_PUNCTURE_BLEED, // @mod WAS: WOUND_SERIES_FLESH_PUNCTURE_BLEED
 		WOUND_SERIES_MUSCLE_DAMAGE, // @mod ADDITION - MUSCLE WOUNDS
 		WOUND_SERIES_WIRE_PIERCE_ELECTRICAL_DAMAGE, // @mod ADDITION - SYNTH WOUNDS
 	),
@@ -290,7 +292,7 @@ GLOBAL_LIST_INIT(wounding_types_to_series, list(
 /// Assoc list of biotype -> ideal scar file to be used and grab stuff from.
 GLOBAL_LIST_INIT(biotypes_to_scar_file, list(
 	"[BIO_FLESH]" = FLESH_SCAR_FILE,
-	"[BIO_BONE]" = BONE_SCAR_FILE,
+	"[BIO_BONE]" = BONE_SCAR_FILE, // @mod WAS: "[BIO_BONE]" = BONE_SCAR_FILE
 	"[BIO_METAL]" = METAL_SCAR_FILE // @mod ADDITION - METAL SCARS (used by electrical damage and robotic blunt and burn wounds)
 ))
 

@@ -86,6 +86,10 @@
 	else
 		target_zone = ran_zone()
 	casing.fire_casing(target, firer, params = null, quiet = FALSE, zone_override = target_zone, spread = 0, fired_from = firer)
+	/* // @mod REMOVAL START
+	casing.update_appearance()
+	casing.fade_into_nothing(30 SECONDS)
+	*/ // @mod REMOVAL END
 	// @mod ADDITION START - Caseless ammunition consumes its casing during firing.
 	if(!QDELETED(casing))
 		casing.update_appearance()

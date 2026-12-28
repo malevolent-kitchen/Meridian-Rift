@@ -47,10 +47,11 @@ GLOBAL_LIST_INIT(target_interested_atoms, typecacheof(list(/mob, /obj/machinery/
 
 /datum/bt_node/ai_behavior/acquire_target/update_combat_targets/proc/failed_to_find_anyone(datum/ai_controller/controller, target_key, targeting_strategy, hiding_location_key)
 	// TEMP DISABLED nuke this if performance improves
+	/* // @mod REMOVAL START
 	/*
 	var/aggro_range = controller.blackboard[aggro_range_key] || vision_range
 	// takes the larger between our range() input and our implicit hearers() input (world.view)
-	// aggro_range = max(aggro_range, ROUND_UP(max(getviewsize(world.view)) / 2)) // @mod REMOVAL - This messes up the range of the stillcaps, will be possibly brought upstream as a result.
+	aggro_range = max(aggro_range, ROUND_UP(max(getviewsize(world.view)) / 2))
 	// Alright, here's the interesting bit
 	// We're gonna use this max range to hook into a proximity field so we can just await someone interesting to come along
 	// Rather then trying to check every few seconds
@@ -67,6 +68,29 @@ GLOBAL_LIST_INIT(target_interested_atoms, typecacheof(list(/mob, /obj/machinery/
 	// We're gonna store this field in our blackboard, so we can clear it away if we end up finishing successsfully
 	controller.set_blackboard_key(BB_FIND_TARGETS_FIELD(type), detection_field)
 	*/
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	/*
+	var/aggro_range = controller.blackboard[aggro_range_key] || vision_range
+	// takes the larger between our range() input and our implicit hearers() input (world.view)
+	// aggro_range = max(aggro_range, ROUND_UP(max(getviewsize(world.view)) / 2)) // This breaks stillcap range. Consider changing it upstream.
+	// Alright, here's the interesting bit
+	// We're gonna use this max range to hook into a proximity field so we can just await someone interesting to come along
+	// Rather then trying to check every few seconds
+	var/datum/proximity_monitor/advanced/ai_target_tracking/detection_field = new(
+		controller.pawn,
+		aggro_range,
+		TRUE,
+		src,
+		controller,
+		target_key,
+		targeting_strategy,
+		hiding_location_key,
+	)
+	// We're gonna store this field in our blackboard, so we can clear it away if we end up finishing successsfully
+	controller.set_blackboard_key(BB_FIND_TARGETS_FIELD(type), detection_field)
+	*/
+	// @mod ADDITION END
 	controller.clear_blackboard_key(target_key)
 
 

@@ -39,8 +39,7 @@ export const LOADOUT_CATEGORY_TABS_CLASS =
 export function LoadoutPage(props) {
   const serverData = useServerPrefs();
   const loadout_tabs = serverData?.loadout.loadout_tabs || [];
-  /* @mod WAS: const { data } = useBackend<LoadoutManagerData>(); */
-  const erp_pref = useBackend<LoadoutManagerData>().data.erp_pref;
+  const erp_pref = useBackend<LoadoutManagerData>().data.erp_pref; // @mod ADDITION - Replaces the local const { data } = useBackend<LoadoutManagerData>();
 
   const [searchLoadout, setSearchLoadout] = useState('');
   const [selectedTabName, setSelectedTab] = useState(
@@ -163,7 +162,8 @@ export function LoadoutPage(props) {
             />
           }
         >
-          <Tabs className={LOADOUT_CATEGORY_TABS_CLASS} /* @mod ADDITION */ fluid align="center">
+          {/* @mod WAS: <Tabs fluid align="center"> */}
+          <Tabs className={LOADOUT_CATEGORY_TABS_CLASS} fluid align="center">
             {/* // @mod REMOVAL START - Adds filter before map() - Prefslocked tabs
             {loadout_tabs.map((curTab) => (
             // @mod REMOVAL END */}
@@ -546,14 +546,17 @@ function LoadoutPreviewSection() {
     >
       <Stack vertical fill>
         <Stack.Item grow align="center">
+          {/* @mod REMOVAL START - Drawn character preview
+          <CharacterPreview height="100%" id={data.character_preview_view} />
+          @mod REMOVAL END */}
+          {/* @mod ADDITION START */}
           <CharacterPreview
             height="100%"
             width="240px"
-            // id={data.character_preview_view} // @mod REMOVAL - Drawn character preview
-            motif="mirror" // @mod ADDITION - Preview frames: the loadout's mirror
-            lightKey // @mod ADDITION - Preview lights: the switch is a key on the mirror's glass
+            motif="mirror" // Preview frames: the loadout's mirror
+            lightKey // Preview lights: the switch is a key on the mirror's glass
           />{' '}
-          {/* @mod WAS: <CharacterPreview height="100%" id={data.character_preview_view} /> */}
+          {/* @mod ADDITION END */}
         </Stack.Item>
         <Stack.Divider />
         <Stack.Item align="center">

@@ -645,7 +645,7 @@ GLOBAL_VAR(station_nuke_source)
 	/* // @mod REMOVAL START
 	sound_to_playing_players('sound/announcer/alarm/nuke_alarm.ogg', 70)
 	*/ // @mod REMOVAL END
-	// @mod ADDITION START - the two calls below ran unconditionally.
+	// @mod ADDITION START - Play both sounds only when the detonation has a lead-in.
 	if(detonation_lead_in)
 		sound_to_playing_players('sound/announcer/alarm/nuke_alarm.ogg', 70)
 		sound_to_playing_players('modular_nova/modules/alerts/sound/misc/delta_countdown.ogg')

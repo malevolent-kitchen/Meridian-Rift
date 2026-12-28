@@ -225,7 +225,7 @@
 			return TRUE // Update UI
 
 		if("select_lipstick_color")
-			var/list/their_loadout = manager.get_current_loadout() // @mod WAS - Multiple loadout presets: var/list/their_loadout = manager.preferences.read_preference(/datum/preference/loadout) // after sleep: sanity check
+			var/list/their_loadout = manager.get_current_loadout() // @mod WAS - Multiple loadout presets: var/list/their_loadout = manager.preferences.read_preference(/datum/preference/loadout)
 			var/old_color = their_loadout?[item_path]?[INFO_GREYSCALE] || /obj/item/lipstick::lipstick_color
 			var/chosen = tgui_color_picker(user, "Pick a lipstick color.", "Pick a color", old_color)
 			their_loadout = manager.get_current_loadout() // @mod WAS - Multiple loadout presets: their_loadout = manager.preferences.read_preference(/datum/preference/loadout) // after sleep: sanity check

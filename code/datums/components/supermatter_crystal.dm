@@ -88,10 +88,18 @@
 		murder = user.friendly_verb_continuous
 	else
 		murder = user.attack_verb_continuous
+	/* // @mod REMOVAL START
 	dust_mob(source, user, \
-	!CONFIG_GET(flag/disable_sm_dusting) ? span_danger("[user] unwisely [murder] [atom_source], and [user.p_their()] body burns brilliantly before flashing into ash!") : span_danger("[user] unwisely [murder] [atom_source], and [user.p_their()] body burns brilliantly before the blast hurls [user.p_them()] away!"), // @mod WAS: span_danger("[user] unwisely [murder] [atom_source], and [user.p_their()] body burns brilliantly before flashing into ash!"),
-	!CONFIG_GET(flag/disable_sm_dusting) ? span_userdanger("You unwisely touch [atom_source], and your vision glows brightly as your body crumbles to dust. Oops.") : span_userdanger("You unwisely touch [atom_source], and your vision glows white-hot before the blast hurls you away. Oops."), // @mod WAS: span_userdanger("You unwisely touch [atom_source], and your vision glows brightly as your body crumbles to dust. Oops."),
+	span_danger("[user] unwisely [murder] [atom_source], and [user.p_their()] body burns brilliantly before flashing into ash!"), \
+	span_userdanger("You unwisely touch [atom_source], and your vision glows brightly as your body crumbles to dust. Oops."), \
 	"simple animal attack")
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Use the blast messages when supermatter dusting is disabled.
+	dust_mob(source, user, \
+	!CONFIG_GET(flag/disable_sm_dusting) ? span_danger("[user] unwisely [murder] [atom_source], and [user.p_their()] body burns brilliantly before flashing into ash!") : span_danger("[user] unwisely [murder] [atom_source], and [user.p_their()] body burns brilliantly before the blast hurls [user.p_them()] away!"),
+	!CONFIG_GET(flag/disable_sm_dusting) ? span_userdanger("You unwisely touch [atom_source], and your vision glows brightly as your body crumbles to dust. Oops.") : span_userdanger("You unwisely touch [atom_source], and your vision glows white-hot before the blast hurls you away. Oops."),
+	"simple animal attack")
+	// @mod ADDITION END
 
 /datum/component/supermatter_crystal/proc/hulk_hit(datum/source, mob/user)
 	SIGNAL_HANDLER

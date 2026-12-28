@@ -395,7 +395,7 @@ There are several things that need to be remembered:
 		if(bodyshape & BODYSHAPE_HIDE_SHOES)
 			return // We just don't want shoes that float if we're not displaying legs (useful for taurs, for now)
 		// @mod ADDITION END
-		var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = vox_icon_file ? (bodyshape & ~BODYSHAPE_DIGITIGRADE) : bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS - Preserve fitted Vox footwear: var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
+		var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = vox_icon_file ? (bodyshape & ~BODYSHAPE_DIGITIGRADE) : bodyshape, override_file = mutant_override ? icon_file : null) // Nova used var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape, override_file = mutant_override ? icon_file : null) // @mod WAS - Preserve fitted Vox footwear: var/mutable_appearance/shoes_overlay = shoes.build_worn_icon(default_layer = SHOES_LAYER, default_icon_file = icon_file, bodyshape = bodyshape)
 
 		var/feature_y_offset = 0
 		for (var/body_zone in GLOB.leg_zones)
@@ -708,6 +708,21 @@ There are several things that need to be remembered:
 		if((bodyshapes_with_variations & BODYSHAPE_CERULEAN) || (supports_variations_flags & (CERULEAN_MASKING)))
 			return generate_cerulean_icons(base_icon, key, greyscale_colors, bodyshape)
 	if((bodyshape & BODYSHAPE_DIGITIGRADE) && (supports_variations_flags & CLOTHING_DIGITIGRADE_MASK) && !(supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION)) // @mod WAS: if((bodyshape & BODYSHAPE_DIGITIGRADE) && (supports_variations_flags & CLOTHING_DIGITIGRADE_MASK))
+		/* // @mod REMOVAL START - BIG_LEGS
+		if(isnull(greyscale_colors) || length(SSgreyscale.ParseColorString(greyscale_colors)) > 1)
+			greyscale_colors = get_general_color(base_icon)
+
+		var/index = "[key]-[type]-[greyscale_colors]"
+		var/static/list/digitigrade_clothing_cache = list()
+		var/icon/resulting_icon = digitigrade_clothing_cache[index]
+		if(!resulting_icon)
+			resulting_icon = generate_digitigrade_icons(base_icon, greyscale_colors)
+			if(!resulting_icon)
+				stack_trace("[type] is set to generate a masked digitigrade icon, but generate_digitigrade_icons was not implemented (or error'd).")
+				return base_icon
+			digitigrade_clothing_cache[index] = fcopy_rsc(resulting_icon)
+
+		*/ // @mod REMOVAL END
 		// @mod ADDITION START - BIG_LEGS
 		var/static/list/digitigrade_clothing_cache = list()
 		// Different runtime sprites can stringify to the same key.
@@ -717,23 +732,11 @@ There are several things that need to be remembered:
 			var/icon/cached = digitigrade_clothing_cache[index]
 			if(cached)
 				return icon(cached)
-		// @mod ADDITION END
+		// Nova keyed the cache and generated the mask with used_greyscale.
 		var/used_greyscale = greyscale_colors
 		if(isnull(used_greyscale) || length(SSgreyscale.ParseColorString(used_greyscale)) > 1)
 			used_greyscale = get_general_color(base_icon)
 
-		/* // @mod REMOVAL START - BIG_LEGS
-		var/index = "[key]-[type]-[used_greyscale]"
-		var/static/list/digitigrade_clothing_cache = list()
-		var/icon/resulting_icon = digitigrade_clothing_cache[index]
-		if(!resulting_icon)
-			resulting_icon = generate_digitigrade_icons(base_icon, used_greyscale)
-			if(!resulting_icon)
-				stack_trace("[type] is set to generate a masked digitigrade icon, but generate_digitigrade_icons was not implemented (or error'd).")
-				return base_icon
-			digitigrade_clothing_cache[index] = fcopy_rsc(resulting_icon)
-		*/ // @mod REMOVAL END
-		// @mod ADDITION START - BIG_LEGS
 		var/icon/resulting_icon = generate_digitigrade_icons(base_icon, used_greyscale)
 		if(!resulting_icon)
 			stack_trace("[type] is set to generate a masked digitigrade icon, but generate_digitigrade_icons was not implemented (or error'd).")
@@ -1029,7 +1032,7 @@ There are several things that need to be remembered:
 	// @mod ADDITION END - Bras
 	if(undershirt && !(underwear_visibility & UNDERWEAR_HIDE_SHIRT)) // @mod WAS: if(undershirt)
 		var/datum/sprite_accessory/clothing/undershirt/shirt_accessory = SSaccessories.undershirt_list[undershirt]
-		var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(undershirt_color, body_type, bodyshape, src) // @mod WAS: var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(undershirt_color, body_type, bodyshape) // NOVA EDIT CHANGE - ORIGINAL: var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(null, body_type, bodyshape)
+		var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(undershirt_color, body_type, bodyshape, src) // Nova used var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(undershirt_color, body_type, bodyshape) // @mod WAS: var/mutable_appearance/shirt_overlay = shirt_accessory?.make_appearance(null, body_type, bodyshape)
 		if(shirt_overlay)
 			. += shirt_overlay
 

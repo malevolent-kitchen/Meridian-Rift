@@ -232,24 +232,24 @@
 			if(iscarbon(owner))
 				var/mob/living/carbon/carbon_owner = owner
 				carbon_owner.vomit() // Vomiting clears toxloss - consider this a blessing
+	// @mod ADDITION END
 
 	// Over 81, we will gain constant toxloss
-	if(drunk_value >= 83.4) // Previous local line - Alcohol impairment curve smoothing: if(drunk_value >= 81)
+	if(drunk_value >= 83.4) // @mod WAS - Alcohol impairment curve smoothing: if(drunk_value >= 81)
 		owner.adjust_tox_loss(1)
 		if(!IS_UNCONSCIOUS_OR_CRIT(owner) && prob(5))
 			to_chat(owner, span_warning("Maybe you should lie down for a bit..."))
 
 	// Over 91, we gain even more toxloss, brain damage, and have a chance of dropping into a long sleep
-	if(drunk_value >= 93.4) // Previous local line - Alcohol impairment curve smoothing: if(drunk_value >= 91)
+	if(drunk_value >= 93.4) // @mod WAS - Alcohol impairment curve smoothing: if(drunk_value >= 91)
 		owner.adjust_tox_loss(1)
 		owner.adjust_organ_loss(ORGAN_SLOT_BRAIN, 0.4)
 		if(!IS_UNCONSCIOUS_OR_CRIT(owner))
 			attempt_to_blackout()
 
 	// And finally, over 100 - let's be honest, you shouldn't be alive by now.
-	if(drunk_value >= 103.4) // Previous local line - Alcohol impairment curve smoothing: if(drunk_value >= 101)
+	if(drunk_value >= 103.4) // @mod WAS - Alcohol impairment curve smoothing: if(drunk_value >= 101)
 		owner.adjust_tox_loss(2)
-	// @mod ADDITION END
 
 /datum/status_effect/inebriated/drunk/proc/attempt_to_blackout()
 	/* // @mod REMOVAL START - Blackout drunk begone

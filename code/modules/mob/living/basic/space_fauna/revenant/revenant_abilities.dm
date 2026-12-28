@@ -366,8 +366,13 @@
 		if(iscarbon(mob))
 			if(ishuman(mob))
 				var/mob/living/carbon/human/H = mob
-				if(H.dna && H.dna.species && !HAS_TRAIT(H, TRAIT_VIRUSIMMUNE)) // @mod ADDITION - No more funny purple hair
+				/* // @mod REMOVAL START
+				H.set_haircolor("#1d2953", override = TRUE) //will be reset when blight is cured
+				*/ // @mod REMOVAL END
+				// @mod ADDITION START - No more funny purple hair
+				if(H.dna && H.dna.species && !HAS_TRAIT(H, TRAIT_VIRUSIMMUNE))
 					H.set_haircolor("#1d2953", override = TRUE) //will be reset when blight is cured
+				// @mod ADDITION END
 				var/blightfound = FALSE
 				for(var/datum/disease/revblight/blight in H.diseases)
 					blightfound = TRUE

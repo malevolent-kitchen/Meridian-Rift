@@ -114,8 +114,8 @@ function CharacterControls(props: CharacterControlsProps) {
           tooltip="Edit Food Preferences"
           tooltipPosition="top"
         />
-        {/* @mod ADDITION END */}
       </Stack.Item>
+      {/* @mod ADDITION END */}
       <Stack.Item>
         <Button
           onClick={props.handleDeleteCharacter}
@@ -682,9 +682,8 @@ export function MainPage(props: MainPageProps) {
               <CharacterControls
                 gender={data.character_preferences.misc.gender}
                 handleOpenSpecies={props.openSpecies}
-                handleRotate={(value) => {
-                  // @mod WAS: handleRotate={() => {
-                  turn(value); // @mod WAS - Drawn character preview: act('rotate', { backwards: value }); // NOVA EDIT CHANGE - Original: act('rotate');
+                handleRotate={(value) => { // @mod WAS: handleRotate={() => {
+                  turn(value); // @mod WAS - Drawn character preview (Nova previously passed the rotation direction to act): act('rotate');
                 }}
                 setGender={createSetPreference(act, 'gender')}
                 /* // @mod REMOVAL START - Gender for every species, the game applies it whatever the species' sexes
@@ -728,6 +727,7 @@ export function MainPage(props: MainPageProps) {
                 }
               />
             </Stack.Item>
+            {/* @mod ADDITION END */}
             {/* @mod ADDITION START - Background Selection */}
             <Stack.Item position="relative">
               <SideDropdown
@@ -742,7 +742,6 @@ export function MainPage(props: MainPageProps) {
               />
             </Stack.Item>
             {/* @mod ADDITION END - Background Selection */}
-            {/* @mod ADDITION END */}
             <Stack.Item position="relative">
               <NameInput
                 name={data.character_preferences.names[data.name_to_use]}
@@ -764,7 +763,7 @@ export function MainPage(props: MainPageProps) {
           </Stack>
         </Stack.Item>
 
-        {/* @mod ADDITION - MERIDIAN_UI casing hook */}
+        {/* @mod WAS - MERIDIAN_UI casing hook: <Stack.Item> */}
         <Stack.Item className="PreferencesMenu__appearanceRail">
           <Stack fill vertical wrap>
             {mainFeatures.map(([clothingKey, clothing]) => {
@@ -794,12 +793,11 @@ export function MainPage(props: MainPageProps) {
           </Stack>
         </Stack.Item>
 
-        {/* @mod WAS - Swappable pref menus: <Stack.Item grow basis={0}> */}
-        {/* @mod WAS - MERIDIAN_UI opaque reading surface: <Stack.Item grow basis={0} ml="4px"> */}
+        {/* @mod WAS - Swappable pref menus - MERIDIAN_UI opaque reading surface (previously ml="4px"): <Stack.Item grow basis={0}> */}
         <Stack.Item grow basis={0} ml="4px" className="PreferencesMenu__settings">
           <Stack vertical fill>
             {/* // @mod REMOVAL START
-             <PreferenceList
+            <PreferenceList
               randomizations={getRandomization(
                 contextualPreferences,
                 serverData,
@@ -852,9 +850,9 @@ export function MainPage(props: MainPageProps) {
             )}
             </Stack>
             {prefPageContents}
+            {/* @mod ADDITION END - Swappable pref menus */}
           </Stack>
         </Stack.Item>
-        {/* @mod ADDITION END - Swappable pref menus */}
       </Stack>
     </>
   );

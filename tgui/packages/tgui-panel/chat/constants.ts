@@ -67,7 +67,7 @@ export const MESSAGE_TYPES: MessageType[] = [
     type: MESSAGE_TYPE_LOCALCHAT,
     name: 'Local',
     description: 'In-character local messages (say, emote, etc)',
-    selector: '.say, .emote, .looc',
+    selector: '.say, .emote, .looc', // @mod WAS: selector: '.say, .emote',
   },
   {
     type: MESSAGE_TYPE_RADIO,
@@ -106,7 +106,7 @@ export const MESSAGE_TYPES: MessageType[] = [
     type: MESSAGE_TYPE_OOC,
     name: 'OOC',
     description: 'The bluewall of global OOC messages',
-    selector: '.ooc, .adminooc, .adminobserverooc, .oocplain, .looc, .rlooc',
+    selector: '.ooc, .adminooc, .adminobserverooc, .oocplain, .looc, .rlooc', // @mod WAS: selector: '.ooc, .adminooc, .adminobserverooc, .oocplain',
   },
   {
     type: MESSAGE_TYPE_ADMINPM,
@@ -118,15 +118,22 @@ export const MESSAGE_TYPES: MessageType[] = [
     type: MESSAGE_TYPE_COMBAT,
     name: 'Combat Log',
     description: 'Urist McTraitor has stabbed you with a knife!',
+    /* // @mod REMOVAL START - The restyled attack lines count as combat
+    selector: '.danger',
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     selector:
-      '.danger, .attack_self, .attack_self_major, .attack_other, .attack_blocked, .attack_blocked_major', // @mod WAS - The restyled attack lines count as combat: selector: '.danger',
+      '.danger, .attack_self, .attack_self_major, .attack_other, .attack_blocked, .attack_blocked_major',
+    // @mod ADDITION END
   },
-  { // @mod ADDITION START
+  // @mod ADDITION START
+  {
     type: MESSAGE_TYPE_SUBTLE,
     name: 'Subtle',
     description: 'Subtle and Subtler actions.',
     selector: '.subtle, .subtler',
-  }, // @mod ADDITION END
+  },
+  // @mod ADDITION END
   {
     type: MESSAGE_TYPE_UNKNOWN,
     name: 'Unsorted',
@@ -172,10 +179,12 @@ export const MESSAGE_TYPES: MessageType[] = [
     description: 'DEBUG: SSPlanets subsystem Recover().',
     admin: true,
   },
-  { // @mod ADDITION START
+  // @mod ADDITION START
+  {
     type: MESSAGE_TYPE_MENTOR,
     name: 'Mentor Log',
     description: 'Mentor PMs and other mentor things.',
     selector: '.mentor, .mentornotice',
-  }, // @mod ADDITION END
+  },
+  // @mod ADDITION END
 ];

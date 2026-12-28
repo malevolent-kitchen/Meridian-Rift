@@ -17,14 +17,25 @@
 /datum/sprite_accessory/clothing/proc/get_icon_state(physique, bodyshape)
 	return icon_state
 
+/* // @mod REMOVAL START
 /**
  * Generate an appearance from this clothing datum
  *
  * * color - if this is NOT a statically colored clothing article and NOT gags, uses this color.
  * * physique - physique of the wearer (male or female)
  * * bodyshape - bodyshape of the wearer (humanoid, digitigrade, etc)
- * * wearer - optional owner for emissive blockers, whose fitness limbs the garment is fitted to. // @mod ADDITION
  */
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+/**
+ * Generate an appearance from this clothing datum
+ *
+ * * color - if this is NOT a statically colored clothing article and NOT gags, uses this color.
+ * * physique - physique of the wearer (male or female)
+ * * bodyshape - bodyshape of the wearer (humanoid, digitigrade, etc)
+ * * wearer - optional owner for emissive blockers, whose fitness limbs the garment is fitted to.
+ */
+// @mod ADDITION END
 /datum/sprite_accessory/clothing/proc/make_appearance(color = COLOR_WHITE, physique = MALE, bodyshape = BODYSHAPE_HUMANOID, atom/wearer) // @mod WAS - Underwear emissive blockers: /datum/sprite_accessory/clothing/proc/make_appearance(color = COLOR_WHITE, physique = MALE, bodyshape = BODYSHAPE_HUMANOID)
 	var/static/list/cached_icons = list()
 	var/use_female = physique == FEMALE && female_sprite_flags

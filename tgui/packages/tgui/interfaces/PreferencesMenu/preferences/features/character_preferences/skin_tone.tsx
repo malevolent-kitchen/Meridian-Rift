@@ -23,7 +23,7 @@ function sortHexValues(array: [string, HexValue][]) {
 }
 
 export const skin_tone: Feature<string, string, SkinToneServerData> = {
-  name: 'Skin Tone Selection', // @mod WAS:  name: 'Skin tone'
+  name: 'Skin Tone Selection', // @mod WAS: name: 'Skin tone',
   component: (props: FeatureValueProps<string, string, SkinToneServerData>) => {
     const { handleSetValue, serverData } = props;
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'; // @mod WAS: import { useState, useMemo } from 'react'; // NOVA EDIT CHANGE - ORIGINAL: import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react'; // @mod WAS - Nova previously imported useState and useMemo: import { useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import { Dropdown, Stack } from 'tgui-core/components'; // @mod WAS: import { Button, Stack } from 'tgui-core/components';
 import { exhaustiveCheck } from 'tgui-core/exhaustive';
@@ -118,9 +118,7 @@ export function CharacterPreferenceWindow(props: {
   onSpeciesPageShown?: (shown: boolean) => void;
 }) {
   const { act, data } = useBackend<PreferencesMenuData>();
-  /* // @mod REMOVAL START - MERIDIAN_UI
-  const [augmentsTab, setAugmentsTab] = useState<AugmentsTab | null>(null);
-  */ // @mod REMOVAL END
+  // MERIDIAN_UI moved the local augmentsTab state out of this window.
   const [currentPage, setCurrentPageRaw] = useState(Page.Main);
   // The character preview every tab shows: asked for once the window opens, then sent
   // whenever the character changes, unless the window already holds it.
@@ -170,7 +168,7 @@ export function CharacterPreferenceWindow(props: {
         <LimbsPage
           onTabChange={(tab) => {
             props.onAugmentsTabChange?.(tab);
-            // setAugmentsTab(tab); // @mod REMOVAL - MERIDIAN_UI
+            // MERIDIAN_UI replaced the local setAugmentsTab(tab) call.
           }}
         />
       );

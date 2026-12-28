@@ -327,8 +327,8 @@
 		new_limb_owner.bodyparts = sort_list(new_limb_owner.bodyparts, GLOBAL_PROC_REF(cmp_bodypart_by_body_part_asc))
 		new_limb_owner.updatehealth()
 		/* // @mod REMOVAL START - Honor the existing species-change render batch.
-		//new_limb_owner.update_body() // updates lips + hair + eyes
-		//new_limb_owner.update_damage_overlays()
+		new_limb_owner.update_body() // updates lips + hair + eyes
+		new_limb_owner.update_damage_overlays()
 		*/ // @mod REMOVAL END
 		// @mod ADDITION START - Honor the existing species-change render batch, and refresh clothes after a leg replacement.
 		if(!(new_limb_owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))
@@ -382,8 +382,8 @@
 
 	new_head_owner.updatehealth()
 	/* // @mod REMOVAL START - Honor the existing species-change render batch.
-	//new_head_owner.update_body() // updates lips + hair + eyes
-	//new_head_owner.update_damage_overlays()
+	new_head_owner.update_body() // updates lips + hair + eyes
+	new_head_owner.update_damage_overlays()
 	*/ // @mod REMOVAL END
 	// @mod ADDITION START - Honor the existing species-change render batch.
 	if(!(new_head_owner.living_flags & STOP_OVERLAY_UPDATE_BODY_PARTS))

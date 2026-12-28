@@ -79,7 +79,8 @@
 			// @mod ADDITION START - disable record purging/expunging to stop people messing around with the AI effortlessly
 			balloon_alert(usr, "access denied!")
 			return TRUE
-			/*
+			// @mod ADDITION END
+			/* // @mod REMOVAL START
 			if(!is_station_level(z))
 				balloon_alert(user, "out of range!")
 				return TRUE
@@ -99,8 +100,7 @@
 				balloon_alert(user, "interrupted!")
 
 			return TRUE
-			*/
-			// @mod ADDITION END
+			*/ // @mod REMOVAL END
 
 		if("view_record")
 			if(!target)

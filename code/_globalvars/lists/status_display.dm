@@ -18,9 +18,9 @@ GLOBAL_LIST_INIT(status_display_approved_pictures, list(
 	"gammaalert",
 	"epsilonalert",
 	"federalalert",
-	// @mod ADDITION END
 	"redalert",
 	"deltaalert",
+	// @mod ADDITION END
 	"radiation",
 	"currentalert", //For automatic set of status display on current level
 ))

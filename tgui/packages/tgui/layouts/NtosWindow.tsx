@@ -85,8 +85,7 @@ export const NtosWindow = (props: ComponentProps<typeof Window>) => { // @mod WA
               {PC_stationtime}
             </Box>
             <Box inline italic mr={2} opacity={0.33}>
-              {(PC_device_theme === 'syndicate' && 'Syndix') || 'MeridianOS'}{' '}
-              {/* @mod WAS - MERIDIAN_UI: NtOS */}
+              {(PC_device_theme === 'syndicate' && 'Syndix') || 'MeridianOS'}{' '}{/* @mod WAS - MERIDIAN_UI: {(PC_device_theme === 'syndicate' && 'Syndix') || 'NtOS'} */}
               {!!PC_lowpower_mode && ' - RUNNING ON LOW POWER MODE'}
             </Box>
           </div>

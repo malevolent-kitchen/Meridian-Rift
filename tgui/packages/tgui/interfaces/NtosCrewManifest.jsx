@@ -8,7 +8,8 @@ export const NtosCrewManifest = (props) => {
   const { act, data } = useBackend();
   const { manifest = {} } = data;
   return (
-    <NtosWindow width={500} /* @mod WAS - ALTERNATIVE_JOB_TITLES: width={400} */ height={480}>
+    // @mod WAS - ALTERNATIVE_JOB_TITLES: <NtosWindow width={400} height={480}>
+    <NtosWindow width={500} height={480}>
       <NtosWindow.Content scrollable>
         <Section
           title="Crew Manifest"
@@ -26,11 +27,11 @@ export const NtosCrewManifest = (props) => {
                 {entries.map((entry) => (
                   <Table.Row key={entry.name} className="candystripe">
                     <Table.Cell bold>{entry.name}</Table.Cell>
+                    {/* @mod REMOVAL START - ALTERNATIVE_JOB_TITLES
+                    <Table.Cell>({entry.rank})</Table.Cell>
+                    @mod REMOVAL END */}
+                    {/* @mod ADDITION START */}
                     <Table.Cell>
-                      {/* // @mod REMOVAL START - ALTERNATIVE_JOB_TITLES
-                      ({entry.rank})
-                      // @mod REMOVAL END */}
-                      {/* @mod ADDITION START - ALTERNATIVE_JOB_TITLES */}
                       {entry.rank === entry.trim ? (
                         entry.rank
                       ) : (
@@ -38,8 +39,8 @@ export const NtosCrewManifest = (props) => {
                           {entry.rank} ({entry.trim})
                         </>
                       )}
-                      {/* @mod ADDITION END */}
                     </Table.Cell>
+                    {/* @mod ADDITION END */}
                   </Table.Row>
                 ))}
               </Table>

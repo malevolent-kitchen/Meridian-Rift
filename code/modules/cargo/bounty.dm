@@ -128,32 +128,9 @@ GLOBAL_LIST_EMPTY(shared_crew_bounties)
 				chosen_type = pick(subtypesof(/datum/bounty/item/atmospherics))
 			if(CIV_JOB_BITRUN)
 				chosen_type = pick(subtypesof(/datum/bounty/item/bitrunning))
-			// @mod ADDITION START - GHOST BOUNTIES #5738
-			if(CIV_JOB_VIRO)
-				return pick(subtypesof(/datum/bounty/virus))
-			if(DS2_JOB_ENFORCER)
-				chosen_type = pick(subtypesof(/datum/bounty/item/ds2))
-			if(DS2_JOB_ENGINEER)
-				chosen_type = pick(subtypesof(/datum/bounty/item/ds2_engie) + subtypesof(/datum/bounty/item/ds2))
-			if(DS2_JOB_SERVICE)
-				chosen_type = pick(subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/shared_botany) + subtypesof(/datum/bounty/item/ds2))
-			if(DS2_JOB_MECHANICAL)
-				chosen_type = pick(subtypesof(/datum/bounty/item/mech) + subtypesof(/datum/bounty/item/ds2))
-			if(DS2_JOB_COMMAND)
-				chosen_type = pick(subtypesof(/datum/bounty/item/ds2) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/ds2))
-			if(DYNE_JOB_MINING)
-				chosen_type = pick(subtypesof(/datum/bounty/item/mining) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
-			if(DYNE_JOB_SCIENCE)
-				chosen_type = pick(subtypesof(/datum/bounty/item/interdyne_med) + subtypesof(/datum/bounty/item/interdyne_slime) + subtypesof(/datum/bounty/interdyne_pill/simple_pill) + subtypesof(/datum/bounty/interdyne_reagent/chemical_simple) + subtypesof(/datum/bounty/interdyne_reagent/chemical_complex) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
-			if(DYNE_JOB_COMMAND)
-				chosen_type = pick(subtypesof(/datum/bounty/item/interdyne_med) + subtypesof(/datum/bounty/item/interdyne_slime) + subtypesof(/datum/bounty/interdyne_pill/simple_pill) + subtypesof(/datum/bounty/interdyne_reagent/chemical_simple) + subtypesof(/datum/bounty/interdyne_reagent/chemical_complex) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef) + subtypesof(/datum/bounty/item/mining))
-			if(TARKON_JOB_CREW)
-				chosen_type = pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
-			if(TARKON_JOB_COMMAND)
-				chosen_type = pick(subtypesof(/datum/bounty/item/tarkon) + subtypesof(/datum/bounty/item/shared_chef) + subtypesof(/datum/bounty/reagent/shared_chef))
-			// @mod ADDITION END - #5738
 		*/ // @mod REMOVAL END
 		// @mod ADDITION START - Share the ID trim selector.
+		// The shared selector also handles virology and the ghost role bounties from #5738.
 		chosen_type = job_bounty_type(bounty_num)
 		// @mod ADDITION END
 		bounty_ref = new chosen_type

@@ -48,6 +48,9 @@
 /datum/mutation/chameleon/proc/on_move(atom/movable/source, atom/old_loc, move_dir, forced, list/atom/old_locs)
 	SIGNAL_HANDLER
 
+	/* // @mod REMOVAL START
+	owner.alpha = CHAMELEON_MUTATION_DEFAULT_TRANSPARENCY
+	*/ // @mod REMOVAL END
 	// @mod ADDITION START
 	if(HAS_TRAIT(owner, TRAIT_CHAMELEON_SKIN))
 		owner.alpha = CHAMELEON_MUTATION_DEFAULT_TRANSPARENCY
@@ -70,6 +73,9 @@
 	if(!proximity) //stops tk from breaking chameleon
 		return
 
+	/* // @mod REMOVAL START
+	owner.alpha = CHAMELEON_MUTATION_DEFAULT_TRANSPARENCY
+	*/ // @mod REMOVAL END
 	// @mod ADDITION START
 	if(HAS_TRAIT(owner, TRAIT_CHAMELEON_SKIN))
 		owner.alpha = CHAMELEON_MUTATION_DEFAULT_TRANSPARENCY

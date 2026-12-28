@@ -182,8 +182,7 @@ export function bresenhamLine(
   const dy = Math.abs(y1 - y0);
   const sy = Math.sign(y1 - y0);
   let error = dx - dy;
-  // @mod WAS: do {
-  while (true) {
+  while (true) { // @mod WAS: do {
     plot(x0, y0);
     if (x0 === x1 && y0 === y1) break; // @mod ADDITION
     const e2 = 2 * error;

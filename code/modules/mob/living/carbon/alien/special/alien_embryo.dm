@@ -136,8 +136,10 @@
 
 	if(gib_on_success)
 		new_xeno.visible_message(span_danger("[new_xeno] bursts out of [owner] in a shower of gore!"), span_userdanger("You exit [owner], your previous host."), span_hear("You hear organic matter ripping and tearing!"))
-		//owner.investigate_log("has been gibbed by an alien larva.", INVESTIGATE_DEATHS) // @mod REMOVAL - ALIEN QOL - don't ever gib host.
-		//owner.gib(DROP_ORGANS|DROP_BODYPARTS)
+		/* // @mod REMOVAL START - ALIEN QOL - don't ever gib host.
+		owner.investigate_log("has been gibbed by an alien larva.", INVESTIGATE_DEATHS)
+		owner.gib(DROP_ORGANS|DROP_BODYPARTS)
+		*/ // @mod REMOVAL END
 		// @mod ADDITION START - ALIEN QOL - You aren't getting gibbed but you aren't going to be having fun
 		owner.apply_damage(150, BRUTE, BODY_ZONE_CHEST, wound_bonus = 30, sharpness = SHARP_POINTY)
 		owner.spawn_gibs()
@@ -149,7 +151,7 @@
 		owner.log_message("had an alien larva within them escape (without being gibbed).", LOG_ATTACK, log_globally = FALSE)
 		owner.adjust_brute_loss(40)
 		owner.cut_overlay(overlay)
-	owner.investigate_log("has been gibbed by an alien larva.", INVESTIGATE_DEATHS)
+	owner.investigate_log("has been gibbed by an alien larva.", INVESTIGATE_DEATHS) // @mod ADDITION - ALIEN QOL
 	qdel(src)
 
 

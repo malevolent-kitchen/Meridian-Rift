@@ -648,8 +648,10 @@ GLOBAL_VAR_INIT(cops_arrived, FALSE)
 				else if(syndicate)
 					data["canMakeAnnouncement"] = TRUE
 
-				if (authenticated_as_ai_or_captain(user)) // @mod WAS - Allows AI to report to CC in the event of there being no command alive/to begin with: if (authenticated_as_non_silicon_captain(user))
+				// @mod ADDITION START - Allow AI reports to Central Command when no command staff are available
+				if (authenticated_as_ai_or_captain(user))
 					data["canMessageAssociates"] = TRUE
+				// @mod ADDITION END
 
 				if (SSshuttle.emergency.mode != SHUTTLE_IDLE && SSshuttle.emergency.mode != SHUTTLE_RECALL)
 					data["shuttleCalled"] = TRUE

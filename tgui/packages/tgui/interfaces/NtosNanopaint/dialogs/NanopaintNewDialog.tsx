@@ -19,8 +19,7 @@ type NanopaintNewDialogProps = {
 
 export const NanopaintNewDialog = (props: NanopaintNewDialogProps) => {
   const { minSize, maxSize, templateSizes } = props;
-  // a canvas size by default, so a new drawing can reach Art Galaxy.
-  const [width, setWidth] = useState(24); // @mod WAS: const [width, setWidth] = useState(32);
+  const [width, setWidth] = useState(24); // @mod WAS - a canvas size by default, so a new drawing can reach Art Galaxy: const [width, setWidth] = useState(32);
   const [height, setHeight] = useState(24); // @mod WAS: const [height, setHeight] = useState(32);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   return (

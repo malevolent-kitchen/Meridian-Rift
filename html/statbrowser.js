@@ -76,7 +76,7 @@ function createStatusTab(name) {
   button.textContent = name;
   button.className = 'button';
   //ORDERING ALPHABETICALLY
-  button.style.order = { Status: 1, MC: 2, Favourites: 3 }[name] || name.charCodeAt(0); // @mod WAS:  button.style.order = { Status: 1, MC: 2 }[name] || name.charCodeAt(0);
+  button.style.order = { Status: 1, MC: 2, Favourites: 3 }[name] || name.charCodeAt(0); // @mod WAS: button.style.order = { Status: 1, MC: 2 }[name] || name.charCodeAt(0);
   //END ORDERING
   menu.appendChild(button);
   SendTabToByond(name);

@@ -782,17 +782,16 @@
 	if(length(objectives))
 		var/count = 1
 		for(var/datum/objective/objective as anything in objectives)
-			// @mod ADDITION START - No greentext
-			/*
+			/* // @mod REMOVAL START - No greentext
 			if(!objective.check_completion())
 				succeeded = FALSE
 			parts += "<b>Objective #[count]</b>: [objective.explanation_text] [objective.get_roundend_success_suffix()]"
-			*/
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START - No greentext
 			parts += "<b>Objective #[count]</b>: [objective.explanation_text]"
 			// @mod ADDITION END - No greentext
 			count++
-	// @mod ADDITION START - No greentext
-	/*
+	/* // @mod REMOVAL START - No greentext
 	if(feast_of_owls)
 		parts += span_greentext("Ascension Forsaken")
 	if(ascended)
@@ -803,8 +802,7 @@
 			parts += span_greentext("The heretic was successful, but did not ascend!")
 		else
 			parts += span_redtext("The heretic has failed.")
-	*/
-	// @mod ADDITION END - No greentext
+	*/ // @mod REMOVAL END - No greentext
 
 	parts += "<b>Knowledge Researched:</b> "
 

@@ -36,19 +36,21 @@
 	json_config = 'code/datums/greyscale/json_configs/sombrero_base_righthand.json'
 
 /* // @mod REMOVAL START - Beret-lliant (moved to modular_nova/modules/berets/code/datums/config_types)
+/datum/greyscale_config/beret
+	name = "Beret"
+	icon_file = 'icons/obj/clothing/head/beret.dmi'
+	json_config = 'code/datums/greyscale/json_configs/beret.json'
+
 /datum/greyscale_config/beret/worn
-	name = "Beret Worn"
 	name = "Beret (Worn)"
 	json_config = 'code/datums/greyscale/json_configs/beret_worn.json'
 
 /datum/greyscale_config/beret_badge
-	name = "Beret With Badge"
 	name = "Badged Beret"
 	icon_file = 'icons/obj/clothing/head/beret.dmi'
 	json_config = 'code/datums/greyscale/json_configs/beret_badge.json'
 
 /datum/greyscale_config/beret_badge/worn
-	name = "Beret With Badge Worn"
 	name = "Badged Beret (Worn)"
 	json_config = 'code/datums/greyscale/json_configs/beret_badge_worn.json'
 */ // @mod REMOVAL END

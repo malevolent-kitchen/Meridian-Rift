@@ -110,7 +110,7 @@ GLOBAL_DATUM_INIT(crewmonitor, /datum/crewmonitor, new)
 		JOB_SECURITY_OFFICER_SUPPLY = 16,
 		*/ // @mod REMOVAL END
 		JOB_CORRECTIONS_OFFICER = 13, // @mod ADDITION
-		JOB_DETECTIVE = 14,
+		JOB_DETECTIVE = 14, // @mod WAS: JOB_DETECTIVE = 17,
 		// 20-29: Medbay
 		JOB_CHIEF_MEDICAL_OFFICER = 20,
 		JOB_CHEMIST = 21,
@@ -119,7 +119,7 @@ GLOBAL_DATUM_INIT(crewmonitor, /datum/crewmonitor, new)
 		JOB_CORONER = 24,
 		JOB_VIROLOGIST = 25, // @mod ADDITION - Returns Virologist
 		JOB_ORDERLY = 26, // @mod ADDITION
-		JOB_PSYCHOLOGIST = 27, // @mod WAS: JOB_PSYCHOLOGIST = 71,
+		JOB_PSYCHOLOGIST = 27, // @mod ADDITION - Move the psychologist to Medbay
 		// 30-39: Science
 		JOB_RESEARCH_DIRECTOR = 30,
 		JOB_SCIENTIST = 31,
@@ -151,12 +151,13 @@ GLOBAL_DATUM_INIT(crewmonitor, /datum/crewmonitor, new)
 		JOB_CLOWN = 67,
 		JOB_MIME = 68,
 		JOB_JANITOR = 69,
-		JOB_LAWYER = 70,
+		JOB_LAWYER = 70, // @mod WAS: JOB_LAWYER = 71,
+		// JOB_PSYCHOLOGIST = 72, // @mod REMOVAL - Moved to Medbay
 		// @mod ADDITION START
 		JOB_BARBER = 71,
 		JOB_BOUNCER = 72,
 		// @mod ADDITION END
-		// 200-239: Centcom
+		// 200-239: Centcom // @mod WAS: // 200-229: Centcom
 		JOB_CENTCOM_ADMIRAL = 200,
 		JOB_CENTCOM = 201,
 		JOB_CENTCOM_OFFICIAL = 210,

@@ -256,7 +256,7 @@
 		reagents.expose(target, TOUCH, splash_multiplier)
 		if(turf_splash_multiplier > 0)
 			reagents.expose(target_turf, TOUCH, turf_splash_multiplier) // 1 - splash_multiplier because it's what didn't hit the target
-			add_liquid_from_reagents(target_turf, reagents, reagent_multiplier = (1 - turf_splash_multiplier)) // @mod WAS - PROC_TABLE - liquid spills (molotov buff) (huge): target_turf.add_liquid_from_reagents(reagents, reagent_multiplier = (1 - turf_splash_multiplier)) // NOVA EDIT ADDITION - liquid spills (molotov buff) (huge)
+			add_liquid_from_reagents(target_turf, reagents, reagent_multiplier = (1 - turf_splash_multiplier)) // Nova used target_turf.add_liquid_from_reagents(reagents, reagent_multiplier = (1 - turf_splash_multiplier)) // @mod ADDITION - PROC_TABLE - liquid spills (molotov buff) (huge)
 
 	else if(bartender_check(target, splasher) && was_thrown)
 		visible_message(span_notice("[src] lands onto \the [target] without spilling a single drop."))

@@ -194,12 +194,12 @@
 	if(objectives.len) //If the traitor had no objectives, don't need to process this.
 		var/count = 1
 		for(var/datum/objective/objective in objectives)
-			// @mod ADDITION START - No greentext
-			/*
+			/* // @mod REMOVAL START - No greentext
 			if(!objective.check_completion())
 				malf_ai_won = FALSE
 			objectives_text += "<br><B>Objective #[count]</B>: [objective.explanation_text] [objective.get_roundend_success_suffix()]"
-			*/
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START - No greentext
 			objectives_text += "<br><B>Objective #[count]</B>: [objective.explanation_text]"
 			// @mod ADDITION END - No greentext
 			count++

@@ -43,7 +43,7 @@
 			if(SPT_PROB(0.8, seconds_per_tick)) // @mod WAS: if(SPT_PROB(0.5, seconds_per_tick))
 				to_chat(affected_mob, span_userdanger("[pick("You feel your heart slowing...", "You relax and slow your heartbeat.")]"))
 				need_mob_update += affected_mob.adjust_stamina_loss(70, updating_stamina = FALSE)
-			if(SPT_PROB(1, seconds_per_tick)) // @mod WAS: if(SPT_PROB(0.5, seconds_per_tick))
+			if(SPT_PROB(1, seconds_per_tick))
 				to_chat(affected_mob, span_danger("You feel a buzzing in your brain."))
 				SEND_SOUND(affected_mob, sound('sound/items/weapons/flash_ring.ogg'))
 			if(SPT_PROB(0.8, seconds_per_tick)) // @mod WAS: if(SPT_PROB(0.5, seconds_per_tick))

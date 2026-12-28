@@ -196,7 +196,7 @@
 		<a href='[CONFIG_GET(string/wikiurl)]/Guide_to_poll_types'>Which poll type should I use?</a>
 		"}
 		*/ // @mod REMOVAL END
-		// @mod ADDITION START - Below, wiki url:
+		// @mod ADDITION START - Link to the wiki search for poll types.
 		output += {"<input type='hidden' name='initializepoll' value='1'>
 		<input type='submit' value='Initialize Question'>
 		</div></div>

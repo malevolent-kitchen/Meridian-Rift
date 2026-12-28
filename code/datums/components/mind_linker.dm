@@ -61,15 +61,15 @@
 	if(!isnull(show_balloon_alert))
 		src.show_balloon_alert = show_balloon_alert
 
+	// @mod ADDITION START - NIF speech action icons
 	src.speech_action_icon = speech_action_icon
 	src.speech_action_icon_state = speech_action_icon_state
 	src.speech_action_background_icon_state = speech_action_background_icon_state
-
-	/* ORIGINAL CODE
+	// @mod ADDITION END
+	/* // @mod REMOVAL START
 	master_speech = new(src)
 	master_speech.Grant(owner)
-	*/ //ORIGINAL CODE END
-
+	*/ // @mod REMOVAL END
 	// @mod ADDITION START - NIFs
 	if(speech_action)
 		master_speech = new(src)
@@ -100,14 +100,7 @@
 /datum/component/mind_linker/proc/link_mob(mob/living/to_link)
 	if(QDELETED(to_link) || to_link.stat == DEAD)
 		return FALSE
-
-	/* // @mod REMOVAL START
-	if(HAS_TRAIT(to_link, TRAIT_MINDSHIELD)) // Mindshield implant - no dice
-		return FALSE
-	if(to_link.can_block_magic(MAGIC_RESISTANCE_MIND, charge_cost = 0))
-		return FALSE
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START
+	// @mod ADDITION START - Mindshield and magic checks now depend on linking_protection.
 	if(HAS_TRAIT(to_link, TRAIT_MINDSHIELD) && linking_protection) // Mindshield implant - no dice
 		return FALSE
 	if(to_link.can_block_magic(MAGIC_RESISTANCE_MIND, charge_cost = 0) && linking_protection)

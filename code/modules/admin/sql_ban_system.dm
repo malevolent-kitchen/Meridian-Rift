@@ -1120,12 +1120,12 @@
 	var/client/player_client = GLOB.directory[banned_player_ckey]
 
 	var/appeal_url = "No ban appeal url set!"
-	appeal_url = CONFIG_GET(string/banappeals) || appeal_url
+	appeal_url = CONFIG_GET(string/banappeals) || appeal_url // @mod WAS: appeal_url = CONFIG_GET(string/banappeals)
 
 	var/is_admin = FALSE
 	if(player_client)
 		build_ban_cache(player_client)
-	if(!QDELETED(player_client))
+	if(!QDELETED(player_client)) // @mod ADDITION
 		to_chat(player_client, span_boldannounce("[banned_player_message]<br><span class='danger'>To appeal this ban go to [appeal_url]"), confidential = TRUE)
 		if(GLOB.admin_datums[player_client.ckey] || GLOB.deadmins[player_client.ckey])
 			is_admin = TRUE
@@ -1133,12 +1133,14 @@
 			qdel(player_client)
 
 	for(var/client/other_player_client in GLOB.clients - player_client)
-		if((banned_player_ip && other_player_client.address == banned_player_ip) || (banned_player_cid && other_player_client.computer_id == banned_player_cid))
+		if((banned_player_ip && other_player_client.address == banned_player_ip) || (banned_player_cid && other_player_client.computer_id == banned_player_cid)) // @mod WAS: if(other_player_client.address == banned_player_ip || other_player_client.computer_id == banned_player_cid)
 			build_ban_cache(other_player_client)
+			// @mod ADDITION START
 			if(QDELETED(other_player_client))
 				continue
+			// @mod ADDITION END
 			to_chat(other_player_client, span_boldannounce("[banned_other_message]<br><span class='danger'>To appeal this ban go to [appeal_url]"), confidential = TRUE)
-			is_admin = FALSE
+			is_admin = FALSE // @mod ADDITION
 			if(GLOB.admin_datums[other_player_client.ckey] || GLOB.deadmins[other_player_client.ckey])
 				is_admin = TRUE
 			if(kick_banned_players && (!is_admin || (is_admin && applies_to_admins)))

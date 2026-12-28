@@ -26,6 +26,7 @@ const PRIORITY_BUTTON_ROLE = { role: 'button' } as const; // @mod ADDITION
 type PriorityButtonProps = {
   name: string;
   color: string;
+  // modifier?: string; // @mod REMOVAL - MERIDIAN_UI
   enabled: boolean;
   onClick: () => void;
 };
@@ -39,7 +40,7 @@ export function PriorityButton(props: PriorityButtonProps) { // @mod WAS - MERID
         {...PRIORITY_BUTTON_ROLE} // @mod ADDITION
         className={classes([
           className,
-          props.enabled && `${className}--enabled`, // @mod ADDITION
+          props.enabled && `${className}--enabled`, // @mod WAS - MERIDIAN_UI: props.modifier && `${className}--${props.modifier}`,
         ])}
         /* // @mod REMOVAL START - MERIDIAN_UI
         color={props.enabled ? props.color : 'white'}
@@ -56,9 +57,10 @@ export function PriorityButton(props: PriorityButtonProps) { // @mod WAS - MERID
         height="100%"
         width="100%"
         /* // @mod REMOVAL START - MERIDIAN_UI
-        />
+      />
         */ // @mod REMOVAL END
-      > {/* @mod ADDITION START - MERIDIAN_UI */}
+        /* @mod ADDITION START - MERIDIAN_UI */
+      > {/* Selected priority */}
         {props.enabled && (
           <span
             aria-hidden="true"
@@ -113,7 +115,20 @@ function PriorityHeaders() {
 
   return (
     <Stack.Item>
-      {/* @mod ADDITION START - MERIDIAN_UI - shared priority columns */}
+      {/* @mod REMOVAL START - MERIDIAN_UI - shared priority columns
+      <Stack>
+        <Stack.Item grow />
+
+        <Stack.Item className={className}>Off</Stack.Item>
+
+        <Stack.Item className={className}>Low</Stack.Item>
+
+        <Stack.Item className={className}>Med</Stack.Item>
+
+        <Stack.Item className={className}>High</Stack.Item>
+      </Stack>
+      @mod REMOVAL END */}
+      {/* @mod ADDITION START */}
       <div className="PreferencesMenu__Jobs__priorityHeaders">
         <div className="PreferencesMenu__Jobs__priorityGrid">
           <span className={className}>Off</span>
@@ -137,12 +152,22 @@ function PriorityButtons(props: PriorityButtonsProps) {
   const { createSetPriority, isOverflow, priority } = props;
 
   return (
+    /* // @mod REMOVAL START - MERIDIAN_UI - align with priority headers
+    <Stack
+      className="options"
+      pl={'0.3em'}
+      pt={'0.2em'}
+      justify="flex-end"
+      height="stretch"
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
     <div
       className={classes([
         'options',
         'PreferencesMenu__Jobs__priorityGrid',
         isOverflow && 'PreferencesMenu__Jobs__priorityGrid--overflow',
-      ])} // @mod ADDITION - MERIDIAN_UI - align with priority headers
+      ])}
+    // @mod ADDITION END
     >
       {isOverflow ? (
         <>
@@ -193,7 +218,7 @@ function PriorityButtons(props: PriorityButtonsProps) {
           />
         </>
       )}
-    </div>
+    </div> // @mod WAS - MERIDIAN_UI: </Stack>
   );
 }
 
@@ -313,8 +338,7 @@ function JobRow(props: JobRowProps) {
         borderTop: `${isTop ? null : '0px'}`,
       }}
     >
-      <div className="PreferencesMenu__Jobs__row">
-        {/* @mod WAS - MERIDIAN_UI - shared priority columns: <Stack align="top" g={0}> */}
+      <div className="PreferencesMenu__Jobs__row">{/* @mod WAS - MERIDIAN_UI - shared priority columns: <Stack align="top" g={0}> */}
         <Stack.Item grow={1.5}>
           <Stack vertical g={0} fill>
             <Stack.Item
@@ -342,7 +366,7 @@ function JobRow(props: JobRowProps) {
               }}
             >
               <Tooltip content={job.description} position="bottom-start">
-                <JobTitle job={job} name={name}/>
+                <JobTitle job={job} name={name}/>{/* @mod WAS: {name} */}
               </Tooltip>
             </Stack.Item>
             {assignedProfileSlot !== null && (
@@ -372,11 +396,10 @@ function JobRow(props: JobRowProps) {
             )}
           </Stack>
         </Stack.Item>
-        <Stack.Item className="PreferencesMenu__Jobs__priorityArea">
-          {/* @mod WAS - MERIDIAN_UI: <Stack.Item grow height="stretch"> */}
+        <Stack.Item className="PreferencesMenu__Jobs__priorityArea">{/* @mod WAS - MERIDIAN_UI: <Stack.Item grow height="stretch"> */}
           {rightSide}
         </Stack.Item>
-      </div>
+      </div>{/* @mod WAS - MERIDIAN_UI: </Stack> */}
     </Stack.Item>
   );
 }

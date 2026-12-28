@@ -66,8 +66,7 @@ export const NtosRecords = (props) => {
               <br />
               Gender: {record.gender}
               <br />
-              {/* @mod WAS - Chronological age: Age: {record.age} */}
-              Physical Age: {record.age}
+              Physical Age: {record.age}{/* @mod WAS - Chronological age: Age: {record.age} */}
               <br />
               {/* @mod ADDITION START - Chronological age */}
               Chronological Age: {record.chrono_age}

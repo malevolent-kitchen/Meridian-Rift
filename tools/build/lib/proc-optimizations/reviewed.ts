@@ -209,7 +209,7 @@ export const reviewed: Record<string, [owner: string, digest: string, members?: 
   force_embed: ['/obj/item', '427f582508e8be61', 'get_embed'],
   generate_cerulean_icons: ['/obj/item', '3d5cf85d66a9f2f8', 'loc type get_general_color bodyshapes_with_variations supports_variations_flags icon_state greyscale_config_worn generate_fem_flippers'],
   generate_fem_flippers: ['/obj/item', '141065252c3cbb7e'],
-  get_bodyshape_icon: ['/obj/item', 'bcc6684fbe2e34cd', 'bodyshapes_with_variations supports_variations_flags generate_cerulean_icons type get_general_color generate_digitigrade_icons icon_state get_leg_template_color'],
+  get_bodyshape_icon: ['/obj/item', '4fa0d9b37538b43f', 'bodyshapes_with_variations supports_variations_flags generate_cerulean_icons type get_general_color generate_digitigrade_icons icon_state get_leg_template_color'],
   get_clamped_volume: ['/obj/item', '268a843d33a79c43', 'w_class force'],
   get_dismember_sound: ['/obj/item', '1c817007682c2979', 'damtype'],
   get_material_force_modifier: ['/obj/item', '5761040e6beb6b5c', 'get_sharpness'],

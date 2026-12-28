@@ -121,7 +121,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 		migrate_character_to_tgui_prefs_menu()
 
 	if (current_version < 42)
-		// migrate_body_types(save_data) // @mod ADDITION - This'll fuck up savefiles
+		// migrate_body_types(save_data) // @mod REMOVAL - This'll fuck up savefiles
 		migrate_mentor() // @mod ADDITION - Make mentors alive again
 
 	if (current_version < 43)

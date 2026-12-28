@@ -45,7 +45,6 @@
 	var/blacklist_file
 
 	var/allow_custom_shuttles = TRUE
-	// TG original
 	var/shuttles = list(
 		"cargo" = "cargo_nova", // @mod WAS - CUSTOM SHUTTLE LIST OVERRIDE: "cargo" = "cargo_box",
 		"ferry" = "ferry_fancy",

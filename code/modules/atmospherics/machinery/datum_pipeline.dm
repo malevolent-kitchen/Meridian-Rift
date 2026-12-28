@@ -242,6 +242,20 @@
 	var/turf_temperature = target.GetTemperature()
 	var/turf_heat_capacity = target.GetHeatCapacity()
 
+	/* // @mod REMOVAL START
+	if(turf_heat_capacity <= 0 || partial_heat_capacity <= 0)
+		return TRUE
+
+	var/delta_temperature = turf_temperature - air.temperature
+
+	var/heat = thermal_conductivity * CALCULATE_CONDUCTION_ENERGY(delta_temperature, partial_heat_capacity, turf_heat_capacity)
+	air.temperature += heat / total_heat_capacity
+	target.TakeTemperature(-1 * heat / turf_heat_capacity)
+
+	if(target.blocks_air)
+		target.temperature_expose(air, target.temperature)
+	update = TRUE
+	*/ // @mod REMOVAL END
 	// @mod ADDITION START
 	if(target.liquids?.liquid_state >= LIQUID_STATE_FOR_HEAT_EXCHANGERS)
 		turf_temperature = target.liquids.temp
@@ -257,7 +271,6 @@
 		if(!target.liquids.immutable)
 			target.liquids.temp += heat / turf_heat_capacity
 	else
-	// @mod ADDITION END
 		if(turf_heat_capacity <= 0 || partial_heat_capacity <= 0)
 			return TRUE
 
@@ -270,6 +283,7 @@
 		if(target.blocks_air)
 			target.temperature_expose(air, target.temperature)
 		update = TRUE
+	// @mod ADDITION END
 
 /datum/pipeline/proc/return_air()
 	. = other_airs + air

@@ -201,7 +201,6 @@
 /// `should_play_sound` can also be a callback, if you want to only play the sound to specific players.
 /proc/dispatch_announcement_to_players(announcement, list/players = GLOB.player_list, sound_override = null, should_play_sound = TRUE)
 	/* // @mod REMOVAL START
-
 	var/sound_to_play = !isnull(sound_override) ? sound_override : 'sound/announcer/notice/notice2.ogg'
 
 	var/datum/callback/should_play_sound_callback = astype(should_play_sound)

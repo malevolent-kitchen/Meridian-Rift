@@ -112,7 +112,7 @@
 		opfor_data.contractor_hub.complete_contract(src) // @mod WAS: traitor_data.uplink_handler.contractor_hub.complete_contract(src)
 		opfor_data.contractor_hub.contract_rep += 2 // @mod ADDITION
 	else
-		opfor_data.contractor_hub.abort_contract(src) // Sending a target that wasn't even yours is as good as just aborting it // @mod WAS: traitor_data.uplink_handler.contractor_hub.abort_contract(src)
+		opfor_data.contractor_hub.abort_contract(src) // Sending a target that wasn't even yours is as good as just aborting it // @mod WAS: traitor_data.uplink_handler.contractor_hub.abort_contract(src) // Sending a target that wasn't even yours is as good as just aborting it
 
 
 	for(var/obj/item/person_contents as anything in person_sent.gather_belongings(FALSE, FALSE))

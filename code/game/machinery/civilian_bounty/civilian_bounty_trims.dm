@@ -1,11 +1,22 @@
 
+/* // @mod REMOVAL START
 /**
  * Generates a list of bounties for use with the civilian bounty pad.
  *
- * @param account_job A jobless trim can use its account's off-station pool. // @mod WAS: * @param bounty_types the define taken from a job for selection of a random_bounty() proc.
+ * @param bounty_types the define taken from a job for selection of a random_bounty() proc.
  * @param bounty_rolls the number of bounties to be selected from.
  * @param assistant_failsafe Do we guarentee one assistant bounty per generated list? Used for non-assistant jobs to give an easier alternative to that job's default bounties.
  */
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+/**
+ * Generates a list of bounties for use with the civilian bounty pad.
+ *
+ * @param account_job A jobless trim can use its account's off-station pool.
+ * @param bounty_rolls the number of bounties to be selected from.
+ * @param assistant_failsafe Do we guarentee one assistant bounty per generated list? Used for non-assistant jobs to give an easier alternative to that job's default bounties.
+ */
+// @mod ADDITION END
 /datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE, datum/job/account_job) // @mod WAS: /datum/id_trim/proc/generate_bounty_list(bounty_rolls = 3, assistant_failsafe = TRUE)
 	var/datum/job/our_job = find_job()
 	// @mod ADDITION START - Other jobless cards still roll a random station job.

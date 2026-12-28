@@ -481,11 +481,11 @@
 			return FALSE
 	if(SEND_SIGNAL(src, COMSIG_CAN_Z_MOVE, start, destination) & COMPONENT_CANT_Z_MOVE)
 		return FALSE
-	/* // @mod REMOVAL START
+	/* // @mod REMOVAL START - Only checked throwing, flight and gravity.
 	if(z_move_flags & ZMOVE_FALL_CHECKS && (throwing || (movement_type & (FLYING|FLOATING)) || !has_gravity(start)))
 		return FALSE
 	*/ // @mod REMOVAL END
-	// @mod ADDITION START - Reverse gravity - Only checked throwing, flight and gravity.
+	// @mod ADDITION START - Reverse gravity
 	if(z_move_flags & ZMOVE_FALL_CHECKS)
 		if(throwing || (movement_type & (FLYING|FLOATING)) || !has_gravity(start))
 			return FALSE
@@ -1376,8 +1376,10 @@
 	if (handle_spacemove_grabbing())
 		return TRUE
 
-	if(locate(/obj/structure/spacevine) in range(1, get_turf(src))) // @mod ADDITION - allow walking when vines are around
+	// @mod ADDITION START - allow walking when vines are around
+	if(locate(/obj/structure/spacevine) in range(1, get_turf(src)))
 		return TRUE
+	// @mod ADDITION END
 
 	return FALSE
 

@@ -258,7 +258,9 @@ export namespace SpriteEditor {
       maxServerColors,
       onAddServerColor,
       onRemoveServerColor,
-      // } = hasServerColorProps(props) ? props : {}; // @mod REMOVAL
+      /* // @mod REMOVAL START
+    } = hasServerColorProps(props) ? props : {};
+      */ // @mod REMOVAL END
       // @mod ADDITION START
       ...rest
     } = props as PaletteProps & Partial<ServerColorProps>;

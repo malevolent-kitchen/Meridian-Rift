@@ -1090,12 +1090,12 @@
 	if(objectives.len)
 		var/count = 1
 		for(var/datum/objective/objective in objectives)
-			// @mod ADDITION START - No greentext
-			/*
+			/* // @mod REMOVAL START - No greentext
 			if(!objective.check_completion())
 				changeling_win = FALSE
 			parts += "<b>Objective #[count]</b>: [objective.explanation_text] [objective.get_roundend_success_suffix()]"
-			*/
+			*/ // @mod REMOVAL END
+			// @mod ADDITION START - No greentext
 			parts += "<b>Objective #[count]</b>: [objective.explanation_text]"
 			// @mod ADDITION END - No greentext
 			count++

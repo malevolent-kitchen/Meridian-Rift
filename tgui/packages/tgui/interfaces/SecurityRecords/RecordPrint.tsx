@@ -94,7 +94,7 @@ export const RecordPrint = (props) => {
             selected={printType === PRINTOUT.Rapsheet}
             /* // @mod REMOVAL START
             tooltip={`Prints a standard paper with the record on it.${
-             innocent ? ' (Requires crimes)' : ''
+              innocent ? ' (Requires crimes)' : ''
             }`}
             */ // @mod REMOVAL END
             // @mod ADDITION START

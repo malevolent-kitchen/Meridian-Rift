@@ -77,8 +77,10 @@
 	/// Should we give feedback messages?
 	var/show_visible_message = TRUE
 
+	// @mod ADDITION START - THIEVING GLOVES
 	/// Can it be silent?
-	var/can_be_silent = FALSE // @mod ADDITION - THIEVING GLOVES
+	var/can_be_silent = FALSE
+	// @mod ADDITION END
 
 /// Gets the item from the given source.
 /datum/strippable_item/proc/get_item(atom/source)

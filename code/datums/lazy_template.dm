@@ -114,8 +114,7 @@
 					loaded_atmospherics += thing
 				loaded_atom_movables |= thing
 
-	// Initialize turf air before mapped mobs check their surroundings, as in map_template.
-	SSatoms.InitializeAtoms(loaded_areas + loaded_turfs + loaded_atom_movables) // @mod WAS: SSatoms.InitializeAtoms(loaded_areas + loaded_atom_movables + loaded_turfs)
+	SSatoms.InitializeAtoms(loaded_areas + loaded_turfs + loaded_atom_movables) // @mod WAS - Initialize turf air before mapped mobs check their surroundings, as in map_template.: SSatoms.InitializeAtoms(loaded_areas + loaded_atom_movables + loaded_turfs)
 	for(var/turf/turf as anything in loaded_turfs)
 		CALCULATE_ADJACENT_TURFS(turf, NORMAL_TURF)
 		// @mod ADDITION START - Mapped objects registered for floor visibility after their turf initialized.

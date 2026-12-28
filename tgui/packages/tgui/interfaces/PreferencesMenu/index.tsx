@@ -60,8 +60,13 @@ export function PreferencesMenu(props) {
     <Window width={WINDOW_WIDTH} height={height} /* @mod WAS: <Window width={920} height={770}> */>
       <Window.Content>
         <Suspense fallback={<LoadingScreen />}>
-          <PrefsWindowInner onAugmentsTabChange={setAugmentsTab} onSpeciesPageShown={setSpeciesShown} /* @mod WAS: <PrefsWindowInner /> */ // @mod WAS - Species page: <PrefsWindowInner onAugmentsTabChange={setAugmentsTab} /* NOVA EDIT CHANGE - ORIGINAL: <PrefsWindowInner /> *//>
+          {/* @mod REMOVAL START - Species page
+          <PrefsWindowInner />
+          @mod REMOVAL END */}
+          {/* @mod ADDITION START */}
+          <PrefsWindowInner onAugmentsTabChange={setAugmentsTab} onSpeciesPageShown={setSpeciesShown}
           />
+          {/* @mod ADDITION END */}
         </Suspense>
       </Window.Content>
     </Window>
@@ -72,7 +77,7 @@ export function PreferencesMenu(props) {
 //function PrefsWindowInner(props) { // @mod REMOVAL
 // @mod ADDITION START
 function PrefsWindowInner(props: {
-  onAugmentsTabChange: (tab: AugmentsTab | null) => void; // @mod WAS - MERIDIAN_UI: onAugmentsTabChange: (tab: AugmentsTab) => void;
+  onAugmentsTabChange: (tab: AugmentsTab | null) => void; // MERIDIAN_UI also accepts null here.
   onSpeciesPageShown: (shown: boolean) => void;
 }) {
 // @mod ADDITION END
@@ -97,8 +102,13 @@ function PrefsWindowInner(props: {
   let title;
   switch (window) {
     case PrefsWindow.Character:
-      content = <CharacterPreferenceWindow onAugmentsTabChange={props.onAugmentsTabChange} onSpeciesPageShown={props.onSpeciesPageShown} /* @mod WAS: content = <CharacterPreferenceWindow />; */ // @mod WAS - Species page: content = <CharacterPreferenceWindow onAugmentsTabChange={props.onAugmentsTabChange} /* NOVA EDIT CHANGE - ORIGINAL: content = <CharacterPreferenceWindow />; */ />
+      /* // @mod REMOVAL START - Species page
+      content = <CharacterPreferenceWindow />;
+      */ // @mod REMOVAL END
+      // @mod ADDITION START
+      content = <CharacterPreferenceWindow onAugmentsTabChange={props.onAugmentsTabChange} onSpeciesPageShown={props.onSpeciesPageShown}
       />
+      // @mod ADDITION END
       title = 'Character Preferences';
       break;
     case PrefsWindow.Game:

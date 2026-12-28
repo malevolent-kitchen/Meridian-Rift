@@ -23,4 +23,4 @@
 #define DISABLE_CREATOR 10
 // @mod ADDITION END
 
-#define MEASURES_AMOUNT 10 // The total number of switches defined above // @mod WAS: #define MEASURES_AMOUNT 9
+#define MEASURES_AMOUNT 10 // The total number of switches defined above // @mod WAS: #define MEASURES_AMOUNT 9 // The total number of switches defined above

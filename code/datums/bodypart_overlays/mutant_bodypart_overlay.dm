@@ -44,6 +44,9 @@
 			if(!set_appearance_from_dna(receiver.dna, limb = parent.bodypart_owner))
 				set_appearance_from_name(receiver.dna.species.mutant_organs[parent.type] || pick(get_global_feature_list()))
 		// @mod ADDITION END
+		/* // @mod REMOVAL START
+		set_appearance_from_name(feature_name)
+		*/ // @mod REMOVAL END
 		// @mod ADDITION START - Puts the following line in an else block
 		else
 			set_appearance_from_name(feature_name)

@@ -1383,8 +1383,8 @@ GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", null)
 
 /obj/item/proc/doStrip(mob/stripper, mob/owner)
 	if (!owner.dropItemToGround(src)) // @mod WAS - THIEVING GLOVES: return owner.dropItemToGround(src)
-		return FALSE
 	// @mod ADDITION START
+		return FALSE
 	if (HAS_TRAIT(stripper, TRAIT_STICKY_FINGERS))
 		stripper.put_in_hands(src)
 	return TRUE

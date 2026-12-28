@@ -27,8 +27,7 @@ type PaintingData = {
   medium: string | null;
 };
 
-// @mod ADDITION - Function documentation.
-/** Display archived paintings and administrator controls for metadata, tags, and deletion. */
+/** Display archived paintings and administrator controls for metadata, tags, and deletion. */ // @mod ADDITION - Function documentation.
 export const PaintingAdminPanel = (props) => {
   const { act, data } = useBackend<PaintingAdminPanelData>();
   const [chosenPaintingRef, setChosenPaintingRef] = useState<

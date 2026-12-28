@@ -479,14 +479,8 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	var/datum/preferences/preferences
 	/// Whether we show current job clothes or nude/loadout only
 	var/show_job_clothes = TRUE
-	/* // @mod REMOVAL START - The drawn preview replaces the canvas
-	// @mod ADDITION START - Better character preview: Rescales between 32x32, 64x64 and 96x96.
-	var/image/canvas
-	var/last_canvas_size
-	var/last_canvas_state
-	// @mod ADDITION END
-	*/ // @mod REMOVAL END
 	// @mod ADDITION START - The drawn preview
+	// The drawn preview replaces the 32x32, 64x64 and 96x96 canvases used by Nova.
 	/// The image render_new_preview_appearance() returned instead of dressing the dummy, if any: a silicon job's.
 	var/image/silicon_preview
 	// @mod ADDITION END
@@ -496,12 +490,6 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	src.preferences = preferences
 
 /atom/movable/screen/map_view/char_preview/Destroy()
-	/* // @mod REMOVAL START - The drawn preview replaces the canvas
-	// @mod ADDITION START - Better character preview
-	canvas?.cut_overlays()
-	canvas = null
-	// @mod ADDITION END
-	*/ // @mod REMOVAL END
 	silicon_preview = null // @mod ADDITION
 	SScharacter_preview.queue -= src // @mod ADDITION - A rebuild waiting its turn goes with the view
 	QDEL_NULL(body)
@@ -531,39 +519,6 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	silicon_preview = isimage(rendered) ? rendered : null
 	// @mod ADDITION END
 
-	/* // @mod REMOVAL START - The drawn preview replaces the canvas
-	// @mod ADDITION START - Better character preview
-	var/canvas_size = 0
-	var/canvas_state = preferences.read_preference(/datum/preference/choiced/background_state)
-
-	// if oversized trait (fixes size at 2.0) or over 1.1, scales up
-	if ((/datum/quirk/oversized::name in preferences.all_quirks) || (body.dna.features["body_size"] > 1.1))
-		canvas_size += 1
-	if (body.dna.mutant_bodyparts["taur"])
-		// taurs can be extra wide, so scale up in attempt to see their tails
-		canvas_size += 1
-	body.pixel_x = canvas_size * 16
-
-	if (isnull(canvas) || last_canvas_size != canvas_size || last_canvas_state != canvas_state)
-		switch (canvas_size)
-			if (0)
-				canvas = image('modular_nova/modules/character_preview_background/icons/background_32x32.dmi', icon_state = canvas_state)
-			if (1)
-				canvas = image('modular_nova/modules/character_preview_background/icons/background_64x64.dmi', icon_state = canvas_state)
-			if (2)
-				canvas = image('modular_nova/modules/character_preview_background/icons/background_96x96.dmi', icon_state = canvas_state)
-
-	// Update the map view bounds when canvas size changes to properly display the scaled preview
-	set_position(1, 1)
-	last_canvas_size = canvas_size
-	last_canvas_state = canvas_state
-
-	canvas.cut_overlays()
-	canvas.add_overlay(body.appearance)
-
-	appearance = canvas.appearance
-	// @mod ADDITION END
-	*/ // @mod REMOVAL END
 /atom/movable/screen/map_view/char_preview/proc/create_body()
 	QDEL_NULL(body)
 

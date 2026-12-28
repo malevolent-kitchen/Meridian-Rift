@@ -291,8 +291,8 @@ const SLOTS: Record<string, StripSlot> = {
     gridSpot: getGridSpotKey([5, 4]),
     image: 'inventory-pocket.png',
   },
-};
 // @mod ADDITION END
+};
 enum ObscuringLevel {
   Completely = 1,
   Hidden = 2,

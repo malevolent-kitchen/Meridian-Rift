@@ -234,9 +234,10 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 
 	/* // @mod REMOVAL START
 	window.send_message("init", list(
-		"titleImageUrl" = SSassets.transport.get_asset_url(SStitle.current_title_asset_name), // @mod WAS - LOBBY_MENU_REWORK: "titleImageUrl" = SSassets.transport.get_asset_url(LOBBY_TITLE_ASSET_NAME),
+		"titleImageUrl" = SSassets.transport.get_asset_url(LOBBY_TITLE_ASSET_NAME),
 	*/ // @mod REMOVAL END
-	// @mod ADDITION START
+	// @mod ADDITION START - LOBBY_MENU_REWORK
+	// The earlier Aphelion lobby used SStitle.current_title_asset_name for titleImageUrl.
 	var/list/init_payload = get_title_init_payload()
 	init_payload += list(
 	// @mod ADDITION END

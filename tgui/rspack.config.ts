@@ -81,8 +81,8 @@ export default defineConfig({
           // The markings rooms' pixel props (their textures are the markings_room module's).
           /[\\/]assets[\\/]markings[\\/][^\\/]+\.(?:png|jpg)$/,
         ],
-        type: 'asset/resource',
         // @mod ADDITION END
+        type: 'asset/resource',
         generator: {
           filename: '[name][ext]',
         },

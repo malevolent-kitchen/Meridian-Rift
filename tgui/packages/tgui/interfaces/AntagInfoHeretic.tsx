@@ -129,8 +129,8 @@ const IntroductionSection = (props) => {
             <Stack.Item>
               <Rules />
             </Stack.Item>
-            {/* @mod ADDITION END */}
             <Stack.Divider />
+            {/* @mod ADDITION END */}
             <GuideSection />
             <Stack.Divider />
             <InformationSection />

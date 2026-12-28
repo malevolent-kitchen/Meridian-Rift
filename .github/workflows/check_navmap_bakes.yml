@@ -84,7 +84,7 @@ jobs:
       - name: Generate app token
         if: inputs.publish && env.APP_ID != '' && env.APP_PRIVATE_KEY != ''
         id: app_token
-        uses: actions/create-github-app-token@v3.5.0
+        uses: actions/create-github-app-token@v3.5.0 # @mod WAS: uses: actions/create-github-app-token@v3.4.0
         with:
           client-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
@@ -96,10 +96,47 @@ jobs:
         if: inputs.publish
         env:
           NAVMAP_PUSH_TOKEN: ${{ steps.app_token.outputs.token || github.token }}
+        # @mod REMOVAL START
+        # run: |
+        #   source "$HOME/BYOND/byond/bin/byondsetup"
+        #   git config user.name "tgstation-ci[bot]"
+        #   git config user.email "179393467+tgstation-ci[bot]@users.noreply.github.com"
+        #   auth=$(printf 'x-access-token:%s' "$NAVMAP_PUSH_TOKEN" | base64 -w0)
+        #   echo "::add-mask::$auth"
+        #   unset NAVMAP_PUSH_TOKEN
+        #
+        #   for attempt in 1 2 3; do
+        #     baked_head=$(git rev-parse HEAD)
+        #     python3 tools/build_navmaps.py
+        #     git add -A -- 'build/navmaps/*.navmap.json' build/navmaps/index.json
+        #     if git diff --cached --quiet; then
+        #       echo "Generated navmaps are up to date"
+        #       exit 0
+        #     fi
+        #     git commit -m 'Regenerate station navmaps [ci skip]'
+        #     if git -c "http.extraheader=AUTHORIZATION: basic $auth" push origin HEAD:refs/heads/master; then
+        #       exit 0
+        #     fi
+        #
+        #     git fetch --no-tags --depth=1 origin refs/heads/master
+        #     if [[ "$(git rev-parse FETCH_HEAD)" == "$baked_head" ]]; then
+        #       echo "::error::Could not publish regenerated navmaps to master"
+        #       exit 1
+        #     fi
+        #     if ! git diff --quiet "$baked_head" FETCH_HEAD -- dependencies.sh tools/ci .github/actions; then
+        #       echo "::error::Master changed the bake setup. Run the updater against the new tip."
+        #       exit 1
+        #     fi
+        #     git reset --hard FETCH_HEAD
+        #   done
+        #   echo "::error::Master kept moving during the navmap bake"
+        #   exit 1
+        # @mod REMOVAL END
+        # @mod ADDITION START - Publish navmaps as malevolent-ci.
         run: |
           source "$HOME/BYOND/byond/bin/byondsetup"
-          git config user.name "malevolent-ci[bot]" # @mod WAS: git config user.name "tgstation-ci[bot]"
-          git config user.email "368126056+malevolent-ci[bot]@users.noreply.github.com" # @mod WAS: git config user.email "179393467+tgstation-ci[bot]@users.noreply.github.com"
+          git config user.name "malevolent-ci[bot]"
+          git config user.email "368126056+malevolent-ci[bot]@users.noreply.github.com"
           auth=$(printf 'x-access-token:%s' "$NAVMAP_PUSH_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
           unset NAVMAP_PUSH_TOKEN
@@ -130,6 +167,7 @@ jobs:
           done
           echo "::error::Master kept moving during the navmap bake"
           exit 1
+        # @mod ADDITION END
 
       - name: Upload bake diagnostics
         if: failure() || hashFiles('tmp/navmap-bake-check/*.json') != ''

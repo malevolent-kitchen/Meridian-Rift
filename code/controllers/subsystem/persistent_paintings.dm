@@ -24,7 +24,12 @@
 */
 
 /datum/painting
-	/// Pixel-data identity and filename; not a PNG checksum. // @mod WAS: /// md5 of the png file, also the filename.
+	/* // @mod REMOVAL START
+	/// md5 of the png file, also the filename.
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	/// Pixel-data identity and filename; not a PNG checksum.
+	// @mod ADDITION END
 	var/md5
 	/// Title
 	var/title

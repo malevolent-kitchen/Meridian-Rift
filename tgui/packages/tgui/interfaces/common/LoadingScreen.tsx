@@ -1,4 +1,4 @@
-//import { Icon, Stack } from 'tgui-core/components';
+// import { Icon, Stack } from 'tgui-core/components'; // @mod REMOVAL
 /** Spinner that represents loading states.
  *
  * @usage

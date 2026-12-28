@@ -228,7 +228,8 @@ export function SearchDisplay(props: SearchProps) {
     // @mod ADDITION START - Prefslocked tabs
     .filter(
       (curTab) => !curTab.erp_category || (curTab.erp_category && erp_pref),
-    ) // @mod ADDITION END
+    )
+    // @mod ADDITION END
     .flatMap((tab) => tab.contents)
     .filter(search)
     .sort((a, b) => (a.name > b.name ? 1 : -1));

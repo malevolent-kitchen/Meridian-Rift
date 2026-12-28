@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { JSONTree } from 'react-json-tree';
-import { Divider, Section, Stack, Tabs } from 'tgui-core/components';
+import { Divider, Section, Stack, Tabs } from 'tgui-core/components'; // @mod WAS - MERIDIAN_UI: import { Divider, NoticeBox, Section, Stack, Tabs } from 'tgui-core/components';
 import { useBackend } from '../backend';
 import { tgui16 } from '../constants/theme';
 import { Pane, Window } from '../layouts';
@@ -48,8 +48,8 @@ export function KitchenSink(props: Props) {
   const Layout = panel ? Pane : Window;
 
   return (
+    // @mod WAS - MERIDIAN_UI: <Layout title="Kitchen Sink" width={600} height={500}>
     <Layout title="MeridianOS Development Showcase" width={800} height={720}>
-      {/* @mod WAS - MERIDIAN_UI: Kitchen Sink, 600x500 */}
       <Layout.Content>
         {/* @mod ADDITION START - MERIDIAN_UI */}
         <MeridianShowcase>
@@ -87,7 +87,7 @@ export function KitchenSink(props: Props) {
             <Stack.Item grow={4}>
               {activeTab === Tab.Components ? (
                 /* // @mod REMOVAL START - MERIDIAN_UI
-                <ComponentsPage />
+              <ComponentsPage />
                 */ // @mod REMOVAL END
                 // @mod ADDITION START - MERIDIAN_UI
                 <MeridianComponentsPage
@@ -142,7 +142,7 @@ function TreePage(props: TreeProps) {
     <Section
       fill
       scrollable
-      title={`${backend.config.interface?.name ?? 'TGUI'} data`}
+      title={`${backend.config.interface?.name ?? 'TGUI'} data`} // @mod WAS - MERIDIAN_UI: title={`${backend.config.interface.name ?? 'TGUI'} data`}
     >
       <div style={{ border: 'thin solid var(--color-base)' }}>
         <JSONTree data={inView} theme={tgui16} />

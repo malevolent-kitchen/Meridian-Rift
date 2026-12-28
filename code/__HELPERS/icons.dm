@@ -928,9 +928,12 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
 		if(from_failure) // this *is* the retry, something fucked up
 			CRASH("get_dummy_savefile failed to create a dummy savefile: '[error]'")
 		return get_dummy_savefile(from_failure = TRUE)
+
+/**
  * Converts an icon to base64. Operates by putting the icon in the iconCache savefile,
  * exporting it as text, and then parsing the base64 from that.
  * (This relies on byond automatically storing icons in savefiles as base64)
+ */
 */ // @mod REMOVAL END
 // @mod ADDITION START
 

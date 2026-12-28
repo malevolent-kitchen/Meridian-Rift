@@ -48,7 +48,7 @@
 		/obj/item/claymore/highlander,
 		/obj/item/claymore/weak,
 		/obj/item/claymore/weak/ceremonial,
-		/obj/item/claymore/highlander/robot,
+		/obj/item/claymore/highlander/robot, // @mod WAS: /obj/item/claymore/highlander/robot
 		// @mod ADDITION START - blacklisting our common weapons
 		// katana and sabres can be found in modular_nova/modules/modular_weapons/code/melee.dm
 		/obj/item/claymore/dragonslayer,

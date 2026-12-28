@@ -391,7 +391,7 @@
 		return S.duration
 	return 0
 
-/mob/living/proc/Sleeping(amount, is_voluntary = FALSE) //Can't go below remaining duration // @mod WAS - Enhanced sleep: /mob/living/proc/SetSleeping(amount) //Can't go below remaining duration
+/mob/living/proc/Sleeping(amount, is_voluntary = FALSE) //Can't go below remaining duration // @mod WAS - Enhanced sleep: /mob/living/proc/Sleeping(amount) //Can't go below remaining duration
 	if(SEND_SIGNAL(src, COMSIG_LIVING_STATUS_SLEEP, amount) & COMPONENT_NO_STUN)
 		return
 	if(HAS_TRAIT(src, TRAIT_GODMODE))
@@ -437,7 +437,7 @@
 	AdjustKnockdown(-6 SECONDS)
 	AdjustUnconscious(-6 SECONDS)
 	/* // @mod REMOVAL START
-	AdjustSleeping(-100)
+	AdjustSleeping(-10 SECONDS)
 	*/ // @mod REMOVAL END
 	// @mod ADDITION START - Enhanced sleep
 	// Disables shaking awake if the mob used the sleep verb
