@@ -56,7 +56,7 @@
 		if(istype(old_limb, /obj/item/bodypart/head))
 			var/obj/item/bodypart/head/old_head = old_limb
 			var/obj/item/bodypart/head/new_head = new_limb_path
-			old_head.set_eyes_icon(new_head::eyes_icon)
+			old_head.eyes_icon = new_head::eyes_icon
 
 		var/chosen_style_name = prefs?.augment_limb_styles[slot]
 		if(!uses_robotic_styles || !chosen_style_name || !apply_style_to_limb(old_limb, GLOB.robotic_styles_list[chosen_style_name], slot, digi_legs, prefs))

@@ -77,3 +77,15 @@
 				var/image/eye = eyes[i]
 				TEST_ASSERT_EQUAL(eye.icon, expected_icon, "[context] used the wrong eye sprites.")
 				TEST_ASSERT_EQUAL(eye.icon_state, "[eye_type::eye_icon_state]_[i == 1 ? "l" : "r"]", "[context] drew the wrong eye state.")
+
+	// A synth can change eye states without changing the head augment.
+	prefs.value_cache[/datum/preference/choiced/species] = /datum/species/synthetic
+	prefs.augments[AUGMENT_SLOT_HEAD] = insect
+	prefs.value_cache[/datum/preference/choiced/mutant_choice/ipc_screen] = /datum/sprite_accessory/screen/blank::name
+	prefs.character_preview_view.update_body()
+	var/image/synth_eye = prefs.character_preview_view.body.overlays_standing[EYES_LAYER][1]
+	TEST_ASSERT_EQUAL(synth_eye.alpha, 0, "The screen should hide the synth's eyes.")
+	prefs.value_cache[/datum/preference/choiced/mutant_choice/ipc_screen] = SPRITE_ACCESSORY_NONE
+	prefs.character_preview_view.update_body()
+	synth_eye = prefs.character_preview_view.body.overlays_standing[EYES_LAYER][1]
+	TEST_ASSERT_EQUAL(synth_eye.icon, /obj/item/bodypart/head/mutant/insect::eyes_icon, "Removing the screen should restore the Insect head's eyes.")
