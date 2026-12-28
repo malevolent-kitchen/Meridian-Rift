@@ -1,0 +1,4 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - server: "Fixed undeleted SQL query warnings when players disconnect during login or respawn."

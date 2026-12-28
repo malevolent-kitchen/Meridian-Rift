@@ -1,0 +1,5 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "locally whitelisted players can use Import Character Preferences on servers that run without SSymphony."
+  - bugfix: "the import notice now names the correct OOC command and explains when to reconnect."
