@@ -402,6 +402,7 @@
 #include "~nova\adult_items_kill_switch.dm"
 #include "~nova\ai_movement.dm"
 #include "~nova\area_mood.dm"
+#include "~nova\ashwalker_equipment.dm"
 #include "~nova\ashwalker_tendril.dm"
 #include "~nova\assassination_objectives.dm"
 #include "~nova\augment_items.dm"
