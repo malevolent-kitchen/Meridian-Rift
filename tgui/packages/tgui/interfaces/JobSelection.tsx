@@ -118,7 +118,9 @@ function DepartmentEntry(props: DepartmentEntryProps) {
   const { act } = useBackend<Data>();
 
   return (
-    <Box className="JobSelection__department" minWidth="30%"> {/* @mod WAS - MERIDIAN_UI: <Box minWidth="30%"> */}
+    // @mod WAS - MERIDIAN_UI: <Box minWidth="30%">
+    <Box className="JobSelection__department" minWidth="30%">
+      {' ' /* @mod ADDITION */}
       <StyleableSection
         /* // @mod REMOVAL START - MERIDIAN_UI
         title={

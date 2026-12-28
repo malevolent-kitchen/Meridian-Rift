@@ -99,6 +99,57 @@ class TagTSXTests(unittest.TestCase):
         self.check(siblings, wrapped, wrapped)
         self.check(wrapped, wrapped.replace(" fill", ""), "<>\n  <X />\n  <X />\n</>")
 
+    def test_formatted_was_cannot_become_a_leading_tag_for_the_next_sibling(self):
+        inline = "<>\n  <X fill />{/* @mod WAS - color: <X /> */}\n  <X wide />\n</>;\nconst z = 1;"
+        moved = inline.replace(">{/*", ">\n  {/*")
+        identical = inline.replace("wide", "fill")
+        for before, staged in (
+            (inline, moved),
+            (inline, moved.replace("z = 1", "z = 2")),
+            (identical, moved.replace("wide", "fill")),
+            (inline, moved.replace("fill", "thin").replace("wide", "tall")),
+        ):
+            with self.subTest(staged=staged), self.assertRaisesRegex(ValueError, "ambiguous JSX @mod owner"):
+                tag_tsx(before.encode(), staged.encode(), "Example.tsx")
+        # A historical leading marker already belongs to the second X.
+        changed = moved.replace("wide", "compact")
+        self.check(moved, changed, changed)
+        trailing = "<>\n  <X fill />\n  <X wide />{/* @mod WAS - color: <X /> */}\n</>;\nconst z = 1;"
+        self.check(moved, trailing, trailing)
+
+    def test_moved_tags_distinguish_identical_siblings(self):
+        for label in ("ADDITION", "WAS - color: <X tiny />"):
+            marker = "{/* @mod " + label + " */}"
+            old = "<>\n  <X fill />" + marker + "\n  <X fill />\n</>"
+            other = "<>\n  <X fill />\n  <X fill />\n  " + marker + "\n</>"
+            for staged in (other, other.replace("fill", "wide", 1)):
+                with self.subTest(staged=staged), self.assertRaisesRegex(ValueError, "ambiguous JSX @mod owner"):
+                    tag_tsx(old.encode(), staged.encode(), "Example.tsx")
+
+    def test_swapping_siblings_cannot_transfer_an_explanation(self):
+        old = "<>\n  <X fill />{/* @mod ADDITION - color */}\n  <X wide />\n</>"
+        swapped = "<>\n  <X wide />\n  {/* @mod ADDITION - color */}\n  <X fill />\n</>"
+        with self.assertRaisesRegex(ValueError, "ambiguous JSX @mod owner"):
+            tag_tsx(old.encode(), swapped.encode(), "Example.tsx")
+
+    def test_new_additions_do_not_displace_existing_markers(self):
+        old = ("<>\n  <A>\n    <X />{/* @mod ADDITION */}\n  </A>\n"
+               "  <B>\n    <Y />{/* @mod ADDITION */}\n  </B>\n</>")
+        inserted = old.replace("    <X />", "    <Z />\n    <X />")
+        self.check(old, inserted, inserted.replace("<Z />", "<Z />{/* @mod ADDITION */}"))
+        moved = old.replace(">{/*", ">\n    {/*")
+        self.check(old, moved, moved)
+
+    def test_edit_an_addition_while_inserting_a_sibling(self):
+        old = "<>\n  <Y />\n  <X />{/* @mod ADDITION */}\n</>"
+        staged = "<>\n  <A />\n  <Y />\n  <B />{/* @mod ADDITION */}\n</>"
+        self.check(old, staged, staged.replace("<A />", "<A />{/* @mod ADDITION */}"))
+
+    def test_check_parts_compares_only_the_original_and_staged_parse(self):
+        calls = []
+        tag_tsx(b"a();", b"b();", "Example.tsx", check_parts=lambda a, b: calls.append((a[0].text, b[0].text)))
+        self.assertEqual(calls, [(("a();",), ("b();",))])
+
     def test_children_do_not_gain_a_space(self):
         self.check("<>\n</>", "<>\n  <div>text</div>\n</>",
                    "<>\n  <div>text</div>{/* @mod ADDITION */}\n</>", "a.jsx")

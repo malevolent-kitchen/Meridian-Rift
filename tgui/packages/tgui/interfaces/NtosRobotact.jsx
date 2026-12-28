@@ -16,7 +16,12 @@ import { formatEnergy, formatPower } from 'tgui-core/format';
 
 import { useBackend } from '../backend';
 import { NtosWindow } from '../layouts';
-import { RuntimeTab, RuntimeTabButton } from './common/CyborgCustomization/RuntimeTabs'; // @mod ADDITION - CYBORG_CUSTOMIZATION
+// @mod ADDITION START - CYBORG_CUSTOMIZATION
+import {
+  RuntimeTab,
+  RuntimeTabButton,
+} from './common/CyborgCustomization/RuntimeTabs';
+// @mod ADDITION END
 
 export const NtosRobotact = (props) => {
   return (
@@ -67,7 +72,13 @@ export const NtosRobotactContent = (props) => {
     <Flex direction={'column'}>
       <Flex.Item position="relative" mb={1}>
         <Tabs>
-          <RuntimeTabButton dataKey="reproductionManagement" selected={tab_main === 4} onClick={() => setTab_main(4)} />{/* @mod ADDITION - CYBORG_CUSTOMIZATION */}
+          {/* @mod ADDITION START - CYBORG_CUSTOMIZATION */}
+          <RuntimeTabButton
+            dataKey="reproductionManagement"
+            selected={tab_main === 4}
+            onClick={() => setTab_main(4)}
+          />
+          {/* @mod ADDITION END */}
           <Tabs.Tab
             icon="list"
             lineHeight="23px"
@@ -94,7 +105,14 @@ export const NtosRobotactContent = (props) => {
           </Tabs.Tab>
         </Tabs>
       </Flex.Item>
-      {tab_main === 4 && <RuntimeTab dataKey="reproductionManagement" action="cyborg_customization" />}{/* @mod ADDITION - CYBORG_CUSTOMIZATION */}
+      {/* @mod ADDITION START - CYBORG_CUSTOMIZATION */}
+      {tab_main === 4 && (
+        <RuntimeTab
+          dataKey="reproductionManagement"
+          action="cyborg_customization"
+        />
+      )}
+      {/* @mod ADDITION END */}
       {tab_main === 1 && (
         <>
           <Flex direction={'row'}>

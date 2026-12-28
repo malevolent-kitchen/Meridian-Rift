@@ -44,12 +44,15 @@ function CharacterProfiles(props: ProfileProps) {
   const dropdownOptions = useMemo<CharacterOption[]>(() => {
     const emptySlots = profiles.filter((profile) => !profile).length;
 
-    const characterOptions = profiles.reduce<CharacterOption[]>((options, profile, slot) => {
-      if (profile) {
-        options.push({ value: slot, displayText: profile });
-      }
-      return options;
-    }, []);
+    const characterOptions = profiles.reduce<CharacterOption[]>(
+      (options, profile, slot) => {
+        if (profile) {
+          options.push({ value: slot, displayText: profile });
+        }
+        return options;
+      },
+      [],
+    );
 
     if (firstEmptySlot !== -1) {
       characterOptions.push({
@@ -84,10 +87,7 @@ function CharacterProfiles(props: ProfileProps) {
   */ // @mod REMOVAL END
   // @mod ADDITION START
   return (
-    <Stack
-      align="center"
-      justify="center"
-    >
+    <Stack align="center" justify="center">
       <Stack.Item width="25%">
         <Dropdown
           width="100%"
@@ -104,7 +104,7 @@ function CharacterProfiles(props: ProfileProps) {
     </Stack>
   );
 }
-  // @mod ADDITION END
+// @mod ADDITION END
 
 /* // @mod REMOVAL START
 export function CharacterPreferenceWindow(props) {
@@ -151,7 +151,15 @@ export function CharacterPreferenceWindow(props: {
       break;
     case Page.Species:
       pageContents = (
-        <SpeciesPage closeSpecies={() => setCurrentPage(Page.Main)} onShown={props.onSpeciesPageShown} /* @mod WAS: <SpeciesPage closeSpecies={() => setCurrentPage(Page.Main)} /> */ />
+        /* // @mod REMOVAL START
+        <SpeciesPage closeSpecies={() => setCurrentPage(Page.Main)} />
+        */ // @mod REMOVAL END
+        // @mod ADDITION START
+        <SpeciesPage
+          closeSpecies={() => setCurrentPage(Page.Main)}
+          onShown={props.onSpeciesPageShown}
+        />
+        // @mod ADDITION END
       );
 
       break;

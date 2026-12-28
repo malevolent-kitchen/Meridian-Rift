@@ -3,6 +3,7 @@
 from collections import Counter
 from itertools import zip_longest
 import re
+from typing import NamedTuple
 
 from tree_sitter import Language, Parser
 from tree_sitter_typescript import language_tsx, language_typescript
@@ -40,29 +41,36 @@ def _parse(parser, lines, allowed=None):
     return node
 
 
+def _jsx_comment(node):
+    return node.type == "jsx_expression" and all(c.type == "comment" for c in node.named_children)
+
+
 def _syntax(node):
-    """Ignore comments and empty JSX comment containers, never a rendered space."""
-    if node.type == "comment":
-        return
-    if node.type == "jsx_expression" and all(c.type == "comment" for c in node.named_children):
-        return
-    if node.type == "jsx_text":
-        # JSX folds indented source lines and ignores blanks at their edges.
-        rows = node.text.split(b"\n")
-        for i, row in enumerate(rows):
-            if i:
-                row = row.lstrip(b" \t")
-            if i + 1 < len(rows):
-                row = row.rstrip(b" \t")
-            rows[i] = row
-        yield node.type, b" ".join(filter(None, rows))
-    elif not node.child_count and node.type != "program":
-        yield node.type, node.text
-    else:
-        yield node.type
-        for child in node.children:
-            yield from _syntax(child)
-        yield None
+    """Compare every token and parent boundary, ignoring only non-rendering comments."""
+    # A stack visits each child once, even in deeply nested JSX. None ends a parent.
+    stack = [node]
+    while stack:
+        node = stack.pop()
+        if node is None:
+            yield None
+        elif node.type == "comment" or _jsx_comment(node):
+            continue
+        elif node.type == "jsx_text":
+            # JSX folds indented source lines and ignores blanks at their edges.
+            rows = node.text.split(b"\n")
+            for i, row in enumerate(rows):
+                if i:
+                    row = row.lstrip(b" \t")
+                if i + 1 < len(rows):
+                    row = row.rstrip(b" \t")
+                rows[i] = row
+            yield node.type, b" ".join(filter(None, rows))
+        elif not node.child_count and node.type != "program":
+            yield node.type, node.text
+        else:
+            yield node.type
+            stack.append(None)
+            stack.extend(reversed(node.children))
 
 
 def _marker(tree, i, line):
@@ -141,7 +149,67 @@ def _moved_comment(tree, lines, markers, i):
             and (not was or was[3].rstrip().endswith(previous[-1])))
 
 
-def _parts(tree, lines):
+class _JsxOwner(NamedTuple):
+    line: int
+    slot: int
+    width: int
+    text: bytes
+    occurrence: int
+    siblings: Counter
+
+    def key(self):
+        # If one of two equal children changes, its sibling can become the
+        # first and only occurrence. That does not identify it as the owner.
+        return self.text, self.occurrence, self.siblings[self.text]
+
+
+def _jsx_owners(groups):
+    """Scan each marked parent once and allow the parser to release its tree."""
+    owners = {}
+    for parent, markers in groups.items():
+        gaps, children, counts = {}, [], Counter()
+        for child in parent.named_children:
+            if _jsx_comment(child):
+                gaps[child] = len(children)
+            elif child.type != "jsx_text" or child.text.strip():
+                text = child.text
+                children.append((text, counts[text]))
+                counts[text] += 1
+        for marker, label, part in markers:
+            slot = gaps[marker] if part.suffix.endswith("\n") else gaps[marker] - 1
+            if 0 <= slot < len(children):
+                owner = _JsxOwner(part.line, slot, len(children), *children[slot], counts)
+                owners.setdefault(label, []).append(owner)
+    return owners
+
+
+def _check_jsx_owners(old, new):
+    # Biome prints trailing and leading markers identically between siblings.
+    # A diff can otherwise compensate by generating a spurious removal and addition.
+    def changed(rows, other):
+        # Match unchanged owners first. A new ADDITION can precede many old ones.
+        remaining = Counter(row.key() for row in other)
+        for row in rows:
+            key = row.key()
+            remaining[key] -= 1
+            if remaining[key] < 0:
+                yield row
+
+    for label, previous in old.items():
+        current = new.get(label, ())
+        for prior, active in zip(changed(previous, current), changed(current, previous)):
+            # A bare addition can be edited while a new sibling is inserted.
+            # Neither active line may have belonged to the opposite sibling list.
+            if (label == "ADDITION" and prior.width != active.width
+                    and prior.text not in active.siblings and active.text not in prior.siblings):
+                continue
+            swapped = (prior.text != active.text and prior.text in active.siblings
+                       and active.text in prior.siblings)
+            if prior.slot != active.slot or swapped:
+                raise ValueError(f"line {active.line}: ambiguous JSX @mod owner, tag the element with a block")
+
+
+def _parts(tree, lines, owners=None):
     """Collapse complete blocks so occurrences in saved code cannot anchor a diff."""
     markers = [_marker(tree, i, line) if "@" in line else ("", "", None)
                for i, line in enumerate(lines)]
@@ -201,6 +269,8 @@ def _parts(tree, lines):
             part.kind = "WAS" if was else "ADDITION"
             part.suffix = suffix
             part.reason = (was[1] or was[2] if was else add[1]) or ""
+            if owners is not None and _jsx_comment(node.parent) and node.parent.parent.type == "jsx_element":
+                owners.setdefault(node.parent.parent, []).append((node.parent, label, part))
             part.original = ()
             if was:
                 part.original = (was[3] if _indent(was[3]) else _indent(line) + was[3],)
@@ -256,7 +326,12 @@ def _tag(old, new, lines, tree, at):
 
     after = _jsx(tree, lines, at + len(active))
     reason = f" - {prior.reason}" if prior and prior.reason else ""
-    if len(active) == 1 and active[0].strip():
+    # Biome wraps long declarations and moves trailing JSX comments onto
+    # separate lines. Between similar siblings a moved WAS has two owners.
+    single = len(active) == 1 and active[0].strip() and len(active[0].expandtabs(2)) <= 80
+    ambiguous = (single and after and len(original) == 1 and at + 1 < len(lines)
+                 and _same_target(original[0], lines[at + 1]))
+    if single and not ambiguous:
         line = active[0]
         if len(original) == 1 and original[0].strip() and _indent(original[0]) == _indent(line):
             prefix = f"- {prior.reason} - WAS" if ":" in reason else f"WAS{reason}"
@@ -314,17 +389,27 @@ def _verify(tree, tagged, at):
         raise ValueError(f"line {at + 1}: generated comments would change code or JSX text, tag manually")
 
 
-def tag_tsx(before: bytes, staged: bytes, path: str) -> bytes:
+def tag_tsx(before: bytes, staged: bytes, path: str, *, check_parts=None) -> bytes:
     """Tag an upstream file without changing code, markup or rendered whitespace."""
     parser = Parser(Language(language_typescript() if path.endswith(".ts") else language_tsx()))
-    allowed = None
+    allowed = previous = None
 
     def parse(lines, final):
-        nonlocal allowed
+        nonlocal allowed, previous
         tree = _parse(parser, lines, allowed)
+        owners = {} if allowed is None or previous is not None else None
+        parts = list(_parts(tree, lines, owners))
         if allowed is None:
             allowed = Counter(bad for _, bad in _errors(tree, lines))
-        return list(_parts(tree, lines)), tree
+            previous = parts, _jsx_owners(owners)
+            return parts, None
+        if previous is not None:
+            old, prior_owners = previous
+            previous = None
+            _check_jsx_owners(prior_owners, _jsx_owners(owners))
+            if check_parts is not None:
+                check_parts(old, parts)
+        return parts, tree
 
     return tag_source(before, staged, parse=parse, render=_tag, settings=_SETTING,
                       verify=_verify, skip=_modular)

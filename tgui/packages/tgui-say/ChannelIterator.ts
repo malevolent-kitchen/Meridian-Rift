@@ -1,4 +1,18 @@
-export type Channel = 'Say' | 'Radio' | 'Me' | 'Whis' | 'LOOC' | 'Do' | 'OOC' | 'Admin' | 'Pray'; // @mod WAS: export type Channel = 'Say' | 'Radio' | 'Me' | 'OOC' | 'Admin' | 'Pray';
+/* // @mod REMOVAL START
+export type Channel = 'Say' | 'Radio' | 'Me' | 'OOC' | 'Admin' | 'Pray';
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+export type Channel =
+  | 'Say'
+  | 'Radio'
+  | 'Me'
+  | 'Whis'
+  | 'LOOC'
+  | 'Do'
+  | 'OOC'
+  | 'Admin'
+  | 'Pray';
+// @mod ADDITION END
 
 /**
  * ### ChannelIterator
@@ -8,7 +22,22 @@ export type Channel = 'Say' | 'Radio' | 'Me' | 'Whis' | 'LOOC' | 'Do' | 'OOC' | 
  */
 export class ChannelIterator {
   private index: number = 0;
-  private readonly channels: Channel[] = ['Say', 'Radio', 'Me', 'Whis', 'LOOC', 'Do', 'OOC', 'Admin', 'Pray']; // @mod WAS: private readonly channels: Channel[] = ['Say', 'Radio', 'Me', 'OOC', 'Admin', 'Pray'];
+  /* // @mod REMOVAL START
+  private readonly channels: Channel[] = ['Say', 'Radio', 'Me', 'OOC', 'Admin', 'Pray'];
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
+  private readonly channels: Channel[] = [
+    'Say',
+    'Radio',
+    'Me',
+    'Whis',
+    'LOOC',
+    'Do',
+    'OOC',
+    'Admin',
+    'Pray',
+  ];
+  // @mod ADDITION END
   private readonly blacklist: Channel[] = ['Admin'];
   private readonly quiet: Channel[] = ['OOC', 'LOOC', 'Admin', 'Pray']; // @mod WAS: private readonly quiet: Channel[] = ['OOC', 'Admin', 'Pray'];
 

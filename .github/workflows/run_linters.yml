@@ -73,11 +73,12 @@ jobs:
           tools/bootstrap/python -c ''
 
       # Actually run the checks
-      # @mod ADDITION START - Check the proposed merge against its first parent.
+      # @mod ADDITION START - Run hook tests even on TG mirrors.
       - name: Test edit tags and TG mirror detection
+        background: true
         if: ${{ !cancelled() }}
         run: |
-          tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit hooks.test_directives
+          tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit hooks.test_directives hooks.test_biome
           node tools/pull_request_hooks/autoLabel.test.js
           node tools/pull_request_hooks/tgMirror.test.js
 
@@ -89,20 +90,6 @@ jobs:
           script: |
             const { isMirrorPR } = await import('${{ github.workspace }}/tools/pull_request_hooks/tgMirror.js');
             return isMirrorPR({ github, context });
-
-      - name: Check edit tags
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.mirror.outputs.result != 'true' }}
-        run: |
-          # The event's base SHA can be older than the checked-out merge's first parent.
-          if git cat-file -e HEAD^1:tools/hooks/mod_tags.py 2>/dev/null; then
-            # Keep source lines in the diff from being interpreted as runner commands.
-            marker=$(cat /proc/sys/kernel/random/uuid)
-            echo "::stop-commands::$marker"
-            trap 'echo "::$marker::"' EXIT
-            tools/bootstrap/python -m hooks.precommit --check --base HEAD^1
-          else
-            echo "The base predates @mod. This migration establishes the first comparison baseline."
-          fi
       # @mod ADDITION END
       - name: Ensure genesis_call.dme is unchanged
         if: ${{ !cancelled() }}
@@ -180,6 +167,7 @@ jobs:
         run: bash tools/ci/check_misc.sh
 
       - name: Run TGUI checks
+        id: tgui # @mod ADDITION
         if: ${{ !cancelled() }}
         background: true
         run: tools/build/build.sh --ci lint tgui-test
@@ -220,3 +208,24 @@ jobs:
       - name: Run DMI tests
         if: ${{ !cancelled() }}
         run: tools/bootstrap/python -m dmi.test
+      # @mod ADDITION START - Check the proposed merge against its first parent.
+
+      - name: Wait for TGUI
+        wait: tgui
+
+      - name: Check edit tags
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.mirror.outputs.result != 'true' }}
+        run: |
+          # The event's base SHA can be older than the checked-out merge's first parent.
+          checks=(--check-biome)
+          if git cat-file -e HEAD^1:tools/hooks/mod_tags.py 2>/dev/null; then
+            checks+=(--check)
+          else
+            echo "The base predates @mod. Check formatting against the migrated tags."
+          fi
+          # Keep source lines in the diff from being interpreted as runner commands.
+          marker=$(cat /proc/sys/kernel/random/uuid)
+          echo "::stop-commands::$marker"
+          trap 'echo "::$marker::"' EXIT
+          tools/bootstrap/python -m hooks.precommit "${checks[@]}" --base HEAD^1
+      # @mod ADDITION END

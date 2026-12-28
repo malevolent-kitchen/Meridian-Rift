@@ -26,7 +26,7 @@ import type { AugmentsTab } from './CharacterPreferences/LimbsPage';
 
 // Window dimensions per state
 const WINDOW_WIDTH_DEFAULT = 920;
-const WINDOW_HEIGHT_DEFAULT  = 820;
+const WINDOW_HEIGHT_DEFAULT = 820;
 const WINDOW_HEIGHT_MARKINGS_BODYPARTS = 980; // taller to fit three-column markings layout
 // @mod ADDITION END
 const WINDOW_HEIGHT_SPECIES = 860; // @mod ADDITION - Species page: two whole rows of its roster, in every theme, under the chamber.
@@ -57,14 +57,17 @@ export function PreferencesMenu(props) {
         : WINDOW_HEIGHT_DEFAULT) + frameHeight;
   // @mod ADDITION END
   return (
-    <Window width={WINDOW_WIDTH} height={height} /* @mod WAS: <Window width={920} height={770}> */>
+    // @mod WAS: <Window width={920} height={770}>
+    <Window width={WINDOW_WIDTH} height={height}>
       <Window.Content>
         <Suspense fallback={<LoadingScreen />}>
           {/* @mod REMOVAL START - Species page
           <PrefsWindowInner />
           @mod REMOVAL END */}
           {/* @mod ADDITION START */}
-          <PrefsWindowInner onAugmentsTabChange={setAugmentsTab} onSpeciesPageShown={setSpeciesShown}
+          <PrefsWindowInner
+            onAugmentsTabChange={setAugmentsTab}
+            onSpeciesPageShown={setSpeciesShown}
           />
           {/* @mod ADDITION END */}
         </Suspense>
@@ -80,7 +83,7 @@ function PrefsWindowInner(props: {
   onAugmentsTabChange: (tab: AugmentsTab | null) => void; // MERIDIAN_UI also accepts null here.
   onSpeciesPageShown: (shown: boolean) => void;
 }) {
-// @mod ADDITION END
+  // @mod ADDITION END
   const { data } = useBackend<PreferencesMenuData>();
   const { window } = data;
 
@@ -106,8 +109,12 @@ function PrefsWindowInner(props: {
       content = <CharacterPreferenceWindow />;
       */ // @mod REMOVAL END
       // @mod ADDITION START
-      content = <CharacterPreferenceWindow onAugmentsTabChange={props.onAugmentsTabChange} onSpeciesPageShown={props.onSpeciesPageShown}
-      />
+      content = (
+        <CharacterPreferenceWindow
+          onAugmentsTabChange={props.onAugmentsTabChange}
+          onSpeciesPageShown={props.onSpeciesPageShown}
+        />
+      );
       // @mod ADDITION END
       title = 'Character Preferences';
       break;

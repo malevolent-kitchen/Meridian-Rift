@@ -53,8 +53,16 @@ export const NanopaintSelectDialog = (props: NanopaintSelectDialogProps) => {
       <Section title={title} width="500px" className="MeridianControlDialog">
         <Stack vertical>
           <Stack.Item>
-            {/* @mod WAS - responsive controls: <Stack fill height="300px"> */}
-            <Stack fill height="300px" className="MeridianControlRow MeridianControlRow--top">
+            {/* @mod REMOVAL START - responsive controls
+            <Stack fill height="300px">
+            @mod REMOVAL END */}
+            {/* @mod ADDITION START */}
+            <Stack
+              fill
+              height="300px"
+              className="MeridianControlRow MeridianControlRow--top"
+            >
+              {/* @mod ADDITION END */}
               <Stack.Item>
                 <Tabs vertical>
                   <Tabs.Tab selected={tab === 'drive'}>Local Drive</Tabs.Tab>

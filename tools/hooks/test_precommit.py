@@ -132,6 +132,64 @@ class PrecommitTest(unittest.TestCase):
         self.git('commit', '-qm', 'mixed UI changes')
         self.hook('--check', '--base', 'HEAD^')
 
+    def test_biome_only_needs_no_tool_for_untagged_or_excluded_edits(self):
+        ui = 'tgui/example.ts'
+        vendor = 'tgui/vendor/lib.js'
+        module = 'tgui/module.ts'
+        self.write(module, b'// THIS IS AN APHELION UI FILE\n')
+        for path in (ui, vendor):
+            self.write(path, b'const value = 1;\n')
+        self.install()
+        self.write(DM, TAGGED)
+        self.write(module, b'// THIS IS AN APHELION UI FILE\nconst text = "@mod";\n')
+        self.write(vendor, b'const value = 2; // @mod WAS: const value = 1;\n')
+        self.write(ui, b'const value = 2;\n')
+        staged = self.git('diff', '--cached')
+        self.hook('--check-biome')
+        self.assertIn(b'missing @mod', self.hook('--check-biome', '--check', fail=True))
+        self.assertEqual(self.git('diff', '--cached'), staged)
+        self.git('commit', '--no-verify', '-qm', 'untagged')
+        self.write(ui, b'const value = 3; // @mod WAS: const value = 2;\n')
+        self.hook('--check-biome', '--base', 'HEAD^')
+
+    def test_biome_failure_keeps_other_diagnostics(self):
+        ui = 'tgui/example.ts'
+        self.write(ui, b'const x = 1;\n')
+        self.install()
+        self.write(DM, EDIT)
+        self.write(ui, b'const x = 2; // @mod WAS: const x = 1;\n')
+        # The temporary repo has no Biome installation or configuration.
+        summary = self.root / 'summary.md'
+        self.env['GITHUB_STEP_SUMMARY'] = str(summary)
+        self.hook('--check', '--check-biome', fail=True)
+        text = summary.read_text(encoding='utf-8')
+        self.assertIn('Could not verify Biome formatting', text)
+        self.assertIn('+\tvar/x = 3 // @mod WAS: var/x = 1', text)
+
+    def test_biome_checks_index_or_head_without_reading_unstaged_edits(self):
+        ui = 'tgui/with space.ts'
+        self.write(ui, b'const value = 1;\n')
+        self.git('commit', '-qm', 'seed')
+        committed = b'const value = 2; // @mod WAS: const value = 1;\n'
+        self.write(ui, committed)
+        self.git('commit', '-qm', 'tagged')
+        staged = committed.replace(b'= 2', b'= 3')
+        self.write(ui, staged)
+        file = self.write(ui, b'unstaged\n', stage=False)
+        index = self.root / '.git/index'
+        snapshot = index.read_bytes()
+        with (
+            chdir(self.root),
+            patch.dict(os.environ, self.env, clear=True),
+            patch(f'{precommit.__package__}.biome.check', return_value=()) as check,
+        ):
+            for base, expected in ((None, staged), ('HEAD^', committed)):
+                self.assertEqual(precommit.run(check=False, base=base, check_biome=True), 0)
+                check.assert_called_once_with({ui.encode(): expected})
+                check.reset_mock()
+        self.assertEqual(index.read_bytes(), snapshot)
+        self.assertEqual(file.read_bytes(), b'unstaged\n')
+
     def test_dm_only_commit_marks_multiline_replacement_without_mapmerge(self):
         self.install(missing_pygit2=True)
         file = self.write(DM, b'/proc/example()\n\treturn 3\n')
@@ -263,8 +321,8 @@ class PrecommitTest(unittest.TestCase):
         for path in (ui, action, script, DM):
             self.assertIn(b'--- edited/' + path.encode(), output)
             self.assertIn(b'+++ expected/' + path.encode(), output)
-        self.assertIn(b'-' + long_line + b'\n', output)
-        self.assertIn(b'+' + long_line + b' // @mod WAS: const value = <span>old</span>;\n', output)
+        self.assertIn(b'+// @mod ADDITION START\n ' + long_line + b'\n+// @mod ADDITION END\n', output)
+        self.assertIn(b'+const value = <span>old</span>;\n+*/ // @mod REMOVAL END\n', output)
         self.assertIn(b'+name: new # @mod WAS: name: old', output)
         self.assertIn(b'+# @mod REMOVAL START', output)
         self.assertIn(b'+\tvar/x = 3 // @mod WAS: var/x = 1', output)

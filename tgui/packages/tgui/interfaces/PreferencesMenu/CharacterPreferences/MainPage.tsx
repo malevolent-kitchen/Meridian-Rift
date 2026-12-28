@@ -624,18 +624,18 @@ export function MainPage(props: MainPageProps) {
       );
       break;
     case PrefPage.ERP:
-    prefPageContents = (
-      <PreferenceList
-        randomizations={getRandomization(
-          erpPreferences,
-          serverData,
-          randomBodyEnabled,
-        )}
-        preferences={erpPreferences}
-        maxHeight="auto"
-      />
-    );
-    break;
+      prefPageContents = (
+        <PreferenceList
+          randomizations={getRandomization(
+            erpPreferences,
+            serverData,
+            randomBodyEnabled,
+          )}
+          preferences={erpPreferences}
+          maxHeight="auto"
+        />
+      );
+      break;
     default:
       exhaustiveCheck(filteredCurrentPrefPage);
   }
@@ -682,7 +682,8 @@ export function MainPage(props: MainPageProps) {
               <CharacterControls
                 gender={data.character_preferences.misc.gender}
                 handleOpenSpecies={props.openSpecies}
-                handleRotate={(value) => { // @mod WAS: handleRotate={() => {
+                handleRotate={(value) => {
+                  // @mod WAS: handleRotate={() => {
                   turn(value); // @mod WAS - Drawn character preview (Nova previously passed the rotation direction to act): act('rotate');
                 }}
                 setGender={createSetPreference(act, 'gender')}
@@ -793,8 +794,17 @@ export function MainPage(props: MainPageProps) {
           </Stack>
         </Stack.Item>
 
-        {/* @mod WAS - Swappable pref menus - MERIDIAN_UI opaque reading surface (previously ml="4px"): <Stack.Item grow basis={0}> */}
-        <Stack.Item grow basis={0} ml="4px" className="PreferencesMenu__settings">
+        {/* @mod REMOVAL START - Swappable pref menus - MERIDIAN_UI opaque reading surface (previously ml="4px")
+        <Stack.Item grow basis={0}>
+        @mod REMOVAL END */}
+        {/* @mod ADDITION START */}
+        <Stack.Item
+          grow
+          basis={0}
+          ml="4px"
+          className="PreferencesMenu__settings"
+        >
+          {/* @mod ADDITION END */}
           <Stack vertical fill>
             {/* // @mod REMOVAL START
             <PreferenceList
@@ -837,17 +847,17 @@ export function MainPage(props: MainPageProps) {
                   Character Profile
                 </PageButton>
               </Stack.Item>
-             {erpEnabled && (
-              <Stack.Item grow={0.5}>
-                <PageButton
-                  currentPage={currentPrefPage}
-                  page={PrefPage.ERP}
-                  setPage={setCurrentPrefPage}
-                >
-                <Icon name="heart" />
-                </PageButton>
-              </Stack.Item>
-            )}
+              {erpEnabled && (
+                <Stack.Item grow={0.5}>
+                  <PageButton
+                    currentPage={currentPrefPage}
+                    page={PrefPage.ERP}
+                    setPage={setCurrentPrefPage}
+                  >
+                    <Icon name="heart" />
+                  </PageButton>
+                </Stack.Item>
+              )}
             </Stack>
             {prefPageContents}
             {/* @mod ADDITION END - Swappable pref menus */}

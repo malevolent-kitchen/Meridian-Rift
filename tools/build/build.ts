@@ -52,7 +52,10 @@ const define_params_file = 'data/last_define_params.json';
 // @mod ADDITION START - PROC_OPTIMIZATIONS
 function compileKey(defines: string[]) {
   if (defines.includes('DEPLOY_PROC_OPTIMIZATIONS')) {
-    return JSON.stringify({ defines, globals: process.env.DEPLOY_GLOBAL_PROCS !== '0' });
+    return JSON.stringify({
+      defines,
+      globals: process.env.DEPLOY_GLOBAL_PROCS !== '0',
+    });
   }
   return JSON.stringify(defines);
 }
@@ -73,7 +76,10 @@ async function defineParametersChanged(defines: string[]): Promise<boolean> {
   */ // @mod REMOVAL END
   // @mod ADDITION START - PROC_OPTIMIZATIONS
   const params_file = Bun.file(define_params_file);
-  return !(await params_file.exists()) || (await params_file.text()) !== compileKey(defines);
+  return (
+    !(await params_file.exists()) ||
+    (await params_file.text()) !== compileKey(defines)
+  );
   // @mod ADDITION END
 }
 
@@ -457,10 +463,15 @@ export const DmTarget = new Juke.Target({
     !get(SkipIconCutter) && IconCutterTarget,
     BehaviorTreeCompilerTarget,
   ],
-  inputs: ({ get }) => [ // @mod WAS - PROC_OPTIMIZATIONS: inputs: [
+  inputs: ({ get }) => [
+    // @mod WAS - PROC_OPTIMIZATIONS: inputs: [
     // @mod ADDITION START - PROC_OPTIMIZATIONS
     ...(get(DefineParameter).includes('DEPLOY_PROC_OPTIMIZATIONS')
-      ? ['tools/build/lib/proc-optimizations/*.ts', 'tools/build/lib/byond.ts', 'lua/**/*.lua']
+      ? [
+          'tools/build/lib/proc-optimizations/*.ts',
+          'tools/build/lib/byond.ts',
+          'lua/**/*.lua',
+        ]
       : []),
     // @mod ADDITION END
     '_maps/map_files/generic/**',
@@ -471,7 +482,7 @@ export const DmTarget = new Juke.Target({
     'interface/**',
     'sound/**',
     'tgui/public/tgui.html',
-    "modular_nova/**", // @mod ADDITION - Making the CBT work
+    'modular_nova/**', // @mod ADDITION - Making the CBT work
     'modular_aphelion/**', // @mod ADDITION - Invalidate DM builds for Aphelion changes
     `${DME_NAME}.dme`,
     NamedVersionFile,
@@ -729,7 +740,16 @@ export const TgsTarget = new Juke.Target({
   dependsOn: [TguiTarget, TgFontTarget, PaintingStoreTarget], // @mod WAS: dependsOn: [TguiTarget, TgFontTarget],
   executes: async () => {
     Juke.logger.info('Prepending TGS define');
-    await prepareTgs(`${DME_NAME}.dme`, TGS_MODE, process.env.DEPLOY_PROC_OPTIMIZATIONS); // @mod WAS - PROC_OPTIMIZATIONS: prependDefines('TGS');
+    /* // @mod REMOVAL START - PROC_OPTIMIZATIONS
+    prependDefines('TGS');
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
+    await prepareTgs(
+      `${DME_NAME}.dme`,
+      TGS_MODE,
+      process.env.DEPLOY_PROC_OPTIMIZATIONS,
+    );
+    // @mod ADDITION END
   },
 });
 

@@ -327,10 +327,20 @@ const AboutDialog = (props: AboutDialogProps) => {
   return (
     <Dialog title="About Notepad" onClose={close} width={'500px'}>
       <div className="Dialog__body">
-        <span className="NtosNotepad__AboutDialog__logo">MeridianOS</span> {/* @mod WAS - MERIDIAN_UI: <span className="NtosNotepad__AboutDialog__logo">NtOS</span> */}
+        {/* @mod REMOVAL START - MERIDIAN_UI
+        <span className="NtosNotepad__AboutDialog__logo">NtOS</span>
+        @mod REMOVAL END */}
+        {/* @mod ADDITION START */}
+        <span className="NtosNotepad__AboutDialog__logo">MeridianOS</span>{' '}
+        {/* @mod ADDITION END */}
         <Divider />
         <Box className="NtosNotepad__AboutDialog__text">
-          <span style={paragraphStyle}>MeridianOS</span> {/* @mod WAS - MERIDIAN_UI: <span style={paragraphStyle}>Nanotrasen NtOS</span> */}
+          {/* @mod REMOVAL START - MERIDIAN_UI
+          <span style={paragraphStyle}>Nanotrasen NtOS</span>
+          @mod REMOVAL END */}
+          {/* @mod ADDITION START */}
+          <span style={paragraphStyle}>MeridianOS</span>{' '}
+          {/* @mod ADDITION END */}
           <span style={paragraphStyle}>
             Version 7815696ecbf1c96e6894b779456d330e
           </span>

@@ -244,8 +244,17 @@ const IdCardPage = (props) => {
           {/* @mod WAS - responsive controls: <Stack mt={1}> */}
           <Stack mt={1} className="MeridianControlRow">
             <Stack.Item align="center">Details:</Stack.Item>
-            {/* @mod WAS - responsive controls: <Stack.Item grow={1} mr={1} ml={1}> */}
-            <Stack.Item grow={1} mr={1} ml={1} className="MeridianControlRow__fill">
+            {/* @mod REMOVAL START - responsive controls
+            <Stack.Item grow={1} mr={1} ml={1}>
+            @mod REMOVAL END */}
+            {/* @mod ADDITION START */}
+            <Stack.Item
+              grow={1}
+              mr={1}
+              ml={1}
+              className="MeridianControlRow__fill"
+            >
+              {/* @mod ADDITION END */}
               <Input
                 width="100%"
                 value={modified_card.id_owner}

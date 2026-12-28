@@ -85,7 +85,19 @@ export type FeatureDropdownInputCoreProps = DropdownInputProps & {
 };
 
 export function FeatureDropdownInputCore(props: FeatureDropdownInputCoreProps) {
+  /* // @mod REMOVAL START - Biome formatting
   const { serverData, disabled, buttons, handleSetValue, value, populateOptions } = props;
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
+  const {
+    serverData,
+    disabled,
+    buttons,
+    handleSetValue,
+    value,
+    populateOptions,
+  } = props;
+  // @mod ADDITION END
   const dropdownOptions = serverData ? populateOptions(serverData) : [];
   const displayText = serverData?.display_names?.[value] || String(value);
 
@@ -102,7 +114,9 @@ export function FeatureDropdownInputCore(props: FeatureDropdownInputCoreProps) {
   );
 }
 
+/* // @mod REMOVAL START - Biome collapses consecutive blank lines
 
+*/ // @mod REMOVAL END
 export function FeatureIconnedDropdownInput(props: IconnedDropdownInputProps) {
   const { serverData, handleSetValue, value } = props;
 

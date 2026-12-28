@@ -102,7 +102,8 @@ const jobToColor = (jobId: number) => {
   if (jobId >= 60 && jobId < 200) {
     return COLORS.department.service;
   }
-  if (jobId >= 200 && jobId < 240) { // @mod WAS: if (jobId >= 200 && jobId < 230) {
+  if (jobId >= 200 && jobId < 240) {
+    // @mod WAS: if (jobId >= 200 && jobId < 230) {
     return COLORS.department.centcom;
   }
   // @mod ADDITION START
@@ -455,9 +456,9 @@ const CrewTableEntry = (props: CrewTableEntryProps) => {
     y_pos,
     sechud_icon,
     shown_job,
+
     is_robot, // @mod ADDITION
     can_track, // @mod ADDITION
-
   } = sensor_data;
 
   const canTrack = x_pos !== undefined && y_pos !== undefined;
@@ -493,11 +494,11 @@ const CrewTableEntry = (props: CrewTableEntryProps) => {
           </Box>
         </Flex>
       </Table.Cell>
-      { /* @mod ADDITION START */}
+      {/* @mod ADDITION START */}
       <Table.Cell collapsing textAlign="center">
         {is_robot ? <Icon name="wrench" color="#B7410E" size={1} /> : ''}
       </Table.Cell>
-      { /* @mod ADDITION END */}
+      {/* @mod ADDITION END */}
       <Table.Cell collapsing textAlign="center">
         {oxydam !== undefined ? (
           <Icon

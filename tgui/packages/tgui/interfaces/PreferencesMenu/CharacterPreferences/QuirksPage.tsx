@@ -115,8 +115,13 @@ function QuirkDisplay(props: QuirkDisplayProps) {
         pointerEvents: props.quirkActionLocked ? 'none' : 'auto',
       }}
       onClick={() => {
+        /* // @mod REMOVAL START - Biome formatting
         if (quirkActionLocked)
           return;
+        */ // @mod REMOVAL END
+        // @mod ADDITION START
+        if (quirkActionLocked) return;
+        // @mod ADDITION END
         if (selected) {
           setCustomizationExpanded(false);
         }
@@ -534,7 +539,14 @@ function QuirkPage() {
 
                 withQuirkDebounce(() => {
                   setSelectedQuirks(
+                    /* // @mod REMOVAL START - Biome formatting
                     selectedQuirks.filter((otherQuirk) => quirkName !== otherQuirk),
+                    */ // @mod REMOVAL END
+                    // @mod ADDITION START
+                    selectedQuirks.filter(
+                      (otherQuirk) => quirkName !== otherQuirk,
+                    ),
+                    // @mod ADDITION END
                   );
 
                   act('remove_quirk', { quirk: quirk.name });

@@ -55,7 +55,8 @@ export const Content = (props) => {
   return (
     <Stack fill>
       <Stack.Item grow={1}>
-        <Stack vertical fill minWidth='270px'>
+        {/* @mod WAS - Biome formatting: <Stack vertical fill minWidth='270px'> */}
+        <Stack vertical fill minWidth="270px">
           <Stack.Item grow overflow="hidden">
             <Section
               fill

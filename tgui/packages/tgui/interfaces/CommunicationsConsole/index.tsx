@@ -43,8 +43,9 @@ export function CommunicationsConsole(props) {
   }
 
   return (
-    //<Window width={400} height={650} theme={emagged ? 'syndicate' : undefined}> // @mod REMOVAL
-    <Window width={450} height={750} theme={emagged ? 'syndicate' : undefined}> { /* @mod ADDITION */ }
+    // @mod WAS: <Window width={400} height={650} theme={emagged ? 'syndicate' : undefined}>
+    <Window width={450} height={750} theme={emagged ? 'syndicate' : undefined}>
+      {' ' /* @mod ADDITION */}
       <Window.Content scrollable>
         {!hasConnection && <NoConnectionModal />}
 

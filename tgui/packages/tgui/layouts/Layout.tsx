@@ -47,7 +47,9 @@ export function Layout(props: Props) {
   // @mod ADDITION END
 
   return (
-    <div className={managedClassKey} data-theme={resolvedTheme.base}> {/* @mod WAS - MERIDIAN_UI: <div className={themeClass}> */}
+    // @mod WAS - MERIDIAN_UI: <div className={themeClass}>
+    <div className={managedClassKey} data-theme={resolvedTheme.base}>
+      {' ' /* @mod ADDITION */}
       <div
         className={classes(['Layout', className, computeBoxClassName(rest)])}
         {...computeBoxProps(rest)}

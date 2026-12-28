@@ -11,6 +11,8 @@ import sys
 import tempfile
 
 
+UI_ROOTS = (b'tgui/', b'tools/build/')
+UI_EXTENSIONS = (b'.ts', b'.tsx', b'.js', b'.jsx')
 APPLY = ('apply', '--whitespace=nowarn', '--no-ignore-whitespace')
 GIT_ERRORS = (OSError, subprocess.CalledProcessError)
 
@@ -42,7 +44,7 @@ def tagger_for(path):
     if path.endswith((b'.yaml', b'.yml')) and path.startswith((b'.github/workflows/', b'.github/actions/')):
         from .workflow_tags import tag_workflow
         return tag_workflow
-    if (path.startswith((b'tgui/', b'tools/build/')) and path.endswith((b'.ts', b'.tsx', b'.js', b'.jsx'))
+    if (path.startswith(UI_ROOTS) and path.endswith(UI_EXTENSIONS)
             and not path.startswith(SKIP_UI_DIRS)
             and b'/vendor/' not in path and not path.endswith(b'.min.js')):
         from .tsx_tags import tag_tsx
@@ -50,12 +52,13 @@ def tagger_for(path):
     return None
 
 
-def changed_files(base):
+def changed_files(base, *, ui_only=False):
     # CI compares two immutable commits. Local checks and writes use the active index.
     revisions = (base, 'HEAD') if base else ('--cached',)
+    paths = UI_ROOTS if ui_only else ()
     # Disable rename detection so a move is a deletion and a new file, never a rewrite.
     fields = iter(git('diff', *revisions, '--raw', '--no-abbrev', '--no-renames',
-                      '--diff-filter=AMU', '-z', '--').split(b'\0'))
+                      '--diff-filter=AMU', '-z', '--', *paths).split(b'\0'))
     files = []
     maps = False
     while header := next(fields):
@@ -91,10 +94,10 @@ def source_blobs(files):
         yield path, tagger, read_blob(before), read_blob(staged)
 
 
-def report(path, left, right, error=None):
+def report(path, left, right, error=None, *, labels=None):
     """Show the complete proposed fix, or the actual edit if it needs human review."""
     name = os.fsdecode(path)
-    labels = ('base', 'edited') if error else ('edited', 'expected')
+    labels = labels or (('base', 'edited') if error else ('edited', 'expected'))
     lines = unified_diff(left.decode('utf-8-sig', 'replace').splitlines(keepends=True),
                          right.decode('utf-8-sig', 'replace').splitlines(keepends=True),
                          *(f'{label}/{name}' for label in labels), n=2)
@@ -103,9 +106,14 @@ def report(path, left, right, error=None):
     return f'{name}: {error or "missing @mod tags"}\n{diff}'
 
 
-def check_tags(files, base):
+def check_tags(files, base, check, check_biome):
     problems = []
+    candidates = {}
     for path, tagger, original, current in source_blobs(files):
+        if check_biome and path.endswith(UI_EXTENSIONS) and b'@mod' in current:
+            candidates[path] = current
+        if not check:
+            continue
         try:
             expected = tagger(original, current)
         except ValueError as error:
@@ -113,6 +121,14 @@ def check_tags(files, base):
         else:
             if current != expected:
                 problems.append(report(path, current, expected))
+    if candidates:
+        from . import biome
+        try:
+            for path, source, formatted, error in biome.check(candidates):
+                problems.append(report(path, source, formatted, error, labels=('edited', 'biome')))
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            # Keep diagnostics from the other files even when Biome cannot run.
+            problems.append(f'Could not verify Biome formatting. Check the TGUI installation and syntax. {error}')
     if not problems:
         return 0
     details = '\n'.join(problems)
@@ -227,10 +243,10 @@ def apply_tags(changes):
         print(f'Added @mod tags to {os.fsdecode(path)}', file=sys.stderr)
 
 
-def run(check, base=None):
-    files, maps = changed_files(base)
-    if check:
-        return check_tags(files, base)
+def run(check, base=None, check_biome=False):
+    files, maps = changed_files(base, ui_only=check_biome and not check)
+    if check or check_biome:
+        return check_tags(files, base, check, check_biome)
 
     git_dir = Path(os.fsdecode(git('rev-parse', '--absolute-git-dir').rstrip(b'\r\n')))
     states = ('MERGE_HEAD', 'SQUASH_MSG', 'CHERRY_PICK_HEAD', 'REVERT_HEAD',
@@ -270,12 +286,13 @@ def run(check, base=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='report missing tags without writing or running MapMerge')
-    parser.add_argument('--base', help='with --check, compare this commit to HEAD instead of checking the index')
+    parser.add_argument('--check-biome', action='store_true', help='verify edit tags survive Biome formatting')
+    parser.add_argument('--base', help='compare this commit to HEAD instead of checking the index')
     args = parser.parse_args()
-    if args.base is not None and (not args.check or not args.base or args.base.startswith('-')):
-        parser.error('--base requires --check and a commit name')
+    if args.base is not None and (not (args.check or args.check_biome) or not args.base or args.base.startswith('-')):
+        parser.error('--base requires --check or --check-biome and a commit name')
     try:
-        return run(args.check, args.base)
+        return run(args.check, args.base, args.check_biome)
     except (ImportError, OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f'Pre-commit stopped: {error}', file=sys.stderr)
         return 1

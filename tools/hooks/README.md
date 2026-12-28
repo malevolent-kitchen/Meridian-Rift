@@ -52,6 +52,26 @@ continues with the others. The read-only check still reports every problem.
 You can commit a correction from CI even if a local warning refers to the
 untagged version in your last commit.
 
+### Format on save
+
+Leave Biome enabled. The hook uses blocks when a long declaration may wrap
+or a JSX comment could move between similar siblings. If a warning names
+a moved comment, put the entire changed expression inside the markers.
+Preserve any spaces rendered between JSX elements.
+
+After installing the usual TGUI dependencies, run the same read-only check
+as CI from the repository root in Git Bash or a Unix shell.
+
+~~~sh
+tools/bootstrap/python -m hooks.precommit --check --check-biome
+~~~
+
+CI runs the repository's Biome formatter once on temporary copies of
+changed, tagged JS, TS, JSX and TSX files covered by its configuration.
+It verifies that the saved code, explanations and marker placement survive
+and that a second hook pass needs no changes. Ordinary commits do not
+require Biome.
+
 ### Manual examples
 
 A new line ends with `// @mod ADDITION`. For a replacement, keep the full
@@ -100,7 +120,7 @@ for the labeler.
 
 ```sh
 tools/bootstrap/python -m hooks.precommit --check --base origin/master
-tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit hooks.test_directives
+tools/bootstrap/python -m unittest hooks.test_mod_tags hooks.test_tsx_tags hooks.test_workflow_tags hooks.test_precommit hooks.test_directives hooks.test_biome
 node tools/pull_request_hooks/autoLabel.test.js
 node tools/pull_request_hooks/tgMirror.test.js
 ```

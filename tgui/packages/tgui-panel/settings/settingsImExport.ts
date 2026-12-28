@@ -41,7 +41,14 @@ export function exportChatSettings(): void {
     });
 }
 
-export async function importChatSettings(settings: string | string[]): Promise<void> { // @mod WAS - CHAT_SETTINGS: export function importChatSettings(settings: string | string[]): void {
+/* // @mod REMOVAL START - CHAT_SETTINGS
+export function importChatSettings(settings: string | string[]): void {
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+export async function importChatSettings(
+  settings: string | string[],
+): Promise<void> {
+  // @mod ADDITION END
   if (Array.isArray(settings)) return;
 
   let ourImport: ExportedSettings;

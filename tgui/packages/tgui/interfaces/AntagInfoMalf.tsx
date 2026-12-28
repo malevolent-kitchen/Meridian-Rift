@@ -99,7 +99,7 @@ function FlavorSection(props) {
               if you have any questions.`}
           // @mod ADDITION END
           tooltipPosition="bottom-start"
-        /* // @mod REMOVAL START - Remove button text to make it smaller, still has hammer icon
+          /* // @mod REMOVAL START - Remove button text to make it smaller, still has hammer icon
         >
           Policy
         </Button>
@@ -189,14 +189,21 @@ function CodewordsSection(props) {
   );
 }
 
+/* // @mod REMOVAL START - Biome collapses consecutive blank lines
 
+*/ // @mod REMOVAL END
 export function AntagInfoMalf(props) {
   return (
+    /* // @mod REMOVAL START - Biome formatting
     <Window
       width={660}
       height={530}
       theme={'hackerman'}
     >
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
+    <Window width={660} height={530} theme={'hackerman'}>
+      {/* @mod ADDITION END */}
       <Window.Content style={{ fontFamily: 'Consolas, monospace' }}>
         <Stack vertical fill>
           <Stack.Item grow>

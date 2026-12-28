@@ -161,8 +161,16 @@ export const NtosNetDownloader = (props) => {
               ))}
             </Tabs>
           </Stack.Item>
-          {/* @mod WAS - responsive controls: <Stack.Item grow={1} basis={0}> */}
-          <Stack.Item grow={1} basis={0} className="MeridianControlRow__fill MeridianControlRow__fill--wide">
+          {/* @mod REMOVAL START - responsive controls
+          <Stack.Item grow={1} basis={0}>
+          @mod REMOVAL END */}
+          {/* @mod ADDITION START */}
+          <Stack.Item
+            grow={1}
+            basis={0}
+            className="MeridianControlRow__fill MeridianControlRow__fill--wide"
+          >
+            {/* @mod ADDITION END */}
             {items?.map((program) => (
               <Program key={program.filename} program={program} />
             ))}
