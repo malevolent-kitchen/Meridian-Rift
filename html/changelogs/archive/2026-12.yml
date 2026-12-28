@@ -562,3 +562,14 @@
   - admin: fixed an error when previewing uploaded icons.
   - admin: resolving an adminhelp ticket after the sender logs out no longer causes
       an error.
+2026-12-28:
+  vinylspiders:
+  - bugfix: locally whitelisted players can use Import Character Preferences on servers
+      that run without SSymphony.
+  - bugfix: the import notice now names the correct OOC command and explains when
+      to reconnect.
+  - bugfix: Moth eyes no longer disappear when changing or clearing a head augment.
+  - server: Reduced character preview processing when no previews are waiting for
+      work.
+  - server: Fixed undeleted SQL query warnings when players disconnect during login
+      or respawn.

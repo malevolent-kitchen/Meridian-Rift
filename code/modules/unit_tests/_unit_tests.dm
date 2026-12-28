@@ -432,6 +432,7 @@
 #include "~nova\cyborg_customization.dm"
 #include "~nova\cyborg_storage.dm"
 #include "~nova\decay_nests.dm"
+#include "~nova\department_balance.dm"
 #include "~nova\digi_underclothes.dm"
 #include "~nova\digitigrade_legs.dm"
 #include "~nova\dirt_drawing.dm"

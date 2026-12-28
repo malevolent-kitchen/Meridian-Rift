@@ -18,13 +18,7 @@
 	///Override of the eyes icon file, used for Vox and maybe more in the future - The future is now, with Teshari using it too
 	var/eyes_icon
 
-/obj/item/organ/eyes/on_bodypart_insert(obj/item/bodypart/head/limb, movement_flags)
-	if(istype(limb) && limb.eyes_icon)
-		eye_icon = limb.eyes_icon
+/// Both the head and the eye state can change while the eyes stay attached.
+/obj/item/organ/eyes/generate_body_overlay(obj/item/bodypart/head/my_head)
+	eye_icon = icon_exists(my_head?.eyes_icon, "[eye_icon_state]_l") ? my_head.eyes_icon : initial(eye_icon)
 	return ..()
-
-/obj/item/organ/eyes/on_bodypart_remove(obj/item/bodypart/head/limb, movement_flags)
-	if(istype(limb) && limb.eyes_icon)
-		eye_icon = initial(eye_icon)
-	return ..()
-
