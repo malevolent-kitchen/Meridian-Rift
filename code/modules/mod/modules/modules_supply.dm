@@ -713,6 +713,7 @@
 	if(!.)
 		return
 	drain_power(use_energy_cost)
+	/* // @mod REMOVAL START
 	INVOKE_ASYNC(src, PROC_REF(fire_missile), target)
 	for (var/i in 1 to 2)
 		addtimer(CALLBACK(src, PROC_REF(fire_missile), target), 0.2 SECONDS * i)
@@ -721,6 +722,24 @@
 	var/obj/projectile/bullet/mining_missile/missile = new(mod.wearer.loc)
 	missile.aim_projectile(target, mod.wearer)
 	missile.firer = mod.wearer
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Each delayed shot needs the original wearer and a target still on the map
+	var/mob/living/firer = mod.wearer
+	INVOKE_ASYNC(src, PROC_REF(fire_missile), target, firer)
+	for (var/i in 1 to 2)
+		addtimer(CALLBACK(src, PROC_REF(fire_missile), target, firer), 0.2 SECONDS * i)
+
+/obj/item/mod/module/sphere_transform/proc/fire_missile(atom/target, mob/living/firer)
+	if (!active || QDELETED(mod) || mod.wearer != firer)
+		return
+	if (QDELETED(firer) || QDELETED(target) || !get_turf(firer) || !get_turf(target))
+		return
+
+	var/obj/projectile/bullet/mining_missile/missile = new(firer.loc)
+	if (!missile.aim_projectile(target, firer))
+		return
+	missile.firer = firer
+	// @mod ADDITION END
 	if (isliving(target))
 		missile.set_homing_target(target)
 	playsound(src, 'sound/items/weapons/gun/general/rocket_launch.ogg', 30, TRUE)
