@@ -428,6 +428,7 @@
 #include "~nova\chastity.dm"
 #include "~nova\civilian_bounties.dm"
 #include "~nova\clothing_variation_icons.dm"
+#include "~nova\configuration_defaults.dm"
 #include "~nova\container_tracking.dm"
 #include "~nova\crafting_icons.dm"
 #include "~nova\cyborg_appearance.dm"

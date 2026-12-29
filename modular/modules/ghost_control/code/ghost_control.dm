@@ -1,5 +1,5 @@
 /datum/config_entry/string/pc_mob_text
-	config_entry_value = "As a player controlled mob you are expected to play the role to the best of your ability. \
+	default = "As a player controlled mob you are expected to play the role to the best of your ability. \
 	This means if you're an animal, act like one. You shouldn't display much intelligence if any. \
 	This also means if you're engaging in combat you should refrain from mercing people fully. \
 	Play not to win but to create a challenge. \
