@@ -446,6 +446,7 @@
 #include "~nova\fitness.dm"
 #include "~nova\garbage.dm"
 #include "~nova\hand_teleporter.dm"
+#include "~nova\huge_scrubber.dm"
 #include "~nova\icon_metadata.dm"
 #include "~nova\item_music.dm"
 #include "~nova\language_understanding.dm"

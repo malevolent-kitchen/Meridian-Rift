@@ -10217,6 +10217,7 @@
 #include "modular\overrides\code\modules\atmospherics\gasmixtures\gas_types.dm"
 #include "modular\overrides\code\modules\atmospherics\machinery\pipes\pipes.dm"
 #include "modular\overrides\code\modules\atmospherics\machinery\portable\canister.dm"
+#include "modular\overrides\code\modules\atmospherics\machinery\portable\scrubber.dm"
 #include "modular\overrides\code\modules\awaymissions\zlevel.dm"
 #include "modular\overrides\code\modules\bitrunning\orders\tech.dm"
 #include "modular\overrides\code\modules\buildmode\bm_mode.dm"
