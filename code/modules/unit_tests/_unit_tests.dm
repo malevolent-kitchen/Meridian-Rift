@@ -458,6 +458,7 @@
 #include "~nova\mech_rcd.dm"
 #include "~nova\meridian_runtime_lifetimes.dm"
 #include "~nova\mod_accessories.dm"
+#include "~nova\mop_recipes.dm"
 #include "~nova\opposing_force.dm"
 #include "~nova\organ_lifecycle.dm"
 #include "~nova\pecs.dm"
