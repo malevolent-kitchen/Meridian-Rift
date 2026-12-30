@@ -573,6 +573,10 @@
 		to_chat(user, span_danger("It is impossible for you to imbue!"))
 		return
 
+	if(!reagent_forging)
+		fail_message(user, "forge cannot imbue yet")
+		return
+
 	if(length(imbuable.imbued_reagents))
 		fail_message(user, "already imbued")
 		return
