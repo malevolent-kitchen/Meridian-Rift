@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Bun from 'bun';
 import Juke from '../juke/index.js';
+import { withFreshRsc } from './rsc'; // @mod ADDITION - Stale .rsc check
 import { regQuery } from './winreg';
 
 /** Cached path to DM compiler */
@@ -185,7 +186,7 @@ export async function DreamMaker(
   testOutputFile(`${dmeBaseName}.rsc`);
 
   const runWithWarningChecks = async (dmPath: string, args: string[]) => {
-    const execReturn = await Juke.exec(dmPath, args);
+    const execReturn = await withFreshRsc(args.at(-1)!.replace(/dme$/, 'rsc'), () => Juke.exec(dmPath, args)); // @mod WAS: const execReturn = await Juke.exec(dmPath, args);
     if (options.warningsAsErrors) {
       const ignoredWarningCodes = options.ignoreWarningCodes ?? [];
       if (ignoredWarningCodes.length > 0) {
