@@ -13,7 +13,7 @@ imbued reagents into the targets.
 
 ### Defines:
 
-- `COMSIG_ITEM_REAGENT_FORGE` in `code/__DEFINES/~aphelion_defines/reagent_forging.dm`
+- N/A
 
 ### Master file additions
 

@@ -479,7 +479,6 @@
 #include "code\__DEFINES\~aphelion_defines\hud.dm"
 #include "code\__DEFINES\~aphelion_defines\keybindings.dm"
 #include "code\__DEFINES\~aphelion_defines\meridian_ui.dm"
-#include "code\__DEFINES\~aphelion_defines\reagent_forging.dm"
 #include "code\__DEFINES\~aphelion_defines\text.dm"
 #include "code\__DEFINES\~aphelion_defines\tgui.dm"
 #include "code\__DEFINES\~nova_defines\_flags.dm"

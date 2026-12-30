@@ -15,26 +15,10 @@
 	item.create_reagents(MAX_IMBUE_STORAGE, INJECTABLE | REFILLABLE)
 
 /datum/component/imbuable/RegisterWithParent()
-	RegisterSignal(parent, COMSIG_ITEM_REAGENT_FORGE, PROC_REF(offer_imbue))
 	RegisterSignal(parent, COMSIG_ATOM_EXAMINE, PROC_REF(on_examine))
 
 /datum/component/imbuable/UnregisterFromParent()
-	UnregisterSignal(parent, list(COMSIG_ITEM_REAGENT_FORGE, COMSIG_ATOM_EXAMINE))
-
-/datum/component/imbuable/proc/offer_imbue(obj/item/source, list/actions)
-	SIGNAL_HANDLER
-	// A weapon takes precedence if an item can also be worn.
-	if(length(actions) && !istype(src, /datum/component/imbuable/weapon))
-		return
-	actions.Insert(1, CALLBACK(src, PROC_REF(try_imbue), source))
-
-/// The forge checks eligibility before and after the delay, then supplies only the accepted types.
-/datum/component/imbuable/proc/try_imbue(obj/item/source, list/accepted_types)
-	if(parent != source || length(imbued_reagents))
-		return FALSE
-	if(accepted_types)
-		imbued_reagents = accepted_types
-	return TRUE
+	UnregisterSignal(parent, COMSIG_ATOM_EXAMINE)
 
 /datum/component/imbuable/proc/on_examine(obj/item/source, mob/user, list/examine_list)
 	SIGNAL_HANDLER
