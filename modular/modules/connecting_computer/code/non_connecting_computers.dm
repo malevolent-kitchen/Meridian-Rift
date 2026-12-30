@@ -22,7 +22,7 @@
 /obj/machinery/computer/bookmanagement
 	connectable = FALSE
 
-/obj/machinery/computer/med_data/laptop
+/obj/machinery/computer/records/medical/laptop
 	connectable = FALSE
 
 /obj/machinery/computer/pandemic
@@ -31,7 +31,7 @@
 /obj/machinery/computer/pod/old
 	connectable = FALSE
 
-/obj/machinery/computer/secure_data/laptop
+/obj/machinery/computer/records/security/laptop
 	connectable = FALSE
 
 /obj/machinery/computer/slot_machine
