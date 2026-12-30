@@ -1,3 +1,7 @@
+/mob/living/silicon/robot/Destroy()
+	drop_all_held_items() // held modules clean up through the model, which gets deleted first
+	return ..()
+
 /mob/living/silicon/robot/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change = TRUE)
 	. = ..()
 	if(robot_resting)
