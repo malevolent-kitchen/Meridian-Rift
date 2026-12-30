@@ -90,3 +90,10 @@
 /// Send out a signal identifying whoever just attacked us (usually a mob but sometimes a mech or turret)
 /datum/element/relay_attackers/proc/relay_attacker(atom/victim, atom/attacker, attack_flags, direction)
 	SEND_SIGNAL(victim, COMSIG_ATOM_WAS_ATTACKED, attacker, attack_flags, direction)
+// @mod ADDITION START
+
+/// Called after unsubscribing. Other effects can still need the same attack relay.
+/atom/proc/remove_unused_attack_relay()
+	if(HAS_TRAIT(src, TRAIT_RELAYING_ATTACKER) && !_listen_lookup?[COMSIG_ATOM_WAS_ATTACKED])
+		RemoveElement(/datum/element/relay_attackers)
+// @mod ADDITION END

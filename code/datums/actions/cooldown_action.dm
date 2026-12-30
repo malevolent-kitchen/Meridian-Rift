@@ -270,9 +270,10 @@
 		return
 	// Note, that PreActivate handles no cooldowns at all by default.
 	// Be sure to call StartCooldown() in Activate() where necessary.
+	var/mob/activating_owner = owner // @mod ADDITION
 	. = Activate(target)
 	// There is a possibility our action (or owner) is qdeleted in Activate().
-	if(!QDELETED(src) && !QDELETED(owner))
+	if(!QDELETED(src) && !QDELETED(owner) && owner == activating_owner) // @mod WAS: if(!QDELETED(src) && !QDELETED(owner))
 		SEND_SIGNAL(owner, COMSIG_MOB_ABILITY_FINISHED, src)
 
 /// To be implemented by subtypes (if not generic)

@@ -61,11 +61,14 @@
 		unset_user(old_loc)
 
 /obj/item/cain_and_abel/proc/unset_user(mob/living/source)
+	/* // @mod REMOVAL START
 	if(HAS_TRAIT(source, TRAIT_RELAYING_ATTACKER))
 		source.RemoveElement(/datum/element/relay_attackers)
+	*/ // @mod REMOVAL END
 
 	set_combo(new_value = 0, user = source)
 	UnregisterSignal(source, list(COMSIG_ATOM_WAS_ATTACKED, COMSIG_MOB_UPDATE_HELD_ITEMS))
+	source.remove_unused_attack_relay() // @mod ADDITION
 
 /obj/item/cain_and_abel/equipped(mob/user, slot)
 	. = ..()
@@ -96,7 +99,7 @@
 		return ITEM_INTERACT_BLOCKING
 
 	for(var/index in 0 to (length(current_wisps) - 1))
-		addtimer(CALLBACK(src, PROC_REF(fire_wisp), user, interacting_with), index * 0.15 SECONDS)
+		addtimer(CALLBACK(src, PROC_REF(fire_wisp), user, interacting_with, current_wisps), index * 0.15 SECONDS) // @mod WAS: addtimer(CALLBACK(src, PROC_REF(fire_wisp), user, interacting_with), index * 0.15 SECONDS)
 	return ITEM_INTERACT_SUCCESS
 
 /obj/item/cain_and_abel/pre_attack(atom/target, mob/living/user, list/modifiers, list/attack_modifiers)
@@ -140,6 +143,10 @@
 		for (var/i in 1 to combo_count - new_value)
 			remove_wisp(current_wisps[i], instant)
 
+	// @mod ADDITION START - A new combo must not reuse fading wisps or queued shots from the previous one.
+	if(!new_value)
+		current_wisps = list()
+	// @mod ADDITION END
 	combo_count = new_value
 
 /obj/item/cain_and_abel/proc/on_updated_held_items(mob/living/source)
@@ -190,7 +197,13 @@
 	current_wisps -= source
 	UnregisterSignal(source, COMSIG_QDELETING)
 
-/obj/item/cain_and_abel/proc/fire_wisp(atom/user, atom/target)
+/obj/item/cain_and_abel/proc/fire_wisp(mob/living/user, atom/target, list/queued_wisps = current_wisps) // @mod WAS: /obj/item/cain_and_abel/proc/fire_wisp(atom/user, atom/target)
+	// @mod ADDITION START - Both participants and the original combo must still be valid.
+	if(!combo_count || queued_wisps != current_wisps || QDELETED(user) || !user.is_holding(src))
+		return
+	if(QDELETED(target) || !get_turf(user) || !get_turf(target))
+		return
+	// @mod ADDITION END
 	user.fire_projectile(/obj/projectile/dagger_wisp, target)
 	set_combo(combo_count - 1, user, TRUE)
 

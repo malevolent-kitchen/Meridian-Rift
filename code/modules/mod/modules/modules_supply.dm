@@ -663,7 +663,7 @@
 	mod.wearer.add_offsets(REF(src), y_add = -4)
 	mod.wearer.SpinAnimation(1.5, tag = "sphere_transform")
 	mod.wearer.add_traits(user_traits, REF(src))
-	mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
+	mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 0.6, -6) // @mod WAS - Match the bespoke element installed by human Initialize: mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
 	mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_OBJ_ROBOT, 1, -6, sound_vary = TRUE)
 	mod.wearer.add_movespeed_mod_immunities(REF(src), /datum/movespeed_modifier/damage_slowdown)
 	mod.wearer.add_movespeed_modifier(/datum/movespeed_modifier/sphere)
@@ -677,12 +677,29 @@
 	if(!deleting)
 		playsound(src, 'sound/items/modsuit/ballin.ogg', 100, TRUE, frequency = -1)
 	mod.wearer.remove_offsets(REF(src))
+	/* // @mod REMOVAL START
 	addtimer(CALLBACK(mod.wearer, TYPE_PROC_REF(/datum, remove_filter), list("mod_ball", "mod_blur", "mod_outline")), animate_time)
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	// Only remove this activation's filters. The wearer can re-enter sphere mode during the fade.
+	var/list/fading = list()
+	for(var/filter_name in list("mod_ball", "mod_blur", "mod_outline"))
+		var/list/filter_info = mod.wearer.get_filter_data(filter_name, copy_data = FALSE)
+		if(filter_info)
+			fading += list(filter_info)
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(remove_faded_filters), mod.wearer, fading), animate_time)
+	// @mod ADDITION END
 	mod.wearer.remove_traits(user_traits, REF(src))
 	mod.wearer.remove_movespeed_mod_immunities(REF(src), /datum/movespeed_modifier/damage_slowdown)
 	animate(mod.wearer, tag = "sphere_transform")
 	mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_OBJ_ROBOT, 1, -6, sound_vary = TRUE)
+	/* // @mod REMOVAL START
 	mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Suit teardown can run during wearer deletion
+	if(!QDELETED(mod.wearer))
+		mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 0.6, -6)
+	// @mod ADDITION END
 	mod.wearer.remove_movespeed_modifier(/datum/movespeed_modifier/sphere)
 	UnregisterSignal(mod.wearer, list(COMSIG_MOB_STATCHANGE, COMSIG_CARBON_GET_FIRE_OVERLAY))
 	mod.wearer.update_appearance(UPDATE_ICON)

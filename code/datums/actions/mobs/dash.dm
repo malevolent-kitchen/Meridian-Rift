@@ -8,13 +8,23 @@
 	var/dash_range = 4
 
 /datum/action/cooldown/mob_cooldown/dash/Activate(atom/target_atom)
+	/* // @mod REMOVAL START
 	disable_cooldown_actions()
 	dash_to(target_atom)
 	StartCooldown()
 	enable_cooldown_actions()
 	return TRUE
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	var/mob/mover = owner
+	if(QDELETED(mover))
+		return FALSE
+	var/list/disabled_actions = disable_for_movement()
+	dash_to(target_atom, mover)
+	return finish_movement(mover, disabled_actions)
+	// @mod ADDITION END
 
-/datum/action/cooldown/mob_cooldown/dash/proc/dash_to(atom/dash_target)
+/datum/action/cooldown/mob_cooldown/dash/proc/dash_to(atom/dash_target, mob/mover = owner) // @mod WAS: /datum/action/cooldown/mob_cooldown/dash/proc/dash_to(atom/dash_target)
 	var/list/accessable_turfs = list()
 	var/self_dist_to_target = 0
 	var/turf/own_turf = get_turf(owner)
@@ -50,10 +60,18 @@
 	new /obj/effect/temp_visual/small_smoke/halfsecond(step_forward_turf)
 	var/obj/effect/temp_visual/decoy/fading/halfsecond/D = new (own_turf, owner)
 	owner.forceMove(step_back_turf)
+	// @mod ADDITION START
+	if(!has_movement_owner(mover))
+		return
+	// @mod ADDITION END
 	playsound(own_turf, 'sound/items/weapons/punchmiss.ogg', 40, TRUE, -1)
 	owner.alpha = 0
 	animate(owner, alpha = 255, time = 5)
 	SLEEP_CHECK_DEATH(0.2 SECONDS, owner)
+	// @mod ADDITION START
+	if(!has_movement_owner(mover))
+		return
+	// @mod ADDITION END
 	D.forceMove(step_forward_turf)
 	owner.forceMove(target_turf)
 	playsound(target_turf, 'sound/items/weapons/punchmiss.ogg', 40, TRUE, -1)

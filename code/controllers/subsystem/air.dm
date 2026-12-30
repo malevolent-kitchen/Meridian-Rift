@@ -765,6 +765,15 @@ GLOBAL_LIST_EMPTY(colored_images)
 		AM = atmos_machines[A]
 		AM.atmos_init()
 		CHECK_TICK
+	// @mod ADDITION START - A child connector can finish a rebuild before its template discovers the other links.
+	for(var/obj/machinery/atmospherics/pipe/pipe in atmos_machines)
+		if(!pipe.parent)
+			continue
+		for(var/obj/machinery/atmospherics/neighbor in pipe.nodes)
+			if((pipe in neighbor.nodes) && neighbor.return_pipenet(pipe) != pipe.parent)
+				pipe.destroy_network()
+				break
+	// @mod ADDITION END
 
 	for(var/A in 1 to atmos_machines.len)
 		AM = atmos_machines[A]

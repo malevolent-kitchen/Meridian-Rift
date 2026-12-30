@@ -12,13 +12,23 @@
 	var/remove_inner_pools = TRUE
 
 /datum/action/cooldown/mob_cooldown/blood_warp/Activate(atom/target_atom)
+	/* // @mod REMOVAL START
 	disable_cooldown_actions()
 	blood_warp(target_atom)
 	StartCooldown()
 	enable_cooldown_actions()
 	return TRUE
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	var/mob/mover = owner
+	if(QDELETED(mover))
+		return FALSE
+	var/list/disabled_actions = disable_for_movement()
+	blood_warp(target_atom, mover)
+	return finish_movement(mover, disabled_actions)
+	// @mod ADDITION END
 
-/datum/action/cooldown/mob_cooldown/blood_warp/proc/blood_warp(atom/target)
+/datum/action/cooldown/mob_cooldown/blood_warp/proc/blood_warp(atom/target, mob/mover = owner) // @mod WAS: /datum/action/cooldown/mob_cooldown/blood_warp/proc/blood_warp(atom/target)
 	if(owner.Adjacent(target))
 		return FALSE
 
@@ -47,6 +57,10 @@
 	animate(DA, alpha = 255, color = initial(DA.color), transform = oldtransform, time = 3)
 	SLEEP_CHECK_DEATH(0.3 SECONDS, owner)
 	qdel(DA)
+	// @mod ADDITION START
+	if(!has_movement_owner(mover))
+		return
+	// @mod ADDITION END
 
 	var/obj/effect/decal/cleanable/blood/found_bloodpool
 	pools = get_bloodcrawlable_pools(target_turf, chosen_pick_range)
@@ -60,6 +74,10 @@
 		owner.visible_message(span_danger("[owner] sinks into the blood..."))
 		playsound(owner_turf, 'sound/effects/magic/enter_blood.ogg', 100, TRUE, -1)
 		owner.forceMove(get_turf(found_bloodpool))
+		// @mod ADDITION START
+		if(!has_movement_owner(mover))
+			return
+		// @mod ADDITION END
 		playsound(get_turf(owner), 'sound/effects/magic/exit_blood.ogg', 100, TRUE, -1)
 		owner.visible_message(span_danger("And springs back out!"))
 		SEND_SIGNAL(owner, COMSIG_BLOOD_WARP)

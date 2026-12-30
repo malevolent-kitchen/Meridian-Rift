@@ -107,6 +107,10 @@
 				var/obj/machinery/atmospherics/pipe/item = considered_device
 				if(members.Find(item))
 					continue
+				// @mod ADDITION START - A queued expansion can pause between two blocking template builds.
+				if(item.parent?.building)
+					item.destroy_network()
+				// @mod ADDITION END
 				if(item.parent)
 					var/static/pipenetwarnings = 10
 					if(pipenetwarnings > 0)

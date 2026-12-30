@@ -51,6 +51,15 @@
 	return TRUE
 
 /datum/action/cooldown/mob_cooldown/mook_ability/mook_leap/proc/launch_towards_target(atom/target)
+	// @mod ADDITION START - A cancelled leap never reaches throw_impact.
+	try_launch(target)
+	if(is_mook && !QDELETED(owner))
+		var/mob/living/basic/mining/mook/mook_owner = owner
+		if(mook_owner.attack_state == MOOK_ATTACK_WARMUP)
+			mook_owner.change_combatant_state(MOOK_ATTACK_NEUTRAL)
+
+/datum/action/cooldown/mob_cooldown/mook_ability/mook_leap/proc/try_launch(atom/target)
+	// @mod ADDITION END
 	if(QDELETED(owner) || QDELETED(target))
 		return
 	var/turf/target_turf = get_turf(target)

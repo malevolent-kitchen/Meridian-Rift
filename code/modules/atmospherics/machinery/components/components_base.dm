@@ -143,7 +143,13 @@
 /obj/machinery/atmospherics/components/nullify_node(i)
 	if(parents[i])
 		nullify_pipenet(parents[i])
+	/* // @mod REMOVAL START
 	airs[i] = null
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - A component moving off a shuttle connection keeps its gas.
+	if(QDESTROYING(src))
+		airs[i] = null
+	// @mod ADDITION END
 	return ..()
 
 /obj/machinery/atmospherics/components/on_construction(mob/user)
@@ -218,7 +224,19 @@
 	return list()
 
 /obj/machinery/atmospherics/components/set_pipenet(datum/pipeline/reference, obj/machinery/atmospherics/target_component)
+	/* // @mod REMOVAL START
 	parents[nodes.Find(target_component)] = reference
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - A free port can reach a live pipe when its shuttle docks.
+	var/port = nodes.Find(target_component)
+	var/datum/pipeline/previous = parents[port]
+	if(previous && previous != reference && !length(previous.members) && length(previous.other_atmos_machines) == 1)
+		// A direct neighbor can leave gas here before the next network tick.
+		if(previous.air?.total_moles())
+			airs[port].merge(previous.air)
+		nullify_pipenet(previous)
+	parents[port] = reference
+	// @mod ADDITION END
 
 /obj/machinery/atmospherics/components/return_pipenet(obj/machinery/atmospherics/target_component = nodes[1]) //returns parents[1] if called without argument
 	return parents[nodes.Find(target_component)]
@@ -289,6 +307,7 @@
 		balloon_alert(user, "open panel!")
 		return ITEM_INTERACT_SUCCESS
 
+	/* // @mod REMOVAL START
 	var/unsafe_wrenching = FALSE
 	var/filled_pipe = FALSE
 	var/datum/gas_mixture/environment_air = loc.return_air()
@@ -315,6 +334,27 @@
 		return
 	if(unsafe_wrenching)
 		unsafe_pressure_release(user, internal_pressure)
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	var/filled_pipe = internal_pressure > 0
+	for(var/datum/gas_mixture/inside_air as anything in airs)
+		if(inside_air.total_moles() > 0)
+			filled_pipe = TRUE
+			break
+	if(!filled_pipe)
+		return default_deconstruction_crowbar(user, tool)
+
+	to_chat(user, span_notice("You begin to unfasten \the [src]..."))
+	var/difference = local_release_pressure(internal_pressure)
+	if(difference > 2 * ONE_ATMOSPHERE)
+		to_chat(user, span_warning("As you begin deconstructing \the [src] a gush of air blows in your face... maybe you should reconsider?"))
+
+	if(!do_after(user, 2 SECONDS, src) || !panel_open)
+		return
+	difference = local_release_pressure(internal_pressure)
+	if(difference > 2 * ONE_ATMOSPHERE)
+		unsafe_pressure_release(user, difference)
+	// @mod ADDITION END
 	tool.play_tool_sound(src, 50)
 	deconstruct(TRUE)
 	return ITEM_INTERACT_SUCCESS
@@ -397,16 +437,46 @@
 /obj/machinery/atmospherics/components/proc/get_pipe_layer_offset()
 	return (piping_layer - PIPING_LAYER_DEFAULT) * PIPING_LAYER_LCHANGE + (GLOB.pipe_colors_ordered[pipe_color] * 0.001)
 
+// @mod ADDITION START
+/// Return the network that can accept this port's gas after disconnection, or null for a local release.
+/obj/machinery/atmospherics/components/proc/release_network(port)
+	var/obj/machinery/atmospherics/node = nodes[port]
+	var/datum/pipeline/parent = parents[port]
+	if(!node || !parent)
+		return null
+	// A provisional network holding only this component disappears when the component leaves.
+	if(!length(parent.members) && length(parent.other_atmos_machines) == 1)
+		return null
+	if(istype(node, /obj/machinery/atmospherics/components/unary/portables_connector) && !portable_device_connected(port))
+		return null
+	return parent
+
+/// Compare the room with just the ports that will vent here. The network can rebuild during a tool delay.
+/obj/machinery/atmospherics/components/proc/local_release_pressure(minimum_pressure = 0)
+	var/datum/gas_mixture/environment = loc.return_air()
+	for(var/port in 1 to device_type)
+		if(!release_network(port))
+			var/datum/gas_mixture/inside = airs[port]
+			minimum_pressure = max(minimum_pressure, inside.return_pressure())
+	return minimum_pressure - environment.return_pressure()
+
+// @mod ADDITION END
 /**
  * Handles air relocation to the pipenet/environment
  */
 /obj/machinery/atmospherics/components/proc/relocate_airs(datum/gas_mixture/to_release)
 	for(var/i in 1 to device_type)
 		var/datum/gas_mixture/air = airs[i]
+		/* // @mod REMOVAL START
 		var/obj/machinery/atmospherics/node = nodes[i]
 		// A surviving node may be waiting for its pipeline to rebuild after nearby pipe destruction.
 		var/datum/pipeline/parent = node ? parents[i] : null
 		if(!parent || (istype(node, /obj/machinery/atmospherics/components/unary/portables_connector) && !portable_device_connected(i)))
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START
+		var/datum/pipeline/parent = release_network(i)
+		if(!parent)
+		// @mod ADDITION END
 			if(!to_release)
 				to_release = air
 				continue
@@ -414,6 +484,7 @@
 			continue
 		var/datum/gas_mixture/parents_air = parent.air
 		parents_air.merge(air)
+		parent.update = TRUE // @mod ADDITION - The surviving network may be idle.
 	if(to_release)
 		var/turf/local_turf = get_turf(src)
 		local_turf.assume_air(to_release)

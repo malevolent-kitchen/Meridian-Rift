@@ -17,8 +17,10 @@
 	///Whether the tank starts pressurized
 	var/start_full = FALSE
 	///Pumping
+	/* // @mod REMOVAL START
 	///The connected air port, if we have one
 	var/obj/machinery/atmospherics/components/unary/portables_connector/connected_port
+	*/ // @mod REMOVAL END
 	///Whether the pump is moving the air from/to the connected port
 	var/tank_pump_active = FALSE
 	///Direction of the pump - into the tank from the port or the air (PUMP_IN) or from the tank (PUMP_OUT)
@@ -40,7 +42,7 @@
 
 /obj/item/mecha_parts/mecha_equipment/air_tank/Destroy()
 	if(chassis)
-		UnregisterSignal(chassis, COMSIG_MOVABLE_PRE_MOVE)
+		UnregisterSignal(chassis, COMSIG_MOVABLE_MOVED) // @mod WAS: UnregisterSignal(chassis, COMSIG_MOVABLE_PRE_MOVE)
 	STOP_PROCESSING(SSobj, src)
 	qdel(internal_tank)
 	return ..()
@@ -48,13 +50,13 @@
 /obj/item/mecha_parts/mecha_equipment/air_tank/attach(obj/vehicle/sealed/mecha/new_mecha, attach_right)
 	. = ..()
 	START_PROCESSING(SSobj, src)
-	RegisterSignal(new_mecha, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(disconnect_air))
+	RegisterSignal(new_mecha, COMSIG_MOVABLE_MOVED, PROC_REF(on_chassis_moved)) // @mod WAS: RegisterSignal(new_mecha, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(disconnect_air))
 
 /obj/item/mecha_parts/mecha_equipment/air_tank/detach(atom/moveto)
 	disconnect_air()
 	if(tank_pump_active)
 		tank_pump_active = FALSE
-	UnregisterSignal(chassis, COMSIG_MOVABLE_PRE_MOVE)
+	UnregisterSignal(chassis, COMSIG_MOVABLE_MOVED) // @mod WAS: UnregisterSignal(chassis, COMSIG_MOVABLE_PRE_MOVE)
 	STOP_PROCESSING(SSobj, src)
 	return ..()
 
@@ -96,9 +98,17 @@
 	if(sending.pump_gas_to(receiving, tank_pump_pressure))
 		air_update_turf(FALSE, FALSE)
 
+// @mod ADDITION START
+/// Wait for a successful move. Shuttle transfers carry the connector along via abstract_move.
+/obj/item/mecha_parts/mecha_equipment/air_tank/proc/on_chassis_moved(obj/vehicle/sealed/mecha/source, atom/old_loc, direction, forced, list/old_locs, momentum_change)
+	SIGNAL_HANDLER
+	if(momentum_change && internal_tank?.connected_port && get_turf(source) != get_turf(internal_tank.connected_port))
+		disconnect_air()
+
+// @mod ADDITION END
 /obj/item/mecha_parts/mecha_equipment/air_tank/proc/disconnect_air()
 	SIGNAL_HANDLER
-	if(connected_port && internal_tank.disconnect())
+	if(internal_tank?.connected_port && internal_tank.disconnect()) // @mod WAS - The canister owns the connection: if(connected_port && internal_tank.disconnect())
 		to_chat(chassis.occupants, "[icon2html(src, chassis.occupants)][span_warning("Air port connection has been severed!")]")
 		log_message("Lost connection to gas port.", LOG_MECHA)
 

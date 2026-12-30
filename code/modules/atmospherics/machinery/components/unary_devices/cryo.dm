@@ -269,6 +269,7 @@
 	if(!can_crowbar)
 		return ITEM_INTERACT_BLOCKING
 
+	/* // @mod REMOVAL START
 	var/obj/machinery/atmospherics/node = internal_connector.gas_connector.nodes[1]
 	var/internal_pressure = 0
 
@@ -288,17 +289,38 @@
 		if(!do_after(user, 2 SECONDS, target = src))
 			return ITEM_INTERACT_BLOCKING
 		unsafe_release = TRUE
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	var/internal_pressure = internal_connector.gas_connector.local_release_pressure()
+	var/unsafe_release = FALSE
+	if(internal_pressure > 2 * ONE_ATMOSPHERE)
+		to_chat(user, span_warning("As you begin prying \the [src] a gush of air blows in your face... maybe you should reconsider?"))
+		var/was_deconstructing = panel_open
+		if(!do_after(user, 2 SECONDS, target = src))
+			return ITEM_INTERACT_BLOCKING
+		if(on || panel_open != was_deconstructing || (!panel_open && !can_crowbar_pry_open()))
+			return ITEM_INTERACT_BLOCKING
+		internal_pressure = internal_connector.gas_connector.local_release_pressure()
+		unsafe_release = internal_pressure > 2 * ONE_ATMOSPHERE
+	// @mod ADDITION END
 
 	var/deconstruct = FALSE
-	if(!(default_pry_open(tool) & ITEM_INTERACT_SUCCESS))
+	if(!(default_pry_open(user, tool) & ITEM_INTERACT_SUCCESS)) // @mod WAS: if(!(default_pry_open(tool) & ITEM_INTERACT_SUCCESS))
 		deconstruct = can_crowbar_deconstruct()
 
 	if(unsafe_release)
 		internal_connector.gas_connector.unsafe_pressure_release(user, internal_pressure)
 
+	/* // @mod REMOVAL START
 	tool.play_tool_sound(src, 50)
 	if(deconstruct)
 		deconstruct(TRUE)
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	if(deconstruct)
+		tool.play_tool_sound(src, 50)
+		deconstruct(TRUE)
+	// @mod ADDITION END
 	return ITEM_INTERACT_SUCCESS
 
 /obj/machinery/cryo_cell/wrench_act(mob/living/user, obj/item/tool)
