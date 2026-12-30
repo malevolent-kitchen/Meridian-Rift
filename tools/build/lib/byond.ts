@@ -186,7 +186,15 @@ export async function DreamMaker(
   testOutputFile(`${dmeBaseName}.rsc`);
 
   const runWithWarningChecks = async (dmPath: string, args: string[]) => {
-    const execReturn = await withFreshRsc(args.at(-1)!.replace(/dme$/, 'rsc'), () => Juke.exec(dmPath, args)); // @mod WAS: const execReturn = await Juke.exec(dmPath, args);
+    /* // @mod REMOVAL START - Stale .rsc check
+    const execReturn = await Juke.exec(dmPath, args);
+    */ // @mod REMOVAL END
+    // @mod ADDITION START - Stale .rsc check
+    const execReturn = await withFreshRsc(
+      args.at(-1)!.replace(/dme$/, 'rsc'),
+      () => Juke.exec(dmPath, args),
+    );
+    // @mod ADDITION END
     if (options.warningsAsErrors) {
       const ignoredWarningCodes = options.ignoreWarningCodes ?? [];
       if (ignoredWarningCodes.length > 0) {
