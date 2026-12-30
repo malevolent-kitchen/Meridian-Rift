@@ -48,7 +48,7 @@
 	var/turf/mob_turf = get_turf(pawn)
 	if(mob_turf?.z)
 		for(var/atom/hostile_machine as anything in GLOB.hostile_machines_by_z[mob_turf.z])
-			if(can_see(pawn, hostile_machine, range))
+			if(get_dist(pawn, hostile_machine) <= range && can_see(pawn, hostile_machine, range)) // @mod WAS - Most machines on the level are out of range: if(can_see(pawn, hostile_machine, range))
 				candidates += hostile_machine
 
 	return candidates

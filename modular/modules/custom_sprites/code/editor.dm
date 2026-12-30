@@ -563,9 +563,12 @@
 	if(guides_drawn_for != guide_appearance)
 		var/list/lift = guide_lift || list(0, 0)
 		// Drawn in its own window, so a hairstyle reaching above the tile shows whole.
-		guide_recipes = custom_sprite_view_recipes(guide_appearance, workspace.width, workspace.height, lift[1], lift[2])
-		guide_urls = custom_sprite_draw_recipes(guide_recipes, CALLBACK(src, PROC_REF(publish_picture)), "[picture_name]_guide")
-		guide_icons = list()
+		var/list/recipes = custom_sprite_view_recipes(guide_appearance, workspace.width, workspace.height, lift[1], lift[2])
+		// A rebuild can leave the guide looking the same, so we keep its pictures unless one couldn't be drawn
+		if(recipes ~! guide_recipes || length(guide_urls) != length(recipes))
+			guide_recipes = recipes
+			guide_urls = custom_sprite_draw_recipes(recipes, CALLBACK(src, PROC_REF(publish_picture)), "[picture_name]_guide")
+			guide_icons = list()
 		guides_drawn_for = guide_appearance
 	if(cover_looks)
 		cover_rows[direction] = cover_rows_for(direction)

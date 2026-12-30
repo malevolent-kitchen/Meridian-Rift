@@ -313,8 +313,9 @@
 
 	var/static/process_id = 0
 	process_id = WRAP_UID(process_id + 1)
-	var/datum/gas_mixture/total_gas_mixture = new
+	var/static/datum/gas_mixture/total_gas_mixture = new // @mod WAS - Reused, the mixes only copy from it: var/datum/gas_mixture/total_gas_mixture = new
 	var/list/total_cached_moles = total_gas_mixture.moles
+	total_cached_moles.Cut() // @mod ADDITION
 	var/list/cached_specific_heat = GAS_META[META_GAS_SPECIFIC_HEAT]
 
 	for(var/datum/gas_mixture/gas_mixture as anything in gas_mixture_list)
