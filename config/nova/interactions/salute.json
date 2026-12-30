@@ -9,7 +9,7 @@
 	],
 	"sound_use": 1,
 	"sound_possible": [
-		"sound/misc/salute.ogg"
+		"sound/mobs/humanoids/human/salute/salute.ogg"
 	],
 	"sound_range": 7,
 	"interaction_requires": [

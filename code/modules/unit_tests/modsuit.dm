@@ -20,6 +20,35 @@
 				TEST_ASSERT(!is_type_in_list(module_to_check, module.incompatible_modules), "[modpath] initial module [module.type] is incompatible with initial module [module_to_check.type]")
 			modules += module
 
+// @mod ADDITION START - MOD helmet overslot
+/// An attached hood folds into its suit as soon as it is unequipped.
+/datum/unit_test/modsuit_attached_hood/Run()
+	var/mob/living/carbon/human/consistent/wearer = allocate(__IMPLIED_TYPE__)
+	var/obj/item/mod/control/pre_equipped/mining/mod = allocate(__IMPLIED_TYPE__)
+	var/obj/item/clothing/suit/hooded/explorer/suit = allocate(__IMPLIED_TYPE__)
+	TEST_ASSERT(wearer.equip_to_slot_if_possible(mod, ITEM_SLOT_BACK), "Could not equip the mining MODsuit.")
+	TEST_ASSERT(wearer.equip_to_slot_if_possible(suit, ITEM_SLOT_OCLOTHING), "Could not equip the explorer suit.")
+	var/datum/component/toggle_attached_clothing/hood = suit.GetComponent(/datum/component/toggle_attached_clothing)
+	var/datum/mod_part/helmet = mod.get_part_datum_from_slot(ITEM_SLOT_HEAD)
+	for(var/with_storage in list(FALSE, TRUE))
+		if(with_storage)
+			TEST_ASSERT(wearer.equip_to_slot_if_possible(allocate(/obj/item/flashlight), ITEM_SLOT_SUITSTORE), "Could not fill suit storage.")
+		hood.toggle_deployable()
+		TEST_ASSERT_EQUAL(wearer.head, suit.hood, "Could not raise the explorer hood.")
+		TEST_ASSERT(mod.deploy(wearer, helmet.part_item), "Could not deploy the MOD helmet.")
+		TEST_ASSERT_EQUAL(suit.hood.loc, suit, "The hood should have folded into the explorer suit.")
+		TEST_ASSERT_NULL(helmet.overslotting, "The helmet still tracks a folded hood.")
+		TEST_ASSERT(mod.retract(wearer, helmet.part_item), "Could not retract the MOD helmet.")
+		TEST_ASSERT_NULL(wearer.head, "The MOD helmet equipped a hood that had folded away.")
+
+	var/obj/item/clothing/head/helmet/hat = allocate(__IMPLIED_TYPE__)
+	TEST_ASSERT(wearer.equip_to_slot_if_possible(hat, ITEM_SLOT_HEAD), "Could not equip a separate hat.")
+	TEST_ASSERT(mod.deploy(wearer, helmet.part_item), "Could not deploy the helmet over the hat.")
+	TEST_ASSERT_EQUAL(helmet.overslotting, hat, "The helmet did not store the hat.")
+	TEST_ASSERT(mod.retract(wearer, helmet.part_item), "Could not retract the helmet over the hat.")
+	TEST_ASSERT_EQUAL(wearer.head, hat, "The helmet did not restore the hat.")
+
+// @mod ADDITION END
 /datum/unit_test/mod_storage
 
 /datum/unit_test/mod_storage/Run()
