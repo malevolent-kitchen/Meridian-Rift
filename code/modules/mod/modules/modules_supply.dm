@@ -610,6 +610,10 @@
 	var/hide_upgrade = FALSE
 	/// How much hide is required to reinforce the MOD
 	var/hide_amount = 2 // These are rather rare as of now, should be increased later once other methods of crossing lava are removed
+	// @mod ADDITION START
+	/// Timer that takes the ball filters off once we have unrolled
+	var/filter_timer
+	// @mod ADDITION END
 
 /datum/armor/mod_sphere_transform
 	melee = 20 // Can get up to 70 armor when ash covered and ballin, which is as good as a HECK suit... but you can't really attack anymore
@@ -657,13 +661,14 @@
 
 /obj/item/mod/module/sphere_transform/on_activation(mob/activator)
 	playsound(src, 'sound/items/modsuit/ballin.ogg', 100, TRUE)
+	deltimer(filter_timer) // @mod ADDITION
 	mod.wearer.add_filter("mod_ball", 1, alpha_mask_filter(icon = icon('icons/mob/clothing/modsuit/mod_modules.dmi', "ball_mask"), flags = MASK_INVERSE))
 	mod.wearer.add_filter("mod_blur", 2, angular_blur_filter(size = 15))
 	mod.wearer.add_filter("mod_outline", 3, outline_filter(color = "#000000AA"))
 	mod.wearer.add_offsets(REF(src), y_add = -4)
 	mod.wearer.SpinAnimation(1.5, tag = "sphere_transform")
 	mod.wearer.add_traits(user_traits, REF(src))
-	mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 0.6, -6) // @mod WAS - Match the bespoke element installed by human Initialize: mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
+	mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, HUMAN_FOOTSTEP_VOLUME, -6) // @mod WAS: mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
 	mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_OBJ_ROBOT, 1, -6, sound_vary = TRUE)
 	mod.wearer.add_movespeed_mod_immunities(REF(src), /datum/movespeed_modifier/damage_slowdown)
 	mod.wearer.add_movespeed_modifier(/datum/movespeed_modifier/sphere)
@@ -677,28 +682,15 @@
 	if(!deleting)
 		playsound(src, 'sound/items/modsuit/ballin.ogg', 100, TRUE, frequency = -1)
 	mod.wearer.remove_offsets(REF(src))
-	/* // @mod REMOVAL START
-	addtimer(CALLBACK(mod.wearer, TYPE_PROC_REF(/datum, remove_filter), list("mod_ball", "mod_blur", "mod_outline")), animate_time)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START
-	// Only remove this activation's filters. The wearer can re-enter sphere mode during the fade.
-	var/list/fading = list()
-	for(var/filter_name in list("mod_ball", "mod_blur", "mod_outline"))
-		var/list/filter_info = mod.wearer.get_filter_data(filter_name, copy_data = FALSE)
-		if(filter_info)
-			fading += list(filter_info)
-	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(remove_faded_filters), mod.wearer, fading), animate_time)
-	// @mod ADDITION END
+	filter_timer = addtimer(CALLBACK(mod.wearer, TYPE_PROC_REF(/datum, remove_filter), list("mod_ball", "mod_blur", "mod_outline")), animate_time, TIMER_STOPPABLE) // @mod WAS: addtimer(CALLBACK(mod.wearer, TYPE_PROC_REF(/datum, remove_filter), list("mod_ball", "mod_blur", "mod_outline")), animate_time)
 	mod.wearer.remove_traits(user_traits, REF(src))
 	mod.wearer.remove_movespeed_mod_immunities(REF(src), /datum/movespeed_modifier/damage_slowdown)
 	animate(mod.wearer, tag = "sphere_transform")
 	mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_OBJ_ROBOT, 1, -6, sound_vary = TRUE)
-	/* // @mod REMOVAL START
-	mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - Suit teardown can run during wearer deletion
+	//mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6) // @mod REMOVAL
+	// @mod ADDITION START
 	if(!QDELETED(mod.wearer))
-		mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 0.6, -6)
+		mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, HUMAN_FOOTSTEP_VOLUME, -6)
 	// @mod ADDITION END
 	mod.wearer.remove_movespeed_modifier(/datum/movespeed_modifier/sphere)
 	UnregisterSignal(mod.wearer, list(COMSIG_MOB_STATCHANGE, COMSIG_CARBON_GET_FIRE_OVERLAY))

@@ -91,7 +91,6 @@
 		UnregisterSignal(our_guy, COMSIG_ATOM_PRE_BULLET_ACT)
 	UnregisterSignal(our_guy, COMSIG_ATOM_WAS_ATTACKED)
 	UnregisterSignal(our_guy, COMSIG_ATOM_PREHITBY)
-	our_guy.remove_unused_attack_relay()
 
 	if(constant_dose_time < CONSTANT_DOSE_SAFE_LIMIT) // Anything less than this and you'll come out fiiiine, aside from a big hit of stamina damage
 		if(!(our_guy.mob_biotypes & MOB_ROBOTIC))

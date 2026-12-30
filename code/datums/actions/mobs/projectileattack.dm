@@ -23,6 +23,10 @@
 	disable_cooldown_actions()
 	RegisterSignal(owner, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(on_move), override = TRUE)
 	attack_sequence(owner, target_atom)
+	// @mod ADDITION START - Our owner can die during the attack
+	if(!owner)
+		return TRUE
+	// @mod ADDITION END
 	UnregisterSignal(owner, COMSIG_MOVABLE_PRE_MOVE)
 	StartCooldown()
 	enable_cooldown_actions()
@@ -325,6 +329,10 @@
 
 /datum/action/cooldown/mob_cooldown/projectile_attack/colossus_final/Activate(atom/target_atom)
 	. = ..()
+	// @mod ADDITION START
+	if(!owner)
+		return
+	// @mod ADDITION END
 	Remove(owner)
 
 /datum/action/cooldown/mob_cooldown/projectile_attack/colossus_final/attack_sequence(mob/living/firer, atom/target)

@@ -74,7 +74,7 @@
 		SSair.stop_processing_machine(src)
 
 /obj/machinery/meter/return_air()
-	return target ? target.return_air() : ..() // @mod WAS - Do not report the room for an unbuilt pipe: return target?.return_air() || ..()
+	return target?.return_air() || ..()
 
 /obj/machinery/meter/process_atmos()
 	var/datum/gas_mixture/pipe_air = target?.return_air()
@@ -226,13 +226,10 @@
 
 /obj/item/circuit_component/atmos_meter/proc/request_meter_data()
 	CIRCUIT_TRIGGER
-	/* // @mod REMOVAL START
 	if(!connected_meter)
 		return
-	var/datum/gas_mixture/environment = connected_meter.target.return_air()
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - Wait for an attached meter with gas to report
-	var/datum/gas_mixture/environment = connected_meter?.target?.return_air()
+	var/datum/gas_mixture/environment = connected_meter.target?.return_air() // @mod WAS: var/datum/gas_mixture/environment = connected_meter.target.return_air()
+	// @mod ADDITION START - The meter can be loose, or its pipe can be waiting for a network
 	if(!environment)
 		return
 	// @mod ADDITION END

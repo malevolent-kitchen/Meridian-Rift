@@ -408,15 +408,11 @@
 	if(istype(reference, /obj/machinery/atmospherics/pipe))
 		var/obj/machinery/atmospherics/pipe/P = reference
 		P.destroy_network()
-	/* // @mod REMOVAL START
-	nodes[nodes.Find(reference)] = null
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - A stacked pipe can point here without owning the return connection.
-	var/port = nodes.Find(reference)
-	if(!port)
+	// @mod ADDITION START - A stacked pipe can point at us without us pointing back
+	if(!(reference in nodes))
 		return
-	nodes[port] = null
 	// @mod ADDITION END
+	nodes[nodes.Find(reference)] = null
 	update_appearance()
 
 /obj/machinery/atmospherics/item_interaction(mob/living/user, obj/item/tool, list/modifiers)

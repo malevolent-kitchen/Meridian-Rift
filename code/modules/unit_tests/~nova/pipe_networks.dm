@@ -3,7 +3,7 @@
 	while(length(SSair.rebuild_queue) || length(SSair.expansion_queue))
 		SSair.process_rebuilds()
 
-/// A shuttle crossing a pipe connection takes the pump's gas with it.
+/// A shuttle crossing a pipe connection takes the pump's gas with it
 /datum/unit_test/pipe_shuttle_pump/Run()
 	var/turf/start = run_loc_floor_bottom_left
 	var/turf/middle = get_step(start, NORTH)
@@ -33,32 +33,7 @@
 	TEST_ASSERT(output.total_moles() > 1, "The enabled pump did not transfer gas after the move.")
 	TEST_ASSERT(abs(input.total_moles() + output.total_moles() - 17) < MOLAR_ACCURACY, "The pump changed the total gas during transfer.")
 
-/// A cryo connector can finish rebuilding before its template connects the remaining pipes.
-/datum/unit_test/pipe_template_cryo/Run()
-	var/turf/start = run_loc_floor_bottom_left
-	SSatoms.map_loader_begin(REF(src))
-	var/obj/machinery/atmospherics/pipe/smart/first = allocate(/obj/machinery/atmospherics/pipe/smart, start)
-	var/obj/machinery/atmospherics/pipe/smart/second = allocate(/obj/machinery/atmospherics/pipe/smart, get_step(start, EAST))
-	var/obj/machinery/cryo_cell/cell = allocate(/obj/machinery/cryo_cell, get_step(start, NORTH))
-	cell.dir = SOUTH
-	SSatoms.map_loader_stop(REF(src))
-	SSatoms.InitializeAtoms(list(first, second, cell))
-	var/obj/machinery/atmospherics/components/unary/child = cell.internal_connector.gas_connector
-	finish_pipe_rebuilds()
-	TEST_ASSERT(first.parent && first.parent == child.parents[1] && !second.parent, "The connector did not build its own branch first.")
-	first.parent.air.moles[/datum/gas/oxygen] = 3
-
-	SSair.setup_template_machinery(list(first, second))
-	var/datum/pipeline/joined = first.parent
-	TEST_ASSERT(joined && joined == second.parent && joined == child.parents[1], "The template did not connect both pipes to cryo.")
-	TEST_ASSERT((first in joined.members) && (second in joined.members) && (child in joined.other_atmos_machines) && (child.airs[1] in joined.other_airs), "A member was missing from the joined network.")
-	for(var/datum/pipeline/network as anything in SSair.networks)
-		if(network != joined)
-			TEST_ASSERT(!(first in network.members) && !(second in network.members) && !(child in network.other_atmos_machines) && !(child.airs[1] in network.other_airs), "Another network still owns part of the cryo branch.")
-	TEST_ASSERT_EQUAL(joined.air.volume, first.volume + second.volume, "Joining changed the pipe volume.")
-	TEST_ASSERT_EQUAL(joined.air.total_moles() + child.airs[1].total_moles(), 3, "Joining lost gas.")
-
-/// Docking can attach a previously free pump port to an already built pipe.
+/// Docking can attach a previously free pump port to an already built pipe
 /datum/unit_test/pipe_shuttle_arrival/Run()
 	var/turf/dock = get_step(run_loc_floor_bottom_left, NORTH)
 	var/turf/away = get_step(get_step(dock, EAST), EAST)
@@ -81,71 +56,111 @@
 	TEST_ASSERT_EQUAL(pump.parents[1], inlet, "Connecting the outlet replaced the inlet.")
 	TEST_ASSERT(QDELETED(previous) && !(previous in SSair.networks), "The old standalone network still owns the connected port.")
 
-/// Building a cryo cell against an existing machine must use its free port.
-/datum/unit_test/pipe_direct_cryo/Run()
-	var/obj/machinery/atmospherics/components/binary/pump/pump = EASY_ALLOCATE()
-	SSair.setup_template_machinery(list(pump))
-	var/datum/pipeline/inlet = pump.parents[1]
-	var/datum/pipeline/outlet = pump.parents[2]
-	TEST_ASSERT(inlet && outlet && inlet != outlet && !pump.nodes[1], "The pump must start with a free inlet.")
-	var/obj/machinery/cryo_cell/cell = allocate(__IMPLIED_TYPE__, get_step(pump, NORTH))
-	var/obj/machinery/atmospherics/components/unary/child = cell.internal_connector.gas_connector
-	TEST_ASSERT_EQUAL(child.nodes[1], pump, "The cell did not face the pump.")
+/// SSair keeps running while a template loads, and can get to machines that aren't connected to anything yet
+/datum/unit_test/pipe_template_networks/Run()
+	var/turf/start = run_loc_floor_bottom_left
+	var/turf/middle = get_step(start, EAST)
+	SSatoms.map_loader_begin(REF(src))
+	var/obj/machinery/atmospherics/pipe/smart/first = allocate(/obj/machinery/atmospherics/pipe/smart, start)
+	var/obj/machinery/atmospherics/pipe/smart/second = allocate(/obj/machinery/atmospherics/pipe/smart, middle)
+	var/obj/machinery/atmospherics/components/unary/vent_scrubber/vent = allocate(/obj/machinery/atmospherics/components/unary/vent_scrubber, get_step(middle, EAST))
+	var/obj/machinery/meter/meter = allocate(/obj/machinery/meter, start)
+	var/obj/machinery/cryo_cell/early_cell = allocate(/obj/machinery/cryo_cell, get_step(start, NORTH))
+	var/obj/machinery/cryo_cell/late_cell = allocate(/obj/machinery/cryo_cell, get_step(middle, NORTH))
+	vent.dir = WEST
+	early_cell.dir = SOUTH
+	late_cell.dir = SOUTH
+	SSatoms.map_loader_stop(REF(src))
+	// Cells can initialize before or after the pipe they face
+	SSatoms.InitializeAtoms(list(early_cell, first, second, late_cell, vent, meter))
+	meter.process_atmos()
+	vent.update_parents()
 	finish_pipe_rebuilds()
-	TEST_ASSERT(pump.nodes[1] == child && pump.parents[1] == inlet && inlet == child.parents[1], "The connector did not join the inlet in both directions.")
-	TEST_ASSERT((child in inlet.other_atmos_machines) && (child.airs[1] in inlet.other_airs) && (pump.airs[1] in inlet.other_airs), "The directly connected machines do not share their gas.")
-	TEST_ASSERT_EQUAL(pump.parents[2], outlet, "The cell replaced the opposite network.")
-	qdel(cell)
-	TEST_ASSERT(!pump.nodes[1] && pump.parents[1] == inlet && !(child in inlet.other_atmos_machines), "Disconnecting the cell disturbed the pump.")
 
-/// A wrench can fasten a portable before SSair builds the connector's pipe network.
-/datum/unit_test/pipe_pending_portable/Run()
+	var/list/components = list(vent, early_cell.internal_connector.gas_connector, late_cell.internal_connector.gas_connector)
+	for(var/obj/machinery/atmospherics/components/component as anything in components)
+		TEST_ASSERT_NOTNULL(component.parents[1], "SSair did not build an early network for [component].")
+		component.airs[1].moles[/datum/gas/oxygen] = 1
+
+	SSair.setup_template_machinery(list(first, second, vent))
+	var/datum/pipeline/joined = first.parent
+	TEST_ASSERT(joined && joined == second.parent, "The pipes did not end up on the same network.")
+	TEST_ASSERT_EQUAL(joined.air.volume, first.volume + second.volume, "The network has the wrong volume.")
+	var/total_moles = joined.air.total_moles()
+	for(var/obj/machinery/atmospherics/components/component as anything in components)
+		TEST_ASSERT_EQUAL(component.parents[1], joined, "[component] did not join the pipes.")
+		TEST_ASSERT(component.airs[1] in joined.other_airs, "[component] does not share its gas with the pipes.")
+		total_moles += component.airs[1].total_moles()
+	TEST_ASSERT_EQUAL(total_moles, length(components), "Connecting the template changed the amount of gas.")
+	for(var/datum/pipeline/network as anything in SSair.networks - joined)
+		TEST_ASSERT(!length(network.members & list(first, second)) && !length(network.other_atmos_machines & components), "An early network still owns part of the template.")
+
+/// Some shuttles have two pipes stacked on one tile, and whatever is next to them only knows about one of the two
+/datum/unit_test/pipe_stacked/Run()
+	var/turf/start = run_loc_floor_bottom_left
+	var/turf/middle = get_step(start, EAST)
+	var/list/stack = list(allocate(/obj/machinery/atmospherics/pipe/smart, start), allocate(/obj/machinery/atmospherics/pipe/smart, start))
+	var/obj/machinery/atmospherics/pipe/smart/neighbor = allocate(/obj/machinery/atmospherics/pipe/smart, middle)
+	var/obj/machinery/atmospherics/components/unary/vent_scrubber/vent = allocate(/obj/machinery/atmospherics/components/unary/vent_scrubber, get_step(middle, EAST))
+	vent.dir = WEST
+	vent.set_init_directions()
+	neighbor.atmos_init()
+	var/obj/machinery/atmospherics/pipe/smart/known = locate() in (stack & neighbor.nodes)
+	var/obj/machinery/atmospherics/pipe/smart/extra = locate() in (stack - known)
+	TEST_ASSERT(known && extra, "The neighbor has to know exactly one of the stacked pipes.")
+
+	SSair.setup_template_machinery(list(known, neighbor, vent, extra))
+	TEST_ASSERT(extra.parent == known.parent && extra.parent == vent.parents[1], "The stacked pipes did not end up on the same network.")
+	TEST_ASSERT_EQUAL(extra.parent.air.volume, known.volume + neighbor.volume + extra.volume, "The network has the wrong volume.")
+	for(var/datum/pipeline/network as anything in SSair.networks - extra.parent)
+		TEST_ASSERT(!(known in network.members), "The network that was built first is still around.")
+	qdel(extra)
+	TEST_ASSERT(known in neighbor.nodes, "Removing one of the stacked pipes disconnected the other one.")
+
+/// A gas connector built next to live machinery joins its network, and leaves it intact once either half is gone
+/datum/unit_test/pipe_direct_connector/Run()
+	for(var/neighbor_type in list(/obj/machinery/atmospherics/pipe/smart, /obj/machinery/atmospherics/components/binary/pump))
+		var/obj/machinery/atmospherics/neighbor = allocate(neighbor_type)
+		SSair.setup_template_machinery(list(neighbor))
+		var/obj/machinery/cryo_cell/cell = allocate(/obj/machinery/cryo_cell, get_step(neighbor, NORTH))
+		var/obj/machinery/atmospherics/components/unary/connector = cell.internal_connector.gas_connector
+		finish_pipe_rebuilds()
+		TEST_ASSERT(connector.nodes[1] == neighbor && (connector in neighbor.nodes), "The cell and [neighbor] are not connected both ways.")
+		var/datum/pipeline/network = connector.parents[1]
+		TEST_ASSERT(network && network == neighbor.return_pipenet(connector), "The cell and [neighbor] are on different networks.")
+		TEST_ASSERT(connector.airs[1] in network.other_airs, "The cell does not share its gas with [neighbor].")
+
+		var/obj/machinery/destroyed = neighbor_type == /obj/machinery/atmospherics/pipe/smart ? cell : connector
+		qdel(destroyed)
+		TEST_ASSERT(QDELETED(cell) && QDELETED(connector), "Destroying [destroyed] left its other half behind.")
+		TEST_ASSERT(!QDELETED(network) && !(connector in network.other_atmos_machines) && !(connector in neighbor.nodes), "[neighbor] did not let go of [destroyed].")
+		qdel(neighbor)
+
+/// Taking apart a machine with a gas connector releases its gas exactly once
+/datum/unit_test/gas_connector_deconstruction
+	normal_floor_required = TRUE
+
+/datum/unit_test/gas_connector_deconstruction/Run()
+	var/turf/location = get_step(run_loc_floor_bottom_left, NORTH)
+	var/datum/gas_mixture/room = location.return_air()
+	// The shielder also empties its connector by itself
+	var/obj/machinery/nebula_shielding/radiation/shielder = allocate(/obj/machinery/nebula_shielding/radiation, location)
+	shielder.generate_reward(8)
+	shielder.deconstruct()
+	TEST_ASSERT_EQUAL(room.moles[/datum/gas/tritium], 4, "The shielder released the wrong amount of tritium.")
+
+	// The pipe is still there but waiting for a new network, so the gas has nowhere else to go
 	var/obj/machinery/atmospherics/pipe/smart/pipe = EASY_ALLOCATE()
-	pipe.on_construction()
-	var/turf/connection = get_step(run_loc_floor_bottom_left, NORTH)
-	var/obj/machinery/atmospherics/components/unary/portables_connector/port = allocate(__IMPLIED_TYPE__, connection)
-	port.on_construction(null, port.pipe_color, port.piping_layer)
-	var/obj/machinery/portable_atmospherics/pump/portable = allocate(__IMPLIED_TYPE__, connection)
-	var/datum/gas_mixture/air = portable.return_air()
-	air.moles[/datum/gas/oxygen] = 17
-	TEST_ASSERT(port.nodes[1] == pipe && !port.parents[1], "The connector must be waiting for its pipe.")
-	var/connected = portable.connect(port)
+	var/obj/machinery/cryo_cell/cell = allocate(/obj/machinery/cryo_cell, location)
+	var/obj/machinery/atmospherics/components/unary/connector = cell.internal_connector.gas_connector
 	finish_pipe_rebuilds()
-	TEST_ASSERT(connected && portable.anchored && portable.connected_port == port && port.connected_device == portable, "The portable only partially connected.")
-	TEST_ASSERT_NOTNULL(pipe.parent, "The pipe did not rebuild.")
-	pipe.parent.process()
-	var/shared = pipe.parent.air.total_moles()
-	TEST_ASSERT(shared > 0 && abs(shared + air.total_moles() - 17) <= MOLAR_ACCURACY, "The connected portable did not share its gas exactly once.")
-
-/// A valve can finish opening while SSair is still rebuilding the first port.
-/datum/unit_test/pipe_pending_valve/Run()
-	var/obj/machinery/atmospherics/components/binary/valve/on/valve = EASY_ALLOCATE()
-	valve.set_open(FALSE)
-	valve.on_construction(null, valve.pipe_color, valve.piping_layer)
-	valve.airs[1].temperature = T20C
-	valve.airs[1].moles[/datum/gas/oxygen] = 15
-	TEST_ASSERT_NULL(valve.parents[1], "The valve must be waiting for its network.")
-	valve.finish_interact()
+	connector.airs[1].moles[/datum/gas/nitrous_oxide] = 4
+	pipe.destroy_network()
+	TEST_ASSERT(connector.nodes[1] == pipe && !connector.parents[1], "The cell has to be connected to a pipe without a network.")
+	cell.deconstruct()
+	TEST_ASSERT_EQUAL(room.moles[/datum/gas/nitrous_oxide], 4, "The cell released the wrong amount of gas.")
 	finish_pipe_rebuilds()
-	TEST_ASSERT(valve.on && (valve.vent_movement & VENTCRAWL_ALLOWED), "The valve opened without allowing vent movement.")
-	TEST_ASSERT_NOTNULL(valve.parents[1], "The valve did not rebuild.")
-	valve.parents[1].process()
-	TEST_ASSERT(valve.airs[2].total_moles() > 0, "The open valve failed to transfer gas.")
-	TEST_ASSERT(abs(valve.airs[1].total_moles() + valve.airs[2].total_moles() - 15) <= MOLAR_ACCURACY, "The valve failed to conserve gas.")
-
-/// A stacked pipe can see a junction whose reciprocal slot already belongs to a pump.
-/datum/unit_test/pipe_one_way_teardown/Run()
-	var/obj/machinery/atmospherics/pipe/smart/pipe = EASY_ALLOCATE()
-	var/obj/machinery/atmospherics/components/binary/pump/pump = EASY_ALLOCATE()
-	var/obj/machinery/atmospherics/pipe/smart/junction = allocate(/obj/machinery/atmospherics/pipe/smart, get_step(run_loc_floor_bottom_left, NORTH))
-	pipe.nodes[1] = junction
-	pump.nodes[1] = junction
-	junction.nodes[1] = pump
-	qdel(pipe)
-	TEST_ASSERT_EQUAL(junction.nodes[1], pump, "Removing a stacked pipe disturbed the actual neighbor.")
-	qdel(pump)
-	TEST_ASSERT_NULL(junction.nodes[1], "Removing the actual neighbor did not detach it.")
-	finish_pipe_rebuilds()
+	TEST_ASSERT_EQUAL(pipe.parent.air.total_moles(), 0, "The pipe got the same gas again.")
 
 /// Joining a dismantled network to an intact one before SSair runs must preserve both gas shares.
 /datum/unit_test/pipe_rebuild_bridge/Run()

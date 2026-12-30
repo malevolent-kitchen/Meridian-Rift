@@ -107,10 +107,6 @@
 				var/obj/machinery/atmospherics/pipe/item = considered_device
 				if(members.Find(item))
 					continue
-				// @mod ADDITION START - A queued expansion can pause between two blocking template builds.
-				if(item.parent?.building)
-					item.destroy_network()
-				// @mod ADDITION END
 				if(item.parent)
 					var/static/pipenetwarnings = 10
 					if(pipenetwarnings > 0)
@@ -118,6 +114,11 @@
 						pipenetwarnings--
 						if(pipenetwarnings == 0)
 							log_mapping("build_pipeline(): further messages about pipenets will be suppressed")
+					// @mod ADDITION START - Its old network would stay around for good, still holding on to every pipe in it
+					volume += item.parent.air.volume
+					merge(item.parent)
+					continue
+					// @mod ADDITION END
 
 				members += item
 				possible_expansions += item

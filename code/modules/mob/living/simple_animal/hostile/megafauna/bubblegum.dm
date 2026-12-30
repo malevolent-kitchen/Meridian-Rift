@@ -126,7 +126,7 @@ Difficulty: Hard
 
 	if(!try_bloodattack() || prob(25 + anger_modifier))
 		blood_warp.Trigger(target = target)
-		// @mod ADDITION START - Destroy clears the charge actions while blood warp sleeps.
+		// @mod ADDITION START - That can sleep, and our charges are gone if we died meanwhile
 		if(QDELETED(src))
 			return
 		// @mod ADDITION END

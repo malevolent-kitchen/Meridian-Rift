@@ -18,38 +18,12 @@
 	SSair.start_processing_machine(connected_machine)
 	register_with_machine()
 	gas_connector.set_init_directions()
-	/* // @mod REMOVAL START
-	gas_connector.atmos_init()
+	//gas_connector.atmos_init() // @mod REMOVAL
 	SSair.add_to_rebuild_queue(gas_connector)
-	*/ // @mod REMOVAL END
 	RegisterSignal(gas_connector, COMSIG_QDELETING, PROC_REF(connector_deleted))
-	// @mod ADDITION START - Wait for a neighboring machine to expose its actual port directions.
-	initialize_port()
-
-/datum/gas_machine_connector/proc/initialize_port(obj/machinery/atmospherics/previous = null)
-	SIGNAL_HANDLER
-	if(previous)
-		UnregisterSignal(previous, list(COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZE, COMSIG_QDELETING))
-		if(QDELETED(gas_connector) || gas_connector.rebuilding || gas_connector.parents[1])
-			return
-	for(var/obj/machinery/atmospherics/candidate in get_step(gas_connector, gas_connector.dir))
-		if(!QDELETED(candidate) && !(candidate.flags_1 & INITIALIZED_1))
-			RegisterSignals(candidate, list(COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZE, COMSIG_QDELETING), PROC_REF(initialize_port))
-			return
-	gas_connector.atmos_init()
-	var/obj/machinery/atmospherics/components/neighbor = gas_connector.nodes[1]
-	if(istype(neighbor))
-		// Other ports may still face uninitialized machinery. Match only the port facing this child.
-		var/list/directions = neighbor.get_node_connects()
-		var/port = directions.Find(get_dir(neighbor, gas_connector))
-		if(!QDELETED(neighbor) && port && (!neighbor.nodes[port] || neighbor.nodes[port] == gas_connector) && neighbor.can_be_node(gas_connector))
-			neighbor.nodes[port] = gas_connector
-			neighbor.update_appearance()
-			var/datum/pipeline/network = neighbor.parents[port]
-			network?.add_member(gas_connector, neighbor)
-		else
-			gas_connector.nodes[1] = null
-	SSair.add_to_rebuild_queue(gas_connector)
+	// @mod ADDITION START - Our neighbor has to know about us too. Loading maps connect everything once it is all in place
+	if(SSatoms.initialized != INITIALIZATION_INNEW_MAPLOAD)
+		reconnect_connector()
 	// @mod ADDITION END
 
 /datum/gas_machine_connector/Destroy()
@@ -59,7 +33,6 @@
 
 /datum/gas_machine_connector/proc/connector_deleted()
 	SIGNAL_HANDLER
-	disconnect_connector() // @mod ADDITION - Release the port while the child is available in either deletion order.
 	gas_connector = null
 	if(!QDELETED(connected_machine))
 		qdel(connected_machine)
@@ -127,9 +100,7 @@
 /datum/gas_machine_connector/proc/destroy_connected_machine()
 	SIGNAL_HANDLER
 
-	/* // @mod REMOVAL START
-	disconnect_connector()
-	*/ // @mod REMOVAL END
+	//disconnect_connector() // @mod REMOVAL - The connector disconnects itself when deleted, and it can be gone before the machine is
 	SSair.stop_processing_machine(connected_machine)
 	unregister_from_machine()
 	qdel(src)
@@ -165,6 +136,7 @@
  * Handles air relocation to the pipe network/environment
  */
 /datum/gas_machine_connector/proc/relocate_airs(mob/user)
+	gas_connector.relocate_airs() // @mod ADDITION - It also knows what to do while our network is being rebuilt
 	/* // @mod REMOVAL START
 	var/turf/local_turf = get_turf(connected_machine)
 	var/datum/gas_mixture/inside_air = gas_connector.airs[1]
@@ -180,7 +152,3 @@
 				return
 		parents_air.merge(inside_air)
 	*/ // @mod REMOVAL END
-	// @mod ADDITION START - Use the same release destination as other atmospheric components.
-	if(gas_connector.airs[1].total_moles() > 0)
-		gas_connector.relocate_airs()
-	// @mod ADDITION END

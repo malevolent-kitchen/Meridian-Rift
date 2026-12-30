@@ -34,7 +34,7 @@
 	do_charge(owner, target_atom, charge_delay, charge_past)
 
 /datum/action/cooldown/mob_cooldown/charge/proc/do_charge(atom/movable/charger, atom/target_atom, delay, past)
-	if(!target_atom || target_atom == owner)
+	if(!owner || !target_atom || target_atom == owner) // @mod WAS - Some charge several times, and our owner can die in between: if(!target_atom || target_atom == owner)
 		return
 	var/chargeturf = get_turf(target_atom)
 	if(!chargeturf)
@@ -285,7 +285,7 @@
 
 /datum/action/cooldown/mob_cooldown/charge/hallucination_charge/proc/hallucination_charge(atom/target_atom, clone_amount, delay, past, radius, use_self)
 	var/starting_angle = rand(1, 360)
-	if(!radius)
+	if(!owner || !radius) // @mod WAS: if(!radius)
 		return
 	var/angle_difference = 360 / clone_amount
 	var/self_placed = FALSE

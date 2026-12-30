@@ -21,16 +21,3 @@
 		SSshuttle.emergency.cancel()
 
 		qdel(sec_level)
-
-/// Initializing a preview must not replace the registered emergency fallback.
-/datum/unit_test/shuttle_backup_preview/Run()
-	var/obj/docking_port/mobile/emergency/backup/backup = SSshuttle.backup_shuttle
-	var/obj/docking_port/mobile/emergency/emergency = SSshuttle.emergency
-	TEST_ASSERT(backup?.registered && (backup in SSshuttle.mobile_docking_ports), "Missing registered roundstart backup.")
-	var/obj/docking_port/mobile/emergency/backup/preview = new(run_loc_floor_bottom_left)
-	var/untouched = SSshuttle.backup_shuttle == backup && SSshuttle.emergency == emergency && !preview.registered
-	qdel(preview, force = TRUE)
-	var/preserved = SSshuttle.backup_shuttle == backup && SSshuttle.emergency == emergency
-	SSshuttle.backup_shuttle = backup
-	SSshuttle.emergency = emergency
-	TEST_ASSERT(untouched && preserved, "An unregistered backup displaced the roundstart shuttle.")

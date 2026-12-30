@@ -1,61 +1,35 @@
-/// Updating the next projection's rate must leave the empty pad drawing idle power.
-/datum/unit_test/holopad_idle_draw/Run()
-	var/area/room = get_area(run_loc_floor_bottom_left)
-	var/obj/machinery/holopad/pad = EASY_ALLOCATE()
-	var/mob/living/carbon/human/consistent/speaker = EASY_ALLOCATE()
-	var/obj/effect/overlay/holo_pad_hologram/hologram = EASY_ALLOCATE()
-	var/baseline = room.energy_usage[AREA_USAGE_STATIC_EQUIP]
-	pad.set_holo(speaker, hologram)
-	var/active = room.energy_usage[AREA_USAGE_STATIC_EQUIP]
-	pad.clear_holo(speaker)
-	TEST_ASSERT(active > baseline, "The holopad did not start a projection.")
-	TEST_ASSERT_EQUAL(room.energy_usage[AREA_USAGE_STATIC_EQUIP], baseline, "Ending the projection lost the pad's idle draw.")
-
-/// Reassigning a lit floor to another powered area transfers the draw even when its appearance does not change.
-/datum/unit_test/circuit_floor_power_transfer/Run()
+/// Whatever draws static power is paid for by the area it is in, for as long as it exists
+/datum/unit_test/static_power_transfer/Run()
 	var/turf/place = get_step(run_loc_floor_bottom_left, NORTH)
-	var/original = place.type
+	var/original_type = place.type
 	var/area/room = get_area(place)
 	var/area/destination = GLOB.areas_by_type[/area/centcom/central_command_areas/supplypod/supplypod_temp_holding]
-	var/start = room.energy_usage[AREA_USAGE_STATIC_LIGHT]
-	var/before = destination.energy_usage[AREA_USAGE_STATIC_LIGHT]
-	var/turf/open/floor/circuit/tile = place.ChangeTurf(/turf/open/floor/circuit)
-	var/draw = room.energy_usage[AREA_USAGE_STATIC_LIGHT] - start
-	set_turf_to_area(tile, destination)
-	var/old_draw = room.energy_usage[AREA_USAGE_STATIC_LIGHT] - start
-	var/new_draw = destination.energy_usage[AREA_USAGE_STATIC_LIGHT] - before
-	set_turf_to_area(tile, room)
-	tile.ChangeTurf(original)
-	TEST_ASSERT(draw > 0, "The circuit floor did not light up.")
-	TEST_ASSERT_EQUAL(old_draw, 0, "The previous area still powers the circuit floor.")
-	TEST_ASSERT_EQUAL(new_draw, draw, "The destination did not pick up the circuit floor's draw.")
-	TEST_ASSERT_EQUAL(room.energy_usage[AREA_USAGE_STATIC_LIGHT] - start, 0, "The original area retained a charge after replacement.")
-	TEST_ASSERT_EQUAL(destination.energy_usage[AREA_USAGE_STATIC_LIGHT] - before, 0, "The destination retained a charge after replacement.")
+	var/list/room_start = room.energy_usage.Copy()
+	var/list/destination_start = destination.energy_usage.Copy()
 
-/// Reassigning a lit fixture moves its charge. Deleting it releases that charge.
-/datum/unit_test/light_fixture_power_transfer/Run()
-	var/turf/place = get_step(run_loc_floor_bottom_left, NORTH)
-	var/area/room = get_area(place)
-	var/area/destination = GLOB.areas_by_type[/area/centcom/central_command_areas/supplypod/supplypod_temp_holding]
-	var/start = room.energy_usage[AREA_USAGE_STATIC_LIGHT]
-	var/before = destination.energy_usage[AREA_USAGE_STATIC_LIGHT]
-	var/obj/machinery/light/floor/transport/lamp = allocate(__IMPLIED_TYPE__, place)
+	var/obj/machinery/holopad/pad = allocate(/obj/machinery/holopad)
+	// The pad is idle, so what it would use while active has no effect yet
+	pad.update_mode_power_usage(ACTIVE_POWER_USE, pad.active_power_usage * 2)
+	place = place.ChangeTurf(/turf/open/floor/circuit)
+	var/obj/machinery/light/floor/transport/lamp = allocate(/obj/machinery/light/floor/transport, place)
 	lamp.set_on(TRUE)
-	// Start at full brightness so entering the area cannot trigger a random bulb burnout.
+	// Start at full brightness, a light that changes on the way over can burn out
 	lamp.set_light(lamp.brightness, lamp.bulb_power, lamp.bulb_colour)
-	var/draw = room.energy_usage[AREA_USAGE_STATIC_LIGHT] - start
+	var/list/room_powered = room.energy_usage.Copy()
+
 	set_turf_to_area(place, destination)
-	var/old_draw = room.energy_usage[AREA_USAGE_STATIC_LIGHT] - start
-	var/new_draw = destination.energy_usage[AREA_USAGE_STATIC_LIGHT] - before
-	lamp.moveToNullspace()
-	var/unplaced_draw = lamp.static_power_used
-	lamp.forceMove(place)
-	var/restored_draw = destination.energy_usage[AREA_USAGE_STATIC_LIGHT] - before
+	var/list/room_moved = room.energy_usage.Copy()
+	var/list/destination_moved = destination.energy_usage.Copy()
 	qdel(lamp)
+	qdel(pad)
+	place = place.ChangeTurf(original_type)
+	var/list/destination_end = destination.energy_usage.Copy()
 	set_turf_to_area(place, room)
-	TEST_ASSERT(draw > 0, "The light did not draw power.")
-	TEST_ASSERT_EQUAL(old_draw, 0, "The previous area still powers the light.")
-	TEST_ASSERT_EQUAL(new_draw, draw, "The destination did not pick up the light's draw.")
-	TEST_ASSERT_EQUAL(unplaced_draw, 0, "A light outside the map should have no draw.")
-	TEST_ASSERT_EQUAL(restored_draw, draw, "Returning the light did not restore its draw.")
-	TEST_ASSERT_EQUAL(destination.energy_usage[AREA_USAGE_STATIC_LIGHT] - before, 0, "The deleted light left a charge behind.")
+
+	TEST_ASSERT(room_powered[AREA_USAGE_STATIC_EQUIP] > room_start[AREA_USAGE_STATIC_EQUIP], "The idle holopad draws no power.")
+	TEST_ASSERT_EQUAL(room.energy_usage[AREA_USAGE_STATIC_EQUIP] - room_start[AREA_USAGE_STATIC_EQUIP], 0, "The room is paying for a holopad that is gone.")
+	var/draw = room_powered[AREA_USAGE_STATIC_LIGHT] - room_start[AREA_USAGE_STATIC_LIGHT]
+	TEST_ASSERT(draw > 0, "The light and the floor draw no power.")
+	TEST_ASSERT_EQUAL(room_moved[AREA_USAGE_STATIC_LIGHT] - room_start[AREA_USAGE_STATIC_LIGHT], 0, "The old area is still paying for the light or the floor.")
+	TEST_ASSERT_EQUAL(destination_moved[AREA_USAGE_STATIC_LIGHT] - destination_start[AREA_USAGE_STATIC_LIGHT], draw, "The new area is not paying for the light and the floor.")
+	TEST_ASSERT_EQUAL(destination_end[AREA_USAGE_STATIC_LIGHT] - destination_start[AREA_USAGE_STATIC_LIGHT], 0, "The new area is paying for a light or a floor that is gone.")

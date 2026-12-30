@@ -20,14 +20,9 @@
 	/// Power consumed per bullet fired
 	var/power_per_bullet = 25
 
-/obj/item/mod/module/smartgun/on_activation()
+/obj/item/mod/module/smartgun/Initialize(mapload)
 	. = ..()
 	RegisterSignal(device, COMSIG_GUN_FIRED, PROC_REF(consume_energy))
-
-/obj/item/mod/module/smartgun/on_deactivation(mob/activator, display_message = TRUE, deleting = FALSE)
-	if(device)
-		UnregisterSignal(device, COMSIG_GUN_FIRED)
-	return ..()
 
 /obj/item/mod/module/smartgun/proc/consume_energy(mob/user, atom/target, params, zone_override)
 	SIGNAL_HANDLER

@@ -83,7 +83,7 @@
 /obj/machinery/nebula_shielding/radiation/on_deconstruction(disassembled)
 	. = ..()
 	// dump all our stinky stuff out when deconstructed
-	loc.assume_air(tritium_output.gas_connector.airs[1].remove_ratio(1)) // @mod WAS - Empty the output before the connector handles deconstruction.: loc.assume_air(tritium_output.gas_connector.airs[1])
+	loc.assume_air(tritium_output.gas_connector.airs[1].remove_ratio(1)) // @mod WAS - The connector would release the same gas again: loc.assume_air(tritium_output.gas_connector.airs[1])
 
 /obj/machinery/nebula_shielding/radiation/examine(mob/user)
 	. = ..()

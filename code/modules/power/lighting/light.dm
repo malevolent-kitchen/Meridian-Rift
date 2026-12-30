@@ -20,10 +20,6 @@
 	var/on = FALSE
 	///Amount of power used
 	var/static_power_used = 0
-	// @mod ADDITION START
-	/// A shuttle can change areas without an exit signal before the light is deleted.
-	var/area/charged_area
-	// @mod ADDITION END
 	///Luminosity when on, also used in power calculation
 	var/brightness = 8
 	///Basically the alpha of the emitted light source
@@ -147,7 +143,7 @@
 	var/area/local_area = get_room_area()
 	if(local_area)
 		on = FALSE
-	clear_light_draw() // @mod ADDITION
+	update_current_power_usage() // @mod ADDITION - Otherwise our area keeps paying for us
 	QDEL_NULL(cell)
 	return ..()
 
@@ -237,15 +233,10 @@
 /obj/machinery/light/on_exit_area(datum/source, area/area_to_unregister)
 	..()
 	UnregisterSignal(area_to_unregister, COMSIG_AREA_FIRE_CHANGED)
-	clear_light_draw() // @mod ADDITION
-// @mod ADDITION START
-
-/// Fixtures maintain a separate light load in addition to the generic machinery bookkeeping.
-/obj/machinery/light/proc/clear_light_draw()
-	charged_area?.addStaticPower(-static_power_used, AREA_USAGE_STATIC_LIGHT)
-	charged_area = null
+	// @mod ADDITION START - We are already standing in the new area, so this has to name the old one
+	area_to_unregister.removeStaticPower(static_power_used, AREA_USAGE_STATIC_LIGHT)
 	static_power_used = 0
-// @mod ADDITION END
+	// @mod ADDITION END
 
 /obj/machinery/light/proc/handle_fire(area/source, new_fire)
 	SIGNAL_HANDLER
@@ -351,31 +342,20 @@
 // @mod ADDITION END
 
 /obj/machinery/light/update_current_power_usage()
-	/* // @mod REMOVAL START
 	if(!on && static_power_used > 0) //Light is off but still powered
 		removeStaticPower(static_power_used, AREA_USAGE_STATIC_LIGHT)
 		static_power_used = 0
 	else if(on) //Light is on, just recalculate usage
 		var/static_power_used_new = 0
 		var/area/local_area = get_room_area()
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START
-	var/area/destination = get_area(src)
-	if(!on || !destination)
-		clear_light_draw()
-	else
-		var/static_power_used_new = 0
-		var/area/local_area = get_room_area()
-	// @mod ADDITION END
 		if (nightshift_enabled && !local_area?.fire)
 			static_power_used_new = ceil(nightshift_brightness * nightshift_light_power * power_consumption_rate)
 		else
 			static_power_used_new = ceil(brightness * bulb_power * power_consumption_rate)
-		if(charged_area != destination || static_power_used != static_power_used_new) // @mod WAS: if(static_power_used != static_power_used_new) //Consumption changed - update
-			clear_light_draw() // @mod WAS: removeStaticPower(static_power_used, AREA_USAGE_STATIC_LIGHT)
+		if(static_power_used != static_power_used_new) //Consumption changed - update
+			removeStaticPower(static_power_used, AREA_USAGE_STATIC_LIGHT)
 			static_power_used = static_power_used_new
-			charged_area = destination // @mod ADDITION
-			charged_area.addStaticPower(static_power_used, AREA_USAGE_STATIC_LIGHT) // @mod WAS: addStaticPower(static_power_used, AREA_USAGE_STATIC_LIGHT)
+			addStaticPower(static_power_used, AREA_USAGE_STATIC_LIGHT)
 
 /obj/machinery/light/update_atom_colour()
 	..()

@@ -50,13 +50,8 @@
 	RegisterSignal(new_area, COMSIG_AREA_POWER_CHANGE, PROC_REF(handle_powerchange))
 	if(on)
 		old_area.removeStaticPower(CIRCUIT_FLOOR_POWERUSE, AREA_USAGE_STATIC_LIGHT)
-	/* // @mod REMOVAL START
-	handle_powerchange(new_area)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - The new area has no previous charge for this tile.
-	on = initial(on)
-	handle_powerchange(new_area, TRUE)
-	// @mod ADDITION END
+	on = initial(on) // @mod ADDITION - The new area isn't powering us yet
+	handle_powerchange(new_area, mapload = TRUE) // @mod WAS: handle_powerchange(new_area)
 
 /// Enables/disables our lighting based off our source area
 /turf/open/floor/circuit/proc/handle_powerchange(area/source, mapload = FALSE)

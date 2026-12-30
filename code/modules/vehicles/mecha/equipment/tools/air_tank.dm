@@ -99,16 +99,16 @@
 		air_update_turf(FALSE, FALSE)
 
 // @mod ADDITION START
-/// Wait for a successful move. Shuttle transfers carry the connector along via abstract_move.
-/obj/item/mecha_parts/mecha_equipment/air_tank/proc/on_chassis_moved(obj/vehicle/sealed/mecha/source, atom/old_loc, direction, forced, list/old_locs, momentum_change)
+/// Lets go of the port once the mech walks away from it
+/obj/item/mecha_parts/mecha_equipment/air_tank/proc/on_chassis_moved(datum/source, atom/old_loc, direction, forced, list/old_locs, momentum_change)
 	SIGNAL_HANDLER
-	if(momentum_change && internal_tank?.connected_port && get_turf(source) != get_turf(internal_tank.connected_port))
+	if(momentum_change) // Shuttles move us without any, and bring the port along
 		disconnect_air()
 
 // @mod ADDITION END
 /obj/item/mecha_parts/mecha_equipment/air_tank/proc/disconnect_air()
 	SIGNAL_HANDLER
-	if(internal_tank?.connected_port && internal_tank.disconnect()) // @mod WAS - The canister owns the connection: if(connected_port && internal_tank.disconnect())
+	if(internal_tank.disconnect()) // @mod WAS: if(connected_port && internal_tank.disconnect())
 		to_chat(chassis.occupants, "[icon2html(src, chassis.occupants)][span_warning("Air port connection has been severed!")]")
 		log_message("Lost connection to gas port.", LOG_MECHA)
 

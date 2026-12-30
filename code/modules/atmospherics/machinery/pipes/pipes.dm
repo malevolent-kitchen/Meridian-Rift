@@ -77,7 +77,7 @@
 /obj/machinery/atmospherics/pipe/return_air()
 	if(air_temporary)
 		return air_temporary
-	return parent?.air // @mod WAS - Meters can read before a template builds the pipe: return parent.air
+	return parent?.air // @mod WAS: return parent.air
 
 /obj/machinery/atmospherics/pipe/return_analyzable_air()
 	if(air_temporary)

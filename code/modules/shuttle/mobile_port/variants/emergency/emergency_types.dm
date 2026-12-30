@@ -4,12 +4,7 @@
 	shuttle_id = "backup"
 	dir = EAST
 
-/obj/docking_port/mobile/emergency/backup/register(replace = FALSE, custom = FALSE) // @mod WAS - A preview has no claim on the registered fallback: /obj/docking_port/mobile/emergency/backup/Initialize(mapload)
-	// @mod ADDITION START - The manipulator selects the primary via the template's emergency port ID.
-	if(replace)
-		shuttle_id = /obj/docking_port/mobile/emergency::shuttle_id
-		return ..()
-	// @mod ADDITION END
+/obj/docking_port/mobile/emergency/backup/Initialize(mapload)
 	// We want to be a valid emergency shuttle
 	// but not be the main one, keep whatever's set
 	// valid.
@@ -17,7 +12,7 @@
 	var/current_emergency = SSshuttle.emergency
 	. = ..()
 	SSshuttle.emergency = current_emergency
-	SSshuttle.backup_shuttle = src
+	SSshuttle.backup_shuttle ||= src // @mod WAS - Previews initialize too: SSshuttle.backup_shuttle = src
 
 /obj/docking_port/mobile/emergency/backup/Destroy(force)
 	if(SSshuttle.backup_shuttle == src)

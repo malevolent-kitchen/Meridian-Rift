@@ -178,7 +178,7 @@
 	connected_port = new_port
 	connected_port.connected_device = src
 	var/datum/pipeline/connected_port_parent = connected_port.parents[1]
-	connected_port_parent?.reconcile_air() // @mod WAS - A newly built port shares its gas on the first network update: connected_port_parent.reconcile_air()
+	connected_port_parent?.reconcile_air() // @mod WAS - A port still waiting for its network catches up once it has one: connected_port_parent.reconcile_air()
 
 	set_anchored(TRUE) //Prevent movement
 	pixel_x = new_port.pixel_x

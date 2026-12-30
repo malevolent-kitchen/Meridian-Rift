@@ -51,14 +51,10 @@
 	return TRUE
 
 /datum/action/cooldown/mob_cooldown/mook_ability/mook_leap/proc/launch_towards_target(atom/target)
-	// @mod ADDITION START - A cancelled leap never reaches throw_impact.
-	try_launch(target)
-	if(is_mook && !QDELETED(owner))
+	// @mod ADDITION START - Landing ends the wind up, but not every leap takes off
+	if(is_mook && owner)
 		var/mob/living/basic/mining/mook/mook_owner = owner
-		if(mook_owner.attack_state == MOOK_ATTACK_WARMUP)
-			mook_owner.change_combatant_state(MOOK_ATTACK_NEUTRAL)
-
-/datum/action/cooldown/mob_cooldown/mook_ability/mook_leap/proc/try_launch(atom/target)
+		mook_owner.change_combatant_state(state = MOOK_ATTACK_NEUTRAL)
 	// @mod ADDITION END
 	if(QDELETED(owner) || QDELETED(target))
 		return
