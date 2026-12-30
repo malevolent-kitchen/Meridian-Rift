@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 
 /**
- * A file that moves without changing gets a second .rsc entry, and the game can
- * still use the path from the first. rust-g opens icons by that path and fails.
- * This frees the entries of moved and changed files before DreamMaker runs.
+ * If you move a file without actually changing it, DreamMaker will happily
+ * add the new path to the .rsc and leave the old one in there as well.
+ * BYOND can then give us the old path, which is how we ended up with
+ * rust-g looking for sneakers in modular_nova.
  *
- * If a file the last .dmb uses is missing from the .rsc, others get mixed up.
- * So if the compile fails, the old .rsc is put back.
+ * We can get around this by freeing up stale entries before compiling.
  */
 export async function withFreshRsc<T>(
   rscFile: string,
@@ -23,6 +23,8 @@ export async function withFreshRsc<T>(
     });
     return await compile();
   } catch (error) {
+    // We still want to be able to run the last working .dmb.
+    // Leaving these entries marked as free can cause it to load the wrong files.
     fs.copyFileSync(backup, rscFile);
     throw error;
   } finally {
@@ -30,7 +32,7 @@ export async function withFreshRsc<T>(
   }
 }
 
-/** Finds where each entry starts whose file is gone or no longer matches it. */
+/** Returns the offsets of any entries we need to free up. */
 async function findStaleEntries(rscFile: string) {
   const entries = withFile(rscFile, 'r', (rsc) => [...usedEntries(rsc)]);
   const stale = await Promise.all(
@@ -45,9 +47,15 @@ async function findStaleEntries(rscFile: string) {
 }
 
 /**
- * An entry is a u32 length that counts from byte 5, a byte that is 0 when the
- * entry is free, 9 bytes we don't need, the file's u32 modified time and size,
- * its path, a null and its contents.
+ * For anyone wondering where all these magic numbers came from,
+ * this is what an entry in the .rsc looks like.
+ *
+ *  0 - Length (u32), excluding the first 5 bytes
+ *  4 - 0 if the entry is free
+ *  5 - 9 bytes we don't care about
+ * 14 - Last modified time in seconds (u32)
+ * 18 - File size (u32)
+ * 22 - Null terminated file path, followed by the file itself
  */
 function* usedEntries(rsc: number) {
   const entry = Buffer.alloc(1024);
