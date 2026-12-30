@@ -19,9 +19,6 @@
 /obj/machinery/computer/libraryconsole
 	connectable = FALSE
 
-/obj/machinery/computer/bookmanagement
-	connectable = FALSE
-
 /obj/machinery/computer/records/medical/laptop
 	connectable = FALSE
 
