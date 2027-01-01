@@ -10361,7 +10361,6 @@
 #include "modular\overrides\code\modules\mining\ores_coins.dm"
 #include "modular\overrides\code\modules\mining\boulder_processing\brm.dm"
 #include "modular\overrides\code\modules\mining\equipment\explorer_gear.dm"
-#include "modular\overrides\code\modules\mining\equipment\monster_organs\monster_organ.dm"
 #include "modular\overrides\code\modules\mining\lavaland\ash_flora.dm"
 #include "modular\overrides\code\modules\mining\lavaland\mining_loot\megafauna\ash_drake.dm"
 #include "modular\overrides\code\modules\mob\login.dm"
