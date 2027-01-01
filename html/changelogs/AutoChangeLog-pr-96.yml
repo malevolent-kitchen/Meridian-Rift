@@ -1,0 +1,5 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "Harmless Ashwalker swings no longer claim damage from other sources."
+  - bugfix: "Goliath hides now reinforce ash robes, headdresses and combat plates."
