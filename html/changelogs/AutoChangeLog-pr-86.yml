@@ -1,6 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "Ashwalkers can preserve fresh regenerative cores at their tendril again."
-  - bugfix: "Examining a blowing horn shows the tune-switch hint once."
-  - bugfix: "Syndicate maid uniforms start with one apron."

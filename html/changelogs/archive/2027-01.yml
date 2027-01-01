@@ -1,0 +1,34 @@
+2027-01-01:
+  FearfulFurnishing:
+  - rscdel: unneeded override file and import of it.
+  IsBannedFromArgo:
+  - image: resprited Morgue Trays! Go check them out! (Preferably without dying)
+  - bugfix: fixed records laptops visually connecting to adjacent computers
+  vinylspiders:
+  - bugfix: Forges discard disallowed and undersized reagents and report when none
+      qualify.
+  - bugfix: Forged swords and katanas play a parry sound when blocking.
+  - bugfix: Fixed a runtime when a disguised cyborg despawns.
+  - bugfix: Cyborgs with two chameleon projectors no longer get stuck in one of the
+      disguises.
+  - balance: Cyborg chameleon projectors now use power the whole time a disguise is
+      up, except in the Ghost Cafe.
+  - bugfix: Fixed duplicate power registration when a huge air scrubber loads mid-round.
+  - bugfix: Mining MODsuits stop firing micromissiles when the target disappears or
+      the wearer leaves sphere mode.
+  - bugfix: Ashwalkers can preserve fresh regenerative cores at their tendril again.
+  - bugfix: Examining a blowing horn shows the tune-switch hint once.
+  - bugfix: Syndicate maid uniforms start with one apron.
+  - bugfix: Service borg glasses now only refill in the primary beverage apparatus.
+  - bugfix: MOD helmets no longer pull folded hoods back onto your head.
+  - server: Department budget monitors skip redundant redraws.
+  - bugfix: Style meters no longer gain vent bonuses from miners who took off the
+      glasses.
+  - bugfix: Fixed a runtime when the floor under a goliath tentacle was replaced.
+  - bugfix: Fixed runtimes when shuttle pipes, pumps and gas meters ran before their
+      pipe networks were ready.
+  - bugfix: Fixed a runtime when a necropolis tendril dies during Cross Spikes.
+  - bugfix: Harmless Ashwalker swings no longer claim damage from other sources.
+  - bugfix: Goliath hides now reinforce ash robes, headdresses and combat plates.
+  - bugfix: Mobs can move and use other abilities again after losing a projectile
+      attack mid-burst.

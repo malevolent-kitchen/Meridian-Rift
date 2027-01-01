@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "Mobs can move and use other abilities again after losing a projectile attack mid-burst."

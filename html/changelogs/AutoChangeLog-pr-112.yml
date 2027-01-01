@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "Service borg glasses now only refill in the primary beverage apparatus."

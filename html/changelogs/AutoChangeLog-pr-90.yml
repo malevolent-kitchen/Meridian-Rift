@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "Mining MODsuits stop firing micromissiles when the target disappears or the wearer leaves sphere mode."

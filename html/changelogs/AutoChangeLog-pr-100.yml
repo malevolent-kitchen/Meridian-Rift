@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "Fixed runtimes when shuttle pipes, pumps and gas meters ran before their pipe networks were ready."

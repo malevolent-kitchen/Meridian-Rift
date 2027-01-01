@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "Fixed a runtime when a necropolis tendril dies during Cross Spikes."

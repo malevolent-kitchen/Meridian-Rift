@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "Style meters no longer gain vent bonuses from miners who took off the glasses."

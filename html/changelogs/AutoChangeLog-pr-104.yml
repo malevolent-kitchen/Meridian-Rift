@@ -1,4 +1,0 @@
-author: "IsBannedFromArgo"
-delete-after: True
-changes:
-  - bugfix: "fixed records laptops visually connecting to adjacent computers"

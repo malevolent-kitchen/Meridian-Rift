@@ -1,4 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "Fixed duplicate power registration when a huge air scrubber loads mid-round."

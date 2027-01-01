@@ -1,5 +1,0 @@
-author: "vinylspiders"
-delete-after: True
-changes:
-  - bugfix: "Forges discard disallowed and undersized reagents and report when none qualify."
-  - bugfix: "Forged swords and katanas play a parry sound when blocking."
