@@ -28,7 +28,7 @@
 /// The chance per piece of wood added that charcoal will form later
 #define CHARCOAL_CHANCE 45
 
-/// The minimum units of a reagent rerquired to imbue it into a weapon
+/// The minimum volume of each reagent needed to imbue an item
 #define MINIMUM_IMBUING_REAGENT_AMOUNT 100
 
 /// Defines for the different levels of smoke coming out of the forge, (good, neutral, bad) are all used for baking, (not cooking) is used for when there is no tray in the forge
@@ -447,12 +447,9 @@
 		smelt_ore(tool, user)
 		return ITEM_INTERACT_SUCCESS
 
-	if(tool.GetComponent(/datum/component/reagent_weapon))
-		handle_weapon_imbue(tool, user)
-		return ITEM_INTERACT_SUCCESS
-
-	if(tool.GetComponent(/datum/component/reagent_clothing))
-		handle_clothing_imbue(tool, user)
+	var/datum/component/imbuable/imbuable = tool.GetComponent(/datum/component/imbuable)
+	if(imbuable)
+		handle_imbue(user, imbuable)
 		return ITEM_INTERACT_SUCCESS
 
 	if(istype(tool, /obj/item/ceramic))
@@ -570,105 +567,54 @@
 	qdel(ore_item)
 	return
 
-/// Handles weapon reagent imbuing
-/obj/structure/reagent_forge/proc/handle_weapon_imbue(obj/attacking_item, mob/living/user)
-	//This code will refuse all non-ashwalkers & non-icecats from imbuing
-	if(!ishuman(user))
-		to_chat(user, span_danger("It is impossible for you to imbue!")) //maybe remove (ashwalkers & icecats only) after some time
+/// Imbues an item with whichever of its reagents qualify and discards the rest
+/obj/structure/reagent_forge/proc/handle_imbue(mob/living/user, datum/component/imbuable/imbuable)
+	if(!is_species(user, /datum/species/lizard/ashwalker) && !is_species(user, /datum/species/human/felinid/primitive))
+		to_chat(user, span_danger("It is impossible for you to imbue!"))
 		return
 
-	var/mob/living/carbon/human/human_user = user
-	if(!is_species(human_user, /datum/species/lizard/ashwalker) && !is_species(human_user, /datum/species/human/felinid/primitive))
-		to_chat(user, span_danger("It is impossible for you to imbue!")) //maybe remove (ashwalkers & icecats only) after some time
+	if(!reagent_forging)
+		fail_message(user, "forge cannot imbue yet")
+		return
+
+	if(length(imbuable.imbued_reagents))
+		fail_message(user, "already imbued")
 		return
 
 	in_use = TRUE
 	balloon_alert_to_viewers("imbuing...")
-
-	var/obj/item/attacking_weapon = attacking_item
-
-	var/datum/component/reagent_weapon/weapon_component = attacking_weapon.GetComponent(/datum/component/reagent_weapon)
-	if(!weapon_component)
-		fail_message(user, "cannot imbue")
-		return
-
-	if(length(weapon_component.imbued_reagent))
-		fail_message(user, "already imbued")
-		return
-
 	if(!do_after(user, 10 SECONDS, target = src))
 		fail_message(user, "stopped imbuing")
 		return
 
-	for(var/datum/reagent/weapon_reagent as anything in attacking_weapon.reagents.reagent_list)
-		if(weapon_reagent.volume < MINIMUM_IMBUING_REAGENT_AMOUNT)
-			attacking_weapon.reagents.remove_reagent(weapon_reagent.type)
-			continue
-
-		if(is_type_in_typecache(weapon_reagent, disallowed_reagents))
-			balloon_alert(user, "cannot imbue with [weapon_reagent.name]")
-			attacking_weapon.reagents.remove_reagent(weapon_reagent.type, include_subtypes = TRUE)
-			continue
-
-		weapon_component.imbued_reagent += weapon_reagent.type
-		attacking_weapon.name = "[weapon_reagent.name] [attacking_weapon.name]"
-
-	attacking_weapon.color = mix_color_from_reagents(attacking_weapon.reagents.reagent_list)
-	balloon_alert_to_viewers("imbued [attacking_weapon]")
-	user.mind.adjust_experience(/datum/skill/smithing, 60)
-	playsound(src, 'sound/effects/magic/demon_consume.ogg', 50, TRUE)
-	in_use = FALSE
-	return TRUE
-
-/// Handles clothing imbuing, extremely similar to weapon imbuing but not in the same proc because of how uhh... goofy the way this has to be done is
-/obj/structure/reagent_forge/proc/handle_clothing_imbue(obj/attacking_item, mob/living/user)
-	//This code will refuse all non-ashwalkers & non-icecats from imbuing
-	if(!ishuman(user))
-		to_chat(user, span_danger("It is impossible for you to imbue!")) //maybe remove (ashwalkers & icecats only) after some time
-		return
-
-	var/mob/living/carbon/human/human_user = user
-	if(!is_species(human_user, /datum/species/lizard/ashwalker) && !is_species(human_user, /datum/species/human/felinid/primitive))
-		to_chat(user, span_danger("It is impossible for you to imbue!")) //maybe remove (ashwalkers & icecats only) after some time
-		return
-
-	in_use = TRUE
-	balloon_alert_to_viewers("imbuing...")
-
-	var/obj/item/attacking_clothing = attacking_item
-
-	var/datum/component/reagent_clothing/clothing_component = attacking_clothing.GetComponent(/datum/component/reagent_clothing)
-	if(!clothing_component)
+	// Another forge could have imbued it during the wait
+	if(QDELETED(imbuable) || length(imbuable.imbued_reagents))
 		fail_message(user, "cannot imbue")
 		return
 
-	if(length(clothing_component.imbued_reagent))
-		fail_message(user, "already imbued")
-		return
-
-	if(!do_after(user, 10 SECONDS, target = src))
-		fail_message(user, "stopped imbuing")
-		return
-
-	for(var/datum/reagent/clothing_reagent as anything in attacking_clothing.reagents.reagent_list)
-		if(clothing_reagent.volume < MINIMUM_IMBUING_REAGENT_AMOUNT)
-			attacking_clothing.reagents.remove_reagent(clothing_reagent.type, include_subtypes = TRUE)
+	var/obj/item/item = imbuable.parent
+	var/rejection_message
+	for(var/datum/reagent/reagent as anything in item.reagents.reagent_list)
+		if(is_type_in_typecache(reagent, disallowed_reagents))
+			rejection_message = "cannot imbue with [reagent.name]"
+		else if(reagent.volume >= MINIMUM_IMBUING_REAGENT_AMOUNT)
+			LAZYADD(imbuable.imbued_reagents, reagent.type)
+			item.name = "[reagent.name] [item.name]"
 			continue
 
-		if(is_type_in_typecache(clothing_reagent, disallowed_reagents))
-			balloon_alert(user, "cannot imbue with [clothing_reagent.name]")
-			attacking_clothing.reagents.remove_reagent(clothing_reagent.type, include_subtypes = TRUE)
-			continue
+		item.reagents.del_reagent(reagent.type)
 
-		clothing_component.imbued_reagent += clothing_reagent.type
-		attacking_clothing.name = "[clothing_reagent.name] [attacking_clothing.name]"
+	if(!length(imbuable.imbued_reagents))
+		fail_message(user, rejection_message || "not enough reagent")
+		return
 
-	attacking_clothing.color = mix_color_from_reagents(attacking_clothing.reagents.reagent_list)
-	balloon_alert_to_viewers("imbued [attacking_clothing]")
-	user.mind.adjust_experience(/datum/skill/smithing, 60)
+	if(rejection_message)
+		balloon_alert(user, rejection_message)
+	item.color = mix_color_from_reagents(item.reagents.reagent_list)
+	balloon_alert_to_viewers("imbued [item]")
+	user.mind?.adjust_experience(/datum/skill/smithing, 60)
 	playsound(src, 'sound/effects/magic/demon_consume.ogg', 50, TRUE)
 	in_use = FALSE
-	return TRUE
 
 /// Sets ceramic items from their unusable state into their finished form
 /obj/structure/reagent_forge/proc/handle_ceramics(obj/attacking_item, mob/living/user)

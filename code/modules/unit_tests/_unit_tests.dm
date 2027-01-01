@@ -471,6 +471,7 @@
 #include "~nova\preferences_import.dm"
 #include "~nova\proc_optimizations.dm"
 #include "~nova\ranged_attacks.dm"
+#include "~nova\reagent_forging.dm"
 #include "~nova\robotic_style_worn_offsets.dm"
 #include "~nova\runtime_ai_objectives.dm"
 #include "~nova\runtime_silicon_tracking.dm"

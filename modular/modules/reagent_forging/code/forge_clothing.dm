@@ -58,7 +58,7 @@
 /obj/item/clothing/suit/armor/forging_plate_armor/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/armor_plate, 2, armor_mod = /datum/armor/armor_forging_upgrade)
-	AddComponent(/datum/component/reagent_clothing, ITEM_SLOT_OCLOTHING)
+	AddComponent(/datum/component/imbuable/clothing, ITEM_SLOT_OCLOTHING)
 	AddElement(/datum/element/adjust_fishing_difficulty, 4)
 
 	allowed += /obj/item/forging/reagent_weapon
@@ -81,7 +81,7 @@
 /obj/item/clothing/suit/armor/forging_chain_shirt/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/armor_plate, 2, armor_mod = /datum/armor/armor_forging_upgrade)
-	AddComponent(/datum/component/reagent_clothing, ITEM_SLOT_OCLOTHING)
+	AddComponent(/datum/component/imbuable/clothing, ITEM_SLOT_OCLOTHING)
 
 	allowed += /obj/item/forging/reagent_weapon
 	allowed += /obj/item/kinetic_crusher
@@ -105,7 +105,7 @@
 /obj/item/clothing/gloves/forging_plate_gloves/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/armor_plate, 1, armor_mod = /datum/armor/armor_forging_upgrade)
-	AddComponent(/datum/component/reagent_clothing, ITEM_SLOT_GLOVES)
+	AddComponent(/datum/component/imbuable/clothing, ITEM_SLOT_GLOVES)
 	AddElement(/datum/element/adjust_fishing_difficulty, 4)
 
 // Helmets
@@ -129,7 +129,7 @@
 /obj/item/clothing/head/helmet/forging_plate_helmet/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/armor_plate, 2, armor_mod = /datum/armor/armor_forging_upgrade)
-	AddComponent(/datum/component/reagent_clothing, ITEM_SLOT_HEAD)
+	AddComponent(/datum/component/imbuable/clothing, ITEM_SLOT_HEAD)
 
 // Boots
 /obj/item/clothing/shoes/forging_plate_boots
@@ -153,7 +153,7 @@
 /obj/item/clothing/shoes/forging_plate_boots/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/armor_plate, 1, armor_mod = /datum/armor/armor_forging_upgrade)
-	AddComponent(/datum/component/reagent_clothing, ITEM_SLOT_FEET)
+	AddComponent(/datum/component/imbuable/clothing, ITEM_SLOT_FEET)
 	AddElement(/datum/element/adjust_fishing_difficulty, 2)
 
 // Misc
@@ -168,7 +168,7 @@
 
 /obj/item/clothing/gloves/ring/reagent_clothing/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_clothing, ITEM_SLOT_GLOVES)
+	AddComponent(/datum/component/imbuable/clothing, ITEM_SLOT_GLOVES)
 	AddElement(/datum/element/adjust_fishing_difficulty, -4)
 
 /obj/item/clothing/neck/collar/reagent_clothing
@@ -193,7 +193,7 @@
 
 /obj/item/clothing/neck/collar/reagent_clothing/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_clothing, ITEM_SLOT_NECK)
+	AddComponent(/datum/component/imbuable/clothing, ITEM_SLOT_NECK)
 
 /obj/item/restraints/handcuffs/reagent_clothing
 	name = "handcuffs"
@@ -203,4 +203,4 @@
 
 /obj/item/restraints/handcuffs/reagent_clothing/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_clothing, ITEM_SLOT_HANDCUFFED)
+	AddComponent(/datum/component/imbuable/clothing, ITEM_SLOT_HANDCUFFED)

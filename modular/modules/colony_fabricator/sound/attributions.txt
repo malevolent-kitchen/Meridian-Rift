@@ -15,7 +15,7 @@ The following sounds are from https://pixabay.com/sound-effects/welder-3-54547/
 
 modular/modules/colony_fabricator/sound/arc_welder/arc_welder.ogg
 
-The sounds at modular/modules/colony_fabriactor_event_code/sound/manual_door are from https://pixabay.com/sound-effects/schlonk-107321/
+The sounds at modular/modules/colony_fabricator/sound/manual_door are from https://pixabay.com/sound-effects/schlonk-107321/
 
 
 Sounds for the A.W are from https://freesound.org/people/dobroide/sounds/29611, modified to be shortened
