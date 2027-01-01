@@ -480,6 +480,7 @@
 #include "~nova\shuttle.dm"
 #include "~nova\slime_lung_repair.dm"
 #include "~nova\spacevine_atmos.dm"
+#include "~nova\style_meter.dm"
 #include "~nova\surgery_optional_patient.dm"
 #include "~nova\symphony_whitelist.dm"
 #include "~nova\taur_height_stretch.dm"
