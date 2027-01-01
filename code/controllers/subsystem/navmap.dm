@@ -193,8 +193,14 @@ SUBSYSTEM_DEF(navmap)
 		return FALSE
 	var/list/native_state = navmap_pathfinder_state()
 	var/valid_nav_link_count = 0
+	/* // @mod REMOVAL START
 	for(var/id in nav_links)
 		var/datum/nav_link/nav_link = nav_links[id]
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	for(var/id, value in nav_links)
+		var/datum/nav_link/nav_link = value
+	// @mod ADDITION END
 		if(!QDELETED(nav_link) && nav_link.source && nav_link.destination)
 			valid_nav_link_count++
 	if(native_state \
