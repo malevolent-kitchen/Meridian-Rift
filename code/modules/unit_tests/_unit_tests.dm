@@ -390,9 +390,6 @@
 #include "unit_test.dm"
 #include "verify_config_tags.dm"
 #include "verify_emoji_names.dm"
-// @mod ADDITION START
-#include "vinde.dm"
-// @mod ADDITION END
 #include "wallmount.dm"
 #include "washing.dm"
 #include "weird_food.dm"
@@ -492,6 +489,7 @@
 #include "~nova\tums_gameplay.dm"
 #include "~nova\tums_preferences.dm"
 #include "~nova\tums_rendering.dm"
+#include "~nova\vinde.dm"
 #include "~nova\world_topic_log_redaction.dm"
 #include "~nova\worn_emissives.dm"
 #include "~nova\worn_stain_fit.dm"
