@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="../../"><link rel="stylesheet" href="dmdoc.css"><title>modular/modules/paperwork/readme.md - /tg/ Station 13</title></head><body><header><a href="index.html">/tg/ Station 13</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a></header><main><h1>modular/modules/paperwork/readme.md <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/576fdb7f13ba6e5c29f9fb474852fc3fcc33f72b/modular/modules/paperwork/readme.md"><img src="git.png" width="16" height="16" title="modular/modules/paperwork/readme.md"></a></h1><table class="summary" cellspacing="0"><tr><td colspan="2"><h2 id="title-paperwork">Title: Paperwork</h2>
+<p>MODULE ID: PAPERWORK</p>
+<h3 id="description">Description</h3>
+<p>The photocopier reads Nova forms from <code>config/nova/blanks.json</code> during initialization.
+<code>init_paper_blanks_nova()</code> reads this file first. If it is missing or decodes to an empty list, the proc returns null.
+Otherwise it loads the upstream forms with <code>init_paper_blanks()</code> and merges valid Nova forms by code.
+A Nova form with the same code replaces the upstream form.</p>
+<h3 id="files-added-edited">Files added / edited</h3>
+<ul>
+<li><strong>Edited (Core Upstream):</strong> <code>code/modules/paperwork/photocopier.dm</code> - Altered the <code>GLOBAL_LIST_INIT</code> to point to our custom Nova initialization proc.</li>
+<li><strong>Added (Module Code):</strong> <code>modular/modules/paperwork/photocopier.dm</code> - Contains the <code>init_paper_blanks_nova()</code> global proc definition and its JSON merging logic.</li>
+<li><code>config/nova/blanks.json</code> holds the Nova photocopier templates.</li>
+</ul></td></tr></table></main><footer>tgstation.dme <a href="https://github.com/malevolent-kitchen/Meridian-Rift/tree/576fdb7f13ba6e5c29f9fb474852fc3fcc33f72b">576fdb7</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>

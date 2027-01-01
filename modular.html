@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="dmdoc.css"><title>modular/readme.md - /tg/ Station 13</title></head><body><header><a href="index.html">/tg/ Station 13</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a></header><main><h1>Meridian Rift modularization guide <aside>modular/readme.md</aside> <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/576fdb7f13ba6e5c29f9fb474852fc3fcc33f72b/modular/readme.md"><img src="git.png" width="16" height="16" title="modular/readme.md"></a></h1><table class="summary" cellspacing="0"><tr><td colspan="2"><p>Aphelion builds on /tg/station. We keep features together and mirror upstream paths for overrides so reviewers can find affected code when we <a href="mirroring_guide.md">mirror a pull request</a>. If a fix applies to /tg/station itself, discuss it upstream first.</p>
+<h2 id="where-files-belong">Where files belong</h2>
+<p>Start by looking for an existing feature and the current upstream definition of anything you plan to change.</p>
+<ul>
+<li><strong>Feature code and assets</strong> belong in <code>modular/modules/&lt;module&gt;/</code>. Keep new types, helper procs, icons, sounds and documentation together when they serve one feature.</li>
+<li><strong>Overrides</strong> belong in <code>modular/overrides/</code>. Append the exact path of the file in the current /tg/station tree, including its filename. This applies to code and to replacement assets.</li>
+<li><strong>Shared assets</strong> belong in <code>modular/resources/</code> when no single feature owns them. Use <code>modular/resources/icons/</code>, <code>modular/resources/sound/</code> or <code>modular/resources/html/</code>. Keep DM code out of these directories.</li>
+</ul>
+<p>For example, a new camera icon belongs with the camera feature. Implants and organs both use <code>modular/resources/icons/hud/actions.dmi</code> alongside the upstream sheet of the same name. A replacement for the upstream sheet would go in <code>modular/overrides/icons/hud/actions.dmi</code>. Leave upstream binaries intact so future updates can still merge.</p>
+<h2 id="module-folder-layout">Module folder layout</h2>
+<p>Choose a short, descriptive folder name. Use a consistent module ID such as <code>PHOTO_POSES</code> in your documentation so reviewers can find related changes. A feature that adds poses to photos might have these files.</p>
+<pre><code class="language-text">modular/modules/photo_poses/
+    readme.md
+    code/pose.dm
+    icons/poses.dmi
+    sound/shutter.ogg
+</code></pre>
+<p>Keep the layout shallow. Group files by purpose and use paths relative to the repository root in resource references, such as <code>'modular/modules/photo_poses/icons/poses.dmi'</code>. Use upstream paths for overrides. For example, <a href="overrides/code/modules/lobby_menu/lobby_menu.dm">the lobby browser override</a> calls the theme and title helpers after the parent returns. Delete unused modular code.</p>
+<p>Use the <a href="module_template.md">module template</a> for your <code>readme.md</code> unless the feature is trivial. Include links to the original and significant follow-up PRs, a description, any changes outside the feature folder, shared defines and credits.</p>
+<h2 id="modular-overrides">Modular overrides</h2>
+<p>Search for an existing override of the same type and proc before adding one. <strong>Normally, each shared proc has one override.</strong> If two features need it, call both helpers from that override in the order they should run. Put each helper in the feature it serves. Preserve the parent's arguments, return value and side effects.</p>
+<p>For example, /tg/station defines <code>/mob/living/get_photo_description</code> in <code>code/modules/mob/living/living.dm</code>. To add a note about a resting subject, the shared change goes in <code>modular/overrides/code/modules/mob/living/living.dm</code>.</p>
+<pre><code class="language-byond">/mob/living/get_photo_description(obj/item/camera/camera)
+	. = ..()
+	. += get_pose_caption()
+</code></pre>
+<p>The rule for what to say belongs in <code>modular/modules/photo_poses/code/pose.dm</code>.</p>
+<pre><code class="language-byond">/mob/living/proc/get_pose_caption()
+	if(resting)
+		return &quot; [src] is resting.&quot;
+	return &quot;&quot;
+</code></pre>
+<p>Here <code>. = ..()</code> keeps the existing description, including any held items. If the feature doesn't add a caption, the original text passes through unchanged.</p>
+<p>Avoid copying a whole upstream proc to change a few lines. A small, marked core edit may be easier to maintain when the change must happen inside the proc. Profile the relevant workload before choosing an approach based on performance.</p>
+<h3 id="checking-existing-overrides">Checking existing overrides</h3>
+<p>Run <code>python tools/modular/audit.py</code> from the repository root after staging moves. CI runs the same check. It flags tracked files in the old modular folders and checks every mirror path against the exact upstream spelling, even on a case-insensitive machine.</p>
+<p>For a declaration report, use a plain compiler tree. The optimized CI build publishes this report as the <code>modular-overrides</code> artifact. To produce one locally in a shell that preserves UTF-8 output, use the same defines as the build you want to inspect.</p>
+<pre><code class="language-sh">DreamMaker -o tgstation.dme &gt; plain.xml
+python tools/modular/audit.py plain.xml --output overrides.json
+</code></pre>
+<p>The report groups repeated modular declarations by exact type and member. It includes core and feature locations in compiler order and separates generated global initializers. A repeated variable may be a declaration plus an assignment. A feature-specific wrapper can be useful when the feature owns a separate concern. Check early returns, signals, the arguments passed to <code>..()</code> and the value returned before combining wrappers.</p>
+<p>Use <code>feature_hooks</code> to find feature-local procs and verbs that also have a definition in core. A hook specific to one feature may stay with that feature. If another feature needs the same proc, prefer a single override in the mirror that calls both helpers. Inspect <code>check_mirror_location</code> when a proc, verb or variable still has a mirror but its upstream definition has moved. The compiler only reports code active for this build. Check source for conditional code and inherited procs too.</p>
+<h3 id="updating-an-older-branch">Updating an older branch</h3>
+<p>Move feature files from <code>modular_nova/modules/</code> or <code>modular_aphelion/modules/</code> to <code>modular/modules/</code>. For files from <code>master_files/</code>, find the current upstream path before choosing an override location. Update resource paths and resolve <code>tgstation.dme</code> conflicts by keeping the consolidated include list and adding your branch's includes in order.</p>
+<p>When deploying, check private <code>config/nova/interactions/</code> files for old paths in <code>sound_possible</code>. Back up the files and update those paths when the new build goes live.</p>
+<h3 id="upstream-changes">Upstream changes</h3>
+<p>When upstream moves or renames a file, move its override to match and update the includes and resource paths. If upstream splits a file, follow each definition to its new location. Check for duplicate overrides and resolve conflicts by hand. For a TG mirror, update the saved original to match the incoming TG code. For ordinary local edits, keep the original intact. See <a href="../tools/hooks/README.md#upstream-ports-and-ci">upstream ports and CI</a>.</p>
+<h2 id="non-modular-changes-to-the-core-code">Non-modular changes to the core code</h2>
+<p>List each upstream file and the affected procs or variables in your feature README. Keep existing explanations and saved originals.</p>
+<p>Follow <a href="../tools/hooks/README.md">the hook instructions</a> to set up the <code>@mod</code> hook. Check for custom hooks and merge drivers before installing. Stage your changes and run <code>git commit</code> without paths. The hook covers edits to existing core DM files, including continued macros, supported TGUI and build files, and GitHub workflows and actions. Review the diff before pushing. If the hook warns about a file or skips it, review the <a href="../tools/hooks/README.md#manual-examples">manual examples</a> and add any missing tags before pushing.</p>
+<h3 id="defines">Defines</h3>
+<p>Put shared Aphelion defines in <code>code/__DEFINES/~aphelion_defines/</code> so BYOND loads them before their callers. For a define used in just one file, declare it at the top and add <code>#undef MY_DEFINE</code> at the end.</p>
+<h3 id="maps">Maps</h3>
+<p>Keep upstream maps intact. Use the simple area automapper to place a single item in a suitable location. For a room or larger section, use a template and set its starting coordinates in <code>automapper_config.toml</code>. Avoid separate <code>_aphelion</code> map versions.</p>
+<h3 id="modular-tgui">Modular TGUI</h3>
+<p>Place interfaces in <code>tgui/packages/tgui/interfaces/</code>. Follow the <a href="#non-modular-changes-to-the-core-code">core edit instructions</a> for upstream UI changes and check that JSX comments stay out of the rendered interface.</p>
+<p>Start each new Aphelion UI file with this header on line one.</p>
+<pre><code class="language-js">// THIS IS AN APHELION UI FILE
+</code></pre>
+<p>This header and <code>// THIS IS A NOVA SECTOR UI FILE</code> both identify an entire modular UI file. Individual lines need no <code>@mod</code> comments.</p>
+<h2 id="before-opening-a-pull-request">Before opening a pull request</h2>
+<p>Build the game and test the feature locally before requesting review. For a shared proc, check the original behavior and each feature that calls through it. In the photo example, take pictures of standing and resting subjects, including one holding an item. Check that the description still lists the item and that the caption appears only once.</p>
+<p>Include test results in your PR. Reserve test merges for checks that require a larger session than you can run locally.</p></td></tr></table></main><footer>tgstation.dme <a href="https://github.com/malevolent-kitchen/Meridian-Rift/tree/576fdb7f13ba6e5c29f9fb474852fc3fcc33f72b">576fdb7</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>

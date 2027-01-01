@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="../../"><link rel="stylesheet" href="dmdoc.css"><title>modular/modules/borgs/readme.md - /tg/ Station 13</title></head><body><header><a href="index.html">/tg/ Station 13</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a></header><main><h1>modular/modules/borgs/readme.md <a href="https://github.com/malevolent-kitchen/Meridian-Rift/blob/576fdb7f13ba6e5c29f9fb474852fc3fcc33f72b/modular/modules/borgs/readme.md"><img src="git.png" width="16" height="16" title="modular/modules/borgs/readme.md"></a></h1><table class="summary" cellspacing="0"><tr><td colspan="2"><p>https://github.com/Skyrat-SS13/Skyrat-tg/pull/127</p>
+<h2 id="title-borgs">Title: borgs</h2>
+<p>MODULE ID: BORGS</p>
+<h3 id="description">Description:</h3>
+<p>Condenses modular borg skins, items, upgrades and buffs to one folder for sanity's sake</p>
+<h3 id="tg-proc-changes">TG Proc Changes:</h3>
+<ul>
+<li><code>modular/modules/borgs/</code> includes the former altborgs content.</li>
+<li><code>code/modules/mob/living/silicon/robot/robot_model.dm</code> defines the upstream robot models.</li>
+</ul>
+<h3 id="modular-overrides">Modular overrides</h3>
+<ul>
+<li><code>/mob/living/silicon/robot/Destroy()</code> puts held modules away before the model is deleted.</li>
+<li><code>modular/overrides/code/modules/research/techweb/nodes/cyborg_nodes.dm</code> adds designs to the
+<code>borg_utility</code>, <code>borg_engi</code> and <code>borg_medical</code> research nodes.</li>
+</ul>
+<h3 id="included-files-that-are-not-contained-in-this-module">Included files that are not contained in this module:</h3>
+<ul>
+<li><code>code/modules/unit_tests/_unit_tests.dm</code> includes <code>~nova/cyborg_shapeshifter.dm</code> to test
+chameleon projectors when a cyborg is deleted, changes model or has two of them.</li>
+</ul>
+<h3 id="credits">Credits:</h3>
+<p>Gandalf2k15 - Porting &amp; refactoring
+Azarak - porting
+DuffCreeper - Code, Spriting
+Zergspower - Refactoring</p></td></tr></table></main><footer>tgstation.dme <a href="https://github.com/malevolent-kitchen/Meridian-Rift/tree/576fdb7f13ba6e5c29f9fb474852fc3fcc33f72b">576fdb7</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>
