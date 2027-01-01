@@ -21,7 +21,9 @@
 	return draw_color
 
 /datum/bodypart_overlay/mutant/tail/get_feature_key_for_overlay()
-	return (wagging ? "wagging" : "") + ..()
+	var/datum/sprite_accessory/tails/tail = sprite_datum
+	// A tail without wagging art uses its still art. Otherwise it would be invisible while it wags
+	return (wagging && tail.wagging_feature_key) || ..()
 
 /datum/bodypart_overlay/mutant/tail/get_base_icon_state()
 	return sprite_datum.icon_state

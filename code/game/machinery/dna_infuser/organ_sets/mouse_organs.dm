@@ -173,7 +173,7 @@
 
 /datum/bodypart_overlay/mutant/tail/mouse
 	color_source = NONE
-	feature_key = FEATURE_TAIL_MOUSE
+	feature_key = FEATURE_TAIL // @mod WAS - Customization: feature_key = FEATURE_TAIL_MOUSE
 	draw_on_husks = HUSK_OVERLAY_GRAYSCALE
 	offset_location = LOWER_BODY
 

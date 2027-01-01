@@ -462,8 +462,9 @@
 	var/frames
 	/// The part read still. Every frame takes its dirt, carried along it, or as it is where a frame shows its pixels.
 	var/datum/dirt_shape_source/still
-	/// Whether its one frame shows the still sprite's pixels in every direction, once a job has found it does. If so,
-	/// the still masks draw while it wags, and no job is asked for.
+	/// Whether the wag shows the same pixels as the still sprite in every direction. For a one-frame wag, a job finds
+	/// this out. For a tail that wags with its still states, it is TRUE from the start. If TRUE, the tail draws its
+	/// still masks while it wags and asks for no job.
 	var/shows_still = FALSE
 
 /**
@@ -516,6 +517,9 @@
 	wag.layer_frames = layer_frames
 	wag.frames = frames
 	wag.still = still
+	// a tail without wagging art wags with its still states, so both have the same key. A job for the wag would save
+	// empty masks under that key, and the next tail with this dirt would draw none
+	wag.shows_still = wag.shape_key() == still.shape_key()
 	return wag
 
 /**

@@ -46,6 +46,7 @@
 	color_src = USE_MATRIXED_COLORS
 	name = "Synthetic Lizard - Barless Over"
 	icon_state = "synthliz_barless_over"
+	color_layer_sources = list("secondary" = "synthliz_barless_under")
 
 /datum/sprite_accessory/snouts/synthliz/barlesstert
 	color_src = USE_MATRIXED_COLORS
@@ -56,6 +57,7 @@
 	color_src = USE_MATRIXED_COLORS
 	name = "Synthetic Lizard - Barless Tertiary Under"
 	icon_state = "synthliz_barless_tertunder"
+	color_layer_sources = list("tertiary" = "synthliz_barless_tert")
 
 //Protogen snoot
 /datum/sprite_accessory/snouts/synthliz/protogen

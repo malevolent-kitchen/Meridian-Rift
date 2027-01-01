@@ -122,15 +122,18 @@
 /datum/sprite_accessory/ears/external/bigwolfinner
 	name = "Big Wolf (ALT)"
 	icon_state = "bigwolfinner"
+	color_layer_sources = list("primary" = "bigwolf")
 	has_inner = TRUE
 
 /datum/sprite_accessory/ears/external/bigwolfdark //alphabetical sort ignored here for ease-of-use
 	name = "Dark Big Wolf"
 	icon_state = "bigwolfdark"
+	color_layer_sources = list("secondary" = "bigwolf")
 
 /datum/sprite_accessory/ears/external/bigwolfinnerdark
 	name = "Dark Big Wolf (ALT)"
 	icon_state = "bigwolfinnerdark"
+	color_layer_sources = list("primary" = "bigwolfdark")
 	has_inner = TRUE
 
 /datum/sprite_accessory/ears/external/jackal
@@ -257,6 +260,7 @@
 /datum/sprite_accessory/ears/external/cat/cat_half
 	name = "Cat, Halves (Colorable Inner)"
 	icon_state = "cat_halves"
+	color_layer_sources = list("secondary" = "cat_alt")
 
 /datum/sprite_accessory/ears/external/cat/cat_alt_behind_hair
 	name = "Cat (Colorable Inner, Behind Hair)"
@@ -431,6 +435,7 @@
 /datum/sprite_accessory/ears/external/teshari/feathers_mohawk
 	name = "Teshari Feathers Mohawk"
 	icon_state = "teshari_feathers_mohawk"
+	color_layer_sources = list("secondary" = "teshari_feathers_bushy")
 
 /datum/sprite_accessory/ears/external/teshari/feathers_spiky
 	name = "Teshari Feathers Spiky"
@@ -451,6 +456,7 @@
 /datum/sprite_accessory/ears/external/teshari/feathers_maneless
 	name = "Teshari Feathers Mane Fluffless"
 	icon_state = "teshari_feathers_maneless"
+	color_layer_sources = list("secondary" = "teshari_feathers_mane")
 
 /datum/sprite_accessory/ears/external/teshari/feathers_droopy
 	name = "Teshari Feathers Droopy"
@@ -490,6 +496,7 @@
 /datum/sprite_accessory/ears/external/teshari/feathers_thinmaneless
 	name = "Teshari Feathers Thin Mane Fluffless"
 	icon_state = "teshari_feathers_thinmaneless"
+	color_layer_sources = list("secondary" = "teshari_feathers_thinmane")
 
 /datum/sprite_accessory/ears/external/deer2
 	name = "Deer 2"
@@ -533,6 +540,7 @@
 /datum/sprite_accessory/ears/external/acrador/long/alt_2
 	name = "Acrador Long (Alt 2)"
 	icon_state = "acrador_long_alt_2"
+	color_layer_sources = list("tertiary" = "acrador_long_alt_1")
 
 /datum/sprite_accessory/ears/external/acrador/long/alt_3
 	name = "Acrador Long (Alt 3)"
@@ -557,10 +565,12 @@
 /datum/sprite_accessory/ears/external/acrador/short/alt_3
 	name = "Acrador (Short) (Alt 3)"
 	icon_state = "acrador_short_alt_3"
+	color_layer_sources = list("primary" = "acrador_short_alt_2")
 
 /datum/sprite_accessory/ears/external/acrador/short/alt_4
 	name = "Acrador (Short) (Alt 4)"
 	icon_state = "acrador_short_alt_4"
+	color_layer_sources = list("tertiary" = "acrador_short_alt_2")
 
 /datum/sprite_accessory/ears/external/possum
 	name = "Possum"
@@ -598,10 +608,12 @@
 /datum/sprite_accessory/ears/external/shade/band
 	name = "Shade Bandaged"
 	icon_state = "shadekinbands"
+	color_layer_sources = list("primary" = "shadekin")
 
 /datum/sprite_accessory/ears/external/shade/band/left
 	name = "Shade Bandaged (Left)"
 	icon_state = "shadekinbandleft"
+	color_layer_sources = list("primary" = "shadekin", "secondary" = "shadekinbands")
 
 /datum/sprite_accessory/ears/external/shade/band/right
 	name = "Shade Bandaged (Right)"
@@ -610,6 +622,7 @@
 /datum/sprite_accessory/ears/external/shade/rings
 	name = "Shade Rings"
 	icon_state = "shadekinrings"
+	color_layer_sources = list("primary" = "shadekin")
 
 /datum/sprite_accessory/ears/external/shade/rings/left
 	name = "Shade Rings (Left)"
@@ -634,6 +647,7 @@
 /datum/sprite_accessory/ears/external/shade/short/rings
 	name = "Shade Short Rings"
 	icon_state = "shadekinshortrings"
+	color_layer_sources = list("primary" = "shadekinshort")
 
 /datum/sprite_accessory/ears/external/shade/short/rings/left
 	name = "Shade Short Rings (Left)"
@@ -650,6 +664,7 @@
 /datum/sprite_accessory/ears/external/shade/fluffy/rings
 	name = "Shade Fluffy Rings"
 	icon_state = "shadekinfluffyrings"
+	color_layer_sources = list("primary" = "shadekinfluffy")
 
 /datum/sprite_accessory/ears/external/shade/fluffy/rings/left
 	name = "Shade Fluffy Rings (Left)"

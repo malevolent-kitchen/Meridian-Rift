@@ -182,6 +182,7 @@
 /datum/sprite_accessory/snouts/mammal/bug_low_eyes
 	name = "Bug (Eyes Below Hair)"
 	icon_state = "bug_low_eyes"
+	color_layer_sources = list("primary" = "bug")
 	flags_for_organ = NONE
 	color_src = USE_MATRIXED_COLORS
 	organ_type = /obj/item/organ/snout/top_adj
@@ -189,6 +190,7 @@
 /datum/sprite_accessory/snouts/mammal/bug_no_ant
 	name = "Bug (No Antennae, Below Hair)"
 	icon_state = "bug_no_ant"
+	color_layer_sources = list("secondary" = "bug")
 	flags_for_organ = NONE
 	color_src = USE_MATRIXED_COLORS
 	organ_type = /obj/item/organ/snout/top_adj
@@ -196,6 +198,7 @@
 /datum/sprite_accessory/snouts/mammal/bug_no_ant_low_eyes
 	name = "Bug (No Antennae, Below Hair, Eyes Below Hair)"
 	icon_state = "bug_no_ant_low_eyes"
+	color_layer_sources = list("primary" = "bug_no_ant", "secondary" = "bug_low_eyes")
 	flags_for_organ = NONE
 	color_src = USE_MATRIXED_COLORS
 	organ_type = /obj/item/organ/snout/top_adj
@@ -249,6 +252,7 @@
 /datum/sprite_accessory/snouts/mammal/tajaran/scanidalt
 	name = "Mammal, Short ALT"
 	icon_state = "scanidalt"
+	color_layer_sources = list("tertiary" = "scanid")
 
 /datum/sprite_accessory/snouts/mammal/tajaran/scanidalt2
 	name = "Mammal, Short ALT 2"
@@ -257,14 +261,17 @@
 /datum/sprite_accessory/snouts/mammal/tajaran/scanidalt3
 	name = "Mammal, Short ALT 3"
 	icon_state = "scanidalt3"
+	color_layer_sources = list("primary" = "scanid", "tertiary" = "scanid")
 
 /datum/sprite_accessory/snouts/mammal/tajaran/scanidalt4
 	name = "Mammal, Short ALT 4"
 	icon_state = "scanidalt4"
+	color_layer_sources = list("secondary" = "scanidalt2")
 
 /datum/sprite_accessory/snouts/mammal/tajaran/normal
 	name = "Tajaran, normal"
 	icon_state = "ntajaran"
+	color_layer_sources = list("secondary" = "scanidalt2")
 
 /datum/sprite_accessory/snouts/mammal/wolf
 	name = "Mammal, Thick"
@@ -281,6 +288,7 @@
 /datum/sprite_accessory/snouts/mammal/otiesmile
 	name = "Otie Smile"
 	icon_state = "otiesmile"
+	color_layer_sources = list("primary" = "otie")
 
 /datum/sprite_accessory/snouts/mammal/otter
 	name = "Otter"
@@ -307,6 +315,7 @@
 /datum/sprite_accessory/snouts/mammal/pig/boar
 	name = "Porcine + Tusks"
 	icon_state = "boar"
+	color_layer_sources = list("secondary" = "pig")
 
 /datum/sprite_accessory/snouts/mammal/sergal
 	name = "Sergal"
@@ -345,6 +354,7 @@
 /datum/sprite_accessory/snouts/mammal/redpandaalt
 	name = "WahCoon ALT"
 	icon_state = "wahalt"
+	color_layer_sources = list("primary" = "wah")
 
 /datum/sprite_accessory/snouts/mammal/canine_alt
 	name = "Canine (Alt)"
@@ -373,6 +383,7 @@
 /datum/sprite_accessory/snouts/mammal/top/fbug
 	name = "Bug (Top)"
 	icon_state = "fbug"
+	color_layer_sources = list("secondary" = "bug")
 	flags_for_organ = NONE
 	color_src = USE_MATRIXED_COLORS
 	organ_type = /obj/item/organ/snout/top_adj
@@ -380,6 +391,7 @@
 /datum/sprite_accessory/snouts/mammal/top/bug_no_ant
 	name = "Bug (No Antennae)"
 	icon_state = "fbug_no_ant"
+	color_layer_sources = list("secondary" = "bug")
 	flags_for_organ = NONE
 	color_src = USE_MATRIXED_COLORS
 	organ_type = /obj/item/organ/snout/top_adj
@@ -426,6 +438,7 @@
 /datum/sprite_accessory/snouts/mammal/top/tajaran/fscanidalt
 	name = "Mammal, Short ALT (Top)"
 	icon_state = "fscanidalt"
+	color_layer_sources = list("tertiary" = "fscanid")
 
 /datum/sprite_accessory/snouts/mammal/top/tajaran/fscanidalt2
 	name = "Mammal, Short ALT 2 (Top)"
@@ -434,10 +447,12 @@
 /datum/sprite_accessory/snouts/mammal/top/tajaran/fscanidalt3
 	name = "Mammal, Short ALT 3 (Top)"
 	icon_state = "fscanidalt3"
+	color_layer_sources = list("primary" = "fscanid", "tertiary" = "fscanid")
 
 /datum/sprite_accessory/snouts/mammal/top/tajaran/fscanidalt4
 	name = "Mammal, Short ALT 4 (Top)"
 	icon_state = "fscanidalt4"
+	color_layer_sources = list("secondary" = "fscanidalt2")
 
 /datum/sprite_accessory/snouts/mammal/top/fwolf
 	name = "Mammal, Thick (Top)"
@@ -454,6 +469,7 @@
 /datum/sprite_accessory/snouts/mammal/top/fotiesmile
 	name = "Otie Smile (Top)"
 	icon_state = "fotiesmile"
+	color_layer_sources = list("primary" = "fotie")
 
 /datum/sprite_accessory/snouts/mammal/top/frodent
 	name = "Rodent (Top)"
@@ -506,6 +522,7 @@
 /datum/sprite_accessory/snouts/mammal/top/fskulldog_greyscale
 	name = "Skulldog (Top, Greyscale)"
 	icon_state = "fskulldogalt"
+	color_layer_sources = list("primary" = "fskulldog", "secondary" = "fskulldog")
 
 /datum/sprite_accessory/snouts/mammal/skulldog
 	name = "Skulldog"
@@ -514,6 +531,7 @@
 /datum/sprite_accessory/snouts/mammal/skulldog_greyscale
 	name = "Skulldog (Greyscale)"
 	icon_state = "skulldogalt"
+	color_layer_sources = list("primary" = "skulldog", "secondary" = "skulldog")
 
 /datum/sprite_accessory/snouts/mammal/hanubus
 	name = "Anubus"
@@ -556,6 +574,7 @@
 /datum/sprite_accessory/snouts/mammal/stubby
 	name = "Stubby"
 	icon_state = "stubby"
+	color_layer_sources = list("primary" = "sharkblubber")
 	color_src = USE_MATRIXED_COLORS
 	flags_for_organ = NONE
 

@@ -5,6 +5,19 @@
 	mod_icon_slots = ITEM_SLOT_OCLOTHING
 	/// Can we use this tail for the fluffy tail turf emote?
 	var/fluffy = FALSE
+	/// The feature key of the wagging art. Null if the tail has no wagging art
+	var/wagging_feature_key
+
+/datum/sprite_accessory/tails/New()
+	. = ..()
+	var/list/icon_states_list = SSaccessories.cached_mutant_icon_files[icon] || SSaccessories.build_cached_icon_states(icon)
+	// tg's wagging states look like "m_tail_cat_wagging_fox_FRONT", ours look like "m_waggingtail_wolf_FRONT"
+	var/wagging_key = feature_key_override ? "[feature_key_override]_wagging" : "wagging[key]"
+	for(var/postfix in list(EXTERNAL_FRONT, EXTERNAL_BEHIND))
+		for(var/channel in list("", "_primary", "_secondary", "_tertiary"))
+			if(icon_states_list["m_[wagging_key]_[icon_state]_[postfix][channel]"])
+				wagging_feature_key = wagging_key
+				return
 
 /datum/sprite_accessory/tails/is_hidden(mob/living/carbon/human/wearer, datum/bodypart_overlay/mutant/bodypart_overlay)
 	// Emote exception
@@ -440,6 +453,48 @@
 	name = "Shark (No Fin)"
 	icon_state = "sharknofin"
 
+// Each body has gaps where its own markings go, so these tails can share the markings but not the body
+/datum/sprite_accessory/tails/mammal/large_shark
+	name = "Large Shark"
+	icon = 'modular/modules/customization/icons/mob/sprite_accessory/large_shark_tails.dmi'
+	icon_state = "large_shark"
+	color_layer_sources = list("secondary" = "large_shark_belly", "tertiary" = "large_shark_tips")
+	dimension_x = 64
+	center = TRUE
+	recommended_species = list(
+		SPECIES_MAMMAL = 1,
+		SPECIES_HUMAN = 1,
+		SPECIES_SYNTH = 1,
+		SPECIES_AKULA = 1,
+		SPECIES_AQUATIC = 1,
+		SPECIES_HUMANOID = 1,
+		SPECIES_GHOUL = 1,
+	)
+
+/datum/sprite_accessory/tails/mammal/large_shark/no_fin
+	name = "Large Shark (No Fin)"
+	icon_state = "large_shark_nofin"
+	color_layer_sources = list("secondary" = "large_shark_belly", "tertiary" = "large_shark_tips_nofin")
+
+/datum/sprite_accessory/tails/mammal/large_shark/striped
+	name = "Large Shark (Striped)"
+	icon_state = "large_shark_striped"
+	color_layer_sources = list("secondary" = "large_shark_belly", "tertiary" = "large_shark_stripes")
+
+/datum/sprite_accessory/tails/mammal/large_shark/striped/no_fin
+	name = "Large Shark (Striped, No Fin)"
+	icon_state = "large_shark_striped_nofin"
+
+/datum/sprite_accessory/tails/mammal/large_shark/full_stripes
+	name = "Large Shark (Full Stripes)"
+	icon_state = "large_shark_full_stripes"
+	color_layer_sources = list("tertiary" = "large_shark_tips")
+
+/datum/sprite_accessory/tails/mammal/large_shark/full_stripes/no_fin
+	name = "Large Shark (Full Stripes, No Fin)"
+	icon_state = "large_shark_full_stripes_nofin"
+	color_layer_sources = list("secondary" = "large_shark_full_stripes", "tertiary" = "large_shark_tips_nofin")
+
 /datum/sprite_accessory/tails/mammal/wagging/akula/fish
 	name = "Fish"
 	icon_state = "fish"
@@ -602,6 +657,7 @@
 /datum/sprite_accessory/tails/mammal/wagging/chemlight_alt
 	name = "Striped Tail (Alt)"
 	icon_state = "chemlight_alt"
+	color_layer_sources = list("secondary" = "chemlight", "tertiary" = "chemlight")
 
 /datum/sprite_accessory/tails/mammal/insectunder
 	name = "Insect (Underbelly)"

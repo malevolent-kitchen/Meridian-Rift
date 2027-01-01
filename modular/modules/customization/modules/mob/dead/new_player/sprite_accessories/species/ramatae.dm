@@ -72,6 +72,7 @@
 /datum/sprite_accessory/snouts/mammal/ramatae/sharp
 	name = "Ramatan (Sharp)"
 	icon_state = "ramatan_sharp"
+	color_layer_sources = list("tertiary" = "ramatan_standard")
 
 /datum/sprite_accessory/snouts/mammal/ramatae/round
 	name = "Ramatan (Round)"
