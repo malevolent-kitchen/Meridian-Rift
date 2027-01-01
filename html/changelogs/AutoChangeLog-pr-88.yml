@@ -1,0 +1,6 @@
+author: "vinylspiders"
+delete-after: True
+changes:
+  - bugfix: "Fixed a runtime when a disguised cyborg despawns."
+  - bugfix: "Cyborgs with two chameleon projectors no longer get stuck in one of the disguises."
+  - balance: "Cyborg chameleon projectors now use power the whole time a disguise is up, except in the Ghost Cafe."
