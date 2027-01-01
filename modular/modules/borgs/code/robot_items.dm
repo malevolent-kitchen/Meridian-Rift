@@ -526,7 +526,6 @@
 	var/saved_model_features
 	var/saved_special_light_key
 	var/saved_hat_offset
-	var/active = FALSE
 	var/activationCost = STANDARD_CELL_CHARGE * 0.1
 	var/activationUpkeep = STANDARD_CELL_CHARGE * 0.005
 	var/disguise_model_name
@@ -537,7 +536,6 @@
 	/// Traits unique to this model (deadsprite, wide/quadborginess, etc.). Mirrors the definition in modular\modules\borgs\code\modules\mob\living\silicon\robot\robot_model.dm
 	var/list/disguise_model_features = list()
 	var/disguise_special_light_key
-	var/mob/listeningTo
 	var/list/signalCache = list( // list here all signals that should break the camouflage
 			COMSIG_ATOM_ATTACKBY,
 			COMSIG_ATOM_ATTACK_HAND,
@@ -547,23 +545,26 @@
 			COMSIG_ATOM_FIRE_ACT,
 			COMSIG_ATOM_EMP_ACT,
 			)
-	var/mob/living/silicon/robot/user // needed for process()
+	/// The cyborg we're disguising, null while the projector is off
+	var/mob/living/silicon/robot/disguised_cyborg
+	/// The model we saved the appearance from, which can be replaced before the disguise ends
+	var/obj/item/robot_model/disguised_model
 	var/animation_playing = FALSE
 
 /obj/item/borg_shapeshifter/Initialize(mapload)
 	. = ..()
 
 /obj/item/borg_shapeshifter/Destroy()
-	listeningTo = null
+	disrupt()
 	return ..()
 
 /obj/item/borg_shapeshifter/dropped(mob/user)
 	. = ..()
-	disrupt(user)
+	disrupt()
 
 /obj/item/borg_shapeshifter/equipped(mob/user)
 	. = ..()
-	disrupt(user)
+	disrupt()
 
 /**
  * check_menu: Checks if we are allowed to interact with a radial menu
@@ -588,10 +589,10 @@
 		to_chat(user, span_warning("You need at least [activationCost] charge in your cell to use [src]!"))
 
 /obj/item/borg_shapeshifter/proc/toggle(mob/living/silicon/robot/user)
-	if(active)
+	if(disguised_cyborg)
 		playsound(src, 'sound/effects/pop.ogg', 100, TRUE, -6)
 		to_chat(user, span_notice("You deactivate \the [src]."))
-		deactivate(user)
+		deactivate()
 	else
 		if(animation_playing)
 			to_chat(user, span_notice("\the [src] is recharging."))
@@ -659,7 +660,7 @@
 			f = user.filters[start+i]
 			animate(f, offset=f:offset, time=0, loop=3, flags=ANIMATION_PARALLEL)
 			animate(offset=f:offset-1, time=rand()*20+10)
-		if (do_after(user, 5 SECONDS, target=user) && (!activationCost || user.cell.use(activationCost)))
+		if (do_after(user, 5 SECONDS, target=user) && !QDELETED(src) && (!activationCost || user.cell?.use(activationCost)))
 			playsound(src, 'sound/effects/bamf.ogg', 100, TRUE, -6)
 			to_chat(user, span_notice("You are now disguised."))
 			activate(user)
@@ -696,13 +697,18 @@
 	return TRUE
 
 /obj/item/borg_shapeshifter/process()
-	if (user && activationUpkeep && !user.cell?.use(activationUpkeep))
-		disrupt(user)
-	else
+	if(!disguised_cyborg || !activationUpkeep)
 		return PROCESS_KILL
+	if(!disguised_cyborg.cell?.use(activationUpkeep))
+		disrupt()
 
+/// Disguises the cyborg as whatever set_disguise_vars() picked.
 /obj/item/borg_shapeshifter/proc/activate(mob/living/silicon/robot/user)
-	src.user = user
+	// another projector's disguise has to come off first, or we'd save it as the cyborg's own look
+	for(var/obj/item/borg_shapeshifter/projector in user.model.modules)
+		projector.deactivate()
+	disguised_cyborg = user
+	disguised_model = user.model
 	START_PROCESSING(SSobj, src)
 	saved_icon = user.model.cyborg_base_icon
 	saved_bubble_icon = user.bubble_icon
@@ -717,41 +723,48 @@
 	user.model.model_features = disguise_model_features
 	user.model.special_light_key = disguise_special_light_key
 	user.bubble_icon = "robot"
-	active = TRUE
-	user.update_icons()
-	user.model.update_quadborg()
-	user.model.update_tallborg()
-
-	if(listeningTo == user)
-		return
-	if(listeningTo)
-		UnregisterSignal(listeningTo, signalCache)
 	RegisterSignals(user, signalCache, PROC_REF(disrupt))
-	listeningTo = user
-
-/obj/item/borg_shapeshifter/proc/deactivate(mob/living/silicon/robot/user)
-	STOP_PROCESSING(SSobj, src)
-	if(listeningTo)
-		UnregisterSignal(listeningTo, signalCache)
-		listeningTo = null
-	do_sparks(5, FALSE, user)
-	user.model.name = saved_name
-	user.model.cyborg_base_icon = saved_icon
-	user.model.cyborg_icon_override = saved_icon_override
-	user.icon = saved_icon_override
-	user.model.model_features = saved_model_features
-	user.model.special_light_key = saved_special_light_key
-	user.bubble_icon = saved_bubble_icon
-	active = FALSE
 	user.update_icons()
 	user.model.update_quadborg()
 	user.model.update_tallborg()
 
-/obj/item/borg_shapeshifter/proc/disrupt(mob/living/silicon/robot/user)
+/**
+ * Ends the disguise and gives the cyborg its own look back. Does nothing while the projector is off.
+ *
+ * Arguments:
+ * - disrupted: Whether the disguise was broken rather than turned off, which the cyborg is told about.
+ */
+/obj/item/borg_shapeshifter/proc/deactivate(disrupted = FALSE)
+	if(!disguised_cyborg)
+		return
+	var/mob/living/silicon/robot/cyborg = disguised_cyborg
+	var/obj/item/robot_model/model = disguised_model
+	disguised_cyborg = null
+	disguised_model = null
+	STOP_PROCESSING(SSobj, src)
+	UnregisterSignal(cyborg, signalCache)
+	cyborg.bubble_icon = saved_bubble_icon
+
+	// if the model was replaced, the new one already has its own look
+	if(QDELETED(cyborg) || QDELETED(model))
+		return
+	if(disrupted)
+		to_chat(cyborg, span_danger("Your chameleon field deactivates."))
+	do_sparks(5, FALSE, cyborg)
+	model.name = saved_name
+	model.cyborg_base_icon = saved_icon
+	model.cyborg_icon_override = saved_icon_override
+	model.model_features = saved_model_features
+	model.special_light_key = saved_special_light_key
+	model.hat_offset = saved_hat_offset
+	cyborg.update_icons()
+	model.update_quadborg()
+	model.update_tallborg()
+
+/// Breaks the disguise when the cyborg is hit, runs out of power or puts the projector away.
+/obj/item/borg_shapeshifter/proc/disrupt()
 	SIGNAL_HANDLER
-	if(active)
-		to_chat(user, span_danger("Your chameleon field deactivates."))
-		deactivate(user)
+	deactivate(disrupted = TRUE)
 
 /obj/item/borg/apparatus/sheet_manipulator/chemistry
 	name = "material manipulation apparatus"

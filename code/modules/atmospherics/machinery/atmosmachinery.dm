@@ -98,7 +98,7 @@
 
 	SSspatial_grid.add_grid_awareness(src, SPATIAL_GRID_CONTENTS_TYPE_ATMOS)
 	SSspatial_grid.add_grid_membership(src, turf_loc, SPATIAL_GRID_CONTENTS_TYPE_ATMOS)
-	if(process)
+	if(process && !(mapload && SSair.initialized)) // @mod WAS - setup_template_machinery() starts what a template loads mid-round: if(process)
 		SSair.start_processing_machine(src)
 	return ..()
 

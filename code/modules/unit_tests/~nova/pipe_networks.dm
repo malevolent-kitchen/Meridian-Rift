@@ -137,3 +137,15 @@
 	circulator.atmos_init()
 	pipe.atmos_init()
 	TEST_ASSERT(circulator in pipe.nodes, "The pipe did not connect to an anchored circulator.")
+
+/// SSair can run after a template's machines initialize but before their pipe networks are built.
+/datum/unit_test/pipe_template_processing/Run()
+	SSatoms.map_loader_begin(REF(src))
+	var/obj/machinery/atmospherics/pipe/heat_exchanging/junction/pipe = EASY_ALLOCATE()
+	SSatoms.map_loader_stop(REF(src))
+
+	SSatoms.InitializeAtoms(list(pipe))
+	TEST_ASSERT(!pipe.atmos_processing, "The pipe started before it had a network.")
+	TEST_ASSERT_NULL(pipe.return_air(), "A pipe without a network returned air.") // Gas meters read their pipe this early
+	SSair.setup_template_machinery(list(pipe))
+	TEST_ASSERT(pipe.atmos_processing, "The pipe never started.")

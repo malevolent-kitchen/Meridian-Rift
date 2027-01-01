@@ -21,7 +21,7 @@ imbued reagents into the targets.
 
 ### Included files that are not contained in this module:
 
-- N/A
+- `code/modules/unit_tests/_unit_tests.dm` includes `~nova/reagent_forging.dm` to test reagent selection and forged weapon blocks.
 
 ### Credits:
 

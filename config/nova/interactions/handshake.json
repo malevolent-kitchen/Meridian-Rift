@@ -9,7 +9,7 @@
 	],
 	"use_sound": 1,
 	"sound_possible": [
-		"sound/weapons/thudswoosh.ogg"
+		"sound/items/weapons/thudswoosh.ogg"
 	],
 	"sound_range": 7,
 	"interaction_requires": [

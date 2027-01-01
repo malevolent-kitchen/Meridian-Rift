@@ -9,7 +9,7 @@
 	],
 	"sound_use": 1,
 	"sound_possible": [
-		"sound/weapons/slap.ogg"
+		"sound/items/weapons/slap.ogg"
 	],
 	"sound_range": 7,
 	"interaction_requires": [

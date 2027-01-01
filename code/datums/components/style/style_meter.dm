@@ -130,6 +130,17 @@
 	style_meter = human_wearer.AddComponent(/datum/component/style, multitooled, stored_permanent_multiplier)
 	RegisterSignal(SSdcs, COMSIG_GLOB_MOB_DEATH, PROC_REF(on_death))
 	RegisterSignal(human_wearer, COMSIG_LIVING_ON_VENT_WIN, PROC_REF(on_vent_win))
+	// @mod ADDITION START
+	RegisterSignal(style_meter, COMSIG_QDELETING, PROC_REF(on_meter_deleting))
+
+/// Release the attachment's listeners while the component still has its wearer.
+/obj/item/style_meter/proc/on_meter_deleting(datum/component/style/source)
+	SIGNAL_HANDLER
+
+	UnregisterSignal(SSdcs, COMSIG_GLOB_MOB_DEATH)
+	UnregisterSignal(source.parent, COMSIG_LIVING_ON_VENT_WIN)
+	style_meter = null
+// @mod ADDITION END
 
 /// On a successful vent tap, adjust permanent multiplier, scaling with vent value.
 /obj/item/style_meter/proc/on_vent_win(datum/source, obj/structure/ore_vent/vent)

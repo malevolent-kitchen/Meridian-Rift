@@ -34,10 +34,10 @@
 
 /datum/component/reagent_refiller/RegisterWithParent()
 	RegisterSignal(parent, COMSIG_ITEM_INTERACTING_WITH_ATOM, PROC_REF(refill))
-	RegisterSignal(parent, COMSIG_ATOM_EXITED, PROC_REF(delete_self))
+	RegisterSignal(parent, COMSIG_ATOM_EXITING, PROC_REF(delete_self)) // @mod WAS - The glass gets this signal when it leaves the apparatus: RegisterSignal(parent, COMSIG_ATOM_EXITED, PROC_REF(delete_self))
 
 /datum/component/reagent_refiller/UnregisterFromParent()
-	UnregisterSignal(parent, list(COMSIG_ITEM_INTERACTING_WITH_ATOM, COMSIG_ATOM_EXITED))
+	UnregisterSignal(parent, list(COMSIG_ITEM_INTERACTING_WITH_ATOM, COMSIG_ATOM_EXITING)) // @mod WAS: UnregisterSignal(parent, list(COMSIG_ITEM_INTERACTING_WITH_ATOM, COMSIG_ATOM_EXITED))
 
 /datum/component/reagent_refiller/proc/delete_self()
 	SIGNAL_HANDLER

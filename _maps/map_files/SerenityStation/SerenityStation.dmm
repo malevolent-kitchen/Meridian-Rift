@@ -19466,7 +19466,7 @@
 /area/station/maintenance/department/crew_quarters/dorms)
 "fEa" = (
 /obj/structure/cable,
-/obj/machinery/computer/secure_data{
+/obj/machinery/computer/records/security{
 	dir = 4
 	},
 /obj/effect/turf_decal/tile/red/diagonal_centre,
@@ -21340,7 +21340,7 @@
 /turf/open/floor/wood/large,
 /area/station/service/bar)
 "geL" = (
-/obj/machinery/computer/secure_data,
+/obj/machinery/computer/records/security,
 /obj/effect/turf_decal/tile/dark_red/anticorner/contrasted{
 	dir = 1
 	},
@@ -48925,7 +48925,7 @@
 /obj/item/clothing/neck/stethoscope{
 	pixel_y = 4
 	},
-/obj/machinery/computer/med_data/laptop{
+/obj/machinery/computer/records/medical/laptop{
 	dir = 8;
 	pixel_x = -2;
 	pixel_y = 4
@@ -83029,7 +83029,7 @@
 /turf/open/floor/iron/dark/side,
 /area/station/security/checkpoint/engineering)
 "yeH" = (
-/obj/machinery/computer/secure_data,
+/obj/machinery/computer/records/security,
 /obj/effect/turf_decal/tile/red/diagonal_centre,
 /obj/item/radio/intercom/directional/north,
 /turf/open/floor/iron/dark/diagonal,
