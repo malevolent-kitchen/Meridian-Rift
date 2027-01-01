@@ -132,7 +132,7 @@ GLOBAL_VAR(character_preview_cleanup_due)
 
 /// Something to draw: once whatever changed the look has finished, or once a burst of changes settles.
 /datum/preference_middleware/character_preview/proc/preview_changed()
-	if(isnull(open_window()) || answer_due)
+	if(answer_due || isnull(open_window()))
 		return
 	if(isnull(waiting_since) && !drawing && COOLDOWN_FINISHED(src, preview_cooldown))
 		answer_soon()

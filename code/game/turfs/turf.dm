@@ -1073,8 +1073,8 @@ GLOBAL_LIST_EMPTY(station_turfs)
 
 /// Resolves and evaluates a live blocker within one native-to-DM callback.
 /turf/proc/nav_blocker_can_pass(datum/weakref/blocker_ref, dir, datum/can_pass_info/pass_info)
-	var/atom/blocker = blocker_ref?.resolve()
-	if(!blocker)
+	var/atom/blocker = locate(blocker_ref?.reference) // @mod WAS - Runs for every blocker on a route, so resolve() is written out: var/atom/blocker = blocker_ref?.resolve()
+	if(QDELETED(blocker) || blocker.weak_reference != blocker_ref) // @mod WAS: if(!blocker)
 		return TRUE
 	var/eval_dir = blocker.loc == src ? dir : REVERSE_DIR(dir)
 	return blocker.CanAStarPass(eval_dir, pass_info)

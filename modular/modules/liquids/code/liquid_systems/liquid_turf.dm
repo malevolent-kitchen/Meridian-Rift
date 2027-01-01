@@ -270,7 +270,7 @@
 /turf/proc/process_liquid_cell()
 	if(!liquids)
 		if(!lgroup)
-			for(var/turf/turf_to_process as anything in get_atmos_adjacent_turfs())
+			for(var/turf/turf_to_process as anything in atmos_adjacent_turfs)
 				if(!turf_to_process.liquids)
 					continue
 
