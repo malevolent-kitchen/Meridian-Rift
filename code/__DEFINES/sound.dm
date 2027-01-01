@@ -59,7 +59,6 @@
 #define BLOCK_SOUND_VOLUME 70
 #define YEET_SOUND_VOLUME 90
 
-#define DEFAULT_AMBIENCE_VOLUME 27 // @mod ADDITION
 #define AMBIENCE_GENERIC "generic"
 #define AMBIENCE_HOLY "holy"
 #define AMBIENCE_DANGER "danger"

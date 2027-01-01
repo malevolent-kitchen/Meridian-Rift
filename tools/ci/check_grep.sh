@@ -345,6 +345,29 @@ if [ $valid_number_prefix_lines -ne $number_prefix_lines ]; then
 	st=1
 fi;
 
+# @mod ADDITION START
+section "heartbeat volume preference"
+heartbeat_preferences="modular/overrides/code/modules/client/preferences/sounds.dm"
+heartbeat_file="(heart|beat)[a-zA-Z0-9_-]*\.(ogg|wav|mp3)"
+part "heartbeat files without the preference"
+while read -r sound_file; do
+	if ! $grep -qF "'$sound_file' = " $heartbeat_preferences; then
+		echo
+		echo -e "${RED}ERROR: $sound_file ignores the heartbeat volume preference. Please add it to sound_file_preferences in $heartbeat_preferences.${NC}"
+		st=1
+	fi
+done < <(find sound modular -regextype posix-extended -type f -iregex ".*$heartbeat_file")
+part "heartbeats that skip the preference"
+# On one line, through a variable, or in a looping sound that uses sound tokens
+if $grep -i "(SEND_SOUND|sound_to_playing\w*|playsoundtoken)\(.*$heartbeat_file" "${code_files[@]}" | $grep -v 'heartbeat_volume\(' ||
+	$grep -iPU "var/(?:sound/)?(\w+) = (?!.*heartbeat_volume).*$heartbeat_file.*\n(\t.*\n|\n)*.*SEND_SOUND\(.*\b\1\b" "${code_files[@]}" ||
+	$grep -iPU "^/datum/looping_sound.*\n(?=(\t.*\n)*\tuse_sound_tokens = TRUE)(\t.*\n)*.*$heartbeat_file" "${code_files[@]}"; then
+	echo
+	echo -e "${RED}ERROR: Only playsound() and playsound_local() look up the heartbeat volume preference. Please use those, or wrap the volume in heartbeat_volume().${NC}"
+	st=1
+fi;
+
+# @mod ADDITION END
 section "515 Proc Syntax"
 part "proc ref syntax"
 if $grep '\.proc/' $code_x_515 ; then

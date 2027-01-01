@@ -59,20 +59,14 @@ SUBSYSTEM_DEF(ambience)
 			return
 
 ///Attempts to play an ambient sound to a mob, returning the cooldown in deciseconds
-/area/proc/play_ambience(mob/M, sound/override_sound, volume = DEFAULT_AMBIENCE_VOLUME) // @mod WAS: /area/proc/play_ambience(mob/M, sound/override_sound, volume = 27)
+/area/proc/play_ambience(mob/M, sound/override_sound, volume = 27)
 	var/sound/new_sound = override_sound || pick(ambientsounds)
 	if(!new_sound) // Dont try to play a sound if we dont have any.
 		return 1 MINUTES
 	/// volume modifier for ambience as set by the player in preferences.
 	var/volume_modifier = (M.client?.prefs.read_preference(/datum/preference/numeric/volume/sound_ambience_volume))/100
 	new_sound = sound(new_sound, repeat = 0, wait = 0, volume = volume*volume_modifier, channel = CHANNEL_AMBIENCE)
-	/* // @mod REMOVAL START
 	SEND_SOUND(M, new_sound)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START
-	if(!M.client?.muted_heartbeats?[new_sound.file])
-		SEND_SOUND(M, new_sound)
-	// @mod ADDITION END
 
 	var/sound_length = SSsounds.get_sound_length(new_sound.file)
 	if(!sound_length)

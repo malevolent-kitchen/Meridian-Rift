@@ -1250,12 +1250,10 @@ GLOBAL_LIST_INIT(unrecommended_builds, list(
 
 /client/proc/update_ambience_pref(value)
 	if(value)
-		mob?.set_sound_channel_volume(CHANNEL_AMBIENCE, DEFAULT_AMBIENCE_VOLUME * value / 100) // @mod ADDITION
 		if(SSambience.ambience_listening_clients[src] > world.time)
 			return // If already properly set we don't want to reset the timer.
 		SSambience.ambience_listening_clients[src] = world.time + 10 SECONDS //Just wait 10 seconds before the next one aight mate? cheers.
 	else
-		mob?.stop_sound_channel(CHANNEL_AMBIENCE) // @mod ADDITION
 		SSambience.remove_ambience_client(src)
 
 /**

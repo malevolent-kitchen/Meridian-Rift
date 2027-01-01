@@ -189,13 +189,7 @@ GLOBAL_LIST_INIT(dreams, populate_dream_list())
 /datum/dream/hear_something/proc/PlayRandomSound(mob/living/carbon/dreamer)
 	var/sound/random_sound = sound(pick(SSsounds.all_sounds), channel=reserved_sound_channel)
 	random_sound.status = SOUND_STREAM
-	/* // @mod REMOVAL START
 	SEND_SOUND(dreamer, random_sound)
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START
-	if(!dreamer.client?.muted_heartbeats?[random_sound.file])
-		SEND_SOUND(dreamer, random_sound)
-	// @mod ADDITION END
 	return "you hear something you weren't expecting!"
 
 /datum/dream/hear_something/proc/StopSound(mob/living/carbon/dreamer)
