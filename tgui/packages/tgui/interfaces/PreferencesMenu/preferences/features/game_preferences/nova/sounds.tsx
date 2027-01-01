@@ -1,4 +1,9 @@
-import { CheckboxInput, type FeatureToggle } from '../../base';
+import {
+  CheckboxInput,
+  type Feature,
+  FeatureSliderInput,
+  type FeatureToggle,
+} from '../../base';
 
 export const sound_eating: FeatureToggle = {
   name: 'Enable eating and drinking sounds',
@@ -6,6 +11,14 @@ export const sound_eating: FeatureToggle = {
   description:
     'When enabled, hear eating and drinking sounds when appropriate.',
   component: CheckboxInput,
+};
+
+export const sound_heartbeat_volume: Feature<number> = {
+  name: 'Heartbeat volume',
+  category: 'SOUND',
+  description:
+    'Volume of heartbeats, like your own in critical condition or the ones near Lavaland tendrils.',
+  component: FeatureSliderInput,
 };
 
 export const sound_loopalarm: FeatureToggle = {

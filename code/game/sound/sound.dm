@@ -34,7 +34,8 @@
 	//allocate a channel if necessary now so its the same for everyone
 	channel = channel || SSsounds.random_available_channel()
 
-	var/sound/S = isdatum(soundin) ? soundin : sound(get_sfx(soundin))
+	var/sound/S = isdatum(soundin) ? soundin : sound(ispath(soundin) ? get_sfx(soundin) : soundin) // @mod WAS: var/sound/S = isdatum(soundin) ? soundin : sound(get_sfx(soundin))
+	volume_preference ||= GLOB.sound_file_preferences[S.file] // @mod ADDITION
 	var/maxdistance = SOUND_RANGE + extrarange
 	var/source_z = turf_source.z
 
@@ -103,7 +104,8 @@
 		return
 
 	if(!sound_to_use)
-		sound_to_use = sound(get_sfx(soundin))
+		sound_to_use = sound(ispath(soundin) ? get_sfx(soundin) : soundin) // @mod WAS: sound_to_use = sound(get_sfx(soundin))
+		volume_preference ||= GLOB.sound_file_preferences[sound_to_use.file] // @mod ADDITION
 
 	sound_to_use.wait = 0 //No queue
 	sound_to_use.channel = channel || SSsounds.random_available_channel()
