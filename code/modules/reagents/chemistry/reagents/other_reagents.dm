@@ -168,7 +168,7 @@
 /datum/reagent/water/expose_obj(obj/exposed_obj, reac_volume, methods=TOUCH, show_message=TRUE)
 	. = ..()
 	exposed_obj.extinguish()
-	exposed_obj.wash(CLEAN_TYPE_ACID)
+	exposed_obj.wash(CLEAN_TYPE_ACID|CLEAN_RAD) // @mod WAS: exposed_obj.wash(CLEAN_TYPE_ACID)
 	// Monkey cube
 	if(istype(exposed_obj, /obj/item/food/monkeycube))
 		var/obj/item/food/monkeycube/cube = exposed_obj
