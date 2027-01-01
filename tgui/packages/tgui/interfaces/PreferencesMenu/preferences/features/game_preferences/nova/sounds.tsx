@@ -8,6 +8,14 @@ export const sound_eating: FeatureToggle = {
   component: CheckboxInput,
 };
 
+export const sound_heartbeat: FeatureToggle = {
+  name: 'Enable heartbeat sounds',
+  category: 'SOUND',
+  description:
+    'Hear heartbeats in critical condition, during heart attacks, and near Lavaland tendrils.',
+  component: CheckboxInput,
+};
+
 export const sound_loopalarm: FeatureToggle = {
   name: 'Enable looping alert level sounds',
   category: 'SOUND',

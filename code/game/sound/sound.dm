@@ -105,6 +105,11 @@
 	if(!sound_to_use)
 		sound_to_use = sound(get_sfx(soundin))
 
+	// @mod ADDITION START
+	if(client.muted_heartbeats?[sound_to_use.file])
+		return FALSE
+
+	// @mod ADDITION END
 	sound_to_use.wait = 0 //No queue
 	sound_to_use.channel = channel || SSsounds.random_available_channel()
 	sound_to_use.volume = vol
