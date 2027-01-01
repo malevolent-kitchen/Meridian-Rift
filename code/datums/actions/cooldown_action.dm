@@ -205,7 +205,7 @@
 
 /// Re-enables all cooldown actions
 /datum/action/cooldown/proc/enable_cooldown_actions()
-	for(var/datum/action/cooldown/cd_action in owner?.actions) // @mod WAS - Our owner can die while the ability sleeps: for(var/datum/action/cooldown/cd_action in owner.actions)
+	for(var/datum/action/cooldown/cd_action in owner?.actions) // @mod WAS: for(var/datum/action/cooldown/cd_action in owner.actions)
 		cd_action.enable()
 
 /// Disables all cooldown actions

@@ -11,13 +11,14 @@
 	obj_flags_nova = ANVIL_REPAIR
 	resistance_flags = FIRE_PROOF | LAVA_PROOF
 	toolspeed = 0.9
+	block_sound = 'sound/items/weapons/parry.ogg'
 	throwforce = 5
 	throw_speed = 3
 	throw_range = 7
 
 /obj/item/forging/reagent_weapon/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_weapon)
+	AddComponent(/datum/component/imbuable/weapon)
 	AddComponent(/datum/component/bane, affected_biotypes = (MOB_MINING | MOB_BEAST), damage_multiplier = FAUNA_MULTIPLIER)
 
 /obj/item/forging/reagent_weapon/examine(mob/user)
@@ -237,7 +238,7 @@
 
 /obj/item/shield/buckler/reagent_weapon/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_weapon)
+	AddComponent(/datum/component/imbuable/weapon)
 	AddComponent(/datum/component/bane, affected_biotypes = (MOB_MINING | MOB_BEAST), damage_multiplier = FAUNA_MULTIPLIER)
 
 /obj/item/shield/buckler/reagent_weapon/examine(mob/user)
@@ -300,7 +301,7 @@
 
 /obj/item/pickaxe/reagent_weapon/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_weapon)
+	AddComponent(/datum/component/imbuable/weapon)
 	AddComponent(/datum/component/bane, affected_biotypes = (MOB_MINING | MOB_BEAST), damage_multiplier = FAUNA_MULTIPLIER)
 
 /obj/item/shovel/reagent_weapon
@@ -309,7 +310,7 @@
 
 /obj/item/shovel/reagent_weapon/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/reagent_weapon)
+	AddComponent(/datum/component/imbuable/weapon)
 	AddComponent(/datum/component/bane, affected_biotypes = (MOB_MINING | MOB_BEAST), damage_multiplier = FAUNA_MULTIPLIER)
 
 /obj/item/ammo_casing/arrow/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
@@ -346,7 +347,6 @@
 	inhand_icon_state = "bokken"
 	worn_icon_state = "bokken_back"
 	block_chance = 20
-	block_sound = 'sound/items/weapons/parry.ogg'
 	damtype = STAMINA
 	slot_flags = ITEM_SLOT_BELT | ITEM_SLOT_BACK
 	w_class = WEIGHT_CLASS_BULKY

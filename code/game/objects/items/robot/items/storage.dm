@@ -165,7 +165,7 @@ GAME_VERB(/obj/item/borg/apparatus, verb_dropHeld, "Drop", null)
 
 /obj/item/borg/apparatus/beaker/service/add_glass()
 	stored = new /obj/item/reagent_containers/cup/glass/drinkingglass(src)
-	handle_reflling(stored, loc.loc, force = TRUE)
+	handle_reflling(stored, iscyborg(loc) ? loc : loc.loc, force = TRUE) // @mod WAS - The starting apparatus spawns directly in the borg: handle_reflling(stored, loc.loc, force = TRUE)
 
 /obj/item/borg/apparatus/beaker/service/proc/handle_reflling(obj/item/reagent_containers/cup/glass, mob/living/silicon/robot/bro, force = FALSE)
 	if (isnull(bro))

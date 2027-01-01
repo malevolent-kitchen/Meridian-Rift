@@ -27,6 +27,8 @@ This will not be limited to ashies, but will be increased to non-ashies trying t
 
 ### TG Proc Changes:
 
+- `code/datums/elements/crusher_loot.dm` includes Ashwalker damage when checking trophy drops.
+
 ### Defines:
 
 ### Master file additions
@@ -35,7 +37,7 @@ This will not be limited to ashies, but will be increased to non-ashies trying t
 
 ### Included files that are not contained in this module:
 
-- N/A
+- `code/modules/unit_tests/_unit_tests.dm` includes `~nova/ashwalker_equipment.dm` for trophy credit and hide upgrades.
 
 ### Credits:
 

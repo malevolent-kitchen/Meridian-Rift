@@ -251,6 +251,10 @@
 	return ..()
 
 /obj/machinery/portable_atmospherics/scrubber/huge/process_atmos()
+	// @mod ADDITION START - Stay scheduled until late initialization connects area power.
+	if(use_power == NO_POWER_USE)
+		return
+	// @mod ADDITION END
 	if((!anchored && !movable) || !is_operational)
 		on = FALSE
 		update_appearance()

@@ -773,6 +773,11 @@ GLOBAL_LIST_EMPTY(colored_images)
 			build_target.build_pipeline_blocking(AM)
 			build_target = AM.get_rebuild_target()
 		CHECK_TICK
+	// @mod ADDITION START - Initialize() leaves this to us when a template loads mid-round.
+	for(AM as anything in atmos_machines)
+		if(!QDELETED(AM))
+			start_processing_machine(AM)
+	// @mod ADDITION END
 
 
 /datum/controller/subsystem/air/proc/get_init_dirs(type, dir, init_dir)

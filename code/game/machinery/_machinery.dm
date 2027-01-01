@@ -283,7 +283,7 @@
 	// If we're always area sensitive, and this is called while we have no power usage, do nothing and return
 	if(always_area_sensitive && use_power == NO_POWER_USE)
 		return
-	unset_static_power()
+	unset_static_power(area_to_unregister) // @mod WAS: unset_static_power()
 	UnregisterSignal(area_to_unregister, COMSIG_AREA_POWER_CHANGE)
 
 /obj/machinery/proc/set_occupant(atom/movable/new_occupant)
@@ -517,12 +517,12 @@
 	return TRUE
 
 ///internal proc that removes all static power usage from the current area
-/obj/machinery/proc/unset_static_power()
+/obj/machinery/proc/unset_static_power(area/our_area = get_area(src)) // @mod WAS: /obj/machinery/proc/unset_static_power()
 	SHOULD_NOT_OVERRIDE(TRUE)
 
 	var/old_usage = static_power_usage
 
-	var/area/our_area = get_area(src)
+	//var/area/our_area = get_area(src) // @mod REMOVAL
 
 	if(our_area && old_usage)
 		our_area.removeStaticPower(old_usage, DYNAMIC_TO_STATIC_CHANNEL(power_channel))
