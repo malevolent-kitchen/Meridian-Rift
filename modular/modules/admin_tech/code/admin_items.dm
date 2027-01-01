@@ -1868,14 +1868,6 @@ GLOBAL_LIST_INIT(subspace_ballmatter_spheres, list(
 	impact_type = /obj/effect/projectile/impact/pulse
 	wound_bonus = 10
 
-/obj/projectile/beam/laser/pulse/on_hit(atom/target, blocked = 0, pierce_hit)
-	. = ..()
-	if (!QDELETED(target) && (isturf(target) || isstructure(target)))
-		if(isobj(target))
-			SSexplosions.med_mov_atom += target
-		else
-			SSexplosions.medturf += target
-
 /datum/laser_weapon_mode/admin/ebow
 	name = "Energy Bow"
 	casing = /obj/item/ammo_casing/energy/bolt

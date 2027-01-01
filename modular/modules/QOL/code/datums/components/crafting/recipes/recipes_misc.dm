@@ -4,10 +4,12 @@
 	reqs = list(/obj/item/stack/rods = 1,
 				/obj/item/stack/sheet/cloth = 2,
 				/obj/item/stack/cable_coil = 5)
+	// The rod supplies the iron in a standard mop. Cable is consumed as a binding.
+	requirements_mats_blacklist = list(/obj/item/stack/cable_coil)
 	time = 3 SECONDS
 	category = CAT_TOOLS
 
-/datum/crafting_recipe/mop
+/datum/crafting_recipe/tribal_mop
 	name = "Tribal Mop"
 	result = /obj/item/mop/tribal
 	reqs = list(/obj/item/stack/sheet/mineral/wood = 1,
