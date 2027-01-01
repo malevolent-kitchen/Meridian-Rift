@@ -157,6 +157,10 @@
 
 /obj/item/restraints/legcuffs/goliath_tentacle/proc/release(datum/source)
 	SIGNAL_HANDLER
+	// @mod ADDITION START - A leash releasing us is already being deleted.
+	if (source == leash)
+		leash = null
+	// @mod ADDITION END
 	qdel(src)
 
 /obj/item/restraints/legcuffs/goliath_tentacle/proc/on_tentacle_left(datum/source)
